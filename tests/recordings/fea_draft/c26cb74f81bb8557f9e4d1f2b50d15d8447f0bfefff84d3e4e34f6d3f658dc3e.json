@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c26cb74f81bb8557f9e4d1f2b50d15d8447f0bfefff84d3e4e34f6d3f658dc3e",
+  "response": {
+    "id": "ae7ba729-318f-4bfd-b2b7-f5340bc563ab",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受径向力 2.5 kN",
+            "unit": "kN",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "-z 端面固定，Ø45 凸台外圆受径向力 2.5 kN，方向 +x；Ø25 孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cap static",
+      "questions": [
+        "Ø25 孔（座）深 30 mm 贯通端盖全高，内压 3 MPa 是否作用在整个 Ø25 孔的圆柱面（F3）上，还是仅作用在底部一段？",
+        "内压 3 MPa 按满内压（孔内无其他支承）施加于 F3 全部孔壁，是否正确？",
+        "Ø45 凸台外圆（F2）的径向力 2.5 kN 按经配合件（如轴承内圈）传来的线/局部载荷处理，先按仅在 +x 侧 180° 接触弧上施加，是否可以？"
+      ]
+    }
+  }
+}

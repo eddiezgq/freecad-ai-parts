@@ -1,0 +1,49 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "1a2f54be43c70a9046bce87c1417549fac58625dd6245884021c10e983609590",
+  "response": {
+    "id": "msg_011Ci5gbL9xwvqzWX4519oCC",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT450-10",
+          "material_quote": "QT450-10",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 孔里的轴承传来径向载荷 8 kN",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "FLG-120 bearing load",
+      "questions": [
+        "Ø40 孔（F3）里轴承径向载荷 8 kN 的方向是什么？请在 +x、-x、+y、-y 中选一个（径向载荷应垂直于孔轴线 z）。方向确定后才会加入静力分析步。"
+      ]
+    }
+  }
+}

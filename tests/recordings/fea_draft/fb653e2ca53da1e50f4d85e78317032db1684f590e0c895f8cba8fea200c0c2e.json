@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "fb653e2ca53da1e50f4d85e78317032db1684f590e0c895f8cba8fea200c0c2e",
+  "response": {
+    "id": "msg_011Ci5RiHpGdcpvyXYpXELVX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        },
+        {
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 stepped shaft torque",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z，右手定则）原话没说，请确认。",
+        "-z 端面已固定，同时 F3 轴颈又限制径向，两者约束有重叠（固定端面已包含径向约束），请确认是否按此施加。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b1940a246ae2eac76b76b98af4f40d6bc3d66e2938b2bf2fc1fceb5ebe1504d7",
+  "response": {
+    "id": "msg_011Ci5gUqRer1wa3Xc98xZhX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø60 凸台上加扭矩",
+          "type": "torque"
+        }
+      ],
+      "name": "FLG-120 torque",
+      "questions": [
+        "扭矩大小是多少（数值和单位）？原话说还没定。",
+        "扭矩的转向（绕 +z 还是 -z，按右手定则）是否有要求？",
+        "给出扭矩大小后才能建立静力分析步。"
+      ]
+    }
+  }
+}

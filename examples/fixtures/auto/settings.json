@@ -1,0 +1,55 @@
+{
+ "format": "fixture-auto-settings/1",
+ "note": "ADR-0256 T3：自动出方案时，没有工序数据的零件用的设置。数值的等级照 M1 作业文件的写法（示意值、问渠设计值）；示意值的结论旁边照列。",
+ "edge_margin_mm": {
+  "value": 3,
+  "tier": "示意值",
+  "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试），同 M1 作业"
+ },
+ "slide_mm": {
+  "value": 20,
+  "tier": "示意值",
+  "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试），同 M1 作业"
+ },
+ "clamp_margin_mm": {
+  "value": 5,
+  "tier": "示意值",
+  "source": "测试元件库的设置（examples/fixtures/stock.json，数值只用于测试），同 M1 作业"
+ },
+ "clamp_count": {
+  "value": 2,
+  "tier": "示意值",
+  "source": "方案骨架写的压紧件个数（schema/rules/clamp-code.json，3-2-1、一面两销都是 2 个压在主基准对面）"
+ },
+ "pin_plate": {
+  "margin_mm": {
+   "value": 15,
+   "tier": "示意值",
+   "source": "定位板外沿离销心：同机壳上件作业（销座外径加壁厚的估计，没有出处）"
+  },
+  "gap_mm": {
+   "value": 2,
+   "tier": "示意值",
+   "source": "板面比零件底面低一点，零件只落在支承上、不碰板面（同机壳上件作业）"
+  },
+  "engage_ratio": {
+   "value": 0.67,
+   "tier": "问渠设计值",
+   "source": "销伸进孔的长度取孔深的 2/3、留 1/3 不顶底（机壳上件：孔深 12 伸进 8）"
+  },
+  "engage_max_mm": {
+   "value": 8,
+   "tier": "问渠设计值",
+   "source": "同上，最多伸进 8 mm"
+  }
+ },
+ "libraries": {
+  "real": {
+   "text": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）"
+  },
+  "test": {
+   "text": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "stock": "examples/fixtures/stock.json"
+  }
+ }
+}

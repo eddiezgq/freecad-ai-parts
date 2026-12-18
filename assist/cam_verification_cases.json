@@ -3780,6 +3780,167 @@
   "category": "post",
   "title": {"zh": "走心机双主轴：送料段在副主轴退回之后、下一件开始之前", "en": "Swiss-type twin spindle: bar feed after the sub-spindle retracts and before the next part starts"},
   "source": "ADR-0257"
+ },
+ {
+  "id": "CAM-426",
+  "test": "tests/test_cam_rest5x_0258.py::test_tilted_stock_top_matches_box",
+  "category": "geom",
+  "title": {"zh": "倾斜 30° 平面坐标里长方体毛坯的料顶：处处不低于解析料顶，多出不超过两个射线间距加坡度量", "en": "Stock top of a block in a plane tilted 30°: never below the analytic top, excess within two ray spacings plus slope"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-427",
+  "test": "tests/test_cam_rest5x_0258.py::test_cross_direction_step_by_hand",
+  "category": "geom",
+  "title": {"zh": "从 +X 面铣掉 5 mm 后在竖直方向看到的料顶台阶在 x = 35（手算 40 − 5）", "en": "Stock top seen from +Z after cutting 5 mm off the +X face steps at x = 35 (hand: 40 − 5)"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-428",
+  "test": "tests/test_cam_rest5x_0258.py::test_auto_direction_side_pocket",
+  "category": "geom",
+  "title": {"zh": "按残料自动定向：侧面方腔只选 +X，顶面方向一个残料点都铣不到", "en": "Auto orientation by rest material: a side pocket picks +X only; no rest point reachable from the top"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-429",
+  "test": "tests/test_cam_rest5x_0258.py::test_rest_setups_side_pocket_program",
+  "category": "geom",
+  "title": {"zh": "五轴残料开粗：按残料建装夹选出 +X，侧面方腔去除体积与手算一致（各面留 0.3 ~ 0.6、竖角留刀具圆角），出 G68.2 程序不过切", "en": "5-axis rest roughing: setups by rest material pick +X; side pocket removed volume matches hand calculation (0.3 to 0.6 left on faces, tool radius in corners); G68.2 program without gouges"},
+  "source": "ADR-0258"
+ },
+ {
+  "id": "CAM-432",
+  "test": "tests/test_cam_rough3d_0262.py::test_rough3d_fine_terraces_time_and_leftover",
+  "category": "geom",
+  "title": {"zh": "三维开粗细分层只铣台阶：碗形型腔切削时间不到每 0.5 mm 整层的一半，剩料多出不超过一个细分层", "en": "3D roughing fine steps on terraces only: bowl cavity cutting time under half of full 0.5 mm levels, leftover at most one fine step more"},
+  "source": "ADR-0262"
+ },
+ {
+  "id": "CAM-431",
+  "test": "tests/test_cam_impeller_0261.py::test_feasible_range_plate_passage_vs_arcsin",
+  "category": "geom",
+  "title": {"zh": "叶轮流道：径向平板叶片之间球头能放的转角边界，二分结果对照 arcsin(R/r)", "en": "Impeller passage: ball-fit angle boundary between radial flat blades by bisection vs arcsin(R/r)"},
+  "source": "ADR-0261"
+ },
+ {
+  "id": "CAM-433",
+  "test": "tests/test_cam_parallel_0263.py::test_slope_range_on_hemisphere_vs_analytic",
+  "category": "geom",
+  "title": {"zh": "平行精加工坡度范围：半球上刀心水平半径对照 (ρ + R)·sin θ", "en": "Parallel finishing slope range: tool radius on a hemisphere vs (ρ + R)·sin θ"},
+  "source": "ADR-0263"
+ },
+ {
+  "id": "CAM-434",
+  "test": "tests/test_cam_parallel_0263.py::test_parallel_op_end_to_end_fast_and_like_ocl",
+  "category": "geom",
+  "title": {"zh": "平行精加工：算刀路时间不到 FreeCAD Surface（OCL）的 1/5，仿真高度图平均差不到 0.01 mm", "en": "Parallel finishing: under 1/5 of the FreeCAD Surface (OCL) calculation time, simulated height map mean difference under 0.01 mm"},
+  "source": "ADR-0263"
+ },
+ {
+  "id": "CAM-430",
+  "test": "tests/test_cam_barrel_0259.py::test_scallop_on_plane_by_dexel",
+  "category": "geom",
+  "title": {"zh": "桶形刀（锥形桶、透镜形）平面上相邻两行切出的残留高度与法曲率公式一致", "en": "Barrel cutter (tapered, lens): scallop between two passes on a plane matches the normal-curvature formula"},
+  "source": "ADR-0259"
+ },
+ {
+  "id": "CAM-435",
+  "test": "tests/test_cam_zlevel_0264.py::test_add_cuts_keep_surface_spacing_within_stepover",
+  "category": "geom",
+  "title": {"zh": "等高精加工缓处加层：半球上相邻两层沿面距离不超过行距（解析解 20·Δe）", "en": "Contour finishing shallow cuts: surface spacing between adjacent levels on a hemisphere stays within the stepover (analytic 20·Δe)"},
+  "source": "ADR-0264"
+ },
+ {
+  "id": "CAM-436",
+  "test": "tests/test_cam_zlevel_0264.py::test_zlevel_op_end_to_end_vs_plain_levels",
+  "category": "geom",
+  "title": {"zh": "等高精加工：加层 + 补刀后残留 99 % 分位不到 0.15 mm，固定层深的 3 倍以上", "en": "Contour finishing: 99th-percentile leftover under 0.15 mm with shallow cuts and fill, over 3 times that with fixed levels"},
+  "source": "ADR-0264"
+ },
+ {
+  "id": "CAM-437",
+  "test": "tests/test_cam_rest3d_0266.py::test_rest3d_terraces_not_whole_level",
+  "category": "time",
+  "title": {"zh": "三维残料开粗（台阶残料）：切削时间不到小刀整件开粗的 70 %，剩料不比它多出一层残料层深", "en": "3D rest roughing (terrace rest): cutting time under 70 % of full roughing with the small tool, leftover within one rest step-down of it"},
+  "source": "ADR-0266"
+ },
+ {
+  "id": "CAM-438",
+  "test": "tests/test_cam_rest3d_0266.py::test_rest3d_ref_tool_same_as_previous_ops_on_pocket",
+  "category": "time",
+  "title": {"zh": "三维残料开粗按参考刀算残料：方腔竖角残料与按前面工序算的一致，切削时间不到小刀整件开粗的 30 %", "en": "3D rest roughing from a reference tool: corner rest in a pocket matches rest from previous operations; cutting time under 30 % of full roughing with the small tool"},
+  "source": "ADR-0266"
+ },
+ {
+  "id": "CAM-439",
+  "test": "tests/test_cam_boundary_0268.py::test_curve_boundary_containment",
+  "category": "geom",
+  "title": {"zh": "加工边界：方形边界裁平行刀路，刀心 / 刀在里 / 刀在外 × 附加偏置，端点与解析位置差不超过公差的 1/4", "en": "Machining boundary: a square boundary clips parallel passes; for tool center / inside / outside with additional offset, end points are within a quarter of the tolerance of the analytic positions"},
+  "source": "ADR-0268"
+ },
+ {
+  "id": "CAM-440",
+  "test": "tests/test_cam_boundary_0268.py::test_touch_and_avoid_faces_on_step",
+  "category": "geom",
+  "title": {"zh": "只铣 / 避开选中面：台阶零件只铣低面从台阶 + R 开始，避开高面带间隙 d 从台阶 + R + d 开始", "en": "Machine only / avoid selected faces: on a step, machining only the lower face starts at step + R; avoiding the upper face with clearance d starts at step + R + d"},
+  "source": "ADR-0268"
+ },
+ {
+  "id": "CAM-441",
+  "test": "tests/test_cam_steep_shallow_0269.py::test_continuous_spiral_on_cone",
+  "category": "geom",
+  "title": {"zh": "陡区连续螺旋：65° 锥面上相邻层环接成一条螺旋，Z 一路下降，不低于精确刀位、离它不超过 0.05 mm", "en": "Continuous steep spiral: on a 65° cone adjacent level rings join into one spiral going down, never below the exact cutter location and within 0.05 mm of it"},
+  "source": "ADR-0269"
+ },
+ {
+  "id": "CAM-442",
+  "test": "tests/test_cam_steep_shallow_0269.py::test_shallow_scallop_ring_spacing",
+  "category": "geom",
+  "title": {"zh": "缓区等残高：平顶和 20° 缓坡上相邻环半径差在 行距 × cos20° 到 行距 之间（± 5 %）", "en": "Shallow scallop passes: on the flat top and 20° slope the ring radius step is between stepover × cos20° and the stepover (± 5 %)"},
+  "source": "ADR-0269"
+ },
+ {
+  "id": "CAM-443",
+  "test": "tests/test_cam_scallop_0270.py::test_junction_cusp",
+  "category": "geom",
+  "title": {"zh": "等残高交汇处补刀：方形区域第一圈以里每个结点离刀路不超过半个行距 + 网格步长", "en": "Scallop junction cusp removal: inside the first pass every grid node is within half a stepover + grid step of a pass"},
+  "source": "ADR-0270"
+ },
+ {
+  "id": "CAM-444",
+  "test": "tests/test_cam_scallop_0270.py::test_slope_range_on_hemisphere",
+  "category": "geom",
+  "title": {"zh": "等残高坡度范围：半球只铣 0–30° 时接触点坡度不超过 30° + 网格误差，30–90° 时不小于 30° − 网格误差", "en": "Scallop slope range: on a hemisphere, 0–30° keeps contact slopes within 30° + grid error, 30–90° keeps them at or above 30° − grid error"},
+  "source": "ADR-0270"
+ },
+ {
+  "id": "CAM-445",
+  "test": "tests/test_cam_pencil_0271.py::test_overthickness_finds_big_fillet",
+  "category": "geom",
+  "title": {"zh": "清根加厚：R5 内圆角、R3 球头不加厚找不到清根线，加厚 2.5 / 4 mm 时清根线在 x = 10 − (3 + 加厚) ± 公差", "en": "Pencil overthickness: an R5 fillet with an R3 ball gives no pencil line without overthickness; with 2.5 / 4 mm the line is at x = 10 − (3 + overthickness) ± tolerance"},
+  "source": "ADR-0271"
+ },
+ {
+  "id": "CAM-446",
+  "test": "tests/test_cam_pencil_0271.py::test_updown_split",
+  "category": "geom",
+  "title": {"zh": "清根只下坡 / 只上坡：槽底起伏的 V 形槽每段 Z 单调，段数不少于拐点数 + 1，总长与不拆时相同", "en": "Pencil up/down milling: on a V groove with an undulating bottom every piece is monotone in Z, there are at least turns + 1 pieces and the total length is unchanged"},
+  "source": "ADR-0271"
+ },
+ {
+  "id": "CAM-447",
+  "test": "tests/test_cam_rest_finish_0272.py::test_along_constant_distance",
+  "category": "geom",
+  "title": {"zh": "三维残料精加工顺角：参考刀 Ø6、本刀 Ø2，墙边每条刀路离墙距离不变（≤ 公差），相邻两条差一个行距，落在 [R本, R参]", "en": "3D rest finishing along: reference Ø6, current Ø2; beside the wall each pass keeps a constant distance (≤ tolerance), adjacent passes differ by one stepover, within [R current, R reference]"},
+  "source": "ADR-0272"
+ },
+ {
+  "id": "CAM-448",
+  "test": "tests/test_cam_rest_finish_0272.py::test_coverage",
+  "category": "geom",
+  "title": {"zh": "三维残料精加工顺角 / 横角覆盖：残料区里本刀够得着的结点离刀路不超过半个行距 + 网格步长", "en": "3D rest finishing along / across coverage: every rest node reachable by the current tool is within half a stepover + grid step of a pass"},
+  "source": "ADR-0272"
  }
  ]
 }

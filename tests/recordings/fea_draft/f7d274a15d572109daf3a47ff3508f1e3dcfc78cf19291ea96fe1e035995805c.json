@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "f7d274a15d572109daf3a47ff3508f1e3dcfc78cf19291ea96fe1e035995805c",
+  "response": {
+    "id": "ba98e8f3-659f-4fcd-b931-0ec59952a66f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受均布压力 1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定，+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG80_endcap_pressure",
+      "questions": [
+        "原话“+z 端面”对应清单里的哪个特征？清单中有 F5（面 6，朝 +z，z = 30.0，即 +z 端面）与 F6（z = 10 台阶面，已用于固定）。已按字面把压力加在 F5 上，请确认。",
+        "压力是仅作用在 F5 端面（面积 1100 mm²）上，还是也包括孔 F3 的内壁？原话只说端面，暂只取 F5。",
+        "压力方向是否沿 +z 端面的法向向内（-z）？原话未明说载荷方向，请确认。",
+        "是否还需做模态/固有频率分析或其它工况？原话未提，暂未写 modal 与 load_cases。"
+      ]
+    }
+  }
+}

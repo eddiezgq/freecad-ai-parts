@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b850d44df1e5618bb39db9275a3cefbac958141cd0eb9f7a0cca233e246dc02f",
+  "response": {
+    "id": "072a1d12-0ff7-45e0-8e9b-a663679e0b72",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆另受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 外圆另受径向力 6 kN，方向还没定",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "SH-HOLLOW torque + radial load",
+      "questions": [
+        "径向力 6 kN 的方向还没定：作用在 F1 外圆的哪个方位（例如 +x、-x、+y、-y）？请补充方向后我才把这项载荷算进去。",
+        "该 6 kN 径向力是否需要与 150 N·m 扭矩同时施加（同一工况），还是分两个工况分别计算？",
+        "扭矩方向（绕轴线的旋向，如 +z / -z）原话未说明，是否需要指定？",
+        "是否需要做模态 / 固有频率分析？原话只提了加载，未提模态。"
+      ]
+    }
+  }
+}

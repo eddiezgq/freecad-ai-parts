@@ -1,0 +1,49 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "c44503e0b30546af5d7615d29d5673d8f446c2ecccc9f86a4bba86a8be72fa61",
+  "response": {
+    "id": "26971714-60e1-45cf-bc97-5a80ef2e4c0c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "关节壳体 J2-HSG，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定在机座上",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø110 减速器座受减速器传来的径向力，大小还在算",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "J2-HSG_radial_load",
+      "questions": [
+        "Ø110 减速器座（F1）所受径向力的大小是多少？原话只说“大小还在算”，未给数值，因此暂不建静力分析步，待补充后再加上。",
+        "该径向力的方向是哪个？原话只说“径向力”，未给出相对于零件 x、y 轴的具体方向（如 +x/-y 等），请指明。",
+        "径向力作用在 F1 上的具体位置/范围是否有要求（例如沿轴线的某个高度、局部压区角度），还是按程序常规在整段圆柱面上取单侧径向受压处理？"
+      ]
+    }
+  }
+}

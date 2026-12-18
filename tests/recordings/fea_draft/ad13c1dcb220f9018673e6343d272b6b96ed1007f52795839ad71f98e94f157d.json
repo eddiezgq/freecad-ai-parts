@@ -1,0 +1,85 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "ad13c1dcb220f9018673e6343d272b6b96ed1007f52795839ad71f98e94f157d",
+  "response": {
+    "id": "26f1ed1d-91bb-473b-9a34-2bd1d579b62e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 30 mm、高 60 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z；自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 cantilever beam static",
+      "questions": [
+        "原话未说明分析类型（静力/模态等），已按静力起草；是否只需静力分析？",
+        "F4 是两段杆件相交的节点，作用在节点上的集中力在梁模型里按节点载荷施加，请确认。"
+      ]
+    }
+  }
+}

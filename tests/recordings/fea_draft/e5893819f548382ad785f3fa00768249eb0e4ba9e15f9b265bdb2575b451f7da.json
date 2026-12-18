@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "e5893819f548382ad785f3fa00768249eb0e4ba9e15f9b265bdb2575b451f7da",
+  "response": {
+    "id": "783eef9a-06c9-4ad2-b994-6d396d8ead4c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 灰铸铁",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "压力 8 MPa",
+            "unit": "MPa",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_compression_modal",
+      "questions": [
+        "顶面压力 8 MPa 只写了大小和所在面（F4，朝 +z），压力方向按面法向压入，程序按面法向施加，请确认。",
+        "模态分析是否在底面固定、不加顶面压力（无预应力）的工况下算前 4 阶？",
+        "零件 1 带 Ø10 通孔（F1），清单未提及，是否按实体含孔建模？"
+      ]
+    }
+  }
+}

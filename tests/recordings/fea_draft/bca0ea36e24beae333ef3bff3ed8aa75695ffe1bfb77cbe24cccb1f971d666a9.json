@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bca0ea36e24beae333ef3bff3ed8aa75695ffe1bfb77cbe24cccb1f971d666a9",
+  "response": {
+    "id": "0c96c39e-7531-4ed2-b926-37151a0f17ed",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL300_cover_plate_pressure",
+      "questions": [
+        "均布压力的作用方向未明确：按 +z 还是 -z 施加（壳面 F1 法向为 +z），请确认正负号或确认为垂直于板面的法向压力。"
+      ]
+    }
+  }
+}

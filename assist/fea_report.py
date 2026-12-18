@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PROMPT_VERSION = "fea-explain/2"                  # ADR-0212 F9-4～F9-6：数量白名单、结构化断言、逐句标记
+PROMPT_VERSION = "fea-explain/4"                  # ADR-0212 F9-4～F9-6；F9b：核查说明里的数不照抄、断言键不带花括号；/4 起退回的段落带理由改一次
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "write_fea_explanation"
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_report"
@@ -39,8 +39,10 @@ LABELS = ("SHA-256",)          # 模板里固定带数字的字样（不是数�
 TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对称面", "displacement": "强制位移", "elastic_support": "弹性支承",
            "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "bearing_load": "轴承载荷", "gravity": "重力",
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "mass": "附加质量", "bonded": "绑定",
-           "contact": "接触", "bolt_preload": "螺栓预紧", "static": "静力", "modal": "模态", "buckling": "线性屈曲",
+           "contact": "接触", "bolt_preload": "螺栓预紧", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
+           "static": "静力", "modal": "模态", "buckling": "线性屈曲",
            "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
+JOINT_ZH = {"fixed": "固定", "revolute": "转动", "cylindrical": "圆柱", "translational": "移动", "spherical": "球铰"}
 SOURCE_ZH = {"statement": "原话", "feature": "零件特征", "default": "缺省", "human": "人工"}
 
 
@@ -269,14 +271,18 @@ SYSTEM_PROMPT = """你是结构分析工程师的助手，为一份有限元分�
 1. 只用下面“事实”里的内容，不要补充事实里没有的结果或结论。
 2. 文字里不许出现任何表达数量的字词：阿拉伯数字、汉字数字、英文数词，也包括“三层网格”“前四阶”“一半”“一成”“几倍”“百分之”
    “two”“half”这类说法。要引用数值，就写事实里给出的占位符，例如 {{s1.vm_max_mpa}}，程序会填上数值和单位；没有占位符的数值
-   就不要提。说网格层、阶次时写“各层网格”“第一层网格”“各阶”“第一阶”，不写个数。
+   就不要提。说网格层、阶次时写“各层网格”“第一层网格”“各阶”“第一阶”，不写个数，也不写“第 1 层”。
+   事实里核查的说明文字本身可能带数或“几”（如“各层相差不超过 0.42%”“至少要有几层单元”），转述时把这些去掉，只写结论
+   （“网格收敛（最大位移）核查通过”“把曲面上的网格加密”）。
 3. 占位符紧跟它自己的量名：“最大位移为 {{s1.u_max_mm}}”，不要把应力的占位符写在“位移”后面。
-4. 不写“合格”“满足要求”“安全”“强度足够”“可以投产”“没有问题”“可作设计依据”一类判定。可信度核查没通过或未知时，要如实说明，
+4. 不写“合格”“满足要求”“安全”“强度足够”“可以投产”“没有问题”“可作设计依据”一类判定（英文同样不写 complies、compliant、
+   acceptable、safe、meets the requirements 一类）。可信度核查没通过或未知时，要如实说明，
    并且不得说结果已收敛、可信、准确、稳定。说某项核查的结论，要与事实里这一项的结论一致。
 5. 安全系数没给时，说明没给的原因，照抄事实里的原因，不要另找原因，不要估计。
 6. 数值之间的关系（随网格加密增大 / 减小、很接近、高于 / 低于）不写在文字里，放进 claims：每条
    {"rel": "increasing" | "decreasing" | "close" | "greater" | "less", "keys": [占位符的键……], "than": 键（只有 greater / less 要）}。
-   程序按结果判真假，真的才由程序写成句子放进报告，假的退回。
+   程序按结果判真假，真的才由程序写成句子放进报告，假的退回。keys 和 than 写占位符花括号里面的键，不带花括号、不加别的字，
+   例如 {"rel": "close", "keys": ["s1.conv3.level0", "s1.conv3.level1", "s1.conv3.level2"]}。
 7. 事实里没有的内容——应力出现在哪个结构部位、标准条文、共振或疲劳一类推断、原因推测——只能写成请工程师核对的建议，
    不要当作结论写在解释里。
 8. 建议要具体、可操作（例如在哪里改网格、补什么数据、哪个结构细节要人核对），每条一句。
@@ -499,9 +505,36 @@ def mark_text(m: dict, lang: str = "zh") -> str:
     return i18n.t("〔须核对：{}〕", lang).replace("{}", sep.join(i18n.t(w, lang) for w in m.get("why") or []))
 
 
+REPAIR_NOTE = {"zh": ("\n\n——\n你上一次提交的（JSON）：\n{prev}\n\n程序核对时退回了下面几段（理由附后）：\n{why}\n\n"
+                      "请按理由改写这几段：数值一律用占位符、不写任何数量词；核查结论照事实清单写，没通过的不说通过；"
+                      "不下合格与否的判断；断言的键原样出自事实清单。没被退回的照旧保留。重新提交完整的解释与建议。"),
+               "en": ("\n\n——\nYour previous submission (JSON):\n{prev}\n\nThe program rejected these parts (reasons attached):\n{why}\n\n"
+                      "Rewrite them following the reasons: every number as a placeholder and no number words; state each check exactly as the "
+                      "fact list does, never call a failed check passed or converged; no pass/fail or compliance judgement; claim keys copied "
+                      "exactly from the fact list. Keep everything that was not rejected. Submit the complete explanation and suggestions again.")}
+
+
+def repair_request(request: dict, prev: Any, rejected: list[dict], lang: str = "zh") -> dict:
+    """第二次请求：原样的系统提示与事实，后面附上一次的输出和退回理由（F9b 第九节 2）"""
+    why = "\n".join(f"- {r['part']}：{r['reason']}" for r in rejected)
+    return {**request, "user": request["user"] + REPAIR_NOTE[lang].format(prev=json.dumps(prev, ensure_ascii=False, sort_keys=True), why=why)}
+
+
 def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:
-    resp = client.complete(build_request(result, model=model, lang=lang))
+    request = build_request(result, model=model, lang=lang)
+    resp = client.complete(request)
     out = verify_explanation(resp.get("tool_input"), result, lang)
+    if resp.get("invalid_json"):                         # 工具参数不是合法 JSON：整份退回，带原文让模型重写
+        out["rejected"].insert(0, {"part": "全部", "reason": f"输出不是合法的 JSON（{resp['invalid_json'][:200]}）"})
+    first = out["rejected"]
+    if first:                                            # 退回的段落带着理由让模型改一次；第二次还不过照旧退回、不给用户看
+        resp2 = client.complete(repair_request(request, resp.get("invalid_json") or resp.get("tool_input"), first, lang))
+        out = verify_explanation(resp2.get("tool_input"), result, lang)
+        if resp2.get("invalid_json"):
+            out["rejected"].insert(0, {"part": "全部", "reason": "改过一次的输出仍不是合法的 JSON"})
+        resp = {**resp2, "simulated": resp.get("simulated") or resp2.get("simulated"), "first_id": resp.get("id", "")}
+    out["first_rejected"] = first
+    out["repaired"] = bool(first)
     model = resp.get("model") or model                   # 网关换了另一家时，报告写实际回答的模型（ADR-0096 第 2 步）
     out.update(lang=lang, model=model, response_id=resp.get("id", ""), prompt_version=PROMPT_VERSION, simulated=bool(resp.get("simulated")))
     return out
@@ -809,9 +842,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     if study.get("connections"):
         h("连接", 2)
         table(["类型", "一侧", "另一侧", "依据"], [
-            [TYPE_ZH.get(c["type"], c["type"]),
+            [TYPE_ZH.get(c["type"], c["type"]) + (f"（{JOINT_ZH.get(c['kind'], c['kind'])}）" if c.get("kind") else ""),
              f"{L.txt('study', f'/connections/{i}/a/body')} 面 {L.ints('study', f'/connections/{i}/a/faces')}",
-             f"{L.txt('study', f'/connections/{i}/b/body')} 面 {L.ints('study', f'/connections/{i}/b/faces')}",
+             (f"{L.txt('study', f'/connections/{i}/b/body')} 面 {L.ints('study', f'/connections/{i}/b/faces')}"
+              if c.get("b") else "接地"),                    # 细则-F4：弹簧、衬套、轴承、关节不写 b = 接地
              basis_of(f"/connections/{i}")] for i, c in enumerate(study["connections"])])
     if study.get("load_cases"):
         h("工况与组合", 2)
@@ -827,6 +861,30 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                                    + (f"前 {L.num('study', f'/steps/{i}/n_modes')} 阶" if "n_modes" in s else "")]
                                   for i, s in enumerate(study["steps"])])
 
+    def mesh_notes(s, b):
+        """网格怎么划的（细则-F5）：扫掠六面体 / 不能扫掠的原因、按壁厚细分、局部改直边、没细分的小圆角、坏单元位置"""
+        for bid, sw in (s.get("sweep") or {}).items():
+            pb = f"{b}/sweep/{_esc(bid)}"
+            if sw.get("not_sweepable"):
+                p(f"实体 {bid}：选了扫掠六面体，但不能扫掠，用了四面体。原因：{L.txt('result', pb + '/not_sweepable', True)}")
+            else:
+                p(f"实体 {bid}：扫掠六面体，沿 {L.vec('result', pb + '/direction')} 方向拉伸 {L.num('result', pb + '/length_mm', 'mm')}，"
+                  f"分 {L.num('result', pb + '/layers')} 层。")
+        q = s.get("mesh_quality") or {}
+        qb = f"{b}/mesh_quality"
+        if q.get("thin_wall"):
+            p(f"按壁厚细分：最薄处约 {L.num('result', qb + '/thin_wall/min_mm', 'mm')}（{L.vec('result', qb + '/thin_wall/at_mm')}），"
+              "那里的单元尺寸不超过壁厚的三倍。")
+        if q.get("straightened"):
+            p(f"升二阶后太扭曲、只把边改直的单元：{L.num('result', qb + '/straightened')} 个，其余单元保持曲边。")
+        if q.get("coarse_face"):
+            p(f"面 {L.num('result', qb + '/coarse_face/face')} 按曲率加密会让网格超限，没有细分：那里的应力只作参考。")
+        if q.get("bad_elements"):
+            table(["形状很差的单元（形心，mm）", "gamma", "离最大应力点（mm）"], [
+                [L.vec("result", f"{qb}/bad_elements/{k}/at_mm"), L.num("result", f"{qb}/bad_elements/{k}/gamma"),
+                 L.num("result", f"{qb}/bad_elements/{k}/to_vm_max_mm") if "to_vm_max_mm" in e else "—"]
+                for k, e in enumerate(q["bad_elements"][:5])])
+
     # 三、网格与可信度核查
     h("三、网格与可信度核查")
     for i, s in enumerate(d.get("steps") or []):
@@ -841,6 +899,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                         if all(k in x for x in lv)]                # 实体与壳、梁（ADR-0095）各层记的项不同：有哪项列哪项
                 table(["网格层"] + [t for _k, t in cols], [
                     [f"第{_cn(j)}层" if lang == "zh" else L.label(f"Level {j + 1}")] + [L.num("result", f"{b}/trust/levels/{j}/{k}") for k, _t in cols] for j in range(len(lv))])
+            mesh_notes(s, b)
             table(["核查项", "结论", "原因", "改法"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
                                                   L.txt("result", f"{b}/trust/items/{k}/text", True),
                                                   L.txt("result", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"]
@@ -849,11 +908,59 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             h(f"分析步 {L.txt('result', b + '/id')}", 2)
             p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
 
+    def contact_and_links(s, b):
+        """细则-F4 PR ④：接触报告表（每对：状态面积占比、压力、合力、穿透、滑移、间隙）与连接力（局部坐标）"""
+        h(f"分析步 {L.txt('result', b + '/id')}：接触与连接", 2)
+        pairs = (s.get("contact") or {}).get("pairs") or []
+        if pairs:
+            rows = []
+            for k, pr in enumerate(pairs):
+                c = f"{b}/contact/pairs/{k}"
+
+                def frac(key, c=c):
+                    return L.num("result", f"{c}/{key}")
+                state = (f"开 {frac('open_fraction')}、粘着 {frac('stick_fraction')}、滑动 {frac('slide_fraction')}"
+                         if "stick_fraction" in pr else f"开 {frac('open_fraction')}、合 {frac('closed_fraction')}")
+                rows.append([L.txt("result", f"{c}/id") if pr.get("id") else str(k + 1), state,
+                             L.num("result", f"{c}/max_pressure_mpa"), L.num("result", f"{c}/normal_force_n"),
+                             L.num("result", f"{c}/max_penetration_mm"), L.num("result", f"{c}/max_slip_mm"),
+                             L.num("result", f"{c}/max_gap_mm") if isinstance(pr.get("max_gap_mm"), (int, float)) else "—"])
+            table(["接触对", "状态（占从面面积的比例）", "最大压力（MPa）", "法向合力（N）", "最大穿透（mm）", "最大滑移（mm）",
+                   "开着处最大间隙（mm）"], rows)
+            if (s.get("contact") or {}).get("stabilized", {}).get("share") is not None:
+                p(f"零件只靠接触挂着，加了很软的稳定弹簧：分走总载荷的比例 {L.num('result', b + '/contact/stabilized/share')}"
+                  "（超过百分之一时结果判“未知”）。")
+        if s.get("links"):
+            table(["连接", "类型", "另一侧", "力（N，局部坐标）", "力矩（N·mm，局部坐标）", "相对位移（mm）", "相对转角（rad）"], [
+                [L.txt("result", f"{b}/links/{k}/id") if lk.get("id") else str(k + 1), TYPE_ZH.get(lk.get("type"), lk.get("type")),
+                 "接地" if lk.get("grounded") else "零件",
+                 L.vec("result", f"{b}/links/{k}/force_n"), L.vec("result", f"{b}/links/{k}/moment_nmm"),
+                 L.vec("result", f"{b}/links/{k}/relative_translation_mm"),
+                 L.vec("result", f"{b}/links/{k}/relative_rotation_rad")] for k, lk in enumerate(s["links"])])
+            p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
+              "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
+
     # 四、结果
     h("四、结果")
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
     for i, s in enumerate(d.get("steps") or []):
         b = f"/data/steps/{i}"
+        if s["type"] == "static" and (s.get("shell_layers") or s.get("beam")):
+            h(f"分析步 {L.txt('result', b + '/id')}：壳、梁的截面结果", 2)
+            if s.get("shell_layers"):                        # 壳：上、中、下表面（细则-F5 决定 6）
+                lb = f"{b}/shell_layers"
+                table(["壳的表面", "最大 von Mises（MPa）", "位置（mm）"], [
+                    [nm, L.num("result", f"{lb}/vm_{k}_max_mpa"), L.vec("result", f"{lb}/vm_{k}_max_at")]
+                    for k, nm in (("top", "上表面（法向正侧）"), ("mid", "中面（薄膜）"), ("bottom", "下表面"))])
+            if s.get("beam"):                                 # 梁：截面内力（独立 Timoshenko 程序，细则-F5 决定 7）
+                bb = f"{b}/beam"
+                p(f"梁轴线最大位移 {L.num('result', bb + '/axis_u_max_mm', 'mm')}（CalculiX），独立 Timoshenko 梁程序 "
+                  f"{L.num('result', bb + '/review_u_max_mm', 'mm')}；截面转角最大 {L.num('result', bb + '/rotation_max_rad', 'rad')}。")
+                table(["截面内力（局部坐标）", "最大值", "位置（mm）"], [
+                    [nm, L.num("result", f"{bb}/section_forces_max/{k}/value", u), L.vec("result", f"{bb}/section_forces_max/{k}/at_mm")]
+                    for k, nm, u in (("N", "轴力", "N"), ("Vy", "剪力 Vy", "N"), ("Vz", "剪力 Vz", "N"), ("T", "扭矩", "N·mm"),
+                                     ("My", "弯矩 My", "N·mm"), ("Mz", "弯矩 Mz", "N·mm"))
+                    if s["beam"]["section_forces_max"][k]["at_mm"] is not None])
         if s["type"] == "static" and s.get("surface"):
             h(f"分析步 {L.txt('result', b + '/id')}：应力与位移", 2)
             for field, label, cap in (("vm", "von Mises (MPa)", "von Mises 应力云图，× 为评估用的最大应力处"), ("u", "displacement (mm)", "位移云图，× 为最大位移处")):
@@ -866,6 +973,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     [TYPE_ZH.get(r["type"], r["type"]), L.ints("result", f"{b}/support_reactions/{k}/faces"),
                      L.vec("result", f"{b}/support_reactions/{k}/force_n"), L.vec("result", f"{b}/support_reactions/{k}/moment_nmm")]
                     for k, r in enumerate(s["support_reactions"])])
+            if s.get("contact", {}).get("pairs") or s.get("links"):
+                contact_and_links(s, b)
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}：固有频率", 2)
             table(["阶次", "频率（Hz）", "转速（rpm）"], [[L.num("result", f"{b}/freqs/{j}/mode"), L.num("result", f"{b}/freqs/{j}/hz"),
@@ -1080,6 +1189,7 @@ def evaluate(client, *, model: str | None = None, lang: str = "zh") -> dict:
         used = sum(len(PLACE.findall(t)) for t in e["paragraphs"] + e["suggestions"] + e["claims"])
         ms = [m for part in ("paragraphs", "suggestions") for para in e["marks"][part] for m in para]
         rows.append({"id": n, "kept": len(e["paragraphs"]) + len(e["suggestions"]), "rejected": e["rejected"],
+                     "first_rejected": len(e["first_rejected"]),
                      "placeholders": used, "simulated": e["simulated"], "claims": len(e["claims"]),
                      "checked": sum(m["mark"] == "已核对" for m in ms), "to_verify": sum(m["mark"] == "须核对" for m in ms)})
     return {"samples": rows, "passed": all(not x["rejected"] and x["kept"] and x["placeholders"] for x in rows)}

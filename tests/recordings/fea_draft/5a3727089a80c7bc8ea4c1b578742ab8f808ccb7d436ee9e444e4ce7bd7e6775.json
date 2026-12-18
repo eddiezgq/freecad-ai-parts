@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "5a3727089a80c7bc8ea4c1b578742ab8f808ccb7d436ee9e444e4ce7bd7e6775",
+  "response": {
+    "id": "87a4ca91-4832-487d-a2e7-48618825453f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m acts on the Ø25 section",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30 stepped shaft torsion",
+      "questions": [
+        "扭矩 60 N·m 的转向（绕 -z 轴还是 +z 轴）原话未说明，请确认。",
+        "“acts on the Ø25 section”是按 Cylindrical surface F1（Ø25 轴段外圆）施加、且扭矩轴线取该轴段轴线，请确认。",
+        "原话未说明分析类型；静力分析步已按扭矩大小与位置给全面暂列，是否还需要模态（固有频率）分析？"
+      ]
+    }
+  }
+}

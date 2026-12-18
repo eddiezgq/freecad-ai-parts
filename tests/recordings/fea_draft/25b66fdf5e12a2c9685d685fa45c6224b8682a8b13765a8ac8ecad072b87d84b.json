@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "25b66fdf5e12a2c9685d685fa45c6224b8682a8b13765a8ac8ecad072b87d84b",
+  "response": {
+    "id": "919462d0-2602-451f-ba8b-2e886b7d5590",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "j3 峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "ARM-UPPER static",
+      "questions": [
+        "Ø138 减速器座按特征清单取 F6（Ø138 孔/座），请确认“固定”是指约束整个 F6 圆柱面（全部平动自由度）还是仅轴向定位？",
+        "Ø107 减速器座取 F4（Ø107 孔/座），请确认扭矩作用在该孔的表面、绕其轴线（-y）作用；原话未说明扭矩转向，是否需要指定转向（+y 或 -y）？"
+      ]
+    }
+  }
+}

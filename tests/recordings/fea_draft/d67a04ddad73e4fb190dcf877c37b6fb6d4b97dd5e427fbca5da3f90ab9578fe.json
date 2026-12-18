@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d67a04ddad73e4fb190dcf877c37b6fb6d4b97dd5e427fbca5da3f90ab9578fe",
+  "response": {
+    "id": "3ab81a8b-acd0-451d-9bbc-1aa3f346afb9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "5052-H32",
+          "material_quote": "5052-H32",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.002 MPa",
+            "unit": "MPa",
+            "value": 0.002
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.002 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "PL-300 cover plate pressure",
+      "questions": [
+        "压力方向：壳面 F1 法向为 +z，请确认均布压力 0.002 MPa 是沿 -z（压在 +z 面上）还是 +z。",
+        "静力工况是否就是“板面受均布压力 0.002 MPa”这一种载荷？模态分析是否不加任何载荷（自由振动）？"
+      ]
+    }
+  }
+}

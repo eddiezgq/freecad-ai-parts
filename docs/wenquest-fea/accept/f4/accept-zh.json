@@ -1,0 +1,146 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-15 12:23:32",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "ada3b314f251a7f5f99ae324953926d5c5c1c46b"
+ },
+ "rows": [
+  {
+   "row": "6.2",
+   "title": "接触对（状态、压力、滑移）",
+   "checks": [
+    {
+     "name": "最大滑移",
+     "computed": 0.199346,
+     "reference": 0.2,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.00327,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "底座受的接触法向力（受力平衡）",
+     "computed": 8000.0004,
+     "reference": 8000.0,
+     "tol": 0.01,
+     "rel": true,
+     "error": 0.0,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "作用—反作用差",
+     "computed": 0.0,
+     "reference": 0.0,
+     "tol": 0.01,
+     "rel": false,
+     "error": 0.0,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "法向合力（接触压力积分）",
+     "computed": 8302.1193,
+     "reference": 8000.0,
+     "tol": 0.05,
+     "rel": true,
+     "error": 0.037765,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "滑动占从面面积 ≥ 95 %",
+     "ok": true,
+     "detail": "1.0"
+    },
+    {
+     "name": "接触结果管线",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "求解器接触自检通过",
+     "ok": true,
+     "detail": "D:\\a\\_temp\\msys64\\ucrt64\\bin\\ccx.exe 2.23"
+    },
+    {
+     "name": "结果对象上的接触报告",
+     "ok": true,
+     "detail": "接触 ：开 0.0 %、粘着 0.0 %、滑动 100.0 %；最大压力 36.6496 MPa；法向合力 8302.1193 N；最大穿透 6.98e-05 mm；最大滑移 0.199346 mm；开着处最大间隙 0.0 mm；作用—反作用差 0.0 %"
+    }
+   ],
+   "screenshots": [
+    "panel-r62.png",
+    "box-01.png",
+    "estimate-01.png",
+    "r62-contact-status.png",
+    "r62-contact-pressure.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 132.8
+  },
+  {
+   "row": "6.4",
+   "title": "轴承连接（分析设置里加）",
+   "checks": [
+    {
+     "name": "端部挠度（梁与轴承并联）",
+     "computed": 0.09553,
+     "reference": 0.095238,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.003065,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "轴承径向力 |F|",
+     "computed": 50.009857,
+     "reference": 50.0,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.000197,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "结果对象上的连接力",
+     "ok": true,
+     "detail": "轴承 连接1（接地）：力 (0.000147, 50.01, -0) N，力矩 (-0, 0, -0) N·mm（局部坐标）；相对位移 (-2.8e-07, -0.09526, 1e-09) mm，相对转角 (0.001421, -1e-09, 9e-09) rad"
+    }
+   ],
+   "screenshots": [
+    "panel-r64.png",
+    "box-02.png",
+    "r64-result.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 12.2
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-02.png"
+  }
+ ]
+}

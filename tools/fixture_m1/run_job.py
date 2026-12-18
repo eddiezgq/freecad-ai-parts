@@ -323,6 +323,21 @@ def worst_status(ss) -> str:
     return worst(list(ss))
 
 
+def hold_label(hold: dict, computed: bool, illustrative: bool) -> str | None:
+    """“夹得住”的示意标签（ADR-0260 S2a）：F3 真算了、载荷用到示意值时，按 F3 自己的结论记“示意通过 / 示意不通过”。
+    F3 以外有不通过的发现（压板碰零件、拧紧力矩超限等）不是示意的事：不加标签，照常记不通过（审查意见）"""
+    if not (computed and illustrative):
+        return None
+    f3 = [s_ for s_, m in hold["findings"] if m.startswith("F3：")]
+    if any(s_ == "fail" for s_, m in hold["findings"] if not m.startswith("F3")):
+        return None
+    if hold["status"] == "pass" and "pass" in f3:
+        return "示意通过"
+    if hold["status"] == "fail" and "fail" in f3:
+        return "示意不通过"
+    return None
+
+
 def to_dict(res: R.Result, text: str) -> dict:
     a = res.assembly
     d = {"library": text, "verdict": R.verdict(res), "datums": [[x, f"F{i}"] for x, i in res.datums],
@@ -330,6 +345,10 @@ def to_dict(res: R.Result, text: str) -> dict:
          "machined": [f"F{i}" for i in res.machined], "rotation": res.rotation,
          "items": {k: {"status": r.status, "findings": [[f.status, f.message] for f in r.findings]} for k, r in res.items.items()},
          "notes": res.notes}
+    hold = d["items"].get("夹得住")
+    lab = hold_label(hold, bool(res.cases), any(k == "夹得住" for k, *_ in res.illustrative)) if hold is not None else None
+    if lab:
+        hold["label"] = lab
     if a is not None:
         d["assembly"] = {"status": a.status, "plate": a.plate, "pose": a.pose, "bom": a.bom, "steps": a.steps, "stuck": a.stuck,
                          "notes": a.notes, "contacts": [[n, list(p), list(q)] for n, p, q in a.contacts],

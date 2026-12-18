@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "27c046f8fbf7864da0d7fda380eb2f0285e4c3843cfca59c3f470352499f43a2",
+  "response": {
+    "id": "msg_011Ci5RQ8GHtDmKczeFSqa3t",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_torque_static",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z）原话没说，默认按程序所选轴线处理；如需指定转向请说明。",
+        "峰值扭矩按静力工况计算，是否还需要考虑其他工况或疲劳？"
+      ]
+    }
+  }
+}

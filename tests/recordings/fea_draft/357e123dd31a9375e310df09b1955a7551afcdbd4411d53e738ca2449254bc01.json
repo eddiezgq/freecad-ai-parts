@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "357e123dd31a9375e310df09b1955a7551afcdbd4411d53e738ca2449254bc01",
+  "response": {
+    "id": "f19e59e6-f917-4b02-84b3-b355d48540fa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面，直径 40 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": "方向向下",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 600 N 的力",
+            "unit": "N",
+            "value": 600
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "受 600 N 的力，方向向下",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2_cantilever",
+      "questions": [
+        "“方向向下”在零件坐标系中对应哪个轴方向？梁沿 +x 布置，包围盒在 y、z 上均为 0，请明确是 -y 还是 -z（例如重力方向）。"
+      ]
+    }
+  }
+}

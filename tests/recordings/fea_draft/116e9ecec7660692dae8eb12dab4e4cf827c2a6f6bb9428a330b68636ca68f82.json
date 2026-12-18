@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "116e9ecec7660692dae8eb12dab4e4cf827c2a6f6bb9428a330b68636ca68f82",
+  "response": {
+    "id": "6e43d724-067b-420f-9eb6-f3fb6adcb276",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "扭矩 300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120 static",
+      "questions": [
+        "Ø40 孔上的扭矩 300 N·m：原话没给拧转方向（绕 +z 还是 -z），请确认正负号。",
+        "Ø60 凸台外圆上的径向力 6 kN（方向 -y）：是只压 -y 一侧（bearing_load 的一半接触），还是整个外圆均匀施加？请确认按哪种施加方式。",
+        "Ø40 孔是整个孔面都受扭矩（深 45 mm），还是只作用在某一段/某个台阶？",
+        "未提及其他约束（如是否需要对 Ø40 孔或凸台端面加支撑），按原话仅固定 -z 端面，是否还有别的约束需要加？"
+      ]
+    }
+  }
+}

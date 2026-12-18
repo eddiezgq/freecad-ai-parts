@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/illustrative-cutting.schema.json",
+  "title": "示意切削载荷表",
+  "description": "ADR-0260 S2a：没有工序数据时，自动出方案的夹得住（F3）用的示意切削载荷。每个数带等级（出处 / 理论计算 / 工艺选定 / 示意值，同 ADR-0218 S7）和来历；用到示意值算通过的结论记“示意通过”。",
+  "type": "object",
+  "$defs": {
+    "tier": {
+      "enum": [
+        "出处",
+        "理论计算",
+        "工艺选定",
+        "示意值"
+      ]
+    },
+    "num": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "value",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "kienzle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "analysis/common/kienzle.yaml 的行 key"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k2": {
+          "type": "object",
+          "properties": {
+            "material": {
+              "enum": [
+                "cast_iron",
+                "steel"
+              ]
+            },
+            "condition": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "material"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kienzle",
+        "k2",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "factor": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "properties": {
+    "table": {
+      "const": "illustrative-cutting"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "mill"
+        },
+        "load_face": {
+          "const": "top_up_plane"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "machined": {
+          "const": false
+        },
+        "machined_note": {
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "load_face",
+        "text",
+        "machined",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "formula": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "constants": {
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "name",
+        "code",
+        "constants",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "params": {
+      "type": "object",
+      "properties": {
+        "d_mm": {
+          "$ref": "#/$defs/num"
+        },
+        "teeth": {
+          "$ref": "#/$defs/num"
+        },
+        "fz_mm": {
+          "$ref": "#/$defs/num"
+        },
+        "ap_mm": {
+          "$ref": "#/$defs/num"
+        },
+        "ae": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "const": "d"
+            },
+            "tier": {
+              "$ref": "#/$defs/tier"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "tier",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "kappa_deg": {
+          "$ref": "#/$defs/num"
+        },
+        "radial_ratio": {
+          "$ref": "#/$defs/num"
+        },
+        "axial_ratio": {
+          "$ref": "#/$defs/num"
+        }
+      },
+      "required": [
+        "d_mm",
+        "teeth",
+        "fz_mm",
+        "ap_mm",
+        "ae",
+        "kappa_deg",
+        "radial_ratio",
+        "axial_ratio"
+      ],
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/material"
+        },
+        "parts": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/material"
+          }
+        }
+      },
+      "required": [
+        "default",
+        "parts"
+      ],
+      "additionalProperties": false
+    },
+    "safety_factor": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "object",
+          "properties": {
+            "K0": {
+              "$ref": "#/$defs/factor"
+            },
+            "K1": {
+              "$ref": "#/$defs/factor"
+            },
+            "K2": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "string"
+                },
+                "material": {
+                  "const": "by_part_material"
+                }
+              },
+              "required": [
+                "row",
+                "material"
+              ],
+              "additionalProperties": false
+            },
+            "K3": {
+              "$ref": "#/$defs/factor"
+            },
+            "K4": {
+              "$ref": "#/$defs/factor"
+            },
+            "K5": {
+              "$ref": "#/$defs/factor"
+            },
+            "K6": {
+              "$ref": "#/$defs/factor"
+            }
+          },
+          "required": [
+            "K0",
+            "K1",
+            "K2",
+            "K3",
+            "K4",
+            "K5",
+            "K6"
+          ],
+          "additionalProperties": false
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "value",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "friction_by_rule": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "boolean"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "value",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "tightening": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "const": "rated"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "value",
+        "tier",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "verdict": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fail_label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "label",
+        "text",
+        "fail_label",
+        "rule"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "operation",
+    "formula",
+    "params",
+    "material",
+    "safety_factor",
+    "friction_by_rule",
+    "tightening",
+    "verdict"
+  ],
+  "additionalProperties": false
+}

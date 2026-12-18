@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "33b938a6fdf6322d935d87231dda6e6792c5c89b6aa4f71bcb763c834302ca5f",
+  "response": {
+    "id": "6d135af8-f015-47af-a035-542e3990ab04",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201_shaft_fix_bearing_load",
+      "questions": [
+        "径向轴承载荷的大小原话是“the magnitude is still being calculated”，请给出载荷数值和单位。",
+        "径向轴承载荷的方向未说明，请给出方向（+x、-x、+y、-y、+z、-z 之一）。",
+        "“the Ø70 flange end”我按清单里 Ø70 轴段（F1）所在一端的端面 F6（位于 z = 0、朝 -z）处理，请确认是否就是该端面。",
+        "载荷未给全，本算例暂未写静力分析步（static）；请确认分析类型（静力 / 模态）以及是否需要分工况。"
+      ]
+    }
+  }
+}

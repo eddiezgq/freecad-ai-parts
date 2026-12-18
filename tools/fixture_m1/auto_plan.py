@@ -1,0 +1,201 @@
+"""快速出方案（ADR-0256 T3）：零件几何 → 识别 → 装夹码 → 自动写装夹 → 拼装、校核。没有工序数据，加工面不知道。
+
+    python -m tools.fixture_m1.auto_plan [<零件几何.json> …]     （不给就跑 examples/fixtures/parts 全部和两个机壳件）
+
+每个零件写 examples/fixtures/auto/<零件>_auto.json（装夹码、自动写的装夹、两套库的结论、各步用时），
+另写 summary.json（总表）。只用公开库真实件和测试元件，同 M1。
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from dataclasses import replace
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from engine.fixture import autoplan as AP
+from engine.fixture import clampcode as C
+from engine.fixture import matrices as M
+from engine.fixture import realpart as R
+from engine.fixture import scheme as S
+from engine.fixture import topology as T
+from tools.fixture_m1 import run_job as J
+
+OUT = ROOT / "examples" / "fixtures" / "auto"
+HOUSINGS = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/m1/wqls_u_geometry.json"]
+
+
+def corpus() -> list[str]:
+    idx = json.loads((ROOT / "examples/fixtures/parts/index.json").read_text(encoding="utf-8"))
+    return HOUSINGS + [p["geometry"] for p in idx["parts"]]
+
+
+def settings() -> dict:
+    return json.loads((OUT / "settings.json").read_text(encoding="utf-8"))
+
+
+ILL = ROOT / "schema" / "rules" / "illustrative-cutting.json"
+
+
+def illustrative(part: str, mode: str, load_faces: list[int]):
+    """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
+    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。返回 (设置, 工况, 记录)"""
+    t = json.loads(ILL.read_text(encoding="utf-8"))
+    p = t["params"]
+    mat = t["material"]["parts"].get(part, t["material"]["default"])
+    num = lambda d, v=None: {"value": d["value"] if v is None else v, "tier": d["tier"], "source": d["source"]}
+    cut = {"kienzle": {"value": mat["kienzle"], "tier": mat["tier"], "source": mat["source"]},
+           "d_mm": num(p["d_mm"]), "teeth": num(p["teeth"]),
+           "feed_per_rev_mm": {"value": round(p["fz_mm"]["value"] * p["teeth"]["value"], 9), "tier": p["fz_mm"]["tier"],
+                               "source": f"每齿进给 {p['fz_mm']['value']:g} × 齿数 {p['teeth']['value']:g}（{p['fz_mm']['source']}）"},
+           "ap_mm": num(p["ap_mm"]), "ae_mm": num(p["ae"], p["d_mm"]["value"]), "kappa_deg": num(p["kappa_deg"]),
+           "radial_ratio": num(p["radial_ratio"]), "axial_ratio": num(p["axial_ratio"])}
+    sf = dict(t["safety_factor"]["value"])
+    sf["K2"] = {"row": sf["K2"]["row"], **mat["k2"]}
+    cond = {"safety_factor": {"value": sf, "tier": t["safety_factor"]["tier"], "source": t["safety_factor"]["source"]},
+            "friction_by_rule": t["friction_by_rule"],
+            "tightening_torque_nm": {"value": {"*": t["tightening"]["value"]}, "tier": t["tightening"]["tier"],
+                                     "source": t["tightening"]["source"]},
+            "thread_friction": {"value": "family", "tier": "出处", "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"}}
+    if mode == "plane+2holes":
+        cond["cuts"] = [{"name": "示意粗铣", "kind": "mill", "features": ["load"], **cut}]
+    else:
+        cond["cutting"] = cut
+    st, c = J.conditions({"conditions": cond})
+    if t["safety_factor"]["tier"] == "示意值":           # 安全系数档是假定的：和切削用量一样列在结论旁边（审查意见）
+        txt = f"安全系数档 {json.dumps(sf, ensure_ascii=False)}（{t['safety_factor']['source']}）"
+        c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))
+    if c.cutting is not None:
+        c = replace(c, cutting=replace(c.cutting, faces=tuple(load_faces)))
+    rec = {"table": "schema/rules/illustrative-cutting.json", "operation": t["operation"]["text"], "material": mat,
+           "verdict": t["verdict"], "conditions": cond}
+    return st, c, rec
+
+
+def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> dict:
+    t = [time.perf_counter()]
+    g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    t.append(time.perf_counter())
+    cc = C.code(g, rec)
+    t.append(time.perf_counter())
+    b = AP.build(g, rec, cc)
+    t.append(time.perf_counter())
+    name = Path(gpath).stem.replace("_geometry", "")
+    out = {"part": name, "geometry": gpath, "step_sha256": g["step_sha256"], "code": {k: v for k, v in cc.items() if k != "skeleton"},
+           "skeleton": cc["skeleton"], "auto": {k: v for k, v in b.items() if k not in ("setup", "feats")},
+           "seconds": {"识别": round(t[1] - t[0], 3), "装夹码": round(t[2] - t[1], 3), "写装夹": round(t[3] - t[2], 3)}, "runs": {}}
+    fam = M.family_for_class(cc["shape_class"])
+    tpl = fam is not None and fam["id"] in S.FAMILIES      # 轴、盘套：原拼装器拼不了时按方案族模板直接放件（ADR-0260 S5）
+    if not b["ok"]:
+        if tpl:
+            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]))
+        out["verdict"] = "unknown"
+        out["stuck"] = "；".join(b["why"])
+        return out
+    out["setup"], out["feats"] = b["setup"], b["feats"]
+    pp = cfg["pin_plate"]
+    pin_plate = None
+    if b["mode"] == "plane+2holes":
+        hole = min(rec_hole_len(rec, h) for h in b["candidate"]["holes"])
+        pin_plate = {"margin_mm": pp["margin_mm"]["value"], "gap_mm": pp["gap_mm"]["value"],
+                     "engage_mm": round(min(pp["engage_max_mm"]["value"], pp["engage_ratio"]["value"] * hole), 3)}
+    rj = R.Job(cfg["edge_margin_mm"]["value"], cfg["clamp_margin_mm"]["value"], cfg["clamp_count"]["value"], {},
+               float(cfg["slide_mm"]["value"]), None, pin_plate)
+    geom = R.Geometry.from_dict(g, name)
+    st, cond, ill = (None, None, None)
+    if b["load_faces"]:
+        st, cond, ill = illustrative(name, b["mode"], b["load_faces"])
+        out["illustrative_load"] = ill
+    tot = 0.0
+    for key, lib in cfg["libraries"].items():
+        plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
+        t0 = time.perf_counter()
+        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
+                    design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
+        dt = time.perf_counter() - t0
+        tot += dt
+        out["runs"][key] = J.to_dict(res, lib["text"])
+        sysm = M.system_of(res, g)                     # 三矩阵（ADR-0260 S2）：C、A_f 照拼好的夹具，A_p 照零件几何
+        same = fam is not None and fam["mode"] == b["mode"]  # 用的不是本族骨架（如盘套按一面两销装）：族的豁免不用
+        loc = M.locating(sysm, fam if same else None)    # 轴线 S5 接（V 形块、孔加端面的拼装还没有）：本族要豁免时现在判 unknown
+        out["runs"][key]["system"] = {**sysm.to_json(), "family": fam["id"] if fam else None, "family_mode_used": same,
+                                      "locating": {"status": loc.result.status, "rank": loc.rank, "count": loc.count,
+                                                   "free": [m.describe() for m in loc.free],
+                                                   "error_gain": loc.error_gain,
+                                                   "robustness": None if loc.robustness is None else loc.robustness.status,
+                                                   "text": [f.message for f in loc.result.findings]}}
+        out["seconds"][f"拼装校核（{key}）"] = round(dt, 3)
+    out["seconds"]["合计"] = round(t[3] - t[0] + tot, 3)
+    stuck = [k for k, v in out["runs"].items() if (v.get("assembly") or {}).get("status") != "ok"]
+    if tpl and stuck:
+        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck)
+    return out
+
+
+def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
+    """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
+    放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
+    pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
+    used = []
+    for key in keys:
+        lib = cfg["libraries"][key]
+        plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
+        t0 = time.perf_counter()
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp)
+        out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
+        old = out["runs"].get(key)
+        run = S.to_run(p, loc, lib["text"])
+        if old is not None:
+            fit = (old.get("items") or {}).get("装得上") or {}
+            was = ("；".join(f"{k}：{v}" for k, v in ((old.get("assembly") or {}).get("stuck") or {}).items())
+                   or next((m_ for st_, m_ in fit.get("findings", []) if st_ in ("fail", "unknown")), "拼装没拼出来"))
+            if not p.ok:
+                old["scheme_try"] = run["scheme"]
+                continue
+            run["notes"].insert(0, f"原拼装器（{out['auto'].get('mode')}）没拼出来（{was}），按方案族模板 {fam['id']} 直接放件")
+        out["runs"][key] = run
+        if p.ok:
+            used.append(key)
+    out["auto"]["scheme_family"] = fam["id"]
+    if used:
+        out["auto"]["scheme_used"] = used
+        out["auto"]["why"] = [*out["auto"].get("why", []), f"原拼装器拼不了：按方案族模板 {fam['id']}（{fam['name']}）直接放件（ADR-0260 S5）"]
+        out["auto"]["ok"], out["auto"]["mode"] = True, fam["mode"]
+        out.pop("verdict", None)
+        out.pop("stuck", None)
+    elif not out["auto"]["ok"]:
+        out["verdict"] = "unknown"
+        out["stuck"] = "；".join([*out["auto"]["why"], *(f"模板放件（{k}）：{'；'.join(v['scheme']['why'])}"
+                                                         for k, v in out["runs"].items() if "scheme" in v)])
+    out["seconds"]["合计"] = round(sum(v for k, v in out["seconds"].items() if k != "合计"), 3)
+    return out
+
+
+def rec_hole_len(rec: dict, hid: str) -> float:
+    return next(f["length_mm"] for f in rec["features"] if f["id"] == hid)
+
+
+def main() -> None:
+    paths = sys.argv[1:] or corpus()
+    cfg = settings()
+    rp, rc = J.real_library()
+    rows = []
+    for p in paths:
+        r = one(p, cfg, rp, rc)
+        (OUT / f"{r['part']}_auto.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        st = {k: {n: it["status"] for n, it in v["items"].items()} for k, v in r["runs"].items()}
+        rows.append({"part": r["part"], "class": r["code"]["shape_name"], "family": r["code"]["family"],
+                     "preferred": r["code"]["preferred"], "mode": r["auto"].get("mode"), "ok": r["auto"]["ok"],
+                     "why": r["auto"]["why"], "items": st, "seconds": r["seconds"]})
+        print(r["part"], r["code"]["family"], r["auto"].get("mode"), r["seconds"].get("合计"), st.get("test", {}).get("装得上"))
+    (OUT / "summary.json").write_text(json.dumps({"format": "fixture-auto-summary/1", "parts": rows}, ensure_ascii=False, indent=1) + "\n",
+                                      encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

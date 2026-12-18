@@ -248,3 +248,97 @@ def test_mesh_size(doc, tmp_path):
     cur["mesh_size_mm"] = None
     study = S.apply(an, cur, tmp_path / "parts")
     assert "size_mm" not in (study.get("mesh") or {})
+    cur["mesh_element"] = "hex8"                      # 细则-F5：分析设置里选扫掠六面体
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["mesh"] == {"element": "hex", "hex_type": "C3D8I"} and S.current(an)["mesh_element"] == "hex8"
+    cur["mesh_element"] = "tet"
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert "element" not in (study.get("mesh") or {}) and S.current(an)["mesh_element"] == "tet"
+    cur["mesh_element"] = "pyramid"
+    with pytest.raises(S.SetupError, match="网格单元"):
+        S.apply(an, cur, tmp_path / "parts")
+
+
+def _end_face(an):
+    beam = an.Document.getObject("Beam")
+    return next(f"Face{i + 1}" for i, f in enumerate(beam.Shape.Faces)
+                if abs(f.normalAt(0, 0).x) > 0.99 and abs(f.CenterOfMass.x - 100) < 1e-6)
+
+
+def test_grounded_spring_link_by_hand(doc, tmp_path):
+    """细则-F4 PR ④：分析设置里手加连接——悬臂端面接一根接地弹簧（沿 z，刚度 = 梁端刚度 3EI/L³），端部挠度减半；
+    再打开面板读得回这一行；删掉这一行后连接没了"""
+    from analysis.common import materials
+    from freecad_addon.fc import fem_flow as F
+
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    e = materials.get("45-QT")["elastic_modulus_mpa"]
+    kb = 3 * e * (10 * 10 ** 3 / 12) / 100 ** 3
+    cur = S.current(an)
+    assert cur["links"] == []
+    cur["parts"][0]["material"] = "45-QT"
+    cur["steps"] = [{"id": "s1", "type": "static"}]
+    cur["links"] = [{"kind": "spring", "id": "k1", "a": {"part": "Beam", "faces": [_end_face(an)]}, "b": None,
+                     "params": S.parse_params("spring", f"方向=0, 0, 1；刚度 N/mm={kb:.6g}", S.LINK_PARAMS, S.LINK_NAMES)}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    lk = study["connections"][0]
+    assert lk["type"] == "spring" and "b" not in lk and lk["direction"] == [0, 0, 1] and lk["stiffness_n_per_mm"] == pytest.approx(kb)
+    again = S.current(an)["links"]
+    assert len(again) == 1 and again[0]["a"]["faces"] == [_end_face(an)] and again[0]["b"] is None
+    assert S.format_params(again[0]["params"], S.LINK_PARAMS, "spring").startswith("方向=0, 0, 1")
+    st, wd = F.prepare_run(an)
+    st["mesh"] = {"size_mm": 4.0}
+    st["checks"] = {"convergence": False}
+    res = F.compute(st, wd)
+    assert res["status"] == "ok", res.get("messages")
+    s1 = res["data"]["steps"][0]
+    alone = 100 / kb
+    assert s1["u_max_mm"] == pytest.approx(alone / 2, rel=0.05)          # 梁与弹簧并联：F / (kb + k)
+    assert s1["links"][0]["force_n"][2] == pytest.approx(-50, rel=0.05) or s1["links"][0]["force_n"][2] == pytest.approx(50, rel=0.05)
+    cur = S.current(an)
+    cur["links"] = []
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert not study.get("connections") and not S.current(an)["links"]
+
+
+def test_link_needs_faces_and_known_params(doc, tmp_path):
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    cur = S.current(an)
+    cur["parts"][0]["material"] = "45-QT"
+    cur["links"] = [{"kind": "bearing", "a": None, "b": None, "params": {}}]
+    with pytest.raises(S.SetupError, match="还没选一侧的面"):
+        S.apply(an, cur, tmp_path / "parts")
+    with pytest.raises(S.SetupError, match="没有参数“刚度”"):
+        S.parse_params("bearing", "刚度=5", S.LINK_PARAMS, S.LINK_NAMES)
+    assert S.parse_params("bearing", "轴向方向=1,0,0；轴向固定=是", S.LINK_PARAMS, S.LINK_NAMES) == {"axis_dir": [1, 0, 0], "axial": "fixed"}
+    assert not S.current(an)["links"]                                   # 出错时分析节点不变
+
+
+def test_panel_adds_link(doc, tmp_path):
+    """面板：加一行轴承、一侧取选中的面、另一侧接地、写参数，应用后算例里有这个轴承"""
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_setup_panel
+
+    FreeCADGui.showMainWindow()
+    an = _hand_built_cantilever(doc, tmp_path)
+    p = fem_setup_panel.SetupPanel(an)
+    box = p.parts.cellWidget(0, 1)
+    box.setCurrentIndex(box.findData("45-QT"))
+    p._add_link({"kind": "bearing"})
+    assert "径向刚度 N/mm" in p.hint.text()
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(doc.getObject("Beam"), _end_face(an))
+    p._pick(1)
+    assert p.links.item(0, 1).data(256) == {"part": "Beam", "faces": [_end_face(an)]}
+    p.links.item(0, 3).setText("轴向方向=1, 0, 0；径向刚度 N/mm=5000")
+    assert p.apply(), p.info.text()
+    from freecad_addon.fc import fem_flow as F
+
+    st, _wd = F.prepare_run(an)
+    assert st["connections"][0] == {"type": "bearing", "a": st["connections"][0]["a"], "axis_dir": [1, 0, 0],
+                                    "radial_stiffness_n_per_mm": 5000.0}

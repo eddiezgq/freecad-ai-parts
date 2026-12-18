@@ -1,0 +1,82 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "33703e1fac09f1a47e0242ecadcd7a8200cc6c7187e7a3945355364c70a5ec69",
+  "response": {
+    "id": "0fa1b282-bf99-429c-a5ad-e3b8aa73ea00",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q345 钢管，外径 60 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 4 kN 的力",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "x = 600 的节点受 4 kN 的力，方向 -y",
+          "type": "force"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 1.5 kN 的力",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "x = 900 的端点受 1.5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 900 的端点受 1.5 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-STEP_beamp",
+      "questions": [
+        "原话只写“阶梯梁 BM-STEP，Q345 钢管，外径 60 mm、壁厚 5 mm”，清单里是 3 段各长 300 mm 的等截面轴线；请问是否三段都用同一圆管截面（外径 60 mm、壁厚 5 mm），还是阶梯段截面另有尺寸？"
+      ]
+    }
+  }
+}

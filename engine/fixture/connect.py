@@ -51,7 +51,7 @@ def _v(spec: Mapping, name: str):
 
 
 def _rot(x: float, y: float, deg: int) -> tuple[float, float]:
-    return {0: (x, y), 90: (-y, x), 180: (-x, -y), 270: (y, -x)}[deg]
+    return {0: (x, y), 90: (-y, x), 180: (-x, -y), 270: (y, -x)}[deg % 360]     # 退转向时传进来的是 −rot（−90 即 270）
 
 
 def check(grid: Mapping, mount: Mapping) -> Connection:

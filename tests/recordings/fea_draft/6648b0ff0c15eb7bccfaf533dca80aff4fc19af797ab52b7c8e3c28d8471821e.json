@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "6648b0ff0c15eb7bccfaf533dca80aff4fc19af797ab52b7c8e3c28d8471821e",
+  "response": {
+    "id": "3df7798a-23a0-452c-a779-c31254def6c5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_static",
+      "questions": [
+        "分析类型原话未明说，我按“静力分析”起草了 static 步；如要模态/其他分析请说明。",
+        "径向力 1.2 kN 作用在 Ø20 孔面 F1 上，按 bearing_load（只压一侧）处理，方向 -y；是否还需给出沿孔轴（z 向）的作用宽度或是否按整孔面均布？"
+      ]
+    }
+  }
+}

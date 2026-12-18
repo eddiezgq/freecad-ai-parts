@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "937f4377916a1a96ee920ee929ca55810a701470645e0f3530cc4f377914b9cf",
+  "response": {
+    "id": "bcb7d35c-6862-4fd8-96cf-d0c274bcea30",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "a pressure of 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Apply a pressure of 3 MPa on the +x face of the foot (x = 80)",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 6 natural frequencies",
+            "unit": null,
+            "value": 6
+          },
+          "part": 1,
+          "quote": "compute the first 6 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80_modal_pressure",
+      "questions": [
+        "材料写作 6061-T6，按材料库 id 6061-T6（6061-T6 铝合金）处理，请确认。",
+        "原话要求的是前 6 阶固有频率（模态分析）；模态分析中预压力 3 MPa 通常不参与（或仅作预应力），请确认是否只做模态、是否忽略该压力，或需要做预应力模态。",
+        "压力作用于 F5（朝 +x 的面，x = 80，面积 500 mm²），请确认该面即原话所指的 foot 在 x = 80 处的面。",
+        "固定面取 F4（朝 -z，z = 0，面积 4000 mm²），请确认即原话的 -z face。"
+      ]
+    }
+  }
+}

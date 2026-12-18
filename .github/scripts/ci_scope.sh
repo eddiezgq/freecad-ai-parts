@@ -31,7 +31,7 @@ if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" 
   echo "找不到对比的提交，全部跑"; emit true true true true true; exit 0
 fi
 files=$(git diff --name-only "$BASE" "$GITHUB_SHA")
-echo "改动的文件："; echo "$files" | head -50
+echo "改动的文件："; echo "$files" | head -50 || true    # 改动超过 50 个文件时 head 先关管道，echo 收到 SIGPIPE，pipefail 下整步失败（#1289 录制文件多踩到）
 has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
 factory=$(has '^(factory/|analysis/|kb/|schema/|licensing/|\.github/workflows/ci\.yml|\.github/scripts/)')
 deploy=$(has '^(factory/|licensing/|\.github/workflows/ci\.yml|\.github/scripts/)')

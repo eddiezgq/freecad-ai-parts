@@ -40,6 +40,12 @@ def _table(headers: list[str]) -> QtWidgets.QTableWidget:
     return t
 
 
+def _editable_flag():
+    from PySide import QtCore
+
+    return QtCore.Qt.ItemIsEditable
+
+
 def _text(t, r, c) -> str:
     it = t.item(r, c)
     return it.text().strip() if it else ""
@@ -109,6 +115,24 @@ class SetupPanel:
         b.clicked.connect(lambda: self._add_combo({"id": f"c{self.combos.rowCount() + 1}", "factors": {}}))
         lay.addWidget(b)
 
+        # 细则-F4 PR ④：连接单元（弹簧、衬套、轴承、关节）。面在三维视图里选，点“取选中的面”；另一侧空着 = 接地
+        lay.addWidget(_label("连接（弹簧、衬套、轴承、关节）：两侧各选一组面；另一侧空着 = 接地。参数写成 名字=值，用分号隔开；"
+                             "刚度没有缺省值（轴承不写径向刚度 = 理想刚性）"))
+        self.links = _table(["类型", "一侧", "另一侧（空 = 接地）", "参数"])
+        self.links.setObjectName("fapLinks")
+        for lk in self.cur.get("links") or []:
+            self._add_link(lk)
+        lay.addWidget(self.links)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加连接", lambda: self._add_link({"kind": "spring"})),
+                         ("删所选连接", lambda: self.links.removeRow(self.links.currentRow())),
+                         ("取选中的面 → 一侧", lambda: self._pick(1)), ("取选中的面 → 另一侧", lambda: self._pick(2)),
+                         ("另一侧接地", lambda: self._set_side(self.links.currentRow(), 2, None))):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
         lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填"))
         self.steps = _table(["编号", "类型", "参数"])
         for s in self.cur["steps"]:
@@ -128,6 +152,15 @@ class SetupPanel:
         self.mesh_size = QtWidgets.QLineEdit("" if self.cur.get("mesh_size_mm") is None else f"{self.cur['mesh_size_mm']:g}")
         self.mesh_size.setObjectName("fapMeshSize")
         row.addWidget(self.mesh_size)
+        row.addWidget(_label("单元："))
+        self.mesh_element = QtWidgets.QComboBox()             # 细则-F5：板、型材这类能扫掠的零件可选六面体
+        self.mesh_element.setObjectName("fapMeshElement")
+        for k, v in S.MESH_ELEMENTS.items():
+            self.mesh_element.addItem(T(v), k)
+        self.mesh_element.setCurrentIndex(max(0, self.mesh_element.findData(self.cur.get("mesh_element", "tet"))))
+        self.mesh_element.setToolTip(T("扫掠六面体只用于一个截面直线拉伸出来的零件（板、型材、轴段）；不能扫掠的照旧用四面体，"
+                                        "结果里写明原因。六面体这一版接线性静力、模态、屈曲"))
+        row.addWidget(self.mesh_element)
         lay.addLayout(row)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
@@ -161,6 +194,54 @@ class SetupPanel:
         box.currentIndexChanged.connect(lambda _i, b=box: self._show_hint(b.currentData()))
         self.steps.setCellWidget(r, 1, box)
         self.steps.setItem(r, 2, QtWidgets.QTableWidgetItem(S.format_params(s)))
+
+    def _add_link(self, lk: dict) -> None:
+        r = self.links.rowCount()
+        self.links.insertRow(r)
+        box = _combo([(k, T(S.LINK_NAMES[k])) for k in S.LINK_KINDS], lk.get("kind"))
+        box.setProperty("fapName", lk.get("name") or "")
+        box.setProperty("fapId", lk.get("id") or "")
+        box.currentIndexChanged.connect(lambda _i, b=box: self._show_link_hint(b.currentData()))
+        self.links.setCellWidget(r, 0, box)
+        self._set_side(r, 1, lk.get("a"))
+        self._set_side(r, 2, lk.get("b"))
+        self.links.setItem(r, 3, QtWidgets.QTableWidgetItem(
+            S.format_params(lk.get("params") or {}, S.LINK_PARAMS, lk.get("kind") or "spring")))
+        self.links.setCurrentCell(r, 3)
+        self._show_link_hint(lk.get("kind") or "spring")
+
+    def _set_side(self, r: int, col: int, side) -> None:
+        if r < 0:
+            return
+        if side:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {', '.join(side['faces'])}"
+        else:
+            text = T("接地") if col == 2 else ""
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, side)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.links.setItem(r, col, it)
+
+    def _pick(self, col: int) -> None:
+        """三维视图里选中的面 → 当前连接行的一侧 / 另一侧（一侧只能在一个零件上）"""
+        r = self.links.currentRow()
+        if r < 0:
+            self.info.setText(T("先在连接表里选一行（或点“加连接”）"))
+            return
+        sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
+        sel = [(n, f) for n, f in sel if f]
+        if len(sel) != 1:
+            self.info.setText(T("一侧的面要在同一个零件上：在三维视图里选一个零件上的一个或几个面"))
+            return
+        self._set_side(r, col, {"part": sel[0][0], "faces": sel[0][1]})
+        self.info.setText("")
+
+    def _show_link_hint(self, kind: str) -> None:
+        names = [label for _k, label, _t in S.LINK_PARAMS.get(kind, ())]
+        self.hint.setText(T(f"{S.LINK_NAMES.get(kind, kind)}可写的参数：") + T("；").join(T(n) for n in names))
 
     def _show_hint(self, kind: str) -> None:
         names = [label for _k, label, _t in S.PARAMS.get(kind, ())]
@@ -203,13 +284,20 @@ class SetupPanel:
         for r in range(self.steps.rowCount()):
             kind = self.steps.cellWidget(r, 1).currentData()
             steps.append({"id": _text(self.steps, r, 0), "type": kind, **S.parse_params(kind, _text(self.steps, r, 2))})
+        links = []
+        for r in range(self.links.rowCount()):
+            box = self.links.cellWidget(r, 0)
+            kind = box.currentData()
+            a, b = (self.links.item(r, c).data(256) if self.links.item(r, c) else None for c in (1, 2))
+            links.append({"name": box.property("fapName") or None, "id": box.property("fapId") or None, "kind": kind,
+                          "a": a, "b": b, "params": S.parse_params(kind, _text(self.links, r, 3), S.LINK_PARAMS, S.LINK_NAMES)})
         ms = self.mesh_size.text().strip()
         try:
             mesh_size = float(ms) if ms else None
         except ValueError:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
-                "mesh_size_mm": mesh_size}
+                "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData()}
 
     def apply(self) -> bool:
         try:

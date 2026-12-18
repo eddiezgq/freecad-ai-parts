@@ -177,6 +177,39 @@
                   "wall_mm"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "shape": {
+                    "const": "box"
+                  },
+                  "width_mm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "height_mm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "wall_mm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "壁厚（四边相同）；须小于宽、高的一半"
+                  },
+                  "orientation": {
+                    "$ref": "#/$defs/vec3",
+                    "description": "截面局部 1 轴（width_mm 所沿的方向）的整体坐标方向，须与梁轴线垂直"
+                  }
+                },
+                "required": [
+                  "shape",
+                  "width_mm",
+                  "height_mm",
+                  "wall_mm",
+                  "orientation"
+                ],
+                "additionalProperties": false
               }
             ]
           },
@@ -243,6 +276,14 @@
               ],
               "additionalProperties": false
             }
+          },
+          "shell_element": {
+            "enum": [
+              "S6",
+              "S8R"
+            ],
+            "default": "S6",
+            "description": "壳单元（只用于 kind = shell）：S6 二次三角形（缺省）；S8R 二次四边形缩减积分（ADR-0267）"
           }
         },
         "required": [
@@ -309,6 +350,11 @@
                     "required": [
                       "plasticity"
                     ]
+                  },
+                  {
+                    "required": [
+                      "shell_element"
+                    ]
                   }
                 ]
               }
@@ -341,6 +387,11 @@
                   {
                     "required": [
                       "section"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "shell_element"
                     ]
                   }
                 ]
@@ -457,9 +508,40 @@
         "max_elements": {
           "type": "integer",
           "minimum": 1000
+        },
+        "element": {
+          "enum": [
+            "tet",
+            "hex"
+          ],
+          "default": "tet",
+          "description": "实体单元：tet = 二次四面体（C3D10，缺省）；hex = 扫掠六面体（能扫掠的零件才用，不能扫掠的照旧四面体并说明原因；ADR-0267）"
+        },
+        "hex_type": {
+          "enum": [
+            "C3D20R",
+            "C3D8I"
+          ],
+          "default": "C3D20R",
+          "description": "六面体单元类型（只用于 element = hex）：C3D20R 二次缩减积分（缺省）；C3D8I 一次非协调"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": {
+        "required": [
+          "hex_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "element": {
+            "const": "hex"
+          }
+        },
+        "required": [
+          "element"
+        ]
+      }
     },
     "checks": {
       "type": "object",
@@ -1075,21 +1157,27 @@
     "symmetry": {
       "allOf": [
         {
-          "$ref": "#/$defs/where"
+          "$ref": "#/$defs/where_any"
         }
       ],
-      "description": "对称面：面必须是平面，限制法向位移",
+      "description": "对称面：实体写面（面必须是平面，限制法向位移）；壳写边（边要落在一个平面上：限制垂直于对称面的位移和对称面内沿边方向的转角，绕壳法线的转角放开，ADR-0267）",
       "properties": {
         "type": {
           "const": "symmetry"
         },
         "body": true,
-        "faces": true
+        "faces": true,
+        "edges": true
       },
       "required": [
         "type"
       ],
-      "unevaluatedProperties": false
+      "unevaluatedProperties": false,
+      "not": {
+        "required": [
+          "vertices"
+        ]
+      }
     },
     "elastic_support": {
       "allOf": [

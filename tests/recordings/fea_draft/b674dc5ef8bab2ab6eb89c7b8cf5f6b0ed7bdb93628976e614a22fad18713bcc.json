@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b674dc5ef8bab2ab6eb89c7b8cf5f6b0ed7bdb93628976e614a22fad18713bcc",
+  "response": {
+    "id": "201d4e65-5678-40f9-8585-694efb9f2bcb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN acts on the +z end face",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "force"
+        },
+        {
+          "quote": "The -z end face is fixed; a force of 2 kN acts on the +z end face",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN side force",
+      "questions": [
+        "“pushing sideways”说的是侧向推，但没说清是沿 +x、-x、+y 还是 -y 方向，请确认这个 2 kN 力在端面上的具体方向（±x / ±y）？",
+        "该力作用在 F2 面上的位置/方式：是均布压力加载整个 +z 端面，还是作用在某一点或某个局部区域？",
+        "分析类型是否为静力分析（linear static）？原话没有明确说明。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "table": "illustrative-cutting",
+  "version": "1",
+  "status": "draft",
+  "verification": "2026-12-17 Claude 按 ADR-0260 S2a 编写；教学缺省值没有出处，等级写“示意值”；未经第二人核对",
+  "note": "ADR-0260 S2a：没有工序数据时，自动出方案的“夹得住”（F3）用这张表的示意切削载荷算。用到示意值算通过的，结论记“示意通过”，不记“通过”，示意值逐项列在结论旁边；实际用时按工艺改。",
+  "operation": {
+    "kind": "mill",
+    "load_face": "top_up_plane",
+    "text": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心，每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
+    "machined": false,
+    "machined_note": "这块面只当载荷位置，不当加工面：不进加工面上方禁区、不挡压板（加工面要靠工序数据）。刀心位置只当力的作用点，不查刀和压板碰不碰——压板也可能压在这块面上，这是示意工况的简化，实际刀路要让开压板",
+    "tier": "示意值",
+    "source": "ADR-0260 第三节第 4 条：工序没给切削载荷时用示意载荷；第 5 条：加工面没给就取零件最高面"
+  },
+  "formula": {
+    "name": "Kienzle 主切削力 F_c = k_c1.1 · b · h^(1 − m_c)",
+    "code": "engine/workholding/cutting.py",
+    "constants": "analysis/common/kienzle.yaml",
+    "tier": "出处",
+    "source": "Kienzle–Victor 公式；k_c1.1、m_c 取 kienzle.yaml 的行（每行有出处）"
+  },
+  "params": {
+    "d_mm": {
+      "value": 50,
+      "tier": "示意值",
+      "source": "教学缺省：中等尺寸可转位面铣刀直径，没有出处"
+    },
+    "teeth": {
+      "value": 4,
+      "tier": "示意值",
+      "source": "教学缺省：Ø50 面铣刀齿数，没有出处"
+    },
+    "fz_mm": {
+      "value": 0.15,
+      "tier": "示意值",
+      "source": "教学缺省：粗铣每齿进给，没有出处"
+    },
+    "ap_mm": {
+      "value": 2,
+      "tier": "示意值",
+      "source": "教学缺省：粗铣切深，没有出处"
+    },
+    "ae": {
+      "value": "d",
+      "tier": "理论计算",
+      "source": "切宽取等于刀径（满刀宽，同时切削齿数最多，偏安全）"
+    },
+    "kappa_deg": {
+      "value": 45,
+      "tier": "示意值",
+      "source": "教学缺省：可转位面铣刀常用 45° 主偏角，没有出处"
+    },
+    "radial_ratio": {
+      "value": 0.5,
+      "tier": "示意值",
+      "source": "径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业）"
+    },
+    "axial_ratio": {
+      "value": 0.5,
+      "tier": "示意值",
+      "source": "轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业）"
+    }
+  },
+  "material": {
+    "default": {
+      "kienzle": "C45E",
+      "k2": {
+        "material": "steel",
+        "condition": "含碳量大于 0.3%"
+      },
+      "tier": "示意值",
+      "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
+    },
+    "parts": {
+      "wqls_l": {
+        "kienzle": "GJL250",
+        "tier": "出处",
+        "source": "零件材料 HT250：问渠 42a09ee HSG-LS-L_process.yaml blank spec（同 examples/fixtures/m1/wqls_l_op10.json）",
+        "k2": {
+          "material": "cast_iron"
+        }
+      },
+      "wqls_u": {
+        "kienzle": "GJL250",
+        "tier": "出处",
+        "source": "零件材料 HT250：问渠工艺文件 material（同 examples/fixtures/m1/wqls_u_op20.json）",
+        "k2": {
+          "material": "cast_iron"
+        }
+      }
+    }
+  },
+  "safety_factor": {
+    "value": {
+      "K0": "base",
+      "K1": "rough",
+      "K2": {
+        "row": "face_mill_fc",
+        "material": "by_part_material"
+      },
+      "K3": "interrupted",
+      "K4": "manual",
+      "K5": "handle_convenient",
+      "K6": "contact_definite"
+    },
+    "tier": "示意值",
+    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端）"
+  },
+  "friction_by_rule": {
+    "value": true,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表（schema/rules/clamp-friction.json，ADR-0222）"
+  },
+  "tightening": {
+    "value": "rated",
+    "tier": "理论计算",
+    "source": "压板按元件自己写的额定拧紧力矩拧（自研压板族 R5 按螺钉强度算出的 max_tightening_torque_nm）；元件没写的不补，F8 照旧判不了"
+  },
+  "verdict": {
+    "label": "示意通过",
+    "text": "示意通过（示意值，实际按工艺改）",
+    "fail_label": "示意不通过",
+    "rule": "F3 的载荷里只要有一个数的等级是“示意值”，结论就按示意记：算通过记“示意通过”，算不通过记“示意不通过”，都不进正式通过、不通过的统计；示意值逐项列在结论旁边。载荷全部有出处时照常记通过、不通过"
+  }
+}

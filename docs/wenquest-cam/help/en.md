@@ -278,6 +278,52 @@ On five-axis machines "Draft" does this automatically, and these operations appe
 flat first) are listed in the notes, never dropped silently; three-axis machines still report "not along Z". Add tapping or thread milling yourself after
 confirming the thread. You can also click the wall of one hole and press "New tilted-plane setup" to get a plane along that hole.
 
+**Five-axis rest roughing** (ADR-0258): 3D roughing and 3D rest roughing also work in tilted-plane (3+2) setups; the stock is treated as a tilted block.
+When rest roughing works out what was already cut, it counts the operations of **all earlier setups** of the job, so material removed from other
+directions is subtracted too (with a different tool axis the stock top is computed on a tri-dexel: it can only overestimate material, adding a little air
+cutting, never treat material as empty; material closer to the part than stock-to-leave plus ignore-thinner-than is the allowance left by earlier operations
+and is not rest). For material the top cannot reach (side pockets, under overhangs), select the part and press "Setups by Rest Material": the rest left by
+the existing operations is grouped by direction, and for every direction the machine's rotary axes can reach a "Rest direction N" setup is created with a
+3D rest roughing operation (tool, step-down, speed and feed from the last 3D roughing / rest roughing in the job), status "to confirm"; rest no reachable
+direction can cut is listed in the notes. Roughing with the tool axis changing continuously within a level is not available yet.
+
+**Parallel finishing** (a new 3D finishing operation that replaces FreeCAD's surface parallel finishing): 问渠 computes exact tool positions itself, so the toolpath takes seconds. On the "Parallel finishing" page you can change the pass direction (along the long side of the part by default),
+machine only a slope range (for example 0° to 30° for shallow areas, leaving steep walls to waterline), choose one-way climb or both ways, and add a second set of passes at 90°. Without a stepover, it is computed from a 0.005 mm scallop.
+
+**Contour finishing** (a new 3D finishing operation that replaces FreeCAD's waterline finishing): 问渠 computes the Z-level contours itself and follows the part level by level from the top down. On shallow slopes the surface distance between two levels exceeds the stepover;
+"Machine shallow areas" adds half levels there automatically (only where needed, down to 1/16 of the stepdown). A level is added at the height of every flat area, and even shallower areas and flats are filled with parallel passes.
+On the "Contour finishing" page you can set a slope range (for example 30° to 90° for steep walls only), climb or conventional milling and the minimum shallow stepdown, or turn the extra levels or the fill off.
+
+**Rest source** (the "Rest source" page of 3D rest roughing, ADR-0266): by default rest material is computed from the previous operations. When the part was
+roughed on another machine or in another program, so the earlier operation is not in this program, choose "Reference tool" and enter the diameter and corner
+radius of the roughing tool (0 = flat end, equal to the radius = ball end): rest material is what that tool, with the same stock to leave, could not reach after
+roughing the part fully; previous operations are not used. It also saves re-scanning long earlier toolpaths. Steps left between roughing levels are not counted
+as rest material and are left for finishing. The reference tool must be larger than this operation's tool. A new operation takes the tool of the 3D roughing
+before it in the setup as the default reference tool.
+Rest roughing only moves near the rest material (ADR-0266): the rings of steps left by roughing are no longer re-cut level by level, and a layer on walls about as
+thick as the stock allowance (within about 0.6 mm) is not treated as rest material and is left for finishing.
+
+**Steep and shallow options** (the "Steep and shallow" page of steep-and-shallow and 3D rest finishing, ADR-0269): threshold angle (slopes at or above it are steep, default 45°), overlap distance (0 = stepover), steep stepdown as constant cusp by slope or a fixed stepdown; the shallow passes can be parallel or scallop (offset inward ring by ring from the shallow area's outline), with a wall clearance for parallel passes. With "Join adjacent steep levels into a spiral", contour rings that match one-to-one between two levels become one spiral going down, with no step down between levels (the spiral is only lifted by the exact cutter location, never gouges). Uncheck "Machine steep areas before shallow areas" to cut shallow first; the steep order can be by level or one wall at a time. The defaults are the old behaviour, so existing operations give the same toolpaths.
+
+**Scallop options** (the "Scallop" page of scallop finishing, ADR-0270): machining order (outside in, inside out, shortest path); cut direction
+(any = as computed before, climb, conventional, both; climb means the uncut side is on the right of the travel direction); number of stepovers from
+the boundary (0 = fill the area); slope range; smooth offsets (rounds the sharp corners of each pass, no point moves farther than the given distance,
+and the cutter is dropped onto the part so it never gouges); remove cusps at junctions (one more pass where offsets meet, so the cusp there also stays
+within the set height). When steep-and-shallow uses scallop shallow passes, its page has smooth offsets and remove cusps at junctions too. The defaults
+are the old behaviour.
+
+**Pencil options** (the "Pencil" page of pencil finishing, ADR-0271): bitangency angle (default 20°); overthickness (the tool is thickened when looking for creases, so fillets larger than the tool corner radius are found when corner radius + overthickness > fillet radius; the pencil line lies where the thickened tool touches both faces, so add stepovers to cut into the fillet); stepovers on each side (spacing = stepover); machining order (shortest path = the old behaviour, centre line outwards, outside in to the centre line; all stepovers of one pencil line are cut before the next line); cut direction (any, climb, conventional, both ways; climb = the uncut side is on the right of the feed direction, the centre line has no fixed direction); up/down milling (each pass is split at its high and low points and every piece is cut downwards only or upwards only, for inserts that cut in one direction; this overrides the cut direction). Defaults are the old behaviour.
+
+**3D rest finishing options** (the "Rest" page of 3D rest finishing, ADR-0272): rest source (previous operations = the last finishing tool earlier in this setup, the old behaviour; reference tool = enter its diameter and corner radius, it must be larger than the current tool); detection limit (material counts as rest only where the two tools' surfaces differ by more than this, 0 = 5 × tolerance; raise it to ignore tiny rest areas); pattern: steep and shallow (the old behaviour, the steep-and-shallow page applies), along (passes offset by the stepover on both sides of the reference tool's corner crease lines, running along the corner), across (every stepover along the crease line, a pass perpendicular to the corner); along and across only cut rest material in the band of width "reference tool radius − current tool radius" on each side of the crease lines, use steep and shallow to remove rest material elsewhere too; the bitangency angle is used by along and across to find the creases.
+
+**Machining boundary** (the "Machining boundary" page of the nine 3D finishing operations, ADR-0268): the boundary can be the part bounding box, the part
+silhouette (top view) or selected sketches (their closed curves; several, nested curves make holes). "Tool containment" is tool center on the boundary /
+whole tool inside the boundary / tool edge may go past it; a positive "Additional offset" moves the boundary outward (inward when the whole tool is inside).
+With "Limit the contact point" the boundary limits where the tool touches the part, so slopes at the edge are neither left nor overcut. The whole tool stays
+out of areas set with "Use selected sketches as avoid regions". Selected faces can be "Machine only selected faces" or "Avoid selected faces" (with an avoid
+clearance): the toolpath runs only where the tool rests on the selected faces, or nowhere within the clearance of them. "Cut only where the tool contacts the
+part" removes passes in the air or on the lowest level. With avoid regions or avoided faces, links and leads between passes keep clear of them too.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously
@@ -312,6 +358,12 @@ Example (Pro): use `examples\03-cone-5axis\cone.step` in the installation folder
 3. Double-click the operation and press "OK" to confirm, double-click the job and press "Calculate and check": a FANUC `G43.4` program comes out; switch the controller to Siemens and calculate again for a `TRAORI` program.
 In the source repository the same frustum can be calculated without the GUI: `python examples/wenquest-cam/03-cone-5axis/build.py` (the `.nc` and `.mpf` files in the folder come from it).
 
+**Impeller passage (5-axis)**: pick the hub face, then the blade face on one side of the passage, then the blade face on the other side. The hub must be a surface of revolution (plane, cone, cylinder, revolved surface); its axis is the impeller axis. Blade faces may be ruled or free-form.
+On the "Impeller passage" page of the operation panel choose the mode: **passage roughing** (layers from the blade tips down, each layer one tool radius by default, the last layer following the hub, leaving stock on hub and blades; material above the tips must be turned off first),
+**hub finishing** (rows along the flow between the two blades) or **blade finishing** (each blade face from the tip down with the tool axis tilted a few degrees away, the lowest row following the hub).
+The tool axis is interpolated between the span directions of the two blades so the shank follows the blades; positions where the tip, shank or holder would hit are removed and the tool retracts there, and the reason column says how many. With blade count 0 the count is found from the part's rotational symmetry,
+and "machine all passages" copies the passage around the impeller axis. Only ball end mills for now; splitter blades, root fillet clean-up and tapered ball end mills are not done yet.
+
 **Real 5-axis machines (Haas UMC-500 / 750 / 1000)**: built from Haas's specification page and the *UMC Operator's Manual Supplement*, with every number sourced. The rotary centres (where the B and C centrelines are) are not published: each machine is measured at the factory and the values are stored in control settings 255, 256 and 257, so programming reports "rotary centres" until you fill them in.
 In the Machines window select the machine, choose "Copy as my machine" and enter the control's values: B axis rotary centre X = setting 255, B axis rotary centre Z = setting 257, C axis rotary centre Y = setting 256, C axis rotary centre X the same as B;
 the box along each axis (B's Y, C's Z) may be left empty and is filled in automatically. If setting 9 is inches, multiply by 25.4. The machine uses Haas's own machine coordinates (each axis is 0 at home and travels negative); a wrong sign or a value left in inches is rejected on save as "outside the travel".
@@ -320,6 +372,16 @@ The makers' documents do not state the positive rotary directions, so the ISO co
 The bed, trunnion and platter shapes are not published, so the machine view draws only the tool and workpiece and collisions are checked only between tool, holder, workpiece and fixtures (the checklist says so).
 
 ![Machines window: enter the Haas UMC-750 rotary centres from the control](img/en-machine-umc.png)
+
+**Barrel cutters (circle-segment cutters)** (ADR-0259): in the tool library choose the kind "Circle-segment cutter (barrel)" and the form
+tapered barrel, tangent form or lens, and fill in the diameter, small radius (tip ball for tapered and tangent forms, corner radius for the lens),
+segment radius and flute length from the tool catalogue, plus the taper angle for a tapered barrel. They are used only in 5-axis surface finishing:
+tapered and tangent forms finish steep walls in Z-level contours, the tool axis tilting sideways so the middle of the large arc lies on the wall with
+the shank pointing up, the contact moving down the arc near the wall bottom so the tip stays above it; the lens finishes shallow faces along parallel
+top-view lines with a lead angle. The stepover is still "stepover × diameter"; the reason column gives the theoretical scallop at that stepover and the
+ball end mill's for comparison — with a segment radius of tens to hundreds of millimetres several times the stepover still leaves a tiny scallop. A tool
+axis strategy is honoured, but the angle between axis and surface normal must fall on the cutting edge or an error is raised. Barrel cutters skip
+automatic collision tilting and singularity avoidance (check shank and holder in the machine simulation); other operations do not accept them.
 
 # Mill-turn
 

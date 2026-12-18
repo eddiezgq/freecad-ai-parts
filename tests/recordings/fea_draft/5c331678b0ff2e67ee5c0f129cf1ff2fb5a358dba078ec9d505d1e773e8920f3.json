@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "5c331678b0ff2e67ee5c0f129cf1ff2fb5a358dba078ec9d505d1e773e8920f3",
+  "response": {
+    "id": "a1626efa-4e5f-4c0d-b3a4-1636e90dc2ff",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 20 mm、高 40 mm，宽度方向沿 +y",
+            "shape": "rect",
+            "width": {
+              "quote": "矩形截面宽 20 mm",
+              "unit": "mm",
+              "value": 20
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "自由端受 1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端受 1 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "自由端受 1 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "CANT-500 cantilever static",
+      "questions": [
+        "原话未说明做静力分析还是其他分析，本稿按“受 1 kN 的力”起草了一个静力分析步（static），如有模态/屈曲等其他需求请告知。"
+      ]
+    }
+  }
+}

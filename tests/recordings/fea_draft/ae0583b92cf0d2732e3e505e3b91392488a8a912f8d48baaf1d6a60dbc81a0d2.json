@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "ae0583b92cf0d2732e3e505e3b91392488a8a912f8d48baaf1d6a60dbc81a0d2",
+  "response": {
+    "id": "9aea4016-1c25-4bd6-8a54-c47dbce15831",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+            "unit": "N·m",
+            "value": 210
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴承位受径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE static",
+      "questions": [
+        "扭矩没有写方向（绕轴的转向）。请确认扭矩的旋向（绕 +z 轴为右手正向，还是反向）？— \"峰值扭矩 210 N·m\"",
+        "扭矩用 bearing_load/力矩施加时，程序按所选 F4 的轴线定轴；请确认扭矩是否直接施加在 Ø38.5 花键段外圆面 F4 上？",
+        "径向力 1.2 kN 作用在 Ø40 轴承位：本算例按 bearing_load（只压一侧）写在 F2 上；请确认是否按经轴承传来的径向力处理（若为完整轴上的均布压力/线载荷请说明）。",
+        "是否只需静力分析（不用模态/固有频率）？",
+        "渗碳淬火对材料本构不区分，本算例取材料库 20CrMnTi-CQ（20CrMnTi 渗碳淬火回火）；是否可用？"
+      ]
+    }
+  }
+}

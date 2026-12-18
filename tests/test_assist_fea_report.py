@@ -122,6 +122,103 @@ def test_report_content_rj201(tmp_path):
     assert "GB/T 699-2015" in t and "CalculiX 2.21" in t
 
 
+def _with_contact_and_links():
+    """RJ-201 的结果里加上接触对与连接（细则-F4 PR ④ 报告“接触与连接”一节；数是造的，只验排版与每个数追得到文件）"""
+    s, r = R.load_fixture("rj201-torque")
+    s, r = copy.deepcopy(s), copy.deepcopy(r)
+    s["connections"] = [{"type": "contact", "id": "c1", "a": {"body": "b1", "faces": [3]}, "b": {"body": "b1", "faces": [8]},
+                         "friction_coefficient": 0.2},
+                        {"type": "bearing", "id": "brg1", "a": {"body": "b1", "faces": [8]}, "axis_dir": [0, 0, 1]},
+                        {"type": "joint", "id": "j1", "kind": "revolute", "a": {"body": "b1", "faces": [3]},
+                         "b": {"body": "b1", "faces": [8]}, "axis_dir": [0, 0, 1]}]
+    r["setup"] = copy.deepcopy(s)
+    st = r["data"]["steps"][0]
+    st["contact"] = {"max_pressure_mpa": 12.5, "nodes_in_contact": 40,
+                     "pairs": [{"id": "c1", "normal_force_n": 980.5, "max_pressure_mpa": 12.5, "open_fraction": 0.12,
+                                "stick_fraction": 0.61, "slide_fraction": 0.27, "max_penetration_mm": 0.0012,
+                                "max_slip_mm": 0.031, "max_gap_mm": 0.004}],
+                     "stabilized": {"bodies": ["b1"], "share": 0.0031, "stiffness_n_per_mm": 2.1}}
+    st["links"] = [{"id": "brg1", "type": "bearing", "grounded": True, "force_n": [0.0, 250.0, 0.0], "moment_nmm": [0.0, 0.0, 0.0],
+                    "relative_translation_mm": [0.0, 1.2e-9, 0.0021], "relative_rotation_rad": [0.0, 0.0011, 0.0]},
+                   {"id": "j1", "type": "joint", "grounded": False, "force_n": [0.0, -50.0, 0.0], "moment_nmm": [500.0, 0.0, 0.0],
+                    "relative_translation_mm": [0.0, 0.0, 0.0], "relative_rotation_rad": [0.0, 0.0, 0.0123]}]
+    return s, r
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_contact_and_links_section(tmp_path, lang):
+    from analysis.common import materials
+
+    s, r = _with_contact_and_links()
+    sp = tmp_path / "f4.study.json"
+    sp.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    got = R.build(s, r, tmp_path / "f4.docx", base_dir=ROOT, study_path=sp, number="QR-FEA-0001",
+                  today=date(2026, 12, 15), lang=lang)
+    t = _docx_text(got["docx"])
+    if lang == "zh":
+        assert "接触与连接" in t and "粘着 0.61" in t and "滑动 0.27" in t and "接地" in t and "轴承" in t
+        assert "关节（转动）" in t and "(0, 250, 0)" in t and "(500, 0, 0)" in t
+    else:
+        assert "contact and connections" in t.lower()
+    ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))
+    record = json.loads(got["record"].read_text(encoding="utf-8"))
+    mats = {b["material"]: materials._table()[b["material"]] for b in s["bodies"] if b.get("material")}
+    env = {"code": R.code_version(), "gmsh": R.gmsh_version(), "solver": f"{r['solver']['name']} {r['solver']['version']}",
+           "module": f"fea {r['module_version']}"}
+    sources = {"study": s, "result": r, "materials": {"materials": mats}, "record": record, "files": ledger["files"],
+               "env": env, "library": R.library_sources(s), "explain": {}}
+    _trace(t, ledger, sources)
+    if lang == "en":
+        allowed = json.dumps(s, ensure_ascii=False) + json.dumps([m.get("sources") for m in mats.values()], ensure_ascii=False)
+        stray = sorted({x for x in re.findall(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+", t) if x not in allowed})
+        assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
+
+
+def _with_f5_mesh_shell_beam():
+    """RJ-201 的结果里加上细则-F5 的网格说明、壳上下表面、梁截面内力（数是造的，只验排版与每个数追得到文件）"""
+    s, r = R.load_fixture("rj201-torque")
+    s, r = copy.deepcopy(s), copy.deepcopy(r)
+    st = r["data"]["steps"][0]
+    st["sweep"] = {"b1": {"not_sweepable": "找不到一对平行、形状相同、其余面都与之垂直的端面（零件不是一个截面直线拉伸出来的）"}}
+    st["mesh_quality"].update({"thin_wall": {"min_mm": 1.25, "at_mm": [3.5, 0.0, 12.0], "points": 40}, "straightened": 7,
+                               "bad_elements": [{"at_mm": [10.0, 2.5, 3.0], "gamma": 0.05, "min_sj": 0.4, "to_vm_max_mm": 12.5}]})
+    st["shell_layers"] = {"vm_top_max_mpa": 75.2, "vm_mid_max_mpa": 3.1, "vm_bottom_max_mpa": 74.8, "vm_top_max_at": [100.0, 10.0, 1.0],
+                          "vm_mid_max_at": [0.0, 10.0, 0.0], "vm_bottom_max_at": [100.0, 10.0, -1.0], "max_surface": "top"}
+    st["beam"] = {"axis_u_max_mm": 0.5123, "review_u_max_mm": 0.5101, "rotation_max_rad": 0.0021,
+                  "section_forces_max": {k: {"value": v, "at_mm": [0.0, 0.0, 0.0]} for k, v in
+                                         (("N", 0.0), ("Vy", 0.0), ("Vz", -200.0), ("T", 0.0), ("My", 80000.0), ("Mz", 0.0))}}
+    return s, r
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_f5_mesh_shell_beam(tmp_path, lang):
+    from analysis.common import materials
+
+    s, r = _with_f5_mesh_shell_beam()
+    sp = tmp_path / "f5.study.json"
+    sp.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    got = R.build(s, r, tmp_path / "f5.docx", base_dir=ROOT, study_path=sp, number="QR-FEA-0001",
+                  today=date(2026, 12, 15), lang=lang)
+    t = _docx_text(got["docx"])
+    if lang == "zh":
+        assert "不能扫掠，用了四面体" in t and "按壁厚细分" in t and "1.25" in t and "只把边改直的单元" in t
+        assert "上表面" in t and "75.2" in t and "弯矩 My" in t and "8e+4" in t and "独立 Timoshenko" in t
+    else:
+        assert "swept" in t.lower() or "sweep" in t.lower()
+    ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))
+    record = json.loads(got["record"].read_text(encoding="utf-8"))
+    mats = {b["material"]: materials._table()[b["material"]] for b in s["bodies"] if b.get("material")}
+    env = {"code": R.code_version(), "gmsh": R.gmsh_version(), "solver": f"{r['solver']['name']} {r['solver']['version']}",
+           "module": f"fea {r['module_version']}"}
+    sources = {"study": s, "result": r, "materials": {"materials": mats}, "record": record, "files": ledger["files"],
+               "env": env, "library": R.library_sources(s), "explain": {}}
+    _trace(t, ledger, sources)
+    if lang == "en":
+        allowed = json.dumps(s, ensure_ascii=False) + json.dumps([m.get("sources") for m in mats.values()], ensure_ascii=False)
+        stray = sorted({x for x in re.findall(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+", t) if x not in allowed})
+        assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
+
+
 def test_report_content_arm_combination_and_library_source(tmp_path):
     """大臂：按组合算；依据里提到的 CSF-32 外形直径的出处（规格书与页码）进可追溯信息"""
     s, _r, got = _build("arm-upper-combination", tmp_path)
@@ -374,3 +471,36 @@ def test_saying_checks_failed_when_all_passed_is_rejected():
     _s, r = R.load_fixture("rj201-torque")
     assert R.check_text("可信度核查没有通过。", R.facts(r), True, r) is not None
     assert R.check_text("可信度核查全部通过之前不要用这个结果。", R.facts(r), True, r) is None
+
+
+class _SeqClient:
+    def __init__(self, *inputs):
+        self.inputs, self.requests = list(inputs), []
+
+    def complete(self, request):
+        self.requests.append(request)
+        return {"id": f"seq{len(self.requests)}", "tool_input": copy.deepcopy(self.inputs[min(len(self.requests), len(self.inputs)) - 1]),
+                "simulated": True}
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_rejected_paragraphs_get_one_repair(lang):
+    """F9b 第九节 2：退回的段落带理由让模型改一次；改对了就收，第二次还错照旧退回、不再问第三次"""
+    _s, r = R.load_fixture("rj201-torque")
+    bad = {**GOOD, "paragraphs": ["最大应力约为 30 MPa。"] + GOOD["paragraphs"]}
+    c = _SeqClient(bad, GOOD)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 2 and ("退回" in c.requests[1]["user"] or "rejected" in c.requests[1]["user"])
+    assert e["repaired"] and e["first_rejected"] and not e["rejected"] and len(e["paragraphs"]) == 2
+    c = _SeqClient(bad, bad)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 2 and e["rejected"] and len(e["paragraphs"]) == 2
+    c = _SeqClient(GOOD)
+    e = R.explain(r, c, lang=lang)
+    assert len(c.requests) == 1 and not e["repaired"]
+
+
+def test_explain_repair_request_does_not_depend_on_key_order():
+    req = {"model": "m", "prompt_version": R.PROMPT_VERSION, "system": "s", "user": "u"}
+    why = [{"part": "解释第 1 段", "reason": "r"}]
+    assert R.repair_request(req, {"paragraphs": [], "suggestions": []}, why) == R.repair_request(req, {"suggestions": [], "paragraphs": []}, why)

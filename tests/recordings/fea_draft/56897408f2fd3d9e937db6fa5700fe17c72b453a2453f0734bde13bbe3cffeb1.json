@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "56897408f2fd3d9e937db6fa5700fe17c72b453a2453f0734bde13bbe3cffeb1",
+  "response": {
+    "id": "96c88aba-6f18-49e5-9bf4-12add0408f38",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø45 齿轮段受径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "Ø28 轴伸上加扭矩 85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft static",
+      "questions": [
+        "Ø28 轴伸上的扭矩 85 N·m 未给转向（绕 z 轴是 +z 还是 -z？），请确认。",
+        "两处 Ø35 轴承位只限制径向：圆柱支承的约束方向已写 radial；是否还要同时限制切向（tangential）？按原话“只限制径向”，暂取仅 radial。",
+        "扭矩作用在 F4（Ø28 外圆）上，程序按该圆柱面轴线取矩；若实际作用在端面 F6 上请说明。"
+      ]
+    }
+  }
+}

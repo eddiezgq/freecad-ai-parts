@@ -1,0 +1,50 @@
+{
+ "why": "ADR-0259：圆弧段刀具三种形状",
+ "instance": {
+  "format": "cam-tool/1",
+  "name": "测试",
+  "example": true,
+  "tools": [
+   {
+    "id": "EX-BT10",
+    "kind": "barrel_endmill",
+    "barrel_form": "tapered",
+    "diameter_mm": 10,
+    "corner_radius_mm": 1.5,
+    "segment_radius_mm": 250,
+    "barrel_taper_deg": 10,
+    "flute_length_mm": 20,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    }
+   },
+   {
+    "id": "EX-BG10",
+    "kind": "barrel_endmill",
+    "barrel_form": "tangent",
+    "diameter_mm": 10,
+    "corner_radius_mm": 1.5,
+    "segment_radius_mm": 85,
+    "flute_length_mm": 20,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    }
+   },
+   {
+    "id": "EX-BL10",
+    "kind": "barrel_endmill",
+    "barrel_form": "lens",
+    "diameter_mm": 10,
+    "corner_radius_mm": 1,
+    "segment_radius_mm": 40,
+    "flute_length_mm": 15,
+    "source": {
+     "kind": "example",
+     "ref": "ADR-0259 测试用虚构刀具"
+    }
+   }
+  ]
+ }
+}

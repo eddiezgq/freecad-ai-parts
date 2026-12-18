@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "d0c790651e86ae1c9fdd826c5f059f9111e3c46815484da140c25b96e695255d",
+  "response": {
+    "id": "6ca8e032-366d-4894-a826-2e3b3cfb3ce5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "棒 ARM-UPPER，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "ARM-UPPER_j3_torque",
+      "questions": [
+        "肩部 Ø138 减速器座按清单是 F6（孔/座 Ø138，深 84，轴线方向 [0,-1,0]）。固定约束是整圈 F6 圆柱面全约束（radial+axial+tangential），还是仅轴向端面（如 F12／F13 台阶面）固定？原话没写约束方向。",
+        "扭矩作用在 Ø107 减速器座（F4 孔/座 Ø107）上是绕其特征轴线转，方向（正/负转向）未给出；需要确认扭矩转向，或说明按 ±j3 两种转向分别算。",
+        "是否需要对 j3 峰值扭矩乘以工况系数（如动载系数）？原话只给了 46.4 N·m。",
+        "本算例是否为静力分析（原话未明说；当前按静力起草）。",
+        "肘部 Ø107 座除扭矩外是否还有径向力（经减速器传来的齿轮力/弯矩）？原话未提，若有请补数值与方向。"
+      ]
+    }
+  }
+}

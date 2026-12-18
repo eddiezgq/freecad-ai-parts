@@ -1,0 +1,338 @@
+{
+  "table": "contact-wrench",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S1（2026-12-15）：各接触类型限制的自由度照夹具教材的通用结论，展开成点接触的写法是 Claude 按运动学分析的方法写的；没有经过有机械设计经验的人确认（各项 verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-kinematics",
+      "title": "夹具定位的运动学分析：接触点写成单位约束力旋量，定位完全即旋量矩阵秩为 6（Asada & By 1985；Rong & Bai 1997）",
+      "kind": "literature",
+      "note": "只用方法，不照抄数"
+    },
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：各定位元件限制的自由度（短销 2、菱形销 1、短 V 形块 2、两个短 V 形块合 4、心轴 4、平面 3、支承钉 1）",
+      "kind": "engineering_judgment",
+      "note": "教材通用内容；辅助支承不起定位作用"
+    }
+  ],
+  "entries": [
+    {
+      "id": "point",
+      "name": "点接触（支承钉、支脚、挡块端头）",
+      "dof": 1,
+      "unilateral": true,
+      "points": [
+        {
+          "at": "接触点",
+          "normal": "零件面外法向的反向（指向零件）",
+          "at_ref": "contact_point",
+          "normal_ref": "into_face"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "line",
+      "name": "线接触（窄的侧面定位板、两点挡）",
+      "dof": 2,
+      "unilateral": true,
+      "in_locating_rank": true,
+      "points": [
+        {
+          "at": "接触线一端",
+          "normal": "零件面外法向的反向",
+          "at_ref": "line_end_a",
+          "normal_ref": "into_face"
+        },
+        {
+          "at": "接触线另一端",
+          "normal": "同上",
+          "at_ref": "line_end_b",
+          "normal_ref": "into_face"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false
+    },
+    {
+      "id": "plane",
+      "name": "面接触（定位盘端面、角铁面）",
+      "dof": 3,
+      "unilateral": true,
+      "in_locating_rank": true,
+      "points": [
+        {
+          "at": "接触面轮廓上不共线的三点之一",
+          "normal": "零件面外法向的反向",
+          "at_ref": "footprint_1",
+          "normal_ref": "into_face"
+        },
+        {
+          "at": "之二",
+          "normal": "同上",
+          "at_ref": "footprint_2",
+          "normal_ref": "into_face"
+        },
+        {
+          "at": "之三",
+          "normal": "同上",
+          "at_ref": "footprint_3",
+          "normal_ref": "into_face"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false
+    },
+    {
+      "id": "short_pin",
+      "name": "短圆柱销插孔",
+      "dof": 2,
+      "unilateral": false,
+      "points": [
+        {
+          "at": "销轴线与孔中截面的交点",
+          "normal": "垂直销轴的方向一",
+          "at_ref": "axis_mid",
+          "normal_ref": "axis_perp_1"
+        },
+        {
+          "at": "同上",
+          "normal": "垂直销轴、垂直方向一的方向二",
+          "at_ref": "axis_mid",
+          "normal_ref": "axis_perp_2"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "diamond_pin",
+      "name": "菱形销插孔",
+      "dof": 1,
+      "unilateral": false,
+      "points": [
+        {
+          "at": "销轴线与孔中截面的交点",
+          "normal": "垂直销轴、垂直于两销中心连线",
+          "at_ref": "axis_mid",
+          "normal_ref": "perp_pin_line"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "long_pin",
+      "name": "心轴、长销插孔",
+      "dof": 4,
+      "unilateral": false,
+      "points": [
+        {
+          "at": "孔的一端截面",
+          "normal": "垂直轴线方向一",
+          "at_ref": "axis_end_a",
+          "normal_ref": "axis_perp_1"
+        },
+        {
+          "at": "孔的一端截面",
+          "normal": "垂直轴线方向二",
+          "at_ref": "axis_end_a",
+          "normal_ref": "axis_perp_2"
+        },
+        {
+          "at": "孔的另一端截面",
+          "normal": "垂直轴线方向一",
+          "at_ref": "axis_end_b",
+          "normal_ref": "axis_perp_1"
+        },
+        {
+          "at": "孔的另一端截面",
+          "normal": "垂直轴线方向二",
+          "at_ref": "axis_end_b",
+          "normal_ref": "axis_perp_2"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "short_bore",
+      "name": "外圆插定位套（短）",
+      "dof": 2,
+      "unilateral": false,
+      "points": [
+        {
+          "at": "外圆轴线与套中截面的交点",
+          "normal": "垂直轴线方向一",
+          "at_ref": "axis_mid",
+          "normal_ref": "axis_perp_1"
+        },
+        {
+          "at": "同上",
+          "normal": "垂直轴线方向二",
+          "at_ref": "axis_mid",
+          "normal_ref": "axis_perp_2"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "short_v",
+      "name": "短 V 形块托外圆",
+      "dof": 2,
+      "unilateral": true,
+      "points": [
+        {
+          "at": "外圆与 V 形一侧斜面的切点",
+          "normal": "该斜面法向",
+          "at_ref": "v_tangent_a",
+          "normal_ref": "v_face_a"
+        },
+        {
+          "at": "外圆与另一侧斜面的切点",
+          "normal": "该斜面法向",
+          "at_ref": "v_tangent_b",
+          "normal_ref": "v_face_b"
+        }
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "in_locating_rank": true
+    },
+    {
+      "id": "clamp_point",
+      "name": "压紧点（压板、压紧螺钉、侧压、夹钳、转角缸等）",
+      "dof": 1,
+      "unilateral": true,
+      "active": true,
+      "points": [
+        {
+          "at": "压头与零件的接触点",
+          "normal": "压紧方向",
+          "at_ref": "contact_point",
+          "normal_ref": "clamp_dir"
+        }
+      ],
+      "source": "fixture-kinematics",
+      "verified": false,
+      "in_locating_rank": false
+    }
+  ],
+  "kind_contact": [
+    {
+      "kind": "rest_pad",
+      "contact": "point"
+    },
+    {
+      "kind": "support_block",
+      "contact": "point"
+    },
+    {
+      "kind": "stop",
+      "contact": "point"
+    },
+    {
+      "kind": "locating_screw",
+      "contact": "point"
+    },
+    {
+      "kind": "angle_support",
+      "contact": "plane"
+    },
+    {
+      "kind": "locating_pin_round",
+      "contact": "short_pin"
+    },
+    {
+      "kind": "locating_pin_diamond",
+      "contact": "diamond_pin"
+    },
+    {
+      "kind": "mandrel",
+      "contact": "long_pin"
+    },
+    {
+      "kind": "locating_bush",
+      "contact": "short_bore"
+    },
+    {
+      "kind": "v_block",
+      "contact": "short_v"
+    },
+    {
+      "kind": "locating_disc",
+      "contact": "plane"
+    },
+    {
+      "kind": "clamp_strap",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "side_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "toggle_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "hook_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "eccentric_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "wedge_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "clamping_screw",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "low_profile_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "hydraulic_swing_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "hydraulic_block_cylinder",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "pneumatic_swing_clamp",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "pneumatic_cylinder",
+      "contact": "clamp_point"
+    },
+    {
+      "kind": "locating_plate",
+      "contact": "line"
+    }
+  ],
+  "auxiliary_kinds": [
+    "hydraulic_work_support",
+    "adjustable_support"
+  ],
+  "auxiliary_note": "辅助支承（液压支承、可调支承）在零件定位、压紧之后才顶上，只增加刚度、不参与定位；在接触矩阵里记为支承接触，但不进定位秩的计算",
+  "ref_note": "at_ref、normal_ref 是程序读的记号，中文 at、normal 是说明。axis_perp_1、axis_perp_2：垂直于销（孔）轴线、彼此垂直的两个方向；perp_pin_line：垂直销轴、垂直两销中心连线；v_face_a、v_face_b：V 形块两斜面法向；into_face：接触面外法向的反向（指向零件）；clamp_dir：压紧方向。销孔是间隙配合，单个销按双侧可接触处理（unilateral: false，力封闭里按两侧各一个单向接触展开）。in_locating_rank: false 的接触（压紧）只进力封闭，不进定位秩。",
+  "non_contact_kinds": [
+    "spacer"
+  ],
+  "non_contact_note": "垫块（spacer）只用来叠高、垫在别的元件下面，不和零件接触"
+}

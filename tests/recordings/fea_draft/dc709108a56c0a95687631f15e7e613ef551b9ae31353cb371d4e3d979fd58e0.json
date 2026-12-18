@@ -1,0 +1,81 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "dc709108a56c0a95687631f15e7e613ef551b9ae31353cb371d4e3d979fd58e0",
+  "response": {
+    "id": "e425e093-b8f0-4ed0-8765-aff9525407aa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 圆管，外径 60 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定，横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "FRAME-2000 static + modal",
+      "questions": [
+        "横梁中点 F7 处 5 kN 的力，是只做静力分析、还是模态分析只取结构自身固有频率（不叠加预应力）？我按不带预应力的模态起草。",
+        "横梁中点 F7 处的节点是两根杆件相交的节点，5 kN 力只作用在该节点上（集中力）即可，还是要分布到横梁上？",
+        "圆管截面外径 60 mm、壁厚 4 mm，是否按圆管（外径 + 壁厚）建立梁截面，材料按 Q235 取？"
+      ]
+    }
+  }
+}

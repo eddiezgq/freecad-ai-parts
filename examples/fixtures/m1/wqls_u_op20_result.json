@@ -126,7 +126,7 @@
       ],
       [
        "pass",
-       "一面两销定位支承板 107×175×8 mm：两销 Ø9（圆柱销、菱形销按孔配做）相距 87.34 mm，板面比零件底面低 2 mm，销伸进孔 8 mm；板下罩住底板孔 8 个；支承 L1.3、L1.4、L1.1、L1.2 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
+       "一面两销定位支承板 94×153×8 mm：两销 Ø9（圆柱销、菱形销按孔配做）相距 87.34 mm，板面比零件底面低 2 mm，销伸进孔 8 mm；板下罩住底板孔 8 个；支承 L1.3、L1.4、L1.1、L1.2 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
       ],
       [
        "unknown",
@@ -348,26 +348,35 @@
     "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
     "pose": [
      0,
-     -237.5,
+     -410.0,
      -105.0,
      10.0
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "MADE-PIN-PLATE-26b3a5d2": 1
+     "MADE-PIN-PLATE-5510b422": 1
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
-     "一面两销定位支承板 107×175×8（自研设计件，带 4 个支承垫）装在底板上（底板孔 [[8, 2], [8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5]]），两销 Ø9（圆柱销、菱形销）压装在板上",
+     "一面两销定位支承板 94×153×8（自研设计件，带 4 个支承垫）装在底板上（底板孔 [[5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5]]），两销 Ø9（圆柱销、菱形销）压装在板上",
      "零件转 0° 放上，底面离底板顶面 10 mm，两销插进工艺孔、零件落在支承上；4 个拉缸拉紧（拉紧前 1 个侧推缸先把零件推向两销）；辅助支承伸出、锁紧（只撑不定位）。"
     ],
     "stuck": {},
-    "notes": [],
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+    ],
     "contacts": [
      [
       "L1.1",
       [
-       144.3,
+       -28.19999999999999,
        -69.2,
        10.0
       ],
@@ -380,7 +389,7 @@
      [
       "L1.2",
       [
-       144.3,
+       -28.19999999999999,
        69.19999999999999,
        10.0
       ],
@@ -393,7 +402,7 @@
      [
       "L1.3",
       [
-       200.7,
+       28.19999999999999,
        -69.2,
        10.0
       ],
@@ -406,7 +415,7 @@
      [
       "L1.4",
       [
-       200.7,
+       28.19999999999999,
        69.19999999999999,
        10.0
       ],
@@ -421,7 +430,7 @@
    },
    "bom_lines": [
     {
-     "id": "MADE-PIN-PLATE-26b3a5d2",
+     "id": "MADE-PIN-PLATE-5510b422",
      "count": 1,
      "source": "要做（自研设计件）"
     },

@@ -17,7 +17,7 @@ def test_nine_rows_match_the_plan():
     plan = (ROOT / "docs/wenquest-fea/细则-F2.5.md").read_text(encoding="utf-8")
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
     assert tuple(table) == A.ROWS
-    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A    # F3 加的两行（细则-F3 第三节）、F6a 的材料库一行
+    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A + A.ROWS_F4 + A.ROWS_F5    # F3 加的两行（细则-F3 第三节）、F6a 的材料库一行、F4 两行
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
 

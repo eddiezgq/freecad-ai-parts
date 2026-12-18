@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "f0dfe0708787184608d9380588d7a74f2a77ce9ba5d3a24066f105447d5a3f39",
+  "response": {
+    "id": "f1c82a45-88cd-4e7d-95b1-e4cc71234fff",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "角座 ANG-80，Q345",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "立板顶面（z = 70）受力 2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受力 2 kN，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "立板外侧面（-x 面）受力 500 N",
+            "unit": "N",
+            "value": 500
+          },
+          "part": 1,
+          "quote": "立板外侧面（-x 面）受力 500 N，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "底面（-z 面）固定，立板顶面（z = 70）受力 2 kN，方向 -z；立板外侧面（-x 面）受力 500 N，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "ANG-80 bracket static",
+      "questions": [
+        "立板外侧面（-x 面）在清单中对应 F1（朝 -x，范围 z 0…70，面积 3500 mm²），但另有一个朝 +x 的面 F5（x=80，范围 z 0…10，面积 500 mm²，更像底板端面）。请确认 500 N 是加在 F1（整块 -x 侧立面）上，还是加在 F5 上。",
+        "立板顶面（z = 70）取 F6（朝 +z，x 0…10，面积 500 mm²），2 kN 是垂直作用在该面上的集中/分布载荷；请确认是按面上均布力（压力）施加还是集中力施加。"
+      ]
+    }
+  }
+}

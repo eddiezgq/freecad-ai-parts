@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "98b49a5a722b150e5d0b5519a611ab5eae504ce28cb0f41960a42bcb096d624b",
+  "response": {
+    "id": "03b04ded-fec5-4967-86c8-f745d153961b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段上加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_shaft_torsion",
+      "questions": [
+        "扭矩 30 N·m 的转向（绕轴 +z 还是 -z）原话未说明，请确认。",
+        "原话未说明分析类型，按规则暂未写静力分析步（static）；补齐扭矩方向后可加 static。"
+      ]
+    }
+  }
+}
