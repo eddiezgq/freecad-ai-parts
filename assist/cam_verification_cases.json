@@ -3899,6 +3899,20 @@
   "category": "geom",
   "title": {"zh": "缓区等残高：平顶和 20° 缓坡上相邻环半径差在 行距 × cos20° 到 行距 之间（± 5 %）", "en": "Shallow scallop passes: on the flat top and 20° slope the ring radius step is between stepover × cos20° and the stepover (± 5 %)"},
   "source": "ADR-0269"
+ },
+ {
+  "id": "CAM-443",
+  "test": "tests/test_cam_scallop_0270.py::test_junction_cusp",
+  "category": "geom",
+  "title": {"zh": "等残高交汇处补刀：方形区域第一圈以里每个结点离刀路不超过半个行距 + 网格步长", "en": "Scallop junction cusp removal: inside the first pass every grid node is within half a stepover + grid step of a pass"},
+  "source": "ADR-0270"
+ },
+ {
+  "id": "CAM-444",
+  "test": "tests/test_cam_scallop_0270.py::test_slope_range_on_hemisphere",
+  "category": "geom",
+  "title": {"zh": "等残高坡度范围：半球只铣 0–30° 时接触点坡度不超过 30° + 网格误差，30–90° 时不小于 30° − 网格误差", "en": "Scallop slope range: on a hemisphere, 0–30° keeps contact slopes within 30° + grid error, 30–90° keeps them at or above 30° − grid error"},
+  "source": "ADR-0270"
  }
  ]
 }

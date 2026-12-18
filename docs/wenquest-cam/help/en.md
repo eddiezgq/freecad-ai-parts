@@ -305,6 +305,13 @@ thick as the stock allowance (within about 0.6 mm) is not treated as rest materi
 
 **Steep and shallow options** (the "Steep and shallow" page of steep-and-shallow and 3D rest finishing, ADR-0269): threshold angle (slopes at or above it are steep, default 45°), overlap distance (0 = stepover), steep stepdown as constant cusp by slope or a fixed stepdown; the shallow passes can be parallel or scallop (offset inward ring by ring from the shallow area's outline), with a wall clearance for parallel passes. With "Join adjacent steep levels into a spiral", contour rings that match one-to-one between two levels become one spiral going down, with no step down between levels (the spiral is only lifted by the exact cutter location, never gouges). Uncheck "Machine steep areas before shallow areas" to cut shallow first; the steep order can be by level or one wall at a time. The defaults are the old behaviour, so existing operations give the same toolpaths.
 
+**Scallop options** (the "Scallop" page of scallop finishing, ADR-0270): machining order (outside in, inside out, shortest path); cut direction
+(any = as computed before, climb, conventional, both; climb means the uncut side is on the right of the travel direction); number of stepovers from
+the boundary (0 = fill the area); slope range; smooth offsets (rounds the sharp corners of each pass, no point moves farther than the given distance,
+and the cutter is dropped onto the part so it never gouges); remove cusps at junctions (one more pass where offsets meet, so the cusp there also stays
+within the set height). When steep-and-shallow uses scallop shallow passes, its page has smooth offsets and remove cusps at junctions too. The defaults
+are the old behaviour.
+
 **Machining boundary** (the "Machining boundary" page of the nine 3D finishing operations, ADR-0268): the boundary can be the part bounding box, the part
 silhouette (top view) or selected sketches (their closed curves; several, nested curves make holes). "Tool containment" is tool center on the boundary /
 whole tool inside the boundary / tool edge may go past it; a positive "Additional offset" moves the boundary outward (inward when the whole tool is inside).
