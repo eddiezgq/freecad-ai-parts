@@ -7,9 +7,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 3.948,
-  "stuck": "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+  "hold": "示意不通过",
+  "seconds": 19.11,
+  "stuck": "F3：夹不住：工况“示意粗铣 F276 位置 1 75°−−”载荷只能承受到 0.793 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "wqls_u",
@@ -20,8 +20,8 @@
   "scheme": "",
   "fit": "通过",
   "hold": "判不了",
-  "seconds": 2.232,
-  "stuck": "拉紧件的夹紧力没给（工况数据 pull_force）"
+  "seconds": 1.991,
+  "stuck": "F3：数据不全，判不了：缺 拉紧 F651 的夹紧力、拉紧 F664 的夹紧力（要带出处）"
  },
  {
   "part": "nist_ctc_01",
@@ -32,7 +32,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "判不了",
-  "seconds": 12.085,
+  "seconds": 11.455,
   "stuck": "只拼定位也拼不上：L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120）"
  },
  {
@@ -44,7 +44,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 4.598,
+  "seconds": 3.487,
   "stuck": "主基准面不是零件最低的面（零件还有 40.000 mm 在它下面），一面两销这一版不拼"
  },
  {
@@ -55,9 +55,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 32.757,
-  "stuck": "F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
+  "hold": "示意不通过",
+  "seconds": 27.299,
+  "stuck": "F3：夹紧力本身就平衡不了（夹紧力把零件推离定位件，或没有东西顶住它）：示意粗铣 F33 位置 1 0°++、示意粗铣 F33 位置 1 0°+−、示意粗铣 F33 位置 1 0°−−、示意粗铣 F33 位置 1 15°++、示意粗铣 F33 位置 1 15°+−、示意粗铣 F33 位置 1 15°−−、示意粗铣 F3"
  },
  {
   "part": "nist_ctc_04",
@@ -68,7 +68,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "判不了",
-  "seconds": 0.179,
+  "seconds": 0.22,
   "stuck": "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
  },
  {
@@ -80,7 +80,7 @@
   "scheme": "",
   "fit": "不通过",
   "hold": "不通过",
-  "seconds": 12.479,
+  "seconds": 13.558,
   "stuck": "一面两销定位板放不下：定位板（-237.9…276.9 × -250…267，底板坐标）伸出底板外"
  },
  {
@@ -91,9 +91,9 @@
   "mode": "3-2-1",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 20.055,
-  "stuck": "F8 条件：压紧 F6@(8, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+  "hold": "示意不通过",
+  "seconds": 29.067,
+  "stuck": "F3：夹紧力本身就平衡不了（夹紧力把零件推离定位件，或没有东西顶住它）：铣 F6 位置 1 0°++、铣 F6 位置 1 0°+−、铣 F6 位置 1 0°−+、铣 F6 位置 1 0°−−、铣 F6 位置 1 15°++、铣 F6 位置 1 15°+−、铣 F6 位置 1 15°−+、铣 F6 位置 1 15°−−、"
  },
  {
   "part": "nist_ftc_07",
@@ -103,9 +103,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 3.94,
-  "stuck": "F8 条件：压紧 F86@(3, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+  "hold": "示意不通过",
+  "seconds": 34.304,
+  "stuck": "F3：夹不住：工况“示意粗铣 F236 位置 1 90°−−”载荷只能承受到 0.494 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "nist_ftc_08",
@@ -115,9 +115,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 2.637,
-  "stuck": "F8 条件：压紧 F1@(4, 0) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+  "hold": "示意不通过",
+  "seconds": 17.282,
+  "stuck": "F3：夹不住：工况“示意粗铣 F1 位置 1 345°+−”载荷只能承受到 1.24 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "nist_ftc_09",
@@ -127,9 +127,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 3.377,
-  "stuck": "F8 条件：压紧 F3@(2, 2) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
+  "hold": "示意不通过",
+  "seconds": 20.537,
+  "stuck": "F3：夹不住：工况“示意粗铣 F3 位置 2 315°−+”载荷只能承受到 3.75 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "nist_ftc_10",
@@ -140,7 +140,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 1.547,
+  "seconds": 1.421,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -164,7 +164,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 0.292,
+  "seconds": 0.303,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -176,7 +176,7 @@
   "scheme": "disc-H",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 16.086,
+  "seconds": 14.985,
   "stuck": ""
  },
  {
@@ -188,7 +188,7 @@
   "scheme": "",
   "fit": "判不了",
   "hold": "判不了",
-  "seconds": 1.52,
+  "seconds": 1.481,
   "stuck": "夹具没拼出来，装不装得上判不了"
  },
  {
@@ -199,9 +199,9 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
-  "hold": "判不了",
-  "seconds": 2.046,
-  "stuck": "F8 条件：压紧 F2@(4, 3) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+  "hold": "示意不通过",
+  "seconds": 20.75,
+  "stuck": "F3：夹不住：工况“示意粗铣 F2 位置 2 135°++”载荷只能承受到 2.41 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "wq_lowershaft",
@@ -212,7 +212,7 @@
   "scheme": "shaft-V",
   "fit": "warn",
   "hold": "判不了",
-  "seconds": 0.87,
+  "seconds": 0.767,
   "stuck": ""
  },
  {
@@ -223,8 +223,8 @@
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "warn",
-  "hold": "判不了",
-  "seconds": 45.106,
+  "hold": "示意不通过",
+  "seconds": 55.0,
   "stuck": ""
  },
  {

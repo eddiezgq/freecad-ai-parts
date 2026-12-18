@@ -58,7 +58,7 @@ def build() -> tuple[list[dict], list[dict]]:
         parts.append({"part": r["part"], "class": d["code"]["shape_name"], "family": d["code"]["family"],
                       "preferred": d["code"].get("preferred") or "", "mode": d["auto"].get("mode") or "",
                       "scheme": d["auto"].get("scheme_family") if d["auto"].get("scheme_used") else "",
-                      "fit": WORD.get(fit, fit), "hold": WORD.get(hold, hold), "seconds": d["seconds"].get("合计"),
+                      "fit": WORD.get(fit, fit), "hold": (it.get("夹得住") or {}).get("label") or WORD.get(hold, hold), "seconds": d["seconds"].get("合计"),
                       "stuck": stuck[:160]})
         for lib, rr in d["runs"].items():
             for cid, n in ((rr.get("assembly") or {}).get("bom") or {}).items():

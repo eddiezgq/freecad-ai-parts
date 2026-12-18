@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,6 +36,44 @@ def corpus() -> list[str]:
 
 def settings() -> dict:
     return json.loads((OUT / "settings.json").read_text(encoding="utf-8"))
+
+
+ILL = ROOT / "schema" / "rules" / "illustrative-cutting.json"
+
+
+def illustrative(part: str, mode: str, load_faces: list[int]):
+    """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
+    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。返回 (设置, 工况, 记录)"""
+    t = json.loads(ILL.read_text(encoding="utf-8"))
+    p = t["params"]
+    mat = t["material"]["parts"].get(part, t["material"]["default"])
+    num = lambda d, v=None: {"value": d["value"] if v is None else v, "tier": d["tier"], "source": d["source"]}
+    cut = {"kienzle": {"value": mat["kienzle"], "tier": mat["tier"], "source": mat["source"]},
+           "d_mm": num(p["d_mm"]), "teeth": num(p["teeth"]),
+           "feed_per_rev_mm": {"value": round(p["fz_mm"]["value"] * p["teeth"]["value"], 9), "tier": p["fz_mm"]["tier"],
+                               "source": f"每齿进给 {p['fz_mm']['value']:g} × 齿数 {p['teeth']['value']:g}（{p['fz_mm']['source']}）"},
+           "ap_mm": num(p["ap_mm"]), "ae_mm": num(p["ae"], p["d_mm"]["value"]), "kappa_deg": num(p["kappa_deg"]),
+           "radial_ratio": num(p["radial_ratio"]), "axial_ratio": num(p["axial_ratio"])}
+    sf = dict(t["safety_factor"]["value"])
+    sf["K2"] = {"row": sf["K2"]["row"], **mat["k2"]}
+    cond = {"safety_factor": {"value": sf, "tier": t["safety_factor"]["tier"], "source": t["safety_factor"]["source"]},
+            "friction_by_rule": t["friction_by_rule"],
+            "tightening_torque_nm": {"value": {"*": t["tightening"]["value"]}, "tier": t["tightening"]["tier"],
+                                     "source": t["tightening"]["source"]},
+            "thread_friction": {"value": "family", "tier": "出处", "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"}}
+    if mode == "plane+2holes":
+        cond["cuts"] = [{"name": "示意粗铣", "kind": "mill", "features": ["load"], **cut}]
+    else:
+        cond["cutting"] = cut
+    st, c = J.conditions({"conditions": cond})
+    if t["safety_factor"]["tier"] == "示意值":           # 安全系数档是假定的：和切削用量一样列在结论旁边（审查意见）
+        txt = f"安全系数档 {json.dumps(sf, ensure_ascii=False)}（{t['safety_factor']['source']}）"
+        c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))
+    if c.cutting is not None:
+        c = replace(c, cutting=replace(c.cutting, faces=tuple(load_faces)))
+    rec = {"table": "schema/rules/illustrative-cutting.json", "operation": t["operation"]["text"], "material": mat,
+           "verdict": t["verdict"], "conditions": cond}
+    return st, c, rec
 
 
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> dict:
@@ -68,11 +107,16 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
     rj = R.Job(cfg["edge_margin_mm"]["value"], cfg["clamp_margin_mm"]["value"], cfg["clamp_count"]["value"], {},
                float(cfg["slide_mm"]["value"]), None, pin_plate)
     geom = R.Geometry.from_dict(g, name)
+    st, cond, ill = (None, None, None)
+    if b["load_faces"]:
+        st, cond, ill = illustrative(name, b["mode"], b["load_faces"])
+        out["illustrative_load"] = ill
     tot = 0.0
     for key, lib in cfg["libraries"].items():
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, candidates=cands, design=design)  # 够不着就按自研族生成（ADR-0260 S5）
+        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
+                    design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
