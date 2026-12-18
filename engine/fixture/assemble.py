@@ -2077,7 +2077,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
             if c.press is not None:
                 force[id(c)] = (e.force, "元件参数 clamping_force_n" if e.force is not None else None)
                 who = f"{c.target}@{c.cell} 的{KIND_TEXT[e.kind]} {e.comp_id}"
-                t = f8m.torque_for(e.kind, torque)
+                t = f8m.torque_for(e.kind, torque, e.tighten)
                 ft, src, found = f8m.torque_clamp(who, e.caps, t)
                 f8.findings += found
                 if ft is not None:                                # 表与单值并存以表为准（ADR-0181 第 2 条）
@@ -2284,7 +2284,7 @@ def _f8_limits(a: Assembly, f8, sup, cl, cases, cap, pressures, torque) -> None:
         name = f"{c.target}@{c.cell}" if (c.press is not None or top.kind in WORK) else c.target
         if c.press is not None:
             act = conditions.Actual(pressure_mpa=pressures.get(top.actuation),
-                                    torque_nm=f8m.torque_for(top.kind, torque) if top.actuation == "manual" else None,
+                                    torque_nm=f8m.torque_for(top.kind, torque, top.tighten) if top.actuation == "manual" else None,
                                     state="locked" if top.actuation == "manual" else "pressurized")
             for n in ("max_lateral_force_n", "holding_force_n"):
                 lim = f8m.limit_of(f"{name} 的{KIND_TEXT[top.kind]} {top.comp_id}", top.caps, n, act)

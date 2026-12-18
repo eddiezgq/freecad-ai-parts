@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c572600c5c8bf957dafd866b453769ea14fcafc5287a52f4823cb39be95a0c73",
+  "response": {
+    "id": "f812349f-ce94-45ff-b984-e0bf25650f15",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "uniform pressure of 0.015 MPa on the plate face",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300_cover_plate",
+      "questions": [
+        "压力 0.015 MPa 写成标量压力（默认垂直板面、沿 -z 压向 +z 法向的 F1 面）；若需指定为 +z 方向，请确认。",
+        "原话未指定分析类型，按静力（static）起草，请确认。"
+      ]
+    }
+  }
+}

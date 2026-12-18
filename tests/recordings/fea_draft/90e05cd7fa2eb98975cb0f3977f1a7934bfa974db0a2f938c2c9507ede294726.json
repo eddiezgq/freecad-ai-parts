@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "90e05cd7fa2eb98975cb0f3977f1a7934bfa974db0a2f938c2c9507ede294726",
+  "response": {
+    "id": "d04122b1-f78f-4b32-aeca-1ef4c506eee6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m acts on the Ø25 section",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_stepped_shaft_torsion",
+      "questions": [
+        "扭矩 60 N·m 是作用在 Ø25 段（F1）上的轴段扭矩（按 F1 轴线施加）还是作用在某个端面/轴肩面上？请确认；另外扭矩绕轴线的方向（绕 +z 还是 -z 右手为正，即 +z 或 -z）原话未给出，请指定。",
+        "两个 Ø20 轴颈除径向支承外是否还传递轴向载荷（例如轴承是否承受推力）？原话只说“supported radially only”，按径向约束（radial）处理，请确认。",
+        "零件材料按材料库 40Cr-QT（40Cr 调质）取值，请确认。"
+      ]
+    }
+  }
+}

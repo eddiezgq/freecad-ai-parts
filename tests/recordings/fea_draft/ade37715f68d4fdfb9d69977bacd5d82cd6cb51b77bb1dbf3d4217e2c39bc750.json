@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "ade37715f68d4fdfb9d69977bacd5d82cd6cb51b77bb1dbf3d4217e2c39bc750",
+  "response": {
+    "id": "b45034cf-7e15-4234-9ee9-bad8796cb413",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.005 MPa",
+            "unit": "MPa",
+            "value": 0.005
+          },
+          "part": 1,
+          "type": "pressure"
+        }
+      ],
+      "name": "PL-SQ_pressure_simply_supported",
+      "questions": [
+        "板厚还没定：请给出 PL-SQ 的板厚数值与单位（用于壳厚度）。",
+        "均布压力 0.005 MPa 的方向未说明：是作用在 F1 壳面 +z 法向一侧（+z 方向压向板面）还是 -z 方向？请明确压力的施加方向。",
+        "压力作用在壳面 F1 的哪一侧（+z 侧或 -z 侧）？请确认。"
+      ]
+    }
+  }
+}

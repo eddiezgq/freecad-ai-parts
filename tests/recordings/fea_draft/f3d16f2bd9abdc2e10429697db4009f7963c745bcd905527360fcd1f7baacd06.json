@@ -1,0 +1,71 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "f3d16f2bd9abdc2e10429697db4009f7963c745bcd905527360fcd1f7baacd06",
+  "response": {
+    "id": "msg_011Ci5gFxtzuCRBPz8MHDBFy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "加扭矩 120 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶",
+            "value": 6
+          },
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG input shaft",
+      "questions": [
+        "扭矩 120 N·m 的转向（绕 +z 还是 -z）原话没说，请确认。"
+      ]
+    }
+  }
+}

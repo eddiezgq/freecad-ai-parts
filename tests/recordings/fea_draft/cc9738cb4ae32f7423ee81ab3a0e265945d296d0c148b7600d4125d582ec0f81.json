@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "cc9738cb4ae32f7423ee81ab3a0e265945d296d0c148b7600d4125d582ec0f81",
+  "response": {
+    "id": "1591ac63-5404-4d4d-9c01-169775125512",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø60 凸台上加扭矩，大小还没定",
+          "type": "torque"
+        }
+      ],
+      "name": "FLG-120 torque",
+      "questions": [
+        "扭矩的大小是多少（原话未给数值）？给出后即可补上并把静力分析步写入。",
+        "扭矩绕哪根轴（+z 还是 -z，还是仅按大小取正、不再区分转向）？",
+        "Ø60 凸台对应清单中的 F2（外圆 Ø60 轴段，z 15…45），扭矩施加在 F2 轴段上还是其端面 F5（z = 45 端面）？"
+      ]
+    }
+  }
+}

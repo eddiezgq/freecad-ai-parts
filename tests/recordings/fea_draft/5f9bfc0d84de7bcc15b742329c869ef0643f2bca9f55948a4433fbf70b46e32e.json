@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "5f9bfc0d84de7bcc15b742329c869ef0643f2bca9f55948a4433fbf70b46e32e",
+  "response": {
+    "id": "0dc65c35-7c73-4713-9420-2c3467de4d87",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2.5 mm",
+            "unit": "mm",
+            "value": 2.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "底板受均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "另算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SHT-U_shell_pressure_modal",
+      "questions": [
+        "“底板”是否就是 z = 0 的壳面 F1（法向 +z，30000 mm²）？如果不是，请指出对应特征。",
+        "压力 0.01 MPa 的方向是否取 F1 的内侧（即沿 -z 压向底板）？",
+        "“y = 0 和 y = 300 两端的底边”我按壳的边界边 F4（y = 0，边 1）和 F6（y = 300，边 3）取，请确认。",
+        "均布压力是否只属于静力工况，模态分析时不计入（预应力模态是否需要）？"
+      ]
+    }
+  }
+}

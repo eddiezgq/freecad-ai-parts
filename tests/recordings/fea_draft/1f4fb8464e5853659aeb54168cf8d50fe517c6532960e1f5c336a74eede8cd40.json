@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "1f4fb8464e5853659aeb54168cf8d50fe517c6532960e1f5c336a74eede8cd40",
+  "response": {
+    "id": "d7e26d9f-f1b3-481d-b208-15ae2bf098eb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 80 mm",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 40 mm、高 80 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 40 mm",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "立柱底端（z = 0 的端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "4 kN 的力",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 4 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L bracket static",
+      "questions": [
+        "原话未说明分析类型，此处按静力（static）起草，请确认。"
+      ]
+    }
+  }
+}

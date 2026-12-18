@@ -64,3 +64,4 @@
 | 0270 | [0270-cam-scallop-bench.md](0270-cam-scallop-bench.md) | 问渠CAM 等残高精加工对标补全：里外顺序、顺逆铣、限圈数、坡度范围、偏置倒圆、交汇处补刀、参数面板（对标清单 B6） |
 | 0271 | [0271-cam-pencil-bench.md](0271-cam-pencil-bench.md) | 问渠CAM 清根对标补全：双切角与偏置上面板、加厚找圆角、里外顺序、顺逆铣、只下坡/只上坡（对标清单 B7） |
 | 0272 | [0272-cam-rest-finish-bench.md](0272-cam-rest-finish-bench.md) | 问渠CAM 三维残料精加工对标补全：指定参考刀、检测下限、顺角 / 横角两种刀路、参数面板（对标清单 B8） |
+| 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |

@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "3350a68deb212aba2918aa98612e832c42a2c7ca739f9e2346cc90a15ed3e06d",
+  "response": {
+    "id": "337a0cac-0273-4bcd-b99e-49541bf8f734",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø20 孔受销传来的径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "+x 端面受压力 2 MPa",
+            "unit": "MPa",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "+x 端面受压力 2 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø20 孔受销传来的径向力 4 kN，方向 +x；+x 端面受压力 2 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE static",
+      "questions": [
+        "“Ø20 孔受销传来的径向力 4 kN，方向 +x”：孔轴线为 z，径向力一般落在垂直于轴线的平面内；请确认 +x 是力的全局方向（作用于孔壁一侧），还是表示销在孔内的径向接触方向。",
+        "“+x 端面受压力 2 MPa”：按法向压入 F7（-x 方向受压）处理，请确认。",
+        "本次是否只做静力分析，还需要模态/固有频率等其他分析步吗？"
+      ]
+    }
+  }
+}

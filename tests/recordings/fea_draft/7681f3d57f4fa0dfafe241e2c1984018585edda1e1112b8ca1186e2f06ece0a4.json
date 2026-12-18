@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "7681f3d57f4fa0dfafe241e2c1984018585edda1e1112b8ca1186e2f06ece0a4",
+  "response": {
+    "id": "msg_011Ci5Rj8B7VM8rRioK5JGdT",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "800 N",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP three-span beam",
+      "questions": [
+        "“朝下”对应零件坐标的哪个轴？梁沿 x 轴，从清单看不出“向下”是 -y 还是 -z（或其他），请给出具体方向（±x/±y/±z）。方向确定后才会加入静力分析步。"
+      ]
+    }
+  }
+}

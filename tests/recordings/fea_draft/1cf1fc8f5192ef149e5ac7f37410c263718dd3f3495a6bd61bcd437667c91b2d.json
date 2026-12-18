@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "1cf1fc8f5192ef149e5ac7f37410c263718dd3f3495a6bd61bcd437667c91b2d",
+  "response": {
+    "id": "87f94050-0869-4758-8966-70241a112241",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 灰铸铁",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "受压力 8 MPa",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "顶面（+z 面）受压力 8 MPa",
+            "unit": "MPa",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，顶面（+z 面）受压力 8 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_pressure_modal",
+      "questions": [
+        "顶面压力作用在 F4（零件 1 朝 +z 的端面，x,y 均为 0…40 mm，z=120 mm）；底面固定取 F6（朝 -z 的端面）。请确认这两处面选择是否正确。",
+        "压力按内法向作用在顶面上，故方向取 -z（压入零件）；请确认该方向。",
+        "静力步按单独计算处理（固定 + 8 MPa 压力），模态步另按「另算」单独计算（不预加载）；若模态需在预加载（预应力模态）下计算请说明。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "0b8884d6e9bee1aaebe63e7a41d15f5519da7849065c637261bf8cdf51c2174e",
+  "response": {
+    "id": "d440de9b-58e7-49a0-a8b4-92a41501b025",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "实心圆截面，直径 60 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z 的集中力",
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "跨中节点受一个方向 -z 的集中力，大小还没算出来",
+          "type": "force"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "跨中集中力的大小还没给出：请补上这个集中力的数值和单位（原话只说“大小还没算出来”，未给数）。",
+        "集中力的方向写的是 -z，请确认零件坐标中 -z 就是竖直向下（即梁轴线为 x 方向，与特征清单一致）？",
+        "两侧简支（两端简支）的约束方式是否只限制平动、不限转动（pinned）？是否两端都约束轴向位移（梁轴向 x 方向的约束一般只需一端）？",
+        "这次要做的是静力分析吗？载荷大小未定，程序暂未生成静力分析步，待补数值后再写。"
+      ]
+    }
+  }
+}

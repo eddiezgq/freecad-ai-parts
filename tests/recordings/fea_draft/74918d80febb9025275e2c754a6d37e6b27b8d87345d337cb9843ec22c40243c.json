@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "74918d80febb9025275e2c754a6d37e6b27b8d87345d337cb9843ec22c40243c",
+  "response": {
+    "id": "msg_011Ci5gYbZLTcWhaDQ5vjLBX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "2 MPa",
+            "unit": "MPa",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "+x 端面受压力 2 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE static",
+      "questions": []
+    }
+  }
+}

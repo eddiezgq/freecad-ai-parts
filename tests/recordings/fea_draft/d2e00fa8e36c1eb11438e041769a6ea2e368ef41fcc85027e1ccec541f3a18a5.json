@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "d2e00fa8e36c1eb11438e041769a6ea2e368ef41fcc85027e1ccec541f3a18a5",
+  "response": {
+    "id": "736c27ce-45c1-4d8f-9831-6c7fcb54faa8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201_bearing_load",
+      "questions": [
+        "径向轴承载荷的大小还在计算中，请补充数值和单位（原话只说 magnitude is still being calculated）。",
+        "径向轴承载荷的方向需要明确：载荷在 Ø50 轴承座（F2）上沿哪个方向（±x、±y）作用、作用在哪个角度位置？",
+        "是否还需要其他载荷（如重力、扭矩）或约束？目前只有固定端面和一项径向轴承载荷。",
+        "分析类型：原话未说明，是否做静力分析（载荷大小确定后）？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "b10be27e0536718a05ff1fbd5f0a0b7f917926ee8afc06a7e6017b8facc4f164",
+  "response": {
+    "id": "71461923-1e0b-49cd-b765-ea62fcd95da0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6 铝",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 5 mm",
+            "unit": "mm",
+            "value": 5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "plate400_simply_supported_pressure",
+      "questions": [
+        "板面均布压力 0.01 MPa 的“板面”按清单只有 F1（壳中面，法向 +z），请确认该载荷作用在 F1 上，且压力沿 -z 方向（正压力方向）——原话未说明压向哪一侧。",
+        "原话未说做哪种分析（静力/模态等）；按静力分析（static）起草，请确认。"
+      ]
+    }
+  }
+}

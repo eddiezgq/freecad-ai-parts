@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "cb196e9e96ed3a3f03e10df633ed50c267d901358b159663fcdc6129421cc9b0",
+  "response": {
+    "id": "3c5e4666-cd84-4432-a1fd-34b92356ed98",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆另受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 外圆另受径向力 6 kN",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "SH-HOLLOW_torsion_radial",
+      "questions": [
+        "Ø60 外圆上的扭矩 150 N·m 的转向（绕轴线是 +z 还是 -z）原话没说，请指定。",
+        "Ø60 外圆上的径向力 6 kN 方向还没定，请给出方向（+x/-x/+y/-y 或其它可落到的轴向）。该径向力在 Ø60 外圆上的作用位置（沿轴向 z 的位置）也请说明。",
+        "径向力 6 kN 与扭矩 150 N·m 是否属于同一工况、同时施加？原话未分工况，请确认。",
+        "载荷侧（Ø60 外圆 F1）是否按径向力只压一侧处理（bearing_load）；若不是，请说明实际配合件与接触形式。",
+        "是否还需要给出分析类型之外的其它结果需求（如模态/固有频率）？原话未提，暂不设 modal 分析步。"
+      ]
+    }
+  }
+}

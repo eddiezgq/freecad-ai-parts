@@ -22,13 +22,16 @@ from engine.workholding.loadbounds import lateral_upper, worst_bounds
 CHECK = "F8 条件"
 
 
-def torque_for(kind: str, settings: Mapping[str, float] | None) -> float | None:
-    """人给的拧紧力矩：按种类找，没有再找 *；都没有 None。给了却不是正的有限数直接报错（格式层本该拦住）"""
+def torque_for(kind: str, settings: Mapping[str, float] | None, rated: float | None = None) -> float | None:
+    """人给的拧紧力矩：按种类找，没有再找 *；都没有 None。给了却不是正的有限数直接报错（格式层本该拦住）。
+    写 "rated" 表示按元件自己的额定拧紧力矩拧（ADR-0260 S2a），rated 是这件的 max_tightening_torque_nm，没写就 None"""
     if not settings:
         return None
     t = settings.get(kind, settings.get("*"))
     if t is None:
         return None
+    if t == "rated":
+        return rated
     if not (isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t > 0):
         raise ValueError(f"拧紧力矩要为正的有限数（{kind}：{t!r}）")
     return float(t)

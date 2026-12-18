@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "95100b839da57a9ee938458bdab2b0abec642037b393ec00118c83bb2124375e",
+  "response": {
+    "id": "a90ea29c-e8c0-4880-b090-778bd94a35cf",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "立板顶面（z = 70）受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 static and modal",
+      "questions": [
+        "“立板顶面（z = 70）”对应清单中的哪个特征？清单中 z = 70 处只有一个面 F6（朝 +z，面积 500 mm²，范围 x 0…10、y 0…50），请确认压力加载在该面上。",
+        "压力 4 MPa 作用在顶面，方向是否沿 -z（压向材料内部）？原话只说“受压力”，未写明方向，请确认此处按压力垂直于面、指向实体内部的常规处理。",
+        "“-z 面固定”是否指整面 F4（朝 -z，面积 4000 mm²，范围 x 0…80、y 0…50，z = 0）？"
+      ]
+    }
+  }
+}

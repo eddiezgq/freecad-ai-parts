@@ -437,3 +437,103 @@ def test_drafted_cantilever_beam_computes_to_beam_theory(parts):
     E = materials.get("45-QT")["elastic_modulus_mpa"]
     inertia = 20 * 40 ** 3 / 12                                     # 绕 y 轴（宽度沿 y、力沿 -z）
     assert res["data"]["steps"][0]["u_max_mm"] == pytest.approx(1000 * 500 ** 3 / (3 * E * inertia), rel=0.025)
+
+
+# ---------------------------------------------------------------- F9b 第九节：程序兜底
+
+
+class _SeqClient:
+    """依次给出几份提议，记下收到的请求（测试第二次请求带了退回理由）"""
+
+    def __init__(self, *inputs):
+        self.inputs, self.requests = list(inputs), []
+
+    def complete(self, request):
+        self.requests.append(request)
+        return {"id": f"seq{len(self.requests)}", "tool_input": copy.deepcopy(self.inputs[min(len(self.requests), len(self.inputs)) - 1]),
+                "simulated": True}
+
+
+def _s46_proposal():
+    """DeepSeek 12-16 录制里的原样：方向说不清的力没给方向，自己又写了静力步"""
+    return {"bodies": [{"part": 1, "material": "Q235", "material_quote": "Q235",
+                        "section": {"shape": "circle", "section_quote": "实心圆截面，直径 40 mm",
+                                    "diameter": {"value": 40, "unit": "mm", "quote": "直径 40 mm"}}}],
+            "items": [{"type": "fixed", "part": 1, "features": ["F3"], "quote": "x = 0 的端点固定"},
+                      {"type": "force", "part": 1, "features": ["F5"], "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+                       "magnitude": {"value": 600, "unit": "N", "quote": "受 600 N 的力"}, "direction": None, "direction_quote": "方向向下"},
+                      {"type": "static", "part": 1, "quote": "受 600 N 的力，方向向下"}],
+            "questions": ["“方向向下”在零件坐标系中对应哪个轴方向？"]}
+
+
+def test_static_step_needs_a_complete_load(parts):
+    """F9b 第九节 1：载荷都没给全时 AI 写了静力步也去掉，由程序定；原话缺方向不算写错，不让模型重改"""
+    sid = "S46-CANT2-missing-direction"
+    r = _run(sid, _s46_proposal(), parts)
+    assert [s["type"] for s in r["study"]["steps"]] == [] and r["adjusted"] and r["adjusted"][0]["type"] == "static"
+    assert D.score(r, SAMPLES[sid]["answer"])["steps_ok"]
+    assert not [x for x in r["rejected"] if x["fixable"]], r["rejected"]
+    # 载荷给全了，静力步照留
+    ok = GOOD["S1-RJ201-torque"]
+    r = _run("S1-RJ201-torque", ok, parts)
+    assert [s["type"] for s in r["study"]["steps"]] == ["static"] and not r["adjusted"]
+
+
+def test_wrong_items_get_one_repair_with_reasons(parts):
+    """F9b 第九节 2：引用与原话不符、数与引用不符这类“写错”，带理由让模型改一次；第二次对了就用第二次，第一次的错照样记下"""
+    sid = "S1-RJ201-torque"
+    s = SAMPLES[sid]
+    bad = _edit(sid, lambda p: p["items"][1]["magnitude"].update(value=95))
+    c = _SeqClient(bad, GOOD[sid])
+    r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
+    assert len(c.requests) == 2
+    assert "退回" in c.requests[1]["user"] and "95" in c.requests[1]["user"] and c.requests[1]["system"] == c.requests[0]["system"]
+    assert r["repair"]["first_rejected"] and not r["repair"]["still_rejected"] and not r["rejected"]
+    assert D.score(r, s["answer"])["errors"] == 0 and D.score(r["first"], s["answer"])["errors"] == 1
+    assert "改过一次" in r["study"]["provenance"]["note"]
+    # 第二次还错：照旧退回、变成追问，不再问第三次
+    c = _SeqClient(bad, bad)
+    r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
+    assert len(c.requests) == 2 and r["repair"]["still_rejected"] and r["questions"]
+
+
+def test_missing_facts_are_asked_not_repaired(parts):
+    """原话没给的（大小、方向）只追问，不让模型再改一次（改也编不出来）"""
+    sid = "S5-J2HSG-missing-load"
+    s = SAMPLES[sid]
+    c = _SeqClient(GOOD[sid])
+    r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
+    assert len(c.requests) == 1 and r["repair"] is None and r["questions"]
+
+
+def test_repair_request_does_not_depend_on_key_order():
+    """录制按请求存、回放时提议的键是排过序的：第二次请求里附的上一次提议要与键的顺序无关，否则回放对不上（12-16 录制踩过）"""
+    req = {"model": "m", "prompt_version": D.PROMPT_VERSION, "system": "s", "user": "u"}
+    a = {"items": [{"type": "force", "quote": "q"}], "bodies": []}
+    b = {"bodies": [], "items": [{"quote": "q", "type": "force"}]}
+    why = [{"item": 0, "type": "force", "reason": "r", "fixable": True}]
+    assert D.repair_request(req, a, why) == D.repair_request(req, b, why)
+
+
+def test_invalid_tool_json_is_repaired_not_crashed(parts):
+    """DeepSeek 偶尔给出不合法的工具参数 JSON（12-16 录制整轮因此中断）：网关不崩，当“写错”带原文让模型重写一次"""
+    from llm_gateway import from_openai
+
+    body = {"id": "x", "choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [
+        {"id": "t", "function": {"name": "f", "arguments": '{"items": [{"type": "fixed" "part": 1}]}'}}]}}]}
+    blk = from_openai(body)["content"][0]
+    assert blk["input"] == {} and "invalid_json" in blk
+    sid = "S1-RJ201-torque"
+    s = SAMPLES[sid]
+
+    class C(_SeqClient):
+        def complete(self, request):
+            r = super().complete(request)
+            if len(self.requests) == 1:
+                r.update(tool_input={}, invalid_json="Expecting ',' delimiter：" + json.dumps(GOOD[sid])[:50])
+            return r
+
+    c = C(GOOD[sid], GOOD[sid])
+    r = D.draft(s["statement"], [str(ROOT / p) for p in s["parts"]], c, model="fake")
+    assert len(c.requests) == 2 and "JSON" in c.requests[1]["user"]
+    assert r["repair"] and D.score(r, s["answer"])["errors"] == 0

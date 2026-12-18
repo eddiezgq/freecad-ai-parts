@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d45b816ce969fac6ab333a0f475eff2cf583a01a8950f2e46e947a0e14e863b8",
+  "response": {
+    "id": "2672e297-fff5-4748-863a-1313037849ac",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "方板 PL-SQ，Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 6 mm",
+            "unit": "mm",
+            "value": 6
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-SQ_shell_pressure",
+      "questions": [
+        "均布压力作用在壳面 F1（法向 +z），请确认压力方向是沿 -z（压向板面法向的反侧）还是 +z，即是否为常规的“压向板面”方向？",
+        "原话未说明是否只做静力分析，确认按静力（static）计算；如需模态/屈曲等分析请补充。"
+      ]
+    }
+  }
+}

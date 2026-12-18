@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "7a1c8bb1d554dae6f6f24807a0edf4404b25932e7449c96a11a9cf8eaafb8b77",
+  "response": {
+    "id": "msg_011Ci5gUeYoo7Hn8L1u25yhd",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing block static",
+      "questions": []
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "d013e641c6f4b7b58dfb81edaf5f6e8e5bdd857005709a632d1a95f391bd685a",
+  "response": {
+    "id": "8abb54e3-106e-4264-aa96-06abef6f4781",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_pin_radial_load",
+      "questions": [
+        "销传来的径向力是否按 bearing_load（只压孔的一侧、沿 -y 方向）施加在 F1 孔面上？",
+        "是否需要输出固有频率/模态分析？原话未要求，暂只做静力分析。"
+      ]
+    }
+  }
+}

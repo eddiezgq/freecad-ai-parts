@@ -1,0 +1,44 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "8b9d3e5bcd3f0d13cc4146849375dc57015c4f4561145d9f75e7daabbff8b28e",
+  "response": {
+    "id": "msg_011Ci5gDxSQoRhGJh9k1o5LD",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft",
+      "questions": [
+        "轴承载荷的大小是多少（原话说还在计算中）？请给出数值和单位。",
+        "轴承载荷的径向作用方向是哪一个（+x、-x、+y、-y 之一，或其他）？原话没有说明。",
+        "载荷大小和方向补全后才会添加静力分析步；请确认要做静力分析。"
+      ]
+    }
+  }
+}

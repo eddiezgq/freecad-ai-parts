@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "316a34c0df7b97bccd9be6db3aed178141356db61784c7ad7d4d26a81183a35d",
+  "response": {
+    "id": "84de3864-c56d-46c5-9ade-2a33c9a936fe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing housing radial load static",
+      "questions": [
+        "Ø40 轴承孔（F1）轴线为 y 向；径向力方向取 -z，是否就是把 -z 作为垂直孔轴的径向方向来施加（即载荷沿 -z 方向压在孔壁的一侧）？",
+        "轴承孔受的是径向力，按 bearing_load（只压一侧）处理；是否需要说明沿孔宽（深 40 mm）上的载荷分布方式（如按轴承载荷默认均布）？"
+      ]
+    }
+  }
+}

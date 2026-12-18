@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "1992cfe1c947e6c5cc04f06122dee74201894766e2bfcc22777d538430f77e32",
+  "response": {
+    "id": "89af7304-1768-4804-8593-916479e8a325",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定，在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_shoulder_hollow_shaft_torque",
+      "questions": [
+        "Ø70 法兰那一端的端面固定：清单里零件 1 有两个 Ø70 的端面——F6（z=0，朝 -z）和 F8（z=10 的台阶面），以及 Ø70 外圆的 F1。请确认固定的是 F6 端面吗？",
+        "Ø42.75 花键段：清单里 Ø42.75 的外圆是 F4（z 66~86，长 20），请确认扭矩加在该花键段外圆 F4 上（而非其端部台阶面 F9/F10）？",
+        "峰值扭矩 92.5 N·m 的作用/正反方向（绕轴线的 +z 还是 -z 旋向）原话没有说明，是否需要指定？",
+        "这是否是一个静力分析（linear static）？原话提到“峰值扭矩”，是否还需要按工况/组合系数处理（如峰值/工作载荷的组合）？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "4e1df96c6cdda58bce5d53863acfda6d59d7bfcc81f9879b139a328d2d64d486",
+  "response": {
+    "id": "9d247ea7-c7f2-45b9-8c18-3fb88815efec",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 800 N 的力",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力，方向朝下",
+          "type": "force"
+        }
+      ],
+      "name": "BM_three_span_beam",
+      "questions": [
+        "“方向朝下”对应零件坐标的哪个轴方向（+y、-y、+z 还是 -z）？清单里梁的轴线沿 +x，看不出“下”是哪个轴，请给出方向（如 -y 或 -z）。",
+        "该 800 N 力是否就是加载在 x = 300 的节点 F5 上（按清单，x = 300 的节点是 F5，故本稿直接取 F5），请确认。",
+        "梁的截面为圆钢，直径 30 mm，请确认按实心圆截面（circle，d = 30 mm）处理。",
+        "请确认做静力分析（static）。"
+      ]
+    }
+  }
+}

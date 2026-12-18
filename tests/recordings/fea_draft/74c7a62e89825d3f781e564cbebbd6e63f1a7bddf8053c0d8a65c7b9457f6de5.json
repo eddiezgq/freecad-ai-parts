@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "74c7a62e89825d3f781e564cbebbd6e63f1a7bddf8053c0d8a65c7b9457f6de5",
+  "response": {
+    "id": "20961de9-3a74-43bc-bc34-6a93c61caf5f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_shaft_torque",
+      "questions": [
+        "扭矩方向：原话未说明绕轴线的转向，请确认绕 z 轴是 + 还是 −（或按右手定则指定）。",
+        "“Ø70 法兰那一端的端面”我理解为 Ø70 外圆（F1，z 0…10）一端、朝 −z 的端面 F6（z = 0）；请确认。",
+        "“Ø42.75 花键段”我理解为 F4（Ø42.75 外圆，z 66…86）；请确认。",
+        "原话未说明分析类型，我按静力（static）起草；如需模态或其他分析请说明。"
+      ]
+    }
+  }
+}

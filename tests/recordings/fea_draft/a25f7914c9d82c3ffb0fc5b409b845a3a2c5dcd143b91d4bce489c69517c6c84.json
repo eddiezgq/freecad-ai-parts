@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "a25f7914c9d82c3ffb0fc5b409b845a3a2c5dcd143b91d4bce489c69517c6c84",
+  "response": {
+    "id": "23cce940-2cb5-49ff-a4bd-b009b6d5f546",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-HOLLOW shaft torque + modal",
+      "questions": [
+        "扭矩 400 N·m 的作用方向（绕轴线的正负，即 +z 还是 -z 轴的右手方向）原话未说明，请确认。",
+        "模态分析是否也采用上述固定约束（+z 端面 F3 固定），扭矩是否不计入模态分析步？请确认。"
+      ]
+    }
+  }
+}

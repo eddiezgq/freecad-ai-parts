@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "10685248fe4cdeb43dd6e9bf15dc84a554ae90b2f3c7fc0fa868a9df49d41e1e",
+  "response": {
+    "id": "f22ec9de-b913-41c7-9bce-0d4e3e632ee9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴承孔受径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "顶面（+z 面）受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 8 kN，方向 +x，顶面（+z 面）受压力 1 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40_bearing_housing",
+      "questions": [
+        "径向力 8 kN 作用于 Ø40 轴承孔（F1）的哪一段弧面或哪一相位（例如 +x 侧一侧受压）？按 bearing_load 处理为只压 +x 侧，请确认压紧方向对应 +x 侧的孔壁半面。",
+        "压力 1 MPa 作用在顶面 F4（+z 面，z = 70），沿 -z 方向压入，请确认。",
+        "是否需保持与其它零件的接触/螺栓预紧？原话未提及，暂按仅底面固定处理。"
+      ]
+    }
+  }
+}

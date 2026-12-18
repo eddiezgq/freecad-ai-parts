@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "adc9731f34e3d2b3ad852264fd7e35d2bfec093842f7e6845f01099243fd2835",
+  "response": {
+    "id": "3bd19ccd-4824-42d9-ba9a-e710549ff753",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "combinations": [],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "load_cases": [],
+      "name": "SH-HOLLOW_torsion_modal",
+      "questions": [
+        "扭矩 400 N·m 的转向（绕 +z 还是 -z，即逆/顺时针）未说明，请确认。",
+        "“+z 端面固定”我按朝 +z 的端面 F3（z = 120）处理，请确认。",
+        "模态分析的约束是否与静力工况相同（z 端面固定）；模态分析是否另加扭矩预载？",
+        "扭矩与模态分析是否作为同一算例、同一约束下分别求解（静扭 + 模态）？",
+        "是否还需要考虑空心轴孔 F2 与其他零件的配合（如轴承支承）约束？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "425eabce03e971ee6d2ac5f230288eddc40d9c6138e9259eb76093e6f4d4bab0",
+  "response": {
+    "id": "3c05c712-c138-45df-a209-fc6e44fadede",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "立板受均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定，立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_sheet_bracket_static",
+      "questions": [
+        "“底板 x = 0 那条边固定”：清单中 x = 0 处的边界边为 F6（边 4，x = 0，长 80 mm，位于 z = 0 的底板上）。请确认固定的是这条边 F6；若指整个底板面或别的边请说明。",
+        "“立板”按清单对应 x = 120 的壳面 F2（法向 -x，面积 4000 mm²）。请确认压力作用在 F2；压力沿法向 -x 压入，若方向相反（例如指向 +x）请说明。",
+        "压力大小按面值 0.05 MPa 施加于 F2，未另行换算；如原意是总力请说明。"
+      ]
+    }
+  }
+}

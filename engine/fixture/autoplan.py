@@ -89,6 +89,17 @@ def _pull_holes(geom: Mapping, feats: Mapping[str, Mapping], plane: Mapping, can
     return sorted(out, key=lambda h: (len(h), h))
 
 
+def _top_load(feats: Mapping[str, Mapping], plane: Mapping, geom: Mapping) -> Mapping | None:
+    """示意载荷放在哪块面上（ADR-0260 S2a）：与第一基准法向相反的平面组里，零件放好后最高的那组（在零件最外侧的先），
+    同高取面积大的。没有就 None"""
+    n = plane["normal"]
+    opp = [f for f in feats.values() if f["kind"] == "plane" and sum(a * b for a, b in zip(f["normal"], n)) <= -1 + 1e-6]
+    if not opp:
+        return None
+    top = [f for f in opp if _outermost(geom, f)]
+    return max(top or opp, key=lambda f: (round(f["offset_mm"], 6), f["area_mm2"]))
+
+
 def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None) -> dict:
     """返回 {ok, mode, setup?, feats?, why[]}。precise_faces：零件要求里标了精度（如 H7）的面——一面两销先选这样的孔"""
     feats = {f["id"]: f for f in rec["features"]}
@@ -159,8 +170,13 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
         clamp = [{"method": "压在第一基准的对面（方案骨架）", "at": ["press"]}] if opp else []
         if opp:
             out_feats["press"] = _feat(geom, "press", "plane", opp["faces"], f"压紧面（平面组 {opp['id']}）")
+    first = feats[c["plane"]] if mode == "plane+2holes" else feats[c["planes"][0]]
+    load = _top_load(feats, first, geom)
+    if load is not None:
+        out_feats["load"] = _feat(geom, "load", "plane", load["faces"], f"示意载荷面（平面组 {load['id']}，ADR-0260 S2a）")
     if not clamp:
         why.append("第一基准没有正对的平行平面，压紧面没自动定，夹紧交人定")
     setup = {"id": "AUTO", "locating": loc, "clamping": clamp, "steps": [],
              "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"}
-    return {"ok": True, "mode": mode, "candidate": c, "setup": setup, "feats": out_feats, "why": why}
+    return {"ok": True, "mode": mode, "candidate": c, "setup": setup, "feats": out_feats, "why": why,
+            "load_faces": sorted(load["faces"]) if load is not None else []}

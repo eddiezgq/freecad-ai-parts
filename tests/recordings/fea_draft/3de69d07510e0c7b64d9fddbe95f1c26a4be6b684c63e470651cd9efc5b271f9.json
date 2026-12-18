@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "3de69d07510e0c7b64d9fddbe95f1c26a4be6b684c63e470651cd9efc5b271f9",
+  "response": {
+    "id": "72d8d914-1cad-40e1-971d-6804558ee461",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2.5 mm",
+            "unit": "mm",
+            "value": 2.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "另算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SHT-U_static_modal",
+      "questions": [
+        "“底板”我按 F1（z = 0 的 30000 mm² 平面）取，请确认。",
+        "均布压力 0.01 MPa 未说方向：是按 F1 的壳面法向（+z，程序按所选壳面法向施加）吗？还是另有方向？",
+        "“两端的底边”我按 F4（y = 0 处底边）与 F6（y = 300 处底边）取，请确认不是指折边 F5/F7。"
+      ]
+    }
+  }
+}

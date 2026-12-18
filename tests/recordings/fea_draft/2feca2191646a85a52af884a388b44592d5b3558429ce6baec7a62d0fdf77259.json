@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2feca2191646a85a52af884a388b44592d5b3558429ce6baec7a62d0fdf77259",
+  "response": {
+    "id": "6e2fd884-9cc2-43f2-a59d-412e2c61f4a8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "只算前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "只算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL modal",
+      "questions": [
+        "底面（-z 面）对应清单中朝 -z 的 F6（z = -0.0，面积 1521 mm²），已按 F6 固定，请确认。",
+        "模态分析未给预紧力、重力等预应力，是否需要考虑？若不需要则按无预应力模态计算。",
+        "是否需要对自由状态（无约束）模态或其它边界条件另行计算？原话只写了底面固定。"
+      ]
+    }
+  }
+}

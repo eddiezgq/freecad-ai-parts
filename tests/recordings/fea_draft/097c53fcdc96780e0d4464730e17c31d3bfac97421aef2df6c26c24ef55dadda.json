@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "097c53fcdc96780e0d4464730e17c31d3bfac97421aef2df6c26c24ef55dadda",
+  "response": {
+    "id": "40d0014d-2af8-434c-8ce9-908e1d8ed3c6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "Sheet-metal channel SHT-U, 6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix both bottom edges at y = 0 and y = 300",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a uniform pressure of 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "SHT-U_channel_pressure",
+      "questions": [
+        "板厚未定（“The sheet thickness is not decided yet”），请给出厚度（数值和单位），否则无法计算。",
+        "压力作用在底板 F1（z = 0 平面）的哪一侧？壳面法向为 +z，请确认压力方向（例如沿 -z 指向底板 / 沿 +z 从上方压）。"
+      ]
+    }
+  }
+}

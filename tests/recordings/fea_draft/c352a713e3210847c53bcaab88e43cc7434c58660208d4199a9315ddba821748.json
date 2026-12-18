@@ -1,0 +1,91 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c352a713e3210847c53bcaab88e43cc7434c58660208d4199a9315ddba821748",
+  "response": {
+    "id": "7777f477-315d-4c8d-840e-f5b70dfb8e1d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "两处 Ø35 轴承位只限制径向，z = 0 的端面固定，Ø45 齿轮段受径向力 4 kN，方向 +y，Ø28 轴伸上加扭矩 85 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR static",
+      "questions": [
+        "Ø28 轴伸上 85 N·m 扭矩的旋向（绕 +z 还是 -z，右手定则）原话未说，请确认。",
+        "F1（Ø45 齿轮段外圆）按 bearing_load 处理为只压一侧的径向载荷；如果该 4 kN 在齿轮啮合处是集中力（作用在齿宽中点附近），请说明作用位置，或改按 force 处理。",
+        "两处 Ø35 轴承位的圆柱支承未给切向/轴向约束，按原话只约束 radial；若轴承还限制轴向位移请说明。"
+      ]
+    }
+  }
+}

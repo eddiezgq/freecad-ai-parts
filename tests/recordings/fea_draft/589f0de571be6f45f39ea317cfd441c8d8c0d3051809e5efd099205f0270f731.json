@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "589f0de571be6f45f39ea317cfd441c8d8c0d3051809e5efd099205f0270f731",
+  "response": {
+    "id": "1d5e1d06-9ff9-4061-a759-6f778b4c9536",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "section": null,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.005 MPa",
+            "unit": "MPa",
+            "value": 0.005
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.005 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "PL-SQ_pressure_simply_supported",
+      "questions": [
+        "板厚还没定：请给出 PL-SQ 的板厚数值与单位（用作壳厚度）。",
+        "均布压力“板面受均布压力 0.005 MPa”未说明方向：压力是沿 -z 方向压向板面（F1 法向 +z，即作用在 +z 侧）还是沿 +z 方向？请明确并给出对应的 ±z 方向依据（原话里目前没有方向描述）。",
+        "该压力作用在壳面 F1 的哪一侧（+z 侧或 -z 侧）？请确认。"
+      ]
+    }
+  }
+}

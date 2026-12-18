@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "8281c5fac98cac229fe8b6a08dbdb98727b0a82eb77e301713c752e5daacc071",
+  "response": {
+    "id": "msg_011Ci5RmxbETP3mmfFUH7UKp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 外圆另受径向力 6 kN",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "加扭矩 150 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW torsion + radial load",
+      "questions": [
+        "6 kN 径向力的方向还没定：请问沿零件坐标的哪个方向（±x 或 ±y）？确定后才能给这项载荷设方向。",
+        "扭矩 150 N·m 的转向（绕 +z 还是 -z）原话没说，程序按所选特征的轴线定，请确认是否需要指定转向。",
+        "径向力和扭矩是同一个工况同时作用，还是分开的工况？原话没分工况，我按同一个静力工况起草。"
+      ]
+    }
+  }
+}

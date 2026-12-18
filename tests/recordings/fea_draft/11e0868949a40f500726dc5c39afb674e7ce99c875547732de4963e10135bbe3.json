@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "11e0868949a40f500726dc5c39afb674e7ce99c875547732de4963e10135bbe3",
+  "response": {
+    "id": "d048fdb3-785e-4c3f-8b29-92454bb193b1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "Ø40 孔上加扭矩 300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y；Ø40 孔上加扭矩 300 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120",
+      "questions": [
+        "Ø40 孔上的扭矩 300 N·m 的转向（绕 +z 还是 -z）原文未说明，请确认是绕 +z 还是 -z。"
+      ]
+    }
+  }
+}

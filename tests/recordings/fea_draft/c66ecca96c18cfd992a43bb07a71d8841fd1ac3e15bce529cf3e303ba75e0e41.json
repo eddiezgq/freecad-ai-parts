@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c66ecca96c18cfd992a43bb07a71d8841fd1ac3e15bce529cf3e303ba75e0e41",
+  "response": {
+    "id": "a1312b96-b406-4571-a7f1-fb88f41f2fcd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 42 mm",
+              "unit": "mm",
+              "value": 42
+            },
+            "section_quote": "Q235 钢管，外径 42 mm、壁厚 3 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 3 mm",
+              "unit": "mm",
+              "value": 3
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "底端（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 600 N 的力",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "顶端（z = 600）受 800 N 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "顶端（z = 600）受 800 N 的力，方向 +x",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 3 阶固有频率",
+            "unit": "阶",
+            "value": 3
+          },
+          "quote": "另算前 3 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BM-ROD_cantilever_static_modal",
+      "questions": [
+        "力的大小：原话写的是“受 800 N 的力”，但同一句里“顶端（z = 600）”，摘引用时我按 800 N 填了 magnitude，请确认是 800 N（不是 600 N）。",
+        "模态分析是否需要考虑轴力（800 N）带来的应力刚化效应？原话未说明。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "632c470ce956ab257a7fa8248b059ab749634884ed9ca9d9dc0fd297e67e4c66",
+  "response": {
+    "id": "msg_011Ci5gCTtACdZfgtt7nHm9T",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "ARM-UPPER_j3_peak_torque",
+      "questions": [
+        "扭矩的转向（绕轴正/反向）原话未说明，是否需要指定？默认按所选孔 Ø107 的轴线由程序确定。",
+        "肩部固定是否仅约束 Ø138 孔（F6）的圆柱面，还是还包括孔底台阶面 F12？目前只选了 F6。"
+      ]
+    }
+  }
+}
