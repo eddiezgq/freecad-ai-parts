@@ -3927,6 +3927,20 @@
   "category": "geom",
   "title": {"zh": "清根只下坡 / 只上坡：槽底起伏的 V 形槽每段 Z 单调，段数不少于拐点数 + 1，总长与不拆时相同", "en": "Pencil up/down milling: on a V groove with an undulating bottom every piece is monotone in Z, there are at least turns + 1 pieces and the total length is unchanged"},
   "source": "ADR-0271"
+ },
+ {
+  "id": "CAM-447",
+  "test": "tests/test_cam_rest_finish_0272.py::test_along_constant_distance",
+  "category": "geom",
+  "title": {"zh": "三维残料精加工顺角：参考刀 Ø6、本刀 Ø2，墙边每条刀路离墙距离不变（≤ 公差），相邻两条差一个行距，落在 [R本, R参]", "en": "3D rest finishing along: reference Ø6, current Ø2; beside the wall each pass keeps a constant distance (≤ tolerance), adjacent passes differ by one stepover, within [R current, R reference]"},
+  "source": "ADR-0272"
+ },
+ {
+  "id": "CAM-448",
+  "test": "tests/test_cam_rest_finish_0272.py::test_coverage",
+  "category": "geom",
+  "title": {"zh": "三维残料精加工顺角 / 横角覆盖：残料区里本刀够得着的结点离刀路不超过半个行距 + 网格步长", "en": "3D rest finishing along / across coverage: every rest node reachable by the current tool is within half a stepover + grid step of a pass"},
+  "source": "ADR-0272"
  }
  ]
 }
