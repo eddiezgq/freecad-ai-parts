@@ -63,3 +63,4 @@
 | 0269 | [0269-cam-steep-shallow-bench.md](0269-cam-steep-shallow-bench.md) | 问渠CAM 陡缓分区精加工对标补全：缓区等残高、陡区连续螺旋、先陡后缓 / 先缓后陡、陡区按墙加工、参数面板（对标清单 B5） |
 | 0270 | [0270-cam-scallop-bench.md](0270-cam-scallop-bench.md) | 问渠CAM 等残高精加工对标补全：里外顺序、顺逆铣、限圈数、坡度范围、偏置倒圆、交汇处补刀、参数面板（对标清单 B6） |
 | 0271 | [0271-cam-pencil-bench.md](0271-cam-pencil-bench.md) | 问渠CAM 清根对标补全：双切角与偏置上面板、加厚找圆角、里外顺序、顺逆铣、只下坡/只上坡（对标清单 B7） |
+| 0272 | [0272-cam-rest-finish-bench.md](0272-cam-rest-finish-bench.md) | 问渠CAM 三维残料精加工对标补全：指定参考刀、检测下限、顺角 / 横角两种刀路、参数面板（对标清单 B8） |

@@ -2158,13 +2158,29 @@ def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.
     return dilate_mask(mask, 0.5 * cur.R / h), g, left
 
 
+REST_PATTERNS = ("steep_shallow", "along", "across")
+
+
 def rest_finish(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.01, thickness: float | None = None,
-                floor: float | None = None, **kw) -> dict:
-    """三维残料精加工（ADR-0168 第 2 节 6）：只在残料区里按陡缓分区出刀路。kw 同 steep_shallow。"""
+                floor: float | None = None, pattern: str = "steep_shallow", bitangency_deg: float = 20.0, **kw) -> dict:
+    """三维残料精加工（ADR-0168 第 2 节 6）：只在残料区里按陡缓分区出刀路。kw 同 steep_shallow。
+    pattern（ADR-0272）：steep_shallow（缺省）/ along（顺角：参考刀折痕线两侧按行距偏置）/ across（横角：垂直于折痕线的横线）；
+    后两种返回的刀路在 "paths"（已排好顺序），"steep" 空、"shallow" 同 "paths"。"""
+    if pattern not in REST_PATTERNS:
+        raise ValueError(f"三维残料精加工刀路样式只能是 {REST_PATTERNS}")
+    if thickness is not None and float(thickness) <= 0:
+        thickness = None
     mask, g0, left = rest_region(mesh, ref, cur, lo, hi, tol=tol, thickness=thickness, floor=floor)
+    so = kw.get("stepover") or cusp_stepover(cur, kw.get("cusp", 0.005)) or 0.5 * cur.R
     if not mask.any():
-        return {"steep": [], "shallow": [], "stepover": kw.get("stepover") or cusp_stepover(cur, kw.get("cusp", 0.005)),
+        return {"steep": [], "shallow": [], "paths": [], "stepover": so,
                 "levels": [], "rest_mask": mask, "rest_grid": g0, "left": left}
+    if pattern != "steep_shallow":
+        fl = mesh.zmin if floor is None else float(floor)
+        paths = _rest_corner(mesh, ref, cur, lo, hi, mask, g0, so, tol=tol, floor=fl, bitangency_deg=bitangency_deg,
+                             across=pattern == "across")
+        return {"steep": [], "shallow": paths, "paths": paths, "stepover": so, "levels": [], "rest_mask": mask, "rest_grid": g0,
+                "left": left}
 
     def region(g):
         return lookup(mask, g0, g.nodes()).reshape(g.ny, g.nx)
@@ -2172,3 +2188,56 @@ def rest_finish(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.
     res = steep_shallow(mesh, cur, lo, hi, tol=tol, floor=floor, region=region, **kw)
     res.update({"rest_mask": mask, "rest_grid": g0, "left": left})
     return res
+
+
+def _runs(ok: np.ndarray) -> list[tuple[int, int]]:
+    """布尔序列里连续为真的段 [(起, 止+1)]"""
+    d = np.diff(np.r_[0, ok.astype(np.int8), 0])
+    return list(zip(np.nonzero(d == 1)[0].tolist(), np.nonzero(d == -1)[0].tolist(), strict=True))
+
+
+def _rest_corner(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, mask, g0, so: float, *, tol: float, floor: float,
+                 bitangency_deg: float, across: bool) -> list[np.ndarray]:
+    """顺角 / 横角（ADR-0272 第 3 条）：按参考刀的折痕线定角，半宽 = 参考刀半径 − 本刀半径，只留残料区里的部分；按真刀落 Z、加密；往复。"""
+    lines = [P[:, :2] for P in pencil(mesh, ref, lo, hi, tol=tol, bitangency_deg=bitangency_deg, floor=floor) if len(P) >= 2]
+    w = ref.R - cur.R
+    inside = lambda Q: lookup(mask, g0, Q)
+    xy: list[np.ndarray] = []
+    for L in lines:
+        t = np.gradient(L, axis=0)
+        t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
+        nrm = np.column_stack([-t[:, 1], t[:, 0]])
+        group: list[np.ndarray] = []
+        if not across:                                 # 顺角：中线、+1、−1、+2、−2…
+            K = math.floor(w / so + 1e-9)
+            offs = [0.0] + [s_ * k * so for k in range(1, K + 1) for s_ in (1.0, -1.0)]
+            for off in offs:
+                Q = L + off * nrm
+                for a, b in _runs(inside(Q)):
+                    if b - a >= 2:
+                        group.append(Q[a:b])
+        else:                                          # 横角：沿折痕线每隔一个行距一条横线
+            seg = np.hypot(*np.diff(L, axis=0).T)
+            arc = np.r_[0.0, np.cumsum(seg)]
+            if arc[-1] <= 0:
+                continue
+            st = np.arange(0.0, arc[-1] + 1e-9, so)
+            px, py = np.interp(st, arc, L[:, 0]), np.interp(st, arc, L[:, 1])
+            nx_ = np.interp(st, arc, nrm[:, 0])
+            ny_ = np.interp(st, arc, nrm[:, 1])
+            nn = np.maximum(np.hypot(nx_, ny_), 1e-12)
+            n_s = max(math.ceil(2 * w / (0.25 * cur.R)), 2) + 1
+            sv = np.linspace(-w, w, n_s)
+            i0 = int(np.argmin(np.abs(sv)))
+            for k in range(len(st)):
+                Q = np.column_stack([px[k] + sv * nx_[k] / nn[k], py[k] + sv * ny_[k] / nn[k]])
+                rs = [(a, b) for a, b in _runs(inside(Q)) if b - a >= 2]
+                if rs:                                 # 折痕线本身可能刚好在残料区外（那里两把刀留下的面一样）：取离它最近的一段
+                    a, b = min(rs, key=lambda r: 0 if r[0] <= i0 < r[1] else min(abs(r[0] - i0), abs(r[1] - 1 - i0)))
+                    group.append(Q[a:b])
+        for i in range(1, len(group)):                 # 往复：从离上一条终点近的一端开始
+            e = group[i - 1][-1]
+            if np.hypot(*(group[i][-1] - e)) < np.hypot(*(group[i][0] - e)):
+                group[i] = group[i][::-1].copy()
+        xy += group
+    return refine_many(mesh, cur, xy, tol, floor=floor) if xy else []
