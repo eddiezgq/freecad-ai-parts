@@ -88,15 +88,20 @@ def triangles(shape, top: float, deflection: float) -> np.ndarray:
     return P[F]
 
 
-def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0.1) -> list[dict]:
-    """一层：区域多边形（刀扫过的范围）+ 有料的多边形 → Adaptive2d 结果（ClearingInside，不留余量——余量已在区域里）"""
+STAY_RATIO = 3.0       # 不抬刀最大距离 = 3 倍刀径（Adaptive2d keepToolDownDistRatio，ADR-0167 起的做法）
+
+
+def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0.1, *, helix_d: float = 0.0,
+                   stay_ratio: float = STAY_RATIO) -> list[dict]:
+    """一层：区域多边形（刀扫过的范围）+ 有料的多边形 → Adaptive2d 结果（ClearingInside，不留余量——余量已在区域里）。
+    helix_d：螺旋下刀最大直径（0 = Adaptive2d 自动）；stay_ratio：不抬刀最大距离 ÷ 刀径（ADR-0273）"""
     import area
 
     a2d = area.Adaptive2d()
     a2d.stepOverFactor = 0.01 * float(step_over_pct)
     a2d.toolDiameter = d
-    a2d.helixRampDiameter = 0.0
-    a2d.keepToolDownDistRatio = 3.0
+    a2d.helixRampDiameter = float(helix_d)
+    a2d.keepToolDownDistRatio = float(stay_ratio)
     a2d.stockToLeave = 0.0
     a2d.tolerance = tol
     a2d.forceInsideOut = False
@@ -124,10 +129,31 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
         raise Rough3dError(f"残料开粗的参考刀（φ{ref['d']:g}）要比本工序的刀（φ{ts['d']:g}）大，不然没有残料")
     if rest and not ref and not prev_ops and stock_top is None:
         raise Rough3dError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）；零件在别处开过粗的，残料来源选“参考刀”")
-    pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
-                 fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
-                 rest_ops=list(prev_ops) if rest and prev_ops and not ref else None, ignore=spec.get("ignore_mm"),
-                 stock_top=stock_top, parts=holder_parts(t), ref_tool=ref)
+    bnd = dict(spec.get("boundary") or {})
+    bad_keys = [k for k in ("contact_point", "surf_mode", "contact_only") if bnd.get(k)]
+    if bad_keys:                                  # ADR-0273：这三项只对三维精加工有意义
+        raise Rough3dError("三维开粗的加工边界不支持按接触点判边界、只铣 / 避开选中面、只在接触零件处走刀（这些只对三维精加工有用）")
+    order = str(spec.get("rough_order") or "depth")
+    ramp = str(spec.get("ramp_type") or "helix")
+    if order not in R3.ORDERS:
+        raise Rough3dError(f"没有这种排序：{order}（depth = 按层，area = 按区域）")
+    if ramp not in R3.RAMPS:
+        raise Rough3dError(f"没有这种下刀方式：{ramp}（helix = 螺旋，plunge = 直插）")
+    stay = float(spec.get("stay_down_mm") or 0.0)
+    helix_d = float(spec.get("helix_d_mm") or 0.0)
+    if stay < 0 or helix_d < 0:
+        raise Rough3dError("不抬刀距离、螺旋直径不能是负的")
+    if helix_d and helix_d <= ts["d"]:
+        raise Rough3dError(f"螺旋直径（{helix_d:g}）要比刀径（{ts['d']:g}）大，螺旋才走得出来")
+    try:
+        pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
+                     fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
+                     rest_ops=list(prev_ops) if rest and prev_ops and not ref else None, ignore=spec.get("ignore_mm"),
+                     stock_top=stock_top, parts=holder_parts(t), ref_tool=ref,
+                     boundary={k: v for k, v in bnd.items() if k in ("mode", "polys", "contain", "offset_mm", "avoid_polys", "avoid_clear_mm")}
+                     or None, order=order)
+    except ValueError as e:
+        raise Rough3dError(str(e)) from e
     safe = float(stock_hi[2]) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
@@ -139,14 +165,22 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
         z_above = float(L.get("above", stock_hi[2]))
         if not L["region"] or not L["stock_poly"]:
             continue
-        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)))
+        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)),
+                             helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
         if stock_top is not None:                 # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
             res = [r for r in res if r["AdaptivePaths"]]
         if res:
             out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}]
             out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
                                   helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
-                                  cl=pl["cl"], grid=pl["grid"])
+                                  cl=pl["cl"], grid=pl["grid"], ramp=ramp, ramp_clear=float(spec.get("ramp_clear_mm", 0.5)))
+    fo = spec.get("feed_opt")
+    if fo:                                        # 拐角降速（ADR-0273）
+        pct = float(fo.get("feed_pct", 50.0))
+        if not 0 < pct <= 100:
+            raise Rough3dError("拐角降速的进给百分比要在 0–100 之间")
+        out = R3.corner_feed(out, f, max_deg=float(fo.get("max_deg", 10.0)), dist=float(fo.get("dist_mm", 2.0)),
+                             f_red=f * pct / 100.0, chord=max(ts["d"] / 4, 0.2))
     bad = R3.check_moves([m for m in out if m["t"] != "comment"], pl["cl"], pl["grid"])
     if bad:
         raise Rough3dError("三维开粗刀路自查有过切，不出程序：" + "；".join(bad))

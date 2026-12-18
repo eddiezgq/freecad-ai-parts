@@ -34,6 +34,17 @@ def _busy(title, fn, *a, **kw):
 
 
 
+def _en() -> bool:
+    """英文界面：推送质量服务器的摘要和随首件发出的说明用英文（ADR-0265）"""
+    from assist.i18n import lang
+
+    return lang() == "en"
+
+
+def _line(what: str, state: str) -> str:
+    return f"{what}: {state}" if _en() else f"{what}：{state}"
+
+
 def _close():
     FreeCADGui.Control.closeDialog()
 
@@ -346,7 +357,7 @@ class JobPanel:
             ans = C.send_program(msg, log=log, opener=opener)
             sent.append(msg)
             state = T("已有同一版本，没有重复加") if ans.get("duplicate") else T("已发，等质量人员批准")
-            out.append(f"{Q.summary(msg)}：{state}")
+            out.append(_line(Q.summary(msg, _en()), state))
         table, miss = self.quality_table()
         if table is None or not all_sent:
             why = miss if table is None else [T("程序没全发出去，工序表不发")]
@@ -354,7 +365,7 @@ class JobPanel:
             return out
         ans = C.send_operations(table, log=log, opener=opener)
         state = T("和上次一样，没有重复加") if ans.get("duplicate") else T("已发")
-        out.append(f"{Q.ops_summary(table)}：{state}")
+        out.append(_line(Q.ops_summary(table, _en()), state))
         return out + self.send_first_pieces(table, sent, log=log, opener=opener)
 
     def first_piece_changes(self, table, progs):
@@ -368,7 +379,7 @@ class JobPanel:
             before = json.loads(getattr(self.job, "QualitySent", "") or "{}")
         except ValueError:
             before = {}
-        return Q.changes(before, now), now
+        return Q.changes(before, now, _en()), now
 
     def send_first_pieces(self, table, progs, *, log=None, opener=None) -> list[str]:
         """换刀、换程序、换夹具的工序开首件：质量放行首件前不收这道工序的合格品。全部发出去才记下这次的状态。"""
@@ -403,10 +414,10 @@ class JobPanel:
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
             return None
-        ready = [Q.summary(m) for _, m, _ in rows if m is not None]
+        ready = [Q.summary(m, _en()) for _, m, _ in rows if m is not None]
         blocked = [T("第 {n} 个程序：").format(n=k + 1) + "；".join(T(x) for x in miss) for k, m, miss in rows if m is None]
         if table is not None and not blocked:
-            ready.append(Q.ops_summary(table))
+            ready.append(Q.ops_summary(table, _en()))
             changes, _ = self.first_piece_changes(table, [m for _, m, _ in rows])
             ready += [T("工序 {no} 要开首件：").format(no=no) + T(detail) for no, _, detail in changes]
         else:
@@ -608,7 +619,7 @@ class JobPanel:
             self.status.setText(T(str(exc)))
             return None
         ready = [d for d, _, _ in rows if d is not None]
-        text = "\n".join(Q.probe_summary(d) for d in ready)
+        text = "\n".join(Q.probe_summary(d, _en()) for d in ready)
         notes = [T(n) for _, _, ns in rows for n in ns] + [T(m) for d, ms, _ in rows if d is None for m in ms]
         if notes:
             text += "\n\n" + "\n".join(notes)
@@ -624,7 +635,7 @@ class JobPanel:
             except C.QualityError as exc:
                 lines.append(T(str(exc)))
                 break
-            lines.append(Q.probe_summary(d) + "：" + T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id")))
+            lines.append(_line(Q.probe_summary(d, _en()), T("已发（第 {id} 号），等质量人员确认").format(id=ans.get("id"))))
         self.status.setText("\n".join(lines))
         return lines
 
@@ -704,6 +715,8 @@ SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外")
 SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
 PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
+ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
+RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -854,7 +867,9 @@ class OpPanel:
             self._scallop_tab(spin)
         if op.OpKind == "pencil":                         # 清根参数（ADR-0271）
             self._pencil_tab(spin)
-        if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
+        if op.OpKind in CO.ROUGH3D_KINDS:                 # 三维开粗排序、下刀与连接、拐角降速（ADR-0273）
+            self._rough_tab(spin)
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -1294,6 +1309,62 @@ class OpPanel:
                 "PencilOrder": self.pc_order.currentData() or "shortest", "PencilDir": self.pc_dir.currentData() or "any",
                 "PencilUpDown": self.pc_ud.currentData() or "both"}
 
+    def _rough_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.rg_order = combo(ROUGH_ORDERS, getattr(op, "RoughOrder", "depth"))
+        f.addRow(T("排序"), self.rg_order)
+        self.rg_ramp = combo(RAMP_TYPES, getattr(op, "RampType", "helix"))
+        f.addRow(T("下刀方式"), self.rg_ramp)
+        self.rg_ang = spin(float(getattr(op, "RampAngle", 2.0)), 0.1, 89, 2)
+        f.addRow(T("螺旋角 °"), self.rg_ang)
+        self.rg_dia = spin(float(getattr(op, "RampDia", 0.0) or 0.0), 0, 500, 3)
+        f.addRow(T("螺旋最大直径 mm（0 = 自动）"), self.rg_dia)
+        self.rg_clear = spin(float(getattr(op, "RampClear", 0.5)), 0, 100, 3)
+        f.addRow(T("从上一层上方多高开始下刀 mm"), self.rg_clear)
+        self.rg_stay = spin(float(getattr(op, "StayDown", 0.0) or 0.0), 0, 10000, 2)
+        f.addRow(T("不抬刀最大距离 mm（0 = 3 倍刀径）"), self.rg_stay)
+        self.rg_lift = spin(float(getattr(op, "LiftHeight", 0.5)), 0, 100, 3)
+        f.addRow(T("换位抬刀高度 mm"), self.rg_lift)
+        self.rg_fo = QtWidgets.QCheckBox(T("拐角降速"))
+        self.rg_fo.setChecked(bool(getattr(op, "FeedOpt", False)))
+        f.addRow("", self.rg_fo)
+        self.rg_fo_ang = spin(float(getattr(op, "FeedOptAngle", 10.0)), 0.1, 179, 1)
+        f.addRow(T("方向变化超过多少度算拐角"), self.rg_fo_ang)
+        self.rg_fo_dist = spin(float(getattr(op, "FeedOptDist", 2.0)), 0, 1000, 2)
+        f.addRow(T("拐角前多远开始降 mm"), self.rg_fo_dist)
+        self.rg_fo_pct = spin(float(getattr(op, "FeedOptPct", 50.0)), 1, 100, 0)
+        f.addRow(T("降到切削进给的 %"), self.rg_fo_pct)
+
+        def changed(*_):
+            helix = (self.rg_ramp.currentData() or "helix") == "helix"
+            for wdg in (self.rg_ang, self.rg_dia):
+                wdg.setEnabled(helix)
+            for wdg in (self.rg_fo_ang, self.rg_fo_dist, self.rg_fo_pct):
+                wdg.setEnabled(self.rg_fo.isChecked())
+
+        self.rg_ramp.currentIndexChanged.connect(changed)
+        self.rg_fo.toggled.connect(changed)
+        changed()
+        self.tabs.addTab(w, T("三维开粗"))
+
+    def rough_settings(self) -> dict:
+        return {"RoughOrder": self.rg_order.currentData() or "depth", "RampType": self.rg_ramp.currentData() or "helix",
+                "RampAngle": self.rg_ang.value(), "RampDia": self.rg_dia.value(), "RampClear": self.rg_clear.value(),
+                "StayDown": self.rg_stay.value(), "LiftHeight": self.rg_lift.value(), "FeedOpt": self.rg_fo.isChecked(),
+                "FeedOptAngle": self.rg_fo_ang.value(), "FeedOptDist": self.rg_fo_dist.value(), "FeedOptPct": self.rg_fo_pct.value()}
+
     def _rest_tab(self, spin):
         from PySide import QtWidgets
 
@@ -1402,9 +1473,16 @@ class OpPanel:
 
     def _boundary_changed(self, *_):
         mode = self.bd_mode.currentData() or "none"
+        rough = self.op.OpKind in CO.ROUGH3D_KINDS       # 三维开粗没有接触点边界、选中面、只在接触处走刀（ADR-0273）
+        if rough:
+            self.bd_cp.setChecked(False)
+            self.bd_co.setChecked(False)
+            self.bd_surf.setCurrentIndex(max(self.bd_surf.findData("none"), 0))
         self.bd_contain.setEnabled(mode != "none" and not self.bd_cp.isChecked())
         self.bd_off.setEnabled(mode != "none")
-        self.bd_cp.setEnabled(mode != "none")
+        self.bd_cp.setEnabled(mode != "none" and not rough)
+        for wdg in (self.bd_surf, self.bd_co):
+            wdg.setEnabled(not rough)
         self.bd_sk_lab.setText(T("{} 个").format(len(self.bd_sk)))
         self.bd_av_lab.setText(T("{} 个").format(len(self.bd_av)))
         self.bd_faces_lab.setText(T("{} 个面").format(sum(len(ss) if isinstance(ss, (list, tuple)) else 1 for _o, ss in self.bd_faces)))
@@ -1513,7 +1591,13 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind in CO.FINISH3D_KINDS:
+        if op.OpKind in CO.ROUGH3D_KINDS:
+            a = self.rough_settings()
+            if not hasattr(op, "RoughOrder"):             # 旧文档：补上新属性（ADR-0273）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:
             a = self.boundary_settings()
             if not hasattr(op, "BoundaryMode"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)

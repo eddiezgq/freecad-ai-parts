@@ -77,10 +77,10 @@ def program(result: dict, k: int, *, operation: str | None = None, note: str | N
     return doc, []
 
 
-def summary(doc: dict) -> str:
-    """发送前给人看的一行（ADR-0265 第 3 节）：零件、程序号、哈希前 16 位、行数。"""
+def summary(doc: dict, en: bool = False) -> str:
+    """发送前给人看的一行（ADR-0265 第 3 节）：零件、程序号、哈希前 16 位、行数。en：英文界面"""
     lines = doc["text"].count("\n")
-    return f"{doc['item_code']} {doc['program_no']} {doc['program_sha256'][:16]} · {lines} 行"
+    return f"{doc['item_code']} {doc['program_no']} {doc['program_sha256'][:16]} · {lines} " + ("lines" if en else "行")
 
 
 # ---------------------------------------------------------------- 65b 工序表与特性对应
@@ -187,11 +187,13 @@ def tied(doc: dict) -> list[str]:
     return [c["no"] for c in doc["characteristics"] if set(c["features"]) & made]
 
 
-def ops_summary(doc: dict) -> str:
-    """发送前给人看的一行（ADR-0265 第 3 节）：零件、工序数、工步数、对上几个特性。"""
+def ops_summary(doc: dict, en: bool = False) -> str:
+    """发送前给人看的一行（ADR-0265 第 3 节）：零件、工序数、工步数、对上几个特性。en：英文界面"""
     n_steps = sum(len(o["steps"]) for o in doc["operations"])
-    return (f"{doc['item_code']} 工序表 {len(doc['operations'])} 道工序 · {n_steps} 步 · "
-            f"特性对上 {len(tied(doc))} / {len(doc['characteristics'])}")
+    n_ops, a, b = len(doc["operations"]), len(tied(doc)), len(doc["characteristics"])
+    if en:
+        return f"{doc['item_code']} operations table: {n_ops} operation(s) · {n_steps} steps · characteristics tied {a} / {b}"
+    return f"{doc['item_code']} 工序表 {n_ops} 道工序 · {n_steps} 步 · 特性对上 {a} / {b}"
 
 
 # ---------------------------------------------------------------- 65c 刀补提议与首件
@@ -315,8 +317,9 @@ def snapshot(doc_ops: dict, programs: list[dict], tools: dict[str, str], fixture
     return out
 
 
-def changes(before: dict, after: dict) -> list[tuple[str, str, str]]:
-    """上次发出的状态和这次比：[(工序号, 种类, 说明)]。头一次发（没有上次）不算换。"""
+def changes(before: dict, after: dict, en: bool = False) -> list[tuple[str, str, str]]:
+    """上次发出的状态和这次比：[(工序号, 种类, 说明)]。头一次发（没有上次）不算换。
+    说明随首件发给质量平台，按界面语言写（en：英文）。"""
     out = []
     for no, a in after.items():
         b = before.get(no)
@@ -325,12 +328,14 @@ def changes(before: dict, after: dict) -> list[tuple[str, str, str]]:
         moved = [t for t in a["tools"] if t in b["tools"] and a["tools"][t] != b["tools"][t]]
         new = [t for t in a["tools"] if t not in b["tools"]]
         if moved or new:
-            what = [f"{t} {b['tools'][t] or '?'} → {a['tools'][t] or '?'}" for t in moved] + [f"新加 {t} {a['tools'][t] or ''}".strip() for t in new]
-            out.append((no, "tool_change", "换刀：" + "；".join(what)))
+            added = "added" if en else "新加"
+            what = [f"{t} {b['tools'][t] or '?'} → {a['tools'][t] or '?'}" for t in moved] + [f"{added} {t} {a['tools'][t] or ''}".strip() for t in new]
+            out.append((no, "tool_change", ("tool change: " + "; ".join(what)) if en else ("换刀：" + "；".join(what))))
         if a["sha256"] != b["sha256"]:
-            out.append((no, "program_change", f"程序换了：{b['sha256'][:16]} → {a['sha256'][:16]}"))
+            out.append((no, "program_change", ("program changed: " if en else "程序换了：") + f"{b['sha256'][:16]} → {a['sha256'][:16]}"))
         if a["fixture"] != b["fixture"]:
-            out.append((no, "fixture_change", f"夹具换了：{b['fixture'] or '（空）'} → {a['fixture'] or '（空）'}"))
+            empty = "(empty)" if en else "（空）"
+            out.append((no, "fixture_change", ("fixture changed: " if en else "夹具换了：") + f"{b['fixture'] or empty} → {a['fixture'] or empty}"))
     return out
 
 
@@ -439,6 +444,8 @@ def probe_results(result: dict, k: int, comp: dict, *, operation: str = "", lot_
     return doc, [], note
 
 
-def probe_summary(doc: dict) -> str:
-    return (f"{doc['item_code']} 工序 {doc['operation'] or '—'} 件号 {doc['part_serial']} · "
-            + "，".join(f"{r['characteristic']}={r['value']:g}" for r in doc["results"]))
+def probe_summary(doc: dict, en: bool = False) -> str:
+    vals = (", " if en else "，").join(f"{r['characteristic']}={r['value']:g}" for r in doc["results"])
+    if en:
+        return f"{doc['item_code']} op {doc['operation'] or '—'} part {doc['part_serial']} · {vals}"
+    return f"{doc['item_code']} 工序 {doc['operation'] or '—'} 件号 {doc['part_serial']} · {vals}"
