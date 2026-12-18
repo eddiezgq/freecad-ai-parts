@@ -333,6 +333,41 @@ def test_mill_job_panel_calculates(gui):
         App.closeDocument(doc.Name)
 
 
+def test_restored_without_gui_document_gets_view_providers(gui):
+    """不开界面存的文档（随软件带的例子）没有显示对象的代理：打开时补上，双击作业、工序才打得开面板"""
+    import time
+
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_objects as CO
+    from freecad_addon.gui import cam_tree_panels as P
+
+    B = _ex()
+    doc = App.newDocument("camrestorevp")
+    try:
+        m = doc.addObject("Part::Feature", "Block")
+        m.Shape = B.block()
+        doc.recompute()
+        job = CO.new_job(doc, m, "mill")
+        CO.draft(job)
+        objs = [job, CO.setups(job)[0], *CO.ops(CO.setups(job)[0])]
+        for o in objs:
+            o.ViewObject.Proxy = 0                 # 像没有 GuiDocument.xml 的文档那样：没有代理
+        for o in objs:
+            o.Proxy.onDocumentRestored(o)
+        end = time.time() + 5
+        while time.time() < end and not all(isinstance(o.ViewObject.Proxy, CO._VP) for o in objs):
+            gui.processEvents()
+        assert all(isinstance(o.ViewObject.Proxy, CO._VP) for o in objs)
+        assert job.ViewObject.Proxy.claimChildren() == list(job.Group)
+        op = CO.ops(CO.setups(job)[0])[0]
+        op.ViewObject.Proxy.doubleClicked(op.ViewObject)
+        assert isinstance(P._LAST, P.OpPanel) and P._LAST.op is op
+        P._close()
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def test_cam_workbench_has_tree_commands(gui, monkeypatch):
     import FreeCADGui
 

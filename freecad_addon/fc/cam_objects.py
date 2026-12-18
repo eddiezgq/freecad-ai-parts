@@ -172,6 +172,7 @@ class JobProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "JobVP")
 
     def dumps(self):
         return None
@@ -194,6 +195,7 @@ class SetupProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "SetupVP")
 
     def dumps(self):
         return None
@@ -323,6 +325,7 @@ class OpProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "OpVP")
 
     def execute(self, obj):
         obj.Shape = path_shape(obj)
@@ -422,6 +425,27 @@ def ops(setup):
 def _attach_vp(obj, vp_cls):
     if obj.ViewObject is not None:
         vp_cls(obj.ViewObject)
+
+
+def _ensure_vp(obj, cls_name: str) -> None:
+    """打开文档时补上显示对象（不开界面存的文档——例如随软件带的例子——没有 GuiDocument，界面里双击作业、工序打不开面板）。
+    显示对象在文档读完后才建好，所以放到下一轮事件里补；已经有的不动。"""
+    import FreeCAD
+
+    if not getattr(FreeCAD, "GuiUp", False):
+        return
+
+    def go():
+        try:
+            vo = obj.ViewObject
+        except Exception:  # noqa: BLE001 — 对象已删、文档已关
+            return
+        if vo is not None and not isinstance(getattr(vo, "Proxy", None), _VP):
+            vp = globals()[cls_name](vo)
+            vp.attach(vo)                  # 给已有的显示对象换代理时 FreeCAD 不再调 attach
+    from PySide import QtCore
+
+    QtCore.QTimer.singleShot(0, go)
 
 
 @_undo_step("新建加工作业")
