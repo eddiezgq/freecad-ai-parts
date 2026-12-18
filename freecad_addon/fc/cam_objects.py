@@ -298,6 +298,13 @@ class OpProxy:
         _add(obj, "App::PropertyInteger", "ScallopPasses", "等残高：只沿边界走几圈（0 = 不限，铺满）", 0)
         _add(obj, "App::PropertyFloat", "SmoothDist", "等残高：偏置倒圆距离（mm，每点离原圈不超过它；0 = 不倒圆）", 0.0)
         _add(obj, "App::PropertyBool", "ScallopJunction", "等残高：交汇处补刀（几股偏置碰头处再出一层，残留高度不超过设定值）", False)
+        # 清根（ADR-0271）：只对 pencil 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyFloat", "PencilAngle", "清根：双切角（度，刀两个接触点法向夹角超过它算折痕）", 20.0)
+        _add(obj, "App::PropertyFloat", "PencilOverthick", "清根：加厚（mm，找折痕时刀加厚，用来找比刀尖圆角大的内圆角）", 0.0)
+        _add(obj, "App::PropertyInteger", "PencilOffsets", "清根：两侧各偏置几条（间距 = 行距）", 0)
+        _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
+        _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
+        _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
         # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
         _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
@@ -842,6 +849,8 @@ def _mill_spec(job, op):
         spec.update(steep_shallow_spec(op))
     if op.OpKind == "scallop":                          # 等残高参数（ADR-0270）
         spec.update(scallop_spec(op))
+    if op.OpKind == "pencil":                           # 清根参数（ADR-0271）
+        spec.update(pencil_spec(op))
     if op.OpKind in ("steep_shallow", "rest_finish", "zlevel") and float(op.Ap or 0) > 0:
         spec["step_down_max_mm"] = float(op.Ap)   # 等高层深不超过规则切深（刀具样本，ADR-0184）
     if op.OpKind == "steep_shallow" and any(o.OpKind == "flat" for o in ops(setup_of(op))):
@@ -920,6 +929,46 @@ def scallop_spec(op) -> dict:
     if not 0.0 <= out["slope_from_deg"] < out["slope_to_deg"] <= 90.0:
         raise CamObjError(f"{op.Label}：坡度范围要 0° ≤ 起 < 止 ≤ 90°")
     out.update(_scallop_smooth(op))
+    return out
+
+
+PENCIL_PROPS = ("PencilAngle", "PencilOverthick", "PencilOffsets", "PencilOrder", "PencilDir", "PencilUpDown")
+
+
+def pencil_spec(op) -> dict:
+    """清根的参数（ADR-0271）→ cam_finish3d 的 spec 字段；只写和缺省不同的（旧文档没有这些属性时 = 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    ang = float(g("PencilAngle", 20.0))
+    ot = float(g("PencilOverthick", 0.0) or 0.0)
+    n = int(g("PencilOffsets", 0) or 0)
+    od = (g("PencilOrder", "") or "shortest").strip()
+    dr = (g("PencilDir", "") or "any").strip()
+    ud = (g("PencilUpDown", "") or "both").strip()
+    if not 0.0 < ang < 90.0:
+        raise CamObjError(f"{op.Label}：双切角要在 0° 到 90° 之间")
+    if ot < 0:
+        raise CamObjError(f"{op.Label}：清根加厚不能小于 0")
+    if n < 0:
+        raise CamObjError(f"{op.Label}：清根偏置次数不能小于 0")
+    if od not in ("shortest", "inside_out", "outside_in"):
+        raise CamObjError(f"{op.Label}：清根里外顺序只能是 shortest / inside_out / outside_in")
+    if dr not in ("any", "climb", "conventional", "both"):
+        raise CamObjError(f"{op.Label}：清根走刀方向只能是 any / climb / conventional / both")
+    if ud not in ("both", "down", "up"):
+        raise CamObjError(f"{op.Label}：只下坡/只上坡只能是 both / down / up")
+    out = {}
+    if ang != 20.0:
+        out["bitangency_deg"] = ang
+    if ot > 0:
+        out["pencil_overthick_mm"] = ot
+    if n > 0:
+        out["pencil_offsets"] = n
+    if od != "shortest":
+        out["pencil_order"] = od
+    if dr != "any":
+        out["pencil_dir"] = dr
+    if ud != "both":
+        out["pencil_updown"] = ud
     return out
 
 
@@ -3069,7 +3118,7 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）跟着复制
+    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):

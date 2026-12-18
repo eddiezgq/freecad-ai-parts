@@ -701,6 +701,8 @@ STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
 SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
 SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
+PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
+PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -849,6 +851,8 @@ class OpPanel:
             self._steep_tab(spin)
         if op.OpKind == "scallop":                        # 等残高参数（ADR-0270）
             self._scallop_tab(spin)
+        if op.OpKind == "pencil":                         # 清根参数（ADR-0271）
+            self._pencil_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS:                # 三维精加工的加工边界（ADR-0268）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1254,6 +1258,41 @@ class OpPanel:
                 "ScallopPasses": self.sc_passes.value(), "SlopeFrom": self.sc_from.value(), "SlopeTo": self.sc_to.value(),
                 "SmoothDist": self.sc_smooth.value(), "ScallopJunction": self.sc_junc.isChecked()}
 
+    def _pencil_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.pc_angle = spin(float(getattr(op, "PencilAngle", 20.0)), 1, 89, 1)
+        f.addRow(T("双切角 °"), self.pc_angle)
+        self.pc_ot = spin(float(getattr(op, "PencilOverthick", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("加厚 mm（找比刀尖圆角大的内圆角）"), self.pc_ot)
+        self.pc_n = QtWidgets.QSpinBox()
+        self.pc_n.setRange(0, 100)
+        self.pc_n.setValue(int(getattr(op, "PencilOffsets", 0) or 0))
+        f.addRow(T("两侧各偏置几条（间距 = 行距）"), self.pc_n)
+        self.pc_order = combo(PENCIL_ORDERS, getattr(op, "PencilOrder", "shortest"))
+        f.addRow(T("里外顺序"), self.pc_order)
+        self.pc_dir = combo(SCALLOP_DIRS, getattr(op, "PencilDir", "any"))
+        f.addRow(T("走刀方向"), self.pc_dir)
+        self.pc_ud = combo(PENCIL_UPDOWN, getattr(op, "PencilUpDown", "both"))
+        f.addRow(T("只下坡/只上坡"), self.pc_ud)
+        self.tabs.addTab(w, T("清根"))
+
+    def pencil_settings(self) -> dict:
+        return {"PencilAngle": self.pc_angle.value(), "PencilOverthick": self.pc_ot.value(), "PencilOffsets": self.pc_n.value(),
+                "PencilOrder": self.pc_order.currentData() or "shortest", "PencilDir": self.pc_dir.currentData() or "any",
+                "PencilUpDown": self.pc_ud.currentData() or "both"}
+
     def _rest_tab(self, spin):
         from PySide import QtWidgets
 
@@ -1444,6 +1483,12 @@ class OpPanel:
         if op.OpKind == "scallop":
             a = self.scallop_settings()
             if not hasattr(op, "ScallopOrder"):           # 旧文档：补上新属性
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "pencil":
+            a = self.pencil_settings()
+            if not hasattr(op, "PencilOrder"):            # 旧文档：补上新属性（ADR-0271）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
