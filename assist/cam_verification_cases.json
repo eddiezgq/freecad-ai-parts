@@ -3913,6 +3913,20 @@
   "category": "geom",
   "title": {"zh": "等残高坡度范围：半球只铣 0–30° 时接触点坡度不超过 30° + 网格误差，30–90° 时不小于 30° − 网格误差", "en": "Scallop slope range: on a hemisphere, 0–30° keeps contact slopes within 30° + grid error, 30–90° keeps them at or above 30° − grid error"},
   "source": "ADR-0270"
+ },
+ {
+  "id": "CAM-445",
+  "test": "tests/test_cam_pencil_0271.py::test_overthickness_finds_big_fillet",
+  "category": "geom",
+  "title": {"zh": "清根加厚：R5 内圆角、R3 球头不加厚找不到清根线，加厚 2.5 / 4 mm 时清根线在 x = 10 − (3 + 加厚) ± 公差", "en": "Pencil overthickness: an R5 fillet with an R3 ball gives no pencil line without overthickness; with 2.5 / 4 mm the line is at x = 10 − (3 + overthickness) ± tolerance"},
+  "source": "ADR-0271"
+ },
+ {
+  "id": "CAM-446",
+  "test": "tests/test_cam_pencil_0271.py::test_updown_split",
+  "category": "geom",
+  "title": {"zh": "清根只下坡 / 只上坡：槽底起伏的 V 形槽每段 Z 单调，段数不少于拐点数 + 1，总长与不拆时相同", "en": "Pencil up/down milling: on a V groove with an undulating bottom every piece is monotone in Z, there are at least turns + 1 pieces and the total length is unchanged"},
+  "source": "ADR-0271"
  }
  ]
 }

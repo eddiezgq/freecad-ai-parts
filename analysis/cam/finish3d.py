@@ -1629,11 +1629,30 @@ def side_region(lo, hi, sides):
     return f
 
 
+PENCIL_ORDERS = ("shortest", "inside_out", "outside_in")
+PENCIL_DIRS = ("any", "climb", "conventional", "both")
+PENCIL_UPDOWN = ("both", "down", "up")
+
+
 def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: float = 20.0, n_offsets: int = 0,
-           stepover: float | None = None, floor: float | None = None, min_length: float | None = None, region=None) -> list[np.ndarray]:
+           stepover: float | None = None, floor: float | None = None, min_length: float | None = None, region=None,
+           overthickness: float = 0.0, order: str | None = None, direction: str = "any", updown: str = "both") -> list[np.ndarray]:
     """清根（ADR-0168 第 2 节 5）：刀同时碰两个面的地方（相邻两刀位接触点法向夹角 > 双切角，且刀位面在这里是内凹折痕），
     二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。
-    region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。"""
+    region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
+    对标参数（ADR-0271）：overthickness 找折痕时刀加厚（找比刀尖圆角大的内圆角），出刀路仍按真刀；order None = 生成顺序（原样），
+    shortest / inside_out / outside_in；direction any / climb / conventional / both；updown both / down / up（在 Z 拐点处拆开、每段同向）。"""
+    if order is not None and order not in PENCIL_ORDERS:
+        raise ValueError(f"清根里外顺序只能是 {PENCIL_ORDERS}")
+    if direction not in PENCIL_DIRS:
+        raise ValueError(f"清根走刀方向只能是 {PENCIL_DIRS}")
+    if updown not in PENCIL_UPDOWN:
+        raise ValueError(f"清根只下坡/只上坡只能是 {PENCIL_UPDOWN}")
+    if overthickness < 0:
+        raise ValueError("清根加厚不能小于 0")
+    c_real = c
+    if overthickness > 0:                                 # 找折痕用加厚的假想刀（ADR-0271 第 2 条）
+        c = Cutter(c.R + float(overthickness), c.rc + float(overthickness))
     fl = mesh.zmin if floor is None else float(floor)
     h = waterline_grid_step(c, tol, cap=0.25)
     g = NodeGrid.cover(lo, hi, h, c.R + h)
@@ -1670,7 +1689,7 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
         return []
     P = _crease_locate(mesh, c, A, B, tol, fl, h)
     lines = _chain(P, 2.5 * h)
-    ml = c.R if min_length is None else float(min_length)
+    ml = c_real.R if min_length is None else float(min_length)
     lines = [L for L in lines if np.hypot(*np.diff(L, axis=0).T).sum() >= ml]
     # 加密：弦太长时（弦高超过 tol/4，绕凸角的清根线曲率半径约为刀具半径）在中点两侧重新找折痕
     s_max = math.sqrt(2.0 * c.R * tol)
@@ -1689,18 +1708,99 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
             lines[k] = np.insert(L, long_ + 1, Q, axis=0)
         if not more:
             break
+    c = c_real
     so = stepover if stepover is not None else (cusp_stepover(c, 0.005) or 0.5 * c.R)
-    xy_lines = []
-    for L in lines:
+    xy_lines, meta = [], []                               # meta：(清根线号, 第几次偏置, 哪一侧 +1 左 / −1 右 / 0 中线)
+    for li, L in enumerate(lines):
         xy_lines.append(L)
+        meta.append((li, 0, 0))
         if n_offsets > 0 and len(L) >= 2:
             t = np.gradient(L, axis=0)
             t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
             nrm = np.column_stack([-t[:, 1], t[:, 0]])
             for k in range(1, int(n_offsets) + 1):
                 xy_lines.append(L + k * so * nrm)
+                meta.append((li, k, 1))
                 xy_lines.append(L - k * so * nrm)
-    return refine_many(mesh, c, xy_lines, tol, floor=fl)
+                meta.append((li, k, -1))
+    out = refine_many(mesh, c, xy_lines, tol, floor=fl)
+    if order is None and direction == "any" and updown == "both":
+        return out
+    return _pencil_arrange(out, meta, order or "shortest", direction, updown)
+
+
+def _order_keep(paths) -> list[np.ndarray]:
+    """最近邻排顺序，不把折线反过来走（走向已定时用，ADR-0271 第 4 条）"""
+    todo = [np.asarray(p, float) for p in paths if len(p) >= 2]
+    out: list[np.ndarray] = []
+    while todo:
+        if not out:
+            out.append(todo.pop(0))
+            continue
+        e = out[-1][-1]
+        d = [float(np.hypot(*(p[0, :2] - e[:2]))) + abs(p[0, 2] - e[2]) for p in todo]
+        out.append(todo.pop(int(np.argmin(d))))
+    return out
+
+
+def _split_updown(P: np.ndarray, want: str) -> list[np.ndarray]:
+    """在 Z 拐点处拆开，每段调成往下切（down）或往上切（up）；平的段不动（ADR-0271 第 5 条）"""
+    if len(P) < 3:
+        runs = [P]
+    else:
+        dz = np.diff(P[:, 2])
+        sg = np.where(dz > 1e-6, 1, np.where(dz < -1e-6, -1, 0))
+        cuts, cur = [], 0
+        for i, s_ in enumerate(sg):
+            if s_ == 0:
+                continue
+            if cur and s_ != cur:
+                cuts.append(i)                            # 第 i 个点是拐点，两段共用
+            cur = s_
+        runs, a = [], 0
+        for i in cuts:
+            runs.append(P[a:i + 1])
+            a = i
+        runs.append(P[a:])
+    out = []
+    for R_ in runs:
+        if len(R_) < 2:
+            continue
+        rise = R_[-1, 2] - R_[0, 2]
+        if (want == "down" and rise > 1e-6) or (want == "up" and rise < -1e-6):
+            R_ = R_[::-1].copy()
+        out.append(R_)
+    return out
+
+
+def _pencil_arrange(paths, meta, order: str, direction: str, updown: str) -> list[np.ndarray]:
+    """清根刀路的顺序、走向、单向切（ADR-0271 第 3–5 条）。顺铣 = 没铣的一侧在右边：
+    从中线往外铣时没铣的是外侧（左侧偏置要反着走），从外往中线铣时没铣的是靠中线一侧（右侧偏置要反着走）。"""
+    items = [(P, m) for P, m in zip(paths, meta, strict=True) if len(P) >= 2]
+    if order == "inside_out":
+        items.sort(key=lambda it: (it[1][0], it[1][1], -it[1][2]))
+    elif order == "outside_in":
+        items.sort(key=lambda it: (it[1][0], -it[1][1], -it[1][2]))
+    outward = order != "outside_in"
+    seq = []
+    for P, (_li, _k, side) in items:
+        if direction in ("climb", "conventional") and side != 0:
+            rev = (side > 0) == outward                  # 顺铣时要反着走的情形
+            if direction == "conventional":
+                rev = not rev
+            if rev:
+                P = P[::-1].copy()
+        seq.append(P)
+    if order == "shortest":
+        seq = order_paths(seq) if direction in ("any", "both") else _order_keep(seq)
+    if direction == "both":                              # 往复：从离上一条终点近的一端开始
+        for i in range(1, len(seq)):
+            e = seq[i - 1][-1]
+            if np.hypot(*(seq[i][-1, :2] - e[:2])) < np.hypot(*(seq[i][0, :2] - e[:2])):
+                seq[i] = seq[i][::-1].copy()
+    if updown != "both":
+        seq = [R_ for P in seq for R_ in _split_updown(P, updown)]
+    return seq
 
 
 # ---------------------------------------------------------------- 等残高（B6）

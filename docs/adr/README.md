@@ -62,3 +62,4 @@
 | 0268 | [0268-cam-3d-boundary-control.md](0268-cam-3d-boundary-control.md) | 问渠CAM 三维精加工边界控制：加工边界（外形框 / 影子 / 草图）、刀具位置、附加偏置、接触点边界、避让区域、只铣 / 避开选中面、只在接触零件处走刀（对标清单 B11） |
 | 0269 | [0269-cam-steep-shallow-bench.md](0269-cam-steep-shallow-bench.md) | 问渠CAM 陡缓分区精加工对标补全：缓区等残高、陡区连续螺旋、先陡后缓 / 先缓后陡、陡区按墙加工、参数面板（对标清单 B5） |
 | 0270 | [0270-cam-scallop-bench.md](0270-cam-scallop-bench.md) | 问渠CAM 等残高精加工对标补全：里外顺序、顺逆铣、限圈数、坡度范围、偏置倒圆、交汇处补刀、参数面板（对标清单 B6） |
+| 0271 | [0271-cam-pencil-bench.md](0271-cam-pencil-bench.md) | 问渠CAM 清根对标补全：双切角与偏置上面板、加厚找圆角、里外顺序、顺逆铣、只下坡/只上坡（对标清单 B7） |

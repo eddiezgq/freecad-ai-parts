@@ -91,6 +91,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     step_down_fixed_mm（固定层深）、threshold_deg（分界角，缺省 45）、overlap_mm（重叠距离，缺省 = 行距）、
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
+    pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
+    pencil_updown（both / down / up）——清根（ADR-0271）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
@@ -205,8 +207,15 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             info = {"passes": len(raw)}
         elif kind == "pencil":
             so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
-            raw = F3.order_paths(F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
-                                           n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor, region=region))
+            p_ord, p_dir, p_ud = (str(spec.get("pencil_order", "shortest")), str(spec.get("pencil_dir", "any")),
+                                  str(spec.get("pencil_updown", "both")))
+            plain = p_ord == "shortest" and p_dir == "any" and p_ud == "both"     # 缺省 = 原来的做法（最近邻、可反走）
+            raw = F3.pencil(mesh, c, lo[:2], hi[:2], tol=tol, bitangency_deg=float(spec.get("bitangency_deg", 20.0)),
+                            n_offsets=int(spec.get("pencil_offsets", 0)), stepover=so_, floor=floor, region=region,
+                            overthickness=float(spec.get("pencil_overthick_mm", 0.0)),   # 对标参数（ADR-0271）
+                            order=None if plain else p_ord, direction=p_dir, updown=p_ud)
+            if plain:
+                raw = F3.order_paths(raw)
             info = {"lines": len(raw)}
         elif kind == "rest_finish":
             if spec.get("ref_tool"):
