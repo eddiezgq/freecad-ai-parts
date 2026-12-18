@@ -161,16 +161,16 @@ class JobPanel:
         self.push = QtWidgets.QPushButton(T("推送质量服务器…"))
         self.push.setToolTip(T("把放行的程序发到问渠质量：质量人员批准后才算受控版本，上机前可在质量平台核对（ADR-0265）"))
         self.push.clicked.connect(self.push_dialog)
-        self.offset = QtWidgets.QPushButton(T("刀补提议…"))
-        self.offset.setToolTip(T("按质量服务器的实测值起草刀补提议，六条检查一起发给质量人员批准；问渠 CAM 不写机床（ADR-0265 65c）"))
-        self.offset.clicked.connect(self.offset_dialog)
+        self.offset_btn = QtWidgets.QPushButton(T("刀补提议…"))   # 不叫 offset：铣削作业的 self.offset 是“工件顶面离工作台”
+        self.offset_btn.setToolTip(T("按质量服务器的实测值起草刀补提议，六条检查一起发给质量人员批准；问渠 CAM 不写机床（ADR-0265 65c）"))
+        self.offset_btn.clicked.connect(self.offset_dialog)
         self.applied = QtWidgets.QPushButton(T("已批准刀补…"))
         self.applied.setToolTip(T("质量批准了、还没上机床的刀补；在机床上改完后在这里回报加工记录号"))
         self.applied.clicked.connect(self.applied_dialog)
         self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
         self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
         self.probe_in.clicked.connect(self.probe_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied,
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset_btn, self.applied,
                   self.probe_in):
             row.addWidget(b)
         lay.addLayout(row)
@@ -692,6 +692,7 @@ class JobPanel:
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
 REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
+REST_PATTERNS = (("steep_shallow", "陡缓分区"), ("along", "顺角"), ("across", "横角"))   # 三维残料精加工刀路样式（ADR-0272）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
 CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
 BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
@@ -845,7 +846,7 @@ class OpPanel:
             self._parallel_tab(spin)
         if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
             self._zlevel_tab(spin)
-        if op.OpKind == "rest3d":                         # 三维残料开粗的残料来源（ADR-0266）
+        if op.OpKind in ("rest3d", "rest_finish"):        # 残料来源（ADR-0266）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
             self._steep_tab(spin)
@@ -1308,12 +1309,28 @@ class OpPanel:
         self.rest_rc = spin(float(getattr(op, "RefCornerR", 0.0) or 0.0), 0, 100, 3)
         f.addRow(T("参考刀直径 mm"), self.rest_d)
         f.addRow(T("参考刀刀尖圆角 mm（0 = 平底）"), self.rest_rc)
-        hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
+        fin = op.OpKind == "rest_finish"
+        if fin:                                           # 三维残料精加工（ADR-0272）
+            hint = QtWidgets.QLabel(T("参考刀：按这把刀精加工后还剩、本刀能铣掉的地方算残料（要比本刀大）；前面的工序 = 本装夹排在前面的最后一把精加工刀"))
+        else:
+            hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
         hint.setWordWrap(True)
         f.addRow(hint)
+        if fin:
+            self.rest_th = spin(float(getattr(op, "RestThickness", 0.0) or 0.0), 0, 10, 3)
+            f.addRow(T("检测下限 mm（0 = 5 倍公差）"), self.rest_th)
+            self.rest_pat = QtWidgets.QComboBox()
+            for k, label in REST_PATTERNS:
+                self.rest_pat.addItem(T(label), k)
+            self.rest_pat.setCurrentIndex(max(self.rest_pat.findData((getattr(op, "RestPattern", "") or "steep_shallow").strip()), 0))
+            f.addRow(T("刀路样式"), self.rest_pat)
+            self.rest_ang = spin(float(getattr(op, "PencilAngle", 20.0)), 1, 89, 1)
+            f.addRow(T("双切角 °（顺角、横角用）"), self.rest_ang)
+            self.rest_pat.currentIndexChanged.connect(lambda *_: self.rest_ang.setEnabled(self.rest_pat.currentData() != "steep_shallow"))
+            self.rest_ang.setEnabled(self.rest_pat.currentData() != "steep_shallow")
         self.rest_src.currentIndexChanged.connect(self._rest_src_changed)
         self._rest_src_changed()
-        self.tabs.addTab(w, T("残料来源"))
+        self.tabs.addTab(w, T("残料") if fin else T("残料来源"))
 
     def _rest_src_changed(self, *_):
         ref = (self.rest_src.currentData() or "ops") == "ref"
@@ -1327,7 +1344,11 @@ class OpPanel:
                 raise CO.CamObjError(T("残料来源是参考刀，要填参考刀直径"))
             if self.rest_rc.value() > self.rest_d.value() / 2:
                 raise CO.CamObjError(T("参考刀圆角不能大于半径"))
-        return {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
+        out = {"RestSource": k, "RefDiameter": self.rest_d.value(), "RefCornerR": self.rest_rc.value()}
+        if self.op.OpKind == "rest_finish":               # ADR-0272
+            out.update({"RestThickness": self.rest_th.value(), "RestPattern": self.rest_pat.currentData() or "steep_shallow",
+                        "PencilAngle": self.rest_ang.value()})
+        return out
 
     def _boundary_tab(self, spin):
         from PySide import QtWidgets
@@ -1468,9 +1489,9 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind == "rest3d":
+        if op.OpKind in ("rest3d", "rest_finish"):
             a = self.rest_settings()
-            if not hasattr(op, "RestSource"):             # 旧文档：补上新属性
+            if not hasattr(op, "RestPattern"):            # 旧文档：补上新属性（ADR-0266、ADR-0272）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

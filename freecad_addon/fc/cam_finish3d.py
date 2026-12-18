@@ -92,7 +92,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
-    pencil_updown（both / down / up）——清根（ADR-0271）、
+    pencil_updown（both / down / up）——清根（ADR-0271）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
+    across）——三维残料精加工（ADR-0272；顺角、横角也用 bitangency_deg）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
@@ -218,16 +219,26 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                 raw = F3.order_paths(raw)
             info = {"lines": len(raw)}
         elif kind == "rest_finish":
-            if spec.get("ref_tool"):
+            if spec.get("rest_ref"):                   # 指定参考刀（ADR-0272 第 1 条）：直径 + 刀尖圆角
+                rr = spec["rest_ref"]
+                d_ref, cr = float(rr["d"]), float(rr.get("corner_r", 0.0))
+                if d_ref <= 0 or not 0 <= cr <= d_ref / 2:
+                    raise Finish3dError(f"参考刀尺寸不对：直径 {d_ref}、刀尖圆角 {cr}")
+                ref = F3.Cutter(d_ref / 2 + radial, cr + radial)
+                if ref.R < c.R - 1e-9 or (abs(ref.R - c.R) <= 1e-9 and ref.rc <= c.rc + 1e-9):
+                    raise Finish3dError(f"参考刀（Ø{d_ref:g}，圆角 {cr:g}）要比本刀大，否则没有残料可铣")
+            elif spec.get("ref_tool"):
                 ref = F3.Cutter.from_spec(cam_rough3d.tool_spec(spec["ref_tool"]), radial=radial)
             else:
                 prev = [s for k, s in prev_ops if k in FINISH_KINDS]
                 if not prev:
                     raise Finish3dError("三维残料精加工前面要有精加工工序（它按前面那把精加工刀算残料），或者填参考刀")
                 ref = F3.Cutter.from_spec(prev[-1], radial=radial)
+            pat = str(spec.get("rest_pattern", "steep_shallow"))      # 刀路样式（ADR-0272 第 3 条）
             res = F3.rest_finish(mesh, ref, c, lo[:2], hi[:2], tol=tol, floor=floor,
-                                 thickness=spec.get("rest_thickness_mm"), **ss_kw)
-            raw = _ss_order(res, spec)
+                                 thickness=spec.get("rest_thickness_mm"), pattern=pat,
+                                 bitangency_deg=float(spec.get("bitangency_deg", 20.0)), **ss_kw)
+            raw = _ss_order(res, spec) if pat == "steep_shallow" else list(res["paths"])
             so_ = res["stepover"]
             info = {"rest_cells": int(res["rest_mask"].sum()), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
         else:
