@@ -172,6 +172,7 @@ class JobProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "JobVP")
 
     def dumps(self):
         return None
@@ -194,6 +195,7 @@ class SetupProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "SetupVP")
 
     def dumps(self):
         return None
@@ -305,10 +307,13 @@ class OpProxy:
         _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
         _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
         _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
-        # 三维残料开粗的残料来源（ADR-0266）：只对 rest3d 有用
-        _add(obj, "App::PropertyString", "RestSource", "三维残料开粗：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
-        _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗：参考刀直径（mm，残料来源 = 参考刀时用）")
-        _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
+        # 残料来源（ADR-0266）：对 rest3d 和三维残料精加工 rest_finish（ADR-0272）都有用
+        _add(obj, "App::PropertyString", "RestSource", "三维残料开粗 / 精加工：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
+        _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗 / 精加工：参考刀直径（mm，残料来源 = 参考刀时用）")
+        _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗 / 精加工：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
+        # 三维残料精加工（ADR-0272）：只对 rest_finish 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyFloat", "RestThickness", "三维残料精加工：检测下限（mm，两把刀留下的面差超过它才算残料；0 = 5 倍公差）", 0.0)
+        _add(obj, "App::PropertyString", "RestPattern", "三维残料精加工：刀路样式（steep_shallow = 陡缓分区，along = 顺角，across = 横角）", "steep_shallow")
         # 三维精加工的加工边界（ADR-0268）：只对九道三维精加工有用
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -330,6 +335,7 @@ class OpProxy:
 
     def onDocumentRestored(self, obj):
         self.setup(obj)
+        _ensure_vp(obj, "OpVP")
 
     def execute(self, obj):
         obj.Shape = path_shape(obj)
@@ -429,6 +435,27 @@ def ops(setup):
 def _attach_vp(obj, vp_cls):
     if obj.ViewObject is not None:
         vp_cls(obj.ViewObject)
+
+
+def _ensure_vp(obj, cls_name: str) -> None:
+    """打开文档时补上显示对象（不开界面存的文档——例如随软件带的例子——没有 GuiDocument，界面里双击作业、工序打不开面板）。
+    显示对象在文档读完后才建好，所以放到下一轮事件里补；已经有的不动。"""
+    import FreeCAD
+
+    if not getattr(FreeCAD, "GuiUp", False):
+        return
+
+    def go():
+        try:
+            vo = obj.ViewObject
+        except Exception:  # noqa: BLE001 — 对象已删、文档已关
+            return
+        if vo is not None and not isinstance(getattr(vo, "Proxy", None), _VP):
+            vp = globals()[cls_name](vo)
+            vp.attach(vo)                  # 给已有的显示对象换代理时 FreeCAD 不再调 attach
+    from PySide import QtCore
+
+    QtCore.QTimer.singleShot(0, go)
 
 
 @_undo_step("新建加工作业")
@@ -862,6 +889,8 @@ def _mill_spec(job, op):
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
+    if op.OpKind == "rest_finish":                      # 三维残料精加工参数（ADR-0272）
+        spec.update(rest_finish_spec(op))
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
         rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
         if rd <= 0:
@@ -969,6 +998,42 @@ def pencil_spec(op) -> dict:
         out["pencil_dir"] = dr
     if ud != "both":
         out["pencil_updown"] = ud
+    return out
+
+
+REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness", "RestPattern")
+
+
+def rest_finish_spec(op) -> dict:
+    """三维残料精加工的参数（ADR-0272）→ cam_finish3d 的 spec 字段；只写和缺省不同的（旧文档没有这些属性时 = 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    out = {}
+    src = (g("RestSource", "") or "ops").strip()
+    if src not in ("ops", "ref"):
+        raise CamObjError(f"{op.Label}：残料来源只能是 ops / ref")
+    if src == "ref":
+        rd = float(g("RefDiameter", 0.0) or 0.0)
+        cr = float(g("RefCornerR", 0.0) or 0.0)
+        if rd <= 0:
+            raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
+        if not 0 <= cr <= rd / 2:
+            raise CamObjError(f"{op.Label}：参考刀刀尖圆角要在 0 到半径之间")
+        out["rest_ref"] = {"d": rd, "corner_r": cr}
+    th = float(g("RestThickness", 0.0) or 0.0)
+    if th < 0:
+        raise CamObjError(f"{op.Label}：检测下限不能小于 0")
+    if th > 0:
+        out["rest_thickness_mm"] = th
+    pat = (g("RestPattern", "") or "steep_shallow").strip()
+    if pat not in ("steep_shallow", "along", "across"):
+        raise CamObjError(f"{op.Label}：刀路样式只能是 steep_shallow / along / across")
+    if pat != "steep_shallow":
+        out["rest_pattern"] = pat
+        ang = float(g("PencilAngle", 20.0))
+        if not 0.0 < ang < 90.0:
+            raise CamObjError(f"{op.Label}：双切角要在 0° 到 90° 之间")
+        if ang != 20.0:
+            out["bitangency_deg"] = ang
     return out
 
 
@@ -3118,7 +3183,7 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）跟着复制
+    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
