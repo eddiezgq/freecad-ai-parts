@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/contact-wrench.schema.json",
+  "title": "contact-wrench",
+  "description": "ADR-0260 第二节：每种接触端口限制几个自由度、展开成哪几个点接触（单位约束力旋量），以及元件种类用作定位、支承、压紧时是哪种接触。规则，不是厂商数据。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "table": {
+      "const": "contact-wrench"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "literature",
+              "engineering_judgment",
+              "textbook"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind"
+        ]
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "dof": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "unilateral": {
+            "type": "boolean",
+            "description": "只能推不能拉（支承、挡块、V 形块、压紧）"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "压紧接触：力的大小来自元件能力"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "normal": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "at_ref": {
+                  "enum": [
+                    "contact_point",
+                    "axis_mid",
+                    "axis_end_a",
+                    "axis_end_b",
+                    "v_tangent_a",
+                    "v_tangent_b",
+                    "line_end_a",
+                    "line_end_b",
+                    "footprint_1",
+                    "footprint_2",
+                    "footprint_3"
+                  ]
+                },
+                "normal_ref": {
+                  "enum": [
+                    "into_face",
+                    "axis_perp_1",
+                    "axis_perp_2",
+                    "perp_pin_line",
+                    "v_face_a",
+                    "v_face_b",
+                    "clamp_dir"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "normal",
+                "at_ref",
+                "normal_ref"
+              ]
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "in_locating_rank": {
+            "type": "boolean",
+            "description": "进定位秩的计算；压紧接触为 false"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "dof",
+          "unilateral",
+          "points",
+          "source",
+          "verified",
+          "in_locating_rank"
+        ]
+      }
+    },
+    "kind_contact": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "contact"
+        ]
+      }
+    },
+    "auxiliary_kinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "auxiliary_note": {
+      "type": "string"
+    },
+    "ref_note": {
+      "type": "string"
+    },
+    "non_contact_kinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "non_contact_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "entries",
+    "kind_contact",
+    "auxiliary_kinds",
+    "non_contact_kinds"
+  ]
+}

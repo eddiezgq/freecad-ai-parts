@@ -1,0 +1,1400 @@
+{
+ "part": "wqls_l",
+ "geometry": "examples/fixtures/m1/wqls_l_geometry.json",
+ "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
+ "code": {
+  "family": "box-PTCH-3-3",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 518.1 × 194.2 × 64.9 mm，实心度 0.18，平均壁厚 5.6 mm（最短边的 0.09）",
+   "平均壁厚是最短边的 0.09（中空）→ 箱体"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤1000",
+  "max_edge_mm": 518.103,
+  "preferred": "plane+2holes",
+  "text": "箱体｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤1000 mm"
+ },
+ "skeleton": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "plane+2holes",
+  "candidate": {
+   "kind": "plane+2holes",
+   "plane": "plane81",
+   "holes": [
+    "hole36",
+    "hole45"
+   ],
+   "diameters_mm": [
+    10.0,
+    10.0
+   ],
+   "hole_distance_mm": 507.8559,
+   "area_mm2": 22408.0227
+  },
+  "why": []
+ },
+ "seconds": {
+  "识别": 0.031,
+  "装夹码": 0.001,
+  "写装夹": 0.027,
+  "拼装校核（real）": 3.112,
+  "拼装校核（test）": 0.778,
+  "合计": 3.948
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [
+    [
+     "L1",
+     "F278"
+    ],
+    [
+     "L2",
+     "F234"
+    ],
+    [
+     "L3",
+     "F305"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      508.383333,
+      169.383333,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      508.383333,
+      5.666667,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      8.616667,
+      5.666667,
+      0.0
+     ]
+    ]
+   ],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；两销装在按孔位做的定位板上（ADR-0218 S9）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F278 内，离边 5.5 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F278 内，离边 3.3 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F278 内，离边 3.3 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "一面两销：主基准 L1 = F278；圆柱销 L2 = F234、菱形销 L3 = F305（孔 Ø10、相距 507.9 mm）；支承点 3 个"
+      ],
+      [
+       "warn",
+       "库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做）"
+      ],
+      [
+       "pass",
+       "一面两销定位支承板 549×187×8 mm：两销 Ø10（圆柱销、菱形销按孔配做）相距 507.9 mm，板面比零件底面低 2 mm，销伸进孔 4.02 mm；板下罩住底板孔 44 个；支承 L1.1、L1.2、L1.3 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：夹紧力是拧紧力矩 65 N·m 时的值，没给实际拧紧力矩"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：没给拧紧力矩（设置 tightening_torque_nm），力矩合不合适、夹紧力多大判不了"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：夹紧力是拧紧力矩 65 N·m 时的值，没给实际拧紧力矩"
+      ],
+      [
+       "unknown",
+       "F8 自锁：压紧 F276@(1, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：没给螺纹的摩擦系数（设置 self_lock_friction.thread），自锁判不了"
+      ],
+      [
+       "unknown",
+       "F8 自锁：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：没给螺纹的摩擦系数（设置 self_lock_friction.thread），自锁判不了"
+      ],
+      [
+       "pass",
+       "压紧：压板从上往下压在 F276（主基准的对面），共 2 点"
+      ],
+      [
+       "unknown",
+       "压紧 F276：压紧点离底板面 72 mm，压板螺栓离压紧点至少 24.67 mm"
+      ],
+      [
+       "warn",
+       "压紧 F276：库存压板够不着，按自研压板族生成 csh-m12-105x40x30-a40-z72-d4ed408b20（要做，2 件；后端 等高支承 rb-m12-150x50x55-7b923e33f2（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×120 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 102，长取系列里不小于 g + 1.0d = 114 的最短一档，拧进底板 18 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-105x40x30-A40-Z72-d4ed408b20：压板 105×40×30，a 40、b 50（第 1 孔），后端等高支承 55 + 支承钉 02040-115 + 台阶 2，screw M12×120，T 65 N·m；压在零件上的力下限 11762 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(40 + 39) = 11762.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×61/(40 + 61) = 1168324 N·mm；σ = 6·M/((B − B1)·t²) = 6×1168324/((40 − 14)×30²) = 299.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      ],
+      [
+       "warn",
+       "压紧 F276：库存压板够不着，按自研压板族生成 csh-m12-120x40x35-a55-z72-6259cb2409（要做，2 件；后端 等高支承 rb-m12-150x50x55-7b923e33f2（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×120 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 107，长取系列里不小于 g + 1.0d = 119 的最短一档，拧进底板 13 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-120x40x35-A55-Z72-6259cb2409：压板 120×40×35，a 55、b 50（第 1 孔），后端等高支承 55 + 支承钉 02040-115 + 台阶 2，screw M12×120，T 65 N·m；压在零件上的力下限 9885 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(55 + 39) = 9885.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×55×61/(55 + 61) = 1398716 N·mm；σ = 6·M/((B − B1)·t²) = 6×1398716/((40 − 14)×35²) = 263.5 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      ],
+      [
+       "warn",
+       "按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
+      ],
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "unknown",
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，记录接回来才判得了"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：4 件（含底板）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "pose": [
+     0,
+     -260.0,
+     -97.5,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20": 1,
+     "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409": 1,
+     "MADE-PIN-PLATE-5848bbc1": 1
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
+     "一面两销定位支承板 549×187×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5], [10, 2], [10, 3], [10, 4], [10, 5]]），两销 Ø10（圆柱销、菱形销）压装在板上",
+     "压紧 F276：在底板第 (1, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20，逆时针转 90°。",
+     "压紧 F276：在底板第 (10, 6) 孔装 压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409，逆时针转 270°。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，。"
+    ],
+    "stuck": {},
+    "notes": [
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+    ],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       248.383333,
+       71.883333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       248.383333,
+       -91.833333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       -251.383333,
+       -91.833333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "压紧 F276",
+      "cell": [
+       1,
+       1
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+        "kind": "clamp_strap",
+        "dims": [
+         105.0,
+         40.0,
+         30.0
+        ],
+        "origin": [
+         -225.0,
+         -137.5,
+         0.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": [
+       -225.0,
+       -85.0,
+       72.0
+      ],
+      "press_dir": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "压紧 F276",
+      "cell": [
+       10,
+       6
+      ],
+      "rot": 270,
+      "parts": [
+       {
+        "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
+        "kind": "clamp_strap",
+        "dims": [
+         120.0,
+         40.0,
+         35.0
+        ],
+        "origin": [
+         225.0,
+         130.0,
+         0.0
+        ],
+        "rot": 270
+       }
+      ],
+      "press": [
+       225.0,
+       70.0,
+       72.0
+      ],
+      "press_dir": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
+     "count": 2,
+     "source": "库存现有"
+    },
+    {
+     "id": "MADE-PIN-PLATE-5848bbc1",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.fap-design.rb-m12-150x50x55-7b923e33f2",
+     "count": 2,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": [],
+   "system": {
+    "rows": [
+     {
+      "name": "L1.1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       248.383333,
+       71.883333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       248.383333,
+       -91.833333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -251.383333,
+       -91.833333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L2-1",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -249.4,
+       -65.5,
+       12.01
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L2-2",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -249.4,
+       -65.5,
+       12.01
+      ],
+      "normal": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L3",
+      "role": "locate",
+      "contact": "diamond_pin",
+      "point": [
+       246.39999999999998,
+       44.5,
+       12.01
+      ],
+      "normal": [
+       0.21659686281873622,
+       -0.9762611325957219,
+       0.0
+      ],
+      "element": "L3",
+      "kind": "locating_pin_diamond",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "压紧 F276@(1, 1)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -225.0,
+       -85.0,
+       72.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "压紧 F276@(10, 6)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       225.0,
+       70.0,
+       72.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20@(1, 1)#0",
+      "how": "bolt",
+      "where": "底板第 (1, 1) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409@(10, 6)#0",
+      "how": "bolt",
+      "where": "底板第 (10, 6) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
+      "b": "L2",
+      "how": "press_fit",
+      "where": ""
+     },
+     {
+      "a": "定位板",
+      "b": "L3",
+      "how": "press_fit",
+      "where": ""
+     }
+    ],
+    "nodes": [
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20@(1, 1)#0",
+     "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409@(10, 6)#0",
+     "定位板",
+     "L2",
+     "L3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 307,
+     "edges": 732
+    },
+    "family": "box-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 2.37834059310839,
+     "robustness": "unknown",
+     "text": [
+      "完全定位：6 个点约束了全部 6 个自由度"
+     ]
+    }
+   }
+  },
+  "test": {
+   "library": "诺瑞勒孔系基础板（真实件）＋ 测试元件库的支承、挡块、压板（examples/fixtures/stock.json，尺寸只用于测试，不是厂商数据）",
+   "verdict": "unknown",
+   "datums": [
+    [
+     "L1",
+     "F278"
+    ],
+    [
+     "L2",
+     "F234"
+    ],
+    [
+     "L3",
+     "F305"
+    ]
+   ],
+   "points": [
+    [
+     "L1.1",
+     [
+      508.383333,
+      169.383333,
+      0.0
+     ]
+    ],
+    [
+     "L1.2",
+     [
+      508.383333,
+      5.666667,
+      0.0
+     ]
+    ],
+    [
+     "L1.3",
+     [
+      8.616667,
+      5.666667,
+      0.0
+     ]
+    ]
+   ],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "一面两销：支承点由拉紧孔（或主基准面）定、销位置由工艺孔定，不按底板孔距模数取点；两销装在按孔位做的定位板上（ADR-0218 S9）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F1：完全定位：6 个点约束了全部 6 个自由度"
+      ],
+      [
+       "pass",
+       "F2：L1.1 在面 F278 内，离边 5.5 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.2 在面 F278 内，离边 3.3 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "F2：L1.3 在面 F278 内，离边 3.3 mm（要求不小于 3 mm）"
+      ],
+      [
+       "pass",
+       "一面两销：主基准 L1 = F278；圆柱销 L2 = F234、菱形销 L3 = F305（孔 Ø10、相距 507.9 mm）；支承点 3 个"
+      ],
+      [
+       "pass",
+       "一面两销定位支承板 561×200×8 mm：两销 Ø10（圆柱销、菱形销按孔配做）相距 507.9 mm，板面比零件底面低 2 mm，销伸进孔 4.02 mm；板下罩住底板孔 44 个；支承 L1.2、L1.3、L1.1 改成板上的支承垫（高 2 mm，原来的元件柱去掉）；与元件柱、零件不干涉"
+      ],
+      [
+       "pass",
+       "零件竖直往上取得出来（压紧件松开后，没有别的元件在零件正上方）"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-generated.cs-120x30x30-519ec2：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
+      ],
+      [
+       "pass",
+       "压紧：压板从上往下压在 F276（主基准的对面），共 2 点"
+      ],
+      [
+       "pass",
+       "压紧 F276：压紧点离底板面 72 mm，压板螺栓离压紧点至少 24.67 mm"
+      ],
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "pass",
+       "F4：元件之间、元件与零件按长方体包络查过，不干涉"
+      ],
+      [
+       "unknown",
+       "F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（tools/fixture_m1/f9_job.py 已接一面两销、拉紧，ADR-0218 S11）：要跑 f9_job.py，记录接回来才判得了"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "F5：拼得出来：4 件（含底板）"
+      ]
+     ]
+    }
+   },
+   "notes": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+    "pose": [
+     0,
+     -260.0,
+     -97.5,
+     10.0
+    ],
+    "bom": {
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+     "fixture_element.fap-generated.cs-80x30x30-6db4f5": 1,
+     "fixture_element.fap-generated.cs-120x30x30-519ec2": 1,
+     "MADE-PIN-PLATE-8592503d": 1
+    },
+    "steps": [
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
+     "一面两销定位支承板 561×200×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5], [10, 2], [10, 3], [10, 4], [10, 5]]），两销 Ø10（圆柱销、菱形销）压装在板上",
+     "压紧 F276：在底板第 (1, 1) 孔装 压板 fixture_element.fap-generated.cs-80x30x30-6db4f5，逆时针转 90°。",
+     "压紧 F276：在底板第 (10, 6) 孔装 压板 fixture_element.fap-generated.cs-120x30x30-519ec2，逆时针转 270°。",
+     "零件转 0° 放上，底面离底板顶面 10 mm，。"
+    ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "L1.1",
+      [
+       248.383333,
+       71.883333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.2",
+      [
+       248.383333,
+       -91.833333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "L1.3",
+      [
+       -251.383333,
+       -91.833333,
+       10.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    ],
+    "columns": [
+     {
+      "target": "压紧 F276",
+      "cell": [
+       1,
+       1
+      ],
+      "rot": 90,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+        "kind": "clamp_strap",
+        "dims": [
+         80.0,
+         30.0,
+         30.0
+        ],
+        "origin": [
+         -225.0,
+         -125.0,
+         0.0
+        ],
+        "rot": 90
+       }
+      ],
+      "press": [
+       -225.0,
+       -75.0,
+       72.0
+      ],
+      "press_dir": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "contact": null
+     },
+     {
+      "target": "压紧 F276",
+      "cell": [
+       10,
+       6
+      ],
+      "rot": 270,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.cs-120x30x30-519ec2",
+        "kind": "clamp_strap",
+        "dims": [
+         120.0,
+         30.0,
+         30.0
+        ],
+        "origin": [
+         225.0,
+         125.0,
+         0.0
+        ],
+        "rot": 270
+       }
+      ],
+      "press": [
+       225.0,
+       45.0,
+       72.0
+      ],
+      "press_dir": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "contact": null
+     }
+    ]
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.fap-generated.cs-120x30x30-519ec2",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "MADE-PIN-PLATE-8592503d",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "count": 1,
+     "source": "底板（库存没登记件数）"
+    }
+   ],
+   "keepout": [],
+   "system": {
+    "rows": [
+     {
+      "name": "L1.1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       248.383333,
+       71.883333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       248.383333,
+       -91.833333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L1.3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -251.383333,
+       -91.833333,
+       10.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "定位板",
+      "kind": null,
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "L2-1",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -249.4,
+       -65.5,
+       12.01
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L2-2",
+      "role": "locate",
+      "contact": "short_pin",
+      "point": [
+       -249.4,
+       -65.5,
+       12.01
+      ],
+      "normal": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "element": "L2",
+      "kind": "locating_pin_round",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "L3",
+      "role": "locate",
+      "contact": "diamond_pin",
+      "point": [
+       246.39999999999998,
+       44.5,
+       12.01
+      ],
+      "normal": [
+       0.21659686281873622,
+       -0.9762611325957219,
+       0.0
+      ],
+      "element": "L3",
+      "kind": "locating_pin_diamond",
+      "in_rank": true,
+      "unilateral": false
+     },
+     {
+      "name": "压紧 F276@(1, 1)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -225.0,
+       -75.0,
+       72.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "压紧 F276@(10, 6)",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       225.0,
+       45.0,
+       72.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "element": "fixture_element.fap-generated.cs-120x30x30-519ec2",
+      "kind": "clamp_strap",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-generated.cs-80x30x30-6db4f5@(1, 1)#0",
+      "how": "bolt",
+      "where": "底板第 (1, 1) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "fixture_element.fap-generated.cs-120x30x30-519ec2@(10, 6)#0",
+      "how": "bolt",
+      "where": "底板第 (10, 6) 孔"
+     },
+     {
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
+      "b": "L2",
+      "how": "press_fit",
+      "where": ""
+     },
+     {
+      "a": "定位板",
+      "b": "L3",
+      "how": "press_fit",
+      "where": ""
+     }
+    ],
+    "nodes": [
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+     "fixture_element.fap-generated.cs-80x30x30-6db4f5@(1, 1)#0",
+     "fixture_element.fap-generated.cs-120x30x30-519ec2@(10, 6)#0",
+     "定位板",
+     "L2",
+     "L3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 307,
+     "edges": 732
+    },
+    "family": "box-P",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 2.37834059310839,
+     "robustness": "unknown",
+     "text": [
+      "完全定位：6 个点约束了全部 6 个自由度"
+     ]
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "plane",
+    "features": [
+     "datum"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "round_pin",
+    "features": [
+     "pin1"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "diamond_pin",
+    "features": [
+     "pin2"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在主基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "datum": {
+   "id": "datum",
+   "kind": "plane",
+   "name": "主基准（平面组 plane81）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ],
+     "area_mm2": 22408.02269930251,
+     "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+     ],
+     "point": [
+      171.21188179380258,
+      27.014019945873336,
+      -62.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin1": {
+   "id": "pin1",
+   "kind": "hole",
+   "name": "销孔 hole36 Ø10",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -94.4,
+      -30.000000000000004,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      -94.4,
+      -30.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin2": {
+   "id": "pin2",
+   "kind": "hole",
+   "name": "销孔 hole45 Ø10",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      401.4,
+      80.0,
+      -58.99999999999999
+     ],
+     "area_mm2": 188.4955592153876,
+     "axis_point": [
+      401.4,
+      80.0,
+      -63.0
+     ],
+     "axis_dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "radius_mm": 5.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane79）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ],
+     "area_mm2": 79627.51774806627,
+     "normal": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "point": [
+      156.54910736183098,
+      29.48161839258437,
+      7.047287766757003e-16
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ }
+}

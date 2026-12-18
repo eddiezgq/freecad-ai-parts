@@ -1748,6 +1748,19 @@ RING_OFFSET = 0.0   # 接触角取样圈就在刀具圆周上（M49 P1 包 G）�
 # 四个格心双线性加权过半判。与精确几何对照：侧铣（h = 0.05）差 0.1° 以内，FreeCAD 自适应开粗各分位差 2° 以内
 
 
+_BARRELS: dict = {}
+
+
+def _barrel(tl: dict):
+    """圆弧段刀具（ADR-0259）的刀刃外形，按参数缓存"""
+    from analysis.cam import barrel as BR
+
+    key = (tl["form"], tl["d"], tl["corner_r"], tl["seg_r"], tl.get("taper"), tl.get("L"))
+    if key not in _BARRELS:
+        _BARRELS[key] = BR.from_spec(tl)
+    return _BARRELS[key]
+
+
 def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None, profile=False):
     """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
@@ -1832,6 +1845,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     tap_flat.append(mv["line"])
             continue
         ball = tl.get("kind") == "ballend"            # 球头刀（ADR-0106 Q3c 曲面评估）
+        bprof = _barrel(tl) if tl.get("kind") == "barrel" else None   # 圆弧段刀具（ADR-0259）：刀刃最低点 z(r)
         cone = None                                   # 倒角刀（锥形）：刀尖小端半径、tan(半锥角)
         if tl.get("kind") == "chamfer":
             cone = (float(tl.get("tip_d", 0.0)) / 2, math.tan(math.radians(float(tl.get("angle", 90.0)) / 2)))
@@ -1889,6 +1903,8 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
             msk = rho2 <= R * R                                                          # 刀具圆盘盖住的格（按格中心）
             if ball:                                                                     # 球头刀：刀尖在球的最低点
                 zt = z + R - np.sqrt(np.clip(R * R - rho2, 0.0, None))
+            elif bprof is not None:
+                zt = z + bprof.lower(np.minimum(np.sqrt(rho2), R))
             else:
                 zt = z if cone is None else z + np.maximum(np.sqrt(rho2) - cone[0], 0.0) / cone[1]   # 倒角刀：锥面
             hit = msk & (sub > zt)
@@ -1900,10 +1916,10 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 ref = pre[2][a0 - pre[0]:a1 - pre[0], b0 - pre[1]:b1 - pre[1]]
                 hr = msk & (ref > zt)
                 if hr.any():
-                    worst = max(worst, float((ref[hr] - zt[hr] if (cone is not None or ball) else ref[hr] - z).max()))
+                    worst = max(worst, float((ref[hr] - zt[hr] if (cone is not None or ball or bprof is not None) else ref[hr] - z).max()))
             if hit.any():
                 if pre is None and hc.any():
-                    worst = max(worst, float((sub[hc] - zt[hc] if (cone is not None or ball) else sub[hc] - z).max()))
+                    worst = max(worst, float((sub[hc] - zt[hc] if (cone is not None or ball or bprof is not None) else sub[hc] - z).max()))
                 if fwd is not None and (hit & (sub - z > 0.005)).any():
                     u = (x + rx - xmin) / h - 0.5               # 双线性：四个格心的“有料”按距离加权，过半算有料（边界估到格内）
                     v = (y + ry - ymin) / h - 0.5
@@ -1927,9 +1943,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                     phis.append(phi)
                     if prof is not None:
                         prof[-1][1] = phi
-                newz = zt[hit] if (cone is not None or ball) else z
+                newz = zt[hit] if (cone is not None or ball or bprof is not None) else z
                 if mv["t"] != "rapid" and hc.any():
-                    vol += float(np.sum(sub[hc] - (zt[hc] if (cone is not None or ball) else z))) * h * h
+                    vol += float(np.sum(sub[hc] - (zt[hc] if (cone is not None or ball or bprof is not None) else z))) * h * h
                     if prof is not None:
                         prof[-1][2] = vol
                 sub[hit] = newz

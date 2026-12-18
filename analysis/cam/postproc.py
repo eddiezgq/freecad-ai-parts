@@ -216,6 +216,8 @@ def _header_items(prog, machine, sim_res, post):
     if any(op.get("probe") for op in prog.get("ops") or []):     # 测头测量（ADR-0245）：要装测头、宏程序或测量循环，测头已标定
         items.append(("PROBE", "测头", _PR.NOTE_ISO_EN if fam not in ("siemens", "heidenhain") else
                       "CONTROL MEASURING CYCLES REQUIRED, PROBE CALIBRATED"))
+        if fam not in ("siemens", "heidenhain") and _PR.print_order(prog.get("ops") or []):   # 打印测量结果回传质量（ADR-0265 65d）
+            items.append(("PRINT", "测量结果打印", _PR.NOTE_PRINT_EN))
     if not post["verified"]:
         items.append(("", "", "POST NOT VERIFIED ON A REAL MACHINE"))
     if machine.get("example") or m.get("example"):
@@ -965,7 +967,8 @@ def _mill(prog, machine, sim_res, post, dialect):
         for en, _cn, v in _header_items(prog, machine, sim_res, post):
             L.append(_paren(f"{en} {v}" if en else v))
         L.append("G21 G17 G40 G49 G80 G90 G94")
-    for k, op in enumerate(prog["ops"], 1):
+    ops = prog["ops"] if sie else _PR.mark_prints(prog["ops"])   # 雷尼绍打印测量结果（W，ADR-0265 65d）；西门子还没做
+    for k, op in enumerate(ops, 1):
         t, sp = op["tool"], op["spindle"]
         safe = op.get("safe", 50.0)
         rpm = float(sp["rpm"])

@@ -375,6 +375,7 @@ sources:
       2026-12-05：诺瑞勒官网也对脚本返回浏览器验证页，不绕过；第 2 批数据表（钻套、定位销、T 形螺栓、快速夹钳）由张国庆用浏览器下载后发来，
       照同样规矩录入（ingest/norelem_v2.py，对照原页图像逐行核对，测试不对 PDF 做自动文字抽取）。
       2026-12-08：张国庆发来诺瑞勒 2022 年产品目录两册（公开发行），照同样规矩录入（ingest/norelem_cat2022.py，对照原页图像逐行核对，ADR-0205）。
+      2026-12-15：S4 补砖（ADR-0260）：第 1 册第 293、296 页圆柱定心销 4 件（ingest/norelem_vblocks.py）；V 形块目录里没有装得到孔系底板的，没收。
     documents:
       - id: src-norelem-01126-baseplates-grid
         title: norelem 01126 Baseplates, grey cast iron, with grid holes（产品数据表，英文，2 页）

@@ -256,3 +256,72 @@ def diagnose(plates: Sequence[Mapping], prob: A.Problem, located: A.Assembly, si
             v.tries.append((cid, a, text))
     v.supplied.sort(key=lambda t: t[0] != v.ok_with)
     return v
+
+
+# ---------------------------------------------------------------- 压板缺口（ADR-0256 T3 第四轮）
+@dataclass(frozen=True)
+class PressNeed:
+    """一个压紧区要的压板：压紧点离底板面多高、压板的螺栓孔离压紧点至少多远（螺栓要站在零件外面的空孔上）"""
+
+    zone: str
+    point: tuple[float, float, float]          # 压紧点（底板坐标）
+    height_mm: float
+    reach_mm: float | None                     # 到零件外面最近空孔的水平距离；底板上没有空孔时 None
+
+
+def _placed_xy(q, pose) -> tuple[float, float]:
+    rot, tx, ty, _ = pose
+    x, y = A._rot(q[0], q[1], rot)
+    return x + tx, y + ty
+
+
+def press_needs(located: A.Assembly, plate: A.Plate, zones: Sequence[A.ClampZone], part: A.Part) -> list[PressNeed]:
+    """定位拼好以后，每个压紧区取离边 margin 的边中点当候选压紧点（压板从零件外面伸进来，最近边上的点伸出最短），
+    算要的压紧高度和伸出量。零件的外包盒（底板坐标）下面的孔不能站螺栓"""
+    tz = located.pose[3]
+    foot = []
+    for b in part.boxes:
+        xs, ys = zip(*(_placed_xy((x, y), located.pose) for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])), strict=True)
+        foot.append((min(xs), min(ys), max(xs), max(ys)))
+    used = {(round(c.contact[0], 3), round(c.contact[1], 3)) for c in located.columns if c.contact is not None}
+    holes = [(plate.x0 + i * plate.px, plate.y0 + j * plate.py) for i in range(plate.nx) for j in range(plate.ny)]
+    free = [h for h in holes if not any(x0 - 1e-9 <= h[0] <= x1 + 1e-9 and y0 - 1e-9 <= h[1] <= y1 + 1e-9 for x0, y0, x1, y1 in foot)
+            and (round(h[0], 3), round(h[1], 3)) not in used]
+    out = []
+    for z in zones:
+        poly = z.polygon
+        cx = sum(p[0] for p in poly) / len(poly)
+        cy = sum(p[1] for p in poly) / len(poly)
+        best = None
+        for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1], strict=True):
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            d = ((cx - mx) ** 2 + (cy - my) ** 2) ** 0.5
+            if d < 1e-9:
+                continue
+            q = (mx + (cx - mx) / d * z.margin_mm, my + (cy - my) / d * z.margin_mm)
+            px, py = _placed_xy(q, located.pose)
+            r = min((((h[0] - px) ** 2 + (h[1] - py) ** 2) ** 0.5 for h in free), default=None)
+            if r is not None and (best is None or r < best[1]):
+                best = ((px, py), r)
+        pt = (best[0][0], best[0][1], z.z + tz) if best else (cx, cy, z.z + tz)
+        out.append(PressNeed(z.name, pt, z.z + tz, best[1] if best else None))
+    return out
+
+
+def straps_that_fit(needs: Sequence[PressNeed], plate: A.Plate, prob: A.Problem) -> dict[str, list[str]]:
+    """每种压板能压到哪些压紧区：用拼装器自己的“压紧柱”（压板 + 下面垫的支承，按库存能叠出来的）查——
+    压紧点高度落在某根压紧柱的“垫高 + 压板压紧高度范围”里，压板伸出量不小于要的。只是够不够得着的必要条件，
+    拼的时候还要摆得下（不碰零件、不碰定位件）"""
+    s = A._Search(plate, prob)
+    out: dict[str, list[str]] = {}
+    for sh in s.shapes["clamp"]:
+        e = sh.top.elem
+        if e.clamp_h is None:
+            continue
+        reach = e.reach if e.reach is not None else (e.arms[1] if getattr(e, "arms", None) else None)
+        ok = [n.zone for n in needs if n.reach_mm is not None and reach is not None
+              and sh.height + e.clamp_h[0] - 1e-9 <= n.height_mm <= sh.height + e.clamp_h[1] + 1e-9 and reach + 1e-9 >= n.reach_mm]
+        if ok:
+            out.setdefault(e.comp_id, [])
+            out[e.comp_id] = sorted(set(out[e.comp_id]) | set(ok))
+    return out

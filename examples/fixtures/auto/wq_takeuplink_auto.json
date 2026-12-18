@@ -1,0 +1,72 @@
+{
+ "part": "wq_takeuplink",
+ "geometry": "examples/fixtures/parts/wq_takeuplink_geometry.json",
+ "step_sha256": "64ce11d0dfd3cd1f99ba497e169402118da3a837c8a89dbacc1e7b1abda3a17c",
+ "code": {
+  "family": "fork-C-1-0",
+  "shape_class": "fork",
+  "shape_name": "叉架",
+  "why": [
+   "有向外包 51.4 × 11.9 × 4.0 mm，实心度 0.64，平均壁厚 2.5 mm（最短边的 0.63）",
+   "细长（4.30 倍）、实心，两头各有轴线平行的孔或外圆 → 叉架"
+  ],
+  "modes": [
+   "short-cylinder+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤100",
+  "max_edge_mm": 51.377,
+  "preferred": "short-cylinder+face",
+  "text": "叉架｜短圆柱加端面｜对夹方向 1｜最长边 ≤100 mm"
+ },
+ "skeleton": {
+  "mode": "short-cylinder+face",
+  "name": "短圆柱加端面",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_bush",
+     "v_block"
+    ],
+    "count": 1,
+    "where": "短外圆（或孔用定位盘、心轴）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": false,
+  "mode": "short-cylinder+face",
+  "why": [
+   "首选定位方式“short-cylinder+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0
+ },
+ "runs": {},
+ "verdict": "unknown",
+ "stuck": "首选定位方式“short-cylinder+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+}
