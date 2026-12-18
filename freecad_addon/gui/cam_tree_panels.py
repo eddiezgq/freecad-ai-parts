@@ -161,16 +161,16 @@ class JobPanel:
         self.push = QtWidgets.QPushButton(T("推送质量服务器…"))
         self.push.setToolTip(T("把放行的程序发到问渠质量：质量人员批准后才算受控版本，上机前可在质量平台核对（ADR-0265）"))
         self.push.clicked.connect(self.push_dialog)
-        self.offset = QtWidgets.QPushButton(T("刀补提议…"))
-        self.offset.setToolTip(T("按质量服务器的实测值起草刀补提议，六条检查一起发给质量人员批准；问渠 CAM 不写机床（ADR-0265 65c）"))
-        self.offset.clicked.connect(self.offset_dialog)
+        self.offset_btn = QtWidgets.QPushButton(T("刀补提议…"))   # 不叫 offset：铣削作业的 self.offset 是“工件顶面离工作台”
+        self.offset_btn.setToolTip(T("按质量服务器的实测值起草刀补提议，六条检查一起发给质量人员批准；问渠 CAM 不写机床（ADR-0265 65c）"))
+        self.offset_btn.clicked.connect(self.offset_dialog)
         self.applied = QtWidgets.QPushButton(T("已批准刀补…"))
         self.applied.setToolTip(T("质量批准了、还没上机床的刀补；在机床上改完后在这里回报加工记录号"))
         self.applied.clicked.connect(self.applied_dialog)
         self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
         self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
         self.probe_in.clicked.connect(self.probe_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset, self.applied,
+        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset_btn, self.applied,
                   self.probe_in):
             row.addWidget(b)
         lay.addLayout(row)
