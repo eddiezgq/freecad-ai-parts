@@ -819,10 +819,6 @@ def _not_yet_f5(study: dict) -> None:
         kinds = sorted({c["type"] for c in study.get("connections") or []})
         if kinds:
             raise StudyInvalid(f"六面体网格这一版不接绑定、接触、螺栓、连接单元（{'、'.join(kinds)}）：请先用四面体（不写 element）")
-    for b in study["bodies"]:
-        if (b.get("section") or {}).get("shape") == "box":
-            raise StudyInvalid(f"实体 {b['id']}：箱形截面（ADR-0267）这一版还没接上求解")
-
 
 SHELL_BEAM_SUPPORTS = ("fixed", "displacement")
 SHELL_BEAM_LOADS = ("force", "pressure", "gravity")

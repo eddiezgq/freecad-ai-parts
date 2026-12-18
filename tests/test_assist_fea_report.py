@@ -174,6 +174,51 @@ def test_report_contact_and_links_section(tmp_path, lang):
         assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
 
 
+def _with_f5_mesh_shell_beam():
+    """RJ-201 的结果里加上细则-F5 的网格说明、壳上下表面、梁截面内力（数是造的，只验排版与每个数追得到文件）"""
+    s, r = R.load_fixture("rj201-torque")
+    s, r = copy.deepcopy(s), copy.deepcopy(r)
+    st = r["data"]["steps"][0]
+    st["sweep"] = {"b1": {"not_sweepable": "找不到一对平行、形状相同、其余面都与之垂直的端面（零件不是一个截面直线拉伸出来的）"}}
+    st["mesh_quality"].update({"thin_wall": {"min_mm": 1.25, "at_mm": [3.5, 0.0, 12.0], "points": 40}, "straightened": 7,
+                               "bad_elements": [{"at_mm": [10.0, 2.5, 3.0], "gamma": 0.05, "min_sj": 0.4, "to_vm_max_mm": 12.5}]})
+    st["shell_layers"] = {"vm_top_max_mpa": 75.2, "vm_mid_max_mpa": 3.1, "vm_bottom_max_mpa": 74.8, "vm_top_max_at": [100.0, 10.0, 1.0],
+                          "vm_mid_max_at": [0.0, 10.0, 0.0], "vm_bottom_max_at": [100.0, 10.0, -1.0], "max_surface": "top"}
+    st["beam"] = {"axis_u_max_mm": 0.5123, "review_u_max_mm": 0.5101, "rotation_max_rad": 0.0021,
+                  "section_forces_max": {k: {"value": v, "at_mm": [0.0, 0.0, 0.0]} for k, v in
+                                         (("N", 0.0), ("Vy", 0.0), ("Vz", -200.0), ("T", 0.0), ("My", 80000.0), ("Mz", 0.0))}}
+    return s, r
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_f5_mesh_shell_beam(tmp_path, lang):
+    from analysis.common import materials
+
+    s, r = _with_f5_mesh_shell_beam()
+    sp = tmp_path / "f5.study.json"
+    sp.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    got = R.build(s, r, tmp_path / "f5.docx", base_dir=ROOT, study_path=sp, number="QR-FEA-0001",
+                  today=date(2026, 12, 15), lang=lang)
+    t = _docx_text(got["docx"])
+    if lang == "zh":
+        assert "不能扫掠，用了四面体" in t and "按壁厚细分" in t and "1.25" in t and "只把边改直的单元" in t
+        assert "上表面" in t and "75.2" in t and "弯矩 My" in t and "8e+4" in t and "独立 Timoshenko" in t
+    else:
+        assert "swept" in t.lower() or "sweep" in t.lower()
+    ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))
+    record = json.loads(got["record"].read_text(encoding="utf-8"))
+    mats = {b["material"]: materials._table()[b["material"]] for b in s["bodies"] if b.get("material")}
+    env = {"code": R.code_version(), "gmsh": R.gmsh_version(), "solver": f"{r['solver']['name']} {r['solver']['version']}",
+           "module": f"fea {r['module_version']}"}
+    sources = {"study": s, "result": r, "materials": {"materials": mats}, "record": record, "files": ledger["files"],
+               "env": env, "library": R.library_sources(s), "explain": {}}
+    _trace(t, ledger, sources)
+    if lang == "en":
+        allowed = json.dumps(s, ensure_ascii=False) + json.dumps([m.get("sources") for m in mats.values()], ensure_ascii=False)
+        stray = sorted({x for x in re.findall(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+", t) if x not in allowed})
+        assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
+
+
 def test_report_content_arm_combination_and_library_source(tmp_path):
     """大臂：按组合算；依据里提到的 CSF-32 外形直径的出处（规格书与页码）进可追溯信息"""
     s, _r, got = _build("arm-upper-combination", tmp_path)

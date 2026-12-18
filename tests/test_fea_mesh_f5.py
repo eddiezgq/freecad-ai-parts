@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from analysis.fea import study, trust
+from analysis.fea import trust
 from tests.test_fea_bench import _need_fea, _static, _write
 
 A_IN, B_OUT, P_MPA = 19.0, 20.0, 1.0
@@ -173,19 +173,3 @@ def test_small_fillet_over_limit_meshes_coarser_and_reports():
             solve.mesh(gmsh, 2.0, max_elements=15000)
     finally:
         gmsh.finalize()
-
-
-def _base():
-    return {"format": "fea-study/1", "name": "t", "bodies": [{"id": "b1", "step_path": "x.step", "material": "45-QT"}],
-            "supports": [{"type": "fixed", "body": "b1", "faces": [1]}],
-            "loads": [{"type": "force", "body": "b1", "faces": [2], "vector_n": [0, 0, -1]}],
-            "steps": [{"id": "s1", "type": "static"}]}
-
-
-def test_adr0260_not_yet_solved_says_so():
-    """ADR-0267 格式先合进来、求解还没接上的（箱形截面）：明说，不悄悄按老截面算"""
-    st = _base()
-    st["bodies"][0].update({"kind": "beam", "section": {"shape": "box", "width_mm": 40, "height_mm": 60, "wall_mm": 3,
-                                                         "orientation": [0, 0, 1]}})
-    with pytest.raises(study.StudyInvalid, match="箱形"):
-        study.validate(st)

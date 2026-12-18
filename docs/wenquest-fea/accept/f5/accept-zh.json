@@ -1,0 +1,62 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-15 20:38:39",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.22",
+  "python": "3.11.14",
+  "code": "b6eaee0567ae4848d11c7c39dfb35cd214ed1da7"
+ },
+ "rows": [
+  {
+   "row": "2.2",
+   "title": "扫掠六面体（C3D20R）",
+   "checks": [
+    {
+     "name": "端部挠度（界面结果）",
+     "computed": 0.190579,
+     "reference": 0.191962,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.007204,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "扫掠成功、写明方向和层数",
+     "ok": true,
+     "detail": "{\"direction\": [0.0, 1.0, 0.0], \"length_mm\": 10.0, \"layers\": 7, \"source_face\": 3, \"end_face\": 4}"
+    },
+    {
+     "name": "结果网格是六面体",
+     "ok": true,
+     "detail": "六面体 1680 个 / 体单元 1680 个"
+    },
+    {
+     "name": "网格质量判据按六面体（长宽比）",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r22.png",
+    "box-01.png",
+    "r22-result.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 15.5
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  }
+ ]
+}

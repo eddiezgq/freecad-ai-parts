@@ -152,6 +152,15 @@ class SetupPanel:
         self.mesh_size = QtWidgets.QLineEdit("" if self.cur.get("mesh_size_mm") is None else f"{self.cur['mesh_size_mm']:g}")
         self.mesh_size.setObjectName("fapMeshSize")
         row.addWidget(self.mesh_size)
+        row.addWidget(_label("单元："))
+        self.mesh_element = QtWidgets.QComboBox()             # 细则-F5：板、型材这类能扫掠的零件可选六面体
+        self.mesh_element.setObjectName("fapMeshElement")
+        for k, v in S.MESH_ELEMENTS.items():
+            self.mesh_element.addItem(T(v), k)
+        self.mesh_element.setCurrentIndex(max(0, self.mesh_element.findData(self.cur.get("mesh_element", "tet"))))
+        self.mesh_element.setToolTip(T("扫掠六面体只用于一个截面直线拉伸出来的零件（板、型材、轴段）；不能扫掠的照旧用四面体，"
+                                        "结果里写明原因。六面体这一版接线性静力、模态、屈曲"))
+        row.addWidget(self.mesh_element)
         lay.addLayout(row)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
@@ -288,7 +297,7 @@ class SetupPanel:
         except ValueError:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
-                "mesh_size_mm": mesh_size, "links": links}
+                "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData()}
 
     def apply(self) -> bool:
         try:
