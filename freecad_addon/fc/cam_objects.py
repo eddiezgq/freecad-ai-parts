@@ -314,7 +314,19 @@ class OpProxy:
         # 三维残料精加工（ADR-0272）：只对 rest_finish 有用；缺省值 = 原来的做法
         _add(obj, "App::PropertyFloat", "RestThickness", "三维残料精加工：检测下限（mm，两把刀留下的面差超过它才算残料；0 = 5 倍公差）", 0.0)
         _add(obj, "App::PropertyString", "RestPattern", "三维残料精加工：刀路样式（steep_shallow = 陡缓分区，along = 顺角，across = 横角）", "steep_shallow")
-        # 三维精加工的加工边界（ADR-0268）：只对九道三维精加工有用
+        # 三维开粗、三维残料开粗（ADR-0273）：只对 rough3d / rest3d 有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyString", "RoughOrder", "三维开粗：排序（depth = 按层，area = 按区域，一个型腔铣到底再换下一个）", "depth")
+        _add(obj, "App::PropertyString", "RampType", "三维开粗：下刀方式（helix = 螺旋下刀，plunge = 直插）", "helix")
+        _add(obj, "App::PropertyFloat", "RampAngle", "三维开粗：螺旋角（度）", 2.0)
+        _add(obj, "App::PropertyFloat", "RampDia", "三维开粗：螺旋最大直径（mm，0 = 自动）", 0.0)
+        _add(obj, "App::PropertyFloat", "RampClear", "三维开粗：从上一层上方多高开始下刀（mm）", 0.5)
+        _add(obj, "App::PropertyFloat", "StayDown", "三维开粗：不抬刀最大距离（mm，0 = 3 倍刀径）", 0.0)
+        _add(obj, "App::PropertyFloat", "LiftHeight", "三维开粗：已清区域里换位时抬多高（mm）", 0.5)
+        _add(obj, "App::PropertyBool", "FeedOpt", "三维开粗：拐角降速", False)
+        _add(obj, "App::PropertyFloat", "FeedOptAngle", "三维开粗：拐角降速——方向变化超过多少度算拐角", 10.0)
+        _add(obj, "App::PropertyFloat", "FeedOptDist", "三维开粗：拐角降速——拐角前多远开始降（mm）", 2.0)
+        _add(obj, "App::PropertyFloat", "FeedOptPct", "三维开粗：拐角降速——降到切削进给的百分之几", 50.0)
+        # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
         _add(obj, "App::PropertyString", "Containment", "加工边界：center = 刀心在边界上，inside = 整把刀在边界里，outside = 刀刃可压到边界外", "center")
@@ -889,6 +901,11 @@ def _mill_spec(job, op):
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
+    if op.OpKind in ROUGH3D_KINDS:                       # 三维开粗的加工边界、排序、下刀与连接、拐角降速（ADR-0273）
+        b = boundary_spec(op)
+        if b:
+            spec["boundary"] = b
+        spec.update(rough3d_spec(op))
     if op.OpKind == "rest_finish":                      # 三维残料精加工参数（ADR-0272）
         spec.update(rest_finish_spec(op))
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
@@ -1002,6 +1019,43 @@ def pencil_spec(op) -> dict:
 
 
 REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness", "RestPattern")
+ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
+                 "FeedOptDist", "FeedOptPct")
+ROUGH3D_KINDS = ("rough3d", "rest3d")
+
+
+def rough3d_spec(op) -> dict:
+    """三维开粗、三维残料开粗的排序、下刀、连接、拐角降速（ADR-0273）→ cam_rough3d 的 spec 字段；只写和缺省不同的（缺省 = 原来的做法）"""
+    g = lambda k, d: getattr(op, k, d)
+    out: dict = {}
+    order = (g("RoughOrder", "") or "depth").strip()
+    ramp = (g("RampType", "") or "helix").strip()
+    if order not in ("depth", "area"):
+        raise CamObjError(f"{op.Label}：排序只能是 depth（按层）/ area（按区域）")
+    if ramp not in ("helix", "plunge"):
+        raise CamObjError(f"{op.Label}：下刀方式只能是 helix（螺旋）/ plunge（直插）")
+    if order != "depth":
+        out["rough_order"] = order
+    if ramp != "helix":
+        out["ramp_type"] = ramp
+    ang = float(g("RampAngle", 2.0))
+    if not 0 < ang < 90:
+        raise CamObjError(f"{op.Label}：螺旋角要在 0–90° 之间")
+    if ang != 2.0:
+        out["helix_deg"] = ang
+    for k, key, d in (("RampDia", "helix_d_mm", 0.0), ("RampClear", "ramp_clear_mm", 0.5), ("StayDown", "stay_down_mm", 0.0),
+                      ("LiftHeight", "lift_mm", 0.5)):
+        v = float(g(k, d) or 0.0)
+        if v < 0:
+            raise CamObjError(f"{op.Label}：{k} 不能是负的")
+        if v != d:
+            out[key] = v
+    if g("FeedOpt", False):
+        a, dist, pct = float(g("FeedOptAngle", 10.0)), float(g("FeedOptDist", 2.0)), float(g("FeedOptPct", 50.0))
+        if not 0 < a < 180 or dist < 0 or not 0 < pct <= 100:
+            raise CamObjError(f"{op.Label}：拐角降速的角度要在 0–180°、距离不能是负的、百分比在 0–100 之间")
+        out["feed_opt"] = {"max_deg": a, "dist_mm": dist, "feed_pct": pct}
+    return out
 
 
 def rest_finish_spec(op) -> dict:
@@ -3183,7 +3237,8 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ("SlopeFrom", "SlopeTo"):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）跟着复制
+    for k in (BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ROUGH3D_PROPS
+              + ("SlopeFrom", "SlopeTo")):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
