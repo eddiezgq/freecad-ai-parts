@@ -1,0 +1,44 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/5",
+  "request_key": "27c91731ab68975e195e63f3a2feb2bff2433f096539d602d41a83cf50633231",
+  "response": {
+    "id": "msg_011Ci5gacXgQa8EDn5mjK25i",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "the +z end face carries an axial pressure",
+          "type": "pressure"
+        }
+      ],
+      "name": "SH-PIN_axial_pressure",
+      "questions": [
+        "+z 端面（F2）上轴向压力的数值是多少（含单位）？原话说还待测量，所以我没填。",
+        "压力值给出后，是否要做静力分析？目前没有一项载荷给全，所以我没写 static 分析步。"
+      ]
+    }
+  }
+}

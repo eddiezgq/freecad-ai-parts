@@ -1,4 +1,10 @@
 {
+"改过一次的输出仍不是合法的 JSON": "The output after one correction is still not valid JSON",
+"没有一项给全的载荷，先不做静力分析；载荷补全后再加": "No load is complete, so no static analysis yet; add it once the loads are complete",
+"程序调整：{}：{}": "Adjusted by the program: {}: {}",
+"第一次提议有 {} 项写错，已带理由让 AI 改过一次": "The first proposal had {} wrong items; the AI was asked once, with reasons, to correct them",
+"输出不是合法的 JSON（{}）": "The output is not valid JSON ({})",
+"；第一次提议有 {} 项写错，带理由让 AI 改过一次（第一次的响应 {}）": "; the first proposal had {} wrong items, and the AI was asked once, with reasons, to correct them (first response {})",
 "截面方向与梁轴线平行": "The section orientation is parallel to the beam axis",
 "截面方向（orientation，宽度所沿的局部 1 轴）和梁轴线几乎平行（夹角 {}°）：请改成和梁轴线垂直的方向，例如梁沿 x 时写 [0, 1, 0] 或 [0, 0, 1]": "The section orientation (local axis 1, along the width) is almost parallel to the beam axis (angle {}°): make it perpendicular to the axis, e.g. [0, 1, 0] or [0, 0, 1] for a beam along x",
 "把网格尺寸调小（每段梁至少十几个单元）后重算": "Reduce the mesh size (at least a dozen or so elements per member) and solve again",

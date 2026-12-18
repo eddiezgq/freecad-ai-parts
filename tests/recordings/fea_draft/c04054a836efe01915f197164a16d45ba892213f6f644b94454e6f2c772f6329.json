@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "c04054a836efe01915f197164a16d45ba892213f6f644b94454e6f2c772f6329",
+  "response": {
+    "id": "5064d98c-b1b6-491c-852e-7268dd8e6a2d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "均布压力 20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "内压 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，+z 端面受均布压力 20 MPa，Ø30 内孔受内压 5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_static",
+      "questions": []
+    }
+  }
+}

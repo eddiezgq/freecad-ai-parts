@@ -1,0 +1,94 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "53eb9feb2c77459a8621bdaf167532b0e1ea9995ec05235d785b2bbcaa88d276",
+  "response": {
+    "id": "6bc0e8b9-24ff-415d-b33c-cc8c8823d65a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "combinations": [
+        {
+          "factors": [
+            {
+              "case": "SW",
+              "value": 1.35
+            },
+            {
+              "case": "OP",
+              "value": 1.5
+            }
+          ],
+          "id": "C1",
+          "name": "1.35×自重 + 1.5×工作",
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核"
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "case": "SW",
+          "direction": "-z",
+          "direction_quote": "重力竖直向下",
+          "part": 1,
+          "quote": "自重（重力竖直向下）",
+          "type": "gravity"
+        },
+        {
+          "case": "OP",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "分两个工况",
+          "type": "static"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "SW",
+          "kind": "dead",
+          "name": "自重",
+          "quote": "分两个工况：自重（重力竖直向下）"
+        },
+        {
+          "id": "OP",
+          "kind": "operating",
+          "name": "工作载荷",
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m"
+        }
+      ],
+      "name": "ARM-UPPER static check",
+      "questions": [
+        "“肘部 Ø107 减速器座”按清单取 F4（孔/座 Ø107，面 8），对吗？",
+        "“肩部 Ø138 减速器座固定”按清单取 F6（孔/座 Ø138，面 13）；是只约束 Ø138 这一圆柱面（圆柱支承 radial+axial+切向全部限住，即固定），还是固定范围包含该座周边的端面（如 F12/F13）？",
+        "重力方向“竖直向下”：零件坐标里哪个轴是竖直方向？这里暂写 -z，请确认或改为 ±x/±y/±z 之一。",
+        "扭矩 46.4 N·m 作用在 F4 的轴线上，绕轴线（F4 轴线方向为 [0,-1,0]）的转向是绕 +y 还是 -y？请给出正负号。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "f73e7bed383d4cb4efbb83c62545ebd7a446feb1f7247744dfa60ceadea4c803",
+  "response": {
+    "id": "msg_011Ci5RSfGAcyYWuoxPbnsWW",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft",
+      "questions": [
+        "What is the magnitude of the radial bearing load on the Ø50 bearing seat (F2)? Please give the value and unit once it has been calculated.",
+        "In which direction does the radial bearing load act (+x, -x, +y or -y)? The shaft axis is z, so the direction must be radial.",
+        "I put the fixed support on F6, the -z end face of the Ø70 flange at z=0. Please confirm this is the face you mean.",
+        "I did not add a static analysis step because the load is missing its magnitude and direction. Please send both and I will add it."
+      ]
+    }
+  }
+}

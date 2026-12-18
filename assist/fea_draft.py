@@ -34,7 +34,7 @@ import numpy as np
 from assist import fea_draft_checks as checks
 from ingest.units import UnitError, to_standard
 
-PROMPT_VERSION = "fea-draft/3"
+PROMPT_VERSION = "fea-draft/5"                  # F9b：第 13 条加反例；fea-draft/5 起写错的项带理由改一次、静力步由程序定（细则-F9b 第九节）
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "propose_fea_study"
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,7 +99,10 @@ SYSTEM_PROMPT = """你是机械工程师的助手，把工程师的一句话起�
     要包含说形状的词，如“矩形”“实心圆”“圆钢”“钢管”“圆管”）。
     支承、载荷选杆件（边）或端点、节点（顶点）。只能用 fixed、pinned、force、gravity。
 12. 原话说“简支 / 铰支 / pinned”的用 pinned（只限平动、不限转动）；说“固定 / 固支 / 夹紧”的用 fixed。
-13. 静力分析步（static）只在至少有一项载荷给全了（大小、方向都在原话里）时写；载荷都还缺数时不写，等工程师补上。
+13. 静力分析步（static）只在至少有一项载荷给全了（大小、方向都在原话里，方向能落到 ±x、±y、±z 之一）时写；
+    载荷都还缺数或方向说不清时不写，只提问，等工程师补上。原话没说做哪种分析时也照这条办。
+    反例：原话“受 600 N 的力，方向向下”，而零件坐标看不出“向下”是哪个轴——这项载荷没给全，方向要提问；
+    没有别的给全的载荷，就不写 static。
 """
 TOOL_INSTRUCTION = "\n必须调用一次工具 {name} 提交起草结果。"
 
@@ -357,8 +360,10 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         questions.append(text[:300])
         asked.setdefault(text[:300], typ)
 
-    def reject(i, typ, why, ask=None):
-        rejected.append({"item": i, "type": typ, "reason": why})
+    def reject(i, typ, why, ask=None, fix=False):
+        """fix = 这一项写错了而不是原话缺东西（引用不在原话、数与引用对不上、方向与原话相反、选的特征不对），
+        可以带着理由让模型改一次（F9b 第九节）；原话缺的（没说大小、方向）不让改，只追问"""
+        rejected.append({"item": i, "type": typ, "reason": why, "fixable": fix})
         if ask:
             ask_(typ, ask)
 
@@ -379,7 +384,8 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                           "note": f"{m}：{mats[m]['name']}"})
         else:
             why = "原话没说材料" if not m else f"材料 {m} 不在材料库或原话里没有这个牌号"
-            reject(None, "material", f"零件 {k}：{why}", f"零件 {k}（{Path(by_part[k]['path']).name}）用什么材料（材料库里的牌号）？")
+            reject(None, "material", f"零件 {k}：{why}", f"零件 {k}（{Path(by_part[k]['path']).name}）用什么材料（材料库里的牌号）？",
+                   fix=bool(m and mq))
         kind = by_part[k].get("kind", "solid")
         if kind != "solid":
             body["kind"] = kind
@@ -442,7 +448,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
             continue
         if not _in_statement(it.get("quote"), statement):
             reject(i, typ, f"引用“{it.get('quote')}”不在原话里",
-                   f"AI 提议了一项 {typ}，但在原话里找不到依据（没采用）；需要的话请写明作用在哪、多大")
+                   f"AI 提议了一项 {typ}，但在原话里找不到依据（没采用）；需要的话请写明作用在哪、多大", fix=True)
             continue
         if typ in STEPS:
             if typ == "static":
@@ -472,7 +478,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         if k is None and typ != "gravity" and len(owners) == 1:
             k = owners.pop()                      # 特征编号全局唯一：AI 漏写零件序号时，由所选特征定（不是猜）
         if (typ != "gravity" or k is not None) and k not in by_part:
-            reject(i, typ, f"零件序号 {k} 不存在", f"“{it['quote']}”作用在哪个零件的哪个面上？")
+            reject(i, typ, f"零件序号 {k} 不存在", f"“{it['quote']}”作用在哪个零件的哪个面上？", fix=True)
             continue
         fids = it.get("features") or []
         feats = []
@@ -496,14 +502,14 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                 continue
             missing = [f for f in fids if f not in by_part[k]["ids"]]
             if missing:
-                reject(i, typ, f"特征 {missing} 不在零件 {k} 上", f"“{it['quote']}”作用在零件 {k} 的哪个面上？")
+                reject(i, typ, f"特征 {missing} 不在零件 {k} 上", f"“{it['quote']}”作用在零件 {k} 的哪个面上？", fix=True)
                 continue
             feats = [by_part[k]["ids"][f] for f in fids]
             if thin != "solid":
                 kinds = {THIN_WHERE.get(x["type"]) for x in feats}
                 if None in kinds or len(kinds) != 1 or (typ == "pressure" and kinds != {"faces"}):
                     need = "壳面" if typ == "pressure" else "同一类特征（都是面、都是边或都是顶点）"
-                    reject(i, typ, f"特征 {fids} 不合乎 {typ}（要{need}）", f"“{it['quote']}”作用在哪里？")
+                    reject(i, typ, f"特征 {fids} 不合乎 {typ}（要{need}）", f"“{it['quote']}”作用在哪里？", fix=True)
                     continue
                 where = kinds.pop()
             wrong = [f for f, x in zip(fids, feats, strict=True)
@@ -511,7 +517,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
             if wrong:
                 need = {"cyl_support": "轴段或孔（圆柱面）", "bearing_load": "轴段或孔（圆柱面）", "torque": "轴段或孔",
                         "symmetry": "平面"}.get(typ, "不是圆角、倒角的面")
-                reject(i, typ, f"特征 {wrong} 的类型不合乎 {typ}（要{need}）", f"“{it['quote']}”作用在哪个面上？")
+                reject(i, typ, f"特征 {wrong} 的类型不合乎 {typ}（要{need}）", f"“{it['quote']}”作用在哪个面上？", fix=True)
                 continue
         faces = sorted({f for x in feats for f in x.get(where) or []})
         b = {"source": "statement", "quote": it["quote"][:200], "features": [_feat_line(f, x) for f, x in zip(fids, feats, strict=True)]}
@@ -549,13 +555,14 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                 val, why = _value_with_unit(mag, statement, FIELD[typ])
                 if why:
                     ask = f"“{it['quote']}”的大小是多少（带单位）？"
-                    reject(i, typ, f"大小：{why}", ask)
+                    reject(i, typ, f"大小：{why}", ask, fix=why != "没有数值")
                     continue
             if typ in ("force", "bearing_load", "remote_load", "gravity", "moment"):
                 d, dnote = parse_direction(it.get("direction_quote") or "") if _in_statement(it.get("direction_quote"), statement) else (None, "")
                 if d is None or d != it.get("direction"):
                     why = "原话没说方向" if d is None else f"AI 写的方向 {it.get('direction')} 与原话（{d}）不符"
-                    reject(i, typ, why, f"“{it['quote']}”朝哪个方向（零件坐标的 ±x / ±y / ±z）？")
+                    reject(i, typ, why, f"“{it['quote']}”朝哪个方向（零件坐标的 ±x / ±y / ±z）？",
+                           fix=d is not None or (bool(it.get("direction_quote")) and not _in_statement(it.get("direction_quote"), statement)))
                     continue
                 if dnote:
                     notes.append(dnote)
@@ -608,7 +615,12 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         else:
             loads.append((rec, b))
 
-    # 分析步：有载荷而 AI 没提静力的，缺省加一个静力步；有组合时每个组合一个静力步
+    # 分析步：静力步只在至少有一项载荷给全了（核对通过）时才有——载荷都缺数、方向说不清时 AI 写了也去掉，等补全（F9b 第九节 1，
+    # 由程序定，不靠模型自觉）；有载荷而 AI 没提静力的，缺省加一个静力步；有组合时每个组合一个静力步
+    adjusted = []
+    if not loads and not combos and any(s["type"] == "static" for s, _ in steps):
+        steps = [x for x in steps if x[0]["type"] != "static"]
+        adjusted.append({"type": "static", "reason": "没有一项给全的载荷，先不做静力分析；载荷补全后再加"})
     if loads and not any(s["type"] == "static" for s, _ in steps):
         steps.insert(0, ({"id": "s1", "type": "static"}, {"source": "default", "note": "有载荷，缺省做静力分析"}))
     if combos:
@@ -642,7 +654,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                            "note": f"AI 起草（提示词 {PROMPT_VERSION}，模型 {model or '未记录'}，响应 {response_id or '未记录'}）；"
                                    "未采用的提议见起草记录。须工程师逐项核对、清掉追问后确认"}
     return {"study": study, "questions": study["provenance"]["questions"], "rejected": rejected,
-            "flags": flags, "merged_questions": merged, "errors": check_study(study)}
+            "flags": flags, "merged_questions": merged, "adjusted": adjusted, "errors": check_study(study)}
 
 
 def _same_axis(a: dict, b: dict) -> bool:
@@ -724,15 +736,46 @@ def check_study(study: dict) -> list[str]:
 # ---------------------------------------------------------------- 起草、确认
 
 
+REPAIR_NOTE = ("\n\n——\n你上一次提交的提议（JSON）：\n{prev}\n\n程序核对时退回了下面几项（理由附后）：\n{why}\n\n"
+               "请对照原话和零件特征清单改正这几项：引用必须是原话里逐字出现的一段，数值必须是引用里的数、单位紧跟其后，"
+               "方向按原话，特征要选对类型。没被退回的项照旧保留。改不了的（原话确实没给）就不写这一项，改成提问。"
+               "重新提交完整的提议。")
+
+
+def repair_request(request: dict, prev: Any, rejected: list[dict]) -> dict:
+    """第二次请求：原样的系统提示与原话，后面附上一次的提议和退回理由（F9b 第九节 2）"""
+    why = "\n".join(f"- {'第 ' + str(r['item'] + 1) + ' 项' if r.get('item') is not None else '实体'}（{r.get('type')}）：{r['reason']}"
+                    for r in rejected)
+    return {**request, "user": request["user"] + REPAIR_NOTE.format(prev=json.dumps(prev, ensure_ascii=False, sort_keys=True), why=why)}
+
+
 def draft(statement: str, step_paths: list[str], client, *, model: str = DEFAULT_MODEL, library=None) -> dict:
     t0 = time.perf_counter()
     parts = part_features(step_paths, library)
     request = build_request(statement, parts, model=model)
     t1 = time.perf_counter()
     resp = client.complete(request)
-    t2 = time.perf_counter()
     model = resp.get("model") or model                   # 网关换了另一家时，记实际回答的模型（ADR-0096 第 2 步）
     out = verify(resp["tool_input"], statement, parts, response_id=resp.get("id", ""), model=model)
+    bad_json = [{"item": None, "type": "output", "reason": f"输出不是合法的 JSON（{resp['invalid_json'][:200]}）", "fixable": True}] \
+        if resp.get("invalid_json") else []
+    out["rejected"] = bad_json + out["rejected"]
+    first = {"study": out["study"], "questions": out["questions"], "rejected": out["rejected"]}
+    fixable = [r for r in out["rejected"] if r.get("fixable")]
+    repair = None
+    if fixable:                                          # 写错的项带着理由让模型改一次（F9b 第九节 2）；第二次还不过照旧退回
+        resp2 = client.complete(repair_request(request, resp.get("invalid_json") or resp["tool_input"], fixable))
+        model = resp2.get("model") or model
+        out = verify(resp2["tool_input"], statement, parts, response_id=resp2.get("id", ""), model=model)
+        if resp2.get("invalid_json"):
+            out["rejected"].insert(0, {"item": None, "type": "output", "reason": "改过一次的输出仍不是合法的 JSON", "fixable": True})
+        repair = {"first_rejected": fixable, "first_response_id": resp.get("id", ""), "response_id": resp2.get("id", ""),
+                  "still_rejected": [r for r in out["rejected"] if r.get("fixable")]}
+        out["study"]["provenance"]["note"] += f"；第一次提议有 {len(fixable)} 项写错，带理由让 AI 改过一次（第一次的响应 {resp.get('id', '') or '未记录'}）"
+        resp = {**resp2, "simulated": resp.get("simulated") or resp2.get("simulated")}
+    t2 = time.perf_counter()
+    out["first"] = first
+    out["repair"] = repair
     out["features"] = [p["text"] for p in parts]
     out["simulated"] = bool(resp.get("simulated"))
     out["provider"] = resp.get("provider") or ("claude" if model.startswith("claude") else None)
@@ -936,8 +979,15 @@ def write_library_snapshot(path: Path = LIBRARY_SNAPSHOT) -> int:
     return len(keep)
 
 
+def _batch(h) -> str | None:
+    """样例的留出批次：true = 第一批（提示词 fea-draft/3 之后写的），字符串 = 写在那个提示词版本之后（F9b）"""
+    if not h:
+        return None
+    return "fea-draft/3" if h is True else str(h)
+
+
 def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, library: list[dict] | None = None) -> dict:
-    """跑全部样例逐项打分（F9-1）。门槛：全部项、留出样例（holdout，改提示词之后才写的）各自的错误率单侧 95 % 上界
+    """跑全部样例逐项打分（F9-1）。门槛：全部项、当前留出批次（holdout = 当前提示词版本，改提示词之后才写的）各自的错误率单侧 95 % 上界
     都 ≤ 10 %，并且没有漏项、数错、方向错，
     该问的都问到，分析步对，起草（不含 LLM）< 60 s。零件库用快照。model 缺省用客户端的"""
     model = model or getattr(client, "model", None) or DEFAULT_MODEL
@@ -948,20 +998,33 @@ def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None, 
         part_files |= set(s["parts"])
         r = draft(s["statement"], [str(ROOT / p) for p in s["parts"]], client, model=model, library=library)
         sc = score(r, s["answer"])
-        rows.append({"id": s["id"], "holdout": bool(s.get("holdout")), **sc, "rejected": len(r["rejected"]), "flags": len(r["flags"]),
+        sc1 = score(r["first"], s["answer"]) if r.get("repair") else sc
+        rows.append({"id": s["id"], "holdout": _batch(s.get("holdout")), **sc, "first_errors": sc1["errors"],
+                     "first_steps_ok": sc1["steps_ok"], "repaired": bool(r.get("repair")),
+                     "rejected": len(r["rejected"]), "flags": len(r["flags"]),
                      "elapsed_s": r["elapsed_s"], "simulated": r["simulated"]})
     n = sum(x["expected"] for x in rows) or 1
     wrong = sum(x["wrong_face"] for x in rows)
     errors = sum(x["errors"] for x in rows)
     q_exp = sum(x["questions_expected"] for x in rows)
     ub = upper_bound(errors, n)
-    held = [x for x in rows if x["holdout"]]
+    held = [x for x in rows if x["holdout"] == PROMPT_VERSION]     # 当前提示词之后才写的那批（F9b：每改一次提示词另写一批）
     h_n, h_err = sum(x["expected"] for x in held), sum(x["errors"] for x in held)
     h_ub = upper_bound(h_err, h_n) if held else None
+    batches = {}
+    for b in sorted({x["holdout"] for x in rows if x["holdout"]}):
+        bx = [x for x in rows if x["holdout"] == b]
+        bn, be = sum(x["expected"] for x in bx), sum(x["errors"] for x in bx)
+        batches[b] = {"samples": len(bx), "items": bn, "errors": be, "error_upper_95": upper_bound(be, bn),
+                      "unseen": b == PROMPT_VERSION}
     max_s = max(x["elapsed_s"]["features"] + x["elapsed_s"]["check"] for x in rows)
     return {"samples": rows, "n_samples": len(rows), "n_parts": len(part_files), "items": n,
             "errors": errors, "error_rate": errors / n, "error_upper_95": ub,
-            "holdout": {"samples": len(held), "items": h_n, "errors": h_err, "error_upper_95": h_ub},
+            "first_pass": {"errors": sum(x["first_errors"] for x in rows), "repaired": sum(x["repaired"] for x in rows),
+                           "steps_wrong": sum(x["first_steps_ok"] is False for x in rows),
+                           "error_upper_95": upper_bound(sum(x["first_errors"] for x in rows), n)},
+            "holdout": {"batch": PROMPT_VERSION, "samples": len(held), "items": h_n, "errors": h_err, "error_upper_95": h_ub},
+            "holdout_batches": batches,
             "face_error_rate": wrong / n, "flags": sum(x["flags"] for x in rows),
             "question_hit_rate": (sum(x["questions_hit"] for x in rows) / q_exp) if q_exp else None,
             "max_local_s": max_s,
@@ -1034,6 +1097,10 @@ def main(argv: list[str] | None = None) -> int:
     r = draft(a.statement, a.steps, client, model=model)
     a.out.write_text(json.dumps(r["study"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"算例草稿写到 {a.out}（AI 起草，未确认，不能算）")
+    if r.get("repair"):
+        print(f"第一次提议有 {len(r['repair']['first_rejected'])} 项写错，已带理由让 AI 改过一次")
+    for x in r.get("adjusted") or []:
+        print(f"程序调整：{x['type']}：{x['reason']}")
     for x in r["rejected"]:
         print(f"未采用：{x['type']}：{x['reason']}")
     for q in r["questions"]:

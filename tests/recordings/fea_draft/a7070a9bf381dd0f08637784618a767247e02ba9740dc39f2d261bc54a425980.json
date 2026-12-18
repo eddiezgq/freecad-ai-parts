@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "a7070a9bf381dd0f08637784618a767247e02ba9740dc39f2d261bc54a425980",
+  "response": {
+    "id": "msg_011Ci5RgoqjvU94SoDVjatnV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE_torque",
+      "questions": [
+        "扭矩的大小是多少（数值和单位）？原话说暂时未知。",
+        "扭矩的转向是什么？请按绕轴 +z 还是 -z 说明（右手定则）。",
+        "扭矩大小补全前，我没有写静力分析步。补上大小和转向后再加。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "2c90a68db30630e1da88b1614542279f65409dc9f498b6976e9515edefddd841",
+  "response": {
+    "id": "32f47e37-4fb4-4a09-a0f1-e16d90e5c6e0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段上加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 6 阶固有频率",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG_input_shaft",
+      "questions": [
+        "扭矩 120 N·m 的转向（绕 +z 还是 -z）原话没写，请确认，以便确定载荷方向。",
+        "Ø40 轴段（F1）上扭矩的施加位置/作用面是否就是整个 Ø40 外圆面？还是有键槽/局部作用点？",
+        "“Ø24 轴伸端面（z = 170）固定”是否指端面 F6（z = 170、朝 +z 的端面）全部固定？",
+        "“只限制径向”的圆柱支承是否只约束径向（radial），不约束轴向和切向？",
+        "是否还需要写静力分析步（static）来算该扭矩下的应力/变形？原话只提到扭矩和固有频率。"
+      ]
+    }
+  }
+}

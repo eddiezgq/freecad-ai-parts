@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "6bb4964cb7619a03725f843ffbcf5c821e405b3404aa33dc9b3fbe2c4cb31a51",
+  "response": {
+    "id": "177edaf5-20c7-43a1-8b41-6cd11ee75d2d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face).",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a radial load of 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z.",
+          "type": "bearing_load"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 3 natural frequencies",
+            "unit": "阶",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Also compute the first 3 natural frequencies.",
+          "type": "modal"
+        }
+      ],
+      "name": "PB-40 pillow block static and modal",
+      "questions": [
+        "原话说'radial load of 5 kN, direction -z'：轴承座孔轴线为 y 向（F1 轴线方向 [0,1,0]），而径向载荷方向写成 -z，即垂直于孔轴线，这与'径向'一致，程序按 bearing_load 定义取纯径向（只压一侧）处理——请确认该 5 kN 是否就是作用在 Ø40 孔壁上的单侧径向载荷、方向 -z，而不是其他方向（如轴向）。",
+        "该 5 kN 径向载荷沿孔轴线的位置：作用在孔长（y 0…40）的中点，还是作用在某个 y 位置（如轴承宽度中心）？",
+        "模态分析是否需要施加同样的固定约束（底面 F6 固定）并考虑 5 kN 静载的预应力？还是仅求无预应力自由振动固有频率（只加固定约束）？原话未说明分析类型（静力/模态是否分开写）。",
+        "是否需要输出静力结果（应力/变形）？原话未明确要求静力分析，本次按原话只起草了固定约束 + 轴承径向载荷（供模态/静力共用）与模态步；如需要静力分析步请确认。"
+      ]
+    }
+  }
+}

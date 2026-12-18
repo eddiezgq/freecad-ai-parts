@@ -1,0 +1,91 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "00d934214b5281a0bf0094e0f248e2a1be3b7bab2f745eda46cdc58f52eba829",
+  "response": {
+    "id": "cae540a4-b415-413a-bc34-ec107a937963",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 圆管，外径 89 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 10 kN 的力，方向 -z",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 3 kN 的力，方向 +x",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2 portal frame",
+      "questions": [
+        "原话未说明分析类型，我按静力分析步（static）起草；如需要线性屈曲或模态分析请告知。",
+        "两根柱脚是否是刚性固定（固支）？我按 fixed 起草。"
+      ]
+    }
+  }
+}

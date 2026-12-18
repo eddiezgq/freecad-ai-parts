@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "9ef686d6a378434571e1ce31866091040f143920c599b10267490908c6d72ac1",
+  "response": {
+    "id": "134394da-d709-442b-a4f3-67ce88178532",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 150 N 的力",
+            "unit": "N",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2-bracket-static",
+      "questions": [
+        "立板顶边按坐标 z = 50、x = 120、y 0…80 判定为边 6（F8，壳的边界边，中点 (120,40,50)）；请确认。",
+        "x = 0 那条边按坐标判定为边 4（F6，中点 (0,40,0)）；请确认。",
+        "150 N 按原话作为集中合力，作用于整条 80 mm 的顶边？还是按线载荷沿边均布（若是线载荷，请给出 N/mm）？"
+      ]
+    }
+  }
+}

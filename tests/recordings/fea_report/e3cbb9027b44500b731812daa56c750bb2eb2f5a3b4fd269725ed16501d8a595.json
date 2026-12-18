@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-explain/4",
+  "request_key": "e3cbb9027b44500b731812daa56c750bb2eb2f5a3b4fd269725ed16501d8a595",
+  "response": {
+    "id": "msg_011Ci5gmRvWLjdFURPK6rWfV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "claims": [
+        {
+          "keys": [
+            "s1.conv2.level0",
+            "s1.conv2.level1",
+            "s1.conv2.level2"
+          ],
+          "rel": "increasing"
+        },
+        {
+          "keys": [
+            "s1.conv3.level0",
+            "s1.conv3.level1",
+            "s1.conv3.level2"
+          ],
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "s1.vm_max_mpa"
+          ],
+          "rel": "less",
+          "than": "s1.strength_mpa"
+        }
+      ],
+      "paragraphs": [
+        "Overall credibility check: not passed. For step s1 (static), the reaction balance check and the mesh quality check passed, but the mesh convergence check on maximum stress did not pass, so the stress result cannot be treated as credible.",
+        "The maximum von Mises stress, away from the constrained faces, is {{s1.vm_max_mpa}}, against a material yield strength of {{s1.strength_mpa}}. The maximum stress values across the mesh levels are {{s1.conv2.level0}}, {{s1.conv2.level1}} and {{s1.conv2.level2}}. The stress does not converge and is suspected to be a stress singularity (such as a sharp corner or point load). This stress should not be used as a design basis.",
+        "The mesh convergence check on maximum displacement passed. The maximum displacement is {{s1.u_max_mm}}, and the values across the mesh levels ({{s1.conv3.level0}}, {{s1.conv3.level1}}, {{s1.conv3.level2}}) are very close to each other.",
+        "No safety factor is given, because the credibility check did not pass (result: not passed).",
+        "Limitations: linear elastic, small deformation; contact, residual stress and surface hardening are not considered. Stresses near constrained and loaded faces come from idealized boundary conditions and were excluded when evaluating the maximum stress. Stress at sharp corners increases with mesh refinement (a theoretical singularity), so it is not suitable as a direct design basis."
+      ],
+      "suggestions": [
+        "Have an engineer check the location of the maximum stress in the model and confirm whether it lies at a sharp corner or a point load.",
+        "If the location is a sharp corner, add a realistic fillet radius to the geometry and rerun the mesh convergence study on maximum stress.",
+        "If the location is a point load, replace it with a load distributed over the real contact area and rerun the analysis.",
+        "Refine the mesh locally at the suspected singular location and recheck whether the maximum stress converges.",
+        "Do not use the stress from this run for strength assessment until the stress convergence check passes."
+      ]
+    }
+  }
+}

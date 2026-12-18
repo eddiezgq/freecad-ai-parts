@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "304960f9ce62c6e3caecd9f06f327737ad6dd530703af8f36190c9d493e5ee94",
+  "response": {
+    "id": "56b1b7ac-f6ef-433f-b1be-39f6ee395f51",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "200 N",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP cantilever static",
+      "questions": [
+        "均布在 x = 250 那条边上的 200 N 是否按该边全长的总力（单位长度线载荷 5 N/mm）施加？还是另有分配方式？"
+      ]
+    }
+  }
+}

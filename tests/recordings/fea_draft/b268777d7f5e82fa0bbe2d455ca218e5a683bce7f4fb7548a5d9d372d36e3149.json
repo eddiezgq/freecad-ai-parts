@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "b268777d7f5e82fa0bbe2d455ca218e5a683bce7f4fb7548a5d9d372d36e3149",
+  "response": {
+    "id": "6a8bbc19-9fad-4333-85ba-52c1b4de9d26",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_torsion",
+      "questions": [
+        "扭矩 30 N·m 的转向（正负）原话没说明，是否按右键/右手法则绕 +z 轴施加？",
+        "Ø25 轴段为 F1（z 30…90 mm）。若 F1 的一端有倒角，端面取 F5（z = 0，朝 -z）。请确认。"
+      ]
+    }
+  }
+}

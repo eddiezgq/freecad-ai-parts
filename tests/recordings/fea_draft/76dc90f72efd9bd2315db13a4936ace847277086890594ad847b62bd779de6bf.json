@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "76dc90f72efd9bd2315db13a4936ace847277086890594ad847b62bd779de6bf",
+  "response": {
+    "id": "35bf6504-e156-4af9-b66a-49d85b2ae454",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "End cover FLG-80, QT500-7.",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa, and the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cover pressure",
+      "questions": [
+        "原话只说“internal pressure”，请确认 Ø25 孔壁（F3）上的 2.5 MPa 是沿径向压向孔壁（作用于孔面，指向轴线），而不是轴向力？",
+        "请确认两个压力是否属于同一工况、按同一步静力分析同时施加；如分属不同工况或有组合系数，请给出。",
+        "是否还需要考虑其他载荷（如螺栓预紧、重力、波顿力/端盖轴向推力）？原话未提，本稿未加。"
+      ]
+    }
+  }
+}

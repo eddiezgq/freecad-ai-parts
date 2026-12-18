@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "e4b9523a7895d61ed3423d7da203c84beb85a140dd57f230533efc0f8fb7ce75",
+  "response": {
+    "id": "a261c247-e72c-4efa-9ca2-f170cdf8e5d7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "120 mm high",
+              "unit": "mm",
+              "value": 120
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "rectangular section 60 mm wide and 120 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "60 mm wide",
+              "unit": "mm",
+              "value": 60
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "a force of 12 kN acts at the node x = 1500",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS simply supported beam",
+      "questions": [
+        "原话未说明做哪种分析（静力/模态），已按载荷给全（12 kN、-z）暂按静力分析起草，请确认。",
+        "跨度 3000 mm 的主平面为 x–z 平面（轴线沿 x），截面宽度沿 +y、高度 120 mm 是否沿 z？请确认 orientation 指宽度方向 +y。"
+      ]
+    }
+  }
+}

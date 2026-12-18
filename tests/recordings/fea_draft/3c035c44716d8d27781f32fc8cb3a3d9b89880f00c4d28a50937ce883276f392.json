@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "3c035c44716d8d27781f32fc8cb3a3d9b89880f00c4d28a50937ce883276f392",
+  "response": {
+    "id": "33eb40cd-f6f5-4ff5-8e7a-8bc50a3be34e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "rectangular section 60 mm wide and 120 mm high",
+              "unit": "mm",
+              "value": 120
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "rectangular section 60 mm wide and 120 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "rectangular section 60 mm wide and 120 mm high",
+              "unit": "mm",
+              "value": 60
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "a force of 12 kN acts at the node x = 1500",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "Simply supported beam BM-SS",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "原话只说 Both ends are pinned，两个端点的平动被约束；绕轴线的转动是否也放开（与普通简支梁一致）请确认，如有特别要求请说明约束的自由度。"
+      ]
+    }
+  }
+}

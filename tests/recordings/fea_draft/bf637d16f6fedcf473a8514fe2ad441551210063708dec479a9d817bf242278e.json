@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bf637d16f6fedcf473a8514fe2ad441551210063708dec479a9d817bf242278e",
+  "response": {
+    "id": "36bc0fa8-74eb-4f3b-8a22-8d31a7609e31",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN radial load",
+      "questions": [
+        "径向力 1.5 kN 是按 bearing_load（只压一侧的分布/线载荷）施加在 F1 外圆全长上，还是等效为一个集中力作用在某个点/线？作用长度是否就是 Ø16 外圆的整个长度？",
+        "是否需要在算例中加入模态/固有频率分析步？（原话未提）"
+      ]
+    }
+  }
+}

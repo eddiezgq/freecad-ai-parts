@@ -1,0 +1,92 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "9fc2ac13f0549c1a833952ab83e05af2de752220fe7522b7859ce7d4114b610f",
+  "response": {
+    "id": "c3c7e848-e610-4f1e-9d4f-9e264353df08",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段受径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "Ø24 轴段加扭矩 80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "阶梯轴 SH-BRG，40Cr 调质。两处 Ø30 轴颈只限制径向；z = 25 的台阶面固定；Ø40 轴段受径向力 3 kN，方向 +y；Ø24 轴段加扭矩 80 N·m。",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG stepped shaft static",
+      "questions": [
+        "两处 Ø30 轴颈（F2 z=105…130、F3 z=0…25）只限制径向——是否都按径向（radial）约束处理，径向取 x、y 两向？",
+        "扭矩 80 N·m 加在 Ø24 轴段：是施加在轴段外圆面 F4 上（程序按轴线取切向加扭矩），还是施加在端面 F6（z=170）上？方向（绕 +z 还是 -z）原话未说明，若无所谓请确认。",
+        "径向力 3 kN 说作用在 Ø40 轴段上——是压在轴段外圆面 F1 上（bearing_load 只压 +y 一侧）吗？还是加在轴段某个特定位置（如中点 z=65）？",
+        "分析类型未明说，我按静力（static）起草；若还需按模态/固有频率计算请说明阶数。",
+        "固定面取 z=25 的台阶面 F8（Ø40 外径范围内的环形面，x/y ±20）；请确认是这一面。"
+      ]
+    }
+  }
+}

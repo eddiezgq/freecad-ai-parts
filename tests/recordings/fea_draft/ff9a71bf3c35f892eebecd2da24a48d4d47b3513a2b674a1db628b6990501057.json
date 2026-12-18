@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "ff9a71bf3c35f892eebecd2da24a48d4d47b3513a2b674a1db628b6990501057",
+  "response": {
+    "id": "199ad2a2-88fb-4661-96ee-99efc7c8b6fa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "force"
+        }
+      ],
+      "name": "SH-PIN lateral load",
+      "questions": [
+        "力 2 kN 是横向（垂直于销轴），但它朝哪个方向？原话只说 pushing sideways，没给出 ±x / ±y 等方向，请指明",
+        "横向力是否直接作用在 +z 端面上（F2，端面 Ø16）？若实际是通过配合件在轴段（F1）上径向传来，请说明，应改用轴承载荷",
+        "是否只做静力分析？是否有模态/固有频率等其他要求？",
+        "如还有其它工况或组合系数，请补充"
+      ]
+    }
+  }
+}

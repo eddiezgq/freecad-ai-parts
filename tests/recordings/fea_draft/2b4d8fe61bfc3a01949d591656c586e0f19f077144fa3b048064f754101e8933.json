@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "2b4d8fe61bfc3a01949d591656c586e0f19f077144fa3b048064f754101e8933",
+  "response": {
+    "id": "cc4b00ff-ea47-4cdd-ac13-a1ea1c22a0de",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "combinations": [],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 20 N 的力",
+            "unit": "N",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "load_cases": [],
+      "name": "PL-STRIP cantilever bending",
+      "questions": [
+        "载荷沿边 F3 如何分布：总计 20 N 均布在这条 40 mm 边上（按线载荷），还是集中施加在某一点（如边中点），请确认。"
+      ]
+    }
+  }
+}

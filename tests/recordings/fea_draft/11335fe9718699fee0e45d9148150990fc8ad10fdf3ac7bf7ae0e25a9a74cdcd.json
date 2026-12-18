@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "11335fe9718699fee0e45d9148150990fc8ad10fdf3ac7bf7ae0e25a9a74cdcd",
+  "response": {
+    "id": "msg_011Ci5RgUDYA9peoSdprAzRN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面，直径 40 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "600 N 的力",
+            "unit": "N",
+            "value": 600
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+          "type": "force"
+        }
+      ],
+      "name": "BM-CANT2 cantilever",
+      "questions": [
+        "“向下”对应零件坐标的哪个轴？梁轴线沿 x，请明确是 -y 还是 -z（或其他方向）。方向确定后才会添加静力分析步。"
+      ]
+    }
+  }
+}

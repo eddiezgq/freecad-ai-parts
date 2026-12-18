@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "78e4b97afb54a3503467fdf05dfd7e369c6602f6a814f4e22d1f1b9f60bbd939",
+  "response": {
+    "id": "9ecdc2af-a295-4dc9-a93a-99ecb25e2236",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT250",
+          "material_quote": "立柱块 BLK-COL，HT250",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "-z 底面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "+z 顶面受压力 5 MPa",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "压力 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_static_modal",
+      "questions": [
+        "清单里未见“压力-轴向压缩”这种载荷类型（只有 force、pressure 等）。按最接近的方式起草为：在 +z 顶面 F4 上施加 5 MPa 的面压力，方向取 -z（指向零件内部）。请确认：a) 是否就是要这个面压力、-z 方向；b) “压力”若实指 +z 方向的合力（kN）而不是面压力，请给出数值。",
+        "模态分析步是否需要与静力分析步一起做预应力（应力刚化）模态？原话没说，暂按无预应力的自由振动模态起草。",
+        "固定面取 F6（面 5，朝 -z，z = 0，1521 mm²），请确认这是“-z 底面”。"
+      ]
+    }
+  }
+}

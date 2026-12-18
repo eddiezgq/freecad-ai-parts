@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "114067374e9cad9ac378e186b64a5aafa7ab11eb57a158c99f5f75801eef09b7",
+  "response": {
+    "id": "msg_011Ci5Rf7aXjDQFsCXWVXz8S",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.015 MPa",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300 cover plate pressure",
+      "questions": []
+    }
+  }
+}

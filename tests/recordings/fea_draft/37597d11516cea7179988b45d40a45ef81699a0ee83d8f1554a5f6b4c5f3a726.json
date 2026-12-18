@@ -1,0 +1,80 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "37597d11516cea7179988b45d40a45ef81699a0ee83d8f1554a5f6b4c5f3a726",
+  "response": {
+    "id": "10e115e1-9e68-4c28-95ab-369b92b7f692",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 钢管，外径 60 mm、壁厚 3.5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 3.5 mm",
+              "unit": "mm",
+              "value": 3.5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "立柱底端（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 1.5 kN 的力",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "横臂末端（x = 800）受 1.5 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受 2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "拐角节点（x = 0，z = 1200）受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "横臂末端（x = 800）受 1.5 kN 的力，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L bracket static",
+      "questions": []
+    }
+  }
+}

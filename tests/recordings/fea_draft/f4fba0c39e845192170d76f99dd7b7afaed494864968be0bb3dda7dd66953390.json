@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "f4fba0c39e845192170d76f99dd7b7afaed494864968be0bb3dda7dd66953390",
+  "response": {
+    "id": "2e080ab9-234b-4d94-911c-94085b93c1c8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "200 N",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "钣金 L 形支架 BRKT-L",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L static",
+      "questions": [
+        "钣金件的板厚原话没给，请提供厚度（数值+单位）。",
+        "200 N 的力是均布在这条顶边上（线载荷）还是集中作用在某一点？若为集中，请指明作用点。",
+        "原话没说明分析类型，这里按静力（static）起草，请确认。"
+      ]
+    }
+  }
+}

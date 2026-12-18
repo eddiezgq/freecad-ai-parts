@@ -1,0 +1,65 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "eef2aacdc4496dbc1bfeca25c72ab9ff384ead053d03e3a4a6e4c4fedbc2af37",
+  "response": {
+    "id": "e1173a08-490d-4e17-8f12-df5450a5937b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，+z 端面受均布压力 20 MPa，Ø30 内孔受内压 5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_pressure",
+      "questions": [
+        "原话未说明 +z 端面 20 MPa 均布压力的方向：是沿 -z 压向端面（如外载压缩），还是 +z？程序按“压力”默认法向受压（指向面内，即 -z）处理，请确认。",
+        "请确认本次只做一个静力分析步（static），不需要模态等其他分析步。"
+      ]
+    }
+  }
+}

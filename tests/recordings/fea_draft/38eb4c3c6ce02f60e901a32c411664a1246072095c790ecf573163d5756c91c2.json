@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "38eb4c3c6ce02f60e901a32c411664a1246072095c790ecf573163d5756c91c2",
+  "response": {
+    "id": "30437bb4-9512-497f-84ad-12784d4b9551",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "只算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL modal",
+      "questions": [
+        "原话没有提到任何外载荷，也未说明是否需要施加预应力（如螺栓预紧）；本次按无预载的自由模态起草，是否需要考虑预载或预应力？",
+        "原话只说“底面（-z 面）固定”，清单中朝 -z 的端面是 F6（面 5，z = -0.0），本算例按 F6 全固定；若实际只需约束部分区域，请指出。"
+      ]
+    }
+  }
+}

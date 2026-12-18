@@ -1,0 +1,56 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "5aca100ec90e1126f0851ac515051597be22146f330e09749ad2a0feb411ad42",
+  "response": {
+    "id": "msg_011Ci5RfZK6Vd2oQeuowZcFh",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2 bracket static",
+      "questions": [
+        "均布压力的方向是压向立板（沿 -x，朝向壳面法向）还是拉离立板？目前按壳面法向作用的压力处理，请确认。"
+      ]
+    }
+  }
+}

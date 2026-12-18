@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "17bc7882ec5e8fb4bc28e5d8bd0f2d0aa07aa5a7edd4cee6af1ae84ff63d6102",
+  "response": {
+    "id": "1515e476-3b52-4195-8a1e-b9918d1113a3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 210 N·m",
+            "unit": "N·m",
+            "value": 210
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "花键轴 SH-SPLINE，20CrMnTi 渗碳淬火",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE torque bearing radial load",
+      "questions": [
+        "Ø38.5 花键段上的扭矩 210 N·m 只给了大小，没有说绕轴的正/负方向（顺时针/逆时针）；程序按所选特征 F4 的轴线定轴，但转向请确认。",
+        "这 210 N·m 标为“峰值扭矩”，是否按静力一次施加、不做载荷组合？如需工况组合请给出系数。",
+        "径向力 1.2 kN 只说了方向 +x 和大小，作用具体角度（是否沿某一径向平面）请确认；程序按 F2 圆柱面单侧受压（bearing_load）处理。",
+        "分析类型未明说，我按静力（static）起草；是否还需要模态/固有频率分析？",
+        "Ø16 内孔（F3）在原话中未提及其作用，是否不参与本次算例？"
+      ]
+    }
+  }
+}

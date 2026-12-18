@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "dbaa6ea48a2e0eeee6c4bd046988f2764c3c9cbbc7b29b2daf4c3c597e08f728",
+  "response": {
+    "id": "ebb5be2e-b901-4ae5-88b7-f96ff723397f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft torsion",
+      "questions": [
+        "扭矩 30 N·m 绕轴线的方向（绕 +z 还是 -z，即右手定则的正向还是反向）未说明，请确认；程序按所选特征轴线定扭矩轴线。",
+        "Ø20 轴段“只限制径向”：是否指两端轴段圆柱面均只约束径向（radial）自由度、放开切向与轴向？",
+        "“z = 0 的端面固定”是否指零件 1 在 z = 0 处朝 -z 的端面 F5 全固定（三个平动自由度约束）？",
+        "是否只做静力分析（本算例按静态扭转起草）；若需模态/固有频率请说明阶数。"
+      ]
+    }
+  }
+}

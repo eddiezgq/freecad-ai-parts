@@ -1,0 +1,62 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/4",
+  "request_key": "fd78e21da6229292e0b407f0186c2ca398777e09a7fe452c6729e820c3092500",
+  "response": {
+    "id": "msg_011Ci5RkL2XdG3QqqNmXKHLs",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "internal pressure of 2.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cover",
+      "questions": []
+    }
+  }
+}

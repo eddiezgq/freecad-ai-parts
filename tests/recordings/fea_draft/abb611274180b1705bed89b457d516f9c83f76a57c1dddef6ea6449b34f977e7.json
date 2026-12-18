@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "abb611274180b1705bed89b457d516f9c83f76a57c1dddef6ea6449b34f977e7",
+  "response": {
+    "id": "52a3b827-0735-454f-895a-72827e3a2dec",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face).",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z.",
+          "type": "bearing_load"
+        },
+        {
+          "n_modes": {
+            "quote": "first 3 natural frequencies",
+            "unit": "阶",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Also compute the first 3 natural frequencies.",
+          "type": "modal"
+        }
+      ],
+      "name": "PB-40_PillowBlock_Static_Modal",
+      "questions": [
+        "Ø40 孔的轴线方向是 [0,1,0]（沿 y 轴），而载荷方向写成 -z，与轴线垂直，程序按“径向力压孔的一面”处理可以吗？还是要确认载荷应沿 y 轴径向？",
+        "轴承径向载荷作用在孔面的哪一侧区域（沿 -z 方向的半个孔面）？还是按均布半圆处理？",
+        "Ø40 轴承孔内是否还装轴承/轴套（是否设圆柱支承或 bonded 接触）？原话未提，暂未加。",
+        "模态分析是否与静力同工况、约束相同（底部面固定）？是否考虑预应力（预载荷下的模态）？"
+      ]
+    }
+  }
+}

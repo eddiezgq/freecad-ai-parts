@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-PROMPT_VERSION = "fea-explain/2"                  # ADR-0212 F9-4～F9-6：数量白名单、结构化断言、逐句标记
+PROMPT_VERSION = "fea-explain/4"                  # ADR-0212 F9-4～F9-6；F9b：核查说明里的数不照抄、断言键不带花括号；/4 起退回的段落带理由改一次
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "write_fea_explanation"
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_report"
@@ -271,14 +271,18 @@ SYSTEM_PROMPT = """你是结构分析工程师的助手，为一份有限元分�
 1. 只用下面“事实”里的内容，不要补充事实里没有的结果或结论。
 2. 文字里不许出现任何表达数量的字词：阿拉伯数字、汉字数字、英文数词，也包括“三层网格”“前四阶”“一半”“一成”“几倍”“百分之”
    “two”“half”这类说法。要引用数值，就写事实里给出的占位符，例如 {{s1.vm_max_mpa}}，程序会填上数值和单位；没有占位符的数值
-   就不要提。说网格层、阶次时写“各层网格”“第一层网格”“各阶”“第一阶”，不写个数。
+   就不要提。说网格层、阶次时写“各层网格”“第一层网格”“各阶”“第一阶”，不写个数，也不写“第 1 层”。
+   事实里核查的说明文字本身可能带数或“几”（如“各层相差不超过 0.42%”“至少要有几层单元”），转述时把这些去掉，只写结论
+   （“网格收敛（最大位移）核查通过”“把曲面上的网格加密”）。
 3. 占位符紧跟它自己的量名：“最大位移为 {{s1.u_max_mm}}”，不要把应力的占位符写在“位移”后面。
-4. 不写“合格”“满足要求”“安全”“强度足够”“可以投产”“没有问题”“可作设计依据”一类判定。可信度核查没通过或未知时，要如实说明，
+4. 不写“合格”“满足要求”“安全”“强度足够”“可以投产”“没有问题”“可作设计依据”一类判定（英文同样不写 complies、compliant、
+   acceptable、safe、meets the requirements 一类）。可信度核查没通过或未知时，要如实说明，
    并且不得说结果已收敛、可信、准确、稳定。说某项核查的结论，要与事实里这一项的结论一致。
 5. 安全系数没给时，说明没给的原因，照抄事实里的原因，不要另找原因，不要估计。
 6. 数值之间的关系（随网格加密增大 / 减小、很接近、高于 / 低于）不写在文字里，放进 claims：每条
    {"rel": "increasing" | "decreasing" | "close" | "greater" | "less", "keys": [占位符的键……], "than": 键（只有 greater / less 要）}。
-   程序按结果判真假，真的才由程序写成句子放进报告，假的退回。
+   程序按结果判真假，真的才由程序写成句子放进报告，假的退回。keys 和 than 写占位符花括号里面的键，不带花括号、不加别的字，
+   例如 {"rel": "close", "keys": ["s1.conv3.level0", "s1.conv3.level1", "s1.conv3.level2"]}。
 7. 事实里没有的内容——应力出现在哪个结构部位、标准条文、共振或疲劳一类推断、原因推测——只能写成请工程师核对的建议，
    不要当作结论写在解释里。
 8. 建议要具体、可操作（例如在哪里改网格、补什么数据、哪个结构细节要人核对），每条一句。
@@ -501,9 +505,36 @@ def mark_text(m: dict, lang: str = "zh") -> str:
     return i18n.t("〔须核对：{}〕", lang).replace("{}", sep.join(i18n.t(w, lang) for w in m.get("why") or []))
 
 
+REPAIR_NOTE = {"zh": ("\n\n——\n你上一次提交的（JSON）：\n{prev}\n\n程序核对时退回了下面几段（理由附后）：\n{why}\n\n"
+                      "请按理由改写这几段：数值一律用占位符、不写任何数量词；核查结论照事实清单写，没通过的不说通过；"
+                      "不下合格与否的判断；断言的键原样出自事实清单。没被退回的照旧保留。重新提交完整的解释与建议。"),
+               "en": ("\n\n——\nYour previous submission (JSON):\n{prev}\n\nThe program rejected these parts (reasons attached):\n{why}\n\n"
+                      "Rewrite them following the reasons: every number as a placeholder and no number words; state each check exactly as the "
+                      "fact list does, never call a failed check passed or converged; no pass/fail or compliance judgement; claim keys copied "
+                      "exactly from the fact list. Keep everything that was not rejected. Submit the complete explanation and suggestions again.")}
+
+
+def repair_request(request: dict, prev: Any, rejected: list[dict], lang: str = "zh") -> dict:
+    """第二次请求：原样的系统提示与事实，后面附上一次的输出和退回理由（F9b 第九节 2）"""
+    why = "\n".join(f"- {r['part']}：{r['reason']}" for r in rejected)
+    return {**request, "user": request["user"] + REPAIR_NOTE[lang].format(prev=json.dumps(prev, ensure_ascii=False, sort_keys=True), why=why)}
+
+
 def explain(result: dict, client, *, model: str = DEFAULT_MODEL, lang: str = "zh") -> dict:
-    resp = client.complete(build_request(result, model=model, lang=lang))
+    request = build_request(result, model=model, lang=lang)
+    resp = client.complete(request)
     out = verify_explanation(resp.get("tool_input"), result, lang)
+    if resp.get("invalid_json"):                         # 工具参数不是合法 JSON：整份退回，带原文让模型重写
+        out["rejected"].insert(0, {"part": "全部", "reason": f"输出不是合法的 JSON（{resp['invalid_json'][:200]}）"})
+    first = out["rejected"]
+    if first:                                            # 退回的段落带着理由让模型改一次；第二次还不过照旧退回、不给用户看
+        resp2 = client.complete(repair_request(request, resp.get("invalid_json") or resp.get("tool_input"), first, lang))
+        out = verify_explanation(resp2.get("tool_input"), result, lang)
+        if resp2.get("invalid_json"):
+            out["rejected"].insert(0, {"part": "全部", "reason": "改过一次的输出仍不是合法的 JSON"})
+        resp = {**resp2, "simulated": resp.get("simulated") or resp2.get("simulated"), "first_id": resp.get("id", "")}
+    out["first_rejected"] = first
+    out["repaired"] = bool(first)
     model = resp.get("model") or model                   # 网关换了另一家时，报告写实际回答的模型（ADR-0096 第 2 步）
     out.update(lang=lang, model=model, response_id=resp.get("id", ""), prompt_version=PROMPT_VERSION, simulated=bool(resp.get("simulated")))
     return out
@@ -1158,6 +1189,7 @@ def evaluate(client, *, model: str | None = None, lang: str = "zh") -> dict:
         used = sum(len(PLACE.findall(t)) for t in e["paragraphs"] + e["suggestions"] + e["claims"])
         ms = [m for part in ("paragraphs", "suggestions") for para in e["marks"][part] for m in para]
         rows.append({"id": n, "kept": len(e["paragraphs"]) + len(e["suggestions"]), "rejected": e["rejected"],
+                     "first_rejected": len(e["first_rejected"]),
                      "placeholders": used, "simulated": e["simulated"], "claims": len(e["claims"]),
                      "checked": sum(m["mark"] == "已核对" for m in ms), "to_verify": sum(m["mark"] == "须核对" for m in ms)})
     return {"samples": rows, "passed": all(not x["rejected"] and x["kept"] and x["placeholders"] for x in rows)}

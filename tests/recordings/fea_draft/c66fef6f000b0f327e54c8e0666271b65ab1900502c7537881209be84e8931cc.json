@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "c66fef6f000b0f327e54c8e0666271b65ab1900502c7537881209be84e8931cc",
+  "response": {
+    "id": "21beae7a-f980-4e0c-8c76-27162c104c43",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "立板受均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2 bracket static pressure",
+      "questions": [
+        "“立板”按清单理解为法向 -x 的壳面 F2（x = 120 处的立板中面），请确认。",
+        "压力沿 F2 法向（即 +x 方向）作用在立板面上，程序按所选面的法向施加，请确认方向。",
+        "“底板 x = 0 那条边”取为边界边 F6（x = 0，y 0…80 的边），请确认；还是说只固定其一部分。",
+        "未说明分析类型，按静力（static）起草；如需模态分析请告知。"
+      ]
+    }
+  }
+}

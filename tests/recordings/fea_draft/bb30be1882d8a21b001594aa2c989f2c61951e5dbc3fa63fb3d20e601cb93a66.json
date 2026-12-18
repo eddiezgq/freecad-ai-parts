@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/5",
+  "request_key": "bb30be1882d8a21b001594aa2c989f2c61951e5dbc3fa63fb3d20e601cb93a66",
+  "response": {
+    "id": "890f4399-ab35-4d0b-b55f-d33507b081c8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 轴段的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø16 内孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "花键轴 SH-SPLINE，20CrMnTi 渗碳淬火。Ø50 轴段的 -z 端面固定，Ø38.5 花键段加扭矩 120 N·m，Ø16 内孔受内压 3 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE static",
+      "questions": [
+        "扭矩 120 N·m 未说明绕轴线的转向（正/反），是否需要指定？程序按 F4 轴线定向，如需符号请说明。",
+        "Ø38.5 花键段：清单里 F4 是光外圆 Ø38.5（长度 30，z 55…85），与“花键段”是否就是 F4？若是花键齿形单独的面，请在清单中指明。",
+        "Ø16 内孔受压 3 MPa：确认作用在 F3（Ø16 孔），内压使孔壁向外扩张，是否按整个孔面均匀内压处理？"
+      ]
+    }
+  }
+}

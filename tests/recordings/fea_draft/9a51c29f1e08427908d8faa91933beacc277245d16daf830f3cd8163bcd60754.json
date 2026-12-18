@@ -1,0 +1,47 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "9a51c29f1e08427908d8faa91933beacc277245d16daf830f3cd8163bcd60754",
+  "response": {
+    "id": "020f7831-30af-4d0d-9e5a-924ce5b9afd0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline; its magnitude is not known yet",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torsion study",
+      "questions": [
+        "扭矩大小尚未给出（原话：its magnitude is not known yet），请补充数值和单位；否则不会写静力分析步。",
+        "扭矩的旋转方向没有说明，请指明是绕 +z 还是 -z（即 +z 还是 -z 的扭转方向）；同时请确认是否按轴线 z（F4 的轴线方向 [0,0,1]）作用。",
+        "扭矩作用在 Ø38.5 花键上，是否按特征 F4（外圆 Ø38.5，z 55…85）施加？",
+        "-z 端面 Ø50 法兰是否即特征 F5（面 3，朝 -z，z=0）？",
+        "TC4 之外是否还需考虑其他分析类型（如模态）？原话未提，暂不写。"
+      ]
+    }
+  }
+}

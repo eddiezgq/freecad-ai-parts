@@ -1,0 +1,91 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/4",
+  "request_key": "6eb8c8e283a025a771fdd6362bed5553b16e35457f340f5a5227b3ba5299dc9f",
+  "response": {
+    "id": "70f543d7-27bd-451d-b1d7-c137450daa9e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "force"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG stepped shaft",
+      "questions": [
+        "Ø40 轴段上的 3 kN 径向力，原话写的是“径向力 3 kN，方向 +y”：是否按 +y 方向的单一集中力加在 F1 圆柱面上（而不是经配合件传来的径向轴承载荷 bearing_load，只压一侧）？若是轴承载荷，请确认作用面与方向。",
+        "Ø24 轴段（F4）上的 80 N·m 扭矩：轴线由程序按 F4 轴线（+z 方向）确定，请确认扭矩的转向（+z 还是 -z 右旋）。",
+        "两处 Ø30 轴颈只限制径向——是否指径向+切向平动都约束、只放开轴向（axial 自由）？若意思是只约束径向一个方向，请说明。",
+        "静力分析步已按 3 kN（+y）这项给全的载荷起草；若还需做模态分析，请补充阶数。"
+      ]
+    }
+  }
+}
