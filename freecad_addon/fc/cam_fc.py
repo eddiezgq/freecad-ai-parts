@@ -402,6 +402,18 @@ def _apply_heights(op, spec: dict, stock_z: float) -> None:
             setattr(op, prop, stock_z + float(spec[key]))
 
 
+def finish_of(spec: dict) -> dict | None:
+    """型腔精修设置（ADR-0283）：侧壁、底面精修量都 > 0 才分开精修，否则 None（原来的一道工序）"""
+    fin = spec.get("finish") or {}
+    w, f = float(fin.get("wall_mm") or 0.0), float(fin.get("floor_mm") or 0.0)
+    if w <= 0 or f <= 0:
+        return None
+    out = {"wall_mm": w, "floor_mm": f}
+    if float(fin.get("wall_step_down_mm") or 0.0) > 0:
+        out["wall_step_down_mm"] = float(fin["wall_step_down_mm"])
+    return out
+
+
 def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: dict | None = None):
     """ops：[{"type": "face" | "pocket" | "profile" | "drill", "tool": cam-tool/1 刀具, "number": 刀号, "rpm", "feed_mm_min",
              "plunge_mm_min", "step_down_mm", "step_over_pct", "faces": 点选的面（可选：型腔底面、孔的圆柱面；不给时自动找）}]。
@@ -520,9 +532,38 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         else:
             groups = [None]
         fops = []
-        for g in groups:
-            n_made += 1
-            fops.append(make(spec, k, g, n_made))
+        fin = finish_of(spec) if k == "pocket" else None
+        if fin:                                  # 底面、侧壁分开精修（ADR-0283）：开粗多留精修量，再精修底面、侧壁
+            side, floor = float(spec.get("allow_side") or 0.0), float(spec.get("allow_floor") or 0.0)
+            rough = {**spec, "allow_side": side + fin["wall_mm"], "allow_floor": floor + fin["floor_mm"]}
+            for g in groups:
+                n_made += 1
+                fops.append(make(rough, k, g, n_made))
+            for g in groups:
+                n_made += 1
+                op = make({**rough, "step_down_mm": fin["floor_mm"] + 1.0}, k, g, n_made)
+                op.recompute()
+                z = float(op.FinalDepth.Value)
+                for prop, v in (("StartDepth", z), ("FinalDepth", z - fin["floor_mm"])):
+                    op.setExpression(prop, None)
+                    setattr(op, prop, v)
+                fops.append(op)
+            for g in groups:
+                n_made += 1
+                op = Profile.Create(f"Profile{n_made}")
+                op.Base = [(jm, g)]
+                op.Side = "Inside"
+                op.processPerimeter = True
+                op.processHoles = True
+                _apply_heights(op, spec, top + float(stock_top))
+                op.recompute()
+                op.setExpression("StepDown", None)
+                op.StepDown = float(fin.get("wall_step_down_mm") or (float(op.StartDepth.Value) - float(op.FinalDepth.Value)) or 1.0)
+                fops.append(op)
+        else:
+            for g in groups:
+                n_made += 1
+                fops.append(make(spec, k, g, n_made))
         made.append((spec, fops))
     default = list(job.Tools.Group)
     tcs = {}

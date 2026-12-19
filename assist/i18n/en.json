@@ -7995,5 +7995,9 @@
 "螺旋（放不下改斜线）": "Helix (ramp if it does not fit)",
 "进给高度：快速下到已铣料面上方再进给": "Feed height: rapid down to just above the machined material, then feed",
 "开放边铣出零件（外侧没有料的边往外扩一个刀半径）": "Machine out through open edges (edges with no material outside are extended by one tool radius)",
-"型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）": "Pocket, corner rest: open edges (no material above the floor outside) are extended by one tool radius so the tool machines out of the part (ADR-0277)"
+"型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）": "Pocket, corner rest: open edges (no material above the floor outside) are extended by one tool radius so the tool machines out of the part (ADR-0277)",
+"型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）": "Pocket: wall finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a final pass runs along the walls; 0 = no separate finishing, ADR-0283)",
+"型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）": "Pocket: floor finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a single final floor pass removes it; 0 = no separate finishing, ADR-0283)",
+"侧壁精修量 mm（与底面精修量都 > 0 时分开精修）": "Wall finishing stock, mm (separate finishing when both are > 0)",
+"底面精修量 mm（与侧壁精修量都 > 0 时分开精修）": "Floor finishing stock, mm (separate finishing when both are > 0)"
 }
