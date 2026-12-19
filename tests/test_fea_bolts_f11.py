@@ -80,13 +80,12 @@ def test_bolt_validation():
 
 
 def test_not_yet_fields_say_so():
-    with pytest.raises(S.StudyInvalid, match="还没实现"):
-        S.validate(_study(loads=[{"type": "face_temperature", "body": "A", "faces": [2], "temperature_c": 90}]))
+    """PR ③ 已放开温度；疲劳设置在 PR ④ 之前仍报“还没实现”"""
+    S.validate(_study(reference_temperature_c=25,
+                      loads=[{"type": "face_temperature", "body": "A", "faces": [2], "temperature_c": 90}]))
     with pytest.raises(S.StudyInvalid, match="还没实现"):
         S.validate(_study(fatigue={"loading": "fully_reversed", "cycles_required": 1e6, "surface_factor": 0.9,
                                    "size_factor": 0.9}))
-    with pytest.raises(S.StudyInvalid, match="参考温度"):
-        S.validate(_study(reference_temperature_c=25))
 
 
 # ---------- 求解器算例 ----------

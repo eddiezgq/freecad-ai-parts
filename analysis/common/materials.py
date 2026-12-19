@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import cache
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from kb.validation import errors
@@ -108,6 +109,24 @@ def strength_mpa(m: dict) -> tuple[float, str]:
         return m["ultimate_strength_mpa"], "抗拉强度"
     require(m, ["yield_strength_mpa"], "强度校核")
     return m["yield_strength_mpa"], "屈服强度"
+
+
+def table_points(m: dict, key: str) -> list[tuple[float, float]]:
+    """温度表里某项性能的（温度, 值）点，按温度排序；没有温度表或表里没有这一项 → []（细则-F11 决定 5，ADR-0281）"""
+    pts = [(float(r["temperature_c"]), float(r[key])) for r in m.get("temperature_table") or [] if key in r]
+    return sorted(pts)
+
+
+def at_temperature(m: dict, key: str, t_c: float) -> float | None:
+    """温度 t_c 下的性能：表内线性插值；超出表的温度区间 → None（不外推，判未知）。
+    表里没有这一项时：t_c 就是室温（≤ 20 ℃ 起的表首或没有表、t_c ≤ 20）用室温值，否则 None"""
+    pts = table_points(m, key)
+    if not pts:
+        return float(m[key]) if key in m and t_c <= 20.0 + 1e-9 else None
+    ts = [p[0] for p in pts]
+    if t_c < ts[0] - 1e-9 or t_c > ts[-1] + 1e-9:
+        return None
+    return float(np.interp(t_c, ts, [p[1] for p in pts]))
 
 
 POLYMER_NOTE = ("塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；"

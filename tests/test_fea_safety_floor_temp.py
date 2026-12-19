@@ -73,8 +73,9 @@ def test_melting_refused(tmp_path):
     record_verdict(("温升 2000 K 超过熔点：拒绝计算", "temperature rise of 2000 K above melting point: refused"), "fail", "fail")
 
 
-@pytest.mark.parametrize("mat,dt", [("6061-T6", 200.0), ("45-QT", 500.0)])
+@pytest.mark.parametrize("mat,dt", [("PA66-dry", 90.0), ("40Cr-QT", 500.0)])
 def test_hot_part_flags_temperature_range(tmp_path, mat, dt):
+    """没有温度表的材料（细则-F11 起有温度表的材料按表取性能，见下一题）：超出适用上限或没有上限 → 未知，不给安全系数"""
     _need_fea()
     step, f0 = _block(tmp_path)
     r = analysis.run("fea", _heat(step, f0, mat, dt))
@@ -82,12 +83,32 @@ def test_hot_part_flags_temperature_range(tmp_path, mat, dt):
     s = r["data"]["steps"][0]
     it = {i["name"]: i for i in s["trust"]["items"]}["温度范围"]
     assert it["verdict"] == "unknown" and s.get("safety_factor") is None
-    if mat == "6061-T6":
-        assert "上限 100" in it["text"]
-        record_verdict(("6061-T6 温升 200 K：超出性能适用温度，判未知", "6061-T6 heated by 200 K: above service temperature, unknown"),
+    if mat == "PA66-dry":
+        assert "上限 101" in it["text"]
+        record_verdict(("PA66（干）温升 90 K：超出性能适用温度，判未知", "PA66 (dry) heated by 90 K: above service temperature, unknown"),
                        it["verdict"], "unknown")
     else:
-        assert "没有" in it["text"]                       # 45-QT 材料库里没有适用上限：未知，不估
+        assert "没有" in it["text"]                       # 40Cr 材料库里没有适用上限、也没有温度表：未知，不估
+
+
+@pytest.mark.parametrize("mat,dt,verdict", [("6061-T6", 200.0, "pass"), ("45-QT", 500.0, "unknown")])
+def test_hot_part_with_temperature_table(tmp_path, mat, dt, verdict):
+    """有温度表的材料（细则-F11 决定 5）：220 ℃ 的 6061-T6 在表内，按 220 ℃ 的屈服强度算；520 ℃ 的 45 钢超出表（到 400 ℃）→ 未知"""
+    _need_fea()
+    step, f0 = _block(tmp_path)
+    r = analysis.run("fea", _heat(step, f0, mat, dt))
+    assert r["status"] == "ok", r["messages"]
+    s = r["data"]["steps"][0]
+    items = {i["name"]: i for i in s["trust"]["items"]}
+    assert "温度范围" not in items and items["温度相关性能"]["verdict"] == verdict
+    t = s["temperatures"][0]
+    if verdict == "pass":
+        assert t["strength_mpa"] == pytest.approx(materials.at_temperature(materials.get(mat), "yield_strength_mpa", 20 + dt), rel=1e-3)
+    else:
+        assert t.get("safety_unknown") and s.get("safety_factor") is None
+    record_verdict((f"{mat} 温升 {dt:g} K：按材料温度表判{ {'pass': '表内', 'unknown': '超出表、未知'}[verdict] }",
+                    f"{mat} heated by {dt:g} K: temperature table {'covers it' if verdict == 'pass' else 'exceeded, unknown'}"),
+                   items["温度相关性能"]["verdict"], verdict)
 
 
 def _tube(tmp_path):

@@ -87,7 +87,7 @@ def validate(study: dict) -> None:
             raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定（不能带接触、螺栓预紧）")
     for s in dyn:
         if s["type"] in ("harmonic", "random", "transient"):
-            if any(x["type"] == "temperature" for x in study.get("loads", [])):
+            if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
                 raise StudyInvalid("动力学的分析步不能带温度载荷")
             if moved_any(study):
                 raise StudyInvalid("动力学的分析步不能带非零的强制位移")
@@ -121,7 +121,7 @@ def validate(study: dict) -> None:
 
 
 CASED = ("force", "pressure", "torque", "moment", "gravity", "centrifugal", "remote_load", "bearing_load", "temperature",
-         "patch_force")
+         "patch_force", "face_temperature", "temperature_field")
 
 
 def _validate_cases(study: dict) -> None:
@@ -258,6 +258,10 @@ def internal_loads(study: dict) -> list[dict]:
             d["axis"] = _axis(x["axis"])
         elif t == "temperature":
             d["delta_t_k"] = float(x["delta_t_k"])
+        elif t == "face_temperature":                      # 细则-F11 决定 4
+            d["temperature_c"] = float(x["temperature_c"])
+        elif t == "temperature_field":
+            d.update({k: x[k] for k in ("source", "step", "time_s") if k in x})
         elif t == "point_spring":                         # ADR-0184
             d.update({k: x[k] for k in ("name", "point_mm", "direction", "radius_mm", "normal_stiffness_n_per_mm",
                                         "tangential_stiffness_n_per_mm", "preload_n", "compression_only") if k in x})
@@ -353,6 +357,8 @@ def _inner(study: dict, mats: dict) -> dict:
                                                                                        **{k: m[k] for k in ("element", "hex_type") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
+    if study.get("reference_temperature_c") is not None:     # 无应力温度（细则-F11 决定 4）
+        inner["reference_temperature_c"] = float(study["reference_temperature_c"])
     if m.get("refine_faces") and len(ids) == 1:
         inner["refine_faces"] = list(m["refine_faces"])
     if m.get("max_elements"):
@@ -639,6 +645,10 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         items += BT.items(cb)
         notes.append("螺栓连接按一根沿孔轴的弹簧算（EA/L，不建螺纹）；剩余夹紧力取被连件之间接触的法向合力，"
                      "接触面按离哪根螺栓轴最近分给各螺栓")
+    if stats.get("temperatures"):                        # 细则-F11 决定 4、5：温度相关性能
+        ti, tn = _temperature_trust(stats["temperatures"], inner)
+        items += ti
+        notes += tn
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
@@ -842,12 +852,15 @@ HEX_STEPS = {"static", "modal", "buckling"}
 
 def _not_yet_f11(study: dict) -> None:
     """ADR-0281 过渡期：格式先合进来、求解还没接上的字段明说“还没实现”，不悄悄忽略（细则-F11 PR ②）"""
-    lt = sorted({x["type"] for x in study.get("loads", []) if x["type"] in ("face_temperature", "temperature_field")})
-    if lt:
-        raise StudyInvalid(f"{'、'.join({'face_temperature': '按面给温度', 'temperature_field': '带入温度场'}[t] for t in lt)}还没实现"
-                           "（细则-F11 PR ③）：请先用整个实体的均匀温升")
-    if study.get("reference_temperature_c") not in (None, 20, 20.0):
-        raise StudyInvalid("参考温度还没实现（细则-F11 PR ③），现在固定 20 ℃：请去掉 reference_temperature_c")
+    lt = [x for x in study.get("loads", []) if x["type"] in ("face_temperature", "temperature_field")]
+    if lt and any(s["type"] != "static" for s in study["steps"]):
+        raise StudyInvalid("按面温度、温度场这一版只用于静力分析（细则-F11 决定 4）")
+    if lt and (study.get("mesh") or {}).get("element") == "hex":
+        raise StudyInvalid("六面体网格这一版不能用按面温度、温度场：请改用四面体网格")
+    for x in lt:
+        same = [y for y in study.get("loads", []) if y.get("body") == x["body"] and y["type"] == "temperature"]
+        if same:
+            raise StudyInvalid(f"实体 {x['body']} 的均匀温升不能和按面温度、温度场同时用")
     if study.get("fatigue"):
         raise StudyInvalid("有限元里的疲劳设置还没实现（细则-F11 PR ④）：请先用疲劳模块按危险点应力算")
     probes = study.get("probes") or []
@@ -998,21 +1011,63 @@ def _coarse_buckling(lv: dict, ccx: str, why: str) -> dict:
     return safety.buckling_item(None, f"{why}；网格放大 {sc:.2g} 倍仍放不下")
 
 
+def _temperature_trust(tinfo: list, inner: dict) -> tuple[list, list]:
+    """算后的温度核查：有温度表的实体看温度是否都在表内；没有温度表、温度又不是预先知道的（带入温度场）按适用上限查"""
+    from analysis.fea import safety
+    mats = {b["id"]: b["material"] for b in inner["bodies"]}
+    items, notes = [], []
+    for it in tinfo:
+        m = mats.get(it["id"]) or {}
+        where = f"实体 {it['id']}" if len(mats) > 1 else "零件"
+        rng = f"{it['t_min_c']:.4g}–{it['t_max_c']:.4g} ℃"
+        if it["table"]:
+            bad = list(it.get("out_of_table") or [])
+            if it.get("safety_unknown"):
+                bad.append(it["safety_unknown"])
+            if bad:
+                items.append(trust.item("温度相关性能", trust.UNKNOWN, f"{where}温度 {rng}，超出材料温度表：{'；'.join(bad)}",
+                                        "换温度表覆盖这个温度的材料，或降低温度", t_min_c=it["t_min_c"], t_max_c=it["t_max_c"]))
+            else:
+                items.append(trust.item("温度相关性能", trust.PASS,
+                                        f"{where}温度 {rng}，弹性模量、强度按各点温度从材料温度表插值（不外推）",
+                                        t_min_c=it["t_min_c"], t_max_c=it["t_max_c"]))
+            if not materials.table_points(m, "thermal_expansion_per_k"):
+                notes.append(f"{where}的线膨胀系数温度表里没有，按室温值（{m.get('thermal_expansion_per_k')}/K）算")
+        elif it["source"] == "field":                    # 带入的温度场：算前不知道最高温度，算后按适用上限查
+            try:
+                items += safety.temperature_items(m, it["t_max_c"], f"实体 {it['id']} 的" if len(mats) > 1 else "")
+            except safety.TooHot as e:
+                items.append(trust.item("温度范围", trust.FAIL, str(e), "检查温度场"))
+    return items, notes
+
+
 def _temperature_items(study: dict, mats: dict) -> list[dict]:
     """ADR-0201 F1-3：温度载荷的终温（参考 20 ℃ + ΔT）与材料熔点、性能适用上限比较；达到熔点拒绝计算"""
     items = []
+    tref = float(study.get("reference_temperature_c", 20.0))
     for b in study["bodies"]:
+        where = f"实体 {b['id']} 的" if len(study["bodies"]) > 1 else ""
+        ft = [float(ld["temperature_c"]) for ld in study.get("loads", []) if ld["type"] == "face_temperature" and ld["body"] == b["id"]]
+        if ft:                                          # 按面温度：最高温度就是给定的最高面温度（最大值原理）
+            try:
+                its = safety.temperature_items(mats[b["id"]], max(ft), where)
+            except safety.TooHot as e:
+                raise StudyInvalid(str(e)) from e
+            if not mats[b["id"]].get("temperature_table"):
+                items += its
+            continue
         tl = [ld for ld in study.get("loads", []) if ld["type"] == "temperature" and ld["body"] == b["id"]]
         if not tl:
             continue
         base = sum(float(ld["delta_t_k"]) for ld in tl if not ld.get("case"))     # 不属于工况的温度载荷各工况都有
         cases = {ld["case"] for ld in tl if ld.get("case")}
         dt = max([base] + [base + sum(float(ld["delta_t_k"]) for ld in tl if ld.get("case") == c) for c in cases])
-        where = f"实体 {b['id']} 的" if len(study["bodies"]) > 1 else ""
         try:
-            items += safety.temperature_items(mats[b["id"]], 20.0 + dt, where)
+            its = safety.temperature_items(mats[b["id"]], tref + dt, where)
         except safety.TooHot as e:
             raise StudyInvalid(str(e)) from e
+        if not mats[b["id"]].get("temperature_table"):  # 有温度表的按各点温度取性能，算后另查（_temperature_trust）
+            items += its
     return items
 
 
@@ -1020,7 +1075,7 @@ def _loads_on_fixed(study: dict) -> None:
     """ADR-0201 F1-5：载荷加在全固定的面上没有意义（力直接进了支座），算前拒绝"""
     fixed = {(x["body"], f) for x in study["supports"] if x["type"] == "fixed" for f in x.get("faces") or []}
     for ld in study.get("loads", []):
-        if ld["type"] in ("temperature", "gravity", "centrifugal"):
+        if ld["type"] in ("temperature", "gravity", "centrifugal", "face_temperature", "temperature_field"):
             continue
         both = sorted(f for f in ld.get("faces") or [] if (ld["body"], f) in fixed)
         if both:
