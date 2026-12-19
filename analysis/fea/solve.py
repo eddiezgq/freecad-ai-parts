@@ -24,6 +24,7 @@ import numpy as np
 
 from analysis.common import materials
 from analysis.common.solvers import ccx_version
+from analysis.fea import bolts as BT
 from analysis.fea import contact_diag as CD
 from analysis.fea import links as LK
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
@@ -1460,7 +1461,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         gnd = [g for B in Bs for g in B.get("ground", [])]          # 点弹簧的地节点（固定）
         w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(g, *pos) for g, _n, pos, _k in gnd)
         for L in links:                                            # 连接单元的两个辅助节点（相对平移、相对转角），放在连接点
-            w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]))
+            w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]) + ((L["adj"],) if L.get("adj") else ()))
+        lbolts = [L for L in links if L.get("adj")]                 # 螺栓连接（细则-F11）：调节节点
         eid = 0
         for k, B in enumerate(Bs, 1):
             B["eid0"] = eid
@@ -1514,7 +1516,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         for j, L in enumerate(links, 1):
             w.write("*EQUATION\n" + "\n".join(LK.equation_lines(L, L["dt"], L["dr"])) + "\n")
             for i, kk in enumerate(L["k"]):
-                if kk:
+                if kk and L.get("adj") and i == 2:                 # 螺栓的轴向弹簧：一端是相对轴向位移，另一端是调节节点
+                    eid += 1
+                    w.write(f"*ELEMENT, TYPE=SPRING2, ELSET=LK{j}_3\n{eid},{L['dt']},{L['adj']}\n"
+                            f"*SPRING, ELSET=LK{j}_3\n3,1\n{kk:.9e}\n")
+                elif kk:
                     eid += 1
                     node, dof = (L["dt"], i + 1) if i < 3 else (L["dr"], i - 2)
                     w.write(f"*ELEMENT, TYPE=SPRING1, ELSET=LK{j}_{i + 1}\n{eid},{node}\n"
@@ -1601,7 +1607,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         if links and not buckle:
             # 连接单元的辅助节点直接打印（.dat）：锁住方向的相对运动只有 1e-9 量级，乘罚刚度才是力；从 .frd 的节点位移（6 位有效数字）
             # 按方程重算会被舍入误差淹没（细则-F4 第七节偏差 2）
-            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"])})
+            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"], L.get("adj")) if n})
             out += "*NODE PRINT, NSET=LKAUX\nU\n"
         if bolts:
             out += "".join(f"*SECTION PRINT, SURFACE=BS{bl['k']}, NAME=SP{bl['k']}\nSOF\n" for bl in bolts)
@@ -1612,6 +1618,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                 w.write("FIX,1,3,0\n")
             if gnd:
                 w.write("GND,1,3,0\n")
+            w.writelines(f"{L['adj']},2,3,0\n" for L in lbolts)    # 调节节点只用第 1 个自由度
             for k, (_, _, _, dofs) in enumerate(cyl, 1):
                 w.writelines(f"CYL{k},{dof},{dof},0\n" for dof in dofs)
             for k, (_, _, _, dofs) in enumerate(rect, 1):
@@ -1623,23 +1630,27 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                 w.writelines(f"DSP{k},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
             w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
             return
-        if bolts:                                                  # 第一步：只加预紧
+        if bolts or lbolts:                                        # 第一步：只加预紧
             w.write(head)
             bcs()
-            w.write("*CLOAD\n" + "".join("{},1,{:.9g}\n".format(bl["ref"], -bl["force"]) for bl in bolts))
+            for k, (_, vals) in enumerate(dsp, 1):                 # 螺栓连接：拧紧时强制位移的方向先按 0 固定，第二步再给值
+                w.writelines(f"DSP{k},{dof},{dof},0\n" for dof in sorted(vals) if lbolts)
+            w.write("*CLOAD\n" + "".join("{},1,{:.9g}\n".format(bl["ref"], -bl["force"]) for bl in bolts)
+                    + "".join("{},1,{:.9g}\n".format(L["adj"], -L["bolt"]["preload_n"]) for L in lbolts))
             w.write(out + "*END STEP\n")
         w.write(head)
         bcs()
         for k, (_, vals) in enumerate(dsp, 1):
             w.writelines(f"DSP{k},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
-        if bolts:
-            w.write("*BOUNDARY, FIXED\n" + "".join("{},1\n".format(bl["ref"]) for bl in bolts))
+        if bolts or lbolts:
+            w.write("*BOUNDARY, FIXED\n" + "".join("{},1\n".format(bl["ref"]) for bl in bolts)
+                    + "".join("{},1\n".format(L["adj"]) for L in lbolts))
         forces = {}
         for B in Bs:
             for n, f in B["forces"].items():
                 forces[n] = forces.get(n, 0) + f
-        if forces or bolts:
-            w.write("*CLOAD{}\n".format(", OP=NEW" if bolts else ""))
+        if forces or bolts or lbolts:
+            w.write("*CLOAD{}\n".format(", OP=NEW" if bolts or lbolts else ""))
             for n, f in forces.items():
                 for d in range(3):
                     if abs(f[d]) > 0:
@@ -1999,7 +2010,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             b = dict(body)
             b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded
             b["connection_faces"] = [f for c in [*conns_in, *links_in] for side in ("a", "b") if c.get(side + "_body") == k
-                                     for f in c.get(side + "_faces") or []]
+                                     for f in c.get(side + "_faces") or []] + \
+                [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]]
             b["contact_faces"] = [f for c in conns_in if c["type"] == "contact" for side in ("a", "b")
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
@@ -2063,7 +2075,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             raise ValueError("模态与动力学只用于线性模型：不能带接触、螺栓预紧、弹塑性、大变形")
         if frequency and (any(B["delta_t"] for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
-        linear_static = not (frequency or buckle or contact or nonlin or bolts)
+        linear_static = not (frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
             return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
         solver, solver_note = pick_solver(n_nodes, linear_static)
@@ -2261,6 +2273,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 info["normal_n"] += float(np.dot(f, a))
             else:
                 info["tangential_n"] = info["tangential_n"] + f
+    link_f = {}                                            # 连接单元经约束方程给各节点的力（支承面上的节点，RF 里含这一份，算反力时扣掉）
     if links:                                              # 连接单元：给两组面的力并进“弹簧力”（接地的就是反力，两侧的互相抵消）
         stats["links"] = []
         for L in links:
@@ -2268,7 +2281,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             for n, f in res["nodal"].items():
                 cur = spring_r.setdefault(int(n), [0.0, 0.0, 0.0])
                 spring_r[int(n)] = [cur[i] + float(f[i]) for i in range(3)]
+                link_f[int(n)] = link_f.get(int(n), np.zeros(3)) + np.asarray(f, float)
             stats["links"].append(_link_stats(L, res))
+        lb = [L for L in links if L.get("adj")]
+        if lb:                                             # 螺栓连接（细则-F11）：预紧、工作力、剩余夹紧力、松脱与强度
+            clamps = _bolt_clamps(lb, conns, Bs, blocks.get("CONTACT") or {}, P)
+            stats.setdefault("bolts", [])
+            for L in lb:
+                stats["bolts"].append(_bolt_stats(L, LK.result(L, disp, aux), clamps[L["id"]]))
     for name, info in points.items():
         info["normal_n"] = round(info["normal_n"], 6)
         info["tangential_n"] = [round(float(x), 6) for x in info["tangential_n"]]
@@ -2285,12 +2305,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     slip_m = sum(_contact_couple(c, Bs, P, disp, blocks.get("CONTACT") or {}) for c in conns if c["type"] == "contact")
     # 大变形：平衡在变形后的位置上成立，力矩按变形后的位置算（节点力的方向 CalculiX 已按整体坐标给出，载荷方向不随转动）
     Pb = {n: np.asarray(p) + np.asarray(disp.get(n, [0, 0, 0])[:3]) for n, p in P.items()} if nlgeom else P
-    rf_c = _constrained_rf(sup_dofs, forc, ext)
+    rf_c = _constrained_rf(sup_dofs, forc, ext, link_f)
     stats["balance"] = _balance(ext, rf_c, Pb, springs=spring_r, slip_moment=slip_m)
     if body_f:
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
-    stats["probes"] = _probes(setup.get("probes") or [], P, disp, stress)
-    stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P)
+    prs = setup.get("probes") or []
+    stats["probes"] = _probes([p for p in prs if not p.get("section")], P, disp, stress) + \
+        _section_probes([p for p in prs if p.get("section")], Bs, forc, P)
+    stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P, link_f)
     secs = []
     for B in Bs:                                        # ADR-0249 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）
         for sec in B.get("sections") or []:
@@ -2330,7 +2352,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             stats.update(strength_mpa=worst["strength_mpa"], strength_kind=worst["strength_kind"], safety_factor=min(sfs),
                          safety_body=worst["id"])
     if bolts:
-        stats["bolts"] = []
+        stats.setdefault("bolts", [])
         for bl in bolts:
             sof = bolt_sof.get(f"BS{bl['k']}") or []
             final = float(np.dot(sof[-1], bl["dir"])) if sof else None          # 正为拉
@@ -2417,9 +2439,14 @@ def _links(Bs, links_in, off):
         if local & (set(wa) | set(wb or ())):
             raise ValueError(f"连接 {name} 的面和圆柱面支承 / 斜对称面共用节点（那些节点用局部坐标）：请把连接面和支承面分开")
         e = max(B["mat"]["elastic_modulus_mpa"] for B in (Ba, Bb) if B is not None)
+        if lk["type"] == "bolt":
+            lk = _bolt_link(lk, wa, wb, P, name)
         L = LK.build({**lk, "_area_mm2": sum(nodal_areas(ta, P).values())}, wa, wb, P, e)
         L.update(id=name, type=lk["type"], kind=lk.get("kind"), a_body=lk["a_body"], b_body=lk.get("b_body"), dt=off, dr=off + 1)
         off += 2
+        if lk["type"] == "bolt":                          # 调节节点（第一步加 −F0，第二步锁住），见 bolts.py
+            L.update(adj=off, bolt=lk["_bolt"])
+            off += 1
         for n, f in LK.preload(lk, wa, wb, P).items():
             owner = Ba if n in Ba["P"] else Bb
             owner["forces"][n] = owner["forces"].get(n, 0) + f
@@ -2427,6 +2454,65 @@ def _links(Bs, links_in, off):
             Ba["constrained"] = set(Ba["constrained"]) | set(wa)
         out.append(L)
     return out, off
+
+
+def _bolt_link(lk, wa, wb, P, name):
+    """螺栓 → 连接单元：孔轴、夹紧长度、刚度；连接点放在两组面形心连线的中点"""
+    ca = sum(w * np.asarray(P[n], float) for n, w in wa.items())
+    cb = sum(w * np.asarray(P[n], float) for n, w in wb.items())
+    d = ca - cb
+    if np.linalg.norm(d) < 1e-6:
+        raise ValueError(f"螺栓 {name} 的头部面和螺纹面形心重合，定不出孔轴：检查选的面")
+    z = d / np.linalg.norm(d)
+    bl = lk["_bolt"]
+    lc = float(bl.get("clamp_length_mm") or np.linalg.norm(d))
+    ktr, kro = BT.stiffness(bl["e_mpa"], bl["nu"], bl["stress_area_mm2"], lc)
+    out = dict(lk, _axis=z, _k_tr=ktr, _k_ro=kro, point_mm=list((ca + cb) / 2.0))
+    out["_bolt"] = {**bl, "clamp_length_mm": lc, "axial_stiffness_n_per_mm": ktr[2], "axis": z}
+    return out
+
+
+def _bolt_stats(L, res, clamp):
+    """一根螺栓（连接单元）的结果与核查"""
+    bl = L["bolt"]
+    f = -float(res["force_local"][2])                     # 连接给头部一侧的力沿 −z（拉近）= 螺栓拉力
+    out = {"id": L["id"], "kind": "connector", "preload_n": round(bl["preload_n"], 3), "force_n": round(f, 3),
+           "increment_n": round(f - bl["preload_n"], 3), "stress_area_mm2": round(bl["stress_area_mm2"], 4),
+           "clamp_length_mm": round(bl["clamp_length_mm"], 4), "axial_stiffness_n_per_mm": round(bl["axial_stiffness_n_per_mm"], 3),
+           "nominal_diameter_mm": bl["nominal_diameter_mm"], "point_mm": [round(float(x), 4) for x in L["point"]],
+           "axis": [round(float(x), 6) for x in bl["axis"]]}
+    for k in ("property_class", "tightening_torque_nm", "torque_coefficient"):
+        if bl.get(k) is not None:
+            out[k] = bl[k]
+    if clamp is not None:
+        out["residual_clamp_n"] = round(float(clamp), 3)
+    out["loosening"] = BT.loosening(out)
+    out["strength"] = BT.strength(out)
+    return out
+
+
+def _bolt_clamps(lbolts, conns, Bs, cont, P):
+    """各螺栓的剩余夹紧力：头部、螺纹两侧实体之间的接触对，接触面节点按离哪根螺栓轴最近分组，压力 × 节点面积求和。
+    两侧实体之间没有接触对 → None（绑定分不开，判不了松脱）"""
+    out = {L["id"]: None for L in lbolts}
+    for c in conns:
+        if c["type"] != "contact":
+            continue
+        mine = [L for L in lbolts if {L["a_body"], L["b_body"]} == {c["a_body"], c["b_body"]}]
+        if not mine:
+            continue
+        ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+        areas = nodal_areas(ta, P)
+        for L in mine:
+            out[L["id"]] = out[L["id"]] or 0.0
+        for n, a in areas.items():
+            v = cont.get(int(n))
+            p = float(v[3]) if v is not None and len(v) > 3 else 0.0
+            x = np.asarray(P[int(n)], float)
+            dist = [np.linalg.norm(np.cross(x - L["point"], L["bolt"]["axis"])) for L in mine]
+            L = mine[int(np.argmin(dist))]
+            out[L["id"]] += p * a
+    return out
 
 
 def _link_stats(L, res):
@@ -2553,9 +2639,11 @@ def _merge_quality(qs):
     return out
 
 
-def _constrained_rf(sup_dofs, forc, ext):
+def _constrained_rf(sup_dofs, forc, ext, mpc=None):
     """只留被约束的方向上的节点力（其余方向换成该节点上的外载，减去后为 0）。绑定的从面节点同时在对称面上时，
-    没被约束的方向上有约束方程传来的力，不是支承反力"""
+    没被约束的方向上有约束方程传来的力，不是支承反力。mpc：连接单元经约束方程加在节点上的力——连接面与支承面共用节点时
+    （螺栓的螺纹面就是固定面），RF 里含这一份，要扣掉才是支承反力（细则-F11）"""
+    mpc = mpc or {}
     dofs = {}
     for l, nodes, ds in sup_dofs:
         if l["type"] == "elastic_support":
@@ -2567,7 +2655,8 @@ def _constrained_rf(sup_dofs, forc, ext):
         if n not in forc:
             continue
         f = np.asarray(ext.get(n, np.zeros(3)), float)
-        out[n] = [forc[n][i] if i + 1 in ds else f[i] for i in range(3)]
+        g = mpc.get(n, np.zeros(3))
+        out[n] = [forc[n][i] - g[i] if i + 1 in ds else f[i] for i in range(3)]
     return out
 
 
@@ -2616,7 +2705,7 @@ def _balance(forces, reactions, P, springs=None, slip_moment=0.0):
                 "moment_error_raw_ratio": float(np.linalg.norm(M + MR) / scale_m)} if slip_moment else {})}
 
 
-def _support_reactions(sup_dofs, forc, ext, spring_r, P):
+def _support_reactions(sup_dofs, forc, ext, spring_r, P, mpc=None):
     """各支承的反力（整体坐标）与对原点的力矩。一个节点的某个方向被几个支承同时限制时，这个方向的反力算给先写的那个
     （例如拉杆端面的强制位移与侧面对称面共用的棱边节点：x 向反力归强制位移、y 向归对称面）"""
     owner = {}
@@ -2630,7 +2719,7 @@ def _support_reactions(sup_dofs, forc, ext, spring_r, P):
         if sup_dofs[i][0]["type"] == "elastic_support":
             v = spring_r.get(n, [0, 0, 0])[dof - 1]
         elif n in forc:
-            v = forc[n][dof - 1] - np.asarray(ext.get(n, np.zeros(3)), float)[dof - 1]
+            v = forc[n][dof - 1] - np.asarray(ext.get(n, np.zeros(3)), float)[dof - 1] - (mpc or {}).get(n, np.zeros(3))[dof - 1]
         else:
             continue
         e = np.zeros(3)
@@ -2659,6 +2748,28 @@ def _probes(probes, P, disp, stress):
                     "stress_mpa": dict(zip(("xx", "yy", "zz", "xy", "yz", "zx"), s6)),
                     "vm_mpa": round(float(von_mises(stress[n])), 6),
                     "u_mm": [round(float(x), 9) for x in disp.get(n, [0, 0, 0])[:3]]})
+    return out
+
+
+def _section_probes(probes, Bs, forc, P):
+    """截面合力探针（细则-F11 决定 3）：这组面上各节点的节点力（求解器的 RF，即单元内力在节点上的合力）之和，对面形心取矩。
+    节点只属于一个实体，所以和就是“另一侧（支承、连接、相邻零件）通过这组面作用在这个实体上的力”；固定面上就是支承反力，
+    与反力平衡核查同一套求和。没有加载荷的面上，节点力就是传过来的内力"""
+    out = []
+    for pr in probes:
+        B = Bs[pr["section"]["body"]]
+        tris = np.concatenate([B["conn"][f] for f in pr["section"]["faces"]])
+        areas = nodal_areas(tris, P)
+        tot = sum(areas.values())
+        c = sum(a * np.asarray(P[int(n)], float) for n, a in areas.items()) / tot
+        F, M = np.zeros(3), np.zeros(3)
+        for n in areas:
+            f = np.asarray(forc.get(int(n), [0, 0, 0])[:3], float)
+            F += f
+            M += np.cross(np.asarray(P[int(n)], float) - c, f)
+        out.append({"id": pr["id"], "kind": "section", "centroid_mm": [round(float(x), 4) for x in c], "area_mm2": round(float(tot), 4),
+                    "force_n": [round(float(x), 6) for x in F], "moment_nmm": [round(float(x), 4) for x in M],
+                    "nodes": len(areas)})
     return out
 
 
