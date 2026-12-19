@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -299,8 +299,12 @@ class FemRunCommand:
 
             used = [materials._table()[b["material"]] for b in study["bodies"] if b.get("material") in materials._table()]
             mat = [n.split("；出处：")[0] for n in materials.notes(used)]     # 强度依据与塑料提示；出处在报告里（细则-F6a）
+            from freecad_addon.fc import fem_results
+
+            st0 = next((s for s in res["data"].get("steps") or [] if s.get("mesh_quality")), None)
+            mesh = ("\n".join(fem_results.mesh_lines(st0)) + "\n" + T("（点“网格与坏单元”看详情）") + "\n") if st0 else ""
             _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
+                 + mesh + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 
@@ -418,6 +422,204 @@ class FemCurvesCommand:
         show_png(png, T("结果曲线"), _mw())
 
 
+class MeshPanel:
+    """网格与坏单元（细则-F5b 决定 3、4）：网格信息，坏单元 / 局部改直的单元逐个列出；点一行选中那个点、视图转过去"""
+
+    def __init__(self, analysis, result: dict):
+        from PySide import QtWidgets
+
+        from freecad_addon.fc import fem_results as FR
+
+        self.an, self.rows = analysis, []
+        self.form = QtWidgets.QWidget()
+        self.form.setWindowTitle(T("网格与坏单元"))
+        lay = QtWidgets.QVBoxLayout(self.form)
+        steps = [s for s in result.get("data", {}).get("steps") or [] if s.get("mesh_quality")]
+        doc = analysis.Document
+        for st in steps:
+            lab = QtWidgets.QLabel(T(f"分析步 {st['id']}") + "\n" + "\n".join(FR.mesh_lines(st)))
+            lab.setWordWrap(True)
+            lay.addWidget(lab)
+            for i, b in enumerate(FR.bad_list(st), 1):
+                self.rows.append((doc.getObject(f"{FR.MARK}_{st['id']}_{i}"), f"{i}. " + FR.bad_line(b)))
+        self.list = QtWidgets.QListWidget()
+        for _o, text in self.rows:
+            self.list.addItem(text)
+        if not self.rows:
+            self.list.addItem(T("没有坏单元，也没有局部改直的单元"))
+        self.list.currentRowChanged.connect(self.go)
+        lay.addWidget(self.list)
+
+    def go(self, i: int) -> bool:
+        """选中第 i 个标记点并把视图转过去（适应选中）"""
+        if not 0 <= i < len(self.rows) or self.rows[i][0] is None:
+            return False
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(self.rows[i][0])
+        try:
+            FreeCADGui.SendMsgToActiveView("ViewSelection")
+        except Exception as exc:  # noqa: BLE001 —— 没有三维视图（无界面测试）时只选中
+            FreeCAD.Console.PrintLog(f"ViewSelection: {exc}\n")
+        return True
+
+    def accept(self):
+        FreeCADGui.Control.closeDialog()
+        return True
+
+    def reject(self):
+        return self.accept()
+
+    def getStandardButtons(self):
+        return _close_button()
+
+
+def _close_button() -> int:
+    from PySide import QtWidgets
+
+    b = QtWidgets.QDialogButtonBox.Close              # PySide6（FreeCAD 1.1）里是枚举，int() 不认，取 .value
+    return int(getattr(b, "value", b))
+
+
+SURFACES = (("top", "上表面"), ("mid", "中面"), ("bottom", "下表面"))
+
+
+class ShellBeamPanel:
+    """壳与梁的结果（细则-F5b 决定 1、2）：壳“表面”三选一（上 / 中 / 下的最大 von Mises 与位置）；梁“沿轴线”轴力、剪力、扭矩、
+    弯矩随弧长（独立 Timoshenko 复核与 CalculiX 差 > 1 % 时写“未知”，不画）"""
+
+    def __init__(self, analysis, result: dict):
+        from PySide import QtGui, QtWidgets
+
+        from freecad_addon.fc import fem_curves as FC
+
+        self.an, self.surface, self.surface_info, self.axis_png, self.axis_note = analysis, {}, {}, {}, {}
+        self.form = QtWidgets.QWidget()
+        self.form.setWindowTitle(T("壳与梁结果"))
+        lay = QtWidgets.QVBoxLayout(self.form)
+        steps = (result.get("data") or {}).get("steps") or []
+        any_ = False
+        for st in steps:
+            sid = st.get("id")
+            if st.get("shell_layers"):
+                any_ = True
+                row = QtWidgets.QHBoxLayout()
+                row.addWidget(QtWidgets.QLabel(T(f"分析步 {sid}：表面")))
+                box = QtWidgets.QComboBox()
+                box.setObjectName(f"fapSurface_{sid}")
+                for k, name in SURFACES:
+                    box.addItem(T(name), k)
+                info = QtWidgets.QLabel("")
+                info.setWordWrap(True)
+                box.currentIndexChanged.connect(lambda _i, s=st, b=box, lab=info: lab.setText(self._surface_text(s, b.currentData())))
+                box.setCurrentIndex(max(0, box.findData(st["shell_layers"].get("max_surface", "top"))))
+                info.setText(self._surface_text(st, box.currentData()))
+                row.addWidget(box)
+                lay.addLayout(row)
+                lay.addWidget(info)
+                self.surface[sid], self.surface_info[sid] = box, info
+            if st.get("beam"):
+                any_ = True
+                lay.addWidget(QtWidgets.QLabel(T(f"分析步 {sid}：沿轴线（截面内力取自独立 Timoshenko 梁程序）")))
+                items, note = FC.axis_charts(st)
+                if note or not items:
+                    lab = QtWidgets.QLabel(note or T("没有梁的截面内力"))
+                    lab.setWordWrap(True)
+                    lay.addWidget(lab)
+                    self.axis_note[sid] = note
+                    continue
+                png = FC.draw(items, Path(analysis.FapWorkDir) / f"axis-{sid}.png")
+                self.axis_png[sid] = png
+                area = QtWidgets.QScrollArea()
+                lab = QtWidgets.QLabel()
+                pm = QtGui.QPixmap(str(png))
+                lab.setPixmap(pm.scaledToWidth(420) if pm.width() > 420 else pm)
+                area.setWidget(lab)
+                area.setMinimumHeight(360)
+                lay.addWidget(area)
+                big = QtWidgets.QPushButton(T("看大图"))
+                big.clicked.connect(lambda _c=False, p=png: _show_png(p))
+                lay.addWidget(big)
+        if not any_:
+            lay.addWidget(QtWidgets.QLabel(T("这次的结果没有壳或梁")))
+
+    @staticmethod
+    def _surface_text(st: dict, which: str) -> str:
+        from freecad_addon.fc import fem_curves as FC
+
+        r = FC.shell_surface(st, which)
+        if r is None:
+            return T("这一层没有读到应力")
+        at = ", ".join(f"{float(x):.4g}" for x in r["at_mm"] or [])
+        name = T(dict(SURFACES)[r["max_surface"]]) if r.get("max_surface") else "—"
+        return T(f"最大 von Mises {r['vm_max_mpa']:.4g} MPa，在 ({at}) mm；三层里最大的在{name}")
+
+    def accept(self):
+        FreeCADGui.Control.closeDialog()
+        return True
+
+    def reject(self):
+        return self.accept()
+
+    def getStandardButtons(self):
+        return _close_button()
+
+
+def _show_png(png):
+    from freecad_addon.gui.fea_panel import show_png
+
+    show_png(png, T("沿轴线"), _mw())
+
+
+class FemShellBeamCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_shellbeam.svg"), "MenuText": T("壳与梁结果"),
+                "ToolTip": T("壳：上 / 中 / 下表面的最大应力；梁：轴力、剪力、扭矩、弯矩沿轴线的曲线")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        global _LAST_SHELLBEAM_PANEL
+        an = _analysis()
+        rp = Path(an.FapWorkDir) / "result.json"
+        if not rp.is_file():
+            _say("壳与梁结果", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        _LAST_SHELLBEAM_PANEL = ShellBeamPanel(an, json.loads(rp.read_text(encoding="utf-8")))
+        FreeCADGui.Control.showDialog(_LAST_SHELLBEAM_PANEL)
+
+
+_LAST_SHELLBEAM_PANEL = None
+
+
+class FemMeshCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_mesh.svg"), "MenuText": T("网格与坏单元"),
+                "ToolTip": T("这次计算的网格：按壁厚放细、没按曲率加密的小特征、局部改直、坏单元在哪（点一行视图转过去）")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        global _LAST_MESH_PANEL
+        an = _analysis()
+        rp = Path(an.FapWorkDir) / "result.json"
+        if not rp.is_file():
+            _say("网格与坏单元", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        _LAST_MESH_PANEL = MeshPanel(an, json.loads(rp.read_text(encoding="utf-8")))
+        FreeCADGui.Control.showDialog(_LAST_MESH_PANEL)
+
+
+_LAST_MESH_PANEL = None
+
+
 class FemManipulator:
     """把三个按钮插到 FEM 工作台“运行求解器”前面（工具栏与菜单）；extra 只进菜单（问渠有限元版的热分析 · 疲劳）"""
 
@@ -437,6 +639,8 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
+    FreeCADGui.addCommand("FAP_FemMesh", FemMeshCommand())
+    FreeCADGui.addCommand("FAP_FemShellBeam", FemShellBeamCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):
         FreeCADGui._fap_fem_manipulator = FemManipulator(extra_menu)
         FreeCADGui.addWorkbenchManipulator(FreeCADGui._fap_fem_manipulator)

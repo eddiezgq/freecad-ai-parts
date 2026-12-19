@@ -877,6 +877,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
               "那里的单元尺寸不超过壁厚的三倍。")
         if q.get("straightened"):
             p(f"升二阶后太扭曲、只把边改直的单元：{L.num('result', qb + '/straightened')} 个，其余单元保持曲边。")
+            if q.get("straightened_at"):                    # 细则-F5b 决定 3：位置与界面“网格与坏单元”面板同一张单
+                table(["只改直边的单元（形心，mm）"], [[L.vec("result", f"{qb}/straightened_at/{k}")]
+                                               for k in range(min(5, len(q["straightened_at"])))])
         if q.get("coarse_face"):
             p(f"面 {L.num('result', qb + '/coarse_face/face')} 按曲率加密会让网格超限，没有细分：那里的应力只作参考。")
         if q.get("bad_elements"):

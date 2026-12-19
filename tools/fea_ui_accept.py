@@ -39,6 +39,7 @@ ROWS = ("4.3", "5.2", "5.5", "6.1", "7.5", "7.9", "7.10", "8.3", "9.1")
 ROWS_F6A = ("4.1",)              # 细则-F6a 第五节第 4 步（材料库）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F3 = ("8.1", "2.6")          # 细则-F3 第三节（估计、迭代法、停止；百万单元）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F5 = ("2.2",)                # 细则-F5 第三节“界面”（扫掠六面体）：只在 FAP_ACCEPT_ROWS 点名时跑
+ROWS_F5B = ("2.3", "2.4", "3.3", "3.4")   # 细则-F5b 第三节（按壁厚放细、坏单元、壳、梁）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对、轴承连接）：只在 FAP_ACCEPT_ROWS 点名时跑；
 #                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
 
@@ -317,7 +318,8 @@ def tie(doc, an, ref_a, ref_b):
 
 
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
-                mesh_size: float | None = None, links=None, mesh_element: str | None = None):
+                mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
+                sections: dict | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
     import FreeCADGui
 
@@ -357,6 +359,12 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.mesh_size.setText(f"{mesh_size:g}")
     if mesh_element:                                  # 细则-F5：单元选扫掠六面体
         p.mesh_element.setCurrentIndex(p.mesh_element.findData(mesh_element))
+    if shell_element:                                 # 细则-F5b：壳单元 S6 / S8R
+        p.shell_element.setCurrentIndex(p.shell_element.findData(shell_element))
+    for r in range(p.parts.rowCount()):               # 细则-F5b：梁的“截面”一栏（箱形、矩形方向）
+        name = p.parts.item(r, 0).data(256)
+        if sections and name in sections:
+            p.parts.item(r, 6).setText(sections[name])
     for lk in links or []:                            # 细则-F4：加连接——三维视图里选面、点“取选中的面”、写参数
         p._add_link({"kind": lk["kind"]})
         r = p.links.rowCount() - 1
@@ -598,6 +606,307 @@ def row_2_2():
               fact("结果网格是六面体", hexa > 0 and hexa == vols, f"六面体 {hexa} 个 / 体单元 {vols} 个"),
               fact("网格质量判据按六面体（长宽比）", (st[0].get("mesh_quality") or {}).get("element_kind") == "hex", "")]
     return row("2.2", "扫掠六面体（C3D20R）", checks, pngs)
+
+
+def mesh_panel(name: str):
+    """点“网格与坏单元”，返回面板和截图"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_commands
+
+    FreeCADGui.runCommand("FAP_FemMesh")
+    pump(0.8)
+    p = fem_commands._LAST_MESH_PANEL
+    png = shot(name, p.form if p else None)
+    return p, png
+
+
+def shellbeam_panel(name: str):
+    """点“壳与梁结果”，返回面板和截图"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_commands
+
+    FreeCADGui.runCommand("FAP_FemShellBeam")
+    pump(0.8)
+    p = fem_commands._LAST_SHELLBEAM_PANEL
+    png = shot(name, p.form if p else None)
+    return p, png
+
+
+def ss_plate(doc, an, a: float, t: float):
+    """Part 面 a × a + FEM“壳厚度”t，四边 z = 0（选边），x = 0 边挡 x、y = 0 边挡 y（平面内刚体运动）"""
+    import ObjectsFem
+    import Part
+
+    pl = doc.addObject("Part::Feature", "Plate")
+    pl.Shape = Part.makePlane(a, a)
+    doc.recompute()
+    g = ObjectsFem.makeElementGeometry2D(doc, t, "ShellThickness")
+    g.References = [(pl, "Face1")]
+    an.addObject(g)
+    e = {(round(x.CenterOfMass.x), round(x.CenterOfMass.y)): f"Edge{i + 1}" for i, x in enumerate(pl.Shape.Edges)}
+    h = round(a / 2)
+    displacement(doc, an, [(pl, tuple(e.values()))], z=0)
+    displacement(doc, an, [(pl, e[(0, h)])], x=0)
+    displacement(doc, an, [(pl, e[(h, 0)])], y=0)
+    return pl, e
+
+
+def sketch_beam(doc, an, length: float, section_type="Rectangular", w=60.0, h=40.0):
+    """草图画一条线（沿 x），FEM“梁截面”给矩形外廓（箱形在分析设置里填）；返回（草图，{x: 顶点名}）"""
+    import FreeCAD
+    import ObjectsFem
+    import Part
+
+    sk = doc.addObject("Sketcher::SketchObject", "Sketch")
+    sk.addGeometry(Part.LineSegment(FreeCAD.Vector(0, 0, 0), FreeCAD.Vector(length, 0, 0)))
+    doc.recompute()
+    g = ObjectsFem.makeElementGeometry1D(doc, name="BeamSection")
+    g.SectionType, g.RectWidth, g.RectHeight = section_type, f"{w} mm", f"{h} mm"
+    g.References = [(sk, "Edge1")]
+    an.addObject(g)
+    return sk, {round(v.X): f"Vertex{i + 1}" for i, v in enumerate(sk.Shape.Vertexes)}
+
+
+def row_3_3():
+    """壳（细则-F5b 决定 1）：Part 面 200 × 200 + 壳厚度 2（a/t = 100，45-QT），四边简支（选边）、均布压力 0.01 MPa，单元 S8R：
+    跨中挠度对 Kirchhoff 0.00406 q a⁴ / D（1 %）；“壳与梁结果”表面三选一——上、下表面最大应力相等（± σ，2 %），切换时数随着变。
+    同一块板改成 x = 200 边受压 1000 N（单向受压）、屈曲步：屈曲载荷对 4π²D/b² × b（2 %）"""
+    m = material("45-QT")
+    E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+    a, t, q = 200.0, 2.0, 0.01
+    D = E * t ** 3 / (12 * (1 - nu ** 2))
+    doc = new_doc("r33")
+    an = analysis(doc)
+    pl, _e = ss_plate(doc, an, a, t)
+    pressure(doc, an, [(pl, "Face1")], q)
+    pngs = [setup_panel(an, {"Plate": "45-QT"}, ["static|"], mesh_size=10.0, shell_element="S8R")]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    body = ((out["result"] or {}).get("setup") or {}).get("bodies", [{}])[0] if out["result"] else {}
+    p, png = shellbeam_panel("r33-surface")
+    pngs.append(png)
+    texts = {}
+    sid = st[0].get("id", "s1")
+    if p and sid in p.surface:
+        for k in ("top", "mid", "bottom"):
+            box_ = p.surface[sid]
+            box_.setCurrentIndex(box_.findData(k))
+            pump(0.2)
+            texts[k] = p.surface_info[sid].text()
+        pngs.append(shot("r33-surface-bottom", p.form))
+    lay = st[0].get("shell_layers") or {}
+    top, bot = lay.get("vm_top_max_mpa"), lay.get("vm_bottom_max_mpa")
+    checks = [fact("分析设置认成壳、S8R", body.get("kind") == "shell" and body.get("shell_element") == "S8R",
+                   json.dumps({k: body.get(k) for k in ("kind", "thickness_mm", "shell_element")}, ensure_ascii=False)),
+              check("跨中挠度（Kirchhoff）", st[0].get("u_max_mm"), 0.00406 * q * a ** 4 / D, 0.01, "mm"),
+              check("上、下表面最大应力（± σ）", bot, top, 0.02, "MPa") if top else fact("上、下表面最大应力", False, "没有读到"),
+              fact("表面三选一，切换时数随着变", len(texts) == 3 and texts["top"] != texts["mid"] and f"{top:.4g}" in texts["top"]
+                   and f"{bot:.4g}" in texts["bottom"], " | ".join(texts.values()))]
+    # 屈曲：同一块板单向受压
+    doc2 = new_doc("r33b")
+    an2 = analysis(doc2)
+    pl2, e2 = ss_plate(doc2, an2, a, t)
+    F_n = 1000.0
+    force(doc2, an2, [(pl2, e2[(round(a), round(a / 2))])], F_n, (-1, 0, 0), name="Compress")
+    pngs.append(setup_panel(an2, {"Plate": "45-QT"}, ["buckling|阶数=1"], mesh_size=10.0, shell_element="S8R"))
+    out2 = run(an2)
+    pngs.append(out2["box"]["png"])
+    st2 = ((out2["result"] or {}).get("data") or {}).get("steps") or [{}]
+    lf = (st2[0].get("load_factors") or [None])[0]
+    checks.append(check("屈曲载荷（4π²D/b² × b）", lf * F_n if lf else None, 4 * math.pi ** 2 * D / a ** 2 * a, 0.02, "N"))
+    return row("3.3", "壳：简支方板受压（S8R）与单向受压屈曲", checks, pngs)
+
+
+def row_3_4():
+    """梁（细则-F5b 决定 2）：草图画线 1000 mm + FEM“梁截面”，分析设置“截面”一栏填箱形 60 × 40 × 3、方向 0,1,0（45-QT）。
+    悬臂：起点固定（选点）、端部 −z 1000 N——端部挠度对 PL³/3EI + PL/(κGA)（1 %），“沿轴线”根部弯矩 PL、剪力 P（0.1 %）；
+    简支（起点 xyz、终点 yz，选点）受全长均布 2 N/mm——“沿轴线”跨中弯矩 wL²/8（1 %）；截面方向写成 1,0,0（与轴线平行）时算前报错"""
+    from analysis.fea import frame
+
+    m = material("45-QT")
+    E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+    L, P, w = 1000.0, 1000.0, 2.0
+    from freecad_addon.fc.fem_setup import format_section, parse_section
+
+    sec_text = format_section(parse_section("箱形; 宽=60; 高=40; 壁厚=3; 方向=0,1,0"))   # 按界面语言写（英文界面写 Box; Width=…）
+    doc = new_doc("r34")
+    an = analysis(doc)
+    sk, v = sketch_beam(doc, an, L)
+    fixed(doc, an, [(sk, v[0])])
+    force(doc, an, [(sk, v[round(L)])], P, (0, 0, -1))
+    pngs = [setup_panel(an, {"Sketch": "45-QT"}, ["static|"], mesh_size=20.0, sections={"Sketch": sec_text})]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    c = frame.section(parse_section(sec_text), nu)
+    G = E / (2 * (1 + nu))
+    ref = P * L ** 3 / (3 * E * c["Iy"]) + P * L / (c["kz"] * G * c["A"])
+    p, png = shellbeam_panel("r34-axis")
+    pngs.append(png)
+    sid = st[0].get("id", "s1")
+    axis_png = p.axis_png.get(sid) if p else None
+    if axis_png:
+        import shutil
+        shutil.copy(axis_png, OUT / "r34-axis-curves.png")
+        pngs.append("r34-axis-curves.png")
+    from freecad_addon.fc import fem_curves as FC
+    items, note = FC.axis_charts(st[0])
+    my = next((x for x in items if "My" in x["title"]), None)
+    vz = next((x for x in items if "Vz" in x["title"]), None)
+    root_m = max((abs(y) for y in my["y"]), default=None) if my else None
+    shear = vz["y"] if vz else []
+    checks = [check("端部挠度（Timoshenko）", st[0].get("u_max_mm"), ref, 0.01, "mm"),
+              fact("“沿轴线”画出（复核与 CalculiX 差 ≤ 1 %）", bool(axis_png) and note is None,
+                   note or f"复核差 {(st[0].get('beam') or {}).get('review_diff_ratio')}"),
+              check("沿轴线 根部弯矩", root_m, P * L, 0.001, "N·mm"),
+              fact("沿轴线 剪力处处为 P、同号（0.1 %）", bool(shear) and all(abs(y / shear[0] - 1) <= 0.001 and abs(abs(y) / P - 1) <= 0.001
+                                                                       for y in shear),
+                   f"{min(map(abs, shear)) if shear else None} – {max(map(abs, shear)) if shear else None} N")]
+    # 简支梁均布
+    doc2 = new_doc("r34b")
+    an2 = analysis(doc2)
+    sk2, v2 = sketch_beam(doc2, an2, L)
+    displacement(doc2, an2, [(sk2, v2[0])], x=0, y=0, z=0)
+    displacement(doc2, an2, [(sk2, v2[round(L)])], y=0, z=0)
+    force(doc2, an2, [(sk2, "Edge1")], w * L, (0, 0, -1), name="Load")
+    pngs.append(setup_panel(an2, {"Sketch": "45-QT"}, ["static|"], mesh_size=20.0, sections={"Sketch": sec_text}))
+    out2 = run(an2)
+    pngs.append(out2["box"]["png"])
+    st2 = ((out2["result"] or {}).get("data") or {}).get("steps") or [{}]
+    items2, _note2 = FC.axis_charts(st2[0])
+    my2 = next((x for x in items2 if "My" in x["title"]), None)
+    mid = None
+    if my2:
+        mid = max((abs(y) for x, y in zip(my2["x"], my2["y"], strict=True) if abs(x - L / 2) < 1e-6), default=None)
+    _p2, png2 = shellbeam_panel("r34b-axis")
+    pngs.append(png2)
+    checks.append(check("简支均布：跨中弯矩 wL²/8", mid, w * L * L / 8, 0.01, "N·mm"))
+    # 截面方向与轴线平行：算前报错
+    doc3 = new_doc("r34c")
+    an3 = analysis(doc3)
+    sk3, v3 = sketch_beam(doc3, an3, L)
+    fixed(doc3, an3, [(sk3, v3[0])])
+    force(doc3, an3, [(sk3, v3[round(L)])], P, (0, 0, -1))
+    pngs.append(setup_panel(an3, {"Sketch": "45-QT"}, ["static|"], mesh_size=20.0,
+                            sections={"Sketch": format_section(parse_section("箱形; 宽=60; 高=40; 壁厚=3; 方向=1,0,0"))}))
+    out3 = run(an3)
+    pngs.append(out3["box"]["png"])
+    txt = out3["box"]["text"]
+    checks.append(fact("截面方向平行轴线：算前报错", out3["result"] is None and ("平行" in txt or "parallel" in txt.lower()), txt[:200]))
+    return row("3.4", "梁：箱形悬臂、简支均布、截面方向检查", checks, pngs)
+
+
+def tube(doc, name, r_in, r_out, length):
+    import Part
+
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = Part.makeCylinder(r_out, length).cut(Part.makeCylinder(r_in, length))
+    doc.recompute()
+    return o
+
+
+def row_2_3():
+    """按壁厚放细（细则-F5b）：薄壁管 外半径 20、内半径 19、长 120（45-QT），z = 0 端面固定、内壁 5 MPa，“分析设置”网格尺寸手填 7.5 mm。
+    远离固定端（z = 90）的内壁径向位移对 Lamé 开口厚壁筒（平面应力）1 %；“网格与坏单元”面板写明按壁厚放细、没有改直"""
+    m = material("45-QT")
+    a, b, p_mpa = 19.0, 20.0, 5.0
+    doc = new_doc("r23")
+    tb = tube(doc, "Tube", a, b, 120.0)
+    an = analysis(doc)
+    fixed(doc, an, [(tb, plane_at(tb, 2, 0.0))])
+    pressure(doc, an, [(tb, cyl(tb, a))], p_mpa)
+    pngs = [setup_panel(an, {"Tube": "45-QT"}, ["static|"], mesh_size=7.5)]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    E, nu = m["elastic_modulus_mpa"], m["poisson_ratio"]
+    ref = p_mpa * a * a / (E * (b * b - a * a)) * ((1 - nu) * a + (1 + nu) * b * b / a)
+    ro = result_object(doc)
+    ur = None
+    if ro:
+        import math
+        pts = [(q, d) for q, d in nodal(ro, "DisplacementVectors") if abs(q.z - 90) < 8 and abs(math.hypot(q.x, q.y) - a) < 1e-3]
+        ur = sum((d.x * q.x + d.y * q.y) / a for q, d in pts) / len(pts) if pts else None
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    mq = st[0].get("mesh_quality") or {}
+    p, png = mesh_panel("r23-mesh")
+    pngs.append(png)
+    from PySide import QtWidgets
+    text = p.form.findChildren(QtWidgets.QLabel)[0].text() if p else ""
+    checks = [check("内壁径向位移（z = 90，界面结果）", ur, ref, 0.01, "mm"),
+              fact("按壁厚放细（结果）", bool(mq.get("thin_wall")) and mq["thin_wall"]["min_mm"] < 1.05, json.dumps(mq.get("thin_wall"))),
+              fact("没有翻转、没有改直", mq.get("inverted") == 0 and mq.get("straightened") == 0 and not mq.get("straight_sided"),
+                   f"翻转 {mq.get('inverted')}，改直 {mq.get('straightened')}"),
+              fact("面板写明按壁厚放细", "按壁厚放细" in text or "Refined by wall thickness" in text, text[:300])]
+    return row("2.3", "按壁厚放细（薄壁管内压）", checks, pngs)
+
+
+def row_2_4():
+    """坏单元标出来（细则-F5b）：带孔板 100 × 40 × 5、孔 Ø16（45-QT），一端固定、另一端拉 2000 N。
+    网格本身很好，同单元测试一样临时把“坏”的门槛抬到缩放雅可比 < 0.9（这块板最差的单元约 0.80），让一批单元被当成坏单元来改直——验的是标出来的这条路：
+    模型树“坏单元”组有点、点的位置在零件里、面板逐个列出、点一行选中那个点"""
+    import FreeCAD
+    import FreeCADGui
+    import Part
+
+    from analysis.fea import solve
+
+    old = solve.SJ_BAD
+    solve.SJ_BAD = 0.9
+    try:
+        doc = new_doc("r24")
+        pl = doc.addObject("Part::Feature", "Plate")
+        pl.Shape = Part.makeBox(100, 40, 5).cut(Part.makeCylinder(8, 5, FreeCAD.Vector(50, 20, 0)))
+        doc.recompute()
+        an = analysis(doc)
+        fixed(doc, an, [(pl, plane_at(pl, 0, 0.0))])
+        force(doc, an, [(pl, plane_at(pl, 0, 100.0))], 2000.0, (1, 0, 0))
+        pngs = [setup_panel(an, {"Plate": "45-QT"}, ["static|"], mesh_size=6.0)]
+        out = run(an)
+    finally:
+        solve.SJ_BAD = old
+    pngs.append(out["box"]["png"])
+    groups = [o for o in doc.Objects if o.Name.startswith("FapBad_") and o.TypeId == "App::DocumentObjectGroup"]
+    pts = [o for g in groups for o in g.Group if o.TypeId == "Part::Vertex"]
+    inside = [o for o in pts if pl.Shape.isInside(FreeCAD.Vector(o.X, o.Y, o.Z), 1e-3, True)]
+    p, png = mesh_panel("r24-mesh")
+    ok_go = bool(p) and p.list.count() == len(pts) and p.go(0) and FreeCADGui.Selection.getSelection()[:1] == pts[:1]
+    v = FreeCADGui.activeDocument().activeView()
+    v.viewIsometric()
+    for o in doc.Objects:                              # 只看零件和标记点（分析本身是组，藏了它会连标记点一起藏）
+        if o.TypeId.startswith("Fem::") and not o.TypeId.startswith("Fem::FemAnalysis") and getattr(o, "ViewObject", None):
+            o.ViewObject.Visibility = False
+    pl.ViewObject.Transparency = 70
+    v.fitAll()
+    pngs += [png, shot("r24-markers")]
+    st = ((out["result"] or {}).get("data") or {}).get("steps") or [{}]
+    mq = st[0].get("mesh_quality") or {}
+    near = [o for o in pts if abs(math.hypot(o.X.Value - 50.0, o.Y.Value - 20.0) - 8.0) <= 6.0]    # 孔 Ø16，中心 (50, 20)：离孔壁 6 mm 以内
+    rep_rows = rep_err = None
+    try:                                               # 报告里同一张单（细则-F5b 三：报告有同样的列表）
+        from docx import Document
+
+        from assist import fea_report
+        wd = Path(an.FapWorkDir)
+        rp = fea_report.build(json.loads((wd / "study.json").read_text(encoding="utf-8")), out["result"],
+                              wd / "r24-report.docx", base_dir=wd, study_path=wd / "study.json")
+        head = "只改直边的单元（形心，mm）"
+        rep_rows = sum(len(t.rows) - 1 for t in Document(str(rp["docx"])).tables if t.rows and t.rows[0].cells[0].text.strip() == head)
+    except Exception as e:                             # noqa: BLE001 — 出不了报告就判这一条没过，原因写进 detail
+        rep_err = f"{type(e).__name__}: {e}"
+    checks = [fact("模型树有“坏单元”组、点数与结果一致", bool(groups) and len(pts) == len(mq.get("bad_elements") or []) + len(mq.get("straightened_at") or []),
+                   f"组 {len(groups)} 个，点 {len(pts)} 个"),
+              fact("标记点都在零件里", bool(pts) and len(inside) == len(pts), f"{len(inside)} / {len(pts)}"),
+              fact("标记点在视图里画得出来（有形状、可见）", bool(pts) and all(len(o.Shape.Vertexes) == 1 and o.ViewObject.Visibility for o in pts),
+                   f"有形状 {sum(len(o.Shape.Vertexes) == 1 for o in pts)}，可见 {sum(bool(o.ViewObject.Visibility) for o in pts)}"),
+              fact("标记点在孔边（离孔壁 6 mm 以内）", bool(pts) and len(near) == len(pts), f"{len(near)} / {len(pts)}"),
+              fact("面板逐个列出，点一行选中那个点", ok_go, ""),
+              fact("报告有同样的列表（前 5 个）", rep_rows == min(5, len(mq.get("straightened_at") or [])) and rep_rows > 0,
+                   rep_err or f"报告 {rep_rows} 行"),
+              fact("结果对象写了网格信息", bool(result_object(doc)) and "FapMesh" in result_object(doc).PropertiesList, "")]
+    return row("2.4", "坏单元标出来（带孔板）", checks, pngs)
 
 
 def row_4_1():
@@ -1259,7 +1568,8 @@ def row_2_6():
 
 
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2}
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
+         "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4}
 
 
 def _close_leftovers(mw) -> None:
@@ -1319,7 +1629,7 @@ def main() -> int:
             FreeCAD.closeDocument(name)
         _close_leftovers(mw)
     bad = [r["row"] for r in rows if r["verdict"] != "pass"]
-    print("没过：" + "、".join(bad) if bad else "九行全过", flush=True)
+    print("没过：" + "、".join(bad) if bad else "全过", flush=True)
     return 1 if bad else 0
 
 

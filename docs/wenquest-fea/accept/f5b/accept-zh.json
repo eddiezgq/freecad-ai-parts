@@ -1,0 +1,269 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-16 20:08:59",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "96e562496253d5dc2c3c4a17a3e0c918c24f1d6b"
+ },
+ "rows": [
+  {
+   "row": "2.3",
+   "title": "按壁厚放细（薄壁管内压）",
+   "checks": [
+    {
+     "name": "内壁径向位移（z = 90，界面结果）",
+     "computed": 0.008963,
+     "reference": 0.008963,
+     "tol": 0.01,
+     "rel": true,
+     "error": 6e-06,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "按壁厚放细（结果）",
+     "ok": true,
+     "detail": "{\"min_mm\": 0.7312, \"at_mm\": [-8.032, 17.98, 16.01], \"points\": 1304}"
+    },
+    {
+     "name": "没有翻转、没有改直",
+     "ok": true,
+     "detail": "翻转 0，改直 0"
+    },
+    {
+     "name": "面板写明按壁厚放细",
+     "ok": true,
+     "detail": "分析步 s1\n单元 23502 个，网格尺寸 7.5 mm\n按壁厚放细：最薄处 0.7312 mm，在 (-8.032, 17.98, 16.01) mm，单元不超过局部壁厚的 3 倍\n坏单元 0 个"
+    }
+   ],
+   "screenshots": [
+    "panel-r23.png",
+    "box-01.png",
+    "r23-mesh.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 91.5
+  },
+  {
+   "row": "2.4",
+   "title": "坏单元标出来（带孔板）",
+   "checks": [
+    {
+     "name": "模型树有“坏单元”组、点数与结果一致",
+     "ok": true,
+     "detail": "组 1 个，点 14 个"
+    },
+    {
+     "name": "标记点都在零件里",
+     "ok": true,
+     "detail": "14 / 14"
+    },
+    {
+     "name": "标记点在视图里画得出来（有形状、可见）",
+     "ok": true,
+     "detail": "有形状 14，可见 14"
+    },
+    {
+     "name": "标记点在孔边（离孔壁 6 mm 以内）",
+     "ok": true,
+     "detail": "14 / 14"
+    },
+    {
+     "name": "面板逐个列出，点一行选中那个点",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "报告有同样的列表（前 5 个）",
+     "ok": true,
+     "detail": "报告 5 行"
+    },
+    {
+     "name": "结果对象写了网格信息",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r24.png",
+    "box-03.png",
+    "r24-mesh.png",
+    "r24-markers.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 38.0
+  },
+  {
+   "row": "3.3",
+   "title": "壳：简支方板受压（S8R）与单向受压屈曲",
+   "checks": [
+    {
+     "name": "分析设置认成壳、S8R",
+     "ok": true,
+     "detail": "{\"kind\": \"shell\", \"thickness_mm\": 2.0, \"shell_element\": \"S8R\"}"
+    },
+    {
+     "name": "跨中挠度（Kirchhoff）",
+     "computed": 0.425719,
+     "reference": 0.42224,
+     "tol": 0.01,
+     "rel": true,
+     "error": 0.008239,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "上、下表面最大应力（± σ）",
+     "computed": 41.1527,
+     "reference": 41.1527,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.0,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "表面三选一，切换时数随着变",
+     "ok": true,
+     "detail": "最大 von Mises 41.15 MPa，在 (3.774, 3.774, 1) mm；三层里最大的在上表面 | 最大 von Mises 10.99 MPa，在 (0, 196.2, 0) mm；三层里最大的在上表面 | 最大 von Mises 41.15 MPa，在 (3.774, 3.774, -1) mm；三层里最大的在上表面"
+    },
+    {
+     "name": "屈曲载荷（4π²D/b² × b）",
+     "computed": 30109.25,
+     "reference": 30368.013542,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.008521,
+     "unit": "N",
+     "ok": true
+    }
+   ],
+   "screenshots": [
+    "panel-r33.png",
+    "box-01.png",
+    "r33-surface.png",
+    "r33-surface-bottom.png",
+    "panel-r33b.png",
+    "box-03.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 33.0
+  },
+  {
+   "row": "3.4",
+   "title": "梁：箱形悬臂、简支均布、截面方向检查",
+   "checks": [
+    {
+     "name": "端部挠度（Timoshenko）",
+     "computed": 11.145203,
+     "reference": 11.150465,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.000472,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "“沿轴线”画出（复核与 CalculiX 差 ≤ 1 %）",
+     "ok": true,
+     "detail": "复核差 0.000918"
+    },
+    {
+     "name": "沿轴线 根部弯矩",
+     "computed": 999999.9161,
+     "reference": 1000000.0,
+     "tol": 0.001,
+     "rel": true,
+     "error": -0.0,
+     "unit": "N·mm",
+     "ok": true
+    },
+    {
+     "name": "沿轴线 剪力处处为 P、同号（0.1 %）",
+     "ok": true,
+     "detail": "1000.0 – 1000.0 N"
+    },
+    {
+     "name": "简支均布：跨中弯矩 wL²/8",
+     "computed": 249999.9934,
+     "reference": 250000.0,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.0,
+     "unit": "N·mm",
+     "ok": true
+    },
+    {
+     "name": "截面方向平行轴线：算前报错",
+     "ok": true,
+     "detail": "没有算出：截面方向（orientation，宽度所沿的局部 1 轴）和梁轴线几乎平行（夹角 0.0°）：请改成和梁轴线垂直的方向，例如梁沿 x 时写 [0, 1, 0] 或 [0, 0, 1]"
+    }
+   ],
+   "screenshots": [
+    "panel-r34.png",
+    "box-04.png",
+    "r34-axis.png",
+    "r34-axis-curves.png",
+    "panel-r34b.png",
+    "box-06.png",
+    "r34b-axis.png",
+    "panel-r34c.png",
+    "box-08.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 25.4
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 23502 个，网格尺寸 7.5 mm\n按壁厚放细：最薄处 0.7312 mm，在 (-8.032, 17.98, 16.01) mm，单元不超过局部壁厚的 3 倍\n坏单元 0 个\n（点“网格与坏单元”看详情）\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "分析设置",
+   "text": "打不开：Active task dialog found",
+   "warn": true,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 18449 个，网格尺寸 6.0 mm\n局部改直 14 个单元（翻转或很扭曲的，其他单元保持曲边）\n坏单元 0 个\n（点“网格与坏单元”看详情）\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-03.png"
+  }
+ ],
+ "runs": [
+  {
+   "rows": [
+    "3.3",
+    "3.4"
+   ],
+   "meta": {
+    "date": "2026-12-16 22:23:06",
+    "freecad": "1.1.4",
+    "platform": "Windows-10-10.0.20348",
+    "ccx": "2.23",
+    "python": "3.11.14",
+    "code": "71394b17a2704984d0e21ecb39fb993917793f8b"
+   },
+   "run": "49918824919"
+  }
+ ]
+}

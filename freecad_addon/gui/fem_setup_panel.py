@@ -64,7 +64,8 @@ class SetupPanel:
         lay = QtWidgets.QVBoxLayout(self.form)
 
         lay.addWidget(_label("零件：材料取材料库（数值有出处）；弹塑性曲线要写出处"))
-        self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）", "曲线出处"])
+        self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）", "曲线出处", "类型",
+                             "截面（梁：箱形; 宽=; 高=; 壁厚=; 方向=x,y,z）"])
         for p in self.cur["parts"]:
             r = self.parts.rowCount()
             self.parts.insertRow(r)
@@ -80,7 +81,22 @@ class SetupPanel:
             self.parts.setItem(r, 3, QtWidgets.QTableWidgetItem(", ".join(f"{x['true_stress_mpa']:g}:{x['plastic_strain']:g}"
                                                                         for x in c.get("points") or [])))
             self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
+            kind = p.get("kind", "solid")                     # 细则-F5b：壳、梁由 FEM 的壳厚度 / 梁截面定，这里只显示
+            it = QtWidgets.QTableWidgetItem(T(S.KIND_NAMES[kind]))
+            it.setData(256, kind)
+            it.setFlags(it.flags() & ~_editable_flag())
+            self.parts.setItem(r, 5, it)
+            it = QtWidgets.QTableWidgetItem(p.get("section") or "")
+            if kind != "beam":
+                it.setFlags(it.flags() & ~_editable_flag())
+            it.setToolTip(T("只给梁填：箱形写 箱形; 宽=60; 高=40; 壁厚=3; 方向=0,1,0（四边壁厚相同）；矩形只写方向（宽度所沿的方向，"
+                            "与梁轴线垂直）；圆、管不用填。矩形、圆、管的尺寸在 FEM 的“梁截面”对象里改"))
+            self.parts.setItem(r, 6, it)
         self.parts.setColumnWidth(1, 260)                     # 材料名带类别前缀，默认列宽只露出“工程塑料”（细则-F6a 验收截图）
+        beams = [r for r in range(self.parts.rowCount()) if self.parts.item(r, 5).data(256) == "beam"]
+        if beams:                                             # 细则-F5b：有梁时把“截面”一栏拉宽并滚到眼前，不用人去找
+            self.parts.setColumnWidth(6, 320)
+            self.parts.scrollToItem(self.parts.item(beams[0], 6))
         lay.addWidget(self.parts)
 
         lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))
@@ -161,6 +177,15 @@ class SetupPanel:
         self.mesh_element.setToolTip(T("扫掠六面体只用于一个截面直线拉伸出来的零件（板、型材、轴段）；不能扫掠的照旧用四面体，"
                                         "结果里写明原因。六面体这一版接线性静力、模态、屈曲"))
         row.addWidget(self.mesh_element)
+        row.addWidget(_label("壳单元："))
+        self.shell_element = QtWidgets.QComboBox()            # 细则-F5b 决定 1：壳可选 S8R
+        self.shell_element.setObjectName("fapShellElement")
+        for k, v in S.SHELL_ELEMENTS.items():
+            self.shell_element.addItem(T(v), k)
+        self.shell_element.setCurrentIndex(max(0, self.shell_element.findData(self.cur.get("shell_element", "S6"))))
+        self.shell_element.setToolTip(T("只用于壳：S8R 四边形在规则的板上更准，结果分上、中、下三层表面"))
+        self.shell_element.setEnabled(any(p.get("kind") == "shell" for p in self.cur["parts"]))
+        row.addWidget(self.shell_element)
         lay.addLayout(row)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
@@ -263,6 +288,8 @@ class SetupPanel:
                     except ValueError:
                         raise S.SetupError(f"曲线点“{pair}”要写成 应力:塑性应变") from None
                 p["curve"] = {"points": pts, "source": _text(self.parts, r, 4)}
+            if self.parts.item(r, 5) is not None and self.parts.item(r, 5).data(256) == "beam":
+                p["section"] = S.parse_section(_text(self.parts, r, 6))
             parts.append(p)
         cases = [{"id": _text(self.cases, r, 0), **({"name": _text(self.cases, r, 1)} if _text(self.cases, r, 1) else {}),
                   "kind": self.cases.cellWidget(r, 2).currentData()} for r in range(self.cases.rowCount()) if _text(self.cases, r, 0)]
@@ -297,7 +324,8 @@ class SetupPanel:
         except ValueError:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
-                "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData()}
+                "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
+                **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
         try:
