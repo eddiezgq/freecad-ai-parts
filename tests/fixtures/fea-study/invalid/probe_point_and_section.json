@@ -1,0 +1,86 @@
+{
+ "why": "探针点和截面只能二选一",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "bolt_preload_f11",
+  "bodies": [
+   {
+    "id": "b1",
+    "step_path": "flange.step",
+    "material": "6061-T6"
+   },
+   {
+    "id": "b2",
+    "step_path": "plate.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b2",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b1",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     1000
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s1",
+    "type": "static"
+   }
+  ],
+  "connections": [
+   {
+    "type": "bolt",
+    "id": "M8a",
+    "head": {
+     "body": "b1",
+     "faces": [
+      5
+     ]
+    },
+    "thread": {
+     "body": "b2",
+     "faces": [
+      7
+     ]
+    },
+    "nominal_diameter_mm": 8,
+    "material": "45-QT",
+    "preload_n": 15000,
+    "stress_area_mm2": 36.6
+   }
+  ],
+  "probes": [
+   {
+    "id": "p",
+    "point_mm": [
+     0,
+     0,
+     0
+    ],
+    "section": {
+     "body": "b1",
+     "faces": [
+      3
+     ]
+    }
+   }
+  ]
+ }
+}
