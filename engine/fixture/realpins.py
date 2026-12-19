@@ -622,7 +622,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
             st.findings.append(Finding(UNKNOWN, "定位点离面边的余量没给，取不了点"))
             return R._report(res, settings)
         big = max(prim, key=R._poly_area)
-        got = R.pick(big, 3, margin)
+        cov = R.flat_cover(big, [g.outline for g in R._press_faces(geom, press, big.normal)])   # 支承要盖住压紧面（ADR-0260 S5 第七步）
+        got = R.pick(big, 3, margin, None, cov, job.clamp_margin_mm or 0.0)
         if got is None:
             st.findings.append(Finding(FAIL, f"主基准面 {big.id} 上放不下 3 个离边 ≥ {margin:g} mm 的点"))
             return R._report(res, settings)
@@ -1047,6 +1048,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                     "aux": list(aux),
                     "pushes": [(c[0], c[1], c[2], c[3], c[4]) for c in pushes]}
     res.hints += R._force_hint(rest.get("F3"), settings, cond, False, False)
+    res.force_gap = R.force_gap(rest.get("F3"), settings)
     if settings.cases:
         res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t]
     pts = []

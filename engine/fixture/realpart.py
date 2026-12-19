@@ -30,6 +30,7 @@ from engine.fixture import dfmf as DF
 from engine.fixture import family as FM
 from engine.fixture import gap as G
 from engine.fixture import plan as P
+from engine.fixture import zone2d as Z
 from engine.partreq.faces import ModelFace, find
 from engine.result import FAIL, NA, PASS, UNKNOWN, WARN, CheckResult, Finding, worst
 from engine.workholding.faces import Face, _axes, _edge_distance, _inside, check_placement
@@ -154,6 +155,7 @@ class Result:
     illustrative: list[tuple[str, str]] = field(default_factory=list)  # 用了示意值的项（ADR-0218 S7）
     cases: tuple = ()                                                # F3 用的载荷工况（底板坐标；ADR-0218 S8 变形取最不利那一个）
     fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
+    force_gap: float | None = None                                   # 夹不住时夹紧力要放大到几倍（ADR-0260 S5 第七步自动加点用）
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
     deform_why: str = ""                                             # 变形可接受判不了的具体原因（ADR-0218 S9）
     shown: list[tuple[str, A.Box]] = field(default_factory=list)     # 不是元件柱的自研件包络（底板坐标，显示用；ADR-0218 S9 定位板、销）
@@ -230,9 +232,31 @@ def to_3d(face: Face, q) -> tuple[float, float, float]:
     return tuple(round(x, 6) + 0.0 for x in add(add(face.origin, scale(u, q[0])), scale(v, q[1])))
 
 
-def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, float, float]] | None:
-    """3 点：围成的三角形面积最大；2 点：沿 along（第二基准面上取第一基准面的面内方向）拉得最开、两点高低差最小；
-    1 点：离边最远。面上放不下返回 None"""
+def _press_faces(geom: Geometry, idx, n1) -> list[Face]:
+    """夹紧部位里和第一基准面相对（法向相反）的平面：压板从上往下压的面，取支承点时要盖住它（ADR-0260 S5 第七步）"""
+    out = []
+    for i in idx:
+        d = geom.faces[i]
+        if d.get("surface") == "plane" and "outline" in d and dot(tuple(d["normal"]), tuple(n1)) < -1 + 1e-4:
+            out.append(to_face(d))
+    return out
+
+
+COVER_TRIES = 2000     # 找盖得住压紧面的支承三角形时最多查面积最大的这么多个（凸包点多时 O(h³)，审查意见）
+
+
+def flat_cover(face: Face, polys) -> list[list[tuple[float, float]]]:
+    """压紧面的外轮廓投到面 face 的面内二维坐标（同 candidate_points），给取支承点时查盖不盖得住（ADR-0260 S5 第七步）"""
+    u, v = _axes(face.normal)
+    return [[(dot(tuple(p[k] - face.origin[k] for k in range(3)), u), dot(tuple(p[k] - face.origin[k] for k in range(3)), v))
+             for p in poly] for poly in polys]
+
+
+def pick(face: Face, n: int, margin: float, along=None, cover=None, cover_margin: float = 0.0
+         ) -> list[tuple[float, float, float]] | None:
+    """3 点：围成的三角形面积最大；给了 cover（压紧面投到本面的二维多边形）时，先在“向里缩 cover_margin 后盖得住某块压紧面”
+    的三角形里取面积最大的，没有这样的再不管 cover（ADR-0260 S5 第七步）；2 点：沿 along（第二基准面上取第一基准面的面内方向）
+    拉得最开、两点高低差最小；1 点：离边最远。面上放不下返回 None"""
     cand = candidate_points(face, margin)
     if len(cand) < n:
         return None
@@ -275,6 +299,13 @@ def pick(face: Face, n: int, margin: float, along=None) -> list[tuple[float, flo
     t = max(itertools.combinations(h, 3), key=area)
     if area(t) <= EPS:
         return None
+    if cover:
+        for c in sorted(itertools.combinations(h, 3), key=area, reverse=True)[:COVER_TRIES]:
+            if area(c) <= EPS:
+                break
+            if Z.covers(c, cover, cover_margin):
+                t = c
+                break
     return [to_3d(face, q) for q in t]
 
 
@@ -529,7 +560,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         dfm.findings.append(Finding(UNKNOWN, "库里没有能装在底板上的支承或侧面元件：查不了（缺什么见“库里的件够不够拼”）"))
         pitch = None
     else:
-        pl_ = DF.plan(datum_faces, margin, pitch, rs)
+        n1 = datum_faces[0].normal
+        kv = max(range(3), key=lambda k: abs(n1[k]))
+        ka, kb = [k for k in range(3) if k != kv]
+        cov = [[(q[ka], q[kb]) for q in f.outline] for f in _press_faces(geom, clamp_idx, n1)]
+        pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0)
         dfm.findings += [Finding(stt, msg) for stt, msg in pl_.findings]
         if pl_.points is None or pl_.reach is None:
             return _report(res, settings)
@@ -543,7 +578,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             n1 = datum_faces[0].normal
             along = (n1[1] * f.normal[2] - n1[2] * f.normal[1], n1[2] * f.normal[0] - n1[0] * f.normal[2],
                      n1[0] * f.normal[1] - n1[1] * f.normal[0])
-        pts = pick(f, DOF_POINTS[x["dof"]], margin, along)
+        cov = flat_cover(f, [g.outline for g in _press_faces(geom, clamp_idx, f.normal)]) if x["dof"] == 3 else None
+        pts = pick(f, DOF_POINTS[x["dof"]], margin, along, cov, job.clamp_margin_mm or 0.0)
         if pts is None:
             st.findings.append(Finding(FAIL, f"定位 {lid}：面 {f.id} 上放不下 {DOF_POINTS[x['dof']]} 个离边 ≥ {margin:g} mm 的点"))
             continue
@@ -861,6 +897,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
     screw = bool(presses) and all(c.parts[-1].elem.kind == "stop" for c in presses)   # 全是顶丝式：力矩放大才等于夹紧力放大
     capped = res.assembly.status == "ok" and any(p.elem.kind in A.WORK for c in res.assembly.columns for p in c.parts)
     res.hints += _force_hint(rest.get("F3"), settings, cond, screw, capped)
+    res.force_gap = force_gap(rest.get("F3"), settings, capped)
     if settings.cases:                                   # 示意值只在真算了 F3 时列
         res.illustrative = [(k, w) for k, w, *t in cond.illustrative if not t or (t[0] == "screw" and used)]
     from engine.workholding.contacts import Contact
@@ -908,20 +945,27 @@ def _screw_forces(comps: Mapping[str, Mapping], cond: Conditions) -> dict[str, M
     return out
 
 
-def _force_hint(f3, settings: P.Settings, cond: Conditions, screw: bool, capped: bool = False) -> list[str]:
-    """夹不住时反算（ADR-0218 S7）：载荷全都参与放大（没有重力这种不放大的项）时，F3 的平衡条件对“夹紧力 × α、载荷 × s”
-    是齐次的，s* 与夹紧力成正比——夹紧力放大到 K / s* 倍正好满足。给人迭代用：加大拧紧力矩、换大一号或加夹紧点"""
+def force_gap(f3, settings: P.Settings, capped: bool = False) -> float | None:
+    """夹不住时夹紧力要放大到几倍（ADR-0218 S7）：载荷全都参与放大（没有重力这种不放大的项）时，F3 的平衡条件对
+    “夹紧力 × α、载荷 × s”是齐次的，s* 与夹紧力成正比——夹紧力放大到 K / s* 倍正好满足。算不了返回 None"""
     if f3 is None or f3.status != FAIL or any(not ld.scaled for c in settings.cases for ld in c.loads) or capped:
-        return []                                   # 有不放大的载荷、或支承有承载上限（液压支撑）时不齐次，不反算
+        return None                                 # 有不放大的载荷、或支承有承载上限（液压支撑）时不齐次，不反算
     got = next((f.measured for f in f3.findings if f.status == FAIL and f.measured), None)
     need = settings.required_safety
     if settings.safety_factor is not None:                 # 与 F3 同口径：两样都给时取大的
         from engine.workholding.clamp_factors import safety_factor
         k = safety_factor(settings.safety_factor).value
         need = k if need is None or (k is not None and k > need) else need
-    if not got or not need:
+    if not got or not need or got <= 0:
+        return None
+    return need / got
+
+
+def _force_hint(f3, settings: P.Settings, cond: Conditions, screw: bool, capped: bool = False) -> list[str]:
+    """夹不住时反算（ADR-0218 S7）给人迭代用：加大拧紧力矩、换大一号或加夹紧点"""
+    a = force_gap(f3, settings, capped)
+    if a is None:
         return []
-    a = need / got
     out = f"反算：夹紧力要放大到 {a:.3g} 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）"
     if cond.side_torque_nm is not None and screw:
         out += (f"；顶丝式侧压件（自研侧压器、可调挡块的顶丝）推力与拧紧力矩成正比，力矩要从 {cond.side_torque_nm:g} 提到约 {cond.side_torque_nm * a:.3g} N·m"

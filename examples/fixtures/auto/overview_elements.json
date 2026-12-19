@@ -20,7 +20,7 @@
   "id": "fixture_element.fap-generated.cs-120x30x30-519ec2",
   "library": "真实底板 + 测试元件",
   "parts": 4,
-  "pieces": 6,
+  "pieces": 7,
   "used_by": "wqls_l、nist_ftc_06、nist_ftc_07、nist_ftc_08"
  },
  {
@@ -36,7 +36,7 @@
   "id": "fixture_element.fap-generated.cs-80x30x30-6db4f5",
   "library": "真实底板 + 测试元件",
   "parts": 3,
-  "pieces": 4,
+  "pieces": 9,
   "used_by": "wqls_l、nist_ftc_08、wq_bodyts"
  },
  {
@@ -94,14 +94,6 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "wq_gr302"
- },
- {
-  "element": "一面两销定位板（要做，自研）",
-  "id": "MADE-PIN-PLATE-38b3ecc4",
-  "library": "公开库真实件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "wq_takeuplever"
  },
  {
   "element": "一面两销定位板（要做，自研）",
@@ -169,6 +161,14 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-cebda308",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-d3a9f50f",
   "library": "公开库真实件",
   "parts": 1,
@@ -180,8 +180,16 @@
   "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49",
   "library": "公开库真实件",
   "parts": 1,
-  "pieces": 2,
+  "pieces": 4,
   "used_by": "nist_ftc_09"
+ },
+ {
+  "element": "csh-m12-105x40x30-a40-z14-0a6d529b03（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
  },
  {
   "element": "csh-m12-105x40x30-a40-z24-bce97fa12e（要做，自研）",
@@ -196,16 +204,8 @@
   "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
   "library": "公开库真实件",
   "parts": 1,
-  "pieces": 1,
+  "pieces": 3,
   "used_by": "wqls_l"
- },
- {
-  "element": "csh-m12-110x40x30-a45-z107.8-958de919c9（要做，自研）",
-  "id": "fixture_element.fap-design.csh-m12-110x40x30-a45-z107.8-958de919c9",
-  "library": "公开库真实件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "nist_ftc_06"
  },
  {
   "element": "csh-m12-110x40x30-a45-z12.99-b8cdd5646c（要做，自研）",
@@ -216,28 +216,52 @@
   "used_by": "nist_ftc_11"
  },
  {
+  "element": "csh-m12-110x40x30-a45-z14-7dc819b4ee（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
+ },
+ {
+  "element": "csh-m12-115x40x30-a50-z107.8-13d2f9982b（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_06"
+ },
+ {
+  "element": "csh-m12-120x40x35-a55-z14-89824f87a8（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "wq_takeuplever"
+ },
+ {
   "element": "csh-m12-120x40x35-a55-z72-6259cb2409（要做，自研）",
   "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
   "library": "公开库真实件",
   "parts": 1,
-  "pieces": 1,
+  "pieces": 3,
   "used_by": "wqls_l"
  },
  {
-  "element": "csh-m12-135x40x35-a70-z14-acd79f4a04（要做，自研）",
-  "id": "fixture_element.fap-design.csh-m12-135x40x35-a70-z14-acd79f4a04",
+  "element": "csh-m12-125x40x35-a60-z14-a0a22262d4（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4",
   "library": "公开库真实件",
   "parts": 1,
   "pieces": 1,
   "used_by": "wq_takeuplever"
  },
  {
-  "element": "csh-m12-140x40x35-a75-z14-63d987e565（要做，自研）",
-  "id": "fixture_element.fap-design.csh-m12-140x40x35-a75-z14-63d987e565",
+  "element": "csh-m12-145x40x35-a80-z107.8-a9ba204968（要做，自研）",
+  "id": "fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-a9ba204968",
   "library": "公开库真实件",
   "parts": 1,
   "pieces": 1,
-  "used_by": "wq_takeuplever"
+  "used_by": "nist_ftc_06"
  },
  {
   "element": "csh-m12-155x40x35-a90-z58.26-85dfa9dc54（要做，自研）",
@@ -278,14 +302,6 @@
   "parts": 1,
   "pieces": 2,
   "used_by": "wq_lowershaft"
- },
- {
-  "element": "csh-m12-190x40x40-a75-z107.8-2005909835（要做，自研）",
-  "id": "fixture_element.fap-design.csh-m12-190x40x40-a75-z107.8-2005909835",
-  "library": "公开库真实件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "nist_ftc_06"
  },
  {
   "element": "rb-m12-150x50x25-d9d310ae45（要做，自研）",
@@ -444,7 +460,7 @@
   "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-c69e602c49",
   "library": "真实底板 + 测试元件",
   "parts": 1,
-  "pieces": 2,
+  "pieces": 4,
   "used_by": "nist_ftc_09"
  },
  {
@@ -528,11 +544,19 @@
   "used_by": "wq_lowershaft"
  },
  {
+  "element": "lp-50x20x30-b7e813",
+  "id": "fixture_element.fap-generated.lp-50x20x30-b7e813",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 2,
+  "used_by": "nist_ftc_06"
+ },
+ {
   "element": "st-40x20x60-b7e813",
   "id": "fixture_element.fap-generated.st-40x20x60-b7e813",
   "library": "真实底板 + 测试元件",
   "parts": 1,
-  "pieces": 3,
+  "pieces": 1,
   "used_by": "nist_ftc_06"
  },
  {
