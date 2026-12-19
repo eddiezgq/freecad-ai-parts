@@ -1,4 +1,5 @@
 {
+"加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面": "The face carrying the moment is too narrow to transmit a moment in this direction: pick a wider face",
 "改过一次的输出仍不是合法的 JSON": "The output after one correction is still not valid JSON",
 "没有一项给全的载荷，先不做静力分析；载荷补全后再加": "No load is complete, so no static analysis yet; add it once the loads are complete",
 "程序调整：{}：{}": "Adjusted by the program: {}: {}",
