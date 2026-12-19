@@ -54,7 +54,8 @@ def describe(phi: np.ndarray, B: np.ndarray) -> tuple[list[str], float]:
 
 def _check_setup(inner: dict) -> dict | None:
     """把算例换成只带支承的粗网格模态。有接触、螺栓时不做（模态只用于线性模型）：返回 None"""
-    if any(c["type"] == "contact" for c in inner.get("connections") or []) or inner.get("bolts"):
+    if any(c["type"] == "contact" for c in inner.get("connections") or []) or inner.get("bolts") \
+            or any(lk["type"] == "bolt" for lk in inner.get("links") or []):
         return None
     lv = copy.deepcopy(inner)
     for b in lv["bodies"]:

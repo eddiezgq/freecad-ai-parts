@@ -98,6 +98,10 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapContact", "\n".join(contact_lines(st)))
         if st.get("links"):
             _prop(o, "FapLinks", "\n".join(link_lines(st)))
+        if st.get("bolts"):                              # 细则-F11 决定 2：每根螺栓的预紧、工作力、剩余夹紧力、松脱与强度
+            _prop(o, "FapBolts", "\n".join(bolt_lines(st)))
+        if any(p.get("kind") == "section" for p in st.get("probes") or []):
+            _prop(o, "FapSections", "\n".join(section_lines(st)))
         if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
             _prop(o, "FapMesh", "\n".join(mesh_lines(st)))
     else:
@@ -151,7 +155,7 @@ def contact_lines(st: dict) -> list[str]:
     return out
 
 
-LINK_ZH = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节"}
+LINK_ZH = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节", "bolt": "螺栓"}
 
 
 def link_lines(st: dict) -> list[str]:
@@ -165,6 +169,31 @@ def link_lines(st: dict) -> list[str]:
         out.append(T(f"{name} {k.get('id') or ''}{ground}：力 {v(k.get('force_n'))} N，力矩 {v(k.get('moment_nmm'))} N·mm（局部坐标）；"
                      f"相对位移 {v(k.get('relative_translation_mm'))} mm，相对转角 {v(k.get('relative_rotation_rad'))} rad"))
     return out
+
+
+def bolt_lines(st: dict) -> list[str]:
+    """螺栓（细则-F11 决定 2）：每根一行——预紧力、工作力、增量、剩余夹紧力、利用率，松脱与强度的判定"""
+    out = []
+    for b in st["bolts"]:
+        if b.get("kind") != "connector":                 # 建了螺栓实体的预紧截面
+            out.append(T(f"螺栓 {b.get('id') or ''}（预紧截面）：预紧力 {b.get('preload_n')} N，最终 {b.get('force_n')} N"))
+            continue
+        lo, sg = b.get("loosening") or {}, b.get("strength") or {}
+        clamp = f"{b['residual_clamp_n']:.4g} N" if b.get("residual_clamp_n") is not None else T("—（被连件绑定，判不了）")
+        u = sg.get("utilization", sg.get("utilization_axial"))
+        util = _pct(u) + (T("（只算轴向）") if "utilization" not in sg and u is not None else "")
+        out.append(T(f"螺栓 {b['id']}：预紧力 {b['preload_n']:.4g} N，工作力 {b['force_n']:.4g} N（增量 {b['increment_n']:.4g} N），"
+                     f"剩余夹紧力 {clamp}；保证应力利用率 {util}；"
+                     f"松脱{VERDICT.get(lo.get('verdict'), '未知')}，强度{VERDICT.get(sg.get('verdict'), '未知')}"))
+    return out
+
+
+def section_lines(st: dict) -> list[str]:
+    """截面合力探针（细则-F11 决定 3）：每个一行——合力、对面形心的合力矩"""
+    def v(x):
+        return "(" + ", ".join(f"{float(c):.4g}" for c in x) + ")"
+    return [T(f"截面 {p['id']}：合力 {v(p['force_n'])} N，对面形心的合力矩 {v(p['moment_nmm'])} N·mm")
+            for p in st.get("probes") or [] if p.get("kind") == "section"]
 
 
 # ---------------------------------------------------------------- 网格与坏单元（细则-F5b 决定 3、4）
