@@ -100,6 +100,8 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapLinks", "\n".join(link_lines(st)))
         if st.get("bolts"):                              # 细则-F11 决定 2：每根螺栓的预紧、工作力、剩余夹紧力、松脱与强度
             _prop(o, "FapBolts", "\n".join(bolt_lines(st)))
+        if st.get("temperatures"):                       # 细则-F11 决定 4、5：各实体温度范围与按温度强度的安全系数
+            _prop(o, "FapTemperatures", "\n".join(temperature_lines(st)))
         if any(p.get("kind") == "section" for p in st.get("probes") or []):
             _prop(o, "FapSections", "\n".join(section_lines(st)))
         if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
@@ -185,6 +187,21 @@ def bolt_lines(st: dict) -> list[str]:
         out.append(T(f"螺栓 {b['id']}：预紧力 {b['preload_n']:.4g} N，工作力 {b['force_n']:.4g} N（增量 {b['increment_n']:.4g} N），"
                      f"剩余夹紧力 {clamp}；保证应力利用率 {util}；"
                      f"松脱{VERDICT.get(lo.get('verdict'), '未知')}，强度{VERDICT.get(sg.get('verdict'), '未知')}"))
+    return out
+
+
+def temperature_lines(st: dict) -> list[str]:
+    """温度（细则-F11）：每个实体一行——来源、温度范围、按该点温度强度的安全系数"""
+    src = {"uniform": "均匀温升", "faces": "按面温度插值", "field": "热分析温度场"}
+    out = []
+    for t in st["temperatures"]:
+        if t.get("safety_unknown"):
+            sf = T("安全系数未知：") + T(t["safety_unknown"])
+        elif t.get("safety_factor") is not None:
+            sf = T(f"安全系数 {t['safety_factor']:.3g}（{t['at_temperature_c']:.4g} ℃ 处，强度 {t['strength_mpa']:.4g} MPa）")
+        else:
+            sf = T("材料没有温度表，按室温性能")
+        out.append(T(f"实体 {t['id']}：{src.get(t.get('source'), '—')}，{t['t_min_c']:.4g}–{t['t_max_c']:.4g} ℃；{sf}"))
     return out
 
 
