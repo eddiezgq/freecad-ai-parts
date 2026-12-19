@@ -7993,5 +7993,7 @@
 "螺旋 / 斜线角 °": "Helix / ramp angle °",
 "螺旋直径 mm（0 = 自动）": "Helix diameter mm (0 = auto)",
 "螺旋（放不下改斜线）": "Helix (ramp if it does not fit)",
-"进给高度：快速下到已铣料面上方再进给": "Feed height: rapid down to just above the machined material, then feed"
+"进给高度：快速下到已铣料面上方再进给": "Feed height: rapid down to just above the machined material, then feed",
+"开放边铣出零件（外侧没有料的边往外扩一个刀半径）": "Machine out through open edges (edges with no material outside are extended by one tool radius)",
+"型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）": "Pocket, corner rest: open edges (no material above the floor outside) are extended by one tool radius so the tool machines out of the part (ADR-0277)"
 }
