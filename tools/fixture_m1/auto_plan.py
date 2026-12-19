@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from dataclasses import replace
@@ -44,6 +45,8 @@ ILL = ROOT / "schema" / "rules" / "illustrative-cutting.json"
 def ae_of(t: dict, width: float | None) -> tuple[float, str]:
     """示意切宽（ADR-0260 S2a 表第 3 版）：min(刀径, 载荷面宽)；面宽不知道就取刀径（偏安全）。返回 (切宽, 来历)"""
     d, a = t["params"]["d_mm"]["value"], t["params"]["ae"]
+    if width is not None and not (math.isfinite(width) and width >= 1e-3):
+        width = None                                      # 外轮廓退化量出的面宽不可信：按不知道处理（审查意见）
     if a["value"] == "min_d_face_width" and width is not None and width < d:
         return round(width, 3), f"切宽取载荷面宽 {width:.4g} mm（比刀径 {d:g} 窄；{a['source']}）"
     why = "面宽不知道，取刀径（偏安全）" if a["value"] == "min_d_face_width" and width is None else a["source"]
@@ -77,6 +80,7 @@ def illustrative(part: str, mode: str, load_faces: list[int], width: float | Non
     else:
         cond["cutting"] = cut
     st, c = J.conditions({"conditions": cond})
+    c = replace(c, illustrative=(*c.illustrative, ("夹得住", ae_src)))   # 切宽来历（取面宽还是刀径）跟示意值列在一起（审查意见）
     if t["safety_factor"]["tier"] == "示意值":           # 安全系数档是假定的：和切削用量一样列在结论旁边（审查意见）
         txt = f"安全系数档 {json.dumps(sf, ensure_ascii=False)}（{t['safety_factor']['source']}）"
         c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))

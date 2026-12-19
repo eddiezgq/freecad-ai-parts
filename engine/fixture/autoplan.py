@@ -100,7 +100,9 @@ def _width(geom: Mapping, plane: Mapping) -> float | None:
     na = math.sqrt(sum(x * x for x in a))
     a = tuple(x / na for x in a)
     b = (n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0])
-    pts = [q for i in plane["faces"] for q in geom["faces"][i].get("outline", [])]
+    if any("outline" not in geom["faces"][i] for i in plane["faces"]):
+        return None                                       # 有面没有外轮廓：面宽会偏小（不安全），按不知道处理
+    pts = [q for i in plane["faces"] for q in geom["faces"][i]["outline"]]
     if not pts:
         return None
     pa = [sum(q[j] * a[j] for j in range(3)) for q in pts]
