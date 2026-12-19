@@ -191,7 +191,10 @@
           "type": "object",
           "properties": {
             "value": {
-              "const": "d"
+              "enum": [
+                "d",
+                "min_d_face_width"
+              ]
             },
             "tier": {
               "$ref": "#/$defs/tier"
