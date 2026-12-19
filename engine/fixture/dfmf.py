@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from engine.fixture import assemble as A
+from engine.fixture import zone2d as Z
 from engine.workholding.faces import Face, _axes, _edge_distance, _inside
 from engine.workholding.linalg import dot, sub
 
@@ -114,8 +115,9 @@ def _tri_area(a, b, c, ka, kb) -> float:
     return abs((b[ka] - a[ka]) * (c[kb] - a[kb]) - (c[ka] - a[ka]) * (b[kb] - a[kb])) / 2
 
 
-def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch: float):
-    """底面：网格点里围成三角形面积最大的三点；放不下三点返回 None"""
+def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch: float, cover=None, cover_margin: float = 0.0):
+    """底面：网格点里围成三角形面积最大的三点；放不下三点返回 None。给了 cover（压紧面投到 (ka, kb) 平面的多边形）时，
+    先在“向里缩 cover_margin 后盖得住某块压紧面”的三角形里取面积最大的，没有再不管 cover（ADR-0260 S5 第七步）"""
     plane = g.f.origin[g.kn]
     pts = []
     for x in g.grid(ka, off[0], pitch):
@@ -126,10 +128,19 @@ def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch
                 pts.append(_r(p))
     if len(pts) < 3:
         return None
-    best = max(itertools.combinations(_hull2(pts, ka, kb), 3), key=lambda t: _tri_area(*t, ka, kb), default=None)
+    hull = _hull2(pts, ka, kb)
+    best = max(itertools.combinations(hull, 3), key=lambda t: _tri_area(*t, ka, kb), default=None)
     if best is None or _tri_area(*best, ka, kb) <= EPS:
         return None
-    return list(best), _tri_area(*best, ka, kb)
+    hit = False
+    if cover:
+        for t in sorted(itertools.combinations(hull, 3), key=lambda t: _tri_area(*t, ka, kb), reverse=True)[:2000]:   # 同 realpart.COVER_TRIES
+            if _tri_area(*t, ka, kb) <= EPS:
+                break
+            if Z.covers([(q[ka], q[kb]) for q in t], cover, cover_margin):
+                best, hit = t, True
+                break
+    return list(best), _tri_area(*best, ka, kb), hit
 
 
 def _hull2(pts, ka, kb):
@@ -178,7 +189,7 @@ class Plan:
     findings: list[tuple[str, str]]                 # (状态, 说明)
 
 
-def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]) -> Plan:
+def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach], cover=None, cover_margin: float = 0.0) -> Plan:
     """faces：第一（底面，3 点）、第二（侧面，2 点，沿第一、第二基准面交线方向拉开）、第三（侧面，1 点）基准面。
     先按库里能顶到的侧面高度取点（底板从小到大、支承从低到高，第一个三个面都取得到点的为准）；取不到就按面内拉开最大
     取网格点，并判不通过、给出修改建议"""
@@ -200,7 +211,7 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
 
     bottoms = {}
     for off in offs:
-        got = bottom_points(geo[0], ka, kb, off, pitch)
+        got = bottom_points(geo[0], ka, kb, off, pitch, cover, cover_margin)
         if got:
             bottoms[off] = got
     if not bottoms:
@@ -221,14 +232,14 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
         if not h2 or not h3:
             continue
         best = None
-        for off, (bp, area) in bottoms.items():
+        for off, (bp, area, hit) in bottoms.items():
             s2 = _best_line(geo[1], 2, along2, coord(along2, off), pitch, kv, base, up, h2)
             if s2 is None:
                 continue
             s3 = _best_line(geo[2], 1, along3, coord(along3, off), pitch, kv, base, up, h3)
             if s3 is None:
                 continue
-            key = (area, abs(s2[1][0][along2] - s2[1][1][along2]))
+            key = (hit, area, abs(s2[1][0][along2] - s2[1][1][along2]))   # 盖得住压紧面的先（ADR-0260 S5 第七步）
             if best is None or key > best[0]:
                 best = (key, off, [bp, s2[1], s3[1]])
         if best is not None:
@@ -240,7 +251,7 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
                     f"（底板 {r.plate}，零件底面离底板 {r.z0:g} mm）")
             return Plan(pts, r, off, [("pass", grid), ("pass", high)])
     # 高度怎么取都够不到：按面内拉开最大取网格点，判不通过、给建议
-    off, (bp, _) = max(bottoms.items(), key=lambda kv_: kv_[1][1])
+    off, (bp, _, _) = max(bottoms.items(), key=lambda kv_: (kv_[1][2], kv_[1][1]))
     pts = [bp]
     out = []
     for g, n, along, name in ((geo[1], 2, along2, "第二"), (geo[2], 1, along3, "第三")):

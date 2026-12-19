@@ -20,6 +20,15 @@ WORD = {"pass": "通过", "fail": "不通过", "unknown": "判不了", None: "�
 LIB = {"test": "真实底板 + 测试元件", "real": "公开库真实件"}
 
 
+def _hold_text(h: dict, status) -> str:
+    """夹得住：有示意标签用标签（ADR-0260 S2a）；F3 示意通过但别的项判不了时注明"""
+    lab = h.get("label")
+    if not lab:
+        return WORD.get(status, status)
+    note = h.get("label_note") or ("另有判不了的项" if status == "unknown" else "")
+    return lab + (f"（{note}）" if note else "")
+
+
 def _first(items: dict, key: str) -> str:
     it = items.get(key) or {}
     for lvl in ("fail", "unknown"):
@@ -58,7 +67,7 @@ def build() -> tuple[list[dict], list[dict]]:
         parts.append({"part": r["part"], "class": d["code"]["shape_name"], "family": d["code"]["family"],
                       "preferred": d["code"].get("preferred") or "", "mode": d["auto"].get("mode") or "",
                       "scheme": d["auto"].get("scheme_family") if d["auto"].get("scheme_used") else "",
-                      "fit": WORD.get(fit, fit), "hold": (it.get("夹得住") or {}).get("label") or WORD.get(hold, hold), "seconds": d["seconds"].get("合计"),
+                      "fit": WORD.get(fit, fit), "hold": _hold_text(it.get("夹得住") or {}, hold), "seconds": d["seconds"].get("合计"),
                       "stuck": stuck[:160]})
         for lib, rr in d["runs"].items():
             for cid, n in ((rr.get("assembly") or {}).get("bom") or {}).items():
