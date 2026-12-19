@@ -271,9 +271,11 @@ def offset(prop: dict, ctx: dict, *, item_code: str, operation: str = "", machin
     return doc, []
 
 
-def rule_delta(values: list[dict], *, reg_mode: str | None, meas_mode: str | None) -> tuple[float | None, str]:
+def rule_delta(values: list[dict], *, reg_mode: str | None, meas_mode: str | None,
+               sign: int = 1) -> tuple[float | None, str]:
     """规则起草改动量：质量服务器给的实测值（GET /measurements 的 values：value、min、max）对公差带中间的平均偏差，
     按寄存器与测得值的直径 / 半径换算成“一次补满”，再按机床最小单位往小取整（不多补）。算不了返回 (None, 原因)。
+    sign 是寄存器加大时尺寸怎么变（govern.direction：铣内孔半径补偿为 -1，ADR-0282；判不了方向的不要调本函数）。
     起草出来的提议仍要过六条检查、人批准。"""
     devs = []
     for v in values or []:
@@ -286,7 +288,7 @@ def rule_delta(values: list[dict], *, reg_mode: str | None, meas_mode: str | Non
     if g is None:
         return None, "寄存器按直径还是半径、测得值是直径还是半径，没写全：增益换算不了"
     mean = sum(devs) / len(devs)
-    full = -mean * g
+    full = -mean * g * sign
     step = math.floor(abs(full) / STEP_MM + 1e-9) * STEP_MM
     if step == 0:
         return None, f"{len(devs)} 件平均偏 {mean * 1000:+.1f} μm，不到机床最小单位 {STEP_MM * 1000:g} μm：不用补"
