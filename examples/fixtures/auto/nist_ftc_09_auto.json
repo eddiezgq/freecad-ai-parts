@@ -86,12 +86,12 @@
   ]
  },
  "seconds": {
-  "识别": 0.024,
+  "识别": 0.025,
   "装夹码": 0.0,
   "写装夹": 0.001,
-  "拼装校核（real）": 7.116,
-  "拼装校核（test）": 7.099,
-  "合计": 14.24
+  "拼装校核（real）": 7.388,
+  "拼装校核（test）": 7.185,
+  "合计": 14.6
  },
  "runs": {
   "real": {
@@ -1859,7 +1859,7 @@
  },
  "illustrative_load": {
   "table": "schema/rules/illustrative-cutting.json",
-  "operation": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心，每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
+  "operation": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心。零件放好后没有朝上平面在最高处（轴横放在 V 形块上），刀心放在最高那段外圆的顶母线两端和中点（示意铣键槽、铣扁）。每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
   "material": {
    "kienzle": "C45E",
    "k2": {
