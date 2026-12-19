@@ -3662,10 +3662,11 @@ def tool_ids(job) -> dict[str, str]:
 
 
 def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis: str, meas_mode: str,
-                   feature: str | None = None) -> dict:
+                   feature: str | None = None, side: str | None = None) -> dict:
     """刀补提议的检查上下文（govern.check，ADR-0163 第 6 节）：第 k 个程序、T 号 tool_no。
     依据是企业目录里这台机床的加工记录（cam-record/1）；刃口取这把刀最近一条记录的刃口。
-    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。"""
+    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。
+    程序全文给第 1 条查寄存器用上没有；side（outer / inner）给第 4 条定方向，没选就不填（ADR-0282）。"""
     from analysis.cam import fixture as FX
     from analysis.cam import machines, postproc
     from analysis.cam import record as RC
@@ -3684,4 +3685,5 @@ def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis:
     return {"records": {r["id"]: r for r in recs}, "program_sha256": postproc.program_sha256(rel.get("text") or ""),
             "tool_id": tid, "machine_id": job.Machine, "edge": RC.get(mine[-1], "tool.edge") if mine else None,
             "registers": {register: {"axis": axis, "mode": mode}}, "meas_mode": meas_mode, "feature": feature,
+            "program_text": rel.get("text") or None, **({"feature_side": side} if side in ("outer", "inner") else {}),
             "basis_ids": [r["id"] for r in mine if RC.get(r, "program.sha256") == postproc.program_sha256(rel.get("text") or "")][-10:]}

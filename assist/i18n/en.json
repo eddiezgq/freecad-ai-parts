@@ -7995,5 +7995,15 @@
 "螺旋（放不下改斜线）": "Helix (ramp if it does not fit)",
 "进给高度：快速下到已铣料面上方再进给": "Feed height: rapid down to just above the machined material, then feed",
 "开放边铣出零件（外侧没有料的边往外扩一个刀半径）": "Machine out through open edges (edges with no material outside are extended by one tool radius)",
-"型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）": "Pocket, corner rest: open edges (no material above the floor outside) are extended by one tool radius so the tool machines out of the part (ADR-0277)"
+"型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）": "Pocket, corner rest: open edges (no material above the floor outside) are extended by one tool radius so the tool machines out of the part (ADR-0277)",
+"寄存器 {} 改的是 {} 向面的位置：尺寸变大还是变小要看量的是哪一面，方向判不了": "Register {} moves the position of a face along {}: whether the size grows or shrinks depends on which face was measured, so the direction cannot be decided",
+"寄存器 {} 是半径补偿：没写测的是外轮廓还是内孔 / 型腔，方向判不了": "Register {} is a radius compensation: it is not stated whether the measured feature is an outer contour or a bore / pocket, so the direction cannot be decided",
+"寄存器写法 {} 认不出（要像 T0101、D15、H15）：查不了程序里用上没有": "Register {} is not recognised (write it like T0101, D15, H15): cannot check whether the program uses it",
+"寄存器写法 {} 认不出：方向判不了": "Register {} is not recognised: the direction cannot be decided",
+"没给本工序的正式程序：查不了寄存器在程序里用上没有": "The released program of this operation was not given: cannot check whether the register is used in it",
+"程序里有 {} 但没有 G41 / G42 半径补偿，改了不起作用": "The program has {} but no G41 / G42 radius compensation: changing it has no effect",
+"程序里没用寄存器 {}，改了不起作用": "The program does not use register {}: changing it has no effect",
+"内孔 / 型腔": "Bore / pocket",
+"外轮廓 / 外圆": "Outer contour / outer diameter",
+"没选（方向判不了）": "Not chosen (direction cannot be decided)"
 }
