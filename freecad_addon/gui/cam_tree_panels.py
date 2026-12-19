@@ -703,6 +703,7 @@ class JobPanel:
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
 REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
+REST2D_SOURCES = (("ops", "前面的工序（FreeCAD 算法）"), ("stock", "在制毛坯"), ("ref", "参考刀"))   # 残料清角（ADR-0275）
 REST_PATTERNS = (("steep_shallow", "陡缓分区"), ("along", "顺角"), ("across", "横角"))   # 三维残料精加工刀路样式（ADR-0272）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
 CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
@@ -861,7 +862,7 @@ class OpPanel:
             self._parallel_tab(spin)
         if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
             self._zlevel_tab(spin)
-        if op.OpKind in ("rest3d", "rest_finish"):        # 残料来源（ADR-0266）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
+        if op.OpKind in ("rest3d", "rest_finish", "rest"):   # 残料来源（ADR-0266、ADR-0275）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
             self._steep_tab(spin)
@@ -1424,7 +1425,7 @@ class OpPanel:
         w = QtWidgets.QWidget()
         f = QtWidgets.QFormLayout(w)
         self.rest_src = QtWidgets.QComboBox()
-        for k, label in REST_SOURCES:
+        for k, label in (REST2D_SOURCES if op.OpKind == "rest" else REST_SOURCES):
             self.rest_src.addItem(T(label), k)
         self.rest_src.setCurrentIndex(max(self.rest_src.findData((getattr(op, "RestSource", "") or "ops").strip()), 0))
         f.addRow(T("残料来源"), self.rest_src)
@@ -1435,6 +1436,8 @@ class OpPanel:
         fin = op.OpKind == "rest_finish"
         if fin:                                           # 三维残料精加工（ADR-0272）
             hint = QtWidgets.QLabel(T("参考刀：按这把刀精加工后还剩、本刀能铣掉的地方算残料（要比本刀大）；前面的工序 = 本装夹排在前面的最后一把精加工刀"))
+        elif op.OpKind == "rest":                         # 残料清角（ADR-0275）
+            hint = QtWidgets.QLabel(T("前面的工序：FreeCAD 只看本装夹里 FreeCAD 出刀路的工序（型腔、面铣、外轮廓等）；在制毛坯：本装夹和前面装夹所有铣削工序（含三维开粗、钻孔）铣过后剩的料；参考刀：按这把刀把型腔铣到位后剩的料（要比本刀大）"))
         else:
             hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
         hint.setWordWrap(True)
@@ -1619,7 +1622,7 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind in ("rest3d", "rest_finish"):
+        if op.OpKind in ("rest3d", "rest_finish", "rest"):
             a = self.rest_settings()
             if not hasattr(op, "RestPattern"):            # 旧文档：补上新属性（ADR-0266、ADR-0272）
                 op.Proxy.setup(op)
