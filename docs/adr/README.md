@@ -72,3 +72,4 @@
 | 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
 | 0281 | [0281-fea-bolt-temperature-fatigue.md](0281-fea-bolt-temperature-fatigue.md) | 有限元加螺栓连接（不建螺栓实体）、按面温度与温度场、材料温度表与循环性能、疲劳设置、截面合力探针（细则-F11） |
 | 0282 | [0282-cam-offset-register-used-and-side.md](0282-cam-offset-register-used-and-side.md) | 刀补提议核对寄存器在程序里用上了没有，按特征内外定方向，判不了报未知（#1294） |
+| 0283 | [0283-cam-pocket-finish-floor-wall.md](0283-cam-pocket-finish-floor-wall.md) | 问渠CAM 型腔底面、侧壁分开精修：开粗多留精修量，再单铣一层底面、沿壁精修一圈（对标清单 A2） |

@@ -8062,5 +8062,9 @@
 "程序里没用寄存器 {}，改了不起作用": "The program does not use register {}: changing it has no effect",
 "内孔 / 型腔": "Bore / pocket",
 "外轮廓 / 外圆": "Outer contour / outer diameter",
-"没选（方向判不了）": "Not chosen (direction cannot be decided)"
+"没选（方向判不了）": "Not chosen (direction cannot be decided)",
+"型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）": "Pocket: wall finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a final pass runs along the walls; 0 = no separate finishing, ADR-0283)",
+"型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）": "Pocket: floor finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a single final floor pass removes it; 0 = no separate finishing, ADR-0283)",
+"侧壁精修量 mm（与底面精修量都 > 0 时分开精修）": "Wall finishing stock, mm (separate finishing when both are > 0)",
+"底面精修量 mm（与侧壁精修量都 > 0 时分开精修）": "Floor finishing stock, mm (separate finishing when both are > 0)"
 }

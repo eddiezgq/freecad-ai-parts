@@ -1359,6 +1359,11 @@ class OpPanel:
         self.lk_open.setChecked(bool(getattr(op, "OpenEdges", True)))
         if op.OpKind in ("pocket", "rest"):
             f.addRow("", self.lk_open)
+        self.lk_fw = spin(float(getattr(op, "FinishWall", 0.0) or 0.0), 0, 10, 3)
+        self.lk_ff = spin(float(getattr(op, "FinishFloor", 0.0) or 0.0), 0, 10, 3)
+        if op.OpKind == "pocket":
+            f.addRow(T("侧壁精修量 mm（与底面精修量都 > 0 时分开精修）"), self.lk_fw)
+            f.addRow(T("底面精修量 mm（与侧壁精修量都 > 0 时分开精修）"), self.lk_ff)
 
         def changed(*_):
             e = self.lk_entry.currentData() or "plunge"
@@ -1373,7 +1378,8 @@ class OpPanel:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
-                "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked()}
+                "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
+                "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value()}
 
     def _rough_tab(self, spin):
         from PySide import QtWidgets
@@ -1667,7 +1673,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
-            if not hasattr(op, "OpenEdges"):              # 旧文档：补上新属性（ADR-0274、0277）
+            if not hasattr(op, "FinishFloor"):            # 旧文档：补上新属性（ADR-0274、0277、0283）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
