@@ -617,6 +617,49 @@ def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
 
 
 LINK_KINDS = ("face", "pocket", "rest", "profile")     # 刀路连接（ADR-0274）对这几种 FreeCAD 工序生效
+REST2D_SOURCES = ("ops", "stock", "ref")               # 残料清角的残料来源（ADR-0275）：ops = FreeCAD 原来的做法
+
+
+def floor_outlines(shape, faces) -> list[list[tuple[float, float]]]:
+    """型腔底面的外圈（俯视多边形，ADR-0275 加工边界）：每个面的外轮廓线离散到弦高 0.01 mm"""
+    out = []
+    for n in faces:
+        w = shape.getElement(n).OuterWire
+        pts = [(p.x, p.y) for p in w.discretize(Deflection=0.01)]
+        if len(pts) > 1 and math.dist(pts[0], pts[-1]) < 1e-9:
+            pts.pop()
+        if len(pts) >= 3:
+            out.append(pts)
+    return out
+
+
+def rest2d_spec(spec: dict, shape, top: float) -> dict:
+    """残料清角的残料来源 = 在制毛坯 / 参考刀（ADR-0275）→ 三维残料开粗（ADR-0167、0266）的 spec，加工边界 = 选中型腔底面的外圈
+    （刀心不出底面外圈）；余量缺省 0（清角铣到尺寸，同 FreeCAD 残料清角）；ADR-0274 的连接设置换成三维开粗的下刀与不抬刀"""
+    src = str(spec.get("rest_source") or "ops")
+    if src not in REST2D_SOURCES:
+        raise CamFcError(f"残料清角：没有这种残料来源 {src!r}（ops = 前面的工序，stock = 在制毛坯，ref = 参考刀）")
+    floors = list(spec.get("faces") or []) or pocket_floors(shape, top)
+    if not floors:
+        raise CamFcError("零件上没有找到型腔底面（朝上、低于顶面的平面）")
+    if src == "ref" and not spec.get("rest_ref"):
+        raise CamFcError("残料清角：残料来源是参考刀，但没填参考刀直径")
+    lk = spec.get("link") or {}
+    side = float(spec.get("allow_side", 0.0))
+    out = {k: v for k, v in spec.items() if k not in ("link", "rest_source", "faces", "allow_side", "allow_floor")}
+    if src == "stock":
+        out.pop("rest_ref", None)
+    out.update({"type": "rest3d", "title": spec.get("title", "残料清角"), "rest2d": src,
+                "boundary": {"mode": "curves", "polys": floor_outlines(shape, floors), "contain": "center"},
+                "stock_to_leave": side, "stock_to_leave_axial": float(spec.get("allow_floor", side))})
+    if lk.get("entry") == "plunge":
+        out["ramp_type"] = "plunge"
+    if lk.get("ramp_deg"):
+        out["helix_deg"] = float(lk["ramp_deg"])
+    for a, b in (("helix_d_mm", "helix_d_mm"), ("stay_down_mm", "stay_down_mm")):
+        if lk.get(a):
+            out[b] = float(lk[a])
+    return out
 
 
 def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> list[dict]:
@@ -656,6 +699,9 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         from . import cam_finish3d, cam_rough3d
 
         mine = cam_rough3d.KINDS + cam_finish3d.KINDS
+        top0 = exact_bbox(shape).ZMax
+        ops = [rest2d_spec(o, m.Shape, top0) if o["type"] == "rest" and (o.get("rest_source") or "ops") != "ops" else o
+               for o in ops]                       # 残料清角按在制毛坯 / 参考刀（ADR-0275）：走三维残料开粗，边界 = 型腔底面外圈
         fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine]
         _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], exact_bbox(shape).ZMax)
         done = iter(made)

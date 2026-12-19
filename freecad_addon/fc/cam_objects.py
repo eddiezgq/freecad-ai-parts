@@ -307,8 +307,8 @@ class OpProxy:
         _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
         _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
         _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
-        # 残料来源（ADR-0266）：对 rest3d 和三维残料精加工 rest_finish（ADR-0272）都有用
-        _add(obj, "App::PropertyString", "RestSource", "三维残料开粗 / 精加工：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
+        # 残料来源（ADR-0266）：对 rest3d、三维残料精加工 rest_finish（ADR-0272）、残料清角 rest（ADR-0275）有用
+        _add(obj, "App::PropertyString", "RestSource", "残料按什么算（ops = 前面的工序，ref = 参考刀；残料清角另有 stock = 在制毛坯，ADR-0275）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗 / 精加工：参考刀直径（mm，残料来源 = 参考刀时用）")
         _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗 / 精加工：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
         # 三维残料精加工（ADR-0272）：只对 rest_finish 有用；缺省值 = 原来的做法
@@ -926,6 +926,8 @@ def _mill_spec(job, op):
         if rd <= 0:
             raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
         spec["rest_ref"] = {"d": rd, "corner_r": float(getattr(op, "RefCornerR", 0.0) or 0.0)}
+    if op.OpKind == "rest":                             # 残料清角的残料来源（ADR-0275）：ops = FreeCAD 原来的做法
+        spec.update(rest2d_source(op))
     if op.OpKind == "rough3d":
         # 层与层之间补细分层（Fusion 的 Fine Stepdown），曲面上留下的台阶不超过 0.5 mm，加上 0.3 mm 余量也在球头刀样本切深 1 mm 以内
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
@@ -1104,6 +1106,29 @@ def rough3d_spec(op) -> dict:
     return out
 
 
+REST2D_SOURCES = ("ops", "stock", "ref")
+
+
+def rest2d_source(op) -> dict:
+    """残料清角的残料来源（ADR-0275）→ spec 字段：ops（缺省，FreeCAD 按本装夹前面 FreeCAD 出刀路的工序算）不写；
+    stock = 在制毛坯（本装夹、前面装夹所有铣削工序的刀路）；ref = 参考刀（直径、刀尖圆角）"""
+    src = (getattr(op, "RestSource", "") or "ops").strip()
+    if src not in REST2D_SOURCES:
+        raise CamObjError(f"{op.Label}：残料来源只能是 ops / stock / ref")
+    if src == "ops":
+        return {}
+    out = {"rest_source": src}
+    if src == "ref":
+        rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
+        cr = float(getattr(op, "RefCornerR", 0.0) or 0.0)
+        if rd <= 0:
+            raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
+        if not 0 <= cr <= rd / 2:
+            raise CamObjError(f"{op.Label}：参考刀刀尖圆角要在 0 到半径之间")
+        out["rest_ref"] = {"d": rd, "corner_r": cr}
+    return out
+
+
 def rest_finish_spec(op) -> dict:
     """三维残料精加工的参数（ADR-0272）→ cam_finish3d 的 spec 字段；只写和缺省不同的（旧文档没有这些属性时 = 原来的做法）"""
     g = lambda k, d: getattr(op, k, d)
@@ -1232,7 +1257,8 @@ def regenerate_mill(op) -> None:
         if prev:
             specs[-1]["ref_tool"] = _mill_spec(job, prev[-1])["tool"]
     fr = _js(setup_of(op), "Frame", None) if setup_of(op) is not None else None
-    r5 = _rest5x_args(job, op, fr) if op.OpKind in ("rough3d", "rest3d") else {}
+    r5 = (_rest5x_args(job, op, fr) if op.OpKind in ("rough3d", "rest3d")
+          or (op.OpKind == "rest" and rest2d_source(op).get("rest_source") == "stock") else {})
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
         prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr), **r5)
@@ -1295,7 +1321,7 @@ def _rest5x_args(job, op, fr) -> dict:
     """三维开粗、残料开粗（ADR-0258）：倾斜面装夹的平面、工件坐标的毛坯；残料开粗另带前面装夹已算出刀路的工序"""
     sw = stock_work(job)
     out = {"frame": fr, **({"stock_work": sw} if sw else {})}
-    if op.OpKind == "rest3d":
+    if op.OpKind == "rest3d" or (op.OpKind == "rest" and rest2d_source(op).get("rest_source") == "stock"):   # ADR-0275
         mine = set(ops(setup_of(op))) if setup_of(op) is not None else set()
         out["rest_from"] = _done_ops(job, [o for o in _earlier_ops(job, op) if o not in mine])
     return out
