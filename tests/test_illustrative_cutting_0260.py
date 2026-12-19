@@ -43,7 +43,7 @@ def test_teaching_defaults_are_marked_illustrative():
     p = T["params"]
     for k in ("d_mm", "teeth", "fz_mm", "ap_mm", "kappa_deg", "radial_ratio", "axial_ratio"):
         assert p[k]["tier"] == "示意值" and p[k]["source"], k
-    assert p["ae"]["value"] == "d" and p["ae"]["tier"] == "理论计算"
+    assert p["ae"]["value"] == "min_d_face_width" and p["ae"]["tier"] == "理论计算"
     assert float(p["teeth"]["value"]).is_integer()
     assert p["radial_ratio"]["value"] < 1 and p["axial_ratio"]["value"] < 1
 
