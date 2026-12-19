@@ -76,7 +76,66 @@ def illustrative(part: str, mode: str, load_faces: list[int]):
     return st, c, rec
 
 
-def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> dict:
+MAX_CLAMPS = 6        # 自动加压紧点的上限（ADR-0260 S5 第七步）
+HOPE = 2.0            # 估算加点能不能够着时，比按比例多放宽的倍数（点位重分有时比按比例好，机壳下件 2→6 点 s* 涨了 5 倍）
+CLAMP_BUDGET_S = 40   # 自动加点重拼的总时间上限（秒；CI 慢机器上一个零件的自动出方案不宜超过 60 s）
+
+
+def _other_fails(res) -> set:
+    """F3 以外不通过的发现：加点后多出新的（例如定位板和新压紧件相碰）的一档不要"""
+    return {f.message for it in res.items.values() for f in it.findings if f.status == "fail" and not f.message.startswith("F3")}
+
+
+def _s_star(res) -> float | None:
+    f3 = res.checks.get("F3")
+    if f3 is None:
+        return None
+    return next((f.measured for f in f3.findings if f.measured is not None), None)
+
+
+def _f3_pass(res) -> bool:
+    return res.checks.get("F3") is not None and res.checks["F3"].status == "pass"
+
+
+def more_clamps(res, rounds: list, rerun):
+    """力不够自动加压紧点（ADR-0260 S5 第七步）：F3 不通过、反算说要放大时，依次试 4、6 点里比当前多的（成对加），
+    每档重拼重算，F3 通过就停、用这一档；都不通过留 s* 最大的一档；加点后 F3 以外出现新的不通过发现的一档不用；
+    按比例估算放宽 HOPE 倍还够不着的档不试；总时间超过 CLAMP_BUDGET_S 不再开新的一档。
+    rounds 记 (点数, s* 或 None, 说明)。点数多了压点按面积重分、位置会变，s* 不一定变大，所以逐档试、留最好的"""
+    n0 = rounds[0][0]
+    a = res.force_gap
+    if a is None or n0 is None or n0 >= MAX_CLAMPS:
+        return res
+    tries = [k for k in (4, MAX_CLAMPS) if k > n0]       # 成对加（两边对称压）；试过 ⌈n·x⌉ 取奇数点，压点偏一边反而更差
+    best, best_s, best_n = res, _s_star(res), n0
+    need = a * best_s if best_s else None                 # 要求的安全系数 K（反算 a = K / s*）
+    base_bad = _other_fails(res)
+    t0 = time.perf_counter()
+    for m in tries:
+        if need and best_s and best_s * m / best_n * HOPE < need:
+            rounds.append((m, None, f"没试：按比例估算 {best_s * m / best_n:.3g}，放宽 {HOPE:g} 倍也不到 {need:.3g}"))
+            continue
+        if time.perf_counter() - t0 > CLAMP_BUDGET_S:
+            rounds.append((m, None, "没试：超时间上限"))
+            continue
+        nxt = rerun(m)
+        s_ = _s_star(nxt)
+        if not _other_fails(nxt) <= base_bad:
+            rounds.append((m, s_, "加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用"))
+            continue
+        rounds.append((m, s_, ""))
+        if _f3_pass(nxt):
+            best, best_n = nxt, m
+            break
+        if s_ is not None and (best_s is None or s_ > best_s):
+            best, best_s, best_n = nxt, s_, m
+    best.notes.append("力不够自动加压紧点（ADR-0260 S5 第七步）：" + "；".join(
+        f"{k} 点 s* {'—' if v is None else f'{v:.3g}'}{'（' + t + '）' if t else ''}" for k, v, t in rounds) + f"；采用 {best_n} 点")
+    return best
+
+
+def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
+    """more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点"""
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     rec = T.recognize(g)
@@ -117,9 +176,14 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
         t0 = time.perf_counter()
         res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
                     design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
+        rounds = [(rj.clamp_count, _s_star(res), "")]
+        res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+            geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
+        if len(rounds) > 1:
+            out["runs"][key]["clamp_rounds"] = [{"clamps": n, "s_star": s_, "note": t_} for n, s_, t_ in rounds]
         sysm = M.system_of(res, g)                     # 三矩阵（ADR-0260 S2）：C、A_f 照拼好的夹具，A_p 照零件几何
         same = fam is not None and fam["mode"] == b["mode"]  # 用的不是本族骨架（如盘套按一面两销装）：族的豁免不用
         loc = M.locating(sysm, fam if same else None)    # 轴线 S5 接（V 形块、孔加端面的拼装还没有）：本族要豁免时现在判 unknown
@@ -186,7 +250,7 @@ def main() -> None:
     rp, rc = J.real_library()
     rows = []
     for p in paths:
-        r = one(p, cfg, rp, rc)
+        r = one(p, cfg, rp, rc, more=True)
         (OUT / f"{r['part']}_auto.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         st = {k: {n: it["status"] for n, it in v["items"].items()} for k, v in r["runs"].items()}
         rows.append({"part": r["part"], "class": r["code"]["shape_name"], "family": r["code"]["family"],

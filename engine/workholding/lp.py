@@ -99,8 +99,20 @@ def maximize(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence
     return _maximize_py(c, a_eq, b_eq)
 
 
-def _maximize_np(c, a_eq, b_eq) -> LPResult:
-    m, n = len(a_eq), len(c)
+def maximize_many(cs: Sequence[Sequence[float]], a_eq: Sequence[Sequence[float]], b_eq: Sequence[float]) -> list[LPResult]:
+    """同一组约束、多个目标：第一阶段（找可行基）只做一次，第二阶段各目标从同一张表的拷贝起算。
+    第一阶段与目标无关，所以每个结果与逐个调用 maximize 完全一样（同样的进基、出基规则，逐位相同）"""
+    if _np is None or not cs:
+        return [maximize(c, a_eq, b_eq) for c in cs]
+    n = len(cs[0])
+    t, basis = _phase1_np(a_eq, b_eq, n)
+    if t is None:
+        return [LPResult("infeasible") for _ in cs]
+    return [_phase2_np(t.copy(), list(basis), c, n) for c in cs]
+
+
+def _phase1_np(a_eq, b_eq, n: int):
+    m = len(a_eq)
     t = _np.zeros((m, n + m + 1))
     for i, (row, b) in enumerate(zip(a_eq, b_eq, strict=True)):
         r = _np.asarray(row, dtype=float)
@@ -114,7 +126,7 @@ def _maximize_np(c, a_eq, b_eq) -> LPResult:
     basis = [n + i for i in range(m)]
     _simplex_np(t, basis, [0.0] * n + [-1.0] * m, n + m)
     if sum(t[i, -1] for i in range(m) if basis[i] >= n) > 1e-7:
-        return LPResult("infeasible")
+        return None, None
     keep = []
     for i in range(m):
         if basis[i] >= n:
@@ -125,13 +137,24 @@ def _maximize_np(c, a_eq, b_eq) -> LPResult:
             basis[i] = j
         keep.append(i)
     t = _np.hstack([t[keep, :n], t[keep, -1:]])
-    basis = [basis[i] for i in keep]
+    return t, [basis[i] for i in keep]
+
+
+def _phase2_np(t, basis: list[int], c, n: int) -> LPResult:
     if _simplex_np(t, basis, list(map(float, c)), n) == "unbounded":
         return LPResult("unbounded")
     x = [0.0] * n
     for i, j in enumerate(basis):
         x[j] = float(t[i, -1])
     return LPResult("optimal", x, sum(ci * xi for ci, xi in zip(c, x, strict=True)))
+
+
+def _maximize_np(c, a_eq, b_eq) -> LPResult:
+    n = len(c)
+    t, basis = _phase1_np(a_eq, b_eq, n)
+    if t is None:
+        return LPResult("infeasible")
+    return _phase2_np(t, basis, c, n)
 
 
 def _maximize_py(c: Sequence[float], a_eq: Sequence[Sequence[float]], b_eq: Sequence[float]) -> LPResult:
