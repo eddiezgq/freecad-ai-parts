@@ -92,6 +92,22 @@ After a run with contact, the analysis node holds an extra **contact results** p
 
 ![Contact results: a block pressed onto a base and pushed sideways, contact pressure (high at the edges)](img/en-contact.png)
 
+**Shells and beams in the interface** (F5b):
+
+- **Shells**: make a face in the Part workbench (a "Plane", or a mid-surface taken from a part). In FEM add "Shell plate thickness" (Model → Element geometry → Shell plate thickness), pick the face and enter the thickness. Put supports and loads on the face's **edges** or on the face (shells do not take vertices): a simple support is a "Displacement" constraint z = 0 on the edges, plus two edges holding the in-plane motion.
+- Click **Analysis settings**: the "Type" column of the parts table shows "shell"; next to the mesh, "Shell element" can be quadratic triangles (S6, the default) or quadratic quadrilaterals (S8R, more accurate on regular plates). Steps can be static, modal or buckling.
+- **Beams**: draw the beam axis in a sketch (or a Part line). In FEM add "Beam cross section" (Model → Element geometry → Beam cross section), pick the line, choose rectangle, circle or pipe and enter the sizes. Put supports and loads on the line's end points (vertices) or on the whole line (a force on the whole line is spread evenly along it).
+- In the "Section" column of **Analysis settings**, add what FEM cannot express: a **rectangle** needs a direction, e.g. "direction=0,1,0" (the direction of the width, perpendicular to the beam axis); a **box** is "Box; Width=60; Height=40; Wall=3; direction=0,1,0" (same wall on all four sides; the rectangle outline in the FEM beam cross section can be anything). Circles and pipes need nothing. A direction almost parallel to the axis is refused before solving.
+- After solving click **Shell and beam results**: shells have a "surface" choice (top, mid-surface, bottom) that shows that layer's maximum von Mises stress and where it is; beams have an "along the axis" page with axial force, two shears, torque and two bending moments against arc length. The section forces come from an independent Timoshenko beam program and are drawn only when it agrees with the CalculiX axis displacement within 1 %; otherwise the page says **unknown**, draws nothing and suggests a finer mesh (a short, stocky box beam can do this: CalculiX's box section is stiff in shear, 1.3 % off at L/h ≈ 12).
+
+![Shell: choosing the surface](img/en-shell-surface.png)
+
+![Beam: section forces along the axis](img/en-beam-axis.png)
+
+**Where the bad elements are** (F5b): after solving, the Analysis gets a "bad elements" group of marker points — red for inverted or badly distorted elements, orange for elements whose edges were straightened after going quadratic (no group when there are none). Click **Mesh and bad elements**: the top shows the mesh (element count, mesh size, thinnest wall where it was refined, faces not refined by curvature, how many were straightened); below, each one is listed, and clicking a row selects that point and turns the view to it. The report's mesh section has the same list (first 5).
+
+![Mesh and bad elements: straightened elements at the hole edge](img/en-mesh-bad.png)
+
 # Way 2: draft from one sentence (Pro)
 
 1. Select the part in the 3D view or the tree and click **Draft from one sentence (AI)**.

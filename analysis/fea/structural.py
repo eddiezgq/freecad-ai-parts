@@ -264,7 +264,8 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
                      for n, m, s_ in trans)                   # 壳的斜向对称面：节点局部坐标（1 = m，2 = s）
         w.writelines(f"*EQUATION\n{len(terms)}\n" + ",".join(f"{n},{d},{c:.12g}" for n, d, c in terms) + "\n"
                      for terms in eqs)                        # 壳的对称面（细则-F5 决定 6）：Σ c·u = 0
-        head = f"*FREQUENCY\n{int(frequency)}\n" if frequency else f"*BUCKLE\n{int(buckle)}\n" if buckle else "*STATIC\n"
+        sv = f", SOLVER={S.SOLVER}"                           # 写明求解器：带 PaStiX 的 CalculiX 2.23 缺省用它，壳、梁展开后的方程它解不了
+        head = f"*FREQUENCY{sv}\n{int(frequency)}\n" if frequency else f"*BUCKLE{sv}\n{int(buckle)}\n" if buckle else f"*STATIC{sv}\n"
         w.write("*STEP\n" + head + "*BOUNDARY\n")
         for nodes, dofs in sups:
             for n in sorted(nodes):

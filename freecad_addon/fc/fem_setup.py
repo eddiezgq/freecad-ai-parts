@@ -35,6 +35,75 @@ class SetupError(ValueError):
     pass
 
 
+KIND_NAMES = {"solid": "实体", "shell": "壳", "beam": "梁"}
+SHELL_ELEMENTS = {"S6": "二次三角形（S6）", "S8R": "二次四边形缩减积分（S8R）"}
+_SEC_KEYS = (("width_mm", "宽"), ("height_mm", "高"), ("wall_mm", "壁厚"))
+
+
+def format_section(sec: dict | None) -> str:
+    """梁截面 → 面板“截面”一栏的文字（按界面语言）。只写 FEM 的梁截面对象表达不了的：箱形整套、矩形的方向（细则-F5b 决定 2）"""
+    if not sec:
+        return ""
+    ori = sec.get("orientation")
+    o = f"{T('方向')}={','.join(f'{float(x):g}' for x in ori)}" if ori else ""
+    if sec.get("shape") == "box":
+        return "; ".join([T("箱形"), *(f"{T(t)}={float(sec[k]):g}" for k, t in _SEC_KEYS), *([o] if o else [])])
+    if sec.get("shape") == "rect":
+        return o
+    return ""
+
+
+def _sec_names() -> dict:
+    """“截面”一栏认的名字：中文、英文都认"""
+    from assist import i18n
+
+    out = {}
+    for k, t in (*_SEC_KEYS, ("orientation", "方向")):
+        out[t] = out[i18n.t(t, "en").lower()] = k
+    return out
+
+
+def parse_section(text: str) -> dict:
+    """面板“截面”一栏 → {"shape": "box", …} 或 {"orientation": […]}；空 = {}（照 FEM 的梁截面对象）"""
+    t = (text or "").replace("；", ";").replace("，", ",").strip()
+    if not t:
+        return {}
+    parts = [x.strip() for x in t.split(";") if x.strip()]
+    out: dict = {}
+    if parts and parts[0].lower() in ("箱形", "box"):
+        out["shape"] = "box"
+        parts = parts[1:]
+    names = _sec_names()
+    for x in parts:
+        if "=" not in x:
+            raise SetupError(f"截面“{x}”要写成 名字=值（宽、高、壁厚、方向）")
+        k, v = (y.strip() for y in x.split("=", 1))
+        k = k if k in names else k.lower()
+        if k not in names:
+            raise SetupError(f"截面没有“{k}”（可写：宽、高、壁厚、方向）")
+        try:
+            if names[k] == "orientation":
+                vec = [float(y) for y in v.split(",")]
+                if len(vec) != 3 or not any(vec):
+                    raise ValueError
+                out["orientation"] = vec
+            else:
+                out[names[k]] = float(v)
+                if out[names[k]] <= 0:
+                    raise ValueError
+        except ValueError:
+            raise SetupError(f"截面“{k}”的值“{v}”写得不对") from None
+    if out.get("shape") == "box":
+        miss = [t for k, t in (*_SEC_KEYS, ("orientation", "方向")) if k not in out]
+        if miss:
+            raise SetupError("箱形截面要填齐：" + "、".join(miss))
+        if out["wall_mm"] * 2 >= min(out["width_mm"], out["height_mm"]):
+            raise SetupError("箱形截面的壁厚要小于宽、高的一半")
+    elif set(out) - {"orientation"}:
+        raise SetupError("宽、高、壁厚只给箱形填；矩形、圆、管的尺寸在 FEM 的“梁截面”对象里改，这里只填矩形的方向")
+    return out
+
+
 # 分析步参数：（schema 键, 界面上的名字, 类型）。物理参数（阻尼比、频率范围、时间）不给缺省值，由人填；不填的可选项不写
 PARAMS = {
     "static": (("large_deformation", "大变形", "bool"), ("combination", "组合", "str")),
@@ -178,7 +247,15 @@ def current(analysis) -> dict:
         b = B._jget(p, "FapBody") or {}
         bb = bodies.get(b.get("id"), b)
         pl = bb.get("plasticity")
-        parts.append({"name": p.Name, "label": p.Label, "material": bb.get("material"),
+        kind, sec = "solid", None                          # 壳、梁（细则-F5b）：类型由零件形状与 FEM 的壳厚度 / 梁截面定
+        try:
+            kind, go = B.geometry_object(analysis, p)
+            if kind == "beam":
+                sec = B.section_of(go)
+        except B.BridgeError:
+            kind = bb.get("kind", "shell" if p.Shape.Faces and not p.Shape.Solids else "beam" if not p.Shape.Solids else "solid")
+        parts.append({"name": p.Name, "label": p.Label, "material": bb.get("material"), "kind": kind,
+                      "section": format_section(sec) if kind == "beam" else "",
                       "plasticity": pl["model"] if pl else "elastic", "curve": pl if pl and pl["model"] == "curve" else None})
     loads = []
     for o in _load_objects(analysis):
@@ -192,7 +269,8 @@ def current(analysis) -> dict:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
-            "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {})}
+            "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {}),
+            "shell_element": next((b.get("shell_element", "S6") for b in bodies.values() if b.get("kind") == "shell"), "S6")}
 
 
 MESH_ELEMENTS = {"tet": "四面体（二次，C3D10）", "hex": "扫掠六面体（二次，C3D20R）", "hex8": "扫掠六面体（一次非协调，C3D8I）"}
@@ -272,6 +350,8 @@ def _check(cfg: dict) -> None:
         raise SetupError("网格尺寸要是正数（mm），或留空 = 自动")
     if cfg.get("mesh_element", "tet") not in MESH_ELEMENTS:
         raise SetupError(f"网格单元 {cfg.get('mesh_element')} 不认")
+    if cfg.get("shell_element", "S6") not in SHELL_ELEMENTS:
+        raise SetupError(f"壳单元 {cfg.get('shell_element')} 不认")
     if not cfg.get("steps"):
         raise SetupError("至少要一个分析步")
     ids = [s.get("id") for s in cfg["steps"]]
@@ -323,7 +403,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
     old_rest = B._jget(analysis, "FapStudy")
     rest = copy.deepcopy(old_rest) if old_rest else {"format": "fea-study/1", "name": analysis.Label}
     old_bodies = {b["id"]: b for b in rest.get("bodies") or []}
-    snapshot = {o.Name: {k: getattr(o, k) for k in ("FapBody", "FapMaterialId", "FapItem", "FapKey") if k in o.PropertiesList}
+    snapshot = {o.Name: {k: getattr(o, k) for k in ("FapBody", "FapMaterialId", "FapItem", "FapKey", "FapSection", "FapGeomOf")
+                              if k in o.PropertiesList}
                 for o in [analysis, *doc.Objects]}
     snapshot[analysis.Name]["FapStudy"] = getattr(analysis, "FapStudy", None)
     made: list[str] = []
@@ -342,7 +423,24 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                     n += 1
                 used.add(f"b{n}")
                 b = {"id": f"b{n}", "step_path": F.part_step(part, step_dir or F.work_dir(analysis) / "parts")}
+            if "section" in p:                               # 细则-F5b 决定 2：箱形、矩形方向记在梁截面对象上
+                kind, go = B.geometry_object(analysis, part)
+                if kind == "beam":
+                    B._prop(go, "FapSection", json.dumps(p["section"], ensure_ascii=False) if p["section"] else "")
+            try:
+                geo = F.body_geometry(analysis, part)
+            except F.FlowError as e:
+                raise SetupError(str(e)) from None
             b = {**old_bodies.get(b["id"], b), "material": p["material"]}
+            keep_el = b.get("shell_element")
+            for k in ("kind", "thickness_mm", "section", "shell_element"):
+                b.pop(k, None)
+            if geo["kind"] != "solid":
+                b.update(geo)
+                F.mark_geometry(analysis, part, b["id"])
+            el = cfg.get("shell_element", keep_el) if geo["kind"] == "shell" else None
+            if el == "S8R":                                   # 细则-F5b 决定 1；S6 是缺省，不写
+                b["shell_element"] = "S8R"
             b.pop("plasticity", None)
             pl = _plasticity(p)
             if pl:
@@ -425,7 +523,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             o = doc.getObject(oname)
             if o is None:
                 continue
-            for k in ("FapBody", "FapMaterialId", "FapItem", "FapKey", "FapStudy"):
+            for k in ("FapBody", "FapMaterialId", "FapItem", "FapKey", "FapStudy", "FapSection", "FapGeomOf"):
                 if k in o.PropertiesList and k not in props:
                     o.removeProperty(k)
                 elif k in props and props[k] is not None:
