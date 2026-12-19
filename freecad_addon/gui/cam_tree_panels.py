@@ -1346,6 +1346,10 @@ class OpPanel:
         self.lk_lead = spin(float(getattr(op, "LinkLeadR", 0.0) or 0.0), 0, 500, 3)
         if op.OpKind == "profile":
             f.addRow(T("切入切出圆弧半径 mm（0 = 刀具半径）"), self.lk_lead)
+        self.lk_open = QtWidgets.QCheckBox(T("开放边铣出零件（外侧没有料的边往外扩一个刀半径）"))
+        self.lk_open.setChecked(bool(getattr(op, "OpenEdges", True)))
+        if op.OpKind in ("pocket", "rest"):
+            f.addRow("", self.lk_open)
 
         def changed(*_):
             e = self.lk_entry.currentData() or "plunge"
@@ -1360,7 +1364,7 @@ class OpPanel:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
-                "LinkLeadR": self.lk_lead.value()}
+                "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked()}
 
     def _rough_tab(self, spin):
         from PySide import QtWidgets
@@ -1654,7 +1658,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
-            if not hasattr(op, "LinkEntry"):              # 旧文档：补上新属性（ADR-0274）
+            if not hasattr(op, "OpenEdges"):              # 旧文档：补上新属性（ADR-0274、0277）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

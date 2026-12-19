@@ -1,0 +1,17 @@
+# 螺栓性能等级的力学性能（细则-F11 决定 2，ADR-0281）：螺栓强度核查用保证应力 Sp。
+# 只收来源印出的数；查不到的等级、直径范围不写，核查判“未知”。
+# 来源表按 ISO 898-1 的列顺序印：4.6、4.8、5.6、5.8、6.8、8.8（d ≤ 16）、8.8（d > 16）、9.8（d ≤ 16）、10.9、12.9。
+# 2026-12-18 读取 PDF，按“保证载荷应力 Spf (nom.)”“抗拉强度 Rm (min.)”两行逐列抄录、按列数核对过对齐。
+sources:
+  BOSSARD-F004: "Bossard 技术资料 F.004《Screws property class 4.6 to 12.9: Mechanical and physical properties of screws according to ISO 898, part 1》（F-en-2023.05；media.bossard.com f-004-en.pdf，2026-12-18 读取）"
+classes:
+  - {class: "4.6", proof_stress_mpa: 225, tensile_strength_mpa: 400, src: BOSSARD-F004}
+  - {class: "4.8", proof_stress_mpa: 310, tensile_strength_mpa: 420, src: BOSSARD-F004}
+  - {class: "5.6", proof_stress_mpa: 280, tensile_strength_mpa: 500, src: BOSSARD-F004}
+  - {class: "5.8", proof_stress_mpa: 380, tensile_strength_mpa: 520, src: BOSSARD-F004}
+  - {class: "6.8", proof_stress_mpa: 440, tensile_strength_mpa: 600, src: BOSSARD-F004}
+  - {class: "8.8", d_max_mm: 16, proof_stress_mpa: 580, tensile_strength_mpa: 800, src: BOSSARD-F004}
+  - {class: "8.8", d_min_mm: 16, proof_stress_mpa: 600, tensile_strength_mpa: 830, src: BOSSARD-F004}
+  - {class: "9.8", d_max_mm: 16, proof_stress_mpa: 650, tensile_strength_mpa: 900, src: BOSSARD-F004}
+  - {class: "10.9", proof_stress_mpa: 830, tensile_strength_mpa: 1040, src: BOSSARD-F004}
+  - {class: "12.9", proof_stress_mpa: 970, tensile_strength_mpa: 1220, src: BOSSARD-F004}

@@ -335,6 +335,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "LinkStayDown", "连接：不抬刀最大距离（mm，0 = 都抬刀；只在料已铣掉的地方平移）", 0.0)
         _add(obj, "App::PropertyString", "LinkRetract", "连接：抬刀方式（full = 回安全高度，minimum = 只抬到料面上方安全距离）", "full")
         _add(obj, "App::PropertyFloat", "LinkLeadR", "连接：外轮廓切入切出圆弧半径（mm，0 = 刀具半径）", 0.0)
+        _add(obj, "App::PropertyBool", "OpenEdges", "型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）", True)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -921,6 +922,8 @@ def _mill_spec(job, op):
         lk = link_spec(op)
         if lk:
             spec["link"] = lk
+    if op.OpKind in ("pocket", "rest") and not bool(getattr(op, "OpenEdges", True)):   # 开放边不铣出去（ADR-0277）
+        spec["open_edges"] = False
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
         rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
         if rd <= 0:
@@ -1037,7 +1040,7 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR")
+LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
 

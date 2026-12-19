@@ -847,7 +847,8 @@ def _items(study: dict) -> list[dict]:
         out.append({"type": x["type"], "body": x["body"], "where": _where(x), "value": None if v is None else float(v),
                     "dir": _unit(vec) if vec else None})
     for c in study.get("connections") or []:
-        out.append({"type": c["type"], "body": c["a"]["body"], "where": set(c["a"]["faces"]), "value": None, "dir": None})
+        sd = c.get("a") or c.get("head") or {"body": c.get("body"), "faces": []}     # 螺栓连接是 head / thread（细则-F11）
+        out.append({"type": c["type"], "body": sd["body"], "where": set(sd["faces"]), "value": None, "dir": None})
     return out
 
 

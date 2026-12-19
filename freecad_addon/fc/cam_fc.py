@@ -95,6 +95,40 @@ def pocket_floors(shape, top: float) -> list[str]:
 DEPTH_GROUP_TOL = 1e-4      # 型腔底面按深度分组（ADR-0276）：高度差不超过它算同一深度
 
 
+def open_edges(shape, face: str, length: float, tol: float = 1e-6) -> list[str]:
+    """型腔底面外边界上的开放边（ADR-0277）：边外侧没有高出底面的料，刀可以从这边铣出去。
+    判法：只认直线边；从边往外 length 宽、从底面到零件顶面的长条和零件不相交（体积 < tol）——
+    封闭边外面是墙（长条整个在墙里），开放边外面是空的或比底面低。返回 FreeCAD 型腔扩展要的边名 EdgeN。"""
+    import FreeCAD
+    import Part
+
+    f = shape.getElement(face)
+    z = f.BoundBox.ZMax
+    top = shape.BoundBox.ZMax
+    names = {}
+    for i, e in enumerate(shape.Edges):
+        names.setdefault(e.hashCode(), []).append((i, e))
+    out = []
+    for e in f.OuterWire.Edges:
+        if type(e.Curve).__name__ not in ("Line", "LineSegment") or e.Length < tol:
+            continue
+        a, b = e.Vertexes[0].Point, e.Vertexes[-1].Point
+        d = b - a
+        n = FreeCAD.Vector(d.y, -d.x, 0)
+        n.normalize()
+        mid = (a + b) * 0.5
+        if f.isInside(mid + n * 1e-3, 1e-7, True):   # 法向朝底面里了，翻过来朝外
+            n = -n
+        strip = Part.Face(Part.makePolygon([a, b, b + n * length, a + n * length, a]))
+        strip.translate(FreeCAD.Vector(0, 0, 1e-4))       # 稍抬一点，不算底面那层贴合
+        if top - z - 2e-4 > 0 and strip.extrude(FreeCAD.Vector(0, 0, top - z - 2e-4)).common(shape).Volume > tol:
+            continue
+        idx = [i for i, g in names.get(e.hashCode(), []) if g.isSame(e)]
+        if idx:
+            out.append(f"Edge{idx[0] + 1}")
+    return out
+
+
 def floor_groups(shape, floors: list[str]) -> list[list[str]]:
     """型腔底面按深度分组，浅的在前（ADR-0276）：FreeCAD PocketShape 把选中的底面都挪到同一个最终深度
     （PocketShape.py：h.translate(FinalDepth − h.ZMin)），深浅不一的型腔一起给它，深的只铣到浅的那层。
@@ -403,6 +437,14 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         if k in ("pocket", "rest"):
             op = PocketShape.Create(f"Pocket{n_op}")
             op.Base = [(jm, floors)]
+            if spec.get("open_edges", True) and hasattr(op, "ExtensionFeature"):   # 开放边往外扩一个刀半径，铣出零件（ADR-0277）
+                r = float(spec["tool"]["diameter_mm"]) / 2
+                ext = [f"{fl}:{e}" for fl in floors for e in open_edges(jm.Shape, fl, r)]
+                if ext:
+                    op.setExpression("ExtensionLengthDefault", None)
+                    op.ExtensionLengthDefault = r
+                    op.ExtensionCorners = True
+                    op.ExtensionFeature = [(jm, ext)]
             op.StepOver = round(float(spec.get("step_over_pct", 40)))
             _zigzag_offset(op)                     # 之字形清中间 + 最后贴壁一圈：直角转角铣到刀具够得着的地方（ADR-0106 Q2 色差图查出来的）
             if k == "rest":                        # 残料清角：只铣前面工序（同一个 FreeCAD 作业里排在前面的）留下的料（ADR-0106 Q3b）

@@ -101,6 +101,8 @@ def dofs(link: dict) -> tuple[np.ndarray, list, list]:
         return F, *{"fixed": ([L, L, L], [L, L, L]), "revolute": ([L, L, L], [L, L, f]),
                     "cylindrical": ([L, L, f], [L, L, f]), "translational": ([L, L, f], [L, L, L]),
                     "spherical": ([L, L, L], [f, f, f])}[k]
+    if t == "bolt":                                       # 螺栓（细则-F11）：z = 孔轴（螺纹面形心指向头部面形心），刚度在 solve._links 里算好
+        return frame(link["_axis"]), list(link["_k_tr"]), list(link["_k_ro"])
     raise ValueError(f"不认识的连接类型 {t}")
 
 
@@ -176,6 +178,8 @@ def result(L: dict, disp: dict, aux: dict | None = None) -> dict:
         node, dof = (L["dt"], j) if j < 3 else (L["dr"], j - 3)
         if k and aux and node in aux:
             rel[j] = aux[node][dof]
+    if L.get("adj") and aux and L["adj"] in aux:            # 螺栓：轴向弹簧接在调节节点上，弹簧伸长 = 相对位移 − 调节量
+        rel[2] -= aux[L["adj"]][0]
     k = np.array([x or 0.0 for x in L["k"]])
     gen = -k * rel                                        # 连接给 a 侧的广义力（局部坐标：力 N、力矩 N·mm）
     nodal = L["G"].T @ gen                                # 虚功等效的节点力（a 侧为正、b 侧为负）
