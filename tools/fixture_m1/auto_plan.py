@@ -41,18 +41,29 @@ def settings() -> dict:
 ILL = ROOT / "schema" / "rules" / "illustrative-cutting.json"
 
 
-def illustrative(part: str, mode: str, load_faces: list[int]):
+def ae_of(t: dict, width: float | None) -> tuple[float, str]:
+    """示意切宽（ADR-0260 S2a 表第 3 版）：min(刀径, 载荷面宽)；面宽不知道就取刀径（偏安全）。返回 (切宽, 来历)"""
+    d, a = t["params"]["d_mm"]["value"], t["params"]["ae"]
+    if a["value"] == "min_d_face_width" and width is not None and width < d:
+        return round(width, 3), f"切宽取载荷面宽 {width:.4g} mm（比刀径 {d:g} 窄；{a['source']}）"
+    why = "面宽不知道，取刀径（偏安全）" if a["value"] == "min_d_face_width" and width is None else a["source"]
+    return d, f"切宽取刀径 {d:g} mm（{why}）"
+
+
+def illustrative(part: str, mode: str, load_faces: list[int], width: float | None = None):
     """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
-    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。返回 (设置, 工况, 记录)"""
+    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。width：载荷面宽（切宽上限）。
+    返回 (设置, 工况, 记录)"""
     t = json.loads(ILL.read_text(encoding="utf-8"))
     p = t["params"]
+    ae, ae_src = ae_of(t, width)
     mat = t["material"]["parts"].get(part, t["material"]["default"])
     num = lambda d, v=None: {"value": d["value"] if v is None else v, "tier": d["tier"], "source": d["source"]}
     cut = {"kienzle": {"value": mat["kienzle"], "tier": mat["tier"], "source": mat["source"]},
            "d_mm": num(p["d_mm"]), "teeth": num(p["teeth"]),
            "feed_per_rev_mm": {"value": round(p["fz_mm"]["value"] * p["teeth"]["value"], 9), "tier": p["fz_mm"]["tier"],
                                "source": f"每齿进给 {p['fz_mm']['value']:g} × 齿数 {p['teeth']['value']:g}（{p['fz_mm']['source']}）"},
-           "ap_mm": num(p["ap_mm"]), "ae_mm": num(p["ae"], p["d_mm"]["value"]), "kappa_deg": num(p["kappa_deg"]),
+           "ap_mm": num(p["ap_mm"]), "ae_mm": {"value": ae, "tier": p["ae"]["tier"], "source": ae_src}, "kappa_deg": num(p["kappa_deg"]),
            "radial_ratio": num(p["radial_ratio"]), "axial_ratio": num(p["axial_ratio"])}
     sf = dict(t["safety_factor"]["value"])
     sf["K2"] = {"row": sf["K2"]["row"], **mat["k2"]}
@@ -168,7 +179,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
     if b["load_faces"]:
-        st, cond, ill = illustrative(name, b["mode"], b["load_faces"])
+        st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"))
         out["illustrative_load"] = ill
     tot = 0.0
     for key, lib in cfg["libraries"].items():
@@ -203,10 +214,13 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
 
 def scheme_load(part: str) -> dict:
     """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3"""
-    st, cond, _ = illustrative(part, "3-2-1", [])
-    c = cond.cutting
-    return {"cut": (c.fc_n, c.d_mm, c.radial_ratio, c.axial_ratio), "safety": st.safety_factor,
-            "friction_by_rule": st.friction_by_rule, "illustrative": [x[1] for x in cond.illustrative]}
+    st, _, _ = illustrative(part, "3-2-1", [])
+
+    def cut(width):                                      # 切宽跟着载荷面宽走（表第 3 版），放好零件才知道面宽
+        _, c_, _ = illustrative(part, "3-2-1", [], width)
+        k = c_.cutting
+        return (k.fc_n, k.d_mm, k.radial_ratio, k.axial_ratio), [x[1] for x in c_.illustrative]
+    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
 
 
 def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
