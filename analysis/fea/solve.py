@@ -2485,15 +2485,20 @@ def _links(Bs, links_in, off):
         for nodes, *_ in B["cyl"] + B["rect"]:
             local |= set(nodes)
     out = []
+    cells = _bolt_cells(Bs, links_in, P)                  # 几根螺栓共用一组面时，各取离自己孔轴最近的那一片（细则-F11）
     for j, lk in enumerate(links_in, 1):
         name = lk.get("id") or f"连接{j}"
         Ba = Bs[lk["a_body"]]
-        ta = np.concatenate([Ba["conn"][f] for f in lk["a_faces"]])
-        wa = LK.weights(ta, P)
+        # 共用面上分出来的那一片只用角点耦合（线性三角形权重）：方程项数约为全部边中点的三分之一，稠密块小一个数量级
+        ta = cells[j - 1]["a"] if j - 1 in cells else np.concatenate([Ba["conn"][f] for f in lk["a_faces"]])
+        wa = _corner_weights(ta, P) if j - 1 in cells else LK.weights(ta, P)
         Bb, wb = None, None
         if lk.get("b_body") is not None:
             Bb = Bs[lk["b_body"]]
-            wb = LK.weights(np.concatenate([Bb["conn"][f] for f in lk["b_faces"]]), P)
+            tb = cells[j - 1]["b"] if j - 1 in cells else np.concatenate([Bb["conn"][f] for f in lk["b_faces"]])
+            wb = _corner_weights(tb, P) if j - 1 in cells else LK.weights(tb, P)
+        if j - 1 in cells:
+            lk = {**lk, "_axis_hint": cells[j - 1]["axis"]}
         if local & (set(wa) | set(wb or ())):
             raise ValueError(f"连接 {name} 的面和圆柱面支承 / 斜对称面共用节点（那些节点用局部坐标）：请把连接面和支承面分开")
         e = max(B["mat"]["elastic_modulus_mpa"] for B in (Ba, Bb) if B is not None)
@@ -2592,14 +2597,118 @@ def _apply_temperature_safety(stats, tinfo):
         stats["safety_factor"] = None
 
 
+def _corner_weights(tris, P):
+    """只用角点的面积权重（每个三角形面积的三分之一给三个角点），和为 1"""
+    w = {}
+    for t in np.asarray(tris)[:, :3]:
+        a, b_, c = (np.asarray(P[int(x)], float) for x in t)
+        ar = np.linalg.norm(np.cross(b_ - a, c - a)) / 6
+        for x in t:
+            w[int(x)] = w.get(int(x), 0.0) + ar
+    tot = sum(w.values())
+    if tot <= 0:
+        raise ValueError("连接面面积为 0")
+    return {n: v / tot for n, v in w.items()}
+
+
+def _tri_normal_area(tris, P):
+    """面三角形（角点前三列）的面积加权平均法向（未归一）与总面积"""
+    v = np.zeros(3)
+    for t in np.asarray(tris)[:, :3]:
+        a, b_, c = (np.asarray(P[int(x)], float) for x in t)
+        v += np.cross(b_ - a, c - a) / 2
+    return v
+
+
+def _tri_centroid(tris, P):
+    cs, ws = np.zeros(3), 0.0
+    for t in np.asarray(tris)[:, :3]:
+        a, b_, c = (np.asarray(P[int(x)], float) for x in t)
+        w = np.linalg.norm(np.cross(b_ - a, c - a)) / 2
+        cs += w * (a + b_ + c) / 3
+        ws += w
+    return cs / max(ws, 1e-30)
+
+
+def _bolt_cells(Bs, links_in, P):
+    """几根螺栓的头部面（或螺纹面）是同一组面时（法兰一整圈端面上 4 颗螺栓），各螺栓只耦合离自己孔轴最近的那一片三角形里、
+    孔轴周围直径 2d 圆内的部分，
+    孔轴过“没被共用的那一侧”（如螺纹孔的圆柱面）的形心、沿共用平面的法向。两侧都被共用 → 定不出孔轴，报错。
+    返回 {连接下标: {"a": 三角形, "b": 三角形, "axis": (点, 方向)}}，只含涉及共用面的螺栓"""
+    bolts = [(j, lk) for j, lk in enumerate(links_in) if lk["type"] == "bolt"]
+    if len(bolts) < 2:
+        return {}
+    key = lambda lk, s: (lk[s + "_body"], tuple(sorted(lk[s + "_faces"])))
+    shared = {s: {} for s in ("a", "b")}
+    for j, lk in bolts:
+        for s in ("a", "b"):
+            shared[s].setdefault(key(lk, s), []).append(j)
+    out = {}
+    tris = lambda lk, s: np.concatenate([Bs[lk[s + "_body"]]["conn"][f] for f in lk[s + "_faces"]])
+    axes = {}
+    for j, lk in bolts:
+        sa, sb = len(shared["a"][key(lk, "a")]) > 1, len(shared["b"][key(lk, "b")]) > 1
+        if not (sa or sb):
+            continue
+        name = lk.get("id") or f"连接{j + 1}"
+        if sa and sb:
+            raise ValueError(f"螺栓 {name} 的头部面和螺纹面都被几根螺栓共用，定不出各自的孔轴：螺纹一侧请选螺纹孔的圆柱面（或每颗螺栓各自的面）")
+        own, sh = ("b", "a") if sa else ("a", "b")
+        pt = _tri_centroid(tris(lk, own), P)
+        nv = _tri_normal_area(tris(lk, sh), P)
+        if np.linalg.norm(nv) < 1e-9:
+            raise ValueError(f"螺栓 {name} 共用的那组面不是平面（法向互相抵消），定不出孔轴方向")
+        z = nv / np.linalg.norm(nv)
+        c_sh = _tri_centroid(tris(lk, sh), P)
+        if (np.dot(c_sh - pt, z) < 0) == (sh == "a"):    # 方向：从螺纹一侧指向头部一侧
+            z = -z
+        axes[j] = (pt, z, sh)
+    for j, lk in bolts:
+        if j not in axes:
+            continue
+        pt, z, sh = axes[j]
+        group = shared[sh][key(lk, sh)]
+        T = tris(lk, sh)
+        cen = np.array([np.mean([np.asarray(P[int(x)], float) for x in t[:3]], axis=0) for t in T])
+        dist = []
+        for g in group:
+            if g not in axes:
+                raise ValueError("共用一组面的几根螺栓，另一侧都要各自选面（如各自的螺纹孔圆柱面）")
+            p2, z2, _ = axes[g]
+            r = cen - p2
+            dist.append(np.linalg.norm(r - np.outer(r @ z2, z2), axis=1))
+        mine = np.argmin(np.array(dist), axis=0) == group.index(j)
+        # 只耦合孔轴周围直径 2d 的圆内（按带平垫圈的支承面：ISO 7089 垫圈外径 M5–M12 正好是 2d）：共用的面往往是整圈法兰面、
+        # 载荷面还会加密，整片耦合会让约束方程稠密到算不动，也不符合螺栓头只压一圈的实际
+        rw = float(lk["_bolt"]["nominal_diameter_mm"])
+        near = dist[group.index(j)] <= rw
+        if (mine & near).sum() >= 3:
+            mine = mine & near
+        if not mine.any():
+            raise ValueError(f"螺栓 {lk.get('id') or j + 1} 在共用的面上分不到区域：检查孔的位置")
+        own = "b" if sh == "a" else "a"
+        out[j] = {sh: T[mine], own: tris(lk, own), "axis": (pt, z)}
+    return out
+
+
 def _bolt_link(lk, wa, wb, P, name):
-    """螺栓 → 连接单元：孔轴、夹紧长度、刚度；连接点放在两组面形心连线的中点"""
+    """螺栓 → 连接单元：孔轴、夹紧长度、刚度；连接点放在孔轴上两组面之间的中点。
+    孔轴：一般取两组面形心的连线；几根螺栓共用一组面时由 _bolt_cells 给（过自己那一侧形心、沿共用平面法向）"""
     ca = sum(w * np.asarray(P[n], float) for n, w in wa.items())
     cb = sum(w * np.asarray(P[n], float) for n, w in wb.items())
-    d = ca - cb
-    if np.linalg.norm(d) < 1e-6:
-        raise ValueError(f"螺栓 {name} 的头部面和螺纹面形心重合，定不出孔轴：检查选的面")
-    z = d / np.linalg.norm(d)
+    if lk.get("_axis_hint") is not None:
+        p0, z = lk["_axis_hint"]
+        lc0 = abs(float(np.dot(ca - cb, z)))
+        if lc0 < 1e-6:
+            raise ValueError(f"螺栓 {name} 的头部面和螺纹面沿孔轴没有距离：检查选的面")
+        cb = p0 + z * float(np.dot(cb - p0, z))
+        ca = cb + z * lc0
+        d = ca - cb
+    else:
+        d = ca - cb
+        if np.linalg.norm(d) < 1e-6:
+            raise ValueError(f"螺栓 {name} 的头部面和螺纹面形心重合，定不出孔轴：检查选的面")
+        z = d / np.linalg.norm(d)
     bl = lk["_bolt"]
     lc = float(bl.get("clamp_length_mm") or np.linalg.norm(d))
     ktr, kro = BT.stiffness(bl["e_mpa"], bl["nu"], bl["stress_area_mm2"], lc)
