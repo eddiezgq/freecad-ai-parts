@@ -1,0 +1,1 @@
+{"why": "温度点没写任何性能", "instance": {"id": "T-FMT", "name": "格式样例（非真实数据）", "elastic_modulus_mpa": 200000, "sources": ["测试夹具"], "temperature_table": [{"temperature_c": 20, "elastic_modulus_mpa": 200000, "yield_strength_mpa": 300}, {"temperature_c": 200}]}}

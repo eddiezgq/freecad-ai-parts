@@ -463,6 +463,12 @@
           },
           {
             "$ref": "#/$defs/patch_force"
+          },
+          {
+            "$ref": "#/$defs/face_temperature"
+          },
+          {
+            "$ref": "#/$defs/temperature_field"
           }
         ]
       }
@@ -673,7 +679,7 @@
     "probes": {
       "type": "array",
       "maxItems": 50,
-      "description": "结果探针：在这些点（取最近的节点）报应力张量、Von Mises、位移；用于和标准题、试验点对照",
+      "description": "结果探针：point_mm 在这些点（取最近的节点）报应力张量、Von Mises、位移；section 报过这组面的合力与对面形心的合力矩（截面合力，ADR-0281）；用于和标准题、试验点对照",
       "items": {
         "type": "object",
         "properties": {
@@ -682,13 +688,37 @@
           },
           "point_mm": {
             "$ref": "#/$defs/vec3"
+          },
+          "section": {
+            "$ref": "#/$defs/side"
           }
         },
         "required": [
-          "id",
-          "point_mm"
+          "id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "point_mm"
+            ],
+            "not": {
+              "required": [
+                "section"
+              ]
+            }
+          },
+          {
+            "required": [
+              "section"
+            ],
+            "not": {
+              "required": [
+                "point_mm"
+              ]
+            }
+          }
+        ]
       }
     },
     "connections": {
@@ -717,6 +747,9 @@
           },
           {
             "$ref": "#/$defs/joint"
+          },
+          {
+            "$ref": "#/$defs/bolt"
           }
         ]
       }
@@ -787,6 +820,107 @@
         ],
         "additionalProperties": false
       }
+    },
+    "reference_temperature_c": {
+      "type": "number",
+      "exclusiveMinimum": -273.15,
+      "default": 20,
+      "description": "无应力温度（℃），温度载荷相对它算（ADR-0281）"
+    },
+    "fatigue": {
+      "type": "object",
+      "description": "疲劳（ADR-0281，细则-F11 决定 6）：loading 说载荷怎么变——fully_reversed（step 的结果正负交替）、pulsating（零到 step 的结果）、alternate_cases（cases 两个工况之间交替）；cycles_required 要求的循环次数；表面、尺寸系数必须给（不给缺省）；method 选应力寿命或应变寿命（应变寿命要材料有循环性能参数）",
+      "properties": {
+        "loading": {
+          "enum": [
+            "fully_reversed",
+            "pulsating",
+            "alternate_cases"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/id"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cycles_required": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "method": {
+          "enum": [
+            "stress_life",
+            "strain_life"
+          ],
+          "default": "stress_life"
+        },
+        "surface_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "size_factor": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "notch_support": {
+          "type": "boolean",
+          "default": true,
+          "description": "按相对应力梯度修正疲劳极限（FKM 做法）"
+        },
+        "miner": {
+          "enum": [
+            "haibach",
+            "original"
+          ],
+          "default": "haibach"
+        }
+      },
+      "required": [
+        "loading",
+        "cycles_required",
+        "surface_factor",
+        "size_factor"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "loading": {
+                "const": "alternate_cases"
+              }
+            },
+            "required": [
+              "loading"
+            ]
+          },
+          "then": {
+            "required": [
+              "cases"
+            ],
+            "not": {
+              "required": [
+                "step"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "cases"
+              ]
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -2038,6 +2172,188 @@
         "vector_n"
       ],
       "unevaluatedProperties": false
+    },
+    "bolt": {
+      "type": "object",
+      "description": "螺栓连接，不建螺栓实体（ADR-0281，细则-F11 决定 1、2）：head（螺栓头或螺母压着的面）与 thread（螺纹所在的孔面）各用分布耦合连到一个参考点，两点之间沿孔轴一根螺栓——轴向刚度按应力截面积、螺栓材料的弹性模量和夹紧长度算（EA/L）。预紧力二选一：preload_n 直接给；或 tightening_torque_nm + torque_coefficient 按 F = T /(K·d) 换算（K 不给缺省）。stress_area_mm2 不写时由 pitch_mm 按 As = π/4·(d − 0.9382·P)² 算；两样都不写报缺。clamp_length_mm 不写时取两组面形心沿孔轴的距离",
+      "properties": {
+        "type": {
+          "const": "bolt"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "head": {
+          "$ref": "#/$defs/side"
+        },
+        "thread": {
+          "$ref": "#/$defs/side"
+        },
+        "nominal_diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pitch_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stress_area_mm2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "clamp_length_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "description": "螺栓材料（材料库 id），取弹性模量"
+        },
+        "property_class": {
+          "enum": [
+            "4.6",
+            "4.8",
+            "5.6",
+            "5.8",
+            "6.8",
+            "8.8",
+            "9.8",
+            "10.9",
+            "12.9"
+          ],
+          "description": "性能等级；保证应力取登记过来源的数据，查不到时强度核查判 unknown"
+        },
+        "preload_n": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tightening_torque_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "torque_coefficient": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "description": "扭矩系数 K（F = T /(K·d)）；随润滑、表面处理变，必须由用户给或从登记过来源的表里查"
+        }
+      },
+      "required": [
+        "type",
+        "head",
+        "thread",
+        "nominal_diameter_mm",
+        "material"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "preload_n"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "tightening_torque_nm"
+                ]
+              },
+              {
+                "required": [
+                  "torque_coefficient"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "tightening_torque_nm",
+            "torque_coefficient"
+          ],
+          "not": {
+            "required": [
+              "preload_n"
+            ]
+          }
+        }
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "stress_area_mm2"
+          ]
+        },
+        {
+          "required": [
+            "pitch_mm"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "face_temperature": {
+      "type": "object",
+      "description": "按面给温度（ADR-0281，细则-F11 决定 4）：这些面保持 temperature_c，其余节点的温度由一次稳态热传导插值；同一实体的多条叠在一起解",
+      "properties": {
+        "type": {
+          "const": "face_temperature"
+        },
+        "body": {
+          "$ref": "#/$defs/id"
+        },
+        "faces": {
+          "$ref": "#/$defs/face_list"
+        },
+        "temperature_c": {
+          "type": "number",
+          "exclusiveMinimum": -273.15
+        },
+        "case": {
+          "$ref": "#/$defs/id",
+          "description": "所属工况（load_cases 里的 id）"
+        }
+      },
+      "required": [
+        "type",
+        "body",
+        "faces",
+        "temperature_c"
+      ],
+      "additionalProperties": false
+    },
+    "temperature_field": {
+      "type": "object",
+      "description": "从热分析结果带温度场（ADR-0281，细则-F11 决定 4）：source 是一次热分析的结果文件（analysis-result，相对算例文件），取 step 这一步、time_s 时刻（不写 = 最后时刻）的节点温度，按单元形函数映射到本实体的网格上",
+      "properties": {
+        "type": {
+          "const": "temperature_field"
+        },
+        "body": {
+          "$ref": "#/$defs/id"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step": {
+          "$ref": "#/$defs/id"
+        },
+        "time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "case": {
+          "$ref": "#/$defs/id",
+          "description": "所属工况（load_cases 里的 id）"
+        }
+      },
+      "required": [
+        "type",
+        "body",
+        "source"
+      ],
+      "additionalProperties": false
     }
   }
 }
