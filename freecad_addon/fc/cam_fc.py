@@ -92,6 +92,17 @@ def pocket_floors(shape, top: float) -> list[str]:
     return out
 
 
+DEPTH_GROUP_TOL = 1e-4      # 型腔底面按深度分组（ADR-0276）：高度差不超过它算同一深度
+
+
+def floor_groups(shape, floors: list[str]) -> list[list[str]]:
+    """型腔底面按深度分组，浅的在前（ADR-0276）：FreeCAD PocketShape 把选中的底面都挪到同一个最终深度
+    （PocketShape.py：h.translate(FinalDepth − h.ZMin)），深浅不一的型腔一起给它，深的只铣到浅的那层。
+    每组单独建一个型腔工序，各自按本组底面定最终深度"""
+    zs = sorted({round(shape.getElement(n).BoundBox.ZMax / DEPTH_GROUP_TOL) for n in floors}, reverse=True)
+    return [[n for n in floors if round(shape.getElement(n).BoundBox.ZMax / DEPTH_GROUP_TOL) == z] for z in zs]
+
+
 def hole_floor(shape, x: float, y: float, top: float) -> str | None:
     """孔 (x, y) 的平底（朝上、只有一圈圆边、圆心在孔轴上的平面）的面名；没有（通孔、钻尖底）为 None"""
     for i, f in enumerate(shape.Faces):
@@ -385,14 +396,12 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         doc.recompute()
     jm = job.Model.Group[0]
     top = exact_bbox(jm.Shape).ZMax
-    made = []
-    for spec in ops:
-        k = spec["type"]
+    made = []                                    # [(工序设置, [FreeCAD 工序])]：型腔按底面深度分组，一条设置可能对应几个工序（ADR-0276）
+    n_made = 0
+
+    def make(spec, k, floors, n_op):
         if k in ("pocket", "rest"):
-            floors = list(spec.get("faces") or []) or pocket_floors(jm.Shape, top)
-            if not floors:
-                raise CamFcError("零件上没有找到型腔底面（朝上、低于顶面的平面）")
-            op = PocketShape.Create(f"Pocket{len(made) + 1}")
+            op = PocketShape.Create(f"Pocket{n_op}")
             op.Base = [(jm, floors)]
             op.StepOver = round(float(spec.get("step_over_pct", 40)))
             _zigzag_offset(op)                     # 之字形清中间 + 最后贴壁一圈：直角转角铣到刀具够得着的地方（ADR-0106 Q2 色差图查出来的）
@@ -404,7 +413,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                 raise CamFcError("零件上没有找到型腔底面（朝上、低于顶面的平面）")
             from Path.Op import Adaptive
 
-            op = Adaptive.Create(f"Adaptive{len(made) + 1}")
+            op = Adaptive.Create(f"Adaptive{n_op}")
             op.Base = [(jm, floors)]
             op.Side = "Inside"
             op.StepOver = round(float(spec.get("step_over_pct", 20)))
@@ -412,22 +421,22 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         elif k == "surface":                       # 曲面平行精铣（FreeCAD 3D Surface，OCL 投影）：整个零件，行距按残留高度定（ADR-0106 Q3c）
             from Path.Op import Surface
 
-            op = Surface.Create(f"Surface{len(made) + 1}")
+            op = Surface.Create(f"Surface{n_op}")
             op.StepOver = float(spec["step_over_pct"])
             op.SampleInterval = SURF_SAMPLE
         elif k == "waterline":                     # 曲面等高精铣（FreeCAD Waterline）：要多层模式，采样间距小，等高线才不偏（Q3c 评估）
             from Path.Op import Waterline
 
-            op = Waterline.Create(f"Waterline{len(made) + 1}")
+            op = Waterline.Create(f"Waterline{n_op}")
             op.LayerMode = "Multi-pass"
             op.SampleInterval = SURF_SAMPLE
         elif k == "profile":
-            op = Profile.Create(f"Profile{len(made) + 1}")
+            op = Profile.Create(f"Profile{n_op}")
         elif k == "face":
             faces = top_faces(jm.Shape, top)
             if not faces or stock_top <= 0:
                 raise CamFcError("面铣：毛坯顶面要高出零件顶面（作业的“面铣余量”大于 0）")
-            op = MillFace.Create(f"Face{len(made) + 1}")
+            op = MillFace.Create(f"Face{n_op}")
             op.Base = [(jm, faces)]
             op.BoundaryShape = "Stock"           # 整个毛坯顶面铣平
             op.ClearEdges = True
@@ -441,7 +450,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                      if abs(2 * jm.Shape.getElement(h[1]).Surface.Radius - d) < 1e-6 and (not picked or h[1] in picked)]
             if not holes:
                 raise CamFcError(f"零件上没有直径 {d:g} 的孔")
-            op = Drilling.Create(f"Drill{len(made) + 1}")
+            op = Drilling.Create(f"Drill{n_op}")
             op.Base = [(jm, [h[1] for h in holes])]
             zmin = jm.Shape.BoundBox.ZMin
             if all(jm.Shape.getElement(h[1]).BoundBox.ZMin <= zmin + 1e-6 for h in holes):
@@ -457,10 +466,25 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
         if "step_down_mm" in spec and hasattr(op, "StepDown"):
             op.setExpression("StepDown", None)      # FreeCAD 缺省按刀径的表达式，会盖掉我们给的每层切深
             op.StepDown = float(spec["step_down_mm"])
-        made.append((spec, op))
+        return op
+
+    for spec in ops:
+        k = spec["type"]
+        if k in ("pocket", "rest"):
+            floors = list(spec.get("faces") or []) or pocket_floors(jm.Shape, top)
+            if not floors:
+                raise CamFcError("零件上没有找到型腔底面（朝上、低于顶面的平面）")
+            groups = floor_groups(jm.Shape, floors)
+        else:
+            groups = [None]
+        fops = []
+        for g in groups:
+            n_made += 1
+            fops.append(make(spec, k, g, n_made))
+        made.append((spec, fops))
     default = list(job.Tools.Group)
     tcs = {}
-    for spec, op in made:
+    for spec, fops in made:
         n = int(spec["number"])
         if n not in tcs:
             tc = PathToolController.Create(f"T{n}", _bit(spec["tool"], doc), n)
@@ -469,12 +493,14 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             tc.VertFeed = f"{float(spec.get('plunge_mm_min', spec['feed_mm_min']))} mm/min"
             job.Proxy.addToolController(tc)
             tcs[n] = tc
-        op.ToolController = tcs[n]
+        for op in fops:
+            op.ToolController = tcs[n]
     for tc in default:
         job.Tools.removeObject(tc)
         doc.removeObject(tc.Name)
-    for _spec, op in made:                       # 换了刀以后要重算（Deburr 不会自己重算，还用着缺省刀的锥角、刀尖和进给）
-        op.touch()
+    for _spec, fops in made:                     # 换了刀以后要重算（Deburr 不会自己重算，还用着缺省刀的锥角、刀尖和进给）
+        for op in fops:
+            op.touch()
     import FreeCAD
     import Path
 
@@ -742,8 +768,9 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             else:
-                spec, op = next(done)
-                mv, label = commands_to_moves(op.Path.Commands, top), op.Label
+                spec, fops = next(done)              # 型腔按深度分组的几个 FreeCAD 工序（ADR-0276）：刀路按浅到深接起来，算一道工序
+                mv = [x for op in fops for x in commands_to_moves(op.Path.Commands, top)]
+                op, label = fops[0], fops[0].Label
                 cm = str(getattr(op, "CutMode", "") or "")               # 型腔声明的顺 / 逆铣：仿真逐刀位核对（书 10 章④）
                 if cm in ("Climb", "Conventional"):
                     spec = {**spec, "_cut_mode": cm.lower()}

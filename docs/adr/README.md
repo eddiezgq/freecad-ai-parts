@@ -67,5 +67,6 @@
 | 0273 | [0273-cam-rough3d-bench.md](0273-cam-rough3d-bench.md) | 问渠CAM 三维开粗对标补全（二）：加工边界、按区域排序、下刀与连接参数、拐角降速、参数面板（对标清单 B1） |
 | 0274 | [0274-cam-2d-linking.md](0274-cam-2d-linking.md) | 问渠CAM 2.5 轴工序的刀路连接：进给高度、螺旋 / 沿路径斜线下刀、不抬刀连接、最小抬刀、切入圆弧半径（对标清单 A14） |
 | 0275 | [0275-cam-2d-rest-in-process-stock.md](0275-cam-2d-rest-in-process-stock.md) | 问渠CAM 残料清角（2.5 轴残料加工）按在制毛坯 / 参考刀算残料（对标清单 A5） |
+| 0276 | [0276-cam-pocket-depth-groups.md](0276-cam-pocket-depth-groups.md) | 问渠CAM 型腔底面深浅不一时按深度分组出刀路，深腔不再只铣到浅腔深度（对标清单 A2） |
 | 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
 | 0281 | [0281-fea-bolt-temperature-fatigue.md](0281-fea-bolt-temperature-fatigue.md) | 有限元加螺栓连接（不建螺栓实体）、按面温度与温度场、材料温度表与循环性能、疲劳设置、截面合力探针（细则-F11） |
