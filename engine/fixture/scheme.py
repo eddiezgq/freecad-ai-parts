@@ -16,7 +16,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from engine.fixture import assemble as A
 from engine.fixture import autoplan as AP
@@ -88,8 +88,10 @@ class Placement:
     steps: list[str] = field(default_factory=list)
     why: list[str] = field(default_factory=list)            # 放不下的原因
     clamp_force: list[str] = field(default_factory=list)
+    clamp_force_n: list[float | None] = field(default_factory=list)   # 各压板压在零件上的力下限（与 system 里压板行同序）
     part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
+    f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
 
 
 # ---------------------------------------------------------------- 坐标
@@ -553,6 +555,7 @@ def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, 
             rows.append(M.Row(f"压板{q + 1}", "clamp", M.contact_of("clamp_strap"), pt, (0.0, 0.0, -1.0), sm.comp["id"], "clamp_strap",
                               False, True))
             out.clamp_force.append(f"压板{q + 1}：{next(c.text for c in sm.checks if c.id == 'strap_clamp_force')}")
+            out.clamp_force_n.append(next(c.value for c in sm.checks if c.id == 'strap_clamp_force'))
         out.system = _system(geom, plate_json["id"], out.pieces, rows)
         out.steps = [f"底板 {short(plate_json['id'])}",
                      *(f"{v.name}（{short(v.comp_id)}，要做）两颗 M{F.thread_d(vcomp['params']['thread']['value'])} 螺钉装在底板孔 "
@@ -865,6 +868,7 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
         rows.append(M.Row(f"压板{q + 1}", "clamp", M.contact_of("clamp_strap"), pt, (0.0, 0.0, -1.0), sm.comp["id"], "clamp_strap",
                           False, True))
         out.clamp_force.append(f"压板{q + 1}：{next(c.text for c in sm.checks if c.id == 'strap_clamp_force')}")
+        out.clamp_force_n.append(next(c.value for c in sm.checks if c.id == 'strap_clamp_force'))
     out.system = _system(geom, plate_json["id"], out.pieces, rows)
     out.steps = [f"底板 {short(plate_json['id'])}", board.note, pin.note,
                  f"零件端面朝下落在三个支承垫上（端面离底板 {zb:g} mm），中心孔套进定心销",
@@ -928,9 +932,100 @@ def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], 
     return sorted(out, key=lambda r: (SOURCES.index(r["source"]), r["id"]))
 
 
+def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, float]], str]:
+    """示意载荷放在哪（ADR-0260 S2a 补充）：零件放好（底板坐标）后比最高处：
+    - 朝上平面：取外轮廓上沿 ±x±y 两条对角方向最远的四点（矩形是四角，圆形端面在圆周上）和面的形心（几何里的 center）；
+    - 回转段（模板的整圈外圆剖面 part_segs，轴横放）：取最高那段的顶母线两端和中点（示意铣键槽、铣扁）。
+    哪个更高取哪个。返回 (刀心点, 说明)；都没有返回 ([], 说明)"""
+    m, off = p.rotation, p.offset
+
+    def tr(q):
+        return tuple(a + b for a, b in zip(_rot(m, q), off, strict=True))
+    best_p = None
+    for i, f in enumerate(geom["faces"]):
+        if f.get("surface") == "plane" and "outline" in f and _rot(m, f["normal"])[2] > 1 - 1e-6:
+            pts = [tr(q) for q in f["outline"]]
+            z = max(q[2] for q in pts)
+            if best_p is None or z > best_p[0] + 1e-6:
+                best_p = (z, i, pts, tr(f["center"]))
+    best_c = None
+    if p.axis is not None and abs(p.axis[1][2]) <= 1e-6:            # 回转轴水平（轴横放）
+        ax = max(range(3), key=lambda k: abs(p.axis[1][k]))
+        for box, seg in p.part_segs or []:
+            if seg[2] is None:                                       # 不是整圈外圆的段不算
+                continue
+            if best_c is None or box.hi[2] > best_c[0] + 1e-6:
+                best_c = (box.hi[2], box, seg)
+    if best_p is not None and (best_c is None or best_p[0] >= best_c[0] - 1e-6):
+        z, i, pts, c = best_p
+        spots = [max(pts, key=lambda q, a=a, b=b: a * q[0] + b * q[1]) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
+        spots = [(q[0], q[1], z) for q in spots] + [(c[0], c[1], z)]
+        return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）"
+    if best_c is not None:
+        z, box, seg = best_c
+        lo, hi = box.lo[ax], box.hi[ax]
+        mid = [(box.lo[k] + box.hi[k]) / 2 for k in range(3)]
+        spots = []
+        for t in (lo, (lo + hi) / 2, hi):
+            q = list(mid)
+            q[ax], q[2] = t, z
+            spots.append(tuple(q))
+        return spots, f"最高那段外圆（Ø{2 * seg[2]:g}，沿轴 {lo:.4g}–{hi:.4g}）的顶母线（两端和中点）"
+    return [], "找不到放示意载荷的面"
+
+
+def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
+    """方案族模板放件的 F3（ADR-0260 S2a 补充）：接触点、法向用三矩阵的行（定位、支承；定位销无摩擦、正反两向），
+    夹紧力用自研压板族算的下限，示意切削载荷放在 top_spots 上。load：{"cut": (Fc, 刀径, 径向比, 轴向比), "safety": 档或 None,
+    "friction_by_rule": bool, "illustrative": [示意值说明]}"""
+    from engine.workholding.clamp_factors import friction_for, safety_factor
+    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping
+    from engine.workholding.contacts import Contact
+    from engine.workholding.cutting import milling_cases
+    if not load.get("friction_by_rule"):
+        return [Finding(UNKNOWN, "没给摩擦系数（或没开按手册选），夹得住没算")]
+    spots, where = top_spots(geom, p)
+    if not spots:
+        return [Finding(UNKNOWN, f"示意切削载荷：{where}，夹得住没算")]
+    rows = p.system.rows if p.system else []
+    clamp_rows = [r for r in rows if r.role == "clamp"]
+    if not clamp_rows or len(clamp_rows) != len(p.clamp_force_n) or any(f is None for f in p.clamp_force_n):
+        return [Finding(UNKNOWN, "压板压在零件上的力没算出来，夹得住没算")]
+    fc, d, rr, ar = load["cut"]
+    cases = []
+    for k, pc in enumerate(spots):
+        cs, _ = milling_cases(fc, pc, (0.0, 0.0, 1.0), d, rr, ar, name=f"示意粗铣 位置 {k + 1}")
+        cases += cs
+    mu = friction_for()
+    free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
+    sup = []
+    for r in rows:
+        if r.role == "clamp":
+            continue
+        k = Contact.make(r.name, r.point, r.normal)
+        if r.unilateral:
+            sup.append(Support(k, mu))
+        else:                                             # 定位销：正反两向都能推，无摩擦
+            sup += [Support(k, free), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free)]
+    cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, mu, "自研压板族 R5 算的下限（偏安全）")
+          for r, f in zip(clamp_rows, p.clamp_force_n, strict=True)]
+    if not load.get("safety"):
+        return [Finding(UNKNOWN, "没选安全系数档，夹得住没算")]
+    sk = safety_factor(load["safety"])
+    cr = check_clamping(sup, cl, cases, None, safety=sk)
+    p.f3 = cr
+    out = [Finding(PASS, f"示意切削载荷放在{where}，{len(cases)} 个工况"),
+           *(replace(f, message=f"F3：{f.message}") for f in cr.result.findings)]
+    if load.get("illustrative"):
+        out.append(Finding(WARN, "用了示意值（ADR-0260 S2a，实际按工艺改）：" + "；".join(load["illustrative"])))
+    return out
+
+
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
-        cands: Mapping | None, margin: float, pin_plate: Mapping) -> tuple[Placement, M.Locating | None]:
-    """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)"""
+        cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None) -> tuple[Placement, M.Locating | None]:
+    """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
+    见 hold_f3），不给就“夹得住”照旧判不了"""
+
     if family_id == "shaft-V":
         p = place_shaft(geom, rec, plates, comps, stock, cands, margin)
     elif family_id == "disc-H":
@@ -962,8 +1057,11 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
                                                 "不伸出底板、不占同一个孔" + (f"；其中 {len(made)} 种是自研件（要做）" if made else "")))
     for t in p.by_geometry:
         items["装得上"].findings.append(Finding(PASS, t))
-    items["夹得住"].findings.append(Finding(UNKNOWN, "没有工序的切削载荷；示意切削载荷（ADR-0260 S2a）还没接到方案族模板放件这条路：力封闭判不了；"
-                                                      + "；".join(p.clamp_force)))
+    if load is None:
+        items["夹得住"].findings.append(Finding(UNKNOWN, "没有工序的切削载荷，力封闭判不了；" + "；".join(p.clamp_force)))
+    else:
+        items["夹得住"].findings += hold_f3(p, geom, load)
+        items["夹得住"].findings.append(Finding(PASS, "；".join(p.clamp_force)))
     items["刀够得着不碰"].findings.append(Finding(UNKNOWN, "没有工序数据，加工面不知道，刀具通道没查"))
     items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
                                                        + "".join(f"；{t}" for t in p.notes if t.startswith("压点在支承圆"))))

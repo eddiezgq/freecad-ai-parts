@@ -201,6 +201,14 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     return out
 
 
+def scheme_load(part: str) -> dict:
+    """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3"""
+    st, cond, _ = illustrative(part, "3-2-1", [])
+    c = cond.cutting
+    return {"cut": (c.fc_n, c.d_mm, c.radial_ratio, c.axial_ratio), "safety": st.safety_factor,
+            "friction_by_rule": st.friction_by_rule, "illustrative": [x[1] for x in cond.illustrative]}
+
+
 def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
     """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
     放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
@@ -210,10 +218,18 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         lib = cfg["libraries"][key]
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp)
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
+                       load=scheme_load(out["part"]))
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)
         run = S.to_run(p, loc, lib["text"])
+        hold = run["items"].get("夹得住")
+        if hold is not None:                              # 示意载荷的结论标签（ADR-0260 S2a 补充），同 run_job.to_dict
+            lab = J.hold_label(hold, p.f3 is not None, True)
+            if lab:
+                hold["label"] = lab
+                if lab == "示意通过" and hold["status"] == "unknown":
+                    hold["label_note"] = "另有判不了的项"
         if old is not None:
             fit = (old.get("items") or {}).get("装得上") or {}
             was = ("；".join(f"{k}：{v}" for k, v in ((old.get("assembly") or {}).get("stuck") or {}).items())

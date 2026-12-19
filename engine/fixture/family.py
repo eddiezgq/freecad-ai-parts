@@ -177,6 +177,7 @@ class Check:
     id: str                                     # 族表 capacities 的 id
     status: str                                 # engine.result 的 PASS / FAIL / UNKNOWN（可以 / 不行 / 判不了）
     text: str                                   # 带全部输入的算式和结论
+    value: float | None = None                  # 算出的数（如压在零件上的力下限 N），给后面的校核用（ADR-0260 S2a 补充）
 
 
 def _grade(name: str | None) -> str | None:
@@ -580,12 +581,13 @@ def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: 
     # 压在零件上的力（下限）
     f_min, text = strap_force_min(d=d, torque_nm=torque_nm, a_mm=a_mm, b_mm=b_mm, pad_mm=pad_mm)
     if need_force_n is None:
-        out.append(Check("strap_clamp_force", UNKNOWN, f"压在零件上的力下限 {f_min:.0f} N（按 T = {torque_nm:g} N·m）；需求没给夹紧力下限，够不够判不了；{text}"))
+        out.append(Check("strap_clamp_force", UNKNOWN, f"压在零件上的力下限 {f_min:.0f} N（按 T = {torque_nm:g} N·m）；需求没给夹紧力下限，够不够判不了；{text}",
+                         f_min))
     elif f_min >= need_force_n:
-        out.append(Check("strap_clamp_force", PASS, f"压在零件上的力可以：下限 {f_min:.1f} N ≥ 需求 {need_force_n:g} N；{text}"))
+        out.append(Check("strap_clamp_force", PASS, f"压在零件上的力可以：下限 {f_min:.1f} N ≥ 需求 {need_force_n:g} N；{text}", f_min))
     else:
         out.append(Check("strap_clamp_force", UNKNOWN, f"压在零件上的力判不了：下限 {f_min:.1f} N < 需求 {need_force_n:g} N（真实的力可能更大，"
-                                                      f"但没有更紧的出处）；{text}"))
+                                                      f"但没有更紧的出处）；{text}", f_min))
     # 螺钉拉伸
     mu_lo = _strap_value("strap_bolt_tension", "μmin")
     fm_max, fx_text = screw_preload(torque_nm, d, p, mu_lo, slot_mm / 2.0)
