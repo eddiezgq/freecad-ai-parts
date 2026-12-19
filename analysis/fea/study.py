@@ -69,7 +69,7 @@ def validate(study: dict) -> None:
                 raise StudyInvalid(f"实体 {b['id']} 的塑性曲线：第一个点的塑性应变要为 0，之后递增")
     kinds = {s["type"] for s in study["steps"]}
     _not_yet_f5(study)
-    _not_yet_f11(study)
+    _validate_f11(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -418,7 +418,8 @@ def _solve_levels(lvs: list, est: dict, ccx: str, levels: int):
 
     def one(k, lv):
         solve.stage(f"网格收敛核查：第 {k + 2}/{levels} 层（在最大应力处加密）")
-        st_k, surf_k, _ = solve.solve_bodies(lv["bodies"], lv, ccx)
+        st_k, surf_k, aux_k = solve.solve_bodies(lv["bodies"], lv, ccx)
+        st_k["_aux"] = aux_k                       # 疲劳用最细一层的应力张量（细则-F11），出结果前取走
         return st_k, surf_k
 
     avail = solve.available_mb()
@@ -498,7 +499,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
                         "直接给线弹性结果，没有做弹塑性计算")
     solve.stage("静力：第 1 层网格" if conv else "静力")
-    stats, surface, _ = solve.solve_bodies(inner["bodies"], inner, ccx)
+    stats, surface, aux0 = solve.solve_bodies(inner["bodies"], inner, ccx)
+    stats["_aux"] = aux0
     runs = [stats]
     center = stats["vm_max_at"]
     if conv:
@@ -664,6 +666,9 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                              "actual_mb": runs[0].get("solve_peak_mb")}
     if buckle_fut is not None:
         stats["_buckle_future"] = buckle_fut      # 外层按最终结果决定用不用（_buckling_check 的说明）
+    for x in runs:                                       # 只留最终结果的应力张量（疲劳用）
+        if x is not stats:
+            x.pop("_aux", None)
     return stats, surface, tr
 
 
@@ -850,8 +855,8 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
 HEX_STEPS = {"static", "modal", "buckling"}
 
 
-def _not_yet_f11(study: dict) -> None:
-    """ADR-0281 过渡期：格式先合进来、求解还没接上的字段明说“还没实现”，不悄悄忽略（细则-F11 PR ②）"""
+def _validate_f11(study: dict) -> None:
+    """ADR-0281 新字段的限制（细则-F11）：温度只用于静力、四面体；疲劳的分析步、工况引用；截面探针只用于静力"""
     lt = [x for x in study.get("loads", []) if x["type"] in ("face_temperature", "temperature_field")]
     if lt and any(s["type"] != "static" for s in study["steps"]):
         raise StudyInvalid("按面温度、温度场这一版只用于静力分析（细则-F11 决定 4）")
@@ -861,8 +866,21 @@ def _not_yet_f11(study: dict) -> None:
         same = [y for y in study.get("loads", []) if y.get("body") == x["body"] and y["type"] == "temperature"]
         if same:
             raise StudyInvalid(f"实体 {x['body']} 的均匀温升不能和按面温度、温度场同时用")
-    if study.get("fatigue"):
-        raise StudyInvalid("有限元里的疲劳设置还没实现（细则-F11 PR ④）：请先用疲劳模块按危险点应力算")
+    fat = study.get("fatigue")
+    if fat:                                           # 细则-F11 决定 6
+        statics = [s["id"] for s in study["steps"] if s["type"] == "static"]
+        if fat["loading"] != "alternate_cases":
+            if not statics:
+                raise StudyInvalid("疲劳要有静力分析步（对称循环、脉动用它的结果）")
+            if fat.get("step") and fat["step"] not in statics:
+                raise StudyInvalid(f"疲劳引用的静力分析步 {fat['step']} 不存在")
+        else:
+            cases = [c["id"] for c in study.get("load_cases") or []]
+            bad = [c for c in fat["cases"] if c not in cases]
+            if bad or fat["cases"][0] == fat["cases"][1]:
+                raise StudyInvalid(f"疲劳的两个工况要是 load_cases 里两个不同的工况：{fat['cases']}")
+        if any(b.get("plasticity") for b in study["bodies"]):
+            raise StudyInvalid("疲劳按线弹性应力算，不能用弹塑性材料（应变寿命用 Neuber 近似处理局部塑性）")
     probes = study.get("probes") or []
     if any(p.get("section") for p in probes) and any(s["type"] != "static" for s in study["steps"]):
         raise StudyInvalid("截面合力探针这一版只用于静力分析")
@@ -1108,6 +1126,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     inner = _inner(study, mats)
     checks = study.get("checks") or {}
     steps, limits, verdicts, cache = [], [], [], {}
+    auxes = {}                                        # 各静力步最终结果的应力张量（疲劳用，细则-F11）
     chk = safety.rigid_check(inner, ccx)              # 算前约束检测（ADR-0201 F1-5）：载荷推得动零件就拒算
     if not chk.get("done"):
         limits.append(chk["note"])
@@ -1148,6 +1167,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                  safety.ill_conditioning_item(mats)) if x] + temp_items
             linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             fut = stats.pop("_buckle_future", None)
+            aux_s = stats.pop("_aux", None)
+            if study.get("fatigue"):
+                auxes[st["id"]] = aux_s
             if linear:
                 if not safety.compressive(stats):
                     bk = None
@@ -1186,6 +1208,78 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())
         steps.append(res)
     env = envelope(steps)
+    fat = None
+    if study.get("fatigue"):                          # 细则-F11 决定 6：疲劳接上有限元
+        fat = _run_fatigue(study, inner, mats, ccx, steps, auxes)
+        verdicts.append(fat["verdict"])
+        limits += [x for x in LIMITS_FATIGUE if x not in limits]
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}),
+            **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
     return data, limits
+
+
+LIMITS_FATIGUE = [("疲劳按线弹性应力逐节点算：比例加载用 von Mises 幅值 + Goodman，主方向变化的用 Findley 临界面法；"
+                   "Miner 线性累积，不计加载顺序；缺口支持效应没算（偏保守）")]
+
+
+def _case_solve(study: dict, inner: dict, mats: dict, case: str, ccx: str) -> dict:
+    """单独算一个工况（加上不属于任何工况的载荷），网格与全部载荷一起时相同（加密面取全部载荷面），返回应力张量等"""
+    from analysis.fea import solve
+    st = copy.deepcopy(study)
+    st["loads"] = [x for x in st.get("loads", []) if x["type"] not in CASED or x.get("case") in (None, case)]
+    one = _inner(st, mats)
+    for bc, bf in zip(one["bodies"], inner["bodies"]):
+        loaded = [f for x in bf["loads"] if x["type"] not in ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "mass")
+                  for f in x.get("faces") or []]
+        bc["refine_faces"] = sorted(set(bc.get("refine_faces") or []) | set(loaded))
+    solve.stage(f"疲劳：单独算工况 {case}")
+    _st, _surf, aux = solve.solve_bodies(one["bodies"], one, ccx)
+    return aux
+
+
+def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, auxes: dict) -> dict:
+    """疲劳：取静力结果（或两个工况分别的结果）的应力张量，逐节点算寿命；判定：损伤 > 1 不通过，缺数据或静力核查没过 → 未知"""
+    from analysis.fea import fatigue_fe as FF
+    cfg = study["fatigue"]
+    bodies_m = [mats[b["id"]] for b in study["bodies"]]
+    statics = [s for s in steps if s["type"] == "static"]
+    if cfg["loading"] == "alternate_cases":
+        a_aux, b_aux = (_case_solve(study, inner, mats, c, ccx) for c in cfg["cases"])
+        sa, sb, nb, pos = a_aux["stress"], b_aux["stress"], a_aux["node_body"], a_aux["nodes"]
+        ev = a_aux["eval_nodes"] & b_aux["eval_nodes"]
+        static_ok = all(s["trust"]["verdict"] == trust.PASS for s in statics) if statics else False
+        src = f"工况 {cfg['cases'][0]} ↔ {cfg['cases'][1]}"
+    else:
+        sid = cfg.get("step") or (statics[0]["id"] if statics else None)
+        aux = auxes.get(sid)
+        if aux is None:
+            raise StudyInvalid(f"疲劳要用的静力分析步 {sid} 没有结果")
+        sa, sb, nb, pos = aux["stress"], None, aux["node_body"], aux["nodes"]
+        ev = aux["eval_nodes"]
+        st = next(s for s in statics if s["id"] == sid)
+        static_ok = st["trust"]["verdict"] == trust.PASS
+        src = f"分析步 {sid}"
+    r = FF.compute(cfg, sa, sb, nb, bodies_m, pos, ev)
+    r.pop("life_field", None)
+    r["source"] = src
+    for b in r["bodies"]:
+        b["id"] = study["bodies"][b.pop("body")]["id"]
+    if r.get("worst"):
+        r["worst"]["body"] = study["bodies"][r["worst"]["body"]]["id"]
+    w = r.get("worst")
+    if r["unknown"]:
+        verdict, text = trust.UNKNOWN, "；".join(r["unknown"])
+    elif w and w["damage"] > 1:
+        verdict = trust.FAIL
+        text = f"最危险点寿命 {w['life_cycles']:.3g} 次，少于要求的 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）"
+    elif not static_ok:
+        verdict, text = trust.UNKNOWN, "疲劳用的静力结果可信度核查没有通过，疲劳结论不给（寿命数字照列，供参考）"
+    elif w:
+        verdict = trust.PASS
+        life = "无限" if w["life_cycles"] is None else f"{w['life_cycles']:.3g} 次"
+        text = f"最危险点寿命 {life}，要求 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）"
+    else:
+        verdict, text = trust.UNKNOWN, "没有算出寿命"
+    r["verdict"], r["text"] = verdict, text
+    return r

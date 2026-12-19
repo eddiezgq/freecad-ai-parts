@@ -519,6 +519,12 @@ def _with_bolts_and_sections():
     s["reference_temperature_c"] = 20
     r["setup"] = copy.deepcopy(s)
     st = r["data"]["steps"][0]
+    r["data"]["fatigue"] = {"method": "stress_life", "loading": "fully_reversed", "source": "分析步 s1", "cycles_required": 1e6,
+                            "factors": {"surface_factor": 0.9, "size_factor": 0.85, "source": "用户填写"},
+                            "notch_support": "没算（FKM 材料组常数没有可公开引用的来源，支持系数取 1，偏保守）",
+                            "nonproportional_nodes": 0, "findley_nodes": 0, "unknown": [], "notes": [], "bodies": [],
+                            "worst": {"at": [1.0, 2.0, 3.0], "life_cycles": 4.6e7, "damage": 0.0217, "sigma_a_eq_mpa": 191.0},
+                            "verdict": "pass", "text": "最危险点寿命 4.6e+07 次，要求 1e+06 次（损伤 0.0217）"}
     st["temperatures"] = [{"id": "b1", "source": "faces", "t_min_c": 20.0, "t_max_c": 90.0, "table": True, "safety_factor": 3.21,
                            "strength_mpa": 355.0, "at_temperature_c": 87.5}]
     st["bolts"] = [{"id": "m8a", "kind": "connector", "preload_n": 15625.0, "force_n": 16044.2, "increment_n": 419.2,
@@ -547,6 +553,7 @@ def test_report_bolts_and_section_probes(tmp_path, lang):
     t = _docx_text(got["docx"])
     if lang == "zh":
         assert "螺栓连接（d = 8 mm，10.9 级，拧紧力矩 25 N·m，扭矩系数 K = 0.2）" in t
+        assert "疲劳" in t and "正负交替（对称循环）" in t and "4.6e+7" in t
         assert "按面温度插值" in t and "3.21（87.5 ℃ 处，355 MPa）" in t and "无应力（参考）温度 20 ℃" in t
         assert "1.604e+4" in t and "1.104e+4" in t and "—（绑定）" in t and "截面合力探针" in t and "(0, 5000, 0)" in t
     else:

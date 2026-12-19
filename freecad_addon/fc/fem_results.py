@@ -205,6 +205,16 @@ def temperature_lines(st: dict) -> list[str]:
     return out
 
 
+def fatigue_lines(fa: dict) -> list[str]:
+    """疲劳（细则-F11 决定 6）：最危险点的寿命、损伤与判定"""
+    w = fa.get("worst") or {}
+    life = T("无限") if w and w.get("life_cycles") is None else (f"{w['life_cycles']:.3g}" if w else "—")
+    out = [T(f"疲劳：最危险点寿命 {life} 次，要求 {fa['cycles_required']:.3g} 次；{VERDICT.get(fa.get('verdict'), '未知')}")]
+    if fa.get("text"):
+        out.append(T(fa["text"]))
+    return out
+
+
 def section_lines(st: dict) -> list[str]:
     """截面合力探针（细则-F11 决定 3）：每个一行——合力、对面形心的合力矩"""
     def v(x):

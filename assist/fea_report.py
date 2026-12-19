@@ -1065,6 +1065,28 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             elif isinstance(v, str):
                 rows.append([k, L.txt("result", f"/data/envelope/{_esc(k)}", True)])
         table(["项目", "值"], rows)
+    if d.get("fatigue"):                                  # 细则-F11 决定 6：疲劳一节
+        fa, fb = d["fatigue"], "/data/fatigue"
+        h("疲劳", 2)
+        meth = {"stress_life": "应力寿命（S-N、Goodman、Miner）", "strain_life": "应变寿命（Neuber、Coffin–Manson–Basquin、Morrow）"}
+        ld = {"fully_reversed": "正负交替（对称循环）", "pulsating": "零到最大（脉动）", "alternate_cases": "两个工况之间交替"}
+        rows = [["方法", meth.get(fa.get("method"), "—")], ["载荷怎么变", ld.get(fa.get("loading"), "—")],
+                ["应力来源", L.txt("result", fb + "/source", True)],
+                ["要求的循环次数", L.num("result", fb + "/cycles_required")],
+                ["表面系数（用户填写）", L.num("result", fb + "/factors/surface_factor")],
+                ["尺寸系数（用户填写）", L.num("result", fb + "/factors/size_factor")],
+                ["缺口支持效应", L.txt("result", fb + "/notch_support", True)],
+                ["主方向变化（非比例）的节点", L.num("result", fb + "/nonproportional_nodes")],
+                ["做了临界面搜索的节点", L.num("result", fb + "/findley_nodes")]]
+        w = fa.get("worst")
+        if w:
+            rows += [["最危险点（mm）", L.vec("result", fb + "/worst/at")],
+                     ["最危险点寿命（次）", L.num("result", fb + "/worst/life_cycles") if w.get("life_cycles") is not None else "无限"],
+                     ["最危险点损伤", L.num("result", fb + "/worst/damage")],
+                     ["等效应力幅值（MPa）", L.num("result", fb + "/worst/sigma_a_eq_mpa")]]
+        rows.append(["判定", VERDICT.get(fa.get("verdict"), "—")])
+        table(["项目", "值"], rows)
+        p(L.txt("result", fb + "/text", True))
     shutil.rmtree(tmp, ignore_errors=True)
 
     # 五、解释与建议
