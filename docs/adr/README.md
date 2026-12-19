@@ -65,4 +65,5 @@
 | 0271 | [0271-cam-pencil-bench.md](0271-cam-pencil-bench.md) | 问渠CAM 清根对标补全：双切角与偏置上面板、加厚找圆角、里外顺序、顺逆铣、只下坡/只上坡（对标清单 B7） |
 | 0272 | [0272-cam-rest-finish-bench.md](0272-cam-rest-finish-bench.md) | 问渠CAM 三维残料精加工对标补全：指定参考刀、检测下限、顺角 / 横角两种刀路、参数面板（对标清单 B8） |
 | 0273 | [0273-cam-rough3d-bench.md](0273-cam-rough3d-bench.md) | 问渠CAM 三维开粗对标补全（二）：加工边界、按区域排序、下刀与连接参数、拐角降速、参数面板（对标清单 B1） |
+| 0274 | [0274-cam-2d-linking.md](0274-cam-2d-linking.md) | 问渠CAM 2.5 轴工序的刀路连接：进给高度、螺旋 / 沿路径斜线下刀、不抬刀连接、最小抬刀、切入圆弧半径（对标清单 A14） |
 | 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |

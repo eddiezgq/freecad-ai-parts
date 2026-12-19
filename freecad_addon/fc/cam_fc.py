@@ -616,6 +616,30 @@ def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
     return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore)
 
 
+LINK_KINDS = ("face", "pocket", "rest", "profile")     # 刀路连接（ADR-0274）对这几种 FreeCAD 工序生效
+
+
+def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> list[dict]:
+    """2.5 轴工序的刀路连接（ADR-0274）：进给高度、螺旋 / 斜线下刀、不抬刀、最小抬刀；非中心切削刀还要直插的报错"""
+    from analysis.cam import links2d
+
+    t = spec["tool"]
+    d = float(t["diameter_mm"])
+    cr = d / 2 if "ball" in str(t.get("kind", "")) else float(t.get("corner_radius_mm") or 0.0)
+    try:
+        out, info = links2d.relink(mv, d=d, corner_r=cr, top=top, entry=lk.get("entry", "plunge"),
+                                   ramp_deg=float(lk.get("ramp_deg", 2.0)), helix_d=float(lk.get("helix_d_mm", 0.0)),
+                                   feed_height=bool(lk.get("feed_height", False)), clear=float(lk.get("clear_mm", 1.0)),
+                                   stay_down=float(lk.get("stay_down_mm", 0.0)), retract=lk.get("retract", "full"),
+                                   stock_box=None if bb is None else (bb.XMin, bb.YMin, bb.XMax, bb.YMax))
+    except ValueError as e:
+        raise CamFcError(str(e)) from e
+    if t.get("center_cutting") is False and lk.get("entry", "plunge") != "plunge" and info["plunge_left"]:
+        raise CamFcError("{}：刀具不是中心切削的，有 {} 处螺旋、斜线都放不下、只能直插".format(spec.get("title", spec["type"]),
+                                                                          info["plunge_left"]))
+    return out
+
+
 def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴铣（FreeCAD CAM 刀路）", stock_top: float = 0.0,
             stock_box: dict | None = None, frame: dict | None = None, rest_from=(), stock_work=None) -> dict:
     """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒，顶面为程序 Z0。
@@ -677,11 +701,14 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 cm = str(getattr(op, "CutMode", "") or "")               # 型腔声明的顺 / 逆铣：仿真逐刀位核对（书 10 章④）
                 if cm in ("Climb", "Conventional"):
                     spec = {**spec, "_cut_mode": cm.lower()}
-                if spec["type"] == "profile" and spec.get("lead", True):      # 外轮廓：圆弧切入切出（半径 = 刀具半径）
+                lk = spec.get("link") or {}
+                if spec["type"] == "profile" and spec.get("lead", True):      # 外轮廓：圆弧切入切出（半径缺省 = 刀具半径，ADR-0274 可设）
                     from analysis.cam import paths as P
 
-                    mv = P.lead_arcs(mv, float(spec["tool"]["diameter_mm"]) / 2,
+                    mv = P.lead_arcs(mv, float(lk.get("lead_r_mm") or 0.0) or float(spec["tool"]["diameter_mm"]) / 2,
                                      safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
+                if lk and spec["type"] in LINK_KINDS:
+                    mv = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))
             if not mv:
                 raise CamFcError(f"FreeCAD 的 {label} 没有出刀路")
             t = spec["tool"]
