@@ -39,7 +39,7 @@ LABELS = ("SHA-256",)          # 模板里固定带数字的字样（不是数�
 TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对称面", "displacement": "强制位移", "elastic_support": "弹性支承",
            "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "bearing_load": "轴承载荷", "gravity": "重力",
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "mass": "附加质量", "bonded": "绑定",
-           "contact": "接触", "bolt_preload": "螺栓预紧", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
+           "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
            "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
 JOINT_ZH = {"fixed": "固定", "revolute": "转动", "cylindrical": "圆柱", "translational": "移动", "spherical": "球铰"}
@@ -841,12 +841,29 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         table(["类型", "实体", "面", "参数", "依据"], rows) if rows else p("无。")
     if study.get("connections"):
         h("连接", 2)
-        table(["类型", "一侧", "另一侧", "依据"], [
-            [TYPE_ZH.get(c["type"], c["type"]) + (f"（{JOINT_ZH.get(c['kind'], c['kind'])}）" if c.get("kind") else ""),
-             f"{L.txt('study', f'/connections/{i}/a/body')} 面 {L.ints('study', f'/connections/{i}/a/faces')}",
-             (f"{L.txt('study', f'/connections/{i}/b/body')} 面 {L.ints('study', f'/connections/{i}/b/faces')}"
-              if c.get("b") else "接地"),                    # 细则-F4：弹簧、衬套、轴承、关节不写 b = 接地
-             basis_of(f"/connections/{i}")] for i, c in enumerate(study["connections"])])
+        def side(i, c, k):
+            return f"{L.txt('study', f'/connections/{i}/{k}/body')} 面 {L.ints('study', f'/connections/{i}/{k}/faces')}"
+
+        def bolt_spec(i, c):
+            """细则-F11：螺栓连接的规格与预紧"""
+            q = f"/connections/{i}"
+            d = L.num("study", q + "/nominal_diameter_mm", "mm")
+            cls = L.txt("study", q + "/property_class") if c.get("property_class") else None
+            if c.get("preload_n"):
+                f0 = L.num("study", q + "/preload_n", "N")
+                return f"螺栓连接（d = {d}，{cls} 级，预紧力 {f0}）" if cls else f"螺栓连接（d = {d}，预紧力 {f0}）"
+            t, k = L.num("study", q + "/tightening_torque_nm", "N·m"), L.num("study", q + "/torque_coefficient")
+            return (f"螺栓连接（d = {d}，{cls} 级，拧紧力矩 {t}，扭矩系数 K = {k}）" if cls
+                    else f"螺栓连接（d = {d}，拧紧力矩 {t}，扭矩系数 K = {k}）")
+        rows = []
+        for i, c in enumerate(study["connections"]):
+            if c["type"] == "bolt":
+                rows.append([bolt_spec(i, c), f"头部 {side(i, c, 'head')}", f"螺纹 {side(i, c, 'thread')}", basis_of(f"/connections/{i}")])
+                continue
+            rows.append([TYPE_ZH.get(c["type"], c["type"]) + (f"（{JOINT_ZH.get(c['kind'], c['kind'])}）" if c.get("kind") else ""),
+                         side(i, c, "a"), side(i, c, "b") if c.get("b") else "接地",   # 细则-F4：弹簧、衬套、轴承、关节不写 b = 接地
+                         basis_of(f"/connections/{i}")])
+        table(["类型", "一侧", "另一侧", "依据"], rows)
     if study.get("load_cases"):
         h("工况与组合", 2)
         table(["工况", "名称", "类别"], [[L.txt("study", f"/load_cases/{i}/id"), L.txt("study", f"/load_cases/{i}/name"), c["kind"]]
@@ -943,6 +960,31 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
               "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
 
+    def bolts_table(s, b):
+        """细则-F11 决定 2：螺栓表（螺栓连接；实体螺栓的预紧截面只有预紧力和最终力）"""
+        rows = []
+        for k, bt in enumerate(s.get("bolts") or []):
+            c = f"{b}/bolts/{k}"
+            if bt.get("kind") != "connector":
+                rows.append([L.txt("result", f"{c}/id"), L.num("result", f"{c}/preload_n"),
+                             L.num("result", f"{c}/force_n") if bt.get("force_n") is not None else "—", "—", "—", "—", "—", "—"])
+                continue
+            st = bt.get("strength") or {}
+            stress = (L.num("result", f"{c}/strength/equivalent_stress_mpa") if "equivalent_stress_mpa" in st
+                      else L.num("result", f"{c}/strength/axial_stress_mpa") + "（轴向）")
+            util = (L.num("result", f"{c}/strength/utilization") if "utilization" in st
+                    else L.num("result", f"{c}/strength/utilization_axial") + "（轴向）" if "utilization_axial" in st else "—")
+            rows.append([L.txt("result", f"{c}/id"), L.num("result", f"{c}/preload_n"), L.num("result", f"{c}/force_n"),
+                         L.num("result", f"{c}/residual_clamp_n") if "residual_clamp_n" in bt else "—（绑定）",
+                         stress, util, VERDICT.get((bt.get("loosening") or {}).get("verdict")), VERDICT.get(st.get("verdict"))])
+        if not rows:
+            return
+        h(f"分析步 {L.txt('result', b + '/id')}：螺栓", 2)
+        table(["螺栓", "预紧力（N）", "工作力（N）", "剩余夹紧力（N）", "等效应力（MPa）", "保证应力利用率", "松脱", "强度"], rows)
+        p("预紧力按拧紧力矩 F = T /(K·d) 换算或直接给定；工作力是加外载后的螺栓拉力；剩余夹紧力是被连件之间接触的法向合力"
+          "（按离哪根螺栓轴最近分给各螺栓，被连件绑定时判不了）。等效应力按拉应力与扭转剪应力的 von Mises 合成，扭转剪应力把整个拧紧力矩"
+          f"都算作螺纹扭转，偏保守；保证应力取 {L.label('ISO 898-1')}（Bossard 技术资料 {L.label('F.004')} 转引）。")
+
     # 四、结果
     h("四、结果")
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
@@ -978,6 +1020,13 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     for k, r in enumerate(s["support_reactions"])])
             if s.get("contact", {}).get("pairs") or s.get("links"):
                 contact_and_links(s, b)
+            bolts_table(s, b)
+            sections = [(k, pr) for k, pr in enumerate(s.get("probes") or []) if pr.get("kind") == "section"]
+            if sections:                                       # 细则-F11 决定 3：截面合力探针
+                table(["截面合力探针", "面形心（mm）", "合力（N）", "对面形心的合力矩（N·mm）"], [
+                    [L.txt("result", f"{b}/probes/{k}/id"), L.vec("result", f"{b}/probes/{k}/centroid_mm"),
+                     L.vec("result", f"{b}/probes/{k}/force_n"), L.vec("result", f"{b}/probes/{k}/moment_nmm")] for k, _pr in sections])
+                p("合力是另一侧（支承、连接或相邻零件）通过这组面作用在所选实体上的力，取面上各节点的节点力之和；固定面上就是支承反力。")
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}：固有频率", 2)
             table(["阶次", "频率（Hz）", "转速（rpm）"], [[L.num("result", f"{b}/freqs/{j}/mode"), L.num("result", f"{b}/freqs/{j}/hz"),

@@ -504,3 +504,57 @@ def test_explain_repair_request_does_not_depend_on_key_order():
     req = {"model": "m", "prompt_version": R.PROMPT_VERSION, "system": "s", "user": "u"}
     why = [{"part": "解释第 1 段", "reason": "r"}]
     assert R.repair_request(req, {"paragraphs": [], "suggestions": []}, why) == R.repair_request(req, {"suggestions": [], "paragraphs": []}, why)
+
+
+def _with_bolts_and_sections():
+    """RJ-201 的结果里加上螺栓连接与截面合力探针（细则-F11 PR ②；数是造的，只验排版与每个数追得到文件）"""
+    s, r = R.load_fixture("rj201-torque")
+    s, r = copy.deepcopy(s), copy.deepcopy(r)
+    s["connections"] = [{"type": "bolt", "id": "m8a", "head": {"body": "b1", "faces": [3]}, "thread": {"body": "b1", "faces": [8]},
+                         "nominal_diameter_mm": 8, "pitch_mm": 1.25, "material": "45-QT", "property_class": "10.9",
+                         "tightening_torque_nm": 25, "torque_coefficient": 0.2},
+                        {"type": "bolt", "id": "m8b", "head": {"body": "b1", "faces": [3]}, "thread": {"body": "b1", "faces": [8]},
+                         "nominal_diameter_mm": 8, "stress_area_mm2": 36.6, "material": "45-QT", "preload_n": 12000}]
+    r["setup"] = copy.deepcopy(s)
+    st = r["data"]["steps"][0]
+    st["bolts"] = [{"id": "m8a", "kind": "connector", "preload_n": 15625.0, "force_n": 16044.2, "increment_n": 419.2,
+                    "residual_clamp_n": 11044.2,
+                    "loosening": {"verdict": "pass", "text": "螺栓 m8a：剩余夹紧力 1.104e+04 N，为预紧力的 71%"},
+                    "strength": {"axial_stress_mpa": 438.3, "torsion_stress_mpa": 400.1, "equivalent_stress_mpa": 819.6,
+                                 "utilization": 0.9875, "proof_stress_mpa": 830.0, "verdict": "pass", "text": "x"}},
+                   {"id": "m8b", "kind": "connector", "preload_n": 12000.0, "force_n": 12100.0, "increment_n": 100.0,
+                    "loosening": {"verdict": "unknown", "text": "x"},
+                    "strength": {"axial_stress_mpa": 330.6, "utilization_axial": 0.3983, "proof_stress_mpa": 830.0,
+                                 "verdict": "unknown", "text": "x"}}]
+    st["probes"] = [{"id": "mid", "kind": "section", "centroid_mm": [50.0, 5.0, 5.0], "area_mm2": 100.0,
+                     "force_n": [0.0, 0.0, -100.0], "moment_nmm": [0.0, 5000.0, 0.0], "nodes": 30}]
+    return s, r
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_bolts_and_section_probes(tmp_path, lang):
+    from analysis.common import materials
+
+    s, r = _with_bolts_and_sections()
+    sp = tmp_path / "f11.study.json"
+    sp.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    got = R.build(s, r, tmp_path / "f11.docx", base_dir=ROOT, study_path=sp, number="QR-FEA-0001",
+                  today=date(2026, 12, 19), lang=lang)
+    t = _docx_text(got["docx"])
+    if lang == "zh":
+        assert "螺栓连接（d = 8 mm，10.9 级，拧紧力矩 25 N·m，扭矩系数 K = 0.2）" in t
+        assert "1.604e+4" in t and "1.104e+4" in t and "—（绑定）" in t and "截面合力探针" in t and "(0, 5000, 0)" in t
+    else:
+        assert "bolt" in t.lower() and "section force probe" in t.lower()
+    ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))
+    record = json.loads(got["record"].read_text(encoding="utf-8"))
+    mats = {b["material"]: materials._table()[b["material"]] for b in s["bodies"] if b.get("material")}
+    env = {"code": R.code_version(), "gmsh": R.gmsh_version(), "solver": f"{r['solver']['name']} {r['solver']['version']}",
+           "module": f"fea {r['module_version']}"}
+    sources = {"study": s, "result": r, "materials": {"materials": mats}, "record": record, "files": ledger["files"],
+               "env": env, "library": R.library_sources(s), "explain": {}}
+    _trace(t, ledger, sources)
+    if lang == "en":
+        allowed = json.dumps(s, ensure_ascii=False) + json.dumps([m.get("sources") for m in mats.values()], ensure_ascii=False)
+        stray = sorted({x for x in re.findall(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+", t) if x not in allowed})
+        assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"

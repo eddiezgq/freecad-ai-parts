@@ -50,6 +50,11 @@ def validate(study: dict) -> None:
             if c["type"] == "spring" and c.get("preload_n") and not c.get("b"):
                 raise StudyInvalid(f"弹簧 {c.get('id') or ''} 接地，没有另一端，预载方向不定：请改成力载荷")
             continue
+        if c["type"] == "bolt":                                   # 螺栓连接（细则-F11 决定 1）
+            refs += [c["head"]["body"], c["thread"]["body"]]
+            if c["head"]["body"] == c["thread"]["body"]:
+                raise StudyInvalid(f"螺栓 {c.get('id') or ''} 的头部面和螺纹面要在不同的实体上（被连的两个零件）")
+            continue
         refs += [c["body"]] if c["type"] == "bolt_preload" else [c["a"]["body"], c["b"]["body"]]
         if c["type"] != "bolt_preload" and c["a"]["body"] == c["b"]["body"]:
             raise StudyInvalid("连接的两侧要在不同的实体上")
@@ -64,11 +69,12 @@ def validate(study: dict) -> None:
                 raise StudyInvalid(f"实体 {b['id']} 的塑性曲线：第一个点的塑性应变要为 0，之后递增")
     kinds = {s["type"] for s in study["steps"]}
     _not_yet_f5(study)
+    _not_yet_f11(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
             raise StudyInvalid("线性屈曲不能用弹塑性材料（线性屈曲以线弹性为前提）")
-        if any(c["type"] in ("contact", "bolt_preload") for c in study.get("connections") or []):
+        if any(c["type"] in ("contact", "bolt_preload", "bolt") for c in study.get("connections") or []):
             raise StudyInvalid("线性屈曲不能带接触或螺栓预紧（连接要是固定的）")
         if not study.get("loads"):
             raise StudyInvalid("线性屈曲要有参考载荷")
@@ -77,7 +83,7 @@ def validate(study: dict) -> None:
     if dyn:
         if any(b.get("plasticity") for b in study["bodies"]):
             raise StudyInvalid("模态与动力学只用于线性模型：不能用弹塑性材料")
-        if any(c["type"] in ("contact", "bolt_preload") for c in study.get("connections") or []):
+        if any(c["type"] in ("contact", "bolt_preload", "bolt") for c in study.get("connections") or []):
             raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定（不能带接触、螺栓预紧）")
     for s in dyn:
         if s["type"] in ("harmonic", "random", "transient"):
@@ -105,7 +111,7 @@ def validate(study: dict) -> None:
     if pv and pv["drafted_by"] == "ai" and not pv["confirmed_by_human"]:
         raise StudyInvalid("这个算例是 AI 起草的，还没有人确认，不计算")
     moved = any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"])
-    bolts = any(c["type"] in ("bolt_preload", "contact") for c in study.get("connections") or [])   # 预紧、过盈本身就是载荷
+    bolts = any(c["type"] in ("bolt_preload", "bolt", "contact") for c in study.get("connections") or [])   # 预紧、过盈本身就是载荷
     real = [x for x in study.get("loads", []) if x["type"] != "mass"]       # 附加质量本身不是载荷（要有重力才受力）
     if not real and not moved and not bolts and any(s["type"] == "static" for s in study["steps"]):
         raise StudyInvalid("静力分析还没有加载荷")
@@ -297,6 +303,25 @@ def _plastic(body: dict, mat: dict) -> list | None:
     return [(float(p["true_stress_mpa"]), float(p["plastic_strain"])) for p in pl["points"]]
 
 
+def _has_bolts(inner: dict) -> bool:
+    """有螺栓预紧（实体截面或螺栓连接）：两步求解、非线性，不附带屈曲 / 模态核查"""
+    return bool(inner.get("bolts")) or any(lk["type"] == "bolt" for lk in inner.get("links") or [])
+
+
+def _bolt_inner(c: dict, ids: list) -> dict:
+    """螺栓连接 → 求解器的连接单元：预紧力、应力截面积、螺栓材料的弹性常数（缺数据报缺，不估）"""
+    from analysis.fea import bolts as BT
+    m = materials.get(c["material"])
+    materials.require(m, ["elastic_modulus_mpa", "poisson_ratio"], "螺栓连接")
+    bl = {"preload_n": BT.preload_n(c), "stress_area_mm2": BT.stress_area_mm2(c), "e_mpa": float(m["elastic_modulus_mpa"]),
+          "nu": float(m["poisson_ratio"]), "nominal_diameter_mm": float(c["nominal_diameter_mm"]), "material": c["material"]}
+    for k in ("clamp_length_mm", "property_class", "tightening_torque_nm", "torque_coefficient", "pitch_mm"):
+        if c.get(k) is not None:
+            bl[k] = c[k]
+    return {"type": "bolt", "id": c.get("id"), "a_body": ids.index(c["head"]["body"]), "a_faces": list(c["head"]["faces"]),
+            "b_body": ids.index(c["thread"]["body"]), "b_faces": list(c["thread"]["faces"]), "_bolt": bl}
+
+
 def _inner(study: dict, mats: dict) -> dict:
     """算例 → 求解器的输入：每个实体各自的支承与载荷、连接（实体用下标）、螺栓预紧"""
     m = study.get("mesh") or {}
@@ -315,6 +340,8 @@ def _inner(study: dict, mats: dict) -> dict:
             lk.update(a_body=ids.index(c["a"]["body"]), a_faces=list(c["a"]["faces"]),
                       b_body=ids.index(c["b"]["body"]) if c.get("b") else None, b_faces=list(c["b"]["faces"]) if c.get("b") else [])
             links.append(lk)
+        elif c["type"] == "bolt":                                 # 螺栓连接 → 连接单元（细则-F11 决定 1）：a = 头部面，b = 螺纹面
+            links.append(_bolt_inner(c, ids))
         elif c["type"] == "bolt_preload":
             bolts.append({"id": c.get("id"), "body": ids.index(c["body"]), "point_mm": list(c["point_mm"]),
                           "axis_dir": list(c["axis_dir"]), "force_n": float(c["force_n"])})
@@ -332,8 +359,9 @@ def _inner(study: dict, mats: dict) -> dict:
         inner["max_elements"] = m["max_elements"]
     if study.get("time_limit_s"):
         inner["time_limit_s"] = study["time_limit_s"]
-    if study.get("probes"):
-        inner["probes"] = study["probes"]
+    if study.get("probes"):                  # 截面合力探针的实体换成下标（细则-F11 决定 3）
+        inner["probes"] = [{**pr, "section": {"body": ids.index(pr["section"]["body"]), "faces": list(pr["section"]["faces"])}}
+                           if pr.get("section") else pr for pr in study["probes"]]
     return inner
 
 
@@ -605,6 +633,12 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         if it_l:
             items.append(it_l)
         notes += LK.notes(inner.get("links") or [])
+    cb = [b for b in stats.get("bolts") or [] if b.get("kind") == "connector"]
+    if cb:                                               # 细则-F11 决定 2：螺栓松脱、螺栓强度
+        from analysis.fea import bolts as BT
+        items += BT.items(cb)
+        notes.append("螺栓连接按一根沿孔轴的弹簧算（EA/L，不建螺纹）；剩余夹紧力取被连件之间接触的法向合力，"
+                     "接触面按离哪根螺栓轴最近分给各螺栓")
     if pre_note:
         notes.insert(0, pre_note)
     tr = {"verdict": trust.verdict(items), "items": items, "notes": notes,
@@ -806,6 +840,21 @@ def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dic
 HEX_STEPS = {"static", "modal", "buckling"}
 
 
+def _not_yet_f11(study: dict) -> None:
+    """ADR-0281 过渡期：格式先合进来、求解还没接上的字段明说“还没实现”，不悄悄忽略（细则-F11 PR ②）"""
+    lt = sorted({x["type"] for x in study.get("loads", []) if x["type"] in ("face_temperature", "temperature_field")})
+    if lt:
+        raise StudyInvalid(f"{'、'.join({'face_temperature': '按面给温度', 'temperature_field': '带入温度场'}[t] for t in lt)}还没实现"
+                           "（细则-F11 PR ③）：请先用整个实体的均匀温升")
+    if study.get("reference_temperature_c") not in (None, 20, 20.0):
+        raise StudyInvalid("参考温度还没实现（细则-F11 PR ③），现在固定 20 ℃：请去掉 reference_temperature_c")
+    if study.get("fatigue"):
+        raise StudyInvalid("有限元里的疲劳设置还没实现（细则-F11 PR ④）：请先用疲劳模块按危险点应力算")
+    probes = study.get("probes") or []
+    if any(p.get("section") for p in probes) and any(s["type"] != "static" for s in study["steps"]):
+        raise StudyInvalid("截面合力探针这一版只用于静力分析")
+
+
 def _not_yet_f5(study: dict) -> None:
     """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
@@ -888,7 +937,7 @@ def _buckling_check(base: dict, ccx: str, stats: dict) -> dict | None:
     """ADR-0201 F1-1：线弹性小变形静力里有显著压应力，同载荷附带一次 3 阶线性屈曲。有接触、螺栓时不做（线性屈曲不适用）"""
     if not safety.compressive(stats):
         return None
-    if base.get("bolts") or any(c["type"] == "contact" for c in base.get("connections") or []):
+    if _has_bolts(base) or any(c["type"] == "contact" for c in base.get("connections") or []):
         return trust.item("屈曲", trust.UNKNOWN, "零件有明显压应力；有接触或螺栓预紧，本版不附带屈曲核查：请另做屈曲分析", "请另做屈曲分析")
     lv = {k: v for k, v in base.items() if k not in ("keep_dir", "nlgeom", "probes", "solver", "solver_note", "iter_budget_s")}
     from analysis.fea import solve
