@@ -1,4 +1,5 @@
 {
+"加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面": "The face carrying the moment is too narrow to transmit a moment in this direction: pick a wider face",
 "只改直边的单元（形心，mm）": "Element with straightened edges only (centroid, mm)",
 "单元 {} 个，网格尺寸 {} mm": "{} elements, mesh size {} mm",
 "按壁厚放细：最薄处 {} mm，在 {} mm，单元不超过局部壁厚的 3 倍": "Refined by wall thickness: thinnest {} mm at {} mm; elements no larger than 3× the local wall",
