@@ -80,7 +80,7 @@ Use `examples\02-block-milling\block.step`.
 
 1. Select the part and press "New milling job" (the part's bounding box is the stock).
 2. In the job panel enter the tool lengths (spindle gauge line to tool tip), e.g. `EM10=120, DR8.5=140`, the height of the workpiece top above the table, and the vise grip height as the fixture, e.g. `10`.
-3. Press "Rule draft": the pocket gets the largest end mill no larger than half the narrow side of the pocket, the hole a drill of the same diameter. To machine only certain faces, double-click the operation, pick pocket floors or hole walls in the view and press "Use the faces selected in the view"; with nothing picked they are found automatically.
+3. Press "Rule draft": the pocket gets the largest end mill no larger than half the narrow side of the pocket, the hole a drill of the same diameter. To machine only certain faces, double-click the operation, pick pocket floors or hole walls in the view and press "Use the faces selected in the view"; with nothing picked they are found automatically. Floors at different depths (pockets of different depths, stepped pockets) are grouped by depth and each group is machined to its own depth, shallowest first (ADR-0276; handing them to FreeCAD together used to move them all to the shallowest level, leaving deep pockets short).
 4. Confirm each operation, then press "Calculate and check".
 
 ![Milling example after calculation](img/en-mill.png)
