@@ -68,4 +68,5 @@
 | 0274 | [0274-cam-2d-linking.md](0274-cam-2d-linking.md) | 问渠CAM 2.5 轴工序的刀路连接：进给高度、螺旋 / 沿路径斜线下刀、不抬刀连接、最小抬刀、切入圆弧半径（对标清单 A14） |
 | 0275 | [0275-cam-2d-rest-in-process-stock.md](0275-cam-2d-rest-in-process-stock.md) | 问渠CAM 残料清角（2.5 轴残料加工）按在制毛坯 / 参考刀算残料（对标清单 A5） |
 | 0276 | [0276-cam-pocket-depth-groups.md](0276-cam-pocket-depth-groups.md) | 问渠CAM 型腔底面深浅不一时按深度分组出刀路，深腔不再只铣到浅腔深度（对标清单 A2） |
+| 0277 | [0277-cam-pocket-open-edges.md](0277-cam-pocket-open-edges.md) | 问渠CAM 型腔开放边自动找、往外扩一个刀半径铣出零件（对标清单 A2） |
 | 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
