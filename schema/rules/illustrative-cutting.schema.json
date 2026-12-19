@@ -109,7 +109,11 @@
           "const": "mill"
         },
         "load_face": {
-          "const": "top_up_plane"
+          "enum": [
+            "top_up_plane",
+            "top_up_plane_or_top_line"
+          ],
+          "description": "top_up_plane：最高的朝上平面；top_up_plane_or_top_line：没有朝上平面在最高处时取最高外圆的顶母线"
         },
         "text": {
           "type": "string",
