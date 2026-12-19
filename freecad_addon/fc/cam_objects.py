@@ -307,8 +307,8 @@ class OpProxy:
         _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
         _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
         _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
-        # 残料来源（ADR-0266）：对 rest3d 和三维残料精加工 rest_finish（ADR-0272）都有用
-        _add(obj, "App::PropertyString", "RestSource", "三维残料开粗 / 精加工：残料按什么算（ops = 前面的工序，ref = 参考刀）", "ops")
+        # 残料来源（ADR-0266）：对 rest3d、三维残料精加工 rest_finish（ADR-0272）、残料清角 rest（ADR-0275）有用
+        _add(obj, "App::PropertyString", "RestSource", "残料按什么算（ops = 前面的工序，ref = 参考刀；残料清角另有 stock = 在制毛坯，ADR-0275）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗 / 精加工：参考刀直径（mm，残料来源 = 参考刀时用）")
         _add(obj, "App::PropertyFloat", "RefCornerR", "三维残料开粗 / 精加工：参考刀刀尖圆角（mm，0 = 平底，等于半径 = 球头）")
         # 三维残料精加工（ADR-0272）：只对 rest_finish 有用；缺省值 = 原来的做法
@@ -326,6 +326,15 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "FeedOptAngle", "三维开粗：拐角降速——方向变化超过多少度算拐角", 10.0)
         _add(obj, "App::PropertyFloat", "FeedOptDist", "三维开粗：拐角降速——拐角前多远开始降（mm）", 2.0)
         _add(obj, "App::PropertyFloat", "FeedOptPct", "三维开粗：拐角降速——降到切削进给的百分之几", 50.0)
+        # 2.5 轴工序的刀路连接（ADR-0274）：只对面铣、型腔、残料清角、外轮廓有用；缺省值 = 原来的做法
+        _add(obj, "App::PropertyString", "LinkEntry", "连接：下刀方式（plunge = 直插，helix = 螺旋，放不下改斜线；ramp = 沿路径来回斜线）", "plunge")
+        _add(obj, "App::PropertyFloat", "LinkRampAngle", "连接：螺旋 / 斜线角（度）", 2.0)
+        _add(obj, "App::PropertyFloat", "LinkHelixDia", "连接：螺旋直径（mm，0 = 自动：刀径，放不下试半个刀径）", 0.0)
+        _add(obj, "App::PropertyBool", "LinkFeedHeight", "连接：进给高度——快速下到已铣料面上方再进给（不从安全高度一路慢速下刀）", False)
+        _add(obj, "App::PropertyFloat", "LinkClear", "连接：料面上方的安全距离（mm，进给高度、最小抬刀用）", 1.0)
+        _add(obj, "App::PropertyFloat", "LinkStayDown", "连接：不抬刀最大距离（mm，0 = 都抬刀；只在料已铣掉的地方平移）", 0.0)
+        _add(obj, "App::PropertyString", "LinkRetract", "连接：抬刀方式（full = 回安全高度，minimum = 只抬到料面上方安全距离）", "full")
+        _add(obj, "App::PropertyFloat", "LinkLeadR", "连接：外轮廓切入切出圆弧半径（mm，0 = 刀具半径）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -908,11 +917,17 @@ def _mill_spec(job, op):
         spec.update(rough3d_spec(op))
     if op.OpKind == "rest_finish":                      # 三维残料精加工参数（ADR-0272）
         spec.update(rest_finish_spec(op))
+    if op.OpKind in LINK_KINDS:                         # 2.5 轴工序的刀路连接（ADR-0274）
+        lk = link_spec(op)
+        if lk:
+            spec["link"] = lk
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
         rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
         if rd <= 0:
             raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
         spec["rest_ref"] = {"d": rd, "corner_r": float(getattr(op, "RefCornerR", 0.0) or 0.0)}
+    if op.OpKind == "rest":                             # 残料清角的残料来源（ADR-0275）：ops = FreeCAD 原来的做法
+        spec.update(rest2d_source(op))
     if op.OpKind == "rough3d":
         # 层与层之间补细分层（Fusion 的 Fine Stepdown），曲面上留下的台阶不超过 0.5 mm，加上 0.3 mm 余量也在球头刀样本切深 1 mm 以内
         # （ADR-0173：原来开粗层深 10 mm，精加工一刀吃 4.6 mm，切深检查报错）。开粗在前、精加工后加，所以不看后面有没有精加工
@@ -1022,6 +1037,39 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
+LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR")
+LINK_KINDS = ("face", "pocket", "rest", "profile")
+
+
+def link_spec(op) -> dict:
+    """2.5 轴工序的刀路连接（ADR-0274）→ 工序的 link 字段；只写和缺省不同的（缺省 = 原来的做法，旧文档没有这些属性时也一样）"""
+    g = lambda k, d: getattr(op, k, d)
+    out: dict = {}
+    entry = (g("LinkEntry", "") or "plunge").strip()
+    retract = (g("LinkRetract", "") or "full").strip()
+    if entry not in ("plunge", "helix", "ramp"):
+        raise CamObjError(f"{op.Label}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）")
+    if retract not in ("full", "minimum"):
+        raise CamObjError(f"{op.Label}：抬刀方式只能是 full（回安全高度）/ minimum（最小抬刀）")
+    if entry != "plunge":
+        out["entry"] = entry
+    if retract != "full":
+        out["retract"] = retract
+    ang = float(g("LinkRampAngle", 2.0))
+    if not 0 < ang < 90:
+        raise CamObjError(f"{op.Label}：螺旋 / 斜线角要在 0–90° 之间")
+    if ang != 2.0:
+        out["ramp_deg"] = ang
+    if g("LinkFeedHeight", False):
+        out["feed_height"] = True
+    for k, key, d in (("LinkHelixDia", "helix_d_mm", 0.0), ("LinkClear", "clear_mm", 1.0), ("LinkStayDown", "stay_down_mm", 0.0),
+                      ("LinkLeadR", "lead_r_mm", 0.0)):
+        v = float(g(k, d) or 0.0)
+        if v < 0:
+            raise CamObjError(f"{op.Label}：{k} 不能是负的")
+        if v != d:
+            out[key] = v
+    return out
 
 
 def rough3d_spec(op) -> dict:
@@ -1055,6 +1103,29 @@ def rough3d_spec(op) -> dict:
         if not 0 < a < 180 or dist < 0 or not 0 < pct <= 100:
             raise CamObjError(f"{op.Label}：拐角降速的角度要在 0–180°、距离不能是负的、百分比在 0–100 之间")
         out["feed_opt"] = {"max_deg": a, "dist_mm": dist, "feed_pct": pct}
+    return out
+
+
+REST2D_SOURCES = ("ops", "stock", "ref")
+
+
+def rest2d_source(op) -> dict:
+    """残料清角的残料来源（ADR-0275）→ spec 字段：ops（缺省，FreeCAD 按本装夹前面 FreeCAD 出刀路的工序算）不写；
+    stock = 在制毛坯（本装夹、前面装夹所有铣削工序的刀路）；ref = 参考刀（直径、刀尖圆角）"""
+    src = (getattr(op, "RestSource", "") or "ops").strip()
+    if src not in REST2D_SOURCES:
+        raise CamObjError(f"{op.Label}：残料来源只能是 ops / stock / ref")
+    if src == "ops":
+        return {}
+    out = {"rest_source": src}
+    if src == "ref":
+        rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
+        cr = float(getattr(op, "RefCornerR", 0.0) or 0.0)
+        if rd <= 0:
+            raise CamObjError(f"{op.Label}：残料来源是参考刀，但没填参考刀直径")
+        if not 0 <= cr <= rd / 2:
+            raise CamObjError(f"{op.Label}：参考刀刀尖圆角要在 0 到半径之间")
+        out["rest_ref"] = {"d": rd, "corner_r": cr}
     return out
 
 
@@ -1186,7 +1257,8 @@ def regenerate_mill(op) -> None:
         if prev:
             specs[-1]["ref_tool"] = _mill_spec(job, prev[-1])["tool"]
     fr = _js(setup_of(op), "Frame", None) if setup_of(op) is not None else None
-    r5 = _rest5x_args(job, op, fr) if op.OpKind in ("rough3d", "rest3d") else {}
+    r5 = (_rest5x_args(job, op, fr) if op.OpKind in ("rough3d", "rest3d")
+          or (op.OpKind == "rest" and rest2d_source(op).get("rest_source") == "stock") else {})
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
         prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr), **r5)
@@ -1249,7 +1321,7 @@ def _rest5x_args(job, op, fr) -> dict:
     """三维开粗、残料开粗（ADR-0258）：倾斜面装夹的平面、工件坐标的毛坯；残料开粗另带前面装夹已算出刀路的工序"""
     sw = stock_work(job)
     out = {"frame": fr, **({"stock_work": sw} if sw else {})}
-    if op.OpKind == "rest3d":
+    if op.OpKind == "rest3d" or (op.OpKind == "rest" and rest2d_source(op).get("rest_source") == "stock"):   # ADR-0275
         mine = set(ops(setup_of(op))) if setup_of(op) is not None else set()
         out["rest_from"] = _done_ops(job, [o for o in _earlier_ops(job, op) if o not in mine])
     return out
@@ -3237,7 +3309,7 @@ def copy_op(op):
     c = new_op(s, op.OpKind, index=op.FeatureIndex, tool_id=op.ToolId, tool_n=op.ToolNumber, vc=op.Vc, feed=op.Feed, ap=op.Ap,
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
-    for k in (BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ROUGH3D_PROPS
+    for k in (BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ROUGH3D_PROPS + LINK_PROPS
               + ("SlopeFrom", "SlopeTo")):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))

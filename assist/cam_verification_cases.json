@@ -3955,6 +3955,34 @@
   "category": "kin",
   "title": {"zh": "三维开粗拐角降速：正方形路径四个 90° 拐角前 2 mm 内进给 = 50 %、其余 100 %，半径 50 的大圆弧不降", "en": "3D roughing feed optimization: 50 % feed within 2 mm before each 90° corner of a square, 100 % elsewhere, no reduction on an R50 arc"},
   "source": "ADR-0273"
+ },
+ {
+  "id": "CAM-451",
+  "test": "tests/test_cam_links2d_0274.py::test_helix_points_standard",
+  "category": "geom",
+  "title": {"zh": "2.5 轴螺旋下刀：半径 5、2°、降 3 mm，整数圈 N = ⌈3 / (2π·5·tan 2°)⌉，每圈降 3 / N、斜角不超过 2°，回到下刀点时到底，再平走一整圈", "en": "2.5-axis helical entry: radius 5, 2°, 3 mm descent, N = ⌈3 / (2π·5·tan 2°)⌉ whole turns, 3 / N per turn, slope ≤ 2°, reaching the bottom back at the entry point, then one flat turn"},
+  "source": "ADR-0274"
+ },
+ {
+  "id": "CAM-452",
+  "test": "tests/test_cam_links2d_0274.py::test_feed_height_standard",
+  "category": "kin",
+  "title": {"zh": "2.5 轴进给高度：第一层快速下到毛坯顶 + 1，第二层刀下已铣到 −3，快速下到 −3 + 1，只从 −2 进给到 −6", "en": "2.5-axis feed height: first level rapids to stock top + 1; the second level, already cleared to −3 under the tool, rapids to −3 + 1 and feeds only from −2 to −6"},
+  "source": "ADR-0274"
+ },
+ {
+  "id": "CAM-453",
+  "test": "tests/test_cam_rest2d_0275.py::test_corner_rest_inside_boundary_standard",
+  "category": "geom",
+  "title": {"zh": "残料清角按参考刀：方腔竖角里 φ10 参考刀留下的料在角平分线上离角 R(√2 − 1) = 2.071 mm 以内，φ6 碰得到它的刀心离角不超过 5 + 3 mm；加工边界选左腔时右腔没有残料", "en": "Corner rest from a reference tool: in a square pocket corner the material left by a φ10 reference tool lies within R(√2 − 1) = 2.071 mm of the corner along the bisector, φ6 tool centres touching it are within 5 + 3 mm of the corner; with the boundary set to the left pocket the right pocket has no rest"},
+  "source": "ADR-0275"
+ },
+ {
+  "id": "CAM-454",
+  "test": "tests/test_cam_rest2d_0275.py::test_freecad_rest2d_in_process_stock",
+  "category": "time",
+  "title": {"zh": "残料清角按在制毛坯：双腔件 φ10 三维开粗后 φ6 清角，FreeCAD 原做法看不到三维开粗、整个型腔再铣；在制毛坯切削时间不到它的 75 %、参考刀不到 35 %，无过切，比 φ6 整件开粗多留的格子不到 0.3 %", "en": "Corner rest from in-process stock: φ6 rest after φ10 3D roughing on a two-pocket part; FreeCAD's own method cannot see the 3D roughing and machines the whole pocket again; in-process stock takes under 75 % of its cutting time, the reference tool under 35 %, no gouge, cells left above φ6 full roughing under 0.3 %"},
+  "source": "ADR-0275"
  }
  ]
 }

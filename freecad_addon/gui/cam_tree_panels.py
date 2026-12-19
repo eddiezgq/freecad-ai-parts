@@ -703,6 +703,7 @@ class JobPanel:
 # ---------------------------------------------------------------- 工序
 IMP_MODES = (("hub", "轮毂精加工"), ("blade", "叶片精加工（两侧叶片面）"), ("rough", "流道开粗"))   # 叶轮流道（ADR-0261）
 REST_SOURCES = (("ops", "前面的工序"), ("ref", "参考刀"))   # 三维残料开粗的残料来源（ADR-0266）
+REST2D_SOURCES = (("ops", "前面的工序（FreeCAD 算法）"), ("stock", "在制毛坯"), ("ref", "参考刀"))   # 残料清角（ADR-0275）
 REST_PATTERNS = (("steep_shallow", "陡缓分区"), ("along", "顺角"), ("across", "横角"))   # 三维残料精加工刀路样式（ADR-0272）
 PASS_DIRS = (("both", "往复"), ("one_way", "单向（顺铣）"), ("other_way", "单向反过来（逆铣）"))   # 平行精加工（ADR-0263）
 CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工（ADR-0264）
@@ -717,6 +718,8 @@ PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外")
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
+LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"))   # 2.5 轴下刀方式（ADR-0274）
+LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))              # 2.5 轴抬刀方式（ADR-0274）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -859,7 +862,7 @@ class OpPanel:
             self._parallel_tab(spin)
         if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
             self._zlevel_tab(spin)
-        if op.OpKind in ("rest3d", "rest_finish"):        # 残料来源（ADR-0266）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
+        if op.OpKind in ("rest3d", "rest_finish", "rest"):   # 残料来源（ADR-0266、ADR-0275）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
             self._steep_tab(spin)
@@ -869,6 +872,8 @@ class OpPanel:
             self._pencil_tab(spin)
         if op.OpKind in CO.ROUGH3D_KINDS:                 # 三维开粗排序、下刀与连接、拐角降速（ADR-0273）
             self._rough_tab(spin)
+        if op.OpKind in CO.LINK_KINDS:                    # 2.5 轴工序的刀路连接（ADR-0274）
+            self._link_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1309,6 +1314,54 @@ class OpPanel:
                 "PencilOrder": self.pc_order.currentData() or "shortest", "PencilDir": self.pc_dir.currentData() or "any",
                 "PencilUpDown": self.pc_ud.currentData() or "both"}
 
+    def _link_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+
+        def combo(items, cur):
+            cb = QtWidgets.QComboBox()
+            for k, label in items:
+                cb.addItem(T(label), k)
+            cb.setCurrentIndex(max(cb.findData((cur or "").strip()), 0))
+            return cb
+
+        self.lk_entry = combo(LINK_ENTRIES, getattr(op, "LinkEntry", "plunge"))
+        f.addRow(T("下刀方式"), self.lk_entry)
+        self.lk_ang = spin(float(getattr(op, "LinkRampAngle", 2.0)), 0.1, 89, 2)
+        f.addRow(T("螺旋 / 斜线角 °"), self.lk_ang)
+        self.lk_dia = spin(float(getattr(op, "LinkHelixDia", 0.0) or 0.0), 0, 500, 3)
+        f.addRow(T("螺旋直径 mm（0 = 自动）"), self.lk_dia)
+        self.lk_fh = QtWidgets.QCheckBox(T("进给高度：快速下到已铣料面上方再进给"))
+        self.lk_fh.setChecked(bool(getattr(op, "LinkFeedHeight", False)))
+        f.addRow("", self.lk_fh)
+        self.lk_clear = spin(float(getattr(op, "LinkClear", 1.0)), 0, 100, 3)
+        f.addRow(T("料面上方安全距离 mm"), self.lk_clear)
+        self.lk_stay = spin(float(getattr(op, "LinkStayDown", 0.0) or 0.0), 0, 10000, 2)
+        f.addRow(T("不抬刀最大距离 mm（0 = 都抬刀）"), self.lk_stay)
+        self.lk_ret = combo(LINK_RETRACTS, getattr(op, "LinkRetract", "full"))
+        f.addRow(T("抬刀方式"), self.lk_ret)
+        self.lk_lead = spin(float(getattr(op, "LinkLeadR", 0.0) or 0.0), 0, 500, 3)
+        if op.OpKind == "profile":
+            f.addRow(T("切入切出圆弧半径 mm（0 = 刀具半径）"), self.lk_lead)
+
+        def changed(*_):
+            e = self.lk_entry.currentData() or "plunge"
+            self.lk_ang.setEnabled(e != "plunge")
+            self.lk_dia.setEnabled(e == "helix")
+
+        self.lk_entry.currentIndexChanged.connect(changed)
+        changed()
+        self.tabs.addTab(w, T("连接"))
+
+    def link_settings(self) -> dict:
+        return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
+                "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
+                "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
+                "LinkLeadR": self.lk_lead.value()}
+
     def _rough_tab(self, spin):
         from PySide import QtWidgets
 
@@ -1372,7 +1425,7 @@ class OpPanel:
         w = QtWidgets.QWidget()
         f = QtWidgets.QFormLayout(w)
         self.rest_src = QtWidgets.QComboBox()
-        for k, label in REST_SOURCES:
+        for k, label in (REST2D_SOURCES if op.OpKind == "rest" else REST_SOURCES):
             self.rest_src.addItem(T(label), k)
         self.rest_src.setCurrentIndex(max(self.rest_src.findData((getattr(op, "RestSource", "") or "ops").strip()), 0))
         f.addRow(T("残料来源"), self.rest_src)
@@ -1383,6 +1436,8 @@ class OpPanel:
         fin = op.OpKind == "rest_finish"
         if fin:                                           # 三维残料精加工（ADR-0272）
             hint = QtWidgets.QLabel(T("参考刀：按这把刀精加工后还剩、本刀能铣掉的地方算残料（要比本刀大）；前面的工序 = 本装夹排在前面的最后一把精加工刀"))
+        elif op.OpKind == "rest":                         # 残料清角（ADR-0275）
+            hint = QtWidgets.QLabel(T("前面的工序：FreeCAD 只看本装夹里 FreeCAD 出刀路的工序（型腔、面铣、外轮廓等）；在制毛坯：本装夹和前面装夹所有铣削工序（含三维开粗、钻孔）铣过后剩的料；参考刀：按这把刀把型腔铣到位后剩的料（要比本刀大）"))
         else:
             hint = QtWidgets.QLabel(T("参考刀：按这把刀同余量把零件开粗到位算残料，不看前面的工序（零件在别处开过粗时用）；开粗的层间台阶不算残料"))
         hint.setWordWrap(True)
@@ -1567,7 +1622,7 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind in ("rest3d", "rest_finish"):
+        if op.OpKind in ("rest3d", "rest_finish", "rest"):
             a = self.rest_settings()
             if not hasattr(op, "RestPattern"):            # 旧文档：补上新属性（ADR-0266、ADR-0272）
                 op.Proxy.setup(op)
@@ -1594,6 +1649,12 @@ class OpPanel:
         if op.OpKind in CO.ROUGH3D_KINDS:
             a = self.rough_settings()
             if not hasattr(op, "RoughOrder"):             # 旧文档：补上新属性（ADR-0273）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in CO.LINK_KINDS:
+            a = self.link_settings()
+            if not hasattr(op, "LinkEntry"):              # 旧文档：补上新属性（ADR-0274）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
