@@ -1161,8 +1161,19 @@ def _prep_body(gmsh, body, setup, tmp):
             raise ValueError("加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面")
         w = np.linalg.solve(K, M)
         return lambda x, n: np.cross(w, x - c)
+    face_t, field = {}, None                           # 按面给温度、带入的温度场（细则-F11 决定 4）
     for l in loads:
         t = l["type"]
+        if t == "face_temperature":
+            ns = {int(n) for f in l["faces"] for n in face_tris(gmsh, f).ravel()}
+            if not ns:
+                from analysis.fea import safety
+                raise safety.no_nodes(l.get("id") or t, l["faces"])
+            face_t.update({n: float(l["temperature_c"]) for n in ns})
+            continue
+        if t == "temperature_field":
+            field = l
+            continue
         if t in BODY_LOADS:
             if t == "gravity":
                 acc = np.array(l["acceleration_mm_s2"], float)
@@ -1323,7 +1334,28 @@ def _prep_body(gmsh, body, setup, tmp):
             add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * max(float(np.dot(-n, fh)), 0.0) * (-n), pts))
         else:
             raise ValueError(f"不认识的载荷类型 {t}")
-    if not forces and not dload and not delta_t and not any(v for _n, vals in dsp for v in vals.values()) \
+    temps, temps_src = None, None
+    if face_t or field:                                # 节点温度（绝对 ℃）：按面温度 / 温度场 → 稳态热传导插值
+        if hexes is not None:
+            raise ValueError("六面体网格这一版不能用按面温度、温度场：请改用四面体网格")
+        if face_t and field:
+            raise ValueError(f"实体 {body['id']} 不能同时按面给温度又带入温度场")
+        if delta_t:
+            raise ValueError(f"实体 {body['id']} 的均匀温升不能和按面温度、温度场同时用")
+        if not mat.get("thermal_expansion_per_k"):
+            raise ValueError("材料缺线膨胀系数，不能加温度载荷")
+        from analysis.fea import thermal_field as TF
+        if setup.get("dry") or setup.get("rigid_check"):    # 只数节点 / 算前约束检测：温度不推动零件，不用插值
+            field, face_t = None, {}
+            temps = {int(n): 20.0 for n in ntags}
+        if field:
+            src = TF.load_source(field["source"], field.get("time_s"), field.get("step"))
+            bn = {int(n) for f in all_faces for n in face_tris(gmsh, f).ravel()}
+            face_t = TF.map_surface(src, {n: P[n] for n in bn}, tol_mm=max(0.05 * h, 0.01))
+        if face_t:
+            temps = TF.laplace(ntags, xyz, tets, face_t, setup["_ccx"], tmp, tag=str(body["id"]))
+            temps_src = "field" if field else "faces"
+    if not forces and not dload and not delta_t and not temps and not any(v for _n, vals in dsp for v in vals.values()) \
             and not body.get("passive"):
         raise ValueError("还没有加载荷")
     acc_total = sum((np.array(l["acceleration_mm_s2"], float) for l in loads if l["type"] == "gravity"), np.zeros(3))
@@ -1337,7 +1369,7 @@ def _prep_body(gmsh, body, setup, tmp):
     return {"id": body["id"], "mat": mat, "plastic": body.get("plastic"), "ntags": np.asarray(ntags, np.int64), "xyz": xyz, "tets": np.asarray(tets, np.int64),
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
-            "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t,
+            "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t, "temps": temps, "temps_src": temps_src,
             "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
             "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
             "sweep": sweep_info}
@@ -1366,6 +1398,8 @@ def _shift(B, off):
     B["sup_dofs"] = [(l, m(ns), dofs) for l, ns, dofs in B["sup_dofs"]]
     B["surf"] = B["surf"] + off
     B["conn"] = {f: t + off for f, t in B["conn"].items()}
+    if B.get("temps"):
+        B["temps"] = {int(n) + off: v for n, v in B["temps"].items()}
     return B
 
 
@@ -1451,8 +1485,15 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=()):
-    """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）"""
+                 solver=None, links=(), tref=20.0):
+    """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）"""
+    node_t = {}                                                    # 各节点的温度（℃）：均匀温升 = 参考温度 + ΔT，按面温度 / 温度场 = 插值值
+    for B in Bs:
+        if B.get("temps"):
+            node_t.update(B["temps"])
+        elif B.get("delta_t"):
+            node_t.update({int(n): tref + float(B["delta_t"]) for n in B["ntags"]})
+    thermal = bool(node_t)
     with open(path, "w") as w:
         w.write("*HEADING\nWenQuest CAE\n*NODE, NSET=NALL\n")
         for B in Bs:
@@ -1573,18 +1614,26 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(f"*SURFACE, NAME=BS{bl['k']}, TYPE=ELEMENT\n" + "".join(f"{e0 + i + 1},S{fn}\n" for i, fn in bl["faces"]))
         for k, B in enumerate(Bs, 1):
             m = B["mat"]
-            w.write("*MATERIAL, NAME=M{}\n*ELASTIC\n{:.9g},{:.9g}\n*DENSITY\n{:.9g}\n".format(
-                k, m["elastic_modulus_mpa"], m["poisson_ratio"], m["density_kg_m3"] * 1e-12))   # kg/m³ → t/mm³
+            et = materials.table_points(m, "elastic_modulus_mpa") if thermal else []
+            if et:                                                 # 细则-F11 决定 5：弹性模量随温度（CalculiX 按单元温度插值）
+                w.write(f"*MATERIAL, NAME=M{k}\n*ELASTIC\n" + "".join(f"{v:.9g},{m['poisson_ratio']:.9g},{t:.9g}\n" for t, v in et)
+                        + "*DENSITY\n{:.9g}\n".format(m["density_kg_m3"] * 1e-12))
+            else:
+                w.write("*MATERIAL, NAME=M{}\n*ELASTIC\n{:.9g},{:.9g}\n*DENSITY\n{:.9g}\n".format(
+                    k, m["elastic_modulus_mpa"], m["poisson_ratio"], m["density_kg_m3"] * 1e-12))   # kg/m³ → t/mm³
             if B.get("plastic"):                                   # Mises 屈服、各向同性硬化：真应力, 塑性应变（最后一点之后水平）
                 w.write("*PLASTIC\n" + "".join(f"{sg:.9g},{ep:.9g}\n" for sg, ep in B["plastic"]))
-            if any(x["delta_t"] for x in Bs):
+            if thermal:
                 if not m.get("thermal_expansion_per_k"):
                     raise ValueError(f"实体 {B['id']} 的材料缺线膨胀系数，不能加温度载荷")
-                w.write("*EXPANSION\n{:.9g}\n".format(m["thermal_expansion_per_k"]))
+                ea = materials.table_points(m, "thermal_expansion_per_k")
+                if ea:                                             # 细则-F11 决定 5：随温度变的割线线膨胀系数（从 20 ℃ 量起）
+                    w.write("*EXPANSION, ZERO=20\n" + "".join(f"{v:.9g},{t:.9g}\n" for t, v in ea))
+                else:
+                    w.write("*EXPANSION, ZERO=20\n{:.9g}\n".format(m["thermal_expansion_per_k"]))
             w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}\n")
-        delta_t = sum(B["delta_t"] for B in Bs)
-        if delta_t:
-            w.write("*INITIAL CONDITIONS, TYPE=TEMPERATURE\nNALL,20\n")
+        if thermal:
+            w.write(f"*INITIAL CONDITIONS, TYPE=TEMPERATURE\nNALL,{tref:.9g}\n")
         plastic = any(B.get("plastic") for B in Bs)
         freq_step = f"*STEP{', PERTURBATION' if prestress else ''}\n*FREQUENCY, SOLVER={solver or SOLVER}\n{int(frequency)}\n"
         if buckle:
@@ -1658,8 +1707,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         dl = [x.format(elset=f"B{k}") for k, B in enumerate(Bs, 1) for x in B["dload"]]
         if dl:
             w.write("*DLOAD\n" + "".join(x + "\n" for x in dl))
-        if delta_t:
-            w.write(f"*TEMPERATURE\nNALL,{20 + float(delta_t):.9g}\n")
+        if thermal:                                                # 各实体自己的温度（均匀温升或插值出的节点温度）
+            w.write("*TEMPERATURE\n" + "".join(f"{n},{v:.9g}\n" for n, v in sorted(node_t.items())))
         w.write(out + "*END STEP\n")
         if prestress:
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
@@ -1685,7 +1734,7 @@ def _verify_multi(path, Bs, loads_too=True, links=()):
             cards["CLOAD"] = "面载荷"
         if any(B["dload"] for B in Bs):
             cards["DLOAD"] = "重力 / 离心载荷"
-        if any(B["delta_t"] for B in Bs):
+        if any(B.get("delta_t") or B.get("temps") for B in Bs):
             cards["TEMPERATURE"] = "温度载荷"
     safety.verify_inp(path, cards, nsets)
 
@@ -1987,6 +2036,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     setup["connections"]：[{type: bonded / contact, a_body, a_faces, b_body, b_faces, mu?, tolerance_mm?}]（a_body 为下标）；
     setup["bolts"]：[{body（下标）, point_mm, axis_dir, force_n}]"""
     t0 = time.time()
+    setup = {**setup, "_ccx": ccx}                       # 按面温度的插值要单独跑一次 CalculiX（细则-F11）
     allloads = [l for b in bodies for l in b.get("loads") or []]
     links_in = setup.get("links") or []
     if not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
@@ -2073,7 +2123,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                     sup_sets.append((f"SUP{i}", nodes))
         if frequency and (contact or bolts or plastic or nlgeom or buckle):
             raise ValueError("模态与动力学只用于线性模型：不能带接触、螺栓预紧、弹塑性、大变形")
-        if frequency and (any(B["delta_t"] for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
+        if frequency and (any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         linear_static = not (frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
@@ -2082,7 +2132,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
-                     frequency=frequency, prestress=prestress, solver=solver, links=links)
+                     frequency=frequency, prestress=prestress, solver=solver, links=links,
+                     tref=float(setup.get("reference_temperature_c", 20.0)))
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
@@ -2351,6 +2402,11 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             worst = min(per, key=lambda x: x.get("safety_factor", math.inf))
             stats.update(strength_mpa=worst["strength_mpa"], strength_kind=worst["strength_kind"], safety_factor=min(sfs),
                          safety_body=worst["id"])
+    tref = float(setup.get("reference_temperature_c", 20.0))
+    tinfo = _temperature_stats(Bs, node_body, allid, allvm, allp, ok, tref)
+    if tinfo:                                              # 细则-F11 决定 4、5：各实体的温度范围、按节点温度的强度与安全系数
+        stats["temperatures"] = tinfo
+        _apply_temperature_safety(stats, tinfo)
     if bolts:
         stats.setdefault("bolts", [])
         for bl in bolts:
@@ -2454,6 +2510,84 @@ def _links(Bs, links_in, off):
             Ba["constrained"] = set(Ba["constrained"]) | set(wa)
         out.append(L)
     return out, off
+
+
+def _temperature_stats(Bs, node_body, allid, allvm, allp, ok, tref):
+    """有温度载荷的实体：温度范围（℃）；材料有温度表时按每个节点的温度取强度，算安全系数（细则-F11 决定 5）。
+    温度超出表的区间 → 该项判不了（None + 原因），不外推"""
+    out = []
+    for k, B in enumerate(Bs):
+        if not (B.get("temps") or B.get("delta_t")):
+            continue
+        m = B["mat"]
+        nt = B.get("temps") or {int(n): tref + float(B["delta_t"]) for n in B["ntags"]}
+        vals = np.array(list(nt.values()), float)
+        it = {"id": B["id"], "t_min_c": round(float(vals.min()), 3), "t_max_c": round(float(vals.max()), 3),
+              "source": B.get("temps_src") or "uniform",
+              "table": bool(m.get("temperature_table"))}
+        if m.get("temperature_table"):
+            out_of = []
+            for key, name in (("elastic_modulus_mpa", "弹性模量"), ("thermal_expansion_per_k", "线膨胀系数")):
+                pts = materials.table_points(m, key)
+                lo = min(20.0, pts[0][0]) if pts and key == "thermal_expansion_per_k" else (pts[0][0] if pts else 0)
+                # 线膨胀系数是“20 ℃ 到该温度”的平均值：20 ℃ 到表首之间取表首的值（CalculiX 也这样取），不算外推
+                if pts and (vals.min() < lo - 1e-9 or vals.max() > pts[-1][0] + 1e-9):
+                    out_of.append(f"{name}（表内 {lo:g}–{pts[-1][0]:g} ℃）")
+            it["out_of_table"] = out_of
+            skey = "ultimate_strength_mpa" if m.get("brittle") else "yield_strength_mpa"
+            sel = ok & (node_body == k)
+            if not sel.any():
+                sel = node_body == k
+            best, missing = None, None
+            for j in np.nonzero(sel)[0]:
+                t = nt.get(int(allid[j]), tref)
+                st = materials.at_temperature(m, skey, t)
+                if st is None:
+                    missing = t
+                    break
+                sf = st / max(float(allvm[j]), 1e-9)
+                if best is None or sf < best[0]:
+                    best = (sf, j, t, st)
+            it["strength_kind"] = "抗拉强度" if m.get("brittle") else "屈服强度"
+            if missing is not None:
+                pts = materials.table_points(m, skey)
+                rng = f"{pts[0][0]:g}–{pts[-1][0]:g} ℃" if pts else "没有这一项"
+                it["safety_unknown"] = f"{missing:.4g} ℃ 超出 {m.get('name') or m['id']} 的{it['strength_kind']}温度表（{rng}），强度不外推"
+            elif best is not None:
+                sf, j, t, st = best
+                it.update(safety_factor=round(sf, 3), strength_mpa=round(st, 3), at_temperature_c=round(t, 3),
+                          vm_at_mpa=round(float(allvm[j]), 3), at=[round(float(x), 3) for x in allp[j]])
+        out.append(it)
+    return out
+
+
+def _apply_temperature_safety(stats, tinfo):
+    """有温度表的实体：安全系数换成按节点温度的强度算的（取最小）；判不了的不给"""
+    per = {b["id"]: b for b in stats.get("bodies") or []}
+    for it in tinfo:
+        if not it["table"]:
+            continue
+        tgt = per.get(it["id"]) if per else stats
+        if tgt is None:
+            continue
+        if it.get("safety_unknown"):
+            for k in ("safety_factor", "strength_mpa"):
+                tgt.pop(k, None)
+            tgt["safety_unknown"] = it["safety_unknown"]
+        elif it.get("safety_factor") is not None:
+            tgt.update(safety_factor=it["safety_factor"], strength_mpa=it["strength_mpa"], strength_kind=it["strength_kind"],
+                       strength_temperature_c=it["at_temperature_c"])
+    if per:
+        sfs = [b for b in per.values() if b.get("safety_factor") is not None]
+        if any(b.get("safety_unknown") for b in per.values()):
+            stats["safety_factor"] = None
+            stats["safety_unknown"] = "；".join(b["safety_unknown"] for b in per.values() if b.get("safety_unknown"))
+        elif sfs:
+            w = min(sfs, key=lambda b: b["safety_factor"])
+            stats.update(safety_factor=w["safety_factor"], strength_mpa=w["strength_mpa"], strength_kind=w["strength_kind"],
+                         safety_body=w["id"])
+    elif stats.get("safety_unknown"):
+        stats["safety_factor"] = None
 
 
 def _bolt_link(lk, wa, wb, P, name):

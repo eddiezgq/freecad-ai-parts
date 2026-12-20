@@ -38,7 +38,7 @@ VERDICT = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "�
 LABELS = ("SHA-256",)          # 模板里固定带数字的字样（不是数据）
 TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对称面", "displacement": "强制位移", "elastic_support": "弹性支承",
            "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "bearing_load": "轴承载荷", "gravity": "重力",
-           "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "mass": "附加质量", "bonded": "绑定",
+           "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
            "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
@@ -816,12 +816,14 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     def params(key, i, x):
         ptr = f"/{key}/{i}"
         out_ = []
-        for k, unit in (("value_nm", "N·m"), ("value_mpa", "MPa")):
+        for k, unit in (("value_nm", "N·m"), ("value_mpa", "MPa"), ("delta_t_k", "K"), ("temperature_c", "℃")):
             if k in x:
                 out_.append(L.num("study", f"{ptr}/{k}", unit))
         for k, unit in (("vector_n", "N"), ("force_n", "N"), ("vector_nm", "N·m"), ("acceleration_m_s2", "m/s²")):
             if k in x:
                 out_.append(L.vec("study", f"{ptr}/{k}", unit))
+        if x.get("source"):                              # 带入温度场：热分析结果文件（细则-F11）
+            out_.append(i18n.t(f"来源 {L.txt('study', ptr + '/source')}", lang))
         if "axis" in x:
             out_.append(i18n.t(f"轴线过 {L.vec('study', ptr + '/axis/origin_mm', 'mm')}、方向 {L.vec('study', ptr + '/axis/dir')}", lang))
         if "dofs" in x:
@@ -839,6 +841,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             rows.append([TYPE_ZH.get(x["type"], x["type"]), L.txt("study", f"/{key}/{i}/body"), faces, params(key, i, x),
                          basis_of(f"/{key}/{i}")])
         table(["类型", "实体", "面", "参数", "依据"], rows) if rows else p("无。")
+    if study.get("reference_temperature_c") is not None:  # 细则-F11 决定 4
+        p(f"无应力（参考）温度 {L.num('study', '/reference_temperature_c', '℃')}：温度载荷相对它算。")
     if study.get("connections"):
         h("连接", 2)
         def side(i, c, k):
@@ -960,6 +964,26 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
               "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
 
+    def temperatures_table(s, b):
+        """细则-F11 决定 4、5：各实体的温度范围；有温度表时安全系数按该点温度下的强度"""
+        rows = []
+        for k, t in enumerate(s.get("temperatures") or []):
+            c = f"{b}/temperatures/{k}"
+            src = {"uniform": "均匀温升", "faces": "按面温度插值", "field": "热分析温度场"}.get(t.get("source"), "—")
+            if t.get("safety_unknown"):
+                sf = "未知"
+            elif t.get("safety_factor") is not None:
+                sf = (f"{L.num('result', c + '/safety_factor')}（{L.num('result', c + '/at_temperature_c', '℃')} 处，"
+                      f"{L.num('result', c + '/strength_mpa', 'MPa')}）")
+            else:
+                sf = "室温性能（材料没有温度表）"
+            rows.append([L.txt("result", c + "/id"), src, L.num("result", c + "/t_min_c", "℃"), L.num("result", c + "/t_max_c", "℃"), sf])
+        if not rows:
+            return
+        h(f"分析步 {L.txt('result', b + '/id')}：温度", 2)
+        table(["实体", "温度来源", "最低温度", "最高温度", "按该点温度强度的安全系数"], rows)
+        p("材料有温度表时，弹性模量、线膨胀系数由求解器按各单元温度插值，强度按各节点温度插值；超出表的温度不外推，判“未知”。")
+
     def bolts_table(s, b):
         """细则-F11 决定 2：螺栓表（螺栓连接；实体螺栓的预紧截面只有预紧力和最终力）"""
         rows = []
@@ -1021,6 +1045,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             if s.get("contact", {}).get("pairs") or s.get("links"):
                 contact_and_links(s, b)
             bolts_table(s, b)
+            temperatures_table(s, b)
             sections = [(k, pr) for k, pr in enumerate(s.get("probes") or []) if pr.get("kind") == "section"]
             if sections:                                       # 细则-F11 决定 3：截面合力探针
                 table(["截面合力探针", "面形心（mm）", "合力（N）", "对面形心的合力矩（N·mm）"], [

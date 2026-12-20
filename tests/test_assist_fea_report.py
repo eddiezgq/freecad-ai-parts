@@ -515,8 +515,12 @@ def _with_bolts_and_sections():
                          "tightening_torque_nm": 25, "torque_coefficient": 0.2},
                         {"type": "bolt", "id": "m8b", "head": {"body": "b1", "faces": [3]}, "thread": {"body": "b1", "faces": [8]},
                          "nominal_diameter_mm": 8, "stress_area_mm2": 36.6, "material": "45-QT", "preload_n": 12000}]
+    s["loads"] = s["loads"] + [{"type": "face_temperature", "body": "b1", "faces": [3], "temperature_c": 90}]   # 细则-F11 PR ③
+    s["reference_temperature_c"] = 20
     r["setup"] = copy.deepcopy(s)
     st = r["data"]["steps"][0]
+    st["temperatures"] = [{"id": "b1", "source": "faces", "t_min_c": 20.0, "t_max_c": 90.0, "table": True, "safety_factor": 3.21,
+                           "strength_mpa": 355.0, "at_temperature_c": 87.5}]
     st["bolts"] = [{"id": "m8a", "kind": "connector", "preload_n": 15625.0, "force_n": 16044.2, "increment_n": 419.2,
                     "residual_clamp_n": 11044.2,
                     "loosening": {"verdict": "pass", "text": "螺栓 m8a：剩余夹紧力 1.104e+04 N，为预紧力的 71%"},
@@ -543,6 +547,7 @@ def test_report_bolts_and_section_probes(tmp_path, lang):
     t = _docx_text(got["docx"])
     if lang == "zh":
         assert "螺栓连接（d = 8 mm，10.9 级，拧紧力矩 25 N·m，扭矩系数 K = 0.2）" in t
+        assert "按面温度插值" in t and "3.21（87.5 ℃ 处，355 MPa）" in t and "无应力（参考）温度 20 ℃" in t
         assert "1.604e+4" in t and "1.104e+4" in t and "—（绑定）" in t and "截面合力探针" in t and "(0, 5000, 0)" in t
     else:
         assert "bolt" in t.lower() and "section force probe" in t.lower()
