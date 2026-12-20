@@ -68,5 +68,9 @@
 | 0274 | [0274-cam-2d-linking.md](0274-cam-2d-linking.md) | 问渠CAM 2.5 轴工序的刀路连接：进给高度、螺旋 / 沿路径斜线下刀、不抬刀连接、最小抬刀、切入圆弧半径（对标清单 A14） |
 | 0275 | [0275-cam-2d-rest-in-process-stock.md](0275-cam-2d-rest-in-process-stock.md) | 问渠CAM 残料清角（2.5 轴残料加工）按在制毛坯 / 参考刀算残料（对标清单 A5） |
 | 0276 | [0276-cam-pocket-depth-groups.md](0276-cam-pocket-depth-groups.md) | 问渠CAM 型腔底面深浅不一时按深度分组出刀路，深腔不再只铣到浅腔深度（对标清单 A2） |
+| 0277 | [0277-cam-pocket-open-edges.md](0277-cam-pocket-open-edges.md) | 问渠CAM 型腔开放边自动找、往外扩一个刀半径铣出零件（对标清单 A2） |
 | 0280 | [0280-fea-ai-deterministic-fallback.md](0280-fea-ai-deterministic-fallback.md) | 有限元 AI 起草与解释的程序兜底：静力步由程序定，写错的项带理由改一次，评测另报“第一次就对” |
 | 0281 | [0281-fea-bolt-temperature-fatigue.md](0281-fea-bolt-temperature-fatigue.md) | 有限元加螺栓连接（不建螺栓实体）、按面温度与温度场、材料温度表与循环性能、疲劳设置、截面合力探针（细则-F11） |
+| 0282 | [0282-cam-offset-register-used-and-side.md](0282-cam-offset-register-used-and-side.md) | 刀补提议核对寄存器在程序里用上了没有，按特征内外定方向，判不了报未知（#1294） |
+| 0283 | [0283-cam-pocket-finish-floor-wall.md](0283-cam-pocket-finish-floor-wall.md) | 问渠CAM 型腔底面、侧壁分开精修：开粗多留精修量，再单铣一层底面、沿壁精修一圈（对标清单 A2） |
+| 0284 | [0284-cam-mill-stock-offsets-contour-passes.md](0284-cam-mill-stock-offsets-contour-passes.md) | 问渠CAM 铣削毛坯四周、底面余量，外轮廓按毛坯余量自动分圈（对标清单 H8、A3） |

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from engine.workholding.clamping import EDGES, Clamp, LoadCase, Support, _edges, _wrench
 from engine.workholding.linalg import norm, scale, sub
-from engine.workholding.lp import maximize
+from engine.workholding.lp import maximize_many
 
 OUTER = 1.0 / math.cos(math.pi / EDGES)          # 内接棱锥的 μ 乘这个数就成外接棱锥
 
@@ -67,12 +67,15 @@ def contact_bounds(supports: Sequence[Support], clamps: Sequence[Clamp], case: L
         a_eq.append([1.0 if j in rng else 0.0 for j in range(n)])       # 每条棱的法向分量都是 1
         b_eq.append(cl.force_n / fref)
     out: dict[str, Bound] = {}
-    for k, s in enumerate(supports):
+    objs = []
+    for k in range(len(supports)):
         sel = [1.0 if k * EDGES <= j < (k + 1) * EDGES else 0.0 for j in range(n)]
-        hi = maximize(sel, a_eq, b_eq)
+        objs += [sel, [-v for v in sel]]
+    res = maximize_many(objs, a_eq, b_eq)              # 约束相同，第一阶段只做一次（结果与逐个求逐位相同）
+    for k, s in enumerate(supports):
+        hi, lo = res[2 * k], res[2 * k + 1]
         if hi.status == "infeasible":
             return None
-        lo = maximize([-v for v in sel], a_eq, b_eq)
         lo_n = max(0.0, -lo.value * fref) if lo.status == "optimal" else 0.0
         out[s.contact.name] = Bound(lo_n, hi.value * fref if hi.status == "optimal" else None)
     return out

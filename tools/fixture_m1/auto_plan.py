@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from dataclasses import replace
@@ -41,18 +42,31 @@ def settings() -> dict:
 ILL = ROOT / "schema" / "rules" / "illustrative-cutting.json"
 
 
-def illustrative(part: str, mode: str, load_faces: list[int]):
+def ae_of(t: dict, width: float | None) -> tuple[float, str]:
+    """示意切宽（ADR-0260 S2a 表第 3 版）：min(刀径, 载荷面宽)；面宽不知道就取刀径（偏安全）。返回 (切宽, 来历)"""
+    d, a = t["params"]["d_mm"]["value"], t["params"]["ae"]
+    if width is not None and not (math.isfinite(width) and width >= 1e-3):
+        width = None                                      # 外轮廓退化量出的面宽不可信：按不知道处理（审查意见）
+    if a["value"] == "min_d_face_width" and width is not None and width < d:
+        return round(width, 3), f"切宽取载荷面宽 {width:.4g} mm（比刀径 {d:g} 窄；{a['source']}）"
+    why = "面宽不知道，取刀径（偏安全）" if a["value"] == "min_d_face_width" and width is None else a["source"]
+    return d, f"切宽取刀径 {d:g} mm（{why}）"
+
+
+def illustrative(part: str, mode: str, load_faces: list[int], width: float | None = None):
     """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
-    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。返回 (设置, 工况, 记录)"""
+    再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。width：载荷面宽（切宽上限）。
+    返回 (设置, 工况, 记录)"""
     t = json.loads(ILL.read_text(encoding="utf-8"))
     p = t["params"]
+    ae, ae_src = ae_of(t, width)
     mat = t["material"]["parts"].get(part, t["material"]["default"])
     num = lambda d, v=None: {"value": d["value"] if v is None else v, "tier": d["tier"], "source": d["source"]}
     cut = {"kienzle": {"value": mat["kienzle"], "tier": mat["tier"], "source": mat["source"]},
            "d_mm": num(p["d_mm"]), "teeth": num(p["teeth"]),
            "feed_per_rev_mm": {"value": round(p["fz_mm"]["value"] * p["teeth"]["value"], 9), "tier": p["fz_mm"]["tier"],
                                "source": f"每齿进给 {p['fz_mm']['value']:g} × 齿数 {p['teeth']['value']:g}（{p['fz_mm']['source']}）"},
-           "ap_mm": num(p["ap_mm"]), "ae_mm": num(p["ae"], p["d_mm"]["value"]), "kappa_deg": num(p["kappa_deg"]),
+           "ap_mm": num(p["ap_mm"]), "ae_mm": {"value": ae, "tier": p["ae"]["tier"], "source": ae_src}, "kappa_deg": num(p["kappa_deg"]),
            "radial_ratio": num(p["radial_ratio"]), "axial_ratio": num(p["axial_ratio"])}
     sf = dict(t["safety_factor"]["value"])
     sf["K2"] = {"row": sf["K2"]["row"], **mat["k2"]}
@@ -66,6 +80,7 @@ def illustrative(part: str, mode: str, load_faces: list[int]):
     else:
         cond["cutting"] = cut
     st, c = J.conditions({"conditions": cond})
+    c = replace(c, illustrative=(*c.illustrative, ("夹得住", ae_src)))   # 切宽来历（取面宽还是刀径）跟示意值列在一起（审查意见）
     if t["safety_factor"]["tier"] == "示意值":           # 安全系数档是假定的：和切削用量一样列在结论旁边（审查意见）
         txt = f"安全系数档 {json.dumps(sf, ensure_ascii=False)}（{t['safety_factor']['source']}）"
         c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))
@@ -76,7 +91,66 @@ def illustrative(part: str, mode: str, load_faces: list[int]):
     return st, c, rec
 
 
-def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> dict:
+MAX_CLAMPS = 6        # 自动加压紧点的上限（ADR-0260 S5 第七步）
+HOPE = 2.0            # 估算加点能不能够着时，比按比例多放宽的倍数（点位重分有时比按比例好，机壳下件 2→6 点 s* 涨了 5 倍）
+CLAMP_BUDGET_S = 40   # 自动加点重拼的总时间上限（秒；CI 慢机器上一个零件的自动出方案不宜超过 60 s）
+
+
+def _other_fails(res) -> set:
+    """F3 以外不通过的发现：加点后多出新的（例如定位板和新压紧件相碰）的一档不要"""
+    return {f.message for it in res.items.values() for f in it.findings if f.status == "fail" and not f.message.startswith("F3")}
+
+
+def _s_star(res) -> float | None:
+    f3 = res.checks.get("F3")
+    if f3 is None:
+        return None
+    return next((f.measured for f in f3.findings if f.measured is not None), None)
+
+
+def _f3_pass(res) -> bool:
+    return res.checks.get("F3") is not None and res.checks["F3"].status == "pass"
+
+
+def more_clamps(res, rounds: list, rerun):
+    """力不够自动加压紧点（ADR-0260 S5 第七步）：F3 不通过、反算说要放大时，依次试 4、6 点里比当前多的（成对加），
+    每档重拼重算，F3 通过就停、用这一档；都不通过留 s* 最大的一档；加点后 F3 以外出现新的不通过发现的一档不用；
+    按比例估算放宽 HOPE 倍还够不着的档不试；总时间超过 CLAMP_BUDGET_S 不再开新的一档。
+    rounds 记 (点数, s* 或 None, 说明)。点数多了压点按面积重分、位置会变，s* 不一定变大，所以逐档试、留最好的"""
+    n0 = rounds[0][0]
+    a = res.force_gap
+    if a is None or n0 is None or n0 >= MAX_CLAMPS:
+        return res
+    tries = [k for k in (4, MAX_CLAMPS) if k > n0]       # 成对加（两边对称压）；试过 ⌈n·x⌉ 取奇数点，压点偏一边反而更差
+    best, best_s, best_n = res, _s_star(res), n0
+    need = a * best_s if best_s else None                 # 要求的安全系数 K（反算 a = K / s*）
+    base_bad = _other_fails(res)
+    t0 = time.perf_counter()
+    for m in tries:
+        if need and best_s and best_s * m / best_n * HOPE < need:
+            rounds.append((m, None, f"没试：按比例估算 {best_s * m / best_n:.3g}，放宽 {HOPE:g} 倍也不到 {need:.3g}"))
+            continue
+        if time.perf_counter() - t0 > CLAMP_BUDGET_S:
+            rounds.append((m, None, "没试：超时间上限"))
+            continue
+        nxt = rerun(m)
+        s_ = _s_star(nxt)
+        if not _other_fails(nxt) <= base_bad:
+            rounds.append((m, s_, "加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用"))
+            continue
+        rounds.append((m, s_, ""))
+        if _f3_pass(nxt):
+            best, best_n = nxt, m
+            break
+        if s_ is not None and (best_s is None or s_ > best_s):
+            best, best_s, best_n = nxt, s_, m
+    best.notes.append("力不够自动加压紧点（ADR-0260 S5 第七步）：" + "；".join(
+        f"{k} 点 s* {'—' if v is None else f'{v:.3g}'}{'（' + t + '）' if t else ''}" for k, v, t in rounds) + f"；采用 {best_n} 点")
+    return best
+
+
+def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
+    """more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点"""
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     rec = T.recognize(g)
@@ -109,7 +183,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
     if b["load_faces"]:
-        st, cond, ill = illustrative(name, b["mode"], b["load_faces"])
+        st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"))
         out["illustrative_load"] = ill
     tot = 0.0
     for key, lib in cfg["libraries"].items():
@@ -117,9 +191,14 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
         t0 = time.perf_counter()
         res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
                     design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
+        rounds = [(rj.clamp_count, _s_star(res), "")]
+        res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+            geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
+        if len(rounds) > 1:
+            out["runs"][key]["clamp_rounds"] = [{"clamps": n, "s_star": s_, "note": t_} for n, s_, t_ in rounds]
         sysm = M.system_of(res, g)                     # 三矩阵（ADR-0260 S2）：C、A_f 照拼好的夹具，A_p 照零件几何
         same = fam is not None and fam["mode"] == b["mode"]  # 用的不是本族骨架（如盘套按一面两销装）：族的豁免不用
         loc = M.locating(sysm, fam if same else None)    # 轴线 S5 接（V 形块、孔加端面的拼装还没有）：本族要豁免时现在判 unknown
@@ -137,6 +216,17 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True) -> 
     return out
 
 
+def scheme_load(part: str) -> dict:
+    """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3"""
+    st, _, _ = illustrative(part, "3-2-1", [])
+
+    def cut(width):                                      # 切宽跟着载荷面宽走（表第 3 版），放好零件才知道面宽
+        _, c_, _ = illustrative(part, "3-2-1", [], width)
+        k = c_.cutting
+        return (k.fc_n, k.d_mm, k.radial_ratio, k.axial_ratio), [x[1] for x in c_.illustrative]
+    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
+
+
 def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
     """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
     放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
@@ -146,10 +236,18 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         lib = cfg["libraries"][key]
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp)
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
+                       load=scheme_load(out["part"]))
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)
         run = S.to_run(p, loc, lib["text"])
+        hold = run["items"].get("夹得住")
+        if hold is not None:                              # 示意载荷的结论标签（ADR-0260 S2a 补充），同 run_job.to_dict
+            lab = J.hold_label(hold, p.f3 is not None, True)
+            if lab:
+                hold["label"] = lab
+                if lab == "示意通过" and hold["status"] == "unknown":
+                    hold["label_note"] = "另有判不了的项"
         if old is not None:
             fit = (old.get("items") or {}).get("装得上") or {}
             was = ("；".join(f"{k}：{v}" for k, v in ((old.get("assembly") or {}).get("stuck") or {}).items())
@@ -186,7 +284,7 @@ def main() -> None:
     rp, rc = J.real_library()
     rows = []
     for p in paths:
-        r = one(p, cfg, rp, rc)
+        r = one(p, cfg, rp, rc, more=True)
         (OUT / f"{r['part']}_auto.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         st = {k: {n: it["status"] for n, it in v["items"].items()} for k, v in r["runs"].items()}
         rows.append({"part": r["part"], "class": r["code"]["shape_name"], "family": r["code"]["family"],

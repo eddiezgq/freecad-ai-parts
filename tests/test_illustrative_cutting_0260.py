@@ -43,7 +43,7 @@ def test_teaching_defaults_are_marked_illustrative():
     p = T["params"]
     for k in ("d_mm", "teeth", "fz_mm", "ap_mm", "kappa_deg", "radial_ratio", "axial_ratio"):
         assert p[k]["tier"] == "示意值" and p[k]["source"], k
-    assert p["ae"]["value"] == "d" and p["ae"]["tier"] == "理论计算"
+    assert p["ae"]["value"] == "min_d_face_width" and p["ae"]["tier"] == "理论计算"
     assert float(p["teeth"]["value"]).is_integer()
     assert p["radial_ratio"]["value"] < 1 and p["axial_ratio"]["value"] < 1
 
@@ -72,3 +72,12 @@ def test_hold_label_only_for_f3_under_illustrative_load():
     assert hold_label(both, True, True) is None
     assert hold_label(f3_fail, True, False) is None                  # 载荷全有出处：照常记
     assert hold_label(f3_fail, False, True) is None                  # F3 没算
+
+
+def test_hold_label_f3_pass_with_other_unknowns():
+    """F3 示意通过、别的项判不了（例如自研件额定值待复核）：标签照记“示意通过”，总状态仍是判不了"""
+    from tools.fixture_m1.run_job import hold_label
+    h = {"status": "unknown", "findings": [["pass", "F3：夹得住"], ["unknown", "F8 条件：许用拧紧力矩待复核"]]}
+    assert hold_label(h, True, True) == "示意通过"
+    h2 = {"status": "unknown", "findings": [["unknown", "F3：数据不全"]]}
+    assert hold_label(h2, True, True) is None
