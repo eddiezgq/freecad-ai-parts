@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d27c5cd143775921e0d771f101a9f4293b538819f563f3ad6128c06ffe98f529",
+  "response": {
+    "id": "b4288580-9af7-4e82-986d-a01a95c62d25",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "+z 端面接电机，温度 90 ℃",
+          "temperature": {
+            "quote": "温度 90 ℃",
+            "unit": "℃",
+            "value": 90
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面 20 ℃",
+          "temperature": {
+            "quote": "-z 端面 20 ℃",
+            "unit": "℃",
+            "value": 20
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 40 N·m",
+            "unit": "N·m",
+            "value": 40
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 40 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_motor_shaft_thermal_torsion",
+      "questions": [
+        "扭矩 40 N·m 是绕轴线的扭矩，但原话没写旋向（绕 +z 还是 -z），请确认；也请确认是否要按此扭矩单独做一个静力分析步。",
+        "原话没有提“轴承 / 销 / 齿轮传来的径向力”，本算例只写了扭矩；若轴段上还有径向力，请补充大小和方向。",
+        "原话未说分析类型（静力 / 稳态热 / 热-结构耦合），当前只按扭矩一项起草，热载荷以面温度给出；请确认是否需要热-结构耦合分析。",
+        "原话给了两端面温度（90 ℃ / 20 ℃），但零件初始 / 参考温度未给，请补充（若不需热变形可忽略）。"
+      ]
+    }
+  }
+}

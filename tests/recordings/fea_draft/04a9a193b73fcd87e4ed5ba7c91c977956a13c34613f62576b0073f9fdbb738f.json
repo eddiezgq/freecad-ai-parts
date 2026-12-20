@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "04a9a193b73fcd87e4ed5ba7c91c977956a13c34613f62576b0073f9fdbb738f",
+  "response": {
+    "id": "cd92d32b-c4cc-4353-ad37-8862bcfed7d6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "连接块 BLK-HOLE，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受销传来的径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_bearing_load",
+      "questions": [
+        "Ø20 孔轴线沿 z 方向，径向力取 -y 方向；按 bearing_load 处理为只压孔壁一侧（压向 -y 侧孔壁）。请确认载荷确实压在 -y 侧孔壁（即 y 20.0…30.0 一侧），若方向应指向 +y 侧（y 30.0…40.0）请指明。",
+        "请确认固定面为 x = 0 的端面（清单 F2，范围与包围盒 x=0 一致）。"
+      ]
+    }
+  }
+}

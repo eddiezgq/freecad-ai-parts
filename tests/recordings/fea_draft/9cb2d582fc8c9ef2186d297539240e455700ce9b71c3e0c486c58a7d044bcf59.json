@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9cb2d582fc8c9ef2186d297539240e455700ce9b71c3e0c486c58a7d044bcf59",
+  "response": {
+    "id": "c1b003d5-46c0-49ed-ba8a-6503e1dc06b5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "5052-H32",
+          "material_quote": "5052-H32",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.002 MPa",
+            "unit": "MPa",
+            "value": 0.002
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.002 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.002 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "PL-300 plate static + modal",
+      "questions": [
+        "均布压力 0.002 MPa 的指向：壳面 F1 法向为 +z，是否按板面法向（+z）施加？请确认（如是反向 -z 请说明）。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "ff7a89def399a702b2d602c195090c63f2b76db6393496cd8b11cac5c3366698",
+  "response": {
+    "id": "109fdd41-a4c5-4ecb-8dc6-062816306035",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6，底面（-z 面）固定在机座上",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定在机座上",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø110 减速器座受减速器传来的径向力，大小还在算",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "J2-HSG_radial_load",
+      "questions": [
+        "Ø110 减速器座（F1）的径向力大小还没给（原话“大小还在算”），请补径向力的数值和单位。",
+        "该径向力的方向没有说明，请给出方向（若不在 ±x/±y/±z 之一，需说明如何确定方位）。",
+        "径向力沿圆周是否只作用在一侧、作用的角度/方位（例如位于哪个 ±x/±y 方向），请确认。",
+        "载荷是否只作用在 F1 这一段孔面（Ø110，深 90）上，还是沿轴向有分布范围（如某段长度）？",
+        "原话未说明分析类型；本算例载荷大小与方向均未给全，暂未写静力分析步，请确认是否需要静力分析，以及材料 6061-T6 是否已含所需属性。"
+      ]
+    }
+  }
+}

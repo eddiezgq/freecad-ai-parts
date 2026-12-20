@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "c75bee70ea462dfdba0d244513126b7f3af3236edad42a5f93a4bf72455f18e8",
+  "response": {
+    "id": "cbf64418-7abd-4abc-b222-f1a5dd39fd19",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "the +z end face carries an axial pressure",
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "the +z end face carries an axial pressure whose value is still to be measured",
+          "type": "pressure"
+        }
+      ],
+      "name": "SH-PIN_axial_pressure",
+      "questions": [
+        "压力的大小尚未给出（原话：whose value is still to be measured），请补充压力值及单位（如 MPa）。",
+        "请确认压力是否沿 +z 方向（作用在 F2，朝 +z 端面；轴向压力按原话理解为向零件内部的 +z 方向）。"
+      ]
+    }
+  }
+}

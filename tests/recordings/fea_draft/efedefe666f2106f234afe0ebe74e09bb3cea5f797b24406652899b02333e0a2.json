@@ -1,0 +1,75 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "efedefe666f2106f234afe0ebe74e09bb3cea5f797b24406652899b02333e0a2",
+  "response": {
+    "id": "7a9b1e39-4987-4a3e-935e-40ce519ee385",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m acts on the Ø25 section",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        },
+        {
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_stepped_shaft",
+      "questions": [
+        "扭矩 60 N·m 的作用方向没有指明：是把定值扭矩直接绕 F1 轴线施加即可，还是需要指定旋向（绕 +z / -z 的正负）？",
+        "未说明是否同时考虑轴的自重或其它载荷；本算例只含 60 N·m 扭矩，如需考虑自重请补充。",
+        "未说明分析类型；按原话仅有扭矩一项给全了大小并绕 F1 轴线，暂按静力（static）起草，如要求模态/疲劳请补充。"
+      ]
+    }
+  }
+}

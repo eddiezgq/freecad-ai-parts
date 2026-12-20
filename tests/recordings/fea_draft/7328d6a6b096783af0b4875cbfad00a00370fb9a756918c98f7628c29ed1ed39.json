@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7328d6a6b096783af0b4875cbfad00a00370fb9a756918c98f7628c29ed1ed39",
+  "response": {
+    "id": "621d612f-ba9f-42d1-b46e-c7f5e2d909b7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT250",
+          "material_quote": "HT250",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "-z 底面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL static and modal",
+      "questions": [
+        "零件 1 内部有一个 Ø10 深 120 的通孔（F1，沿 z 贯通），但原话没有提到这个孔。请问该孔在算例中是保留（按实际几何建模）还是忽略？如果你指的是别的模型，请确认。",
+        "原话未说明模态分析时压力 5 MPa 是否作为预应力（预应力模态）。默认做法是不带预应力求固有频率（仅固定底面 F6）；如需预应力模态请说明。",
+        "材料按 HT250（灰铸铁）填写，材料库中有 HT250，已对应。"
+      ]
+    }
+  }
+}

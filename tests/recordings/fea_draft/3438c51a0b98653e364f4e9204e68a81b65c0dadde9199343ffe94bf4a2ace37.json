@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "3438c51a0b98653e364f4e9204e68a81b65c0dadde9199343ffe94bf4a2ace37",
+  "response": {
+    "id": "7d066bdc-5a2d-4df5-82e5-a65e5b199274",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG stepped shaft",
+      "questions": [
+        "Ø40 轴段上的径向力 3 kN：轴段 Ø40 就是 F1（长 80，z 25~105）。原话写“受径向力 3 kN，方向 +y”，我按 bearing_load 处理（径向力经配合件传来、只压一侧、作用在该轴段外圆面上，方向 +y）。若应改为在 F1 上作用向某固定方向的集中力 force，请指出所选特征和方向。",
+        "Ø24 轴段加扭矩 80 N·m：Ø24 轴段为 F4（z 130~170），我按扭矩绕该轴段轴线施加。原话说的是“加扭矩”，未写旋向（绕 z 轴正/负），若需规定旋向请补充。",
+        "z = 25 的台阶面固定：清单中 z = 25 的台阶面为 F8（面 3）。请确认。"
+      ]
+    }
+  }
+}

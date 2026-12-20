@@ -1,0 +1,75 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e96e1cd151c949896a1e3e160fd497707517eef24e066c42d1839ed2957e6461",
+  "response": {
+    "id": "51b10851-a804-4c90-a0a7-53e385a6b47f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR_torsion",
+      "questions": [
+        "扭矩 60 N·m 的转向（绕 +z 还是 -z）原话未给出，请确认。",
+        "端面 z = 135（F6）固定：是整面全固定（固定全部三个平动+转动），还是只限轴向/其他？",
+        "Ø35 的两处轴颈（F2、F3）只作径向支承：是否径向两个方向都约束（radial）即可，无需 tangential/axial，请确认。"
+      ]
+    }
+  }
+}

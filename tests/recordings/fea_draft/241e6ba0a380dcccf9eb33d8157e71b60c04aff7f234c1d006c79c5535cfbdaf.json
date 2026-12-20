@@ -1,0 +1,103 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "241e6ba0a380dcccf9eb33d8157e71b60c04aff7f234c1d006c79c5535cfbdaf",
+  "response": {
+    "id": "a237f851-b008-48f7-9504-35e856525ba7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "大臂 ARM-UPPER，6061-T6",
+          "part": 1
+        }
+      ],
+      "combinations": [
+        {
+          "factors": [
+            {
+              "case": "dead",
+              "value": 1.35
+            },
+            {
+              "case": "operating",
+              "value": 1.5
+            }
+          ],
+          "id": "COMBO",
+          "name": "1.35×自重 + 1.5×工作",
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核"
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "case": "dead",
+          "direction": "-y",
+          "direction_quote": "重力竖直向下",
+          "magnitude": null,
+          "part": 1,
+          "quote": "自重（重力竖直向下）",
+          "type": "gravity"
+        },
+        {
+          "case": "operating",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "分两个工况",
+          "type": "static"
+        },
+        {
+          "case": "COMBO",
+          "part": 1,
+          "quote": "按 1.35 × 自重 + 1.5 × 工作 组合校核",
+          "type": "static"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "dead",
+          "kind": "dead",
+          "name": "自重",
+          "quote": "自重（重力竖直向下）"
+        },
+        {
+          "id": "operating",
+          "kind": "operating",
+          "name": "工作载荷",
+          "quote": "工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m"
+        }
+      ],
+      "name": "ARM-UPPER-static",
+      "questions": [
+        "自重需要重力加速度：原话只说“重力竖直向下”，没给数值（如 9.8 m/s² 或 9810 mm/s²），请确认取值和单位。",
+        "“竖直向下”按哪个方向处理？零件坐标里 y 为 - 方向的是朝 -y 的 F7 侧面，请确认竖直向下 = -y（或 -z）。",
+        "Ø107 减速器座用孔面 F4 还是相邻端面 F11（Ø107 座底台阶面）作为扭矩作用特征？请确认。",
+        "扭矩 46.4 N·m 的转向（绕 -y 轴还是 +y 轴）原话未说，扭矩按轴线方向取正负，请确认。",
+        "“肩部 Ø138 减速器座固定”是整周圆柱面 F6 全约束，还是只约束其中部分（如配合长度段）？请确认。"
+      ]
+    }
+  }
+}

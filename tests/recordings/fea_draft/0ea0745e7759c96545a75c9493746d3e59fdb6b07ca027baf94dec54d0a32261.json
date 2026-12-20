@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0ea0745e7759c96545a75c9493746d3e59fdb6b07ca027baf94dec54d0a32261",
+  "response": {
+    "id": "adaf91e2-e0e3-43d6-a601-49f4df8a9e5c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_end_cap_pressure",
+      "questions": [
+        "“+z 端面”是否指 F5（朝 +z、z = 30.0 的端面）？若还有内孔底或其它面承受压力，请说明。"
+      ]
+    }
+  }
+}

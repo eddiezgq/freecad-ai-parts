@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "19078f431b59c0a9ae3a66374d8487dd24073d025c538b35467affeb7eb3496f",
+  "response": {
+    "id": "cec46357-f52b-46ed-a0e3-f4f7b87b9360",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "z = 30 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 1.8 kN",
+            "unit": "kN",
+            "value": 1.8
+          },
+          "part": 1,
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_shaft_static",
+      "questions": [
+        "径向力 1.8 kN 是经轴承、齿轮等配合件传递到 Ø25 轴段上的吗？我已按 bearing_load（只压一侧，沿 -x）起草；若实际是均匀拉力/压力，请改为 force 或 pressure。",
+        "径向力沿轴向的作用范围：是作用在 Ø25 轴段全长 F1（z = 30…90）上，还是某个局部宽度（如轴承宽度）？如需局部，请给出位置和宽度。",
+        "两处 Ø20 轴段只限制径向——是否轴向和转动都自由（我按 cyl_support 只选 radial 处理）？",
+        "z = 30 的台阶面固定：是否整面 F7 完全固支（平动＋转动全部约束）？",
+        "本算例只做静力分析吗？如需模态/固有频率或其他工况，请说明。"
+      ]
+    }
+  }
+}

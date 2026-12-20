@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "26e0f5b7272c133e29a0fd73f2fb43e913d8b65e07524bbc4ee6dc4fdaac3e70",
+  "response": {
+    "id": "45c6edb4-e52f-4759-a1ca-e7581309f18f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "压力 2 MPa",
+            "unit": "MPa",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "+x 端面受压力 2 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø20 孔受销传来的径向力 4 kN，方向 +x；+x 端面受压力 2 MPa。",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin radial load + pressure",
+      "questions": [
+        "孔 F1 的轴线为 z 向，径向力方向 +x 与轴线垂直，符合径向力；请确认该 4 kN 是作用在孔壁圆周上、压向一侧的集中径向载荷（bearing_load），且沿 z 全宽分布，还是需要指定沿孔宽的分布方式？",
+        "孔 F1 沿 z 全长（z -0.0…20.0）为 Ø20 通孔，销与孔的配合只占部分孔宽时，请确认轴承载荷的作用区域是否取整个 F1 面。",
+        "未提到分析类型，已按静力（static）起草；若还需模态/疲劳等请补充。"
+      ]
+    }
+  }
+}

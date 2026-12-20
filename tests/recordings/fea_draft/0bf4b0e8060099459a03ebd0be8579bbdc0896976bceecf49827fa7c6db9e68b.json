@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0bf4b0e8060099459a03ebd0be8579bbdc0896976bceecf49827fa7c6db9e68b",
+  "response": {
+    "id": "0f3c519b-b009-4d3b-bd56-911fee5ddd0d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "要求 100 万次",
+          "unit": "万次",
+          "value": 100
+        },
+        "loading": "pulsating",
+        "loading_quote": "电机启停"
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段上加扭矩 50 N·m",
+            "unit": "N·m",
+            "value": 50
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 50 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 50 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_torsion_fatigue",
+      "questions": [
+        "扭矩方向（正转 +z 还是 -z）原话没写，本次按绕轴（程序取 F1 轴线）施加，是否按 +z 右手法则？",
+        "疲劳载荷谱：启停按 0→50 N·m 脉动循环处理，是否确认是脉动而不是正负交替？",
+        "原话未给表面系数、尺寸系数，疲劳计算是否按默认（1.0）或不计入修正？"
+      ]
+    }
+  }
+}

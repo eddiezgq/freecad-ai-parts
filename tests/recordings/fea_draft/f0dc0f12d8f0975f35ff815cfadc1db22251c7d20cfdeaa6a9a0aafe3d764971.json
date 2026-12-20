@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f0dc0f12d8f0975f35ff815cfadc1db22251c7d20cfdeaa6a9a0aafe3d764971",
+  "response": {
+    "id": "d78c7417-010a-48b5-acfb-4cdf4898e9e0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "连接块 BLK-HOLE，Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø20 孔受销传来的径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_pin_radial_force",
+      "questions": [
+        "孔 F1 的轴线是 +z 方向，径向力方向 +x 与轴线垂直，符合径向；请确认载荷沿整圈孔面的一侧（180° 弧面）施加即可。",
+        "未提及是否考虑重力、摩擦或接触，本次只按单载荷静力分析，请确认。"
+      ]
+    }
+  }
+}

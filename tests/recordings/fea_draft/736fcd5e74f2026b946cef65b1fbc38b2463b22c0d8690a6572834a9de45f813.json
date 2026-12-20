@@ -1,0 +1,107 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "736fcd5e74f2026b946cef65b1fbc38b2463b22c0d8690a6572834a9de45f813",
+  "response": {
+    "id": "aecd4ea2-8d41-49bb-ac55-aa86cd802145",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "材料都是 6061-T6",
+          "part": 1
+        },
+        {
+          "material": "6061-T6",
+          "material_quote": "材料都是 6061-T6",
+          "part": 2
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F22"
+          ],
+          "part": 2,
+          "quote": "壳体 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "count": {
+            "quote": "4 颗 M8",
+            "unit": "颗",
+            "value": 4
+          },
+          "features": [
+            "F1",
+            "F2",
+            "F3",
+            "F4"
+          ],
+          "features_b": [
+            "F12",
+            "F14",
+            "F15",
+            "F16"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "property_class": "12.9",
+          "property_class_quote": "12.9 级螺栓",
+          "quote": "端盖用 4 颗 M8 的 12.9 级螺栓固定在壳体上，拧紧力矩 30 N·m",
+          "size": {
+            "quote": "M8",
+            "unit": "mm",
+            "value": 8
+          },
+          "torque": {
+            "quote": "拧紧力矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "type": "bolt"
+        },
+        {
+          "features": [
+            "F10"
+          ],
+          "features_b": [
+            "F20"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "quote": "端盖底面与壳体顶面绑定",
+          "type": "bonded"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向 +z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "端盖 +z 面受 2 kN 的力，方向 +z",
+          "type": "force"
+        },
+        {
+          "quote": "端盖 +z 面受 2 kN 的力，方向 +z",
+          "type": "static"
+        }
+      ],
+      "name": "JT-cap-hsg-bolt-static",
+      "questions": [
+        "拧紧力矩 30 N·m 对应的扭矩系数 K 是多少？原话未给出，需工程师提供（K 随润滑/表面处理变化较大）。",
+        "壳体孔 F12/F14/F15/F16 为 Ø6.8 底孔，特征清单标注“疑似螺纹孔，须人确认”——请确认按 M8 螺纹孔处理。",
+        "端盖上 F1~F4 为 Ø9 光孔（螺栓头压靠面），请确认螺栓头压靠面即为这 4 个孔对应的面/沉座底面。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "eb8c004b3c1f1bd8a1a126032ef2f54cc85e481c376e0df5d48f54bb7734cbc4",
+  "response": {
+    "id": "43bfa297-3d4b-4904-9f3c-38430dc6f27e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face)",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a radial load of 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 3 natural frequencies",
+            "unit": "阶",
+            "value": 3
+          },
+          "quote": "Also compute the first 3 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "PB40_pillow_block",
+      "questions": [
+        "径向载荷 5 kN 沿 -z：坐孔 F1 的轴线为 y 向，与 -z 垂直，符合径向；请确认载荷沿轴线是作用在孔的单侧（程序按 bearing_load 取受压半幅）还是整圈压力。",
+        "“Fix the bottom face”指 F6（面5，朝 -z，z=0，4800 mm²），请确认是否还有其他面（如两侧安装面 F2/F7）一并固定；若只有底面孔座安装也需说明。"
+      ]
+    }
+  }
+}

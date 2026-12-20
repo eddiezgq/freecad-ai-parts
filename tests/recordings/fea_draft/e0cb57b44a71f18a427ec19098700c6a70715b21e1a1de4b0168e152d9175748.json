@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e0cb57b44a71f18a427ec19098700c6a70715b21e1a1de4b0168e152d9175748",
+  "response": {
+    "id": "4fdc39c3-95a5-49dd-a448-8e5c0abb86ca",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 轴段的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø16 内孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø38.5 花键段加扭矩 120 N·m，Ø16 内孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE_static",
+      "questions": [
+        "花键段的扭矩 120 N·m 绕轴线的旋转方向（顺时针/逆时针，即 +z 还是 -z）原话未说明，请确认；本算例先按绕 F4 轴线施加。",
+        "内压 3 MPa 按作用于整个 Ø16 内孔全长（F3，长 85 mm）处理，是否只作用于部分长度，请确认。",
+        "扭矩 120 N·m 与内压 3 MPa 是同一工况同时作用，还是分属不同工况？本算例暂按同一静力分析步同时施加。"
+      ]
+    }
+  }
+}

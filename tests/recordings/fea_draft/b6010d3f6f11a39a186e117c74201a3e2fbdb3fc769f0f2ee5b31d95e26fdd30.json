@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b6010d3f6f11a39a186e117c74201a3e2fbdb3fc769f0f2ee5b31d95e26fdd30",
+  "response": {
+    "id": "7444c76f-5459-487a-b0d3-aaa8c6a679ce",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT300",
+          "material_quote": "HT300",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "The -z base face is fixed.",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "in the -z direction",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "The Ø40 bore carries a radial bearing load of 6 kN in the -z direction",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "the +x end face carries a pressure of 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "The -z base face is fixed.",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 pillow block static",
+      "questions": [
+        "压力是否垂直作用于 +x 端面（沿 -x 方向压向零件）？原话只说了面朝 +x、压力 1 MPa，未说方向，我按默认法向面压处理。",
+        "孔 Ø40 的轴承径向载荷方向 -z 与孔轴线（清单显示为 y 向）垂直，确认是否即此方向。"
+      ]
+    }
+  }
+}

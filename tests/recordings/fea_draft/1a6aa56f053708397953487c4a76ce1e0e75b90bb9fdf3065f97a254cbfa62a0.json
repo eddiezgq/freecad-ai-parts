@@ -1,0 +1,109 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "1a6aa56f053708397953487c4a76ce1e0e75b90bb9fdf3065f97a254cbfa62a0",
+  "response": {
+    "id": "b0c08bd9-a33c-4585-918e-71767a5c3a4f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "关节端盖 JT-CAP 和壳体 JT-HSG 都是 6061-T6",
+          "part": 1
+        },
+        {
+          "material": "6061-T6",
+          "material_quote": "关节端盖 JT-CAP 和壳体 JT-HSG 都是 6061-T6",
+          "part": 2
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F22"
+          ],
+          "part": 2,
+          "quote": "壳体 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "count": {
+            "quote": "4 颗 M8",
+            "unit": "颗",
+            "value": 4
+          },
+          "features": [
+            "F5"
+          ],
+          "features_b": [
+            "F17"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "property_class": "10.9",
+          "property_class_quote": "10.9 级",
+          "quote": "端盖用 4 颗 M8、10.9 级螺栓拧在壳体的 4 个螺纹孔里，拧紧力矩 25 N·m，扭矩系数 0.2",
+          "size": {
+            "quote": "M8",
+            "unit": "mm",
+            "value": 8
+          },
+          "torque": {
+            "quote": "拧紧力矩 25 N·m",
+            "unit": "N·m",
+            "value": 25
+          },
+          "torque_coefficient": {
+            "quote": "扭矩系数 0.2",
+            "unit": "-",
+            "value": 0.2
+          },
+          "type": "bolt"
+        },
+        {
+          "features": [
+            "F10"
+          ],
+          "features_b": [
+            "F20"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "quote": "端盖 -z 面和壳体 +z 面绑定",
+          "type": "bonded"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向 +z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "端盖 +z 面上受 3 kN 的力，方向 +z",
+          "type": "force"
+        },
+        {
+          "quote": "端盖 +z 面上受 3 kN 的力，方向 +z",
+          "type": "static"
+        }
+      ],
+      "name": "JT-CAP-HSG-bolt-assembly",
+      "questions": [
+        "壳体 +z 面上 4 个 Ø6.8 孔（F12/F14/F15/F16，孔组 F17）清单标注为“疑似 M8 螺纹孔，须人确认”，请确认它们就是端盖 4 颗 M8 螺栓拧入的螺纹孔。",
+        "螺栓头压在端盖上的支承面：清单里端盖朝 +z 的端面 F8 与 4 个 Ø9 孔（F1~F4）是否足够表示螺栓头压紧位置？还是需要按每个孔分别给螺栓（孔口台阶面）？按 4 颗、选孔组 F17 理解为 4 颗螺栓，请确认。",
+        "绑定对：端盖 -z 面（F10，z=40）与壳体 +z 面（F20，z=40）已按原话写为 bonded，请确认这两面共面贴合。",
+        "3 kN 力施加在端盖 +z 面 F8 上，是均布在整个面还是作用在某处（如中心、孔边）？目前按面力处理。",
+        "是否只做静力分析，还是也需要模态/固有频率（原话未提）？",
+        "拧紧力矩 25 N·m 配扭矩系数 K=0.2 已按原话填写；请确认是否还需另外考虑残余预紧或螺栓性能等级 10.9 的许用应力校核。"
+      ]
+    }
+  }
+}

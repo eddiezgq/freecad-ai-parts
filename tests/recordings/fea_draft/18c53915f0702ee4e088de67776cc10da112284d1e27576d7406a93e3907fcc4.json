@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "18c53915f0702ee4e088de67776cc10da112284d1e27576d7406a93e3907fcc4",
+  "response": {
+    "id": "589d14c3-f8db-4c1e-bbd0-075634678518",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 灰铸铁",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "顶面（+z 面）受压力 8 MPa",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "压力 8 MPa",
+            "unit": "MPa",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_CastIron_Pressure_Modal",
+      "questions": [
+        "顶面的压力 8 MPa 是仅施加在 F4 端面那 1521 mm² 的环形端面上吗？F1（Ø10 深 120 的通孔）在顶面上开的孔口不施加压力，请确认。",
+        "压力作为静载是否需要单独出静力工况（static）？我这边把 modal 分析步作为主分析步起草，静力载荷则先按 pressure 挂上；如果需要单独静力分析步请明确。",
+        "模态分析时，顶面压力 8 MPa 是否一并考虑（预应力模态）？还是模态仅按底面固定、无预载做？",
+        "底面固定是约束整个 F6 面（全部平动位移）吗？是否还要限制转动或只做全固定？"
+      ]
+    }
+  }
+}

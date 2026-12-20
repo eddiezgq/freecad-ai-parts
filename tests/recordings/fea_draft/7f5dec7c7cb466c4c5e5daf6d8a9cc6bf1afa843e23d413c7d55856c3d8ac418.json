@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7f5dec7c7cb466c4c5e5daf6d8a9cc6bf1afa843e23d413c7d55856c3d8ac418",
+  "response": {
+    "id": "8ef85d80-8c22-44ae-967b-65b2fe7be622",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The +z end face sits against the motor at 80 °C",
+          "temperature": {
+            "quote": "80 °C",
+            "unit": "℃",
+            "value": 80
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is at 25 °C",
+          "temperature": {
+            "quote": "25 °C",
+            "unit": "℃",
+            "value": 25
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 20 N·m",
+            "unit": "N·m",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "Apply a torque of 20 N·m on the Ø25 segment",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_shaft_thermal_torque",
+      "questions": [
+        "扭矩 20 N·m 施加在 Ø25 段（F1）上，但绕轴线（z 轴）的转向没说明（+z 或 -z）；请确认转向。",
+        "扭矩加在 F1 圆柱面上即为绕轴线的扭转；若实际是通过该段上的键槽/法兰传递，请说明，以免选错面。",
+        "温度为 80 ℃ / 25 ℃，未说明在哪个工况（冷态装配还是热态运行）下施加扭矩；是否把温度与扭矩放在同一工况做稳态热-结构耦合？",
+        "未说明支撑端（-z 端面 F5）固定后，+z 端面带 80 ℃、-z 端 25 ℃ 的热膨胀约束情况；请确认是否需要指定参考温度（如 25 ℃）。"
+      ]
+    }
+  }
+}

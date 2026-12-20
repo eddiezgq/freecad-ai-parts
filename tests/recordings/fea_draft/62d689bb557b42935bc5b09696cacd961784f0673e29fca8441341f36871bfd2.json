@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "62d689bb557b42935bc5b09696cacd961784f0673e29fca8441341f36871bfd2",
+  "response": {
+    "id": "c846bf87-172a-4a9b-b976-e562960455b5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "法兰 FLG-120，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "Ø60 凸台外圆受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "Ø40 孔上加扭矩 300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "法兰 FLG-120，QT500-7。Ø120 法兰的 -z 端面固定，Ø60 凸台外圆受径向力 6 kN，方向 -y；Ø40 孔上加扭矩 300 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120_static",
+      "questions": [
+        "Ø40 孔上扭矩 300 N·m 的旋向（绕 +z 还是 -z）原话没说明，请确认。",
+        "径向力 6 kN 只说“受径向力”，请确认按经配合件传来、只压一侧的轴承载荷（bearing_load）处理；若另有具体的周向作用位置或分布，请说明。",
+        "原话未说明分析类型，本算例按静力（static）分析起草；是否需要同时做模态分析？"
+      ]
+    }
+  }
+}

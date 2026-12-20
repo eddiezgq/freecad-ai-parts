@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a5a87a71dc39094af84a2f69db0206b6aa5fea35909bc67bee29cfc44659b598",
+  "response": {
+    "id": "cd897f94-fddf-45a2-8f34-86d5be6de5f9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "角座 ANG-80，Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80_static_modal",
+      "questions": [
+        "清单中没有朝 +z 的板顶面（z = 70）特征：F6 是朝 +z 但范围为 x 0…10、面积 500 mm²；F3 是朝 +y 的面（y = 50，z 0…70）。原话“立板顶面（z = 70）”指哪个面？请确认是否就是 F6。",
+        "静力分析步未写：压力载荷未填 direction 字段（压力默认沿面法向压入）；是否按面法向压入计算？"
+      ]
+    }
+  }
+}

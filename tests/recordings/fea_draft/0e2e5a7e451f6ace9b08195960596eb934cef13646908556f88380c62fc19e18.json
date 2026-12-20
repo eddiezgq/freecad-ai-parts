@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0e2e5a7e451f6ace9b08195960596eb934cef13646908556f88380c62fc19e18",
+  "response": {
+    "id": "19b06ce1-3a55-4a01-931c-e908034000d4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW-torsion-radial",
+      "questions": [
+        "扭矩 150 N·m 的旋向（绕轴 +z 看是顺时针还是逆时针）原话未说明，是否按右手定则 +z 施加？",
+        "径向力 6 kN 作用在 F1（Ø60 外圆）的哪个圆周位置（从哪个方向压入），即方向取 +x/-x/+y/-y 中哪个？此项未给全，暂未写入静力分析步。",
+        "径向力 6 kN 是否与扭矩 150 N·m 同时作用（同一工况）？原话未说是否分工况。",
+        "轴上是否只有 F1 外圆受径向力，还是该力沿整根 Ø60 外圆分布（是否需指定受力区长度/角度）？"
+      ]
+    }
+  }
+}

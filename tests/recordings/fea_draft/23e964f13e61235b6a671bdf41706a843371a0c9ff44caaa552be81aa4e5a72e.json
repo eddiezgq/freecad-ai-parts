@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "23e964f13e61235b6a671bdf41706a843371a0c9ff44caaa552be81aa4e5a72e",
+  "response": {
+    "id": "6c901c57-39c4-4345-9dda-d008131078dc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "+z 端面受均布压力 20 MPa",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "均布压力 20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "内压 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_hollow_shaft",
+      "questions": [
+        "“+z 端面受均布压力”取压向 +z（即从孔内顶出端面的方向，与内压使管壁胀开同向）。若你的本意是端面法向受压（压力指向 -z），请确认后我改 direction。",
+        "内压 5 MPa 是否只在 Ø30 内孔的全长 120 mm 上作用？",
+        "Ø30 内孔是否作为配合面 6200 轴承/SGM7J 凸止口使用（有无支承、过盈、轴承载荷需求）？原话未提。"
+      ]
+    }
+  }
+}

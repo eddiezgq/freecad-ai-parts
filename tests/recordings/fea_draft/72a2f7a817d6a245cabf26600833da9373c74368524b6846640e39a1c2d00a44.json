@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "72a2f7a817d6a245cabf26600833da9373c74368524b6846640e39a1c2d00a44",
+  "response": {
+    "id": "571caff3-92f6-4b43-9647-b68de49a5655",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix both bottom edges at y = 0 and y = 300",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a uniform pressure of 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "SHT-U_channel_pressure",
+      "questions": [
+        "板厚未定（原话：The sheet thickness is not decided yet），请给出厚度值和单位（mm）。",
+        "压力 0.02 MPa 的方向没说明：按面 F1 法向 +z 压向板面，还是 -z？请确认方向。"
+      ]
+    }
+  }
+}

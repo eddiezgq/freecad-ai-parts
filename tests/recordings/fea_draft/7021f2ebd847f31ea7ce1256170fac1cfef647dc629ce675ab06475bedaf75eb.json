@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7021f2ebd847f31ea7ce1256170fac1cfef647dc629ce675ab06475bedaf75eb",
+  "response": {
+    "id": "4cb7fb75-09fa-4829-b162-211901d4d09a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "a pressure of 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Apply a pressure of 3 MPa on the +x face of the foot (x = 80)",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 6 natural frequencies",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "compute the first 6 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 modal",
+      "questions": [
+        "压力 3 MPa 施加在 +x 面的脚部（x = 80，对应 F5）。该压力是否仅用于静力载荷，还是也需计入模态分析的预应力效应？",
+        "模态分析的边界条件是否仅需 -z 面（F4）固定、不在 x = 80 面施加 3 MPa 压力？"
+      ]
+    }
+  }
+}

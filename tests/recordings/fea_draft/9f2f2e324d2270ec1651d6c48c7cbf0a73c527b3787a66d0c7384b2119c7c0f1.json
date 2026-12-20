@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9f2f2e324d2270ec1651d6c48c7cbf0a73c527b3787a66d0c7384b2119c7c0f1",
+  "response": {
+    "id": "020d2940-998f-40b0-81c1-a16658e9ae71",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "The -z face is fixed; the Ø25 bore carries an internal pressure of 2.5 MPa, and the +z face of the Ø45 boss carries a pressure of 1.5 MPa.",
+          "type": "static"
+        }
+      ],
+      "name": "FLG80_end_cover",
+      "questions": [
+        "两处压力是否同时施加（同一工况）？我按同时施加上报，如需分别做工况请说明。"
+      ]
+    }
+  }
+}

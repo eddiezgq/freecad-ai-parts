@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d1f1d679b5eebfe8adaa6097cabee4588d0ad538c20c436c1eb875336e80ea7e",
+  "response": {
+    "id": "fee6f921-4e46-4a00-9581-4fe46d141738",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30 shaft torsion",
+      "questions": [
+        "扭矩 30 N·m 加在 Ø25 轴段（F1）上，但未说明绕轴线的方向（+z 还是 -z）；扭矩不写方向轴线上仍可施加，但请确认是绕轴线 +z 还是 -z 方向（或按右手定则说明正反转）。",
+        "截面上是否施加该扭矩为分布扭矩（按轴表面节点/面耦合）还是集中扭矩？如无特别要求，程序默认按所选圆柱面上分布扭矩施加。"
+      ]
+    }
+  }
+}

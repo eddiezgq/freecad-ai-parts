@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "8b59e90470009f4c17e5ae99ac4072aced2857edcb336d5ba77b8c86b6192cea",
+  "response": {
+    "id": "7cf6cfac-169b-4340-a88d-8f6aabbefefe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "径向力 2.5 kN",
+            "unit": "kN",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+          "type": "force"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "-z 端面固定，Ø45 凸台外圆受径向力 2.5 kN，方向 +x；Ø25 孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap",
+      "questions": [
+        "径向力在 Ø45 凸台外圆上是沿整圈均匀分布，还是只压在某一局部（如轴承外圈传力的一段弧）？若是局部，请说明作用的包角或作用点位置。",
+        "内压 3 MPa 是作用在 Ø25 孔的全部内圆柱面上（含孔底）吗？"
+      ]
+    }
+  }
+}

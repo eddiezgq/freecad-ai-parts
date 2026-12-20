@@ -1,0 +1,75 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "af5a8419bc56769c0af839eee9f5395dc623fc61b17d965463a586e0de638f96",
+  "response": {
+    "id": "522f7ab2-fe9d-47a8-8a8b-92177b273d17",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段上加扭矩 60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 60 N·m",
+          "type": "torque"
+        },
+        {
+          "loading": "fully_reversed",
+          "loading_quote": "正反转交替",
+          "per_day": {
+            "quote": "每天 2000 次",
+            "unit": "次",
+            "value": 2000
+          },
+          "quote": "正反转交替，每天 2000 次、要用 10 年。表面系数 0.9，尺寸系数 0.85",
+          "size_factor": {
+            "quote": "尺寸系数 0.85",
+            "unit": "",
+            "value": 0.85
+          },
+          "surface_factor": {
+            "quote": "表面系数 0.9",
+            "unit": "",
+            "value": 0.9
+          },
+          "type": "fatigue",
+          "years": {
+            "quote": "要用 10 年",
+            "unit": "年",
+            "value": 10
+          }
+        }
+      ],
+      "name": "SH-30 output shaft torsion fatigue",
+      "questions": [
+        "扭矩 60 N·m 是否按单一集中扭矩施加在 Ø25 轴段（F1）整面上？若不是，请说明施加位置。",
+        "原话未要求静力分析，本次按疲劳（正反转交替）准备载荷历程；是否需要另做静力分析？",
+        "表面系数 0.9、尺寸系数 0.85 是否分别作为疲劳修正的表面质量系数与尺寸系数？"
+      ]
+    }
+  }
+}

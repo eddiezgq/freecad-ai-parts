@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "70174e0fcda179d5f358b701b68165567e542d0f413227e0855fe08e1d5b4c26",
+  "response": {
+    "id": "bfd3a50c-e9fd-4ae9-ae22-9f37056279a7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "立板受均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_bracket",
+      "questions": [
+        "“立板”按特征清单理解为 F2（x = 120 的壳面，法向 −x）；压力沿法向压在 F2 上，方向按程序取面法向，请确认。",
+        "“底板 x = 0 那条边”取为 F6（x = 0 的边界边）；若还要求约束底板上 x = 0 的一整条区域（而不是仅边界边），请说明。",
+        "未说明是否考虑重力、是否要求模态/疲劳，本次为静力分析；若需其它分析步请补充。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b0c9c747c33485ae06d8795979e304dedaa5c4d738b980be74da3e8c825d3e24",
+  "response": {
+    "id": "3feedac7-6a82-473c-9879-13c803073b2c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.005 MPa",
+            "unit": "MPa",
+            "value": 0.005
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.005 MPa",
+          "type": "pressure"
+        }
+      ],
+      "name": "PL-SQ_shell_pressure",
+      "questions": [
+        "板厚还没定：请给出板厚（如多少 mm），壳厚度不填无法计算。",
+        "均布压力 0.005 MPa 是作用在板面 F1 上、沿 -z（即法向 +z 的反方向）压向板面吗？请确认压紧方向（是否就是壳面法向的反向）。",
+        "是否按静力分析（static）计算？原话未说明分析类型，待板厚与压力方向确认后再写分析步。"
+      ]
+    }
+  }
+}

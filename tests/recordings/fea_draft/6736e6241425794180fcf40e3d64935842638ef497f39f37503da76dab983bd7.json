@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "6736e6241425794180fcf40e3d64935842638ef497f39f37503da76dab983bd7",
+  "response": {
+    "id": "16ab68f4-bc11-46c3-8ec5-433fc1296447",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "200 万次",
+          "unit": "万次",
+          "value": 200
+        },
+        "loading": "pulsating",
+        "loading_quote": "从零到最大反复加载",
+        "size_factor": {
+          "quote": "尺寸系数 0.9",
+          "unit": null,
+          "value": 0.9
+        },
+        "surface_factor": {
+          "quote": "表面系数 0.8",
+          "unit": null,
+          "value": 0.8
+        }
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 80 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_torque_fatigue",
+      "questions": [
+        "扭矩 80 N·m 绕轴的旋向原话未说明，请确认（绕 +z 或 -z 方向）；疲劳按从零到最大循环，扭矩大小不变，仅确认旋向即可。",
+        "原话“从零到最大反复加载”我暂按 pulsating（从零到最大）处理；若实为完全反向（正负交替），请告知，我改为 fully_reversed。",
+        "疲劳分析需要应力幅的静力解。原话未说明分析类型，由于扭矩大小与方向靠特征轴线自动取定，我未单独写 static 分析步；如需要请确认是否按静力+疲劳计算。"
+      ]
+    }
+  }
+}

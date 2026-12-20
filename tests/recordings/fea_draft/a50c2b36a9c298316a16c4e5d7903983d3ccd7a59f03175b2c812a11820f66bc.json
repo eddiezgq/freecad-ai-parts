@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a50c2b36a9c298316a16c4e5d7903983d3ccd7a59f03175b2c812a11820f66bc",
+  "response": {
+    "id": "acf44262-4a06-4121-9fb9-233b7c91e99c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6 铝",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 5 mm",
+            "unit": "mm",
+            "value": 5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "plate_400_case",
+      "questions": [
+        "均布压力 0.01 MPa 作用在 F1 壳面上，程序按压向壳面（法向 -z）处理；请确认压力方向是否为压向板面（即沿 -z，朝向板内），而不是沿 +z。"
+      ]
+    }
+  }
+}

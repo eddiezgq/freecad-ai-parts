@@ -3,7 +3,7 @@
   "prompt_version": "fea-explain/4",
   "request_key": "d3376b0c1d359eee0b73c990b4f038dbf7887f1ebad6aebc0c16d81c6a7ee0c5",
   "response": {
-    "id": "43365272-2ef0-4f86-b681-0c17a2fb904d",
+    "id": "f82ee926-d072-4f29-839d-e3e503259491",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -34,16 +34,17 @@
         }
       ],
       "paragraphs": [
-        "Overall credibility for the analysis is reported as not passed. For load step s_combo1 (static, combination combo1), the reaction balance check passed: the external loads and the support reactions balance each other. The mesh quality check is unknown, because the curved-surface second-order elements were too distorted after elevation and straight-sided second-order elements were used instead (the curved surface is approximated by chords), so stresses near the curved surfaces may deviate more; refining the mesh size, with several layers of elements on the curved surface, is the recommended remedy.",
-        "The mesh convergence check on maximum stress did not pass: the value increases as the mesh is refined, with the maximum von Mises stress (away from the constraint surfaces) at {{s_combo1.vm_max_mpa}} and the material yield strength at {{s_combo1.strength_mpa}}. The reported checked values at the individual mesh levels are {{s_combo1.conv2.level0}}, {{s_combo1.conv2.level1}} and {{s_combo1.conv2.level2}}. A stress singularity (a sharp corner or a concentrated load, for example) is suspected, so the stress at that point should not be used as a design basis; the limitations also note that stress at sharp corners grows with mesh refinement as a theoretical singularity.",
-        "The mesh convergence check on maximum displacement passed, with the maximum displacement at {{s_combo1.u_max_mm}} and the checked values at the individual mesh levels at {{s_combo1.conv3.level0}}, {{s_combo1.conv3.level1}} and {{s_combo1.conv3.level2}}. A safety factor is not given because the credibility checks did not pass. The model is limited to linear elastic, small deformation behaviour, without contact and without residual stress or surface hardening; stresses at the constraint and loading surfaces come from idealised boundary conditions and were excluded when the maximum stress was assessed."
+        "The overall confidence conclusion for this run (static step s_combo1, load combination combo1) is not passed. The reaction balance check is passed: the external loads and the support reactions balance each other. The mesh quality check is unknown: after elevation, the second-order elements on curved surfaces became too distorted, so straight-sided second-order elements were used instead (curved surfaces are approximated by chords), and stresses near curved surfaces may deviate more than usual; the mesh size should be reduced and the curved surfaces should carry several layers of elements. The mesh convergence check on maximum stress is not passed: the value keeps increasing with refinement and does not converge, which suggests a stress singularity (a sharp corner, a concentrated load or similar), so the stress at that point cannot serve as a basis for design. The mesh convergence check on maximum displacement is passed.",
+        "Reported results: the maximum von Mises stress, away from the constrained faces, is {{s_combo1.vm_max_mpa}}, the maximum displacement is {{s_combo1.u_max_mm}}, and the material yield strength is {{s_combo1.strength_mpa}}. The mesh convergence study on maximum stress gives {{s_combo1.conv2.level0}} for the first mesh level, {{s_combo1.conv2.level1}} for the second mesh level and {{s_combo1.conv2.level2}} for the third mesh level. The mesh convergence study on maximum displacement gives {{s_combo1.conv3.level0}} for the first mesh level, {{s_combo1.conv3.level1}} for the second mesh level and {{s_combo1.conv3.level2}} for the third mesh level.",
+        "No safety factor is given, because the confidence checks did not pass. The analysis assumes linear elasticity and small deformation, neglects contact, residual stress and surface hardening; stresses near the constrained and loaded faces come from idealised boundary conditions and were excluded when the maximum stress was evaluated. Stress at sharp corners grows with mesh refinement (a theoretical singularity) and should not be used directly as a design basis."
       ],
       "suggestions": [
-        "Locate the point where the peak von Mises stress occurs and inspect the geometry and loading there to confirm or rule out a sharp corner or concentrated load causing the singularity, and report the finding for engineer review.",
-        "Refine the mesh locally at that peak location and re-run the stress convergence check, or extract stress in a region away from the singularity, before treating the maximum stress value as representative.",
-        "Refine the mesh on the curved surfaces so that several layers of elements cover the curved region, and re-run the mesh quality check to resolve the unknown status.",
-        "Confirm with the engineer whether the boundary-condition idealisation at the constraint and loading surfaces should be adjusted, since the excluded stresses depend on those idealised conditions.",
-        "Confirm with the engineer which combination of combo1 should be checked for a safety factor, given that no safety factor is provided while the credibility checks have not passed."
+        "Have the engineer confirm whether the point that drives the maximum stress is a sharp corner, an unreinforced notch or a concentrated load, and review the corresponding structural detail before using the stress value.",
+        "Reduce the mesh size on the curved surfaces and use several layers of elements there, or re-evaluate the curved geometry with straight-sided second-order elements refined enough to represent the curvature, then re-run the mesh quality check.",
+        "Refine the mesh locally away from the suspected singular point and report the maximum stress at a defined distance or averaged over an element patch, so that the mesh convergence check on maximum stress can be re-assessed.",
+        "Confirm with the engineer whether the constraints and loads at the support and loading faces represent the intended boundary conditions, since stresses near those faces were excluded from the maximum stress evaluation.",
+        "Provide evidence for the conclusion that the mesh quality check is unknown after the curved-surface refinement, so that the confidence conclusion can be reviewed.",
+        "Note the stated limitations (linear elastic small deformation, no contact, no residual stress or surface hardening) in any later assessment based on this run."
       ]
     }
   }

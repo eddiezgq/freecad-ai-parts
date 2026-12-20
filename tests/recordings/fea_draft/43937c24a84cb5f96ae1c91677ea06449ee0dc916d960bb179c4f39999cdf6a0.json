@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "43937c24a84cb5f96ae1c91677ea06449ee0dc916d960bb179c4f39999cdf6a0",
+  "response": {
+    "id": "f8496c3d-dc8d-4a9b-9a2c-a9dbff2bc53d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段上加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_torsion",
+      "questions": [
+        "扭矩 30 N·m 的转向（顺时针/逆时针，或绕 +z / ‑z 方向）原话没有说明，请确认；目前扭矩只填了大小与作用面 F1，程序按 F1 轴线定轴。",
+        "Ø25 轴段在清单里只对应 F1（z 30…90 的外圆柱面）；扭矩是加在整个 F1 圆柱面上吗？是否另有端面或键槽承载需要指定？",
+        "本次只做静力扭转分析，还是同时需要模态/固有频率分析？原话未提。",
+        "除扭矩外是否还有轴向力、径向力或重力需考虑？原话未提，暂未施加。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "395fdc614a08854e565934c46c9b4407a7045bc61a211d26275b1d7b014054f8",
+  "response": {
+    "id": "3a94a381-dd75-48e2-a032-1607ecb14a6b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG_input_shaft",
+      "questions": [
+        "扭矩 120 N·m 的旋向（绕 z 轴 +z 或 -z 方向）原话未说明，请确认；torque 的 direction 暂未填。",
+        "扭矩加在 Ø40 轴段（F1）上的作用位置（全段均布还是某个端面/局部）原话未说明，暂按 F1 选面，请确认。",
+        "Ø24 轴伸端面 z = 170 对应特征 F6（端面，朝 +z，面积 452 mm²），请确认。",
+        "两处 Ø30 轴承位按 F2（z 105…130）和 F3（z -0…25）选，请确认。",
+        "模态分析步中是否保留 Ø24 端面固定与两处 Ø30 径向支承作为边界条件、是否需要同时算静力（扭矩）也请确认；本次未出静力步（扭矩旋向未定，按规则不出 static）。"
+      ]
+    }
+  }
+}

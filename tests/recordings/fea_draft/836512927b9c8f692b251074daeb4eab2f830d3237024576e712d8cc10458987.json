@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "836512927b9c8f692b251074daeb4eab2f830d3237024576e712d8cc10458987",
+  "response": {
+    "id": "b8e3d9ea-b1c6-4fb4-b945-e27d9918bb2d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN pin radial load",
+      "questions": [
+        "径向力 1.5 kN 是沿外圆整周均布、沿某个母线局部接触（如销轴受压区）还是集中在一个点上？需明确以决定 bearing_load 的作用范围。",
+        "该径向力是否为静载荷（一次加载，无交变）；如需要疲劳或模态分析请说明。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9967bcddb5f941325834eacbaef4e3eed39ae3091ab36e09d31a2f4349736762",
+  "response": {
+    "id": "1c2331a1-4da1-4c3f-939c-d8a64ea542a5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面，直径 40 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        }
+      ],
+      "name": "BM-CANT2 cantilever beam",
+      "questions": [
+        "自由端受 600 N 的力“方向向下”，但零件坐标是 x 轴沿轴线、y、z 均为 0，无法判断“向下”对应 -y 还是 -z，请明确载荷方向（-y 或 -z）。",
+        "原话未给出分析类型；由于力的方向还没确定，本稿暂未写入静力分析步（static），待方向确认后再加。"
+      ]
+    }
+  }
+}

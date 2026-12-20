@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "c6189788c65d946f5e18bf3b072c2cd0adc3a53097176ca285af40fce1ae3c50",
+  "response": {
+    "id": "e5480e3a-d625-477e-bd3b-9ed51e98cf7d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向朝外",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "Ø45 凸台的 +z 端面上受 2 kN 的力，方向朝外",
+          "type": "force"
+        },
+        {
+          "quote": "Ø45 凸台的 +z 端面上受 2 kN 的力，方向朝外",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap_axial_2kN",
+      "questions": [
+        "“方向朝外”我按 +z 取（零件在 +z 侧，朝外即离固定端）；若指的是其他方向请确认。",
+        "F5（Ø45 凸台 +z 端面）作为受力面，Ø45 凸台外圆 F2（Ø45，长 20）是否也需要约束或与其他零件配合？原话未提及。",
+        "是否只做静力分析，还是需要模态等其他分析步？",
+        "2 kN 是集中力还是均布载荷？按集中力施加在 F5 面上处理可以吗？"
+      ]
+    }
+  }
+}

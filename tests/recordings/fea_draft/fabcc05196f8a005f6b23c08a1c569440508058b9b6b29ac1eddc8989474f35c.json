@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "fabcc05196f8a005f6b23c08a1c569440508058b9b6b29ac1eddc8989474f35c",
+  "response": {
+    "id": "e5795512-c995-49d8-902c-5388fdf52c60",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_shoulder_hollow_shaft_torque",
+      "questions": [
+        "扭矩的旋转方向没有说明（绕零件轴线的正负向），程序按所选特征 F4 的轴线定轴，但绕轴的正负向请确认；是否需要按正、反两个方向分别计算？",
+        "“峰值扭矩”是否要求按脉动（从 0 到 92.5 N·m）循环的疲劳寿命分析？若是，请给出循环次数或每天次数与年限，以及表面系数、尺寸系数（原话未给）。",
+        "固定端面按整个 Ø70 法兰端面（F6）完全固定处理，是否还需要考虑孔 Ø30（F3）内壁的配合约束？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9cd8f298ed02a56fe943260e9d9211d949e9ba4d5ca5a20aab2a261976a00f04",
+  "response": {
+    "id": "c392d796-d4eb-4430-ae51-c68927b71059",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向轴承载荷 7 kN",
+            "unit": "kN",
+            "value": 7
+          },
+          "part": 1,
+          "quote": "Ø60 外圆受径向轴承载荷 7 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "+z 端面固定，-z 端面受压力 4 MPa，Ø60 外圆受径向轴承载荷 7 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW-static",
+      "questions": [
+        "请工程师确认：-z 端面受压 4 MPa 是作用在 F4 整个端面（含 Ø30 孔）上，还是只作用在环形区域（不含孔）？若不含孔，请改用 F3/F4 之外的环形区域特征或说明只选外环。"
+      ]
+    }
+  }
+}

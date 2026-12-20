@@ -3,7 +3,7 @@
   "prompt_version": "fea-explain/4",
   "request_key": "2e5441df4bb49a179ea6fcdffd79582449b51eec3c9fdbf64e4d186d2dcda773",
   "response": {
-    "id": "825bed5c-ddd1-4616-b593-78fc87e94e21",
+    "id": "dc5c8df7-4ee0-4757-8e6a-7675d7f7bada",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -27,24 +27,25 @@
         },
         {
           "keys": [
-            "s1.vm_max_mpa"
+            "s1.strength_mpa"
           ],
-          "rel": "less",
-          "than": "s1.strength_mpa"
+          "rel": "greater",
+          "than": "s1.vm_max_mpa"
         }
       ],
       "paragraphs": [
-        "The overall credibility conclusion for this static step does not pass. The reaction balance check passes: the applied loads are balanced by the support reactions. The mesh quality check passes: there are no inverted elements and very few elements of poor shape.",
-        "The mesh convergence check on maximum stress does not pass, because the value keeps rising with mesh refinement and does not converge. This behaviour points to a suspected stress singularity, typically arising from sharp corners or point loads, and the stress at that location should not be used as a design basis. By contrast, the mesh convergence check on maximum displacement passes, with the layers of mesh differing only slightly.",
-        "For reference, the maximum von Mises stress away from the constrained faces is {{s1.vm_max_mpa}}, the maximum displacement is {{s1.u_max_mm}}, and the material yield strength is {{s1.strength_mpa}}. No safety factor is reported, because the credibility checks did not pass.",
-        "The stated limitations are: linear elastic, small deformation; contact is not modelled; residual stress and surface hardening are not modelled. Stresses at the constrained and loaded faces come from idealised boundary conditions and have been excluded when evaluating the maximum stress. The stress at the sharp corner grows with mesh refinement and is a theoretical singularity, so it should not be used directly as a design basis."
+        "The overall credibility conclusion for this report is not passed, and the same conclusion applies to analysis step s1 (static). Two of the checks do hold: the reaction balance check passes, i.e. the applied loads and the support reactions balance, and the mesh quality check passes, with no inverted elements and with poorly shaped elements rare. The maximum displacement check on mesh convergence also passes, with the displacement levels differing little across the mesh layers.",
+        "The maximum stress check on mesh convergence does not pass: the stress rises as the mesh is refined rather than settling, which points to a suspected stress singularity (a sharp corner or a point load type of feature). Because the credibility checks as a whole are not passed, no safety factor is given; the reason recorded in the results is that the credibility check did not pass, and no other reason is offered.",
+        "The reported results are a maximum von Mises stress of {{s1.vm_max_mpa}} with the constrained surfaces avoided, a maximum displacement of {{s1.u_max_mm}}, and a material yield strength of {{s1.strength_mpa}}. The stress of the mesh convergence study is {{s1.conv2.level0}} at the first mesh layer, {{s1.conv2.level1}} at the second, and {{s1.conv2.level2}} at the third; the corresponding displacement is {{s1.conv3.level0}}, {{s1.conv3.level1}}, and {{s1.conv3.level2}}. The stress values at the suspected singularity cannot be used as a basis for design.",
+        "The analysis is limited to linear elasticity and small deformation, with no contact and no residual stress or surface hardening accounted for. Stresses near the constrained and loaded surfaces come from idealized boundary conditions and were already avoided when the maximum stress was assessed; the stress at sharp corners grows with mesh refinement because it is theoretically singular. These limits should be kept in mind when reading the values above."
       ],
       "suggestions": [
-        "Have the engineer identify the location where the maximum stress occurs and confirm whether it is a sharp corner or a point load, so the singularity can be treated or modelled with a fillet.",
-        "Have the engineer re-check the displacement result and the mesh convergence of displacement on the refined mesh, since the maximum stress value is not a suitable basis for the design.",
-        "Have the engineer decide whether the local geometry at the suspected singularity can be rounded or the load applied over a realistic area, and then re-run the mesh convergence study.",
-        "Have the engineer supply a safety factor only after the credibility checks pass, or record explicitly which checks remain open.",
-        "Have the engineer confirm whether contact, residual stress or surface hardening should be included for the intended assessment, given the listed limitations."
+        "Ask the engineer to identify the location of the maximum von Mises stress and to confirm whether it coincides with a sharp corner, a re-entrant fillet, or a point of applied load, since this is what would make the stress singular.",
+        "Review the geometry at that location and, if a sharp corner or point load is the cause, model the real fillet radius or the bearing area of the load in the finite element model rather than refining the mesh further at the singularity.",
+        "Report the stress at a defined offset or averaged over a defined region away from the singularity so that the mesh convergence check can be repeated on a quantity without a theoretical singularity.",
+        "Check the boundary condition idealization at the constrained and loaded surfaces against the actual support and load transfer, and confirm that the avoidance of those surfaces is applied consistently in the reported maximum stress.",
+        "Have the engineer review the assumption of linear elasticity, small deformation, and no contact or residual stress before any use of these results, and state which of these should be added to the model.",
+        "If a safety factor is required for a later assessment, resolve the stress convergence issue in the credibility check and then reissue the report with a safety factor."
       ]
     }
   }

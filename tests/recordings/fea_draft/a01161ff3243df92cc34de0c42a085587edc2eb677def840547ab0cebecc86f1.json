@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a01161ff3243df92cc34de0c42a085587edc2eb677def840547ab0cebecc86f1",
+  "response": {
+    "id": "c989281a-e804-4680-ae52-67d946aebac1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L-bracket",
+      "questions": [
+        "原话只给了板的 x、y、z 坐标，没给钣金厚度（壳厚），请补充厚度（如 2 mm）。",
+        "静力分析载荷已按 -z 的 200 N、固定 x = 0 边（F6）与立板顶边（F8）起草，如需另有分析步（模态等）请说明。"
+      ]
+    }
+  }
+}

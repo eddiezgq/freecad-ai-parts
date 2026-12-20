@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7008cecea5fd8a37a4e74b6112c922abcc52ddf5d4bf0bd9916523625631fef5",
+  "response": {
+    "id": "d286b4c1-42ca-4d6e-981c-6c500c6be2f5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 800 N 的力",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力，方向朝下",
+          "type": "force"
+        }
+      ],
+      "name": "BM-STEP three-span beam",
+      "questions": [
+        "“方向朝下”在零件坐标（X 轴沿梁长 0→900 mm，Y、Z 均为 0）里对应哪个轴、哪个符号？是 -y 还是 -z？请确认，以便把 800 N 的方向落到 ±x/±y/±z 之一，随后才能写静力分析步。",
+        "简支是只放开轴向位移的简支（铰支），还是需要限制梁绕轴扭转、也放开横向位移与转动（仅约束 UX、UY、UZ）？本稿按 pinned 只限平动的理解提交，如有不同请说明。",
+        "Q235 用材料库的默认弹性模量、泊松密度即可，还是原话另有弹性模量/密度数值？"
+      ]
+    }
+  }
+}

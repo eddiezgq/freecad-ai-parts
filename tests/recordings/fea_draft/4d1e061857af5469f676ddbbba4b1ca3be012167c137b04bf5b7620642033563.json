@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "4d1e061857af5469f676ddbbba4b1ca3be012167c137b04bf5b7620642033563",
+  "response": {
+    "id": "6a9b4f49-9754-42d8-b2dd-59b749366224",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-HOLLOW-torsion-modal",
+      "questions": [
+        "扭矩 400 N·m 的旋向（绕 +z 还是 -z）原话未说明；若旋向不影响结果可忽略，需要时请补充。",
+        "模态分析是否也以 +z 端面固定作为边界条件（原话只说了静力的固定端），请确认。",
+        "扭矩按整个 Ø60 外圆圆柱面（F1）施加是否正确？"
+      ]
+    }
+  }
+}

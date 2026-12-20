@@ -1,0 +1,49 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "db364ffe09037bc85d5e6a2c6529c6ffb3f5e126fcea85c432c059ce2d0948eb",
+  "response": {
+    "id": "680ab700-78d7-4843-a7c4-6fc2b2d17a4f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "大臂 ARM-UPPER，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "j3 峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "ARM-UPPER-j3-peak-torque",
+      "questions": [
+        "扭矩绕 Ø107 座（F4）的轴线施加，轴线方向由程序按 F4 定；原话未说明扭矩转向（正/负），请确认转向，或确认对称加载、无需区分正负。",
+        "原话未说明分析类型（静力/模态等）；按规则，本草案未写静力分析步。请确认做静力分析，并确认“峰值扭矩 46.4 N·m”即静力载荷大小，不需要安全系数或其它系数。",
+        "“肩部 Ø138 减速器座固定”是否指整段 Ø138 孔座面（F6）全部固定（平动+转动）；是否还需考虑与 CSF-32-100-2UH 的配合间隙或只用其安装端面 F12/F13？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "5a1270ad64d67a7ef5d6ed08157d27d77d2fe8669379aae0f2d35b87b8547b65",
+  "response": {
+    "id": "d58af48b-bc95-411d-9a78-e93d87128bd8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Ø60 凸台上加扭矩，大小还没定",
+          "type": "torque"
+        }
+      ],
+      "name": "FLG-120_torsion",
+      "questions": [
+        "凸台上的扭矩大小是多少（N·m）？原话“大小还没定”，未给数值，暂未填；因没有任何一项载荷给全，尚未写静力分析步。",
+        "扭矩绕哪个轴（按 Ø60 凸台圆柱面 F2 的轴线，即 +z）？转向是否明确（+z 顺时针看 / -z）？",
+        "是否要按静力分析计算？原话未说明分析类型。"
+      ]
+    }
+  }
+}

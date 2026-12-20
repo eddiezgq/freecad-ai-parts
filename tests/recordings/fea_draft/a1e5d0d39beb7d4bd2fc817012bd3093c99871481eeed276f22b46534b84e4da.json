@@ -1,0 +1,93 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a1e5d0d39beb7d4bd2fc817012bd3093c99871481eeed276f22b46534b84e4da",
+  "response": {
+    "id": "0026c8ce-451d-40f7-af0b-79dae509e091",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft static",
+      "questions": [
+        "“Ø35 轴承位只限制径向”只给径向约束，轴段会绕轴线自由转动，加的扭矩没有反力；是否还要限制 F2/F3 的切向或轴向（例如一端径向+轴向、另一端径向），请确认。",
+        "Ø28 轴伸上扭矩 85 N·m 的转向（+z 还是 -z，即从轴伸端看顺/逆时针）原话没说，请补方向。",
+        "“z = 0 的端面固定”指 F5（z = 0 端面）整面固定（三向平动全约束）吗？是否也约束转动（圆柱面整体固定）？",
+        "径向力 4 kN 作用在 Ø45 齿轮段，按分布载荷还是点载荷（作用在哪个高度，例如齿轮中点 z = 45 处）？",
+        "分析类型按静力开始，是否还要做模态/疲劳校核？"
+      ]
+    }
+  }
+}

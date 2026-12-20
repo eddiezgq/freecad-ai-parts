@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "271c0b3c5cc86e57db216761ba75e0fe4cd90f1b5efd452db9f91608e788e493",
+  "response": {
+    "id": "01f27135-5e19-4fd9-9b1a-eabfa8c3068b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 6 mm",
+            "unit": "mm",
+            "value": 6
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-SQ_pressure_shell",
+      "questions": [
+        "压力方向按原话“板面受均布压力”取为垂直壳面（法向 -z 压入，即 +z 法向的反向）。请确认压力是否就是从 +z 侧垂直压向板面；如果压力来自 -z 侧，请说明。",
+        "原话未说明是哪种分析，我按静力分析（static）起草；是否需要同时做模态/屈曲等其他分析？"
+      ]
+    }
+  }
+}

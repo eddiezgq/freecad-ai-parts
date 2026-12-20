@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a145219365a371691def8c66fc0845449850dac808b19db3d9e0e9418d2fe740",
+  "response": {
+    "id": "25947d87-d06e-4aa8-bb46-c5766f2f4776",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "轴承座 PB-40，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø40 轴承孔受径向力 8 kN，方向 +x，顶面（+z 面）受压力 1 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40_bearing_housing",
+      "questions": [
+        "Ø40 轴承孔（F1）的径向力 8 kN 方向 +x 指通过轴心线、沿 +x 作用在孔壁一侧（受力方向 = 轴承载荷方向），请确认；若你要的是“孔壁受压方向为 +x”请说明。",
+        "顶面压力 1 MPa 是否只作用在 F4（+z 顶面）整个 4800 mm² 面上？底面 F6 固定是否约束全部三个平动自由度？"
+      ]
+    }
+  }
+}

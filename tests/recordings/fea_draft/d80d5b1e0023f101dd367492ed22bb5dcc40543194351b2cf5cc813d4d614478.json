@@ -1,0 +1,47 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d80d5b1e0023f101dd367492ed22bb5dcc40543194351b2cf5cc813d4d614478",
+  "response": {
+    "id": "07380a43-37c4-4151-bac0-f3dcf320bfe7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "force"
+        }
+      ],
+      "name": "SH-PIN_axial_force",
+      "questions": [
+        "“pushing sideways”没有给出明确方向：2 kN 沿哪个轴？请指定为 ±x 或 ±y（或确认它作用在 +z 端面 F2 上、方向垂直于轴线），以便写 static 分析步。"
+      ]
+    }
+  }
+}

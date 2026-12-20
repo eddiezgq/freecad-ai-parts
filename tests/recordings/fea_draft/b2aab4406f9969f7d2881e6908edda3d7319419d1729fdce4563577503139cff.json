@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b2aab4406f9969f7d2881e6908edda3d7319419d1729fdce4563577503139cff",
+  "response": {
+    "id": "d44ee2b9-6872-4a99-aa3d-7ed22a883ebb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø28 轴伸的 +z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮座上受齿轮传来的径向轴承载荷 5 kN，方向 -x",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "SH-GEAR static",
+      "questions": [
+        "“两处 Ø35 轴颈只限制径向”：按清单两处 Ø35 轴段为 F2（z 70…90）与 F3（z 0…20），都已取 radial 约束，是否无误？",
+        "Ø45 齿轮座（F1）上的径向轴承载荷 5 kN 方向 -x 已按原话填入；该载荷为单侧压（bearing_load），计算时是否需要声明与轴颈径向约束的接触方向（受压一侧）对应？"
+      ]
+    }
+  }
+}

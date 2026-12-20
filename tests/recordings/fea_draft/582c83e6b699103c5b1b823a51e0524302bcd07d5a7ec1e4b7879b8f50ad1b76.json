@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "582c83e6b699103c5b1b823a51e0524302bcd07d5a7ec1e4b7879b8f50ad1b76",
+  "response": {
+    "id": "6cf77b44-2014-4394-b6d2-16ce2ddfcca2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face of the Ø50 flange",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "A torque acts on the Ø38.5 spline; its magnitude is not known yet",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-SPLINE torque",
+      "questions": [
+        "The torque magnitude on the Ø38.5 spline (F4) is not given — please provide the value (and unit).",
+        "Torque sense about the shaft axis is not stated (same/opposite to +z) — please confirm. The torque axis will be taken as the axis of F4."
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "4efabb276e0bf35e7bd7f0e96cd4dffb6d33f4d0ab9ab0f3ebea2189fbcf14c4",
+  "response": {
+    "id": "55ec88d0-0183-4ed8-9389-3a4c8601bcc8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345, rectangular section 60 mm wide and 120 mm high",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "120 mm high",
+              "unit": "mm",
+              "value": 120
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "rectangular section 60 mm wide and 120 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "60 mm wide",
+              "unit": "mm",
+              "value": 60
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both ends are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 12 kN acts at the node x = 1500, direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS_beam",
+      "questions": [
+        "Pinned 的两端：原话只说“Both ends are pinned”，我按无摩擦销轴处理（只约束平动、不约束转动）。梁简支一般还需要阻止绕杆轴线的扭转，是否要把转动也约束住？"
+      ]
+    }
+  }
+}

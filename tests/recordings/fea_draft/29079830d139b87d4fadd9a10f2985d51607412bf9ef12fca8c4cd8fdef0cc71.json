@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "29079830d139b87d4fadd9a10f2985d51607412bf9ef12fca8c4cd8fdef0cc71",
+  "response": {
+    "id": "3d645e61-dfc9-4352-9e45-f012687c8c45",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "uniform pressure of 0.015 MPa on the plate face",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "uniform pressure of 0.015 MPa on the plate face",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300_plate_pressure",
+      "questions": [
+        "压力方向：原话只说“pressure … on the plate face”，未说明作用于 +z 一侧还是 -z 一侧。现按壳面法向 +z、压力指向 -z（沿法向压入板内）处理，请确认。",
+        "原话未说明分析类型，现按静力分析（static）起草；若还需模态等其他分析请补充。"
+      ]
+    }
+  }
+}

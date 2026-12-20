@@ -1,0 +1,83 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7c1725e5e9e0e487c3b3d960c1f511bc3d4ad238df1ff83577a6945a7afec7f3",
+  "response": {
+    "id": "b2d9e876-384e-4572-8ccd-ed547e3d419d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "材料 45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "电机端（z = 297 的端面）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 2.82 N·m",
+            "unit": "N·m",
+            "value": 2.82
+          },
+          "part": 1,
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "LS-101_upper_shaft",
+      "questions": [
+        "扭矩 2.82 N·m 作用在 F3（Ø10、长 22 的针杆端轴段）上，但原话没说扭矩绕轴的方向（顺时针/逆时针），是否需要指定转向？",
+        "“两处 Ø12 轴承位”我对应为 F1（z 22…32，Ø12×10）和 F4（z 247…257，Ø12×10），是否正确？",
+        "针杆端 F3 是 Ø10×22 的轴段，原话只说“加扭矩”，请确认是加在 F3 这段上的扭转（轴线由程序按该特征轴线定），而不是加在端面 F6 上。",
+        "是否需要对 F1、F4 再限制轴向/切向？“只限制径向”我按切向、轴向自由处理；若轴承还要限制轴向，请说明。",
+        "分析类型：原话只说“加峰值扭矩 2.82 N·m”和“前 4 阶固有频率”，我按扭矩单独做一个静力工况 + 一个模态工况；是否还需把扭矩作为工况组合或预应力模态，请确认。"
+      ]
+    }
+  }
+}

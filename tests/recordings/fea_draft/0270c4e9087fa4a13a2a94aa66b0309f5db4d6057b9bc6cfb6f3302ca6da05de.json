@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0270c4e9087fa4a13a2a94aa66b0309f5db4d6057b9bc6cfb6f3302ca6da05de",
+  "response": {
+    "id": "2126579b-5ca2-4bd3-a81f-7eb2dc2121e3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-300_cover_plate_pressure",
+      "questions": [
+        "“板面受均布压力 0.02 MPa”未说明压力方向：按 F1 法向 +z 取为沿 -z 压向板面，是否确认？",
+        "均布压力的加载面是否就是 F1（整块壳面）？"
+      ]
+    }
+  }
+}

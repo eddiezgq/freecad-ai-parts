@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "5cfe11e30409da952174a687696512e894ff7c631fa852c15fd74316ac236570",
+  "response": {
+    "id": "1c6ab9a8-0662-42f1-a425-e835c6a724dc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2.5 mm",
+            "unit": "mm",
+            "value": 2.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "底板受均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "另算前 5 阶固有频率",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "另算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SHT-U_pressure_modal",
+      "questions": [
+        "“底板”是否就是零件 1 的 F1 壳面（法向 +z、面积 30000 mm²、y=0…300 的平面）？清单中没有以“底板”命名的特征，我按 F1 处理。",
+        "“y = 0 和 y = 300 两端的底边”是否就是 y=0 和 y=300 处与底板相交的两条短边 F4、F6（各长 100 mm）？若是，固定是否只约束这两条边而不含两端折边（F8、F10、F11、F13）？"
+      ]
+    }
+  }
+}

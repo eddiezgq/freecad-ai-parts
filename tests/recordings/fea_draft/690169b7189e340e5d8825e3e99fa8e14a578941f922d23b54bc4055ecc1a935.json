@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "690169b7189e340e5d8825e3e99fa8e14a578941f922d23b54bc4055ecc1a935",
+  "response": {
+    "id": "80278b4c-097d-49af-b7c4-da6a046677b3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end.",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat; the magnitude is still being calculated.",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft bearing load",
+      "questions": [
+        "Ø50 bearing seat (F2) radial bearing load magnitude: the quote says 'the magnitude is still being calculated' — please give the value and unit.",
+        "Radial bearing load direction: which of +x, -x, +y, -y does the radial load act along (or a direction to derive it from)?",
+        "Which face is 'the end face on the Ø70 flange end'? F6 (face 3, facing -z, z = 0, Ø70 outer) is proposed; F8 (shoulder, z = 10) is the other candidate — please confirm F6.",
+        "Any other loads or conditions (gravity, temperature, rotational speed) to include in this static analysis?",
+        "Is a static analysis what you want, and is the model to include only part 1?"
+      ]
+    }
+  }
+}

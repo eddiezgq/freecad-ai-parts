@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d4ff72d4d4739eecc69f0f1dc98f2cef26266d8b2aced26649738435c859d868",
+  "response": {
+    "id": "9176ac85-046a-4a09-80c5-ca8f27a0532a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "实心圆截面，直径 60 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z 的集中力",
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "跨中节点受一个方向 -z 的集中力，大小还没算出来",
+          "type": "force"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "集中力的大小原话没给（“大小还没算出来”），请补充数值和单位；补上后再写静力分析步。",
+        "跨中节点 F4 是两段杆件交点（顶点 2，x=1500 mm），请确认集中力就作用在该节点上。",
+        "“两端简支”按 F3（x=0）和 F5（x=3000）两个端点各约束平动、不约束转动处理，请确认。"
+      ]
+    }
+  }
+}

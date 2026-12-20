@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e13f24a5ca37623520232ab3992a6e990e2cc6bdab5cd41954095d172636ed6f",
+  "response": {
+    "id": "07463ae3-2796-49bc-94d6-8961da7117da",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing housing radial load",
+      "questions": [
+        "Ø40 轴承孔的径向力只写了一个方向（-z）、没有说作用位置（沿孔长方向的作用区，或整个孔面均布），请确认是整面（F1 全孔面）均布径向力还是局部区段加载。",
+        "QT500-7 的材料牌号已对上材料库 QT500-7；请确认是否采用材料库默认弹性模量与泊松比。",
+        "未提是否要做模态 / 固有频率或疲劳校核，若需要请给出阶数或循环次数。"
+      ]
+    }
+  }
+}
