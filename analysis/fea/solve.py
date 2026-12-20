@@ -2470,7 +2470,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）
     if r.peak_mb:
         stats["solve_peak_mb"] = round(r.peak_mb, 1)
-    return stats, surface, {"vm": vm_all, "nodes": P}
+    return stats, surface, {"vm": vm_all, "nodes": P, "stress": stress,                       # 应力张量、节点所属实体：疲劳用（细则-F11）
+                            "node_body": {int(n): int(k) for n, k in zip(allid, node_body)},
+                            "eval_nodes": {int(n) for n in allid[ok]}}   # 与最大应力同一个评估区（排除约束面附近）
 
 
 def _links(Bs, links_in, off):

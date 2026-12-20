@@ -79,13 +79,11 @@ def test_bolt_validation():
         S.validate(_study(steps=[{"id": "s1", "type": "buckling", "n_modes": 2}]))
 
 
-def test_not_yet_fields_say_so():
-    """PR ③ 已放开温度；疲劳设置在 PR ④ 之前仍报“还没实现”"""
+def test_new_fields_accepted():
+    """ADR-0281 过渡期结束：温度（PR ③）、疲劳（PR ④）都已接上，写了不再报“还没实现”"""
     S.validate(_study(reference_temperature_c=25,
                       loads=[{"type": "face_temperature", "body": "A", "faces": [2], "temperature_c": 90}]))
-    with pytest.raises(S.StudyInvalid, match="还没实现"):
-        S.validate(_study(fatigue={"loading": "fully_reversed", "cycles_required": 1e6, "surface_factor": 0.9,
-                                   "size_factor": 0.9}))
+    S.validate(_study(fatigue={"loading": "fully_reversed", "cycles_required": 1e6, "surface_factor": 0.9, "size_factor": 0.9}))
 
 
 # ---------- 求解器算例 ----------
