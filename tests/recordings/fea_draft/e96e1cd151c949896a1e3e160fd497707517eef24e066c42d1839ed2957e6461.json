@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e96e1cd151c949896a1e3e160fd497707517eef24e066c42d1839ed2957e6461",
+  "response": {
+    "id": "b9ae5e83-2bf0-4e3f-a724-3601dc480382",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø35 bearing journals are radial supports only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "fix the end face at z = 135",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 60 N·m on the Ø45 gear seat",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR-shaft-torsion",
+      "questions": [
+        "扭矩 60 N·m 绕所选特征（F1 Ø45 齿轮座）的轴线施加，轴线沿 +z —— 转向（绕 +z 还是 -z、即右手或左手）未说明，请确认；确认后即可选定正负号。",
+        "“zz = 135 的端面” 我按 F6（面 9，朝 +z，z = 135.0）取为固定面；零件坐标是否与建模坐标一致、z 轴是否向上，请确认。",
+        "两个 Ø35 轴承轴颈按 radial 方向约束（只限径向），未限轴向与切向；若还需轴向定位或其它约束，请补充。",
+        "材料按材料库 45-QT（45 钢调质）取值；若调质硬度/力学性能另有规定，请说明。"
+      ]
+    }
+  }
+}

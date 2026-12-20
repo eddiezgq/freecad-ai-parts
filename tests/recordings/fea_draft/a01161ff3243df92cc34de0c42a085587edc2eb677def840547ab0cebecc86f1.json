@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a01161ff3243df92cc34de0c42a085587edc2eb677def840547ab0cebecc86f1",
+  "response": {
+    "id": "aac93928-157a-4d48-9468-d5426e36715a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "200 N",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "底板 x = 0 那条边固定，立板顶边（z = 60）受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BRKT-L-shell-bending",
+      "questions": [
+        "壳厚：原始说的是“钣金”，但原话未给出板厚，请提供厚度（mm）。",
+        "材料 Q235 已按材料库 id 取，请确认。"
+      ]
+    }
+  }
+}

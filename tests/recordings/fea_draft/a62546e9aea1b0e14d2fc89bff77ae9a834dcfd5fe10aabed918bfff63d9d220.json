@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a62546e9aea1b0e14d2fc89bff77ae9a834dcfd5fe10aabed918bfff63d9d220",
+  "response": {
+    "id": "09b15d14-b485-4d14-9ae5-b14e585c226b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 50 mm",
+              "unit": "mm",
+              "value": 50
+            },
+            "section_quote": "实心圆截面",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受 3 kN 的力",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "跨中（x = 1500 的节点）受 3 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "简支梁 BM-SS",
+          "type": "static"
+        }
+      ],
+      "name": "BM-SS_simply_supported_beam",
+      "questions": [
+        "原话未说明分析类型：是否按静力分析（static）计算？",
+        "分析步仅起草为静力分析，若还需要模态/固有频率计算，请补充阶数。"
+      ]
+    }
+  }
+}

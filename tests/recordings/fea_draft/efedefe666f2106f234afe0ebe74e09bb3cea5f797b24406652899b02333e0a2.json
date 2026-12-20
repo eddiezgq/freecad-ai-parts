@@ -1,0 +1,75 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "efedefe666f2106f234afe0ebe74e09bb3cea5f797b24406652899b02333e0a2",
+  "response": {
+    "id": "6f23ae2e-694c-4cba-8b5a-3af261b72c1d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 60 N·m acts on the Ø25 section",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        },
+        {
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 stepped shaft torsion",
+      "questions": [
+        "扭矩 60 N·m 绕轴线的转向原话未说明：请确认是绕 +z 还是 -z（右手螺旋），本稿暂未填方向。",
+        "两个 Ø20 轴颈“supported radially only”：是只约束径向位移（radial，允许轴向与转动），还是要分 radial/tangential/axial 约束？请确认约束方向取 radial 是否正确。",
+        "零件 1 的 Ø25 轴段（F1）指整段外圆面施加扭矩；若扭矩实际通过键/键槽或某一端面传递，请说明。"
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@
   "prompt_version": "fea-explain/4",
   "request_key": "4e472aa9a237ded647cf58b22d64f812357af5bc1ecfe3eb8ffdb9257f82d689",
   "response": {
-    "id": "bc7d199f-3fe6-4b99-a571-94e828e43c5e",
+    "id": "eff15b48-8718-462b-97a0-786a7034376f",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -11,10 +11,10 @@
       "claims": [
         {
           "keys": [
-            "s1.conv2.level1"
+            "s1.strength_mpa"
           ],
           "rel": "greater",
-          "than": "s1.conv2.level2"
+          "than": "s1.vm_max_mpa"
         },
         {
           "keys": [
@@ -34,22 +34,40 @@
         },
         {
           "keys": [
-            "s1.vm_max_mpa"
+            "m1.f1_hz",
+            "m1.f2_hz"
           ],
-          "rel": "less",
-          "than": "s1.strength_mpa"
+          "rel": "close"
+        },
+        {
+          "keys": [
+            "m1.f3_hz"
+          ],
+          "rel": "greater",
+          "than": "m1.f2_hz"
+        },
+        {
+          "keys": [
+            "m1.f4_hz"
+          ],
+          "rel": "greater",
+          "than": "m1.f3_hz"
         }
       ],
       "paragraphs": [
-        "The overall credibility conclusion for this report is unknown, so the results are reported as computed rather than verified. For the static step (s1) the reaction balance check passed, with the applied load and the support reactions balancing each other. The mesh quality check is unknown: the quadratic elements on curved surfaces became too distorted after the order upgrade, so straight-sided quadratic elements were used instead, with the curved surfaces approximated by chords, and stresses near those curved surfaces may therefore deviate noticeably. The mesh convergence checks for maximum stress and maximum displacement both passed, with the converged values reported as {{s1.vm_max_mpa}} for maximum von Mises stress and {{s1.u_max_mm}} for maximum displacement, compared with a material yield strength of {{s1.strength_mpa}}.",
-        "Because the credibility checks are not fully resolved (conclusion unknown), no safety factor is provided for this report. The static results are associated with the load surfaces and constraint surfaces described in the model, and the reported maximum stress excludes the idealised boundary regions. The first natural frequency from the modal step is {{m1.f1_hz}}, corresponding to {{m1.f1_rpm}}, and the stiffness of the supports is idealised, so the actual bearing stiffness would lower the frequencies. Sharp corners are theoretical singularities whose stress grows with mesh refinement and should not be used directly as a design basis. The model is linear elastic with small deformation and does not include contact, residual stress, surface hardening, or attached mass."
+        "This report covers the static step s1 and the modal step m1. The overall credibility conclusion is unknown: the reaction-force balance check passed and both mesh convergence checks (maximum stress and maximum displacement) passed, but the mesh quality check is unknown because the second-order elements on curved surfaces became too distorted after elevation and straight-sided second-order elements were used instead, approximating the curved surface by chords; stresses near curved surfaces may therefore deviate noticeably. Because the credibility checks did not pass (conclusion: unknown), no safety factor is given.",
+        "For step s1 the maximum von Mises stress away from the constrained surface is {{s1.vm_max_mpa}} against a material yield strength of {{s1.strength_mpa}}, and the maximum displacement is {{s1.u_max_mm}}. The mesh convergence runs give a maximum stress of {{s1.conv2.level0}} on the first mesh level, {{s1.conv2.level1}} on the second and {{s1.conv2.level2}} on the third, and a maximum displacement of {{s1.conv3.level0}}, {{s1.conv3.level1}} and {{s1.conv3.level2}} on the corresponding levels.",
+        "For step m1 the first natural frequency is {{m1.f1_hz}} (corresponding speed {{m1.f1_rpm}}), the second is {{m1.f2_hz}} ({{m1.f2_rpm}}), the third is {{m1.f3_hz}} ({{m1.f3_rpm}}) and the fourth is {{m1.f4_hz}} ({{m1.f4_rpm}}).",
+        "The following limitations apply. The model is linear elastic and small deformation, ignores contact, and ignores residual stress and surface hardening. Stresses at the constrained and loaded surfaces come from idealized boundary conditions and were excluded when assessing the maximum stress. Stresses at sharp corners rise with mesh refinement (theoretical singularity) and should not be used directly as a basis for design. Only the mass and stiffness of the part itself are included; attached mass is not. Supports are treated as ideal constraints; actual bearing stiffness would lower the frequencies."
       ],
       "suggestions": [
-        "Refine the mesh on the curved surfaces so that the curved geometry is resolved with element layers along the surface, then re-run the static step and review the stresses near those surfaces.",
-        "Report the mesh quality check as unknown and have the engineer confirm the chord approximation of the curved surfaces is appropriate for the region of interest.",
-        "Supply the bearing stiffness data and re-run the modal step to quantify how the support idealisation shifts the natural frequencies.",
-        "Review the sharp corner regions separately and exclude them when judging the maximum stress, or add fillets in the model before re-analysis.",
-        "Confirm whether the attached masses should be included and update the modal model accordingly before using the frequency results."
+        "Refine the mesh in the curved-surface regions, placing enough element layers across the curvature, so a distorted-elevation-free mesh quality check can be carried out and the mesh quality check can be re-run.",
+        "Re-run the analysis with the refined curved-surface mesh and re-check the credibility items before the safety factor is requested.",
+        "Confirm which structural locations the reported maximum von Mises stress and maximum displacement occur at, since the result file does not identify them.",
+        "Check the sharp corners identified in the model and decide whether they should be filleted or excluded from the stress assessment, as corner stresses are singular.",
+        "Confirm the support modelling by comparing the ideal constraints with the actual bearing stiffness, and estimate the frequency offset this introduces.",
+        "Confirm whether any attached mass has a significant effect on the modal results, and add it to the model if so.",
+        "Decide whether contact, residual stress and surface hardening need to be represented for the intended design assessment, given the stated scope of the model."
       ]
     }
   }

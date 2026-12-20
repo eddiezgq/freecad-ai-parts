@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "6736e6241425794180fcf40e3d64935842638ef497f39f37503da76dab983bd7",
+  "response": {
+    "id": "e8eba167-2ede-4550-b278-e86e0130c598",
+    "invalid_json": "Expecting ',' delimiter: line 1 column 200 (char 199)：{\"name\": \"SH-30_shaft_torsion_fatigue\", \"bodies\": [{\"part\": 1, \"material\": \"42CrMo-QT\", \"material_quote\": \"42CrMo 调质\"}], \"items\": [{\"type\": \"fixed\", \"part\": 1, \"features\": [\"F5\"], \"quote\": \" -z 端面固定\".trim()}, {\"type\": \"torque\", \"part\": 1, \"features\": [\"F1\"], \"magnitude\": {\"value\": 80, \"unit\": \"N·m\", \"quote\": \"Ø25 轴段上加扭矩 80 N·m\"}, \"quote\": \"Ø25 轴段上加扭矩 80 N·m\"}, {\"type\": \"static\", \"quote\": \"Ø25 轴段上加扭矩 80 N·m\"}, {\"type\": \"modal\", \"quote\": \"轴 SH-30\"}], \"fatigue\": {\"loading\": \"pulsating\", \"loading_quote\": \"从零到最大反复加载\", \"cycles\": {\"value\": 200, \"unit\": \"万次\", \"quote\": \"200 万次\"}, \"surface_factor\": {\"value\": 0.8, \"quote\": \"表面系数 0.8\"}, \"size_factor\": {\"value\": 0.9, \"quote\": \"尺寸系数 0.9\"}}, \"questions\": [\"扭矩 80 N·m 加在 Ø25 轴段（F1，z 30…90 的外圆）上：是整体施加在该轴段上，还是施加在哪一个端面/台阶面（例如 F7 轴肩 z=30 或 F6 z=90）上？请指定作用面。\", \"扭矩的旋向（绕 +z 还是 -z）原话未说明；疲劳载荷正负号是否影响结果，请确认按单向（0→最大）处理即可。\", \"原话只要求“200 万次”与疲劳系数，未明确是否要模态/固有频率分析——草稿中未写 modal；如需要请给出阶数。\", \"“从零到最大反复加载”草稿按 pulsating（0 到最大）处理，如需按 fully_reversed 请更正。\"]}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

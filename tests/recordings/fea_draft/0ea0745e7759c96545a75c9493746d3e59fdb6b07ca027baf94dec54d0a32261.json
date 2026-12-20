@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0ea0745e7759c96545a75c9493746d3e59fdb6b07ca027baf94dec54d0a32261",
+  "response": {
+    "id": "10c95618-3734-488b-9d3f-b1a770c27379",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "端盖 FLG-80，6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "法兰台阶面（z = 10）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "+z 端面受均布压力 1.5 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_EndCap_Pressure",
+      "questions": []
+    }
+  }
+}

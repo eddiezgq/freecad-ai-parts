@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f35090976feeacf54500bc4ff9b654d7e9cddfbe04a0010ac5018124c4914321",
+  "response": {
+    "id": "5dfe786e-538d-4901-a6f4-3a56cb5eb387",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345 steel pipe",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "outer diameter 48 mm",
+              "unit": "mm",
+              "value": 48
+            },
+            "section_quote": "Q345 steel pipe",
+            "shape": "pipe",
+            "wall": {
+              "quote": "wall 3.5 mm",
+              "unit": "mm",
+              "value": 3.5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Both bottom nodes (x = 0 and x = 1000) are pinned",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both bottom nodes (x = 0 and x = 1000) are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "a force of 5 kN acts at the apex node",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI-apex-load",
+      "questions": [
+        "请确认只做静力分析（static 步），不需要模态 / 固有频率分析。",
+        "钢管材质按 Q345 取材料库 id Q345（Q355），是否确认？"
+      ]
+    }
+  }
+}

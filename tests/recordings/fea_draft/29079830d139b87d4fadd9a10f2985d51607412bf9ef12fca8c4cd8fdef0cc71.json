@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "29079830d139b87d4fadd9a10f2985d51607412bf9ef12fca8c4cd8fdef0cc71",
+  "response": {
+    "id": "513f27ff-8622-4c91-afbf-2f25140ec3e2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "4 mm thick",
+            "unit": "mm",
+            "value": 4
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "All four edges are simply supported",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "uniform pressure of 0.015 MPa",
+            "unit": "MPa",
+            "value": 0.015
+          },
+          "part": 1,
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "pressure"
+        },
+        {
+          "quote": "uniform pressure of 0.015 MPa on the plate face",
+          "type": "static"
+        }
+      ],
+      "name": "PL300_cover_plate_static",
+      "questions": [
+        "均布压力作用在板面上，墙壳面 F1 的法向为 +z；请确认压力是沿 -z（压向板面）还是 +z 施加。",
+        "原话只说了静载压力，未说明分析类型；本次按静力（static）起草，是否需要其它分析（如模态）？"
+      ]
+    }
+  }
+}

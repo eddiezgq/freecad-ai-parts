@@ -1,0 +1,101 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7c1725e5e9e0e487c3b3d960c1f511bc3d4ad238df1ff83577a6945a7afec7f3",
+  "response": {
+    "id": "41ddb5f7-0431-4d0c-b187-97fe467de667",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "材料 45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两处 Ø12 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "电机端（z = 297 的端面）固定",
+          "type": "fixed"
+        },
+        {
+          "case": "operating",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 2.82 N·m",
+            "unit": "N·m",
+            "value": 2.82
+          },
+          "part": 1,
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m",
+          "type": "static"
+        },
+        {
+          "features": [
+            "F1",
+            "F4",
+            "F7"
+          ],
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "load_cases": [
+        {
+          "id": "operating",
+          "kind": "operating",
+          "name": "峰值扭矩工况",
+          "quote": "针杆端 Ø10、长 22 的轴段上加峰值扭矩 2.82 N·m"
+        }
+      ],
+      "name": "LS-101_shaft_static_modal",
+      "questions": [
+        "峰值扭矩 2.82 N·m 的绕轴方向（从 +z 看顺时针 / 逆时针，即 +z 或 -z 轴）原话未写，请确认。",
+        "“两处 Ø12 轴承位”按清单取 F1（z 22…32）和 F4（z 247…257）；F1 与 F4 直径相同，请确认是这两处而不是其它 Ø12 轴段。",
+        "静力分析步中是否只需该扭矩工况（无径向力、无自重）？原话未提自重，是否忽略？",
+        "针杆端加扭矩的 Ø10、长 22 轴段取 F3（z 0…22）；是否同时需考虑 F5 的 Ø10 段？",
+        "模态分析是否沿用同一支承（两处径向支承 + 电机端固定）且不计扭矩？”"
+      ]
+    }
+  }
+}

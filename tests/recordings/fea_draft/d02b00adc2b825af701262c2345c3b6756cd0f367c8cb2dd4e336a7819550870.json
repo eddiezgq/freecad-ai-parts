@@ -1,0 +1,85 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d02b00adc2b825af701262c2345c3b6756cd0f367c8cb2dd4e336a7819550870",
+  "response": {
+    "id": "87854b4e-dca5-46ff-af12-e57a90ab713a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 钢管，外径 89 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两个柱脚（z = 0）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中间节点（x = 1500，z = 1500）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "左上角节点（x = 0，z = 1500）受 2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "左上角节点（x = 0，z = 1500）受 2 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "受 10 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2-portal-frame",
+      "questions": [
+        "原话未说明分析类型，按静力分析步处理，是否合适？",
+        "横梁中间节点与左上角节点的两个力是否属于同一工况、同时施加？"
+      ]
+    }
+  }
+}

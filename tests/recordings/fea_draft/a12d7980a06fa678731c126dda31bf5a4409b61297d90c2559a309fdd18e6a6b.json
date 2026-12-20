@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a12d7980a06fa678731c126dda31bf5a4409b61297d90c2559a309fdd18e6a6b",
+  "response": {
+    "id": "7b88b191-63d3-4020-9257-f64858d1c7dc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q235 圆管，外径 60 mm、壁厚 4 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 5 kN 的力",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "横梁中点（x = 1000 的节点）受 5 kN 的力，方向 -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "FRAME-2000-portal-frame",
+      "questions": []
+    }
+  }
+}

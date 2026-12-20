@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f150f21a9472f5e7afbfd10832bf485cf7e65c56a244f5e0d2a373f2c9d5589e",
+  "response": {
+    "id": "03bcaf44-975d-44e2-9884-d7c6ea0457c8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F1",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 210 N·m",
+            "unit": "N·m",
+            "value": 210
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段上加峰值扭矩 210 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴承位受径向力 1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø40 轴承位受径向力 1.2 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø50 法兰的 -z 端面固定，Ø38.5 花键段上加峰值扭矩 210 N·m；Ø40 轴承位受径向力 1.2 kN，方向 +x。",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE_torsion_radial",
+      "questions": [
+        "Ø50 法兰的 -z 端面固定：清单中 F5 是 Ø50 法兰朝 -z 的端面（z=0），按 F5 固定，请确认；F1 是 Ø50 外圆，固定面是否只取 F5？",
+        "Ø40 轴承位的径向力 1.2 kN 方向 +x：是否按 -x 侧单侧压（径向载荷只压一侧）并沿径向作用在 F2 轴段上？请确认。",
+        "210 N·m 是在花键段 F4 上绕轴线施加的扭矩（轴线为 +z），请确认；是否还需要给出转向？",
+        "是否只做静力分析，还是需要同时做模态/固有频率分析？",
+        "材料按材料库 20CrMnTi-CQ（渗碳淬火回火）取，请确认。"
+      ]
+    }
+  }
+}

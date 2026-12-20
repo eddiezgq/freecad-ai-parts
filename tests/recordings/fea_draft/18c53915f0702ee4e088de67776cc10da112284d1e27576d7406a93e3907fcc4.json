@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "18c53915f0702ee4e088de67776cc10da112284d1e27576d7406a93e3907fcc4",
+  "response": {
+    "id": "f22e949d-a245-4d05-8427-b3eb86a8c484",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 灰铸铁",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 8 MPa",
+            "unit": "MPa",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "顶面（+z 面）受压力 8 MPa",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL static + modal",
+      "questions": []
+    }
+  }
+}

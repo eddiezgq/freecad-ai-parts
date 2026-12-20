@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "97dd1500ac89da2667b2a159166730e533fbd6668617edb3e6b31de7a0800276",
+  "response": {
+    "id": "6b110461-6fed-4db5-9499-10df281139bd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "200 万次",
+          "unit": "万次",
+          "value": 200
+        },
+        "loading": "pulsating",
+        "loading_quote": "从零到最大反复加载",
+        "size_factor": {
+          "quote": "尺寸系数 0.9",
+          "value": 0.9
+        },
+        "surface_factor": {
+          "quote": "表面系数 0.8",
+          "value": 0.8
+        }
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 80 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_shaft_torsion_fatigue",
+      "questions": [
+        "扭矩 80 N·m 加在 Ø25 轴段（F1，z 30…90 的外圆）上：是整体施加在该轴段上，还是施加在哪一个端面/台阶面（例如 F7 轴肩 z=30 或 F6 z=90）上？请指定作用面。",
+        "扭矩的旋向（绕 +z 还是 -z）原话未说明；请确认扭矩方向，以及疲劳载荷是否只按单向（0→最大）处理。",
+        "原话未提到模态/固有频率，本次未写 modal 分析步；如需模态分析请给出阶数。",
+        "“从零到最大反复加载”本稿按 pulsating（0 到最大）处理，如需按 fully_reversed（正反交替）请更正。",
+        "轴的几何尺寸在特征清单里（Ø25 段长 60、两端 Ø20 段各长 30），原话只给了“Ø25 轴段”与“-z 端面”；请确认固定面取 F5（z=0 的 Ø20 端面）即可。"
+      ]
+    }
+  }
+}

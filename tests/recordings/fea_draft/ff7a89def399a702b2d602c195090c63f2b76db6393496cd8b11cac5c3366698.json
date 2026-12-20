@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "ff7a89def399a702b2d602c195090c63f2b76db6393496cd8b11cac5c3366698",
+  "response": {
+    "id": "43f6edaa-8c84-402c-87c4-64e4a4a07c81",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定在机座上",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø110 减速器座受减速器传来的径向力，大小还在算",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "J2-HSG_reducer_seat_radial",
+      "questions": [
+        "径向力的大小是多少（原话“大小还在算”未给出数值和单位）？",
+        "径向力作用在 Ø110 减速器座（F1）上的方向是哪个？F1 的轴线为 z 向，径向力在垂直于 z 轴的平面内，请给出是 +x、-x、+y、-y 中的哪一个（或角度）。",
+        "该径向力的作用位置：是在 F1 圆柱面的整个深度上均布，还是在某个 z 高度上（例如轴承中点）？"
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "749ea285899b243795a80f1ff510af67e23daa25953f17f628617546e75ac6a9",
+  "response": {
+    "id": "508753b2-30ca-4013-a3d9-4c49a55e6099",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 80 mm",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 40 mm、高 80 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 40 mm",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "立柱底端（z = 0 的端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "横臂末端（x = 800 的端点）受 4 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L_Bracket",
+      "questions": []
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "04a9a193b73fcd87e4ed5ba7c91c977956a13c34613f62576b0073f9fdbb738f",
+  "response": {
+    "id": "ba23b698-6f4e-49fc-93a1-7d9a0cb12f74",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "1.2 kN",
+            "unit": "kN",
+            "value": 1.2
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 1.2 kN，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin radial load",
+      "questions": []
+    }
+  }
+}

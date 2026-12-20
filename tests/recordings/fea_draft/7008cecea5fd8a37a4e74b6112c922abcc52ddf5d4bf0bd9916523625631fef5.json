@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7008cecea5fd8a37a4e74b6112c922abcc52ddf5d4bf0bd9916523625631fef5",
+  "response": {
+    "id": "2cfebf3c-a6b4-4ce2-a830-19845f20a9f8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆钢，直径 30 mm",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "Q235 圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "两端点简支",
+          "type": "pinned"
+        },
+        {
+          "direction": null,
+          "direction_quote": "方向朝下",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "800 N 的力",
+            "unit": "N",
+            "value": 800
+          },
+          "part": 1,
+          "quote": "x = 300 的节点受 800 N 的力，方向朝下",
+          "type": "force"
+        }
+      ],
+      "name": "BM_STEP_beam",
+      "questions": [
+        "“方向朝下”在零件坐标里是哪个轴的方向（-y 还是 -z）？清单中梁沿 x 轴，无法由“朝下”判断，请指明 -y 或 -z。",
+        "原话未说明做哪种分析（静力 / 模态），按规则暂不写分析步；请确认是否做静力分析。"
+      ]
+    }
+  }
+}

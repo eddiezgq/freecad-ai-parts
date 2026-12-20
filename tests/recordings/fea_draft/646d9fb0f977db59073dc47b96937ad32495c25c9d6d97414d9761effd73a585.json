@@ -1,0 +1,80 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "646d9fb0f977db59073dc47b96937ad32495c25c9d6d97414d9761effd73a585",
+  "response": {
+    "id": "c98d832f-4fe1-43e4-8f64-ed6ab57986f1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345 钢管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "Q345 钢管，外径 60 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 4 kN 的力，方向 -y",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "x = 600 的节点受 4 kN 的力，方向 -y",
+          "type": "force"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 1.5 kN 的力，方向 -z",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "x = 900 的端点受 1.5 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "受 4 kN 的力，方向 -y",
+          "type": "static"
+        }
+      ],
+      "name": "BM-STEP beam",
+      "questions": []
+    }
+  }
+}

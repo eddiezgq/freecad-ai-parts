@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "c993e3a7b2a91f535ee095d9d07af62b7fb9ede4fafceac564ff6c4b9b830f31",
+  "response": {
+    "id": "0688aa71-ac03-4653-b9c5-daa4cbf552ef",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2 mm",
+            "unit": "mm",
+            "value": 2
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "受 150 N 的力",
+            "unit": "N",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "底板 x = 0 那条边固定，立板顶边（z = 50）受 150 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_bracket_static",
+      "questions": [
+        "固定边按 F6（x = 0、y 0…80 的那条边界边）取；若实际是沿 x = 0 的其它边（例如与底板折边 F4 不同的边），请指出。",
+        "“立板顶边（z = 50）”按 F8（z = 50、x = 120、y 0…80 的边）取；若顶边指壳面 F2 上方的整条边，请确认。",
+        "150 N 的力是集中力还是沿顶边均匀分布（线载荷）？清单里顶边长度 80 mm。"
+      ]
+    }
+  }
+}
