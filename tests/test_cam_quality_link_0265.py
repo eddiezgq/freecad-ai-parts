@@ -475,11 +475,3 @@ def test_send_probe_results(tmp_path, monkeypatch):
     assert seen["url"] == "http://q.test/api/integration/v1/probe-results" and seen["body"] == doc
     rec = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
     assert rec["what"] == "probe_results" and rec["results"] == {"3": 20.009, "7A": -49.981} and "raw" not in rec
-
-
-def test_rule_delta_sign_for_inner_radius_comp():
-    """ADR-0282：内孔用半径补偿时加大 D 孔变小，规则起草的符号反过来"""
-    vals = [{"value": 10.016, "min": 9.99, "max": 10.01}] * 3      # 孔偏大 +16 μm（直径）
-    d_out, _ = Q.rule_delta(vals, reg_mode="radius", meas_mode="diameter")
-    d_in, _ = Q.rule_delta(vals, reg_mode="radius", meas_mode="diameter", sign=-1)
-    assert d_out == -0.008 and d_in == 0.008

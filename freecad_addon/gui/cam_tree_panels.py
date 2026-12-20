@@ -440,13 +440,13 @@ class JobPanel:
         return lines
 
     def offset_proposal(self, k: int, tool_no: int, register: str, axis: str, meas_mode: str, delta_mm: float, by: str, *,
-                        characteristic: str = "", reason: str = "", feature: str | None = None, side: str | None = None):
+                        characteristic: str = "", reason: str = "", feature: str | None = None):
         """刀补提议报文与缺项（ADR-0265 65c）：依据 = 这台机床、这个程序、这把刀最近的加工记录；六条检查原样带上。"""
         from analysis.cam import quality_link as Q
 
         if self.result is None:
             raise CO.CamObjError("先“计算并检查”，出了正式程序再推送")
-        ctx = CO.offset_context(self.job, self.result, k, tool_no, register, axis, meas_mode, feature, side)
+        ctx = CO.offset_context(self.job, self.result, k, tool_no, register, axis, meas_mode, feature)
         prop = {"register": register, "axis": axis, "delta_mm": delta_mm, "basis": ctx.pop("basis_ids"), "by": by}
         plan, _, _ = CO.quality_plan(self.job, self.result)
         operation = plan[k]["operation"] if k < len(plan) else ""
@@ -462,7 +462,6 @@ class JobPanel:
     def offset_dialog(self):
         from PySide import QtWidgets
 
-        from analysis.cam import govern as G
         from analysis.cam import quality_link as Q
         from freecad_addon.core import quality_client as C
 
@@ -485,10 +484,6 @@ class JobPanel:
         mmode = QtWidgets.QComboBox()
         mmode.addItem(T("测得值是直径"), "diameter")
         mmode.addItem(T("测得值是半径或单边"), "radius")
-        fside = QtWidgets.QComboBox()                 # ADR-0282：半径补偿的方向看特征是外还是内
-        fside.addItem(T("没选（方向判不了）"), None)
-        fside.addItem(T("外轮廓 / 外圆"), "outer")
-        fside.addItem(T("内孔 / 型腔"), "inner")
         char = QtWidgets.QLineEdit()
         char.setPlaceholderText(T("图纸特性的气泡号"))
         delta = QtWidgets.QDoubleSpinBox()
@@ -509,11 +504,7 @@ class JobPanel:
                 return
             mode = CO.offset_context(self.job, self.result, prog.currentData(), tno.value(), reg.text().strip(),
                                      axis.currentText(), mmode.currentData())["registers"][reg.text().strip()]["mode"]
-            sign, why = G.direction(reg.text().strip(), axis.currentText(), fside.currentData())
-            if sign is None:
-                note.setText(T(why))
-                return
-            d, why = Q.rule_delta(vals.get("values") or [], reg_mode=mode, meas_mode=mmode.currentData(), sign=sign)
+            d, why = Q.rule_delta(vals.get("values") or [], reg_mode=mode, meas_mode=mmode.currentData())
             note.setText(T(why))
             if d is not None:
                 delta.setValue(d)
@@ -521,7 +512,7 @@ class JobPanel:
                 reason.setText(T(why))
 
         draft.clicked.connect(do_draft)
-        for label, w in ((T("程序"), prog), (T("刀号 T"), tno), (T("寄存器"), reg), (T("轴"), axis), (T("测量"), mmode), (T("特征"), fside),
+        for label, w in ((T("程序"), prog), (T("刀号 T"), tno), (T("寄存器"), reg), (T("轴"), axis), (T("测量"), mmode),
                          (T("特性"), char), ("", draft), (T("改动 mm"), delta), (T("理由"), reason), ("", note)):
             form.addRow(label, w)
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
@@ -534,7 +525,7 @@ class JobPanel:
         try:
             doc, miss = self.offset_proposal(prog.currentData(), tno.value(), reg.text().strip(), axis.currentText(),
                                              mmode.currentData(), delta.value(), by, characteristic=char.text().strip(),
-                                             reason=reason.text().strip(), side=fside.currentData())
+                                             reason=reason.text().strip())
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
             return None

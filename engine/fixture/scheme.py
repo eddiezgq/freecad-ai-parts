@@ -352,7 +352,7 @@ def _stops(pool: Mapping, stock: Mapping) -> list[tuple[str, A.Elem]]:
 
 
 def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-                cands: Mapping | None, margin: float) -> Placement:
+                cands: Mapping | None, margin: float, n_straps: int = 2) -> Placement:
     """shaft-V：轴线平放、沿底板 x 孔排；两块 V 形块（族 v_block_side_flange）托同一段外圆；轴向一端可调挡块（库里件）顶端面；
     每块 V 正上方一件自研压板（clamp_strap_heel）压外圆顶。margin：接触点离面边的余量"""
     out = Placement("shaft-V")
@@ -409,7 +409,7 @@ def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: M
                     break
                 za = dims.axis_height(D)
                 res = _shaft_rows(out, geom, m, P0, dax, sl, pb0, pa0, (t0, t1, r), D, k, n, za, vmade.comp, dims, ends, stops,
-                                  plate_json, pl, pool, margin, cache, why)
+                                  plate_json, pl, pool, margin, cache, why, n_straps)
                 if res:
                     out.notes.append(f"V 块槽底按族 R4 试到 {tg:g} mm（轴线离底板 {za:.4g} mm）放下")
                     return out
@@ -418,7 +418,7 @@ def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: M
 
 
 def _shaft_rows(out, geom, m, P0, dax, sl, pb0, pa0, seg, D, k, n, za, vcomp, dims, ends, stops, plate_json, pl, pool,
-                margin, cache, why) -> bool:
+                margin, cache, why, n_straps: int = 2) -> bool:
     t0, t1, _r = seg
     rows = sorted(range(pl.ny), key=lambda j: (abs(pl.hole(0, j)[1]), j))
     for j in rows:
@@ -434,14 +434,14 @@ def _shaft_rows(out, geom, m, P0, dax, sl, pb0, pa0, seg, D, k, n, za, vcomp, di
             if (c1 - dims.L / 2) - (pa0[0] + tmid - half + off[0]) < margin - 1e-9 or (pa0[0] + tmid + half + off[0]) - (c2 + dims.L / 2) < margin - 1e-9:
                 continue
             got = _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, (i1, i1 + n), j, ends, stops,
-                             plate_json, pl, pool, margin, cache, why)
+                             plate_json, pl, pool, margin, cache, why, n_straps)
             if got:
                 return True
     return False
 
 
 def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, cols, j, ends, stops, plate_json, pl, pool,
-               margin, cache, why) -> bool:
+               margin, cache, why, n_straps: int = 2) -> bool:
     Y = pl.hole(0, j)[1]
     pb = A.Box(tuple(pb0.lo[q] + off[q] for q in range(3)), tuple(pb0.hi[q] + off[q] for q in range(3)))
     if pb.lo[2] < -1e-9:
@@ -505,7 +505,14 @@ def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, 
         designed = {}
         sms = []
         ok = True
-        for q, i in enumerate(cols):
+        # 两块 V 正上方各一块；多压板（ADR-0260 S5 第八步）时在两块 V 之间的孔列上均匀再加，压同一段外圆的顶
+        scols = list(cols)
+        if n_straps > len(cols) and cols[1] - cols[0] >= 3:              # 中间至少两列才加得下两块
+            gap = cols[1] - cols[0]
+            extra = n_straps - len(cols)
+            mids = sorted({cols[0] + round(gap * (e + 1) / (extra + 1)) for e in range(extra)} - set(cols))
+            scols += mids
+        for q, i in enumerate(scols):
             x = pl.hole(i, j)[0]
             placed = None
             for side in (1, -1):
@@ -579,7 +586,7 @@ def _radial(poly2d, c) -> tuple[float, float]:
 
 
 def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-               cands: Mapping | None, margin: float, pin_plate: Mapping) -> Placement:
+               cands: Mapping | None, margin: float, pin_plate: Mapping, n_straps: int = 2) -> Placement:
     """disc-H：端面朝下、孔轴线竖直；中心孔插定心销（库里定位销按孔径选，配不上报缺件、按孔配做顶上）；端面三点支承
     （库里支承钉落不到端面上时做成自研定位板上的支承垫，同 realpins）；顶面两点自研压板（clamp_strap_heel）。
     pin_plate：{margin_mm, gap_mm, engage_ratio, engage_max_mm}（auto/settings.json 的 pin_plate，示意值、问渠设计值）"""
@@ -735,10 +742,11 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
         cols = sorted(range(pl.nx - 1), key=lambda i: (abs(pl.hole(i, 0)[0] + pl.px / 2), i))
         for j in rows:
             for i in cols:
-                X, Y = pl.hole(i, j)[0] + pl.px / 2, pl.hole(i, j)[1]     # 圆心在两孔中间：两边压板螺钉离压紧点一样远
+                # 两块压板：圆心在两孔中间，两边压板螺钉离压紧点一样远；四块：圆心落在孔上，四个方向都沿孔网
+                X, Y = pl.hole(i, j)[0] + (pl.px / 2 if n_straps == 2 else 0.0), pl.hole(i, j)[1]
                 off = (X - pa[0], Y - pa[1], zb - zd)
                 got = _disc_try(out, geom, m, off, hole, (X, Y), zb, tb, pads, rp, zp + zb, R, dh, pin_lib, pin_h, engage,
-                                plate_json, pl, pool, pb0, mg, (i, j), cache, why)
+                                plate_json, pl, pool, pb0, mg, (i, j), cache, why, n_straps)
                 if got:
                     out.notes.append(press_txt)
                     out.notes.append(f"支承：端面环带 r {ri:.4g}–{ro:.4g}，三点在 r = {rs:.4g} 上 120° 均分；端面离底板 {zb:g} mm"
@@ -784,7 +792,7 @@ def _non_revolved_above(geom: Mapping, m, hole: Mapping, z0: float) -> list[str]
 
 
 def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, pin_h, engage, plate_json, pl, pool, pb0, mg,
-              cell, cache, why) -> bool:
+              cell, cache, why, n_straps: int = 2) -> bool:
     X, Y = c
     pb = A.Box(tuple(pb0.lo[q] + off[q] for q in range(3)), tuple(pb0.hi[q] + off[q] for q in range(3)))
     part = _part_boxes(slabs(geom, hole["axis_point"], hole["axis_dir"]), m, off, hole["axis_point"], hole["axis_dir"], pb)
@@ -822,25 +830,36 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
         why.append("定位板或定心销和零件相碰、伸出底板")
         return False
     straps, sms = [], []
-    for q, sgn in enumerate((-1, 1)):                     # 左边压板鼻端朝 +x，右边朝 −x
-        px = X + sgn * rp
+    # 两块：左右（鼻端朝 ±x）；四块（ADR-0260 S5 第八步，圆心落在底板孔上）：再加前后（鼻端朝 ±y）
+    dirs = [(0, -1), (0, 1)] + ([(1, -1), (1, 1)] if n_straps == 4 else [])
+    for q, (k, sgn) in enumerate(dirs):
+        pc = (X + sgn * rp, Y, zp) if k == 0 else (X, Y + sgn * rp, zp)
         placed = None
         for n in range(BOLT_ROWS_TRY):
-            ib = cell[0] - n if sgn < 0 else cell[0] + 1 + n
-            if not 0 <= ib < pl.nx:
+            if k == 0:
+                if n_straps == 4:                         # 圆心在孔上：两边对称各从下一个孔起
+                    ib = cell[0] + sgn * (n + 1)
+                else:
+                    ib = cell[0] - n if sgn < 0 else cell[0] + 1 + n
+                bc = (ib, cell[1])
+            else:
+                bc = (cell[0], cell[1] + sgn * (n + 1))
+            if not (0 <= bc[0] < pl.nx and 0 <= bc[1] < pl.ny):
                 break
-            dist = abs(pl.hole(ib, cell[1])[0] - px)
-            if (pl.hole(ib, cell[1])[0] - X) * sgn <= rp:
+            hp = pl.hole(*bc)
+            if (hp[k] - (X, Y)[k]) * sgn <= rp:
                 continue
-            got, w_ = _strap(f"压板{q + 1}", f"压板{q + 1}", plate_json, pl, pool, (ib, cell[1]), (-sgn, 0.0, 0.0), zp, dist, cache)
+            dist = abs(hp[k] - pc[k])
+            u = (-sgn, 0.0, 0.0) if k == 0 else (0.0, -sgn, 0.0)
+            got, w_ = _strap(f"压板{q + 1}", f"压板{q + 1}", plate_json, pl, pool, bc, u, zp, dist, cache)
             if got is None:
                 why.append(f"压板{q + 1}：{w_}")
                 continue
             ps, sm = got
             if _clash_pairs([*pieces, *[x for s in straps for x in s], *ps], part, pl):
-                why.append(f"压板{q + 1}（螺钉在孔 {(ib, cell[1])}）和别的件或零件相碰")
+                why.append(f"压板{q + 1}（螺钉在孔 {bc}）和别的件或零件相碰")
                 continue
-            placed = (ps, sm, (px, Y, zp))
+            placed = (ps, sm, pc)
             break
         if placed is None:
             return False
@@ -1027,14 +1046,15 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
-        cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None) -> tuple[Placement, M.Locating | None]:
+        cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2
+        ) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
     见 hold_f3），不给就“夹得住”照旧判不了"""
 
     if family_id == "shaft-V":
-        p = place_shaft(geom, rec, plates, comps, stock, cands, margin)
+        p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps)
     elif family_id == "disc-H":
-        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate)
+        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps)
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES}）")
     if p.ok:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

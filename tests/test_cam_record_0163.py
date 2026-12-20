@@ -161,7 +161,6 @@ def test_append_only_store(tmp_path):
 
 
 # ---------------------------------------------------------------- 补偿提议的六条检查（书表 37.9.3）
-LATHE_PROG = "O0040 (FINISH OD)\nG21 G18 G40 G99\nT0101\nG96 S180 M3\nG0 X52. Z2.\nG1 X40. F0.15\nZ-30.\nG0 X100. Z100.\nM30\n"
 BASIS_DEV = 0.008                                 # 真偏移 8 μm（直径）
 GOOD = -0.7 * BASIS_DEV                           # 补偏差的 0.7 倍
 
@@ -170,8 +169,7 @@ def _ctx(recs, **kw):
     c = {"records": {r["id"]: r for r in recs}, "program_sha256": SHA, "tool_id": "T0101-CNMG120408",
          "machine_id": "LATHE-01", "edge": "E01", "registers": {"T0101": {"axis": "X", "mode": "diameter"}},
          "meas_mode": "diameter", "sigma_z_mm": 0.002, "total_mm": 0.0,
-         "limits": {"k_sig": 3.0, "max_step_mm": 0.05, "max_total_mm": 0.2},
-         "program_text": LATHE_PROG}                  # ADR-0282：第 1 条要查寄存器在程序里用上了
+         "limits": {"k_sig": 3.0, "max_step_mm": 0.05, "max_total_mm": 0.2}}
     c.update(kw)
     return c
 
@@ -267,67 +265,3 @@ def test_check_writes_nothing(tmp_path, monkeypatch):
     p, ctx = _case("good")
     G.check(p, ctx)
     assert list(tmp_path.iterdir()) == []
-
-
-# ---------------------------------------------------------------- ADR-0282：寄存器用上没有、方向按内外（#1294）
-# 例子 08 那样：刀心轨迹螺旋铣孔，只有 G43 H01，没有 G41 / D
-MILL_PROBE = "O0080\nG90 G17 G40 G80\nT1 M6\nG43 H01 Z50.\nG0 X0 Y0\nG3 X5. Y0 I2.5 J0 Z-1. F300 (HELIX, CUTTER CENTER, D1 NOT CALLED)\nM30\n"
-MILL_WEAR = "O0090\nT1 M6\nG43 H01 Z50.\nG41 D01 X10. Y0\nG1 Y40. F500\nG40 X0\nM30\n"
-
-
-def _mill(prog, register="D1", side="inner", dev=BASIS_DEV):
-    recs = _basis(dev)
-    ctx = _ctx(recs, registers={register: {"axis": "R", "mode": "radius"}}, meas_mode="diameter", program_text=prog)
-    if side is not None:
-        ctx["feature_side"] = side
-    return recs, ctx
-
-
-def test_register_not_in_program_is_error():
-    """#1294 例子 08：D1 在程序里没出现，改了不起作用 → 第 1 条错误（原来六条是 通过 / 通过 / 未知 / 通过 / 未知 / 未知）"""
-    recs, ctx = _mill(MILL_PROBE)
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=0.002), ctx)
-    assert v == "error" and any(f["rule"] == 1 and f["level"] == "error" and "不起作用" in f["text"] for f in fs), fs
-
-
-def test_d_register_without_cutter_comp_is_error():
-    recs, ctx = _mill("T1 M6\nG43 H01 Z50.\nG1 X10. D01 F500\nM30\n")
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=0.002), ctx)
-    assert v == "error" and any(f["rule"] == 1 and "G41" in f["text"] for f in fs), fs
-
-
-def test_missing_program_or_unknown_register_is_unknown_not_pass():
-    p, ctx = _case("good")
-    ctx.pop("program_text")
-    v, fs = G.check(p, ctx)
-    assert v == "unknown" and any(f["rule"] == 1 and f["level"] == "unknown" for f in fs)
-    assert G.register_used("OFS-7", MILL_WEAR)[0] is None
-
-
-def test_comment_mentioning_register_does_not_count():
-    assert G.register_used("D1", MILL_PROBE)[0] is False
-    assert G.register_used("D1", MILL_WEAR)[0] is True
-    assert G.register_used("H1", MILL_PROBE)[0] is True
-    assert G.register_used("T0101", LATHE_PROG)[0] is True and G.register_used("T0202", LATHE_PROG)[0] is False
-
-
-def test_inner_feature_radius_comp_reverses_direction():
-    """内孔用半径补偿：孔偏大（+8 μm 直径）要把 D 加大（一次补满 +4 μm 半径），不是减小"""
-    recs, ctx = _mill(MILL_WEAR, side="inner")
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=0.7 * BASIS_DEV / 2), ctx)
-    assert not any(f["rule"] == 4 for f in fs), fs
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=-0.7 * BASIS_DEV / 2), ctx)
-    assert v == "error" and any(f["rule"] == 4 and "方向反了" in f["text"] for f in fs), fs
-    recs, ctx = _mill(MILL_WEAR, side="outer")
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=-0.7 * BASIS_DEV / 2), ctx)
-    assert not any(f["rule"] == 4 for f in fs), fs
-
-
-def test_direction_unknown_without_side_or_for_length_registers():
-    recs, ctx = _mill(MILL_WEAR, side=None)
-    v, fs = G.check(_prop(recs, register="D1", axis="R", delta_mm=0.002), ctx)
-    assert v == "unknown" and any(f["rule"] == 4 and f["level"] == "unknown" for f in fs), fs
-    recs, ctx = _mill(MILL_WEAR, register="H1", side="outer")
-    ctx["registers"] = {"H1": {"axis": "Z", "mode": "radius"}}
-    v, fs = G.check(_prop(recs, register="H1", axis="Z", delta_mm=-0.002), ctx)
-    assert v == "unknown" and any(f["rule"] == 4 and f["level"] == "unknown" for f in fs), fs

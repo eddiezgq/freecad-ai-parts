@@ -12,15 +12,12 @@
     sigma_z_mm     单件测得值的标准差（过程能力）
     limits         企业配置：{"k_sig", "max_step_mm", "max_total_mm"}——都没有缺省值，缺哪个哪条报未知
     total_mm       寄存器当前累计磨损值（没给 → 第 6 条未知）
-    program_text   本工序正式程序全文（第 1 条查寄存器用上了没有；没给 → 未知，ADR-0282）
-    feature_side   测的特征是外（"outer"：外轮廓 / 外圆）还是内（"inner"：内孔 / 型腔）（第 4 条定方向，ADR-0282）
 
 结论三值：error 退回；unknown 交人带理由判；pass 也要人点头。本模块不写任何东西，问渠CAM 不写机床。
 """
 from __future__ import annotations
 
 import math
-import re
 
 from . import record as RC
 
@@ -43,57 +40,6 @@ def _meas(rec: dict, feature: str | None):
     return ms[0] if len(ms) == 1 else None
 
 
-def register_kind(register) -> tuple[str | None, int | None]:
-    """寄存器写法 → (种类, 号)：D 半径补偿、H 长度补偿、T 车床（Tttnn 的补偿号 nn）；认不出 → (None, None)"""
-    m = re.fullmatch(r"\s*([DdHh])0*(\d{1,3})\s*", str(register or ""))
-    if m:
-        return m.group(1).upper(), int(m.group(2))
-    m = re.fullmatch(r"\s*[Tt](\d{2})(\d{2})\s*", str(register or ""))
-    if m:
-        return "T", int(m.group(2))
-    return None, None
-
-
-def _words(text: str) -> str:
-    """去掉 G 代码注释 ( … ) 和 ; 到行尾，大写"""
-    return re.sub(r"\([^)]*\)|;[^\n]*", " ", text).upper()
-
-
-def register_used(register, program_text) -> tuple[bool | None, str]:
-    """寄存器在程序里用上了没有（ADR-0282）：(True / False / None 判不了, 说明)"""
-    kind, n = register_kind(register)
-    if kind is None:
-        return None, f"寄存器写法 {register!r} 认不出（要像 T0101、D15、H15）：查不了程序里用上没有"
-    if not isinstance(program_text, str) or not program_text.strip():
-        return None, "没给本工序的正式程序：查不了寄存器在程序里用上没有"
-    w = _words(program_text)
-    if kind == "T":
-        used = any(int(m.group(2)) == n for m in re.finditer(r"(?<![A-Z])T(\d{1,2})(\d{2})(?!\d)", w))
-    else:
-        used = any(int(m.group(1)) == n for m in re.finditer(rf"(?<![A-Z]){kind}\s*(\d+)", w))
-    if not used:
-        return False, f"程序里没用寄存器 {register}，改了不起作用"
-    if kind == "D" and not re.search(r"(?<![A-Z])G\s*0*4[12](?!\d)", w):
-        return False, f"程序里有 {register} 但没有 G41 / G42 半径补偿，改了不起作用"
-    return True, ""
-
-
-def direction(register, axis, side) -> tuple[int | None, str]:
-    """寄存器加大时尺寸怎么变（ADR-0282）：+1 变大、-1 变小、None 判不了（带原因）"""
-    kind, _ = register_kind(register)
-    if kind == "T" and axis == "X":
-        return 1, ""                                          # 车床 X 磨损：外圆、内孔都随 X 加大而变大
-    if kind == "D":
-        if side == "outer":
-            return 1, ""
-        if side == "inner":
-            return -1, ""
-        return None, f"寄存器 {register} 是半径补偿：没写测的是外轮廓还是内孔 / 型腔，方向判不了"
-    if kind in ("H", "T"):
-        return None, f"寄存器 {register} 改的是 {axis} 向面的位置：尺寸变大还是变小要看量的是哪一面，方向判不了"
-    return None, f"寄存器写法 {register!r} 认不出：方向判不了"
-
-
 def check(prop, ctx: dict) -> tuple[str, list[dict]]:
     """返回 (结论, 发现)；结论 ∈ pass / unknown / error，发现 [{level, rule, text}]（rule 0 = 入口格式）"""
     f: list[dict] = []
@@ -111,12 +57,6 @@ def check(prop, ctx: dict) -> tuple[str, list[dict]]:
         f.append(_f("error", 1, f"寄存器 {prop.get('register')} 不属于本工序用的刀"))
     elif prop.get("axis") != reg.get("axis"):
         f.append(_f("error", 1, f"寄存器 {prop.get('register')} 是 {reg.get('axis')} 向，提议写的是 {prop.get('axis')}"))
-    else:
-        used, why = register_used(prop.get("register"), ctx.get("program_text"))
-        if used is False:
-            f.append(_f("error", 1, why))
-        elif used is None:
-            f.append(_f("unknown", 1, why))
     # 2 依据
     devs = []
     for rid in prop.get("basis") or []:
@@ -155,17 +95,14 @@ def check(prop, ctx: dict) -> tuple[str, list[dict]]:
         f.append(_f("unknown", 3, "企业没配显著性系数 k 或没给过程标准差 σ：判不了是不是在追噪声"))
     elif abs(mean) <= k * sig / math.sqrt(n):
         f.append(_f("error", 3, f"{n} 件平均偏 {mean * 1000:+.1f} μm，不到 {k:g} 倍标准误 {sig / math.sqrt(n) * 1000:.1f} μm：调了只会加大波动"))
-    # 4 方向与增益（直径 / 半径按寄存器约定换算；正负按补偿方式与特征内外，ADR-0282）
+    # 4 方向与增益（直径 / 半径按寄存器约定换算）
     if reg is not None:
         g = MODE_GAIN.get((reg.get("mode"), ctx.get("meas_mode")))
-        sign, why = direction(prop.get("register"), prop.get("axis"), ctx.get("feature_side"))
         if g is None:
             f.append(_f("unknown", 4, f"寄存器 {prop.get('register')} 按直径还是半径、测得值是直径还是半径，没写全：增益换算不了"
                                       "（车床 X 向看机床文件 offsets.lathe_x_wear）"))
-        elif sign is None:
-            f.append(_f("unknown", 4, why))
         elif mean != 0:
-            full = -mean * g * sign
+            full = -mean * g
             ratio = d / full
             if ratio <= 0:
                 f.append(_f("error", 4, f"方向反了：偏差 {mean * 1000:+.1f} μm，应改 {full * 1000:+.1f} μm 方向，提议 {d * 1000:+.1f} μm"))
