@@ -154,6 +154,8 @@ class JobProxy:
         _add(obj, "App::PropertyString", "StationPitch", "铣：相邻工位的零点间距“X, Y”mm（整机仿真按它放各工位的夹具和毛坯）", "")
         _add(obj, "App::PropertyFloat", "StockAllow", "车：铸锻件毛坯的均匀余量 mm（0 = 棒料；大于 0 时毛坯按零件外形放大这么多，粗车改仿形车，ADR-0239）", 0.0)
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
+        _add(obj, "App::PropertyFloat", "StockSide", "铣：毛坯四周余量——毛坯比零件包围盒 X、Y 每边大 mm（大于 0 时外轮廓按余量自动分圈，ADR-0284）", 0.0)
+        _add(obj, "App::PropertyFloat", "StockBottom", "铣：毛坯底面余量——毛坯底面低于零件底面 mm（翻面装夹再铣，ADR-0284）", 0.0)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
         _add(obj, "App::PropertyInteger", "BatchParts", "刀具寿命：这一批的件数（0 = 不核对寿命；大于 0 时按刀具库写的寿命算一刃做几件、这批要备几刃，ADR-0251）", 0)
@@ -335,6 +337,9 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "LinkStayDown", "连接：不抬刀最大距离（mm，0 = 都抬刀；只在料已铣掉的地方平移）", 0.0)
         _add(obj, "App::PropertyString", "LinkRetract", "连接：抬刀方式（full = 回安全高度，minimum = 只抬到料面上方安全距离）", "full")
         _add(obj, "App::PropertyFloat", "LinkLeadR", "连接：外轮廓切入切出圆弧半径（mm，0 = 刀具半径）", 0.0)
+        _add(obj, "App::PropertyBool", "OpenEdges", "型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）", True)
+        _add(obj, "App::PropertyFloat", "FinishWall", "型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）", 0.0)
+        _add(obj, "App::PropertyFloat", "FinishFloor", "型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -921,6 +926,10 @@ def _mill_spec(job, op):
         lk = link_spec(op)
         if lk:
             spec["link"] = lk
+    if op.OpKind in ("pocket", "rest") and not bool(getattr(op, "OpenEdges", True)):   # 开放边不铣出去（ADR-0277）
+        spec["open_edges"] = False
+    if op.OpKind == "pocket" and float(getattr(op, "FinishWall", 0.0) or 0.0) > 0 and float(getattr(op, "FinishFloor", 0.0) or 0.0) > 0:
+        spec["finish"] = {"wall_mm": float(op.FinishWall), "floor_mm": float(op.FinishFloor)}   # 底面、侧壁分开精修（ADR-0283）
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
         rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
         if rd <= 0:
@@ -1037,7 +1046,7 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR")
+LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
 
@@ -1224,7 +1233,7 @@ def _vise_floor(job, setup) -> float | None:
     if job.Kind != "mill" or (setup is not None and getattr(setup, "Frame", "")):
         return None
     nums = [float(x) for x in (job.Fixture or "").replace("，", ",").split(",") if x.strip()]
-    st = _js(job, "PartData", {}).get("stock")
+    st = mill_stock(job)
     if not nums or not st:
         return None
     return float(S.vise_jaws(st, nums[0])[0]["box_mm"][5]) + VISE_CLEAR_MM
@@ -1237,6 +1246,16 @@ def _mill_heights(op) -> dict:
                              ("Clearance", "safe_h", MILL_FC_KINDS), ("Retract", "clear_h", MILL_FC_KINDS)):
         v = float(getattr(op, prop, 0.0) or 0.0)
         if v > 0 and op.OpKind in kinds:
+            out[key] = v
+    return out
+
+
+def _stock_offsets(job) -> dict:
+    """毛坯四周、底面余量（ADR-0284）→ cam_fc.program 的参数；都是 0 时不传（与原来完全一样）"""
+    out = {}
+    for prop, key in (("StockSide", "stock_side"), ("StockBottom", "stock_bottom")):
+        v = float(getattr(job, prop, 0.0) or 0.0)
+        if v > 0:
             out[key] = v
     return out
 
@@ -1261,14 +1280,16 @@ def regenerate_mill(op) -> None:
           or (op.OpKind == "rest" and rest2d_source(op).get("rest_source") == "stock") else {})
     if fr:                                        # 倾斜面（ADR-0106 C2a）：零件转到平面坐标里算刀路，平面 Z0 取零件沿法向的最高处
         shape = plane_shape(job, fr)
-        prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr), **r5)
+        prog, _stock = cam_fc.program(shape, specs, stock_top=plane_stock_top(job, fr), stock_box=plane_stock(job, fr),
+                                      **_stock_offsets(job), **r5)
         top = cam_fc.exact_bbox(shape).ZMax
         from analysis.cam import tilt
 
         origin = tilt.to_work(fr, [0.0, 0.0, top])
         op.Frame = json.dumps({"origin": [float(v) for v in origin], "x": fr.get("x"), "z": fr["z"]})
     else:
-        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=float(getattr(job, "StockTop", 0.0)), **r5)
+        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=float(getattr(job, "StockTop", 0.0)),
+                                      **_stock_offsets(job), **r5)
         if getattr(op, "Frame", ""):
             op.Frame = ""
     o = prog["ops"][-1]
@@ -1279,9 +1300,21 @@ def regenerate_mill(op) -> None:
         op.Reason = (op.Reason or "") + "；" + hold
 
 
-def stock_work(job):
-    """作业的毛坯（工件坐标的长方体：底面在零件底面，顶面高出零件 StockTop，同整机仿真的毛坯）→ (lo, hi)；没有毛坯数据为 None"""
+def mill_stock(job) -> dict | None:
+    """铣削毛坯（ADR-0284）：零件包围盒四周放大 StockSide、底面低 StockBottom →
+    {"box": [x0, y0, x1, y1], "height": 零件顶面以下的高度, …}（不含顶面余量 StockTop，同 PartData）；没有毛坯数据为 None"""
     st = _js(job, "PartData", {}).get("stock")
+    if not st:
+        return None
+    s = float(getattr(job, "StockSide", 0.0) or 0.0)
+    b = float(getattr(job, "StockBottom", 0.0) or 0.0)
+    x0, y0, x1, y1 = (float(v) for v in st["box"])
+    return {**st, "box": [x0 - s, y0 - s, x1 + s, y1 + s], "height": float(st["height"]) + b}
+
+
+def stock_work(job):
+    """作业的毛坯（工件坐标的长方体：四周、底面按余量放大，顶面高出零件 StockTop，同整机仿真的毛坯）→ (lo, hi)；没有毛坯数据为 None"""
+    st = mill_stock(job)
     if not st:
         return None
     top = float(getattr(job, "StockTop", 0.0))
@@ -1351,8 +1384,7 @@ def plane_stock(job, fr) -> dict:
     """作业的毛坯（工件坐标的长方体，顶面高出零件 StockTop）→ 平面坐标里斜放的长方体：{"extent", "corner", "rotation"}（FreeCAD 模型坐标同平面坐标）"""
     from analysis.cam import tilt
 
-    d = _js(job, "PartData", {})
-    st = d["stock"]
+    st = mill_stock(job)
     top = float(getattr(job, "StockTop", 0.0))
     x0, y0, x1, y1 = st["box"]
     corner_w = [x0, y0, top - float(st["height"])]
@@ -2987,7 +3019,9 @@ def draft(job, client=None, note: str = "") -> dict:
     from analysis.cam import machines
     from freecad_addon.fc import cam_doc
 
-    flags = {"face": float(getattr(job, "StockTop", 0.0)) > 0, "pocket": True, "profile": False, "drill": True, "holes": True,
+    flags = {"face": float(getattr(job, "StockTop", 0.0)) > 0, "pocket": True,
+             "profile": float(getattr(job, "StockSide", 0.0) or 0.0) > 0,     # 毛坯四周有余量才铣外轮廓（ADR-0284）
+             "drill": True, "holes": True,
              "chamfer": True}
     tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0209）
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
@@ -3368,7 +3402,7 @@ def _ms(job, tool_rows) -> dict:
     if job.Kind == "mill":
         ms["work_offset_mm"] = [0.0, 0.0, float(job.WorkOffsetZ)]
         if nums:
-            ms["fixtures"] = S.vise_jaws(_js(job, "PartData", {})["stock"], nums[0],      # 夹持, 垫铁高, 钳体高（ADR-0178）
+            ms["fixtures"] = S.vise_jaws(mill_stock(job), nums[0],      # 夹持, 垫铁高, 钳体高（ADR-0178）
                                          parallel_h=nums[1] if len(nums) > 1 else None, body_h=nums[2] if len(nums) > 2 else None)
     return ms
 
@@ -3438,7 +3472,8 @@ def build_setup(job) -> dict:
                              **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
                              **({"engrave": True} if o.OpKind == "engrave" else {})})
         st = float(getattr(job, "StockTop", 0.0))
-        stock = {**d["stock"], "top": st, "height": float(d["stock"]["height"]) + st}
+        ms_ = mill_stock(job)
+        stock = {**ms_, "top": st, "height": float(ms_["height"]) + st}
         setup = {"mode": "program", "machine": job.Machine, "item": job.Item, "stock": stock,
                  "program": {"number": 6001, "title": f"{job.Item} 铣削", "ops": prog_ops, "generator": "FreeCAD CAM"},
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
@@ -3659,10 +3694,11 @@ def tool_ids(job) -> dict[str, str]:
 
 
 def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis: str, meas_mode: str,
-                   feature: str | None = None) -> dict:
+                   feature: str | None = None, side: str | None = None) -> dict:
     """刀补提议的检查上下文（govern.check，ADR-0163 第 6 节）：第 k 个程序、T 号 tool_no。
     依据是企业目录里这台机床的加工记录（cam-record/1）；刃口取这把刀最近一条记录的刃口。
-    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。"""
+    企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。
+    程序全文给第 1 条查寄存器用上没有；side（outer / inner）给第 4 条定方向，没选就不填（ADR-0282）。"""
     from analysis.cam import fixture as FX
     from analysis.cam import machines, postproc
     from analysis.cam import record as RC
@@ -3681,4 +3717,5 @@ def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis:
     return {"records": {r["id"]: r for r in recs}, "program_sha256": postproc.program_sha256(rel.get("text") or ""),
             "tool_id": tid, "machine_id": job.Machine, "edge": RC.get(mine[-1], "tool.edge") if mine else None,
             "registers": {register: {"axis": axis, "mode": mode}}, "meas_mode": meas_mode, "feature": feature,
+            "program_text": rel.get("text") or None, **({"feature_side": side} if side in ("outer", "inner") else {}),
             "basis_ids": [r["id"] for r in mine if RC.get(r, "program.sha256") == postproc.program_sha256(rel.get("text") or "")][-10:]}

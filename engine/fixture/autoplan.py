@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 
 from engine.fixture import topology as T
@@ -87,6 +88,26 @@ def _pull_holes(geom: Mapping, feats: Mapping[str, Mapping], plane: Mapping, can
         if any(j in pf for i in f["faces"] for j, _ in nb[i]):
             out.append(f["id"])
     return sorted(out, key=lambda h: (len(h), h))
+
+
+def _width(geom: Mapping, plane: Mapping) -> float | None:
+    """载荷面宽（ADR-0260 S2a 表第 3 版，切宽上限）：平面组各面外轮廓投到面内，外接矩形的短边；没有外轮廓返回 None"""
+    n = plane["normal"]
+    k = max(range(3), key=lambda i: abs(n[i]))
+    u = [0.0, 0.0, 0.0]
+    u[(k + 1) % 3] = 1.0
+    a = (n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0])
+    na = math.sqrt(sum(x * x for x in a))
+    a = tuple(x / na for x in a)
+    b = (n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0])
+    if any("outline" not in geom["faces"][i] for i in plane["faces"]):
+        return None                                       # 有面没有外轮廓：面宽会偏小（不安全），按不知道处理
+    pts = [q for i in plane["faces"] for q in geom["faces"][i]["outline"]]
+    if not pts:
+        return None
+    pa = [sum(q[j] * a[j] for j in range(3)) for q in pts]
+    pb = [sum(q[j] * b[j] for j in range(3)) for q in pts]
+    return round(min(max(pa) - min(pa), max(pb) - min(pb)), 6)
 
 
 def _top_load(feats: Mapping[str, Mapping], plane: Mapping, geom: Mapping) -> Mapping | None:
@@ -179,4 +200,5 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
     setup = {"id": "AUTO", "locating": loc, "clamping": clamp, "steps": [],
              "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"}
     return {"ok": True, "mode": mode, "candidate": c, "setup": setup, "feats": out_feats, "why": why,
-            "load_faces": sorted(load["faces"]) if load is not None else []}
+            "load_faces": sorted(load["faces"]) if load is not None else [],
+            "load_width_mm": _width(geom, load) if load is not None else None}
