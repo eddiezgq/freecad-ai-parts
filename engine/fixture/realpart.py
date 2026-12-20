@@ -83,6 +83,7 @@ class Job:
     pin_plate: Mapping | None = None                # 一面两销定位板的设计数（ADR-0218 S9）：margin_mm、gap_mm、engage_mm
     aux_push: tuple | None = None                   # 辅助支承各点推零件的方向（零件坐标，按工序数据的点序；ADR-0218 S9）
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
+    strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
 
 
 @dataclass(frozen=True)
@@ -156,6 +157,7 @@ class Result:
     cases: tuple = ()                                                # F3 用的载荷工况（底板坐标；ADR-0218 S8 变形取最不利那一个）
     fill: bool = False                                               # 给了工况数据（ADR-0218 S7）：能下结论的都下
     force_gap: float | None = None                                   # 夹不住时夹紧力要放大到几倍（ADR-0260 S5 第七步自动加点用）
+    clamp_n_used: int | None = None                                  # 第七步自动加点后采用的点数（第十步按它重拼；没加点 None）
     hints: list[str] = field(default_factory=list)                   # 夹不住时反算要多大夹紧力（ADR-0218 S7，供人迭代）
     deform_why: str = ""                                             # 变形可接受判不了的具体原因（ADR-0218 S9）
     shown: list[tuple[str, A.Box]] = field(default_factory=list)     # 不是元件柱的自研件包络（底板坐标，显示用；ADR-0218 S9 定位板、销）
@@ -814,7 +816,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     sub_st.findings.append(Finding(UNKNOWN, f"{nd.zone}：压紧点离底板面 {nd.height_mm:.4g} mm，压板螺栓离压紧点至少 "
                                                             + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
                 pz = replace(fixed, zones=zs)
-                p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st)
+                p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st, job.strap_force_n)
                 a2 = A.search(one_plate, p2) if p2 is not None else None
                 if a2 is not None and a2.status == "ok":
                     if k:

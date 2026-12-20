@@ -144,8 +144,36 @@ def more_clamps(res, rounds: list, rerun):
             break
         if s_ is not None and (best_s is None or s_ > best_s):
             best, best_s, best_n = nxt, s_, m
+    best.clamp_n_used = best_n                            # 第十步按这个点数重拼
     best.notes.append("力不够自动加压紧点（ADR-0260 S5 第七步）：" + "；".join(
         f"{k} 点 s* {'—' if v is None else f'{v:.3g}'}{'（' + t + '）' if t else ''}" for k, v, t in rounds) + f"；采用 {best_n} 点")
+    return best
+
+
+def _strap_forces(res) -> list[float]:
+    """所用自研压板压在零件上的力下限（族 clamp_strap_heel 的 strap_clamp_force）"""
+    bom = getattr(res.assembly, "bom", None) or {}
+    return [c.value for cid, sm in res.designed if (not bom or bom.get(cid)) and getattr(sm, "checks", None)
+            for c in sm.checks if c.id == "strap_clamp_force" and c.value is not None]
+
+
+def stronger_straps(res, rerun):
+    """力差一点时自研压板加长后端（ADR-0260 S5 第十步）：第七步后 F3 仍不通过、有反算倍数 a、用了自研压板的，
+    给夹紧力下限 a·Fmax（Fmax 为所用自研压板力下限的最大值）重拼一次，族 R4 自己数后端第几个孔；
+    F3 以外不出现新的不通过、s* 变大才用"""
+    a, fs, s0 = res.force_gap, _strap_forces(res), _s_star(res)
+    if _f3_pass(res) or a is None or not fs or s0 is None:
+        return res
+    need = math.ceil(a * max(fs))
+    nxt = rerun(float(need))
+    s1 = _s_star(nxt)
+    ok = s1 is not None and s1 > s0 and _other_fails(nxt) <= _other_fails(res)
+    why = "" if ok else ("（别的项出现新的不通过，不用）" if s1 is not None and s1 > s0 else "（没变好，不用）")
+    if ok:                                               # 重跑出来的结果不带第七步的说明，搬过去
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    best.notes.append(f"力差一点，自研压板按夹紧力下限 {need} N（{a:.3g} × {max(fs):.4g} N）加长后端重拼（ADR-0260 S5 第十步）："
+                      f"s* {s0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
     return best
 
 
@@ -194,6 +222,11 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
         rounds = [(rj.clamp_count, _s_star(res), "")]
         res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
             geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
+        if more and design:
+            n_used = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
+            res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
+                cond=cond, design=design))
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])

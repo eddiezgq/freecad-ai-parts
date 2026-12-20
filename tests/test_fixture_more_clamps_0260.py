@@ -82,3 +82,38 @@ def test_support_home_face_falls_back_to_nearest_0260_s5_step9():
     assert RP._home((100.0, 470.0, 0.0), [a, b]) == "B"
     assert RP._home((100.0, 484.0 + 1e-7, 0.0), [a, b]) == "B"
     assert RP._home((10.0, 10.0, 0.0), [a, b]) == "A"
+
+
+def _fake(s, gap=1.02, fails=(), forces=(1000.0,)):
+    from engine.fixture.family import Check
+    f3 = NS(status="fail", findings=[NS(measured=s, message="F3：x", status="fail")])
+    items = {"夹得住": NS(findings=[NS(status="fail", message=m) for m in fails])}
+    sm = NS(checks=tuple(Check("strap_clamp_force", "pass", "x", v) for v in forces))
+    return NS(checks={"F3": f3}, force_gap=gap, designed=[("s1", sm)], assembly=NS(bom={"s1": 4}), items=items, notes=[])
+
+
+def test_stronger_straps_asks_family_for_force_0260_s5_step10():
+    """力差一点时给自研压板夹紧力下限 a·Fmax 重拼（ADR-0260 S5 第十步）：变好才用，出新的不通过不用"""
+    asked = []
+    better = _fake(5.0)
+    out = AU.stronger_straps(_fake(3.87, forces=(900.0, 1000.0)), lambda f: asked.append(f) or better)
+    assert asked == [1020.0] and out is better and "第十步" in out.notes[-1]
+    base = _fake(3.87)
+    assert AU.stronger_straps(base, lambda f: _fake(5.0, fails=("新碰撞",))) is base
+    assert AU.stronger_straps(base, lambda f: _fake(3.0)) is base
+    assert AU.stronger_straps(_fake(3.87, gap=None), lambda f: 1 / 0).notes == []
+
+
+def test_stronger_straps_keeps_notes_and_filters_unused_0260_s5_step10():
+    """采用重拼结果时第七步的说明搬过去；没上清单的自研压板不算 Fmax；F3 已通过不重拼"""
+    from engine.fixture.family import Check
+    base = _fake(3.87)
+    base.notes.append("力不够自动加压紧点（ADR-0260 S5 第七步）：4 点")
+    base.designed.append(("s2", NS(checks=(Check("strap_clamp_force", "pass", "x", 9000.0),))))
+    asked = []
+    out = AU.stronger_straps(base, lambda f: asked.append(f) or _fake(5.0))
+    assert asked == [1020.0]
+    assert any("第七步" in t for t in out.notes) and "第十步" in out.notes[-1]
+    done = _fake(5.0)
+    done.checks["F3"].status = "pass"
+    assert AU.stronger_straps(done, lambda f: 1 / 0) is done and done.notes == []
