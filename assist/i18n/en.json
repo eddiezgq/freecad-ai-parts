@@ -1,4 +1,9 @@
 {
+"共用一组面的几根螺栓，另一侧都要各自选面（如各自的螺纹孔圆柱面）": "Bolts sharing one set of faces must each have their own faces on the other side (e.g. their own tapped-hole cylinder)",
+"螺栓 {} 共用的那组面不是平面（法向互相抵消），定不出孔轴方向": "The shared faces of bolt {} are not planar (normals cancel out); the hole axis direction cannot be determined",
+"螺栓 {} 在共用的面上分不到区域：检查孔的位置": "Bolt {} gets no region on the shared faces: check the hole positions",
+"螺栓 {} 的头部面和螺纹面沿孔轴没有距离：检查选的面": "The head and thread faces of bolt {} have no distance along the hole axis: check the selected faces",
+"螺栓 {} 的头部面和螺纹面都被几根螺栓共用，定不出各自的孔轴：螺纹一侧请选螺纹孔的圆柱面（或每颗螺栓各自的面）": "Both the head and thread faces of bolt {} are shared by several bolts, so each hole axis cannot be determined: on the thread side select the tapped-hole cylinder (or each bolt's own faces)",
 "{} 有主方向变化的节点（非比例），临界面法要扭转疲劳极限，材料库里没有": "{} has nodes whose principal directions change (non-proportional); the critical-plane method needs the torsional fatigue limit, which the material library lacks",
 "{} 有主方向变化的节点（非比例），应变寿命这一版只做比例加载": "{} has nodes whose principal directions change (non-proportional); strain-life handles only proportional loading in this version",
 "{} 缺循环性能数据（σ′f、b、ε′f、c、K′、n′），应变寿命算不了": "{} lacks cyclic properties (σ′f, b, ε′f, c, K′, n′); strain-life cannot be computed",
