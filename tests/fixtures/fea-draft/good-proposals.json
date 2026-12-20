@@ -3001,6 +3001,511 @@
    "questions": [
     "“方向朝外”是零件坐标的哪个方向（±x / ±y / ±z）？"
    ]
+  },
+  "S78-JT-bolts-torque": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "都是 6061-T6"
+    },
+    {
+     "part": 2,
+     "material": "6061-T6",
+     "material_quote": "都是 6061-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 2,
+     "features": [
+      "F22"
+     ],
+     "quote": "壳体 -z 端面固定"
+    },
+    {
+     "type": "bolt",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F17"
+     ],
+     "quote": "端盖用 4 颗 M8、10.9 级螺栓拧在壳体的 4 个螺纹孔里",
+     "size": {
+      "value": 8,
+      "quote": "4 颗 M8"
+     },
+     "count": {
+      "value": 4,
+      "quote": "4 颗 M8"
+     },
+     "property_class": "10.9",
+     "property_class_quote": "10.9 级螺栓",
+     "torque": {
+      "value": 25,
+      "unit": "N·m",
+      "quote": "拧紧力矩 25 N·m"
+     },
+     "torque_coefficient": {
+      "value": 0.2,
+      "quote": "扭矩系数 0.2"
+     }
+    },
+    {
+     "type": "bonded",
+     "part": 1,
+     "features": [
+      "F10"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F20"
+     ],
+     "quote": "端盖 -z 面和壳体 +z 面绑定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "quote": "端盖 +z 面上受 3 kN 的力，方向 +z",
+     "magnitude": {
+      "value": 3,
+      "unit": "kN",
+      "quote": "受 3 kN 的力"
+     },
+     "direction": "+z",
+     "direction_quote": "方向 +z"
+    }
+   ],
+   "questions": []
+  },
+  "S79-JT-bolts-no-K": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "6061-T6",
+     "material_quote": "材料都是 6061-T6"
+    },
+    {
+     "part": 2,
+     "material": "6061-T6",
+     "material_quote": "材料都是 6061-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 2,
+     "features": [
+      "F22"
+     ],
+     "quote": "壳体 -z 端面固定"
+    },
+    {
+     "type": "bolt",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F17"
+     ],
+     "quote": "端盖用 4 颗 M8 的 12.9 级螺栓固定在壳体上",
+     "size": {
+      "value": 8,
+      "quote": "4 颗 M8"
+     },
+     "count": {
+      "value": 4,
+      "quote": "4 颗 M8"
+     },
+     "property_class": "12.9",
+     "property_class_quote": "12.9 级螺栓",
+     "torque": {
+      "value": 30,
+      "unit": "N·m",
+      "quote": "拧紧力矩 30 N·m"
+     },
+     "torque_coefficient": null
+    },
+    {
+     "type": "bonded",
+     "part": 1,
+     "features": [
+      "F10"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F20"
+     ],
+     "quote": "端盖底面与壳体顶面绑定"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "quote": "端盖 +z 面受 2 kN 的力，方向 +z",
+     "magnitude": {
+      "value": 2,
+      "unit": "kN",
+      "quote": "受 2 kN 的力"
+     },
+     "direction": "+z",
+     "direction_quote": "方向 +z"
+    }
+   ],
+   "questions": [
+    "拧紧力矩换算预紧力要扭矩系数 K，是多少？"
+   ]
+  },
+  "S80-SH30-face-temperature": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 钢调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段上加扭矩 40 N·m",
+     "magnitude": {
+      "value": 40,
+      "unit": "N·m",
+      "quote": "扭矩 40 N·m"
+     }
+    },
+    {
+     "type": "face_temperature",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "+z 端面接电机，温度 90 ℃",
+     "temperature": {
+      "value": 90,
+      "quote": "温度 90 ℃"
+     }
+    },
+    {
+     "type": "face_temperature",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "-z 端面 20 ℃",
+     "temperature": {
+      "value": 20,
+      "quote": "-z 端面 20 ℃"
+     }
+    }
+   ],
+   "questions": []
+  },
+  "S81-SH30-fatigue": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 钢调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段上加扭矩 60 N·m",
+     "magnitude": {
+      "value": 60,
+      "unit": "N·m",
+      "quote": "扭矩 60 N·m"
+     }
+    }
+   ],
+   "fatigue": {
+    "loading": "fully_reversed",
+    "loading_quote": "正反转交替",
+    "per_day": {
+     "value": 2000,
+     "quote": "每天 2000 次"
+    },
+    "years": {
+     "value": 10,
+     "quote": "要用 10 年"
+    },
+    "surface_factor": {
+     "value": 0.9,
+     "quote": "表面系数 0.9"
+    },
+    "size_factor": {
+     "value": 0.85,
+     "quote": "尺寸系数 0.85"
+    }
+   },
+   "questions": []
+  },
+  "S82-SH30-fatigue-no-factors": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "40Cr-QT",
+     "material_quote": "40Cr 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段上加扭矩 50 N·m",
+     "magnitude": {
+      "value": 50,
+      "unit": "N·m",
+      "quote": "扭矩 50 N·m"
+     }
+    }
+   ],
+   "fatigue": {
+    "loading": "pulsating",
+    "loading_quote": "电机启停",
+    "cycles": {
+     "value": 100,
+     "quote": "要求 100 万次"
+    },
+    "surface_factor": null,
+    "size_factor": null
+   },
+   "questions": [
+    "疲劳的表面系数和尺寸系数是多少？"
+   ]
+  },
+  "S83-JT-bolts-preload-en": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "7075-T6",
+     "material_quote": "both 7075-T6"
+    },
+    {
+     "part": 2,
+     "material": "7075-T6",
+     "material_quote": "both 7075-T6"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 2,
+     "features": [
+      "F22"
+     ],
+     "quote": "Fix the -z face of the housing"
+    },
+    {
+     "type": "bolt",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F17"
+     ],
+     "quote": "The cap is clamped to the housing by 4 M8 class 8.8 bolts in the four tapped holes, preload 12 kN each",
+     "size": {
+      "value": 8,
+      "quote": "4 M8"
+     },
+     "count": {
+      "value": 4,
+      "quote": "4 M8"
+     },
+     "property_class": "8.8",
+     "property_class_quote": "class 8.8",
+     "magnitude": {
+      "value": 12,
+      "unit": "kN",
+      "quote": "preload 12 kN"
+     }
+    },
+    {
+     "type": "bonded",
+     "part": 1,
+     "features": [
+      "F10"
+     ],
+     "part_b": 2,
+     "features_b": [
+      "F20"
+     ],
+     "quote": "bond the cap's -z face to the housing's +z face"
+    },
+    {
+     "type": "force",
+     "part": 1,
+     "features": [
+      "F8"
+     ],
+     "quote": "Apply a 5 kN force on the cap's +z face, direction +z",
+     "magnitude": {
+      "value": 5,
+      "unit": "kN",
+      "quote": "5 kN force"
+     },
+     "direction": "+z",
+     "direction_quote": "direction +z"
+    }
+   ],
+   "questions": []
+  },
+  "S84-SH30-fatigue-pulsating": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "42CrMo-QT",
+     "material_quote": "42CrMo 调质"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "-z 端面固定"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Ø25 轴段上加扭矩 80 N·m",
+     "magnitude": {
+      "value": 80,
+      "unit": "N·m",
+      "quote": "扭矩 80 N·m"
+     }
+    }
+   ],
+   "fatigue": {
+    "loading": "pulsating",
+    "loading_quote": "从零到最大反复加载",
+    "cycles": {
+     "value": 200,
+     "quote": "要求 200 万次"
+    },
+    "surface_factor": {
+     "value": 0.8,
+     "quote": "表面系数 0.8"
+    },
+    "size_factor": {
+     "value": 0.9,
+     "quote": "尺寸系数 0.9"
+    }
+   },
+   "questions": []
+  },
+  "S85-SH30-temperature-en": {
+   "bodies": [
+    {
+     "part": 1,
+     "material": "45-QT",
+     "material_quote": "45 steel quenched and tempered"
+    }
+   ],
+   "items": [
+    {
+     "type": "fixed",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "Fix the -z end face"
+    },
+    {
+     "type": "torque",
+     "part": 1,
+     "features": [
+      "F1"
+     ],
+     "quote": "Apply a torque of 20 N·m on the Ø25 segment",
+     "magnitude": {
+      "value": 20,
+      "unit": "N·m",
+      "quote": "torque of 20 N·m"
+     }
+    },
+    {
+     "type": "face_temperature",
+     "part": 1,
+     "features": [
+      "F4"
+     ],
+     "quote": "The +z end face sits against the motor at 80 °C",
+     "temperature": {
+      "value": 80,
+      "quote": "at 80 °C"
+     }
+    },
+    {
+     "type": "face_temperature",
+     "part": 1,
+     "features": [
+      "F5"
+     ],
+     "quote": "the -z end face is at 25 °C",
+     "temperature": {
+      "value": 25,
+      "quote": "is at 25 °C"
+     }
+    }
+   ],
+   "questions": []
   }
  }
 }

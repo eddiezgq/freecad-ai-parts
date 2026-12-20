@@ -89,6 +89,8 @@ def c1_feature(item: dict, feats: dict, pool: list[str] | None = None) -> list[s
     pool：同一引用、同一类型的各项合起来选的特征（AI 把“左下节点（x = 0）和右下节点（x = 1000）铰支”拆成两项时，
     坐标对照看合起来的；不给就只看这一项）。pool 为空表（[]）时不做坐标对照（同组的另一项已经做过）"""
     q, out = item.get("quote") or "", []
+    if item.get("features_b"):
+        return _c1_two_sided(item, feats)
     chosen = [(f, feats[f]) for f in item.get("features") or [] if f in feats]
     near = chosen if pool is None else [(f, feats[f]) for f in pool if f in feats]
     ds = diameters(q)
@@ -108,6 +110,28 @@ def c1_feature(item: dict, feats: dict, pool: list[str] | None = None) -> list[s
         for f, x in chosen:
             if x.get("type") in KIND_WORDS and x["type"] not in ks:
                 out.append(f"引用里说的是{'、'.join(KIND_WORDS[k][0] for k in sorted(ks))}，{f} 是{KIND_WORDS[x['type']][0]}")
+    return out
+
+
+def _c1_two_sided(item: dict, feats: dict) -> list[str]:
+    """连着两个零件的项（绑定、螺栓，细则-F11）：引用常常同时说两侧（“端盖 -z 面和壳体 +z 面”“螺栓拧在螺纹孔里”），
+    两侧的特征合起来对照——说到的朝向、种类，两侧合起来有一个对上就行；直径仍逐个对照"""
+    q, out = item.get("quote") or "", []
+    chosen = [(f, feats[f]) for f in (item.get("features") or []) + (item.get("features_b") or []) if f in feats]
+    ds = diameters(q)
+    if ds:
+        dia = [(f, x) for f, x in chosen if "diameter_mm" in x]
+        if dia and not any(abs(d - x["diameter_mm"]) <= TOL for d in ds for _, x in dia):
+            out.append(f"{'、'.join(f for f, _ in dia)} 的直径与引用里说的 Ø{'/'.join(f'{d:g}' for d in ds)} 都不符")
+    ends = [(f, x) for f, x in chosen if x.get("type") == "end_face"]
+    for s, a in sides(q):
+        if ends and not any((x.get("axis"), x.get("side")) == (a, s) for _, x in ends):
+            out.append(f"引用里说 {s}{a} 面，所选的 {'、'.join(f for f, _ in ends)} 都不朝那边")
+    ks = kinds(q)
+    kind = lambda x: "bore" if x.get("type") == "hole_pattern" else x.get("type")  # 孔组也是孔
+    typed = [(f, x) for f, x in chosen if kind(x) in KIND_WORDS]
+    if ks and typed and not any(kind(x) in ks for _, x in typed):
+        out.append(f"引用里说的是{'、'.join(KIND_WORDS[k][0] for k in sorted(ks))}，所选的 {'、'.join(f for f, _ in typed)} 都不是")
     return out
 
 
@@ -146,7 +170,7 @@ def c4_count(items: list[dict], feats: dict) -> list[tuple[int, str]]:
     """同一引用、同一类型的各项合起来数所选特征；引用里说的个数与特征个数、面（边、顶点）个数都不等时提出"""
     groups: dict[tuple, list[int]] = {}
     for i, it in enumerate(items):
-        if it.get("features"):
+        if it.get("features") and not it.get("features_b"):     # 螺栓颗数与螺纹孔数由起草核对自己比（细则-F11）
             groups.setdefault((it.get("type"), norm(it.get("quote"))), []).append(i)
     out = []
     for idx in groups.values():
@@ -190,6 +214,24 @@ def c3_coverage(statement: str, quotes: list[str | None], words=ACTION_WORDS) ->
     return out
 
 
+SUB_QUOTES = ("size", "count", "property_class_quote", "torque", "torque_coefficient", "temperature",   # 细则-F11
+              "loading_quote", "cycles", "per_day", "years", "surface_factor", "size_factor")
+
+
+def _sub_quotes(objs: list) -> list[str]:
+    """项里各个数自己的引用（螺栓的规格、颗数、力矩、K，温度，疲劳的次数、系数……）也算覆盖了原话"""
+    out = []
+    for o in objs:
+        if not isinstance(o, dict):
+            continue
+        for k in SUB_QUOTES:
+            v = o.get(k)
+            q = v.get("quote") if isinstance(v, dict) else v if k.endswith("_quote") else None
+            if isinstance(q, str) and q:
+                out.append(q)
+    return out
+
+
 def check(tool_input: dict, statement: str, feats: dict, words=ACTION_WORDS) -> list[dict]:
     """返回应当追问的核对结果：[{"check": "C1"…"C5", "item": 序号或 None, "quote", "message", "question"}]"""
     items = [it for it in tool_input.get("items") or [] if isinstance(it, dict)]
@@ -219,7 +261,8 @@ def check(tool_input: dict, statement: str, feats: dict, words=ACTION_WORDS) -> 
         add("C4", i, m)
     quotes = [it.get("quote") for it in items] + [c.get("quote") for c in tool_input.get("load_cases") or [] if isinstance(c, dict)] \
         + [c.get("quote") for c in tool_input.get("combinations") or [] if isinstance(c, dict)] \
-        + [b.get(k) for b in tool_input.get("bodies") or [] if isinstance(b, dict) for k in ("material_quote",)]
+        + [b.get(k) for b in tool_input.get("bodies") or [] if isinstance(b, dict) for k in ("material_quote",)] \
+        + _sub_quotes(items) + _sub_quotes([tool_input.get("fatigue")])
     for c in c3_coverage(statement, quotes, words):
         add("C3", None, c)
     return out

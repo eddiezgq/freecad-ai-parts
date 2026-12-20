@@ -103,14 +103,13 @@ def test_upper_bound():
 def parts():
     _need_fea()
     lib = D.library_snapshot()
-    paths = {p for s in SAMPLES.values() for p in s["parts"]}
-    return {p: D.part_features([str(D.ROOT / p)], lib) for p in paths}
+    groups = {tuple(s["parts"]) for s in SAMPLES.values()}        # 几个零件的样例一起识别：特征编号跨零件连续（与 draft() 一致）
+    return {g: D.part_features([str(D.ROOT / p) for p in g], lib) for g in groups}
 
 
 def _run(sid, proposal, parts, statement=None):
     s = SAMPLES[sid]
-    ps = [x for p in s["parts"] for x in parts[p]]
-    return D.verify(copy.deepcopy(proposal), statement or s["statement"], ps)
+    return D.verify(copy.deepcopy(proposal), statement or s["statement"], parts[tuple(s["parts"])])
 
 
 def test_samples_cover_thirty_parts_and_sixty_items():

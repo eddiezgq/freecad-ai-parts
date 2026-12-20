@@ -15,3 +15,6 @@ classes:
   - {class: "9.8", d_max_mm: 16, proof_stress_mpa: 650, tensile_strength_mpa: 900, src: BOSSARD-F004}
   - {class: "10.9", proof_stress_mpa: 830, tensile_strength_mpa: 1040, src: BOSSARD-F004}
   - {class: "12.9", proof_stress_mpa: 970, tensile_strength_mpa: 1220, src: BOSSARD-F004}
+# 粗牙螺纹的公称应力截面积 As,nom（mm²）：同一份资料“Minimum ultimate tensile loads / Proof loads – ISO metric coarse pitch thread”
+# 两张表（页脚 F.046）里的 Thread / As,nom 两列，2026-12-20 读取。起草时“M8”只用来查这一列，不估螺距
+coarse_stress_areas: {M3: 5.03, M4: 8.78, M5: 14.2, M6: 20.1, M8: 36.6, M10: 58.0, M12: 84.3, M14: 115, M16: 157, M20: 245, M24: 353}

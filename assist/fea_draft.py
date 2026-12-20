@@ -32,9 +32,10 @@ from typing import Any
 import numpy as np
 
 from assist import fea_draft_checks as checks
+from assist import fea_draft_f11 as F11
 from ingest.units import UnitError, to_standard
 
-PROMPT_VERSION = "fea-draft/5"                  # F9b：第 13 条加反例；fea-draft/5 起写错的项带理由改一次、静力步由程序定（细则-F9b 第九节）
+PROMPT_VERSION = "fea-draft/6"                  # F11：螺栓、按面温度、疲劳（细则-F11 决定 7）；fea-draft/5 起写错的项带理由改一次、静力步由程序定
 DEFAULT_MODEL = "claude-sonnet-5-5"
 TOOL_NAME = "propose_fea_study"
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,8 +44,8 @@ SAMPLES = ROOT / "tests" / "fixtures" / "fea-draft" / "samples.json"
 STANDARD_GRAVITY = 9.80665           # 标准重力加速度（定义值，CGPM 1901）
 
 SUPPORTS = ("fixed", "cyl_support", "symmetry", "pinned")
-LOADS = ("force", "pressure", "torque", "moment", "bearing_load", "gravity", "remote_load")
-CONNECTIONS = ("bonded", "bolt_preload")
+LOADS = ("force", "pressure", "torque", "moment", "bearing_load", "gravity", "remote_load", "face_temperature")
+CONNECTIONS = ("bonded", "bolt_preload", "bolt")
 STEPS = ("static", "modal")
 TYPES = SUPPORTS + LOADS + CONNECTIONS + STEPS
 AXIAL = ("shaft_segment", "bore")                    # 有轴线的特征
@@ -103,6 +104,14 @@ SYSTEM_PROMPT = """你是机械工程师的助手，把工程师的一句话起�
     载荷都还缺数或方向说不清时不写，只提问，等工程师补上。原话没说做哪种分析时也照这条办。
     反例：原话“受 600 N 的力，方向向下”，而零件坐标看不出“向下”是哪个轴——这项载荷没给全，方向要提问；
     没有别的给全的载荷，就不写 static。
+14. 螺栓连接用 bolt：part、features 是螺栓头压着的零件和面（如盖板端面），part_b、features_b 是拧进去的零件和螺纹孔（每个孔一颗螺栓，
+    选几个孔就是几颗）；size 写规格（value 为直径数字，quote 摘到“M8”这样的字），count 写原话的颗数；property_class 写性能等级
+    （如 "10.9"）并附 property_class_quote；预紧力写 magnitude（N），或拧紧力矩写 torque（N·m）并配 torque_coefficient（扭矩系数 K）。
+    原话给了拧紧力矩却没给 K，不要用常识补 K（K 随润滑、表面处理变化很大），写进 questions 问。螺栓实体不用建，也不用 bolt_preload。
+15. 某个面保持某个温度（如“电机端面 90 ℃”）用 face_temperature：选那个面，temperature 写原话的温度（单位 ℃）。
+16. 原话要求疲劳寿命时写 fatigue：loading 为 fully_reversed（正反转、往复、正负交替）或 pulsating（启停、从零到最大），
+    附 loading_quote；循环次数写 cycles（原话直接给的次数，“100 万次”写 value 100、quote 含“100 万”），
+    或 per_day（每天几次）与 years（几年）；surface_factor、size_factor 只用原话里的数，原话没给就不填并提问。
 """
 TOOL_INSTRUCTION = "\n必须调用一次工具 {name} 提交起草结果。"
 
@@ -135,7 +144,17 @@ TOOL_SCHEMA = {
             "dofs": {"type": "array", "items": {"enum": ["radial", "tangential", "axial"]}},
             "n_modes": _VAL,
             "case": {"type": ["string", "null"]},
+            "size": {**_VAL, "description": "bolt：螺纹规格（M8 的 8）"},
+            "count": {**_VAL, "description": "bolt：原话说的颗数"},
+            "property_class": {"type": ["string", "null"], "description": "bolt：性能等级，如 10.9"},
+            "property_class_quote": {"type": ["string", "null"]},
+            "torque": {**_VAL, "description": "bolt：拧紧力矩"},
+            "torque_coefficient": {**_VAL, "description": "bolt：扭矩系数 K"},
+            "temperature": {**_VAL, "description": "face_temperature：温度（℃）"},
             "quote": {"type": "string"}}, "required": ["type", "quote"]}},
+        "fatigue": {"type": ["object", "null"], "properties": {
+            "loading": {"enum": ["fully_reversed", "pulsating"]}, "loading_quote": {"type": "string"},
+            "cycles": _VAL, "per_day": _VAL, "years": _VAL, "surface_factor": _VAL, "size_factor": _VAL}},
         "load_cases": {"type": "array", "items": {"type": "object", "properties": {
             "id": {"type": "string"}, "name": {"type": "string"},
             "kind": {"enum": ["dead", "operating", "accidental", "test", "other"]}, "quote": {"type": "string"}},
@@ -469,6 +488,18 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                 b["note"] = "阶数原话没给，用缺省 6 阶"
             steps.append((st, b))
             continue
+        if typ == "bolt":                                # 细则-F11 决定 7：螺栓连接（不建螺栓实体）
+            kk = it.get("part")
+            if kk not in by_part:
+                reject(i, typ, f"零件序号 {kk} 不存在", f"“{it['quote']}”：螺栓头压在哪个零件的哪个面上？", fix=True)
+                continue
+            got, bb, asks = F11.bolt(it, kk, by_part, bid, statement, _in_statement, _value_with_unit, _feat_line)
+            if not got:
+                reject(i, typ, asks[0] if asks else "螺栓不全", asks[0] if asks else None)
+                continue
+            for c in got:
+                conns.append((c, bb))
+            continue
         if typ == "bolt_preload":
             reject(i, typ, "算例里没有螺栓实体，不能加螺栓预紧",
                    "螺栓预紧怎么处理：把螺栓作为实体加进来，还是简化（例如螺栓孔处固定、或按等效压力加在螺栓头支承面）？")
@@ -583,6 +614,12 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                 notes.append("扭矩方向按特征轴线的正向（线弹性下正负不影响应力大小）")
             elif typ == "pressure":
                 rec["value_mpa"] = val
+        if typ == "face_temperature":                    # 细则-F11 决定 7：按面温度
+            tv, why = F11.face_temperature(it, statement, _in_statement)
+            if why:
+                reject(i, typ, f"温度：{why}", f"“{it['quote']}”的温度是多少（℃）？", fix=why != "没有数值")
+                continue
+            rec["temperature_c"] = tv
         if typ == "gravity":
             if k is None:
                 targets = list(by_part)
@@ -615,6 +652,17 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         else:
             loads.append((rec, b))
 
+    # 疲劳（细则-F11 决定 7）：必要数都在原话里才写；缺的追问
+    fat, fasks, fnote = F11.fatigue(tool_input.get("fatigue"), statement, _in_statement)
+    for q_ in fasks:
+        ask_("fatigue", q_)
+    # 螺栓的两个被连件之间要有接合面（绑定或接触），否则只靠螺栓连着
+    for c, _b in conns:
+        if c["type"] == "bolt":
+            pair = {c["head"]["body"], c["thread"]["body"]}
+            if not any(x["type"] in ("bonded", "contact") and {x["a"]["body"], x["b"]["body"]} == pair for x, _ in conns):
+                ask_("bolt", "螺栓连着的两个零件之间的接合面怎么处理：绑定（不分开），还是接触（能判松脱）？")
+                break
     # 分析步：静力步只在至少有一项载荷给全了（核对通过）时才有——载荷都缺数、方向说不清时 AI 写了也去掉，等补全（F9b 第九节 1，
     # 由程序定，不靠模型自觉）；有载荷而 AI 没提静力的，缺省加一个静力步；有组合时每个组合一个静力步
     adjusted = []
@@ -641,6 +689,12 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
                              "steps": [s for s, _ in steps]}
     if conns:
         study["connections"] = [c for c, _ in conns]
+    if fat and any(s["type"] == "static" for s in study["steps"]):
+        study["fatigue"] = fat
+        basis.append({"target": "/fatigue", "source": "statement", "quote": str(tool_input["fatigue"].get("loading_quote"))[:200],
+                      "note": fnote})
+    elif fat:
+        ask_("fatigue", "疲劳要用静力结果：载荷补全后再算疲劳")
     if cases:
         study["load_cases"] = cases
         study["combinations"] = combos
@@ -811,7 +865,8 @@ def confirm(study: dict, by: str, at: datetime | None = None) -> dict:
 
 def _where(x: dict) -> set:
     """作用位置：面号照旧用整数；边、顶点（壳、梁）加前缀，免得与面号相混"""
-    return set(x.get("faces", ())) | {f"e{i}" for i in x.get("edges", ())} | {f"v{i}" for i in x.get("vertices", ())}
+    return (set(x.get("faces", ())) | {f"e{i}" for i in x.get("edges", ())} | {f"v{i}" for i in x.get("vertices", ())}
+            | {f"t{i}" for i in x.get("thread_faces", ())})          # 螺栓标注：螺纹一侧的面（细则-F11）
 
 
 DIR_TOL = 1e-6
@@ -840,7 +895,7 @@ def _items(study: dict) -> list[dict]:
         g["where"] |= _where(x)
     out += list(sup.values())
     for x in study["loads"]:
-        v = x.get("value_nm", x.get("value_mpa"))
+        v = x.get("value_nm", x.get("value_mpa", x.get("temperature_c")))
         vec = x.get("vector_n") or x.get("force_n") or x.get("acceleration_m_s2") or x.get("vector_nm")
         if v is None and vec:
             v = float(np.linalg.norm(vec))
@@ -848,7 +903,9 @@ def _items(study: dict) -> list[dict]:
                     "dir": _unit(vec) if vec else None})
     for c in study.get("connections") or []:
         sd = c.get("a") or c.get("head") or {"body": c.get("body"), "faces": []}     # 螺栓连接是 head / thread（细则-F11）
-        out.append({"type": c["type"], "body": sd["body"], "where": set(sd["faces"]), "value": None, "dir": None})
+        where = set(sd["faces"]) | ({f"t{f}" for f in c["thread"]["faces"]} if c.get("thread") else set())
+        v = c.get("preload_n", c.get("tightening_torque_nm"))
+        out.append({"type": c["type"], "body": sd["body"], "where": where, "value": None if v is None else float(v), "dir": None})
     return out
 
 
@@ -932,6 +989,15 @@ def score(result: dict, answer: dict) -> dict:
                 wrong_value += 1
             else:
                 right += 1
+    fa = result["study"].get("fatigue") or {}            # 疲劳设置（细则-F11）：每个字段算一个属性
+    for key, val in (answer.get("fatigue") or {}).items():
+        n_attr += 1
+        if key not in fa:
+            missing += 1
+        elif json.dumps(_round(fa[key])) != json.dumps(_round(val)):
+            wrong_value += 1
+        else:
+            right += 1
     n = max(1, len(want))
     qs = " ".join(result["questions"]).casefold()
     q_hit = [any(w.casefold() in qs for w in group) for group in answer.get("questions", [])]
