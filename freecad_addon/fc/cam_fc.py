@@ -414,7 +414,31 @@ def finish_of(spec: dict) -> dict | None:
     return out
 
 
-def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: dict | None = None):
+PROFILE_MAX_PASSES = 200    # 外轮廓按毛坯余量分圈（ADR-0284）最多这么多圈：再多说明毛坯余量相对刀太大，该先开粗
+
+
+def contour_offsets(stock_shape, part_shape, d: float, step: float, allow: float = 0.0) -> list[float]:
+    """外轮廓按毛坯余量分圈（ADR-0284）：零件高度中间取毛坯截面、零件投影外形，偏置量从 allow 起每圈加 step，
+    直到“外形往外放（最外一圈偏置 + 刀径 d）”盖住整个毛坯截面。返回各圈偏置量，从最外一圈到最后一圈（= allow）"""
+    import FreeCAD
+    import Part
+    from PathScripts import PathUtils
+
+    bb = part_shape.BoundBox
+    z = bb.ZMin + 0.5 * bb.ZLength
+    up = FreeCAD.Vector(0, 0, 1)
+    sil = Part.makeFace(PathUtils.getEnvelope(part_shape).slice(up, z), "Part::FaceMakerBullseye")
+    st = Part.makeFace(stock_shape.slice(up, z), "Part::FaceMakerBullseye")
+    offs = [float(allow)]
+    while st.cut(sil.makeOffset2D(offs[-1] + d, join=0)).Area > 1e-3:
+        if len(offs) >= PROFILE_MAX_PASSES:
+            raise CamFcError(f"外轮廓：毛坯余量要铣 {PROFILE_MAX_PASSES} 圈以上，先用型腔 / 自适应开粗")
+        offs.append(offs[-1] + step)
+    return offs[::-1]
+
+
+def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: dict | None = None,
+              stock_side: float = 0.0, stock_bottom: float = 0.0):
     """ops：[{"type": "face" | "pocket" | "profile" | "drill", "tool": cam-tool/1 刀具, "number": 刀号, "rpm", "feed_mm_min",
              "plunge_mm_min", "step_down_mm", "step_over_pct", "faces": 点选的面（可选：型腔底面、孔的圆柱面；不给时自动找）}]。
     返回 (作业, [(op 设置, FreeCAD 工序)])"""
@@ -437,8 +461,11 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                                         FreeCAD.Placement(FreeCAD.Vector(*stock_box["corner"]), FreeCAD.Rotation(m)))
         doc.removeObject(old.Name)
         doc.recompute()
-    elif stock_top > 0:                          # 毛坯顶面高出零件顶面 stock_top（面铣余量；ADR-0106 Q3b）
-        job.Stock.ExtZpos = float(stock_top)
+    elif stock_top > 0 or stock_side > 0 or stock_bottom > 0:
+        job.Stock.ExtZpos = float(stock_top)     # 毛坯顶面高出零件顶面 stock_top（面铣余量；ADR-0106 Q3b）
+        for prop in ("ExtXneg", "ExtXpos", "ExtYneg", "ExtYpos"):
+            setattr(job.Stock, prop, float(stock_side))     # 四周、底面余量（ADR-0284）
+        job.Stock.ExtZneg = float(stock_bottom)
         doc.recompute()
     jm = job.Model.Group[0]
     top = exact_bbox(jm.Shape).ZMax
@@ -486,6 +513,9 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             op.SampleInterval = SURF_SAMPLE
         elif k == "profile":
             op = Profile.Create(f"Profile{n_op}")
+            if stock_bottom > 0:                   # 毛坯底面低于零件（ADR-0284）：FreeCAD 缺省铣到毛坯底，改回零件底面
+                op.setExpression("FinalDepth", None)
+                op.FinalDepth = exact_bbox(jm.Shape).ZMin
         elif k == "face":
             faces = top_faces(jm.Shape, top)
             if not faces or stock_top <= 0:
@@ -559,6 +589,15 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                 op.recompute()
                 op.setExpression("StepDown", None)
                 op.StepDown = float(fin.get("wall_step_down_mm") or (float(op.StartDepth.Value) - float(op.FinalDepth.Value)) or 1.0)
+                fops.append(op)
+        elif k == "profile" and stock_side > 0 and not spec.get("faces"):   # 外轮廓按毛坯余量分圈（ADR-0284）
+            d = float(spec["tool"]["diameter_mm"])
+            offs = contour_offsets(job.Stock.Shape, jm.Shape, d, float(spec.get("step_over_pct", 40)) / 100 * d,
+                                   float(spec.get("allow_side") or 0.0))
+            for off in offs:
+                n_made += 1
+                op = make(spec, k, None, n_made)
+                op.OffsetExtra = off
                 fops.append(op)
         else:
             for g in groups:
@@ -793,8 +832,10 @@ def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> list[dict]:
 
 
 def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴铣（FreeCAD CAM 刀路）", stock_top: float = 0.0,
-            stock_box: dict | None = None, frame: dict | None = None, rest_from=(), stock_work=None) -> dict:
-    """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒，顶面为程序 Z0。
+            stock_box: dict | None = None, frame: dict | None = None, rest_from=(), stock_work=None,
+            stock_side: float = 0.0, stock_bottom: float = 0.0) -> dict:
+    """零件（Part.Shape，Z 向上）+ 工序 → (中间格式程序, 毛坯)。毛坯取零件包围盒（四周放大 stock_side、底面低 stock_bottom，
+    ADR-0284），零件顶面为程序 Z0。
     三维开粗、残料开粗（ADR-0258）：frame = 倾斜面装夹的平面（工件坐标，shape 已转到平面坐标），stock_work = 工件坐标的毛坯
     (lo, hi)，rest_from = 前面装夹的工序 [{"tool": sim_tool, "moves", "frame": 工序的 Frame 或 None}]"""
 
@@ -812,7 +853,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         ops = [rest2d_spec(o, m.Shape, top0) if o["type"] == "rest" and (o.get("rest_source") or "ops") != "ops" else o
                for o in ops]                       # 残料清角按在制毛坯 / 参考刀（ADR-0275）：走三维残料开粗，边界 = 型腔底面外圈
         fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine]
-        _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box) if fc_ops else (None, [], exact_bbox(shape).ZMax)
+        _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box, float(stock_side), float(stock_bottom)) if fc_ops else (None, [], exact_bbox(shape).ZMax)
         done = iter(made)
         prog_ops = []
         kinds_done: list[tuple[str, dict]] = []        # 已出工序的 (类型, 刀具外形)：三维残料精加工取参考刀
@@ -827,21 +868,22 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 spec, label = spec0, spec0.get("title", cam_finish3d.TITLES[spec0["type"]])
             elif spec0["type"] in cam_rough3d.KINDS:      # 三维开粗、残料开粗（ADR-0167）：问渠自己分层，每层用 Adaptive2d 清料
                 bb0 = exact_bbox(shape)
-                lo = (bb0.XMin, bb0.YMin, bb0.ZMin - top)
-                hi = (bb0.XMax, bb0.YMax, float(stock_top))
+                ss = 0.0 if stock_box else float(stock_side)      # 倾斜面的毛坯已在 stock_work 里（ADR-0284）
+                lo = (bb0.XMin - ss, bb0.YMin - ss, bb0.ZMin - top - (0.0 if stock_box else float(stock_bottom)))
+                hi = (bb0.XMax + ss, bb0.YMax + ss, float(stock_top))
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
                 rest = spec0["type"] == "rest3d"
                 by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
                 fn = None
                 if frame or (by_ops and rest_from):       # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
-                    fn = _rest5x_top(frame, top, stock_work or ((bb0.XMin, bb0.YMin, bb0.ZMin - top), hi),
+                    fn = _rest5x_top(frame, top, stock_work or (lo, hi),
                                      ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
                                       + list(rest_from)) if by_ops else [], m.Shape, spec0)
                     if by_ops and not prog_ops and not rest_from:
                         raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
                     if not math.isfinite(fn.z_max):
                         raise CamFcError("{}：这个方向上已经没有料了".format(spec0.get("title", "三维开粗")))
-                    hi = (bb0.XMax, bb0.YMax, max(fn.z_max, bb0.ZMax - top))
+                    hi = (hi[0], hi[1], max(fn.z_max, bb0.ZMax - top))
                     prev = []
                 try:
                     mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn)
@@ -882,7 +924,9 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                              "spindle": {"rpm": float(spec["rpm"])}, "moves": mv, "title": label,
                              "safe": max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0)})
         bb = exact_bbox(shape)
-        stock = {"box": [bb.XMin, bb.YMin, bb.XMax, bb.YMax], "top": float(stock_top), "height": bb.ZLength + float(stock_top)}
+        ss = float(stock_side)
+        stock = {"box": [bb.XMin - ss, bb.YMin - ss, bb.XMax + ss, bb.YMax + ss], "top": float(stock_top),
+                 "height": bb.ZLength + float(stock_top) + float(stock_bottom)}
         return {"number": number, "title": title, "ops": prog_ops, "generator": "FreeCAD CAM",
                 "fc_precision": {"area_accuracy_mm": AREA_ACCURACY, "area_deflection_mm": AREA_DEFLECTION,
                                  "surface_deflection_mm": SURF_DEFLECTION, "arc_sag_mm": ARC_SAG}}, stock
