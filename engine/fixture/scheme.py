@@ -270,9 +270,10 @@ def _clash_pairs(pieces: Sequence[Piece], part: Sequence[tuple[A.Box, tuple]], p
 def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mapping, bolt_cell, u, z: float, reach: float,
            cache: dict):
     """自研压板（clamp_strap_heel）：螺钉在 bolt_cell，鼻端朝 u（±x、±y），压紧点高 z。返回 ([件…], StrapMade) 或 (None, 原因)"""
-    key = (round(z, 6), round(reach, 6), plate_json["id"])
+    force = cache.get("force_need_n")                     # 夹紧力下限（ADR-0260 S5 第十一步；放件时记进 cache，None 不比）
+    key = (round(z, 6), round(reach, 6), plate_json["id"], force)
     if key not in cache:
-        cache[key] = F.clamp_strap(z, reach, plate_json, pool)
+        cache[key] = F.clamp_strap(z, reach, plate_json, pool, force)
     sm = cache[key]
     if sm.comp is None:
         return None, sm.why
@@ -352,7 +353,7 @@ def _stops(pool: Mapping, stock: Mapping) -> list[tuple[str, A.Elem]]:
 
 
 def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-                cands: Mapping | None, margin: float, n_straps: int = 2) -> Placement:
+                cands: Mapping | None, margin: float, n_straps: int = 2, strap_force_n: float | None = None) -> Placement:
     """shaft-V：轴线平放、沿底板 x 孔排；两块 V 形块（族 v_block_side_flange）托同一段外圆；轴向一端可调挡块（库里件）顶端面；
     每块 V 正上方一件自研压板（clamp_strap_heel）压外圆顶。margin：接触点离面边的余量"""
     out = Placement("shaft-V")
@@ -379,7 +380,7 @@ def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: M
     pa0 = _rot(m, P0)
     ends = [f for f in feats.values() if f["kind"] == "plane" and abs(abs(_rot(m, f["normal"])[0]) - 1) < 1e-6]
     stops = _stops(pool, stock)
-    cache: dict = {}
+    cache: dict = {"force_need_n": strap_force_n}       # 自研压板的夹紧力下限也放这里，_strap 读
     why: list[str] = []
     if not stops:
         why.append("库里没有可调挡块（stop），端面挡不了")
@@ -586,7 +587,8 @@ def _radial(poly2d, c) -> tuple[float, float]:
 
 
 def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-               cands: Mapping | None, margin: float, pin_plate: Mapping, n_straps: int = 2) -> Placement:
+               cands: Mapping | None, margin: float, pin_plate: Mapping, n_straps: int = 2,
+               strap_force_n: float | None = None) -> Placement:
     """disc-H：端面朝下、孔轴线竖直；中心孔插定心销（库里定位销按孔径选，配不上报缺件、按孔配做顶上）；端面三点支承
     （库里支承钉落不到端面上时做成自研定位板上的支承垫，同 realpins）；顶面两点自研压板（clamp_strap_heel）。
     pin_plate：{margin_mm, gap_mm, engage_ratio, engage_max_mm}（auto/settings.json 的 pin_plate，示意值、问渠设计值）"""
@@ -722,7 +724,7 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
     else:
         engage = min(eng_set, pin_lib[2] - gap)
         pin_h = pin_lib[2]
-    cache: dict = {}
+    cache: dict = {"force_need_n": strap_force_n}       # 自研压板的夹紧力下限也放这里，_strap 读
     why: list[str] = []
     for plate_json in sorted(plates, key=lambda p: (A.plate_info(p).L * A.plate_info(p).W, p["id"])):
         pl = A.plate_info(plate_json)
@@ -1046,15 +1048,15 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
-        cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2
-        ) -> tuple[Placement, M.Locating | None]:
+        cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2,
+        strap_force_n: float | None = None) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
     见 hold_f3），不给就“夹得住”照旧判不了"""
 
     if family_id == "shaft-V":
-        p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps)
+        p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n)
     elif family_id == "disc-H":
-        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps)
+        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n)
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES}）")
     if p.ok:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

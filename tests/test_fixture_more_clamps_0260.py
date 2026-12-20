@@ -117,3 +117,17 @@ def test_stronger_straps_keeps_notes_and_filters_unused_0260_s5_step10():
     done = _fake(5.0)
     done.checks["F3"].status = "pass"
     assert AU.stronger_straps(done, lambda f: 1 / 0) is done and done.notes == []
+
+
+def test_force_levels_try_fmin_after_fmax_0260_s5_step11():
+    """先 a·Fmax，不行再 a·Fmin（ADR-0260 S5 第十、十一步）；相同的只试一次"""
+    assert [n for _, n in AU._force_levels(1.3, [12560.0, 8525.0])] == [16328, 11083]
+    assert [n for _, n in AU._force_levels(1.02, [1000.0])] == [1020]
+    asked = []
+    out = AU.stronger_straps(_fake(3.87, forces=(800.0, 1000.0)),
+                             lambda f: asked.append(f) or (_fake(3.0) if f > 1000 else _fake(4.5)))
+    assert asked == [1020.0, 816.0] and _s(out) == 4.5 and "→ 4.5" in out.notes[-1]
+
+
+def _s(res):
+    return res.checks["F3"].findings[0].measured
