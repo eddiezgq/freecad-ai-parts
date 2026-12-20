@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e16ec100354b7eacf3f7960f4c7fce833347791cf6418413d83c122591def93e",
+  "response": {
+    "id": "msg_011CiDbFUSRpMfE8zTD5JWvH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮段受径向力 4 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "85 N·m",
+            "unit": "N·m",
+            "value": 85
+          },
+          "part": 1,
+          "quote": "Ø28 轴伸上加扭矩 85 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "受径向力 4 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-GEAR shaft static",
+      "questions": []
+    }
+  }
+}

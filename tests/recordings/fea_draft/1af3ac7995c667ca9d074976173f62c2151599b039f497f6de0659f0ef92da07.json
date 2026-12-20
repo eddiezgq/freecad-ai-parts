@@ -1,0 +1,105 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "1af3ac7995c667ca9d074976173f62c2151599b039f497f6de0659f0ef92da07",
+  "response": {
+    "id": "msg_011CiDbd4SAFAmvQK1BVb47v",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        },
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 2
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F22"
+          ],
+          "part": 2,
+          "quote": "壳体 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "count": {
+            "quote": "4 颗",
+            "value": 4
+          },
+          "features": [
+            "F8"
+          ],
+          "features_b": [
+            "F12",
+            "F14",
+            "F15",
+            "F16"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "property_class": "10.9",
+          "property_class_quote": "10.9 级",
+          "quote": "端盖用 4 颗 M8、10.9 级螺栓拧在壳体的 4 个螺纹孔里，拧紧力矩 25 N·m，扭矩系数 0.2",
+          "size": {
+            "quote": "M8",
+            "value": 8
+          },
+          "torque": {
+            "quote": "25 N·m",
+            "unit": "N·m",
+            "value": 25
+          },
+          "torque_coefficient": {
+            "quote": "扭矩系数 0.2",
+            "value": 0.2
+          },
+          "type": "bolt"
+        },
+        {
+          "features": [
+            "F10"
+          ],
+          "features_b": [
+            "F20"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "quote": "端盖 -z 面和壳体 +z 面绑定",
+          "type": "bonded"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向 +z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "端盖 +z 面上受 3 kN 的力，方向 +z",
+          "type": "force"
+        },
+        {
+          "quote": "端盖 +z 面上受 3 kN 的力，方向 +z",
+          "type": "static"
+        }
+      ],
+      "name": "JT-CAP_HSG_bolted",
+      "questions": [
+        "壳体上 F12/F14/F15/F16 四个 Ø6.8 孔是 M8 螺纹孔，请确认。",
+        "螺栓头压着的面我选了端盖 +z 面 F8，请确认是否合适（也可改为端盖上的 Ø9 孔座 F1–F4）。"
+      ]
+    }
+  }
+}
