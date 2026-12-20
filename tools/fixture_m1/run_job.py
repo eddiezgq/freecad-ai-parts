@@ -331,11 +331,20 @@ def hold_label(hold: dict, computed: bool, illustrative: bool) -> str | None:
     f3 = [s_ for s_, m in hold["findings"] if m.startswith("F3：")]
     if any(s_ == "fail" for s_, m in hold["findings"] if not m.startswith("F3")):
         return None
-    if hold["status"] in ("pass", "unknown") and f3 and all(x == "pass" for x in f3):
+    if hold["status"] in ("pass", "warn", "unknown") and f3 and all(x == "pass" for x in f3):   # warn：只有“用了示意值”这类提醒
         return "示意通过"                                  # 别的项判不了（例如自研件额定值待复核）时总览另写“另有判不了的项”
     if hold["status"] == "fail" and "fail" in f3:
         return "示意不通过"
     return None
+
+
+def label_note(hold: dict) -> str:
+    """示意标签旁边的注：别的项判不了、或 F3 以外还有提醒时写出来，标签不把它们盖掉（审查意见）"""
+    if hold["status"] == "unknown":
+        return "另有判不了的项"
+    if any(s_ == "warn" for s_, m in hold["findings"] if not m.startswith(("F3", "用了示意值"))):
+        return "另有提醒"
+    return ""
 
 
 def to_dict(res: R.Result, text: str) -> dict:
@@ -349,8 +358,8 @@ def to_dict(res: R.Result, text: str) -> dict:
     lab = hold_label(hold, bool(res.cases), any(k == "夹得住" for k, *_ in res.illustrative)) if hold is not None else None
     if lab:
         hold["label"] = lab
-        if lab == "示意通过" and hold["status"] == "unknown":
-            hold["label_note"] = "另有判不了的项"           # 读标签的地方别把总状态当成通过（审查意见）
+        if lab == "示意通过" and label_note(hold):
+            hold["label_note"] = label_note(hold)           # 读标签的地方别把总状态当成通过（审查意见）
     if a is not None:
         d["assembly"] = {"status": a.status, "plate": a.plate, "pose": a.pose, "bom": a.bom, "steps": a.steps, "stuck": a.stuck,
                          "notes": a.notes, "contacts": [[n, list(p), list(q)] for n, p, q in a.contacts],
