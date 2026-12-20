@@ -3997,6 +3997,13 @@
   "category": "geom",
   "title": {"zh": "开放边型腔：φ10 铣台阶（三边开放）、通槽（两头开放），开放边往外扩一个刀半径，一个格子都不剩（FreeCAD 原来按封闭型腔铣，开放端留 R5 圆角的料）；侧面缺口开放端两角铣成直角，无过切", "en": "Open-edge pockets: φ10 pocketing of a three-side-open rabbet and a through slot; open edges are extended by one tool radius and no cell is left (FreeCAD treated them as closed pockets and left R5 corners at the open ends); the open end of a side notch gets square corners, no gouge"},
   "source": "ADR-0277"
+ },
+ {
+  "id": "CAM-457",
+  "test": "tests/test_cam_pocket_finish_0283.py::test_pocket_finish_floor_wall",
+  "category": "geom",
+  "title": {"zh": "型腔底壁分开精修：φ10 铣 60 × 40 深 15 带凸台的方腔，侧壁精修 0.5、底面精修 0.3，开粗停在 −14.7、贴壁留 0.5，精修后底面全部到 −15、外壁和凸台四周铣到，剩料与不精修时一样只在内角，无过切", "en": "Pocket with separate floor and wall finishing: φ10 on a 60 × 40 × 15 pocket with a boss, wall finishing 0.5 and floor finishing 0.3; roughing stops at −14.7 and leaves 0.5 on the walls, after finishing the whole floor is at −15, outer walls and the boss are reached, rest only in inner corners as without finishing, no gouge"},
+  "source": "ADR-0283"
  }
  ]
 }
