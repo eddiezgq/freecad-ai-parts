@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "836512927b9c8f692b251074daeb4eab2f830d3237024576e712d8cc10458987",
+  "response": {
+    "id": "39480921-1be3-4572-867e-0806a3a3574e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端端面都固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø16 外圆受径向力 1.5 kN",
+            "unit": "kN",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø16 外圆受径向力 1.5 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-PIN radial load static",
+      "questions": [
+        "本算例为静力分析阶（static），由载荷在本例中已给全（大小 1.5 kN、方向 -x）推得；原话未写明分析类型，若需模态或其他分析请说明。",
+        "径向力 1.5 kN 沿 -x 作用在 F1 外圆上，原话未说明作用区域（全长还是局部），当前按整段外圆施加 bearing_load，请确认。"
+      ]
+    }
+  }
+}

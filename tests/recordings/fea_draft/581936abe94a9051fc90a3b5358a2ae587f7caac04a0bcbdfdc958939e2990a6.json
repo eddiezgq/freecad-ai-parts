@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "581936abe94a9051fc90a3b5358a2ae587f7caac04a0bcbdfdc958939e2990a6",
+  "response": {
+    "id": "b0b28521-c6a1-4c91-b167-f6c684024855",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 20 N 的力",
+            "unit": "N",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "quote": "x = 250 那条边受 20 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP_cantilever",
+      "questions": [
+        "x = 250 那条边是沿 y 方向的一条边（F3，x = 250、y 0…40，长 40 mm），我按它整条边施加 20 N 的力；请确认是整条边均布受力（还是只作用在某一点/局部）。"
+      ]
+    }
+  }
+}

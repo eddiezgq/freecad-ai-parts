@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9967bcddb5f941325834eacbaef4e3eed39ae3091ab36e09d31a2f4349736762",
+  "response": {
+    "id": "89695473-0ac2-4087-a2b2-a55d3318c95e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 实心圆截面",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "section_quote": "实心圆截面，直径 40 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 600 N 的力",
+            "unit": "N",
+            "value": 600
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 600 N 的力，方向向下",
+          "type": "force"
+        }
+      ],
+      "name": "BM-CANT2 cantilever",
+      "questions": [
+        "自由端 600 N 的力“方向向下”：原话没说“向下”对应零件坐标的哪个轴（-y 还是 -z），请确认具体轴向后再写入 direction。",
+        "原话未注明分析类型（静力/模态等）；本算例暂未写 static 分析步，待力的方向确认后补。",
+        "是否还需要考虑梁自重（重力）？原话未提及。"
+      ]
+    }
+  }
+}

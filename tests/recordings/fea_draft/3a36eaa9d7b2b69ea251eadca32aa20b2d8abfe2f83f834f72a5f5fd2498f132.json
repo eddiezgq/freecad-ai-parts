@@ -1,0 +1,41 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "3a36eaa9d7b2b69ea251eadca32aa20b2d8abfe2f83f834f72a5f5fd2498f132",
+  "response": {
+    "id": "b85f248b-fb9a-483b-be22-71d1523bd7f8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "只算前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "quote": "只算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL modal",
+      "questions": []
+    }
+  }
+}

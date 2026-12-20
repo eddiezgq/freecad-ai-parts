@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "4d1e061857af5469f676ddbbba4b1ca3be012167c137b04bf5b7620642033563",
+  "response": {
+    "id": "b2d84f21-a3ba-4b5a-8864-6ae77b513f2f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 400 N·m",
+            "unit": "N·m",
+            "value": 400
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        },
+        {
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 400 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW torque + modal",
+      "questions": [
+        "扭矩载荷作用在“Ø60 外圆”（F1）上，程序按所选特征的轴线定；请问该扭矩绕轴线是哪个转向（按右手定则是否 +z）？原话未给转向，若无转向要求请确认，扭矩仅按大小 400 N·m 加载。",
+        "模态分析是否仅取固定端约束（+z 端面 F3 固定）不加扭矩？请确认。"
+      ]
+    }
+  }
+}

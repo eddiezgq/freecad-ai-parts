@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "26e0f5b7272c133e29a0fd73f2fb43e913d8b65e07524bbc4ee6dc4fdaac3e70",
+  "response": {
+    "id": "0f4fa87a-840d-4c62-8f23-2074576e5361",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受压力 2 MPa",
+            "unit": "MPa",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "+x 端面受压力 2 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 4 kN，方向 +x；+x 端面受压力 2 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE static",
+      "questions": [
+        "原话未说明分析类型，我按静力起草；若需模态或其他分析请告知。",
+        "零件 1 的轴向为 +z（与 F1 孔轴线方向一致），销传来的径向力 4 kN 作用在 Ø20 孔（F1）表面、方向 +x，请确认它是仅压一侧的轴承式载荷（bearing_load）。",
+        "压力 2 MPa 施加在 +x 端面（F7），方向不另需指定（垂直压向该面）；请确认。",
+        "45 钢调质 对应材料库 45-QT，请确认。"
+      ]
+    }
+  }
+}

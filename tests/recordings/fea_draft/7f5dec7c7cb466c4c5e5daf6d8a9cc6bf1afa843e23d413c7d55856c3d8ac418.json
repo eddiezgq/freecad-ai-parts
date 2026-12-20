@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7f5dec7c7cb466c4c5e5daf6d8a9cc6bf1afa843e23d413c7d55856c3d8ac418",
+  "response": {
+    "id": "c987459c-c3bb-4cbc-af3c-d8a0f0d25d4d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 steel quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The +z end face sits against the motor at 80 °C",
+          "temperature": {
+            "quote": "The +z end face sits against the motor at 80 °C",
+            "unit": "℃",
+            "value": 80
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is at 25 °C",
+          "temperature": {
+            "quote": "the -z end face is at 25 °C",
+            "unit": "℃",
+            "value": 25
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a torque of 20 N·m",
+            "unit": "N·m",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "Apply a torque of 20 N·m on the Ø25 segment",
+          "type": "torque"
+        },
+        {
+          "quote": "Apply a torque of 20 N·m on the Ø25 segment",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 torque thermal",
+      "questions": [
+        "扭矩 20 N·m 施加在 Ø25 轴段（F1）上，但原话没说转向（顺时针/逆时针，即绕 +z 还是 -z），请确认扭矩方向。",
+        "原话给了两端面温度（+z 面 80 ℃、-z 面 25 ℃），是否要与扭矩工况一起做热-结构耦合（先稳态热分析再把温度场作为载荷），还是只做纯静力？参考温度（零应变温度）是多少？"
+      ]
+    }
+  }
+}

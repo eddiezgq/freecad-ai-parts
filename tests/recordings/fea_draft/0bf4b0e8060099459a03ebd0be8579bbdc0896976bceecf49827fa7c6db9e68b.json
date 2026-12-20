@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0bf4b0e8060099459a03ebd0be8579bbdc0896976bceecf49827fa7c6db9e68b",
+  "response": {
+    "id": "60559f84-8d32-4e26-9a40-b78beba4be52",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "100 万次",
+          "unit": "万次",
+          "value": 100
+        },
+        "loading": "pulsating",
+        "loading_quote": "电机启停"
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 50 N·m",
+            "unit": "N·m",
+            "value": 50
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 50 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "加扭矩 50 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30_torsion_fatigue",
+      "questions": [
+        "Ø25 轴段特征 F1 范围为 z 30…90 mm，而 SH-30 含 Ø20 轴段（z -0…30 与 90…120）；确认就是 F1 圆柱面承载该扭矩？",
+        "扭矩方向未明确，是否是使轴绕 +z 方向旋转；若不是，需要说明转向。",
+        "疲劳寿命计算：原话未给表面加工系数与尺寸系数，是否采用材料库默认（不填）？",
+        "启停是否按 100 万次全部为从零到最大的脉动循环，还是含正反转往复？"
+      ]
+    }
+  }
+}

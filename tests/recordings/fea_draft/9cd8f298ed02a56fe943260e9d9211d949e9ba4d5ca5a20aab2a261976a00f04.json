@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9cd8f298ed02a56fe943260e9d9211d949e9ba4d5ca5a20aab2a261976a00f04",
+  "response": {
+    "id": "45347089-cd3e-4c01-a530-ddaa378c848d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向轴承载荷 7 kN",
+            "unit": "kN",
+            "value": 7
+          },
+          "part": 1,
+          "quote": "Ø60 外圆受径向轴承载荷 7 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "+z 端面固定，-z 端面受压力 4 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW static",
+      "questions": [
+        "材料“42CrMo 调质”对应材料库 42CrMo-QT，请确认。",
+        "Ø60 外圆上的径向轴承载荷只写了“方向 +x”，未说明沿轴向（z）作用在哪一段、面积多大；程序将按所选面 F1（Ø60 外圆，z=0…120）整体施加，方向 +x，请确认是否合适。",
+        "-z 端面压力 4 MPa 施加在 F4（朝 -z 的端面）；该面含 Ø30 孔投影面积，是否要扣除孔的面积并只压在端面环形区？"
+      ]
+    }
+  }
+}

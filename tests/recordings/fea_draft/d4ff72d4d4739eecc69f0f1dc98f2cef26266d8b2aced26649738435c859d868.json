@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d4ff72d4d4739eecc69f0f1dc98f2cef26266d8b2aced26649738435c859d868",
+  "response": {
+    "id": "6f3d18e0-2c92-4046-b6ad-6c60957010d1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "直径 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "section_quote": "实心圆截面，直径 60 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "两端简支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "跨中节点受一个方向 -z 的集中力，大小还没算出来",
+          "type": "force"
+        }
+      ],
+      "name": "BM-SS_beam",
+      "questions": [
+        "跨中集中力的大小原话未给出（“大小还没算出来”），请补充数值和单位（如 N）——补上后才能写静力分析步。",
+        "分析类型原话未明确（静力还是模态？），暂按静力载荷理解，请确认。",
+        "材料写为 Q235（材料库 id Q235），请确认。"
+      ]
+    }
+  }
+}

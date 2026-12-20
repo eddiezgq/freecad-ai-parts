@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e40fe7abab7e96bc4be8a40615021a4859e0111241e7029ad88080c402aed358",
+  "response": {
+    "id": "8101dd66-6d5f-4e0d-a4de-b15bf7719a2c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "loading": "fully_reversed",
+        "loading_quote": "正反转交替",
+        "per_day": {
+          "quote": "每天 2000 次",
+          "unit": "次",
+          "value": 2000
+        },
+        "size_factor": {
+          "quote": "尺寸系数 0.85",
+          "value": 0.85
+        },
+        "surface_factor": {
+          "quote": "表面系数 0.9",
+          "value": 0.9
+        },
+        "years": {
+          "quote": "要用 10 年",
+          "unit": "年",
+          "value": 10
+        }
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "加扭矩 60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 60 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "SH-30_output_shaft_fatigue",
+      "questions": [
+        "“正反转交替”我按完全对称循环（fully_reversed）处理，循环幅值为 60 N·m；若实际是 0↔±60 N·m 摆动或只从 0 到最大，请确认。",
+        "“每天 2000 次”请确认是指正反转交替的循环次数（即每天 2000 个循环，10 年共 7.3×10^6 次），还是正转+反转各 2000 次（每循环记 2 次）。",
+        "本算例未设静力分析步，仅按疲劳（交变扭矩）与固支边界做；若还需要同时校核静强度（60 N·m 静扭），请说明。"
+      ]
+    }
+  }
+}

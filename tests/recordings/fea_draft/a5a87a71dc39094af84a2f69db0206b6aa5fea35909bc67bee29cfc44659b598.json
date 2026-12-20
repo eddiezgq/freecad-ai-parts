@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a5a87a71dc39094af84a2f69db0206b6aa5fea35909bc67bee29cfc44659b598",
+  "response": {
+    "id": "ba8d4906-3709-41d4-96b7-4a2efe27a842",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受压力 4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "n_modes": {
+            "quote": "前 4 阶",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 pressure and modal",
+      "questions": [
+        "“立板顶面（z = 70）”：清单中 z = 70 的面有 F6（朝 +z，500 mm²，x 0…10）和 F3（朝 +y，1400 mm²，x 0…80，z 0…70）。我按“顶面”取 F6（朝 +z），请问是 F6 吗？还是 F3？",
+        "压力 4 MPa 是静力分析的载荷，但算例中没有给载荷放全的静力工况——是否要单独建一个静力分析步（用 4 MPa 压力 + F4 固定）？若需要，请确认压力方向为 -z（垂直压在 F6 上）。"
+      ]
+    }
+  }
+}

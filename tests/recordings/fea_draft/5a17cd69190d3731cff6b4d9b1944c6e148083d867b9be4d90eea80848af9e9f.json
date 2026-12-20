@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "5a17cd69190d3731cff6b4d9b1944c6e148083d867b9be4d90eea80848af9e9f",
+  "response": {
+    "id": "b2bec283-9543-4f89-ac74-7e8b40523e9c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "80 mm high",
+              "unit": "mm",
+              "value": 80
+            },
+            "orientation": "+y",
+            "orientation_quote": "width along +y",
+            "section_quote": "solid rectangular section 40 mm wide and 80 mm high",
+            "shape": "rect",
+            "width": {
+              "quote": "40 mm wide",
+              "unit": "mm",
+              "value": 40
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The base vertex at z = 0 is fixed",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "in the -z direction",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN in the -z direction",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "the tip node at x = 800, z = 1200 carries a force of 2 kN in the -z direction",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "The base vertex at z = 0 is fixed; the tip node at x = 800, z = 1200 carries a force of 2 kN in the -z direction.",
+          "type": "static"
+        }
+      ],
+      "name": "FR-L_beam_bending",
+      "questions": [
+        "宽度方向已按原话取 +y，请确认零件坐标系中 +y 与截面宽度的对应关系无误（清单中梁的 y 范围为 0，宽度方向不影响轴线位置）。",
+        "原话未说明是否要求模态/固有频率或疲劳分析，草案只做了静力分析步，请确认是否还需要别的分析。"
+      ]
+    }
+  }
+}
