@@ -4018,6 +4018,13 @@
   "category": "geom",
   "title": {"zh": "面铣单向 + 最后一刀精铣：120 × 100 毛坯、顶面高 2、φ50 行距 70 %、吃刀 1、精铣 0.3，层深 0.85、0.85、0.3，精铣层用精铣进给，仿真后毛坯顶面全部铣到 0（±0.01），单向每行同向、行间抬刀", "en": "Face one way + final finishing pass: 120 × 100 stock 2 mm above the part, φ50 at 70 % stepover, 1 mm stepdown, 0.3 mm finish: layers 0.85, 0.85, 0.3, the finish layer uses the finishing feed, the whole stock top is cut to 0 (±0.01), every pass in the same direction with retracts between"},
   "source": "ADR-0285"
+ },
+ {
+  "id": "CAM-460",
+  "test": "tests/test_cam_stock_model_0286.py::test_stock_model_box_top_and_sim_heights",
+  "category": "geom",
+  "title": {"zh": "毛坯按模型：零件 100 × 80 × 20 底座加 60 × 40 × 10 凸台，铸件 = 零件各面放大 3 mm；毛坯范围取铸件包围盒、顶面余量 3，整机仿真初始高度图凸台上 3、台阶上 −7、铸件外面是空气", "en": "Stock from a model: part = 100 × 80 × 20 base with a 60 × 40 × 10 boss, casting = part offset by 3 mm; the stock extent is the casting bounding box with 3 mm top stock, the initial simulation heightmap is 3 on the boss, −7 on the step and air outside the casting"},
+  "source": "ADR-0286"
  }
  ]
 }
