@@ -8128,5 +8128,10 @@
 "精铣吃刀量 mm（0 = 不单独精铣）": "Finishing stepdown mm (0 = no separate finishing pass)",
 "精铣进给 mm/min（0 = 同粗铣）": "Finishing feed mm/min (0 = same as roughing)",
 "走刀方式": "Pattern",
-"走刀角度 °（0 = 沿 X）": "Pass angle ° (0 = along X)"
+"走刀角度 °（0 = 沿 X）": "Pass angle ° (0 = along X)",
+"毛坯模型没有盖住零件（零件有 {} mm³ 在毛坯外面）": "The stock model does not enclose the part ({} mm³ of the part lies outside the stock)",
+"铣：毛坯模型——铸锻件、上一道工序的工件、圆棒等实体（空 = 零件包围盒加余量；填了余量不用，ADR-0286）": "Milling: stock model — a casting/forging, the workpiece from the previous operation, a round bar or another solid (empty = part bounding box plus offsets; when set, the offsets are not used, ADR-0286)",
+"毛坯模型": "Stock model",
+"铸锻件、上一道工序的工件、圆棒等实体当毛坯；选了下面三项余量不用，整机仿真按模型顶面算（ADR-0286）": "Use a casting/forging, the workpiece from the previous operation, a round bar or another solid as the stock; when chosen, the three offsets below are not used and machine simulation starts from the model's top surface (ADR-0286)",
+"（无：按包围盒 + 余量）": "(None: bounding box + offsets)"
 }

@@ -156,6 +156,7 @@ class JobProxy:
         _add(obj, "App::PropertyFloat", "StockTop", "铣：面铣余量——毛坯顶面高出零件顶面 mm（0 = 毛坯顶面就是零件顶面，不面铣）", 0.0)
         _add(obj, "App::PropertyFloat", "StockSide", "铣：毛坯四周余量——毛坯比零件包围盒 X、Y 每边大 mm（大于 0 时外轮廓按余量自动分圈，ADR-0284）", 0.0)
         _add(obj, "App::PropertyFloat", "StockBottom", "铣：毛坯底面余量——毛坯底面低于零件底面 mm（翻面装夹再铣，ADR-0284）", 0.0)
+        _add(obj, "App::PropertyLink", "StockModel", "铣：毛坯模型——铸锻件、上一道工序的工件、圆棒等实体（空 = 零件包围盒加余量；填了余量不用，ADR-0286）", None)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
         _add(obj, "App::PropertyInteger", "BatchParts", "刀具寿命：这一批的件数（0 = 不核对寿命；大于 0 时按刀具库写的寿命算一刃做几件、这批要备几刃，ADR-0251）", 0)
@@ -1265,8 +1266,20 @@ def _mill_heights(op) -> dict:
     return out
 
 
+def _stock_wider(job) -> bool:
+    """毛坯在 X、Y 方向比零件大（四周余量 > 0，或毛坯模型包围盒超出零件 0.01 mm 以上；ADR-0284、0286）"""
+    sm = stock_model(job)
+    if sm is None:
+        return float(getattr(job, "StockSide", 0.0) or 0.0) > 0
+    b, p = sm.BoundBox, job.Model.Shape.BoundBox
+    return max(p.XMin - b.XMin, b.XMax - p.XMax, p.YMin - b.YMin, b.YMax - p.YMax) > 0.01
+
+
 def _stock_offsets(job) -> dict:
-    """毛坯四周、底面余量（ADR-0284）→ cam_fc.program 的参数；都是 0 时不传（与原来完全一样）"""
+    """毛坯四周、底面余量（ADR-0284）→ cam_fc.program 的参数；都是 0 时不传（与原来完全一样）；毛坯模型传模型（ADR-0286）"""
+    sm = stock_model(job)
+    if sm is not None:
+        return {"stock_shape": sm}
     out = {}
     for prop, key in (("StockSide", "stock_side"), ("StockBottom", "stock_bottom")):
         v = float(getattr(job, prop, 0.0) or 0.0)
@@ -1303,7 +1316,7 @@ def regenerate_mill(op) -> None:
         origin = tilt.to_work(fr, [0.0, 0.0, top])
         op.Frame = json.dumps({"origin": [float(v) for v in origin], "x": fr.get("x"), "z": fr["z"]})
     else:
-        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=float(getattr(job, "StockTop", 0.0)),
+        prog, _stock = cam_fc.program(job.Model.Shape, specs, stock_top=stock_top(job),
                                       **_stock_offsets(job), **r5)
         if getattr(op, "Frame", ""):
             op.Frame = ""
@@ -1315,12 +1328,33 @@ def regenerate_mill(op) -> None:
         op.Reason = (op.Reason or "") + "；" + hold
 
 
+def stock_model(job):
+    """作业的毛坯模型（ADR-0286）→ Part.Shape；没填、不是实体为 None"""
+    o = getattr(job, "StockModel", None)
+    sh = getattr(o, "Shape", None) if o is not None else None
+    return sh if sh is not None and not sh.isNull() and sh.Volume > 0 else None
+
+
+def stock_top(job) -> float:
+    """毛坯顶面比零件顶面高多少：毛坯模型取模型最高处（ADR-0286），否则面铣余量 StockTop"""
+    sm = stock_model(job)
+    if sm is not None:
+        return max(0.0, float(sm.BoundBox.ZMax) - float(_js(job, "PartData", {}).get("z_top", 0.0)))
+    return float(getattr(job, "StockTop", 0.0) or 0.0)
+
+
 def mill_stock(job) -> dict | None:
     """铣削毛坯（ADR-0284）：零件包围盒四周放大 StockSide、底面低 StockBottom →
     {"box": [x0, y0, x1, y1], "height": 零件顶面以下的高度, …}（不含顶面余量 StockTop，同 PartData）；没有毛坯数据为 None"""
-    st = _js(job, "PartData", {}).get("stock")
+    d = _js(job, "PartData", {})
+    st = d.get("stock")
     if not st:
         return None
+    sm = stock_model(job)
+    if sm is not None:                            # 毛坯模型（ADR-0286）：范围取它的包围盒
+        b = sm.BoundBox
+        return {**st, "box": [float(b.XMin), float(b.YMin), float(b.XMax), float(b.YMax)],
+                "height": float(d.get("z_top", 0.0)) - float(b.ZMin)}
     s = float(getattr(job, "StockSide", 0.0) or 0.0)
     b = float(getattr(job, "StockBottom", 0.0) or 0.0)
     x0, y0, x1, y1 = (float(v) for v in st["box"])
@@ -1332,7 +1366,7 @@ def stock_work(job):
     st = mill_stock(job)
     if not st:
         return None
-    top = float(getattr(job, "StockTop", 0.0))
+    top = stock_top(job)
     x0, y0, x1, y1 = st["box"]
     return (x0, y0, -float(st["height"])), (x1, y1, top)
 
@@ -1400,7 +1434,7 @@ def plane_stock(job, fr) -> dict:
     from analysis.cam import tilt
 
     st = mill_stock(job)
-    top = float(getattr(job, "StockTop", 0.0))
+    top = stock_top(job)
     x0, y0, x1, y1 = st["box"]
     corner_w = [x0, y0, top - float(st["height"])]
     R = tilt.matrix(fr)
@@ -1716,7 +1750,7 @@ def regenerate_probe(op) -> None:
             PR.validate(it, float(tool["diameter_mm"]) / 2)
         except PR.ProbeError as exc:
             raise CamObjError(str(exc)) from exc
-    safe = float(getattr(job, "StockTop", 0.0)) + PROBE_SAFE_ABOVE
+    safe = stock_top(job) + PROBE_SAFE_ABOVE
     op.ProbeData = json.dumps({"items": items, "safe": safe}, ensure_ascii=False)
     r = float(tool["diameter_mm"]) / 2
     mv, pos = [], None
@@ -2884,7 +2918,7 @@ def regenerate_five(op) -> None:
             segs = new
             if blocked:
                 note += f"；有 {blocked} 段刀路让开奇异点后刀杆或刀柄会碰零件，这几段没让（看回转轴速度检查）"
-    clear = 5.0 + float(getattr(job, "StockTop", 0.0))          # 退到毛坯顶以上 5 mm 再快移
+    clear = 5.0 + stock_top(job)          # 退到毛坯顶以上 5 mm 再快移
     if sizes is not None:                        # 叶轮流道：一组（一层 / 一个流道的一面）里之字形直接连，组间退刀
         mv, cuts, k0 = [], 0, 0
         for nseg in sizes:                       # 组内：断开过的段单独退刀，其余之字形直接连
@@ -3034,13 +3068,13 @@ def draft(job, client=None, note: str = "") -> dict:
     from analysis.cam import machines
     from freecad_addon.fc import cam_doc
 
-    flags = {"face": float(getattr(job, "StockTop", 0.0)) > 0, "pocket": True,
-             "profile": float(getattr(job, "StockSide", 0.0) or 0.0) > 0,     # 毛坯四周有余量才铣外轮廓（ADR-0284）
+    flags = {"face": stock_top(job) > 0, "pocket": True,
+             "profile": _stock_wider(job),     # 毛坯四周有余量、毛坯模型比零件宽才铣外轮廓（ADR-0284、0286）
              "drill": True, "holes": True,
              "chamfer": True}
     tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0209）
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
-                             stock_top=float(getattr(job, "StockTop", 0.0)), other_holes_note=not tilt_ok, **flags)
+                             stock_top=stock_top(job), other_holes_note=not tilt_ok, **flags)
     s = setups(job)[0]
     for spec, row in zip(plan["ops"], plan["card"], strict=True):
         _mill_op_from_plan(s, spec, row)
@@ -3282,7 +3316,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         try:
             plan = cam_doc.mill_plan(shape, _lib(job), S.iso_group(job.Kienzle),
                                      max_rpm=float(machines.get(job.Machine)["max_rpm"]),
-                                     stock_top=plane_stock_top(job, fr) if fr else float(getattr(job, "StockTop", 0.0)), **flags)
+                                     stock_top=plane_stock_top(job, fr) if fr else stock_top(job), **flags)
         except cam_doc.CamDocError as exc:
             raise CamObjError(str(exc)) from exc
         pairs = [(sp, r) for sp, r in zip(plan["ops"], plan["card"], strict=True) if sp["type"] == kind]
@@ -3486,9 +3520,11 @@ def build_setup(job) -> dict:
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
                              **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
                              **({"engrave": True} if o.OpKind == "engrave" else {})})
-        st = float(getattr(job, "StockTop", 0.0))
+        st = stock_top(job)
         ms_ = mill_stock(job)
         stock = {**ms_, "top": st, "height": float(ms_["height"]) + st}
+        if stock_model(job) is not None:              # 毛坯模型：仿真的初始高度图按它的顶面（ADR-0286）
+            stock["top_triangles"] = _part_triangles(stock_model(job), float(d.get("z_top", 0.0)))
         setup = {"mode": "program", "machine": job.Machine, "item": job.Item, "stock": stock,
                  "program": {"number": 6001, "title": f"{job.Item} 铣削", "ops": prog_ops, "generator": "FreeCAD CAM"},
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}

@@ -147,6 +147,18 @@ class JobPanel:
             self.offset.setRange(-1000, 2000)
             self.offset.setValue(job.WorkOffsetZ)
             f.addRow(T("工件顶面离工作台 mm"), self.offset)
+            self.stock_model = QtWidgets.QComboBox()      # 毛坯模型（ADR-0286）
+            self.stock_model.addItem(T("（无：按包围盒 + 余量）"), "")
+            cur = getattr(getattr(job, "StockModel", None), "Name", "")
+            part = getattr(job.Model, "Name", "")
+            for o in job.Document.Objects:
+                sh = getattr(o, "Shape", None)
+                if o.Name == part or CO.is_job(o) or CO.is_setup(o) or CO.is_op(o) or sh is None or sh.isNull() or not sh.Solids:
+                    continue
+                self.stock_model.addItem(f"{o.Label} ({o.Name})", o.Name)
+            self.stock_model.setCurrentIndex(max(self.stock_model.findData(cur), 0))
+            self.stock_model.setToolTip(T("铸锻件、上一道工序的工件、圆棒等实体当毛坯；选了下面三项余量不用，整机仿真按模型顶面算（ADR-0286）"))
+            f.addRow(T("毛坯模型"), self.stock_model)
             self.stock_top = QtWidgets.QDoubleSpinBox()
             self.stock_top.setRange(0, 50)
             self.stock_top.setDecimals(2)
@@ -162,6 +174,13 @@ class JobPanel:
             self.stock_bottom.setToolTip(T("毛坯底面低于零件底面多少（翻面装夹再铣）；整机仿真、平口钳按它算"))
             f.addRow(T("毛坯四周余量 mm"), self.stock_side)
             f.addRow(T("毛坯底面余量 mm"), self.stock_bottom)
+
+            def _gray(_i=0):
+                on = not self.stock_model.currentData()
+                for w in (self.stock_top, self.stock_side, self.stock_bottom):
+                    w.setEnabled(on)
+            self.stock_model.currentIndexChanged.connect(_gray)
+            _gray()
         lay.addLayout(f)
         row = QtWidgets.QHBoxLayout()
         self.rule = QtWidgets.QPushButton(T("规则起草"))
@@ -239,8 +258,10 @@ class JobPanel:
                     lengths[k.strip()] = float(v)
             j.ToolLengths = json.dumps(lengths)
             j.WorkOffsetZ = self.offset.value()
-            if not hasattr(j, "StockBottom"):        # Q3a、ADR-0284 以前存的文档
+            if not hasattr(j, "StockModel"):         # Q3a、ADR-0284、0286 以前存的文档
                 j.Proxy.setup(j)
+            name = self.stock_model.currentData() or ""
+            j.StockModel = j.Document.getObject(name) if name else None
             j.StockTop = self.stock_top.value()
             j.StockSide = self.stock_side.value()
             j.StockBottom = self.stock_bottom.value()
