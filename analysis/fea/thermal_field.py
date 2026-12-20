@@ -31,13 +31,15 @@ def laplace(ntags, xyz, tets, fixed: dict, ccx: str, tmp: str, tag: str = "t") -
     d = os.path.join(tmp, f"lap_{tag}")
     os.makedirs(d, exist_ok=True)
     inp = os.path.join(d, "lap.inp")
+    from analysis.fea.solve import SOLVER
     with open(inp, "w") as w:
         w.write("*HEADING\nWenQuest temperature interpolation\n*NODE, NSET=NALL\n")
         w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(int(t), *p) for t, p in zip(ntags, xyz))
         w.write("*ELEMENT, TYPE=C3D10, ELSET=EALL\n")
         w.writelines("{},{}\n".format(i, ",".join(str(int(e[j])) for j in GMSH2CCX_TET10)) for i, e in enumerate(tets, 1))
         w.write("*MATERIAL, NAME=M\n*CONDUCTIVITY\n1\n*SPECIFIC HEAT\n1\n*DENSITY\n1\n*SOLID SECTION, ELSET=EALL, MATERIAL=M\n")
-        w.write("*STEP\n*HEAT TRANSFER, STEADY STATE\n1.,1.\n*BOUNDARY\n")
+        # 写明求解器：安装包里的 CalculiX 2.23 缺省用 PaStiX，Windows 服务器上这个小问题会失败（细则-F11 验收 5.4，run 50677722244）
+        w.write(f"*STEP\n*HEAT TRANSFER, STEADY STATE, SOLVER={SOLVER}\n1.,1.\n*BOUNDARY\n")
         w.writelines(f"{int(n)},11,11,{float(v):.9g}\n" for n, v in sorted(fixed.items()))
         w.write("*NODE FILE\nNT\n*END STEP\n")
     r = subprocess.run([ccx, "lap"], cwd=d, capture_output=True, text=True, timeout=1800, check=False,

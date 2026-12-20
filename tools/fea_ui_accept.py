@@ -1617,8 +1617,18 @@ def row_5_3():
     pngs = [setup_panel(an, {"Base": "45-QT", "Cap": "45-QT"}, ["static|"], mesh_size=10,
                         links=[{"kind": "bolt", "a": (a, [plane_at(a, 2, h1 + h2)]), "b": (b, [plane_at(b, 2, 0)]),
                                 "params": params}])]
-    out = run(an)
-    pngs.append(out["box"]["png"])
+
+    def run_once():
+        # 同 6.2：带接触的收敛核查加密层很慢（服务器 12-20 两遍都过了 30 分钟），本行验螺栓，加密层的算前估计答“否”
+        n0 = len(ESTIMATES)
+        ANSWER["seq"] = [False, False, False]
+        try:
+            o = run(an, timeout=3000)
+        finally:
+            ANSWER["seq"] = []
+        return o, [e["png"] for e in ESTIMATES[n0:]]
+    out, est = run_once()
+    pngs += [out["box"]["png"], *est]
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
     bl = next((x for x in st.get("bolts") or [] if x.get("kind") == "connector"), {})
     em, eb = material("45-QT")["elastic_modulus_mpa"], material("42CrMo-QT")["elastic_modulus_mpa"]
@@ -1636,8 +1646,8 @@ def row_5_3():
 
     fo.Force = FreeCAD.Units.Quantity("20000 N")       # 外载加大到超过 F0 /(1 − C) ≈ 17 kN：被连件分开
     doc.recompute()
-    out2 = run(an)
-    pngs.append(out2["box"]["png"])
+    out2, est = run_once()
+    pngs += [out2["box"]["png"], *est]
     st2 = (out2["result"] or {}).get("data", {}).get("steps", [{}])[0]
     bl2 = next((x for x in st2.get("bolts") or [] if x.get("kind") == "connector"), {})
     checks += [fact("外载 20 kN：松脱判不通过", (bl2.get("loosening") or {}).get("verdict") == "fail", str(bl2.get("loosening"))),
