@@ -69,3 +69,38 @@ def test_cut_width_limited_by_face_width():
     _, c_w, _ = AU.illustrative("x", "3-2-1", [1], 12.0)
     _, c_d, _ = AU.illustrative("x", "3-2-1", [1], None)
     assert c_w.cutting.fc_n < c_d.cutting.fc_n                                   # 窄面切削力小
+
+
+def test_disc_four_straps_place_and_hold_more():
+    """S5 第八步：盘套四块压板（左右前后）放得下，s* 比两块大"""
+    from engine.fixture import topology as T
+    from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import run_job as J
+    cfg = AU.settings()
+    rp, rc = J.real_library()
+    g = json.loads((ROOT / "examples/fixtures/parts/nist_ftc_11_geometry.json").read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    plates, stock, comps, cands = J.library("real", cfg["libraries"]["real"], rp, rc)
+    pp = {k: v["value"] for k, v in cfg["pin_plate"].items() if isinstance(v, dict)}
+    got = {}
+    for n in (2, 4):
+        p, _ = S.run("disc-H", g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
+                     load=AU.scheme_load("nist_ftc_11"), n_straps=n)
+        assert p.ok
+        assert sum(1 for r in p.system.rows if r.role == "clamp") == n
+        got[n] = AU._scheme_s(p)
+    assert got[4] > got[2]
+
+
+def test_hold_label_when_only_warnings_remain():
+    """F3 示意通过、其余只有提醒（WARN，例如“用了示意值”）时也记“示意通过”（模板放件的下轴就是这样）"""
+    from tools.fixture_m1.run_job import hold_label
+    h = {"status": "warn", "findings": [["pass", "F3：夹得住"], ["warn", "用了示意值：…"]]}
+    assert hold_label(h, True, True) == "示意通过"
+
+
+def test_label_note_keeps_other_warnings_visible():
+    from tools.fixture_m1.run_job import label_note
+    assert label_note({"status": "warn", "findings": [["pass", "F3：夹得住"], ["warn", "用了示意值：…"]]}) == ""
+    assert label_note({"status": "warn", "findings": [["pass", "F3：夹得住"], ["warn", "压板接近限值"]]}) == "另有提醒"
+    assert label_note({"status": "unknown", "findings": [["pass", "F3：夹得住"], ["unknown", "F8：待复核"]]}) == "另有判不了的项"

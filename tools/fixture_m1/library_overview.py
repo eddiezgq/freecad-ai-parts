@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 AUTO = ROOT / "examples" / "fixtures" / "auto"
-WORD = {"pass": "通过", "fail": "不通过", "unknown": "判不了", None: "没拼"}
+WORD = {"pass": "通过", "warn": "通过（有提醒）", "fail": "不通过", "unknown": "判不了", None: "没拼"}
 LIB = {"test": "真实底板 + 测试元件", "real": "公开库真实件"}
 
 

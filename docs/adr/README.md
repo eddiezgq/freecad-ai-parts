@@ -74,3 +74,4 @@
 | 0282 | [0282-cam-offset-register-used-and-side.md](0282-cam-offset-register-used-and-side.md) | 刀补提议核对寄存器在程序里用上了没有，按特征内外定方向，判不了报未知（#1294） |
 | 0283 | [0283-cam-pocket-finish-floor-wall.md](0283-cam-pocket-finish-floor-wall.md) | 问渠CAM 型腔底面、侧壁分开精修：开粗多留精修量，再单铣一层底面、沿壁精修一圈（对标清单 A2） |
 | 0284 | [0284-cam-mill-stock-offsets-contour-passes.md](0284-cam-mill-stock-offsets-contour-passes.md) | 问渠CAM 铣削毛坯四周、底面余量，外轮廓按毛坯余量自动分圈（对标清单 H8、A3） |
+| 0285 | [0285-cam-face-patterns-finish-pass.md](0285-cam-face-patterns-finish-pass.md) | 问渠CAM 面铣走刀方式（之字形 / 单向、角度）+ 最后一刀精铣（对标清单 A1） |

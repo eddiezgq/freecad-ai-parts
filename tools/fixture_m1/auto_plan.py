@@ -167,7 +167,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     tpl = fam is not None and fam["id"] in S.FAMILIES      # 轴、盘套：原拼装器拼不了时按方案族模板直接放件（ADR-0260 S5）
     if not b["ok"]:
         if tpl:
-            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]))
+            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]), more)
         out["verdict"] = "unknown"
         out["stuck"] = "；".join(b["why"])
         return out
@@ -212,8 +212,22 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     out["seconds"]["合计"] = round(t[3] - t[0] + tot, 3)
     stuck = [k for k, v in out["runs"].items() if (v.get("assembly") or {}).get("status") != "ok"]
     if tpl and stuck:
-        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck)
+        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck, more)
     return out
+
+
+def _scheme_bad(p, loc, text: str) -> tuple[int, int]:
+    """模板放件 F3 以外不通过、提醒各几条（“用了示意值”不算）：加压板后这两样不许变多（审查意见）"""
+    items = S.to_run(p, loc, text)["items"]
+    fs = [(s_, m) for it in items.values() for s_, m in it["findings"] if not m.startswith(("F3", "用了示意值"))]
+    return (sum(1 for s_, _ in fs if s_ == "fail"), sum(1 for s_, _ in fs if s_ == "warn"))
+
+
+def _scheme_s(p) -> float | None:
+    """模板放件 F3 的 s*（最不利工况能放大到几倍）"""
+    if p.f3 is None:
+        return None
+    return next((f.measured for f in p.f3.result.findings if f.measured is not None), None)
 
 
 def scheme_load(part: str) -> dict:
@@ -227,7 +241,8 @@ def scheme_load(part: str) -> dict:
     return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
 
 
-def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str]) -> dict:
+def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str],
+                more: bool = False) -> dict:
     """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
     放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
@@ -236,8 +251,23 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         lib = cfg["libraries"][key]
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
-                       load=scheme_load(out["part"]))
+        ld = scheme_load(out["part"])
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld)
+        if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
+            # 两块压板夹不住：改四块（盘套左右前后；轴在两块 V 之间加，ADR-0260 S5 第八步）；四块放得下、s* 更大才用
+            p4, loc4 = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
+                             load=ld, n_straps=4)
+            s2, s4 = _scheme_s(p), _scheme_s(p4)
+            n4 = sum(1 for r in p4.system.rows if r.role == "clamp") if p4.ok and p4.system else 0
+            note = f"两块压板 s* {s2:.3g}" if s2 is not None else "两块压板 s* 没算出"
+            worse = p4.ok and any(a > b for a, b in zip(_scheme_bad(p4, loc4, lib["text"]), _scheme_bad(p, loc, lib["text"]), strict=True))
+            if p4.ok and s4 is not None and (s2 is None or s4 > s2) and n4 > 2 and not worse:
+                p, loc = p4, loc4
+                p.notes.append(f"力不够改 {n4} 块压板（ADR-0260 S5 第八步）：{note} → {n4} 块 s* {s4:.3g}")
+            else:
+                why4 = ("放不下" if not p4.ok else "加不了（两块 V 相距不到两个孔距）" if n4 <= 2
+                        else "F3 以外多了不通过或提醒" if worse else f" s* {s4:.3g}" if s4 is not None else " s* 没算出")
+                p.notes.append(f"力不够试过加压板（ADR-0260 S5 第八步）：{note}；加压板{why4}，不用")
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)
         run = S.to_run(p, loc, lib["text"])
@@ -246,8 +276,8 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
             lab = J.hold_label(hold, p.f3 is not None, True)
             if lab:
                 hold["label"] = lab
-                if lab == "示意通过" and hold["status"] == "unknown":
-                    hold["label_note"] = "另有判不了的项"
+                if lab == "示意通过" and J.label_note(hold):
+                    hold["label_note"] = J.label_note(hold)
         if old is not None:
             fit = (old.get("items") or {}).get("装得上") or {}
             was = ("；".join(f"{k}：{v}" for k, v in ((old.get("assembly") or {}).get("stuck") or {}).items())
