@@ -76,9 +76,14 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                     pl.read(str(vtu))
                     pl.Label = T(f"{st['id']} 疲劳寿命（lg 次）")
                     analysis.addObject(pl)
+                    pl.touch()
+                    doc.recompute()
                     if getattr(pl, "ViewObject", None) is not None:
                         pl.ViewObject.DisplayMode = "Surface"
-                    pl.touch()
+                        try:                                 # 显示的量直接选寿命（不选就是灰的）
+                            pl.ViewObject.Field = T("疲劳寿命 lg(次)")
+                        except (ValueError, TypeError, AttributeError):
+                            pass
                     out["pipelines"].append(pl.Name)
         cf = Path(keep_dir) / st["id"] / "contact_fields.json"
         if st["type"] == "static" and cf.is_file():       # 细则-F4 PR ④：FreeCAD 读结果文件不认接触块，另建一条接触结果管线

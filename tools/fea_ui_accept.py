@@ -1806,10 +1806,17 @@ def row_7_11():
         import FreeCADGui
 
         for o in doc.Objects:
-            if getattr(o, "ViewObject", None) is not None and o.TypeId in ("Part::Feature", "Fem::FemPostPipeline"):
-                o.ViewObject.Visibility = o in pipe
+            if getattr(o, "ViewObject", None) is not None and o not in pipe:
+                o.ViewObject.Visibility = False
+        pipe[0].ViewObject.Visibility = True
+        pipe[0].ViewObject.DisplayMode = "Surface"
+        from assist.i18n import tr
+
+        pipe[0].ViewObject.Field = tr("疲劳寿命 lg(次)")
         doc.recompute()
-        FreeCADGui.activeDocument().activeView().fitAll()
+        v = FreeCADGui.activeDocument().activeView()
+        v.viewIsometric()
+        v.fitAll()
         png = shot("r711-life")
         pngs.append(png)
     ro = result_object(doc, "s1")
