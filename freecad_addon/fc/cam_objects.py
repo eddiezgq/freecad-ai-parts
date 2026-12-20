@@ -340,6 +340,10 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "OpenEdges", "型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）", True)
         _add(obj, "App::PropertyFloat", "FinishWall", "型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）", 0.0)
         _add(obj, "App::PropertyFloat", "FinishFloor", "型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）", 0.0)
+        _add(obj, "App::PropertyString", "FacePattern", "面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向；ADR-0285）", "keep")
+        _add(obj, "App::PropertyFloat", "FaceAngle", "面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）", 0.0)
+        _add(obj, "App::PropertyFloat", "FaceFinishStep", "面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）", 0.0)
+        _add(obj, "App::PropertyFloat", "FaceFinishFeed", "面铣：精铣进给 mm/min（0 = 同粗铣）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -930,6 +934,16 @@ def _mill_spec(job, op):
         spec["open_edges"] = False
     if op.OpKind == "pocket" and float(getattr(op, "FinishWall", 0.0) or 0.0) > 0 and float(getattr(op, "FinishFloor", 0.0) or 0.0) > 0:
         spec["finish"] = {"wall_mm": float(op.FinishWall), "floor_mm": float(op.FinishFloor)}   # 底面、侧壁分开精修（ADR-0283）
+    if op.OpKind == "face":                       # 面铣走刀方式、最后一刀精铣（ADR-0285）：都是缺省时不写，刀路与原来一样
+        pat = (str(getattr(op, "FacePattern", "") or "keep")).strip()
+        if pat not in ("keep", "zigzag", "oneway"):
+            raise CamObjError(f"面铣走刀方式 {pat} 不认识（keep / zigzag / oneway）")
+        if pat != "keep":
+            spec["pattern"] = pat
+            spec["angle_deg"] = float(getattr(op, "FaceAngle", 0.0) or 0.0)
+        for prop, key in (("FaceFinishStep", "finish_step_mm"), ("FaceFinishFeed", "finish_feed_mm_min")):
+            if float(getattr(op, prop, 0.0) or 0.0) > 0:
+                spec[key] = float(getattr(op, prop))
     if op.OpKind == "rest3d" and (getattr(op, "RestSource", "") or "ops").strip() == "ref":   # 残料来源 = 参考刀（ADR-0266）
         rd = float(getattr(op, "RefDiameter", 0.0) or 0.0)
         if rd <= 0:
@@ -1046,7 +1060,8 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor")
+LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor",
+              "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
 

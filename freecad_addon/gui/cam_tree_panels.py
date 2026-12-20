@@ -739,7 +739,8 @@ PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"))   # 2.5 轴下刀方式（ADR-0274）
-LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))              # 2.5 轴抬刀方式（ADR-0274）
+LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
+FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"))   # 面铣走刀方式（ADR-0285）              # 2.5 轴抬刀方式（ADR-0274）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
@@ -1375,6 +1376,15 @@ class OpPanel:
         if op.OpKind == "pocket":
             f.addRow(T("侧壁精修量 mm（与底面精修量都 > 0 时分开精修）"), self.lk_fw)
             f.addRow(T("底面精修量 mm（与侧壁精修量都 > 0 时分开精修）"), self.lk_ff)
+        self.fc_pat = combo(FACE_PATTERNS, getattr(op, "FacePattern", "keep"))
+        self.fc_ang = spin(float(getattr(op, "FaceAngle", 0.0) or 0.0), -180, 180, 2)
+        self.fc_fs = spin(float(getattr(op, "FaceFinishStep", 0.0) or 0.0), 0, 10, 3)
+        self.fc_ff = spin(float(getattr(op, "FaceFinishFeed", 0.0) or 0.0), 0, 100000, 1)
+        if op.OpKind == "face":                   # 面铣走刀方式、最后一刀精铣（ADR-0285）
+            f.addRow(T("走刀方式"), self.fc_pat)
+            f.addRow(T("走刀角度 °（0 = 沿 X）"), self.fc_ang)
+            f.addRow(T("精铣吃刀量 mm（0 = 不单独精铣）"), self.fc_fs)
+            f.addRow(T("精铣进给 mm/min（0 = 同粗铣）"), self.fc_ff)
 
         def changed(*_):
             e = self.lk_entry.currentData() or "plunge"
@@ -1390,7 +1400,9 @@ class OpPanel:
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
-                "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value()}
+                "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value(),
+                "FacePattern": self.fc_pat.currentData() or "keep", "FaceAngle": self.fc_ang.value(),
+                "FaceFinishStep": self.fc_fs.value(), "FaceFinishFeed": self.fc_ff.value()}
 
     def _rough_tab(self, spin):
         from PySide import QtWidgets
@@ -1684,7 +1696,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
-            if not hasattr(op, "FinishFloor"):            # 旧文档：补上新属性（ADR-0274、0277、0283）
+            if not hasattr(op, "FaceFinishFeed"):         # 旧文档：补上新属性（ADR-0274、0277、0283、0285）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
