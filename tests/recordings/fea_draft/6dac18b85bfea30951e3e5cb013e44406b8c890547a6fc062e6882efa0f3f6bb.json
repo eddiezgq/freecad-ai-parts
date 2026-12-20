@@ -1,0 +1,40 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "6dac18b85bfea30951e3e5cb013e44406b8c890547a6fc062e6882efa0f3f6bb",
+  "response": {
+    "id": "msg_011CiDbc3ngtJ2wfXPDkejjn",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "7075-T6",
+          "material_quote": "7075-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "first 8 natural frequencies",
+            "value": 8
+          },
+          "quote": "compute the first 8 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 modal",
+      "questions": []
+    }
+  }
+}

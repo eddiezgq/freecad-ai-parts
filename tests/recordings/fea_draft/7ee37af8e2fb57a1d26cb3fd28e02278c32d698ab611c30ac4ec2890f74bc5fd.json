@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7ee37af8e2fb57a1d26cb3fd28e02278c32d698ab611c30ac4ec2890f74bc5fd",
+  "response": {
+    "id": "msg_011CiDbghzx89PeJ5oN3a9fz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "200 万次",
+          "unit": "万次",
+          "value": 200
+        },
+        "loading": "pulsating",
+        "loading_quote": "从零到最大反复加载",
+        "size_factor": {
+          "quote": "尺寸系数 0.9",
+          "value": 0.9
+        },
+        "surface_factor": {
+          "quote": "表面系数 0.8",
+          "value": 0.8
+        }
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 80 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 torque fatigue",
+      "questions": []
+    }
+  }
+}

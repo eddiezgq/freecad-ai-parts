@@ -1,0 +1,101 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "cfc021d33484ed47e0a3a36a21b012e805305c6dcfec760523e8751259e6355a",
+  "response": {
+    "id": "msg_011CiDbfyzbiVT1utiyw2xhu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "7075-T6",
+          "material_quote": "both 7075-T6",
+          "part": 1
+        },
+        {
+          "material": "7075-T6",
+          "material_quote": "both 7075-T6",
+          "part": 2
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F22"
+          ],
+          "part": 2,
+          "quote": "Fix the -z face of the housing",
+          "type": "fixed"
+        },
+        {
+          "count": {
+            "quote": "4 M8 class 8.8 bolts",
+            "value": 4
+          },
+          "features": [
+            "F8"
+          ],
+          "features_b": [
+            "F12",
+            "F14",
+            "F15",
+            "F16"
+          ],
+          "magnitude": {
+            "quote": "preload 12 kN each",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "part_b": 2,
+          "property_class": "8.8",
+          "property_class_quote": "class 8.8",
+          "quote": "The cap is clamped to the housing by 4 M8 class 8.8 bolts in the four tapped holes, preload 12 kN each",
+          "size": {
+            "quote": "M8",
+            "value": 8
+          },
+          "type": "bolt"
+        },
+        {
+          "features": [
+            "F10"
+          ],
+          "features_b": [
+            "F20"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "quote": "bond the cap's -z face to the housing's +z face",
+          "type": "bonded"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "direction +z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "5 kN force",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Apply a 5 kN force on the cap's +z face, direction +z",
+          "type": "force"
+        },
+        {
+          "quote": "Apply a 5 kN force on the cap's +z face, direction +z",
+          "type": "static"
+        }
+      ],
+      "name": "JT-CAP_JT-HSG_bolted_joint",
+      "questions": [
+        "螺栓头压在盖板 +z 端面（F8），与载荷同一面；请确认螺栓头承压面是否按此选取。",
+        "壳体 F12、F14、F15、F16 为疑似 M8 螺纹孔（Ø6.8），请确认它们就是原话说的四个螺纹孔。"
+      ]
+    }
+  }
+}

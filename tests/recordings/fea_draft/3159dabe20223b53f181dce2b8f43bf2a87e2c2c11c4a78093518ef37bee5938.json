@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "3159dabe20223b53f181dce2b8f43bf2a87e2c2c11c4a78093518ef37bee5938",
+  "response": {
+    "id": "msg_011CiDbfTnuQ4zcnmr7LowtF",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "cycles": {
+          "quote": "100 万次",
+          "unit": "万次",
+          "value": 100
+        },
+        "loading": "pulsating",
+        "loading_quote": "电机启停",
+        "per_day": null,
+        "size_factor": null,
+        "surface_factor": null,
+        "years": null
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "50 N·m",
+            "unit": "N·m",
+            "value": 50
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 50 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 50 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft torque fatigue",
+      "questions": [
+        "疲劳计算需要表面系数（表面加工状态），原话没给，请补充。",
+        "疲劳计算需要尺寸系数，原话没给，请补充。",
+        "扭矩的转向（绕 +z 还是 -z）原话没说，请确认。"
+      ]
+    }
+  }
+}

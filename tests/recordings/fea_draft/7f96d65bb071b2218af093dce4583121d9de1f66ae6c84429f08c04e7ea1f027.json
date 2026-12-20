@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7f96d65bb071b2218af093dce4583121d9de1f66ae6c84429f08c04e7ea1f027",
+  "response": {
+    "id": "msg_011CiDbGPjSAcb5FpE5gQmge",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "底面（-z 面）固定，Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE_pin_load",
+      "questions": []
+    }
+  }
+}

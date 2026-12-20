@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "ea08bf78e587af6014ff73ec94c9ae2658fe2dded6ed85b62dd911730df49766",
+  "response": {
+    "id": "msg_011CiDbWqwQnCEcE6GhxnQZK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Apply a pressure of 3 MPa on the +x face of the foot (x = 80)",
+          "type": "pressure"
+        },
+        {
+          "quote": "Apply a pressure of 3 MPa on the +x face of the foot (x = 80)",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "first 6",
+            "value": 6
+          },
+          "quote": "compute the first 6 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 bracket",
+      "questions": []
+    }
+  }
+}
