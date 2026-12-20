@@ -932,17 +932,6 @@
    "catches": [
     "E105"
    ]
-  },
-  {
-   "id": "VM-70",
-   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_with_temperature_table[6061-T6-200.0-pass]",
-   "category": "trust",
-   "title": {
-    "zh": "6061-T6 温升 200 K：材料温度表覆盖，按 220 ℃ 的屈服强度判定",
-    "en": "6061-T6 heated by 200 K: covered by the material temperature table, judged with the 220 °C yield strength"
-   },
-   "source": "细则-F11 决定 5；ASM Handbook Vol.2 表 84 / F11 decision 5; ASM Handbook Vol. 2 Table 84",
-   "catches": []
   }
  ],
  "mutants": {

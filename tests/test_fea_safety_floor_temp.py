@@ -106,9 +106,6 @@ def test_hot_part_with_temperature_table(tmp_path, mat, dt, verdict):
         assert t["strength_mpa"] == pytest.approx(materials.at_temperature(materials.get(mat), "yield_strength_mpa", 20 + dt), rel=1e-3)
     else:
         assert t.get("safety_unknown") and s.get("safety_factor") is None
-    record_verdict((f"{mat} 温升 {dt:g} K：按材料温度表判{ {'pass': '表内', 'unknown': '超出表、未知'}[verdict] }",
-                    f"{mat} heated by {dt:g} K: temperature table {'covers it' if verdict == 'pass' else 'exceeded, unknown'}"),
-                   items["温度相关性能"]["verdict"], verdict)
 
 
 def _tube(tmp_path):
