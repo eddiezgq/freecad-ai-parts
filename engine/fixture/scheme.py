@@ -932,11 +932,11 @@ def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], 
     return sorted(out, key=lambda r: (SOURCES.index(r["source"]), r["id"]))
 
 
-def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, float]], str]:
+def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, float]], str, float | None]:
     """示意载荷放在哪（ADR-0260 S2a 补充）：零件放好（底板坐标）后比最高处：
     - 朝上平面：取外轮廓上沿 ±x±y 两条对角方向最远的四点（矩形是四角，圆形端面在圆周上）和面的形心（几何里的 center）；
     - 回转段（模板的整圈外圆剖面 part_segs，轴横放）：取最高那段的顶母线两端和中点（示意铣键槽、铣扁）。
-    哪个更高取哪个。返回 (刀心点, 说明)；都没有返回 ([], 说明)"""
+    哪个更高取哪个。返回 (刀心点, 说明, 载荷面宽：平面外接矩形短边、外圆取直径)；都没有返回 ([], 说明, None)"""
     m, off = p.rotation, p.offset
 
     def tr(q):
@@ -960,7 +960,8 @@ def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, flo
         z, i, pts, c = best_p
         spots = [max(pts, key=lambda q, a=a, b=b: a * q[0] + b * q[1]) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
         spots = [(q[0], q[1], z) for q in spots] + [(c[0], c[1], z)]
-        return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）"
+        w = min(max(q[0] for q in pts) - min(q[0] for q in pts), max(q[1] for q in pts) - min(q[1] for q in pts))
+        return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）", w
     if best_c is not None:
         z, box, seg = best_c
         lo, hi = box.lo[ax], box.hi[ax]
@@ -970,8 +971,8 @@ def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, flo
             q = list(mid)
             q[ax], q[2] = t, z
             spots.append(tuple(q))
-        return spots, f"最高那段外圆（Ø{2 * seg[2]:g}，沿轴 {lo:.4g}–{hi:.4g}）的顶母线（两端和中点）"
-    return [], "找不到放示意载荷的面"
+        return spots, f"最高那段外圆（Ø{2 * seg[2]:g}，沿轴 {lo:.4g}–{hi:.4g}）的顶母线（两端和中点）", 2 * seg[2]
+    return [], "找不到放示意载荷的面", None
 
 
 def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
@@ -984,14 +985,18 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     from engine.workholding.cutting import milling_cases
     if not load.get("friction_by_rule"):
         return [Finding(UNKNOWN, "没给摩擦系数（或没开按手册选），夹得住没算")]
-    spots, where = top_spots(geom, p)
+    spots, where, width = top_spots(geom, p)
     if not spots:
         return [Finding(UNKNOWN, f"示意切削载荷：{where}，夹得住没算")]
+    cut = load["cut"]
+    ill = load.get("illustrative") or []
+    if callable(cut):                                     # 切宽跟着载荷面宽走（ADR-0260 S2a 表第 3 版）
+        cut, ill = cut(width)
     rows = p.system.rows if p.system else []
     clamp_rows = [r for r in rows if r.role == "clamp"]
     if not clamp_rows or len(clamp_rows) != len(p.clamp_force_n) or any(f is None for f in p.clamp_force_n):
         return [Finding(UNKNOWN, "压板压在零件上的力没算出来，夹得住没算")]
-    fc, d, rr, ar = load["cut"]
+    fc, d, rr, ar = cut
     cases = []
     for k, pc in enumerate(spots):
         cs, _ = milling_cases(fc, pc, (0.0, 0.0, 1.0), d, rr, ar, name=f"示意粗铣 位置 {k + 1}")
@@ -1016,8 +1021,8 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     p.f3 = cr
     out = [Finding(PASS, f"示意切削载荷放在{where}，{len(cases)} 个工况"),
            *(replace(f, message=f"F3：{f.message}") for f in cr.result.findings)]
-    if load.get("illustrative"):
-        out.append(Finding(WARN, "用了示意值（ADR-0260 S2a，实际按工艺改）：" + "；".join(load["illustrative"])))
+    if ill:
+        out.append(Finding(WARN, "用了示意值（ADR-0260 S2a，实际按工艺改）：" + "；".join(ill)))
     return out
 
 
