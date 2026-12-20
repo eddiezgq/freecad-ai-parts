@@ -368,6 +368,10 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
     """核对 AI 的提议，拼成算例草稿。返回 {"study", "questions", "rejected", "errors"}"""
     if not isinstance(tool_input, dict):
         raise TypeError("AI 的提议不是一个对象")
+    lifted = [x for x in tool_input.get("items") or [] if isinstance(x, dict) and x.get("type") == "fatigue"]
+    if lifted and not tool_input.get("fatigue"):          # 疲劳设置写成了一项（DeepSeek 12-20 录制）：挪到顶层再核对，内容照原样
+        tool_input = {**tool_input, "fatigue": {k: v for k, v in lifted[0].items() if k not in ("type", "quote")},
+                      "items": [x for x in tool_input["items"] if x not in lifted]}
     by_part = {p["part"]: p for p in parts}
     basis: list[dict] = []
     questions = [str(q)[:300] for q in tool_input.get("questions") or [] if str(q).strip()]
@@ -460,6 +464,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         basis.append({"target": f"/combinations/{len(combos) - 1}", "source": "statement", "quote": c["quote"][:200]})
 
     supports, loads, conns, steps = [], [], [], []
+    ftab, c5_out = checks.feature_table(parts), set()
     for i, it in enumerate(tool_input.get("items") or []):
         typ = it.get("type")
         if typ not in TYPES:
@@ -468,6 +473,11 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         if not _in_statement(it.get("quote"), statement):
             reject(i, typ, f"引用“{it.get('quote')}”不在原话里",
                    f"AI 提议了一项 {typ}，但在原话里找不到依据（没采用）；需要的话请写明作用在哪、多大", fix=True)
+            continue
+        if typ == "force" and checks.c5_radial(it, ftab):  # 规则 6：径向力压在圆柱面上用 bearing_load；写成均布力的带理由让模型改一次
+            c5_out.add(i)
+            reject(i, typ, "原话说径向力、选的是圆柱面：要用 bearing_load（只压一侧），不用 force（提示词规则 6）",
+                   f"“{it['quote']}”的径向力按轴承载荷（只压一侧）加吗？", fix=True)
             continue
         if typ in STEPS:
             if typ == "static":
@@ -679,7 +689,7 @@ def verify(tool_input: Any, statement: str, parts: list[dict], *, response_id: s
         ask_("support", "零件怎么支承（哪个面固定或限制哪些方向）？")
 
     # 补充核对（F9-2）：合规但可能选错的，只追问
-    flags = checks.check(tool_input, statement, checks.feature_table(parts))
+    flags = [f for f in checks.check(tool_input, statement, ftab) if not (f["check"] == "C5" and f["item"] in c5_out)]
     for f in flags:
         ask_("check", f["question"])
     questions, merged = _merge_questions(questions, n_ai, asked)

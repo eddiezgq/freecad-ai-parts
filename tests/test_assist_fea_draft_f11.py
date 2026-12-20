@@ -129,3 +129,26 @@ def test_count_multipliers():
     assert F11._count({"value": 100, "quote": "100 万次"}, st, ins) == (1e6, None)
     assert F11._count({"value": 2, "quote": "2 million cycles"}, st, ins) == (2e6, None)
     assert F11._count({"value": 3, "quote": "100 万次"}, st, ins)[0] is None
+
+
+@pytest.mark.parametrize("head, thread", [(["F5"], ["F17"]), (["F1", "F2", "F3", "F4"], ["F12", "F14", "F15", "F16"])])
+def test_bolt_head_given_as_clearance_holes_maps_to_end_face(parts, head, thread):
+    """螺栓头一侧选了光孔（或光孔的孔组）：取光孔开口、离螺纹一侧远的端面（端盖 +z 面，面 3）——DeepSeek 12-20 录制这样写"""
+    sid = "S78-JT-bolts-torque"
+    p = _edit(sid, lambda p: p["items"][1].update(features=head, features_b=thread))
+    r = _run(sid, p, parts)
+    bolts = [c for c in r["study"]["connections"] if c["type"] == "bolt"]
+    assert len(bolts) == 4 and all(c["head"]["faces"] == [3] for c in bolts), r["questions"]
+    assert sorted(f for c in bolts for f in c["thread"]["faces"]) == [7, 9, 10, 11]
+    sc = D.score(r, SAMPLES[sid]["answer"])
+    assert sc["errors"] == 0, sc
+
+
+def test_fatigue_written_as_an_item_is_lifted(parts):
+    sid = "S81-SH30-fatigue"
+
+    def edit(p):
+        p["items"].append({"type": "fatigue", "quote": "正反转交替，每天 2000 次", **p.pop("fatigue")})
+    r = _run(sid, _edit(sid, edit), parts)
+    assert r["study"]["fatigue"]["cycles_required"] == 2000 * F11.DAYS_PER_YEAR * 10
+    assert D.score(r, SAMPLES[sid]["answer"])["errors"] == 0

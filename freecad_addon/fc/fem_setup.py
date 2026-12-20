@@ -118,9 +118,10 @@ YES, NO = ("是", "yes", "true", "1"), ("否", "no", "false", "0", "")
 
 # 连接单元（细则-F4 PR ④）：类型下拉里关节按种类分开；参数照分析步的写法“名字=值；…”。刚度没有缺省值，由人填
 LINK_KINDS = ("spring", "bushing", "bearing", "joint:fixed", "joint:revolute", "joint:cylindrical", "joint:translational",
-              "joint:spherical")
+              "joint:spherical", "bolt")
 LINK_NAMES = {"spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint:fixed": "关节（固定）", "joint:revolute": "关节（转动）",
-              "joint:cylindrical": "关节（圆柱）", "joint:translational": "关节（移动）", "joint:spherical": "关节（球铰）"}
+              "joint:cylindrical": "关节（圆柱）", "joint:translational": "关节（移动）", "joint:spherical": "关节（球铰）",
+              "bolt": "螺栓（一侧 = 头部压着的面，另一侧 = 螺纹孔）"}
 _AXIS, _POINT = ("axis_dir", "轴向方向", "vec3"), ("point_mm", "位置 mm", "vec3")
 LINK_PARAMS = {
     "spring": (("direction", "方向", "vec3"), ("stiffness_n_per_mm", "刚度 N/mm", "float"), ("preload_n", "预载 N", "float")),
@@ -130,11 +131,75 @@ LINK_PARAMS = {
                 ("axial_stiffness_n_per_mm", "轴向刚度 N/mm", "float")),
     **{f"joint:{k}": ((_AXIS, _POINT) if k in ("revolute", "cylindrical", "translational") else (_POINT,))
        for k in ("fixed", "revolute", "cylindrical", "translational", "spherical")},
+    # 螺栓（细则-F11 决定 1、PR ⑤）：规格查粗牙应力截面积，性能等级定弹性常数用的钢；预紧力二选一，K 没有缺省值
+    "bolt": (("size", "规格", "str"), ("property_class", "性能等级", "str"), ("preload_n", "预紧力 N", "float"),
+             ("tightening_torque_nm", "拧紧力矩 N·m", "float"), ("torque_coefficient", "扭矩系数 K", "float"),
+             ("stress_area_mm2", "应力截面积 mm²", "float"), ("material", "螺栓材料", "str")),
 }
+
+# 温度载荷（细则-F11 决定 4、PR ⑤）：按面温度、整体均匀温度变化、带入热分析的温度场
+TEMP_KINDS = ("face_temperature", "temperature", "temperature_field")
+TEMP_NAMES = {"face_temperature": "按面温度（℃）", "temperature": "整体均匀温度变化（K）",
+              "temperature_field": "带入热分析温度场（结果文件 | 分析步）"}
+# 疲劳（细则-F11 决定 6）
+FATIGUE_LOADINGS = {"": "（不算疲劳）", "fully_reversed": "正负交替（对称循环）", "pulsating": "从零到最大（脉动）",
+                    "alternate_cases": "两个工况之间交替"}
 
 
 def link_kind(it: dict) -> str:
     return f"joint:{it['kind']}" if it["type"] == "joint" else it["type"]
+
+
+def bolt_item(params: dict) -> dict:
+    """螺栓行的参数 → fea-study/1 的 bolt 条目的数值部分（不含 head / thread）。规格只认 M 数字；应力截面积不写就查
+    Bossard F.004 粗牙表，查不到报缺；螺栓材料不写就按性能等级（ISO 898-1：8.8 调质中碳钢，10.9 / 12.9 调质合金钢）"""
+    import re
+
+    from analysis.fea import bolts as BT
+
+    m = re.fullmatch(r"\s*[mM]\s*(\d+(?:\.\d+)?)\s*", str(params.get("size") or ""))
+    if not m:
+        raise SetupError("螺栓要写规格，如 规格=M8")
+    d = float(m.group(1))
+    out: dict = {"nominal_diameter_mm": d}
+    area = params.get("stress_area_mm2") or BT.coarse_stress_area(f"M{m.group(1)}")
+    if not area:
+        raise SetupError(f"螺栓规格 M{m.group(1)} 的应力截面积查不到（表里是 M3–M24 粗牙）：写 应力截面积 mm²=…")
+    out["stress_area_mm2"] = float(area)
+    cls = str(params.get("property_class") or "")
+    if cls:
+        out["property_class"] = cls
+    mat = params.get("material") or BT.CLASS_MATERIAL.get(cls)
+    if not mat:
+        raise SetupError("螺栓要写性能等级（8.8、10.9、12.9），或写螺栓材料（材料库牌号）")
+    out["material"] = mat
+    if params.get("preload_n") is not None:
+        if params.get("tightening_torque_nm") is not None or params.get("torque_coefficient") is not None:
+            raise SetupError("螺栓的预紧力和拧紧力矩只写一样")
+        out["preload_n"] = float(params["preload_n"])
+    elif params.get("tightening_torque_nm") is not None:
+        if params.get("torque_coefficient") is None:
+            raise SetupError("写了拧紧力矩就要写扭矩系数 K（随润滑、表面处理变，没有缺省值）")
+        out["tightening_torque_nm"] = float(params["tightening_torque_nm"])
+        out["torque_coefficient"] = float(params["torque_coefficient"])
+    else:
+        raise SetupError("螺栓要写预紧力 N，或拧紧力矩 N·m 和扭矩系数 K")
+    return out
+
+
+def bolt_params(it: dict) -> dict:
+    """bolt 条目 → 面板上的参数（规格写回 M 数字；材料与等级对应的缺省一样时不写）"""
+    from analysis.fea import bolts as BT
+
+    out = {"size": f"M{it['nominal_diameter_mm']:g}"}
+    for k in ("property_class", "preload_n", "tightening_torque_nm", "torque_coefficient"):
+        if k in it:
+            out[k] = it[k]
+    if it.get("stress_area_mm2") and it["stress_area_mm2"] != BT.coarse_stress_area(out["size"]):
+        out["stress_area_mm2"] = it["stress_area_mm2"]
+    if it.get("material") and it["material"] != BT.CLASS_MATERIAL.get(str(it.get("property_class") or "")):
+        out["material"] = it["material"]
+    return out
 
 
 def format_params(step: dict, table: dict | None = None, kind_key: str | None = None) -> str:
@@ -224,11 +289,13 @@ def _parts(analysis) -> list:
 
 
 def _load_objects(analysis) -> list:
-    """可以指定工况的载荷对象（FEM 自带的力、压力、离心、重力，和本仓库的载荷对象）"""
+    """可以指定工况的载荷对象（FEM 自带的力、压力、离心、重力，和本仓库的载荷对象）。温度载荷在“温度”表里指定工况，不在这里列"""
     B, _F = _mods()
     out = []
+    temps = {o.Name for o, _it in _temp_objects(analysis)}
     for o in analysis.Group:
-        if "FapPartOf" in o.PropertiesList or "FapMaterialId" in o.PropertiesList or "FapGeomOf" in o.PropertiesList:
+        if "FapPartOf" in o.PropertiesList or "FapMaterialId" in o.PropertiesList or "FapGeomOf" in o.PropertiesList \
+                or o.Name in temps:
             continue
         key = getattr(o, "FapKey", "") if "FapKey" in o.PropertiesList else ""
         t = B._fem_type(o)
@@ -267,7 +334,9 @@ def current(analysis) -> dict:
             steps = F._fem_steps(analysis)
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
-    return {"parts": parts, "loads": loads, "links": _links_now(analysis), "load_cases": copy.deepcopy(rest.get("load_cases") or []),
+    return {"parts": parts, "loads": loads, "links": _links_now(analysis), "temps": _temps_now(analysis),
+            "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
+            "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
             "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {}),
             "shell_element": next((b.get("shell_element", "S6") for b in bodies.values() if b.get("kind") == "shell"), "S6")}
@@ -283,7 +352,7 @@ def _mesh_element(mesh: dict) -> str:
     return "hex8" if mesh.get("hex_type") == "C3D8I" else "hex"
 
 
-LINKS = ("spring", "bushing", "bearing", "joint")
+LINKS = ("spring", "bushing", "bearing", "joint", "bolt")
 
 
 def _link_objects(analysis) -> list:
@@ -323,9 +392,69 @@ def _links_now(analysis) -> list:
         return {"part": name, "faces": [f"Face{fm[int(f)]}" for f in sd["faces"]]}
     for o, it in objs:
         k = link_kind(it)
+        if k == "bolt":
+            rows.append({"name": o.Name, "id": it.get("id"), "kind": k, "a": side(it["head"]), "b": side(it["thread"]),
+                         "params": bolt_params(it)})
+            continue
         rows.append({"name": o.Name, "id": it.get("id"), "kind": k, "a": side(it["a"]), "b": side(it.get("b")),
                      "params": {key: it[key] for key, _l, _t in LINK_PARAMS[k] if key in it}})
     return rows
+
+
+def _temp_objects(analysis) -> list:
+    out = []
+    for o in analysis.Group:
+        if "FapItem" in o.PropertiesList and getattr(o, "FapKey", "").startswith("loads/"):
+            it = json.loads(o.FapItem)
+            if it.get("type") in TEMP_KINDS:
+                out.append((o, it))
+    return out
+
+
+def _temps_now(analysis) -> list:
+    """已有的温度载荷 → 面板行：零件 + FreeCAD 面名（整体温度变化、温度场只有零件），数值写成文字"""
+    objs = _temp_objects(analysis)
+    if not objs:
+        return []
+    maps = _face_maps(analysis)
+    by_body = {bid: (name, fm) for name, (bid, fm) in maps.items()}
+    rows = []
+    for o, it in objs:
+        name, fm = by_body[it["body"]]
+        faces = [f"Face{fm[int(f)]}" for f in it.get("faces") or []]
+        value = (f"{it['temperature_c']:g}" if it["type"] == "face_temperature" else f"{it['delta_t_k']:g}"
+                 if it["type"] == "temperature" else " | ".join(x for x in (it["source"], it.get("step") or "") if x))
+        rows.append({"name": o.Name, "kind": it["type"], "side": {"part": name, "faces": faces}, "value": value,
+                     "case": it.get("case")})
+    return rows
+
+
+def temp_item(row: dict, bid: str, faces: list[int]) -> dict:
+    """温度行 → fea-study/1 的温度载荷条目（数写错就报错，不猜）"""
+    kind, val = row["kind"], str(row.get("value") or "").strip()
+    it: dict = {"type": kind, "body": bid}
+    try:
+        if kind == "face_temperature":
+            if not faces:
+                raise SetupError("按面温度要选面")
+            it["faces"] = faces
+            it["temperature_c"] = float(val)
+            if it["temperature_c"] <= -273.15:
+                raise ValueError
+        elif kind == "temperature":
+            it["delta_t_k"] = float(val)
+        else:
+            src, _sep, step = (x.strip() for x in val.partition("|"))
+            if not src:
+                raise SetupError("温度场要写热分析的结果文件（相对算例文件），可再写“| 分析步编号”")
+            it["source"] = src
+            if step:
+                it["step"] = step
+    except ValueError:
+        raise SetupError(f"温度“{val}”不是合适的数") from None
+    if row.get("case"):
+        it["case"] = row["case"]
+    return it
 
 
 def _check(cfg: dict) -> None:
@@ -376,6 +505,34 @@ def _check(cfg: dict) -> None:
             raise SetupError(f"第 {j} 个连接的类型 {lk.get('kind')} 不认")
         if not (lk.get("a") or {}).get("faces"):
             raise SetupError(f"第 {j} 个连接（{LINK_NAMES[lk['kind']]}）还没选一侧的面：在三维视图里选面，再点“取选中的面”")
+    for j, lk in enumerate(cfg.get("links") or [], 1):
+        if lk.get("kind") == "bolt":
+            if not (lk.get("b") or {}).get("faces"):
+                raise SetupError(f"第 {j} 个连接（螺栓）还没选螺纹孔：另一侧选螺纹所在的孔面")
+            bolt_item(lk.get("params") or {})
+    for j, t in enumerate(cfg.get("temps") or [], 1):
+        if t.get("kind") not in TEMP_KINDS:
+            raise SetupError(f"第 {j} 个温度的类型 {t.get('kind')} 不认")
+        if not (t.get("side") or {}).get("part"):
+            raise SetupError(f"第 {j} 个温度还没选零件（按面温度要选面）：在三维视图里选面，再点“取选中的面 → 温度”")
+        if cases and t.get("case") not in cases:
+            raise SetupError(f"有工况时每个温度也要指定工况（第 {j} 个）")
+    rt = cfg.get("reference_temperature_c")
+    if rt is not None and not (isinstance(rt, (int, float)) and rt > -273.15):
+        raise SetupError("参考温度（无应力温度）要是高于 -273.15 的数（℃），或留空 = 20 ℃")
+    fat = cfg.get("fatigue")
+    if fat:
+        if fat.get("loading") not in FATIGUE_LOADINGS or not fat.get("loading"):
+            raise SetupError(f"疲劳的载荷变化 {fat.get('loading')} 不认")
+        for k, name in (("cycles_required", "要求的循环次数"), ("surface_factor", "表面系数"), ("size_factor", "尺寸系数")):
+            v = fat.get(k)
+            if not isinstance(v, (int, float)) or v <= 0 or (k != "cycles_required" and v > 1):
+                raise SetupError(f"疲劳要填{name}（{'正数' if k == 'cycles_required' else '0～1，查表由人定，程序不给缺省值'}）")
+        if fat["loading"] == "alternate_cases":
+            if len(fat.get("cases") or []) != 2 or any(c not in cases for c in fat["cases"]):
+                raise SetupError("两个工况之间交替：要写两个已有的工况编号")
+        elif fat.get("step") and fat["step"] not in ids:
+            raise SetupError(f"疲劳用的分析步 {fat['step']} 不存在")
     if cases:
         miss = [x.get("label") or x["name"] for x in cfg.get("loads") or [] if x.get("case") not in cases]
         if miss:
@@ -474,10 +631,22 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 rest[k] = copy.deepcopy(cfg[k])
             else:
                 rest.pop(k, None)
+        if "reference_temperature_c" in cfg:                # 细则-F11 PR ⑤：空 = 20 ℃（schema 缺省），不写
+            if cfg["reference_temperature_c"] is None:
+                rest.pop("reference_temperature_c", None)
+            else:
+                rest["reference_temperature_c"] = float(cfg["reference_temperature_c"])
+        if "fatigue" in cfg:
+            if cfg["fatigue"]:
+                rest["fatigue"] = {k: v for k, v in cfg["fatigue"].items() if v not in (None, "", [])}
+            else:
+                rest.pop("fatigue", None)
         links_changed = "links" in cfg and _norm_links(cfg["links"]) != _norm_links(_links_now(analysis))
         pv = rest.get("provenance")
         if pv and old_rest and (links_changed or any(old_rest.get(k) != rest.get(k)
-                                                     for k in ("bodies", "steps", "load_cases", "combinations", "mesh"))):
+                                                     for k in ("bodies", "steps", "load_cases", "combinations", "mesh",
+                                                               "reference_temperature_c", "fatigue"))
+                                         or ("temps" in cfg and _norm_temps(cfg["temps"]) != _norm_temps(_temps_now(analysis)))):
             basis = [x for x in pv.get("basis") or [] if x.get("target") != "/steps"]
             basis.append({"target": "/steps", "source": "human", "note": "在“分析设置”里改过"})
             pv["basis"] = basis
@@ -488,6 +657,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
         B._prop(analysis, "FapStudy", json.dumps(rest, ensure_ascii=False))
         if "links" in cfg:
             dropped += _write_links(analysis, cfg["links"], made)
+        if "temps" in cfg:
+            dropped += _write_temps(analysis, cfg["temps"], made)
         doc.recompute()
         study, note = B.fem_to_study(analysis)
         if note["unsupported"]:
@@ -498,6 +669,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             if k != "loads":
                 continue
             it = study["loads"][int(i)]
+            if it["type"] in TEMP_KINDS:                      # 温度的工况在温度表里给
+                continue
             if rest.get("load_cases"):
                 if not case_of.get(name):
                     raise SetupError(f"载荷 {doc.getObject(name).Label} 没有指定工况")
@@ -566,11 +739,14 @@ def _write_links(analysis, rows: list[dict], made: list[str]) -> list:
         it = {"type": "joint", "kind": kind.split(":")[1]} if kind.startswith("joint:") else {"type": kind}
         if r.get("id"):
             it["id"] = r["id"]
-        it["a"] = side(r["a"])
-        b = side(r.get("b"))
-        if b:
-            it["b"] = b
-        it.update(r.get("params") or {})
+        if kind == "bolt":                                # 细则-F11：一侧 = 头部压着的面，另一侧 = 螺纹孔
+            it.update(head=side(r["a"]), thread=side(r.get("b")), **bolt_item(r.get("params") or {}))
+        else:
+            it["a"] = side(r["a"])
+            b = side(r.get("b"))
+            if b:
+                it["b"] = b
+            it.update(r.get("params") or {})
         o = old[r["name"]][0] if r.get("name") in old else None
         if o is None:
             o = B._fap_object(doc, analysis, f"Fap_connections_link{j}")
@@ -578,5 +754,46 @@ def _write_links(analysis, rows: list[dict], made: list[str]) -> list:
             B._prop(o, "FapKey", f"connections/{base + j}")
         o.Label = T(f"{LINK_NAMES[kind]}（零件库）")
         o.References = [(doc.getObject(sd["part"]), tuple(sd["faces"])) for sd in (r["a"], r.get("b")) if sd and sd.get("faces")]
+        B._prop(o, "FapItem", json.dumps(it, ensure_ascii=False))
+    return dropped
+
+
+def _norm_temps(rows: list[dict]) -> list:
+    return [{k: r.get(k) for k in ("name", "kind", "side", "value", "case")} for r in rows or []]
+
+
+def _write_temps(analysis, rows: list[dict], made: list[str]) -> list:
+    """面板里的温度行 → 分析里的温度载荷对象（FapKey 为 loads/…，FapItem 记 fea-study/1 的条目）。返回被删掉的旧对象"""
+    B, _F = _mods()
+    doc = analysis.Document
+    maps = _face_maps(analysis)
+    old = {o.Name: o for o, _it in _temp_objects(analysis)}
+    keep = {r.get("name") for r in rows if r.get("name")}
+    dropped = []
+    for name, o in old.items():
+        if name not in keep:
+            analysis.removeObject(o)
+            dropped.append(o)
+    base = max([int(o.FapKey.split("/")[1]) for o in analysis.Group if getattr(o, "FapKey", "").startswith("loads/")]
+               + [-1]) + 1
+    for j, r in enumerate(rows):
+        sd = r["side"]
+        if sd["part"] not in maps:
+            raise SetupError(f"零件 {sd['part']} 不在这个分析里（先在“零件”表选材料、点应用）")
+        bid, fm = maps[sd["part"]]
+        rev = {v: k for k, v in fm.items()}
+        try:
+            faces = [rev[int(f.removeprefix("Face"))] for f in sd.get("faces") or []] if r["kind"] == "face_temperature" else []
+        except (KeyError, ValueError):
+            raise SetupError(f"温度引用了 {sd['part']} 上没有的面：{'、'.join(sd['faces'])}") from None
+        it = temp_item(r, bid, faces)
+        o = old.get(r.get("name"))
+        if o is None:
+            o = B._fap_object(doc, analysis, f"Fap_loads_temp{j}")
+            made.append(o.Name)
+            B._prop(o, "FapKey", f"loads/{base + j}")
+        o.Label = T(f"{TEMP_NAMES[r['kind']].split('（')[0]}（零件库）")
+        part = doc.getObject(sd["part"])
+        o.References = [(part, tuple(sd["faces"]))] if r["kind"] == "face_temperature" and sd.get("faces") else []
         B._prop(o, "FapItem", json.dumps(it, ensure_ascii=False))
     return dropped

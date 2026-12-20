@@ -1485,8 +1485,12 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0):
-    """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）"""
+                 solver=None, links=(), tref=20.0, superpose=False):
+    """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
+    superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
+    结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
+    传不到弹簧另一端（SPRING2 两端自由度不同），整个结构位移为 0、螺栓力读成 k·u_adj（细则-F11 PR ⑤ 界面验收发现：
+    绑定的接头不加载时螺栓力比预紧力大 9 %）；非线性（有接触）时按残差迭代，不受影响"""
     node_t = {}                                                    # 各节点的温度（℃）：均匀温升 = 参考温度 + ΔT，按面温度 / 温度场 = 插值值
     for B in Bs:
         if B.get("temps"):
@@ -1691,7 +1695,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         bcs()
         for k, (_, vals) in enumerate(dsp, 1):
             w.writelines(f"DSP{k},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
-        if bolts or lbolts:
+        if (bolts or lbolts) and superpose:
+            w.write("*BOUNDARY\n" + "".join("{},1,1,0\n".format(bl["ref"]) for bl in bolts)
+                    + "".join("{},1,1,0\n".format(L["adj"]) for L in lbolts))
+        elif bolts or lbolts:
             w.write("*BOUNDARY, FIXED\n" + "".join("{},1\n".format(bl["ref"]) for bl in bolts)
                     + "".join("{},1\n".format(L["adj"]) for L in lbolts))
         forces = {}
@@ -1760,6 +1767,42 @@ def _read_blocks(path, upto=None):
     return blocks
 
 
+def _first_step_blocks(path):
+    """.frd 里第 1 个分析步的各结果块（同 _read_blocks，只读第 1 步）"""
+    blocks, cur, step = {}, None, 0
+    with open(path, errors="replace") as f:
+        for line in f:
+            if line.startswith("    1PSTEP"):
+                v = line.split()
+                step = int(v[3]) if len(v) >= 4 else step
+            elif line.startswith(" -4"):
+                cur = blocks.setdefault(line.split()[1], {}) if step == 1 else None
+            elif line.startswith(" -3"):
+                cur = None
+            elif cur is not None and line.startswith(" -1"):
+                nid = int(line[3:13])
+                cur[nid] = [float(line[13 + 12 * i:25 + 12 * i]) for i in range((len(line.rstrip("\n")) - 13) // 12)]
+    return blocks
+
+
+def _superpose(frd, dat, blocks, sof, aux, links):
+    """线性模型的螺栓预紧：第 1 步（只有预紧）+ 第 2 步（调节节点锁在 0、只有外载）= 真实的第二步（线性叠加，精确）。
+    节点位移、应力、反力，截面合力，连接辅助节点的位移都相加"""
+    first = _first_step_blocks(frd)
+    out = {}
+    for name, b2 in blocks.items():
+        b1 = first.get(name) or {}
+        out[name] = {n: [a + c for a, c in zip(v, b1.get(n, [0.0] * len(v)), strict=False)] for n, v in b2.items()}
+    sof2 = {k: (v[:-1] + [tuple(a + c for a, c in zip(v[0], v[-1], strict=True))] if len(v) >= 2 else v) for k, v in sof.items()}
+    if links:
+        a1 = _read_dat_nodes(dat, "LKAUX", first=True)
+        aux = {n: [a + c for a, c in zip(v, a1.get(n, [0.0] * 3), strict=True)] for n, v in aux.items()}
+        for L in links:                                  # 调节节点第 2 步锁在 0：真实值是第 1 步的
+            if L.get("adj") in a1:
+                aux[L["adj"]] = a1[L["adj"]]
+    return out, sof2, aux
+
+
 def _last_converged(sta):
     """.sta 里最后一个收敛的 (分析步, 增量)：尝试号后面带 U 的是没收敛、要减小增量重试的"""
     last = None
@@ -1795,8 +1838,8 @@ def _read_dat_totals(path, sets):
     return out
 
 
-def _read_dat_nodes(path, name):
-    """.dat 里 *NODE PRINT 的某个节点集合的位移，取最后一个增量：{节点: [ux, uy, uz]}"""
+def _read_dat_nodes(path, name, first=False):
+    """.dat 里 *NODE PRINT 的某个节点集合的位移，取最后一个增量（first=True 取第一个）：{节点: [ux, uy, uz]}"""
     out, cur = {}, None
     if not os.path.exists(path):
         return out
@@ -1804,7 +1847,7 @@ def _read_dat_nodes(path, name):
         for line in f:
             low = line.strip().lower()
             if low.startswith("displacements (vx,vy,vz) for set"):
-                if line.split("for set")[1].split()[0].upper() == name:
+                if line.split("for set")[1].split()[0].upper() == name and not (first and out):
                     cur = {}
                     out = cur
                 else:
@@ -2131,9 +2174,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         solver, solver_note = pick_solver(n_nodes, linear_static)
         if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
+        superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
-                     tref=float(setup.get("reference_temperature_c", 20.0)))
+                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose)
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
@@ -2198,10 +2242,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if partial and upto is None:
             raise RuntimeError("求解失败：第一个增量就没有收敛（检查约束是否足够、载荷是否过大）")
         blocks = _read_blocks(frd, upto)
-        disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
-        peeq = {n: v[0] for n, v in (blocks.get("PE") or {}).items()}
         bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
         aux = _read_dat_nodes(dat, "LKAUX") if links else {}
+        if superpose:                                    # 线性模型的螺栓预紧：两步相加（见 _write_multi 的 superpose）
+            blocks, bolt_sof, aux = _superpose(frd, dat, blocks, bolt_sof, aux, links)
+        disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
+        peeq = {n: v[0] for n, v in (blocks.get("PE") or {}).items()}
     P = {}
     for B in Bs:
         P.update(B["P"])
@@ -2630,13 +2676,23 @@ def _tri_centroid(tris, P):
     return cs / max(ws, 1e-30)
 
 
+def _planar(tris, P, tol=1e-3) -> bool:
+    """这组面三角形是否在一个平面上（面积加权法向之和的长度 ≈ 总面积）"""
+    tot = 0.0
+    for t in np.asarray(tris)[:, :3]:
+        a, b_, c = (np.asarray(P[int(x)], float) for x in t)
+        tot += np.linalg.norm(np.cross(b_ - a, c - a)) / 2
+    return tot > 0 and float(np.linalg.norm(_tri_normal_area(tris, P))) >= (1 - tol) * tot
+
+
 def _bolt_cells(Bs, links_in, P):
     """几根螺栓的头部面（或螺纹面）是同一组面时（法兰一整圈端面上 4 颗螺栓），各螺栓只耦合离自己孔轴最近的那一片三角形里、
     孔轴周围直径 2d 圆内的部分，
     孔轴过“没被共用的那一侧”（如螺纹孔的圆柱面）的形心、沿共用平面的法向。两侧都被共用 → 定不出孔轴，报错。
-    返回 {连接下标: {"a": 三角形, "b": 三角形, "axis": (点, 方向)}}，只含涉及共用面的螺栓"""
+    没有共用、一侧平面一侧不是（单颗螺栓压在整块顶面上、拧进孔里）的也按这样取。
+    返回 {连接下标: {"a": 三角形, "b": 三角形, "axis": (点, 方向)}}，只含上面这两种螺栓"""
     bolts = [(j, lk) for j, lk in enumerate(links_in) if lk["type"] == "bolt"]
-    if len(bolts) < 2:
+    if not bolts:
         return {}
     key = lambda lk, s: (lk[s + "_body"], tuple(sorted(lk[s + "_faces"])))
     shared = {s: {} for s in ("a", "b")}
@@ -2649,7 +2705,13 @@ def _bolt_cells(Bs, links_in, P):
     for j, lk in bolts:
         sa, sb = len(shared["a"][key(lk, "a")]) > 1, len(shared["b"][key(lk, "b")]) > 1
         if not (sa or sb):
-            continue
+            # 没有共用：一侧是平面（如盖板顶面）、另一侧不是（如螺纹孔的圆柱面）时同样处理——孔轴过孔面形心、沿平面法向，
+            # 平面只耦合孔轴周围直径 2d 的圆内。整块顶面都耦合会让约束方程稠密到算不动（细则-F11 PR ⑤ 界面验收发现），
+            # 用两面形心连线当孔轴在孔不居中时也偏。两侧都是平面的（标准题的四分之一模型）照旧
+            pa, pb = _planar(tris(lk, "a"), P), _planar(tris(lk, "b"), P)
+            if pa == pb:
+                continue
+            sa, sb = pa, pb
         name = lk.get("id") or f"连接{j + 1}"
         if sa and sb:
             raise ValueError(f"螺栓 {name} 的头部面和螺纹面都被几根螺栓共用，定不出各自的孔轴：螺纹一侧请选螺纹孔的圆柱面（或每颗螺栓各自的面）")

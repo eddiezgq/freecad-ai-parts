@@ -15,7 +15,8 @@ import re
 import unicodedata
 from typing import Any
 
-CLASS_MATERIAL = {"8.8": "45-QT", "10.9": "42CrMo-QT", "12.9": "42CrMo-QT"}
+from analysis.fea.bolts import CLASS_MATERIAL
+
 CLASSES = ("4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "9.8", "10.9", "12.9")
 REVERSED_WORDS = ("正反转", "往复", "正负交替", "交变", "对称循环", "来回", "fully reversed", "reversed", "reciprocat", "back and forth")
 PULSATING_WORDS = ("启停", "从零", "从 0", "脉动", "零到", "pulsating", "zero to", "start-stop", "on-off")
@@ -111,7 +112,11 @@ def bolt(it: dict, k: int, by_part: dict, bid: dict, statement: str, in_statemen
         rec_base.update(tightening_torque_nm=t, torque_coefficient=kk)
     else:
         return [], None, [f"“{q}”的预紧力（或拧紧力矩和扭矩系数 K）是多少？"]
-    head_faces = sorted({f for x in fa for f in by_part[k]["ids"][x].get("faces") or []})
+    head_faces, why = _head_faces(fa, by_part[k]["ids"], [by_part[kb]["ids"][f] for f in fb], by_part[kb]["ids"])
+    if why:
+        return [], None, [f"“{q}”：{why}"]
+    if any(by_part[k]["ids"][x].get("type") in ("bore", "hole_pattern") for x in fa):
+        notes.append("螺栓头压着的面按光孔开口的那个端面取（离螺纹一侧远的一端）")
     conns = []
     for j, (_f, faces) in enumerate(holes, 1):
         conns.append({"type": "bolt", "id": f"bolt{j}" if n_feat > 1 else "bolt", "head": {"body": bid[k], "faces": head_faces},
@@ -119,6 +124,43 @@ def bolt(it: dict, k: int, by_part: dict, bid: dict, statement: str, in_statemen
     basis = {"source": "statement", "quote": q[:200], "note": "；".join(notes),
              "features": [feat_line(f, by_part[k]["ids"][f]) for f in fa] + [feat_line(f, by_part[kb]["ids"][f]) for f in fb]}
     return conns, basis, asks
+
+
+def _bores(feats: list[dict], table: dict) -> list[dict]:
+    """孔组展开成组里各个孔（同零件的 bore 特征）"""
+    out = []
+    for x in feats:
+        if x.get("type") == "hole_pattern":
+            out += [b for b in table.values() if b.get("type") == "bore" and set(b.get("faces") or []) & set(x.get("faces") or [])]
+        elif x.get("type") == "bore":
+            out.append(x)
+    return out
+
+
+def _head_faces(fa: list[str], table: dict, thread_feats: list[dict], thread_table: dict) -> tuple[list[int], str | None]:
+    """螺栓头一侧的面。选的是端面就用它；选的是光孔（或孔组）时，取光孔开口、离螺纹一侧远的那个端面——
+    孔轴要沿 ±x/±y/±z，且头部零件朝那边的端面只有一个，否则追问（不猜）"""
+    feats = [table[f] for f in fa]
+    holes = [x for x in feats if x.get("type") in ("bore", "hole_pattern")]
+    if not holes:
+        return sorted({f for x in feats for f in x.get("faces") or []}), None
+    if len(holes) != len(feats):
+        return [], "螺栓头压着的面要么选端面，要么选光孔，不要混着选"
+    hb, tb = _bores(holes, table), _bores(thread_feats, thread_table)
+    if not hb or not tb or any("axis" not in b or "axis_origin" not in b for b in hb + tb):
+        return [], "螺栓头压在哪个端面上？（选盖板上螺栓头那一侧的端面）"
+    ax = [abs(v) for v in hb[0]["axis"]]
+    i = max(range(3), key=lambda j: ax[j])
+    if ax[i] < 0.999:
+        return [], "光孔的轴不沿 x、y、z 轴：螺栓头压在哪个端面上？"
+    dz = sum(b["axis_origin"][i] for b in hb) / len(hb) - sum(b["axis_origin"][i] for b in tb) / len(tb)
+    if abs(dz) < 1e-6:
+        return [], "螺栓头压在哪个端面上？（光孔和螺纹孔在同一高度，分不出头部在哪一端）"
+    side = "+" if dz > 0 else "-"
+    ends = [x for x in table.values() if x.get("type") == "end_face" and x.get("axis") == "xyz"[i] and x.get("side") == side]
+    if len(ends) != 1:
+        return [], f"螺栓头压在哪个端面上？（头部零件朝 {side}{'xyz'[i]} 的端面有 {len(ends)} 个）"
+    return sorted(ends[0]["faces"]), None
 
 
 def face_temperature(it: dict, statement: str, in_statement) -> tuple[float | None, str | None]:

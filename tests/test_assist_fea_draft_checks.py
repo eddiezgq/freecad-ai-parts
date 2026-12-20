@@ -352,3 +352,15 @@ def test_missing_part_number_is_taken_from_the_features(parts):
     p["items"][0]["features"] = ["F99"]
     r = _run("S2-LS101-shaft", p, parts)
     assert r["rejected"] and any(p["items"][0]["quote"] in q for q in r["questions"])
+
+
+def test_radial_force_on_cylinder_is_a_fixable_rejection(parts):
+    """规则 6：径向力压在圆柱面上写成均布力（DeepSeek 12-20 录制 S39 一次）——不采用，带理由让模型改一次，并追问一次（不重复）"""
+    sid = "S39-FLG80-radial-pressure"
+    p = copy.deepcopy(ALL_GOOD[sid])
+    it = next(x for x in p["items"] if x["type"] == "bearing_load")
+    it["type"] = "force"
+    r = _run(sid, p, parts)
+    assert any(x["type"] == "force" and x["fixable"] for x in r["rejected"])
+    assert not [x for x in r["study"]["loads"] if x["type"] == "force"]
+    assert sum("轴承载荷" in q for q in r["questions"]) == 1, r["questions"]

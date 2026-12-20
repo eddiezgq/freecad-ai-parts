@@ -58,6 +58,10 @@ def _classes() -> tuple:
     return tuple({**c, "source": srcs[c["src"]]} for c in raw["classes"])
 
 
+# 弹性常数用的钢（细则-F11 PR ⑤）：ISO 898-1 的材料类别——8.8 为调质中碳钢，10.9 / 12.9 为调质合金钢，取材料库牌号
+CLASS_MATERIAL = {"8.8": "45-QT", "10.9": "42CrMo-QT", "12.9": "42CrMo-QT"}
+
+
 def coarse_stress_area(size: str) -> float | None:
     """粗牙螺纹规格（"M8"）的公称应力截面积 mm²；表里没有 → None"""
     raw = yaml.safe_load(PATH.read_text(encoding="utf-8"))
