@@ -168,3 +168,14 @@ def test_fatigue_result_lines():
     from freecad_addon.fc import fem_results as R
     a = R.fatigue_lines({"worst": {"life_cycles": 4.6e7}, "cycles_required": 1e6, "verdict": "pass", "text": "x"})
     assert a[0] == "疲劳：最危险点寿命 4.6e+07 次，要求 1e+06 次；通过"
+
+
+def test_fatigue_life_vtu():
+    """寿命云图（FreeCAD 里另建的管线）：四面体角点、节点上 lg(寿命)，无限寿命和没算的节点画成上限"""
+    from freecad_addon.fc import fem_results as R
+
+    nodes = {1: (0, 0, 0), 2: (1, 0, 0), 3: (0, 1, 0), 4: (0, 0, 1)}
+    x = R.fatigue_vtu(nodes, [[1, 2, 3, 4]], {"1": 1e6, "2": None, "3": 1e15})
+    assert 'NumberOfPoints="4" NumberOfCells="1"' in x and ">10</DataArray></Cells>" in x
+    vals = x.split('format="ascii">')[-1].split("</DataArray>")[0].split()
+    assert [float(v) for v in vals] == [6.0, 12.0, 12.0, 12.0]

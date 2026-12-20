@@ -335,6 +335,7 @@ def current(analysis) -> dict:
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "temps": _temps_now(analysis),
+            "probes": _probes_now(analysis, rest),
             "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
@@ -399,6 +400,37 @@ def _links_now(analysis) -> list:
         rows.append({"name": o.Name, "id": it.get("id"), "kind": k, "a": side(it["a"]), "b": side(it.get("b")),
                      "params": {key: it[key] for key, _l, _t in LINK_PARAMS[k] if key in it}})
     return rows
+
+
+def _probes_now(analysis, rest: dict) -> list:
+    """算例里的截面合力探针 → 面板行（零件 + FreeCAD 面名）；点探针不在面板里，原样保留"""
+    rows = [p for p in rest.get("probes") or [] if p.get("section")]
+    if not rows:
+        return []
+    by_body = {bid: (name, fm) for name, (bid, fm) in _face_maps(analysis).items()}
+    out = []
+    for p in rows:
+        name, fm = by_body[p["section"]["body"]]
+        out.append({"id": p["id"], "side": {"part": name, "faces": [f"Face{fm[int(f)]}" for f in p["section"]["faces"]]}})
+    return out
+
+
+def _probes_to_study(analysis, rows: list[dict], rest: dict) -> list:
+    """面板的截面探针行 → 算例的 probes（面换成 STEP 面号）；点探针照旧放前面"""
+    maps = _face_maps(analysis)
+    out = [p for p in rest.get("probes") or [] if not p.get("section")]
+    for r in rows:
+        sd = r.get("side") or {}
+        if sd.get("part") not in maps:
+            raise SetupError(f"零件 {sd.get('part')} 不在这个分析里（先在“零件”表选材料、点应用）")
+        bid, fm = maps[sd["part"]]
+        rev = {v: k for k, v in fm.items()}
+        try:
+            faces = [rev[int(f.removeprefix("Face"))] for f in sd["faces"]]
+        except (KeyError, ValueError):
+            raise SetupError(f"探针引用了 {sd['part']} 上没有的面：{'、'.join(sd['faces'])}") from None
+        out.append({"id": r["id"], "section": {"body": bid, "faces": faces}})
+    return out
 
 
 def _temp_objects(analysis) -> list:
@@ -517,6 +549,12 @@ def _check(cfg: dict) -> None:
             raise SetupError(f"第 {j} 个温度还没选零件（按面温度要选面）：在三维视图里选面，再点“取选中的面 → 温度”")
         if cases and t.get("case") not in cases:
             raise SetupError(f"有工况时每个温度也要指定工况（第 {j} 个）")
+    pids = [p.get("id") for p in cfg.get("probes") or []]
+    if len(set(pids)) != len(pids) or not all(pids):
+        raise SetupError("截面探针的编号要唯一、不能空")
+    for p in cfg.get("probes") or []:
+        if not (p.get("side") or {}).get("faces"):
+            raise SetupError(f"截面探针 {p['id']} 还没选面：在三维视图里选面，再点“取选中的面 → 探针”")
     rt = cfg.get("reference_temperature_c")
     if rt is not None and not (isinstance(rt, (int, float)) and rt > -273.15):
         raise SetupError("参考温度（无应力温度）要是高于 -273.15 的数（℃），或留空 = 20 ℃")
@@ -636,6 +674,12 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 rest.pop("reference_temperature_c", None)
             else:
                 rest["reference_temperature_c"] = float(cfg["reference_temperature_c"])
+        if "probes" in cfg:                                # 截面合力探针（细则-F11 PR ⑤，9.3）
+            pr = _probes_to_study(analysis, cfg["probes"], rest)
+            if pr:
+                rest["probes"] = pr
+            else:
+                rest.pop("probes", None)
         if "fatigue" in cfg:
             if cfg["fatigue"]:
                 rest["fatigue"] = {k: v for k, v in cfg["fatigue"].items() if v not in (None, "", [])}
@@ -645,7 +689,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
         pv = rest.get("provenance")
         if pv and old_rest and (links_changed or any(old_rest.get(k) != rest.get(k)
                                                      for k in ("bodies", "steps", "load_cases", "combinations", "mesh",
-                                                               "reference_temperature_c", "fatigue"))
+                                                               "reference_temperature_c", "fatigue", "probes"))
                                          or ("temps" in cfg and _norm_temps(cfg["temps"]) != _norm_temps(_temps_now(analysis)))):
             basis = [x for x in pv.get("basis") or [] if x.get("target") != "/steps"]
             basis.append({"target": "/steps", "source": "human", "note": "在“分析设置”里改过"})

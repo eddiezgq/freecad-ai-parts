@@ -216,3 +216,32 @@ def test_panel_bolt_temperature_and_fatigue(doc, tmp_path):
     assert [x["temperature_c"] for x in st["loads"] if x["type"] == "face_temperature"] == [90]
     assert st["reference_temperature_c"] == 25
     assert st["fatigue"] == {"loading": "pulsating", "cycles_required": 2e6, "surface_factor": 0.8, "size_factor": 0.9}
+
+
+def test_section_probe_by_hand(doc, tmp_path):
+    """截面合力探针（9.3）：悬臂固定面上的探针 = 支承反力 (0, 0, 100) N；再打开读得回；删掉后没了"""
+    from freecad_addon.fc import fem_flow as F
+
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    beam = doc.getObject("Beam")
+    x0 = next(f"Face{i + 1}" for i, fc in enumerate(beam.Shape.Faces)
+              if abs(fc.normalAt(0, 0).x) > 0.99 and abs(fc.CenterOfMass.x) < 1e-6)
+    cur = S.current(an)
+    assert cur["probes"] == []
+    cur["parts"][0]["material"] = "45-QT"
+    cur["steps"] = [{"id": "s1", "type": "static"}]
+    cur["probes"] = [{"id": "root", "side": {"part": "Beam", "faces": [x0]}}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    assert study["probes"][0]["id"] == "root" and len(study["probes"][0]["section"]["faces"]) == 1
+    assert S.current(an)["probes"] == cur["probes"]
+    st, wd = F.prepare_run(an)
+    st["mesh"] = {"size_mm": 4.0}
+    st["checks"] = {"convergence": False}
+    res = F.compute(st, wd)
+    assert res["status"] == "ok", res.get("messages")
+    pr = res["data"]["steps"][0]["probes"][0]
+    assert pr["force_n"][2] == pytest.approx(100, rel=0.005)
+    cur = S.current(an)
+    cur["probes"] = []
+    assert "probes" not in S.apply(an, cur, tmp_path / "parts")

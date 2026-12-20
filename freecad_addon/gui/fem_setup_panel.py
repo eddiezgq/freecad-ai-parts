@@ -171,6 +171,22 @@ class SetupPanel:
         row.addWidget(self.ref_temp)
         lay.addLayout(row)
 
+        # 细则-F11 PR ⑤（9.3）：截面合力探针——过这组面传过来的合力与对面形心的力矩
+        lay.addWidget(_label("截面合力探针（没有就留空）：选一组面，报过这组面传过来的合力与对面形心的力矩"))
+        self.probes = _table(["编号", "零件 / 面"])
+        self.probes.setObjectName("fapProbes")
+        for pr in self.cur.get("probes") or []:
+            self._add_probe(pr)
+        lay.addWidget(self.probes)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加探针", lambda: self._add_probe({"id": f"sec{self.probes.rowCount() + 1}"})),
+                         ("删所选探针", lambda: self.probes.removeRow(self.probes.currentRow())),
+                         ("取选中的面 → 探针", self._pick_probe)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
         # 细则-F11 PR ⑤：疲劳设置。表面、尺寸系数查表由人定，程序不给缺省值
         lay.addWidget(_label("疲劳（不算就选“不算疲劳”）：表面系数、尺寸系数查表由人定，程序不给缺省值；"
                              "正负交替、从零到最大用分析步的结果（空 = 第一个静力步），两个工况之间交替写两个工况编号"))
@@ -313,6 +329,36 @@ class SetupPanel:
         self._set_temp_side(r, sel)
         self.info.setText("")
 
+    def _add_probe(self, pr: dict) -> None:
+        r = self.probes.rowCount()
+        self.probes.insertRow(r)
+        self.probes.setItem(r, 0, QtWidgets.QTableWidgetItem(pr.get("id") or ""))
+        self._set_probe_side(r, pr.get("side"))
+        self.probes.setCurrentCell(r, 0)
+
+    def _set_probe_side(self, r: int, side) -> None:
+        text = ""
+        if side:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {', '.join(side.get('faces') or [])}"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, side)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.probes.setItem(r, 1, it)
+
+    def _pick_probe(self) -> None:
+        r = self.probes.currentRow()
+        if r < 0:
+            self.info.setText(T("先在探针表里选一行（或点“加探针”）"))
+            return
+        sel = self._selected_faces()
+        if sel is None:
+            return
+        self._set_probe_side(r, sel)
+        self.info.setText("")
+
     def _selected_faces(self):
         sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
         sel = [(n, f) for n, f in sel if f]
@@ -407,6 +453,8 @@ class SetupPanel:
             it = self.temps.item(r, 1)
             temps.append({"name": self.temps.cellWidget(r, 0).property("fapName") or None, "kind": self.temps.cellWidget(r, 0).currentData(),
                           "side": it.data(256) if it else None, "value": _text(self.temps, r, 2), "case": _text(self.temps, r, 3) or None})
+        probes = [{"id": _text(self.probes, r, 0), "side": self.probes.item(r, 1).data(256) if self.probes.item(r, 1) else None}
+                  for r in range(self.probes.rowCount())]
         rt = self.ref_temp.text().strip()
         try:
             ref_temp = float(rt) if rt else None
@@ -434,7 +482,7 @@ class SetupPanel:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
-                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue,
+                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
