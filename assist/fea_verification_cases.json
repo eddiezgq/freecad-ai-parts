@@ -702,11 +702,11 @@
   },
   {
    "id": "VM-50",
-   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_flags_temperature_range[6061-T6-200.0]",
+   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_flags_temperature_range[PA66-dry-90.0]",
    "category": "trust",
    "title": {
-    "zh": "6061-T6 温升 200 K：超出性能适用温度，判未知、不给安全系数",
-    "en": "6061-T6 heated by 200 K: above the valid temperature range, unknown, no safety factor"
+    "zh": "PA66（干）温升 90 K：没有温度表、超出性能适用温度，判未知、不给安全系数",
+    "en": "PA66 (dry) heated by 90 K: no temperature table, above the valid temperature range, unknown, no safety factor"
    },
    "source": "《有限元》第 35 章 ex35_3 / FEM book ch. 35",
    "catches": []
@@ -932,6 +932,17 @@
    "catches": [
     "E105"
    ]
+  },
+  {
+   "id": "VM-70",
+   "test": "tests/test_fea_safety_floor_temp.py::test_hot_part_with_temperature_table[6061-T6-200.0-pass]",
+   "category": "trust",
+   "title": {
+    "zh": "6061-T6 温升 200 K：材料温度表覆盖，按 220 ℃ 的屈服强度判定",
+    "en": "6061-T6 heated by 200 K: covered by the material temperature table, judged with the 220 °C yield strength"
+   },
+   "source": "细则-F11 决定 5；ASM Handbook Vol.2 表 84 / F11 decision 5; ASM Handbook Vol. 2 Table 84",
+   "catches": []
   }
  ],
  "mutants": {
