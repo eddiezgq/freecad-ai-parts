@@ -414,6 +414,102 @@ def finish_of(spec: dict) -> dict | None:
     return out
 
 
+FACE_PATTERNS = ("keep", "zigzag", "oneway")   # 面铣走刀方式（ADR-0285）：沿用原来（FreeCAD 之字形 + 沿边一圈）/ 之字形 / 单向
+FACE_RETRACT_MM, FACE_CLEAR_MM = 3.0, 5.0      # 问渠面铣的退刀、安全高度：毛坯顶面以上，同 FreeCAD 缺省（SafeHeight / ClearanceHeight）
+FACE_OVERRUN_MM = 1.0                          # 行两端刀具完全切出毛坯后再多走这么多（Mastercam 超出量、Fusion Pass Extension）
+
+
+def face_own(spec: dict) -> bool:
+    """面铣由问渠自己算（ADR-0285）：选了之字形 / 单向，或者填了最后一刀精铣"""
+    return spec["type"] == "face" and ((spec.get("pattern") or "keep") != "keep"
+                                       or float(spec.get("finish_step_mm") or 0.0) > 0)
+
+
+def _clip_line(p0, u, rect):
+    """过 p0、方向 u 的直线裁到长方形 rect = (x0, y0, x1, y1) → (s0, s1) 或 None"""
+    lo, hi = -1e18, 1e18
+    for i in (0, 1):
+        a, b = rect[i], rect[i + 2]
+        if abs(u[i]) < 1e-12:
+            if not a <= p0[i] <= b:
+                return None
+            continue
+        t0, t1 = (a - p0[i]) / u[i], (b - p0[i]) / u[i]
+        lo, hi = max(lo, min(t0, t1)), min(hi, max(t0, t1))
+    return (lo, hi) if hi - lo > 1e-9 else None
+
+
+def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[dict]:
+    """问渠面铣刀路（ADR-0285，纯函数）：box = 毛坯顶面长方形 (x0, y0, x1, y1)，程序坐标（Z0 在零件顶面），
+    从 stock_top 铣到 floor（底面余量）。行沿 angle_deg、行距 step_over_pct × 刀径，两头切出毛坯（刀半径 + FACE_OVERRUN_MM）；
+    之字形行间在毛坯外进给连接，单向每行同向、行间抬刀快移；finish_step_mm > 0 时最后单走一层精铣（finish_feed_mm_min）"""
+    import math
+
+    d = float(spec["tool"]["diameter_mm"])
+    step = float(spec.get("step_over_pct", 70)) / 100 * d
+    if step <= 0:
+        raise CamFcError("面铣：行距必须大于 0")
+    oneway = (spec.get("pattern") or "keep") == "oneway"
+    a = math.radians(float(spec.get("angle_deg") or 0.0))
+    u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    x0, y0, x1, y1 = (float(c) for c in box)
+    top, bot = float(stock_top), float(floor)
+    if top - bot <= 1e-9:
+        return []
+    fin = float(spec.get("finish_step_mm") or 0.0)
+    rough_bot = bot + fin if 0 < fin < top - bot - 1e-9 else bot
+    zs = []
+    if top - rough_bot > 1e-9 and not (fin > 0 and rough_bot == bot):
+        n = max(1, math.ceil((top - rough_bot) / float(spec["step_down_mm"]) - 1e-9))
+        zs = [(top - (top - rough_bot) * (i + 1) / n, False) for i in range(n)]
+    if fin > 0:
+        zs.append((bot, True))
+    f_rough = float(spec["feed_mm_min"])
+    f_fin = float(spec.get("finish_feed_mm_min") or 0.0) or f_rough
+    f_plunge = float(spec.get("plunge_mm_min") or f_rough)
+    safe = top + float(spec.get("safe_h") or FACE_RETRACT_MM)
+    clear = top + float(spec.get("clear_h") or FACE_CLEAR_MM)
+    ext = d / 2 + FACE_OVERRUN_MM
+    big = (x0 - ext, y0 - ext, x1 + ext, y1 + ext)
+    vs = [c[0] * v[0] + c[1] * v[1] for c in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+    vmin, vmax = min(vs), max(vs)
+    n_l = max(1, math.ceil((vmax - vmin) / step - 1e-9)) + 1 if vmax - vmin > 1e-9 else 1
+    lines = []
+    for k in range(n_l):
+        c = vmin + (vmax - vmin) * k / max(1, n_l - 1)
+        p0 = (c * v[0], c * v[1])
+        st = _clip_line(p0, u, big)
+        if st:
+            lines.append(((p0[0] + st[0] * u[0], p0[1] + st[0] * u[1]), (p0[0] + st[1] * u[0], p0[1] + st[1] * u[1])))
+    out: list[dict] = []
+
+    def go(t, p, z, f=None):
+        m = {"t": t, "x": p[0], "y": p[1], "z": z}
+        if f is not None:
+            m["f"] = f
+        out.append(m)
+
+    for z, is_fin in zs:
+        f = f_fin if is_fin else f_rough
+        for i, (pa, pb) in enumerate(lines):
+            if not oneway and i % 2:
+                pa, pb = pb, pa
+            if oneway or i == 0:
+                go("rapid", pa, clear if not out else safe)
+                go("rapid", pa, min(safe, top + 1.0))
+                go("feed", pa, z, f_plunge)
+            else:
+                go("feed", pa, z, f)                 # 之字形：在毛坯外进给接到下一行
+            go("feed", pb, z, f)
+            if oneway:
+                go("rapid", pb, safe)
+        if not oneway:
+            go("rapid", (out[-1]["x"], out[-1]["y"]), safe)
+    if out:
+        go("rapid", (out[-1]["x"], out[-1]["y"]), clear)
+    return out
+
+
 PROFILE_MAX_PASSES = 200    # 外轮廓按毛坯余量分圈（ADR-0284）最多这么多圈：再多说明毛坯余量相对刀太大，该先开粗
 
 
@@ -852,7 +948,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         top0 = exact_bbox(shape).ZMax
         ops = [rest2d_spec(o, m.Shape, top0) if o["type"] == "rest" and (o.get("rest_source") or "ops") != "ops" else o
                for o in ops]                       # 残料清角按在制毛坯 / 参考刀（ADR-0275）：走三维残料开粗，边界 = 型腔底面外圈
-        fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine]
+        fc_ops = [o for o in ops if not _own(o) and o["type"] not in mine and not face_own(o)]
         _job, made, top = build_job(doc, m, fc_ops, stock_top, stock_box, float(stock_side), float(stock_bottom)) if fc_ops else (None, [], exact_bbox(shape).ZMax)
         done = iter(made)
         prog_ops = []
@@ -892,6 +988,17 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
+            elif face_own(spec0):                       # 面铣之字形 / 单向 / 最后一刀精铣：问渠自己算（ADR-0285）
+                if stock_box:
+                    raise CamFcError("倾斜面上的面铣只能用“沿用原来”的走刀方式")
+                bb0 = exact_bbox(shape)
+                ss = float(stock_side)
+                spec, label = spec0, spec0.get("title", "面铣")
+                mv = face_moves(spec0, (bb0.XMin - ss, bb0.YMin - ss, bb0.XMax + ss, bb0.YMax + ss), float(stock_top),
+                                float(spec0.get("allow_floor") or 0.0))
+                lk = spec.get("link") or {}
+                if lk:
+                    mv = _relink(mv, spec, lk, float(stock_top), bb0)
             else:
                 spec, fops = next(done)              # 型腔按深度分组的几个 FreeCAD 工序（ADR-0276）：刀路按浅到深接起来，算一道工序
                 mv = [x for op in fops for x in commands_to_moves(op.Path.Commands, top)]

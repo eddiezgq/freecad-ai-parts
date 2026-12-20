@@ -8073,5 +8073,19 @@
 "毛坯底面低于零件底面多少（翻面装夹再铣）；整机仿真、平口钳按它算": "How far the stock bottom is below the part bottom (machined after flipping); machine simulation and the vise use it",
 "毛坯四周余量 mm": "Stock side offset mm",
 "毛坯底面余量 mm": "Stock bottom offset mm",
-"外轮廓：毛坯余量要铣 {} 圈以上，先用型腔 / 自适应开粗": "Outer contour: the stock offset needs more than {} passes; rough it first with a pocket / adaptive operation"
+"外轮廓：毛坯余量要铣 {} 圈以上，先用型腔 / 自适应开粗": "Outer contour: the stock offset needs more than {} passes; rough it first with a pocket / adaptive operation",
+"倾斜面上的面铣只能用“沿用原来”的走刀方式": "Face milling on a tilted plane can only use the \"keep original\" pattern",
+"面铣：行距必须大于 0": "Face milling: the stepover must be greater than 0",
+"面铣走刀方式 {} 不认识（keep / zigzag / oneway）": "Unknown face milling pattern {} (keep / zigzag / oneway)",
+"面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）": "Face milling: depth of the final finishing pass mm (0 = no separate finishing pass, ADR-0285)",
+"面铣：精铣进给 mm/min（0 = 同粗铣）": "Face milling: finishing feed mm/min (0 = same as roughing)",
+"面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向；ADR-0285）": "Face milling: pattern (keep = original zigzag + one pass along the edge, zigzag, oneway = one way; ADR-0285)",
+"面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）": "Face milling: pass angle ° (0 = along X; zigzag / one way only)",
+"之字形": "Zigzag",
+"单向": "One way",
+"沿用原来（之字形 + 沿边一圈）": "Keep original (zigzag + one pass along the edge)",
+"精铣吃刀量 mm（0 = 不单独精铣）": "Finishing stepdown mm (0 = no separate finishing pass)",
+"精铣进给 mm/min（0 = 同粗铣）": "Finishing feed mm/min (0 = same as roughing)",
+"走刀方式": "Pattern",
+"走刀角度 °（0 = 沿 X）": "Pass angle ° (0 = along X)"
 }

@@ -4011,6 +4011,13 @@
   "category": "geom",
   "title": {"zh": "外轮廓按毛坯余量分圈：100 × 80 × 20 方块、毛坯四周余量 12、底面余量 3，φ10 外轮廓自动分 3 圈，毛坯范围内零件外面全部铣到 −20，不往下铣进底面余量，零件无过切；余量 0 时刀路与原来一样", "en": "Contour passes from the stock side offset: 100 × 80 × 20 block with 12 mm side and 3 mm bottom stock; the φ10 outer contour automatically takes 3 passes, everything outside the part within the stock is cut to −20, nothing below the part bottom, no gouge; with zero offset the toolpath is unchanged"},
   "source": "ADR-0284"
+ },
+ {
+  "id": "CAM-459",
+  "test": "tests/test_cam_face_patterns_0285.py::test_face_layers_finish_and_coverage",
+  "category": "geom",
+  "title": {"zh": "面铣单向 + 最后一刀精铣：120 × 100 毛坯、顶面高 2、φ50 行距 70 %、吃刀 1、精铣 0.3，层深 0.85、0.85、0.3，精铣层用精铣进给，仿真后毛坯顶面全部铣到 0（±0.01），单向每行同向、行间抬刀", "en": "Face one way + final finishing pass: 120 × 100 stock 2 mm above the part, φ50 at 70 % stepover, 1 mm stepdown, 0.3 mm finish: layers 0.85, 0.85, 0.3, the finish layer uses the finishing feed, the whole stock top is cut to 0 (±0.01), every pass in the same direction with retracts between"},
+  "source": "ADR-0285"
  }
  ]
 }
