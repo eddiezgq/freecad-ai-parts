@@ -153,6 +153,15 @@ class JobPanel:
             self.stock_top.setValue(float(getattr(job, "StockTop", 0.0)))
             self.stock_top.setToolTip(T("毛坯顶面高出零件顶面多少；大于 0 时规则起草第一道是面铣"))
             f.addRow(T("面铣余量 mm（0 = 不面铣）"), self.stock_top)
+            self.stock_side, self.stock_bottom = QtWidgets.QDoubleSpinBox(), QtWidgets.QDoubleSpinBox()
+            for w, prop in ((self.stock_side, "StockSide"), (self.stock_bottom, "StockBottom")):
+                w.setRange(0, 200)
+                w.setDecimals(2)
+                w.setValue(float(getattr(job, prop, 0.0)))
+            self.stock_side.setToolTip(T("毛坯比零件包围盒 X、Y 每边大多少；大于 0 时外轮廓按余量自动分几圈铣掉，规则起草加外轮廓（ADR-0284）"))
+            self.stock_bottom.setToolTip(T("毛坯底面低于零件底面多少（翻面装夹再铣）；整机仿真、平口钳按它算"))
+            f.addRow(T("毛坯四周余量 mm"), self.stock_side)
+            f.addRow(T("毛坯底面余量 mm"), self.stock_bottom)
         lay.addLayout(f)
         row = QtWidgets.QHBoxLayout()
         self.rule = QtWidgets.QPushButton(T("规则起草"))
@@ -230,9 +239,11 @@ class JobPanel:
                     lengths[k.strip()] = float(v)
             j.ToolLengths = json.dumps(lengths)
             j.WorkOffsetZ = self.offset.value()
-            if not hasattr(j, "StockTop"):           # Q3a 以前存的文档
+            if not hasattr(j, "StockBottom"):        # Q3a、ADR-0284 以前存的文档
                 j.Proxy.setup(j)
             j.StockTop = self.stock_top.value()
+            j.StockSide = self.stock_side.value()
+            j.StockBottom = self.stock_bottom.value()
 
     def do_draft(self, use_ai: bool):
         try:

@@ -8066,5 +8066,12 @@
 "型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）": "Pocket: wall finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a final pass runs along the walls; 0 = no separate finishing, ADR-0283)",
 "型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）": "Pocket: floor finishing stock, mm (when wall and floor finishing stock are both > 0, roughing leaves this much more and a single final floor pass removes it; 0 = no separate finishing, ADR-0283)",
 "侧壁精修量 mm（与底面精修量都 > 0 时分开精修）": "Wall finishing stock, mm (separate finishing when both are > 0)",
-"底面精修量 mm（与侧壁精修量都 > 0 时分开精修）": "Floor finishing stock, mm (separate finishing when both are > 0)"
+"底面精修量 mm（与侧壁精修量都 > 0 时分开精修）": "Floor finishing stock, mm (separate finishing when both are > 0)",
+"铣：毛坯四周余量——毛坯比零件包围盒 X、Y 每边大 mm（大于 0 时外轮廓按余量自动分圈，ADR-0284）": "Milling: stock side offset — the stock is larger than the part bounding box by this many mm on each X/Y side (above 0, the outer contour automatically takes several passes to remove it, ADR-0284)",
+"铣：毛坯底面余量——毛坯底面低于零件底面 mm（翻面装夹再铣，ADR-0284）": "Milling: stock bottom offset — the stock bottom is this many mm below the part bottom (machined after flipping the part, ADR-0284)",
+"毛坯比零件包围盒 X、Y 每边大多少；大于 0 时外轮廓按余量自动分几圈铣掉，规则起草加外轮廓（ADR-0284）": "How much larger the stock is than the part bounding box on each X/Y side; above 0, the outer contour removes it in several passes and the rule draft adds an outer contour (ADR-0284)",
+"毛坯底面低于零件底面多少（翻面装夹再铣）；整机仿真、平口钳按它算": "How far the stock bottom is below the part bottom (machined after flipping); machine simulation and the vise use it",
+"毛坯四周余量 mm": "Stock side offset mm",
+"毛坯底面余量 mm": "Stock bottom offset mm",
+"外轮廓：毛坯余量要铣 {} 圈以上，先用型腔 / 自适应开粗": "Outer contour: the stock offset needs more than {} passes; rough it first with a pocket / adaptive operation"
 }

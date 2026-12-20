@@ -4004,6 +4004,13 @@
   "category": "geom",
   "title": {"zh": "型腔底壁分开精修：φ10 铣 60 × 40 深 15 带凸台的方腔，侧壁精修 0.5、底面精修 0.3，开粗停在 −14.7、贴壁留 0.5，精修后底面全部到 −15、外壁和凸台四周铣到，剩料与不精修时一样只在内角，无过切", "en": "Pocket with separate floor and wall finishing: φ10 on a 60 × 40 × 15 pocket with a boss, wall finishing 0.5 and floor finishing 0.3; roughing stops at −14.7 and leaves 0.5 on the walls, after finishing the whole floor is at −15, outer walls and the boss are reached, rest only in inner corners as without finishing, no gouge"},
   "source": "ADR-0283"
+ },
+ {
+  "id": "CAM-458",
+  "test": "tests/test_cam_stock_offsets_0284.py::test_contour_passes_clear_stock_side",
+  "category": "geom",
+  "title": {"zh": "外轮廓按毛坯余量分圈：100 × 80 × 20 方块、毛坯四周余量 12、底面余量 3，φ10 外轮廓自动分 3 圈，毛坯范围内零件外面全部铣到 −20，不往下铣进底面余量，零件无过切；余量 0 时刀路与原来一样", "en": "Contour passes from the stock side offset: 100 × 80 × 20 block with 12 mm side and 3 mm bottom stock; the φ10 outer contour automatically takes 3 passes, everything outside the part within the stock is cut to −20, nothing below the part bottom, no gouge; with zero offset the toolpath is unchanged"},
+  "source": "ADR-0284"
  }
  ]
 }
