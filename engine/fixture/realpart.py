@@ -252,6 +252,39 @@ def flat_cover(face: Face, polys) -> list[list[tuple[float, float]]]:
              for p in poly] for poly in polys]
 
 
+def pick3_coplanar(faces: Sequence[Face], margin: float, cover=None, cover_margin: float = 0.0
+                   ) -> list[tuple[float, float, float]] | None:
+    """主基准是几块共面的面（例如两条底脚）时，三个支承点在所有这些面上一起取（ADR-0260 S5 第九步）：
+    各面上离边 ≥ margin 的候选点放到第一块面的面内坐标里，同 pick 的 3 点规则（盖得住压紧面的先、面积最大）。
+    cover 也按第一块面的面内坐标（flat_cover(faces[0], …)）。放不下返回 None"""
+    base = faces[0]
+    u, v = _axes(base.normal)
+    flat = {}
+    for f in faces:
+        for q2 in candidate_points(f, margin):
+            q = to_3d(f, q2)
+            r = tuple(q[k] - base.origin[k] for k in range(3))
+            flat.setdefault((round(dot(r, u), 9), round(dot(r, v), 9)), q)
+    h = _hull(list(flat))
+    if len(h) < 3:
+        return None
+
+    def area(t):
+        (x1, y1), (x2, y2), (x3, y3) = t
+        return abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2
+    t = max(itertools.combinations(h, 3), key=area)
+    if area(t) <= EPS:
+        return None
+    if cover:
+        for c in sorted(itertools.combinations(h, 3), key=area, reverse=True)[:COVER_TRIES]:
+            if area(c) <= EPS:
+                break
+            if Z.covers(c, cover, cover_margin):
+                t = c
+                break
+    return [flat[q] for q in t]
+
+
 def pick(face: Face, n: int, margin: float, along=None, cover=None, cover_margin: float = 0.0
          ) -> list[tuple[float, float, float]] | None:
     """3 点：围成的三角形面积最大；给了 cover（压紧面投到本面的二维多边形）时，先在“向里缩 cover_margin 后盖得住某块压紧面”
