@@ -1605,8 +1605,9 @@ def row_5_3():
     a = box(doc, "Cap", w, w, h1, (0, 0, h2))
     an = analysis(doc)
     displacement(doc, an, [(b, plane_at(b, 2, 0))], z=0)
-    displacement(doc, an, [(a, plane_at(a, 0, 0)), (b, plane_at(b, 0, 0))], x=0)
-    displacement(doc, an, [(a, plane_at(a, 1, 0)), (b, plane_at(b, 1, 0))], y=0)
+    for o in (a, b):                                   # FEM 的约束一个只管一个零件
+        displacement(doc, an, [(o, plane_at(o, 0, 0))], x=0)
+        displacement(doc, an, [(o, plane_at(o, 1, 0))], y=0)
     fo = force(doc, an, [(a, plane_at(a, 2, h1 + h2))], 5000, (0, 0, 1))
     contact(doc, an, (a, plane_at(a, 2, h2)), (b, plane_at(b, 2, h2)))
     from assist.i18n import tr

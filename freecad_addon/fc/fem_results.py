@@ -65,12 +65,13 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
             ro = next((doc.getObject(n) for n in out["results"] if doc.getObject(n) and n.startswith(st["id"])), None)
             if ro is not None:
                 _prop(ro, "FapFatigue", "\n".join(fatigue_lines(fa)))
-                if fa.get("life_field"):
+                lf = Path(keep_dir) / st["id"] / "fatigue_life.json"
+                if lf.is_file():
                     fm = ro.Mesh.FemMesh
                     vtu = Path(keep_dir) / st["id"] / "fatigue.vtu"
                     vtu.write_text(fatigue_vtu({int(k): tuple(v) for k, v in fm.Nodes.items()},
-                                               [list(fm.getElementNodes(e))[:4] for e in fm.Volumes], fa["life_field"]),
-                                   encoding="utf-8")
+                                               [list(fm.getElementNodes(e))[:4] for e in fm.Volumes],
+                                               json.loads(lf.read_text(encoding="utf-8"))), encoding="utf-8")
                     pl = doc.addObject("Fem::FemPostPipeline", f"{st['id']}_Fatigue")
                     pl.read(str(vtu))
                     pl.Label = T(f"{st['id']} 疲劳寿命（lg 次）")
