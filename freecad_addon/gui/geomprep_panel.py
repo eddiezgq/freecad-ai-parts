@@ -143,10 +143,15 @@ class GeomPrepPanel:
 
     # ------------------------------------------------------------ AI
     def ask_ai(self):
-        from assist import fea_geom
+        from assist import fea_edition, fea_geom
         from assist.i18n import lang
         from freecad_addon.gui.fem_commands import _in_background
 
+        try:
+            fea_edition.gate(feature="AI 几何准备建议")
+        except fea_edition.NeedsPro as exc:            # 体检、手动勾选免费；AI 建议是专业版功能（同一句话起草）
+            self.info.setText(T(str(exc)))
+            return
         try:
             client = self.client_factory()
         except Exception as exc:  # noqa: BLE001 — 没配 AI：照程序缺省
