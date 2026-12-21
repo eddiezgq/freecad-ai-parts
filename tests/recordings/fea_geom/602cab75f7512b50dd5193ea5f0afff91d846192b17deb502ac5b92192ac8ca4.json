@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "602cab75f7512b50dd5193ea5f0afff91d846192b17deb502ac5b92192ac8ca4",
+  "response": {
+    "id": "9dd343de-92ea-43a2-9fc9-95c8625d2de7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆出3个零件后各自赋材料，后续连接关系才能按零件间贴合面分别定义。",
+          "item": "G1",
+          "reason": "原话提到轴、轴承座、底板是不同零件，且要用螺栓压成一体、轴可转动，属装配体，需拆成3个零件分别选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴承座与底板粘死，忽略之间的滑移与接触压力，只看整体变形。",
+          "item": "G2",
+          "reason": "原话“轴承座用螺栓压在底板上当成一体”，按螺栓拧紧当整体处理。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "保留接触面的可相对滑动，可传递径向力，但不传递摩擦扭矩。",
+          "item": "G3",
+          "reason": "原话“轴装在轴承座孔里，可以转动”，属可转动连接，不能用绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "轴与座孔间按接触计算，允许转动，接触压力与局部应力可用。",
+          "item": "G4",
+          "reason": "该同轴圆柱面即轴与轴承座孔的配合面，原话明确“可以转动”。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格（可较粗），能看整体变形；抽中面则孔边与配合面局部结果不可信。",
+          "item": "G5",
+          "reason": "原话要看“轴传来径向力时轴承座的变形”，关注的是轴承座整体刚度，但薄壁抽中面会丢失座孔壁厚方向的局部应力与接触压力。"
+        }
+      ]
+    }
+  }
+}

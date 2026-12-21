@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "997f4c2cec49129b711bfa5e514c1fb8f0a0de78f1d26b955e3b4f963207cb95",
+  "response": {
+    "id": "199c7030-69a1-4efb-908e-a1748a2368b7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 b__1、b__2 两个零件各自赋材料并分别加固定与载荷，否则算不了。",
+          "item": "G1",
+          "reason": "原话说“一个 STEP 里是两块分开的板……材料不同”，明显是两块不同零件、要分别选材料，且 must_split 为真、两组互不相连，必须拆开才能算。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体计算，网格量较大，但固定端和受力端的局部应力能看出；若抽中面则厚度方向应力与端部细节不可看。",
+          "item": "G2",
+          "reason": "原话要求算板在右端受力的结果（含固定端、受力端），没说要整体变形/刚度/频率；抽中面按壳算会丢掉厚度方向应力与端部局部集中。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体计算，计算量较大，但板端局部应力可见；抽壳后则不能看厚度方向应力。",
+          "item": "G3",
+          "reason": "同 G2，原话只说材料不同、两端固定与受力，未提出要看整体变形或频率，不宜按壳简化。"
+        }
+      ]
+    }
+  }
+}

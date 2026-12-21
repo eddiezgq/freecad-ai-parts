@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "ea5d16126b04a3567f15b5b93b82ce1ccb74731539a94909f33af578d57edd25",
+  "response": {
+    "id": "c48c3264-eca2-4117-a266-322ed03c228b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "网格数量大幅减少、计算量降低；壳模型不能给出厚度方向的应力分布。",
+          "item": "G1",
+          "reason": "原话说是 2 mm 厚的钣金 L 形支架，并且要看整体刚度和顶端位移，属于关注整体变形、刚度的情况，适合抽中面按壳算。"
+        },
+        {
+          "apply": false,
+          "effect": "按完整模型计算，结果不受影响，计算量稍大。",
+          "item": "G2",
+          "reason": "原话没有说明 20 N 水平力的方向和作用位置是否关于该面对称，也没说支承对称，载荷对称性不明确，不采纳对称切割。"
+        }
+      ]
+    }
+  }
+}

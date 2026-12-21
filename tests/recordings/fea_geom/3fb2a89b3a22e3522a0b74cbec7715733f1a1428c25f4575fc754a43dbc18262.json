@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "3fb2a89b3a22e3522a0b74cbec7715733f1a1428c25f4575fc754a43dbc18262",
+  "response": {
+    "id": "be6518c3-c647-4ce4-8d12-810ddb9dce04",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "跨缝隙按可分离、可滑动的接触算，才能拿到两板之间的接触压力；网格需在接触面附近加密，计算量比绑定大。",
+          "item": "G1",
+          "reason": "原话“两块板只是叠放在一起，可以分开、滑动”，不是焊接粘接，缝隙应跨接并按接触处理而非绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体或原几何，板上接触面与压力分布才能算准；不抽梁会多一些网格。",
+          "item": "G2",
+          "reason": "原话要“看上板受压后两块板之间的接触压力”，属板间接触与局部压力问题，不是整体挠度/内力，不宜把零件 A 抽成梁。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体，接触压力与局部应力才可信；不能用梁单元结果。",
+          "item": "G3",
+          "reason": "零件 B 是接触对中的另一块板，原话关心板间接触压力，抽梁会丢掉接触面，连接处与局部应力不能看。"
+        }
+      ]
+    }
+  }
+}

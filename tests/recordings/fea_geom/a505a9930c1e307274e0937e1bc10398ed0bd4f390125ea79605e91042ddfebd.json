@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "a505a9930c1e307274e0937e1bc10398ed0bd4f390125ea79605e91042ddfebd",
+  "response": {
+    "id": "d493466b-7b22-420e-a71a-e071f6870d5e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "粘合后两板连成一体参与受力，可算整体弯曲变形和粘接面的传力；缝隙处的局部胶层应力不能看。",
+          "item": "G1",
+          "reason": "原话说两块板之间涂了结构胶粘在一起，胶层相当于粘死；缝隙仅 0.01 mm，重合比例 1，应跨缝粘上并视为整体。"
+        },
+        {
+          "apply": true,
+          "effect": "抽梁后网格和计算量大幅减少，能得整体挠度、弯矩、剪力；板宽方向的局部应力和孔边、粘接面细节结果不能看。",
+          "item": "G2",
+          "reason": "零件 A 为 10×10×100 的等截面直杆，原话只关心板在 200 N 下的整体变形与刚度，属于看整体、不看局部应力的情况，可抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "与 G2 一样按梁算，可得整体变形和内力；厚度方向的应力分布及局部集中不能看。",
+          "item": "G3",
+          "reason": "零件 B 同样为 10×10×100 等截面直杆，配合 G1 的胶粘整体，原话要看整体弯曲刚度，可抽梁。"
+        }
+      ]
+    }
+  }
+}

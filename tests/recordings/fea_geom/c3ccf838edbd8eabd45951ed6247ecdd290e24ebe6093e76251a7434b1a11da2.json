@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "c3ccf838edbd8eabd45951ed6247ecdd290e24ebe6093e76251a7434b1a11da2",
+  "response": {
+    "id": "bd9dd614-dac9-40d0-b4fd-3a9be98d2455",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "网格量和计算量大幅减少；厚度方向应力、孔边局部效应不再直接得到，但模态频率结果可用。",
+          "item": "G1",
+          "reason": "工程师要算的是带孔板的整体前 6 阶固有频率、四周自由，关心的是整体振型/频率，属于整体刚度行为，抽中面按壳算合适。"
+        },
+        {
+          "apply": false,
+          "effect": "保持整板建模，不丢振型；计算量较大。",
+          "item": "G2",
+          "reason": "原话是算模态固有频率，且体检单已 blocked：对称切割只用于静力，模态切了会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保持整板建模，可得到全部 6 阶振型。",
+          "item": "G3",
+          "reason": "同上，模态分析用对称面会漏掉反对称振型，且未说明载荷/支承对称。"
+        },
+        {
+          "apply": false,
+          "effect": "保持整板建模，不丢振型。",
+          "item": "G4",
+          "reason": "同上，模态分析不接受对称切割。"
+        },
+        {
+          "apply": false,
+          "effect": "按整板计算，前 6 阶频率与振型完整。",
+          "item": "G5",
+          "reason": "quarter 对称面在模态下会漏掉反对称振型，体检单已 blocked。"
+        },
+        {
+          "apply": false,
+          "effect": "按整板计算，结果不被对称假设污染。",
+          "item": "G6",
+          "reason": "同上，模态分析不切四分之一。"
+        },
+        {
+          "apply": false,
+          "effect": "按整板计算，前 6 阶振型完整。",
+          "item": "G7",
+          "reason": "同上，模态分析不切四分之一。"
+        }
+      ]
+    }
+  }
+}

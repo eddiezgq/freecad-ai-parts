@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "50f827efa77bcd642f431afaac5b1bcf481e40ee9a088d53a7070b4bca8657b0",
+  "response": {
+    "id": "447ee78f-9734-4caa-81bf-e9a6811effd4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3 三个零件分别赋材料；不拆则无法区分数值不同材料的三个实体。",
+          "item": "G1",
+          "reason": "原话明确是三个零件、材料不同（“三个零件材料不同”），轴、轴承座、底板是装配关系，必须拆开后各选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "焊接面两侧连续，可直接看轴根部应力；若取 contact 会引入接触非线性、结果偏软。",
+          "item": "G2",
+          "reason": "原话说“轴承座焊在底板上”，焊接按整体处理，取绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "粘死后底板与连接件刚度连续，轴根部应力不受接触设置干扰。",
+          "item": "G3",
+          "reason": "同为焊接贴合面，与 G2 一致按“焊在底板上”当整体处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴孔间无相对滑移，轴根部应力可按整体结构算；若取 contact 则会出现滑移，根部应力偏小且不真实。",
+          "item": "G4",
+          "reason": "原话说轴“压装在轴承座孔里（过盈配合，不会转）”，过盈且不转动，按整体绑定处理。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体板，网格量大一些但根部应力可读；抽壳的话根部应力结果不可信。",
+          "item": "G5",
+          "reason": "原话要看“轴根部应力”（局部集中），不是整体变形/刚度，抽中面按壳算会丢掉厚度方向与根部局部应力。"
+        }
+      ]
+    }
+  }
+}

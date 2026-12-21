@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "203432f8c8fb94498ad42576548475ef3d159ff22d865842e1e75241e0d303cd",
+  "response": {
+    "id": "e06e5883-7619-4544-91a8-e3501c1d68fb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，仍用实体网格，网格量偏大；保住孔边应力结果可信。",
+          "item": "G1",
+          "reason": "原话要“看孔边应力”，是厚度方向/孔边的局部应力，抽中面按壳算会把孔边局部应力抹平。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独用这一面切半，避免与四分之一切割重复。",
+          "item": "G2",
+          "reason": "这是单独一个对称面；本期对称切割只选一条，能切四分之一就取四分之一那条（G5/G6/G7 之一）。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独切割。",
+          "item": "G3",
+          "reason": "同 G2，单独一个对称面被四分之一切割方案取代。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独切割。",
+          "item": "G4",
+          "reason": "同 G2，单独一个对称面被四分之一切割方案取代。"
+        },
+        {
+          "apply": true,
+          "effect": "只算四分之一模型，网格和计算量约降到 1/4，静力整体与孔边应力结果等价（需在切口加对称约束）。",
+          "item": "G5",
+          "reason": "原话明确“载荷和约束上下、左右都对称，静力分析”，可切成四分之一；该面法向为 X、Y，正好是上下+左右两个对称面。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，避免重复切割。",
+          "item": "G6",
+          "reason": "同为本版可选的 quarter 切割，但对称切割最多选一条，已选上下+左右对称的 G5。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，避免重复切割。",
+          "item": "G7",
+          "reason": "同上，对称切割最多选一条，已选 G5。"
+        }
+      ]
+    }
+  }
+}

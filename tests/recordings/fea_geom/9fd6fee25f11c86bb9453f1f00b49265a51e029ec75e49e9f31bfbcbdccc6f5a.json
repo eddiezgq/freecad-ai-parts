@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "9fd6fee25f11c86bb9453f1f00b49265a51e029ec75e49e9f31bfbcbdccc6f5a",
+  "response": {
+    "id": "0c087a92-698a-4b15-a3e4-80226b1cd090",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，按实体建模，网格量较大；若抽中面则厚度方向应力分布无法得到。",
+          "item": "G1",
+          "reason": "原话要看折弯内角处沿厚度方向的应力分布，属于厚度方向的局部应力，抽中面按壳算会丢掉厚度方向的信息。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整几何计算，计算量大于半模型；不影响应力和变形结果。",
+          "item": "G2",
+          "reason": "原话来自单一工程师，只说明看折弯内角处厚度方向应力，未说明载荷与支承是否对称，也未说明是静力，按规则对称切割不采纳。"
+        }
+      ]
+    }
+  }
+}

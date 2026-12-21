@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8ebf1b501d293dc995e1347a545a475ca3c31bd2b9433fa7646e4eac120eae6b",
+  "response": {
+    "id": "661bf0b2-377f-4fb8-ba1f-41271afefa0d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆后各零件分别赋 45 钢材料；后续 G2–G4 的连接和 G5 的抽中面才有对象。",
+          "item": "G1",
+          "reason": "原话点名底板、轴承座、轴三个零件，各自都是 45 钢，要分别选材料，因此按装配拆成 asm__1、asm__2、asm__3。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "界面按粘死传递载荷，该处不出现分离或滑移；整体刚度偏刚，界面接触压力结果不可看。",
+          "item": "G2",
+          "reason": "底板（asm__1）面 6 与轴承座（asm__2）面 5 贴合，原话未说可滑动或可分开，按螺栓/粘接连接处理为 bonded。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "界面假定粘死，轴底与底板间不产生滑移；若实际是配合转动，该处应力会偏差。",
+          "item": "G3",
+          "reason": "底板（asm__1）面 6 与轴（asm__3）面 3 贴合，原话只要求看最大应力，未提到转动或滑动，按 bonded 处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座之间按粘接传力，不出现转动/分离；若实际需要转动配合，此处应力与变形不可信。",
+          "item": "G4",
+          "reason": "轴承座（asm__2）面 7 与轴（asm__3）面 1 为同轴圆柱面贴合，原话只说 200 N 下看最大应力，未提转动、滑动或接触压力，取 bonded。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体划分，可看完整三维应力；计算量大于壳模型。",
+          "item": "G5",
+          "reason": "底板壁厚 10 mm，且原话要看最大应力（厚度方向应力与孔边/局部集中），不是整体变形或刚度，不适合抽中面。"
+        }
+      ]
+    }
+  }
+}

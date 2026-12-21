@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "844e559c63075a38a59dc6f19055e95bee4778256420a96e68becb24a8e3c41f",
+  "response": {
+    "id": "d6c5b527-63d6-4cec-92e4-62d1fa359491",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "网格连续、计算量小，但焊缝本身不做细节建模，焊缝根部的局部应力集中不能直接看。",
+          "item": "G1",
+          "reason": "原话“两根方管焊成 L 形”，焊缝连接按原话当整体处理，绑定为 bonded。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体壁厚，网格量多，但能算拐角处厚度方向与局部应力。",
+          "item": "G2",
+          "reason": "原话要看“焊接拐角处的应力”，即孔/焊缝附近局部应力集中，属于不能抽中面的情形。"
+        },
+        {
+          "apply": false,
+          "effect": "零件 H 按实体/中面算，计算量增加，拐角应力仍可看。",
+          "item": "G3",
+          "reason": "原话关心焊接拐角处局部应力，不是整体挠度/内力，抽梁会丢掉拐角局部应力。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体壁厚，网格量多，拐角处局部应力可看。",
+          "item": "G4",
+          "reason": "原话要看焊接拐角处应力，V 管的拐角端部正是关心区域，不抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "V 管按实体算，计算量增加，但拐角应力结果可用。",
+          "item": "G5",
+          "reason": "关心焊接拐角局部应力，非整体挠度/内力，不抽梁。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "b37d310a3ff9dd2e610b586b2051935c15731daf3ca841e117f0a945d0fbe6e0",
+  "response": {
+    "id": "caf3dcc2-2c37-4df8-8ca3-4f6e78877f6e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成两个零件、各自选材料与边界（左端固定、右端受力），不拆无法分别施加约束与载荷。",
+          "item": "G1",
+          "reason": "原话说“以后要焊在一起，现在先各自算”，且两块实体不相连、must_split=true，必须拆成 b__1、b__2 各自计算。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体按三维算，网格量较大；若采纳抽中面会失去厚度方向应力，而原话未明确要按壳算。",
+          "item": "G2",
+          "reason": "这两块板各 10 mm 厚，原话只说“各自左端固定、右端受力”要算板本身，没有说要看整体变形、刚度或频率这类可抽中面的用途。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体三维计算，网格量较大；与 G2 同批处理保持一致。",
+          "item": "G3",
+          "reason": "同 G2，原话没有表明这块板可当薄壁壳处理，只说固定与受力，未提整体变形/刚度/频率需求。"
+        }
+      ]
+    }
+  }
+}

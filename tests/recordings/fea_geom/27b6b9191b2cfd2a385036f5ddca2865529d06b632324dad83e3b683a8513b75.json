@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "27b6b9191b2cfd2a385036f5ddca2865529d06b632324dad83e3b683a8513b75",
+  "response": {
+    "id": "0470e7ad-b2b5-4299-ab18-bf8a6d2a4207",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "壳单元网格大幅减少、模态求解更快；只能得到整体振型与频率，厚度方向应力和局部细节不可看。",
+          "item": "G1",
+          "reason": "原话只关心“2 mm 钣金 L 形支架”的整体“前三阶固有频率”，不涉及厚度方向应力、焊缝或孔边局部，等厚薄壁抽中面按壳算合适。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按完整结构算，前三阶频率完整不漏模态；计算量比切半大。",
+          "item": "G2",
+          "reason": "体检单已标明 blocked：对称切割只用于静力，本算例是模态分析，切一半会漏掉反对称振型。"
+        }
+      ]
+    }
+  }
+}

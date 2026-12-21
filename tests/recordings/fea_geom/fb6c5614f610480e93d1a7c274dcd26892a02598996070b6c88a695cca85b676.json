@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "fb6c5614f610480e93d1a7c274dcd26892a02598996070b6c88a695cca85b676",
+  "response": {
+    "id": "19ae461b-c44e-4f18-ad3a-9ff670dea0a9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，保留实体网格；孔边应力沿厚度分布可看，但网格量和计算量比壳模型大。",
+          "item": "G1",
+          "reason": "原话要“看孔边应力”，是厚度/局部集中的关注点，且“板”本身是实心薄板而非壳；抽中面会算不出孔壁厚度方向的应力。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独采用此面，模型按 G5 的四分之一对称处理。",
+          "item": "G2",
+          "reason": "对称切割最多选一条，已选 quarter 的 G5；且本版对称切割不能与抽中面、抽梁同用。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独采用，功能并入 G5。",
+          "item": "G3",
+          "reason": "同上，对称切割最多选一条，已被 G5 覆盖（G5 的第二个面即法向 (0,1,0) 面）。"
+        },
+        {
+          "apply": false,
+          "effect": "不切厚度方向，保留全厚度，孔边应力沿厚度可看。",
+          "item": "G4",
+          "reason": "法向 (0,0,1) 的面是板厚方向的面，原话只说“孔、载荷关于两条中线对称”，没有说厚度方向也对称，不能切。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "切成四分之一算，网格和计算量约为整体的四分之一；只对对称静力有效，若结果出现不对称要注意边界是否加对。",
+          "item": "G5",
+          "reason": "原话明确“板、孔、载荷都关于两条中线对称，静力”，且是三条 quarter 里能切四分之一的一条，按规则优先选它。"
+        },
+        {
+          "apply": false,
+          "effect": "不采用，不切厚向；后处理仍显示全厚度。",
+          "item": "G6",
+          "reason": "含法向 (0,0,1) 的厚向面，原话未说明厚向对称，且对称切割最多选一条（已选 G5）。"
+        },
+        {
+          "apply": false,
+          "effect": "不采用；按 G5 的四分之一模型计算。",
+          "item": "G7",
+          "reason": "同样含厚向面且最多只能选一条对称切割（已选 G5）。"
+        }
+      ]
+    }
+  }
+}

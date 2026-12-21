@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "98814f93cdd6d474b0fb933e287de01ae113d3eec5d7039595bfccbe2c34c6c3",
+  "response": {
+    "id": "78230d46-43d0-4803-a4fc-d23e5ae5b530",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽壳，保留实体网格；网格量较大，但孔边应力结果可用。",
+          "item": "G1",
+          "reason": "原话说“看孔边应力”，是局部集中的孔边应力，不属于要看整体变形/刚度/频率的情况，抽中面按壳算会丢掉厚度方向信息。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按完整模型计算。",
+          "item": "G2",
+          "reason": "原话没说载荷与支承对称，实际右端只有上半边受偏心拉力，不满足对称条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按完整模型计算。",
+          "item": "G3",
+          "reason": "右端只有上半边受偏心拉力，载荷关于该面明显不对称，不满足对称条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按完整模型计算。",
+          "item": "G4",
+          "reason": "原话没说明载荷/支承关于该面是否对称，按规则不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不做四分之一切割，避免引入错误的对称约束、得出错误应力。",
+          "item": "G5",
+          "reason": "载荷偏心、仅上半边受拉，关于法向 X、Y 的两面均不对称，四分之一模型不成立。"
+        },
+        {
+          "apply": false,
+          "effect": "不做四分之一切割，按完整模型计算。",
+          "item": "G6",
+          "reason": "同上，偏心和单侧受载使关于法向 X、Z 的两面不对称，不能切四分之一。"
+        },
+        {
+          "apply": false,
+          "effect": "不做四分之一切割，按完整模型计算。",
+          "item": "G7",
+          "reason": "载荷在 Y 向偏心，关于法向 Y、Z 的两面不对称，不能切四分之一。"
+        }
+      ]
+    }
+  }
+}

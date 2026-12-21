@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "1be7bc75250d07bf69359f6def08debfba01fba0d9998d0cc635ab80e53576e7",
+  "response": {
+    "id": "3f5e9b6b-803f-4605-b4fd-a33c9070d92f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "焊点连成一体，框架传力路径完整，顶端位移和弯矩才能算通；不采纳则两块分开、L 形框架不成立。",
+          "item": "G1",
+          "reason": "原话是“两根方管焊成 L 形框架”，焊接当整体，按 bonded 处理。"
+        },
+        {
+          "apply": false,
+          "effect": "壁厚方向应力不能看，但网格由 G3 抽梁后大幅减少。",
+          "item": "G2",
+          "reason": "原话要看“杆里的弯矩”和顶端位移，属整体量可抽梁；同一零件 thin_wall 与 member 只能选一个，细长杆优先 member，故这条不采纳。"
+        },
+        {
+          "apply": true,
+          "effect": "抽梁后网格大幅减少，能得整体挠度和弯矩，但杆壁局部应力、焊趾处应力不能看。",
+          "item": "G3",
+          "reason": "H 为 20×20×2 方管、长 300 mm 等截面直杆，原话要看整体弯矩与位移，符合抽梁条件。"
+        },
+        {
+          "apply": false,
+          "effect": "竖杆厚度方向应力不能看，网格由 G5 抽梁后大幅减少。",
+          "item": "G4",
+          "reason": "与 G3 同理，同一零件只能选一个，竖杆为等截面直杆、原话看整体弯矩，故不抽中面。"
+        },
+        {
+          "apply": true,
+          "effect": "抽梁后网格大幅减少，可得顶端位移与内力，但杆壁局部应力、连接处细节不能看。",
+          "item": "G5",
+          "reason": "V 为同截面方管、长 280 mm，原话要看顶端位移与弯矩，抽梁合适。"
+        }
+      ]
+    }
+  }
+}

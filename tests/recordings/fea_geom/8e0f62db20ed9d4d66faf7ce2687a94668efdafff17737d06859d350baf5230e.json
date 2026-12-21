@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8e0f62db20ed9d4d66faf7ce2687a94668efdafff17737d06859d350baf5230e",
+  "response": {
+    "id": "236a6ea9-aea4-492d-8f5b-31bc32a018ae",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "焊缝处按刚性连接，框架整体刚度与顶端位移可用；焊缝本身的局部应力不能看。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊成”L形框架，焊接当整体，两管贴合面绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "H 按梁算，不单独抽中面；不影响顶端位移结论。",
+          "item": "G2",
+          "reason": "原话要看整体刚度、顶端位移，零件 H 用抽梁更省网格，按规则同一零件 thin_wall 与 member 只选一个，细长杆优先 member。"
+        },
+        {
+          "apply": true,
+          "effect": "用梁单元大幅减少网格与计算量，整体位移可信；H 上的局部应力、壁厚方向应力不能看。",
+          "item": "G3",
+          "reason": "原话看整体刚度/顶端位移，H 是 300 mm 长的等截面方管直杆，适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "V 按梁算，不单独抽中面；不影响顶端位移结论。",
+          "item": "G4",
+          "reason": "原话只看整体刚度，零件 V 用抽梁更省，同一零件只选一个，优先 member。"
+        },
+        {
+          "apply": true,
+          "effect": "梁单元减少网格与计算量，整体位移可信；V 上的局部应力、孔边/焊缝不能看。",
+          "item": "G5",
+          "reason": "原话看整体刚度/顶端位移，V 是 280 mm 长的等截面方管直杆，适合抽梁，且与 50 N 水平力方向对应。"
+        }
+      ]
+    }
+  }
+}

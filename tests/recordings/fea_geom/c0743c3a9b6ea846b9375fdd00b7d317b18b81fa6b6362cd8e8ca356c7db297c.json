@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "c0743c3a9b6ea846b9375fdd00b7d317b18b81fa6b6362cd8e8ca356c7db297c",
+  "response": {
+    "id": "56fd177d-1db4-4466-8fc2-e3270870a5e4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留三维实体，网格量较大，但能算出厚度方向与孔边的局部应力；若抽中面则孔边应力结果不可信。",
+          "item": "G1",
+          "reason": "原话明确要看\"孔边应力\"，属于局部集中应力问题，不应抽中面按壳处理。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，模型保持完整，计算量与网格量不变。",
+          "item": "G2",
+          "reason": "原话只说左端固定、右端受力，没有说载荷与约束对 z=50 这个面是对称的，不满足只对称静力的条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，保留完整几何。",
+          "item": "G3",
+          "reason": "原话未提及 y 向对称，载荷是否沿该面对称不明确，不能据此切成一半。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，保留完整几何。",
+          "item": "G4",
+          "reason": "原话未说明厚度方向（z）载荷对称，也无对称静力的依据，不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，保留完整几何。",
+          "item": "G5",
+          "reason": "原话没有说载荷与支承对 x、y 两个面都对称，达不到切四分之一的静力对称条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，保留完整几何。",
+          "item": "G6",
+          "reason": "原话未说明载荷对 x、z 两面对称，不采纳四分之一对称。"
+        },
+        {
+          "apply": false,
+          "effect": "不做切割，保留完整几何。",
+          "item": "G7",
+          "reason": "原话未说明载荷对 y、z 两面对称，不采纳四分之一对称。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "eec4805c0451b320bc4a0811b5a7d25c36c9db5061b8f108cb3d87bd2e5dd4f6",
+  "response": {
+    "id": "83b69213-9667-479d-bec3-8c17db7d96ff",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不处理则该处网格自相交、无法求解；需回 CAD 把重叠部分改掉（或确认是建模误差）后再重跑体检。",
+          "item": "G1",
+          "reason": "体检单标了 blocked：重叠实体只能回 CAD 改。原话是两块钢板叠在一起，属于正常叠放，但体检报的重叠体积 20000 mm³ 说明几何有实体交叠，不处理划不出合格网格。"
+        }
+      ]
+    }
+  }
+}

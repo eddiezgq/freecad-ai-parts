@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "2ad49da21edb3a49f2efd899b171cc6aa8ef5a1b0ef845e7dcece850354b8c9c",
+  "response": {
+    "id": "9b9dd892-bce7-452a-b8de-dc96b79488ad",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，仍按实体或壳建模，网格多一些；整体刚度、频率结果可以看。",
+          "item": "G1",
+          "reason": "原话是算\"两端自由时的固有频率\"，属于模态分析，要看整体弯曲/扭转振型；同一零件 thin_wall 与 member 只能选一个，这根杆细长，看整体优先用 member（G2）。"
+        },
+        {
+          "apply": true,
+          "effect": "抽梁后网格和计算量大幅减少，可得到整体弯曲/扭转的固有频率；梁单元不能给出局部应力分布。",
+          "item": "G2",
+          "reason": "原话要算\"两侧自由时的固有频率\"，是整体频率问题；等截面直杆抽梁可以大幅减少网格，细长杆看整体优先用 member。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，振型包络完整；计算量比切半大。",
+          "item": "G3",
+          "reason": "体检单已标 blocked：对称切割只用于静力，模态切了会漏掉反对称振型；原话又是算固有频率。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，不会漏掉该方向的反对称振型。",
+          "item": "G4",
+          "reason": "体检单已标 blocked：对称切割只用于静力，模态会漏掉反对称振型，原话是算固有频率。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，不会漏掉该方向的反对称振型。",
+          "item": "G5",
+          "reason": "体检单已标 blocked：对称切割只用于静力，模态会漏掉反对称振型，原话是算固有频率。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，振型完整；计算量比切四分之一大。",
+          "item": "G6",
+          "reason": "体检单已标 blocked：切四分之一只适用于静力，模态会漏掉反对称振型，原话是算固有频率。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，振型完整；计算量比切四分之一大。",
+          "item": "G7",
+          "reason": "体检单已标 blocked：切四分之一只适用于静力，模态会漏掉反对称振型，原话是算固有频率。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，保留完整模型，振型完整；计算量比切四分之一大。",
+          "item": "G8",
+          "reason": "体检单已标 blocked：切四分之一只适用于静力，模态会漏掉反对称振型，原话是算固有频率。"
+        }
+      ]
+    }
+  }
+}

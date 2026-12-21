@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8c0855c8b8261bc98a88b144c2b082f0be434cd3d3c31afa6eb32135aa64dcb4",
+  "response": {
+    "id": "7b14c7b3-6b16-4303-a4f1-ac066d6b7fdd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两块板连成连续体，不出现分离间隙；可看端部挠度。",
+          "item": "G1",
+          "reason": "原话「上下两块板是焊在一起的」，焊缝当整体，0.01 mm 缝隙跨缝粘上（重合比例 1，位置对齐）。"
+        },
+        {
+          "apply": true,
+          "effect": "抽梁后网格与计算量大幅减少，挠度可用；但看不到该板的局部/厚度方向应力。",
+          "item": "G2",
+          "reason": "原话只关心「端部挠度」这一整体量，未提局部应力、连接处，等截面直杆可抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "网格与计算量大幅减少，端部挠度可用；板内局部应力不作结论。",
+          "item": "G3",
+          "reason": "同上，原话只看端部挠度这一整体变形量，未要求局部应力，零件 B 也抽梁。"
+        }
+      ]
+    }
+  }
+}

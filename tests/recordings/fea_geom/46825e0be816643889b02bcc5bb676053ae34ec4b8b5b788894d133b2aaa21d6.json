@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "46825e0be816643889b02bcc5bb676053ae34ec4b8b5b788894d133b2aaa21d6",
+  "response": {
+    "id": "8d4c2fcc-9daf-4eea-aa0c-5f78ad705df4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "两面按接触对处理，会多出接触非线性迭代、计算量增加；可得到接触压力与是否打滑、分开的结果，但不绑死则不能把两块当成整体看。",
+          "item": "G1",
+          "reason": "原话说上下两块只靠摩擦、要看受侧向力时会不会打滑、接触面怎么分开，说明两块是接触但可相对滑移/分开，因此按接触粘上（contact），不能绑死。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格量较大，但能看清接触面附近及零件 A 的应力分布；若抽梁则接触面附近应力看不到。",
+          "item": "G2",
+          "reason": "原话关心的是两接触面之间的打滑与分开以及接触面的受力状态，属局部接触/应力，不是整体挠度或内力，零件 A 不宜抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格量和计算量较大，但能反映接触面上的应力与接触状态；抽梁会丢掉接触面附近的局部结果。",
+          "item": "G3",
+          "reason": "同上，零件 B 与 A 的接触面正是关心处（摩擦、打滑、分开），不是只看整体挠度/内力，故不抽梁。"
+        }
+      ]
+    }
+  }
+}

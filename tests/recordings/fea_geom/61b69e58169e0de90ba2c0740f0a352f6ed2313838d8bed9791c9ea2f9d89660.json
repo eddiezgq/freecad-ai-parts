@@ -1,0 +1,21 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "61b69e58169e0de90ba2c0740f0a352f6ed2313838d8bed9791c9ea2f9d89660",
+  "response": {
+    "id": "1f013090-24d6-4b05-bf6c-a7d8e201e8dd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不处理的话两个实体互相侵入，网格无法正确划分、接触/绑定面也无法识别，算出的刚度和应力不可信。建议回 CAD 把两件梁的重叠部分改成贴合（或留出正确的搭接/间隙），重新导出后再体检。",
+          "item": "G1",
+          "reason": "体检单里这条是 blocked：两个实体有 20000 mm³ 重叠，程序已挡住，只能在 CAD 里处理。原话没说重叠是故意的（铸造/焊接搭接），不该靠程序硬算。"
+        }
+      ]
+    }
+  }
+}
