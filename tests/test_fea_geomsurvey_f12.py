@@ -96,3 +96,23 @@ def test_apply_refuses_item_whose_split_is_not_chosen(tmp_path):
     c = next(x for x in sv["items"] if x["kind"] == "contact")
     new, refused = S.apply(st, sv, {c["id"]: "contact"})
     assert not new.get("connections") and refused and "要先采纳" in refused[0]
+
+
+def test_merge_faces_keeps_area_free_refs_and_refuses_pressure(tmp_path):
+    """合并碎面：固定面连带端头那条窄面一起选上 → 两面并成一面照用（固定与面积无关，报告写明）；
+    顶面上加压力、顶面并进窄条后变大 0.75 %（超过 0.1 %）→ 不合并（压力的合力跟面积走）"""
+    _need_fea()
+    p = _write(tmp_path / "strip.step", lambda o: o.fragment([(3, o.addBox(0, 0, 0, 50, 20, 10))], [(3, o.addBox(0, 20, 0, 50, 0.15, 10))]))
+    f = _faces(p)                                    # 窄条宽 0.15 mm（< 单元尺寸 2 mm 的 1/10）：顶面并进去面积变大 0.75 %
+    x0 = [x["id"] for x in f if x["kind"] == "plane" and abs(x["center"][0]) < 1e-6]
+    end = [x["id"] for x in f if x["kind"] == "plane" and abs(x["center"][0] - 50) < 1e-6 and x["area_mm2"] > 1]
+    st = _study([("b", p)], [{"type": "fixed", "body": "b", "faces": x0}],
+                [{"type": "force", "body": "b", "faces": end, "vector_n": [0, 0, -100]}], size=2.0)
+    st["geometry_prep"] = {"merge_faces": ["b"]}
+    new, notes, _removed = geomprep.heal(st, tmp_path / "h")
+    assert len(x0) == 2 and len(new["supports"][0]["faces"]) == 1
+    assert any("与面积无关" in n for n in notes), notes
+    top = [x["id"] for x in f if x["kind"] == "plane" and abs(x["center"][2] - 10) < 1e-6 and x["area_mm2"] > 1]
+    st["loads"] = [{"type": "pressure", "body": "b", "faces": top, "value_mpa": 1.0}]
+    with pytest.raises(geomprep.PrepError, match="合并碎面后面积"):
+        geomprep.heal(st, tmp_path / "h2")

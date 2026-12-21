@@ -1,4 +1,5 @@
 {
+"零件 {} 的面 {} 合并碎面后并进面 {}（面积 {} 倍）；上面只有固定、对称、强制位移、合力或连接，与面积无关，照用": "Part {}: face {} was merged into face {} (area × {}); it only carries fixed, symmetry, prescribed displacement, total force or connections, which do not depend on area, so it is kept",
 "AI 几何准备建议": "AI geometry preparation suggestions",
 "AI 几何准备建议（提示词 {}，模型 {}，响应 {}）；程序逐条核对，工程师确认后才写进算例": "AI geometry preparation suggestions (prompt {}, model {}, response {}); checked item by item by the program, written into the study only after the engineer confirms",
 "体检单里没有这一条": "no such item in the geometry check list",

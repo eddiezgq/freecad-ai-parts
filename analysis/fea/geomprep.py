@@ -243,6 +243,7 @@ def heal(study: dict, out_dir: str | Path) -> tuple[dict, list[str], list[dict]]
                        tol=prep.get("tolerance_mm") or 1e-6 * diag)
         new, _ = G.faces(str(q))
         exact = face_map([oldby[i] for i in used if i in oldby], {bid: new}, diag)
+        free = _area_free(st, bid)
         fmap = {}
         for i in sorted(used):
             if i in exact:
@@ -251,6 +252,16 @@ def heal(study: dict, out_dir: str | Path) -> tuple[dict, list[str], list[dict]]
             if i not in oldby:
                 raise PrepError(f"零件 {bid} 的面 {i} 不存在")
             nid, why = facesig.match(facesig.signature(oldby[i]), new, diag)
+            if bid in mrg and i in free:              # 合并碎面：并进了相邻的大面，而这个面上只有与面积无关的支承、力、连接
+                host = _host_face(str(q), oldby[i], new, diag)
+                if host is not None:
+                    nid, why = host, ""
+                    ratio = next(float(f["area_mm2"]) for f in new if int(f["id"]) == nid) / float(oldby[i]["area_mm2"])
+                    if abs(ratio - 1) > MERGE_AREA:
+                        notes.append(f"零件 {bid} 的面 {i} 合并碎面后并进面 {nid}（面积 {ratio:.4g} 倍）；"
+                                     "上面只有固定、对称、强制位移、合力或连接，与面积无关，照用")
+                    fmap[i] = nid
+                    continue
             if nid is None:
                 raise PrepError(f"零件 {bid} 处理后认不出原来的面 {i}：{why}")
             ratio = next(float(f["area_mm2"]) for f in new if int(f["id"]) == nid) / float(oldby[i]["area_mm2"])
@@ -273,10 +284,49 @@ def heal(study: dict, out_dir: str | Path) -> tuple[dict, list[str], list[dict]]
     return st, notes, removed
 
 
+AREA_FREE = {"fixed", "displacement", "symmetry", "force", "bonded", "contact"}     # 结果与面积无关的支承、载荷、连接
+
+
+def _area_free(st: dict, bid: str) -> set[int]:
+    """零件 bid 上只被“与面积无关”的条目引用的面（合并碎面后面变大也照用）：固定、强制位移、对称、合力、绑定、接触"""
+    use: dict[int, set] = {}
+    for x in (st.get("supports") or []) + (st.get("loads") or []):
+        if x.get("body") == bid:
+            for f in x.get("faces") or []:
+                use.setdefault(int(f), set()).add(x["type"])
+    for lc in st.get("load_cases") or []:
+        for x in lc.get("loads") or []:
+            if x.get("body") == bid:
+                for f in x.get("faces") or []:
+                    use.setdefault(int(f), set()).add(x["type"])
+    for c in st.get("connections") or []:
+        for k in ("a", "b", "head", "thread"):
+            sd = c.get(k) or {}
+            if sd.get("body") == bid:
+                for f in sd.get("faces") or []:
+                    use.setdefault(int(f), set()).add(c["type"])
+    for pr in st.get("probes") or []:
+        sd = pr.get("section") or {}
+        if sd.get("body") == bid:
+            for f in sd.get("faces") or []:
+                use.setdefault(int(f), set()).add("probe")
+    return {f for f, ts in use.items() if ts <= AREA_FREE}
+
+
+def _host_face(step_path: str, old: dict, new: list[dict], diag: float) -> int | None:
+    """旧面并进了哪个新面：同类型、旧面中心落在新面上、新面面积不小于旧面"""
+    cand = [f for f in new if f["kind"] == old["kind"] and float(f["area_mm2"]) >= float(old["area_mm2"]) * (1 - 1e-6)]
+    if not cand:
+        return None
+    D = _dist_to_faces(step_path, [int(f["id"]) for f in cand], [old["center"]])[0]
+    hit = [int(cand[j]["id"]) for j in range(len(cand)) if D[j] <= max(1e-6 * diag, 1e-6)]
+    return hit[0] if len(hit) == 1 else None
+
+
 def _apply_map(st: dict, bid: str, fmap: dict) -> None:
     def fix(side):
         if isinstance(side, dict) and side.get("body") == bid and side.get("faces"):
-            side["faces"] = [fmap[int(f)] for f in side["faces"]]
+            side["faces"] = list(dict.fromkeys(fmap[int(f)] for f in side["faces"]))      # 几面并成一面时去重
     for x in (st.get("supports") or []) + (st.get("loads") or []) + (st.get("probes") or []):
         fix(x)
         if x.get("section"):
