@@ -2034,7 +2034,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     有允许载荷、承载力要核时再加“F9 受力”（弹性接触分力，ADR-0184）：materials 材料表 {编号: {elastic_modulus_mpa, poisson_ratio}}，
     part_material 零件材料编号，stiffness_spread、rigid_workpiece 见夹具记录设置。
     safety：安全系数按吴拓手册表 3-1、3-2 的选档；friction_by_rule：摩擦系数按第 78 页的表选、与 friction 二选一（ADR-0222）。
-    extra_supports、extra_clamps（ADR-0218 S9）：不是元件柱、只进 F3 的接触——定位销的反向接触、辅助支承 (名, 点, 法向)；
+    extra_supports、extra_clamps（ADR-0218 S9）：不是元件柱、只进 F3 的接触——定位销的反向接触、辅助支承 (名, 点, 法向[, 承载上限 N])；
     拉紧点 (名, 点, 力方向, 夹紧力, 出处)。pins：定位销在孔里的接触 (名, 点, 法向)——进 F1；F3 里正反两个方向各一个、
     按无摩擦算（销与孔间隙配合，同一时刻只有一边贴着；带摩擦的一对反向接触能凭空夹出任意大的摩擦力）。都在底板坐标。
     返回 {名: CheckResult}"""
@@ -2160,7 +2160,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
                 continue
             f, src = force.get(id(c), (None, None))
             cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
-        sup += [Support(Contact.make(n, p, d), friction) for n, p, d in extra_supports]
+        sup += [Support(Contact.make(n, p, d), friction, *cap_) for n, p, d, *cap_ in extra_supports]   # 第 4 项（有的话）是承载上限
         free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
         sup += [Support(Contact.make(f"{n}{t}", p, tuple(s_ * x for x in d)), free) for n, p, d in pins
                 for t, s_ in (("", 1.0), ("-反", -1.0))]
