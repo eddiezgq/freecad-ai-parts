@@ -76,3 +76,4 @@
 | 0284 | [0284-cam-mill-stock-offsets-contour-passes.md](0284-cam-mill-stock-offsets-contour-passes.md) | 问渠CAM 铣削毛坯四周、底面余量，外轮廓按毛坯余量自动分圈（对标清单 H8、A3） |
 | 0285 | [0285-cam-face-patterns-finish-pass.md](0285-cam-face-patterns-finish-pass.md) | 问渠CAM 面铣走刀方式（之字形 / 单向、角度）+ 最后一刀精铣（对标清单 A1） |
 | 0286 | [0286-cam-mill-stock-from-model.md](0286-cam-mill-stock-from-model.md) | 问渠CAM 铣削毛坯按模型（铸锻件、上一道工序的工件、圆棒）（对标清单 H8） |
+| 0287 | [0287-cam-face-spiral.md](0287-cam-face-spiral.md) | 问渠CAM 面铣回字形走刀（从外往里、顺铣）（对标清单 A1） |

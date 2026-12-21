@@ -761,7 +761,7 @@ ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"))   # 2.5 轴下刀方式（ADR-0274）
 LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
-FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"))   # 面铣走刀方式（ADR-0285）              # 2.5 轴抬刀方式（ADR-0274）
+FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"), ("spiral", "回字形（从外往里）"))   # 面铣走刀方式（ADR-0285、0287）              # 2.5 轴抬刀方式（ADR-0274）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))
