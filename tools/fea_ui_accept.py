@@ -1996,8 +1996,8 @@ def row_1_2():
     prepared = " ".join(geo.get("prepared") or [])
     checks += [check("端部挠度对一整块（缝隙绑定粘上）", abs(st.get("u_max_mm") or 0) or None,
                      (ref.get("data") or {}).get("steps", [{}])[0].get("u_max_mm") or 0, 0.01, "mm"),
-               fact("去圆角、合并窄条面后单元数下降", (st.get("elements") or 1e18) < (st2.get("elements") or 0),
-                    f"{st.get('elements')} < {st2.get('elements')}"),
+               fact("不做几何准备时网格坏、算不出，或单元数更多", out2["result"] is None or (st.get("elements") or 1e18) < (st2.get("elements") or 0),
+                    f"准备后 {st.get('elements')} 个单元；不准备：{st2.get('elements') or out2['box']['text'][:160]}"),
                fact("“去掉的特征”判通过（最大应力在固定端）", dft is not None and dft["verdict"] == "pass", str(dft)[:200]),
                fact("报告“几何”一节：去特征、合并碎面都写了", "去掉" in prepared and "合并" in prepared, prepared[:300])]
     if out["result"] is None:

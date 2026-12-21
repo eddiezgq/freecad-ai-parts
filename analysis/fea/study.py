@@ -1231,6 +1231,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                          f"，原为 R{near[0]['radius_mm']:g} 圆角" if near[0].get("radius_mm")
                                          else "，原为圆角" if near[0].get("kind") in ("torus", "cylinder") else ""),
                         "把这个特征留下（几何准备里不勾它）再算")]
+                else:                                  # 去掉的特征都离最大应力处远：照样列一条“通过”，报告里看得到核过
+                    dft_items = [trust.item("去掉的特征", trust.PASS,
+                                            "为划网格去掉的特征都离最大应力处超过两倍单元尺寸，应力结论不受影响")]
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
                                  safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
