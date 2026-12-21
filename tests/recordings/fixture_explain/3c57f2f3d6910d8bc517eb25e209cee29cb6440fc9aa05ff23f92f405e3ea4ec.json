@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "3c57f2f3d6910d8bc517eb25e209cee29cb6440fc9aa05ff23f92f405e3ea4ec",
+  "response": {
+    "id": "c5f914d8-912b-40bb-a4ed-127ff986f479",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个是{{part}}，属于{{class}}，走的是{{scheme}}（一面两销：用一个面加两个销把零件定住）这个路子。主基准面用{{n_support}}点支承，两孔各用一个销定位，另一个销削边、削边方向垂直于两孔连线，这样限制方向不重复。一共{{contacts}}个接触，其中{{in_rank}}个进定位秩（真正限制自由度的那些），方案族归到{{family}}。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "{{n_clamp}}个压点都压在主基准面的对面、正对支承，力顺着支承下去，零件不容易被压歪。一开始力不够，自动加压紧点那步试过加点，但会跟定位板相碰，所以还是用{{n_clamp}}点。压点伸出量是加长后端重新拼出来的，一共用了2种，拼法是按缺口反推的。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意切削载荷算，切削载荷还能放到{{s_star}}倍才夹不住，要求至少{{required}}倍，所以夹得住这一项是{{label}}，注意这只是示意结论，不是正式通过。整个方案{{bricks_total}}个元件，目录件{{bricks_catalog}}种、自研件{{bricks_made}}种，要做的自研件有{{bricks_made}}种。",
+          "title": "校核结论"
+        },
+        {
+          "text": "还有{{gaps}}条判不了或缺数据，主要是两块：一是支承落不到支承点上，库里的支承够不着，现在支承全改成定位板上的支承，需要人确认。二是两个压板的许用拧紧力矩，工况只写了文字（M12 8.8级、螺纹和头下上油），要写成能核的格式才行。另外那{{bricks_made}}种自研压板按要做的出图，伸出量选了2种，后端配支承钉。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

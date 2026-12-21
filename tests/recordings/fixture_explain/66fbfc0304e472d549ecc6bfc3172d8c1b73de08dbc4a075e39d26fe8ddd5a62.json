@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "66fbfc0304e472d549ecc6bfc3172d8c1b73de08dbc4a075e39d26fe8ddd5a62",
+  "response": {
+    "id": "msg_011CiFMrwdekPJnNmuPLKDR8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 属于{{class}}，按「{{scheme}}」定位，同组有 {{family_size}} 个零件走同一类装夹（{{family}}）。先用端面做主支承，让零件贴平不晃，再用孔来管左右前后的位置；长孔用心轴（插进孔里的长杆），短孔用定位销。一共有 {{contacts}} 个接触点，其中 {{in_rank}} 个进了定位秩（真正限制自由度的接触，也就是管住零件哪几个方向不能动），支承 {{n_support}} 处、定位 {{n_locate}} 处。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧是沿孔轴方向，压在端面对面的那一侧，把零件顶在支承上，这样压力和支承正对，零件不容易被压变形。一开始压板力不够，所以改成 {{n_clamp}} 处压紧。后来又试了按夹紧力下限把自研压板加长的做法：按大的下限算，压板放不下，不用；按小的下限算，能放下，而且夹得更稳。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这是用示意切削载荷（不是实际工艺算出来的载荷）算的，结论是「{{label}}」，不能当正式通过。切削载荷还能放大到 {{s_star}} 倍才夹不住（s*，越大越稳），要求至少 {{required}} 倍（安全系数 K，留的余量）。数值上过线了，但只是示意，真实载荷要另外核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "元件一共 {{bricks_total}} 件（不含底板），其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种要自己做，主要是几块压板，要先出图加工再装。另外还有 {{gaps}} 条判不了或缺数据的地方：装配复核的依据和库里的件够不够拼，要人对着实物和库存再确认。最后请用真实的切削条件重算一遍夹紧，再决定能不能上机。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
