@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "4b4d132fae217810160ad15517d2e3b4426294cc430c5fb7e53bf5137088e2c4",
+  "response": {
+    "id": "52ed056f-a645-48aa-9390-326c7c3f1d7f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "零件是 {{part}}，大类是 {{class}}，走的是 {{scheme}}（三面定位：三个基准面各管住几个方向）。第一基准面（最大的平面组）放 {{n_support}} 个支承点（零件靠上去的接触点），第二、第三基准面（侧面）各放 {{n_clamp}} 个限位接触；这样整个夹具有 {{contacts}} 个接触，其中 {{in_rank}} 个进定位秩（限制自由度的那几个）。同组的 {{family_size}} 个零件共用一个装夹码 {{family}}，所以这套定位方式在族里是通用的。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共 {{n_clamp}} 个点，都压在第一基准面的对面，另外 {{n_clamp}} 个点把零件推向第二基准面。一开始按面积把压点分到两个面上，结果 {{n_clamp}} 个点拼不上（有的互相干涉、有的孔位对不上），所以改成 {{n_clamp}} 个点全压在面积最大的那个面上。算下来 {{s_star}} 倍还夹得住，低于要求的 {{required}} 倍，所以砍到 {{n_clamp}} 个压点；加到 {{bricks_total}} 件元件（不含底板）时，压板还得按自研族重做，后端配支承钉。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意切削载荷算，安全倍数 {{s_star}} 没到要求的 {{required}}，结论是 {{label}}。这是示意结论，不是正式通过。另外夹具一共 {{bricks_total}} 件元件，其中目录件 {{bricks_catalog}} 种、自研件（要做的）{{bricks_made}} 种，还有 {{gaps}} 条判不了或缺数据。",
+          "title": "校核结论"
+        },
+        {
+          "text": "那 {{gaps}} 条缺数据的要先补上，主要是压板的许用拧紧力矩工况（螺纹和螺母上油时能拧的力），还有 {{bricks_made}} 种自研件要做。按面积分到两个面上拼不上的问题也还没解决，现在只能让 {{n_clamp}} 个点全压在最大的那个面上。补完这些再重算一遍示意校核。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

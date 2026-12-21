@@ -4,8 +4,9 @@
 AI 只写句子：凡是数（倍数、件数、接触数）和结论词（示意通过 / 示意不通过）一律写成占位符 {{键}}，由程序从案例数据代入；
 程序逐句核对（纯函数，不联网）：
 - 占位符要在事实表里；
-- 占位符以外不许出现数字（零件代号、“3-2-1”这类方式名除外）——数不许 AI 自己写；
-- 说“夹得住 / 通过”的句子，要与案例的结论一致，而且不许把示意结论说成正式通过（不带“示意”二字的“通过”退回）；
+- 占位符以外不许有自己编的数字（零件代号、“3-2-1”这类方式名除外；照抄给它的数据原文里的数标“须人核对”）；
+- 下结论的句子（主语是方案、零件，说夹得住 / 通过）要与案例的结论一致，示意结论要带“示意”；提到夹得住 / 通过
+  但不是下结论的（“才会到夹不住的边界”“别的项出现不通过”）标“须人核对”；
 - 说到标准编号、“保证”“一定”“绝对安全”这类事实表里没有依据的，标“须人核对”。
 有退回的整篇交回 AI 改一次；改了还有退回的，说明不用，案例页照旧只放数据。
 
@@ -24,7 +25,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-PROMPT_VERSION = "fixture-explain/1"
+PROMPT_VERSION = "fixture-explain/2"            # /2：结论句只认主语是方案、零件的；照抄数据原文里的数标须人核对
 DEFAULT_MODEL = "claude-sonnet-5-5"
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "examples" / "fixtures" / "cases"
@@ -99,32 +100,49 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[。！？；])", text) if s.strip()]
 
 
-def check_sentence(s: str, fs: Mapping[str, dict], label: str) -> tuple[str, str]:
-    """一句的结论：("ok" | "bad" | "human", 说明)"""
+SUBJECT = re.compile(r"(这个方案|这套夹具|方案|它|零件|现在|目前|结果|最后|总的来看)[^，。；]{0,6}(示意)?(夹得住|夹不住|通过|不通过|过关)")
+
+
+def check_sentence(s: str, fs: Mapping[str, dict], label: str, data_text: str = "") -> tuple[str, str]:
+    """一句的结论：("ok" | "bad" | "human", 说明)。
+    - 占位符不在表里、自己编的数（不在事实表也不在给 AI 的数据原文里）：退回；
+    - 结论（主语是方案、零件，说夹得住 / 通过）与案例相反、或示意结论没带“示意”：退回；
+    - 照抄数据原文里的数、提到夹得住 / 通过但不是在下结论（如“才会到夹不住的边界”“别的项出现不通过”）、
+      标准编号和保证类的话：标“须人核对”"""
     keys = PLACE.findall(s)
     unknown = [k for k in keys if k not in fs]
     if unknown:
         return "bad", f"占位符不在事实表里：{'、'.join(unknown)}"
     bare = ALLOWED_DIGITS.sub("", PLACE.sub("", s))
-    if re.search(r"\d", bare):
-        return "bad", "占位符以外写了数字（数一律用占位符）"
-    said = HOLD_SAID.search(PLACE.sub(lambda m: str(fs[m[1]]["value"]), s))
-    if said:
-        filled = PLACE.sub(lambda m: str(fs[m[1]]["value"]), s)
-        if label.startswith("示意") and "通过" in filled and "示意" not in filled:
-            return "bad", "结论是示意结论，说“通过 / 不通过”要带“示意”"
-        if label == "示意不通过" and re.search(r"夹得住|已经过关|够了", filled) and not re.search(r"夹不住|不够|不通过|还差", filled):
+    nums = re.findall(r"\d+(?:\.\d+)?", bare)
+    quoted = False
+    if nums:
+        if not all(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.])", data_text) for n in nums):
+            return "bad", "占位符以外写了数据里没有的数字（数一律用占位符）"
+        quoted = True
+    filled = PLACE.sub(lambda m: str(fs[m[1]]["value"]), s)
+    concl = SUBJECT.search(filled)
+    if concl:
+        said = concl.group(0)
+        if label.startswith("示意") and "示意" not in filled:
+            return "bad", "下结论说“通过 / 夹得住”要带“示意”（这是示意结论）"
+        if label == "示意不通过" and re.search(r"夹得住|(?<!不)通过|过关", said) and not re.search(r"不通过|夹不住", said):
             return "bad", "结论是示意不通过，句子说成了夹得住"
-        if label == "示意通过" and re.search(r"夹不住|不通过", filled) and "示意通过" not in filled:
+        if label == "示意通过" and re.search(r"夹不住|不通过", said):
             return "bad", "结论是示意通过，句子说成了夹不住"
+    elif HOLD_SAID.search(filled) and "{{label}}" not in s.replace(" ", ""):
+        return "human", "提到夹得住 / 通过，但不是用结论占位符下的结论：要人看一眼"
     if UNGROUNDED.search(s):
         return "human", "说到标准编号或保证类的话，事实表里没有依据"
+    if quoted:
+        return "human", "照抄了数据原文里的数（不在事实表里）：要人看一眼数对不对得上"
     return "ok", "已核对" if keys else "无数、无结论"
 
 
 def audit(tool_input: Mapping, case: Mapping) -> dict:
     fs = facts(case)
     label = case["checks"].get("夹得住_结论") or ""
+    data_text = "\n".join([*case.get("notes", []), *case.get("gaps", [])[:8]])
     secs = (tool_input or {}).get("sections") or []
     out, bad = [], []
     if [s.get("title") for s in secs] != list(SECTIONS):
@@ -132,7 +150,7 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
     for s in secs:
         rows = []
         for sent in _sentences(s.get("text", "")):
-            st, why = check_sentence(sent, fs, label)
+            st, why = check_sentence(sent, fs, label, data_text)
             filled = PLACE.sub(lambda m, fs=fs: _fmt(fs[m[1]]["value"]) if m[1] in fs else m[0], sent)
             rows.append({"text": filled, "status": st, "why": why})
             if st == "bad":

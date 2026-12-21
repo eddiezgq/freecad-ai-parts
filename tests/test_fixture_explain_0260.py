@@ -28,15 +28,17 @@ def test_sentence_rules():
     assert FX.check_sentence("能扛 1.1 倍。", fs, lab)[0] == "bad"                         # 自己写数
     assert FX.check_sentence("用{{nope}}个压板。", fs, lab)[0] == "bad"                      # 占位符不在表里
     assert FX.check_sentence("这个方案通过了。", fs, lab)[0] == "bad"                        # 没带“示意”
-    assert FX.check_sentence("现在已经夹得住了。", fs, lab)[0] == "bad"                      # 与结论相反
+    assert FX.check_sentence("现在示意夹得住了。", fs, lab)[0] == "bad"                      # 与结论相反
+    assert FX.check_sentence("加点后别的项出现了不通过。", fs, lab)[0] == "human"            # 提到但不是下结论
+    assert FX.check_sentence("改成两块压板，余量是 1.76 倍。", fs, lab, "两块压板 s* 1.76")[0] == "human"   # 照抄数据原文
     assert FX.check_sentence("结论是{{label}}，还差得远。", fs, lab)[0] == "ok"
-    assert FX.check_sentence("按 GB/T 2148 选压板。", fs, lab)[0] == "bad"                  # 数字没用占位符
+    assert FX.check_sentence("按 GB/T 2148 选压板。", fs, lab)[0] == "bad"                  # 编的数字
     assert FX.check_sentence("这样保证不会松。", fs, lab)[0] == "human"
     assert FX.check_sentence("3-2-1 定位，压在 F3 上。", fs, lab)[0] == "ok"                 # 方式名、面号里的数字不算
 
 
 def test_revise_once_then_accept():
-    bad = _secs("用一面两销定位，3个支承。", "压板往下压。", "结论{{label}}。", "要人改示意值。")
+    bad = _secs("用一面两销定位，17个支承。", "压板往下压。", "结论{{label}}。", "要人改示意值。")
     fake = Fake([bad, GOOD])
     r = FX.explain("wqls_l", fake)
     assert r["accepted"] and len(r["rounds"]) == 2 and "第 1 稿被退回" in fake.requests[1]["user"]
