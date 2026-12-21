@@ -1,0 +1,21 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "5cd7f33d57f41d8d5f34ee85a7bfa0b92b9ab4ef605a20f849ed3f674a1c1ec6",
+  "response": {
+    "id": "59c64743-c150-474e-ae4d-41a76b4f88a0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:hydraulic_pull_clamp"
+      ],
+      "reasons": [
+        "缺口要的是“拉紧件夹紧力”这一项参数，涉及元件是液压拉缸；库里现有目录系列和自研元件族里没有液压拉缸这一类，无法从表里任一目录系列或族公式得到夹紧力/额定拉力。",
+        "夹紧力必须来自带出处的厂商资料（原话明确要求带出处），表里没有可直接引用的拉缸系列，所以只能交人查已核条款的目录。"
+      ],
+      "what_to_add": "补“液压拉缸”目录系列：需带额定拉力/夹紧力的厂家目录条目，含该参数的来源出处（用于判拉紧 F651、F664 的夹紧力）。具体型号与规格待查目录后确定。"
+    }
+  }
+}

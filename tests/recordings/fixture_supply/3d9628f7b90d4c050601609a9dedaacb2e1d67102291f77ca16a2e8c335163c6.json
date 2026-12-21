@@ -1,0 +1,24 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "3d9628f7b90d4c050601609a9dedaacb2e1d67102291f77ca16a2e8c335163c6",
+  "response": {
+    "id": "msg_011CiFUQH6zZsiBMob5dedx3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "family:riser_block_grid",
+        "find:adjustable_support"
+      ],
+      "reasons": [
+        "这类缺口涉及支承块和等高垫块。自研族 riser_block_grid 正好覆盖这两类元件，按公式生成，能补出所缺的高度段和顶面尺寸。",
+        "原话里有两种情况：一是叠不到所需高度，二是够得到的顶面盖不住支承点。前者缺高度，后者缺顶面覆盖。族公式能直接按需要的高度和顶面范围出件。",
+        "表里没有能补支承块或垫块规格的现成目录系列。支承钉系列 02040 是另一类元件，不能替代。",
+        "可调支承作第二选项，用来补族公式够不到或需要微调的高度段。表里没有已录的可调支承目录系列，所以交人去目录里另找。"
+      ],
+      "what_to_add": "补两样。第一，用 riser_block_grid 族生成支承块或等高垫块，让库里能叠出缺口原话要求的支承高度（nist_ctc_01 是 10 mm，nist_ctc_03 是 15 mm）。生成的顶面要盖住对应的支承点（L1.1、L1.2、L1.3 等），现有能叠的刚性高度（10、15 和 15、20）盖不住这些点。第二，请人在厂商目录里另找可调支承系列。要找的是高度可调、顶面能落在上述支承点上、条款已核的规格。它只补刚性叠高仍叠不到的高度段。"
+    }
+  }
+}

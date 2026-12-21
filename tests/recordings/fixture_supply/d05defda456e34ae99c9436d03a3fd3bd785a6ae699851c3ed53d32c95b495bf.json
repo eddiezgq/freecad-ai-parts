@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "d05defda456e34ae99c9436d03a3fd3bd785a6ae699851c3ed53d32c95b495bf",
+  "response": {
+    "id": "msg_011CiFUQuCeHCD7zb1RDKbd1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:support_block"
+      ],
+      "reasons": [
+        "缺口是库里的支承叠不出需要的高度，或够得到的顶面盖不住螺孔正下方那一点。这是安装位置和结构的问题，不是现有系列缺规格。所以补 02040 这类支承钉系列的其他规格，解决不了。",
+        "自研的 riser_block_grid 族按网格公式生成。表里没写它能偏置安装，也没写底面带螺孔。我没法确认它能盖住螺孔正下方，所以不选。",
+        "这一类要的是底面带螺孔、能偏置安装的支承块或转接板，库里目前没有。表里没有哪个现成选项明确满足，所以交人去已核条款的厂商目录里查。"
+      ],
+      "what_to_add": "在目录里另找支承块／等高垫块类元件。要求底面带螺孔，能相对螺孔偏置安装，或配转接板。这样顶面能盖住螺孔正下方那一点，也能叠到缺口原话里要求的 10 mm 以上高度。找到后要核对它能和库里现有的刚性支承叠装。"
+    }
+  }
+}

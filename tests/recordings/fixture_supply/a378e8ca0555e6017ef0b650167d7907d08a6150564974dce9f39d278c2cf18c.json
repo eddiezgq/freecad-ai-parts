@@ -1,0 +1,18 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "a378e8ca0555e6017ef0b650167d7907d08a6150564974dce9f39d278c2cf18c",
+  "response": {
+    "id": "msg_011CiFULV2EWCT4tZu6anafK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:side_clamp",
+        "family:connection_plate_side_clamp"
+      ],
+      "what_to_add": "补一种侧压器（推压件）。要求推压面高度范围、推压面宽、可用行程、松开后的位置这四项在厂商目录里都有标注，并且条款已核。具体数值范围，缺口原话里没给，要按这两个零件的实际需要由人确认。可调挡块那部分，缺口原话没有具体要求，这次不补。"
+    }
+  }
+}

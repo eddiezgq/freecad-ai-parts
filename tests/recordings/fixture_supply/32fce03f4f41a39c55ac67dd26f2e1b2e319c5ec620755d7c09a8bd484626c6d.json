@@ -1,0 +1,18 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "32fce03f4f41a39c55ac67dd26f2e1b2e319c5ec620755d7c09a8bd484626c6d",
+  "response": {
+    "id": "msg_011CiFUMtbqjVqGJCaGkMDBv",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:stud",
+        "find:clamp_strap"
+      ],
+      "what_to_add": "1）螺柱、螺钉：找比现有更长的双头螺柱和内六角螺钉，要覆盖缺口原话里的夹持长度 g = 200 mm，再加上螺母高 210.8（nist_ctc_01）。现有 ISO 4762 螺钉最长 120，DIN 6379 螺柱伸出底板最长 185，都不够。建议同一本目录里把螺钉和螺柱一次录全。2）压板：找够得着高位的压板，或带台阶、加高的压板。它要能处理 nist_ctc_05 的台阶 477.6 mm，现有压板的板厚上限是 40。两项都交人查已核条款的厂商目录，核实后再录。"
+    }
+  }
+}
