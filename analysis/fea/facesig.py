@@ -48,7 +48,7 @@ def _refs(study: dict):
             if x.get("body") and x.get("faces"):
                 yield x["body"], x["faces"]
     for c in study.get("connections") or []:
-        for side in ("a", "b"):
+        for side in ("a", "b", "head", "thread"):            # 螺栓连接的两侧叫 head / thread（细则-F11）
             s = c.get(side) or {}
             if s.get("body") and s.get("faces"):
                 yield s["body"], s["faces"]

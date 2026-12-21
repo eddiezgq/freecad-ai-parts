@@ -127,3 +127,176 @@ def split(study: dict, out_dir: str | Path) -> tuple[dict, list[str]]:
         notes.append(f"零件 {b['id']} 的 STEP 有 {len(paths)} 块实体，按几何准备拆成 {'、'.join(s['id'] for s in x['solids'])}")
     st["bodies"] = bodies
     return st, notes
+
+
+# ---------------------------------------------------------------- PR ③：合并碎面、修几何、去小特征
+
+DEFEATURE_AREA = 0.05        # 去特征后，被引用的面面积变化超过 5 % 就不认（载荷面积变了，总力会跟着变）
+MERGE_AREA = 1e-3            # 合并碎面后，被引用的面面积必须不变（变了说明它被并进了更大的面）
+
+
+def _referenced(study: dict, bid: str) -> set[int]:
+    from analysis.fea import facesig
+
+    out = {int(f) for b, fs in facesig._refs(study) if b == bid for f in fs}
+    for pr in study.get("probes") or []:
+        s = pr.get("section") or {}
+        if s.get("body") == bid:
+            out |= {int(f) for f in s.get("faces") or []}
+    return out
+
+
+def _inside_point(gmsh, v: int):
+    c = gmsh.model.occ.getCenterOfMass(3, v)
+    if gmsh.model.isInside(3, v, list(c)):
+        return c
+    bb = gmsh.model.getBoundingBox(3, v)
+    for i in range(1, 8):
+        for j in range(1, 8):
+            for k in range(1, 8):
+                p = [bb[0] + (bb[3] - bb[0]) * i / 8, bb[1] + (bb[4] - bb[1]) * j / 8, bb[2] + (bb[5] - bb[2]) * k / 8]
+                if gmsh.model.isInside(3, v, p):
+                    return p
+    return None
+
+
+def _process(step_path: str, out_path: Path, *, repair: bool, defeature: list[int], merge: bool, tol: float) -> dict:
+    """在 gmsh 里按顺序修几何 → 去特征 → 合并碎面，存成 STEP。返回体积等记录；做不成抛 PrepError"""
+    with G._LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = G._gmsh()
+        vols = G.load_step(gmsh, step_path, tmp)
+        v0 = sum(gmsh.model.occ.getMass(3, t) for _, t in vols)
+        rec: dict = {"volume_before_mm3": round(v0, 4)}
+        if repair:
+            gmsh.model.occ.healShapes(vols, tolerance=tol, fixDegenerated=True, fixSmallEdges=True, fixSmallFaces=True,
+                                      sewFaces=True, makeSolids=True)
+            gmsh.model.occ.synchronize()
+            vols = gmsh.model.getEntities(3)
+            rec["volume_after_repair_mm3"] = round(sum(gmsh.model.occ.getMass(3, t) for _, t in vols), 4)
+        if defeature:
+            have = {t for _, t in gmsh.model.getEntities(2)}
+            miss = [f for f in defeature if f not in have]
+            if miss:
+                raise PrepError(f"要去掉的面 {miss} 不在这个零件上")
+            try:
+                gmsh.model.occ.defeature([t for _, t in vols], list(defeature), removeVolume=True)
+                gmsh.model.occ.synchronize()
+            except Exception as e:  # noqa: BLE001 — OpenCascade 去不掉时抛的是通用异常
+                raise PrepError(f"去不掉面 {defeature}（OpenCascade：{e}）：少选几个面再试，或回 CAD 改") from None
+            vols = gmsh.model.getEntities(3)
+            rec["volume_after_defeature_mm3"] = round(sum(gmsh.model.occ.getMass(3, t) for _, t in vols), 4)
+        if merge:
+            gmsh.option.setNumber("Geometry.OCCUnionUnify", 1)
+            bb = gmsh.model.getBoundingBox(-1, -1)
+            s = 1e-3 * math.dist(bb[:3], bb[3:])
+            p = _inside_point(gmsh, vols[0][1])
+            if p is None:
+                raise PrepError("找不到实体内部的点，合并碎面做不成")
+            box = gmsh.model.occ.addBox(p[0] - s / 2, p[1] - s / 2, p[2] - s / 2, s, s, s)
+            # 与实体内部的小块求并：并完按同一曲面合并相邻面。一个零件由几块贴合的实体组成时一起并成一块（同一种材料）
+            gmsh.model.occ.fuse([vols[0]], list(vols[1:]) + [(3, box)])
+            gmsh.model.occ.synchronize()
+            vols = gmsh.model.getEntities(3)
+        v1 = sum(gmsh.model.occ.getMass(3, t) for _, t in vols)
+        rec["volume_after_mm3"] = round(v1, 4)
+        gmsh.write(str(out_path))
+        gmsh.clear()
+    return rec
+
+
+def heal(study: dict, out_dir: str | Path) -> tuple[dict, list[str], list[dict]]:
+    """geometry_prep 的 repair、defeature、merge_faces：每个零件处理后另存 STEP，被引用的面按几何对到新面号。
+    返回 (新算例, 说明, 去掉的特征 [{body, face, center_mm, bbox}]——算完查它们是否在最大应力附近)"""
+    from analysis.fea import facesig
+
+    prep = study.get("geometry_prep") or {}
+    rep, mrg = set(prep.get("repair") or []), set(prep.get("merge_faces") or [])
+    dft = {}
+    for x in prep.get("defeature") or []:
+        dft.setdefault(x["body"], []).extend(int(f) for f in x["faces"])
+    todo = rep | mrg | set(dft)
+    if not todo:
+        return study, [], []
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    st = copy.deepcopy(study)
+    notes, removed = [], []
+    ids = [b["id"] for b in st["bodies"]]
+    for bid in sorted(todo):
+        if bid not in ids:
+            raise PrepError(f"几何准备里的零件 {bid} 不在算例里")
+        b = st["bodies"][ids.index(bid)]
+        used = _referenced(st, bid)
+        clash = sorted(set(dft.get(bid, [])) & used)
+        if clash:
+            raise PrepError(f"零件 {bid} 的面 {clash} 上有载荷、支承或连接，不能去掉")
+        old, solid = G.faces(b["step_path"])
+        oldby = {int(f["id"]): f for f in old}
+        for f in dft.get(bid, []):
+            if f in oldby:
+                removed.append({"body": bid, "face": f, "kind": oldby[f]["kind"], "center_mm": oldby[f]["center"],
+                                "bbox": oldby[f]["bbox"], **({"radius_mm": oldby[f]["radius_mm"]} if "radius_mm" in oldby[f] else {})})
+        diag = math.dist(solid["bbox_mm"][:3], solid["bbox_mm"][3:])
+        q = out_dir / f"{bid}__prep.step"
+        rec = _process(b["step_path"], q, repair=bid in rep, defeature=sorted(set(dft.get(bid, []))), merge=bid in mrg,
+                       tol=prep.get("tolerance_mm") or 1e-6 * diag)
+        new, _ = G.faces(str(q))
+        exact = face_map([oldby[i] for i in used if i in oldby], {bid: new}, diag)
+        fmap = {}
+        for i in sorted(used):
+            if i in exact:
+                fmap[i] = exact[i][1]
+                continue
+            if i not in oldby:
+                raise PrepError(f"零件 {bid} 的面 {i} 不存在")
+            nid, why = facesig.match(facesig.signature(oldby[i]), new, diag)
+            if nid is None:
+                raise PrepError(f"零件 {bid} 处理后认不出原来的面 {i}：{why}")
+            ratio = next(float(f["area_mm2"]) for f in new if int(f["id"]) == nid) / float(oldby[i]["area_mm2"])
+            if bid in mrg and abs(ratio - 1) > MERGE_AREA:
+                raise PrepError(f"零件 {bid} 的面 {i} 合并碎面后面积变成原来的 {ratio:.3g} 倍（被并进了更大的面）：上面有载荷、"
+                                "支承或连接，这个零件不合并碎面，或先把那条载荷改到整面上")
+            if abs(ratio - 1) > DEFEATURE_AREA:
+                raise PrepError(f"零件 {bid} 的面 {i} 处理后面积变成原来的 {ratio:.3g} 倍：上面的载荷、支承会跟着变，不处理")
+            if abs(ratio - 1) > 1e-6:
+                notes.append(f"零件 {bid} 的面 {i} 去特征后面积变成原来的 {ratio:.4g} 倍（与去掉的特征相邻）")
+            fmap[i] = nid
+        _apply_map(st, bid, fmap)
+        b["step_path"] = str(q)
+        for k in ("step_sha256", "face_signatures"):
+            b.pop(k, None)
+        what = [w for w, on in (("修几何", bid in rep), (f"去掉 {len(set(dft.get(bid, [])))} 个小特征面", bid in dft),
+                                ("合并同一曲面上的碎面", bid in mrg)) if on]
+        notes.append(f"零件 {bid}：{'、'.join(what)}；体积 {rec['volume_before_mm3']:g} → {rec['volume_after_mm3']:g} mm³；"
+                     f"面数 {len(old)} → {len(new)}")
+    return st, notes, removed
+
+
+def _apply_map(st: dict, bid: str, fmap: dict) -> None:
+    def fix(side):
+        if isinstance(side, dict) and side.get("body") == bid and side.get("faces"):
+            side["faces"] = [fmap[int(f)] for f in side["faces"]]
+    for x in (st.get("supports") or []) + (st.get("loads") or []) + (st.get("probes") or []):
+        fix(x)
+        if x.get("section"):
+            fix(x["section"])
+    for lc in st.get("load_cases") or []:
+        for x in lc.get("loads") or []:
+            fix(x)
+    for c in st.get("connections") or []:
+        for k in ("a", "b", "head", "thread"):
+            fix(c.get(k))
+    rf = (st.get("mesh") or {}).get("refine_faces")
+    if rf and len(st["bodies"]) == 1:
+        st["mesh"]["refine_faces"] = [fmap.get(int(f), int(f)) for f in rf]
+
+
+def near_removed(removed: list[dict], point, h: float) -> list[dict]:
+    """去掉的特征里，离 point 不超过 2h（按面的包围盒算）的那些"""
+    out = []
+    for r in removed:
+        bb = r["bbox"]
+        d = math.sqrt(sum(max(bb[i] - point[i], point[i] - bb[i + 3], 0.0) ** 2 for i in range(3)))
+        if d <= 2 * h:
+            out.append({**r, "distance_mm": round(d, 3)})
+    return out
