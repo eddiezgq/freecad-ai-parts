@@ -735,19 +735,17 @@ def _mill_moves(op):
     """钻孔展开成 G00 / G01（安全高度 → R 平面 → 逐次钻到底，每次退到 R → 回安全高度）；配置要钻孔循环时原样留着（写 G81 / G83）"""
     out = []
     keep = _fmt()["drill_cycles"]
-    iso = _fmt().get("fam") not in ("siemens", "heidenhain")
     for mv in op["moves"]:
         cyc = mv.get("cycle") if mv["t"] == "drill" else None
-        if mv["t"] == "drill" and keep and (not cyc or iso):
+        if mv["t"] == "drill" and keep:              # 西门子 CYCLE85 / 86、海德汉 201 / 202 也写成循环（ADR-0289）
             out.append(mv)
         elif cyc in ("bore_stop", "bore_orient"):     # 镗孔 G86 / G76 要主轴停、定向（ADR-0288）：只能用循环写
             g = "G86" if cyc == "bore_stop" else "G76"
-            if keep:
-                raise ReleaseError(f"精镗退刀（{g}）在{'西门子' if _fmt().get('fam') == 'siemens' else '海德汉'}后处理里还没按手册写"
-                                   "（CYCLE86 / CYCL DEF 202）：精镗改用进给退出（G85），程序不出（ADR-0288）")
             raise ReleaseError(f"精镗退刀（{g}）要主轴停或定向，只能用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），"
                                "或把精镗改成进给退出（G85）（ADR-0288）")
         elif cyc == "ream":                          # 铰孔 / 进给退出的镗孔（同 G85）：进给到底、进给退回 R 平面、快退到安全高度
+            if (mv.get("dwell_s") or 0) > 0:
+                raise ReleaseError("精镗孔底暂停（G89）要用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），或把孔底暂停改成 0（ADR-0289）")
             safe = mv.get("safe", 5.0)
             x, y = mv["x"], mv["y"]
             out += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": mv["r"]},
@@ -804,10 +802,43 @@ def _tilt(op) -> list[str]:
 # _DIS1 = 0.5（重新接近留 0.5 mm，同问渠仿真），FRF = 1（第一刀不降速）。_AMODE 各位见手册：
 # CYCLE81 = 12（孔深绝对、停留按秒）；CYCLE83 = 2211112（孔深绝对、三个停留按秒、第一刀深增量、递减按百分比、V3 手动、FRF 按系数）
 _SIE81_AMODE, _SIE83_AMODE = 12, 2211112
+# ADR-0289（《Job Planning》03/2013 §18.1.3、§18.1.4、§18.1.6）：CYCLE82 / 85 / 86 的 _AMODE 同 CYCLE81 = 12（孔深绝对、停留按秒）；
+# CYCLE85 进给到底、停 DTB、按 RFF 退到 RFP + SDIS（= G85 / G89，RFF 写成和 FFR 一样）；
+# CYCLE86 SDIR = 3（M3）、主轴停在 POSS、按 RPA / RPO（增量带符号）让开后快退，_GMODE 个位 0 让刀（G76）/ 1 不让刀（G86）
+_SIE8X_AMODE = 12
+_LIFT_XY = {"+X": (1, 0), "-X": (-1, 0), "+Y": (0, 1), "-Y": (0, -1)}
+_KL_FMAX = 99999.0                                    # 海德汉 Q208 退刀进给写 99999 = 快移（手册例子的写法）
+_KL_Q214 = {"-X": 1, "-Y": 2, "+X": 3, "+Y": 4}       # 海德汉 202 的 Q214：1 −主轴、2 −副轴、3 +主轴、4 +副轴（TNC 620 循环手册）
 
 
-def _sie_drill(mv) -> str:
+def _bore_orient(machine, cyc, code: str) -> tuple[float, str | None]:
+    """精镗循环要写的主轴定向角、让刀方向（机床文件 spindle，ADR-0289）；没写就拒出，不编数。code 如 CYCLE86 G76"""
+    m = (machine or {}).get("model") or machine or {}
+    sp = m.get("spindle") or {}
+    ang, d = sp.get("orient_angle_deg"), sp.get("bore_lift_dir")
+    if ang is None:
+        raise ReleaseError(f"精镗循环 {code} 要在程序里写主轴定向角：机床文件 spindle 没写 orient_angle_deg，程序不出；"
+                           "看机床说明书或在机床上定向试过后填进机床文件，或把精镗改成进给退出（G85）（ADR-0289）")
+    if cyc == "bore_orient" and d is None:
+        raise ReleaseError(f"精镗循环 {code} 要在程序里写刀尖让刀方向：机床文件 spindle 没写 bore_lift_dir（+X / -X / +Y / -Y），程序不出；"
+                           "看机床说明书或在机床上定向试过后填进机床文件，或把精镗改成进给退出（G85）（ADR-0289）")
+    return float(ang), d
+
+
+def _sie_drill(mv, machine=None) -> str:
     sf, r, z, q = mv.get("safe", 5.0), mv["r"], mv["z"], mv.get("q") or 0.0
+    cyc, dw = mv.get("cycle"), float(mv.get("dwell_s") or 0.0)
+    if cyc == "ream":                                # 铰孔 / 进给退出的镗孔 G85、带孔底暂停 G89
+        f = fnum(mv["f"], 1)
+        return f"CYCLE85({num(sf)},{num(r)},0,{num(z)},,{num(dw)},{f},{f},0,1,{_SIE8X_AMODE})"
+    if cyc in ("bore_stop", "bore_orient"):          # 精镗 G76 / 主轴停快退 G86
+        poss, d = _bore_orient(machine, cyc, f"CYCLE86 {'G76' if cyc == 'bore_orient' else 'G86'}")
+        sx, sy = _LIFT_XY[d] if cyc == "bore_orient" else (0, 0)
+        sh = float(mv.get("shift") or 0.0)
+        gm = 0 if cyc == "bore_orient" else 1
+        return (f"CYCLE86({num(sf)},{num(r)},0,{num(z)},,0,3,{num(sx * sh)},{num(sy * sh)},0,{num(poss)},{gm},1,{_SIE8X_AMODE})")
+    if q <= 0 and dw > 0:                            # 孔底暂停 G82
+        return f"CYCLE82({num(sf)},{num(r)},0,{num(z)},,{num(dw)},0,1,{_SIE8X_AMODE})"
     if q <= 0:
         return f"CYCLE81({num(sf)},{num(r)},0,{num(z)},,0,0,1,{_SIE81_AMODE})"
     return f"CYCLE83({num(sf)},{num(r)},0,{num(z)},,,{num(q)},100,0,0,1,1,0,{num(q)},0,0,0.5,0,1,{_SIE83_AMODE})"
@@ -821,7 +852,7 @@ def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
             return float(a[i])
         except (IndexError, ValueError):
             raise ReleaseError(f"{name} 回读只认问渠写的参数：{line}") from None
-    n = 9 if name == "CYCLE81" else 20
+    n = {"CYCLE81": 9, "CYCLE82": 9, "CYCLE85": 11, "CYCLE86": 14}.get(name, 20)
     if len(a) != n or None in xyz[:2] or f is None:
         raise ReleaseError(f"{name} 回读只认问渠写的参数（{n} 个）、循环前要有 X、Y 定位和 F：{line}")
     rtp, rfp, sdis, dp = v(0), v(1), v(2), v(3)
@@ -832,6 +863,30 @@ def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
         if a[4] != "" or v(5) != 0 or a[6:] != ["0", "1", str(_SIE81_AMODE)]:
             raise ReleaseError(f"CYCLE81 回读只认问渠写的参数：{line}")
         return head.format("G81") + f" F{f:g}"
+    if name in ("CYCLE82", "CYCLE85", "CYCLE86"):     # ADR-0289：只认 _sie_drill 写的那种（SDIS 0、DPR 空、_DMODE 1、_AMODE 12）
+        dtb = v(5)
+        tail = {"CYCLE82": 6, "CYCLE85": 8, "CYCLE86": 11}[name]
+        if abs(sdis) > 0 or a[4] != "" or dtb < 0 or a[tail + 1:] != ["1", str(_SIE8X_AMODE)]:
+            raise ReleaseError(f"{name} 回读只认问渠写的参数：{line}")
+        if name == "CYCLE82":
+            if a[6] != "0" or dtb <= 0:
+                raise ReleaseError(f"CYCLE82 回读只认问渠写的参数：{line}")
+            return head.format("G82") + f" P{round(dtb * 1000)} F{f:g}"
+        if name == "CYCLE85":
+            ffr, rff = v(6), v(7)
+            if a[8] != "0" or abs(ffr - rff) > 5e-4:
+                raise ReleaseError(f"CYCLE85 回读只认问渠写的参数（退刀进给 = 进给）：{line}")
+            return head.format("G89") + f" P{round(dtb * 1000)} F{ffr:g}" if dtb > 0 else head.format("G85") + f" F{ffr:g}"
+        rpa, rpo, rpap, poss = v(7), v(8), v(9), v(10)
+        if dtb != 0 or a[6] != "3" or rpap != 0 or not 0 <= poss < 360 or a[11] not in ("0", "1"):
+            raise ReleaseError(f"CYCLE86 回读只认问渠写的参数：{line}")
+        if a[11] == "1":
+            if rpa != 0 or rpo != 0:
+                raise ReleaseError(f"CYCLE86 不让刀（_GMODE 1）时 RPA / RPO 要是 0：{line}")
+            return head.format("G86") + f" F{f:g}"
+        if (rpa != 0) == (rpo != 0):
+            raise ReleaseError(f"CYCLE86 回读只认沿 X 或 Y 一个方向让刀：{line}")
+        return head.format("G76") + f" Q{abs(rpa) + abs(rpo):g} F{f:g}"
     q = v(6)
     fixed = {4: "", 5: "", 7: "100", 8: "0", 9: "0", 10: "1", 11: "1", 12: "0", 14: "0", 15: "0", 16: "0.5", 17: "0", 18: "1",
              19: str(_SIE83_AMODE)}
@@ -1034,14 +1089,15 @@ def _mill(prog, machine, sim_res, post, dialect):
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
-            if mv["t"] == "drill" and sie and (mv.get("chip_break") or (mv.get("dwell_s") or 0) > 0):
-                raise ReleaseError("西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、孔底暂停（CYCLE82）：参数按手册核对之前不出程序，"
+            if mv["t"] == "drill" and sie and (mv.get("chip_break") or
+                                               ((mv.get("dwell_s") or 0) > 0 and (mv.get("q") or 0) > 0 and not mv.get("cycle"))):
+                raise ReleaseError("西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、啄钻带孔底暂停：参数按手册核对之前不出程序，"
                                    "关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）")
             if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
                     L.append(f"G0 Z{num(sf)}")
-                L += [f"G0 X{num(mv['x'])} Y{num(mv['y'])}", f"F{fnum(mv['f'], 1)}", _sie_drill(mv)]
+                L += [f"G0 X{num(mv['x'])} Y{num(mv['y'])}", f"F{fnum(mv['f'], 1)}", _sie_drill(mv, machine)]
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
                 mode, last_f = None, None
                 continue
@@ -1056,7 +1112,7 @@ def _mill(prog, machine, sim_res, post, dialect):
                     w.append(f"Q{num(mv['shift'])}")
                 elif q and not mv.get("cycle"):
                     w.append(f"Q{num(q)}")
-                if g == "G82":
+                if g in ("G82", "G89"):
                     w.append(f"P{_dwell_ms(mv)}")
                 L += [" ".join(w + [f"F{fnum(mv['f'], 1)}"]), "G80"]
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
@@ -1211,7 +1267,22 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 top = mv["r"] - 2.0
                 if mv["t"] == "drill" and mv.get("chip_break"):
                     raise ReleaseError("海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）")
-                if mv["t"] == "drill":
+                if mv["t"] == "drill" and mv.get("cycle"):    # 铰孔 / 镗孔：CYCL DEF 201 / 202（ADR-0289，TNC 620 循环手册）
+                    cyc = mv["cycle"]
+                    dw = float(mv.get("dwell_s") or 0.0)
+                    qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
+                          ("211", dw, "DWELL TIME AT DEPTH"),
+                          ("208", mv["f"] if cyc == "ream" else _KL_FMAX, "RETRACTION FEED RATE"),   # 铰孔进给退出；镗孔快退（同 G76 / G86）
+                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
+                    title = "201 REAMING"
+                    if cyc in ("bore_stop", "bore_orient"):
+                        ang, d = _bore_orient(machine, cyc, f"CYCL DEF 202 {'G76' if cyc == 'bore_orient' else 'G86'}")
+                        qs += [("214", _KL_Q214[d] if cyc == "bore_orient" else 0, "DISENGAGING DIRECTN"),
+                               ("336", ang, "ANGLE OF SPINDLE")]
+                        if cyc == "bore_orient":
+                            qs.append(("357", float(mv["shift"]), "CLEARANCE TO SIDE"))
+                        title = "202 BORING"
+                elif mv["t"] == "drill":
                     depth = top - mv["z"]
                     q = mv.get("q") or 0.0
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
@@ -1223,7 +1294,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
-                vals = tuple((n, num(v) if n != "206" else fnum(v, 1)) for n, v, _d in qs)
+                vals = tuple((n, str(v) if n == "214" else num(v) if n not in ("206", "208") else fnum(v, 1)) for n, v, _d in qs)
                 if (title, vals) != last_def:
                     body.append(f"CYCL DEF {title} ~")
                     for j, ((n, v), (_n, _v, d)) in enumerate(zip(vals, qs, strict=True)):
@@ -1489,8 +1560,8 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
                 raise ReleaseError(f"西门子测量循环回读只认问渠写的参数：{line}")
             out.append(iso)
             continue
-        mcy = re.fullmatch(r"(CYCLE8[13])\((.*)\)", line)
-        if mcy:                                  # 西门子钻孔循环（ADR-0106 F2）→ FANUC G98 G81 / G83（只认问渠写的那种参数，别的不猜）
+        mcy = re.fullmatch(r"(CYCLE8[12356])\((.*)\)", line)
+        if mcy:                                  # 西门子钻孔循环（ADR-0106 F2；82 / 85 / 86 ADR-0289）→ FANUC G98 G81 / G82 / G83 / G85 / G89 / G86 / G76（只认问渠写的那种参数）
             out.append(_sie_drill_back(mcy.group(1), [x.strip() for x in mcy.group(2).split(",")], cur_xy, cur_f, line))
             out.append("G80")
             continue

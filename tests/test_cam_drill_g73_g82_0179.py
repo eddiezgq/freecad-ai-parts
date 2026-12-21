@@ -71,10 +71,13 @@ def test_heidenhain_dwell_q211_and_chip_break_refused(posts_dir):  # noqa: F811
 
 
 def test_siemens_chip_break_dwell_refused(posts_dir):  # noqa: F811
+    """西门子断屑（CYCLE83 VARI=0）仍拒出；孔底暂停自 ADR-0289 起写成 CYCLE82（这里取代原来“暂停也拒出”的断言）"""
     posts_dir("s-dr", family="siemens", kinds=("mill",), cycles={"drill": True})
-    for prog in (_prog(chip=True), _prog(dwell=0.5)):
-        p = _run(prog, "s-dr")
-        assert p["release"] is None and any("CYCLE82" in e for e in _errs(p))
+    p = _run(_prog(chip=True), "s-dr")
+    assert p["release"] is None and any("CYCLE83 VARI=0" in e for e in _errs(p))
+    p = _run(_prog(dwell=0.5), "s-dr")
+    assert p["release"] is not None and not _errs(p), _errs(p)
+    assert "CYCLE82(" in p["release"]["text"]
 
 
 def test_freecad_commands_keep_g73_and_g82():

@@ -2,7 +2,7 @@
 回读前换回 ISO 写法（交给 sim.parse，与整机仿真刀路逐段比），换刀前后动作检查与换成 ISO（进整机仿真）。
 
 只做铣。对话格式要点：每段有段号（从 0 起步长 1）；`L X+.. Y+.. Z+.. R0 F..` 直线，`FMAX` 快移只管本段，F 一直有效；
-`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 207` 刚性攻丝，`M99` 在本段终点调用；
+`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 201 / 202` 铰孔 / 镗孔（ADR-0289）、`CYCL DEF 207` 刚性攻丝，`M99` 在本段终点调用；
 `LBL 号` … `LBL 0` 子程序，`CALL LBL 号` 调用；`M140 MB MAX` 沿刀具轴退到行程尽头。
 """
 
@@ -252,7 +252,7 @@ def to_iso(text: str, *, tags: bool = False, probes: dict | None = None) -> str:
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
             num = int(b.split()[2])
-            if num not in (200, 207):
+            if num not in (200, 201, 202, 207):
                 raise KlartextError(f"CYCL DEF {num} 回读不认")
             st["cyc"] = (num, q)
             continue
@@ -335,6 +335,23 @@ def _cycle(st) -> list[str]:
         if dw > 0:
             w.append(f"P{round(dw * 1000)}")
         w.append(f"F{_f(q[206])}")
+        out = [" ".join(w), "G80"]
+    elif num in (201, 202):                        # 铰孔 / 镗孔（ADR-0289）：只认问渠写的退刀进给（201 = 进给、202 = 99999 快移）
+        dw = float(q.get(211, 0.0))
+        f, fr = q[206], q.get(208, 0.0)
+        if num == 201:
+            if abs(fr - f) > 5e-4 and fr != 0:
+                raise KlartextError("CYCL DEF 201 退刀进给 Q208 和进给 Q206 不一样：FANUC 没有对应写法，回读不认")
+            g = ["G89", f"P{round(dw * 1000)}"] if dw > 0 else ["G85"]
+            w = ["G98" if g98 else "G99", g[0], f"Z{_f(z)}", f"R{_f(r)}", *g[1:], f"F{_f(f)}"]
+        else:
+            d = int(q.get(214, 0))
+            if dw > 0 or fr != 99999 or d not in range(5) or not 0 <= q.get(336, -1) < 360:
+                raise KlartextError("CYCL DEF 202 回读只认问渠写的参数（孔底不暂停、Q208 = 99999 快退、Q214 0–4、Q336 0–360）")
+            if d:
+                w = ["G98" if g98 else "G99", "G76", f"Z{_f(z)}", f"R{_f(r)}", f"Q{_f(q[357])}", f"F{_f(f)}"]
+            else:
+                w = ["G98" if g98 else "G99", "G86", f"Z{_f(z)}", f"R{_f(r)}", f"F{_f(f)}"]
         out = [" ".join(w), "G80"]
     else:
         if st["rpm"] <= 0:
