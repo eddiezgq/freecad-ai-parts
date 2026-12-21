@@ -78,3 +78,18 @@ def clip_to_supports(poly, supports, margin: float):
 def covers(supports, cover, margin: float) -> bool:
     """支承点（xy）围成的范围向里缩 margin 后，和 cover 里任何一块压紧面（xy 多边形）有交"""
     return any(clip_to_supports(c, supports, margin) is not None for c in cover)
+
+
+def inside_supports(pt, supports, margin: float) -> bool:
+    """点 pt（xy）在支承点凸包向里缩 margin 的范围内（ADR-0260 S5 第十三步）。支承点不到 3 个或凸包退化：不算在内"""
+    h = _hull([(round(q[0], 9), round(q[1], 9)) for q in supports])
+    if len(h) < 3 or area(h) <= EPS:
+        return False
+    n = len(h)
+    for k in range(n):                                   # _hull 逆时针：每条边内侧距离都不小于 margin
+        a, b = h[k], h[(k + 1) % n]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(ex, ey)
+        if L <= EPS or (ex * (pt[1] - a[1]) - ey * (pt[0] - a[0])) / L < margin - EPS:
+            return False
+    return True
