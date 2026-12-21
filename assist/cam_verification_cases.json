@@ -4081,6 +4081,13 @@
   "category": "post",
   "title": {"zh": "机床文件没写主轴定向角（G76 还要让刀方向）时，西门子 / 海德汉精镗循环拒出并说明去填哪一项，不编数；铰孔照出", "en": "Without the spindle orientation angle in the machine file (and, for G76, the lift direction) Siemens / Heidenhain boring cycles are refused, naming the field to fill; no value is invented; reaming still posts"},
   "source": "ADR-0289"
+ },
+ {
+  "id": "CAM-469",
+  "test": "tests/test_cam_bore_cycles_0289.py::test_chip_break_readback_only_our_parameters",
+  "category": "post",
+  "title": {"zh": "断屑写成循环：西门子 CYCLE83 VARI 0、_VRT 0.5，海德汉 CYCL DEF 203（Q213 = 啄钻次数、Q256 0.5），回读换回 G73；回退量、递减、整退次数不是问渠写的就不认", "en": "Chip breaking as a cycle: Siemens CYCLE83 VARI 0, _VRT 0.5; Heidenhain CYCL DEF 203 (Q213 = number of pecks, Q256 0.5); read back as G73; other retract amounts, decrements or break counts are rejected"},
+  "source": "ADR-0289"
  }
  ]
 }

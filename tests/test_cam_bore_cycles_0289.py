@@ -189,3 +189,24 @@ def test_freecad_fine_bore_dwell_g89():
     prog, _st = cam_fc.program(shape, fb["ops"])
     g = post.post(prog, cam.machines.get("EX-VMC"))
     assert "G98 G89 X30.0 Y30.0 Z-21.0 R2.0 P300" in g, g
+
+
+def test_chip_break_readback_only_our_parameters():
+    """断屑：西门子 CYCLE83 VARI = 0 只认 _VRT = 0.5（同仿真 G73 回退量）；海德汉 203 只认 Q256 = 0.5、不递减、Q213 不少于啄钻次数"""
+    from analysis.cam import klartext
+
+    ok = "CYCLE83(5.0,2.0,0,-20.0,,,6.0,100,0,0,1,0,0,6.0,0.5,0,0.5,0,1,2211112)"
+    args = ok[8:-1].split(",")
+    assert postproc._sie_drill_back("CYCLE83", args, [80.0, 45.0, 5.0], 300.0, ok).startswith("G98 G73")
+    bad = ok.replace(",6.0,0.5,0,0.5,", ",6.0,1.0,0,0.5,")
+    with pytest.raises(postproc.ReleaseError, match="CYCLE83"):
+        postproc._sie_drill_back("CYCLE83", bad[8:-1].split(","), [80.0, 45.0, 5.0], 300.0, bad)
+    st = {"cyc": None, "z": 5.0, "rpm": 1000.0}
+    q = {200: 2.0, 201: -20.0, 206: 300.0, 202: 6.0, 210: 0.0, 203: 0.0, 204: 5.0, 212: 0.0, 213: 4.0, 205: 0.0, 211: 0.0,
+         208: 99999.0, 256: 0.5, 395: 0.0}
+    st["cyc"] = (203, q)
+    assert klartext._cycle(dict(st))[0] == "G98 G73 Z-20 R2 Q6 F300"
+    for k, v in ((256, 0.2), (212, 1.0), (213, 2.0)):
+        st["cyc"] = (203, {**q, k: v})
+        with pytest.raises(klartext.KlartextError, match="203"):
+            klartext._cycle(dict(st))

@@ -841,7 +841,9 @@ def _sie_drill(mv, machine=None) -> str:
         return f"CYCLE82({num(sf)},{num(r)},0,{num(z)},,{num(dw)},0,1,{_SIE8X_AMODE})"
     if q <= 0:
         return f"CYCLE81({num(sf)},{num(r)},0,{num(z)},,0,0,1,{_SIE81_AMODE})"
-    return f"CYCLE83({num(sf)},{num(r)},0,{num(z)},,,{num(q)},100,0,0,1,1,0,{num(q)},0,0,0.5,0,1,{_SIE83_AMODE})"
+    # 断屑（同 G73，ADR-0289）：VARI = 0、_VRT = 每次回退量（与仿真的 G73 回退量一样）；排屑 VARI = 1、_VRT = 0（不用）
+    vari, vrt = ("0", num(G73_RETRACT_MM)) if mv.get("chip_break") else ("1", "0")
+    return f"CYCLE83({num(sf)},{num(r)},0,{num(z)},,,{num(q)},100,0,0,1,{vari},0,{num(q)},{vrt},0,0.5,0,1,{_SIE83_AMODE})"
 
 
 def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
@@ -888,11 +890,13 @@ def _sie_drill_back(name: str, a: list, xyz: list, f, line: str) -> str:
             raise ReleaseError(f"CYCLE86 回读只认沿 X 或 Y 一个方向让刀：{line}")
         return head.format("G76") + f" Q{abs(rpa) + abs(rpo):g} F{f:g}"
     q = v(6)
-    fixed = {4: "", 5: "", 7: "100", 8: "0", 9: "0", 10: "1", 11: "1", 12: "0", 14: "0", 15: "0", 16: "0.5", 17: "0", 18: "1",
+    fixed = {4: "", 5: "", 7: "100", 8: "0", 9: "0", 10: "1", 12: "0", 15: "0", 16: "0.5", 17: "0", 18: "1",
              19: str(_SIE83_AMODE)}
-    if any(a[i] != t for i, t in fixed.items()) or abs(v(13) - q) > 5e-4 or abs(sdis) > 0:
+    brk = (a[11], a[14]) == ("0", num(G73_RETRACT_MM))      # 断屑（ADR-0289）→ G73；排屑 → G83
+    if (any(a[i] != t for i, t in fixed.items()) or abs(v(13) - q) > 5e-4 or abs(sdis) > 0
+            or not (brk or (a[11], a[14]) == ("1", "0"))):
         raise ReleaseError(f"CYCLE83 回读只认问渠写的参数：{line}")
-    return head.format("G83") + f" Q{q:g} F{f:g}"
+    return head.format("G73" if brk else "G83") + f" Q{q:g} F{f:g}"
 
 
 def _tilt_choice(machine) -> dict | None:
@@ -1089,10 +1093,8 @@ def _mill(prog, machine, sim_res, post, dialect):
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
         for mv in mvs:
-            if mv["t"] == "drill" and sie and (mv.get("chip_break") or
-                                               ((mv.get("dwell_s") or 0) > 0 and (mv.get("q") or 0) > 0 and not mv.get("cycle"))):
-                raise ReleaseError("西门子钻孔循环还没写断屑（CYCLE83 VARI=0）、啄钻带孔底暂停：参数按手册核对之前不出程序，"
-                                   "关掉后处理的钻孔循环（按 G01 展开断屑），或在 FreeCAD 里关掉断屑、暂停（书 12-④）")
+            if mv["t"] == "drill" and sie and (mv.get("dwell_s") or 0) > 0 and (mv.get("q") or 0) > 0 and not mv.get("cycle"):
+                raise ReleaseError("西门子啄钻带孔底暂停还没写：不出程序；关掉后处理的钻孔循环，或在 FreeCAD 里关掉暂停（书 12-④）")
             if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
@@ -1265,8 +1267,6 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 if abs(pos["z"] - sf) > 5e-4:
                     body.append(f"L Z{h(num(sf))} R0 FMAX")
                 top = mv["r"] - 2.0
-                if mv["t"] == "drill" and mv.get("chip_break"):
-                    raise ReleaseError("海德汉断屑要用 CYCL DEF 203（Q256）：还没写，不出程序；在 FreeCAD 里关掉断屑（书 12-④）")
                 if mv["t"] == "drill" and mv.get("cycle"):    # 铰孔 / 镗孔：CYCL DEF 201 / 202（ADR-0289，TNC 620 循环手册）
                     cyc = mv["cycle"]
                     dw = float(mv.get("dwell_s") or 0.0)
@@ -1282,6 +1282,18 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                         if cyc == "bore_orient":
                             qs.append(("357", float(mv["shift"]), "CLEARANCE TO SIDE"))
                         title = "202 BORING"
+                elif mv["t"] == "drill" and mv.get("chip_break"):   # 断屑（同 G73，ADR-0289）：CYCL DEF 203，每次回退 Q256，
+                    depth = top - mv["z"]                           # Q213 = 啄钻次数（不到孔底不整退），孔底不暂停、快退
+                    q = mv.get("q") or depth
+                    if (mv.get("dwell_s") or 0) > 0:
+                        raise ReleaseError("海德汉断屑带孔底暂停还没写：不出程序；在 FreeCAD 里关掉暂停（书 12-④）")
+                    qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
+                          ("202", q, "PLUNGING DEPTH"), ("210", 0.0, "DWELL TIME AT TOP"), ("203", top, "SURFACE COORDINATE"),
+                          ("204", sf - top, "2ND SET-UP CLEARANCE"), ("212", 0.0, "DECREMENT"),
+                          ("213", math.ceil(depth / q - 1e-9), "NR OF BREAKS"), ("205", 0.0, "MIN. PLUNGING DEPTH"),
+                          ("211", 0.0, "DWELL TIME AT DEPTH"), ("208", _KL_FMAX, "RETRACTION FEED RATE"),
+                          ("256", G73_RETRACT_MM, "DIST FOR CHIP BRKNG"), ("395", 0, "DEPTH REFERENCE")]
+                    title = "203 UNIVERSAL DRILLING"
                 elif mv["t"] == "drill":
                     depth = top - mv["z"]
                     q = mv.get("q") or 0.0
@@ -1294,7 +1306,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
-                vals = tuple((n, str(v) if n == "214" else num(v) if n not in ("206", "208") else fnum(v, 1)) for n, v, _d in qs)
+                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208") else fnum(v, 1)) for n, v, _d in qs)
                 if (title, vals) != last_def:
                     body.append(f"CYCL DEF {title} ~")
                     for j, ((n, v), (_n, _v, d)) in enumerate(zip(vals, qs, strict=True)):

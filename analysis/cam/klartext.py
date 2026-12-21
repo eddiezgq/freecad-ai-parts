@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 
 TOOL_CALL = re.compile(r"^TOOL CALL (\d+) Z(?: S([\d.]+))?(?: DR([+-]\d+(?:\.\d*)?))?$")
@@ -252,7 +253,7 @@ def to_iso(text: str, *, tags: bool = False, probes: dict | None = None) -> str:
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
             num = int(b.split()[2])
-            if num not in (200, 201, 202, 207):
+            if num not in (200, 201, 202, 203, 207):
                 raise KlartextError(f"CYCL DEF {num} 回读不认")
             st["cyc"] = (num, q)
             continue
@@ -336,6 +337,12 @@ def _cycle(st) -> list[str]:
             w.append(f"P{round(dw * 1000)}")
         w.append(f"F{_f(q[206])}")
         out = [" ".join(w), "G80"]
+    elif num == 203:                               # 断屑（ADR-0289）：只认问渠写的（不递减、孔底不暂停、回退 0.5、不到孔底不整退）→ G73
+        depth, peck = -q[201], q[202]
+        if (q.get(212, 0) or q.get(211, 0) or q.get(210, 0) or abs(q.get(256, 0) - 0.5) > 5e-4 or q.get(208) != 99999
+                or q.get(213, 0) < math.ceil(depth / peck - 1e-9) or q.get(395, 0)):
+            raise KlartextError("CYCL DEF 203 回读只认问渠写的参数（不递减、不暂停、Q256 = 0.5、Q213 不少于啄钻次数）：FANUC 只有 G73 对应")
+        out = [" ".join(["G98" if g98 else "G99", "G73", f"Z{_f(z)}", f"R{_f(r)}", f"Q{_f(peck)}", f"F{_f(q[206])}"]), "G80"]
     elif num in (201, 202):                        # 铰孔 / 镗孔（ADR-0289）：只认问渠写的退刀进给（201 = 进给、202 = 99999 快移）
         dw = float(q.get(211, 0.0))
         f, fr = q[206], q.get(208, 0.0)
