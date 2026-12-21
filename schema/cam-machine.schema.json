@@ -104,6 +104,22 @@
     },
     "chuck": {
      "$ref": "#/$defs/chuck"
+    },
+    "orient_angle_deg": {
+     "type": "number",
+     "minimum": 0,
+     "exclusiveMaximum": 360,
+     "description": "ADR-0289：精镗退刀时主轴定向停的角度（°，西门子 CYCLE86 的 POSS、海德汉 CYCL DEF 202 的 Q336）；看机床说明书或在机床上定向试，没有就不写，西门子 / 海德汉的精镗循环拒出"
+    },
+    "bore_lift_dir": {
+     "type": "string",
+     "enum": [
+      "+X",
+      "-X",
+      "+Y",
+      "-Y"
+     ],
+     "description": "ADR-0289：主轴定向后精镗刀尖让开的方向（工件坐标，刀具相对工件；西门子 RPA / RPO 的符号、海德汉 Q214）；与 orient_angle_deg 一起由机床和镗刀装法决定，没有就不写"
     }
    },
    "required": [

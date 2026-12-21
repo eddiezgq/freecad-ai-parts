@@ -4032,6 +4032,27 @@
   "category": "geom",
   "title": {"zh": "面铣回字形：120 × 100 毛坯、顶面高 2、φ50 行距 70 %、吃刀 1、精铣 0.3，从外往里顺时针（顺铣）一圈圈、相邻圈间距 = 行距、从毛坯外下刀，仿真后毛坯顶面全部铣到 0（±0.01）；窄长毛坯只走中线一刀也铣满", "en": "Face spiral (offset): 120 × 100 stock 2 mm above the part, φ50 at 70 % stepover, 1 mm stepdown, 0.3 mm finish: clockwise (climb) loops from outside in, loop spacing = stepover, plunging outside the stock; the whole stock top is cut to 0 (±0.01); a long narrow stock is cleared by one centre pass"},
   "source": "ADR-0287"
+ },
+ {
+  "id": "CAM-462",
+  "test": "tests/test_cam_ream_bore_0288.py::test_ream_predrill_allowance",
+  "category": "geom",
+  "title": {"zh": "铰前钻头按铰削余量选：余量（直径上）在推荐范围 × 0.5 ~ × 1.5 的窗口里、离推荐中值最近——Ø10 → Ø9.7、Ø6 → Ø5.8、Ø20 → Ø19.5，没有合适的不选", "en": "Pre-ream drill chosen by reaming stock: allowance (on diameter) inside 0.5 × to 1.5 × the recommended range, closest to its middle — Ø10 → Ø9.7, Ø6 → Ø5.8, Ø20 → Ø19.5; none when nothing fits"},
+  "source": "ADR-0288"
+ },
+ {
+  "id": "CAM-463",
+  "test": "tests/test_cam_ream_bore_0288.py::test_sim_program_g85_g86_g76",
+  "category": "post",
+  "title": {"zh": "铰孔 G85 进给退回 R 平面、镗孔 G86 快退、精镗 G76 的 Q 是刀尖偏移（不当啄钻），仿真照此展开；G76 偏移方向由机床参数定，报未知", "en": "Reaming G85 feeds back to R, boring G86 rapids out, fine boring G76 Q is the tip shift (not a peck); the simulator expands them so; the G76 shift direction is set by a CNC parameter and is reported as unknown"},
+  "source": "ADR-0288"
+ },
+ {
+  "id": "CAM-464",
+  "test": "tests/test_cam_ream_bore_0288.py::test_plan_spot_predrill_ream",
+  "category": "geom",
+  "title": {"zh": "铰孔路线自动排：有 Ø10 铰刀、Ø9.7 钻头、90° 点钻刀时，Ø10 通孔和盲孔起草成 点钻（锥口 Ø9.7 深 4.85）→ 钻 Ø9.7 → 铰 Ø10（G85，通孔铰到 Z−21、盲孔到孔底 Z−12）；精镗按调好直径的镗刀出 G76 Q0.1", "en": "Ream route planned automatically: with a Ø10 reamer, a Ø9.7 drill and a 90° spot drill, Ø10 through and blind holes become spot (Ø9.7 cone, 4.85 deep) → drill Ø9.7 → ream Ø10 (G85, through hole to Z−21, blind to the bottom Z−12); fine boring with a boring tool set to the diameter gives G76 Q0.1"},
+  "source": "ADR-0288"
  }
  ]
 }

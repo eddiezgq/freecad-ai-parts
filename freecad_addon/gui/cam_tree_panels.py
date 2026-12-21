@@ -24,7 +24,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "live_incl_hole": ("drill", "flat_endmill"),
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
               "impeller5": ("ball_endmill",),
-              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",)}
+              "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",),
+              "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",)}      # 点钻、铰孔、精镗孔（ADR-0288）
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -761,6 +762,7 @@ ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"))   # 2.5 轴下刀方式（ADR-0274）
 LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
+BORE_RETRACTS = (("orient", "主轴定向、刀尖偏移后快退（G76）"), ("stop", "主轴停后快退（G86）"), ("feed", "进给退出（G85）"))   # 精镗退刀（ADR-0288）
 FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"), ("spiral", "回字形（从外往里）"))   # 面铣走刀方式（ADR-0285、0287）              # 2.5 轴抬刀方式（ADR-0274）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
@@ -916,6 +918,8 @@ class OpPanel:
             self._rough_tab(spin)
         if op.OpKind in CO.LINK_KINDS:                    # 2.5 轴工序的刀路连接（ADR-0274）
             self._link_tab(spin)
+        if op.OpKind == "fine_bore":                      # 精镗退刀（ADR-0288）
+            self._bore_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1416,6 +1420,30 @@ class OpPanel:
         changed()
         self.tabs.addTab(w, T("连接"))
 
+    def _bore_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.br_ret = QtWidgets.QComboBox()
+        for k, label in BORE_RETRACTS:
+            self.br_ret.addItem(T(label), k)
+        self.br_ret.setCurrentIndex(max(self.br_ret.findData((getattr(op, "BoreRetract", "") or "orient").strip()), 0))
+        f.addRow(T("退刀方式"), self.br_ret)
+        self.br_shift = spin(float(getattr(op, "BoreShift", 0.1) or 0.0), 0, 5, 3)
+        f.addRow(T("孔底刀尖偏移 mm（G76）"), self.br_shift)
+
+        def changed(*_):
+            self.br_shift.setEnabled((self.br_ret.currentData() or "orient") == "orient")
+
+        self.br_ret.currentIndexChanged.connect(changed)
+        changed()
+        self.tabs.addTab(w, T("精镗"))
+
+    def bore_settings(self) -> dict:
+        return {"BoreRetract": self.br_ret.currentData() or "orient", "BoreShift": self.br_shift.value()}
+
     def link_settings(self) -> dict:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
@@ -1718,6 +1746,12 @@ class OpPanel:
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
             if not hasattr(op, "FaceFinishFeed"):         # 旧文档：补上新属性（ADR-0274、0277、0283、0285）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "fine_bore":
+            a = self.bore_settings()
+            if not hasattr(op, "BoreRetract"):            # 旧文档：补上新属性（ADR-0288）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
