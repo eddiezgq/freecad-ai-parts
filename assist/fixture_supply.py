@@ -54,9 +54,11 @@ def _read(p: Path):
 
 def options(rc: Mapping | None = None) -> list[dict]:
     """补件选项：库里已有的目录系列（按元件种类和型号前五位归并）、自研元件族、每种元件“目录里另找系列”"""
-    if rc is None:
-        from tools.fixture_m1 import run_job as J
-        _plates, rc = J.real_library()
+    if rc is None:                                        # 直接读元件库文件（同 run_job.real_library；不引引擎，工作流里没装 numpy）
+        rc = {}
+        for f in sorted((ROOT / "data" / "library" / "fixture_element").glob("*.json")):
+            d = _read(f)
+            rc[d["id"]] = d
     ser: dict = defaultdict(list)
     for c in rc.values():
         k = (c["params"].get("element_kind") or {}).get("value")
