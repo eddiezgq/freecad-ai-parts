@@ -84,6 +84,7 @@ class Job:
     aux_push: tuple | None = None                   # 辅助支承各点推零件的方向（零件坐标，按工序数据的点序；ADR-0218 S9）
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
+    aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
 
 
 @dataclass(frozen=True)
@@ -922,10 +923,19 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         settings = replace(settings, cases=tuple(_milling_cases(
             cond.cutting, res.assembly, res.machined if cond.cutting.faces is None else cond.cutting.faces, by)))
         res.cases = settings.cases
+    extra_sup: list = []
+    if job.aux_under_clamps and res.assembly.status == "ok":
+        # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十四步：第十三步搬到 3-2-1 这条路）
+        from engine.fixture import realpins as RP
+        rot_, *t_ = res.assembly.pose
+        forces = {cid: c.value for cid, sm in res.designed for c in sm.checks if c.id == "strap_clamp_force" and c.value is not None}
+        extra_sup, notes_aux = RP.aux_under_clamps(res.assembly, by, {tdatum[0].id}, boxes, job.clamp_margin_mm or 0.0,
+                                                   lambda q: A._pose_point(q, rot_, tuple(t_)), forces)
+        st.findings += notes_aux
     rest = A.checks(res.assembly, settings.friction, settings.cases, settings.required_safety, settings.pressure_mpa,
                     settings.tightening_torque_nm, settings.self_lock_friction, settings.materials, None,
                     settings.stiffness_spread, settings.rigid_workpiece,
-                    safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule)
+                    safety=settings.safety_factor, friction_by_rule=settings.friction_by_rule, extra_supports=extra_sup)
     res.checks.update(rest)
     presses = [c for c in res.assembly.columns if c.press is not None] if res.assembly.status == "ok" else []
     used = any(c.parts[-1].elem.kind == "stop" for c in presses)              # 用了顶丝式侧压件

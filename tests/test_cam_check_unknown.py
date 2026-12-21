@@ -62,8 +62,12 @@ def test_drill_cycles_g82_g73_and_g91():
 
 
 def test_unknown_cycles_are_not_rapids():
-    """9-④、12-⑧：认不了的循环（铣 G76 / G87 / G88，车 G72–G75）报未知、这一段不出运动；G85 / G86 / G89 展开"""
-    for code in ("G76", "G87", "G88", "G150"):
+    """9-④、12-⑧：认不了的循环（铣 G87 / G88，车 G72–G75）报未知、这一段不出运动；G85 / G86 / G89 展开。
+    铣 G76 自 ADR-0288 起照走（进给到底、原地快退），偏移方向由系统参数定，仍报未知"""
+    p = _parse("G00 X0 Y0 Z20.\nG76 X10. Y10. Z-5. R2. Q0.1 F100.\nX20.\n")
+    assert any(mv["t"] == "feed" and mv["b"][2] == -5.0 for mv in _lines(p, 2))
+    assert _unk(p, 2)
+    for code in ("G87", "G88", "G150"):
         p = _parse(f"G00 X0 Y0 Z20.\n{code} X10. Y10. Z-5. R2. F100.\nX20.\n")
         assert not _lines(p, 2) and not _lines(p, 3), code
         assert _unk(p, 2) and _unk(p, 3), code                      # 之后只写坐标的段：运动方式不明，也不走
