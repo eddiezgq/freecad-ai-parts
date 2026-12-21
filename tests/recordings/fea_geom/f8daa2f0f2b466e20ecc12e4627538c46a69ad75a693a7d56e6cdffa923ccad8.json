@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "f8daa2f0f2b466e20ecc12e4627538c46a69ad75a693a7d56e6cdffa923ccad8",
+  "response": {
+    "id": "msg_011CiFH7VZakPYtLCCiXTVgk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3，各选材料；后续可设置零件之间的连接。",
+          "item": "G1",
+          "reason": "原话说三个零件、「材料不同」，必须拆开才能分别赋材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座之间力可直接传递，不会分开或滑动；焊缝本身的局部应力不能看。",
+          "item": "G2",
+          "reason": "原话说轴承座「焊在底板上」，焊接按整体处理，用绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "这处贴合面按粘死处理，若实际可分开，此处传力会偏刚。",
+          "item": "G3",
+          "reason": "原话没说轴与底板这处贴合面能分开或滑动，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座孔之间按粘死处理，不计滑动和分离；过盈产生的装配预应力不在计算内。",
+          "item": "G4",
+          "reason": "原话说「过盈配合，不会转」，过盈当整体，用绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，网格数量较多；轴根部及连接处的应力结果可以保留。",
+          "item": "G5",
+          "reason": "原话要看「轴根部应力」，是局部应力；底板又与其他零件焊接、贴合，抽中面会影响连接面，故不采纳。"
+        }
+      ]
+    }
+  }
+}

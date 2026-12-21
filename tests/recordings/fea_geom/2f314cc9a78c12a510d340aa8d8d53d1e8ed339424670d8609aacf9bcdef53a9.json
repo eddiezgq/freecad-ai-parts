@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "2f314cc9a78c12a510d340aa8d8d53d1e8ed339424670d8609aacf9bcdef53a9",
+  "response": {
+    "id": "msg_011CiFH6XKE5zHNkxqsLjuW5",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两管在焊接处按粘死连接传力，拐角处应力可看；焊缝本身的细节不建模。",
+          "item": "G1",
+          "reason": "原话说“焊成 L 形”，两根方管焊接当整体，面 3 与面 5 完全重合（比例 1），按绑定处理。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，网格和计算量较大，但拐角处应力可信。",
+          "item": "G2",
+          "reason": "原话要看“焊接拐角处的应力”，属局部应力，抽中面按壳算会丢掉壁厚（2 mm）方向的细节。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体，不用梁；整体内力不作为结果，局部应力可看。",
+          "item": "G3",
+          "reason": "要看“拐角处的应力”即连接处局部应力，抽成梁后看不到局部应力。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，拐角处应力不会因壳简化而失真。",
+          "item": "G4",
+          "reason": "原话关心“焊接拐角处的应力”，是局部集中，不宜抽中面（壁厚 2 mm）。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体，网格较多，但拐角处应力结论可用。",
+          "item": "G5",
+          "reason": "要看连接处的局部应力，不适合抽梁。"
+        }
+      ]
+    }
+  }
+}

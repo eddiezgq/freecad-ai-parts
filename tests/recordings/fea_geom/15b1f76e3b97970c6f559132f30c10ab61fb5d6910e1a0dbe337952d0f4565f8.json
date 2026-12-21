@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "15b1f76e3b97970c6f559132f30c10ab61fb5d6910e1a0dbe337952d0f4565f8",
+  "response": {
+    "id": "msg_011CiFHBLjNtaHyTtYugC9qS",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两杆在连接处按刚性整体传力，不会出现滑动或分离；接触面处的局部应力不用看。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊成”的框架，焊接按整体处理，两件贴合面绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面，H 的几何保持原样。",
+          "item": "G2",
+          "reason": "同一零件 thin_wall 与 member 只能选一个，H 是细长直杆，原话“看整体刚度”，优先抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "计算量大幅减少，顶端位移可以看；截面局部应力和焊接连接处的应力不能看。",
+          "item": "G3",
+          "reason": "原话“看整体刚度”、要顶端位移，H 是等截面方管，可抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面，V 的几何保持原样。",
+          "item": "G4",
+          "reason": "同一零件 thin_wall 与 member 只能选一个，V 是细长直杆，原话“看整体刚度”，优先抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "计算量大幅减少，顶端位移可以看；局部应力和连接处应力不能看。",
+          "item": "G5",
+          "reason": "原话“看整体刚度”、顶端位移，V 是等截面方管，可抽梁。"
+        }
+      ]
+    }
+  }
+}

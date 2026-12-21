@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "ed4cf0a076bfdc6c204ae06b24f351b7bdce073fa54190d9b44b3c209951b5b8",
+  "response": {
+    "id": "msg_011CiFHAQ23hUcFjwrJcy3LU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，不按壳算。",
+          "item": "G1",
+          "reason": "原话要用梁算，同一零件 thin_wall 与 member 只能选一个，细长杆看整体优先 member。"
+        },
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少，可看整体挠度和内力；局部应力、连接处应力不能看。",
+          "item": "G2",
+          "reason": "原话「看中段整体弯曲变形，用梁算就行」，等截面直杆（长 400 mm，box 20×20、壁厚 2 mm）适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型。",
+          "item": "G3",
+          "reason": "原话只说「两端简支、中间受力」，没明确说载荷与支承对称，且已选抽梁，本版不能与抽梁同时采纳对称切割。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型。",
+          "item": "G4",
+          "reason": "没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型。",
+          "item": "G5",
+          "reason": "没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G6",
+          "reason": "没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G7",
+          "reason": "没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G8",
+          "reason": "没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        }
+      ]
+    }
+  }
+}

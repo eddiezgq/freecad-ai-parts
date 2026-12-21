@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "bb93e1f80c155413b42fe8b4e76b9aad0e1bb28ce3e841055ca2610e34cfc84a",
+  "response": {
+    "id": "msg_011CiFGwwJrt45iJ6nHwQWzM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 3 个零件，可各自赋材料；后续才能设置零件之间的连接。",
+          "item": "G1",
+          "reason": "原话说底板、轴承座、轴是三个零件，且底板用钢、轴承座是铸铁，必须拆开分别选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两件在贴合面上按整体传力，不出现分离或滑移；看不到接触压力和缝隙张开。",
+          "item": "G2",
+          "reason": "原话没说底板与轴承座之间可滑动或分开，按默认绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "贴合面按整体传力，计算量小且收敛稳；不能看这里的接触状态。",
+          "item": "G3",
+          "reason": "原话没提这处贴合面能分开或滑动，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴的侧向力可直接传给轴承座，轴承座应力可算；但会略偏刚，孔面接触压力分布不可信。",
+          "item": "G4",
+          "reason": "原话没说轴在轴承座内转动或滑动，也没要看接触压力，按默认绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，网格量较大，但连接处和传力路径更可靠。",
+          "item": "G5",
+          "reason": "底板与另外两件有贴合连接（G2、G3），抽中面会改变这些贴合面；原话关心的是轴承座应力，底板无需简化成壳。"
+        }
+      ]
+    }
+  }
+}

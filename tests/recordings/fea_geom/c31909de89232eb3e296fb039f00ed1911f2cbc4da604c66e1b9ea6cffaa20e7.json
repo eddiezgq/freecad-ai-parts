@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "c31909de89232eb3e296fb039f00ed1911f2cbc4da604c66e1b9ea6cffaa20e7",
+  "response": {
+    "id": "msg_011CiFH3Nv8A928PSMjgC9xZ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少；频率和振型可看，厚度方向的应力不能看。",
+          "item": "G1",
+          "reason": "原话要算“前 6 阶固有频率”，属整体动力特性，不看厚度方向或孔边局部应力，等厚薄壁（壁厚 5 mm）抽中面按壳算可行。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留全部振型，计算量不减。",
+          "item": "G2",
+          "reason": "被挡住：对称切割只用于静力，而原话是模态分析，切一半会漏掉反对称振型。应保留完整模型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留全部振型，计算量不减。",
+          "item": "G3",
+          "reason": "被挡住：对称切割只用于静力，这里要算“前 6 阶固有频率”，切了会漏掉反对称振型。应保留完整模型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留全部振型，计算量不减。",
+          "item": "G4",
+          "reason": "被挡住：对称切割只用于静力，模态分析切了会漏掉反对称振型。应保留完整模型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，前 6 阶频率不会漏阶。",
+          "item": "G5",
+          "reason": "被挡住：对称切割只用于静力，且原话说“四周自由”要算固有频率，四分之一模型会漏掉反对称振型。应保留完整模型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，前 6 阶频率不会漏阶。",
+          "item": "G6",
+          "reason": "被挡住：对称切割只用于静力，模态分析切四分之一会漏掉反对称振型。应保留完整模型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，前 6 阶频率不会漏阶。",
+          "item": "G7",
+          "reason": "被挡住：对称切割只用于静力，模态分析切四分之一会漏掉反对称振型。应保留完整模型。"
+        }
+      ]
+    }
+  }
+}

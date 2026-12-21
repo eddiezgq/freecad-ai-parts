@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "c1dd03aa895de87656247f444edaecf79f1af9be1026e78e8773c765a081a923",
+  "response": {
+    "id": "msg_011CiFHABkbqxL6XDi7C1BKN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少，整体频率精度够用；厚度方向应力和局部孔边、圆角应力不能看。",
+          "item": "G1",
+          "reason": "原话要算“前三阶固有频率”，属整体刚度/频率问题，2 mm 钣金等厚薄壁可抽中面按壳算。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，模型保持完整，前三阶振型不会漏掉。",
+          "item": "G2",
+          "reason": "该条被挡住：对称切割只用于静力，而原话是模态分析，切一半会漏掉反对称振型。请保留完整模型计算。"
+        }
+      ]
+    }
+  }
+}

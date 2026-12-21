@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "0f6e975e182dec04af842404c4b099375d9577f3d69154169eb76b2de7f5828d",
+  "response": {
+    "id": "msg_011CiFH4ALMs973nZ1feRueg",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留实体网格，计算量较大，但孔边应力可信。",
+          "item": "G1",
+          "reason": "原话要“看孔边应力”，属于局部应力集中，抽中面按壳算会丢掉厚度方向的细节。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，不引入错误的对称边界，结果可信。",
+          "item": "G2",
+          "reason": "原话是“左端固定，右端受力”，支承与载荷不对称，且没说载荷对称，不能切对称。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，计算量不减少，孔边应力不受影响。",
+          "item": "G3",
+          "reason": "“左端固定，右端受力”并未说明载荷与支承关于此面对称，不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，结果不受对称假设影响。",
+          "item": "G4",
+          "reason": "原话没有说载荷与支承关于此面对称，不能按对称简化。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，计算量不减少，孔边应力可信。",
+          "item": "G5",
+          "reason": "原话只说“左端固定，右端受力”，没说载荷也对称，四分之一切割不安全。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免对称假设带来的误差。",
+          "item": "G6",
+          "reason": "原话没有明确载荷与支承对称，不采纳四分之一切割。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，孔边应力结果可信。",
+          "item": "G7",
+          "reason": "原话没有明确载荷与支承对称，且要看孔边应力，不宜切四分之一。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "6c5693f28c6d1b43107f29cf58c41845ff23cd51bd7832fea95d4c8636205fc2",
+  "response": {
+    "id": "msg_011CiFGyEz1v51LfsAM6Un3w",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保持单个实体，不引入零件间连接，整体刚度结果不受影响。",
+          "item": "G1",
+          "reason": "原话说“整体铸件”“铸在一起”“同一种材料”，是一个整体，不是装配，也不需要看零件之间的接触；must_split=false，不拆也能算。"
+        },
+        {
+          "apply": false,
+          "effect": "不会生成连接，整体按一块连续实体计算。",
+          "item": "G2",
+          "reason": "依赖 G1（拆装配），G1 不采纳，所以这条连接也不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不会生成连接，整体按一块连续实体计算。",
+          "item": "G3",
+          "reason": "依赖 G1（拆装配），G1 不采纳，所以这条连接也不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不会生成连接，整体按一块连续实体计算。",
+          "item": "G4",
+          "reason": "依赖 G1（拆装配），G1 不采纳，所以这条连接也不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，不做壳简化，底座与凸台、立柱连接处的刚度不受简化影响。",
+          "item": "G5",
+          "reason": "依赖 G1（拆装配），G1 不采纳，零件 asm__1 不会单独出现，所以不能抽中面。"
+        }
+      ]
+    }
+  }
+}

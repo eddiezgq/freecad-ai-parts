@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "0e2a18a186b5b66d5abe82c1d56fc03ee523f8617eea3c03b3ea2eb63764c256",
+  "response": {
+    "id": "msg_011CiFGyZraT523m65j73X2N",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 3 个零件后才能设置零件之间的连接；材料都是 45 钢，对刚度没有影响。",
+          "item": "G1",
+          "reason": "原话明确说“三个零件”（底板、轴承座、轴），是装配而不是一个整体，所以拆开，各选 45 钢。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两件按整体传力，不计接触分离和滑动；接触面上的局部压力不能看。",
+          "item": "G2",
+          "reason": "原话没有说可滑动或可分开，也没有要看接触压力，按默认绑定处理底板与轴承座的贴合面。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "载荷经这个面按整体传递；接触面的局部压力、分离和滑移不能看。",
+          "item": "G3",
+          "reason": "原话没有提到可滑动或分开，按默认绑定处理这处贴合。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座不能相对转动或滑动，孔内接触压力不能看；整体最大应力可以看。",
+          "item": "G4",
+          "reason": "轴与轴承座是同轴圆柱面贴合，原话没说可转动或滑动，按默认绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，网格量比壳单元大，但局部应力结果可信。",
+          "item": "G5",
+          "reason": "原话要“看最大应力”，最大应力可能出现在局部，抽中面按壳算会丢掉厚度方向和局部细节，所以不采纳。"
+        }
+      ]
+    }
+  }
+}

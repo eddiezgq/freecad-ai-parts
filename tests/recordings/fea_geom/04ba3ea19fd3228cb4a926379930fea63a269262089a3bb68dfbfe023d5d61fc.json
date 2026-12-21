@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "04ba3ea19fd3228cb4a926379930fea63a269262089a3bb68dfbfe023d5d61fc",
+  "response": {
+    "id": "msg_011CiFGxWW8wwSRbX5QdCvy4",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3 三个零件，各自选材料，之后才能设置零件间连接。",
+          "item": "G1",
+          "reason": "原话说轴装在轴承座孔里、轴承座压在底板上，是装配的不同零件，且要看轴与轴承座之间的受力传递，需要拆开。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座之间不会分离或滑动，螺栓处的局部接触应力不能看。",
+          "item": "G2",
+          "reason": "原话说轴承座“用螺栓压在底板上当成一体”，按绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "这两个零件在该面上粘在一起，不能反映分离或滑动；请工程师确认这对面是否真的相连。",
+          "item": "G3",
+          "reason": "原话没提 asm__1 与 asm__3 这对平面贴合的接触方式，按没说处理，默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "接触是非线性的，计算量比绑定大；能得到径向力下轴承座的变形，孔面接触压力也可读取。",
+          "item": "G4",
+          "reason": "原话说轴在轴承座孔里“可以转动”，所以孔与轴之间不能粘死，用接触。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，网格数较多，但与轴承座的连接和接触结果完整可用。",
+          "item": "G5",
+          "reason": "本版抽中面不能与连接同时采纳，而这里的装配连接必须保留；原话关注的是轴承座变形，底板壁厚 10 mm 也不必单独抽壳。"
+        }
+      ]
+    }
+  }
+}

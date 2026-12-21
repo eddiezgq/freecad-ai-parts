@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "6600fb5a8dc20c0c26315b9c3bc0b91c7b2edae0546b2bc3506ac77eff75b573",
+  "response": {
+    "id": "msg_011CiFH5bx1382X3qQHZYddT",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，保留实体；省网格的收益由 G2 抽梁获得。",
+          "item": "G1",
+          "reason": "同一零件 thin_wall 与 member 只能选一个，这是细长直杆、要算整体固有频率，优先抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少；截面局部变形（壁的局部振型）和连接处局部应力看不到，只看整体频率和振型。",
+          "item": "G2",
+          "reason": "原话算“固有频率”，是整体动力特性；等截面方管长 400 mm，细长，抽梁可以反映整体弯曲、扭转、拉压振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型，所有振型都能算出。",
+          "item": "G3",
+          "reason": "blocked：对称切割只用于静力，模态切了会漏掉反对称振型；原话“两端自由”的固有频率要全部振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型。",
+          "item": "G4",
+          "reason": "blocked：对称切割只用于静力，模态会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型。",
+          "item": "G5",
+          "reason": "blocked：对称切割只用于静力，模态会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G6",
+          "reason": "blocked：对称切割只用于静力，原话是模态分析，切四分之一会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G7",
+          "reason": "blocked：对称切割只用于静力，原话是模态分析，会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，保留完整模型。",
+          "item": "G8",
+          "reason": "blocked：对称切割只用于静力，原话是模态分析，会漏掉反对称振型。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8c0b6f9e9662165a08be3d6291942fd5f65a873086e9b0652813d3b7aa128fd2",
+  "response": {
+    "id": "msg_011CiFH2nvyMbhJY7ebM4b1T",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留实体网格，孔边应力可信；计算量比壳模型大。",
+          "item": "G1",
+          "reason": "要“看孔边应力”，属于局部应力集中，抽中面按壳算会丢掉孔边厚度方向的细节；且本版抽中面不能与对称切割同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独切一半，由 G5 切四分之一代替。",
+          "item": "G2",
+          "reason": "只有一个 x 向对称面，原话“左右、上下都对称”，能切四分之一，应选 G5 一条即可（对称切割最多选一条）。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独切一半，由 G5 切四分之一代替。",
+          "item": "G3",
+          "reason": "只有一个 y 向对称面，原话“上下、左右都对称”，能切四分之一，应选 G5 一条即可。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，不影响结果。",
+          "item": "G4",
+          "reason": "z 向（厚度方向）对称面原话没提，且只切一半不如 G5 省；对称切割最多选一条。"
+        },
+        {
+          "apply": true,
+          "effect": "计算量大幅减少，孔边应力仍可直接看；需在切面加对称约束，结果只显示四分之一。",
+          "item": "G5",
+          "reason": "原话明确“载荷和约束上下、左右都对称”、“两端对拉”、“静力分析”，满足采纳条件，x、y 两个对称面切四分之一。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，避免多选对称切割。",
+          "item": "G6",
+          "reason": "含 z 向对称面，原话只说上下、左右对称，没说厚度方向载荷与支承对称；已选 G5。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，避免多选对称切割。",
+          "item": "G7",
+          "reason": "含 z 向对称面，原话没说厚度方向对称；已选 G5。"
+        }
+      ]
+    }
+  }
+}

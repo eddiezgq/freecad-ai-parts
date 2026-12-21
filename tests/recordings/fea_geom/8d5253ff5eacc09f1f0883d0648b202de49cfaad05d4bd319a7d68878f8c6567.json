@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8d5253ff5eacc09f1f0883d0648b202de49cfaad05d4bd319a7d68878f8c6567",
+  "response": {
+    "id": "msg_011CiFH83ZBfWnqbrXa7ymx8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3 三个零件，后面才能设连接；不拆就无法分析轴与孔壁的接触。",
+          "item": "G1",
+          "reason": "原话明确是“底板、轴承座、轴三个零件”，还要看零件之间的接触压力，所以要拆开、各选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座按整体传力，两者之间不会出现分离或滑动，该界面的接触结果不能看。",
+          "item": "G2",
+          "reason": "原话“轴承座和底板之间按粘死算”，对应 asm__1 与 asm__2 的贴合平面，用绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "这对面被粘死、不能分开滑动。若轴与底板实际可滑动，请工程师改选接触或告知。",
+          "item": "G3",
+          "reason": "原话没提 asm__1 与 asm__3 这对平面贴合的处理，按默认用绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "引入非线性接触，计算量变大；可以直接读孔壁接触压力分布。",
+          "item": "G4",
+          "reason": "原话“要看轴与轴承座孔壁之间的接触压力分布”，这对同轴圆柱面必须用接触，才能算出接触压力。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保留实体网格，网格量比壳单元大，但连接界面和局部应力都可信。",
+          "item": "G5",
+          "reason": "原话没有说要看底板整体变形或刚度，只关心轴与孔壁的接触压力；底板还与轴承座、轴有连接，抽中面会改变这些贴合面。"
+        }
+      ]
+    }
+  }
+}
