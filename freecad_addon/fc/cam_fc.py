@@ -158,7 +158,7 @@ def _on_hole(face, axes) -> bool:
     return any(all(abs(cx - x) < 1e-3 and abs(cy - y) < 1e-3 for cx, cy in cs) for x, y in axes)
 
 
-OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
+OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave", "spot", "ream", "fine_bore")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
                                              # 倒角 FreeCAD Deburr 遇到型腔口的倒角算不出来，改为按倒角面自己算）
 SURF_SAMPLE = 0.05       # 曲面刀路的采样间距（mm）：等高线的位置按它取整，0.25 时 20° 斜面上多留 0.09（ADR-0106 Q3c 评估）
 CHAMFER_EXTRA = 0.5      # 倒角刀刀尖比倒角底边再低 0.5 mm，不用刀尖切
@@ -171,6 +171,8 @@ def sim_tool(t: dict, n: int) -> dict:
     out = {"n": n, "name": t.get("name", t["id"]), "d": float(t["diameter_mm"]), "kind": kind}
     if kind == "tap":
         out["pitch"] = float(t["pitch_mm"])
+    if t["kind"] == "center_drill" and t.get("tip_angle_deg"):          # 点钻刀（ADR-0288）：按锥形刀仿真（同倒角刀）
+        kind = out["kind"] = "chamfer"
     if t["kind"] == "bull_endmill" and t.get("corner_radius_mm"):       # 牛鼻刀按圆角仿真（ADR-0167：三维开粗用牛鼻刀时不误报过切）
         out["kind"], out["corner_r"] = "bullnose", float(t["corner_radius_mm"])
     if t["kind"] == "taper_endmill":                                     # 锥度立铣刀（ADR-0188）：刀尖直径 + 半锥角
@@ -353,6 +355,13 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
                             tip_d=float(t.get("tip_diameter_mm", 0.0)))
     if k == "tap":
         return P.mill_tap(spec["holes"], float(t["pitch_mm"]))
+    if k == "spot":                              # 点钻、铰孔、精镗孔（ADR-0288）
+        return P.mill_spot([tuple(h[:3]) for h in spec["holes"]], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
+                           tip_d=float(t.get("tip_diameter_mm", 0.0)))
+    if k == "ream":
+        return P.mill_ream(spec["holes"], spec["feed_mm_min"])
+    if k == "fine_bore":
+        return P.mill_fine_bore(spec["holes"], spec["feed_mm_min"], spec.get("retract", "orient"), spec.get("shift_mm", 0.1))
     if k == "drill":
         return P.mill_drill(spec["holes"], spec["feed_mm_min"])
     if k == "thread_mill":

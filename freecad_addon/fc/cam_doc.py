@@ -782,6 +782,7 @@ def finish3d_tools(balls: list[dict], radii: dict) -> dict:
     return {"finish": fin, "rest": rest, "pencil": pen, "why": why}
 
 
+REAM_THROUGH = 1.0     # 通孔铰 / 镗出孔底多少 mm（刀具库没写铰刀导锥长度，按 1 mm，ADR-0288）
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
              "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface",
              "spiral": "surface", "radial": "surface", "parallel": "surface", "zlevel": "surface"}   # 三维精加工按曲面精铣（ADR-0168）；平行 ADR-0263、等高 ADR-0264
@@ -794,13 +795,15 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
-              max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False) -> dict:
+              max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False,
+              spot: bool = True, ream: bool = True, fine_bore: bool = False) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
     只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）；other_holes_note = False 时不写（按孔方向另建装夹的会自己报，ADR-0209）。
     own_drill = True：FreeCAD 判为不能钻的孔（孔口在斜面上等）由问渠按孔表直接出钻孔循环（ADR-0209），不再报“没编程”。
     参数：刀具样本范围的中间值（assist.cam_process 的规则值）；转速 n = 1000·vc/(π·d)（不超过机床最高转速），进给 = fz·刃数·n。"""
+    from analysis.cam import paths as P
     from assist import cam_process as CP
     from freecad_addon.fc import cam_fc
 
@@ -816,9 +819,9 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if kind == "holes":
             feed = params["f"] * rpm
             spec = {"type": "drill", "tool": tool, "number": n, "rpm": round(rpm), "feed_mm_min": round(feed, 1), **extra}
-        elif kind in ("csink", "tap"):
+        elif kind in ("csink", "tap", "spot", "ream", "fine_bore"):
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
-                    "feed_mm_min": round(params["f"] * rpm, 1) if kind == "csink" else 0.0, **extra}
+                    "feed_mm_min": 0.0 if kind == "tap" else round(params["f"] * rpm, 1), **extra}
         elif kind == "thread_mill":                # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径
             z = tool.get("flutes") or CP.TEACH_Z["thread_mill"]
             rc = (extra["d"] - d) / 2
@@ -855,9 +858,25 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         c = _cut(t, iso, "face")
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
-    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes) else []
+    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore) else []
     hs_up = [h for h in hs_all if h["approach"] == "+Z"]
     drills = {round(float(t["diameter_mm"]), 4) for t in lib["tools"] if t["kind"] == "drill" and "diameter_mm" in t}
+
+    def tool_of(kind, dd):                      # 刀具库里这个直径的某种刀
+        return next((t for t in lib["tools"] if t["kind"] == kind and abs(float(t.get("diameter_mm", -1)) - dd) < 1e-3), None)
+
+    def ream_route(dd):                         # 铰孔路线（ADR-0288）：有同径铰刀、有余量合适的铰前钻头 → (铰刀, 钻头)；否则 None
+        rt = tool_of("reamer", dd) if ream else None
+        if rt is None:
+            return None
+        pre = P.ream_predrill(dd, sorted(x for x in drills if x < dd - 1e-9))
+        return (rt, tool_of("drill", pre)) if pre is not None else (rt, None)
+
+    def mouth(h):                               # 孔口（程序坐标）：钻头从这里进
+        return h["z_top"] - top
+
+    def ream_holes(grp):                        # 铰 / 镗到哪里：盲孔到圆柱段底，通孔多走 REAM_THROUGH 让导锥出孔（ADR-0288）
+        return [(h["x"], h["y"], mouth(h), h["z_bottom"] - top - (REAM_THROUGH if h["through"] else 0.0)) for h in grp]
 
     def helix_mill(dd):                         # 螺旋铣孔用的平底立铣刀：刀径在孔径一半到孔径之间，取最大的
         return next((x for x in sorted(ends, key=lambda x: -x["diameter_mm"]) if dd / 2 - 1e-9 <= x["diameter_mm"] < dd - 1e-9), None)
@@ -914,6 +933,22 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if not ends:
             raise CamDocError("刀具库里没有平底立铣刀，外轮廓铣不了")
         add("contour", "铣外轮廓", max(ends, key=lambda t: t["diameter_mm"]), {})
+    spots = [t for t in lib["tools"] if t["kind"] == "center_drill" and "diameter_mm" in t and "tip_angle_deg" in t]
+    if spot and spots and hs_up:                # 点钻（ADR-0288）：要钻的孔（有同径钻头，或走铰孔路线有铰前钻头）先点出锥口定心
+        st_ = max(spots, key=lambda t: float(t["diameter_mm"]))
+        by_ds: dict = {}
+        for h in hs_up:
+            rr = ream_route(h["d"])
+            dd = (float(rr[1]["diameter_mm"]) if rr and rr[1] else None) if rr else (h["d"] if h["d"] in drills else None)
+            if dd is None:
+                continue
+            ds = round(min(dd, float(st_["diameter_mm"])), 4)    # 锥口直径 = 钻径（点钻刀小于钻头时点到刀径）
+            by_ds.setdefault(ds, []).append((h["x"], h["y"], mouth(h)))
+        for ds, hl in sorted(by_ds.items()):
+            if ds <= float(st_.get("tip_diameter_mm", 0.0)) + 1e-9:
+                notes.append(f"点钻 Ø{ds:g}：点钻刀 {st_['id']} 的刀尖直径不小于锥口直径，没点")
+                continue
+            add("spot", f"点钻 Ø{ds:g}", st_, {"holes": hl, "d": ds})
     if drill:
         import FreeCAD
         from Path.Base import Drillable
@@ -933,6 +968,22 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         # 钻哪些孔按问渠的孔表（主孔直径）定，Drillable 只用来核对 FreeCAD 能不能钻（30-⑧：沉孔的 Ø11 圆柱不是要钻的孔）
         for dd in sorted({h["d"] for h in hs_up}):
             grp = [h for h in hs_up if abs(h["d"] - dd) < 1e-3]
+            rr = ream_route(dd)
+            if rr and rr[1] is None:
+                lo, hi = P.ream_stock(dd)
+                notes.append(f"孔 Ø{dd:g}：刀具库有铰刀 {rr[0]['id']}，但没有铰前钻头（余量 {lo * P.REAM_WINDOW[0]:.2f} ~ "
+                             f"{hi * P.REAM_WINDOW[1]:.2f}），按原来的办法加工、不铰")
+            elif rr:                            # 铰孔路线（ADR-0288）：小一号的钻头钻 → 铰刀铰到尺寸
+                rt, tp = rr
+                pre = float(tp["diameter_mm"])
+                ext = pre / 2 / math.tan(math.radians(float(tp.get("tip_angle_deg") or 118.0) / 2))
+                add("holes", f"钻孔 Ø{pre:g}（铰 Ø{dd:g} 前）", tp,
+                    {"holes": [(h["x"], h["y"], mouth(h), h["z_bottom"] - top - (ext if h["through"] else 0.0)) for h in grp], "d": pre})
+                add("ream", f"铰孔 Ø{dd:g}", rt, {"holes": ream_holes(grp), "d": dd})
+                card[-1]["reason"] = (f"刀具库有 Ø{dd:g} 铰刀：先钻 Ø{pre:g}（余量 {dd - pre:.2f}），再铰（G85）；"
+                                      "模型不带公差，要不要铰请人确认")
+                card[-1]["status"] = "unknown"
+                continue
             t = next((t for t in lib["tools"] if t["kind"] == "drill" and abs(t.get("diameter_mm", -1) - dd) < 1e-6), None)
             if t is None:                       # 没有这个直径的钻头：用平底立铣刀螺旋铣孔（刀径在孔径一半到孔径之间）
                 em = helix_mill(dd)
@@ -964,6 +1015,19 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 continue
             # FreeCAD 同直径能钻的面里有不在本装夹孔表里的（例如只从底面开口的孔）：按面点选，只钻表里的
             add("holes", f"钻孔 Ø{dd:g}", t, {} if fc_faces <= mine else {"faces": ok})
+    if ream and not drill:                      # 单加“铰孔”（ADR-0288）：有同径铰刀的孔，铰前的钻孔另加
+        for dd in sorted({h["d"] for h in hs_up}):
+            rt = tool_of("reamer", dd)
+            if rt is not None:
+                add("ream", f"铰孔 Ø{dd:g}", rt, {"holes": ream_holes([h for h in hs_up if abs(h["d"] - dd) < 1e-3]), "d": dd})
+    if fine_bore:                               # 精镗孔（ADR-0288）：铣床镗刀（kind = bore，写 diameter_mm = 调好的镗孔直径）
+        for dd in sorted({h["d"] for h in hs_up}):
+            bt = tool_of("bore", dd)
+            grp = [h for h in hs_up if abs(h["d"] - dd) < 1e-3]
+            if bt is None:
+                notes.append(f"孔 Ø{dd:g}：刀具库里没有调到这个直径的镗刀（kind = bore，diameter_mm = {dd:g}），没加精镗")
+                continue
+            add("fine_bore", f"精镗孔 Ø{dd:g}", bt, {"holes": ream_holes(grp), "d": dd})
     if (drill or holes) and other_holes_note:   # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
         for h in hs_all:
             if h["approach"] == "+Z":

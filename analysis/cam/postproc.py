@@ -735,9 +735,24 @@ def _mill_moves(op):
     """钻孔展开成 G00 / G01（安全高度 → R 平面 → 逐次钻到底，每次退到 R → 回安全高度）；配置要钻孔循环时原样留着（写 G81 / G83）"""
     out = []
     keep = _fmt()["drill_cycles"]
+    iso = _fmt().get("fam") not in ("siemens", "heidenhain")
     for mv in op["moves"]:
-        if mv["t"] == "drill" and keep:
+        cyc = mv.get("cycle") if mv["t"] == "drill" else None
+        if mv["t"] == "drill" and keep and (not cyc or iso):
             out.append(mv)
+        elif cyc in ("bore_stop", "bore_orient"):     # 镗孔 G86 / G76 要主轴停、定向（ADR-0288）：只能用循环写
+            g = "G86" if cyc == "bore_stop" else "G76"
+            if keep:
+                raise ReleaseError(f"精镗退刀（{g}）在{'西门子' if _fmt().get('fam') == 'siemens' else '海德汉'}后处理里还没按手册写"
+                                   "（CYCLE86 / CYCL DEF 202）：精镗改用进给退出（G85），程序不出（ADR-0288）")
+            raise ReleaseError(f"精镗退刀（{g}）要主轴停或定向，只能用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），"
+                               "或把精镗改成进给退出（G85）（ADR-0288）")
+        elif cyc == "ream":                          # 铰孔 / 进给退出的镗孔（同 G85）：进给到底、进给退回 R 平面、快退到安全高度
+            safe = mv.get("safe", 5.0)
+            x, y = mv["x"], mv["y"]
+            out += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": mv["r"]},
+                    {"t": "feed", "x": x, "y": y, "z": mv["z"], "f": mv["f"]}, {"t": "feed", "x": x, "y": y, "z": mv["r"], "f": mv["f"]},
+                    {"t": "rapid", "x": x, "y": y, "z": safe}]
         elif mv["t"] == "drill":
             safe = mv.get("safe", 5.0)
             x, y, r, zb = mv["x"], mv["y"], mv["r"], mv["z"]
@@ -1037,7 +1052,9 @@ def _mill(prog, machine, sim_res, post, dialect):
                 q = mv.get("q") or 0.0
                 g = _drill_g(mv)
                 w = ["G98", g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
-                if q:
+                if g == "G76":                        # 精镗：Q 是孔底刀尖偏移量（ADR-0288）
+                    w.append(f"Q{num(mv['shift'])}")
+                elif q and not mv.get("cycle"):
                     w.append(f"Q{num(q)}")
                 if g == "G82":
                     w.append(f"P{_dwell_ms(mv)}")
@@ -1287,7 +1304,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
-                    "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"],
+                    "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"], "fam": fam,
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "swiss": cfg.get("swiss"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
     if any(op.get("probe") for op in prog.get("ops") or []) and fam not in _PR.FAMILIES:
