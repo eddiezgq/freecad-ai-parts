@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "7dc4e35cb587cd8a1c4acd1114e1f9ce896d40786ef6f88ce1c2c4046707dc0c",
+  "response": {
+    "id": "602bb7a8-cf5e-481b-b3c4-d978b92b0091",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两根方管作为整体连接，位移结果反映焊接框架的整体刚度；不体现接头处的局部应力。",
+          "item": "G1",
+          "reason": "原话“焊成的 L 形框架”，两方管焊接成一体，按 bonded 粘死处理。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面，H 杆由梁模型承担，网格量小且能算整体位移与内力。",
+          "item": "G2",
+          "reason": "原话要看整体刚度，但同时同一根方管 G3 已按等截面直杆抽梁，细长杆看整体优先 member，同一零件只能选一个，故本项不采纳。"
+        },
+        {
+          "apply": true,
+          "effect": "H 杆用梁单元，网格和计算量大幅减少，只给整体位移/内力，局部孔边、圆角、厚度方向应力不能看。",
+          "item": "G3",
+          "reason": "方管 20×20、壁厚 2、长 300 mm，属于细长等截面直杆，原话只关心“顶端位移多大”，按梁抽可算整体挠度。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面，V 杆由梁模型承担，网格量小且能算整体位移与内力。",
+          "item": "G4",
+          "reason": "同一根竖管 V 的 G5 已按等截面直杆抽梁，同一零件只能选一个，细长杆看整体优先 member，本项不采纳。"
+        },
+        {
+          "apply": true,
+          "effect": "V 杆用梁单元，计算量小，得整体刚度和位移；局部应力（焊缝、孔边）不可用。",
+          "item": "G5",
+          "reason": "竖杆截面 box 20×20、壁厚 2、长 280 mm，为细长等截面直杆，原话只求顶端位移（整体刚度），按梁抽合适。"
+        }
+      ]
+    }
+  }
+}

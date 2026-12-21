@@ -1,0 +1,34 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "23c7371cbc23f5f12548e01e4aae130d74697f45dfa6c1aaceac5aeb34142531",
+  "response": {
+    "id": "msg_011CiFJ6iEB84nYXfviBRprU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两板跨缝隙绑定成整体传力，网格更好划；胶层本身的柔性和胶层内应力不会被计算。",
+          "item": "G1",
+          "reason": "原话说两块板“涂了结构胶粘在一起”，0.01 mm 的缝隙就是胶层位置，应按粘死处理。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，计算量较大，但胶接面附近的应力可以看。",
+          "item": "G2",
+          "reason": "原话没说只看整体挠度或内力，而且关键在两板之间的胶接连接处，抽梁会丢掉这个界面。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，连接处和局部应力结果保留。",
+          "item": "G3",
+          "reason": "同 G2：原话强调“粘在一起”的连接，抽梁后无法表达两板之间的胶接面。"
+        }
+      ]
+    }
+  }
+}

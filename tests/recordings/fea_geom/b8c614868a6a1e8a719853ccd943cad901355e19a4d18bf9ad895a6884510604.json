@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "b8c614868a6a1e8a719853ccd943cad901355e19a4d18bf9ad895a6884510604",
+  "response": {
+    "id": "msg_011CiFJCpQREu1MCh8KaTEuk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，避免与抽梁冲突。",
+          "item": "G1",
+          "reason": "同一零件 thin_wall 与 member 只能选一个，细长杆看整体挠度优先抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "计算量大幅减少，挠度和内力可信；连接处、局部应力不能看。",
+          "item": "G2",
+          "reason": "原话「看杆件整体」「自由端挠度」，等截面方管（长 400 mm）适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保持完整模型。",
+          "item": "G3",
+          "reason": "原话没说载荷与支承对称，悬臂梁一端固定、自由端受力，不满足对称条件；且不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保持完整模型。",
+          "item": "G4",
+          "reason": "原话没说载荷与支承对称，且本版对称不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保持完整模型。",
+          "item": "G5",
+          "reason": "原话没说载荷与支承对称，且本版对称不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G6",
+          "reason": "原话没说载荷是否对称，且不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G7",
+          "reason": "原话没说载荷是否对称，且不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G8",
+          "reason": "原话没说载荷是否对称，且不能与抽梁同时采纳。"
+        }
+      ]
+    }
+  }
+}

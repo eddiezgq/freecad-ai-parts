@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "5690dea3429d15456d69e632017faa1514814d040d56a0f0949b61890285339e",
+  "response": {
+    "id": "msg_011CiFJAL2oV3U4fyra2zBhV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成三个零件后才能分别设材料、设连接；计算量不变。",
+          "item": "G1",
+          "reason": "原话明确是“底板、轴承座、转轴三个零件”，且转轴在轴承座里转动，是不同零件，应拆成三块并各选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座粘成整体，传力刚性连接；焊缝处局部应力不可信。",
+          "item": "G2",
+          "reason": "原话说“轴承座焊在底板上”，焊接按绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "这对面粘死，不会出现分离或滑动；接触压力结果不能看。",
+          "item": "G3",
+          "reason": "原话没有说底板与转轴这对面的接触关系，没说则按绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "接触为非线性，计算量增加；可得到轴与轴承座之间的接触状态，轴承座变形更真实。",
+          "item": "G4",
+          "reason": "原话说转轴“由轴承支着转动”，轴与轴承座孔之间可转动，应按接触而不是粘死。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格量比抽壳大，但轴承座连接处的变形更可靠。",
+          "item": "G5",
+          "reason": "底板与轴承座是“焊”在一起的，连接面在底板上，抽中面会改变焊接连接处的传力，影响“看轴承座的变形”。"
+        }
+      ]
+    }
+  }
+}

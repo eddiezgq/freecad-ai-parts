@@ -125,3 +125,16 @@ def test_request_is_stable_and_has_only_survey_numbers():
     assert "G5 member" in r1["user"] and s["statement"] in r1["user"]
     en = A.build_request(s["statement"], s["survey"], lang="en")
     assert en["system"] != r1["system"] and "英文" in en["system"]
+
+
+@pytest.mark.parametrize("provider", ["claude", "deepseek"])
+def test_recorded_eval_passes(provider):
+    """回放 Claude、DeepSeek 的录制（fea-draft-eval.yml part=geom）：错误率单侧 95 % 上界 ≤ 10 %、不漏项；留出批次单列"""
+    from assist.fea_draft import provider_model
+    from ingest.llm_extract import RecordedClient
+
+    c = RecordedClient(A.RECORDINGS_DIR)
+    c.model = provider_model(provider)
+    r = A.evaluate(c, model=c.model)
+    assert r["passed"], [x for x in r["samples"] if x["errors"]]
+    assert r["error_upper_95"] <= 0.10 and r["holdout"]["samples"] >= 10

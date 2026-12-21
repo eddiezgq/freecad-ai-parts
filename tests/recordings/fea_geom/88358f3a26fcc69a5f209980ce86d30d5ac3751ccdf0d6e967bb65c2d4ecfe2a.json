@@ -1,0 +1,45 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "88358f3a26fcc69a5f209980ce86d30d5ac3751ccdf0d6e967bb65c2d4ecfe2a",
+  "response": {
+    "id": "msg_011CiFHxMN63gvkZhYPj4s8T",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保持一个整体零件，不引入零件间的连接，结果按一体结构计算。",
+          "item": "G1",
+          "reason": "原话说是“整体铸件”“同一种材料”，底座、凸台、立柱铸在一起，3 块体积也不是碎块，不应拆成零件；must_split=false，不拆也能算。"
+        },
+        {
+          "apply": false,
+          "effect": "无需连接设置，无影响。",
+          "item": "G2",
+          "reason": "依赖 G1，G1 不采纳，这条也不采纳；整体铸件本身就是连在一起的。"
+        },
+        {
+          "apply": false,
+          "effect": "无需连接设置，无影响。",
+          "item": "G3",
+          "reason": "依赖 G1，G1 不采纳，这条也不采纳；整体铸件本身就是连在一起的。"
+        },
+        {
+          "apply": false,
+          "effect": "无需连接设置，无影响。",
+          "item": "G4",
+          "reason": "依赖 G1，G1 不采纳，这条也不采纳；整体铸件本身就是连在一起的。"
+        },
+        {
+          "apply": false,
+          "effect": "保持实体网格，网格量较大，但不丢失任何结果。",
+          "item": "G5",
+          "reason": "依赖 G1（拆装配），G1 不采纳，所以这条也写 false，不能抽中面。"
+        }
+      ]
+    }
+  }
+}

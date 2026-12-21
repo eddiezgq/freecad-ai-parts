@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "395259f61fd3a569b2de221d06ffd5925efc207059c79bdd9a6e221f4b2624aa",
+  "response": {
+    "id": "cd546112-6f41-4a1d-b183-fc0426f1df12",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 3 个零件后可分别命名和设置连接，后续各条接触才能生效；不拆则三层实体混为一个，无法区分轴承座与轴。",
+          "item": "G1",
+          "reason": "原话说三个零件是底板、轴承座、轴，是三个零件各有材料和界面，虽然不是 must_split 但需按装配拆开分别指认。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "接合面粘死，网格在接触面匹配，底板-轴承座之间不出现相对滑移；该 面压力/滑移结果不能评估。",
+          "item": "G2",
+          "reason": "底板与轴承座贴合，原话说是三个零件、未提可分开或滑动，按默认绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与底板连接为整体，不反映轴转动或轴肩接触压力；如果实际是轴承支承，局部刚度会偏大。",
+          "item": "G3",
+          "reason": "底板与轴贴合面，原话没说轴能转动或滑动，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座粘死，网格连续、求解稳定；但轴不能转动，孔边接触压力和配合面局部结果不可信。",
+          "item": "G4",
+          "reason": "轴承座与轴的同轴圆柱面贴合，原话没有说轴可转动或看接触压力，按默认定 bonded。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体建模，网格量增加；若抽中面，最大应力位置和底板弯曲应力结果将不可用/判为未知。",
+          "item": "G5",
+          "reason": "原话要看最大应力，属局部应力关注；底板是实体承载件，抽中面按壳算会丢失厚度方向应力和底板弯曲应力。"
+        }
+      ]
+    }
+  }
+}

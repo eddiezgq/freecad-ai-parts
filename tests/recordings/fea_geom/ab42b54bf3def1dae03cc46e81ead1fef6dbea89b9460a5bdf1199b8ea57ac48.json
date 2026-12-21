@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "ab42b54bf3def1dae03cc46e81ead1fef6dbea89b9460a5bdf1199b8ea57ac48",
+  "response": {
+    "id": "1a95befd-a552-4e79-90ee-d88733257663",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，网格量较大；但能保留孔边局部应力。",
+          "item": "G1",
+          "reason": "原话要看“孔边应力”，属于局部集中，抽中面按壳算后厚度方向与孔边局部应力无法准确给出。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，按完整模型算；避免把偏载误当对称处理而得到错误结果。",
+          "item": "G2",
+          "reason": "原话说只在右端一个角受力，是非对称偏载，不满足载荷与支承也对称的条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，按完整模型算。",
+          "item": "G3",
+          "reason": "原话为单角受力、偏载，载荷不对称，不能切半。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，按完整模型算。",
+          "item": "G4",
+          "reason": "载荷在单角，偏载，未说明载荷对称，不采纳对称切分。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，网格与计算量较大，但偏载和孔边应力结果可靠。",
+          "item": "G5",
+          "reason": "原话只说单角受力、看孔边应力，没有说载荷与支承也对称，不满足四分之一对称条件。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，按完整模型算。",
+          "item": "G6",
+          "reason": "同样载荷非对称，且四分之一切分不满足静力对称前提。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，保持完整模型。",
+          "item": "G7",
+          "reason": "载荷只在一侧角上，属偏载，不能按对称取四分之一。"
+        }
+      ]
+    }
+  }
+}

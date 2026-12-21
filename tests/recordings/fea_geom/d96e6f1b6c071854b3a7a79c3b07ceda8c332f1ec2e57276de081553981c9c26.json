@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "d96e6f1b6c071854b3a7a79c3b07ceda8c332f1ec2e57276de081553981c9c26",
+  "response": {
+    "id": "3735e4fc-c0e6-44be-89ab-46555be9a13f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，按三维实体划网格，网格量与计算量比壳模型大，但保留厚度方向的振型。",
+          "item": "G1",
+          "reason": "原话是算固有频率，同一零件同时可抽梁，细长杆（400 mm 长、20 mm 截面）看整体振动优先抽梁，thin_wall 与 member 只能选一个。"
+        },
+        {
+          "apply": true,
+          "effect": "抽成梁后网格少很多、频率算得快；只给整体弯曲/扭转振型频率，方管截面局部变形和孔边应力看不到。",
+          "item": "G2",
+          "reason": "原话只说“算这根方管两端自由时的固有频率”，看的是整体振动频率，没有提局部应力、焊缝、孔边等，等截面直杆适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G3",
+          "reason": "体检单已注明 blocked：对称切割只用于静力，模态切了会漏掉反对称振型；原话也是算固有频率，不是静力。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G4",
+          "reason": "同上，模态分析不能用对称切割，否则会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G5",
+          "reason": "同上，模态分析不能用对称切割，否则会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G6",
+          "reason": "体检单已注明 blocked：四分之一切割只用于静力，模态会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G7",
+          "reason": "同上，模态分析不能用四分之一对称切割。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G8",
+          "reason": "同上，模态分析不能用四分之一对称切割。"
+        }
+      ]
+    }
+  }
+}

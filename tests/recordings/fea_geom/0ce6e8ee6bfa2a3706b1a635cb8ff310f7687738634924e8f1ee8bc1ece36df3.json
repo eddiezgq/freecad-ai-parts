@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "0ce6e8ee6bfa2a3706b1a635cb8ff310f7687738634924e8f1ee8bc1ece36df3",
+  "response": {
+    "id": "a9592c9b-15ff-4cff-96d5-ec85e1caf29b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "可大幅减少网格量和计算量，整体刚度与顶端位移结果可靠；若后面要看厚度方向应力或孔边、焊缝等局部应力则不能用此壳模型。",
+          "item": "G1",
+          "reason": "原话明确零件为 2 mm 等厚钣金、只关心“整体刚度和顶端位移”，属于看整体刚度，适合抽中面按壳计算。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整几何建模，网格和计算量比切一半大，但不会因对称假设遗漏单侧受力情况。",
+          "item": "G2",
+          "reason": "原话只说“底边固定，顶边受 20 N 水平力”，没有说明载荷与支承对该面也对称，按规则不能推断对称，故不切一半。"
+        }
+      ]
+    }
+  }
+}

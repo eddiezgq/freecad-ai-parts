@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "bded19d6983bd8001d1a30581a174d5c0d29378c57e0ad197ba01953b7156bf8",
+  "response": {
+    "id": "msg_011CiFJ5mMv4T2q9xRCFR1qn",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "可分别给 asm__1、asm__2、asm__3 指定材料；需要再处理零件间的连接。",
+          "item": "G1",
+          "reason": "原话说“三个零件材料不同”，且是压装、焊接的装配，应拆成三个零件分别选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座之间力可直接传递，不会分开或滑动；不能看这对面的接触压力。",
+          "item": "G2",
+          "reason": "原话“轴承座焊在底板上”，焊接当整体，按绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "载荷可在这对面上直接传递，计算简单；不能看这对面的接触压力或滑移。",
+          "item": "G3",
+          "reason": "asm__1 面 6 与 asm__3 面 3 贴合，原话没说能滑动或分开，按默认绑定；与 G2 同在 asm__1 面 6 上，属同一焊接连接区域。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座孔间直接传力，计算量小；不反映过盈的接触压力和滑移。",
+          "item": "G4",
+          "reason": "原话“过盈配合，不会转”，轴在孔里按绑定处理，没有说可滑动或分开。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格量较大，但局部应力结果可信。",
+          "item": "G5",
+          "reason": "原话要“看轴根部应力”，是局部应力，抽中面按壳算会丢掉厚度方向的细节；且底板是固定端，不宜简化。"
+        }
+      ]
+    }
+  }
+}

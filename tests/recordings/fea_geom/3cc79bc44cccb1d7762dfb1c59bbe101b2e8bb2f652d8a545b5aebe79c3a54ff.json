@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "3cc79bc44cccb1d7762dfb1c59bbe101b2e8bb2f652d8a545b5aebe79c3a54ff",
+  "response": {
+    "id": "7bccb2e8-85fd-4237-86a4-33d21ddd9062",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成两个独立零件后各自赋材料、各自左端固定右端受力；不拆则算不了。",
+          "item": "G1",
+          "reason": "原话说“两块分开的板……现在先各自算”，既要各自单独计算、材料/边界各自给，且 must_split=true 不拆算不了，所以拆成 b__1、b__2 两个零件。"
+        },
+        {
+          "apply": false,
+          "effect": "保持三维实体网格，计算量偏大；厚度方向应力、局部应力仍可看。",
+          "item": "G2",
+          "reason": "原话要看板左端固定、右端受力的整体刚度/变形，但没说板是等厚薄壁按壳算；抽中面按壳算会丢掉厚度方向的应力。现按实体算更稳妥，若要省网格可再确认是否按壳。"
+        },
+        {
+          "apply": false,
+          "effect": "保持三维实体网格，计算量偏大；厚度方向应力、局部应力仍可看。",
+          "item": "G3",
+          "reason": "同 G2：原话只说各自左端固定、右端受力，没提按壳；先按实体算，不抽中面。"
+        }
+      ]
+    }
+  }
+}

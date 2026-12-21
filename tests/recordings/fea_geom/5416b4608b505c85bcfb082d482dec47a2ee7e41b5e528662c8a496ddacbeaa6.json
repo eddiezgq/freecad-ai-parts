@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "5416b4608b505c85bcfb082d482dec47a2ee7e41b5e528662c8a496ddacbeaa6",
+  "response": {
+    "id": "58bf8066-db64-41bf-807c-92f837b644af",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1/asm__2/asm__3 三个零件，各自赋材料，后续才能建立零件间的连接关系。",
+          "item": "G1",
+          "reason": "原话明确是三个零件（轴、轴承座、底板）且材料不同，属于装配体，必须拆成三条独立零件分别给材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两件粘死，底板与轴承座之间不再有相对滑移，界面应力不作为重点结果。",
+          "item": "G2",
+          "reason": "原话说轴承座焊在底板上，焊成一体按整体处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "粘死处理，减少接触非线性，计算量小；界面处的接触压力结果不可看。",
+          "item": "G3",
+          "reason": "同为焊在底板上的面对，与 G2 同理按焊接一体绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与座孔粘死，轴根部应力仍可算，但过盈量本身的装配应力不体现；接触压力不可看。",
+          "item": "G4",
+          "reason": "原话是过盈配合、不会转，按整体处理，无需按可转动接触。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体建模，网格量较大，但轴根部应力可直接读取。",
+          "item": "G5",
+          "reason": "原话关心的正是轴根部应力，属于局部应力集中；抽中面按壳算会丢掉厚度方向应力并影响根部结果。"
+        }
+      ]
+    }
+  }
+}

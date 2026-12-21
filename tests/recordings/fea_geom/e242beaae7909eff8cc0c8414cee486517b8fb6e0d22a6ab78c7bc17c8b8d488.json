@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "e242beaae7909eff8cc0c8414cee486517b8fb6e0d22a6ab78c7bc17c8b8d488",
+  "response": {
+    "id": "e6e2f80a-d7f5-44bd-aed0-664ac89d5e34",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "两板之间按可分开、可滑动的接触算，能输出接触压力分布；不做绑定，若是绑定会把两板当成一体，接触压力失去意义。",
+          "item": "G1",
+          "reason": "原话说两块板中间没粘、要看两板之间的压力分布，所以是接触而不是粘死。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，能算接触压力但网格量大；若抽梁则接触压力结果未知。",
+          "item": "G2",
+          "reason": "原话要看两板之间的接触压力分布，属于贴合面附近的局部接触应力；抽梁后丢掉截面上的接触面，看不到压力分布。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格以便接触压力按真实板面计算，代价是计算量变大。",
+          "item": "G3",
+          "reason": "同上，原话要看两块板之间的接触压力分布，零件B的板面正是接触面，抽梁无法保留该面。"
+        }
+      ]
+    }
+  }
+}
