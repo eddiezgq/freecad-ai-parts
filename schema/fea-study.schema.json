@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fea-study.schema.json",
   "title": "有限元算例",
-  "description": "有限元模块（ADR-0093）的一个算例：几何、材料分配、支承与载荷、分析步、网格控制、可信度核查。单位只用 mm、N、MPa、N·m、kg/m³（字段名带单位后缀）。F1：单个实体、固定与圆柱支承、面力、压力、扭矩、力矩，静力与模态。F2（ADR-0093 补充二）加：强制位移（面或边）、对称面、弹性支承、重力、离心、远端载荷、轴承载荷、均匀温度变化、结果探针。F3（ADR-0093 补充四）加：多个实体（各自的材料）、连接（绑定、接触、螺栓预紧）。后续各段扩充时另写 ADR 补充并单独改本文件。",
+  "description": "有限元模块（ADR-0093）的一个算例：几何、材料分配、支承与载荷、分析步、网格控制、可信度核查。单位只用 mm、N、MPa、N·m、kg/m³（字段名带单位后缀）。F1：单个实体、固定与圆柱支承、面力、压力、扭矩、力矩，静力与模态。F2（ADR-0093 补充二）加：强制位移（面或边）、对称面、弹性支承、重力、离心、远端载荷、轴承载荷、均匀温度变化、结果探针。F3（ADR-0093 补充四）加：多个实体（各自的材料）、连接（绑定、接触、螺栓预紧）。后续各段扩充时另写 ADR 补充并单独改本文件。F12（ADR-0289）加：几何准备（geometry_prep：拆装配、合并碎面、修几何、去小特征、抽中面、抽梁、对称切割、切分），绑定 / 接触的 detected 记录。",
   "type": "object",
   "properties": {
     "format": {
@@ -921,6 +921,180 @@
         }
       ],
       "additionalProperties": false
+    },
+    "geometry_prep": {
+      "type": "object",
+      "description": "几何准备（ADR-0289，细则-F12）：求解前对 STEP 做的处理。原 STEP 不改，处理后的几何另存；每条都写进报告“几何”一节。不写则不做任何处理（几何体检照做，只报告）",
+      "properties": {
+        "tolerance_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "布尔容差（粘合、认贴合、认缝隙）。不写取模型包围盒对角线 × 1e-6"
+        },
+        "multi_solid": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "一个 STEP 里有几块实体时怎么办：merge 粘成一个零件（只许贴合、不许重叠）；split 拆成几个零件，各块写材料",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "action": {
+                "enum": [
+                  "merge",
+                  "split"
+                ]
+              },
+              "solids": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 50,
+                "description": "split 时每块一行：认块的签名、新零件的 id 与材料",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "solid": {
+                      "$ref": "#/$defs/solid_ref"
+                    },
+                    "material": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "solid",
+                    "material"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "body",
+              "action"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "merge_faces": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "合并同一曲面上相邻的碎面的零件（面号按面签名重对）",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "repair": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "修相切零壁厚、零长度边的零件（ADR-0218 的做法；修前修后体积写进报告）",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "defeature": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "只为划网格去掉的小特征（圆角、倒角、小孔）。有载荷、支承、连接的面不许列；去掉的面若在最大应力附近，应力结论判 unknown",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "faces": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 500,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "body",
+              "faces"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "midsurface": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "抽中面改成壳的零件（等厚薄壁件；厚度从成对面量出；不等厚则拒绝）",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "beams": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "抽梁的零件（直杆，截面限矩形、圆、圆管、方管；不认的截面则拒绝）",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "symmetry_cut": {
+          "type": "object",
+          "description": "对称切割：一个或两个对称面；几何、载荷与支承、材料与连接都镜像对称才切，切面上自动加对称约束，反力、质量写回整件。只用于静力",
+          "properties": {
+            "planes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/plane"
+              }
+            }
+          },
+          "required": [
+            "planes"
+          ],
+          "additionalProperties": false
+        },
+        "splits": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "按平面切分（在面的一部分上加载，或切成能扫掠的几块）。切出的面按面签名可追溯",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "plane": {
+                "$ref": "#/$defs/plane"
+              },
+              "faces": {
+                "type": "array",
+                "maxItems": 200,
+                "description": "只切这些面（印记）；不写则把实体切开",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "required": [
+              "body",
+              "plane"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -1529,6 +1703,10 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "两组面之间允许的间隙，缺省为单元尺寸的 1/10"
+        },
+        "detected": {
+          "type": "boolean",
+          "description": "几何体检自动认出、经人确认的连接（ADR-0289，细则-F12）；只作记录，计算与手写的一样"
         }
       },
       "required": [
@@ -1558,6 +1736,10 @@
           "type": "number",
           "minimum": 0,
           "maximum": 2
+        },
+        "detected": {
+          "type": "boolean",
+          "description": "几何体检自动认出、经人确认的连接（ADR-0289，细则-F12）；只作记录，计算与手写的一样"
         }
       },
       "required": [
@@ -2352,6 +2534,41 @@
         "type",
         "body",
         "source"
+      ],
+      "additionalProperties": false
+    },
+    "plane": {
+      "type": "object",
+      "description": "平面：过 point_mm、法向 normal",
+      "properties": {
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        },
+        "normal": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "point_mm",
+        "normal"
+      ],
+      "additionalProperties": false
+    },
+    "solid_ref": {
+      "type": "object",
+      "description": "一个 STEP 里的一块实体：按体积与形心认（与 ADR-0125 认面同一思路，不靠顺序）",
+      "properties": {
+        "volume_mm3": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "center_mm": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "required": [
+        "volume_mm3",
+        "center_mm"
       ],
       "additionalProperties": false
     }

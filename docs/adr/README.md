@@ -77,3 +77,4 @@
 | 0285 | [0285-cam-face-patterns-finish-pass.md](0285-cam-face-patterns-finish-pass.md) | 问渠CAM 面铣走刀方式（之字形 / 单向、角度）+ 最后一刀精铣（对标清单 A1） |
 | 0286 | [0286-cam-mill-stock-from-model.md](0286-cam-mill-stock-from-model.md) | 问渠CAM 铣削毛坯按模型（铸锻件、上一道工序的工件、圆棒）（对标清单 H8） |
 | 0287 | [0287-cam-face-spiral.md](0287-cam-face-spiral.md) | 问渠CAM 面铣回字形走刀（从外往里、顺铣）（对标清单 A1） |
+| 0289 | [0289-fea-geometry-prep.md](0289-fea-geometry-prep.md) | 有限元几何准备：拆装配、合并碎面、修几何、去小特征、抽中面、抽梁、对称切割、切分（细则-F12） |
