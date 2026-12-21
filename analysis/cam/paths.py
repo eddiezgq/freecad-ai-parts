@@ -1274,6 +1274,63 @@ def mill_drill(holes, f, safe=5.0, clear=2.0):
     return mv + [{"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe} for x, y, ze, zb in holes]
 
 
+def mill_spot(holes, d_spot, angle, f, tip_d=0.0, safe=5.0):
+    """点钻（ADR-0288）：holes [(x, y, z 孔口)]；点到锥口直径 d_spot（同锪孔口的算法），一孔一次 G81"""
+    mv = mill_csink(holes, d_spot, angle, f, tip_d=tip_d, safe=safe)
+    mv[0] = {"t": "comment", "text": f"点钻 锥口 Ø{d_spot:g}×{angle:g}°"}
+    return mv
+
+
+# 铰削余量（直径上，Alvord-Polk 推荐的“滑动标尺”，Cutting Tool Engineering《Getting reaming right》）：孔径上限 mm → (下限, 上限) mm
+REAM_STOCK = ((2.38, 0.076, 0.152), (6.35, 0.203, 0.254), (12.7, 0.305, 0.381), (25.4, 0.432, 0.508), (50.8, 0.508, 0.635),
+              (math.inf, 0.762, 0.889))
+REAM_WINDOW = (0.5, 1.5)       # 铰前钻头可用的余量窗口：推荐下限 × 0.5 ~ 上限 × 1.5（米制钻头 0.1 一档，推荐范围太窄会一把都挑不到）
+
+
+def ream_stock(d):
+    """孔径 d 的推荐铰削余量（直径上）(下限, 上限)"""
+    return next((lo, hi) for top, lo, hi in REAM_STOCK if d <= top + 1e-9)
+
+
+def ream_predrill(d, drills):
+    """铰 Ø d 的孔用哪个钻头先钻（ADR-0288）：余量 d − 钻径 在窗口里、离推荐中值最近的；没有返回 None。drills：钻头直径表"""
+    lo, hi = ream_stock(d)
+    a0, a1 = lo * REAM_WINDOW[0], hi * REAM_WINDOW[1]
+    mid = (lo + hi) / 2
+    ok = [x for x in drills if a0 - 1e-9 <= d - x <= a1 + 1e-9]
+    return min(ok, key=lambda x: (abs(d - x - mid), -x)) if ok else None
+
+
+REAM_RETRACT = {"ream": "G85", "feed": "G85", "stop": "G86", "orient": "G76"}
+
+
+def mill_ream(holes, f, safe=5.0, clear=2.0):
+    """铰孔（G85：进给铰到底、进给退回 R 平面，ADR-0288）：holes [(x, y, 孔口 z, 铰到 z)]"""
+    holes = order_holes(holes)
+    mv = [{"t": "comment", "text": "铰孔"}]
+    return mv + [{"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe, "cycle": "ream"}
+                 for x, y, ze, zb in holes]
+
+
+def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0):
+    """精镗孔（ADR-0288）：holes [(x, y, 孔口 z, 镗到 z)]。退刀 retract：feed 进给退出（G85）、stop 主轴停后快退（G86）、
+    orient 主轴定向、刀尖偏移 shift 后快退（G76，不划伤孔壁）"""
+    if retract not in ("feed", "stop", "orient"):
+        raise CamError(f"精镗退刀方式 {retract} 不认识（feed / stop / orient）")
+    if retract == "orient" and not shift > 0:
+        raise CamError("精镗主轴定向退刀（G76）要写刀尖偏移量（大于 0）")
+    holes = order_holes(holes)
+    cyc = {"feed": "ream", "stop": "bore_stop", "orient": "bore_orient"}[retract]
+    mv = [{"t": "comment", "text": f"精镗孔（{REAM_RETRACT[retract]}）"}]
+    out = []
+    for x, y, ze, zb in holes:
+        m = {"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe, "cycle": cyc}
+        if retract == "orient":
+            m["shift"] = float(shift)
+        out.append(m)
+    return mv + out
+
+
 def mill_tap(holes, pitch, safe=5.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）

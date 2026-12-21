@@ -24,6 +24,7 @@ from engine.fixture import assemble as A
 from engine.fixture import gap as G
 from engine.fixture import plan as P
 from engine.fixture import realpart as R
+from engine.fixture import zone2d as Z
 from engine.result import FAIL, PASS, UNKNOWN, WARN, CheckResult, Finding
 from engine.workholding.contacts import Contact, _perp, diamond_pin, round_pin
 from engine.workholding.faces import Face, _inside, check_placement
@@ -100,6 +101,83 @@ def _in_face(q, f: Face) -> bool:
     """平面上的点落在面的外轮廓里（含内孔里：拉紧孔正是面上的内孔）"""
     from engine.workholding.faces import _flat
     return _inside(_flat(f, q), [_flat(f, p) for p in f.outline])
+
+
+AUX_CHANNEL_MM = 20.0      # 自动加的辅助支承从底板顶面上来要让出的竖直通道直径（ADR-0260 S5 第十三步）
+
+
+def aux_under_clamps(a, by: dict, prim_ids: set, boxes, margin: float, place, forces: dict | None = None) -> tuple[list, list]:
+    """压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三步）。a 拼好的夹具（底板坐标）；by 零件平面（零件坐标，
+    主基准在 z = 0、朝下）；boxes 零件的长方体（零件坐标）；place 零件坐标 → 底板坐标。
+    逐个从上往下压的压点：xy 在支承点凸包向里缩 margin 的范围里的不管；否则在它正下方找朝下的平面（主基准面本身或比它高的朝下面、
+    外轮廓盖住、不落在内孔里、在压点下面，取最高的；支承头中心离它外轮廓和内孔边至少 AUX_CHANNEL_MM / 2），从主基准平面到
+    那块面的 Ø AUX_CHANNEL_MM 竖直通道不碰零件才加，往上推。承载上限取正上方那个压点的夹紧力（forces：元件 id → 压在零件上的
+    力下限，自研压板有）；不知道就不加（缺数据不按承载无限算）。
+    返回 ([(名, 点, 法向, 承载上限)]（底板坐标）, [Finding])"""
+    from engine.workholding.faces import _flat
+    rot, tx, ty, tz = a.pose
+    sxy = [(p[0], p[1]) for _, p, d in a.contacts if d[2] > 0.9]   # 只要底面支承（3-2-1 的侧面挡块不算）
+    out, notes = [], []
+    r = AUX_CHANNEL_MM / 2
+    for c in a.columns:
+        if c.press is None or c.press_dir[2] > -0.9:
+            continue
+        name = f"{c.target}@{c.cell}"
+        if Z.inside_supports(c.press[:2], sxy, margin):
+            continue
+        x, y = A._rot(c.press[0] - tx, c.press[1] - ty, -rot)
+        z = c.press[2] - tz
+        cap = next((forces[p.elem.comp_id] for p in c.parts if p.elem.comp_id in (forces or {})), None)
+        if cap is None:
+            notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外，但它的夹紧力不知道（不是自研压板），"
+                                       "辅助支承的承载上限定不了：没加"))
+            continue
+        got, why = None, None
+        for u, v in [(x, y)] + [(x + d * math.cos(k * math.pi / 4), y + d * math.sin(k * math.pi / 4))
+                                for d in (r / 2, r) for k in range(8)]:
+            got, why_ = _aux_at(u, v, z, by, prim_ids, boxes, r, _flat)
+            if got is not None:
+                break
+            why = why or why_                            # 报正下方那一点不行的原因
+        if got is None:
+            notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外，{why}：没加辅助支承"))
+            continue
+        (u, v), f, how = got
+        zf = f.origin[2]
+        off = math.hypot(u - x, v - y)
+        out.append((f"辅助支承 A{len(out) + 1}（{f.id}，压点 {name} 正下方）", place((u, v, zf)), (0.0, 0.0, 1.0), cap))
+        where = f"主基准面 {f.id} 上（和定位支承同高，要可调、浮动，不当定位用）" if f.id in prim_ids else f"{f.id}（高 {zf:.4g} mm）"
+        notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外：正下方 {where}自动加辅助支承往上顶"
+                                   + (f"（离压点 {off:.3g} mm，正下方那点离边不够）" if off > EPS else "")
+                                   + f"，承载上限按这个压点的夹紧力 {cap:.4g} N 算（目录件型号待选，额定承载要不小于它）；立柱、支架没拼，"
+                                   f"与别的元件碰不碰没查{how}"))
+    return out, notes
+
+
+def _aux_at(x, y, z, by, prim_ids, boxes, r, _flat):
+    """第十三步在 (x, y) 竖着往上顶行不行：正下方朝下的面（主基准面本身，或比主基准高的朝下面；在压点 z 下面、盖住这点、
+    不在内孔里，取最高的；主基准面上就是和定位支承同高的一个辅助支承，第十四步），支承头中心离它边和孔边至少 r，竖直通道不碰零件。行返回 (((x, y), 面, 说明), None)，不行 (None, 原因)"""
+    below = [f for f in by.values() if f.normal[2] < -0.99 and (f.id in prim_ids or EPS < f.origin[2]) and f.origin[2] < z - EPS
+             and _in_face((x, y, f.origin[2]), f)
+             and not any(_inside(_flat(f, (x, y, f.origin[2])), [_flat(f, q) for q in h]) for h in f.holes)]
+    if not below:
+        return None, "正下方没有零件朝下的平面"
+    f = max(below, key=lambda g: g.origin[2])
+    zf = f.origin[2]
+    if R._room(f, (x, y, zf)) < r - EPS:
+        return None, f"正下方 {f.id} 在那里离边或孔边不到 {r:g} mm，Ø{2 * r:g} mm 的支承头顶不实"
+    how = ""
+    if any(b.lo[0] < x + r and x - r < b.hi[0] and b.lo[1] < y + r and y - r < b.hi[1] and b.lo[2] < zf - EPS and EPS < b.hi[2]
+           for b in boxes):
+        # 外包长方体只多不少、挡着不等于真挡着：按零件的水平面再查——通道中心和四周 5 个点的竖线上，主基准平面到这块面之间
+        # 没有别的水平面（朝上、朝下都算，零件的筋、凸台都有上下端面）才算通
+        pts = [(x, y), (x + r, y), (x - r, y), (x, y + r), (x, y - r)]
+        if any(g.id != f.id and abs(g.normal[2]) > 0.99 and -EPS <= g.origin[2] < zf - EPS and _in_face((u, v, g.origin[2]), g)
+               for g in by.values() for u, v in pts):
+            return None, f"正下方 {f.id}（高 {zf:.4g} mm）下面有零件挡着，Ø{2 * r:g} mm 的立柱上不去"
+        how = ("；立柱通道按零件的平面查过（中心和四周 5 条竖线上没有别的水平面；外包长方体挡着，它只多不少），"
+               "曲面、斜面和落在竖线之间的窄筋、小凸台没查，装不装得上要人看")
+    return ((x, y), f, how), None
 
 
 def _home(q, prim) -> str:
@@ -964,10 +1042,20 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
             continue
         nrm = A._pose_dir(P._apply(m, tuple(-x for x in f.normal)), rot)
         aux.append((f"辅助支承 {k + 1}（F{f.id[1:]}）", place(T(q)), nrm))
+    if job.aux_under_clamps and a is not None and a.status == "ok":
+        forces = {cid: c.value for cid, sm in res.designed for c in sm.checks
+                  if c.id == "strap_clamp_force" and c.value is not None}
+        auto_aux, notes_aux = aux_under_clamps(a, by, {f.id for f in prim}, boxes, job.clamp_margin_mm or 0.0, place, forces)
+        st.findings += notes_aux
+        extra_sup += auto_aux                            # 带承载上限进 F3
+        aux_auto = [t[:3] for t in auto_aux]
+    else:
+        aux_auto = []
     if aux:
         st.findings.append(Finding(WARN, f"辅助支承 {len(aux)} 个照工序数据的位置算进 F3（只推不拉、承载力没设上限）；"
                                          "它们的立柱这一版没拼（标“要做：专用支架”），装不装得上要人查"))
     extra_sup += aux
+    aux += aux_auto                                      # 自动加的（第十三步，已带承载上限进了 extra_sup）也进清单、装配步骤、有限元
 
     # 侧推（ADR-0218 S15）：作业给点和方向（零件坐标）、工况给推力；当夹紧力进 F3，并核对三个销接触方向都靠实
     pushes = []

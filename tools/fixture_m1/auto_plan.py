@@ -181,12 +181,46 @@ def stronger_straps(res, rerun):
         s1 = _s_star(nxt)
         ok = s1 is not None and s1 > s0 and _other_fails(nxt) <= _other_fails(res)
         why = "" if ok else ("（别的项出现新的不通过，不用）" if s1 is not None and s1 > s0 else "（没变好，不用）")
-        tried.append(f"下限 {need} N（{text}）s* {s0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
+        tried.append(f"下限 {need} N（{text}）s* {s0 + 0.0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
         if ok:                                           # 重跑出来的结果不带第七步的说明，搬过去
             nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
             best = nxt
             break
     best.notes.append("力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：" + "；".join(tried))
+    return best
+
+
+def _press_outside(res, margin: float) -> bool:
+    """拼好的夹具里有没有从上往下压、xy 落在支承点凸包（向里缩 margin）外的压点（第十三步的前提）"""
+    from engine.fixture import zone2d as Z
+    a = getattr(res, "assembly", None)
+    if a is None or getattr(a, "status", None) != "ok":
+        return False
+    sxy = [(p[0], p[1]) for _, p, d in a.contacts if d[2] > 0.9]   # 只要底面支承（3-2-1 的侧面挡块不算）
+    return any(c.press is not None and c.press_dir[2] <= -0.9 and not Z.inside_supports(c.press[:2], sxy, margin)
+               for c in a.columns)
+
+
+def aux_under_clamps(res, rerun, margin: float = 0.0):
+    """压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三步）：第七、十步后 F3 仍不通过的零件（一面两销第十三步、
+    3-2-1 第十四步）开 aux_under_clamps 重拼（rerun(None)），F3 还不通过再照第十步加长后端（同一个 rerun）；
+    s* 变大、F3 以外不出新的不通过才用"""
+    s0 = _s_star(res)
+    if _f3_pass(res) or s0 is None or not _press_outside(res, margin):   # 压点都在支承范围里：不重拼、不写说明
+        return res
+    nxt = rerun(None)
+    s1 = _s_star(nxt)
+    if not _f3_pass(nxt) and s1 is not None:
+        nxt = stronger_straps(nxt, rerun)
+    s2 = _s_star(nxt)
+    ok = s2 is not None and s2 > s0 and _other_fails(nxt) <= _other_fails(res)
+    why = "" if ok else ("（别的项出现新的不通过，不用）" if s2 is not None and s2 > s0 else "（没变好，不用）")
+    if ok:
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    tail = "" if s2 == s1 else f"，再加长后端 → {'—' if s2 is None else f'{s2 + 0.0:.3g}'}"
+    best.notes.append(f"压点在支承范围外时正下方加辅助支承重拼（ADR-0260 S5 第十三步）：s* {s0 + 0.0:.3g} → "
+                      f"{'—' if s1 is None else f'{s1 + 0.0:.3g}'}{tail}{why}")
     return best
 
 
@@ -240,6 +274,10 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
             res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
                 geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
                 cond=cond, design=design))
+            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
+            res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
+                settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
@@ -305,7 +343,7 @@ def scheme_stronger(p, loc, rerun, ld, lib_text):
         worse = p2.ok and any(x > y for x, y in zip(_scheme_bad(p2, loc2, lib_text), bad0, strict=True))
         ok = s1 is not None and s1 > s0 and not worse
         why = "" if ok else ("（放不下，不用）" if not p2.ok else "（F3 以外多了不通过或提醒，不用）" if worse else "（没变好，不用）")
-        tried.append(f"下限 {need} N（{text}）s* {s0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
+        tried.append(f"下限 {need} N（{text}）s* {s0 + 0.0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
         if ok:
             p2.notes[:0] = [t for t in p.notes if t not in p2.notes]
             best, bl = p2, loc2
