@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "d591fed9598dd5838c32bdf7121d98a2f1ac3f44deb6f15ed54d91e89c2a55b2",
+  "response": {
+    "id": "msg_011CiFMW2UGx8CYTTJ5aouPk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是{{class}}类零件，有个孔和一个端面，所以选“{{scheme}}”这一族做法：端面先贴稳，再让孔管住位置。端面用{{n_support}}个支承接触（三点把面托平），孔处用{{n_locate}}个定位接触。整套一共{{contacts}}个接触，其中{{in_rank}}个真正进了定位秩（限制自由度的那几个），其余的是压紧或辅助接触。同组（{{family}}）有{{family_size}}个零件，可以按同一思路装夹。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧方向是沿孔轴压在端面的对面，这样力正好顶向定位面，零件不容易被推歪。一开始只用两块压板，夹紧力不够，后来改成{{n_clamp}}块压板，裕量明显上来了。再往后，我们试着把自研压板按夹紧力下限加长：按大的下限加长后放不下，不用；按小的下限加长能放下，就采用这一版。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住的结论是“{{label}}”。切削载荷还能放大到{{s_star}}倍才夹不住，而要求至少{{required}}倍（安全系数 K），所以在这组示意载荷下是够的。要注意，这是用示意切削载荷算出来的示意结论，不能当成正式通过。",
+          "title": "校核结论"
+        },
+        {
+          "text": "还有{{gaps}}条判不了或缺数据的地方，需要人来看：一条是库里的件够不够拼，另一条是元件装配的复核说明。元件共{{bricks_total}}件，目录件有{{bricks_catalog}}种，自研件有{{bricks_made}}种要自己做，做之前请核对尺寸和图纸。最后，请用真实的切削条件把载荷重新算一遍，再决定能不能上机。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
