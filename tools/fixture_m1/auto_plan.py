@@ -196,14 +196,14 @@ def _press_outside(res, margin: float) -> bool:
     a = getattr(res, "assembly", None)
     if a is None or getattr(a, "status", None) != "ok":
         return False
-    sxy = [(p[0], p[1]) for _, p, _ in a.contacts]
+    sxy = [(p[0], p[1]) for _, p, d in a.contacts if d[2] > 0.9]   # 只要底面支承（3-2-1 的侧面挡块不算）
     return any(c.press is not None and c.press_dir[2] <= -0.9 and not Z.inside_supports(c.press[:2], sxy, margin)
                for c in a.columns)
 
 
 def aux_under_clamps(res, rerun, margin: float = 0.0):
-    """压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三步）：第七、十步后 F3 仍不通过的一面两销零件（调用处只对
-    一面两销调）开 aux_under_clamps 重拼（rerun(None)），F3 还不通过再照第十步加长后端（同一个 rerun）；
+    """压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三步）：第七、十步后 F3 仍不通过的零件（一面两销第十三步、
+    3-2-1 第十四步）开 aux_under_clamps 重拼（rerun(None)），F3 还不通过再照第十步加长后端（同一个 rerun）；
     s* 变大、F3 以外不出新的不通过才用"""
     s0 = _s_star(res)
     if _f3_pass(res) or s0 is None or not _press_outside(res, margin):   # 压点都在支承范围里：不重拼、不写说明
@@ -274,10 +274,10 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
             res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
                 geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
                 cond=cond, design=design))
-            if b["mode"] == "plane+2holes":                 # 第十三步只在一面两销这条路上做
-                res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                    geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
-                    settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
+            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
+            res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
+                settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
