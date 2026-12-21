@@ -742,8 +742,12 @@ def _hit(a, b) -> bool:
             and a[2] < b[5] - OVERLAP and b[2] < a[5] - OVERLAP)
 
 
+SAME_PRESS_FRAC = 0.5      # 压点水平距离不到压头宽的这个比例、高度差不到 SAME_PRESS_DZ_MM 算压同一处（ADR-0260 S6 审图后补）
+SAME_PRESS_DZ_MM = 1.0
+
+
 def _press_gap(c: Column) -> float:
-    """往下压的压紧柱压头占的宽：压紧件俯视短边（压板的板宽）；ADR-0260 S6 审图后补"""
+    """往下压的压紧柱压头占的宽：压紧件俯视短边（压板的板宽；液压转角缸等动力压紧件按缸体短边近似，偏保守）"""
     e = c.parts[-1].elem
     return min(e.L, e.W)
 
@@ -753,7 +757,9 @@ def _same_press(a: Column, b: Column) -> bool:
     包络刚好相接、查不出来；挑线杆曾两块压板压同一点，ADR-0260 S6）。离得再远些的，压头真挤不挤由包络求交查"""
     if a.press is None or b.press is None or a.press_dir[2] > -0.9 or b.press_dir[2] > -0.9:
         return False
-    return math.dist(a.press[:2], b.press[:2]) < 0.5 * max(_press_gap(a), _press_gap(b)) - TOL
+    if abs(a.press[2] - b.press[2]) >= SAME_PRESS_DZ_MM:  # 不同高度的两处（台阶上下），压头挤不挤由包络求交查
+        return False
+    return math.dist(a.press[:2], b.press[:2]) < SAME_PRESS_FRAC * max(_press_gap(a), _press_gap(b)) - TOL
 
 
 def _columns_clash(a: Column, b: Column) -> bool:

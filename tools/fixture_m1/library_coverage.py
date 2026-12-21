@@ -34,11 +34,18 @@ GAPS = [
      "目录件：补更长规格的双头螺柱、螺钉系列（同一本目录一次录全）"),
     (r"压板.*没有一种够得着|没有压紧件的压紧高度够得着|库存压板够不着", "库存压板够不着", "压板",
      "自研族：按需要的高度、伸出量生成压板（已自动生成的记“要做”）"),
+    (r"支承落不到支承点上|叠不到", "支承高度叠不出来", "支承块 / 等高垫块 / 可调支承",
+     "目录件或自研族：补能叠出所需高度的支承块、等高垫块规格，或可调支承（按缺的高度段补）"),
+    (r"放不到螺孔正下方", "支承放不到螺孔正下方", "支承", "目录件：补底面带螺孔、能偏置安装的支承或转接板"),
+    (r"定位销 L\S*.{0,12}要对上|放不下 \d+ 个落在孔距", "定位点落不到孔网上", "定位销 / 定位板", "自研族：按零件孔位做定位板（一面两销定位板族），或换基准"),
+    (r"缺 拉紧|拉紧 F\d+ 的夹紧力|拉紧件的夹紧力没给", "拉紧件夹紧力没数", "液压拉缸", "目录件：选定拉缸型号（带额定拉力的目录系列）"),
+    (r"主基准面不是零件最低的面", "主基准下面还有零件", "—", "不是库的事：引擎这一版不拼（要把定位抬高，待做）"),
     (r"能够到的元件柱都和零件干涉|拼不上|拼不出", "拼不出", "—", "看具体原因：多是零件形状挡住，换定位方案或补矮型元件"),
     (r"刀具扫掠区没查|刀具沿刀路扫过|刀具通道没查", "刀具扫掠没查", "—", "不是库的事：接问渠CAM 的刀路"),
     (r"缺摩擦系数或切削力工况|缺材料、接触刚度或切削力", "工况缺数", "—", "不是库的事：工序数据给切削力、材料"),
 ]
-SKIP = re.compile(r"有限元没算|没有算（前面的步骤没走到）|示意值|安全系数 K =|压紧点离底板面")   # 不做有限元（Eddie 2026-12-14）；中间说明不算缺口
+SKIP = re.compile(r"有限元没算|F\d+ 没算：缺材料、接触刚度|没有[算查]（前面的步骤没走到）|夹具没拼出来，装不装得上判不了|压紧没拼（夹紧部位用不了或没给）|拼出来的夹具没有压紧件|^用了示意值|^F3：安全系数 K =|压紧点离底板面|"
+                  r"^F3：夹(得住|不住)")   # 不做有限元（Eddie 2026-12-14）；中间说明、F3 结论、前面没拼出来连带的不算缺口（原因另有一条）
 
 
 DESIGNED = [(r"\.csh-", "clamp_strap"), (r"\.rb-", "support_block"), (r"\.vbf?-", "v_block"), (r"^MADE-PIN-PLATE", "locating_plate"),
@@ -49,7 +56,7 @@ DESIGNED = [(r"\.csh-", "clamp_strap"), (r"\.rb-", "support_block"), (r"\.vbf?-"
 def _kind(cid: str, rc: dict) -> str | None:
     """清单里一件的元件族：目录件按元件数据的 element_kind，自研件、待选目录件按 id 的前缀"""
     if cid in rc:
-        return rc[cid]["params"]["element_kind"]["value"]
+        return (rc[cid]["params"].get("element_kind") or {}).get("value")
     return next((k for rx, k in DESIGNED if re.search(rx, cid)), None)
 
 
@@ -58,7 +65,7 @@ def _pieces(run: dict, rc: dict) -> list[tuple[str, str, int]]:
     out = []
     for b in run.get("bom_lines") or []:
         k = _kind(b["id"], rc)
-        if k and k != "base_plate" and "01126-" not in b["id"]:
+        if k and k != "base_plate":
             out.append((k, b["id"], int(b.get("count") or 1)))
     return out
 
@@ -89,14 +96,21 @@ def main() -> None:
             for st, msg in v["findings"]:
                 if st not in ("fail", "unknown", "warn") or SKIP.search(msg):
                     continue
-                for rx, name, fam, sug in GAPS:
+                hit = False
+                for rx, name, fam, sug in GAPS:          # 一句里写了几个原因的，各类都记（同一零件同一类只记一次）
                     if re.search(rx, msg):
+                        hit = True
                         g = gaps[name]
                         g.update(family=fam, suggestion=sug)
-                        g["parts"].add(part)
-                        if len(g["examples"]) < 2:
+                        if part not in g["parts"] and len(g["examples"]) < 2:
                             g["examples"].append(f"{part}：{msg[:160]}")
-                        break
+                        g["parts"].add(part)
+                if not hit and st in ("fail", "unknown"):     # 没归上类的判不了、不通过照列，不丢
+                    g = gaps["未归类"]
+                    g.update(family="—", suggestion="没归上类：要人看，必要时加一类")
+                    if part not in g["parts"] and len(g["examples"]) < 6:
+                        g["examples"].append(f"{part}：{msg[:160]}")
+                    g["parts"].add(part)
     kinds = sorted({k for _, k in cells}, key=lambda k: -sum(v["pieces"] for (m, kk), v in cells.items() if kk == k))
     matrix = [{"mode": m, "parts": len(modes[m]),
                "cells": {KIND.get(k, k): {"pieces": cells[(m, k)]["pieces"], "parts": len(cells[(m, k)]["parts"])}
@@ -104,7 +118,7 @@ def main() -> None:
               for m in sorted(modes, key=lambda m: -len(modes[m]))]
     families = [{"family": KIND.get(k, k), "kind": k, "catalog_models": lib_models.get(k, 0), "designed_in_corpus": len(made.get(k, ())),
                  "used_pieces": sum(v["pieces"] for (m, kk), v in cells.items() if kk == k)} for k in kinds]
-    order = {name: i for i, (_, name, _, _) in enumerate(GAPS)}
+    order = {name: i for i, (_, name, _, _) in enumerate(GAPS)} | {"未归类": len(GAPS)}
     gap_list = [{"gap": n, "family": g["family"], "parts": sorted(g["parts"]), "count": len(g["parts"]),
                  "suggestion": g["suggestion"], "examples": g["examples"]}
                 for n, g in sorted(gaps.items(), key=lambda kv: (order[kv[0]], -len(kv[1]["parts"])))]

@@ -174,7 +174,7 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
     out.append(("bolt", cylinder(bx, by, 0.0, z + t + 10.8 + 0.5 * d, d / 2)))
     out.append(("bolt", hexprism(bx, by, z + t, z + t + 10.8, 1.5 * d)))
     for b0, b1 in boxes:                                  # 后端阶梯脚：包络里顶面正好在压紧点高、比板薄的那块
-        if abs(b1[2] - z) < 0.5 and b1[2] - b0[2] < t:
+        if abs(b1[2] - z) < 0.5 and b1[2] - b0[2] <= t + 1e-6:
             out.append(("clamp", box_tris(b0, b1)))
             if not heel:                                  # 模板放件另给了后端支承钉、等高支承的包络，照它画
                 continue
@@ -227,6 +227,8 @@ def scene(part: str, stepdir: Path):
         place = lambda v: v @ m.T + off
         plate_id = sch["plate"]
     else:                                                 # 拼装搜索：先转向、贴零件外包最小角，再按位姿转、平移
+        if not run.get("rotation") or not (run.get("assembly") or {}).get("pose"):
+            raise ValueError(f"{part}：记录里没有转向或位姿，画不了")
         m = np.array(run["rotation"], dtype=float)
         corners = np.array([(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
         off = -(corners @ m.T).min(0)
@@ -322,7 +324,8 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
              (f"用砖：{sum(b['count'] or 0 for b in case['bricks'])} 件 · 目录件 {sum(1 for b in case['bricks'] if b['kind'] == '目录')} 种、"
              f"自研件 {sum(1 for b in case['bricks'] if b['kind'] == '自研')} 种"),
              f"装得上：{J.WORD.get(ck.get('装得上'), ck.get('装得上'))}",
-             f"夹得住：{ck['夹得住_结论']}，载荷可放大 {ck['夹得住_s']} 倍（要求 ≥ 3.93，示意切削载荷）"]
+             f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
+             + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板）",
              "aux": "辅助支承", "bolt": "螺柱、螺母"}

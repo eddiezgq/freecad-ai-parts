@@ -10,6 +10,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from tools.fixture_m1 import library_coverage as LC
+
 ROOT = Path(__file__).resolve().parents[2]
 AUTO = ROOT / "examples/fixtures/auto"
 OUT = ROOT / "examples/fixtures/cases"
@@ -22,7 +24,7 @@ LIB = "real"                                             # 真件库（目录件
 ROLE = {"support": "支承", "locate": "定位", "clamp": "压紧", "aux": "辅助支承"}
 SURF = {"plane": "平面", "cylinder": "圆柱面", "cone": "圆锥面", "other": "其他曲面", "torus": "圆环面", "sphere": "球面"}
 EDGE = {"concave": "凹", "convex": "凸", "smooth": "相切", "tangent": "相切"}
-GAP_WORDS = ("库里没有", "缺", "要做", "没标", "没写", "拼不上", "够不着")
+GAP_WORDS = ("库里没有", "缺", "要做", "没标", "没写", "拼不上", "够不着", "落不到", "放不下", "放不到")
 
 
 def _read(p: Path):
@@ -49,7 +51,7 @@ def family(part: str, fam: dict) -> dict:
     return {"code": p and p["code"], "class": p and p["class"], "preferred": p and p["preferred"],
             "fingerprint_labels": p and p["labels"],
             "group": grp and {"key": f"{grp['class']} · {grp['mode']}", "members": grp["members"]},
-            "nearest": p and [{"part": n[0], "similarity": n[2]} for n in p["nearest"]]}
+            "nearest": p and [{"part": n[0], "similarity": n[-1]} for n in p["nearest"]]}
 
 
 def contacts(run: dict) -> dict:
@@ -76,10 +78,12 @@ def checks(run: dict) -> dict:
     items = run.get("items") or {}
     out = {k: v.get("status") for k, v in items.items()}
     hold = items.get("夹得住") or {}
-    s = next((re.findall(r"([\d.]+) 倍", f[1]) for f in hold.get("findings", []) if f[1].startswith("F3：夹")), None)
+    msg = next((f[1] for f in hold.get("findings", []) if f[1].startswith("F3：夹")), "")
+    s, req = re.search(r"([\d.]+) 倍", msg), re.search(r"不小于 ([\d.]+) 倍", msg)
     out["夹得住_结论"] = hold.get("label")
-    out["夹得住_s"] = float(s[0]) if s else None
-    out["夹得住_要求"] = 3.9312
+    out["夹得住_示意"] = (hold.get("label") or "").startswith("示意")   # 示意结论：不是正式通过 / 不通过（ADR-0260 S2a）
+    out["夹得住_s"] = float(s[1]) if s else None
+    out["夹得住_要求"] = float(req[1]) if req else None
     return out
 
 
@@ -87,12 +91,12 @@ def gaps(run: dict) -> list[str]:
     seen, out = set(), []
     for k, v in (run.get("items") or {}).items():
         for st, msg in v.get("findings", []):
-            if st in ("fail", "unknown", "warn") and any(w in msg for w in GAP_WORDS) and "示意值" not in msg:
+            if st in ("fail", "unknown", "warn") and any(w in msg for w in GAP_WORDS) and not LC.SKIP.search(msg):
                 t = msg[:220]
                 if t not in seen:
                     seen.add(t)
                     out.append(f"{k}：{t}")
-    return out[:12]
+    return out[:12] + ([f"（另有 {len(out) - 12} 条没列）"] if len(out) > 12 else [])
 
 
 def case(cls: str, part: str, fam: dict) -> dict:
@@ -107,7 +111,7 @@ def case(cls: str, part: str, fam: dict) -> dict:
         "class": cls, "part": part, "geometry": rec["geometry"], "step_sha256": rec.get("step_sha256"),
         "topology": topology(geom),
         "family": family(part, fam),
-        "clamp_code": rec.get("code"),
+        "clamp_code": rec.get("code") or {"text": "—"},
         "scheme_family": {"mode": sk.get("mode"), "name": sk.get("name"), "template": sk.get("template"),
                           "skeleton": sk.get("elements")},
         "contact_matrix": contacts(run),
