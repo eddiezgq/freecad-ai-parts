@@ -507,7 +507,7 @@ class JobPanel:
         form = QtWidgets.QFormLayout(dlg)
         prog = QtWidgets.QComboBox()
         for i, p in enumerate(progs):
-            prog.addItem(f"{i + 1}. {p.get('title', '')}", i)
+            prog.addItem(f"{i + 1}. {T(p.get('title', ''))}", i)
         tno = QtWidgets.QSpinBox()
         tno.setRange(1, 999)
         reg = QtWidgets.QLineEdit()
@@ -553,7 +553,7 @@ class JobPanel:
                 reason.setText(T(why))
 
         draft.clicked.connect(do_draft)
-        for label, w in ((T("程序"), prog), (T("刀号 T"), tno), (T("寄存器"), reg), (T("轴"), axis), (T("测量"), mmode), (T("特征"), fside),
+        for label, w in ((T("正式程序"), prog), (T("刀号 T"), tno), (T("寄存器"), reg), (T("补偿轴"), axis), (T("测量"), mmode), (T("特征在外还是在内"), fside),
                          (T("特性"), char), ("", draft), (T("改动 mm"), delta), (T("理由"), reason), ("", note)):
             form.addRow(label, w)
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)

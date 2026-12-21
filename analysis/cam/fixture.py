@@ -223,6 +223,17 @@ def lathe_x_wear(model: dict) -> str | None:
     return v if v in ("diameter", "radius") and D.sourced(model, "offsets.lathe_x_wear") else None
 
 
+def lathe_x_wear_of(machine_id: str, env=None) -> str | None:
+    """按机床编号读 G1（ADR-0161）：取机床文件本身（machines.model），不取 machines.get 的旧字段视图——
+    旧字段视图顶层没有 offsets，读出来永远是“未知”。没有这台机床或文件坏了 → None"""
+    from analysis.cam import machines
+
+    try:
+        return lathe_x_wear(machines.model(machine_id, env))
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def unsourced_fields(model: dict) -> list[str]:
     """真实机床里写了、但没出处所以不用的 B、C、G 组字段路径（机床窗口标“没写出处，不用”）"""
     out: list[str] = []

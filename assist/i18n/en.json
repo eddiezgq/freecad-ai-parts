@@ -8285,5 +8285,8 @@
 "（无：按包围盒 + 余量）": "(None: bounding box + offsets)",
 "回字形（从外往里）": "Spiral (outside in)",
 "面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向，spiral = 回字形从外往里；ADR-0285、0287）": "Face milling: pattern (keep = original zigzag + one pass along the edge, zigzag, oneway = one way, spiral = offset loops from outside in; ADR-0285, 0287)",
-"面铣走刀方式 {} 不认识（keep / zigzag / oneway / spiral）": "Unknown face milling pattern {} (keep / zigzag / oneway / spiral)"
+"面铣走刀方式 {} 不认识（keep / zigzag / oneway / spiral）": "Unknown face milling pattern {} (keep / zigzag / oneway / spiral)",
+"正式程序": "Released program",
+"补偿轴": "Axis",
+"特征在外还是在内": "Feature: outer or inner"
 }
