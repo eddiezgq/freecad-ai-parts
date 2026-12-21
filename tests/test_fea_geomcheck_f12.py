@@ -335,3 +335,63 @@ def test_beam_l_frame_two_tubes(tmp_path):
     dz = P * b * a * a / (2 * E * I)                                  # 横杆受弯矩 Pb，角点下沉
     assert _umax(beam) == pytest.approx(math.hypot(dx, dz), rel=0.03)
     assert _umax(beam) == pytest.approx(_umax(analysis.run("fea", st(False, 2.0))), rel=0.05)
+
+
+# ---------------------------------------------------------------- PR ⑤：对称切割、切分
+
+
+def _plate_sym_study(p, size, sym=False, force=(4000, 0, 0)):
+    f = _faces(p)
+    st = _study([("b", p)], [_fixed_x0("b", f)],
+                [{"type": "force", "body": "b", "faces": [_plane(f, 0, 100)], "vector_n": list(force)}], size=size,
+                probes=[{"id": "tip", "point_mm": [100, 20, 2.5]}])
+    st["mesh"]["refine_faces"] = [x["id"] for x in f if x["kind"] == "cylinder"]       # 孔壁加密：两套网格在孔边都够细
+    if sym:
+        st["geometry_prep"] = {"symmetry_cut": {"planes": [{"point_mm": [0, 20, 0], "normal": [0, 1, 0]},
+                                                           {"point_mm": [0, 0, 2.5], "normal": [0, 0, 1]}]}}
+    return st
+
+
+def test_symmetry_quarter_plate_with_hole(tmp_path):
+    """带孔板受拉（对 y = 20、z = 2.5 两个面对称）切四分之一：孔壁加密后孔边最大应力对整件 ≤ 1 %、端部位移 ≤ 0.5 %；
+    固定端反力写回整件 = −4000 N"""
+    _need_fea()
+    p = _plate(tmp_path, "symplate")
+    q = analysis.run("fea", _plate_sym_study(p, 1.5, sym=True))
+    assert q["status"] == "ok", q["messages"]
+    full = analysis.run("fea", _plate_sym_study(p, 1.5))
+    sq, sf = q["data"]["steps"][0], full["data"]["steps"][0]
+    assert q["data"]["geometry"]["symmetry"]["factor"] == 4
+    fix = next(r for r in sq["support_reactions"] if r["type"] == "fixed")
+    assert fix["full_model_force_n"][0] == pytest.approx(-4000, rel=1e-3)
+    tip = [next(x for x in s["probes"] if x["id"] == "tip")["u_mm"][0] for s in (sq, sf)]
+    assert tip[0] == pytest.approx(tip[1], rel=0.005)
+    assert sq["vm_max_mpa"] == pytest.approx(sf["vm_max_mpa"], rel=0.01)
+
+
+def test_symmetry_refuses_asymmetric_load(tmp_path):
+    """力带了垂直于对称面的分量：不切，写明载荷不对称"""
+    _need_fea()
+    p = _plate(tmp_path, "symplate2")
+    res = analysis.run("fea", _plate_sym_study(p, 2.0, sym=True, force=(4000, 500, 0)))
+    assert res["status"] != "ok" and any("不对称" in m for m in res["messages"]), res["messages"]
+
+
+def test_split_pressure_on_half_top(tmp_path):
+    """方块 100×20×10 在 x = 50 处切分：压力只加在左半个顶面上，合力 = p × 50 × 20（支承反力对上）；面号以切分后的几何为准"""
+    _need_fea()
+    from analysis.fea import geometry as G
+    from analysis.fea import geomprep
+
+    p = _write(tmp_path / "blk.step", lambda o: o.addBox(0, 0, 0, 100, 20, 10))
+    split = geomprep.split_step(p, [([50, 0, 0], [1, 0, 0])], tmp_path / "blk_split.step")
+    fs = G.faces(str(split))[0]
+    left_top = next(f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][2] - 10) < 1e-6 and f["center"][0] < 50)
+    bottom = [f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][2]) < 1e-6]
+    st = _study([("b", p)], [{"type": "fixed", "body": "b", "faces": bottom}],
+                [{"type": "pressure", "body": "b", "faces": [left_top], "value_mpa": 0.5}], size=4.0)
+    st["geometry_prep"] = {"splits": [{"body": "b", "plane": {"point_mm": [50, 0, 0], "normal": [1, 0, 0]}}]}
+    res = analysis.run("fea", st)
+    assert res["status"] == "ok", res["messages"]
+    rz = sum(r["force_n"][2] for r in res["data"]["steps"][0]["support_reactions"])
+    assert rz == pytest.approx(0.5 * 50 * 20, rel=1e-3)

@@ -735,3 +735,250 @@ def beams(study: dict, out_dir: str | Path) -> tuple[dict, list[str]]:
     note = (f"零件 {'、'.join(todo)} 都是等截面直杆（{sec['shape']}），抽梁合成一个梁零件 beams：{len(segs)} 根轴线，"
             f"接头处连到轴线交点{f'，原来的 {len(dropped)} 处绑定变成刚接' if dropped else ''}")
     return st, [note]
+
+
+# ---------------------------------------------------------------- PR ⑤：切分、对称切割
+
+SYM_REL = 1e-5               # 镜像核对：镜像后的样点到表面的距离不超过对角线 × 1e-5
+SYM_LOADS = {"fixed", "symmetry", "displacement", "force", "pressure", "gravity"}
+
+
+def _cut_by_plane(gmsh, vols, n, p, diag, keep_positive=True):
+    """用平面切实体，留 n·(x − p) ≥ 0（keep_positive）的一侧"""
+    L = 4 * diag
+    r = gmsh.model.occ.addRectangle(-L / 2, -L / 2, 0, L, L)
+    z = np.array([0.0, 0.0, 1.0])
+    ax = np.cross(z, n)
+    if np.linalg.norm(ax) > 1e-9:
+        gmsh.model.occ.rotate([(2, r)], 0, 0, 0, *ax, math.acos(max(-1.0, min(1.0, float(np.dot(z, n))))))
+    elif n[2] < 0:
+        gmsh.model.occ.rotate([(2, r)], 0, 0, 0, 1, 0, 0, math.pi)
+    gmsh.model.occ.translate([(2, r)], *p)
+    side = -1.0 if keep_positive else 1.0
+    slab = gmsh.model.occ.extrude([(2, r)], *(side * n * L))
+    tool = [x for x in slab if x[0] == 3]
+    gmsh.model.occ.cut(list(vols), tool, removeObject=True, removeTool=True)
+    gmsh.model.occ.synchronize()
+    for x in gmsh.model.getEntities(2):                           # 残留的矩形（extrude 的底面）删掉
+        if not gmsh.model.getAdjacencies(2, x[1])[0].size:
+            gmsh.model.occ.remove([x], recursive=True)
+    gmsh.model.occ.synchronize()
+    return gmsh.model.getEntities(3)
+
+
+def apply_splits(study: dict, out_dir: str | Path) -> tuple[dict, list[str]]:
+    """geometry_prep.splits：按平面把零件切成几块（各块贴合、粘成共节点）。切分后的面号以切分后的几何为准——
+    面板上选面时显示的就是切分后的几何（细则-F12 决定 6）。faces（只切这些面的印记）也按切开实体做：网格共节点，力学上相同"""
+    todo = {}
+    for x in (study.get("geometry_prep") or {}).get("splits") or []:
+        todo.setdefault(x["body"], []).append(x)
+    if not todo:
+        return study, []
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    st = copy.deepcopy(study)
+    ids = [b["id"] for b in st["bodies"]]
+    notes = []
+    for bid, cuts in todo.items():
+        if bid not in ids:
+            raise PrepError(f"几何准备里的零件 {bid} 不在算例里")
+        b = st["bodies"][ids.index(bid)]
+        q = out_dir / f"{bid}__split.step"
+        b["step_path"] = str(split_step(b["step_path"], [(c["plane"]["point_mm"], c["plane"]["normal"]) for c in cuts], q))
+        for k in ("step_sha256", "face_signatures"):
+            b.pop(k, None)
+        notes.append(f"零件 {bid} 按 {len(cuts)} 个平面切分（面号以切分后的几何为准）")
+    return st, notes
+
+
+def split_step(step_path: str, planes: list, out_path: Path) -> Path:
+    """把 STEP 按几个平面切开、各块粘在一起，存成 STEP（面板显示切分后的面号用同一个函数）"""
+    with G._LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = G._gmsh()
+        vols = G.load_step(gmsh, step_path, tmp)
+        bb = gmsh.model.getBoundingBox(-1, -1)
+        L = 4 * math.dist(bb[:3], bb[3:])
+        for p, n in planes:
+            n = np.asarray(n, float) / np.linalg.norm(n)
+            r = gmsh.model.occ.addRectangle(-L / 2, -L / 2, 0, L, L)
+            z = np.array([0.0, 0.0, 1.0])
+            ax = np.cross(z, n)
+            if np.linalg.norm(ax) > 1e-9:
+                gmsh.model.occ.rotate([(2, r)], 0, 0, 0, *ax, math.acos(max(-1.0, min(1.0, float(np.dot(z, n))))))
+            elif n[2] < 0:
+                gmsh.model.occ.rotate([(2, r)], 0, 0, 0, 1, 0, 0, math.pi)
+            gmsh.model.occ.translate([(2, r)], *p)
+            out, _ = gmsh.model.occ.fragment(list(vols), [(2, r)])
+            gmsh.model.occ.synchronize()
+            vols = [x for x in out if x[0] == 3]
+            loose = [x for x in gmsh.model.getEntities(2) if not len(gmsh.model.getAdjacencies(2, x[1])[0])]
+            if loose:
+                gmsh.model.occ.remove(loose, recursive=True)
+                gmsh.model.occ.synchronize()
+            vols = gmsh.model.getEntities(3)
+        if len(vols) < 2:
+            raise PrepError("切分平面没有穿过零件")
+        gmsh.write(str(out_path))
+        gmsh.clear()
+    return out_path
+
+
+def _mirror(pts: np.ndarray, n: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return pts - 2 * np.outer((pts - p) @ n, n)
+
+
+def _face_samples_all(step_path: str, n_per: int = 30) -> tuple[list, float]:
+    """各面上的样点（面号 → 点阵）与对角线"""
+    with G._LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = G._gmsh()
+        G.load_step(gmsh, step_path, tmp)
+        bb = gmsh.model.getBoundingBox(-1, -1)
+        diag = math.dist(bb[:3], bb[3:])
+        gmsh.option.setNumber("Mesh.MeshSizeMax", diag / 25)
+        gmsh.model.mesh.generate(2)
+        out = {}
+        for _, f in gmsh.model.getEntities(2):
+            _, xyz, _ = gmsh.model.mesh.getNodes(2, f, includeBoundary=False)
+            pts = np.asarray(xyz, float).reshape(-1, 3)
+            if not len(pts):
+                pts = np.asarray([gmsh.model.occ.getCenterOfMass(2, f)], float)
+            out[int(f)] = pts[np.linspace(0, len(pts) - 1, min(n_per, len(pts))).astype(int)]
+        gmsh.clear()
+    return out, diag
+
+
+def _surface_dist(step_path: str, pts: np.ndarray) -> np.ndarray:
+    with G._LOCK, tempfile.TemporaryDirectory() as tmp:
+        gmsh = G._gmsh()
+        G.load_step(gmsh, step_path, tmp)
+        best = np.full(len(pts), np.inf)
+        flat = pts.ravel().tolist()
+        for _, f in gmsh.model.getEntities(2):
+            cl = np.asarray(gmsh.model.getClosestPoint(2, f, flat)[0], float).reshape(-1, 3)
+            best = np.minimum(best, np.linalg.norm(cl - pts, axis=1))
+        gmsh.clear()
+    return best
+
+
+def _mirror_face_map(faces: list[dict], n, p, diag) -> dict[int, int | None]:
+    """每个面的镜像面（类型、面积相同，镜像后的中心对上）；找不到为 None"""
+    tol = max(SYM_REL * diag, 1e-6)
+    out = {}
+    for f in faces:
+        mc = _mirror(np.asarray([f["center"]], float), n, p)[0]
+        hit = [g["id"] for g in faces if g["kind"] == f["kind"] and abs(g["area_mm2"] - f["area_mm2"]) <= 1e-4 * f["area_mm2"] + 1e-6
+               and np.linalg.norm(np.asarray(g["center"]) - mc) <= tol * 10]
+        out[int(f["id"])] = int(hit[0]) if len(hit) == 1 else None
+    return out
+
+
+def symmetry_cut(study: dict, out_dir: str | Path) -> tuple[dict, list[str], dict]:
+    """geometry_prep.symmetry_cut：几何、载荷与支承、连接都镜像对称才切；只用于静力。返回 (新算例, 说明, {factor, planes})"""
+    cfg = (study.get("geometry_prep") or {}).get("symmetry_cut")
+    if not cfg:
+        return study, [], {}
+    if any(s["type"] != "static" for s in study.get("steps") or []):
+        raise PrepError("对称切割只用于静力：模态、屈曲、动力学切了会漏掉反对称的振型")
+    if study.get("connections"):
+        raise PrepError("对称切割本版不带连接（绑定、接触、螺栓）：照整件算")
+    if study.get("load_cases") or study.get("fatigue"):
+        raise PrepError("对称切割本版不带工况、疲劳：照整件算")
+    planes = [(np.asarray(x["normal"], float) / np.linalg.norm(x["normal"]), np.asarray(x["point_mm"], float)) for x in cfg["planes"]]
+    if len(planes) == 2 and abs(float(np.dot(planes[0][0], planes[1][0]))) > 1e-6:
+        raise PrepError("两个对称面要互相垂直")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    st = copy.deepcopy(study)
+    for b in st["bodies"]:
+        if b.get("kind", "solid") != "solid":
+            raise PrepError(f"零件 {b['id']} 是壳或梁：对称切割本版只切实体")
+        samples, diag = _face_samples_all(b["step_path"])
+        allp = np.vstack(list(samples.values()))
+        for n, p in planes:
+            d = _surface_dist(b["step_path"], _mirror(allp, n, p))
+            if float(d.max()) > SYM_REL * diag * 10:
+                raise PrepError(f"零件 {b['id']} 的几何对平面（法向 {n.round(4).tolist()}）不对称：镜像后最远偏出 {float(d.max()):.3g} mm")
+        faces = G.faces(b["step_path"])[0]
+        for n, p in planes:
+            mm = _mirror_face_map(faces, n, p, diag)
+            for i, x in enumerate((st.get("supports") or []) + (st.get("loads") or [])):
+                if x.get("body") != b["id"]:
+                    continue
+                if x["type"] not in SYM_LOADS:
+                    raise PrepError(f"{x['type']} 这类支承、载荷本版不切对称：照整件算")
+                fs = {int(f) for f in x.get("faces") or []}
+                if x.get("edges") or x.get("vertices"):
+                    raise PrepError("作用在边、顶点上的支承、载荷本版不切对称：照整件算")
+                if any(mm.get(f) not in fs for f in fs):
+                    raise PrepError(f"第 {i + 1} 条支承 / 载荷（{x['type']}）的面镜像后不在同一条里：载荷不对称，不切")
+                vec = x.get("vector_n") or ([0, 0, -1] if x["type"] == "gravity" else None)
+                if x["type"] in ("force",) and abs(float(np.dot(vec, n))) > 1e-9 * (np.linalg.norm(vec) or 1):
+                    raise PrepError(f"第 {i + 1} 条力有垂直于对称面的分量：载荷不对称，不切")
+                if x["type"] == "displacement" and abs(sum((x.get(k) or 0) * n[j] for j, k in enumerate(("ux_mm", "uy_mm", "uz_mm")))) > 0:
+                    raise PrepError(f"第 {i + 1} 条强制位移有垂直于对称面的分量：不对称，不切")
+        for x in st.get("loads") or []:
+            if x.get("body") == b["id"] and x["type"] == "gravity":
+                g = np.asarray(x.get("acceleration_m_s2") or [0, 0, -9.81], float)
+                if any(abs(float(np.dot(g, n))) > 1e-9 for n, _ in planes):
+                    raise PrepError("重力有垂直于对称面的分量：不对称，不切")
+    factor = 2 ** len(planes)
+    for b in st["bodies"]:
+        old = G.faces(b["step_path"])[0]
+        q = out_dir / f"{b['id']}__sym.step"
+        with G._LOCK, tempfile.TemporaryDirectory() as tmp:
+            gmsh = G._gmsh()
+            vols = G.load_step(gmsh, b["step_path"], tmp)
+            bb = gmsh.model.getBoundingBox(-1, -1)
+            diag = math.dist(bb[:3], bb[3:])
+            for n, p in planes:
+                vols = _cut_by_plane(gmsh, vols, n, p, diag)
+            gmsh.write(str(q))
+            gmsh.clear()
+        new, _ = G.faces(str(q))
+        rf = [int(f) for f in (st.get("mesh") or {}).get("refine_faces") or []] if len(st["bodies"]) == 1 else []
+        used = sorted(_referenced(st, b["id"]) | set(rf))
+        samp, _ = _face_samples_all(str(q), 5)          # 面上的样点（圆柱面的“中心”在轴线上，不在面上）
+        owner = [int(f["id"]) for f in new for _ in samp.get(int(f["id"]), [])]
+        pts = [x for f in new for x in samp.get(int(f["id"]), [])]
+        Dp = _dist_to_faces(b["step_path"], used, pts)
+        D = np.full((len(new), len(used)), np.inf)
+        for i, f in enumerate(new):
+            rows = [k for k, o in enumerate(owner) if o == int(f["id"])]
+            if rows:
+                D[i] = Dp[rows].max(axis=0)
+        tol = max(1e-5 * diag, 1e-5)
+        fmap = {}
+        for j, fid in enumerate(used):
+            kind = next(f["kind"] for f in old if int(f["id"]) == fid)
+            hit = [int(new[i]["id"]) for i in range(len(new)) if D[i, j] <= tol and new[i]["kind"] == kind]
+            fmap[fid] = hit
+        cut_faces = [[int(f["id"]) for f in new if f["kind"] == "plane" and "normal" in f          # 每个对称面一组切面
+                      and abs(abs(float(np.dot(f["normal"], n))) - 1) < 1e-6
+                      and abs(float(np.dot(np.asarray(f["center"]) - p, n))) < 1e-6 * diag] for n, p in planes]
+        for key in ("supports", "loads"):
+            items = []
+            for x in st.get(key) or []:
+                if x.get("body") != b["id"]:
+                    items.append(x)
+                    continue
+                if x.get("faces"):
+                    nf = sorted({g for f in x["faces"] for g in fmap[int(f)]})
+                    if not nf:
+                        continue
+                    x = {**x, "faces": nf}
+                if x["type"] == "force":
+                    x["vector_n"] = [v / factor for v in x["vector_n"]]
+                items.append(x)
+            st[key] = items
+        st["supports"] = list(st["supports"]) + [{"type": "symmetry", "body": b["id"], "faces": cf} for cf in cut_faces if cf]
+        if rf:
+            st["mesh"]["refine_faces"] = sorted({g for f in rf for g in fmap.get(f, [])})
+        st["probes"] = [pr for pr in st.get("probes") or [] if not pr.get("point_mm")
+                        or all(float(np.dot(np.asarray(pr["point_mm"]) - p, n)) >= -1e-9 for n, p in planes)]
+        b["step_path"] = str(q)
+        for k in ("step_sha256", "face_signatures"):
+            b.pop(k, None)
+    info = {"factor": factor, "planes": [{"normal": n.tolist(), "point_mm": p.tolist()} for n, p in planes]}
+    note = (f"按 {len(planes)} 个对称面切成 1/{factor} 模型（几何、支承与载荷都核过镜像对称），切面加对称约束，"
+            f"力按 1/{factor} 加；反力写回整件时平行于对称面的分量乘 {factor}、垂直分量为 0")
+    return st, [note], info
