@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "1eef29e1dfef7dbbd8535dd6f19678f96e0a4e280da30d06d71ae7b450ddfe9e",
+  "response": {
+    "id": "979cf419-3bec-4cb9-9017-8e803056fe3c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{part}}属于{{class}}，装夹按{{scheme}}的方案族来做，也就是{{family}}这一组。定位靠{{n_support}}处端面支承加{{n_locate}}处定位接触，合起来一共{{contacts}}处接触，其中真正起限制作用的进定位秩的接触有{{in_rank}}处，方向是孔定中心、端面定轴向。这样分是因为盘套类零件靠孔和端面就能把位置定住，夹紧力再从端面压过来，方向和定位方向对得上，不容易把零件顶跑。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧是{{n_clamp}}处轴向压，压在端面上，和支承的端面是面对面。一开始的{{n_clamp}}块压板力量只有切削还能放大1.76倍的余量，力不够，后来改成{{n_clamp}}块，余量涨到3.03倍。后来实际下限是{{n_support}}…不对，这里要按事实表说：{{n_clamp}}块压板把切削载荷还能放大到{{s_star}}倍才夹不住，比要求的{{required}}倍高一些，这个结论只是{{label}}，不是正式通过。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "用示意切削载荷算下来，夹紧这块是{{label}}，余量{{s_star}}倍、要求{{required}}倍。这只是示意结论，不是正式校核通过，正式结论还得等后面的数据补齐再定。另外装得上这一步是{{bricks_total}}件元件落在孔上，包络不相交、不伸出底板、不占同一个孔，这部分是复核过的。",
+          "title": "校核结论"
+        },
+        {
+          "text": "现在还有{{gaps}}条判不了或者缺数据，主要是库里的件够不够拼这一项：{{bricks_total}}件元件里目录件只有{{bricks_catalog}}种，另有{{bricks_made}}种是自己做的（要做好）。这{{bricks_made}}种自研件得安排人去做，做之前还要把缺的数据补上。补完数据之后，建议再按正式载荷把{{s_star}}和{{required}}重算一遍，别只看示意结论。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
