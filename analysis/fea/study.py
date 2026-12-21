@@ -1139,6 +1139,30 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             raise StudyInvalid(str(e)) from None
         prep_notes += more
         validate(study)
+    if prep.get("beams"):                              # 细则-F12 PR ④：直杆抽梁
+        import tempfile
+
+        from analysis.fea import geomprep
+
+        try:
+            study, more = geomprep.beams(study, Path(keep_dir) / "geometry_prep" if keep_dir
+                                         else tempfile.mkdtemp(prefix="fap-geomprep-"))
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        prep_notes += more
+        validate(study)
+    if prep.get("midsurface"):                         # 细则-F12 PR ④：等厚薄壁抽中面 → 壳
+        import tempfile
+
+        from analysis.fea import geomprep
+
+        try:
+            study, more = geomprep.midsurface(study, Path(keep_dir) / "geometry_prep" if keep_dir
+                                              else tempfile.mkdtemp(prefix="fap-geomprep-"))
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        prep_notes += more
+        validate(study)
     body = study["bodies"][0]
     mats = {}
     for b in study["bodies"]:
@@ -1147,7 +1171,10 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     if study["bodies"][0].get("kind") in ("shell", "beam"):        # 壳、梁（ADR-0095）
         from analysis.fea import structural
 
-        return structural.run(study, ccx, mats, keep_dir)
+        data, lim = structural.run(study, ccx, mats, keep_dir)
+        if prep_notes:
+            data["geometry"] = {"prepared": prep_notes}
+        return data, lim
     _loads_on_fixed(study)
     from analysis.fea import geomcheck
 
