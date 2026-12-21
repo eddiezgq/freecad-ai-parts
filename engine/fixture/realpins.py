@@ -109,14 +109,14 @@ AUX_CHANNEL_MM = 20.0      # 自动加的辅助支承从底板顶面上来要让
 def aux_under_clamps(a, by: dict, prim_ids: set, boxes, margin: float, place, forces: dict | None = None) -> tuple[list, list]:
     """压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三步）。a 拼好的夹具（底板坐标）；by 零件平面（零件坐标，
     主基准在 z = 0、朝下）；boxes 零件的长方体（零件坐标）；place 零件坐标 → 底板坐标。
-    逐个从上往下压的压点：xy 在支承点凸包向里缩 margin 的范围里的不管；否则在它正下方找朝下的平面（不是主基准、外轮廓盖住、
-    不落在内孔里、在压点下面、比主基准高，取最高的；支承头中心离它外轮廓和内孔边至少 AUX_CHANNEL_MM / 2），从主基准平面到
+    逐个从上往下压的压点：xy 在支承点凸包向里缩 margin 的范围里的不管；否则在它正下方找朝下的平面（主基准面本身或比它高的朝下面、
+    外轮廓盖住、不落在内孔里、在压点下面，取最高的；支承头中心离它外轮廓和内孔边至少 AUX_CHANNEL_MM / 2），从主基准平面到
     那块面的 Ø AUX_CHANNEL_MM 竖直通道不碰零件才加，往上推。承载上限取正上方那个压点的夹紧力（forces：元件 id → 压在零件上的
     力下限，自研压板有）；不知道就不加（缺数据不按承载无限算）。
     返回 ([(名, 点, 法向, 承载上限)]（底板坐标）, [Finding])"""
     from engine.workholding.faces import _flat
     rot, tx, ty, tz = a.pose
-    sxy = [(p[0], p[1]) for _, p, _ in a.contacts]
+    sxy = [(p[0], p[1]) for _, p, d in a.contacts if d[2] > 0.9]   # 只要底面支承（3-2-1 的侧面挡块不算）
     out, notes = [], []
     r = AUX_CHANNEL_MM / 2
     for c in a.columns:
@@ -146,7 +146,8 @@ def aux_under_clamps(a, by: dict, prim_ids: set, boxes, margin: float, place, fo
         zf = f.origin[2]
         off = math.hypot(u - x, v - y)
         out.append((f"辅助支承 A{len(out) + 1}（{f.id}，压点 {name} 正下方）", place((u, v, zf)), (0.0, 0.0, 1.0), cap))
-        notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外：正下方 {f.id}（高 {zf:.4g} mm）自动加辅助支承往上顶"
+        where = f"主基准面 {f.id} 上（和定位支承同高，要可调、浮动，不当定位用）" if f.id in prim_ids else f"{f.id}（高 {zf:.4g} mm）"
+        notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外：正下方 {where}自动加辅助支承往上顶"
                                    + (f"（离压点 {off:.3g} mm，正下方那点离边不够）" if off > EPS else "")
                                    + f"，承载上限按这个压点的夹紧力 {cap:.4g} N 算（目录件型号待选，额定承载要不小于它）；立柱、支架没拼，"
                                    f"与别的元件碰不碰没查{how}"))
@@ -154,9 +155,9 @@ def aux_under_clamps(a, by: dict, prim_ids: set, boxes, margin: float, place, fo
 
 
 def _aux_at(x, y, z, by, prim_ids, boxes, r, _flat):
-    """第十三步在 (x, y) 竖着往上顶行不行：正下方朝下的面（不是主基准、比主基准高、在压点 z 下面、盖住这点、不在内孔里，
-    取最高的），支承头中心离它边和孔边至少 r，竖直通道不碰零件。行返回 (((x, y), 面, 说明), None)，不行 (None, 原因)"""
-    below = [f for f in by.values() if f.id not in prim_ids and f.normal[2] < -0.99 and EPS < f.origin[2] < z - EPS
+    """第十三步在 (x, y) 竖着往上顶行不行：正下方朝下的面（主基准面本身，或比主基准高的朝下面；在压点 z 下面、盖住这点、
+    不在内孔里，取最高的；主基准面上就是和定位支承同高的一个辅助支承，第十四步），支承头中心离它边和孔边至少 r，竖直通道不碰零件。行返回 (((x, y), 面, 说明), None)，不行 (None, 原因)"""
+    below = [f for f in by.values() if f.normal[2] < -0.99 and (f.id in prim_ids or EPS < f.origin[2]) and f.origin[2] < z - EPS
              and _in_face((x, y, f.origin[2]), f)
              and not any(_inside(_flat(f, (x, y, f.origin[2])), [_flat(f, q) for q in h]) for h in f.holes)]
     if not below:

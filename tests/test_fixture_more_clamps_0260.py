@@ -208,3 +208,26 @@ def test_aux_under_clamps_autoplan_keeps_better_0260_s5_step13():
     inside = _fake(2.97)
     inside.assembly, _ = _aux_asm(press=((20.0, 20.0, 88.0),))
     assert AU.aux_under_clamps(inside, lambda f: 1 / 0, 5.0) is inside and inside.notes == []
+
+
+def test_aux_on_primary_face_and_side_contacts_ignored_0260_s5_step14():
+    """第十四步：正下方就是主基准面时也加（同高辅助支承）；3-2-1 的侧面挡块接触不算进支承范围"""
+    from engine.fixture import realpins as RP
+    a, place = _aux_asm(press=((150.0, 50.0, 88.0),))
+    a.contacts.append(("L3.1", place((200.0, 50.0, 22.0)), (-1.0, 0.0, 0.0)))     # 侧面挡块：不该把压点围进去
+    base = _flat_face("F1", 0.0, -10, 210, -10, 110)
+    out, notes = RP.aux_under_clamps(a, {"F1": base}, {"F1"}, [], 5.0, place, {"csh1": 4000.0})
+    assert len(out) == 1 and abs(out[0][1][2] - place((0.0, 0.0, 0.0))[2]) < 1e-9 and "主基准面 F1 上" in notes[-1].message
+
+
+def test_press_outside_ignores_side_contacts_and_uncovered_primary_0260_s5_step14():
+    """_press_outside 只用底面支承围范围；主基准面在但盖不住压点时判“没有朝下的面”"""
+    from engine.fixture import realpins as RP
+    a, place = _aux_asm(press=((150.0, 50.0, 88.0),))
+    res = NS(assembly=a)
+    assert AU._press_outside(res, 5.0)
+    a.contacts.append(("L3.1", place((200.0, 50.0, 22.0)), (-1.0, 0.0, 0.0)))
+    assert AU._press_outside(res, 5.0)
+    small = _flat_face("F1", 0.0, -10, 110, -10, 110)
+    out, notes = RP.aux_under_clamps(a, {"F1": small}, {"F1"}, [], 5.0, place, {"csh1": 4000.0})
+    assert out == [] and "没有零件朝下的平面" in notes[-1].message
