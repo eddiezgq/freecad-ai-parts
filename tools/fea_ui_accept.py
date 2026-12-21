@@ -1929,13 +1929,13 @@ def row_1_1():
 
 
 def _beam_with_strip(at_z: float):
-    """100×10×10 的方块，顶面 y = 9.99～10 处一条 0.01 mm 宽的窄条面（两个方块并起来不去合缝）"""
+    """100×10×10 的方块，顶面、底面中间各有一条 80 × 0.01 mm 的窄条面（挖一道缝再补上、不去合缝），不碰两端的支承面、载荷面"""
     import FreeCAD
     import Part
 
-    a = Part.makeBox(100, 9.99, 10, FreeCAD.Vector(0, 0, at_z))
-    b = Part.makeBox(100, 0.01, 10, FreeCAD.Vector(0, 9.99, at_z))
-    return a.fuse(b)
+    a = Part.makeBox(100, 10, 10, FreeCAD.Vector(0, 0, at_z))
+    b = Part.makeBox(80, 0.01, 10, FreeCAD.Vector(10, 4.995, at_z))
+    return a.cut(b).fuse(b)
 
 
 def row_1_2():

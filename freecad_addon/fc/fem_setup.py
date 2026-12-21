@@ -373,7 +373,10 @@ def _face_maps(analysis) -> dict:
     for p in _parts(analysis):
         b = B._jget(p, "FapBody")
         if b:
-            out[p.Name] = (b["id"], B.face_map(p.Shape, B.face_table(B._abs(b["step_path"], analysis.Document))))
+            try:
+                out[p.Name] = (b["id"], B.face_map(p.Shape, B.face_table(B._abs(b["step_path"], analysis.Document))))
+            except B.BridgeError:                     # 装配 STEP（几块贴合的实体，细则-F12）对不上面号：几何准备拆开后用拆出的零件
+                out[p.Name] = (b["id"], {})
     return out
 
 
