@@ -30,7 +30,7 @@ WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 # G61 / G64 准停与连续、G05.1 / G08 预读、G15 取消极坐标）
 G_KNOWN = {0, 1, 2, 3, 4, 5.1, 8, 15, 17, 18, 19, 20, 21, 28, 32, 33, 40, 41, 42, 43, 49, 54, 54.1, 55, 56, 57, 58, 59,
            61, 64, 80, 81, 82, 83, 84, 90, 91, 94, 95, 96, 97, 98, 99}
-G_KNOWN_MILL = {43.4, 53.1, 68.2, 69, 73, 74, 85, 86, 89, 93}          # 铣床另认：五轴 / 倾斜面、G73 / G74 / G85 / G86 / G89 钻镗循环
+G_KNOWN_MILL = {43.4, 53.1, 68.2, 69, 73, 74, 76, 85, 86, 89, 93}      # 铣床另认：五轴 / 倾斜面、G73 / G74 / G76 / G85 / G86 / G89 钻镗循环（G76 精镗 ADR-0288）
 G_KNOWN_LATHE = {7.1, 12.1, 13.1, 50, 70, 71, 76,                  # 车床另认：车铣插补、G50、G70 / G71 / G76 复合循环；
                  43.4, 43.7}   # B 轴车铣的刀具补偿（配置 millturn.b_tool_comp，ADR-0120）：程序点已按 B 角、刀长换回刀尖，不再动
 # 不认的码里几个常见的，说清楚是什么、为什么不可信；非模态的（只管这一段）读完不影响后面的运动方式
@@ -327,7 +327,7 @@ def parse(text, m, wear_comp=False):
                 st["motion"] = 32 if gg in (32, 33) else int(gg)
                 st["motion_warned"] = False
                 cyc = None
-            elif gg in (81, 82, 83, 84) or (not lathe and gg in (73, 74, 85, 86, 89)):
+            elif gg in (81, 82, 83, 84) or (not lathe and gg in (73, 74, 76, 85, 86, 89)):
                 st["motion"] = int(gg)
                 st["motion_warned"] = False
             elif gg == 4:                             # 暂停：P 毫秒（FANUC，带小数点按秒——RS274NGC 写法），X / U 秒；轴字不是移动
@@ -603,8 +603,13 @@ def parse(text, m, wear_comp=False):
                 emit("feed", (x, y, cyc["z"]), ln, cycle=True, tap=pitch)
                 emit("feed", (x, y, cyc["r"]), ln, cycle=True, tap=pitch)
                 emit("rapid", (x, y, z0 if st["ret98"] else cyc["r"]), ln, cycle=True)
-            elif mo in (81, 82, 83, 73, 85, 86, 89):
+            elif mo in (81, 82, 83, 73, 76, 85, 86, 89):
                 cyc = _cycle(cyc, w, st, sc)
+                if mo == 76 and not st.get("g76_warned"):        # 精镗（ADR-0288）：孔底主轴定向、刀尖偏移 Q 后快退
+                    warns.append({"line": ln, "level": "unknown",
+                                  "text": "G76 精镗：孔底主轴定向、刀尖按 Q 偏移后快退，偏移方向由数控系统参数定（FANUC 5101 RD1 / RD2），"
+                                          "仿真按原地快退算；首件确认主轴定向后刀尖朝孔中心退"})
+                    st["g76_warned"] = True
                 if cyc["missing"]:
                     unknown(ln, f"钻孔循环第一个孔没写 {'、'.join(cyc['missing'])}：按 R2、Z0 算，孔深与退刀没核对")
                 x, y = tgt[0], tgt[1]
