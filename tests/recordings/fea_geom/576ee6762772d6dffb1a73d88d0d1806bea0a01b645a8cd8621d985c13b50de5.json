@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "576ee6762772d6dffb1a73d88d0d1806bea0a01b645a8cd8621d985c13b50de5",
+  "response": {
+    "id": "msg_011CiFHwYASS6LgxPVx1GyZQ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3 三个零件，可分别选材料、设置连接和接触。",
+          "item": "G1",
+          "reason": "原话里轴、轴承座、底板是不同零件，还要看轴与轴承座孔的转动接触，三块体积也相当，不是碎片，应拆开。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴承座在此面不分离、不滑动，螺栓处的局部接触压力和滑移不能看。",
+          "item": "G2",
+          "reason": "原话说“轴承座用螺栓压在底板上当成一体”，这一对平面按绑定处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "这一对平面粘在一起，不会出现分离或滑动，这个面上的接触结果不能看。",
+          "item": "G3",
+          "reason": "原话没有对这一对平面说可分开或滑动，没说按绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "计算变为接触非线性，计算量增大，可看轴与孔之间的接触压力，结果更贴近转动工况。",
+          "item": "G4",
+          "reason": "原话说轴装在轴承座孔里“可以转动”，这对同轴圆柱面要允许相对滑动。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，计算量略大，但连接面位置准确。",
+          "item": "G5",
+          "reason": "底板与轴承座、轴都有连接面，要保留实体才能准确绑定；原话关心的是轴承座变形，抽中面省的网格有限。"
+        }
+      ]
+    }
+  }
+}

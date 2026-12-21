@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "b8cb415197bece064034b206c7d04aa6ef62765950fe9fe421733a91d4ab567b",
+  "response": {
+    "id": "msg_011CiFJ68wSbqXLdUnChBMms",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 3 个零件后才能设连接和接触；计算量不变，结果可按零件分别查看。",
+          "item": "G1",
+          "reason": "原话明说是「底板、轴承座、轴三个零件」，还要看轴与孔壁的接触，必须拆开分别选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两件在此面上视为一体，不产生分离或滑移，该面上的接触结果不能看。",
+          "item": "G2",
+          "reason": "原话说「轴承座和底板之间按粘死算」。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与底板贴合面粘死，传力按整体处理；该面的接触状态不能当结论。",
+          "item": "G3",
+          "reason": "原话没说轴与底板这一对面能滑动或分开，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "这对面按接触算，可得接触压力分布；非线性计算量会增加。",
+          "item": "G4",
+          "reason": "原话要「看轴与轴承座孔壁之间的接触压力分布」，需要接触而不是粘死。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保留实体网格，网格量较大，但连接处的局部结果可靠。",
+          "item": "G5",
+          "reason": "原话关心的是接触压力的局部分布，底板又与轴承座粘死相连，抽中面会影响连接处的结果，不采纳。"
+        }
+      ]
+    }
+  }
+}

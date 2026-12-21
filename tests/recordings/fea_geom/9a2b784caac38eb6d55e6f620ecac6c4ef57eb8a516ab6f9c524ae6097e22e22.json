@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "9a2b784caac38eb6d55e6f620ecac6c4ef57eb8a516ab6f9c524ae6097e22e22",
+  "response": {
+    "id": "msg_011CiFJ4umQR32vuif9kTTvb",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两零件在贴合面粘死传力，不会出现接触非线性，计算量小；焊缝本身的细节不会被建模。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊成 L 形”，焊接按整体处理，没说能滑动或分开，故绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格和计算量较大，但拐角处的应力结果可以看。",
+          "item": "G2",
+          "reason": "原话要看“焊接拐角处的应力”，属于焊缝、连接处的局部应力，不能抽中面按壳算。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体模型，拐角处应力可看；若抽梁则只有挠度和内力，不能看局部应力。",
+          "item": "G3",
+          "reason": "原话要看“焊接拐角处的应力”，是局部应力，抽梁会丢掉连接处的应力细节。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格较多，但拐角处的应力结果可信。",
+          "item": "G4",
+          "reason": "原话关心“焊接拐角处的应力”，局部应力优先，不抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体模型，计算量较大，但连接处的应力可以看。",
+          "item": "G5",
+          "reason": "原话要看拐角连接处的局部应力，不适合抽梁。"
+        }
+      ]
+    }
+  }
+}

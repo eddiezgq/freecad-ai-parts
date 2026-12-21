@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "ece92c23988814b52bc2705a1e50b3c4ac98eda4d08d3960b45b52071b1a15bf",
+  "response": {
+    "id": "msg_011CiFJD8FThjkqv4GDEVxus",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两管在贴合面上粘成一体，力可以直接传过焊接处，焊缝附近的应力可以看。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊接处”，焊接按整体处理，没说会滑动或分开，所以绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，网格数和计算量较大，但焊接处的局部应力可以看。",
+          "item": "G2",
+          "reason": "原话要看“焊缝应力”，这是连接处的局部应力，抽中面按壳算会丢掉厚度方向的应力。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体模型，计算量较大，焊接处的应力结果可信。",
+          "item": "G3",
+          "reason": "原话看焊缝处的局部应力，抽梁会把连接处简化掉，所以不抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体网格，计算量较大，但焊缝处的应力不会被简化掉。",
+          "item": "G4",
+          "reason": "原话要看“焊缝应力”，是局部应力，不适合抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体模型，计算量较大，连接处应力结果可看。",
+          "item": "G5",
+          "reason": "原话要看焊接处的局部应力，不是整体挠度或内力，所以不抽梁。"
+        }
+      ]
+    }
+  }
+}
