@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d1f1d679b5eebfe8adaa6097cabee4588d0ad538c20c436c1eb875336e80ea7e",
+  "response": {
+    "id": "47c328c1-96de-4ab8-9101-218615e9613f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两端 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段加扭矩 30 N·m",
+          "type": "torque"
+        }
+      ],
+      "name": "shaft_SH30_torsion",
+      "questions": [
+        "Ø25 轴段（F1）的扭矩 30 N·m 绕 z 轴的转向是什么？是 +z（右手规则，逆着 +z 看为逆时针）还是 -z？原话没有说方向，方向不填，因此暂不建 static 分析步。",
+        "“两端 Ø20 轴段只限制径向”是否指只约束径向平动、切向和轴向自由（放开）？",
+        "“z = 0 的端面”我对应到 F5（朝 -z，z = -0.0）；请确认是这一端面。",
+        "是否需要做静力分析步？若需要，请补充扭矩方向（见第 1 条）后我再补 static。"
+      ]
+    }
+  }
+}

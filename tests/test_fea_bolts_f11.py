@@ -155,6 +155,17 @@ def test_bolt_joint_bonded_loosening_unknown(tmp_path):
     assert "residual_clamp_n" not in b
     assert items["螺栓松脱"]["verdict"] == "unknown"
     assert b["preload_n"] == pytest.approx(15625.0, rel=1e-9)
+    # 线性模型两步相加（细则-F11 PR ⑤）：没分开时绑定与接触的螺栓工作力一样（Shigley 手算 ≤ 3 %）；以前绑定的第二步读成 k·u_adj
+    _f0, fb, _fm, _kb = _hand(5000.0)
+    assert b["force_n"] == pytest.approx(fb, rel=0.03)
+    assert items["反力平衡"]["verdict"] == "pass", items["反力平衡"]
+
+
+def test_bolt_bonded_unloaded_keeps_preload(tmp_path):
+    """绑定的接头不加外载：螺栓力就是预紧力（以前读成 k·u_adj，大 9 %）"""
+    _need_fea()
+    _s, b, _items = _joint(tmp_path, 0.0, contact=False)
+    assert b["force_n"] == pytest.approx(b["preload_n"], rel=1e-6)
 
 
 def test_section_probe_cantilever(tmp_path):

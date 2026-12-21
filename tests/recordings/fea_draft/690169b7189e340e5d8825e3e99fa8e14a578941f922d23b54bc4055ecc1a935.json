@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "690169b7189e340e5d8825e3e99fa8e14a578941f922d23b54bc4055ecc1a935",
+  "response": {
+    "id": "0d9ed494-c87d-435b-90c8-bf85fe14bb45",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat; the magnitude is still being calculated.",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201_hollow_shaft",
+      "questions": [
+        "径向轴承载荷的大小尚未给出（原话：the magnitude is still being calculated），请补充数值和单位。",
+        "径向轴承载荷的作用方向未说明，请给出方向（+x/-x/+y/-y 之一，或在垂直于轴线的平面内的具体方位）。",
+        "径向轴承载荷是否需要按某个工况（如运转工况）设置？原话未分工况，也未给组合系数，暂不设 load_cases。"
+      ]
+    }
+  }
+}

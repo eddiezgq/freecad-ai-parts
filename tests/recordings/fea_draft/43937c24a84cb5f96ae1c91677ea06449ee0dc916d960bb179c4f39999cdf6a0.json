@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "43937c24a84cb5f96ae1c91677ea06449ee0dc916d960bb179c4f39999cdf6a0",
+  "response": {
+    "id": "3122c616-c5fd-4aea-9321-fd7b9a108761",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø25 轴段上加扭矩 30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "z = 0 的端面固定，Ø25 轴段上加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 torsion static",
+      "questions": [
+        "扭矩的旋向（绕 +z 还是 -z）原话没说，请确认；程序的扭矩轴线按 F1（Ø25 轴段）的轴线 [0,0,1] 定，但正负号需要指定。"
+      ]
+    }
+  }
+}

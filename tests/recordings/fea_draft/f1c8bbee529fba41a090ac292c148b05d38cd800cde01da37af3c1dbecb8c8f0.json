@@ -1,0 +1,109 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f1c8bbee529fba41a090ac292c148b05d38cd800cde01da37af3c1dbecb8c8f0",
+  "response": {
+    "id": "870fa349-d01f-4599-8bac-db74cf125464",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "7075-T6",
+          "material_quote": "both 7075-T6",
+          "part": 1
+        },
+        {
+          "material": "7075-T6",
+          "material_quote": "both 7075-T6",
+          "part": 2
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F22"
+          ],
+          "part": 2,
+          "quote": "Fix the -z face of the housing.",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F10"
+          ],
+          "features_b": [
+            "F20"
+          ],
+          "part": 1,
+          "part_b": 2,
+          "quote": "bond the cap's -z face to the housing's +z face",
+          "type": "bonded"
+        },
+        {
+          "count": {
+            "quote": "4 M8",
+            "unit": "颗",
+            "value": 4
+          },
+          "features": [
+            "F1",
+            "F2",
+            "F3",
+            "F4"
+          ],
+          "features_b": [
+            "F12",
+            "F14",
+            "F15",
+            "F16"
+          ],
+          "magnitude": {
+            "quote": "preload 12 kN each",
+            "unit": "kN",
+            "value": 12
+          },
+          "part": 1,
+          "part_b": 2,
+          "property_class": "8.8",
+          "property_class_quote": "class 8.8",
+          "quote": "The cap is clamped to the housing by 4 M8 class 8.8 bolts in the four tapped holes, preload 12 kN each",
+          "size": {
+            "quote": "M8",
+            "unit": "mm",
+            "value": 8
+          },
+          "type": "bolt"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "direction +z",
+          "features": [
+            "F8"
+          ],
+          "magnitude": {
+            "quote": "5 kN force",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Apply a 5 kN force on the cap's +z face, direction +z.",
+          "type": "force"
+        },
+        {
+          "quote": "Apply a 5 kN force on the cap's +z face, direction +z.",
+          "type": "static"
+        }
+      ],
+      "name": "jt_cap_hsg_bolted",
+      "questions": [
+        "螺栓头压着的面：清单里零件 1 的 F1~F4 是 Ø9 孔（深 10，z 40…50），孔面上没有单独列出螺栓头支承面（沉头面/孔底），是否直接用这 4 个孔面作 features？若螺栓头坐在 Ø9 沉孔的台阶面上，请指出该台阶面对应的特征编号。",
+        "零件 2 的 F12/F14/F15/F16（Ø6.8，深 16）在清单里标为“疑似螺纹孔，须人确认”，请确认这 4 个孔就是 M8 螺纹孔。",
+        "粘结（bonded）是否只建模 F10–F20 这一个界面？4 个螺纹孔内壁与螺栓是否还需 bonded/tie（螺栓实体不建，按 bolt 处理）。",
+        "固定约束用 F22（零件 2 朝 -z 的端面，面积 5693 mm²）是否对？该面位于 z=0，被中间通孔 Ø30 分割，是否整面固定。",
+        "材料库中 7075-T6 已采用为 '7075-T6'（原话写 both 7075-T6，未区分状态），请确认。"
+      ]
+    }
+  }
+}

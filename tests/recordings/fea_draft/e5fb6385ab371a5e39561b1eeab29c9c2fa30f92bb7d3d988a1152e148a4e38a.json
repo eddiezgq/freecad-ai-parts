@@ -1,0 +1,78 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e5fb6385ab371a5e39561b1eeab29c9c2fa30f92bb7d3d988a1152e148a4e38a",
+  "response": {
+    "id": "msg_011CiDbeWPtkHyW7TBxYUo7D",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "+z 端面接电机，温度 90 ℃",
+          "temperature": {
+            "quote": "90 ℃",
+            "unit": "℃",
+            "value": 90
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面 20 ℃",
+          "temperature": {
+            "quote": "20 ℃",
+            "unit": "℃",
+            "value": 20
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "40 N·m",
+            "unit": "N·m",
+            "value": 40
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 40 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 40 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 motor shaft torque + thermal",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z）原话没说，请确认。",
+        "热应力分析的初始（无应力）参考温度原话没给，请确认。"
+      ]
+    }
+  }
+}

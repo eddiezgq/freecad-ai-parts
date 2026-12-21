@@ -366,3 +366,21 @@ def test_37_4_lathe_x_wear_reader():
     r["field_sources"] = {"offsets": {"kind": "manual", "ref": "FANUC 0i-TF 说明书 刀补一章"}}
     assert FX.lathe_x_wear(r) == "radius" and FX.unsourced_fields(r) == []
     record_verdict(("lathe_x_wear 读取：直径 / 半径 / 未知（37-④）", "lathe_x_wear reader: diameter / radius / unknown (37-④)"), "pass", "pass")
+
+
+def test_37_4_lathe_x_wear_by_machine_id(tmp_path):
+    """按机床编号读 G1：取机床文件本身；旧字段视图（machines.get）顶层没有 offsets，以前读出来永远是未知（刀补提议规则起草用）"""
+    from analysis.cam import machines as M
+
+    env = {"FAP_MACHINES_DIR": str(tmp_path / "machines"), "FAP_MACHINES": str(tmp_path / "none.yaml")}
+    m = M.copy_model("EX-LATHE", "WQ-L1", "演示数控车床（虚构）", env)
+    m["offsets"] = {"lathe_x_wear": "diameter"}
+    m["field_sources"] = {"offsets.lathe_x_wear": {"kind": "manual", "ref": "FANUC 车床刀补画面（演示）"}}
+    M.save_model(m, env)
+    assert "offsets" not in M.get("WQ-L1", env)                    # 旧字段视图里没有：不能从这里读
+    assert FX.lathe_x_wear_of("WQ-L1", env) == "diameter"
+    del m["field_sources"]
+    M.save_model(m, env)
+    assert FX.lathe_x_wear_of("WQ-L1", env) is None                # 真实机床没出处：仍是未知
+    assert FX.lathe_x_wear_of("EX-LATHE", env) is None             # 示例车床没写：未知
+    assert FX.lathe_x_wear_of("NO-SUCH", env) is None

@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b0c9c747c33485ae06d8795979e304dedaa5c4d738b980be74da3e8c825d3e24",
+  "response": {
+    "id": "66d54982-cf86-408f-aa19-6b262a9ac90b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.005 MPa",
+            "unit": "MPa",
+            "value": 0.005
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.005 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "板面受均布压力 0.005 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-SQ_plate_uniform_pressure",
+      "questions": [
+        "板厚“板厚还没定”，请给出板厚（及单位），壳单元厚度无法按原话填入。",
+        "均布压力 0.005 MPa 的原话未明确方向。清单中 F1 为壳中面、法向 +z，是否按 +z 法向（垂直于板面、指向板内）施加？请确认压力作用方向。",
+        "原文未明确说明分析类型，本次按均布压力（大小和方向取自原话）起草为静力分析（static）；如不是静力分析请说明。",
+        "“简支”按只约束平动（pinned）处理，作用在四条边界边 F2–F5 上，请确认。"
+      ]
+    }
+  }
+}

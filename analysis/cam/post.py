@@ -17,7 +17,11 @@ def num(v, nd=3):
 
 
 def drill_g(mv) -> str:
-    """钻孔动作的 FANUC 循环：G73 断屑、G83 排屑、G82 孔底暂停、G81（书 12-④，ADR-0179）"""
+    """钻孔动作的 FANUC 循环：G73 断屑、G83 排屑、G82 孔底暂停、G81（书 12-④，ADR-0179）；
+    铰孔 / 进给退出的镗孔 G85、主轴停快退的镗孔 G86、精镗 G76（ADR-0288）"""
+    cyc = mv.get("cycle")
+    if cyc:
+        return {"ream": "G85", "bore_stop": "G86", "bore_orient": "G76"}[cyc]
     if mv.get("q"):
         return "G73" if mv.get("chip_break") else "G83"
     return "G82" if (mv.get("dwell_s") or 0) > 0 else "G81"
@@ -426,14 +430,17 @@ def post_mill(prog, machine):
                 pos = {"x": mv["x"], "y": mv["y"], "z": mv.get("safe", 5.0)}
                 continue
             if mv["t"] == "drill":
-                key = (mv["z"], mv["r"], mv.get("q") or 0, mv["f"], bool(mv.get("chip_break")), mv.get("dwell_s") or 0)
+                key = (mv["z"], mv["r"], mv.get("q") or 0, mv["f"], bool(mv.get("chip_break")), mv.get("dwell_s") or 0,
+                       mv.get("cycle"), mv.get("shift") or 0)
                 if cyc != key:
                     if cyc is not None:
                         lines.append("G80")
                     lines.append(f"G00 Z{num(mv.get('safe', 5.0))}")
                     g = drill_g(mv)
                     w = ["G98", g, "X" + num(mv["x"]), "Y" + num(mv["y"]), "Z" + num(mv["z"]), "R" + num(mv["r"])]
-                    if mv.get("q"):
+                    if g == "G76":                        # 精镗：Q 是孔底刀尖偏移量（不是啄钻深度，ADR-0288）
+                        w.append("Q" + num(mv["shift"]))
+                    elif mv.get("q") and not mv.get("cycle"):
                         w.append("Q" + num(mv["q"]))
                     if g == "G82":
                         w.append(f"P{dwell_ms(mv)}")

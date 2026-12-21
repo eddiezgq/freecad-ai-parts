@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "c75bee70ea462dfdba0d244513126b7f3af3236edad42a5f93a4bf72455f18e8",
+  "response": {
+    "id": "ef9735d6-6032-4978-b7e2-db23a21f8a5b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Fix the -z end face",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "axial pressure",
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "the +z end face carries an axial pressure whose value is still to be measured",
+          "type": "pressure"
+        }
+      ],
+      "name": "SH-PIN_axial_pressure",
+      "questions": [
+        "The axial pressure on the +z end face (F2) has no value yet — please give its magnitude and unit (e.g. MPa).",
+        "Please confirm the pressure acts in the +z direction (pushing on the +z end face, i.e. the -z sense of load); the original text only says 'axial pressure'."
+      ]
+    }
+  }
+}

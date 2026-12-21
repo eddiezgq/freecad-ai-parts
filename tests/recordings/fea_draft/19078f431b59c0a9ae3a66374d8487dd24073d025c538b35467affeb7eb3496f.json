@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "19078f431b59c0a9ae3a66374d8487dd24073d025c538b35467affeb7eb3496f",
+  "response": {
+    "id": "724964a4-a5bb-45ca-8280-3ea9fff6eac3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø20 轴段只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F7"
+          ],
+          "part": 1,
+          "quote": "z = 30 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 1.8 kN",
+            "unit": "kN",
+            "value": 1.8
+          },
+          "part": 1,
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "bearing_load"
+        },
+        {
+          "part": 1,
+          "quote": "Ø25 轴段受径向力 1.8 kN，方向 -x",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 shaft",
+      "questions": [
+        "“z = 30 的台阶面固定”是否指整车面固定（全部平动、转动都约束），即直接把整个 F7 面固定？",
+        "Ø25 轴段的径向力作用在整段外圆面（F1）上，还是集中作用在某个截面位置（如轴向长度中点）？",
+        "径向力的轴向作用位置是否需要指定？原话未给出其沿 z 的分布。"
+      ]
+    }
+  }
+}

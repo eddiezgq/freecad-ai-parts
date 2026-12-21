@@ -1,0 +1,62 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "370ef17929ac1ceae4b808837be28c9573fec8b49e97732f7924ac4a4c8f8738",
+  "response": {
+    "id": "msg_011CiDbF957232ztK6WuZzwH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW static",
+      "questions": []
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a145219365a371691def8c66fc0845449850dac808b19db3d9e0e9418d2fe740",
+  "response": {
+    "id": "f9107ab9-d731-4f48-a471-3e079aa08b6a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 8 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受压力 1 MPa",
+            "unit": "MPa",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "顶面（+z 面）受压力 1 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底面（-z 面）固定",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing seat static",
+      "questions": [
+        "径向力 8 kN 用 bearing_load 只压一侧（沿 +x 压孔壁），是否如此理解？还是整圈均布径向压力？",
+        "1 MPa 压力是否作用于整个顶面 F4（面积 4800 mm²）？"
+      ]
+    }
+  }
+}

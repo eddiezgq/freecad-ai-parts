@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "dc0e371d4cb25b574e8bd169c44620beb8f2a2b332e36979b060ebe206321bd4",
+  "response": {
+    "id": "69e4d9ec-9784-40f1-abf1-65a50506726f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 40 mm",
+              "unit": "mm",
+              "value": 40
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 20 mm、高 40 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 20 mm",
+              "unit": "mm",
+              "value": 20
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端受 1 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "悬臂梁 CANT-500",
+          "type": "static"
+        }
+      ],
+      "name": "CANT-500 cantilever static",
+      "questions": [
+        "原话未明确说明做静力分析（只说了悬臂梁受力），起草按静力分析（static）处理，是否确认？"
+      ]
+    }
+  }
+}

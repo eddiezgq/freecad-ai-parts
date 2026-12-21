@@ -1,0 +1,85 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "ddc3e765a5be49f0cd565ee5436b917a16bd9225c414e049394b96acec3dd927",
+  "response": {
+    "id": "3fdb57ab-bd7a-40ae-9eb2-2968dca352b1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235 圆管",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "外径 89 mm",
+              "unit": "mm",
+              "value": 89
+            },
+            "section_quote": "Q235 圆管，外径 89 mm、壁厚 5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "壁厚 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5",
+            "F9"
+          ],
+          "part": 1,
+          "quote": "两根柱脚（z = 0 的两个端点）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F7"
+          ],
+          "magnitude": {
+            "quote": "受 10 kN 的力",
+            "unit": "kN",
+            "value": 10
+          },
+          "part": 1,
+          "quote": "横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受 3 kN 的力",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "门式框架 FR-PORTAL2，Q235 圆管，外径 89 mm、壁厚 5 mm。两根柱脚（z = 0 的两个端点）固定；横梁中点（x = 1500 的节点）受 10 kN 的力，方向 -z；左柱顶（x = 0，z = 1500 的节点）受 3 kN 的力，方向 +x。",
+          "type": "static"
+        }
+      ],
+      "name": "FR-PORTAL2_portal_frame",
+      "questions": [
+        "原话未说明分析类型，我按静力分析（static）起草；如需模态、屈曲或疲劳分析请告知。",
+        "两根柱脚的固定采用全约束（全部平动，梁截面按梁单元还需约束扭转），是否如此？",
+        "两处集中力只给了大小和方向，未说明是否需考虑自重等其它载荷；如有请补充。"
+      ]
+    }
+  }
+}

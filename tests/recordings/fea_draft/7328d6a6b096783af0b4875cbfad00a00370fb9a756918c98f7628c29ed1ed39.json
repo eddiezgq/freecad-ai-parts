@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7328d6a6b096783af0b4875cbfad00a00370fb9a756918c98f7628c29ed1ed39",
+  "response": {
+    "id": "eac69bdb-df58-4a1b-9f47-644ec3c7cad4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT250",
+          "material_quote": "立柱块 BLK-COL，HT250",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "-z 底面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "+z 顶面受压力 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "+z 顶面受压力 5 MPa",
+          "type": "static"
+        },
+        {
+          "features": [],
+          "n_modes": {
+            "quote": "另算前 4 阶固有频率",
+            "unit": "阶",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "另算前 4 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "BLK-COL_static_modal",
+      "questions": [
+        "模态分析是否仍在 -z 底面（F6）固定的边界条件下计算？",
+        "孔 F1（Ø10，深 120）内是否有来自配合件的载荷或约束需要施加？原话未提及，暂未建模。"
+      ]
+    }
+  }
+}

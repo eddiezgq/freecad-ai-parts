@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b27e351f5188f52db37d8d6f323b6592ce5f509f3cf59227a44a307479ef4159",
+  "response": {
+    "id": "msg_011CiDbThpRhMis8oypoUaDa",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "Both Ø20 journals are supported radially only",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "the -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "torque"
+        },
+        {
+          "quote": "a torque of 60 N·m acts on the Ø25 section",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 stepped shaft torque",
+      "questions": [
+        "扭矩的转向（绕 z 轴正向还是反向）原话未说明，请确认；程序按所选特征的轴线施加。"
+      ]
+    }
+  }
+}

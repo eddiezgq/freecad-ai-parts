@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "3438c51a0b98653e364f4e9204e68a81b65c0dadde9199343ffe94bf4a2ace37",
+  "response": {
+    "id": "3dcc5e89-87bf-4339-8f9a-9c2884fa82fa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "扭矩 80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG_shaft_static",
+      "questions": [
+        "Ø24 轴段（F4）上的扭矩 80 N·m 的转向（+z 还是 -z，绕轴线的右手方向）原话未说明，请确认。",
+        "径向力 3 kN 施加在 Ø40 轴段（F1）上的轴向位置原话未说明（整段均布还是某一截面），请确认。",
+        "两处 Ø30 轴颈只限制径向——采用圆柱支承的 radial 约束，是否同时需要限制轴向自由（即该处为圆柱支承而非铰支）？请确认。"
+      ]
+    }
+  }
+}

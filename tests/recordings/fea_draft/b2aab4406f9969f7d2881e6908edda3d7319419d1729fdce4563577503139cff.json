@@ -1,0 +1,73 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "b2aab4406f9969f7d2881e6908edda3d7319419d1729fdce4563577503139cff",
+  "response": {
+    "id": "2b6476b8-e996-4dc3-81b0-1a8dc9efc33c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø35 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø28 轴伸的 +z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-x",
+          "direction_quote": "方向 -x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø45 齿轮座上受齿轮传来的径向轴承载荷 5 kN，方向 -x",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "SH-GEAR shaft",
+      "questions": [
+        "原话只说“齿轮轴 SH-GEAR”，未明确分析类型（静力 / 模态）；是否按静力分析（仅径向轴承压 -x 侧、+z 端面固定）起草？",
+        "Ø28 轴伸的 +z 端面固定：已按特征清单取 F6（朝 +z、z=135）；请确认。",
+        "两处 Ø35 轴颈只限制径向：已取 F2（z 70…90）与 F3（z 0…20），约束 radial；是否确为仅径向、不含轴向与切向？"
+      ]
+    }
+  }
+}

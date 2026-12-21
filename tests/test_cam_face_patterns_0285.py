@@ -114,5 +114,33 @@ def test_program_face_patterns():
     mv = p["ops"][0]["moves"]
     assert float(np.abs(_sim(mv, top=1.0, d=10.0, box=tuple(st["box"]))).max()) < 0.01
     assert p["ops"][0]["title"] == "面铣"
+    p2, st2 = cam_fc.program(shape, [{**spec, "pattern": "spiral"}], stock_top=1.0, stock_side=12.0)   # 回字形（ADR-0287）
+    assert float(np.abs(_sim(p2["ops"][0]["moves"], top=1.0, d=10.0, box=tuple(st2["box"]))).max()) < 0.01
     with pytest.raises(cam_fc.CamFcError, match="倾斜面"):
         cam_fc.program(shape, [{**spec, "pattern": "oneway"}], stock_top=1.0, stock_box={"box": [0, 0, 1, 1]})
+
+
+def test_face_spiral_climb_coverage():
+    """回字形（ADR-0287）：120 × 100、φ50 行距 70 %：全部铣到 0（±0.01）；每圈顺时针（顺铣）、相邻圈间距 = 行距；
+    从毛坯外下刀；行距 40 % 照样铣满；窄长毛坯（200 × 18，缩不出一圈）只走中线一刀也铣满"""
+    from tests.verification import record
+
+    spec = {**SPEC, "pattern": "spiral"}
+    mv = cam_fc.face_moves(spec, BOX, 2.0)
+    dev = float(np.abs(_sim(mv)).max())
+    assert dev < 0.01
+    record(("面铣回字形 + 精铣：毛坯顶面与 0 的最大偏差", "Face spiral (offset) + finish pass: max deviation of the stock top from 0"),
+           dev, 0.0, tol=0.01, rel=False, unit="mm", formula="≤ 0.01")
+    plunges = [b for a, b in pairwise(mv) if b["t"] == "feed" and b["z"] < a["z"] - 1e-9]
+    assert plunges and all(_outside(p) for p in plunges)
+    loops = cam_fc._face_spiral(*BOX, 50.0, 35.0)
+    for lp in loops[:-1]:
+        area2 = sum(a[0] * b[1] - b[0] * a[1] for a, b in pairwise(lp))
+        assert area2 < 0                                # 顺时针
+    ins = [lp[0][0] - BOX[0] for lp in loops[:-1]]
+    assert ins[0] == pytest.approx(35.0 - 25.0) and all(b - a == pytest.approx(35.0) for a, b in pairwise(ins))
+    assert float(np.abs(_sim(cam_fc.face_moves({**spec, "step_over_pct": 40}, BOX, 2.0))).max()) < 0.01
+    thin = (0.0, 0.0, 200.0, 18.0)
+    mt = cam_fc.face_moves({**spec, "finish_step_mm": 0.0}, thin, 1.0)
+    assert len(cam_fc._face_spiral(*thin, 50.0, 35.0)) == 1
+    assert float(np.abs(_sim(mt, top=1.0, box=thin)).max()) < 0.01

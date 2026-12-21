@@ -1,0 +1,53 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "775a09ea38c139ec5d7dce055422aa2177722baccdce913e1558d0eb55597c12",
+  "response": {
+    "id": "msg_011CiDbcb9qJSbwiVGkqxwm4",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向朝外",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "Ø45 凸台的 +z 端面上受 2 kN 的力，方向朝外",
+          "type": "force"
+        },
+        {
+          "quote": "受 2 kN 的力",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_static",
+      "questions": [
+        "“方向朝外”我按 +z 处理，因为该端面法向朝 +z（朝外即沿 +z 拉离端盖）。如果不是这个意思，请告诉我。"
+      ]
+    }
+  }
+}

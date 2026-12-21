@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e0cb57b44a71f18a427ec19098700c6a70715b21e1a1de4b0168e152d9175748",
+  "response": {
+    "id": "2992962e-ca31-4931-b278-3581fba2abc9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "20CrMnTi-CQ",
+          "material_quote": "20CrMnTi 渗碳淬火",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "case": null,
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Ø50 轴段的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "case": null,
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "Ø38.5 花键段加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø38.5 花键段加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "case": null,
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "Ø16 内孔受内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø16 内孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø50 轴段的 -z 端面固定，Ø38.5 花键段加扭矩 120 N·m，Ø16 内孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-SPLINE",
+      "questions": [
+        "扭矩 120 N·m 绕轴线的正负转向（+z 还是 -z）原话未给，请确认；不确认时按扭矩轴线方向由所选特征 F4 的轴线确定、默认绕 +z。",
+        "是否只做静力分析，还是也需要模态/固有频率分析？原话未提。",
+        "内压 3 MPa 是否仅作用于 Ø16 内孔（F3）全长，还是另有封闭端面受力？原话只说内孔受内压。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "fabcc05196f8a005f6b23c08a1c569440508058b9b6b29ac1eddc8989474f35c",
+  "response": {
+    "id": "aa294a4d-c662-4ee5-8694-67d264b067c0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø70 法兰那一端的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "峰值扭矩 92.5 N·m",
+            "unit": "N·m",
+            "value": 92.5
+          },
+          "part": 1,
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "在 Ø42.75 花键段上加峰值扭矩 92.5 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "RJ-201_SHOULDER_HOLLOW_SHAFT_TORSION",
+      "questions": [
+        "F6（Ø70 法兰端面，朝 -z）我按“Ø70 法兰那一端的端面”理解为固定面，请确认。",
+        "扭矩施加在 F4（Ø42.75 外圆/花键段）上，轴线按 F4 的轴线（+z）定；原话未说扭矩旋向（右手绕 +z 或 -z），请确认方向。",
+        "原话未说明是静力分析还是其他分析，我暂按静力（static）起草，请确认。",
+        "花键段的齿形未在特征清单中单独列出，我直接用 F4 圆柱面施加扭矩；若需按花键齿面分布加载请指明。"
+      ]
+    }
+  }
+}

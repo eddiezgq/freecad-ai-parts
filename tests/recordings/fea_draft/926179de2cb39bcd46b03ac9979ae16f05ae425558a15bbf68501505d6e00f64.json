@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "926179de2cb39bcd46b03ac9979ae16f05ae425558a15bbf68501505d6e00f64",
+  "response": {
+    "id": "msg_011CiDbGwcqBT5ucuiuVHKxN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-y",
+          "direction_quote": "方向 -y",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 凸台外圆受径向力 6 kN，方向 -y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "300 N·m",
+            "unit": "N·m",
+            "value": 300
+          },
+          "part": 1,
+          "quote": "Ø40 孔上加扭矩 300 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø120 法兰的 -z 端面固定，Ø60 凸台外圆受径向力 6 kN，方向 -y；Ø40 孔上加扭矩 300 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-120 flange",
+      "questions": [
+        "扭矩的方向（绕轴正向还是负向）原话未说明，请确认；程序按所选孔特征的轴线确定轴线。"
+      ]
+    }
+  }
+}

@@ -42,6 +42,8 @@ ROWS_F5 = ("2.2",)                # 细则-F5 第三节“界面”（扫掠六�
 ROWS_F5B = ("2.3", "2.4", "3.3", "3.4")   # 细则-F5b 第三节（按壁厚放细、坏单元、壳、梁）：只在 FAP_ACCEPT_ROWS 点名时跑
 ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对、轴承连接）：只在 FAP_ACCEPT_ROWS 点名时跑；
 #                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
+ROWS_F11 = ("5.3", "5.4", "4.2", "7.11")   # 细则-F11 第三节“界面”（螺栓 + 截面探针、温度、按温度的材料、疲劳）：只在点名时跑；
+#                                   5.3 用接触判松脱，同样要 ccx_from=msys2
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -319,8 +321,11 @@ def tie(doc, an, ref_a, ref_b):
 
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
-                sections: dict | None = None):
-    """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”"""
+                sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
+                probes=None):
+    """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
+    细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
+    "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -376,6 +381,27 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
                 p.links.setCurrentCell(r, 3)
                 p._pick(col)
         p.links.item(r, 3).setText(lk["params"])
+    for t in temps or []:                             # 细则-F11：温度表——选面、点“取选中的面 → 温度”、填数
+        p._add_temp({"kind": t["kind"]})
+        r = p.temps.rowCount() - 1
+        FreeCADGui.Selection.clearSelection()
+        for sub in t["side"][1]:
+            FreeCADGui.Selection.addSelection(t["side"][0], sub)
+        p.temps.setCurrentCell(r, 2)
+        p._pick_temp()
+        p.temps.item(r, 2).setText(t["value"])
+    if ref_temp is not None:
+        p.ref_temp.setText(f"{ref_temp:g}")
+    for pr in probes or []:                           # 细则-F11（9.3）：截面合力探针
+        p._add_probe({"id": pr["id"]})
+        FreeCADGui.Selection.clearSelection()
+        for sub in pr["side"][1]:
+            FreeCADGui.Selection.addSelection(pr["side"][0], sub)
+        p._pick_probe()
+    if fatigue:                                       # 细则-F11：疲劳一行
+        p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
+        for k, w in p.fat_fields.items():
+            w.setText(str(fatigue.get(k, "")))
     pump(0.5)
     png = shot("panel-" + an.Document.Name)
     ok = p.apply()
@@ -1567,9 +1593,258 @@ def row_2_6():
     return row("2.6", "百万单元", checks, pngs, scale=sc)
 
 
+# ------------------------------------------------------------------ 细则-F11：螺栓、温度、按温度的材料、疲劳
+
+
+def row_5_3():
+    """螺栓连接 + 截面探针：两块方块（四分之一模型）一颗 M8、10.9、拧紧力矩 25 N·m + K 0.2，被连件之间接触；外载 5 kN →
+    螺栓工作力、剩余夹紧力对 Shigley 手算（3 %），外载加到 20 kN → 松脱判“不通过”；悬臂固定面上的截面探针 = 支承反力（0.5 %）"""
+    w, h1, h2 = 20.0, 15.0, 15.0
+    doc = new_doc("r53")
+    b = box(doc, "Base", w, w, h2)
+    a = box(doc, "Cap", w, w, h1, (0, 0, h2))
+    an = analysis(doc)
+    displacement(doc, an, [(b, plane_at(b, 2, 0))], z=0)
+    for o in (a, b):                                   # FEM 的约束一个只管一个零件
+        displacement(doc, an, [(o, plane_at(o, 0, 0))], x=0)
+        displacement(doc, an, [(o, plane_at(o, 1, 0))], y=0)
+    fo = force(doc, an, [(a, plane_at(a, 2, h1 + h2))], 5000, (0, 0, 1))
+    contact(doc, an, (a, plane_at(a, 2, h2)), (b, plane_at(b, 2, h2)))
+    from assist.i18n import tr
+
+    params = tr("；").join(tr(k) + "=" + v for k, v in (("规格", "M8"), ("性能等级", "10.9"), ("拧紧力矩 N·m", "25"),
+                                                          ("扭矩系数 K", "0.2")))
+    pngs = [setup_panel(an, {"Base": "45-QT", "Cap": "45-QT"}, ["static|"], mesh_size=10,
+                        links=[{"kind": "bolt", "a": (a, [plane_at(a, 2, h1 + h2)]), "b": (b, [plane_at(b, 2, 0)]),
+                                "params": params}])]
+
+    def run_once():
+        # 同 6.2：带接触的收敛核查加密层很慢（服务器 12-20 两遍都过了 30 分钟），本行验螺栓，加密层的算前估计答“否”
+        n0 = len(ESTIMATES)
+        ANSWER["seq"] = [False, False, False]
+        try:
+            o = run(an, timeout=3000)
+        finally:
+            ANSWER["seq"] = []
+        return o, [e["png"] for e in ESTIMATES[n0:]]
+    out, est = run_once()
+    pngs += [out["box"]["png"], *est]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    bl = next((x for x in st.get("bolts") or [] if x.get("kind") == "connector"), {})
+    em, eb = material("45-QT")["elastic_modulus_mpa"], material("42CrMo-QT")["elastic_modulus_mpa"]
+    f0 = 25000 / (0.2 * 8)
+    kb, km = eb * 36.6 / (h1 + h2), em * w * w / (h1 + h2)
+    c = kb / (kb + km)
+    res_o = result_object(doc, "s1")
+    checks = [check("预紧力 F = T /(K·d)", bl.get("preload_n"), f0, 1e-9, "N"),
+              check("螺栓工作力（Shigley）", bl.get("force_n"), f0 + c * 5000, 0.03, "N"),
+              check("剩余夹紧力（Shigley）", bl.get("residual_clamp_n"), f0 - (1 - c) * 5000, 0.03, "N"),
+              fact("外载 5 kN：松脱判通过", (bl.get("loosening") or {}).get("verdict") == "pass", str(bl.get("loosening"))),
+              fact("结果对象上的螺栓表", res_o is not None and "FapBolts" in res_o.PropertiesList,
+                   getattr(res_o, "FapBolts", "")[:200] if res_o else "")]
+    import FreeCAD
+
+    fo.Force = FreeCAD.Units.Quantity("20000 N")       # 外载加大到超过 F0 /(1 − C) ≈ 17 kN：被连件分开
+    doc.recompute()
+    out2, est = run_once()
+    pngs += [out2["box"]["png"], *est]
+    st2 = (out2["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    bl2 = next((x for x in st2.get("bolts") or [] if x.get("kind") == "connector"), {})
+    checks += [fact("外载 20 kN：松脱判不通过", (bl2.get("loosening") or {}).get("verdict") == "fail", str(bl2.get("loosening"))),
+               check("分开后螺栓承担全部外载", bl2.get("force_n"), 20000, 0.01, "N")]
+    doc2 = new_doc("r53p")                             # 截面探针（9.3）
+    beam = box(doc2, "Beam", 100, 10, 10)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(beam, plane_at(beam, 0, 0))])
+    force(doc2, an2, [(beam, plane_at(beam, 0, 100))], 100, (0, 0, -1))
+    pngs.append(setup_panel(an2, {"Beam": "45-QT"}, ["static|"], mesh_size=2.5,
+                            probes=[{"id": "root", "side": (beam, [plane_at(beam, 0, 0)])}]))
+    out3 = run(an2)
+    pngs.append(out3["box"]["png"])
+    st3 = (out3["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    pr = next((x for x in st3.get("probes") or [] if x.get("kind") == "section"), {})
+    checks += [check("截面探针合力 Fz = 支承反力", (pr.get("force_n") or [None] * 3)[2], 100, 0.005, "N"),
+               check("截面探针力矩 My（对面形心）", (pr.get("moment_nmm") or [None] * 3)[1], -10000, 0.005, "N·mm")]
+    return row("5.3", "螺栓连接、松脱与截面探针（分析设置里加）", checks, pngs)
+
+
+def _quarter_tube(doc, a_in, b_out, lz):
+    import FreeCAD
+    import Part
+
+    o = doc.addObject("Part::Feature", "Tube")
+    sh = Part.makeCylinder(b_out, lz).cut(Part.makeCylinder(a_in, lz)).common(Part.makeBox(b_out + 1, b_out + 1, lz))
+    o.Shape = sh
+    doc.recompute()
+    inner = cyl(o, a_in)
+    outer = cyl(o, b_out)
+    return o, inner, outer, FreeCAD
+
+
+def row_5_4():
+    """热应力：四分之一厚壁圆筒（内 20、外 40、长 20，两端面轴向固定），内壁 100 ℃、外壁 20 ℃（按面温度）→ 环向应力对 Timoshenko
+    解（2 %）；同一题改成带入稳态热分析的温度场 → 两种给法彼此 ≤ 1 %"""
+    a_in, b_out, lz = 20.0, 40.0, 20.0
+    m = material("45-QT")
+    e, al, nu = m["elastic_modulus_mpa"], m["thermal_expansion_per_k"], m["poisson_ratio"]
+
+    def hoop(r, dt=80.0):
+        lab = math.log(b_out / a_in)
+        c = e * al * dt / (2 * (1 - nu) * lab)
+        return c * (1 - math.log(b_out / r) - a_in ** 2 / (b_out ** 2 - a_in ** 2) * (b_out ** 2 / r ** 2 + 1) * lab)
+
+    def build(name):
+        doc = new_doc(name)
+        t, inner, outer, _F = _quarter_tube(doc, a_in, b_out, lz)
+        an = analysis(doc)
+        displacement(doc, an, [(t, plane_at(t, 0, 0))], x=0)
+        displacement(doc, an, [(t, plane_at(t, 1, 0))], y=0)
+        displacement(doc, an, [(t, plane_at(t, 2, 0)), (t, plane_at(t, 2, lz))], z=0)
+        return doc, t, inner, outer, an
+
+    def hoops(doc):
+        ro = result_object(doc, "s1")
+        if ro is None:
+            return None, None
+        yy = nodal(ro, "NodeStressYY")
+        return nearest(yy, a_in, 0, lz / 2)[1], nearest(yy, b_out, 0, lz / 2)[1]
+
+    doc, t, inner, outer, an = build("r54")
+    pngs = [setup_panel(an, {"Tube": "45-QT"}, ["static|"], mesh_size=2,
+                        temps=[{"kind": "face_temperature", "side": (t, [inner]), "value": "100"},
+                               {"kind": "face_temperature", "side": (t, [outer]), "value": "20"}])]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    _p, png = show_results(doc, field="von Mises Stress", name="r54-result")
+    pngs.append(png)
+    h_in, h_out = hoops(doc)
+    # 温度场：先算稳态热（热分析模块，与“热分析 · 疲劳”窗口同一个求解；那个窗口另有验收行），结果文件填进温度表
+    import analysis as A
+    from freecad_addon.fc import fem_flow as F
+
+    st0, wd0 = F.prepare_run(an)
+    th = A.run("thermal", {"step_path": os.path.join(str(wd0), st0["bodies"][0]["step_path"]), "material": "45-QT", "mesh": {"size_mm": 2.0},
+                           "thermal": [{"type": "temperature", "faces": [f for x in st0["loads"] if x["type"] == "face_temperature"
+                                                                          and x["temperature_c"] == 100 for f in x["faces"]],
+                                        "value_c": 100},
+                                       {"type": "temperature", "faces": [f for x in st0["loads"] if x["type"] == "face_temperature"
+                                                                          and x["temperature_c"] == 20 for f in x["faces"]],
+                                        "value_c": 20}]})
+    src = OUT / "work" / "r54-thermal.result.json"
+    src.write_text(json.dumps(th, ensure_ascii=False), encoding="utf-8")
+    doc2, t2, _i2, _o2, an2 = build("r54f")
+    pngs.append(setup_panel(an2, {"Tube": "45-QT"}, ["static|"], mesh_size=2,
+                            temps=[{"kind": "temperature_field", "side": (t2, [plane_at(t2, 2, 0)]), "value": str(src)}]))
+    out2 = run(an2)
+    pngs.append(out2["box"]["png"])
+    f_in, f_out = hoops(doc2)
+    checks = [check("内壁环向应力（按面温度）", h_in, hoop(a_in), 0.02, "MPa"),
+              check("外壁环向应力（按面温度）", h_out, hoop(b_out), 0.02, "MPa"),
+              check("内壁环向应力（温度场）", f_in, hoop(a_in), 0.02, "MPa"),
+              check("外壁环向应力（温度场）", f_out, hoop(b_out), 0.02, "MPa"),
+              check("两种给法彼此（内壁）", f_in, h_in, 0.01, "MPa"),
+              fact("热分析结果", th.get("status") == "ok", "; ".join(th.get("messages") or []))]
+    return row("5.4", "热应力：按面温度与带入温度场（分析设置里加）", checks, pngs,
+               notes=["温度场一例的稳态热结果由热分析模块直接算出、存成结果文件再填进温度表（“热分析 · 疲劳”窗口另有验收行）"])
+
+
+def row_4_2():
+    """按温度取材料：6061-T6 拉杆 100×10×10 均匀升到 150 ℃（整体温度变化 130 K）、端部拉 5 kN → 伸长对 FL/(E₁₅₀A) + α₁₅₀ΔT·L
+    （0.5 %）；改到 400 ℃（超出温度表）→ 按温度的强度“未知”、不给安全系数"""
+    from analysis.common import materials
+
+    m = materials.get("6061-T6")
+
+    def one(dt, name):
+        doc = new_doc(name)
+        rod = box(doc, "Rod", 100, 10, 10)
+        an = analysis(doc)
+        displacement(doc, an, [(rod, plane_at(rod, 0, 0))], x=0)
+        displacement(doc, an, [(rod, plane_at(rod, 1, 0))], y=0)
+        displacement(doc, an, [(rod, plane_at(rod, 2, 0))], z=0)
+        force(doc, an, [(rod, plane_at(rod, 0, 100))], 5000, (1, 0, 0))
+        png = setup_panel(an, {"Rod": "6061-T6"}, ["static|"], mesh_size=5, ref_temp=20,
+                          temps=[{"kind": "temperature", "side": (rod, [plane_at(rod, 0, 0)]), "value": f"{dt:g}"}])
+        out = run(an)
+        ro = result_object(doc, "s1")
+        ux = max(d.x for q, d in nodal(ro, "DisplacementVectors") if abs(q.x - 100) < 1e-6) if ro else None
+        st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+        return png, out, ux, st, ro
+
+    png1, out1, ux, st1, ro1 = one(130.0, "r42")
+    e150 = materials.at_temperature(m, "elastic_modulus_mpa", 150)
+    a150 = materials.at_temperature(m, "thermal_expansion_per_k", 150)
+    png2, out2, _ux2, st2, _ro2 = one(380.0, "r42hot")
+    t2 = (st2.get("temperatures") or [{}])[0]
+    checks = [check("端部伸长（150 ℃ 的模量与线膨胀）", ux, 5000 * 100 / (e150 * 100) + a150 * 130 * 100, 0.005, "mm"),
+              check("屈服强度按 150 ℃", st1.get("strength_mpa"), materials.at_temperature(m, "yield_strength_mpa", 150), 1e-3, "MPa"),
+              fact("结果对象上的温度表", ro1 is not None and "FapTemperatures" in ro1.PropertiesList,
+                   getattr(ro1, "FapTemperatures", "")[:200] if ro1 else ""),
+              fact("400 ℃ 超出温度表：强度“未知”、不给安全系数", bool(t2.get("safety_unknown")) and st2.get("safety_factor") is None,
+                   json.dumps(t2, ensure_ascii=False)[:200])]
+    return row("4.2", "按温度取材料（分析设置里加温度）", checks, [png1, out1["box"]["png"], png2, out2["box"]["png"]])
+
+
+def row_7_11():
+    """疲劳：方杆 100×10×10（三个对称面约束，应力均匀）端部 ±30 kN 对称循环、要求 10⁶ 次、表面 0.9、尺寸 0.85 →
+    寿命对“应力 + S-N”手算（0.1 %）、寿命云图；表面系数不填 → 面板不让应用（追问，不给缺省）"""
+    from analysis import fatigue as FM
+    from analysis.common import materials
+
+    doc = new_doc("r711")
+    bar = box(doc, "Bar", 100, 10, 10)
+    an = analysis(doc)
+    displacement(doc, an, [(bar, plane_at(bar, 0, 0))], x=0)
+    displacement(doc, an, [(bar, plane_at(bar, 1, 0))], y=0)
+    displacement(doc, an, [(bar, plane_at(bar, 2, 0))], z=0)
+    force(doc, an, [(bar, plane_at(bar, 0, 100))], 30000, (1, 0, 0))
+    fat = {"loading": "fully_reversed", "from": "", "cycles_required": "1000000", "surface_factor": "", "size_factor": "0.85"}
+    refused = ""
+    try:
+        setup_panel(an, {"Bar": "45-QT"}, ["static|"], mesh_size=5, fatigue=fat)
+    except RuntimeError as exc:
+        refused = str(exc)
+    pngs = [setup_panel(an, {"Bar": "45-QT"}, ["static|"], mesh_size=5, fatigue={**fat, "surface_factor": "0.9"})]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    fa = (out["result"] or {}).get("data", {}).get("fatigue") or {}
+    w = fa.get("worst") or {}
+    m = materials.get("45-QT")
+    pipe = [o for o in doc.Objects if o.TypeId == "Fem::FemPostPipeline" and o.Name.endswith("_Fatigue")]
+    png = None
+    if pipe:
+        import FreeCADGui
+
+        for o in doc.Objects:
+            if getattr(o, "ViewObject", None) is not None and o not in pipe:
+                o.ViewObject.Visibility = False
+        pipe[0].ViewObject.Visibility = True
+        pipe[0].ViewObject.DisplayMode = "Surface"
+        from assist.i18n import tr
+
+        pipe[0].ViewObject.Field = tr("疲劳寿命 lg(次)")
+        doc.recompute()
+        v = FreeCADGui.activeDocument().activeView()
+        v.viewIsometric()
+        v.fitAll()
+        png = shot("r711-life")
+        pngs.append(png)
+    ro = result_object(doc, "s1")
+    checks = [check("最危险点应力幅值 = F/A", w.get("sigma_a_mpa"), 300.0, 0.005, "MPa"),
+              check("寿命对 S-N 手算", w.get("life_cycles"),
+                    FM.hand_check(w.get("sigma_a_mpa") or 300.0, 0.0, m, 0.9, 0.85, haibach=True), 0.001, "次"),
+              fact("寿命云图管线", png is not None),
+              fact("结果对象上的疲劳结论", ro is not None and "FapFatigue" in ro.PropertiesList,
+                   getattr(ro, "FapFatigue", "")[:200] if ro else ""),
+              fact("表面系数不填：不让应用、说缺什么", "表面系数" in refused or "surface factor" in refused, refused[:200])]
+    return row("7.11", "疲劳（分析设置里加）：寿命、云图、缺系数时追问", checks, pngs,
+               notes=["细则写 RJ-201 空心轴；改成应力均匀的方杆，手算精确（RJ-201 的危险点在过渡圆角，手算要另取应力集中系数）"])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
-         "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4}
+         "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
+         "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11}
 
 
 def _close_leftovers(mw) -> None:

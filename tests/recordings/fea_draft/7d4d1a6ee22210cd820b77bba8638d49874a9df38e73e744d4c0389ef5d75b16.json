@@ -1,0 +1,71 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7d4d1a6ee22210cd820b77bba8638d49874a9df38e73e744d4c0389ef5d75b16",
+  "response": {
+    "id": "msg_011CiDbezNtYZT5svWhkGfR5",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "fatigue": {
+        "loading": "fully_reversed",
+        "loading_quote": "正反转交替",
+        "per_day": {
+          "quote": "每天 2000 次",
+          "unit": "次",
+          "value": 2000
+        },
+        "size_factor": {
+          "quote": "尺寸系数 0.85",
+          "value": 0.85
+        },
+        "surface_factor": {
+          "quote": "表面系数 0.9",
+          "value": 0.9
+        },
+        "years": {
+          "quote": "10 年",
+          "unit": "年",
+          "value": 10
+        }
+      },
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "60 N·m",
+            "unit": "N·m",
+            "value": 60
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 60 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "加扭矩 60 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 output shaft torque fatigue",
+      "questions": []
+    }
+  }
+}

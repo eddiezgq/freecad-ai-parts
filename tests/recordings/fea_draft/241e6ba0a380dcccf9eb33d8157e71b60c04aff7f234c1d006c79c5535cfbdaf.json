@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "241e6ba0a380dcccf9eb33d8157e71b60c04aff7f234c1d006c79c5535cfbdaf",
+  "response": {
+    "id": "30492ec7-269d-42e3-a638-655e58414e5d",
+    "invalid_json": "Expecting value: line 1 column 238 (char 237)：{\"name\": \"ARM-UPPER_static\", \"bodies\": [{\"part\": 1, \"material\": \"6061-T6\", \"material_quote\": \"6061-T6\"}], \"items\": [{\"type\": \"fixed\", \"part\": 1, \"features\": [\"F6\"], \"quote\": \"肩部 Ø138 减速器座固定\"}, {\"type\": \"gravity\", \"part\": 1, \"direction\": -y, \"direction_quote\": \"重力竖直向下\", \"case\": \"G\", \"quote\": \"自重（重力竖直向下）\"}, {\"type\": \"torque\", \"part\": 1, \"features\": [\"F4\"], \"magnitude\": {\"value\": 46.4, \"unit\": \"N·m\", \"quote\": \"扭矩 46.4 N·m\"}, \"case\": \"W\", \"quote\": \"工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m\"}, {\"type\": \"static\", \"quote\": \"按 1.35 × 自重 + 1.5 × 工作 组合校核\"}], \"load_cases\": [{\"id\": \"G\", \"name\": \"自重\", \"kind\": \"dead\", \"quote\": \"分两个工况：自重（重力竖直向下）\"}, {\"id\": \"W\", \"name\": \"工作载荷\", \"kind\": \"operating\", \"quote\": \"工作载荷是肘部 Ø107 减速器座上的扭矩 46.4 N·m\"}], \"combinations\": [{\"id\": \"C1\", \"name\": \"1.35G + 1.5W\", \"factors\": [{\"case\": \"G\", \"value\": 1.35}, {\"case\": \"W\", \"value\": 1.5}], \"quote\": \"按 1.35 × 自重 + 1.5 × 工作 组合校核\"}], \"questions\": [\"“重力竖直向下”按零件坐标取为 -y（与零件包围盒中 y 为竖直方向一致），请确认竖直方向是否为零件坐标 y 轴。\", \"扭矩作用在 Ø107 减速器座（F4 孔/座）上，但扭矩的转向/正负（绕轴线 +y 还是 -y）原话未说明，请确认。\", \"Ø138 减速器座固定：所选 F6（Ø138 孔/座）整体固支，是否合理；还是只固定 F7/F13 等端面？\", \"重力（自重）按体积密度由材料 6061-T6 自动施加即可，是否需要用原话中未给出的重力加速度值？\", \"是否还需要计算模态/固有频率？原话未提，本算例只做静力组合校核。\"]}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

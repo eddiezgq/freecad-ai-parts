@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "c6189788c65d946f5e18bf3b072c2cd0adc3a53097176ca285af40fce1ae3c50",
+  "response": {
+    "id": "ba3321f5-1ede-4f22-8ebb-c2bd923ac13c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+z",
+          "direction_quote": "方向朝外",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "Ø45 凸台的 +z 端面上受 2 kN 的力，方向朝外",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "受 2 kN 的力，方向朝外",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80 end cap axial pull",
+      "questions": [
+        "“方向朝外”我按 +z 端面的外法向取 +z（拉离端盖），请确认。",
+        "原话未明确要求做哪种分析，我按静力（static）起草；若需要模态等其他分析请说明。"
+      ]
+    }
+  }
+}

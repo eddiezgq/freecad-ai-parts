@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a50c2b36a9c298316a16c4e5d7903983d3ccd7a59f03175b2c812a11820f66bc",
+  "response": {
+    "id": "09786d43-17c7-42af-b9c2-33ab8fd0345f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6 铝",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 5 mm",
+            "unit": "mm",
+            "value": 5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边都简支",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.01 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "plate400_simply_supported_pressure",
+      "questions": [
+        "压力 0.01 MPa 加在中面壳面 F1 上，但原话没说明压向哪一侧（沿 -z 还是 +z 压入板面）；请确认施加方向，例如按法向 +z 面的负压（即 -z 方向）施加。"
+      ]
+    }
+  }
+}

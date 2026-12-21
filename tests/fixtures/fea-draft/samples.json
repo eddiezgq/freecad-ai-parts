@@ -2936,6 +2936,427 @@
      ]
     ]
    }
+  },
+  {
+   "id": "S78-JT-bolts-torque",
+   "holdout": "fea-draft/6",
+   "statement": "关节端盖 JT-CAP 和壳体 JT-HSG 都是 6061-T6。壳体 -z 端面固定；端盖用 4 颗 M8、10.9 级螺栓拧在壳体的 4 个螺纹孔里，拧紧力矩 25 N·m，扭矩系数 0.2；端盖 -z 面和壳体 +z 面绑定。端盖 +z 面上受 3 kN 的力，方向 +z。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/JT-CAP.step",
+    "tests/fixtures/fea-draft/parts/JT-HSG.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b2",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "value": 3000,
+      "direction": "+z"
+     },
+     {
+      "type": "bonded",
+      "body": "b1",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       7
+      ],
+      "value": 25
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       9
+      ],
+      "value": 25
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       10
+      ],
+      "value": 25
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       11
+      ],
+      "value": 25
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S79-JT-bolts-no-K",
+   "holdout": "fea-draft/6",
+   "statement": "JT-CAP 端盖、JT-HSG 壳体，材料都是 6061-T6。壳体 -z 端面固定，端盖用 4 颗 M8 的 12.9 级螺栓固定在壳体上，拧紧力矩 30 N·m，端盖底面与壳体顶面绑定。端盖 +z 面受 2 kN 的力，方向 +z。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/JT-CAP.step",
+    "tests/fixtures/fea-draft/parts/JT-HSG.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b2",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "value": 2000,
+      "direction": "+z"
+     },
+     {
+      "type": "bonded",
+      "body": "b1",
+      "faces": [
+       5
+      ]
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": [
+     [
+      "扭矩系数",
+      "K"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S80-SH30-face-temperature",
+   "holdout": "fea-draft/6",
+   "statement": "电机轴 SH-30，45 钢调质。-z 端面固定，+z 端面接电机，温度 90 ℃；-z 端面 20 ℃。Ø25 轴段上加扭矩 40 N·m。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       7
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 40
+     },
+     {
+      "type": "face_temperature",
+      "body": "b1",
+      "faces": [
+       6
+      ],
+      "value": 90
+     },
+     {
+      "type": "face_temperature",
+      "body": "b1",
+      "faces": [
+       7
+      ],
+      "value": 20
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S81-SH30-fatigue",
+   "holdout": "fea-draft/6",
+   "statement": "关节输出轴 SH-30，45 钢调质。-z 端面固定，Ø25 轴段上加扭矩 60 N·m，正反转交替，每天 2000 次、要用 10 年。表面系数 0.9，尺寸系数 0.85。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       7
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 60
+     }
+    ],
+    "fatigue": {
+     "loading": "fully_reversed",
+     "cycles_required": 7300000.0,
+     "surface_factor": 0.9,
+     "size_factor": 0.85
+    },
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S82-SH30-fatigue-no-factors",
+   "holdout": "fea-draft/6",
+   "statement": "轴 SH-30，40Cr 调质。-z 端面固定，Ø25 轴段上加扭矩 50 N·m，电机启停，要求 100 万次。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       7
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 50
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": [
+     [
+      "表面系数",
+      "surface"
+     ],
+     [
+      "尺寸系数",
+      "size"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S83-JT-bolts-preload-en",
+   "holdout": "fea-draft/6",
+   "statement": "Joint cap JT-CAP and housing JT-HSG, both 7075-T6. Fix the -z face of the housing. The cap is clamped to the housing by 4 M8 class 8.8 bolts in the four tapped holes, preload 12 kN each; bond the cap's -z face to the housing's +z face. Apply a 5 kN force on the cap's +z face, direction +z.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/JT-CAP.step",
+    "tests/fixtures/fea-draft/parts/JT-HSG.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b2",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "force",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "value": 5000,
+      "direction": "+z"
+     },
+     {
+      "type": "bonded",
+      "body": "b1",
+      "faces": [
+       5
+      ]
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       7
+      ],
+      "value": 12000
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       9
+      ],
+      "value": 12000
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       10
+      ],
+      "value": 12000
+     },
+     {
+      "type": "bolt",
+      "body": "b1",
+      "faces": [
+       3
+      ],
+      "thread_faces": [
+       11
+      ],
+      "value": 12000
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S84-SH30-fatigue-pulsating",
+   "holdout": "fea-draft/6",
+   "statement": "轴 SH-30，42CrMo 调质。-z 端面固定，Ø25 轴段上加扭矩 80 N·m，从零到最大反复加载，要求 200 万次；表面系数 0.8、尺寸系数 0.9。",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       7
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 80
+     }
+    ],
+    "fatigue": {
+     "loading": "pulsating",
+     "cycles_required": 2000000.0,
+     "surface_factor": 0.8,
+     "size_factor": 0.9
+    },
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
+  },
+  {
+   "id": "S85-SH30-temperature-en",
+   "holdout": "fea-draft/6",
+   "statement": "Shaft SH-30, 45 steel quenched and tempered. Fix the -z end face. The +z end face sits against the motor at 80 °C and the -z end face is at 25 °C. Apply a torque of 20 N·m on the Ø25 segment.",
+   "parts": [
+    "tests/fixtures/fea-draft/parts/SH-30.step"
+   ],
+   "answer": {
+    "items": [
+     {
+      "type": "fixed",
+      "body": "b1",
+      "faces": [
+       7
+      ]
+     },
+     {
+      "type": "torque",
+      "body": "b1",
+      "faces": [
+       1
+      ],
+      "value": 20
+     },
+     {
+      "type": "face_temperature",
+      "body": "b1",
+      "faces": [
+       6
+      ],
+      "value": 80
+     },
+     {
+      "type": "face_temperature",
+      "body": "b1",
+      "faces": [
+       7
+      ],
+      "value": 25
+     }
+    ],
+    "steps": [
+     "static"
+    ],
+    "questions": []
+   }
   }
  ]
 }

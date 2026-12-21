@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "23e964f13e61235b6a671bdf41706a843371a0c9ff44caaa552be81aa4e5a72e",
+  "response": {
+    "id": "aa25d6a4-92f8-4d76-8aa4-e452f4cd0ac5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "均布压力 20 MPa",
+            "unit": "MPa",
+            "value": 20
+          },
+          "part": 1,
+          "quote": "+z 端面受均布压力 20 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "内压 5 MPa",
+            "unit": "MPa",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø30 内孔受内压 5 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "SH-HOLLOW",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW-static",
+      "questions": [
+        "原话只写了零件名 SH-HOLLOW，未说明要做静力分析；我按默认把它当作静力分析步（static），请确认是否只做静力分析，或另需模态等分析？",
+        "内压 5 MPa 是否只作用在 Ø30 内孔 F2 的整个内圆柱面上？孔面 F2（Ø30）与 6200 轴承、SGM7J-01A 凸止口 Ø30 相符，是否要另外考虑配合件的径向载荷？原话未提及，暂未加。"
+      ]
+    }
+  }
+}
