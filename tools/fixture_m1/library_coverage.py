@@ -2,7 +2,7 @@
 - 覆盖矩阵：行是方案族（定位方式），列是元件族（element_kind）；格记语料里用这个方案族的零件用了这族几件、几个零件用到；
   另记库里这族有几种目录件规格、语料里生成了几种自研件。
 - 补库清单：各零件报出的“库里没有、缺参数、要做、够不着”按缺口类归并，每类写影响了哪些零件、补件建议（目录件 / 自研族 /
-  不是库的事），沿用 ADR-0218 补件决策的分法。
+  不是库的事），沿用 ADR-0218 补件决策的分法；厂商目录系列总表（data/catalog_index/，S7）里能补这类缺口的系列、页码一并列出。
     PYTHONPATH=. python3 -m tools.fixture_m1.library_coverage   → examples/fixtures/auto/library_coverage.json
 只汇总、不判任何东西。
 """
@@ -12,6 +12,8 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from ingest import catalog_index as CI
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTO = ROOT / "examples/fixtures/auto"
@@ -122,6 +124,9 @@ def main() -> None:
     gap_list = [{"gap": n, "family": g["family"], "parts": sorted(g["parts"]), "count": len(g["parts"]),
                  "suggestion": g["suggestion"], "examples": g["examples"]}
                 for n, g in sorted(gaps.items(), key=lambda kv: (order[kv[0]], -len(kv[1]["parts"])))]
+    entries, lib = CI.load(), CI.in_library()
+    for g in gap_list:
+        g["catalog"] = CI.for_gap(g["gap"], entries, lib)
     out = {"format": "fixture-library-coverage/1", "library": LIB,
            "note": "ADR-0260 S6b：覆盖矩阵（方案族 × 元件族）和补库清单，从语料结果汇出；有限元、示意值说明不算缺口",
            "matrix": matrix, "families": families, "gaps": gap_list}
@@ -131,7 +136,7 @@ def main() -> None:
     for f in families:
         print(f)
     for g in gap_list:
-        print(g["count"], g["gap"], "→", g["suggestion"][:60])
+        print(g["count"], g["gap"], "→", g["suggestion"][:60], "；目录里：", [c["series"] for c in g["catalog"]["candidates"]])
 
 
 if __name__ == "__main__":

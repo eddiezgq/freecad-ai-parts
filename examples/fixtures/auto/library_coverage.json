@@ -186,7 +186,321 @@
    "examples": [
     "nist_ftc_07：压紧 F86：压紧点落不到区域里（够到的 0 个，要 2 个）；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normeleme",
     "nist_ftc_10：F5：压紧 F210：压紧面高 41 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-norme"
-   ]
+   ],
+   "catalog": {
+    "candidates": [
+     {
+      "vendor": "norelem",
+      "series": "04515",
+      "page": 536,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，凸轮",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "中心螺钉直接拧进底板，有 M12 规格；推压面低，中间有让位缺口"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04524",
+      "page": 543,
+      "element_kind": "wedge_clamp",
+      "name_zh": "楔形夹紧件，光面或齿面",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "向两边同时推，成排装夹用，有 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04525",
+      "page": 545,
+      "element_kind": "wedge_clamp",
+      "name_zh": "楔形夹紧件，齿面",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "向两边同时推，螺纹孔、T 形槽两种，有 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04480",
+      "page": 530,
+      "element_kind": "side_clamp",
+      "name_zh": "扁平侧压器",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "tightening_torque"
+      ],
+      "note_zh": "带长槽和定心套，大规格可用 M16 螺钉装；力是保持力，拧紧力矩没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04509",
+      "page": 534,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "tightening_torque"
+      ],
+      "note_zh": "带长槽和定心套，大规格可用 M16 螺钉装；推压面高；拧紧力矩没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04522",
+      "page": 541,
+      "element_kind": "wedge_clamp",
+      "name_zh": "楔形夹紧件",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "release_position"
+      ],
+      "note_zh": "向两边同时推，成排装夹用，有 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04530",
+      "page": 549,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "两个长槽中心距 50，M12、M16 都能装，正对 50 孔距；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04575",
+      "page": 557,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "有一档两孔中心距 50、过 M12 螺钉，正对 50 孔距；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04460",
+      "page": 524,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 4,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_height",
+       "press_face_width",
+       "release_position"
+      ],
+      "note_zh": "库里已录 M12、M16 四件，推压面没标，侧推用不上"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04461",
+      "page": 525,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，带支承",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_height",
+       "press_face_width",
+       "release_position"
+      ],
+      "note_zh": "推压面同 04460，多一个支承座"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04562",
+      "page": 551,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_width",
+       "stroke",
+       "release_position"
+      ],
+      "note_zh": "两个长槽中心距 50；推力压头另配，行程没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04472",
+      "page": 529,
+      "element_kind": "side_clamp",
+      "name_zh": "T 形槽侧压器，凸轮",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [],
+      "note_zh": "很扁，推压面很低；两孔间距不是 50，要转接板"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04579",
+      "page": 559,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [],
+      "note_zh": "两孔间距不是 50，要转接板"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04485",
+      "page": 531,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，带支承钉",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "带可调支承；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04516",
+      "page": 537,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，手柄",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [
+       "tightening_torque"
+      ],
+      "note_zh": "手柄快夹，螺钉 M6、M10，上 M12 孔板要转接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04518",
+      "page": 538,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，手柄",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [
+       "tightening_torque"
+      ],
+      "note_zh": "手柄快夹，螺钉 M6、M10，上 M12 孔板要转接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04567",
+      "page": 553,
+      "element_kind": "wedge_clamp",
+      "name_zh": "楔形夹紧件",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "向两边同时推，最大 M8，上 M12 孔板要转接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04578",
+      "page": 558,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "两块钳口，两孔间距不是 50，要转接板；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04500",
+      "page": 532,
+      "element_kind": "side_clamp",
+      "name_zh": "重型侧压器",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [
+       "tightening_torque"
+      ],
+      "note_zh": "重型，U 形开口按 T 形槽螺栓标的"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04469",
+      "page": 527,
+      "element_kind": "side_clamp",
+      "name_zh": "T 形槽侧压器",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [
+       "press_face_height",
+       "stroke",
+       "release_position"
+      ],
+      "note_zh": "装机床 T 形槽"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04520",
+      "page": 539,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，手柄",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [
+       "press_face_height",
+       "press_face_width",
+       "tightening_torque"
+      ],
+      "note_zh": "手柄快夹，按 T 形槽标；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04462",
+      "page": 526,
+      "element_kind": "side_clamp",
+      "name_zh": "T 形槽侧压器",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [
+       "press_face_height",
+       "press_face_width",
+       "stroke",
+       "release_position"
+      ],
+      "note_zh": "装机床 T 形槽"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04470",
+      "page": 528,
+      "element_kind": "side_clamp",
+      "name_zh": "T 形槽侧压器",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [
+       "press_face_height",
+       "press_face_width",
+       "release_position",
+       "tightening_torque"
+      ],
+      "note_zh": "装机床 T 形槽，低矮件用"
+     }
+    ],
+    "not_checked": [
+     "04523",
+     "04526",
+     "04527"
+    ]
+   }
   },
   {
    "gap": "拧紧力矩工况只有文字",
@@ -205,7 +519,11 @@
    "examples": [
     "nist_ctc_03：F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
     "nist_ftc_06：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "压板太高，螺钉、螺柱不够长",
@@ -219,7 +537,69 @@
    "examples": [
     "nist_ctc_01：压紧 F67：库存压板够不着，自研压板族也生成不了：夹持长度 g = z + t = 200 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 210.8（R5），生成不了",
     "nist_ctc_05：压紧 F131：库存压板够不着，自研压板族也生成不了：库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 492.6 mm 下 5 mm 以内，台阶 477.6 mm 超过板厚上限 40（R3、R6），生成不了"
-   ]
+   ],
+   "catalog": {
+    "candidates": [
+     {
+      "vendor": "norelem",
+      "series": "07020",
+      "page": 1015,
+      "element_kind": "clamping_screw",
+      "name_zh": "双头螺柱",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "双头螺柱，M12 不长"
+     },
+     {
+      "vendor": "norelem",
+      "series": "07030",
+      "page": 1016,
+      "element_kind": "clamping_screw",
+      "name_zh": "双头螺柱（DIN 6379）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "双头螺柱，M16 的长度比现用的 M12 长得多"
+     },
+     {
+      "vendor": "norelem",
+      "series": "07640",
+      "page": 1154,
+      "element_kind": "other",
+      "name_zh": "螺杆（DIN 976-1）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "整米螺杆，按需要的长度裁"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04204",
+      "page": 444,
+      "element_kind": "adjustable_support",
+      "name_zh": "压板组件的可调后支承",
+      "in_library": 0,
+      "mounting": "on_other_element",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "装在压板后端，加高压板用"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04200",
+      "page": 440,
+      "element_kind": "clamp_strap",
+      "name_zh": "紧凑压板模块",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [],
+      "note_zh": "带底座的整套压板，压紧高度大，按 T 形槽"
+     }
+    ],
+    "not_checked": []
+   }
   },
   {
    "gap": "库存压板够不着",
@@ -242,7 +622,111 @@
    "examples": [
     "nist_ctc_01：压紧 F67：库存压板够不着，自研压板族也生成不了：夹持长度 g = z + t = 200 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 210.8（R5），生成不了",
     "nist_ctc_03：压紧 F7：库存压板够不着，按自研压板族生成 11-98a0d279c5（要做，2 件；后端 等高支承 rb-m12-150x50x70-bc17552dce（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（"
-   ]
+   ],
+   "catalog": {
+    "candidates": [
+     {
+      "vendor": "norelem",
+      "series": "04088",
+      "page": 427,
+      "element_kind": "clamp_strap",
+      "name_zh": "鹅颈压板，窄型",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "鹅颈压板，能压低台阶"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04190",
+      "page": 436,
+      "element_kind": "clamp_strap",
+      "name_zh": "双面压板",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "中间一颗螺钉压两边"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04203",
+      "page": 443,
+      "element_kind": "clamp_strap",
+      "name_zh": "压板组件",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "整套压板，有双头螺柱型，可拧进螺纹孔"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04378",
+      "page": 487,
+      "element_kind": "spacer",
+      "name_zh": "加高柱",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "加高柱，两头 M12、M16，把钩形压板抬高"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04204",
+      "page": 444,
+      "element_kind": "adjustable_support",
+      "name_zh": "压板组件的可调后支承",
+      "in_library": 0,
+      "mounting": "on_other_element",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "装在压板后端，加高压板用"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04192",
+      "page": 438,
+      "element_kind": "clamp_strap",
+      "name_zh": "压板组件",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [],
+      "note_zh": "带后支承的整套压板，螺栓按 T 形槽"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04200",
+      "page": 440,
+      "element_kind": "clamp_strap",
+      "name_zh": "紧凑压板模块",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [],
+      "note_zh": "带底座的整套压板，压紧高度大，按 T 形槽"
+     }
+    ],
+    "not_checked": [
+     "04010",
+     "04030",
+     "04050",
+     "04070",
+     "04080",
+     "04081",
+     "04090",
+     "04100",
+     "04110",
+     "04130",
+     "04131",
+     "04140",
+     "04150",
+     "04170",
+     "04185",
+     "04191",
+     "04193",
+     "04205",
+     "04210"
+    ]
+   }
   },
   {
    "gap": "支承高度叠不出来",
@@ -264,7 +748,281 @@
    "examples": [
     "nist_ctc_01：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做",
     "nist_ctc_03：库里的支承落不到支承点上（L1.2：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20）；L1.3：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20））：支承全部改成定位板上的支承垫（要做）"
-   ]
+   ],
+   "catalog": {
+    "candidates": [
+     {
+      "vendor": "norelem",
+      "series": "02150",
+      "page": 141,
+      "element_kind": "adjustable_support",
+      "name_zh": "带锁紧螺母的可调支承",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "可调，带锁紧螺母，有 M12、M16"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02333",
+      "page": 152,
+      "element_kind": "adjustable_support",
+      "name_zh": "可调工件支承",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "弹簧顶起后锁紧，有 M12，承载小"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02335",
+      "page": 154,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承缸（圆柱形）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "弹簧顶起后锁紧，底部螺钉有 M12、M16，适合做辅助支承"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02360",
+      "page": 156,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承（长槽座）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "扁平，伸到工件下面，大规格长槽过 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02380",
+      "page": 157,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承（长槽座、夹紧手柄）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "扁平，伸到工件下面，长槽过 M12、M16"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02030",
+      "page": 126,
+      "element_kind": "rest_pad",
+      "name_zh": "带螺纹柱的支脚（DIN 6320）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "定高支脚，有 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02035",
+      "page": 126,
+      "element_kind": "spacer",
+      "name_zh": "加长件（六角，内外螺纹）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "两头 M12、M16 的加长件，能拧进孔板往上接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02334",
+      "page": 153,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "height_range"
+      ],
+      "note_zh": "弹簧顶起后锁紧，有过 M12 螺钉的规格；图和表的字母对不上，高度录入前要问厂商"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02385",
+      "page": 158,
+      "element_kind": "adjustable_support",
+      "name_zh": "顶起螺钉",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "拧进孔板的可调顶座，M12、M16，高度段连着"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02390",
+      "page": 160,
+      "element_kind": "support_block",
+      "name_zh": "定高支承柱，安装孔偏心",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "定高支承，端面磨过，螺钉从中间偏心孔拧进底板；M12 从矮到高一整套，转一下能让开螺孔位置"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02155",
+      "page": 143,
+      "element_kind": "adjustable_support",
+      "name_zh": "顶起螺钉",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "height_range",
+       "load_capacity"
+      ],
+      "note_zh": "顶上带螺孔，可换支承头，有 M12、M16；可调范围没直接标"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02330",
+      "page": 151,
+      "element_kind": "adjustable_support",
+      "name_zh": "圆柱形支承元件",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [],
+      "note_zh": "弹簧顶起后锁紧，安装孔 7 mm，要转接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02340",
+      "page": 155,
+      "element_kind": "adjustable_support",
+      "name_zh": "支承元件",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [],
+      "note_zh": "凸轮顶起后锁紧，两个 M6 孔或 T 形槽"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02350",
+      "page": 156,
+      "element_kind": "adjustable_support",
+      "name_zh": "矩形支承元件",
+      "in_library": 0,
+      "mounting": "needs_adapter",
+      "missing": [],
+      "note_zh": "楔形顶起，四个 7 mm 孔，要转接"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02130",
+      "page": 141,
+      "element_kind": "rest_pad",
+      "name_zh": "支承柱",
+      "in_library": 0,
+      "mounting": "press_fit",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "压入式定高支承"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02170",
+      "page": 145,
+      "element_kind": "adjustable_support",
+      "name_zh": "螺旋支承，平顶，钢",
+      "in_library": 0,
+      "mounting": "unknown",
+      "missing": [],
+      "note_zh": "直接放在台面上，没有固定孔"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02171",
+      "page": 145,
+      "element_kind": "adjustable_support",
+      "name_zh": "螺旋支承，平顶，不锈钢",
+      "in_library": 0,
+      "mounting": "unknown",
+      "missing": [],
+      "note_zh": "直接放在台面上，不锈钢"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02320",
+      "page": 151,
+      "element_kind": "adjustable_support",
+      "name_zh": "楔形可调支承",
+      "in_library": 0,
+      "mounting": "unknown",
+      "missing": [],
+      "note_zh": "楔形微调，直接放在台面上"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02270",
+      "page": 150,
+      "element_kind": "support_block",
+      "name_zh": "阶梯垫块",
+      "in_library": 0,
+      "mounting": "unknown",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "阶梯垫块，高度按齿一格一格变，没有固定孔"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02190",
+      "page": 147,
+      "element_kind": "adjustable_support",
+      "name_zh": "带锁紧螺母的千斤顶",
+      "in_library": 0,
+      "mounting": "t_slot",
+      "missing": [],
+      "note_zh": "底脚开口按 T 形槽螺栓"
+     }
+    ],
+    "not_checked": [
+     "02000",
+     "02001",
+     "02002",
+     "02003",
+     "02004",
+     "02005",
+     "02006",
+     "02007",
+     "02008",
+     "02009",
+     "02010",
+     "02010-01",
+     "02027",
+     "02028",
+     "02029",
+     "02037",
+     "02040",
+     "02041",
+     "02050",
+     "02070",
+     "02080",
+     "02081",
+     "02090",
+     "02110",
+     "02153",
+     "02180",
+     "02182",
+     "02310",
+     "02388",
+     "03200",
+     "03212"
+    ]
+   }
   },
   {
    "gap": "支承放不到螺孔正下方",
@@ -276,7 +1034,47 @@
    "suggestion": "目录件：补底面带螺孔、能偏置安装的支承或转接板",
    "examples": [
     "wqls_u：库里的支承放不到螺孔正下方（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位支承板上的支承垫"
-   ]
+   ],
+   "catalog": {
+    "candidates": [
+     {
+      "vendor": "norelem",
+      "series": "02360",
+      "page": 156,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承（长槽座）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "扁平，伸到工件下面，大规格长槽过 M12"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02380",
+      "page": 157,
+      "element_kind": "adjustable_support",
+      "name_zh": "工件支承（长槽座、夹紧手柄）",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "扁平，伸到工件下面，长槽过 M12、M16"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02390",
+      "page": 160,
+      "element_kind": "support_block",
+      "name_zh": "定高支承柱，安装孔偏心",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "load_capacity"
+      ],
+      "note_zh": "定高支承，端面磨过，螺钉从中间偏心孔拧进底板；M12 从矮到高一整套，转一下能让开螺孔位置"
+     }
+    ],
+    "not_checked": []
+   }
   },
   {
    "gap": "定位点落不到孔网上",
@@ -291,7 +1089,11 @@
    "examples": [
     "nist_ctc_04：定位销 L2（pin1）要对上一个与主基准面垂直的孔",
     "wq_gr203：底面 F1512 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "拉紧件夹紧力没数",
@@ -303,7 +1105,11 @@
    "suggestion": "目录件：选定拉缸型号（带额定拉力的目录系列）",
    "examples": [
     "wqls_u：F3：数据不全，判不了：缺 拉紧 F651 的夹紧力、拉紧 F664 的夹紧力（要带出处）"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "主基准下面还有零件",
@@ -315,7 +1121,11 @@
    "suggestion": "不是库的事：引擎这一版不拼（要把定位抬高，待做）",
    "examples": [
     "nist_ctc_02：主基准面不是零件最低的面（零件还有 40.000 mm 在它下面），一面两销这一版不拼"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "拼不出",
@@ -333,7 +1143,11 @@
    "examples": [
     "nist_ctc_03：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种",
     "nist_ftc_06：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "刀具扫掠没查",
@@ -364,7 +1178,11 @@
    "examples": [
     "nist_ctc_01：F4：刀具扫掠区没查：要接问渠CAM 的刀路（第 6 步）",
     "nist_ctc_02：按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   },
   {
    "gap": "工况缺数",
@@ -381,7 +1199,11 @@
    "examples": [
     "nist_ctc_02：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）",
     "nist_ctc_04：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
-   ]
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
   }
  ]
 }

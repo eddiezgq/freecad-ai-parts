@@ -1,9 +1,10 @@
 """AI 给补库清单出补件建议（ADR-0260 S6c 第 3 件）：补库清单（examples/fixtures/auto/library_coverage.json）里每一类
 元件库的缺口，AI 从程序列出的选项里挑——库里已有的目录系列（诺瑞勒 2022 目录，条款已核）补规格、按某个自研元件族生成、
-或“目录里另找系列”（交人查目录，AI 不许自己报型号）——写理由和要补什么。
+“目录里有、库里没录”的系列（厂商目录系列总表 data/catalog_index/，S7）、
+或“目录里另找系列”（总表里也没有合适的，交人查；AI 不许自己报型号）——写理由和要补什么。
 
-程序核对（纯函数）：选的选项要在列表里、元件种类要对得上这类缺口；“要补什么”里不许出现缺口原文里没有的数字
-（型号、尺寸一律不许 AI 编）。核不过整篇改一次。AI 的建议只是提议：录入照旧对照目录原页逐行核、来源 terms_checked 才入库。
+程序核对（纯函数）：选的选项要在列表里、元件种类要对得上这类缺口；“要补什么”里不许出现缺口原文和所选选项
+里都没有的数字（型号、尺寸一律不许 AI 编）。核不过整篇改一次。AI 的建议只是提议：录入照旧对照目录原页逐行核、来源 terms_checked 才入库。
 
 模型走现有网关（assist/llm.py）：国内部署用已备案模型（DeepSeek），国外用 Claude。测试只回放录制；真实运行用手动工作流
 fixture-ai-eval.yml（task = supply），录制推到新分支。
@@ -21,7 +22,9 @@ from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
-PROMPT_VERSION = "fixture-supply/1"
+from ingest import catalog_index as CI
+
+PROMPT_VERSION = "fixture-supply/2"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 ROOT = Path(__file__).resolve().parents[1]
 COVERAGE = ROOT / "examples" / "fixtures" / "auto" / "library_coverage.json"
@@ -32,14 +35,14 @@ KIND = {"clamp_strap": "压板", "rest_pad": "支承钉", "support_block": "支�
         "adjustable_support": "可调支承", "hydraulic_pull_clamp": "液压拉缸", "stud": "螺柱、螺钉"}
 GAP_KINDS = {"侧推件不能用": {"side_clamp", "stop"}, "拧紧力矩工况只有文字": {"clamp_strap", "stud"},
              "压板太高，螺钉、螺柱不够长": {"stud", "clamp_strap"}, "库存压板够不着": {"clamp_strap"},
-             "支承高度叠不出来": {"support_block", "rest_pad", "adjustable_support"}, "支承放不到螺孔正下方": {"support_block", "rest_pad"},
+             "支承高度叠不出来": {"support_block", "rest_pad", "adjustable_support"}, "支承放不到螺孔正下方": {"support_block", "rest_pad", "adjustable_support"},
              "定位点落不到孔网上": {"locating_plate", "locating_pin_round", "locating_pin_diamond"},
              "拉紧件夹紧力没数": {"hydraulic_pull_clamp"}, "拼不出": set(KIND)}
 SKIP = re.compile(r"不是库的事|没归上类")
 
 SYSTEM = ("你是夹具元件库的管理员。给你补库清单里的一类缺口（哪些零件、原话），和一张补件选项表（库里已有的目录系列、"
-          "能按公式生成的自研元件族、“目录里另找系列”交人查）。请挑一到两个选项，写理由和要补什么。规则：只能挑表里的选项 id；"
-          "不许自己报型号、尺寸或任何缺口原话里没有的数字；拿不准就选“目录里另找系列”并说清要找什么样的元件。")
+          "目录里有但库里没录的系列、能按公式生成的自研元件族、“目录里另找系列”交人查）。请挑一到两个选项，写理由和要补什么。目录里有现成、能直接装上孔系底板、参数标得全的，优先于自研；规则：只能挑表里的选项 id；"
+          "不许自己报型号、尺寸或任何缺口原话和所选选项里没有的数字；都不合适才选“目录里另找系列”并说清要找什么样的元件。")
 TOOL = {"name": "propose_supply", "description": "提交这一类缺口的补件建议",
         "input_schema": {"type": "object", "properties": {
             "choices": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2, "description": "选项 id"},
@@ -76,6 +79,18 @@ def options(rc: Mapping | None = None) -> list[dict]:
     return out
 
 
+def for_gap(gap: Mapping, opts: list[dict]) -> list[dict]:
+    """这类缺口的选项表：通用选项加上总表里能补它、库里没录的系列（种类归到这类缺口要的元件里，同种类优先）"""
+    kinds = GAP_KINDS.get(gap["gap"], set(KIND))
+    alias = {"wedge_clamp": "side_clamp", "spacer": "support_block" if "support_block" in kinds else "clamp_strap"}
+    out = list(opts)
+    for c in (gap.get("catalog") or {}).get("candidates", []):
+        if not c["in_library"]:
+            k = alias.get(c["element_kind"], c["element_kind"])
+            out.append({"id": f"index:{c['series']}", "kind": k if k in kinds else min(kinds), "text": CI.describe(c)})
+    return out
+
+
 def request(gap: Mapping, opts: list[dict], history: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
     ex = "\n".join(f"- {e}" for e in gap.get("examples", []))
     table = "\n".join(f"- {o['id']}：{o['text']}" for o in opts)
@@ -97,15 +112,16 @@ def verify(tool_input: Mapping, gap: Mapping, opts: list[dict]) -> list[str]:
             bad.append(f"选项 {c} 是{KIND[by[c]['kind']]}，与这类缺口要的元件（{'、'.join(KIND[k] for k in sorted(kinds))}）对不上")
     if not (tool_input or {}).get("choices"):
         bad.append("没有挑选项")
-    src = " ".join(gap.get("examples", [])) + gap.get("gap", "")
+    src = " ".join([*gap.get("examples", []), gap.get("gap", ""), *(by[c]["text"] for c in (tool_input or {}).get("choices") or [] if c in by)])
     for n in re.findall(r"\d+(?:\.\d+)?", (tool_input or {}).get("what_to_add", "")):
         if not re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.])", src):
-            bad.append(f"“要补什么”里写了缺口原话里没有的数 {n}（型号、尺寸不许编）")
+            bad.append(f"“要补什么”里写了缺口原话和所选选项里都没有的数 {n}（型号、尺寸不许编）")
             break
     return bad
 
 
 def propose(gap: Mapping, client, opts: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
+    opts = for_gap(gap, opts)
     rounds, history = [], []
     for _ in range(2):
         r = client.complete(request(gap, opts, history, model=model))
