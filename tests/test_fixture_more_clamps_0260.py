@@ -56,3 +56,29 @@ def test_corpus_lower_housing_and_plate_pass_after_adding_clamps():
         used = [r for r in v["clamp_rounds"] if not r["note"]]
         assert used[-1]["clamps"] == n
         assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == n
+
+
+def _rail(fid, x0, x1, y0, y1, z=0.0):
+    from engine.workholding.faces import Face
+    pts = ((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))
+    return Face.make(fid, pts[0], (0.0, 0.0, -1.0), pts)
+
+
+def test_coplanar_rails_spread_supports_0260_s5_step9():
+    """两条共面底脚（ADR-0260 S5 第九步）：三个支承点两条底脚都要占到，不挤在面积大的那一条上"""
+    from engine.fixture import realpart as R
+    a, b = _rail("A", 0, 240, 0, 44), _rail("B", 0, 200, 440, 484)
+    pts = R.pick3_coplanar([a, b], 5.0)
+    assert pts is not None and len(pts) == 3
+    ys = [p[1] for p in pts]
+    assert any(y <= 44 for y in ys) and any(y >= 440 for y in ys)
+    assert all(abs(p[2]) < 1e-9 for p in pts)
+
+
+def test_support_home_face_falls_back_to_nearest_0260_s5_step9():
+    """支承点哪块面都没判进时算到离它最近的那块（不一律算到最大那块）"""
+    from engine.fixture import realpins as RP
+    a, b = _rail("A", 0, 240, 0, 44), _rail("B", 0, 200, 440, 484)
+    assert RP._home((100.0, 470.0, 0.0), [a, b]) == "B"
+    assert RP._home((100.0, 484.0 + 1e-7, 0.0), [a, b]) == "B"
+    assert RP._home((10.0, 10.0, 0.0), [a, b]) == "A"

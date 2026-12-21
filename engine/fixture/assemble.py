@@ -399,7 +399,9 @@ class Assembly:
 
 # ---------------------------------------------------------------- 几何
 def _overlap(a: Box, b: Box) -> bool:
-    return all(a.lo[k] < b.hi[k] - OVERLAP and b.lo[k] < a.hi[k] - OVERLAP for k in range(3))
+    al, ah, bl, bh = a.lo, a.hi, b.lo, b.hi                # 展开写（拼装搜索里调几百万次）；与逐轴 all(...) 同一判断
+    return (al[0] < bh[0] - OVERLAP and bl[0] < ah[0] - OVERLAP and al[1] < bh[1] - OVERLAP and bl[1] < ah[1] - OVERLAP
+            and al[2] < bh[2] - OVERLAP and bl[2] < ah[2] - OVERLAP)
 
 
 def _inside_poly(p, poly) -> bool:
@@ -1323,8 +1325,10 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
         if _overlap(col.bbox(), c.bbox()) and _columns_clash(col, c):
             return True
     for a in col.parts:
-        if any(_overlap(x, pb) for x in a.boxes() for pb in (part_boxes.near(x) if isinstance(part_boxes, _Index) else part_boxes)):
-            return True
+        for x in a.boxes():
+            for pb in (part_boxes.near(x) if isinstance(part_boxes, _Index) else part_boxes):
+                if _overlap(x, pb):
+                    return True
         if any(_overlap(x, kb) for x in a.solid() for kb in keep):     # 刀具扫掠区（加工时压臂在压紧位置，不算装卸扫掠区）
             return True
     if col.tip is not None and col.press is not None:
