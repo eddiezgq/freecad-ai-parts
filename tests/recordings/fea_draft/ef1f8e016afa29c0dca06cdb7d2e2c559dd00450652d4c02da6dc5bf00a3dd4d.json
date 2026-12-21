@@ -1,0 +1,68 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "ef1f8e016afa29c0dca06cdb7d2e2c559dd00450652d4c02da6dc5bf00a3dd4d",
+  "response": {
+    "id": "67915c22-e755-4734-974a-1de225e3ed6c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "受力 2 kN",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "立板顶面（z = 70）受力 2 kN，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受力 500 N",
+            "unit": "N",
+            "value": 500
+          },
+          "part": 1,
+          "quote": "立板外侧面（-x 面）受力 500 N，方向 +x",
+          "type": "force"
+        },
+        {
+          "quote": "底面（-z 面）固定，立板顶面（z = 70）受力 2 kN",
+          "type": "static"
+        }
+      ],
+      "name": "ANG-80_static",
+      "questions": [
+        "2 kN 与 500 N 是否同时施加（同一工况）？如分属不同工况，请说明组合方式。"
+      ]
+    }
+  }
+}

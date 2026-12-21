@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "2fb6450a901a9358611164c5e98caf6543f9e0551caf67a165202a2c4d921812",
+  "response": {
+    "id": "msg_011CiDbUyNqC2zq2pePGZgAE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q345",
+          "material_quote": "Q345 steel",
+          "part": 1,
+          "section": {
+            "outer_diameter": {
+              "quote": "outer diameter 48 mm",
+              "unit": "mm",
+              "value": 48
+            },
+            "section_quote": "steel pipe, outer diameter 48 mm, wall 3.5 mm",
+            "shape": "pipe",
+            "wall": {
+              "quote": "wall 3.5 mm",
+              "unit": "mm",
+              "value": 3.5
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "Both bottom nodes (x = 0 and x = 1000) are pinned",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 5 kN acts at the apex node (x = 500, z = 800), direction -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI frame",
+      "questions": []
+    }
+  }
+}

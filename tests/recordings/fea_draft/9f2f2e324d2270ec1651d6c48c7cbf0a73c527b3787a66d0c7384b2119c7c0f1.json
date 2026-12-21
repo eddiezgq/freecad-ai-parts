@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "9f2f2e324d2270ec1651d6c48c7cbf0a73c527b3787a66d0c7384b2119c7c0f1",
+  "response": {
+    "id": "34ae2e05-b2fb-457d-aa4f-ed70b96b7013",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "End cover FLG-80, QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "an internal pressure of 2.5 MPa",
+            "unit": "MPa",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "the Ø25 bore carries an internal pressure of 2.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "carries a pressure of 1.5 MPa",
+            "unit": "MPa",
+            "value": 1.5
+          },
+          "part": 1,
+          "quote": "the +z face of the Ø45 boss carries a pressure of 1.5 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "The -z face is fixed; the Ø25 bore carries an internal pressure of 2.5 MPa, and the +z face of the Ø45 boss carries a pressure of 1.5 MPa.",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_end_cover_pressure",
+      "questions": [
+        "原话没说明做哪种分析；已先按静力分析（static）起草。若还要做模态/固有频率分析，请补充阶数。",
+        "Ø25 孔内压是作用于整个孔壁 F3（孔内表面法向，即径向向外压入材料），还是别有方向？我已按 F3 整个孔壁施加压力起草。",
+        "Ø45 凸台 +z 端面取 F5（z = 30，面积 1100 mm²）。请确认。",
+        "原话 didn't 给材料之外的其他属性，QT500-7 已按材料库 id 选用。"
+      ]
+    }
+  }
+}

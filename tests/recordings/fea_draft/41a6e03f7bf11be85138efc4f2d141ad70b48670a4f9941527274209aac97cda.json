@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "41a6e03f7bf11be85138efc4f2d141ad70b48670a4f9941527274209aac97cda",
+  "response": {
+    "id": "e58ac60f-d0dd-4cd7-9b1e-bb0ebb0ce125",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "section": {
+            "diameter": {
+              "quote": "圆钢，直径 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            "section_quote": "圆钢，直径 30 mm",
+            "shape": "circle"
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "左下节点（x = 0，z = 0）",
+          "type": "pinned"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "右下节点（x = 1000，z = 0）铰支",
+          "type": "pinned"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "-z",
+          "features": [
+            "F6"
+          ],
+          "magnitude": {
+            "quote": "6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "受 6 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "features": [],
+          "part": 1,
+          "quote": "受 6 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "FR-TRI truss",
+      "questions": [
+        "“圆钢，直径 30 mm”按实心圆截面梁（circle，diameter 30 mm）建模，请确认是实心圆钢而非钢管。",
+        "请确认 6 kN 的集中力是施加在顶部节点（顶点 3，x = 500，z = 800）上的单点力，而不是沿某杆件分布的载荷。",
+        "请确认两处铰支均为只约束平动、不约束转动的 pinned；若节点处需要约束面外转动（y 向），请说明。"
+      ]
+    }
+  }
+}

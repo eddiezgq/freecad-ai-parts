@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "5a1270ad64d67a7ef5d6ed08157d27d77d2fe8669379aae0f2d35b87b8547b65",
+  "response": {
+    "id": "2453660d-b401-4596-ab65-312966b85cb9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "Ø60 凸台上加扭矩，大小还没定",
+          "type": "torque"
+        }
+      ],
+      "name": "FLG-120_flange_torque",
+      "questions": [
+        "Ø60 凸台上的扭矩大小还没定，请给出数值和单位（如 N·m）。",
+        "扭矩绕轴线作用，轴由特征 F2 定；转向（+z 或 -z 的右手螺旋方向）请确认。",
+        "扭矩是加在 Ø60 凸台的外圆面 F2 上，还是加在凸台端面 F5（Ø60 端面，面积 1571 mm²）上？",
+        "原话没有指定分析类型；静力分析和模态分析是否需要？是否需要模态阶数？",
+        "是否只做扭转一个工况，还有没有其他载荷（如轴向力、弯矩）？"
+      ]
+    }
+  }
+}

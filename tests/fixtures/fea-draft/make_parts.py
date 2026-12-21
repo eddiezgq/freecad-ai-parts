@@ -54,6 +54,23 @@ def pillow(dx, dy, dz, d_bore, h_axis):
     return occ.cut([(3, b)], [(3, occ.addCylinder(0, -1, h_axis, 0, dy + 2, 0, d_bore / 2))])[0]
 
 
+def joint_cap(a, t, z0, holes, d_hole):
+    """关节端盖（方板 a × a × t，底面在 z0），四角通孔（细则-F11 螺栓样例）"""
+    occ = gmsh.model.occ
+    b = occ.addBox(-a / 2, -a / 2, z0, a, a, t)
+    cs = [(3, occ.addCylinder(x, y, z0 - 1, 0, 0, t + 2, d_hole / 2)) for x, y in holes]
+    return occ.cut([(3, b)], cs)[0]
+
+
+def joint_housing(a, h, holes, d_tap, depth, d_bore):
+    """关节壳体（方块 a × a × h，顶面在 z = h），顶面四个盲螺纹孔（按小径建圆柱孔）、中心通孔"""
+    occ = gmsh.model.occ
+    b = occ.addBox(-a / 2, -a / 2, 0, a, a, h)
+    cs = [(3, occ.addCylinder(x, y, h - depth, 0, 0, depth + 1, d_tap / 2)) for x, y in holes]
+    cs.append((3, occ.addCylinder(0, 0, -1, 0, 0, h + 2, d_bore / 2)))
+    return occ.cut([(3, b)], cs)[0]
+
+
 def rect_plate(a, b):
     return [(2, gmsh.model.occ.addRectangle(0, 0, 0, a, b))]
 
@@ -115,6 +132,9 @@ PARTS = {
                                    [[0, 1, 2, 3, 4]]),
     "FR-TRI": lambda: polyline([(0, 0, 0), (1000, 0, 0), (500, 0, 800)], [[0, 1, 2, 0]]),
     "BM-STEP": lambda: polyline([(0, 0, 0), (300, 0, 0), (600, 0, 0), (900, 0, 0)], [[0, 1, 2, 3]]),
+    # 细则-F11：螺栓连接的两件（端盖 + 壳体，4 × M8：通孔 Ø9、螺纹孔按小径 Ø6.8、深 16）
+    "JT-CAP": lambda: joint_cap(80, 10, 40, [(-30, -30), (30, -30), (-30, 30), (30, 30)], 9),
+    "JT-HSG": lambda: joint_housing(80, 40, [(-30, -30), (30, -30), (-30, 30), (30, 30)], 6.8, 16, 30),
 }
 
 

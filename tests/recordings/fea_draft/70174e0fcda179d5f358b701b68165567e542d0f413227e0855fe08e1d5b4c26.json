@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "70174e0fcda179d5f358b701b68165567e542d0f413227e0855fe08e1d5b4c26",
+  "response": {
+    "id": "2bdf072a-5a63-4814-8763-fb42a3d2262a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "304",
+          "material_quote": "304 不锈钢",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 1.5 mm",
+            "unit": "mm",
+            "value": 1.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底板 x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "均布压力 0.05 MPa",
+            "unit": "MPa",
+            "value": 0.05
+          },
+          "part": 1,
+          "quote": "立板受均布压力 0.05 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "底板 x = 0 那条边固定，立板受均布压力 0.05 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-L2_sheet_bracket",
+      "questions": [
+        "“立板”我按清单里的竖直壳面 F2（x = 120 mm 平面，面积 4000 mm²）处理，请确认立板是否就是 F2。",
+        "压力 0.05 MPa 按面法向向 -x 压入 F2（程序按面法向施加），请确认方向是否正确。",
+        "“底板 x = 0 那条边”我按 F6（边 4，x = 0，长 80 mm）处理，请确认。",
+        "原话未指明分析类型，我按静力分析（static）起草；如需模态或其他分析请说明。",
+        "原话未提及重力等其他载荷，也未给载荷组合系数；如需计入自重请说明。"
+      ]
+    }
+  }
+}

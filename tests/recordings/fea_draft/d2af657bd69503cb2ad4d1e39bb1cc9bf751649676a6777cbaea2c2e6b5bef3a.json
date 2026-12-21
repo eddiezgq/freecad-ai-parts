@@ -1,0 +1,59 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d2af657bd69503cb2ad4d1e39bb1cc9bf751649676a6777cbaea2c2e6b5bef3a",
+  "response": {
+    "id": "msg_011CiDbUCP9cAZqPkKRzsDB2",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 6 mm",
+            "unit": "mm",
+            "value": 6
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-SQ_plate_uniform_pressure",
+      "questions": [
+        "压力的作用方向未明说（沿 +z 还是 -z）。我按压力垂直作用于板面处理，请确认指向。"
+      ]
+    }
+  }
+}

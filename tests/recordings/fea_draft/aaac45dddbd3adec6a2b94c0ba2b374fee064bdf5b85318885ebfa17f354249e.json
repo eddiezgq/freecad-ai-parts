@@ -1,0 +1,51 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "aaac45dddbd3adec6a2b94c0ba2b374fee064bdf5b85318885ebfa17f354249e",
+  "response": {
+    "id": "msg_011CiDbEJ9mdNxnad5oWG813",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "z = 0 的端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "30 N·m",
+            "unit": "N·m",
+            "value": 30
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 30 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-30 torsion",
+      "questions": [
+        "扭矩的转向（绕 +z 还是 -z）原话没说，程序按轴线处理；如需指定转向请补充。"
+      ]
+    }
+  }
+}

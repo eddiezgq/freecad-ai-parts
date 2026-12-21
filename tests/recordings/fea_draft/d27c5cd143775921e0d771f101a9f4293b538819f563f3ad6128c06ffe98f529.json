@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d27c5cd143775921e0d771f101a9f4293b538819f563f3ad6128c06ffe98f529",
+  "response": {
+    "id": "89ccdea3-ea67-453b-a585-729f523f6a68",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "+z 端面接电机，温度 90 ℃",
+          "temperature": {
+            "quote": "温度 90 ℃",
+            "unit": "℃",
+            "value": 90
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "-z 端面 20 ℃",
+          "temperature": {
+            "quote": "20 ℃",
+            "unit": "℃",
+            "value": 20
+          },
+          "type": "face_temperature"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "扭矩 40 N·m",
+            "unit": "N·m",
+            "value": 40
+          },
+          "part": 1,
+          "quote": "Ø25 轴段上加扭矩 40 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø25 轴段上加扭矩 40 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH30_motor_shaft",
+      "questions": [
+        "温度载荷以 90 ℃ / 20 ℃ 作为绝对值施加，还是相对参考温度（如 20 ℃）的温差？参考温度、稳态还是瞬态需要确认。",
+        "\"+z 端面接电机\" 只说明连接对象，除 90 ℃ 外是否还有来自电机的力、扭矩或约束？",
+        "扭矩 40 N·m 的转向（绕 +z 还是 -z）原话没有说明，是否需要指定？"
+      ]
+    }
+  }
+}

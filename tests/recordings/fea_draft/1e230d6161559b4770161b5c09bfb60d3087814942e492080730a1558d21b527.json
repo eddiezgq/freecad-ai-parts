@@ -1,0 +1,67 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "1e230d6161559b4770161b5c09bfb60d3087814942e492080730a1558d21b527",
+  "response": {
+    "id": "msg_011CiDbXSmRP1fn9iboXxpNy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 外圆另受径向力 6 kN",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW torque and radial load",
+      "questions": [
+        "径向力 6 kN 的方向是什么（±x、±y 之一，垂直于轴线 z）？原话说还没定，请确认后补充。",
+        "扭矩 150 N·m 绕轴的转向（沿 +z 还是 -z 的右手方向）原话未说明，是否需要指定？"
+      ]
+    }
+  }
+}

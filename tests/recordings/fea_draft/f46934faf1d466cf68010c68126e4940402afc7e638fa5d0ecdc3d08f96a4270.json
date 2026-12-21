@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f46934faf1d466cf68010c68126e4940402afc7e638fa5d0ecdc3d08f96a4270",
+  "response": {
+    "id": "msg_011CiDbVCmFDhwro5qbGZquf",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2",
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴颈只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F8"
+          ],
+          "part": 1,
+          "quote": "z = 25 的台阶面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "80 N·m",
+            "unit": "N·m",
+            "value": 80
+          },
+          "part": 1,
+          "quote": "Ø24 轴段加扭矩 80 N·m",
+          "type": "torque"
+        },
+        {
+          "quote": "Ø40 轴段受径向力 3 kN，方向 +y",
+          "type": "static"
+        }
+      ],
+      "name": "SH-BRG stepped shaft",
+      "questions": []
+    }
+  }
+}

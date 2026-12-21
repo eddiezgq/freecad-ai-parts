@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "f0dc0f12d8f0975f35ff815cfadc1db22251c7d20cfdeaa6a9a0aafe3d764971",
+  "response": {
+    "id": "b83e5322-35be-47db-af0d-e6da522f4d6e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "连接块 BLK-HOLE，Q235",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "径向力 3 kN",
+            "unit": "kN",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø20 孔受销传来的径向力 3 kN，方向 +x",
+          "type": "static"
+        }
+      ],
+      "name": "BLK-HOLE pin radial load",
+      "questions": [
+        "F1 孔轴线为 z 向，按 +x 施加的径向力落在孔轴线的哪个周向方位上（即销从哪一侧压孔壁）？我按 +x 方向指定，请确认或改。"
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "75cb9266de9790e82a1746afffe0f5dd8cca636cf5a3ac5acdf3b7e816a68531",
+  "response": {
+    "id": "e74de63c-8f8f-429e-9101-5a51ca0e0dc4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT450-10",
+          "material_quote": "QT450-10",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "径向载荷 8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Ø40 孔里的轴承传来径向载荷 8 kN",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "FLG120_flange_bearing_radial",
+      "questions": [
+        "径向载荷 8 kN 的方向还没定：请给出作用方向（按零件坐标 ±x / ±y / ±z 之一，或说明相对哪条轴的角度）。方向明确前不建静力分析步。",
+        "是否只需做一个静力分析（static）？原话未提到模态、疲劳等其它分析。",
+        "-z 端面固定是否按全约束（三个平动加三个转动都限制）？"
+      ]
+    }
+  }
+}

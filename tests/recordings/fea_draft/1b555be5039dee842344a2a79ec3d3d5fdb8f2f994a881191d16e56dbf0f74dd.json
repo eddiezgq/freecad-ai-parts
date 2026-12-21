@@ -1,0 +1,44 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "1b555be5039dee842344a2a79ec3d3d5fdb8f2f994a881191d16e56dbf0f74dd",
+  "response": {
+    "id": "msg_011CiDbSzi9eUSf3P6fBmDoq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "Ø120 法兰的 -z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Ø60 凸台上加扭矩，大小还没定",
+          "type": "torque"
+        }
+      ],
+      "name": "FLG-120 torque",
+      "questions": [
+        "扭矩大小是多少（N·m）？原话说还没定。",
+        "扭矩的方向（绕轴正向/反向）原话未说明；请确认大小后一并给出。扭矩加在 Ø60 凸台外圆（F2）上，是否正确？"
+      ]
+    }
+  }
+}

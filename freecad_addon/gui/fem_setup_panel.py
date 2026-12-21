@@ -149,6 +149,64 @@ class SetupPanel:
             row.addWidget(b)
         lay.addLayout(row)
 
+        # 细则-F11 PR ⑤：温度（按面温度、整体温度变化、带入热分析温度场）与参考温度
+        lay.addWidget(_label("温度（没有就留空）：按面温度选面填 ℃；整体均匀温度变化选零件上任一面、填 K；温度场填热分析结果文件"
+                             "（相对算例文件）和“| 分析步编号”。其余节点的温度由稳态热传导插值"))
+        self.temps = _table(["类型", "零件 / 面", "数值", "工况编号"])
+        self.temps.setObjectName("fapTemps")
+        for t in self.cur.get("temps") or []:
+            self._add_temp(t)
+        lay.addWidget(self.temps)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加温度", lambda: self._add_temp({"kind": "face_temperature"})),
+                         ("删所选温度", lambda: self.temps.removeRow(self.temps.currentRow())),
+                         ("取选中的面 → 温度", self._pick_temp)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addWidget(_label("参考温度（无应力，℃；空 = 20）："))
+        rt = self.cur.get("reference_temperature_c")
+        self.ref_temp = QtWidgets.QLineEdit("" if rt is None else f"{rt:g}")
+        self.ref_temp.setObjectName("fapRefTemp")
+        row.addWidget(self.ref_temp)
+        lay.addLayout(row)
+
+        # 细则-F11 PR ⑤（9.3）：截面合力探针——过这组面传过来的合力与对面形心的力矩
+        lay.addWidget(_label("截面合力探针（没有就留空）：选一组面，报过这组面传过来的合力与对面形心的力矩"))
+        self.probes = _table(["编号", "零件 / 面"])
+        self.probes.setObjectName("fapProbes")
+        for pr in self.cur.get("probes") or []:
+            self._add_probe(pr)
+        lay.addWidget(self.probes)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加探针", lambda: self._add_probe({"id": f"sec{self.probes.rowCount() + 1}"})),
+                         ("删所选探针", lambda: self.probes.removeRow(self.probes.currentRow())),
+                         ("取选中的面 → 探针", self._pick_probe)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
+        # 细则-F11 PR ⑤：疲劳设置。表面、尺寸系数查表由人定，程序不给缺省值
+        lay.addWidget(_label("疲劳（不算就选“不算疲劳”）：表面系数、尺寸系数查表由人定，程序不给缺省值；"
+                             "正负交替、从零到最大用分析步的结果（空 = 第一个静力步），两个工况之间交替写两个工况编号"))
+        fat = self.cur.get("fatigue") or {}
+        row = QtWidgets.QHBoxLayout()
+        self.fat_loading = _combo([(k, T(v)) for k, v in S.FATIGUE_LOADINGS.items()], fat.get("loading") or "")
+        self.fat_loading.setObjectName("fapFatigueLoading")
+        row.addWidget(self.fat_loading)
+        self.fat_fields = {}
+        for key, label, val in (("from", "分析步或两个工况（逗号隔开）", fat.get("step") or ", ".join(fat.get("cases") or [])),
+                                ("cycles_required", "要求次数", fat.get("cycles_required")),
+                                ("surface_factor", "表面系数", fat.get("surface_factor")),
+                                ("size_factor", "尺寸系数", fat.get("size_factor"))):
+            row.addWidget(_label(T(label) + "："))
+            e = QtWidgets.QLineEdit("" if val in (None, "") else (val if isinstance(val, str) else f"{val:g}"))
+            e.setObjectName(f"fapFatigue_{key}")
+            self.fat_fields[key] = e
+            row.addWidget(e)
+        lay.addLayout(row)
+
         lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填"))
         self.steps = _table(["编号", "类型", "参数"])
         for s in self.cur["steps"]:
@@ -235,6 +293,80 @@ class SetupPanel:
         self.links.setCurrentCell(r, 3)
         self._show_link_hint(lk.get("kind") or "spring")
 
+    def _add_temp(self, t: dict) -> None:
+        r = self.temps.rowCount()
+        self.temps.insertRow(r)
+        box = _combo([(k, T(v)) for k, v in S.TEMP_NAMES.items()], t.get("kind"))
+        box.setProperty("fapName", t.get("name") or "")
+        self.temps.setCellWidget(r, 0, box)
+        self._set_temp_side(r, t.get("side"))
+        self.temps.setItem(r, 2, QtWidgets.QTableWidgetItem(t.get("value") or ""))
+        self.temps.setItem(r, 3, QtWidgets.QTableWidgetItem(t.get("case") or ""))
+        self.temps.setCurrentCell(r, 2)
+
+    def _set_temp_side(self, r: int, side) -> None:
+        if r < 0:
+            return
+        text = ""
+        if side:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {', '.join(side.get('faces') or [])}"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, side)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.temps.setItem(r, 1, it)
+
+    def _pick_temp(self) -> None:
+        r = self.temps.currentRow()
+        if r < 0:
+            self.info.setText(T("先在温度表里选一行（或点“加温度”）"))
+            return
+        sel = self._selected_faces()
+        if sel is None:
+            return
+        self._set_temp_side(r, sel)
+        self.info.setText("")
+
+    def _add_probe(self, pr: dict) -> None:
+        r = self.probes.rowCount()
+        self.probes.insertRow(r)
+        self.probes.setItem(r, 0, QtWidgets.QTableWidgetItem(pr.get("id") or ""))
+        self._set_probe_side(r, pr.get("side"))
+        self.probes.setCurrentCell(r, 0)
+
+    def _set_probe_side(self, r: int, side) -> None:
+        text = ""
+        if side:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {', '.join(side.get('faces') or [])}"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, side)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.probes.setItem(r, 1, it)
+
+    def _pick_probe(self) -> None:
+        r = self.probes.currentRow()
+        if r < 0:
+            self.info.setText(T("先在探针表里选一行（或点“加探针”）"))
+            return
+        sel = self._selected_faces()
+        if sel is None:
+            return
+        self._set_probe_side(r, sel)
+        self.info.setText("")
+
+    def _selected_faces(self):
+        sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
+        sel = [(n, f) for n, f in sel if f]
+        if len(sel) != 1:
+            self.info.setText(T("一侧的面要在同一个零件上：在三维视图里选一个零件上的一个或几个面"))
+            return None
+        return {"part": sel[0][0], "faces": sel[0][1]}
+
     def _set_side(self, r: int, col: int, side) -> None:
         if r < 0:
             return
@@ -256,12 +388,10 @@ class SetupPanel:
         if r < 0:
             self.info.setText(T("先在连接表里选一行（或点“加连接”）"))
             return
-        sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
-        sel = [(n, f) for n, f in sel if f]
-        if len(sel) != 1:
-            self.info.setText(T("一侧的面要在同一个零件上：在三维视图里选一个零件上的一个或几个面"))
+        sel = self._selected_faces()
+        if sel is None:
             return
-        self._set_side(r, col, {"part": sel[0][0], "faces": sel[0][1]})
+        self._set_side(r, col, sel)
         self.info.setText("")
 
     def _show_link_hint(self, kind: str) -> None:
@@ -318,6 +448,33 @@ class SetupPanel:
             a, b = (self.links.item(r, c).data(256) if self.links.item(r, c) else None for c in (1, 2))
             links.append({"name": box.property("fapName") or None, "id": box.property("fapId") or None, "kind": kind,
                           "a": a, "b": b, "params": S.parse_params(kind, _text(self.links, r, 3), S.LINK_PARAMS, S.LINK_NAMES)})
+        temps = []
+        for r in range(self.temps.rowCount()):
+            it = self.temps.item(r, 1)
+            temps.append({"name": self.temps.cellWidget(r, 0).property("fapName") or None, "kind": self.temps.cellWidget(r, 0).currentData(),
+                          "side": it.data(256) if it else None, "value": _text(self.temps, r, 2), "case": _text(self.temps, r, 3) or None})
+        probes = [{"id": _text(self.probes, r, 0), "side": self.probes.item(r, 1).data(256) if self.probes.item(r, 1) else None}
+                  for r in range(self.probes.rowCount())]
+        rt = self.ref_temp.text().strip()
+        try:
+            ref_temp = float(rt) if rt else None
+        except ValueError:
+            raise S.SetupError(f"参考温度“{rt}”不是数") from None
+        fatigue = None
+        loading = self.fat_loading.currentData()
+        if loading:
+            fatigue = {"loading": loading}
+            src = [x.strip() for x in self.fat_fields["from"].text().replace("，", ",").split(",") if x.strip()]
+            if loading == "alternate_cases":
+                fatigue["cases"] = src
+            elif src:
+                fatigue["step"] = src[0]
+            for key in ("cycles_required", "surface_factor", "size_factor"):
+                v = self.fat_fields[key].text().strip()
+                try:
+                    fatigue[key] = float(v) if v else None
+                except ValueError:
+                    raise S.SetupError(f"疲劳的“{v}”不是数") from None
         ms = self.mesh_size.text().strip()
         try:
             mesh_size = float(ms) if ms else None
@@ -325,6 +482,7 @@ class SetupPanel:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
+                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:

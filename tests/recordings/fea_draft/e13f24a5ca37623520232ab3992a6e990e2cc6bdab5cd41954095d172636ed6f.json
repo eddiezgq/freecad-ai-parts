@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "e13f24a5ca37623520232ab3992a6e990e2cc6bdab5cd41954095d172636ed6f",
+  "response": {
+    "id": "18751156-280d-4378-81f9-a46bc055597d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "轴承座 PB-40，QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "底面（-z 面）固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "受径向力 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "Ø40 轴承孔受径向力 5 kN，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PB-40 bearing seat radial load",
+      "questions": [
+        "径向力 5 kN 作用在轴承孔 F1 的哪个高度位置（是沿孔轴线中位、还是给定偏置位置）？原话未说明，程序默认施加在孔面轴线中部。",
+        "径向力沿孔轴线（y 向）的分布方式：是作用在孔中央一窄带、还是全程均布？原话只说受径向力 5 kN，请确认按哪种分布（默认按孔轴线全长均布）。",
+        "是否只做静力分析、不需要模态/固有频率？原话未提，按规则第 8 条未写 modal 分析步。"
+      ]
+    }
+  }
+}

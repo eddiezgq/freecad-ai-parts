@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "8b59e90470009f4c17e5ae99ac4072aced2857edcb336d5ba77b8c86b6192cea",
+  "response": {
+    "id": "e043e38e-d649-45f2-b5d8-3ff491d0f657",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "QT500-7",
+          "material_quote": "QT500-7",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "受径向力 2.5 kN",
+            "unit": "kN",
+            "value": 2.5
+          },
+          "part": 1,
+          "quote": "Ø45 凸台外圆受径向力 2.5 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "内压 3 MPa",
+            "unit": "MPa",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "Ø25 孔受内压 3 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "FLG-80_endcap",
+      "questions": [
+        "Ø45 凸台外圆（F2）上的 2.5 kN 径向力按 bearing_load 只压一侧处理，但未说明具体压在哪一侧（朝向 +x 的哪一条母线），请确认，或是否需要改用 force 均布。",
+        "反力方向（如“径向向里压 / 向外拉”）及压载角度范围未说明，我按“+x 方向压向凸台”暂定；请问定位角是否就是 0°（沿 +x）？"
+      ]
+    }
+  }
+}

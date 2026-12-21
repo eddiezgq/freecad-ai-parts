@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "d80d5b1e0023f101dd367492ed22bb5dcc40543194351b2cf5cc813d4d614478",
+  "response": {
+    "id": "d9c784f4-b84e-4ca7-a7e2-783414a9f51a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "The -z end face is fixed",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F2"
+          ],
+          "magnitude": {
+            "quote": "a force of 2 kN acts on the +z end face",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "force"
+        },
+        {
+          "quote": "a force of 2 kN acts on the +z end face, pushing sideways",
+          "type": "static"
+        }
+      ],
+      "name": "sh_pin_static",
+      "questions": [
+        "2 kN 的力“pushing sideways”（侧向）具体是哪个方向？请给出 ±x / ±y / ±z 之一（例如沿 +x）。若方向未定，静力分析步需待确认后再算。",
+        "该 2 kN 侧向力作用在 F2（+z 端面，Ø16 圆形端面）上的位置是否按整个端面均布、还是作用于端面某一点/某一侧（偏心）？若偏心，请给出偏心量（mm）及偏移方向。"
+      ]
+    }
+  }
+}

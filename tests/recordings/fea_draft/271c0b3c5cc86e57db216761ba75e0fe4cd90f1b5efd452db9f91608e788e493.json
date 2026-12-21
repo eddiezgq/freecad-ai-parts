@@ -1,0 +1,59 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "271c0b3c5cc86e57db216761ba75e0fe4cd90f1b5efd452db9f91608e788e493",
+  "response": {
+    "id": "975094ec-3ed1-44fc-bc73-d4c8b979b945",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "方板 PL-SQ，Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 6 mm",
+            "unit": "mm",
+            "value": 6
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
+          "part": 1,
+          "quote": "四条边固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "板面受均布压力 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "板面受均布压力 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "PL-SQ-pressure-plate",
+      "questions": [
+        "原话只写了“板面受均布压力”，未说明压力方向是压向板面内侧还是外侧，也未说明法向；请确认压力作用方向（例如沿法向 -z，即垂直于板面向下压）。"
+      ]
+    }
+  }
+}

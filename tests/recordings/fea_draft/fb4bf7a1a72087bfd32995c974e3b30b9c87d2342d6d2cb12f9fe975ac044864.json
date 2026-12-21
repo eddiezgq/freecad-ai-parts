@@ -1,0 +1,86 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "fb4bf7a1a72087bfd32995c974e3b30b9c87d2342d6d2cb12f9fe975ac044864",
+  "response": {
+    "id": "cab50ee8-5ac9-48b3-995c-8933dcb28025",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1,
+          "section": {
+            "height": {
+              "quote": "高 60 mm",
+              "unit": "mm",
+              "value": 60
+            },
+            "orientation": "+y",
+            "orientation_quote": "宽度方向沿 +y",
+            "section_quote": "矩形截面宽 30 mm、高 60 mm",
+            "shape": "rect",
+            "width": {
+              "quote": "宽 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "x = 0 的端点固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "受 2 kN 的力",
+            "unit": "kN",
+            "value": 2
+          },
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "direction": "+y",
+          "direction_quote": "方向 +y",
+          "features": [
+            "F5"
+          ],
+          "magnitude": {
+            "quote": "受 1 kN 的力",
+            "unit": "kN",
+            "value": 1
+          },
+          "part": 1,
+          "quote": "自由端（x = 800）受 1 kN 的力，方向 +y",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "x = 400 的节点受 2 kN 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "BM-CANT2 cantilever static",
+      "questions": [
+        "两项力载荷均已给全（大小、方向），我按静力分析（static）起草。原话没有明说做静力还是模态分析，如需模态请在下一步确认。",
+        "壳厚度、重力、工况组合、疲劳寿命均未提及，是否需要请确认。"
+      ]
+    }
+  }
+}

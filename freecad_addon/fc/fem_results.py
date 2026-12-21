@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from assist.i18n import tr as T
@@ -58,6 +59,32 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                 out.setdefault("markers", []).append(g)
             elif o.TypeId == "Fem::FemPostPipeline":
                 out["pipelines"].append(o.Name)
+        fa = result["data"].get("fatigue") or {}
+        fstep = fa.get("step") or next((x["id"] for x in result["data"].get("steps") or [] if x["type"] == "static"), None)
+        if fa and st["id"] == fstep:                     # 细则-F11 决定 6：疲劳的结论写在这一步的结果对象上，寿命另建一条云图管线
+            ro = next((doc.getObject(n) for n in out["results"] if doc.getObject(n) and n.startswith(st["id"])), None)
+            if ro is not None:
+                _prop(ro, "FapFatigue", "\n".join(fatigue_lines(fa)))
+                lf = Path(keep_dir) / st["id"] / "fatigue_life.json"
+                if lf.is_file():
+                    fm = ro.Mesh.FemMesh
+                    vtu = Path(keep_dir) / st["id"] / "fatigue.vtu"
+                    vtu.write_text(fatigue_vtu({int(k): tuple(v) for k, v in fm.Nodes.items()},
+                                               [list(fm.getElementNodes(e))[:4] for e in fm.Volumes],
+                                               json.loads(lf.read_text(encoding="utf-8"))), encoding="utf-8")
+                    pl = doc.addObject("Fem::FemPostPipeline", f"{st['id']}_Fatigue")
+                    pl.read(str(vtu))
+                    pl.Label = T(f"{st['id']} 疲劳寿命（lg 次）")
+                    analysis.addObject(pl)
+                    pl.touch()
+                    doc.recompute()
+                    if getattr(pl, "ViewObject", None) is not None:
+                        pl.ViewObject.DisplayMode = "Surface"
+                        try:                                 # 显示的量直接选寿命（不选就是灰的）
+                            pl.ViewObject.Field = T("疲劳寿命 lg(次)")
+                        except (ValueError, TypeError, AttributeError):
+                            pass
+                    out["pipelines"].append(pl.Name)
         cf = Path(keep_dir) / st["id"] / "contact_fields.json"
         if st["type"] == "static" and cf.is_file():       # 细则-F4 PR ④：FreeCAD 读结果文件不认接触块，另建一条接触结果管线
             vtu = cf.with_suffix(".vtu")
@@ -203,6 +230,34 @@ def temperature_lines(st: dict) -> list[str]:
             sf = T("材料没有温度表，按室温性能")
         out.append(T(f"实体 {t['id']}：{src.get(t.get('source'), '—')}，{t['t_min_c']:.4g}–{t['t_max_c']:.4g} ℃；{sf}"))
     return out
+
+
+LIFE_CAP_LG = 12.0                   # 云图上寿命取 lg(次)；无限寿命（Miner 原式、幅值低于拐点）画成 12
+
+
+def fatigue_vtu(nodes: dict, tets: list, life: dict) -> str:
+    """疲劳寿命云图 → VTK 非结构网格（XML，ASCII）：四面体角点，节点上 lg(寿命)；没算的节点（不在疲劳结果里）画成上限。不需要 FreeCAD"""
+    from xml.sax.saxutils import quoteattr
+
+    ids = sorted({int(n) for t in tets for n in t})
+    at = {n: i for i, n in enumerate(ids)}
+    lf = {int(k): v for k, v in life.items()}
+
+    def lg(n):
+        v = lf.get(n)
+        return LIFE_CAP_LG if v is None or v <= 0 else min(math.log10(v), LIFE_CAP_LG)
+    pts = " ".join("{:.9g} {:.9g} {:.9g}".format(*nodes[n]) for n in ids)
+    con = " ".join(str(at[int(n)]) for t in tets for n in t)
+    off = " ".join(str(4 * (k + 1)) for k in range(len(tets)))
+    vals = " ".join(f"{lg(n):.6g}" for n in ids)
+    return ('<?xml version="1.0"?>\n<VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian">\n'
+            f'<UnstructuredGrid><Piece NumberOfPoints="{len(ids)}" NumberOfCells="{len(tets)}">\n'
+            f'<Points><DataArray type="Float64" NumberOfComponents="3" format="ascii">{pts}</DataArray></Points>\n'
+            f'<Cells><DataArray type="Int64" Name="connectivity" format="ascii">{con}</DataArray>\n'
+            f'<DataArray type="Int64" Name="offsets" format="ascii">{off}</DataArray>\n'
+            f'<DataArray type="UInt8" Name="types" format="ascii">{" ".join(["10"] * len(tets))}</DataArray></Cells>\n'
+            f'<PointData><DataArray type="Float64" Name={quoteattr(T("疲劳寿命 lg(次)"))} format="ascii">{vals}</DataArray>'
+            "</PointData>\n</Piece></UnstructuredGrid></VTKFile>\n")
 
 
 def fatigue_lines(fa: dict) -> list[str]:

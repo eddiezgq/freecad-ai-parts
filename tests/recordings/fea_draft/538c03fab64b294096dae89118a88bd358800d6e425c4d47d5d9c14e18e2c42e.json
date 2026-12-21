@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "538c03fab64b294096dae89118a88bd358800d6e425c4d47d5d9c14e18e2c42e",
+  "response": {
+    "id": "msg_011CiDbcDFxXHD3t2Vb4jx4W",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "42CrMo-QT",
+          "material_quote": "42CrMo 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "+z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "4 MPa",
+            "unit": "MPa",
+            "value": 4
+          },
+          "part": 1,
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "pressure"
+        },
+        {
+          "direction": "+x",
+          "direction_quote": "方向 +x",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "7 kN",
+            "unit": "kN",
+            "value": 7
+          },
+          "part": 1,
+          "quote": "Ø60 外圆受径向轴承载荷 7 kN，方向 +x",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "-z 端面受压力 4 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_static",
+      "questions": []
+    }
+  }
+}

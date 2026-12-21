@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "5cfe11e30409da952174a687696512e894ff7c631fa852c15fd74316ac236570",
+  "response": {
+    "id": "b88c720b-d004-4adb-aa6f-896f8c2c8a37",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "Q235",
+          "material_quote": "Q235",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 2.5 mm",
+            "unit": "mm",
+            "value": 2.5
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F6"
+          ],
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "底板受均布压力 0.01 MPa",
+            "unit": "MPa",
+            "value": 0.01
+          },
+          "part": 1,
+          "quote": "底板受均布压力 0.01 MPa",
+          "type": "pressure"
+        },
+        {
+          "part": 1,
+          "quote": "y = 0 和 y = 300 两端的底边都固定，底板受均布压力 0.01 MPa。",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "前 5 阶固有频率",
+            "unit": "阶",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "另算前 5 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SHT-U_shell_pressure_modal",
+      "questions": [
+        "底板 指 F1（z = 0 的平面壳面，面积 30000 mm²）吗？压力作用于中面、方向取法向 -z（自上而下压）对吗？",
+        "均布压力 0.01 MPa 是施加在壳中面上、按压力面载荷处理，还是需要换算为拉力/面力？",
+        "压力工况是否与模态分析分开为两个分析步（先静力加压，再单独求 5 阶固有频率，不预加压力）？",
+        "固定约束是否只约束两端底边 F4、F6（x–y 面内边，z=0）的 6 个自由度（全固支），折边与侧壁不另加约束？"
+      ]
+    }
+  }
+}

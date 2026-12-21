@@ -1,0 +1,83 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "395fdc614a08854e565934c46c9b4407a7045bc61a211d26275b1d7b014054f8",
+  "response": {
+    "id": "951d4562-8504-4485-a7f5-8c4bed8af6b5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr 调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F2"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "dofs": [
+            "radial"
+          ],
+          "features": [
+            "F3"
+          ],
+          "part": 1,
+          "quote": "两处 Ø30 轴承位只限制径向",
+          "type": "cyl_support"
+        },
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Ø24 轴伸端面（z = 170）固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø40 轴段上加扭矩 120 N·m",
+            "unit": "N·m",
+            "value": 120
+          },
+          "part": 1,
+          "quote": "Ø40 轴段上加扭矩 120 N·m",
+          "type": "torque"
+        },
+        {
+          "n_modes": {
+            "quote": "前 6 阶固有频率",
+            "unit": "阶",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "另算前 6 阶固有频率",
+          "type": "modal"
+        }
+      ],
+      "name": "SH-BRG_input_shaft",
+      "questions": [
+        "原文写明“Ø24 轴伸端面（z = 170）固定”，但 Ø24 轴段两端面分别为 z = 130 和 z = 170。是否只固定 z = 170 的端面（F6），还是整个 Ø24 轴段都按固定处理？",
+        "“Ø24 轴伸端面（z = 170）固定”是否表示端点/端面六自由度全约束？",
+        "扭矩施加面是否就是 Ø40 轴段外圆 F1？其轴线由程序按 F1 自动确定（轴线方向 z），请确认。",
+        "两处 Ø30 轴承位是 F2（z 105–130）和 F3（z 0–25），是否就这两处？",
+        "扭矩 120 N·m 与“前 6 阶固有频率”是否都按同一材料/约束工况（40Cr 调质）计算，无需另外的工况或组合系数？"
+      ]
+    }
+  }
+}

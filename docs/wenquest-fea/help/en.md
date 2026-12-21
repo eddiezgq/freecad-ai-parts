@@ -86,7 +86,7 @@ When you add several filters to an FEM result pipeline — a probe (value at a p
 
 Harmonic and transient results are curves and do not go into FEM post-processing: after solving, click **Result curves** to see displacement amplitude and stress amplitude against frequency (peaks marked), or displacement against time for transient probes. The chart is also saved in the result folder.
 
-For contact use FEM's own "Contact" constraint (one face on each side, friction coefficient optional). Bolt preload, elastic supports and so on still need drafting from one sentence (Pro).
+For contact use FEM's own "Contact" constraint (one face on each side, friction coefficient optional). Bolted joints, temperatures and fatigue are added in **Analysis setup** (next three sections); elastic supports and so on still need drafting from one sentence (Pro).
 
 After a run with contact, the analysis node holds an extra **contact results** pipeline; pick the field to display: contact status (0 open, 1 sticking / closed, 2 sliding), contact pressure, penetration, slip, shown on the slave faces. The properties of the static result object include the contact report (for each pair: the share of slave-face area that is open / sticking / sliding, max pressure, normal force, max penetration, max slip, max gap where open) and the connection forces (force, moment, relative translation and rotation of each connection, in its local axes). The report has the same "Contact and connections" section.
 
@@ -108,6 +108,48 @@ After a run with contact, the analysis node holds an extra **contact results** p
 
 ![Mesh and bad elements: straightened elements at the hole edge](img/en-mesh-bad.png)
 
+**Bolted joints** (F11): the bolt is not modelled as a solid.
+
+1. In the Analysis setup connection table click **Add connection** and choose the type **Bolt**.
+2. Select faces and click **Selected faces** once for each side:
+   - one side: the face under the bolt head (or nut), e.g. the cover's top face;
+   - other side: the tapped-hole face.
+3. Write the parameters as "name=value", e.g. "Size=M8; Property class=10.9; Tightening torque N·m=25; Torque coefficient K=0.2".
+   - Size: the stress area is looked up in the Bossard coarse-thread table (M3–M24). For other sizes write "Stress area mm²=…".
+   - Property class: sets which steel's elastic constants the bolt uses (class 8.8 uses quenched and tempered 45 steel; 10.9 and 12.9 use quenched and tempered 42CrMo). It also gives the proof stress for the strength check.
+   - Preload: write "Preload N=…" directly, or a tightening torque plus a torque coefficient K. K varies a lot with lubrication and surface finish, so it has no default: you must enter it.
+4. Add one row per bolt. Several bolt heads may share one end face: each bolt is coupled only to a ring of diameter 2d around its own hole axis (a plain washer), and the rings do not overlap.
+5. Join the clamped parts with either **bonded** or **contact**:
+   - bonded: they never separate, so you only get the bolt forces;
+   - contact: loosening can also be judged. When the external load separates the parts, "bolt loosening" fails.
+
+After the run, the static result object has a "Bolts" property: for each bolt the preload, working force, residual clamp force, and the loosening and strength verdicts. The strength check reports the equivalent stress as a percentage of the proof stress; it counts the whole tightening torque as thread torsion, which is conservative. The report has the same table.
+
+**Section force probes**: in the probe table click **Add probe**, select a set of faces and click **Selected faces → probe**. The result gives the resultant force passing through those faces and the moment about their centroid, for comparison with hand calculations or tests.
+
+**Temperatures** (F11): in the temperature table click **Add temperature** and choose a type:
+
+- **Face temperature (°C)**: select faces and enter the temperature they are held at, e.g. motor end face 90 °C, far end 20 °C. The temperature everywhere else comes from one steady heat-conduction solve.
+- **Uniform temperature change (K)**: select any face of the part and enter the rise (or drop) in K.
+- **Temperature field from a thermal analysis**: enter the thermal result file (relative to the study file). Add "| step id" to pick a step.
+
+The **reference temperature** is the stress-free temperature; leave it empty for 20 °C. Modulus and yield strength follow the temperature where the material library has a table (6061, 7075, 304, Q235, Q345 and 45 steel; sources in the report):
+
+- each node uses its own temperature;
+- temperatures outside the table are not extrapolated: the strength is **unknown** and no safety factor is given.
+
+The result object's "Temperatures" property gives each part's temperature range and the safety factor based on strength at temperature.
+
+**Fatigue** (F11): in the fatigue row choose how the load varies, then enter the required cycles, the surface factor and the size factor.
+
+- How the load varies:
+  - fully reversed (e.g. forward/reverse);
+  - zero to maximum (pulsating, e.g. start-stop);
+  - alternating between two load cases (enter two load case ids). Points whose principal directions change use the Findley critical-plane method.
+- The surface and size factors come from tables for the surface finish and the size of the critical section. They are yours to set: the panel will not apply without them.
+
+After the run, the Analysis node gets a "Fatigue life (lg cycles)" contour pipeline, and the static result object gets a "Fatigue" property with the worst point's life, the required cycles, and pass or fail. Notch support (the FKM relative stress gradient correction) is not applied in this version, so results are on the safe side; the report says so.
+
 # Way 2: draft from one sentence (Pro)
 
 1. Select the part in the 3D view or the tree and click **Draft from one sentence (AI)**.
@@ -123,6 +165,14 @@ After a run with contact, the analysis node holds an extra **contact results** p
 ![One-sentence drafting](img/en-draft.png)
 
 The more specific the sentence, the fewer questions. Missing numbers (a load magnitude, say) are never invented; AI asks for them.
+
+You can also describe bolts, temperatures and fatigue, for example:
+
+- "The cap is clamped to the housing by 4 M8 class 8.8 bolts in the four tapped holes, preload 12 kN each";
+- "the +z end face is at 80 °C and the -z end face at 25 °C";
+- "fully reversed, 2000 times a day for 10 years, surface factor 0.9, size factor 0.85".
+
+A tightening torque without a torque coefficient, or a missing surface or size factor, gets a question, never a guessed value.
 
 The program then checks the faces AI chose against your words once more and asks when they disagree (it neither changes nor rejects them; you decide): you wrote Ø42.75 but a Ø42 segment was chosen; you wrote z = 297, -z face or end face but the chosen face is elsewhere or of another kind; you wrote "two" or "four edges" but only one was chosen; a magnitude or direction was quoted from another sentence; a support or load you described was not drafted at all. Questions AI has already asked are not repeated.
 

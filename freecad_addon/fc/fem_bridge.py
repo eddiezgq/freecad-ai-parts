@@ -244,7 +244,7 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
             if obj is None:
                 obj = _fap_object(doc, analysis, name)
                 fr = refs_of(it) if it.get("body") else []
-                for side in ("a", "b"):
+                for side in ("a", "b", "head", "thread"):         # 螺栓连接两侧叫 head / thread（细则-F11）
                     if isinstance(it.get(side), dict):
                         fr += refs(it[side]["body"], it[side]["faces"])
                 if fr:
@@ -259,7 +259,7 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
 _ZH = {"fixed": "固定", "displacement": "强制位移", "cyl_support": "圆柱面支承", "symmetry": "对称面", "elastic_support": "弹性支承",
        "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "gravity": "重力", "centrifugal": "离心",
        "remote_load": "远端载荷", "bearing_load": "轴承载荷", "temperature": "温度变化", "mass": "附加质量", "bonded": "绑定",
-       "contact": "接触", "bolt_preload": "螺栓预紧"}
+       "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓", "face_temperature": "按面温度", "temperature_field": "温度场"}
 
 
 def _is_native(it: dict) -> bool:

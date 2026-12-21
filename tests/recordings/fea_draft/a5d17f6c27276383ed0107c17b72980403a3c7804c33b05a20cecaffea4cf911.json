@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "a5d17f6c27276383ed0107c17b72980403a3c7804c33b05a20cecaffea4cf911",
+  "response": {
+    "id": "5e23eaab-c888-4e33-afbc-60fb15234901",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": {
+            "quote": "板厚 3 mm",
+            "unit": "mm",
+            "value": 3
+          }
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F5"
+          ],
+          "part": 1,
+          "quote": "x = 0 那条边固定",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "方向 -z",
+          "features": [
+            "F3"
+          ],
+          "magnitude": {
+            "quote": "受 200 N 的力",
+            "unit": "N",
+            "value": 200
+          },
+          "part": 1,
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "force"
+        },
+        {
+          "part": 1,
+          "quote": "x = 250 那条边受 200 N 的力，方向 -z",
+          "type": "static"
+        }
+      ],
+      "name": "PL-STRIP",
+      "questions": [
+        "已在算例里写静力分析步（static），请确认；若原话要求按模态还是静力算，请告知。",
+        "力作用在 x = 250 那条边（F3，长 40 mm）上，是按均布力处理吗？还是集中力加在某个点？"
+      ]
+    }
+  }
+}

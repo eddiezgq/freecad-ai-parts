@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-draft/6",
+  "request_key": "7540787179b565f4e2a6aa37d8e66fdd923e7f85d78ec7a6109ed9c3adf2b5ab",
+  "response": {
+    "id": "msg_011CiDbCf8myLHEGAYmDeK2V",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "40Cr-QT",
+          "material_quote": "40Cr quenched and tempered",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the end face on the Ø70 flange end",
+          "type": "fixed"
+        },
+        {
+          "direction": null,
+          "direction_quote": null,
+          "features": [
+            "F2"
+          ],
+          "magnitude": null,
+          "part": 1,
+          "quote": "Apply a radial bearing load on the Ø50 bearing seat",
+          "type": "bearing_load"
+        }
+      ],
+      "name": "RJ-201 hollow shaft",
+      "questions": [
+        "轴承载荷的大小是多少（原话说还在计算）？",
+        "轴承载荷的径向方向是哪个（±x、±y 之一）？",
+        "确认固定面：Ø70 法兰端的端面是 F6（z=0，朝 -z）吗？",
+        "载荷给全后再添加静力分析步。"
+      ]
+    }
+  }
+}

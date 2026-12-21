@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "de0424db9dd9256888bd1edf28178cb2385e8b5de4a355dfa65a73375381aa1e",
+  "response": {
+    "id": "4ff49512-8821-49f1-9860-f24c69dd02b7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "7075-T6",
+          "material_quote": "7075-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "The -z face is fixed",
+          "type": "fixed"
+        },
+        {
+          "n_modes": {
+            "quote": "compute the first 8 natural frequencies",
+            "unit": "阶",
+            "value": 8
+          },
+          "part": 1,
+          "quote": "Only a modal analysis is needed: compute the first 8 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "ANG-80 modal",
+      "questions": [
+        "原话 “The -z face is fixed” 按特征清单取为零件 1 的面 F4（朝 -z），请确认。",
+        "进行模态分析时是否需要施加预载荷（如螺栓预紧）或输出振型？原话未提，默认无预载荷。"
+      ]
+    }
+  }
+}

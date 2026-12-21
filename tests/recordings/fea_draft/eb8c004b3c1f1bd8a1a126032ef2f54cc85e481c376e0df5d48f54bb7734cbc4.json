@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "eb8c004b3c1f1bd8a1a126032ef2f54cc85e481c376e0df5d48f54bb7734cbc4",
+  "response": {
+    "id": "15cafd2a-73fe-4c03-a117-345cfada0463",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "HT200",
+          "material_quote": "HT200 grey cast iron",
+          "part": 1,
+          "section": null,
+          "thickness": null
+        }
+      ],
+      "fatigue": null,
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix the bottom face (-z face)",
+          "type": "fixed"
+        },
+        {
+          "direction": "-z",
+          "direction_quote": "direction -z",
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a radial load of 5 kN",
+            "unit": "kN",
+            "value": 5
+          },
+          "part": 1,
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "The Ø40 bearing bore carries a radial load of 5 kN, direction -z",
+          "type": "static"
+        },
+        {
+          "n_modes": {
+            "quote": "the first 3 natural frequencies",
+            "unit": "阶",
+            "value": 3
+          },
+          "part": 1,
+          "quote": "Also compute the first 3 natural frequencies",
+          "type": "modal"
+        }
+      ],
+      "name": "PB-40 pillow block static and modal",
+      "questions": [
+        "Ø40 轴承孔轴线沿 y，而径向载荷方向写的是 -z：按 bearing_load 的轴线由 F1 轴线定为 y，则径向应为 ±x/±z 平面内，-z 落在该平面内、可行；请确认载荷确实沿零件坐标 -z（而非径向竖直向下等其他含义）。",
+        "是否需要在模态分析步中考虑 5 kN 载荷产生的预应力（预应力模态），还是仅做自由模态？原话未说明，暂按无预应力处理。"
+      ]
+    }
+  }
+}

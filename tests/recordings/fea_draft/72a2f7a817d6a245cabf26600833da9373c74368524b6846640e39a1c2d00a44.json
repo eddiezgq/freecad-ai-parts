@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "72a2f7a817d6a245cabf26600833da9373c74368524b6846640e39a1c2d00a44",
+  "response": {
+    "id": "af1206c8-0355-4678-b261-f7c1beaf81a3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1,
+          "thickness": null
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4",
+            "F6"
+          ],
+          "part": 1,
+          "quote": "Fix both bottom edges at y = 0 and y = 300",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "a uniform pressure of 0.02 MPa",
+            "unit": "MPa",
+            "value": 0.02
+          },
+          "part": 1,
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "pressure"
+        },
+        {
+          "quote": "the bottom plate carries a uniform pressure of 0.02 MPa",
+          "type": "static"
+        }
+      ],
+      "name": "SHT-U_pressure",
+      "questions": [
+        "板厚未定（原话：The sheet thickness is not decided yet），请给板厚（含单位）后才能算；壳厚目前留空。",
+        "请确认 0.02 MPa 的压力方向：底面上表面受压应指向 -z（沿底面法向向下），还是另有方向？原话只说 uniform pressure，未给方向。",
+        "请确认“bottom edges”是 y=0 和 y=300 处的两条底边（边 1 即 F4、边 3 即 F6）；折边/交线 F5、F7 是否也固定？"
+      ]
+    }
+  }
+}

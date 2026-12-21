@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "0e2e5a7e451f6ace9b08195960596eb934cef13646908556f88380c62fc19e18",
+  "response": {
+    "id": "0f31bbf2-4f8d-4534-b3f5-aabdc218a38e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "45-QT",
+          "material_quote": "45 钢调质",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F4"
+          ],
+          "part": 1,
+          "quote": "-z 端面固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆上加扭矩 150 N·m",
+            "unit": "N·m",
+            "value": 150
+          },
+          "part": 1,
+          "quote": "Ø60 外圆上加扭矩 150 N·m",
+          "type": "torque"
+        },
+        {
+          "features": [
+            "F1"
+          ],
+          "magnitude": {
+            "quote": "Ø60 外圆另受径向力 6 kN",
+            "unit": "kN",
+            "value": 6
+          },
+          "part": 1,
+          "quote": "Ø60 外圆另受径向力 6 kN",
+          "type": "bearing_load"
+        },
+        {
+          "quote": "-z 端面固定，Ø60 外圆上加扭矩 150 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "SH-HOLLOW_torsion_radial",
+      "questions": [
+        "Ø60 外圆（F1）上的径向力 6 kN 的方向还没定：请给出方向（+x/-x/+y/-y 等），同时确认它作用在轴上的哪个轴向位置（若为集中力，简化为作用在哪一段）。",
+        "径向力 6 kN 与扭矩 150 N·m 是否属于同一工况、同时作用？若是分开的工况，请分别说明。",
+        "径向力 6 kN 按原话“受径向力”处理为轴承式径向载荷（bearing_load，只压一侧），请确认是否应改用均布压力或其他形式。"
+      ]
+    }
+  }
+}

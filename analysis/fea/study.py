@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 import math
 import os
 import time
@@ -1210,7 +1211,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     env = envelope(steps)
     fat = None
     if study.get("fatigue"):                          # 细则-F11 决定 6：疲劳接上有限元
-        fat = _run_fatigue(study, inner, mats, ccx, steps, auxes)
+        fat = _run_fatigue(study, inner, mats, ccx, steps, auxes, keep_dir)
         verdicts.append(fat["verdict"])
         limits += [x for x in LIMITS_FATIGUE if x not in limits]
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}),
@@ -1238,7 +1239,7 @@ def _case_solve(study: dict, inner: dict, mats: dict, case: str, ccx: str) -> di
     return aux
 
 
-def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, auxes: dict) -> dict:
+def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, auxes: dict, keep_dir: str | None = None) -> dict:
     """疲劳：取静力结果（或两个工况分别的结果）的应力张量，逐节点算寿命；判定：损伤 > 1 不通过，缺数据或静力核查没过 → 未知"""
     from analysis.fea import fatigue_fe as FF
     cfg = study["fatigue"]
@@ -1261,7 +1262,11 @@ def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, au
         static_ok = st["trust"]["verdict"] == trust.PASS
         src = f"分析步 {sid}"
     r = FF.compute(cfg, sa, sb, nb, bodies_m, pos, ev)
-    r.pop("life_field", None)
+    life = r.pop("life_field", None)
+    if keep_dir and life:                            # 逐节点寿命不进结果（太大）；留给 FreeCAD 画寿命云图（细则-F11 PR ⑤）
+        lid = cfg.get("step") or (statics[0]["id"] if statics else "fatigue")
+        Path(keep_dir, lid).mkdir(parents=True, exist_ok=True)
+        Path(keep_dir, lid, "fatigue_life.json").write_text(json.dumps({str(k): v for k, v in life.items()}), encoding="utf-8")
     r["source"] = src
     for b in r["bodies"]:
         b["id"] = study["bodies"][b.pop("body")]["id"]

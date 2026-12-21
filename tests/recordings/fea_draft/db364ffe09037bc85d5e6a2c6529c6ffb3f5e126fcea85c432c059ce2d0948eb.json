@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-draft/6",
+  "request_key": "db364ffe09037bc85d5e6a2c6529c6ffb3f5e126fcea85c432c059ce2d0948eb",
+  "response": {
+    "id": "d2dc5ccd-1d1e-4328-b9c1-31df38dc48ac",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "bodies": [
+        {
+          "material": "6061-T6",
+          "material_quote": "6061-T6",
+          "part": 1
+        }
+      ],
+      "items": [
+        {
+          "features": [
+            "F6"
+          ],
+          "part": 1,
+          "quote": "肩部 Ø138 减速器座固定",
+          "type": "fixed"
+        },
+        {
+          "features": [
+            "F4"
+          ],
+          "magnitude": {
+            "quote": "j3 峰值扭矩 46.4 N·m",
+            "unit": "N·m",
+            "value": 46.4
+          },
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "torque"
+        },
+        {
+          "part": 1,
+          "quote": "肘部 Ø107 减速器座上加 j3 峰值扭矩 46.4 N·m",
+          "type": "static"
+        }
+      ],
+      "name": "ARM-UPPER-j3-torque",
+      "questions": [
+        "“肩部 Ø138 减速器座固定”：清单中只有 F6（孔/座 Ø138）与 Ø138 相符，是否就把整个 F6 圆柱面全固定（fixed）？还是只约束其中某部分（如仅轴向/径向）？请确认。",
+        "“肩部/肘部”在零件坐标里对应哪端：按清单，Ø138（F6）在 x -69…69（模型一端），Ø107（F4）在 x 371.5…478.5（另一端）。请确认肩部= Ø138 端、肘部= Ø107 端。",
+        "j3 峰值扭矩 46.4 N·m 施加在 Ø107 座（F4 孔/座）上，是否按绕该座轴线（零件坐标 y 轴，清单轴线方向 [0,-1,0]）作用？转向（正/负绕 y）原话未说明，请确认；若不涉及符号，按摇臂分析只需确认轴线即可。",
+        "是否只做静力分析（峰值扭矩工况）？原话未提模态/疲劳，如需要请说明。",
+        "Ø107 座（F4）是减速器座的配合面，扭矩经减速器传入：是否需要在 F4 孔面上以扭矩（绕轴）施加即可，还是还需要加径向/轴向支反力（如齿轮啮合力）？原话没有给这些载荷。"
+      ]
+    }
+  }
+}
