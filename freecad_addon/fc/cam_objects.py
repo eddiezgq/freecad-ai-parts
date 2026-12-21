@@ -34,8 +34,8 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
               "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "engrave": "刻字 / 刻线",
-              "probe": "测头测量"}
-HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix")
+              "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔"}
+HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore")   # 点钻、铰孔、精镗孔 ADR-0288
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
                     "spiral", "radial", "parallel", "zlevel")             # 铣：可留侧壁 / 底面余量
@@ -345,6 +345,9 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "FaceAngle", "面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishStep", "面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishFeed", "面铣：精铣进给 mm/min（0 = 同粗铣）", 0.0)
+        _add(obj, "App::PropertyString", "BoreRetract", "精镗孔：退刀方式（orient = 主轴定向、刀尖偏移后快退 G76，stop = 主轴停后快退 G86，"
+             "feed = 进给退出 G85；ADR-0288）", "orient")
+        _add(obj, "App::PropertyFloat", "BoreShift", "精镗孔：G76 孔底刀尖偏移量 mm（让刀尖离开孔壁，常用 0.1 左右；方向由机床参数定，ADR-0288）", 0.1)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -845,8 +848,14 @@ def _mill_spec(job, op):
         if op.OpKind == "thread_mill":
             rc = (float(hd["d"]) - d) / 2
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 3) * rpm * rc / (float(hd["d"]) / 2), 1)
-        if op.OpKind == "csink":
+        if op.OpKind in ("csink", "spot", "ream", "fine_bore"):       # 每转进给 × 转速（点钻、铰孔、精镗孔 ADR-0288）
             spec["feed_mm_min"] = round(op.Feed * rpm, 1)
+        if op.OpKind == "fine_bore":
+            ret = (str(getattr(op, "BoreRetract", "") or "orient")).strip()
+            if ret not in ("orient", "stop", "feed"):
+                raise CamObjError(f"精镗孔退刀方式 {ret} 不认识（orient / stop / feed）")
+            spec["retract"] = ret
+            spec["shift_mm"] = float(getattr(op, "BoreShift", 0.1) or 0.0)
         elif op.OpKind in ("cbore", "helix"):
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 4) * rpm, 1)
             spec["step_down_mm"] = op.Ap or 2.0
@@ -3156,7 +3165,7 @@ def check_op(op) -> list[dict]:
     turn = job.Kind == "turn" and op.OpKind not in LIVE_KINDS          # 动力刀工序按铣刀核对每齿进给（ADR-0106 C2b）
     extra = []
     if op.OpKind != "thread":
-        fname = "f" if (turn or op.OpKind == "drill") else "fz"
+        fname = "f" if (turn or op.OpKind in ("drill", "spot", "ream", "fine_bore")) else "fz"
         if op.Feed == 0:                              # 0 是属性缺省“未填”（沉孔、锪孔等按刀具样本另算）：报未知，不判错误
             extra.append({"item": "每转进给 f" if fname == "f" else "每齿进给 fz", "level": "unknown",
                           "text": "进给没填（0），按刀具样本另算，待确认"})
@@ -3307,7 +3316,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
                                         "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
                                         "parallel", "zlevel")}
-        flags["holes"] = kind in HOLE_KINDS
+        flags["holes"] = kind in HOLE_KINDS and kind not in ("spot", "ream", "fine_bore")
+        flags["spot"], flags["ream"], flags["fine_bore"] = kind == "spot", kind == "ream", kind == "fine_bore"   # ADR-0288
         flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"
