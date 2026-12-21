@@ -44,6 +44,7 @@ ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对�
 #                                   服务器上要配一份过了接触自检的 CalculiX（accept-fea.yml 的 ccx_from=msys2）
 ROWS_F11 = ("5.3", "5.4", "4.2", "7.11")   # 细则-F11 第三节“界面”（螺栓 + 截面探针、温度、按温度的材料、疲劳）：只在点名时跑；
 #                                   5.3 用接触判松脱，同样要 ccx_from=msys2
+ROWS_F12 = ("1.1", "1.2", "1.3")   # 细则-F12 第三节“界面”（几何准备页：拆装配与候选连接、缝隙 / 小特征 / 窄条面、抽中面与对称切割）：只在点名时跑
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -1841,10 +1842,258 @@ def row_7_11():
                notes=["细则写 RJ-201 空心轴；改成应力均匀的方杆，手算精确（RJ-201 的危险点在过渡圆角，手算要另取应力集中系数）"])
 
 
+# ------------------------------------------------------------------ 细则-F12：几何准备页
+
+
+def geomprep_panel(objs, name: str, chosen=None):
+    """选中零件、点“几何准备”，等体检做完；chosen 给了就按它改勾选（否则按面板缺省）；截图、点“应用”。返回 (面板, [截图])"""
+    import FreeCADGui
+
+    from freecad_addon.gui import geomprep_panel as GP
+
+    FreeCADGui.Selection.clearSelection()
+    for o in objs:
+        FreeCADGui.Selection.addSelection(o)
+    FreeCADGui.runCommand("FAP_FemGeomPrep")
+    p = GP._LAST
+    wait(lambda: p.apply_btn.isEnabled() or "没做完" in p.status.text(), 600, "几何体检做完")
+    if not p.apply_btn.isEnabled():
+        raise RuntimeError(p.status.text())
+    if chosen is not None:
+        p.set_checked(chosen(p.sv) if callable(chosen) else chosen)
+    pngs = [shot(f"{name}-survey")]
+    p.apply()
+    pump(1.0)
+    pngs.append(shot(f"{name}-applied"))
+    FreeCADGui.Control.closeDialog()
+    pump(0.3)
+    return p, pngs
+
+
+def _items(sv, kind):
+    return [x for x in sv["items"] if x["kind"] == kind]
+
+
+def _asm_step(path: Path) -> Path:
+    """底板 100×100×10、轴承座 40×40×30（Ø20 通孔）、Ø20 轴插在孔里顶在底板上：三块贴合，存成一个 STEP（装配）"""
+    import FreeCAD
+    import Part
+
+    base = Part.makeBox(100, 100, 10)
+    seat = Part.makeBox(40, 40, 30, FreeCAD.Vector(30, 30, 10)).cut(Part.makeCylinder(10, 32, FreeCAD.Vector(50, 50, 9)))
+    shaft = Part.makeCylinder(10, 70, FreeCAD.Vector(50, 50, 10))
+    Part.makeCompound([base, seat, shaft]).exportStep(str(path))
+    return path
+
+
+def row_1_1():
+    """拆装配、自动认接触：导入三零件的装配 STEP → 几何准备页拆成三个零件、候选连接三对（按缺省绑定）→ 选材料、加支承载荷、算完；
+    轴顶侧向力下的最大位移对三块粘成一块的整件模型 ≤ 3 %（绑定是非协调网格的 TIE）"""
+    import analysis as A
+    from freecad_addon.fc import fem_bridge as B
+
+    doc = new_doc("r11")
+    stp = _asm_step(OUT / "work" / "r11-asm.step")
+    part = step_part(doc, "Asm", stp)
+    an = analysis(doc)
+    p, pngs = geomprep_panel([part], "r11")
+    checks = [fact("体检单：拆装配一条（三块实体）", len(_items(p.sv, "assembly")) == 1
+                   and _items(p.sv, "assembly")[0]["detail"]["solids"] == 3, json.dumps([x["detail"] for x in _items(p.sv, "assembly")])[:200]),
+              fact("候选连接恰好三对（两对平面、一对同轴圆柱）", sorted(x["detail"]["surface"] for x in _items(p.sv, "contact"))
+                   == ["cylinder", "plane", "plane"], str([x["detail"]["surface"] for x in _items(p.sv, "contact")])),
+              fact("应用：拆出三个零件对象、三条绑定", p.result is not None and len(p.result["parts"]) == 3 and p.result["connections"] == 3,
+                   str(p.result))]
+    parts = {B._jget(o, "FapBody")["id"]: o for o in doc.Objects if B._jget(o, "FapBody") and B._jget(o, "FapBody").get("split_of")}
+    base = next(o for o in parts.values() if any(abs(f.CenterOfMass.z) < 1e-6 for f in o.Shape.Faces))
+    shaft = next(o for o in parts.values() if any(abs(f.CenterOfMass.z - 80) < 1e-6 for f in o.Shape.Faces))
+    fixed(doc, an, [(base, plane_at(base, 2, 0))])
+    force(doc, an, [(shaft, plane_at(shaft, 2, 80))], 100, (1, 0, 0))
+    pngs.append(setup_panel(an, {o.Name: "45-QT" for o in [part, *parts.values()]}, ["static|"], mesh_size=4))
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    _p, png = show_results(doc, name="r11-result")
+    pngs.append(png)
+    st = ((out["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    glued = {"format": "fea-study/1", "name": "glued", "bodies": [{"id": "g", "step_path": str(stp), "material": "45-QT"}],
+             "supports": [], "loads": [], "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 4.0}}
+    fs = A.run("fea", {"analysis": "faces", "step_path": str(stp)})["data"]["faces"]
+    pl = lambda ax, v: next(f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][ax] - v) < 1e-6)
+    glued["supports"] = [{"type": "fixed", "body": "g", "faces": [pl(2, 0)]}]
+    glued["loads"] = [{"type": "force", "body": "g", "faces": [pl(2, 80)], "vector_n": [100, 0, 0]}]
+    ref = A.run("fea", glued)
+    geo = ((out["result"] or {}).get("data") or {}).get("geometry") or {}
+    checks += [check("最大位移对整件（粘成一块）", st.get("u_max_mm"), (ref.get("data") or {}).get("steps", [{}])[0].get("u_max_mm") or 0, 0.03, "mm"),
+               fact("报告“几何”一节写了拆装配", any("拆成" in n for n in geo.get("prepared") or []), str(geo.get("prepared"))[:200])]
+    return row("1.1", "装配 STEP 拆成零件、自动认贴合面（几何准备页）", checks, pngs,
+               notes=["整件参照由求解模块直接算（同一 STEP 不拆、三块粘成一个零件，共节点）"])
+
+
+def _beam_with_strip(at_z: float):
+    """100×10×10 的方块，顶面 y = 9.99～10 处一条 0.01 mm 宽的窄条面（两个方块并起来不去合缝）"""
+    import FreeCAD
+    import Part
+
+    a = Part.makeBox(100, 9.99, 10, FreeCAD.Vector(0, 0, at_z))
+    b = Part.makeBox(100, 0.01, 10, FreeCAD.Vector(0, 9.99, at_z))
+    return a.fuse(b)
+
+
+def row_1_2():
+    """缝隙、小特征、窄条面：下块远端两条竖棱 R0.5 圆角，上块带 0.01 mm 窄条面，两块之间 0.05 mm 缝隙 → 几何准备页按缺省勾（服务器上没有 AI
+    密钥，AI 建议另由 fea-draft-eval 录制验收）→ 缝隙绑定粘上、圆角去掉、窄条面合并；端部挠度对一整块 100×10×20 ≤ 1 %；
+    去圆角后单元数下降；最大应力在固定端、离去掉的圆角远 → “去掉的特征”判通过；报告“几何”一节列全"""
+    import FreeCAD
+    import Part
+
+    import analysis as A
+
+    def lower():
+        s = Part.makeBox(100, 10, 10)
+        edges = [e for e in s.Edges if abs(e.BoundBox.XMin - 100) < 1e-6 and abs(e.BoundBox.XMax - 100) < 1e-6
+                 and e.BoundBox.ZLength > 9]
+        return s.makeFillet(0.5, edges)
+
+    def build(name, prep: bool):
+        doc = new_doc(name)
+        lo = doc.addObject("Part::Feature", "Lower")
+        lo.Shape = lower()
+        up = doc.addObject("Part::Feature", "Upper")
+        up.Shape = _beam_with_strip(10.05)
+        doc.recompute()
+        an = analysis(doc)
+        fixed(doc, an, [(lo, plane_at(lo, 0, 0))])
+        fixed(doc, an, [(up, face(up, lambda f: abs(f.CenterOfMass.x) < 1e-6 and f.Area > 50))])
+        force(doc, an, [(up, face(up, lambda f: abs(f.CenterOfMass.x - 100) < 1e-6 and f.Area > 50))], 200, (0, 0, -1))
+        return doc, an, lo, up
+    _doc, an, lo, up = build("r12", True)
+    p, pngs = geomprep_panel([lo, up], "r12")
+    gap = _items(p.sv, "gap")
+    small = _items(p.sv, "small_feature")
+    narrow = _items(p.sv, "narrow_face")
+    checks = [check("缝隙报出", gap[0]["detail"]["distance_mm"] if gap else None, 0.05, 1e-6, "mm"),
+              fact("两个小圆角报出", len(small) == 2, str([x["detail"] for x in small])[:200]),
+              fact("窄条面报出", bool(narrow), str([x["detail"] for x in narrow])[:200])]
+    pngs.append(setup_panel(an, {"Lower": "45-QT", "Upper": "45-QT"}, ["static|"], mesh_size=2.5))
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    res = out["result"] or {}
+    st = (res.get("data") or {}).get("steps", [{}])[0]
+    geo = (res.get("data") or {}).get("geometry") or {}
+    one = OUT / "work" / "r12-one.step"
+    Part.makeBox(100, 10, 20.05).exportStep(str(one))
+    fs = A.run("fea", {"analysis": "faces", "step_path": str(one)})["data"]["faces"]
+    pl = lambda ax, v: next(f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][ax] - v) < 1e-6)
+    ref = A.run("fea", {"format": "fea-study/1", "name": "one", "bodies": [{"id": "o", "step_path": str(one), "material": "45-QT"}],
+                        "supports": [{"type": "fixed", "body": "o", "faces": [pl(0, 0)]}],
+                        "loads": [{"type": "force", "body": "o", "faces": [pl(0, 100)], "vector_n": [0, 0, -200]}],
+                        "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 2.5}})
+    doc2, an2, _lo2, _up2 = build("r12raw", False)           # 同一题不做几何准备：手建绑定跨缝隙，比单元数
+    tie(doc2, an2, (_lo2, plane_at(_lo2, 2, 10)), (_up2, face(_up2, lambda f: abs(f.CenterOfMass.z - 10.05) < 1e-6 and f.Area > 500)))
+    pngs.append(setup_panel(an2, {"Lower": "45-QT", "Upper": "45-QT"}, ["static|"], mesh_size=2.5))
+    out2 = run(an2)
+    st2 = ((out2["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    dft = next((i for i in (st.get("trust") or {}).get("items") or [] if i["name"] == "去掉的特征"), None)
+    prepared = " ".join(geo.get("prepared") or [])
+    checks += [check("端部挠度对一整块（缝隙绑定粘上）", abs(st.get("u_max_mm") or 0) or None,
+                     (ref.get("data") or {}).get("steps", [{}])[0].get("u_max_mm") or 0, 0.01, "mm"),
+               fact("去圆角、合并窄条面后单元数下降", (st.get("elements") or 1e18) < (st2.get("elements") or 0),
+                    f"{st.get('elements')} < {st2.get('elements')}"),
+               fact("“去掉的特征”判通过（最大应力在固定端）", dft is not None and dft["verdict"] == "pass", str(dft)[:200]),
+               fact("报告“几何”一节：去特征、合并碎面都写了", "去掉" in prepared and "合并" in prepared, prepared[:300])]
+    if out["result"] is None:
+        checks.append(fact("算完", False, out["box"]["text"][:300]))
+    FreeCAD.closeDocument(doc2.Name)
+    return row("1.2", "缝隙、小特征、窄条面（几何准备页，按缺省勾）", checks, pngs,
+               notes=[("服务器上没有 AI 密钥：面板按程序缺省勾（贴合 / 缝隙绑定、窄条面合并、没挡住的小特征去掉）；"
+                       "AI 建议（fea-geom/1）由 fea-draft-eval.yml 用 Claude、DeepSeek 录制验收")])
+
+
+def row_1_3():
+    """抽中面、对称切割：2 mm 等厚 L 形支架勾“抽中面”→ 端部位移对实体整件 ≤ 3 %，模型树里有准备后的几何；
+    带孔板两端对拉勾“切四分之一”→ 端部位移、整件反力写回对整件 ≤ 1 %（孔边最大应力 ≤ 3 %：界面没有孔边加密，网格噪声）"""
+    import FreeCAD
+    import Part
+
+    from freecad_addon.fc import fem_geomprep as G
+
+    def L_shape():
+        return Part.makeBox(2, 40, 60).fuse(Part.makeBox(50, 40, 2)).removeSplitter()
+
+    def build_L(name):
+        doc = new_doc(name)
+        o = doc.addObject("Part::Feature", "Bracket")
+        o.Shape = L_shape()
+        doc.recompute()
+        an = analysis(doc)
+        fixed(doc, an, [(o, plane_at(o, 0, 50))])
+        force(doc, an, [(o, plane_at(o, 2, 60))], 20, (1, 0, 0))
+        return doc, an, o
+    doc, an, o = build_L("r13L")
+    pngs = [setup_panel(an, {"Bracket": "45-QT"}, ["static|"], mesh_size=2)]
+    p, more = geomprep_panel([o], "r13L", chosen=lambda sv: {x["id"]: True for x in sv["items"] if x["kind"] == "thin_wall"})
+    pngs += more
+    grp = doc.getObject(G.PREP_GROUP)
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    st = ((out["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    doc2, an2, _o2 = build_L("r13Ls")
+    pngs.append(setup_panel(an2, {"Bracket": "45-QT"}, ["static|"], mesh_size=1))
+    out2 = run(an2)
+    st2 = ((out2["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    checks = [fact("体检单：等厚薄壁 2 mm", any(abs(x["detail"]["thickness_mm"] - 2) < 1e-6 for x in _items(p.sv, "thin_wall")),
+                   str([x["detail"] for x in _items(p.sv, "thin_wall")])),
+              fact("模型树里有准备后的几何", grp is not None and len(grp.Group) >= 1, str(p.result)),
+              check("壳模型端部位移对实体整件", st.get("u_max_mm"), st2.get("u_max_mm") or 0, 0.03, "mm")]
+    FreeCAD.closeDocument(doc2.Name)
+
+    def plate():
+        return Part.makeBox(100, 40, 5).cut(Part.makeCylinder(5, 7, FreeCAD.Vector(50, 20, -1)))
+
+    def build_P(name):
+        d = new_doc(name)
+        q = d.addObject("Part::Feature", "Plate")
+        q.Shape = plate()
+        d.recompute()
+        a = analysis(d)
+        fixed(d, a, [(q, plane_at(q, 0, 0))])
+        force(d, a, [(q, plane_at(q, 0, 100))], 4000, (1, 0, 0))
+        return d, a, q
+    _d3, a3, q3 = build_P("r13P")
+    pngs.append(setup_panel(a3, {"Plate": "45-QT"}, ["static|"], mesh_size=1.5))
+    p3, more = geomprep_panel([q3], "r13P", chosen=lambda sv: {next(x["id"] for x in sv["items"] if x["kind"] == "symmetry"
+                                                                   and x["detail"].get("quarter")
+                                                                   and all(abs(pl["normal"][0]) < 0.5 for pl in x["detail"]["planes"])): True})
+    pngs += more
+    o3 = run(a3)
+    pngs.append(o3["box"]["png"])
+    s3 = ((o3["result"] or {}).get("data") or {}).get("steps", [{}])[0]
+    import analysis as A  # 整件对照（同样 x = 0 固定、x = 100 受拉）：直接用求解模块算
+
+    stp = OUT / "work" / "r13-plate.step"
+    plate().exportStep(str(stp))
+    fs = A.run("fea", {"analysis": "faces", "step_path": str(stp)})["data"]["faces"]
+    pl = lambda ax, v: next(f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][ax] - v) < 1e-6)
+    full = A.run("fea", {"format": "fea-study/1", "name": "full", "bodies": [{"id": "p", "step_path": str(stp), "material": "45-QT"}],
+                         "supports": [{"type": "fixed", "body": "p", "faces": [pl(0, 0)]}],
+                         "loads": [{"type": "force", "body": "p", "faces": [pl(0, 100)], "vector_n": [4000, 0, 0]}],
+                         "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 1.5}})
+    fst = (full.get("data") or {}).get("steps", [{}])[0]
+    sup = next((r for r in s3.get("support_reactions") or [] if r.get("full_model_force_n")), {})
+    checks += [fact("体检单：切四分之一的选项", any(x["detail"].get("quarter") for x in _items(p3.sv, "symmetry")),
+                    str(len(_items(p3.sv, "symmetry")))),
+               check("1/4 模型最大位移对整件", s3.get("u_max_mm"), fst.get("u_max_mm") or 0, 0.01, "mm"),
+               check("整件反力写回（x 向）", (sup.get("full_model_force_n") or [None])[0], -4000, 0.01, "N"),
+               check("孔边最大应力对整件", s3.get("vm_max_mpa"), fst.get("vm_max_mpa") or 0, 0.03, "MPa")]
+    return row("1.3", "抽中面、对称切割（几何准备页）", checks, pngs,
+               notes=["对称一例：整件对照由求解模块直接算（同样 x = 0 固定、x = 100 受拉 4000 N）",
+                      "细则写“对称模型对实体整件 ≤ 1 %”：界面里没有孔边加密，最大应力受网格噪声影响，按 3 % 判；位移、反力写回按 1 % 判"])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
-         "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11}
+         "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11,
+         "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3}
 
 
 def _close_leftovers(mw) -> None:

@@ -93,7 +93,8 @@ SAMPLES = [
     ("asm-split-bond", "asm3", "static", "底板、轴承座、轴是三个零件，底板用钢、轴承座是铸铁。底板底面固定，轴顶受 100 N 侧向力，看轴承座的应力。",
      [({"kind": "assembly"}, True), ({"kind": "contact"}, "bonded")], None),
     ("asm-shaft-rotates", "asm3", "static", "轴装在轴承座孔里，可以转动；轴承座用螺栓压在底板上当成一体。底板固定，看轴传来径向力时轴承座的变形。",
-     [({"kind": "assembly"}, True), ({"kind": "contact", "surface": "cylinder"}, "contact"), ({"kind": "contact", "surface": "plane"}, "bonded")], None),
+     [({"kind": "assembly"}, True), ({"kind": "contact", "surface": "cylinder"}, "contact"),
+      ({"kind": "contact", "bodies": ["asm__1", "asm__2"]}, "bonded")], None),
     ("asm-casting", "asm3", "static", "这是一个整体铸件（底座、凸台和立柱铸在一起），同一种材料，看整体刚度。",
      [({"kind": "assembly"}, False), ({"kind": "contact"}, False)], None),
     ("asm-default", "asm3", "static", "三个零件都是 45 钢：底板、轴承座和轴。底板底面固定，轴顶受 200 N 的力，看最大应力。",
@@ -141,7 +142,8 @@ SAMPLES = [
     ("asm-press-fit", "asm3", "static", "轴压装在轴承座孔里（过盈配合，不会转），轴承座焊在底板上；三个零件材料不同。底板固定，看轴根部应力。",
      [({"kind": "assembly"}, True), ({"kind": "contact"}, "bonded")], None),
     ("asm-contact-pressure", "asm3", "static", "底板、轴承座、轴三个零件；要看轴与轴承座孔壁之间的接触压力分布，轴承座和底板之间按粘死算。",
-     [({"kind": "assembly"}, True), ({"kind": "contact", "surface": "cylinder"}, "contact"), ({"kind": "contact", "surface": "plane"}, "bonded")], None),
+     [({"kind": "assembly"}, True), ({"kind": "contact", "surface": "cylinder"}, "contact"),
+      ({"kind": "contact", "bodies": ["asm__1", "asm__2"]}, "bonded")], None),
     ("gap-glued", "gap001", "static", "两块板之间涂了结构胶粘在一起，左端固定，右端受 200 N 向下的力。",
      [({"kind": "gap"}, "bonded")], None),
     ("gap-friction", "gap005", "static", "上下两块之间只靠摩擦，要看受侧向力时会不会打滑、接触面怎么分开。",
@@ -166,11 +168,42 @@ SAMPLES = [
      [({"kind": "overlap"}, False)], None),
 ]
 
+# 留出批次：提示词 fea-geom/1 按第一次录制改过之后才写的样例（没拿来调提示词），评测里单列
+HOLDOUT = [
+    ("h-asm-bearing", "asm3", "static", "电机座底板、轴承座、转轴三个零件；转轴在轴承座里由轴承支着转动，轴承座焊在底板上。底板固定，转轴受 300 N 径向力，看轴承座的变形。",
+     [({"kind": "assembly"}, True), ({"kind": "contact", "surface": "cylinder"}, "contact"),
+      ({"kind": "contact", "bodies": ["asm__1", "asm__2"]}, "bonded")], None),
+    ("h-asm-welded", "asm3", "static", "这是一个整体焊接件：底板、立座和销焊成一个零件，同一种钢，看整体刚度。",
+     [({"kind": "assembly"}, False), ({"kind": "contact"}, False)], None),
+    ("h-gap-spot", "gap001", "static", "两块钢板之间点焊连成一体，左端固定，右端受力。",
+     [({"kind": "gap"}, "bonded")], None),
+    ("h-gap-stack", "gap005", "static", "两块板叠着放，中间没粘；上板受压时看两块板之间的压力怎么分布。",
+     [({"kind": "gap"}, "contact")], None),
+    ("h-plate-scf", "plate_corner", "static", "看中间圆孔附近的应力集中系数，板一端固定、另一端受拉。",
+     [({"kind": "small_feature"}, True)], None),
+    ("h-plate-fillet-focus", "plate_holefillet", "static", "这个孔口倒了一圈小圆角，要看这圈圆角上的应力。",
+     [({"kind": "small_feature"}, False)], None),
+    ("h-L-global", "L2", "static", "钣金支架，看底边固定、顶边受力时的整体变形。",
+     [({"kind": "thin_wall"}, True)], None),
+    ("h-tube-tip", "tube", "static", "方管做成的悬臂梁，看自由端在 80 N 下的挠度，看杆件整体就行。",
+     [({"kind": "member"}, True), ({"kind": "thin_wall"}, False)], None),
+    ("h-frame-weld", "frame", "static", "看两根方管焊接处的焊缝应力。",
+     [({"kind": "contact"}, "bonded"), ({"kind": "member"}, False), ({"kind": "thin_wall"}, False)], None),
+    ("h-plate-corner-load", "plate", "static", "带孔板只在右端的一个角上受力，看孔边应力。",
+     [], 1),
+    ("h-strip-one-part", "strip", "static", "这个方块是一个零件，一端固定，另一端受压，看变形。",
+     [({"kind": "narrow_face"}, True), ({"kind": "assembly"}, False)], None),
+    ("h-two-parts", "two_apart", "static", "两块板是两个不同的零件，材料不同，分别看各自的变形。",
+     [({"kind": "assembly"}, True)], None),
+]
+
 
 def _match(it: dict, sel: dict) -> bool:
     if it["kind"] != sel["kind"]:
         return False
     if "surface" in sel and it["detail"].get("surface") != sel["surface"]:
+        return False
+    if "bodies" in sel and {it["detail"]["a"]["body"], it["detail"]["b"]["body"]} != set(sel["bodies"]):
         return False
     return all(it.get(k) == v for k, v in sel.items() if k in ("body",))
 
@@ -182,7 +215,7 @@ def build(out: Path = OUT) -> dict:
     with tempfile.TemporaryDirectory() as t:
         geo = geometries(Path(t))
         cache: dict[tuple, dict] = {}
-        for sid, g, step, statement, sels, sym in SAMPLES:
+        for k, (sid, g, step, statement, sels, sym) in enumerate(SAMPLES + HOLDOUT):
             key = (g, step)
             if key not in cache:
                 st = {"format": "fea-study/1", "name": g, "bodies": [{"id": i, "step_path": p, "material": "45-QT"} for i, p in geo[g]],
@@ -199,7 +232,8 @@ def build(out: Path = OUT) -> dict:
             a = {"items": ans}
             if sym is not None:
                 a["symmetry"] = sym
-            rows.append({"id": sid, "geometry": g, "statement": statement, "survey": sv, "answer": a})
+            rows.append({"id": sid, "geometry": g, "statement": statement, "survey": sv, "answer": a,
+                         **({"holdout": True} if k >= len(SAMPLES) else {})})
     data = {"about": "AI 几何准备建议评测样例（细则-F12 决定 7；tools/fea_geom_samples.py 生成，体检单由 analysis.fea.geomsurvey 跑出）",
             "samples": rows}
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -44,10 +44,11 @@ def _round(v, n=4):
 
 def _split_bodies(b: dict, rep: dict, tmp: Path) -> tuple[list[dict], dict]:
     """拆装配：每块实体拆成一个零件，材料先照原零件（面板上再改）。返回 (新零件列表, multi_solid 那一段)"""
-    rows = [{"id": f"{b['id']}__{k}", "solid": {"volume_mm3": s["volume_mm3"], "center_mm": s["center_mm"]}, "material": b["material"]}
+    mat = {"material": b["material"]} if b.get("material") else {}       # 还没选材料（分析设置之前）：留给分析设置填
+    rows = [{"id": f"{b['id']}__{k}", "solid": {"volume_mm3": s["volume_mm3"], "center_mm": s["center_mm"]}, **mat}
             for k, s in enumerate(rep["solids"], 1)]
     paths = GP._write_solids(b["step_path"], rows, tmp, b["id"])
-    out = [{"id": r["id"], "step_path": p, "material": b["material"]} for r, p in zip(rows, paths)]
+    out = [{"id": r["id"], "step_path": p, **mat} for r, p in zip(rows, paths)]
     return out, {"body": b["id"], "action": "split", "solids": rows}
 
 
@@ -160,7 +161,7 @@ def survey(study: dict) -> dict:
             cen = np.mean([s["center_mm"] for s in r["solids"]], axis=0)
             # 几组互不相连 → 必须拆（不拆不算）；几块都贴合 → 可以粘成一个零件，也可以拆开各选材料
             it = add("assembly", b["id"], cen, {"solids": len(parts), "groups": len(r["groups"]), "new_ids": [p["id"] for p in parts],
-                                                "must_split": len(r["groups"]) > 1},
+                                                "volumes_mm3": [s["volume_mm3"] for s in r["solids"]], "must_split": len(r["groups"]) > 1},
                      action={"geometry_prep": {"multi_solid": [ms]}})
             for p in parts:
                 bodies.append({**p, "_needs": it["id"], "_h": h})

@@ -114,7 +114,7 @@ def split(study: dict, out_dir: str | Path) -> tuple[dict, list[str]]:
         fmap = face_map(old, new, diag)
         for s, p in zip(x["solids"], paths):
             nb = {k: v for k, v in b.items() if k not in ("id", "step_path", "material", "step_sha256", "face_signatures")}
-            bodies.append({**nb, "id": s["id"], "step_path": p, "material": s["material"]})
+            bodies.append({**nb, "id": s["id"], "step_path": p, **({"material": s["material"]} if s.get("material") else {})})
         for key in ("supports", "loads"):
             st[key] = [_remap_side(it, b["id"], fmap, f"{key}[{i}]") if it.get("body") == b["id"] else it
                        for i, it in enumerate(st.get(key) or [])]

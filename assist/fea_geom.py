@@ -36,8 +36,10 @@ SYSTEM_PROMPT = """你是机械工程师的助手。程序对要做有限元分�
 各类条目的处理与要点：
 - assembly（一个 STEP 里几块实体）：采纳 = 拆成几个零件、各选材料。must_split 为真的不拆算不了；几块都贴合的，
   原话说是不同零件（装配、不同材料、要看零件之间的接触）就拆，说是一个整体（铸件、焊成一体）就不拆。
+  看各块体积：比别的块小几个数量级的薄片、碎块多半是建模留下的，原话说的是一个零件时不拆。
 - contact（两个零件贴合的面）：采纳时 choice 写 bonded（绑定，粘死）或 contact（接触，可分开、可滑动）。
   原话说焊接、粘接、过盈、螺栓拧紧当整体 → bonded；说可以转动、滑动、分开、只是靠着、要看接触压力 → contact；没说 → bonded。
+  只按原话对这一对面说的定：不要自己推测零件会转动或滑动（例如轴装在孔里，原话没说能转就按 bonded）。
 - gap（零件之间的小缝隙）：采纳 = 跨缝隙粘上（choice 同上）；原话说两件本来就不接触、要留着缝 → 不采纳。
 - narrow_face（窄条面）：采纳 = 合并碎面，让网格好划；面上有载荷的程序已挡住。
 - small_feature（小圆角、小孔）：采纳 = 只为划网格去掉。原话关心的应力恰好在这个特征上或旁边（例如“看孔边 / 圆角根部的应力”
@@ -46,6 +48,7 @@ SYSTEM_PROMPT = """你是机械工程师的助手。程序对要做有限元分�
   焊缝、孔边、局部集中 → 不采纳。
 - member（等截面直杆）：采纳 = 抽梁。原话要看整体挠度、内力 → 可采纳；要看局部应力、连接处 → 不采纳。
   同一零件 thin_wall 与 member 只能选一个，细长杆看整体优先 member。
+  原话要看局部应力（焊缝、孔边、圆角、连接处、厚度方向）时，thin_wall 与 member 都写 false，这一条优先。
 - symmetry（对称面，quarter 为真的是两个面、切四分之一）：采纳 = 切成一半 / 四分之一算。只有原话明确说载荷与支承
   也对称、并且是静力时才采纳；原话说只一侧受力、偏载、要算模态 / 屈曲，或没说载荷是否对称 → 不采纳。
   对称切割最多选一条，能切四分之一就选四分之一那条；本版不能与连接、抽中面、抽梁同时采纳。
@@ -99,8 +102,9 @@ def item_text(it: dict) -> str:
         s = f"重叠 {_num(d['volume_mm3'])} mm³（" + ("实体 " + "、".join(map(str, d["solids"])) if "solids" in d
                                                     else "零件 " + "、".join(d["bodies"])) + "）"
     elif k == "assembly":
-        s = (f"STEP 里有 {d['solids']} 块实体，按贴合分成 {d['groups']} 组（组与组之间不相连）；拆成 {'、'.join(d['new_ids'])}；"
-             f"must_split={'true' if d['must_split'] else 'false'}")
+        vols = "、".join(f"{i} {_num(v)}" for i, v in zip(d["new_ids"], d.get("volumes_mm3") or [], strict=False))
+        s = (f"STEP 里有 {d['solids']} 块实体，按贴合分成 {d['groups']} 组（组与组之间不相连）；拆成 {'、'.join(d['new_ids'])}"
+             + (f"（体积 mm³：{vols}）" if vols else "") + f"；must_split={'true' if d['must_split'] else 'false'}")
     elif k in ("contact", "gap"):
         s = (f"零件 {d['a']['body']} 面 {d['a']['faces'][0]} 与零件 {d['b']['body']} 面 {d['b']['faces'][0]}"
              f"（{'平面' if d['surface'] == 'plane' else '同轴圆柱面'}）相距 {_num(d['distance_mm'])} mm，重合比例 {_num(d['overlap_share'])}")
@@ -305,15 +309,19 @@ def evaluate(client, samples_path: Path = SAMPLES, *, model: str | None = None) 
             ids = [x["id"] for x in s["survey"]["items"]]
             f = r["first"]
             sc1 = score({"chosen": f["chosen"], "suggestions": [{"item": k} for k in ids if k not in f["missed"]]}, s["survey"], s["answer"])
-        rows.append({"id": s["id"], **sc, "first_errors": sc1["errors"], "repaired": bool(r.get("repair")),
+        rows.append({"id": s["id"], "holdout": bool(s.get("holdout")), **sc, "first_errors": sc1["errors"], "repaired": bool(r.get("repair")),
                      "rejected": len(r["rejected"]), "elapsed_s": r["elapsed_s"], "simulated": r["simulated"]})
     n = sum(x["expected"] for x in rows) or 1
     errors = sum(x["errors"] for x in rows)
     ub = upper_bound(errors, n)
     first = sum(x["first_errors"] for x in rows)
+    held = [x for x in rows if x["holdout"]]          # 改过提示词之后才写的样例（没拿来调提示词）：单列，只报告
+    h_n, h_err = sum(x["expected"] for x in held), sum(x["errors"] for x in held)
     return {"samples": rows, "n_samples": len(rows), "items": n, "errors": errors, "error_rate": errors / n,
             "error_upper_95": ub, "first_pass": {"errors": first, "error_upper_95": upper_bound(first, n),
                                                  "repaired": sum(x["repaired"] for x in rows)},
+            "holdout": {"samples": len(held), "items": h_n, "errors": h_err,
+                        "error_upper_95": upper_bound(h_err, h_n) if held else None},
             "passed": ub <= 0.10 and all(not x["missing"] for x in rows)}
 
 

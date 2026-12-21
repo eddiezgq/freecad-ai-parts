@@ -612,6 +612,19 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             if part is None:
                 raise SetupError(f"零件 {p['name']} 不在这个分析里")
             b = B._jget(part, "FapBody")
+            if b and b.get("split_of"):                      # 几何准备拆出的零件（细则-F12）：材料写进 multi_solid 那一行，计算时照它重拆
+                for ms in (rest.get("geometry_prep") or {}).get("multi_solid") or []:
+                    for row in ms.get("solids") or []:
+                        if row["id"] == b["id"]:
+                            row["material"] = p["material"]
+                B._prop(part, "FapBody", json.dumps({**b, "material": p["material"]}, ensure_ascii=False))
+                mat = next((o for o in analysis.Group if "FapMaterialId" in o.PropertiesList
+                            and any(r[0] is part for r in o.References)), None)
+                if mat is None:
+                    made.append(B._material(doc, analysis, part, p["material"]).Name)
+                else:
+                    mat.FapMaterialId = p["material"]
+                continue
             if b is None:
                 n = 1
                 while f"b{n}" in used:

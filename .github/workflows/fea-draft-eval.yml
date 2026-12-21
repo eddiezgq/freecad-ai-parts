@@ -63,6 +63,9 @@ jobs:
           print(f"## AI 几何准备建议验收（{os.environ['PROVIDER']}，fea-geom/1）\n")
           print(f"- 结论：{'达标' if r['passed'] else '未达标'}")
           print(f"- 逐项错误：{r['errors']} / {r['items']} 项（{r['n_samples']} 个样例），错误率单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %，不漏项）")
+          h = r["holdout"]
+          if h["samples"]:
+              print(f"- 留出批次（改提示词之后才写的 {h['samples']} 个样例，只报告）：错 {h['errors']} / {h['items']} 项，上界 {h['error_upper_95']:.1%}")
           fp = r["first_pass"]
           print(f"- 第一次就对：错 {fp['errors']} 项、上界 {fp['error_upper_95']:.1%}；带理由改过一次的样例 {fp['repaired']} 个\n")
           print("| 样例 | 应有 | 对 | 判错 | 漏 | 退回 |")

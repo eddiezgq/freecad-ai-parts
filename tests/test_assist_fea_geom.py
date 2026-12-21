@@ -104,7 +104,7 @@ def test_score_counts_wrong_choice_missing_and_symmetry_factor():
     sc = A.score({"chosen": {half: True}, "suggestions": [{"item": half}]}, p["survey"], p["answer"])
     assert sc["wrong"] == ["symmetry"]
     sc = A.score({"chosen": {}, "suggestions": []}, s["survey"], s["answer"])
-    assert sc["missing"] == ["G1", "G4", "G2", "G3"] or sorted(sc["missing"]) == ["G1", "G2", "G3", "G4"]
+    assert sorted(sc["missing"]) == sorted(s["answer"]["items"]) and sc["errors"] == len(s["answer"]["items"])
 
 
 def test_default_choice_without_ai():

@@ -25,6 +25,11 @@
         "asm__2",
         "asm__3"
        ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
+       ],
        "must_split": false
       },
       "action": {
@@ -289,6 +294,11 @@
         "asm__2",
         "asm__3"
        ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
+       ],
        "must_split": false
       },
       "action": {
@@ -524,8 +534,7 @@
     "items": {
      "G1": true,
      "G4": "contact",
-     "G2": "bonded",
-     "G3": "bonded"
+     "G2": "bonded"
     }
    }
   },
@@ -552,6 +561,11 @@
         "asm__1",
         "asm__2",
         "asm__3"
+       ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
        ],
        "must_split": false
       },
@@ -816,6 +830,11 @@
         "asm__1",
         "asm__2",
         "asm__3"
+       ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
        ],
        "must_split": false
       },
@@ -1457,6 +1476,10 @@
        "new_ids": [
         "b__1",
         "b__2"
+       ],
+       "volumes_mm3": [
+        10000.0,
+        5.0
        ],
        "must_split": false
       },
@@ -5204,6 +5227,10 @@
         "b__1",
         "b__2"
        ],
+       "volumes_mm3": [
+        20000.0,
+        20000.0
+       ],
        "must_split": true
       },
       "action": {
@@ -5323,6 +5350,11 @@
         "asm__1",
         "asm__2",
         "asm__3"
+       ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
        ],
        "must_split": false
       },
@@ -5588,6 +5620,11 @@
         "asm__2",
         "asm__3"
        ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
+       ],
        "must_split": false
       },
       "action": {
@@ -5823,8 +5860,7 @@
     "items": {
      "G1": true,
      "G4": "contact",
-     "G2": "bonded",
-     "G3": "bonded"
+     "G2": "bonded"
     }
    }
   },
@@ -7354,6 +7390,10 @@
         "b__1",
         "b__2"
        ],
+       "volumes_mm3": [
+        20000.0,
+        20000.0
+       ],
        "must_split": true
       },
       "action": {
@@ -7472,6 +7512,10 @@
        "new_ids": [
         "b__1",
         "b__2"
+       ],
+       "volumes_mm3": [
+        10000.0,
+        5.0
        ],
        "must_split": false
       },
@@ -7659,6 +7703,2330 @@
      "G1": false
     }
    }
+  },
+  {
+   "id": "h-asm-bearing",
+   "geometry": "asm3",
+   "statement": "电机座底板、轴承座、转轴三个零件；转轴在轴承座里由轴承支着转动，轴承座焊在底板上。底板固定，转轴受 300 N 径向力，看轴承座的变形。",
+   "survey": {
+    "tolerance_mm": 0.00016248076843737537,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "assembly",
+      "body": "asm",
+      "where_mm": [
+       50.0,
+       50.0,
+       25.0
+      ],
+      "detail": {
+       "solids": 3,
+       "groups": 1,
+       "new_ids": [
+        "asm__1",
+        "asm__2",
+        "asm__3"
+       ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
+       ],
+       "must_split": false
+      },
+      "action": {
+       "geometry_prep": {
+        "multi_solid": [
+         {
+          "body": "asm",
+          "action": "split",
+          "solids": [
+           {
+            "id": "asm__1",
+            "solid": {
+             "volume_mm3": 100000.0,
+             "center_mm": [
+              50.0,
+              50.0,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "asm__2",
+            "solid": {
+             "volume_mm3": 38575.222,
+             "center_mm": [
+              50.0,
+              50.0,
+              25.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "asm__3",
+            "solid": {
+             "volume_mm3": 21991.1486,
+             "center_mm": [
+              50.0,
+              50.0,
+              45.0
+             ]
+            },
+            "material": "45-QT"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "contact",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       10.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__1",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "asm__2",
+        "faces": [
+         5
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__1",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "asm__2",
+          "faces": [
+           5
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G3",
+      "kind": "contact",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       10.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__1",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "asm__3",
+        "faces": [
+         3
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__1",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "asm__3",
+          "faces": [
+           3
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G4",
+      "kind": "contact",
+      "body": "asm__2",
+      "where_mm": [
+       50.0,
+       50.0,
+       25.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__2",
+        "faces": [
+         7
+        ]
+       },
+       "b": {
+        "body": "asm__3",
+        "faces": [
+         1
+        ]
+       },
+       "surface": "cylinder",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__2",
+          "faces": [
+           7
+          ]
+         },
+         "b": {
+          "body": "asm__3",
+          "faces": [
+           1
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G5",
+      "kind": "thin_wall",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       5.0
+      ],
+      "detail": {
+       "thickness_mm": 10.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "asm__1"
+        ]
+       }
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": true,
+     "G4": "contact",
+     "G2": "bonded"
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-asm-welded",
+   "geometry": "asm3",
+   "statement": "这是一个整体焊接件：底板、立座和销焊成一个零件，同一种钢，看整体刚度。",
+   "survey": {
+    "tolerance_mm": 0.00016248076843737537,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "assembly",
+      "body": "asm",
+      "where_mm": [
+       50.0,
+       50.0,
+       25.0
+      ],
+      "detail": {
+       "solids": 3,
+       "groups": 1,
+       "new_ids": [
+        "asm__1",
+        "asm__2",
+        "asm__3"
+       ],
+       "volumes_mm3": [
+        100000.0,
+        38575.222,
+        21991.1486
+       ],
+       "must_split": false
+      },
+      "action": {
+       "geometry_prep": {
+        "multi_solid": [
+         {
+          "body": "asm",
+          "action": "split",
+          "solids": [
+           {
+            "id": "asm__1",
+            "solid": {
+             "volume_mm3": 100000.0,
+             "center_mm": [
+              50.0,
+              50.0,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "asm__2",
+            "solid": {
+             "volume_mm3": 38575.222,
+             "center_mm": [
+              50.0,
+              50.0,
+              25.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "asm__3",
+            "solid": {
+             "volume_mm3": 21991.1486,
+             "center_mm": [
+              50.0,
+              50.0,
+              45.0
+             ]
+            },
+            "material": "45-QT"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "contact",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       10.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__1",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "asm__2",
+        "faces": [
+         5
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__1",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "asm__2",
+          "faces": [
+           5
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G3",
+      "kind": "contact",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       10.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__1",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "asm__3",
+        "faces": [
+         3
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__1",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "asm__3",
+          "faces": [
+           3
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G4",
+      "kind": "contact",
+      "body": "asm__2",
+      "where_mm": [
+       50.0,
+       50.0,
+       25.0
+      ],
+      "detail": {
+       "a": {
+        "body": "asm__2",
+        "faces": [
+         7
+        ]
+       },
+       "b": {
+        "body": "asm__3",
+        "faces": [
+         1
+        ]
+       },
+       "surface": "cylinder",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "asm__2",
+          "faces": [
+           7
+          ]
+         },
+         "b": {
+          "body": "asm__3",
+          "faces": [
+           1
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G5",
+      "kind": "thin_wall",
+      "body": "asm__1",
+      "where_mm": [
+       50.0,
+       50.0,
+       5.0
+      ],
+      "detail": {
+       "thickness_mm": 10.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "asm__1"
+        ]
+       }
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": false,
+     "G2": false,
+     "G3": false,
+     "G4": false
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-gap-spot",
+   "geometry": "gap001",
+   "statement": "两块钢板之间点焊连成一体，左端固定，右端受力。",
+   "survey": {
+    "tolerance_mm": 0.00010099504962125616,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "gap",
+      "body": "A",
+      "where_mm": [
+       0.0,
+       0.0,
+       10.005
+      ],
+      "detail": {
+       "a": {
+        "body": "A",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "B",
+        "faces": [
+         5
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.01,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "A",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "B",
+          "faces": [
+           5
+          ]
+         },
+         "detected": true,
+         "tolerance_mm": 0.015
+        }
+       ]
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "member",
+      "body": "A",
+      "where_mm": [
+       50.0,
+       5.0,
+       5.0
+      ],
+      "detail": {
+       "section": {
+        "shape": "rect",
+        "width_mm": 10.0,
+        "height_mm": 10.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 100.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "A"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "member",
+      "body": "B",
+      "where_mm": [
+       50.0,
+       5.0,
+       15.01
+      ],
+      "detail": {
+       "section": {
+        "shape": "rect",
+        "width_mm": 10.0,
+        "height_mm": 10.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 100.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "B"
+        ]
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": "bonded"
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-gap-stack",
+   "geometry": "gap005",
+   "statement": "两块板叠着放，中间没粘；上板受压时看两块板之间的压力怎么分布。",
+   "survey": {
+    "tolerance_mm": 0.00010099504962125616,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "gap",
+      "body": "A",
+      "where_mm": [
+       0.0,
+       0.0,
+       10.025
+      ],
+      "detail": {
+       "a": {
+        "body": "A",
+        "faces": [
+         6
+        ]
+       },
+       "b": {
+        "body": "B",
+        "faces": [
+         5
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.05,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "A",
+          "faces": [
+           6
+          ]
+         },
+         "b": {
+          "body": "B",
+          "faces": [
+           5
+          ]
+         },
+         "detected": true,
+         "tolerance_mm": 0.075
+        }
+       ]
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "member",
+      "body": "A",
+      "where_mm": [
+       50.0,
+       5.0,
+       5.0
+      ],
+      "detail": {
+       "section": {
+        "shape": "rect",
+        "width_mm": 10.0,
+        "height_mm": 10.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 100.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "A"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "member",
+      "body": "B",
+      "where_mm": [
+       50.0,
+       5.0,
+       15.05
+      ],
+      "detail": {
+       "section": {
+        "shape": "rect",
+        "width_mm": 10.0,
+        "height_mm": 10.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 100.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "B"
+        ]
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": "contact"
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-plate-scf",
+   "geometry": "plate_corner",
+   "statement": "看中间圆孔附近的应力集中系数，板一端固定、另一端受拉。",
+   "survey": {
+    "tolerance_mm": 0.00010781929353320766,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "small_feature",
+      "body": "b",
+      "where_mm": [
+       99.818,
+       0.182,
+       2.5
+      ],
+      "detail": {
+       "face": 3,
+       "what": "fillet",
+       "radius_mm": 0.5,
+       "mesh_size_mm": 1.5
+      },
+      "action": {
+       "geometry_prep": {
+        "defeature": [
+         {
+          "body": "b",
+          "faces": [
+           3
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "small_feature",
+      "body": "b",
+      "where_mm": [
+       99.818,
+       39.818,
+       2.5
+      ],
+      "detail": {
+       "face": 8,
+       "what": "fillet",
+       "radius_mm": 0.5,
+       "mesh_size_mm": 1.5
+      },
+      "action": {
+       "geometry_prep": {
+        "defeature": [
+         {
+          "body": "b",
+          "faces": [
+           8
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "thin_wall",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "thickness_mm": 5.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": true,
+     "G2": true
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-plate-fillet-focus",
+   "geometry": "plate_holefillet",
+   "statement": "这个孔口倒了一圈小圆角，要看这圈圆角上的应力。",
+   "survey": {
+    "tolerance_mm": 0.00010781929353320766,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "small_feature",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       4.822
+      ],
+      "detail": {
+       "face": 2,
+       "what": "fillet",
+       "width_mm": 0.7752,
+       "mesh_size_mm": 1.5
+      },
+      "action": {
+       "geometry_prep": {
+        "defeature": [
+         {
+          "body": "b",
+          "faces": [
+           2
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "thin_wall",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "thickness_mm": 5.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": false
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-L-global",
+   "geometry": "L2",
+   "statement": "钣金支架，看底边固定、顶边受力时的整体变形。",
+   "survey": {
+    "tolerance_mm": 8.774964421580295e-05,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "thin_wall",
+      "body": "b",
+      "where_mm": [
+       25.0,
+       20.0,
+       30.0
+      ],
+      "detail": {
+       "thickness_mm": 2.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       12.111,
+       20.0,
+       17.111
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "point_mm": [
+         12.111111,
+         20.0,
+         17.111111
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            12.111111,
+            20.0,
+            17.111111
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": true
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-tube-tip",
+   "geometry": "tube",
+   "statement": "方管做成的悬臂梁，看自由端在 80 N 下的挠度，看杆件整体就行。",
+   "survey": {
+    "tolerance_mm": 0.00040099875333472046,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "thin_wall",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "thickness_mm": 2.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "member",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "section": {
+        "shape": "box",
+        "width_mm": 20.0,
+        "height_mm": 20.0,
+        "wall_mm": 2.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 400.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "point_mm": [
+         200.0,
+         10.0,
+         10.0
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G4",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "point_mm": [
+         200.0,
+         10.0,
+         10.0
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G5",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         0.0,
+         0.0,
+         1.0
+        ],
+        "point_mm": [
+         200.0,
+         10.0,
+         10.0
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G6",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G7",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          0.0,
+          1.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G8",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       200.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          0.0,
+          1.0
+         ],
+         "point_mm": [
+          200.0,
+          10.0,
+          10.0
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            200.0,
+            10.0,
+            10.0
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G2": true,
+     "G1": false
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-frame-weld",
+   "geometry": "frame",
+   "statement": "看两根方管焊接处的焊缝应力。",
+   "survey": {
+    "tolerance_mm": 0.00030133038369205327,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "contact",
+      "body": "H",
+      "where_mm": [
+       150.0,
+       10.0,
+       20.0
+      ],
+      "detail": {
+       "a": {
+        "body": "H",
+        "faces": [
+         3
+        ]
+       },
+       "b": {
+        "body": "V",
+        "faces": [
+         5
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "H",
+          "faces": [
+           3
+          ]
+         },
+         "b": {
+          "body": "V",
+          "faces": [
+           5
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "thin_wall",
+      "body": "H",
+      "where_mm": [
+       150.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "thickness_mm": 2.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "H"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "member",
+      "body": "H",
+      "where_mm": [
+       150.0,
+       10.0,
+       10.0
+      ],
+      "detail": {
+       "section": {
+        "shape": "box",
+        "width_mm": 20.0,
+        "height_mm": 20.0,
+        "wall_mm": 2.0,
+        "orientation": [
+         0.0,
+         -1.0,
+         -0.0
+        ]
+       },
+       "length_mm": 300.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "H"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G4",
+      "kind": "thin_wall",
+      "body": "V",
+      "where_mm": [
+       290.0,
+       10.0,
+       160.0
+      ],
+      "detail": {
+       "thickness_mm": 2.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "V"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G5",
+      "kind": "member",
+      "body": "V",
+      "where_mm": [
+       290.0,
+       10.0,
+       160.0
+      ],
+      "detail": {
+       "section": {
+        "shape": "box",
+        "width_mm": 20.0,
+        "height_mm": 20.0,
+        "wall_mm": 2.0,
+        "orientation": [
+         -1.0,
+         0.0,
+         0.0
+        ]
+       },
+       "length_mm": 280.0
+      },
+      "action": {
+       "geometry_prep": {
+        "beams": [
+         "V"
+        ]
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": "bonded",
+     "G3": false,
+     "G5": false,
+     "G2": false,
+     "G4": false
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-plate-corner-load",
+   "geometry": "plate",
+   "statement": "带孔板只在右端的一个角上受力，看孔边应力。",
+   "survey": {
+    "tolerance_mm": 0.00010781929353320766,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "thin_wall",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "thickness_mm": 5.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "point_mm": [
+         50.0,
+         20.0,
+         2.5
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "point_mm": [
+         50.0,
+         20.0,
+         2.5
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G4",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "plane": {
+        "normal": [
+         0.0,
+         0.0,
+         1.0
+        ],
+        "point_mm": [
+         50.0,
+         20.0,
+         2.5
+        ]
+       }
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G5",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G6",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          0.0,
+          1.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G7",
+      "kind": "symmetry",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       20.0,
+       2.5
+      ],
+      "detail": {
+       "planes": [
+        {
+         "normal": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        },
+        {
+         "normal": [
+          0.0,
+          0.0,
+          1.0
+         ],
+         "point_mm": [
+          50.0,
+          20.0,
+          2.5
+         ]
+        }
+       ],
+       "quarter": true
+      },
+      "action": {
+       "geometry_prep": {
+        "symmetry_cut": {
+         "planes": [
+          {
+           "normal": [
+            0.0,
+            1.0,
+            0.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          },
+          {
+           "normal": [
+            0.0,
+            0.0,
+            1.0
+           ],
+           "point_mm": [
+            50.0,
+            20.0,
+            2.5
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "blocked": null
+     }
+    ]
+   },
+   "answer": {
+    "items": {},
+    "symmetry": 1
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-strip-one-part",
+   "geometry": "strip",
+   "statement": "这个方块是一个零件，一端固定，另一端受压，看变形。",
+   "survey": {
+    "tolerance_mm": 5.477590831747111e-05,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "assembly",
+      "body": "b",
+      "where_mm": [
+       25.0,
+       15.002,
+       5.0
+      ],
+      "detail": {
+       "solids": 2,
+       "groups": 1,
+       "new_ids": [
+        "b__1",
+        "b__2"
+       ],
+       "volumes_mm3": [
+        10000.0,
+        5.0
+       ],
+       "must_split": false
+      },
+      "action": {
+       "geometry_prep": {
+        "multi_solid": [
+         {
+          "body": "b",
+          "action": "split",
+          "solids": [
+           {
+            "id": "b__1",
+            "solid": {
+             "volume_mm3": 10000.0,
+             "center_mm": [
+              25.0,
+              10.0,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "b__2",
+            "solid": {
+             "volume_mm3": 5.0,
+             "center_mm": [
+              25.0,
+              20.005,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "narrow_face",
+      "body": "b",
+      "where_mm": [
+       0.0,
+       20.005,
+       5.0
+      ],
+      "detail": {
+       "faces": [
+        7,
+        8,
+        10,
+        11
+       ],
+       "width_min_mm": 0.01,
+       "mesh_size_mm": 2.0,
+       "loaded_faces": []
+      },
+      "action": {
+       "geometry_prep": {
+        "merge_faces": [
+         "b"
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G3",
+      "kind": "contact",
+      "body": "b__1",
+      "where_mm": [
+       25.0,
+       20.0,
+       5.0
+      ],
+      "detail": {
+       "a": {
+        "body": "b__1",
+        "faces": [
+         4
+        ]
+       },
+       "b": {
+        "body": "b__2",
+        "faces": [
+         3
+        ]
+       },
+       "surface": "plane",
+       "distance_mm": 0.0,
+       "overlap_share": 1.0
+      },
+      "action": {
+       "connections": [
+        {
+         "type": "bonded",
+         "a": {
+          "body": "b__1",
+          "faces": [
+           4
+          ]
+         },
+         "b": {
+          "body": "b__2",
+          "faces": [
+           3
+          ]
+         },
+         "detected": true
+        }
+       ]
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G4",
+      "kind": "thin_wall",
+      "body": "b__2",
+      "where_mm": [
+       25.0,
+       20.005,
+       5.0
+      ],
+      "detail": {
+       "thickness_mm": 0.01
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b__2"
+        ]
+       }
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G2": true,
+     "G1": false
+    }
+   },
+   "holdout": true
+  },
+  {
+   "id": "h-two-parts",
+   "geometry": "two_apart",
+   "statement": "两块板是两个不同的零件，材料不同，分别看各自的变形。",
+   "survey": {
+    "tolerance_mm": 0.00011704699939767785,
+    "items": [
+     {
+      "id": "G1",
+      "kind": "assembly",
+      "body": "b",
+      "where_mm": [
+       50.0,
+       30.0,
+       5.0
+      ],
+      "detail": {
+       "solids": 2,
+       "groups": 2,
+       "new_ids": [
+        "b__1",
+        "b__2"
+       ],
+       "volumes_mm3": [
+        20000.0,
+        20000.0
+       ],
+       "must_split": true
+      },
+      "action": {
+       "geometry_prep": {
+        "multi_solid": [
+         {
+          "body": "b",
+          "action": "split",
+          "solids": [
+           {
+            "id": "b__1",
+            "solid": {
+             "volume_mm3": 20000.0,
+             "center_mm": [
+              50.0,
+              10.0,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           },
+           {
+            "id": "b__2",
+            "solid": {
+             "volume_mm3": 20000.0,
+             "center_mm": [
+              50.0,
+              50.0,
+              5.0
+             ]
+            },
+            "material": "45-QT"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "blocked": null
+     },
+     {
+      "id": "G2",
+      "kind": "thin_wall",
+      "body": "b__1",
+      "where_mm": [
+       50.0,
+       10.0,
+       5.0
+      ],
+      "detail": {
+       "thickness_mm": 10.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b__1"
+        ]
+       }
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     },
+     {
+      "id": "G3",
+      "kind": "thin_wall",
+      "body": "b__2",
+      "where_mm": [
+       50.0,
+       50.0,
+       5.0
+      ],
+      "detail": {
+       "thickness_mm": 10.0
+      },
+      "action": {
+       "geometry_prep": {
+        "midsurface": [
+         "b__2"
+        ]
+       }
+      },
+      "blocked": null,
+      "needs": [
+       "G1"
+      ]
+     }
+    ]
+   },
+   "answer": {
+    "items": {
+     "G1": true
+    }
+   },
+   "holdout": true
   }
  ]
 }
