@@ -1762,7 +1762,8 @@ def _barrel(tl: dict):
 
 
 def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=None, machine=None, profile=False):
-    """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"）
+    """stock：{"box": (xmin, ymin, xmax, ymax), "top": 0} 或 {"polygon": [[x, y], ..], "top": 0}（轴上铣键槽另给 "cyl_r"；
+    毛坯模型另给 "top_triangles"：程序坐标的三角形，顶面逐格取高度，ADR-0286）
     tools：{刀号: {"kind": "endmill" | "ballend" | "drill" | "tap" | "chamfer" | "thread_mill", "d": 直径, "pitch": 丝锥螺距, "tip_d": 倒角刀刀尖直径,
            "angle": 倒角刀锥角, "core_d": 螺纹铣刀齿根直径}；"taper"（锥度立铣刀）另给 "half_angle" 半锥角、"L" 刃长}
     target(x, y 网格) → 目标高度数组（None 表示不比对）。返回高度图、碰撞、过切 / 残留
@@ -1791,6 +1792,9 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     H = np.where(inside, top, AIR)
     S = np.full(H.shape, -np.inf)                    # 每格最后一次被切的刀路累计长度（接触角：刚切过的算本刀位前面的料）
     cum = 0.0
+    if stock.get("top_triangles") is not None and len(stock["top_triangles"]):   # 毛坯模型（铸锻件、上一道工序的工件；ADR-0286）
+        M = mesh_height(stock["top_triangles"], xs, ys, steep=math.inf)     # 顶面逐格取高度，模型外面是空气
+        H = np.where(inside & np.isfinite(M), M, AIR)
     if stock.get("cyl_r"):                       # 轴类零件铣键槽：毛坯顶面是圆柱面（轴线沿 X，最高点 Z0）
         R0 = float(stock["cyl_r"])
         H = np.where(inside & (np.abs(Y) < R0), np.sqrt(np.clip(R0 ** 2 - Y ** 2, 0, None)) - R0, AIR)

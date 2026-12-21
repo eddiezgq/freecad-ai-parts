@@ -2787,7 +2787,8 @@ def _program(setup, mach):
 
     fo_info, fo_notes = None, []
     if setup.get("feed_opt"):                         # 按去除量优化进给（ADR-0232）：改过进给后整份程序照原流程再走一遍
-        sstock = {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})}
+        sstock = {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {}),
+                  **({"top_triangles": stock["top_triangles"]} if stock.get("top_triangles") is not None else {})}
         with _PG.stage("进给优化", 0.0, 0.25):
             prog, fo_info, fo_notes = _feed_opt(prog, mach, setup, tools, tnames, sstock)
         ops = prog["ops"]
@@ -2819,7 +2820,9 @@ def _program(setup, mach):
             checks.append({"line": None, "level": "info",
                            "text": f"刻字 / 刻线 {len(eng)} 道：刻进零件模型的部分按刻字处理，不算过切；其余工序照常比对"})
         with _PG.stage("切削仿真", 0.25, 0.6):
-            s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {})},
+            s = sim.simulate_mill(parsed, {"box": box, "top": top, **({"height": float(stock["height"])} if stock.get("height") else {}),
+                                           **({"top_triangles": stock["top_triangles"]}
+                                              if stock.get("top_triangles") is not None else {})},
                                   tools, tgt, on_move=hook, machine=mach, tol=TARGET_TOL if tgt else 0.01)
     fa_err = [c for c in checks if c.get("simul5") and c["level"] == "error"]   # 五轴联动的突变、没开 RTCP：经整机仿真结论扣下程序
     extra += fa_err

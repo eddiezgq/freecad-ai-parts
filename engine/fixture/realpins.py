@@ -102,6 +102,13 @@ def _in_face(q, f: Face) -> bool:
     return _inside(_flat(f, q), [_flat(f, p) for p in f.outline])
 
 
+def _home(q, prim) -> str:
+    """支承点所在的那块主基准面（ADR-0260 S5 第九步）：落在哪块面里算哪块；取整、余量为 0 的边界点哪块都没判进时，
+    取离它最近的那块（点到外轮廓、内孔的距离最小），不一律算到最大那块"""
+    inside = [f for f in prim if _in_face(q, f)]
+    return (inside[0] if inside else min(prim, key=lambda f: R._room(f, q))).id
+
+
 def _rotation(n1, d) -> tuple | None:
     """主基准外法向 n1 转到 −z；两销连线 d 转到最接近 ±x"""
     best = None
@@ -623,7 +630,10 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
             return R._report(res, settings)
         big = max(prim, key=R._poly_area)
         cov = R.flat_cover(big, [g.outline for g in R._press_faces(geom, press, big.normal)])   # 支承要盖住压紧面（ADR-0260 S5 第七步）
-        got = R.pick(big, 3, margin, None, cov, job.clamp_margin_mm or 0.0)
+        if len(prim) > 1:                                  # 主基准是几块共面的面（两条底脚）：三点在这些面上一起取（第九步）
+            got = R.pick3_coplanar([big, *[f for f in prim if f is not big]], margin, cov, job.clamp_margin_mm or 0.0)
+        else:
+            got = R.pick(big, 3, margin, None, cov, job.clamp_margin_mm or 0.0)
         if got is None:
             st.findings.append(Finding(FAIL, f"主基准面 {big.id} 上放不下 3 个离边 ≥ {margin:g} mm 的点"))
             return R._report(res, settings)
@@ -681,8 +691,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), slide) for nm, q in spts]
     else:
         # 不靠拉紧取点时支承点可以挪去对孔网，但不许挪出面：每个点最多挪到离边还剩余量（同 realpart 的 3-2-1）
-        bt = by[big.id]
-        lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), min(slide, max(0.0, (R._room(bt, T(q)) - margin) / math.sqrt(2))))
+        # 几块共面的面时按各点所在的那块算（第九步）
+        home = {nm: _home(q, prim) for nm, q in spts}
+        lps = [A.LocPoint(nm, T(q), (0.0, 0.0, 1.0), min(slide, max(0.0, (R._room(by[home[nm]], T(q)) - margin) / math.sqrt(2))))
                for nm, q in spts]
     zones = []
     if press:
@@ -1062,8 +1073,9 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                                                "接触面是孔外一圈，孔边到面边的距离照模型）"
                                                                + (f"；另 {extra} 个是补的，取点时已离边 ≥ {margin:g} mm" if extra else ""))])
     else:
-        # 支承点是在面积最大的那块面上取的（主基准平面组可能有几块面）：按那块查落点
-        res.checks["F2"] = check_placement([replace(p, face=big.id) for p in on], tfaces, margin)
+        # 支承点取在主基准平面组的面上（几块共面的面时可能分在不同的面上，第九步）：按各点所在的那块查落点
+        home = {nm: _home(q, prim) for nm, q in spts}
+        res.checks["F2"] = check_placement([replace(p, face=home.get(p.name, big.id)) for p in on], tfaces, margin)
     for nm in ("要做：辅助支承专用支架",) * bool(aux) + ("要做：侧推缸支架",) * bool(pushes):
         res.notes.append(nm)
     bom = dict(a.bom)
