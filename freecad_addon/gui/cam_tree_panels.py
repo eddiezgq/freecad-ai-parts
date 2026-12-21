@@ -507,7 +507,7 @@ class JobPanel:
         form = QtWidgets.QFormLayout(dlg)
         prog = QtWidgets.QComboBox()
         for i, p in enumerate(progs):
-            prog.addItem(f"{i + 1}. {p.get('title', '')}", i)
+            prog.addItem(f"{i + 1}. {T(p.get('title', ''))}", i)
         tno = QtWidgets.QSpinBox()
         tno.setRange(1, 999)
         reg = QtWidgets.QLineEdit()
