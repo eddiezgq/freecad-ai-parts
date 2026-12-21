@@ -132,6 +132,7 @@ TOP_LEVEL = {
     "fixture-ledger": "fixture-ledger.schema.json",    # ADR-0164 第 11 节
     "part-requirements": "part-requirements.schema.json",  # ADR-0164 第 13.1 节
     "process-plan": "process-plan.schema.json",            # ADR-0191
+    "catalog-index": "catalog-index.schema.json",          # ADR-0260 S7
 }
 
 
@@ -155,6 +156,20 @@ def test_requirement_bus_enum_matches_port_type():
     port = _load(SCHEMA_DIR / "port-types" / "signal.fieldbus.schema.json")
     port_enum = port["properties"]["spec"]["properties"]["protocol"]["allOf"][1]["properties"]["value"]["anyOf"][0]["enum"]
     assert req == port_enum
+
+
+def test_catalog_index_kinds_match_fixture_element():
+    """总表的元件种类 = fixture_element 的 element_kind 词表 + other，词表加了种类这里要跟着加。"""
+    def enum(o):
+        if isinstance(o, dict):
+            if "hydraulic_swing_clamp" in (o.get("enum") or []):
+                return o["enum"]
+            o = list(o.values())
+        return next((r for v in o if isinstance(v, (dict, list)) and (r := enum(v))), None)
+
+    kinds = enum(_load(SCHEMA_DIR / "categories" / "fixture_element.schema.json"))
+    entry = _load(SCHEMA_DIR / "catalog-index.schema.json")["$defs"]["entry"]
+    assert entry["properties"]["element_kind"]["enum"] == [*kinds, "other"]
 
 
 def test_component_and_system_id_patterns_match():
