@@ -82,14 +82,14 @@
   "scheme_family": "disc-H"
  },
  "seconds": {
-  "识别": 0.779,
+  "识别": 0.497,
   "装夹码": 0.001,
-  "写装夹": 0.007,
-  "拼装校核（real）": 0.176,
-  "拼装校核（test）": 0.324,
-  "合计": 1.359,
-  "模板放件（real）": 0.036,
-  "模板放件（test）": 0.036
+  "写装夹": 0.006,
+  "拼装校核（real）": 0.156,
+  "拼装校核（test）": 0.249,
+  "合计": 0.96,
+  "模板放件（real）": 0.025,
+  "模板放件（test）": 0.026
  },
  "runs": {
   "real": {
@@ -207,6 +207,7 @@
     "ok": false,
     "plate": null,
     "offset": null,
+    "rotation": null,
     "axis": null,
     "pieces": [],
     "part_boxes": [],
@@ -333,6 +334,7 @@
     "ok": false,
     "plate": null,
     "offset": null,
+    "rotation": null,
     "axis": null,
     "pieces": [],
     "part_boxes": [],

@@ -1,0 +1,209 @@
+{
+ "class": "箱体",
+ "part": "wqls_l",
+ "geometry": "examples/fixtures/m1/wqls_l_geometry.json",
+ "step_sha256": "edd111a354b353be6940f4d08114c73d9aafc35180004e5562b25e9c98e3f8b4",
+ "topology": {
+  "faces": 307,
+  "face_types": {
+   "平面": 163,
+   "圆柱面": 128,
+   "其他曲面": 16
+  },
+  "edges": 803,
+  "edge_types": {
+   "凸": 400,
+   "凹": 210,
+   "相切": 193
+  },
+  "bbox_mm": [
+   517.0,
+   192.0,
+   62.0
+  ]
+ },
+ "family": {
+  "code": "box-PTCH-3-3",
+  "class": "box",
+  "preferred": "plane+2holes",
+  "fingerprint_labels": 448,
+  "group": {
+   "key": "box · plane+2holes",
+   "members": [
+    "nist_ctc_02",
+    "nist_ctc_05",
+    "nist_ftc_07",
+    "wqls_l",
+    "wqls_u"
+   ]
+  },
+  "nearest": [
+   {
+    "part": "nist_ftc_07",
+    "similarity": 0.2915
+   },
+   {
+    "part": "wqls_u",
+    "similarity": 0.2859
+   },
+   {
+    "part": "nist_ctc_05",
+    "similarity": 0.2402
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "box-PTCH-3-3",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 518.1 × 194.2 × 64.9 mm，实心度 0.18，平均壁厚 5.6 mm（最短边的 0.09）",
+   "平均壁厚是最短边的 0.09（中空）→ 箱体"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤1000",
+  "max_edge_mm": 518.103,
+  "preferred": "plane+2holes",
+  "text": "箱体｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤1000 mm"
+ },
+ "scheme_family": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "template": null,
+  "skeleton": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 12,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 6
+  },
+  "by_element": {
+   "支承 · 定位板": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409": 3,
+   "定位 · L2": 2,
+   "定位 · L3": 1
+  },
+  "in_rank": 6
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "elements": 8,
+  "steps": 9
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
+   "count": 6,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "MADE-PIN-PLATE-5848bbc1",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.rb-m12-150x50x55-7b923e33f2",
+   "count": 6,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "count": 1,
+   "source": "底板（库存没登记件数）",
+   "kind": "目录"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "unknown",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "pass",
+  "夹得住_结论": "示意通过",
+  "夹得住_s": 4.65,
+  "夹得住_要求": 3.9312
+ },
+ "notes": [
+  "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 0.919；4 点 s* —（没试：按比例估算 1.84，放宽 2 倍也不到 3.93）；6 点 s* 4.65；采用 6 点"
+ ],
+ "gaps": [
+  "装得上：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做）",
+  "夹得住：F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F276@(5, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F276@(9, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z72-d4ed408b20：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F276@(2, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F276@(6, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F276@(10, 6) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z72-6259cb2409：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：压紧 F276：库存压板够不着，按自研压板族生成 csh-m12-105x40x30-a40-z72-d4ed408b20（要做，6 件；后端 等高支承 rb-m12-150x50x55-7b923e33f2（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×120 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t ",
+  "夹得住：压紧 F276：库存压板够不着，按自研压板族生成 csh-m12-120x40x35-a55-z72-6259cb2409（要做，6 件；后端 等高支承 rb-m12-150x50x55-7b923e33f2（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×120 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t ",
+  "夹得住：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
+ ],
+ "seconds": {
+  "识别": 0.02,
+  "装夹码": 0.001,
+  "写装夹": 0.023,
+  "拼装校核（real）": 9.565,
+  "拼装校核（test）": 5.931,
+  "合计": 15.54
+ }
+}

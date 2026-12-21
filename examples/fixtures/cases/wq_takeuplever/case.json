@@ -1,0 +1,218 @@
+{
+ "class": "叉架",
+ "part": "wq_takeuplever",
+ "geometry": "examples/fixtures/parts/wq_takeuplever_geometry.json",
+ "step_sha256": "59538fe42fccc929f0384a507f4e8df89222fa1418889cc9803154c8016019d2",
+ "topology": {
+  "faces": 20,
+  "face_types": {
+   "平面": 13,
+   "圆柱面": 7
+  },
+  "edges": 51,
+  "edge_types": {
+   "凸": 42,
+   "凹": 9
+  },
+  "bbox_mm": [
+   4.0,
+   26.5,
+   73.0
+  ]
+ },
+ "family": {
+  "code": "fork-PCH-1-0",
+  "class": "fork",
+  "preferred": "plane+2holes",
+  "fingerprint_labels": 39,
+  "group": {
+   "key": "fork · plane+2holes",
+   "members": [
+    "wq_takeuplever"
+   ]
+  },
+  "nearest": [
+   {
+    "part": "wq_takeuplink",
+    "similarity": 0.3387
+   },
+   {
+    "part": "wq_lowershaft",
+    "similarity": 0.4625
+   },
+   {
+    "part": "wq_bodyts",
+    "similarity": 0.3719
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "fork-PCH-1-0",
+  "shape_class": "fork",
+  "shape_name": "叉架",
+  "why": [
+   "有向外包 75.6 × 13.9 × 4.0 mm，实心度 0.67，平均壁厚 2.5 mm（最短边的 0.63）",
+   "细长（5.42 倍）、实心，两头各有轴线平行的孔或外圆 → 叉架"
+  ],
+  "modes": [
+   "plane+2holes",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤100",
+  "max_edge_mm": 75.579,
+  "preferred": "plane+2holes",
+  "text": "叉架｜一面两销、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤100 mm"
+ },
+ "scheme_family": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "template": null,
+  "skeleton": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 10,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 4
+  },
+  "by_element": {
+   "支承 · 定位板": 3,
+   "定位 · L2": 2,
+   "定位 · L3": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc": 1
+  },
+  "in_rank": 6
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "elements": 6,
+  "steps": 7
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+   "count": 6,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+   "count": 2,
+   "source": "补同型号",
+   "kind": "目录"
+  },
+  {
+   "id": "MADE-PIN-PLATE-cebda308",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "count": 1,
+   "source": "底板（库存没登记件数）",
+   "kind": "目录"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "unknown",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_s": 5.67,
+  "夹得住_要求": 3.9312
+ },
+ "notes": [
+  "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.1；4 点 s* 3.87；6 点 s* —（没试：超时间上限）；采用 4 点",
+  "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 11952 N（1.02 × Fmax 1.176e+04 N）s* 3.87 → 5.67"
+ ],
+ "gaps": [
+  "装得上：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做）",
+  "夹得住：F8 条件：压紧 F3@(6, 2) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F3@(5, 2) 的压板 fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F3@(5, 4) 的压板 fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F3@(6, 4) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-155x40x35-a40-z14-677b5f1a6f（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16",
+  "夹得住：压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-160x40x35-a45-z14-b6c67239dc（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16",
+  "夹得住：压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-170x40x35-a55-z14-af37955084（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16",
+  "夹得住：压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-175x40x40-a60-z14-4252b3ee4b（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×70 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 54，长取系列里不小于 g + 1.0d = 66 的最短一档，拧进底板 16",
+  "夹得住：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 4 种",
+  "夹得住：定位板与压紧件柱相碰、开让位缺口也让不开：压紧件避开定位板占的地方重新拼（压紧件挪位）"
+ ],
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "拼装校核（real）": 112.908,
+  "拼装校核（test）": 169.003,
+  "合计": 281.913
+ }
+}

@@ -689,7 +689,8 @@
        10.0
       ]
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {
@@ -1456,7 +1457,8 @@
       ],
       "contact": null
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {
@@ -2631,7 +2633,8 @@
       ],
       "contact": null
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {
@@ -3744,7 +3747,8 @@
        10.0
       ]
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {
@@ -4523,7 +4527,8 @@
       ],
       "contact": null
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {
@@ -5717,7 +5722,8 @@
       ],
       "contact": null
      }
-    ]
+    ],
+    "shown": []
    },
    "bom_lines": [
     {

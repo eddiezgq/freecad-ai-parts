@@ -83,11 +83,11 @@
   "识别": 0.003,
   "装夹码": 0.0,
   "写装夹": 0.023,
-  "拼装校核（real）": 0.104,
-  "拼装校核（test）": 0.191,
-  "合计": 0.385,
-  "模板放件（real）": 0.032,
-  "模板放件（test）": 0.032
+  "拼装校核（real）": 0.097,
+  "拼装校核（test）": 0.187,
+  "合计": 0.38,
+  "模板放件（real）": 0.035,
+  "模板放件（test）": 0.035
  },
  "runs": {
   "real": {
@@ -205,6 +205,7 @@
     "ok": false,
     "plate": null,
     "offset": null,
+    "rotation": null,
     "axis": null,
     "pieces": [],
     "part_boxes": [],
@@ -342,6 +343,7 @@
     "ok": false,
     "plate": null,
     "offset": null,
+    "rotation": null,
     "axis": null,
     "pieces": [],
     "part_boxes": [],

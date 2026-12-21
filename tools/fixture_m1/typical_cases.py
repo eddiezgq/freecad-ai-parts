@@ -1,0 +1,143 @@
+"""七类典型零件的案例链（ADR-0260 S6a）：读语料结果（examples/fixtures/auto/，不重跑搜索），每个案例按方法这条链记一份——
+零件模型 → 拓扑（面邻接矩阵 A_p）→ 零件族 → 方案族（骨架模板）→ 三矩阵（接触矩阵 C、夹具连接 A_f）→ 用了哪些砖 → 校核 → 缺口。
+    PYTHONPATH=. python3 -m tools.fixture_m1.typical_cases
+写 examples/fixtures/cases/<零件>/case.json 和 examples/fixtures/cases/cases.json。只汇总、不判任何东西。
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+AUTO = ROOT / "examples/fixtures/auto"
+OUT = ROOT / "examples/fixtures/cases"
+
+# ADR-0260 第三节的七个验收案例：大类 → 零件
+CASES = [("箱体", "wqls_l"), ("板", "nist_ftc_09"), ("薄壁", "nist_ctc_03"), ("块", "nist_ftc_06"),
+         ("盘套", "nist_ftc_11"), ("轴", "wq_lowershaft"), ("叉架", "wq_takeuplever")]
+LIB = "real"                                             # 真件库（目录件 + 自研件）；测试库只用来核对算法
+
+ROLE = {"support": "支承", "locate": "定位", "clamp": "压紧", "aux": "辅助支承"}
+SURF = {"plane": "平面", "cylinder": "圆柱面", "cone": "圆锥面", "other": "其他曲面", "torus": "圆环面", "sphere": "球面"}
+EDGE = {"concave": "凹", "convex": "凸", "smooth": "相切", "tangent": "相切"}
+GAP_WORDS = ("库里没有", "缺", "要做", "没标", "没写", "拼不上", "够不着")
+
+
+def _read(p: Path):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _geometry(rec: dict) -> Path:
+    g = Path(rec["geometry"])
+    return g if g.is_absolute() else ROOT / g
+
+
+def topology(geom: dict) -> dict:
+    """A_p 的摘要：面按类型计数、边按凹凸计数（面邻接矩阵的非零元）"""
+    faces = Counter(SURF.get(f["surface"], f["surface"]) for f in geom["faces"])
+    edges = Counter(EDGE.get(e["kind"], e["kind"]) for e in geom.get("edges", []))
+    lo, hi = geom["bbox_mm"]
+    return {"faces": len(geom["faces"]), "face_types": dict(faces.most_common()), "edges": sum(edges.values()),
+            "edge_types": dict(edges.most_common()), "bbox_mm": [round(hi[k] - lo[k], 1) for k in range(3)]}
+
+
+def family(part: str, fam: dict) -> dict:
+    p = next((x for x in fam["parts"] if x["part"] == part), None)
+    grp = next((g for g in fam["groups"] if part in g["members"]), None)
+    return {"code": p and p["code"], "class": p and p["class"], "preferred": p and p["preferred"],
+            "fingerprint_labels": p and p["labels"],
+            "group": grp and {"key": f"{grp['class']} · {grp['mode']}", "members": grp["members"]},
+            "nearest": p and [{"part": n[0], "similarity": n[2]} for n in p["nearest"]]}
+
+
+def contacts(run: dict) -> dict:
+    """接触矩阵 C 的摘要：每行一个接触（角色、接触类型、元件），按角色计数"""
+    rows = (run.get("system") or {}).get("rows", [])
+    by = Counter(ROLE.get(r["role"], r["role"]) for r in rows)
+    kinds = Counter(f"{ROLE.get(r['role'], r['role'])} · {r.get('element') or r.get('kind') or '—'}" for r in rows)
+    return {"rows": len(rows), "by_role": dict(by), "by_element": dict(kinds.most_common()),
+            "in_rank": sum(1 for r in rows if r.get("in_rank"))}
+
+
+def bricks(run: dict) -> list[dict]:
+    """用了哪些砖：清单每行（元件、件数、来源）"""
+    out = []
+    for b in run.get("bom_lines") or []:
+        src = b.get("source") or ""
+        kind = "自研" if "自研" in src or "fap-design" in b["id"] or b["id"].startswith("MADE") else \
+            ("目录" if "norelem" in b["id"] or "catalog" in src else "其他")
+        out.append({"id": b["id"], "count": b.get("count"), "source": src, "kind": kind})
+    return out
+
+
+def checks(run: dict) -> dict:
+    items = run.get("items") or {}
+    out = {k: v.get("status") for k, v in items.items()}
+    hold = items.get("夹得住") or {}
+    s = next((re.findall(r"([\d.]+) 倍", f[1]) for f in hold.get("findings", []) if f[1].startswith("F3：夹")), None)
+    out["夹得住_结论"] = hold.get("label")
+    out["夹得住_s"] = float(s[0]) if s else None
+    out["夹得住_要求"] = 3.9312
+    return out
+
+
+def gaps(run: dict) -> list[str]:
+    seen, out = set(), []
+    for k, v in (run.get("items") or {}).items():
+        for st, msg in v.get("findings", []):
+            if st in ("fail", "unknown", "warn") and any(w in msg for w in GAP_WORDS) and "示意值" not in msg:
+                t = msg[:220]
+                if t not in seen:
+                    seen.add(t)
+                    out.append(f"{k}：{t}")
+    return out[:12]
+
+
+def case(cls: str, part: str, fam: dict) -> dict:
+    rec = _read(AUTO / f"{part}_auto.json")
+    geom = _read(_geometry(rec))
+    run = rec["runs"][LIB]
+    sk = rec.get("skeleton") or {}
+    if run.get("scheme"):
+        sk = {**sk, "template": run["scheme"].get("family")}
+    asm = run.get("assembly") or run.get("scheme") or {}
+    return {
+        "class": cls, "part": part, "geometry": rec["geometry"], "step_sha256": rec.get("step_sha256"),
+        "topology": topology(geom),
+        "family": family(part, fam),
+        "clamp_code": rec.get("code"),
+        "scheme_family": {"mode": sk.get("mode"), "name": sk.get("name"), "template": sk.get("template"),
+                          "skeleton": sk.get("elements")},
+        "contact_matrix": contacts(run),
+        "fixture_matrix": {"plate": asm.get("plate"), "elements": sum((asm.get("bom") or {}).values()) or None,
+                           "steps": len(asm.get("steps") or [])},
+        "bricks": bricks(run),
+        "checks": checks(run),
+        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n],
+        "gaps": gaps(run),
+        "seconds": rec.get("seconds"),
+    }
+
+
+def main() -> None:
+    fam = _read(AUTO / "part_families.json")
+    OUT.mkdir(parents=True, exist_ok=True)
+    allc = []
+    for cls, part in CASES:
+        c = case(cls, part, fam)
+        d = OUT / part
+        d.mkdir(exist_ok=True)
+        (d / "case.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        allc.append({"class": cls, "part": part, "label": c["checks"]["夹得住_结论"], "s": c["checks"]["夹得住_s"],
+                     "scheme": c["scheme_family"]["name"], "family": c["family"]["group"] and c["family"]["group"]["key"],
+                     "bricks": len(c["bricks"]), "gaps": len(c["gaps"])})
+        print(cls, part, c["checks"]["夹得住_结论"], c["checks"]["夹得住_s"], c["scheme_family"]["name"], len(c["bricks"]))
+    (OUT / "cases.json").write_text(json.dumps({"format": "fixture-typical-cases/1", "library": LIB,
+                                                "note": "ADR-0260 S6a：七类典型零件的案例链，从语料结果汇出",
+                                                "cases": allc}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

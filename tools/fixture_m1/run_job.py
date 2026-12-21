@@ -369,7 +369,8 @@ def to_dict(res: R.Result, text: str) -> dict:
                                       "press": list(c.press) if c.press else None,
                                       "press_dir": list(c.press_dir) if c.press else None,
                                       "contact": list(c.contact) if c.contact else None}
-                                     for c in a.columns]}
+                                     for c in a.columns],
+                         "shown": [[n, list(b.lo), list(b.hi)] for n, b in res.shown]}   # 定位板、销等非元件柱的包络（画图用，ADR-0260 S6a）
     if res.bom_lines:                                   # 最终夹具的元件清单按来源分（ADR-0218 S6）
         d["bom_lines"] = res.bom_lines
     if res.adopted is not None:

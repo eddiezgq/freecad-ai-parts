@@ -1124,6 +1124,7 @@ def to_run(p: Placement, loc, lib_text: str) -> dict:
         d["bom_lines"] = p.bom_lines
     d["scheme"] = {"family": p.family, "ok": p.ok, "plate": p.plate,
                    "offset": None if p.offset is None else [round(v, 6) for v in p.offset],
+                   "rotation": None if p.rotation is None else [list(r) for r in p.rotation],   # 零件坐标→底板坐标的转向（画图用，ADR-0260 S6a）
                    "axis": None if p.axis is None else [list(p.axis[0]), list(p.axis[1])],
                    "pieces": [x.to_json() for x in p.pieces],
                    "part_boxes": [[list(b.lo), list(b.hi)] for b in p.part_boxes],
