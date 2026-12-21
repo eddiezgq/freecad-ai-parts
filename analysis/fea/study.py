@@ -42,6 +42,9 @@ def validate(study: dict) -> None:
     ids = [b["id"] for b in study["bodies"]]
     if len(set(ids)) != len(ids):
         raise StudyInvalid("实体的 id 重复")
+    for ms in (study.get("geometry_prep") or {}).get("multi_solid") or []:     # 拆装配拆出的新零件（细则-F12）也能被引用
+        if ms["action"] == "split":
+            ids += [s["id"] for s in ms.get("solids") or []]
     refs = [x["body"] for x in study["supports"] + study.get("loads", [])]
     for c in study.get("connections") or []:
         if c["type"] in LINKS:

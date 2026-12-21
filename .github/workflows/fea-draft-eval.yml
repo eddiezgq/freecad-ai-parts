@@ -15,11 +15,11 @@ on:
         type: choice
         options: [claude, deepseek]
       part:
-        description: "录哪部分（all = 起草与报告解释；explain = 只录报告解释，起草录制不动）"
+        description: "录哪部分（all = 起草与报告解释；explain = 只录报告解释，起草录制不动；geom = 只录几何准备建议 fea-geom/1，细则-F12）"
         required: true
         default: all
         type: choice
-        options: [all, explain]
+        options: [all, explain, geom]
 
 permissions:
   contents: write
@@ -50,8 +50,30 @@ jobs:
           if [ "$PROVIDER" = deepseek ]; then k="$DEEPSEEK_API_KEY"; n=DEEPSEEK_API_KEY; else k="$ANTHROPIC_API_KEY"; n=ANTHROPIC_API_KEY; fi
           if [ -z "$k" ]; then echo "::error::demo 环境中没有 $n" ; echo "demo 环境中没有 $n" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
           echo "用 $PROVIDER（$n 已配置）" >> "$GITHUB_STEP_SUMMARY"
+      - name: 几何准备建议（细则-F12，fea-geom/1）跑样例并录制
+        if: ${{ inputs.part == 'geom' }}
+        run: |
+          set +e
+          python -m assist.fea_geom eval --record --provider "$PROVIDER" > geom.json
+          code=$?
+          set -e
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          r = json.load(open("geom.json"))
+          print(f"## AI 几何准备建议验收（{os.environ['PROVIDER']}，fea-geom/1）\n")
+          print(f"- 结论：{'达标' if r['passed'] else '未达标'}")
+          print(f"- 逐项错误：{r['errors']} / {r['items']} 项（{r['n_samples']} 个样例），错误率单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %，不漏项）")
+          fp = r["first_pass"]
+          print(f"- 第一次就对：错 {fp['errors']} 项、上界 {fp['error_upper_95']:.1%}；带理由改过一次的样例 {fp['repaired']} 个\n")
+          print("| 样例 | 应有 | 对 | 判错 | 漏 | 退回 |")
+          print("|---|---|---|---|---|---|")
+          for x in r["samples"]:
+              print(f"| {x['id']} | {x['expected']} | {x['right']} | {'、'.join(x['wrong']) or '—'} | {'、'.join(x['missing']) or '—'} | {x['rejected']} |")
+          EOF
+          cat geom.json
+          echo "几何准备评测退出码 $code（1 = 未达标；录制照样提交）"
       - name: 跑样例并录制
-        if: ${{ inputs.part != 'explain' }}
+        if: ${{ inputs.part == 'all' }}
         run: |
           set +e
           python -m assist.fea_draft eval --record --provider "$PROVIDER" > eval.json
@@ -89,6 +111,7 @@ jobs:
           cat eval.json
           echo "评测退出码 $code（1 = 未达标；录制照样提交，便于分析）"
       - name: 报告解释（真实零件的结果；中文、英文各一遍）并录制
+        if: ${{ inputs.part != 'geom' }}
         run: |
           for lang in zh en; do
           set +e
