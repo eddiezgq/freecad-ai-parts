@@ -104,3 +104,54 @@ def test_label_note_keeps_other_warnings_visible():
     assert label_note({"status": "warn", "findings": [["pass", "F3：夹得住"], ["warn", "用了示意值：…"]]}) == ""
     assert label_note({"status": "warn", "findings": [["pass", "F3：夹得住"], ["warn", "压板接近限值"]]}) == "另有提醒"
     assert label_note({"status": "unknown", "findings": [["pass", "F3：夹得住"], ["unknown", "F8：待复核"]]}) == "另有判不了的项"
+
+
+def test_disc_strap_force_floor_lengthens_straps_0260_s5_step11():
+    """S5 第十一步：模板放件给自研压板夹紧力下限，后端加长、压在零件上的力不小于它、s* 变大；不给下限结果不变"""
+    from engine.fixture import topology as T
+    from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import run_job as J
+    cfg = AU.settings()
+    rp, rc = J.real_library()
+    g = json.loads((ROOT / "examples/fixtures/parts/nist_ftc_11_geometry.json").read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    plates, stock, comps, cands = J.library("real", cfg["libraries"]["real"], rp, rc)
+    pp = {k: v["value"] for k, v in cfg["pin_plate"].items() if isinstance(v, dict)}
+    args = ("disc-H", g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp)
+    ld = AU.scheme_load("nist_ftc_11")
+    p0, _ = S.run(*args, load=ld, n_straps=4)
+    pn, _ = S.run(*args, load=ld, n_straps=4, strap_force_n=None)
+    assert p0.clamp_force_n == pn.clamp_force_n and AU._scheme_s(p0) == AU._scheme_s(pn)
+    need = 1.2 * min(p0.clamp_force_n)
+    p1, _ = S.run(*args, load=ld, n_straps=4, strap_force_n=need)
+    assert p1.ok and min(p1.clamp_force_n) >= need - 1e-6 and AU._scheme_s(p1) > AU._scheme_s(p0)
+
+
+def test_scheme_stronger_branches_0260_s5_step11():
+    """模板放件第十一步的几种结果：判不了直接返回；放不下、没变好不用；变好用并把第八步说明搬过去"""
+    from types import SimpleNamespace as NS
+
+    from tools.fixture_m1 import auto_plan as AU
+
+    def pl(s, ok=True, notes=()):
+        f3 = NS(result=NS(findings=[NS(measured=s)]))
+        return NS(ok=ok, f3=f3, clamp_force_n=[1000.0, 800.0], notes=list(notes), system=None)
+
+    ld = {"safety": {"K0": "base", "K1": "rough", "K2": {"row": "face_mill_fc", "material": "steel",
+                                                         "condition": "含碳量大于 0.3%"},
+                     "K3": "interrupted", "K4": "manual", "K5": "handle_convenient", "K6": "contact_definite"}}
+    orig = AU._scheme_bad
+    AU._scheme_bad = lambda p, loc, t: (0, 0)
+    try:
+        base = pl(3.0, notes=["第八步：4 块"])
+        assert AU.scheme_stronger(base, None, lambda f: 1 / 0, None, "") == (base, None)
+        asked = []
+        got, _ = AU.scheme_stronger(base, "L", lambda f: asked.append(f) or ((pl(2.0, ok=False), None) if f > 1100 else (pl(4.5), "L2")),
+                                    ld, "")
+        assert len(asked) == 2 and asked[0] > asked[1] and AU._scheme_s(got) == 4.5
+        assert got.notes[0] == "第八步：4 块" and "第十一步" in got.notes[-1] and "放不下" in got.notes[-1]
+        keep = pl(3.0)
+        got, loc = AU.scheme_stronger(keep, "L", lambda f: (pl(2.5), "L2"), ld, "")
+        assert got is keep and loc == "L" and "没变好" in got.notes[-1]
+    finally:
+        AU._scheme_bad = orig

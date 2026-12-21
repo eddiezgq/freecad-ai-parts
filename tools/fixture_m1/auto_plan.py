@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import sys
@@ -144,8 +145,48 @@ def more_clamps(res, rounds: list, rerun):
             break
         if s_ is not None and (best_s is None or s_ > best_s):
             best, best_s, best_n = nxt, s_, m
+    best.clamp_n_used = best_n                            # 第十步按这个点数重拼
     best.notes.append("力不够自动加压紧点（ADR-0260 S5 第七步）：" + "；".join(
         f"{k} 点 s* {'—' if v is None else f'{v:.3g}'}{'（' + t + '）' if t else ''}" for k, v, t in rounds) + f"；采用 {best_n} 点")
+    return best
+
+
+def _strap_forces(res) -> list[float]:
+    """所用自研压板压在零件上的力下限（族 clamp_strap_heel 的 strap_clamp_force）"""
+    bom = getattr(res.assembly, "bom", None) or {}
+    return [c.value for cid, sm in res.designed if (not bom or bom.get(cid)) and getattr(sm, "checks", None)
+            for c in sm.checks if c.id == "strap_clamp_force" and c.value is not None]
+
+
+def _force_levels(a: float, fs: list[float]) -> list[tuple[str, int]]:
+    """第十、十一步试的夹紧力下限：先 a·Fmax（每块都不小于它，压点不挪时 s* 至少放大 a 倍）；不行再 a·Fmin
+    （只把弱的几块拉上去，强的不动——Fmax 那档常常最长的后端也够不到）。相同的只试一次"""
+    out: list[tuple[str, int]] = []
+    for tag, f in (("Fmax", max(fs)), ("Fmin", min(fs))):
+        need = math.ceil(a * f)
+        if all(need != n for _, n in out):
+            out.append((f"{a:.3g} × {tag} {f:.4g} N", need))
+    return out
+
+
+def stronger_straps(res, rerun):
+    """力差一点时自研压板加长后端（ADR-0260 S5 第十步）：第七步后 F3 仍不通过、有反算倍数 a、用了自研压板的，
+    按 _force_levels 依次给夹紧力下限重拼，族 R4 自己数后端第几个孔；F3 以外不出现新的不通过、s* 变大的第一档就用"""
+    a, fs, s0 = res.force_gap, _strap_forces(res), _s_star(res)
+    if _f3_pass(res) or a is None or not fs or s0 is None:
+        return res
+    tried, best = [], res
+    for text, need in _force_levels(a, fs):
+        nxt = rerun(float(need))
+        s1 = _s_star(nxt)
+        ok = s1 is not None and s1 > s0 and _other_fails(nxt) <= _other_fails(res)
+        why = "" if ok else ("（别的项出现新的不通过，不用）" if s1 is not None and s1 > s0 else "（没变好，不用）")
+        tried.append(f"下限 {need} N（{text}）s* {s0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
+        if ok:                                           # 重跑出来的结果不带第七步的说明，搬过去
+            nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+            best = nxt
+            break
+    best.notes.append("力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：" + "；".join(tried))
     return best
 
 
@@ -194,6 +235,11 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
         rounds = [(rj.clamp_count, _s_star(res), "")]
         res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
             geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
+        if more and design:
+            n_used = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
+            res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
+                cond=cond, design=design))
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
@@ -241,6 +287,33 @@ def scheme_load(part: str) -> dict:
     return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
 
 
+def scheme_stronger(p, loc, rerun, ld, lib_text):
+    """模板放件也做第十步（ADR-0260 S5 第十一步）：第八步后 F3 仍不通过的，夹紧力放大倍数 a = K / s*（示意载荷全是切削力、
+    没有重力这类不放大的项，s* 与夹紧力成正比），按 _force_levels 依次给自研压板夹紧力下限重放；放得下、s* 变大、
+    F3 以外不变差的第一档就用"""
+    from engine.workholding.clamp_factors import safety_factor
+    s0, fs = _scheme_s(p), [f for f in p.clamp_force_n if f is not None]
+    k = safety_factor(ld["safety"]).value if ld and ld.get("safety") else None
+    if not s0 or s0 <= 0 or not fs or not k:
+        return p, loc
+    a = k / s0
+    tried, best, bl = [], p, loc
+    bad0 = _scheme_bad(p, loc, lib_text)
+    for text, need in _force_levels(a, fs):
+        p2, loc2 = rerun(float(need))
+        s1 = _scheme_s(p2) if p2.ok else None
+        worse = p2.ok and any(x > y for x, y in zip(_scheme_bad(p2, loc2, lib_text), bad0, strict=True))
+        ok = s1 is not None and s1 > s0 and not worse
+        why = "" if ok else ("（放不下，不用）" if not p2.ok else "（F3 以外多了不通过或提醒，不用）" if worse else "（没变好，不用）")
+        tried.append(f"下限 {need} N（{text}）s* {s0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{why}")
+        if ok:
+            p2.notes[:0] = [t for t in p.notes if t not in p2.notes]
+            best, bl = p2, loc2
+            break
+    best.notes.append("力差一点，自研压板按夹紧力下限加长后端重放（ADR-0260 S5 第十一步）：" + "；".join(tried))
+    return best, bl
+
+
 def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str],
                 more: bool = False) -> dict:
     """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
@@ -268,6 +341,11 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
                 why4 = ("放不下" if not p4.ok else "加不了（两块 V 相距不到两个孔距）" if n4 <= 2
                         else "F3 以外多了不通过或提醒" if worse else f" s* {s4:.3g}" if s4 is not None else " s* 没算出")
                 p.notes.append(f"力不够试过加压板（ADR-0260 S5 第八步）：{note}；加压板{why4}，不用")
+        if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
+            n_now = sum(1 for r in p.system.rows if r.role == "clamp")       # 第八步用了几块，重放照这个块数
+            rerun = functools.partial(S.run, fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]),
+                                      pp, load=ld, n_straps=4 if n_now > 2 else 2)
+            p, loc = scheme_stronger(p, loc, lambda f, r_=rerun: r_(strap_force_n=f), ld, lib["text"])
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)
         run = S.to_run(p, loc, lib["text"])
