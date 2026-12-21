@@ -212,3 +212,45 @@ def test_result_lines_for_bolts_and_sections():
     assert b[0] == "螺栓 m8：预紧力 1.562e+04 N，工作力 1.604e+04 N（增量 419.2 N），剩余夹紧力 1.104e+04 N；保证应力利用率 98.8 %；松脱通过，强度通过"
     assert "—（被连件绑定，判不了）" in b[1] and "50.0 %（只算轴向）" in b[1] and "松脱未知" in b[1]
     assert R.section_lines(st) == ["截面 mid：合力 (0, 0, -100) N，对面形心的合力矩 (0, 5000, 0) N·mm"]
+
+
+def test_four_bolts_share_flange_face(tmp_path):
+    """法兰一整圈端面上 4 颗螺栓（头部面共用、螺纹一侧各选螺纹孔圆柱面）：各螺栓的孔轴落在各自孔心、预紧力都是给定值，
+    对称拉开时 4 颗工作力相同、都比预紧力大（被连件绑定：线性、算得快；剩余夹紧力判不了，松脱未知）"""
+    _need_fea()
+    holes = [(15, 15), (45, 15), (15, 45), (45, 45)]
+
+    def plate(z0, r):
+        def build(o):
+            b = o.addBox(0, 0, z0, 60, 60, 10)
+            cs = [(3, o.addCylinder(x, y, z0, 0, 0, 10, r)) for x, y in holes]
+            o.cut([(3, b)], cs)
+        return build
+    A = _write(tmp_path / "A.step", plate(10, 3.3))                     # M6 通孔 Ø6.6
+    B = _write(tmp_path / "B.step", plate(0, 3.4))
+    fa, fb = _faces(A), _faces(B)
+    cyl_b = {(round(f["center"][0]), round(f["center"][1])): f["id"] for f in fb if f["kind"] == "cylinder"}
+    conns = [{"type": "bonded", "id": "c1", "a": {"body": "A", "faces": [_plane(fa, 2, 10)]}, "b": {"body": "B", "faces": [_plane(fb, 2, 10)]}}]
+    for k, (x, y) in enumerate(holes):
+        conns.append({"type": "bolt", "id": f"m6_{k}", "head": {"body": "A", "faces": [_plane(fa, 2, 20)]},
+                      "thread": {"body": "B", "faces": [cyl_b[(x, y)]]}, "nominal_diameter_mm": 6, "pitch_mm": 1.0,
+                      "material": STEEL, "property_class": "8.8", "preload_n": 8000})
+    st = {"format": "fea-study/1", "name": "f11b4",
+          "bodies": [{"id": "A", "step_path": A, "material": STEEL}, {"id": "B", "step_path": B, "material": STEEL}],
+          "supports": [{"type": "fixed", "body": "B", "faces": [_plane(fb, 2, 0)]},
+                       {"type": "displacement", "body": "A", "faces": [_plane(fa, 0, 0)], "ux_mm": 0},
+                       {"type": "displacement", "body": "A", "faces": [_plane(fa, 1, 0)], "uy_mm": 0}],
+          "loads": [{"type": "force", "body": "A", "faces": [_plane(fa, 2, 20)], "vector_n": [0, 0, 6000]}],
+          "connections": conns, "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 8.0},
+          "checks": {"convergence": False}}
+    r = analysis.run("fea", st)
+    assert r["status"] == "ok", r["messages"]
+    bs = {b["id"]: b for b in r["data"]["steps"][0]["bolts"]}
+    for k, (x, y) in enumerate(holes):
+        b = bs[f"m6_{k}"]
+        assert b["point_mm"][0] == pytest.approx(x, abs=0.05) and b["point_mm"][1] == pytest.approx(y, abs=0.05)
+        assert abs(b["axis"][2]) == pytest.approx(1.0, abs=1e-6)
+        assert b["preload_n"] == 8000
+    fs = [b["force_n"] for b in bs.values()]
+    assert max(fs) - min(fs) < 0.02 * max(fs) and min(fs) > 8000
+    assert all(b["loosening"]["verdict"] == "unknown" for b in bs.values())
