@@ -414,7 +414,7 @@ def finish_of(spec: dict) -> dict | None:
     return out
 
 
-FACE_PATTERNS = ("keep", "zigzag", "oneway")   # 面铣走刀方式（ADR-0285）：沿用原来（FreeCAD 之字形 + 沿边一圈）/ 之字形 / 单向
+FACE_PATTERNS = ("keep", "zigzag", "oneway", "spiral")   # 面铣走刀方式（ADR-0285）：沿用原来（FreeCAD 之字形 + 沿边一圈）/ 之字形 / 单向；回字形（ADR-0287）
 FACE_RETRACT_MM, FACE_CLEAR_MM = 3.0, 5.0      # 问渠面铣的退刀、安全高度：毛坯顶面以上，同 FreeCAD 缺省（SafeHeight / ClearanceHeight）
 FACE_OVERRUN_MM = 1.0                          # 行两端刀具完全切出毛坯后再多走这么多（Mastercam 超出量、Fusion Pass Extension）
 
@@ -442,7 +442,8 @@ def _clip_line(p0, u, rect):
 def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[dict]:
     """问渠面铣刀路（ADR-0285，纯函数）：box = 毛坯顶面长方形 (x0, y0, x1, y1)，程序坐标（Z0 在零件顶面），
     从 stock_top 铣到 floor（底面余量）。行沿 angle_deg、行距 step_over_pct × 刀径，两头切出毛坯（刀半径 + FACE_OVERRUN_MM）；
-    之字形行间在毛坯外进给连接，单向每行同向、行间抬刀快移；finish_step_mm > 0 时最后单走一层精铣（finish_feed_mm_min）"""
+    之字形行间在毛坯外进给连接，单向每行同向、行间抬刀快移；回字形（ADR-0287）从外往里顺铣一圈圈，不管走刀角度；
+    finish_step_mm > 0 时最后单走一层精铣（finish_feed_mm_min）"""
     import math
 
     d = float(spec["tool"]["diameter_mm"])
@@ -489,6 +490,23 @@ def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[di
             m["f"] = f
         out.append(m)
 
+    if (spec.get("pattern") or "keep") == "spiral":
+        loops = _face_spiral(x0, y0, x1, y1, d, step)
+        for z, is_fin in zs:
+            f = f_fin if is_fin else f_rough
+            p0 = loops[0][0]
+            pa = (p0[0], y0 - ext)                   # 从毛坯外面（第一条边延长线上）下刀、进给切进来
+            go("rapid", pa, clear if not out else safe)
+            go("rapid", pa, min(safe, top + 1.0))
+            go("feed", pa, z, f_plunge)
+            for lp in loops:
+                for q in lp:
+                    go("feed", q, z, f)
+            go("rapid", (out[-1]["x"], out[-1]["y"]), safe)
+        if out:
+            go("rapid", (out[-1]["x"], out[-1]["y"]), clear)
+        return out
+
     for z, is_fin in zs:
         f = f_fin if is_fin else f_rough
         for i, (pa, pb) in enumerate(lines):
@@ -508,6 +526,27 @@ def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[di
     if out:
         go("rapid", (out[-1]["x"], out[-1]["y"]), clear)
     return out
+
+
+def _face_spiral(x0, y0, x1, y1, d, step):
+    """回字形面铣（ADR-0287）：从外往里一圈圈的长方形，顺时针走（主轴正转时料在刀右边 = 顺铣）。
+    第 k 圈刀心离毛坯边 s_k = step − d/2 + k·step（第一圈切宽 = 行距，相邻圈间距 = 行距）；
+    长方形缩没了就在最后沿长边中线走一刀，把中间剩的带清掉。返回 [[点, …], …]，每圈从左下角起、回到左下角，
+    下一圈的左下角接着走（斜着进给一个行距）"""
+    hw, hh = (x1 - x0) / 2, (y1 - y0) / 2
+    hmin = min(hw, hh)
+    loops, s = [], step - d / 2
+    while hmin - s > 1e-6:
+        a, b, c, e = x0 + s, y0 + s, x1 - s, y1 - s
+        loops.append([(a, b), (a, e), (c, e), (c, b), (a, b)])
+        s += step
+    if hw >= hh:
+        yc = (y0 + y1) / 2
+        loops.append([(x0 + hmin, yc), (x1 - hmin, yc)])
+    else:
+        xc = (x0 + x1) / 2
+        loops.append([(xc, y0 + hmin), (xc, y1 - hmin)])
+    return loops
 
 
 PROFILE_MAX_PASSES = 200    # 外轮廓按毛坯余量分圈（ADR-0284）最多这么多圈：再多说明毛坯余量相对刀太大，该先开粗

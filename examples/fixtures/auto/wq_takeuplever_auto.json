@@ -90,14 +90,14 @@
   "识别": 0.001,
   "装夹码": 0.0,
   "写装夹": 0.0,
-  "拼装校核（real）": 68.051,
-  "拼装校核（test）": 161.098,
-  "合计": 229.152
+  "拼装校核（real）": 127.784,
+  "拼装校核（test）": 161.025,
+  "合计": 288.811
  },
  "runs": {
   "real": {
    "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
-   "verdict": "fail",
+   "verdict": "unknown",
    "datums": [
     [
      "L1",
@@ -205,47 +205,47 @@
      ]
     },
     "夹得住": {
-     "status": "fail",
+     "status": "unknown",
      "findings": [
       [
-       "fail",
-       "F3：夹不住：工况“示意粗铣 F3 位置 1 15°+−”载荷只能承受到 3.87 倍，要求不小于 3.9312 倍"
+       "pass",
+       "F3：夹得住：最不利的工况“示意粗铣 F3 位置 1 15°+−”载荷还能放大到 5.67 倍（要求不小于 3.9312 倍）"
       ],
       [
-       "fail",
+       "pass",
        "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(6, 2) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(6, 2) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(5, 2) 的压板 fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(5, 2) 的压板 fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(5, 4) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(5, 4) 的压板 fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(6, 4) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(6, 4) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(6, 2) 的压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(6, 2) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(5, 2) 的压板 fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(5, 2) 的压板 fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(5, 4) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(5, 4) 的压板 fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(6, 4) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(6, 4) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
@@ -257,19 +257,19 @@
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-105x40x30-a40-z14-0a6d529b03（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 44，长取系列里不小于 g + 1.0d = 56 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-105x40x30-A40-Z14-0a6d529b03：压板 105×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4，screw M12×60，T 65 N·m；压在零件上的力下限 11762 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(40 + 39) = 11762.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×61/(40 + 61) = 1168324 N·mm；σ = 6·M/((B − B1)·t²) = 6×1168324/((40 − 14)×30²) = 299.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-155x40x35-a40-z14-677b5f1a6f（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-155x40x35-A40-Z14-677b5f1a6f：压板 155×40×35，a 40、b 100（第 2 孔），后端支承钉 02040-110 + 台阶 4，screw M12×65，T 65 N·m；压在零件上的力可以：下限 16438.1 N ≥ 需求 11952 N；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×89/(40 + 89) = 16438.1 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×111/(40 + 111) = 1422005 N·mm；σ = 6·M/((B − B1)·t²) = 6×1422005/((40 − 14)×35²) = 267.9 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-110x40x30-a45-z14-7dc819b4ee（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 44，长取系列里不小于 g + 1.0d = 56 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-110x40x30-A45-Z14-7dc819b4ee：压板 110×40×30，a 45、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4，screw M12×60，T 65 N·m；压在零件上的力下限 11062 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(45 + 39) = 11062.0 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×45×61/(45 + 61) = 1252367 N·mm；σ = 6·M/((B − B1)·t²) = 6×1252367/((40 − 14)×30²) = 321.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-160x40x35-a45-z14-b6c67239dc（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-160x40x35-A45-Z14-b6c67239dc：压板 160×40×35，a 45、b 100（第 2 孔），后端支承钉 02040-110 + 台阶 4，screw M12×65，T 65 N·m；压在零件上的力可以：下限 15824.7 N ≥ 需求 11952 N；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×89/(45 + 89) = 15824.7 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×45×111/(45 + 111) = 1548481 N·mm；σ = 6·M/((B − B1)·t²) = 6×1548481/((40 − 14)×35²) = 291.7 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-120x40x35-a55-z14-89824f87a8（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-120x40x35-A55-Z14-89824f87a8：压板 120×40×35，a 55、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4，screw M12×65，T 65 N·m；压在零件上的力下限 9885 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(55 + 39) = 9885.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×55×61/(55 + 61) = 1398716 N·mm；σ = 6·M/((B − B1)·t²) = 6×1398716/((40 − 14)×35²) = 263.5 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-170x40x35-a55-z14-af37955084（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-170x40x35-A55-Z14-af37955084：压板 170×40×35，a 55、b 100（第 2 孔），后端支承钉 02040-110 + 台阶 4，screw M12×65，T 65 N·m；压在零件上的力可以：下限 14725.8 N ≥ 需求 11952 N；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×89/(55 + 89) = 14725.8 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×55×111/(55 + 111) = 1778577 N·mm；σ = 6·M/((B − B1)·t²) = 6×1778577/((40 − 14)×35²) = 335.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-125x40x35-a60-z14-a0a22262d4（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×65 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 49，长取系列里不小于 g + 1.0d = 61 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-125x40x35-A60-Z14-a0a22262d4：压板 125×40×35，a 60、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4，screw M12×65，T 65 N·m；压在零件上的力下限 9386 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(60 + 39) = 9386.0 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×60×61/(60 + 61) = 1462819 N·mm；σ = 6·M/((B − B1)·t²) = 6×1462819/((40 − 14)×35²) = 275.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 csh-m12-175x40x40-a60-z14-4252b3ee4b（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×70 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 54，长取系列里不小于 g + 1.0d = 66 的最短一档，拧进底板 16 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-175x40x40-A60-Z14-4252b3ee4b：压板 175×40×40，a 60、b 100（第 2 孔），后端支承钉 02040-110 + 台阶 4，screw M12×70，T 65 N·m；压在零件上的力可以：下限 14231.6 N ≥ 需求 11952 N；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×89/(60 + 89) = 14231.6 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×60×111/(60 + 111) = 1883533 N·mm；σ = 6·M/((B − B1)·t²) = 6×1883533/((40 − 14)×40²) = 271.7 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
@@ -278,10 +278,6 @@
       [
        "warn",
        "定位板与压紧件柱相碰、开让位缺口也让不开：压紧件避开定位板占的地方重新拼（压紧件挪位）"
-      ],
-      [
-       "warn",
-       "反算：夹紧力要放大到 1.02 倍才满足（s* 与夹紧力成正比，载荷里没有重力这类不放大的项时严格成立）；或加夹紧点、换夹紧力大的件、改压紧方式——人定方案后重跑"
       ],
       [
        "warn",
@@ -324,7 +320,8 @@
        "用了示意值：安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））（补上真实数据重跑，就是正式结论）"
       ]
      ],
-     "label": "示意不通过"
+     "label": "示意通过",
+     "label_note": "另有判不了的项"
     },
     "刀够得着不碰": {
      "status": "unknown",
@@ -371,7 +368,8 @@
     }
    },
    "notes": [
-    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.1；4 点 s* 3.87；6 点 s* —（没试：超时间上限）；采用 4 点"
+    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.1；4 点 s* 3.87；6 点 s* —（没试：超时间上限）；采用 4 点",
+    "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 11952 N（1.02 × Fmax 1.176e+04 N）s* 3.87 → 5.67"
    ],
    "assembly": {
     "status": "ok",
@@ -384,19 +382,19 @@
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8": 1,
-     "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4": 1,
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03": 1,
-     "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee": 1,
+     "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084": 1,
+     "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b": 1,
+     "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f": 1,
+     "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc": 1,
      "MADE-PIN-PLATE-cebda308": 1
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
      "一面两销定位支承板 125×46×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[5, 3], [6, 3], [7, 3]]），两销 Ø2.6（圆柱销、菱形销）压装在板上",
-     "压紧 F3：在底板第 (5, 2) 孔装 压板 fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4，逆时针转 90°。",
-     "压紧 F3：在底板第 (5, 4) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03，逆时针转 270°。",
-     "压紧 F3：在底板第 (6, 2) 孔装 压板 fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8，逆时针转 90°。",
-     "压紧 F3：在底板第 (6, 4) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee，逆时针转 270°。",
+     "压紧 F3：在底板第 (5, 2) 孔装 压板 fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b，逆时针转 90°。",
+     "压紧 F3：在底板第 (5, 4) 孔装 压板 fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f，逆时针转 270°。",
+     "压紧 F3：在底板第 (6, 2) 孔装 压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084，逆时针转 90°。",
+     "压紧 F3：在底板第 (6, 4) 孔装 压板 fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc，逆时针转 270°。",
      "零件转 0° 放上，底面离底板顶面 10 mm，。"
     ],
     "stuck": {},
@@ -461,16 +459,16 @@
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8",
+        "id": "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084",
         "kind": "clamp_strap",
         "dims": [
-         120.0,
+         170.0,
          40.0,
          35.0
         ],
         "origin": [
          25.0,
-         -80.0,
+         -105.0,
          0.0
         ],
         "rot": 90
@@ -497,16 +495,16 @@
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4",
+        "id": "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b",
         "kind": "clamp_strap",
         "dims": [
-         125.0,
+         175.0,
          40.0,
-         35.0
+         40.0
         ],
         "origin": [
          -25.0,
-         -77.5,
+         -102.5,
          0.0
         ],
         "rot": 90
@@ -533,16 +531,16 @@
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03",
+        "id": "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         155.0,
          40.0,
-         30.0
+         35.0
         ],
         "origin": [
          -25.0,
-         37.5,
+         62.5,
          0.0
         ],
         "rot": 270
@@ -569,16 +567,16 @@
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee",
+        "id": "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc",
         "kind": "clamp_strap",
         "dims": [
-         110.0,
+         160.0,
          40.0,
-         30.0
+         35.0
         ],
         "origin": [
          25.0,
-         35.0,
+         60.0,
          0.0
         ],
         "rot": 270
@@ -601,8 +599,13 @@
    "bom_lines": [
     {
      "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
-     "count": 4,
+     "count": 6,
      "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+     "count": 2,
+     "source": "补同型号"
     },
     {
      "id": "MADE-PIN-PLATE-cebda308",
@@ -610,22 +613,22 @@
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03",
+     "id": "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f",
      "count": 1,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee",
+     "id": "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc",
      "count": 1,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8",
+     "id": "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084",
      "count": 1,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4",
+     "id": "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b",
      "count": 1,
      "source": "要做（自研设计件）"
     },
@@ -783,7 +786,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8",
+      "element": "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -802,7 +805,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4",
+      "element": "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -821,7 +824,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03",
+      "element": "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -840,7 +843,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee",
+      "element": "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -849,25 +852,25 @@
     "links": [
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8@(6, 2)#0",
+      "b": "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084@(6, 2)#0",
       "how": "bolt",
       "where": "底板第 (6, 2) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4@(5, 2)#0",
+      "b": "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b@(5, 2)#0",
       "how": "bolt",
       "where": "底板第 (5, 2) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03@(5, 4)#0",
+      "b": "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f@(5, 4)#0",
       "how": "bolt",
       "where": "底板第 (5, 4) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee@(6, 4)#0",
+      "b": "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc@(6, 4)#0",
       "how": "bolt",
       "where": "底板第 (6, 4) 孔"
      },
@@ -892,10 +895,10 @@
     ],
     "nodes": [
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-     "fixture_element.fap-design.csh-m12-120x40x35-a55-z14-89824f87a8@(6, 2)#0",
-     "fixture_element.fap-design.csh-m12-125x40x35-a60-z14-a0a22262d4@(5, 2)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z14-0a6d529b03@(5, 4)#0",
-     "fixture_element.fap-design.csh-m12-110x40x30-a45-z14-7dc819b4ee@(6, 4)#0",
+     "fixture_element.fap-design.csh-m12-170x40x35-a55-z14-af37955084@(6, 2)#0",
+     "fixture_element.fap-design.csh-m12-175x40x40-a60-z14-4252b3ee4b@(5, 2)#0",
+     "fixture_element.fap-design.csh-m12-155x40x35-a40-z14-677b5f1a6f@(5, 4)#0",
+     "fixture_element.fap-design.csh-m12-160x40x35-a45-z14-b6c67239dc@(6, 4)#0",
      "定位板",
      "L2",
      "L3"
@@ -1168,7 +1171,8 @@
     }
    },
    "notes": [
-    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.1；4 点 s* 2.78（加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用）；6 点 s* —（没试：超时间上限）；采用 2 点"
+    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.1；4 点 s* 2.78（加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用）；6 点 s* —（没试：超时间上限）；采用 2 点",
+    "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 30410 N（3.57 × Fmax 8525 N）s* 1.1 → 0（没变好，不用）；下限 29076 N（3.57 × Fmin 8151 N）s* 1.1 → 0（没变好，不用）"
    ],
    "assembly": {
     "status": "ok",
