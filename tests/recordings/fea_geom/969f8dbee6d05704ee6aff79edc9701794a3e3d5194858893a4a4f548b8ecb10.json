@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "969f8dbee6d05704ee6aff79edc9701794a3e3d5194858893a4a4f548b8ecb10",
+  "response": {
+    "id": "91f760b3-2259-45c7-9d6e-ad24b9b3aaf3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "网格量大幅减少、计算更快；只用于整体模态频率，厚度方向的局部应力不能看。",
+          "item": "G1",
+          "reason": "原话是算固有频率，关心整体模态/刚度，没有提到厚度方向应力、焊缝或孔边局部；2 mm 等厚钣金适合抽中面按壳算。"
+        },
+        {
+          "apply": false,
+          "effect": "不切对称，保留完整模型，网格和计算量不减小，但能算全三阶模态（半/四分之一模型会有漏振型风险）。",
+          "item": "G2",
+          "reason": "程序已标明 blocked：对称切割只用于静力，模态切了会漏掉反对称振型；原话正是要算前三阶固有频率。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "aeb8c214bfeb0f4405ce3bb9f6fcba911e901ddc135415dfb7ca0f741207d3be",
+  "response": {
+    "id": "5922a007-b7cf-448f-ba35-7b3276b21209",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不处理则这块重叠会让网格自相交、接触/连接定义不清，应力结果不可信；需先回 CAD 消除重叠，再重跑体检。",
+          "item": "G1",
+          "reason": "体检单标明 overlap 且 blocked：重叠的实体只能回 CAD 改，程序这边不能处理。"
+        }
+      ]
+    }
+  }
+}

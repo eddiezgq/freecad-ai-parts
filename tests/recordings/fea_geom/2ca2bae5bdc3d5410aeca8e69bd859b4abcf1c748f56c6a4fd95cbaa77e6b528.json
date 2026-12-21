@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "2ca2bae5bdc3d5410aeca8e69bd859b4abcf1c748f56c6a4fd95cbaa77e6b528",
+  "response": {
+    "id": "37df67a5-366d-43a3-9bba-9df150ca4ef2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留缝隙，两个零件各自独立受力；不能把两件连成整体算。",
+          "item": "G1",
+          "reason": "原话说明两根悬臂“本来就不接触，中间要留着缝”，缝隙是要保留的，不应跨缝粘上。"
+        },
+        {
+          "apply": true,
+          "effect": "A 抽成梁后网格和计算量大幅减少，只能看整体挠度和内力，不能看局部应力。",
+          "item": "G2",
+          "reason": "原话只说各自左端固定、上面的受力，没有要看局部应力、焊缝或连接处；这是等截面直杆，可抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "B 抽成梁后网格和计算量大幅减少，只能看整体挠度，不能看局部应力。",
+          "item": "G3",
+          "reason": "同样是等截面直杆，原话没有局部应力或连接处的关注点，可抽梁。"
+        }
+      ]
+    }
+  }
+}

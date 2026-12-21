@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "9e83502da49a329e66803d0bba2cdd0850a68302c23c8ebdfe6d9771f544b84c",
+  "response": {
+    "id": "2a24d7ac-6735-4657-b6ba-0744853736c8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，网格量会多一些，但孔边应力（含沿厚度分布）结果可信。",
+          "item": "G1",
+          "reason": "原话要看“孔边应力”，属局部集中、需厚度方向应力分布，抽中面按壳算会丢掉厚度方向应力。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独采纳；切面方案见 G5。",
+          "item": "G2",
+          "reason": "单面切割方向（法向 X）对应左右对称；对称切割最多选一条，本建议选能切四分之一的 G5。"
+        },
+        {
+          "apply": false,
+          "effect": "不单独采纳；切面方案见 G5。",
+          "item": "G3",
+          "reason": "单面切割方向（法向 Y）对应上下对称；对称切割最多选一条，本建议选四分之一那条 G5。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳，保持整块厚度，孔边沿厚度应力可看。",
+          "item": "G4",
+          "reason": "该面对应厚度方向（法向 Z），原话只说上下、左右对称，未提厚度方向对称，切了改变板厚方向的结构。"
+        },
+        {
+          "apply": true,
+          "effect": "只算四分之一模型，网格与计算量约降为四分之一；切面上的对称约束需正确施加，孔边应力仍可读。",
+          "item": "G5",
+          "reason": "原话明确“载荷和约束上下、左右都对称，静力分析”，两个面法向 X、Y 正是左右与上下对称面；quarter=true 可切四分之一，按规则优先取四分之一。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳；不引入厚度方向切割，避免改变孔边厚度方向应力。",
+          "item": "G6",
+          "reason": "该 quarter 含法向 Z（厚度方向）面，原话未说厚度方向对称；对称切割只选一条，已选 G5。"
+        },
+        {
+          "apply": false,
+          "effect": "不采纳；不引入厚度方向切割，避免改变孔边厚度方向应力。",
+          "item": "G7",
+          "reason": "该 quarter 含法向 Z（厚度方向）面，原话未说厚度方向对称；对称切割只选一条，已选 G5。"
+        }
+      ]
+    }
+  }
+}

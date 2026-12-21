@@ -1,0 +1,21 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "41c362233d8a17bbf0898dcba294cd2f86f87c3107b1fad168ff9f7eb82300b2",
+  "response": {
+    "id": "7f5ef0fc-dda8-41ec-ba58-a652334fb81e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不处理则无法按现状划网格做强度计算；需先回 CAD 消除两块板的重叠（改成贴合不重叠，或留出实际缝隙），重出 STEP 后再体检一次，并请工程师明确两块板之间是 bonded（焊成一体）还是 contact（叠放可滑移），再对新的贴合面条目表态。",
+          "item": "G1",
+          "reason": "体检单标明 blocked：重叠的实体只能回 CAD 改。原话说两块钢板叠在一起，但没说是焊成一体还是只是叠放、能分开，模型本身有 20000 mm³ 实体重叠，程序这边无法处理。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "d75fc957b6bcdb0df63b831ebeb3d4e940ba409d817a86229d22910282f49709",
+  "response": {
+    "id": "61a69c73-3c85-44c9-a901-26465a3ce15a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "用壳单元代替实体，网格和计算量大幅减少；厚度方向的应力分布不能看。",
+          "item": "G1",
+          "reason": "等厚薄壁板要算前6阶固有频率，属于看整体刚度/频率的情形，按等厚壁抽中面合适。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，能算全6阶振型，计算量比切一半大。",
+          "item": "G2",
+          "reason": "原话是算固有频率的模态分析，且体检单已标明 symmetry 只适用于静力，切了会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G3",
+          "reason": "同上，模态分析不能切对称面，会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型，避免漏掉反对称振型。",
+          "item": "G4",
+          "reason": "同上，模态分析不能切对称面，会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "与 G1 抽中面方案一致，保留完整模型。",
+          "item": "G5",
+          "reason": "四分之一对称切割仅限静力，模态分析切了会漏振型；且本版也不能与抽中面同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型。",
+          "item": "G6",
+          "reason": "同上，模态分析不能四分之一切割，会漏掉反对称振型。"
+        },
+        {
+          "apply": false,
+          "effect": "保留完整模型。",
+          "item": "G7",
+          "reason": "同上，模态分析不能四分之一切割，会漏掉反对称振型。"
+        }
+      ]
+    }
+  }
+}

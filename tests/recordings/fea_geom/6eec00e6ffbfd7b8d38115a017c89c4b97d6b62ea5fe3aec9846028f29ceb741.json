@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "6eec00e6ffbfd7b8d38115a017c89c4b97d6b62ea5fe3aec9846028f29ceb741",
+  "response": {
+    "id": "8e9223bf-3b25-4c41-8df7-fbdd92126036",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "框架作为一体计算，节点位移和杆内弯矩连续；不输出该焊缝处的局部接触/焊缝应力。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊成”L 形框架，焊缝按整体处理，故 H 面 3 与 V 面 5 绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "H 杆按梁算，网格少；不看它的厚度方向应力和局部集中应力。",
+          "item": "G2",
+          "reason": "原话要看杆里的弯矩，需用梁单元；同一零件 thin_wall 与 member 只能选一个，细长杆优先 member，所以 H 不抽中面。"
+        },
+        {
+          "apply": true,
+          "effect": "H 抽成梁，网格和计算量大幅减少，可得到顶端位移和弯矩；不输出 H 的局部应力。",
+          "item": "G3",
+          "reason": "原话看顶端位移（整体挠度）和杆里的弯矩（内力），H 是 20×20×2 方管、长 300 mm 的等截面直杆，适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "V 按梁算，网格少；不看它的厚度方向应力和局部集中应力。",
+          "item": "G4",
+          "reason": "同上，V 也优先按 member 抽梁，thin_wall 与 member 不能同时采纳。"
+        },
+        {
+          "apply": true,
+          "effect": "V 抽成梁，网格和计算量大幅减少，可得到顶端位移和弯矩；不输出 V 的局部应力。",
+          "item": "G5",
+          "reason": "原话要看顶端位移和杆里的弯矩，V 顶端受 50 N 水平力，是 20×20×2 方管、长 280 mm 的等截面直杆，适合抽梁。"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "7577ca4e88ebec65b034b7144fe6298c39cc9a854fefd0d3a2cde12cde7c81d1",
+  "response": {
+    "id": "586d32af-a800-4343-b4df-a6b2bc458b2a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两板直接连成一体，网格连续，挠度结果与焊成整体的假设一致。",
+          "item": "G1",
+          "reason": "原话说上下两块板是焊在一起的，属焊成一体，0.01 mm 的小缝按粘死跨接。"
+        },
+        {
+          "apply": true,
+          "effect": "网格大幅减少、计算量降低，只能看整体挠度/内力，不能看截面局部应力。",
+          "item": "G2",
+          "reason": "原话只看端部挠度，属整体刚度问题，可抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "网格大幅减少、计算量降低，两板都用梁后挠度按叠层梁算，不能看局部应力。",
+          "item": "G3",
+          "reason": "同样只看端部挠度，整体刚度问题，可抽梁。"
+        }
+      ]
+    }
+  }
+}

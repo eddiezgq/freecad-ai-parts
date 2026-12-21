@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "90f9f0af06c14b71849275dfa21abf200c1499f98b26ee6e2016f57582f9898c",
+  "response": {
+    "id": "e2c27bdf-9cb7-4f3e-b11f-3eb44b5b2b9f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，保留实体网格，计算量较大，但孔边局部应力结果可用。",
+          "item": "G1",
+          "reason": "原话是“看孔边应力”，关心的是孔边局部集中应力，不是整体变形或刚度、频率，抽中面按壳算会失真。"
+        },
+        {
+          "apply": false,
+          "effect": "不能切半算，保留整板，网格与计算量更大，但结果与实际偏载一致。",
+          "item": "G2",
+          "reason": "原话“右端只有上半边受一个偏心的拉力”，载荷不对称，这是偏心拉力，未说明支承与载荷对称。"
+        },
+        {
+          "apply": false,
+          "effect": "不切模型，计算量维持全模型规模。",
+          "item": "G3",
+          "reason": "原话载荷偏在右端上半边，关于该面不对称，不能按对称取半。"
+        },
+        {
+          "apply": false,
+          "effect": "保留全厚度，网格更多。",
+          "item": "G4",
+          "reason": "板厚方向未见载荷对称的说明，且原话关心孔边应力，不宜再用对称切掉厚度一侧。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，算全模型，计算量增大但结果正确。",
+          "item": "G5",
+          "reason": "要切四分之一须载荷与支承都对称，原话“偏心的拉力”明确不对称，不能采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G6",
+          "reason": "同上，偏心拉力关于这两个面都不对称。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，按完整模型计算。",
+          "item": "G7",
+          "reason": "同上，载荷偏心不对称，且未见载荷对称的说明。"
+        }
+      ]
+    }
+  }
+}

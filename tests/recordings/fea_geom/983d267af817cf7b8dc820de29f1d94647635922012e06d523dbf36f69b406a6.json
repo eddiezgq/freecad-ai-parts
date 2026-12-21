@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "983d267af817cf7b8dc820de29f1d94647635922012e06d523dbf36f69b406a6",
+  "response": {
+    "id": "59b7c9fa-4d55-414b-9a64-9069d2982f28",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成三个零件分别赋材料，才能在零件间设接触/绑定并区分变形结果。",
+          "item": "G1",
+          "reason": "原话说轴、轴承座、底板是不同零件，且要看轴承座变形，需拆开各选材料；三块体积同级（100000/38575.2/21991.1），无碎块。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "贴合面绑定后网格连续，底板与轴承座间不出现相对滑移，只看整体变形可行。",
+          "item": "G2",
+          "reason": "原话说“轴承座用螺栓压在底板上当成一体”，即螺栓拧紧当整体，按 bonded。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "确保整圈贴合绑定，不产生相对滑移或分离，只看整体变形可行。",
+          "item": "G3",
+          "reason": "同为轴承座与底板贴合，原话说螺栓压紧当成一体，按 bonded。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "轴与孔可相对转动/滑动，孔面压力分布可看；不能按粘死看孔边应力集中。",
+          "item": "G4",
+          "reason": "原话明确说“轴装在轴承座孔里，可以转动”，圆柱面按可滑动 contact。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面则保留厚实体网格，计算量较大，但能保留孔边局部变形与接触细节。",
+          "item": "G5",
+          "reason": "原话要看轴承座的变形，是整体变形、刚度问题，但抽中面须依赖拆装配后单独处理，且本件是否壳体化更宜由壳单元厚度方向结果风险权衡；壳体化会丢失孔周局部接触与弯曲的细节。"
+        }
+      ]
+    }
+  }
+}

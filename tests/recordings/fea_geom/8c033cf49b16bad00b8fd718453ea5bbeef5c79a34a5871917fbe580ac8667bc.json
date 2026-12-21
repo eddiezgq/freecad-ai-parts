@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "8c033cf49b16bad00b8fd718453ea5bbeef5c79a34a5871917fbe580ac8667bc",
+  "response": {
+    "id": "81f4bab2-036c-4bf2-b753-f280b98ec8ac",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "网格在焊缝处共节点，拐角应力可直接传递；但焊缝细节本身被略去。",
+          "item": "G1",
+          "reason": "原话“两根方管焊成 L 形”，焊接按整体处理，H 面 3 与 V 面 5 粘死。"
+        },
+        {
+          "apply": false,
+          "effect": "保留壁厚实体，厚度方向应力和拐角附近网格可算，计算量偏大。",
+          "item": "G2",
+          "reason": "原话要看焊接拐角处的应力（局部应力），薄壁不抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "不能用梁截面结果，拐角处应力需实体网格求。",
+          "item": "G3",
+          "reason": "原话关心拐角局部应力，长杆抽梁会把拐角细节抹掉。"
+        },
+        {
+          "apply": false,
+          "effect": "保留壁厚实体，厚度方向应力和拐角附近网格可算，计算量偏大。",
+          "item": "G4",
+          "reason": "原话要看焊接拐角处的应力（局部应力），薄壁不抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "不能用梁截面结果，拐角处应力需实体网格求。",
+          "item": "G5",
+          "reason": "原话关心拐角局部应力，不抽梁。"
+        }
+      ]
+    }
+  }
+}

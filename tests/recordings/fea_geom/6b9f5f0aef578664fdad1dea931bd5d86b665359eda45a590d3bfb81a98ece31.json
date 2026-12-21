@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "6b9f5f0aef578664fdad1dea931bd5d86b665359eda45a590d3bfb81a98ece31",
+  "response": {
+    "id": "2125c0d4-f857-435d-9582-829c2ae5c8fd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两板连成一体传递载荷；跨缝绑定后缝隙处不出现分离，计算量小，但焊缝处的局部应力和缝隙细节无法查看。",
+          "item": "G1",
+          "reason": "原话“两块钢板之间点焊连成一体”表明两板是焊接成一个整体，0.01 mm 的小缝隙按焊成一体跨缝粘上。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体板，结果能看到焊接连接区域附近的局部应力；若抽梁则连接处应力不再可知。",
+          "item": "G2",
+          "reason": "原话“点焊连成一体”关心的是点焊连接处的受力，属连接处局部，不能抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体板，能看到点焊处局部应力；抽梁会丢失连接处应力信息。",
+          "item": "G3",
+          "reason": "同上，原话点焊连成一体的连接部位需看局部，不应抽梁。"
+        }
+      ]
+    }
+  }
+}

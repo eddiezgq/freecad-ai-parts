@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "64222ee800054d41157c2d35f982094e548c012db3f33edee4e49055207f4008",
+  "response": {
+    "id": "10f9b2d6-993c-4fe0-8546-7c8500ea5341",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成三个零件分别赋材料；不拆则无法分别指定钢与铸铁，材料与刚度结果都不对。",
+          "item": "G1",
+          "reason": "原话明确说“底板、轴承座、轴是三个零件”，底板用钢、轴承座是铸铁，不同材料必须拆开各选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "接合面粘死，网格共节点，轴承座根部应力连续；不采纳则无法传递力。",
+          "item": "G2",
+          "reason": "底板与轴承座贴合，原话未说可以分开或滑动，按默认 bonded 处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "底板与轴粘成整体，载荷经此传给底板；不采纳则 100 N 侧向力无处传递。",
+          "item": "G3",
+          "reason": "底板与轴贴合，原话未提到相对滑动或转动，按默认 bonded 处理。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座粘死，力由轴传到轴承座再传到底板；若改成 contact 需另算非线性接触，当前不看接触压力。",
+          "item": "G4",
+          "reason": "轴与轴承座内孔为同轴圆柱面贴合，原话只说“轴顶受 100 N 侧向力，看轴承座的应力”，未说轴可转动，按默认 bonded。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体底板，网格量增加，但轴承座根部应力、孔边应力可信；抽中面则这些局部应力不能看。",
+          "item": "G5",
+          "reason": "原话要看轴承座应力（局部集中、孔边），若把底板抽中面会把轴承座与轴连接区的局部应力失真。"
+        }
+      ]
+    }
+  }
+}
