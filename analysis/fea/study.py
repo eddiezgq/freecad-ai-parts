@@ -1113,6 +1113,18 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     )
 
     validate(study)
+    prep_notes = []
+    if (study.get("geometry_prep") or {}).get("multi_solid"):   # 几何准备（细则-F12）：一个 STEP 里几块实体拆成几个零件
+        import tempfile
+
+        from analysis.fea import geomprep
+
+        try:
+            study, prep_notes = geomprep.split(study, Path(keep_dir) / "geometry_prep" if keep_dir
+                                               else tempfile.mkdtemp(prefix="fap-geomprep-"))
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        validate(study)
     body = study["bodies"][0]
     mats = {}
     for b in study["bodies"]:
@@ -1123,6 +1135,12 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
 
         return structural.run(study, ccx, mats, keep_dir)
     _loads_on_fixed(study)
+    from analysis.fea import geomcheck
+
+    geo, stop = geomcheck.check_study(study)          # 算前几何体检（细则-F12 决定 1）：重叠、装配体没拆、零件没连上就不算
+    if stop:
+        raise StudyInvalid("；".join(stop))
+    geo["prepared"] = prep_notes
     temp_items = _temperature_items(study, mats)
     inner = _inner(study, mats)
     checks = study.get("checks") or {}
@@ -1214,7 +1232,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         fat = _run_fatigue(study, inner, mats, ccx, steps, auxes, keep_dir)
         verdicts.append(fat["verdict"])
         limits += [x for x in LIMITS_FATIGUE if x not in limits]
-    data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}),
+    data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), "geometry": geo,
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
     return data, limits
