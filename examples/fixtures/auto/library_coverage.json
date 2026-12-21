@@ -145,10 +145,10 @@
    "used_pieces": 4
   },
   {
-   "family": "液压拉缸",
-   "kind": "hydraulic_pull_clamp",
-   "catalog_models": 0,
-   "designed_in_corpus": 1,
+   "family": "圆柱定位销",
+   "kind": "locating_pin_round",
+   "catalog_models": 17,
+   "designed_in_corpus": 2,
    "used_pieces": 2
   },
   {
@@ -159,10 +159,10 @@
    "used_pieces": 2
   },
   {
-   "family": "圆柱定位销",
-   "kind": "locating_pin_round",
-   "catalog_models": 17,
-   "designed_in_corpus": 2,
+   "family": "液压拉缸",
+   "kind": "hydraulic_pull_clamp",
+   "catalog_models": 0,
+   "designed_in_corpus": 1,
    "used_pieces": 2
   },
   {
