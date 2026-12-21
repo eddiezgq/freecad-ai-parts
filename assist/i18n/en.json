@@ -1,4 +1,5 @@
 {
+"准备后的几何：在分析设置里选好材料后，再点一次“应用”就会出预览（计算时照样按算例做）": "Prepared geometry: choose the materials in Analysis setup, then click Apply again to see the preview (the computation follows the study either way)",
 "为划网格去掉的特征都离最大应力处超过两倍单元尺寸，应力结论不受影响": "All features removed for meshing are more than two element sizes away from the maximum stress; the stress conclusion is not affected",
 "零件 {} 的面 {} 合并碎面后并进面 {}（面积 {} 倍）；上面只有固定、对称、强制位移、合力或连接，与面积无关，照用": "Part {}: face {} was merged into face {} (area × {}); it only carries fixed, symmetry, prescribed displacement, total force or connections, which do not depend on area, so it is kept",
 "AI 几何准备建议": "AI geometry preparation suggestions",

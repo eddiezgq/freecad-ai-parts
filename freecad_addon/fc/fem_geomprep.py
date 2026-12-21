@@ -195,6 +195,9 @@ def _preview(analysis, work: Path) -> list:
         return []
     for b in study["bodies"]:
         b["step_path"] = B._abs(b["step_path"], doc)
+    if any(not b.get("material") for b in study["bodies"]):      # 还没选材料（几何准备在分析设置之前）：预览等选好材料后再点“应用”
+        FreeCAD.Console.PrintMessage(T("准备后的几何：在分析设置里选好材料后，再点一次“应用”就会出预览（计算时照样按算例做）") + "\n")
+        return []
     from analysis.fea.study import StudyInvalid
 
     try:
