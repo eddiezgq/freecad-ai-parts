@@ -3751,7 +3751,7 @@ def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis:
     企业没配的（显著性系数、单步与累计上限、过程标准差、当前累计值）不填：对应几条报未知，由人带理由判。
     程序全文给第 1 条查寄存器用上没有；side（outer / inner）给第 4 条定方向，没选就不填（ADR-0282）。"""
     from analysis.cam import fixture as FX
-    from analysis.cam import machines, postproc
+    from analysis.cam import postproc
     from analysis.cam import record as RC
 
     rel = (((result.get("data") or {}).get("programs") or [])[k]).get("release") or {}
@@ -3759,10 +3759,7 @@ def offset_context(job, result: dict, k: int, tool_no: int, register: str, axis:
     recs = _records(job)
     mine = [r for r in recs if RC.get(r, "tool.id") == tid]
     if axis == "X" and job.Kind == "turn":
-        try:
-            mode = FX.lathe_x_wear(machines.get(job.Machine))
-        except (OSError, ValueError, KeyError):
-            mode = None
+        mode = FX.lathe_x_wear_of(job.Machine)
     else:
         mode = "radius"                               # 铣刀半径补偿 D、长度补偿 Z、车床 Z：单边量
     return {"records": {r["id"]: r for r in recs}, "program_sha256": postproc.program_sha256(rel.get("text") or ""),
