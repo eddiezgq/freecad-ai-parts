@@ -1,0 +1,199 @@
+"""AI 给夹具方案写说明，程序逐句核对（ADR-0260 S6c 第 2 件）：按 S6a 的案例链（examples/fixtures/cases/<零件>/case.json）
+写四段中文说明——为什么这样定位、为什么这样压紧、校核结论、要人改的地方。
+
+AI 只写句子：凡是数（倍数、件数、接触数）和结论词（示意通过 / 示意不通过）一律写成占位符 {{键}}，由程序从案例数据代入；
+程序逐句核对（纯函数，不联网）：
+- 占位符要在事实表里；
+- 占位符以外不许出现数字（零件代号、“3-2-1”这类方式名除外）——数不许 AI 自己写；
+- 说“夹得住 / 通过”的句子，要与案例的结论一致，而且不许把示意结论说成正式通过（不带“示意”二字的“通过”退回）；
+- 说到标准编号、“保证”“一定”“绝对安全”这类事实表里没有依据的，标“须人核对”。
+有退回的整篇交回 AI 改一次；改了还有退回的，说明不用，案例页照旧只放数据。
+
+模型走现有网关（assist/llm.py）：国内部署用已备案模型（DeepSeek），国外用 Claude。测试只回放录制；真实运行用手动工作流
+fixture-ai-eval.yml（task = explain），录制推到新分支。
+
+命令：python -m assist.fixture_explain --all [--record --provider deepseek] [-o result.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+PROMPT_VERSION = "fixture-explain/1"
+DEFAULT_MODEL = "claude-sonnet-5-5"
+ROOT = Path(__file__).resolve().parents[1]
+CASES = ROOT / "examples" / "fixtures" / "cases"
+RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fixture_explain"
+SECTIONS = ("为什么这样定位", "为什么这样压紧", "校核结论", "要人改的地方")
+PLACE = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
+ALLOWED_DIGITS = re.compile(r"3-2-1|FTC-\d+|CTC-\d+|M\d+|F\d+|L\d(\.\d)?|S\d|ADR-\d+|一面两销|V 形块")
+UNGROUNDED = re.compile(r"GB/?T?\s?\d|ISO\s?\d|DIN\s?\d|保证|一定能|绝对|肯定安全|完全不会|万无一失")
+HOLD_SAID = re.compile(r"夹得住|夹不住|通过|不通过|过关|不够")
+NAME = {"wqls_l": "缝纫机机壳下件", "nist_ftc_09": "NIST FTC-09", "nist_ctc_03": "NIST CTC-03", "nist_ftc_06": "NIST FTC-06",
+        "nist_ftc_11": "NIST FTC-11", "wq_lowershaft": "缝纫机下轴", "wq_takeuplever": "缝纫机挑线杆"}
+
+SYSTEM = ("你是机床夹具设计工程师，给车间和学生写夹具方案说明。给你一个零件的方案数据和一张事实表。请写四段中文说明："
+          + "、".join(SECTIONS) + "。规则：凡是数（倍数、件数、接触数等）和结论词，一律写成事实表里的占位符 {{键}}，"
+          "不许自己写数字；结论是示意结论（用示意切削载荷算的），必须照实说“示意”，不许说成正式通过；"
+          "不写事实表里没有的标准编号、保证类的话；每段 2 到 4 句，口语、少术语，术语后面括号里用一句话解释。")
+TOOL = {"name": "write_explanation", "description": "提交四段说明",
+        "input_schema": {"type": "object", "properties": {"sections": {"type": "array", "minItems": 4, "maxItems": 4, "items": {
+            "type": "object", "properties": {"title": {"type": "string", "enum": list(SECTIONS)},
+                                             "text": {"type": "string", "description": "这一段，数和结论词用 {{键}}"}},
+            "required": ["title", "text"]}}}, "required": ["sections"]}}
+
+
+def _read(p: Path):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def facts(case: Mapping) -> dict[str, dict]:
+    """事实表：键 → {value, text}。value 是代入的字，text 是给 AI 看的说明"""
+    ck, cm, sf = case["checks"], case["contact_matrix"], case["scheme_family"]
+    f = {
+        "part": (NAME.get(case["part"], case["part"]), "零件名"),
+        "class": (case["class"], "大类"),
+        "scheme": (sf["name"], "方案族（定位方式）"),
+        "family": ((case["family"].get("group") or {}).get("key", "—"), "零件族（装夹码分组）"),
+        "family_size": (len((case["family"].get("group") or {}).get("members", [])), "同组零件数"),
+        "contacts": (cm["rows"], "接触总数"),
+        "in_rank": (cm["in_rank"], "进定位秩的接触数（限制自由度的那几个）"),
+        "label": (ck.get("夹得住_结论") or "—", "夹得住的结论（示意结论）"),
+        "s_star": (ck.get("夹得住_s"), "切削载荷还能放大到几倍才夹不住"),
+        "required": (ck.get("夹得住_要求"), "要求至少几倍（安全系数 K）"),
+        "bricks_total": (sum(b["count"] or 0 for b in case["bricks"] if "01126-" not in b["id"]), "元件件数（不含底板）"),
+        "bricks_catalog": (sum(1 for b in case["bricks"] if b["kind"] == "目录" and "01126-" not in b["id"]), "目录件种数"),
+        "bricks_made": (sum(1 for b in case["bricks"] if b["kind"] == "自研"), "自研件种数（要做）"),
+        "gaps": (len(case["gaps"]), "判不了或缺数据的条数"),
+    }
+    for role, n in cm["by_role"].items():
+        key = {"支承": "n_support", "定位": "n_locate", "压紧": "n_clamp", "辅助支承": "n_aux"}.get(role)
+        if key:
+            f[key] = (n, f"{role}接触数")
+    return {k: {"value": v, "text": t} for k, (v, t) in f.items() if v is not None}
+
+
+def _fmt(v) -> str:
+    return f"{v:.3g}" if isinstance(v, float) else str(v)
+
+
+def request(case: Mapping, history: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
+    fs = facts(case)
+    lines = "\n".join(f"- {{{{{k}}}}} = {_fmt(v['value'])}（{v['text']}）" for k, v in fs.items())
+    sk = "；".join(f"{e['role']} {e['count']}（{e['where']}）" for e in case["scheme_family"].get("skeleton") or [])
+    steps = "\n".join(f"- {n}" for n in case.get("notes", [])) or "- 无"
+    gaps = "\n".join(f"- {g[:160]}" for g in case.get("gaps", [])[:8]) or "- 无"
+    user = (f"零件：{NAME.get(case['part'], case['part'])}（{case['class']}）\n方案骨架：{sk}\n"
+            f"方案怎么一步步改出来的：\n{steps}\n判不了、缺数据的：\n{gaps}\n\n事实表（写数和结论只能用这些占位符）：\n{lines}")
+    for k, h in enumerate(history, 1):
+        user += f"\n\n第 {k} 稿被退回：\n" + "\n".join(f"- {x}" for x in h["bad"]) + "\n请改一次，四段都重写。"
+    return {"model": model, "prompt_version": PROMPT_VERSION, "system": SYSTEM, "user": user, "tool": TOOL}
+
+
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[。！？；])", text) if s.strip()]
+
+
+def check_sentence(s: str, fs: Mapping[str, dict], label: str) -> tuple[str, str]:
+    """一句的结论：("ok" | "bad" | "human", 说明)"""
+    keys = PLACE.findall(s)
+    unknown = [k for k in keys if k not in fs]
+    if unknown:
+        return "bad", f"占位符不在事实表里：{'、'.join(unknown)}"
+    bare = ALLOWED_DIGITS.sub("", PLACE.sub("", s))
+    if re.search(r"\d", bare):
+        return "bad", "占位符以外写了数字（数一律用占位符）"
+    said = HOLD_SAID.search(PLACE.sub(lambda m: str(fs[m[1]]["value"]), s))
+    if said:
+        filled = PLACE.sub(lambda m: str(fs[m[1]]["value"]), s)
+        if label.startswith("示意") and "通过" in filled and "示意" not in filled:
+            return "bad", "结论是示意结论，说“通过 / 不通过”要带“示意”"
+        if label == "示意不通过" and re.search(r"夹得住|已经过关|够了", filled) and not re.search(r"夹不住|不够|不通过|还差", filled):
+            return "bad", "结论是示意不通过，句子说成了夹得住"
+        if label == "示意通过" and re.search(r"夹不住|不通过", filled) and "示意通过" not in filled:
+            return "bad", "结论是示意通过，句子说成了夹不住"
+    if UNGROUNDED.search(s):
+        return "human", "说到标准编号或保证类的话，事实表里没有依据"
+    return "ok", "已核对" if keys else "无数、无结论"
+
+
+def audit(tool_input: Mapping, case: Mapping) -> dict:
+    fs = facts(case)
+    label = case["checks"].get("夹得住_结论") or ""
+    secs = (tool_input or {}).get("sections") or []
+    out, bad = [], []
+    if [s.get("title") for s in secs] != list(SECTIONS):
+        bad.append(f"四段的标题、顺序要是：{'、'.join(SECTIONS)}")
+    for s in secs:
+        rows = []
+        for sent in _sentences(s.get("text", "")):
+            st, why = check_sentence(sent, fs, label)
+            filled = PLACE.sub(lambda m, fs=fs: _fmt(fs[m[1]]["value"]) if m[1] in fs else m[0], sent)
+            rows.append({"text": filled, "status": st, "why": why})
+            if st == "bad":
+                bad.append(f"“{sent.strip()[:60]}”：{why}")
+        out.append({"title": s.get("title"), "sentences": rows})
+    return {"sections": out, "bad": bad}
+
+
+def explain(part: str, client, *, model: str = DEFAULT_MODEL) -> dict:
+    case = _read(CASES / part / "case.json")
+    rounds, history = [], []
+    for _ in range(2):
+        r = client.complete(request(case, history, model=model))
+        a = audit(r.get("tool_input") or {}, case)
+        rounds.append({"provider": r.get("provider"), "model": r.get("model"), **a})
+        if not a["bad"]:
+            break
+        history.append({"bad": a["bad"]})
+    final = rounds[-1]
+    return {"part": part, "rounds": rounds, "accepted": not final["bad"], "sections": final["sections"] if not final["bad"] else None,
+            "human": sum(1 for s in final["sections"] for x in s["sentences"] if x["status"] == "human")}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m assist.fixture_explain", description="AI 写夹具方案说明、程序逐句核对（ADR-0260 S6c）")
+    ap.add_argument("part", nargs="?")
+    ap.add_argument("--all", action="store_true", help="七个案例")
+    ap.add_argument("-o", "--out", type=Path)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--replay", type=Path)
+    mode.add_argument("--record", action="store_true")
+    ap.add_argument("--provider", choices=("claude", "deepseek"))
+    ap.add_argument("--model", help="回放时请求里写的模型名（默认 Claude 的）")
+    a = ap.parse_args(argv)
+    if a.record:
+        from assist.llm import GatewayClient
+
+        client = GatewayClient(a.provider, record_dir=RECORDINGS_DIR)
+        model = client.model
+    else:
+        from ingest.llm_extract import RecordedClient
+
+        client, model = RecordedClient(Path(a.replay or RECORDINGS_DIR)), a.model or DEFAULT_MODEL
+    parts = [c["part"] for c in _read(CASES / "cases.json")["cases"]] if a.all else [a.part]
+    if not all(parts):
+        ap.error("给一个案例零件名（如 wqls_l），或用 --all")
+    results = []
+    for p in parts:
+        try:
+            r = explain(p, client, model=model)
+        except Exception as exc:  # noqa: BLE001  网关出错、回答被截断、模型没调工具：这个案例记为没写成
+            r = {"part": p, "accepted": False, "error": str(exc)[:300]}
+        results.append(r)
+        print(f"{p}：{'通过核对' if r.get('accepted') else '没通过核对'}，{len(r.get('rounds', []))} 稿，须人核对 {r.get('human', '—')} 句"
+              + (f"；出错 {r['error']}" if "error" in r else ""), file=sys.stderr)
+    ok = sum(1 for r in results if r.get("accepted"))
+    print(f"七个案例：{ok} 个说明通过逐句核对", file=sys.stderr)
+    if a.out:
+        a.out.write_text(json.dumps({"accepted": ok, "results": results}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return 0 if ok == len(results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
