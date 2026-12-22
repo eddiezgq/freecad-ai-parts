@@ -4088,6 +4088,9 @@
   "category": "post",
   "title": {"zh": "断屑写成循环：西门子 CYCLE83 VARI 0、_VRT 0.5，海德汉 CYCL DEF 203（Q213 = 啄钻次数、Q256 0.5），回读换回 G73；回退量、递减、整退次数不是问渠写的就不认", "en": "Chip breaking as a cycle: Siemens CYCLE83 VARI 0, _VRT 0.5; Heidenhain CYCL DEF 203 (Q213 = number of pecks, Q256 0.5); read back as G73; other retract amounts, decrements or break counts are rejected"},
   "source": "ADR-0289"
- }
+ },
+ {"id": "CAM-470", "test": "tests/test_fc_cam_ls_fixes_0292.py::test_turn_segments_measured_to_shoulders", "category": "geom", "title": {"zh": "车削读轴段量到台阶面：上轴 Ø10 / Ø12 / Ø16 / Ø12 / Ø10，台阶内角 R0.5、Ø12 外缘 C0.3、两端 C0.5，段长读成 22 / 10 / 215 / 10 / 40（原来 21.5 / 9.2 / 215 / 9.2 / 39.5）", "en": "Turning segments measured to the shoulder faces: upper shaft Ø10 / Ø12 / Ø16 / Ø12 / Ø10 with R0.5 root fillets, C0.3 on the Ø12 edges and C0.5 at both ends reads 22 / 10 / 215 / 10 / 40 (was 21.5 / 9.2 / 215 / 9.2 / 39.5)"}, "source": "ADR-0292"},
+ {"id": "CAM-471", "test": "tests/test_fc_cam_ls_fixes_0292.py::test_cbore_milled_before_coaxial_hole", "category": "must", "title": {"zh": "同轴沉孔先铣：Ø16 深 6 沉孔 + Ø12 通孔，铣沉孔排在点钻、钻孔、螺旋铣孔前，螺旋铣孔从沉孔底 Z−6 起刀、铣到 Z−20.5，不在没铣的料里快移", "en": "Coaxial counterbore milled first: Ø16 × 6 counterbore over a Ø12 through hole is milled before spot drilling, drilling and helical milling; the helix starts at the counterbore floor Z−6 and goes to Z−20.5, no rapid into uncut material"}, "source": "ADR-0292"},
+ {"id": "CAM-472", "test": "tests/test_cam_rough3d_0291.py::test_pocket_wall_stock_within_tol", "category": "geom", "title": {"zh": "三维开粗墙边余量准到 ±公差：方腔 60 × 40 深 15，φ10 余量 0.3、公差 0.2，每层刀心离四面墙 R + 0.3 ~ R + 0.5（原来 R + 0.675）", "en": "3D roughing wall stock within tolerance: 60 × 40 × 15 pocket, Ø10 with 0.3 stock and 0.2 tolerance, tool centre R + 0.3 to R + 0.5 from all four walls on every level (was R + 0.675)"}, "source": "ADR-0291"}
  ]
 }

@@ -44,7 +44,7 @@ def test_holes_are_recognised():
 
 
 def test_hole_plate_model_to_program():
-    """孔板从模型到程序：钻孔（各直径）→ 铣沉孔 → 锪孔口；推测的螺纹孔不自动攻丝，人确认后新建攻丝工序；
+    """孔板从模型到程序：铣沉孔 → 钻孔（各直径）→ 锪孔口（沉孔先铣，ADR-0292 ②；原来沉孔排在钻孔后）；推测的螺纹孔不自动攻丝，人确认后新建攻丝工序；
     全部确认后算：没有错误，出正式程序；攻丝工序出 G84，锪孔口锪到 Ø12 的深度 (12 − 0.5)/2 = 5.75"""
     import json
 
@@ -62,7 +62,7 @@ def test_hole_plate_model_to_program():
         d = CO.draft(job)
         s = CO.setups(job)[0]
         kinds = [o.OpKind for o in CO.ops(s)]
-        assert kinds.count("drill") == 4 and kinds[-2:] == ["cbore", "csink"], kinds
+        assert kinds.count("drill") == 4 and kinds[0] == "cbore" and kinds[-1] == "csink", kinds
         # 螺纹孔是推测的：起草不加攻丝，只在说明里提；人确认后新建“攻丝”工序（同一种螺纹的孔一道）
         assert sum("推测是螺纹孔" in n for n in d["notes"]) == 2, d["notes"]
         tm = CO.add_op(s, "thread_mill")                # 铣螺纹（M8：Ø6 单齿螺纹铣刀比小径 6.65 − 0.5 小；M10 同一把刀）
