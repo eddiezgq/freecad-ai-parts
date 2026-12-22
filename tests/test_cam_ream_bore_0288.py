@@ -95,13 +95,15 @@ def test_fanuc_release_ream_and_bore(posts_dir, cyc):  # noqa: F811
 
 @pytest.mark.parametrize("fam", ["siemens", "heidenhain"])
 def test_siemens_heidenhain_ream_expanded_bore_refused(posts_dir, fam):  # noqa: F811
-    """西门子、海德汉开了钻孔循环：铰孔不写成钻孔循环（CYCLE81 / CYCL DEF 200），按直线进给展开；G86 / G76 还没按手册写，拒出"""
+    """西门子、海德汉开了钻孔循环：铰孔不写成会快退的钻孔循环（CYCLE81 / CYCL DEF 200）。
+    ADR-0289 起铰孔写成进给退出的 CYCLE85 / CYCL DEF 201（回读是 G85）；示例机床没写主轴定向角，G86 / G76 仍拒出（这里取代 ADR-0288 第 4 条该半句）"""
     posts_dir(f"{fam[0]}-rb", family=fam, kinds=("mill",), cycles={"drill": True})
     p = _run(_prog("ream"), f"{fam[0]}-rb")
     assert p["release"] is not None, _errs(p)
     t = p["release"]["text"]
-    assert "CYCLE8" not in t and "CYCL DEF 200" not in t
-    assert "G85" not in postproc.to_fanuc(t, f"{fam[0]}-rb", False)
+    assert "CYCLE81" not in t and "CYCL DEF 200" not in t
+    assert ("CYCLE85(" if fam == "siemens" else "CYCL DEF 201 REAMING") in t
+    assert "G85" in postproc.to_fanuc(t, f"{fam[0]}-rb", False)
     p = _run(_prog("orient", 0.1), f"{fam[0]}-rb")
     assert p["release"] is None and any("G85" in e and "G76" in e for e in _errs(p)), _errs(p)
 

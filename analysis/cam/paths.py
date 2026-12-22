@@ -1312,21 +1312,28 @@ def mill_ream(holes, f, safe=5.0, clear=2.0):
                  for x, y, ze, zb in holes]
 
 
-def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0):
+def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0, dwell=0.0):
     """精镗孔（ADR-0288）：holes [(x, y, 孔口 z, 镗到 z)]。退刀 retract：feed 进给退出（G85）、stop 主轴停后快退（G86）、
-    orient 主轴定向、刀尖偏移 shift 后快退（G76，不划伤孔壁）"""
+    orient 主轴定向、刀尖偏移 shift 后快退（G76，不划伤孔壁）。dwell 孔底暂停秒数，只配进给退出（G89，ADR-0289）"""
     if retract not in ("feed", "stop", "orient"):
         raise CamError(f"精镗退刀方式 {retract} 不认识（feed / stop / orient）")
     if retract == "orient" and not shift > 0:
         raise CamError("精镗主轴定向退刀（G76）要写刀尖偏移量（大于 0）")
+    dwell = float(dwell or 0.0)
+    if dwell < 0:
+        raise CamError(f"精镗孔底暂停 {dwell:g} s 不能是负数")
+    if dwell > 0 and retract != "feed":
+        raise CamError("精镗孔底暂停只配进给退出（G89）：主轴停 / 定向退刀不暂停（ADR-0289）")
     holes = order_holes(holes)
     cyc = {"feed": "ream", "stop": "bore_stop", "orient": "bore_orient"}[retract]
-    mv = [{"t": "comment", "text": f"精镗孔（{REAM_RETRACT[retract]}）"}]
+    mv = [{"t": "comment", "text": f"精镗孔（{'G89' if dwell > 0 else REAM_RETRACT[retract]}）"}]
     out = []
     for x, y, ze, zb in holes:
         m = {"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe, "cycle": cyc}
         if retract == "orient":
             m["shift"] = float(shift)
+        if dwell > 0:
+            m["dwell_s"] = dwell
         out.append(m)
     return mv + out
 
