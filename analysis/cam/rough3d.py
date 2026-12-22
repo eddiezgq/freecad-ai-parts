@@ -410,11 +410,12 @@ def adaptive_tol(g: Grid, fine: bool = True) -> float:
     return 0.1
 
 
-def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool, fine: bool = True) -> list[np.ndarray]:
-    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h，细分层照旧 R − 2h（ADR-0262）"""
-    if not main:
-        return polygons(dilate(reach, g, R - 2 * g.h), g, eps=(REGION_EPS * g.h if fine else None))
-    return polygons(dilate(reach, g, R - (REGION_MARGIN * g.h if fine else g.h)), g, eps=(REGION_EPS * g.h if fine else None))
+def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool, fine: bool = True, extra: float = 0.0) -> list[np.ndarray]:
+    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h，细分层照旧 R − 2h（ADR-0262）；
+    extra：再收这么多（这一层 Adaptive2d 越出区域、自查有过切时重算用，ADR-0291）"""
+    eps = REGION_EPS * g.h if fine else None
+    r = R - (2 * g.h if not main else (REGION_MARGIN * g.h if fine else g.h)) - extra
+    return polygons(dilate(reach, g, r), g, eps=eps)
 
 
 def signed_area(p: np.ndarray) -> float:
