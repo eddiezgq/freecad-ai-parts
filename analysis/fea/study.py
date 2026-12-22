@@ -1125,6 +1125,20 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         except geomprep.PrepError as e:
             raise StudyInvalid(str(e)) from None
         validate(study)
+    removed = []
+    prep = study.get("geometry_prep") or {}
+    if prep.get("repair") or prep.get("merge_faces") or prep.get("defeature"):    # 细则-F12 PR ③：修几何、去小特征、合并碎面
+        import tempfile
+
+        from analysis.fea import geomprep
+
+        try:
+            study, more, removed = geomprep.heal(study, Path(keep_dir) / "geometry_prep" if keep_dir
+                                                 else tempfile.mkdtemp(prefix="fap-geomprep-"))
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        prep_notes += more
+        validate(study)
     body = study["bodies"][0]
     mats = {}
     for b in study["bodies"]:
@@ -1181,9 +1195,23 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
+            dft_items = []
+            if removed and stats.get("vm_max_at"):        # 细则-F12 决定 3：去掉的特征在最大应力附近 → 应力不能信
+                from analysis.fea import geomprep
+
+                near = geomprep.near_removed(removed, stats["vm_max_at"], float(stats.get("mesh_size_mm") or 1.0))
+                stats["defeatured_near_max"] = near
+                if near:
+                    dft_items = [trust.item(
+                        "去掉的特征", trust.UNKNOWN,
+                        "最大应力处离为划网格去掉的特征不到两倍单元尺寸（零件 {} 的面 {}{}），那里原有的应力集中没算进去，"
+                        "应力结论不能信".format(near[0]["body"], near[0]["face"],
+                                         f"，原为 R{near[0]['radius_mm']:g} 圆角" if near[0].get("radius_mm")
+                                         else "，原为圆角" if near[0].get("kind") in ("torus", "cylinder") else ""),
+                        "把这个特征留下（几何准备里不勾它）再算")]
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
-                                 safety.ill_conditioning_item(mats)) if x] + temp_items
+                                 safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
             linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             fut = stats.pop("_buckle_future", None)
             aux_s = stats.pop("_aux", None)
