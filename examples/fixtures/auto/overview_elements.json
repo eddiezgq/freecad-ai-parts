@@ -40,12 +40,12 @@
   "used_by": "wqls_l、nist_ftc_08、wq_bodyts"
  },
  {
-  "element": "诺瑞勒孔系底板 01126-21250060",
-  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+  "element": "sp-50x50x10-33d7a6",
+  "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
   "library": "真实底板 + 测试元件",
   "parts": 3,
-  "pieces": 3,
-  "used_by": "nist_ctc_05、nist_ftc_11、wq_gr302"
+  "pieces": 9,
+  "used_by": "nist_ctc_01、nist_ctc_05、nist_ftc_06"
  },
  {
   "element": "诺瑞勒孔系底板 01126-21250060",
@@ -64,12 +64,12 @@
   "used_by": "nist_ftc_06、wq_lowershaft"
  },
  {
-  "element": "sp-50x50x10-33d7a6",
-  "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+  "element": "诺瑞勒孔系底板 01126-21250060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
   "library": "真实底板 + 测试元件",
   "parts": 2,
-  "pieces": 6,
-  "used_by": "nist_ctc_05、nist_ftc_06"
+  "pieces": 2,
+  "used_by": "nist_ftc_11、wq_gr302"
  },
  {
   "element": "诺瑞勒 02040-110",
@@ -433,6 +433,14 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-117b3755",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_05"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-26f59e30",
   "library": "真实底板 + 测试元件",
   "parts": 1,
@@ -454,6 +462,14 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "wq_bodyts"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-77abfe71",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_01"
  },
  {
   "element": "一面两销定位板（要做，自研）",
@@ -614,6 +630,22 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "nist_ctc_03"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21250100",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250100",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_01"
+ },
+ {
+  "element": "诺瑞勒孔系底板 01126-21260060",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_05"
  },
  {
   "element": "诺瑞勒 02040-115",

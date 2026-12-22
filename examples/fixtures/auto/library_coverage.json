@@ -156,15 +156,15 @@
    "used_pieces": 2
   },
   {
-   "family": "液压拉缸",
-   "kind": "hydraulic_pull_clamp",
+   "family": "V 形块",
+   "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
   },
   {
-   "family": "V 形块",
-   "kind": "v_block",
+   "family": "液压拉缸",
+   "kind": "hydraulic_pull_clamp",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -879,22 +879,6 @@
    "examples": [
     "nist_ctc_02：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）",
     "nist_ctc_04：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
-   ],
-   "catalog": {
-    "candidates": [],
-    "not_checked": []
-   }
-  },
-  {
-   "gap": "未归类",
-   "family": "—",
-   "parts": [
-    "nist_ftc_06"
-   ],
-   "count": 1,
-   "suggestion": "没归上类：要人看，必要时加一类",
-   "examples": [
-    "nist_ftc_06：F8 条件：P-F15@(2, 4) 的侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04515-121：夹紧力的工况没写成能核的格式（只有文字：目录列 Clamping force kN；目录没写对应的拧紧力矩和行程位置）；F3 仍按这个数算"
    ],
    "catalog": {
     "candidates": [],

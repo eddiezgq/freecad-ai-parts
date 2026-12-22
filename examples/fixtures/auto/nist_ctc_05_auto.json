@@ -89,12 +89,12 @@
   "load_width_mm": 50.79403
  },
  "seconds": {
-  "识别": 0.014,
+  "识别": 0.012,
   "装夹码": 0.0,
-  "写装夹": 0.265,
-  "拼装校核（real）": 7.799,
-  "拼装校核（test）": 7.822,
-  "合计": 15.9
+  "写装夹": 0.245,
+  "拼装校核（real）": 5.944,
+  "拼装校核（test）": 5.258,
+  "合计": 11.459
  },
  "runs": {
   "real": {
@@ -849,7 +849,7 @@
      ]
     },
     "装得上": {
-     "status": "fail",
+     "status": "pass",
      "findings": [
       [
        "pass",
@@ -872,12 +872,8 @@
        "一面两销：主基准 L1 = F0；圆柱销 L2 = F24、菱形销 L3 = F49（孔 Ø19.05、相距 444.5 mm）；支承点 3 个"
       ],
       [
-       "warn",
-       "库里的支承落不到支承点上（L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、20、30、40、50、60、70、80、90、100、110、120））：支承全部改成定位板上的支承垫（要做）"
-      ],
-      [
-       "fail",
-       "一面两销定位板放不下：定位板（-237.9…276.9 × -250…267，底板坐标）伸出底板外"
+       "pass",
+       "一面两销定位板 474×46×8 mm：两销 Ø19.05（圆柱销、菱形销按孔配做）相距 444.5 mm，板面比零件底面低 2 mm，销伸进孔 8 mm；板下罩住底板孔 10 个；与元件柱、零件不干涉"
       ],
       [
        "pass",
@@ -902,7 +898,7 @@
       ],
       [
        "unknown",
-       "压紧 F131：压紧点离底板面 492.6 mm，压板螺栓离压紧点至少 265.8 mm"
+       "压紧 F131：压紧点离底板面 492.6 mm，压板螺栓离压紧点至少 254.3 mm"
       ],
       [
        "unknown",
@@ -989,7 +985,7 @@
      "findings": [
       [
        "pass",
-       "F5：拼得出来：4 件（含底板）"
+       "F5：拼得出来：5 件（含底板）"
       ],
       [
        "unknown",
@@ -1001,7 +997,7 @@
    "notes": [],
    "assembly": {
     "status": "ok",
-    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+    "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
     "pose": [
      0,
      -280.00000396400003,
@@ -1009,14 +1005,16 @@
      10.0
     ],
     "bom": {
-     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060": 1,
-     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060": 1,
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6": 3,
+     "MADE-PIN-PLATE-117b3755": 1
     },
     "steps": [
-     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060 放平。",
-     "L1.1：在底板第 (10, 3) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
-     "L1.2：在底板第 (2, 0) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
-     "L1.3：在底板第 (3, 9) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060 放平。",
+     "一面两销定位板 474×46×8（自研设计件）装在底板上（底板孔 [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6]]），两销 Ø19.05（圆柱销、菱形销）压装在板上",
+     "L1.1：在底板第 (11, 4) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.2：在底板第 (2, 1) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
+     "L1.3：在底板第 (4, 11) 孔装 垫块 fixture_element.fap-generated.sp-50x50x10-33d7a6，逆时针转 0°。",
      "零件转 0° 放上，底面离底板顶面 10 mm，。"
     ],
     "stuck": {},
@@ -1064,10 +1062,56 @@
     ],
     "columns": [
      {
+      "target": "L1.1",
+      "cell": [
+       11,
+       4
+      ],
+      "rot": 0,
+      "parts": [
+       {
+        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
+        "kind": "spacer",
+        "dims": [
+         50.0,
+         50.0,
+         10.0
+        ],
+        "origin": [
+         275.0,
+         -75.0,
+         0.0
+        ],
+        "rot": 0,
+        "solids": [
+         [
+          [
+           250.0,
+           -100.0,
+           0.0
+          ],
+          [
+           300.0,
+           -50.0,
+           10.0
+          ]
+         ]
+        ]
+       }
+      ],
+      "press": null,
+      "press_dir": null,
+      "contact": [
+       269.38659699999994,
+       -57.15975400000002,
+       10.0
+      ]
+     },
+     {
       "target": "L1.2",
       "cell": [
        2,
-       0
+       1
       ],
       "rot": 0,
       "parts": [
@@ -1112,8 +1156,8 @@
      {
       "target": "L1.3",
       "cell": [
-       3,
-       9
+       4,
+       11
       ],
       "rot": 0,
       "parts": [
@@ -1126,67 +1170,21 @@
          10.0
         ],
         "origin": [
-         -125.0,
-         225.0,
-         0.0
-        ],
-        "rot": 0,
-        "solids": [
-         [
-          [
-           -150.0,
-           200.0,
-           0.0
-          ],
-          [
-           -100.0,
-           250.0,
-           10.0
-          ]
-         ]
-        ]
-       }
-      ],
-      "press": null,
-      "press_dir": null,
-      "contact": [
-       -100.001,
-       249.999,
-       10.0
-      ]
-     },
-     {
-      "target": "L1.1",
-      "cell": [
-       10,
-       3
-      ],
-      "rot": 0,
-      "parts": [
-       {
-        "id": "fixture_element.fap-generated.sp-50x50x10-33d7a6",
-        "kind": "spacer",
-        "dims": [
-         50.0,
-         50.0,
-         10.0
-        ],
-        "origin": [
-         225.0,
          -75.0,
+         275.0,
          0.0
         ],
         "rot": 0,
         "solids": [
          [
           [
-           200.0,
            -100.0,
+           250.0,
            0.0
           ],
           [
-           250.0,
            -50.0,
+           300.0,
            10.0
           ]
          ]
@@ -1196,13 +1194,53 @@
       "press": null,
       "press_dir": null,
       "contact": [
-       249.999,
-       -57.15975400000002,
+       -93.82793000000004,
+       259.488808,
        10.0
       ]
      }
     ],
-    "shown": []
+    "shown": [
+     [
+      "定位板",
+      [
+       -237.94600000000003,
+       -13.525000000000034,
+       0.0
+      ],
+      [
+       236.55399999999997,
+       32.5,
+       8.0
+      ]
+     ],
+     [
+      "定位销",
+      [
+       212.02899999999997,
+       -8.050000000000033,
+       8.0
+      ],
+      [
+       231.07899999999998,
+       10.999999999999964,
+       18.0
+      ]
+     ],
+     [
+      "定位销",
+      [
+       -232.47100000000003,
+       -8.050000000000033,
+       8.0
+      ],
+      [
+       -213.42100000000002,
+       10.999999999999964,
+       18.0
+      ]
+     ]
+    ]
    },
    "bom_lines": [
     {
@@ -1211,7 +1249,12 @@
      "source": "库存现有"
     },
     {
-     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+     "id": "MADE-PIN-PLATE-117b3755",
+     "count": 1,
+     "source": "要做（自研设计件）"
+    },
+    {
+     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
      "count": 1,
      "source": "底板（库存没登记件数）"
     }
@@ -1336,41 +1379,48 @@
     ],
     "links": [
      {
-      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
-      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(2, 0)#0",
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(11, 4)#0",
       "how": "bolt",
-      "where": "底板第 (2, 0) 孔"
+      "where": "底板第 (11, 4) 孔"
      },
      {
-      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
-      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(3, 9)#0",
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(2, 1)#0",
       "how": "bolt",
-      "where": "底板第 (3, 9) 孔"
+      "where": "底板第 (2, 1) 孔"
      },
      {
-      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
-      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(10, 3)#0",
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+      "b": "fixture_element.fap-generated.sp-50x50x10-33d7a6@(4, 11)#0",
       "how": "bolt",
-      "where": "底板第 (10, 3) 孔"
+      "where": "底板第 (4, 11) 孔"
      },
      {
-      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+      "b": "定位板",
+      "how": "bolt",
+      "where": "底板孔位"
+     },
+     {
+      "a": "定位板",
       "b": "L2",
-      "how": "on_plate",
+      "how": "press_fit",
       "where": ""
      },
      {
-      "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+      "a": "定位板",
       "b": "L3",
-      "how": "on_plate",
+      "how": "press_fit",
       "where": ""
      }
     ],
     "nodes": [
-     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
-     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(2, 0)#0",
-     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(3, 9)#0",
-     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(10, 3)#0",
+     "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060",
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(11, 4)#0",
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(2, 1)#0",
+     "fixture_element.fap-generated.sp-50x50x10-33d7a6@(4, 11)#0",
+     "定位板",
      "L2",
      "L3"
     ],
