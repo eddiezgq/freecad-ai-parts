@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "89104a4074b25ef07b2805a7b02709cb2e33cdffbe986860885d6671602f3fba",
+  "response": {
+    "id": "msg_011CiFMWxdcy8JCcDoDQZz4H",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个零件是{{part}}（{{class}}），定位方式走{{scheme}}。端面上放{{n_support}}个支承接触，先把零件托平托稳；孔里放{{n_locate}}个定位接触（长孔用心轴，短孔用定位销），把零件对中。一共{{contacts}}个接触，其中{{in_rank}}个进了定位秩（真正管住自由度的那几个接触），它属于{{family}}这一组，同组有{{family_size}}个零件。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧是沿孔轴方向，压在端面的对面，一共{{n_clamp}}个压紧接触。一开始压板少，夹紧力不够，所以加了压板。后来自研压板按夹紧力下限加长后端重新摆放：按较大的下限放不下，就不用；按较小的下限能放下，方案就用它。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "在这组示意切削载荷（不是实测的正式载荷）下，切削载荷还能放大到{{s_star}}倍，才会到夹不住的边界（这个倍数叫 s*，越大越有余量）。要求至少{{required}}倍（安全系数 K），算出来的倍数比要求高，所以结论是{{label}}。注意这只是示意结论，不能当成正式通过。",
+          "title": "校核结论"
+        },
+        {
+          "text": "元件共{{bricks_total}}件，其中目录件{{bricks_catalog}}种，自研件{{bricks_made}}种，自研的要自己做出来。另外还有{{gaps}}条判不了或缺数据的地方，要补齐数据再看。最后，示意载荷要换成车间真实的切削条件，再复算一遍。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

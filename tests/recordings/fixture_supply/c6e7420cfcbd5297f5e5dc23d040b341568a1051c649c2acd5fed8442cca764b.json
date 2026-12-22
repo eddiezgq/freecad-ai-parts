@@ -1,0 +1,23 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "c6e7420cfcbd5297f5e5dc23d040b341568a1051c649c2acd5fed8442cca764b",
+  "response": {
+    "id": "eada847d-a39f-4bb0-8d3b-0a55389158ec",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "family:clamp_strap_heel",
+        "find:clamp_strap"
+      ],
+      "reasons": [
+        "缺口集中在压板够不着：夹持长度 g = z + t 达 200 mm，库存压板和目录系列都覆盖不到；程序初步建议正是按需要的高度/伸出量用自研压板族生成，family:clamp_strap_heel 就是压板族，能按公式生成大伸出量压板（已自动生成的记“要做”）",
+        "自研族生成不了的那几处（如 DIN 6379 螺柱伸出最长 185 < g + 螺母高 210.8），属于超出族公式上限的情况，交人在已核条款厂商目录里另找能覆盖大夹持长度的压板系列，比硬改族公式稳妥",
+        "其余 11 个零件里出现的支承钉、等高支承、螺柱等是配套件，不在本类缺口（压板）范围内，不占这次的选项额度"
+      ],
+      "what_to_add": "按缺口原话给出的高度/伸出量（夹持长度 g = z + t = 200 mm 等）用自研压板族生成压板，标“要做”；另请人查目录里能覆盖更大夹持长度（g 超出族公式上限的场合）的压板系列。"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "1cee14cba304a8944b0a2e4655b0299aa4de8ebb52b6b972f643a916486cc37d",
+  "response": {
+    "id": "msg_011CiFMY2wcAmReaRbXs1tWx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是一根{{class}}，所以用{{scheme}}：把长外圆的两头架在V形块上（V形块就是带V形槽的垫块，能把圆棒自动对中）。轴端面再顶一个挡，管轴向不窜动。全部接触一共{{contacts}}处，其中{{n_locate}}处是定位接触，真正算进定位秩（限制自由度的那几个）的有{{in_rank}}处。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压板压在V形块之间的外圆上，把轴按进V形槽里，位置最稳，也不容易把轴压弯。一开始压板的力不够，方案就一步步改成压紧接触共{{n_clamp}}处。改完以后，夹紧能力（s*，就是切削载荷还能放大几倍才夹不住）提到了{{s_star}}。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这次的结论是{{label}}，注意只是示意：用的是示意切削载荷算的，不是正式通过。算出来的 s* 是{{s_star}}，要求至少{{required}}（安全系数K），余量很薄。真实切削力一旦比示意值大，就可能不够，上机前要再核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "方案里有{{gaps}}条判不了或缺数据的地方，要人来补。{{bricks_total}}件元件都落在底板孔上，包络复核也做过了，但目录件只有{{bricks_catalog}}种，还有{{bricks_made}}种是自研件，得自己加工，V形块和压板这几件要先做出来。库里的件够不够拼，现在没法判断，请人工对一遍，同组的{{family_size}}个零件（{{family}}）也最好一起看。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

@@ -25,7 +25,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "swarf5": ("flat_endmill",), "surface5": ("ball_endmill",), "curve5": ("ball_endmill",),
               "impeller5": ("ball_endmill",),
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",),
-              "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",)}      # 点钻、铰孔、精镗孔（ADR-0288）
+              "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",),      # 点钻、铰孔、精镗孔（ADR-0288）
+              "back_bore": ("bore",)}                                                   # 背镗（ADR-0293）
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -920,6 +921,8 @@ class OpPanel:
             self._link_tab(spin)
         if op.OpKind == "fine_bore":                      # 精镗退刀（ADR-0288）
             self._bore_tab(spin)
+        if op.OpKind == "back_bore":                      # 背镗（ADR-0293）
+            self._back_tab(spin)
         if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1444,6 +1447,26 @@ class OpPanel:
         changed()
         self.tabs.addTab(w, T("精镗"))
 
+    def _back_tab(self, spin):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.bb_off = spin(float(getattr(op, "BackOffset", 0.0) or 0.0), 0, 50, 3)
+        f.addRow(T("镗杆偏心距 mm（刀具样本）"), self.bb_off)
+        self.bb_edge = spin(float(getattr(op, "BackEdge", 0.0) or 0.0), 0, 200, 3)
+        f.addRow(T("刀刃高度 mm（刀杆底到主切削刃）"), self.bb_edge)
+        self.bb_dwell = spin(float(getattr(op, "BackDwell", 0.0) or 0.0), 0, 60, 2)
+        f.addRow(T("沉孔顶暂停 s"), self.bb_dwell)
+        note = QtWidgets.QLabel(T("偏心距、刀刃高度看刀具样本填，没填不出刀路；工件下面要空出刀刃高度 + 2 mm，首件单段确认偏移方向"))
+        note.setWordWrap(True)
+        f.addRow(note)
+        self.tabs.addTab(w, T("背镗"))
+
+    def back_settings(self) -> dict:
+        return {"BackOffset": self.bb_off.value(), "BackEdge": self.bb_edge.value(), "BackDwell": self.bb_dwell.value()}
+
     def bore_settings(self) -> dict:
         return {"BoreRetract": self.br_ret.currentData() or "orient", "BoreShift": self.br_shift.value(),
                 "BoreDwell": self.br_dwell.value() if (self.br_ret.currentData() or "orient") == "feed" else 0.0}
@@ -1750,6 +1773,12 @@ class OpPanel:
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
             if not hasattr(op, "FaceFinishFeed"):         # 旧文档：补上新属性（ADR-0274、0277、0283、0285）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind == "back_bore":
+            a = self.back_settings()
+            if not hasattr(op, "BackDwell"):              # 旧文档：补上新属性（ADR-0293）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

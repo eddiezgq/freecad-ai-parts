@@ -61,6 +61,9 @@ def segments(moves) -> np.ndarray:
     pos = None
     for mv in moves:
         t = mv.get("t")
+        if t == "drill" and mv.get("cycle") == "back_bore":   # 背镗去的是底面的料，不算（只会多留料，ADR-0293）
+            pos = np.array([mv["x"], mv["y"], mv.get("safe", mv["z"])], float)
+            continue
         if t == "drill":
             out.append(([mv["x"], mv["y"], mv.get("r", mv["z"])], [mv["x"], mv["y"], mv["z"]]))
             pos = np.array([mv["x"], mv["y"], mv.get("safe", mv.get("r", mv["z"]))], float)
