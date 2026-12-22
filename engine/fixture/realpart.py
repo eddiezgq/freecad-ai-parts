@@ -85,6 +85,7 @@ class Job:
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
     aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
+    side_push_too: bool = False                     # 3-2-1 上压拼好后，再从第二、第三基准对面用目录侧压器推向挡块（ADR-0260 S5 第十六步）
 
 
 @dataclass(frozen=True)
@@ -919,6 +920,18 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         fixed = "（已采用补件决策，见“库里的件够不够拼”）" if res.adopted is not None else "（已按规则改，见下）"
         st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
+    if job.side_push_too and zones and res.assembly.status == "ok" and pitch is not None:
+        def push_points(k, located, hs_plate):           # 第 k 个侧面基准的对面，在离底板 hs_plate 这些高度上取侧压点
+            return _push_rows(tdatum[k], [p.point for p in tpts if p.face == tdatum[k].id], tfaces, located,
+                              A.plate_info(plate_c), hs_plate, job.clamp_margin_mm or 0.0, geom.cover_mm)
+        plate_c = next(p for p in plates if p["id"] == res.assembly.plate)
+        a_push, made_push, carry_push, said = G.push_too(plate_c, prob, res.assembly, candidates or {}, range(1, len(tdatum)), push_points,
+                                                         lambda k: _dir(tuple(-x for x in tdatum[k].normal)))
+        st.findings.append(Finding(WARN, said))
+        if a_push is not None:
+            res.assembly = a_push
+            made_now |= set(made_push)
+            carries.update(carry_push)
     if cond.cutting is not None and res.assembly.status == "ok" and any(c.press is not None for c in res.assembly.columns):
         settings = replace(settings, cases=tuple(_milling_cases(
             cond.cutting, res.assembly, res.machined if cond.cutting.faces is None else cond.cutting.faces, by)))
@@ -1105,6 +1118,47 @@ def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, marg
             out.append(A.LocPoint(f"C{p.name[1:]}" if p.name.startswith("L") else f"C-{p.name}", c,
                                   tuple(float(x) for x in d), room))
     return (out, "") if not why else ([], "；".join(why))
+
+
+def _push_rows(f: Face, locs: Sequence[tuple], tfaces: Sequence[Face], a: A.Assembly, pl, heights: Sequence[tuple[float, float]],
+               margin: float, cover: float) -> tuple[list[A.LocPoint], str]:
+    """上压之外再侧推的候选点（ADR-0260 S5 第十六步）：侧面基准 f 的对面、不加工的平面上，高度在 heights（离底板顶面）里、
+    落在底板孔排线上、离边不小于余量的点；越靠外的面越先、同一面上离各定位点中心越近越先。每个方向只推一件，由调用处逐点试；
+    推力偏离定位点产生的力矩由 F3 按实际作用点算"""
+    d = f.normal
+    ax = max(range(3), key=lambda k: abs(d[k]))
+    if ax == 2 or not locs:
+        return [], "侧面基准不是竖直面"
+    h = 1 - ax
+    rot, tx, ty, tz = a.pose
+    e = [0.0, 0.0, 0.0]
+    e[h] = 1.0
+    wd = A._pose_dir(tuple(e), rot)
+    wax = 0 if abs(wd[0]) > 0.5 else 1
+    o0, pitch, count = (pl.x0, pl.px, pl.nx) if wax == 0 else (pl.y0, pl.py, pl.ny)
+    base = A._pose_point((0.0, 0.0, 0.0), rot, (tx, ty, tz))[wax]
+    mid = sum(p[h] for p in locs) / len(locs)
+    zs = sorted({round(lo + (hi - lo) * i / 8 - tz, 6) for lo, hi in heights for i in range(9)})
+    faces = [g for g in tfaces if not g.machined and all(abs(g.normal[k] + d[k]) <= EPS for k in range(3))]
+    if not faces:
+        return [], "对面没有不加工的平面"
+    far = max(-g.origin[ax] * d[ax] for g in faces)
+    out = []
+    for g in faces:
+        for k in range(count):
+            q = [0.0, 0.0, 0.0]
+            q[ax], q[h] = g.origin[ax], (o0 + k * pitch - base) * wd[wax]
+            ok = []
+            for z in zs:                                 # 同一排孔只取一个高度：能用的高度里正中的
+                q[2] = z
+                if _inside_face(g, q) and _room(g, q) >= margin - 1e-9 and _tip_clear(q, d, tfaces, cover):
+                    ok.append(z)
+            if ok:
+                q[2] = ok[len(ok) // 2]
+                out.append((round(far + g.origin[ax] * d[ax], 3), abs(q[h] - mid), tuple(round(v, 6) + 0.0 for v in q)))
+    if not out:
+        return [], ("对面离底板 " + "、".join(f"{lo:g}–{hi:g}" for lo, hi in heights) + f" mm 高、落在孔排线上、离边 ≥ {margin:g} mm 的点一个也没有")
+    return [A.LocPoint(f"P-{f.id}", q, tuple(float(x) for x in d), 0.0) for _, _, q in sorted(out)], ""
 
 
 def _on_rows(side: Sequence[A.LocPoint], tfaces: Sequence[Face], a: A.Assembly, plates: Sequence[Mapping],

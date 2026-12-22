@@ -24,3 +24,23 @@ def test_maximize_many_infeasible_and_empty():
     a, b = [[1.0, 1.0]], [-1.0]                       # x ≥ 0 时 x1 + x2 = −1 无解
     assert [r.status for r in lp.maximize_many([[1.0, 0.0], [0.0, 1.0]], a, b)] == ["infeasible"] * 2
     assert lp.maximize_many([], a, b) == []
+
+
+def test_tie_break_slack_is_not_an_error():
+    """ADR-0260 S7：比值差在平手容差里、选了编号小的那行时，另一行右端项变成 −差值 × 系数，不当数值错误（两套实现都是）；
+    差得超过平手容差的照旧按真正最小的比值选"""
+    from engine.workholding import lp
+    # 两行约束 x0 + s0 = 1 + 9e-10，50·x0 + s1 = 50：比值差 9e-10（平手），选第一行后第二行右端项 = −4.5e-8
+    for simplex, table in ((lp._simplex, lambda r: [list(v) for v in r]), (lp._simplex_np, lambda r: lp._np.array(r, dtype=float))):
+        t = table([[1.0, 0.0, 1.0, 0.0, 1.0 + 9e-10], [50.0, 1.0, 0.0, 1.0, 50.0]])
+        assert simplex(t, [2, 3], [1.0, 0.1, 0.0, 0.0], 4) == "optimal"
+
+
+def test_really_negative_rhs_still_raises():
+    import pytest
+
+    from engine.workholding import lp
+    with pytest.raises(RuntimeError, match="不是舍入误差"):
+        lp._simplex([[1.0, 1.0, -1e-6]], [1], [1.0, 0.0], 2)
+    with pytest.raises(RuntimeError, match="不是舍入误差"):
+        lp._simplex_np(lp._np.array([[1.0, 1.0, -1e-6]]), [1], [1.0, 0.0], 2)

@@ -211,6 +211,62 @@ def on_plates(plates: Sequence[Mapping], prob: A.Problem, side: Sequence[A.LocPo
     return None, f"{short} 加转接板拼不上：" + ("；".join(why[:3]) if why else "各块底板都没拼出定位"), []
 
 
+def push_too(plate: Mapping, prob: A.Problem, located: A.Assembly, cands: Mapping[str, Mapping], datums: Sequence[int], points, name):
+    """上压已拼好，再加侧推（ADR-0260 S5 第十六步）：在拼好的夹具上往上加目录侧压器，把零件推向侧面挡块；已有的元件一件不动，
+    加不上就原样。推的方向按基准挑：先几个侧面基准都推，再只推靠后的（第三基准）、只推靠前的（第二基准）。
+    每个方向一件，沿孔排由近到远逐点试：先目录件直接拧在底板上，不行再装在按点生成的转接板上（族 connection_plate_side_clamp）。
+    points(k, 拼装, 离底板的高度范围) -> (候选点, 一个也没有的原因)；name(k) 是推的方向。
+    返回 (新拼装或 None, {合成件 id: 件}, {合成件 id: 目录件 id}, 说明)"""
+    from engine.fixture import family as FM
+    ks = list(datums)
+    cats = {cid: c for cid, c in catalog_side_clamps(prob, cands).items() if A._push(c)[0] is not None}
+    if not cats:
+        return None, {}, {}, "上压之外再侧推：库里没有推压参数齐全的侧压器，只上压"
+    why: list[str] = []
+
+    def one(k: int, cur: A.Assembly, pr: A.Problem):
+        for cid, cat in cats.items():
+            short = cid.split(".", 2)[-1].split("-kg.")[-1]
+            pts, w = points(k, cur, [A._push(cat)[0][:2]])
+            for p in pts:
+                p1 = replace(pr, comps={**pr.comps, cid: cat}, stock={**pr.stock, cid: pr.stock.get(cid, 0) + 1}, zones=[], side_clamps=[p])
+                a = add_side_clamps(plate, p1, cur, [p], only=cid)
+                if a is not None:
+                    return a, p1, {}, {}, f"{name(k)} 推，{short} 直接拧在底板上"
+            why.append(f"{name(k)}：{short} 直接拧底板" + (f"试了 {len(pts)} 排孔都加不上（孔位和行程对不上、碰别的件或伸出底板）" if pts else w))
+            hs, hwhy = FM.adapter_push_heights(cat, plate)
+            pts, w = points(k, cur, hs) if hs else ([], hwhy)
+            for p in pts:
+                nd = side_clamp_needs(cur, plate, [p], "")[0]
+                m = FM.side_clamp_for_point(cat, plate, nd.contact, nd.push)
+                if m.comp is None:
+                    w = m.why
+                    continue
+                mid = m.comp["id"]
+                p2 = replace(pr, comps={**pr.comps, mid: m.comp}, stock={**pr.stock, mid: pr.stock.get(mid, 0) + 1}, zones=[], side_clamps=[p])
+                a = add_side_clamps(plate, p2, cur, [p], only=mid)
+                if a is not None:
+                    return a, p2, {mid: m.comp}, {mid: cid}, f"{name(k)} 推，{short} 装在转接板上（按点生成，要做）"
+                w = f"试了 {len(pts)} 排孔都加不上（碰零件、碰别的件、进了刀具禁区或伸出底板）"
+            why.append(f"{name(k)}：{short} 加转接板{w}")
+        return None
+
+    for sel in ([ks] if len(ks) > 1 else []) + [[k] for k in reversed(ks)]:
+        cur, pr, made_all, carry, texts = located, prob, {}, {}, []
+        for k in sel:
+            got = one(k, cur, pr)
+            if got is None:
+                break
+            cur, pr = got[0], got[1]
+            made_all |= got[2]
+            carry |= got[3]
+            texts.append(got[4])
+        else:
+            miss = "" if len(sel) == len(ks) else "；另一个方向没加上：" + "；".join(dict.fromkeys(why))
+            return cur, made_all, carry, "上压之外再侧推（把零件推向挡块）：" + "；".join(texts) + miss
+    return None, {}, {}, "上压之外再侧推加不上，照旧只上压：" + "；".join(dict.fromkeys(why))
+
+
 def pool_comp(prob: A.Problem, cands: Mapping[str, Mapping], cid: str) -> Mapping:
     return cands.get(cid) or prob.comps[cid]
 

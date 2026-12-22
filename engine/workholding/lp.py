@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 EPS = 1e-9
 MAX_ITER = 20000
 NEG_RHS = 1e-9          # 右端项比 −NEG_RHS × max(1, 表里右端项最大绝对值) 还负就不是舍入误差（ADR-0218 S11：比值按 max(右端, 0) 只吞舍入误差）
+#                         另加平手规则自己带来的量（ADR-0260 S7）：比值差 EPS 以内按平手、取编号小的，取中的那行比值比最小的大 δ 时，
+#                         最小那行的右端项就变成 −δ × 该行系数；每步把 δ × 最大系数累加进允许量，只放过这一项，不改算出来的数
 
 try:                     # 有 numpy 时同一算法（同样的进基、出基规则）按数组算，快一个量级（ADR-0218 S9：一道工序上千个工况）
     import numpy as _np
@@ -38,22 +40,25 @@ def _pivot(t: list[list[float]], r: int, c: int) -> None:
 
 def _simplex(t: list[list[float]], basis: list[int], cost: Sequence[float], ncols: int) -> str:
     """在表 t（每行 [B⁻¹A | B⁻¹b]）上最大化 cost·x；只在前 ncols 列里选进基列"""
+    tie = 0.0
     for _ in range(MAX_ITER):
-        neg = NEG_RHS * max(1.0, max((abs(row[-1]) for row in t), default=0.0))
+        neg = NEG_RHS * max(1.0, max((abs(row[-1]) for row in t), default=0.0)) + tie
         rc = [cost[j] - sum(cost[basis[i]] * t[i][j] for i in range(len(t))) for j in range(ncols)]
         enter = next((j for j in range(ncols) if rc[j] > EPS and j not in basis), None)
         if enter is None:
             return "optimal"
-        best, leave = None, None
+        best, leave, low = None, None, float("inf")
         for i, row in enumerate(t):
             if row[enter] > EPS:
                 if row[-1] < -neg:
                     raise RuntimeError(f"单纯形表右端项为负 {row[-1]:.3g}：不是舍入误差")
                 ratio = max(row[-1], 0.0) / row[enter]      # 舍入出来的极小负右端项按 0：否则比值为负、Bland 规则也会循环（ADR-0218 S11）
+                low = min(low, ratio)
                 if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                     best, leave = ratio, i
         if leave is None:
             return "unbounded"
+        tie += (best - low) * max(abs(row[enter]) for row in t)
         _pivot(t, leave, enter)
         basis[leave] = enter
     raise RuntimeError("单纯形法迭代次数超限")
@@ -71,23 +76,26 @@ def _pivot_np(t, r: int, c: int) -> None:
 def _simplex_np(t, basis: list[int], cost, ncols: int) -> str:
     """同 _simplex（Bland 规则），表是 numpy 数组"""
     cost = _np.asarray(cost, dtype=float)
+    tie = 0.0
     for _ in range(MAX_ITER):
         rc = cost[:ncols] - cost[basis] @ t[:, :ncols]
         inb = set(basis)
         enter = next((int(j) for j in _np.flatnonzero(rc > EPS) if int(j) not in inb), None)
         if enter is None:
             return "optimal"
-        best, leave = None, None
+        best, leave, low = None, None, float("inf")
         col, rhs = t[:, enter], t[:, -1]
-        neg = NEG_RHS * max(1.0, float(_np.abs(rhs).max()) if rhs.size else 0.0)
+        neg = NEG_RHS * max(1.0, float(_np.abs(rhs).max()) if rhs.size else 0.0) + tie
         for i in _np.flatnonzero(col > EPS):
             if rhs[i] < -neg:
                 raise RuntimeError(f"单纯形表右端项为负 {rhs[i]:.3g}：不是舍入误差")
             ratio = max(rhs[i], 0.0) / col[i]           # 同 _simplex：极小负右端项按 0
+            low = min(low, ratio)
             if best is None or ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < basis[leave]):
                 best, leave = ratio, int(i)
         if leave is None:
             return "unbounded"
+        tie += float((best - low) * _np.abs(col).max())
         _pivot_np(t, leave, enter)
         basis[leave] = enter
     raise RuntimeError("单纯形法迭代次数超限")

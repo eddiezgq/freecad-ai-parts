@@ -1,25 +1,25 @@
 # 翻到原页看过的系列（对照原页图像）：系列号 页码 怎么装 标了的参数 拼装要而没标的参数 说明
 # 参数缩写：env 外形 pfh 推压面高度范围 pfw 推压面宽 st 行程 rel 松开位置 F 夹紧力 M 拧紧力矩 hr 可调高度范围 load 承载 th 螺纹规格 hole 安装孔
-04460	524	thread_hole	env st F M hole	pfh pfw rel	库里已录 M12、M16 四件，推压面没标，侧推用不上
-04461	525	thread_hole	env st F M hole	pfh pfw rel	推压面同 04460，多一个支承座
+04460	524	thread_hole	env st rel F M hole	pfh pfw	库里已录 M12、M16 四件，推压面没标，侧推用不上
+04461	525	thread_hole	env st rel F M hole	pfh pfw	推压面同 04460，多一个支承座
 04462	526	t_slot	env F M th	pfh pfw st rel	装机床 T 形槽
 04469	527	t_slot	env pfw F M th	pfh st rel	装机床 T 形槽
 04470	528	t_slot	env st F	pfh pfw rel M	装机床 T 形槽，低矮件用
 04472	529	needs_adapter	env pfh pfw st rel F M hole		很扁，推压面很低；两孔间距不是 50，要转接板
 04480	530	thread_hole	env pfh pfw st rel F hole	M	带长槽和定心套，大规格可用 M16 螺钉装；力是保持力，拧紧力矩没标
-04485	531	needs_adapter	env pfw st rel F M hole	pfh	带可调支承；推压面下沿没标
-04500	532	t_slot	env pfh pfw st rel F hole	M	重型，U 形开口按 T 形槽螺栓标的
+04485	531	thread_hole	env pfw st rel F M hole	pfh	一个长圆孔，大规格过 M12、M16 螺钉；带可调支承；推压面下沿没标
+04500	532	t_slot	env pfh pfw st rel F M hole		重型，U 形开口按 T 形槽螺栓标的
 04509	534	thread_hole	env pfh pfw st rel F hole	M	带长槽和定心套，大规格可用 M16 螺钉装；推压面高；拧紧力矩没标
 04515	536	thread_hole	env pfh pfw st rel F M th		中心螺钉直接拧进底板，有 M12 规格；推压面低，中间有让位缺口
 04516	537	needs_adapter	env pfh pfw st rel F hole	M	手柄快夹，螺钉 M6、M10，上 M12 孔板要转接
 04518	538	needs_adapter	env pfh pfw st rel F th	M	手柄快夹，螺钉 M6、M10，上 M12 孔板要转接
-04520	539	t_slot	env st rel F th	pfh pfw M	手柄快夹，按 T 形槽标；推压面下沿没标
+04520	539	t_slot	env pfw st rel F th	pfh M	手柄快夹，按 T 形槽标；推压面下沿没标
 04530	549	thread_hole	env pfw st rel F M hole	pfh	两个长槽中心距 50，M12、M16 都能装，正对 50 孔距；推压面下沿没标
-04562	551	thread_hole	env F M hole	pfw st rel	两个长槽中心距 50；推力压头另配，行程没标
+04562	551	thread_hole	env F M hole	pfh pfw st rel	两个长槽中心距 50；推力压头另配，压头尺寸、行程没标
 04575	557	thread_hole	env pfw st rel F M hole	pfh	有一档两孔中心距 50、过 M12 螺钉，正对 50 孔距；推压面下沿没标
 04578	558	needs_adapter	env pfw st rel F M hole	pfh	两块钳口，两孔间距不是 50，要转接板；推压面下沿没标
 04579	559	needs_adapter	env pfh pfw st rel F M hole		两孔间距不是 50，要转接板
-04522	541	thread_hole	env pfh pfw st F M th	rel	向两边同时推，成排装夹用，有 M12
+04522	541	thread_hole	env pfh pfw st rel F M th		向两边同时推，成排装夹用，有 M12
 04524	543	thread_hole	env pfh pfw st rel F M th		向两边同时推，成排装夹用，有 M12
 04525	545	thread_hole	env pfh pfw st rel F M th		向两边同时推，螺纹孔、T 形槽两种，有 M12
 04567	553	needs_adapter	env pfw st rel F M th	pfh	向两边同时推，最大 M8，上 M12 孔板要转接
@@ -30,14 +30,14 @@
 02155	143	thread_hole	env th	hr load	顶上带螺孔，可换支承头，有 M12、M16；可调范围没直接标
 02170	145	unknown	env hr load		直接放在台面上，没有固定孔
 02171	145	unknown	env hr load		直接放在台面上，不锈钢
-02190	147	t_slot	env hr load hole		底脚开口按 T 形槽螺栓
+02190	147	thread_hole	env hr load hole		小规格底脚一个开口，过 M12、M16 螺钉；大规格两个开口间距不是 50
 02270	150	unknown	env hr	load	阶梯垫块，高度按齿一格一格变，没有固定孔
 02320	151	unknown	env hr load		楔形微调，直接放在台面上
 02330	151	needs_adapter	env hr load hole		弹簧顶起后锁紧，安装孔 7 mm，要转接
 02333	152	thread_hole	env hr load th		弹簧顶起后锁紧，有 M12，承载小
 02334	153	thread_hole	env load M	hr	弹簧顶起后锁紧，有过 M12 螺钉的规格；图和表的字母对不上，高度录入前要问厂商
 02335	154	thread_hole	env hr load th		弹簧顶起后锁紧，底部螺钉有 M12、M16，适合做辅助支承
-02340	155	needs_adapter	env hr load hole		凸轮顶起后锁紧，两个 M6 孔或 T 形槽
+02340	155	thread_hole	env hr load th hole		凸轮顶起后锁紧，底部 M12 螺钉可直接装，或用两个 M6 孔
 02350	156	needs_adapter	env hr load hole		楔形顶起，四个 7 mm 孔，要转接
 02360	156	thread_hole	env hr load hole		扁平，伸到工件下面，大规格长槽过 M12
 02380	157	thread_hole	env hr load hole		扁平，伸到工件下面，长槽过 M12、M16

@@ -1,4 +1,4 @@
-"""诺瑞勒 2022 年产品目录第 1 册（ADR-0040、ADR-0260 S4 补砖）：侧压器 04460（side_clamp）→ fixture_element 组件。
+"""诺瑞勒 2022 年产品目录第 1 册（ADR-0040、ADR-0260 S4 补砖）：侧压器 04460、04515（side_clamp）→ fixture_element 组件。
 
 来源与规矩同 ingest/norelem_cat2022.py：目录第 1 册（data/raw/norelem/，不入 git，SHA-256 登记在 data/sources.yaml 的 norelem 下），
 由 Claude（经张国庆授权，ADR-0040）对照原页图像逐行核对；每行记页码和该行原文（各列按表头次序），代码只解析这些原文，
@@ -27,6 +27,15 @@
   不写 when 条件；
 - 质量、钳口硬度、螺钉长度：目录不给。
 缺了推压面几个参数的 side_clamp 拼装搜索会跳过（assemble.py：侧压器缺什么，没用），这是照实记的结果，不是错误。
+
+第 536 页的 04515（凸轮侧压器，ADR-0260 S7）：只收 M12 一档（04515-121；M8、M10 配不上库里的底板）。中间一颗 D 螺钉连本体拧进底板，
+拧六角凸轮（SW）钳口向前推、带下压。图上标全了拼装要的推压参数：
+- 推压面高度：钳口顶离底面 H1、钳口高 H2，所以推压面是 [H1 − H2, H1]。这是钳口收回时的位置；钳口绕销转着往前推，
+  推出后推压面会略转、略降，目录没标转动中心，照收回位置写，条件里写明；
+- 推压面宽 B；中间有 B1 宽的让位缺口，实际是两边各 (B − B1)/2 宽的两条在推；
+- 行程：L1 是螺钉轴线到收回时钳口前端，S 是行程。外形前沿就取收回的钳口前端，可用行程 [0, S]，松开后退到 0；
+- 夹紧力、拧紧力矩两列都有，目录没写夹紧力是在最大拧紧力矩下、哪一段行程里取得的，工况照实写。
+- 外形高取 H（六角头顶），比钳口顶高；包络以螺钉轴线为中心，长取 2·max(L1, L − L2)（L2 是本体前端到轴线）。
 
 命令：python -m ingest.norelem_sideclamps --out data/library/fixture_element
 """
@@ -61,6 +70,11 @@ ROWS_04460 = [
     (524, "04460-114 04460-214 14 48 M12 12,5 37 30 11 72 40 4 15000 9"),
     (524, "04460-118 04460-218 18 68 M16 16,5 47 35 13 86 41 7 21500 20"),
 ]
+
+PAGE_04515 = 536
+QUOTES_04515 = {"title": "04515 Side clamps with cam", "mat": "Material: Carbon steel. Version: Black oxidised."}
+# 每行原文各列按表头次序：Order No., B, B1, D, H, H1, H2, H3, H4, L, L1, L2, SW, SW1, Travel S, Clamping force kN, Tightening torque max. Nm
+ROWS_04515 = ["04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70"]
 
 
 def _f(s: str) -> float:
@@ -121,8 +135,44 @@ def side_clamp(page: int, quote: str, form: str) -> dict:
     }
 
 
+def cam_side_clamp(quote: str) -> dict:
+    """04515 凸轮侧压器（第 536 页）"""
+    c = quote.split()
+    order, d = c[0], c[3]
+    B, B1, H, H1, H2, _h3, _h4, L, L1, L2, _sw, _sw1, S, F, T = (_f(x) for x in (*c[1:3], *c[4:]))
+    page, env_len = PAGE_04515, 2 * max(L1, L - L2)
+    return {
+        "id": component_id("fixture_element", VENDOR, order), "category": "fixture_element", "vendor": VENDOR, "model": order,
+        "status": "active", "license": "params-only",
+        "note": (f"参数取自厂商公开产品目录 {DOC}（ADR-0040），对照原页图像逐行核对（ingest/norelem_sideclamps.py）；{QUOTES_04515['title']}；"
+                 f"中间一颗 {d} 螺钉连本体拧进孔系底板，拧六角凸轮推钳口；外形前沿取收回时的钳口前端，端口在螺钉轴线上，"
+                 f"包络以螺钉轴线为中心、长 2·max(L1, L−L2) = {env_len:g} mm（偏保守）；钳口中间有 {B1:g} mm 宽的让位缺口，两边两条在推"),
+        "params": {
+            "element_kind": _pv("side_clamp", page, QUOTES_04515["title"], "只夹紧、不定位；钳口沿俯视长度方向推，带下压"),
+            "layer": _computed("holding", "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"),
+            "material": _pv("steel", page, QUOTES_04515["mat"], "本体"),
+            "length_mm": _pv(env_len, page, quote, "2·max(L1, L − L2)：以螺钉轴线为中心，前沿是收回时的钳口前端"),
+            "width_mm": _pv(B, page, quote, "B（俯视宽）"),
+            "height_mm": _pv(H, page, quote, "H（底面到六角头顶）"),
+            "clamping_force_n": _pv(F * 1000, page, quote, "目录列 Clamping force kN；目录没写对应的拧紧力矩和行程位置"),
+            "max_tightening_torque_nm": _pv(T, page, quote, "Tightening torque max. Nm（拧六角凸轮）"),
+            "push_face_height_range_mm": _pv([H1 - H2, H1], page, quote, "[H1 − H2, H1]：钳口收回时；推出时钳口绕销转，会略降，目录没标降多少"),
+            "push_face_width_mm": _pv(B, page, quote, f"B；中间 B1 = {B1:g} mm 是让位缺口，两边两条在推"),
+            "push_reach_range_mm": _pv([0.0, S], page, quote, "[0, S]：从收回时的钳口前端（外形前沿）量；目录没写哪一段行程里能到标称夹紧力"),
+            "push_open_reach_mm": _pv(0.0, page, quote, "收回时钳口前端就是外形前沿（L1）"),
+        },
+        "ports": [{"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+                   "frame": {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+                   "spec": {"role": _computed("mount", "本体底面，压在孔系底板顶面上"),
+                            "positions_mm": [[0.0, 0.0]],
+                            "mount_kind": _computed("screw", "中间一颗螺钉拧进孔网，没有定位孔"),
+                            "thread": _pv(d, page, quote, "D（螺钉螺纹）")}}],
+        "envelope": E._envelope(env_len, B, H),
+    }
+
+
 def build() -> list[dict]:
-    return [side_clamp(p, q, f) for p, q in ROWS_04460 for f in ("A", "B")]
+    return [side_clamp(p, q, f) for p, q in ROWS_04460 for f in ("A", "B")] + [cam_side_clamp(q) for q in ROWS_04515]
 
 
 def main(argv: list[str] | None = None) -> int:

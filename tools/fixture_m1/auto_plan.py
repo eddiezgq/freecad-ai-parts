@@ -224,6 +224,25 @@ def aux_under_clamps(res, rerun, margin: float = 0.0):
     return best
 
 
+def side_push_too(res, rerun):
+    """3-2-1 上压加侧推（ADR-0260 S5 第十六步）：第十四步后 F3 仍不通过的 3-2-1 零件，照同样的上压、辅助支承重拼，
+    再加侧压器把零件推向挡块；s* 变大、F3 以外不出新的不通过才用，没用上也写清楚试了什么"""
+    s0 = _s_star(res)
+    if _f3_pass(res) or s0 is None:
+        return res
+    fs = _strap_forces(res)                              # 前面加长过后端的，照同样的夹紧力下限重拼
+    nxt = rerun(min(fs) - 1.0 if fs else None, any(f.message.startswith("压点") and "辅助支承" in f.message for it in res.items.values() for f in it.findings))
+    s1 = _s_star(nxt)
+    ok = s1 is not None and s1 > s0 + 1e-9 and _other_fails(nxt) <= _other_fails(res)
+    said = next((f.message for it in nxt.items.values() for f in it.findings if f.message.startswith("上压之外再侧推")), "没拼出来")
+    if ok:
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    best.notes.append(f"上压加侧推重拼（ADR-0260 S5 第十六步）：s* {s0 + 0.0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}"
+                      f"{'' if ok else '（不用）'}；{said}")
+    return best
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点"""
     t = [time.perf_counter()]
@@ -278,6 +297,11 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
             res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
                 geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
                 settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
+            if b["mode"] == "3-2-1":                     # 第十六步：上压不动，再侧推
+                res = side_push_too(res, lambda f, aux, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
+                    geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=aux,
+                                                      side_push_too=True), pl, sk, cp,
+                    settings=st, candidates=cd, cond=cond, design=design))
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
