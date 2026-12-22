@@ -161,11 +161,13 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     bl = pl.get("blocked") or {}
     if bl.get("cells"):                           # 刀杆、刀柄挡着、刀下不去的地方（ADR-0262）：写进程序注释和工序说明
         out.append({"t": "comment", "text": f"刀杆刀柄避让：约 {bl['area_mm2']:.0f} mm² 刀下不到位，最多少铣 {bl['max_mm']:.2f} mm（换伸出更长的刀或另开工序）"})
+    if not pl.get("fine", True):                  # ADR-0291：大件按原来的格子算，墙边余量可能多留
+        out.append({"t": "comment", "text": f"零件大，按粗格子算：墙边、竖壁可能比余量多留最多 {R3.coarse_extra(pl['grid']):.2f} mm，精加工前请留意"})
     for L in pl["levels"]:
         z_above = float(L.get("above", stock_hi[2]))
         if not L["region"] or not L["stock_poly"]:
             continue
-        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)),
+        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)), R3.adaptive_tol(pl["grid"], pl.get("fine", True)),
                              helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
         if stock_top is not None:                 # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
             res = [r for r in res if r["AdaptivePaths"]]
