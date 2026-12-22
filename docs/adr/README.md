@@ -79,5 +79,4 @@
 | 0287 | [0287-cam-face-spiral.md](0287-cam-face-spiral.md) | 问渠CAM 面铣回字形走刀（从外往里、顺铣）（对标清单 A1） |
 | 0288 | [0288-cam-spot-ream-bore.md](0288-cam-spot-ream-bore.md) | 问渠CAM 钻孔全套：点钻、铰孔 G85、精镗 G86 / G76，铰孔路线自动排（对标清单 A7） |
 | 0289 | [0289-cam-bore-cycles-complete.md](0289-cam-bore-cycles-complete.md) | 问渠CAM 钻镗循环补全：G89、西门子 CYCLE82 / 85 / 86 与断屑 CYCLE83、海德汉 201 / 202 / 203，机床文件加主轴定向角与让刀方向（对标清单 A7） |
-| 0289 | [0289-cam-bore-cycles-complete.md](0289-cam-bore-cycles-complete.md) | 问渠CAM 钻镗循环补全：G89、西门子 CYCLE82 / 85 / 86、海德汉 200 / 201 / 202，机床文件加主轴定向角与让刀方向（对标清单 A7） |
 | 0291 | [0291-cam-rough3d-wall-stock-tolerance.md](0291-cam-rough3d-wall-stock-tolerance.md) | 问渠CAM 三维开粗墙边余量准到 ±公差（修 0266 时好时坏：Adaptive2d 自身抖动 + 墙边多留 0.175） |
