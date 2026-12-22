@@ -176,19 +176,31 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     bl = pl.get("blocked") or {}
     if bl.get("cells"):                           # 刀杆、刀柄挡着、刀下不去的地方（ADR-0262）：写进程序注释和工序说明
         out.append({"t": "comment", "text": f"刀杆刀柄避让：约 {bl['area_mm2']:.0f} mm² 刀下不到位，最多少铣 {bl['max_mm']:.2f} mm（换伸出更长的刀或另开工序）"})
+    if not pl.get("fine", True):                  # ADR-0291：大件按原来的格子算，墙边余量可能多留
+        out.append({"t": "comment", "text": f"零件大，按粗格子算：墙边、竖壁可能比余量多留最多 {R3.coarse_extra(pl['grid']):.2f} mm，精加工前请留意"})
+    at = R3.adaptive_tol(pl["grid"], pl.get("fine", True))
     for L in pl["levels"]:
         z_above = float(L.get("above", stock_hi[2]))
         if not L["region"] or not L["stock_poly"]:
             continue
-        res = adaptive_level(L["region"], L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)),
-                             helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
-        if stock_top is not None:                 # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
-            res = [r for r in res if r["AdaptivePaths"]]
-        if res:
-            out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}]
-            out += R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
-                                  helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
-                                  cl=pl["cl"], grid=pl["grid"], ramp=ramp, ramp_clear=float(spec.get("ramp_clear_mm", 0.5)))
+        lv: list[dict] = []
+        for extra in (0.0, at):                   # ADR-0291：这一层自查有过切（Adaptive2d 按公差越出区域），区域再收一个公差重算
+            region = L["region"] if not extra else R3.region_polys(L["reach"], pl["grid"], ts["d"] / 2, L["main"],
+                                                                   pl.get("fine", True), extra=extra)
+            if not region:
+                lv = []
+                break
+            res = adaptive_level(region, L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)), at,
+                                 helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
+            if stock_top is not None:             # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
+                res = [r for r in res if r["AdaptivePaths"]]
+            lv = R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
+                                helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
+                                cl=pl.get("cl_link", pl["cl"]), grid=pl["grid"], ramp=ramp, ramp_clear=float(spec.get("ramp_clear_mm", 0.5))) if res else []
+            if not R3.check_moves(lv, pl["cl"], pl["grid"]):
+                break
+        if lv:
+            out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}] + lv
     fo = spec.get("feed_opt")
     if fo:                                        # 拐角降速（ADR-0273）
         pct = float(fo.get("feed_pct", 50.0))
