@@ -361,7 +361,8 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
     if k == "ream":
         return P.mill_ream(spec["holes"], spec["feed_mm_min"])
     if k == "fine_bore":
-        return P.mill_fine_bore(spec["holes"], spec["feed_mm_min"], spec.get("retract", "orient"), spec.get("shift_mm", 0.1))
+        return P.mill_fine_bore(spec["holes"], spec["feed_mm_min"], spec.get("retract", "orient"), spec.get("shift_mm", 0.1),
+                                 dwell=spec.get("dwell_s", 0.0))
     if k == "drill":
         return P.mill_drill(spec["holes"], spec["feed_mm_min"])
     if k == "thread_mill":

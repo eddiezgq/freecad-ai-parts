@@ -60,21 +60,30 @@ def test_fanuc_release_g73_g82(posts_dir, cyc):  # noqa: F811
 
 
 def test_heidenhain_dwell_q211_and_chip_break_refused(posts_dir):  # noqa: F811
-    """海德汉：孔底暂停写进 CYCL DEF 200 的 Q211，回读成 G82 P；断屑（要 203）还没写，拒出"""
+    """海德汉：孔底暂停写进 CYCL DEF 200 的 Q211，回读成 G82 P；断屑写 CYCL DEF 203（ADR-0289），回读成 G73"""
     posts_dir("h-dr", family="heidenhain", kinds=("mill",), cycles={"drill": True})
     p = _run(_prog(dwell=0.5), "h-dr")
     assert p["release"] is not None, _errs(p)
     assert "Q211=+0.5" in p["release"]["text"] or "Q211=0.5" in p["release"]["text"], p["release"]["text"]
     assert "G82" in postproc.to_fanuc(p["release"]["text"], "h-dr", False)
-    p = _run(_prog(chip=True), "h-dr")
-    assert p["release"] is None and any("203" in e for e in _errs(p))
+    p = _run(_prog(chip=True), "h-dr")               # ADR-0289 起断屑写 CYCL DEF 203（取代原来“拒出”的断言）
+    assert p["release"] is not None, _errs(p)
+    t = p["release"]["text"]
+    for s_ in ("CYCL DEF 203 UNIVERSAL DRILLING", "Q202=+6.0 ;PLUNGING DEPTH", "Q213=+4 ;NR OF BREAKS", "Q256=+0.5 ;DIST FOR CHIP BRKNG"):
+        assert s_ in t, (s_, t)
+    assert "G73" in postproc.to_fanuc(t, "h-dr", False)
 
 
 def test_siemens_chip_break_dwell_refused(posts_dir):  # noqa: F811
+    """ADR-0289 起：西门子断屑写 CYCLE83 VARI = 0、_VRT = 0.5（回读 G73），孔底暂停写 CYCLE82（取代原来“都拒出”的断言）"""
     posts_dir("s-dr", family="siemens", kinds=("mill",), cycles={"drill": True})
-    for prog in (_prog(chip=True), _prog(dwell=0.5)):
-        p = _run(prog, "s-dr")
-        assert p["release"] is None and any("CYCLE82" in e for e in _errs(p))
+    p = _run(_prog(chip=True), "s-dr")
+    assert p["release"] is not None and not _errs(p), _errs(p)
+    assert "CYCLE83(5.0,2.0,0,-20.0,,,6.0,100,0,0,1,0,0,6.0,0.5,0,0.5,0,1,2211112)" in p["release"]["text"], p["release"]["text"]
+    assert "G98 G73" in postproc.to_fanuc(p["release"]["text"], "s-dr", False)
+    p = _run(_prog(dwell=0.5), "s-dr")
+    assert p["release"] is not None and not _errs(p), _errs(p)
+    assert "CYCLE82(" in p["release"]["text"]
 
 
 def test_freecad_commands_keep_g73_and_g82():
