@@ -1433,16 +1433,20 @@ class OpPanel:
         f.addRow(T("退刀方式"), self.br_ret)
         self.br_shift = spin(float(getattr(op, "BoreShift", 0.1) or 0.0), 0, 5, 3)
         f.addRow(T("孔底刀尖偏移 mm（G76）"), self.br_shift)
+        self.br_dwell = spin(float(getattr(op, "BoreDwell", 0.0) or 0.0), 0, 60, 2)
+        f.addRow(T("孔底暂停 s（进给退出，G89）"), self.br_dwell)
 
         def changed(*_):
             self.br_shift.setEnabled((self.br_ret.currentData() or "orient") == "orient")
+            self.br_dwell.setEnabled((self.br_ret.currentData() or "orient") == "feed")
 
         self.br_ret.currentIndexChanged.connect(changed)
         changed()
         self.tabs.addTab(w, T("精镗"))
 
     def bore_settings(self) -> dict:
-        return {"BoreRetract": self.br_ret.currentData() or "orient", "BoreShift": self.br_shift.value()}
+        return {"BoreRetract": self.br_ret.currentData() or "orient", "BoreShift": self.br_shift.value(),
+                "BoreDwell": self.br_dwell.value() if (self.br_ret.currentData() or "orient") == "feed" else 0.0}
 
     def link_settings(self) -> dict:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
@@ -1751,7 +1755,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "fine_bore":
             a = self.bore_settings()
-            if not hasattr(op, "BoreRetract"):            # 旧文档：补上新属性（ADR-0288）
+            if not hasattr(op, "BoreDwell"):              # 旧文档：补上新属性（ADR-0288、0289）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
