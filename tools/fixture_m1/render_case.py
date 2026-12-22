@@ -1,0 +1,351 @@
+"""典型零件案例的装配图（ADR-0260 S6a）：从语料结果（examples/fixtures/auto/<零件>_auto.json，不重跑搜索）画零件 + 孔系底板 + 元件。
+    PYTHONPATH=. python3 tools/fixture_m1/render_case.py <STEP 目录> <输出目录> <零件> …
+零件按 STEP 真几何剖分（指纹核对）；元件按各自的参数画（自研压板按族参数画板体、螺柱、螺母、阶梯脚和后端支承，支承钉、销画圆柱，
+V 形块画 V 槽，孔系底板画真孔位），按角色着色；软件光栅化（深度缓冲、超采样抗锯齿、
+半球环境光 + 主光 + 高光、轮廓线），不靠 OpenGL。只画、不判。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+import textwrap
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import Patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render_topology as RT
+
+from engine.fixture import assemble as A
+from tools.fixture_m1 import run_job as J
+
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
+COL = {"part": (0.82, 0.84, 0.87), "plate": (0.30, 0.32, 0.35), "hole": (0.10, 0.11, 0.12),
+       "support": (0.36, 0.60, 0.46), "locate": (0.90, 0.56, 0.22), "clamp": (0.24, 0.44, 0.74), "aux": (0.66, 0.44, 0.74),
+       "bolt": (0.62, 0.60, 0.55)}
+ROLE_OF_PIECE = {"board": "locate", "pin": "locate", "support": "support", "vblock": "locate", "stop": "locate",
+                 "clamp": "clamp"}
+NAME = {"wqls_l": "缝纫机机壳下件", "wq_lowershaft": "缝纫机下轴", "wq_takeuplever": "缝纫机挑线杆"}
+
+
+def box_tris(lo, hi):
+    (x0, y0, z0), (x1, y1, z1) = lo, hi
+    v = np.array([(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], dtype=float)
+    q = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return np.array([[v[a], v[b], v[c]] for a, b, c, d in q] + [[v[a], v[c], v[d]] for a, b, c, d in q])
+
+
+def raster(P, rgb, R, W, H, ss=2):
+    """同 render_topology.raster，另加半球环境光和按深度跳变描的轮廓线（看得出零件和元件的边）"""
+    Wp, Hp = W * ss, H * ss
+    V = P @ R.T
+    lo, hi = V[..., :2].reshape(-1, 2).min(0), V[..., :2].reshape(-1, 2).max(0)
+    s = 0.90 * min(Wp / (hi[0] - lo[0]), Hp / (hi[1] - lo[1]))
+    c = (lo + hi) / 2
+    X2, Y2, Z = (V[..., 0] - c[0]) * s + Wp / 2, Hp / 2 - (V[..., 1] - c[1]) * s, V[..., 2]
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    nc = n @ R.T
+    nc *= np.where(nc[:, 2:3] < 0, -1.0, 1.0)            # 背面朝相机的三角形按正面着色（剖分方向不一）
+    L = np.array([0.30, 0.50, 0.81])
+    L /= np.linalg.norm(L)
+    hv = (L + np.array([0, 0, 1.0])) / np.linalg.norm(L + np.array([0, 0, 1.0]))
+    up = (np.array([0, 0, 1.0]) @ R.T)
+    amb = 0.62 + 0.38 * (nc @ up)                         # 半球环境光：朝上的面亮些
+    lam = np.clip(nc @ L, 0, 1)
+    spec = np.clip(nc @ hv, 0, 1) ** 48
+    col = np.clip(rgb * (0.30 * amb + 0.55 * lam)[:, None] + 0.20 * spec[:, None], 0, 1)
+    yy = np.linspace(0, 1, Hp)[:, None, None]
+    img = np.ones((Hp, Wp, 3)) * (np.array([0.985, 0.988, 0.993]) * (1 - yy) + np.array([0.90, 0.915, 0.935]) * yy)
+    zb = np.full((Hp, Wp), -np.inf)
+    for t in np.argsort(Z.mean(1)):
+        x, y, z = X2[t], Y2[t], Z[t]
+        x0, x1 = int(max(np.floor(x.min()), 0)), int(min(np.ceil(x.max()), Wp - 1))
+        y0, y1 = int(max(np.floor(y.min()), 0)), int(min(np.ceil(y.max()), Hp - 1))
+        if x1 < x0 or y1 < y0:
+            continue
+        d = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+        if abs(d) < 1e-12:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        w0 = ((y[1] - y[2]) * (gx - x[2]) + (x[2] - x[1]) * (gy - y[2])) / d
+        w1 = ((y[2] - y[0]) * (gx - x[2]) + (x[0] - x[2]) * (gy - y[2])) / d
+        w2 = 1 - w0 - w1
+        m = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if not m.any():
+            continue
+        zz = w0 * z[0] + w1 * z[1] + w2 * z[2]
+        sub = zb[y0:y1 + 1, x0:x1 + 1]
+        m &= zz > sub
+        sub[m] = zz[m]
+        img[y0:y1 + 1, x0:x1 + 1][m] = col[t]
+    fin = np.isfinite(zb)
+    zf = np.where(fin, zb, zb[fin].min() - 50 if fin.any() else 0)
+    jump = np.zeros_like(zf, dtype=bool)                  # 轮廓线：相邻像素深度跳变大于零件尺寸的千分之几
+    tol = 0.004 * (zf[fin].max() - zf[fin].min() + 1e-9) if fin.any() else 1.0
+    jump[:, 1:] |= np.abs(np.diff(zf, axis=1)) > tol
+    jump[1:, :] |= np.abs(np.diff(zf, axis=0)) > tol
+    img[jump] = img[jump] * 0.35
+    return img.reshape(H, ss, W, ss, 3).mean((1, 3))
+
+
+def _tri_fan(ring, flip=False):
+    """凸多边形（逆时针）三角化"""
+    out = [[ring[0], ring[k], ring[k + 1]] for k in range(1, len(ring) - 1)]
+    return [[a, c, b] for a, b, c in out] if flip else out
+
+
+def _earclip(poly):
+    """简单多边形（逆时针）耳切三角化，V 形块截面这种凹多边形用"""
+    idx, out = list(range(len(poly))), []
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    guard = 0
+    while len(idx) > 3 and guard < 500:
+        guard += 1
+        for k in range(len(idx)):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = poly[i0], poly[i1], poly[i2]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(cross(a, b, poly[j]) > 0 and cross(b, c, poly[j]) > 0 and cross(c, a, poly[j]) > 0
+                   for j in idx if j not in (i0, i1, i2)):
+                continue
+            out.append((i0, i1, i2))
+            idx.pop(k)
+            break
+    out.append(tuple(idx))
+    return out
+
+
+def prism(poly, z0, z1, frame=((0.0, 0.0), (1.0, 0.0))):
+    """二维截面 poly（局部 u、v，逆时针）沿 z 拉伸；frame = (原点 xy, u 方向单位向量)"""
+    (ox, oy), (ux, uy) = frame
+    w = [(ox + p[0] * ux - p[1] * uy, oy + p[0] * uy + p[1] * ux) for p in poly]
+    tri = []
+    for a, b, c in _earclip(list(poly)):
+        tri.append([(*w[a], z1), (*w[b], z1), (*w[c], z1)])
+        tri.append([(*w[a], z0), (*w[c], z0), (*w[b], z0)])
+    n = len(w)
+    for k in range(n):
+        p0, p1 = w[k], w[(k + 1) % n]
+        tri.append([(*p0, z0), (*p1, z0), (*p1, z1)])
+        tri.append([(*p0, z0), (*p1, z1), (*p0, z1)])
+    return np.array(tri, dtype=float)
+
+
+def cylinder(cx, cy, z0, z1, r, n=28):
+    return prism([(r * np.cos(2 * np.pi * k / n), r * np.sin(2 * np.pi * k / n)) for k in range(n)], z0, z1, ((cx, cy), (1.0, 0.0)))
+
+
+def hexprism(cx, cy, z0, z1, af):
+    r = af / np.sqrt(3)
+    return prism([(r * np.cos(np.pi / 3 * k + np.pi / 6), r * np.sin(np.pi / 3 * k + np.pi / 6)) for k in range(6)], z0, z1,
+                 ((cx, cy), (1.0, 0.0)))
+
+
+def _bx(b):
+    return tuple(b[0]), tuple(b[1])
+
+
+STRAP_ID = re.compile(r"csh-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
+
+
+def strap(cid, center, rot, boxes, pad_h, heel=True):
+    """自研压板（族 clamp_strap_heel）按它自己的参数画：板体（长 × 宽 × 厚，底面在压紧点高）、螺柱、六角螺母、
+    后端阶梯脚、脚下的支承钉（和等高支承）。参数从元件 id 读（族生成 id 时把这些写进去了），后端脚取拼装给的包络"""
+    m = STRAP_ID.search(cid)
+    if m is None:
+        return None
+    d, L, W, t, a, z = (float(v) for v in m.groups())
+    u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
+    out = []
+    body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
+    out.append(("clamp", prism(body, z, z + t, (center[:2], u))))
+    bx, by = center[0] + (L / 2 - a) * u[0], center[1] + (L / 2 - a) * u[1]
+    out.append(("bolt", cylinder(bx, by, 0.0, z + t + 10.8 + 0.5 * d, d / 2)))
+    out.append(("bolt", hexprism(bx, by, z + t, z + t + 10.8, 1.5 * d)))
+    for b0, b1 in boxes:                                  # 后端阶梯脚：包络里顶面正好在压紧点高、比板薄的那块
+        if abs(b1[2] - z) < 0.5 and b1[2] - b0[2] <= t + 1e-6:
+            out.append(("clamp", box_tris(b0, b1)))
+            if not heel:                                  # 模板放件另给了后端支承钉、等高支承的包络，照它画
+                continue
+            fx, fy, zf = (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b0[2]
+            h = min(pad_h, zf)
+            out.append(("support", cylinder(fx, fy, zf - h, zf, 12.5)))
+            if zf - h > 0.5:                              # 等高支承（横着放，长 150、宽 50）
+                vx, vy = -u[1], u[0]
+                out.append(("support", prism([(-75, -25), (75, -25), (75, 25), (-75, 25)], 0.0, zf - h, ((fx, fy), (vx, vy)))))
+    return out
+
+
+def vblock(b0, b1):
+    """V 形块：按包络画 90° V 槽（槽沿包络长的那个水平方向）"""
+    (x0, y0, z0), (x1, y1, z1) = b0, b1
+    along_x = (x1 - x0) >= (y1 - y0)
+    w = (y1 - y0) if along_x else (x1 - x0)
+    h = z1 - z0
+    depth = min(0.45 * w, 0.6 * h)
+    sec = [(-w / 2, 0), (w / 2, 0), (w / 2, h), (depth, h), (0, h - depth), (-depth, h), (-w / 2, h)]
+    if along_x:                                           # 截面在 y-z 面内，沿 x 拉伸：换个写法，直接按三角形转坐标
+        P = prism(sec, x0, x1)
+        return np.stack([P[..., 2], P[..., 0] + (y0 + y1) / 2, P[..., 1] + z0], axis=-1)
+    P = prism(sec, y0, y1)
+    return np.stack([P[..., 0] + (x0 + x1) / 2, P[..., 2], P[..., 1] + z0], axis=-1)
+
+
+def piece(kind, b0, b1):
+    """按元件种类画一块包络里的形状：支承钉、销画圆柱，V 形块画 V 槽，其他画长方体"""
+    cx, cy = (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2
+    r = min(b1[0] - b0[0], b1[1] - b0[1]) / 2
+    if kind in ("rest_pad", "locating_pin_round", "adjustable_support"):
+        return cylinder(cx, cy, b0[2], b1[2], r)
+    if kind == "v_block":
+        return vblock(b0, b1)
+    return box_tris(b0, b1)
+
+
+def scene(part: str, stepdir: Path):
+    rec = json.loads((ROOT / f"examples/fixtures/auto/{part}_auto.json").read_text(encoding="utf-8"))
+    g = json.loads((ROOT / rec["geometry"]).read_text(encoding="utf-8"))
+    step = stepdir / g["step"]
+    if hashlib.sha256(step.read_bytes()).hexdigest() != g["step_sha256"]:
+        raise ValueError(f"{step} 与 {rec['geometry']} 指纹对不上")
+    run = rec["runs"]["real"]
+    sch = run.get("scheme")
+    lo, hi = g["bbox_mm"]
+    if sch:                                               # 模板放件：底板坐标 = m·v + offset
+        m, off = np.array(sch["rotation"], dtype=float), np.array(sch["offset"], dtype=float)
+        place = lambda v: v @ m.T + off
+        plate_id = sch["plate"]
+    else:                                                 # 拼装搜索：先转向、贴零件外包最小角，再按位姿转、平移
+        if not run.get("rotation") or not (run.get("assembly") or {}).get("pose"):
+            raise ValueError(f"{part}：记录里没有转向或位姿，画不了")
+        m = np.array(run["rotation"], dtype=float)
+        corners = np.array([(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        off = -(corners @ m.T).min(0)
+        rot, tx, ty, tz = run["assembly"]["pose"]
+
+        def place(v):
+            r = v @ m.T + off
+            c_, s_ = np.cos(np.radians(rot)), np.sin(np.radians(rot))
+            return np.stack([r[..., 0] * c_ - r[..., 1] * s_ + tx, r[..., 0] * s_ + r[..., 1] * c_ + ty, r[..., 2] + tz], axis=-1)
+        plate_id = run["assembly"]["plate"]
+    Pt, _F = RT.face_tris(str(step), max(0.15, g["obb"]["size_mm"][0] / 600))
+    tris, cols = [place(Pt)], [np.tile(COL["part"], (len(Pt), 1))]
+    rp, rc = J.real_library()
+    pl = A.plate_info(next(p for p in rp if p["id"] == plate_id))
+    plate_at = len(tris)                                  # 底板最后按零件和元件占的范围截一块画（大底板上的小零件看得清）
+    used = set()
+    pad_h = next((float(A._num(rc[b["id"]], "height_mm")) for b in run.get("bom_lines") or []
+                  if b["id"] in rc and rc[b["id"]]["params"]["element_kind"]["value"] == "rest_pad"
+                  and "height_mm" in rc[b["id"]]["params"]), 10.0)
+
+    def add(k, t):
+        used.add(k)
+        tris.append(t)
+        cols.append(np.tile(COL[k], (len(t), 1)))
+    if sch:
+        for pc in sch["pieces"]:
+            if pc["kind"] == "clamp_strap":
+                got = strap(pc["id"], pc["origin"], pc["rot"], pc["boxes"], pad_h, heel=False)
+                if got is not None:
+                    for k, t in got:
+                        add(k, t)
+                    continue
+            k = ROLE_OF_PIECE.get(pc["role"], "support" if pc["role"] in ("heel", "riser") else "locate")
+            for b0, b1 in pc["boxes"]:
+                add(k, piece(pc["kind"], b0, b1))
+    else:
+        for c in run["assembly"]["columns"]:
+            for p in c["parts"]:
+                if p["kind"] == "clamp_strap":
+                    got = strap(p["id"], p["origin"], p["rot"], p.get("solids", []), pad_h)
+                    if got is not None:
+                        for k, t in got:
+                            add(k, t)
+                        continue
+                k = "clamp" if c["press"] is not None else ("locate" if p["kind"] in ("stop", "locating_pin_round") else "support")
+                for b0, b1 in p.get("solids") or []:
+                    add(k, piece(p["kind"], b0, b1))
+        for n, b0, b1 in run["assembly"].get("shown", []):
+            add("locate", cylinder((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b0[2], b1[2], (b1[0] - b0[0]) / 2)
+                if "销" in n else box_tris(b0, b1))
+        for row in (run.get("system") or {}).get("rows", []):
+            if row["role"] == "aux":
+                x, y, z = row["point"]
+                add("aux", cylinder(x, y, 0.0, z, 10.0))
+    pts = np.concatenate([t.reshape(-1, 3) for t in tris])
+    mg = 1.2 * max(pl.px, pl.py)
+    x0, y0 = max(pts[:, 0].min() - mg, -pl.L / 2), max(pts[:, 1].min() - mg, -pl.W / 2)
+    x1, y1 = min(pts[:, 0].max() + mg, pl.L / 2), min(pts[:, 1].max() + mg, pl.W / 2)
+    full = x0 <= -pl.L / 2 + 1e-6 and x1 >= pl.L / 2 - 1e-6 and y0 <= -pl.W / 2 + 1e-6 and y1 >= pl.W / 2 - 1e-6
+    extra = [box_tris((x0, y0, -pl.H), (x1, y1, 0))]
+    ecol = [np.tile(COL["plate"], (len(extra[0]), 1))]
+    r_h = 0.13 * min(pl.px, pl.py)                        # 孔口画成深色圆（M12 螺纹孔，孔径按孔距比例示意）
+    for i in range(pl.nx):
+        for j in range(pl.ny):
+            x, y = pl.hole(i, j)
+            if x0 + r_h <= x <= x1 - r_h and y0 + r_h <= y <= y1 - r_h:
+                t = cylinder(x, y, -0.6, 0.05, r_h, 20)
+                extra.append(t)
+                ecol.append(np.tile(COL["hole"], (len(t), 1)))
+    tris[plate_at:plate_at] = extra
+    cols[plate_at:plate_at] = ecol
+    return np.concatenate(tris), np.concatenate(cols), rec, used, full
+
+
+def render(part: str, stepdir: Path, out: Path) -> Path:
+    tri, rgb, _rec, used, full = scene(part, stepdir)
+    case = json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
+    fig = plt.figure(figsize=(16, 9.6), dpi=100)
+    ax = fig.add_axes((0.0, 0.07, 0.64, 0.86))
+    ax.imshow(raster(tri, rgb, RT.view_matrix(-48, 30), 1050, 820))
+    ax.set_axis_off()
+    ax2 = fig.add_axes((0.64, 0.50, 0.36, 0.43))
+    ax2.imshow(raster(tri, rgb, RT.view_matrix(-90, 89.5), 600, 470))
+    ax2.set_axis_off()
+    ax2.set_title("俯视", fontsize=12, color="#444")
+    ck = case["checks"]
+    sf = case["scheme_family"]
+    lines = [(f"零件族：{case['family']['group']['key'] if case['family']['group'] else '—'}"
+             f"（同组 {len(case['family']['group']['members']) if case['family']['group'] else 0} 个零件）"),
+             "装夹码：" + "\n            ".join(textwrap.wrap(case['clamp_code']['text'], 36)),
+             f"方案族：{sf['name']}" + (f"（模板 {sf['template']}）" if sf.get("template") else ""),
+             f"接触矩阵 C：{case['contact_matrix']['rows']} 个接触 · " + "、".join(f"{k} {v}" for k, v in case["contact_matrix"]["by_role"].items()),
+             (f"用砖：{sum(b['count'] or 0 for b in case['bricks'])} 件 · 目录件 {sum(1 for b in case['bricks'] if b['kind'] == '目录')} 种、"
+             f"自研件 {sum(1 for b in case['bricks'] if b['kind'] == '自研')} 种"),
+             f"装得上：{J.WORD.get(ck.get('装得上'), ck.get('装得上'))}",
+             f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
+             + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
+    fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
+    names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板）",
+             "aux": "辅助支承", "bolt": "螺柱、螺母"}
+    leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
+          [Patch(color=COL[k], label=names[k]) for k in ("support", "locate", "clamp", "bolt", "aux") if k in used]
+    fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11)
+    title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
+    fig.suptitle(f"{case['class']}｜{title}：自动出的组合夹具方案", fontsize=17, x=0.02, ha="left", y=0.975)
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / f"{part}.png"
+    fig.savefig(p, dpi=100)
+    plt.close(fig)
+    return p
+
+
+def main() -> None:
+    stepdir, out, parts = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+    for part in parts:
+        print(render(part, stepdir, out))
+
+
+if __name__ == "__main__":
+    main()

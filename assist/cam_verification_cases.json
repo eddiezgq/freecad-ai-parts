@@ -4091,6 +4091,34 @@
  },
  {"id": "CAM-470", "test": "tests/test_fc_cam_ls_fixes_0292.py::test_turn_segments_measured_to_shoulders", "category": "geom", "title": {"zh": "车削读轴段量到台阶面：上轴 Ø10 / Ø12 / Ø16 / Ø12 / Ø10，台阶内角 R0.5、Ø12 外缘 C0.3、两端 C0.5，段长读成 22 / 10 / 215 / 10 / 40（原来 21.5 / 9.2 / 215 / 9.2 / 39.5）", "en": "Turning segments measured to the shoulder faces: upper shaft Ø10 / Ø12 / Ø16 / Ø12 / Ø10 with R0.5 root fillets, C0.3 on the Ø12 edges and C0.5 at both ends reads 22 / 10 / 215 / 10 / 40 (was 21.5 / 9.2 / 215 / 9.2 / 39.5)"}, "source": "ADR-0292"},
  {"id": "CAM-471", "test": "tests/test_fc_cam_ls_fixes_0292.py::test_cbore_milled_before_coaxial_hole", "category": "must", "title": {"zh": "同轴沉孔先铣：Ø16 深 6 沉孔 + Ø12 通孔，铣沉孔排在点钻、钻孔、螺旋铣孔前，螺旋铣孔从沉孔底 Z−6 起刀、铣到 Z−20.5，不在没铣的料里快移", "en": "Coaxial counterbore milled first: Ø16 × 6 counterbore over a Ø12 through hole is milled before spot drilling, drilling and helical milling; the helix starts at the counterbore floor Z−6 and goes to Z−20.5, no rapid into uncut material"}, "source": "ADR-0292"},
- {"id": "CAM-472", "test": "tests/test_cam_rough3d_0291.py::test_pocket_wall_stock_within_tol", "category": "geom", "title": {"zh": "三维开粗墙边余量准到 ±公差：方腔 60 × 40 深 15，φ10 余量 0.3、公差 0.2，每层刀心离四面墙 R + 0.3 ~ R + 0.5（原来 R + 0.675）", "en": "3D roughing wall stock within tolerance: 60 × 40 × 15 pocket, Ø10 with 0.3 stock and 0.2 tolerance, tool centre R + 0.3 to R + 0.5 from all four walls on every level (was R + 0.675)"}, "source": "ADR-0291"}
+ {"id": "CAM-472", "test": "tests/test_cam_rough3d_0291.py::test_pocket_wall_stock_within_tol", "category": "geom", "title": {"zh": "三维开粗墙边余量准到 ±公差：方腔 60 × 40 深 15，φ10 余量 0.3、公差 0.2，每层刀心离四面墙 R + 0.3 ~ R + 0.5（原来 R + 0.675）", "en": "3D roughing wall stock within tolerance: 60 × 40 × 15 pocket, Ø10 with 0.3 stock and 0.2 tolerance, tool centre R + 0.3 to R + 0.5 from all four walls on every level (was R + 0.675)"}, "source": "ADR-0291"},
+ {
+  "id": "CAM-473",
+  "test": "tests/test_cam_back_bore_0293.py::test_fanuc_release",
+  "category": "post",
+  "title": {"zh": "背镗 FANUC 系写 G98 G87 X Y Z R Q P F（R = 底面 − 刀刃高度 − 2，Z = 底面 + 沉孔深 − 刀刃高度）；没开钻孔循环、代码表没有 G87（哈斯）拒出", "en": "FANUC-family back boring as G98 G87 X Y Z R Q P F (R = underside − edge height − 2, Z = underside + counterbore depth − edge height); refused without drilling cycles or when the code table has no G87 (Haas)"},
+  "source": "ADR-0293"
+ },
+ {
+  "id": "CAM-474",
+  "test": "tests/test_cam_back_bore_0293.py::test_heidenhain_204_written_and_read_back",
+  "category": "post",
+  "title": {"zh": "背镗海德汉写 CYCL DEF 204（Q249 / 250 / 251 / 252 / 253 / 254 / 255 / 214 / 336 按手册顺序，Q214、Q336 读机床文件），klartext 回读换回 G98 G87", "en": "Heidenhain back boring as CYCL DEF 204 (Q249/250/251/252/253/254/255/214/336 in manual order, Q214 and Q336 from the machine file), read back by klartext as G98 G87"},
+  "source": "ADR-0293"
+ },
+ {
+  "id": "CAM-475",
+  "test": "tests/test_cam_back_bore_0293.py::test_refusals",
+  "category": "must",
+  "title": {"zh": "背镗：西门子标准循环没有背镗拒出；海德汉机床文件没写主轴定向角或让刀方向拒出", "en": "Back boring: refused on Siemens (no back-boring standard cycle); refused on Heidenhain when the machine file lacks the spindle orientation angle or disengaging direction"},
+  "source": "ADR-0293"
+ },
+ {
+  "id": "CAM-476",
+  "test": "tests/test_cam_back_bore_0293.py::test_path_heights_and_checks",
+  "category": "geom",
+  "title": {"zh": "背镗刀路：刀尖高低按底面、沉孔深、刀刃高度算；偏移后刀刃或刀杆离通孔壁不到 0.2 mm、沉孔不比通孔大、沉孔深超过材料厚度、没填偏心距或刀刃高度都拒算", "en": "Back-boring toolpath: tip heights from the underside, counterbore depth and edge height; refused when the shifted edge or bar is within 0.2 mm of the through-hole wall, the counterbore is not larger than the hole, the depth exceeds the material thickness, or the off-center distance / edge height is missing"},
+  "source": "ADR-0293"
+ }
  ]
 }

@@ -2,7 +2,7 @@
 回读前换回 ISO 写法（交给 sim.parse，与整机仿真刀路逐段比），换刀前后动作检查与换成 ISO（进整机仿真）。
 
 只做铣。对话格式要点：每段有段号（从 0 起步长 1）；`L X+.. Y+.. Z+.. R0 F..` 直线，`FMAX` 快移只管本段，F 一直有效；
-`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 201 / 202` 铰孔 / 镗孔（ADR-0289）、`CYCL DEF 207` 刚性攻丝，`M99` 在本段终点调用；
+`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 201 / 202` 铰孔 / 镗孔（ADR-0289）、`CYCL DEF 204` 背镗（ADR-0293）、`CYCL DEF 207` 刚性攻丝，`M99` 在本段终点调用；
 `LBL 号` … `LBL 0` 子程序，`CALL LBL 号` 调用；`M140 MB MAX` 沿刀具轴退到行程尽头。
 """
 
@@ -253,7 +253,7 @@ def to_iso(text: str, *, tags: bool = False, probes: dict | None = None) -> str:
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
             num = int(b.split()[2])
-            if num not in (200, 201, 202, 203, 207):
+            if num not in (200, 201, 202, 203, 204, 207):
                 raise KlartextError(f"CYCL DEF {num} 回读不认")
             st["cyc"] = (num, q)
             continue
@@ -316,6 +316,20 @@ def _cycle(st) -> list[str]:
     if not st["cyc"]:
         raise KlartextError("M99 前没有 CYCL DEF")
     num, q = st["cyc"]
+    if num == 204:                                 # 背镗（ADR-0293）：只认问渠写的（Q253 = 99999 快移预定位、Q214 1–4、Q336 0–360）→ G98 G87
+        try:
+            zb = q[203] - q[250]
+            z, r, back = zb + q[249] - q[252], zb - q[252] - q[200], q[203] + q[204]
+            d, f, e, dw = int(q[214]), q[254], q[251], float(q.get(255, 0.0))
+        except KeyError as exc:
+            raise KlartextError(f"CYCL DEF 204 缺参数 Q{exc.args[0]}") from exc
+        if q.get(253) != 99999 or d not in range(1, 5) or not 0 <= q.get(336, -1) < 360 or q[249] <= 0:
+            raise KlartextError("CYCL DEF 204 回读只认问渠写的参数（Q253 = 99999 快移、Q214 1–4、Q336 0–360、Q249 往上为正）")
+        if st["z"] is None or abs(back - st["z"]) > 5e-4:
+            raise KlartextError("CYCL DEF 204 回读：调用前刀要在第二安全高度（FANUC G87 只能 G98 回初始平面）")
+        w = ["G98", "G87", f"Z{_f(z)}", f"R{_f(r)}", f"Q{_f(e)}", *([f"P{round(dw * 1000)}"] if dw > 0 else []), f"F{_f(f)}"]
+        st["z"] = back
+        return [" ".join(w), "G80"]
     try:
         top, r, z = q[203], q[203] + q[200], q[203] + q[201]
         back = q[203] + max(q[200], q[204])

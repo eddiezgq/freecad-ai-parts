@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "ee1c1faa5e98160b91cd0fcbe7e45181376cded71a8065c3e96b4b548ef1d52a",
+  "response": {
+    "id": "e2000817-a992-4d98-a97a-46cb226827a4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "family:riser_block_grid",
+        "find:adjustable_support"
+      ],
+      "reasons": [
+        "缺口是“支承叠不出所需高度”，属于支承块/等高垫块的规格覆盖问题；表里唯一对应支承块/等高垫块的生成族是 riser_block_grid，可按族公式生成补齐高度段，成本低于等厂商目录",
+        "格栅式 riser_block_grid 属于刚性叠高件，适合 10 mm / 15 mm 这类需要叠到指定值、且顶面要盖住支承点的场合，可沿高度段补齐规格",
+        "如刚性叠高仍叠不出所需高度或顶面位置受限，另需可调支承来吸收余量，表里只有 find:adjustable_support 可用于查可调支承；这里交人查目录而不自行报型号",
+        "不选 find:support_block：既然已有可公式生成的自研支承块族，先补该族即可；若后续仍不够再转入目录另找"
+      ],
+      "what_to_add": "按 riser_block_grid 族公式补齐支承块/等高垫块规格，覆盖原话中提到的高度段（用于能叠到 10 mm 与 15 mm 两类情形），使叠出的支承顶面能盖住对应的支承点；同时请人按原话需求查可调支承（用于刚性叠高够不到时补齐高度余量）。"
+    }
+  }
+}

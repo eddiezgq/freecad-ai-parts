@@ -486,6 +486,10 @@ def _release(setup, mach, prog, out):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了精镗循环（西门子 CYCLE86 / 海德汉 CYCL DEF 202）：主轴定向角、让刀方向按机床文件写，"
                                       "装镗刀时刀尖要朝让刀方向的反面；首件单段、主轴定向后先看刀尖朝向再退刀（ADR-0289）"})
+    if re.search(r"\bG87\b|CYCL DEF 204", rel["text"]):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "程序里用了背镗（G87 / 海德汉 CYCL DEF 204）：工件下面要空出刀刃高度 + 2 mm 以上（垫块、夹具别挡），"
+                                      "镗杆偏心距、刀刃高度按工序里填的；首件单段、主轴定向后先看偏移方向朝刀尖反面再下刀（ADR-0293）"})
     if re.search(r"\bG8[13]\b|CYCL DEF 200", rel["text"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了钻孔循环：仿真按啄钻每次退到 R 平面、再快移到上次深度上方 0.5 mm 算，"

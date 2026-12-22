@@ -82,3 +82,4 @@
 | 0290 | [0290-fea-geometry-prep.md](0290-fea-geometry-prep.md) | 有限元几何准备：拆装配、合并碎面、修几何、去小特征、抽中面、抽梁、对称切割、切分（细则-F12） |
 | 0291 | [0291-cam-rough3d-wall-stock-tolerance.md](0291-cam-rough3d-wall-stock-tolerance.md) | 问渠CAM 三维开粗墙边余量准到 ±公差（修 0266 时好时坏：Adaptive2d 自身抖动 + 墙边多留 0.175） |
 | 0292 | [0292-cam-ls-walkthrough-fixes.md](0292-cam-ls-walkthrough-fixes.md) | 问渠CAM 实战修两处：车削段长量到台阶面、同轴沉孔先铣（wenquest-cad 平缝机实战，#1333） |
+| 0293 | [0293-cam-back-boring.md](0293-cam-back-boring.md) | 问渠CAM 背镗：FANUC 系 G87、海德汉 CYCL DEF 204，认通孔底面沉孔、起草背镗工序，西门子等拒出（对标清单 A7） |

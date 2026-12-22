@@ -456,7 +456,7 @@ def stock_top_after(ops, g: Grid, top0: np.ndarray) -> np.ndarray:
                 else:
                     pts.append(q[None])
                 pos = q
-            elif mv.get("t") == "drill":
+            elif mv.get("t") == "drill" and mv.get("cycle") != "back_bore":   # 背镗去的是底面的料，从上往下看不到（ADR-0293）
                 pts.append(np.array([[mv["x"], mv["y"], mv["z"]]], float))
         if not pts:
             continue

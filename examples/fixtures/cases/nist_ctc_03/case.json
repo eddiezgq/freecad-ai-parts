@@ -1,0 +1,211 @@
+{
+ "class": "薄壁",
+ "part": "nist_ctc_03",
+ "geometry": "examples/fixtures/parts/nist_ctc_03_geometry.json",
+ "step_sha256": "95a775b1acdbc34de11319cb83b4cf6c6fdd7de8cbfc4af2d0afe5d3565cfdf8",
+ "topology": {
+  "faces": 139,
+  "face_types": {
+   "平面": 86,
+   "圆柱面": 53
+  },
+  "edges": 395,
+  "edge_types": {
+   "凸": 269,
+   "相切": 68,
+   "凹": 58
+  },
+  "bbox_mm": [
+   419.1,
+   550.2,
+   162.7
+  ]
+ },
+ "family": {
+  "code": "sheet-PTCH-3-3",
+  "class": "sheet",
+  "preferred": "plane+2holes",
+  "fingerprint_labels": 212,
+  "group": {
+   "key": "sheet · plane+2holes",
+   "members": [
+    "nist_ctc_03"
+   ]
+  },
+  "nearest": [
+   {
+    "part": "nist_ctc_01",
+    "similarity": 0.438
+   },
+   {
+    "part": "wqls_l",
+    "similarity": 0.3714
+   },
+   {
+    "part": "nist_ftc_06",
+    "similarity": 0.3697
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "sheet-PTCH-3-3",
+  "shape_class": "sheet",
+  "shape_name": "薄壁",
+  "why": [
+   "有向外包 550.2 × 416.8 × 156.3 mm，实心度 0.01，平均壁厚 1.9 mm（最短边的 0.01）",
+   "平均壁厚只有最短边的 0.012 → 薄壁"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤1000",
+  "max_edge_mm": 550.215,
+  "preferred": "plane+2holes",
+  "text": "薄壁｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤1000 mm"
+ },
+ "scheme_family": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "template": null,
+  "skeleton": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 2,
+   "辅助支承": 1
+  },
+  "by_element": {
+   "支承 · 定位板": 3,
+   "定位 · L2": 2,
+   "定位 · L3": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-165x40x40-a100-z88.11-c51fe61183": 1,
+   "辅助支承 · hydraulic_work_support": 1
+  },
+  "in_rank": 6
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+  "elements": 4,
+  "steps": 5
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
+   "count": 2,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "MADE-PIN-PLATE-c1a286e0",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-165x40x40-a100-z88.11-c51fe61183",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.rb-m12-150x50x70-bc17552dce",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+   "count": 1,
+   "source": "底板（库存没登记件数）",
+   "kind": "目录"
+  },
+  {
+   "id": "液压浮动辅助支承（目录件，型号待选）",
+   "count": 1,
+   "source": "要买（目录件）",
+   "kind": "其他"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "unknown",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "pass",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 11.7,
+  "夹得住_要求": 3.9312
+ },
+ "notes": [
+  "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 2.97；4 点 s* -0（加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用）；6 点 s* -0（加点后别的项出现新的不通过（例如压紧件和定位板相碰），不用）；采用 2 点",
+  "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 9166 N（1.32 × Fmax 6934 N）s* 2.97 → 0（没变好，不用）；下限 8836 N（1.32 × Fmin 6685 N）s* 2.97 → 0（没变好，不用）",
+  "压点在支承范围外时正下方加辅助支承重拼（ADR-0260 S5 第十三步）：s* 2.97 → 11.7"
+ ],
+ "gaps": [
+  "装得上：库里的支承落不到支承点上（L1.2：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20）；L1.3：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20））：支承全部改成定位板上的支承垫（要做）",
+  "夹得住：F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F7@(13, 5) 的压板 fixture_element.fap-design.csh-m12-165x40x40-a100-z88.11-c51fe61183：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：压紧 F7：库存压板够不着，按自研压板族生成 11-98a0d279c5（要做，2 件；后端 等高支承 rb-m12-150x50x70-bc17552dce（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低",
+  "夹得住：压紧 F7：库存压板够不着，按自研压板族生成 11-c51fe61183（要做，2 件；后端 等高支承 rb-m12-150x50x70-bc17552dce（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低",
+  "夹得住：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
+ ],
+ "seconds": {
+  "识别": 0.007,
+  "装夹码": 0.0,
+  "写装夹": 0.011,
+  "拼装校核（real）": 27.532,
+  "拼装校核（test）": 114.057,
+  "合计": 141.606
+ }
+}
