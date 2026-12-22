@@ -742,8 +742,30 @@ def _hit(a, b) -> bool:
             and a[2] < b[5] - OVERLAP and b[2] < a[5] - OVERLAP)
 
 
+SAME_PRESS_FRAC = 0.5      # 压点水平距离不到压头宽的这个比例、高度差不到 SAME_PRESS_DZ_MM 算压同一处（ADR-0260 S6 审图后补）
+SAME_PRESS_DZ_MM = 1.0
+
+
+def _press_gap(c: Column) -> float:
+    """往下压的压紧柱压头占的宽：压紧件俯视短边（压板的板宽；液压转角缸等动力压紧件按缸体短边近似，偏保守）"""
+    e = c.parts[-1].elem
+    return min(e.L, e.W)
+
+
+def _same_press(a: Column, b: Column) -> bool:
+    """两根往下压的压紧柱压点离得不到压头宽的一半：等于压同一处，算碰（压板鼻端包络只到压紧点，两块从两边伸到同一点时
+    包络刚好相接、查不出来；挑线杆曾两块压板压同一点，ADR-0260 S6）。离得再远些的，压头真挤不挤由包络求交查"""
+    if a.press is None or b.press is None or a.press_dir[2] > -0.9 or b.press_dir[2] > -0.9:
+        return False
+    if abs(a.press[2] - b.press[2]) >= SAME_PRESS_DZ_MM:  # 不同高度的两处（台阶上下），压头挤不挤由包络求交查
+        return False
+    return math.dist(a.press[:2], b.press[:2]) < SAME_PRESS_FRAC * max(_press_gap(a), _press_gap(b)) - TOL
+
+
 def _columns_clash(a: Column, b: Column) -> bool:
-    """两根柱子碰不碰（与逐件 _placed_clash 相同的判定）"""
+    """两根柱子碰不碰（与逐件 _placed_clash 相同的判定），另加压点挤在一起（_same_press）"""
+    if _same_press(a, b):
+        return True
     sa, wa = a.flat()
     sb, wb = b.flat()
     if any(_hit(x, y) for x in sa for y in sb):
@@ -1322,7 +1344,7 @@ def _conflict(col: Column, chosen: Sequence[Column], part_boxes: Sequence[Box], 
     for c in chosen:
         if col.holes & c.holes:
             return True
-        if _overlap(col.bbox(), c.bbox()) and _columns_clash(col, c):
+        if _same_press(col, c) or (_overlap(col.bbox(), c.bbox()) and _columns_clash(col, c)):
             return True
     for a in col.parts:
         for x in a.boxes():
@@ -1442,7 +1464,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
     def clash(a: Column, b: Column) -> bool:
         key = (id(a), id(b)) if id(a) < id(b) else (id(b), id(a))
         if key not in cache:
-            cache[key] = bool(a.holes & b.holes) or (_overlap(a.bbox(), b.bbox()) and _columns_clash(a, b))
+            cache[key] = bool(a.holes & b.holes) or _same_press(a, b) or (_overlap(a.bbox(), b.bbox()) and _columns_clash(a, b))
         return cache[key]
 
     work = [0]
@@ -1845,7 +1867,8 @@ def _greedy_fit(cols: Sequence[Column], k: int) -> bool:
         for c in cols[i + 1:] + cols[:i]:
             if len(pick) >= k:
                 break
-            if all(not (c.holes & d.holes) and not (_overlap(c.bbox(), d.bbox()) and _columns_clash(c, d)) for d in pick):
+            if all(not (c.holes & d.holes) and not _same_press(c, d) and not (_overlap(c.bbox(), d.bbox()) and _columns_clash(c, d))
+                   for d in pick):
                 pick.append(c)
         if len(pick) >= k:
             return True

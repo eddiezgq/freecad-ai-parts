@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "cf6538b2c1ca8e443af743cd0d4f365d369e387a1dc39bda8ed93da8f79e9346",
+  "response": {
+    "id": "msg_011CiFUPhUffeYPC6TnWXF18",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:clamp_strap"
+      ],
+      "reasons": [
+        "这类缺口要补的元件是压板。库存压板够不着，自研压板族也生成不了，原因是夹持长度 g = z + t = 200 mm，超出了所用螺钉和螺柱的长度上限。",
+        "目录里已有的压板系列 04070 和 04080，我们不知道它们有没有能够到这个夹持长度的规格。所以不能直接指定“补其他规格”，也不能再靠自研族硬做。",
+        "拿不准时按规则交人去查已核条款的厂商目录，找够得着这个夹持长度的压板。"
+      ],
+      "what_to_add": "在已核条款的厂商目录里另找压板系列。要求是夹持长度 g = z + t = 200 mm 时仍够得着，也就是压板的有效伸出长度和压紧高度能覆盖这个夹持长度。这样就不必依赖超出螺钉、螺柱长度上限的自研压板族。补进来的压板要能覆盖这批缺口的 11 个零件。"
+    }
+  }
+}

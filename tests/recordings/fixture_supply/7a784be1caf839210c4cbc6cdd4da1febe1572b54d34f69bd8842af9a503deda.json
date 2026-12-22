@@ -1,0 +1,23 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "7a784be1caf839210c4cbc6cdd4da1febe1572b54d34f69bd8842af9a503deda",
+  "response": {
+    "id": "msg_011CiFUNWExc188KDCfEmqC2",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:stud",
+        "find:clamp_strap"
+      ],
+      "reasons": [
+        "缺口的主要问题是螺钉、螺柱不够长。ISO 4762 螺钉受二手表上限限制，DIN 6379 螺柱伸出底板的长度也不够夹持长度加螺母高。选表里的“螺柱、螺钉”这一项，是为了补更长的规格。",
+        "库里的压板够不着，自研压板族也生成不了。nist_ctc_05 的台阶超过了板厚上限，所以还要另找能压到高处的压板系列。",
+        "表里没有哪个已录目录系列是螺柱或螺钉。已录的压板系列 04070、04080 只是补规格，不一定解决高度不够的问题。所以这两类都交人去查已核条款的厂商目录。"
+      ],
+      "what_to_add": "一是补更长规格的双头螺柱和六角圆柱头螺钉，最好在同一本已核条款的厂商目录里一次录全。长度要覆盖缺口原话里的夹持长度加螺母高，也就是超出现有螺钉和螺柱上限的部分。二是另找压板系列，要能压到高处的工件。它的压紧点要比现有压板高，并且能配上面那种更长的螺柱或螺钉。"
+    }
+  }
+}

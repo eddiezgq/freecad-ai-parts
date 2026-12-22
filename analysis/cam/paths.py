@@ -1338,6 +1338,43 @@ def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0, d
     return mv + out
 
 
+BACK_BORE_CLEAR = 0.2        # 背镗穿孔：偏移后刀刃、刀杆离通孔壁至少留的间隙 mm（ADR-0293）
+
+
+def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0, dwell=0.0):
+    """背镗（ADR-0293，FANUC G87 / 海德汉 204）：holes [(x, y, 上表面 z, 底面 z)]；d 沉孔直径（= 镗刀调好的直径），thru_d 通孔直径，
+    depth 沉孔深（从底面往上量），offset 镗杆偏心距（偏移量 Q / Q251），edge 刀刃高度（刀杆底到主切削刃 Q252），dwell 沉孔顶暂停 s。
+    刀尖最低 r = 底面 − edge − clear，刀尖最高 z = 底面 + depth − edge"""
+    d, thru_d, depth, dwell = float(d), float(thru_d), float(depth), float(dwell or 0.0)
+    if offset is None or edge is None:
+        raise CamError("背镗要在工序里填镗杆偏心距和刀刃高度（刀具样本上有），没填不算（ADR-0293）")
+    e, edge = float(offset), float(edge)
+    if not (e > 0 and edge > 0):
+        raise CamError(f"背镗的镗杆偏心距（{e:g}）、刀刃高度（{edge:g}）都要大于 0")
+    if dwell < 0:
+        raise CamError(f"背镗沉孔顶暂停 {dwell:g} s 不能是负数")
+    if not d > thru_d > 0:
+        raise CamError(f"背镗的沉孔直径（{d:g}）要比通孔（{thru_d:g}）大")
+    if not depth > 0:
+        raise CamError(f"背镗沉孔深（{depth:g}）要大于 0")
+    rh = thru_d / 2
+    reach = d / 2 - e
+    if reach > rh - BACK_BORE_CLEAR or e > rh - BACK_BORE_CLEAR:
+        raise CamError(f"背镗穿孔过不去：偏移 {e:g} 后刀刃离孔轴 {reach:g} mm、刀杆偏 {e:g} mm，通孔半径 {rh:g} mm，"
+                       f"两样都要比通孔半径小 {BACK_BORE_CLEAR:g} mm 以上（换偏心距合适的镗杆，ADR-0293）")
+    holes = order_holes(holes)
+    out = [{"t": "comment", "text": f"背镗 Ø{d:g} 深 {depth:g}（G87）"}]
+    for x, y, zt, zb in holes:
+        if depth >= zt - zb - 1e-9:
+            raise CamError(f"背镗沉孔深（{depth:g}）要比材料厚度（{zt - zb:g}）小")
+        m = {"t": "drill", "x": x, "y": y, "z": zb + depth - edge, "r": zb - edge - clear, "q": 0.0, "f": f, "safe": safe,
+             "cycle": "back_bore", "shift": e, "top": zt, "bottom": zb, "depth": depth, "edge": edge}
+        if dwell > 0:
+            m["dwell_s"] = dwell
+        out.append(m)
+    return out
+
+
 def mill_tap(holes, pitch, safe=5.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
