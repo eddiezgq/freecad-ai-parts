@@ -25,6 +25,7 @@ jobs:
       factory: ${{ steps.s.outputs.factory }}
       deploy: ${{ steps.s.outputs.deploy }}
       windows: ${{ steps.s.outputs.windows }}
+      docs: ${{ steps.s.outputs.docs }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,8 +39,10 @@ jobs:
         run: .github/scripts/ci_scope.sh
 
   lint:
-    # 合并到 main 的推送只跑这一项（ADR-0199）：完整测试 PR 上已跑过，每晚再全量
-    if: github.event_name == 'push'
+    # 合并到 main 的推送只跑这一项（ADR-0199）：完整测试 PR 上已跑过，每晚再全量。
+    # 只改说明文档的 PR 也只跑这一项（ADR-0292）
+    needs: scope
+    if: github.event_name == 'push' || needs.scope.outputs.docs == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -51,6 +54,8 @@ jobs:
         run: python -m ruff check .
       - name: 决策记录编号查重
         run: python -m pytest -q -p no:cacheprovider --noconftest tests/test_adr_numbers.py
+      - name: 读说明文档的测试（文件名在 Windows 上能取出、有限元验收行与细则一致）
+        run: python -m pytest -q -p no:cacheprovider --noconftest tests/test_windows_paths.py "tests/test_fea_ui_accept.py::test_nine_rows_match_the_plan"
 
   test:
     needs: scope
