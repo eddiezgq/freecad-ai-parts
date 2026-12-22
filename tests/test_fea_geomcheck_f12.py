@@ -142,3 +142,109 @@ def test_narrow_face_is_listed(tmp_path):
     fs = {f["id"]: f for f in _faces(p)}
     top = [x for x in r["narrow_faces"] if abs(fs[x["face"]]["area_mm2"] - 0.5) < 1e-3 and fs[x["face"]]["center"][2] == 10]
     assert len(top) == 1 and top[0]["width_mm"] == pytest.approx(0.01, rel=1e-3)     # 顶面那条 50 × 0.01
+
+
+# ---------------------------------------------------------------- PR ③：合并碎面、去小特征、修几何
+
+
+def test_merge_faces_removes_narrow_strip(tmp_path):
+    """线索 #59(5)：顶面 0.01 mm 窄条面合并后，几何体检不再有窄条面、网格质量核查通过；载荷面按几何对到新面号"""
+    _need_fea()
+
+    def build(o):
+        o.fragment([(3, o.addBox(0, 0, 0, 50, 20, 10))], [(3, o.addBox(0, 20, 0, 50, 0.01, 10))])
+    p = _write(tmp_path / "strip.step", build)
+    f = _faces(p)
+    end = [x["id"] for x in f if x["kind"] == "plane" and abs(x["center"][0] - 50) < 1e-6 and x["area_mm2"] > 1]
+    st = _study([("b", p)], [_fixed_x0("b", f)], [{"type": "force", "body": "b", "faces": end, "vector_n": [0, 0, -100]}], size=2.0)
+    st["geometry_prep"] = {"merge_faces": ["b"]}
+    res = analysis.run("fea", st)
+    assert res["status"] == "ok", res["messages"]
+    geo = res["data"]["geometry"]
+    assert geo["bodies"]["b"]["counts"]["narrow_faces"] == 0 and len(geo["bodies"]["b"]["solids"]) == 1
+    assert any("合并同一曲面上的碎面" in n for n in geo["prepared"])
+    q = next(x for x in res["data"]["steps"][0]["trust"]["items"] if x["name"] == "网格质量")
+    assert q["verdict"] == "pass", q
+
+
+def _plate(tmp_path, name, corner_fillets=False, hole_fillet=False):
+    """板 100×40×5，中间 Ø10 通孔；可选：远端两个竖棱 R0.5 圆角（离孔远），孔口上沿 R0.5 圆角（就在孔边）"""
+    import gmsh
+
+    def build(o):
+        v = o.addBox(0, 0, 0, 100, 40, 5)
+        o.cut([(3, v)], [(3, o.addCylinder(50, 20, -1, 0, 0, 7, 5))])
+        o.synchronize()
+        edges = []
+        for _, e in gmsh.model.getEntities(1):
+            bb = gmsh.model.getBoundingBox(1, e)
+            vertical = abs(bb[0] - bb[3]) < 1e-6 and abs(bb[1] - bb[4]) < 1e-6
+            if corner_fillets and vertical and abs(bb[0] - 100) < 1e-6:
+                edges.append(e)
+            if hole_fillet and abs(bb[2] - 5) < 1e-6 and abs(bb[5] - 5) < 1e-6 and abs(bb[3] - bb[0] - 10) < 1e-3:
+                edges.append(e)
+        if edges:
+            o.fillet([v], edges, [0.5])
+    return _write(tmp_path / f"{name}.step", build)
+
+
+def _plate_study(p, size=1.5):
+    f = _faces(p)
+    end = next(x["id"] for x in f if x["kind"] == "plane" and abs(x["center"][0] - 100) < 1e-6)
+    return _study([("b", p)], [_fixed_x0("b", f)], [{"type": "force", "body": "b", "faces": [end], "vector_n": [4000, 0, 0]}],
+                  size=size, probes=[{"id": "edge", "point_mm": [50, 25, 2.5]}, {"id": "tip", "point_mm": [100, 20, 2.5]}]), f
+
+
+def test_defeature_far_fillets_keeps_hole_stress(tmp_path):
+    """远端 R0.5 圆角去掉：几何与不带圆角的板完全相同、端部位移一致；载荷面（与圆角相邻）对到新面号并写明面积变化"""
+    _need_fea()
+    p = _plate(tmp_path, "far", corner_fillets=True)
+    st, f = _plate_study(p)
+    rounds = [x["id"] for x in f if x["kind"] == "cylinder" and abs(x.get("radius_mm", 0) - 0.5) < 0.05]
+    assert len(rounds) == 2
+    st["geometry_prep"] = {"defeature": [{"body": "b", "faces": rounds, "reason": "离孔远"}]}
+    res = analysis.run("fea", st)
+    assert res["status"] == "ok", res["messages"]
+    s = res["data"]["steps"][0]
+    assert not s["defeatured_near_max"] and not any(x["name"] == "去掉的特征" for x in s["trust"]["items"])
+    assert any("面积变成原来的" in n for n in res["data"]["geometry"]["prepared"])
+    # 去掉远端圆角后的几何与本来就没有圆角的板完全相同（体积、每个面的类型、面积、中心）：孔边应力就不受影响。
+    # 不直接比孔边应力——同一几何换一次网格，h = 1.5 mm 时孔边节点应力就会差 4 % 左右（12-21 实测 64.2 / 66.8 MPa），比的是网格噪声
+    from analysis.fea import geometry as G
+    from analysis.fea import geomprep
+
+    plain = _plate(tmp_path, "plain")
+    new, _notes, _rem = geomprep.heal(st, tmp_path / "prep")
+    (fa, sa), (fb, sb) = G.faces(new["bodies"][0]["step_path"]), G.faces(plain)
+    assert sa["volume_mm3"] == pytest.approx(sb["volume_mm3"], rel=1e-6)
+
+    def sig(fs):
+        return sorted((x["kind"], round(x["area_mm2"], 2), tuple(round(c, 3) for c in x["center"])) for x in fs)
+    assert sig(fa) == sig(fb)
+    ref = analysis.run("fea", _plate_study(plain)[0])["data"]["steps"][0]
+    tip = [next(x for x in step["probes"] if x["id"] == "tip")["u_mm"][0] for step in (s, ref)]
+    assert tip[0] == pytest.approx(tip[1], rel=0.002)
+
+
+def test_defeature_next_to_max_stress_is_unknown(tmp_path):
+    """孔口圆角去掉：最大应力就在孔边 → “去掉的特征”判未知，写明原有 R0.5 圆角"""
+    _need_fea()
+    p = _plate(tmp_path, "hole", hole_fillet=True)
+    st, f = _plate_study(p)
+    rounds = [x["id"] for x in f if x["kind"] == "torus"]
+    assert rounds, [x["kind"] for x in f]
+    st["geometry_prep"] = {"defeature": [{"body": "b", "faces": rounds}]}
+    res = analysis.run("fea", st)
+    assert res["status"] == "ok", res["messages"]
+    it = next(x for x in res["data"]["steps"][0]["trust"]["items"] if x["name"] == "去掉的特征")
+    assert it["verdict"] == "unknown" and "原为圆角" in it["text"], it
+
+
+def test_defeature_refuses_loaded_face(tmp_path):
+    """有载荷的面不许去掉"""
+    _need_fea()
+    p = _plate(tmp_path, "far2", corner_fillets=True)
+    st, _f = _plate_study(p)
+    st["geometry_prep"] = {"defeature": [{"body": "b", "faces": st["loads"][0]["faces"]}]}
+    res = analysis.run("fea", st)
+    assert res["status"] != "ok" and any("不能去掉" in m for m in res["messages"]), res["messages"]
