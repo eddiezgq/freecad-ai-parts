@@ -565,6 +565,30 @@ def strap_force_min(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_m
                    f"FM,min：{fm_text}（μG = μK = {mu_hi:g}，B 级上端；头下摩擦半径取头径一半 {dk / 2:g}）")
 
 
+NOSE_W_MM = {8: 12.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}        # norelem-04090：鼻端宽 B3（clamp_strap_heel R8）
+NOSE_MIN_MM = 5.0                                                     # R8：窄条短于它不收
+
+
+def strap_nose(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, slot_mm: float, slot_len_mm: float,
+               t_mm: float, width_mm: float) -> tuple[tuple[float, float] | None, str]:
+    """clamp_strap_heel R8：鼻端窄条 ((宽 w, 长 c), 说明)；不收返回 (None, 原因)。c 取槽孔前端留 d 的料、根部不先屈服两者中小的"""
+    w = NOSE_W_MM.get(d)
+    if w is None or w >= width_mm - 1e-9:
+        return None, f"M{d} 没有鼻端宽，或鼻端不比板窄：不收"
+    room = a_mm - (slot_len_mm + slot_mm / 2.0 + d)
+    fm, _ = screw_preload(torque_nm, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot_mm / 2.0)
+    bh = b_mm + pad_mm / 2.0
+    fn = fm * bh / (a_mm + bh)
+    reh = _strap_value("strap_bending", "ReH" if t_mm <= 16 else "ReH,16–40")
+    c = float(math.floor(min(room, reh * w * t_mm ** 2 / (6.0 * fn)) + 1e-9))
+    if c < NOSE_MIN_MM - 1e-9:
+        return None, f"鼻端最多能收 {max(c, 0.0):g} mm，不到 {NOSE_MIN_MM:g} mm：不收，照直鼻做（R8）"
+    sigma = 6.0 * fn * c / (w * t_mm ** 2)
+    return (w, c), (f"鼻端收成宽 {w:g}、长 {c:g} mm 的窄条，中线偏板宽中线最多 {(width_mm - w) / 2:g} mm、偏多少按这块压板的压紧点定（见拼装步骤）；"
+                    f"根部弯曲 σ = 6·Fn·c/(w·t²) = 6×{fn:.0f}×{c:g}/({w:g}×{t_mm:g}²) = {sigma:.1f} MPa ≤ ReH = {reh:g} MPa，只能说不先屈服；"
+                    "根部圆角应力集中、偏置扭转没校核（R8）")
+
+
 def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, width_mm: float, slot_mm: float,
                  t_mm: float, need_force_n: float | None = None) -> list[Check]:
     """族 clamp_strap_heel 的三项（公式照族表 capacities 原文）。d：螺钉公称直径；a：螺钉到鼻端端面；b：螺钉到支承钉轴线；
@@ -946,6 +970,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     fas, fwhy = strap_fastener(d, z + t)                                         # R5：紧固件长度
     if fas is None:
         return StrapMade(None, fwhy)
+    nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width)   # R8
     foot = length - a - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
     xb = length / 2.0 - a                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
     heel_top = hr + hs                                                           # 支承钉顶面（脚底）离底板
@@ -964,6 +989,8 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         "strength_class": _design(fas.strength_class, fid, "R5"),
         "max_tightening_torque_nm": _design(torque, fid, "R5"),
     }
+    if nose is not None:
+        params["nose_width_mm"], params["nose_length_mm"] = _design(nose[0], fid, "R8"), _design(nose[1], fid, "R8")
     params["strength_class"]["source"]["note"] += (f"；{fas.text}"
                                                    + (f"；螺母不低于 8 级；力矩与拉伸按 8.8 级保证载荷算（螺柱 {fas.strength_class} 偏保守）" if fas.kind == "stud" else ""))
     params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
@@ -999,7 +1026,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                 + f"螺钉所在孔同一排往后第 {k} 个孔（离螺钉 {b:g} mm）"
                 + ("，两颗装块螺钉在两侧各一个孔距" if riser is not None else ""))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
-             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；"
+             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
              f"压紧用 {fas.text}，不加垫圈，螺纹和{bolt}下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,

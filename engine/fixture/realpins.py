@@ -865,6 +865,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                 res.assembly = a = loc
                 zones = []
     if zones:
+        if job.prefer_open:
+            prob = replace(prob, top_points=R.top_points(by.values()))
         res.assembly = a = A.search(plates, prob)
         if (design and not res.designed and a.status != "ok" and set(a.stuck) <= {z.name for z in zones} and loc.status == "ok"):
             # 库存里有够得着的压板，但摆不下（压紧点落不到孔位上、碰零件）：再按自研压板族生成试一次（ADR-0260 S5）

@@ -293,6 +293,32 @@ def side_push_too(res, rerun):
     return best
 
 
+OPEN_ABOVE = 0.10     # 压板盖住零件俯视面积超过这么多才值得换拼法（设计选择；多数零件只有百分之几，不必多搜一遍）
+
+
+def open_view(res, rerun, geom: dict):
+    """挑压板盖住零件少的拼法（ADR-0260 S10）：夹得住已经过关、压板盖住零件超过 OPEN_ABOVE 的，照同样的点数、夹紧力下限、
+    辅助支承、侧推重拼一次，在拼得出的里面挑盖住少的；仍然过关、别的不通过没有多、盖住的确实少了才用"""
+    if not _f3_pass(res):
+        return res
+    c0 = SB.clamp_cover(J.to_dict(res, ""), geom)
+    if c0 is None or c0 <= OPEN_ABOVE:
+        return res
+    said = [f.message for it in res.items.values() for f in it.findings]
+    fs = _strap_forces(res)
+    nxt = rerun(min(fs) - 1.0 if fs else None, any(m.startswith("压点") and "辅助支承" in m for m in said),
+                any(m.startswith("上压之外再侧推") for m in said))
+    c1 = SB.clamp_cover(J.to_dict(nxt, ""), geom) if _s_star(nxt) is not None else None
+    ok = c1 is not None and _f3_pass(nxt) and _other_fails(nxt) <= _other_fails(res) and c1 < c0 - SB.BETTER_COVER
+    if ok:
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    s1 = _s_star(nxt)
+    best.notes.append(f"换盖住零件少的拼法重拼（ADR-0260 S10）：压板盖住 {c0 * 100:.0f}% → {'—' if c1 is None else f'{c1 * 100:.0f}%'}，"
+                      f"s* {_s_star(res):.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{'' if ok else '（不用）'}")
+    return best
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案。小零件（ADR-0260 S9）用小件档示意载荷；more 时另用小砖拼一套，和大砖那套并排比，两种载荷的结果都记"""
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
@@ -378,6 +404,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
             res = aux_under_clamps(res, lambda f: go(clamp_count=n, strap_force_n=f, aux_under_clamps=True), rj.clamp_margin_mm or 0.0)
             if b["mode"] == "3-2-1":                 # 第十六步：上压不动，再侧推
                 res = side_push_too(res, lambda f, aux: go(clamp_count=n, strap_force_n=f, aux_under_clamps=aux, side_push_too=True))
+            res = open_view(res, lambda f, aux, push: go(clamp_count=n, strap_force_n=f, aux_under_clamps=aux, side_push_too=push, prefer_open=True), g)
         return res, rounds
 
     for key, lib in cfg["libraries"].items():

@@ -85,6 +85,7 @@ class Job:
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
     aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
+    prefer_open: bool = False                       # 拼得出的里面挑压板盖住零件少的（ADR-0260 S10）
     side_push_too: bool = False                     # 3-2-1 上压拼好后，再从第二、第三基准对面用目录侧压器推向挡块（ADR-0260 S5 第十六步）
 
 
@@ -377,6 +378,25 @@ def face_extent(geom: Geometry, i: int, by_face: Mapping[int, list] | None = Non
 
 
 OPEN_TOL_MM = 1e-3          # 面上的点比压紧面高出不到它不算“在上面”（同一平面的舍入）
+
+
+def top_points(faces, n: int = 60) -> tuple[tuple[float, float], ...]:
+    """零件俯视形状的取样点（转完的零件坐标）：不竖直的平面外轮廓扣内孔，最长边取 n 格（ADR-0260 S10 挑盖住少的拼法用）"""
+    fs = [f for f in faces if abs(f.normal[2]) > 0.1 and len(f.outline) >= 3]
+    pts = [q for f in fs for q in f.outline]
+    if not pts:
+        return ()
+    x0, y0 = min(q[0] for q in pts), min(q[1] for q in pts)
+    w, h = max(q[0] for q in pts) - x0, max(q[1] for q in pts) - y0
+    s = max(w, h) / n
+    rings = [([(q[0], q[1]) for q in f.outline], [[(q[0], q[1]) for q in r] for r in f.holes]) for f in fs]
+    out = []
+    for i in range(int(w / s) + 1):
+        for j in range(int(h / s) + 1):
+            p = (x0 + (i + 0.5) * s, y0 + (j + 0.5) * s)
+            if any(A._inside_poly(p, o) and not any(A._inside_poly(p, r) for r in hs) for o, hs in rings):
+                out.append(p)
+    return tuple(out)
 
 
 def open_above(geom: Geometry, T: Callable, boxes: Sequence[A.Box], zf: float,
@@ -819,6 +839,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                                                             + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
                 pz = replace(fixed, zones=zs)
                 p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st, job.strap_force_n)
+                if p2 is not None and job.prefer_open:
+                    p2 = replace(p2, top_points=top_points(pf))
                 a2 = A.search(one_plate, p2) if p2 is not None else None
                 if a2 is not None and a2.status == "ok":
                     if k:

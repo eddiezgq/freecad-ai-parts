@@ -170,7 +170,18 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
     d, L, W, t, a, z = (float(v) for v in m.groups())
     u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
     out = []
-    body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
+    flat = [(b0, b1) for b0, b1 in boxes if abs(b0[2] - z) < 0.01 and abs(b1[2] - z - t) < 0.01]      # 板体、鼻端窄条的包络
+    if len(flat) == 2:                                    # 收窄的（ADR-0260 S10）：窄条照拼装给的位置画，板体从收窄处到后端
+        nose = min(flat, key=lambda b: (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]))
+        loc = lambda p: ((p[0] - center[0]) * u[0] + (p[1] - center[1]) * u[1], -(p[0] - center[0]) * u[1] + (p[1] - center[1]) * u[0])
+        (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
+        xr, yl, yh = min(x0, x1), min(y0, y1), max(y0, y1)
+        ch = min(4.0, 0.3 * (L / 2 - xr))                 # 收窄处画小斜角，只为好看
+        body = [(-L / 2, -W / 2), (xr - ch, -W / 2), (xr, max(yl - ch, -W / 2)), (xr, yl), (L / 2, yl), (L / 2, yh), (xr, yh),
+                (xr, min(yh + ch, W / 2)), (xr - ch, W / 2), (-L / 2, W / 2)]
+        body = [p for k, p in enumerate(body) if p != body[k - 1]]
+    else:
+        body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
     out.append(("clamp", prism(body, z, z + t, (center[:2], u))))
     bx, by = center[0] + (L / 2 - a) * u[0], center[1] + (L / 2 - a) * u[1]
     af, nut = F.ISO4032_NUT.get(int(d), (1.5 * d, 0.9 * d))

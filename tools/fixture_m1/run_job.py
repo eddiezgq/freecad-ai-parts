@@ -374,6 +374,7 @@ def to_dict(res: R.Result, text: str) -> dict:
                                                  "solids": [[list(b.lo), list(b.hi)] for b in p.solid()]}
                                                 for p in c.parts],
                                       "press": list(c.press) if c.press else None,
+                                      **({"nose_shift_mm": c.nose_shift_mm} if c.press and c.parts[-1].elem.nose is not None else {}),
                                       "press_dir": list(c.press_dir) if c.press else None,
                                       "contact": list(c.contact) if c.contact else None}
                                      for c in a.columns],
