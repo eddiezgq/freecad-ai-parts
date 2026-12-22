@@ -378,15 +378,15 @@ def polygons(mask: np.ndarray, g: Grid, eps: float | None = None) -> list[np.nda
     return out
 
 
-# 墙边余量准到 ±tol（ADR-0291）：刀位图本身多留 √2·h；刀心最远走到刀尖能到的格子的格心（区域膨胀 R − h/2，原来 R − h），
-# Adaptive2d 公差不超过 h/2（它会让刀心越出区域约一个公差；收 h/4、公差 0.1 时曲面上自查报过切 0.005 ~ 0.009 mm），
-# 区域多边形化简偏差 h/8（原来 h/2）。最坏多留 √2·h + h + h/8 ≈ 2.54 h，格子取 h = tol / 2.55 不超过 tol。
+# 墙边余量准到 ±tol（ADR-0291）：刀位图本身多留 √2·h；区域照旧膨胀 R − h（刀心离刀尖能到的格子边 h，Adaptive2d 偶尔越出区域一点，
+# 收 h/2 时曲面上自查报过切 0.007 mm）；区域多边形化简偏差 h/8（原来 h/2）；Adaptive2d 公差照旧 0.1（改小到 h/2 时同一输入刀路每次不同，
+# 0.1 时坑形件连算 4 次逐点相同），它贴边时多留约 0.03。格子 h = tol / 3.6：√2·h + 1.5 h + h/8 ≈ 0.84 tol，留 0.16 tol 给 Adaptive2d。
 # 原来 h = tol/√2：方腔墙边实留 0.675（余量 0.3 + tol 0.2 多 0.175），残料开粗参考刀按“到余量”算、和实际差这一条。
-# 细格子是原来的 3.25 倍格数：超过 FINE_MAX_CELLS 的大件照旧用原来的格子（内存、用时不涨），程序里注明墙边可能多留多少
-GRID_DIV = 2.55
-REGION_MARGIN = 0.5           # × h（细格子）
+# 细格子是原来的 6.5 倍格数：超过 FINE_MAX_CELLS 的大件照旧用原来的格子（内存、用时不涨），程序里注明墙边可能多留多少
+GRID_DIV = 3.6
+REGION_MARGIN = 1.0           # × h（细格子）
 REGION_EPS = 0.125            # × h（细格子）
-FINE_MAX_CELLS = 3_000_000
+FINE_MAX_CELLS = 5_000_000
 COARSE_DIV = math.sqrt(2.0)   # 原来的格子 h = tol/√2、区域收 h、化简 h/2、Adaptive2d 公差 0.1
 
 
@@ -406,12 +406,12 @@ def coarse_extra(g: Grid) -> float:
 
 
 def adaptive_tol(g: Grid, fine: bool = True) -> float:
-    """Adaptive2d 的公差（ADR-0291）：细格子不超过 h/2；原来的格子 0.1"""
-    return min(0.1, 0.5 * g.h) if fine else 0.1
+    """Adaptive2d 的公差（ADR-0291）：照旧 0.1（改小后同一输入刀路每次不同）"""
+    return 0.1
 
 
 def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool, fine: bool = True) -> list[np.ndarray]:
-    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h/2（原来的格子 R − h），细分层照旧 R − 2h（ADR-0262）"""
+    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h，细分层照旧 R − 2h（ADR-0262）"""
     if not main:
         return polygons(dilate(reach, g, R - 2 * g.h), g, eps=(REGION_EPS * g.h if fine else None))
     return polygons(dilate(reach, g, R - (REGION_MARGIN * g.h if fine else g.h)), g, eps=(REGION_EPS * g.h if fine else None))
@@ -641,7 +641,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
-    stock_poly 是这一层有料的地方。格子大小 h = tol / 2.55：格子、区域化简带来的多留料不超过 tol（ADR-0291；格数超过 FINE_MAX_CELLS 的大件
+    stock_poly 是这一层有料的地方。格子大小 h = tol / 3.6：格子、区域化简带来的多留料不超过 tol（ADR-0291；格数超过 FINE_MAX_CELLS 的大件
     照旧 h = tol/√2，墙边最多多留 coarse_extra）。
     stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
     同残料开粗（rest_ops 照样再从上面减）。
