@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "fd893e8c80eb4a1a27e3422c8a77dacd3e575431d4fcf6854f3999defefab77c",
+  "response": {
+    "id": "msg_011CiFnLKBzKCF6hcdZDqenf",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:hydraulic_pull_clamp"
+      ],
+      "reasons": [
+        "缺口涉及的元件是液压拉缸，要补的是拉紧 F651、F664 的夹紧力，而且要带出处。选项表里的现有目录系列都是压板、定位销、支承钉、侧压器、挡块，没有一个是液压拉缸，所以补这些系列的规格解决不了问题。",
+        "自研元件族也没有液压拉缸。它们是挡块、侧压器、压板、V 形块、支承块，按公式生成的零件给不出有出处的额定拉力。",
+        "只有“目录里另找系列（液压拉缸）”对口。需要人去查已核条款的厂商目录，找到标有额定拉力的液压拉缸系列，再补上夹紧力和出处。"
+      ],
+      "what_to_add": "找带额定拉力（夹紧力）参数的液压拉缸目录系列。这个系列要能直接装到孔系底板上，参数标得全。要能查到拉紧 F651 和拉紧 F664 这两个型号各自的夹紧力，并记下目录出处。"
+    }
+  }
+}

@@ -145,13 +145,6 @@
    "used_pieces": 4
   },
   {
-   "family": "圆柱定位销",
-   "kind": "locating_pin_round",
-   "catalog_models": 17,
-   "designed_in_corpus": 2,
-   "used_pieces": 2
-  },
-  {
    "family": "V 形块",
    "kind": "v_block",
    "catalog_models": 0,
@@ -163,6 +156,13 @@
    "kind": "hydraulic_pull_clamp",
    "catalog_models": 0,
    "designed_in_corpus": 1,
+   "used_pieces": 2
+  },
+  {
+   "family": "圆柱定位销",
+   "kind": "locating_pin_round",
+   "catalog_models": 17,
+   "designed_in_corpus": 2,
    "used_pieces": 2
   },
   {
@@ -202,6 +202,17 @@
      },
      {
       "vendor": "norelem",
+      "series": "04522",
+      "page": 541,
+      "element_kind": "wedge_clamp",
+      "name_zh": "楔形夹紧件",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "向两边同时推，成排装夹用，有 M12"
+     },
+     {
+      "vendor": "norelem",
       "series": "04524",
       "page": 543,
       "element_kind": "wedge_clamp",
@@ -237,6 +248,19 @@
      },
      {
       "vendor": "norelem",
+      "series": "04485",
+      "page": 531,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，带支承钉",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [
+       "press_face_height"
+      ],
+      "note_zh": "一个长圆孔，大规格过 M12、M16 螺钉；带可调支承；推压面下沿没标"
+     },
+     {
+      "vendor": "norelem",
       "series": "04509",
       "page": 534,
       "element_kind": "side_clamp",
@@ -247,19 +271,6 @@
        "tightening_torque"
       ],
       "note_zh": "带长槽和定心套，大规格可用 M16 螺钉装；推压面高；拧紧力矩没标"
-     },
-     {
-      "vendor": "norelem",
-      "series": "04522",
-      "page": 541,
-      "element_kind": "wedge_clamp",
-      "name_zh": "楔形夹紧件",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "release_position"
-      ],
-      "note_zh": "向两边同时推，成排装夹用，有 M12"
      },
      {
       "vendor": "norelem",
@@ -297,8 +308,7 @@
       "mounting": "thread_hole",
       "missing": [
        "press_face_height",
-       "press_face_width",
-       "release_position"
+       "press_face_width"
       ],
       "note_zh": "库里已录 M12、M16 四件，推压面没标，侧推用不上"
      },
@@ -312,8 +322,7 @@
       "mounting": "thread_hole",
       "missing": [
        "press_face_height",
-       "press_face_width",
-       "release_position"
+       "press_face_width"
       ],
       "note_zh": "推压面同 04460，多一个支承座"
      },
@@ -326,11 +335,12 @@
       "in_library": 0,
       "mounting": "thread_hole",
       "missing": [
+       "press_face_height",
        "press_face_width",
        "stroke",
        "release_position"
       ],
-      "note_zh": "两个长槽中心距 50；推力压头另配，行程没标"
+      "note_zh": "两个长槽中心距 50；推力压头另配，压头尺寸、行程没标"
      },
      {
       "vendor": "norelem",
@@ -353,19 +363,6 @@
       "mounting": "needs_adapter",
       "missing": [],
       "note_zh": "两孔间距不是 50，要转接板"
-     },
-     {
-      "vendor": "norelem",
-      "series": "04485",
-      "page": 531,
-      "element_kind": "side_clamp",
-      "name_zh": "侧压器，带支承钉",
-      "in_library": 0,
-      "mounting": "needs_adapter",
-      "missing": [
-       "press_face_height"
-      ],
-      "note_zh": "带可调支承；推压面下沿没标"
      },
      {
       "vendor": "norelem",
@@ -427,10 +424,22 @@
       "name_zh": "重型侧压器",
       "in_library": 0,
       "mounting": "t_slot",
+      "missing": [],
+      "note_zh": "重型，U 形开口按 T 形槽螺栓标的"
+     },
+     {
+      "vendor": "norelem",
+      "series": "04520",
+      "page": 539,
+      "element_kind": "side_clamp",
+      "name_zh": "侧压器，手柄",
+      "in_library": 0,
+      "mounting": "t_slot",
       "missing": [
+       "press_face_height",
        "tightening_torque"
       ],
-      "note_zh": "重型，U 形开口按 T 形槽螺栓标的"
+      "note_zh": "手柄快夹，按 T 形槽标；推压面下沿没标"
      },
      {
       "vendor": "norelem",
@@ -446,21 +455,6 @@
        "release_position"
       ],
       "note_zh": "装机床 T 形槽"
-     },
-     {
-      "vendor": "norelem",
-      "series": "04520",
-      "page": 539,
-      "element_kind": "side_clamp",
-      "name_zh": "侧压器，手柄",
-      "in_library": 0,
-      "mounting": "t_slot",
-      "missing": [
-       "press_face_height",
-       "press_face_width",
-       "tightening_torque"
-      ],
-      "note_zh": "手柄快夹，按 T 形槽标；推压面下沿没标"
      },
      {
       "vendor": "norelem",
@@ -764,6 +758,17 @@
      },
      {
       "vendor": "norelem",
+      "series": "02190",
+      "page": 147,
+      "element_kind": "adjustable_support",
+      "name_zh": "带锁紧螺母的千斤顶",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "小规格底脚一个开口，过 M12、M16 螺钉；大规格两个开口间距不是 50"
+     },
+     {
+      "vendor": "norelem",
       "series": "02333",
       "page": 152,
       "element_kind": "adjustable_support",
@@ -783,6 +788,17 @@
       "mounting": "thread_hole",
       "missing": [],
       "note_zh": "弹簧顶起后锁紧，底部螺钉有 M12、M16，适合做辅助支承"
+     },
+     {
+      "vendor": "norelem",
+      "series": "02340",
+      "page": 155,
+      "element_kind": "adjustable_support",
+      "name_zh": "支承元件",
+      "in_library": 0,
+      "mounting": "thread_hole",
+      "missing": [],
+      "note_zh": "凸轮顶起后锁紧，底部 M12 螺钉可直接装，或用两个 M6 孔"
      },
      {
       "vendor": "norelem",
@@ -898,17 +914,6 @@
      },
      {
       "vendor": "norelem",
-      "series": "02340",
-      "page": 155,
-      "element_kind": "adjustable_support",
-      "name_zh": "支承元件",
-      "in_library": 0,
-      "mounting": "needs_adapter",
-      "missing": [],
-      "note_zh": "凸轮顶起后锁紧，两个 M6 孔或 T 形槽"
-     },
-     {
-      "vendor": "norelem",
       "series": "02350",
       "page": 156,
       "element_kind": "adjustable_support",
@@ -976,17 +981,6 @@
        "load_capacity"
       ],
       "note_zh": "阶梯垫块，高度按齿一格一格变，没有固定孔"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02190",
-      "page": 147,
-      "element_kind": "adjustable_support",
-      "name_zh": "带锁紧螺母的千斤顶",
-      "in_library": 0,
-      "mounting": "t_slot",
-      "missing": [],
-      "note_zh": "底脚开口按 T 形槽螺栓"
      }
     ],
     "not_checked": [
