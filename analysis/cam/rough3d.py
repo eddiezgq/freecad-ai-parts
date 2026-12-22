@@ -650,7 +650,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     ignore = axial if ignore is None else ignore
     tri = np.asarray(tri, float)
     R = float(spec["d"]) / 2
-    h, fine = grid_h(tol, stock_lo, stock_hi, R, radial)
+    h, fine_grid = grid_h(tol, stock_lo, stock_hi, R, radial)
     g = Grid.cover(stock_lo, stock_hi, h, pad=2 * R + radial + 3 * h)
     top = top_map(tri, g)
     cl = cutter_map(top, g, spec, radial, axial, tol=tol)
@@ -717,10 +717,10 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
             sp = open_holes(have)                           # 从每个洞开一条缝通到外面，洞就成了“已铣空”的地方（ADR-0262）
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
         out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],
-                    "region": region_polys(ctr, g, R, info["main"], fine), "stock_poly": polygons(sp, g), "fine": fine})
+                    "region": region_polys(ctr, g, R, info["main"], fine_grid), "stock_poly": polygons(sp, g), "fine": fine_grid})
     if order == "area":
         out = area_order(out, g, R)
-    return {"grid": g, "cl": cl, "levels": out, "blocked": blocked, "fine": fine}
+    return {"grid": g, "cl": cl, "levels": out, "blocked": blocked, "fine": fine_grid}
 
 
 # ---------------------------------------------------------------- 6 每层 Adaptive2d 结果 → 动作表
