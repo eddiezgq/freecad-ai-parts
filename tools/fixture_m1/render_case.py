@@ -172,7 +172,7 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
     out = []
     flat = [(b0, b1) for b0, b1 in boxes if abs(b0[2] - z) < 0.01 and abs(b1[2] - z - t) < 0.01]      # 板体、鼻端窄条的包络
     if len(flat) == 2:                                    # 收窄的（ADR-0260 S10）：窄条照拼装给的位置画，板体从收窄处到后端
-        nose = min(flat, key=lambda b: (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]))
+        nose = max(flat, key=lambda b: ((b[0][0] + b[1][0]) / 2 - center[0]) * u[0] + ((b[0][1] + b[1][1]) / 2 - center[1]) * u[1])   # 最靠前的那块
         loc = lambda p: ((p[0] - center[0]) * u[0] + (p[1] - center[1]) * u[1], -(p[0] - center[0]) * u[1] + (p[1] - center[1]) * u[0])
         (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
         xr, yl, yh = min(x0, x1), min(y0, y1), max(y0, y1)
