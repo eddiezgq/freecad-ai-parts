@@ -1,0 +1,22 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "b728f0c403028f49651df7c6d213e7c7c778e6d92bc4a2e0715e75cc6f1c2d0b",
+  "response": {
+    "id": "a3218409-8274-4b91-99c5-b8239705936a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "family:riser_block_grid",
+        "index:02150"
+      ],
+      "reasons": [
+        "缺口是刚性高度叠不上去（现有能叠的高度档只有 10、15 / 15、20），要的不是压板、销、挡块类的系列，表里只有自研族 riser_block_grid 是支承块/等高垫块，按族公式生成正好能把 10 mm 和 15 mm 两段刚性高度补齐，叠高和顶面覆盖都能按缺口里的高度档对上。",
+        "目录里能直接拧进孔系底板的现成支承，index:02150（带锁紧螺母的可调支承）参数标得全、有 M12/M16，可优先选用：旋进孔系底板后微调到达支承点，可较少对刚性高度的依赖；其它 index 系列不是缺承载、可调高度范围，就是需要转接或压入，不如它合适。"
+      ],
+      "what_to_add": "两类都要补：一是 riser_block_grid 族生成的支承块/等高垫块规格，覆盖能叠出 10 mm 和 15 mm 两段的刚性高度档（叠成一叠后顶面要盖住支承点）；二是在库中补录 index:02150 带锁紧螺母的可调支承的现有 M12、M16 规格，用于顶面落不到支承点时微调找正。压板、定位销、挡块等系列不动。"
+    }
+  }
+}
