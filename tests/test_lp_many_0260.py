@@ -36,6 +36,15 @@ def test_tie_break_slack_is_not_an_error():
         assert simplex(t, [2, 3], [1.0, 0.1, 0.0, 0.0], 4) == "optimal"
 
 
+def test_tie_slack_carries_from_phase_one_to_phase_two():
+    """第一阶段平手留下的负右端项，第二阶段照样认得（审查意见）；三个入口都是"""
+    from engine.workholding import lp
+    for k in (50.0, 5000.0):
+        args = [0.0, 0.0, 0.0, 1.0], [[1.0, 0.0, 1.0, 0.0], [1.0, 1.0 / k, 0.0, 1.0 / k]], [1.0 + 9e-10, 1.0]
+        for r in (lp._maximize_np(*args), lp._maximize_py(*args), lp.maximize_many([args[0]], *args[1:])[0]):
+            assert r.status == "optimal" and abs(r.value - k) < 1e-4 * k
+
+
 def test_really_negative_rhs_still_raises():
     import pytest
 

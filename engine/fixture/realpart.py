@@ -921,9 +921,9 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         st.findings = [Finding(WARN, f.message + fixed) if f.status == FAIL and "夹紧部位" in f.message
                        else f for f in st.findings]
     if job.side_push_too and zones and res.assembly.status == "ok" and pitch is not None:
-        def push_points(k, located, hs_plate):           # 第 k 个侧面基准的对面，在离底板 hs_plate 这些高度上取侧压点
+        def push_points(k, located, hs_plate, width):    # 第 k 个侧面基准的对面，在离底板 hs_plate 这些高度上取侧压点
             return _push_rows(tdatum[k], [p.point for p in tpts if p.face == tdatum[k].id], tfaces, located,
-                              A.plate_info(plate_c), hs_plate, job.clamp_margin_mm or 0.0, geom.cover_mm)
+                              A.plate_info(plate_c), hs_plate, job.clamp_margin_mm or 0.0, geom.cover_mm, width)
         plate_c = next(p for p in plates if p["id"] == res.assembly.plate)
         a_push, made_push, carry_push, said = G.push_too(plate_c, prob, res.assembly, candidates or {}, range(1, len(tdatum)), push_points,
                                                          lambda k: _dir(tuple(-x for x in tdatum[k].normal)))
@@ -1121,14 +1121,15 @@ def _side_clamps(tdatum: Sequence[Face], tpts, tfaces: Sequence[Face], ext, marg
 
 
 def _push_rows(f: Face, locs: Sequence[tuple], tfaces: Sequence[Face], a: A.Assembly, pl, heights: Sequence[tuple[float, float]],
-               margin: float, cover: float) -> tuple[list[A.LocPoint], str]:
+               margin: float, cover: float, width: float = 0.0) -> tuple[list[A.LocPoint], str]:
     """上压之外再侧推的候选点（ADR-0260 S5 第十六步）：侧面基准 f 的对面、不加工的平面上，高度在 heights（离底板顶面）里、
     落在底板孔排线上、离边不小于余量的点；越靠外的面越先、同一面上离各定位点中心越近越先。每个方向只推一件，由调用处逐点试；
-    推力偏离定位点产生的力矩由 F3 按实际作用点算"""
+    推力偏离定位点产生的力矩由 F3 按实际作用点算。
+    width 是推压面宽：点左右各半个推压面宽都要落在这块面上（钳口中间可能有让位缺口，04515 就是，窄面、窄筋只顶在缺口里压不住）"""
     d = f.normal
     ax = max(range(3), key=lambda k: abs(d[k]))
     if ax == 2 or not locs:
-        return [], "侧面基准不是竖直面"
+        return [], "侧面基准不是竖直面" if ax == 2 else "这个基准上没有定位点"
     h = 1 - ax
     rot, tx, ty, tz = a.pose
     e = [0.0, 0.0, 0.0]
@@ -1151,13 +1152,17 @@ def _push_rows(f: Face, locs: Sequence[tuple], tfaces: Sequence[Face], a: A.Asse
             ok = []
             for z in zs:                                 # 同一排孔只取一个高度：能用的高度里正中的
                 q[2] = z
-                if _inside_face(g, q) and _room(g, q) >= margin - 1e-9 and _tip_clear(q, d, tfaces, cover):
+                ends = [[*q], [*q]]
+                ends[0][h] -= width / 2
+                ends[1][h] += width / 2
+                if (_inside_face(g, q) and _room(g, q) >= margin - 1e-9 and _tip_clear(q, d, tfaces, cover)
+                        and all(_inside_face(g, e_) for e_ in ends)):
                     ok.append(z)
             if ok:
                 q[2] = ok[len(ok) // 2]
                 out.append((round(far + g.origin[ax] * d[ax], 3), abs(q[h] - mid), tuple(round(v, 6) + 0.0 for v in q)))
     if not out:
-        return [], ("对面离底板 " + "、".join(f"{lo:g}–{hi:g}" for lo, hi in heights) + f" mm 高、落在孔排线上、离边 ≥ {margin:g} mm 的点一个也没有")
+        return [], ("对面离底板 " + "、".join(f"{lo:g}–{hi:g}" for lo, hi in heights) + f" mm 高、落在孔排线上、离边 ≥ {margin:g} mm、放得下整个推压面（宽 {width:g} mm）的点一个也没有")
     return [A.LocPoint(f"P-{f.id}", q, tuple(float(x) for x in d), 0.0) for _, _, q in sorted(out)], ""
 
 

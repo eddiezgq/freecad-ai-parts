@@ -404,7 +404,7 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
         "height_mm": _design(t + Hc, fid, "R5"),
         "push_face_height_range_mm": _design([t + hlo, t + hhi], fid, "R5"),
         **{k: _copied(catalog, k) for k in ("push_face_width_mm", "push_reach_range_mm", "push_open_reach_mm",
-                                             "clamping_force_n")},
+                                             "clamping_force_n", *(("max_tightening_torque_nm",) if "max_tightening_torque_nm" in catalog["params"] else ()))},
     }
     key = json.dumps({"catalog": catalog["id"], **{k: v["value"] for k, v in sorted(params.items())},
                       "checks": [[x.id, x.status, x.text] for x in cks]},   # 人给的校核输入不同、说明不同，就是另一件

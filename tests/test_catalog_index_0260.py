@@ -34,7 +34,8 @@ def test_unregistered_source_is_refused(monkeypatch):
 def test_gap_lookup():
     c = CI.for_gap("侧推件不能用")["candidates"]
     by = {x["series"]: x for x in c}
-    assert by["04515"]["mounting"] == "thread_hole" and by["04515"]["missing"] == [] and not by["04515"]["in_library"]
+    assert by["04515"]["mounting"] == "thread_hole" and by["04515"]["missing"] == [] and by["04515"]["in_library"] == 1
+    assert by["04524"]["missing"] == [] and not by["04524"]["in_library"]
     assert by["04460"]["in_library"] and "press_face_height" in by["04460"]["missing"]
     assert [x["mounting"] for x in c] == sorted((x["mounting"] for x in c), key=CI.ORDER.index)
     sup = CI.for_gap("支承高度叠不出来")
@@ -54,8 +55,8 @@ def test_supply_options_from_index():
            "catalog": CI.for_gap("侧推件不能用")}
     opts = S.for_gap(gap, S.options())
     ids = [o["id"] for o in opts]
-    assert "index:04515" in ids and "index:04460" not in ids and len(ids) == len(set(ids))      # 库里已录的走 catalog:，不重复
-    ok = {"choices": ["index:04515"], "reasons": ["r"], "what_to_add": "录 04515 的 M12 规格"}
+    assert "index:04524" in ids and "index:04460" not in ids and "index:04515" not in ids and "catalog:04515" in ids and len(ids) == len(set(ids))      # 库里已录的走 catalog:，不重复
+    ok = {"choices": ["index:04524"], "reasons": ["r"], "what_to_add": "录 04524 的 M12 规格"}
     assert S.verify(ok, gap, opts) == []
-    assert "没有的数" in S.verify(ok | {"what_to_add": "录 04515-121"}, gap, opts)[0]                       # 选项里没有的规格号照退
+    assert "没有的数" in S.verify(ok | {"what_to_add": "录 04524-1112"}, gap, opts)[0]                       # 选项里没有的规格号照退
     assert all(o["kind"] in S.GAP_KINDS["侧推件不能用"] for o in opts if o["id"].startswith("index:"))
