@@ -538,6 +538,13 @@ def _with_bolts_and_sections():
                                  "verdict": "unknown", "text": "x"}}]
     st["probes"] = [{"id": "mid", "kind": "section", "centroid_mm": [50.0, 5.0, 5.0], "area_mm2": 100.0,
                      "force_n": [0.0, 0.0, -100.0], "moment_nmm": [0.0, 5000.0, 0.0], "nodes": 30}]
+    r["data"]["geometry"] = {                              # 细则-F12 PR ②：几何体检（数是造的）
+        "tolerance_mm": 0.000102, "prepared": ["零件 asm 的 STEP 有 2 块实体，按几何准备拆成 b1、b2"], "unconnected": [],
+        "bodies": {"b1": {"id": "b1", "mesh_size_mm": 2.5, "counts": {"solids": 1, "narrow_faces": 2, "short_edges": 0}}},
+        "between": {"candidates": [{"a": {"body": "b1", "faces": [6]}, "b": {"body": "b2", "faces": [5]}, "kind": "plane",
+                                    "distance_mm": 0.0, "connected": True}],
+                    "gaps": [{"a": {"body": "b1", "faces": [4]}, "b": {"body": "b2", "faces": [3]}, "kind": "cylinder",
+                              "distance_mm": 0.05, "connected": False}], "overlaps": []}}
     return s, r
 
 
@@ -556,6 +563,7 @@ def test_report_bolts_and_section_probes(tmp_path, lang):
         assert "疲劳" in t and "正负交替（对称循环）" in t and "4.6e+7" in t
         assert "按面温度插值" in t and "3.21（87.5 ℃ 处，355 MPa）" in t and "无应力（参考）温度 20 ℃" in t
         assert "1.604e+4" in t and "1.104e+4" in t and "—（绑定）" in t and "截面合力探针" in t and "(0, 5000, 0)" in t
+        assert "布尔容差" in t and "贴合（平面）" in t and "缝隙" in t and "没连" in t and "按几何准备拆成" in t
     else:
         assert "bolt" in t.lower() and "section force probe" in t.lower()
     ledger = json.loads(got["ledger"].read_text(encoding="utf-8"))

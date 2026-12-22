@@ -1312,23 +1312,67 @@ def mill_ream(holes, f, safe=5.0, clear=2.0):
                  for x, y, ze, zb in holes]
 
 
-def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0):
+def mill_fine_bore(holes, f, retract="orient", shift=0.1, safe=5.0, clear=2.0, dwell=0.0):
     """精镗孔（ADR-0288）：holes [(x, y, 孔口 z, 镗到 z)]。退刀 retract：feed 进给退出（G85）、stop 主轴停后快退（G86）、
-    orient 主轴定向、刀尖偏移 shift 后快退（G76，不划伤孔壁）"""
+    orient 主轴定向、刀尖偏移 shift 后快退（G76，不划伤孔壁）。dwell 孔底暂停秒数，只配进给退出（G89，ADR-0289）"""
     if retract not in ("feed", "stop", "orient"):
         raise CamError(f"精镗退刀方式 {retract} 不认识（feed / stop / orient）")
     if retract == "orient" and not shift > 0:
         raise CamError("精镗主轴定向退刀（G76）要写刀尖偏移量（大于 0）")
+    dwell = float(dwell or 0.0)
+    if dwell < 0:
+        raise CamError(f"精镗孔底暂停 {dwell:g} s 不能是负数")
+    if dwell > 0 and retract != "feed":
+        raise CamError("精镗孔底暂停只配进给退出（G89）：主轴停 / 定向退刀不暂停（ADR-0289）")
     holes = order_holes(holes)
     cyc = {"feed": "ream", "stop": "bore_stop", "orient": "bore_orient"}[retract]
-    mv = [{"t": "comment", "text": f"精镗孔（{REAM_RETRACT[retract]}）"}]
+    mv = [{"t": "comment", "text": f"精镗孔（{'G89' if dwell > 0 else REAM_RETRACT[retract]}）"}]
     out = []
     for x, y, ze, zb in holes:
         m = {"t": "drill", "x": x, "y": y, "z": zb, "r": ze + clear, "q": 0.0, "f": f, "safe": safe, "cycle": cyc}
         if retract == "orient":
             m["shift"] = float(shift)
+        if dwell > 0:
+            m["dwell_s"] = dwell
         out.append(m)
     return mv + out
+
+
+BACK_BORE_CLEAR = 0.2        # 背镗穿孔：偏移后刀刃、刀杆离通孔壁至少留的间隙 mm（ADR-0293）
+
+
+def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0, dwell=0.0):
+    """背镗（ADR-0293，FANUC G87 / 海德汉 204）：holes [(x, y, 上表面 z, 底面 z)]；d 沉孔直径（= 镗刀调好的直径），thru_d 通孔直径，
+    depth 沉孔深（从底面往上量），offset 镗杆偏心距（偏移量 Q / Q251），edge 刀刃高度（刀杆底到主切削刃 Q252），dwell 沉孔顶暂停 s。
+    刀尖最低 r = 底面 − edge − clear，刀尖最高 z = 底面 + depth − edge"""
+    d, thru_d, depth, dwell = float(d), float(thru_d), float(depth), float(dwell or 0.0)
+    if offset is None or edge is None:
+        raise CamError("背镗要在工序里填镗杆偏心距和刀刃高度（刀具样本上有），没填不算（ADR-0293）")
+    e, edge = float(offset), float(edge)
+    if not (e > 0 and edge > 0):
+        raise CamError(f"背镗的镗杆偏心距（{e:g}）、刀刃高度（{edge:g}）都要大于 0")
+    if dwell < 0:
+        raise CamError(f"背镗沉孔顶暂停 {dwell:g} s 不能是负数")
+    if not d > thru_d > 0:
+        raise CamError(f"背镗的沉孔直径（{d:g}）要比通孔（{thru_d:g}）大")
+    if not depth > 0:
+        raise CamError(f"背镗沉孔深（{depth:g}）要大于 0")
+    rh = thru_d / 2
+    reach = d / 2 - e
+    if reach > rh - BACK_BORE_CLEAR or e > rh - BACK_BORE_CLEAR:
+        raise CamError(f"背镗穿孔过不去：偏移 {e:g} 后刀刃离孔轴 {reach:g} mm、刀杆偏 {e:g} mm，通孔半径 {rh:g} mm，"
+                       f"两样都要比通孔半径小 {BACK_BORE_CLEAR:g} mm 以上（换偏心距合适的镗杆，ADR-0293）")
+    holes = order_holes(holes)
+    out = [{"t": "comment", "text": f"背镗 Ø{d:g} 深 {depth:g}（G87）"}]
+    for x, y, zt, zb in holes:
+        if depth >= zt - zb - 1e-9:
+            raise CamError(f"背镗沉孔深（{depth:g}）要比材料厚度（{zt - zb:g}）小")
+        m = {"t": "drill", "x": x, "y": y, "z": zb + depth - edge, "r": zb - edge - clear, "q": 0.0, "f": f, "safe": safe,
+             "cycle": "back_bore", "shift": e, "top": zt, "bottom": zb, "depth": depth, "edge": edge}
+        if dwell > 0:
+            m["dwell_s"] = dwell
+        out.append(m)
+    return out
 
 
 def mill_tap(holes, pitch, safe=5.0):

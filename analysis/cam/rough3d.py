@@ -378,6 +378,46 @@ def polygons(mask: np.ndarray, g: Grid, eps: float | None = None) -> list[np.nda
     return out
 
 
+# 墙边余量准到 ±tol（ADR-0291）：刀位图本身多留 √2·h；区域照旧膨胀 R − h（刀心离刀尖能到的格子边 h，Adaptive2d 偶尔越出区域一点，
+# 收 h/2 时曲面上自查报过切 0.007 mm）；区域多边形化简偏差 h/8（原来 h/2）；Adaptive2d 公差照旧 0.1（改小到 h/2 时同一输入刀路每次不同，
+# 0.1 时坑形件连算 4 次逐点相同），它贴边时多留约 0.03。格子 h = tol / 3.6：√2·h + 1.5 h + h/8 ≈ 0.84 tol，留 0.16 tol 给 Adaptive2d。
+# 原来 h = tol/√2：方腔墙边实留 0.675（余量 0.3 + tol 0.2 多 0.175），残料开粗参考刀按“到余量”算、和实际差这一条。
+# 细格子是原来的 6.5 倍格数：超过 FINE_MAX_CELLS 的大件照旧用原来的格子（内存、用时不涨），程序里注明墙边可能多留多少
+GRID_DIV = 3.6
+REGION_MARGIN = 1.0           # × h（细格子）
+REGION_EPS = 0.125            # × h（细格子）
+FINE_MAX_CELLS = 5_000_000
+COARSE_DIV = math.sqrt(2.0)   # 原来的格子 h = tol/√2、区域收 h、化简 h/2、Adaptive2d 公差 0.1
+
+
+def grid_h(tol: float, lo, hi, R: float, radial: float) -> tuple[float, bool]:
+    """格子大小与是否细格子（ADR-0291）"""
+    h = tol / GRID_DIV
+    pad = 2 * R + radial + 3 * h
+    n = ((float(hi[0]) - float(lo[0]) + 2 * pad) / h) * ((float(hi[1]) - float(lo[1]) + 2 * pad) / h)
+    if n <= FINE_MAX_CELLS:
+        return h, True
+    return tol / COARSE_DIV, False
+
+
+def coarse_extra(g: Grid) -> float:
+    """原来格子的墙边最多多留：√2·h + 1.5 h + h/2（刀位图、区域收 h 加格边、化简）"""
+    return (math.sqrt(2.0) + 2.0) * g.h
+
+
+def adaptive_tol(g: Grid, fine: bool = True) -> float:
+    """Adaptive2d 的公差（ADR-0291）：照旧 0.1（改小后同一输入刀路每次不同）"""
+    return 0.1
+
+
+def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool, fine: bool = True, extra: float = 0.0) -> list[np.ndarray]:
+    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h，细分层照旧 R − 2h（ADR-0262）；
+    extra：再收这么多（这一层 Adaptive2d 越出区域、自查有过切时重算用，ADR-0291）"""
+    eps = REGION_EPS * g.h if fine else None
+    r = R - (2 * g.h if not main else (REGION_MARGIN * g.h if fine else g.h)) - extra
+    return polygons(dilate(reach, g, r), g, eps=eps)
+
+
 def signed_area(p: np.ndarray) -> float:
     x, y = p[:, 0], p[:, 1]
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
@@ -416,7 +456,7 @@ def stock_top_after(ops, g: Grid, top0: np.ndarray) -> np.ndarray:
                 else:
                     pts.append(q[None])
                 pos = q
-            elif mv.get("t") == "drill":
+            elif mv.get("t") == "drill" and mv.get("cycle") != "back_bore":   # 背镗去的是底面的料，从上往下看不到（ADR-0293）
                 pts.append(np.array([[mv["x"], mv["y"], mv["z"]]], float))
         if not pts:
             continue
@@ -479,9 +519,12 @@ def rest_mask(stock_top: np.ndarray, cl: np.ndarray, z: float, ignore: float) ->
 
 def dilate(mask: np.ndarray, g: Grid, r: float) -> np.ndarray:
     """格子并集按半径 r 膨胀（格心距离）"""
-    if r <= 0:
+    if r <= 0 or not mask.any():
         return mask.copy()
-    return _disc_max(np.where(mask, 1.0, -np.inf), r / g.h) > 0
+    from scipy.ndimage import distance_transform_edt
+
+    # 到最近一个格子的格心距离（欧氏距离变换，与原来逐行滑动最大同一判据，快几十倍；ADR-0291 格子变细后这里是大头）
+    return distance_transform_edt(~mask) <= r / g.h + 1e-9
 
 
 BOUNDARY_MODES = ("none", "box", "silhouette", "curves")
@@ -588,7 +631,7 @@ def area_order(levels: list[dict], g: Grid, R: float) -> list[dict]:
         if not reach.any():
             continue
         out.append({**L, "reach": reach, "to_cut": L["to_cut"] & blk, "block": blk,
-                    "region": polygons(dilate(reach, g, R - (g.h if L["main"] else 2 * g.h)), g)})
+                    "region": region_polys(reach, g, R, L["main"], L.get("fine", True))})
     return out
 
 
@@ -599,7 +642,8 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
-    stock_poly 是这一层有料的地方。格子大小 h = tol / √2：格子带来的多留料不超过 tol。
+    stock_poly 是这一层有料的地方。格子大小 h = tol / 3.6：格子、区域化简带来的多留料不超过 tol（ADR-0291；格数超过 FINE_MAX_CELLS 的大件
+    照旧 h = tol/√2，墙边最多多留 coarse_extra）。
     stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
     同残料开粗（rest_ops 照样再从上面减）。
     ref_tool：残料来源 = 参考刀（ADR-0266，刀具外形 spec）：料顶再与“参考刀同余量开粗到位”的料顶取小。"""
@@ -607,7 +651,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     ignore = axial if ignore is None else ignore
     tri = np.asarray(tri, float)
     R = float(spec["d"]) / 2
-    h = tol / math.sqrt(2.0)
+    h, fine_grid = grid_h(tol, stock_lo, stock_hi, R, radial)
     g = Grid.cover(stock_lo, stock_hi, h, pad=2 * R + radial + 3 * h)
     top = top_map(tri, g)
     cl = cutter_map(top, g, spec, radial, axial, tol=tol)
@@ -634,6 +678,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     in_stock = ((xs[:, None] >= stock_lo[0]) & (xs[:, None] <= stock_hi[0])
                 & (ys[None, :] >= stock_lo[1]) & (ys[None, :] <= stock_hi[1]))
     st = None
+    cl_link = cl
     if rest_ops or stock_top is not None or ref_tool:
         st = stock_top(g) if stock_top is not None else np.where(in_stock, float(stock_hi[2]), -np.inf)
         if rest_ops:
@@ -645,7 +690,11 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         # 这样上面各层就把它一层层铣掉；原来只看刀心下方，上面各层跳过，到下面一层侧刃一次刮 12 mm。刀径收一个 tol，墙上同样余量的一层不算
         # 再收 2√2·h（ADR-0266）：前面工序的料顶按“刀径收一格”算、刀位图按“刀径加 √2 格”算，两头都偏保守，墙上同样余量的一层
         # 会多出半毫米左右被当成残料，方腔残料开粗沿四面墙每层都走一圈（用时是小刀整件开粗的 95 %）
-        st = cutter_map(st, g, spec, -(tol + 2 * math.sqrt(2.0) * g.h), 0.0, tol=tol)
+        band = tol + 2 * math.sqrt(2.0) * g.h
+        st = cutter_map(st, g, spec, -band, 0.0, tol=tol)
+        # 墙上比本工序余量厚不到 band 的那层前面工序留下的料不铣（上一行），可它还在：已清区域里抬 lift 的连接要按
+        # “零件胖 band”判，靠墙的连接回安全高度，不然快移擦着这层料走（ADR-0291，碗形件整机仿真快移切进 0.5 mm）
+        cl_link = np.maximum(cutter_map(top, g, spec, radial + band, axial + band, tol=tol), cl)
     out = []
     swept: dict = {}                                       # 主层刀扫过的范围（细分层按它扣掉已铣到更低的地方）
     for kz, z in enumerate(zs):
@@ -674,10 +723,10 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
             sp = open_holes(have)                           # 从每个洞开一条缝通到外面，洞就成了“已铣空”的地方（ADR-0262）
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
         out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],
-                    "region": polygons(dilate(ctr, g, R - (g.h if info["main"] else 2 * g.h)), g), "stock_poly": polygons(sp, g)})
+                    "region": region_polys(ctr, g, R, info["main"], fine_grid), "stock_poly": polygons(sp, g), "fine": fine_grid})
     if order == "area":
         out = area_order(out, g, R)
-    return {"grid": g, "cl": cl, "levels": out, "blocked": blocked}
+    return {"grid": g, "cl": cl, "cl_link": cl_link, "levels": out, "blocked": blocked, "fine": fine_grid}
 
 
 # ---------------------------------------------------------------- 6 每层 Adaptive2d 结果 → 动作表

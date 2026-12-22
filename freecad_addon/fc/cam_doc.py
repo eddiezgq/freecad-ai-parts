@@ -63,6 +63,7 @@ def turn_features(shape) -> dict:
         ch = round(max(c[1] - c[0] for c in ends), 6)
         segs[0][1] = z0
         segs[-1][2] = z1
+    _snap_to_shoulders(shape, segs, z0, z1, cones, curved)
     grooves, keep = [], []
     for i, (d, za, zb) in enumerate(segs):
         w = zb - za
@@ -103,6 +104,37 @@ def turn_features(shape) -> dict:
         if za - zb > 1e-9:
             bore.append([round(max(da, db), 6), round(za - zb, 6)])
     return out
+
+
+def _snap_to_shoulders(shape, segs, z0, z1, cones, curved):
+    """段长量到台阶面（ADR-0292 ①）：台阶根部的圆角、外缘的倒角不属于哪一段，原来按圆柱面两端量，段量短了
+    （上轴 Ø10 → Ø12 台阶内 R0.5、外 C0.3：Ø12 段 10 读成 9.2）。相邻两段之间正好夹一个垂直于轴线的台阶平面时，两段都量到这个平面；
+    两端只隔着圆角 / 倒角（没有别的平面）时量到端面。中间是锥面过渡、没有台阶平面的不动（按截面轮廓车，ADR-0106 Q3a）。"""
+    planes = []
+    for f in shape.Faces:
+        if type(f.Surface).__name__ != "Plane":
+            continue
+        fb = f.BoundBox
+        if fb.ZMax - fb.ZMin > 1e-6 or not (fb.XMin < 0 < fb.XMax and fb.YMin < 0 < fb.YMax):
+            continue                                        # 只要绕轴线一整圈的台阶面 / 端面（铣出的小平面两端不算）
+        planes.append(fb.ZMin)
+    for i in range(len(segs) - 1):
+        za, zb = segs[i][2], segs[i + 1][1]
+        if zb - za <= 1e-9 or abs(segs[i][0] - segs[i + 1][0]) < 1e-9:
+            continue
+        hit = sorted({round(p, 9) for p in planes if za - 1e-6 <= p <= zb + 1e-6})
+        if len(hit) == 1:
+            segs[i][2] = segs[i + 1][1] = hit[0]
+    trans = [(c[0], c[1]) for c in cones] + [(f.BoundBox.ZMin, f.BoundBox.ZMax) for f in curved]
+
+    def only_trans(a, b):                               # (a, b) 之间只有圆角 / 倒角面、没有台阶平面
+        return (not any(a + 1e-6 < p < b - 1e-6 for p in planes)
+                and any(ta <= a + 1e-6 and tb >= b - 1e-6 or abs(ta - a) < 1e-6 or abs(tb - b) < 1e-6 for ta, tb in trans))
+
+    if segs[0][1] > z0 + 1e-6 and only_trans(z0, segs[0][1]):
+        segs[0][1] = z0
+    if segs[-1][2] < z1 - 1e-6 and only_trans(segs[-1][2], z1):
+        segs[-1][2] = z1
 
 
 def _face_grooves(shape, z1):
@@ -496,6 +528,10 @@ def mill_holes(shape) -> list[dict]:
                 h["tip"] = {"angle": round(2 * math.degrees(math.atan2(cn["r_top"] - cn["r_bot"], cn["z_top"] - cn["z_bot"])), 2)}
         if h["cbore"]:
             h["z_top"] = max(h["z_top"], zt + h["cbore"]["depth"])
+        back = [c for c in g["cyl"] if c[0] > d + 1e-6 and abs(c[2] - zb) < 1e-6]
+        if back and h["through"]:                  # 底面沉孔（背镗，ADR-0293）：比主孔大、顶在主孔底的圆柱面
+            bc = min(back)
+            h["bcbore"] = {"d": round(bc[0], 4), "depth": round(bc[2] - bc[1], 4), "z_under": bc[1]}
         m = next((v for k, v in TAP_DRILL.items() if abs(k - d) < 1e-3), None)
         if m:
             h["thread"] = {"d": float(m[0]), "pitch": m[1], "guess": True}
@@ -796,7 +832,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
               max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False,
-              spot: bool = True, ream: bool = True, fine_bore: bool = False) -> dict:
+              spot: bool = True, ream: bool = True, fine_bore: bool = False, back_bore: bool = False) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
@@ -819,7 +855,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if kind == "holes":
             feed = params["f"] * rpm
             spec = {"type": "drill", "tool": tool, "number": n, "rpm": round(rpm), "feed_mm_min": round(feed, 1), **extra}
-        elif kind in ("csink", "tap", "spot", "ream", "fine_bore"):
+        elif kind in ("csink", "tap", "spot", "ream", "fine_bore", "back_bore"):
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": 0.0 if kind == "tap" else round(params["f"] * rpm, 1), **extra}
         elif kind == "thread_mill":                # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径
@@ -858,7 +894,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         c = _cut(t, iso, "face")
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
-    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore) else []
+    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore or back_bore) else []
     hs_up = [h for h in hs_all if h["approach"] == "+Z"]
     drills = {round(float(t["diameter_mm"]), 4) for t in lib["tools"] if t["kind"] == "drill" and "diameter_mm" in t}
 
@@ -872,8 +908,17 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         pre = P.ream_predrill(dd, sorted(x for x in drills if x < dd - 1e-9))
         return (rt, tool_of("drill", pre)) if pre is not None else (rt, None)
 
-    def mouth(h):                               # 孔口（程序坐标）：钻头从这里进
-        return h["z_top"] - top
+    # 沉孔先铣（ADR-0292 ②）：原来钻孔、螺旋铣孔在前，沉孔排在最后——螺旋铣孔从沉孔底起刀，快移扎进还没铣的料
+    # （wenquest-cad 平缝机机壳 Ø32 沉孔 + Ø20 孔，整机仿真拦下）。铣沉孔是螺旋下刀、刀径 ≥ 沉孔一半，不用先有孔
+    hops = hole_ops(shape, lib) if holes else []
+    milled_cb = {(round(x, 4), round(y, 4)) for ho in hops if ho["kind"] == "cbore" and ho["tool"] is not None
+                 for x, y, *_ in ho["holes"]}
+
+    def cb_depth(h):                            # 沉孔已经先铣掉的深度（没铣的沉孔从顶面钻起）
+        return h["cbore"]["depth"] if h["cbore"] and (round(h["x"], 4), round(h["y"], 4)) in milled_cb else 0.0
+
+    def mouth(h):                               # 孔口（程序坐标）：钻头从这里进；沉孔先铣了从沉孔底起
+        return h["z_top"] - cb_depth(h) - top
 
     def ream_holes(grp):                        # 铰 / 镗到哪里：盲孔到圆柱段底，通孔多走 REAM_THROUGH 让导锥出孔（ADR-0288）
         return [(h["x"], h["y"], mouth(h), h["z_bottom"] - top - (REAM_THROUGH if h["through"] else 0.0)) for h in grp]
@@ -933,6 +978,15 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if not ends:
             raise CamDocError("刀具库里没有平底立铣刀，外轮廓铣不了")
         add("contour", "铣外轮廓", max(ends, key=lambda t: t["diameter_mm"]), {})
+    for ho in hops:                             # 铣沉孔：排在点钻、钻孔、螺旋铣孔前（ADR-0292 ②）
+        if ho["kind"] != "cbore":
+            continue
+        if ho["tool"] is None:
+            notes.append(ho["note"])
+            continue
+        add("cbore", ho["title"], ho["tool"], {"holes": ho["holes"], "d": ho["d"], "title": ho["title"]})
+        if ho["note"]:
+            card[-1]["reason"] = ho["note"]
     spots = [t for t in lib["tools"] if t["kind"] == "center_drill" and "diameter_mm" in t and "tip_angle_deg" in t]
     if spot and spots and hs_up:                # 点钻（ADR-0288）：要钻的孔（有同径钻头，或走铰孔路线有铰前钻头）先点出锥口定心
         st_ = max(spots, key=lambda t: float(t["diameter_mm"]))
@@ -993,8 +1047,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                         notes.append(f"孔 Ø{dd:g}：刀具库里没有这个直径的钻头，也没有刀径在 Ø{dd / 2:g} ~ Ø{dd:g} 之间的平底立铣刀，没编程")
                     continue
                 holes_h = []
-                for h in grp:                   # 孔口（有沉孔从沉孔底起）到孔底；通孔多铣 0.5 mm 铣透
-                    ze = h["z_top"] - (h["cbore"]["depth"] if h["cbore"] else 0.0) - top
+                for h in grp:                   # 孔口（沉孔先铣了从沉孔底起）到孔底；通孔多铣 0.5 mm 铣透
+                    ze = mouth(h)
                     zb = h["z_bottom"] - top - (0.5 if h["through"] else 0.0)
                     holes_h.append((h["x"], h["y"], ze, ze - zb))
                 add("helix", f"螺旋铣孔 Ø{dd:g}", em, {"holes": holes_h, "d": dd, "title": f"螺旋铣孔 Ø{dd:g}"})
@@ -1006,7 +1060,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             if own_drill and refused:           # 问渠按孔表直接钻（ADR-0209）：孔口最高处起 R 平面，钻尖到孔底；通孔多钻一个钻尖长
                 tip = float(t.get("tip_angle_deg") or 118.0)
                 ext = dd / 2 / math.tan(math.radians(tip / 2))
-                add("holes", f"钻孔 Ø{dd:g}", t, {"holes": [(h["x"], h["y"], h["z_top"] - top, h["z_bottom"] - top - (ext if h["through"] else 0.0))
+                add("holes", f"钻孔 Ø{dd:g}", t, {"holes": [(h["x"], h["y"], mouth(h), h["z_bottom"] - top - (ext if h["through"] else 0.0))
                                                            for h in refused], "d": dd})
             else:
                 for h in refused:
@@ -1028,6 +1082,20 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(f"孔 Ø{dd:g}：刀具库里没有调到这个直径的镗刀（kind = bore，diameter_mm = {dd:g}），没加精镗")
                 continue
             add("fine_bore", f"精镗孔 Ø{dd:g}", bt, {"holes": ream_holes(grp), "d": dd})
+    if back_bore:                               # 背镗（ADR-0293）：通孔底面的沉孔，镗刀 kind = bore、diameter_mm = 沉孔直径
+        grps: dict = {}
+        for h in hs_up:
+            if h["through"] and h.get("bcbore"):
+                b = h["bcbore"]
+                grps.setdefault((b["d"], h["d"], b["depth"]), []).append(h)
+        for (bd, td, dep), grp in sorted(grps.items()):
+            bt = tool_of("bore", bd)
+            if bt is None:
+                notes.append(f"底面沉孔 Ø{bd:g}：刀具库里没有调到这个直径的镗刀（kind = bore，diameter_mm = {bd:g}），没加背镗")
+                continue
+            add("back_bore", f"背镗 Ø{bd:g} 深 {dep:g}", bt,
+                {"holes": [(h["x"], h["y"], h["z_top"] - top, h["bcbore"]["z_under"] - top) for h in grp],
+                 "d": bd, "thru_d": td, "depth": dep})
     if (drill or holes) and other_holes_note:   # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
         for h in hs_all:
             if h["approach"] == "+Z":
@@ -1119,8 +1187,10 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     o["flat_deg"] = 0.1         # 平坦处（真平面）让给平坦区工序（同 cam_objects.FLAT_DEG）
         else:
             notes.append("平坦区精加工：刀具库里没有圆鼻刀，也没有平底刀")
-    if holes:                                   # 钻孔以后：铣沉孔 → 锪孔口 → 攻丝（ADR-0106 Q3b）
-        for ho in hole_ops(shape, lib):
+    if holes:                                   # 钻孔以后：锪孔口 → 攻丝（ADR-0106 Q3b）；沉孔已在钻孔前铣（ADR-0292 ②）
+        for ho in hops:
+            if ho["kind"] == "cbore":
+                continue
             if ho["kind"] == "tap" and not taps:     # 螺纹孔是推测的：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”
                 notes.append(ho["guess"] + "；" + "要攻丝就在“新建工序”里加“攻丝”")
                 continue

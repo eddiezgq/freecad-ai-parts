@@ -45,6 +45,7 @@ D1, A2, A3 = 162.5, 425.0, 392.2
 UPPER, FORE, BASE = (90.0, 4.0), (70.0, 3.0), (130.0, 6.0)        # 设计取值：外径、壁厚
 WALL, PLATE, DISC = 6.0, 6.0, 10.0
 HUB_WALL, HUB_CAP = 6.0, True                                          # 法兰毂壁厚、远端是否封板（第二版改，见 ADR-0094 施工记录）
+CLEAR = 2.0                                                              # 底座立柱避让大臂法兰毂的间隙（设计取值）
 BASE_CFG = {"safety_factor": 1.2, "supply": {"current_type": "ac", "voltage_v": 200, "phases": 3},
             "fieldbus_protocol": "ethercat", "ambient_temp_c": 25}
 BEARING_LIFE_H = 35000.0       # 输出轴承摆动寿命下限：取减速器本身的平均寿命 L50（样本表 012-1，CSF 系列 35,000 h），轴承不先于减速器坏
@@ -203,6 +204,12 @@ def arm_steps(out, od):
         cap = occ.addCylinder(0, -h2 / 2, D1 - ro - PLATE, 0, 0, PLATE + 2 * WALL, BASE[0] / 2)   # 立柱顶板，托住 j2 壳体
         body = _fuse(occ, [(3, col), (3, cap), _housing(occ, 0, D1, -h2, 0, od["j2"])])
         _bore(occ, body, 0, D1, -h2, 0, od["j2"])
+        # 立柱比 j2 壳体宽，会伸到结合面（y = 0）前面、占到大臂法兰毂转动的地方：挖一道避让，半径上留 CLEAR 间隙。
+        # 外圈的环从结合面后 3 mm 起挖，不在 y = 0 上留出一圈多余的共面小面（结合面按 y = 0 找）
+        r_hub = max(od["j2"] / 2 + HUB_WALL, ro)
+        occ.cut(body, [(3, occ.addCylinder(0, 0, D1, 0, BASE[0], 0, r_hub)),
+                       *occ.cut([(3, occ.addCylinder(0, -3.0, D1, 0, BASE[0], 0, r_hub + CLEAR))],
+                                [(3, occ.addCylinder(0, -4.0, D1, 0, BASE[0] + 5, 0, r_hub))])[0]])
 
     def hub(occ, x, y0, length, d_in):
         """输入端的法兰毂：沿 y 的圆筒，y0 一端是实心法兰盘（接上一个关节的输出法兰），另一端敞开；把管子的端头包住"""
