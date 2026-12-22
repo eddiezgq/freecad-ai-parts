@@ -750,6 +750,73 @@ def riser_block(height_mm: float, plate: Mapping) -> Made:
     return Made(comp, f"按族 {fid} 生成 {model}：{text}")
 
 
+# ---- 小孔距过渡板（族 small_pitch_adapter_plate，ADR-0260 S9）----
+ADAPTER_FAMILY = "small_pitch_adapter_plate"
+ADAPTER_BASE = ("M12", 50.0)                    # R1：只给这种底板
+ADAPTER_THREAD_D = 8                            # R1
+ADAPTER_COUNTS = ((6, 4), (8, 6))               # R1：两档，顶面孔数（x、y）
+
+
+def adapter_plate(base: Mapping, size: int) -> Made:
+    """小孔距过渡板（族 small_pitch_adapter_plate）：铺在 M12、孔距 50 的底板上，顶面 M8、孔距 25。base：底板；size：第几档（0、1）。
+    元件原点在板底面中心；grid_top 是顶面小孔网，mount 是四颗装板螺钉（正对底板孔网）"""
+    fid = ADAPTER_FAMILY
+    pl, th, d = _plate_thread(base)
+    if th != ADAPTER_BASE[0] or abs(pl.px - ADAPTER_BASE[1]) > 1e-9 or abs(pl.py - ADAPTER_BASE[1]) > 1e-9:
+        return Made(None, f"底板孔网 {th}、孔距 {pl.px:g} × {pl.py:g}：过渡板只给 {ADAPTER_BASE[0]}、孔距 {ADAPTER_BASE[1]:g} 的底板（R1），生成不了")
+    if not 0 <= size < len(ADAPTER_COUNTS):
+        return Made(None, f"过渡板只有 {len(ADAPTER_COUNTS)} 档（R1），没有第 {size} 档")
+    nx, ny = ADAPTER_COUNTS[size]
+    p, dt = pl.px / 2.0, ADAPTER_THREAD_D
+    L, W = nx * p, ny * p                                                         # R1
+    if L > pl.L + 1e-9 or W > pl.W + 1e-9:
+        return Made(None, f"过渡板 {L:g} × {W:g} 比底板 {pl.L:g} × {pl.W:g} 大，生成不了")
+    dk, hk = SHCS_HEAD_MM[d]
+    tb = float(d)
+    T = _ceil5(max(tb + hk + 0.5, 2.0 * dt))                                      # R3
+    ls = screw_length(d, tb + ENGAGE_BASE * d)                                    # R2
+    if ls is None:
+        return Made(None, f"M{d} 螺钉长度系列里没有不小于 {tb + d:g} 的（R2），生成不了")
+    sx, sy = (nx - 2) * p, (ny - 2) * p                                           # R2：四颗装板螺钉相距
+    pins = ((0.0, -sy / 2), (0.0, sy / 2)) if size == 0 else ((-sx / 2, 0.0), (sx / 2, 0.0))
+    small = f"M{dt}"
+    params = {
+        "element_kind": _given("connection_plate", f"{fid}：种类转接板（种类功能表 connection_plate 基本行），顶面当小孔距底板用"),
+        "layer": _design("base", fid, "R2"),
+        "material": _design("steel", fid, "R4"),
+        "thread": _given(th, f"{fid}：照底板孔系螺纹（{base['id'].rsplit('.', 1)[-1]}），装板螺钉"),
+        "length_mm": _design(L, fid, "R1"),
+        "width_mm": _design(W, fid, "R1"),
+        "height_mm": _design(T, fid, "R3"),
+    }
+    key = json.dumps({**{k: v["value"] for k, v in sorted(params.items())}, "top": [small, p, nx, ny]}, sort_keys=True, ensure_ascii=False)
+    fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+    model = f"AP-M{d}-{small}-{L:g}x{W:g}x{T:g}-{fp}"
+    mount = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+             "frame": {"origin_mm": [_r1(-sx / 2), _r1(-sy / 2), 0.0], "axis": [0.0, 0.0, -1.0]},
+             "spec": {"role": _given("mount", "板底面，压在大孔距底板顶面上"),
+                      "mount_kind": _given("screw", f"{fid} R2：四颗内六角螺钉从顶面沉孔拧进底板孔网，另插两个圆柱销定位"),
+                      "thread": _given(th, f"{fid}：照底板孔系螺纹"),
+                      "positions_mm": [[0.0, 0.0], [_r1(sx), 0.0], [0.0, _r1(sy)], [_r1(sx), _r1(sy)]]}}
+    bore = _design(float(dt), fid, "R3")
+    bore["condition"] = "只为合元件格式：孔里没有定位孔，只能装靠螺纹拧进去的件"
+    top = {"id": "grid_top", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+           "frame": {"origin_mm": [_r1(-(nx - 1) * p / 2), _r1(-(ny - 1) * p / 2), _r1(T)], "axis": [0.0, 0.0, 1.0]},
+           "spec": {"role": _given("grid", f"{fid} R1：顶面小孔距孔网"),
+                    "pitch_x_mm": _design(p, fid, "R1"), "pitch_y_mm": _design(p, fid, "R1"),
+                    "count_x": _design(nx, fid, "R1"), "count_y": _design(ny, fid, "R1"),
+                    "thread": _design(small, fid, "R1"), "locating_bore_diameter_mm": bore}}
+    text = (f"钢板 S355J2，长 {L:g} × 宽 {W:g} × 厚 {T:g} mm；顶面 {nx} × {ny} 个 {small} 螺纹孔，孔距 {p:g}，攻深 {2 * dt:g}、下接 {dt + 1:g} 通孔"
+            f"（不做定位孔，不能插定位销）；四颗 M{d}×{ls:g} 内六角螺钉（ISO 4762 8.8 级）装在底板上，相距 {sx:g} × {sy:g}，沉孔径 {dk + 2:g} 开到离底面 {tb:g}、"
+            f"通孔 {d + 1:g}，螺钉在四个 {small} 孔正中间；两个 Ø{d} 圆柱销在 {'、'.join(f'({x:g}, {y:g})' for x, y in pins)}（板中心起算）；"
+            "装板螺钉受力、板变形没有校核")
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
+            "model": model, "status": "design", "license": "open", "params": params, "ports": [mount, top],
+            "envelope": E._envelope(L, W, T),
+            "note": f"问渠自研设计件（ADR-0260 S9，族 {fid}），未经实物验证：{text}"}
+    return Made(comp, f"按族 {fid} 生成 {model}：{text}")
+
+
 @dataclass(frozen=True)
 class StrapMade:
     comp: dict | None
