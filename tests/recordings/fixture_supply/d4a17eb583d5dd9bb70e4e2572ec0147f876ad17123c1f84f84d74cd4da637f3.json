@@ -1,0 +1,23 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "d4a17eb583d5dd9bb70e4e2572ec0147f876ad17123c1f84f84d74cd4da637f3",
+  "response": {
+    "id": "713983de-4683-4ebb-b191-cf70599f44d0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "family:clamp_strap_heel",
+        "index:04203"
+      ],
+      "reasons": [
+        "缺口是压板够不着（夹持高度超出库存压板与螺柱组合的能力），程序初步建议走自研族，family:clamp_strap_heel 属压板类、按族公式生成，可直接按需要的高度和伸出量出件。",
+        "index:04203 是目录里现成的压板组件，能拧进孔系底板、拼装参数标得全，且整套含双头螺柱型可拧进螺纹孔，正好对应缺口里螺钉伸出不够、需双头螺柱的压紧方式，比自研元件省加工。",
+        "两条路互补：目录系列先满足能直接装孔系底板的压紧，超高夹持的情况由自研族按族公式补足，其余压板类目录选项（04070/04080 为库内已录系列的补规格）先不动。"
+      ],
+      "what_to_add": "补压板：目录侧补诺瑞勒目录系列 04203（压板组件，整套、双头螺柱型）的规格，供能拧进孔系底板的压紧用；同时按自研族 clamp_strap_heel 生成压板，高度、伸出量按缺口原话给的夹持长度计（g = z + t = 200 mm 一例），并记“要做”。"
+    }
+  }
+}

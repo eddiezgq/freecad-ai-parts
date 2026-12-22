@@ -1,0 +1,23 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "a30381f5843fd9b623d2b4dc2b5fd0387f989b679bc1767fecec44c8654d9caf",
+  "response": {
+    "id": "683ebc73-a838-42a9-931c-cd405f633b82",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "catalog:04460",
+        "find:support_block"
+      ],
+      "reasons": [
+        "缺口是伸出量/高度拼不上、压紧点落不到孔位，属于压紧元件与支承面高度配合问题，不是定位销规格缺失，所以不选定位销类。",
+        "侧压器系列 04460 库里已有 4 种规格，属于目录现成件、可直接装孔系底板，补它的其他规格比自研加工快，优先。",
+        "若目录里缺乏伸出量可变的矮型规格，再请人按缺口反查更矮/可多孔位安装的支承块或等高垫块。"
+      ],
+      "what_to_add": "侧压器 04460 现行的其他规格（伸出量可调、能覆盖缺口反推的伸出量范围）；同时若该系列覆盖不到，补一套可按档位选高度、后端可选从第 1–3 个孔起安装的支承块/等高垫块。"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "5f25ec78c8944e3b2c5a0d2b9e76f8aa7e24a39d1c30aaf8dd3c00ba1d65c0da",
+  "response": {
+    "id": "7c066410-f8c9-4d0f-9858-c5145a0ecef6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:hydraulic_pull_clamp"
+      ],
+      "reasons": [
+        "缺口要的是拉紧件（液压拉缸）的夹紧力、拉力数据，且要带出处；选项表里已录目录系列全是压板、销、支承钉、侧压器、挡块和自研各族，没有液压拉缸这类元件。",
+        "自研族族里也没有液压拉缸对应的族，按族公式生成拿不到额定夹紧力数据。",
+        "只有 find:hydraulic_pull_clamp 这一类能交给人工去已核条款的厂商目录里查液压拉缸系列，并附带额定拉力的出处。"
+      ],
+      "what_to_add": "补液压拉缸系列：目录中能给出额定/夹紧拉力数值并标注出处的液压拉缸目录系列，用于拉紧件的夹紧力取值核对。"
+    }
+  }
+}
