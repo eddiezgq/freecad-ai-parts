@@ -8,8 +8,8 @@
    "parts": 11,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 16,
-     "parts": 5
+     "pieces": 19,
+     "parts": 6
     },
     "压板": {
      "pieces": 16,
@@ -116,15 +116,15 @@
   {
    "family": "支承钉 / 支承垫",
    "kind": "rest_pad",
-   "catalog_models": 20,
+   "catalog_models": 37,
    "designed_in_corpus": 0,
-   "used_pieces": 35
+   "used_pieces": 38
   },
   {
    "family": "压板",
    "kind": "clamp_strap",
    "catalog_models": 6,
-   "designed_in_corpus": 16,
+   "designed_in_corpus": 15,
    "used_pieces": 32
   },
   {
@@ -149,10 +149,10 @@
    "used_pieces": 4
   },
   {
-   "family": "V 形块",
-   "kind": "v_block",
-   "catalog_models": 0,
-   "designed_in_corpus": 1,
+   "family": "圆柱定位销",
+   "kind": "locating_pin_round",
+   "catalog_models": 17,
+   "designed_in_corpus": 2,
    "used_pieces": 2
   },
   {
@@ -163,10 +163,10 @@
    "used_pieces": 2
   },
   {
-   "family": "圆柱定位销",
-   "kind": "locating_pin_round",
-   "catalog_models": 17,
-   "designed_in_corpus": 2,
+   "family": "V 形块",
+   "kind": "v_block",
+   "catalog_models": 0,
+   "designed_in_corpus": 1,
    "used_pieces": 2
   },
   {
@@ -522,7 +522,7 @@
    "count": 7,
    "suggestion": "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录",
    "examples": [
-    "nist_ctc_03：F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z88.11-98a0d279c5：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
+    "nist_ctc_03：F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z98.11-78bdac07c5：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
     "nist_ftc_06：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
    ],
    "catalog": {
@@ -541,7 +541,7 @@
    "suggestion": "目录件：补更长规格的双头螺柱、螺钉系列（同一本目录一次录全）",
    "examples": [
     "nist_ctc_01：压紧 F67：库存压板够不着，自研压板族也生成不了：夹持长度 g = z + t = 200 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 210.8（R5），生成不了",
-    "nist_ctc_05：压紧 F131：库存压板够不着，自研压板族也生成不了：库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 492.6 mm 下 5 mm 以内，台阶 477.6 mm 超过板厚上限 40（R3、R6），生成不了"
+    "nist_ctc_05：压紧 F131：库存压板够不着，自研压板族也生成不了：库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 502.6 mm 下 5 mm 以内，台阶 487.6 mm 超过板厚上限 40（R3、R6），生成不了"
    ],
    "catalog": {
     "candidates": [
@@ -626,7 +626,7 @@
    "suggestion": "自研族：按需要的高度、伸出量生成压板（已自动生成的记“要做”）",
    "examples": [
     "nist_ctc_01：压紧 F67：库存压板够不着，自研压板族也生成不了：夹持长度 g = z + t = 200 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 210.8（R5），生成不了",
-    "nist_ctc_03：压紧 F7：库存压板够不着，按自研压板族生成 11-98a0d279c5（要做，2 件；后端 等高支承 rb-m12-150x50x70-bc17552dce（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（"
+    "nist_ctc_03：压紧 F7：库存压板够不着，按自研压板族生成 11-78bdac07c5（要做，2 件；后端 等高支承 rb-m12-150x50x80-fcdce60a69（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（"
    ],
    "catalog": {
     "candidates": [
@@ -734,350 +734,25 @@
    }
   },
   {
-   "gap": "支承高度叠不出来",
-   "family": "支承块 / 等高垫块 / 可调支承",
+   "gap": "支承垫做在定位板上",
+   "family": "定位板",
    "parts": [
     "nist_ctc_01",
-    "nist_ctc_03",
-    "nist_ctc_05",
     "nist_ftc_07",
     "nist_ftc_08",
     "nist_ftc_09",
     "wq_bodyts",
     "wq_takeuplever",
-    "wqls_l",
-    "wqls_u"
+    "wqls_l"
    ],
-   "count": 10,
-   "suggestion": "目录件或自研族：补能叠出所需高度的支承块、等高垫块规格，或可调支承（按缺的高度段补）",
+   "count": 7,
+   "suggestion": "不是库的事：一面两销本来就要做定位板，支承点又常和销孔挤在一处、站不下现成支承柱，支承垫顺带做在板上，不多一件（ADR-0260 S8）",
    "examples": [
-    "nist_ctc_01：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做",
-    "nist_ctc_03：库里的支承落不到支承点上（L1.2：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20）；L1.3：叠不到 15 mm，或够得到的顶面盖不住该点（能叠的刚性高度：15、20））：支承全部改成定位板上的支承垫（要做）"
+    "nist_ctc_01：库里的支承落不到支承点上（L1.2：叠不到 20 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125））：支承全部改成定位板上的支承垫（要做）",
+    "nist_ftc_07：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）；L1."
    ],
    "catalog": {
-    "candidates": [
-     {
-      "vendor": "norelem",
-      "series": "02150",
-      "page": 141,
-      "element_kind": "adjustable_support",
-      "name_zh": "带锁紧螺母的可调支承",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "可调，带锁紧螺母，有 M12、M16"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02190",
-      "page": 147,
-      "element_kind": "adjustable_support",
-      "name_zh": "带锁紧螺母的千斤顶",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "小规格底脚一个开口，过 M12、M16 螺钉；大规格两个开口间距不是 50"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02333",
-      "page": 152,
-      "element_kind": "adjustable_support",
-      "name_zh": "可调工件支承",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "弹簧顶起后锁紧，有 M12，承载小"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02335",
-      "page": 154,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承缸（圆柱形）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "弹簧顶起后锁紧，底部螺钉有 M12、M16，适合做辅助支承"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02340",
-      "page": 155,
-      "element_kind": "adjustable_support",
-      "name_zh": "支承元件",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "凸轮顶起后锁紧，底部 M12 螺钉可直接装，或用两个 M6 孔"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02360",
-      "page": 156,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承（长槽座）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "扁平，伸到工件下面，大规格长槽过 M12"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02380",
-      "page": 157,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承（长槽座、夹紧手柄）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "扁平，伸到工件下面，长槽过 M12、M16"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02030",
-      "page": 126,
-      "element_kind": "rest_pad",
-      "name_zh": "带螺纹柱的支脚（DIN 6320）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "定高支脚，有 M12"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02035",
-      "page": 126,
-      "element_kind": "spacer",
-      "name_zh": "加长件（六角，内外螺纹）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "两头 M12、M16 的加长件，能拧进孔板往上接"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02334",
-      "page": 153,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "height_range"
-      ],
-      "note_zh": "弹簧顶起后锁紧，有过 M12 螺钉的规格；图和表的字母对不上，高度录入前要问厂商"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02385",
-      "page": 158,
-      "element_kind": "adjustable_support",
-      "name_zh": "顶起螺钉",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "拧进孔板的可调顶座，M12、M16，高度段连着"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02390",
-      "page": 160,
-      "element_kind": "support_block",
-      "name_zh": "定高支承柱，安装孔偏心",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "定高支承，端面磨过，螺钉从中间偏心孔拧进底板；M12 从矮到高一整套，转一下能让开螺孔位置"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02155",
-      "page": 143,
-      "element_kind": "adjustable_support",
-      "name_zh": "顶起螺钉",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "height_range",
-       "load_capacity"
-      ],
-      "note_zh": "顶上带螺孔，可换支承头，有 M12、M16；可调范围没直接标"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02330",
-      "page": 151,
-      "element_kind": "adjustable_support",
-      "name_zh": "圆柱形支承元件",
-      "in_library": 0,
-      "mounting": "needs_adapter",
-      "missing": [],
-      "note_zh": "弹簧顶起后锁紧，安装孔 7 mm，要转接"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02350",
-      "page": 156,
-      "element_kind": "adjustable_support",
-      "name_zh": "矩形支承元件",
-      "in_library": 0,
-      "mounting": "needs_adapter",
-      "missing": [],
-      "note_zh": "楔形顶起，四个 7 mm 孔，要转接"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02130",
-      "page": 141,
-      "element_kind": "rest_pad",
-      "name_zh": "支承柱",
-      "in_library": 0,
-      "mounting": "press_fit",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "压入式定高支承"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02170",
-      "page": 145,
-      "element_kind": "adjustable_support",
-      "name_zh": "螺旋支承，平顶，钢",
-      "in_library": 0,
-      "mounting": "unknown",
-      "missing": [],
-      "note_zh": "直接放在台面上，没有固定孔"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02171",
-      "page": 145,
-      "element_kind": "adjustable_support",
-      "name_zh": "螺旋支承，平顶，不锈钢",
-      "in_library": 0,
-      "mounting": "unknown",
-      "missing": [],
-      "note_zh": "直接放在台面上，不锈钢"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02320",
-      "page": 151,
-      "element_kind": "adjustable_support",
-      "name_zh": "楔形可调支承",
-      "in_library": 0,
-      "mounting": "unknown",
-      "missing": [],
-      "note_zh": "楔形微调，直接放在台面上"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02270",
-      "page": 150,
-      "element_kind": "support_block",
-      "name_zh": "阶梯垫块",
-      "in_library": 0,
-      "mounting": "unknown",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "阶梯垫块，高度按齿一格一格变，没有固定孔"
-     }
-    ],
-    "not_checked": [
-     "02000",
-     "02001",
-     "02002",
-     "02003",
-     "02004",
-     "02005",
-     "02006",
-     "02007",
-     "02008",
-     "02009",
-     "02010",
-     "02010-01",
-     "02027",
-     "02028",
-     "02029",
-     "02037",
-     "02040",
-     "02041",
-     "02050",
-     "02070",
-     "02080",
-     "02081",
-     "02090",
-     "02110",
-     "02153",
-     "02180",
-     "02182",
-     "02310",
-     "02388",
-     "03200",
-     "03212"
-    ]
-   }
-  },
-  {
-   "gap": "支承放不到螺孔正下方",
-   "family": "支承",
-   "parts": [
-    "wqls_u"
-   ],
-   "count": 1,
-   "suggestion": "目录件：补底面带螺孔、能偏置安装的支承或转接板",
-   "examples": [
-    "wqls_u：库里的支承放不到螺孔正下方（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位支承板上的支承垫"
-   ],
-   "catalog": {
-    "candidates": [
-     {
-      "vendor": "norelem",
-      "series": "02360",
-      "page": 156,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承（长槽座）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "扁平，伸到工件下面，大规格长槽过 M12"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02380",
-      "page": 157,
-      "element_kind": "adjustable_support",
-      "name_zh": "工件支承（长槽座、夹紧手柄）",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [],
-      "note_zh": "扁平，伸到工件下面，长槽过 M12、M16"
-     },
-     {
-      "vendor": "norelem",
-      "series": "02390",
-      "page": 160,
-      "element_kind": "support_block",
-      "name_zh": "定高支承柱，安装孔偏心",
-      "in_library": 0,
-      "mounting": "thread_hole",
-      "missing": [
-       "load_capacity"
-      ],
-      "note_zh": "定高支承，端面磨过，螺钉从中间偏心孔拧进底板；M12 从矮到高一整套，转一下能让开螺孔位置"
-     }
-    ],
+    "candidates": [],
     "not_checked": []
    }
   },

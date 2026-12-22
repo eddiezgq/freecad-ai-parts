@@ -90,12 +90,12 @@
   "load_width_mm": 90.0
  },
  "seconds": {
-  "识别": 0.009,
+  "识别": 0.014,
   "装夹码": 0.0,
-  "写装夹": 0.066,
-  "拼装校核（real）": 2.802,
-  "拼装校核（test）": 7.076,
-  "合计": 9.953
+  "写装夹": 0.13,
+  "拼装校核（real）": 8.981,
+  "拼装校核（test）": 6.859,
+  "合计": 15.984
  },
  "runs": {
   "real": {
@@ -195,7 +195,7 @@
       ],
       [
        "warn",
-       "库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15）；L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15））：支承全部改成定位板上的支承垫（要做）"
+       "库里的支承落不到支承点上（L1.2：叠不到 20 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125））：支承全部改成定位板上的支承垫（要做）"
       ],
       [
        "pass",
@@ -320,7 +320,9 @@
      ]
     }
    },
-   "notes": [],
+   "notes": [
+    "M12 底板没过关，换 M16 底板再拼一套比较（ADR-0260 S8）：s* 0 → 0，别的不通过 2 → 2 条；用 M12 那套"
+   ],
    "assembly": {
     "status": "ok",
     "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250100",
@@ -348,9 +350,7 @@
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
-     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
-     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
-     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
     ],
     "contacts": [
      [

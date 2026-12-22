@@ -31,7 +31,7 @@
    "scheme": "一面两销",
    "family": "sheet · plane+2holes",
    "bricks": 7,
-   "gaps": 6
+   "gaps": 5
   },
   {
    "class": "块",
@@ -67,10 +67,10 @@
    "class": "叉架",
    "part": "wq_takeuplever",
    "label": "示意不通过",
-   "s": 1.1,
+   "s": 1.72,
    "scheme": "一面两销",
    "family": "fork · plane+2holes",
-   "bricks": 5,
+   "bricks": 4,
    "gaps": 6
   }
  ]

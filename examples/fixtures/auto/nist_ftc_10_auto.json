@@ -96,12 +96,12 @@
   "load_width_mm": 15.0
  },
  "seconds": {
-  "识别": 0.009,
+  "识别": 0.008,
   "装夹码": 0.0,
-  "写装夹": 0.015,
-  "拼装校核（real）": 0.719,
-  "拼装校核（test）": 1.02,
-  "合计": 1.762
+  "写装夹": 0.016,
+  "拼装校核（real）": 2.808,
+  "拼装校核（test）": 0.683,
+  "合计": 3.516
  },
  "runs": {
   "real": {
@@ -293,7 +293,8 @@
     }
    },
    "notes": [
-    "基准面 F113 不是零件在该方向的最外面（差 16.480 mm），外包长方体没在它那里截平"
+    "基准面 F113 不是零件在该方向的最外面（差 16.480 mm），外包长方体没在它那里截平",
+    "M12 底板没过关，换 M16 底板再拼一套比较（ADR-0260 S8）：s* — → —，别的不通过 1 → 1 条；用 M12 那套"
    ],
    "assembly": {
     "status": "stuck",
@@ -312,9 +313,7 @@
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用",
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用",
      "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用",
-     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
-     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用",
-     "侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+     "压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
     ],
     "contacts": [],
     "columns": [],
