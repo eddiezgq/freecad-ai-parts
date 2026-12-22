@@ -62,12 +62,17 @@ def test_drill_cycles_g82_g73_and_g91():
 
 
 def test_unknown_cycles_are_not_rapids():
-    """9-④、12-⑧：认不了的循环（铣 G87 / G88，车 G72–G75）报未知、这一段不出运动；G85 / G86 / G89 展开。
-    铣 G76 自 ADR-0288 起照走（进给到底、原地快退），偏移方向由系统参数定，仍报未知"""
+    """9-④、12-⑧：认不了的循环（铣 G88，车 G72–G75）报未知、这一段不出运动；G85 / G86 / G89 展开。
+    铣 G76 自 ADR-0288 起照走（进给到底、原地快退），偏移方向由系统参数定，仍报未知；
+    铣 G87 背镗自 ADR-0293 起只在初始平面定位（料在零件底面，不去料、不查碰），仍报未知、绝不当快移扎进孔里"""
     p = _parse("G00 X0 Y0 Z20.\nG76 X10. Y10. Z-5. R2. Q0.1 F100.\nX20.\n")
     assert any(mv["t"] == "feed" and mv["b"][2] == -5.0 for mv in _lines(p, 2))
     assert _unk(p, 2)
-    for code in ("G87", "G88", "G150"):
+    p = _parse("G00 X0 Y0 Z20.\nG98 G87 X10. Y10. Z-5. R-25. Q2. F100.\nX20.\n")
+    for ln in (2, 3):
+        assert _lines(p, ln) and all(mv["t"] == "rapid" and mv["a"][2] == mv["b"][2] == 20.0 for mv in _lines(p, ln))
+    assert _unk(p, 2)
+    for code in ("G88", "G150"):
         p = _parse(f"G00 X0 Y0 Z20.\n{code} X10. Y10. Z-5. R2. F100.\nX20.\n")
         assert not _lines(p, 2) and not _lines(p, 3), code
         assert _unk(p, 2) and _unk(p, 3), code                      # 之后只写坐标的段：运动方式不明，也不走
