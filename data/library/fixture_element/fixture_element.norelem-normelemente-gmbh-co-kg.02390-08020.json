@@ -48,7 +48,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
         "page": 160
       },
       "value": 25.0
@@ -59,7 +59,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
         "page": 160
       },
       "value": "flat"
@@ -71,7 +71,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390 Eccentric supports”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390 Eccentric supports”",
         "page": 160
       },
       "value": "rest_pad"
@@ -84,7 +84,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”；图：“A ±0,01”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”；图：“A ±0,01”",
         "page": 160
       },
       "tol_lower": -0.01,
@@ -106,7 +106,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
         "page": 160
       },
       "value": 25.0
@@ -118,7 +118,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
         "page": 160
       },
       "value": "steel"
@@ -130,7 +130,7 @@
       "reviewed": true,
       "source": {
         "doc": "src-norelem-catalogue-2022-b1",
-        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
         "page": 160
       },
       "value": 25.0
@@ -185,7 +185,7 @@
           "reviewed": true,
           "source": {
             "doc": "src-norelem-catalogue-2022-b1",
-            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-21），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08020 20 25 M8 7 3,5”",
             "page": 160
           },
           "value": "M8"

@@ -69,7 +69,7 @@ def bricks(run: dict) -> list[dict]:
     for b in run.get("bom_lines") or []:
         src = b.get("source") or ""
         kind = "自研" if "自研" in src or "fap-design" in b["id"] or b["id"].startswith("MADE") else \
-            ("目录" if "norelem" in b["id"] or "catalog" in src else "其他")
+            "标准件" if src.startswith("标准件") else ("目录" if "norelem" in b["id"] or "catalog" in src else "其他")
         out.append({"id": b["id"], "count": b.get("count"), "source": src, "kind": kind})
     return out
 

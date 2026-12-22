@@ -211,8 +211,15 @@ def stop_03083(page: int, quote: str) -> dict:
     return c
 
 
+def _m8_date(c: dict) -> dict:
+    """M8 几件是 2026-12-22 录的（ADR-0260 S9），核对日期照实写"""
+    if c["ports"][0]["spec"]["thread"]["value"] != "M8":
+        return c
+    return json.loads(json.dumps(c, ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-09", "2026-12-22")))
+
+
 def build() -> list[dict]:
-    return [foot_02040(*r) for r in ROWS_02040] + [stop_03083(*r) for r in ROWS_03083]
+    return [_m8_date(foot_02040(*r)) for r in ROWS_02040] + [stop_03083(*r) for r in ROWS_03083]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -764,6 +764,9 @@ def adapter_plate(base: Mapping, size: int) -> Made:
     pl, th, d = _plate_thread(base)
     if th != ADAPTER_BASE[0] or abs(pl.px - ADAPTER_BASE[1]) > 1e-9 or abs(pl.py - ADAPTER_BASE[1]) > 1e-9:
         return Made(None, f"底板孔网 {th}、孔距 {pl.px:g} × {pl.py:g}：过渡板只给 {ADAPTER_BASE[0]}、孔距 {ADAPTER_BASE[1]:g} 的底板（R1），生成不了")
+    bore0 = pl.port["spec"].get("locating_bore_diameter_mm")
+    if not isinstance(bore0, Mapping) or abs(float(bore0.get("nominal", bore0.get("value", 0))) - d) > 1e-9:
+        return Made(None, f"底板孔口定位孔直径不是 {d} mm（或没写），过渡板的 Ø{d} 圆柱销插不了（R2），生成不了")
     if not 0 <= size < len(ADAPTER_COUNTS):
         return Made(None, f"过渡板只有 {len(ADAPTER_COUNTS)} 档（R1），没有第 {size} 档")
     nx, ny = ADAPTER_COUNTS[size]

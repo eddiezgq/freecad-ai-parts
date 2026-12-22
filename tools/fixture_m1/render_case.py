@@ -367,12 +367,18 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
              f"装得上：{J.WORD.get(ck.get('装得上'), ck.get('装得上'))}",
              f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
              + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
+    if kt := case.get("kits"):                            # 小零件：两种载荷都写，不只写好看的（ADR-0260 S9）
+        x = kt["table"][kt["used"]]
+        lines[-1] = lines[-1].replace("示意切削载荷", "示意载荷小件档")
+        lines += [f"同样用{kt['used']}、换普通档载荷：{x['普通档']['label'] or '判不了'}"
+                  + (f"，{x['普通档']['s']:.3g} 倍" if x["普通档"]["s"] is not None else ""),
+                  f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
              "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
-    fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11)
+    fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)
     title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
     fig.suptitle(f"{case['class']}｜{title}：自动出的组合夹具方案", fontsize=17, x=0.02, ha="left", y=0.975)
     out.mkdir(parents=True, exist_ok=True)

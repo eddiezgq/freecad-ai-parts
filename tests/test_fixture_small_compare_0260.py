@@ -93,6 +93,12 @@ def test_disc_end_to_end():
     assert "小件档" in r["runs"]["real"]["notes"][-1] and "普通档" in r["runs"]["real"]["notes"][-1]
 
 
+def test_a_failed_hold_is_not_called_unknown():
+    run = _run([[[-20, 10, 10], [20, 40, 30]]]) | {"items": {"夹得住": {"status": "fail", "findings": [["fail", "压板弯曲不行"]]}}}
+    x = SB.summary(run, _plate_part())
+    assert x["label"] == "不通过" and x["other_fails"] == 1 and not SB.passed(x)
+
+
 def test_base_plate_goes_into_the_list():
     rp, _ = J.real_library()
     base = SB.base_plate(rp)
@@ -100,5 +106,5 @@ def test_base_plate_goes_into_the_list():
     ad = SB.adapters(base)
     run = {"assembly": {"plate": ad[0]["id"], "steps": ["底板 x 放平。"]}, "bom_lines": [{"id": ad[0]["id"], "count": 1, "source": "底板（库存没登记件数）"}]}
     SB.add_base(run, base)
-    assert [b["id"] for b in run["bom_lines"]] == [ad[0]["id"], base["id"]] and "自研" in run["bom_lines"][0]["source"]
+    assert [b["id"] for b in run["bom_lines"]] == [ad[0]["id"], base["id"], "ISO4762-M12x25-8.8", "PIN-D12"] and "自研" in run["bom_lines"][0]["source"]
     assert "M12×25" in run["assembly"]["steps"][0]

@@ -127,7 +127,7 @@ def summary(run: Mapping | None, geom: Mapping) -> dict:
     sch = run.get("scheme")
     clamps = sum(1 for p in sch["pieces"] if p["role"] == "clamp") if sch else sum(1 for c in run["assembly"]["columns"] if c["press"] is not None)
     return {"assembled": True, "other_fails": sum(1 for s, m in fs if s == "fail" and not m.startswith("F3")),
-            "label": hold.get("label"), "s": float(got[1]) if got else None, "cover": clamp_cover(run, geom) if clamps else None, "clamps": clamps}
+            "label": hold.get("label") or ("不通过" if hold.get("status") == "fail" else None), "s": float(got[1]) if got else None, "cover": clamp_cover(run, geom) if clamps else None, "clamps": clamps}
 
 
 def passed(x: Mapping) -> bool:
@@ -159,6 +159,8 @@ def add_base(run: dict, base: Mapping) -> None:
         if b["id"] == top:
             b["source"] = "要做（自研设计件）"
     run.setdefault("bom_lines", []).append({"id": base["id"], "count": 1, "source": "底板（库存没登记件数）"})
+    run["bom_lines"] += [{"id": "ISO4762-M12x25-8.8", "count": 4, "source": "标准件，另购（装过渡板的螺钉）"},
+                         {"id": "PIN-D12", "count": 2, "source": "标准件，另购（过渡板定位的圆柱销，长度出图时按底板孔深定）"}]
     steps = (run.get("assembly") or {}).get("steps")
     if steps:
         steps[0] = (f"底板 {base['id']} 放平；小孔距过渡板 {top} 用四颗 M12×25 内六角螺钉和两个 Ø12 圆柱销装在底板中间的孔上，"
@@ -171,5 +173,5 @@ def note(tab: Mapping, use: str, why: str) -> str:
             return "没拼出来"
         s = "" if x["s"] is None else f" {x['s']:.3g} 倍"
         return f"{x['label'] or '夹得住判不了'}{s}" + ("" if x["cover"] is None else f"、压板盖住零件 {x['cover'] * 100:.0f}%")
-    return ("小零件大砖、小砖各拼一套比较（ADR-0260 S9）：" + "；".join(f"{k}（{ld}）{say(tab[k][ld])}" for ld in LOADS for k in KITS)
+    return ("小零件大砖、小砖各拼一套比较（ADR-0260 S9；盖住多少按平面投影和压板包络估）：" + "；".join(f"{k}（{ld}）{say(tab[k][ld])}" for ld in LOADS for k in KITS)
             + f"。按小件档挑，{why}，用{use}")

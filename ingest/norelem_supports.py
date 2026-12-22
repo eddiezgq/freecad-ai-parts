@@ -93,8 +93,15 @@ def support(quote: str) -> dict:
     }
 
 
+def _m8_date(c: dict) -> dict:
+    """M8 几件是 2026-12-22 录的（ADR-0260 S9），核对日期照实写"""
+    if c["ports"][0]["spec"]["thread"]["value"] != "M8":
+        return c
+    return json.loads(json.dumps(c, ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-21", "2026-12-22")))
+
+
 def build() -> list[dict]:
-    return [support(q) for q in ROWS]
+    return [_m8_date(support(q)) for q in ROWS]
 
 
 def main(argv: list[str] | None = None) -> int:
