@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "05bae78886170471126dd03c2dc3a15200379c4d4206d4be97671330f5a08534",
+  "response": {
+    "id": "msg_011CiH2WZrTWQP2e6GbCutsw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是{{class}}类零件，这里用{{scheme}}的方案：先用中间的孔管住位置，再让孔旁边的端面托住零件。端面的法向（垂直于面的方向）沿着孔轴，所以零件放上去不容易歪。整套一共{{contacts}}个接触，其中{{in_rank}}个进了定位秩（真正限制自由度的那几个接触），支承{{n_support}}个、定位{{n_locate}}个。同组（{{family}}）有{{family_size}}个零件，可以按同一思路来装。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共{{n_clamp}}个接触，沿孔轴方向压在端面的对面，正好和支承面顶着，零件被夹在中间，不会被压歪。小件档下大砖和小砖两套都过关，最后选了大砖，因为它的压板盖住零件的面积更少，刀有更多地方可以下。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "先说清楚：这是用示意切削载荷算出来的示意结论，不是正式通过。按小件档算，结论是{{label}}，切削载荷还能放大到{{s_star}}倍才夹不住，而要求至少{{required}}倍（安全系数 K，就是留的保险余量）。同样这种砖，换成普通档（刀大、切得深）的示意载荷，结论是{{heavy_label}}，载荷能放大到{{heavy_s}}倍。",
+          "title": "校核结论"
+        },
+        {
+          "text": "这套方案共{{bricks_total}}件元件，其中目录件{{bricks_catalog}}种，自研件{{bricks_made}}种要自己做，也就是两块压板、定位板和定心销。另外还有{{gaps}}条判不了或缺数据的地方，需要人去补资料再确认。普通档下算出的倍数只比要求的{{required}}倍多一点，真要上大刀、深切的话，请人重新核一遍载荷再定。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
