@@ -135,3 +135,19 @@ def mill_center_radius(d_major: float, pitch: float, tool_d: float, beta_deg: fl
     for _ in range(3):
         rc = rc0 - mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg) * cot
     return {"rc": rc, "rc0": rc0, "dr": rc0 - rc, "dD2": 2 * g0 * cot}
+
+
+def mill_center_radius_ext(d_major: float, pitch: float, tool_d: float, beta_deg: float = 30.0) -> dict:
+    """外螺纹铣刀心半径（ADR-0294）：齿形中径线（齿顶往里 3H/8）对上螺纹中径（大径往里 3H/8）→ 理想 rc0 = (d + d_t)/2 − 3H/4；
+    环形齿沿螺旋线扫过牙槽同样变宽 Δ（mill_flank_gain 用 |r − rc|，内外通用），外螺纹中径变小 2Δ·cot β——刀心往外放 δr = Δ·cot β。
+    返回 {"rc", "rc0", "dr"（负数：往外放）, "dD2"（不放时中径小多少）}"""
+    h = SQ3 / 2 * pitch
+    rc0 = (d_major + tool_d) / 2 - 3 * h / 4
+    if tool_d <= 3 * h / 4 * 2:
+        raise CamError(f"螺纹铣刀 Ø{tool_d:g} 太小，齿深不够铣 P{pitch:g} 的外螺纹")
+    cot = 1 / math.tan(math.radians(beta_deg))
+    g0 = mill_flank_gain(d_major, pitch, tool_d, rc0, beta_deg)
+    rc = rc0
+    for _ in range(3):
+        rc = rc0 + mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg) * cot
+    return {"rc": rc, "rc0": rc0, "dr": rc0 - rc, "dD2": 2 * g0 * cot}

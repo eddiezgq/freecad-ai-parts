@@ -4119,6 +4119,34 @@
   "category": "geom",
   "title": {"zh": "背镗刀路：刀尖高低按底面、沉孔深、刀刃高度算；偏移后刀刃或刀杆离通孔壁不到 0.2 mm、沉孔不比通孔大、沉孔深超过材料厚度、没填偏心距或刀刃高度都拒算", "en": "Back-boring toolpath: tip heights from the underside, counterbore depth and edge height; refused when the shifted edge or bar is within 0.2 mm of the through-hole wall, the counterbore is not larger than the hole, the depth exceeds the material thickness, or the off-center distance / edge height is missing"},
   "source": "ADR-0293"
+ },
+ {
+  "id": "CAM-477",
+  "test": "tests/test_cam_thread_hand_0294.py::test_left_tap_release_and_readback",
+  "category": "post",
+  "title": {"zh": "左旋攻丝各系统写法：FANUC 系 M29 + G74（哈斯、马扎克、三菱、新代、凯恩帝按各自代码表与攻丝模板）、西门子 G331 / G332 负螺距、海德汉 207 的 Q239 负；回读换回 G74 与仿真刀路一致", "en": "Left-hand tapping per control: FANUC family M29 + G74 (Haas, Mazak, Mitsubishi, Syntec, KND per their code tables and tapping templates), Siemens G331 / G332 with a negative pitch, Heidenhain 207 with a negative Q239; read back to G74 and matched against the simulated toolpath"},
+  "source": "ADR-0294"
+ },
+ {
+  "id": "CAM-478",
+  "test": "tests/test_cam_thread_hand_0294.py::test_left_tap_refused",
+  "category": "must",
+  "title": {"zh": "左旋攻丝：大隈、发格、NUM 的左旋写法没按手册核对，拒出并说明（右旋照出）", "en": "Left-hand tapping: refused with an explanation on Okuma, Fagor and NUM, whose left-hand forms were not checked against the manuals (right-hand still output)"},
+  "source": "ADR-0294"
+ },
+ {
+  "id": "CAM-479",
+  "test": "tests/test_cam_thread_hand_0294.py::test_thread_mill_direction",
+  "category": "geom",
+  "title": {"zh": "铣螺纹方向：内螺纹逆时针、外螺纹顺时针（都是顺铣）；右旋内 / 左旋外往上、左旋内 / 右旋外往下；每圈一个螺距，圈数、高度范围与右旋内螺纹相同，切入切出与螺旋相切", "en": "Thread-milling direction: internal counter-clockwise, external clockwise (both climb milling); right-hand internal / left-hand external go up, left-hand internal / right-hand external go down; one pitch per turn, same turns and height range as right-hand internal, tangent lead-in and lead-out"},
+  "source": "ADR-0294"
+ },
+ {
+  "id": "CAM-480",
+  "test": "tests/test_cam_thread_hand_0294.py::test_external_center_radius_against_sweep",
+  "category": "geom",
+  "title": {"zh": "外螺纹铣刀心半径：理想值 (d + d_t)/2 − 3H/4 往外放 δr 后，扫掠数值积分得到的中径处牙槽宽 = P/2（误差 < 0.002 mm），内螺纹同法核对", "en": "External thread-mill centre radius: after moving the ideal (d + d_t)/2 − 3H/4 outward by δr, the swept groove width at the pitch diameter from numerical integration equals P/2 (error < 0.002 mm); internal checked the same way"},
+  "source": "ADR-0294"
  }
  ]
 }

@@ -1375,12 +1375,16 @@ def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0
     return out
 
 
-def mill_tap(holes, pitch, safe=5.0):
-    """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）"""
+def mill_tap(holes, pitch, safe=5.0, hand="R"):
+    """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）。
+    hand="L" 左旋（ADR-0294）：刀位带 hand: "L"，后处理出 G74 / 西门子负螺距 / 海德汉 Q239 负"""
+    if hand not in ("R", "L"):
+        raise CamError(f"攻丝旋向 {hand} 不认识（R 右旋 / L 左旋）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     r = max(3 * pitch, 2.0)
-    mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}"}]
-    return mv + [{"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe} for x, y, ze, zb in holes]
+    mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）" if hand == "L" else f"攻丝 P{pitch:g}"}]
+    extra = {"hand": "L"} if hand == "L" else {}
+    return mv + [{"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe, **extra} for x, y, ze, zb in holes]
 
 
 def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_deg=5.0):
@@ -1405,41 +1409,66 @@ def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_d
     return mv
 
 
-def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_deg=5.0):
-    """铣内螺纹（右旋，顺铣：从孔底往上、逆时针螺旋，每圈升一个螺距）：holes [(x, y, z 孔口, z 螺纹底)]。
-    刀心半径 rc = (D − 刀径)/2；从孔中心走半圆切入到 rc，螺旋到孔口以上半个螺距，再半圆切出回中心。
+def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_deg=5.0, hand="R", external=False):
+    """铣螺纹（顺铣，主轴 M3）：holes [(x, y, z 螺纹顶, z 螺纹底)]。
+    内螺纹刀心逆时针、外螺纹（external，ADR-0294）刀心顺时针；右旋内 / 左旋外从下往上，左旋内 / 右旋外从上往下，每圈一个螺距。
+    内螺纹刀心半径 rc = (D − 刀径)/2 收 δr，从孔中心走半圆切入到 rc；外螺纹 rc = (d + 刀径)/2 − 3H/4 放 δr，从螺柱外面半圆切入。
     多齿螺纹铣刀（teeth_len：有齿的长度 ≥ 螺纹长）只走一圈；单齿（teeth_len = 0）走 螺纹长/P 圈。
     f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。
-    刀心半径收 δr（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不收中径偏大（M8×1.25 配 Ø6 大 0.087）；按理想齿形算，未计刀具变形。"""
+    刀心半径修正（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不修中径偏（内大外小；M8×1.25 配 Ø6 内螺纹大 0.087）；按理想齿形算，未计刀具变形。"""
+    if hand not in ("R", "L"):
+        raise CamError(f"螺纹旋向 {hand} 不认识（R 右旋 / L 左旋）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
-    from analysis.cam.threads import mill_center_radius
+    from analysis.cam.threads import mill_center_radius, mill_center_radius_ext
 
-    cr = mill_center_radius(d_major, pitch, tool_d)
+    cr = (mill_center_radius_ext if external else mill_center_radius)(d_major, pitch, tool_d)
     rc = cr["rc"]
     n_seg = math.ceil(360 / seg_deg)
-    mv = [{"t": "comment", "text": f"铣内螺纹 M{d_major:g}×{pitch:g}（刀 Ø{tool_d:g}，逆时针往上，顺铣）"},
-          {"t": "comment", "text": f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 收 {cr['dr']:.4f}：螺旋扫过牙槽变宽，不收中径大 {cr['dD2']:.3f}；"
-                                   "按理想齿形算，未计刀具变形）"}]
+    h = n_seg // 2
+    rot = -1.0 if external else 1.0                # 刀心转向：内逆时针、外顺时针（都是顺铣）
+    up = (hand == "R") != external                 # 往上走：右旋内、左旋外
+    D, Pt, T = d_major, pitch, tool_d
+    if external:
+        t1 = (f"铣外螺纹 M{D:g}×{Pt:g} 左旋（刀 Ø{T:g}，顺时针往上，顺铣）" if hand == "L" else
+              f"铣外螺纹 M{D:g}×{Pt:g}（刀 Ø{T:g}，顺时针往下，顺铣）")
+        t2 = f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 放 {-cr['dr']:.4f}：螺旋扫过牙槽变宽，不放中径小 {cr['dD2']:.3f}；按理想齿形算，未计刀具变形）"
+    else:
+        t1 = (f"铣内螺纹 M{D:g}×{Pt:g} 左旋（刀 Ø{T:g}，逆时针往下，顺铣）" if hand == "L" else
+              f"铣内螺纹 M{D:g}×{Pt:g}（刀 Ø{T:g}，逆时针往上，顺铣）")
+        t2 = f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 收 {cr['dr']:.4f}：螺旋扫过牙槽变宽，不收中径大 {cr['dD2']:.3f}；按理想齿形算，未计刀具变形）"
+    mv = [{"t": "comment", "text": t1}, {"t": "comment", "text": t2}]
+    # 外螺纹进退刀半圆：圆心在刀心圆外 e 处，下刀点离大径 + 刀半径 1 mm
+    e = max(0.5 * (d_major / 2 + tool_d / 2 + 1.0 - rc), 0.5) if external else rc / 2
     for x, y, ze, zb in holes:
         length = ze - zb
         turns = 1 if teeth_len >= length - 1e-9 else math.ceil((length + pitch / 2) / pitch - 1e-9)
-        mv += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": ze + 1.0},
-               {"t": "feed", "x": x, "y": y, "z": zb, "f": f}]
-        # 半圆切入：圆心 (x + rc/2, y)，从中心转到 (x + rc, y)，同时升 1/4 螺距（与螺旋接上）
-        for q in range(1, n_seg // 2 + 1):
-            a = math.pi - math.pi * q / (n_seg // 2)
-            mv.append({"t": "feed", "x": x + rc / 2 + rc / 2 * math.cos(a), "y": y - rc / 2 * math.sin(a),
-                       "z": zb + pitch / 4 * q / (n_seg // 2), "f": f})
-        z0 = zb + pitch / 4
+        span = pitch / 2 + turns * pitch           # 切入 P/4 + 螺旋 + 切出 P/4
+        z_a = zb if up else zb + span              # 起点高度
+
+        def zz(s, z_a=z_a):                        # s：从起点量起已经升（降）了多少
+            return z_a + s if up else z_a - s
+
+        # 半圆切入：圆心 (x + c, y)，半径 e，转到 (x + rc, y)，与螺旋相切；同时走 1/4 螺距
+        c = rc + e if external else rc / 2
+        # 内螺纹圆心角 −π → 0（从孔中心出发，到刀心圆时朝 +y、接逆时针）；外螺纹 0 → π（从外面进来，到刀心圆时朝 −y、接顺时针）
+        a_in = [(math.pi * q / h) if external else (-math.pi + math.pi * q / h) for q in range(h + 1)]
+        pts = [(x + c + e * math.cos(a), y + e * math.sin(a)) for a in a_in]
+        if external:
+            mv += [{"t": "rapid", "x": pts[0][0], "y": pts[0][1], "z": safe}, {"t": "rapid", "x": pts[0][0], "y": pts[0][1], "z": ze + 1.0},
+                   {"t": "feed", "x": pts[0][0], "y": pts[0][1], "z": zz(0.0), "f": f}]
+        else:
+            mv += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": ze + 1.0},
+                   {"t": "feed", "x": x, "y": y, "z": zz(0.0), "f": f}]
+        for q in range(1, h + 1):
+            mv.append({"t": "feed", "x": pts[q][0], "y": pts[q][1], "z": zz(pitch / 4 * q / h), "f": f})
         for q in range(1, turns * n_seg + 1):
-            a = 2 * math.pi * q / n_seg
-            mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": z0 + pitch * q / n_seg, "f": f})
-        z1 = mv[-1]["z"]
-        for q in range(1, n_seg // 2 + 1):                     # 半圆切出回中心
-            a = -math.pi * q / (n_seg // 2)
-            mv.append({"t": "feed", "x": x + rc / 2 + rc / 2 * math.cos(a), "y": y - rc / 2 * math.sin(a),
-                       "z": z1 + pitch / 4 * q / (n_seg // 2), "f": f})
-        mv.append({"t": "rapid", "x": x, "y": y, "z": safe})
+            a = rot * 2 * math.pi * q / n_seg
+            mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": zz(pitch / 4 + pitch * q / n_seg), "f": f})
+        s1 = pitch / 4 + turns * pitch
+        for q in range(1, h + 1):                  # 半圆切出：内螺纹回中心，外螺纹退到螺柱外面
+            b = math.pi + math.pi * q / h if external else math.pi * q / h
+            mv.append({"t": "feed", "x": x + c + e * math.cos(b), "y": y + e * math.sin(b), "z": zz(s1 + pitch / 4 * q / h), "f": f})
+        mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": max(safe, ze + 1.0)})
     return mv
 
 

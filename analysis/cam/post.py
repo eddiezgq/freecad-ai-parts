@@ -420,12 +420,13 @@ def post_mill(prog, machine):
                 continue
             if mv["t"] == "tap":                          # 刚性攻丝 G84：F = 螺距 × 转速（G94）
                 f = mv["pitch"] * float(sp["rpm"])
-                key = ("tap", mv["z"], mv["r"], mv["pitch"])
+                key = ("tap", mv["z"], mv["r"], mv["pitch"], mv.get("hand"))
                 if cyc != key:
                     if cyc is not None:
                         lines.append("G80")
+                    g = "G74" if mv.get("hand") == "L" else "G84"          # 左旋 G74（ADR-0294）
                     lines += [f"G00 Z{num(mv.get('safe', 5.0))}", f"M29 S{round(sp['rpm'])}",
-                              f"G98 G84 X{num(mv['x'])} Y{num(mv['y'])} Z{num(mv['z'])} R{num(mv['r'])} F{num(f, 1)}"]
+                              f"G98 {g} X{num(mv['x'])} Y{num(mv['y'])} Z{num(mv['z'])} R{num(mv['r'])} F{num(f, 1)}"]
                     cyc, mode, last_f = key, None, f
                 else:
                     lines.append(f"X{num(mv['x'])} Y{num(mv['y'])}")
