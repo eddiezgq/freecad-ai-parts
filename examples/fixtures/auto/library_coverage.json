@@ -8,15 +8,15 @@
    "parts": 11,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 19,
+     "pieces": 21,
      "parts": 6
     },
     "压板": {
-     "pieces": 16,
+     "pieces": 18,
      "parts": 5
     },
     "支承块 / 等高垫块": {
-     "pieces": 10,
+     "pieces": 12,
      "parts": 3
     },
     "定位板": {
@@ -25,10 +25,6 @@
     },
     "液压拉缸": {
      "pieces": 2,
-     "parts": 1
-    },
-    "可调支承": {
-     "pieces": 1,
      "parts": 1
     }
    }
@@ -118,21 +114,21 @@
    "kind": "rest_pad",
    "catalog_models": 45,
    "designed_in_corpus": 0,
-   "used_pieces": 36
+   "used_pieces": 38
   },
   {
    "family": "压板",
    "kind": "clamp_strap",
    "catalog_models": 10,
    "designed_in_corpus": 14,
-   "used_pieces": 30
+   "used_pieces": 32
   },
   {
    "family": "支承块 / 等高垫块",
    "kind": "support_block",
    "catalog_models": 0,
    "designed_in_corpus": 6,
-   "used_pieces": 20
+   "used_pieces": 22
   },
   {
    "family": "定位板",
@@ -174,13 +170,6 @@
    "kind": "side_clamp",
    "catalog_models": 5,
    "designed_in_corpus": 0,
-   "used_pieces": 1
-  },
-  {
-   "family": "可调支承",
-   "kind": "adjustable_support",
-   "catalog_models": 0,
-   "designed_in_corpus": 1,
    "used_pieces": 1
   }
  ],
@@ -522,8 +511,8 @@
    "count": 7,
    "suggestion": "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录",
    "examples": [
-    "nist_ctc_03：F8 条件：压紧 F7@(2, 3) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z98.11-78bdac07c5：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
-    "nist_ftc_06：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
+    "nist_ctc_03：F8 条件：压紧 F7@(2, 2) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z98.11-68a2dac80a：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
+    "nist_ftc_06：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-8af0ee6635：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
    ],
    "catalog": {
     "candidates": [],
@@ -626,7 +615,7 @@
    "suggestion": "自研族：按需要的高度、伸出量生成压板（已自动生成的记“要做”）",
    "examples": [
     "nist_ctc_01：压紧 F67：库存压板够不着，自研压板族也生成不了：夹持长度 g = z + t = 200 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 210.8（R5），生成不了",
-    "nist_ctc_03：压紧 F7：库存压板够不着，按自研压板族生成 11-78bdac07c5（要做，2 件；后端 等高支承 rb-m12-150x50x80-fcdce60a69（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（"
+    "nist_ctc_03：压紧 F7：库存压板够不着，按自研压板族生成 11-68a2dac80a（要做，4 件；后端 等高支承 rb-m12-150x50x80-fcdce60a69（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×160 双头螺柱（"
    ],
    "catalog": {
     "candidates": [

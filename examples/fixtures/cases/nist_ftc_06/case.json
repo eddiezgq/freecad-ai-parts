@@ -128,8 +128,8 @@
   "by_element": {
    "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
    "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 3,
-   "压紧 · fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b": 1,
-   "压紧 · fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-a9ba204968": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-8af0ee6635": 1,
+   "压紧 · fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-ae4c68be1f": 1,
    "压紧 · fixture_element.norelem-normelemente-gmbh-co-kg.04515-121": 1
   },
   "in_rank": 6
@@ -166,13 +166,13 @@
    "kind": "目录"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b",
+   "id": "fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-8af0ee6635",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-a9ba204968",
+   "id": "fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-ae4c68be1f",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -210,21 +210,21 @@
   "上压加侧推重拼（ADR-0260 S5 第十六步）：s* 1.03 → 1.08；上压之外再侧推（把零件推向挡块）：−x 推，04515-121 直接拧在底板上；另一个方向没加上：+y：04515-121 直接拧底板试了 4 排孔都加不上（孔位和行程对不上、碰别的件或伸出底板）；+y：04515-121 加转接板试了 6 排孔都加不上（碰零件、碰别的件、进了刀具禁区或伸出底板）"
  ],
  "gaps": [
-  "夹得住：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-13d2f9982b：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：F8 条件：压紧 F8@(7, 1) 的压板 fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-a9ba204968：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-8af0ee6635：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F8@(7, 1) 的压板 fixture_element.fap-design.csh-m12-145x40x35-a80-z107.8-ae4c68be1f：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
   "夹得住：F8 条件：P-F15@(2, 4) 的侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04515-121：许用拧紧力矩的工况没写成能核的格式（只有文字：Tightening torque max. Nm（拧六角凸轮））",
   "夹得住：F8 条件：P-F15@(2, 4) 的侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04515-121：夹紧力的工况没写成能核的格式（只有文字：目录列 Clamping force kN；目录没写对应的拧紧力矩和行程位置）；F3 仍按这个数算",
-  "夹得住：压紧 F8：库存压板够不着，按自研压板族生成 8-13d2f9982b（要做，2 件；后端 等高支承 rb-m12-150x50x90-6b12861d2e（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
-  "夹得住：压紧 F8：库存压板够不着，按自研压板族生成 8-a9ba204968（要做，2 件；后端 等高支承 rb-m12-150x50x90-6b12861d2e（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
+  "夹得住：压紧 F8：库存压板够不着，按自研压板族生成 8-8af0ee6635（要做，2 件；后端 等高支承 rb-m12-150x50x90-6b12861d2e（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
+  "夹得住：压紧 F8：库存压板够不着，按自研压板族生成 8-ae4c68be1f（要做，2 件；后端 等高支承 rb-m12-150x50x90-6b12861d2e（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
   "夹得住：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种",
   "夹得住：压紧点按面积分到 压紧 F6、压紧 F8 拼不上（组合：每个点单独都有元件柱，但互相干涉、孔位冲突或库存不够，组合不出来），改成 2 个点全压在面积最大的 压紧 F8 上"
  ],
  "seconds": {
-  "识别": 0.009,
+  "识别": 0.008,
   "装夹码": 0.0,
-  "写装夹": 0.133,
-  "拼装校核（real）": 276.213,
-  "拼装校核（test）": 66.228,
-  "合计": 342.582
+  "写装夹": 0.081,
+  "拼装校核（real）": 192.142,
+  "拼装校核（test）": 54.27,
+  "合计": 246.501
  }
 }

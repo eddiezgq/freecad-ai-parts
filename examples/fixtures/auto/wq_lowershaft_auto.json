@@ -84,14 +84,14 @@
   ]
  },
  "seconds": {
-  "识别": 0.044,
+  "识别": 0.032,
   "装夹码": 0.0,
   "写装夹": 0.009,
-  "拼装校核（real）": 0.165,
-  "拼装校核（test）": 0.255,
-  "合计": 5.989,
-  "模板放件（real）": 2.899,
-  "模板放件（test）": 2.617
+  "拼装校核（real）": 0.172,
+  "拼装校核（test）": 0.17,
+  "合计": 4.26,
+  "模板放件（real）": 2.062,
+  "模板放件（test）": 1.815
  },
  "runs": {
   "real": {
@@ -194,7 +194,7 @@
      "findings": [
       [
        "warn",
-       "要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板3 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板3（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板4 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板4（csh-m12-220x40x40-a155-z39.49-ee395ff16d）"
+       "要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板3 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板3（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板4 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板4（csh-m12-220x40x40-a155-z39.49-100966b0ee）"
       ]
      ]
     }
@@ -215,10 +215,10 @@
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4": 2,
      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1,
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0": 3,
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6": 3,
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45": 4,
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4,
-     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d": 1
+     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee": 1
     },
     "steps": [
      "底板 01126-21240060",
@@ -226,10 +226,10 @@
      "V2（vbf-m12-v15-50x150x32.5-7eac6005a4，要做）两颗 M12 螺钉装在底板孔 [(5, 3), (5, 5)]",
      "可调挡块 03083-12050：本体压在底板孔 (7, 4)，顶丝 M12 高 32、从本体平面伸出 28 mm，顶在轴向端面（F157，底板坐标 x = 29）",
      "轴放进两块 V 里，推向挡块靠紧端面；轴线离底板 33.49 mm",
-     "压板1（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(1, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板2（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(5, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板3（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(2, 2)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板4（csh-m12-220x40x40-a155-z39.49-ee395ff16d，要做）螺钉在底板孔 [(4, 1)]，鼻端压 Ø12 外圆顶（高 39.49）"
+     "压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(1, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板2（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(5, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板3（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(2, 2)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板4（csh-m12-220x40x40-a155-z39.49-100966b0ee，要做）螺钉在底板孔 [(4, 1)]，鼻端压 Ø12 外圆顶（高 39.49）"
     ],
     "stuck": {},
     "notes": [],
@@ -314,12 +314,12 @@
      "source": "库存现有"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+     "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
      "count": 3,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+     "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
      "count": 1,
      "source": "要做（自研设计件）"
     },
@@ -586,7 +586,7 @@
      },
      {
       "name": "压板1",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -609,7 +609,7 @@
        [
         [
          -245.0,
-         20.0,
+         94.0,
          39.4853
         ],
         [
@@ -644,6 +644,18 @@
        ],
        [
         [
+         -235.0,
+         20.0,
+         39.4853
+        ],
+        [
+         -215.0,
+         94.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -245.0,
          152.0,
          35.0
@@ -656,7 +668,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板1 后端等高支承",
@@ -740,7 +752,7 @@
      },
      {
       "name": "压板2",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -763,7 +775,7 @@
        [
         [
          -45.0,
-         20.0,
+         94.0,
          39.4853
         ],
         [
@@ -798,6 +810,18 @@
        ],
        [
         [
+         -35.0,
+         20.0,
+         39.4853
+        ],
+        [
+         -15.0,
+         94.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -45.0,
          152.0,
          35.0
@@ -810,7 +834,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板2 后端等高支承",
@@ -894,7 +918,7 @@
      },
      {
       "name": "压板3",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -922,7 +946,7 @@
         ],
         [
          -155.0,
-         30.0,
+         -44.0,
          79.4853
         ]
        ],
@@ -952,6 +976,18 @@
        ],
        [
         [
+         -185.0,
+         -44.0,
+         39.4853
+        ],
+        [
+         -165.0,
+         30.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -195.0,
          -140.0,
          35.0
@@ -964,7 +1000,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板3 后端等高支承",
@@ -1048,7 +1084,7 @@
      },
      {
       "name": "压板4",
-      "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+      "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -1076,7 +1112,7 @@
         ],
         [
          -55.0,
-         30.0,
+         -94.0,
          79.4853
         ]
        ],
@@ -1106,6 +1142,18 @@
        ],
        [
         [
+         -85.0,
+         -94.0,
+         39.4853
+        ],
+        [
+         -65.0,
+         30.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -95.0,
          -190.0,
          35.0
@@ -1118,7 +1166,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-220x40x40-A155-Z39.49-ee395ff16d：压板 220×40×40，a 155、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 4790 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(155 + 39) = 4789.8 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×155×61/(155 + 61) = 2116912 N·mm；σ = 6·M/((B − B1)·t²) = 6×2116912/((40 − 14)×40²) = 305.3 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-220x40x40-A155-Z39.49-100966b0ee：压板 220×40×40，a 155、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 4790 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(155 + 39) = 4789.8 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×155×61/(155 + 61) = 2116912 N·mm；σ = 6·M/((B − B1)·t²) = 6×2116912/((40 − 14)×40²) = 305.3 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板4 后端等高支承",
@@ -1406,7 +1454,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1425,7 +1473,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1444,7 +1492,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1463,7 +1511,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+      "element": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1490,7 +1538,7 @@
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
       "how": "bolt",
       "where": "底板孔 [(1, 6)]"
      },
@@ -1507,14 +1555,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板1 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
       "how": "bolt",
       "where": "底板孔 [(5, 6)]"
      },
@@ -1531,14 +1579,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板2 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
       "how": "bolt",
       "where": "底板孔 [(2, 2)]"
      },
@@ -1555,14 +1603,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板3 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+      "b": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
       "how": "bolt",
       "where": "底板孔 [(4, 1)]"
      },
@@ -1579,7 +1627,7 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+      "a": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板4 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
@@ -1590,16 +1638,16 @@
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4@V1",
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4@V2",
      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050@端面挡块",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板1 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板1 后端支承钉",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板2 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板2 后端支承钉",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板3 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板3 后端支承钉",
-     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板4 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板4 后端支承钉"
     ],
@@ -1725,7 +1773,7 @@
      "findings": [
       [
        "warn",
-       "要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板3 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板3（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板4 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板4（csh-m12-220x40x40-a155-z39.49-ee395ff16d）"
+       "要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板3 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板3（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板4 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板4（csh-m12-220x40x40-a155-z39.49-100966b0ee）"
       ]
      ]
     }
@@ -1746,10 +1794,10 @@
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4": 2,
      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1,
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0": 3,
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6": 3,
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45": 4,
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4,
-     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d": 1
+     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee": 1
     },
     "steps": [
      "底板 01126-21240060",
@@ -1757,10 +1805,10 @@
      "V2（vbf-m12-v15-50x150x32.5-7eac6005a4，要做）两颗 M12 螺钉装在底板孔 [(5, 3), (5, 5)]",
      "可调挡块 03083-12050：本体压在底板孔 (7, 4)，顶丝 M12 高 32、从本体平面伸出 28 mm，顶在轴向端面（F157，底板坐标 x = 29）",
      "轴放进两块 V 里，推向挡块靠紧端面；轴线离底板 33.49 mm",
-     "压板1（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(1, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板2（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(5, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板3（csh-m12-170x40x40-a105-z39.49-fcc08905d0，要做）螺钉在底板孔 [(2, 2)]，鼻端压 Ø12 外圆顶（高 39.49）",
-     "压板4（csh-m12-220x40x40-a155-z39.49-ee395ff16d，要做）螺钉在底板孔 [(4, 1)]，鼻端压 Ø12 外圆顶（高 39.49）"
+     "压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(1, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板2（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(5, 6)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板3（csh-m12-170x40x40-a105-z39.49-ec221890b6，要做）螺钉在底板孔 [(2, 2)]，鼻端压 Ø12 外圆顶（高 39.49）",
+     "压板4（csh-m12-220x40x40-a155-z39.49-100966b0ee，要做）螺钉在底板孔 [(4, 1)]，鼻端压 Ø12 外圆顶（高 39.49）"
     ],
     "stuck": {},
     "notes": [],
@@ -1845,12 +1893,12 @@
      "source": "要买（目录件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+     "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
      "count": 3,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+     "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
      "count": 1,
      "source": "要做（自研设计件）"
     },
@@ -2117,7 +2165,7 @@
      },
      {
       "name": "压板1",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -2140,7 +2188,7 @@
        [
         [
          -245.0,
-         20.0,
+         94.0,
          39.4853
         ],
         [
@@ -2175,6 +2223,18 @@
        ],
        [
         [
+         -235.0,
+         20.0,
+         39.4853
+        ],
+        [
+         -215.0,
+         94.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -245.0,
          152.0,
          35.0
@@ -2187,7 +2247,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板1 后端等高支承",
@@ -2271,7 +2331,7 @@
      },
      {
       "name": "压板2",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -2294,7 +2354,7 @@
        [
         [
          -45.0,
-         20.0,
+         94.0,
          39.4853
         ],
         [
@@ -2329,6 +2389,18 @@
        ],
        [
         [
+         -35.0,
+         20.0,
+         39.4853
+        ],
+        [
+         -15.0,
+         94.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -45.0,
          152.0,
          35.0
@@ -2341,7 +2413,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板2 后端等高支承",
@@ -2425,7 +2497,7 @@
      },
      {
       "name": "压板3",
-      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -2453,7 +2525,7 @@
         ],
         [
          -155.0,
-         30.0,
+         -44.0,
          79.4853
         ]
        ],
@@ -2483,6 +2555,18 @@
        ],
        [
         [
+         -185.0,
+         -44.0,
+         39.4853
+        ],
+        [
+         -165.0,
+         30.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -195.0,
          -140.0,
          35.0
@@ -2495,7 +2579,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-fcc08905d0：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-170x40x40-A105-Z39.49-ec221890b6：压板 170×40×40，a 105、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 6453 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(105 + 39) = 6452.9 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×105×61/(105 + 61) = 1865976 N·mm；σ = 6·M/((B − B1)·t²) = 6×1865976/((40 − 14)×40²) = 269.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板3 后端等高支承",
@@ -2579,7 +2663,7 @@
      },
      {
       "name": "压板4",
-      "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+      "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
       "kind": "clamp_strap",
       "role": "clamp",
       "holes": [
@@ -2607,7 +2691,7 @@
         ],
         [
          -55.0,
-         30.0,
+         -94.0,
          79.4853
         ]
        ],
@@ -2637,6 +2721,18 @@
        ],
        [
         [
+         -85.0,
+         -94.0,
+         39.4853
+        ],
+        [
+         -65.0,
+         30.0,
+         79.4853
+        ]
+       ],
+       [
+        [
          -95.0,
          -190.0,
          35.0
@@ -2649,7 +2745,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 clamp_strap_heel 生成 CSH-M12-220x40x40-A155-Z39.49-ee395ff16d：压板 220×40×40，a 155、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 4790 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(155 + 39) = 4789.8 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×155×61/(155 + 61) = 2116912 N·mm；σ = 6·M/((B − B1)·t²) = 6×2116912/((40 − 14)×40²) = 305.3 MPa，ReH = 345 MPa（S355J2，t > 16）"
+      "note": "按族 clamp_strap_heel 生成 CSH-M12-220x40x40-A155-Z39.49-100966b0ee：压板 220×40×40，a 155、b 50（第 1 孔），后端等高支承 25 + 支承钉 02040-110 + 台阶 4.485，screw M12×100，T 65 N·m；压在零件上的力下限 4790 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(155 + 39) = 4789.8 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×155×61/(155 + 61) = 2116912 N·mm；σ = 6·M/((B − B1)·t²) = 6×2116912/((40 − 14)×40²) = 305.3 MPa，ReH = 345 MPa（S355J2，t > 16）"
      },
      {
       "name": "压板4 后端等高支承",
@@ -2937,7 +3033,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -2956,7 +3052,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -2975,7 +3071,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+      "element": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -2994,7 +3090,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+      "element": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -3021,7 +3117,7 @@
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
       "how": "bolt",
       "where": "底板孔 [(1, 6)]"
      },
@@ -3038,14 +3134,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板1 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
       "how": "bolt",
       "where": "底板孔 [(5, 6)]"
      },
@@ -3062,14 +3158,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板2 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+      "b": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
       "how": "bolt",
       "where": "底板孔 [(2, 2)]"
      },
@@ -3086,14 +3182,14 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+      "a": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板3 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+      "b": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
       "how": "bolt",
       "where": "底板孔 [(4, 1)]"
      },
@@ -3110,7 +3206,7 @@
       "where": "等高支承顶面中间的螺纹孔"
      },
      {
-      "a": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+      "a": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
       "b": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板4 后端支承钉",
       "how": "stack",
       "where": "压板后端阶梯脚搁在支承钉顶面"
@@ -3121,16 +3217,16 @@
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4@V1",
      "fixture_element.fap-design.vbf-m12-v15-50x150x32.5-7eac6005a4@V2",
      "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050@端面挡块",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板1",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板1",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板1 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板1 后端支承钉",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板2",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板2",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板2 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板2 后端支承钉",
-     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0@压板3",
+     "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6@压板3",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板3 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板3 后端支承钉",
-     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d@压板4",
+     "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee@压板4",
      "fixture_element.fap-design.rb-m12-150x50x25-d9d310ae45@压板4 后端等高支承",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@压板4 后端支承钉"
     ],

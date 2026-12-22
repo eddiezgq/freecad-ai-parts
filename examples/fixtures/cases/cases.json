@@ -27,11 +27,11 @@
    "class": "薄壁",
    "part": "nist_ctc_03",
    "label": "示意通过",
-   "s": 11.7,
+   "s": 5.71,
    "scheme": "一面两销",
    "family": "sheet · plane+2holes",
-   "bricks": 7,
-   "gaps": 5
+   "bricks": 6,
+   "gaps": 7
   },
   {
    "class": "块",
@@ -67,7 +67,7 @@
    "class": "叉架",
    "part": "wq_takeuplever",
    "label": "示意通过",
-   "s": 6.51,
+   "s": 7.72,
    "scheme": "一面两销",
    "family": "fork · plane+2holes",
    "bricks": 7,
