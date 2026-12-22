@@ -34,9 +34,11 @@ TITLE = "02390 Eccentric supports"
 MAT = "Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground."
 H_TOL = 0.01
 # 每行原文各列按表头次序：Order No., A, B, C（hole for DIN 912 cap screw）, D, E
-ROWS = [
+ROWS_M8 = [                                                    # 装小孔距过渡板（ADR-0260 S9，2026-12-22 录）
     "02390-08016 16 25 M8 7 3,5", "02390-08020 20 25 M8 7 3,5", "02390-08025 25 25 M8 7 3,5", "02390-08032 32 25 M8 7 3,5",
     "02390-08040 40 25 M8 7 3,5", "02390-08050 50 25 M8 7 3,5",
+]
+ROWS = [
     "02390-12020 20 40 M12 7 7", "02390-12025 25 40 M12 12 7", "02390-12032 32 40 M12 12 7", "02390-12040 40 40 M12 12 7",
     "02390-12050 50 40 M12 12 7", "02390-12063 63 40 M12 12 7", "02390-12080 80 40 M12 22 7", "02390-12100 100 40 M12 22 7",
     "02390-12125 125 40 M12 22 7",
@@ -93,15 +95,13 @@ def support(quote: str) -> dict:
     }
 
 
-def _m8_date(c: dict) -> dict:
-    """M8 几件是 2026-12-22 录的（ADR-0260 S9），核对日期照实写"""
-    if c["ports"][0]["spec"]["thread"]["value"] != "M8":
-        return c
-    return json.loads(json.dumps(c, ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-21", "2026-12-22")))
+def build_m8() -> list[dict]:
+    """M8 几件（ADR-0260 S9），核对日期 2026-12-22"""
+    return [json.loads(json.dumps(support(q), ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-21", "2026-12-22"))) for q in ROWS_M8]
 
 
 def build() -> list[dict]:
-    return [_m8_date(support(q)) for q in ROWS]
+    return [support(q) for q in ROWS]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(ROOT / "data" / "library" / "fixture_element"))
     out = Path(ap.parse_args(argv).out)
     out.mkdir(parents=True, exist_ok=True)
-    comps = build()
+    comps = build() + build_m8()
     for c in comps:
         (out / f"{c['id']}.json").write_text(json.dumps(c, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"写了 {len(comps)} 个元件到 {out}")

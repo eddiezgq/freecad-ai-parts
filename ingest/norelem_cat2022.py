@@ -56,9 +56,10 @@ H_TOL = {"A": 0.01, "B": 0.1, "C": 0.1, "K": 0.1, "L": 0.1}
 # 每行：(页码, 该行原文)；原文各列按表头次序
 # A、C、K、L 型：Order No. Form B D1 G H E SW Tightening-torque-max.-Nm
 # B 型（没有 D1）：Order No. Form B G H E SW Tightening-torque-max.-Nm
+ROWS_02040_M8 = [                                              # M8 两档：装小孔距过渡板（ADR-0260 S9，2026-12-22 录）
+    (130, "02040-1081 A 10 17 M8 8 19,4 17 18"), (130, "02040-1101 A 10 17 M8 10 19,4 17 18"),
+]
 ROWS_02040 = [
-    (130, "02040-1081 A 10 17 M8 8 19,4 17 18"),               # M8 两档：装小孔距过渡板（ADR-0260 S9）
-    (130, "02040-1101 A 10 17 M8 10 19,4 17 18"),
     (130, "02040-110 A 14 22 M12 10 25,2 22 60"),
     (130, "02040-115 A 14 22 M12 15 25,2 22 60"),
     (130, "02040-1151 A 19 30 M16 15 33 30 140"),
@@ -211,15 +212,13 @@ def stop_03083(page: int, quote: str) -> dict:
     return c
 
 
-def _m8_date(c: dict) -> dict:
-    """M8 几件是 2026-12-22 录的（ADR-0260 S9），核对日期照实写"""
-    if c["ports"][0]["spec"]["thread"]["value"] != "M8":
-        return c
-    return json.loads(json.dumps(c, ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-09", "2026-12-22")))
+def build_m8() -> list[dict]:
+    """M8 几件（ADR-0260 S9），核对日期 2026-12-22"""
+    return [json.loads(json.dumps(foot_02040(*r), ensure_ascii=False).replace(REVIEW, REVIEW.replace("2026-12-09", "2026-12-22"))) for r in ROWS_02040_M8]
 
 
 def build() -> list[dict]:
-    return [_m8_date(foot_02040(*r)) for r in ROWS_02040] + [stop_03083(*r) for r in ROWS_03083]
+    return [foot_02040(*r) for r in ROWS_02040] + [stop_03083(*r) for r in ROWS_03083]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -228,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    comps = build()
+    comps = build() + build_m8()
     for c in comps:
         (out / f"{c['id']}.json").write_text(json.dumps(c, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"写了 {len(comps)} 个元件到 {out}")

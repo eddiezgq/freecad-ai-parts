@@ -31,8 +31,7 @@ BASE = lib("01126-21240060")
 def test_files_match_ingest():
     want = {"02040-1081", "02040-1101", "04088-08005", "04088-08010", "04090-08", "04090-208",
             *(f"02390-080{h}" for h in (16, 20, 25, 32, 40, 50))}
-    got = {c["model"]: c for m in (norelem_cat2022, norelem_supports, norelem_gooseneck) for c in m.build()
-           if port(c, "mount")["spec"].get("thread", {}).get("value") == "M8"}
+    got = {c["model"]: c for c in (*norelem_cat2022.build_m8(), *norelem_supports.build_m8(), *norelem_gooseneck.build())}
     assert set(got) == want
     for m, c in got.items():
         assert lib(m) == json.loads(json.dumps(c))
