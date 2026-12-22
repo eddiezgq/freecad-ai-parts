@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "27b7b1c36cb431018ae30e29e6c9fc606e693914b6b9e1b7da162b5fcb8b0131",
+  "response": {
+    "id": "8eaa12d3-7c4f-4fde-9109-6182a262500b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:side_clamp",
+        "find:stop"
+      ],
+      "reasons": [
+        "缺口原件是侧压器与可调挡块；04460 目录未标推压面高度范围、推压面宽、可用行程与松开后位置，库里该系列 4 种规格同样缺这些参数，补同系列其他规格解决不了“够不到/无参数”的问题，故不选 catalog 系列。",
+        "side_clamp_screw、connection_plate_side_clamp 属自研要加工的族，与缺口“目录件、核过条款的厂商目录”的诉求不符，且不自编尺寸。",
+        "按程序建议，需换一种把高度范围、面宽、可用行程、松开位置都标明的侧压器，只能交给人在已核条款的厂商目录里另找系列。",
+        "可调挡块同样存在够不到压紧区域的零件，目录系列 03083 挡块与自研挡块族参数不能保证满足，也一并交人另找已核条款的目录系列。"
+      ],
+      "what_to_add": "补一种侧压器（核过条款的厂商目录）：推压面高度范围、推压面宽、可用行程、松开后的位置都要标注；再补一种可调挡块，同样要有可调范围与定位位置标注。"
+    }
+  }
+}

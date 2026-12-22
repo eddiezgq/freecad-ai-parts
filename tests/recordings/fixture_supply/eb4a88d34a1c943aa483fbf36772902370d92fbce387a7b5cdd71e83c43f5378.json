@@ -1,0 +1,24 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "eb4a88d34a1c943aa483fbf36772902370d92fbce387a7b5cdd71e83c43f5378",
+  "response": {
+    "id": "msg_011CiFUP6hPnkv5e5cpFxduE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:clamp_strap",
+        "find:stud"
+      ],
+      "reasons": [
+        "原话明说自研压板族也生成不了（nist_ctc_01）：夹持长度 g = 200 mm，ISO 4762 螺钉最长只有 120，DIN 6379 螺柱伸出底板最长 185，比 g + 螺母高 210.8 还短。再选 family:clamp_strap_heel 还是生成不了，不能选。",
+        "表里没有资料说明 04070、04080 两个已有系列还有更长或更大夹持高度的规格。补这两个系列的其他规格，不一定能解决够不着的问题，所以不选。",
+        "要先交人到已核条款的厂商目录里找压板，要求夹持高度或伸出量能覆盖 g = 200 mm 这一档。",
+        "螺柱、螺钉也是卡点：二手表里的螺柱太短。另找更长的螺柱或螺钉，也能让自研压板族生成出来。"
+      ],
+      "what_to_add": "1. 补压板：找够得着 g = z + t = 200 mm 的压板系列，也就是夹持高度或伸出量大的压板或加长压板。不要再补库里已有的低夹持高度规格。2. 补螺柱、螺钉：找比现有更长的双头螺柱或螺钉。需要满足：螺柱伸出底板长度不小于 g 加螺母高，也就是原话里的 210.8 这一档（R5）。现有上限是螺钉 120、螺柱 185，都不够。补到后，可以重新跑 nist_ctc_01 这类自研压板族的生成。"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/1",
+  "request_key": "46aef14404ba3ff872c5d51ec3fd0a123dab0f73b7ced9af6850fbb00f0f0ffb",
+  "response": {
+    "id": "msg_011CiFMZ1P7yAWP8usDxYyVz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是根细长的{{class}}，所以用{{scheme}}托住长外圆的两头，再用轴端面挡住轴向（沿轴线方向）的窜动。一共有{{contacts}}个接触，其中{{n_locate}}个是定位接触，真正算进定位秩（限制自由度的那几个）的有{{in_rank}}个。这样零件在夹具里的位置是确定的，不会晃也不会转。同一组（{{family}}）一共有{{family_size}}个零件，可以参考这套思路。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧是压在两个 V 形块之间的外圆上，让力正好压向定位面，零件不容易被压弯。一开始压板的力不够，所以把压板加到{{n_clamp}}块。加完以后，夹紧余量 s*（示意切削载荷能放大的倍数）是{{s_star}}，而要求至少是{{required}}。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这次校核用的是示意切削载荷，结论是{{label}}，不是正式的通过结论。s* 是{{s_star}}，要求的安全系数 K（留多少余量的倍数）是{{required}}，数值上够了，但余量不大。装配上，{{bricks_total}}件元件都落在底板的孔上，最终复核没有发现元件互相干涉、伸出底板或占同一个孔的问题。",
+          "title": "校核结论"
+        },
+        {
+          "text": "还有{{gaps}}条判不了或缺数据的，需要人来确认。其中有{{bricks_made}}种是自研件，要先做出来；目录件有{{bricks_catalog}}种，但库里的件够不够拼，现在还没法判断，要去核对。正式投产前，请用真实的切削载荷把夹紧再算一遍。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

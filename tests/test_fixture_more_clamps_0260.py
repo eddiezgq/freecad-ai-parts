@@ -231,3 +231,14 @@ def test_press_outside_ignores_side_contacts_and_uncovered_primary_0260_s5_step1
     small = _flat_face("F1", 0.0, -10, 110, -10, 110)
     out, notes = RP.aux_under_clamps(a, {"F1": small}, {"F1"}, [], 5.0, place, {"csh1": 4000.0})
     assert out == [] and "没有零件朝下的平面" in notes[-1].message
+
+
+def test_two_straps_cannot_press_the_same_spot_0260_s6():
+    """两块压板压点离得不到板宽一半算压同一处、算碰（ADR-0260 S6 审图：挑线杆曾两块压板从两边压同一点）；侧推、离得够远的不算"""
+    from engine.fixture import assemble as A
+    elem = NS(L=170.0, W=40.0)
+    col = lambda p, d=(0.0, 0.0, -1.0): NS(press=p, press_dir=d, parts=[NS(elem=elem)])
+    assert A._same_press(col((16.0, -20.0, 14.0)), col((16.0, -20.0, 14.0)))
+    assert A._same_press(col((0.0, 0.0, 14.0)), col((15.0, 0.0, 14.0)))
+    assert not A._same_press(col((0.0, 0.0, 14.0)), col((30.0, 0.0, 14.0)))
+    assert not A._same_press(col((0.0, 0.0, 14.0)), col((0.0, 0.0, 14.0), (1.0, 0.0, 0.0)))

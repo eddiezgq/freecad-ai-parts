@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "f9adfb6e063d81cdc213cddda1a7c1ee4fce0337c72ac1eac36a4af810939623",
+  "response": {
+    "id": "da0f59ac-698e-4014-b7c5-5c1eab866a1a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}属于{{class}}，用一个{{scheme}}（V 形块：带 V 槽的块，圆轴坐上就自己找正）来托，方案编号在{{family}}这一族里。长外圆两头都用{{scheme}}托住，一共{{n_locate}}个接触进定位秩（进定位秩的接触：真正把零件自由度卡住的那几个），全方案{{contacts}}个接触里只有这几处是在定位置。轴端面（轴向）再挡一下，轴前后就不窜了。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧就一个动作：在{{scheme}}之间的外圆上压住，{{n_clamp}}个压紧接触（压紧接触：压头真正压到零件上的那几处）。一开始是 2 块压板，算下来余量不够，改成 4 块后 s* 从 2.11 提到 {{s_star}}，也就是换个说法，本来要更大的力才夹不住。压点落在两块 V 形块中间，两头都被 V 槽托着，压下去不会把轴压翘。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这版是{{label}}，注意是示意结论（用示意切削载荷算出来的，不是正式报告）；s* 是 {{s_star}}，要求至少要到 {{required}}，算下来是够的。但这是拿假设的载荷推的，不能当正式通过，后面还得按实际切削力再核一遍。",
+          "title": "校核结论"
+        },
+        {
+          "text": "装得上这条是这样查的：{{bricks_total}}个元件落在底板孔上，各件的包络彼此不相交、不伸出底板、也不抢同一个孔，最终复核只是示意；其中{{bricks_made}}种是自研件（要自己做），得按图做出来。库里的件只查到{{bricks_catalog}}种目录件，还有{{gaps}}处缺数据判不了。要人办的是：按图做那{{bricks_made}}种自研件，再按实际载荷复核一遍。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
