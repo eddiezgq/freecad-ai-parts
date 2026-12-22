@@ -72,6 +72,12 @@ def facts(case: Mapping) -> dict[str, dict]:
         "bricks_made": (sum(1 for b in case["bricks"] if b["kind"] == "自研"), "自研件种数（要做）"),
         "gaps": (len(case["gaps"]), "判不了或缺数据的条数"),
     }
+    if n_std := sum(b["count"] or 0 for b in case["bricks"] if b["kind"] == "标准件"):
+        f["n_std"] = (n_std, "标准螺钉、销的件数（另购，已算在元件件数里；不是目录件也不是自研件）")
+    if kt := case.get("kits"):                            # 小零件：换普通档载荷的结论也要说（ADR-0260 S9）
+        x = kt["table"][kt["used"]]["普通档"]
+        f["heavy_label"] = (x["label"], "同样这种砖、换成普通档（刀大、切得深）示意载荷时的结论，“校核结论”那段必须单独用一句说出来")
+        f["heavy_s"] = (x["s"], "换成普通档载荷时，载荷能放大到几倍")
     for role, n in cm["by_role"].items():
         key = {"支承": "n_support", "定位": "n_locate", "压紧": "n_clamp", "辅助支承": "n_aux"}.get(role)
         if key:
@@ -121,6 +127,8 @@ def check_sentence(s: str, fs: Mapping[str, dict], label: str, data_text: str = 
             return "bad", "占位符以外写了数据里没有的数字（数一律用占位符）"
         quoted = True
     filled = PLACE.sub(lambda m: str(fs[m[1]]["value"]), s)
+    if "heavy_label" in keys:                             # 说的是换普通档载荷的结论：由占位符代入，和小件档的结论分开说
+        return ("human", "一句里说了两种载荷的结论：要人看一眼") if "label" in keys else ("ok", "已核对")
     concl = SUBJECT.search(filled)
     if concl:
         said = concl.group(0)
@@ -156,6 +164,8 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
             if st == "bad":
                 bad.append(f"“{sent.strip()[:60]}”：{why}")
         out.append({"title": s.get("title"), "sentences": rows})
+    if "heavy_label" in fs and not any("heavy_label" in PLACE.findall(s.get("text", "")) for s in secs):
+        bad.append("没说换普通档载荷的结论：“校核结论”那段加一句，用 {{heavy_label}}")
     return {"sections": out, "bad": bad}
 
 
