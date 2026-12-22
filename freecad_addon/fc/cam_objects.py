@@ -348,6 +348,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "BoreRetract", "精镗孔：退刀方式（orient = 主轴定向、刀尖偏移后快退 G76，stop = 主轴停后快退 G86，"
              "feed = 进给退出 G85；ADR-0288）", "orient")
         _add(obj, "App::PropertyFloat", "BoreShift", "精镗孔：G76 孔底刀尖偏移量 mm（让刀尖离开孔壁，常用 0.1 左右；方向由机床参数定，ADR-0288）", 0.1)
+        _add(obj, "App::PropertyFloat", "BoreDwell", "精镗孔：孔底暂停 s（只配进给退出，> 0 写 G89；ADR-0289）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -856,6 +857,8 @@ def _mill_spec(job, op):
                 raise CamObjError(f"精镗孔退刀方式 {ret} 不认识（orient / stop / feed）")
             spec["retract"] = ret
             spec["shift_mm"] = float(getattr(op, "BoreShift", 0.1) or 0.0)
+            if ret == "feed" and float(getattr(op, "BoreDwell", 0.0) or 0.0) > 0:    # 孔底暂停只配进给退出（G89，ADR-0289）
+                spec["dwell_s"] = float(op.BoreDwell)
         elif op.OpKind in ("cbore", "helix"):
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 4) * rpm, 1)
             spec["step_down_mm"] = op.Ap or 2.0

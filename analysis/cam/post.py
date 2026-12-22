@@ -18,8 +18,10 @@ def num(v, nd=3):
 
 def drill_g(mv) -> str:
     """钻孔动作的 FANUC 循环：G73 断屑、G83 排屑、G82 孔底暂停、G81（书 12-④，ADR-0179）；
-    铰孔 / 进给退出的镗孔 G85、主轴停快退的镗孔 G86、精镗 G76（ADR-0288）"""
+    铰孔 / 进给退出的镗孔 G85、主轴停快退的镗孔 G86、精镗 G76（ADR-0288）；进给退出带孔底暂停 G89（ADR-0289）"""
     cyc = mv.get("cycle")
+    if cyc == "ream" and (mv.get("dwell_s") or 0) > 0:
+        return "G89"
     if cyc:
         return {"ream": "G85", "bore_stop": "G86", "bore_orient": "G76"}[cyc]
     if mv.get("q"):
@@ -28,7 +30,7 @@ def drill_g(mv) -> str:
 
 
 def dwell_ms(mv) -> int:
-    """G82 的 P：FANUC 是毫秒、不带小数点"""
+    """G82 / G89 的 P：FANUC 是毫秒、不带小数点"""
     return round(float(mv["dwell_s"]) * 1000)
 
 
@@ -442,7 +444,7 @@ def post_mill(prog, machine):
                         w.append("Q" + num(mv["shift"]))
                     elif mv.get("q") and not mv.get("cycle"):
                         w.append("Q" + num(mv["q"]))
-                    if g == "G82":
+                    if g in ("G82", "G89"):
                         w.append(f"P{dwell_ms(mv)}")
                     w.append("F" + num(mv["f"], 1))
                     lines.append(" ".join(w))
