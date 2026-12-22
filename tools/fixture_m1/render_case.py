@@ -370,7 +370,7 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
     if kt := case.get("kits"):                            # 小零件：两种载荷都写，不只写好看的（ADR-0260 S9）
         x = kt["table"][kt["used"]]
         lines[-1] = lines[-1].replace("示意切削载荷", "示意载荷小件档")
-        lines += [f"同样用{kt['used']}、换普通档载荷：{x['普通档']['label'] or '判不了'}"
+        lines += [f"{kt['used']}按普通档载荷另拼（{x['普通档']['clamps']} 块压板）：{x['普通档']['label'] or '判不了'}"
                   + (f"，{x['普通档']['s']:.3g} 倍" if x["普通档"]["s"] is not None else ""),
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
