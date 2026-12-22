@@ -528,6 +528,10 @@ def mill_holes(shape) -> list[dict]:
                 h["tip"] = {"angle": round(2 * math.degrees(math.atan2(cn["r_top"] - cn["r_bot"], cn["z_top"] - cn["z_bot"])), 2)}
         if h["cbore"]:
             h["z_top"] = max(h["z_top"], zt + h["cbore"]["depth"])
+        back = [c for c in g["cyl"] if c[0] > d + 1e-6 and abs(c[2] - zb) < 1e-6]
+        if back and h["through"]:                  # 底面沉孔（背镗，ADR-0293）：比主孔大、顶在主孔底的圆柱面
+            bc = min(back)
+            h["bcbore"] = {"d": round(bc[0], 4), "depth": round(bc[2] - bc[1], 4), "z_under": bc[1]}
         m = next((v for k, v in TAP_DRILL.items() if abs(k - d) < 1e-3), None)
         if m:
             h["thread"] = {"d": float(m[0]), "pitch": m[1], "guess": True}
@@ -828,7 +832,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
               max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False,
-              spot: bool = True, ream: bool = True, fine_bore: bool = False) -> dict:
+              spot: bool = True, ream: bool = True, fine_bore: bool = False, back_bore: bool = False) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
@@ -851,7 +855,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         if kind == "holes":
             feed = params["f"] * rpm
             spec = {"type": "drill", "tool": tool, "number": n, "rpm": round(rpm), "feed_mm_min": round(feed, 1), **extra}
-        elif kind in ("csink", "tap", "spot", "ream", "fine_bore"):
+        elif kind in ("csink", "tap", "spot", "ream", "fine_bore", "back_bore"):
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": 0.0 if kind == "tap" else round(params["f"] * rpm, 1), **extra}
         elif kind == "thread_mill":                # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径
@@ -890,7 +894,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         c = _cut(t, iso, "face")
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
-    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore) else []
+    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore or back_bore) else []
     hs_up = [h for h in hs_all if h["approach"] == "+Z"]
     drills = {round(float(t["diameter_mm"]), 4) for t in lib["tools"] if t["kind"] == "drill" and "diameter_mm" in t}
 
@@ -1078,6 +1082,20 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(f"孔 Ø{dd:g}：刀具库里没有调到这个直径的镗刀（kind = bore，diameter_mm = {dd:g}），没加精镗")
                 continue
             add("fine_bore", f"精镗孔 Ø{dd:g}", bt, {"holes": ream_holes(grp), "d": dd})
+    if back_bore:                               # 背镗（ADR-0293）：通孔底面的沉孔，镗刀 kind = bore、diameter_mm = 沉孔直径
+        grps: dict = {}
+        for h in hs_up:
+            if h["through"] and h.get("bcbore"):
+                b = h["bcbore"]
+                grps.setdefault((b["d"], h["d"], b["depth"]), []).append(h)
+        for (bd, td, dep), grp in sorted(grps.items()):
+            bt = tool_of("bore", bd)
+            if bt is None:
+                notes.append(f"底面沉孔 Ø{bd:g}：刀具库里没有调到这个直径的镗刀（kind = bore，diameter_mm = {bd:g}），没加背镗")
+                continue
+            add("back_bore", f"背镗 Ø{bd:g} 深 {dep:g}", bt,
+                {"holes": [(h["x"], h["y"], h["z_top"] - top, h["bcbore"]["z_under"] - top) for h in grp],
+                 "d": bd, "thru_d": td, "depth": dep})
     if (drill or holes) and other_holes_note:   # 这次（+Z）装夹做不了的孔：写进说明，不静默漏掉（30-②③）
         for h in hs_all:
             if h["approach"] == "+Z":

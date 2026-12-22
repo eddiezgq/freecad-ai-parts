@@ -739,6 +739,9 @@ def _mill_moves(op):
         cyc = mv.get("cycle") if mv["t"] == "drill" else None
         if mv["t"] == "drill" and keep:              # 西门子 CYCLE85 / 86、海德汉 201 / 202 也写成循环（ADR-0289）
             out.append(mv)
+        elif cyc == "back_bore":                     # 背镗 G87 要主轴定向停、偏移（ADR-0293）：只能用循环写
+            raise ReleaseError("背镗（G87）要主轴定向停、刀尖偏移，只能用钻孔循环写：后处理配置打开钻孔循环（cycles.drill）；"
+                               "大隈、发格、NUM 的背镗写法还没做，不出（ADR-0293）")
         elif cyc in ("bore_stop", "bore_orient"):     # 镗孔 G86 / G76 要主轴停、定向（ADR-0288）：只能用循环写
             g = "G86" if cyc == "bore_stop" else "G76"
             raise ReleaseError(f"精镗退刀（{g}）要主轴停或定向，只能用钻孔循环写：后处理配置打开钻孔循环（cycles.drill），"
@@ -1095,6 +1098,9 @@ def _mill(prog, machine, sim_res, post, dialect):
         for mv in mvs:
             if mv["t"] == "drill" and sie and (mv.get("dwell_s") or 0) > 0 and (mv.get("q") or 0) > 0 and not mv.get("cycle"):
                 raise ReleaseError("西门子啄钻带孔底暂停还没写：不出程序；关掉后处理的钻孔循环，或在 FreeCAD 里关掉暂停（书 12-④）")
+            if mv["t"] == "drill" and sie and mv.get("cycle") == "back_bore":
+                raise ReleaseError("西门子标准循环里没有背镗（CYCLE86 只往下镗）：背镗不出程序；改用 FANUC 系或海德汉机床，"
+                                   "或把底面沉孔翻面另装夹、按精镗做（ADR-0293）")
             if mv["t"] == "drill" and sie:            # 西门子钻孔循环（ADR-0106 F2）：先定位，再调 CYCLE81 / CYCLE83（非模态，一孔一次）
                 sf = mv.get("safe", 5.0)
                 if abs(pos["z"] - sf) > 5e-4:
@@ -1110,11 +1116,11 @@ def _mill(prog, machine, sim_res, post, dialect):
                 q = mv.get("q") or 0.0
                 g = _drill_g(mv)
                 w = ["G98", g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}", f"Z{num(mv['z'])}", f"R{num(mv['r'])}"]
-                if g == "G76":                        # 精镗：Q 是孔底刀尖偏移量（ADR-0288）
+                if g in ("G76", "G87"):               # 精镗、背镗：Q 是刀尖偏移量（ADR-0288、0293）
                     w.append(f"Q{num(mv['shift'])}")
                 elif q and not mv.get("cycle"):
                     w.append(f"Q{num(q)}")
-                if g in ("G82", "G89"):
+                if g in ("G82", "G89") or (g == "G87" and (mv.get("dwell_s") or 0) > 0):
                     w.append(f"P{_dwell_ms(mv)}")
                 L += [" ".join(w + [f"F{fnum(mv['f'], 1)}"]), "G80"]
                 pos = {"x": mv["x"], "y": mv["y"], "z": sf}
@@ -1267,7 +1273,17 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                 if abs(pos["z"] - sf) > 5e-4:
                     body.append(f"L Z{h(num(sf))} R0 FMAX")
                 top = mv["r"] - 2.0
-                if mv["t"] == "drill" and mv.get("cycle"):    # 铰孔 / 镗孔：CYCL DEF 201 / 202（ADR-0289，TNC 620 循环手册）
+                if mv["t"] == "drill" and mv.get("cycle") == "back_bore":   # 背镗：CYCL DEF 204（ADR-0293，TNC 128 / 620 循环手册）
+                    ang, d = _bore_orient(machine, "bore_orient", "CYCL DEF 204 G87")
+                    top = float(mv["top"])
+                    qs = [("200", 2.0, "SET-UP CLEARANCE"), ("249", float(mv["depth"]), "DEPTH OF COUNTERBORE"),
+                          ("250", top - float(mv["bottom"]), "MATERIAL THICKNESS"), ("251", float(mv["shift"]), "OFF-CENTER DISTANCE"),
+                          ("252", float(mv["edge"]), "TOOL EDGE HEIGHT"), ("253", _KL_FMAX, "F PRE-POSITIONING"),
+                          ("254", mv["f"], "F COUNTERBORING"), ("255", float(mv.get("dwell_s") or 0.0), "DWELL TIME"),
+                          ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE"),
+                          ("214", _KL_Q214[d], "DISENGAGING DIRECTN"), ("336", ang, "ANGLE OF SPINDLE")]
+                    title = "204 BACK BORING"
+                elif mv["t"] == "drill" and mv.get("cycle"):    # 铰孔 / 镗孔：CYCL DEF 201 / 202（ADR-0289，TNC 620 循环手册）
                     cyc = mv["cycle"]
                     dw = float(mv.get("dwell_s") or 0.0)
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH"), ("206", mv["f"], "FEED RATE FOR PLNGNG"),
@@ -1306,7 +1322,8 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                     qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
-                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208") else fnum(v, 1)) for n, v, _d in qs)
+                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
+                             for n, v, _d in qs)
                 if (title, vals) != last_def:
                     body.append(f"CYCL DEF {title} ~")
                     for j, ((n, v), (_n, _v, d)) in enumerate(zip(vals, qs, strict=True)):
