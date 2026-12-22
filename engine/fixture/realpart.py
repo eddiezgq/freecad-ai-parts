@@ -818,7 +818,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                                              "没有零件的地方让出来，压板能不能从侧面伸进去由拼装搜索查碰撞"))
     prob = A.Problem(A.Part(geom.name, boxes, geom.cover_mm), lps, zones, dict(stock), dict(comps), keepout=keep, align_holes=pitch is not None,
                      side_clamps=side, solver=solver, strap_tip=design)
-    res.assembly = A.search(plates, prob)
+    res.assembly = A.search(plates, replace(prob, top_points=top_points(tfaces)) if job.prefer_open and zones else prob)
     if design and zones and res.assembly.status != "ok" and set(res.assembly.stuck) <= {z.name for z in zones}:
         # 3-2-1 也接上自研压板（ADR-0260 S5，同一面两销 realpins.strap_design）：先只拼定位，按它的位姿算压紧缺口，生成压板再拼。
         # 压紧点按面积分到几块面上拼不上时，再试全部压在面积最大的那块面上（点数不变；3-2-1 的挡块常常正好在某块小压紧面下面）
@@ -840,7 +840,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                 pz = replace(fixed, zones=zs)
                 p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st, job.strap_force_n)
                 if p2 is not None and job.prefer_open:
-                    p2 = replace(p2, top_points=top_points(pf))
+                    p2 = replace(p2, top_points=top_points(tfaces))
                 a2 = A.search(one_plate, p2) if p2 is not None else None
                 if a2 is not None and a2.status == "ok":
                     if k:

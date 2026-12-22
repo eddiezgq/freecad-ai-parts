@@ -1621,7 +1621,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         nodes[0] = work[0] = 0
         doms = [[d for d in sl[1] if not any(clash(f, d) for f in fixed)] for sl in slots[k0:]]
         dfs(k0, fixed, used, sum(c.count for c in fixed), doms, spread_mode=True)
-        if nodes[0] > NODE_LIMIT:
+        if nodes[0] > NODE_LIMIT and not pts:
             notes.append(f"压紧点间距的搜索在结点上限 {NODE_LIMIT} 处停止：间距不一定是最大的")
     return best["cols"], {}, len(slots)
 

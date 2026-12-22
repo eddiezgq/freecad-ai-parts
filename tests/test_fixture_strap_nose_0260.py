@@ -42,8 +42,8 @@ def test_nose_size_by_hand(lib):
 
 
 def test_nose_is_shortened_not_thickened(lib):
-    kw = dict(d=8, torque_nm=19.0, b_mm=25.0, pad_mm=17.0, slot_mm=10.0, slot_len_mm=8.0, width_mm=30.0)
-    (w, c), text = F.strap_nose(a_mm=70.0, t_mm=20.0, **kw)
+    kw = {"d": 8, "torque_nm": 19.0, "b_mm": 25.0, "pad_mm": 17.0, "slot_mm": 10.0, "slot_len_mm": 8.0, "width_mm": 30.0}
+    (w, c), _text = F.strap_nose(a_mm=70.0, t_mm=20.0, **kw)
     assert w == 12.0 and c < 70 - 21                                       # 槽孔允许 49，强度不许
     sig = lambda x: float(F.strap_nose(a_mm=70.0, t_mm=20.0, **kw)[1].split("= ")[-2].split(" MPa")[0]) * x / c
     assert sig(c) <= 345 < sig(c + 1)
@@ -93,6 +93,49 @@ def test_open_score_prefers_less_cover_then_spread():
     f = lambda *cs: A._open_score(cs, lambda x: x.bits)
     assert f(a, b) > f(a, c)                                               # 并集 3 点比 4 点好
     assert f(a, C(0b0011, (30, 0, 0))) > f(a, C(0b0011, (10, 0, 0)))       # 一样多比间距
+
+
+def test_top_points_follow_the_turned_part():
+    from types import SimpleNamespace as N
+
+    from engine.fixture.realpart import top_points
+    up = N(normal=(0.0, 0.0, 1.0), outline=[(10, 20, 5), (50, 20, 5), (50, 40, 5), (10, 40, 5)], holes=[[(20, 25, 5), (30, 25, 5), (30, 35, 5), (20, 35, 5)]])
+    side = N(normal=(1.0, 0.0, 0.0), outline=[(0, 0, 0), (0, 90, 0), (0, 90, 9)], holes=[])
+    p = top_points([up, side])
+    cell = (40 / 60) ** 2
+    assert len(p) * cell == pytest.approx(40 * 20 - 100, rel=0.05)
+    assert all(10 <= x <= 50 and 20 <= y <= 40 for x, y in p) and not any(20 < x < 30 and 25 < y < 35 for x, y in p)
+
+
+def test_321_uses_the_turned_faces(monkeypatch):
+    """3-2-1 的取样点要用转正以后的面（审查意见：原来拿了没转的面）"""
+    import tools.fixture_m1.auto_plan as AU
+    from engine.fixture import autoplan as AP
+    from engine.fixture import clampcode as C
+    from engine.fixture import realpart as R
+    from engine.fixture import topology as T
+    g = json.loads((ROOT / "examples/fixtures/parts/nist_ftc_06_geometry.json").read_text(encoding="utf-8"))
+    rec = T.recognize(g)
+    b = AP.build(g, rec, C.code(g, rec))
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def search(plates, prob, *a, **k):
+        seen.append(prob)
+        raise Stop
+    monkeypatch.setattr(R.A, "search", search)
+    rp, rc = J.real_library()
+    cfg = AU.settings()
+    job = R.Job(cfg["edge_margin_mm"]["value"], cfg["clamp_margin_mm"]["value"], 2, {}, float(cfg["slide_mm"]["value"]), None, None, prefer_open=True)
+    with pytest.raises(Stop):
+        R.run(R.Geometry.from_dict(g, "x"), b["setup"], b["feats"], job, rp, dict.fromkeys(rc, 6), rc, design=True)
+    pts, bx = seen[0].top_points, seen[0].part.boxes
+    lo, hi = [min(q.lo[k] for q in bx) for k in (0, 1)], [max(q.hi[k] for q in bx) for k in (0, 1)]
+    assert pts and all(lo[k] - 1 <= p[k] <= hi[k] + 1 for p in pts for k in (0, 1))
+    span = [max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1)]
+    assert all(span[k] == pytest.approx(hi[k] - lo[k], rel=0.1) for k in (0, 1))
 
 
 def test_take_up_lever_result():
