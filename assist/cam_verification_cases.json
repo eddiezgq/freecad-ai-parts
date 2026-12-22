@@ -4088,6 +4088,7 @@
   "category": "post",
   "title": {"zh": "断屑写成循环：西门子 CYCLE83 VARI 0、_VRT 0.5，海德汉 CYCL DEF 203（Q213 = 啄钻次数、Q256 0.5），回读换回 G73；回退量、递减、整退次数不是问渠写的就不认", "en": "Chip breaking as a cycle: Siemens CYCLE83 VARI 0, _VRT 0.5; Heidenhain CYCL DEF 203 (Q213 = number of pecks, Q256 0.5); read back as G73; other retract amounts, decrements or break counts are rejected"},
   "source": "ADR-0289"
- }
+ },
+ {"id": "CAM-472", "test": "tests/test_cam_rough3d_0291.py::test_pocket_wall_stock_within_tol", "category": "geom", "title": {"zh": "三维开粗墙边余量准到 ±公差：方腔 60 × 40 深 15，φ10 余量 0.3、公差 0.2，每层刀心离四面墙 R + 0.3 ~ R + 0.5（原来 R + 0.675）", "en": "3D roughing wall stock within tolerance: 60 × 40 × 15 pocket, Ø10 with 0.3 stock and 0.2 tolerance, tool centre R + 0.3 to R + 0.5 from all four walls on every level (was R + 0.675)"}, "source": "ADR-0291"}
  ]
 }
