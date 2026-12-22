@@ -51,6 +51,23 @@ def test_energy_off_changes_nothing_and_on_keeps_production():
     assert not _readings(out_a) and len(_readings(out_b)) >= 47           # 关闭时没有读数；打开时每 15 分钟一个
 
 
+def test_energy_on_just_before_a_quarter_hour_sends_no_empty_reading():
+    """在整 15 分钟前 0.02 s 打开计量：不发时长取整为 0 的读数（以前总线拒收、仿真车间崩掉），下一次读数把这一段并进去"""
+    from sim import energy as SE
+    from tests_helpers import make_engine
+    from wqbus import envelope
+    eng, clock, out = make_engine(auto=True)
+    ts = eng.factory_dt(clock.t).timestamp()
+    clock.t += (int(ts // SE.READ_S) + 1) * SE.READ_S - ts - 0.02
+    eng.run_due()
+    eng.set_energy({"enabled": True})
+    _run(eng, clock, 1)
+    rd = _readings(out)
+    assert len(rd) >= 3 and all(r["seconds"] > 0 for r in rd) and rd[0]["seconds"] >= 900
+    for r in rd:
+        envelope.make("energy.reading", "sim", r, mode="teach")
+
+
 def test_reading_energy_equals_state_time_power():
     from sim import energy as SE
     from tests_helpers import make_engine
