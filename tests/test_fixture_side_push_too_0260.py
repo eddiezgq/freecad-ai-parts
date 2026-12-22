@@ -79,3 +79,13 @@ def test_autoplan_keeps_side_push_only_when_better():
     done = _fake(4.0)
     done.checks["F3"].status = "pass"
     assert AU.side_push_too(done, lambda f, aux: 1 / 0) is done and done.notes == []                # 已经通过的不重拼
+
+
+def test_frozen_job_library_leaves_out_named_models():
+    """定版作业的库可以锁：点名的型号既不进库存、也不当候选；写错型号报错"""
+    from tools.fixture_m1 import run_job as J
+    comps = {"a": {"model": "04515-121"}, "b": {"model": "03083-12050"}}
+    _, stock, got, cands = J.library("real", {"without": ["04515-121"]}, {}, comps)
+    assert set(got) == set(stock) == {"b"} and cands == {}
+    with pytest.raises(ValueError, match="库里没有"):
+        J.library("real", {"without": ["04515-999"]}, {}, comps)
