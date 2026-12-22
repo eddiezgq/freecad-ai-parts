@@ -340,9 +340,9 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     for key, lib in cfg["libraries"].items():
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        groups = plate_groups(plates) if more and design and key == "real" else [plates]
+        groups = plate_groups(plates) if design and key == "real" else [plates]
         res, rounds = solve(groups[0], stock, comps, cands)
-        if len(groups) > 1 and not _f3_pass(res):        # S8：小螺纹底板没过关，再试大一号螺纹的底板，更好才换
+        if more and len(groups) > 1 and not _f3_pass(res):        # S8：小螺纹底板没过关，再试大一号螺纹的底板，更好才换
             res, rounds = bigger_plate(res, rounds, *solve(groups[1], stock, comps, cands), [_thread(g[0]) for g in groups])
         dt = time.perf_counter() - t0
         tot += dt

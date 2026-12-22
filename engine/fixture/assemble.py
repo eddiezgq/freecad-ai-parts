@@ -38,7 +38,8 @@ KEEP_BASES = 2             # 同一位置同一工作元件只留几种垫法（
 WORK_LIMIT = 1_000_000     # 一个位姿里前向检查的次数上限（候选多时结点不多、检查很多，也要有个头）
 TOTAL_NODES = 20_000_000   # 一次搜索所有位姿合计的检查次数上限（结点 + 前向检查；拼不出时约两分钟内说清）
 POSES_PER_TURN = 30        # 每个高度、每个转角最多试几个平移（离底板中心从近到远）
-POSES_TOTAL = 300          # 一次搜索最多试几个零件位置（所有底板、高度、转角合计）
+POSES_TOTAL = 300          # 一块底板上最多试几个零件位置（高度、转角合计）。按底板分开算（ADR-0260 S8）：所有底板合用一个数时，
+#                            库里支承高度一多，小底板就把数用完，轮不到装得下的大底板——库越大越拼不出；总量另由 TOTAL_NODES 封顶
 ROTS = (0, 90, 180, 270)
 RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
@@ -1628,6 +1629,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
             notes.append(pruned[-1])
             continue
         s = _Search(plate, prob)
+        tried = 0
         for z0 in _heights_to_try(s, prob):
             quick = _height_check(s, prob, z0)                 # 与平移、转角无关的高度条件，先查
             if quick:
@@ -1669,8 +1671,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                 break
         skipped += [m for m in s.missing if m not in skipped]
         if tried > POSES_TOTAL:
-            notes.append(f"一共试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
-            break
+            notes.append(f"底板 {pc['id'].rsplit('.', 1)[-1]} 上试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
         if stop:
             break
     if cut is not None:                                         # 有位置没搜完：不能说拼不出
