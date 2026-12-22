@@ -52,10 +52,15 @@ jobs:
       - name: 决策记录编号查重
         run: python -m pytest -q -p no:cacheprovider --noconftest tests/test_adr_numbers.py
 
-  test:
+  test-part:
+    # 单元测试按文件分 3 份并行（ADR-0067 补充）：12-22 一份跑到 5 小时 13 分，GitHub 单个作业最多 6 小时
     needs: scope
     if: needs.scope.outputs.light == 'true'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false            # 一份红了，其余照跑完，一次看全
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -87,10 +92,24 @@ jobs:
       - name: schema 校验、单元测试与数据库测试
         run: |
           set -o pipefail
-          python -m pytest -v -rf 2>&1 | tee unit-tests.log
+          python .github/scripts/ci_shard.py ${{ matrix.shard }} 3 > shard.txt
+          echo "第 ${{ matrix.shard }} 份：$(wc -l < shard.txt) 个测试文件"
+          mapfile -t FILES < shard.txt
+          [ "${#FILES[@]}" -gt 0 ]
+          python -m pytest -v -rf "${FILES[@]}" 2>&1 | tee unit-tests.log
       - name: 失败摘要写成注解
         if: failure()
         run: grep -E "^(FAILED|ERROR) |^E  " unit-tests.log | head -40 | sed 's/^/::error::/' || true
+
+  test:
+    # 汇总：三份都绿才绿。沿用原来的名字，看检查结果的人和脚本不用改
+    needs: [scope, test-part]
+    if: always() && needs.scope.outputs.light == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "单元测试各份：${{ needs.test-part.result }}"
+          [ "${{ needs.test-part.result }}" = success ]
 
   freecad:
     # FreeCAD 相关测试（ADR-0032）：锁定 FreeCAD 1.0.2 AppImage，用其内带 Python 运行 pytest -m freecad
