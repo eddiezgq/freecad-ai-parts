@@ -1,0 +1,23 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "7a213c43989d833903c632a7e0d10225292ed4d814e8f6ec9107780e59ea36ef",
+  "response": {
+    "id": "msg_011CiFnKRA8o2fS1315thYzS",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:locating_plate",
+        "catalog:02020/locating_pin_round"
+      ],
+      "reasons": [
+        "缺口是定位点落不到孔网上。表里没有“一面两销定位板族”这类自研族，程序建议的自研路线没有可选项。需要的是能把定位点从孔网上转移出去的定位板，所以交人去已核条款的厂商目录里找定位板。",
+        "02020 圆柱定位销系列库里已录 14 种规格，是目录里现成的、能直接装上孔系底板的系列。补它的其他规格，可以让销径和长度的组合更全。定位板找到之后，它也能配合使用，用来对 nist_ctc_04 里要对上的垂直孔。",
+        "自研的 side_clamp_screw、v_block_grid 等族是挡块、V 形块、压板之类的元件，不是定位销或定位板，对不上这个缺口，所以不选。"
+      ],
+      "what_to_add": "1）在目录里另找定位板：要能装在孔系底板上，板上自带定位销孔或销位，销位不必落在孔距 50 的网格上。要能放下 wq_gr203 底面 F1512 上 3 个离边 ≥ 3 mm 的定位点，也要能给 nist_ctc_04 的 L2（pin1）提供与主基准面垂直的销孔。参数要标全，才能直接装配。2）补 02020 圆柱定位销系列里库里还没录的其他规格，用来配合定位板或直接插在孔网上。"
+    }
+  }
+}
