@@ -26,10 +26,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_topology as RT
 
 from engine.fixture import assemble as A
+from engine.fixture import family as F
 from tools.fixture_m1 import run_job as J
+from tools.fixture_m1 import small_bricks as SB
 
 plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
-COL = {"part": (0.82, 0.84, 0.87), "plate": (0.30, 0.32, 0.35), "hole": (0.10, 0.11, 0.12),
+COL = {"adapter": (0.60, 0.63, 0.67), "part": (0.82, 0.84, 0.87), "plate": (0.30, 0.32, 0.35), "hole": (0.10, 0.11, 0.12),
        "support": (0.36, 0.60, 0.46), "locate": (0.90, 0.56, 0.22), "clamp": (0.24, 0.44, 0.74), "aux": (0.66, 0.44, 0.74),
        "bolt": (0.62, 0.60, 0.55)}
 ROLE_OF_PIECE = {"board": "locate", "pin": "locate", "support": "support", "vblock": "locate", "stop": "locate",
@@ -171,8 +173,10 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
     body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
     out.append(("clamp", prism(body, z, z + t, (center[:2], u))))
     bx, by = center[0] + (L / 2 - a) * u[0], center[1] + (L / 2 - a) * u[1]
-    out.append(("bolt", cylinder(bx, by, 0.0, z + t + 10.8 + 0.5 * d, d / 2)))
-    out.append(("bolt", hexprism(bx, by, z + t, z + t + 10.8, 1.5 * d)))
+    af, nut = F.ISO4032_NUT.get(int(d), (1.5 * d, 0.9 * d))
+    out.append(("bolt", cylinder(bx, by, 0.0, z + t + nut + 0.5 * d, d / 2)))
+    out.append(("bolt", hexprism(bx, by, z + t, z + t + nut, af)))
+    pad_r, rl, rw = (8.5, 42.5, 17.5) if d == 8 else (12.5, 75, 25)      # 支承钉半径、等高支承半长半宽：M8 孔距 25，其余照 M12 孔距 50
     for b0, b1 in boxes:                                  # 后端阶梯脚：包络里顶面正好在压紧点高、比板薄的那块
         if abs(b1[2] - z) < 0.5 and b1[2] - b0[2] <= t + 1e-6:
             out.append(("clamp", box_tris(b0, b1)))
@@ -180,10 +184,10 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
                 continue
             fx, fy, zf = (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b0[2]
             h = min(pad_h, zf)
-            out.append(("support", cylinder(fx, fy, zf - h, zf, 12.5)))
+            out.append(("support", cylinder(fx, fy, zf - h, zf, pad_r)))
             if zf - h > 0.5:                              # 等高支承（横着放，长 150、宽 50）
                 vx, vy = -u[1], u[0]
-                out.append(("support", prism([(-75, -25), (75, -25), (75, 25), (-75, 25)], 0.0, zf - h, ((fx, fy), (vx, vy)))))
+                out.append(("support", prism([(-rl, -rw), (rl, -rw), (rl, rw), (-rl, rw)], 0.0, zf - h, ((fx, fy), (vx, vy)))))
     return out
 
 
@@ -261,7 +265,8 @@ def scene(part: str, stepdir: Path):
     Pt, _F = RT.face_tris(str(step), max(0.15, g["obb"]["size_mm"][0] / 600))
     tris, cols = [place(Pt)], [np.tile(COL["part"], (len(Pt), 1))]
     rp, rc = J.real_library()
-    pl = A.plate_info(next(p for p in rp if p["id"] == plate_id))
+    ad = [c for b in rp for c in SB.adapters(b)] if run.get("base_plate") else []     # 小孔距过渡板（ADR-0260 S9）
+    pl = A.plate_info(next(p for p in (*rp, *ad) if p["id"] == plate_id))
     plate_at = len(tris)                                  # 底板最后按零件和元件占的范围截一块画（大底板上的小零件看得清）
     used = set()
     pad_h = next((float(A._num(rc[b["id"]], "height_mm")) for b in run.get("bom_lines") or []
@@ -316,6 +321,17 @@ def scene(part: str, stepdir: Path):
     extra = [box_tris((x0, y0, -pl.H), (x1, y1, 0))]
     ecol = [np.tile(COL["plate"], (len(extra[0]), 1))]
     r_h = 0.13 * min(pl.px, pl.py)                        # 孔口画成深色圆（M12 螺纹孔，孔径按孔距比例示意）
+    if run.get("base_plate"):                             # 过渡板下面的大底板：只画过渡板四周一圈（错开半个小孔距，孔正对装板螺钉）
+        x0, y0, x1, y1 = -pl.L / 2, -pl.W / 2, pl.L / 2, pl.W / 2
+        full = False
+        extra = [box_tris((x0, y0, -pl.H), (x1, y1, 0)), box_tris((x0 - 15, y0 - 15, -pl.H - 15), (x1 + 15, y1 + 15, -pl.H))]
+        m = next(q for q in next(c for c in ad if c["id"] == plate_id)["ports"] if q["id"] == "mount")
+        ecol = [np.tile(COL["adapter"] if k == 0 else COL["plate"], (len(e), 1)) for k, e in enumerate(extra)]
+        for u, v in m["spec"]["positions_mm"]:            # 四颗 M12 装板螺钉的沉孔口
+            t = cylinder(m["frame"]["origin_mm"][0] + u, m["frame"]["origin_mm"][1] + v, -0.6, 0.05, 10.0, 28)
+            extra.append(t)
+            ecol.append(np.tile(COL["bolt"], (len(t), 1)))
+        used.add("adapter")
     for i in range(pl.nx):
         for j in range(pl.ny):
             x, y = pl.hole(i, j)
@@ -353,9 +369,9 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
              + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "bolt": "螺柱、螺母"}
+             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
-          [Patch(color=COL[k], label=names[k]) for k in ("support", "locate", "clamp", "bolt", "aux") if k in used]
+          [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11)
     title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
     fig.suptitle(f"{case['class']}｜{title}：自动出的组合夹具方案", fontsize=17, x=0.02, ha="left", y=0.975)

@@ -115,11 +115,12 @@ def case(cls: str, part: str, fam: dict) -> dict:
         "scheme_family": {"mode": sk.get("mode"), "name": sk.get("name"), "template": sk.get("template"),
                           "skeleton": sk.get("elements")},
         "contact_matrix": contacts(run),
-        "fixture_matrix": {"plate": asm.get("plate"), "elements": sum((asm.get("bom") or {}).values()) or None,
+        "kits": run.get("kits"),                        # 小零件：大砖、小砖两套，两种示意载荷的结果（ADR-0260 S9）；别的零件没有
+        "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
         "bricks": bricks(run),
         "checks": checks(run),
-        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n],
+        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n],
         "gaps": gaps(run),
         "seconds": rec.get("seconds"),
     }

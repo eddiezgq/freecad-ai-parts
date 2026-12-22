@@ -118,6 +118,7 @@
   },
   "in_rank": 5
  },
+ "kits": null,
  "fixture_matrix": {
   "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
   "elements": 11,

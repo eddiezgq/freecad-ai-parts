@@ -66,12 +66,12 @@
   {
    "class": "叉架",
    "part": "wq_takeuplever",
-   "label": "示意不通过",
-   "s": 1.72,
+   "label": "示意通过",
+   "s": 6.51,
    "scheme": "一面两销",
    "family": "fork · plane+2holes",
-   "bricks": 4,
-   "gaps": 6
+   "bricks": 5,
+   "gaps": 7
   }
  ]
 }
