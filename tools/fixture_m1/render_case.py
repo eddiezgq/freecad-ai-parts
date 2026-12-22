@@ -202,6 +202,25 @@ def vblock(b0, b1):
     return np.stack([P[..., 0] + (x0 + x1) / 2, P[..., 2], P[..., 1] + z0], axis=-1)
 
 
+def side_clamp(comp, origin, rot, press):
+    """侧压器：外形、推压面高度和宽按元件参数，钳口画到顶住零件的位置；底座、凸轮盘、六角头的细节比例是示意"""
+    v = lambda k: (comp["params"].get(k) or {}).get("value")
+    if None in (v("push_face_height_range_mm"), v("push_face_width_mm"), v("length_mm"), v("width_mm"), v("height_mm")):
+        return None
+    (zl, zh), pw, half, W, H = v("push_face_height_range_mm"), v("push_face_width_mm"), v("length_mm") / 2, v("width_mm"), v("height_mm")
+    u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
+    cx, cy, z = origin
+    tip = (press[0] - cx) * u[0] + (press[1] - cy) * u[1]
+    zb, fr = 0.6 * zl, ((cx, cy), u)
+    rect = lambda a, b, w: [(a, -w / 2), (b, -w / 2), (b, w / 2), (a, w / 2)]
+    back = -0.55 * W
+    return [("clamp", prism(rect(back, half - 2.0, W), z, z + zb, fr)),
+            ("clamp", prism(rect(half - 0.42 * W, half - 0.25 * W, pw), z + zb, z + zh, fr)),      # 钳口臂
+            ("clamp", prism(rect(half - 0.25 * W, tip, pw), z + zl, z + zh, fr)),                    # 钳口：推压面
+            ("clamp", cylinder(cx, cy, z + zb, z + zl + 0.3 * (H - zl), 0.42 * W)),
+            ("bolt", hexprism(cx, cy, z + zl + 0.3 * (H - zl), z + H, 0.55 * W))]
+
+
 def piece(kind, b0, b1):
     """按元件种类画一块包络里的形状：支承钉、销画圆柱，V 形块画 V 槽，其他画长方体"""
     cx, cy = (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2
@@ -273,6 +292,12 @@ def scene(part: str, stepdir: Path):
                         for k, t in got:
                             add(k, t)
                         continue
+                if p["kind"] == "side_clamp" and p["id"] in rc and c["press"] is not None:
+                    got = side_clamp(rc[p["id"]], p["origin"], p["rot"], c["press"])
+                    if got is not None:
+                        for k, t in got:
+                            add(k, t)
+                        continue
                 k = "clamp" if c["press"] is not None else ("locate" if p["kind"] in ("stop", "locating_pin_round") else "support")
                 for b0, b1 in p.get("solids") or []:
                     add(k, piece(p["kind"], b0, b1))
@@ -327,7 +352,7 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
              f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
              + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
-    names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板）",
+    names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
              "aux": "辅助支承", "bolt": "螺柱、螺母"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("support", "locate", "clamp", "bolt", "aux") if k in used]

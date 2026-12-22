@@ -376,6 +376,14 @@
   "used_by": "wq_gr302"
  },
  {
+  "element": "诺瑞勒 04515-121",
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.04515-121",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ftc_06"
+ },
+ {
   "element": "定心销（要做，按孔配做）",
   "id": "MADE-CENTER-PIN-D32",
   "library": "真实底板 + 测试元件",

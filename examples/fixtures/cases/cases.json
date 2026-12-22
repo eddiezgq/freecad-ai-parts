@@ -37,11 +37,11 @@
    "class": "块",
    "part": "nist_ftc_06",
    "label": "示意不通过",
-   "s": 1.03,
+   "s": 1.08,
    "scheme": "3-2-1",
    "family": "block · 3-2-1",
-   "bricks": 7,
-   "gaps": 6
+   "bricks": 8,
+   "gaps": 8
   },
   {
    "class": "盘套",
