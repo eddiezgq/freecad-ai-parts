@@ -378,17 +378,18 @@ def polygons(mask: np.ndarray, g: Grid, eps: float | None = None) -> list[np.nda
     return out
 
 
-# 墙边余量准到 ±tol（ADR-0291）：刀位图本身多留 √2·h；刀心最远走到刀尖能到的格子里离格边 h/4 处（区域膨胀 R − h/4，
-# 原来 R − h），区域多边形化简偏差 h/8（原来 h/2）。最坏多留 √2·h + 3h/4 + h/8 ≈ 2.29 h，格子取 h = tol / 2.3 不超过 tol。
+# 墙边余量准到 ±tol（ADR-0291）：刀位图本身多留 √2·h；刀心最远走到刀尖能到的格子的格心（区域膨胀 R − h/2，原来 R − h；
+# 收 h/4 时曲面上刀心偶尔越过格边，自查报过切 0.005 ~ 0.009 mm），区域多边形化简偏差 h/8（原来 h/2）。
+# 最坏多留 √2·h + h + h/8 ≈ 2.54 h，格子取 h = tol / 2.55 不超过 tol。
 # 原来 h = tol/√2：方腔墙边实留 0.675（余量 0.3 + tol 0.2 多 0.175），残料开粗参考刀按“到余量”算、和实际差这一条。
 # Adaptive2d 的公差（0.1）实测不影响墙边余量（0.444 对 0.445），只影响用时，不改
-GRID_DIV = 2.3
-REGION_MARGIN = 0.25          # × h
+GRID_DIV = 2.55
+REGION_MARGIN = 0.5          # × h
 REGION_EPS = 0.125            # × h
 
 
 def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool) -> list[np.ndarray]:
-    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h/4，细分层照旧 R − 2h（ADR-0262）"""
+    """刀扫过的范围（交给 Adaptive2d 内侧清料，它再收回一个刀具半径）：主层膨胀 R − h/2，细分层照旧 R − 2h（ADR-0262）"""
     return polygons(dilate(reach, g, R - (REGION_MARGIN * g.h if main else 2 * g.h)), g, eps=REGION_EPS * g.h)
 
 
@@ -616,7 +617,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     """三维开粗（rest_ops=None）或残料开粗（rest_ops=前面工序 [(刀具 spec, 动作表)]）的分层计划：
     {"grid", "cl", "levels": [{"z", "reach": 格子, "stock": 格子, "to_cut": 这一层要铣掉的格子, "region": [多边形], "stock_poly": [多边形]}]}。
     region 是“刀扫过的范围”（刀尖能到的格子膨胀一个刀具半径，交给 Adaptive2d 做内侧清料时它再收回一个半径），
-    stock_poly 是这一层有料的地方。格子大小 h = tol / 2.3：格子、区域化简带来的多留料不超过 tol（ADR-0291）。
+    stock_poly 是这一层有料的地方。格子大小 h = tol / 2.55：格子、区域化简带来的多留料不超过 tol（ADR-0291）。
     stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
     同残料开粗（rest_ops 照样再从上面减）。
     ref_tool：残料来源 = 参考刀（ADR-0266，刀具外形 spec）：料顶再与“参考刀同余量开粗到位”的料顶取小。"""
