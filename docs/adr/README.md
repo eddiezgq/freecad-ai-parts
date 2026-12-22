@@ -80,4 +80,5 @@
 | 0288 | [0288-cam-spot-ream-bore.md](0288-cam-spot-ream-bore.md) | 问渠CAM 钻孔全套：点钻、铰孔 G85、精镗 G86 / G76，铰孔路线自动排（对标清单 A7） |
 | 0289 | [0289-cam-bore-cycles-complete.md](0289-cam-bore-cycles-complete.md) | 问渠CAM 钻镗循环补全：G89、西门子 CYCLE82 / 85 / 86 与断屑 CYCLE83、海德汉 201 / 202 / 203，机床文件加主轴定向角与让刀方向（对标清单 A7） |
 | 0290 | [0290-fea-geometry-prep.md](0290-fea-geometry-prep.md) | 有限元几何准备：拆装配、合并碎面、修几何、去小特征、抽中面、抽梁、对称切割、切分（细则-F12） |
-| 0292 | [0292-ci-docs-only-light.md](0292-ci-docs-only-light.md) | CI：只改 docs/ 与根目录 .md 的 PR 只跑代码检查、ADR 查重和读文档的测试（补 ADR-0067、0199） |
+| 0292 | [0292-cam-ls-walkthrough-fixes.md](0292-cam-ls-walkthrough-fixes.md) | 问渠CAM 实战修两处：车削段长量到台阶面、同轴沉孔先铣（wenquest-cad 平缝机实战，#1333） |
+| 0293 | [0293-ci-docs-only-light.md](0293-ci-docs-only-light.md) | CI：只改 docs/ 与根目录 .md 的 PR 只跑代码检查、ADR 查重和读文档的测试（补 ADR-0067、0199） |
