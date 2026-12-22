@@ -177,9 +177,10 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
         (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
         xr, yl, yh = min(x0, x1), min(y0, y1), max(y0, y1)
         ch = min(4.0, 0.3 * (L / 2 - xr))                 # 收窄处画小斜角，只为好看
-        body = [(-L / 2, -W / 2), (xr - ch, -W / 2), (xr, max(yl - ch, -W / 2)), (xr, yl), (L / 2, yl), (L / 2, yh), (xr, yh),
-                (xr, min(yh + ch, W / 2)), (xr - ch, W / 2), (-L / 2, W / 2)]
-        body = [p for k, p in enumerate(body) if p != body[k - 1]]
+        lo, hi = yl - ch, yh + ch
+        body = [(-L / 2, -W / 2), *([(xr - ch, -W / 2), (xr, lo)] if lo > -W / 2 + 0.01 else [(xr, -W / 2)]),
+                *([(xr, hi), (xr - ch, W / 2)] if hi < W / 2 - 0.01 else [(xr, W / 2)]), (-L / 2, W / 2)]
+        out.append(("clamp", prism([(xr, yl), (L / 2, yl), (L / 2, yh), (xr, yh)], z, z + t, (center[:2], u))))
     else:
         body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
     out.append(("clamp", prism(body, z, z + t, (center[:2], u))))
