@@ -38,11 +38,11 @@
    "parts": 4,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 10,
+     "pieces": 8,
      "parts": 3
     },
     "压板": {
-     "pieces": 10,
+     "pieces": 8,
      "parts": 3
     },
     "支承块 / 等高垫块": {
@@ -116,16 +116,16 @@
   {
    "family": "支承钉 / 支承垫",
    "kind": "rest_pad",
-   "catalog_models": 37,
+   "catalog_models": 45,
    "designed_in_corpus": 0,
-   "used_pieces": 38
+   "used_pieces": 36
   },
   {
    "family": "压板",
    "kind": "clamp_strap",
-   "catalog_models": 6,
-   "designed_in_corpus": 15,
-   "used_pieces": 32
+   "catalog_models": 10,
+   "designed_in_corpus": 14,
+   "used_pieces": 30
   },
   {
    "family": "支承块 / 等高垫块",
@@ -149,17 +149,17 @@
    "used_pieces": 4
   },
   {
-   "family": "圆柱定位销",
-   "kind": "locating_pin_round",
-   "catalog_models": 17,
-   "designed_in_corpus": 2,
-   "used_pieces": 2
-  },
-  {
    "family": "V 形块",
    "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
+   "used_pieces": 2
+  },
+  {
+   "family": "圆柱定位销",
+   "kind": "locating_pin_round",
+   "catalog_models": 17,
+   "designed_in_corpus": 2,
    "used_pieces": 2
   },
   {
@@ -636,7 +636,7 @@
       "page": 427,
       "element_kind": "clamp_strap",
       "name_zh": "鹅颈压板，窄型",
-      "in_library": 0,
+      "in_library": 2,
       "mounting": "thread_hole",
       "missing": [],
       "note_zh": "鹅颈压板，能压低台阶"
