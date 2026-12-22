@@ -1,4 +1,4 @@
-"""CI 跑哪些作业（.github/scripts/ci_scope.sh，ADR-0067 / 0199 / 0293）：只改说明文档的 PR 只跑轻量检查，沾到别的文件就照旧全套。"""
+"""CI 跑哪些作业（.github/scripts/ci_scope.sh，ADR-0067 / 0199）：只改说明文档的 PR 只跑轻量检查，沾到别的文件就照旧全套。"""
 
 from __future__ import annotations
 

@@ -40,7 +40,7 @@ jobs:
 
   lint:
     # 合并到 main 的推送只跑这一项（ADR-0199）：完整测试 PR 上已跑过，每晚再全量。
-    # 只改说明文档的 PR 也只跑这一项（ADR-0293）
+    # 只改说明文档的 PR 也只跑这一项（ADR-0199 补充）
     needs: scope
     if: github.event_name == 'push' || needs.scope.outputs.docs == 'true'
     runs-on: ubuntu-24.04

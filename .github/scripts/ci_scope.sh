@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI 跑哪些作业（ADR-0067）：按触发方式与改动的目录决定，结果写到 $GITHUB_OUTPUT。
 #   light   单元测试、FreeCAD 测试（有任何改动就跑，只改说明文档的 PR 除外；规则要求数据库测试在 CI 里跑）
-#   docs    只改说明文档的 PR（ADR-0293）：改动的全是 docs/ 下和仓库根目录的 .md → 别的都不跑，只跑 lint 作业。
+#   docs    只改说明文档的 PR（ADR-0199 补充）：改动的全是 docs/ 下和仓库根目录的 .md → 别的都不跑，只跑 lint 作业。
 #           别的目录里的 .md 不算：examples/、tests/、factory/ 里有些 .md 是程序生成的，测试要逐字比对
 #   factory 数字工厂测试
 #   deploy  本地版启动、企业版安装、录帮助视频（较重）
@@ -38,7 +38,7 @@ echo "改动的文件："; echo "$files" | head -50 || true    # 改动超过 50
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "$files" ]; then
   other=$(git -c core.quotepath=off diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -vE '^(docs/.+|[^/]+)\.md$' || true)
   if [ -z "$other" ]; then
-    echo "只改了说明文档：只跑代码检查、决策记录查重和读文档的测试（ADR-0293）"
+    echo "只改了说明文档：只跑代码检查、决策记录查重和读文档的测试（ADR-0199 补充）"
     emit false false false false false true; exit 0
   fi
 fi

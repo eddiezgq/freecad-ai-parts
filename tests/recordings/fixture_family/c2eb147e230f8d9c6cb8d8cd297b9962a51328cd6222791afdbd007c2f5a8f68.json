@@ -1,0 +1,26 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-family/1",
+  "request_key": "c2eb147e230f8d9c6cb8d8cd297b9962a51328cd6222791afdbd007c2f5a8f68",
+  "response": {
+    "id": "6ae3eb53-3ebc-4d88-8039-fe53debd099f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "reasons": [
+        "外形 680×860×400 mm、实心度 0.20、平均壁厚 38.5 mm，是典型中空箱体件，box-P 面向箱体，定位方式为一面两销，在可用定位方式里",
+        "最相似的 5 个零件中 box-P 出现两次且相似度最高（0.521、0.286），装得上均为 warn，比 plate-P 的 fail 好，也优于 block-T 的 unknown",
+        "box-P 主基准面朝下三点支承、两工艺孔用圆柱销+菱形销、压板压最高面正对支承，符合该件高度 400 mm、中空需在顶面压紧的形态"
+      ],
+      "risks": [
+        "库中相似件 box-P 仅装得上 warn，需校核 860 mm 跨度下三点支承的跨距与压板行程、压板能否够到最高面",
+        "中空件壁厚 38.5 mm，若压板正对支承不当会局部变形，压紧点应落在壁或筋上",
+        "需确认底面有足够大的平面作主基准，且两工艺孔相互位置与销径、菱形销方向可行",
+        "需补充侧向压紧/挡块以防 400 mm 高度下翻转，对夹方向 4 也要与侧挡面一一对应",
+        "相似度仅 0.52 偏低，凸台、孔分布可能与模板假设不符，需程序拼装后核孔位与销位"
+      ],
+      "template": "box-P"
+    }
+  }
+}

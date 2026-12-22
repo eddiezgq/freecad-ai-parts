@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "167d83d1997c361fdc002c65cab5761df9426efbcc47917dc4cc6a8610a4c8a6",
+  "response": {
+    "id": "fd35ba7c-dc1c-4159-a0b1-9939c9e199fe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个 {{part}} 属于 {{class}} 类，走 {{scheme}} 的套路：先靠第一基准面（最大的平面）放上去，再用第二基准面和第三基准面把侧向卡住。三个面一共形成 {{n_support}} 个支承接触，进到定位秩（限制零件乱晃的那几个自由度）的有 {{in_rank}} 个接触，接触总数是 {{contacts}}。同组只有 {{family_size}} 个零件，模板还算统一。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧点从 {{n_clamp}} 点起步，点再多也没把切削载荷余量拉起来，所以最后就用 {{n_clamp}} 个压紧接触。压点落在支承范围外面时，正下方补了辅助支承（顶在压点正下面、防止压弯的支承），再重拼后余量从 0.543 变到 {{s_star}}。另外两个压点的元件柱各拼不出来组合，就干脆都压在面积最大的那个面上。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这是示意结论：用示意的切削载荷算，现在能扛到 {{s_star}} 倍，目标是至少 {{required}} 倍，所以标成 {{label}}。整个夹具用了 {{bricks_total}} 件元件，其中目录件 {{bricks_catalog}} 种、自研件 {{bricks_made}} 种要做。还有 {{gaps}} 条判不了或缺数据，尤其两个压板的许用拧紧力矩只写了文字，没法核对。",
+          "title": "校核结论"
+        },
+        {
+          "text": "请车间把两个压板的拧紧工况补成能直接核的格式（螺纹规格、摩擦条件等），把那 {{gaps}} 条缺口里的数据补齐再重算。自研的 {{bricks_made}} 种件需要出图、确认后端等高支承和支承钉的配法；还有压板伸出量按 0–60 mm 的档位试过，拼孔位这步请人再确认一下，最好把拼不上的原因留个记录。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

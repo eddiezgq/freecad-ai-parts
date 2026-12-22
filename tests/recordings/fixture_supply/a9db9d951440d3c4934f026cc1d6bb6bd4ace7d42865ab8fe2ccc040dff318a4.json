@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "a9db9d951440d3c4934f026cc1d6bb6bd4ace7d42865ab8fe2ccc040dff318a4",
+  "response": {
+    "id": "ada7445b-0cf9-4484-b510-d75a6fbc2206",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:stud",
+        "catalog:04070"
+      ],
+      "reasons": [
+        "缺口根因是夹持长度太大：ISO 4762 螺钉按所用表最长 120、DIN 6379 螺柱伸出底板最长 185，都低于所需的 g + 螺母高 210.8，属于现有系列长度根本覆盖不到，只能到已核条款的厂商目录里另找更长规格的螺柱、螺钉系列（同一本目录一次录全）。",
+        "另一处原文是库存压板够不着、自研压板族因支承钉高度和板厚上限生成不了，说明压板这一侧的可用长度/高度也吃紧；表里压板类只有 04070（库里仅录 2 种规格）、04080 两个目录系列和 clamp_strap_heel 族、find:clamp_strap 待选，因此选缺口涉及的两个元件方向上，先补压板的目录规格。",
+        "自研族（clamp_strap_heel、riser_block_grid）已在原话里明确“生成不了”，按族公式也补不出，所以不选自研族。",
+        "不选 find:rest_pad / find:support_block 的原因：原文中支承钉（02040 已录 20 种规格）只是垫不到，压板一侧才是缺口的直接元件，先解决螺钉、螺柱与压板长度。"
+      ],
+      "what_to_add": "螺钉、螺柱：在已核条款的厂商目录里另找夹持长度足够长的双头螺柱、内六角螺钉系列（需能覆盖夹持长度 g = z + t = 200 mm 并留出螺母高，即 g + 螺母高 210.8 的场合），按同一本目录一次录全规格；同时压板侧补诺瑞勒 2022 目录系列 04070 的其余规格（能应对比现有库存更高的压板）。"
+    }
+  }
+}

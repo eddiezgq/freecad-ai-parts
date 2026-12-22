@@ -1065,6 +1065,32 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             elif isinstance(v, str):
                 rows.append([k, L.txt("result", f"/data/envelope/{_esc(k)}", True)])
         table(["项目", "值"], rows)
+    if d.get("geometry") and (d["geometry"].get("bodies") or d["geometry"].get("between")):   # 细则-F12：几何体检
+        geo, gb = d["geometry"], "/data/geometry"
+        h("几何", 2)
+        rows = [["布尔容差", L.num("result", gb + "/tolerance_mm", "mm")]] if "tolerance_mm" in geo else []
+        for k, _note in enumerate(geo.get("prepared") or []):
+            rows.append(["几何准备", L.txt("result", f"{gb}/prepared/{k}", True)])
+        for bid in geo.get("bodies") or {}:
+            c = f"{gb}/bodies/{_esc(bid)}"
+            rows.append([f"零件 {L.txt('result', c + '/id')}",
+                         (f"实体 {L.num('result', c + '/counts/solids')} 块，窄条面 {L.num('result', c + '/counts/narrow_faces')} 个，"
+                          f"短边 {L.num('result', c + '/counts/short_edges')} 条（与单元尺寸 "
+                          f"{L.num('result', c + '/mesh_size_mm', 'mm')} 比）")])
+        table(["项目", "情况"], rows)
+        bt = geo.get("between") or {}
+        pairs = [("candidates", k, x) for k, x in enumerate(bt.get("candidates") or [])] + \
+                [("gaps", k, x) for k, x in enumerate(bt.get("gaps") or [])]
+        if pairs:
+            table(["零件 / 面", "零件 / 面", "贴合或缝隙", "距离（mm）", "算例里连上了吗"], [
+                [L.txt("result", f"{gb}/between/{key}/{k}/a/body") + " / " + L.ints("result", f"{gb}/between/{key}/{k}/a/faces"),
+                 L.txt("result", f"{gb}/between/{key}/{k}/b/body") + " / " + L.ints("result", f"{gb}/between/{key}/{k}/b/faces"),
+                 ("贴合（平面）" if x["kind"] == "plane" else "贴合（同轴圆柱）") if key == "candidates" else "缝隙",
+                 L.num("result", f"{gb}/between/{key}/{k}/distance_mm"),
+                 "连上了" if x.get("connected") else "没连"] for key, k, x in pairs])
+        p("几何体检在求解前做：一个 STEP 里几块实体重叠、互不相连，零件之间重叠，或有零件没约束也没连到别的零件，都不求解。"
+          "贴合：两个零件的面相距不超过布尔容差；缝隙：大于布尔容差、不超过单元尺寸。没连的贴合面、缝隙不参与计算，"
+          "要传力就在连接里加绑定或接触。")
     if d.get("fatigue"):                                  # 细则-F11 决定 6：疲劳一节
         fa, fb = d["fatigue"], "/data/fatigue"
         h("疲劳", 2)

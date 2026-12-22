@@ -1,0 +1,26 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-family/1",
+  "request_key": "3e2fc96f703858bae2ff6a57d2449eba91295dfb76d2cc223a9c037bf1af37c5",
+  "response": {
+    "id": "msg_011CiFLpAJCeUgqFK9uoaSCJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "reasons": [
+        "外包 527×558.6×482.6，三个方向尺寸相近，是箱体类外形，不是板；plate-P 在近邻里装得上为 fail/warn，不合适。",
+        "实心度 0.09、平均壁厚 29.7 mm，属于中空壳体，对应箱体。",
+        "一面两销在可用定位方式里；圆柱面 100 个、锥面 26 个，有机会找到两个工艺孔。",
+        "最相似的近邻（0.521）用 box-P，但装得上 unknown，只能说方向对，没有验证。"
+      ],
+      "risks": [
+        "近邻里没有 box-P 跑通的例子，装得上和夹得住都要靠程序校核，不能当作已验证。",
+        "壁厚只有最短边的 0.06，顶面压板若压在无支承的薄壁上会变形，压点必须正对主基准面的三点支承。",
+        "两销孔要选相距远、同向的工艺孔，锥面和相切边多，要避免销落在锥孔或倒角上。",
+        "若校核显示单点压紧变形大或压板够不着，就改用 sheet-P 的多点压紧，它同样用一面两销。"
+      ],
+      "template": "box-P"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/1",
+  "request_key": "2faa1806bc63284218db54c0fe32a72d93d60330714297659be678ec26046085",
+  "response": {
+    "id": "6b8faf67-012f-4a01-9666-e09e51f3eb98",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:locating_plate",
+        "catalog:02020/locating_pin_round"
+      ],
+      "reasons": [
+        "缺口是“定位点落不到孔网上”，需要按零件孔位布置的定位板，表里没有定位板的自研族，只能走目录里另找系列，交人查已核条款的厂商目录。",
+        "原话里有“定位销要对上一个与主基准面垂直的孔”，表里圆柱定位销系列可补其他规格，用来配合孔位方向定位。",
+        "零件底面放不下落在孔距 50 网格、离边 ≥ 3 mm 的点，属于布置受限，需人工按孔位核定位板与销的配套。"
+      ],
+      "what_to_add": "定位板（按零件孔位布置，销孔需与主基准面垂直）与配套的圆柱定位销；销孔位要落在孔距 50 网格上、离边 ≥ 3 mm，孔网上可落 3 个点。"
+    }
+  }
+}
