@@ -580,6 +580,21 @@ def _on_plate(pl: Plate, b: Box) -> bool:
     return -pl.L / 2 - TOL <= b.lo[0] and b.hi[0] <= pl.L / 2 + TOL and -pl.W / 2 - TOL <= b.lo[1] and b.hi[1] <= pl.W / 2 + TOL
 
 
+def _top_hole(top: Placed):
+    """支承顶面上的螺钉沉孔口：安装孔偏心、螺钉从顶面穿下去的支承钉（诺瑞勒 02390）→ (孔心 xy, 半径)；没有 None。
+    孔口直径目录没标，按配的内六角圆柱头螺钉头径 + 2 mm 估（族表 connection_plate_side_clamp 的沉孔同一取法）"""
+    e = top.elem
+    m = re.match(r"^M(\d+)", e.mount_thread or "")
+    if e.kind not in PAD or e.mount == (0.0, 0.0) or m is None:
+        return None
+    from engine.fixture.family import SHCS_HEAD_MM
+    d = int(m.group(1))
+    if d not in SHCS_HEAD_MM:
+        return None
+    mx, my = _rot(e.mount[0], e.mount[1], top.rot)
+    return (top.origin[0] + mx, top.origin[1] + my), (SHCS_HEAD_MM[d][0] + 2.0) / 2
+
+
 def _top_contact(top: Placed, P) -> tuple[float, float, float]:
     """支承点的实际接触点：顶面内离 P 最近的点（不落在边上）；可调支承的顶面是圆（直径取长、宽中小的）；
     支承钉的工作面是直径 contact_diameter_mm 的圆，凸面或没给直径时只认中心一点（ADR-0205）"""
@@ -594,7 +609,11 @@ def _top_contact(top: Placed, P) -> tuple[float, float, float]:
         dx, dy = P[0] - cx, P[1] - cy
         d = math.hypot(dx, dy)
         k = 1.0 if d <= r else r / d
-        return (cx + dx * k, cy + dy * k, P[2])
+        q = (cx + dx * k, cy + dy * k, P[2])
+        hole = _top_hole(top)
+        if hole is not None and math.dist(q[:2], hole[0]) < hole[1]:
+            return (math.inf, math.inf, P[2])            # 落在顶面的螺钉沉孔口里：那里没有料，不算支承上了（ADR-0260 S8）
+        return q
     return (_clip(P[0], b.lo[0], b.hi[0]), _clip(P[1], b.lo[1], b.hi[1]), P[2])
 
 

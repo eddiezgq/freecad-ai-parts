@@ -87,5 +87,6 @@ def test_frozen_job_library_leaves_out_named_models():
     comps = {"a": {"model": "04515-121"}, "b": {"model": "03083-12050"}}
     _, stock, got, cands = J.library("real", {"without": ["04515-121"]}, {}, comps)
     assert set(got) == set(stock) == {"b"} and cands == {}
+    assert set(J.library("real", {"without": ["03083"]}, {}, comps)[2]) == {"a"}                       # 写系列号去掉整个系列
     with pytest.raises(ValueError, match="库里没有"):
         J.library("real", {"without": ["04515-999"]}, {}, comps)

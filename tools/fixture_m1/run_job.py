@@ -179,12 +179,13 @@ def _cut(m: dict) -> R.Cut:
 
 
 def library(key: str, lib: dict, real_plates, real_comps):
-    """作业里一套元件库 → (底板, 库存, 元件, 缺口反推的候选)。without：这套库不用的型号——定版基准作业（附着算好的有限元结果）
+    """作业里一套元件库 → (底板, 库存, 元件, 缺口反推的候选)。without：这套库不用的型号或整个系列（写系列号）——定版基准作业（附着算好的有限元结果）
     锁定定版那时的库，后来入库的元件不混进来；自动出方案（auto_plan）不锁，总用最新的库"""
     if out := set(lib.get("without", ())):
-        if bad := out - {c.get("model") for c in real_comps.values()}:
+        names = {k: {c.get("model") or "", (c.get("model") or "").split("-")[0]} for k, c in real_comps.items()}
+        if bad := out - set().union(*names.values()):
             raise ValueError(f"元件库 {key}：without 里的型号库里没有 {sorted(bad)}")
-        real_comps = {k: c for k, c in real_comps.items() if c.get("model") not in out}
+        real_comps = {k: c for k, c in real_comps.items() if not names[k] & out}
     if key == "real":
         plates, comps, stock = real_plates, real_comps, {k: REAL_STOCK for k in real_comps}
     else:

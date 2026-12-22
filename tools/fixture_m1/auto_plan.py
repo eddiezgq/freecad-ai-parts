@@ -224,6 +224,45 @@ def aux_under_clamps(res, rerun, margin: float = 0.0):
     return best
 
 
+def _thread(plate) -> str:
+    port = next((p for p in plate.get("ports", []) if p["id"] == "grid_top"), None)
+    return ((port or {}).get("spec", {}).get("thread") or {}).get("value") or ""
+
+
+def plate_groups(plates) -> list[list]:
+    """底板按孔网螺纹分组，螺纹小的在前（ADR-0260 S8）；没写螺纹的跟第一组"""
+    by: dict[str, list] = {}
+    for p in plates:
+        by.setdefault(_thread(p), []).append(p)
+    bare = by.pop("", [])
+    out = [by[k] for k in sorted(by, key=lambda t: float(t[1:]))]
+    if not out:
+        return [bare]
+    out[0] = out[0] + bare
+    return out
+
+
+BETTER_S = 0.05      # 换底板至少让 s* 大这么多才换（只为滤掉数值噪声：压不上时 s* 是 ±1e-8 量级）
+
+
+def _rank(res) -> tuple:
+    a = getattr(res, "assembly", None)
+    return (a is not None and a.status == "ok", -len(_other_fails(res)), _f3_pass(res))
+
+
+def bigger_plate(res, rounds, res2, rounds2, names):
+    """M12 底板没过关时和 M16 底板那套比（ADR-0260 S8）：拼得出、F3 以外不通过的条数少、F3 通过依次比；都一样时 s* 要大出 BETTER_S 才换。
+    M16 螺柱更长、压得更紧，但占地大，不一定更好，所以两套都算、照实比"""
+    s1, s2 = _s_star(res), _s_star(res2)
+    r1, r2 = _rank(res), _rank(res2)
+    use = r2 > r1 or (r2 == r1 and s2 is not None and s2 > (s1 or 0.0) + BETTER_S)
+    say = lambda s: "—" if s is None else f"{s + 0.0:.3g}"
+    best = res2 if use else res
+    best.notes.append(f"{names[0]} 底板没过关，换 {names[1]} 底板再拼一套比较（ADR-0260 S8）：s* {say(s1)} → {say(s2)}，"
+                      f"别的不通过 {-r1[1]} → {-r2[1]} 条；用 {names[1] if use else names[0]} 那套")
+    return best, rounds2 if use else rounds
+
+
 def side_push_too(res, rerun):
     """3-2-1 上压加侧推（ADR-0260 S5 第十六步）：第十四步后 F3 仍不通过的 3-2-1 零件，照同样的上压、辅助支承重拼，
     再加侧压器把零件推向挡块；s* 变大、F3 以外不出新的不通过才用，没用上也写清楚试了什么"""
@@ -280,28 +319,31 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
         st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"))
         out["illustrative_load"] = ill
     tot = 0.0
+    def solve(pl, sk, cp, cd):
+        def go(**kw):
+            return R.run(geom, b["setup"], b["feats"], replace(rj, **kw), pl, sk, cp, settings=st, candidates=cd, cond=cond,
+                         design=design)               # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
+        res = go()
+        rounds = [(rj.clamp_count, _s_star(res), "")]
+        if not more:
+            return res, rounds
+        res = more_clamps(res, rounds, lambda n: go(clamp_count=n))
+        if design:
+            n = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
+            res = stronger_straps(res, lambda f: go(clamp_count=n, strap_force_n=f))
+            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
+            res = aux_under_clamps(res, lambda f: go(clamp_count=n, strap_force_n=f, aux_under_clamps=True), rj.clamp_margin_mm or 0.0)
+            if b["mode"] == "3-2-1":                 # 第十六步：上压不动，再侧推
+                res = side_push_too(res, lambda f, aux: go(clamp_count=n, strap_force_n=f, aux_under_clamps=aux, side_push_too=True))
+        return res, rounds
+
     for key, lib in cfg["libraries"].items():
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
-                    design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
-        rounds = [(rj.clamp_count, _s_star(res), "")]
-        res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-            geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
-        if more and design:
-            n_used = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
-            res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
-                cond=cond, design=design))
-            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
-            res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
-                settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
-            if b["mode"] == "3-2-1":                     # 第十六步：上压不动，再侧推
-                res = side_push_too(res, lambda f, aux, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                    geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=aux,
-                                                      side_push_too=True), pl, sk, cp,
-                    settings=st, candidates=cd, cond=cond, design=design))
+        groups = plate_groups(plates) if more and design and key == "real" else [plates]
+        res, rounds = solve(groups[0], stock, comps, cands)
+        if len(groups) > 1 and not _f3_pass(res):        # S8：小螺纹底板没过关，再试大一号螺纹的底板，更好才换
+            res, rounds = bigger_plate(res, rounds, *solve(groups[1], stock, comps, cands), [_thread(g[0]) for g in groups])
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])

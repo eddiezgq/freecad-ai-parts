@@ -623,7 +623,8 @@ DIN6379_STUDS = {                                                     # norelem-
     8: ((40, 11, 20), (63, 11, 40), (80, 11, 50), (100, 11, 63), (125, 11, 75), (160, 11, 100)),
     10: ((50, 13, 25), (80, 13, 50), (100, 13, 75), (125, 13, 75), (160, 13, 100), (200, 13, 125)),
     12: ((50, 15, 25), (63, 15, 32), (80, 15, 50), (100, 15, 63), (125, 15, 75), (160, 15, 100), (200, 15, 125)),
-    16: ((63, 19, 32), (80, 19, 50), (100, 19, 63), (125, 19, 75), (160, 19, 100), (200, 19, 125), (250, 19, 160))}
+    16: ((63, 19, 32), (80, 19, 50), (100, 19, 63), (125, 19, 75), (160, 19, 100), (200, 19, 125), (250, 19, 160),
+         (315, 19, 180), (350, 19, 200), (500, 20, 315))}
 DIN6379_CLASS = {8: "10.9", 10: "10.9", 12: "10.9", 16: "8.8"}       # norelem-07030：M6–M12 10.9，M14–M36 8.8
 ISO4032_NUT = {8: (13.0, 6.8), 10: (16.0, 8.4), 12: (18.0, 10.8), 14: (21.0, 12.8), 16: (24.0, 14.8)}   # wermac-iso4032：(s, m) 最大
 ENGAGE_BASE = 1.0                                                     # bossard-f039：8.8 级粗牙拧进 S235 一行 1.0d
@@ -783,6 +784,8 @@ def heel_pads(pads, thread: str) -> list[tuple[float, float, str]]:
             continue
         mount = next((q for q in c.get("ports", []) if q.get("id") == "mount"), None)
         mth = mount["spec"].get("thread", {}).get("value") if mount and isinstance(mount["spec"].get("thread"), Mapping) else None
+        if mount is None or (mount["spec"].get("mount_kind") or {}).get("value") != "thread":
+            continue                                     # 只收自己拧进孔的（与孔同轴）；螺钉穿过去、安装孔偏心的（02390）后端对不正
         h, dp = A._num(c, "height_mm") if "height_mm" in p else None, _num_param(c, "contact_diameter_mm")
         if mth != thread or not isinstance(h, (int, float)) or not isinstance(dp, (int, float)) or not (h > 0 and dp > 0):
             continue
