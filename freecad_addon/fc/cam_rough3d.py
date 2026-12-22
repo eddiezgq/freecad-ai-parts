@@ -88,6 +88,20 @@ def triangles(shape, top: float, deflection: float) -> np.ndarray:
     return P[F]
 
 
+def _seed_c_rand(seed: int = 1) -> bool:
+    """给 C 运行库的 rand() 定种子（#1291）。Adaptive2d 找进刀角时用 rand() 取试探角、自己从不设种子，
+    同一进程里连着算两次，同样的输入就出不同的刀路。FreeCAD 与本进程共用同一份 C 运行库；取不到时返回 False，照旧能算"""
+    import ctypes
+    import sys
+
+    try:
+        lib = ctypes.CDLL("ucrtbase") if sys.platform == "win32" else ctypes.CDLL(None)
+        lib.srand(ctypes.c_uint(seed))
+    except (OSError, AttributeError):
+        return False
+    return True
+
+
 STAY_RATIO = 3.0       # 不抬刀最大距离 = 3 倍刀径（Adaptive2d keepToolDownDistRatio，ADR-0167 起的做法）
 
 
@@ -109,6 +123,7 @@ def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0
     a2d.opType = area.AdaptiveOperationType.ClearingInside
     path2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in region]
     stock2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in stock]
+    _seed_c_rand()                               # 每层都从同一个种子起：同样的输入出同样的刀路，跟前面算过什么无关
     res = a2d.Execute(stock2d, path2d, lambda _paths: False)
     return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res]
 
