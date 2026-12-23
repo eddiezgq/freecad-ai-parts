@@ -335,6 +335,8 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                     a, b = pair.split(":")
                     pts.append({"time_s": float(a), "factor": float(b)})
                 out[key] = pts
+        except SetupError:
+            raise
         except ValueError:
             raise SetupError(f"参数“{name}”的值“{val}”写得不对") from None
     return out

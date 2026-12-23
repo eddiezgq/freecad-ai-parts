@@ -988,7 +988,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             why.append((L.txt("result", c + "/id"), L.txt("result", c + "/assessment/text", True)))
             for j, _w in enumerate(r.get("warnings") or []):
                 why.append((L.txt("result", c + "/id"), L.txt("result", f"{c}/warnings/{j}", True)))
-        table(["线", "壁厚（mm）", "薄膜（MPa，Tresca / von Mises）", "薄膜 + 弯曲（两端取大）", "峰值（两端取大）", "判定"], rows)
+        table(["线性化的线", "壁厚（mm）", "薄膜（MPa，Tresca / von Mises）", "薄膜 + 弯曲（两端取大）", "峰值（两端取大）", "判定"], rows)
         for i_, t_ in why:
             p(f"{i_}：{t_}")
         p("判定用 Tresca 当量，按人所选的应力分类与许用应力：总体薄膜 Pm 不超过 S，薄膜加弯曲不超过一倍半 S，含二次应力不超过三倍 S。"
