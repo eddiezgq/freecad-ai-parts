@@ -248,3 +248,90 @@ def test_defeature_refuses_loaded_face(tmp_path):
     st["geometry_prep"] = {"defeature": [{"body": "b", "faces": st["loads"][0]["faces"]}]}
     res = analysis.run("fea", st)
     assert res["status"] != "ok" and any("不能去掉" in m for m in res["messages"]), res["messages"]
+
+
+# ---------------------------------------------------------------- PR ④：抽中面、抽梁
+
+
+def _umax(res):
+    assert res["status"] == "ok", res["messages"]
+    return res["data"]["steps"][0]["u_max_mm"]
+
+
+def test_midsurface_l_bracket_matches_solid(tmp_path):
+    """等厚 2 mm 的 L 形支架抽中面：壳模型端部位移对实体模型 ≤ 3 %；壁厚量出 2 mm；侧边窄面上的固定、力搬到中面的边上"""
+    _need_fea()
+    p = _write(tmp_path / "L.step", lambda o: o.fuse([(3, o.addBox(0, 0, 0, 2, 40, 60))], [(3, o.addBox(0, 0, 0, 50, 40, 2))]))
+    f = _faces(p)
+    far, top = _plane(f, 0, 50), _plane(f, 2, 60)
+
+    def st(prep, size):
+        s = _study([("b", p)], [{"type": "fixed", "body": "b", "faces": [far]}],
+                   [{"type": "force", "body": "b", "faces": [top], "vector_n": [20, 0, 0]}], size=size)
+        if prep:
+            s["geometry_prep"] = {"midsurface": ["b"]}
+        return s
+    shell = analysis.run("fea", st(True, 2.0))
+    assert "壁厚 2 mm" in shell["data"]["geometry"]["prepared"][0]
+    assert _umax(shell) == pytest.approx(_umax(analysis.run("fea", st(False, 1.0))), rel=0.03)
+
+
+def test_midsurface_refuses_uneven_wall(tmp_path):
+    """一边 2 mm、一边 4 mm 的 L 形支架：不等厚，不抽中面，写明哪两个面"""
+    _need_fea()
+    p = _write(tmp_path / "L2.step", lambda o: o.fuse([(3, o.addBox(0, 0, 0, 2, 40, 60))], [(3, o.addBox(0, 0, 0, 50, 40, 4))]))
+    f = _faces(p)
+    st = _study([("b", p)], [{"type": "fixed", "body": "b", "faces": [_plane(f, 0, 50)]}],
+                [{"type": "force", "body": "b", "faces": [_plane(f, 2, 60)], "vector_n": [20, 0, 0]}], size=2.0)
+    st["geometry_prep"] = {"midsurface": ["b"]}
+    res = analysis.run("fea", st)
+    assert res["status"] != "ok" and any("不等厚" in m for m in res["messages"]), res["messages"]
+
+
+def _tube(o, box, inner):
+    o.cut([(3, o.addBox(*box))], [(3, o.addBox(*inner))])
+
+
+def test_beam_cantilever_tube_matches_theory(tmp_path):
+    """20×20×2 方管悬臂 400 mm 抽梁：截面认成方管，端部挠度对 PL³/3EI ≤ 3 %（梁含剪切变形，略大）"""
+    _need_fea()
+    from analysis.common import materials
+
+    p = _write(tmp_path / "t.step", lambda o: _tube(o, (0, 0, 0, 400, 20, 20), (-1, 2, 2, 402, 16, 16)))
+    f = _faces(p)
+    st = _study([("t", p)], [_fixed_x0("t", f)], [{"type": "force", "body": "t", "faces": [_plane(f, 0, 400)], "vector_n": [0, 0, -100]}],
+                size=10)
+    st["geometry_prep"] = {"beams": ["t"]}
+    res = analysis.run("fea", st)
+    E, I = materials.get("45-QT")["elastic_modulus_mpa"], (20 ** 4 - 16 ** 4) / 12
+    assert _umax(res) == pytest.approx(100 * 400 ** 3 / (3 * E * I), rel=0.03)
+    assert "box" in res["data"]["geometry"]["prepared"][0]
+
+
+def test_beam_l_frame_two_tubes(tmp_path):
+    """两根方管焊成 L 形（实体里用绑定连）抽梁：轴线在角上连到交点；端部位移对结构力学手算 ≤ 3 %，对实体模型 ≤ 5 %
+    （实体多了接头处薄壁的局部柔度，梁模型没有，差约 3 %）"""
+    _need_fea()
+    import math
+
+    from analysis.common import materials
+
+    h = _write(tmp_path / "h.step", lambda o: _tube(o, (0, 0, 0, 300, 20, 20), (-1, 2, 2, 302, 16, 16)))
+    v = _write(tmp_path / "v.step", lambda o: _tube(o, (280, 0, 20, 20, 20, 280), (282, 2, 19, 16, 16, 282)))
+    fh, fv = _faces(h), _faces(v)
+
+    def st(prep, size):
+        s = _study([("H", h), ("V", v)], [_fixed_x0("H", fh)],
+                   [{"type": "force", "body": "V", "faces": [_plane(fv, 2, 300)], "vector_n": [50, 0, 0]}],
+                   [{"type": "bonded", "a": {"body": "V", "faces": [_plane(fv, 2, 20)]}, "b": {"body": "H", "faces": [_plane(fh, 2, 20)]}}],
+                   size=size)
+        if prep:
+            s["geometry_prep"] = {"beams": ["H", "V"]}
+        return s
+    beam = analysis.run("fea", st(True, 10))
+    assert "1 处绑定变成刚接" in beam["data"]["geometry"]["prepared"][0]
+    E, I, P, a, b = materials.get("45-QT")["elastic_modulus_mpa"], (20 ** 4 - 16 ** 4) / 12, 50.0, 290.0, 290.0
+    dx = P * b ** 3 / (3 * E * I) + P * b * b * a / (E * I)          # 竖杆悬臂 + 角点转角 θ = Pba/EI 带来的水平位移
+    dz = P * b * a * a / (2 * E * I)                                  # 横杆受弯矩 Pb，角点下沉
+    assert _umax(beam) == pytest.approx(math.hypot(dx, dz), rel=0.03)
+    assert _umax(beam) == pytest.approx(_umax(analysis.run("fea", st(False, 2.0))), rel=0.05)
