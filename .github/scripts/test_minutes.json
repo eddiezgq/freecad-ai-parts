@@ -79,6 +79,7 @@
  "tests/test_fea_check_accuracy_defaults.py": 5.6,
  "tests/test_fea_check_accuracy_wording.py": 4.2,
  "tests/test_fea_contact_f4.py": 8.4,
+ "tests/test_fea_direct_f13.py": 5.0,
  "tests/test_fea_f2.py": 5.2,
  "tests/test_fea_f3.py": 3.8,
  "tests/test_fea_f4.py": 7.6,

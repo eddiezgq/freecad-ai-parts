@@ -84,13 +84,14 @@ def validate(study: dict) -> None:
             raise StudyInvalid("线性屈曲要有参考载荷")
     _validate_cases(study)
     dyn = [s for s in study["steps"] if s["type"] in ("modal", *DYNAMIC)]
-    if dyn:
+    direct = [s for s in dyn if s["type"] == "transient" and s.get("method") == "direct"]     # 完全法：可带接触、塑性（细则-F13 决定 4）
+    if len(dyn) > len(direct):
         if any(b.get("plasticity") for b in study["bodies"]):
-            raise StudyInvalid("模态与动力学只用于线性模型：不能用弹塑性材料")
+            raise StudyInvalid("模态与模态叠加的动力学只用于线性模型：不能用弹塑性材料（瞬态可改用完全法）")
         if any(c["type"] in ("contact", "bolt_preload", "bolt") for c in study.get("connections") or []) \
-                and not all(s["type"] == "modal" and s.get("prestress") for s in dyn):
-            raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定；带接触、螺栓预紧的模型只能做勾了“预应力”的模态"
-                               "（先做静力，接触按静力结束时的状态冻结）")
+                and not all(s["type"] == "modal" and s.get("prestress") for s in dyn if s not in direct):
+            raise StudyInvalid("模态与模态叠加的动力学只用于线性模型：连接只能是绑定；带接触、螺栓预紧的模型只能做勾了“预应力”的模态"
+                               "（先做静力，接触按静力结束时的状态冻结）或完全法瞬态")
     for s in dyn:
         if s["type"] in DYNAMIC:
             if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
@@ -113,6 +114,8 @@ def validate(study: dict) -> None:
             ts = [p["time_s"] for p in s["amplitude"]]
             if any(b <= a for a, b in itertools.pairwise(ts)):
                 raise StudyInvalid("载荷随时间的变化：时间要递增")
+            if s.get("rayleigh") and s["rayleigh"]["f2_hz"] <= s["rayleigh"]["f1_hz"]:
+                raise StudyInvalid("瑞利阻尼的第二个频率要大于第一个")
             if s["end_time_s"] / s["time_step_s"] > 20000:
                 raise StudyInvalid("瞬态的输出点超过 20000 个：把输出间隔调大")
     pv = study.get("provenance")
@@ -825,6 +828,7 @@ def run_modal(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]
 
 
 DYNAMIC = ("harmonic", "random", "response_spectrum", "transient")
+LIMITS_DIRECT = ["完全法瞬态：支承按理想约束，材料性能不随应变率变化；高速冲击、跌落要用显式动力学，不在这里算"]
 ZPA_FLAT = 0.05             # 谱最后两点的加速度差在 5 % 以内算走平
 
 
@@ -894,12 +898,66 @@ def run_spectrum(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, di
     return res, {"verdict": trust.verdict(items), "items": items}
 
 
+def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
+    """完全法瞬态（细则-F13 决定 4）+ 核查：网格质量、算没算完、步长（上限减半再算一遍）、输出间隔、阻尼"""
+    from analysis.fea import _lists, solve
+    from analysis.fea import direct as DT
+
+    t_end, dt_out, dt_max = float(st["end_time_s"]), float(st["time_step_s"]), float(st["max_increment_s"])
+    ray = st.get("rayleigh")
+    ab = DT.rayleigh(float(ray["damping_ratio"]), float(ray["f1_hz"]), float(ray["f2_hz"])) if ray else None
+    check = bool(st.get("increment_check", True))
+    dyn = {"amplitude": [(float(p["time_s"]), float(p["factor"])) for p in st["amplitude"]], "times": DT.output_times(t_end, dt_out),
+           "t_end": t_end, "dt_max": min(dt_max, t_end), "rayleigh": ab, "repeat": 3 if check else 1}
+    base = dict(inner, nlgeom=bool(st.get("large_deformation")))
+    solve.stage("完全法瞬态")
+    res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
+    items = [trust.mesh_quality(res["mesh_quality"])]
+    if not res["completed"]:
+        items.append(trust.item("算完没有", trust.UNKNOWN,
+                                f"中途停下了，只算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）：后面有没有更大的峰值不知道" if res["stopped"] else
+                                f"算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）就不收敛了：结果只到这一刻",
+                                "从头再算完" if res["stopped"] else "减小步长上限；检查接触、塑性是否让结构垮了"))
+    elif check:
+        solve.stage("完全法瞬态：步长减半核查")
+        fine = solve.solve_bodies(base["bodies"], dict(base, dynamic=dict(dyn, dt_max=dyn["dt_max"] / 2, repeat=0)), ccx)[0]
+        if fine["completed"]:
+            du, dv = (abs(fine[k] - res[k]) / max(abs(fine[k]), 1e-30) for k in ("u_max_mm", "vm_max_mpa"))
+            ok = max(du, dv) <= DT.CHECK_TOL
+            res["increment_check"] = {"max_increment_s": dyn["dt_max"] / 2, "u_max_mm": fine["u_max_mm"], "vm_max_mpa": fine["vm_max_mpa"],
+                                      "u_difference_ratio": round(du, 6), "vm_difference_ratio": round(dv, 6), "increments": fine["increments"]}
+            items.append(trust.item("步长", trust.PASS if ok else trust.UNKNOWN,
+                                    f"步长上限减半再算，最大位移差 {du:.1%}、最大应力差 {dv:.1%}" + ("" if ok else "，超过 5 %：步长还不够细"),
+                                    "减小步长上限再算"))
+        else:
+            items.append(trust.item("步长", trust.UNKNOWN, "步长减半的那一遍没有算完，步长够不够细没有核实", "重新算完，或减小步长上限"))
+    else:
+        items.append(trust.item("步长", trust.UNKNOWN, "没有做步长减半核查，步长够不够细没有核实", "打开步长减半核查（increment_check）"))
+    pe = res["peak_estimate"]
+    miss = max(pe[k] / res[k] - 1 if res[k] else 0.0 for k in ("u_max_mm", "vm_max_mpa"))
+    ok = miss <= DT.CHECK_TOL
+    items.append(trust.item("输出间隔", trust.PASS if ok else trust.UNKNOWN,
+                            f"峰值落在两个输出时刻之间，估计最多漏掉 {miss:.1%}" + ("" if ok else "：输出间隔太大"), "减小输出间隔 time_step_s"))
+    notes = ["隐式直接积分，数值阻尼 α = −0.05：周期接近步长的高频振动会被压掉"]
+    if ab:
+        f1, f2 = float(ray["f1_hz"]), float(ray["f2_hz"])
+        res["rayleigh"] = {**ray, "alpha_per_s": round(ab[0], 9), "beta_s": round(ab[1], 12)}
+        notes.append(f"瑞利阻尼在 {f1:g} Hz、{f2:g} Hz 上为 {float(ray['damping_ratio']):g}；{f1 / 2:g} Hz 时为 {DT.ratio_at(*ab, f1 / 2):.3g}，"
+                     f"{2 * f2:g} Hz 时为 {DT.ratio_at(*ab, 2 * f2):.3g}（两端以外偏大）")
+    else:
+        notes.append("没有给阻尼：自由振动不会衰减")
+    res.update({"method": "direct", "large_deformation": bool(st.get("large_deformation")), "surface": _lists(surface), "notes": notes})
+    return res, {"verdict": trust.verdict(items), "items": items}
+
+
 def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]:
     """谐响应、随机振动、瞬态（模态叠加）+ 核查：网格质量、模态截断、频率范围"""
     from analysis.fea import dynamics, solve
 
     if st["type"] == "response_spectrum":
         return run_spectrum(inner, ccx, st, cache)
+    if st.get("method") == "direct":
+        return run_direct(inner, ccx, st)
     n = int(st.get("n_modes", 30))
     m = _modal(inner, ccx, n, False, cache)
     z = float(st["damping_ratio"])
@@ -1300,7 +1358,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res, tr = run_dynamic(inner, ccx, st, cache)
             res = {"id": st["id"], "type": st["type"], **res, "trust": tr}
             verdicts.append(tr["verdict"])
-            limits += [x for x in LIMITS_DYNAMIC if x not in limits]
+            limits += [x for x in (LIMITS_DIRECT if st.get("method") == "direct" else LIMITS_DYNAMIC) if x not in limits]
         elif st["type"] == "modal":                       # 算例里的模态都走多实体求解（支承类型齐全、可加预应力，ADR-0093 F5）
             mres, surface = run_modal(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner, ccx, st,
                                       {} if keep_dir else cache)
@@ -1388,6 +1446,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         if isinstance(res.get("trust"), dict):        # 材料的强度依据、出处与塑料提示（细则-F6a）：只写进说明，不改核查结论
             res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())
         steps.append(res)
+        if res.get("stopped"):                        # 完全法瞬态中途停下：给已算出的时间段，后面的分析步不再算
+            break
     env = envelope(steps)
     fat = None
     if study.get("fatigue"):                          # 细则-F11 决定 6：疲劳接上有限元
