@@ -18,7 +18,7 @@
 
 | 位置 | 改动 |
 | --- | --- |
-| `steps[]` | 加 `response_spectrum`：`spectrum`（频率—绝对加速度，m/s²）、`damping_ratio`、`directions`（1–3 个，各带倍数 `scale`）、`combination`（`cqc` 缺省 / `srss`）、`missing_mass`（缺省补）、`zpa_m_s2`、`n_modes` |
+| `steps[]` | 加 `response_spectrum`：`spectrum`（频率—绝对加速度，m/s²）、`damping_ratio`、`directions`（1–3 个，各带倍数 `scale`）、`mode_combination`（各阶怎么合并；不叫 `combination`，那是载荷工况组合：`cqc` 缺省 / `srss`）、`missing_mass`（缺省补）、`zpa_m_s2`、`n_modes` |
 | `transient` | 加 `method`：`modal`（缺省，与以前一样）/ `direct`（完全法）。`direct` 必填 `max_increment_s`，可选 `increment_check`（缺省做）、`large_deformation`、`rayleigh`；不许写 `damping_ratio`、`n_modes`。`modal` 仍必填 `damping_ratio`，不许写完全法的字段 |
 | `probes[]` | 加 `linearize`：一个面上的点，或两个端点；可选 `axis`、`bending`、`category`、`allowable_mpa` |
 | `modal.prestress` | 格式不变，说明里写明勾了才许带接触、螺栓预紧 |

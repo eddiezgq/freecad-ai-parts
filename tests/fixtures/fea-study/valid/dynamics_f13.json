@@ -81,7 +81,7 @@
       "scale": 0.65
      }
     ],
-    "combination": "cqc",
+    "mode_combination": "cqc",
     "missing_mass": true,
     "zpa_m_s2": 8,
     "n_modes": 20
