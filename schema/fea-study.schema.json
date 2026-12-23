@@ -2262,7 +2262,7 @@
             "additionalProperties": false
           }
         },
-        "combination": {
+        "mode_combination": {
           "enum": [
             "cqc",
             "srss"
