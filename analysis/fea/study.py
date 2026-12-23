@@ -87,8 +87,10 @@ def validate(study: dict) -> None:
     if dyn:
         if any(b.get("plasticity") for b in study["bodies"]):
             raise StudyInvalid("模态与动力学只用于线性模型：不能用弹塑性材料")
-        if any(c["type"] in ("contact", "bolt_preload", "bolt") for c in study.get("connections") or []):
-            raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定（不能带接触、螺栓预紧）")
+        if any(c["type"] in ("contact", "bolt_preload", "bolt") for c in study.get("connections") or []) \
+                and not all(s["type"] == "modal" and s.get("prestress") for s in dyn):
+            raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定；带接触、螺栓预紧的模型只能做勾了“预应力”的模态"
+                               "（先做静力，接触按静力结束时的状态冻结）")
     for s in dyn:
         if s["type"] in ("harmonic", "random", "transient"):
             if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
@@ -745,7 +747,28 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     return stats, {"verdict": trust.verdict(items), "items": items}
 
 
-def _modal_notes(study: dict) -> list[str]:
+def _modal_items(mres: dict, chk: dict) -> list[dict]:
+    """模态的可信度：零频个数；预应力模态再查接触贴没贴上、有没有虚部（细则-F13 决定 1）"""
+    n_rigid, froz = int(mres.get("rigid_modes") or 0), mres.get("frozen_contact")
+    if n_rigid == 0 and mres.get("prestress") and not chk.get("done"):   # 带接触、螺栓时不做算前约束检测：没有零频就说明都固定住了
+        items = [trust.item("零频个数", trust.PASS, "没有低于 1 Hz 的频率：各零件都被支承、连接或贴合的接触固定住", rigid_modes=0)]
+    else:
+        items = [safety.zero_freq_item(n_rigid, chk)]
+    if froz:
+        off = [c["id"] for c in froz if not c["nodes_in_contact"]]
+        items.append(trust.item("接触状态", trust.UNKNOWN,
+                                f"静力结束时接触对 {'、'.join(off)} 没有贴上，在模态里不起作用：频率按两件分开算",
+                                "检查载荷、预紧力和初始间隙；本来就该分开的可以去掉这对接触") if off else
+                     trust.item("接触状态", trust.PASS, "静力结束时每对接触都贴上了，模态按这个状态冻结"))
+    bad = [f["mode"] for f in mres["freqs"] if f.get("imag_hz")]
+    if bad:
+        items.append(trust.item("频率虚部", trust.UNKNOWN,
+                                f"第 {'、'.join(map(str, bad))} 阶的特征值有虚部（摩擦引起的自激振动），这几阶不能当普通固有频率用",
+                                "把摩擦系数设为 0 再算一次作对照"))
+    return items
+
+
+def _modal_notes(study: dict, mres: dict | None = None) -> list[str]:
     """ADR-0249 F2-4：模态结果写明柱面支承的写法、有没有计入附加质量（线索 #51(2)(3)）"""
     from analysis.fea import solve
 
@@ -758,6 +781,11 @@ def _modal_notes(study: dict) -> list[str]:
                      if band else f"柱面支承（面 {s['faces']}）限住整个面：相当于把轴夹死，频率偏高；当轴承用时写 band_mm: 1（缺省）")
     if not any(ld["type"] == "mass" for ld in study.get("loads") or []):
         notes.append("没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上")
+    if (mres or {}).get("prestress"):
+        if any(ld["type"] == "centrifugal" for ld in study.get("loads") or []):
+            notes.append("旋转件的频率是跟着零件转的坐标系里的值：计入了离心拉紧和旋转软化，没有计入陀螺效应（科氏力），不能当转子的临界转速用")
+        if mres.get("frozen_contact"):
+            notes.append("接触按静力结束时的状态冻结：贴着的一直贴着、分开的一直分开，振动中不再开合")
     return notes
 
 
@@ -777,6 +805,11 @@ def run_modal(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]
     out = {"analysis": "modal", "nodes": m["nodes"], "elements": m["elements"], "prestress": m["prestress"],
            "freqs": [{"mode": i + 1, "hz": round(float(hz), 4), "rpm": round(float(hz) * 60, 0)} for i, hz in enumerate(m["freqs_hz"][:n])],
            "rigid_modes": m["rigid_modes"]}
+    if m.get("frozen_contact"):
+        out["frozen_contact"] = m["frozen_contact"]
+    for f, im in zip(out["freqs"], m["imag_hz"], strict=False):
+        if abs(im) > 1e-3 * f["hz"]:
+            f["imag_hz"] = round(float(im), 4)
     if m.get("eff_mass") is not None and m.get("total_mass") is not None:
         out["effective_mass_fraction"] = {k: round(float(m["eff_mass"][:n, i].sum() / m["total_mass"][i]), 6)
                                           for i, k in enumerate("xyz") if m["total_mass"][i] > 0}
@@ -1197,7 +1230,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         elif st["type"] == "modal":                       # 算例里的模态都走多实体求解（支承类型齐全、可加预应力，ADR-0093 F5）
             mres, surface = run_modal(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner, ccx, st,
                                       {} if keep_dir else cache)
-            ztr = {"items": [safety.zero_freq_item(int(mres.get("rigid_modes") or 0), chk)], "notes": _modal_notes(study)}
+            ztr = {"items": _modal_items(mres, chk), "notes": _modal_notes(study, mres)}
             ztr["verdict"] = trust.verdict(ztr["items"])
             res = {"id": st["id"], "type": "modal", **mres, "surface": _lists(surface), "trust": ztr}
             verdicts.append(ztr["verdict"])

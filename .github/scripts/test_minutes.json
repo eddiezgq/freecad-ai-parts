@@ -91,6 +91,7 @@
  "tests/test_fea_mesh_f5.py": 0.6,
  "tests/test_fea_moment_load.py": 5.3,
  "tests/test_fea_mutation.py": 0.4,
+ "tests/test_fea_prestress_f13.py": 3.5,
  "tests/test_fea_safety_floor_dynamics.py": 0.8,
  "tests/test_fea_safety_floor_rigid.py": 0.3,
  "tests/test_fea_safety_floor_temp.py": 0.7,

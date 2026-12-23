@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import tempfile
@@ -30,6 +31,14 @@ def write_inp(path, ntags, xyz, tets, fixed, cyl, mat, n_modes):
 
 def read_freqs(dat):
     """job.dat 里的特征值表：返回 [(阶次, Hz)]"""
+    return [(k, hz) for k, hz, _im in read_eigen(dat)]
+
+
+def read_eigen(dat):
+    """job.dat 里的特征值表：返回 [(阶次, 实部 Hz, 虚部 Hz)]。
+
+    对称矩阵的表有 5 列（阶次、特征值、rad/s、Hz、虚部 rad/s）；带摩擦接触时矩阵不对称，CalculiX 换成 4 列
+    （没有特征值那一列）——两种都认（细则-F13 决定 1）。虚部不为零：实部为零是失稳（特征值为负），实部不为零是颤振"""
     out, on = [], False
     with open(dat, errors="replace") as f:
         lines = f.readlines()
@@ -39,9 +48,9 @@ def read_freqs(dat):
             continue
         if on:
             p = line.split()
-            if len(p) >= 5 and p[0].isdigit():
-                out.append((int(p[0]), float(p[3])))
-            elif out and not p:
+            if len(p) in (4, 5) and p[0].isdigit():
+                out.append((int(p[0]), float(p[-2]), float(p[-1]) / (2 * math.pi)))
+            elif out:
                 break
     return out
 

@@ -1643,7 +1643,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         if buckle:
             head = f"*STEP\n*BUCKLE, SOLVER={solver or SOLVER}\n{int(buckle)}\n"
         elif prestress:                                            # 预应力模态：先大变形静力（应力刚度要 NLGEOM 才进入下一步）
-            head = f"*STEP, NLGEOM, INC=100\n*STATIC, SOLVER={solver or SOLVER}\n0.25,1\n"
+            head = f"*STEP, NLGEOM, INC=300\n*STATIC, SOLVER={solver or SOLVER}\n{0.1 if contact else 0.25},1\n"
         elif plastic or nlgeom:                                    # 非线性：小增量起步，增量不超过 5 %（载荷—位移历程看得清）
             head = "*STEP{}, INC=2000\n*STATIC, SOLVER={}\n0.02,1,1e-5,0.05\n".format(", NLGEOM" if nlgeom else "", solver or SOLVER)
         elif contact:
@@ -1913,13 +1913,34 @@ def _read_participation(path):
     return gam, eff, total
 
 
+def _frozen_contact(Bs, conns, cont):
+    """预应力模态：静力结束时每个接触对的法向合力、最大压力、贴合的从面节点数"""
+    P, out = {}, []
+    for B in Bs:
+        P.update(B["P"])
+    for k, c in enumerate(conns, 1):
+        if c["type"] != "contact":
+            continue
+        ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+        pa = {int(n): float(cont[n][3]) for n in np.unique(ta.ravel()) if n in cont and len(cont[n]) > 3}
+        fn = sum(pa.get(int(n), 0.0) * a for n, a in nodal_areas(ta, P).items())
+        out.append({"id": c.get("id") or f"接触{k}", "normal_force_n": round(float(fn), 4),
+                    "max_pressure_mpa": round(max(pa.values()), 4) if pa else 0.0,
+                    "nodes_in_contact": sum(1 for v in pa.values() if v > 1e-9)})
+    return out
+
+
 def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=False):
     """模态结果（质量归一化的振型，CalculiX 缺省如此）：频率、振型、振型应力、参与系数、有效质量，加上载荷向量和表面，
     供 analysis/fea/dynamics.py 做模态叠加"""
-    from analysis.fea.modal import RIGID_HZ, read_freqs
+    from analysis.fea.modal import RIGID_HZ, read_eigen
 
     dat, frd = os.path.join(tmp, "job.dat"), os.path.join(tmp, "job.frd")
-    freqs = [hz for _k, hz in read_freqs(dat)]
+    eig = read_eigen(dat)
+    freqs = [hz for _k, hz, _im in eig]
+    if prestress and any(hz < RIGID_HZ and abs(im) >= RIGID_HZ for _k, hz, im in eig):
+        raise RuntimeError("预应力模态没有结果：在这组载荷下结构已经失稳（特征值为负，载荷超过了屈曲载荷），固有频率没有意义。"
+                           "请减小载荷，或先做线性屈曲看还有多少裕量")
     blocks = _read_mode_blocks(frd)
     gam, eff, total = _read_participation(dat)
     keep = [i for i, hz in enumerate(freqs) if hz >= RIGID_HZ and i < len(blocks)]
@@ -1956,6 +1977,7 @@ def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=False):
             "seconds": round(time.time() - t0, 1), "mesh_quality": _merge_quality([B["qual"] for B in Bs]),
             "prestress": prestress, "rigid_modes": sum(1 for hz in freqs if hz < RIGID_HZ),
             "freqs_hz": np.array([freqs[i] for i in keep]), "node_ids": ids, "xyz": np.array([P[int(n)] for n in ids]),
+            "imag_hz": np.array([eig[i][2] for i in keep]),
             "phi": phi, "sig": sig, "load": F, "rigid_phi": rphi, "rigid_freqs_hz": [float(freqs[i]) for i in rigid],
             "gamma": np.array([gam[i] for i in keep]) if len(gam) >= len(freqs) else None,
             "eff_mass": np.array([eff[i] for i in keep]) if len(eff) >= len(freqs) else None,
@@ -2090,7 +2112,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     pressed = any(c["type"] == "contact" for c in conns_in)        # 过盈配合：初始穿透本身就是载荷
     frequency = int(setup.get("frequency") or 0)
     prestress = bool(setup.get("prestress")) and bool(frequency)
-    preloaded = any(lk.get("preload_n") for lk in links_in)
+    preloaded = any(lk.get("preload_n") or lk["type"] == "bolt" for lk in links_in)      # 螺栓连接总有预紧（只写拧紧力矩也算）
     if not any(l["type"] not in (*SUPPORTS, "mass") for l in allloads) and not moved and not bolts_in and not pressed and not preloaded \
             and (not frequency or prestress):
         raise ValueError("还没有加载荷")
@@ -2164,8 +2186,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             for i, (l, nodes, _d) in enumerate(sup_dofs_all := [c for B in Bs for c in B["sup_dofs"]], 1):
                 if l["type"] != "elastic_support" and nodes:
                     sup_sets.append((f"SUP{i}", nodes))
-        if frequency and (contact or bolts or plastic or nlgeom or buckle):
-            raise ValueError("模态与动力学只用于线性模型：不能带接触、螺栓预紧、弹塑性、大变形")
+        clamped = contact or bolts or any(L.get("adj") for L in links)
+        if frequency and (plastic or nlgeom or buckle or (clamped and not prestress)):
+            raise ValueError("模态与动力学只用于线性模型：不能带弹塑性、大变形；带接触、螺栓预紧时要勾“预应力”")
         if frequency and (any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         linear_static = not (frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
@@ -2230,7 +2253,11 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 if os.path.exists(os.path.join(tmp, name)):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
-            return _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            if prestress and contact:                                  # 接触按静力结束时的状态冻结：写明每对贴没贴上（细则-F13 决定 1）
+                n_static = 2 if (bolts or any(L.get("adj") for L in links)) else 1
+                res[0]["frozen_contact"] = _frozen_contact(Bs, conns, _read_blocks(frd, upto=(n_static, 10 ** 9)).get("CONTACT") or {})
+            return res
         if buckle:
             factors = _read_buckling(dat)
             if not factors:
