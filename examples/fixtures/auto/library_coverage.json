@@ -16,8 +16,8 @@
      "parts": 6
     },
     "支承块 / 等高垫块": {
-     "pieces": 10,
-     "parts": 2
+     "pieces": 20,
+     "parts": 4
     },
     "定位板": {
      "pieces": 9,
@@ -64,6 +64,10 @@
      "parts": 1
     },
     "压板": {
+     "pieces": 5,
+     "parts": 1
+    },
+    "支承块 / 等高垫块": {
      "pieces": 5,
      "parts": 1
     },
@@ -119,8 +123,8 @@
    "family": "支承块 / 等高垫块",
    "kind": "support_block",
    "catalog_models": 0,
-   "designed_in_corpus": 4,
-   "used_pieces": 18
+   "designed_in_corpus": 7,
+   "used_pieces": 33
   },
   {
    "family": "定位板",
@@ -137,6 +141,13 @@
    "used_pieces": 4
   },
   {
+   "family": "V 形块",
+   "kind": "v_block",
+   "catalog_models": 0,
+   "designed_in_corpus": 1,
+   "used_pieces": 2
+  },
+  {
    "family": "圆柱定位销",
    "kind": "locating_pin_round",
    "catalog_models": 17,
@@ -146,13 +157,6 @@
   {
    "family": "液压拉缸",
    "kind": "hydraulic_pull_clamp",
-   "catalog_models": 0,
-   "designed_in_corpus": 1,
-   "used_pieces": 2
-  },
-  {
-   "family": "V 形块",
-   "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -580,6 +584,22 @@
    }
   },
   {
+   "gap": "支承钉没给允许载荷",
+   "family": "支承钉 / 支承垫",
+   "parts": [
+    "nist_ftc_06"
+   ],
+   "count": 1,
+   "suggestion": "目录件：补标了允许载荷、工作面更大的支承钉或支承垫；02040 目录没给，不编",
+   "examples": [
+    "nist_ftc_06：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN；L1.1 压强最高，平均约 377 MPa（工作面只有 59% 压在零件上），目录没给允许载荷，扛不扛得住判不了"
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
+  },
+  {
    "gap": "库存压板够不着",
    "family": "压板",
    "parts": [
@@ -850,22 +870,6 @@
    "examples": [
     "nist_ctc_02：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）",
     "nist_ctc_04：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
-   ],
-   "catalog": {
-    "candidates": [],
-    "not_checked": []
-   }
-  },
-  {
-   "gap": "未归类",
-   "family": "—",
-   "parts": [
-    "nist_ftc_06"
-   ],
-   "count": 1,
-   "suggestion": "没归上类：要人看，必要时加一类",
-   "examples": [
-    "nist_ftc_06：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN；L1.1 压强最高，平均约 377 MPa（工作面只有 59% 压在零件上），目录没给允许载荷，扛不扛得住判不了"
    ],
    "catalog": {
     "candidates": [],
