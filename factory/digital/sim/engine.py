@@ -477,7 +477,12 @@ class Engine:
         if not e.enabled or e.next_read is None or t < e.next_read - 1e-6:
             return
         self._emark_all(t)
-        secs = max(1e-6, t - (e.iv_start if e.iv_start is not None else t))
+        if e.iv_start is None:
+            e.iv_start = t
+        secs = t - e.iv_start
+        if round(secs, 1) <= 0:                      # 刚好在整 15 分钟边上打开计量：这一段不到 0.05 s，取整是 0，总线不收、
+            self._schedule_read(t)                   # 仿真会崩。不发，电量留着并进下一次读数
+            return
         meters, tot = {}, 0.0
         for u in EN.POWER:
             a = e.acc.get(u) or {"kwh": 0.0, "s": {}, "k": {}, "parts": {}}
