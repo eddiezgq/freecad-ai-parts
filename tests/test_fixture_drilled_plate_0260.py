@@ -203,6 +203,7 @@ def test_smaller_sizes():
 def test_explain_must_name_aux_supports():
     """结论靠辅助支承的案例，讲解里不说就退回"""
     case = json.loads((ROOT / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case["bricks"] = [*case["bricks"], {"id": "辅助支承（x）", "count": 4, "kind": "其他"}]       # S12 后 FTC-06 不靠辅助支承了，要靠的例子在副本里设
     fs = FX.facts(case)
     assert fs["aux_need"]["value"] == 4 and fs["plate_holes"]["value"] == len(case["drill"]["holes"]) and fs["std_s"]["value"] < 3.93
     secs = {"sections": [{"title": t, "text": "示意。"} for t in FX.SECTIONS]}
@@ -216,7 +217,27 @@ def test_committed_case_is_consistent():
     run = json.loads((ROOT / "examples/fixtures/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
     dr, tab = run["drill"], run["plates"]["table"]
     assert run["plates"]["used"] == "按零件开孔" and tab["标准底板"]["label"] == "示意不通过" and tab["按零件开孔"]["label"] == "示意通过"
-    assert not dr["bad"] and "辅助支承" in dr["depends"] and "辅助支承" in dr["missing"]
+    assert not dr["bad"] and "辅助支承" not in dr.get("depends", "") + dr.get("missing", "")          # S12：支承放到压板下面，不再靠辅助支承
+    assert DR.run_aux(run) == 0 and not any(b["id"].startswith("辅助支承") for b in run["bom_lines"]) and len(dr["pad_loads"]) == 3
     assert sum(c["press"] is not None and c["press_dir"][2] < 0 for c in run["assembly"]["columns"]) == tab["按零件开孔"]["clamps"]
     ps = [(h["x_mm"], h["y_mm"]) for h in dr["holes"]]
     assert min(math.dist(a, b) for a, b in itertools.combinations(ps, 2)) >= 24 - 1e-6
+
+
+def test_drilled_clamps_prefers_no_aux(monkeypatch):
+    """过关但要靠辅助支承的先记下，再加一块不用靠的就用不靠的；都要靠就用第一档过关的（ADR-0260 S12）"""
+    monkeypatch.setattr(AU, "_f3_pass", lambda r: bool(r.checks) and r.checks["F3"].status == "pass")
+    monkeypatch.setattr(AU, "_other_fails", lambda r: set())
+    for free, want in ((5, 5), (99, 4)):
+        def go(free=free, **kw):
+            n = kw["clamp_count"]
+            r = _res(1.0 * n)
+            r.run_kw = kw
+            if n < free:
+                r.items = {"x": SimpleNamespace(findings=[SimpleNamespace(message="压点 a：自动加辅助支承往上顶")])}
+            return r
+        first = _res(0.3)
+        first.run_kw = {}
+        rounds = [(2, 0.3, "")]
+        assert AU.drilled_clamps(first, rounds, go, {}).run_kw["clamp_count"] == want
+        assert any("要辅助支承" in w for _, _, w in rounds)

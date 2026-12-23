@@ -121,6 +121,56 @@ def scheme_uses(p) -> list:
     return [(list(x.holes), None, x.comp_id, x.name) for x in p.pieces if x.holes and not (x.role == "heel" and x.group in on)]
 
 
+def aux_count(findings) -> int:
+    """结论要靠几个自动加的辅助支承（ADR-0260 S12）。findings：判定文字"""
+    return sum(1 for m in findings if m.startswith("压点") and "自动加辅助支承" in m)
+
+
+def run_aux(run: Mapping) -> int:
+    return aux_count(m for it in (run.get("items") or {}).values() for _, m in it["findings"])
+
+
+def pad_loads(res, comps: Mapping) -> list[dict]:
+    """底面三个定位支承在压板最大压力下各扛多少（零件当刚体，只算压板往下压的静力平衡；切削力、侧压没算）。
+    有辅助支承、不是三个支承、力算不出的返回空表。平均压强按支承钉工作面全面积（ADR-0260 S12）"""
+    a = res.assembly
+    made = {cid: sm for cid, sm in res.designed}
+    if aux_count(f.message for r in res.items.values() for f in r.findings):
+        return []
+    pads = [(c.target, c.contact, c.parts[-1].elem.comp_id) for c in a.columns if c.contact is not None and c.press is None and c.target.startswith("L1.")]
+    top = [c for c in a.columns if c.press is not None and c.press_dir[2] < -0.5]
+    if len(pads) != 3 or not top:
+        return []
+    fs = []
+    for c in top:
+        sm = made.get(c.parts[-1].elem.comp_id)
+        dp = F._num_param(comps[sm.pad], "contact_diameter_mm") if sm is not None and sm.pad in comps else None
+        if dp is None:
+            return []
+        fs.append((F.strap_force_max(sm.comp, dp), c.press))
+    (x1, y1), (x2, y2), (x3, y3) = (p[1][:2] for p in pads)
+    det = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)
+    if abs(det) < 1e-6:
+        return []
+    share = [0.0, 0.0, 0.0]
+    for f, (x, y, _) in fs:
+        b = ((x - x1) * (y3 - y1) - (x3 - x1) * (y - y1)) / det
+        c_ = ((x2 - x1) * (y - y1) - (x - x1) * (y2 - y1)) / det
+        for k, w in enumerate((1 - b - c_, b, c_)):
+            share[k] += f * w
+    out = []
+    for (n, _, cid), r in zip(pads, share, strict=True):
+        d = F._num_param(comps[cid], "contact_diameter_mm") if cid in comps else None
+        out.append({"name": n, "id": cid, "force_n": round(r), "mpa": None if not d else round(r / (math.pi / 4 * d * d))})
+    return out
+
+
+def load_text(loads: list[dict]) -> str:
+    w = max(loads, key=lambda r: r["force_n"])
+    return (f"底面支承钉缺允许载荷：压板按可能的最大压力压下来，{w['name']} 最重约 {w['force_n'] / 1000:.0f} kN"
+            + ("" if w["mpa"] is None else f"（工作面平均约 {w['mpa']} MPa）") + "，目录没给允许载荷，扛不扛得住判不了")
+
+
 def depends(run: Mapping) -> str:
     """夹得住的结论靠哪些没落实的件（辅助支承、侧压器）；没有返回空串"""
     aux = next((b for b in run.get("bom_lines") or [] if b["id"].startswith("辅助支承")), None)

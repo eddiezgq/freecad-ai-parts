@@ -339,9 +339,10 @@ def _f3_required(res) -> float | None:
 
 def drilled_clamps(res, rounds: list, go, base: dict):
     """按零件开孔的底板（ADR-0260 S11）：先把辅助支承、侧推都打开，再从 2 块起逐档加压板；每一档没过关、但加长后端有希望够得着的，
-    当场照第十步加力重拼。第一档过关的就用（压板最少），都不过留 s* 最大的一档。标准底板是先加压板再开辅助支承，压点在支承范围外时
+    当场照第十步加力重拼。第一档过关、又不要辅助支承的就用（压板最少）；过关的都要辅助支承就用其中第一档；都不过留 s* 最大的一档。标准底板是先加压板再开辅助支承，压点在支承范围外时
     头一档 s* 很小、后面几档按比例估算就不试了，不适合这里"""
     best, best_s, base_bad = res, _s_star(res), None if _s_star(res) is None else _other_fails(res)
+    first = None
     for n in DRILL_CLAMPS:
         nxt = go(clamp_count=n, **base)
         s_, k = _s_star(nxt), _f3_required(nxt)
@@ -359,8 +360,13 @@ def drilled_clamps(res, rounds: list, go, base: dict):
         if best_s is None or s_ > best_s:
             best, best_s = nxt, s_
         if _f3_pass(nxt):
-            best = nxt
-            break
+            if not DR.aux_count(f.message for r in nxt.items.values() for f in r.findings):
+                best = nxt
+                break
+            first = first or nxt                         # 过关但要靠辅助支承：再看多加一块能不能不靠（ADR-0260 S12）
+            rounds[-1] = (n, s_, (said + "，" if said else "") + "过关但要辅助支承")
+    else:
+        best = first or best
     best.notes.append("按零件开孔的底板逐档加压板（ADR-0260 S11，辅助支承、侧推都打开）：" + "；".join(
         f"{k} 块 s* {'—' if v is None else f'{v:.3g}'}{'（' + w + '）' if w else ''}" for k, v, w in rounds[1:]))
     return best
@@ -389,7 +395,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
             w2 = _one(gpath, only, [cut], real_comps, design, more, small, fixed=win.get("run_kw"))
             n2 = SB.summary(w2["runs"].get("real"), g)
             same = (n2["assembled"] and SB.passed(n2) >= SB.passed(new) and n2["other_fails"] <= new["other_fails"]
-                    and (SB.passed(new) or (n2["s"] or 0.0) >= (new["s"] or 0.0) - SB.BETTER_S) and not w2["runs"]["real"]["drill"]["bad"])
+                    and (SB.passed(new) or (n2["s"] or 0.0) >= (new["s"] or 0.0) - SB.BETTER_S) and DR.run_aux(w2["runs"]["real"]) <= DR.run_aux(run) and not w2["runs"]["real"]["drill"]["bad"])
             said = f"底板 {run['drill']['size_mm'][0]:g} × {run['drill']['size_mm'][1]:g} 换成小一档 {cut['model']} 重拼：" + (
                 "没有变差，换" if same else "拼不出或变差，不换")
             if same:
@@ -534,6 +540,9 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)
+            if loads := DR.pad_loads(res, comps):        # 支承钉扛多少（ADR-0260 S12）
+                out["runs"][key]["drill"]["pad_loads"] = loads
+                out["runs"][key]["items"]["夹得住"]["findings"].append(["unknown", DR.load_text(loads)])
             out["run_kw"] = getattr(res, "run_kw", {})
         if len(rounds) > 1:
             out["runs"][key]["clamp_rounds"] = [{"clamps": n, "s_star": s_, "note": t_} for n, s_, t_ in rounds]

@@ -83,6 +83,11 @@ def facts(case: Mapping) -> dict[str, dict]:
         std = case["plates"]["table"]["标准底板"]
         f["plate_holes"] = (len(dr["holes"]), "底板是按这个零件专门开孔的（专用件，换零件要重做），板上开了几个孔")
         f["std_s"] = (std["s"], f"改用标准孔距底板时载荷只能放大到几倍（结论{std['label'] or '判不了'}），所以才换按零件开孔的底板")
+    if bd := case.get("bend"):                           # 支承钉受力、零件弯曲（ADR-0260 S12）
+        f["pad_kn"] = (round(max(bd["pads_n"]) / 1000), "压板下面最重的一个支承钉大约要扛多少千牛；目录没给允许载荷，扛不扛得住判不了，“校核结论”那段必须说出来")
+        f["bend_mm"] = (round(bd["deflection_mm"], 2), "估算：压板按最大力压时，两个支承之间的零件往下弯多少毫米；只是估算，“校核结论”那段必须说出来")
+        if bd.get("torque_ratio"):
+            f["torque_pct"] = (round(bd["torque_ratio"] * 100), "拧紧力矩可以降到原来的百分之几仍够要求的倍数，弯曲也跟着变小")
     if need := next((b["count"] for b in case["bricks"] if b["id"].startswith("辅助支承")), None):
         f["aux_need"] = (need, "压板正下方要另加几个辅助支承，型号还没有；没有它们结论不成立，“校核结论”那段必须单独用一句说出来")
     for role, n in cm["by_role"].items():
@@ -173,6 +178,9 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
         out.append({"title": s.get("title"), "sentences": rows})
     if "heavy_label" in fs and not any("heavy_label" in PLACE.findall(s.get("text", "")) for s in secs):
         bad.append("没说换普通档载荷的结论：“校核结论”那段加一句，用 {{heavy_label}}")
+    for k, what in (("pad_kn", "支承钉受力"), ("bend_mm", "零件弯曲估算")):
+        if k in fs and not any(k in PLACE.findall(s.get("text", "")) for s in secs):
+            bad.append(f"没说{what}：“校核结论”那段加一句，用 {{{{{k}}}}}")
     if "aux_need" in fs and not any("aux_need" in PLACE.findall(s.get("text", "")) for s in secs):
         bad.append("没说结论要靠辅助支承：“校核结论”那段加一句，用 {{aux_need}}，说明型号还没有、没有它们不成立")
     return {"sections": out, "bad": bad}

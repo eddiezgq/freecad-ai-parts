@@ -60,19 +60,15 @@
    "parts": 2,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 7,
+     "pieces": 8,
      "parts": 1
     },
     "压板": {
-     "pieces": 4,
+     "pieces": 5,
      "parts": 1
     },
     "挡块": {
      "pieces": 3,
-     "parts": 1
-    },
-    "侧压器": {
-     "pieces": 1,
      "parts": 1
     }
    }
@@ -110,14 +106,14 @@
    "kind": "rest_pad",
    "catalog_models": 45,
    "designed_in_corpus": 0,
-   "used_pieces": 48
+   "used_pieces": 49
   },
   {
    "family": "压板",
    "kind": "clamp_strap",
    "catalog_models": 10,
    "designed_in_corpus": 15,
-   "used_pieces": 42
+   "used_pieces": 43
   },
   {
    "family": "支承块 / 等高垫块",
@@ -141,8 +137,8 @@
    "used_pieces": 4
   },
   {
-   "family": "液压拉缸",
-   "kind": "hydraulic_pull_clamp",
+   "family": "V 形块",
+   "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -155,18 +151,11 @@
    "used_pieces": 2
   },
   {
-   "family": "V 形块",
-   "kind": "v_block",
+   "family": "液压拉缸",
+   "kind": "hydraulic_pull_clamp",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
-  },
-  {
-   "family": "侧压器",
-   "kind": "side_clamp",
-   "catalog_models": 5,
-   "designed_in_corpus": 0,
-   "used_pieces": 1
   }
  ],
  "gaps": [
@@ -507,7 +496,7 @@
    "suggestion": "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录",
    "examples": [
     "nist_ctc_03：F8 条件：压紧 F7@(2, 2) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z98.11-68a2dac80a：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
-    "nist_ftc_06：F8 条件：压紧 F6@(15.68, 7) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 "
+    "nist_ftc_06：F8 条件：压紧 F6@(12.32, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦"
    ],
    "catalog": {
     "candidates": [],
@@ -861,6 +850,22 @@
    "examples": [
     "nist_ctc_02：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）",
     "nist_ctc_04：F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+   ],
+   "catalog": {
+    "candidates": [],
+    "not_checked": []
+   }
+  },
+  {
+   "gap": "未归类",
+   "family": "—",
+   "parts": [
+    "nist_ftc_06"
+   ],
+   "count": 1,
+   "suggestion": "没归上类：要人看，必要时加一类",
+   "examples": [
+    "nist_ftc_06：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN（工作面平均约 240 MPa），目录没给允许载荷，扛不扛得住判不了"
    ],
    "catalog": {
     "candidates": [],

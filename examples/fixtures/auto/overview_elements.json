@@ -228,7 +228,7 @@
   "id": "fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1",
   "library": "公开库真实件",
   "parts": 1,
-  "pieces": 4,
+  "pieces": 5,
   "used_by": "nist_ftc_06"
  },
  {
@@ -304,8 +304,8 @@
   "used_by": "wq_takeuplever"
  },
  {
-  "element": "dbp-m12-600x600x50（要做，自研）",
-  "id": "fixture_element.fap-design.dbp-m12-600x600x50",
+  "element": "dbp-m12-800x600x50（要做，自研）",
+  "id": "fixture_element.fap-design.dbp-m12-800x600x50",
   "library": "公开库真实件",
   "parts": 1,
   "pieces": 1,
@@ -342,14 +342,6 @@
   "parts": 1,
   "pieces": 4,
   "used_by": "wq_gr302"
- },
- {
-  "element": "scp-m12-95x150x20-5f9ab98808（要做，自研）",
-  "id": "fixture_element.fap-design.scp-m12-95x150x20-5f9ab98808",
-  "library": "公开库真实件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "nist_ftc_06"
  },
  {
   "element": "vbf-m12-v15-50x150x32.5-7eac6005a4（要做，自研）",

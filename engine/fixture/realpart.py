@@ -621,7 +621,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         kv = max(range(3), key=lambda k: abs(n1[k]))
         ka, kb = [k for k in range(3) if k != kv]
         cov = [[(q[ka], q[kb]) for q in f.outline] for f in _press_faces(geom, clamp_idx, n1)]
-        pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0)
+        pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0,
+                      under=all(FM.is_drilled(p) for p in plates))   # 孔能自由开：支承放到压板下面（ADR-0260 S12）
         dfm.findings += [Finding(stt, msg) for stt, msg in pl_.findings]
         if pl_.points is None or pl_.reach is None:
             return _report(res, settings)
