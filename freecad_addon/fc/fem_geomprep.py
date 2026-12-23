@@ -156,11 +156,12 @@ def _split_parts(analysis, study: dict, work: Path) -> list[str]:
 def _add_connections(analysis, items: list[dict]) -> int:
     """候选连接建成 FEM 的绑定（Tie）/ 接触对象（与 study_to_fem 同样的对象，读回时缝隙容差、自动认出照留）"""
     import ObjectsFem
+    from femtools.femutils import is_of_type
 
     doc = analysis.Document
     parts = _parts(doc)
     n0 = sum(1 for o in analysis.Group if str(getattr(o, "FapKey", "")).startswith("connections/")
-             or o.TypeId in ("Fem::ConstraintTie", "Fem::ConstraintContact"))
+             or is_of_type(o, "Fem::ConstraintTie") or is_of_type(o, "Fem::ConstraintContact"))
 
     def refs(body, ids):
         part = parts[body]
@@ -195,14 +196,11 @@ def _preview(analysis, work: Path) -> list:
         return []
     for b in study["bodies"]:
         b["step_path"] = B._abs(b["step_path"], doc)
-    if any(not b.get("material") for b in study["bodies"]):      # 还没选材料（几何准备在分析设置之前）：预览等选好材料后再点“应用”
-        FreeCAD.Console.PrintMessage(T("准备后的几何：在分析设置里选好材料后，再点一次“应用”就会出预览（计算时照样按算例做）") + "\n")
-        return []
     from analysis.fea.study import StudyInvalid
 
     try:
-        prepared, notes, _removed, _sym = prepare_geometry(study, work / "prepared")
-    except StudyInvalid as e:                         # 例如还没选材料：预览等分析设置之后再出（计算时照样按算例做）
+        prepared, notes, _removed, _sym = prepare_geometry(study, work / "prepared", check=False)
+    except StudyInvalid as e:                         # 几何做不出来（例如不等厚）：说明原因，不出预览
         FreeCAD.Console.PrintWarning(T(f"准备后的几何暂时出不了：{e}") + "\n")
         return []
     grp = doc.addObject("App::DocumentObjectGroup", PREP_GROUP)

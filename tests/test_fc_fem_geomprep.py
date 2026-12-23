@@ -47,13 +47,14 @@ def test_assembly_apply_default_choice(doc, tmp_path):
     r = G.apply(an, study, sv, chosen, tmp_path / "work")
     assert not r["refused"] and sorted(r["parts"]) == ["asm__1", "asm__2", "asm__3"] and r["connections"] == 3
     assert len(r["prepared"]) == 3 and doc.getObject(G.PREP_GROUP) is not None
-    ties = [o for o in an.Group if o.TypeId == "Fem::ConstraintTie"]
+    from femtools.femutils import is_of_type
+
+    ties = [o for o in an.Group if is_of_type(o, "Fem::ConstraintTie")]
     assert len(ties) == 3
     back, note = B.fem_to_study(an)
     assert not note["unsupported"]
     assert [b["id"] for b in back["bodies"]] == ["asm"] and back["geometry_prep"]["multi_solid"][0]["action"] == "split"
     assert len(back["connections"]) == 3 and all(c.get("detected") for c in back["connections"])
-    validate(back)
     parts = G._parts(doc)
     base = next(b for b in ("asm__1", "asm__2", "asm__3")
                 if any(abs(f.CenterOfMass.z) < 1e-6 for f in parts[b].Shape.Faces))
@@ -66,6 +67,7 @@ def test_assembly_apply_default_choice(doc, tmp_path):
     back["supports"] = [{"type": "fixed", "body": base, "faces": [_plane(fb, 2, 0)]}]
     back["loads"] = [{"type": "force", "body": shaft, "faces": [_plane(fs, 2, 80)], "vector_n": [100, 0, 0]}]
     back["bodies"][0]["step_path"] = B._abs(back["bodies"][0]["step_path"], doc)
+    validate(back)
     res = analysis.run("fea", back)
     assert res["status"] == "ok", res["messages"]
     assert any("拆成" in n for n in res["data"]["geometry"]["prepared"])

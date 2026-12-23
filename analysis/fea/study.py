@@ -1104,13 +1104,15 @@ def _loads_on_fixed(study: dict) -> None:
             raise StudyInvalid(f"载荷 {ld.get('id') or ld['type']} 加在固定面 {both} 上：力会直接进支座、零件不受力。请把载荷加到受力的面上")
 
 
-def prepare_geometry(study: dict, out_dir: Path | None = None) -> tuple[dict, list[str], list[dict], dict]:
+def prepare_geometry(study: dict, out_dir: Path | None = None, *, check: bool = True) -> tuple[dict, list[str], list[dict], dict]:
     """几何准备（细则-F12）：按 geometry_prep 依次拆装配、切分、修几何 / 去小特征 / 合并碎面、抽梁、抽中面、对称切割。
-    返回 (准备后的算例, 说明, 去掉的特征, 对称切割信息)；做不了抛 StudyInvalid。“几何准备”面板预览也用它"""
+    返回 (准备后的算例, 说明, 去掉的特征, 对称切割信息)；做不了抛 StudyInvalid。“几何准备”面板预览也用它：
+    check=False 只做几何，不核算例是否写全（那时支承、材料可能还没给）；计算时一律核"""
     import tempfile
 
     from analysis.fea import geomprep
 
+    recheck = validate if check else (lambda _s: None)
     prep = study.get("geometry_prep") or {}
     if not prep:
         return study, [], [], {}
@@ -1120,26 +1122,26 @@ def prepare_geometry(study: dict, out_dir: Path | None = None) -> tuple[dict, li
         if prep.get("multi_solid"):                    # 一个 STEP 里几块实体拆成几个零件
             study, more = geomprep.split(study, out)
             notes += more
-            validate(study)
+            recheck(study)
         if prep.get("splits"):                         # PR ⑤：按平面切分（面号以切分后的几何为准）
             study, more = geomprep.apply_splits(study, out)
             notes += more
         if prep.get("repair") or prep.get("merge_faces") or prep.get("defeature"):    # PR ③：修几何、去小特征、合并碎面
             study, more, removed = geomprep.heal(study, out)
             notes += more
-            validate(study)
+            recheck(study)
         if prep.get("beams"):                          # PR ④：直杆抽梁
             study, more = geomprep.beams(study, out)
             notes += more
-            validate(study)
+            recheck(study)
         if prep.get("midsurface"):                     # PR ④：等厚薄壁抽中面 → 壳
             study, more = geomprep.midsurface(study, out)
             notes += more
-            validate(study)
+            recheck(study)
         if prep.get("symmetry_cut"):                   # PR ⑤：对称切割（只用于静力）
             study, more, sym = geomprep.symmetry_cut(study, out)
             notes += more
-            validate(study)
+            recheck(study)
     except geomprep.PrepError as e:
         raise StudyInvalid(str(e)) from None
     return study, notes, removed, sym

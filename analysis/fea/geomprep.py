@@ -710,9 +710,9 @@ def beams(study: dict, out_dir: str | Path) -> tuple[dict, list[str]]:
             mem[bid] = _member(st["bodies"][ids.index(bid)]["step_path"])
         except PrepError as e:
             raise PrepError(f"零件 {bid}：{e}") from None
-    mats = {st["bodies"][ids.index(b)]["material"] for b in todo}
+    mats = {st["bodies"][ids.index(b)].get("material") for b in todo}
     if len(mats) > 1:
-        raise PrepError(f"几根杆材料不同（{sorted(mats)}）：梁本版一个零件一种材料")
+        raise PrepError(f"几根杆材料不同（{sorted(mats, key=str)}）：梁本版一个零件一种材料")
     secs = {json.dumps({k: v for k, v in m["section"].items() if k != "orientation"}, sort_keys=True) for m in mem.values()}
     if len(secs) > 1:
         raise PrepError("几根杆截面不同：梁本版一个零件一种截面")
