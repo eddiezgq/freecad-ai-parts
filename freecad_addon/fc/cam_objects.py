@@ -319,7 +319,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "RestPattern", "三维残料精加工：刀路样式（steep_shallow = 陡缓分区，along = 顺角，across = 横角）", "steep_shallow")
         # 三维开粗、三维残料开粗（ADR-0273）：只对 rough3d / rest3d 有用；缺省值 = 原来的做法
         _add(obj, "App::PropertyString", "RoughOrder", "三维开粗：排序（depth = 按层，area = 按区域，一个型腔铣到底再换下一个）", "depth")
-        _add(obj, "App::PropertyString", "RampType", "三维开粗：下刀方式（helix = 螺旋下刀，plunge = 直插）", "helix")
+        _add(obj, "App::PropertyString", "RampType", "三维开粗：下刀方式（helix = 螺旋下刀，plunge = 直插，predrill = 先在下刀点钻孔再直插，钻头用 LinkPredrill* 属性）", "helix")
         _add(obj, "App::PropertyFloat", "RampAngle", "三维开粗：螺旋角（度）", 2.0)
         _add(obj, "App::PropertyFloat", "RampDia", "三维开粗：螺旋最大直径（mm，0 = 自动）", 0.0)
         _add(obj, "App::PropertyFloat", "RampClear", "三维开粗：从上一层上方多高开始下刀（mm）", 0.5)
@@ -963,6 +963,8 @@ def _mill_spec(job, op):
         if b:
             spec["boundary"] = b
         spec.update(rough3d_spec(op))
+        if spec.get("ramp_type") == "predrill":         # 三维开粗预钻孔下刀（ADR-0298）：钻孔参数同 2.5 轴（ADR-0297）
+            spec["link"] = {"entry": "predrill", "predrill": predrill_spec(job, op)}
     if op.OpKind == "rest_finish":                      # 三维残料精加工参数（ADR-0272）
         spec.update(rest_finish_spec(op))
     if op.OpKind in LINK_KINDS:                         # 2.5 轴工序的刀路连接（ADR-0274）
@@ -1174,8 +1176,8 @@ def rough3d_spec(op) -> dict:
     ramp = (g("RampType", "") or "helix").strip()
     if order not in ("depth", "area"):
         raise CamObjError(f"{op.Label}：排序只能是 depth（按层）/ area（按区域）")
-    if ramp not in ("helix", "plunge"):
-        raise CamObjError(f"{op.Label}：下刀方式只能是 helix（螺旋）/ plunge（直插）")
+    if ramp not in ("helix", "plunge", "predrill"):
+        raise CamObjError(f"{op.Label}：下刀方式只能是 helix（螺旋）/ plunge（直插）/ predrill（预钻孔）")
     if order != "depth":
         out["rough_order"] = order
     if ramp != "helix":

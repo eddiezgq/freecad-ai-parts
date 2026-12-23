@@ -744,16 +744,30 @@ def _seg_below(cl, g, a, b, z: float, tol: float = 1e-6) -> bool:
     return bool((cl[i, j] - z > tol).any())
 
 
-RAMPS = ("helix", "plunge")
+RAMPS = ("helix", "plunge", "predrill")
+
+
+def merge_holes(pts, z_top: float) -> list[tuple[float, float, float]]:
+    """预钻孔点（ADR-0298）：同一 XY（取到 0.001 mm）只留最深的一个；不低于毛坯顶 z_top 的（下面没料）不要，按出现先后排"""
+    d: dict = {}
+    for x, y, z in pts:
+        if z >= z_top - 1e-6:
+            continue
+        k = (round(x, 3), round(y, 3))
+        if k not in d or z < d[k][2]:
+            d[k] = (x, y, z) if k not in d else (d[k][0], d[k][1], z)
+    return list(d.values())
 
 
 def level_moves(results, z: float, z_above: float, *, safe: float, lift: float = 0.5, helix_deg: float = 2.0,
-                f: float, f_plunge: float, cl=None, grid=None, ramp: str = "helix", ramp_clear: float = 0.5) -> list[dict]:
+                f: float, f_plunge: float, cl=None, grid=None, ramp: str = "helix", ramp_clear: float = 0.5,
+                holes: list | None = None) -> list[dict]:
     """一层的 Adaptive2d 结果（[{"HelixCenterPoint", "StartPoint", "AdaptivePaths": [(运动类型, [(x, y), …])]}]）
     → 中间格式动作。每个区域：快移到安全高度 → 螺旋下刀（从上一层高度 + 0.5 mm 起，螺旋角 helix_deg，与 Fusion 的
     Ramping Angle 同义）→ 切削；已清区域内的连接抬 lift，跨未清区域的连接回安全高度。
     给了刀尖最低高度图 cl（和格子 grid）时，抬 lift 的连接途中会碰到零件（残料开粗绕过凸台时常见）就改回安全高度（ADR-0182）。
-    ramp（ADR-0273）：helix 螺旋下刀 / plunge 在起点直插；ramp_clear：从上一层上方多高开始下刀（Fusion Ramp Clearance Height）。"""
+    ramp（ADR-0273）：helix 螺旋下刀 / plunge 在起点直插；ramp_clear：从上一层上方多高开始下刀（Fusion Ramp Clearance Height）。
+    ramp = predrill（ADR-0298）：同 plunge 在起点直插，并把下刀点 (x, y, z) 追加到 holes（给了的话）。"""
     if ramp not in RAMPS:
         raise ValueError(f"没有这种下刀方式：{ramp}")
     out: list[dict] = []
@@ -780,6 +794,8 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
         else:
             out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": z0})
             out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": z, "f": f_plunge})
+            if ramp == "predrill" and holes is not None:
+                holes.append((float(s[0]), float(s[1]), float(z)))
         cz = z
         for kind, pts in reg["AdaptivePaths"]:
             kind = int(kind)

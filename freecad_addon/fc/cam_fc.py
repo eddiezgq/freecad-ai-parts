@@ -1102,9 +1102,12 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     hi = (hi[0], hi[1], max(fn.z_max, bb0.ZMax - top))
                     prev = []
                 try:
+                    if (spec0.get("link") or {}).get("entry") == "predrill" and (frame or stock_box):
+                        raise CamFcError("{}：倾斜面装夹里的三维开粗还不支持预钻孔下刀，改螺旋或直插".format(spec0.get("title", "三维开粗")))
                     mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn)
                 except cam_rough3d.Rough3dError as e:
                     raise CamFcError(str(e)) from e
+                holes = _info.get("holes", [])           # 预钻孔下刀（ADR-0298）
                 spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
