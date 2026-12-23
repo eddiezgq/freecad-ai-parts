@@ -1,0 +1,147 @@
+"""按零件开孔的底板（ADR-0260 S11）：标准底板拼不出来或没过关时，用自研底板（族 drilled_base_plate）另拼一套，和标准底板那套并排比；
+给开孔表。由 auto_plan 调用，不判新的东西：夹得住等结论都是原来的校核算的。"""
+from __future__ import annotations
+
+import itertools
+import math
+import re
+from collections.abc import Mapping
+
+from engine.fixture import assemble as A
+from engine.fixture import family as F
+from tools.fixture_m1 import small_bricks as SB
+
+KITS = ("标准底板", "按零件开孔")
+SMALLER_TRIES = 3        # 换小底板最多试几档
+ROOM_MM = 400.0          # drilled_base_plate R1：先拼的一档，零件外包两向各加多少
+
+
+def refs(real_plates) -> list[Mapping]:
+    """每种螺纹取一块目录孔系底板做参照（螺纹、定位孔直径照它），螺纹小的在前"""
+    by: dict[int, Mapping] = {}
+    for p in sorted(real_plates, key=lambda p: p["id"]):
+        d = F._plate_thread(p)[2]
+        if d is not None and d in F.SHCS_HEAD_MM:
+            by.setdefault(d, p)
+    return [by[d] for d in sorted(by) if d >= 12]
+
+
+def first_plates(geom: Mapping, real_plates) -> list[dict]:
+    """先拼的一档：零件最大的两个外包尺寸各加 ROOM_MM，不超过系列上限；每种螺纹一块"""
+    size = sorted((geom.get("obb") or {}).get("size_mm") or [b - a for a, b in zip(*geom["bbox_mm"], strict=True)])[::-1]
+    lx = min(size[0] + ROOM_MM, F.DRILL_LENGTHS[-1])
+    s = F.drill_size(lx, min(size[1] + ROOM_MM, F.DRILL_WIDTHS[-1], lx))
+    return [c for c in (F.drilled_plate(*s, r).comp for r in refs(real_plates)) if c is not None] if s else []
+
+
+def _boxes(run: Mapping) -> list:
+    sch = run.get("scheme")
+    if sch:
+        return [b for p in sch["pieces"] for b in p["boxes"]] + sch["part_boxes"]
+    a = run["assembly"]
+    return [b for c in a["columns"] for p in c["parts"] for b in p["solids"]] + [[lo, hi] for _, lo, hi in a.get("shown") or []]
+
+
+def smaller(run: Mapping, geom: Mapping, plate: Mapping, real_plates) -> list[dict]:
+    """R1：装得下零件、元件包络和孔（中心离边 2d）、又比现在小的几档，从小到大，最多 SMALLER_TRIES 档"""
+    pl, _, d = F._plate_thread(plate)
+    go = SB.placed(run, geom)
+    if go is None:
+        return []
+    lo, hi = geom["bbox_mm"]
+    pts = [go((x, y, z))[:2] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    pts += [q[:2] for b in _boxes(run) for q in b]
+    for h in run["drill"]["holes"]:
+        x, y = h["x_mm"] - pl.L / 2, h["y_mm"] - pl.W / 2
+        pts += [(x - 2 * d, y - 2 * d), (x + 2 * d, y + 2 * d)]
+    a, b = sorted((max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1)), reverse=True)
+    ok = sorted(((L, W) for L in F.DRILL_LENGTHS for W in F.DRILL_WIDTHS
+                 if L >= W and L >= a - 1e-6 and W >= b - 1e-6 and L * W < pl.L * pl.W - 1e-6), key=lambda s: (s[0] * s[1], s[0]))
+    ref = next(r for r in refs(real_plates) if F._plate_thread(r)[2] == d)
+    return [F.drilled_plate(*s, ref).comp for s in ok[:SMALLER_TRIES]]
+
+
+def _bore(comp: Mapping | None) -> bool:
+    """装在底板上的件要不要孔口定位孔：靠螺纹拧进、螺钉压住的不要；查不到的（自研件都用螺钉）不要"""
+    port = next((p for p in (comp or {}).get("ports", []) if p.get("id") == "mount"), None)
+    kind = ((port or {}).get("spec", {}).get("mount_kind") or {}).get("value")
+    return port is not None and kind not in ("thread", "screw")
+
+
+def add_table(run: dict, uses: list, plate: Mapping, comps: Mapping) -> None:
+    """开孔表写进 run["drill"]，步骤里的孔号换成表里的号。uses = [(孔位格号们, 主孔, 底下那件 id, 装什么)]"""
+    rows = [(c, _bore(comps.get(cid)), who) for holes, _, cid, who in uses for c in holes]
+    holes, bad = F.drilled_holes(plate, rows)
+    no = {h.cell: h.no for h in holes}
+    pl = A.plate_info(plate)
+    run["drill"] = {"plate": plate["id"], "size_mm": [pl.L, pl.W, pl.H], "bad": bad,
+                    "holes": [{"no": h.no, "x_mm": h.x_mm, "y_mm": h.y_mm, "thread": h.thread, "depth_mm": h.depth_mm,
+                               "bore_mm": h.bore_mm, "use": h.used_by} for h in holes]}
+    steps = run["assembly"].get("steps") or []
+
+    def named(m):
+        return f"在底板 {no.get((round(float(m[1]), 4), round(float(m[2]), 4)), m[0])} 孔"
+    main = {no.get((round(float(c[0]), 4), round(float(c[1]), 4))): [no[round(h[0], 4), round(h[1], 4)] for h in hs]
+            for (_, c, *_), (hs, _, _, who) in itertools.pairwise(uses) if c is not None and who.endswith("后端支承块螺钉")}
+    named_steps = [re.sub(r"在底板第 \(([\d.]+), ([\d.]+)\) 孔", named, t) for t in steps]
+    run["assembly"]["steps"] = [t + (f"先用 {'、'.join(main[m[1]])} 两个孔把后端支承块装好，支承钉拧在块顶。" if (m := re.search(r"在底板 (H\d+) 孔", t)) and m[1] in main else "")
+                                for t in named_steps]
+    for b in run.get("bom_lines") or []:
+        if b["id"] == plate["id"]:
+            b["source"], b["note"] = "要做（自研设计件）", "按零件开孔的专用底板，换零件要重新做"
+    lack = []
+    shown = [n for n, *_ in run["assembly"].get("shown") or [] if "定位板" in n]
+    if shown:
+        lack.append("定位板装到底板上的螺钉孔")
+    if any(r.get("role") == "aux" for r in (run.get("system") or {}).get("rows", [])) or any(
+            m.startswith("压点") and "辅助支承" in m for it in run["items"].values() for _, m in it["findings"]):
+        lack.append("辅助支承的安装孔（型号还没选）")
+    if lack:
+        run["drill"]["missing"] = "、".join(lack) + "还没定，不在表里"
+
+
+def uses_of(assembly) -> list:
+    """每根元件柱要板上哪些孔。压板后端有等高支承时（占四个孔位），支承钉拧在支承块顶上，它正下方板上不用打孔"""
+    out = []
+    for c in assembly.columns:
+        cid, kind = c.parts[0].elem.comp_id, c.parts[0].elem.kind
+        if cid.startswith(A.DESIGN_PREFIX):
+            _, *rest = sorted(c.holes, key=lambda h: math.dist(h, c.cell))
+            out.append(([c.cell], c.cell, cid, f"{c.target}：压板螺柱"))
+            out.append((rest[1:], None, cid, f"{c.target}：后端支承块螺钉") if len(rest) == 3 else (rest, None, cid, f"{c.target}：后端支承钉"))
+        else:
+            what = {"rest_pad": "支承钉", "stop": "挡块", "side_clamp": "侧压器"}.get(kind, A.KIND_TEXT.get(kind, kind))
+            out.append((sorted(c.holes), c.cell, cid, f"{c.target}：{what}"))
+    return out
+
+
+def scheme_uses(p) -> list:
+    """模板放件同样：同一块压板有等高支承的，支承钉正下方不打孔"""
+    on = {x.group for x in p.pieces if x.role == "riser"}
+    return [(list(x.holes), None, x.comp_id, x.name) for x in p.pieces if x.holes and not (x.role == "heel" and x.group in on)]
+
+
+def depends(run: Mapping) -> str:
+    """夹得住的结论靠哪些没落实的件（辅助支承、侧压器）；没有返回空串"""
+    aux = next((b for b in run.get("bom_lines") or [] if b["id"].startswith("辅助支承")), None)
+    side = any((c.get("press_dir") or [0, 0, -1])[2] > -0.5 for c in run["assembly"]["columns"] if c["press"] is not None)
+    return "".join([f"这个结论要靠 {aux['count']} 个辅助支承顶在压板正下方：{aux['note']}" if aux else "",
+                    "；还算进了侧压器的推力（目录值，拧紧力矩没写）" if side and aux else "这个结论算进了侧压器的推力（目录值，拧紧力矩没写）" if side else ""])
+
+
+def better(std: Mapping, new: Mapping) -> tuple[bool, str]:
+    """同 small_bricks.better，但都过关时留标准底板（能反复用、不用加工）"""
+    if SB.passed(std) and SB.passed(new):
+        return False, "两套都过关，留标准底板"
+    use, why = SB.better(std, new)
+    return use, why
+
+
+def note(tab: Mapping, use: str, why: str, size=None, need: str = "") -> str:
+    def say(x):
+        if not x["assembled"]:
+            return "没拼出来"
+        return f"{x['label'] or '夹得住判不了'}" + ("" if x["s"] is None else f" {x['s']:.3g} 倍") + f"、压板 {x['clamps']} 块"
+    return (f"标准底板没过关，再用按零件开孔的底板{'' if size is None else f'（{size[0]:g} × {size[1]:g} × {size[2]:g}）'}拼一套比较（ADR-0260 S11）："
+            + "；".join(f"{k}{say(tab[k])}" for k in KITS) + f"。{why.replace('两套都没拼出来', '两套都没拼出来，照旧')}，用{use}"
+            + ("；开孔底板是专用件，换零件要重新做" if use == KITS[1] else "") + (f"。{need}" if use == KITS[1] and need else ""))

@@ -35,6 +35,7 @@ PLACE = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
 ALLOWED_DIGITS = re.compile(r"3-2-1|FTC-\d+|CTC-\d+|M\d+|F\d+|L\d(\.\d)?|S\d|ADR-\d+|一面两销|V 形块")
 UNGROUNDED = re.compile(r"GB/?T?\s?\d|ISO\s?\d|DIN\s?\d|保证|一定能|绝对|肯定安全|完全不会|万无一失")
 HOLD_SAID = re.compile(r"夹得住|夹不住|通过|不通过|过关|不够")
+PLATE_ID = re.compile(r"01126-|\.dbp-")                 # 底板：目录孔系底板、按零件开孔的底板
 NAME = {"wqls_l": "缝纫机机壳下件", "nist_ftc_09": "NIST FTC-09", "nist_ctc_03": "NIST CTC-03", "nist_ftc_06": "NIST FTC-06",
         "nist_ftc_11": "NIST FTC-11", "wq_lowershaft": "缝纫机下轴", "wq_takeuplever": "缝纫机挑线杆"}
 
@@ -67,9 +68,9 @@ def facts(case: Mapping) -> dict[str, dict]:
         "label": (ck.get("夹得住_结论") or "—", "夹得住的结论（示意结论）"),
         "s_star": (ck.get("夹得住_s"), "切削载荷还能放大到几倍才夹不住"),
         "required": (ck.get("夹得住_要求"), "要求至少几倍（安全系数 K）"),
-        "bricks_total": (sum(b["count"] or 0 for b in case["bricks"] if "01126-" not in b["id"]), "元件件数（不含底板）"),
-        "bricks_catalog": (sum(1 for b in case["bricks"] if b["kind"] == "目录" and "01126-" not in b["id"]), "目录件种数"),
-        "bricks_made": (sum(1 for b in case["bricks"] if b["kind"] == "自研"), "自研件种数（要做）"),
+        "bricks_total": (sum(b["count"] or 0 for b in case["bricks"] if not PLATE_ID.search(b["id"])), "元件件数（不含底板）"),
+        "bricks_catalog": (sum(1 for b in case["bricks"] if b["kind"] == "目录" and not PLATE_ID.search(b["id"])), "目录件种数"),
+        "bricks_made": (sum(1 for b in case["bricks"] if b["kind"] == "自研" and not PLATE_ID.search(b["id"])), "自研件种数（要做，不含底板）"),
         "gaps": (len(case["gaps"]), "判不了或缺数据的条数"),
     }
     if n_std := sum(b["count"] or 0 for b in case["bricks"] if b["kind"] == "标准件"):
@@ -78,6 +79,12 @@ def facts(case: Mapping) -> dict[str, dict]:
         x = kt["table"][kt["used"]]["普通档"]
         f["heavy_label"] = (x["label"], "同样这种砖、换成普通档（刀大、切得深）示意载荷时的结论，“校核结论”那段必须单独用一句说出来")
         f["heavy_s"] = (x["s"], "换成普通档载荷时，载荷能放大到几倍")
+    if dr := case.get("drill"):                           # 按零件开孔的底板（ADR-0260 S11）
+        std = case["plates"]["table"]["标准底板"]
+        f["plate_holes"] = (len(dr["holes"]), "底板是按这个零件专门开孔的（专用件，换零件要重做），板上开了几个孔")
+        f["std_s"] = (std["s"], f"改用标准孔距底板时载荷只能放大到几倍（结论{std['label'] or '判不了'}），所以才换按零件开孔的底板")
+    if need := next((b["count"] for b in case["bricks"] if b["id"].startswith("辅助支承")), None):
+        f["aux_need"] = (need, "压板正下方要另加几个辅助支承，型号还没有；没有它们结论不成立，“校核结论”那段必须单独用一句说出来")
     for role, n in cm["by_role"].items():
         key = {"支承": "n_support", "定位": "n_locate", "压紧": "n_clamp", "辅助支承": "n_aux"}.get(role)
         if key:
@@ -166,6 +173,8 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
         out.append({"title": s.get("title"), "sentences": rows})
     if "heavy_label" in fs and not any("heavy_label" in PLACE.findall(s.get("text", "")) for s in secs):
         bad.append("没说换普通档载荷的结论：“校核结论”那段加一句，用 {{heavy_label}}")
+    if "aux_need" in fs and not any("aux_need" in PLACE.findall(s.get("text", "")) for s in secs):
+        bad.append("没说结论要靠辅助支承：“校核结论”那段加一句，用 {{aux_need}}，说明型号还没有、没有它们不成立")
     return {"sections": out, "bad": bad}
 
 

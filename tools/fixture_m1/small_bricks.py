@@ -125,7 +125,7 @@ def summary(run: Mapping | None, geom: Mapping) -> dict:
     msg = next((m for _, m in hold.get("findings", []) if m.startswith("F3：夹")), "")
     got = re.search(r"(-?[\d.]+(?:e-?\d+)?) 倍", msg)
     sch = run.get("scheme")
-    clamps = sum(1 for p in sch["pieces"] if p["role"] == "clamp") if sch else sum(1 for c in run["assembly"]["columns"] if c["press"] is not None)
+    clamps = sum(1 for p in sch["pieces"] if p["role"] == "clamp") if sch else sum(1 for c in run["assembly"]["columns"] if c["press"] is not None and (c.get("press_dir") or [0, 0, -1])[2] < -0.5)   # 侧压器不算压板
     return {"assembled": True, "other_fails": sum(1 for s, m in fs if s == "fail" and not m.startswith("F3")),
             "label": hold.get("label") or ("不通过" if hold.get("status") == "fail" else None), "s": float(got[1]) if got else None, "cover": clamp_cover(run, geom) if clamps else None, "clamps": clamps}
 

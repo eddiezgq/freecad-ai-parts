@@ -24,7 +24,7 @@ LIB = "real"                                             # 真件库（目录件
 ROLE = {"support": "支承", "locate": "定位", "clamp": "压紧", "aux": "辅助支承"}
 SURF = {"plane": "平面", "cylinder": "圆柱面", "cone": "圆锥面", "other": "其他曲面", "torus": "圆环面", "sphere": "球面"}
 EDGE = {"concave": "凹", "convex": "凸", "smooth": "相切", "tangent": "相切"}
-GAP_WORDS = ("库里没有", "缺", "要做", "没标", "没写", "拼不上", "够不着", "落不到", "放不下", "放不到")
+GAP_WORDS = ("库里没有", "缺", "要做", "没标", "没写", "拼不上", "够不着", "落不到", "放不下", "放不到", "辅助支承")
 
 
 def _read(p: Path):
@@ -116,11 +116,12 @@ def case(cls: str, part: str, fam: dict) -> dict:
                           "skeleton": sk.get("elements")},
         "contact_matrix": contacts(run),
         "kits": run.get("kits"),                        # 小零件：大砖、小砖两套，两种示意载荷的结果（ADR-0260 S9）；别的零件没有
+        **{k: run[k] for k in ("plates", "drill") if run.get(k)},   # 标准底板、按零件开孔两套的比较，开孔表（ADR-0260 S11）
         "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
         "bricks": bricks(run),
         "checks": checks(run),
-        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n],
+        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n or "ADR-0260 S11" in n],
         "gaps": gaps(run),
         "seconds": rec.get("seconds"),
     }

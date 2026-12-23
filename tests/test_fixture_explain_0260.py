@@ -23,6 +23,7 @@ def test_sentence_rules():
     import json
     from pathlib import Path
     case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case["checks"] |= {"夹得住_结论": "示意不通过", "夹得住_s": 1.08}                          # S11 后七例都示意通过，要一个不通过的例子就在副本里设
     fs, lab = FX.facts(case), case["checks"]["夹得住_结论"]
     assert lab == "示意不通过"
     assert FX.check_sentence("能扛 1.1 倍。", fs, lab)[0] == "bad"                         # 自己写数

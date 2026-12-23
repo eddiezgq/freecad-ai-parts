@@ -8,16 +8,16 @@
    "parts": 11,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 21,
-     "parts": 6
+     "pieces": 29,
+     "parts": 7
     },
     "压板": {
-     "pieces": 18,
-     "parts": 5
+     "pieces": 26,
+     "parts": 6
     },
     "支承块 / 等高垫块": {
-     "pieces": 12,
-     "parts": 3
+     "pieces": 10,
+     "parts": 2
     },
     "定位板": {
      "pieces": 9,
@@ -60,15 +60,11 @@
    "parts": 2,
    "cells": {
     "支承钉 / 支承垫": {
-     "pieces": 5,
+     "pieces": 7,
      "parts": 1
     },
     "压板": {
-     "pieces": 2,
-     "parts": 1
-    },
-    "支承块 / 等高垫块": {
-     "pieces": 2,
+     "pieces": 4,
      "parts": 1
     },
     "挡块": {
@@ -114,21 +110,21 @@
    "kind": "rest_pad",
    "catalog_models": 45,
    "designed_in_corpus": 0,
-   "used_pieces": 38
+   "used_pieces": 48
   },
   {
    "family": "压板",
    "kind": "clamp_strap",
    "catalog_models": 10,
-   "designed_in_corpus": 14,
-   "used_pieces": 32
+   "designed_in_corpus": 15,
+   "used_pieces": 42
   },
   {
    "family": "支承块 / 等高垫块",
    "kind": "support_block",
    "catalog_models": 0,
-   "designed_in_corpus": 6,
-   "used_pieces": 22
+   "designed_in_corpus": 4,
+   "used_pieces": 18
   },
   {
    "family": "定位板",
@@ -145,8 +141,8 @@
    "used_pieces": 4
   },
   {
-   "family": "V 形块",
-   "kind": "v_block",
+   "family": "液压拉缸",
+   "kind": "hydraulic_pull_clamp",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -159,8 +155,8 @@
    "used_pieces": 2
   },
   {
-   "family": "液压拉缸",
-   "kind": "hydraulic_pull_clamp",
+   "family": "V 形块",
+   "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -178,13 +174,11 @@
    "gap": "侧推件不能用",
    "family": "侧压器 / 可调挡块",
    "parts": [
-    "nist_ftc_07",
     "nist_ftc_10"
    ],
-   "count": 2,
+   "count": 1,
    "suggestion": "目录件：补一种推压面高度范围、推压面宽、可用行程、松开位置都标了的侧压器（核过条款的厂商目录）；04460 目录没标，不编",
    "examples": [
-    "nist_ftc_07：压紧 F86：压紧点落不到区域里（够到的 0 个，要 2 个）；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normeleme",
     "nist_ftc_10：F5：压紧 F210：压紧面高 41 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-norme"
    ],
    "catalog": {
@@ -502,17 +496,18 @@
    "parts": [
     "nist_ctc_03",
     "nist_ftc_06",
+    "nist_ftc_07",
     "nist_ftc_08",
     "nist_ftc_09",
     "wq_bodyts",
     "wq_takeuplever",
     "wqls_l"
    ],
-   "count": 7,
+   "count": 8,
    "suggestion": "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录",
    "examples": [
     "nist_ctc_03：F8 条件：压紧 F7@(2, 2) 的压板 fixture_element.fap-design.csh-m12-160x40x35-a95-z98.11-68a2dac80a：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）",
-    "nist_ftc_06：F8 条件：压紧 F8@(5, 2) 的压板 fixture_element.fap-design.csh-m12-115x40x30-a50-z107.8-8af0ee6635：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
+    "nist_ftc_06：F8 条件：压紧 F6@(15.68, 7) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 "
    ],
    "catalog": {
     "candidates": [],
@@ -727,18 +722,16 @@
    "family": "定位板",
    "parts": [
     "nist_ctc_01",
-    "nist_ftc_07",
-    "nist_ftc_08",
     "nist_ftc_09",
     "wq_bodyts",
     "wq_takeuplever",
     "wqls_l"
    ],
-   "count": 7,
+   "count": 5,
    "suggestion": "不是库的事：一面两销本来就要做定位板，支承点又常和销孔挤在一处、站不下现成支承柱，支承垫顺带做在板上，不多一件（ADR-0260 S8）",
    "examples": [
     "nist_ctc_01：库里的支承落不到支承点上（L1.2：叠不到 20 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125））：支承全部改成定位板上的支承垫（要做）",
-    "nist_ftc_07：库里的支承落不到支承点上（L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）；L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）；L1."
+    "nist_ftc_09：库里的支承落不到支承点上（L1.3：叠不到 20 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125））：支承全部改成定位板上的支承垫（要做）"
    ],
    "catalog": {
     "candidates": [],
@@ -801,7 +794,7 @@
    "family": "—",
    "parts": [
     "nist_ctc_03",
-    "nist_ftc_06",
+    "nist_ftc_07",
     "nist_ftc_08",
     "nist_ftc_10",
     "wq_takeuplever",
@@ -811,7 +804,7 @@
    "suggestion": "看具体原因：多是零件形状挡住，换定位方案或补矮型元件",
    "examples": [
     "nist_ctc_03：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种",
-    "nist_ftc_06：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种"
+    "nist_ftc_07：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 1 种"
    ],
    "catalog": {
     "candidates": [],
