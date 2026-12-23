@@ -1,0 +1,162 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "dynamics_f13",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   },
+   {
+    "id": "m",
+    "type": "modal",
+    "prestress": true
+   },
+   {
+    "id": "r",
+    "type": "response_spectrum",
+    "spectrum": [
+     {
+      "frequency_hz": 1,
+      "accel_m_s2": 5
+     },
+     {
+      "frequency_hz": 10,
+      "accel_m_s2": 20
+     },
+     {
+      "frequency_hz": 33,
+      "accel_m_s2": 8
+     },
+     {
+      "frequency_hz": 100,
+      "accel_m_s2": 8
+     }
+    ],
+    "damping_ratio": 0.05,
+    "directions": [
+     {
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "direction": [
+       0,
+       0,
+       1
+      ],
+      "scale": 0.65
+     }
+    ],
+    "combination": "cqc",
+    "missing_mass": true,
+    "zpa_m_s2": 8,
+    "n_modes": 20
+   },
+   {
+    "id": "t",
+    "type": "transient",
+    "method": "direct",
+    "end_time_s": 0.02,
+    "time_step_s": 0.0002,
+    "max_increment_s": 0.0001,
+    "amplitude": [
+     {
+      "time_s": 0,
+      "factor": 1
+     },
+     {
+      "time_s": 1,
+      "factor": 1
+     }
+    ],
+    "rayleigh": {
+     "damping_ratio": 0.02,
+     "f1_hz": 50,
+     "f2_hz": 500
+    },
+    "large_deformation": true,
+    "increment_check": true
+   }
+  ],
+  "probes": [
+   {
+    "id": "s1",
+    "linearize": {
+     "body": "b",
+     "face": 3,
+     "point_mm": [
+      10,
+      0,
+      5
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "category": "general",
+     "allowable_mpa": 138
+    }
+   },
+   {
+    "id": "s2",
+    "linearize": {
+     "body": "b",
+     "from_mm": [
+      10,
+      0,
+      5
+     ],
+     "to_mm": [
+      20,
+      0,
+      5
+     ],
+     "bending": "in_plane"
+    }
+   },
+   {
+    "id": "p",
+    "point_mm": [
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}
