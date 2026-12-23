@@ -26,6 +26,7 @@ from engine.fixture import realpart as R
 from engine.fixture import scheme as S
 from engine.fixture import topology as T
 from tools.fixture_m1 import run_job as J
+from tools.fixture_m1 import small_bricks as SB
 
 OUT = ROOT / "examples" / "fixtures" / "auto"
 HOUSINGS = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/m1/wqls_u_geometry.json"]
@@ -54,11 +55,19 @@ def ae_of(t: dict, width: float | None) -> tuple[float, str]:
     return d, f"切宽取刀径 {d:g} mm（{why}）"
 
 
-def illustrative(part: str, mode: str, load_faces: list[int], width: float | None = None):
+def load_table(small: bool = False) -> dict:
+    """示意切削载荷表；small：小件档（ADR-0260 S9），刀具和切削用量换成 small_part 的，其余照旧"""
+    t = json.loads(ILL.read_text(encoding="utf-8"))
+    if small:
+        t["params"] = {**t["params"], **t["small_part"]["params"]}
+    return t
+
+
+def illustrative(part: str, mode: str, load_faces: list[int], width: float | None = None, small: bool = False):
     """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
     再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。width：载荷面宽（切宽上限）。
-    返回 (设置, 工况, 记录)"""
-    t = json.loads(ILL.read_text(encoding="utf-8"))
+    small：用小件档（ADR-0260 S9）。返回 (设置, 工况, 记录)"""
+    t = load_table(small)
     p = t["params"]
     ae, ae_src = ae_of(t, width)
     mat = t["material"]["parts"].get(part, t["material"]["default"])
@@ -89,6 +98,8 @@ def illustrative(part: str, mode: str, load_faces: list[int], width: float | Non
         c = replace(c, cutting=replace(c.cutting, faces=tuple(load_faces)))
     rec = {"table": "schema/rules/illustrative-cutting.json", "operation": t["operation"]["text"], "material": mat,
            "verdict": t["verdict"], "conditions": cond}
+    if small:
+        rec["tier"] = f"小件档：外形最长边不超过 {t['small_part']['max_length_mm']['value']:g} mm（ADR-0260 S9）"
     return st, c, rec
 
 
@@ -224,8 +235,126 @@ def aux_under_clamps(res, rerun, margin: float = 0.0):
     return best
 
 
+def _thread(plate) -> str:
+    port = next((p for p in plate.get("ports", []) if p["id"] == "grid_top"), None)
+    return ((port or {}).get("spec", {}).get("thread") or {}).get("value") or ""
+
+
+def plate_groups(plates) -> list[list]:
+    """底板按孔网螺纹分组，螺纹小的在前（ADR-0260 S8）；没写螺纹的跟第一组"""
+    by: dict[str, list] = {}
+    for p in plates:
+        by.setdefault(_thread(p), []).append(p)
+    bare = by.pop("", [])
+    out = [by[k] for k in sorted(by, key=lambda t: float(t[1:]))]
+    if not out:
+        return [bare]
+    out[0] = out[0] + bare
+    return out
+
+
+BETTER_S = 0.05      # 换底板至少让 s* 大这么多才换（只为滤掉数值噪声：压不上时 s* 是 ±1e-8 量级）
+
+
+def _rank(res) -> tuple:
+    a = getattr(res, "assembly", None)
+    return (a is not None and a.status == "ok", -len(_other_fails(res)), _f3_pass(res))
+
+
+def bigger_plate(res, rounds, res2, rounds2, names):
+    """M12 底板没过关时和 M16 底板那套比（ADR-0260 S8）：拼得出、F3 以外不通过的条数少、F3 通过依次比；都一样时 s* 要大出 BETTER_S 才换。
+    M16 螺柱更长、压得更紧，但占地大，不一定更好，所以两套都算、照实比"""
+    s1, s2 = _s_star(res), _s_star(res2)
+    r1, r2 = _rank(res), _rank(res2)
+    use = r2 > r1 or (r2 == r1 and s2 is not None and s2 > (s1 or 0.0) + BETTER_S)
+    say = lambda s: "—" if s is None else f"{s + 0.0:.3g}"
+    best = res2 if use else res
+    best.notes.append(f"{names[0]} 底板没过关，换 {names[1]} 底板再拼一套比较（ADR-0260 S8）：s* {say(s1)} → {say(s2)}，"
+                      f"别的不通过 {-r1[1]} → {-r2[1]} 条；用 {names[1] if use else names[0]} 那套")
+    return best, rounds2 if use else rounds
+
+
+def side_push_too(res, rerun):
+    """3-2-1 上压加侧推（ADR-0260 S5 第十六步）：第十四步后 F3 仍不通过的 3-2-1 零件，照同样的上压、辅助支承重拼，
+    再加侧压器把零件推向挡块；s* 变大、F3 以外不出新的不通过才用，没用上也写清楚试了什么"""
+    s0 = _s_star(res)
+    if _f3_pass(res) or s0 is None:
+        return res
+    fs = _strap_forces(res)                              # 前面加长过后端的，照同样的夹紧力下限重拼
+    nxt = rerun(min(fs) - 1.0 if fs else None, any(f.message.startswith("压点") and "辅助支承" in f.message for it in res.items.values() for f in it.findings))
+    s1 = _s_star(nxt)
+    ok = s1 is not None and s1 > s0 + 1e-9 and _other_fails(nxt) <= _other_fails(res)
+    said = next((f.message for it in nxt.items.values() for f in it.findings if f.message.startswith("上压之外再侧推")), "没拼出来")
+    if ok:
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    best.notes.append(f"上压加侧推重拼（ADR-0260 S5 第十六步）：s* {s0 + 0.0:.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}"
+                      f"{'' if ok else '（不用）'}；{said}")
+    return best
+
+
+OPEN_ABOVE = 0.10     # 压板盖住零件俯视面积超过这么多才值得换拼法（设计选择；多数零件只有百分之几，不必多搜一遍）
+
+
+def open_view(res, rerun, geom: dict):
+    """挑压板盖住零件少的拼法（ADR-0260 S10）：夹得住已经过关、压板盖住零件超过 OPEN_ABOVE 的，照同样的点数、夹紧力下限、
+    辅助支承、侧推重拼一次，在拼得出的里面挑盖住少的；仍然过关、别的各项结论没有变差、盖住的确实少了才用"""
+    if not _f3_pass(res):
+        return res
+    c0 = SB.clamp_cover(J.to_dict(res, ""), geom)
+    if c0 is None or c0 <= OPEN_ABOVE:
+        return res
+    said = [f.message for it in res.items.values() for f in it.findings]
+    fs = _strap_forces(res)
+    nxt = rerun(min(fs) - 1.0 if fs else None, any(m.startswith("压点") and "辅助支承" in m for m in said),
+                any(m.startswith("上压之外再侧推") for m in said))
+    c1 = SB.clamp_cover(J.to_dict(nxt, ""), geom) if _s_star(nxt) is not None else None
+    order = {"pass": 0, "warn": 1, "unknown": 2, "fail": 3}
+    same = all(k in nxt.items and order[nxt.items[k].status] <= order[r.status] for k, r in res.items.items())   # 哪一项都不许变差
+    ok = c1 is not None and _f3_pass(nxt) and _other_fails(nxt) <= _other_fails(res) and same and c1 < c0 - SB.BETTER_COVER
+    if ok:
+        nxt.notes[:0] = [t for t in res.notes if t not in nxt.notes]
+    best = nxt if ok else res
+    s1 = _s_star(nxt)
+    best.notes.append(f"换盖住零件少的拼法重拼（ADR-0260 S10）：压板盖住 {c0 * 100:.0f}% → {'—' if c1 is None else f'{c1 * 100:.0f}%'}，"
+                      f"s* {_s_star(res):.3g} → {'—' if s1 is None else f'{s1 + 0.0:.3g}'}{'' if ok else '（不用）'}")
+    return best
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
-    """more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点"""
+    """一个零件自动出方案。小零件（ADR-0260 S9）用小件档示意载荷；more 时另用小砖拼一套，和大砖那套并排比，两种载荷的结果都记"""
+    g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
+    small = SB.is_small(g, load_table())
+    out = _one(gpath, cfg, real_plates, real_comps, design, more, small)
+    base = SB.base_plate(real_plates) if small and more and design and "real" in cfg["libraries"] else None
+    if base is None or "real" not in out["runs"]:
+        return out
+    t0, first = time.perf_counter(), out["seconds"]["合计"]
+    only = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
+    plates = {"大砖": real_plates, "小砖": SB.adapters(base)}
+    got = {(k, ld): out if (k, ld) == ("大砖", "小件档") else _one(gpath, only, plates[k], real_comps, design, more, ld == "小件档")
+           for k in SB.KITS for ld in SB.LOADS}
+    tab = {k: {ld: SB.summary(got[k, ld]["runs"].get("real"), g) for ld in SB.LOADS} for k in SB.KITS}
+    use_small, why = SB.better(tab["大砖"]["小件档"], tab["小砖"]["小件档"])
+    use = SB.KITS[use_small]
+    if use_small:
+        win = got["小砖", "小件档"]
+        if "test" in out["runs"]:
+            win["runs"]["test"] = out["runs"]["test"]
+        win["seconds"] = {**out["seconds"], **{k: v for k, v in win["seconds"].items() if "real" in k}}
+        out = win
+        SB.add_base(out["runs"]["real"], base)
+    run = out["runs"]["real"]
+    run["kits"] = {"used": use, "why": why, "table": tab}
+    run["notes"].append(SB.note(tab, use, why))
+    dt = time.perf_counter() - t0
+    out["seconds"]["大砖小砖比较（real）"] = round(dt, 3)     # 另外三套（小砖、普通档）都在里面
+    out["seconds"]["合计"] = round(first + dt, 3)
+    return out
+
+
+def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool, small: bool) -> dict:
+    """more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点。small：用小件档示意载荷"""
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     rec = T.recognize(g)
@@ -242,7 +371,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     tpl = fam is not None and fam["id"] in S.FAMILIES      # 轴、盘套：原拼装器拼不了时按方案族模板直接放件（ADR-0260 S5）
     if not b["ok"]:
         if tpl:
-            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]), more)
+            return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, list(cfg["libraries"]), more, small)
         out["verdict"] = "unknown"
         out["stuck"] = "；".join(b["why"])
         return out
@@ -258,26 +387,35 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
     if b["load_faces"]:
-        st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"))
+        st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"), small)
         out["illustrative_load"] = ill
     tot = 0.0
+    def solve(pl, sk, cp, cd):
+        def go(**kw):
+            return R.run(geom, b["setup"], b["feats"], replace(rj, **kw), pl, sk, cp, settings=st, candidates=cd, cond=cond,
+                         design=design)               # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
+        res = go()
+        rounds = [(rj.clamp_count, _s_star(res), "")]
+        if not more:
+            return res, rounds
+        res = more_clamps(res, rounds, lambda n: go(clamp_count=n))
+        if design:
+            n = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
+            res = stronger_straps(res, lambda f: go(clamp_count=n, strap_force_n=f))
+            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
+            res = aux_under_clamps(res, lambda f: go(clamp_count=n, strap_force_n=f, aux_under_clamps=True), rj.clamp_margin_mm or 0.0)
+            if b["mode"] == "3-2-1":                 # 第十六步：上压不动，再侧推
+                res = side_push_too(res, lambda f, aux: go(clamp_count=n, strap_force_n=f, aux_under_clamps=aux, side_push_too=True))
+            res = open_view(res, lambda f, aux, push: go(clamp_count=n, strap_force_n=f, aux_under_clamps=aux, side_push_too=push, prefer_open=True), g)
+        return res, rounds
+
     for key, lib in cfg["libraries"].items():
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        res = R.run(geom, b["setup"], b["feats"], rj, plates, stock, comps, settings=st, candidates=cands, cond=cond,
-                    design=design)  # 够不着就按自研族生成（ADR-0260 S5）；示意切削载荷（ADR-0260 S2a）
-        rounds = [(rj.clamp_count, _s_star(res), "")]
-        res = res if not more else more_clamps(res, rounds, lambda n, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-            geom, b["setup"], b["feats"], replace(rj, clamp_count=n), pl, sk, cp, settings=st, candidates=cd, cond=cond, design=design))
-        if more and design:
-            n_used = getattr(res, "clamp_n_used", None) or rj.clamp_count    # 第七步采用的点数（没走第七步就是原来的）
-            res = stronger_straps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f), pl, sk, cp, settings=st, candidates=cd,
-                cond=cond, design=design))
-            # 第十三步（一面两销）、第十四步（3-2-1）：压点在支承范围外时正下方自动加辅助支承
-            res = aux_under_clamps(res, lambda f, n=n_used, pl=plates, sk=stock, cp=comps, cd=cands: R.run(
-                geom, b["setup"], b["feats"], replace(rj, clamp_count=n, strap_force_n=f, aux_under_clamps=True), pl, sk, cp,
-                settings=st, candidates=cd, cond=cond, design=design), rj.clamp_margin_mm or 0.0)
+        groups = plate_groups(plates) if design and key == "real" else [plates]
+        res, rounds = solve(groups[0], stock, comps, cands)
+        if more and len(groups) > 1 and not _f3_pass(res):        # S8：小螺纹底板没过关，再试大一号螺纹的底板，更好才换
+            res, rounds = bigger_plate(res, rounds, *solve(groups[1], stock, comps, cands), [_thread(g[0]) for g in groups])
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
@@ -296,7 +434,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     out["seconds"]["合计"] = round(t[3] - t[0] + tot, 3)
     stuck = [k for k, v in out["runs"].items() if (v.get("assembly") or {}).get("status") != "ok"]
     if tpl and stuck:
-        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck, more)
+        return scheme_runs(out, fam, g, rec, cfg, real_plates, real_comps, t, stuck, more, small)
     return out
 
 
@@ -314,12 +452,12 @@ def _scheme_s(p) -> float | None:
     return next((f.measured for f in p.f3.result.findings if f.measured is not None), None)
 
 
-def scheme_load(part: str) -> dict:
-    """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3"""
-    st, _, _ = illustrative(part, "3-2-1", [])
+def scheme_load(part: str, small: bool = False) -> dict:
+    """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3。small：小件档（ADR-0260 S9）"""
+    st, _, _ = illustrative(part, "3-2-1", [], None, small)
 
     def cut(width):                                      # 切宽跟着载荷面宽走（表第 3 版），放好零件才知道面宽
-        _, c_, _ = illustrative(part, "3-2-1", [], width)
+        _, c_, _ = illustrative(part, "3-2-1", [], width, small)
         k = c_.cutting
         return (k.fc_n, k.d_mm, k.radial_ratio, k.axial_ratio), [x[1] for x in c_.illustrative]
     return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
@@ -353,7 +491,7 @@ def scheme_stronger(p, loc, rerun, ld, lib_text):
 
 
 def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates, real_comps, t: list, keys: list[str],
-                more: bool = False) -> dict:
+                more: bool = False, small: bool = False) -> dict:
     """方案族模板直接放件（ADR-0260 S5）：keys 里的几套库原拼装器没拼出来（或首选定位方式拼装器不会），按模板放；
     放得下就用它的结果顶替（原来卡在哪写进 notes），放不下且原来有结果的留原结果、另记 scheme_try"""
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
@@ -362,7 +500,7 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         lib = cfg["libraries"][key]
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
-        ld = scheme_load(out["part"])
+        ld = scheme_load(out["part"], small)
         p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld)
         if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
             # 两块压板夹不住：改四块（盘套左右前后；轴在两块 V 之间加，ADR-0260 S5 第八步）；四块放得下、s* 更大才用

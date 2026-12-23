@@ -295,6 +295,10 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
     boxes = [_elem_box((-Ls / 2, -w / 2, z), (Ls / 2, w / 2, z + t), center, rot),                        # 板体
              _elem_box((xb - d / 2, -d / 2, 0.0), (xb + d / 2, d / 2, z), center, rot),                  # 螺钉杆（板下）
              _elem_box((xb - dk / 2, -dk / 2, z + t), (xb + dk / 2, dk / 2, z + t + kh), center, rot)]   # 螺钉头（螺母按头算）
+    nw, nc = (float(c["params"][k]["value"]) if k in c["params"] else 0.0 for k in ("nose_width_mm", "nose_length_mm"))
+    if nc > 0:                                            # 鼻端窄条（ADR-0260 S10）：模板放件压紧点在板宽中线上，窄条居中
+        boxes[0] = _elem_box((-Ls / 2, -w / 2, z), (Ls / 2 - nc, w / 2, z + t), center, rot)
+        boxes.append(_elem_box((Ls / 2 - nc, -nw / 2, z), (Ls / 2, nw / 2, z + t), center, rot))
     if sm.foot is not None:
         boxes.append(_elem_box(sm.foot[0], sm.foot[1], center, rot))
     pieces = [Piece(name, c["id"], "clamp_strap", "clamp", holes[:1], center, rot, tuple(boxes), group, True, sm.why)]

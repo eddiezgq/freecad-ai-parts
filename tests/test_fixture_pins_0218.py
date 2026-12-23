@@ -227,6 +227,7 @@ def test_supports_become_pads_when_library_cannot_reach(part):
     """公开库只有支承钉（装在底板孔上）：放不到螺孔正下方，挪着拼定位姿，支承全部做成定位支承板上的垫"""
     from tools.fixture_m1 import run_job as J
     plates, comps = J.real_library()
+    comps = {k: c for k, c in comps.items() if not c["model"].startswith("02390")}      # 02390 偏心支承够得着（见下一条）：这里只看够不着的
     stock = {k: J.REAL_STOCK for k in comps}
     res = go(part, (plates, stock, comps))
     st = msgs(res, "装得上")
@@ -238,6 +239,17 @@ def test_supports_become_pads_when_library_cannot_reach(part):
     want = sorted((round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[0], 6), round(A._pose_point((x, y, 0), rot, (tx, ty, tz))[1], 6))
                   for x, y in PULLS)
     assert got == want                                  # 垫在螺孔正下方
+
+
+def test_eccentric_supports_reach_right_under_the_pull_holes(part):
+    """ADR-0260 S8：02390 偏心支承入库后，同一个零件的支承直接落在螺孔正下方，用目录件、不用再做支承垫"""
+    from tools.fixture_m1 import run_job as J
+    plates, comps = J.real_library()
+    res = go(part, (plates, {k: J.REAL_STOCK for k in comps}, comps))
+    assert res.assembly.status == "ok" and not any("放不到螺孔正下方" in m for _, m in msgs(res, "装得上"))
+    rot, tx, ty, tz = res.assembly.pose
+    got = sorted((round(q[0], 3), round(q[1], 3)) for n, q, _ in res.assembly.contacts if n.startswith("L1."))
+    assert got == sorted(tuple(round(v, 3) for v in A._pose_point((x, y, 0), rot, (tx, ty, tz))[:2]) for x, y in PULLS)
 
 
 def test_primary_not_lowest_is_unknown(tmp_path, lib):

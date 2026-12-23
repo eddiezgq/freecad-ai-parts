@@ -69,7 +69,7 @@ def bricks(run: dict) -> list[dict]:
     for b in run.get("bom_lines") or []:
         src = b.get("source") or ""
         kind = "自研" if "自研" in src or "fap-design" in b["id"] or b["id"].startswith("MADE") else \
-            ("目录" if "norelem" in b["id"] or "catalog" in src else "其他")
+            "标准件" if src.startswith("标准件") else ("目录" if "norelem" in b["id"] or "catalog" in src else "其他")
         out.append({"id": b["id"], "count": b.get("count"), "source": src, "kind": kind})
     return out
 
@@ -115,11 +115,12 @@ def case(cls: str, part: str, fam: dict) -> dict:
         "scheme_family": {"mode": sk.get("mode"), "name": sk.get("name"), "template": sk.get("template"),
                           "skeleton": sk.get("elements")},
         "contact_matrix": contacts(run),
-        "fixture_matrix": {"plate": asm.get("plate"), "elements": sum((asm.get("bom") or {}).values()) or None,
+        "kits": run.get("kits"),                        # 小零件：大砖、小砖两套，两种示意载荷的结果（ADR-0260 S9）；别的零件没有
+        "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
         "bricks": bricks(run),
         "checks": checks(run),
-        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n],
+        "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n],
         "gaps": gaps(run),
         "seconds": rec.get("seconds"),
     }

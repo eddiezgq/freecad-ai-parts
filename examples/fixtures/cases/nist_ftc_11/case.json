@@ -104,29 +104,70 @@
   ]
  },
  "contact_matrix": {
-  "rows": 9,
+  "rows": 7,
   "by_role": {
    "支承": 3,
    "定位": 2,
-   "压紧": 4
+   "压紧": 2
   },
   "by_element": {
-   "支承 · MADE-DISC-PLATE-89x62x8-D32": 3,
-   "压紧 · fixture_element.fap-design.csh-m12-185x40x40-a70-z12.99-9a32978dca": 3,
+   "支承 · MADE-DISC-PLATE-62x62x8-D32": 3,
    "定位 · MADE-CENTER-PIN-D32": 2,
-   "压紧 · fixture_element.fap-design.csh-m12-100x40x30-a35-z12.99-601b8e1818": 1
+   "压紧 · fixture_element.fap-design.csh-m12-110x40x30-a45-z12.99-ec467d20bb": 2
   },
   "in_rank": 5
  },
+ "kits": {
+  "used": "大砖",
+  "why": "两套都过关，比压板盖住零件多少",
+  "table": {
+   "大砖": {
+    "小件档": {
+     "assembled": true,
+     "other_fails": 0,
+     "label": "示意通过",
+     "s": 26.7,
+     "cover": 0.0163,
+     "clamps": 2
+    },
+    "普通档": {
+     "assembled": true,
+     "other_fails": 0,
+     "label": "示意通过",
+     "s": 4.17,
+     "cover": 0.267,
+     "clamps": 4
+    }
+   },
+   "小砖": {
+    "小件档": {
+     "assembled": true,
+     "other_fails": 0,
+     "label": "示意通过",
+     "s": 9.56,
+     "cover": 0.4187,
+     "clamps": 2
+    },
+    "普通档": {
+     "assembled": true,
+     "other_fails": 0,
+     "label": "示意不通过",
+     "s": 0.629,
+     "cover": 0.4187,
+     "clamps": 2
+    }
+   }
+  }
+ },
  "fixture_matrix": {
-  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
-  "elements": 11,
-  "steps": 9
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "elements": 7,
+  "steps": 7
  },
  "bricks": [
   {
    "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
-   "count": 4,
+   "count": 2,
    "source": "库存现有",
    "kind": "目录"
   },
@@ -137,25 +178,19 @@
    "kind": "自研"
   },
   {
-   "id": "MADE-DISC-PLATE-89x62x8-D32",
+   "id": "MADE-DISC-PLATE-62x62x8-D32",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-100x40x30-a35-z12.99-601b8e1818",
-   "count": 1,
+   "id": "fixture_element.fap-design.csh-m12-110x40x30-a45-z12.99-ec467d20bb",
+   "count": 2,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-185x40x40-a70-z12.99-9a32978dca",
-   "count": 3,
-   "source": "要做（自研设计件）",
-   "kind": "自研"
-  },
-  {
-   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
    "count": 1,
    "source": "底板（库存没登记件数）",
    "kind": "目录"
@@ -170,23 +205,23 @@
   "库里的件够不够拼": "warn",
   "夹得住_结论": "示意通过",
   "夹得住_示意": true,
-  "夹得住_s": 4.17,
+  "夹得住_s": 26.7,
   "夹得住_要求": 3.9312
  },
  "notes": [
-  "力不够改 4 块压板（ADR-0260 S5 第八步）：两块压板 s* 1.76 → 4 块 s* 3.03",
-  "力差一点，自研压板按夹紧力下限加长后端重放（ADR-0260 S5 第十一步）：下限 16278 N（1.3 × Fmax 1.256e+04 N）s* 3.03 → —（放不下，不用）；下限 11052 N（1.3 × Fmin 8525 N）s* 3.03 → 4.17"
+  "小零件大砖、小砖各拼一套比较（ADR-0260 S9；盖住多少按平面投影和压板包络估）：大砖（小件档）示意通过 26.7 倍、压板盖住零件 2%；小砖（小件档）示意通过 9.56 倍、压板盖住零件 42%；大砖（普通档）示意通过 4.17 倍、压板盖住零件 27%；小砖（普通档）示意不通过 0.629 倍、压板盖住零件 42%。按小件档挑，两套都过关，比压板盖住零件多少，用大砖"
  ],
  "gaps": [
-  "装得上：10 件落在底板 01126-21250060 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",
-  "库里的件够不够拼：要做：压板1（csh-m12-185x40x40-a70-z12.99-9a32978dca）、压板2（csh-m12-100x40x30-a35-z12.99-601b8e1818）、压板3（csh-m12-185x40x40-a70-z12.99-9a32978dca）、压板4（csh-m12-185x40x40-a70-z12.99-9a32978dca）、定位板（MADE-DISC-PLATE-89x62x8-D32）、定心销（"
+  "装得上：6 件落在底板 01126-21240060 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 3 种是自研件（要做）",
+  "库里的件够不够拼：要做：压板1（csh-m12-110x40x30-a45-z12.99-ec467d20bb）、压板2（csh-m12-110x40x30-a45-z12.99-ec467d20bb）、定位板（MADE-DISC-PLATE-62x62x8-D32）、定心销（MADE-CENTER-PIN-D32）；定心销 Ø32：库里圆柱定位销（03120、03108、02020 等）头径只有 6、8、10、12、16、18、20、25，没有 Ø32"
  ],
  "seconds": {
-  "识别": 0.001,
+  "识别": 0.0,
   "装夹码": 0.0,
   "写装夹": 0.0,
-  "模板放件（real）": 2.308,
-  "模板放件（test）": 2.376,
-  "合计": 4.685
+  "模板放件（real）": 0.875,
+  "模板放件（test）": 0.817,
+  "合计": 8.821,
+  "大砖小砖比较（real）": 7.129
  }
 }

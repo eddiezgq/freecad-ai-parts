@@ -1,0 +1,23 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fixture-supply/2",
+  "request_key": "bb3503635f390a23ae463451191f098edb3af335a7f958fe5478274cfa5f434e",
+  "response": {
+    "id": "8d4e8215-667c-4971-9def-9c5a24ee0c2a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "choices": [
+        "find:locating_plate",
+        "catalog:02020/locating_pin_round"
+      ],
+      "reasons": [
+        "缺口本质是定位点落不到既有孔网上，属于一类零件孔位适配问题，需要按零件自己的孔位做定位板；表里没有定位板类的目录系列，也没有对应自研族，只能交人查已核条款的厂商目录。",
+        "同时涉及定位销，表内 02020 圆柱定位销系列已在库 14 种规格、参数标得全，可直接装在孔系底板上，优先于自研，补其他规格即可覆盖销端需求。",
+        "程序初步建议的自研定位板族不在选项表内，不能选；两个选项目的是定位板另找、定位销走目录现成，避免自研加工。"
+      ],
+      "what_to_add": "定位板：需人工在已核条款目录中查找能按零件孔位布置（孔距网格、离边留量的要求见缺口原话）的定位板系列，装到孔系底板上使用；圆柱定位销：补 02020 系列其他规格。"
+    }
+  }
+}
