@@ -85,3 +85,4 @@
 | 0293 | [0293-cam-back-boring.md](0293-cam-back-boring.md) | 问渠CAM 背镗：FANUC 系 G87、海德汉 CYCL DEF 204，认通孔底面沉孔、起草背镗工序，西门子等拒出（对标清单 A7） |
 | 0294 | [0294-cam-left-hand-and-external-threads.md](0294-cam-left-hand-and-external-threads.md) | 问渠CAM 左旋攻丝（G74 / 西门子负螺距 / 海德汉 Q239 负）、左旋铣内螺纹、铣外螺纹（认螺柱起草，刀心半径对扫掠积分）（对标清单 A8） |
 | 0295 | [0295-cam-peck-tapping.md](0295-cam-peck-tapping.md) | 问渠CAM 啄式攻丝（FANUC G84 Q、西门子 G331 / G332 逐刀、海德汉 209，其余系统拒出）（对标清单 A8） |
+| 0296 | [0296-cam-haas-peck-tapping.md](0296-cam-haas-peck-tapping.md) | 问渠CAM 哈斯啄式攻丝（同一孔位连写几段 G84，中间 G99、最后 G98；回读合并成 G84 Q；提示设定 133）（对标清单 A8） |

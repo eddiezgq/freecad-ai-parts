@@ -733,13 +733,11 @@ def _cycle_lines(seg, g71_blocks, nblock):
 
 # ---------------------------------------------------------------- 铣
 def _peck_tap_check():
-    """啄式攻丝（ADR-0295）只出手册核对过的写法：FANUC（G84 Q）、西门子（G331 / G332 逐刀），海德汉另写 209；其余拒出"""
+    """啄式攻丝（ADR-0295）只出手册核对过的写法：FANUC（G84 Q）、哈斯（连写几段 G84，ADR-0296）、西门子（G331 / G332 逐刀），
+    海德汉另写 209；其余拒出"""
     fam, f = _fmt()["fam"], _fmt()
-    if fam == "siemens" or (fam == "fanuc" and not f.get("tap") and f.get("rigid_tap") is None):
+    if fam == "siemens" or (fam == "fanuc" and not f.get("tap") and f.get("rigid_tap") in (None, [])):
         return
-    if fam == "fanuc" and f.get("rigid_tap") == []:
-        raise ReleaseError("哈斯 G84 没有 Q：哈斯的啄式攻丝是同一孔位连写几段越来越深的 G84（设定 133），这种写法还没做，不出；"
-                           "改成一次攻到底或换数控系统（ADR-0295）")
     raise ReleaseError({"hnc": "华中啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
                         "fagor": "发格啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
                         "num": "NUM啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
@@ -1159,6 +1157,11 @@ def _mill(prog, machine, sim_res, post, dialect):
                     v = {"x": num(x), "y": num(y), "z": num(mv["z"]), "r": num(mv["r"]), "s": str(round(rpm)), "p": num(mv["pitch"], 4)}
                     tpl = postcfg.left_tap(_fmt()["tap"]) if left else _fmt()["tap"]
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else ""] + [postcfg.fill_tap(t, v) for t in tpl]
+                elif mv.get("q") and _fmt().get("rigid_tap") == []:   # 哈斯啄式攻丝（ADR-0296）：同一孔位连写几段 G84，中间 G99、最后 G98
+                    zs = _P.tap_pecks(mv["r"], mv["z"], mv["q"])
+                    L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"M29 S{round(rpm)}",
+                          f"G99 {'G74' if left else 'G84'} X{num(x)} Y{num(y)} Z{num(zs[0])} R{num(mv['r'])} F{fnum(mv['pitch'] * rpm, 1)}",
+                          *[f"Z{num(z)}" for z in zs[1:-1]], f"G98 Z{num(zs[-1])}", "G80"]
                 else:
                     qw = f" Q{num(mv['q'])}" if mv.get("q") else ""      # 啄式攻丝（ADR-0295，B-64304EN §5.2.3）
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"M29 S{round(rpm)}",

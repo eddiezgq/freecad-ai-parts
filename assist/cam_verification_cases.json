@@ -4173,8 +4173,29 @@
   "id": "CAM-484",
   "test": "tests/test_cam_peck_tap_0295.py::test_peck_refused",
   "category": "must",
-  "title": {"zh": "啄式攻丝：哈斯（G84 没有 Q）、华中、凯恩帝、马扎克、三菱、新代、大隈、发格、NUM 的写法没按手册核对，拒出并说明（一次攻到底照出）", "en": "Peck tapping: refused with an explanation on Haas (no Q in G84), HNC, KND, Mazak, Mitsubishi, Syntec, Okuma, Fagor and NUM, whose forms were not checked against the manuals (single-pass tapping still output)"},
+  "title": {"zh": "啄式攻丝：华中、凯恩帝、马扎克、三菱、新代、大隈、发格、NUM 的写法没按手册核对，拒出并说明（一次攻到底照出）", "en": "Peck tapping: refused with an explanation on HNC, KND, Mazak, Mitsubishi, Syntec, Okuma, Fagor and NUM, whose forms were not checked against the manuals (single-pass tapping still output)"},
   "source": "ADR-0295"
+ },
+ {
+  "id": "CAM-485",
+  "test": "tests/test_cam_haas_peck_tap_0296.py::test_haas_peck_standard_case",
+  "category": "geom",
+  "title": {"zh": "哈斯啄式攻丝回读：G99 G84 … Z−3.5 R4.5、Z−11.5、Z−19.5、G98 Z−20 合并成 FANUC G84 … Q8（手算）", "en": "Haas peck tapping read-back: G99 G84 … Z−3.5 R4.5, Z−11.5, Z−19.5, G98 Z−20 merged into FANUC G84 … Q8 (hand calculation)"},
+  "source": "ADR-0296"
+ },
+ {
+  "id": "CAM-486",
+  "test": "tests/test_cam_haas_peck_tap_0296.py::test_haas_peck_release_and_readback",
+  "category": "post",
+  "title": {"zh": "哈斯啄式攻丝写法：同一孔位连写几段 G84（中间 G99、最后 G98），不写 M29；回读与仿真刀路逐段一致；提示设定 133", "en": "Haas peck tapping: repeated G84 blocks at one hole (G99 in between, G98 last), no M29; read back and matched segment by segment against the simulated toolpath; Setting 133 reminder"},
+  "source": "ADR-0296"
+ },
+ {
+  "id": "CAM-487",
+  "test": "tests/test_cam_haas_peck_tap_0296.py::test_haas_peck_literal_when_not_ours",
+  "category": "post",
+  "title": {"zh": "哈斯连写 G84 深度不等距或没有 G98 收尾的不合并，按字面仿真", "en": "Repeated Haas G84 blocks with uneven depths or no closing G98 are not merged and are simulated literally"},
+  "source": "ADR-0296"
  }
  ]
 }

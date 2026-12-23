@@ -476,6 +476,43 @@ def undo_g76_mm(lines: list[str]) -> list[str]:
     return out
 
 
+def _merge_haas_peck(lines: list) -> list:
+    """哈斯啄式攻丝回读（ADR-0296）：`G99 G84/G74 X Y Z R F` + 只写 Z 的几段 + `G98 Z` 且深度正好是 tap_pecks(R, 孔底, R − 第一刀)
+    → FANUC `G98 G84 X Y Z<孔底> R Q F` 一段；不是这种写法的原样留着（按字面仿真）"""
+    from analysis.cam.paths import tap_pecks
+    from analysis.cam.post import num
+
+    def body(ln):
+        return _split_n(re.sub(r"\s*\(#L\d+\)$", "", ln.strip()))[1].strip()
+
+    head = re.compile(r"^G99 (G[78]4) X(\S+) Y(\S+) Z(\S+) R(\S+) F(\S+)$")
+    out, i = [], 0
+    while i < len(lines):
+        m = head.match(body(lines[i]))
+        if m:
+            zs, j = [float(m.group(4))], i + 1
+            while j < len(lines) and re.fullmatch(r"Z-?[\d.]+", body(lines[j])):
+                zs.append(float(body(lines[j])[1:]))
+                j += 1
+            last = re.fullmatch(r"G98 Z(-?[\d.]+)", body(lines[j])) if j < len(lines) else None
+            if last:
+                zs.append(float(last.group(1)))
+                r = float(m.group(5))
+                q = r - zs[0]
+                want = tap_pecks(r, zs[-1], q)
+                if len(zs) >= 2 and q > 0 and len(want) == len(zs) and all(abs(a - b) < 1e-6 for a, b in zip(want, zs, strict=True)):
+                    raw = lines[i].strip()
+                    mt = re.search(r"\s*\(#L\d+\)$", raw)
+                    tail = mt.group(0) if mt else ""
+                    pre = _split_n(raw[: len(raw) - len(tail)])[0]
+                    out.append(f"{pre}G98 {m.group(1)} X{m.group(2)} Y{m.group(3)} Z{last.group(1)} R{m.group(5)} Q{num(q)} F{m.group(6)}{tail}")
+                    i = j + 1
+                    continue
+        out.append(lines[i])
+        i += 1
+    return out
+
+
 def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
     """回读前：这家的写法换回 FANUC 写法（apply_dialect 的逆）"""
     from analysis.cam.post import num
@@ -502,7 +539,7 @@ def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
             if mm and not re.search(r"\bG[78]4\b", body):
                 s_last = mm.group(1)
             fixed.append(ln)
-        lines = fixed
+        lines = _merge_haas_peck(fixed)
     out, i = [], 0
     while i < len(lines):
         raw = lines[i].strip()

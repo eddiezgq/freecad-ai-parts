@@ -122,7 +122,7 @@ def test_peck_left_hand(pid):
 
 
 @pytest.mark.parametrize("pid,name", [
-    ("haas-mill", "哈斯 G84 没有 Q"), ("hnc", "华中啄式攻丝"), ("mazak-smooth-mill", "这家数控系统啄式攻丝"),
+    ("hnc", "华中啄式攻丝"), ("mazak-smooth-mill", "这家数控系统啄式攻丝"),
     ("mitsubishi-m800-mill", "这家数控系统啄式攻丝"), ("syntec-mill", "这家数控系统啄式攻丝"), ("knd-fi-mill", "这家数控系统啄式攻丝"),
     ("okuma-osp-mill", "大隈啄式攻丝"), ("fagor-8065", "发格啄式攻丝"), ("num-flexium", "NUM啄式攻丝"),
 ])
