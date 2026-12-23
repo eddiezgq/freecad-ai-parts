@@ -1,4 +1,4 @@
-"""完全法瞬态（细则-F13 决定 4，ADR-0298）：CalculiX *DYNAMIC 隐式直接积分的输入卡片与结果读取。
+"""完全法瞬态（细则-F13 决定 4，ADR-0299）：CalculiX *DYNAMIC 隐式直接积分的输入卡片与结果读取。
 
 纯计算与文件读取：不联网、不调用 LLM；求解由 solve.solve_bodies(dynamic=…) 启动。
 """
