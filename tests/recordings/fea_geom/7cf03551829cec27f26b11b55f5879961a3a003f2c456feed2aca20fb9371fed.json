@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "7cf03551829cec27f26b11b55f5879961a3a003f2c456feed2aca20fb9371fed",
+  "response": {
+    "id": "a96fb18e-ba16-4be4-85bc-3d5dec985264",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 3 个零件后可分别赋材料、在贴合面上设连接；不拆则无法表达焊接与轴承支承。",
+          "item": "G1",
+          "reason": "原话是底板、轴承座、转轴三个零件、不同零件，且轴承座焊在底板上，需要按装配拆分并各选材料；实体体积为 100000、38575.2、21991.1 mm³，同一量级，没有建模残留薄片。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "接触面绑定后面间无相对滑动，网格在面处共节点；看不到该面的接触压力与滑移。",
+          "item": "G2",
+          "reason": "原话说“轴承座焊在底板上”，焊接按整体处理，故取 bonded。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "面间绑定，不输出该处接触状态；结果反映焊接连接的整体刚度。",
+          "item": "G3",
+          "reason": "该贴合面同样在底板与轴承座之间，原话“轴承座焊在底板上”按整体粘死，故取 bonded。"
+        },
+        {
+          "apply": true,
+          "choice": "contact",
+          "effect": "按接触（可分离、可滑移）计算，能反映轴承支承处的接触压力；该处非线性，计算量比绑定大，且需迭代收敛。",
+          "item": "G4",
+          "reason": "原话“转轴在轴承座里由轴承支着转动”，两零件同轴圆柱面可相对转动，故取 contact。"
+        },
+        {
+          "apply": false,
+          "effect": "不做抽中面，保留实体网格；计算量较大，但能给出底板与焊接处的实体应力和局部变形。",
+          "item": "G5",
+          "reason": "原话要看“轴承座的变形”和底板变形，关心的是整体变形与局部刚度，且底板固定在焊接区附近，抽中面会丢掉厚度方向的应力；原话未把底板当作可简化的等厚薄壁壳。"
+        }
+      ]
+    }
+  }
+}

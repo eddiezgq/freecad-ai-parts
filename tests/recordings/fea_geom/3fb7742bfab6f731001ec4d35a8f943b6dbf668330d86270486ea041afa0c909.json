@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "3fb7742bfab6f731001ec4d35a8f943b6dbf668330d86270486ea041afa0c909",
+  "response": {
+    "id": "f2777c1e-c69a-4635-89a8-69fec5bb7d50",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "把两板连成一体后网格连续，界面不单独建接触，界面胶层应力无法单独查看。",
+          "item": "G1",
+          "reason": "原话说两块板之间涂了结构胶粘在一起，按粘接当整体处理，跨 0.01 mm 缝隙粘上。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽梁，保留实体，能看板的局部应力，但网格量和计算量更大。",
+          "item": "G2",
+          "reason": "原话只说两块板粘接后右端受 200 N 力，未提到要看整体挠度或内力，也未要求抽梁；板类件按实体板算更稳妥。"
+        },
+        {
+          "apply": false,
+          "effect": "保留实体，能看板局部应力，网格量与计算量相应更大。",
+          "item": "G3",
+          "reason": "与 G2 同一类板件，原话没有说要看整体挠度、内力，不抽梁。"
+        }
+      ]
+    }
+  }
+}

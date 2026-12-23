@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "81ffe226eef7254b0be9c376d47d5c64956ca3773b59b91920f2db7fed679d3b",
+  "response": {
+    "id": "089accef-1c1a-4734-82c5-e9d5c7662cb4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留壁厚实体，网格比壳多；不影响整体挠度结论。",
+          "item": "G1",
+          "reason": "原话说「看杆件整体就行」的挠度，但这是 20×20×2 的细长方管，同一零件 thin_wall 与 member 只能选一个，细长杆看整体优先 member，故不抽中面。"
+        },
+        {
+          "apply": true,
+          "effect": "用梁单元，网格和计算量大幅减少，可看整体挠度；但局部应力、连接处、孔边结果不能看。",
+          "item": "G2",
+          "reason": "原话明确「看自由端在 80 N 下的挠度，看杆件整体就行」，正是梁的整体挠度问题，方管等截面长 400 mm 可抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G3",
+          "reason": "原话只说悬臂梁受 80 N，没说载荷与支承对称，也没说是静力对称载荷。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G4",
+          "reason": "原话未说明载荷是否对称，对称切割只有原话明确载荷与支承也对称时才采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G5",
+          "reason": "原话未说明载荷是否对称，不能凭几何推测。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G6",
+          "reason": "原话未提载荷对称，且本版对称切割不能与抽梁同时采纳，G2 已采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G7",
+          "reason": "原话未提载荷对称，且与已采纳的抽梁 G2 冲突。"
+        },
+        {
+          "apply": false,
+          "effect": "不做对称切割，按整根梁算。",
+          "item": "G8",
+          "reason": "原话未提载荷对称，且与已采纳的抽梁 G2 冲突。"
+        }
+      ]
+    }
+  }
+}

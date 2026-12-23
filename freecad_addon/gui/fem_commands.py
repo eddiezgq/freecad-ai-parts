@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -635,6 +635,9 @@ class FemManipulator:
 
 def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemDraft", FemDraftCommand())
+    from freecad_addon.gui.geomprep_panel import FemGeomPrepCommand
+
+    FreeCADGui.addCommand("FAP_FemGeomPrep", FemGeomPrepCommand())          # 几何准备（细则-F12）
     FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())

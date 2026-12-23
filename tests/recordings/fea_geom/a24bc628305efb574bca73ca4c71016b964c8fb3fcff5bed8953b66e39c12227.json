@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "a24bc628305efb574bca73ca4c71016b964c8fb3fcff5bed8953b66e39c12227",
+  "response": {
+    "id": "msg_011CiFJ3Qcvvvbuqga3y75Ao",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面，由 G2 抽梁代替。",
+          "item": "G1",
+          "reason": "同一零件 thin_wall 与 member 只能选一个，细长方管看端部挠度优先抽梁。"
+        },
+        {
+          "apply": true,
+          "effect": "计算量大幅减少，可看挠度和内力；固定端、加载处的局部应力不能看。",
+          "item": "G2",
+          "reason": "原话“看端部挠度”是整体变形，400 mm 等截面方管可抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留完整模型。",
+          "item": "G3",
+          "reason": "原话没说载荷与支承对称，且一端固定、另一端受横向力，法向沿杆长的面不是对称面；同时本版不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留完整模型。",
+          "item": "G4",
+          "reason": "原话只有“50 N 横向力”，没说载荷对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切割，保留完整模型。",
+          "item": "G5",
+          "reason": "原话没明确说载荷与支承对称，且本版对称切割不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G6",
+          "reason": "原话没说载荷对称，一端固定一端受力，且不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G7",
+          "reason": "原话没说载荷对称，一端固定一端受力，且不能与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一。",
+          "item": "G8",
+          "reason": "原话没说载荷对称，且不能与抽梁同时采纳。"
+        }
+      ]
+    }
+  }
+}

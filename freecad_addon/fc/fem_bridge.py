@@ -198,7 +198,10 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
             part.Label = T(f"{b['id']}：{p.name}")
         _prop(part, "FapBody", json.dumps(b, ensure_ascii=False))
         table = (tables or {}).get(b["id"]) or face_table(str(p))
-        fmaps[b["id"]] = {"Face": face_map(shape, table), "_step": str(p), "_shape": shape}
+        try:
+            fmaps[b["id"]] = {"Face": face_map(shape, table), "_step": str(p), "_shape": shape}
+        except BridgeError as e:                      # 一个 STEP 里几块贴合的实体（装配，细则-F12）：没被引用就不必对面号
+            fmaps[b["id"]] = {"Face": None, "_err": str(e), "_step": str(p), "_shape": shape}
         parts[b["id"]] = part
         if b.get("material"):
             _material(doc, analysis, part, b["material"])
@@ -215,6 +218,8 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
         return m[prefix]
 
     def refs(body, ids, prefix="Face"):
+        if fmaps[body].get("Face") is None:
+            raise BridgeError(f"实体 {body}：{fmaps[body]['_err']}")
         fm = submap(body, prefix)
         missing = [f for f in ids if f not in fm]
         if missing:
@@ -476,11 +481,17 @@ def fem_to_study(analysis, *, tables: dict[str, list] | None = None) -> tuple[di
     for bid, part in parts.items():
         b = _jget(part, "FapBody")
         table = (tables or {}).get(bid) or face_table(_abs(b["step_path"], doc))
-        rev[part.Name] = {"Face": {v: k for k, v in face_map(part.Shape, table).items()}, "_step": _abs(b["step_path"], doc),
-                          "_shape": part.Shape}
+        try:
+            fm = {v: k for k, v in face_map(part.Shape, table).items()}
+            err = None
+        except BridgeError as e:                      # 装配 STEP（几块贴合的实体，细则-F12）：没被引用就不必对面号
+            fm, err = None, str(e)
+        rev[part.Name] = {"Face": fm, "_err": err, "_step": _abs(b["step_path"], doc), "_shape": part.Shape}
 
     def rev_of(name, prefix):
         m = rev[name]
+        if m["Face"] is None:
+            raise BridgeError(f"{name}：{m['_err']}")
         if prefix not in m:
             info = geom_info(m["_step"])
             m["Edge"] = {v: k for k, v in edge_map(m["_shape"], info["edge_list"]).items()}
@@ -662,6 +673,8 @@ def _read_native(o, t: str, faces_of, stored: dict | None, has_transform: bool, 
         it = {"type": t, "a": {"body": refs[0][0], "faces": refs[0][1]}, "b": {"body": refs[1][0], "faces": refs[1][1]}}
         if stored and stored.get("id"):
             it = {"type": t, "id": stored["id"], **{k: it[k] for k in ("a", "b")}}
+        if stored and all(stored.get(k) == it[k] for k in ("a", "b")):      # 几何准备认出的连接（细则-F12）：缝隙容差、自动认出的标记照留
+            it.update({k: stored[k] for k in ("tolerance_mm", "detected") if k in stored})
         if t == "contact" and o.Friction:
             it["friction_coefficient"] = float(o.FrictionCoefficient)
         return it

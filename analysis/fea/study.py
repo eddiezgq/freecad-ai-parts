@@ -42,6 +42,9 @@ def validate(study: dict) -> None:
     ids = [b["id"] for b in study["bodies"]]
     if len(set(ids)) != len(ids):
         raise StudyInvalid("实体的 id 重复")
+    for ms in (study.get("geometry_prep") or {}).get("multi_solid") or []:     # 拆装配拆出的新零件（细则-F12）也能被引用
+        if ms["action"] == "split":
+            ids += [s["id"] for s in ms.get("solids") or []]
     refs = [x["body"] for x in study["supports"] + study.get("loads", [])]
     for c in study.get("connections") or []:
         if c["type"] in LINKS:
@@ -1101,6 +1104,49 @@ def _loads_on_fixed(study: dict) -> None:
             raise StudyInvalid(f"载荷 {ld.get('id') or ld['type']} 加在固定面 {both} 上：力会直接进支座、零件不受力。请把载荷加到受力的面上")
 
 
+def prepare_geometry(study: dict, out_dir: Path | None = None, *, check: bool = True) -> tuple[dict, list[str], list[dict], dict]:
+    """几何准备（细则-F12）：按 geometry_prep 依次拆装配、切分、修几何 / 去小特征 / 合并碎面、抽梁、抽中面、对称切割。
+    返回 (准备后的算例, 说明, 去掉的特征, 对称切割信息)；做不了抛 StudyInvalid。“几何准备”面板预览也用它：
+    check=False 只做几何，不核算例是否写全（那时支承、材料可能还没给）；计算时一律核"""
+    import tempfile
+
+    from analysis.fea import geomprep
+
+    recheck = validate if check else (lambda _s: None)
+    prep = study.get("geometry_prep") or {}
+    if not prep:
+        return study, [], [], {}
+    out = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="fap-geomprep-"))
+    notes, removed, sym = [], [], {}
+    try:
+        if prep.get("multi_solid"):                    # 一个 STEP 里几块实体拆成几个零件
+            study, more = geomprep.split(study, out)
+            notes += more
+            recheck(study)
+        if prep.get("splits"):                         # PR ⑤：按平面切分（面号以切分后的几何为准）
+            study, more = geomprep.apply_splits(study, out)
+            notes += more
+        if prep.get("repair") or prep.get("merge_faces") or prep.get("defeature"):    # PR ③：修几何、去小特征、合并碎面
+            study, more, removed = geomprep.heal(study, out)
+            notes += more
+            recheck(study)
+        if prep.get("beams"):                          # PR ④：直杆抽梁
+            study, more = geomprep.beams(study, out)
+            notes += more
+            recheck(study)
+        if prep.get("midsurface"):                     # PR ④：等厚薄壁抽中面 → 壳
+            study, more = geomprep.midsurface(study, out)
+            notes += more
+            recheck(study)
+        if prep.get("symmetry_cut"):                   # PR ⑤：对称切割（只用于静力）
+            study, more, sym = geomprep.symmetry_cut(study, out)
+            notes += more
+            recheck(study)
+    except geomprep.PrepError as e:
+        raise StudyInvalid(str(e)) from None
+    return study, notes, removed, sym
+
+
 def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[str]]:
     """按算例计算。返回 (data, 局限说明)。抛 StudyInvalid / ValueError / RuntimeError / materials.MissingData。
     keep_dir：给了就把每个静力 / 模态步最终那次求解的 job.inp、job.frd 留在 keep_dir/<分析步 id>/（FreeCAD 原生后处理用）"""
@@ -1113,78 +1159,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     )
 
     validate(study)
-    prep_notes = []
-    if (study.get("geometry_prep") or {}).get("multi_solid"):   # 几何准备（细则-F12）：一个 STEP 里几块实体拆成几个零件
-        import tempfile
-
-        from analysis.fea import geomprep
-
-        try:
-            study, prep_notes = geomprep.split(study, Path(keep_dir) / "geometry_prep" if keep_dir
-                                               else tempfile.mkdtemp(prefix="fap-geomprep-"))
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        validate(study)
-    removed, sym = [], {}
-    prep = study.get("geometry_prep") or {}
-
-    def _prep_dir():
-        import tempfile
-
-        return Path(keep_dir) / "geometry_prep" if keep_dir else tempfile.mkdtemp(prefix="fap-geomprep-")
-    if prep.get("splits"):                             # 细则-F12 PR ⑤：按平面切分（面号以切分后的几何为准）
-        from analysis.fea import geomprep
-
-        try:
-            study, more = geomprep.apply_splits(study, _prep_dir())
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        prep_notes += more
-    if prep.get("repair") or prep.get("merge_faces") or prep.get("defeature"):    # 细则-F12 PR ③：修几何、去小特征、合并碎面
-        import tempfile
-
-        from analysis.fea import geomprep
-
-        try:
-            study, more, removed = geomprep.heal(study, Path(keep_dir) / "geometry_prep" if keep_dir
-                                                 else tempfile.mkdtemp(prefix="fap-geomprep-"))
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        prep_notes += more
-        validate(study)
-    if prep.get("beams"):                              # 细则-F12 PR ④：直杆抽梁
-        import tempfile
-
-        from analysis.fea import geomprep
-
-        try:
-            study, more = geomprep.beams(study, Path(keep_dir) / "geometry_prep" if keep_dir
-                                         else tempfile.mkdtemp(prefix="fap-geomprep-"))
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        prep_notes += more
-        validate(study)
-    if prep.get("midsurface"):                         # 细则-F12 PR ④：等厚薄壁抽中面 → 壳
-        import tempfile
-
-        from analysis.fea import geomprep
-
-        try:
-            study, more = geomprep.midsurface(study, Path(keep_dir) / "geometry_prep" if keep_dir
-                                              else tempfile.mkdtemp(prefix="fap-geomprep-"))
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        prep_notes += more
-        validate(study)
-    if prep.get("symmetry_cut"):                       # 细则-F12 PR ⑤：对称切割（只用于静力）
-        from analysis.fea import geomprep
-
-        try:
-            study, more, sym = geomprep.symmetry_cut(study, _prep_dir())
-        except geomprep.PrepError as e:
-            raise StudyInvalid(str(e)) from None
-        prep_notes += more
-        validate(study)
+    study, prep_notes, removed, sym = prepare_geometry(study, Path(keep_dir) / "geometry_prep" if keep_dir else None)
     body = study["bodies"][0]
     mats = {}
     for b in study["bodies"]:
@@ -1258,6 +1233,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                          f"，原为 R{near[0]['radius_mm']:g} 圆角" if near[0].get("radius_mm")
                                          else "，原为圆角" if near[0].get("kind") in ("torus", "cylinder") else ""),
                         "把这个特征留下（几何准备里不勾它）再算")]
+                else:                                  # 去掉的特征都离最大应力处远：照样列一条“通过”，报告里看得到核过
+                    dft_items = [trust.item("去掉的特征", trust.PASS,
+                                            "为划网格去掉的特征都离最大应力处超过两倍单元尺寸，应力结论不受影响")]
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
                                  safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items

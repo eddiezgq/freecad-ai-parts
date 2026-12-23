@@ -206,7 +206,8 @@ def test_defeature_far_fillets_keeps_hole_stress(tmp_path):
     res = analysis.run("fea", st)
     assert res["status"] == "ok", res["messages"]
     s = res["data"]["steps"][0]
-    assert not s["defeatured_near_max"] and not any(x["name"] == "去掉的特征" for x in s["trust"]["items"])
+    assert not s["defeatured_near_max"]
+    assert [x["verdict"] for x in s["trust"]["items"] if x["name"] == "去掉的特征"] == ["pass"]      # 核过、离得远：列一条“通过”
     assert any("面积变成原来的" in n for n in res["data"]["geometry"]["prepared"])
     # 去掉远端圆角后的几何与本来就没有圆角的板完全相同（体积、每个面的类型、面积、中心）：孔边应力就不受影响。
     # 不直接比孔边应力——同一几何换一次网格，h = 1.5 mm 时孔边节点应力就会差 4 % 左右（12-21 实测 64.2 / 66.8 MPa），比的是网格噪声

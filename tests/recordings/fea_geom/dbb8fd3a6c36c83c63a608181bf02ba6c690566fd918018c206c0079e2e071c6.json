@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "dbb8fd3a6c36c83c63a608181bf02ba6c690566fd918018c206c0079e2e071c6",
+  "response": {
+    "id": "msg_011CiFJ4WUBu9CfoHqjca4Pp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两杆在连接处粘成一体，能传递力和弯矩；不会出现接触分离或滑动。",
+          "item": "G1",
+          "reason": "原话说两根方管“焊成 L 形框架”，焊接当整体，所以按绑定处理。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面，保持实体；改用 G3 抽梁来降低计算量。",
+          "item": "G2",
+          "reason": "H 杆是细长方管，原话看“顶端位移和弯矩”，属整体行为，优先抽梁，thin_wall 与 member 只能选一个。"
+        },
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少，可直接得到位移和弯矩；焊缝、连接处等局部应力不能看。",
+          "item": "G3",
+          "reason": "横杆是等截面直杆，原话要看“顶端位移”和“杆里的弯矩”，都是整体挠度和内力，适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不抽中面；改用 G5 抽梁。",
+          "item": "G4",
+          "reason": "V 杆是细长方管，原话看整体位移和弯矩，优先抽梁，thin_wall 与 member 只能选一个。"
+        },
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少，顶端位移和弯矩可用；连接处局部应力不能看。",
+          "item": "G5",
+          "reason": "竖杆是等截面直杆，原话要看“顶端位移”和“弯矩”，属整体挠度和内力，适合抽梁。"
+        }
+      ]
+    }
+  }
+}

@@ -236,6 +236,10 @@ def between(bodies: list[dict], tol: float | None = None, gap_max_mm: float | No
                 d = gmsh.model.occ.getDistance(2, fa, 2, fb)[0]
                 if d < 0 or d > gmax:
                     continue
+                if A["kind"] == "plane" and d > tol:          # 缝隙要面对面：两平面沿法向的间距就是最近距离（错开的两面不算）
+                    sep = abs(float(np.dot(np.asarray(B["center"], float) - A["center"], A["normal"])))
+                    if abs(sep - d) > max(tol, 1e-3 * d) + 1e-6:
+                        continue
                 pts = _face_samples(gmsh, fa)
                 cl = np.asarray(gmsh.model.getClosestPoint(2, fb, pts.ravel().tolist())[0], float).reshape(-1, 3)
                 share = float(np.mean(np.linalg.norm(cl - pts, axis=1) <= d + max(tol, 1e-3 * d) + 1e-9))

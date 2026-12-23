@@ -69,6 +69,17 @@ def run(setup: dict) -> dict:
 
     t0 = time.time()
     kind = setup.get("analysis", "static")
+    if kind == "geom_survey":                       # 几何体检单（细则-F12）：{"analysis": "geom_survey", "study": 算例}
+        from analysis.fea import geomsurvey
+
+        st = setup.get("study") or {}
+        try:
+            for b in st.get("bodies") or []:
+                if not Path(b["step_path"]).is_file():
+                    return result.failed("fea", MODULE["version"], setup, f"找不到零件 STEP 文件：{b['step_path']!r}")
+            return result.make("fea", MODULE["version"], setup, geomsurvey.survey(st), elapsed_s=time.time() - t0)
+        except (ValueError, RuntimeError, KeyError) as exc:
+            return result.failed("fea", MODULE["version"], setup, f"没有做完几何体检：{exc}")
     step = setup.get("step_path")
     if not isinstance(step, str) or not Path(step).is_file():
         return result.failed("fea", MODULE["version"], setup, f"找不到零件 STEP 文件：{step!r}")

@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "82915e5267191b200c4a295e3f40e29b4c2c1c6c0dd1c63fd746771b285f4af3",
+  "response": {
+    "id": "b613e1a2-4d38-43e9-b99f-9e4fb34ba276",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留三维实体网格，网格量较大，但孔边应力可正常读取；抽中面会把孔边应力算成未知。",
+          "item": "G1",
+          "reason": "原话要看「孔边应力」，属于局部集中，不在整体变形/刚度层面，不抽中面。"
+        },
+        {
+          "apply": false,
+          "effect": "按全模型算，结果不受对称假设影响，计算量不变。",
+          "item": "G2",
+          "reason": "原话只说左端固定、右端受力，未说明载荷与支承相对该面对称，不满足对称切割条件。"
+        },
+        {
+          "apply": false,
+          "effect": "仍按全模型计算，避免对称假设带来的约束影响。",
+          "item": "G3",
+          "reason": "原话未说明载荷与支承相对该面对称，仅有几何对称面不足。"
+        },
+        {
+          "apply": false,
+          "effect": "保留全厚度，厚度方向孔边应力可算；切半会丢失这一方向的结果。",
+          "item": "G4",
+          "reason": "原话未说明沿厚度方向对称受载，且孔边应力是局部三维量，不宜切半。"
+        },
+        {
+          "apply": false,
+          "effect": "不切四分之一，全模型计算，计算量较大但孔边应力完整。",
+          "item": "G5",
+          "reason": "quarter 切割要求原话明确载荷与支承也对称，原话只说一端固定一端受载，未提及对称。"
+        },
+        {
+          "apply": false,
+          "effect": "不采用对称简化，孔边应力结果完整可靠。",
+          "item": "G6",
+          "reason": "同 G5，原话未声明载荷/支承对称，且切断厚度方向会影响孔边应力判读。"
+        },
+        {
+          "apply": false,
+          "effect": "全模型计算，避免对称边界引入的误差，孔边应力可正常评估。",
+          "item": "G7",
+          "reason": "同 G5、G6，原话无载荷对称声明，对称假设没有依据。"
+        }
+      ]
+    }
+  }
+}

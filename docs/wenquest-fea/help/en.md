@@ -48,7 +48,7 @@ When the free edition reaches a Pro feature, it says which feature and how to en
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -175,6 +175,37 @@ You can also describe bolts, temperatures and fatigue, for example:
 A tightening torque without a torque coefficient, or a missing surface or size factor, gets a question, never a guessed value.
 
 The program then checks the faces AI chose against your words once more and asks when they disagree (it neither changes nor rejects them; you decide): you wrote Ø42.75 but a Ø42 segment was chosen; you wrote z = 297, -z face or end face but the chosen face is elsewhere or of another kind; you wrote "two" or "four edges" but only one was chosen; a magnitude or direction was quoted from another sentence; a support or load you described was not drafted at all. Questions AI has already asked are not repeated.
+
+# Geometry preparation
+
+With supplier assembly STEP files and real parts, the first hurdle is often the geometry: several parts in one STEP, small gaps between parts, sliver faces and small fillets that are hard to mesh. Click **Geometry preparation** (before "Analysis setup"). The program first runs a geometry check and lists what it finds:
+
+| Item | Meaning | When ticked |
+| --- | --- | --- |
+| Overlap | Solids overlap inside one STEP or between parts | Cannot be ticked: fix it in CAD (for a press fit, define a contact in Analysis setup) |
+| Split assembly | Several solids in one STEP | Split into separate parts; the split parts appear in the model tree, each gets its material in Analysis setup |
+| Candidate connection | Two parts touch (coplanar or coaxial faces) | Bonded by default, can be changed to contact; created as FEM tie / contact objects |
+| Gap | A small gap between two parts (above the Boolean tolerance, below the element size) | Bonded across the gap (position tolerance = gap × 1.5) |
+| Narrow faces | Sliver faces narrower than 1/10 of the element size | Merge faces on the same surface; a loaded face must keep its area |
+| Small feature | Fillets and holes with a radius up to the element size | Removed for meshing only; faces with loads, supports or connections cannot be removed |
+| Uniform thin wall | Paired faces at a constant distance (at most 1/10 of the part size) | Midsurface, analyzed as a shell with the measured thickness |
+| Straight prismatic member | A straight bar at least 10 times as long as its section (rectangle, circle, pipe, box) | Extracted as a beam |
+| Symmetry plane | A mirror plane of the geometry (through the centroid) | Cut in half or to a quarter, symmetry constraints on the cut faces, reactions written back for the whole part |
+
+How to use it:
+
+1. Select the parts (or open an existing analysis) and click **Geometry preparation**. Parts not yet taken over by Analysis setup are taken over here (STEP exported, numbered); you choose the materials later in Analysis setup.
+2. When the check is done, the items are ticked by the program rules: split assemblies, bond touching faces and gaps, merge narrow faces, remove small features that are not blocked. Midsurface, beams and symmetry cuts depend on what you want to analyze and are not ticked by default.
+3. (Pro) Write what you want to analyze and click **AI suggestions**: for each item the AI says whether to do it, why, and how it affects the results (for example "you want the stress at the hole fillet, so keep that fillet" or "the load is on one side only, so no symmetry cut"). The program checks every suggestion and rejects those that break the rules, with the reason; items the AI did not decide are left to you.
+4. Click an item to select its location in the 3D view. Adjust the ticks and click **Apply**. The original model is not changed: split parts and "Prepared geometry" in the model tree are new objects. "Prepared geometry" is hidden by default: select it in the tree and press Space to see it. Supports and loads still go on the original (or split) parts.
+5. Then continue with **Analysis setup** and **Compute and check** as usual. The "Geometry" section of the report states the Boolean tolerance and every preparation step.
+
+Rules:
+
+- If a removed feature is near the maximum stress (within two element sizes), the stress conclusion becomes **unknown**, with a note that a fillet was removed there for meshing.
+- Symmetry cuts are for static analysis only and, in this version, not with connections, load cases or fatigue. The geometry, supports and loads are all checked for mirror symmetry; if anything is not symmetric, the whole part is analyzed and the reason is stated.
+- Midsurfacing needs a uniform wall; otherwise the part stays solid and the two faces are named. Beams support four sections: rectangle, circle, pipe and box.
+- STEP, IGES and BREP are read; Parasolid and native CAD formats have no usable open-source reader and cannot be read.
 
 # Compute and check
 

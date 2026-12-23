@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-geom/1",
+  "request_key": "63d45aa42ed72be58ca566eea9cdb20b28620d9c53e36fa20fe919f9171bf443",
+  "response": {
+    "id": "msg_011CiFHvyuUKrccy4tNTm2JC",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 asm__1、asm__2、asm__3 三个零件，可分别赋材料；零件之间需靠连接传力。",
+          "item": "G1",
+          "reason": "原话明说底板、轴承座、轴是三个零件，且底板钢、轴承座铸铁，材料不同，必须拆开分别选材料。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "两件在此面粘死传力；看不到该面的接触压力或分离。",
+          "item": "G2",
+          "reason": "底板与轴承座贴合面重合比例 1，原话没说可滑动或分开，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "此面按整体传力；不反映滑移或分离，力能传到底板固定面。",
+          "item": "G3",
+          "reason": "该贴合面重合比例 1，原话没说能滑动或分开，按默认绑定。"
+        },
+        {
+          "apply": true,
+          "choice": "bonded",
+          "effect": "轴与轴承座孔粘死，侧向力直接传给轴承座；孔面接触压力和间隙效应不能看。",
+          "item": "G4",
+          "reason": "轴与轴承座孔同轴贴合，原话没说轴能转动或滑动，按默认绑定。"
+        },
+        {
+          "apply": false,
+          "effect": "底板保持实体网格，网格量较大，但轴承座连接处的应力更可信。",
+          "item": "G5",
+          "reason": "底板与轴承座相连，原话要看轴承座的应力，底板抽中面会改变连接处的受力，影响所关心的应力。"
+        }
+      ]
+    }
+  }
+}

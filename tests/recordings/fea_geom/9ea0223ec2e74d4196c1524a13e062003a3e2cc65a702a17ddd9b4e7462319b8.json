@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "9ea0223ec2e74d4196c1524a13e062003a3e2cc65a702a17ddd9b4e7462319b8",
+  "response": {
+    "id": "9e0005fc-313b-4e0c-8f9c-027d2b148ffe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": true,
+          "effect": "拆成 b__1、b__2 两个零件分别赋材料、分别加左端固定和右端载荷，否则无法计算。",
+          "item": "G1",
+          "reason": "原话说明这是两块分开的板、材料不同，需各自选材料，且 must_split=true；体积各 20000 mm³ 两块都正常，不是建模残留碎块。"
+        },
+        {
+          "apply": false,
+          "effect": "不做抽中面，按实体网格计算，网格量和计算量较大，但板厚方向的应力可直接查看。",
+          "item": "G2",
+          "reason": "原话只说“右端受力”，没有谈到要看整体变形、刚度或频率，也没有说明关心的是板的面内还是厚度方向；薄壁 10 mm 抽中面后要看厚度方向应力就不行，无法确认。"
+        },
+        {
+          "apply": false,
+          "effect": "按实体网格计算，网格量和计算量较大，但保留了厚度方向应力结果。",
+          "item": "G3",
+          "reason": "理由同 G2：原话未提整体变形、刚度或频率需求，且材料不同、受力情况未知，暂不抽壳。"
+        }
+      ]
+    }
+  }
+}

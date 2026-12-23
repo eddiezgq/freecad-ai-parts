@@ -1,0 +1,45 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "848a2dcf470b81eb23d78370ea43240b26f7cb4ca3154da7374df86c57758c8d",
+  "response": {
+    "id": "e76b87ba-15e4-4727-a4ed-8ef2bc8637e7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "保留为单一零件、一种材料，可直接做整体刚度分析；不拆就没有零件间的接触/绑定设置，也不影响刚度结果。",
+          "item": "G1",
+          "reason": "原话说这是“一个整体焊接件”，底板、立座和销“焊成一个零件”，同一种钢；三块实体贴合为一组，体积 100000/38575.2/21991.1 无薄片碎块，属建模拆分，不需按装配拆成独立零件。"
+        },
+        {
+          "apply": false,
+          "effect": "同属一体，不需 bonded/contact 设置，结果中不出现接触压力等接触类结果。",
+          "item": "G2",
+          "reason": "该连接依赖 G1 拆装配，G1 不采纳；且原话明确是焊接成“一个零件”，本就无需定义面间连接。"
+        },
+        {
+          "apply": false,
+          "effect": "同上，无需定义连接，不输出接触类结果。",
+          "item": "G3",
+          "reason": "依赖 G1，G1 不采纳；原话为整体焊接件，两处都是焊成一体。"
+        },
+        {
+          "apply": false,
+          "effect": "同上，整体连续计算，不输出销孔接触压力。",
+          "item": "G4",
+          "reason": "依赖 G1，G1 不采纳；销与立座同属焊成一体的零件，原话未提及可转动或接触，不需按接触建模。"
+        },
+        {
+          "apply": false,
+          "effect": "不做中面抽取，用实体网格算，网格量较大但对整体刚度结果更可靠；可避免薄壁壳体与立座、销连接处失真。",
+          "item": "G5",
+          "reason": "依赖 G1 拆分出的 asm__1；且原话要看“整体刚度”，底板是 10 mm 壁厚的板件，抽中面会改变其弯曲刚度与连接部位的处理。"
+        }
+      ]
+    }
+  }
+}

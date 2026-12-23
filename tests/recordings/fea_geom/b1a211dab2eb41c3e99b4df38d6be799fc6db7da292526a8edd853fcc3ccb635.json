@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-geom/1",
+  "request_key": "b1a211dab2eb41c3e99b4df38d6be799fc6db7da292526a8edd853fcc3ccb635",
+  "response": {
+    "id": "9e1f512f-3876-4336-ad6c-b249b958d04d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "suggestions": [
+        {
+          "apply": false,
+          "effect": "不抽中面；若最终按梁算，壁厚方向应力等结果不看，挠度由梁单元直接给出。",
+          "item": "G1",
+          "reason": "原话只关心端部挠度，且这是 400 mm 长的细长等截面方管，同零件的 member（G2）优先抽梁，thin_wall 与 member 只能选一个。"
+        },
+        {
+          "apply": true,
+          "effect": "网格和计算量大幅减少，可得到端部挠度；连接处、孔边等局部应力不得看。",
+          "item": "G2",
+          "reason": "原话是等截面方管悬臂、只“看端部挠度”，属整体变形，正好适合抽梁。"
+        },
+        {
+          "apply": false,
+          "effect": "不受影响；不切则不减少模型量。",
+          "item": "G3",
+          "reason": "原话未说载荷与支承对称；且切对称后无法与抽梁同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "保持完整模型，结果不受对称假设影响。",
+          "item": "G4",
+          "reason": "原话未明确载荷对称，且体内容单边“受 50 N 横向力”方向未说是否偏载，按规则不采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "保持完整模型，结果不受对称假设影响。",
+          "item": "G5",
+          "reason": "同上，原话没说载荷是否对称，且与抽梁（G2）不能同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，模型完整；计算量由梁承担，影响很小。",
+          "item": "G6",
+          "reason": "quarter 切四分之一需原话明确载荷与支承对称且为静力，原话没有说；同时与抽梁冲突。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，模型完整；挠度结果不受影响。",
+          "item": "G7",
+          "reason": "原话未说明载荷对称性，且抽梁（G2）与对称切割不能同时采纳。"
+        },
+        {
+          "apply": false,
+          "effect": "不切，模型完整；挠度结果不受影响。",
+          "item": "G8",
+          "reason": "原话未说明载荷对称性，且抽梁（G2）与对称切割不能同时采纳。"
+        }
+      ]
+    }
+  }
+}
