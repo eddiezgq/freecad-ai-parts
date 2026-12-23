@@ -4147,6 +4147,34 @@
   "category": "geom",
   "title": {"zh": "外螺纹铣刀心半径：理想值 (d + d_t)/2 − 3H/4 往外放 δr 后，扫掠数值积分得到的中径处牙槽宽 = P/2（误差 < 0.002 mm），内螺纹同法核对", "en": "External thread-mill centre radius: after moving the ideal (d + d_t)/2 − 3H/4 outward by δr, the swept groove width at the pitch diameter from numerical integration equals P/2 (error < 0.002 mm); internal checked the same way"},
   "source": "ADR-0294"
+ },
+ {
+  "id": "CAM-481",
+  "test": "tests/test_cam_peck_tap_0295.py::test_peck_depths_standard_case",
+  "category": "geom",
+  "title": {"zh": "啄式攻丝每刀深度：M10×1.5 盲孔 R 平面 Z4.5、孔底 Z−20、每次 8 → Z−3.5、Z−11.5、Z−19.5、Z−20（手算）", "en": "Peck tapping cut depths: M10×1.5 blind hole, R plane Z4.5, bottom Z−20, 8 per cut → Z−3.5, Z−11.5, Z−19.5, Z−20 (hand calculation)"},
+  "source": "ADR-0295"
+ },
+ {
+  "id": "CAM-482",
+  "test": "tests/test_cam_peck_tap_0295.py::test_sim_g84_q_expansion",
+  "category": "geom",
+  "title": {"zh": "仿真展开 G84 Q：每刀攻进、按同螺距退回 R 平面（中间不插快移），最后一刀到孔底；不带 Q 照旧一刀", "en": "Simulation expands G84 Q: each cut taps in and reverses out to the R plane at the same pitch (no rapids in between), the last cut reaches the bottom; without Q still one cut"},
+  "source": "ADR-0295"
+ },
+ {
+  "id": "CAM-483",
+  "test": "tests/test_cam_peck_tap_0295.py::test_peck_release_and_readback",
+  "category": "post",
+  "title": {"zh": "啄式攻丝各系统写法：FANUC M29 + G84 Q、西门子 G331 / G332 逐刀、海德汉 CYCL DEF 209（Q256 = 0 每次退出孔）；回读与仿真刀路逐段一致", "en": "Peck tapping per control: FANUC M29 + G84 Q, Siemens G331 / G332 cut by cut, Heidenhain CYCL DEF 209 (Q256 = 0, full retract each cut); read back and matched segment by segment against the simulated toolpath"},
+  "source": "ADR-0295"
+ },
+ {
+  "id": "CAM-484",
+  "test": "tests/test_cam_peck_tap_0295.py::test_peck_refused",
+  "category": "must",
+  "title": {"zh": "啄式攻丝：哈斯（G84 没有 Q）、华中、凯恩帝、马扎克、三菱、新代、大隈、发格、NUM 的写法没按手册核对，拒出并说明（一次攻到底照出）", "en": "Peck tapping: refused with an explanation on Haas (no Q in G84), HNC, KND, Mazak, Mitsubishi, Syntec, Okuma, Fagor and NUM, whose forms were not checked against the manuals (single-pass tapping still output)"},
+  "source": "ADR-0295"
  }
  ]
 }

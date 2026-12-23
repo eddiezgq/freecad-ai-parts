@@ -2,7 +2,7 @@
 回读前换回 ISO 写法（交给 sim.parse，与整机仿真刀路逐段比），换刀前后动作检查与换成 ISO（进整机仿真）。
 
 只做铣。对话格式要点：每段有段号（从 0 起步长 1）；`L X+.. Y+.. Z+.. R0 F..` 直线，`FMAX` 快移只管本段，F 一直有效；
-`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 201 / 202` 铰孔 / 镗孔（ADR-0289）、`CYCL DEF 204` 背镗（ADR-0293）、`CYCL DEF 207` 刚性攻丝，`M99` 在本段终点调用；
+`TOOL CALL 号 Z S转速` 换刀（刀长补偿自动生效）；`CYCL DEF 200` 钻孔、`CYCL DEF 201 / 202` 铰孔 / 镗孔（ADR-0289）、`CYCL DEF 204` 背镗（ADR-0293）、`CYCL DEF 207` 刚性攻丝、`CYCL DEF 209` 啄式攻丝（ADR-0295），`M99` 在本段终点调用；
 `LBL 号` … `LBL 0` 子程序，`CALL LBL 号` 调用；`M140 MB MAX` 沿刀具轴退到行程尽头。
 """
 
@@ -253,7 +253,7 @@ def to_iso(text: str, *, tags: bool = False, probes: dict | None = None) -> str:
         if b.startswith("CYCL DEF"):
             q = {int(k): float(v) for k, v in (_Q.match(w).groups() for w in b.split() if _Q.match(w))}
             num = int(b.split()[2])
-            if num not in (200, 201, 202, 203, 204, 207):
+            if num not in (200, 201, 202, 203, 204, 207, 209):
                 raise KlartextError(f"CYCL DEF {num} 回读不认")
             st["cyc"] = (num, q)
             continue
@@ -376,9 +376,14 @@ def _cycle(st) -> list[str]:
         out = [" ".join(w), "G80"]
     else:
         if st["rpm"] <= 0:
-            raise KlartextError("CYCL DEF 207 没有主轴转速")
+            raise KlartextError(f"CYCL DEF {num} 没有主轴转速")
         g = "G74" if q[239] < 0 else "G84"          # Q239 负 = 左旋（ADR-0294）
-        out = [f"M29 S{_f(st['rpm'])}", f"{'G98' if g98 else 'G99'} {g} Z{_f(z)} R{_f(r)} F{_f(abs(q[239]) * st['rpm'])}", "G80"]
+        qw = []
+        if num == 209:                              # 啄式攻丝（ADR-0295）：只认问渠写的（Q256 = 0 退出孔、Q336 = 0、Q403 = 1）→ G84 Q
+            if q.get(256, -1) != 0 or q.get(336, -1) != 0 or q.get(403, -1) != 1 or q.get(257, 0) <= 0:
+                raise KlartextError("CYCL DEF 209 回读只认问渠写的参数（Q257 > 0、Q256 = 0 每次退出孔、Q336 = 0、Q403 = 1）")
+            qw = [f"Q{_f(q[257])}"]
+        out = [f"M29 S{_f(st['rpm'])}", " ".join([f"{'G98' if g98 else 'G99'} {g} Z{_f(z)} R{_f(r)}", *qw, f"F{_f(abs(q[239]) * st['rpm'])}"]), "G80"]
     if not g98:
         out.append(f"G00 Z{_f(back)}")
     st["z"] = back
