@@ -27,7 +27,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",),
               "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",),      # 点钻、铰孔、精镗孔（ADR-0288）
               "back_bore": ("bore",),                                                   # 背镗（ADR-0293）
-              "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",)}   # 攻丝、铣内 / 外螺纹（ADR-0294）
+              "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",),
+              "chain": ("flat_endmill", "bull_endmill")}                               # 按链铣轮廓（ADR-0300）   # 攻丝、铣内 / 外螺纹（ADR-0294）
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -845,7 +846,7 @@ class OpPanel:
         if op.OpKind != "thread":
             cf.addRow(feed_label, self.feed)
         self.ap = spin(op.Ap, 0, 100, 3)
-        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave"):
+        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave", "chain"):
             cf.addRow(T("切深 ap mm") if turn else T("每层切深 mm"), self.ap)
         self.stepover = spin(op.StepOver, 0, 1, 3)
         if op.OpKind == "pocket":
@@ -900,6 +901,8 @@ class OpPanel:
             self._engrave_tab(spin)
         if op.OpKind == "probe":                           # 测头测量（ADR-0245）
             self._probe_tab(spin)
+        if op.OpKind == "chain":                           # 按链铣轮廓（ADR-0300）
+            self._chain_tab()
         if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
         if op.OpKind == "impeller5":                      # 叶轮流道（ADR-0261）
@@ -956,6 +959,8 @@ class OpPanel:
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
         if op.OpKind == "engrave":
             return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
+        if op.OpKind == "chain":
+            return T("沿这些边接成的链铣：{}").format(", ".join(subs)) if subs else T("没有点选边：先在视图里点选零件上的边，再点“用视图里选中的面”")
         if op.OpKind == "probe":
             return T("测这些面：{}").format(", ".join(subs)) if subs else T("没有点选面：先在视图里点选要测的面，再点“用视图里选中的面”")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
@@ -1036,6 +1041,22 @@ class OpPanel:
         f.addRow(T("文字转角 °"), self.eng_angle)
         f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
         self.tabs.addTab(w, T("刻字"))
+
+    CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
+                   ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
+
+    def _chain_tab(self):
+        from PySide import QtWidgets
+
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.chain_side = QtWidgets.QComboBox()
+        for k, txt in self.CHAIN_SIDES:
+            self.chain_side.addItem(T(txt), k)
+        self.chain_side.setCurrentIndex(max(self.chain_side.findData((getattr(self.op, "ChainSide", "") or "auto").strip()), 0))
+        f.addRow(T("刀在链的哪一侧"), self.chain_side)
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
+        self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
         e = {"mode": self.eng_mode.currentData(), "depth": self.eng_depth.value(), "size": self.eng_size.value(),
@@ -1881,6 +1902,10 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in p.items():
                 setattr(op, k, v)
+        if op.OpKind == "chain":
+            if not hasattr(op, "ChainSide"):
+                op.Proxy.setup(op)
+            op.ChainSide = self.chain_side.currentData()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
@@ -2264,6 +2289,14 @@ class AddOpCommand:
                                                   T("先在视图里点选要测的面：一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面"))
                 return
             kw = {"edges": faces}
+        if self.kind == "chain":                      # 按链铣轮廓（ADR-0300）：先点选边
+            job = CO.job_of(s)
+            edges = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                     for n in x.SubElementNames if n.startswith("Edge")]
+            if not edges:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的边（选一条就会沿相连的边自动接成链）"))
+                return
+            kw = {"edges": edges}
         try:
             op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001

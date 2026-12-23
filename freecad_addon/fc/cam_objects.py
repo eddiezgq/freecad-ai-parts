@@ -34,14 +34,15 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
               "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "engrave": "刻字 / 刻线",
-              "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹"}
+              "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹",
+              "chain": "按链铣轮廓"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
-                    "spiral", "radial", "parallel", "zlevel")             # 铣：可留侧壁 / 底面余量
+                    "spiral", "radial", "parallel", "zlevel", "chain")    # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
-AP_KINDS = ("rough", "bore", "pocket", "profile")                     # 确认时一定核切深的工序（同工序面板的切深核对）
+AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     # 确认时一定核切深的工序（同工序面板的切深核对）
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线",
@@ -357,6 +358,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "BackEdge", "背镗：刀刃高度 mm（刀杆底到主切削刃，刀具样本上有；0 = 没填）", 0.0)
         _add(obj, "App::PropertyFloat", "BackDwell", "背镗：沉孔顶暂停 s（0 = 不暂停）", 0.0)
         _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
+        _add(obj, "App::PropertyString", "ChainSide", "按链铣轮廓：刀在链的哪一侧 auto = 自动（走没有墙的一边）/ left / right（沿第一条选的边的方向）/ "
+             "outside / inside（封闭链）/ on（刀心在链上），ADR-0300", "auto")
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
@@ -913,6 +916,15 @@ def _mill_spec(job, op):
             "plunge_mm_min": round(feed / 3, 1), "step_down_mm": op.Ap or 5.0, "faces": faces}
     if op.OpKind in ("pocket", "adaptive", "rest", "rough3d", "rest3d") and op.StepOver > 0:
         spec["step_over_pct"] = 100 * op.StepOver
+    if op.OpKind == "chain":                       # 按链铣轮廓（ADR-0300）：点选的边、刀在哪一侧
+        from freecad_addon.fc import cam_chain
+
+        side = (str(getattr(op, "ChainSide", "") or "auto")).strip()
+        if side not in cam_chain.SIDES:
+            raise CamObjError(f"{op.Label}：刀在链的哪一侧 {side} 不认识（auto / left / right / outside / inside / on）")
+        if not faces:
+            raise CamObjError(f"{op.Label}：没有点选边——先在视图里点选零件上的边")
+        spec.update({"edges": faces, "chain_side": side, "title": op.Label})
     if op.OpKind == "profile" and getattr(op, "WearComp", False):   # 磨损模式刀补（ADR-0225）
         spec["comp"] = "wear"
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
@@ -3332,6 +3344,33 @@ def _add_probe(setup, job, faces: list | None):
     return op
 
 
+def _add_chain(setup, job, edges: list | None):
+    """按链铣轮廓（ADR-0300）：刀取刀具库里最大的平底刀（没有就最大的圆角刀），参数按外轮廓规则（侧铣工况）"""
+    from assist import cam_process as CP
+    from freecad_addon.core import cam_study as S
+
+    if not edges or not all(str(n).startswith("Edge") for n in edges):
+        raise CamObjError("按链铣轮廓：先在视图里点选零件上的边（选一条就会沿相连的边自动接成链）")
+    if getattr(setup, "Frame", ""):
+        raise CamObjError("倾斜面（3+2）装夹里还不能按链铣轮廓，在三轴装夹里加")
+    ts = [t for k in ("flat_endmill", "bull_endmill") for t in _lib(job)["tools"] if t["kind"] == k]
+    if not ts:
+        raise CamObjError("刀具库里没有平底刀或圆角刀，铣不了轮廓")
+    flat = [t for t in ts if t["kind"] == "flat_endmill"]
+    t = max(flat or ts, key=lambda t: float(t["diameter_mm"]))
+    params, status = CP._rule_params({"kind": "contour"}, t, S.iso_group(job.Kienzle))
+    same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
+    taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+    op = new_op(setup, "chain", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=params["vc"],
+                feed=params.get("fz", 0.0), ap=params.get("ap", 0.0),
+                reason="按链铣轮廓：刀具库里最大的平底刀，参数按外轮廓规则（可在面板里换刀）",
+                src={k: ("rule" if status == "pass" else "teach") for k in params})
+    op.Geometry = [(job.Model, list(edges))]
+    op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
 @_undo_step("添加工序")
 def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
@@ -3345,6 +3384,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         return _add_engrave(setup, job, engrave, edges)
     if kind == "probe" and job.Kind != "turn":
         return _add_probe(setup, job, edges)
+    if kind == "chain" and job.Kind != "turn":
+        return _add_chain(setup, job, edges)
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
