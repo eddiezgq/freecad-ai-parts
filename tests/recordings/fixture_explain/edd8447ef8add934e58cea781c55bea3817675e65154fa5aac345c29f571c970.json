@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "edd8447ef8add934e58cea781c55bea3817675e65154fa5aac345c29f571c970",
+  "response": {
+    "id": "msg_011CiK7297ymjyBxF9k4w1EF",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}，走的是{{scheme}}这一族（先用孔把位置定住，再用端面把方向定住）。端面上有 {{n_support}} 个支承接触，孔上有 {{n_locate}} 个定位接触，长孔用心轴、短孔用定位销。全部 {{contacts}} 个接触里，有 {{in_rank}} 个进了定位秩（真正限制自由度的那几个），零件在夹具上的位置就靠它们定下来。同组（{{family}}）一共有 {{family_size}} 个零件，可以参考同一类做法。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共 {{n_clamp}} 个接触，沿孔轴方向压在端面的对面，正好和端面支承“一推一顶”，零件不容易被切削力掀起来。小件档下大砖、小砖两套都示意过关，我们比的是压板盖住零件多少（盖得越多，刀越容易碰到压板），所以选了大砖。盖住多少是按平面投影和压板包络估的，不是精确值。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按小件档的示意切削载荷算，结论是{{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。换成普通档（刀大、切得深）的示意载荷，结论是{{heavy_label}}，载荷能放大到 {{heavy_s}} 倍。这些都是用示意载荷算出来的示意结论，不是正式的通过结论，真正上机前还要按实际工艺再核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前有 {{gaps}} 条判不了或缺数据的地方，要人去补：库里的件不够拼，两块压板、定位板和定心销都得自己做。元件共 {{bricks_total}} 件，其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种。压板盖住零件的比例只是估算，要对照实际刀路再看压板会不会碍事。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
