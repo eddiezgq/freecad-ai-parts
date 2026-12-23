@@ -126,8 +126,8 @@ def test_level_moves_plunge_and_ramp_clear():
     assert (first["x"], first["y"], first["z"], first["f"]) == (12.0, 10.0, -4.0, 400)   # 竖直直插
     hel = R3.level_moves(res, -4.0, 0.0, safe=5.0, f=1200, f_plunge=400, ramp_clear=1.5)
     assert max(m["z"] for m in hel if m["t"] == "feed") < 1.5 and any(m["t"] == "rapid" and m["z"] == 1.5 for m in hel)
-    with pytest.raises(ValueError):
-        R3.level_moves(res, -4.0, 0.0, safe=5.0, f=1200, f_plunge=400, ramp="predrill")
+    with pytest.raises(ValueError):                 # ADR-0298 起 predrill 是正式的下刀方式（见 test_cam_rough3d_predrill_0298），改用没有的名字
+        R3.level_moves(res, -4.0, 0.0, safe=5.0, f=1200, f_plunge=400, ramp="ramp")
 
 
 def _square(n_per_side=40, a=20.0):
