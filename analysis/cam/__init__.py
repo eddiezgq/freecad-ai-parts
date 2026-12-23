@@ -490,7 +490,11 @@ def _release(setup, mach, prog, out):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了背镗（G87 / 海德汉 CYCL DEF 204）：工件下面要空出刀刃高度 + 2 mm 以上（垫块、夹具别挡），"
                                       "镗杆偏心距、刀刃高度按工序里填的；首件单段、主轴定向后先看偏移方向朝刀尖反面再下刀（ADR-0293）"})
-    if re.search(r"\bG[78]4\b[^\n]*\bQ|CYCL DEF 209|^G331[^\n]*\n(?:[^\n]*\n)G331", rel["text"], re.MULTILINE):
+    if re.search(r"\bG99 G[78]4\b", rel["text"]):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "哈斯啄式攻丝（同一孔位连写几段 G84 / G74）：机床要打开设定 133（REPT RIGID TAP），否则第二刀起螺纹对不上会乱牙；"
+                                      "设定 130 退刀倍率按 1 时退刀与仿真同速；首件单段确认（ADR-0296）"})
+    if re.search(r"\bG[78]4\b[^\n]*\bQ|\bG99 G[78]4\b|CYCL DEF 209|^G331[^\n]*\n(?:[^\n]*\n)G331", rel["text"], re.MULTILINE):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了啄式攻丝：仿真按每刀攻进 Q、反转退回 R 平面算；FANUC 实际退多少看机床参数 5200#5 PCP"
                                       "（1 = 退到 R 点，同仿真；0 = 高速啄式，只退参数 5213 的距离），海德汉 209 的每刀深度从工件表面量起"
