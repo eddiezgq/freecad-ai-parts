@@ -103,14 +103,15 @@
    "压紧": 4
   },
   "by_element": {
-   "压紧 · fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6": 3,
    "定位 · V1": 2,
    "定位 · V2": 2,
    "定位 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1,
-   "压紧 · fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d": 1
+   "压紧 · fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee": 1
   },
   "in_rank": 5
  },
+ "kits": null,
  "fixture_matrix": {
   "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
   "elements": 16,
@@ -130,13 +131,13 @@
    "kind": "目录"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-fcc08905d0",
+   "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
    "count": 3,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-ee395ff16d",
+   "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -177,16 +178,16 @@
  ],
  "gaps": [
   "装得上：15 件落在底板 01126-21240060 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",
-  "库里的件够不够拼：要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-fcc08905d0）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-1"
+  "库里的件够不够拼：要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-1"
  ],
  "seconds": {
-  "识别": 0.022,
+  "识别": 0.032,
   "装夹码": 0.0,
-  "写装夹": 0.004,
-  "拼装校核（real）": 0.055,
-  "拼装校核（test）": 0.137,
-  "合计": 3.006,
-  "模板放件（real）": 1.407,
-  "模板放件（test）": 1.381
+  "写装夹": 0.009,
+  "拼装校核（real）": 0.172,
+  "拼装校核（test）": 0.17,
+  "合计": 4.26,
+  "模板放件（real）": 2.062,
+  "模板放件（test）": 1.815
  }
 }

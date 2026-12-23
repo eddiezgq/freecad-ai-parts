@@ -65,13 +65,14 @@ TEACH = {"rough": {"vc": 120.0, "f": 0.3, "ap": 2.5}, "finish": {"vc": 150.0, "f
          "helix": {"vc": 100.0, "fz": 0.03, "ap": 1.0},
          "surface": {"vc": 120.0, "fz": 0.03, "ap": 1.0}, "waterline": {"vc": 120.0, "fz": 0.03, "ap": 1.0},
          "spot": {"vc": 20.0, "f": 0.05}, "ream": {"vc": 10.0, "f": 0.2}, "fine_bore": {"vc": 100.0, "f": 0.08},   # 点钻、铰孔、精镗孔 ADR-0288
-         "back_bore": {"vc": 100.0, "f": 0.08}}   # 背镗同精镗（ADR-0293）
+         "back_bore": {"vc": 100.0, "f": 0.08},   # 背镗同精镗（ADR-0293）
+         "thread_ext": {"vc": 80.0, "fz": 0.03}}  # 铣外螺纹同铣螺纹（ADR-0294）
 FEED = {"rough": "f", "finish": "f", "groove": "f", "thread": None, "drill": "f", "bore": "f",
         "pocket": "fz", "contour": "fz", "slot": "fz", "holes": "f", "face_groove": "f", "part": "f",
         "cbore": "fz", "csink": "f", "tap": None, "face": "fz", "chamfer": "fz", "adaptive": "fz", "rest": "fz", "thread_mill": "fz", "helix": "fz", "surface": "fz", "waterline": "fz",
-        "spot": "f", "ream": "f", "fine_bore": "f", "back_bore": "f"}
+        "spot": "f", "ream": "f", "fine_bore": "f", "back_bore": "f", "thread_ext": "fz"}
 HAS_AP = {"rough", "bore", "pocket", "contour", "slot", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline"}
-TEACH_Z = {"pocket": 4, "contour": 4, "slot": 2, "face": 4, "cbore": 4, "chamfer": 2, "adaptive": 4, "rest": 4, "thread_mill": 3, "helix": 4, "surface": 2, "waterline": 2}   # 刀具库没写刃数时的教学示意值（标“待确认”）
+TEACH_Z = {"pocket": 4, "contour": 4, "slot": 2, "face": 4, "cbore": 4, "chamfer": 2, "adaptive": 4, "rest": 4, "thread_mill": 3, "thread_ext": 3, "helix": 4, "surface": 2, "waterline": 2}   # 刀具库没写刃数时的教学示意值（标“待确认”）
 
 
 class ProcessError(ValueError):

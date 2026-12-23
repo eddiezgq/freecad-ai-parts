@@ -410,6 +410,11 @@ def fill_tap(t: str, v: dict) -> str:
     return re.sub(r"\{([a-z]+)\}", lambda m: v[m.group(1)], t)
 
 
+def left_tap(tpl: list) -> list:
+    """攻丝模板的左旋写法（ADR-0294）：模板里的 G84 换成 G74（刚性左旋攻丝，格式与 G84 相同）"""
+    return [re.sub(r"\bG84\b", "G74", t) for t in tpl]
+
+
 def _tap_re(t: str) -> re.Pattern:
     out, pos, seen = "", 0, set()
     for m in re.finditer(r"\{([a-z]+)\}", t):
@@ -420,8 +425,9 @@ def _tap_re(t: str) -> re.Pattern:
     return re.compile("^" + out + re.escape(t[pos:]) + "$")
 
 
-def _undo_tap(lines: list, tpl: list) -> list:
-    """整段攻丝模板换回 FANUC 的三行：M29 S / G98 G84 X Y Z R F（每分 = 螺距 × 转速）/ G80；原程序行号（#L）跟着各行"""
+def _undo_tap(lines: list, tpl: list, g: str = "G84") -> list:
+    """整段攻丝模板换回 FANUC 的三行：M29 S / G98 G84 X Y Z R F（每分 = 螺距 × 转速）/ G80；原程序行号（#L）跟着各行。
+    g="G74"：左旋模板（left_tap）换回 G98 G74（ADR-0294）"""
     rxs = [_tap_re(t) for t in tpl]
     out, i = [], 0
     while i < len(lines):
@@ -447,9 +453,9 @@ def _undo_tap(lines: list, tpl: list) -> list:
             raise PostConfigError("攻丝模板（dialect.tap）要有 {x} {y} {z} {r} {s} {p}（ADR-0143）")
         f = float(v["p"]) * int(v["s"])
         tails = [t for _p, _d, t in parts]
-        k84 = next((k for k, t in enumerate(tpl) if re.search(r"\bG84\b", t)), 0)
+        k84 = next((k for k, t in enumerate(tpl) if re.search(rf"\b{g}\b", t)), 0)
         k80 = next((k for k, t in enumerate(tpl) if re.search(r"\bG80\b", t)), len(tpl) - 1)
-        out += [f"{parts[0][0]}M29 S{v['s']}{tails[0]}", f"G98 G84 X{v['x']} Y{v['y']} Z{v['z']} R{v['r']} F{f:g}{tails[k84]}",
+        out += [f"{parts[0][0]}M29 S{v['s']}{tails[0]}", f"G98 {g} X{v['x']} Y{v['y']} Z{v['z']} R{v['r']} F{f:g}{tails[k84]}",
                 f"G80{tails[k80]}"]
         i += len(rxs)
     return out
@@ -481,6 +487,7 @@ def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
         text = "\n".join(undo_g76_mm(text.split("\n")))
     if dl.get("tap") and not lathe:            # 整段攻丝模板（ADR-0143）先换回 FANUC 三行
         text = "\n".join(_undo_tap(text.split("\n"), dl["tap"]))
+        text = "\n".join(_undo_tap(text.split("\n"), left_tap(dl["tap"]), g="G74"))     # 左旋（ADR-0294）
     rules = _rules(dl, lathe)
     if not rules:
         return text
@@ -490,9 +497,9 @@ def undo_dialect(text: str, cfg: dict, lathe: bool) -> str:
         for ln in lines:
             body = _split_n(re.sub(r"\s*\(#L\d+\)$", "", ln.strip()))[1]
             mm = re.search(r"\bS(\d+)\b", body)
-            if re.search(r"\bG84\b", body) and s_last is not None:
+            if re.search(r"\bG[78]4\b", body) and s_last is not None:          # G74 左旋同理（ADR-0294）
                 fixed.append(f"M29 S{s_last}")
-            if mm and not re.search(r"\bG84\b", body):
+            if mm and not re.search(r"\bG[78]4\b", body):
                 s_last = mm.group(1)
             fixed.append(ln)
         lines = fixed

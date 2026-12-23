@@ -1,0 +1,46 @@
+{
+  "why": "元件种类要在词表里",
+  "instance": {
+    "format": "catalog-index/1",
+    "vendor": "norelem",
+    "document": "src-norelem-catalogue-2022-b1",
+    "index_pages": [
+      28,
+      29
+    ],
+    "scope": "侧压器两例",
+    "review": "测试样例",
+    "entries": [
+      {
+        "series": "04460",
+        "pages": [
+          524
+        ],
+        "index_page": 28,
+        "element_kind": "sidepress",
+        "name_zh": "侧压器"
+      },
+      {
+        "series": "02035-10",
+        "pages": [
+          126,
+          127
+        ],
+        "index_page": 18,
+        "element_kind": "other",
+        "name_zh": "加长件",
+        "detail": {
+          "checked_page": 126,
+          "mounting": "unknown",
+          "labelled": [
+            "thread_size"
+          ],
+          "missing": [
+            "load_capacity"
+          ],
+          "note_zh": "样例"
+        }
+      }
+    ]
+  }
+}

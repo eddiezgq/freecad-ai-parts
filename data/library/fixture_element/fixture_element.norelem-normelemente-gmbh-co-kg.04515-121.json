@@ -1,0 +1,252 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 46.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 35.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 79.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.04515-121",
+  "license": "params-only",
+  "model": "04515-121",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_sideclamps.py）；04515 Side clamps with cam；中间一颗 M12 螺钉连本体拧进孔系底板，拧六角凸轮推钳口；外形前沿取收回时的钳口前端，端口在螺钉轴线上，包络以螺钉轴线为中心、长 2·max(L1, L−L2) = 79 mm（偏保守）；钳口中间有 14 mm 宽的让位缺口，两边两条在推",
+  "params": {
+    "clamping_force_n": {
+      "condition": "目录列 Clamping force kN；目录没写对应的拧紧力矩和行程位置",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 7000.0
+    },
+    "element_kind": {
+      "condition": "只夹紧、不定位；钳口沿俯视长度方向推，带下压",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515 Side clamps with cam”",
+        "page": 536
+      },
+      "value": "side_clamp"
+    },
+    "height_mm": {
+      "condition": "H（底面到六角头顶）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 35.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "condition": "2·max(L1, L − L2)：以螺钉轴线为中心，前沿是收回时的钳口前端",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 79.0
+    },
+    "material": {
+      "condition": "本体",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“Material: Carbon steel. Version: Black oxidised.”",
+        "page": 536
+      },
+      "value": "steel"
+    },
+    "max_tightening_torque_nm": {
+      "condition": "Tightening torque max. Nm（拧六角凸轮）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 70.0
+    },
+    "push_face_height_range_mm": {
+      "condition": "[H1 − H2, H1]：钳口收回时；推出时钳口绕销转，会略降，目录没标降多少",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": [
+        18.0,
+        30.0
+      ]
+    },
+    "push_face_width_mm": {
+      "condition": "B；中间 B1 = 14 mm 是让位缺口，两边两条在推",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 46.0
+    },
+    "push_open_reach_mm": {
+      "condition": "收回时钳口前端就是外形前沿（L1）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 0.0
+    },
+    "push_reach_range_mm": {
+      "condition": "[0, S]：从收回时的钳口前端（外形前沿）量；目录没写哪一段行程里能到标称夹紧力",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": [
+        0.0,
+        5.5
+      ]
+    },
+    "width_mm": {
+      "condition": "B（俯视宽）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+        "page": 536
+      },
+      "value": 46.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "中间一颗螺钉拧进孔网，没有定位孔"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "本体底面，压在孔系底板顶面上"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "D（螺钉螺纹）",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-15），目录第 536 页原文“04515-121 46 14 M12 35 30 12 11 17 62 39,5 37,5 27 10 5,5 7 70”",
+            "page": 536
+          },
+          "value": "M12"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

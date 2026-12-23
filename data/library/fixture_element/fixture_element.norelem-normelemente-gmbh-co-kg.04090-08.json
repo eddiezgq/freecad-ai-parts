@@ -1,0 +1,199 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 25.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 24.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 80.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.04090-08",
+  "license": "params-only",
+  "model": "04090-08",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_gooseneck.py）；04090 Clamp straps gooseneck DIN 6316 wide, steel or aluminium；鼻端宽 B3 = 12、板厚 A = 12、压零件的面比板底面高 H1 = 11（鼻底有 8° 斜角，H1 量到哪一头图上看不准）、长孔宽 B1 = 9（元件格式里没有这几个参数名，写在这里）；表里的 F kN 没说是什么力，不写；一颗 M8 螺栓（另配）穿过长孔拧进孔网，螺栓取在长孔中点；压紧点取鼻端端面（约定）；脚端要另配支承，目录没给压紧高度范围、拧紧力矩、质量",
+  "params": {
+    "clamp_reach_mm": {
+      "condition": "螺栓在长孔里可停在离鼻端 29.5 到 45.5 mm 之间",
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "formula": "clamp_reach_mm = E1 + E2/2（螺栓轴线取长孔中点，压紧点取鼻端端面）",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），用到目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”的各列",
+        "page": 428
+      },
+      "value": 37.5
+    },
+    "element_kind": {
+      "condition": "压板",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090 Clamp straps gooseneck DIN 6316 wide, steel or aluminium”",
+        "page": 428
+      },
+      "value": "clamp_strap"
+    },
+    "height_mm": {
+      "condition": "H max.（总高，鼻子顶）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”",
+        "page": 428
+      },
+      "value": 24.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：压紧件，夹持层"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "condition": "L（总长）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”",
+        "page": 428
+      },
+      "value": 80.0
+    },
+    "material": {
+      "condition": "高碳钢（Order No. high carbon steel 列）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“Material: Carbon steel or EN AW-7022. Version: Steel painted. Aluminium bright.”",
+        "page": 428
+      },
+      "value": "steel"
+    },
+    "thread": {
+      "condition": "for screw 列 M8",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”",
+        "page": 428
+      },
+      "value": "M8"
+    },
+    "width_mm": {
+      "condition": "B2（总宽）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”",
+        "page": 428
+      },
+      "value": 25.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          2.5,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "螺栓穿过长孔拧进孔网的螺纹孔，没有定位孔（ADR-0207 的单螺钉装法）"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "压板底面，一颗螺栓穿过长孔拧进孔网"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "for screw 列 M8",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 428 页原文“04090-08 04090-208 80 9 25 12 24 11 12 9 25 25 17 14 8,77 M8”",
+            "page": 428
+          },
+          "value": "M8"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

@@ -830,6 +830,14 @@
           "allOf": [{"$ref": "../common/param-value.schema.json"}, {"required": ["value"], "properties": {"value": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}}}}],
           "description": "侧压器（side_clamp）：推压面在高度方向的范围 [下, 上]，从元件安装底面量起；接触点高度落在里面才推得到（ADR-0222 C2b）。假设推压面高度不随行程变，随行程升降的按最不利的那一段写"
         },
+        "nose_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压板（clamp_strap）：鼻端收窄成的窄条宽；和 nose_length_mm 一起写，不收窄的不写（ADR-0260 S10）"
+        },
+        "nose_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压板（clamp_strap）：鼻端窄条长，从鼻端端面量到收窄开始处；窄条偏在板的哪一侧每次装夹另定，不写在元件里（ADR-0260 S10）"
+        },
         "push_face_width_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "侧压器（side_clamp）：推压面宽（水平、垂直于推的方向），接触点横向要落在里面（ADR-0222 C2b）"

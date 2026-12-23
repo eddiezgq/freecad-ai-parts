@@ -34,8 +34,8 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
               "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "engrave": "刻字 / 刻线",
-              "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗"}
-HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293
+              "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹"}
+HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
                     "spiral", "radial", "parallel", "zlevel")             # 铣：可留侧壁 / 底面余量
@@ -352,6 +352,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "BackOffset", "背镗：镗杆偏心距 mm（刀具样本上有；穿孔时主轴定向后朝刀尖反面偏移这么多，0 = 没填，ADR-0293）", 0.0)
         _add(obj, "App::PropertyFloat", "BackEdge", "背镗：刀刃高度 mm（刀杆底到主切削刃，刀具样本上有；0 = 没填）", 0.0)
         _add(obj, "App::PropertyFloat", "BackDwell", "背镗：沉孔顶暂停 s（0 = 不暂停）", 0.0)
+        _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -849,9 +850,15 @@ def _mill_spec(job, op):
             raise CamObjError(f"{op.Label} 没有要加工的孔")
         spec = {"type": op.OpKind, "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "d": float(hd["d"]),
                 "holes": [tuple(h) for h in hd["holes"]], "title": op.Label, **({"pitch": hd["pitch"]} if "pitch" in hd else {})}
-        if op.OpKind == "thread_mill":
-            rc = (float(hd["d"]) - d) / 2
+        if op.OpKind in ("thread_mill", "thread_ext"):  # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径（外螺纹刀心在外，ADR-0294）
+            rc = (float(hd["d"]) + d) / 2 if op.OpKind == "thread_ext" else (float(hd["d"]) - d) / 2
             spec["feed_mm_min"] = round(op.Feed * (tool.get("flutes") or 3) * rpm * rc / (float(hd["d"]) / 2), 1)
+        if op.OpKind in ("tap", "thread_mill", "thread_ext"):
+            hand = (str(getattr(op, "ThreadHand", "") or "right")).strip()
+            if hand not in ("right", "left"):
+                raise CamObjError(f"{op.Label}：旋向 {hand} 不认识（right 右旋 / left 左旋）")
+            if hand == "left":
+                spec["hand"] = "L"
         if op.OpKind in ("csink", "spot", "ream", "fine_bore", "back_bore"):       # 每转进给 × 转速（点钻、铰孔、精镗孔 ADR-0288）
             spec["feed_mm_min"] = round(op.Feed * rpm, 1)
         if op.OpKind == "fine_bore":
@@ -3333,12 +3340,13 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
                                         "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
                                         "parallel", "zlevel")}
-        flags["holes"] = kind in HOLE_KINDS and kind not in ("spot", "ream", "fine_bore", "back_bore")
+        flags["holes"] = kind in HOLE_KINDS and kind not in ("spot", "ream", "fine_bore", "back_bore", "thread_ext")
         flags["spot"], flags["ream"], flags["fine_bore"] = kind == "spot", kind == "ream", kind == "fine_bore"   # ADR-0288
         flags["back_bore"] = kind == "back_bore"           # 背镗（ADR-0293）
         flags["drill"] = kind in ("drill", "helix")         # 螺旋铣孔在钻孔规划里出（没有同径钻头的孔）；原来单加“螺旋铣孔”找不到孔（ADR-0248 例子 11 查出）
         flags["taps"] = kind == "tap"
         flags["thread_mill"] = kind == "thread_mill"
+        flags["thread_ext"] = kind == "thread_ext"        # 铣外螺纹（ADR-0294）
         fr = _js(setup, "Frame", None) if getattr(setup, "Frame", "") else None
         shape = plane_shape(job, fr) if fr else job.Model.Shape           # 倾斜面：在平面坐标里找特征（ADR-0106 C2a）
         try:
@@ -3535,8 +3543,8 @@ def build_setup(job) -> dict:
             cc = TL.cutting_for(t, _S.iso_group(job.Kienzle), TL.operation_for(o.OpKind)) or {}          # 刀具样本的 ap、ae 上限：仿真逐段核对（ADR-0106 Q3b）
             from freecad_addon.fc import cam_fc
 
-            core = ({"core_d": float(t["diameter_mm"]) - 1.0825 * float(_js(o, "HoleData", {})["pitch"])}
-                    if o.OpKind == "thread_mill" else {})              # 螺纹铣刀按齿根圆柱去料
+            core = ({"core_d": cam_fc.thread_core_d(o.OpKind, float(t["diameter_mm"]), _js(o, "HoleData", {}))}
+                    if o.OpKind in ("thread_mill", "thread_ext") else {})   # 螺纹铣刀按齿根圆柱去料（外螺纹刚好扫到大径，ADR-0294）
             prog_ops.append({**({"ae_set": (o.StepOver or 0.2) * float(t["diameter_mm"])} if o.OpKind == "adaptive" else {}),
                              "tool": {**cam_fc.sim_tool(t, o.ToolNumber), **core,
                                       **({"ap_max": cc["ap_max_mm"]} if "ap_max_mm" in cc else {}),
