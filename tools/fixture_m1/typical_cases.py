@@ -118,6 +118,8 @@ def case(cls: str, part: str, fam: dict) -> dict:
         "kits": run.get("kits"),                        # 小零件：大砖、小砖两套，两种示意载荷的结果（ADR-0260 S9）；别的零件没有
         **{k: run[k] for k in ("plates", "drill") if run.get(k)},   # 标准底板、按零件开孔两套的比较，开孔表（ADR-0260 S11）
         **({"bend": _read(OUT / part / "bend.json")} if (run.get("drill") or {}).get("pad_loads") and (OUT / part / "bend.json").exists() else {}),   # 零件弯曲估算（ADR-0260 S12，bend_estimate.py）
+        **({"side_clamps": sum(1 for c in cols if c.get("press") and (c.get("press_dir") or [0, 0, -1])[2] > -0.5)}
+           if (cols := (run.get("assembly") or {}).get("columns")) else {}),   # 从侧面推零件的件数；模板放件没有元件柱，不写
         "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
         "bricks": bricks(run),

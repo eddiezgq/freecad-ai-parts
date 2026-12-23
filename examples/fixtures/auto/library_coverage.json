@@ -137,13 +137,6 @@
    "used_pieces": 4
   },
   {
-   "family": "V 形块",
-   "kind": "v_block",
-   "catalog_models": 0,
-   "designed_in_corpus": 1,
-   "used_pieces": 2
-  },
-  {
    "family": "圆柱定位销",
    "kind": "locating_pin_round",
    "catalog_models": 17,
@@ -153,6 +146,13 @@
   {
    "family": "液压拉缸",
    "kind": "hydraulic_pull_clamp",
+   "catalog_models": 0,
+   "designed_in_corpus": 1,
+   "used_pieces": 2
+  },
+  {
+   "family": "V 形块",
+   "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
    "used_pieces": 2
@@ -865,7 +865,7 @@
    "count": 1,
    "suggestion": "没归上类：要人看，必要时加一类",
    "examples": [
-    "nist_ftc_06：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN（工作面平均约 240 MPa），目录没给允许载荷，扛不扛得住判不了"
+    "nist_ftc_06：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN；L1.1 压强最高，平均约 377 MPa（工作面只有 59% 压在零件上），目录没给允许载荷，扛不扛得住判不了"
    ],
    "catalog": {
     "candidates": [],

@@ -35,6 +35,7 @@ PLACE = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
 ALLOWED_DIGITS = re.compile(r"3-2-1|FTC-\d+|CTC-\d+|M\d+|F\d+|L\d(\.\d)?|S\d|ADR-\d+|一面两销|V 形块")
 UNGROUNDED = re.compile(r"GB/?T?\s?\d|ISO\s?\d|DIN\s?\d|保证|一定能|绝对|肯定安全|完全不会|万无一失")
 HOLD_SAID = re.compile(r"夹得住|夹不住|通过|不通过|过关|不够")
+SIDE_PUSH = re.compile(r"侧压|侧推|侧面[^，。；]{0,8}(推|压|夹)|推向[^，。；]{0,4}(挡块|基准)")
 PLATE_ID = re.compile(r"01126-|\.dbp-")                 # 底板：目录孔系底板、按零件开孔的底板
 NAME = {"wqls_l": "缝纫机机壳下件", "nist_ftc_09": "NIST FTC-09", "nist_ctc_03": "NIST CTC-03", "nist_ftc_06": "NIST FTC-06",
         "nist_ftc_11": "NIST FTC-11", "wq_lowershaft": "缝纫机下轴", "wq_takeuplever": "缝纫机挑线杆"}
@@ -85,6 +86,8 @@ def facts(case: Mapping) -> dict[str, dict]:
         f["std_s"] = (std["s"], f"改用标准孔距底板时载荷只能放大到几倍（结论{std['label'] or '判不了'}），所以才换按零件开孔的底板")
     if bd := case.get("bend"):                           # 支承钉受力、零件弯曲（ADR-0260 S12）
         f["pad_kn"] = (round(max(bd["pads_n"]) / 1000), "压板下面最重的一个支承钉大约要扛多少千牛；目录没给允许载荷，扛不扛得住判不了，“校核结论”那段必须说出来")
+        if any(bd.get("pads_mpa") or []):
+            f["pad_mpa"] = (max(m for m in bd["pads_mpa"] if m), "支承钉压在零件上的平均压强最高约多少兆帕（工作面有一部分悬在零件边外），和 45 钢的屈服强度（约三百多兆帕）差不多甚至更高，会压出印子")
         f["bend_mm"] = (round(bd["deflection_mm"], 2), "估算：压板按最大力压时，两个支承之间的零件往下弯多少毫米；只是估算，“校核结论”那段必须说出来")
         if bd.get("torque_ratio"):
             f["torque_pct"] = (round(bd["torque_ratio"] * 100), "拧紧力矩可以降到原来的百分之几仍够要求的倍数，弯曲也跟着变小")
@@ -106,6 +109,8 @@ def request(case: Mapping, history: list[dict], *, model: str = DEFAULT_MODEL) -
     lines = "\n".join(f"- {{{{{k}}}}} = {_fmt(v['value'])}（{v['text']}）" for k, v in fs.items())
     sk = "；".join(f"{e['role']} {e['count']}（{e['where']}）" for e in case["scheme_family"].get("skeleton") or [])
     steps = "\n".join(f"- {n}" for n in case.get("notes", [])) or "- 无"
+    if case.get("side_clamps") == 0:
+        sk += "（骨架是模板：这套实际没有装从侧面推零件的件，不要写有）"
     gaps = "\n".join(f"- {g[:160]}" for g in case.get("gaps", [])[:8]) or "- 无"
     user = (f"零件：{NAME.get(case['part'], case['part'])}（{case['class']}）\n方案骨架：{sk}\n"
             f"方案怎么一步步改出来的：\n{steps}\n判不了、缺数据的：\n{gaps}\n\n事实表（写数和结论只能用这些占位符）：\n{lines}")
@@ -183,6 +188,11 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
             bad.append(f"没说{what}：“校核结论”那段加一句，用 {{{{{k}}}}}")
     if "aux_need" in fs and not any("aux_need" in PLACE.findall(s.get("text", "")) for s in secs):
         bad.append("没说结论要靠辅助支承：“校核结论”那段加一句，用 {{aux_need}}，说明型号还没有、没有它们不成立")
+    if case.get("side_clamps") == 0:                      # 骨架模板里有侧推，这套没装：不许说有（ADR-0260 S12）
+        for s in secs:
+            for sent in _sentences(s.get("text", "")):
+                if SIDE_PUSH.search(sent) and not re.search(r"没有|没装|不用|不需要|没加|没用", sent):
+                    bad.append(f"“{sent.strip()[:60]}”：这套夹具没有从侧面推零件的件，不能说有")
     return {"sections": out, "bad": bad}
 
 

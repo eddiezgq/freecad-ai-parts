@@ -397,7 +397,8 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
             same = (n2["assembled"] and SB.passed(n2) >= SB.passed(new) and n2["other_fails"] <= new["other_fails"]
                     and (SB.passed(new) or (n2["s"] or 0.0) >= (new["s"] or 0.0) - SB.BETTER_S) and DR.run_aux(w2["runs"]["real"]) <= DR.run_aux(run) and not w2["runs"]["real"]["drill"]["bad"])
             said = f"底板 {run['drill']['size_mm'][0]:g} × {run['drill']['size_mm'][1]:g} 换成小一档 {cut['model']} 重拼：" + (
-                "没有变差，换" if same else "拼不出或变差，不换")
+                "没有变差，换" if same else "拼不出来，不换" if not n2["assembled"] else
+                f"要靠 {DR.run_aux(w2['runs']['real'])} 个辅助支承，不换" if DR.run_aux(w2["runs"]["real"]) > DR.run_aux(run) else "变差，不换")
             if same:
                 r2 = w2["runs"]["real"]                  # 逐档加压板的过程说明搬过来（重拼只拼一次，没有）
                 r2["notes"][:0] = [m for m in run["notes"] if "ADR-0260" in m and m not in r2["notes"]]
@@ -540,7 +541,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)
-            if loads := DR.pad_loads(res, comps):        # 支承钉扛多少（ADR-0260 S12）
+            if loads := DR.pad_loads(res, comps, out["runs"][key], g):        # 支承钉扛多少（ADR-0260 S12）
                 out["runs"][key]["drill"]["pad_loads"] = loads
                 out["runs"][key]["items"]["夹得住"]["findings"].append(["unknown", DR.load_text(loads)])
             out["run_kw"] = getattr(res, "run_kw", {})

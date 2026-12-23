@@ -109,13 +109,16 @@ def estimate(part: str, stepdir: Path) -> dict | None:
     cut, tail = None, ""
     if got and float(got[1]) > 1.05 * float(got[2]):              # 有富余：示意载荷全是切削力，s* 与夹紧力成正比（同 scheme_stronger）
         cut = float(got[2]) / float(got[1])
-        tail = (f"。夹紧力有富余（{got[1]} 倍，要 {float(got[2]):.3g} 倍）：拧紧力矩降到现在的 {cut * 100:.0f}% 左右仍够 {float(got[2]):.3g} 倍，"
-                f"弯曲随着降到约 {r['deflection_mm'] * cut:.2f} mm、{r['stress_mpa'] * cut:.0f} MPa")
+        cut = np.ceil(cut * 100) / 100                             # 往上取整到 1%，降完仍不小于要求
+        tn = next((float(m[1]) for x in run["items"].values() for _, s in x["findings"] if (m := re.search(r"T ([\d.]+) N·m；", s))), None)
+        tail = (f"。夹紧力有富余（示意载荷下 {got[1]} 倍，要 {float(got[2]):.3g} 倍）：拧紧力矩"
+                + (f"从 {tn:g} 降到约 {tn * cut:.0f} N·m" if tn else f"降到现在的 {cut * 100:.0f}%") + f"仍够 {float(got[2]):.3g} 倍，"
+                f"弯曲随着降到约 {r['deflection_mm'] * cut:.2f} mm、{r['stress_mpa'] * cut:.0f} MPa，支承钉受力和压强也降到 {cut * 100:.0f}%")
     return {"span_mm": round(L, 1), "band_mm": round(hi - lo, 1), "loads": len(inside), "force_each_n": round(fm),
-            "pads_n": [p["force_n"] for p in pads], "torque_ratio": None if cut is None else round(cut, 3),
+            "pads_n": [p["force_n"] for p in pads], "pads_mpa": [p["mpa"] for p in pads], "torque_ratio": None if cut is None else round(float(cut), 3),
             **{k: round(v, 4 if k == "deflection_mm" else 1) for k, v in r.items()},
             "text": (f"压板下面两个支承相距 {L:.0f} mm，中间没有支承。估算：把压紧面那一条（{hi - lo:.0f} mm 宽）当简支梁，{len(inside)} 块压板各按最大压力约 "
-                     f"{fm / 1000:.0f} kN 压，零件往下弯约 {r['deflection_mm']:.3f} mm，弯曲应力约 {r['stress_mpa']:.0f} MPa。只是估算，没算扭转和零件其余部分的帮忙，不当校核用" + tail)}
+                     f"{fm / 1000:.0f} kN 压，零件往下弯约 {r['deflection_mm']:.3f} mm，弯曲应力约 {r['stress_mpa']:.0f} MPa。只是估算，没算扭转和零件其余部分的帮忙，不当校核用；零件材料没给，按 45 钢算，换成铝弯得约大三倍" + tail)}
 
 
 def main() -> None:
@@ -123,6 +126,7 @@ def main() -> None:
         r = estimate(part, Path(sys.argv[1]))
         p = ROOT / f"examples/fixtures/cases/{part}/bend.json"
         if r is None:
+            p.unlink(missing_ok=True)                              # 方案变了、不再适用的旧估算不留着
             print(part, "没有支承受力，跳过")
             continue
         p.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

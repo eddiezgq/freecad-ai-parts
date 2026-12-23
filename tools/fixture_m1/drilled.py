@@ -130,9 +130,31 @@ def run_aux(run: Mapping) -> int:
     return aux_count(m for it in (run.get("items") or {}).values() for _, m in it["findings"])
 
 
-def pad_loads(res, comps: Mapping) -> list[dict]:
+def contact_share(center, d: float, run: Mapping, geom: Mapping, n: int = 200) -> float | None:
+    """支承钉圆工作面有多少压在零件第一基准面上（扣掉悬出边外的和压在孔上的）。基准面没有轮廓返回 None"""
+    go = SB.placed(run, geom)
+    fid = next((f for x, f in run.get("datums") or [] if x == "L1"), None)
+    face = next((f for f in geom["faces"] if f"F{f['index']}" == fid), None)
+    if go is None or face is None or not face.get("outline"):
+        return None
+    rings = [[go(p)[:2] for p in r] for r in (face["outline"], *(face.get("holes") or []))]
+    tot = hit = 0
+    for i in range(n):
+        for j in range(n):
+            u, v = (i + 0.5) / n * 2 - 1, (j + 0.5) / n * 2 - 1
+            if u * u + v * v > 1:
+                continue
+            tot += 1
+            x, y = center[0] + u * d / 2, center[1] + v * d / 2
+            hit += sum(1 for r in rings for a, b in zip(r, [*r[1:], r[0]], strict=True)
+                       if (a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) % 2
+    return hit / tot
+
+
+def pad_loads(res, comps: Mapping, run: Mapping | None = None, geom: Mapping | None = None) -> list[dict]:
     """底面三个定位支承在压板最大压力下各扛多少（零件当刚体，只算压板往下压的静力平衡；切削力、侧压没算）。
-    有辅助支承、不是三个支承、力算不出的返回空表。平均压强按支承钉工作面全面积（ADR-0260 S12）"""
+    有辅助支承、不是三个支承、力算不出的返回空表。平均压强按工作面真正压在零件上的那部分算
+    （contact：占全工作面的比例；给了 run、geom 才算得出，不给按全面积）（ADR-0260 S12）"""
     a = res.assembly
     made = {cid: sm for cid, sm in res.designed}
     if aux_count(f.message for r in res.items.values() for f in r.findings):
@@ -159,16 +181,20 @@ def pad_loads(res, comps: Mapping) -> list[dict]:
         for k, w in enumerate((1 - b - c_, b, c_)):
             share[k] += f * w
     out = []
-    for (n, _, cid), r in zip(pads, share, strict=True):
+    for (n, at, cid), r in zip(pads, share, strict=True):
         d = F._num_param(comps[cid], "contact_diameter_mm") if cid in comps else None
-        out.append({"name": n, "id": cid, "force_n": round(r), "mpa": None if not d else round(r / (math.pi / 4 * d * d))})
+        k = contact_share(at, d, run, geom) if d and run is not None and geom is not None else 1.0
+        out.append({"name": n, "id": cid, "force_n": round(r), "contact": None if k is None else round(k, 2),
+                    "mpa": None if not d or not k else round(r / (math.pi / 4 * d * d * k))})
     return out
 
 
 def load_text(loads: list[dict]) -> str:
     w = max(loads, key=lambda r: r["force_n"])
     return (f"底面支承钉缺允许载荷：压板按可能的最大压力压下来，{w['name']} 最重约 {w['force_n'] / 1000:.0f} kN"
-            + ("" if w["mpa"] is None else f"（工作面平均约 {w['mpa']} MPa）") + "，目录没给允许载荷，扛不扛得住判不了")
+            + ("" if not (ms := [r for r in loads if r["mpa"]]) else
+               f"；{(p := max(ms, key=lambda r: r['mpa']))['name']} 压强最高，平均约 {p['mpa']} MPa（工作面只有 {p['contact'] * 100:.0f}% 压在零件上）")
+            + "，目录没给允许载荷，扛不扛得住判不了")
 
 
 def depends(run: Mapping) -> str:

@@ -125,6 +125,7 @@
   "in_rank": 6
  },
  "kits": null,
+ "side_clamps": 0,
  "fixture_matrix": {
   "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
   "elements": 6,

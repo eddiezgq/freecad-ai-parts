@@ -77,7 +77,29 @@ def test_committed_bend_matches_the_plan():
     root = Path(__file__).resolve().parents[1]
     case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
     assert case["bend"]["pads_n"] == [p["force_n"] for p in case["drill"]["pad_loads"]]
-    assert case["bend"]["torque_ratio"] == pytest.approx(3.9312 / case["checks"]["夹得住_s"], abs=0.01)
+    assert case["bend"]["torque_ratio"] == pytest.approx(3.9312 / case["checks"]["夹得住_s"], abs=0.011)
+    assert case["bend"]["torque_ratio"] * case["checks"]["夹得住_s"] >= 3.93                  # 降完仍够
     bad = FX.audit({"sections": [{"title": s, "text": "示意。"} for s in FX.SECTIONS]}, case)["bad"]
     assert any("pad_kn" in b for b in bad) and any("bend_mm" in b for b in bad)
     assert any("支承钉缺允许载荷" in g for g in case["gaps"])
+
+
+def test_explain_must_not_invent_a_side_clamp():
+    root = Path(__file__).resolve().parents[1]
+    case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    assert case["side_clamps"] == 0
+    say = lambda x: [b for b in FX.audit({"sections": [{"title": FX.SECTIONS[1], "text": x}]}, case)["bad"] if "侧面推" in b]
+    assert say("另一个夹紧件从侧面把零件推向第二基准面。") and say("侧压器把零件推向挡块。")
+    assert not say("这套没有侧压器，全靠压板。") and not say("再用两个侧面挡住转动。")
+    case["side_clamps"] = 1
+    assert not say("侧压器把零件推向挡块。")
+
+
+def test_contact_share():
+    """圆的一半悬出边外、压在孔上的都扣掉"""
+    geom = {"bbox_mm": [[0, 0, 0], [100, 100, 10]], "faces": [{"index": 3, "outline": [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]],
+                                                              "holes": [[[40, 40, 0], [60, 40, 0], [60, 60, 0], [40, 60, 0]]]}]}
+    run = {"datums": [["L1", "F3"]], "rotation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "assembly": {"pose": [0, 0.0, 0.0, 10.0]}}
+    assert DR.contact_share((20, 20), 20, run, geom) == pytest.approx(1.0)
+    assert DR.contact_share((0, 20), 20, run, geom) == pytest.approx(0.5, abs=0.01)
+    assert DR.contact_share((50, 50), 10, run, geom) == 0.0
