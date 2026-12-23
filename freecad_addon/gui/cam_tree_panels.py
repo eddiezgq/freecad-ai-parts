@@ -762,7 +762,7 @@ PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外")
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
-LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"))   # 2.5 轴下刀方式（ADR-0274）
+LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))   # 2.5 轴下刀方式（ADR-0274）
 LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
 BORE_RETRACTS = (("orient", "主轴定向、刀尖偏移后快退（G76）"), ("stop", "主轴停后快退（G86）"), ("feed", "进给退出（G85）"))   # 精镗退刀（ADR-0288）
 FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"), ("spiral", "回字形（从外往里）"))   # 面铣走刀方式（ADR-0285、0287）              # 2.5 轴抬刀方式（ADR-0274）
@@ -1382,6 +1382,26 @@ class OpPanel:
 
         self.lk_entry = combo(LINK_ENTRIES, getattr(op, "LinkEntry", "plunge"))
         f.addRow(T("下刀方式"), self.lk_entry)
+        d_op = 0.0                                # 预钻孔钻头（ADR-0297）：刀具库里不大于本工序铣刀的钻头
+        try:
+            d_op = float(next(x for x in self.lib["tools"] if x["id"] == op.ToolId)["diameter_mm"])
+        except (StopIteration, KeyError, TypeError, ValueError):
+            pass
+        self.lk_drill = QtWidgets.QComboBox()
+        self.lk_drill.addItem(T("（没选）"), "")
+        for x in self.lib["tools"]:
+            if x.get("kind") == "drill" and (not d_op or float(x["diameter_mm"]) <= d_op + 1e-9):
+                self.lk_drill.addItem("{}  Ø{:g}".format(x["id"], float(x["diameter_mm"])), x["id"])
+        self.lk_drill.setCurrentIndex(max(self.lk_drill.findData((getattr(op, "LinkPredrillTool", "") or "").strip()), 0))
+        f.addRow(T("预钻孔钻头（不大于铣刀）"), self.lk_drill)
+        self.lk_dn = QtWidgets.QSpinBox()
+        self.lk_dn.setRange(0, 9999)
+        self.lk_dn.setValue(int(getattr(op, "LinkPredrillNumber", 0) or 0))
+        f.addRow(T("预钻孔刀号 T（0 = 自动）"), self.lk_dn)
+        self.lk_dx = spin(float(getattr(op, "LinkPredrillExtra", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("预钻孔加深 mm（0 = 钻尖到下刀深度）"), self.lk_dx)
+        self.lk_dq = spin(float(getattr(op, "LinkPredrillPeck", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("预钻孔啄钻每次进刀 mm（0 = 一次钻到底）"), self.lk_dq)
         self.lk_ang = spin(float(getattr(op, "LinkRampAngle", 2.0)), 0.1, 89, 2)
         f.addRow(T("螺旋 / 斜线角 °"), self.lk_ang)
         self.lk_dia = spin(float(getattr(op, "LinkHelixDia", 0.0) or 0.0), 0, 500, 3)
@@ -1419,8 +1439,10 @@ class OpPanel:
 
         def changed(*_):
             e = self.lk_entry.currentData() or "plunge"
-            self.lk_ang.setEnabled(e != "plunge")
+            self.lk_ang.setEnabled(e in ("helix", "ramp"))
             self.lk_dia.setEnabled(e == "helix")
+            for wd in (self.lk_drill, self.lk_dn, self.lk_dx, self.lk_dq):
+                wd.setEnabled(e == "predrill")
 
         self.lk_entry.currentIndexChanged.connect(changed)
         changed()
@@ -1509,7 +1531,9 @@ class OpPanel:
                 "BoreDwell": self.br_dwell.value() if (self.br_ret.currentData() or "orient") == "feed" else 0.0}
 
     def link_settings(self) -> dict:
-        return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkRampAngle": self.lk_ang.value(),
+        return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkPredrillTool": self.lk_drill.currentData() or "",
+                "LinkPredrillNumber": self.lk_dn.value(), "LinkPredrillExtra": self.lk_dx.value(), "LinkPredrillPeck": self.lk_dq.value(),
+                "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
