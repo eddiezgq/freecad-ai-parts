@@ -330,7 +330,11 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "FeedOptDist", "三维开粗：拐角降速——拐角前多远开始降（mm）", 2.0)
         _add(obj, "App::PropertyFloat", "FeedOptPct", "三维开粗：拐角降速——降到切削进给的百分之几", 50.0)
         # 2.5 轴工序的刀路连接（ADR-0274）：只对面铣、型腔、残料清角、外轮廓有用；缺省值 = 原来的做法
-        _add(obj, "App::PropertyString", "LinkEntry", "连接：下刀方式（plunge = 直插，helix = 螺旋，放不下改斜线；ramp = 沿路径来回斜线）", "plunge")
+        _add(obj, "App::PropertyString", "LinkEntry", "连接：下刀方式（plunge = 直插，helix = 螺旋，放不下改斜线；ramp = 沿路径来回斜线；predrill = 先在下刀点钻孔再直插）", "plunge")
+        _add(obj, "App::PropertyString", "LinkPredrillTool", "连接：预钻孔用的钻头（刀具库 id，直径不大于铣刀；ADR-0297）", "")
+        _add(obj, "App::PropertyInteger", "LinkPredrillNumber", "连接：预钻孔钻头的刀号 T（0 = 自动：同一把钻头用过的刀号，没有就取下一个空号）", 0)
+        _add(obj, "App::PropertyFloat", "LinkPredrillExtra", "连接：预钻孔比最深的下刀点再深多少（mm，0 = 钻尖到下刀深度）", 0.0)
+        _add(obj, "App::PropertyFloat", "LinkPredrillPeck", "连接：预钻孔啄钻每次进刀（mm，0 = 一次钻到底 G81）", 0.0)
         _add(obj, "App::PropertyFloat", "LinkRampAngle", "连接：螺旋 / 斜线角（度）", 2.0)
         _add(obj, "App::PropertyFloat", "LinkHelixDia", "连接：螺旋直径（mm，0 = 自动：刀径，放不下试半个刀径）", 0.0)
         _add(obj, "App::PropertyBool", "LinkFeedHeight", "连接：进给高度——快速下到已铣料面上方再进给（不从安全高度一路慢速下刀）", False)
@@ -963,6 +967,8 @@ def _mill_spec(job, op):
         spec.update(rest_finish_spec(op))
     if op.OpKind in LINK_KINDS:                         # 2.5 轴工序的刀路连接（ADR-0274）
         lk = link_spec(op)
+        if lk.get("entry") == "predrill":               # 预钻孔下刀（ADR-0297）：钻头、刀号、转速、进给
+            lk["predrill"] = predrill_spec(job, op)
         if lk:
             spec["link"] = lk
     if op.OpKind in ("pocket", "rest") and not bool(getattr(op, "OpenEdges", True)):   # 开放边不铣出去（ADR-0277）
@@ -1095,7 +1101,7 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor",
+LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor",
               "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
@@ -1106,8 +1112,8 @@ def link_spec(op) -> dict:
     out: dict = {}
     entry = (g("LinkEntry", "") or "plunge").strip()
     retract = (g("LinkRetract", "") or "full").strip()
-    if entry not in ("plunge", "helix", "ramp"):
-        raise CamObjError(f"{op.Label}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）")
+    if entry not in ("plunge", "helix", "ramp", "predrill"):
+        raise CamObjError(f"{op.Label}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ predrill（预钻孔）")
     if retract not in ("full", "minimum"):
         raise CamObjError(f"{op.Label}：抬刀方式只能是 full（回安全高度）/ minimum（最小抬刀）")
     if entry != "plunge":
@@ -1129,6 +1135,35 @@ def link_spec(op) -> dict:
         if v != d:
             out[key] = v
     return out
+
+
+def predrill_spec(job, op) -> dict:
+    """预钻孔下刀的钻孔参数（ADR-0297）：钻头取刀具库，转速、每转进给取刀具样本本材料组钻孔范围的中间值；样本没有就报错，不猜"""
+    from analysis.cam import machines
+    from analysis.cam import tools as TL
+    from freecad_addon.core import cam_study as S
+
+    tid = (getattr(op, "LinkPredrillTool", "") or "").strip()
+    if not tid:
+        raise CamObjError(f"{op.Label}：下刀方式是预钻孔，请在“连接”页选钻头")
+    t = TL.get(_lib(job), tid)
+    if t.get("kind") != "drill":
+        raise CamObjError(f"{op.Label}：预钻孔要用钻头，{tid} 不是钻头")
+    cc = TL.cutting_for(t, S.iso_group(job.Kienzle), TL.operation_for("drill")) or {}
+    mid = lambda r: (r["min"] + r["max"]) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
+    vc, f = mid(cc.get("vc_m_min")), mid(cc.get("f_mm_rev"))
+    if not (vc and f):
+        raise CamObjError(f"{op.Label}：钻头 {tid} 的刀具样本没有这个材料组的钻孔参数（vc、每转进给），请先在刀具库里补上")
+    dd = float(t["diameter_mm"])
+    rpm = min(1000.0 * vc / (math.pi * dd), float(machines.get(job.Machine)["max_rpm"]))
+    n = int(getattr(op, "LinkPredrillNumber", 0) or 0)
+    if n <= 0:
+        same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == tid]
+        taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+        taken += [int(getattr(o, "LinkPredrillNumber", 0) or 0) for s_ in setups(job) for o in ops(s_) if o is not op]
+        n = same[0] if same else max(taken, default=0) + 1
+    return {"tool": t, "number": n, "rpm": round(rpm), "feed_mm_min": round(f * rpm, 1),
+            "extra_mm": float(getattr(op, "LinkPredrillExtra", 0.0) or 0.0), "peck_mm": float(getattr(op, "LinkPredrillPeck", 0.0) or 0.0)}
 
 
 def rough3d_spec(op) -> dict:

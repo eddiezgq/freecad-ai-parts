@@ -86,3 +86,4 @@
 | 0294 | [0294-cam-left-hand-and-external-threads.md](0294-cam-left-hand-and-external-threads.md) | 问渠CAM 左旋攻丝（G74 / 西门子负螺距 / 海德汉 Q239 负）、左旋铣内螺纹、铣外螺纹（认螺柱起草，刀心半径对扫掠积分）（对标清单 A8） |
 | 0295 | [0295-cam-peck-tapping.md](0295-cam-peck-tapping.md) | 问渠CAM 啄式攻丝（FANUC G84 Q、西门子 G331 / G332 逐刀、海德汉 209，其余系统拒出）（对标清单 A8） |
 | 0296 | [0296-cam-haas-peck-tapping.md](0296-cam-haas-peck-tapping.md) | 问渠CAM 哈斯啄式攻丝（同一孔位连写几段 G84，中间 G99、最后 G98；回读合并成 G84 Q；提示设定 133）（对标清单 A8） |
+| 0297 | [0297-cam-predrill-entry.md](0297-cam-predrill-entry.md) | 问渠CAM 2.5 轴预钻孔下刀：下刀点自动钻孔（钻头不大于铣刀、钻尖不过下刀深度），铣刀在孔里直插（对标清单 A14） |

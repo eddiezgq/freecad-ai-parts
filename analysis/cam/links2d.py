@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-ENTRIES = ("plunge", "helix", "ramp")
+ENTRIES = ("plunge", "helix", "ramp", "predrill")
 RETRACTS = ("full", "minimum")
 EPS = 1e-6
 HELIX_SEG = 36          # 螺旋每圈分几段
@@ -217,7 +217,9 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
            retract: str = "full", stock_box=None) -> tuple[list[dict], dict]:
     """改连接。d = 刀径，corner_r = 刀尖圆角（已铣深度只按平底部分 R − corner_r 算），top = 毛坯顶面（程序 Z），
     stock_box = 毛坯 XY 范围 (x0, y0, x1, y1)（外面没有料；不给按到处都有料算）。
-    返回 (新动作表, 计数 {plunge, helix, ramp, plunge_left, stay_down, retract_min})"""
+    entry = "predrill"（预钻孔，ADR-0297）：刀盘下面还有料的下刀照原样直插，下刀点记成预钻孔，info["holes"] = [(x, y, 本处最深的下刀 z)]
+    （同一 XY 只记一个，取最深的），由调用方在本工序前加钻孔。
+    返回 (新动作表, 计数 {plunge, helix, ramp, plunge_left, stay_down, retract_min}，预钻孔时再加 predrill、holes)"""
     if entry not in ENTRIES:
         raise ValueError(f"下刀方式 {entry!r} 不认识：{' / '.join(ENTRIES)}")
     if retract not in RETRACTS:
@@ -227,6 +229,9 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
     if clear < 0 or stay_down < 0 or helix_d < 0:
         raise ValueError("安全距离、不抬刀距离、螺旋直径不能是负数")
     info = {"plunge": 0, "helix": 0, "ramp": 0, "plunge_left": 0, "stay_down": 0, "retract_min": 0}
+    if entry == "predrill":
+        info.update(predrill=0, holes=[])
+    holes: dict = {}                                 # 预钻孔：(x, y) 取 0.001 → [x, y, 最深 z]
     if entry == "plunge" and not feed_height and stay_down <= 0 and retract == "full":
         return list(moves), info
     R = d / 2
@@ -290,7 +295,17 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
                 z_s = min(za, max(mat, zb) + clear)
                 if z_s < za - EPS:
                     out.append({"t": "rapid", "x": P[0], "y": P[1], "z": z_s})
-            if entry == "plunge" or mat <= zb + EPS:
+            if entry == "predrill" and mat > zb + EPS:     # 下面有料：钻好的孔里直插（ADR-0297）
+                emit({**m})
+                k = (round(P[0], 3), round(P[1], 3))
+                if k in holes:
+                    holes[k][2] = min(holes[k][2], zb)
+                else:
+                    holes[k] = [P[0], P[1], zb]
+                info["predrill"] += 1
+                i += 1
+                continue
+            if entry in ("plunge", "predrill") or mat <= zb + EPS:
                 emit({**m})
                 if mat > zb + EPS:
                     info["plunge_left"] += 1
@@ -341,4 +356,6 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
             continue
         emit(m)
         i += 1
+    if entry == "predrill":
+        info["holes"] = [tuple(v) for v in holes.values()]
     return out, info

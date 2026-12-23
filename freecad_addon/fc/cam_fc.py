@@ -983,8 +983,9 @@ def rest2d_spec(spec: dict, shape, top: float) -> dict:
     return out
 
 
-def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> list[dict]:
-    """2.5 轴工序的刀路连接（ADR-0274）：进给高度、螺旋 / 斜线下刀、不抬刀、最小抬刀；非中心切削刀还要直插的报错"""
+def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[dict], list]:
+    """2.5 轴工序的刀路连接（ADR-0274）：进给高度、螺旋 / 斜线下刀、不抬刀、最小抬刀；非中心切削刀还要直插的报错。
+    返回 (动作表, 预钻孔 [(x, y, z)])——下刀方式为预钻孔（ADR-0297）时才有孔"""
     from analysis.cam import links2d
 
     t = spec["tool"]
@@ -1001,7 +1002,40 @@ def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> list[dict]:
     if t.get("center_cutting") is False and lk.get("entry", "plunge") != "plunge" and info["plunge_left"]:
         raise CamFcError("{}：刀具不是中心切削的，有 {} 处螺旋、斜线都放不下、只能直插".format(spec.get("title", spec["type"]),
                                                                           info["plunge_left"]))
-    return out
+    return out, info.get("holes", [])
+
+
+def predrill_op(spec: dict, holes: list, top: float, label: str) -> dict:
+    """预钻孔（ADR-0297）：在 2.5 轴工序的下刀点先钻孔，铣刀在孔里直插。spec["link"]["predrill"] =
+    {"tool": cam-tool 钻头, "number", "rpm", "feed_mm_min", "extra_mm"（孔底比下刀深度再深，缺省 0）, "peck_mm"（0 = G81）}。
+    钻头直径不能大于铣刀（下刀点是铣刀刀心能到的点，同心的小孔不碰壁）；钻尖落在“最深的下刀 z − extra_mm”"""
+    from analysis.cam import paths as P
+
+    pd = spec["link"]["predrill"]
+    t, d = pd["tool"], float(spec["tool"]["diameter_mm"])
+    dd = float(t["diameter_mm"])
+    name = spec.get("title", spec["type"])
+    if t.get("kind") != "drill":
+        raise CamFcError(f"{name}：预钻孔要用钻头（刀具库里类型为 drill 的刀）")
+    if dd > d + 1e-9:
+        raise CamFcError(f"{name}：预钻孔的钻头 Ø{dd:g} 比铣刀 Ø{d:g} 大，孔会碰到侧壁；换不大于铣刀的钻头")
+    extra, peck = float(pd.get("extra_mm", 0.0)), float(pd.get("peck_mm", 0.0))
+    if extra < 0 or peck < 0:
+        raise CamFcError(f"{name}：预钻孔加深、啄钻每次进刀不能是负数")
+    if spec["tool"].get("center_cutting") is False:          # 钻尖锥留料：非中心切削刀最后一层扎不下去
+        if not t.get("tip_angle_deg"):
+            raise CamFcError(f"{name}：铣刀不是中心切削的，要按钻尖角算孔底锥高；钻头没写钻尖角，请在刀具库里补上")
+        cone = dd / 2 / math.tan(math.radians(float(t["tip_angle_deg"])) / 2)
+        if extra < cone - 1e-6:
+            raise CamFcError(f"{name}：铣刀不是中心切削的，孔底钻尖锥（高 {cone:.2f} mm）里的料扎不下去；"
+                             f"把预钻孔加深设到不小于 {cone:.2f} mm（注意别钻穿底面）")
+    mv = P.mill_drill([(x, y, top, z - extra) for x, y, z in holes], float(pd["feed_mm_min"]))
+    if peck > 0:
+        mv = [{**m, "q": peck} if m["t"] == "drill" else m for m in mv]
+    mv[0] = {"t": "comment", "text": f"预钻孔 Ø{dd:g}（{label} 的下刀点）"}
+    st = sim_tool(t, int(pd["number"]))
+    return {"tool": st, "spindle": {"rpm": float(pd["rpm"])}, "moves": mv, "title": f"{label} 预钻孔",
+            "safe": max((m.get("safe", 5.0) for m in mv if m["t"] == "drill"), default=5.0)}
 
 
 def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴铣（FreeCAD CAM 刀路）", stock_top: float = 0.0,
@@ -1039,6 +1073,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
         prog_ops = []
         kinds_done: list[tuple[str, dict]] = []        # 已出工序的 (类型, 刀具外形)：三维残料精加工取参考刀
         for spec0 in ops:
+            holes: list = []                            # 预钻孔下刀的孔（ADR-0297）
             if spec0["type"] in cam_finish3d.KINDS:      # 三维精加工四件套（ADR-0168）：问渠自己算精确刀位
                 if stock_box:
                     raise CamFcError("三维精加工还不支持倾斜面（3+2）；先用三轴")
@@ -1082,7 +1117,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                                 float(spec0.get("allow_floor") or 0.0))
                 lk = spec.get("link") or {}
                 if lk:
-                    mv = _relink(mv, spec, lk, float(stock_top), bb0)
+                    mv, holes = _relink(mv, spec, lk, float(stock_top), bb0)
             else:
                 spec, fops = next(done)              # 型腔按深度分组的几个 FreeCAD 工序（ADR-0276）：刀路按浅到深接起来，算一道工序
                 mv = [x for op in fops for x in commands_to_moves(op.Path.Commands, top)]
@@ -1097,9 +1132,14 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     mv = P.lead_arcs(mv, float(lk.get("lead_r_mm") or 0.0) or float(spec["tool"]["diameter_mm"]) / 2,
                                      safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
                 if lk and spec["type"] in LINK_KINDS:
-                    mv = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))
+                    mv, holes = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))
             if not mv:
                 raise CamFcError(f"FreeCAD 的 {label} 没有出刀路")
+            if (spec.get("link") or {}).get("entry") == "predrill":
+                if not (spec["link"].get("predrill") or {}).get("tool"):
+                    raise CamFcError(f"{label}：下刀方式是预钻孔，但没有选钻头")
+                if holes:                                # 下面都没料（例如从毛坯外下刀）就不用钻
+                    prog_ops.append(predrill_op(spec, holes, float(stock_top), label))
             t = spec["tool"]
             extra = ({"ae_set": float(spec.get("step_over_pct", 20)) / 100 * float(t["diameter_mm"])}
                      if spec["type"] in ("adaptive", "rough3d", "rest3d") else {})
