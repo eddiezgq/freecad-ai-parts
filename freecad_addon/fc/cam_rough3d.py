@@ -153,7 +153,7 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     if order not in R3.ORDERS:
         raise Rough3dError(f"没有这种排序：{order}（depth = 按层，area = 按区域）")
     if ramp not in R3.RAMPS:
-        raise Rough3dError(f"没有这种下刀方式：{ramp}（helix = 螺旋，plunge = 直插）")
+        raise Rough3dError(f"没有这种下刀方式：{ramp}（helix = 螺旋，plunge = 直插，predrill = 预钻孔）")
     stay = float(spec.get("stay_down_mm") or 0.0)
     helix_d = float(spec.get("helix_d_mm") or 0.0)
     if stay < 0 or helix_d < 0:
@@ -173,6 +173,7 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
     out: list[dict] = []
+    holes: list = []                              # 预钻孔下刀的下刀点（ADR-0298）
     bl = pl.get("blocked") or {}
     if bl.get("cells"):                           # 刀杆、刀柄挡着、刀下不去的地方（ADR-0262）：写进程序注释和工序说明
         out.append({"t": "comment", "text": f"刀杆刀柄避让：约 {bl['area_mm2']:.0f} mm² 刀下不到位，最多少铣 {bl['max_mm']:.2f} mm（换伸出更长的刀或另开工序）"})
@@ -184,6 +185,7 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
         if not L["region"] or not L["stock_poly"]:
             continue
         lv: list[dict] = []
+        hl: list = []
         for extra in (0.0, at):                   # ADR-0291：这一层自查有过切（Adaptive2d 按公差越出区域），区域再收一个公差重算
             region = L["region"] if not extra else R3.region_polys(L["reach"], pl["grid"], ts["d"] / 2, L["main"],
                                                                    pl.get("fine", True), extra=extra)
@@ -194,12 +196,14 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
                                  helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
             if stock_top is not None:             # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
                 res = [r for r in res if r["AdaptivePaths"]]
+            hl = []                               # 重算时只记最后采用那次的下刀点
             lv = R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
                                 helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
-                                cl=pl.get("cl_link", pl["cl"]), grid=pl["grid"], ramp=ramp, ramp_clear=float(spec.get("ramp_clear_mm", 0.5))) if res else []
+                                cl=pl.get("cl_link", pl["cl"]), grid=pl["grid"], ramp=ramp, ramp_clear=float(spec.get("ramp_clear_mm", 0.5)), holes=hl) if res else []
             if not R3.check_moves(lv, pl["cl"], pl["grid"]):
                 break
         if lv:
+            holes += hl
             out += [{"t": "comment", "text": f"三维{'残料' if rest else ''}开粗 Z{L['z']:.3f}"}] + lv
     fo = spec.get("feed_opt")
     if fo:                                        # 拐角降速（ADR-0273）
@@ -211,4 +215,7 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
     bad = R3.check_moves([m for m in out if m["t"] != "comment"], pl["cl"], pl["grid"])
     if bad:
         raise Rough3dError("三维开粗刀路自查有过切，不出程序：" + "；".join(bad))
-    return out, {"levels": len(pl["levels"]), "cells": int(pl["cl"].size)}
+    info = {"levels": len(pl["levels"]), "cells": int(pl["cl"].size)}
+    if ramp == "predrill":
+        info["holes"] = R3.merge_holes(holes, float(stock_hi[2]))
+    return out, info

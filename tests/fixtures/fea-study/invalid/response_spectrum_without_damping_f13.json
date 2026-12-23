@@ -1,0 +1,82 @@
+{
+ "why": "响应谱必须写明谱对应的阻尼比：没有可靠的缺省值",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "response_spectrum_without_damping_f13",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "r",
+    "type": "response_spectrum",
+    "spectrum": [
+     {
+      "frequency_hz": 1,
+      "accel_m_s2": 5
+     },
+     {
+      "frequency_hz": 10,
+      "accel_m_s2": 20
+     },
+     {
+      "frequency_hz": 33,
+      "accel_m_s2": 8
+     },
+     {
+      "frequency_hz": 100,
+      "accel_m_s2": 8
+     }
+    ],
+    "directions": [
+     {
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "direction": [
+       0,
+       0,
+       1
+      ],
+      "scale": 0.65
+     }
+    ],
+    "mode_combination": "cqc",
+    "missing_mass": true,
+    "zpa_m_s2": 8,
+    "n_modes": 20
+   }
+  ]
+ }
+}

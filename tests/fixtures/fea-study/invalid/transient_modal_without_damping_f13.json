@@ -1,0 +1,55 @@
+{
+ "why": "模态叠加的瞬态仍必须给阻尼比（加了完全法也不放松）",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "transient_modal_without_damping_f13",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "t",
+    "type": "transient",
+    "end_time_s": 0.02,
+    "time_step_s": 0.0002,
+    "amplitude": [
+     {
+      "time_s": 0,
+      "factor": 1
+     },
+     {
+      "time_s": 1,
+      "factor": 1
+     }
+    ]
+   }
+  ]
+ }
+}

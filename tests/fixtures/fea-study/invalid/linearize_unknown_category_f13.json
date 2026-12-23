@@ -1,0 +1,62 @@
+{
+ "why": "应力分类只有总体、局部、二次三种，不认的不许写",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "linearize_unknown_category_f13",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ],
+  "probes": [
+   {
+    "id": "s",
+    "linearize": {
+     "body": "b",
+     "from_mm": [
+      0,
+      0,
+      0
+     ],
+     "to_mm": [
+      1,
+      0,
+      0
+     ],
+     "category": "peak"
+    }
+   }
+  ]
+ }
+}

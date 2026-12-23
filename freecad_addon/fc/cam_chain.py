@@ -1,0 +1,213 @@
+"""按链铣轮廓（ADR-0300，对标清单 H3、A3）：点选零件上的水平边 → 自动接成链 → 判刀在哪一侧 → 偏置出刀心路径 → 分层刀路。
+程序坐标 Z0 在零件顶面。要 FreeCAD（Part）。"""
+
+from __future__ import annotations
+
+import math
+
+SIDES = ("auto", "left", "right", "outside", "inside", "on")
+PROBE = 0.05          # 判料在哪一边：链两侧、链高度以上各 0.05 mm 处看在不在零件实体里
+FLAT_TOL = 1e-6
+
+
+class ChainError(ValueError):
+    pass
+
+
+def _key(v) -> tuple:
+    return (round(v.x, 4), round(v.y, 4), round(v.z, 4))
+
+
+def _flat(e) -> bool:
+    return e.BoundBox.ZLength < FLAT_TOL
+
+
+def _side_class(shape, e, z_probe: float = PROBE) -> tuple[bool, bool]:
+    """(左边是实体, 右边是实体)：沿边自己的方向，在边中点两侧 PROBE、链高度以上 z_probe 处看"""
+    import FreeCAD as App
+
+    u0, u1 = e.ParameterRange
+    um = 0.5 * (u0 + u1)
+    p, t = e.valueAt(um), e.tangentAt(um)
+    L = math.hypot(t.x, t.y) or 1.0
+    n = App.Vector(-t.y / L, t.x / L, 0)
+    up = App.Vector(0, 0, z_probe)
+    return (shape.isInside(p + n * PROBE + up, 1e-7, True), shape.isInside(p - n * PROBE + up, 1e-7, True))
+
+
+def _kind(c: tuple[bool, bool]) -> str:
+    return "wall" if c[0] != c[1] else ("both" if c[0] else "free")
+
+
+def grow(shape, names: list[str]) -> list[list[int]]:
+    """点选的边名 → 自动接好的链（每条链是边的下标，首尾相连排好）。
+    只认水平边；从点选的边沿端点往外接同一高度、同一类（一侧有墙 / 两侧都空 / 两侧都实）的水平边，
+    某端点上只有一条可接才接（遇分叉停，Mastercam 的做法）"""
+    import Part
+
+    if not names:
+        raise ChainError("按链铣轮廓：先在视图里点选零件上的边")
+    sel = []
+    for n in names:
+        e = shape.getElement(n) if n.startswith("Edge") else None
+        if not isinstance(e, Part.Edge):
+            raise ChainError(f"按链铣轮廓只能选边：{n} 不是边")
+        if not _flat(e):
+            raise ChainError(f"按链铣轮廓只认水平的边（同一高度）：{n} 不水平")
+        sel.append(int(n[4:]) - 1)
+    edges = shape.Edges
+    kind = {i: _kind(_side_class(shape, edges[i])) for i in sel}
+    zs = {i: round(edges[i].BoundBox.ZMin, 6) for i in sel}
+    cand = [i for i, e in enumerate(edges) if _flat(e) and round(e.BoundBox.ZMin, 6) in set(zs.values())]
+    ends: dict = {}
+    for i in cand:
+        for v in edges[i].Vertexes:
+            ends.setdefault(_key(v.Point), set()).add(i)
+    chosen = set(sel)
+    changed = True
+    while changed:
+        changed = False
+        deg: dict = {}
+        for i in chosen:
+            vs = edges[i].Vertexes
+            if len(vs) == 2 and _key(vs[0].Point) != _key(vs[1].Point):
+                for v in vs:
+                    deg[_key(v.Point)] = deg.get(_key(v.Point), 0) + 1
+        for k, d in deg.items():
+            if d > 2:
+                raise ChainError(f"链有分叉：点 X{k[0]:g} Y{k[1]:g} 上接了 {d} 条选中的边")
+            if d != 1:
+                continue
+            src = next(i for i in chosen if k in {_key(v.Point) for v in edges[i].Vertexes})
+            nxt = [j for j in ends.get(k, ()) if j not in chosen and round(edges[j].BoundBox.ZMin, 6) == zs[src]]
+            nxt = [j for j in nxt if _kind(_side_class(shape, edges[j])) == kind[src]]
+            if len(nxt) == 1:
+                j = nxt[0]
+                chosen.add(j)
+                kind[j], zs[j] = kind[src], zs[src]
+                changed = True
+                break
+    groups = Part.sortEdges([edges[i] for i in chosen])
+    out = []
+    for g in groups:                              # sortEdges 给的是新边对象：按中点、长度找回下标
+        def find(e):
+            m = e.valueAt(0.5 * sum(e.ParameterRange))
+            return next(i for i in chosen if abs(edges[i].Length - e.Length) < 1e-6
+                        and edges[i].distToShape(Part.Vertex(m))[0] < 1e-6)
+        out.append([find(e) for e in g])
+    first = sel[0]
+    out.sort(key=lambda g: 0 if first in g else 1)
+    return out
+
+
+def _wire(shape, chain: list[int]):
+    import Part
+
+    return Part.Wire(Part.sortEdges([shape.Edges[i] for i in chain])[0])
+
+
+def _ref(shape, chain: list[int], first: int | None):
+    """判左右用的边：链里有第一条点选的边就用它（沿它自己的方向），否则链的第一条边 → (中点, 左法向)"""
+    import FreeCAD as App
+
+    e = shape.Edges[first if first in chain else chain[0]]
+    u0, u1 = e.ParameterRange
+    um = 0.5 * (u0 + u1)
+    p, t = e.valueAt(um), e.tangentAt(um)
+    L = math.hypot(t.x, t.y) or 1.0
+    return e, p, App.Vector(-t.y / L, t.x / L, 0)
+
+
+def _pts(w, sag: float) -> list[tuple]:
+    return [(p.x, p.y) for p in w.discretize(Deflection=sag)]
+
+
+def _material_right(path: list[tuple], chain_w) -> bool:
+    """料（链）在走刀方向右边？取路径中间一段，看链上最近点在它哪一边"""
+    import FreeCAD as App
+    import Part
+
+    i = max(0, len(path) // 2 - 1)
+    (x0, y0), (x1, y1) = path[i], path[i + 1]
+    z = chain_w.BoundBox.ZMin
+    m = App.Vector(0.5 * (x0 + x1), 0.5 * (y0 + y1), z)
+    c = chain_w.distToShape(Part.Vertex(m))[1][0][0]
+    return (x1 - x0) * (c.y - m.y) - (y1 - y0) * (c.x - m.x) < 0
+
+
+def _offset(w, closed: bool, want, r_off: float, p0, n0, z_prog: float):
+    """链在水平面内偏置 r_off，取刀所在那一边的一条（FreeCAD makeOffset2D：封闭链正 = 外、负 = 里）"""
+    import Part
+
+    cands = []
+    for s in (1.0, -1.0):
+        try:
+            o = w.makeOffset2D(s * r_off, 0, False, not closed)
+        except Exception:  # noqa: BLE001, S112 —— 偏置失败 = 这一边刀进不去
+            continue
+        if not o.isNull() and o.Edges:
+            cands.append((s, o))
+    if not cands:
+        raise ChainError(f"刀太大：链（Z{z_prog:.3f}）偏置 {r_off:g} mm 出不来")
+    if want in ("out", "in"):
+        o = next((o for s, o in cands if (s > 0) == (want == "out")), None)
+        if o is None:
+            raise ChainError(f"刀太大：链（Z{z_prog:.3f}）里边容不下 {2 * r_off:g} mm 的刀")
+        return o
+    q = want[1] if isinstance(want, tuple) else (p0 + n0 * r_off if want == "left" else p0 - n0 * r_off)
+    return min(cands, key=lambda so: so[1].distToShape(Part.Vertex(q))[0])[1]
+
+
+def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: float = 0.002) -> list[dict]:
+    """→ paths.chain_contour 要的 [{"pts", "closed", "z"}]（程序坐标；z = 链高度，不含底面余量）。
+    side：auto / left / right / outside / inside / on（ADR-0300 第 3 条）；r_off = 刀具半径 + 侧壁余量"""
+
+    if side not in SIDES:
+        raise ChainError(f"刀在链的哪一侧 {side!r} 不认识：auto / left / right / outside / inside / on")
+    first = int(names[0][4:]) - 1 if names and names[0].startswith("Edge") else None
+    out = []
+    for chain in grow(shape, names):
+        w = _wire(shape, chain)
+        e0, p0, n0 = _ref(shape, chain, first)
+        z = w.BoundBox.ZMin
+        closed = w.isClosed()
+        if side == "on":
+            path = _pts(w, sag)
+        else:
+            if side in ("outside", "inside") and not closed:
+                raise ChainError("外边 / 里边只对封闭的链；开放的链选左边 / 右边")
+            if side in ("left", "right"):
+                want = side
+            elif side == "outside":
+                want = "out"
+            elif side == "inside":
+                want = "in"
+            else:                                    # auto：料在哪边，刀走另一边
+                lft, rgt = _side_class(shape, e0)
+                if lft == rgt:
+                    raise ChainError("按链铣轮廓：链上方两边都{}，判断不了刀走哪一边——在“链”页把“刀在哪一侧”改成左边 / 右边".format(
+                        "是零件" if lft else "空着"))
+                want = ("pt", p0 + n0 * r_off if rgt else p0 - n0 * r_off)    # 刀在空的那一边
+            o = _offset(w, closed, want, r_off, p0, n0, z - top)
+            path = _pts(o, sag)
+            if not _material_right(path, w):        # 顺铣：料在走刀方向右边
+                path = path[::-1]
+        out.append({"pts": path, "closed": closed, "z": z - top})
+    return out
+
+
+def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
+    """spec：type = chain，edges（点选的边名）、tool、feed_mm_min、plunge_mm_min、step_down_mm、chain_side、allow_side、allow_floor"""
+    from analysis.cam import paths as P
+
+    t = spec["tool"]
+    side = spec.get("chain_side") or "auto"
+    r_off = 0.0 if side == "on" else float(t["diameter_mm"]) / 2 + float(spec.get("allow_side") or 0.0)
+    cs = curves(shape, list(spec.get("edges") or []), side, r_off, top)
+    fl = float(spec.get("allow_floor") or 0.0)
+    for c in cs:
+        c["z"] += fl
+    note = "按链铣轮廓：{} 条链，刀在{}".format(len(cs), {"auto": "空的一边", "left": "左边", "right": "右边", "outside": "外边",
+                                                    "inside": "里边", "on": "链上"}[side])
+    return P.chain_contour(cs, float(stock_top), float(spec.get("step_down_mm") or 5.0), spec["feed_mm_min"],
+                           spec.get("plunge_mm_min", spec["feed_mm_min"]), note=note)

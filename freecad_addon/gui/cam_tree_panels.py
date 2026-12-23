@@ -27,7 +27,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",),
               "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",),      # 点钻、铰孔、精镗孔（ADR-0288）
               "back_bore": ("bore",),                                                   # 背镗（ADR-0293）
-              "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",)}   # 攻丝、铣内 / 外螺纹（ADR-0294）
+              "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",),
+              "chain": ("flat_endmill", "bull_endmill")}                               # 按链铣轮廓（ADR-0300）   # 攻丝、铣内 / 外螺纹（ADR-0294）
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -761,7 +762,7 @@ SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣
 PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
-RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"))                    # 三维开粗下刀方式（ADR-0273）
+RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))                    # 三维开粗下刀方式（ADR-0273）
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))   # 2.5 轴下刀方式（ADR-0274）
 LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
 BORE_RETRACTS = (("orient", "主轴定向、刀尖偏移后快退（G76）"), ("stop", "主轴停后快退（G86）"), ("feed", "进给退出（G85）"))   # 精镗退刀（ADR-0288）
@@ -845,7 +846,7 @@ class OpPanel:
         if op.OpKind != "thread":
             cf.addRow(feed_label, self.feed)
         self.ap = spin(op.Ap, 0, 100, 3)
-        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave"):
+        if op.OpKind in ("rough", "bore", "pocket", "profile", "engrave", "chain"):
             cf.addRow(T("切深 ap mm") if turn else T("每层切深 mm"), self.ap)
         self.stepover = spin(op.StepOver, 0, 1, 3)
         if op.OpKind == "pocket":
@@ -900,6 +901,8 @@ class OpPanel:
             self._engrave_tab(spin)
         if op.OpKind == "probe":                           # 测头测量（ADR-0245）
             self._probe_tab(spin)
+        if op.OpKind == "chain":                           # 按链铣轮廓（ADR-0300）
+            self._chain_tab()
         if op.OpKind in ("surface5", "curve5"):           # 五轴刀轴控制（ADR-0188、ADR-0244）
             self._axis_tab(spin)
         if op.OpKind == "impeller5":                      # 叶轮流道（ADR-0261）
@@ -956,6 +959,8 @@ class OpPanel:
         subs = [s for (_o, ss) in op.Geometry for s in ss] if op.Geometry else []
         if op.OpKind == "engrave":
             return T("沿这些边刻：{}").format(", ".join(subs)) if subs else T("没有点选边：只刻“刻字”页里的文字")
+        if op.OpKind == "chain":
+            return T("沿这些边接成的链铣：{}").format(", ".join(subs)) if subs else T("没有点选边：先在视图里点选零件上的边，再点“用视图里选中的面”")
         if op.OpKind == "probe":
             return T("测这些面：{}").format(", ".join(subs)) if subs else T("没有点选面：先在视图里点选要测的面，再点“用视图里选中的面”")
         return T("选中的面：{}").format(", ".join(subs)) if subs else T("没有点选：自动找（型腔底面 / 直径相同的孔）")
@@ -1036,6 +1041,22 @@ class OpPanel:
         f.addRow(T("文字转角 °"), self.eng_angle)
         f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
         self.tabs.addTab(w, T("刻字"))
+
+    CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
+                   ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
+
+    def _chain_tab(self):
+        from PySide import QtWidgets
+
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.chain_side = QtWidgets.QComboBox()
+        for k, txt in self.CHAIN_SIDES:
+            self.chain_side.addItem(T(txt), k)
+        self.chain_side.setCurrentIndex(max(self.chain_side.findData((getattr(self.op, "ChainSide", "") or "auto").strip()), 0))
+        f.addRow(T("刀在链的哪一侧"), self.chain_side)
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
+        self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
         e = {"mode": self.eng_mode.currentData(), "depth": self.eng_depth.value(), "size": self.eng_size.value(),
@@ -1382,26 +1403,7 @@ class OpPanel:
 
         self.lk_entry = combo(LINK_ENTRIES, getattr(op, "LinkEntry", "plunge"))
         f.addRow(T("下刀方式"), self.lk_entry)
-        d_op = 0.0                                # 预钻孔钻头（ADR-0297）：刀具库里不大于本工序铣刀的钻头
-        try:
-            d_op = float(next(x for x in self.lib["tools"] if x["id"] == op.ToolId)["diameter_mm"])
-        except (StopIteration, KeyError, TypeError, ValueError):
-            pass
-        self.lk_drill = QtWidgets.QComboBox()
-        self.lk_drill.addItem(T("（没选）"), "")
-        for x in self.lib["tools"]:
-            if x.get("kind") == "drill" and (not d_op or float(x["diameter_mm"]) <= d_op + 1e-9):
-                self.lk_drill.addItem("{}  Ø{:g}".format(x["id"], float(x["diameter_mm"])), x["id"])
-        self.lk_drill.setCurrentIndex(max(self.lk_drill.findData((getattr(op, "LinkPredrillTool", "") or "").strip()), 0))
-        f.addRow(T("预钻孔钻头（不大于铣刀）"), self.lk_drill)
-        self.lk_dn = QtWidgets.QSpinBox()
-        self.lk_dn.setRange(0, 9999)
-        self.lk_dn.setValue(int(getattr(op, "LinkPredrillNumber", 0) or 0))
-        f.addRow(T("预钻孔刀号 T（0 = 自动）"), self.lk_dn)
-        self.lk_dx = spin(float(getattr(op, "LinkPredrillExtra", 0.0) or 0.0), 0, 100, 3)
-        f.addRow(T("预钻孔加深 mm（0 = 钻尖到下刀深度）"), self.lk_dx)
-        self.lk_dq = spin(float(getattr(op, "LinkPredrillPeck", 0.0) or 0.0), 0, 100, 3)
-        f.addRow(T("预钻孔啄钻每次进刀 mm（0 = 一次钻到底）"), self.lk_dq)
+        self._predrill_rows(f, spin)
         self.lk_ang = spin(float(getattr(op, "LinkRampAngle", 2.0)), 0.1, 89, 2)
         f.addRow(T("螺旋 / 斜线角 °"), self.lk_ang)
         self.lk_dia = spin(float(getattr(op, "LinkHelixDia", 0.0) or 0.0), 0, 500, 3)
@@ -1530,9 +1532,38 @@ class OpPanel:
         return {"BoreRetract": self.br_ret.currentData() or "orient", "BoreShift": self.br_shift.value(),
                 "BoreDwell": self.br_dwell.value() if (self.br_ret.currentData() or "orient") == "feed" else 0.0}
 
+    def _predrill_rows(self, f, spin):
+        """预钻孔的钻头、刀号、加深、啄钻控件（ADR-0297；三维开粗 ADR-0298 共用）"""
+        from PySide import QtWidgets
+
+        op = self.op
+        d_op = 0.0                                # 预钻孔钻头（ADR-0297）：刀具库里不大于本工序铣刀的钻头
+        try:
+            d_op = float(next(x for x in self.lib["tools"] if x["id"] == op.ToolId)["diameter_mm"])
+        except (StopIteration, KeyError, TypeError, ValueError):
+            pass
+        self.lk_drill = QtWidgets.QComboBox()
+        self.lk_drill.addItem(T("（没选）"), "")
+        for x in self.lib["tools"]:
+            if x.get("kind") == "drill" and (not d_op or float(x["diameter_mm"]) <= d_op + 1e-9):
+                self.lk_drill.addItem("{}  Ø{:g}".format(x["id"], float(x["diameter_mm"])), x["id"])
+        self.lk_drill.setCurrentIndex(max(self.lk_drill.findData((getattr(op, "LinkPredrillTool", "") or "").strip()), 0))
+        f.addRow(T("预钻孔钻头（不大于铣刀）"), self.lk_drill)
+        self.lk_dn = QtWidgets.QSpinBox()
+        self.lk_dn.setRange(0, 9999)
+        self.lk_dn.setValue(int(getattr(op, "LinkPredrillNumber", 0) or 0))
+        f.addRow(T("预钻孔刀号 T（0 = 自动）"), self.lk_dn)
+        self.lk_dx = spin(float(getattr(op, "LinkPredrillExtra", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("预钻孔加深 mm（0 = 钻尖到下刀深度）"), self.lk_dx)
+        self.lk_dq = spin(float(getattr(op, "LinkPredrillPeck", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("预钻孔啄钻每次进刀 mm（0 = 一次钻到底）"), self.lk_dq)
+
+    def predrill_settings(self) -> dict:
+        return {"LinkPredrillTool": self.lk_drill.currentData() or "", "LinkPredrillNumber": self.lk_dn.value(),
+                "LinkPredrillExtra": self.lk_dx.value(), "LinkPredrillPeck": self.lk_dq.value()}
+
     def link_settings(self) -> dict:
-        return {"LinkEntry": self.lk_entry.currentData() or "plunge", "LinkPredrillTool": self.lk_drill.currentData() or "",
-                "LinkPredrillNumber": self.lk_dn.value(), "LinkPredrillExtra": self.lk_dx.value(), "LinkPredrillPeck": self.lk_dq.value(),
+        return {"LinkEntry": self.lk_entry.currentData() or "plunge", **self.predrill_settings(),
                 "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
@@ -1559,6 +1590,7 @@ class OpPanel:
         f.addRow(T("排序"), self.rg_order)
         self.rg_ramp = combo(RAMP_TYPES, getattr(op, "RampType", "helix"))
         f.addRow(T("下刀方式"), self.rg_ramp)
+        self._predrill_rows(f, spin)
         self.rg_ang = spin(float(getattr(op, "RampAngle", 2.0)), 0.1, 89, 2)
         f.addRow(T("螺旋角 °"), self.rg_ang)
         self.rg_dia = spin(float(getattr(op, "RampDia", 0.0) or 0.0), 0, 500, 3)
@@ -1583,6 +1615,8 @@ class OpPanel:
             helix = (self.rg_ramp.currentData() or "helix") == "helix"
             for wdg in (self.rg_ang, self.rg_dia):
                 wdg.setEnabled(helix)
+            for wdg in (self.lk_drill, self.lk_dn, self.lk_dx, self.lk_dq):
+                wdg.setEnabled((self.rg_ramp.currentData() or "helix") == "predrill")
             for wdg in (self.rg_fo_ang, self.rg_fo_dist, self.rg_fo_pct):
                 wdg.setEnabled(self.rg_fo.isChecked())
 
@@ -1595,7 +1629,8 @@ class OpPanel:
         return {"RoughOrder": self.rg_order.currentData() or "depth", "RampType": self.rg_ramp.currentData() or "helix",
                 "RampAngle": self.rg_ang.value(), "RampDia": self.rg_dia.value(), "RampClear": self.rg_clear.value(),
                 "StayDown": self.rg_stay.value(), "LiftHeight": self.rg_lift.value(), "FeedOpt": self.rg_fo.isChecked(),
-                "FeedOptAngle": self.rg_fo_ang.value(), "FeedOptDist": self.rg_fo_dist.value(), "FeedOptPct": self.rg_fo_pct.value()}
+                "FeedOptAngle": self.rg_fo_ang.value(), "FeedOptDist": self.rg_fo_dist.value(), "FeedOptPct": self.rg_fo_pct.value(),
+                **self.predrill_settings()}
 
     def _rest_tab(self, spin):
         from PySide import QtWidgets
@@ -1827,7 +1862,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.ROUGH3D_KINDS:
             a = self.rough_settings()
-            if not hasattr(op, "RoughOrder"):             # 旧文档：补上新属性（ADR-0273）
+            if not hasattr(op, "LinkPredrillPeck"):       # 旧文档：补上新属性（ADR-0273、0298）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
@@ -1867,6 +1902,10 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in p.items():
                 setattr(op, k, v)
+        if op.OpKind == "chain":
+            if not hasattr(op, "ChainSide"):
+                op.Proxy.setup(op)
+            op.ChainSide = self.chain_side.currentData()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
@@ -2250,6 +2289,14 @@ class AddOpCommand:
                                                   T("先在视图里点选要测的面：一个孔 / 外圆的圆柱面、槽 / 凸台的两侧面或一个平面"))
                 return
             kw = {"edges": faces}
+        if self.kind == "chain":                      # 按链铣轮廓（ADR-0300）：先点选边
+            job = CO.job_of(s)
+            edges = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                     for n in x.SubElementNames if n.startswith("Edge")]
+            if not edges:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的边（选一条就会沿相连的边自动接成链）"))
+                return
+            kw = {"edges": edges}
         try:
             op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001

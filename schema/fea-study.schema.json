@@ -495,6 +495,9 @@
           },
           {
             "$ref": "#/$defs/transient"
+          },
+          {
+            "$ref": "#/$defs/response_spectrum"
           }
         ]
       }
@@ -679,7 +682,7 @@
     "probes": {
       "type": "array",
       "maxItems": 50,
-      "description": "结果探针：point_mm 在这些点（取最近的节点）报应力张量、Von Mises、位移；section 报过这组面的合力与对面形心的合力矩（截面合力，ADR-0281）；用于和标准题、试验点对照",
+      "description": "结果探针：point_mm 在这些点（取最近的节点）报应力张量、Von Mises、位移；section 报过这组面的合力与对面形心的合力矩（截面合力，ADR-0281）；用于和标准题、试验点对照；linearize 沿壁厚把应力分成薄膜、弯曲、峰值（应力线性化，ADR-0299），只用于静力",
       "items": {
         "type": "object",
         "properties": {
@@ -691,6 +694,80 @@
           },
           "section": {
             "$ref": "#/$defs/side"
+          },
+          "linearize": {
+            "type": "object",
+            "description": "应力线性化的线：给一个面上的点（程序沿内法向找对面），或直接给两个端点",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "face": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "起点所在的面"
+              },
+              "point_mm": {
+                "$ref": "#/$defs/vec3"
+              },
+              "from_mm": {
+                "$ref": "#/$defs/vec3"
+              },
+              "to_mm": {
+                "$ref": "#/$defs/vec3"
+              },
+              "axis": {
+                "$ref": "#/$defs/vec3",
+                "description": "轴向（回转体的轴线方向），用来分出环向与轴向；不写时，起点在圆柱面上取它的轴线"
+              },
+              "bending": {
+                "enum": [
+                  "all",
+                  "in_plane"
+                ],
+                "default": "all",
+                "description": "all = 全部分量都求弯曲（ANSYS 的缺省）；in_plane = 只对平行于壁面的正应力求弯曲"
+              },
+              "category": {
+                "enum": [
+                  "general",
+                  "local",
+                  "secondary"
+                ],
+                "description": "这条线的应力分类，由人选：general = 一次总体薄膜（Pm ≤ S、Pm + Pb ≤ 1.5S）；local = 一次局部薄膜（PL ≤ 1.5S、PL + Pb ≤ 1.5S）；secondary = 含二次应力（P + Q ≤ 3S）。不写则不判"
+              },
+              "allowable_mpa": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "许用应力强度 S，由人按所用规范给；不写则不判"
+              }
+            },
+            "required": [
+              "body"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "face",
+                  "point_mm"
+                ],
+                "properties": {
+                  "from_mm": false,
+                  "to_mm": false
+                }
+              },
+              {
+                "required": [
+                  "from_mm",
+                  "to_mm"
+                ],
+                "properties": {
+                  "face": false,
+                  "point_mm": false
+                }
+              }
+            ]
           }
         },
         "required": [
@@ -702,20 +779,27 @@
             "required": [
               "point_mm"
             ],
-            "not": {
-              "required": [
-                "section"
-              ]
+            "properties": {
+              "section": false,
+              "linearize": false
             }
           },
           {
             "required": [
               "section"
             ],
-            "not": {
-              "required": [
-                "point_mm"
-              ]
+            "properties": {
+              "point_mm": false,
+              "linearize": false
+            }
+          },
+          {
+            "required": [
+              "linearize"
+            ],
+            "properties": {
+              "point_mm": false,
+              "section": false
             }
           }
         ]
@@ -1369,7 +1453,7 @@
         "prestress": {
           "type": "boolean",
           "default": false,
-          "description": "预应力模态（ADR-0093 F5）：先按算例的载荷做静力，再计入应力刚度求固有频率"
+          "description": "预应力模态（ADR-0093 F5）：先按算例的载荷做静力，再计入应力刚度求固有频率。勾了才许带接触、螺栓预紧：接触按静力结束时的状态冻结（ADR-0299）"
         }
       },
       "required": [
@@ -2114,15 +2198,122 @@
       ],
       "additionalProperties": false
     },
+    "response_spectrum": {
+      "type": "object",
+      "description": "响应谱（ADR-0299）：支承统一按给定的加速度谱运动，求各阶最大响应再合并；算例里的载荷不参与这一步。谱没有缺省值，由人给",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "response_spectrum"
+        },
+        "spectrum": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 500,
+          "description": "加速度谱（绝对加速度），频率递增；两点之间按对数—对数线性插值，范围之外不外推",
+          "items": {
+            "type": "object",
+            "properties": {
+              "frequency_hz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "accel_m_s2": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "frequency_hz",
+              "accel_m_s2"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "damping_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "description": "这条谱所对应的阻尼比（ζ，0–1 的小数），也用于各阶之间的相关系数。必填"
+        },
+        "directions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "激励方向，一到三个，两两垂直；各方向分别算，再按平方和开方合并",
+          "items": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "$ref": "#/$defs/vec3"
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 1,
+                "description": "谱的倍数（例如竖向取水平的 0.65 倍，由人给）"
+              }
+            },
+            "required": [
+              "direction"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "mode_combination": {
+          "enum": [
+            "cqc",
+            "srss"
+          ],
+          "default": "cqc",
+          "description": "各阶合并：cqc = 完全二次组合（Der Kiureghian 相关系数）；srss = 平方和开方"
+        },
+        "missing_mass": {
+          "type": "boolean",
+          "default": true,
+          "description": "没取到的高阶模态按刚体加速度补一个静力项"
+        },
+        "zpa_m_s2": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "补缺失质量用的刚体加速度（零周期加速度）；不写时取谱的高频端，高频端没走平则判 unknown"
+        },
+        "n_modes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 30,
+          "description": "模态叠加用的阶数"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "spectrum",
+        "damping_ratio",
+        "directions"
+      ],
+      "additionalProperties": false
+    },
     "transient": {
       "type": "object",
-      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数；模态叠加，初始静止",
+      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
         },
         "type": {
           "const": "transient"
+        },
+        "method": {
+          "enum": [
+            "modal",
+            "direct"
+          ],
+          "default": "modal",
+          "description": "modal = 模态叠加（缺省）；direct = 完全法"
         },
         "end_time_s": {
           "type": "number",
@@ -2131,7 +2322,7 @@
         "time_step_s": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "输出时间间隔（积分按载荷分段线性精确积分，与它无关）"
+          "description": "输出时间间隔。模态叠加按载荷分段线性精确积分，与它无关；完全法的积分步长另由 max_increment_s 控制"
         },
         "amplitude": {
           "type": "array",
@@ -2160,7 +2351,7 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 0.5,
-          "description": "各阶模态的阻尼比（ζ，0–1 的小数）。必填：阻尼没有可靠的缺省值，由用户按试验或手册给出"
+          "description": "各阶模态的阻尼比（ζ，0–1 的小数）。必填：阻尼没有可靠的缺省值，由用户按试验或手册给出。只用于模态叠加；完全法用 rayleigh"
         },
         "n_modes": {
           "type": "integer",
@@ -2168,6 +2359,46 @@
           "maximum": 200,
           "default": 30,
           "description": "模态叠加用的阶数"
+        },
+        "max_increment_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "完全法的积分步长上限（步长自动，不超过它）。必填：由关心的最短周期定，一般取其 1/20"
+        },
+        "increment_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "完全法：步长上限减半再算一遍，位移、应力峰值差超过 5 % 判 unknown；不做这一遍也判 unknown"
+        },
+        "large_deformation": {
+          "type": "boolean",
+          "default": false,
+          "description": "完全法：计入大变形"
+        },
+        "rayleigh": {
+          "type": "object",
+          "description": "完全法的瑞利阻尼 C = αM + βK：在 f1、f2 两个频率上阻尼比等于 damping_ratio，由程序换算 α、β；不写 = 无阻尼（报告写明）",
+          "properties": {
+            "damping_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 0.5
+            },
+            "f1_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "f2_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "damping_ratio",
+            "f1_hz",
+            "f2_hz"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -2175,10 +2406,39 @@
         "type",
         "end_time_s",
         "time_step_s",
-        "amplitude",
-        "damping_ratio"
+        "amplitude"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "method": {
+            "const": "direct"
+          }
+        },
+        "required": [
+          "method"
+        ]
+      },
+      "then": {
+        "required": [
+          "max_increment_s"
+        ],
+        "properties": {
+          "damping_ratio": false,
+          "n_modes": false
+        }
+      },
+      "else": {
+        "required": [
+          "damping_ratio"
+        ],
+        "properties": {
+          "max_increment_s": false,
+          "increment_check": false,
+          "large_deformation": false,
+          "rayleigh": false
+        }
+      }
     },
     "mass": {
       "type": "object",
