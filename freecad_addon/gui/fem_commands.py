@@ -397,7 +397,7 @@ class FemSetupCommand:
 class FemCurvesCommand:
     def GetResources(self):
         return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
-                "ToolTip": T("谐响应的位移、应力幅值—频率，瞬态测点的位移—时间（这些结果是曲线，不进 FEM 的后处理）")}
+                "ToolTip": T("谐响应的位移、应力幅值—频率，瞬态的位移、应力—时间，响应谱各阶加速度，应力线性化沿壁厚的分布（这些结果是曲线，不进 FEM 的后处理）")}
 
     def IsActive(self):
         an = _analysis()
@@ -416,7 +416,7 @@ class FemCurvesCommand:
             return
         items = fem_curves.charts(json.loads(rp.read_text(encoding="utf-8")))
         if not items:
-            _say("结果曲线", "这次的结果没有曲线：谐响应、瞬态（加了测点）才有。静力、模态结果在 FEM 的后处理里看")
+            _say("结果曲线", "这次的结果没有曲线：谐响应、响应谱、瞬态（完全法，或加了测点的模态叠加）、应力线性化才有。静力、模态结果在 FEM 的后处理里看")
             return
         png = fem_curves.draw(items, Path(an.FapWorkDir) / "curves.png")
         show_png(png, T("结果曲线"), _mw())

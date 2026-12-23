@@ -29,6 +29,23 @@ def charts(result: dict) -> list[dict]:
                 out.append({"step": sid, "title": T(f"分析步 {sid}：最大 von Mises 应力幅值—频率"), "x_label": T("频率 Hz"),
                             "y_label": T("应力幅值 MPa"), "x": f, "y": st["vm_amp_max_mpa"], "log_y": True,
                             "mark": (sp.get("frequency_hz"), sp.get("vm_amp_max_mpa")) if sp else None})
+        if st.get("type") == "response_spectrum" and st.get("modes"):
+            out.append({"step": sid, "title": T(f"分析步 {sid}：各阶固有频率处的谱加速度"), "x_label": T("频率 Hz"), "y_label": T("加速度 m/s²"),
+                        "x": [m["hz"] for m in st["modes"]], "y": [m["accel_m_s2"] for m in st["modes"]], "log_y": False, "mark": None, "points": True})
+        for ln in st.get("linearized") or []:                     # 应力线性化（细则-F13 PR ⑥）：Tresca 当量由分量现算不出，画环向（或切向）分布与线性化直线
+            if ln.get("curve"):
+                k = "hoop" if "hoop" in ln["curve"] else "tangent1"
+                x, m, b = ln["curve"]["distance_mm"], ln["membrane"][k], ln["bending_start"][k]
+                out.append({"step": sid, "title": T(f"分析步 {sid}：应力线性化 {ln['id']}，" + ("环向应力" if k == "hoop" else "切向应力") + "沿壁厚"),
+                            "x_label": T("离起点 mm"), "y_label": T("应力 MPa"), "x": x, "y": ln["curve"][k],
+                            "y2": [m + b * (1 - 2 * v / x[-1]) for v in x], "labels": (T("有限元"), T("薄膜 + 弯曲")), "log_y": False, "mark": None})
+        if st.get("type") == "transient" and st.get("method") == "direct" and st.get("times_s"):
+            for key, name, unit in (("u_max_curve_mm", "全模型最大位移", "位移 mm"), ("vm_max_curve_mpa", "全模型最大 von Mises 应力", "应力 MPa")):
+                out.append({"step": sid, "title": T(f"分析步 {sid}：{name}—时间"), "x_label": T("时间 s"), "y_label": T(unit),
+                            "x": st["times_s"], "y": st[key], "log_y": False, "mark": None})
+            for c in st.get("contact_forces") or []:
+                out.append({"step": sid, "title": T(f"分析步 {sid}：接触 {c['id']} 的法向合力—时间"), "x_label": T("时间 s"), "y_label": T("力 N"),
+                            "x": st["times_s"], "y": [float("nan") if v is None else v for v in c["normal_force_n"]], "log_y": False, "mark": None})
         if st.get("type") == "transient" and st.get("times_s"):
             for p in st.get("probes") or []:
                 u = p.get("u_mm") or []
@@ -134,7 +151,7 @@ def draw(items: list[dict], png: str | Path) -> Path:
     n = max(len(items), 1)
     fig, axes = plt.subplots(n, 1, figsize=(8, 3.2 * n), squeeze=False)
     for ax, c in zip(axes[:, 0], items, strict=False):
-        ax.plot(c["x"], c["y"], color="#2f43c9", lw=1.6, label=(c.get("labels") or (None,))[0])
+        ax.plot(c["x"], c["y"], "o" if c.get("points") else "-", color="#2f43c9", lw=1.6, label=(c.get("labels") or (None,))[0])
         if c.get("y2") is not None:
             ax.plot(c["x"], c["y2"], color="#d24a2c", lw=1.6, label=c["labels"][1])
             ax.legend(loc="best", frameon=False)
