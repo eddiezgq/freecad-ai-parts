@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/catalog-index.schema.json",
+  "title": "厂商目录系列总表（catalog-index/1）",
+  "description": "一本厂商目录里有哪些系列、在第几页、是什么元件（ADR-0218 第 2 层“目录索引”，ADR-0260 S7）。只作索引：不登记尺寸表、图片、目录文案，不作零件数据用；能不能用一律等录入元件库、对照原页核过再由校验代码判。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "vendor",
+    "document",
+    "index_pages",
+    "scope",
+    "review",
+    "entries"
+  ],
+  "properties": {
+    "format": {
+      "const": "catalog-index/1"
+    },
+    "vendor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "data/sources.yaml 里登记的来源 id（terms_checked 为 true 才能用，程序查）"
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1,
+      "description": "data/sources.yaml 该来源下的文件 id"
+    },
+    "index_pages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "照哪几页图示索引录的"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "录了哪些组、哪些没录"
+    },
+    "review": {
+      "type": "string",
+      "minLength": 1,
+      "description": "谁照原页图像录、谁复核、日期"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "series",
+        "pages",
+        "index_page",
+        "element_kind",
+        "name_zh"
+      ],
+      "description": "索引里的一格；同一系列号可以占几格（几种型式），各记一条。库里录了没有不写在这里，由程序按元件库现算，免得过时。",
+      "properties": {
+        "series": {
+          "type": "string",
+          "pattern": "^[0-9]{5}(-[0-9]{2})?$",
+          "description": "系列号，原样"
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "目录页码（可多页）"
+        },
+        "index_page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "这一格在索引的第几页"
+        },
+        "element_kind": {
+          "enum": [
+            "base_plate",
+            "base_angle",
+            "base_cube",
+            "support_block",
+            "spacer",
+            "adjustable_support",
+            "rest_pad",
+            "locating_pin_round",
+            "locating_pin_diamond",
+            "locating_plate",
+            "v_block",
+            "stop",
+            "clamp_strap",
+            "side_clamp",
+            "toggle_clamp",
+            "connection_plate",
+            "hydraulic_swing_clamp",
+            "hydraulic_block_cylinder",
+            "pneumatic_swing_clamp",
+            "pneumatic_cylinder",
+            "hydraulic_work_support",
+            "t_slot_plate",
+            "tombstone",
+            "rail",
+            "zero_point_pallet",
+            "angle_support",
+            "riser_5axis",
+            "locating_disc",
+            "locating_key",
+            "mandrel",
+            "center",
+            "locating_bush",
+            "drill_bushing_press_fit",
+            "drill_bushing_renewable",
+            "drill_bushing_slip",
+            "bushing_liner",
+            "jig_plate",
+            "boring_support",
+            "t_slot_bolt",
+            "t_slot_nut",
+            "socket_screw",
+            "washer",
+            "locating_screw",
+            "pull_stud",
+            "hook_clamp",
+            "eccentric_clamp",
+            "wedge_clamp",
+            "clamping_screw",
+            "low_profile_clamp",
+            "vise",
+            "zero_point_chuck",
+            "indexing_unit",
+            "multi_clamp_block",
+            "adapter",
+            "adjusting_element",
+            "other"
+          ],
+          "description": "元件种类，用 fixture_element 的 element_kind 词表；对不上的写 other。只是按名称归的类，录入时以原页为准"
+        },
+        "name_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "中文说明，自己写的，不抄目录文案"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checked_page",
+        "mounting",
+        "labelled",
+        "missing"
+      ],
+      "description": "翻到原页看过的系列才有：装不装得到孔系底板、拼装搜索要的参数标全没有。没翻过的不写（不等于标全了）。",
+      "properties": {
+        "checked_page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mounting": {
+          "enum": [
+            "thread_hole",
+            "t_slot",
+            "needs_adapter",
+            "press_fit",
+            "on_other_element",
+            "unknown"
+          ],
+          "description": "怎么装：拧进螺纹孔 / T 形槽 / 要转接 / 压入 / 装在别的元件上 / 原页没写清"
+        },
+        "labelled": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/param"
+          },
+          "description": "原页图或表里标了的参数"
+        },
+        "missing": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/param"
+          },
+          "description": "拼装搜索要、原页没标的参数"
+        },
+        "note_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "param": {
+      "enum": [
+        "envelope",
+        "press_face_height",
+        "press_face_width",
+        "stroke",
+        "release_position",
+        "clamping_force",
+        "tightening_torque",
+        "height_range",
+        "load_capacity",
+        "thread_size",
+        "mounting_hole"
+      ],
+      "description": "外形尺寸、推压面高度范围、推压面宽、行程、松开位置、夹紧力、拧紧力矩、可调高度范围、承载、螺纹规格、安装孔"
+    }
+  }
+}
