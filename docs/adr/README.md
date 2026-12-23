@@ -89,3 +89,4 @@
 | 0297 | [0297-cam-predrill-entry.md](0297-cam-predrill-entry.md) | 问渠CAM 2.5 轴预钻孔下刀：下刀点自动钻孔（钻头不大于铣刀、钻尖不过下刀深度），铣刀在孔里直插（对标清单 A14） |
 | 0298 | [0298-cam-rough3d-predrill.md](0298-cam-rough3d-predrill.md) | 问渠CAM 三维开粗预钻孔下刀：每层每个区域的下刀点先钻孔、铣刀在孔里直插，钻孔工序沿用 ADR-0297（对标清单 B1） |
 | 0299 | [0299-fea-dynamics-linearization.md](0299-fea-dynamics-linearization.md) | 有限元加响应谱、完全法瞬态、应力线性化；预应力模态放开接触与螺栓预紧（细则-F13） |
+| 0300 | [0300-cam-chain-contour.md](0300-cam-chain-contour.md) | 问渠CAM 按链铣轮廓：点选一条水平边沿相连的边自动成链（遇分叉停）、开放 / 封闭链、自动判刀在没有墙的一边、顺铣、从毛坯顶面分层切到链高度（对标清单 H3、A3） |

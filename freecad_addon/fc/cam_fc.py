@@ -158,7 +158,7 @@ def _on_hole(face, axes) -> bool:
     return any(all(abs(cx - x) < 1e-3 and abs(cy - y) < 1e-3 for cx, cy in cs) for x, y in axes)
 
 
-OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
+OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave", "spot", "ream", "fine_bore", "back_bore", "thread_ext", "chain")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
                                              # 倒角 FreeCAD Deburr 遇到型腔口的倒角算不出来，改为按倒角面自己算）
 SURF_SAMPLE = 0.05       # 曲面刀路的采样间距（mm）：等高线的位置按它取整，0.25 时 20° 斜面上多留 0.09（ADR-0106 Q3c 评估）
 CHAMFER_EXTRA = 0.5      # 倒角刀刀尖比倒角底边再低 0.5 mm，不用刀尖切
@@ -1109,6 +1109,16 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     raise CamFcError(str(e)) from e
                 holes = _info.get("holes", [])           # 预钻孔下刀（ADR-0298）
                 spec, label = spec0, spec0.get("title", "三维残料开粗" if spec0["type"] == "rest3d" else "三维开粗")
+            elif spec0["type"] == "chain":              # 按链铣轮廓（ADR-0300）：从毛坯顶面切到链的高度
+                from . import cam_chain
+
+                if frame or stock_box:
+                    raise CamFcError("{}：倾斜面（3+2）装夹里还不能按链铣轮廓".format(spec0.get("title", "按链铣轮廓")))
+                try:
+                    mv = cam_chain.moves(m.Shape, spec0, float(stock_top), top)
+                except cam_chain.ChainError as e:
+                    raise CamFcError(str(e)) from e
+                spec, label = spec0, spec0.get("title", "按链铣轮廓")
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             elif face_own(spec0):                       # 面铣之字形 / 单向 / 最后一刀精铣：问渠自己算（ADR-0285）

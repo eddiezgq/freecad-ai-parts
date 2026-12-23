@@ -155,7 +155,8 @@ OPERATIONS = ("side", "slot", "face", "general")
 MILL_CUT_KINDS = {"flat_endmill", "ball_endmill", "bull_endmill", "taper_endmill", "barrel_endmill", "face_mill", "chamfer_mill", "thread_mill"}
 OP_NAME = {"side": "侧铣", "slot": "铣槽", "face": "面铣", "general": "通用"}
 _OP_OF_KIND = {"slot": "slot", "face": "face", "pocket": "side", "contour": "side", "adaptive": "side", "rest": "side",
-               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side", "engrave": "side"}
+               "helix": "side", "cbore": "side", "chamfer": "side", "surface": "side", "waterline": "side", "thread_mill": "side", "engrave": "side",
+               "chain": "side"}   # 按链铣轮廓（ADR-0300）
 
 
 def operation_for(kind: str | None) -> str | None:
