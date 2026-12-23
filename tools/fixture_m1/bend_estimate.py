@@ -112,7 +112,7 @@ def estimate(part: str, stepdir: Path) -> dict | None:
         cut = np.ceil(cut * 100) / 100                             # 往上取整到 1%，降完仍不小于要求
         tn = next((float(m[1]) for x in run["items"].values() for _, s in x["findings"] if (m := re.search(r"T ([\d.]+) N·m；", s))), None)
         tail = (f"。夹紧力有富余（示意载荷下 {got[1]} 倍，要 {float(got[2]):.3g} 倍）：拧紧力矩"
-                + (f"从 {tn:g} 降到约 {tn * cut:.0f} N·m" if tn else f"降到现在的 {cut * 100:.0f}%") + f"仍够 {float(got[2]):.3g} 倍，"
+                + (f"从 {tn:g} 降到约 {tn * cut:.0f} N·m " if tn else f"降到现在的 {cut * 100:.0f}%") + f"仍够 {float(got[2]):.3g} 倍，"
                 f"弯曲随着降到约 {r['deflection_mm'] * cut:.2f} mm、{r['stress_mpa'] * cut:.0f} MPa，支承钉受力和压强也降到 {cut * 100:.0f}%")
     return {"span_mm": round(L, 1), "band_mm": round(hi - lo, 1), "loads": len(inside), "force_each_n": round(fm),
             "pads_n": [p["force_n"] for p in pads], "pads_mpa": [p["mpa"] for p in pads], "torque_ratio": None if cut is None else round(float(cut), 3),
