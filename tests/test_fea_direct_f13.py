@@ -1,7 +1,8 @@
 """细则-F13 PR ④（ADR-0299）：完全法瞬态。不联网、不调用 LLM。
 
 参考值与出处：
-- 弹性：同一悬臂、同一载荷的模态叠加（analysis/fea/dynamics.py，另有解析解标准题）。
+- 弹性：同一悬臂、同一载荷的模态叠加（analysis/fea/dynamics.py，另有解析解标准题）；另与欧拉–伯努利悬臂突加端力的级数解比
+  （前 5 阶，端部振型值² = 4/M；Chopra《Dynamics of Structures》第 17 章）。
 - 弹塑性：集中质量 + 双线性拉杆，突加恒力 F；最大位移由能量平衡 F·x = ∫R dx（Biggs《Introduction to Structural Dynamics》第 2 章；
   Newmark 1959）。
 - 弹性细杆撞挡块（一维波动解）：接触力 ρcvA、接触时间 2L/c、冲量 2mv（Johnson《Impact Strength of Materials》第 1 章；Goldsmith《Impact》）。
@@ -56,6 +57,16 @@ def test_rayleigh_and_helpers():
 # ------------------------------------------------------------------ 弹性：对模态叠加
 
 
+def _cantilever_step_peak(L, b, force, zeta, t_end):
+    """方截面悬臂端部突加恒力的端部峰值位移：u = Σ 4F/(M·ω²)·[1 − e^(−ζωt)(cos ω_d t + ζω/ω_d·sin ω_d t)]。"""
+    m, t, u = RHO * b * b * L, np.linspace(0, t_end, 20001), 0.0
+    for bl in (1.87510407, 4.69409113, 7.85475744, 10.99554073, 14.13716839):
+        w = bl ** 2 * math.sqrt(E * b * b / 12 / RHO) / L ** 2
+        wd = w * math.sqrt(1 - zeta * zeta)
+        u = u + 4 * force / (m * w * w) * (1 - np.exp(-zeta * w * t) * (np.cos(wd * t) + zeta * w / wd * np.sin(wd * t)))
+    return float(u.max())
+
+
 def test_cantilever_matches_modal_superposition(tmp_path):
     _need_fea()
     L, b = 200.0, 10.0
@@ -71,6 +82,10 @@ def test_cantilever_matches_modal_superposition(tmp_path):
     record(("完全法瞬态：悬臂突加力的峰值位移", "direct transient: peak displacement of a suddenly loaded cantilever"), d["u_max_mm"], m["u_max_mm"],
            tol=0.03, unit="mm", formula="模态叠加 / modal superposition")
     assert d["u_max_mm"] == pytest.approx(m["u_max_mm"], rel=0.03)
+    ref = _cantilever_step_peak(L, b, 50.0, 0.02, 1.5 * T)                             # 不经过求解器的参考值
+    record(("完全法瞬态：悬臂突加力的峰值位移（级数解）", "direct transient: peak displacement of a suddenly loaded cantilever (series)"), d["u_max_mm"], ref,
+           tol=0.02, unit="mm", formula="Σ 4F/(Mω²)·[1 − e^(−ζωt)(cos ω_d t + …)]")
+    assert d["u_max_mm"] == pytest.approx(ref, rel=0.02)
     assert v["步长"] == "pass" and v["输出间隔"] == "pass" and d["completed"]
     a, c = np.array(d["probes"][0]["u_mm"][2]), np.array(m["probes"][0]["u_mm"][2])
     assert len(a) == len(c) and np.abs(a - c).max() < 0.05 * np.abs(c).max()            # 整条曲线

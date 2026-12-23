@@ -3,7 +3,8 @@
 参考值与出处：
 - 单自由度（弹性地基上的刚块）：相对位移 = Sa/ω²；支承反力 = m·Sa（Chopra《Dynamics of Structures》第 6 章）。
 - 各阶合并的相关系数：Der Kiureghian 1981；U.S. NRC Regulatory Guide 1.92 第 3 版（2012）式 4。
-- 缺失质量：频率很高的件跟着支承一起动，支承反力 = 总质量 × ZPA（同一导则，Kennedy 的缺失质量法）。
+- 缺失质量：频率很高的件跟着支承一起动，支承反力 = 总质量 × ZPA（同一导则，Kennedy 的缺失质量法）；
+  端部位移 = ρaL²/(2E)（等截面杆受自身惯性力拉伸，材料力学）。
 - 冲击：由时程逐个单自由度积分得到谱，再用谱算；对同一冲击的瞬态分析。
 """
 
@@ -105,6 +106,10 @@ def test_missing_mass(tmp_path):
     a, b = r["a"][0]["base_force_n"][0], r["b"][0]["base_force_n"][0]
     record(("响应谱：刚性件的支承反力", "response spectrum: base force of a rigid part"), a, w, tol=0.02, unit="N", formula="M·ZPA")
     assert a == pytest.approx(w, rel=0.02)
+    ref = RHO * 1e4 * 40 ** 2 / (2 * E)                                                # 固定端不能横向收缩，实体解略小
+    record(("响应谱：刚性件的端部位移", "response spectrum: tip displacement of a rigid part"), r["a"][0]["u_max_mm"], ref, tol=0.03, unit="mm",
+           formula="ρaL²/(2E)")
+    assert r["a"][0]["u_max_mm"] == pytest.approx(ref, rel=0.03)
     assert b < 0.5 * w and r["b"][1]["模态够不够"] == "unknown"                          # 不补：明显偏小，判未知
     # 位移、应力 = 同样加速度的静力（重力）
     g = _ok(_go(step, sup, [{"id": "g", "type": "static"}], 5.0, [{"type": "gravity", "body": "b", "acceleration_m_s2": [-1e6, 0, 0]}]))["g"][0]

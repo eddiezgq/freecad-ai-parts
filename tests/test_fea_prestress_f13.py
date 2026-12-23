@@ -3,13 +3,14 @@
 参考值与出处：
 - 旋转悬臂梁（无量纲转速 η = Ω√(ρAL⁴/EI) = 3，轮毂半径 0）：挥舞一阶 4.7973（Wright, Smith, Thresher, Wang 1982, J. Appl. Mech. 49；
   Banerjee 2000, J. Sound Vib. 233(5)）；摆振一阶 = √(4.7973² − η²)（面内振动多一项旋转软化）。
-- 两段杆压紧接触：贴合面不张开、不滑动时就是一根整杆。
+- 两段杆压紧接触：贴合面不张开、不滑动时就是一根整杆；另与 Timoshenko 悬臂梁（剪切、转动惯量、端面跟随压力）的一阶频率比。
 """
 
 from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
 import analysis
@@ -83,6 +84,27 @@ def _halves(tmp_path, b, L, gap=0.0):
     return a, c, w
 
 
+def _timoshenko_hz(b, L, p_n):
+    """方截面 Timoshenko 悬臂梁受端面跟随压力 p_n（始终垂直于端面）的一阶弯曲频率。状态量 [w, θ, Q, M]，逐频率用矩阵指数推到自由端。"""
+    from scipy.linalg import expm
+    from scipy.optimize import brentq
+
+    area, inertia, flex = b * b, b ** 4 / 12, 1 / (5 / 6 * E / 2.6 * b * b)            # k = 5/6，ν = 0.3
+    c = 1 / (1 - flex * p_n)
+    slope = np.array([0, c, flex * c, 0])                                              # w' = θ + V/(kGA)，V = Q + P·w'
+
+    def end(hz):
+        w2 = (2 * math.pi * hz) ** 2
+        a = np.array([slope, [0, 0, 0, 1 / (E * inertia)], [-RHO * area * w2, 0, 0, 0], -(np.array([0, 0, 1, 0]) + p_n * slope)])
+        a[3, 1] -= RHO * inertia * w2
+        t = expm(a * L)[:, 2:]
+        q = t[2] + p_n * t[1]                                                          # 自由端：M = 0，Q = −P·θ（压力跟着端面转）
+        return t[3, 0] * q[1] - t[3, 1] * q[0]
+
+    f0 = 3.516 / (2 * math.pi) * math.sqrt(E * inertia / (RHO * area)) / L ** 2
+    return brentq(end, 0.85 * f0, 1.05 * f0)
+
+
 @pytest.mark.parametrize("mu", [0.0, 0.3])
 def test_pressed_contact_equals_whole_bar(tmp_path, mu):
     _need_fea()
@@ -102,6 +124,10 @@ def test_pressed_contact_equals_whole_bar(tmp_path, mu):
         record(("压紧两段杆的一阶频率", "first frequency of the pressed two-piece bar"), s["freqs"][0]["hz"], whole["freqs"][0]["hz"],
                tol=0.01, unit="Hz", formula="整杆 / whole bar")
         assert s["freqs"][0]["hz"] == pytest.approx(whole["freqs"][0]["hz"], rel=0.01)
+        ref = _timoshenko_hz(b, L, 20 * b * b)                                        # 不经过求解器的参考值
+        record(("压紧两段杆的一阶频率（梁理论）", "first frequency of the pressed two-piece bar (beam theory)"), s["freqs"][0]["hz"], ref,
+               tol=0.01, unit="Hz", formula="Timoshenko 梁 + 端面跟随压力 / Timoshenko beam with follower end pressure")
+        assert s["freqs"][0]["hz"] == pytest.approx(ref, rel=0.01)
     else:                                                                             # 无摩擦：贴合面能横向滑开，频率明显低，且照实给出
         assert s["freqs"][0]["hz"] < 0.5 * whole["freqs"][0]["hz"]
     assert any("冻结" in n for n in s["trust"]["notes"])
