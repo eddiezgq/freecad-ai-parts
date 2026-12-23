@@ -1125,8 +1125,21 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         except geomprep.PrepError as e:
             raise StudyInvalid(str(e)) from None
         validate(study)
-    removed = []
+    removed, sym = [], {}
     prep = study.get("geometry_prep") or {}
+
+    def _prep_dir():
+        import tempfile
+
+        return Path(keep_dir) / "geometry_prep" if keep_dir else tempfile.mkdtemp(prefix="fap-geomprep-")
+    if prep.get("splits"):                             # 细则-F12 PR ⑤：按平面切分（面号以切分后的几何为准）
+        from analysis.fea import geomprep
+
+        try:
+            study, more = geomprep.apply_splits(study, _prep_dir())
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        prep_notes += more
     if prep.get("repair") or prep.get("merge_faces") or prep.get("defeature"):    # 细则-F12 PR ③：修几何、去小特征、合并碎面
         import tempfile
 
@@ -1159,6 +1172,15 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         try:
             study, more = geomprep.midsurface(study, Path(keep_dir) / "geometry_prep" if keep_dir
                                               else tempfile.mkdtemp(prefix="fap-geomprep-"))
+        except geomprep.PrepError as e:
+            raise StudyInvalid(str(e)) from None
+        prep_notes += more
+        validate(study)
+    if prep.get("symmetry_cut"):                       # 细则-F12 PR ⑤：对称切割（只用于静力）
+        from analysis.fea import geomprep
+
+        try:
+            study, more, sym = geomprep.symmetry_cut(study, _prep_dir())
         except geomprep.PrepError as e:
             raise StudyInvalid(str(e)) from None
         prep_notes += more
@@ -1287,6 +1309,17 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         fat = _run_fatigue(study, inner, mats, ccx, steps, auxes, keep_dir)
         verdicts.append(fat["verdict"])
         limits += [x for x in LIMITS_FATIGUE if x not in limits]
+    if sym:                                           # 对称模型的反力写回整件：平行于对称面的分量乘份数，垂直分量为 0
+        geo["symmetry"] = sym
+        for res in steps:
+            for r in res.get("support_reactions") or []:
+                if r.get("type") == "symmetry" or r.get("force_n") is None:
+                    continue
+                f = np.asarray(r["force_n"], float)
+                for pl in sym["planes"]:
+                    nn = np.asarray(pl["normal"], float)
+                    f = f - np.dot(f, nn) * nn
+                r["full_model_force_n"] = [round(float(x) * sym["factor"], 6) + 0.0 for x in f]
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), "geometry": geo,
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
