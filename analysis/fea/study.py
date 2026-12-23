@@ -337,6 +337,17 @@ def _bolt_inner(c: dict, ids: list) -> dict:
             "b_body": ids.index(c["thread"]["body"]), "b_faces": list(c["thread"]["faces"]), "_bolt": bl}
 
 
+def _linear_inner(study: dict, sp: dict, ids: list) -> dict:
+    """应力线性化的线：实体换成下标；没给轴向、起点在圆柱面上时取它的轴线（分环向、轴向用）"""
+    out = {**sp, "body": ids.index(sp["body"])}
+    if sp.get("axis") is None and sp.get("face"):
+        path = study["bodies"][out["body"]]["step_path"]
+        f = next((x for x in geometry.faces(path)[0] if x["id"] == sp["face"]), None) if Path(path).is_file() else None
+        if f and f["kind"] == "cylinder" and f.get("axis"):
+            out["axis"] = f["axis"]
+    return out
+
+
 def _inner(study: dict, mats: dict) -> dict:
     """算例 → 求解器的输入：每个实体各自的支承与载荷、连接（实体用下标）、螺栓预紧"""
     m = study.get("mesh") or {}
@@ -378,7 +389,8 @@ def _inner(study: dict, mats: dict) -> dict:
         inner["time_limit_s"] = study["time_limit_s"]
     if study.get("probes"):                  # 截面合力探针的实体换成下标（细则-F11 决定 3）
         inner["probes"] = [{**pr, "section": {"body": ids.index(pr["section"]["body"]), "faces": list(pr["section"]["faces"])}}
-                           if pr.get("section") else pr for pr in study["probes"]]
+                           if pr.get("section") else {**pr, "linearize": _linear_inner(study, pr["linearize"], ids)} if pr.get("linearize")
+                           else pr for pr in study["probes"]]
     return inner
 
 
@@ -739,6 +751,20 @@ def _concave_edges(inner: dict) -> list[dict]:
     return out
 
 
+def _linear_corners(rows: list, inner: dict) -> None:
+    """线的端点离没倒圆的内角不到两倍单元尺寸：那里理论应力无穷大，判定改成未知（细则-F13 决定 5）"""
+    from analysis.fea import linearize as LN
+
+    ce = _concave_edges(inner)
+    for r in rows:
+        if r.get("error") or not ce:
+            continue
+        near = min(geometry.distance_to_edges(r[k], ce) for k in ("start_mm", "end_mm"))
+        if near < LN.END_CLEAR_H * r["local_h_mm"]:
+            r["unreliable"].append(f"线的端点离没倒圆的内角只有 {near:.3g} mm：那里理论应力无穷大，线性化的弯曲、峰值没有意义")
+            LN.finish(r)
+
+
 def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     """线性屈曲：参考载荷 × 系数 = 屈曲载荷。核查：网格质量；系数 < 1 表示参考载荷下就会失稳（这是结论，不是可信度）"""
     from analysis.fea import solve
@@ -1053,6 +1079,20 @@ def _validate_f11(study: dict) -> None:
     probes = study.get("probes") or []
     if any(p.get("section") for p in probes) and any(s["type"] != "static" for s in study["steps"]):
         raise StudyInvalid("截面合力探针这一版只用于静力分析")
+    lin = [p["linearize"] for p in probes if p.get("linearize")]
+    if lin:                                           # 细则-F13 决定 5
+        if any(s["type"] != "static" for s in study["steps"]):
+            raise StudyInvalid("应力线性化只用于静力分析")
+        kind = {b["id"]: b.get("kind", "solid") for b in study["bodies"]}
+        for sp in lin:
+            if sp["body"] not in kind:
+                raise StudyInvalid(f"应力线性化：没有实体 {sp['body']!r}")
+            if kind[sp["body"]] != "solid":
+                raise StudyInvalid("应力线性化只用于实体（壳、梁的薄膜与弯曲应力直接就有）")
+            if sp.get("axis") is not None and not any(sp["axis"]):
+                raise StudyInvalid("应力线性化的轴向不能是零向量")
+        if (study.get("mesh") or {}).get("element") == "hex":
+            raise StudyInvalid("六面体网格这一版不做应力线性化：请先用四面体（不写 element）")
 
 
 def _not_yet_f5(study: dict) -> None:
@@ -1420,6 +1460,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if extra:
                 tr["items"] += extra
                 tr["verdict"] = trust.verdict(tr["items"])
+            if stats.get("linearized"):
+                _linear_corners(stats["linearized"], inner)
             res = {"id": st["id"], "type": "static", **stats, "trust": tr, "surface": _lists(surface)}
             if st.get("combination"):
                 res["combination"] = st["combination"]

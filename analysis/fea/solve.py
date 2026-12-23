@@ -2536,8 +2536,18 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     if body_f:
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
     prs = setup.get("probes") or []
-    stats["probes"] = _probes([p for p in prs if not p.get("section")], P, disp, stress) + \
+    stats["probes"] = _probes([p for p in prs if p.get("point_mm") is not None], P, disp, stress) + \
         _section_probes([p for p in prs if p.get("section")], Bs, forc, P)
+    lin = [p for p in prs if p.get("linearize")]
+    if lin:                                                # 应力线性化（细则-F13 决定 5）：线画不出来的只标这一条，不拦整个结果
+        from analysis.fea import linearize as LN
+        stats["linearized"] = []
+        for p in lin:
+            try:
+                sp = p["linearize"]
+                stats["linearized"].append({"id": p["id"], **LN.run(sp, Bs[sp["body"]], stress, constrained, sp.get("axis"))})
+            except LN.PathError as e:
+                stats["linearized"].append({"id": p["id"], "error": str(e), "assessment": {"verdict": "unknown", "text": str(e)}})
     stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P, link_f)
     secs = []
     for B in Bs:                                        # ADR-0249 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）

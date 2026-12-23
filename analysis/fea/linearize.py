@@ -104,7 +104,7 @@ def _nearest(T, p):
     from analysis.fea.contact_diag import _closest_on_tri
 
     order = np.argsort(np.linalg.norm(T[:, :3].mean(axis=1) - p, axis=1))[:60]
-    best = min(((float(np.linalg.norm(_closest_on_tri(p, *T[i, :3]) - p)), int(i)) for i in order))
+    best = min((float(np.linalg.norm(_closest_on_tri(p, *T[i, :3]) - p)), int(i)) for i in order)
     i = best[1]
     L = _bary(_closest_on_tri(p, *T[i, :3]), *T[i, :3])
     x, n = _smooth_tri(T[i], L)
@@ -116,13 +116,14 @@ def _ray(T, x0, d, tmin):
     a, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
     h = np.cross(d, e2)
     det = np.einsum("ij,ij->i", e1, h)
-    with np.errstate(divide="ignore", invalid="ignore"):
+    det = np.where(np.abs(det) > 1e-14, det, np.nan)               # 与线平行的三角形：不算相交
+    with np.errstate(invalid="ignore"):
         s = x0 - a
         u = np.einsum("ij,ij->i", s, h) / det
         q = np.cross(s, e1)
         v = q @ d / det
         t = np.einsum("ij,ij->i", e2, q) / det
-    ok = (np.abs(det) > 1e-14) & (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > tmin)
+        ok = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > tmin)
     if not ok.any():
         raise PathError("从这一点沿内法向没有碰到对面")
     i = int(np.flatnonzero(ok)[np.argmin(t[ok])])
@@ -225,7 +226,7 @@ def run(spec, B, stress, constrained, axis=None):
         e3 = a - (a @ d) * d
     e3 /= np.linalg.norm(e3)
     R = np.array([d, np.cross(e3, d), e3])
-    loc = np.array([(lambda S: [S[0, 0], S[1, 1], S[2, 2], S[0, 1], S[1, 2], S[2, 0]])(R @ _tensor(v) @ R.T) for v in s])
+    loc = np.array([(R @ _tensor(v) @ R.T)[(0, 1, 2, 0, 1, 2), (0, 1, 2, 1, 2, 0)] for v in s])
     names = ("radial", "hoop", "axial", "radial_hoop", "hoop_axial", "axial_radial") if known else \
         ("normal", "tangent1", "tangent2", "normal_tangent1", "tangent1_tangent2", "tangent2_normal")
     m, b = split(loc, t, spec.get("bending", "all"))

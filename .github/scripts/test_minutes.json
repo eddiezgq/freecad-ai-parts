@@ -88,6 +88,7 @@
  "tests/test_fea_fix_text.py": 0.7,
  "tests/test_fea_geomcheck_f12.py": 4.1,
  "tests/test_fea_hex_f5.py": 0.8,
+ "tests/test_fea_linearize_f13.py": 0.7,
  "tests/test_fea_links_f4.py": 23.4,
  "tests/test_fea_mesh_f5.py": 0.6,
  "tests/test_fea_moment_load.py": 5.3,
