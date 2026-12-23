@@ -25,6 +25,7 @@ from pathlib import Path
 from analysis.cam import arcfit as _arcfit
 from analysis.cam import fagor, klartext, okuma, postcfg
 from analysis.cam import num as numcnc
+from analysis.cam import paths as _P
 from analysis.cam import post as _post
 from analysis.cam import probe as _PR
 from analysis.cam.post import drill_g as _drill_g
@@ -731,6 +732,21 @@ def _cycle_lines(seg, g71_blocks, nblock):
 
 
 # ---------------------------------------------------------------- 铣
+def _peck_tap_check():
+    """啄式攻丝（ADR-0295）只出手册核对过的写法：FANUC（G84 Q）、西门子（G331 / G332 逐刀），海德汉另写 209；其余拒出"""
+    fam, f = _fmt()["fam"], _fmt()
+    if fam == "siemens" or (fam == "fanuc" and not f.get("tap") and f.get("rigid_tap") is None):
+        return
+    if fam == "fanuc" and f.get("rigid_tap") == []:
+        raise ReleaseError("哈斯 G84 没有 Q：哈斯的啄式攻丝是同一孔位连写几段越来越深的 G84（设定 133），这种写法还没做，不出；"
+                           "改成一次攻到底或换数控系统（ADR-0295）")
+    raise ReleaseError({"hnc": "华中啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
+                        "fagor": "发格啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
+                        "num": "NUM啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
+                        "okuma": "大隈啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）"}.get(
+        fam, "这家数控系统啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）"))
+
+
 def _mill_moves(op):
     """钻孔展开成 G00 / G01（安全高度 → R 平面 → 逐次钻到底，每次退到 R → 回安全高度）；配置要钻孔循环时原样留着（写 G81 / G83）"""
     out = []
@@ -1130,18 +1146,23 @@ def _mill(prog, machine, sim_res, post, dialect):
                 sf = mv.get("safe", 5.0)
                 x, y = mv["x"], mv["y"]
                 left = mv.get("hand") == "L"             # 左旋（ADR-0294）：FANUC 系 G74、西门子负螺距、海德汉 Q239 负
+                if mv.get("q"):
+                    _peck_tap_check()
                 if sie:
                     kp = num(-mv["pitch"] if left else mv["pitch"], 4)
+                    cuts = []                            # 啄式攻丝（ADR-0295）：每刀 G331 攻进、G332 退回 R（§9.11.2）
+                    for j, zd in enumerate(_P.tap_pecks(mv["r"], mv["z"], mv.get("q") or 0.0)):
+                        cuts += [f"G331 Z{num(zd)} K{kp}" + (f" S{round(rpm)}" if j == 0 else ""), f"G332 Z{num(mv['r'])} K{kp}"]
                     L += [f"G0 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"G0 X{num(x)} Y{num(y)}", f"G0 Z{num(mv['r'])}", "SPOS=0",
-                          f"G331 Z{num(mv['z'])} K{kp} S{round(rpm)}", f"G332 Z{num(mv['r'])} K{kp}",
-                          f"G0 Z{num(sf)}", f"S{round(rpm)} M3"]
+                          *cuts, f"G0 Z{num(sf)}", f"S{round(rpm)} M3"]
                 elif _fmt().get("tap"):               # 整段攻丝模板（ADR-0143）：用孔的原数据填，螺距不从每分进给倒算
                     v = {"x": num(x), "y": num(y), "z": num(mv["z"]), "r": num(mv["r"]), "s": str(round(rpm)), "p": num(mv["pitch"], 4)}
                     tpl = postcfg.left_tap(_fmt()["tap"]) if left else _fmt()["tap"]
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else ""] + [postcfg.fill_tap(t, v) for t in tpl]
                 else:
+                    qw = f" Q{num(mv['q'])}" if mv.get("q") else ""      # 啄式攻丝（ADR-0295，B-64304EN §5.2.3）
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"M29 S{round(rpm)}",
-                          f"G98 {'G74' if left else 'G84'} X{num(x)} Y{num(y)} Z{num(mv['z'])} R{num(mv['r'])} F{fnum(mv['pitch'] * rpm, 1)}", "G80"]
+                          f"G98 {'G74' if left else 'G84'} X{num(x)} Y{num(y)} Z{num(mv['z'])} R{num(mv['r'])}{qw} F{fnum(mv['pitch'] * rpm, 1)}", "G80"]
                 pos = {"x": x, "y": y, "z": sf}
                 mode, last_f = None, None
                 continue
@@ -1326,6 +1347,10 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                           ("239", -mv["pitch"] if mv.get("hand") == "L" else mv["pitch"], "THREAD PITCH"),   # 负 = 左旋（ADR-0294）
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
+                    if mv.get("q"):                         # 啄式攻丝：CYCL DEF 209，Q256 = 0 每次退出孔（排屑，ADR-0295；TNC 620 循环手册 131 页）
+                        qs += [("257", float(mv["q"]), "DEPTH FOR CHIP BRKNG"), ("256", 0.0, "DIST FOR CHIP BRKNG"),
+                               ("336", 0.0, "ANGLE OF SPINDLE"), ("403", 1.0, "RPM FACTOR")]
+                        title = "209 TAPPING W/ CHIP BRKG"
                 vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
                              for n, v, _d in qs)
                 if (title, vals) != last_def:
@@ -1410,6 +1435,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"], "fam": fam,
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "swiss": cfg.get("swiss"), "tap": (cfg.get("dialect") or {}).get("tap"),
+                    "rigid_tap": (cfg.get("dialect") or {}).get("rigid_tap"),
                     "g76_mm": (cfg.get("dialect") or {}).get("turn_cycles") == "two_block_g76_mm"})
     if any(op.get("probe") for op in prog.get("ops") or []) and fam not in _PR.FAMILIES:
         _FMT.reset(tok)

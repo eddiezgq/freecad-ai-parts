@@ -2,7 +2,7 @@
 铣削毛坯为矩形或多边形（不依赖 shapely）。
 
 读 FANUC 风格程序（本模块生成的、FreeCAD CAM 工作台等输出的）：G00/G01/G02/G03、G32（车螺纹，西门子 G33 同样处理）、G90/G91、G17/G18、G20/G21、G28、G50（限速）、
-G96/G97、G94/G95、G98/G99（车：每分 / 每转进给；铣：钻孔循环返回平面）、G80/G81/G83、G84（刚性攻丝，M29）、T、M03/M04/M05/M06/M08/M09/M30、S、F。
+G96/G97、G94/G95、G98/G99（车：每分 / 每转进给；铣：钻孔循环返回平面）、G80/G81/G83、G84（刚性攻丝，M29；带 Q 是啄式攻丝，ADR-0295）、T、M03/M04/M05/M06/M08/M09/M30、S、F。
 
 仿真：
   车削——沿轴线的半径网格（每 0.02 mm 一格）。外圆车刀按“刀尖在左下角，刀体朝右上”处理；切槽刀刀宽 w，刀尖在右刀尖。外圆刀、镗刀的刀尖圆弧按 rε 扫过（ADR-0106 Q2）。
@@ -21,6 +21,7 @@ import numpy as np
 from analysis.cam import paths as _P
 from analysis.cam import probe as _PR
 from analysis.cam.paths import d_at
+from analysis.cam.paths import tap_pecks as _tap_pecks
 from analysis.common import progress as _PG
 
 WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
@@ -600,8 +601,10 @@ def parse(text, m, wear_comp=False):
                 pitch = st["f"] / st["rpm"] if st["rpm"] > 0 else 0.0
                 emit("rapid", (x, y, st["pos"][2]), ln, cycle=True)   # 先在当前高度定位 XY（G99 时就是上一个孔的 R 平面），再快移到 R（M49 P0-7）
                 emit("rapid", (x, y, cyc["r"]), ln, cycle=True)
-                emit("feed", (x, y, cyc["z"]), ln, cycle=True, tap=pitch)
-                emit("feed", (x, y, cyc["r"]), ln, cycle=True, tap=pitch)
+                for zd in _tap_pecks(cyc["r"], cyc["z"], cyc["q"] if "Q" in w or cyc.get("tap_q") else 0.0):   # 啄式攻丝 Q：每刀退回 R（ADR-0295）
+                    emit("feed", (x, y, zd), ln, cycle=True, tap=pitch)
+                    emit("feed", (x, y, cyc["r"]), ln, cycle=True, tap=pitch)
+                cyc["tap_q"] = cyc["q"] > 0 and ("Q" in w or cyc.get("tap_q"))
                 emit("rapid", (x, y, z0 if st["ret98"] else cyc["r"]), ln, cycle=True)
             elif mo == 87:                                   # 背镗（ADR-0293）：料在零件底面（倒扣），高度图 / dexel 都不去料、不查碰
                 cyc = _cycle(cyc, w, st, sc)
@@ -764,7 +767,7 @@ def _cycle(old, w, st, sc):
         z = r + w["Z"] * sc if "Z" in w else old.get("z", r)
     missing = [k for k in "RZ" if k not in w and k.lower() not in old]
     return {"init": init, "r": r, "z": z, "q": abs(w["Q"]) * sc if "Q" in w else old.get("q", 0.0),
-            "p": w["P"] if "P" in w else old.get("p", 0.0), "missing": missing}
+            "p": w["P"] if "P" in w else old.get("p", 0.0), "missing": missing, "tap_q": old.get("tap_q", False)}
 
 
 def _b_mill(model, st) -> float:

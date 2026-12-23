@@ -1375,16 +1375,39 @@ def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0
     return out
 
 
-def mill_tap(holes, pitch, safe=5.0, hand="R"):
+def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）。
-    hand="L" 左旋（ADR-0294）：刀位带 hand: "L"，后处理出 G74 / 西门子负螺距 / 海德汉 Q239 负"""
+    hand="L" 左旋（ADR-0294）：刀位带 hand: "L"，后处理出 G74 / 西门子负螺距 / 海德汉 Q239 负。
+    peck > 0 啄式攻丝（ADR-0295）：刀位带 q（每次攻进深度，从 R 平面量起，每次退回 R）；q 不小于孔深的孔不写 q"""
     if hand not in ("R", "L"):
         raise CamError(f"攻丝旋向 {hand} 不认识（R 右旋 / L 左旋）")
+    if peck < 0:
+        raise CamError(f"啄式攻丝每次攻进深度 {peck:g} 不能是负数（0 = 一次攻到底）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     r = max(3 * pitch, 2.0)
-    mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）" if hand == "L" else f"攻丝 P{pitch:g}"}]
+    if peck > 0:
+        mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）啄式每次 {peck:g}" if hand == "L" else f"攻丝 P{pitch:g} 啄式每次 {peck:g}"}]
+    else:
+        mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）" if hand == "L" else f"攻丝 P{pitch:g}"}]
     extra = {"hand": "L"} if hand == "L" else {}
-    return mv + [{"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe, **extra} for x, y, ze, zb in holes]
+    out = []
+    for x, y, ze, zb in holes:
+        m = {"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe, **extra}
+        if peck > 0 and peck < ze + r - zb - 1e-9:
+            m["q"] = peck
+        out.append(m)
+    return mv + out
+
+
+def tap_pecks(r: float, z: float, q: float) -> list:
+    """啄式攻丝每刀攻到的 Z（ADR-0295）：从 R 平面往下 q、2q……，最后一刀到孔底 z；q 不大于 0 或不小于孔深时只有一刀"""
+    if q <= 0 or q >= r - z - 1e-9:
+        return [z]
+    out, d = [], r - q
+    while d > z + 1e-9:
+        out.append(d)
+        d -= q
+    return out + [z]
 
 
 def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_deg=5.0):
