@@ -353,6 +353,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "BackEdge", "背镗：刀刃高度 mm（刀杆底到主切削刃，刀具样本上有；0 = 没填）", 0.0)
         _add(obj, "App::PropertyFloat", "BackDwell", "背镗：沉孔顶暂停 s（0 = 不暂停）", 0.0)
         _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
+        _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -859,6 +860,10 @@ def _mill_spec(job, op):
                 raise CamObjError(f"{op.Label}：旋向 {hand} 不认识（right 右旋 / left 左旋）")
             if hand == "left":
                 spec["hand"] = "L"
+        if op.OpKind == "tap" and float(getattr(op, "TapPeck", 0.0) or 0.0) != 0:
+            if float(op.TapPeck) < 0:
+                raise CamObjError(f"{op.Label}：啄式攻丝每次攻进深度 {float(op.TapPeck):g} 不能是负数（0 = 一次攻到底）")
+            spec["peck_mm"] = float(op.TapPeck)
         if op.OpKind in ("csink", "spot", "ream", "fine_bore", "back_bore"):       # 每转进给 × 转速（点钻、铰孔、精镗孔 ADR-0288）
             spec["feed_mm_min"] = round(op.Feed * rpm, 1)
         if op.OpKind == "fine_bore":

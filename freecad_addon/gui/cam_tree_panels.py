@@ -1481,10 +1481,25 @@ class OpPanel:
         note = QtWidgets.QLabel(T("模型上一般不画螺纹，旋向要人定；左旋攻丝出 G74（西门子负螺距、海德汉 Q239 负），大隈、发格、NUM 不出"))
         note.setWordWrap(True)
         f.addRow(note)
+        self.th_peck = None
+        if op.OpKind == "tap":                       # 啄式攻丝（ADR-0295）
+            self.th_peck = QtWidgets.QDoubleSpinBox()
+            self.th_peck.setRange(0.0, 500.0)
+            self.th_peck.setDecimals(2)
+            self.th_peck.setSuffix(" mm")
+            self.th_peck.setValue(float(getattr(op, "TapPeck", 0.0) or 0.0))
+            f.addRow(T("啄式每次攻进"), self.th_peck)
+            note2 = QtWidgets.QLabel(T("0 = 一次攻到底；大于 0 时每攻进这么深反转退回 R 平面排屑（FANUC G84 Q、西门子 G331 / G332 逐刀、海德汉 209），"
+                                       "其他数控系统不出"))
+            note2.setWordWrap(True)
+            f.addRow(note2)
         self.tabs.addTab(w, T("螺纹"))
 
     def thread_settings(self) -> dict:
-        return {"ThreadHand": self.th_hand.currentData() or "right"}
+        out = {"ThreadHand": self.th_hand.currentData() or "right"}
+        if self.th_peck is not None:
+            out["TapPeck"] = self.th_peck.value()
+        return out
 
     def back_settings(self) -> dict:
         return {"BackOffset": self.bb_off.value(), "BackEdge": self.bb_edge.value(), "BackDwell": self.bb_dwell.value()}
@@ -1800,7 +1815,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in ("tap", "thread_mill", "thread_ext"):
             a = self.thread_settings()
-            if not hasattr(op, "ThreadHand"):             # 旧文档：补上新属性（ADR-0294）
+            if not hasattr(op, "TapPeck"):                # 旧文档：补上新属性（ADR-0294、0295）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

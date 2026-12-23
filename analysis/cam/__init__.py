@@ -490,6 +490,11 @@ def _release(setup, mach, prog, out):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了背镗（G87 / 海德汉 CYCL DEF 204）：工件下面要空出刀刃高度 + 2 mm 以上（垫块、夹具别挡），"
                                       "镗杆偏心距、刀刃高度按工序里填的；首件单段、主轴定向后先看偏移方向朝刀尖反面再下刀（ADR-0293）"})
+    if re.search(r"\bG[78]4\b[^\n]*\bQ|CYCL DEF 209|^G331[^\n]*\n(?:[^\n]*\n)G331", rel["text"], re.MULTILINE):
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": "程序里用了啄式攻丝：仿真按每刀攻进 Q、反转退回 R 平面算；FANUC 实际退多少看机床参数 5200#5 PCP"
+                                      "（1 = 退到 R 点，同仿真；0 = 高速啄式，只退参数 5213 的距离），海德汉 209 的每刀深度从工件表面量起"
+                                      "（中间几刀比仿真深 2 mm 以内，孔底相同）；首件单段确认（ADR-0295）"})
     if re.search(r"\bG8[13]\b|CYCL DEF 200", rel["text"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了钻孔循环：仿真按啄钻每次退到 R 平面、再快移到上次深度上方 0.5 mm 算，"
