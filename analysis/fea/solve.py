@@ -1371,6 +1371,7 @@ def _prep_body(gmsh, body, setup, tmp):
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t, "temps": temps, "temps_src": temps_src,
             "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
+            "mass_t": float(sum(f[0] for f in body_nodal(gmsh, rho, accel=np.array([1.0, 0, 0])).values())) if setup.get("mass_total") else None,
             "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
             "sweep": sweep_info}
 
@@ -2261,6 +2262,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
             res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            if setup.get("mass_total"):                                # 总质量（t）：含支承面上的质量（CalculiX 报的“总有效质量”不含）
+                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs)
             if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
                 ids = res[0]["node_ids"]
                 res[0]["accel_static"] = []

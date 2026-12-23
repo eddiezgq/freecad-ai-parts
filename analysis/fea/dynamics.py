@@ -194,7 +194,7 @@ def response_spectrum(m, spec, directions, zeta, method="cqc", zpa=None, probes=
 
     只取谱最高频率以下的各阶（以上的按刚体，归缺失质量）。每个方向：
       周期部分 x² = Σᵢⱼ ρᵢⱼ xᵢ xⱼ，xᵢ = φᵢ·Γᵢ·Sa(fᵢ)/ωᵢ²；
-      缺失质量 x_r = ZPA·(u₁ − Σ φᵢ Γᵢ/ωᵢ²)，u₁ 为单位加速度的惯性静力解；两部分、三个方向都按平方和开方合并。
+      缺失质量 x_r = ZPA·(u₁ − Σ φᵢ Γᵢ/ωᵢ²)，u₁ 为单位加速度的惯性静力解；支承反力用总质量 mass_t（含支承面上的质量，它也跟着动）；两部分、三个方向都按平方和开方合并。
     Von Mises 用二次型在模态层面合并（同随机振动），是统计意义上的最大值"""
     om = _omega(m)
     f = np.asarray(m["freqs_hz"], float)
@@ -217,9 +217,9 @@ def response_spectrum(m, spec, directions, zeta, method="cqc", zpa=None, probes=
             sr = zpa * scale * (st["s"] / 1000 - np.einsum("nkm,m->nk", sig, g / om ** 2))
             u2 += ur ** 2
             v2 += _vm(sr) ** 2
-            b2 = b2 + (zpa * scale * (m["total_mass"] * d - gam.T @ g)) ** 2
+            b2 = b2 + (zpa * scale * (m["mass_t"] * d - gam.T @ g)) ** 2
         base2 += b2
-        tot = float(np.dot(d ** 2, m["total_mass"]))
+        tot = float(m["mass_t"])
         per_dir.append({"direction": [round(float(x), 6) for x in d], "scale": scale,
                         "effective_mass_fraction": round(float(np.sum(g ** 2)) / tot, 6) if tot > 0 else None,
                         "base_force_n": [round(float(x), 6) for x in np.sqrt(b2)]})
@@ -227,7 +227,7 @@ def response_spectrum(m, spec, directions, zeta, method="cqc", zpa=None, probes=
     v2 += np.einsum("nim,ij,njp,mp->n", sig, MISES, sig, C, optimize=True)
     u, vm = np.sqrt(np.maximum(u2.sum(axis=1), 0)), np.sqrt(np.maximum(v2, 0))
     ju, jv = int(np.argmax(u)), int(np.argmax(vm))
-    out = {"combination": method, "u_max_mm": round(float(u[ju]), 9), "u_max_at_mm": [round(float(x), 3) for x in m["xyz"][ju]],
+    out = {"mode_combination": method, "u_max_mm": round(float(u[ju]), 9), "u_max_at_mm": [round(float(x), 3) for x in m["xyz"][ju]],
            "vm_max_mpa": round(float(vm[jv]), 6), "vm_max_at_mm": [round(float(x), 3) for x in m["xyz"][jv]],
            "base_force_n": [round(float(x), 6) for x in np.sqrt(base2)], "directions": per_dir, "n_modes_combined": len(use),
            "modes": [{"mode": int(i) + 1, "hz": round(float(f[i]), 4), "accel_m_s2": round(float(a) / 1000, 6),

@@ -85,7 +85,7 @@ def test_sdof(tmp_path):
 def test_close_modes_need_cqc(tmp_path):
     step, sup = _bar(tmp_path, 200.0)
     q = math.sqrt(0.5)
-    r = _ok(_go(step, sup, [_rs("y", d=((0, 1, 0),)), _rs("yz", d=((0, q, q),)), _rs("s", d=((0, 1, 0),), combination="srss")], 5.0,
+    r = _ok(_go(step, sup, [_rs("y", d=((0, 1, 0),)), _rs("yz", d=((0, q, q),)), _rs("s", d=((0, 1, 0),), mode_combination="srss")], 5.0,
                 probes=[{"id": "tip", "point_mm": [200, 0, 0]}]))
     uy, uyz = (np.array(r[k][0]["probes"][0]["u_mm"]) for k in ("y", "yz"))
     assert np.linalg.norm(uyz) == pytest.approx(np.linalg.norm(uy), rel=0.005)        # 方截面：往哪个方向摇，端部位移大小都一样
@@ -107,8 +107,8 @@ def test_missing_mass(tmp_path):
     assert a == pytest.approx(w, rel=0.02)
     assert b < 0.5 * w and r["b"][1]["模态够不够"] == "unknown"                          # 不补：明显偏小，判未知
     # 位移、应力 = 同样加速度的静力（重力）
-    g = _ok(_go(step, sup, [{"id": "g", "type": "static"}], 5.0, [{"type": "gravity", "body": "b", "acceleration_mm_s2": [-1e4, 0, 0]}]))["g"][0]
-    assert r["a"][0]["u_max_mm"] == pytest.approx(g["u_max_mm"], rel=0.02)
+    g = _ok(_go(step, sup, [{"id": "g", "type": "static"}], 5.0, [{"type": "gravity", "body": "b", "acceleration_m_s2": [-1e6, 0, 0]}]))["g"][0]
+    assert r["a"][0]["u_max_mm"] == pytest.approx(g["u_max_mm"] / 1e5, rel=0.02)
 
 
 # ------------------------------------------------------------------ 冲击：谱 与 时程
@@ -127,7 +127,7 @@ def test_half_sine_shock_matches_transient(tmp_path):
             for f in fr]
     r = _ok(_go(step, sup, [_rs(spec=spec, z=z), {"id": "t", "type": "transient", "end_time_s": 0.03, "time_step_s": 1e-5, "damping_ratio": z,
                                                   "amplitude": amp}], 5.0,
-                [{"type": "gravity", "body": "b", "acceleration_mm_s2": [0, 0, A * 1000]}]))
+                [{"type": "gravity", "body": "b", "acceleration_m_s2": [0, 0, A]}]))
     record(("响应谱对时程：冲击峰值位移", "response spectrum vs time history: shock peak displacement"), r["r"][0]["u_max_mm"], r["t"][0]["u_max_mm"],
            tol=0.02, unit="mm", formula="同一冲击的瞬态 / transient of the same shock")
     assert r["r"][0]["u_max_mm"] == pytest.approx(r["t"][0]["u_max_mm"], rel=0.02)

@@ -791,12 +791,12 @@ def _modal_notes(study: dict, mres: dict | None = None) -> list[str]:
     return notes
 
 
-def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict, accel_dirs=()) -> dict:
+def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict, accel_dirs=(), total=False) -> dict:
     from analysis.fea import solve
 
-    key = (n, prestress, *map(tuple, accel_dirs)) if accel_dirs else (n, prestress)
+    key = (n, prestress, *map(tuple, accel_dirs), "mass") if total else (n, prestress)
     if key not in cache:
-        cache[key] = solve.solve_bodies(inner["bodies"], dict(inner, frequency=n, prestress=prestress, accel_dirs=accel_dirs), ccx)[0]
+        cache[key] = solve.solve_bodies(inner["bodies"], dict(inner, frequency=n, prestress=prestress, accel_dirs=accel_dirs, mass_total=total), ccx)[0]
     return cache[key]
 
 
@@ -847,12 +847,12 @@ def run_spectrum(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, di
     z = float(st["damping_ratio"])
     spec = [(float(p["frequency_hz"]), float(p["accel_m_s2"]) * 1000) for p in st["spectrum"]]       # m/s² → mm/s²
     dirs = [(np.asarray(x["direction"], float) / np.linalg.norm(x["direction"]), float(x.get("scale", 1.0))) for x in st["directions"]]
-    fill, method = bool(st.get("missing_mass", True)), st.get("combination", "cqc")
-    m = _modal(inner, ccx, int(st.get("n_modes", 30)), False, cache, [tuple(map(float, d)) for d, _s in dirs] if fill else ())
+    fill, method = bool(st.get("missing_mass", True)), st.get("mode_combination", "cqc")
+    m = _modal(inner, ccx, int(st.get("n_modes", 30)), False, cache, [tuple(map(float, d)) for d, _s in dirs] if fill else (), total=True)
     f = m["freqs_hz"]
     if m["rigid_modes"]:
         raise StudyInvalid(f"响应谱：支承没有固定住结构（有 {m['rigid_modes']} 个低于 1 Hz 的频率），支承运动带不动它，响应谱没有意义。请补支承")
-    if m.get("gamma") is None or m.get("total_mass") is None:
+    if m.get("gamma") is None or m.get("mass_t") is None:
         raise RuntimeError("没有读到参与系数或总质量，不能算响应谱")
     if f[0] < spec[0][0]:
         raise StudyInvalid(f"响应谱从 {spec[0][0]:g} Hz 开始，而一阶固有频率是 {f[0]:.4g} Hz：范围之外不外推，请补上 {f[0]:.4g} Hz 以下的谱值")

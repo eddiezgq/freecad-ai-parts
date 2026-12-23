@@ -98,6 +98,7 @@
  "tests/test_fea_scale.py": 0.5,
  "tests/test_fea_scale_plan.py": 0.6,
  "tests/test_fea_shell_f5.py": 0.5,
+ "tests/test_fea_spectrum_f13.py": 0.6,
  "tests/test_fea_symmetry_eval.py": 3.8,
  "tests/test_fea_temperature_f11.py": 2.7,
  "tests/test_fea_thin_plates_f5.py": 3.5,
