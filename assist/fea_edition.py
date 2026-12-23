@@ -68,7 +68,7 @@ def pro_needs(study: dict) -> list[str]:
         out.append("绑定、接触或螺栓")
     for s in study.get("steps") or []:
         if s.get("type") not in FREE_STEPS:
-            out.append({"harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}.get(s.get("type"), str(s.get("type"))))
+            out.append({"harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态"}.get(s.get("type"), str(s.get("type"))))
         if s.get("large_deformation"):
             out.append("大变形")
     if any(ld.get("type") == "mass" for ld in study.get("loads") or []):

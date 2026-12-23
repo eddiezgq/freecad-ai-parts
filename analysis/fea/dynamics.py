@@ -1,4 +1,4 @@
-"""动力学（ADR-0093 F5）：在模态结果上做模态叠加——谐响应、随机振动、瞬态。纯计算：不联网、不调用 LLM、不启动求解器。
+"""动力学（ADR-0093 F5）：在模态结果上做模态叠加——谐响应、随机振动、响应谱、瞬态。纯计算：不联网、不调用 LLM、不启动求解器。
 
 模态结果来自 solve.solve_bodies(frequency=n)：振型 φ 按质量归一化（φᵀMφ = 1），单位 mm、N、t、s。
 每阶的模态方程：q̈ + 2ζω q̇ + ω² q = φᵀF·a(t)（外载），或 = −Γ·ü_b（基础加速度，Γ = φᵀM r 为参与系数）。
@@ -168,6 +168,77 @@ def random_vibration(m, direction, asd, zeta, probes=()):
         out["probes"].append({"id": p["id"], "node_at_mm": [round(float(x), 4) for x in m["xyz"][j]],
                               "u_rms_mm": [round(float(math.sqrt(max(x, 0))), 9) for x in u_ms[j]],
                               "vm_rms_mpa": round(float(vm_rms[j]), 6)})
+    return out
+
+
+def spectrum_at(spec, f):
+    """加速度谱：两点之间双对数线性插值。调用的一方先查范围，这里不外推"""
+    fx, sx = (np.log(np.array([p[k] for p in spec], float)) for k in (0, 1))
+    return np.exp(np.interp(np.log(np.asarray(f, float)), fx, sx))
+
+
+def cqc_matrix(om, zeta):
+    """各阶响应之间的相关系数（Der Kiureghian 1981；U.S. NRC Regulatory Guide 1.92 第 3 版 式 4），各阶阻尼比相同"""
+    r = om[None, :] / om[:, None]
+    return 8 * zeta ** 2 * (1 + r) * r ** 1.5 / ((1 - r ** 2) ** 2 + 4 * zeta ** 2 * r * (1 + r) ** 2)
+
+
+def close_pairs(freqs, zeta):
+    """频率相近的阶（RG 1.92）：阻尼比 ≤ 2 % 时相差 10 % 以内；更大时相差 5 倍阻尼比以内。返回 [(i, j)]，从 1 起"""
+    lim = 0.1 if zeta <= 0.02 else 5 * zeta
+    return [(i + 1, j + 1) for i in range(len(freqs)) for j in range(i + 1, len(freqs)) if freqs[j] - freqs[i] <= lim * freqs[i]]
+
+
+def response_spectrum(m, spec, directions, zeta, method="cqc", zpa=None, probes=()):
+    """响应谱（细则-F13 决定 2）。spec：[(Hz, mm/s²)]；directions：[(单位方向, 倍数)]；zpa：补缺失质量用的加速度 mm/s²（None = 不补）。
+
+    只取谱最高频率以下的各阶（以上的按刚体，归缺失质量）。每个方向：
+      周期部分 x² = Σᵢⱼ ρᵢⱼ xᵢ xⱼ，xᵢ = φᵢ·Γᵢ·Sa(fᵢ)/ωᵢ²；
+      缺失质量 x_r = ZPA·(u₁ − Σ φᵢ Γᵢ/ωᵢ²)，u₁ 为单位加速度的惯性静力解；两部分、三个方向都按平方和开方合并。
+    Von Mises 用二次型在模态层面合并（同随机振动），是统计意义上的最大值"""
+    om = _omega(m)
+    f = np.asarray(m["freqs_hz"], float)
+    use = np.flatnonzero(f <= spec[-1][0])
+    om, phi, sig, gam = om[use], m["phi"][:, :, use], m["sig"][:, :, use], m["gamma"][use]
+    sa = spectrum_at(spec, f[use]) if len(use) else np.zeros(0)
+    rho = cqc_matrix(om, zeta) if method == "cqc" else np.eye(len(use))
+    C = np.zeros((len(use), len(use)))
+    u2, v2, base2 = np.zeros(phi.shape[:2]), np.zeros(phi.shape[0]), np.zeros(3)
+    per_dir = []
+    for k, (d, scale) in enumerate(directions):
+        g = gam @ d
+        q = g * sa * scale / om ** 2
+        C += rho * np.outer(q, q)
+        fb = gam * (g * sa * scale)[:, None]                          # 各阶的支承反力（三个分量）
+        b2 = np.einsum("ik,ij,jk->k", fb, rho, fb)
+        if zpa is not None:
+            st = m["accel_static"][k]                                  # 载荷是 1 m/s² = 1000 mm/s²、沿 +d；反号不影响平方
+            ur = zpa * scale * (st["u"] / 1000 - np.einsum("nkm,m->nk", phi, g / om ** 2))
+            sr = zpa * scale * (st["s"] / 1000 - np.einsum("nkm,m->nk", sig, g / om ** 2))
+            u2 += ur ** 2
+            v2 += _vm(sr) ** 2
+            b2 = b2 + (zpa * scale * (m["total_mass"] * d - gam.T @ g)) ** 2
+        base2 += b2
+        tot = float(np.dot(d ** 2, m["total_mass"]))
+        per_dir.append({"direction": [round(float(x), 6) for x in d], "scale": scale,
+                        "effective_mass_fraction": round(float(np.sum(g ** 2)) / tot, 6) if tot > 0 else None,
+                        "base_force_n": [round(float(x), 6) for x in np.sqrt(b2)]})
+    u2 += np.einsum("nkm,mp,nkp->nk", phi, C, phi, optimize=True)
+    v2 += np.einsum("nim,ij,njp,mp->n", sig, MISES, sig, C, optimize=True)
+    u, vm = np.sqrt(np.maximum(u2.sum(axis=1), 0)), np.sqrt(np.maximum(v2, 0))
+    ju, jv = int(np.argmax(u)), int(np.argmax(vm))
+    out = {"combination": method, "u_max_mm": round(float(u[ju]), 9), "u_max_at_mm": [round(float(x), 3) for x in m["xyz"][ju]],
+           "vm_max_mpa": round(float(vm[jv]), 6), "vm_max_at_mm": [round(float(x), 3) for x in m["xyz"][jv]],
+           "base_force_n": [round(float(x), 6) for x in np.sqrt(base2)], "directions": per_dir, "n_modes_combined": len(use),
+           "modes": [{"mode": int(i) + 1, "hz": round(float(f[i]), 4), "accel_m_s2": round(float(a) / 1000, 6),
+                      "participation": [round(float(x), 9) for x in gam[j]]} for j, (i, a) in enumerate(zip(use, sa, strict=True))],
+           "zpa_m_s2": None if zpa is None else round(zpa / 1000, 6), "probes": []}
+    for p in probes:
+        if not p.get("point_mm"):
+            continue
+        j = nearest(m, p["point_mm"])
+        out["probes"].append({"id": p["id"], "node_at_mm": [round(float(x), 4) for x in m["xyz"][j]],
+                              "u_mm": [round(float(math.sqrt(max(x, 0))), 9) for x in u2[j]], "vm_mpa": round(float(vm[j]), 6)})
     return out
 
 

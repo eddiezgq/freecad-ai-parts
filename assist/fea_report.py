@@ -41,7 +41,7 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态"}
 JOINT_ZH = {"fixed": "固定", "revolute": "转动", "cylindrical": "圆柱", "translational": "移动", "spherical": "球铰"}
 SOURCE_ZH = {"statement": "原话", "feature": "零件特征", "default": "缺省", "human": "人工"}
 

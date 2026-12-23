@@ -83,7 +83,7 @@ def validate(study: dict) -> None:
         if not study.get("loads"):
             raise StudyInvalid("线性屈曲要有参考载荷")
     _validate_cases(study)
-    dyn = [s for s in study["steps"] if s["type"] in ("modal", "harmonic", "random", "transient")]
+    dyn = [s for s in study["steps"] if s["type"] in ("modal", *DYNAMIC)]
     if dyn:
         if any(b.get("plasticity") for b in study["bodies"]):
             raise StudyInvalid("模态与动力学只用于线性模型：不能用弹塑性材料")
@@ -92,7 +92,7 @@ def validate(study: dict) -> None:
             raise StudyInvalid("模态与动力学只用于线性模型：连接只能是绑定；带接触、螺栓预紧的模型只能做勾了“预应力”的模态"
                                "（先做静力，接触按静力结束时的状态冻结）")
     for s in dyn:
-        if s["type"] in ("harmonic", "random", "transient"):
+        if s["type"] in DYNAMIC:
             if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
                 raise StudyInvalid("动力学的分析步不能带温度载荷")
             if moved_any(study):
@@ -101,6 +101,8 @@ def validate(study: dict) -> None:
             raise StudyInvalid("谐响应的上限频率要大于下限频率")
         if s["type"] in ("harmonic", "transient") and not [x for x in study.get("loads", []) if x["type"] != "mass"]:
             raise StudyInvalid("谐响应、瞬态要有载荷（载荷值为幅值）")
+        if s["type"] == "response_spectrum":
+            _validate_spectrum(s)
         if s["type"] == "random":
             fs = [p["frequency_hz"] for p in s["asd"]]
             if any(b <= a for a, b in itertools.pairwise(fs)):
@@ -789,12 +791,12 @@ def _modal_notes(study: dict, mres: dict | None = None) -> list[str]:
     return notes
 
 
-def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict) -> dict:
+def _modal(inner: dict, ccx: str, n: int, prestress: bool, cache: dict, accel_dirs=()) -> dict:
     from analysis.fea import solve
 
-    key = (n, prestress)
+    key = (n, prestress, *map(tuple, accel_dirs)) if accel_dirs else (n, prestress)
     if key not in cache:
-        cache[key] = solve.solve_bodies(inner["bodies"], dict(inner, frequency=n, prestress=prestress), ccx)[0]
+        cache[key] = solve.solve_bodies(inner["bodies"], dict(inner, frequency=n, prestress=prestress, accel_dirs=accel_dirs), ccx)[0]
     return cache[key]
 
 
@@ -822,10 +824,82 @@ def run_modal(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]
     return out, surface
 
 
+DYNAMIC = ("harmonic", "random", "response_spectrum", "transient")
+ZPA_FLAT = 0.05             # 谱最后两点的加速度差在 5 % 以内算走平
+
+
+def _validate_spectrum(s: dict) -> None:
+    fs = [p["frequency_hz"] for p in s["spectrum"]]
+    if any(b <= a for a, b in itertools.pairwise(fs)):
+        raise StudyInvalid("响应谱的频率要递增")
+    ds = [np.asarray(x["direction"], float) for x in s["directions"]]
+    if any(not np.linalg.norm(d) for d in ds):
+        raise StudyInvalid("响应谱的激励方向不能是零向量")
+    ds = [d / np.linalg.norm(d) for d in ds]
+    if any(abs(float(a @ b)) > 1e-6 for a, b in itertools.combinations(ds, 2)):
+        raise StudyInvalid("响应谱的几个激励方向要两两垂直：各方向分开算、再按平方和开方合并，斜交的方向会重复计入")
+
+
+def run_spectrum(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]:
+    """响应谱（细则-F13 决定 2）+ 核查：网格质量、谱的范围、模态够不够、高频端、相近频率、支承"""
+    from analysis.fea import dynamics
+
+    z = float(st["damping_ratio"])
+    spec = [(float(p["frequency_hz"]), float(p["accel_m_s2"]) * 1000) for p in st["spectrum"]]       # m/s² → mm/s²
+    dirs = [(np.asarray(x["direction"], float) / np.linalg.norm(x["direction"]), float(x.get("scale", 1.0))) for x in st["directions"]]
+    fill, method = bool(st.get("missing_mass", True)), st.get("combination", "cqc")
+    m = _modal(inner, ccx, int(st.get("n_modes", 30)), False, cache, [tuple(map(float, d)) for d, _s in dirs] if fill else ())
+    f = m["freqs_hz"]
+    if m["rigid_modes"]:
+        raise StudyInvalid(f"响应谱：支承没有固定住结构（有 {m['rigid_modes']} 个低于 1 Hz 的频率），支承运动带不动它，响应谱没有意义。请补支承")
+    if m.get("gamma") is None or m.get("total_mass") is None:
+        raise RuntimeError("没有读到参与系数或总质量，不能算响应谱")
+    if f[0] < spec[0][0]:
+        raise StudyInvalid(f"响应谱从 {spec[0][0]:g} Hz 开始，而一阶固有频率是 {f[0]:.4g} Hz：范围之外不外推，请补上 {f[0]:.4g} Hz 以下的谱值")
+    items = [trust.mesh_quality(m["mesh_quality"])]
+    flat = abs(spec[-1][1] / spec[-2][1] - 1) <= ZPA_FLAT
+    zpa = float(st["zpa_m_s2"]) * 1000 if st.get("zpa_m_s2") else spec[-1][1]
+    res = dynamics.response_spectrum(m, spec, dirs, z, method, zpa if fill else None, inner.get("probes") or [])
+    fr = min(x["effective_mass_fraction"] or 0 for x in res["directions"])
+    # 刚体段从哪个频率开始：谱从高频往回走，第一次离开 ZPA ± 5 % 的那一点
+    f_rigid = next((spec[i + 1][0] if i + 1 < len(spec) else spec[-1][0] for i in range(len(spec) - 1, -1, -1)
+                    if abs(spec[i][1] / zpa - 1) > ZPA_FLAT), spec[0][0])
+    res["rigid_from_hz"] = round(f_rigid, 6)
+    if fill:
+        ok = float(f[-1]) >= f_rigid or fr >= 0.9
+        items.append(trust.item("模态够不够", trust.PASS if ok else trust.UNKNOWN,
+                                f"所取 {len(f)} 阶到 {f[-1]:.4g} Hz，有效质量占 {fr:.1%}，其余质量按刚体加速度补上" if ok else
+                                f"所取 {len(f)} 阶只到 {f[-1]:.4g} Hz，有效质量占 {fr:.1%}，而谱到 {f_rigid:.4g} Hz 才走平：中间漏掉的阶会放大，"
+                                "按刚体补偏小", "加阶数", effective_mass_fraction=fr, highest_mode_hz=float(f[-1])))
+        if not st.get("zpa_m_s2"):
+            items.append(trust.item("谱的高频端", trust.PASS if flat else trust.UNKNOWN,
+                                    f"谱的高频端已走平，补缺失质量用 {zpa / 1000:g} m/s²" if flat else
+                                    f"谱到 {spec[-1][0]:g} Hz 还没走平（最后两点差 {abs(spec[-1][1] / spec[-2][1] - 1):.0%}），"
+                                    f"补缺失质量用的刚体加速度暂取最后一点 {zpa / 1000:g} m/s²，不可靠",
+                                    "给出零周期加速度 zpa_m_s2，或把谱补到走平的频率", zpa_m_s2=zpa / 1000))
+    else:
+        ok = fr >= 0.9
+        items.append(trust.item("模态够不够", trust.PASS if ok else trust.UNKNOWN,
+                                f"所取 {len(f)} 阶的有效质量占 {fr:.1%}，没有补缺失质量" + ("" if ok else "：结果偏小"),
+                                "打开补缺失质量，或加阶数", effective_mass_fraction=fr))
+    if method == "srss":
+        near = dynamics.close_pairs(f[:res["n_modes_combined"]], z)
+        items.append(trust.item("相近频率", trust.UNKNOWN if near else trust.PASS,
+                                f"第 {'、'.join(f'{i}–{j}' for i, j in near[:5])} 阶频率相近，平方和开方（SRSS）没有计入它们之间的耦合" if near else
+                                "各阶频率分得开，平方和开方（SRSS）适用", "改用完全二次组合（CQC）"))
+    res.update({"nodes": m["nodes"], "elements": m["elements"], "n_modes_used": len(f),
+                "mode_freqs_hz": [round(float(x), 4) for x in f], "damping_ratio": z,
+                "notes": ["位移是相对支承的；位移、应力都是各阶、各方向按统计规则合并的最大值，没有正负号，不能直接和静力结果按代数相加",
+                          "没有分离中频段的刚性响应（Gupta、Lindley-Yow 法）"]})
+    return res, {"verdict": trust.verdict(items), "items": items}
+
+
 def run_dynamic(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]:
     """谐响应、随机振动、瞬态（模态叠加）+ 核查：网格质量、模态截断、频率范围"""
     from analysis.fea import dynamics, solve
 
+    if st["type"] == "response_spectrum":
+        return run_spectrum(inner, ccx, st, cache)
     n = int(st.get("n_modes", 30))
     m = _modal(inner, ccx, n, False, cache)
     z = float(st["damping_ratio"])
@@ -1222,7 +1296,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         limits.append(chk["note"])
     for st in study["steps"]:
         t0 = time.time()
-        if st["type"] in ("harmonic", "random", "transient"):
+        if st["type"] in DYNAMIC:
             res, tr = run_dynamic(inner, ccx, st, cache)
             res = {"id": st["id"], "type": st["type"], **res, "trust": tr}
             verdicts.append(tr["verdict"])

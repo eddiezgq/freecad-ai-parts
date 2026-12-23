@@ -1485,7 +1485,7 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0, superpose=False):
+                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=()):
     """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
     superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
     结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
@@ -1682,6 +1682,13 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             for k, (_, vals) in enumerate(dsp, 1):                 # 强制位移在这里都是 0（非零的已拒算）
                 w.writelines(f"DSP{k},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
             w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
+            for a in accel_dirs:                                   # 响应谱补缺失质量（细则-F13 决定 2）：同一套网格上，各方向 1 m/s² 的惯性静力
+                d = np.asarray(a, float) / np.linalg.norm(a)
+                w.write(f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n*DLOAD, OP=NEW\n" + "EALL,GRAV,{:.9g},{:.12g},{:.12g},{:.12g}\n".format(1000.0, *d))
+                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())]
+                if ms:                                             # 附加质量（MASS 单元不受 GRAV）
+                    w.write("*CLOAD, OP=NEW\n" + "".join(f"{n},{i + 1},{1000.0 * m * d[i]:.9g}\n" for n, m in ms for i in range(3) if d[i]))
+                w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
             return
         if bolts or lbolts:                                        # 第一步：只加预紧
             w.write(head)
@@ -1767,8 +1774,8 @@ def _read_blocks(path, upto=None):
     return blocks
 
 
-def _first_step_blocks(path):
-    """.frd 里第 1 个分析步的各结果块（同 _read_blocks，只读第 1 步）"""
+def _first_step_blocks(path, only=1):
+    """.frd 里第 1 个（或指定的第 only 个）分析步的各结果块（同 _read_blocks，只读这一步）"""
     blocks, cur, step = {}, None, 0
     with open(path, errors="replace") as f:
         for line in f:
@@ -1776,7 +1783,7 @@ def _first_step_blocks(path):
                 v = line.split()
                 step = int(v[3]) if len(v) >= 4 else step
             elif line.startswith(" -4"):
-                cur = blocks.setdefault(line.split()[1], {}) if step == 1 else None
+                cur = blocks.setdefault(line.split()[1], {}) if step == only else None
             elif line.startswith(" -3"):
                 cur = None
             elif cur is not None and line.startswith(" -1"):
@@ -2200,7 +2207,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
-                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose)
+                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or ())
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
@@ -2254,6 +2261,15 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
             res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
+                ids = res[0]["node_ids"]
+                res[0]["accel_static"] = []
+                for j in range(len(setup["accel_dirs"])):
+                    bk = _first_step_blocks(frd, only=j + 2)
+                    if not bk.get("DISP") or not bk.get("STRESS"):
+                        raise RuntimeError("求解失败：没有读到惯性静力的结果（响应谱补缺失质量用）")
+                    res[0]["accel_static"].append({"u": np.array([bk["DISP"].get(int(n), [0, 0, 0])[:3] for n in ids]),
+                                                   "s": np.array([bk["STRESS"].get(int(n), [0] * 6)[:6] for n in ids])})
             if prestress and contact:                                  # 接触按静力结束时的状态冻结：写明每对贴没贴上（细则-F13 决定 1）
                 n_static = 2 if (bolts or any(L.get("adj") for L in links)) else 1
                 res[0]["frozen_contact"] = _frozen_contact(Bs, conns, _read_blocks(frd, upto=(n_static, 10 ** 9)).get("CONTACT") or {})
