@@ -22,8 +22,8 @@
    "en": "Modal"
   },
   "dynamic": {
-   "zh": "谐响应、随机振动、瞬态",
-   "en": "Harmonic, random and transient"
+   "zh": "谐响应、随机振动、响应谱、瞬态",
+   "en": "Harmonic, random, response spectrum and transient"
   },
   "shell_beam": {
    "zh": "壳与梁",
@@ -931,6 +931,143 @@
    "source": "《有限元》第 31 章 ex31_4 / FEM book ch. 31",
    "catches": [
     "E105"
+   ]
+  },
+  {
+   "id": "VM-70",
+   "test": "tests/test_fea_prestress_f13.py::test_rotating_cantilever",
+   "category": "modal",
+   "title": {
+    "zh": "旋转悬臂梁：离心预应力抬高挥舞频率（η = 3）",
+    "en": "Rotating cantilever: centrifugal stiffening raises the flap frequency (η = 3)"
+   },
+   "source": "Wright, Smith, Thresher & Wang 1982, J. Appl. Mech. 49; Banerjee 2000, J. Sound Vib. 233(5)",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-71",
+   "test": "tests/test_fea_prestress_f13.py::test_pressed_contact_equals_whole_bar[0.3]",
+   "category": "modal",
+   "title": {
+    "zh": "压紧的两段杆（摩擦 0.3）：频率等于整根杆，并与梁理论对照",
+    "en": "Two pressed bar halves (friction 0.3): same frequency as the whole bar, checked against beam theory"
+   },
+   "source": "Timoshenko 梁理论（剪切、转动惯量、端面跟随压力） / Timoshenko beam theory (shear, rotary inertia, follower end pressure)",
+   "catches": [
+    "E105",
+    "RHO103",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-72",
+   "test": "tests/test_fea_spectrum_f13.py::test_sdof",
+   "category": "dynamic",
+   "title": {
+    "zh": "响应谱：单自由度相对位移 = S_a/ω²",
+    "en": "Response spectrum: SDOF relative displacement = S_a/ω²"
+   },
+   "source": "Chopra, Dynamics of Structures, ch. 6",
+   "catches": [
+    "RHO103"
+   ]
+  },
+  {
+   "id": "VM-73",
+   "test": "tests/test_fea_spectrum_f13.py::test_missing_mass",
+   "category": "dynamic",
+   "title": {
+    "zh": "响应谱：刚性件的支承反力 M·ZPA（残余质量补齐）与端部位移",
+    "en": "Response spectrum: base force M·ZPA (missing mass) and tip displacement of a rigid part"
+   },
+   "source": "U.S. NRC Regulatory Guide 1.92 Rev. 3 (2012); u = ρaL²/(2E)",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-74",
+   "test": "tests/test_fea_spectrum_f13.py::test_half_sine_shock_matches_transient",
+   "category": "dynamic",
+   "title": {
+    "zh": "响应谱对时程：半正弦冲击的峰值位移",
+    "en": "Response spectrum vs time history: peak displacement under a half-sine shock"
+   },
+   "source": "单自由度逐个积分得到谱，与同一冲击的瞬态对照 / spectrum from SDOF integration vs transient of the same shock",
+   "catches": [
+    "RHO103"
+   ]
+  },
+  {
+   "id": "VM-75",
+   "test": "tests/test_fea_direct_f13.py::test_cantilever_matches_modal_superposition",
+   "category": "dynamic",
+   "title": {
+    "zh": "完全法瞬态：悬臂突加力，与级数解和模态叠加对照",
+    "en": "Direct transient: suddenly loaded cantilever vs series solution and modal superposition"
+   },
+   "source": "Chopra, Dynamics of Structures, ch. 17",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-76",
+   "test": "tests/test_fea_direct_f13.py::test_elastoplastic_bar_with_end_mass",
+   "category": "dynamic",
+   "title": {
+    "zh": "完全法瞬态：弹塑性拉杆带端部质量，突加恒力的最大位移",
+    "en": "Direct transient: elastoplastic bar with end mass, peak displacement under a suddenly applied force"
+   },
+   "source": "Biggs, Introduction to Structural Dynamics, ch. 2",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-77",
+   "test": "tests/test_fea_direct_f13.py::test_bar_hits_a_stop",
+   "category": "dynamic",
+   "title": {
+    "zh": "完全法瞬态：弹性杆撞挡块的冲量",
+    "en": "Direct transient: impulse of an elastic bar hitting a stop"
+   },
+   "source": "Johnson, Impact Strength of Materials, ch. 1; Goldsmith, Impact",
+   "catches": [
+    "RHO103"
+   ]
+  },
+  {
+   "id": "VM-78",
+   "test": "tests/test_fea_linearize_f13.py::test_thick_cylinder_lame",
+   "category": "static",
+   "title": {
+    "zh": "应力线性化：厚壁圆筒内压（Lamé）的薄膜与弯曲应力",
+    "en": "Stress linearization: membrane and bending stress of a pressurized thick cylinder (Lamé)"
+   },
+   "source": "Timoshenko, Strength of Materials, Part II（Lamé 解 / Lamé solution）",
+   "catches": [
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-79",
+   "test": "tests/test_fea_linearize_f13.py::test_pure_bending_beam",
+   "category": "static",
+   "title": {
+    "zh": "应力线性化：纯弯梁的弯曲应力 6M/(bh²)",
+    "en": "Stress linearization: bending stress 6M/(bh²) of a beam in pure bending"
+   },
+   "source": "材料力学 / strength of materials: 6M/(bh²)",
+   "catches": [
+    "LOAD102"
    ]
   }
  ],
