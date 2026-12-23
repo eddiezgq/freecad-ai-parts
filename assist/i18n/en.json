@@ -73,7 +73,7 @@
 "从这一点沿内法向没有碰到对面": "No opposite face was hit along the inward normal from this point",
 "各项都不超过限值": "All items are within limits",
 "壁厚方向只有约 {} 层单元（至少 {} 层）：加密网格": "Only about {} element layers through the wall (at least {} needed): refine the mesh",
-"应力分类": "stress category",
+"应力分类": "Stress category",
 "没有给{}：只给数值，不判": "No {} given: values only, no verdict",
 "线与壁面法向差 {}°（超过 {}°）：线性化要求线垂直于壁面": "The line is {}° off the wall normal (more than {}°): linearization needs a line perpendicular to the wall",
 "线在离起点 {} mm 处穿出了零件": "The line leaves the part {} mm from its start",
