@@ -1721,10 +1721,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         amp = ""
         if dynamic:
             amp = ", AMPLITUDE=TAMP"
-            # 有接触、预紧时第一步取上限的千分之一（之后每步自动放大约 10 %）：CalculiX 起步时的初始加速度没算进接触力，第一步多大、就踢多大一脚——
+            pressed = bool(bolts or lbolts) or any((c.get("initial") or {}).get("max_penetration_mm", 0) > 1e-6 for c in conns)
+            # 起步时就压着的（先拧紧，或几何上压进去的过盈）第一步取上限的千分之一（之后每步自动放大约 10 %）：CalculiX 起步时的初始加速度没算进接触力，第一步多大、就踢多大一脚——
             # 压紧的两块静止不动，第一步 1e-5 s 时接触力假波动 30 %，1e-8 s 时 0.2 %（细则-F13 PR ④ 实测）
             head = "*STEP{}, INC=10000000\n*DYNAMIC, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
-                ", NLGEOM" if nlgeom else "", solver or SOLVER, dynamic["dt_max"] * (1e-3 if contact or bolts or lbolts else 1.0), dynamic["t_end"], dynamic["dt_max"] * 1e-7, dynamic["dt_max"])
+                ", NLGEOM" if nlgeom else "", solver or SOLVER, dynamic["dt_max"] * (1e-3 if pressed else 1.0), dynamic["t_end"], dynamic["dt_max"] * 1e-7, dynamic["dt_max"])
             out = out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n").replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") \
                 .replace("*CONTACT FILE\n", "*CONTACT FILE, TIME POINTS=TPTS\n")
         w.write(head)
