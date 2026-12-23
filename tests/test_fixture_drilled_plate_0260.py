@@ -45,7 +45,7 @@ def test_plate(d):
     _validator("component.schema.json").validate(c)
     pl = A.plate_info(c)
     assert F.is_drilled(c) and not F.is_drilled(REF[d]) and (pl.L, pl.W, pl.H, pl.px, pl.py) == (600, 400, 50, 25, 25)
-    for i, j in ((0, 0), (pl.nx - 1, pl.ny - 1)):                                 # R3：最外一排孔离板边不小于 2d
+    for i, j in ((0, 0), (pl.nx - 1, pl.ny - 1)):                                 # R2：最外一排孔离板边不小于 2d
         x, y = pl.hole(i, j)
         assert min(300 - abs(x), 200 - abs(y)) >= 2 * d - 1e-9
     assert port(c, "grid_top")["spec"]["thread"]["value"] == f"M{d}"

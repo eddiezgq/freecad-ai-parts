@@ -481,7 +481,7 @@ class Plate:
 
 
 def _drill_step(spec: Mapping) -> float:
-    """drilled_base_plate R2：压板横向孔位的细度 = (压板宽 3d + 2 向上圆整到 5 + 间隙) / 3：并排的压板隔三格，正好留出间隙"""
+    """drilled_base_plate R1：压板横向孔位的细度 = (压板宽 3d + 2 向上圆整到 5 + 间隙) / 3：并排的压板隔三格，正好留出间隙"""
     d = float(str(spec["thread"]["value"]).lstrip("M"))
     return (5.0 * math.ceil((3.0 * d + 2.0) / 5.0 - 1e-9) + DRILL_CLAMP_GAP_MM) / 3.0
 
@@ -1987,7 +1987,7 @@ def _greedy_fit(cols: Sequence[Column], k: int) -> bool:
 
 DESIGN_PREFIX = "fixture_element.fap-design.csh-"   # 自研阶梯脚压板（family.clamp_strap）的 id 前缀
 DRILL_PREFIX = "fixture_element.fap-design.dbp-"          # 按零件开孔的底板（族 drilled_base_plate，ADR-0260 S11）
-DRILL_CLAMP_GAP_MM = 2.0                                    # drilled_base_plate R2：并排压板之间留的间隙
+DRILL_CLAMP_GAP_MM = 2.0                                    # drilled_base_plate R1：并排压板之间留的间隙
 ZONE_FIT_STEP_MM = 1.0      # 自研压板压紧点离板宽中线的挪动按多少一档试（只是搜索的细度，不是工程数值）
 ZONE_POSE_STEP_MM = 2.5     # 按压紧点对孔网挪零件时，一个孔距里每隔多少试一个位置（只是搜索的细度；压紧点能横挪 ±(半宽 − 余量)，不用更细）
 

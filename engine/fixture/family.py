@@ -838,10 +838,10 @@ DRILL_ID = A.DRILL_PREFIX
 DRILL_HEEL_MM = 50.0                            # 压板后端支承离螺钉的档距
 
 
-DRILL_PITCH_MM = 25.0                           # R2
+DRILL_PITCH_MM = 25.0                           # R1
 DRILL_LENGTHS = tuple(range(300, 1201, 100))    # R1
 DRILL_WIDTHS = tuple(range(200, 601, 100))      # R1
-DRILL_T_MM = 50.0                               # R4
+DRILL_T_MM = 50.0                               # R2
 
 
 def is_drilled(plate: Mapping) -> bool:
@@ -865,20 +865,20 @@ def drilled_plate(length: int, width: int, ref: Mapping) -> Made:
     if length not in DRILL_LENGTHS or width not in DRILL_WIDTHS or length < width:
         return Made(None, f"{length} × {width} 不在外形系列里（R1），生成不了")
     p = DRILL_PITCH_MM
-    edge = p * math.ceil(2.0 * d / p - 1e-9)                                     # R3：孔中心到板边不小于 2d
+    edge = p * math.ceil(2.0 * d / p - 1e-9)                                     # R2：孔中心到板边不小于 2d
     nx, ny = int((length - 2 * edge) // p) + 1, int((width - 2 * edge) // p) + 1
     top = json.loads(json.dumps(pl.port, ensure_ascii=False))
     top["frame"]["origin_mm"] = [_r1(-(nx - 1) * p / 2), _r1(-(ny - 1) * p / 2), DRILL_T_MM]
     spec = top["spec"]
-    spec["pitch_x_mm"], spec["pitch_y_mm"] = _design(p, fid, "R2"), _design(p, fid, "R2")
-    spec["count_x"], spec["count_y"] = _design(nx, fid, "R2"), _design(ny, fid, "R2")
+    spec["pitch_x_mm"], spec["pitch_y_mm"] = _design(p, fid, "R1"), _design(p, fid, "R1")
+    spec["count_x"], spec["count_y"] = _design(nx, fid, "R1"), _design(ny, fid, "R1")
     model = f"DBP-M{d}-{length}x{width}x{DRILL_T_MM:g}"
     text = f"钢板 S355J2，长 {length} × 宽 {width} × 厚 {DRILL_T_MM:g} mm，只加工用得着的 {th} 孔（位置见开孔表）；板的变形、装到机床上的方式没有校核"
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
             "model": model, "status": "design", "license": "open",
             "params": {"element_kind": _given("base_plate", f"{fid}：种类底板"), "layer": _given("base", "按种类定（ADR-0177 第 2 条）：底板，基础层"),
-                       "material": _design("steel", fid, "R4"), "length_mm": _design(float(length), fid, "R1"),
-                       "width_mm": _design(float(width), fid, "R1"), "height_mm": _design(DRILL_T_MM, fid, "R4")},
+                       "material": _design("steel", fid, "R2"), "length_mm": _design(float(length), fid, "R1"),
+                       "width_mm": _design(float(width), fid, "R1"), "height_mm": _design(DRILL_T_MM, fid, "R2")},
             "ports": [top], "envelope": E._envelope(float(length), float(width), DRILL_T_MM),
             "note": f"问渠自研设计件（ADR-0260 S11，族 {fid}），未经实物验证：{text}"}
     return Made(comp, f"按族 {fid} 生成 {model}：{text}")
@@ -897,7 +897,7 @@ class DrillHole:
 
 
 def drilled_holes(plate: Mapping, uses) -> tuple[list[DrillHole], list[str]]:
-    """开孔表：uses = [(孔位格号, 要不要定位孔, 装什么)]；返回 (孔, 不合 R3 的说明)。按 y、x 排号"""
+    """开孔表：uses = [(孔位格号, 要不要定位孔, 装什么)]；返回 (孔, 不合 R2 的说明)。按 y、x 排号"""
     pl, th, d = _plate_thread(plate)
     bore = A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
     got: dict[tuple, list] = {}
