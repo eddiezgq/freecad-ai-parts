@@ -255,6 +255,8 @@ def to_num(text: str, lathe: bool) -> str:
         mt = re.fullmatch(r"M29 S(\d+)", body)
         if mt and not lathe:
             nxt = [_split(lines[i + k]) if i + k < len(lines) else ("", "", "") for k in (1, 2)]
+            if re.search(r"\bG74\b", nxt[0][1]):              # 左旋攻丝（ADR-0294）：这家的左旋写法没核对，不出
+                raise NumError("NUM左旋攻丝（G74）的写法没按手册核对，不出：改右旋丝锥或换数控系统（ADR-0294）")
             m84 = re.fullmatch(r"G98 G84 X(\S+) Y(\S+) Z(\S+) R(\S+) F(\S+)", nxt[0][1])
             if not m84 or nxt[1][1] != "G80" or z_now is None:
                 raise NumError(f"NUM 攻丝只认 M29 S / G98 G84 X Y Z R F / G80 这一组：{body}")

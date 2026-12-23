@@ -22,7 +22,7 @@ GOOD = _secs("用{{scheme}}定位，{{n_support}}个支承托住底面。", "{{n
 def test_sentence_rules():
     import json
     from pathlib import Path
-    case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/wq_takeuplever/case.json").read_text(encoding="utf-8"))
+    case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
     fs, lab = FX.facts(case), case["checks"]["夹得住_结论"]
     assert lab == "示意不通过"
     assert FX.check_sentence("能扛 1.1 倍。", fs, lab)[0] == "bad"                         # 自己写数
@@ -44,3 +44,17 @@ def test_revise_once_then_accept():
     assert r["accepted"] and len(r["rounds"]) == 2 and "第 1 稿被退回" in fake.requests[1]["user"]
     txt = "".join(x["text"] for s in r["sections"] for x in s["sentences"])
     assert "{{" not in txt and "示意通过" in txt
+
+
+def test_small_part_must_state_the_heavy_load_verdict():
+    """ADR-0260 S9：小零件换普通档载荷的结论不说就退回；两种载荷写在一句里要人看"""
+    import json
+    from pathlib import Path
+    case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/wq_takeuplever/case.json").read_text(encoding="utf-8"))
+    fs = FX.facts(case)
+    assert fs["heavy_label"]["value"] == "示意不通过" and case["checks"]["夹得住_结论"] == "示意通过" and fs["n_std"]["value"] == 6
+    assert any("普通档" in b for b in FX.audit(GOOD, case)["bad"])
+    ok = json.loads(json.dumps(GOOD))
+    ok["sections"][2]["text"] += "换成普通档载荷，结论是{{heavy_label}}，只有{{heavy_s}}倍。"
+    assert not FX.audit(ok, case)["bad"]
+    assert FX.check_sentence("小件档{{label}}，普通档{{heavy_label}}。", fs, "示意通过")[0] == "human"

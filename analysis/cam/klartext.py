@@ -377,7 +377,8 @@ def _cycle(st) -> list[str]:
     else:
         if st["rpm"] <= 0:
             raise KlartextError("CYCL DEF 207 没有主轴转速")
-        out = [f"M29 S{_f(st['rpm'])}", f"{'G98' if g98 else 'G99'} G84 Z{_f(z)} R{_f(r)} F{_f(q[239] * st['rpm'])}", "G80"]
+        g = "G74" if q[239] < 0 else "G84"          # Q239 负 = 左旋（ADR-0294）
+        out = [f"M29 S{_f(st['rpm'])}", f"{'G98' if g98 else 'G99'} {g} Z{_f(z)} R{_f(r)} F{_f(abs(q[239]) * st['rpm'])}", "G80"]
     if not g98:
         out.append(f"G00 Z{_f(back)}")
     st["z"] = back

@@ -1129,16 +1129,19 @@ def _mill(prog, machine, sim_res, post, dialect):
             if mv["t"] == "tap":                      # 刚性攻丝：FANUC M29 + G84（F = 螺距 × 转速），西门子 G331 / G332（K = 螺距）
                 sf = mv.get("safe", 5.0)
                 x, y = mv["x"], mv["y"]
+                left = mv.get("hand") == "L"             # 左旋（ADR-0294）：FANUC 系 G74、西门子负螺距、海德汉 Q239 负
                 if sie:
+                    kp = num(-mv["pitch"] if left else mv["pitch"], 4)
                     L += [f"G0 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"G0 X{num(x)} Y{num(y)}", f"G0 Z{num(mv['r'])}", "SPOS=0",
-                          f"G331 Z{num(mv['z'])} K{num(mv['pitch'], 4)} S{round(rpm)}", f"G332 Z{num(mv['r'])} K{num(mv['pitch'], 4)}",
+                          f"G331 Z{num(mv['z'])} K{kp} S{round(rpm)}", f"G332 Z{num(mv['r'])} K{kp}",
                           f"G0 Z{num(sf)}", f"S{round(rpm)} M3"]
                 elif _fmt().get("tap"):               # 整段攻丝模板（ADR-0143）：用孔的原数据填，螺距不从每分进给倒算
                     v = {"x": num(x), "y": num(y), "z": num(mv["z"]), "r": num(mv["r"]), "s": str(round(rpm)), "p": num(mv["pitch"], 4)}
-                    L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else ""] + [postcfg.fill_tap(t, v) for t in _fmt()["tap"]]
+                    tpl = postcfg.left_tap(_fmt()["tap"]) if left else _fmt()["tap"]
+                    L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else ""] + [postcfg.fill_tap(t, v) for t in tpl]
                 else:
                     L += [f"G00 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"M29 S{round(rpm)}",
-                          f"G98 G84 X{num(x)} Y{num(y)} Z{num(mv['z'])} R{num(mv['r'])} F{fnum(mv['pitch'] * rpm, 1)}", "G80"]
+                          f"G98 {'G74' if left else 'G84'} X{num(x)} Y{num(y)} Z{num(mv['z'])} R{num(mv['r'])} F{fnum(mv['pitch'] * rpm, 1)}", "G80"]
                 pos = {"x": x, "y": y, "z": sf}
                 mode, last_f = None, None
                 continue
@@ -1319,7 +1322,8 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                           ("211", float(mv.get("dwell_s") or 0.0), "DWELL TIME AT DEPTH")]
                     title = "200 DRILLING"
                 else:
-                    qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"), ("239", mv["pitch"], "THREAD PITCH"),
+                    qs = [("200", 2.0, "SET-UP CLEARANCE"), ("201", mv["z"] - top, "DEPTH OF THREAD"),
+                          ("239", -mv["pitch"] if mv.get("hand") == "L" else mv["pitch"], "THREAD PITCH"),   # 负 = 左旋（ADR-0294）
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
                 vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
@@ -1552,7 +1556,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
         if "SUPA" in line:
             cur_xy[2] = None
         if ws[0] in ("G331", "G332"):             # 西门子刚性攻丝 → 进给直线（回读只比路径；进给 = 螺距 × 转速）
-            kk = next(float(w[1:]) for w in ws if w.startswith("K"))
+            kk = abs(next(float(w[1:]) for w in ws if w.startswith("K")))     # 负螺距 = 左旋（ADR-0294），进给按绝对值
             out.append(" ".join(["G01"] + [w for w in ws[1:] if w[0] in "XYZ"] + [f"F{kk * spd:g}"]))
             continue
         if line.startswith("CYCLE800("):         # 倾斜面：退 Z、平面原点 + 逐轴 X-Y-Z 角 → G68.2（Z-X-Z 欧拉角）+ G53.1；空参数是取消

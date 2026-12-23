@@ -404,7 +404,7 @@ def side_clamp_on_plate(catalog: Mapping, plate: Mapping, *, base_grade: tuple[s
         "height_mm": _design(t + Hc, fid, "R5"),
         "push_face_height_range_mm": _design([t + hlo, t + hhi], fid, "R5"),
         **{k: _copied(catalog, k) for k in ("push_face_width_mm", "push_reach_range_mm", "push_open_reach_mm",
-                                             "clamping_force_n")},
+                                             "clamping_force_n", *(("max_tightening_torque_nm",) if "max_tightening_torque_nm" in catalog["params"] else ()))},
     }
     key = json.dumps({"catalog": catalog["id"], **{k: v["value"] for k, v in sorted(params.items())},
                       "checks": [[x.id, x.status, x.text] for x in cks]},   # 人给的校核输入不同、说明不同，就是另一件
@@ -565,6 +565,30 @@ def strap_force_min(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_m
                    f"FM,min：{fm_text}（μG = μK = {mu_hi:g}，B 级上端；头下摩擦半径取头径一半 {dk / 2:g}）")
 
 
+NOSE_W_MM = {8: 12.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}        # norelem-04090：鼻端宽 B3（clamp_strap_heel R8）
+NOSE_MIN_MM = 5.0                                                     # R8：窄条短于它不收
+
+
+def strap_nose(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, slot_mm: float, slot_len_mm: float,
+               t_mm: float, width_mm: float) -> tuple[tuple[float, float] | None, str]:
+    """clamp_strap_heel R8：鼻端窄条 ((宽 w, 长 c), 说明)；不收返回 (None, 原因)。c 取槽孔前端留 d 的料、根部不先屈服两者中小的"""
+    w = NOSE_W_MM.get(d)
+    if w is None or w >= width_mm - 1e-9:
+        return None, f"M{d} 没有鼻端宽，或鼻端不比板窄：不收"
+    room = a_mm - (slot_len_mm + slot_mm / 2.0 + d)
+    fm, _ = screw_preload(torque_nm, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot_mm / 2.0)
+    bh = b_mm + pad_mm / 2.0
+    fn = fm * bh / (a_mm + bh)
+    reh = _strap_value("strap_bending", "ReH" if t_mm <= 16 else "ReH,16–40")
+    c = float(math.floor(min(room, reh * w * t_mm ** 2 / (6.0 * fn)) + 1e-9))
+    if c < NOSE_MIN_MM - 1e-9:
+        return None, f"鼻端最多能收 {max(c, 0.0):g} mm，不到 {NOSE_MIN_MM:g} mm：不收，照直鼻做（R8）"
+    sigma = 6.0 * fn * c / (w * t_mm ** 2)
+    return (w, c), (f"鼻端收成宽 {w:g}、长 {c:g} mm 的窄条，中线偏板宽中线最多 {(width_mm - w) / 2:g} mm、偏多少按这块压板的压紧点定（见拼装步骤）；"
+                    f"根部弯曲 σ = 6·Fn·c/(w·t²) = 6×{fn:.0f}×{c:g}/({w:g}×{t_mm:g}²) = {sigma:.1f} MPa ≤ ReH = {reh:g} MPa，只能说不先屈服；"
+                    "根部圆角应力集中、偏置扭转没校核（R8）")
+
+
 def strap_checks(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, width_mm: float, slot_mm: float,
                  t_mm: float, need_force_n: float | None = None) -> list[Check]:
     """族 clamp_strap_heel 的三项（公式照族表 capacities 原文）。d：螺钉公称直径；a：螺钉到鼻端端面；b：螺钉到支承钉轴线；
@@ -623,7 +647,8 @@ DIN6379_STUDS = {                                                     # norelem-
     8: ((40, 11, 20), (63, 11, 40), (80, 11, 50), (100, 11, 63), (125, 11, 75), (160, 11, 100)),
     10: ((50, 13, 25), (80, 13, 50), (100, 13, 75), (125, 13, 75), (160, 13, 100), (200, 13, 125)),
     12: ((50, 15, 25), (63, 15, 32), (80, 15, 50), (100, 15, 63), (125, 15, 75), (160, 15, 100), (200, 15, 125)),
-    16: ((63, 19, 32), (80, 19, 50), (100, 19, 63), (125, 19, 75), (160, 19, 100), (200, 19, 125), (250, 19, 160))}
+    16: ((63, 19, 32), (80, 19, 50), (100, 19, 63), (125, 19, 75), (160, 19, 100), (200, 19, 125), (250, 19, 160),
+         (315, 19, 180), (350, 19, 200), (500, 20, 315))}
 DIN6379_CLASS = {8: "10.9", 10: "10.9", 12: "10.9", 16: "8.8"}       # norelem-07030：M6–M12 10.9，M14–M36 8.8
 ISO4032_NUT = {8: (13.0, 6.8), 10: (16.0, 8.4), 12: (18.0, 10.8), 14: (21.0, 12.8), 16: (24.0, 14.8)}   # wermac-iso4032：(s, m) 最大
 ENGAGE_BASE = 1.0                                                     # bossard-f039：8.8 级粗牙拧进 S235 一行 1.0d
@@ -749,6 +774,76 @@ def riser_block(height_mm: float, plate: Mapping) -> Made:
     return Made(comp, f"按族 {fid} 生成 {model}：{text}")
 
 
+# ---- 小孔距过渡板（族 small_pitch_adapter_plate，ADR-0260 S9）----
+ADAPTER_FAMILY = "small_pitch_adapter_plate"
+ADAPTER_BASE = ("M12", 50.0)                    # R1：只给这种底板
+ADAPTER_THREAD_D = 8                            # R1
+ADAPTER_COUNTS = ((6, 4), (8, 6))               # R1：两档，顶面孔数（x、y）
+
+
+def adapter_plate(base: Mapping, size: int) -> Made:
+    """小孔距过渡板（族 small_pitch_adapter_plate）：铺在 M12、孔距 50 的底板上，顶面 M8、孔距 25。base：底板；size：第几档（0、1）。
+    元件原点在板底面中心；grid_top 是顶面小孔网，mount 是四颗装板螺钉（正对底板孔网）"""
+    fid = ADAPTER_FAMILY
+    pl, th, d = _plate_thread(base)
+    if th != ADAPTER_BASE[0] or abs(pl.px - ADAPTER_BASE[1]) > 1e-9 or abs(pl.py - ADAPTER_BASE[1]) > 1e-9:
+        return Made(None, f"底板孔网 {th}、孔距 {pl.px:g} × {pl.py:g}：过渡板只给 {ADAPTER_BASE[0]}、孔距 {ADAPTER_BASE[1]:g} 的底板（R1），生成不了")
+    bore0 = pl.port["spec"].get("locating_bore_diameter_mm")
+    if not isinstance(bore0, Mapping) or abs(float(bore0.get("nominal", bore0.get("value", 0))) - d) > 1e-9:
+        return Made(None, f"底板孔口定位孔直径不是 {d} mm（或没写），过渡板的 Ø{d} 圆柱销插不了（R2），生成不了")
+    if not 0 <= size < len(ADAPTER_COUNTS):
+        return Made(None, f"过渡板只有 {len(ADAPTER_COUNTS)} 档（R1），没有第 {size} 档")
+    nx, ny = ADAPTER_COUNTS[size]
+    p, dt = pl.px / 2.0, ADAPTER_THREAD_D
+    L, W = nx * p, ny * p                                                         # R1
+    if L > pl.L + 1e-9 or W > pl.W + 1e-9:
+        return Made(None, f"过渡板 {L:g} × {W:g} 比底板 {pl.L:g} × {pl.W:g} 大，生成不了")
+    dk, hk = SHCS_HEAD_MM[d]
+    tb = float(d)
+    T = _ceil5(max(tb + hk + 0.5, 2.0 * dt))                                      # R3
+    ls = screw_length(d, tb + ENGAGE_BASE * d)                                    # R2
+    if ls is None:
+        return Made(None, f"M{d} 螺钉长度系列里没有不小于 {tb + d:g} 的（R2），生成不了")
+    sx, sy = (nx - 2) * p, (ny - 2) * p                                           # R2：四颗装板螺钉相距
+    pins = ((0.0, -sy / 2), (0.0, sy / 2)) if size == 0 else ((-sx / 2, 0.0), (sx / 2, 0.0))
+    small = f"M{dt}"
+    params = {
+        "element_kind": _given("connection_plate", f"{fid}：种类转接板（种类功能表 connection_plate 基本行），顶面当小孔距底板用"),
+        "layer": _design("base", fid, "R2"),
+        "material": _design("steel", fid, "R4"),
+        "thread": _given(th, f"{fid}：照底板孔系螺纹（{base['id'].rsplit('.', 1)[-1]}），装板螺钉"),
+        "length_mm": _design(L, fid, "R1"),
+        "width_mm": _design(W, fid, "R1"),
+        "height_mm": _design(T, fid, "R3"),
+    }
+    key = json.dumps({**{k: v["value"] for k, v in sorted(params.items())}, "top": [small, p, nx, ny]}, sort_keys=True, ensure_ascii=False)
+    fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+    model = f"AP-M{d}-{small}-{L:g}x{W:g}x{T:g}-{fp}"
+    mount = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+             "frame": {"origin_mm": [_r1(-sx / 2), _r1(-sy / 2), 0.0], "axis": [0.0, 0.0, -1.0]},
+             "spec": {"role": _given("mount", "板底面，压在大孔距底板顶面上"),
+                      "mount_kind": _given("screw", f"{fid} R2：四颗内六角螺钉从顶面沉孔拧进底板孔网，另插两个圆柱销定位"),
+                      "thread": _given(th, f"{fid}：照底板孔系螺纹"),
+                      "positions_mm": [[0.0, 0.0], [_r1(sx), 0.0], [0.0, _r1(sy)], [_r1(sx), _r1(sy)]]}}
+    bore = _design(float(dt), fid, "R3")
+    bore["condition"] = "只为合元件格式：孔里没有定位孔，只能装靠螺纹拧进去的件"
+    top = {"id": "grid_top", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+           "frame": {"origin_mm": [_r1(-(nx - 1) * p / 2), _r1(-(ny - 1) * p / 2), _r1(T)], "axis": [0.0, 0.0, 1.0]},
+           "spec": {"role": _given("grid", f"{fid} R1：顶面小孔距孔网"),
+                    "pitch_x_mm": _design(p, fid, "R1"), "pitch_y_mm": _design(p, fid, "R1"),
+                    "count_x": _design(nx, fid, "R1"), "count_y": _design(ny, fid, "R1"),
+                    "thread": _design(small, fid, "R1"), "locating_bore_diameter_mm": bore}}
+    text = (f"钢板 S355J2，长 {L:g} × 宽 {W:g} × 厚 {T:g} mm；顶面 {nx} × {ny} 个 {small} 螺纹孔，孔距 {p:g}，攻深 {2 * dt:g}、下接 {dt + 1:g} 通孔"
+            f"（不做定位孔，不能插定位销）；四颗 M{d}×{ls:g} 内六角螺钉（ISO 4762 8.8 级）装在底板上，相距 {sx:g} × {sy:g}，沉孔径 {dk + 2:g} 开到离底面 {tb:g}、"
+            f"通孔 {d + 1:g}，螺钉在四个 {small} 孔正中间；两个 Ø{d} 圆柱销在 {'、'.join(f'({x:g}, {y:g})' for x, y in pins)}（板中心起算）；"
+            "装板螺钉受力、板变形没有校核")
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
+            "model": model, "status": "design", "license": "open", "params": params, "ports": [mount, top],
+            "envelope": E._envelope(L, W, T),
+            "note": f"问渠自研设计件（ADR-0260 S9，族 {fid}），未经实物验证：{text}"}
+    return Made(comp, f"按族 {fid} 生成 {model}：{text}")
+
+
 @dataclass(frozen=True)
 class StrapMade:
     comp: dict | None
@@ -783,6 +878,8 @@ def heel_pads(pads, thread: str) -> list[tuple[float, float, str]]:
             continue
         mount = next((q for q in c.get("ports", []) if q.get("id") == "mount"), None)
         mth = mount["spec"].get("thread", {}).get("value") if mount and isinstance(mount["spec"].get("thread"), Mapping) else None
+        if mount is None or (mount["spec"].get("mount_kind") or {}).get("value") != "thread":
+            continue                                     # 只收自己拧进孔的（与孔同轴）；螺钉穿过去、安装孔偏心的（02390）后端对不正
         h, dp = A._num(c, "height_mm") if "height_mm" in p else None, _num_param(c, "contact_diameter_mm")
         if mth != thread or not isinstance(h, (int, float)) or not isinstance(dp, (int, float)) or not (h > 0 and dp > 0):
             continue
@@ -873,6 +970,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     fas, fwhy = strap_fastener(d, z + t)                                         # R5：紧固件长度
     if fas is None:
         return StrapMade(None, fwhy)
+    nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width)   # R8
     foot = length - a - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
     xb = length / 2.0 - a                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
     heel_top = hr + hs                                                           # 支承钉顶面（脚底）离底板
@@ -891,6 +989,8 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         "strength_class": _design(fas.strength_class, fid, "R5"),
         "max_tightening_torque_nm": _design(torque, fid, "R5"),
     }
+    if nose is not None:
+        params["nose_width_mm"], params["nose_length_mm"] = _design(nose[0], fid, "R8"), _design(nose[1], fid, "R8")
     params["strength_class"]["source"]["note"] += (f"；{fas.text}"
                                                    + (f"；螺母不低于 8 级；力矩与拉伸按 8.8 级保证载荷算（螺柱 {fas.strength_class} 偏保守）" if fas.kind == "stud" else ""))
     params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
@@ -926,7 +1026,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                 + f"螺钉所在孔同一排往后第 {k} 个孔（离螺钉 {b:g} mm）"
                 + ("，两颗装块螺钉在两侧各一个孔距" if riser is not None else ""))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
-             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；"
+             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
              f"压紧用 {fas.text}，不加垫圈，螺纹和{bolt}下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,

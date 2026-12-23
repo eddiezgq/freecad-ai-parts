@@ -388,6 +388,53 @@
         "rule"
       ],
       "additionalProperties": false
+    },
+    "small_part": {
+      "type": "object",
+      "description": "小件档（ADR-0260 S9）：外形最长边不超过 max_length_mm 的零件，用这里的刀具和切削用量顶替 params 里同名的项，其余照 params",
+      "properties": {
+        "max_length_mm": {
+          "$ref": "#/$defs/num"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "d_mm": {
+              "$ref": "#/$defs/num"
+            },
+            "teeth": {
+              "$ref": "#/$defs/num"
+            },
+            "fz_mm": {
+              "$ref": "#/$defs/num"
+            },
+            "ap_mm": {
+              "$ref": "#/$defs/num"
+            },
+            "kappa_deg": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "required": [
+            "d_mm",
+            "teeth",
+            "fz_mm",
+            "ap_mm",
+            "kappa_deg"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "max_length_mm",
+        "text",
+        "params"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

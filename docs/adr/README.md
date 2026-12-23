@@ -83,3 +83,4 @@
 | 0291 | [0291-cam-rough3d-wall-stock-tolerance.md](0291-cam-rough3d-wall-stock-tolerance.md) | 问渠CAM 三维开粗墙边余量准到 ±公差（修 0266 时好时坏：Adaptive2d 自身抖动 + 墙边多留 0.175） |
 | 0292 | [0292-cam-ls-walkthrough-fixes.md](0292-cam-ls-walkthrough-fixes.md) | 问渠CAM 实战修两处：车削段长量到台阶面、同轴沉孔先铣（wenquest-cad 平缝机实战，#1333） |
 | 0293 | [0293-cam-back-boring.md](0293-cam-back-boring.md) | 问渠CAM 背镗：FANUC 系 G87、海德汉 CYCL DEF 204，认通孔底面沉孔、起草背镗工序，西门子等拒出（对标清单 A7） |
+| 0294 | [0294-cam-left-hand-and-external-threads.md](0294-cam-left-hand-and-external-threads.md) | 问渠CAM 左旋攻丝（G74 / 西门子负螺距 / 海德汉 Q239 负）、左旋铣内螺纹、铣外螺纹（认螺柱起草，刀心半径对扫掠积分）（对标清单 A8） |

@@ -107,6 +107,8 @@ def test_knd_configs_cite_manual():
     lg = _cfg("knd-fi-lathe")["dialect"]["codes"]["g"]
     assert not {"84", "84.5", "93", "12.1", "112", "07.1", "107"} & set(lg)
     m = _cfg("knd-fi-mill")["dialect"]
-    assert "84" in m["codes"]["g"] and not {"74", "93"} & set(m["codes"]["g"])
+    assert "84" in m["codes"]["g"] and "93" not in m["codes"]["g"]
+    assert "74" in m["codes"]["g"]                 # 左旋刚性攻丝 G74（14.2.2，格式同 G84；ADR-0294 起收，原来“不用”）
+    assert any(s["item"] == "codes" and "G74 收" in s["section"] for s in m["sources"])
     assert m["tap"] == ["G95", "G98 G84 X{x} Y{y} Z{z} R{r} F{p} S{s}", "G80", "G94"]
     assert any(s["item"] == "tap" and "14.2.2" in s["section"] and "5.2.2" in s["section"] for s in m["sources"])

@@ -34,11 +34,13 @@ TOL = 1e-3                 # 高度、平面重合的数值容差（mm）
 OVERLAP = 1e-6             # 重叠体积判定容差（mm）
 MAX_BASE = 3               # 一根柱子下面最多垫几件
 NODE_LIMIT = 200_000       # 分支限界的结点上限（一个位姿）
+OPEN_POSES = 30            # 挑盖住零件少的拼法时，每个转角最多看几个拼得出的零件位置（只是搜索的细度）
 KEEP_BASES = 2             # 同一位置同一工作元件只留几种垫法（_Search._prune）
 WORK_LIMIT = 1_000_000     # 一个位姿里前向检查的次数上限（候选多时结点不多、检查很多，也要有个头）
 TOTAL_NODES = 20_000_000   # 一次搜索所有位姿合计的检查次数上限（结点 + 前向检查；拼不出时约两分钟内说清）
 POSES_PER_TURN = 30        # 每个高度、每个转角最多试几个平移（离底板中心从近到远）
-POSES_TOTAL = 300          # 一次搜索最多试几个零件位置（所有底板、高度、转角合计）
+POSES_TOTAL = 300          # 一块底板上最多试几个零件位置（高度、转角合计）。按底板分开算（ADR-0260 S8）：所有底板合用一个数时，
+#                            库里支承高度一多，小底板就把数用完，轮不到装得下的大底板——库越大越拼不出；总量另由 TOTAL_NODES 封顶
 ROTS = (0, 90, 180, 270)
 RIGID = ("support_block", "spacer")
 SIDE = ("stop", "locating_plate")
@@ -169,6 +171,7 @@ class Elem:
     adj_lack: str | None = None                        # 可调挡块缺什么（缺了不用）
     push: tuple | None = None                          # 侧压器（ADR-0222 C2b）：(推压面高下, 高上, 推压面宽, 行程下, 行程上, 松开后)
     push_lack: str | None = None                       # 侧压器缺什么或参数不对（不用）
+    nose: tuple[float, float] | None = None            # 压板鼻端窄条 (宽, 长)（ADR-0260 S10）；不收窄 None
     adapter: tuple | None = None                       # 侧压器合成件（ADR-0222 C3）：(板厚, 目录件长, 目录件宽)，包络按板 + 目录件两块
 
     def g(self, name: str) -> float | None:
@@ -235,7 +238,13 @@ def elem_info(comp: Mapping) -> Elem:
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
                 conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp),
                 _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") in ("thread", "screw") else None, top_thread,
-                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp), *_push(comp), _adapter(comp))
+                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp), *_push(comp), _nose(comp), _adapter(comp))
+
+
+def _nose(comp: Mapping) -> tuple[float, float] | None:
+    """压板鼻端窄条 (宽, 长)；没写或不比板窄 None（按直鼻算包络，偏大）"""
+    w, c, b = (_num(comp, k) for k in ("nose_width_mm", "nose_length_mm", "width_mm"))
+    return (float(w), float(c)) if w and c and b and 0 < w < b and c > 0 else None
 
 
 def _adapter(comp: Mapping) -> tuple | None:
@@ -357,6 +366,8 @@ class Column:
     tip: Box | None = None     # 侧压顶丝端头碰面的那一段：只和“不含夹紧点”的零件外包长方体查碰（含夹紧点的那几块是端头要顶的面本身）
     tip_more: tuple[Box, ...] = ()   # 合成件本体前面那一层按每块本体分别切出来的（ADR-0222 C4），和 tip 同样查
     off_center_mm: float = 0.0   # 自研压板压紧点离板宽中线的距离（ADR-0260 S5）：压板弯曲、夹紧力仍按中线算，偏心扭转没校核
+
+    nose_shift_mm: float = 0.0   # 自研压板鼻端窄条中线偏板宽中线多少（元件 +y 为正：从后端往鼻端看是左边；ADR-0260 S10），照它加工
 
     def tips(self) -> tuple[Box, ...]:
         return (() if self.tip is None else (self.tip,)) + self.tip_more
@@ -511,6 +522,8 @@ class Problem:
     clamp_block: list[Box] = field(default_factory=list)   # 压紧柱不许进的地方（零件坐标）：自研定位板占的地方（ADR-0260 S5）
     extra_solids: dict[str, tuple] = field(default_factory=dict)   # 元件 id → 包络以外还要查碰撞的长方体（元件坐标 ((lo), (hi))，
     #                                                     z 从元件底量起）：自研压板的阶梯脚、等高支承（ADR-0260 S5）
+    top_points: tuple[tuple[float, float], ...] = ()    # 零件俯视形状上的取样点（零件坐标）：给了就在拼得出的里面挑压紧件盖住零件少的
+    #                                                     （ADR-0260 S10），代替“压紧点间距最大”；每个转角多看几个位置
     heights: tuple[float, ...] | None = None            # 只试这几个零件高度（自研压紧件按只拼定位定下的高度拼，ADR-0260 S5）
     zone_fit: bool = False                              # 零件位置不受支承柱限制（支承做成定位板上的垫，ADR-0260 S5）：居中的位置压不上时，
     #                                                     再按压紧点对孔网挪零件（_zone_poses）
@@ -580,6 +593,21 @@ def _on_plate(pl: Plate, b: Box) -> bool:
     return -pl.L / 2 - TOL <= b.lo[0] and b.hi[0] <= pl.L / 2 + TOL and -pl.W / 2 - TOL <= b.lo[1] and b.hi[1] <= pl.W / 2 + TOL
 
 
+def _top_hole(top: Placed):
+    """支承顶面上的螺钉沉孔口：安装孔偏心、螺钉从顶面穿下去的支承钉（诺瑞勒 02390）→ (孔心 xy, 半径)；没有 None。
+    孔口直径目录没标，按配的内六角圆柱头螺钉头径 + 2 mm 估（族表 connection_plate_side_clamp 的沉孔同一取法）"""
+    e = top.elem
+    m = re.match(r"^M(\d+)", e.mount_thread or "")
+    if e.kind not in PAD or e.mount == (0.0, 0.0) or m is None:
+        return None
+    from engine.fixture.family import SHCS_HEAD_MM
+    d = int(m.group(1))
+    if d not in SHCS_HEAD_MM:
+        return None
+    mx, my = _rot(e.mount[0], e.mount[1], top.rot)
+    return (top.origin[0] + mx, top.origin[1] + my), (SHCS_HEAD_MM[d][0] + 2.0) / 2
+
+
 def _top_contact(top: Placed, P) -> tuple[float, float, float]:
     """支承点的实际接触点：顶面内离 P 最近的点（不落在边上）；可调支承的顶面是圆（直径取长、宽中小的）；
     支承钉的工作面是直径 contact_diameter_mm 的圆，凸面或没给直径时只认中心一点（ADR-0205）"""
@@ -594,8 +622,20 @@ def _top_contact(top: Placed, P) -> tuple[float, float, float]:
         dx, dy = P[0] - cx, P[1] - cy
         d = math.hypot(dx, dy)
         k = 1.0 if d <= r else r / d
-        return (cx + dx * k, cy + dy * k, P[2])
+        q = (cx + dx * k, cy + dy * k, P[2])
+        hole = _top_hole(top)
+        if hole is not None and math.dist(q[:2], hole[0]) < hole[1]:
+            return (math.inf, math.inf, P[2])            # 落在顶面的螺钉沉孔口里：那里没有料，不算支承上了（ADR-0260 S8）
+        return q
     return (_clip(P[0], b.lo[0], b.hi[0]), _clip(P[1], b.lo[1], b.hi[1]), P[2])
+
+
+def nose_shift(e: Elem, off: float) -> float:
+    """压紧点离板宽中线 off 时，鼻端窄条中线偏多少：先跟着压紧点偏，最多偏到窄条侧边与板边齐平（clamp_strap_heel R8）"""
+    if e.nose is None:
+        return 0.0
+    lim = (e.W - e.nose[0]) / 2
+    return max(-lim, min(lim, off))
 
 
 def _clamp_envelope(top: Placed, q, to_tip: bool = False, tip=None) -> tuple[Box, ...]:
@@ -611,6 +651,21 @@ def _clamp_envelope(top: Placed, q, to_tip: bool = False, tip=None) -> tuple[Box
     end = (q[0], q[1]) if tip is None else tip           # tip：压紧点离了板宽中线时，鼻端端面中点
     if to_tip and (abs(end[0] - hx) < 1e-9 or abs(end[1] - hy) < 1e-9):
         wx, wy = (w, 0.0) if abs(end[0] - hx) < 1e-9 else (0.0, w)
+        if getattr(e, "nose", None) is not None and abs(end[0] - hx) + abs(end[1] - hy) > e.nose[1] + 1e-9:       # 鼻端窄条（ADR-0260 S10）
+            nw, nc = e.nose
+            ax = 1 if wx else 0                          # 压臂沿哪个轴
+            sg = 1.0 if end[ax] > (hx, hy)[ax] else -1.0
+            root = [end[0], end[1]]
+            root[ax] -= sg * nc                          # 收窄开始处
+            tipc = [end[0], end[1]]
+            tipc[1 - ax] += nose_shift(e, q[1 - ax] - end[1 - ax])
+            side = (nw / 2, 0.0) if ax == 1 else (0.0, nw / 2)
+            r2 = [tipc[0], tipc[1]]
+            r2[ax] = root[ax]
+            body = Box((min(hx, root[0]) - wx, min(hy, root[1]) - wy, q[2]), (max(hx, root[0]) + wx, max(hy, root[1]) + wy, q[2] + e.H))
+            nose = Box((min(r2[0], tipc[0]) - side[0], min(r2[1], tipc[1]) - side[1], q[2]),
+                       (max(r2[0], tipc[0]) + side[0], max(r2[1], tipc[1]) + side[1], q[2] + e.H))
+            return (post, body, nose)
         arm = Box((min(hx, end[0]) - wx, min(hy, end[1]) - wy, q[2]), (max(hx, end[0]) + wx, max(hy, end[1]) + wy, q[2] + e.H))
     else:
         arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + e.H))
@@ -992,6 +1047,8 @@ class _Search:
             col = Column(name, cell, sh.rot, parts, holes, q, c)
             if press is not None and tip is not None:
                 col.off_center_mm = math.hypot(press[0] - tip[0], press[1] - tip[1])
+                vx, vy = _rot(0.0, 1.0, sh.rot)
+                col.nose_shift_mm = round(nose_shift(sh.top.elem, (press[0] - tip[0]) * vx + (press[1] - tip[1]) * vy), 6)
             out.append(col)
         return out
 
@@ -1451,7 +1508,19 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         for k in range(len(slots) - 1, -1, -1):
             lb[k] = lb[k + 1] + slots[k][2] * min(c.count for c in slots[k][1])
     bounds()
-    best: dict = {"n": math.inf, "cols": None, "spread": -1.0}
+    best: dict = {"n": math.inf, "cols": None, "spread": -math.inf}
+    pts = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in prob.top_points]
+    masks: dict = {}
+
+    def mask(c: Column) -> int:
+        """压紧柱盖住哪些俯视取样点（按位）"""
+        if id(c) not in masks:
+            rs = [(x.lo[0], x.lo[1], x.hi[0], x.hi[1]) for p in c.parts for x in p.solid()]
+            masks[id(c)] = sum(1 << i for i, (x, y) in enumerate(pts) if any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in rs))
+        return masks[id(c)]
+
+    def score(cols) -> float:
+        return _open_score(cols, mask) if pts else _spread(cols)
     nodes = [0]
     cache: dict = {}
     cnt: dict = {}
@@ -1492,7 +1561,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         if nodes[0] > NODE_LIMIT:
             return
         if k == len(slots):
-            sp = _spread(chosen)
+            sp = score(chosen)
             if count < best["n"] or (count == best["n"] and sp > best["spread"]):
                 best.update(n=count, cols=list(chosen), spread=sp)
             return
@@ -1552,7 +1621,7 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         nodes[0] = work[0] = 0
         doms = [[d for d in sl[1] if not any(clash(f, d) for f in fixed)] for sl in slots[k0:]]
         dfs(k0, fixed, used, sum(c.count for c in fixed), doms, spread_mode=True)
-        if nodes[0] > NODE_LIMIT:
+        if nodes[0] > NODE_LIMIT and not pts:
             notes.append(f"压紧点间距的搜索在结点上限 {NODE_LIMIT} 处停止：间距不一定是最大的")
     return best["cols"], {}, len(slots)
 
@@ -1609,6 +1678,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
             notes.append(pruned[-1])
             continue
         s = _Search(plate, prob)
+        tried = 0
         for z0 in _heights_to_try(s, prob):
             quick = _height_check(s, prob, z0)                 # 与平移、转角无关的高度条件，先查
             if quick:
@@ -1618,6 +1688,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
             best = None
             for rot in ROTS:
                 pairs, why = _translations(s, prob, rot, z0)
+                seen = 0
                 if why and far[0] < 0:
                     far = (0, why, None)
                 if len(pairs) > POSES_PER_TURN:
@@ -1625,6 +1696,9 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                 for tx, ty in _lazy(pairs[:POSES_PER_TURN], lambda s=s, rot=rot, z0=z0, pairs=pairs: _zone_shift(s, prob, rot, z0, pairs)):
                     tried += 1
                     if tried > POSES_TOTAL:
+                        break
+                    if budget[0] <= 0 and best is not None and prob.top_points:
+                        stop = True                             # 已有拼得出的，只是没看完所有位置
                         break
                     if budget[0] <= 0:
                         notes.append(f"所有零件位置合计的搜索检查次数到了上限 {TOTAL_NODES}，在这里停止：拼不出是在已试的位置里拼不出")
@@ -1638,9 +1712,12 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                         if got > far[0]:
                             far = (got, stuck, (s, rot, (tx, ty, z0)))
                         continue
-                    key = (sum(c.count for c in cols), -_spread(cols))
+                    key = (sum(c.count for c in cols), *((_covered(cols, prob, rot, (tx, ty, z0)),) if prob.top_points else ()), -_spread(cols))
                     if best is None or key < best[0]:
                         best = (key, rot, (tx, ty, z0), cols)
+                    seen += 1
+                    if prob.top_points and seen < OPEN_POSES:
+                        continue
                     break                                       # 这个转角取离中心最近的可行平移
                 if tried > POSES_TOTAL or stop:
                     break
@@ -1650,8 +1727,7 @@ def search(plates: Sequence[Mapping], prob: Problem) -> Assembly:
                 break
         skipped += [m for m in s.missing if m not in skipped]
         if tried > POSES_TOTAL:
-            notes.append(f"一共试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
-            break
+            notes.append(f"底板 {pc['id'].rsplit('.', 1)[-1]} 上试了 {POSES_TOTAL} 个零件位置后停止：拼不出是在这些位置里拼不出")
         if stop:
             break
     if cut is not None:                                         # 有位置没搜完：不能说拼不出
@@ -1777,6 +1853,21 @@ def _height_check(s: _Search, prob: Problem, z0: float) -> dict[str, str]:
 def _spread(cols) -> float:
     ps = [c.press for c in cols if c.press and tuple(c.press_dir) == (0.0, 0.0, -1.0)]   # 往下压的压紧点之间
     return min((math.dist(a, b) for a, b in itertools.combinations(ps, 2)), default=0.0)
+
+
+def _open_score(cols, mask) -> float:
+    """盖住的取样点越少越好；一样多时压紧点间距大的好"""
+    m = 0
+    for c in cols:
+        if c.press is not None:
+            m |= mask(c)
+    return -float(m.bit_count()) + 1e-6 * min(_spread(cols), 1e5)
+
+
+def _covered(cols, prob: Problem, rot, t) -> int:
+    rs = [(x.lo[0], x.lo[1], x.hi[0], x.hi[1]) for c in cols if c.press is not None for p in c.parts for x in p.solid()]
+    pts = (_pose_point((x, y, 0.0), rot, t)[:2] for x, y in prob.top_points)
+    return sum(1 for x, y in pts if any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in rs))
 
 
 def _heights_to_try(s: _Search, prob: Problem) -> list[float]:
@@ -1998,7 +2089,8 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，拧紧力矩不超过 {c.parts[-1].elem.tighten:g} N·m（厂商给的最大值）"
         elif c.parts[-1].elem.kind in SIDE_CLAMPS:
             e = c.parts[-1].elem
-            how = (f"，按夹紧力标定工况拧紧（{cond}）" if (cond := _force_when(e)) else "，按厂商说明拧紧")
+            how = ((f"，按夹紧力标定工况拧紧（{cond}）" if (cond := _force_when(e)) else "，按厂商说明拧紧")
+                   + (f"，拧紧力矩不超过 {e.tighten:g} N·m（厂商给的最大值）" if e.tighten is not None else ""))
             extra = (f"；零件靠好挡块后，侧压器推压面推向零件（推压面伸出本体约 {c.reach:.4g} mm 顶住零件，推压点离底板 {c.press[2]:.4g} mm）"
                      + how + "；侧压器只夹紧、不作定位用"
                      + (f"；松开后装卸间隙约 {c.reach - e.push[5]:.4g} mm（间隙要多大没有出处，人核对）" if e.push else ""))
@@ -2020,6 +2112,11 @@ def _finish(plate: Plate, prob: Problem, rot, t, cols: list[Column], notes) -> A
             extra = f"，压臂长 {e.reach:.4g} mm（压下时{turn}转 {e.swing[0]:g}°）"
             if e.bolt_range is not None:
                 extra += f"，压紧螺钉伸出 {e.g('contact_bolt_length_mm'):.4g} mm"
+        if c.press is not None and c.parts[-1].elem.nose is not None:
+            s_ = c.nose_shift_mm
+            extra += ("，鼻端窄条在板宽正中" if abs(s_) < 1e-9 else
+                      f"，这一块的鼻端窄条往左偏 {s_:.4g} mm（从压板后端往鼻端看），照此加工" if s_ > 0 else
+                      f"，这一块的鼻端窄条往右偏 {-s_:.4g} mm（从压板后端往鼻端看），照此加工")
         a.steps.append(f"{c.target}：在底板第 ({c.cell[0]}, {c.cell[1]}) 孔装 {stack}，逆时针转 {c.rot}°{extra}。")
     works = any(kind(c) == "work" for c in cols)
     acts = sorted({c.parts[-1].elem.actuation for c in cols if c.parts[-1].elem.actuation != "manual"})

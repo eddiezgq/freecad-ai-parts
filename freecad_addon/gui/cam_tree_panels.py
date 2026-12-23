@@ -26,7 +26,8 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "impeller5": ("ball_endmill",),
               "engrave": ("chamfer_mill", "flat_endmill", "ball_endmill"), "probe": ("probe",),
               "spot": ("center_drill",), "ream": ("reamer",), "fine_bore": ("bore",),      # 点钻、铰孔、精镗孔（ADR-0288）
-              "back_bore": ("bore",)}                                                   # 背镗（ADR-0293）
+              "back_bore": ("bore",),                                                   # 背镗（ADR-0293）
+              "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",)}   # 攻丝、铣内 / 外螺纹（ADR-0294）
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -923,6 +924,8 @@ class OpPanel:
             self._bore_tab(spin)
         if op.OpKind == "back_bore":                      # 背镗（ADR-0293）
             self._back_tab(spin)
+        if op.OpKind in ("tap", "thread_mill", "thread_ext"):   # 螺纹旋向（ADR-0294）
+            self._thread_tab()
         if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
@@ -1464,6 +1467,25 @@ class OpPanel:
         f.addRow(note)
         self.tabs.addTab(w, T("背镗"))
 
+    def _thread_tab(self):
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.th_hand = QtWidgets.QComboBox()
+        for k, lab in (("right", "右旋"), ("left", "左旋")):
+            self.th_hand.addItem(T(lab), k)
+        self.th_hand.setCurrentIndex(max(self.th_hand.findData(str(getattr(op, "ThreadHand", "") or "right")), 0))
+        f.addRow(T("旋向"), self.th_hand)
+        note = QtWidgets.QLabel(T("模型上一般不画螺纹，旋向要人定；左旋攻丝出 G74（西门子负螺距、海德汉 Q239 负），大隈、发格、NUM 不出"))
+        note.setWordWrap(True)
+        f.addRow(note)
+        self.tabs.addTab(w, T("螺纹"))
+
+    def thread_settings(self) -> dict:
+        return {"ThreadHand": self.th_hand.currentData() or "right"}
+
     def back_settings(self) -> dict:
         return {"BackOffset": self.bb_off.value(), "BackEdge": self.bb_edge.value(), "BackDwell": self.bb_dwell.value()}
 
@@ -1773,6 +1795,12 @@ class OpPanel:
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
             if not hasattr(op, "FaceFinishFeed"):         # 旧文档：补上新属性（ADR-0274、0277、0283、0285）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
+        if op.OpKind in ("tap", "thread_mill", "thread_ext"):
+            a = self.thread_settings()
+            if not hasattr(op, "ThreadHand"):             # 旧文档：补上新属性（ADR-0294）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

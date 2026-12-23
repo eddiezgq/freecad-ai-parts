@@ -1,0 +1,199 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 25.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 32.0
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 25.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02390-08032",
+  "license": "params-only",
+  "model": "02390-08032",
+  "note": "参数取自厂商公开产品目录 src-norelem-catalogue-2022-b1（ADR-0040），对照原页图像逐行核对（ingest/norelem_supports.py）；02390 Eccentric supports；一颗 DIN 912 M8 螺钉从上面穿过沉孔拧进孔系底板（沉孔底面离下端面 D = 7 mm，螺钉另配、长度目录没写）；安装孔偏离圆柱轴线 E = 3.5 mm，转方向能让支承面挪位；沉孔在工作面上开口，孔口直径、倒角目录没标；目录不给承载、质量",
+  "params": {
+    "contact_diameter_mm": {
+      "condition": "B：上端面整圆；倒角和沉孔口没标，没扣",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08032 32 25 M8 7 3,5”",
+        "page": 160
+      },
+      "value": 25.0
+    },
+    "contact_shape": {
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
+        "page": 160
+      },
+      "value": "flat"
+    },
+    "element_kind": {
+      "condition": "定高支承：顶面直接碰零件，上面不再叠元件",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390 Eccentric supports”",
+        "page": 160
+      },
+      "value": "rest_pad"
+    },
+    "height_mm": {
+      "condition": "A：下端面到上端面",
+      "confidence": 1.0,
+      "method": "manual",
+      "nominal": 32.0,
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08032 32 25 M8 7 3,5”；图：“A ±0,01”",
+        "page": 160
+      },
+      "tol_lower": -0.01,
+      "tol_upper": 0.01
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定（ADR-0177 第 2 条）：支承钉直接碰零件，接触层"
+      },
+      "value": "contact"
+    },
+    "length_mm": {
+      "condition": "B（圆柱直径）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08032 32 25 M8 7 3,5”",
+        "page": 160
+      },
+      "value": 25.0
+    },
+    "material": {
+      "condition": "本体",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“Material: Special steel alloy. Version: Tempered, black oxidised. Contact faces ground.”",
+        "page": 160
+      },
+      "value": "steel"
+    },
+    "width_mm": {
+      "condition": "B（圆柱直径）",
+      "confidence": 1.0,
+      "method": "manual",
+      "reviewed": true,
+      "source": {
+        "doc": "src-norelem-catalogue-2022-b1",
+        "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08032 32 25 M8 7 3,5”",
+        "page": 160
+      },
+      "value": 25.0
+    }
+  },
+  "ports": [
+    {
+      "dir": "bidir",
+      "frame": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "origin_mm": [
+          3.5,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "mount",
+      "motion": "stationary",
+      "spec": {
+        "mount_kind": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "一颗螺钉穿过沉孔拧进孔网，没有定位孔"
+          },
+          "value": "screw"
+        },
+        "positions_mm": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "role": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "下端面压在孔系底板顶面上；安装孔偏离圆柱轴线 E"
+          },
+          "value": "mount"
+        },
+        "thread": {
+          "condition": "C（螺钉螺纹）",
+          "confidence": 1.0,
+          "method": "manual",
+          "reviewed": true,
+          "source": {
+            "doc": "src-norelem-catalogue-2022-b1",
+            "note": "对照目录原页图像逐行核对：Claude（经张国庆授权，ADR-0040）（2026-12-22），目录第 160 页原文“02390-08032 32 25 M8 7 3,5”",
+            "page": 160
+          },
+          "value": "M8"
+        }
+      },
+      "type": "mechanical.grid_hole"
+    }
+  ],
+  "status": "active",
+  "vendor": "norelem Normelemente GmbH & Co. KG"
+}

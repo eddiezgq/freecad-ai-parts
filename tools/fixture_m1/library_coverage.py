@@ -2,7 +2,7 @@
 - 覆盖矩阵：行是方案族（定位方式），列是元件族（element_kind）；格记语料里用这个方案族的零件用了这族几件、几个零件用到；
   另记库里这族有几种目录件规格、语料里生成了几种自研件。
 - 补库清单：各零件报出的“库里没有、缺参数、要做、够不着”按缺口类归并，每类写影响了哪些零件、补件建议（目录件 / 自研族 /
-  不是库的事），沿用 ADR-0218 补件决策的分法。
+  不是库的事），沿用 ADR-0218 补件决策的分法；厂商目录系列总表（data/catalog_index/，S7）里能补这类缺口的系列、页码一并列出。
     PYTHONPATH=. python3 -m tools.fixture_m1.library_coverage   → examples/fixtures/auto/library_coverage.json
 只汇总、不判任何东西。
 """
@@ -12,6 +12,8 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from ingest import catalog_index as CI
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTO = ROOT / "examples/fixtures/auto"
@@ -28,15 +30,17 @@ KIND = {"clamp_strap": "压板", "rest_pad": "支承钉 / 支承垫", "support_b
 GAPS = [
     (r"缺推压面高度范围|侧推件|能从这一侧推", "侧推件不能用", "侧压器 / 可调挡块",
      "目录件：补一种推压面高度范围、推压面宽、可用行程、松开位置都标了的侧压器（核过条款的厂商目录）；04460 目录没标，不编"),
-    (r"许用拧紧力矩的工况没写成能核的格式", "拧紧力矩工况只有文字", "压板 / 螺钉",
+    (r"(许用拧紧力矩|夹紧力)的工况没写成能核的格式", "拧紧力矩工况只有文字", "压板 / 螺钉",
      "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录"),
     (r"自研压板族也生成不了|螺柱伸出底板最长|按所用二手表最长", "压板太高，螺钉、螺柱不够长", "压板 / 螺柱",
      "目录件：补更长规格的双头螺柱、螺钉系列（同一本目录一次录全）"),
     (r"压板.*没有一种够得着|没有压紧件的压紧高度够得着|库存压板够不着", "库存压板够不着", "压板",
      "自研族：按需要的高度、伸出量生成压板（已自动生成的记“要做”）"),
-    (r"支承落不到支承点上|叠不到", "支承高度叠不出来", "支承块 / 等高垫块 / 可调支承",
+    (r"支承全部改成定位(支承)?板上的支承垫", "支承垫做在定位板上", "定位板",
+     "不是库的事：一面两销本来就要做定位板，支承点又常和销孔挤在一处、站不下现成支承柱，支承垫顺带做在板上，不多一件（ADR-0260 S8）"),
+    (r"^(?!.*支承全部改成).*(支承落不到支承点上|叠不到)", "支承高度叠不出来", "支承块 / 等高垫块 / 可调支承",
      "目录件或自研族：补能叠出所需高度的支承块、等高垫块规格，或可调支承（按缺的高度段补）"),
-    (r"放不到螺孔正下方", "支承放不到螺孔正下方", "支承", "目录件：补底面带螺孔、能偏置安装的支承或转接板"),
+    (r"^(?!.*支承全部改成).*放不到螺孔正下方", "支承放不到螺孔正下方", "支承", "目录件：补底面带螺孔、能偏置安装的支承或转接板"),
     (r"定位销 L\S*.{0,12}要对上|放不下 \d+ 个落在孔距", "定位点落不到孔网上", "定位销 / 定位板", "自研族：按零件孔位做定位板（一面两销定位板族），或换基准"),
     (r"缺 拉紧|拉紧 F\d+ 的夹紧力|拉紧件的夹紧力没给", "拉紧件夹紧力没数", "液压拉缸", "目录件：选定拉缸型号（带额定拉力的目录系列）"),
     (r"主基准面不是零件最低的面", "主基准下面还有零件", "—", "不是库的事：引擎这一版不拼（要把定位抬高，待做）"),
@@ -122,6 +126,9 @@ def main() -> None:
     gap_list = [{"gap": n, "family": g["family"], "parts": sorted(g["parts"]), "count": len(g["parts"]),
                  "suggestion": g["suggestion"], "examples": g["examples"]}
                 for n, g in sorted(gaps.items(), key=lambda kv: (order[kv[0]], -len(kv[1]["parts"])))]
+    entries, lib = CI.load(), CI.in_library()
+    for g in gap_list:
+        g["catalog"] = CI.for_gap(g["gap"], entries, lib)
     out = {"format": "fixture-library-coverage/1", "library": LIB,
            "note": "ADR-0260 S6b：覆盖矩阵（方案族 × 元件族）和补库清单，从语料结果汇出；有限元、示意值说明不算缺口",
            "matrix": matrix, "families": families, "gaps": gap_list}
@@ -131,7 +138,7 @@ def main() -> None:
     for f in families:
         print(f)
     for g in gap_list:
-        print(g["count"], g["gap"], "→", g["suggestion"][:60])
+        print(g["count"], g["gap"], "→", g["suggestion"][:60], "；目录里：", [c["series"] for c in g["catalog"]["candidates"]])
 
 
 if __name__ == "__main__":
