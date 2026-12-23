@@ -173,15 +173,14 @@ def test_preload_carries_into_transient(tmp_path):
     assert all(x == pytest.approx(st["vm_peak_all_mpa"], rel=0.01) for x in s["vm_max_curve_mpa"][1:])
 
 
-def test_first_increment_is_small_with_contact(tmp_path, monkeypatch):
-    """回归：CalculiX 起步的初始加速度没算进接触力，压紧后接瞬态时第一步取大了，接触力会假波动 30 %（细则-F13 PR ④）——有接触时第一步取上限的千分之一"""
+def test_first_increment_is_small_when_already_pressed(tmp_path, monkeypatch):
+    """回归：CalculiX 起步的初始加速度没算进接触力，压着起步时第一步取大了，接触力会假波动 30 %（细则-F13 PR ④）——
+    几何上压进去（过盈）或先拧紧时第一步取上限的千分之一；只是贴着、有间隙的不用（不然白白多算近百步）"""
     import os
 
     from analysis.fea import solve
     _need_fea()
     p = _write(tmp_path / "c.step", lambda o: o.addBox(0, 0, 0, 10, 10, 10))
-    q = _write(tmp_path / "d.step", lambda o: o.addBox(0, 0, 10, 10, 10, 10))
-    fp, fq = _faces(p), _faces(q)
     seen = []
 
     def stop(ccx, tmp, *a, **k):
@@ -189,13 +188,16 @@ def test_first_increment_is_small_with_contact(tmp_path, monkeypatch):
             seen.append(f.read())
         raise RuntimeError("只看输入")
     monkeypatch.setattr(solve, "_ccx", stop)
-    side = {"a": {"body": "b", "faces": [_plane(fq, 2, 10)]}, "b": {"body": "a", "faces": [_plane(fp, 2, 10)]}}
-    for kind in ("contact", "bonded"):
+    fp = _faces(p)
+    for k, z in enumerate((9.999, 10.0, 10.05)):                                       # 压进 1 μm、贴着、留缝
+        q = _write(tmp_path / f"d{k}.step", lambda o, z=z: o.addBox(0, 0, z, 10, 10, 10))
+        fq = _faces(q)
         _go([{"id": "a", "step_path": p, "material": STEEL}, {"id": "b", "step_path": q, "material": STEEL}],
-            [{"type": "fixed", "body": "a", "faces": [_plane(fp, 2, 0)]}],
-            [{"type": "force", "body": "b", "faces": [_plane(fq, 2, 20)], "vector_n": [0, 0, -1000]}], [_tr(4e-6, 2e-6, 2e-6)], 10.0, [{"type": kind, "id": "c1", **side}])
+            [{"type": "fixed", "body": "a", "faces": [_plane(fp, 2, 0)]}, {"type": "displacement", "body": "b", "faces": [_plane(fq, 0, 0)], "ux_mm": 0, "uy_mm": 0}],
+            [{"type": "force", "body": "b", "faces": [_plane(fq, 2, z + 10)], "vector_n": [0, 0, -1000]}], [_tr(4e-6, 2e-6, 2e-6)], 10.0,
+            [{"type": "contact", "id": "c1", "a": {"body": "b", "faces": [_plane(fq, 2, z)]}, "b": {"body": "a", "faces": [_plane(fp, 2, 10)]}}])
     dt = [float(x.split("*DYNAMIC")[1].splitlines()[1].split(",")[0]) for x in seen if "*DYNAMIC" in x]
-    assert dt == pytest.approx([2e-9, 2e-6])
+    assert dt == pytest.approx([2e-9, 2e-6, 2e-6])
 
 
 def test_stop_keeps_what_was_computed(tmp_path, monkeypatch):
