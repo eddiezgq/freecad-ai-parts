@@ -207,6 +207,8 @@ class GeomPrepPanel:
             return
         r = self.result
         lines = [T(f"已写进算例：拆出零件 {len(r['parts'])} 个，候选连接 {r['connections']} 条，准备后的几何 {len(r['prepared'])} 个对象")]
+        if r["prepared"]:
+            lines.append(T("要看准备后的几何：在模型树里选中它，按空格显示；支承、载荷仍加在原零件上"))
         lines += [T(f"没写进去：{m}") for m in r["refused"]]
         self.info.setText("\n".join(lines))
 

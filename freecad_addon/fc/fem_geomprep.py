@@ -213,6 +213,9 @@ def _preview(analysis, work: Path) -> list:
         o.Shape = shape
         o.Label = T(f"{b['id']}（准备后）")
         grp.addObject(o)
+        if getattr(o, "ViewObject", None) is not None:       # 和原零件重合：缺省藏起来、点不中，免得把支承、载荷加到预览上
+            o.ViewObject.Selectable = False
+            o.ViewObject.Visibility = False
         out.append(o)
     B._prop(grp, "FapNotes", json.dumps(notes, ensure_ascii=False))
     return out

@@ -1903,6 +1903,9 @@ def row_1_1():
                    == ["cylinder", "plane", "plane"], str([x["detail"]["surface"] for x in _items(p.sv, "contact")])),
               fact("应用：拆出三个零件对象、三条绑定", p.result is not None and len(p.result["parts"]) == 3 and p.result["connections"] == 3,
                    str(p.result))]
+    pre = [doc.getObject(n) for n in (p.result or {}).get("prepared") or []]
+    checks.append(fact("准备后的几何三个都有，缺省隐藏、点不中（不挡原零件）", len(pre) == 3
+                       and not any(o.ViewObject.Visibility or o.ViewObject.Selectable for o in pre), str([o.Name for o in pre])))
     parts = {B._jget(o, "FapBody")["id"]: o for o in doc.Objects if B._jget(o, "FapBody") and B._jget(o, "FapBody").get("split_of")}
     base = next(o for o in parts.values() if any(abs(f.CenterOfMass.z) < 1e-6 for f in o.Shape.Faces))
     shaft = next(o for o in parts.values() if any(abs(f.CenterOfMass.z - 80) < 1e-6 for f in o.Shape.Faces))

@@ -197,7 +197,7 @@ How to use it:
 1. Select the parts (or open an existing analysis) and click **Geometry preparation**. Parts not yet taken over by Analysis setup are taken over here (STEP exported, numbered); you choose the materials later in Analysis setup.
 2. When the check is done, the items are ticked by the program rules: split assemblies, bond touching faces and gaps, merge narrow faces, remove small features that are not blocked. Midsurface, beams and symmetry cuts depend on what you want to analyze and are not ticked by default.
 3. (Pro) Write what you want to analyze and click **AI suggestions**: for each item the AI says whether to do it, why, and how it affects the results (for example "you want the stress at the hole fillet, so keep that fillet" or "the load is on one side only, so no symmetry cut"). The program checks every suggestion and rejects those that break the rules, with the reason; items the AI did not decide are left to you.
-4. Click an item to select its location in the 3D view. Adjust the ticks and click **Apply**. The original model is not changed: split parts and "Prepared geometry" in the model tree are new objects.
+4. Click an item to select its location in the 3D view. Adjust the ticks and click **Apply**. The original model is not changed: split parts and "Prepared geometry" in the model tree are new objects. "Prepared geometry" is hidden by default: select it in the tree and press Space to see it. Supports and loads still go on the original (or split) parts.
 5. Then continue with **Analysis setup** and **Compute and check** as usual. The "Geometry" section of the report states the Boolean tolerance and every preparation step.
 
 Rules:
