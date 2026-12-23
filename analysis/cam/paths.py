@@ -1626,6 +1626,35 @@ def engrave(polys, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
     return mv
 
 
+def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
+    """按链铣轮廓（ADR-0300）：curves 每条 {"pts": [(x, y), …] 刀心路径（已是顺铣方向）, "closed": bool, "z": 切到 z}（程序坐标）。
+    从 z_top（毛坯顶面）到 z 分 n = ⌈总深 / step_down⌉ 层等分（总深为 0 只走一层）；封闭链每层整圈、在起点直接下到下一层；
+    开放链每层从同一端起走，层间抬到 z_top + retract、快移回起点。链之间抬到 z_top + clear。"""
+    if step_down <= 0:
+        raise CamError("按链铣轮廓：每层切深要大于 0")
+    mv = [{"t": "comment", "text": note or "按链铣轮廓"}]
+    hi = z_top + retract
+    for c in curves:
+        pts = [tuple(p[:2]) for p in c["pts"]]
+        if len(pts) < 2:
+            continue
+        closed = bool(c["closed"])
+        if closed and math.dist(pts[0], pts[-1]) > 1e-6:
+            pts.append(pts[0])
+        deep = z_top - float(c["z"])
+        n = _layers(deep, step_down) if deep > 1e-9 else 1
+        zs = [z_top - deep * k / n for k in range(1, n + 1)] if deep > 1e-9 else [float(c["z"])]
+        x0, y0 = pts[0]
+        mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear}, {"t": "rapid", "x": x0, "y": y0, "z": hi}]
+        for k, z in enumerate(zs):
+            if k and not closed:
+                mv += [{"t": "rapid", "x": pts[-1][0], "y": pts[-1][1], "z": hi}, {"t": "rapid", "x": x0, "y": y0, "z": hi}]
+            mv.append({"t": "feed", "x": x0, "y": y0, "z": z, "f": f_plunge})
+            mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:]]
+        mv.append({"t": "rapid", "x": pts[-1][0], "y": pts[-1][1], "z": z_top + clear})
+    return mv
+
+
 def vbit_width(depth, half_angle_deg, tip_d=0.0):
     """V 形刀刻深 depth 时的线宽：刀尖直径 + 2·刻深·tan(半锥角)"""
     return tip_d + 2 * depth * math.tan(math.radians(half_angle_deg))
