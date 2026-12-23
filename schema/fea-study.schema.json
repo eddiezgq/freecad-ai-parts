@@ -682,7 +682,7 @@
     "probes": {
       "type": "array",
       "maxItems": 50,
-      "description": "结果探针：point_mm 在这些点（取最近的节点）报应力张量、Von Mises、位移；section 报过这组面的合力与对面形心的合力矩（截面合力，ADR-0281）；用于和标准题、试验点对照；linearize 沿壁厚把应力分成薄膜、弯曲、峰值（应力线性化，ADR-0298），只用于静力",
+      "description": "结果探针：point_mm 在这些点（取最近的节点）报应力张量、Von Mises、位移；section 报过这组面的合力与对面形心的合力矩（截面合力，ADR-0281）；用于和标准题、试验点对照；linearize 沿壁厚把应力分成薄膜、弯曲、峰值（应力线性化，ADR-0299），只用于静力",
       "items": {
         "type": "object",
         "properties": {
@@ -1453,7 +1453,7 @@
         "prestress": {
           "type": "boolean",
           "default": false,
-          "description": "预应力模态（ADR-0093 F5）：先按算例的载荷做静力，再计入应力刚度求固有频率。勾了才许带接触、螺栓预紧：接触按静力结束时的状态冻结（ADR-0298）"
+          "description": "预应力模态（ADR-0093 F5）：先按算例的载荷做静力，再计入应力刚度求固有频率。勾了才许带接触、螺栓预紧：接触按静力结束时的状态冻结（ADR-0299）"
         }
       },
       "required": [
@@ -2200,7 +2200,7 @@
     },
     "response_spectrum": {
       "type": "object",
-      "description": "响应谱（ADR-0298）：支承统一按给定的加速度谱运动，求各阶最大响应再合并；算例里的载荷不参与这一步。谱没有缺省值，由人给",
+      "description": "响应谱（ADR-0299）：支承统一按给定的加速度谱运动，求各阶最大响应再合并；算例里的载荷不参与这一步。谱没有缺省值，由人给",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -2299,7 +2299,7 @@
     },
     "transient": {
       "type": "object",
-      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0298）",
+      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"

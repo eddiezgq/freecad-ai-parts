@@ -8340,11 +8340,9 @@
 "没有这种排序：{}": "No such ordering: {}",
 "零件外形框：网格上没有零件": "Part bounding box: no part on the grid",
 "{}：{} 不能是负的": "{}: {} cannot be negative",
-"{}：下刀方式只能是 helix（螺旋）/ plunge（直插）": "{}: ramp type must be helix / plunge",
 "{}：拐角降速的角度要在 0–180°、距离不能是负的、百分比在 0–100 之间": "{}: feed optimization angle must be 0–180°, distance non-negative and percentage 0–100",
 "{}：排序只能是 depth（按层）/ area（按区域）": "{}: ordering must be depth / area",
 "{}：螺旋角要在 0–90° 之间": "{}: ramping angle must be between 0 and 90°",
-"三维开粗：下刀方式（helix = 螺旋下刀，plunge = 直插）": "3D roughing: ramp type (helix = helical ramp, plunge = straight plunge)",
 "三维开粗：不抬刀最大距离（mm，0 = 3 倍刀径）": "3D roughing: maximum stay-down distance (mm, 0 = 3 × tool diameter)",
 "三维开粗：从上一层上方多高开始下刀（mm）": "3D roughing: ramp clearance height above the previous level (mm)",
 "三维开粗：已清区域里换位时抬多高（mm）": "3D roughing: lift height for repositioning in cleared areas (mm)",
@@ -8572,5 +8570,8 @@
 "预钻孔啄钻每次进刀 mm（0 = 一次钻到底）": "Predrill peck step mm (0 = single pass)",
 "预钻孔钻头（不大于铣刀）": "Predrill drill (no larger than the end mill)",
 "预钻孔（下刀点先钻孔再直插）": "Predrill (drill at entry points, then plunge)",
-"（没选）": "(none)"
+"（没选）": "(none)",
+  "{}：倾斜面装夹里的三维开粗还不支持预钻孔下刀，改螺旋或直插": "{}: predrill entry is not supported yet for 3D roughing in a tilted (3+2) setup; use helix or plunge",
+  "{}：下刀方式只能是 helix（螺旋）/ plunge（直插）/ predrill（预钻孔）": "{}: entry method must be helix / plunge / predrill",
+  "三维开粗：下刀方式（helix = 螺旋下刀，plunge = 直插，predrill = 先在下刀点钻孔再直插，钻头用 LinkPredrill* 属性）": "3D roughing: entry method (helix = helical ramp, plunge = straight plunge, predrill = drill at each entry point first, then plunge; drill set by the LinkPredrill* properties)"
 }
