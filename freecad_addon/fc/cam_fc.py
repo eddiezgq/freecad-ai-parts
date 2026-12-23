@@ -158,7 +158,7 @@ def _on_hole(face, axes) -> bool:
     return any(all(abs(cx - x) < 1e-3 and abs(cy - y) < 1e-3 for cx, cy in cs) for x, y in axes)
 
 
-OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave", "spot", "ream", "fine_bore", "back_bore")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
+OWN = ("csink", "tap", "cbore", "chamfer", "thread_mill", "helix", "engrave", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 问渠自己出刀路的工序（FreeCAD CAM 1.0 没有攻丝；锪孔口、沉孔按孔特征直接算；
                                              # 倒角 FreeCAD Deburr 遇到型腔口的倒角算不出来，改为按倒角面自己算）
 SURF_SAMPLE = 0.05       # 曲面刀路的采样间距（mm）：等高线的位置按它取整，0.25 时 20° 斜面上多留 0.09（ADR-0106 Q3c 评估）
 CHAMFER_EXTRA = 0.5      # 倒角刀刀尖比倒角底边再低 0.5 mm，不用刀尖切
@@ -338,6 +338,16 @@ def _own(spec: dict) -> bool:
     return spec["type"] in OWN or (spec["type"] == "drill" and bool(spec.get("holes")))
 
 
+def thread_core_d(kind: str, tool_d: float, hd: dict) -> float:
+    """螺纹铣刀仿真去料用的齿根圆柱直径：内螺纹 = 刀径 − 2 × 内螺纹牙深（ISO 68-1：0.5413P，扫到小径）；
+    外螺纹（ADR-0294）= 2 ×（刀心半径 − 大径/2），刚好扫到大径——模型上螺柱画成大径、螺纹没画，不报过切"""
+    if kind == "thread_ext":
+        from analysis.cam.threads import mill_center_radius_ext
+
+        return max(2 * (mill_center_radius_ext(float(hd["d"]), float(hd["pitch"]), tool_d)["rc"] - float(hd["d"]) / 2), 0.1)
+    return tool_d - 1.0825 * float(hd["pitch"])
+
+
 def own_moves(spec: dict, shape=None) -> list[dict]:
     """spec["holes"]：程序坐标（Z0 在零件顶面）。csink [(x, y, 孔口 z)]；tap [(x, y, 孔口 z, 攻到 z)]；cbore [(x, y, 孔口 z, 深)]；
     drill [(x, y, 孔口最高处 z, 钻到 z)]；
@@ -354,7 +364,7 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
         return P.mill_csink(spec["holes"], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                             tip_d=float(t.get("tip_diameter_mm", 0.0)))
     if k == "tap":
-        return P.mill_tap(spec["holes"], float(t["pitch_mm"]))
+        return P.mill_tap(spec["holes"], float(t["pitch_mm"]), hand=spec.get("hand", "R"))
     if k == "spot":                              # 点钻、铰孔、精镗孔（ADR-0288）
         return P.mill_spot([tuple(h[:3]) for h in spec["holes"]], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                            tip_d=float(t.get("tip_diameter_mm", 0.0)))
@@ -368,9 +378,10 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
                                 spec["feed_mm_min"], dwell=spec.get("dwell_s", 0.0))
     if k == "drill":
         return P.mill_drill(spec["holes"], spec["feed_mm_min"])
-    if k == "thread_mill":
+    if k in ("thread_mill", "thread_ext"):        # 内 / 外螺纹，右旋 / 左旋（ADR-0294）
         teeth = float(t.get("flute_length_mm", 0.0)) if t.get("pitch_mm") else 0.0     # 多齿（写了螺距）按有齿长度；单齿走多圈
-        return P.mill_thread(spec["holes"], spec["d"], spec["pitch"], float(t["diameter_mm"]), spec["feed_mm_min"], teeth_len=teeth)
+        return P.mill_thread(spec["holes"], spec["d"], spec["pitch"], float(t["diameter_mm"]), spec["feed_mm_min"], teeth_len=teeth,
+                             hand=spec.get("hand", "R"), external=k == "thread_ext")
     mv = []                                      # cbore 铣沉孔、helix 螺旋铣孔：同一个螺旋下刀 + 到底整圈
     for x, y, ze, dp in spec["holes"]:
         mv += P.mill_cbore(x, y, spec["d"], dp, ze, float(t["diameter_mm"]), spec["step_down_mm"], spec["feed_mm_min"])
@@ -1093,8 +1104,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
             extra = ({"ae_set": float(spec.get("step_over_pct", 20)) / 100 * float(t["diameter_mm"])}
                      if spec["type"] in ("adaptive", "rough3d", "rest3d") else {})
             st = sim_tool(t, int(spec["number"]))
-            if st["kind"] == "thread_mill":           # 齿根直径 = 刀径 − 2 × 内螺纹牙深（ISO 68-1：0.5413P）
-                st["core_d"] = float(t["diameter_mm"]) - 1.0825 * float(spec["pitch"])
+            if st["kind"] == "thread_mill":           # 按齿根圆柱去料（ADR-0294：外螺纹刚好扫到大径）
+                st["core_d"] = thread_core_d(spec["type"], float(t["diameter_mm"]), spec)
             kinds_done.append((spec["type"], cam_rough3d.R3_spec({"tool": st})))
             if spec.get("_cut_mode"):
                 extra = {**extra, "cut_mode": spec["_cut_mode"]}

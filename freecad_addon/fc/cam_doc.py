@@ -542,6 +542,63 @@ def mill_holes(shape) -> list[dict]:
 TAP_RUNOUT_P = 3.0     # 攻丝：盲孔攻到孔深 − 3P（丝锥前端倒锥留空）；通孔攻出底面 2P（规则值，人确认）
 
 
+def mill_bosses(shape) -> list[dict]:
+    """竖直（轴线沿 Z）的外圆柱面（螺柱、凸台；ADR-0294）：绕轴整圈、法向朝外、顶上和四周是空的。
+    → [{"x", "y", "d", "z_top", "z_bottom", "faces", "thread": {"d", "pitch", "guess": True} | None}]（Z 是模型坐标）。
+    直径正好是粗牙公制螺纹的公称直径（攻丝底孔表 TAP_DRILL 里的 M3–M20）时**推测**为外螺纹，要人确认（模型上一般不画螺纹）。"""
+    import FreeCAD
+    import Part
+
+    groups: dict = {}
+    for i, f in enumerate(shape.Faces):
+        sf = f.Surface
+        if not isinstance(sf, Part.Cylinder) or abs(abs(sf.Axis.z) - 1) > 1e-6:
+            continue
+        u0, u1, v0, v1 = f.ParameterRange
+        p = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+        n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+        rx, ry = p.x - sf.Center.x, p.y - sf.Center.y
+        if n.x * rx + n.y * ry <= 0:              # 法向朝轴：孔，不是螺柱
+            continue
+        bb = f.optimalBoundingBox(False, False) if hasattr(f, "optimalBoundingBox") else f.BoundBox
+        k = (round(sf.Center.x, 3), round(sf.Center.y, 3), round(sf.Radius, 4))
+        groups.setdefault(k, []).append((abs(u1 - u0), bb.ZMin, bb.ZMax, i))
+    out = []
+    for (x, y, r), fs in sorted(groups.items()):
+        if sum(a for a, *_ in fs) < 2 * math.pi - FULL_TURN_TOL:     # 不足整圈：外圆角，不是螺柱
+            continue
+        zb, zt = min(f[1] for f in fs), max(f[2] for f in fs)
+        if shape.isInside(FreeCAD.Vector(x + r + 0.2, y, (zb + zt) / 2), 1e-7, True) or \
+                shape.isInside(FreeCAD.Vector(x + r * 0.5, y, zt + END_PROBE), 1e-7, True):
+            continue                               # 四周或顶上有料：刀下不去
+        d = round(2 * r, 4)
+        m = next((v for v in TAP_DRILL.values() if abs(v[0] - d) < 1e-3), None)
+        out.append({"x": x, "y": y, "d": d, "z_top": zt, "z_bottom": zb, "faces": [f"Face{f[3] + 1}" for f in fs],
+                    "thread": {"d": float(m[0]), "pitch": m[1], "guess": True} if m else None})
+    return out
+
+
+def boss_thread_ops(shape, lib: dict) -> list[dict]:
+    """推测的外螺纹（mill_bosses）→ 铣外螺纹工序（ADR-0294）：同（公称直径、螺距）的螺柱归一道；从圆柱面顶铣到底。
+    刀：刀具库里刀径最大的、螺距相符（或单齿）、60° 的螺纹铣刀；没有就 tool 为 None、note 写明"""
+    from freecad_addon.fc import cam_fc
+
+    top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
+    bs = [b for b in mill_bosses(shape) if b["thread"]]
+    out = []
+    for d, pch in sorted({(b["thread"]["d"], b["thread"]["pitch"]) for b in bs}):
+        grp = [b for b in bs if (b["thread"]["d"], b["thread"]["pitch"]) == (d, pch)]
+        tm = sorted((t for t in lib["tools"] if t["kind"] == "thread_mill" and "diameter_mm" in t
+                     and t["diameter_mm"] > 1.3 * pch + 1e-9
+                     and (not t.get("pitch_mm") or abs(t["pitch_mm"] - pch) < 1e-6)
+                     and abs(float(t.get("thread_angle_deg", 60)) - 60) < 0.5), key=lambda t: -t["diameter_mm"])
+        guess = f"Ø{d:g} 的外圆柱是 M{d:g}×{pch:g} 的公称直径，推测是外螺纹（模型上没画螺纹），确认后再用"
+        out.append({"kind": "thread_ext", "title": f"铣外螺纹 M{d:g}×{pch:g}（推测）", "tool": tm[0] if tm else None, "d": d, "pitch": pch,
+                    "holes": [(b["x"], b["y"], b["z_top"] - top, b["z_bottom"] - top) for b in grp], "guess": guess,
+                    "note": "；".join([guess, "从圆柱面顶铣到底"] + ([] if tm else [f"刀具库里没有能铣 M{d:g}×{pch:g} 外螺纹的螺纹铣刀"]))})
+    return out
+
+
 def hole_ops(shape, lib: dict) -> list[dict]:
     """孔特征 → 孔工序（钻孔以外的）：[{"kind": "cbore" | "csink" | "tap", "title", "tool" | None, "d", "holes": 程序坐标, "note"}]。
     同一种（直径、锥角、螺纹）的孔归一道工序；刀具库里没有合适的刀，tool 为 None、note 写明。
@@ -820,6 +877,7 @@ def finish3d_tools(balls: list[dict], radii: dict) -> dict:
 
 REAM_THROUGH = 1.0     # 通孔铰 / 镗出孔底多少 mm（刀具库没写铰刀导锥长度，按 1 mm，ADR-0288）
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
+             "thread_ext": "thread_mill",                        # 铣外螺纹按铣螺纹（ADR-0294）
              "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface",
              "spiral": "surface", "radial": "surface", "parallel": "surface", "zlevel": "surface"}   # 三维精加工按曲面精铣（ADR-0168）；平行 ADR-0263、等高 ADR-0264
 
@@ -832,7 +890,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
               max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False,
-              spot: bool = True, ream: bool = True, fine_bore: bool = False, back_bore: bool = False) -> dict:
+              spot: bool = True, ream: bool = True, fine_bore: bool = False, back_bore: bool = False,
+              thread_ext: bool = False) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
@@ -858,9 +917,9 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         elif kind in ("csink", "tap", "spot", "ream", "fine_bore", "back_bore"):
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": 0.0 if kind == "tap" else round(params["f"] * rpm, 1), **extra}
-        elif kind == "thread_mill":                # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径
+        elif kind in ("thread_mill", "thread_ext"):   # 刀心进给 = 刀刃处进给 × 刀心半径 / 螺纹半径（外螺纹刀心在外，ADR-0294）
             z = tool.get("flutes") or CP.TEACH_Z["thread_mill"]
-            rc = (extra["d"] - d) / 2
+            rc = (extra["d"] + d) / 2 if kind == "thread_ext" else (extra["d"] - d) / 2
             spec = {"type": kind, "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(params["fz"] * z * rpm * rc / (extra["d"] / 2), 1), **extra}
         elif kind == "chamfer":
@@ -1205,6 +1264,14 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 card[-1]["reason"] = ho["note"]
                 if ho["kind"] in ("tap", "thread_mill"):
                     card[-1]["status"] = "unknown"          # 推测的螺纹孔：一定要人确认
+    if thread_ext:                              # 铣外螺纹（ADR-0294）：推测的，只在“新建工序 → 铣外螺纹”时加
+        for bo in boss_thread_ops(shape, lib):
+            if bo["tool"] is None:
+                notes.append(bo["note"])
+                continue
+            add("thread_ext", bo["title"], bo["tool"], {"holes": bo["holes"], "d": bo["d"], "title": bo["title"], "pitch": bo["pitch"]})
+            card[-1]["reason"] = bo["note"]
+            card[-1]["status"] = "unknown"         # 推测的外螺纹：一定要人确认
     if chamfer:                                 # 顶边倒角：倒角刀沿边走（FreeCAD Deburr），同宽同角的一道工序
         groups: dict = {}
         for c in chamfer_faces(shape):
