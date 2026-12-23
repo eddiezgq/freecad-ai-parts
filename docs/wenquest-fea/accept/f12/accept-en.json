@@ -1,12 +1,12 @@
 {
  "format": "fea-ui-accept/1",
  "meta": {
-  "date": "2026-12-21 18:57:23",
+  "date": "2026-12-23 06:35:27",
   "freecad": "1.1.4",
   "platform": "Windows-10-10.0.20348",
   "ccx": "2.23",
   "python": "3.11.14",
-  "code": "3aec9b929fff437c581f533ecd47535049881afd"
+  "code": "48bc205f2e4bebcae29271e6e5d4df9dae150cb9"
  },
  "rows": [
   {
@@ -26,7 +26,12 @@
     {
      "name": "应用：拆出三个零件对象、三条绑定",
      "ok": true,
-     "detail": "{'refused': [], 'parts': ['b1__1', 'b1__2', 'b1__3'], 'connections': 3, 'prepared': []}"
+     "detail": "{'refused': [], 'parts': ['b1__1', 'b1__2', 'b1__3'], 'connections': 3, 'prepared': ['FapPrepared_b1__1', 'FapPrepared_b1__2', 'FapPrepared_b1__3']}"
+    },
+    {
+     "name": "准备后的几何三个都有，缺省隐藏、点不中（不挡原零件）",
+     "ok": true,
+     "detail": "['FapPrepared_b1__1', 'FapPrepared_b1__2', 'FapPrepared_b1__3']"
     },
     {
      "name": "最大位移对整件（粘成一块）",
@@ -57,7 +62,7 @@
    "scale": null,
    "error": null,
    "verdict": "pass",
-   "seconds": 305.5
+   "seconds": 396.8
   },
   {
    "row": "1.2",
@@ -122,7 +127,7 @@
    "scale": null,
    "error": null,
    "verdict": "pass",
-   "seconds": 75.1
+   "seconds": 94.5
   },
   {
    "row": "1.3",
@@ -202,7 +207,7 @@
    "scale": null,
    "error": null,
    "verdict": "pass",
-   "seconds": 399.5
+   "seconds": 521.0
   }
  ],
  "boxes": [
