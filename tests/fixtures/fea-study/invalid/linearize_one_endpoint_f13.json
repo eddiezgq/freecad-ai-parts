@@ -1,0 +1,56 @@
+{
+ "why": "应力线性化的线要两个端点，或一个面上的点",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "linearize_one_endpoint_f13",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ],
+  "probes": [
+   {
+    "id": "s",
+    "linearize": {
+     "body": "b",
+     "from_mm": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  ]
+ }
+}
