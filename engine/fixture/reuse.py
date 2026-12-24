@@ -193,7 +193,7 @@ def _hold(run: Mapping) -> dict:
 def record(rid: str, auto: Mapping, geom: Mapping, rules: Mapping, *, result: str, small: bool, s_star: float | None, required: float | None,
            aux: int, plate: Mapping | None = None, cover: float | None = None, generated_from: str | None = None, change: str | None = None) -> dict:
     """自动方案的结果 → 方案记录。数都从结果取，缺的不写"""
-    run = auto["runs"]["real"]
+    run = auto["runs"].get("real") or {}
     a = run.get("assembly") or {}
     ok = a.get("status") == "ok"
     lo, hi = geom["bbox_mm"]
@@ -217,7 +217,8 @@ def record(rid: str, auto: Mapping, geom: Mapping, rules: Mapping, *, result: st
         res["seconds"] = auto["seconds"]["合计"]
     if not ok:
         st = a.get("stuck") or {}
-        why = [f"{k}：{v}" for k, v in st.items()] or [m for it in (run.get("items") or {}).values() for s, m in it["findings"] if s == "fail"]
+        why = [f"{k}：{v}" for k, v in st.items()] or [m for it in (run.get("items") or {}).values() for s, m in it["findings"] if s == "fail"] or [
+            auto.get("stuck") or ""] + [m for it in (run.get("items") or {}).values() for s, m in it["findings"] if s == "unknown"][:3]
         res["stuck"] = [w for w in why if w][:12] or ["没拼出来，结果里没写原因"]
         return out
     back = _to_part(run, geom)

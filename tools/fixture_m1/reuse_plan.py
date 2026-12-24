@@ -1,13 +1,13 @@
 """方案族：存旧方案、找最像的、搬到新零件上改（ADR-0260 S15b）。
 
-    python -m tools.fixture_m1.reuse_plan --store                    从案例结果写方案记录（examples/fixtures/schemes/）
+    python -m tools.fixture_m1.reuse_plan --store                    从语料的自动方案写方案记录（examples/fixtures/schemes/）
     python -m tools.fixture_m1.reuse_plan <零件几何.json> [...]       新零件：找旧方案来改，结果写到 --out 目录
     python -m tools.fixture_m1.reuse_plan --scratch <几何.json> ...   同样的零件从头搜，供比较
 
 改的次序：
 1. 照旧位置：旧底板、旧的那一档（压板几块、力多大、支承怎么放），压紧点限在旧位置附近一格孔距内；
-2. 拼不出来才放开：先照旧搭法（位置放开，其余照旧），再换底板（按零件开孔的换大一两档，标准底板换别的规格）；
-3. 拼得出但没过关：在这块底板上逐块加压板，最多加到 CLAMPS_MAX 块。
+2. 拼不出来才放开：先照旧搭法（位置放开，其余照旧），每一步摆不下就减到 CLAMPS_MIN 块试；再换底板（按零件开孔的换大一两档，标准底板先换别的规格，再改用按零件开孔的）；
+3. 拼得出但没过关：差得不多先加长压板后端（同 S5 第十步），再在这块底板上逐块加压板，最多加到 CLAMPS_MAX 块。
 都不行就是“改不成”，由调用者从头搜。每一档都走和从头搜一样的全部校核，结论的标准一样。轴、盘套本来就按模板直接放件，
 没有一档档试的过程，旧方案只用来定模板。
 """
@@ -31,7 +31,6 @@ from tools.fixture_m1 import auto_plan as AU
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
-from tools.fixture_m1.variants import CASES
 
 STORE = ROOT / "examples/fixtures/schemes"
 VARIANTS = ROOT / "examples/fixtures/variants"
@@ -39,7 +38,7 @@ AUTO = "examples/fixtures/auto"
 TABLES = ("fixture-families", "scheme-families", "illustrative-cutting", "contact-wrench", "clamp-friction")
 NEAR_MM = 25.0                     # 离旧位置多远以内（按零件开孔的底板候选格距；标准底板取它的孔距）
 BIGGER = 2                         # 换大底板最多几档
-CLAMPS_MAX = 6                     # 加压板最多到几块（和从头搜一样）
+CLAMPS_MIN, CLAMPS_MAX = 2, 6      # 压板最少、最多几块（和从头搜一样）
 
 
 def _load(p) -> dict:
@@ -52,7 +51,7 @@ def rules() -> dict:
 
 def record_of(auto: dict, rid: str, result: str, **src) -> dict:
     g = _load(auto["geometry"])
-    run = auto["runs"]["real"]
+    run = auto["runs"].get("real") or {}
     sm = SB.summary(run, g)
     f3 = next((m for _, m in (run.get("items", {}).get("夹得住") or {}).get("findings", []) if m.startswith("F3：夹")), "")
     pl = None
@@ -83,8 +82,8 @@ def records() -> list[dict]:
 
 
 # ---------------------------------------------------------------- 底板
-def _plates(rec: dict, real_plates) -> tuple[dict | None, list[list[dict]], float]:
-    """旧底板、换底板时依次试的几组、离旧位置多远算附近"""
+def _plates(rec: dict, geom: dict, real_plates) -> tuple[dict | None, list[list[dict]], float]:
+    """旧底板、换底板时依次试的几组（标准底板都不行，最后改用按零件开孔的）、离旧位置多远算附近"""
     pl = rec["scheme"]["plate"]
     if pl["drilled"]:
         ref = next(r for r in DR.refs(real_plates) if f"M{F._plate_thread(r)[2]}" == pl["thread"])
@@ -99,15 +98,17 @@ def _plates(rec: dict, real_plates) -> tuple[dict | None, list[list[dict]], floa
         return None, [], NEAR_MM
     from engine.fixture import assemble as A
     same = [p for p in pool if p["id"] != old["id"] and (p in real_plates) == (old in real_plates) and AU._thread(p) == AU._thread(old)]
-    return old, [same] if same else [], max(NEAR_MM, A.plate_info(old).px, A.plate_info(old).py)
+    own = [p for p in DR.first_plates(geom, real_plates) if AU._thread(p) == AU._thread(old)][:1]
+    return old, [x for x in (same, own) if x], max(NEAR_MM, A.plate_info(old).px, A.plate_info(old).py)
 
 
 # ---------------------------------------------------------------- 改
 def _verdict(out: dict, g: dict, rec: dict) -> dict:
     run = out["runs"].get("real") or {}
     x = SB.summary(run, g)
-    x["aux"] = DR.run_aux(run) if x["assembled"] else None
-    x["ok"] = bool(SB.passed(x) and x["aux"] <= rec["result"].get("aux", 0) and not (run.get("drill") or {}).get("bad"))
+    x["aux"] = DR.run_aux(run) if x["assembled"] else 0
+    x["assembled"] = x["assembled"] and x["clamps"] > 0      # 只有定位、压板一块都放不下：按没拼出来算，接着放开位置、换底板
+    x["ok"] = bool(x["assembled"] and SB.passed(x) and x["aux"] <= rec["result"].get("aux", 0) and not (run.get("drill") or {}).get("bad"))
     return x
 
 
@@ -137,28 +138,32 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     def change() -> str | None:
         mv = RU.move(rec, old, g)
         res["moved"] = {"rotation": [list(r) for r in mv.match.rotation], "datums": mv.datums, "near": [[i, list(p)] for i, p in mv.near], "notes": mv.notes}
-        plate, more, r = _plates(rec, real_plates)
+        plate, more, r = _plates(rec, g, real_plates)
         if plate is None:
             return f"旧底板 {rec['scheme']['plate']['id']} 库里没有"
-        kw = dict(rec["scheme"].get("steps") or {})
+        kw = {**(rec["scheme"].get("steps") or {}), "stronger": True}
         n = len(mv.near)
         v, on = None, [plate]
         if n and not any("没搬" in x for x in mv.notes):
             v = go("照旧位置", on, {**kw, "clamp_count": n, "near": tuple((i, p, r) for i, p in mv.near)})
+        n = kw.get("clamp_count") or n
         for name, ps in (("照旧搭法", [plate]), *(("换底板", p) for p in more)):
             if v and v["assembled"]:
                 break
-            on, v = ps, go(name, ps, kw)
-        n = kw.get("clamp_count") or n
+            on, v = ps, go(name, ps, {**kw, "clamp_count": n})
+            if not v["assembled"] and n > CLAMPS_MIN:                 # 摆不下这么多：减到最少的块数
+                v = go(f"{name}，减到 {CLAMPS_MIN} 块压板", ps, {**kw, "clamp_count": CLAMPS_MIN})
+                if v["assembled"]:
+                    n = CLAMPS_MIN
         while v["assembled"] and not v["ok"] and n < CLAMPS_MAX:
             n += 1
             nxt = go(f"加到 {n} 块压板", on, {**kw, "clamp_count": n})
             v = nxt if nxt["assembled"] else v
-            if nxt["ok"]:
-                v = nxt
         return None
     if rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face"):
-        go("照模板放件", real_plates, None)
+        v = go("照模板放件", real_plates, None)
+        if not v["ok"] and (own := DR.first_plates(g, real_plates)):
+            go("照模板放在按零件开孔的底板上", own, None)
     elif why := change():
         res["why"] = why
     if res["out"] is None and best is not None:
@@ -221,7 +226,7 @@ def main() -> int:
     ap.add_argument("paths", nargs="*")
     a = ap.parse_args()
     if a.store:
-        for r in store(a.paths or CASES):
+        for r in store(a.paths or [Path(p).stem.replace("_geometry", "") for p in AU.corpus()]):
             print(r["id"], r["scheme"]["mode"], r["result"])
         return 0
     cfg = AU.settings()

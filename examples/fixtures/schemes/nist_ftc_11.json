@@ -1,0 +1,216 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "nist_ftc_11",
+ "source": {
+  "part": "nist_ftc_11",
+  "geometry": "examples/fixtures/parts/nist_ftc_11_geometry.json",
+  "step_sha256": "a5abfea460499dc31bc812aca68917948a117565fea4f5a080e36eb32f39650d",
+  "result": "examples/fixtures/auto/nist_ftc_11_auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 6,
+  "edges": 8,
+  "bbox_mm": [
+   63.0,
+   63.0,
+   2.9945
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 2,
+   "r0:s:other": 2,
+   "r0:s:plane": 2,
+   "r1:560098ef2c15": 2,
+   "r1:9c71880a5bc1": 1,
+   "r1:d086ad9723c0": 1,
+   "r1:df9cd277a4dc": 2,
+   "r2:2a8782a69c72": 2,
+   "r2:37f7a7c1cc03": 1,
+   "r2:7edf702e3798": 2,
+   "r2:d9c226ae62d9": 1,
+   "r3:25e3dc24dd29": 1,
+   "r3:6c3ffc68aa48": 2,
+   "r3:a3c1d38c3cf5": 2,
+   "r3:f6fc1d16f611": 1
+  }
+ },
+ "scheme": {
+  "mode": "hole+face",
+  "template": "disc-H",
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.876983,
+     0.500083
+    ],
+    "point_mm": [
+     23.75,
+     0.0,
+     -1.5
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "MADE-DISC-PLATE-62x62x8-D32",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.311238,
+     0.826615
+    ],
+    "point_mm": [
+     -11.875,
+     20.5681,
+     -1.5
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "MADE-DISC-PLATE-62x62x8-D32",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.311238,
+     0.173551
+    ],
+    "point_mm": [
+     -11.875,
+     -20.5681,
+     -1.5
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "MADE-DISC-PLATE-62x62x8-D32",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "定心销-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     0.0,
+     0.0,
+     -0.9975
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "MADE-CENTER-PIN-D32",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "定心销-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     0.0,
+     0.0,
+     -0.9975
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "MADE-CENTER-PIN-D32",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     -30.0,
+     0.0,
+     1.4945
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-115x40x30-a45-z12.99-6cbf71814e",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     30.0,
+     0.0,
+     1.4945
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-115x40x30-a45-z12.99-6cbf71814e",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+   "MADE-DISC-PLATE-62x62x8-D32": 1,
+   "MADE-CENTER-PIN-D32": 1,
+   "fixture_element.fap-design.csh-m12-115x40x30-a45-z12.99-6cbf71814e": 2,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 2
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 15.347,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 22.8,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.1021
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "wq_takeuplink",
+ "source": {
+  "part": "wq_takeuplink",
+  "geometry": "examples/fixtures/parts/wq_takeuplink_geometry.json",
+  "step_sha256": "64ce11d0dfd3cd1f99ba497e169402118da3a837c8a89dbacc1e7b1abda3a17c",
+  "result": "examples/fixtures/auto/wq_takeuplink_auto.json"
+ },
+ "part": {
+  "shape_class": "fork",
+  "faces": 6,
+  "edges": 12,
+  "bbox_mm": [
+   4.0,
+   43.9022,
+   34.0038
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 2,
+   "r0:s:plane": 4,
+   "r1:100e9f45401c": 2,
+   "r1:1f26897b2291": 2,
+   "r1:aaf507d4d595": 2,
+   "r2:22cc68975f73": 2,
+   "r2:9a7b0f617b8f": 2,
+   "r2:d8442cd375c3": 2,
+   "r3:31f8e14ebec4": 2,
+   "r3:567f72031b3b": 2,
+   "r3:efed41fddea9": 2
+  }
+ },
+ "scheme": {
+  "mode": "short-cylinder+face"
+ },
+ "result": {
+  "assembled": false,
+  "stuck": [
+   "首选定位方式“short-cylinder+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

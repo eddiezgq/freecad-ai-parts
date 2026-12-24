@@ -1,0 +1,278 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "wq_takeuplever",
+ "source": {
+  "part": "wq_takeuplever",
+  "geometry": "examples/fixtures/parts/wq_takeuplever_geometry.json",
+  "step_sha256": "59538fe42fccc929f0384a507f4e8df89222fa1418889cc9803154c8016019d2",
+  "result": "examples/fixtures/auto/wq_takeuplever_auto.json"
+ },
+ "part": {
+  "shape_class": "fork",
+  "faces": 20,
+  "edges": 51,
+  "bbox_mm": [
+   4.0,
+   26.5301,
+   73.04
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 7,
+   "r0:s:plane": 13,
+   "r1:100e9f45401c": 1,
+   "r1:1f26897b2291": 4,
+   "r1:3f32421f444a": 1,
+   "r1:499cc344bb71": 1,
+   "r1:5ccbda928540": 5,
+   "r1:5eff3bf1ed96": 3,
+   "r1:82c1a6e333c3": 2,
+   "r1:b6950a6e9f70": 3,
+   "r2:04cc2fc23e46": 4,
+   "r2:137844a204ba": 1,
+   "r2:1530fea784f7": 1,
+   "r2:76de8a72739f": 1,
+   "r2:a03d5501d494": 1,
+   "r2:b44cd8efbf89": 1,
+   "r2:bc379bb44c87": 1,
+   "r2:bf715f64e8df": 2,
+   "r2:bfc061c40132": 3,
+   "r2:cfa267d33db5": 1,
+   "r2:d52bd8812f65": 2,
+   "r2:daceda28bc8a": 1,
+   "r2:efc37e038442": 1,
+   "r3:168befe51052": 1,
+   "r3:22f49bd032c0": 3,
+   "r3:2b518534786c": 1,
+   "r3:2e5dafb183d9": 1,
+   "r3:3923e5e14d17": 1,
+   "r3:3e55cd527544": 2,
+   "r3:43095ac13330": 1,
+   "r3:440102acbcdb": 1,
+   "r3:55cf6b6fa1b4": 1,
+   "r3:72166fba773c": 1,
+   "r3:7db1b703c538": 1,
+   "r3:96f8fb2aa395": 1,
+   "r3:c6390c4a614f": 1,
+   "r3:c744d00a21a7": 1,
+   "r3:cc9f147e86d0": 2,
+   "r3:d181a52fb05d": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "fork-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 1
+   },
+   {
+    "id": "L2",
+    "face": 17
+   },
+   {
+    "id": "L3",
+    "face": 19
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.816491,
+     0.9
+    ],
+    "point_mm": [
+     -36.0,
+     159.6454,
+     61.2147
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.403597,
+     0.166667
+    ],
+    "point_mm": [
+     -36.0,
+     148.6914,
+     7.6616
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.265965,
+     0.283333
+    ],
+    "point_mm": [
+     -36.0,
+     145.04,
+     16.1814
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -34.66,
+     160.983,
+     66.1635
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -34.66,
+     160.983,
+     66.1635
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     -34.66,
+     144.9456,
+     2.451
+    ],
+    "normal": [
+     0.0,
+     -0.96975,
+     0.244101
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压紧 F3@(1, 3)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.320399,
+     0.205512
+    ],
+    "point_mm": [
+     -32.0,
+     146.4838,
+     10.4774
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F3@(3, 1)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.471169,
+     0.451907
+    ],
+    "point_mm": [
+     -32.0,
+     150.4838,
+     28.4774
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137": 1,
+   "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925": 2,
+   "MADE-PIN-PLATE-0a93dd03": 1
+  },
+  "steps": {}
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 478.739,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.86,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.3584
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

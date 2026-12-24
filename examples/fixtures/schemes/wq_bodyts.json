@@ -1,0 +1,258 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "wq_bodyts",
+ "source": {
+  "part": "wq_bodyts",
+  "geometry": "examples/fixtures/parts/wq_bodyts_geometry.json",
+  "step_sha256": "7413eb2c49cff0147e5f6f172fcc75c6aa5c659ed25e7a09c8b1527e2b627f64",
+  "result": "examples/fixtures/auto/wq_bodyts_auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 84,
+  "edges": 204,
+  "bbox_mm": [
+   90.0,
+   90.0,
+   14.0
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 26,
+   "r0:s:plane": 58,
+   "r1:12998d884259": 8,
+   "r1:1f26897b2291": 8,
+   "r1:554db22a81d4": 32,
+   "r1:5ccbda928540": 16,
+   "r1:5eff3bf1ed96": 18,
+   "r1:c9a68e837285": 2,
+   "r2:4b5eb2358c76": 32,
+   "r2:7733cbb89ce4": 8,
+   "r2:d028d1561182": 2,
+   "r2:e8f9bdb4ee8e": 18,
+   "r2:f27184ae8790": 8,
+   "r2:ff943dd94471": 16,
+   "r3:0e4f6ad45c7c": 16,
+   "r3:518559f157c3": 2,
+   "r3:89a064e14f6e": 8,
+   "r3:ba8ba59a7f48": 32,
+   "r3:c663084b5453": 18,
+   "r3:ec72788dd0f1": 8
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "disc-H",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 1
+   },
+   {
+    "id": "L2",
+    "face": 53
+   },
+   {
+    "id": "L3",
+    "face": 9
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.616667,
+     0.05004
+    ],
+    "point_mm": [
+     10.5002,
+     -40.4676,
+     7.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.85,
+     0.800647
+    ],
+    "point_mm": [
+     31.5001,
+     27.032,
+     7.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.05,
+     0.617165
+    ],
+    "point_mm": [
+     -40.4995,
+     10.5321,
+     7.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     15.116,
+     36.4932,
+     3.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     15.116,
+     36.4932,
+     3.0
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     -15.116,
+     -36.4932,
+     3.0
+    ],
+    "normal": [
+     0.92388,
+     -0.382683,
+     0.0
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压紧 F2@(1, 1)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 2,
+    "at": [
+     0.555553,
+     0.077387
+    ],
+    "point_mm": [
+     5.0,
+     -38.0,
+     -7.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m8-100x30x20-a60-z22-96ae1bb4d4",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F2@(1, 4)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 2,
+    "at": [
+     0.555553,
+     0.933639
+    ],
+    "point_mm": [
+     5.0,
+     39.0,
+     -7.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m8-100x30x20-a60-z22-96ae1bb4d4",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137": 1,
+   "fixture_element.fap-design.csh-m8-100x30x20-a60-z22-96ae1bb4d4": 2,
+   "MADE-PIN-PLATE-37b87c01": 1
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 195.282,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 10.0,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0983
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -31,7 +31,7 @@ def recs():
 
 def test_records_follow_the_schema(recs):
     v = _validator("fixture-scheme-record.schema.json")
-    assert len(recs) == 7
+    assert len(recs) == 20 and sum(r["result"]["assembled"] for r in recs.values()) >= 13
     for k, r in recs.items():
         assert not [e.message for e in v.iter_errors(r)], k
 
@@ -109,7 +109,7 @@ def test_positions_in_the_record_lie_on_their_faces(recs):
     n = 0
     for r in recs.values():
         g = _geo(r["source"]["geometry"])
-        for c in r["scheme"]["contacts"]:
+        for c in r["scheme"].get("contacts", []):
             if "face" not in c:
                 continue
             f = g["faces"][c["face"]]

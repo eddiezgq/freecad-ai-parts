@@ -122,6 +122,7 @@
             "plane+2holes",
             "3-2-1",
             "hole+face",
+            "short-cylinder+face",
             "v-block"
           ],
           "description": "定位方式"

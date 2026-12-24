@@ -1,0 +1,109 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "wq_gr203",
+ "source": {
+  "part": "wq_gr203",
+  "geometry": "examples/fixtures/parts/wq_gr203_geometry.json",
+  "step_sha256": "fe1c3685d82401b85fc94f38fd490cc26fe4d76e129081cd6f86ee215d4d4fe0",
+  "result": "examples/fixtures/auto/wq_gr203_auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 1519,
+  "edges": 4551,
+  "bbox_mm": [
+   65.495,
+   65.495,
+   50.0
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 1,
+   "r0:s:plane": 1518,
+   "r1:26d5e8380c03": 2,
+   "r1:2d193c7d0d26": 1,
+   "r1:3278c3c6635f": 46,
+   "r1:499cc344bb71": 80,
+   "r1:a204ab4978a3": 833,
+   "r1:b6950a6e9f70": 550,
+   "r1:e770a9ec978d": 2,
+   "r1:f9e66e4daafd": 5,
+   "r2:106057d99dda": 1,
+   "r2:19d8736b88f1": 40,
+   "r2:2584bc5d6a0e": 2,
+   "r2:3b74aaaea9c1": 80,
+   "r2:3b8bf2cd055c": 2,
+   "r2:40351ed58aad": 40,
+   "r2:419a69e8a788": 40,
+   "r2:55aafe072201": 467,
+   "r2:7337e462d884": 3,
+   "r2:8060b23ae520": 752,
+   "r2:8b04adea994f": 1,
+   "r2:ab0e1154f86b": 40,
+   "r2:b91efe42780f": 6,
+   "r2:c77c33adfee7": 4,
+   "r2:dfa4761c3d97": 1,
+   "r2:f508ac31c738": 40,
+   "r3:00e07855d28c": 1,
+   "r3:0111a55de65b": 672,
+   "r3:05580305e2e2": 3,
+   "r3:1407bde3f0ff": 2,
+   "r3:14e67b9bd3e5": 80,
+   "r3:1559c02f572a": 40,
+   "r3:1d2053222984": 40,
+   "r3:2fdbe527ee11": 40,
+   "r3:3237d5b74a4c": 2,
+   "r3:34d4a338b301": 1,
+   "r3:37c8d1925033": 40,
+   "r3:3a23dc7170c1": 1,
+   "r3:3b5f59445c67": 2,
+   "r3:3df923099b5a": 3,
+   "r3:5cec81318c32": 1,
+   "r3:65500185cb40": 387,
+   "r3:7c44c356c61b": 40,
+   "r3:8c407fa75ad9": 37,
+   "r3:a673333ba661": 3,
+   "r3:ada20d47ec35": 2,
+   "r3:ca5dfddf9d3c": 4,
+   "r3:d6299ba99f8a": 1,
+   "r3:e83528af079b": 40,
+   "r3:f1c6c7f18025": 40,
+   "r3:f8d67edc6333": 37
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "disc-H",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 1512
+   },
+   {
+    "id": "L2",
+    "face": 1514
+   },
+   {
+    "id": "L3",
+    "face": 1513
+   }
+  ],
+  "clamp_faces": [
+   1518
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 38.279,
+  "stuck": [
+   "底面 F1512 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}
