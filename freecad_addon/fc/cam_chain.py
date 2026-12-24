@@ -148,7 +148,7 @@ def _straight(w) -> bool:
 
 def _offset(w, closed: bool, want, r_off: float, p0, n0, z_prog: float):
     """链在水平面内偏置 r_off，取刀所在那一边的一条（FreeCAD makeOffset2D：封闭链正 = 外、负 = 里）。
-    链全在一条直线上时定不了平面，makeOffset2D 必然失败：直接沿水平法向平移（ADR-0307）"""
+    链全在一条直线上时定不了平面，makeOffset2D 必然失败：直接沿水平法向平移（ADR-0309）"""
     import Part
 
     cands = []

@@ -1,4 +1,4 @@
-"""ADR-0307：刀具库、机床窗口的按钮真的按下去（wenquest-cad 平缝机卡点 62）——clicked 信号带的 False 不能当名字、文件名"""
+"""ADR-0309：刀具库、机床窗口的按钮真的按下去（wenquest-cad 平缝机卡点 62）——clicked 信号带的 False 不能当名字、文件名"""
 
 from __future__ import annotations
 

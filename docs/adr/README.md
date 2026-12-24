@@ -97,4 +97,4 @@
 | 0305 | [0305-cam-face-inside-out.md](0305-cam-face-inside-out.md) | 问渠CAM 面铣回字形从里往外：先走中线、每圈逆时针（顺铣）由里往外，每层沿刀路斜线下刀（斜度 = 连接页斜线角）再原路退回铣平（对标清单 A1） |
 | 0306 | [0306-cam-tap-chip-break.md](0306-cam-tap-chip-break.md) | 问渠CAM 断屑式啄攻：每刀只反转退一小段、最后一刀退回 R（西门子 G331 / G332 逐段、海德汉 209 Q256 = 退刀 / 螺距、FANUC 同程序靠参数 PCP = 0 / 5213，哈斯拒出），仿真按排屑式展开偏安全（对标清单 A8） |
 | 0307 | [0307-cam-helical-interpolation.md](0307-cam-helical-interpolation.md) | 问渠CAM 螺旋插补：铣螺纹、铣沉孔 / 螺旋铣孔、螺旋下刀的真螺旋写成 G02 / G03 带 Z（每段 ≤ 180°，FANUC 写法家族、西门子；海德汉、大隈照旧直线），拟合前核对 Z 随角度线性（对标清单 A8、A14） |
-| 0308 | [0308-fea-material-nonlinear-adaptive.md](0308-fea-material-nonlinear-adaptive.md) | 有限元加超弹性、蠕变、长期模量、按误差自动加密（细则-F14） |
+| 0309 | [0309-cam-ls-walkthrough-fixes-2.md](0309-cam-ls-walkthrough-fixes-2.md) | 问渠CAM 实战再修四处：车削轮廓取截面真顶点、刀具库按钮、两边敞开的平面按两头墙距选刀、单条直边按链铣（wenquest-cad 平缝机实战） |
