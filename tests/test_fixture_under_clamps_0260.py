@@ -138,3 +138,12 @@ def test_equal_area_picks_the_most_central_triangle():
     far = next(p for p in pts if p[1] == 200.0)
     assert hit == 2 and 75.0 <= far[0] <= 175.0
     assert DF._edge_gap((50.0, 20.0), [(0, 0), (100, 0), (50, 100)]) == pytest.approx(20.0) and DF._edge_gap((50.0, -5.0), [(0, 0), (50, 100), (100, 0)]) == pytest.approx(-5.0)
+
+
+def test_pad_pressure_wording_follows_the_number():
+    root = Path(__file__).resolve().parents[1]
+    case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    for mpa, dent in ((173, False), (377, True)):
+        case["bend"]["pads_mpa"] = [12, mpa]
+        f = FX.facts(case)["pad_mpa"]
+        assert f["value"] == mpa and ("不要说会压出印子" not in json.dumps(f, ensure_ascii=False)) == dent
