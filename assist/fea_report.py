@@ -249,7 +249,8 @@ def facts(result: dict) -> dict[str, dict]:
         if s["type"] == "static":
             put(f"{sid}.vm_max_mpa", f"{base}/vm_max_mpa", "最大 von Mises 应力（避开约束面）", "MPa")
             put(f"{sid}.u_max_mm", f"{base}/u_max_mm", "最大位移", "mm")
-            put(f"{sid}.strength_mpa", f"{base}/strength_mpa", f"材料{s.get('strength_kind', '强度')}", "MPa")
+            if "strength_mpa" in s:                       # 橡胶、长期模量法不给强度（细则-F14）
+                put(f"{sid}.strength_mpa", f"{base}/strength_mpa", f"材料{s.get('strength_kind', '强度')}", "MPa")
             if s.get("safety_factor") is not None:
                 put(f"{sid}.safety_factor", f"{base}/safety_factor", "安全系数")
             for k, it in enumerate(s.get("trust", {}).get("items") or []):

@@ -307,6 +307,8 @@ class SetupPanel:
         it.setData(256, data)
         it.setToolTip(text)
         self.parts.setItem(r, 3, it)
+        self.parts.setColumnWidth(3, 320)                     # 参数写在这一栏：拉宽、滚到眼前
+        self.parts.scrollToItem(it)
 
     def _show_model_hint(self, kind: str) -> None:
         if kind in M.PARAMS:

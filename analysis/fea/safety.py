@@ -412,6 +412,7 @@ NU_MAX = 0.49
 
 def ill_conditioning_item(mats: dict) -> dict | None:
     """各实体材料的弹性模量最大比值 > 1e6 或泊松比 ≥ 0.49：未知（求解器能算，但结果对舍入误差敏感 / 体积锁定）"""
+    mats = {k: m for k, m in mats.items() if not m.get("hyper")}      # 超弹性材料本来就近不可压缩、比钢软几万倍，另有自己的核查（细则-F14）
     E = {k: m.get("elastic_modulus_mpa") for k, m in mats.items() if m.get("elastic_modulus_mpa")}
     nu = {k: m.get("poisson_ratio") for k, m in mats.items() if m.get("poisson_ratio") is not None}
     if len(E) > 1 and max(E.values()) / min(E.values()) > E_RATIO_MAX:

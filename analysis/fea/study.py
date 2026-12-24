@@ -1512,6 +1512,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             stats, surface, tr = nlmat.run_hyper(inner_s, ccx, checks) if rubber else run_static(body["step_path"], inner_s, ccx, checks)
             if longterm:
                 _long_term(longterm, stats, tr)
+            if rubber or longterm:                         # 橡胶没有屈服强度；长期应力不能拿短时强度比（各实体自己的安全系数照列）
+                for k in ("safety_factor", "strength_mpa", "strength_kind", "safety_body"):
+                    stats.pop(k, None)
             dft_items = []
             if removed and stats.get("vm_max_at"):        # 细则-F12 决定 3：去掉的特征在最大应力附近 → 应力不能信
                 from analysis.fea import geomprep
@@ -1554,9 +1557,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if st.get("combination"):
                 res["combination"] = st["combination"]
             plastic = any(b.get("plastic") for b in inner["bodies"]) and not longterm
-            if rubber or longterm:                         # 橡胶没有屈服强度；长期应力不能拿短时强度比
-                for k in ("safety_factor", "strength_mpa", "strength_kind", "safety_body"):
-                    res.pop(k, None)
+            if rubber or longterm:
                 res["safety_factor_withheld"] = "橡胶没有屈服强度，不给安全系数：看最大伸长比、反力和接触压力" if rubber \
                     else "长期受力不能用短时强度算安全系数：看到寿命时的变形"
             if plastic:                                    # 屈服之后“屈服强度 / 最大应力”没有意义：不给，改看塑性应变
