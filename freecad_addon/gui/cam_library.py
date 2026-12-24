@@ -67,7 +67,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         top.addWidget(self.libs, 1)
         for text, fn in ((T("新建刀具库…"), self.new_lib), (T("另存为…"), self.save_as), (T("导入 FreeCAD 刀具表…"), self.import_fctl)):
             b = QtWidgets.QPushButton(text)
-            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0307）
+            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0309）
             top.addWidget(b)
         lay.addLayout(top)
         split = QtWidgets.QSplitter()
@@ -529,7 +529,7 @@ class MachineDialog(QtWidgets.QDialog):
         left.addWidget(self.list, 1)
         for text, fn in ((T("在视图里画出来"), self.draw), (T("复制为我的机床…"), self.copy)):
             b = QtWidgets.QPushButton(text)
-            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0307）
+            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0309）
             left.addWidget(b)
         lay.addLayout(left, 1)
         right = QtWidgets.QVBoxLayout()
