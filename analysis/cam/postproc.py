@@ -1448,7 +1448,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     fam = cfg["family"]
     on, tol = _arcfit.enabled(cfg)
     if on and kind == "mill":                        # 圆弧（ADR-0180）：与仿真用的程序同一个拟合
-        prog = _arcfit.apply(prog, tol)
+        prog = _arcfit.apply(prog, tol, helix=_arcfit.helix_ok(cfg))      # 螺旋插补 G02 / G03 带 Z（ADR-0307）
     dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
