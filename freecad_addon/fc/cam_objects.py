@@ -350,7 +350,7 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "FinishSpring", "型腔：光刀（侧壁精修最后一刀原样再走一遍）", False)
         _add(obj, "App::PropertyFloat", "FinishFeed", "型腔：精修进给 mm/min（底面、侧壁精修的水平进给；0 = 同开粗）", 0.0)
         _add(obj, "App::PropertyFloat", "FinishWallStepDown", "型腔：侧壁精修每层切深 mm（0 = 整个深度一刀）", 0.0)
-        _add(obj, "App::PropertyString", "FacePattern", "面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向，spiral = 回字形从外往里；ADR-0285、0287）", "keep")
+        _add(obj, "App::PropertyString", "FacePattern", "面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向，spiral = 回字形从外往里，spiral_out = 回字形从里往外；ADR-0285、0287、0305）", "keep")
         _add(obj, "App::PropertyFloat", "FaceAngle", "面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishStep", "面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishFeed", "面铣：精铣进给 mm/min（0 = 同粗铣）", 0.0)
@@ -1025,15 +1025,15 @@ def _mill_spec(job, op):
             spec["finish"]["wall_step_down_mm"] = sd
     if op.OpKind == "face":                       # 面铣走刀方式、最后一刀精铣（ADR-0285）：都是缺省时不写，刀路与原来一样
         pat = (str(getattr(op, "FacePattern", "") or "keep")).strip()
-        if pat not in ("keep", "zigzag", "oneway", "spiral"):
-            raise CamObjError(f"面铣走刀方式 {pat} 不认识（keep / zigzag / oneway / spiral）")
+        if pat not in ("keep", "zigzag", "oneway", "spiral", "spiral_out"):
+            raise CamObjError(f"面铣走刀方式 {pat} 不认识（keep / zigzag / oneway / spiral / spiral_out）")
         if pat != "keep":
             spec["pattern"] = pat
             spec["angle_deg"] = float(getattr(op, "FaceAngle", 0.0) or 0.0)
         cr = float(getattr(op, "FaceCornerR", 0.0) or 0.0)
         if cr < 0:
             raise CamObjError(f"{op.Label}：转角半径不能小于 0")
-        if pat == "spiral" and cr > 0:            # 回字形转角倒圆（ADR-0303）
+        if pat in ("spiral", "spiral_out") and cr > 0:      # 回字形转角倒圆（ADR-0303；从里往外 ADR-0305 同样）
             spec["corner_r_mm"] = cr
         for prop, key in (("FaceFinishStep", "finish_step_mm"), ("FaceFinishFeed", "finish_feed_mm_min")):
             if float(getattr(op, prop, 0.0) or 0.0) > 0:

@@ -14,6 +14,7 @@ FreeCAD 1.0 在没有界面时，作业里有多把刀会在新建工序时报�
 
 from __future__ import annotations
 
+import itertools
 import math
 from pathlib import Path
 
@@ -467,7 +468,7 @@ def finish_feed(moves: list[dict], f: float) -> list[dict]:
     return out
 
 
-FACE_PATTERNS = ("keep", "zigzag", "oneway", "spiral")   # 面铣走刀方式（ADR-0285）：沿用原来（FreeCAD 之字形 + 沿边一圈）/ 之字形 / 单向；回字形（ADR-0287）
+FACE_PATTERNS = ("keep", "zigzag", "oneway", "spiral", "spiral_out")   # 面铣走刀方式（ADR-0285）：沿用原来（FreeCAD 之字形 + 沿边一圈）/ 之字形 / 单向；回字形（ADR-0287）；回字形从里往外（ADR-0305）
 FACE_RETRACT_MM, FACE_CLEAR_MM = 3.0, 5.0      # 问渠面铣的退刀、安全高度：毛坯顶面以上，同 FreeCAD 缺省（SafeHeight / ClearanceHeight）
 FACE_OVERRUN_MM = 1.0                          # 行两端刀具完全切出毛坯后再多走这么多（Mastercam 超出量、Fusion Pass Extension）
 
@@ -542,6 +543,32 @@ def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[di
         if f is not None:
             m["f"] = f
         out.append(m)
+
+    if (spec.get("pattern") or "keep") == "spiral_out":     # 回字形从里往外（ADR-0305）：中线 → 最里一圈 → … → 最外一圈，逆时针（顺铣）
+        loops = _face_spiral(x0, y0, x1, y1, d, step, float(spec.get("corner_r_mm") or 0.0))
+        path = face_inside_out_path(loops)
+        tan_a = math.tan(math.radians(float((spec.get("link") or {}).get("ramp_deg", 2.0))))
+        zp = top
+        for z, is_fin in zs:
+            f = f_fin if is_fin else f_rough
+            p0 = path[0]
+            go("rapid", p0, clear if not out else safe)
+            go("rapid", p0, min(safe, zp + 1.0))
+            go("feed", p0, zp, f_plunge)
+            walk = ramp_walk(path, zp - z, tan_a)
+            for q, dz in walk:                       # 沿刀路斜着往下
+                go("feed", q, zp - dz, f_plunge)
+            for q, _ in walk[-2::-1]:                # 沿原路平着退回起点，把斜坡底下的楔形料铣平
+                go("feed", q, z, f)
+            if walk:
+                go("feed", p0, z, f)
+            for q in path[1:]:
+                go("feed", q, z, f)
+            go("rapid", (out[-1]["x"], out[-1]["y"]), safe)
+            zp = z
+        if out:
+            go("rapid", (out[-1]["x"], out[-1]["y"]), clear)
+        return out
 
     if (spec.get("pattern") or "keep") == "spiral":
         loops = _face_spiral(x0, y0, x1, y1, d, step, float(spec.get("corner_r_mm") or 0.0))
@@ -628,6 +655,41 @@ def _face_spiral(x0, y0, x1, y1, d, step, corner_r=0.0):
         xc = (x0 + x1) / 2
         loops.append([(xc, y0 + hmin), (xc, y1 - hmin)])
     return loops
+
+
+def face_inside_out_path(loops) -> list[tuple[float, float]]:
+    """回字形从里往外（ADR-0305）：_face_spiral 的圈倒过来——先走中线（终点挑离最里一圈起点近的一头），
+    再从最里一圈往外，每圈反向（逆时针，料在圈外、在刀右边 = 顺铣），相邻圈在左下角斜着接上。返回一条连续折线"""
+    center, rings = list(loops[-1]), [lp[::-1] for lp in loops[-2::-1]]
+    if rings and math.dist(center[0], rings[0][0]) < math.dist(center[-1], rings[0][0]):
+        center = center[::-1]
+    out: list[tuple[float, float]] = []
+    for q in center + [q for lp in rings for q in lp]:
+        if not out or math.dist(q, out[-1]) > 1e-9:
+            out.append(q)
+    return out
+
+
+def ramp_walk(path, depth: float, tan_a: float) -> list[tuple[tuple[float, float], float]]:
+    """沿折线 path 从 path[0] 斜着往下 depth（ADR-0305）：斜度 tan_a（每走 1 mm 往下 tan_a mm），走到头就折返。
+    返回 [(点, 已下降深度), …]，最后一点下降 = depth；不含起点。path 长度为 0 或 depth ≤ 0 时返回 []（调用方直插）"""
+    total = sum(math.dist(a, b) for a, b in itertools.pairwise(path))
+    if depth <= 1e-9 or total <= 1e-9 or tan_a <= 0:
+        return []
+    need, done, out = depth / tan_a, 0.0, []
+    fwd = list(path)
+    while True:
+        for a, b in itertools.pairwise(fwd):
+            L = math.dist(a, b)
+            if L <= 1e-12:
+                continue
+            if done + L >= need - 1e-9:
+                t = (need - done) / L
+                out.append(((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), depth))
+                return out
+            done += L
+            out.append((b, done * tan_a))
+        fwd = fwd[::-1]
 
 
 PROFILE_MAX_PASSES = 200    # 外轮廓按毛坯余量分圈（ADR-0284）最多这么多圈：再多说明毛坯余量相对刀太大，该先开粗
