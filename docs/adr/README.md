@@ -95,3 +95,4 @@
 | 0303 | [0303-cam-face-corner-round.md](0303-cam-face-corner-round.md) | 问渠CAM 面铣回字形转角倒圆：半径自动不超过不留料上限 ((1+√2)R − √2·行距)/(√2−1)、行距最多 85.3 %（原来超过时角上留料）、面板刀具下拉框补登记（对标清单 A1） |
 | 0304 | [0304-cam-pocket-finish-passes.md](0304-cam-pocket-finish-passes.md) | 问渠CAM 型腔精修多刀（侧壁精修量平均分 N 刀）、光刀（最后一刀再走一遍）、精修单独进给、侧壁精修层深上工作台（对标清单 A2） |
 | 0305 | [0305-cam-face-inside-out.md](0305-cam-face-inside-out.md) | 问渠CAM 面铣回字形从里往外：先走中线、每圈逆时针（顺铣）由里往外，每层沿刀路斜线下刀（斜度 = 连接页斜线角）再原路退回铣平（对标清单 A1） |
+| 0307 | [0307-cam-ls-walkthrough-fixes-2.md](0307-cam-ls-walkthrough-fixes-2.md) | 问渠CAM 实战再修四处：车削轮廓取截面真顶点、刀具库按钮、两边敞开的平面按两头墙距选刀、单条直边按链铣（wenquest-cad 平缝机实战） |

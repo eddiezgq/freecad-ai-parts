@@ -166,48 +166,69 @@ def _face_grooves(shape, z1):
 
 
 def _section_segments(shape):
+    """XZ 半平面（x ≥ 0）上的截面边界 → 线段 [(x, z, x, z), …]。一条边一条边地离散（ADR-0307）：直线只取两端，
+    曲线按弦高 0.002 mm——截面的顶点一个不丢，台阶面、倒角的位置和模型一致。"""
     import FreeCAD
 
     segs = []
     for w in shape.slice(FreeCAD.Vector(0, 1, 0), 0.0):
-        pts = w.discretize(Deflection=0.002)
-        for a, b in itertools.pairwise(pts):
-            if a.x >= -1e-9 and b.x >= -1e-9:
-                segs.append((a.x, a.z, b.x, b.z))
+        for e in w.Edges:
+            if type(e.Curve).__name__ in ("Line", "LineSegment"):
+                pts = [v.Point for v in e.Vertexes]
+            else:
+                pts = e.discretize(Deflection=0.002)
+            for a, b in itertools.pairwise(pts):
+                if a.x < -1e-9 and b.x < -1e-9:
+                    continue
+                if min(a.x, b.x) < -1e-9:                   # 跨过轴线的边（端面、孔底）：从轴线截开，只留 x ≥ 0 的一半
+                    t = a.x / (a.x - b.x)
+                    m = a + (b - a) * t
+                    a, b = (a, m) if a.x > 0 else (m, b)
+                segs.append((max(a.x, 0.0), a.z, max(b.x, 0.0), b.z))
     return segs
 
 
-def _crossings(segs, z):
-    xs = sorted(ax + (bx - ax) * (z - az) / (bz - az) for ax, az, bx, bz in segs
-                if min(az, bz) <= z < max(az, bz) and abs(bz - az) > 1e-12)
-    return [x for x in xs if x > 1e-6]
+def _strips(segs, z0, z1, pick):
+    """截面边界的顶点把 z0 ~ z1 分成若干条带，条带里边界都是直线、互不相交：每条带取 pick(从小到大的交点) 那一条
+    → [(za, xa, zb, xb), …]（没有就是 None）。台阶面 = 相邻两条带在同一个 z 上半径不同（ADR-0307）。"""
+    zs = [z0]
+    for z in sorted({z for s in segs for z in (s[1], s[3])} | {z1}):
+        if z0 + 1e-6 < z <= z1 and z - zs[-1] > 1e-6:
+            zs.append(z)
+    zs[-1] = z1
+    out = []
+    for za, zb in itertools.pairwise(zs):
+        zm = (za + zb) / 2
+        hit = []
+        for ax, az, bx, bz in segs:
+            if min(az, bz) <= zm < max(az, bz):
+                k = (bx - ax) / (bz - az)
+                x = ax + k * (zm - az)
+                if x > 1e-6:
+                    hit.append((x, x + k * (za - zm), x + k * (zb - zm)))
+        c = pick(sorted(hit))
+        out.append(None if c is None else (za, c[1], zb, c[2]))
+    return out
 
 
-def outer_profile(shape, grooves=(), step: float = 0.05) -> list[list[float]]:
-    """外圆轮廓 [[t, d], …]（t 从左端 0 起向右，d 直径）：截面边界在每条水平线上最外的交点。
+def outer_profile(shape, grooves=()) -> list[list[float]]:
+    """外圆轮廓 [[t, d], …]（t 从左端 0 起向右，d 直径）：截面边界上最外的一条，直接用截面的顶点——台阶面是同一个 t 上的两个直径
+    （ADR-0307；原来每 0.05 mm 取一点，台阶面成了斜线，小圆弧刀片据此判残留、过切）。
     退刀槽（单独切）按槽两边较小的那个直径填平，与 segments 的做法一致。"""
     bb = shape.BoundBox
     z0, z1 = bb.ZMin, bb.ZMax
-    segs = _section_segments(shape)
-    n = math.ceil((z1 - z0) / step)
-    zs = [z0 + min(k * step, z1 - z0) for k in range(n + 1)]
-    zs[0], zs[-1] = z0 + 1e-6, z1 - 1e-6
-    pts = []
-    for z in zs:
-        xs = _crossings(segs, z)
-        pts.append([z, 2 * xs[-1] if xs else 0.0])
+    strips = [s for s in _strips(_section_segments(shape), z0, z1, lambda h: h[-1] if h else None) if s]
     for g in grooves:
-        zr = z1 + g["z"]
-        za, zb = zr - g["width"], zr
-        dl = next((d for z, d in reversed(pts) if z < za - 1e-6), None)
-        dr = next((d for z, d in pts if z > zb + 1e-6), None)
-        fill = min(x for x in (dl, dr) if x is not None)
-        for q in pts:
-            if za - 1e-6 <= q[0] <= zb + 1e-6:
-                q[1] = fill
+        zb = z1 + g["z"]
+        za = zb - g["width"]
+        xl = next((s[3] for s in reversed(strips) if s[2] <= za + 1e-5), None)
+        xr = next((s[1] for s in strips if s[0] >= zb - 1e-5), None)
+        fill = min(x for x in (xl, xr) if x is not None)
+        strips = [(s[0], fill, s[2], fill) if s[0] >= za - 1e-5 and s[2] <= zb + 1e-5 else s for s in strips]
     from analysis.cam import paths as P
 
-    return [[round(z - z0, 4), round(d, 4)] for z, d in P.simplify([(z, d) for z, d in pts], tol=2e-3)]
+    pts = [p for a, xa, b, xb in strips for p in ((a, 2 * xa), (b, 2 * xb))]
+    return [[round(z - z0, 4), round(d, 4)] for z, d in P.simplify(pts)]
 
 
 def _is_inner(face) -> bool:
@@ -218,35 +239,21 @@ def _is_inner(face) -> bool:
     return (p.x * n.x + p.y * n.y) < 0
 
 
-def bore_profile(shape, step: float = 0.05) -> list[list[float]]:
+def bore_profile(shape) -> list[list[float]]:
     """回转体在 XZ 半平面上的截面 → 内孔轮廓 [[z, d], …]（z 从右端孔口 0 往里为负，到孔底为止）。
-    截面边界离散成折线，每隔 step 取一条水平线求交：交点两个以上时最小的那个是内孔半径。共线的点并掉，锥面、倒角是直线段，圆弧按折线。"""
+    与 outer_profile 同一种取法（ADR-0307）：交点两个以上的条带里最小的那个是内孔半径，直接用截面的顶点；锥面、倒角是直线段，圆弧按折线。"""
     bb = shape.BoundBox
     z1 = bb.ZMax
-    segs = _section_segments(shape)
-
-    def inner_at(z):
-        xs = _crossings(segs, z)                            # 半开区间：正好过顶点只算一次
-        return xs[0] if len(xs) >= 2 else None
-
-    n = math.ceil((z1 - bb.ZMin) / step)
-    prof, last = [], None
-    for k in range(n + 1):
-        z = z1 - max(min(k * step, z1 - bb.ZMin - 1e-6), 1e-6)
-        x = inner_at(z)
-        if x is None:
-            if last is not None:                            # 孔底：在最后一个有孔的位置和这里之间二分找准
-                lo, hi = z, last
-                for _ in range(40):
-                    mid = (lo + hi) / 2
-                    lo, hi = (mid, hi) if inner_at(mid) is None else (lo, mid)
-                prof.append((round(hi - z1, 4), round(2 * inner_at(hi), 4)))
+    pts = []
+    for s in reversed(_strips(_section_segments(shape), bb.ZMin, z1, lambda h: h[0] if len(h) >= 2 else None)):
+        if s is None:                                       # 孔底（或孔口没有孔）
             break
-        prof.append((round(z - z1, 4), round(2 * x, 4)))
-        last = z
+        pts += [(s[2] - z1, 2 * s[3]), (s[0] - z1, 2 * s[1])]
+    if not pts:
+        return []
     from analysis.cam import paths as P
 
-    return [list(p) for p in P.simplify(prof, tol=2e-3)]
+    return [[round(z, 4), round(d, 4)] for z, d in P.simplify(pts)]
 
 
 def _group(doc):
