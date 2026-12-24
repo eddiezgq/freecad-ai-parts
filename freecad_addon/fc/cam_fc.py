@@ -14,6 +14,7 @@ FreeCAD 1.0 在没有界面时，作业里有多把刀会在新建工序时报�
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import math
 from pathlib import Path
@@ -730,6 +731,30 @@ def check_stock_model(stock_shape, part_shape) -> None:
         raise CamFcError(f"毛坯模型没有盖住零件（零件有 {out:.1f} mm³ 在毛坯外面）")
 
 
+@contextlib.contextmanager
+def _exact_extension_side():
+    """FreeCAD 型腔扩展判断“往哪边扩”用点到零件的距离：边外 0.01 mm 处的点离零件 < 0.005 mm 就当在零件里，两边都“在里面”时不扩、也不报错。
+    边外是陡着落下去的圆柱面时正好碰上（Ø10 轴上深 0.5 的平面：边外 0.01 mm 处离圆柱面只有 0.0044 mm），平面铣不出刀路。
+    FreeCAD 判不出来时用 1e-6 再判一次；判得出来的不变（ADR-0307）"""
+    from Path.Op import FeatureExtension as FE
+
+    old = FE.Extension._getDirectedNormal
+
+    def directed(self, p0, normal):
+        n = old(self, p0, normal)
+        if n is None:
+            shape = self.obj.Shape
+            n = next((v for v in (normal, normal.negative()) if not shape.isInside(p0 + v * 0.01, 1e-6, True)), None)
+        return n
+
+    FE.Extension._getDirectedNormal = directed
+    try:
+        yield
+    finally:
+        FE.Extension._getDirectedNormal = old
+
+
+@_exact_extension_side()
 def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: dict | None = None,
               stock_side=0.0, stock_bottom: float = 0.0, stock_shape=None):
     """ops：[{"type": "face" | "pocket" | "profile" | "drill", "tool": cam-tool/1 刀具, "number": 刀号, "rpm", "feed_mm_min",
