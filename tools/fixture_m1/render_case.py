@@ -186,7 +186,7 @@ def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
     else:
         body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
     out.append(("clamp", prism(body, zb, zb + t, (center[:2], u))))
-    lw = F.NOSE_W_MM[int(d)] / 2                          # 凸台：前沿与鼻端端面齐平，宽就是鼻端宽
+    lw = F.LAND_W_MM[int(d)] / 2                          # 凸台：前沿与鼻端端面齐平（R9）
     out.append(("clamp", prism([(L / 2 - land, yc - lw), (L / 2, yc - lw), (L / 2, yc + lw), (L / 2 - land, yc + lw)], z, zb, (center[:2], u))))
     xb = L / 2 - a - land / 2                             # 螺钉轴线到凸台中心是 a
     bx, by = center[0] + xb * u[0], center[1] + xb * u[1]

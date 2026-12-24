@@ -578,6 +578,7 @@ def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
 
 NOSE_W_MM = {8: 12.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}        # norelem-04090：鼻端宽 B3（clamp_strap_heel R8）
 LAND_MM = {8: 5.0, 10: 8.0, 12: 10.0, 14: 10.0, 16: 12.0}             # R9：鼻端底面凸台沿压臂的长
+LAND_W_MM = {8: 8.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}          # R9：凸台宽，同鼻端宽；M8 收到 8（小件的臂常只有十来毫米宽）
 LAND_H_MM = 1.0                                                       # R9：凸台高，板体底面比压紧点高这么多
 NOSE_MIN_MM = 5.0                                                     # R8：窄条短于它不收
 
@@ -1077,7 +1078,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         return StrapMade(None, f"压紧点高度 {height_mm}、螺钉到压紧点距离 {reach_mm} 要为正，生成不了")
     slot = d + 2.0                                                               # R2
     e2 = float(d)                                                                # R2
-    land, land_w = LAND_MM[d], NOSE_W_MM[d]                                      # R9：凸台长、宽
+    land, land_w = LAND_MM[d], LAND_W_MM[d]                                      # R9：凸台长、宽
     zb = round(z + LAND_H_MM, 6)                                                 # R9：板体底面高
     width = _ceil5(slot + 2.0 * d)                                               # R2
     a = _ceil5(max(float(reach_mm), e2 + slot / 2.0 + d))                        # R1
