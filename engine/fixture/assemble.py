@@ -472,9 +472,15 @@ def land_on_face(q, u, land, poly, holes=()) -> bool:
     if not all(_inside_poly(p, poly) or _edge_dist(p, poly) <= 1e-6 for p in rect):
         return False
     box = Box((min(p[0] for p in rect), min(p[1] for p in rect), 0.0), (max(p[0] for p in rect), max(p[1] for p in rect), 0.0))
+    x0, y0, x1, y1 = box.lo[0], box.lo[1], box.hi[0], box.hi[1]
     for ring in (poly, *holes):                          # 轮廓凹进来、孔边穿过都不行
-        if any(_seg_in_box(s, t, box) for s, t in zip(ring, [*ring[1:], ring[0]], strict=True)):
-            return False
+        px, py = ring[-1][0], ring[-1][1]
+        for q_ in ring:                                  # 整段都在矩形一侧的不可能穿过，先跳过（只为快）
+            sx, sy, px, py = px, py, q_[0], q_[1]
+            if (sx <= x0 and px <= x0) or (sx >= x1 and px >= x1) or (sy <= y0 and py <= y0) or (sy >= y1 and py >= y1):
+                continue
+            if _seg_in_box((sx, sy), (px, py), box):
+                return False
     return not any(_inside_poly(q, h) for h in holes)
 
 
