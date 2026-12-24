@@ -5,8 +5,8 @@
     python -m tools.fixture_m1.reuse_plan --scratch <几何.json> ...   同样的零件从头搜，供比较
 
 改的次序：
-1. 照旧位置：旧底板、旧的那一档（压板几块、力多大、支承怎么放），压紧点限在旧位置附近一格孔距内；
-2. 拼不出来才放开：先照旧搭法（位置放开，其余照旧），每一步摆不下就减到 CLAMPS_MIN 块试；再换底板（按零件开孔的换大一两档，标准底板先换别的规格，再改用按零件开孔的）；
+1. 照旧位置：旧基准面、旧底板、旧的那一档（压板几块、力多大、支承怎么放），压紧点限在旧位置附近一格孔距内；
+2. 不过关就放开位置：照旧搭法（位置放开，其余照旧），每一步摆不下就减到 CLAMPS_MIN 块试；再换底板（按零件开孔的换大一两档，标准底板先换别的规格，再改用按零件开孔的）；
 3. 拼得出但没过关：差得不多先加长压板后端（同 S5 第十步），再在这块底板上逐块加压板，最多加到 CLAMPS_MAX 块。
 都不行就是“改不成”，由调用者从头搜。每一档都走和从头搜一样的全部校核，结论的标准一样。轴、盘套本来就按模板直接放件，
 没有一档档试的过程，旧方案只用来定模板。
@@ -108,7 +108,7 @@ def _verdict(out: dict, g: dict, rec: dict) -> dict:
     x = SB.summary(run, g)
     x["aux"] = DR.run_aux(run) if x["assembled"] else 0
     x["assembled"] = x["assembled"] and x["clamps"] > 0      # 只有定位、压板一块都放不下：按没拼出来算，接着放开位置、换底板
-    x["ok"] = bool(x["assembled"] and SB.passed(x) and x["aux"] <= rec["result"].get("aux", 0) and not (run.get("drill") or {}).get("bad"))
+    x["ok"] = bool(x["assembled"] and x["other_fails"] == 0 and SB.passed(x) and x["aux"] <= rec["result"].get("aux", 0) and not (run.get("drill") or {}).get("bad"))
     return x
 
 
@@ -119,12 +119,12 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     small = SB.is_small(g, AU.load_table())
     only = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
     res = {"from": rec["id"], "tries": [], "ok": False, "stage": None, "out": None}
-    best = None
+    best = basis = None
 
     def go(name: str, plates, kw) -> dict:
         nonlocal best
         t = time.perf_counter()
-        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw)
+        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis)
         v = _verdict(out, g, rec)
         stuck = ((out["runs"].get("real") or {}).get("assembly") or {}).get("stuck") or {}
         res["tries"].append({"stage": name, "seconds": round(time.perf_counter() - t, 2), **{k: v[k] for k in ("assembled", "label", "s", "aux", "clamps", "cover", "ok")},
@@ -136,7 +136,9 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         return v
 
     def change() -> str | None:
+        nonlocal basis
         mv = RU.move(rec, old, g)
+        basis = mv.datums if len(mv.datums) == len(rec["scheme"].get("datums", [])) else None
         res["moved"] = {"rotation": [list(r) for r in mv.match.rotation], "datums": mv.datums, "near": [[i, list(p)] for i, p in mv.near], "notes": mv.notes}
         plate, more, r = _plates(rec, g, real_plates)
         if plate is None:
@@ -148,7 +150,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
             v = go("照旧位置", on, {**kw, "clamp_count": n, "near": tuple((i, p, r) for i, p in mv.near)})
         n = kw.get("clamp_count") or n
         for name, ps in (("照旧搭法", [plate]), *(("换底板", p) for p in more)):
-            if v and v["assembled"]:
+            if v and (v["ok"] or v["assembled"] and name != "照旧搭法"):      # 旧位置上拼出来了但没过关的，也放开位置试一次
                 break
             on, v = ps, go(name, ps, {**kw, "clamp_count": n})
             if not v["assembled"] and n > CLAMPS_MIN:                 # 摆不下这么多：减到最少的块数

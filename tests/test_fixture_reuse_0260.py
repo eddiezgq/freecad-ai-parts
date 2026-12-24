@@ -110,7 +110,8 @@ def test_positions_in_the_record_lie_on_their_faces(recs):
     for r in recs.values():
         g = _geo(r["source"]["geometry"])
         for c in r["scheme"].get("contacts", []):
-            if "face" not in c:
+            if "face" not in c:                               # 销插在孔里；轴压在外圆上；盘压在圆角环的顶上，不是平面
+                assert c["role"] == "locate" or r["scheme"]["mode"] in ("v-block", "hole+face"), c
                 continue
             f = g["faces"][c["face"]]
             assert abs(sum(a * (p - q) for a, p, q in zip(f["normal"], c["point_mm"], f["point"], strict=True))) < 0.06
@@ -123,7 +124,8 @@ def test_rank_skips_other_classes_and_unassembled(recs):
     g = _geo("examples/fixtures/variants/nist_ftc_09-up_geometry.json")
     code, rs = C.code(g), list(recs.values())
     assert all(h.record["part"]["shape_class"] == code["shape_class"] for h in RU.rank(code, g, rs))
-    assert not RU.rank(code, g, rs, skip=["nist_ftc_09"]) or RU.rank(code, g, rs, skip=["nist_ftc_09"])[0].record["id"] != "nist_ftc_09"
+    assert [h.record["id"] for h in RU.rank(code, g, rs)] == ["nist_ftc_09", "nist_ftc_08"]          # 同为板、拼出来了的只有这两个
+    assert [h.record["id"] for h in RU.rank(code, g, rs, skip=["nist_ftc_09"])] == ["nist_ftc_08"]
     bad = copy.deepcopy(recs["nist_ftc_09"])
     bad["result"] = {"assembled": False, "stuck": ["x"]}
     assert RU.rank(code, g, [bad]) == []
@@ -159,3 +161,74 @@ def test_bbox_counts_only_the_solid():
         for k in range(3):
             assert math.isclose(min(q[k] for q in pts), g["bbox_mm"][0][k], abs_tol=0.01)
             assert math.isclose(max(q[k] for q in pts), g["bbox_mm"][1][k], abs_tol=0.01)
+
+
+# ---------------------------------------------------------------- 改方案的次序（假的拼装，不跑搜索）
+def _fake(monkeypatch, answer):
+    """answer(plates, kw) → (块数, 标签, 倍数, 别的不通过几条, 辅助支承几个)；记下每次怎么调的"""
+    from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import drilled as DR
+    from tools.fixture_m1 import reuse_plan as RP
+    from tools.fixture_m1 import small_bricks as SB
+    calls = []
+
+    def one(gpath, cfg, plates, comps, design, more, small, fixed=None, datums=None):
+        calls.append(({k: v for k, v in (fixed or {}).items()}, datums))
+        n, lab, s, bad, aux = answer(plates, fixed or {})
+        run = {"x": {"assembled": n > 0, "other_fails": bad, "label": lab, "s": s, "cover": 0.01, "clamps": n}, "aux": aux,
+               "assembly": {"plate": plates[0]["id"], "bom": {plates[0]["id"]: 1}, "stuck": {}}}
+        return {"runs": {"real": run}}
+    monkeypatch.setattr(AU, "_one", one)
+    monkeypatch.setattr(SB, "summary", lambda run, g: dict(run["x"]))
+    monkeypatch.setattr(DR, "run_aux", lambda run: run["aux"])
+    return RP, calls
+
+
+def _adapt(RP, rec):
+    from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import run_job as J
+    rp, rc = J.real_library()
+    return RP.adapt("examples/fixtures/variants/nist_ftc_09-up_geometry.json", rec, AU.settings(), rp, rc)
+
+
+def test_adapt_uses_the_old_datums_and_positions_first(monkeypatch, recs):
+    RP, calls = _fake(monkeypatch, lambda p, kw: (4, "示意通过", 5.0, 0, 0))
+    a = _adapt(RP, recs["nist_ftc_09"])
+    (kw, datums), = calls
+    assert a["ok"] and a["stage"] == "照旧位置" and kw["clamp_count"] == len(kw["near"]) == 4
+    assert datums == [("L1", 0), ("L2", 1), ("L3", 26)]                 # 放大件面序号没变：就是旧方案的基准
+
+
+def test_adapt_frees_positions_then_adds_clamps(monkeypatch, recs):
+    RP, calls = _fake(monkeypatch, lambda p, kw: (kw["clamp_count"], "示意通过" if kw["clamp_count"] >= 6 else "示意不通过", 1.0 * kw["clamp_count"], 0, 0))
+    a = _adapt(RP, recs["nist_ftc_09"])
+    assert [t["stage"] for t in a["tries"]] == ["照旧位置", "照旧搭法", "加到 5 块压板", "加到 6 块压板"] and a["ok"]
+    assert ["near" in kw for kw, _ in calls] == [True, False, False, False]
+
+
+def test_adapt_removes_clamps_when_they_do_not_fit(monkeypatch, recs):
+    RP, _ = _fake(monkeypatch, lambda p, kw: (2, "示意通过", 5.0, 0, 0) if kw["clamp_count"] == 2 else (0, "不通过", 0.0, 0, 0))
+    a = _adapt(RP, recs["nist_ftc_09"])
+    assert [t["stage"] for t in a["tries"]] == ["照旧位置", "照旧搭法", "照旧搭法，减到 2 块压板"] and a["ok"]
+
+
+@pytest.mark.parametrize("bad", [(4, "示意通过", 5.0, 1, 0), (4, "示意通过", 5.0, 0, 2), (4, "示意不通过", 2.0, 0, 0), (0, "不通过", 0.0, 0, 0)])
+def test_adapt_never_accepts_a_worse_verdict(monkeypatch, recs, bad):
+    """别的项不通过、比旧方案多靠辅助支承、倍数不够、压板放不下：哪一档都不算改成"""
+    RP, _ = _fake(monkeypatch, lambda p, kw: bad)
+    a = _adapt(RP, recs["nist_ftc_09"])
+    assert not a["ok"] and a["stage"] is None and not any(t["ok"] for t in a["tries"])
+
+
+def test_datums_of_the_old_scheme_win_when_they_form_a_candidate():
+    from engine.fixture import autoplan as AP
+    from engine.fixture import topology as T
+    g = _geo("examples/fixtures/parts/nist_ftc_09_geometry.json")
+    rec = T.recognize(g)
+    code, feats = C.code(g, rec), {f["id"]: f for f in rec["features"]}
+    base = AP.build(g, rec, code)["candidate"]
+    other = next(c for c in rec["clamp_candidates"] if c["kind"] == "plane+2holes" and c["plane"] == base["plane"] and set(c["holes"]) != set(base["holes"]))
+    want = [("L1", feats[other["plane"]]["faces"][0]), *((f"L{k + 2}", feats[h]["faces"][0]) for k, h in enumerate(other["holes"][::-1]))]
+    got = AP.build(g, rec, code, datums=want)
+    assert got["candidate"]["holes"] == other["holes"][::-1] and any("照相似零件的旧方案" in w for w in got["why"])
+    assert AP.build(g, rec, code, datums=[("L1", 10 ** 6), ("L2", 0), ("L3", 0)])["candidate"] == base          # 凑不成一组：照自动选的
