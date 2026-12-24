@@ -4196,6 +4196,13 @@
   "category": "post",
   "title": {"zh": "哈斯连写 G84 深度不等距或没有 G98 收尾的不合并，按字面仿真", "en": "Repeated Haas G84 blocks with uneven depths or no closing G98 are not merged and are simulated literally"},
   "source": "ADR-0296"
+ },
+ {
+  "id": "CAM-488",
+  "test": "tests/test_cam_face_corner_0303.py::test_rmax_standard",
+  "category": "geom",
+  "title": {"zh": "面铣回字形转角倒圆半径上限：φ50、行距 35 时 ((1+√2)R − √2·行距)/(√2−1) × 0.98，保证转角不留料", "en": "Face milling offset-pattern corner round radius limit: φ50, stepover 35, ((1+√2)R − √2·step)/(√2−1) × 0.98, so no material is left in the corners"},
+  "source": "ADR-0303"
  }
  ]
 }
