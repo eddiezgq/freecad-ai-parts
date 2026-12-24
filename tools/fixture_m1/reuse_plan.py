@@ -1,0 +1,246 @@
+"""方案族：存旧方案、找最像的、搬到新零件上改（ADR-0260 S15b）。
+
+    python -m tools.fixture_m1.reuse_plan --store                    从案例结果写方案记录（examples/fixtures/schemes/）
+    python -m tools.fixture_m1.reuse_plan <零件几何.json> [...]       新零件：找旧方案来改，结果写到 --out 目录
+    python -m tools.fixture_m1.reuse_plan --scratch <几何.json> ...   同样的零件从头搜，供比较
+
+改的次序：
+1. 照旧位置：旧底板、旧的那一档（压板几块、力多大、支承怎么放），压紧点限在旧位置附近一格孔距内；
+2. 拼不出来才放开：先照旧搭法（位置放开，其余照旧），再换底板（按零件开孔的换大一两档，标准底板换别的规格）；
+3. 拼得出但没过关：在这块底板上逐块加压板，最多加到 CLAMPS_MAX 块。
+都不行就是“改不成”，由调用者从头搜。每一档都走和从头搜一样的全部校核，结论的标准一样。轴、盘套本来就按模板直接放件，
+没有一档档试的过程，旧方案只用来定模板。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from engine.fixture import clampcode as C
+from engine.fixture import family as F
+from engine.fixture import reuse as RU
+from engine.fixture import scheme as S
+from tools.fixture_m1 import auto_plan as AU
+from tools.fixture_m1 import drilled as DR
+from tools.fixture_m1 import run_job as J
+from tools.fixture_m1 import small_bricks as SB
+from tools.fixture_m1.variants import CASES
+
+STORE = ROOT / "examples/fixtures/schemes"
+VARIANTS = ROOT / "examples/fixtures/variants"
+AUTO = "examples/fixtures/auto"
+TABLES = ("fixture-families", "scheme-families", "illustrative-cutting", "contact-wrench", "clamp-friction")
+NEAR_MM = 25.0                     # 离旧位置多远以内（按零件开孔的底板候选格距；标准底板取它的孔距）
+BIGGER = 2                         # 换大底板最多几档
+CLAMPS_MAX = 6                     # 加压板最多到几块（和从头搜一样）
+
+
+def _load(p) -> dict:
+    return json.loads((ROOT / p).read_text(encoding="utf-8"))
+
+
+def rules() -> dict:
+    return {t: _load(f"schema/rules/{t}.json")["version"] for t in TABLES}
+
+
+def record_of(auto: dict, rid: str, result: str, **src) -> dict:
+    g = _load(auto["geometry"])
+    run = auto["runs"]["real"]
+    sm = SB.summary(run, g)
+    f3 = next((m for _, m in (run.get("items", {}).get("夹得住") or {}).get("findings", []) if m.startswith("F3：夹")), "")
+    pl = None
+    if d := run.get("drill"):
+        pl = {"size_mm": d["size_mm"], "thread": d["holes"][0]["thread"]}
+    return RU.record(rid, auto, g, rules(), result=result, small=SB.is_small(g, AU.load_table()), s_star=sm["s"], required=_required(f3),
+                     aux=DR.run_aux(run) if sm["assembled"] else 0, plate=pl, cover=sm["cover"], **src)
+
+
+def _required(msg: str) -> float | None:
+    import re
+    m = re.search(r"要求不小于 ([\d.]+)", msg)
+    return float(m[1]) if m else None
+
+
+def store(parts) -> list[dict]:
+    STORE.mkdir(parents=True, exist_ok=True)
+    out = []
+    for p in parts:
+        r = record_of(_load(f"{AUTO}/{p}_auto.json"), p.lower(), f"{AUTO}/{p}_auto.json")
+        (STORE / f"{p}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        out.append(r)
+    return out
+
+
+def records() -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(STORE.glob("*.json"))]
+
+
+# ---------------------------------------------------------------- 底板
+def _plates(rec: dict, real_plates) -> tuple[dict | None, list[list[dict]], float]:
+    """旧底板、换底板时依次试的几组、离旧位置多远算附近"""
+    pl = rec["scheme"]["plate"]
+    if pl["drilled"]:
+        ref = next(r for r in DR.refs(real_plates) if f"M{F._plate_thread(r)[2]}" == pl["thread"])
+        L, W, _ = pl["size_mm"]
+        up = sorted(((a, b) for a in F.DRILL_LENGTHS for b in F.DRILL_WIDTHS if a >= b and a >= L and b >= W and (a, b) != (L, W)),
+                    key=lambda s: (s[0] * s[1], s[0]))
+        return F.drilled_plate(L, W, ref).comp, [[F.drilled_plate(*s, ref).comp] for s in up[:BIGGER]], NEAR_MM
+    base = SB.base_plate(real_plates)
+    pool = [*real_plates, *(SB.adapters(base) if base is not None else [])]
+    old = next((p for p in pool if p["id"] == pl["id"]), None)
+    if old is None:
+        return None, [], NEAR_MM
+    from engine.fixture import assemble as A
+    same = [p for p in pool if p["id"] != old["id"] and (p in real_plates) == (old in real_plates) and AU._thread(p) == AU._thread(old)]
+    return old, [same] if same else [], max(NEAR_MM, A.plate_info(old).px, A.plate_info(old).py)
+
+
+# ---------------------------------------------------------------- 改
+def _verdict(out: dict, g: dict, rec: dict) -> dict:
+    run = out["runs"].get("real") or {}
+    x = SB.summary(run, g)
+    x["aux"] = DR.run_aux(run) if x["assembled"] else None
+    x["ok"] = bool(SB.passed(x) and x["aux"] <= rec["result"].get("aux", 0) and not (run.get("drill") or {}).get("bad"))
+    return x
+
+
+def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
+    """一个旧方案搬到新零件上：{ok, stage, tries[], out}"""
+    t0 = time.perf_counter()
+    g, old = _load(gpath), _load(rec["source"]["geometry"])
+    small = SB.is_small(g, AU.load_table())
+    only = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
+    res = {"from": rec["id"], "tries": [], "ok": False, "stage": None, "out": None}
+    best = None
+
+    def go(name: str, plates, kw) -> dict:
+        nonlocal best
+        t = time.perf_counter()
+        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw)
+        v = _verdict(out, g, rec)
+        stuck = ((out["runs"].get("real") or {}).get("assembly") or {}).get("stuck") or {}
+        res["tries"].append({"stage": name, "seconds": round(time.perf_counter() - t, 2), **{k: v[k] for k in ("assembled", "label", "s", "aux", "clamps", "cover", "ok")},
+                             **({"stuck": [f"{a}：{b}" for a, b in stuck.items()][:4]} if not v["assembled"] else {})})
+        if v["ok"]:
+            res.update(ok=True, stage=name, out=out)
+        elif v["assembled"] and (best is None or (v["s"] or 0) > best[0]):
+            best = (v["s"] or 0, out)
+        return v
+
+    def change() -> str | None:
+        mv = RU.move(rec, old, g)
+        res["moved"] = {"rotation": [list(r) for r in mv.match.rotation], "datums": mv.datums, "near": [[i, list(p)] for i, p in mv.near], "notes": mv.notes}
+        plate, more, r = _plates(rec, real_plates)
+        if plate is None:
+            return f"旧底板 {rec['scheme']['plate']['id']} 库里没有"
+        kw = dict(rec["scheme"].get("steps") or {})
+        n = len(mv.near)
+        v, on = None, [plate]
+        if n and not any("没搬" in x for x in mv.notes):
+            v = go("照旧位置", on, {**kw, "clamp_count": n, "near": tuple((i, p, r) for i, p in mv.near)})
+        for name, ps in (("照旧搭法", [plate]), *(("换底板", p) for p in more)):
+            if v and v["assembled"]:
+                break
+            on, v = ps, go(name, ps, kw)
+        n = kw.get("clamp_count") or n
+        while v["assembled"] and not v["ok"] and n < CLAMPS_MAX:
+            n += 1
+            nxt = go(f"加到 {n} 块压板", on, {**kw, "clamp_count": n})
+            v = nxt if nxt["assembled"] else v
+            if nxt["ok"]:
+                v = nxt
+        return None
+    if rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face"):
+        go("照模板放件", real_plates, None)
+    elif why := change():
+        res["why"] = why
+    if res["out"] is None and best is not None:
+        res["out"] = best[1]
+    if res["out"] is not None:
+        res["bom"] = same_parts(rec, res["out"]["runs"]["real"])
+    res["seconds"] = round(time.perf_counter() - t0, 3)
+    return res
+
+
+def _fam(cid: str) -> str:
+    """自研件按族（编号去掉尺寸），目录件按系列（型号第一段）"""
+    return cid.rsplit(".", 1)[-1].split("-")[0]
+
+
+def same_parts(rec: dict, run: dict) -> dict:
+    """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列）"""
+    old, new = dict(rec["scheme"]["bom"]), dict(run["assembly"]["bom"])
+    op, np_ = rec["scheme"]["plate"]["id"], run["assembly"]["plate"]
+    old.pop(op, None)
+    new.pop(np_, None)
+    same = {k: min(v, old.get(k, 0)) for k, v in new.items() if old.get(k)}
+    rest_o: dict[str, int] = {}
+    for k, v in old.items():
+        rest_o[_fam(k)] = rest_o.get(_fam(k), 0) + v - same.get(k, 0)
+    resized = other = 0
+    for k, v in new.items():
+        left = v - same.get(k, 0)
+        got = min(left, rest_o.get(_fam(k), 0))
+        rest_o[_fam(k)] = rest_o.get(_fam(k), 0) - got
+        resized += got
+        other += left - got
+    return {"plate_same": op == np_, "same": sum(same.values()), "resized": resized, "new": other, "dropped": sum(rest_o.values())}
+
+
+def plan(gpath: str, cfg: dict, real_plates, real_comps, recs: list[dict], skip=()) -> dict:
+    """新零件：找前三个最像的逐个改，第一个改成的就用"""
+    t0 = time.perf_counter()
+    g = _load(gpath)
+    code = C.code(g)
+    hits = RU.rank(code, g, recs, skip=skip)
+    out = {"part": Path(gpath).stem.replace("_geometry", ""), "geometry": gpath, "shape_class": code["shape_class"],
+           "hits": [{"id": h.record["id"], "similarity": h.similarity, "size_ratio": h.size_ratio, "why": h.why} for h in hits], "tried": []}
+    win = None
+    for h in hits:
+        a = adapt(gpath, h.record, cfg, real_plates, real_comps)
+        out["tried"].append({k: v for k, v in a.items() if k != "out"})
+        if a["ok"]:
+            win = a
+            break
+    out |= {"ok": win is not None, "stage": win and win["stage"], "from": win and win["from"], "seconds": round(time.perf_counter() - t0, 3)}
+    return out | ({"auto": win["out"]} if win else {})
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--store", action="store_true")
+    ap.add_argument("--scratch", action="store_true")
+    ap.add_argument("--out", default="/tmp/reuse")
+    ap.add_argument("paths", nargs="*")
+    a = ap.parse_args()
+    if a.store:
+        for r in store(a.paths or CASES):
+            print(r["id"], r["scheme"]["mode"], r["result"])
+        return 0
+    cfg = AU.settings()
+    rp, rc = J.real_library()
+    recs = records()
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    for p in a.paths:
+        if a.scratch:
+            t0 = time.perf_counter()
+            r = AU.one(p, {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}, rp, rc, more=True)
+            x = SB.summary(r["runs"].get("real"), _load(p))
+            r = {"part": r["part"], "seconds": round(time.perf_counter() - t0, 3), "summary": x | {"aux": DR.run_aux(r["runs"]["real"]) if x["assembled"] else None}, "auto": r}
+            print("从头搜", r["part"], r["seconds"], r["summary"], flush=True)
+        else:
+            r = plan(p, cfg, rp, rc, recs)
+            print("改旧方案", r["part"], r["ok"], r["from"], r["stage"], r["seconds"], json.dumps([t["tries"] for t in r["tried"]], ensure_ascii=False)[:900], flush=True)
+        (Path(a.out) / f"{r['part']}{'-scratch' if a.scratch else ''}.json").write_text(json.dumps(r, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

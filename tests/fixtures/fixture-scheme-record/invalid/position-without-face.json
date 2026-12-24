@@ -43,7 +43,6 @@
         ],
         "thread": "M12"
       },
-      "pads_inside": false,
       "contacts": [
         {
           "name": "L1.1",
@@ -71,6 +70,10 @@
       "bom": {
         "p": 1,
         "e": 3
+      },
+      "steps": {
+        "clamp_count": 3,
+        "pads_inside": false
       }
     },
     "result": {

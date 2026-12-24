@@ -86,6 +86,7 @@ class Job:
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
     aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
     pads_inside: bool = True                        # 按零件开孔的底板：支承钉工作面整个压在零件上（ADR-0260 S13）；False 照 S12 靠边放
+    near: tuple | None = None                       # 从相似零件的旧方案搬来的压紧点：((面序号, (x, y, z), 半径), …)，零件坐标；给了就在这些面上、这些位置附近压（ADR-0260 S15）
     prefer_open: bool = False                       # 拼得出的里面挑压板盖住零件少的（ADR-0260 S10）
     side_push_too: bool = False                     # 3-2-1 上压拼好后，再从第二、第三基准对面用目录侧压器推向挡块（ADR-0260 S5 第十六步）
 
@@ -791,12 +792,11 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         if job.clamp_count is None or job.clamp_margin_mm is None:
             st.findings.append(Finding(UNKNOWN, "压紧点数或压紧点离边余量没给，拼不了压紧"))
         else:
-            areas = [_poly_area(f) for f in clamp_ok]
-            counts = _split(job.clamp_count, areas)
+            counts, near = near_split(job, clamp_ok, T)
             for f, n in zip(clamp_ok, counts, strict=True):
                 if n:
                     zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], n,
-                                             job.clamp_margin_mm,
+                                             job.clamp_margin_mm, near=near.get(f.id, ()),
                                              holes=tuple(tuple((q[0], q[1]) for q in h) for h in f.holes)))
     kinds = {_kind(c) for c in comps.values() if stock.get(c["id"], 0) > 0}
     need = [("底面支承（支承块、垫块、可调支承、支承钉）", {*A.RIGID, "adjustable_support", *A.PAD}), ("侧面挡块（挡块、定位板）", set(A.SIDE))]
@@ -841,7 +841,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             one_plate = list(plates)                                    # 压紧按只拼定位定下的零件高度拼（同 realpins）
             fixed = replace(prob, heights=(loc.pose[3],))
             big = max(zones, key=lambda z: _poly_area_xy(z.polygon))
-            tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 else [])
+            tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 and not job.near else [])
             if FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，分到各面、全压一个面都拼不出再放开（ADR-0260 S13：先保稳，再求分散）
                 sup = tuple((p.point[0], p.point[1]) for p in lps if p.normal[2] > 0.9)
                 if len(sup) == 3:
@@ -1299,6 +1299,17 @@ def _dir(n) -> str:
 def _poly_area(f: Face) -> float:
     q = [(p[0], p[1]) for p in f.outline]
     return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1], strict=True))) / 2
+
+
+def near_split(job: Job, faces: Sequence[Face], T) -> tuple[list[int], dict[str, tuple]]:
+    """各压紧面压几点、压在哪附近（ADR-0260 S15）。没给旧位置：按面积分；给了：照旧方案每个面几点。T：零件坐标 → 转好的坐标"""
+    if not job.near:
+        return _split(job.clamp_count, [_poly_area(f) for f in faces]), {}
+    got: dict[str, list] = {}
+    for i, p, r in job.near:
+        q = T(p)
+        got.setdefault(f"F{i}", []).append((q[0], q[1], float(r)))
+    return [len(got.get(f.id, ())) for f in faces], {k: tuple(v) for k, v in got.items()}
 
 
 def _split(n: int, areas: Sequence[float]) -> list[int]:

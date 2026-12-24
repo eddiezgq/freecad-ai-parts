@@ -566,6 +566,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
+        out["runs"][key]["run_kw"] = {k: v for k, v in getattr(res, "run_kw", {}).items() if k != "near"}     # 最后用的是哪一档（ADR-0260 S15 方案记录用）
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)
