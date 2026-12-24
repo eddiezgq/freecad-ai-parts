@@ -13,11 +13,11 @@
    "reuse": {
     "ok": false,
     "stage": null,
-    "seconds": 114.6,
+    "seconds": 158.4,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 7.86,
+      "seconds": 10.15,
       "assembled": true,
       "label": "示意不通过",
       "s": 0.595,
@@ -25,8 +25,16 @@
       "clamps": 3
      },
      {
+      "stage": "照旧搭法",
+      "seconds": 26.12,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
       "stage": "加到 4 块压板",
-      "seconds": 25.22,
+      "seconds": 24.82,
       "assembled": true,
       "label": "示意不通过",
       "s": 0.803,
@@ -35,7 +43,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 23.01,
+      "seconds": 23.98,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
@@ -43,7 +51,7 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 22.89,
+      "seconds": 27.02,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
@@ -71,19 +79,28 @@
    "reuse": {
     "ok": true,
     "stage": "加到 5 块压板",
-    "seconds": 46.9,
+    "seconds": 71.7,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 6.38,
+      "seconds": 7.66,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
       "clamps": 3
      },
      {
+      "stage": "照旧搭法",
+      "seconds": 20.39,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 1.27,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
       "stage": "加到 4 块压板",
-      "seconds": 18.65,
+      "seconds": 19.93,
       "assembled": true,
       "label": "示意不通过",
       "s": 1.69,
@@ -92,7 +109,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 21.81,
+      "seconds": 23.61,
       "assembled": true,
       "label": "示意通过",
       "s": 4.12,
@@ -128,11 +145,11 @@
    "reuse": {
     "ok": true,
     "stage": "加到 5 块压板",
-    "seconds": 62.9,
+    "seconds": 67.2,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 30.07,
+      "seconds": 30.91,
       "assembled": true,
       "label": "示意不通过",
       "s": 3.04,
@@ -140,8 +157,16 @@
       "clamps": 3
      },
      {
+      "stage": "照旧搭法",
+      "seconds": 4.68,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
       "stage": "加到 4 块压板",
-      "seconds": 6.22,
+      "seconds": 6.92,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
@@ -149,7 +174,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 26.47,
+      "seconds": 24.65,
       "assembled": true,
       "label": "示意通过",
       "s": 5.1,
@@ -185,11 +210,20 @@
    "reuse": {
     "ok": true,
     "stage": "加到 5 块压板",
-    "seconds": 50.1,
+    "seconds": 77.9,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 20.38,
+      "seconds": 18.44,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 3.92,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 26.84,
       "assembled": true,
       "label": "示意不通过",
       "s": 3.92,
@@ -198,7 +232,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 29.66,
+      "seconds": 32.46,
       "assembled": true,
       "label": "示意通过",
       "s": 8.36,
@@ -234,11 +268,11 @@
    "reuse": {
     "ok": true,
     "stage": "照旧位置",
-    "seconds": 23.5,
+    "seconds": 23.3,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 23.4,
+      "seconds": 23.26,
       "assembled": true,
       "label": "示意通过",
       "s": 5.14,
@@ -274,11 +308,11 @@
    "reuse": {
     "ok": true,
     "stage": "照旧位置",
-    "seconds": 11.0,
+    "seconds": 10.5,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 10.98,
+      "seconds": 10.4,
       "assembled": true,
       "label": "示意通过",
       "s": 6.18,
@@ -314,11 +348,11 @@
    "reuse": {
     "ok": true,
     "stage": "照旧搭法，减到 2 块压板",
-    "seconds": 15.9,
+    "seconds": 15.3,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 1.92,
+      "seconds": 1.69,
       "assembled": false,
       "label": "不通过",
       "s": -2.57e-09,
@@ -327,7 +361,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 3.02,
+      "seconds": 3.48,
       "assembled": false,
       "label": "不通过",
       "s": -2.57e-09,
@@ -336,7 +370,7 @@
      },
      {
       "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 10.89,
+      "seconds": 10.08,
       "assembled": true,
       "label": "示意通过",
       "s": 4.48,
@@ -372,11 +406,11 @@
    "reuse": {
     "ok": false,
     "stage": null,
-    "seconds": 22.4,
+    "seconds": 21.2,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 1.75,
+      "seconds": 1.33,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -385,7 +419,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 3.01,
+      "seconds": 2.82,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -394,7 +428,7 @@
      },
      {
       "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 5.96,
+      "seconds": 5.78,
       "assembled": true,
       "label": "不通过",
       "s": 4.28,
@@ -403,7 +437,7 @@
      },
      {
       "stage": "加到 3 块压板",
-      "seconds": 3.19,
+      "seconds": 2.84,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -412,7 +446,7 @@
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 3.03,
+      "seconds": 2.68,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -421,7 +455,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 2.8,
+      "seconds": 2.79,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -430,7 +464,7 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 2.58,
+      "seconds": 2.92,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -459,11 +493,11 @@
    "reuse": {
     "ok": false,
     "stage": null,
-    "seconds": 101.8,
+    "seconds": 120.4,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 2.11,
+      "seconds": 1.88,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -472,7 +506,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 3.46,
+      "seconds": 3.4,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -481,7 +515,7 @@
      },
      {
       "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 3.2,
+      "seconds": 3.69,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -490,7 +524,7 @@
      },
      {
       "stage": "换底板",
-      "seconds": 11.0,
+      "seconds": 12.09,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -499,7 +533,7 @@
      },
      {
       "stage": "换底板，减到 2 块压板",
-      "seconds": 11.94,
+      "seconds": 12.03,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -508,7 +542,7 @@
      },
      {
       "stage": "换底板",
-      "seconds": 27.21,
+      "seconds": 31.02,
       "assembled": true,
       "label": "不通过",
       "s": 5.47,
@@ -517,7 +551,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 22.19,
+      "seconds": 27.81,
       "assembled": false,
       "label": "不通过",
       "s": -6.28e-09,
@@ -526,7 +560,7 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 20.63,
+      "seconds": 28.46,
       "assembled": false,
       "label": "不通过",
       "s": -6.28e-09,
@@ -555,11 +589,11 @@
    "reuse": {
     "ok": true,
     "stage": "照旧位置",
-    "seconds": 34.2,
+    "seconds": 37.9,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 34.13,
+      "seconds": 37.89,
       "assembled": true,
       "label": "示意通过",
       "s": 6.21,
@@ -595,11 +629,11 @@
    "reuse": {
     "ok": true,
     "stage": "照旧位置",
-    "seconds": 39.0,
+    "seconds": 45.0,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 38.93,
+      "seconds": 44.97,
       "assembled": true,
       "label": "示意通过",
       "s": 5.33,
@@ -627,28 +661,28 @@
    "reuse": {
     "ok": true,
     "stage": "照旧搭法，减到 2 块压板",
-    "seconds": 235.6,
+    "seconds": 253.8,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 57.51,
+      "seconds": 74.6,
       "assembled": false,
       "aux": 0,
       "clamps": 0
      },
      {
       "stage": "照旧搭法",
-      "seconds": 124.66,
+      "seconds": 117.52,
       "assembled": false,
       "aux": 0,
       "clamps": 0
      },
      {
       "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 53.44,
+      "seconds": 61.66,
       "assembled": true,
       "label": "示意通过",
-      "s": 4.42,
+      "s": 4.21,
       "aux": 0,
       "clamps": 2
      }
@@ -681,11 +715,11 @@
    "reuse": {
     "ok": true,
     "stage": "照模板放件",
-    "seconds": 1.5,
+    "seconds": 2.1,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 1.52,
+      "seconds": 2.07,
       "assembled": true,
       "label": "示意通过",
       "s": 22.1,
@@ -725,7 +759,7 @@
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 1.48,
+      "seconds": 1.47,
       "assembled": true,
       "label": "示意通过",
       "s": 19.9,
@@ -768,11 +802,11 @@
    "reuse": {
     "ok": true,
     "stage": "照模板放在按零件开孔的底板上",
-    "seconds": 95.9,
+    "seconds": 114.9,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 92.96,
+      "seconds": 111.48,
       "assembled": true,
       "label": "示意不通过",
       "s": 3.89,
@@ -781,7 +815,7 @@
      },
      {
       "stage": "照模板放在按零件开孔的底板上",
-      "seconds": 2.92,
+      "seconds": 3.37,
       "assembled": true,
       "label": "示意通过",
       "s": 5.71,
@@ -817,11 +851,11 @@
    "reuse": {
     "ok": true,
     "stage": "照模板放件",
-    "seconds": 2.1,
+    "seconds": 2.2,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 2.02,
+      "seconds": 2.14,
       "assembled": true,
       "label": "示意通过",
       "s": 4.31,
@@ -857,11 +891,11 @@
    "reuse": {
     "ok": true,
     "stage": "照模板放在按零件开孔的底板上",
-    "seconds": 73.0,
+    "seconds": 89.3,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 66.11,
+      "seconds": 79.52,
       "assembled": true,
       "label": "示意不通过",
       "s": 2.11,
@@ -870,7 +904,7 @@
      },
      {
       "stage": "照模板放在按零件开孔的底板上",
-      "seconds": 6.88,
+      "seconds": 9.76,
       "assembled": true,
       "label": "示意通过",
       "s": 4.11,
@@ -906,11 +940,20 @@
    "reuse": {
     "ok": false,
     "stage": null,
-    "seconds": 48.3,
+    "seconds": 76.4,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 6.01,
+      "seconds": 9.08,
+      "assembled": true,
+      "label": "不通过",
+      "s": 1.72,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 8.33,
       "assembled": true,
       "label": "不通过",
       "s": 1.72,
@@ -919,7 +962,7 @@
      },
      {
       "stage": "加到 3 块压板",
-      "seconds": 12.64,
+      "seconds": 19.19,
       "assembled": true,
       "label": "不通过",
       "s": 9.27,
@@ -928,7 +971,7 @@
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 8.79,
+      "seconds": 13.01,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -937,7 +980,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 10.14,
+      "seconds": 13.94,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -946,7 +989,7 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 10.69,
+      "seconds": 12.84,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -975,11 +1018,11 @@
    "reuse": {
     "ok": false,
     "stage": null,
-    "seconds": 26.6,
+    "seconds": 27.5,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 9.1,
+      "seconds": 10.33,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -988,7 +1031,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 8.47,
+      "seconds": 9.77,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -997,7 +1040,7 @@
      },
      {
       "stage": "换底板",
-      "seconds": 9.02,
+      "seconds": 7.42,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -1030,7 +1073,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 201.6,
+   "seconds": 184.5,
    "hits": [
     [
      "nist_ftc_06",
@@ -1045,7 +1088,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 27.5,
+   "seconds": 18.6,
    "hits": [
     [
      "nist_ctc_05",
@@ -1078,7 +1121,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 2.5,
+   "seconds": 1.9,
    "hits": [
     [
      "nist_ftc_08",
@@ -1097,7 +1140,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 30.9,
+   "seconds": 26.5,
    "hits": [
     [
      "wqls_l",
@@ -1130,7 +1173,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 43.5,
+   "seconds": 34.9,
    "hits": [
     [
      "nist_ctc_05",
@@ -1153,7 +1196,7 @@
    "ok": true,
    "from": "nist_ftc_09",
    "stage": "加到 6 块压板",
-   "seconds": 76.6,
+   "seconds": 60.5,
    "hits": [
     [
      "nist_ftc_09",
@@ -1168,7 +1211,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 35.5,
+   "seconds": 36.2,
    "hits": [
     [
      "nist_ftc_08",
@@ -1183,7 +1226,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 263.1,
+   "seconds": 242.2,
    "hits": [
     [
      "nist_ftc_06",
@@ -1198,7 +1241,7 @@
    "ok": true,
    "from": "wq_gr302",
    "stage": "照模板放件",
-   "seconds": 2.2,
+   "seconds": 1.7,
    "hits": [
     [
      "wq_gr302",
@@ -1213,7 +1256,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 151.1,
+   "seconds": 139.5,
    "hits": [
     [
      "wq_gr302",
@@ -1232,7 +1275,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 54.8,
+   "seconds": 44.8,
    "hits": [
     [
      "wq_gr302",
@@ -1251,7 +1294,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 676.7,
+   "seconds": 689.0,
    "hits": [
     [
      "nist_ftc_11",
@@ -1276,7 +1319,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 0.8,
+   "seconds": 0.9,
    "hits": [
     [
      "wq_lowershaft",
@@ -1311,7 +1354,7 @@
    "ok": true,
    "from": "nist_ftc_07",
    "stage": "照旧搭法",
-   "seconds": 10.9,
+   "seconds": 10.3,
    "hits": [
     [
      "nist_ctc_05",
@@ -1334,7 +1377,7 @@
    "ok": false,
    "from": null,
    "stage": null,
-   "seconds": 8.1,
+   "seconds": 9.8,
    "hits": [
     [
      "wqls_l",

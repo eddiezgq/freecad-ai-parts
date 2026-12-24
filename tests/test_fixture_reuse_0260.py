@@ -110,8 +110,8 @@ def test_positions_in_the_record_lie_on_their_faces(recs):
     for r in recs.values():
         g = _geo(r["source"]["geometry"])
         for c in r["scheme"].get("contacts", []):
-            if "face" not in c:                               # 销插在孔里；轴压在外圆上；盘压在圆角环的顶上，不是平面
-                assert c["role"] == "locate" or r["scheme"]["mode"] in ("v-block", "hole+face"), c
+            if "face" not in c:                               # 销插在孔里；轴压在外圆上；盘压在圆角环的顶上；拉紧拧在螺孔里
+                assert c["role"] == "locate" or c["name"].startswith("拉紧") or r["scheme"]["mode"] in ("v-block", "hole+face"), c
                 continue
             f = g["faces"][c["face"]]
             assert abs(sum(a * (p - q) for a, p, q in zip(f["normal"], c["point_mm"], f["point"], strict=True))) < 0.06
