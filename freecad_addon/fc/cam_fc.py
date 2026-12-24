@@ -384,7 +384,7 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
     if k in ("thread_mill", "thread_ext"):        # 内 / 外螺纹，右旋 / 左旋（ADR-0294）
         teeth = float(t.get("flute_length_mm", 0.0)) if t.get("pitch_mm") else 0.0     # 多齿（写了螺距）按有齿长度；单齿走多圈
         return P.mill_thread(spec["holes"], spec["d"], spec["pitch"], float(t["diameter_mm"]), spec["feed_mm_min"], teeth_len=teeth,
-                             hand=spec.get("hand", "R"), external=k == "thread_ext")
+                             hand=spec.get("hand", "R"), external=k == "thread_ext", starts=spec.get("starts", 1))
     mv = []                                      # cbore 铣沉孔、helix 螺旋铣孔：同一个螺旋下刀 + 到底整圈
     for x, y, ze, dp in spec["holes"]:
         mv += P.mill_cbore(x, y, spec["d"], dp, ze, float(t["diameter_mm"]), spec["step_down_mm"], spec["feed_mm_min"])
