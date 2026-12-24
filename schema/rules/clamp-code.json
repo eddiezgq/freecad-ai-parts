@@ -1,6 +1,6 @@
 {
   "table": "clamp-code",
-  "version": "1",
+  "version": "2",
   "status": "draft",
   "verification": "ADR-0256 T2（2026-12-14）：判据和档位由 Claude 按 20 个零件（两个机壳件、NIST 测试件 11 个、问渠零件 7 个）调出来，回代这 20 个零件与看图判的一致——是拟合，没有做留出验证；看图判的类别也是 Claude 判的。骨架是夹具设计常规做法。整张表都没有经过有机械设计经验的人确认（status: draft，各项 verified: false）。",
   "sources": [
@@ -70,7 +70,14 @@
     "plate_sm": {
       "value": 0.3,
       "meaning": "板：最短边不超过中边的 30%",
-      "reason": "20 个零件里板件 0.02–0.26，箱体、块 0.33 以上",
+      "reason": "20 个零件里板件 0.02–0.26（厚板 CTC-01 0.33 见 plate_sm_solid），箱体、块 0.33 以上",
+      "source": "engineering-judgment",
+      "verified": false
+    },
+    "plate_sm_solid": {
+      "value": 0.35,
+      "meaning": "板：实心件（平均壁厚超过 box_ts）放宽到最短边不超过中边的 35%",
+      "reason": "厚板 CTC-01 是 0.33、实心；同样 0.33 的机壳下件是空心的，是箱体；块件 0.39 以上。CTC-01 原来量错了外包（把实体以外的线也算进去），记成 0.23，这一档没显出来（ADR-0260 S15）",
       "source": "engineering-judgment",
       "verified": false
     },
@@ -141,9 +148,11 @@
       "name": "板",
       "rule": "plate",
       "uses": [
-        "plate_sm"
+        "plate_sm",
+        "plate_sm_solid",
+        "box_ts"
       ],
-      "text": "最短边不超过中边的 30%",
+      "text": "最短边不超过中边的 30%；实心件不超过 35%",
       "source": "engineering-judgment",
       "verified": false
     },
