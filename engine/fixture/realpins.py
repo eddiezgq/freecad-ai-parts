@@ -149,7 +149,7 @@ def aux_under_clamps(a, by: dict, prim_ids: set, boxes, margin: float, place, fo
         where = f"主基准面 {f.id} 上（和定位支承同高，要可调、浮动，不当定位用）" if f.id in prim_ids else f"{f.id}（高 {zf:.4g} mm）"
         notes.append(Finding(WARN, f"压点 {name} 在支承点围成的范围外：正下方 {where}自动加辅助支承往上顶"
                                    + (f"（离压点 {off:.3g} mm，正下方那点离边不够）" if off > EPS else "")
-                                   + f"，承载上限按这个压点的夹紧力 {cap:.4g} N 算（目录件型号待选，额定承载要不小于它）；立柱、支架没拼，"
+                                   + f"，承载上限按这个压点的夹紧力 {cap:.4g} N 算（目录件型号待选；这是压板压力的下限，选型要按压板可能的最大压力，比它大）；立柱、支架没拼，"
                                    f"与别的元件碰不碰没查{how}"))
     return out, notes
 

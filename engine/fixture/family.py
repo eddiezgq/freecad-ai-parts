@@ -565,6 +565,17 @@ def strap_force_min(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_m
                    f"FM,min：{fm_text}（μG = μK = {mu_hi:g}，B 级上端；头下摩擦半径取头径一半 {dk / 2:g}）")
 
 
+def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
+    """自研压板压在零件上的力上限：FM,max（同 strap_bolt_tension：B 级下端）·(b + Dp/2)/(a + b + Dp/2)。选它正下方的辅助支承要按这个数，
+    不能按夹紧力下限（ADR-0260 S11 审查）"""
+    p, th = comp["params"], comp["params"]["thread"]["value"]
+    d, a, t = thread_d(th), float(p["clamp_reach_mm"]["value"]), float(p["max_tightening_torque_nm"]["value"])
+    port = next(q for q in comp["ports"] if q["id"] == "mount")
+    bh = abs(port["spec"]["positions_mm"][1][0]) + pad_mm / 2.0
+    fm_max, _ = screw_preload(t, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
+    return fm_max * bh / (a + bh)
+
+
 NOSE_W_MM = {8: 12.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}        # norelem-04090：鼻端宽 B3（clamp_strap_heel R8）
 NOSE_MIN_MM = 5.0                                                     # R8：窄条短于它不收
 
@@ -774,6 +785,142 @@ def riser_block(height_mm: float, plate: Mapping) -> Made:
     return Made(comp, f"按族 {fid} 生成 {model}：{text}")
 
 
+# ---- 窄等高支承（族 riser_block_rear，ADR-0260 S11）：只配按零件开孔的底板 ----
+REAR_FAMILY = "riser_block_rear"
+REAR_WALL_MM = 3.0                              # R1：螺纹孔、沉孔之间的最小壁厚
+
+
+def rear_steps(d: int, pitch: float) -> tuple[float, float]:
+    """riser_block_rear R1：支承钉孔到第一颗装块螺钉、第一颗到第二颗的距离，取孔位格的最小整数倍"""
+    dcb = SHCS_HEAD_MM[d][0] + 2.0
+    s1 = max((d + 1.0) / 2.0 + dcb / 2.0 + REAR_WALL_MM, 2.0 * d)
+    s2 = max(dcb + REAR_WALL_MM, 2.0 * d)
+    return pitch * math.ceil(s1 / pitch - 1e-9), pitch * math.ceil(s2 / pitch - 1e-9)
+
+
+def riser_block_rear(height_mm: float, plate: Mapping) -> Made:
+    """窄等高支承：顶面螺纹孔靠一头，两颗装块螺钉一前一后排在它后面（元件 +x 指向支承钉那头），宽只有 4d。高、孔深同 riser_block_grid"""
+    base = riser_block(height_mm, plate)                                         # 高、螺纹、出处的判断都一样
+    if base.comp is None:
+        return base
+    fid = REAR_FAMILY
+    pl, _th, d = _plate_thread(plate)
+    c = json.loads(json.dumps(base.comp, ensure_ascii=False))
+    s1, s2 = rear_steps(d, pl.px)
+    H, W = float(height_mm), _ceil5(3.0 * d + 2.0)                               # R1：和压板同宽（clamp_strap_heel R2）
+    L = _ceil5(4.0 * d + s1 + s2)
+    xt = L / 2.0 - 2.0 * d                                                       # 顶面螺纹孔离前端 2d
+    p = c["params"]
+    p["length_mm"], p["width_mm"], p["height_mm"] = _design(L, fid, "R1"), _design(W, fid, "R1"), _design(H, fid, "R2")
+    p["material"] = _design("steel", fid, "R2")
+    p["element_kind"] = _given("support_block", f"{fid}：种类支承块，顶面一个孔位可再装件")
+    key = json.dumps({"family": fid, **{k: v["value"] for k, v in sorted(p.items())}}, sort_keys=True, ensure_ascii=False)
+    fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+    model = f"RR-M{d}-{L:g}x{W:g}x{H:g}-{fp}"
+    mount, top = c["ports"]
+    mount["frame"]["origin_mm"] = [_r1(xt - s1 - s2), 0.0, 0.0]
+    mount["spec"]["positions_mm"] = [[0.0, 0.0], [_r1(s2), 0.0]]
+    mount["spec"]["mount_kind"] = _given("screw", f"{fid} R1：两颗内六角螺钉从顶面深沉孔拧进底板")
+    top["frame"]["origin_mm"] = [_r1(xt), 0.0, _r1(H)]
+    dk, tb = SHCS_HEAD_MM[d][0], float(d)
+    ls = screw_length(d, tb + ENGAGE_BASE * d)
+    text = (f"钢块 S355J2，长 {L:g} × 宽 {W:g} × 高 {H:g} mm；顶面 M{d} 螺纹孔离前端 {2 * d:g}，攻深 {2 * d:g}、再下接 {d + 1:g} 通孔（不做定位孔）；"
+            f"两颗 M{d}×{ls:g} 内六角螺钉（ISO 4762 8.8 级）排在它后面 {s1:g}、{s1 + s2:g} mm 处，沉孔径 {dk + 2:g} 从顶面开到离底面 {tb:g}，通孔 {d + 1:g}；"
+            "受压承载、装块螺钉拉力没有出处，不算")
+    c |= {"id": f"fixture_element.fap-design.{model.lower()}", "model": model, "envelope": E._envelope(L, W, H),
+          "note": f"问渠自研设计件（ADR-0260 S11，族 {fid}），未经实物验证：{text}"}
+    return Made(c, f"按族 {fid} 生成 {model}：{text}")
+
+
+# ---- 按零件开孔的底板（族 drilled_base_plate，ADR-0260 S11）----
+DRILL_FAMILY = "drilled_base_plate"
+DRILL_ID = A.DRILL_PREFIX
+DRILL_HEEL_MM = 50.0                            # 压板后端支承离螺钉的档距
+
+
+DRILL_PITCH_MM = 25.0                           # R1
+DRILL_LENGTHS = tuple(range(300, 1201, 100))    # R1
+DRILL_WIDTHS = tuple(range(200, 601, 100))      # R1
+DRILL_T_MM = 50.0                               # R2
+
+
+def is_drilled(plate: Mapping) -> bool:
+    return str(plate.get("id", "")).startswith(DRILL_ID)
+
+
+def drill_size(lx: float, wy: float) -> tuple[int, int] | None:
+    """R1：装得下 lx × wy 的最小一档（长边放长向）；系列里没有返回 None"""
+    a, b = max(lx, wy), min(lx, wy)
+    ok = [(L, W) for L in DRILL_LENGTHS for W in DRILL_WIDTHS if L >= W and L >= a - 1e-6 and W >= b - 1e-6]
+    return min(ok, key=lambda s: (s[0] * s[1], s[0]), default=None)
+
+
+def drilled_plate(length: int, width: int, ref: Mapping) -> Made:
+    """按零件开孔的底板（族 drilled_base_plate）的毛坯加候选孔位格；ref：同螺纹的目录孔系底板，螺纹、定位孔直径照它。
+    真正要加工的孔由 drilled_holes 按拼好的夹具给"""
+    fid = DRILL_FAMILY
+    pl, th, d = _plate_thread(ref)
+    if d is None:
+        return Made(None, f"参照底板孔系螺纹 {th} 认不出，生成不了")
+    if length not in DRILL_LENGTHS or width not in DRILL_WIDTHS or length < width:
+        return Made(None, f"{length} × {width} 不在外形系列里（R1），生成不了")
+    p = DRILL_PITCH_MM
+    edge = p * math.ceil(2.0 * d / p - 1e-9)                                     # R2：孔中心到板边不小于 2d
+    nx, ny = int((length - 2 * edge) // p) + 1, int((width - 2 * edge) // p) + 1
+    top = json.loads(json.dumps(pl.port, ensure_ascii=False))
+    top["frame"]["origin_mm"] = [_r1(-(nx - 1) * p / 2), _r1(-(ny - 1) * p / 2), DRILL_T_MM]
+    spec = top["spec"]
+    spec["pitch_x_mm"], spec["pitch_y_mm"] = _design(p, fid, "R1"), _design(p, fid, "R1")
+    spec["count_x"], spec["count_y"] = _design(nx, fid, "R1"), _design(ny, fid, "R1")
+    model = f"DBP-M{d}-{length}x{width}x{DRILL_T_MM:g}"
+    text = f"钢板 S355J2，长 {length} × 宽 {width} × 厚 {DRILL_T_MM:g} mm，只加工用得着的 {th} 孔（位置见开孔表）；板的变形、装到机床上的方式没有校核"
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
+            "model": model, "status": "design", "license": "open",
+            "params": {"element_kind": _given("base_plate", f"{fid}：种类底板"), "layer": _given("base", "按种类定（ADR-0177 第 2 条）：底板，基础层"),
+                       "material": _design("steel", fid, "R2"), "length_mm": _design(float(length), fid, "R1"),
+                       "width_mm": _design(float(width), fid, "R1"), "height_mm": _design(DRILL_T_MM, fid, "R2")},
+            "ports": [top], "envelope": E._envelope(float(length), float(width), DRILL_T_MM),
+            "note": f"问渠自研设计件（ADR-0260 S11，族 {fid}），未经实物验证：{text}"}
+    return Made(comp, f"按族 {fid} 生成 {model}：{text}")
+
+
+@dataclass(frozen=True)
+class DrillHole:
+    no: str
+    x_mm: float                                 # 从板左下角量起
+    y_mm: float
+    thread: str
+    depth_mm: float                             # 螺纹有效深度
+    bore_mm: float | None                       # 孔口同轴定位孔直径，不要定位孔 None
+    cell: tuple
+    used_by: str
+
+
+def drilled_holes(plate: Mapping, uses) -> tuple[list[DrillHole], list[str]]:
+    """开孔表：uses = [(孔位格号, 要不要定位孔, 装什么)]；返回 (孔, 不合 R2 的说明)。按 y、x 排号"""
+    pl, th, d = _plate_thread(plate)
+    bore = A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
+    got: dict[tuple, list] = {}
+    for cell, need_bore, who in uses:
+        h = got.setdefault((round(cell[0], 4), round(cell[1], 4)), [False, []])
+        h[0] = h[0] or need_bore
+        if who not in h[1]:
+            h[1].append(who)
+    out = []
+    for k, (cell, (nb, who)) in enumerate(sorted(got.items(), key=lambda kv: (kv[0][1], kv[0][0])), 1):
+        x, y = pl.hole(*cell)
+        out.append(DrillHole(f"H{k}", _r1(x + pl.L / 2), _r1(y + pl.W / 2), th, 2.0 * d, bore if nb else None, cell, "、".join(who)))
+    bad = []
+    for i, a in enumerate(out):
+        if min(a.x_mm, a.y_mm, pl.L - a.x_mm, pl.W - a.y_mm) < 2.0 * d - 1e-6:
+            bad.append(f"{a.no} 中心离板边不到 2d = {2 * d} mm")
+        for b in out[i + 1:]:
+            gap = math.hypot(a.x_mm - b.x_mm, a.y_mm - b.y_mm) - d
+            if gap < d - 1e-6:
+                bad.append(f"{a.no} 和 {b.no} 孔边相距 {gap:.3g} mm，不到 1.0d = {d} mm")
+    return out, bad
+
+
 # ---- 小孔距过渡板（族 small_pitch_adapter_plate，ADR-0260 S9）----
 ADAPTER_FAMILY = "small_pitch_adapter_plate"
 ADAPTER_BASE = ("M12", 50.0)                    # R1：只给这种底板
@@ -936,14 +1083,18 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     hs, dp, pad, hr = heel
     riser = None
     if hr > 0:
-        rm = riser_block(hr, plate)
+        rm = (riser_block_rear if is_drilled(plate) else riser_block)(hr, plate)     # 按零件开孔的底板配窄的（ADR-0260 S11）
         if rm.comp is None:
             return StrapMade(None, f"后端要 {hr:g} mm 的等高支承，生成不了：{rm.why}")
         riser = rm.comp
     step = round(z - hr - hs, 6)
     torque, t_text = strap_torque(d, slot)                                       # R5
     why_k = []
-    for k in range(max(1, int(k_min)), STRAP_K_MAX + 1):                         # R4
+    k0, k_step = 1, 1                                                            # R4
+    if is_drilled(plate):                                                        # 孔位格细：后端从 50 mm 起、每 50 mm 一档，和标准孔距同样的三档
+        k_step = max(1, math.ceil(DRILL_HEEL_MM / pitch - 1e-9))
+        k0 = k_step
+    for k in range(k0 + (max(1, int(k_min)) - 1) * k_step, STRAP_K_MAX * k_step + 1, k_step):
         b = k * pitch
         if b - dp / 2.0 - e2 < slot / 2.0 - 1e-9:
             why_k.append(f"k = {k}：脚的前端离螺钉 {b - dp / 2 - e2:g} mm < B1/2 = {slot / 2:g}")
@@ -1005,7 +1156,11 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     model = f"CSH-M{d}-{length:g}x{width:g}x{t:g}-A{a:g}-Z{z:.4g}-{fp}"
     holes = [[0.0, 0.0], [_r1(-b), 0.0]]
     if riser is not None:
-        holes += [[_r1(-b), _r1(-pitch)], [_r1(-b), _r1(pitch)]]               # 等高支承转 90°：装块螺钉在支承钉两侧
+        if is_drilled(plate):                                                    # 窄等高支承：两颗装块螺钉顺着压板排在后面
+            r1, r2 = rear_steps(d, pitch)
+            holes += [[_r1(-b - r1), 0.0], [_r1(-b - r1 - r2), 0.0]]
+        else:
+            holes += [[_r1(-b), _r1(-pitch)], [_r1(-b), _r1(pitch)]]           # 等高支承转 90°：装块螺钉在支承钉两侧
     port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
             "frame": {"origin_mm": [_r1(xb), 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
             "spec": {"role": _given("mount", "压紧螺钉处：螺钉（螺柱）穿过槽拧进孔网；第二个位置是后端支承钉（或其下等高支承中间）的孔"
@@ -1018,13 +1173,14 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     if riser is not None:
         rl, rw = float(riser["params"]["length_mm"]["value"]), float(riser["params"]["width_mm"]["value"])
         cx = xb - b
-        rbox = ((_r1(cx - rw / 2.0), _r1(-rl / 2.0), 0.0), (_r1(cx + rw / 2.0), _r1(rl / 2.0), _r1(hr)))
+        rbox = (((_r1(cx + 2.0 * d - rl), _r1(-rw / 2.0), 0.0), (_r1(cx + 2.0 * d), _r1(rw / 2.0), _r1(hr))) if is_drilled(plate) else
+                ((_r1(cx - rw / 2.0), _r1(-rl / 2.0), 0.0), (_r1(cx + rw / 2.0), _r1(rl / 2.0), _r1(hr))))
     ck_text = "；".join(c.text for c in cks)
     heel_txt = (f"后端搁库里支承钉 {pad.rsplit('.', 1)[-1]}（高 {hs:g}、工作面直径 {dp:g}，另领一件），"
-                + (f"支承钉拧在等高支承 {riser['model']}（高 {hr:g}，另做一件，族 {RISER_FAMILY}）顶面中间的螺纹孔里，等高支承装在"
+                + (f"支承钉拧在等高支承 {riser['model']}（高 {hr:g}，另做一件，族 {REAR_FAMILY if is_drilled(plate) else RISER_FAMILY}）顶面{'靠前' if is_drilled(plate) else '中间'}的螺纹孔里，等高支承装在"
                    if riser is not None else "拧在")
                 + f"螺钉所在孔同一排往后第 {k} 个孔（离螺钉 {b:g} mm）"
-                + ("，两颗装块螺钉在两侧各一个孔距" if riser is not None else ""))
+                + ("" if riser is None else "，两颗装块螺钉顺着压板排在后面" if is_drilled(plate) else "，两颗装块螺钉在两侧各一个孔距"))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
              f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"

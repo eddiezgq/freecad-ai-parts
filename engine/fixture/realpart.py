@@ -621,7 +621,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         kv = max(range(3), key=lambda k: abs(n1[k]))
         ka, kb = [k for k in range(3) if k != kv]
         cov = [[(q[ka], q[kb]) for q in f.outline] for f in _press_faces(geom, clamp_idx, n1)]
-        pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0)
+        pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0,
+                      under=all(FM.is_drilled(p) for p in plates))   # 孔能自由开：支承放到压板下面（ADR-0260 S12）
         dfm.findings += [Finding(stt, msg) for stt, msg in pl_.findings]
         if pl_.points is None or pl_.reach is None:
             return _report(res, settings)
@@ -1001,6 +1002,14 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     bom[pid] = bom.get(pid, 0) + n * bom[cid]
         made_now = set(made_now) | {cid for cid, _ in res.designed} | {sm.riser["id"] for _, sm in res.designed if sm.riser}
         res.bom_lines = bom_lines(bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
+        if extra_sup:                                   # 自动加的辅助支承也列进清单（ADR-0260 S11 审查）：没有它们，夹得住的结论不成立
+            pool = {**dict(candidates or {}), **dict(comps)}
+            tops = [f for cid, sm in res.designed if cid in res.assembly.bom and sm.pad in pool and (dp := FM._num_param(pool[sm.pad], "contact_diameter_mm"))
+                    and (f := FM.strap_force_max(sm.comp, dp)) is not None]
+            low = min(q[2] for _, q, *_ in extra_sup)
+            res.bom_lines.append({"id": "辅助支承（要可调、能锁紧，型号没有）", "count": len(extra_sup), "source": SOURCES[2],
+                                  "note": f"顶在压板正下方，零件底面离底板只有 {low:.4g} mm" + (f"；额定承载要不小于压板可能的最大压力 {max(tops):.0f} N" if tops else "")
+                                          + "；没有它们，夹得住的结论不成立"})
     return _report(res, settings)
 
 

@@ -34,6 +34,7 @@ GAPS = [
      "数据格式：把螺钉等级、润滑、垫圈这些工况拆成能核的字段（F8 才判得了）；数本身已有出处，不用补录"),
     (r"自研压板族也生成不了|螺柱伸出底板最长|按所用二手表最长", "压板太高，螺钉、螺柱不够长", "压板 / 螺柱",
      "目录件：补更长规格的双头螺柱、螺钉系列（同一本目录一次录全）"),
+    (r"支承钉缺允许载荷", "支承钉没给允许载荷", "支承钉 / 支承垫", "目录件：补标了允许载荷、工作面更大的支承钉或支承垫；02040 目录没给，不编"),
     (r"压板.*没有一种够得着|没有压紧件的压紧高度够得着|库存压板够不着", "库存压板够不着", "压板",
      "自研族：按需要的高度、伸出量生成压板（已自动生成的记“要做”）"),
     (r"支承全部改成定位(支承)?板上的支承垫", "支承垫做在定位板上", "定位板",
@@ -52,7 +53,7 @@ SKIP = re.compile(r"有限元没算|F\d+ 没算：缺材料、接触刚度|没�
                   r"^F3：夹(得住|不住)")   # 不做有限元（Eddie 2026-12-14）；中间说明、F3 结论、前面没拼出来连带的不算缺口（原因另有一条）
 
 
-DESIGNED = [(r"\.csh-", "clamp_strap"), (r"\.rb-", "support_block"), (r"\.vbf?-", "v_block"), (r"^MADE-PIN-PLATE", "locating_plate"),
+DESIGNED = [(r"\.csh-", "clamp_strap"), (r"\.r[br]-", "support_block"), (r"\.dbp-", "base_plate"), (r"\.vbf?-", "v_block"), (r"^MADE-PIN-PLATE", "locating_plate"),
             (r"^MADE-DISC-PLATE", "locating_plate"), (r"^MADE-CENTER-PIN", "locating_pin_round"),
             (r"液压浮动辅助支承", "adjustable_support"), (r"液压拉缸", "hydraulic_pull_clamp")]
 

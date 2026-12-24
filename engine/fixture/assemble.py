@@ -459,8 +459,17 @@ class Plate:
     py: float
     nx: int
     ny: int
+    clamp_step_mm: float = 0.0                          # 按零件开孔的底板：压板沿垂直压臂的方向每多少 mm 可放一个（0 = 只落孔网，ADR-0260 S11）
 
-    def hole(self, i: int, j: int) -> tuple[float, float]:
+    def clamp_range(self, axis: int, lo: float, hi: float):
+        """压板安装孔的行（列）号：按零件开孔的底板不限整数，每 clamp_step_mm 一个"""
+        x0, p, n = (self.x0, self.px, self.nx) if axis == 0 else (self.y0, self.py, self.ny)
+        k = self.clamp_step_mm / p
+        if k <= 0:
+            return _range(lo, hi, x0, p, n)
+        return [round(q * k, 6) for q in range(max(0, math.ceil((lo - x0) / p / k - 1e-9)), math.floor(min(n - 1, (hi - x0) / p) / k + 1e-9) + 1)]
+
+    def hole(self, i: float, j: float) -> tuple[float, float]:
         return (self.x0 + i * self.px, self.y0 + j * self.py)
 
     def cell_of(self, x: float, y: float):
@@ -471,12 +480,19 @@ class Plate:
         return (ri, rj)
 
 
+def _drill_step(spec: Mapping) -> float:
+    """drilled_base_plate R1：压板横向孔位的细度 = (压板宽 3d + 2 向上圆整到 5 + 间隙) / 3：并排的压板隔三格，正好留出间隙"""
+    d = float(str(spec["thread"]["value"]).lstrip("M"))
+    return (5.0 * math.ceil((3.0 * d + 2.0) / 5.0 - 1e-9) + DRILL_CLAMP_GAP_MM) / 3.0
+
+
 def plate_info(comp: Mapping) -> Plate:
     g = _port(comp, "grid_top")
     o, s = g["frame"]["origin_mm"], g["spec"]
     return Plate(comp["id"], float(_num(comp, "length_mm")), float(_num(comp, "width_mm")),
                  float(_num(comp, "height_mm")), g, float(o[0]), float(o[1]), float(nominal(s["pitch_x_mm"])),
-                 float(nominal(s["pitch_y_mm"])), int(nominal(s["count_x"])), int(nominal(s["count_y"])))
+                 float(nominal(s["pitch_y_mm"])), int(nominal(s["count_x"])), int(nominal(s["count_y"])),
+                 _drill_step(s) if comp["id"].startswith(DRILL_PREFIX) else 0.0)
 
 
 def _place_on(lower: Placed, e: Elem):
@@ -1321,9 +1337,12 @@ class _Search:
             offs = [0.0] + [k * ZONE_FIT_STEP_MM * sg for k in range(1, math.floor(smax / ZONE_FIT_STEP_MM + 1e-9) + 1) for sg in (1, -1)]
             vx, vy = -uy, ux
             if band:                                     # 横向挪了，搜孔的范围也放宽
+                gx = (min(xs) - max(c[0] for c in ends) - smax, max(xs) - min(c[0] for c in ends) + smax)
+                gy = (min(ys) - max(c[1] for c in ends) - smax, max(ys) - min(c[1] for c in ends) + smax)
+                along = 0 if abs(ux) > 0.5 else 1            # 压臂方向仍落孔网（长短由伸出量调），横向按零件开孔时可以更细
                 box_cells = itertools.product(
-                    _range(min(xs) - max(c[0] for c in ends) - smax, max(xs) - min(c[0] for c in ends) + smax, pl.x0, pl.px, pl.nx),
-                    _range(min(ys) - max(c[1] for c in ends) - smax, max(ys) - min(c[1] for c in ends) + smax, pl.y0, pl.py, pl.ny))
+                    _range(*gx, pl.x0, pl.px, pl.nx) if along == 0 else pl.clamp_range(0, *gx),
+                    _range(*gy, pl.y0, pl.py, pl.ny) if along == 1 else pl.clamp_range(1, *gy))
             fkey = (round(hx0, 6), round(hy0, 6), round(ux, 9), round(uy, 9), tuple(arms), tuple(offs))
             for ci, cell in enumerate(box_cells):
                 mk = (fkey, cell)
@@ -1967,6 +1986,8 @@ def _greedy_fit(cols: Sequence[Column], k: int) -> bool:
 
 
 DESIGN_PREFIX = "fixture_element.fap-design.csh-"   # 自研阶梯脚压板（family.clamp_strap）的 id 前缀
+DRILL_PREFIX = "fixture_element.fap-design.dbp-"          # 按零件开孔的底板（族 drilled_base_plate，ADR-0260 S11）
+DRILL_CLAMP_GAP_MM = 2.0                                    # drilled_base_plate R1：并排压板之间留的间隙
 ZONE_FIT_STEP_MM = 1.0      # 自研压板压紧点离板宽中线的挪动按多少一档试（只是搜索的细度，不是工程数值）
 ZONE_POSE_STEP_MM = 2.5     # 按压紧点对孔网挪零件时，一个孔距里每隔多少试一个位置（只是搜索的细度；压紧点能横挪 ±(半宽 − 余量)，不用更细）
 

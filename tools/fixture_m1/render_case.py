@@ -27,6 +27,7 @@ import render_topology as RT
 
 from engine.fixture import assemble as A
 from engine.fixture import family as F
+from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
 
@@ -161,9 +162,9 @@ def _bx(b):
 STRAP_ID = re.compile(r"csh-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
 
 
-def strap(cid, center, rot, boxes, pad_h, heel=True):
+def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
     """自研压板（族 clamp_strap_heel）按它自己的参数画：板体（长 × 宽 × 厚，底面在压紧点高）、螺柱、六角螺母、
-    后端阶梯脚、脚下的支承钉（和等高支承）。参数从元件 id 读（族生成 id 时把这些写进去了），后端脚取拼装给的包络"""
+    后端阶梯脚、脚下的支承钉（和等高支承；rear：窄等高支承，顺着压板往后排，ADR-0260 S11）。参数从元件 id 读（族生成 id 时把这些写进去了），后端脚取拼装给的包络"""
     m = STRAP_ID.search(cid)
     if m is None:
         return None
@@ -198,6 +199,11 @@ def strap(cid, center, rot, boxes, pad_h, heel=True):
             h = min(pad_h, zf)
             out.append(("support", cylinder(fx, fy, zf - h, zf, pad_r)))
             if zf - h > 0.5:                              # 等高支承（横着放，长 150、宽 50）
+                if rear:
+                    s1, s2 = F.rear_steps(int(d), F.DRILL_PITCH_MM)
+                    ln, wd = F._ceil5(4 * d + s1 + s2), F._ceil5(3 * d + 2)
+                    out.append(("support", prism([(2 * d - ln, -wd / 2), (2 * d, -wd / 2), (2 * d, wd / 2), (2 * d - ln, wd / 2)], 0.0, zf - h, ((fx, fy), u))))
+                    continue
                 vx, vy = -u[1], u[0]
                 out.append(("support", prism([(-rl, -rw), (rl, -rw), (rl, rw), (-rl, rw)], 0.0, zf - h, ((fx, fy), (vx, vy)))))
     return out
@@ -278,7 +284,12 @@ def scene(part: str, stepdir: Path):
     tris, cols = [place(Pt)], [np.tile(COL["part"], (len(Pt), 1))]
     rp, rc = J.real_library()
     ad = [c for b in rp for c in SB.adapters(b)] if run.get("base_plate") else []     # 小孔距过渡板（ADR-0260 S9）
-    pl = A.plate_info(next(p for p in (*rp, *ad) if p["id"] == plate_id))
+    drill = run.get("drill")                              # 按零件开孔的底板（ADR-0260 S11）：整块画，只画表里的孔
+    if drill:
+        ref = next(r for r in DR.refs(rp) if f"-m{F._plate_thread(r)[2]}-" in plate_id)
+        pl = A.plate_info(F.drilled_plate(int(drill["size_mm"][0]), int(drill["size_mm"][1]), ref).comp)
+    else:
+        pl = A.plate_info(next(p for p in (*rp, *ad) if p["id"] == plate_id))
     plate_at = len(tris)                                  # 底板最后按零件和元件占的范围截一块画（大底板上的小零件看得清）
     used = set()
     pad_h = next((float(A._num(rc[b["id"]], "height_mm")) for b in run.get("bom_lines") or []
@@ -304,7 +315,7 @@ def scene(part: str, stepdir: Path):
         for c in run["assembly"]["columns"]:
             for p in c["parts"]:
                 if p["kind"] == "clamp_strap":
-                    got = strap(p["id"], p["origin"], p["rot"], p.get("solids", []), pad_h)
+                    got = strap(p["id"], p["origin"], p["rot"], p.get("solids", []), pad_h, rear=bool(drill))
                     if got is not None:
                         for k, t in got:
                             add(k, t)
@@ -329,6 +340,8 @@ def scene(part: str, stepdir: Path):
     mg = 1.2 * max(pl.px, pl.py)
     x0, y0 = max(pts[:, 0].min() - mg, -pl.L / 2), max(pts[:, 1].min() - mg, -pl.W / 2)
     x1, y1 = min(pts[:, 0].max() + mg, pl.L / 2), min(pts[:, 1].max() + mg, pl.W / 2)
+    if drill:
+        x0, y0, x1, y1 = -pl.L / 2, -pl.W / 2, pl.L / 2, pl.W / 2
     full = x0 <= -pl.L / 2 + 1e-6 and x1 >= pl.L / 2 - 1e-6 and y0 <= -pl.W / 2 + 1e-6 and y1 >= pl.W / 2 - 1e-6
     extra = [box_tris((x0, y0, -pl.H), (x1, y1, 0))]
     ecol = [np.tile(COL["plate"], (len(extra[0]), 1))]
@@ -344,13 +357,15 @@ def scene(part: str, stepdir: Path):
             extra.append(t)
             ecol.append(np.tile(COL["bolt"], (len(t), 1)))
         used.add("adapter")
-    for i in range(pl.nx):
-        for j in range(pl.ny):
-            x, y = pl.hole(i, j)
-            if x0 + r_h <= x <= x1 - r_h and y0 + r_h <= y <= y1 - r_h:
-                t = cylinder(x, y, -0.6, 0.05, r_h, 20)
-                extra.append(t)
-                ecol.append(np.tile(COL["hole"], (len(t), 1)))
+    spots = ([(h["x_mm"] - pl.L / 2, h["y_mm"] - pl.W / 2) for h in drill["holes"]] if drill else
+             [pl.hole(i, j) for i in range(pl.nx) for j in range(pl.ny)])
+    if drill:
+        r_h = float(re.sub(r"\D", "", drill["holes"][0]["thread"])) / 2
+    for x, y in spots:
+        if x0 + r_h <= x <= x1 - r_h and y0 + r_h <= y <= y1 - r_h:
+            t = cylinder(x, y, -0.6, 0.05, r_h, 20)
+            extra.append(t)
+            ecol.append(np.tile(COL["hole"], (len(t), 1)))
     tris[plate_at:plate_at] = extra
     cols[plate_at:plate_at] = ecol
     return np.concatenate(tris), np.concatenate(cols), rec, used, full
@@ -388,7 +403,7 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
              "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母"}
-    leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
+    leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)
     title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
@@ -400,10 +415,54 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
     return p
 
 
+def hole_drawing(part: str, out: Path) -> Path | None:
+    """底板开孔图（ADR-0260 S11）：板外形、孔位、孔号，右边开孔表；尺寸从左下角量起。不是按零件开孔的底板返回 None"""
+    case = json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
+    dr = case.get("drill")
+    if not dr:
+        return None
+    L, W, H = dr["size_mm"]
+    fig = plt.figure(figsize=(16, 9), dpi=100)
+    ax = fig.add_axes((0.045, 0.09, 0.56, 0.80))
+    ax.add_patch(plt.Rectangle((0, 0), L, W, fc="#f4f6f8", ec="#222", lw=1.6))
+    for h in dr["holes"]:
+        d = float(re.sub(r"\D", "", h["thread"]))
+        ax.add_patch(plt.Circle((h["x_mm"], h["y_mm"]), d / 2, fc="white", ec="#1f4e79", lw=1.2))
+        ax.plot([h["x_mm"] - 0.9 * d, h["x_mm"] + 0.9 * d], [h["y_mm"]] * 2, color="#888", lw=0.5)
+        ax.plot([h["x_mm"]] * 2, [h["y_mm"] - 0.9 * d, h["y_mm"] + 0.9 * d], color="#888", lw=0.5)
+        ax.annotate(h["no"], (h["x_mm"], h["y_mm"]), xytext=(5, 5), textcoords="offset points", fontsize=8, color="#b03a2e")
+    ax.set_xlim(-0.03 * L, 1.03 * L)
+    ax.set_ylim(-0.04 * W, 1.04 * W)
+    ax.set_aspect("equal")
+    ax.set_xlabel(f"x（mm），板长 {L:g}")
+    ax.set_ylabel(f"y（mm），板宽 {W:g}")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    tx = fig.add_axes((0.63, 0.05, 0.36, 0.86))
+    tx.set_axis_off()
+    rows = [[h["no"], f"{h['x_mm']:g}", f"{h['y_mm']:g}", h["thread"], f"{h['depth_mm']:g}", "—" if h["bore_mm"] is None else f"Ø{h['bore_mm']:g}",
+             h["use"]] for h in dr["holes"]]
+    tb = tx.table(cellText=rows, colLabels=["孔号", "x", "y", "螺纹", "深", "孔口定位孔", "装什么"], loc="upper center", cellLoc="center",
+                  colWidths=[0.08, 0.1, 0.1, 0.09, 0.07, 0.15, 0.41])
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(9 if len(rows) <= 30 else 7.5)
+    tb.scale(1, min(1.5, 40.0 / (len(rows) + 1)))
+    title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
+    fig.suptitle(f"{title}：底板开孔图（{L:g} × {W:g} × {H:g}，S355J2，{len(rows)} 个孔）", fontsize=16, x=0.03, ha="left", y=0.965)
+    fig.text(0.03, 0.015, "尺寸从板左下角量起，单位 mm。" + (dr.get("missing", "") and dr["missing"] + "。") + "装到机床上的孔、板的变形没有依据，没定。", fontsize=10, color="#444")
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / f"{part}_holes.png"
+    fig.savefig(p, dpi=100)
+    plt.close(fig)
+    return p
+
+
 def main() -> None:
     stepdir, out, parts = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
     for part in parts:
         print(render(part, stepdir, out))
+        if p := hole_drawing(part, out):
+            print(p)
 
 
 if __name__ == "__main__":

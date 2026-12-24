@@ -115,9 +115,11 @@ def _tri_area(a, b, c, ka, kb) -> float:
     return abs((b[ka] - a[ka]) * (c[kb] - a[kb]) - (c[ka] - a[ka]) * (b[kb] - a[kb])) / 2
 
 
-def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch: float, cover=None, cover_margin: float = 0.0):
+def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch: float, cover=None, cover_margin: float = 0.0,
+                  under: bool = False):
     """底面：网格点里围成三角形面积最大的三点；放不下三点返回 None。给了 cover（压紧面投到 (ka, kb) 平面的多边形）时，
-    先在“向里缩 cover_margin 后盖得住某块压紧面”的三角形里取面积最大的，没有再不管 cover（ADR-0260 S5 第七步）"""
+    先在“向里缩 cover_margin 后盖得住某块压紧面”的三角形里取面积最大的，没有再不管 cover（ADR-0260 S5 第七步）。
+    under：改成先比“有几块压紧面的形心落在三角形里（离边不小于 UNDER_MM）”再比面积，支承会移到压板下面（ADR-0260 S12）"""
     plane = g.f.origin[g.kn]
     pts = []
     for x in g.grid(ka, off[0], pitch):
@@ -128,6 +130,8 @@ def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch
                 pts.append(_r(p))
     if len(pts) < 3:
         return None
+    if under and cover:
+        return _under(pts, ka, kb, cover)
     hull = _hull2(pts, ka, kb)
     best = max(itertools.combinations(hull, 3), key=lambda t: _tri_area(*t, ka, kb), default=None)
     if best is None or _tri_area(*best, ka, kb) <= EPS:
@@ -141,6 +145,36 @@ def bottom_points(g: _FaceGeo, ka: int, kb: int, off: tuple[float, float], pitch
                 best, hit = t, True
                 break
     return list(best), _tri_area(*best, ka, kb), hit
+
+
+UNDER_MM = 3.0         # 压紧面形心离支承三角形的边至少这么多才算“压在支承范围里”（设计选择）
+
+
+def _centroid(poly) -> tuple[float, float]:
+    a = cx = cy = 0.0
+    x0, y0 = poly[0]
+    for (x1, y1), (x2, y2) in zip(poly, [*poly[1:], poly[0]], strict=True):
+        w = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        a, cx, cy = a + w, cx + w * (x0 + x1 + x2) / 3.0, cy + w * (y0 + y1 + y2) / 3.0
+    return (cx / a, cy / a) if abs(a) > EPS else (x0, y0)
+
+
+def _under(pts, ka, kb, cover):
+    """最外一圈的格点里取三点：围住的压紧面形心最多，同样多时面积最大。返回同 bottom_points，第三项是围住几块"""
+    lo = [min(p[k] for p in pts) for k in (ka, kb)]
+    hi = [max(p[k] for p in pts) for k in (ka, kb)]
+    rim = sorted({p for p in map(tuple, pts) if p[ka] in (lo[0], hi[0]) or p[kb] in (lo[1], hi[1])} | set(map(tuple, _hull2(pts, ka, kb))))
+    cs = [_centroid(c) for c in cover]
+    best = None
+    for t in itertools.combinations(rim, 3):
+        area = _tri_area(*t, ka, kb)
+        if area <= EPS:
+            continue
+        tri = [(q[ka], q[kb]) for q in t]
+        key = (sum(Z.inside_supports(c, tri, UNDER_MM) for c in cs), area)
+        if best is None or key > best[0]:
+            best = (key, t)
+    return None if best is None else (list(best[1]), best[0][1], best[0][0])
 
 
 def _hull2(pts, ka, kb):
@@ -189,7 +223,8 @@ class Plan:
     findings: list[tuple[str, str]]                 # (状态, 说明)
 
 
-def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach], cover=None, cover_margin: float = 0.0) -> Plan:
+def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach], cover=None, cover_margin: float = 0.0,
+         under: bool = False) -> Plan:
     """faces：第一（底面，3 点）、第二（侧面，2 点，沿第一、第二基准面交线方向拉开）、第三（侧面，1 点）基准面。
     先按库里能顶到的侧面高度取点（底板从小到大、支承从低到高，第一个三个面都取得到点的为准）；取不到就按面内拉开最大
     取网格点，并判不通过、给出修改建议"""
@@ -211,7 +246,7 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
 
     bottoms = {}
     for off in offs:
-        got = bottom_points(geo[0], ka, kb, off, pitch, cover, cover_margin)
+        got = bottom_points(geo[0], ka, kb, off, pitch, cover, cover_margin, under)
         if got:
             bottoms[off] = got
     if not bottoms:
