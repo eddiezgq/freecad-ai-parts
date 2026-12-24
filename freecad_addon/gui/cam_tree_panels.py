@@ -1055,6 +1055,16 @@ class OpPanel:
             self.chain_side.addItem(T(txt), k)
         self.chain_side.setCurrentIndex(max(self.chain_side.findData((getattr(self.op, "ChainSide", "") or "auto").strip()), 0))
         f.addRow(T("刀在链的哪一侧"), self.chain_side)
+        self.chain_lead = QtWidgets.QCheckBox(T("切入切出圆弧（碰零件自动缩小，还碰就直插）"))
+        self.chain_lead.setChecked(bool(getattr(self.op, "ChainLead", True)))
+        f.addRow("", self.chain_lead)
+        self.chain_lead_r = QtWidgets.QDoubleSpinBox()
+        self.chain_lead_r.setRange(0.0, 100.0)
+        self.chain_lead_r.setDecimals(2)
+        self.chain_lead_r.setSuffix(" mm")
+        self.chain_lead_r.setSpecialValueText(T("刀具半径"))
+        self.chain_lead_r.setValue(float(getattr(self.op, "ChainLeadR", 0.0) or 0.0))
+        f.addRow(T("圆弧半径"), self.chain_lead_r)
         f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
         self.tabs.addTab(w, T("链"))
 
@@ -1903,9 +1913,11 @@ class OpPanel:
             for k, v in p.items():
                 setattr(op, k, v)
         if op.OpKind == "chain":
-            if not hasattr(op, "ChainSide"):
+            if not hasattr(op, "ChainLeadR"):
                 op.Proxy.setup(op)
             op.ChainSide = self.chain_side.currentData()
+            op.ChainLead = self.chain_lead.isChecked()
+            op.ChainLeadR = self.chain_lead_r.value()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
