@@ -34,6 +34,7 @@ def _label(text: str) -> QtWidgets.QLabel:
 def _table(headers: list[str]) -> QtWidgets.QTableWidget:
     t = QtWidgets.QTableWidget(0, len(headers))
     t.setMinimumWidth(220)
+    t.setMaximumHeight(170)             # 空表不占一大片，后面的“应力线性化”“分析步”不用翻很久（细则-F13 PR ⑥）
     t.setHorizontalHeaderLabels([T(h) for h in headers])
     t.horizontalHeader().setStretchLastSection(True)
     t.verticalHeader().setVisible(False)
@@ -187,6 +188,23 @@ class SetupPanel:
             row.addWidget(b)
         lay.addLayout(row)
 
+        # 细则-F13 PR ⑥（9.2）：应力线性化——在壁面上点一点，沿壁厚分成薄膜、弯曲、峰值
+        lay.addWidget(_label("应力线性化（压力容器；没有就留空）：在三维视图里点壁面上的一点，程序沿壁厚找到对面，把应力分成薄膜、弯曲、峰值。"
+                             "分类和许用应力 S 由人按所用规范给，不给就只出数值、不判"))
+        self.lines = _table(["编号", "零件 / 面 / 点 mm", "应力分类", "许用应力 S（MPa）"])
+        self.lines.setObjectName("fapLines")
+        for ln in self.cur.get("lines") or []:
+            self._add_line(ln)
+        lay.addWidget(self.lines)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加线性化", lambda: self._add_line({"id": f"scl{self.lines.rowCount() + 1}"})),
+                         ("删所选线性化", lambda: self.lines.removeRow(self.lines.currentRow())),
+                         ("取选中的点 → 线性化", self._pick_line)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
         # 细则-F11 PR ⑤：疲劳设置。表面、尺寸系数查表由人定，程序不给缺省值
         lay.addWidget(_label("疲劳（不算就选“不算疲劳”）：表面系数、尺寸系数查表由人定，程序不给缺省值；"
                              "正负交替、从零到最大用分析步的结果（空 = 第一个静力步），两个工况之间交替写两个工况编号"))
@@ -207,7 +225,7 @@ class SetupPanel:
             row.addWidget(e)
         lay.addLayout(row)
 
-        lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间没有缺省值，要填"))
+        lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间、谱没有缺省值，要填"))
         self.steps = _table(["编号", "类型", "参数"])
         for s in self.cur["steps"]:
             self._add_step(s)
@@ -273,7 +291,7 @@ class SetupPanel:
         r = self.steps.rowCount()
         self.steps.insertRow(r)
         self.steps.setItem(r, 0, QtWidgets.QTableWidgetItem(s["id"]))
-        box = _combo([(k, T(v)) for k, v in S.STEP_NAMES.items()], s.get("type"))
+        box = _combo([(k, T(v)) for k, v in S.STEP_NAMES.items()], S.step_kind(s))
         box.currentIndexChanged.connect(lambda _i, b=box: self._show_hint(b.currentData()))
         self.steps.setCellWidget(r, 1, box)
         self.steps.setItem(r, 2, QtWidgets.QTableWidgetItem(S.format_params(s)))
@@ -359,6 +377,41 @@ class SetupPanel:
         self._set_probe_side(r, sel)
         self.info.setText("")
 
+    def _add_line(self, ln: dict) -> None:
+        r = self.lines.rowCount()
+        self.lines.insertRow(r)
+        self.lines.setItem(r, 0, QtWidgets.QTableWidgetItem(ln.get("id") or ""))
+        self._set_line_point(r, ln.get("side"), ln.get("point_mm"), ln.get("extra"))
+        self.lines.setCellWidget(r, 2, _combo([(k, T(v)) for k, v in S.LINE_CATEGORIES.items()], ln.get("category") or ""))
+        v = ln.get("allowable_mpa")
+        self.lines.setItem(r, 3, QtWidgets.QTableWidgetItem("" if v is None else f"{v:g}"))
+        self.lines.setCurrentCell(r, 0)
+
+    def _set_line_point(self, r: int, side, point, extra=None) -> None:
+        text = ""
+        if side and point:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {side['faces'][0]} ({', '.join(f'{x:.4g}' for x in point)})"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, {"side": side, "point_mm": point, "extra": extra or {}} if side and point else None)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.lines.setItem(r, 1, it)
+
+    def _pick_line(self) -> None:
+        r = self.lines.currentRow()
+        if r < 0:
+            self.info.setText(T("先在线性化表里选一行（或点“加线性化”）"))
+            return
+        for x in FreeCADGui.Selection.getSelectionEx():
+            for name, p in zip(x.SubElementNames, x.PickedPoints, strict=False):
+                if name.startswith("Face"):
+                    self._set_line_point(r, {"part": x.Object.Name, "faces": [name]}, [round(float(c), 6) for c in (p.x, p.y, p.z)])
+                    self.info.setText("")
+                    return
+        self.info.setText(T("没有取到点：在三维视图里直接点壁面上的一点（在模型树里选不带位置）"))
+
     def _selected_faces(self):
         sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
         sel = [(n, f) for n, f in sel if f]
@@ -440,7 +493,7 @@ class SetupPanel:
         steps = []
         for r in range(self.steps.rowCount()):
             kind = self.steps.cellWidget(r, 1).currentData()
-            steps.append({"id": _text(self.steps, r, 0), "type": kind, **S.parse_params(kind, _text(self.steps, r, 2))})
+            steps.append({"id": _text(self.steps, r, 0), **S.step_of(kind, S.parse_params(kind, _text(self.steps, r, 2)))})
         links = []
         for r in range(self.links.rowCount()):
             box = self.links.cellWidget(r, 0)
@@ -455,6 +508,16 @@ class SetupPanel:
                           "side": it.data(256) if it else None, "value": _text(self.temps, r, 2), "case": _text(self.temps, r, 3) or None})
         probes = [{"id": _text(self.probes, r, 0), "side": self.probes.item(r, 1).data(256) if self.probes.item(r, 1) else None}
                   for r in range(self.probes.rowCount())]
+        lines = []
+        for r in range(self.lines.rowCount()):
+            at = (self.lines.item(r, 1).data(256) if self.lines.item(r, 1) else None) or {}
+            v = _text(self.lines, r, 3)
+            try:
+                allow = float(v) if v else None
+            except ValueError:
+                raise S.SetupError(f"许用应力“{v}”不是数") from None
+            lines.append({"id": _text(self.lines, r, 0), "side": at.get("side"), "point_mm": at.get("point_mm"), "extra": at.get("extra"),
+                          "category": self.lines.cellWidget(r, 2).currentData(), "allowable_mpa": allow})
         rt = self.ref_temp.text().strip()
         try:
             ref_temp = float(rt) if rt else None
@@ -482,7 +545,7 @@ class SetupPanel:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
-                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes,
+                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
@@ -491,7 +554,7 @@ class SetupPanel:
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.info.setText(T(f"没有应用：{exc}"))
             return False
-        kinds = "、".join(S.STEP_NAMES[s["type"]] for s in study["steps"])
+        kinds = "、".join(S.STEP_NAMES[S.step_kind(s)] for s in study["steps"])
         self.info.setText(T(f"已写进分析节点：{len(study['bodies'])} 个零件，分析步 {kinds}。下一步点“计算并核查”。"))
         return True
 

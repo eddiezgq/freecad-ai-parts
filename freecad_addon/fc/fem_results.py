@@ -40,7 +40,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
             out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
-                                  if st["type"] in ("harmonic", "transient") else
+                                  if st["type"] in ("harmonic", "response_spectrum", "transient") else
                                   f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():
@@ -131,10 +131,14 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapTemperatures", "\n".join(temperature_lines(st)))
         if any(p.get("kind") == "section" for p in st.get("probes") or []):
             _prop(o, "FapSections", "\n".join(section_lines(st)))
+        if st.get("linearized"):                         # 细则-F13 PR ⑥（9.2）：应力线性化
+            _prop(o, "FapLinearized", "\n".join(linear_lines(st)))
         if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
             _prop(o, "FapMesh", "\n".join(mesh_lines(st)))
     else:
-        _prop(o, "FapTrust", T("模态：频率见报告；振型可在此查看"))
+        items = tr.get("items") or []
+        _prop(o, "FapTrust", T("模态：频率见报告；振型可在此查看") + ("\n" + T(VERDICT.get(v)) + T("：") + T("；").join(
+            f"{T(i['name'])}{T('：')}{T(VERDICT.get(i['verdict']))}" for i in items) if items else ""))
 
 
 # ---------------------------------------------------------------- 接触与连接（细则-F4 PR ④）
@@ -276,6 +280,21 @@ def section_lines(st: dict) -> list[str]:
         return "(" + ", ".join(f"{float(c):.4g}" for c in x) + ")"
     return [T(f"截面 {p['id']}：合力 {v(p['force_n'])} N，对面形心的合力矩 {v(p['moment_nmm'])} N·mm")
             for p in st.get("probes") or [] if p.get("kind") == "section"]
+
+
+def linear_lines(st: dict) -> list[str]:
+    """应力线性化（细则-F13 决定 5）：每条线一行——壁厚、薄膜、薄膜 + 弯曲、峰值（Tresca 当量）与判定"""
+    out = []
+    for r in st["linearized"]:
+        a = r["assessment"]
+        if r.get("error"):
+            out.append(T(f"线性化 {r['id']}：未知——") + T(r["error"]))
+            continue
+        mb, pk = max(x["tresca_mpa"] for x in r["membrane_bending"]), max(x["tresca_mpa"] for x in r["peak"])
+        out.append(T(f"线性化 {r['id']}：壁厚 {r['thickness_mm']:.4g} mm，薄膜 {r['membrane']['tresca_mpa']:.4g}，薄膜 + 弯曲 {mb:.4g}，"
+                     f"峰值 {pk:.4g} MPa（Tresca 当量）；{VERDICT.get(a['verdict'], '未知')}：") + T(a["text"]))
+        out += [T("警告：") + T(w) for w in r.get("warnings") or []]
+    return out
 
 
 # ---------------------------------------------------------------- 网格与坏单元（细则-F5b 决定 3、4）

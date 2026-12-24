@@ -1,0 +1,224 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-23 19:14:16",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "70740c7980a7d4cf902627842929cd018343bd11"
+ },
+ "rows": [
+  {
+   "row": "7.3",
+   "title": "预应力模态（旋转叶片）",
+   "checks": [
+    {
+     "name": "挥舞一阶系数",
+     "computed": 4.800633,
+     "reference": 4.7973,
+     "tol": 0.015,
+     "rel": true,
+     "error": 0.000695,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "摆振一阶系数",
+     "computed": 3.748728,
+     "reference": 3.743539,
+     "tol": 0.015,
+     "rel": true,
+     "error": 0.001386,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "写明没有陀螺效应",
+     "ok": true,
+     "detail": "没有计入附加质量（带轮、齿轮、转子、电机等装在零件上的东西）：有这些时实际频率更低，用 mass 载荷加上 旋转件的频率是跟着零件转的坐标系里的值：计入了离心拉紧和旋转软化，没有计入陀螺效应（科氏力），不能当转子的临界转速用 材料 45 钢（调质）：强度为标准的最小保证值；出处：濮良贵、陈国定《机械设计》第十版，高等教育出版社，表 15-1（轴的常用材料及其主要力学性能）；濮良贵、陈国定《机械设计"
+    },
+    {
+     "name": "可信度通过",
+     "ok": true,
+     "detail": "{\"verdict\": \"pass\", \"items\": [[\"零频个数\", \"pass\"]]}"
+    }
+   ],
+   "screenshots": [
+    "panel-r73.png",
+    "box-01.png",
+    "r73-mode.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 16.4
+  },
+  {
+   "row": "7.6",
+   "title": "响应谱、随机振动（分析设置里选）",
+   "checks": [
+    {
+     "name": "响应谱：端部位移",
+     "computed": 0.036263,
+     "reference": 0.036283,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.000532,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "随机振动：端部位移均方根",
+     "computed": 0.232373,
+     "reference": 0.232494,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.000519,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "响应谱：模态够、谱的高频端走平",
+     "ok": true,
+     "detail": "[[\"网格质量\", \"pass\"], [\"模态够不够\", \"pass\"], [\"谱的高频端\", \"pass\"]]"
+    }
+   ],
+   "screenshots": [
+    "panel-r76.png",
+    "box-02.png",
+    "r76-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 11.9
+  },
+  {
+   "row": "7.7",
+   "title": "完全法瞬态（弹塑性拉杆突加力）",
+   "checks": [
+    {
+     "name": "最大位移对能量解",
+     "computed": 0.385077,
+     "reference": 0.389718,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.01191,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "步长减半核查通过",
+     "ok": true,
+     "detail": "{\"网格质量\": \"pass\", \"步长\": \"pass\", \"输出间隔\": \"pass\"}"
+    },
+    {
+     "name": "有塑性应变",
+     "ok": true,
+     "detail": "0.002981"
+    },
+    {
+     "name": "时间曲线",
+     "ok": true,
+     "detail": "56"
+    }
+   ],
+   "screenshots": [
+    "panel-r77.png",
+    "box-04.png",
+    "r77-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 277.2
+  },
+  {
+   "row": "9.2",
+   "title": "应力线性化（点壁面上的一点）",
+   "checks": [
+    {
+     "name": "环向薄膜应力",
+     "computed": 120.068702,
+     "reference": 120.0,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.000573,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "环向弯曲应力",
+     "computed": 29.022968,
+     "reference": 29.03444,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.000395,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "选了分类、填了 S：通过",
+     "ok": true,
+     "detail": "{\"verdict\": \"pass\", \"checks\": [{\"rule\": \"Pm ≤ S\", \"value_mpa\": 144.110879, \"limit_mpa\": 300.0, \"ratio\": 0.48037}, {\"rule\": \"Pm + Pb ≤ 1.5S\", \"value_mpa\": 202.108344, \"limit_mpa\": 450.0, \"ratio\": 0.449"
+    },
+    {
+     "name": "没填 S：未知",
+     "ok": true,
+     "detail": "没有给许用应力 S：只给数值，不判"
+    },
+    {
+     "name": "结果对象上的线性化",
+     "ok": true,
+     "detail": "Linearization scl1: wall 10 mm, membrane 144.1, membrane + bending 202.1, peak 13.83 MPa (Tresca equivalent); pass: All items are within limits\nLinearization scl2: wall 10 mm, membrane 144.1, membrane"
+    }
+   ],
+   "screenshots": [
+    "panel-r92.png",
+    "box-05.png",
+    "r92-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 51.1
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n分析步 s1（response_spectrum）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n分析步 s2（random）：结果没有逐点场数据可读，看报告里的数值\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n7716 elements, mesh size 10.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n2593 elements, mesh size 10.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n分析步 s1（transient）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-04.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n19684 elements, mesh size 2.5 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-05.png"
+  }
+ ]
+}

@@ -41,7 +41,25 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "transient": "瞬态"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态"}
+# 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
+DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
+       "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
+       "response_spectrum": (("u_max_mm", "最大位移", "mm"), ("vm_max_mpa", "最大应力", "MPa")),
+       "transient": (("u_max_mm", "最大位移", "mm"), ("u_max_time_s", "发生在", "s"), ("vm_max_mpa", "最大应力", "MPa"), ("vm_max_time_s", "应力峰值发生在", "s"),
+                     ("peeq_max", "最大等效塑性应变", ""))}
+
+
+def _dig(d, path):
+    for k in path.split("/"):
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+
+def _dyn_name(s: dict) -> str:
+    return "瞬态（完全法）" if s.get("method") == "direct" else TYPE_ZH[s["type"]]
+
+
 JOINT_ZH = {"fixed": "固定", "revolute": "转动", "cylindrical": "圆柱", "translational": "移动", "spherical": "球铰"}
 SOURCE_ZH = {"statement": "原话", "feature": "零件特征", "default": "缺省", "human": "人工"}
 
@@ -777,6 +795,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             fr = "；".join(f"第 {L.num('result', f'{b}/freqs/{j}/mode')} 阶 {L.num('result', f'{b}/freqs/{j}/hz', 'Hz')}"
                           f"（{L.num('result', f'{b}/freqs/{j}/rpm', 'rpm')}）" for j in range(len(s.get("freqs") or [])))
             p(f"分析步 {L.txt('result', b + '/id')}，模态：{fr}。")
+        elif s["type"] in DYN:                               # 细则-F13 PR ⑥：动力学各步的最大值
+            keys = DYN[s["type"]]
+            got = [f"{nm} {L.num('result', f'{b}/{k}', u)}" for k, nm, u in keys if _dig(s, k) is not None]
+            p(f"分析步 {L.txt('result', b + '/id')}，{_dyn_name(s)}：" + "，".join(got) + f"；可信度 {VERDICT.get(s['trust']['verdict'])}。")
 
     # 二、算例
     h("二、算例")
@@ -910,6 +932,12 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                 for k, e in enumerate(q["bad_elements"][:5])])
 
     # 三、网格与可信度核查
+    def trust_table(s, b):
+        table(["核查项", "结论", "原因", "改法"], [[L.txt("result", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]),
+                                              L.txt("result", f"{b}/trust/items/{k}/text", True),
+                                              L.txt("result", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"]
+                                             for k, it in enumerate(s["trust"]["items"])])
+
     h("三、网格与可信度核查")
     for i, s in enumerate(d.get("steps") or []):
         b = f"/data/steps/{i}"
@@ -931,6 +959,63 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}", 2)
             p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
+            if (s.get("trust") or {}).get("items"):
+                trust_table(s, b)
+                for j, _n in enumerate(s["trust"].get("notes") or []):   # 支承写法、附加质量、接触冻结、没有陀螺效应
+                    p(L.txt("result", f"{b}/trust/notes/{j}", True))
+        elif s["type"] in DYN:
+            h(f"分析步 {L.txt('result', b + '/id')}", 2)
+            p(f"节点 {L.num('result', b + '/nodes')}，单元 {L.num('result', b + '/elements')}。")
+            trust_table(s, b)
+
+    def linear_table(s, b):
+        """细则-F13 决定 5：应力线性化——每条线的薄膜、薄膜 + 弯曲、峰值（Tresca / von Mises 当量）与按所选分类的判定"""
+        h(f"分析步 {L.txt('result', b + '/id')}：应力线性化", 2)
+        rows, why = [], []
+        for k, r in enumerate(s["linearized"]):
+            c = f"{b}/linearized/{k}"
+            if r.get("error"):
+                rows.append([L.txt("result", c + "/id"), "—", "—", "—", "—", VERDICT["unknown"]])
+                why.append((L.txt("result", c + "/id"), L.txt("result", c + "/error", True)))
+                continue
+            e = max((0, 1), key=lambda j, r=r: r["membrane_bending"][j]["tresca_mpa"])
+            f = max((0, 1), key=lambda j, r=r: r["peak"][j]["tresca_mpa"])
+
+            def two(ptr):
+                return f"{L.num('result', ptr + '/tresca_mpa')} / {L.num('result', ptr + '/von_mises_mpa')}"
+            rows.append([L.txt("result", c + "/id"), L.num("result", c + "/thickness_mm"), two(c + "/membrane"), two(f"{c}/membrane_bending/{e}"),
+                         two(f"{c}/peak/{f}"), VERDICT.get(r["assessment"]["verdict"])])
+            why.append((L.txt("result", c + "/id"), L.txt("result", c + "/assessment/text", True)))
+            for j, _w in enumerate(r.get("warnings") or []):
+                why.append((L.txt("result", c + "/id"), L.txt("result", f"{c}/warnings/{j}", True)))
+        table(["线性化的线", "壁厚（mm）", "薄膜（MPa，Tresca / von Mises）", "薄膜 + 弯曲（两端取大）", "峰值（两端取大）", "判定"], rows)
+        for i_, t_ in why:
+            p(f"{i_}：{t_}")
+        p("判定用 Tresca 当量，按人所选的应力分类与许用应力：总体薄膜 Pm 不超过 S，薄膜加弯曲不超过一倍半 S，含二次应力不超过三倍 S。"
+          "这是压力容器分析设计的通行说法，没有对照标准原文，请按所用规范核对。")
+
+    def dynamic_section(s, b):
+        """细则-F13 PR ⑥：谐响应、随机振动、响应谱、瞬态的主要数值与说明"""
+        h(f"分析步 {L.txt('result', b + '/id')}：{_dyn_name(s)}", 2)
+        rows = [[nm, L.num("result", f"{b}/{k}", u)] for k, nm, u in DYN[s["type"]] if _dig(s, k) is not None]
+        for k, nm in (("u_max_at_mm", "最大位移的位置"), ("vm_max_at_mm", "最大应力的位置")):
+            if s.get(k):
+                rows.append([nm, L.vec("result", f"{b}/{k}", "mm")])
+        if s.get("base_force_n"):
+            rows.append(["支承反力（合并后的最大值）", L.vec("result", f"{b}/base_force_n", "N")])
+        if s.get("damping_ratio") is not None:
+            rows.append(["阻尼比", L.num("result", f"{b}/damping_ratio")])
+        if s.get("increment_check"):
+            rows += [["步长减半后的最大位移", L.num("result", f"{b}/increment_check/u_max_mm", "mm")],
+                     ["步长减半后的最大应力", L.num("result", f"{b}/increment_check/vm_max_mpa", "MPa")]]
+        table(["项目", "值"], rows)
+        if s["type"] == "response_spectrum" and s.get("modes"):
+            table(["阶次", "频率（Hz）", "谱加速度（m/s²）"], [[L.num("result", f"{b}/modes/{j}/mode"), L.num("result", f"{b}/modes/{j}/hz"),
+                                                    L.num("result", f"{b}/modes/{j}/accel_m_s2")] for j in range(min(len(s["modes"]), 20))])
+            if len(s["modes"]) > 20:
+                p("只列前面的阶次，其余见结果文件。")
+        for j, _n in enumerate(s.get("notes") or []):
+            p(L.txt("result", f"{b}/notes/{j}", True))
 
     def contact_and_links(s, b):
         """细则-F4 PR ④：接触报告表（每对：状态面积占比、压力、合力、穿透、滑移、间隙）与连接力（局部坐标）"""
@@ -1052,6 +1137,10 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     [L.txt("result", f"{b}/probes/{k}/id"), L.vec("result", f"{b}/probes/{k}/centroid_mm"),
                      L.vec("result", f"{b}/probes/{k}/force_n"), L.vec("result", f"{b}/probes/{k}/moment_nmm")] for k, _pr in sections])
                 p("合力是另一侧（支承、连接或相邻零件）通过这组面作用在所选实体上的力，取面上各节点的节点力之和；固定面上就是支承反力。")
+            if s.get("linearized"):
+                linear_table(s, b)
+        elif s["type"] in DYN:
+            dynamic_section(s, b)
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}：固有频率", 2)
             table(["阶次", "频率（Hz）", "转速（rpm）"], [[L.num("result", f"{b}/freqs/{j}/mode"), L.num("result", f"{b}/freqs/{j}/hz"),

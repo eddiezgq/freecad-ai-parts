@@ -40,7 +40,7 @@ Accuracy is documented in the *WenQuest FEA Verification Manual* installed with 
 | Formal report (Word / PDF, reviewer checklist, traceability) | | ✓ |
 | Several parts: bonded, contact, bolt preload | | ✓ |
 | Elastic-plastic material, large deformation | | ✓ |
-| Harmonic response, random vibration, transient | | ✓ |
+| Harmonic response, random vibration, response spectrum, transient | | ✓ |
 | Added mass, shells, beams, load combinations | | ✓ |
 | Large models over 200,000 elements | | ✓ |
 
@@ -71,7 +71,7 @@ To change the analysis type or use any of the following without AI, click **Anal
 
 - **Parts**: the analysis may reference several parts (for example two parts joined with FEM's "Tie"); for each part choose a library material and a material model: linear elastic, perfectly plastic (yield strength from the library), or an elastoplastic curve (true stress:plastic strain points, with a source).
 - **Load cases and combinations**: create named load cases and assign each load to one; write combinations as "case=factor", with a source for the factors (standard and clause, or "user specified") — the program does not choose factors for you. Combinations are a Pro feature.
-- **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, transient. Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
+- **Steps**: static (optionally large deformation, or for one combination), modal, buckling, harmonic, random vibration, response spectrum, transient (mode superposition or full method, see "Dynamic step types" below). Write parameters as "name=value" separated by semicolons, e.g. for harmonic "Min frequency Hz=10; Max frequency Hz=2000; Damping ratio=0.02". Damping ratio, frequency range and times have no defaults; you fill them in.
 - **Connections** (F4): spring, bushing, bearing, joint (fixed, revolute, cylindrical, translational, spherical). Click "Add connection" and choose the type; in the 3D view select one or more faces on one part and click "Selected faces → side A"; take side B the same way, or click "Side B to ground". Write parameters as "name=value", e.g. for a spring "direction=0, 0, 1; Stiffness N/mm=1000", for a bearing "Axis direction=1, 0, 0; Radial stiffness N/mm=50000; Axial fixed=yes". Stiffnesses have no defaults; a bearing without a radial stiffness is treated as ideally rigid (the report says so). A connection ties the overall motion of the two face groups without stiffening the faces; locked directions use a very large (penalty) stiffness, and the "Connection elements" check reports the residual relative motion.
 - The panel says what is wrong (for example, an elastoplastic material cannot be used for a harmonic step) and leaves the analysis unchanged.
 
@@ -149,6 +149,41 @@ The result object's "Temperatures" property gives each part's temperature range 
 - The surface and size factors come from tables for the surface finish and the size of the critical section. They are yours to set: the panel will not apply without them.
 
 After the run, the Analysis node gets a "Fatigue life (lg cycles)" contour pipeline, and the static result object gets a "Fatigue" property with the worst point's life, the required cycles, and pass or fail. Notch support (the FKM relative stress gradient correction) is not applied in this version, so results are on the safe side; the report says so.
+
+**Dynamic step types** (F13): choose the type in the step table and write parameters as "name=value".
+
+- **Prestressed modal**: write "Prestress=yes" for a modal step. A static solution under the loads comes first, then the natural frequencies in that loaded state.
+  - For rotating parts add a centrifugal load; centrifugal stiffening and spin softening are included. Gyroscopic effects are not, so the result is not a rotor critical speed.
+  - Assemblies with contact and bolts work too; contact is frozen in its state at the end of the static step. A contact pair that did not close gives **unknown**.
+  - When the load exceeds the buckling load no frequency is given; the program says the structure is already unstable.
+- **Response spectrum**: the maximum response under an earthquake or shock spectrum, e.g. "Spectrum table Hz:m/s²=1:5, 10:20, 33:8, 100:8; Damping ratio=0.05; direction=1, 0, 0 / 0, 0, 1 * 0.65".
+  - Give one to three mutually perpendicular directions separated by "/", each with an optional "* factor".
+  - Modes are combined by complete quadratic combination (CQC) by default; "Mode combination=SRSS" uses the square root of the sum of squares and warns about closely spaced modes.
+  - Higher modes that were not extracted are added at the zero-period acceleration. If the last two points of the spectrum are not flat, give "Zero-period acceleration m/s²=…", otherwise the result is **unknown**.
+  - If the first natural frequency is below the start of your spectrum, the step is refused; nothing is extrapolated.
+- **Random vibration**: "direction=0, 0, 1; PSD table Hz:(m/s²)²/Hz=5:1, 2000:1; Damping ratio=0.02" gives RMS and three-sigma displacement and stress.
+- **Transient (mode superposition)**: fast, linear models only.
+- **Transient (full method)**: allows contact, plasticity and large deformation, e.g. "End time s=0.02; Output interval s=0.0002; Shortest period s=0.002; Amplitude time:factor=0:1, 1:1; Rayleigh damping ratio,f1,f2=0.02, 50, 500".
+  - "Shortest period" is the shortest vibration period you care about; the maximum increment is 1/20 of it. You can also give "Maximum increment s=…" directly.
+  - The run is repeated with half the increment; if the peaks differ by more than 5 % the result is **unknown**. "Increment check=no" skips this, but the verdict is then **unknown**.
+  - **It is slow**: about 2.5 s per increment for 14,000 nodes, so 200 increments plus the check take about 25 minutes. After the first few increments the program estimates the total and asks if it exceeds 5 minutes. You can stop midway and still see what was computed.
+  - It is not suited to high-speed impact or drop tests.
+
+Then click **Result curves**: spectral acceleration per mode for a response spectrum; maximum displacement, maximum stress and the force of each contact pair against time for the full method. Values and checks are in the report.
+
+![Full transient: maximum displacement and stress against time](img/en-direct-curves.png)
+
+**Stress linearization** (F13, pressure vessels): splits the stress through the wall into membrane, bending and peak. Static steps and solids only.
+
+1. In the "Stress linearization" table click **Add linearization**.
+2. Click a point on the wall directly in the 3D view (selecting in the model tree carries no position), then click **Use picked point → linearization**. The program finds the opposite face through the wall.
+3. Choose the stress category and enter the allowable stress S. Both are yours to decide under the code you use; without them only values are given and the verdict is **unknown**.
+
+![Stress linearization: a point picked on the wall](img/en-linearize-panel.png)
+
+After solving, the static result object has a "Linearized" property and the report has the same table; **Result curves** plots the stress through the wall with the linearized line. The verdict is **unknown** when there are fewer than three element layers through the wall, or when a line end is within two element sizes of a constrained face or a sharp internal corner. The rule is the common one in design by analysis; it was not checked against the text of a standard, so verify it against your code.
+
+![Stress linearization: hoop stress through the wall](img/en-linearize-curves.png)
 
 # Way 2: draft from one sentence (Pro)
 

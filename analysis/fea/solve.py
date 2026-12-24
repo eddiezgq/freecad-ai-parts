@@ -26,6 +26,7 @@ from analysis.common import materials
 from analysis.common.solvers import ccx_version
 from analysis.fea import bolts as BT
 from analysis.fea import contact_diag as CD
+from analysis.fea import direct as DT
 from analysis.fea import links as LK
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
@@ -101,9 +102,11 @@ class SlowIterative(Exception):
     """迭代法超过预算（试算外推的 3 倍）还没算完：多半是方程病态、迭代收敛很慢"""
 
 
-def _ccx(ccx, tmp, limit, budget=None, hard=None):
+def _ccx(ccx, tmp, limit, budget=None, hard=None, watch=None):
     """跑 CalculiX：limit 秒（0 或 None = 不限）；边算边看“停止”、报已用时间。输出写到 tmp/ccx.out（迭代法每步一行，
-    用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）"""
+    用管道会塞满）。返回 CompletedProcess（stdout 是合并的输出，stderr 为空）。
+    watch(已用秒数)：完全法瞬态每秒调一次，返回 False 就停；这时、以及点了“停止”时不抛错，返回的 stopped 为真，已写出的时刻照样能读"""
+    stopped = False
     out_path = os.path.join(tmp, "ccx.out")
     t0 = time.monotonic()
     last = t0
@@ -118,7 +121,13 @@ def _ccx(ccx, tmp, limit, budget=None, hard=None):
                 pass
             peak = max(peak, _peak_mb(p) or 0.0)
             now = time.monotonic()
-            if CANCEL.is_set():
+            if watch and (CANCEL.is_set() or (now - last >= 1.0 and not watch(now - t0))):
+                p.kill()
+                rc = p.wait()
+                CANCEL.clear()
+                stopped = True
+                break
+            if CANCEL.is_set() and not watch:
                 p.kill()
                 p.wait()
                 raise Cancelled("已停止，没有留下结果")
@@ -142,6 +151,7 @@ def _ccx(ccx, tmp, limit, budget=None, hard=None):
     r = subprocess.CompletedProcess([ccx, "-i", "job"], rc, stdout=text, stderr="")
     r.seconds = time.monotonic() - t0          # 求解耗时与内存峰值（试算外推用，细则-F3 第二节第 3 条）
     r.peak_mb = peak or None
+    r.stopped = stopped
     return r
 
 
@@ -1371,6 +1381,7 @@ def _prep_body(gmsh, body, setup, tmp):
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t, "temps": temps, "temps_src": temps_src,
             "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
+            "mass_t": float(sum(f[0] for f in body_nodal(gmsh, rho, accel=np.array([1.0, 0, 0])).values())) if setup.get("mass_total") else None,
             "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
             "sweep": sweep_info}
 
@@ -1485,7 +1496,7 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0, superpose=False):
+                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None):
     """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
     superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
     结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
@@ -1635,7 +1646,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                     w.write("*EXPANSION, ZERO=20\n" + "".join(f"{v:.9g},{t:.9g}\n" for t, v in ea))
                 else:
                     w.write("*EXPANSION, ZERO=20\n{:.9g}\n".format(m["thermal_expansion_per_k"]))
+            if dynamic and dynamic.get("rayleigh"):
+                w.write("*DAMPING, ALPHA={:.9g}, BETA={:.9g}\n".format(*dynamic["rayleigh"]))
             w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}\n")
+        if dynamic:                                                # 完全法瞬态（细则-F13 决定 4）
+            w.write(DT.amplitude_card(dynamic["amplitude"]) + DT.time_points_card(dynamic["times"]))
         if thermal:
             w.write(f"*INITIAL CONDITIONS, TYPE=TEMPERATURE\nNALL,{tref:.9g}\n")
         plastic = any(B.get("plastic") for B in Bs)
@@ -1643,7 +1658,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         if buckle:
             head = f"*STEP\n*BUCKLE, SOLVER={solver or SOLVER}\n{int(buckle)}\n"
         elif prestress:                                            # 预应力模态：先大变形静力（应力刚度要 NLGEOM 才进入下一步）
-            head = f"*STEP, NLGEOM, INC=100\n*STATIC, SOLVER={solver or SOLVER}\n0.25,1\n"
+            head = f"*STEP, NLGEOM, INC=300\n*STATIC, SOLVER={solver or SOLVER}\n{0.1 if contact else 0.25},1\n"
         elif plastic or nlgeom:                                    # 非线性：小增量起步，增量不超过 5 %（载荷—位移历程看得清）
             head = "*STEP{}, INC=2000\n*STATIC, SOLVER={}\n0.02,1,1e-5,0.05\n".format(", NLGEOM" if nlgeom else "", solver or SOLVER)
         elif contact:
@@ -1682,7 +1697,19 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             for k, (_, vals) in enumerate(dsp, 1):                 # 强制位移在这里都是 0（非零的已拒算）
                 w.writelines(f"DSP{k},{dof},{dof},{v:.9g}\n" for dof, v in sorted(vals.items()))
             w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
+            for a in accel_dirs:                                   # 响应谱补缺失质量（细则-F13 决定 2）：同一套网格上，各方向 1 m/s² 的惯性静力
+                d = np.asarray(a, float) / np.linalg.norm(a)
+                w.write(f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n*DLOAD, OP=NEW\n" + "EALL,GRAV,{:.9g},{:.12g},{:.12g},{:.12g}\n".format(1000.0, *d))
+                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())]
+                if ms:                                             # 附加质量（MASS 单元不受 GRAV）
+                    w.write("*CLOAD, OP=NEW\n" + "".join(f"{n},{i + 1},{1000.0 * m * d[i]:.9g}\n" for n, m in ms for i in range(3) if d[i]))
+                w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
             return
+        pre_out = out
+        if dynamic:
+            pre_out = out.replace("*EL FILE\nS", "*EL FILE\nENER,S", 1)   # CalculiX：能量输出要从第一步就写，否则下一步 *DYNAMIC 拒算
+            if not (contact or plastic or nlgeom):
+                head = f"*STEP, INC=100\n*STATIC, SOLVER={solver or SOLVER}\n0.5,1\n"     # 预紧按迭代算，调节节点的位移才带得进下一步
         if bolts or lbolts:                                        # 第一步：只加预紧
             w.write(head)
             bcs()
@@ -1690,7 +1717,17 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                 w.writelines(f"DSP{k},{dof},{dof},0\n" for dof in sorted(vals) if lbolts)
             w.write("*CLOAD\n" + "".join("{},1,{:.9g}\n".format(bl["ref"], -bl["force"]) for bl in bolts)
                     + "".join("{},1,{:.9g}\n".format(L["adj"], -L["bolt"]["preload_n"]) for L in lbolts))
-            w.write(out + "*END STEP\n")
+            w.write(pre_out + "*END STEP\n")
+        amp = ""
+        if dynamic:
+            amp = ", AMPLITUDE=TAMP"
+            pressed = bool(bolts or lbolts) or any((c.get("initial") or {}).get("max_penetration_mm", 0) > 1e-6 for c in conns)
+            # 起步时就压着的（先拧紧，或几何上压进去的过盈）第一步取上限的千分之一（之后每步自动放大约 10 %）：CalculiX 起步时的初始加速度没算进接触力，第一步多大、就踢多大一脚——
+            # 压紧的两块静止不动，第一步 1e-5 s 时接触力假波动 30 %，1e-8 s 时 0.2 %（细则-F13 PR ④ 实测）
+            head = "*STEP{}, INC=10000000\n*DYNAMIC, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
+                ", NLGEOM" if nlgeom else "", solver or SOLVER, dynamic["dt_max"] * (1e-3 if pressed else 1.0), dynamic["t_end"], dynamic["dt_max"] * 1e-7, dynamic["dt_max"])
+            out = out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n").replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") \
+                .replace("*CONTACT FILE\n", "*CONTACT FILE, TIME POINTS=TPTS\n")
         w.write(head)
         bcs()
         for k, (_, vals) in enumerate(dsp, 1):
@@ -1706,14 +1743,14 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             for n, f in B["forces"].items():
                 forces[n] = forces.get(n, 0) + f
         if forces or bolts or lbolts:
-            w.write("*CLOAD{}\n".format(", OP=NEW" if bolts or lbolts else ""))
+            w.write("*CLOAD{}{}\n".format(", OP=NEW" if bolts or lbolts else "", amp if forces else ""))
             for n, f in forces.items():
                 for d in range(3):
                     if abs(f[d]) > 0:
                         w.write(f"{int(n)},{d + 1},{f[d]:.9g}\n")
         dl = [x.format(elset=f"B{k}") for k, B in enumerate(Bs, 1) for x in B["dload"]]
         if dl:
-            w.write("*DLOAD\n" + "".join(x + "\n" for x in dl))
+            w.write(f"*DLOAD{amp}\n" + "".join(x + "\n" for x in dl))
         if thermal:                                                # 各实体自己的温度（均匀温升或插值出的节点温度）
             w.write("*TEMPERATURE\n" + "".join(f"{n},{v:.9g}\n" for n, v in sorted(node_t.items())))
         w.write(out + "*END STEP\n")
@@ -1767,8 +1804,8 @@ def _read_blocks(path, upto=None):
     return blocks
 
 
-def _first_step_blocks(path):
-    """.frd 里第 1 个分析步的各结果块（同 _read_blocks，只读第 1 步）"""
+def _first_step_blocks(path, only=1):
+    """.frd 里第 1 个（或指定的第 only 个）分析步的各结果块（同 _read_blocks，只读这一步）"""
     blocks, cur, step = {}, None, 0
     with open(path, errors="replace") as f:
         for line in f:
@@ -1776,7 +1813,7 @@ def _first_step_blocks(path):
                 v = line.split()
                 step = int(v[3]) if len(v) >= 4 else step
             elif line.startswith(" -4"):
-                cur = blocks.setdefault(line.split()[1], {}) if step == 1 else None
+                cur = blocks.setdefault(line.split()[1], {}) if step == only else None
             elif line.startswith(" -3"):
                 cur = None
             elif cur is not None and line.startswith(" -1"):
@@ -1913,13 +1950,79 @@ def _read_participation(path):
     return gam, eff, total
 
 
+def _direct_result(ccx, tmp, setup, Bs, conns, step, n_nodes, n_el, t0):
+    """完全法瞬态：求解（边算边估总时间）、读结果。中途停下时给已算出的时间段"""
+    from analysis.fea import scale
+
+    dyn, sta, asked = setup["dynamic"], os.path.join(tmp, "job.sta"), [False]
+
+    def watch(elapsed):
+        done = DT.step_times(sta, step)
+        if asked[0] or elapsed < 10 or len(done) < 5:
+            return True
+        asked[0] = True                                            # 按开头几个增量估一次；repeat = 后面步长核查还要的倍数
+        est = elapsed * dyn["t_end"] / max(done.values()) * float(dyn.get("repeat") or 1)
+        try:
+            scale.confirm({"seconds": est, "nodes": n_nodes}, "完全法瞬态", DT.ASK_SECONDS)
+        except scale.Declined:
+            return False
+        return True
+    r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), watch=watch)
+    frd = os.path.join(tmp, "job.frd")
+    if not r.stopped and (r.returncode < 0 or _crashed(r)):
+        raise TooBig(f"计算被系统中止（退出码 {r.returncode}，多半是内存不够）：请把网格尺寸调大")
+    failed = not r.stopped and (r.returncode != 0 or "*ERROR" in r.stdout)
+    if not os.path.exists(frd):
+        raise RuntimeError("求解失败：" + ("；".join([x for x in r.stdout.splitlines() if "ERROR" in x][-3:]) or r.stdout[-400:]))
+    P = {}
+    for B in Bs:
+        P.update(B["P"])
+    ids = np.array(sorted(P), np.int64)
+    surf = np.concatenate([B["surf"] for B in Bs])[:, :3]
+    used = np.unique(surf)
+    pairs = [(c.get("id") or f"接触{k}", {int(n): float(a) for n, a in nodal_areas(np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]]), P).items()})
+             for k, c in enumerate(conns, 1) if c["type"] == "contact"]
+    res = DT.read(tmp, step, ids, np.array([P[int(n)] for n in ids]), used, pairs, setup.get("probes") or [])
+    if len(res["times_s"]) < 2:
+        if r.stopped:
+            raise Cancelled("已停止，还没有算出一个输出时刻")
+        raise RuntimeError("求解失败：完全法瞬态一个输出时刻都没有算出来。" + "；".join([x.strip() for x in r.stdout.splitlines() if "ERROR" in x][-3:]))
+    pk = res.pop("_surface_at_peak")
+    res.update({"nodes": n_nodes, "elements": n_el, "mesh_size_mm": round(min(B["h"] for B in Bs), 3), "seconds": round(time.time() - t0, 1),
+                "completed": not (failed or r.stopped), "stopped": bool(r.stopped), "mesh_quality": _merge_quality([B["qual"] for B in Bs])})
+    surface = {"positions": np.round(np.array([P[int(n)] for n in used]), 4), "triangles": np.searchsorted(used, surf).astype(np.int32),
+               "u": np.round(pk["u"], 9), "vm": np.round(pk["vm"], 6)}
+    return res, surface, None
+
+
+def _frozen_contact(Bs, conns, cont):
+    """预应力模态：静力结束时每个接触对的法向合力、最大压力、贴合的从面节点数"""
+    P, out = {}, []
+    for B in Bs:
+        P.update(B["P"])
+    for k, c in enumerate(conns, 1):
+        if c["type"] != "contact":
+            continue
+        ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
+        pa = {int(n): float(cont[n][3]) for n in np.unique(ta.ravel()) if n in cont and len(cont[n]) > 3}
+        fn = sum(pa.get(int(n), 0.0) * a for n, a in nodal_areas(ta, P).items())
+        out.append({"id": c.get("id") or f"接触{k}", "normal_force_n": round(float(fn), 4),
+                    "max_pressure_mpa": round(max(pa.values()), 4) if pa else 0.0,
+                    "nodes_in_contact": sum(1 for v in pa.values() if v > 1e-9)})
+    return out
+
+
 def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=False):
     """模态结果（质量归一化的振型，CalculiX 缺省如此）：频率、振型、振型应力、参与系数、有效质量，加上载荷向量和表面，
     供 analysis/fea/dynamics.py 做模态叠加"""
-    from analysis.fea.modal import RIGID_HZ, read_freqs
+    from analysis.fea.modal import RIGID_HZ, read_eigen
 
     dat, frd = os.path.join(tmp, "job.dat"), os.path.join(tmp, "job.frd")
-    freqs = [hz for _k, hz in read_freqs(dat)]
+    eig = read_eigen(dat)
+    freqs = [hz for _k, hz, _im in eig]
+    if prestress and any(hz < RIGID_HZ and abs(im) >= RIGID_HZ for _k, hz, im in eig):
+        raise RuntimeError("预应力模态没有结果：在这组载荷下结构已经失稳（特征值为负，载荷超过了屈曲载荷），固有频率没有意义。"
+                           "请减小载荷，或先做线性屈曲看还有多少裕量")
     blocks = _read_mode_blocks(frd)
     gam, eff, total = _read_participation(dat)
     keep = [i for i, hz in enumerate(freqs) if hz >= RIGID_HZ and i < len(blocks)]
@@ -1956,6 +2059,7 @@ def _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=False):
             "seconds": round(time.time() - t0, 1), "mesh_quality": _merge_quality([B["qual"] for B in Bs]),
             "prestress": prestress, "rigid_modes": sum(1 for hz in freqs if hz < RIGID_HZ),
             "freqs_hz": np.array([freqs[i] for i in keep]), "node_ids": ids, "xyz": np.array([P[int(n)] for n in ids]),
+            "imag_hz": np.array([eig[i][2] for i in keep]),
             "phi": phi, "sig": sig, "load": F, "rigid_phi": rphi, "rigid_freqs_hz": [float(freqs[i]) for i in rigid],
             "gamma": np.array([gam[i] for i in keep]) if len(gam) >= len(freqs) else None,
             "eff_mass": np.array([eff[i] for i in keep]) if len(eff) >= len(freqs) else None,
@@ -2090,7 +2194,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     pressed = any(c["type"] == "contact" for c in conns_in)        # 过盈配合：初始穿透本身就是载荷
     frequency = int(setup.get("frequency") or 0)
     prestress = bool(setup.get("prestress")) and bool(frequency)
-    preloaded = any(lk.get("preload_n") for lk in links_in)
+    preloaded = any(lk.get("preload_n") or lk["type"] == "bolt" for lk in links_in)      # 螺栓连接总有预紧（只写拧紧力矩也算）
     if not any(l["type"] not in (*SUPPORTS, "mass") for l in allloads) and not moved and not bolts_in and not pressed and not preloaded \
             and (not frequency or prestress):
         raise ValueError("还没有加载荷")
@@ -2146,7 +2250,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 # 罚刚度（N/mm³）：PENALTY_FACTOR·E/h，缺省 10·E/h——穿透量约为接触压力的 h/(10E)，与单元变形相比可忽略、又不至于让迭代难收敛
                 c["penalty"] = PENALTY_FACTOR * emax / hmin * float(setup.get("contact_penalty_scale") or 1.0)
                 c["mu"] = float(c.get("mu") or 0)
-                c["stick_slope"] = c["penalty"] / 10
+                # 粘着刚度取罚刚度的 1/10；完全法瞬态取 1/100：取 1/10 时，螺栓压紧、带摩擦的接头在瞬态里方程组会变奇异（细则-F13 PR ④ 实测）
+                c["stick_slope"] = c["penalty"] / (100 if setup.get("dynamic") else 10)
             conns.append(c)
         contact = any(c["type"] == "contact" for c in conns)
         stab = _contact_prep(Bs, conns, bolts, pressed_expected=bool(setup.get("interference_expected")),
@@ -2158,26 +2263,34 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         plastic = any(B.get("plastic") for B in Bs)
         if buckle and (contact or bolts or plastic):
             raise ValueError("线性屈曲不能带接触、螺栓预紧或弹塑性材料（线性屈曲以线弹性、固定的连接为前提）")
-        nonlin = (plastic or nlgeom) and not buckle
+        dynamic = setup.get("dynamic")
+        nonlin = (plastic or nlgeom) and not buckle and not dynamic
         sup_sets = []
         if nonlin:
             for i, (l, nodes, _d) in enumerate(sup_dofs_all := [c for B in Bs for c in B["sup_dofs"]], 1):
                 if l["type"] != "elastic_support" and nodes:
                     sup_sets.append((f"SUP{i}", nodes))
-        if frequency and (contact or bolts or plastic or nlgeom or buckle):
-            raise ValueError("模态与动力学只用于线性模型：不能带接触、螺栓预紧、弹塑性、大变形")
+        clamped = contact or bolts or any(L.get("adj") for L in links)
+        if frequency and (plastic or nlgeom or buckle or (clamped and not prestress)):
+            raise ValueError("模态与动力学只用于线性模型：不能带弹塑性、大变形；带接触、螺栓预紧时要勾“预应力”")
         if frequency and (any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
-        linear_static = not (frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
+        if dynamic:
+            if frequency or buckle or any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values()):
+                raise ValueError("完全法瞬态不能带温度载荷或非零的强制位移")
+            if n_nodes * len(dynamic["times"]) > DT.MAX_NODE_OUTPUTS:
+                raise TooBig(f"{n_nodes} 个节点 × {len(dynamic['times'])} 个输出时刻，结果文件太大：请把输出间隔调大，"
+                             f"最多 {int(DT.MAX_NODE_OUTPUTS / n_nodes)} 个输出时刻")
+        linear_static = not (dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
             return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
         solver, solver_note = pick_solver(n_nodes, linear_static)
         if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
-        superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle)
+        superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
-                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose)
+                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic)
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
@@ -2186,6 +2299,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if solver.startswith("ITERATIVE"):
             budget = float(os.environ.get("FAP_ITER_BUDGET_S") or 0) or setup.get("iter_budget_s")
         slow = None
+        if dynamic:
+            return _direct_result(ccx, tmp, setup, Bs, conns, 2 if (bolts or any(L.get("adj") for L in links)) else 1, n_nodes, n_el, t0)
         try:
             r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"))
         except SlowIterative as e:
@@ -2230,7 +2345,22 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 if os.path.exists(os.path.join(tmp, name)):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
-            return _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            if setup.get("mass_total"):                                # 总质量（t）：含支承面上的质量（CalculiX 报的“总有效质量”不含）
+                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs)
+            if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
+                ids = res[0]["node_ids"]
+                res[0]["accel_static"] = []
+                for j in range(len(setup["accel_dirs"])):
+                    bk = _first_step_blocks(frd, only=j + 2)
+                    if not bk.get("DISP") or not bk.get("STRESS"):
+                        raise RuntimeError("求解失败：没有读到惯性静力的结果（响应谱补缺失质量用）")
+                    res[0]["accel_static"].append({"u": np.array([bk["DISP"].get(int(n), [0, 0, 0])[:3] for n in ids]),
+                                                   "s": np.array([bk["STRESS"].get(int(n), [0] * 6)[:6] for n in ids])})
+            if prestress and contact:                                  # 接触按静力结束时的状态冻结：写明每对贴没贴上（细则-F13 决定 1）
+                n_static = 2 if (bolts or any(L.get("adj") for L in links)) else 1
+                res[0]["frozen_contact"] = _frozen_contact(Bs, conns, _read_blocks(frd, upto=(n_static, 10 ** 9)).get("CONTACT") or {})
+            return res
         if buckle:
             factors = _read_buckling(dat)
             if not factors:
@@ -2407,8 +2537,18 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     if body_f:
         stats["body_force_n"] = [round(float(x), 6) for x in sum(body_f.values(), np.zeros(3))]
     prs = setup.get("probes") or []
-    stats["probes"] = _probes([p for p in prs if not p.get("section")], P, disp, stress) + \
+    stats["probes"] = _probes([p for p in prs if p.get("point_mm") is not None], P, disp, stress) + \
         _section_probes([p for p in prs if p.get("section")], Bs, forc, P)
+    lin = [p for p in prs if p.get("linearize")]
+    if lin:                                                # 应力线性化（细则-F13 决定 5）：线画不出来的只标这一条，不拦整个结果
+        from analysis.fea import linearize as LN
+        stats["linearized"] = []
+        for p in lin:
+            try:
+                sp = p["linearize"]
+                stats["linearized"].append({"id": p["id"], **LN.run(sp, Bs[sp["body"]], stress, constrained, sp.get("axis"))})
+            except LN.PathError as e:
+                stats["linearized"].append({"id": p["id"], "error": str(e), "assessment": {"verdict": "unknown", "text": str(e)}})
     stats["support_reactions"] = _support_reactions(sup_dofs, forc, ext, spring_r, P, link_f)
     secs = []
     for B in Bs:                                        # ADR-0249 F2-8：平面固定支承截面上的薄膜 + 弯曲（约束面附近的评定量）

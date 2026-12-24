@@ -45,6 +45,7 @@ ROWS_F4 = ("6.2", "6.4")          # 细则-F4 第三节“界面”（接触对�
 ROWS_F11 = ("5.3", "5.4", "4.2", "7.11")   # 细则-F11 第三节“界面”（螺栓 + 截面探针、温度、按温度的材料、疲劳）：只在点名时跑；
 #                                   5.3 用接触判松脱，同样要 ccx_from=msys2
 ROWS_F12 = ("1.1", "1.2", "1.3")   # 细则-F12 第三节“界面”（几何准备页：拆装配与候选连接、缝隙 / 小特征 / 窄条面、抽中面与对称切割）：只在点名时跑
+ROWS_F13 = ("7.3", "7.6", "7.7", "9.2")                 # 细则-F13：动力学补齐、应力线性化
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -323,10 +324,12 @@ def tie(doc, an, ref_a, ref_b):
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
-                probes=None):
+                probes=None, lines=None, curves: dict | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
-    "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]"""
+    "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
+    细则-F13：lines = [{"id", "side": (零件, 面, (x, y, z)), "category", "allowable"}]（在三维视图里点壁面上的一点）、
+    curves = {零件名: (曲线点文字, 出处)}（材料模型选“弹塑性曲线”）"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -399,10 +402,33 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         for sub in pr["side"][1]:
             FreeCADGui.Selection.addSelection(pr["side"][0], sub)
         p._pick_probe()
+    for ln in lines or []:                            # 细则-F13（9.2）：点壁面上的一点 → 取选中的点
+        p._add_line({"id": ln["id"], "category": ln.get("category", "")})
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(an.Document.Name, ln["side"][0].Name, ln["side"][1], *ln["side"][2])
+        p._pick_line()
+        p.lines.item(p.lines.rowCount() - 1, 3).setText(ln.get("allowable", ""))
+    for r in range(p.parts.rowCount()):               # 弹塑性曲线：点与出处两栏
+        name = p.parts.item(r, 0).data(256)
+        if curves and name in curves:
+            m = p.parts.cellWidget(r, 2)
+            m.setCurrentIndex(m.findData("curve"))
+            p.parts.item(r, 3).setText(curves[name][0])
+            p.parts.item(r, 4).setText(curves[name][1])
     if fatigue:                                       # 细则-F11：疲劳一行
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
+    show = p.lines if lines else p.steps if any(x.split("|")[0] in ("random", "response_spectrum", "transient_direct") for x in steps) else None
+    if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
+        from PySide import QtWidgets
+
+        w = p.form.parentWidget()
+        while w is not None and not isinstance(w, QtWidgets.QScrollArea):
+            w = w.parentWidget()
+        if w is not None:
+            w.ensureWidgetVisible(show, 0, 200)
+            show.resizeColumnsToContents()
     pump(0.5)
     png = shot("panel-" + an.Document.Name)
     ok = p.apply()
@@ -2092,11 +2118,164 @@ def row_1_3():
                       "细则写“对称模型对实体整件 ≤ 1 %”：界面里没有孔边加密，最大应力受网格噪声影响，按 3 % 判；位移、反力写回按 1 % 判"])
 
 
+# ------------------------------------------------------------------ 细则-F13：动力学补齐、应力线性化
+
+
+def _curves(an, name: str) -> str | None:
+    """点“结果曲线”，截图后关掉"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fea_panel
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemCurves")
+    pump(1.0)
+    if fea_panel.LAST_CURVES is None:
+        return None
+    png = shot(name, fea_panel.LAST_CURVES)
+    fea_panel.LAST_CURVES.close()
+    return png
+
+
+def _steps(out: dict) -> list:
+    return (out["result"] or {}).get("data", {}).get("steps") or [{}]
+
+
+def row_7_3():
+    """预应力模态：旋转叶片 300×10×10（45-QT），根部固定、绕过根部的 z 轴转，无量纲转速 3 → 挥舞、摆振一阶对 Wright 1982 的
+    4.7973 与 √(4.7973² − 9)（1.5 %）；说明里写明没有陀螺效应"""
+    m = material("45-QT")
+    length, b = 300.0, 10.0
+    w0 = math.sqrt(m["elastic_modulus_mpa"] * b * b / 12 / (m["density_kg_m3"] * 1e-12 * length ** 4))
+    doc = new_doc("r73")
+    bl = box(doc, "Blade", length, b, b)
+    an = analysis(doc)
+    fixed(doc, an, [(bl, plane_at(bl, 0, 0))])
+    centrif(doc, an, bl, 3 * w0 * 60 / (2 * math.pi), (0, b / 2, 0), (0, 0, 1))
+    pngs = [setup_panel(an, {"Blade": "45-QT"}, ["modal|阶数=4；预应力=是"], mesh_size=5)]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    _p, png = show_results(doc, field="Displacement Magnitude", name="r73-mode")
+    if png:
+        pngs.append(png)
+    st = _steps(out)[0]
+    fr = [2 * math.pi * f["hz"] / w0 for f in st.get("freqs") or []] or [None, None]
+    notes = " ".join((st.get("trust") or {}).get("notes") or [])
+    checks = [check("挥舞一阶系数", fr[1], 4.7973, 0.015), check("摆振一阶系数", fr[0], math.sqrt(4.7973 ** 2 - 9), 0.015),
+              fact("写明没有陀螺效应", "陀螺" in notes, notes[:200]),
+              fact("可信度通过", (st.get("trust") or {}).get("verdict") == "pass", json.dumps(trust_of(out["result"]), ensure_ascii=False)[:200])]
+    return row("7.3", "预应力模态（旋转叶片）", checks, pngs)
+
+
+def row_7_6():
+    """响应谱与随机振动：悬臂 400×20×20（45-QT）。平谱 10 m/s²、阻尼比 0.05 → 端部位移对 1.5660·Sa/ω₁²（1 %）；
+    平的功率谱 1 (m/s²)²/Hz → 端部位移均方根对 Miles 公式 1.5660·√(G/(8ζω₁³))（3 %）；ω₁ 取本次一阶频率"""
+    doc = new_doc("r76")
+    bm = box(doc, "Beam", 400, 20, 20)
+    an = analysis(doc)
+    fixed(doc, an, [(bm, plane_at(bm, 0, 0))])
+    pngs = [setup_panel(an, {"Beam": "45-QT"}, [
+        "response_spectrum|谱表 频率 Hz:加速度 m/s²=1:10, 5000:10；阻尼比=0.05；方向=0, 0, 1；模态数=12",
+        "random|方向=0, 0, 1；功率谱表 频率 Hz:(m/s²)²/Hz=5:1, 2000:1；阻尼比=0.02；模态数=12"], mesh_size=10)]
+    out = run(an)
+    pngs += [out["box"]["png"], _curves(an, "r76-curves")]
+    sts = _steps(out)
+    rs, rv = sts[0], (sts + [{}])[1]
+    f1 = (rs.get("mode_freqs_hz") or [None])[0]
+    w1 = 2 * math.pi * f1 if f1 else 1.0
+    checks = [check("响应谱：端部位移", rs.get("u_max_mm"), 1.5660 * 1e4 / w1 ** 2, 0.01, "mm"),
+              check("随机振动：端部位移均方根", rv.get("u_rms_max_mm"), 1.5660 * math.sqrt(1e6 / (8 * 0.02 * w1 ** 3)), 0.03, "mm"),
+              fact("响应谱：模态够、谱的高频端走平", all(i["verdict"] == "pass" for i in (rs.get("trust") or {}).get("items") or [{"verdict": ""}]),
+                   json.dumps([(i["name"], i["verdict"]) for i in (rs.get("trust") or {}).get("items") or []], ensure_ascii=False))]
+    return row("7.6", "响应谱、随机振动（分析设置里选）", checks, [x for x in pngs if x])
+
+
+def row_7_7():
+    """完全法瞬态：拉杆 100×10×10（弹塑性曲线 355 MPa 起、模量 2100 MPa）绑一块 40×40×40 的重块，突加恒力 0.75 倍屈服力 →
+    最大位移对能量解 F·x = ∫R dx（2 %），弹性刚度取同一模型的静力；步长核查通过；有时间曲线"""
+    sy, hard, area = 355.0, 2100.0, 100.0
+
+    def build(name, newton):
+        doc = new_doc(name)
+        rod, blk = box(doc, "Rod", 100, 10, 10), box(doc, "Block", 40, 40, 40, at=(100, 0, 0))
+        an = analysis(doc)
+        displacement(doc, an, [(rod, plane_at(rod, 0, 0))], x=0)
+        for o in (rod, blk):                                # 一个约束只能作用在一个零件上
+            displacement(doc, an, [(o, plane_at(o, 1, 0))], y=0)
+            displacement(doc, an, [(o, plane_at(o, 2, 0))], z=0)
+        tie(doc, an, (rod, plane_at(rod, 0, 100)), (blk, plane_at(blk, 0, 100)))
+        force(doc, an, [(blk, plane_at(blk, 0, 140))], newton, (1, 0, 0))
+        return doc, an
+    fy = sy * area
+    push = 0.75 * fy
+    _d0, an0 = build("r77static", 0.1 * fy)
+    setup_panel(an0, {"Rod": "45-QT", "Block": "45-QT"}, ["static|"], mesh_size=10)
+    u0 = _steps(run(an0))[0].get("u_max_mm")
+    e = material("45-QT")["elastic_modulus_mpa"]
+    k = 0.1 * fy / u0 if u0 else None
+    ref = None
+    if k:                                                    # 屈服后：杆的切线刚度与重块、连接处的弹性柔度串联
+        soft = 1 / k - 100 / (e * area)
+        kt = 1 / (100 / (e * hard / (e + hard) * area) + soft)
+        xy = fy / k
+        b_, c_ = fy - push, k * xy * xy / 2 - push * xy
+        ref = xy + (-b_ + math.sqrt(b_ * b_ - 2 * kt * c_)) / kt
+    mass = material("45-QT")["density_kg_m3"] * 1e-12 * (40 ** 3 + 100 * area / 3)
+    period = 2 * math.pi / math.sqrt((k or 1) / mass)
+    _doc, an = build("r77", push)
+    png = setup_panel(an, {"Rod": "45-QT", "Block": "45-QT"},
+                      [f"transient_direct|结束时间 s={1.1 * period:.4g}；输出间隔 s={period / 50:.4g}；步长上限 s={period / 50:.4g}；幅值表 时间:系数=0:1, 1:1"],
+                      mesh_size=10, curves={"Rod": (f"{sy:g}:0, {sy + 0.1 * hard:g}:0.1", "验收题：双线性")})
+    out = run(an)
+    st = _steps(out)[0]
+    pngs = [png, out["box"]["png"], _curves(an, "r77-curves")]
+    items = {i["name"]: i["verdict"] for i in (st.get("trust") or {}).get("items") or []}
+    checks = [check("最大位移对能量解", st.get("u_max_mm"), ref or 0, 0.02, "mm"),
+              fact("步长减半核查通过", items.get("步长") == "pass", json.dumps(items, ensure_ascii=False)),
+              fact("有塑性应变", (st.get("peeq_max") or 0) > 0, str(st.get("peeq_max"))),
+              fact("时间曲线", pngs[-1] is not None and len(st.get("times_s") or []) > 50, str(len(st.get("times_s") or [])))]
+    return row("7.7", "完全法瞬态（弹塑性拉杆突加力）", checks, [x for x in pngs if x])
+
+
+def row_9_2():
+    """应力线性化：四分之一厚壁圆筒（内 20、外 30、长 12）内压 60 MPa，点内壁一点 → 环向薄膜 = p·a/(b − a)、弯曲对 Lamé 解积分
+    （2 %）；选“一次总体薄膜”、S = 300 → 通过；不填 S → 未知"""
+    a_in, b_out, lz, p_in = 20.0, 30.0, 12.0, 60.0
+    doc = new_doc("r92")
+    t, inner, _outer, _F = _quarter_tube(doc, a_in, b_out, lz)
+    an = analysis(doc)
+    displacement(doc, an, [(t, plane_at(t, 0, 0))], x=0)
+    displacement(doc, an, [(t, plane_at(t, 1, 0))], y=0)
+    displacement(doc, an, [(t, plane_at(t, 2, 0)), (t, plane_at(t, 2, lz))], z=0)
+    pressure(doc, an, [(t, inner)], p_in)
+    q = a_in / math.sqrt(2)
+    at = (t, inner, (q, q, lz / 2))
+    pngs = [setup_panel(an, {"Tube": "45-QT"}, ["static|"], mesh_size=2.5,
+                        lines=[{"id": "scl1", "side": at, "category": "general", "allowable": "300"}, {"id": "scl2", "side": at, "category": "general"}])]
+    out = run(an)
+    pngs += [out["box"]["png"], _curves(an, "r92-curves")]
+    rows = {r["id"]: r for r in _steps(out)[0].get("linearized") or []}
+    r1, r2 = rows.get("scl1") or {}, rows.get("scl2") or {}
+    th = b_out - a_in
+    kk = p_in * a_in ** 2 / (b_out ** 2 - a_in ** 2)
+    n = 20000                                                # 中点积分
+    ben = sum(kk * (1 + b_out ** 2 / (a_in + (i + 0.5) * th / n) ** 2) * (th / 2 - (i + 0.5) * th / n) for i in range(n)) * th / n * 6 / th ** 2
+    ro = result_object(doc, "s1")
+    checks = [check("环向薄膜应力", (r1.get("membrane") or {}).get("hoop"), p_in * a_in / th, 0.02, "MPa"),
+              check("环向弯曲应力", (r1.get("bending_start") or {}).get("hoop"), ben, 0.02, "MPa"),
+              fact("选了分类、填了 S：通过", (r1.get("assessment") or {}).get("verdict") == "pass", json.dumps(r1.get("assessment"), ensure_ascii=False)[:200]),
+              fact("没填 S：未知", (r2.get("assessment") or {}).get("verdict") == "unknown", str((r2.get("assessment") or {}).get("text"))),
+              fact("结果对象上的线性化", ro is not None and "FapLinearized" in ro.PropertiesList, getattr(ro, "FapLinearized", "")[:200] if ro else "")]
+    return row("9.2", "应力线性化（点壁面上的一点）", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
          "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11,
-         "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3}
+         "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3,
+         "7.3": row_7_3, "7.6": row_7_6, "7.7": row_7_7, "9.2": row_9_2}
 
 
 def _close_leftovers(mw) -> None:

@@ -23,8 +23,10 @@ def _mods():
 
     return B, F
 
-STEP_TYPES = ("static", "modal", "buckling", "harmonic", "transient")
-STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "transient": "瞬态"}
+# 完全法瞬态在算例里也是 transient（method = direct）；界面上单列一种，参数不同（细则-F13 PR ⑥）
+STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient")
+STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱",
+              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）"}
 CASE_KINDS = ("dead", "operating", "accidental", "test", "other")
 CASE_NAMES = {"dead": "自重", "operating": "工作", "accidental": "偶然（急停、冲击）", "test": "试验", "other": "其他"}
 PLASTIC = ("elastic", "perfectly_plastic", "curve")
@@ -111,9 +113,31 @@ PARAMS = {
     "buckling": (("n_modes", "阶数", "int"),),
     "harmonic": (("f_min_hz", "最低频率 Hz", "float"), ("f_max_hz", "最高频率 Hz", "float"), ("damping_ratio", "阻尼比", "float"),
                  ("n_points", "点数", "int"), ("n_modes", "模态数", "int")),
+    "random": (("direction", "方向", "vec3"), ("asd", "功率谱表 频率 Hz:(m/s²)²/Hz", "pairs:frequency_hz,asd_m2_s4_per_hz"),
+               ("damping_ratio", "阻尼比", "float"), ("n_modes", "模态数", "int")),
+    "response_spectrum": (("spectrum", "谱表 频率 Hz:加速度 m/s²", "pairs:frequency_hz,accel_m_s2"), ("damping_ratio", "阻尼比", "float"),
+                          ("directions", "方向", "dirs"), ("mode_combination", "各阶合并", "cqc"), ("missing_mass", "补缺失质量", "yesno"),
+                          ("zpa_m_s2", "零周期加速度 m/s²", "float"), ("n_modes", "模态数", "int")),
+    "transient_direct": (("end_time_s", "结束时间 s", "float"), ("time_step_s", "输出间隔 s", "float"), ("max_increment_s", "步长上限 s", "float"),
+                         ("shortest_period_s", "最短周期 s", "period"), ("amplitude", "幅值表 时间:系数", "amp"),
+                         ("rayleigh", "瑞利阻尼 阻尼比,频率1,频率2", "rayleigh"), ("large_deformation", "大变形", "bool"),
+                         ("increment_check", "步长核查", "yesno")),
     "transient": (("end_time_s", "结束时间 s", "float"), ("time_step_s", "时间步长 s", "float"), ("damping_ratio", "阻尼比", "float"),
                   ("amplitude", "幅值表 时间:系数", "amp"), ("n_modes", "模态数", "int")),
 }
+PERIOD_PARTS = 20            # 完全法：步长上限 = 最短周期 / 20
+
+
+def step_kind(step: dict) -> str:
+    """分析步 → 界面上的类型"""
+    return "transient_direct" if step.get("type") == "transient" and step.get("method") == "direct" else step.get("type")
+
+
+def step_of(kind: str, params: dict) -> dict:
+    """界面上的类型与参数 → 分析步（不含编号）"""
+    return {"type": "transient", "method": "direct", **params} if kind == "transient_direct" else {"type": kind, **params}
+
+
 YES, NO = ("是", "yes", "true", "1"), ("否", "no", "false", "0", "")
 
 # 连接单元（细则-F4 PR ④）：类型下拉里关节按种类分开；参数照分析步的写法“名字=值；…”。刚度没有缺省值，由人填
@@ -209,7 +233,7 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
 
     en = i18n.lang() == "en"
     out = []
-    for key, label, kind in (table or PARAMS).get(kind_key or step.get("type"), ()):
+    for key, label, kind in (table or PARAMS).get(kind_key or step_kind(step), ()):
         if key not in step:
             continue
         v = step[key]
@@ -219,6 +243,17 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
             v = ", ".join(f"{p['time_s']:g}:{p['factor']:g}" for p in v)
         elif kind == "vec3":
             v = ", ".join(f"{float(x):g}" for x in v)
+        elif kind.startswith("pairs:"):
+            a, b = kind[6:].split(",")
+            v = ", ".join(f"{p[a]:g}:{p[b]:g}" for p in v)
+        elif kind == "dirs":
+            v = " / ".join(", ".join(f"{float(x):g}" for x in d["direction"]) + (f" * {d['scale']:g}" if d.get("scale", 1) != 1 else "") for d in v)
+        elif kind == "cqc":
+            v = v.upper()
+        elif kind == "yesno":
+            v = ("yes" if v else "no") if en else ("是" if v else "否")
+        elif kind == "rayleigh":
+            v = f"{v['damping_ratio']:g}, {v['f1_hz']:g}, {v['f2_hz']:g}"
         elif kind == "axial":
             v = ("yes" if v == "fixed" else "no") if en else ("是" if v == "fixed" else "否")
         elif isinstance(v, float):
@@ -250,6 +285,34 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                     raise ValueError
                 if val.lower() in YES:
                     out[key] = True
+            elif t == "yesno":                               # 缺省为“是”的开关：写了“否”要记下来
+                if not val or val.lower() not in YES + NO:
+                    raise ValueError
+                out[key] = val.lower() in YES
+            elif t.startswith("pairs:"):
+                a, b = t[6:].split(",")
+                out[key] = [{a: float(x.split(":")[0]), b: float(x.split(":")[1])} for x in val.replace("，", ",").split(",") if x.strip()]
+                if len(out[key]) < 2:
+                    raise ValueError
+            elif t == "dirs":
+                out[key] = []
+                for d in [x for x in val.replace("，", ",").split("/") if x.strip()]:
+                    vec, _s, scale = d.partition("*")
+                    v = [float(x) for x in vec.split(",") if x.strip()]
+                    if len(v) != 3:
+                        raise ValueError
+                    out[key].append({"direction": v, **({"scale": float(scale)} if scale.strip() else {})})
+            elif t == "cqc":
+                if val.lower() not in ("cqc", "srss"):
+                    raise ValueError
+                out[key] = val.lower()
+            elif t == "rayleigh":
+                z, f1, f2 = (float(x) for x in val.replace("，", ",").split(","))
+                out[key] = {"damping_ratio": z, "f1_hz": f1, "f2_hz": f2}
+            elif t == "period":                              # 人给关心的最短周期，步长上限取它的 1/20
+                if "max_increment_s" in out:
+                    raise SetupError("步长上限和最短周期只写一样")
+                out["max_increment_s"] = float(val) / PERIOD_PARTS
             elif t == "str":
                 if val:
                     out[key] = val
@@ -272,6 +335,8 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                     a, b = pair.split(":")
                     pts.append({"time_s": float(a), "factor": float(b)})
                 out[key] = pts
+        except SetupError:
+            raise
         except ValueError:
             raise SetupError(f"参数“{name}”的值“{val}”写得不对") from None
     return out
@@ -335,7 +400,7 @@ def current(analysis) -> dict:
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "temps": _temps_now(analysis),
-            "probes": _probes_now(analysis, rest),
+            "probes": _probes_now(analysis, rest), "lines": _lines_now(analysis, rest),
             "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
@@ -415,6 +480,49 @@ def _probes_now(analysis, rest: dict) -> list:
     for p in rows:
         name, fm = by_body[p["section"]["body"]]
         out.append({"id": p["id"], "side": {"part": name, "faces": [f"Face{fm[int(f)]}" for f in p["section"]["faces"]]}})
+    return out
+
+
+LINE_CATEGORIES = {"": "（不判，只给数值）", "general": "一次总体薄膜（Pm ≤ S，Pm + Pb ≤ 1.5S）", "local": "一次局部薄膜（PL、PL + Pb ≤ 1.5S）",
+                   "secondary": "含二次应力（P + Q ≤ 3S）"}
+
+
+def _lines_now(analysis, rest: dict) -> list:
+    """算例里“面 + 点”的应力线性化 → 面板行；写两个端点的不在面板里，原样保留"""
+    rows = [p for p in rest.get("probes") or [] if (p.get("linearize") or {}).get("face")]
+    if not rows:
+        return []
+    by_body = {bid: (name, fm) for name, (bid, fm) in _face_maps(analysis).items()}
+    out = []
+    for p in rows:
+        sp = p["linearize"]
+        name, fm = by_body[sp["body"]]
+        out.append({"id": p["id"], "side": {"part": name, "faces": [f"Face{fm[int(sp['face'])]}"]}, "point_mm": list(sp["point_mm"]),
+                    "category": sp.get("category") or "", "allowable_mpa": sp.get("allowable_mpa"),
+                    "extra": {k: sp[k] for k in ("axis", "bending") if k in sp}})
+    return out
+
+
+def _lines_to_study(analysis, rows: list[dict], probes: list) -> list:
+    """面板的线性化行 → 算例的 probes（接在别的探针后面）"""
+    maps = _face_maps(analysis)
+    out = [p for p in probes if not (p.get("linearize") or {}).get("face")]
+    for r in rows:
+        sd = r.get("side") or {}
+        if sd.get("part") not in maps:
+            raise SetupError(f"零件 {sd.get('part')} 不在这个分析里（先在“零件”表选材料、点应用）")
+        bid, fm = maps[sd["part"]]
+        rev = {v: k for k, v in fm.items()}
+        try:
+            f = rev[int(sd["faces"][0].removeprefix("Face"))]
+        except (KeyError, ValueError):
+            raise SetupError(f"探针引用了 {sd['part']} 上没有的面：{'、'.join(sd['faces'])}") from None
+        sp = {"body": bid, "face": f, "point_mm": [float(x) for x in r["point_mm"]], **(r.get("extra") or {})}
+        if r.get("category"):
+            sp["category"] = r["category"]
+        if r.get("allowable_mpa"):
+            sp["allowable_mpa"] = float(r["allowable_mpa"])
+        out.append({"id": r["id"], "linearize": sp})
     return out
 
 
@@ -552,7 +660,10 @@ def _check(cfg: dict) -> None:
             raise SetupError(f"第 {j} 个温度还没选零件（按面温度要选面）：在三维视图里选面，再点“取选中的面 → 温度”")
         if cases and t.get("case") not in cases:
             raise SetupError(f"有工况时每个温度也要指定工况（第 {j} 个）")
-    pids = [p.get("id") for p in cfg.get("probes") or []]
+    pids = [p.get("id") for p in (cfg.get("probes") or []) + (cfg.get("lines") or [])]
+    for p in cfg.get("lines") or []:
+        if len((p.get("side") or {}).get("faces") or []) != 1 or len(p.get("point_mm") or []) != 3:
+            raise SetupError(f"应力线性化 {p.get('id') or ''} 还没选点：在三维视图里点壁面上的一点，再点“取选中的点 → 线性化”")
     if len(set(pids)) != len(pids) or not all(pids):
         raise SetupError("截面探针的编号要唯一、不能空")
     for p in cfg.get("probes") or []:
@@ -692,6 +803,12 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 rest["reference_temperature_c"] = float(cfg["reference_temperature_c"])
         if "probes" in cfg:                                # 截面合力探针（细则-F11 PR ⑤，9.3）
             pr = _probes_to_study(analysis, cfg["probes"], rest)
+            if pr:
+                rest["probes"] = pr
+            else:
+                rest.pop("probes", None)
+        if "lines" in cfg:                                 # 应力线性化（细则-F13 PR ⑥，9.2）
+            pr = _lines_to_study(analysis, cfg["lines"], rest.get("probes") or [])
             if pr:
                 rest["probes"] = pr
             else:

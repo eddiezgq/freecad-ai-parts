@@ -17,13 +17,15 @@ def test_nine_rows_match_the_plan():
     plan = (ROOT / "docs/wenquest-fea/细则-F2.5.md").read_text(encoding="utf-8")
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
     assert tuple(table) == A.ROWS
-    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A + A.ROWS_F4 + A.ROWS_F5 + A.ROWS_F5B + A.ROWS_F11 + A.ROWS_F12
+    assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A + A.ROWS_F4 + A.ROWS_F5 + A.ROWS_F5B + A.ROWS_F11 + A.ROWS_F12 + A.ROWS_F13
     # F3 两行、F6a 一行、F4 两行、F5 一行、F5b 四行（细则-F5b 第三节）、F11 四行（细则-F11 第三节“界面”）
     f11 = (ROOT / "docs/wenquest-fea/细则-F11.md").read_text(encoding="utf-8").split("## 三、")[1].split("## 四、")[0]
     assert set(A.ROWS_F11) <= set(re.findall(r"^\| ([\d.]+) [^|]*\|", f11, flags=re.MULTILINE))
     f12 = (ROOT / "docs/wenquest-fea/细则-F12.md").read_text(encoding="utf-8").split("## 三、")[1].split("## 四、")[0]
     f12_ui = f12.split("**界面验收行**")[1]                   # F12 第三节的界面验收行（1.1、1.2、1.3）
     assert set(A.ROWS_F12) <= set(re.findall(r"^\| ([\d.]+) [^|]*\|", f12_ui, flags=re.MULTILINE))
+    f13 = (ROOT / "docs/wenquest-fea/细则-F13.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 四、")[0]
+    assert set(A.ROWS_F13) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f13, flags=re.MULTILINE))
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
 

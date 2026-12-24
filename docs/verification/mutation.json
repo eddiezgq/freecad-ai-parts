@@ -164,7 +164,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "E101": {
    "VM-01": "pass",
@@ -235,7 +245,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "E105": {
    "VM-01": "pass",
@@ -306,7 +326,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "fail"
+   "VM-69": "fail",
+   "VM-70": "fail",
+   "VM-71": "fail",
+   "VM-72": "pass",
+   "VM-73": "fail",
+   "VM-74": "pass",
+   "VM-75": "fail",
+   "VM-76": "fail",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "NU25": {
    "VM-01": "pass",
@@ -377,7 +407,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "RHO103": {
    "VM-01": "pass",
@@ -448,7 +488,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "fail",
+   "VM-72": "fail",
+   "VM-73": "pass",
+   "VM-74": "fail",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "fail",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "LOAD102": {
    "VM-01": "fail",
@@ -519,7 +569,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "fail",
+   "VM-77": "pass",
+   "VM-78": "fail",
+   "VM-79": "fail"
   },
   "VMSHEAR": {
    "VM-01": "pass",
@@ -590,7 +650,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "DATAE105": {
    "VM-01": "pass",
@@ -661,7 +731,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "fail",
+   "VM-71": "fail",
+   "VM-72": "pass",
+   "VM-73": "fail",
+   "VM-74": "pass",
+   "VM-75": "fail",
+   "VM-76": "fail",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   },
   "TRUSTTOL": {
    "VM-01": "pass",
@@ -732,7 +812,17 @@
    "VM-66": "pass",
    "VM-67": "pass",
    "VM-68": "pass",
-   "VM-69": "pass"
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass"
   }
  },
  "catches": {
@@ -943,6 +1033,43 @@
   "VM-68": [],
   "VM-69": [
    "E105"
+  ],
+  "VM-70": [
+   "E105",
+   "DATAE105"
+  ],
+  "VM-71": [
+   "E105",
+   "RHO103",
+   "DATAE105"
+  ],
+  "VM-72": [
+   "RHO103"
+  ],
+  "VM-73": [
+   "E105",
+   "DATAE105"
+  ],
+  "VM-74": [
+   "RHO103"
+  ],
+  "VM-75": [
+   "E105",
+   "DATAE105"
+  ],
+  "VM-76": [
+   "E105",
+   "LOAD102",
+   "DATAE105"
+  ],
+  "VM-77": [
+   "RHO103"
+  ],
+  "VM-78": [
+   "LOAD102"
+  ],
+  "VM-79": [
+   "LOAD102"
   ]
  },
  "killed": {
@@ -982,7 +1109,12 @@
    "VM-40",
    "VM-46",
    "VM-47",
-   "VM-69"
+   "VM-69",
+   "VM-70",
+   "VM-71",
+   "VM-73",
+   "VM-75",
+   "VM-76"
   ],
   "NU25": [
    "VM-03",
@@ -1003,7 +1135,11 @@
    "VM-34",
    "VM-35",
    "VM-39",
-   "VM-42"
+   "VM-42",
+   "VM-71",
+   "VM-72",
+   "VM-74",
+   "VM-77"
   ],
   "LOAD102": [
    "VM-01",
@@ -1034,7 +1170,10 @@
    "VM-48",
    "VM-55",
    "VM-58",
-   "VM-65"
+   "VM-65",
+   "VM-76",
+   "VM-78",
+   "VM-79"
   ],
   "VMSHEAR": [
    "VM-40",
@@ -1049,7 +1188,12 @@
    "VM-24",
    "VM-30",
    "VM-31",
-   "VM-33"
+   "VM-33",
+   "VM-70",
+   "VM-71",
+   "VM-73",
+   "VM-75",
+   "VM-76"
   ],
   "TRUSTTOL": [
    "VM-57"
