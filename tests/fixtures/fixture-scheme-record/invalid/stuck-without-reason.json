@@ -1,0 +1,46 @@
+{
+  "why": "没拼出来没写卡在哪",
+  "instance": {
+    "format": "fixture-scheme-record/1",
+    "id": "sample-stuck",
+    "source": {
+      "part": "示例块",
+      "geometry": "examples/x_geometry.json",
+      "result": "examples/x_auto.json",
+      "generated_from": "示例块",
+      "change": "放大 1.1 倍"
+    },
+    "part": {
+      "shape_class": "block",
+      "faces": 6,
+      "edges": 12,
+      "bbox_mm": [
+        100,
+        60,
+        40
+      ],
+      "small": false,
+      "fingerprint": {
+        "r0:s:plane": 6
+      }
+    },
+    "scheme": {
+      "mode": "3-2-1",
+      "datums": [
+        {
+          "id": "L1",
+          "face": 0
+        }
+      ],
+      "clamp_faces": [
+        1
+      ]
+    },
+    "result": {
+      "assembled": false
+    },
+    "rules": {
+      "fixture-families": 1
+    }
+  }
+}

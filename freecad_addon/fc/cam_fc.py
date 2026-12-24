@@ -735,7 +735,7 @@ def check_stock_model(stock_shape, part_shape) -> None:
 def _exact_extension_side():
     """FreeCAD 型腔扩展判断“往哪边扩”用点到零件的距离：边外 0.01 mm 处的点离零件 < 0.005 mm 就当在零件里，两边都“在里面”时不扩、也不报错。
     边外是陡着落下去的圆柱面时正好碰上（Ø10 轴上深 0.5 的平面：边外 0.01 mm 处离圆柱面只有 0.0044 mm），平面铣不出刀路。
-    FreeCAD 判不出来时用 1e-6 再判一次；判得出来的不变（ADR-0307）"""
+    FreeCAD 判不出来时用 1e-6 再判一次；判得出来的不变（ADR-0309）"""
     from Path.Op import FeatureExtension as FE
 
     old = FE.Extension._getDirectedNormal
