@@ -838,6 +838,14 @@
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "压板（clamp_strap）：鼻端窄条长，从鼻端端面量到收窄开始处；窄条偏在板的哪一侧每次装夹另定，不写在元件里（ADR-0260 S10）"
         },
+        "nose_land_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压板（clamp_strap）：鼻端底面碰零件的凸台沿压臂方向的长，压紧点在它中心；和 nose_land_width_mm 一起写，没有凸台的不写（ADR-0260 S14）"
+        },
+        "nose_land_width_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "压板（clamp_strap）：鼻端底面凸台的宽（ADR-0260 S14）"
+        },
         "push_face_width_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number",
           "description": "侧压器（side_clamp）：推压面宽（水平、垂直于推的方向），接触点横向要落在里面（ADR-0222 C2b）"
