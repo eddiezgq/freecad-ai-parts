@@ -1,0 +1,46 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "adaptive_with_hex_f14",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6"
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ],
+  "mesh": {
+   "element": "hex",
+   "adaptive": {}
+  }
+ }
+}

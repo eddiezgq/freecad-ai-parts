@@ -1,0 +1,58 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "isochronous_f14",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6",
+    "isochronous": {
+     "life_h": 10000,
+     "design_life_h": 8000,
+     "temperature_c": 23,
+     "points": [
+      {
+       "strain": 0.01,
+       "stress_mpa": 8
+      },
+      {
+       "strain": 0.02,
+       "stress_mpa": 14
+      }
+     ],
+     "source": "示例曲线，非真实材料"
+    }
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ]
+ }
+}

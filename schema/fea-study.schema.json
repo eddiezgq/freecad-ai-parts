@@ -284,12 +284,20 @@
             ],
             "default": "S6",
             "description": "壳单元（只用于 kind = shell）：S6 二次三角形（缺省）；S8R 二次四边形缩减积分（ADR-0267）"
+          },
+          "hyperelastic": {
+            "$ref": "#/$defs/hyperelastic"
+          },
+          "creep": {
+            "$ref": "#/$defs/creep_law"
+          },
+          "isochronous": {
+            "$ref": "#/$defs/isochronous"
           }
         },
         "required": [
           "id",
-          "step_path",
-          "material"
+          "step_path"
         ],
         "additionalProperties": false,
         "allOf": [
@@ -397,6 +405,96 @@
                 ]
               }
             }
+          },
+          {
+            "if": {
+              "required": [
+                "hyperelastic"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "material"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "plasticity"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "creep"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "isochronous"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "material"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "creep",
+                "plasticity"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "isochronous",
+                "plasticity"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "isochronous",
+                "creep"
+              ]
+            }
+          },
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "hyperelastic"
+                  ]
+                },
+                {
+                  "required": [
+                    "creep"
+                  ]
+                },
+                {
+                  "required": [
+                    "isochronous"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "solid"
+                }
+              }
+            }
           }
         ]
       }
@@ -498,6 +596,9 @@
           },
           {
             "$ref": "#/$defs/response_spectrum"
+          },
+          {
+            "$ref": "#/$defs/creep"
           }
         ]
       }
@@ -533,6 +634,27 @@
           ],
           "default": "C3D20R",
           "description": "六面体单元类型（只用于 element = hex）：C3D20R 二次缩减积分（缺省）；C3D8I 一次非协调"
+        },
+        "adaptive": {
+          "type": "object",
+          "description": "按误差自动加密（ADR-0308）：只用于静力、四面体、没有接触的模型。最大单元数、内存、时间的限制照旧",
+          "properties": {
+            "target_error_ratio": {
+              "type": "number",
+              "minimum": 0.005,
+              "maximum": 0.3,
+              "default": 0.05,
+              "description": "目标误差：能量范数下的相对误差（Zienkiewicz–Zhu 估计）"
+            },
+            "max_rounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 4,
+              "description": "最多加密几轮"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,
@@ -550,7 +672,23 @@
         "required": [
           "element"
         ]
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "adaptive"
+            ]
+          },
+          "then": {
+            "properties": {
+              "element": {
+                "const": "tet"
+              }
+            }
+          }
+        }
+      ]
     },
     "checks": {
       "type": "object",
@@ -2829,6 +2967,515 @@
       "required": [
         "volume_mm3",
         "center_mm"
+      ],
+      "additionalProperties": false
+    },
+    "hyperelastic": {
+      "type": "object",
+      "description": "超弹性材料（ADR-0308）。各向同性、近不可压缩；一律按大变形算",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "材料名称（报告里用）"
+        },
+        "model": {
+          "enum": [
+            "neo_hookean",
+            "mooney_rivlin",
+            "yeoh",
+            "ogden"
+          ],
+          "description": "应变能函数：Neo-Hookean、Mooney–Rivlin（2 参数）、Yeoh（3 阶）、Ogden（1～3 项）"
+        },
+        "c10_mpa": {
+          "type": "number",
+          "description": "neo_hookean、mooney_rivlin、yeoh 的 C10"
+        },
+        "c01_mpa": {
+          "type": "number",
+          "description": "mooney_rivlin 的 C01"
+        },
+        "c20_mpa": {
+          "type": "number",
+          "description": "yeoh 的 C20"
+        },
+        "c30_mpa": {
+          "type": "number",
+          "description": "yeoh 的 C30"
+        },
+        "ogden": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "Ogden 各项，W = Σ 2μi/αi²·(λ1^αi + λ2^αi + λ3^αi − 3)；初始剪切模量 = Σ μi（别的写法的参数要先换算）",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mu_mpa": {
+                "type": "number",
+                "description": "μi"
+              },
+              "alpha": {
+                "type": "number",
+                "not": {
+                  "const": 0
+                },
+                "description": "αi，不为 0"
+              }
+            },
+            "required": [
+              "mu_mpa",
+              "alpha"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "bulk_modulus_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "初始体积模量 K；不写时取初始剪切模量的 100 倍（报告写明）。四面体网格上限也是 100 倍"
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "密度；有自重、离心载荷或动力学步时才需要"
+        },
+        "test_data": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "拟合参数用的试验数据；用来判断算出的应变有没有超出试验范围",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "enum": [
+                  "uniaxial",
+                  "equibiaxial",
+                  "planar"
+                ],
+                "description": "单轴、等双轴、平面拉伸（纯剪）"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 200,
+                "description": "试验点",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "stretch": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "主方向伸长比 λ（变形后长度 / 原长）"
+                    },
+                    "nominal_stress_mpa": {
+                      "type": "number",
+                      "description": "名义应力（力 / 原截面积），受压为负"
+                    }
+                  },
+                  "required": [
+                    "stretch",
+                    "nominal_stress_mpa"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "points"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "stretch_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "没有试验数据、直接给参数时：参数适用的伸长比范围 [最小, 最大]。两样都没有时，结论为 unknown"
+        },
+        "allowable_stretch": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "description": "许用最大伸长比；不写就不判"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "参数或试验数据的出处"
+        }
+      },
+      "required": [
+        "name",
+        "model",
+        "source"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "model": {
+                "const": "neo_hookean"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "c10_mpa"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "c01_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c20_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c30_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "ogden"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "model": {
+                "const": "mooney_rivlin"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "c10_mpa",
+              "c01_mpa"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "c20_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c30_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "ogden"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "model": {
+                "const": "yeoh"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "c10_mpa",
+              "c20_mpa",
+              "c30_mpa"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "c01_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "ogden"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "model": {
+                "const": "ogden"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ogden"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "c10_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c01_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c20_mpa"
+                  ]
+                },
+                {
+                  "required": [
+                    "c30_mpa"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "creep_law": {
+      "type": "object",
+      "description": "蠕变律（ADR-0308），只在 creep 分析步里起作用",
+      "properties": {
+        "law": {
+          "enum": [
+            "norton",
+            "time_hardening"
+          ],
+          "description": "应变率 = A·σⁿ（norton）；A·σⁿ·tᵐ（time_hardening）"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A：应力用 MPa、时间用 h 时的值"
+        },
+        "n": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "应力指数 n"
+        },
+        "m": {
+          "type": "number",
+          "exclusiveMinimum": -1,
+          "maximum": 0,
+          "description": "时间指数 m（只用于 time_hardening）"
+        },
+        "max_stress_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "试验覆盖的最大应力；超出判 unknown"
+        },
+        "max_time_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "试验覆盖的最长时间；超出判 unknown"
+        },
+        "temperature_c": {
+          "type": "number",
+          "description": "数据对应的温度"
+        },
+        "test_data": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "拟合参数用的蠕变曲线",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stress_mpa": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "恒定应力"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 200,
+                "description": "蠕变曲线",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "time_h": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "时间"
+                    },
+                    "creep_strain": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "蠕变应变（不含加载瞬间的弹性应变）"
+                    }
+                  },
+                  "required": [
+                    "time_h",
+                    "creep_strain"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "stress_mpa",
+              "points"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "参数或试验数据的出处"
+        }
+      },
+      "required": [
+        "law",
+        "a",
+        "n",
+        "max_stress_mpa",
+        "max_time_h",
+        "temperature_c",
+        "source"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "law": {
+            "const": "time_hardening"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "m"
+        ]
+      },
+      "else": {
+        "properties": {
+          "m": false
+        }
+      }
+    },
+    "isochronous": {
+      "type": "object",
+      "description": "长期模量法（ADR-0308）：静力步用等时曲线代替短时模量，得到受力到寿命时的变形；不算卸载和应力松弛",
+      "properties": {
+        "life_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "这条曲线对应的受力时间（设计寿命不能超过它）"
+        },
+        "design_life_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "设计寿命；超过 life_h 判 unknown"
+        },
+        "temperature_c": {
+          "type": "number",
+          "description": "曲线对应的温度"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "等时应力—应变曲线，应变递增；只有一个点时就是长期（蠕变）模量。原点不用写",
+          "items": {
+            "type": "object",
+            "properties": {
+              "strain": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "总应变"
+              },
+              "stress_mpa": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "应力"
+              }
+            },
+            "required": [
+              "strain",
+              "stress_mpa"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "曲线出处（材料厂数据表、标准）"
+        }
+      },
+      "required": [
+        "life_h",
+        "design_life_h",
+        "temperature_c",
+        "points",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "creep": {
+      "type": "object",
+      "description": "逐步蠕变（ADR-0308）：先瞬间加上全部载荷，再保持 duration_h。至少一个实体写了 creep",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "creep"
+        },
+        "duration_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "载荷保持多长时间"
+        },
+        "max_increment_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "时间步长上限（步长自动，不超过它）；不写时取 duration_h / 100"
+        },
+        "increment_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "步长上限减半再算一遍，变形或应力差超过 5 % 判 unknown；不做这一遍也判 unknown"
+        },
+        "large_deformation": {
+          "type": "boolean",
+          "default": false,
+          "description": "计入大变形"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "duration_h"
       ],
       "additionalProperties": false
     }
