@@ -66,7 +66,7 @@ def test_hand_calculation_preload_torque_and_checks():
     assert fmin == pytest.approx(65000 / (0.28 + 0.58 * D2 * 0.16 + 1.44), rel=1e-9)
     assert fmin == pytest.approx(23825.9, abs=0.1)
     f, _ = FM.strap_force_min(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0)
-    assert f == pytest.approx(23825.9 * 39 / 79, rel=1e-5) and f == pytest.approx(23825.9 * 39 / (45 + 39), abs=0.1)
+    assert f == pytest.approx(23825.9 * 39 / 79, rel=1e-5) and f == pytest.approx(11762.2, abs=0.1)
     cks = {c.id: c for c in FM.strap_checks(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
                                             slot_mm=14.0, t_mm=30.0)}
     assert cks["strap_clamp_force"].status == UNKNOWN and "需求没给夹紧力下限" in cks["strap_clamp_force"].text
