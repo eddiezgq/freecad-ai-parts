@@ -41,13 +41,17 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变"}
 # 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
 DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
        "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
        "response_spectrum": (("u_max_mm", "最大位移", "mm"), ("vm_max_mpa", "最大应力", "MPa")),
        "transient": (("u_max_mm", "最大位移", "mm"), ("u_max_time_s", "发生在", "s"), ("vm_max_mpa", "最大应力", "MPa"), ("vm_max_time_s", "应力峰值发生在", "s"),
-                     ("peeq_max", "最大等效塑性应变", ""))}
+                     ("peeq_max", "最大等效塑性应变", "")),
+       "creep": (("duration_h", "保持时间", "h"), ("u_initial_mm", "刚加载时的最大位移", "mm"), ("u_max_mm", "保持到最后的最大位移", "mm"),
+                 ("vm_initial_mpa", "刚加载时的最大应力", "MPa"), ("vm_max_mpa", "保持到最后的最大应力", "MPa"), ("peeq_max", "最大蠕变应变", ""))}
+MODEL_ZH = {"neo_hookean": "Neo-Hookean", "mooney_rivlin": "Mooney–Rivlin", "yeoh": "Yeoh", "ogden": "Ogden"}
+LAW_ZH = {"norton": "Norton", "time_hardening": "时间硬化"}
 
 
 def _dig(d, path):
@@ -582,7 +586,10 @@ def checklist(study: dict, result: dict) -> list[dict]:
         rows.append({"item": item, "verdict": verdict, "basis": basis, **({"fix": fix} if fix and verdict != "通过" else {})})
 
     row("几何与简化", "须人工判断", "按 STEP 原样划分网格，程序没有删除圆角、孔、倒角；STEP 与图纸是否一致、是否做过简化，由人核对")
-    srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources")) for b in study["bodies"]]
+    srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources") or b.get("hyperelastic")) for b in study["bodies"]]
+    typed = [b["id"] for b in study["bodies"] if b.get("hyperelastic") or b.get("creep") or b.get("isochronous")]
+    if typed:
+        row("橡胶、蠕变、长期模量的参数", "须人工判断", f"实体 {'、'.join(typed)} 的参数由人填写或由试验数据拟合，出处写在“零件与材料”表里，由人核对")
     row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处",
         "换成材料库里带出处的材料，或在材料库里补上标准、手册出处")
     row("支承（是否过约束、是否符合实际安装）", "须人工判断",
@@ -816,6 +823,26 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                       if "yield_strength_mpa" in m else ""))
         else:
             src, mat = "—", "未给"
+        q = f"/bodies/{i}"                                     # 细则-F14：橡胶、蠕变、长期模量的参数写在算例里
+        if bd.get("hyperelastic"):
+            hy = bd["hyperelastic"]
+            vals = [f"{nm} = {L.num('study', f'{q}/hyperelastic/{k}', 'MPa')}" for k, nm in (
+                ("c10_mpa", L.label("C10")), ("c01_mpa", L.label("C01")), ("c20_mpa", L.label("C20")), ("c30_mpa", L.label("C30")),
+                ("bulk_modulus_mpa", "体积模量")) if k in hy]
+            vals += [f"μ = {L.num('study', f'{q}/hyperelastic/ogden/{j}/mu_mpa', 'MPa')}，α = {L.num('study', f'{q}/hyperelastic/ogden/{j}/alpha')}"
+                     for j in range(len(hy.get("ogden") or []))]
+            mat = f"{L.txt('study', q + '/hyperelastic/name')}：超弹性，{MODEL_ZH[hy['model']]}；" + "，".join(vals)
+            src = L.txt("study", q + "/hyperelastic/source")
+        if bd.get("creep"):
+            c = q + "/creep"
+            mat += (f"；蠕变 {LAW_ZH[bd['creep']['law']]}：A = {L.num('study', c + '/a')}，n = {L.num('study', c + '/n')}"
+                    + (f"，m = {L.num('study', c + '/m')}" if "m" in bd["creep"] else "") + f"（应力 MPa、时间 h，{L.num('study', c + '/temperature_c', '℃')}）")
+            src += "；" + L.txt("study", c + "/source")
+        if bd.get("isochronous"):
+            c = q + "/isochronous"
+            mat += (f"；长期模量：受力 {L.num('study', c + '/life_h', 'h')}、{L.num('study', c + '/temperature_c', '℃')} 的等时应力—应变曲线，"
+                    f"设计寿命 {L.num('study', c + '/design_life_h', 'h')}")
+            src += "；" + L.txt("study", c + "/source")
         rows.append([L.txt("study", f"/bodies/{i}/id"), L.txt("study", f"/bodies/{i}/step_path"), mat, src or "—"])
     h("零件与材料", 2)
     table(["实体", "STEP 文件", "材料与性能", "材料数据出处"], rows)
@@ -996,6 +1023,24 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         p("判定用 Tresca 当量，按人所选的应力分类与许用应力：总体薄膜 Pm 不超过 S，薄膜加弯曲不超过一倍半 S，含二次应力不超过三倍 S。"
           "这是压力容器分析设计的通行说法，没有对照标准原文，请按所用规范核对。")
 
+    def nonlinear_notes(s, b):
+        """细则-F14：橡胶的伸长比、自动加密各轮，和核查附带的说明"""
+        if s.get("rubber"):
+            table(["橡胶", "最大伸长比", "最小伸长比", "实际用的体积模量（MPa）"], [
+                [L.txt("result", f"{b}/rubber/{k}/id"), L.num("result", f"{b}/rubber/{k}/stretch_max"), L.num("result", f"{b}/rubber/{k}/stretch_min"),
+                 L.num("result", f"{b}/rubber/{k}/bulk_modulus_mpa")] for k in range(len(s["rubber"]))])
+        ad = s.get("adaptive")
+        if ad:
+            table(["加密轮次", "节点数", "误差估计（比值）", "最大应力（MPa）", "最大位移（mm）"], [
+                [L.num("result", f"{b}/adaptive/rounds/{k}/{x}") for x in ("round", "nodes", "error_ratio_elsewhere", "vm_max_mpa", "u_max_mm")]
+                for k in range(len(ad["rounds"]))])
+            p(f"目标误差（比值）{L.num('result', b + '/adaptive/target_error_ratio')}。误差按 Zienkiewicz–Zhu 法估计，不含奇异点附近。")
+            for k in range(len(ad.get("hard_spots") or [])):
+                p(f"误差降不下去的地方：{L.vec('result', f'{b}/adaptive/hard_spots/{k}/at_mm', 'mm')}，不要读那里的应力。")
+        if s.get("rubber") or ad or any(x.get("isochronous") for x in study["bodies"]):
+            for j, _n in enumerate(s["trust"].get("notes") or []):
+                p(L.txt("result", f"{b}/trust/notes/{j}", True))
+
     def dynamic_section(s, b):
         """细则-F13 PR ⑥：谐响应、随机振动、响应谱、瞬态的主要数值与说明"""
         h(f"分析步 {L.txt('result', b + '/id')}：{_dyn_name(s)}", 2)
@@ -1007,7 +1052,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             rows.append(["支承反力（合并后的最大值）", L.vec("result", f"{b}/base_force_n", "N")])
         if s.get("damping_ratio") is not None:
             rows.append(["阻尼比", L.num("result", f"{b}/damping_ratio")])
-        if s.get("increment_check"):
+        if s.get("increment_check") and "change_ratio" in s["increment_check"]:
+            rows.append(["步长减半后的变化（比值）", L.num("result", f"{b}/increment_check/change_ratio")])
+        elif s.get("increment_check"):
             rows += [["步长减半后的最大位移", L.num("result", f"{b}/increment_check/u_max_mm", "mm")],
                      ["步长减半后的最大应力", L.num("result", f"{b}/increment_check/vm_max_mpa", "MPa")]]
         table(["项目", "值"], rows)
@@ -1018,6 +1065,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                 p("只列前面的阶次，其余见结果文件。")
         for j, _n in enumerate(s.get("notes") or []):
             p(L.txt("result", f"{b}/notes/{j}", True))
+        if s["type"] == "creep":
+            for j, _n in enumerate(s["trust"].get("notes") or []):
+                p(L.txt("result", f"{b}/trust/notes/{j}", True))
 
     def contact_and_links(s, b):
         """细则-F4 PR ④：接触报告表（每对：状态面积占比、压力、合力、穿透、滑移、间隙）与连接力（局部坐标）"""
@@ -1141,6 +1191,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                 p("合力是另一侧（支承、连接或相邻零件）通过这组面作用在所选实体上的力，取面上各节点的节点力之和；固定面上就是支承反力。")
             if s.get("linearized"):
                 linear_table(s, b)
+            nonlinear_notes(s, b)
         elif s["type"] in DYN:
             dynamic_section(s, b)
         elif s["type"] == "modal":

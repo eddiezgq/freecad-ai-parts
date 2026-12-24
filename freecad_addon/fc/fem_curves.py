@@ -39,6 +39,17 @@ def charts(result: dict) -> list[dict]:
                 out.append({"step": sid, "title": T(f"分析步 {sid}：线性化 {ln['id']}，环向应力沿壁厚") if k == "hoop" else T(f"分析步 {sid}：线性化 {ln['id']}，切向应力沿壁厚"),
                             "x_label": T("离起点 mm"), "y_label": T("应力 MPa"), "x": x, "y": ln["curve"][k],
                             "y2": [m + b * (1 - 2 * v / x[-1]) for v in x], "labels": (T("有限元"), T("薄膜 + 弯曲")), "log_y": False, "mark": None})
+        if st.get("type") == "creep" and st.get("creep_history"):   # 细则-F14 决定 3
+            ch = st["creep_history"]
+            for key, title, unit in (("u_max_mm", T(f"分析步 {sid}：最大位移—时间（蠕变）"), T("位移 mm")),
+                                     ("vm_max_mpa", T(f"分析步 {sid}：最大 von Mises 应力—时间（蠕变）"), T("应力 MPa")),
+                                     ("creep_strain_max", T(f"分析步 {sid}：最大蠕变应变—时间"), T("蠕变应变"))):
+                out.append({"step": sid, "title": title, "x_label": T("时间 h"), "y_label": unit, "x": ch["time_h"], "y": ch[key], "log_y": False, "mark": None})
+        ad = st.get("adaptive")
+        if ad and len(ad["rounds"]) > 1:                          # 细则-F14 决定 4
+            out.append({"step": sid, "title": T(f"分析步 {sid}：按误差加密，误差—节点数"), "x_label": T("节点数"), "y_label": T("误差 %"),
+                        "x": [r["nodes"] for r in ad["rounds"]], "y": [100 * r["error_ratio_elsewhere"] for r in ad["rounds"]],
+                        "y2": [100 * ad["target_error_ratio"]] * len(ad["rounds"]), "labels": (T("误差估计"), T("目标")), "log_y": False, "mark": None})
         if st.get("type") == "transient" and st.get("method") == "direct" and st.get("times_s"):
             for key, title, unit in (("u_max_curve_mm", T(f"分析步 {sid}：全模型最大位移—时间"), T("位移 mm")),
                                      ("vm_max_curve_mpa", T(f"分析步 {sid}：全模型最大 von Mises 应力—时间"), T("应力 MPa"))):

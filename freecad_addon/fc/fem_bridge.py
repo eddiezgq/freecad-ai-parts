@@ -205,6 +205,8 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
         parts[b["id"]] = part
         if b.get("material"):
             _material(doc, analysis, part, b["material"])
+        elif b.get("hyperelastic"):
+            rubber_material(doc, analysis, part, b["hyperelastic"])
         if b.get("kind") in ("shell", "beam"):
             _element_geometry(doc, analysis, part, b)
     doc.recompute()
@@ -436,6 +438,25 @@ def _keep(old: float, new: float) -> float:
     return old if math.isclose(float(old), new, rel_tol=REL, abs_tol=1e-12) else new
 
 
+def rubber_card(o, spec: dict) -> None:
+    """橡胶的材料对象：FEM 的材料卡只认弹性模量、泊松比，写初始值；真正用的是算例里的超弹性参数（细则-F14）"""
+    from analysis.fea import hyper
+
+    g = hyper.shear_modulus(spec)
+    o.Material = {"Name": spec["name"], "YoungsModulus": f"{3 * g:.6g} MPa", "PoissonRatio": "0.495",
+                  **({"Density": f"{spec['density_kg_m3']} kg/m^3"} if spec.get("density_kg_m3") else {})}
+    o.Label = T(f"材料：{spec['name']}（超弹性，参数在“分析设置”里）")
+    _prop(o, "FapMaterialId", "hyperelastic")
+
+
+def rubber_material(doc, analysis, part, spec: dict):
+    o = ObjectsFem.makeMaterialSolid(doc, f"FapMat_{part.Name}")
+    o.References = [(part, "Solid1")]
+    rubber_card(o, spec)
+    analysis.addObject(o)
+    return o
+
+
 def _material(doc, analysis, part, mid: str):
     from analysis.common import materials
 
@@ -503,7 +524,7 @@ def fem_to_study(analysis, *, tables: dict[str, list] | None = None) -> tuple[di
         bb = copy.deepcopy(b)
         mat = next((o for o in analysis.Group if "FapMaterialId" in o.PropertiesList
                     and any(r[0] is parts.get(b["id"]) for r in o.References)), None)
-        if mat is not None and mat.FapMaterialId != b.get("material"):
+        if mat is not None and not b.get("hyperelastic") and mat.FapMaterialId != b.get("material"):
             note["changed"].append(f"/bodies/{len(bodies)}/material")
             bb["material"] = mat.FapMaterialId
         geo = next((o for o in analysis.Group if getattr(o, "FapGeomOf", None) == b["id"]), None)

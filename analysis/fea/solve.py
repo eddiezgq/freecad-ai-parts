@@ -2824,6 +2824,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         mean = sum(p["total2"] for p in err_parts) / sum(float(p["volume"].sum()) for p in err_parts)
         if mean > 0:                                       # 误差分布：该处误差能密度的平方根 / 全体平均能量密度的平方根
             surface["error"] = np.round([math.sqrt(dens.get(int(n), 0.0) / mean) for n in used_nodes], 6)
+            if setup.get("keep_dir"):                      # 界面上的误差分布云图（细则-F14 决定 4）
+                with open(os.path.join(setup["keep_dir"], "error_field.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"points_mm": surface["positions"].tolist(), "triangles": surface["triangles"].tolist(),
+                               "error": surface["error"].tolist()}, fh)
     stats["solver"] = solver
     stats["solver_version"] = ccx_version(ccx)                 # 细则-F4：结果里记下求解器版本
     if solver_note:

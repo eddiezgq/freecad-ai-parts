@@ -9,6 +9,7 @@ import FreeCADGui
 from PySide import QtWidgets
 
 from assist.i18n import tr as T
+from freecad_addon.fc import fem_matl as M
 from freecad_addon.fc import fem_setup as S
 
 _LAST = None          # 最近打开的面板（验收宏、测试用）
@@ -64,8 +65,8 @@ class SetupPanel:
         self.form.setWindowTitle(T("分析设置（不用 AI，手点）"))
         lay = QtWidgets.QVBoxLayout(self.form)
 
-        lay.addWidget(_label("零件：材料取材料库（数值有出处）；弹塑性曲线要写出处"))
-        self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）", "曲线出处", "类型",
+        lay.addWidget(_label("零件：材料取材料库（数值有出处）；弹塑性曲线、橡胶、蠕变、长期模量的参数要写出处"))
+        self.parts = _table(["零件", "材料", "材料模型", "曲线点（应力 MPa:塑性应变, …）或参数", "曲线 / 参数出处", "类型",
                              "截面（梁：箱形; 宽=; 高=; 壁厚=; 方向=x,y,z）"])
         for p in self.cur["parts"]:
             r = self.parts.rowCount()
@@ -77,11 +78,16 @@ class SetupPanel:
             mc.setToolTip(mc.currentText())
             mc.currentTextChanged.connect(mc.setToolTip)      # 列窄时看不全，悬停看全名（细则-F6a 验收截图）
             self.parts.setCellWidget(r, 1, mc)
-            self.parts.setCellWidget(r, 2, _combo([(k, T(v)) for k, v in S.PLASTIC_NAMES.items()], p.get("plasticity")))
+            box = _combo([(k, T(v)) for k, v in S.PLASTIC_NAMES.items()], p.get("plasticity"))
+            box.currentIndexChanged.connect(lambda _i, b=box: self._show_model_hint(b.currentData()))
+            self.parts.setCellWidget(r, 2, box)
             c = p.get("curve") or {}
             self.parts.setItem(r, 3, QtWidgets.QTableWidgetItem(", ".join(f"{x['true_stress_mpa']:g}:{x['plastic_strain']:g}"
                                                                         for x in c.get("points") or [])))
             self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
+            if p.get("spec"):                                 # 细则-F14 PR ⑥：橡胶、蠕变、长期模量
+                self._set_spec(r, M.text_of(p["plasticity"], p["spec"]), p["spec"].get("test_data"))
+                self.parts.item(r, 4).setText(p["spec"].get("source") or "")
             kind = p.get("kind", "solid")                     # 细则-F5b：壳、梁由 FEM 的壳厚度 / 梁截面定，这里只显示
             it = QtWidgets.QTableWidgetItem(T(S.KIND_NAMES[kind]))
             it.setData(256, kind)
@@ -99,6 +105,11 @@ class SetupPanel:
             self.parts.setColumnWidth(6, 320)
             self.parts.scrollToItem(self.parts.item(beams[0], 6))
         lay.addWidget(self.parts)
+        b = QtWidgets.QPushButton(T("由试验数据拟合（橡胶、蠕变）…"))
+        b.setObjectName("fapFitButton")
+        b.setToolTip(T("先在零件表里选一行，把材料模型选成超弹性或蠕变"))
+        b.clicked.connect(self._open_fit)
+        lay.addWidget(b)
 
         lay.addWidget(_label("工况（没有就留空）：每个载荷指定属于哪个工况"))
         self.cases = _table(["编号", "名称", "类别"])
@@ -263,6 +274,23 @@ class SetupPanel:
         self.shell_element.setEnabled(any(p.get("kind") == "shell" for p in self.cur["parts"]))
         row.addWidget(self.shell_element)
         lay.addLayout(row)
+        row = QtWidgets.QHBoxLayout()                         # 细则-F14 决定 4：按误差自动加密
+        ad = self.cur.get("mesh_adaptive")
+        self.adaptive = QtWidgets.QCheckBox(T("按误差自动加密"))
+        self.adaptive.setObjectName("fapAdaptive")
+        self.adaptive.setChecked(ad is not None)
+        self.adaptive.setToolTip(T("只用于线性静力、四面体、没有接触的模型：算完估计每处的误差，只在误差大的地方加密，直到总误差达到目标。"
+                                   "代替三层网格收敛核查"))
+        row.addWidget(self.adaptive)
+        row.addWidget(_label("目标误差 %："))
+        self.adaptive_target = QtWidgets.QLineEdit(f"{100 * (ad or {}).get('target_error_ratio', 0.05):g}")
+        self.adaptive_target.setObjectName("fapAdaptiveTarget")
+        row.addWidget(self.adaptive_target)
+        row.addWidget(_label("最多加密几轮："))
+        self.adaptive_rounds = QtWidgets.QLineEdit(str((ad or {}).get("max_rounds", 4)))
+        self.adaptive_rounds.setObjectName("fapAdaptiveRounds")
+        row.addWidget(self.adaptive_rounds)
+        lay.addLayout(row)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
         lay.addWidget(self.hint)
@@ -272,6 +300,30 @@ class SetupPanel:
         self.info = QtWidgets.QLabel("")
         self.info.setWordWrap(True)
         lay.addWidget(self.info)
+
+    def _set_spec(self, r: int, text: str, data) -> None:
+        """橡胶、蠕变、长期模量的参数写进“参数”一栏；拟合用的试验数据跟着这一格走"""
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, data)
+        it.setToolTip(text)
+        self.parts.setItem(r, 3, it)
+
+    def _show_model_hint(self, kind: str) -> None:
+        if kind in M.PARAMS:
+            names = [label for _k, label, _t in M.PARAMS[kind]]
+            self.hint.setText(T(f"{S.PLASTIC_NAMES[kind]}可写的参数：") + T("；").join(T(n) for n in names))
+            self.info.setText(T("参数写成 名字=值，用分号隔开；橡胶、蠕变也可以点“由试验数据拟合”"))
+
+    def _open_fit(self) -> None:
+        r = self.parts.currentRow()
+        r = 0 if r < 0 and self.parts.rowCount() == 1 else r
+        kind = self.parts.cellWidget(r, 2).currentData() if r >= 0 else None
+        if kind not in ("hyperelastic", "creep"):
+            self.info.setText(T("先在零件表里选一行，把材料模型选成超弹性或蠕变"))
+            return
+        from freecad_addon.gui import fem_fit_dialog
+
+        fem_fit_dialog.open_dialog(kind, FreeCADGui.getMainWindow(), lambda text, data, r=r: self._set_spec(r, text, data))
 
     def _add_case(self, c: dict) -> None:
         r = self.cases.rowCount()
@@ -471,6 +523,11 @@ class SetupPanel:
                     except ValueError:
                         raise S.SetupError(f"曲线点“{pair}”要写成 应力:塑性应变") from None
                 p["curve"] = {"points": pts, "source": _text(self.parts, r, 4)}
+            if model in M.PARAMS:
+                it = self.parts.item(r, 3)
+                p["spec"] = M.spec_of(model, _text(self.parts, r, 3), _text(self.parts, r, 4), it.data(256) if it else None)
+                if model == "hyperelastic":
+                    p["material"] = None
             if self.parts.item(r, 5) is not None and self.parts.item(r, 5).data(256) == "beam":
                 p["section"] = S.parse_section(_text(self.parts, r, 6))
             parts.append(p)
@@ -543,9 +600,15 @@ class SetupPanel:
             mesh_size = float(ms) if ms else None
         except ValueError:
             raise S.SetupError(f"网格尺寸“{ms}”不是数") from None
+        adaptive = None
+        if self.adaptive.isChecked():
+            try:
+                adaptive = {"target_error_ratio": float(self.adaptive_target.text()) / 100, "max_rounds": int(self.adaptive_rounds.text())}
+            except ValueError:
+                raise S.SetupError("自动加密的目标误差、轮数要是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
-                "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines,
+                "mesh_adaptive": adaptive, "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
