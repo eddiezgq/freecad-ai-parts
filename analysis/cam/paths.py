@@ -1443,12 +1443,15 @@ def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_d
     return mv
 
 
-def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_deg=5.0, hand="R", external=False, starts=1):
+def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_deg=5.0, hand="R", external=False, starts=1,
+                form="iso", taper=0.0):
     """铣螺纹（顺铣，主轴 M3）：holes [(x, y, z 螺纹顶, z 螺纹底)]。
     内螺纹刀心逆时针、外螺纹（external，ADR-0294）刀心顺时针；右旋内 / 左旋外从下往上，左旋内 / 右旋外从上往下，每圈一个导程。
     内螺纹刀心半径 rc = (D − 刀径)/2 收 δr，从孔中心走半圆切入到 rc；外螺纹 rc = (d + 刀径)/2 − 3H/4 放 δr，从螺柱外面半圆切入。
     多齿螺纹铣刀（teeth_len：有齿的长度 ≥ 螺纹长）只走一圈；单齿（teeth_len = 0）走 螺纹长/L 圈。
     多头（starts = n，ADR-0310）：导程 L = n × 螺距；单齿每头一遍、第 k 遍整遍绕轴转 k·360°/n；多齿一圈升 L 切完所有头。
+    牙型与锥度（ADR-0311）：form iso / npt / r（55°），taper 直径每毫米长度的变化（1:16 写 0.0625）；d_major 是螺纹顶处大径，
+    内锥往下变小、外锥往下变大；锥螺纹只用单齿刀，刀心半径按顶、底两处算好后随 Z 线性变，主螺旋不是圆弧、写直线。
     f 是刀心进给（刀刃处的进给 × rc / (D/2) 由调用方换算）。
     刀心半径修正（书 12 章⑤）：环形齿沿螺旋线扫过牙槽会变宽，不修中径偏（内大外小；M8×1.25 配 Ø6 内螺纹大 0.087）；按理想齿形算，未计刀具变形。"""
     if hand not in ("R", "L"):
@@ -1456,11 +1459,18 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     if isinstance(starts, bool) or not isinstance(starts, (int, float)) or starts != int(starts) or starts < 1:
         raise CamError(f"螺纹头数 {starts} 要是正整数（ADR-0310）")
     starts = int(starts)
+    if form not in THREAD_FORMS:
+        raise CamError(f"螺纹牙型 {form} 不认识：可用 iso、npt、r（ADR-0311）")
+    taper = float(taper or 0.0)
+    if taper < 0:
+        raise CamError(f"螺纹锥度 {taper:g} 不能是负数（直径每毫米长度的变化，1:16 写 0.0625；内外方向按内外定，ADR-0311）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
-    from analysis.cam.threads import mill_center_radius, mill_center_radius_ext
+    from analysis.cam.threads import ANGLE, mill_center_radius, mill_center_radius_ext
 
     lead = starts * pitch
-    cr = (mill_center_radius_ext if external else mill_center_radius)(d_major, pitch, tool_d, lead=None if starts == 1 else lead)
+    ckw = {"lead": None if starts == 1 else lead, **({"form": form} if form != "iso" else {})}
+    crf = mill_center_radius_ext if external else mill_center_radius
+    cr = crf(d_major, pitch, tool_d, **ckw)
     rc = cr["rc"]
     n_seg = math.ceil(360 / seg_deg)
     h = n_seg // 2
@@ -1468,13 +1478,16 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     up = (hand == "R") != external                 # 往上走：右旋内、左旋外
     D, Pt, T = d_major, pitch, tool_d
     ms = f" {starts} 头（导程 {lead:g}）" if starts > 1 else ""
+    nm = f"M{D:g}×{Pt:g}" if form == "iso" else f"Ø{D:g}×P{Pt:g}"        # 管螺纹不写 M（大径是螺纹顶处的）
+    if form != "iso" or taper:
+        ms += f"，{THREAD_FORMS[form]}" + (f"，锥度 1:{1 / taper:g}" if taper else "")
     if external:
-        t1 = (f"铣外螺纹 M{D:g}×{Pt:g}{ms} 左旋（刀 Ø{T:g}，顺时针往上，顺铣）" if hand == "L" else
-              f"铣外螺纹 M{D:g}×{Pt:g}{ms}（刀 Ø{T:g}，顺时针往下，顺铣）")
+        t1 = (f"铣外螺纹 {nm}{ms} 左旋（刀 Ø{T:g}，顺时针往上，顺铣）" if hand == "L" else
+              f"铣外螺纹 {nm}{ms}（刀 Ø{T:g}，顺时针往下，顺铣）")
         t2 = f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 放 {-cr['dr']:.4f}：螺旋扫过牙槽变宽，不放中径小 {cr['dD2']:.3f}；按理想齿形算，未计刀具变形）"
     else:
-        t1 = (f"铣内螺纹 M{D:g}×{Pt:g}{ms} 左旋（刀 Ø{T:g}，逆时针往下，顺铣）" if hand == "L" else
-              f"铣内螺纹 M{D:g}×{Pt:g}{ms}（刀 Ø{T:g}，逆时针往上，顺铣）")
+        t1 = (f"铣内螺纹 {nm}{ms} 左旋（刀 Ø{T:g}，逆时针往下，顺铣）" if hand == "L" else
+              f"铣内螺纹 {nm}{ms}（刀 Ø{T:g}，逆时针往上，顺铣）")
         t2 = f"刀心半径 {rc:.4f}（理想 {cr['rc0']:.4f} 收 {cr['dr']:.4f}：螺旋扫过牙槽变宽，不收中径大 {cr['dD2']:.3f}；按理想齿形算，未计刀具变形）"
     mv = [{"t": "comment", "text": t1}, {"t": "comment", "text": t2}]
     # 外螺纹进退刀半圆：圆心在刀心圆外 e 处，下刀点离大径 + 刀半径 1 mm
@@ -1482,6 +1495,22 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     for x, y, ze, zb in holes:
         length = ze - zb
         multi = teeth_len >= length - 1e-9
+        rcz = None                                 # 锥螺纹：刀心半径随 Z（ADR-0311 第 4 条）
+        if taper:
+            if multi:
+                raise CamError(f"直齿多齿螺纹铣刀铣不了锥螺纹（各齿在同一圆柱上，切不出锥度 1:{1 / taper:g}）：换单齿刀或锥度螺纹铣刀（锥度多齿刀不在 ADR-0311）")
+            sg = 1.0 if external else -1.0         # 内锥往下变小、外锥往下变大
+            r_top = crf(d_major, pitch, tool_d, **ckw)["rc"]
+            r_bot = crf(d_major + sg * taper * length, pitch, tool_d, **ckw)["rc"]
+
+            def rcz(z, r_top=r_top, r_bot=r_bot, ze=ze, length=length):
+                return r_top + (r_bot - r_top) * (ze - z) / length
+
+            if external:                           # 下刀点离最粗处（螺纹底）大径 + 刀半径 1 mm
+                e = max(0.5 * ((d_major + taper * length) / 2 + tool_d / 2 + 1.0 - min(r_top, r_bot)), 0.5)
+            mv.append({"t": "comment", "text": f"锥螺纹刀心半径从顶 {r_top:.4f} 到底 {r_bot:.4f}（随 Z 线性变）；刀齿要按 {ANGLE[form]:g}° 牙型磨"})
+        elif form != "iso":
+            mv.append({"t": "comment", "text": f"刀齿要按 {ANGLE[form]:g}° 牙型磨"})
         turns = 1 if multi else math.ceil((length + lead / 2) / lead - 1e-9)
         passes = 1 if multi else starts           # 多齿：齿距 = 螺距，一圈升 L 切完所有头（ADR-0310 第 3 条）
         if multi and starts > 1:
@@ -1505,6 +1534,10 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
             if passes > 1:
                 mv.append({"t": "comment", "text": f"第 {k + 1} / {passes} 头（绕轴转 {math.degrees(phi):g}°）"})
             # 半圆切入：圆心 (x + c, y)，半径 e，转到 (x + rc, y)，与螺旋相切；同时走 1/4 导程
+            if rcz is not None:                    # 锥螺纹：切入半圆按切入终点处的刀心半径，切出按切出起点处
+                rc = rcz(zz(lead / 4))
+                if not external:
+                    e = rc / 2
             c = rc + e if external else rc / 2
             # 内螺纹圆心角 −π → 0（从孔中心出发，到刀心圆时朝 +y、接逆时针）；外螺纹 0 → π（从外面进来，到刀心圆时朝 −y、接顺时针）
             a_in = [(math.pi * q / h) if external else (-math.pi + math.pi * q / h) for q in range(h + 1)]
@@ -1518,13 +1551,21 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
             # 真螺旋标注（ADR-0307）：切入 / 切出半圆（逆时针，圆心 (x + c, y) 转 φ）、主螺旋（圆心孔中心，外螺纹顺时针），后处理可写 G02 / G03 带 Z
             ccx, ccy = R(x + c, y)
             hin = {"arc": {"cx": ccx, "cy": ccy, "cw": False, "helix": 1}}
-            hmain = {"arc": {"cx": x, "cy": y, "cw": external, "helix": 1}}
+            hmain = {"arc": {"cx": x, "cy": y, "cw": external, "helix": 1}} if rcz is None else {}     # 锥面螺旋不是圆弧：直线
             for q in range(1, h + 1):
                 mv.append({"t": "feed", "x": pts[q][0], "y": pts[q][1], "z": zz(lead / 4 * q / h), "f": f, **hin})
             for q in range(1, turns * n_seg + 1):
                 a = rot * 2 * math.pi * q / n_seg + phi
-                mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": zz(lead / 4 + lead * q / n_seg), "f": f, **hmain})
+                zq = zz(lead / 4 + lead * q / n_seg)
+                rq = rc if rcz is None else rcz(zq)
+                mv.append({"t": "feed", "x": x + rq * math.cos(a), "y": y + rq * math.sin(a), "z": zq, "f": f, **hmain})
             s1 = lead / 4 + turns * lead
+            if rcz is not None:
+                rc = rcz(zz(s1))
+                c = rc + e if external else rc / 2
+                if not external:
+                    e = rc / 2
+                ccx, ccy = R(x + c, y)
             hout = {"arc": {"cx": ccx, "cy": ccy, "cw": False, "helix": 1, "out": 1}}     # 与切入同圆心：另标，不并成一串
             for q in range(1, h + 1):              # 半圆切出：内螺纹回中心，外螺纹退到螺柱外面
                 b = math.pi + math.pi * q / h if external else math.pi * q / h

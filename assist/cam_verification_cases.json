@@ -4266,6 +4266,20 @@
   "category": "post",
   "title": {"zh": "双头铣螺纹正式程序：FANUC 每遍写螺旋插补 G03 带 Z、两遍段数相同；海德汉照旧直线照常出", "en": "Two-start thread milling release: FANUC writes helical G03 with Z for each pass with equal block counts; Heidenhain still gets line segments"},
   "source": "ADR-0310"
+ },
+ {
+  "id": "CAM-498",
+  "test": "tests/test_cam_taper_thread_0311.py::test_npt_internal_standard_case",
+  "category": "geom",
+  "title": {"zh": "锥螺纹铣标准题（NPT 1/2\"-14 内螺纹、φ12 单齿）：刀心到轴距离随 Z 线性变、往下变小，斜率 ≈ 锥度 / 2；顶、底等于按该处大径独立算的刀心半径，与逐点独立计算之差 < 0.001", "en": "Taper thread milling standard case (NPT 1/2\"-14 internal, φ12 single-tooth): centre-to-axis distance is linear in Z and shrinks downward with slope ≈ taper / 2; top and bottom equal the centre radius computed independently from the local major diameter, per-point deviation < 0.001"},
+  "source": "ADR-0311"
+ },
+ {
+  "id": "CAM-499",
+  "test": "tests/test_cam_taper_thread_0311.py::test_fanuc_taper_release",
+  "category": "post",
+  "title": {"zh": "NPT 铣锥螺纹正式程序：FANUC 主螺旋写直线段、只有切入切出各一段 G03 带 Z，照常出", "en": "NPT taper thread milling release: FANUC writes the main helix as line segments with only the lead-in and lead-out as helical G03 with Z, released normally"},
+  "source": "ADR-0311"
  }
  ]
 }

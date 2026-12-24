@@ -99,3 +99,4 @@
 | 0307 | [0307-cam-helical-interpolation.md](0307-cam-helical-interpolation.md) | 问渠CAM 螺旋插补：铣螺纹、铣沉孔 / 螺旋铣孔、螺旋下刀的真螺旋写成 G02 / G03 带 Z（每段 ≤ 180°，FANUC 写法家族、西门子；海德汉、大隈照旧直线），拟合前核对 Z 随角度线性（对标清单 A8、A14） |
 | 0309 | [0309-cam-ls-walkthrough-fixes-2.md](0309-cam-ls-walkthrough-fixes-2.md) | 问渠CAM 实战再修四处：车削轮廓取截面真顶点、刀具库按钮、两边敞开的平面按两头墙距选刀、单条直边按链铣（wenquest-cad 平缝机实战） |
 | 0310 | [0310-cam-multi-start-thread.md](0310-cam-multi-start-thread.md) | 问渠CAM 铣多头螺纹：导程 = 头数 × 螺距，单齿每头一遍（绕轴转 360° / 头数）、多齿一圈升一个导程切完所有头，刀心半径修正按导程算（对标清单 A8） |
+| 0311 | [0311-cam-taper-thread-milling.md](0311-cam-taper-thread-milling.md) | 问渠CAM 铣锥螺纹与 55° 管螺纹：牙型 iso / npt / r + 锥度，大径按螺纹顶，单齿刀刀心半径随 Z 线性变、主螺旋写直线，直齿多齿刀拒算；工作台“牙型”（对标清单 A8） |
