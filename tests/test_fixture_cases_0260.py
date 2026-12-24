@@ -14,7 +14,7 @@ from tools.fixture_m1 import typical_cases as TC
 
 
 def test_strap_id_round_trip_and_bolt_axis():
-    """装配图从压板 id 读 d、L、W、t、a、z：与族 clamp_strap 生成的 model 一致；螺栓轴线在 L/2 − a（端口位置）"""
+    """装配图从压板 id 读 d、L、W、t、a、z：与族 clamp_strap 生成的 model 一致；螺栓轴线在 L/2 − a − 半个凸台长（端口位置，ADR-0260 S14）"""
     pytest.importorskip("matplotlib")
     import render_case as RC
 
@@ -28,7 +28,7 @@ def test_strap_id_round_trip_and_bolt_axis():
     assert m and float(m[2]) == p["length_mm"]["value"] and float(m[4]) == p["height_mm"]["value"]
     assert float(m[5]) == p["clamp_reach_mm"]["value"] and abs(float(m[6]) - 40.0) < 1e-6
     xb = sm.comp["ports"][0]["frame"]["origin_mm"][0]
-    assert abs(xb - (float(m[2]) / 2 - float(m[5]))) < 0.1
+    assert abs(xb - (float(m[2]) / 2 - float(m[5]) - 5.0)) < 0.1
     got = RC.strap(sm.comp["id"], (0.0, 0.0, 0.0), 90, [], 10.0)
     bolt = next(t for k, t in got if k == "bolt")
     cx = (bolt[..., 0].min() + bolt[..., 0].max()) / 2

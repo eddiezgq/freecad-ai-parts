@@ -103,11 +103,11 @@
    "压紧": 4
   },
   "by_element": {
-   "压紧 · fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-170x40x40-a100-z39.49-6e3aef35f5": 3,
    "定位 · V1": 2,
    "定位 · V2": 2,
    "定位 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1,
-   "压紧 · fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee": 1
+   "压紧 · fixture_element.fap-design.csh-m12-220x40x40-a150-z39.49-4cfac469f6": 1
   },
   "in_rank": 5
  },
@@ -119,7 +119,7 @@
  },
  "bricks": [
   {
-   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
    "count": 4,
    "source": "库存现有",
    "kind": "目录"
@@ -131,13 +131,13 @@
    "kind": "目录"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-170x40x40-a105-z39.49-ec221890b6",
+   "id": "fixture_element.fap-design.csh-m12-170x40x40-a100-z39.49-6e3aef35f5",
    "count": 3,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-220x40x40-a155-z39.49-100966b0ee",
+   "id": "fixture_element.fap-design.csh-m12-220x40x40-a150-z39.49-4cfac469f6",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -178,16 +178,16 @@
  ],
  "gaps": [
   "装得上：15 件落在底板 01126-21240060 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",
-  "库里的件够不够拼：要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a105-z39.49-ec221890b6）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-1"
+  "库里的件够不够拼：要做：V1（vbf-m12-v15-50x150x32.5-7eac6005a4）、V2（vbf-m12-v15-50x150x32.5-7eac6005a4）、压板1 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板1（csh-m12-170x40x40-a100-z39.49-6e3aef35f5）、压板2 后端等高支承（rb-m12-150x50x25-d9d310ae45）、压板2（csh-m12-1"
  ],
  "seconds": {
-  "识别": 0.035,
+  "识别": 0.032,
   "装夹码": 0.0,
-  "写装夹": 0.006,
-  "拼装校核（real）": 0.156,
-  "拼装校核（test）": 0.171,
-  "合计": 4.812,
-  "模板放件（real）": 2.201,
-  "模板放件（test）": 2.243
+  "写装夹": 0.007,
+  "拼装校核（real）": 0.13,
+  "拼装校核（test）": 0.159,
+  "合计": 6.29,
+  "模板放件（real）": 2.65,
+  "模板放件（test）": 3.312
  }
 }

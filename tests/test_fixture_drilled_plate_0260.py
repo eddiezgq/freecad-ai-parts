@@ -170,7 +170,7 @@ def test_strap_force_max_above_min():
     dp = F._num_param(next(p for p in PADS if p["id"] == sm.pad), "contact_diameter_mm")
     a = sm.comp["params"]["clamp_reach_mm"]["value"]
     hi, low = F.strap_force_max(sm.comp, dp), next(c.value for c in sm.checks if c.id == "strap_clamp_force")
-    assert low < hi < F.PROOF_LOAD_N[12] and hi == pytest.approx(48361 * (50 + dp / 2) / (a + 50 + dp / 2), rel=1e-3)   # 48361：M12、65 N·m 的 FM,max，手算
+    assert low < hi < F.PROOF_LOAD_N[12] and hi == pytest.approx(48361 * (50 + dp / 2) / (a - 5 + 50 + dp / 2), rel=1e-3)   # 48361：M12、65 N·m 的 FM,max，手算；a − 5：合力在凸台后沿时最大（ADR-0260 S14）
 
 
 def test_scheme_heel_hole():

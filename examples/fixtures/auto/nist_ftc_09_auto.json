@@ -87,12 +87,12 @@
   "load_width_mm": 190.5
  },
  "seconds": {
-  "识别": 0.03,
+  "识别": 0.06,
   "装夹码": 0.0,
-  "写装夹": 0.002,
-  "拼装校核（real）": 10.652,
-  "拼装校核（test）": 10.482,
-  "合计": 21.166
+  "写装夹": 0.004,
+  "拼装校核（real）": 26.04,
+  "拼装校核（test）": 20.607,
+  "合计": 46.712
  },
  "runs": {
   "real": {
@@ -209,43 +209,47 @@
      "findings": [
       [
        "pass",
-       "F3：夹得住：最不利的工况“示意粗铣 F3 位置 2 315°−+”载荷还能放大到 6.52 倍（要求不小于 3.9312 倍）"
+       "F3：夹得住：最不利的工况“示意粗铣 F3 位置 2 315°−+”载荷还能放大到 4.96 倍（要求不小于 3.9312 倍）"
       ],
       [
        "pass",
        "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
       ],
       [
-       "unknown",
-       "F8 条件：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
-      ],
-      [
-       "unknown",
-       "F8 条件：压紧 F3@(8, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "pass",
+       "F3：受力点从严取：合力在压板鼻端凸台前沿到后沿之间，全取中心 6.13 倍，最差的组合（压紧 F3@(4, 1) 后沿、压紧 F3@(7, 1) 后沿、压紧 F3@(4, 6) 前沿、压紧 F3@(7, 6) 前沿）4.96 倍，按小的判"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(3, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(7, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F3@(4, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(8, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(7, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(3, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(4, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
@@ -257,7 +261,7 @@
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 04-e9ae25106c（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 43.04，长取系列里不小于 g + 1.0d = 55.04 的最短一档，拧进底板 16.96 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-105x40x30-A40-Z13.04-e9ae25106c：压板 105×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 3.038，screw M12×60，T 65 N·m；压在零件上的力下限 11762 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(40 + 39) = 11762.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×61/(40 + 61) = 1168324 N·mm；σ = 6·M/((B − B1)·t²) = 6×1168324/((40 − 14)×30²) = 299.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 04-07a2e626f2（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 44.04，长取系列里不小于 g + 1.0d = 56.04 的最短一档，拧进底板 15.96 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-110x40x30-A40-Z13.04-07a2e626f2：压板 110×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4.038，screw M12×60，T 65 N·m；压在零件上的力下限 11062 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(45 + 39) = 11062.0 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×45×61/(45 + 61) = 1252367 N·mm；σ = 6·M/((B − B1)·t²) = 6×1252367/((40 − 14)×30²) = 321.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
@@ -330,21 +334,17 @@
      ]
     },
     "库里的件够不够拼": {
-     "status": "warn",
+     "status": "pass",
      "findings": [
       [
        "pass",
        "F5：拼得出来：6 件（含底板）"
-      ],
-      [
-       "warn",
-       "F5：压紧 F3：自研压板压紧点离板宽中线 13 mm，压板弯曲和夹紧力仍按中线算，偏心带来的扭转没校核（ADR-0260 S5）"
       ]
      ]
     }
    },
    "notes": [
-    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 3.75；4 点 s* 6.52；采用 4 点"
+    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 3.29；4 点 s* 4.96；采用 4 点"
    ],
    "assembly": {
     "status": "ok",
@@ -357,16 +357,16 @@
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c": 4,
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2": 4,
      "MADE-PIN-PLATE-a683870b": 1
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
      "一面两销定位支承板 280×197×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5]]），两销 Ø5.9436（圆柱销、菱形销）压装在板上",
-     "压紧 F3：在底板第 (3, 6) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 270°，这一块的鼻端窄条往左偏 10 mm（从压板后端往鼻端看），照此加工。",
-     "压紧 F3：在底板第 (4, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 90°，鼻端窄条在板宽正中。",
-     "压紧 F3：在底板第 (7, 6) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 270°，鼻端窄条在板宽正中。",
-     "压紧 F3：在底板第 (8, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 90°，这一块的鼻端窄条往左偏 10 mm（从压板后端往鼻端看），照此加工。",
+     "压紧 F3：在底板第 (4, 1) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 90°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (4, 6) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 270°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (7, 1) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 90°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (7, 6) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 270°，鼻端窄条在板宽正中。",
      "零件转 0° 放上，底面离底板顶面 10 mm，。"
     ],
     "stuck": {},
@@ -431,16 +431,16 @@
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
          -75.0,
-         -137.5,
+         -135.0,
          0.0
         ],
         "rot": 90,
@@ -454,7 +454,7 @@
           [
            -55.0,
            -105.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -466,7 +466,7 @@
           [
            -55.0,
            -94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -477,8 +477,8 @@
           ],
           [
            -65.0,
-           -85.0,
-           43.03784
+           -80.0,
+           44.03784
           ]
          ],
          [
@@ -490,7 +490,7 @@
           [
            -55.0,
            -152.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
@@ -512,83 +512,83 @@
      {
       "target": "压紧 F3",
       "cell": [
-       8,
+       7,
        1
       ],
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
-         125.0,
-         -137.5,
+         75.0,
+         -135.0,
          0.0
         ],
         "rot": 90,
         "solids": [
          [
           [
-           105.0,
+           55.0,
            -145.0,
            0.0
           ],
           [
-           145.0,
+           95.0,
            -105.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           55.0,
            -125.0,
            13.03784
           ],
           [
-           145.0,
+           95.0,
            -94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           65.0,
            -94.0,
            13.03784
           ],
           [
-           125.0,
-           -85.0,
-           43.03784
+           85.0,
+           -80.0,
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           55.0,
            -190.0,
            10.0
           ],
           [
-           145.0,
+           95.0,
            -152.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
        }
       ],
       "press": [
-       112.0,
+       75.0,
        -85.0,
        13.03784
       ],
-      "nose_shift_mm": 10.0,
+      "nose_shift_mm": 0.0,
       "press_dir": [
        0.0,
        0.0,
@@ -599,83 +599,83 @@
      {
       "target": "压紧 F3",
       "cell": [
-       3,
+       4,
        6
       ],
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
-         -125.0,
-         137.5,
+         -75.0,
+         135.0,
          0.0
         ],
         "rot": 270,
         "solids": [
          [
           [
-           -145.0,
+           -95.0,
            105.0,
            0.0
           ],
           [
-           -105.0,
+           -55.0,
            145.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -145.0,
+           -95.0,
            94.0,
            13.03784
           ],
           [
-           -105.0,
+           -55.0,
            125.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -125.0,
-           85.0,
+           -85.0,
+           80.0,
            13.03784
           ],
           [
-           -105.0,
+           -65.0,
            94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -145.0,
+           -95.0,
            152.0,
            10.0
           ],
           [
-           -105.0,
+           -55.0,
            190.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
        }
       ],
       "press": [
-       -112.0,
+       -75.0,
        85.0,
        13.03784
       ],
-      "nose_shift_mm": 10.0,
+      "nose_shift_mm": 0.0,
       "press_dir": [
        0.0,
        0.0,
@@ -692,16 +692,16 @@
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
          75.0,
-         137.5,
+         135.0,
          0.0
         ],
         "rot": 270,
@@ -715,7 +715,7 @@
           [
            95.0,
            145.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -727,19 +727,19 @@
           [
            95.0,
            125.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
            65.0,
-           85.0,
+           80.0,
            13.03784
           ],
           [
            85.0,
            94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -751,7 +751,7 @@
           [
            95.0,
            190.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
@@ -825,7 +825,7 @@
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+     "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
      "count": 4,
      "source": "要做（自研设计件）"
     },
@@ -839,12 +839,12 @@
    "clamp_rounds": [
     {
      "clamps": 2,
-     "s_star": 3.746445,
+     "s_star": 3.286876,
      "note": ""
     },
     {
      "clamps": 4,
-     "s_star": 6.520519,
+     "s_star": 4.955294,
      "note": ""
     }
    ],
@@ -978,17 +978,17 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
      },
      {
-      "name": "压紧 F3@(8, 1)",
+      "name": "压紧 F3@(7, 1)",
       "role": "clamp",
       "contact": "clamp_point",
       "point": [
-       112.0,
+       75.0,
        -85.0,
        13.03784
       ],
@@ -997,17 +997,17 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
      },
      {
-      "name": "压紧 F3@(3, 6)",
+      "name": "压紧 F3@(4, 6)",
       "role": "clamp",
       "contact": "clamp_point",
       "point": [
-       -112.0,
+       -75.0,
        85.0,
        13.03784
       ],
@@ -1016,7 +1016,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1035,7 +1035,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -1044,25 +1044,25 @@
     "links": [
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(4, 1)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 1)#0",
       "how": "bolt",
       "where": "底板第 (4, 1) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(8, 1)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 1)#0",
       "how": "bolt",
-      "where": "底板第 (8, 1) 孔"
+      "where": "底板第 (7, 1) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(3, 6)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 6)#0",
       "how": "bolt",
-      "where": "底板第 (3, 6) 孔"
+      "where": "底板第 (4, 6) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(7, 6)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 6)#0",
       "how": "bolt",
       "where": "底板第 (7, 6) 孔"
      },
@@ -1087,10 +1087,10 @@
     ],
     "nodes": [
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(4, 1)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(8, 1)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(3, 6)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(7, 6)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 1)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 1)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 6)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 6)#0",
      "定位板",
      "L2",
      "L3"
@@ -1225,43 +1225,47 @@
      "findings": [
       [
        "pass",
-       "F3：夹得住：最不利的工况“示意粗铣 F3 位置 2 315°−+”载荷还能放大到 6.52 倍（要求不小于 3.9312 倍）"
+       "F3：夹得住：最不利的工况“示意粗铣 F3 位置 2 315°−+”载荷还能放大到 4.96 倍（要求不小于 3.9312 倍）"
       ],
       [
        "pass",
        "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
       ],
       [
-       "unknown",
-       "F8 条件：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
-      ],
-      [
-       "unknown",
-       "F8 条件：压紧 F3@(8, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "pass",
+       "F3：受力点从严取：合力在压板鼻端凸台前沿到后沿之间，全取中心 6.13 倍，最差的组合（压紧 F3@(4, 1) 后沿、压紧 F3@(7, 1) 后沿、压紧 F3@(4, 6) 前沿、压紧 F3@(7, 6) 前沿）4.96 倍，按小的判"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(3, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "unknown",
-       "F8 条件：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+       "F8 条件：压紧 F3@(7, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F3@(4, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
+      ],
+      [
+       "unknown",
+       "F8 条件：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(8, 1) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(7, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(3, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(4, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
-       "F8 自锁：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
+       "F8 自锁：压紧 F3@(7, 6) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：M12 升角 2.94°（导程 1.75 mm，中径 10.86 mm）≤ 当量摩擦角 10.5°（μ 0.16，族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）），能自锁"
       ],
       [
        "pass",
@@ -1273,7 +1277,7 @@
       ],
       [
        "warn",
-       "压紧 F3：库存压板够不着，按自研压板族生成 04-e9ae25106c（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 43.04，长取系列里不小于 g + 1.0d = 55.04 的最短一档，拧进底板 16.96 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-105x40x30-A40-Z13.04-e9ae25106c：压板 105×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 3.038，screw M12×60，T 65 N·m；压在零件上的力下限 11762 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(40 + 39) = 11762.2 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×40×61/(40 + 61) = 1168324 N·mm；σ = 6·M/((B − B1)·t²) = 6×1168324/((40 − 14)×30²) = 299.6 MPa，ReH = 345 MPa（S355J2，t > 16）"
+       "压紧 F3：库存压板够不着，按自研压板族生成 04-07a2e626f2（要做，4 件；后端 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-110；M12×60 内六角圆柱头螺钉（ISO 4762，8.8 级）：夹持长度 g = z + t = 44.04，长取系列里不小于 g + 1.0d = 56.04 的最短一档，拧进底板 15.96 mm（R5））：按族 clamp_strap_heel 生成 CSH-M12-110x40x30-A40-Z13.04-07a2e626f2：压板 110×40×30，a 40、b 50（第 1 孔），后端支承钉 02040-110 + 台阶 4.038，screw M12×60，T 65 N·m；压在零件上的力下限 11062 N（按 T = 65 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 23825.9×39/(45 + 39) = 11062.0 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.16 + 9×0.16) = 23825.9 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 9）；螺钉拉伸判不了：FM,max = 48361.0 N ≤ Fp = 48900 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×65/(0.16×1.75 + 0.58×10.8633×0.08 + 7×0.08) = 48361.0 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 7）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 48361.0×45×61/(45 + 61) = 1252367 N·mm；σ = 6·M/((B − B1)·t²) = 6×1252367/((40 − 14)×30²) = 321.1 MPa，ReH = 345 MPa（S355J2，t > 16）"
       ],
       [
        "warn",
@@ -1346,21 +1350,17 @@
      ]
     },
     "库里的件够不够拼": {
-     "status": "warn",
+     "status": "pass",
      "findings": [
       [
        "pass",
        "F5：拼得出来：6 件（含底板）"
-      ],
-      [
-       "warn",
-       "F5：压紧 F3：自研压板压紧点离板宽中线 13 mm，压板弯曲和夹紧力仍按中线算，偏心带来的扭转没校核（ADR-0260 S5）"
       ]
      ]
     }
    },
    "notes": [
-    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 3.75；4 点 s* 6.52；采用 4 点"
+    "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 3.29；4 点 s* 4.96；采用 4 点"
    ],
    "assembly": {
     "status": "ok",
@@ -1373,16 +1373,16 @@
     ],
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c": 4,
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2": 4,
      "MADE-PIN-PLATE-3d05c155": 1
     },
     "steps": [
      "底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060 放平。",
      "一面两销定位支承板 300×201×8（自研设计件，带 3 个支承垫）装在底板上（底板孔 [[3, 2], [3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4], [4, 5], [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [7, 3], [7, 4], [7, 5], [8, 2], [8, 3], [8, 4], [8, 5]]），两销 Ø5.9436（圆柱销、菱形销）压装在板上",
-     "压紧 F3：在底板第 (3, 6) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 270°，这一块的鼻端窄条往左偏 10 mm（从压板后端往鼻端看），照此加工。",
-     "压紧 F3：在底板第 (4, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 90°，鼻端窄条在板宽正中。",
-     "压紧 F3：在底板第 (7, 6) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 270°，鼻端窄条在板宽正中。",
-     "压紧 F3：在底板第 (8, 1) 孔装 压板 fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c，逆时针转 90°，这一块的鼻端窄条往左偏 10 mm（从压板后端往鼻端看），照此加工。",
+     "压紧 F3：在底板第 (4, 1) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 90°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (4, 6) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 270°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (7, 1) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 90°，鼻端窄条在板宽正中。",
+     "压紧 F3：在底板第 (7, 6) 孔装 压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2，逆时针转 270°，鼻端窄条在板宽正中。",
      "零件转 0° 放上，底面离底板顶面 10 mm，。"
     ],
     "stuck": {},
@@ -1438,16 +1438,16 @@
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
          -75.0,
-         -137.5,
+         -135.0,
          0.0
         ],
         "rot": 90,
@@ -1461,7 +1461,7 @@
           [
            -55.0,
            -105.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -1473,7 +1473,7 @@
           [
            -55.0,
            -94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -1484,8 +1484,8 @@
           ],
           [
            -65.0,
-           -85.0,
-           43.03784
+           -80.0,
+           44.03784
           ]
          ],
          [
@@ -1497,7 +1497,7 @@
           [
            -55.0,
            -152.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
@@ -1519,83 +1519,83 @@
      {
       "target": "压紧 F3",
       "cell": [
-       8,
+       7,
        1
       ],
       "rot": 90,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
-         125.0,
-         -137.5,
+         75.0,
+         -135.0,
          0.0
         ],
         "rot": 90,
         "solids": [
          [
           [
-           105.0,
+           55.0,
            -145.0,
            0.0
           ],
           [
-           145.0,
+           95.0,
            -105.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           55.0,
            -125.0,
            13.03784
           ],
           [
-           145.0,
+           95.0,
            -94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           65.0,
            -94.0,
            13.03784
           ],
           [
-           125.0,
-           -85.0,
-           43.03784
+           85.0,
+           -80.0,
+           44.03784
           ]
          ],
          [
           [
-           105.0,
+           55.0,
            -190.0,
            10.0
           ],
           [
-           145.0,
+           95.0,
            -152.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
        }
       ],
       "press": [
-       112.0,
+       75.0,
        -85.0,
        13.03784
       ],
-      "nose_shift_mm": 10.0,
+      "nose_shift_mm": 0.0,
       "press_dir": [
        0.0,
        0.0,
@@ -1606,83 +1606,83 @@
      {
       "target": "压紧 F3",
       "cell": [
-       3,
+       4,
        6
       ],
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
-         -125.0,
-         137.5,
+         -75.0,
+         135.0,
          0.0
         ],
         "rot": 270,
         "solids": [
          [
           [
-           -145.0,
+           -95.0,
            105.0,
            0.0
           ],
           [
-           -105.0,
+           -55.0,
            145.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -145.0,
+           -95.0,
            94.0,
            13.03784
           ],
           [
-           -105.0,
+           -55.0,
            125.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -125.0,
-           85.0,
+           -85.0,
+           80.0,
            13.03784
           ],
           [
-           -105.0,
+           -65.0,
            94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
-           -145.0,
+           -95.0,
            152.0,
            10.0
           ],
           [
-           -105.0,
+           -55.0,
            190.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
        }
       ],
       "press": [
-       -112.0,
+       -75.0,
        85.0,
        13.03784
       ],
-      "nose_shift_mm": 10.0,
+      "nose_shift_mm": 0.0,
       "press_dir": [
        0.0,
        0.0,
@@ -1699,16 +1699,16 @@
       "rot": 270,
       "parts": [
        {
-        "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+        "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
         "kind": "clamp_strap",
         "dims": [
-         105.0,
+         110.0,
          40.0,
          30.0
         ],
         "origin": [
          75.0,
-         137.5,
+         135.0,
          0.0
         ],
         "rot": 270,
@@ -1722,7 +1722,7 @@
           [
            95.0,
            145.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -1734,19 +1734,19 @@
           [
            95.0,
            125.0,
-           43.03784
+           44.03784
           ]
          ],
          [
           [
            65.0,
-           85.0,
+           80.0,
            13.03784
           ],
           [
            85.0,
            94.0,
-           43.03784
+           44.03784
           ]
          ],
          [
@@ -1758,7 +1758,7 @@
           [
            95.0,
            190.0,
-           13.03784
+           14.03784
           ]
          ]
         ]
@@ -1832,7 +1832,7 @@
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+     "id": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
      "count": 4,
      "source": "要做（自研设计件）"
     },
@@ -1846,12 +1846,12 @@
    "clamp_rounds": [
     {
      "clamps": 2,
-     "s_star": 3.746445,
+     "s_star": 3.286876,
      "note": ""
     },
     {
      "clamps": 4,
-     "s_star": 6.520519,
+     "s_star": 4.955294,
      "note": ""
     }
    ],
@@ -1985,17 +1985,17 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
      },
      {
-      "name": "压紧 F3@(8, 1)",
+      "name": "压紧 F3@(7, 1)",
       "role": "clamp",
       "contact": "clamp_point",
       "point": [
-       112.0,
+       75.0,
        -85.0,
        13.03784
       ],
@@ -2004,17 +2004,17 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
      },
      {
-      "name": "压紧 F3@(3, 6)",
+      "name": "压紧 F3@(4, 6)",
       "role": "clamp",
       "contact": "clamp_point",
       "point": [
-       -112.0,
+       -75.0,
        85.0,
        13.03784
       ],
@@ -2023,7 +2023,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -2042,7 +2042,7 @@
        0.0,
        -1.0
       ],
-      "element": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c",
+      "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
       "kind": "clamp_strap",
       "in_rank": false,
       "unilateral": true
@@ -2051,25 +2051,25 @@
     "links": [
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(4, 1)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 1)#0",
       "how": "bolt",
       "where": "底板第 (4, 1) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(8, 1)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 1)#0",
       "how": "bolt",
-      "where": "底板第 (8, 1) 孔"
+      "where": "底板第 (7, 1) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(3, 6)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 6)#0",
       "how": "bolt",
-      "where": "底板第 (3, 6) 孔"
+      "where": "底板第 (4, 6) 孔"
      },
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(7, 6)#0",
+      "b": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 6)#0",
       "how": "bolt",
       "where": "底板第 (7, 6) 孔"
      },
@@ -2094,10 +2094,10 @@
     ],
     "nodes": [
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(4, 1)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(8, 1)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(3, 6)#0",
-     "fixture_element.fap-design.csh-m12-105x40x30-a40-z13.04-e9ae25106c@(7, 6)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 1)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 1)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(4, 6)#0",
+     "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2@(7, 6)#0",
      "定位板",
      "L2",
      "L3"

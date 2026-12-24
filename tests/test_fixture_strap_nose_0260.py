@@ -29,16 +29,17 @@ def test_nose_size_by_hand(lib):
     small = SB.adapters(base)[1]
     m = F.clamp_strap(12.0, 40.0, small, rc)
     c = m.comp
-    # M8、a 40：槽孔前端留 d → 40 − (8 + 5 + 8) = 19；根部 σ：FM,max 按 T 19 N·m、μ 0.08、头下半径 5
-    assert (_v(c, "nose_width_mm"), _v(c, "nose_length_mm")) == (12.0, 19.0)
+    # M8、a 40、凸台长 5（R9，ADR-0260 S14：鼻端端面在压紧点前 2.5）：槽孔前端留 d → 40 + 2.5 − (8 + 5 + 8) = 21.5，向下取 21；根部 σ：FM,max 按 T 19 N·m、μ 0.08、头下半径 5
+    assert (_v(c, "nose_width_mm"), _v(c, "nose_length_mm")) == (12.0, 21.0)
+    assert (_v(c, "nose_land_length_mm"), _v(c, "nose_land_width_mm")) == (5.0, 8.0)
     d2 = 8 - 0.649519 * 1.25
     fm = 19000 / (0.16 * 1.25 + 0.58 * d2 * 0.08 + 5 * 0.08)
     fn = fm * 33.5 / 73.5
-    sigma = 6 * fn * 19 / (12 * 20 ** 2)
+    sigma = 6 * fn * 21 / (12 * 20 ** 2)
     assert sigma < 345 and f"{sigma:.1f} MPa" in c["note"]
-    # 直鼻时的力、长宽厚、高度都没变
-    assert (_v(c, "length_mm"), _v(c, "width_mm"), _v(c, "height_mm"), _v(c, "clamp_reach_mm")) == (75.0, 30.0, 20.0, 40.0)
-    assert _v(c, "clamping_force_n") == pytest.approx(2909.5, abs=0.5)
+    assert f"= {fm * 33.5 / (37.5 + 33.5) / (5 * 8):.0f} MPa（压在平面上、整个凸台贴平时" in c["note"]
+    assert (_v(c, "length_mm"), _v(c, "width_mm"), _v(c, "height_mm"), _v(c, "clamp_reach_mm")) == (80.0, 30.0, 20.0, 40.0)            # 长 40 + 2.5 + 25 + 8.5 = 76 → 80
+    assert _v(c, "clamping_force_n") == pytest.approx(2909.5 * (40 + 16.5) / (42.5 + 16.5), abs=0.5)     # 下限按合力在凸台前沿：臂 42.5
 
 
 def test_nose_is_shortened_not_thickened(lib):
@@ -79,10 +80,10 @@ def test_envelope_inside_the_straight_one(lib, rot):
         assert (body.hi[ax] == pytest.approx(nose.lo[ax])) or (body.lo[ax] == pytest.approx(nose.hi[ax]))
 
 
-def test_reach_sideways_is_not_smaller():
+def test_land_fits_under_the_nose():
+    """R9：凸台不比鼻端宽、压紧点总在窄条中线上，横向能偏 (B − w)/2；凸台不比最短的窄条长太多"""
     for d, b in ((8, 30), (10, 35), (12, 40), (16, 50)):
-        w = F.NOSE_W_MM[d]
-        assert (b - w) / 2 + (w / 2 - 5) == pytest.approx(b / 2 - 5) and w / 2 >= 5
+        assert 0 < F.NOSE_W_MM[d] < b and 5 <= F.LAND_MM[d] <= F.LAND_W_MM[d] <= F.NOSE_W_MM[d]
 
 
 def test_open_score_prefers_less_cover_then_spread():
@@ -141,7 +142,8 @@ def test_321_uses_the_turned_faces(monkeypatch):
 def test_take_up_lever_result():
     r = json.loads((ROOT / "examples/fixtures/auto/wq_takeuplever_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
     x = r["kits"]["table"][r["kits"]["used"]]["小件档"]
-    assert x["cover"] <= 0.25 and x["s"] >= 3.93 and x["label"] == "示意通过"
+    # 盖住：S10 是 17%，那时第一块压板只用鼻端尖搭住端头一点；S14 起凸台要整个落在臂上，搭不住一点了，升到 36%
+    assert x["cover"] <= 0.36 and x["s"] >= 3.93 and x["label"] == "示意通过"
     cl = [c for c in r["assembly"]["columns"] if c["press"]]
     assert all("nose_shift_mm" in c for c in cl)
     shifted = [c for c in cl if abs(c["nose_shift_mm"]) > 1e-9]

@@ -612,7 +612,7 @@ def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, 
                 if a3.status == "ok":
                     used = {c for c in more if a3.bom.get(c)}
                     made = {c: v for c, v in more.items() if c in used}
-                    trial_res.designed = [(c, sm) for c, sm in more_res.designed if c in used]
+                    trial_res.designed = [(c, sm) for c, sm in dict(more_res.designed).items() if c in used]     # 各档会重复生成同一件，只记一次
                     keep_f = ([f for f in trial_st.findings if f.status != WARN]      # 加长、往后数的各档生成不了的不列，只列用上的
                               + [f for f in more_st.findings if f.status == WARN and any(c.rsplit(".", 1)[-1] in f.message for c in used)])
                     trial_st = CheckResult(st.check, list({f.message: f for f in keep_f}.values()))
@@ -815,7 +815,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         elif ok:
             for f, k in zip(ok, R._split(job.clamp_count, [R._poly_area(f) for f in ok]), strict=True):
                 if k:
-                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm))
+                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm,
+                                             holes=tuple(tuple((q[0], q[1]) for q in h) for h in f.holes)))
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
     part = A.Part(geom.name, boxes, geom.cover_mm)
     # design：居中的位置压不上时再按压紧点对孔网挪零件（一面两销没有侧面挡块，零件位置只受支承限制，ADR-0260 S5）

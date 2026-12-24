@@ -133,7 +133,7 @@ def test_designed_strap_closes_the_ftc09_gap():
         assert v["assembly"]["status"] == "ok" and v["system"]["locating"]["status"] == "pass"
         assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == 2
         src = {b["id"]: b["source"] for b in v["bom_lines"]}
-        strap = next(i for i in src if "csh-m12-105x40x30" in i)
+        strap = next(i for i in src if "csh-m12-110x40x30" in i)
         assert src[strap] == "要做（自研设计件）" and any(i.endswith("02040-110") for i in src)
 
 

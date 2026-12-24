@@ -97,25 +97,25 @@ def test_ftc09_strap(lib):
     assert not list(_validator("component.schema.json").iter_errors(c))
     p = {k: v["value"] for k, v in c["params"].items()}
     assert p["element_kind"] == "clamp_strap" and p["thread"] == "M12"
-    assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (105.0, 40.0, 30.0)
+    assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (110.0, 40.0, 30.0)          # 40 + 半个凸台 5 + 50 + 11 = 106 → 110（R4、R9）
     assert p["clamp_reach_mm"] == 40.0 and p["clamp_height_range_mm"] == [13.04, 13.04]
     assert p["max_tightening_torque_nm"] == 65.0 and p["strength_class"] == "8.8"
-    assert p["clamping_force_n"] == pytest.approx(11762.2, abs=0.1)
+    assert p["clamping_force_n"] == pytest.approx(23825.9 * 39 / (45 + 39), abs=0.1)
     cf = c["params"]["clamping_force_n"]
-    assert cf["method"] == "computed" and cf["when"] == {"tightening_torque_nm": 65.0} and "23825.9×39/(40 + 39)" in cf["source"]["formula"]
+    assert cf["method"] == "computed" and cf["when"] == {"tightening_torque_nm": 65.0} and "23825.9×39/(45 + 39)" in cf["source"]["formula"]
     for k in ("length_mm", "width_mm", "height_mm", "clamp_reach_mm", "clamp_height_range_mm", "max_tightening_torque_nm",
               "material", "strength_class"):
         assert c["params"][k]["method"] == "design" and c["params"][k]["source"]["doc"] == "src-fap-fixture-families"
         assert "clamp_strap_heel R" in c["params"][k]["source"]["note"]
     port = c["ports"][0]
-    assert port["frame"]["origin_mm"] == [12.5, 0.0, 0.0]                  # 105/2 − 40：+x 指向鼻端
+    assert port["frame"]["origin_mm"] == [10.0, 0.0, 0.0]                  # 110/2 − 45：+x 指向鼻端
     assert port["spec"]["positions_mm"] == [[0.0, 0.0], [-50.0, 0.0]]      # 第二个是支承钉的孔
-    assert "台阶高 3.04" in c["note"] or "阶梯脚高 3.04" in c["note"]
-    assert "脚底长 38" in c["note"]                                        # 105 − 40 − (50 − 11 − 12) = 38 ≥ 22 + 12
-    env = c["envelope"]["parts"]                                          # 板体在压紧点高 13.04 到 43.04，不从 0 起
-    assert len(env) == 1 and env[0]["z_start_mm"] == 13.04 and env[0]["length_mm"]["value"] == 30.0
-    assert (env[0]["width_mm"]["value"], env[0]["height_mm"]["value"]) == (105.0, 40.0)
-    assert m.foot == ((-52.5, -20.0, 10.0), (-14.5, 20.0, 13.04))         # 阶梯脚：后端 38 长，从支承钉顶 10 到板底 13.04
+    assert "台阶高 4.04" in c["note"] or "阶梯脚高 4.04" in c["note"]
+    assert "脚底长 38" in c["note"]                                        # 110 − 45 − (50 − 11 − 12) = 38 ≥ 22 + 12
+    env = c["envelope"]["parts"]                                          # 板体比压紧点 13.04 高一个凸台（1 mm），不从 0 起
+    assert len(env) == 1 and env[0]["z_start_mm"] == 14.04 and env[0]["length_mm"]["value"] == 30.0
+    assert (env[0]["width_mm"]["value"], env[0]["height_mm"]["value"]) == (110.0, 40.0)
+    assert m.foot == ((-55.0, -20.0, 10.0), (-17.0, 20.0, 14.04))         # 阶梯脚：后端 38 长，从支承钉顶 10 到板底 14.04
     assert FM.strap_foot_box(105.0, 40.0, 10.0, 10.0, 38.0) is None       # 台阶高 0：没有脚
     st = _ids(m)
     assert st["strap_bolt_tension"].status == UNKNOWN and st["strap_bending"].status == UNKNOWN
@@ -131,13 +131,13 @@ def test_force_need_moves_the_heel_back(lib):
     plate, comps = lib
     m = FM.clamp_strap(13.04, 36.69, plate, comps, force_need_n=15000.0)
     p = {k: v["value"] for k, v in m.comp["params"].items()}
-    assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (155.0, 40.0, 35.0)
+    assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (160.0, 40.0, 35.0)          # 45 + 100 + 11 = 156 → 160
     assert m.comp["ports"][0]["spec"]["positions_mm"][1] == [-100.0, 0.0]
-    assert p["clamping_force_n"] == pytest.approx(23825.9 * 89 / 129, abs=0.2)
+    assert p["clamping_force_n"] == pytest.approx(23825.9 * 89 / 134, abs=0.2)
     assert _ids(m)["strap_clamp_force"].status == PASS
     bend = _ids(m)["strap_bending"]
-    assert bend.status == UNKNOWN and "48361.0×40×111/(40 + 111)" in bend.text
-    assert "267.9 MPa，ReH = 345 MPa（S355J2，t > 16）" in bend.text
+    assert bend.status == UNKNOWN and "48361.0×45×111/(45 + 111)" in bend.text
+    assert "291.7 MPa，ReH = 345 MPa（S355J2，t > 16）" in bend.text
     no = FM.clamp_strap(13.04, 36.69, plate, comps, force_need_n=30000.0)   # 超过 FM,min，再长也不够
     assert no.comp is None and "第 3 个孔都不行" in no.why
 

@@ -7,9 +7,10 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
@@ -222,3 +223,41 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
         from engine.workholding.clamp_factors import rough_guide
         res.findings.append(Finding(st, rough_guide()))
     return out
+
+
+SPAN_SCREEN = 24          # 找最差受力点组合时，先只算中心位置最不利的这么多个工况
+
+
+def check_clamping_spans(supports: Sequence[Support], clamps: Sequence[Clamp], spans: Sequence[tuple | None], cases: Sequence[LoadCase],
+                         required_safety: float | None = None, missing: Sequence[str] = (), safety: SafetyK | None = None) -> Clamping:
+    """F3，夹紧合力的位置只知道在一段范围里（压板鼻端凸台，ADR-0260 S14）：spans 与 clamps 对应，给半段向量（合力在点 ± 它之间），
+    None 表示位置确定。各夹紧点分别取两端的全部组合（夹紧力固定时能放大的倍数对受力点位置是凹的，最差在两端），先在中心位置最不利的
+    SPAN_SCREEN 个工况里找最差组合，再对它算全部工况；返回中心、最差组合两者中 s* 小的那个"""
+    base = check_clamping(supports, clamps, cases, required_safety, missing, safety)
+    idx = [k for k, s in enumerate(spans) if s is not None]
+    if not idx or base.s_star is None or not base.per_case:
+        return base
+
+    def moved(sg) -> list[Clamp]:
+        out = list(clamps)
+        for k, g in zip(idx, sg, strict=True):
+            c = clamps[k].contact
+            out[k] = replace(clamps[k], contact=replace(c, point=tuple(p + g * v for p, v in zip(c.point, spans[k], strict=True))))
+        return out
+    hard = {n for n, _ in sorted(base.per_case.items(), key=lambda kv: kv[1])[:SPAN_SCREEN]}
+    few = [cs for cs in cases if cs.name in hard]
+    signs = list(itertools.product((1.0, -1.0), repeat=len(idx))) if len(idx) <= 6 else [tuple([g] * len(idx)) for g in (1.0, -1.0)]
+    worst = None
+    for sg in signs:
+        s = check_clamping(supports, moved(sg), few, required_safety, missing, safety).s_star
+        v = -math.inf if s is None else s
+        if worst is None or v < worst[0]:
+            worst = (v, sg)
+    full = check_clamping(supports, moved(worst[1]), cases, required_safety, missing, safety)
+    use = full if full.s_star is None or full.s_star < base.s_star else base
+    say = "、".join(f"{clamps[k].contact.name} {'前沿' if g > 0 else '后沿'}" for k, g in zip(idx, worst[1], strict=True))
+    few_ = "" if len(idx) <= 6 else "（压板多于 6 块，只试了全在前沿、全在后沿两种）"
+    low = "平衡不了" if full.s_star is None else f"{full.s_star:.3g} 倍"
+    use.result.findings.append(Finding(use.result.status, f"受力点从严取：合力在压板鼻端凸台前沿到后沿之间，全取中心 {base.s_star:.3g} 倍，"
+                                                          f"最差的组合（{say}）{low}，按小的判{few_}"))
+    return use

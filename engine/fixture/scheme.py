@@ -31,7 +31,6 @@ SOURCES = ("库存现有", "补同型号", "要买（目录件）", "要做（�
 TOL = 1e-6
 AXIS_TOL_MM = 1e-3          # 同轴：轴线距离容差（同 topology.POS_TOL_MM）
 TG_STEPS = 12               # V 块槽底按族 R4 的 5 mm 一档往上试几档（12 档 = 抬高 55 mm 为止；再高的轴这一版不放）
-NOSE_PAST = 0.25            # 压外圆：压板鼻端越过外圆顶线 D/4（设计选择：接触线不落在鼻端棱上；夹紧力下限按鼻端算的 a 偏保守）
 BOLT_ROWS_TRY = 4           # 压板螺钉离零件最多试几个孔距（再远压板太长，交给族规则判之前先停）
 PAD_ANGLES = (0.0, 120.0, 240.0)   # 端面三点支承：同一圆上均分 120°（教材做法：三点围住压紧力、离边一样远）
 PAD_TURN_DEG = 15.0         # 三点落不进端面（端面不整圈）时，整组每次转 15° 再试，最多转一圈
@@ -74,6 +73,7 @@ class Placement:
     pieces: list[Piece] = field(default_factory=list)
     system: M.System | None = None
     axis: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None
+    press_polys: tuple = ()                               # 压紧的平面（以孔轴线为原点）：鼻端凸台要整个在里面（ADR-0260 S14）；压回转面最高处的不给
     rotation: tuple | None = None               # 零件坐标 → 底板坐标的转动（带符号的置换阵）
     offset: tuple[float, float, float] | None = None
     part_boxes: list[A.Box] = field(default_factory=list)
@@ -282,7 +282,9 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
     a = float(c["params"]["clamp_reach_mm"]["value"])
     pos = c["ports"][0]["spec"]["positions_mm"]
     b = -float(pos[1][0])
-    xb = Ls / 2 - a
+    e = float(c["params"]["nose_land_length_mm"]["value"])     # 鼻端凸台：压紧点在它中心，板体底面比压紧点高 1 mm（R9，ADR-0260 S14）
+    xb = Ls / 2 - a - e / 2
+    z += F.LAND_H_MM
     rot = _rot_of(u)
     hx, hy = pl.hole(*bolt_cell)
     center = (hx - xb * u[0], hy - xb * u[1], 0.0)
@@ -527,11 +529,16 @@ def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, 
                         break
                     dist = abs(pl.hole(i, jb)[1] - Y)
                     got, w_ = _strap(f"压板{q + 1}", f"压板{q + 1}", plate_json, pl, pool, (i, jb), (0.0, -side, 0.0),
-                                     za + D / 2, dist + NOSE_PAST * D, cache)
+                                     za + D / 2, dist, cache)
                     if got is None:
                         out_why.append(f"压板{q + 1}：{w_}")
                         continue
                     ps, sm = got
+                    pa_ = sm.comp["params"]
+                    off_ = float(pa_["clamp_reach_mm"]["value"]) - dist                     # 伸出量按 5 mm 圆整、有下限：凸台要盖住外圆最高那条线
+                    if abs(off_) > float(pa_["nose_land_length_mm"]["value"]) / 2 - 0.5:
+                        out_why.append(f"压板{q + 1}（螺钉在孔 {(i, jb)}）鼻端凸台偏离外圆最高处 {off_:.3g} mm，碰不到")
+                        continue
                     if _clash_pairs([*vs, stop, *[x_ for s_ in straps for x_ in s_], *ps], part, pl, skip):
                         out_why.append(f"压板{q + 1}（螺钉在孔 {(i, jb)}）和别的件或零件相碰")
                         continue
@@ -672,6 +679,7 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
         if zo >= ztop - 1e-3:                            # 按模型外包顶判（autoplan._outermost 的外包容差太粗，差 1 mm 的边缘凸起认不出）
             rp, zp = (oro + ori) / 2, zo
             polys = [pp for i in opp["faces"] if (pp := _face_poly(geom, i, m, off0, 2)) is not None]
+            out.press_polys = tuple(polys)
             bad = [(sx * rp, sy * rp) for sx, sy in press_pts if not any(_inside((sx * rp, sy * rp), pp, margin) for pp in polys)]
             if bad:
                 out.why.append(f"压紧点 r = {rp:.4g}（沿孔轴线两侧）落不进对面平面组 {opp['id']}（离边 ≥ {margin:g}），这一版不放")
@@ -865,7 +873,13 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
             if _clash_pairs([*pieces, *[x for s in straps for x in s], *ps], part, pl):
                 why.append(f"压板{q + 1}（螺钉在孔 {bc}）和别的件或零件相碰")
                 continue
-            placed = (ps, sm, pc)
+            a_ = float(sm.comp["params"]["clamp_reach_mm"]["value"])         # 伸出量按 5 mm 圆整过：压紧点取凸台真正的中心（ADR-0260 S14）
+            at = tuple(h + v * a_ for h, v in zip(hp, u, strict=False))
+            ld = tuple(float(sm.comp["params"][k_]["value"]) for k_ in ("nose_land_length_mm", "nose_land_width_mm"))
+            if out.press_polys and not any(A.land_on_face((at[0] - X, at[1] - Y), u, ld, *pp) for pp in out.press_polys):
+                why.append(f"压板{q + 1}（螺钉在孔 {bc}）鼻端凸台没有整个落在压紧面上")
+                continue
+            placed = (ps, sm, (at[0], at[1], zp))
             break
         if placed is None:
             return False
@@ -1005,7 +1019,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     夹紧力用自研压板族算的下限，示意切削载荷放在 top_spots 上。load：{"cut": (Fc, 刀径, 径向比, 轴向比), "safety": 档或 None,
     "friction_by_rule": bool, "illustrative": [示意值说明]}"""
     from engine.workholding.clamp_factors import friction_for, safety_factor
-    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping
+    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping_spans
     from engine.workholding.contacts import Contact
     from engine.workholding.cutting import milling_cases
     if not load.get("friction_by_rule"):
@@ -1042,7 +1056,16 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     if not load.get("safety"):
         return [Finding(UNKNOWN, "没选安全系数档，夹得住没算")]
     sk = safety_factor(load["safety"])
-    cr = check_clamping(sup, cl, cases, None, safety=sk)
+    spans = [None] * len(cl)
+    if abs(p.axis[1][2]) > 0.9:                           # 压在平的端面上：合力在凸台范围里从严取；压在外圆顶上的只碰最高那条线，位置确定
+        by = {x.name: x for x in p.pieces if x.role == "clamp"}
+        for k, r in enumerate(clamp_rows):
+            x = by.get(r.name)
+            if x is not None and x.comp_id in p.designed:
+                u = A._rot(1.0, 0.0, x.rot)
+                h = float(p.designed[x.comp_id]["params"]["nose_land_length_mm"]["value"]) / 2
+                spans[k] = (h * u[0], h * u[1], 0.0)
+    cr = check_clamping_spans(sup, cl, spans, cases, None, safety=sk)
     p.f3 = cr
     out = [Finding(PASS, f"示意切削载荷放在{where}，{len(cases)} 个工况"),
            *(replace(f, message=f"F3：{f.message}") for f in cr.result.findings)]
