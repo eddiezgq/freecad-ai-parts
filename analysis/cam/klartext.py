@@ -380,8 +380,12 @@ def _cycle(st) -> list[str]:
         g = "G74" if q[239] < 0 else "G84"          # Q239 负 = 左旋（ADR-0294）
         qw = []
         if num == 209:                              # 啄式攻丝（ADR-0295）：只认问渠写的（Q256 = 0 退出孔、Q336 = 0、Q403 = 1）→ G84 Q
-            if q.get(256, -1) != 0 or q.get(336, -1) != 0 or q.get(403, -1) != 1 or q.get(257, 0) <= 0:
-                raise KlartextError("CYCL DEF 209 回读只认问渠写的参数（Q257 > 0、Q256 = 0 每次退出孔、Q336 = 0、Q403 = 1）")
+            # 断屑式（ADR-0306）：Q256 > 0 时每次只退 Q256 × 螺距，回读同样换成 G84 Q（仿真按每次退回 R 算，偏保守），退刀要小于每刀攻进
+            q256 = q.get(256, -1)
+            if (q256 < 0 or q256 * abs(q.get(239, 0)) >= q.get(257, 0) - 1e-9 or q.get(336, -1) != 0 or q.get(403, -1) != 1
+                    or q.get(257, 0) <= 0):
+                raise KlartextError("CYCL DEF 209 回读只认问渠写的参数（Q257 > 0、Q256 = 0 每次退出孔或 Q256 × 螺距小于 Q257 断屑、"
+                                    "Q336 = 0、Q403 = 1）")
             qw = [f"Q{_f(q[257])}"]
         out = [f"M29 S{_f(st['rpm'])}", " ".join([f"{'G98' if g98 else 'G99'} {g} Z{_f(z)} R{_f(r)}", *qw, f"F{_f(abs(q[239]) * st['rpm'])}"]), "G80"]
     if not g98:

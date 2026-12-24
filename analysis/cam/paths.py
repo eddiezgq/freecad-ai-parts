@@ -1062,8 +1062,9 @@ def helix_entry(cx, cy, rh, z_top, z_bot, f, f_flat):
     drop = z_top - z_bot
     turns = max(1, math.ceil(drop / (2 * math.pi * rh * math.tan(math.radians(HELIX_ANGLE_DEG))) - 1e-9))
     n = turns * HELIX_SEGS
+    hx = {"arc": {"cx": cx, "cy": cy, "cw": False, "helix": 1}}     # 真螺旋标注（ADR-0307）；平走的一圈不标
     mv = [{"t": "feed", "x": cx + rh * math.cos(2 * math.pi * i / HELIX_SEGS), "y": cy + rh * math.sin(2 * math.pi * i / HELIX_SEGS),
-           "z": z_top - drop * i / n, "f": f} for i in range(1, n + 1)]
+           "z": z_top - drop * i / n, "f": f, **hx} for i in range(1, n + 1)]
     mv += [{"t": "feed", "x": cx + rh * math.cos(2 * math.pi * i / HELIX_SEGS), "y": cy + rh * math.sin(2 * math.pi * i / HELIX_SEGS),
             "z": z_bot, "f": f_flat} for i in range(1, HELIX_SEGS + 1)]
     return mv
@@ -1375,18 +1376,24 @@ def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0
     return out
 
 
-def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0):
+def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0, peck_retract=0.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）。
     hand="L" 左旋（ADR-0294）：刀位带 hand: "L"，后处理出 G74 / 西门子负螺距 / 海德汉 Q239 负。
-    peck > 0 啄式攻丝（ADR-0295）：刀位带 q（每次攻进深度，从 R 平面量起，每次退回 R）；q 不小于孔深的孔不写 q"""
+    peck > 0 啄式攻丝（ADR-0295）：刀位带 q（每次攻进深度，从 R 平面量起，每次退回 R）；q 不小于孔深的孔不写 q。
+    peck_retract > 0 断屑式（ADR-0306）：写 q 的孔另带 retract（每刀只反转退这么多，最后一刀退回 R）"""
     if hand not in ("R", "L"):
         raise CamError(f"攻丝旋向 {hand} 不认识（R 右旋 / L 左旋）")
     if peck < 0:
         raise CamError(f"啄式攻丝每次攻进深度 {peck:g} 不能是负数（0 = 一次攻到底）")
+    if peck_retract < 0:
+        raise CamError(f"断屑退刀距离 {peck_retract:g} 不能是负数（0 = 每次退回 R 平面排屑）")
+    if peck_retract > 0 and peck_retract >= peck - 1e-9:
+        raise CamError(f"断屑退刀距离 {peck_retract:g} 要小于啄式每次攻进深度 {peck:g}（ADR-0306）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     r = max(3 * pitch, 2.0)
     if peck > 0:
-        mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）啄式每次 {peck:g}" if hand == "L" else f"攻丝 P{pitch:g} 啄式每次 {peck:g}"}]
+        brk = f" 断屑退 {peck_retract:g}" if peck_retract > 0 else ""
+        mv = [{"t": "comment", "text": (f"攻丝 P{pitch:g}（左旋）啄式每次 {peck:g}" if hand == "L" else f"攻丝 P{pitch:g} 啄式每次 {peck:g}") + brk}]
     else:
         mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）" if hand == "L" else f"攻丝 P{pitch:g}"}]
     extra = {"hand": "L"} if hand == "L" else {}
@@ -1395,6 +1402,8 @@ def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0):
         m = {"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe, **extra}
         if peck > 0 and peck < ze + r - zb - 1e-9:
             m["q"] = peck
+            if peck_retract > 0:
+                m["retract"] = peck_retract
         out.append(m)
     return mv + out
 
@@ -1424,10 +1433,12 @@ def mill_cbore(x, y, d_cb, depth, z_entry, tool_d, step_down, f, safe=5.0, seg_d
           {"t": "rapid", "x": x + rc, "y": y, "z": safe}, {"t": "rapid", "x": x + rc, "y": y, "z": z_entry + 0.5},
           {"t": "feed", "x": x + rc, "y": y, "z": z_entry, "f": f}]
     total = n_turn * n_seg
+    hx = {"arc": {"cx": x, "cy": y, "cw": False, "helix": 1}} if rc > 0 else {}     # 螺旋段标真螺旋、底面整圈标平面圆弧（ADR-0307）
+    flat = {"arc": {"cx": x, "cy": y, "cw": False}} if rc > 0 else {}
     for i in range(1, total + n_seg + 1):                         # 螺旋 n_turn 圈，再在底面走一整圈
         a = 2 * math.pi * i / n_seg
         z = z_entry - depth * min(i, total) / total
-        mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": z, "f": f})
+        mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": z, "f": f, **(hx if i <= total else flat)})
     mv += [{"t": "feed", "x": x, "y": y, "z": z_entry - depth, "f": f}, {"t": "rapid", "x": x, "y": y, "z": safe}]
     return mv
 
@@ -1482,15 +1493,19 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
         else:
             mv += [{"t": "rapid", "x": x, "y": y, "z": safe}, {"t": "rapid", "x": x, "y": y, "z": ze + 1.0},
                    {"t": "feed", "x": x, "y": y, "z": zz(0.0), "f": f}]
+        # 真螺旋标注（ADR-0307）：切入 / 切出半圆（逆时针，圆心 (x + c, y)）、主螺旋（圆心孔中心，外螺纹顺时针），后处理可写 G02 / G03 带 Z
+        hin = {"arc": {"cx": x + c, "cy": y, "cw": False, "helix": 1}}
+        hmain = {"arc": {"cx": x, "cy": y, "cw": external, "helix": 1}}
         for q in range(1, h + 1):
-            mv.append({"t": "feed", "x": pts[q][0], "y": pts[q][1], "z": zz(pitch / 4 * q / h), "f": f})
+            mv.append({"t": "feed", "x": pts[q][0], "y": pts[q][1], "z": zz(pitch / 4 * q / h), "f": f, **hin})
         for q in range(1, turns * n_seg + 1):
             a = rot * 2 * math.pi * q / n_seg
-            mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": zz(pitch / 4 + pitch * q / n_seg), "f": f})
+            mv.append({"t": "feed", "x": x + rc * math.cos(a), "y": y + rc * math.sin(a), "z": zz(pitch / 4 + pitch * q / n_seg), "f": f, **hmain})
         s1 = pitch / 4 + turns * pitch
+        hout = {"arc": {"cx": x + c, "cy": y, "cw": False, "helix": 1, "out": 1}}     # 与切入同圆心：另标，不并成一串
         for q in range(1, h + 1):                  # 半圆切出：内螺纹回中心，外螺纹退到螺柱外面
             b = math.pi + math.pi * q / h if external else math.pi * q / h
-            mv.append({"t": "feed", "x": x + c + e * math.cos(b), "y": y + e * math.sin(b), "z": zz(s1 + pitch / 4 * q / h), "f": f})
+            mv.append({"t": "feed", "x": x + c + e * math.cos(b), "y": y + e * math.sin(b), "z": zz(s1 + pitch / 4 * q / h), "f": f, **hout})
         mv.append({"t": "rapid", "x": mv[-1]["x"], "y": mv[-1]["y"], "z": max(safe, ze + 1.0)})
     return mv
 

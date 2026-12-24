@@ -137,7 +137,7 @@ def test_klartext_209_readback():
     q = {200: 2.0, 201: -18.0, 239: 1.5, 203: 1.0, 204: 4.0, 257: 5.0, 256: 0.0, 336: 0.0, 403: 1.0}
     st = {"cyc": (209, dict(q)), "z": 5.0, "rpm": 400.0}
     assert klartext._cycle(st) == ["M29 S400", "G98 G84 Z-17 R3 Q5 F600", "G80"]
-    for k, v in ((256, 1.0), (336, 90.0), (403, 2.0), (257, 0.0)):
+    for k, v in ((256, 4.0), (256, -1.0), (336, 90.0), (403, 2.0), (257, 0.0)):   # Q256 > 0 断屑式要 Q256 × 螺距 < Q257（ADR-0306）
         st = {"cyc": (209, {**q, k: v}), "z": 5.0, "rpm": 400.0}
         with pytest.raises(klartext.KlartextError, match="209"):
             klartext._cycle(st)

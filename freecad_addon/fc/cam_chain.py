@@ -135,12 +135,30 @@ def _material_right(path: list[tuple], chain_w) -> bool:
     return (x1 - x0) * (c.y - m.y) - (y1 - y0) * (c.x - m.x) < 0
 
 
+def _straight(w) -> bool:
+    """链的边全是直线、都在同一条直线上"""
+    if any(type(e.Curve).__name__ not in ("Line", "LineSegment") for e in w.Edges):
+        return False
+    ps = [v.Point for v in w.Vertexes]
+    a = ps[0]
+    b = max(ps, key=lambda q: (q - a).Length)
+    d = (b - a).normalize()
+    return all((q - a).cross(d).Length < 1e-7 for q in ps)
+
+
 def _offset(w, closed: bool, want, r_off: float, p0, n0, z_prog: float):
-    """链在水平面内偏置 r_off，取刀所在那一边的一条（FreeCAD makeOffset2D：封闭链正 = 外、负 = 里）"""
+    """链在水平面内偏置 r_off，取刀所在那一边的一条（FreeCAD makeOffset2D：封闭链正 = 外、负 = 里）。
+    链全在一条直线上时定不了平面，makeOffset2D 必然失败：直接沿水平法向平移（ADR-0309）"""
     import Part
 
     cands = []
+    straight = _straight(w)
     for s in (1.0, -1.0):
+        if straight:
+            o = w.copy()
+            o.translate(n0 * (s * r_off))
+            cands.append((s, o))
+            continue
         try:
             o = w.makeOffset2D(s * r_off, 0, False, not closed)
         except Exception:  # noqa: BLE001, S112 —— 偏置失败 = 这一边刀进不去
