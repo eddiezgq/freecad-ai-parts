@@ -90,7 +90,7 @@ def _plates(rec: dict, geom: dict, real_plates) -> tuple[dict | None, list[list[
         L, W, _ = pl["size_mm"]
         up = sorted(((a, b) for a in F.DRILL_LENGTHS for b in F.DRILL_WIDTHS if a >= b and a >= L and b >= W and (a, b) != (L, W)),
                     key=lambda s: (s[0] * s[1], s[0]))
-        return F.drilled_plate(L, W, ref).comp, [[F.drilled_plate(*s, ref).comp] for s in up[:BIGGER]], NEAR_MM
+        return F.drilled_plate(int(L), int(W), ref).comp, [[F.drilled_plate(*s, ref).comp] for s in up[:BIGGER]], NEAR_MM
     base = SB.base_plate(real_plates)
     pool = [*real_plates, *(SB.adapters(base) if base is not None else [])]
     old = next((p for p in pool if p["id"] == pl["id"]), None)
@@ -176,7 +176,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
 
 def _fam(cid: str) -> str:
     """自研件按族（编号去掉尺寸），目录件按系列（型号第一段）"""
-    return cid.rsplit(".", 1)[-1].split("-")[0]
+    return cid.split(".", 2)[-1].split("-")[0]                # 编号里的尺寸带小数点，只按前两个点分
 
 
 def same_parts(rec: dict, run: dict) -> dict:

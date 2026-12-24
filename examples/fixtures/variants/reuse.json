@@ -1,0 +1,1355 @@
+{
+ "format": "fixture-reuse-report/1",
+ "note": "ADR-0260 S15b 验收：变型件不是真实产品；倍数按示意切削载荷、最差受力点算。用时是本机一次跑的，只看量级（两路同时跑时偏慢）。",
+ "variants": [
+  {
+   "id": "wqls_l-up",
+   "from": "wqls_l",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "wqls_l",
+   "similarity": 1.0,
+   "runner_up": 0.3525,
+   "reuse": {
+    "ok": false,
+    "stage": null,
+    "seconds": 114.6,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 7.86,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.595,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 25.22,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.803,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 23.01,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 5
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 22.89,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 6
+     }
+    ]
+   },
+   "scratch": {
+    "seconds": 232.2,
+    "label": "示意不通过",
+    "s": 0.803,
+    "clamps": 4,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "wqls_l-down",
+   "from": "wqls_l",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "wqls_l",
+   "similarity": 1.0,
+   "runner_up": 0.3525,
+   "reuse": {
+    "ok": true,
+    "stage": "加到 5 块压板",
+    "seconds": 46.9,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 6.38,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 18.65,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 1.69,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 21.81,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 4.12,
+      "aux": 0,
+      "clamps": 5
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 2,
+     "resized": 4,
+     "new": 2,
+     "dropped": 1
+    }
+   },
+   "scratch": {
+    "seconds": 155.9,
+    "label": "示意通过",
+    "s": 5.68,
+    "clamps": 5,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "wqls_l-long",
+   "from": "wqls_l",
+   "change": "沿长方向拉长约 15%",
+   "made": true,
+   "found": "wqls_l",
+   "similarity": 1.0,
+   "runner_up": 0.3525,
+   "reuse": {
+    "ok": true,
+    "stage": "加到 5 块压板",
+    "seconds": 62.9,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 30.07,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 3.04,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 6.22,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 26.47,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 5.1,
+      "aux": 0,
+      "clamps": 5
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 0,
+     "resized": 4,
+     "new": 2,
+     "dropped": 3
+    }
+   },
+   "scratch": {
+    "seconds": 142.2,
+    "label": "示意通过",
+    "s": 5.1,
+    "clamps": 5,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_09-up",
+   "from": "nist_ftc_09",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "nist_ftc_09",
+   "similarity": 1.0,
+   "runner_up": 0.3412,
+   "reuse": {
+    "ok": true,
+    "stage": "加到 5 块压板",
+    "seconds": 50.1,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 20.38,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 3.92,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 29.66,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 8.36,
+      "aux": 0,
+      "clamps": 5
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 0,
+     "resized": 5,
+     "new": 1,
+     "dropped": 0
+    }
+   },
+   "scratch": {
+    "seconds": 87.5,
+    "label": "示意通过",
+    "s": 10.5,
+    "clamps": 6,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_09-down",
+   "from": "nist_ftc_09",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "nist_ftc_09",
+   "similarity": 1.0,
+   "runner_up": 0.3412,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧位置",
+    "seconds": 23.5,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 23.4,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 5.14,
+      "aux": 0,
+      "clamps": 4
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 0,
+     "resized": 5,
+     "new": 0,
+     "dropped": 0
+    }
+   },
+   "scratch": {
+    "seconds": 65.4,
+    "label": "示意通过",
+    "s": 5.01,
+    "clamps": 6,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_09-long",
+   "from": "nist_ftc_09",
+   "change": "沿长方向拉长约 15%",
+   "made": true,
+   "found": "nist_ftc_09",
+   "similarity": 1.0,
+   "runner_up": 0.3412,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧位置",
+    "seconds": 11.0,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 10.98,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 6.18,
+      "aux": 0,
+      "clamps": 4
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 0,
+     "resized": 5,
+     "new": 1,
+     "dropped": 0
+    }
+   },
+   "scratch": {
+    "seconds": 374.2,
+    "label": "示意通过",
+    "s": 14.8,
+    "clamps": 6,
+    "aux": 6,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ctc_03-up",
+   "from": "nist_ctc_03",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "nist_ctc_03",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧搭法，减到 2 块压板",
+    "seconds": 15.9,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 1.92,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 3.02,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 10.89,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 4.48,
+      "aux": 0,
+      "clamps": 2
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 0,
+     "resized": 3,
+     "new": 0,
+     "dropped": 2
+    }
+   },
+   "scratch": {
+    "seconds": 47.4,
+    "label": "示意通过",
+    "s": 4.48,
+    "clamps": 2,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ctc_03-down",
+   "from": "nist_ctc_03",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "nist_ctc_03",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": false,
+    "stage": null,
+    "seconds": 22.4,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 1.75,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 3.01,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 5.96,
+      "assembled": true,
+      "label": "不通过",
+      "s": 4.28,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 3.19,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 3.03,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 2.8,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 2.58,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     }
+    ]
+   },
+   "scratch": {
+    "seconds": 136.3,
+    "label": "不通过",
+    "s": 7.53,
+    "clamps": 2,
+    "aux": 1,
+    "other_fails": 1
+   }
+  },
+  {
+   "id": "nist_ctc_03-long",
+   "from": "nist_ctc_03",
+   "change": "沿长方向拉长约 15%",
+   "made": true,
+   "found": "nist_ctc_03",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": false,
+    "stage": null,
+    "seconds": 101.8,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 2.11,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.83e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 3.46,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.83e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 3.2,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.83e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换底板",
+      "seconds": 11.0,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.83e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换底板，减到 2 块压板",
+      "seconds": 11.94,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.83e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换底板",
+      "seconds": 27.21,
+      "assembled": true,
+      "label": "不通过",
+      "s": 5.47,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 22.19,
+      "assembled": false,
+      "label": "不通过",
+      "s": -6.28e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 20.63,
+      "assembled": false,
+      "label": "不通过",
+      "s": -6.28e-09,
+      "aux": 0,
+      "clamps": 0
+     }
+    ]
+   },
+   "scratch": {
+    "seconds": 225.7,
+    "label": "不通过",
+    "s": 11.8,
+    "clamps": 2,
+    "aux": 1,
+    "other_fails": 1
+   }
+  },
+  {
+   "id": "nist_ftc_06-up",
+   "from": "nist_ftc_06",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "nist_ftc_06",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧位置",
+    "seconds": 34.2,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 34.13,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 6.21,
+      "aux": 0,
+      "clamps": 5
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 6,
+     "resized": 5,
+     "new": 1,
+     "dropped": 0
+    }
+   },
+   "scratch": {
+    "seconds": 456.7,
+    "label": "示意通过",
+    "s": 4.64,
+    "clamps": 3,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_06-down",
+   "from": "nist_ftc_06",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "nist_ftc_06",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧位置",
+    "seconds": 39.0,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 38.93,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 5.33,
+      "aux": 0,
+      "clamps": 5
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 6,
+     "resized": 5,
+     "new": 0,
+     "dropped": 0
+    }
+   }
+  },
+  {
+   "id": "nist_ftc_06-long",
+   "from": "nist_ftc_06",
+   "change": "沿长方向拉长约 15%",
+   "made": true,
+   "found": "nist_ftc_06",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照旧搭法，减到 2 块压板",
+    "seconds": 235.6,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 57.51,
+      "assembled": false,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 124.66,
+      "assembled": false,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 53.44,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 4.42,
+      "aux": 0,
+      "clamps": 2
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 7,
+     "resized": 1,
+     "new": 2,
+     "dropped": 3
+    }
+   },
+   "scratch": {
+    "seconds": 431.0,
+    "label": "示意通过",
+    "s": 4.42,
+    "clamps": 3,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_11-up",
+   "from": "nist_ftc_11",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "nist_ftc_11",
+   "similarity": 1.0,
+   "runner_up": 0.1445,
+   "reuse": {
+    "ok": true,
+    "stage": "照模板放件",
+    "seconds": 1.5,
+    "tries": [
+     {
+      "stage": "照模板放件",
+      "seconds": 1.52,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 22.1,
+      "aux": 0,
+      "clamps": 2
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 2,
+     "resized": 2,
+     "new": 2,
+     "dropped": 2
+    }
+   },
+   "scratch": {
+    "seconds": 11.2,
+    "label": "示意通过",
+    "s": 7.81,
+    "clamps": 2,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_11-down",
+   "from": "nist_ftc_11",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "nist_ftc_11",
+   "similarity": 1.0,
+   "runner_up": 0.1445,
+   "reuse": {
+    "ok": true,
+    "stage": "照模板放件",
+    "seconds": 1.5,
+    "tries": [
+     {
+      "stage": "照模板放件",
+      "seconds": 1.48,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 19.9,
+      "aux": 0,
+      "clamps": 2
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 2,
+     "resized": 2,
+     "new": 2,
+     "dropped": 2
+    }
+   },
+   "scratch": {
+    "seconds": 12.4,
+    "label": "示意通过",
+    "s": 19.9,
+    "clamps": 2,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "nist_ftc_11-long",
+   "from": "nist_ftc_11",
+   "change": "沿长方向拉长约 15%",
+   "made": false,
+   "why": "沿 x、y 方向没有截面不变、长 0.5 mm 以上的一段，拉不了"
+  },
+  {
+   "id": "wq_lowershaft-up",
+   "from": "wq_lowershaft",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "wq_lowershaft",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照模板放在按零件开孔的底板上",
+    "seconds": 95.9,
+    "tries": [
+     {
+      "stage": "照模板放件",
+      "seconds": 92.96,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 3.89,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "照模板放在按零件开孔的底板上",
+      "seconds": 2.92,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 5.71,
+      "aux": 0,
+      "clamps": 4
+     }
+    ],
+    "parts": {
+     "plate_same": false,
+     "same": 1,
+     "resized": 10,
+     "new": 4,
+     "dropped": 4
+    }
+   },
+   "scratch": {
+    "seconds": 124.5,
+    "label": "示意通过",
+    "s": 5.71,
+    "clamps": 4,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "wq_lowershaft-down",
+   "from": "wq_lowershaft",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "wq_lowershaft",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照模板放件",
+    "seconds": 2.1,
+    "tries": [
+     {
+      "stage": "照模板放件",
+      "seconds": 2.02,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 4.31,
+      "aux": 0,
+      "clamps": 4
+     }
+    ],
+    "parts": {
+     "plate_same": true,
+     "same": 5,
+     "resized": 6,
+     "new": 0,
+     "dropped": 4
+    }
+   },
+   "scratch": {
+    "seconds": 2.0,
+    "label": "示意通过",
+    "s": 4.31,
+    "clamps": 4,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "wq_lowershaft-long",
+   "from": "wq_lowershaft",
+   "change": "沿长方向拉长约 15%",
+   "made": true,
+   "found": "wq_lowershaft",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": true,
+    "stage": "照模板放在按零件开孔的底板上",
+    "seconds": 73.0,
+    "tries": [
+     {
+      "stage": "照模板放件",
+      "seconds": 66.11,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 2.11,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "照模板放在按零件开孔的底板上",
+      "seconds": 6.88,
+      "assembled": true,
+      "label": "示意通过",
+      "s": 4.11,
+      "aux": 0,
+      "clamps": 2
+     }
+    ],
+    "parts": {
+     "plate_same": false,
+     "same": 3,
+     "resized": 4,
+     "new": 2,
+     "dropped": 8
+    }
+   },
+   "scratch": {
+    "seconds": 92.5,
+    "label": "示意通过",
+    "s": 4.11,
+    "clamps": 2,
+    "aux": 0,
+    "other_fails": 0
+   }
+  },
+  {
+   "id": "wq_takeuplever-up",
+   "from": "wq_takeuplever",
+   "change": "整体放大 1.1 倍",
+   "made": true,
+   "found": "wq_takeuplever",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": false,
+    "stage": null,
+    "seconds": 48.3,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 6.01,
+      "assembled": true,
+      "label": "不通过",
+      "s": 1.72,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 12.64,
+      "assembled": true,
+      "label": "不通过",
+      "s": 9.27,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 8.79,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 10.14,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 10.69,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     }
+    ]
+   },
+   "scratch": {
+    "seconds": 503.6,
+    "label": "示意不通过",
+    "s": null,
+    "clamps": 2,
+    "aux": 0,
+    "other_fails": 1
+   }
+  },
+  {
+   "id": "wq_takeuplever-down",
+   "from": "wq_takeuplever",
+   "change": "整体缩小到 0.9 倍",
+   "made": true,
+   "found": "wq_takeuplever",
+   "similarity": 1.0,
+   "runner_up": null,
+   "reuse": {
+    "ok": false,
+    "stage": null,
+    "seconds": 26.6,
+    "tries": [
+     {
+      "stage": "照旧位置",
+      "seconds": 9.1,
+      "assembled": false,
+      "label": "不通过",
+      "s": -4.65e-07,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法",
+      "seconds": 8.47,
+      "assembled": false,
+      "label": "不通过",
+      "s": -4.65e-07,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换底板",
+      "seconds": 9.02,
+      "assembled": false,
+      "label": "不通过",
+      "s": -4.65e-07,
+      "aux": 0,
+      "clamps": 0
+     }
+    ]
+   },
+   "scratch": {
+    "seconds": 360.3,
+    "label": "不通过",
+    "s": -4.65e-07,
+    "clamps": 0,
+    "aux": 0,
+    "other_fails": 2
+   }
+  },
+  {
+   "id": "wq_takeuplever-long",
+   "from": "wq_takeuplever",
+   "change": "沿长方向拉长约 15%",
+   "made": false,
+   "why": "沿 z 方向没有截面不变、长 0.5 mm 以上的一段，拉不了"
+  }
+ ],
+ "leave_one_out": [
+  {
+   "part": "nist_ctc_01",
+   "shape_class": "block",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 201.6,
+   "hits": [
+    [
+     "nist_ftc_06",
+     0.3698
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ctc_02",
+   "shape_class": "box",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 27.5,
+   "hits": [
+    [
+     "nist_ctc_05",
+     0.4694
+    ],
+    [
+     "nist_ftc_07",
+     0.4137
+    ],
+    [
+     "wqls_l",
+     0.2628
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ctc_03",
+   "shape_class": "sheet",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.0,
+   "hits": [],
+   "s": null
+  },
+  {
+   "part": "nist_ctc_04",
+   "shape_class": "plate",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 2.5,
+   "hits": [
+    [
+     "nist_ftc_08",
+     0.4239
+    ],
+    [
+     "nist_ftc_09",
+     0.2739
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ctc_05",
+   "shape_class": "box",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 30.9,
+   "hits": [
+    [
+     "wqls_l",
+     0.3525
+    ],
+    [
+     "nist_ftc_07",
+     0.3158
+    ],
+    [
+     "wqls_u",
+     0.2563
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ftc_06",
+   "shape_class": "block",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.0,
+   "hits": [],
+   "s": null
+  },
+  {
+   "part": "nist_ftc_07",
+   "shape_class": "box",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 43.5,
+   "hits": [
+    [
+     "nist_ctc_05",
+     0.3158
+    ],
+    [
+     "wqls_l",
+     0.2915
+    ],
+    [
+     "wqls_u",
+     0.2522
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ftc_08",
+   "shape_class": "plate",
+   "ok": true,
+   "from": "nist_ftc_09",
+   "stage": "加到 6 块压板",
+   "seconds": 76.6,
+   "hits": [
+    [
+     "nist_ftc_09",
+     0.3412
+    ]
+   ],
+   "s": 6.42
+  },
+  {
+   "part": "nist_ftc_09",
+   "shape_class": "plate",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 35.5,
+   "hits": [
+    [
+     "nist_ftc_08",
+     0.3412
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ftc_10",
+   "shape_class": "block",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 263.1,
+   "hits": [
+    [
+     "nist_ftc_06",
+     0.3248
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "nist_ftc_11",
+   "shape_class": "disc",
+   "ok": true,
+   "from": "wq_gr302",
+   "stage": "照模板放件",
+   "seconds": 2.2,
+   "hits": [
+    [
+     "wq_gr302",
+     0.1445
+    ]
+   ],
+   "s": 22.8
+  },
+  {
+   "part": "wq_bodyts",
+   "shape_class": "disc",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 151.1,
+   "hits": [
+    [
+     "wq_gr302",
+     0.2282
+    ],
+    [
+     "nist_ftc_11",
+     0.1908
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "wq_gr203",
+   "shape_class": "disc",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 54.8,
+   "hits": [
+    [
+     "wq_gr302",
+     0.4217
+    ],
+    [
+     "nist_ftc_11",
+     0.1444
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "wq_gr302",
+   "shape_class": "disc",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 676.7,
+   "hits": [
+    [
+     "nist_ftc_11",
+     0.1445
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "wq_lowershaft",
+   "shape_class": "shaft",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.0,
+   "hits": [],
+   "s": null
+  },
+  {
+   "part": "wq_sh301b",
+   "shape_class": "shaft",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.8,
+   "hits": [
+    [
+     "wq_lowershaft",
+     0.2294
+    ]
+   ],
+   "s": null
+  },
+  {
+   "part": "wq_takeuplever",
+   "shape_class": "fork",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.0,
+   "hits": [],
+   "s": null
+  },
+  {
+   "part": "wq_takeuplink",
+   "shape_class": "fork",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 0.0,
+   "hits": [],
+   "s": null
+  },
+  {
+   "part": "wqls_l",
+   "shape_class": "box",
+   "ok": true,
+   "from": "nist_ftc_07",
+   "stage": "照旧搭法",
+   "seconds": 10.9,
+   "hits": [
+    [
+     "nist_ctc_05",
+     0.3525
+    ],
+    [
+     "nist_ftc_07",
+     0.2915
+    ],
+    [
+     "wqls_u",
+     0.278
+    ]
+   ],
+   "s": 4.55
+  },
+  {
+   "part": "wqls_u",
+   "shape_class": "box",
+   "ok": false,
+   "from": null,
+   "stage": null,
+   "seconds": 8.1,
+   "hits": [
+    [
+     "wqls_l",
+     0.278
+    ],
+    [
+     "nist_ctc_05",
+     0.2563
+    ],
+    [
+     "nist_ftc_07",
+     0.2522
+    ]
+   ],
+   "s": null
+  }
+ ]
+}

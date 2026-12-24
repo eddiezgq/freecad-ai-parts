@@ -147,7 +147,7 @@ def test_same_parts_counts():
     from tools.fixture_m1 import reuse_plan as RP
     P = "fixture_element."
     rec = {"scheme": {"plate": {"id": "板1"}, "bom": {"板1": 1, P + "fap-design.csh-m12-a": 3, P + "n.02040-110": 3}}}
-    run = {"assembly": {"plate": "板2", "bom": {"板2": 1, P + "fap-design.csh-m12-a": 1, P + "fap-design.csh-m12-b": 3, P + "n.02040-110": 3}}}
+    run = {"assembly": {"plate": "板2", "bom": {"板2": 1, P + "fap-design.csh-m12-a": 1, P + "fap-design.csh-m12-b-z107.8-f2": 3, P + "n.02040-110": 3}}}
     assert RP.same_parts(rec, run) == {"plate_same": False, "same": 4, "resized": 2, "new": 1, "dropped": 0}
 
 
