@@ -258,8 +258,10 @@ def piece(kind, b0, b1):
     return box_tris(b0, b1)
 
 
-def scene(part: str, stepdir: Path):
-    rec = json.loads((ROOT / f"examples/fixtures/auto/{part}_auto.json").read_text(encoding="utf-8"))
+def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None = None):
+    """rec：现成的方案记录（改旧方案的结果，ADR-0260 S15d），不给读语料结果。shared：成组底板（families/*.json 里的一块），
+    给了就把这套夹具挪到它在成组底板上的位置，底板画成组的那块"""
+    rec = rec or json.loads((ROOT / f"examples/fixtures/auto/{part}_auto.json").read_text(encoding="utf-8"))
     g = json.loads((ROOT / rec["geometry"]).read_text(encoding="utf-8"))
     step = stepdir / g["step"]
     if hashlib.sha256(step.read_bytes()).hexdigest() != g["step_sha256"]:
@@ -340,6 +342,13 @@ def scene(part: str, stepdir: Path):
             if row["role"] == "aux":
                 x, y, z = row["point"]
                 add("aux", cylinder(x, y, 0.0, z, 10.0))
+    if shared:
+        sp = shared["spots"][part]
+        sg = -1.0 if sp["turn"] else 1.0
+        tris = [t * np.array([sg, sg, 1.0]) + np.array([sp["dx"], sp["dy"], 0.0]) for t in tris]
+        drill = shared
+        ref = next(r for r in DR.refs(rp) if f"M{F._plate_thread(r)[2]}" == shared["thread"])
+        pl = A.plate_info(F.drilled_plate(int(shared["size_mm"][0]), int(shared["size_mm"][1]), ref).comp)
     pts = np.concatenate([t.reshape(-1, 3) for t in tris])
     mg = 1.2 * max(pl.px, pl.py)
     x0, y0 = max(pts[:, 0].min() - mg, -pl.L / 2), max(pts[:, 1].min() - mg, -pl.W / 2)
