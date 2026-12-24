@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/1",
+  "request_key": "b62dd9e4834b73c168518caa1a8036832ea9760dcffea22363417c6ea3ad4817",
+  "response": {
+    "id": "msg_011CiMSTzF8Xw88LofYE6zaC",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次拿{{old}}的旧方案来改，新零件就是它{{change}}的变型件。两个零件的拓扑相似度（面和面怎么相邻的像不像）是{{similarity}}，所以旧方案值得直接拿来改；旧方案原来用{{old_clamps}}块压板（把工件按在底板上的铁块）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "底板{{plate}}。元件里有{{same}}件原样照用，{{resized}}件是同类件、只换了规格尺寸，另外新加{{new}}件，旧方案里有{{dropped}}件这次不用了。压板从{{old_clamps}}块加到{{clamps}}块。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序往下试的：先试{{t1_stage}}，结论是{{t1_label}}；再试{{t2_stage}}，也是{{t2_label}}，载荷只能放大到{{t2_s}}倍；接着试{{t3_stage}}，还是{{t3_label}}，只能放大到{{t3_s}}倍。试到{{stage}}才成，结论是{{label}}，用的是示意切削载荷（刀具切削时作用在工件上的力），算下来还能放大到{{s_star}}倍才夹不住；这样改比从头搜一遍省时间，从头搜的用时是改旧方案的{{faster}}倍。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}
