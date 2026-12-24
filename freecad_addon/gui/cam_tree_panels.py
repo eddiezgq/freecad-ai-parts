@@ -1065,6 +1065,15 @@ class OpPanel:
         self.chain_lead_r.setSpecialValueText(T("刀具半径"))
         self.chain_lead_r.setValue(float(getattr(self.op, "ChainLeadR", 0.0) or 0.0))
         f.addRow(T("圆弧半径"), self.chain_lead_r)
+        self.chain_ramp = QtWidgets.QCheckBox(T("斜线下刀（封闭链沿轮廓螺旋、开放链来回之字）"))
+        self.chain_ramp.setChecked(bool(getattr(self.op, "ChainRamp", False)))
+        f.addRow("", self.chain_ramp)
+        self.chain_ramp_deg = QtWidgets.QDoubleSpinBox()
+        self.chain_ramp_deg.setRange(0.1, 30.0)
+        self.chain_ramp_deg.setDecimals(1)
+        self.chain_ramp_deg.setSuffix(" °")
+        self.chain_ramp_deg.setValue(float(getattr(self.op, "ChainRampDeg", 2.0) or 2.0))
+        f.addRow(T("最大斜下角"), self.chain_ramp_deg)
         f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
         self.tabs.addTab(w, T("链"))
 
@@ -1913,11 +1922,13 @@ class OpPanel:
             for k, v in p.items():
                 setattr(op, k, v)
         if op.OpKind == "chain":
-            if not hasattr(op, "ChainLeadR"):
+            if not hasattr(op, "ChainRampDeg"):
                 op.Proxy.setup(op)
             op.ChainSide = self.chain_side.currentData()
             op.ChainLead = self.chain_lead.isChecked()
             op.ChainLeadR = self.chain_lead_r.value()
+            op.ChainRamp = self.chain_ramp.isChecked()
+            op.ChainRampDeg = self.chain_ramp_deg.value()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
