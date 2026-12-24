@@ -1375,18 +1375,24 @@ def mill_back_bore(holes, d, thru_d, depth, offset, edge, f, safe=5.0, clear=2.0
     return out
 
 
-def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0):
+def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0, peck_retract=0.0):
     """刚性攻丝：holes [(x, y, z 孔口, z 攻到)]；R 平面在孔口上 3 个螺距（至少 2 mm）。
     hand="L" 左旋（ADR-0294）：刀位带 hand: "L"，后处理出 G74 / 西门子负螺距 / 海德汉 Q239 负。
-    peck > 0 啄式攻丝（ADR-0295）：刀位带 q（每次攻进深度，从 R 平面量起，每次退回 R）；q 不小于孔深的孔不写 q"""
+    peck > 0 啄式攻丝（ADR-0295）：刀位带 q（每次攻进深度，从 R 平面量起，每次退回 R）；q 不小于孔深的孔不写 q。
+    peck_retract > 0 断屑式（ADR-0306）：写 q 的孔另带 retract（每刀只反转退这么多，最后一刀退回 R）"""
     if hand not in ("R", "L"):
         raise CamError(f"攻丝旋向 {hand} 不认识（R 右旋 / L 左旋）")
     if peck < 0:
         raise CamError(f"啄式攻丝每次攻进深度 {peck:g} 不能是负数（0 = 一次攻到底）")
+    if peck_retract < 0:
+        raise CamError(f"断屑退刀距离 {peck_retract:g} 不能是负数（0 = 每次退回 R 平面排屑）")
+    if peck_retract > 0 and peck_retract >= peck - 1e-9:
+        raise CamError(f"断屑退刀距离 {peck_retract:g} 要小于啄式每次攻进深度 {peck:g}（ADR-0306）")
     holes = order_holes(holes)                     # 孔序：最近邻 + 2-opt（书 12 章⑦）
     r = max(3 * pitch, 2.0)
     if peck > 0:
-        mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）啄式每次 {peck:g}" if hand == "L" else f"攻丝 P{pitch:g} 啄式每次 {peck:g}"}]
+        brk = f" 断屑退 {peck_retract:g}" if peck_retract > 0 else ""
+        mv = [{"t": "comment", "text": (f"攻丝 P{pitch:g}（左旋）啄式每次 {peck:g}" if hand == "L" else f"攻丝 P{pitch:g} 啄式每次 {peck:g}") + brk}]
     else:
         mv = [{"t": "comment", "text": f"攻丝 P{pitch:g}（左旋）" if hand == "L" else f"攻丝 P{pitch:g}"}]
     extra = {"hand": "L"} if hand == "L" else {}
@@ -1395,6 +1401,8 @@ def mill_tap(holes, pitch, safe=5.0, hand="R", peck=0.0):
         m = {"t": "tap", "x": x, "y": y, "z": zb, "r": ze + r, "pitch": pitch, "safe": safe, **extra}
         if peck > 0 and peck < ze + r - zb - 1e-9:
             m["q"] = peck
+            if peck_retract > 0:
+                m["retract"] = peck_retract
         out.append(m)
     return mv + out
 

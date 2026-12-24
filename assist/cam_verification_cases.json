@@ -4217,6 +4217,27 @@
   "category": "geom",
   "title": {"zh": "面铣回字形从里往外（120×100、φ50、行距 70 %）：先走中线、每圈逆时针由里往外，仿真铣满，刀位与从外往里相同", "en": "Face spiral inside-out (120×100, φ50, 70 % stepover): centre line first, counter-clockwise loops from inside out, simulation fully cleared, same tool positions as outside-in"},
   "source": "ADR-0305"
+ },
+ {
+  "id": "CAM-491",
+  "test": "tests/test_cam_tap_chip_break_0306.py::test_standard_case_siemens_blocks",
+  "category": "geom",
+  "title": {"zh": "断屑式啄攻标准题（M10×1.5、R4.5、孔底 Z−20、每次 8、退 0.5）：西门子逐段退到 深 + 0.5、最后退回 R，海德汉 Q256 = 0.3333", "en": "Chip-break peck tapping standard case (M10×1.5, R4.5, bottom Z−20, 8 per peck, retract 0.5): Siemens retracts to depth + 0.5 block by block and the last returns to R; Heidenhain Q256 = 0.3333"},
+  "source": "ADR-0306"
+ },
+ {
+  "id": "CAM-492",
+  "test": "tests/test_cam_tap_chip_break_0306.py::test_siemens_chip_break_release",
+  "category": "post",
+  "title": {"zh": "西门子断屑式啄攻：G331 / G332 逐段，回读核对后与仿真逐段一致", "en": "Siemens chip-break peck tapping: G331 / G332 block by block, readback checked and matches the simulation"},
+  "source": "ADR-0306"
+ },
+ {
+  "id": "CAM-493",
+  "test": "tests/test_cam_tap_chip_break_0306.py::test_haas_refused_with_reason",
+  "category": "must",
+  "title": {"zh": "哈斯没有断屑式啄攻写法：拒出并说明，排屑式照出", "en": "Haas has no chip-break peck tapping form: refused with a reason, full-retract pecking still output"},
+  "source": "ADR-0306"
  }
  ]
 }

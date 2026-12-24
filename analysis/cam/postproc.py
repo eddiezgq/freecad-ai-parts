@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextvars
 import functools
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -732,11 +733,19 @@ def _cycle_lines(seg, g71_blocks, nblock):
 
 
 # ---------------------------------------------------------------- 铣
-def _peck_tap_check():
+def _peck_tap_check(mv=None):
     """啄式攻丝（ADR-0295）只出手册核对过的写法：FANUC（G84 Q）、哈斯（连写几段 G84，ADR-0296）、西门子（G331 / G332 逐刀），
-    海德汉另写 209；其余拒出"""
+    海德汉另写 209；其余拒出。断屑式（刀位带 retract，ADR-0306）：0 < retract < q，哈斯没有断屑写法拒出"""
     fam, f = _fmt()["fam"], _fmt()
-    if fam == "siemens" or (fam == "fanuc" and not f.get("tap") and f.get("rigid_tap") in (None, [])):
+    d = float((mv or {}).get("retract") or 0.0)
+    if d:
+        q = float(mv.get("q") or 0.0)
+        if d < 0 or q <= 0 or d >= q - 1e-9:
+            raise ReleaseError(f"断屑式啄攻退刀距离 {d:g} 要大于 0、小于每次攻进深度 {q:g}（没有 q 不能写 retract，ADR-0306）")
+        if fam == "fanuc" and f.get("rigid_tap") == []:
+            raise ReleaseError("哈斯啄式攻丝是同一孔位连写几段 G84、每段都退回 R 平面，没有断屑写法，不出："
+                               "把断屑退刀改成 0（每次退回 R 排屑）或换数控系统（ADR-0306）")
+    if fam in ("siemens", "heidenhain") or (fam == "fanuc" and not f.get("tap") and f.get("rigid_tap") in (None, [])):
         return
     raise ReleaseError({"hnc": "华中啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
                         "fagor": "发格啄式攻丝的写法没按手册核对，不出：改成一次攻到底或换数控系统（ADR-0295）",
@@ -1144,13 +1153,16 @@ def _mill(prog, machine, sim_res, post, dialect):
                 sf = mv.get("safe", 5.0)
                 x, y = mv["x"], mv["y"]
                 left = mv.get("hand") == "L"             # 左旋（ADR-0294）：FANUC 系 G74、西门子负螺距、海德汉 Q239 负
-                if mv.get("q"):
-                    _peck_tap_check()
+                if mv.get("q") or mv.get("retract"):
+                    _peck_tap_check(mv)
                 if sie:
                     kp = num(-mv["pitch"] if left else mv["pitch"], 4)
                     cuts = []                            # 啄式攻丝（ADR-0295）：每刀 G331 攻进、G332 退回 R（§9.11.2）
-                    for j, zd in enumerate(_P.tap_pecks(mv["r"], mv["z"], mv.get("q") or 0.0)):
-                        cuts += [f"G331 Z{num(zd)} K{kp}" + (f" S{round(rpm)}" if j == 0 else ""), f"G332 Z{num(mv['r'])} K{kp}"]
+                    zs = _P.tap_pecks(mv["r"], mv["z"], mv.get("q") or 0.0)
+                    brk = float(mv.get("retract") or 0.0)        # 断屑式（ADR-0306）：中间几刀只退 retract，最后一刀退回 R
+                    for j, zd in enumerate(zs):
+                        back = mv["r"] if (brk <= 0 or j == len(zs) - 1) else zd + brk
+                        cuts += [f"G331 Z{num(zd)} K{kp}" + (f" S{round(rpm)}" if j == 0 else ""), f"G332 Z{num(back)} K{kp}"]
                     L += [f"G0 Z{num(sf)}" if abs(pos["z"] - sf) > 5e-4 else "", f"G0 X{num(x)} Y{num(y)}", f"G0 Z{num(mv['r'])}", "SPOS=0",
                           *cuts, f"G0 Z{num(sf)}", f"S{round(rpm)} M3"]
                 elif _fmt().get("tap"):               # 整段攻丝模板（ADR-0143）：用孔的原数据填，螺距不从每分进给倒算
@@ -1350,11 +1362,15 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                           ("239", -mv["pitch"] if mv.get("hand") == "L" else mv["pitch"], "THREAD PITCH"),   # 负 = 左旋（ADR-0294）
                           ("203", top, "SURFACE COORDINATE"), ("204", sf - top, "2ND SET-UP CLEARANCE")]
                     title = "207 RIGID TAPPING"
+                    if mv.get("retract") and not mv.get("q"):
+                        _peck_tap_check(mv)
                     if mv.get("q"):                         # 啄式攻丝：CYCL DEF 209，Q256 = 0 每次退出孔（排屑，ADR-0295；TNC 620 循环手册 131 页）
-                        qs += [("257", float(mv["q"]), "DEPTH FOR CHIP BRKNG"), ("256", 0.0, "DIST FOR CHIP BRKNG"),
+                        _peck_tap_check(mv)                   # 断屑式（ADR-0306）：Q256 = 退刀距离 / 螺距（控制系统乘螺距，81760x-06 §5.4）
+                        qs += [("257", float(mv["q"]), "DEPTH FOR CHIP BRKNG"),
+                               ("256", round(float(mv.get("retract") or 0.0) / mv["pitch"], 4), "DIST FOR CHIP BRKNG"),
                                ("336", 0.0, "ANGLE OF SPINDLE"), ("403", 1.0, "RPM FACTOR")]
                         title = "209 TAPPING W/ CHIP BRKG"
-                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
+                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v, 4) if n == "256" else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
                              for n, v, _d in qs)
                 if (title, vals) != last_def:
                     body.append(f"CYCL DEF {title} ~")
@@ -1516,6 +1532,44 @@ def noses_of(prog) -> dict:
     return out
 
 
+def _sie_tap_break(pairs):
+    """西门子断屑式啄攻（ADR-0306）回读：一组连续的 G331 / G332 里中间几次 G332 只退一小段的，核对每次退的距离相同、
+    大于 0、小于第一刀攻进量、下一刀更深、最后一次 G332 退回 R 平面，再把中间几次 G332 改成退回 R（与仿真的排屑式展开逐段比）"""
+    def word(raw):
+        line = re.sub(r"^N\d+\s+", "", raw.split(";")[0].strip())
+        ws = line.split()
+        return (ws[0] if ws else ""), next((w for w in ws if re.fullmatch(r"Z[-+]?\d+(?:\.\d*)?", w)), None)
+
+    out, k = list(pairs), 0
+    while k < len(out):
+        if word(out[k][1])[0] != "G331":
+            k += 1
+            continue
+        e = k
+        while e < len(out) and word(out[e][1])[0] in ("G331", "G332"):
+            e += 1
+        run = out[k:e]
+        ws = [word(raw) for _i, raw in run]
+        backs = [z for g, z in ws if g == "G332"]
+        if len(set(backs)) > 1:
+            if len(ws) % 2 or any(g != ("G331" if j % 2 == 0 else "G332") for j, (g, _z) in enumerate(ws)) or any(z is None for _g, z in ws):
+                raise ReleaseError(f"西门子断屑式啄攻回读不了：G331 / G332 要一攻一退成对写（第 {run[0][0]} 行起，ADR-0306）")
+            cuts = [float(z[1:]) for z in [z for g, z in ws if g == "G331"]]
+            rets = [float(b[1:]) for b in backs]
+            r, d = rets[-1], rets[0] - cuts[0]
+            bad = (d <= 0 or d >= r - cuts[0] - 1e-9 or any(abs(b - c - d) > 1e-3 for b, c in zip(rets[:-1], cuts[:-1], strict=True))
+                   or any(b <= a for a, b in itertools.pairwise(-c for c in cuts)))
+            if bad:
+                raise ReleaseError(f"西门子断屑式啄攻回读不了：每次退的距离要相同、大于 0、小于第一刀攻进量，下一刀要更深，"
+                                   f"最后退回 R 平面（第 {run[0][0]} 行起，ADR-0306）")
+            for j in range(1, len(run) - 1, 2):
+                i, raw = run[j]
+                run[j] = (i, raw.replace(ws[j][1], backs[-1], 1))
+            out[k:e] = run
+        k = e
+    return out
+
+
 def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, noses: dict | None = None,
              probes: dict | None = None) -> str:
     """把程序换回 FANUC 写法，交给 sim.parse 回读（验证后处理与中间格式一致）：先按配置还原（子程序展开、华中程序头），
@@ -1558,6 +1612,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
     except postcfg.PostConfigError as exc:
         raise ReleaseError(f"西门子程序回读不了：{exc}") from exc
     sections, pairs = _c95_sections(pairs)
+    pairs = _sie_tap_break(pairs)
     out = ["%", "O0001"]
     lims = None
     trafo = None

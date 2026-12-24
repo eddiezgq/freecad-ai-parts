@@ -370,6 +370,7 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "ChainRamp", "按链铣轮廓：斜线下刀（封闭链沿轮廓螺旋、开放链来回之字；ADR-0302）", False)
         _add(obj, "App::PropertyFloat", "ChainRampDeg", "按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）", 2.0)
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
+        _add(obj, "App::PropertyFloat", "TapPeckRetract", "攻丝：断屑退刀距离 mm（啄式每刀只反转退这么多，最后一刀退回 R；0 = 每次退回 R 排屑，ADR-0306）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
         _add(obj, "App::PropertyLinkList", "BoundarySketches", "加工边界：用这些草图里的封闭线（边界 = 选中的草图时）")
@@ -880,6 +881,13 @@ def _mill_spec(job, op):
             if float(op.TapPeck) < 0:
                 raise CamObjError(f"{op.Label}：啄式攻丝每次攻进深度 {float(op.TapPeck):g} 不能是负数（0 = 一次攻到底）")
             spec["peck_mm"] = float(op.TapPeck)
+            brk = float(getattr(op, "TapPeckRetract", 0.0) or 0.0)
+            if brk < 0:
+                raise CamObjError(f"{op.Label}：断屑退刀距离 {brk:g} 不能是负数（0 = 每次退回 R 排屑）")
+            if brk >= float(op.TapPeck) > 0:
+                raise CamObjError(f"{op.Label}：断屑退刀距离 {brk:g} 要小于啄式每次攻进深度 {float(op.TapPeck):g}（ADR-0306）")
+            if brk > 0:
+                spec["peck_retract_mm"] = brk
         if op.OpKind in ("csink", "spot", "ream", "fine_bore", "back_bore"):       # 每转进给 × 转速（点钻、铰孔、精镗孔 ADR-0288）
             spec["feed_mm_min"] = round(op.Feed * rpm, 1)
         if op.OpKind == "fine_bore":

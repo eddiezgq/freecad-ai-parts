@@ -365,7 +365,8 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
         return P.mill_csink(spec["holes"], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                             tip_d=float(t.get("tip_diameter_mm", 0.0)))
     if k == "tap":
-        return P.mill_tap(spec["holes"], float(t["pitch_mm"]), hand=spec.get("hand", "R"), peck=float(spec.get("peck_mm", 0.0)))
+        return P.mill_tap(spec["holes"], float(t["pitch_mm"]), hand=spec.get("hand", "R"), peck=float(spec.get("peck_mm", 0.0)),
+                         peck_retract=float(spec.get("peck_retract_mm", 0.0)))
     if k == "spot":                              # 点钻、铰孔、精镗孔（ADR-0288）
         return P.mill_spot([tuple(h[:3]) for h in spec["holes"]], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                            tip_d=float(t.get("tip_diameter_mm", 0.0)))
