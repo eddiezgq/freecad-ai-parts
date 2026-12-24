@@ -91,11 +91,11 @@ def items(run: dict, spot: GP.Spot | None, size, holes=()) -> list[GP.Item]:
 def table(a: list[GP.Item], b: list[GP.Item]) -> dict:
     """换型表写成编号和坐标（毫米，从底板左下角量起，和开孔表同一个坐标）"""
     got = GP.changeover(a, b)
-    pair = lambda x, y: {"what": y.what, "id": _short(y.id), "at_from": x.at, "at_to": y.at, **({"holes_to": y.holes} if y.holes else {})}
+    pair = lambda x, y: {"what": y.what, "id": _short(y.id), "at_from": x.at, "at_to": y.at, **({"holes_from": x.holes} if x.holes else {}), **({"holes_to": y.holes} if y.holes else {})}
     return {"stay": [{"id": _short(x.id), "what": y.what} for x, y in got["stay"]],
             "move": [pair(x, y) | {"turn": (y.rot - x.rot) % 360} for x, y in got["move"]],
             "swap": [pair(x, y) | {"id_from": _short(x.id)} for x, y in got["swap"]],
-            "off": [{"id": _short(x.id), "what": x.what, "at": x.at} for x in got["off"]],
+            "off": [{"id": _short(x.id), "what": x.what, "at": x.at, **({"holes": x.holes} if x.holes else {})} for x in got["off"]],
             "on": [{"id": _short(y.id), "what": y.what, "at": y.at, **({"holes": y.holes} if y.holes else {})} for y in got["on"]]}
 
 

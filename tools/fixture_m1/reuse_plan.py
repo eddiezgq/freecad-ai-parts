@@ -184,7 +184,7 @@ def _fam(cid: str) -> str:
 
 
 def same_parts(rec: dict, run: dict) -> dict:
-    """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列）"""
+    """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列：plate_same 是同一块能直接用；按零件开孔的底板外形一样也要重新打孔，记 plate_redrill）"""
     old, new = dict(rec["scheme"]["bom"]), dict(run["assembly"]["bom"])
     op, np_ = rec["scheme"]["plate"]["id"], run["assembly"]["plate"]
     old.pop(op, None)
@@ -200,7 +200,7 @@ def same_parts(rec: dict, run: dict) -> dict:
         rest_o[_fam(k)] = rest_o.get(_fam(k), 0) - got
         resized += got
         other += left - got
-    return {"plate_same": op == np_, "same": sum(same.values()), "resized": resized, "new": other, "dropped": sum(rest_o.values())}
+    return {"plate_same": op == np_ and not rec["scheme"]["plate"]["drilled"], "plate_redrill": op == np_ and rec["scheme"]["plate"]["drilled"], "same": sum(same.values()), "resized": resized, "new": other, "dropped": sum(rest_o.values())}
 
 
 def plan(gpath: str, cfg: dict, real_plates, real_comps, recs: list[dict], skip=()) -> dict:

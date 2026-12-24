@@ -118,7 +118,8 @@
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
+     "plate_redrill": true,
      "same": 2,
      "resized": 4,
      "new": 2,
@@ -183,7 +184,8 @@
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
+     "plate_redrill": true,
      "same": 0,
      "resized": 4,
      "new": 2,
@@ -242,6 +244,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 0,
      "resized": 5,
      "new": 1,
@@ -282,6 +285,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 0,
      "resized": 5,
      "new": 0,
@@ -322,6 +326,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 0,
      "resized": 5,
      "new": 1,
@@ -380,6 +385,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 0,
      "resized": 3,
      "new": 0,
@@ -602,7 +608,8 @@
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
+     "plate_redrill": true,
      "same": 6,
      "resized": 5,
      "new": 1,
@@ -642,7 +649,8 @@
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
+     "plate_redrill": true,
      "same": 6,
      "resized": 5,
      "new": 0,
@@ -688,7 +696,8 @@
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
+     "plate_redrill": true,
      "same": 7,
      "resized": 1,
      "new": 2,
@@ -729,6 +738,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 2,
      "resized": 4,
      "new": 0,
@@ -769,6 +779,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 2,
      "resized": 4,
      "new": 0,
@@ -825,6 +836,7 @@
     ],
     "parts": {
      "plate_same": false,
+     "plate_redrill": false,
      "same": 1,
      "resized": 10,
      "new": 4,
@@ -865,6 +877,7 @@
     ],
     "parts": {
      "plate_same": true,
+     "plate_redrill": false,
      "same": 5,
      "resized": 6,
      "new": 0,
@@ -914,6 +927,7 @@
     ],
     "parts": {
      "plate_same": false,
+     "plate_redrill": false,
      "same": 3,
      "resized": 4,
      "new": 2,
