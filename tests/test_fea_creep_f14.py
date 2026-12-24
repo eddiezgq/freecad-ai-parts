@@ -78,13 +78,13 @@ def test_stress_relaxation(tmp_path):
     T = 1e5
     s = _run(p, {"creep": LAW}, [*sym, _sup(_at(f, 2, 10), uz_mm=10 * 100 / E45)], [], {"type": "creep", "duration_h": T, "max_increment_h": T / 200, "increment_check": False}, 25)
     ref = (100.0 ** -4 + 4 * E45 * 1e-15 * T) ** -0.25
-    record(("单轴应力松弛", "uniaxial stress relaxation"), s["vm_max_mpa"], ref, tol=0.02, formula="[σ0^(1−n) + (n−1)EAt]^(1/(1−n))")
-    assert s["vm_max_mpa"] == pytest.approx(ref, rel=0.02)
+    record(("单轴应力松弛", "uniaxial stress relaxation"), s["vm_max_mpa"], ref, tol=0.008, formula="[σ0^(1−n) + (n−1)EAt]^(1/(1−n))")
+    assert s["vm_max_mpa"] == pytest.approx(ref, rel=0.008)          # A 错 5 % 时应力只变 1.2 %，容差要更小才抓得到
     assert s["creep_history"]["vm_max_mpa"][0] == pytest.approx(100, rel=0.01)
 
 
 def test_thick_tube_steady_creep(tmp_path):
-    """内压 60 MPa 的厚壁筒（a = 10、b = 20）长时间后：内壁等效应力对稳态解 ≤ 2 %"""
+    """内压 60 MPa 的厚壁筒（a = 10、b = 20）长时间后：内壁等效应力对稳态解 ≤ 1.5 %"""
     _need_fea()
 
     def geo(o):
@@ -98,8 +98,8 @@ def test_thick_tube_steady_creep(tmp_path):
              probes=[{"id": "in", "point_mm": [10 * math.cos(math.pi / 4), 10 * math.sin(math.pi / 4), 1]}])
     ref = math.sqrt(3) * 60 / 5 / (2 ** 0.4 - 1) * 2 ** 0.4
     got = s["probes"][0]["vm_mpa"]
-    record(("厚壁筒稳态蠕变，内壁等效应力", "thick tube steady creep, inner-wall equivalent stress"), got, ref, tol=0.02, formula="√3·p/n·(b/a)^(2/n)/((b/a)^(2/n)−1)")
-    assert got == pytest.approx(ref, rel=0.02)
+    record(("厚壁筒稳态蠕变，内壁等效应力", "thick tube steady creep, inner-wall equivalent stress"), got, ref, tol=0.015, formula="√3·p/n·(b/a)^(2/n)/((b/a)^(2/n)−1)")
+    assert got == pytest.approx(ref, rel=0.015)
     assert _item(s, "时间步长")["verdict"] == trust.UNKNOWN            # 关掉步长核查就不判通过
 
 
@@ -127,6 +127,7 @@ def test_long_term_modulus_cantilever(tmp_path):
     record(("长期模量法：悬臂梁挠度", "long-term modulus: cantilever deflection"), s["u_max_mm"], ref, tol=0.01, formula="FL³/3EI + 6FL/5GA")
     assert s["u_max_mm"] == pytest.approx(ref, rel=0.01)
     assert _item(s, "长期曲线范围")["verdict"] == trust.PASS and "safety_factor" not in s
+    assert not any("长期载荷下的蠕变" in n for n in s["trust"]["notes"]) and any("10000 h" in n for n in s["trust"]["notes"])
     s2 = _run(p, {"material": _polymer(), "isochronous": {**iso, "design_life_h": 20000}}, *args)
     assert _item(s2, "长期曲线范围")["verdict"] == trust.UNKNOWN
 

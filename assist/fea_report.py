@@ -851,7 +851,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     for mid, m in mats.items():                      # 强度依据（细则-F6a：family、basis 见 ADR-0246）
         if m.get("basis") in basis_txt:
             p(f"{L.txt('materials', f'/materials/{_esc(mid)}/id')}：{basis_txt[m['basis']]}")
-    if any(m.get("family") == "polymer" for m in mats.values()):
+    if any((mats.get(bd.get("material")) or {}).get("family") == "polymer" and not bd.get("isochronous") for bd in study["bodies"]):
         p(materials.POLYMER_NOTE)
 
     def basis_of(target):

@@ -83,8 +83,7 @@ def test_hole_plate_reaches_target_with_few_nodes(tmp_path):
     ad = a["adaptive"]
     assert ad["reached"] and ad["rounds"][-1]["error_ratio_elsewhere"] <= 0.01 < ad["rounds"][0]["error_ratio"]
     assert not ad["hard_spots"]
-    record(("自动加密：带孔板最大应力（对细网格）", "adaptive mesh: plate with hole, max stress (vs fine mesh)"), a["vm_max_mpa"], fine["vm_max_mpa"], tol=0.02,
-           formula="1.6 mm")
+    # 与同一求解器的细网格比：验证加密本身；对独立参考值的题是下面的厚壁圆筒，所以这里不进验证手册
     assert a["vm_max_mpa"] == pytest.approx(fine["vm_max_mpa"], rel=0.02)
     assert a["nodes"] < fine["nodes"] / 3
     assert _item(a["trust"], "网格误差")["verdict"] == trust.PASS
