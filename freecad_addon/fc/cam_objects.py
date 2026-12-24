@@ -53,6 +53,10 @@ PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspec
 PROBE_SAFE_ABOVE = 10.0      # 测头工序的安全高度：毛坯顶面以上 10 mm（两倍雷尼绍让刀距离 R，ADR-0245）
 
 
+# 工作台牙型 → (mill_thread 的 form, 锥度 直径/长度)（ADR-0311）
+THREAD_FORM_MAP = {"iso": ("iso", 0.0), "npt": ("npt", 1 / 16), "r": ("r", 1 / 16), "g": ("r", 0.0)}
+
+
 class CamObjError(ValueError):
     pass
 
@@ -364,6 +368,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "BackDwell", "背镗：沉孔顶暂停 s（0 = 不暂停）", 0.0)
         _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
         _add(obj, "App::PropertyInteger", "ThreadStarts", "铣螺纹：头数（多头螺纹导程 = 头数 × 螺距，模型上不画螺纹，要人定；ADR-0310）", 1)
+        _add(obj, "App::PropertyString", "ThreadForm",
+             "铣螺纹：牙型 iso = 普通 60°，npt = NPT 锥 1:16，r = 55° 锥 R / Rc 1:16，g = 55° 圆柱 G / Rp（直径按螺纹顶处大径；ADR-0311）", "iso")
         _add(obj, "App::PropertyString", "ChainSide", "按链铣轮廓：刀在链的哪一侧 auto = 自动（走没有墙的一边）/ left / right（沿第一条选的边的方向）/ "
              "outside / inside（封闭链）/ on（刀心在链上），ADR-0300", "auto")
         _add(obj, "App::PropertyBool", "ChainLead", "按链铣轮廓：切入切出圆弧（碰零件自动缩小半径、还碰就直插；ADR-0301）", True)
@@ -884,6 +890,14 @@ def _mill_spec(job, op):
                 raise CamObjError(f"{op.Label}：螺纹头数 {n} 要是正整数（1 = 单头，ADR-0310）")
             if n > 1:
                 spec["starts"] = n
+            fm = (str(getattr(op, "ThreadForm", "") or "iso")).strip().lower()     # 牙型与锥度（ADR-0311）
+            if fm not in THREAD_FORM_MAP:
+                raise CamObjError(f"{op.Label}：牙型 {fm} 不认识（iso 普通 / npt NPT 锥 / r 55° 锥 / g 55° 圆柱）")
+            form, taper = THREAD_FORM_MAP[fm]
+            if form != "iso":
+                spec["form"] = form
+            if taper:
+                spec["taper"] = taper
         if op.OpKind == "tap" and float(getattr(op, "TapPeck", 0.0) or 0.0) != 0:
             if float(op.TapPeck) < 0:
                 raise CamObjError(f"{op.Label}：啄式攻丝每次攻进深度 {float(op.TapPeck):g} 不能是负数（0 = 一次攻到底）")

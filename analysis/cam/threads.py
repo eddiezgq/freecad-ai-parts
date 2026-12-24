@@ -24,6 +24,15 @@ TD2_TABLE = {(10.0, 1.5, 6): 180}
 # 锥管螺纹的牙型：牙型角、H / P（尖三角高）；R 系列 ISO 7-1 牙顶牙底各截 H/6，NPT ASME B1.20.1 牙高 h = 0.8P
 PIPE_H = {"r": 0.960491, "npt": SQ3 / 2}
 ANGLE = {"iso": 60.0, "r": 55.0, "npt": 60.0}
+# 大径到中径的直径差 d − d2 / P（ADR-0311）：ISO 3H/4；NPT、R 截顶对称，中径在牙高中间 → 等于牙高
+D2_OFF = {"iso": 3 * SQ3 / 8, "npt": 0.8, "r": 0.640327}
+
+
+def d2_offset(pitch: float, form: str = "iso") -> float:
+    """大径到中径的直径差 d − d2（mm）"""
+    if form not in D2_OFF:
+        raise CamError(f"螺纹牙型 {form} 不认识：可用 iso、npt、r")
+    return D2_OFF[form] * pitch
 
 
 def _r40(x: float) -> float:
@@ -102,11 +111,12 @@ def cut_depth(d: float, pitch: float, *, internal: bool = False, form: str = "is
 
 
 def mill_flank_gain(d_major: float, pitch: float, tool_d: float, rc: float, beta_deg: float = 30.0, n: int = 2001,
-                    lead: float | None = None) -> float:
+                    lead: float | None = None, form: str = "iso") -> float:
     """内螺纹铣（刀心离螺纹轴 rc、齿尖半径 tool_d/2、齿半角 β）：中径处牙槽每侧比“齿在过轴平面里”宽出的轴向量。
     f(φ) = Lφ/2π − tanβ·(ρ(φ) − ρ0)，ρ(φ)² = r² + rc² − 2·r·rc·cos φ，取 φ∈[0, π] 上的最大值（密采样 + 抛物线细化）。
-    L 是导程（多头螺纹 = 头数 × 螺距，ADR-0310；不给时等于螺距），中径半径 r 按螺距的牙型算"""
-    r = d_major / 2 - 3 * SQ3 / 2 * pitch / 8                         # 中径半径
+    L 是导程（多头螺纹 = 头数 × 螺距，ADR-0310；不给时等于螺距），中径半径 r 按螺距的牙型算（form：iso / npt / r，ADR-0311）"""
+    # 中径半径（ISO 保持原式逐位不变）
+    r = d_major / 2 - (3 * SQ3 / 2 * pitch / 8 if form == "iso" else d2_offset(pitch, form) / 2)
     lead = pitch if lead is None else lead
     tb = math.tan(math.radians(beta_deg))
     rho_t, rho0 = tool_d / 2, abs(r - rc)
@@ -137,31 +147,37 @@ def mill_flank_gain(d_major: float, pitch: float, tool_d: float, rc: float, beta
     return best
 
 
-def mill_center_radius(d_major: float, pitch: float, tool_d: float, beta_deg: float = 30.0, lead: float | None = None) -> dict:
+def mill_center_radius(d_major: float, pitch: float, tool_d: float, beta_deg: float | None = None, lead: float | None = None,
+                       form: str = "iso") -> dict:
     """螺纹铣刀心半径：理想 rc0 = (D − d_t)/2；环形齿沿螺旋线扫过牙槽变宽 Δ，中径大 2Δ·cot β——刀心往里收 δr = Δ·cot β
-    （Δ 与 rc 有关，迭代两次；多头螺纹给 lead = 导程，ADR-0310）。返回 {"rc", "rc0", "dr", "dD2"（不收时中径大多少）}"""
+    （Δ 与 rc 有关，迭代两次；多头螺纹给 lead = 导程，ADR-0310；form 管牙型，β 不给时取牙型角一半，ADR-0311）。
+    返回 {"rc", "rc0", "dr", "dD2"（不收时中径大多少）}"""
+    d2_offset(pitch, form)
+    beta_deg = ANGLE[form] / 2 if beta_deg is None else beta_deg
     rc0 = (d_major - tool_d) / 2
     if rc0 <= 0:
         raise CamError(f"螺纹铣刀 Ø{tool_d:g} 不比螺纹大径 Ø{d_major:g} 小，进不了孔")
     cot = 1 / math.tan(math.radians(beta_deg))
-    g0 = mill_flank_gain(d_major, pitch, tool_d, rc0, beta_deg, lead=lead)
+    g0 = mill_flank_gain(d_major, pitch, tool_d, rc0, beta_deg, lead=lead, form=form)
     rc = rc0
     for _ in range(3):
-        rc = rc0 - mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg, lead=lead) * cot
+        rc = rc0 - mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg, lead=lead, form=form) * cot
     return {"rc": rc, "rc0": rc0, "dr": rc0 - rc, "dD2": 2 * g0 * cot}
 
 
-def mill_center_radius_ext(d_major: float, pitch: float, tool_d: float, beta_deg: float = 30.0, lead: float | None = None) -> dict:
+def mill_center_radius_ext(d_major: float, pitch: float, tool_d: float, beta_deg: float | None = None, lead: float | None = None,
+                           form: str = "iso") -> dict:
     """外螺纹铣刀心半径（ADR-0294）：齿形中径线（齿顶往里 3H/8）对上螺纹中径（大径往里 3H/8）→ 理想 rc0 = (d + d_t)/2 − 3H/4；
     环形齿沿螺旋线扫过牙槽同样变宽 Δ（mill_flank_gain 用 |r − rc|，内外通用），外螺纹中径变小 2Δ·cot β——刀心往外放 δr = Δ·cot β。
-    返回 {"rc", "rc0", "dr"（负数：往外放）, "dD2"（不放时中径小多少）}"""
-    h = SQ3 / 2 * pitch
-    rc0 = (d_major + tool_d) / 2 - 3 * h / 4
-    if tool_d <= 3 * h / 4 * 2:
+    其他牙型（ADR-0311）：3H/4 换成该牙型的 d − d2。返回 {"rc", "rc0", "dr"（负数：往外放）, "dD2"（不放时中径小多少）}"""
+    off = 3 * (SQ3 / 2 * pitch) / 4 if form == "iso" else d2_offset(pitch, form)     # ISO 保持原式 3H/4 逐位不变
+    beta_deg = ANGLE[form] / 2 if beta_deg is None else beta_deg
+    rc0 = (d_major + tool_d) / 2 - off
+    if tool_d <= off * 2:
         raise CamError(f"螺纹铣刀 Ø{tool_d:g} 太小，齿深不够铣 P{pitch:g} 的外螺纹")
     cot = 1 / math.tan(math.radians(beta_deg))
-    g0 = mill_flank_gain(d_major, pitch, tool_d, rc0, beta_deg, lead=lead)
+    g0 = mill_flank_gain(d_major, pitch, tool_d, rc0, beta_deg, lead=lead, form=form)
     rc = rc0
     for _ in range(3):
-        rc = rc0 + mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg, lead=lead) * cot
+        rc = rc0 + mill_flank_gain(d_major, pitch, tool_d, rc, beta_deg, lead=lead, form=form) * cot
     return {"rc": rc, "rc0": rc0, "dr": rc0 - rc, "dD2": 2 * g0 * cot}
