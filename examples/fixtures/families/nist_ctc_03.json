@@ -1,0 +1,88 @@
+{
+ "format": "fixture-group-plate/1",
+ "mother": "nist_ctc_03",
+ "members": [
+  "nist_ctc_03",
+  "nist_ctc_03-up"
+ ],
+ "frame": "坐标都从底板左下角量起，mm；元件位置是装它的螺柱或底座的中心",
+ "plates": [
+  {
+   "kind": "standard",
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+   "members": [
+    "nist_ctc_03",
+    "nist_ctc_03-up"
+   ]
+  }
+ ],
+ "changeover": [
+  {
+   "from": "nist_ctc_03",
+   "to": "nist_ctc_03-up",
+   "same_plate": true,
+   "stay": [],
+   "move": [],
+   "swap": [
+    {
+     "what": "定位板",
+     "id": "MADE-PIN-PLATE-c45ffe05",
+     "at_from": [
+      395.96,
+      223.59
+     ],
+     "at_to": [
+      400.0,
+      129.95
+     ],
+     "id_from": "MADE-PIN-PLATE-8ffbf8d7"
+    },
+    {
+     "what": "压紧 F7",
+     "id": "csh-m12-200x40x40-a80-z95.92-54aaf9fc16",
+     "at_from": [
+      125.0,
+      125.0
+     ],
+     "at_to": [
+      125.0,
+      225.0
+     ],
+     "id_from": "csh-m12-165x40x40-a95-z98.11-cc9a6fd952"
+    },
+    {
+     "what": "压紧 F7",
+     "id": "csh-m12-200x40x40-a80-z95.92-54aaf9fc16",
+     "at_from": [
+      675.0,
+      125.0
+     ],
+     "at_to": [
+      675.0,
+      225.0
+     ],
+     "id_from": "csh-m12-170x40x40-a100-z98.11-6b9545c8bf"
+    }
+   ],
+   "off": [
+    {
+     "id": "csh-m12-165x40x40-a95-z98.11-cc9a6fd952",
+     "what": "压紧 F7",
+     "at": [
+      125.0,
+      325.0
+     ]
+    },
+    {
+     "id": "csh-m12-170x40x40-a100-z98.11-6b9545c8bf",
+     "what": "压紧 F7",
+     "at": [
+      675.0,
+      325.0
+     ]
+    }
+   ],
+   "on": []
+  }
+ ]
+}

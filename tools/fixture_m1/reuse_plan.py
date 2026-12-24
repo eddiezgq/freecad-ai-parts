@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -62,7 +63,6 @@ def record_of(auto: dict, rid: str, result: str, **src) -> dict:
 
 
 def _required(msg: str) -> float | None:
-    import re
     m = re.search(r"要求不小于 ([\d.]+)", msg)
     return float(m[1]) if m else None
 
@@ -178,6 +178,8 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
 
 def _fam(cid: str) -> str:
     """自研件按族（编号去掉尺寸），目录件按系列（型号第一段）"""
+    if m := re.match(r"MADE(-[A-Z]+(?=-))+", cid):            # 另做的件：MADE-DISC-PLATE-62x62x8-D38.4 → MADE-DISC-PLATE
+        return m[0]
     return cid.split(".", 2)[-1].split("-")[0]                # 编号里的尺寸带小数点，只按前两个点分
 
 

@@ -730,9 +730,9 @@
     "parts": {
      "plate_same": true,
      "same": 2,
-     "resized": 2,
-     "new": 2,
-     "dropped": 2
+     "resized": 4,
+     "new": 0,
+     "dropped": 0
     }
    },
    "scratch": {
@@ -770,9 +770,9 @@
     "parts": {
      "plate_same": true,
      "same": 2,
-     "resized": 2,
-     "new": 2,
-     "dropped": 2
+     "resized": 4,
+     "new": 0,
+     "dropped": 0
     }
    },
    "scratch": {
