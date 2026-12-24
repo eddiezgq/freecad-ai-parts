@@ -346,6 +346,10 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "OpenEdges", "型腔、残料清角：开放边（外侧没有高出底面的料）往外扩一个刀半径，铣出零件（ADR-0277）", True)
         _add(obj, "App::PropertyFloat", "FinishWall", "型腔：侧壁精修量 mm（与底面精修量都 > 0 时开粗多留这么多，最后沿壁精修一圈；0 = 不分开精修，ADR-0283）", 0.0)
         _add(obj, "App::PropertyFloat", "FinishFloor", "型腔：底面精修量 mm（与侧壁精修量都 > 0 时开粗多留这么多，最后单铣一层底面；0 = 不分开精修，ADR-0283）", 0.0)
+        _add(obj, "App::PropertyInteger", "FinishPasses", "型腔：侧壁精修刀数（侧壁精修量平均分几刀，由外往里，ADR-0304）", 1)
+        _add(obj, "App::PropertyBool", "FinishSpring", "型腔：光刀（侧壁精修最后一刀原样再走一遍）", False)
+        _add(obj, "App::PropertyFloat", "FinishFeed", "型腔：精修进给 mm/min（底面、侧壁精修的水平进给；0 = 同开粗）", 0.0)
+        _add(obj, "App::PropertyFloat", "FinishWallStepDown", "型腔：侧壁精修每层切深 mm（0 = 整个深度一刀）", 0.0)
         _add(obj, "App::PropertyString", "FacePattern", "面铣：走刀方式（keep = 沿用原来的之字形 + 沿边一圈，zigzag = 之字形，oneway = 单向，spiral = 回字形从外往里；ADR-0285、0287）", "keep")
         _add(obj, "App::PropertyFloat", "FaceAngle", "面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishStep", "面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）", 0.0)
@@ -1003,6 +1007,22 @@ def _mill_spec(job, op):
         spec["open_edges"] = False
     if op.OpKind == "pocket" and float(getattr(op, "FinishWall", 0.0) or 0.0) > 0 and float(getattr(op, "FinishFloor", 0.0) or 0.0) > 0:
         spec["finish"] = {"wall_mm": float(op.FinishWall), "floor_mm": float(op.FinishFloor)}   # 底面、侧壁分开精修（ADR-0283）
+        n = int(getattr(op, "FinishPasses", 1) or 0)                # 多刀、光刀、精修进给、侧壁层深（ADR-0304）：缺省不写
+        if n < 1:
+            raise CamObjError(f"{op.Label}：侧壁精修刀数要 ≥ 1")
+        if n > 1:
+            spec["finish"]["passes"] = n
+        if bool(getattr(op, "FinishSpring", False)):
+            spec["finish"]["spring"] = True
+        fd, sd = float(getattr(op, "FinishFeed", 0.0) or 0.0), float(getattr(op, "FinishWallStepDown", 0.0) or 0.0)
+        if fd < 0:
+            raise CamObjError(f"{op.Label}：精修进给不能小于 0")
+        if sd < 0:
+            raise CamObjError(f"{op.Label}：侧壁精修每层切深不能小于 0")
+        if fd > 0:
+            spec["finish"]["feed_mm_min"] = fd
+        if sd > 0:
+            spec["finish"]["wall_step_down_mm"] = sd
     if op.OpKind == "face":                       # 面铣走刀方式、最后一刀精铣（ADR-0285）：都是缺省时不写，刀路与原来一样
         pat = (str(getattr(op, "FacePattern", "") or "keep")).strip()
         if pat not in ("keep", "zigzag", "oneway", "spiral"):
@@ -1134,7 +1154,7 @@ REST_FINISH_PROPS = ("RestSource", "RefDiameter", "RefCornerR", "RestThickness",
 ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", "StayDown", "LiftHeight", "FeedOpt", "FeedOptAngle",
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
-LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor",
+LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor", "FinishPasses", "FinishSpring", "FinishFeed", "FinishWallStepDown",
               "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed", "FaceCornerR")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 

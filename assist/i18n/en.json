@@ -8756,5 +8756,17 @@
 "按链铣轮廓：斜线下刀角要在 0–30° 之间": "Chain contour: ramp angle must be between 0 and 30°",
 "回字形转角半径 mm（0 = 尖角，超过不留料的上限自动取上限）": "Offset-pattern corner radius mm (0 = sharp; capped automatically at the no-leftover limit)",
 "{}：转角半径不能小于 0": "{}: corner radius cannot be negative",
-"面铣：回字形转角倒圆半径 mm（0 = 尖角；自动不超过不留料的上限，ADR-0303）": "Face: offset-pattern corner radius mm (0 = sharp; capped automatically at the no-leftover limit, ADR-0303)"
+"面铣：回字形转角倒圆半径 mm（0 = 尖角；自动不超过不留料的上限，ADR-0303）": "Face: offset-pattern corner radius mm (0 = sharp; capped automatically at the no-leftover limit, ADR-0303)",
+"{}：侧壁精修刀数要 ≥ 1": "{}: the number of wall finishing passes must be at least 1",
+"{}：侧壁精修每层切深不能小于 0": "{}: the wall finishing step-down cannot be negative",
+"{}：精修进给不能小于 0": "{}: the finishing feed rate cannot be negative",
+"侧壁精修刀数": "Wall finishing passes",
+"侧壁精修刀数要 ≥ 1（给的是 {}）": "The number of wall finishing passes must be at least 1 (got {})",
+"侧壁精修每层切深 mm（0 = 整个深度一刀）": "Wall finishing step-down mm (0 = full depth in one cut)",
+"光刀（侧壁精修最后一刀再走一遍）": "Spring pass (repeat the last wall finishing pass)",
+"型腔：侧壁精修刀数（侧壁精修量平均分几刀，由外往里，ADR-0304）": "Pocket: number of wall finishing passes (the wall finishing stock is split evenly, outside in, ADR-0304)",
+"型腔：侧壁精修每层切深 mm（0 = 整个深度一刀）": "Pocket: wall finishing step-down mm (0 = full depth in one cut)",
+"型腔：光刀（侧壁精修最后一刀原样再走一遍）": "Pocket: spring pass (repeat the last wall finishing pass unchanged)",
+"型腔：精修进给 mm/min（底面、侧壁精修的水平进给；0 = 同开粗）": "Pocket: finishing feed rate mm/min (horizontal feed of floor and wall finishing; 0 = same as roughing)",
+"精修进给 mm/min（0 = 同开粗）": "Finishing feed rate mm/min (0 = same as roughing)"
 }

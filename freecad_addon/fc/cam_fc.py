@@ -435,6 +435,35 @@ def finish_of(spec: dict) -> dict | None:
     out = {"wall_mm": w, "floor_mm": f}
     if float(fin.get("wall_step_down_mm") or 0.0) > 0:
         out["wall_step_down_mm"] = float(fin["wall_step_down_mm"])
+    n = int(1 if fin.get("passes") is None else fin["passes"])   # 侧壁精修刀数、光刀、精修进给（ADR-0304）：缺省不写，结果与原来一样
+    if n < 1:
+        raise CamFcError(f"侧壁精修刀数要 ≥ 1（给的是 {n}）")
+    if n > 1:
+        out["passes"] = n
+    if fin.get("spring"):
+        out["spring"] = True
+    if float(fin.get("feed_mm_min") or 0.0) > 0:
+        out["feed_mm_min"] = float(fin["feed_mm_min"])
+    return out
+
+
+def wall_pass_offsets(fin: dict, side: float) -> list[float]:
+    """侧壁精修每一刀的侧壁留量（ADR-0304）：精修量平均分 N 刀、由外往里，最后一刀留到最终余量；光刀再重复最后一刀"""
+    n = int(fin.get("passes") or 1)
+    w = float(fin["wall_mm"])
+    out = [side + w * (n - i) / n for i in range(1, n + 1)]
+    return out + out[-1:] if fin.get("spring") else out
+
+
+def finish_feed(moves: list[dict], f: float) -> list[dict]:
+    """精修段的水平进给换成精修进给（ADR-0304）；只沿 Z 的下刀、抬刀照旧"""
+    out, p = [], None
+    for m in moves:
+        if m["t"] == "feed" and p is not None and math.hypot(m["x"] - p[0], m["y"] - p[1]) > 1e-9:
+            m = {**m, "f": f}
+        out.append(m)
+        if "x" in m:
+            p = (m["x"], m["y"])
     return out
 
 
@@ -780,17 +809,20 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                     setattr(op, prop, v)
                 fops.append(op)
             for g in groups:
-                n_made += 1
-                op = Profile.Create(f"Profile{n_made}")
-                op.Base = [(jm, g)]
-                op.Side = "Inside"
-                op.processPerimeter = True
-                op.processHoles = True
-                _apply_heights(op, spec, top + float(stock_top))
-                op.recompute()
-                op.setExpression("StepDown", None)
-                op.StepDown = float(fin.get("wall_step_down_mm") or (float(op.StartDepth.Value) - float(op.FinalDepth.Value)) or 1.0)
-                fops.append(op)
+                for off in wall_pass_offsets(fin, side):     # 多刀由外往里、光刀（ADR-0304）；缺省一刀，留 allow_side
+                    n_made += 1
+                    op = Profile.Create(f"Profile{n_made}")
+                    op.Base = [(jm, g)]
+                    op.Side = "Inside"
+                    op.processPerimeter = True
+                    op.processHoles = True
+                    _apply_heights(op, spec, top + float(stock_top))
+                    op.OffsetExtra = off
+                    op.recompute()
+                    op.setExpression("StepDown", None)
+                    op.StepDown = float(fin.get("wall_step_down_mm") or (float(op.StartDepth.Value) - float(op.FinalDepth.Value)) or 1.0)
+                    fops.append(op)
+            spec = {**spec, "_rough_ops": len(groups)}       # 前几个是开粗，后面都是精修（精修进给用）
         elif k == "profile" and (max(side4(stock_side)) > 0 or stock_shape is not None) and not spec.get("faces"):
             d = float(spec["tool"]["diameter_mm"])      # 外轮廓按毛坯余量分圈（ADR-0284）；毛坯模型按它本身的截面（ADR-0286）
             offs = contour_offsets(stock_shape if stock_shape is not None else job.Stock.Shape, jm.Shape, d, float(spec.get("step_over_pct", 40)) / 100 * d,
@@ -1161,7 +1193,14 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                     mv, holes = _relink(mv, spec, lk, float(stock_top), bb0)
             else:
                 spec, fops = next(done)              # 型腔按深度分组的几个 FreeCAD 工序（ADR-0276）：刀路按浅到深接起来，算一道工序
-                mv = [x for op in fops for x in commands_to_moves(op.Path.Commands, top)]
+                fin = finish_of(spec) if spec["type"] == "pocket" else None
+                nr = int(spec.get("_rough_ops") or len(fops))
+                mv = []
+                for i, op in enumerate(fops):
+                    seg = commands_to_moves(op.Path.Commands, top)
+                    if fin and i >= nr and fin.get("feed_mm_min"):     # 底面、侧壁精修单独进给（ADR-0304）
+                        seg = finish_feed(seg, fin["feed_mm_min"])
+                    mv += seg
                 op, label = fops[0], fops[0].Label
                 cm = str(getattr(op, "CutMode", "") or "")               # 型腔声明的顺 / 逆铣：仿真逐刀位核对（书 10 章④）
                 if cm in ("Climb", "Conventional"):
