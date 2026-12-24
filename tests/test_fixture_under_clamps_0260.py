@@ -82,7 +82,9 @@ def test_committed_bend_matches_the_plan():
         assert k == pytest.approx(3.9312 / s, abs=0.011) and k * s >= 3.93
     else:
         assert k is None and "富余" not in case["bend"]["text"]
-    assert all(p["contact"] == 1.0 for p in case["drill"]["pad_loads"])           # S13：支承钉整个工作面都压在零件上
+    run = json.loads((root / "examples/fixtures/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
+    if any(p["contact"] < 1.0 for p in case["drill"]["pad_loads"]):               # S14：支承靠边放的，悬在零件外面这件事要写明
+        assert any("支承钉有一部分悬在零件外面" in n for n in run["notes"])
     bad = FX.audit({"sections": [{"title": s, "text": "示意。"} for s in FX.SECTIONS]}, case)["bad"]
     assert any("pad_kn" in b for b in bad) and any("bend_mm" in b for b in bad)
     assert any("支承钉缺允许载荷" in g for g in case["gaps"])
