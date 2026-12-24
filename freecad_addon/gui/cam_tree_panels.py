@@ -29,6 +29,12 @@ TOOL_KINDS = {"rough": ("turn",), "finish": ("turn",), "groove": ("groove",), "t
               "back_bore": ("bore",),                                                   # 背镗（ADR-0293）
               "tap": ("tap",), "thread_mill": ("thread_mill",), "thread_ext": ("thread_mill",),
               "chain": ("flat_endmill", "bull_endmill")}                               # 按链铣轮廓（ADR-0300）   # 攻丝、铣内 / 外螺纹（ADR-0294）
+_END = ("flat_endmill", "bull_endmill")
+_ANY_END = ("flat_endmill", "bull_endmill", "ball_endmill")
+TOOL_KINDS.update({"face": ("face_mill", *_END), "adaptive": _END, "rest": _END, "helix": _END, "cbore": _END,   # ADR-0303：原来没登记，
+                   "csink": ("chamfer_mill", "center_drill"), "chamfer": ("chamfer_mill",),                        # 刀具下拉框空、应用把刀清掉
+                   "rough3d": _ANY_END, "rest3d": _ANY_END, "surface": _ANY_END, "waterline": _ANY_END,
+                   **{k: _ANY_END for k in CO.FINISH3D_KINDS}})
 _LAST = None                  # 最近打开的面板（测试用）
 
 
@@ -813,7 +819,7 @@ class OpPanel:
         tf = QtWidgets.QFormLayout(t)
         self.tool = QtWidgets.QComboBox()
         for x in self.lib["tools"]:
-            if x["kind"] in TOOL_KINDS.get(op.OpKind, ()):
+            if x["kind"] in TOOL_KINDS.get(op.OpKind, ()) or x["id"] == op.ToolId:   # 当前刀总在下拉框里（ADR-0303：免得应用时把刀清掉）
                 self.tool.addItem(f"{x['id']} · {x.get('name', x['kind'])}", x["id"])
         self.tool.setCurrentIndex(max(self.tool.findData(op.ToolId), 0))
         self.tool.currentIndexChanged.connect(self.refresh)
@@ -1452,11 +1458,13 @@ class OpPanel:
         self.fc_ang = spin(float(getattr(op, "FaceAngle", 0.0) or 0.0), -180, 180, 2)
         self.fc_fs = spin(float(getattr(op, "FaceFinishStep", 0.0) or 0.0), 0, 10, 3)
         self.fc_ff = spin(float(getattr(op, "FaceFinishFeed", 0.0) or 0.0), 0, 100000, 1)
+        self.fc_cr = spin(float(getattr(op, "FaceCornerR", 0.0) or 0.0), 0, 1000, 2)
         if op.OpKind == "face":                   # 面铣走刀方式、最后一刀精铣（ADR-0285）
             f.addRow(T("走刀方式"), self.fc_pat)
             f.addRow(T("走刀角度 °（0 = 沿 X）"), self.fc_ang)
             f.addRow(T("精铣吃刀量 mm（0 = 不单独精铣）"), self.fc_fs)
             f.addRow(T("精铣进给 mm/min（0 = 同粗铣）"), self.fc_ff)
+            f.addRow(T("回字形转角半径 mm（0 = 尖角，超过不留料的上限自动取上限）"), self.fc_cr)
 
         def changed(*_):
             e = self.lk_entry.currentData() or "plunge"
@@ -1589,7 +1597,8 @@ class OpPanel:
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
                 "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value(),
                 "FacePattern": self.fc_pat.currentData() or "keep", "FaceAngle": self.fc_ang.value(),
-                "FaceFinishStep": self.fc_fs.value(), "FaceFinishFeed": self.fc_ff.value()}
+                "FaceFinishStep": self.fc_fs.value(), "FaceFinishFeed": self.fc_ff.value(),
+                "FaceCornerR": self.fc_cr.value()}
 
     def _rough_tab(self, spin):
         from PySide import QtWidgets
@@ -1887,7 +1896,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
-            if not hasattr(op, "FaceFinishFeed"):         # 旧文档：补上新属性（ADR-0274、0277、0283、0285）
+            if not hasattr(op, "FaceCornerR"):            # 旧文档：补上新属性（ADR-0274、0277、0283、0285、0303）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

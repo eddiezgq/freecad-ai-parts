@@ -515,7 +515,7 @@ def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[di
         out.append(m)
 
     if (spec.get("pattern") or "keep") == "spiral":
-        loops = _face_spiral(x0, y0, x1, y1, d, step)
+        loops = _face_spiral(x0, y0, x1, y1, d, step, float(spec.get("corner_r_mm") or 0.0))
         for z, is_fin in zs:
             f = f_fin if is_fin else f_rough
             p0 = loops[0][0]
@@ -552,17 +552,45 @@ def face_moves(spec: dict, box, stock_top: float, floor: float = 0.0) -> list[di
     return out
 
 
-def _face_spiral(x0, y0, x1, y1, d, step):
+FACE_SPIRAL_MAX_STEP = (1 + math.sqrt(2)) / math.sqrt(2) / 2 * 0.999   # 回字形行距上限（× 刀径，≈ 85.3 %）：再大相邻两圈尖角之间对角线上留料（ADR-0303）
+
+
+def face_corner_rmax(d: float, step: float) -> float:
+    """回字形转角半径上限（ADR-0303）：相邻两圈（最外一圈与毛坯边同理）在对角线上的刀覆盖要接上——
+    外圈往里盖到 √2(s+R)，内圈倒圆后往外盖到 √2(s+step+ρ) − ρ − R，得 ρ ≤ ((1+√2)R − √2·step)/(√2−1)，再乘 0.98 留余量"""
+    R = d / 2
+    return max(0.0, ((1 + math.sqrt(2)) * R - math.sqrt(2) * step) / (math.sqrt(2) - 1) * 0.98)
+
+
+def _arc_pts(c, r, a0, a1, seg_deg=5.0):
+    """圆心 c、半径 r，从角 a0 到 a1（度）的点，不含起点"""
+    k = max(2, math.ceil(abs(a1 - a0) / seg_deg))
+    return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / k)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / k)))
+            for i in range(1, k + 1)]
+
+
+def _face_spiral(x0, y0, x1, y1, d, step, corner_r=0.0):
     """回字形面铣（ADR-0287）：从外往里一圈圈的长方形，顺时针走（主轴正转时料在刀右边 = 顺铣）。
     第 k 圈刀心离毛坯边 s_k = step − d/2 + k·step（第一圈切宽 = 行距，相邻圈间距 = 行距）；
     长方形缩没了就在最后沿长边中线走一刀，把中间剩的带清掉。返回 [[点, …], …]，每圈从左下角起、回到左下角，
-    下一圈的左下角接着走（斜着进给一个行距）"""
+    下一圈的左下角接着走（斜着进给一个行距）。
+    ADR-0303：行距最大按刀径 85.3 % 走（再大尖角之间留料）；corner_r > 0 时每圈四角倒圆，半径取
+    min(corner_r, face_corner_rmax, 本圈半宽 / 半高)，每圈从左边直线段下端 (a, b+ρ) 起、回到这里"""
+    step = min(step, FACE_SPIRAL_MAX_STEP * d)
+    rmax = face_corner_rmax(d, step) if corner_r > 0 else 0.0
     hw, hh = (x1 - x0) / 2, (y1 - y0) / 2
     hmin = min(hw, hh)
     loops, s = [], step - d / 2
     while hmin - s > 1e-6:
         a, b, c, e = x0 + s, y0 + s, x1 - s, y1 - s
-        loops.append([(a, b), (a, e), (c, e), (c, b), (a, b)])
+        r = min(corner_r, rmax, (c - a) / 2, (e - b) / 2)
+        if r < 1e-6:
+            loops.append([(a, b), (a, e), (c, e), (c, b), (a, b)])
+        else:
+            lp = [(a, b + r), (a, e - r), *_arc_pts((a + r, e - r), r, 180, 90), (c - r, e), *_arc_pts((c - r, e - r), r, 90, 0),
+                  (c, b + r), *_arc_pts((c - r, b + r), r, 0, -90), (a + r, b), *_arc_pts((a + r, b + r), r, -90, -180)]
+            lp[-1] = lp[0]
+            loops.append([q for i, q in enumerate(lp) if i == 0 or math.dist(q, lp[i - 1]) > 1e-9])
         s += step
     if hw >= hh:
         yc = (y0 + y1) / 2

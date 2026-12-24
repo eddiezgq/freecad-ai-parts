@@ -8753,5 +8753,8 @@
 "{}：斜线下刀角要在 0–30° 之间": "{}: ramp angle must be between 0 and 30°",
 "斜线下刀（封闭链沿轮廓螺旋、开放链来回之字）": "Ramp entry (closed chains spiral along the contour, open chains zigzag)",
 "最大斜下角": "Max ramp angle",
-"按链铣轮廓：斜线下刀角要在 0–30° 之间": "Chain contour: ramp angle must be between 0 and 30°"
+"按链铣轮廓：斜线下刀角要在 0–30° 之间": "Chain contour: ramp angle must be between 0 and 30°",
+"回字形转角半径 mm（0 = 尖角，超过不留料的上限自动取上限）": "Offset-pattern corner radius mm (0 = sharp; capped automatically at the no-leftover limit)",
+"{}：转角半径不能小于 0": "{}: corner radius cannot be negative",
+"面铣：回字形转角倒圆半径 mm（0 = 尖角；自动不超过不留料的上限，ADR-0303）": "Face: offset-pattern corner radius mm (0 = sharp; capped automatically at the no-leftover limit, ADR-0303)"
 }

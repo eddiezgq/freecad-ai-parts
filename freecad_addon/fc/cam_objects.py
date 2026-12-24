@@ -350,6 +350,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "FaceAngle", "面铣：走刀角度 °（0 = 沿 X；之字形 / 单向才用）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishStep", "面铣：最后一刀精铣吃刀量 mm（0 = 不单独精铣，ADR-0285）", 0.0)
         _add(obj, "App::PropertyFloat", "FaceFinishFeed", "面铣：精铣进给 mm/min（0 = 同粗铣）", 0.0)
+        _add(obj, "App::PropertyFloat", "FaceCornerR", "面铣：回字形转角倒圆半径 mm（0 = 尖角；自动不超过不留料的上限，ADR-0303）", 0.0)
         _add(obj, "App::PropertyString", "BoreRetract", "精镗孔：退刀方式（orient = 主轴定向、刀尖偏移后快退 G76，stop = 主轴停后快退 G86，"
              "feed = 进给退出 G85；ADR-0288）", "orient")
         _add(obj, "App::PropertyFloat", "BoreShift", "精镗孔：G76 孔底刀尖偏移量 mm（让刀尖离开孔壁，常用 0.1 左右；方向由机床参数定，ADR-0288）", 0.1)
@@ -1009,6 +1010,11 @@ def _mill_spec(job, op):
         if pat != "keep":
             spec["pattern"] = pat
             spec["angle_deg"] = float(getattr(op, "FaceAngle", 0.0) or 0.0)
+        cr = float(getattr(op, "FaceCornerR", 0.0) or 0.0)
+        if cr < 0:
+            raise CamObjError(f"{op.Label}：转角半径不能小于 0")
+        if pat == "spiral" and cr > 0:            # 回字形转角倒圆（ADR-0303）
+            spec["corner_r_mm"] = cr
         for prop, key in (("FaceFinishStep", "finish_step_mm"), ("FaceFinishFeed", "finish_feed_mm_min")):
             if float(getattr(op, prop, 0.0) or 0.0) > 0:
                 spec[key] = float(getattr(op, prop))
@@ -1129,7 +1135,7 @@ ROUGH3D_PROPS = ("RoughOrder", "RampType", "RampAngle", "RampDia", "RampClear", 
                  "FeedOptDist", "FeedOptPct")
 ROUGH3D_KINDS = ("rough3d", "rest3d")
 LINK_PROPS = ("LinkEntry", "LinkPredrillTool", "LinkPredrillNumber", "LinkPredrillExtra", "LinkPredrillPeck", "LinkRampAngle", "LinkHelixDia", "LinkFeedHeight", "LinkClear", "LinkStayDown", "LinkRetract", "LinkLeadR", "OpenEdges", "FinishWall", "FinishFloor",
-              "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed")
+              "FacePattern", "FaceAngle", "FaceFinishStep", "FaceFinishFeed", "FaceCornerR")
 LINK_KINDS = ("face", "pocket", "rest", "profile")
 
 
