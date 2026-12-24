@@ -1,0 +1,76 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "hyperelastic_ogden_f14",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "hyperelastic": {
+     "name": "NR",
+     "model": "ogden",
+     "source": "示例参数，非真实材料",
+     "ogden": [
+      {
+       "mu_mpa": 0.3,
+       "alpha": 1.3
+      },
+      {
+       "mu_mpa": -0.01,
+       "alpha": -2.0
+      }
+     ],
+     "bulk_modulus_mpa": 40,
+     "test_data": [
+      {
+       "mode": "uniaxial",
+       "points": [
+        {
+         "stretch": 1.1,
+         "nominal_stress_mpa": 0.1
+        },
+        {
+         "stretch": 1.5,
+         "nominal_stress_mpa": 0.3
+        },
+        {
+         "stretch": 2.0,
+         "nominal_stress_mpa": 0.5
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ]
+ }
+}

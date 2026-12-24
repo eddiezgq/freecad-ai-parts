@@ -1,0 +1,60 @@
+{
+ "instance": {
+  "format": "fea-study/1",
+  "name": "creep_with_plasticity_f14",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6",
+    "creep": {
+     "law": "time_hardening",
+     "a": 1e-12,
+     "n": 4.0,
+     "m": -0.5,
+     "max_stress_mpa": 150,
+     "max_time_h": 1000,
+     "temperature_c": 150,
+     "source": "示例参数，非真实材料"
+    },
+    "plasticity": {
+     "model": "perfectly_plastic"
+    }
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "force",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "vector_n": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   },
+   {
+    "id": "c",
+    "type": "creep",
+    "duration_h": 500
+   }
+  ]
+ }
+}

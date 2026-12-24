@@ -96,3 +96,4 @@
 | 0304 | [0304-cam-pocket-finish-passes.md](0304-cam-pocket-finish-passes.md) | 问渠CAM 型腔精修多刀（侧壁精修量平均分 N 刀）、光刀（最后一刀再走一遍）、精修单独进给、侧壁精修层深上工作台（对标清单 A2） |
 | 0305 | [0305-cam-face-inside-out.md](0305-cam-face-inside-out.md) | 问渠CAM 面铣回字形从里往外：先走中线、每圈逆时针（顺铣）由里往外，每层沿刀路斜线下刀（斜度 = 连接页斜线角）再原路退回铣平（对标清单 A1） |
 | 0306 | [0306-cam-tap-chip-break.md](0306-cam-tap-chip-break.md) | 问渠CAM 断屑式啄攻：每刀只反转退一小段、最后一刀退回 R（西门子 G331 / G332 逐段、海德汉 209 Q256 = 退刀 / 螺距、FANUC 同程序靠参数 PCP = 0 / 5213，哈斯拒出），仿真按排屑式展开偏安全（对标清单 A8） |
+| 0308 | [0308-fea-material-nonlinear-adaptive.md](0308-fea-material-nonlinear-adaptive.md) | 有限元加超弹性、蠕变、长期模量、按误差自动加密（细则-F14） |
