@@ -1544,6 +1544,15 @@ class OpPanel:
         note = QtWidgets.QLabel(T("模型上一般不画螺纹，旋向要人定；左旋攻丝出 G74（西门子负螺距、海德汉 Q239 负），大隈、发格、NUM 不出"))
         note.setWordWrap(True)
         f.addRow(note)
+        self.th_starts = None
+        if op.OpKind in ("thread_mill", "thread_ext") and hasattr(op, "ThreadStarts"):     # 多头螺纹（ADR-0310）
+            self.th_starts = QtWidgets.QSpinBox()
+            self.th_starts.setRange(1, 99)
+            self.th_starts.setValue(max(int(getattr(op, "ThreadStarts", 1) or 1), 1))
+            f.addRow(T("头数"), self.th_starts)
+            note3 = QtWidgets.QLabel(T("多头螺纹导程 = 头数 × 螺距；单齿刀每头走一遍（绕轴转 360° / 头数），多齿刀一圈升一个导程切完所有头"))
+            note3.setWordWrap(True)
+            f.addRow(note3)
         self.th_peck = None
         if op.OpKind == "tap":                       # 啄式攻丝（ADR-0295）
             self.th_peck = QtWidgets.QDoubleSpinBox()
@@ -1566,6 +1575,8 @@ class OpPanel:
 
     def thread_settings(self) -> dict:
         out = {"ThreadHand": self.th_hand.currentData() or "right"}
+        if self.th_starts is not None:
+            out["ThreadStarts"] = self.th_starts.value()
         if self.th_peck is not None:
             out["TapPeck"] = self.th_peck.value()
             out["TapPeckRetract"] = self.th_brk.value()
