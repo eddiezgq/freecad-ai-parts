@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fixture-scheme-record.schema.json",
+  "title": "方案记录（fixture-scheme-record/1）",
+  "description": "方案族库里的一条：一个零件自动出的一套夹具方案，写成能搬到相似零件上的样子（接触落在哪个面、面上的相对位置、用哪族元件）。由程序从自动方案的结果写，不由人填；没拼出来、没过关的也存（ok 为 false 或 hold 写明），记卡在哪。和 fixture-record 不同：那是放行了的真夹具、进台账；这里只供找和改，搬到新零件上一律按新零件重新校核。缺的数不写该字段。见 ADR-0260 S15。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "fixture-scheme-record/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "库内唯一",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "minLength": 1,
+          "description": "零件名"
+        },
+        "geometry": {
+          "type": "string",
+          "minLength": 1,
+          "description": "零件几何文件（仓库内相对路径）"
+        },
+        "step_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1,
+          "description": "从哪份自动方案结果写的（仓库内相对路径）"
+        },
+        "generated_from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "变型件：由哪个零件生成（不是真实产品，只用来验方法）；真零件不写"
+        },
+        "change": {
+          "type": "string",
+          "minLength": 1,
+          "description": "变型件怎么变的，例如 放大 1.1 倍"
+        }
+      },
+      "required": [
+        "part",
+        "geometry",
+        "result"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "generated_from": [
+          "change"
+        ],
+        "change": [
+          "generated_from"
+        ]
+      }
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "shape_class": {
+          "type": "string",
+          "minLength": 1,
+          "description": "装夹码大类"
+        },
+        "faces": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "edges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bbox_mm": {
+          "type": "array",
+          "description": "外包尺寸，按零件坐标 x、y、z",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "small": {
+          "type": "boolean",
+          "description": "按小件档示意载荷算的"
+        },
+        "fingerprint": {
+          "type": "object",
+          "description": "面邻接图的 WL 指纹（partfamily.fingerprint）：轮次:标签 → 个数",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^r[0-9]+:.+$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [
+        "shape_class",
+        "faces",
+        "bbox_mm",
+        "small",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "scheme": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "plane+2holes",
+            "3-2-1",
+            "hole+face",
+            "v-block"
+          ],
+          "description": "定位方式"
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1,
+          "description": "方案族模板号（scheme-families.json）"
+        },
+        "datums": {
+          "type": "array",
+          "description": "基准：第一、第二……按顺序，各在哪个面",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "face": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+              }
+            },
+            "required": [
+              "id",
+              "face"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "clamp_faces": {
+          "type": "array",
+          "description": "压紧面",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+          }
+        },
+        "plate": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "drilled": {
+              "type": "boolean",
+              "description": "按零件开孔的底板；否为标准底板"
+            },
+            "size_mm": {
+              "type": "array",
+              "description": "长、宽、厚",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "thread": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^M[0-9]+$"
+            }
+          },
+          "required": [
+            "id",
+            "drilled"
+          ],
+          "additionalProperties": false
+        },
+        "pads_inside": {
+          "type": "boolean",
+          "description": "支承钉工作面整个压在零件上（ADR-0260 S13）；否为靠边放。只有 3-2-1 用按零件开孔的底板时有"
+        },
+        "contacts": {
+          "type": "array",
+          "description": "接触矩阵 C 的每一行",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "enum": [
+                  "support",
+                  "locate",
+                  "clamp",
+                  "aux"
+                ]
+              },
+              "contact": {
+                "type": "string",
+                "minLength": 1,
+                "description": "接触签名表里的类型"
+              },
+              "face": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+              },
+              "at": {
+                "type": "array",
+                "description": "在面上的相对位置：面外轮廓的外接矩形里，两个坐标各占 0–1（去掉法向最大的那个零件坐标轴，其余两轴按 x、y、z 次序）；搬到新零件时按它代",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "point_mm": {
+                "type": "array",
+                "description": "接触点，零件坐标",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "description": "零件受力方向，零件坐标，单位向量",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "element": {
+                "type": "string",
+                "minLength": 1,
+                "description": "元件编号"
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "description": "元件种类"
+              },
+              "made": {
+                "type": "boolean",
+                "description": "自研件，要加工"
+              }
+            },
+            "required": [
+              "name",
+              "role",
+              "point_mm",
+              "normal"
+            ],
+            "additionalProperties": false,
+            "dependentRequired": {
+              "at": [
+                "face"
+              ]
+            }
+          }
+        },
+        "bom": {
+          "type": "object",
+          "description": "元件清单：编号 → 件数",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "assembled": {
+          "type": "boolean",
+          "description": "拼出来了"
+        },
+        "locating": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ],
+          "description": "定位完全"
+        },
+        "hold": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "illustrative": {
+              "type": "boolean",
+              "description": "载荷里有示意值：结论只能写示意通过 / 示意不通过"
+            },
+            "s_star": {
+              "type": "number",
+              "description": "夹得住的载荷倍数",
+              "minimum": 0
+            },
+            "required": {
+              "type": "number",
+              "description": "要求的倍数",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "status",
+            "illustrative"
+          ],
+          "additionalProperties": false
+        },
+        "aux": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "用了几个辅助支承"
+        },
+        "cover": {
+          "type": "number",
+          "description": "压板盖住零件的比例",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stuck": {
+          "type": "array",
+          "description": "卡在哪（没拼出来、没过关时）",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "description": "从头搜用了多久",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "assembled"
+      ],
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "object",
+      "description": "算的时候用的规则表版本：表名 → 版本",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "string"
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "source",
+    "part",
+    "scheme",
+    "result",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "properties": {
+              "assembled": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scheme": {
+            "required": [
+              "plate",
+              "contacts",
+              "bom"
+            ],
+            "properties": {
+              "contacts": {
+                "minItems": 1
+              }
+            }
+          },
+          "result": {
+            "required": [
+              "locating",
+              "hold"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "scheme": {
+            "properties": {
+              "contacts": false,
+              "plate": false,
+              "bom": false
+            }
+          },
+          "result": {
+            "required": [
+              "stuck"
+            ],
+            "properties": {
+              "stuck": {
+                "minItems": 1
+              },
+              "hold": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "properties": {
+              "hold": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "hold"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "hold": {
+                "required": [
+                  "s_star",
+                  "required"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

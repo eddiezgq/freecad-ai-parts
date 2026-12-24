@@ -1,0 +1,91 @@
+{
+  "why": "下了结论没写倍数",
+  "instance": {
+    "format": "fixture-scheme-record/1",
+    "id": "sample-block",
+    "source": {
+      "part": "示例块",
+      "geometry": "examples/x_geometry.json",
+      "result": "examples/x_auto.json"
+    },
+    "part": {
+      "shape_class": "block",
+      "faces": 6,
+      "edges": 12,
+      "bbox_mm": [
+        100,
+        60,
+        40
+      ],
+      "small": false,
+      "fingerprint": {
+        "r0:s:plane": 6
+      }
+    },
+    "scheme": {
+      "mode": "3-2-1",
+      "datums": [
+        {
+          "id": "L1",
+          "face": 0
+        }
+      ],
+      "clamp_faces": [
+        1
+      ],
+      "plate": {
+        "id": "p",
+        "drilled": true,
+        "size_mm": [
+          400,
+          300,
+          50
+        ],
+        "thread": "M12"
+      },
+      "pads_inside": false,
+      "contacts": [
+        {
+          "name": "L1.1",
+          "role": "support",
+          "contact": "point",
+          "face": 0,
+          "at": [
+            0.1,
+            0.9
+          ],
+          "point_mm": [
+            10,
+            54,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "element": "e",
+          "kind": "rest_pad",
+          "made": false
+        }
+      ],
+      "bom": {
+        "p": 1,
+        "e": 3
+      }
+    },
+    "result": {
+      "assembled": true,
+      "locating": "pass",
+      "hold": {
+        "status": "pass",
+        "illustrative": true,
+        "required": 3.93
+      },
+      "aux": 0
+    },
+    "rules": {
+      "fixture-families": 1
+    }
+  }
+}
