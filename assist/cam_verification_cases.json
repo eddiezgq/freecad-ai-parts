@@ -4252,6 +4252,20 @@
   "category": "post",
   "title": {"zh": "西门子螺旋插补 G3 X Y Z I J：回读与仿真逐段一致", "en": "Siemens helical interpolation G3 X Y Z I J: readback matches the simulation segment by segment"},
   "source": "ADR-0307"
+ },
+ {
+  "id": "CAM-496",
+  "test": "tests/test_cam_multi_start_0310.py::test_two_start_single_tooth_standard_case",
+  "category": "geom",
+  "title": {"zh": "多头螺纹标准题（M10×1.5 双头、φ6 单齿）：两遍、第二遍绕轴转 180°，每圈升一个导程 3，所有主螺旋点 Z − L·θ/2π 对螺距取余只有一个值（牙槽相隔一个螺距）", "en": "Multi-start thread standard case (M10×1.5 two-start, φ6 single-tooth): two passes, the second rotated 180° about the axis, rising one lead (3) per turn; Z − L·θ/2π mod pitch is a single value over all main-helix points (grooves one pitch apart)"},
+  "source": "ADR-0310"
+ },
+ {
+  "id": "CAM-497",
+  "test": "tests/test_cam_multi_start_0310.py::test_fanuc_two_start_helical_release",
+  "category": "post",
+  "title": {"zh": "双头铣螺纹正式程序：FANUC 每遍写螺旋插补 G03 带 Z、两遍段数相同；海德汉照旧直线照常出", "en": "Two-start thread milling release: FANUC writes helical G03 with Z for each pass with equal block counts; Heidenhain still gets line segments"},
+  "source": "ADR-0310"
  }
  ]
 }

@@ -363,6 +363,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "BackEdge", "背镗：刀刃高度 mm（刀杆底到主切削刃，刀具样本上有；0 = 没填）", 0.0)
         _add(obj, "App::PropertyFloat", "BackDwell", "背镗：沉孔顶暂停 s（0 = 不暂停）", 0.0)
         _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
+        _add(obj, "App::PropertyInteger", "ThreadStarts", "铣螺纹：头数（多头螺纹导程 = 头数 × 螺距，模型上不画螺纹，要人定；ADR-0310）", 1)
         _add(obj, "App::PropertyString", "ChainSide", "按链铣轮廓：刀在链的哪一侧 auto = 自动（走没有墙的一边）/ left / right（沿第一条选的边的方向）/ "
              "outside / inside（封闭链）/ on（刀心在链上），ADR-0300", "auto")
         _add(obj, "App::PropertyBool", "ChainLead", "按链铣轮廓：切入切出圆弧（碰零件自动缩小半径、还碰就直插；ADR-0301）", True)
@@ -877,6 +878,12 @@ def _mill_spec(job, op):
                 raise CamObjError(f"{op.Label}：旋向 {hand} 不认识（right 右旋 / left 左旋）")
             if hand == "left":
                 spec["hand"] = "L"
+        if op.OpKind in ("thread_mill", "thread_ext"):  # 多头（ADR-0310）
+            n = int(getattr(op, "ThreadStarts", 1) if hasattr(op, "ThreadStarts") else 1)
+            if n < 1:
+                raise CamObjError(f"{op.Label}：螺纹头数 {n} 要是正整数（1 = 单头，ADR-0310）")
+            if n > 1:
+                spec["starts"] = n
         if op.OpKind == "tap" and float(getattr(op, "TapPeck", 0.0) or 0.0) != 0:
             if float(op.TapPeck) < 0:
                 raise CamObjError(f"{op.Label}：啄式攻丝每次攻进深度 {float(op.TapPeck):g} 不能是负数（0 = 一次攻到底）")
