@@ -61,6 +61,9 @@ def _check_setup(inner: dict) -> dict | None:
     for b in lv["bodies"]:
         b["refine_faces"] = []
         b["plastic"] = None
+        if (b.get("material") or {}).get("hyper"):          # 橡胶：约束够不够与材料无关，按线弹性、随便一个密度算
+            b["material"] = {**{k: v for k, v in b["material"].items() if k != "hyper"}, "poisson_ratio": 0.45,
+                             "density_kg_m3": b["material"]["density_kg_m3"] or 1000.0}
         keep = []
         for ld in b["loads"]:
             if ld.get("delta_t_k"):
