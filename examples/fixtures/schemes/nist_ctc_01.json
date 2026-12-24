@@ -8,7 +8,7 @@
   "result": "examples/fixtures/auto/nist_ctc_01_auto.json"
  },
  "part": {
-  "shape_class": "block",
+  "shape_class": "plate",
   "faces": 139,
   "edges": 376,
   "bbox_mm": [
@@ -219,36 +219,165 @@
   }
  },
  "scheme": {
-  "mode": "3-2-1",
-  "template": "block-T",
+  "mode": "plane+2holes",
+  "template": "plate-P",
   "datums": [
    {
     "id": "L1",
-    "face": 3
+    "face": 0
    },
    {
     "id": "L2",
-    "face": 48
+    "face": 77
    },
    {
     "id": "L3",
-    "face": 14
+    "face": 80
    }
   ],
-  "clamp_faces": [
-   0,
-   1,
-   2,
-   60
-  ]
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250100",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.966667,
+     0.375
+    ],
+    "point_mm": [
+     395.0,
+     -187.5,
+     -100.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 60,
+    "at": [
+     0.2,
+     0.075
+    ],
+    "point_mm": [
+     -370.0,
+     -217.5,
+     -100.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 0,
+    "at": [
+     0.25,
+     0.95
+    ],
+    "point_mm": [
+     -362.5,
+     220.0,
+     -100.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -325.0,
+     -175.0,
+     -96.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -325.0,
+     -175.0,
+     -96.0
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     325.0,
+     175.0,
+     -96.0
+    ],
+    "normal": [
+     0.4741,
+     -0.880471,
+     0.0
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250100": 1,
+   "MADE-PIN-PLATE-df2a087d": 1
+  },
+  "steps": {}
  },
  "result": {
-  "assembled": false,
-  "seconds": 1206.205,
-  "stuck": [
-   "压紧 F2：压紧面高 163 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
-   "压紧 F60：压紧面高 163 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
-  ]
+  "assembled": true,
+  "seconds": 30.461,
+  "locating": "pass",
+  "hold": {
+   "status": "fail",
+   "illustrative": false,
+   "s_star": -0.0,
+   "required": 3.9312
+  },
+  "aux": 0
  },
  "rules": {
   "fixture-families": "1",

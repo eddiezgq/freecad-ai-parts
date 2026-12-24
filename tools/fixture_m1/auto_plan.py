@@ -491,7 +491,7 @@ def _kits(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bo
 
 
 def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool, small: bool, fixed: dict | None = None,
-         datums=None) -> dict:
+         datums=None, mode: str | None = None) -> dict:
     """fixed：照给定的压紧点数、力下限、辅助支承、侧推只拼一次（换小一档底板时用，ADR-0260 S11；改旧方案时用，S15，带 stronger 的差得不多时再加长后端）。more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点。small：用小件档示意载荷"""
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
@@ -499,7 +499,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
     t.append(time.perf_counter())
     cc = C.code(g, rec)
     t.append(time.perf_counter())
-    b = AP.build(g, rec, cc, datums=datums)
+    b = AP.build(g, rec, cc, datums=datums, prefer_mode=mode)
     t.append(time.perf_counter())
     name = Path(gpath).stem.replace("_geometry", "")
     out = {"part": name, "geometry": gpath, "step_sha256": g["step_sha256"], "code": {k: v for k, v in cc.items() if k != "skeleton"},

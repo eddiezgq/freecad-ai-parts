@@ -124,7 +124,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     def go(name: str, plates, kw) -> dict:
         nonlocal best
         t = time.perf_counter()
-        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis)
+        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
         v = _verdict(out, g, rec)
         stuck = ((out["runs"].get("real") or {}).get("assembly") or {}).get("stuck") or {}
         res["tries"].append({"stage": name, "seconds": round(time.perf_counter() - t, 2), **{k: v[k] for k in ("assembled", "label", "s", "aux", "clamps", "cover", "ok")},

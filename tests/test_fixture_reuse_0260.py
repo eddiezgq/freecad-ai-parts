@@ -129,6 +129,22 @@ def test_rank_skips_other_classes_and_unassembled(recs):
     bad = copy.deepcopy(recs["nist_ftc_09"])
     bad["result"] = {"assembled": False, "stuck": ["x"]}
     assert RU.rank(code, g, [bad]) == []
+    bare = copy.deepcopy(recs["nist_ftc_09"])                         # 只有定位、没有压紧的也不当母件
+    bare["scheme"]["contacts"] = [c for c in bare["scheme"]["contacts"] if c["role"] != "clamp"]
+    assert RU.rank(code, g, [bare]) == []
+
+
+def test_same_topology_crosses_the_class_border(recs):
+    """FTC-06 拉长后最短边是中边的 0.344、实心，大类划成板；拓扑和原件一样，照样找到原件（块），定位方式照旧方案 3-2-1"""
+    from engine.fixture import autoplan as AP
+    from engine.fixture import topology as T
+    g = _geo("examples/fixtures/variants/nist_ftc_06-long_geometry.json")
+    rec = T.recognize(g)
+    code = C.code(g, rec)
+    assert code["shape_class"] == "plate" and recs["nist_ftc_06"]["part"]["shape_class"] == "block"
+    h = RU.rank(code, g, list(recs.values()))[0]
+    assert h.record["id"] == "nist_ftc_06" and "拓扑几乎一样" in h.why
+    assert AP.build(g, rec, code, prefer_mode="3-2-1")["mode"] == "3-2-1" and AP.build(g, rec, code)["mode"] == "plane+2holes"
 
 
 def test_near_split_follows_the_old_faces():
@@ -172,7 +188,7 @@ def _fake(monkeypatch, answer):
     from tools.fixture_m1 import small_bricks as SB
     calls = []
 
-    def one(gpath, cfg, plates, comps, design, more, small, fixed=None, datums=None):
+    def one(gpath, cfg, plates, comps, design, more, small, fixed=None, datums=None, mode=None):
         calls.append(({k: v for k, v in (fixed or {}).items()}, datums))
         n, lab, s, bad, aux = answer(plates, fixed or {})
         run = {"x": {"assembled": n > 0, "other_fails": bad, "label": lab, "s": s, "cover": 0.01, "clamps": n}, "aux": aux,

@@ -138,11 +138,11 @@ def _prefer(cands: list, feats: Mapping[str, Mapping], mode: str, datums, why: l
     return cands
 
 
-def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None, datums=None) -> dict:
-    """返回 {ok, mode, setup?, feats?, why[]}。datums：相似零件旧方案的基准 [(L1, 面序号), …]，有这样一组候选就先用它（ADR-0260 S15）。precise_faces：零件要求里标了精度（如 H7）的面——一面两销先选这样的孔"""
+def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None, datums=None, prefer_mode: str | None = None) -> dict:
+    """返回 {ok, mode, setup?, feats?, why[]}。datums：相似零件旧方案的基准 [(L1, 面序号), …]，有这样一组候选就先用它；prefer_mode：旧方案的定位方式，新零件能用就用它（ADR-0260 S15）。precise_faces：零件要求里标了精度（如 H7）的面——一面两销先选这样的孔"""
     feats = {f["id"]: f for f in rec["features"]}
     why: list[str] = []
-    pref = code.get("preferred")
+    pref = prefer_mode if prefer_mode in code.get("modes", []) else code.get("preferred")
     order = [m for m in code.get("modes", []) if m in ASSEMBLABLE]
     mode = pref if pref in ASSEMBLABLE else (order[0] if order else None)
     if pref not in ASSEMBLABLE:
