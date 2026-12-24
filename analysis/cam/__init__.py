@@ -275,9 +275,10 @@ def _sim_gcode(prog, mach, setup):
         if pc and not (_lathe(mach) and pc["lathe"] or not _lathe(mach) and pc["mill"]):
             pc = None
     if pc and not _lathe(mach):
-        on, tol = arcfit.enabled(postcfg.resolved(pc["cfg"]))
+        rcfg = postcfg.resolved(pc["cfg"])
+        on, tol = arcfit.enabled(rcfg)
         if on:
-            prog = arcfit.apply(prog, tol)
+            prog = arcfit.apply(prog, tol, helix=arcfit.helix_ok(rcfg))     # 螺旋插补（ADR-0307）与正式程序同一个判断
     g = post.post(prog, mach)
     if pc:
         g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")

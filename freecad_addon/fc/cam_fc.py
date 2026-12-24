@@ -978,7 +978,7 @@ def _arc(p0, p1, c, cw, f):
     h = abs(sweep) / n
     rr = r * 2.0 / (1.0 + math.cos(h / 2))
     # 平面圆弧在折线上标出真圆弧（ADR-0180）：后处理打开圆弧时按它写 G02 / G03；别的模块不认这个字段，照旧按折线用
-    tag = {"arc": {"cx": float(c[0]), "cy": float(c[1]), "cw": bool(cw)}} if abs(p1[2] - p0[2]) <= 1e-9 else {}
+    tag = {"arc": {"cx": float(c[0]), "cy": float(c[1]), "cw": bool(cw), **({} if abs(p1[2] - p0[2]) <= 1e-9 else {"helix": 1})}}   # 带 Z：螺旋（ADR-0307）
     out = []
     for i in range(1, n + 1):
         a = a0 + sweep * (i - 0.5) / n

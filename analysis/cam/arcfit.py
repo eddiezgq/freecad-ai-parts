@@ -3,6 +3,8 @@
 输出的圆弧动作：{"t": "arc", "x", "y", "z", "cx", "cy", "cw", "f"}——终点、绝对圆心、顺时针（G02）与否、进给。
 拟合是确定性的纯函数：仿真用的程序（post.post）与正式程序（postproc.render）用同一个 `apply`，两边的圆弧一样。
 判据：原折线每个顶点、每段中点到圆弧的距离都不超过允差；转向一致；单段圆心角不超过 180°；半径 0.5–5000 mm；至少 3 段才拟合。
+螺旋（ADR-0307）：标了 `arc`（带 helix）且 Z 在变的一串切削段，核对终点在圆上、Z 随累加圆心角线性后写成带 Z 的圆弧（每段 ≤ 180°）；
+只对 `helix_ok` 的家族（FANUC 写法家族、西门子）。
 """
 
 from __future__ import annotations
@@ -37,20 +39,29 @@ def ij(mv, start_xy, fmt) -> tuple[str, str]:
     return fmt(cx - x0), fmt(cy - y0)
 
 
+HELIX_FAMILIES = ("fanuc", "gsk", "hnc", "siemens")     # 螺旋插补 G02 / G03 带 Z（ADR-0307）；海德汉要 CP IPA IZ、大隈是选配：照写直线
+
+
+def helix_ok(cfg: dict | None) -> bool:
+    """这家写不写螺旋插补（ADR-0307）：仿真用的程序与正式程序用同一个判断"""
+    return (cfg or {}).get("family") in HELIX_FAMILIES
+
+
 def enabled(cfg: dict | None) -> tuple[bool, float]:
     """后处理配置（resolved）里的 arcs：(开没开, 允差)"""
     a = (cfg or {}).get("arcs") or {}
     return bool(a.get("enabled")), float(a.get("fit_tol_mm") or FIT_TOL_MM)
 
 
-def apply(prog: dict, tol: float = FIT_TOL_MM) -> dict:
-    """返回一份新的程序：铣削工序（不含五轴联动）的折线拟合成圆弧，剩下的共线折点合并；原程序不动"""
+def apply(prog: dict, tol: float = FIT_TOL_MM, helix: bool = False) -> dict:
+    """返回一份新的程序：铣削工序（不含五轴联动）的折线拟合成圆弧，剩下的共线折点合并；原程序不动。
+    helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）"""
     out = {**prog, "ops": []}
     for op in prog.get("ops") or []:
         if op.get("simul5") or not op.get("moves"):
             out["ops"].append(op)
             continue
-        out["ops"].append({**op, "moves": merge_lines(fit(op["moves"], tol), tol)})
+        out["ops"].append({**op, "moves": merge_lines(fit(op["moves"], tol, helix), tol)})
     return out
 
 
@@ -225,14 +236,61 @@ def _exact_arcs(seg, start):
     return out
 
 
-def fit(moves: list[dict], tol: float = FIT_TOL_MM) -> list[dict]:
-    """一道工序的动作表 → 同样的动作表，其中可拟合的切削折线换成圆弧动作"""
+def _cut(m):
+    return m.get("t") == "feed" and all(a in m for a in ("x", "y", "z")) and not m.get("comp")
+
+
+def _helix_arcs(run, start, tol):
+    """一串同一螺旋标注的切削段（ADR-0307）→ 带 Z 的圆弧动作（每段 ≤ 180°，分点在真螺旋上）；核对不过 → None（照原折线写）。
+    核对：终点到圆心距离与起点差 ≤ tol、半径 ≥ R_MIN；各点圆心角按走向累加、不回头；每点 Z 与按累加角线性插值的差 ≤ tol；Z 真的在变"""
+    a = run[0]["arc"]
+    cx, cy, cw = float(a["cx"]), float(a["cy"]), bool(a["cw"])
+    r0 = math.hypot(start[0] - cx, start[1] - cy)
+    end = run[-1]
+    if r0 < R_MIN or r0 > R_MAX or abs(math.hypot(end["x"] - cx, end["y"] - cy) - r0) > tol or abs(end["z"] - start[2]) <= _ZTOL:
+        return None
+    sgn = -1.0 if cw else 1.0
+    th, acc, prev = [], 0.0, math.atan2(start[1] - cy, start[0] - cx)
+    for m in run:
+        cur = math.atan2(m["y"] - cy, m["x"] - cx)
+        d = (cur - prev) * sgn % (2 * math.pi)        # 按走向的转角（0, 2π）
+        if d <= 1e-12 or d >= math.pi:              # 不转或一段转过半圈以上（回头 / 采样太稀）：不当螺旋
+            return None
+        acc += d
+        th.append(acc)
+        prev = cur
+    z0, dz = start[2], end["z"] - start[2]
+    if any(abs(m["z"] - (z0 + dz * t / acc)) > tol for m, t in zip(run, th, strict=True)):
+        return None
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    k = max(1, math.ceil(acc / MAX_SWEEP - 1e-9))
+    out = []
+    for i in range(1, k):
+        t = a0 + sgn * acc * i / k
+        out.append({"t": "arc", "x": cx + r0 * math.cos(t), "y": cy + r0 * math.sin(t), "z": z0 + dz * i / k, "cx": cx, "cy": cy, "cw": cw,
+                    "f": end.get("f")})
+    out.append({"t": "arc", "x": end["x"], "y": end["y"], "z": end["z"], "cx": cx, "cy": cy, "cw": cw, "f": end.get("f")})
+    return out
+
+
+def fit(moves: list[dict], tol: float = FIT_TOL_MM, helix: bool = False) -> list[dict]:
+    """一道工序的动作表 → 同样的动作表，其中可拟合的切削折线换成圆弧动作；helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）"""
     out: list[dict] = []
     pos: list | None = None
     k = 0
     n = len(moves)
     while k < n:
         mv = moves[k]
+        if helix and pos is not None and _cut(mv) and (mv.get("arc") or {}).get("helix"):
+            e = k
+            while e < n and _cut(moves[e]) and moves[e].get("arc") == mv["arc"] and moves[e].get("f") == mv.get("f"):
+                e += 1
+            arcs = _helix_arcs(moves[k:e], pos, tol)
+            if arcs:
+                out += arcs
+                pos = [moves[e - 1]["x"], moves[e - 1]["y"], moves[e - 1]["z"]]
+                k = e
+                continue
         if mv.get("t") != "feed" or pos is None or not all(a in mv for a in ("x", "y", "z")) or mv.get("comp"):
             out.append(mv)                         # 开、关刀补的段（ADR-0223）照写，不并进圆弧
             t = mv.get("t")
