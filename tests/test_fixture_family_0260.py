@@ -66,7 +66,7 @@ def test_hand_calculation_preload_torque_and_checks():
     assert fmin == pytest.approx(65000 / (0.28 + 0.58 * D2 * 0.16 + 1.44), rel=1e-9)
     assert fmin == pytest.approx(23825.9, abs=0.1)
     f, _ = FM.strap_force_min(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0)
-    assert f == pytest.approx(23825.9 * 39 / 79, rel=1e-5) and f == pytest.approx(11762.2, abs=0.1)
+    assert f == pytest.approx(23825.9 * 39 / 79, rel=1e-5) and f == pytest.approx(23825.9 * 39 / (45 + 39), abs=0.1)
     cks = {c.id: c for c in FM.strap_checks(d=12, torque_nm=65.0, a_mm=40.0, b_mm=50.0, pad_mm=22.0, width_mm=40.0,
                                             slot_mm=14.0, t_mm=30.0)}
     assert cks["strap_clamp_force"].status == UNKNOWN and "需求没给夹紧力下限" in cks["strap_clamp_force"].text
@@ -100,9 +100,9 @@ def test_ftc09_strap(lib):
     assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (110.0, 40.0, 30.0)          # 40 + 半个凸台 5 + 50 + 11 = 106 → 110（R4、R9）
     assert p["clamp_reach_mm"] == 40.0 and p["clamp_height_range_mm"] == [13.04, 13.04]
     assert p["max_tightening_torque_nm"] == 65.0 and p["strength_class"] == "8.8"
-    assert p["clamping_force_n"] == pytest.approx(11762.2, abs=0.1)
+    assert p["clamping_force_n"] == pytest.approx(23825.9 * 39 / (45 + 39), abs=0.1)
     cf = c["params"]["clamping_force_n"]
-    assert cf["method"] == "computed" and cf["when"] == {"tightening_torque_nm": 65.0} and "23825.9×39/(40 + 39)" in cf["source"]["formula"]
+    assert cf["method"] == "computed" and cf["when"] == {"tightening_torque_nm": 65.0} and "23825.9×39/(45 + 39)" in cf["source"]["formula"]
     for k in ("length_mm", "width_mm", "height_mm", "clamp_reach_mm", "clamp_height_range_mm", "max_tightening_torque_nm",
               "material", "strength_class"):
         assert c["params"][k]["method"] == "design" and c["params"][k]["source"]["doc"] == "src-fap-fixture-families"
@@ -133,11 +133,11 @@ def test_force_need_moves_the_heel_back(lib):
     p = {k: v["value"] for k, v in m.comp["params"].items()}
     assert (p["length_mm"], p["width_mm"], p["height_mm"]) == (160.0, 40.0, 35.0)          # 45 + 100 + 11 = 156 → 160
     assert m.comp["ports"][0]["spec"]["positions_mm"][1] == [-100.0, 0.0]
-    assert p["clamping_force_n"] == pytest.approx(23825.9 * 89 / 129, abs=0.2)
+    assert p["clamping_force_n"] == pytest.approx(23825.9 * 89 / 134, abs=0.2)
     assert _ids(m)["strap_clamp_force"].status == PASS
     bend = _ids(m)["strap_bending"]
-    assert bend.status == UNKNOWN and "48361.0×40×111/(40 + 111)" in bend.text
-    assert "267.9 MPa，ReH = 345 MPa（S355J2，t > 16）" in bend.text
+    assert bend.status == UNKNOWN and "48361.0×45×111/(45 + 111)" in bend.text
+    assert "291.7 MPa，ReH = 345 MPa（S355J2，t > 16）" in bend.text
     no = FM.clamp_strap(13.04, 36.69, plate, comps, force_need_n=30000.0)   # 超过 FM,min，再长也不够
     assert no.comp is None and "第 3 个孔都不行" in no.why
 

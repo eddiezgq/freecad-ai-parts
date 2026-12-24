@@ -462,6 +462,22 @@ def _edge_dist(p, poly) -> float:
     return best
 
 
+def land_on_face(q, u, land, poly, holes=()) -> bool:
+    """凸台（中心 q，沿 u 长 land[0]、横向宽 land[1]，u 沿 x 或 y）整个在轮廓里（贴边可以）、不碰孔：四角、穿边、孔在凸台里都查"""
+    a, b = land[0] / 2, land[1] / 2
+    ends = [(q[0] + s * a * u[0], q[1] + s * a * u[1]) for s in (1, -1)]
+    v = (-u[1], u[0])
+    rect = [(ends[0][0] + b * v[0], ends[0][1] + b * v[1]), (ends[1][0] + b * v[0], ends[1][1] + b * v[1]),
+            (ends[1][0] - b * v[0], ends[1][1] - b * v[1]), (ends[0][0] - b * v[0], ends[0][1] - b * v[1])]
+    if not all(_inside_poly(p, poly) or _edge_dist(p, poly) <= 1e-6 for p in rect):
+        return False
+    box = Box((min(p[0] for p in rect), min(p[1] for p in rect), 0.0), (max(p[0] for p in rect), max(p[1] for p in rect), 0.0))
+    for ring in (poly, *holes):                          # 轮廓凹进来、孔边穿过都不行
+        if any(_seg_in_box(s, t, box) for s, t in zip(ring, [*ring[1:], ring[0]], strict=True)):
+            return False
+    return not any(_inside_poly(q, h) for h in holes)
+
+
 def _zone_test(poly, margin: float):
     """点在轮廓里、离边不小于余量的判定（与 _inside_poly 且 _edge_dist ≥ 余量 逐位相同，只为快）：边先算好，外框先筛，碰到不够远的边就停"""
     es = [(a[0], a[1], b[0], b[1], b[0] - a[0], b[1] - a[1], (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
@@ -1329,22 +1345,11 @@ class _Search:
     def _in_zone(self, q, poly_w, margin) -> bool:
         return _inside_poly(q, poly_w) and _edge_dist(q, poly_w) >= margin - 1e-9
 
-    def _land_ok(self, q, u, land, zone, poly_w, within_w, holes_w) -> bool:
-        """凸台（中心 q，沿 u 长、横向宽）整个在压紧面里、不碰孔；前后沿都在支承范围里、离边 ≥ 1 mm（ADR-0260 S14）"""
-        a, b = land[0] / 2, land[1] / 2
-        ends = [(q[0] + s * a * u[0], q[1] + s * a * u[1]) for s in (1, -1)]
-        v = (-u[1], u[0])
-        rect = [(ends[0][0] + b * v[0], ends[0][1] + b * v[1]), (ends[1][0] + b * v[0], ends[1][1] + b * v[1]),
-                (ends[1][0] - b * v[0], ends[1][1] - b * v[1]), (ends[0][0] - b * v[0], ends[0][1] - b * v[1])]
-        if not all(_inside_poly(p, poly_w) or _edge_dist(p, poly_w) <= 1e-6 for p in rect):
-            return False
-        box = Box((min(p[0] for p in rect), min(p[1] for p in rect), 0.0), (max(p[0] for p in rect), max(p[1] for p in rect), 0.0))
-        for ring in (poly_w, *holes_w):                  # 压臂沿 x 或 y，凸台是正放的矩形：轮廓凹进来、孔边穿过都不行
-            if any(_seg_in_box(s, t, box) for s, t in zip(ring, [*ring[1:], ring[0]], strict=True)):
-                return False
-        if any(_inside_poly(q, h) for h in holes_w):
-            return False
-        return not within_w or all(self._in_zone(p, within_w, 1.0) for p in ends)
+    def _land_ok(self, q, u, land, poly_w, within_w, holes_w) -> bool:
+        """凸台整个在压紧面里、不碰孔；前后沿都在支承范围里、离边 ≥ 1 mm（ADR-0260 S14）"""
+        a = land[0] / 2
+        return land_on_face(q, u, land, poly_w, holes_w) and (
+            not within_w or all(self._in_zone((q[0] + s * a * u[0], q[1] + s * a * u[1]), within_w, 1.0) for s in (1, -1)))
 
     def columns_for_clamp(self, zone: ClampZone, poly_w, z_w, within_w=(), holes_w=()):
         """转角缸的臂长是设计变量：每个位置取落进压紧区域（离边不小于余量）的最短臂长（按 ARM_STEP 取样）"""
@@ -1365,7 +1370,7 @@ class _Search:
 
         def fits(x, y, u, land):                          # 支承范围只有三条边，先查它；几个条件都要满足，先后不影响结果
             return ((in_sup is None or in_sup(x, y)) and on_face(x, y)
-                    and (land is None or self._land_ok((x, y), u, land, zone, poly_w, within_w, holes_w)))
+                    and (land is None or self._land_ok((x, y), u, land, poly_w, within_w, holes_w)))
         for si in order:
             sh = shapes[si]
             e = sh.top.elem

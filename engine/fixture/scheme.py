@@ -875,9 +875,8 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
                 continue
             a_ = float(sm.comp["params"]["clamp_reach_mm"]["value"])         # 伸出量按 5 mm 圆整过：压紧点取凸台真正的中心（ADR-0260 S14）
             at = tuple(h + v * a_ for h, v in zip(hp, u, strict=False))
-            la, lb = (float(sm.comp["params"][k_]["value"]) / 2 for k_ in ("nose_land_length_mm", "nose_land_width_mm"))
-            cs = [(at[0] - X + s1 * la * u[0] - s2 * lb * u[1], at[1] - Y + s1 * la * u[1] + s2 * lb * u[0]) for s1 in (1, -1) for s2 in (1, -1)]
-            if out.press_polys and not any(all(_inside(q_, pp, 0.0) for q_ in cs) for pp in out.press_polys):
+            ld = tuple(float(sm.comp["params"][k_]["value"]) for k_ in ("nose_land_length_mm", "nose_land_width_mm"))
+            if out.press_polys and not any(A.land_on_face((at[0] - X, at[1] - Y), u, ld, *pp) for pp in out.press_polys):
                 why.append(f"压板{q + 1}（螺钉在孔 {bc}）鼻端凸台没有整个落在压紧面上")
                 continue
             placed = (ps, sm, (at[0], at[1], zp))

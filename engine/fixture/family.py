@@ -570,6 +570,8 @@ def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
     不能按夹紧力下限（ADR-0260 S11 审查）"""
     p, th = comp["params"], comp["params"]["thread"]["value"]
     d, a, t = thread_d(th), float(p["clamp_reach_mm"]["value"]), float(p["max_tightening_torque_nm"]["value"])
+    if "nose_land_length_mm" in p:                                               # 合力在凸台后沿时离螺钉最近、力最大（ADR-0260 S14）
+        a -= float(p["nose_land_length_mm"]["value"]) / 2.0
     port = next(q for q in comp["ports"] if q["id"] == "mount")
     bh = abs(port["spec"]["positions_mm"][1][0]) + pad_mm / 2.0
     fm_max, _ = screw_preload(t, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
@@ -1107,7 +1109,8 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         length = _ceil5(a + land / 2.0 + b + dp / 2.0)
         t = max(STRAP_T_MIN_MM, _ceil5(step))                                    # R6、R3：t ≥ 台阶高
         while t <= STRAP_T_MAX_MM + 1e-9:
-            cks = strap_checks(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, width_mm=width, slot_mm=slot, t_mm=t,
+            cks = strap_checks(d=d, torque_nm=torque, a_mm=a + land / 2.0, b_mm=b,      # 力、弯曲按鼻端端面（凸台前沿）算：力最小、弯矩最大
+                               pad_mm=dp, width_mm=width, slot_mm=slot, t_mm=t,
                                need_force_n=force_need_n)
             if not any(c.status == FAIL for c in cks):
                 break
@@ -1128,12 +1131,12 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         return StrapMade(None, fwhy)
     nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width, land_mm=land)   # R8
     fm_, _ = screw_preload(torque, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot / 2.0)
-    fn_max = fm_ * (b + dp / 2.0) / (a + b + dp / 2.0)                           # 同 strap_force_max
+    fn_max = fm_ * (b + dp / 2.0) / (a - land / 2.0 + b + dp / 2.0)              # 同 strap_force_max：合力在凸台后沿时最大
     p_land = fn_max / (land * land_w)                                            # R9：凸台平均压强，只写出来，零件能不能受要看零件材料
     foot = length - (a + land / 2.0) - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
     xb = length / 2.0 - (a + land / 2.0)                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
     heel_top = hr + hs                                                           # 支承钉顶面（脚底）离底板
-    fmin, ftext = strap_force_min(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp)
+    fmin, ftext = strap_force_min(d=d, torque_nm=torque, a_mm=a + land / 2.0, b_mm=b, pad_mm=dp)
     bolt = "内六角圆柱头螺钉头" if fas.kind == "screw" else "螺母"
     params = {
         "element_kind": _given("clamp_strap", f"{fid}：种类压板（种类功能表 clamp_strap 基本行）"),
@@ -1192,7 +1195,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                 + ("" if riser is None else "，两颗装块螺钉顺着压板排在后面" if is_drilled(plate) else "，两颗装块螺钉在两侧各一个孔距"))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
              f"松开后可往后退 {e2:g} mm），螺钉轴线到压紧点 {a:g} mm，压紧点是鼻端底面凸台的中心、离底板 {z:.4g} mm；凸台前沿与鼻端端面齐平，长 {land:g} × 宽 {land_w:g}、高 {LAND_H_MM:g} mm，"
-             f"其余底面不碰零件；凸台平均压强最大 {fn_max:.0f} N ÷ ({land:g}×{land_w:g}) = {p_land:.0f} MPa（按整个凸台贴平算，零件受不受得住按零件材料另查）；{nose_text}；"
+             f"其余底面不碰零件；凸台平均压强最大 {fn_max:.0f} N ÷ ({land:g}×{land_w:g}) = {p_land:.0f} MPa（压在平面上、整个凸台贴平时；压圆柱面是线接触，不能用这个数；零件受不受得住按零件材料另查）；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
              f"压紧用 {fas.text}，不加垫圈，螺纹和{bolt}下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,

@@ -37,10 +37,9 @@ def test_nose_size_by_hand(lib):
     fn = fm * 33.5 / 73.5
     sigma = 6 * fn * 21 / (12 * 20 ** 2)
     assert sigma < 345 and f"{sigma:.1f} MPa" in c["note"]
-    assert f"= {fn / (5 * 8):.0f} MPa（按整个凸台贴平算" in c["note"]
-    # 直鼻时的力、长宽厚、高度都没变
+    assert f"= {fm * 33.5 / (37.5 + 33.5) / (5 * 8):.0f} MPa（压在平面上、整个凸台贴平时" in c["note"]
     assert (_v(c, "length_mm"), _v(c, "width_mm"), _v(c, "height_mm"), _v(c, "clamp_reach_mm")) == (80.0, 30.0, 20.0, 40.0)            # 长 40 + 2.5 + 25 + 8.5 = 76 → 80
-    assert _v(c, "clamping_force_n") == pytest.approx(2909.5, abs=0.5)
+    assert _v(c, "clamping_force_n") == pytest.approx(2909.5 * (40 + 16.5) / (42.5 + 16.5), abs=0.5)     # 下限按合力在凸台前沿：臂 42.5
 
 
 def test_nose_is_shortened_not_thickened(lib):

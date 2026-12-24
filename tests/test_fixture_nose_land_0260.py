@@ -47,7 +47,7 @@ def test_span_picks_ends_independently():
 
 def _ok(q, poly, holes=(), within=(), u=(1.0, 0.0)):
     s = SimpleNamespace(_in_zone=lambda p, w, m: A._inside_poly(p, w) and A._edge_dist(p, w) >= m - 1e-9)
-    return A._Search._land_ok(s, q, u, (10.0, 20.0), None, poly, within, holes)
+    return A._Search._land_ok(s, q, u, (10.0, 20.0), poly, within, holes)
 
 
 def test_land_must_sit_on_the_face():
@@ -70,7 +70,7 @@ def test_envelope_reaches_past_the_press_point():
         object.__setattr__(e, k, v)
     top = SimpleNamespace(elem=e, origin=(0.0, 0.0, 0.0), rot=0)
     post, body, nose = A._clamp_envelope(top, (50.0, 0.0, 12.0), True)
-    assert nose.hi[0] == pytest.approx(55.0) and nose.lo[0] == pytest.approx(40.0) and body.hi[0] == pytest.approx(40.0 + 0.0, abs=20.1)
+    assert nose.hi[0] == pytest.approx(55.0) and nose.lo[0] == pytest.approx(40.0) and body.hi[0] == pytest.approx(40.0)
     assert post.hi[2] == nose.hi[2] == pytest.approx(43.0)                           # 12 + 凸台 1 + 板厚 30
 
 

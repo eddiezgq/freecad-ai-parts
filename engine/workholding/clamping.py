@@ -256,7 +256,8 @@ def check_clamping_spans(supports: Sequence[Support], clamps: Sequence[Clamp], s
     full = check_clamping(supports, moved(worst[1]), cases, required_safety, missing, safety)
     use = full if full.s_star is None or full.s_star < base.s_star else base
     say = "、".join(f"{clamps[k].contact.name} {'前沿' if g > 0 else '后沿'}" for k, g in zip(idx, worst[1], strict=True))
+    few_ = "" if len(idx) <= 6 else "（压板多于 6 块，只试了全在前沿、全在后沿两种）"
     low = "平衡不了" if full.s_star is None else f"{full.s_star:.3g} 倍"
     use.result.findings.append(Finding(use.result.status, f"受力点从严取：合力在压板鼻端凸台前沿到后沿之间，全取中心 {base.s_star:.3g} 倍，"
-                                                          f"最差的组合（{say}）{low}，按小的判"))
+                                                          f"最差的组合（{say}）{low}，按小的判{few_}"))
     return use
