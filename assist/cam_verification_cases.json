@@ -4280,6 +4280,27 @@
   "category": "post",
   "title": {"zh": "NPT 铣锥螺纹正式程序：FANUC 主螺旋写直线段、只有切入切出各一段 G03 带 Z，照常出", "en": "NPT taper thread milling release: FANUC writes the main helix as line segments with only the lead-in and lead-out as helical G03 with Z, released normally"},
   "source": "ADR-0311"
+ },
+ {
+  "id": "CAM-500",
+  "test": "tests/test_cam_hole_feature_threads_0312.py::test_iso_coarse_pitch_table_matches_freecad",
+  "category": "geom",
+  "title": {"zh": "ISO 粗牙螺距表（M1–M68）与 FreeCAD 孔特征给的攻丝底孔核对：底孔 ≈ d − P", "en": "ISO coarse pitch table (M1–M68) checked against FreeCAD hole-feature tap drills: tap drill ≈ d − P"},
+  "source": "ADR-0312"
+ },
+ {
+  "id": "CAM-501",
+  "test": "tests/test_cam_hole_feature_threads_0312.py::test_hole_ops_titles_and_depth",
+  "category": "geom",
+  "title": {"zh": "孔特征标的 M10 左旋、螺纹深 12：攻丝工序不标推测、旋向左、攻到孔口下 12 mm", "en": "Hole feature M10 left-hand, thread depth 12: tapping op not presumed, left hand, tapped to 12 mm below the mouth"},
+  "source": "ADR-0312"
+ },
+ {
+  "id": "CAM-502",
+  "test": "tests/test_cam_hole_feature_threads_0312.py::test_workbench_draft_taps_model_thread",
+  "category": "post",
+  "title": {"zh": "CAM 工作台起草：孔特征标的左旋螺纹直接出攻丝（左旋），推测的与英制的写进说明", "en": "CAM workbench draft: hole-feature left-hand thread gets a tapping op (left hand); presumed and inch threads go to the notes"},
+  "source": "ADR-0312"
  }
  ]
 }

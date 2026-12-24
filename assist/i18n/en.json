@@ -8809,5 +8809,13 @@
 "NPT 锥管 60°，锥度 1:16": "NPT taper pipe 60°, taper 1:16",
 "普通 60°（ISO）": "Metric 60° (ISO)",
 "牙型": "Thread form",
-"锥螺纹的直径按螺纹顶（孔口 / 螺柱端面）处大径，只用单齿刀，刀心半径随 Z 变、写直线段；刀齿要按牙型角磨": "For tapered threads the diameter is the major diameter at the thread top (hole mouth / stud end face); single-tooth cutter only, the centre radius varies with Z and is output as line segments; cutter teeth must be ground to the thread angle"
+"锥螺纹的直径按螺纹顶（孔口 / 螺柱端面）处大径，只用单齿刀，刀心半径随 Z 变、写直线段；刀齿要按牙型角磨": "For tapered threads the diameter is the major diameter at the thread top (hole mouth / stud end face); single-tooth cutter only, the centre radius varies with Z and is output as line segments; cutter teeth must be ground to the thread angle",
+"孔特征 {} 标的是英制螺纹 {} {}，英制螺纹还没接，没编攻丝": "Hole feature {} specifies inch thread {} {}; inch threads are not supported yet, no tapping programmed",
+"攻丝 M{}×{} 左旋": "Tapping M{}×{} left-hand",
+"攻丝 M{}×{}": "Tapping M{}×{}",
+"螺纹深按孔特征（{} mm，不深过：{}）": "Thread depth from the hole feature ({} mm, not deeper than: {})",
+"铣螺纹 M{}×{} 左旋": "Thread milling M{}×{} left-hand",
+"铣螺纹 M{}×{}": "Thread milling M{}×{}",
+"零件模型的孔特征 {} 标的螺纹 M{}×{}，左旋": "Hole feature {} of the part model specifies thread M{}×{}, left-hand",
+"零件模型的孔特征 {} 标的螺纹 M{}×{}": "Hole feature {} of the part model specifies thread M{}×{}"
 }
