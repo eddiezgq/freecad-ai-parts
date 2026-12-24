@@ -248,7 +248,7 @@ def test_ftc11_placement(disc):
         assert r.contact == "short_pin" and not r.unilateral and r.point == pytest.approx((X, Y, 10.5025))
     for k in (1, 2):
         r = rows[f"压板{k}"]
-        assert not r.in_rank and math.hypot(r.point[0] - X, r.point[1] - Y) == pytest.approx(30.03, abs=0.01)
+        assert not r.in_rank and math.hypot(r.point[0] - X, r.point[1] - Y) == pytest.approx(30.0, abs=0.01)     # 凸台中心：伸出量圆整到 45（ADR-0260 S14）
         assert r.point[2] == pytest.approx(10 + 1.5 + 1.4945, abs=1e-3)
     board = next(x for x in p.pieces if x.role == "board")
     assert board.z_range() == (0.0, 8.0) and len(board.holes) >= 2

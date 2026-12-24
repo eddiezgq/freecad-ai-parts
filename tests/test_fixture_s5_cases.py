@@ -76,7 +76,7 @@ def test_plate_minus_notch_and_connectivity():
 def test_strap_arm_envelope_stops_at_the_nose():
     """自研压板压紧点在鼻端端面：压臂不再往前多算半个宽；压紧点离了中线时，压臂照鼻端中点算"""
     top = type("T", (), {})()
-    top.elem = type("E", (), {"mount": (0.0, 0.0), "W": 40.0, "H": 30.0})()
+    top.elem = type("E", (), {"mount": (0.0, 0.0), "W": 40.0, "H": 30.0, "land": None})()
     top.origin, top.rot = (0.0, 0.0, 0.0), 0
     _, arm = A._clamp_envelope(top, (50.0, 0.0, 20.0), True)
     assert arm.hi[0] == pytest.approx(50.0) and arm.lo[1] == pytest.approx(-20.0)

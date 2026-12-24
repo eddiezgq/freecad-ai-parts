@@ -142,7 +142,8 @@ def test_321_uses_the_turned_faces(monkeypatch):
 def test_take_up_lever_result():
     r = json.loads((ROOT / "examples/fixtures/auto/wq_takeuplever_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
     x = r["kits"]["table"][r["kits"]["used"]]["小件档"]
-    assert x["cover"] <= 0.25 and x["s"] >= 3.93 and x["label"] == "示意通过"
+    # 盖住：S10 是 17%，那时第一块压板只用鼻端尖搭住端头一点；S14 起凸台要整个落在臂上，搭不住一点了，升到 36%
+    assert x["cover"] <= 0.36 and x["s"] >= 3.93 and x["label"] == "示意通过"
     cl = [c for c in r["assembly"]["columns"] if c["press"]]
     assert all("nose_shift_mm" in c for c in cl)
     shifted = [c for c in cl if abs(c["nose_shift_mm"]) > 1e-9]

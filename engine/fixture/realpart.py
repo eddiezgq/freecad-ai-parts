@@ -85,7 +85,7 @@ class Job:
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
     aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
-    pads_inside: bool = True                        # 按零件开孔的底板：支承钉工作面整个压在零件上、压紧点先限在支承范围里（ADR-0260 S13）；False 照 S12 靠边放
+    pads_inside: bool = True                        # 按零件开孔的底板：支承钉工作面整个压在零件上（ADR-0260 S13）；False 照 S12 靠边放
     prefer_open: bool = False                       # 拼得出的里面挑压板盖住零件少的（ADR-0260 S10）
     side_push_too: bool = False                     # 3-2-1 上压拼好后，再从第二、第三基准对面用目录侧压器推向挡块（ADR-0260 S5 第十六步）
 
@@ -842,7 +842,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             fixed = replace(prob, heights=(loc.pose[3],))
             big = max(zones, key=lambda z: _poly_area_xy(z.polygon))
             tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 else [])
-            if job.pads_inside and FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，分到各面、全压一个面都拼不出再放开（ADR-0260 S13：先保稳，再求分散）
+            if FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，分到各面、全压一个面都拼不出再放开（ADR-0260 S13：先保稳，再求分散）
                 sup = tuple((p.point[0], p.point[1]) for p in lps if p.normal[2] > 0.9)
                 if len(sup) == 3:
                     tries = [[replace(z, within=sup) for z in zs] for zs in tries] + tries
