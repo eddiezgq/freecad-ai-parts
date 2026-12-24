@@ -28,11 +28,11 @@ def _prop(obj, name: str, value: str) -> None:
 
 
 def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
-    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "skipped": [原因…]}"""
+    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
     from feminout import importCcxFrdResults
 
     doc = analysis.Document
-    out: dict[str, list] = {"results": [], "pipelines": [], "skipped": []}
+    out: dict[str, list] = {"results": [], "pipelines": [], "error_maps": [], "skipped": []}
     if result.get("status") != "ok":
         out["skipped"].append("结果没算成，不读")
         return out
@@ -102,7 +102,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                 except (ValueError, TypeError, AttributeError):
                     pass
                 pl.ViewObject.Visibility = False           # 不盖住应力云图；要看时在模型树里显示
-            out["pipelines"].append(pl.Name)
+            out["error_maps"].append(pl.Name)
         cf = Path(keep_dir) / st["id"] / "contact_fields.json"
         if st["type"] == "static" and cf.is_file():       # 细则-F4 PR ④：FreeCAD 读结果文件不认接触块，另建一条接触结果管线
             vtu = cf.with_suffix(".vtu")
