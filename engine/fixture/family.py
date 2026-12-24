@@ -577,16 +577,18 @@ def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
 
 
 NOSE_W_MM = {8: 12.0, 10: 15.0, 12: 20.0, 14: 20.0, 16: 25.0}        # norelem-04090：鼻端宽 B3（clamp_strap_heel R8）
+LAND_MM = {8: 5.0, 10: 8.0, 12: 10.0, 14: 10.0, 16: 12.0}             # R9：鼻端底面凸台沿压臂的长
+LAND_H_MM = 1.0                                                       # R9：凸台高，板体底面比压紧点高这么多
 NOSE_MIN_MM = 5.0                                                     # R8：窄条短于它不收
 
 
 def strap_nose(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_mm: float, slot_mm: float, slot_len_mm: float,
-               t_mm: float, width_mm: float) -> tuple[tuple[float, float] | None, str]:
+               t_mm: float, width_mm: float, land_mm: float = 0.0) -> tuple[tuple[float, float] | None, str]:
     """clamp_strap_heel R8：鼻端窄条 ((宽 w, 长 c), 说明)；不收返回 (None, 原因)。c 取槽孔前端留 d 的料、根部不先屈服两者中小的"""
     w = NOSE_W_MM.get(d)
     if w is None or w >= width_mm - 1e-9:
         return None, f"M{d} 没有鼻端宽，或鼻端不比板窄：不收"
-    room = a_mm - (slot_len_mm + slot_mm / 2.0 + d)
+    room = a_mm + land_mm / 2.0 - (slot_len_mm + slot_mm / 2.0 + d)
     fm, _ = screw_preload(torque_nm, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot_mm / 2.0)
     bh = b_mm + pad_mm / 2.0
     fn = fm * bh / (a_mm + bh)
@@ -1075,9 +1077,11 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         return StrapMade(None, f"压紧点高度 {height_mm}、螺钉到压紧点距离 {reach_mm} 要为正，生成不了")
     slot = d + 2.0                                                               # R2
     e2 = float(d)                                                                # R2
+    land, land_w = LAND_MM[d], NOSE_W_MM[d]                                      # R9：凸台长、宽
+    zb = round(z + LAND_H_MM, 6)                                                 # R9：板体底面高
     width = _ceil5(slot + 2.0 * d)                                               # R2
     a = _ceil5(max(float(reach_mm), e2 + slot / 2.0 + d))                        # R1
-    heel, hwhy = heel_support(z, heel_pads(pads, th), d)                         # R3
+    heel, hwhy = heel_support(zb, heel_pads(pads, th), d)                         # R3
     if heel is None:
         return StrapMade(None, hwhy + "，生成不了")
     hs, dp, pad, hr = heel
@@ -1087,7 +1091,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         if rm.comp is None:
             return StrapMade(None, f"后端要 {hr:g} mm 的等高支承，生成不了：{rm.why}")
         riser = rm.comp
-    step = round(z - hr - hs, 6)
+    step = round(zb - hr - hs, 6)
     torque, t_text = strap_torque(d, slot)                                       # R5
     why_k = []
     k0, k_step = 1, 1                                                            # R4
@@ -1099,7 +1103,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         if b - dp / 2.0 - e2 < slot / 2.0 - 1e-9:
             why_k.append(f"k = {k}：脚的前端离螺钉 {b - dp / 2 - e2:g} mm < B1/2 = {slot / 2:g}")
             continue
-        length = _ceil5(a + b + dp / 2.0)
+        length = _ceil5(a + land / 2.0 + b + dp / 2.0)
         t = max(STRAP_T_MIN_MM, _ceil5(step))                                    # R6、R3：t ≥ 台阶高
         while t <= STRAP_T_MAX_MM + 1e-9:
             cks = strap_checks(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, width_mm=width, slot_mm=slot, t_mm=t,
@@ -1118,12 +1122,12 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
         return StrapMade(None, f"后端数到第 {STRAP_K_MAX} 个孔都不行（R4），生成不了：" + "；".join(why_k))
     if step > t + 1e-9:                                                          # R3（t 已取不小于台阶高，这里只是保险）
         return StrapMade(None, f"台阶高 {step:g} mm 大于板厚 {t:g} mm（R3），生成不了")
-    fas, fwhy = strap_fastener(d, z + t)                                         # R5：紧固件长度
+    fas, fwhy = strap_fastener(d, zb + t)                                         # R5：紧固件长度
     if fas is None:
         return StrapMade(None, fwhy)
-    nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width)   # R8
-    foot = length - a - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
-    xb = length / 2.0 - a                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
+    nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width, land_mm=land)   # R8
+    foot = length - (a + land / 2.0) - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
+    xb = length / 2.0 - (a + land / 2.0)                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
     heel_top = hr + hs                                                           # 支承钉顶面（脚底）离底板
     fmin, ftext = strap_force_min(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp)
     bolt = "内六角圆柱头螺钉头" if fas.kind == "screw" else "螺母"
@@ -1142,6 +1146,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     }
     if nose is not None:
         params["nose_width_mm"], params["nose_length_mm"] = _design(nose[0], fid, "R8"), _design(nose[1], fid, "R8")
+    params["nose_land_length_mm"], params["nose_land_width_mm"] = _design(land, fid, "R9"), _design(land_w, fid, "R9")
     params["strength_class"]["source"]["note"] += (f"；{fas.text}"
                                                    + (f"；螺母不低于 8 级；力矩与拉伸按 8.8 级保证载荷算（螺柱 {fas.strength_class} 偏保守）" if fas.kind == "stud" else ""))
     params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
@@ -1182,21 +1187,22 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                 + f"螺钉所在孔同一排往后第 {k} 个孔（离螺钉 {b:g} mm）"
                 + ("" if riser is None else "，两颗装块螺钉顺着压板排在后面" if is_drilled(plate) else "，两颗装块螺钉在两侧各一个孔距"))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
-             f"松开后可往后退 {e2:g} mm），螺钉轴线到鼻端端面 {a:g} mm，压紧点取鼻端端面、离底板 {z:.4g} mm；{nose_text}；"
+             f"松开后可往后退 {e2:g} mm），螺钉轴线到压紧点 {a:g} mm，压紧点是鼻端底面凸台的中心、离底板 {z:.4g} mm；凸台前沿与鼻端端面齐平，长 {land:g} × 宽 {land_w:g}、高 {LAND_H_MM:g} mm，"
+             f"其余底面不碰零件；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
              f"压紧用 {fas.text}，不加垫圈，螺纹和{bolt}下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
             "model": model, "status": "design", "license": "open", "params": params, "ports": [port],
-            "envelope": strap_envelope(length, width, t, z),
-            "note": (f"问渠自研设计件（ADR-0260 S4、S5，族 {fid}），未经实物验证：{steps}。包络只写板体（离底板 {z:.4g} 到 {z + t:.4g} mm）；"
-                     f"阶梯脚（元件坐标 x {-length / 2:g} 到 {-length / 2 + foot:.4g}、z {heel_top:g} 到 {z:.4g}）"
+            "envelope": strap_envelope(length, width, t, zb),
+            "note": (f"问渠自研设计件（ADR-0260 S4、S5，族 {fid}），未经实物验证：{steps}。包络只写板体（离底板 {zb:.4g} 到 {zb + t:.4g} mm）；"
+                     f"阶梯脚（元件坐标 x {-length / 2:g} 到 {-length / 2 + foot:.4g}、z {heel_top:g} 到 {zb:.4g}）"
                      + (f"和等高支承（x {rbox[0][0]:g} 到 {rbox[1][0]:g}、y {rbox[0][1]:g} 到 {rbox[1][1]:g}、z 0 到 {hr:g}）" if rbox else "")
                      + "偏在后端，包络格式不能偏心，生成结果 StrapMade.foot、riser_box 另给。拼装器只按螺钉处立柱 + 螺钉到压紧点的压臂查干涉，"
                      f"后端没进干涉检查（支承钉{'、等高支承' if riser is not None else ''}占的孔记在安装孔里）。能力（{fid} capacities）：{ck_text}")}
     return StrapMade(comp, f"按族 {fid} 生成 {model}：压板 {length:g}×{width:g}×{t:g}，a {a:g}、b {b:g}（第 {k} 孔），后端"
                            + (f"等高支承 {hr:g} + " if riser is not None else "")
                            + f"支承钉 {pad.rsplit('.', 1)[-1]} + 台阶 {step:.4g}，{fas.kind} M{d}×{fas.length_mm:g}，T {torque:g} N·m；{ck_text}",
-                     tuple(cks), pad, strap_foot_box(length, width, z, heel_top, foot), riser, rbox, fas)
+                     tuple(cks), pad, strap_foot_box(length, width, zb, heel_top, foot), riser, rbox, fas)
 
 
 def strap_envelope(length: float, width: float, t: float, z: float) -> dict:

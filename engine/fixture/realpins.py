@@ -815,7 +815,8 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         elif ok:
             for f, k in zip(ok, R._split(job.clamp_count, [R._poly_area(f) for f in ok]), strict=True):
                 if k:
-                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm))
+                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm,
+                                             holes=tuple(tuple((q[0], q[1]) for q in h) for h in f.holes)))
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
     part = A.Part(geom.name, boxes, geom.cover_mm)
     # design：居中的位置压不上时再按压紧点对孔网挪零件（一面两销没有侧面挡块，零件位置只受支承限制，ADR-0260 S5）

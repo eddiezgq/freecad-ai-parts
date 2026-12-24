@@ -83,6 +83,7 @@ class ClampZone:
     count: int
     margin_mm: float
     within: tuple[tuple[float, float], ...] = ()        # 给了：压紧点还要落在这个凸多边形里、离边不小于余量（底面支承围成的范围，ADR-0260 S13）
+    holes: tuple[tuple[tuple[float, float], ...], ...] = ()   # 压紧面上的孔（零件坐标）：鼻端凸台不许碰（ADR-0260 S14）
 
 
 @dataclass(frozen=True)
@@ -173,6 +174,7 @@ class Elem:
     push: tuple | None = None                          # 侧压器（ADR-0222 C2b）：(推压面高下, 高上, 推压面宽, 行程下, 行程上, 松开后)
     push_lack: str | None = None                       # 侧压器缺什么或参数不对（不用）
     nose: tuple[float, float] | None = None            # 压板鼻端窄条 (宽, 长)（ADR-0260 S10）；不收窄 None
+    land: tuple[float, float] | None = None            # 压板鼻端底面凸台 (沿压臂长, 宽)，压紧点在它中心（ADR-0260 S14）；没有 None
     adapter: tuple | None = None                       # 侧压器合成件（ADR-0222 C3）：(板厚, 目录件长, 目录件宽)，包络按板 + 目录件两块
 
     def g(self, name: str) -> float | None:
@@ -239,13 +241,21 @@ def elem_info(comp: Mapping) -> Elem:
                 shape, _table(comp, "admissible_pressure_table"), _text(comp, "flange_mount"), bolts,
                 conditions.caps_of(comp), _lock_params(comp), f9m.stiff_of(comp),
                 _spec_text(m_spec, "thread") if _spec_text(m_spec, "mount_kind") in ("thread", "screw") else None, top_thread,
-                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp), *_push(comp), _nose(comp), _adapter(comp))
+                _num(comp, "max_tightening_torque_nm"), *_adj_stop(comp), *_push(comp), _nose(comp), _land(comp), _adapter(comp))
 
 
 def _nose(comp: Mapping) -> tuple[float, float] | None:
     """压板鼻端窄条 (宽, 长)；没写或不比板窄 None（按直鼻算包络，偏大）"""
     w, c, b = (_num(comp, k) for k in ("nose_width_mm", "nose_length_mm", "width_mm"))
     return (float(w), float(c)) if w and c and b and 0 < w < b and c > 0 else None
+
+
+def _land(comp: Mapping) -> tuple[float, float] | None:
+    e, w = _num(comp, "nose_land_length_mm"), _num(comp, "nose_land_width_mm")
+    return (float(e), float(w)) if e and w else None
+
+
+LAND_TOP_MM = 1.0                                               # clamp_strap_heel R9：板体比压紧点高的凸台高
 
 
 def _adapter(comp: Mapping) -> tuple | None:
@@ -414,6 +424,22 @@ def _overlap(a: Box, b: Box) -> bool:
     al, ah, bl, bh = a.lo, a.hi, b.lo, b.hi                # 展开写（拼装搜索里调几百万次）；与逐轴 all(...) 同一判断
     return (al[0] < bh[0] - OVERLAP and bl[0] < ah[0] - OVERLAP and al[1] < bh[1] - OVERLAP and bl[1] < ah[1] - OVERLAP
             and al[2] < bh[2] - OVERLAP and bl[2] < ah[2] - OVERLAP)
+
+
+def _seg_in_box(a, b, box: Box, eps: float = 1e-6) -> bool:
+    """线段 a–b 有没有穿进矩形内部（贴着边不算）：Liang–Barsky"""
+    t0, t1 = 0.0, 1.0
+    for k in (0, 1):
+        lo, hi, d = box.lo[k] + eps, box.hi[k] - eps, b[k] - a[k]
+        if abs(d) < 1e-12:
+            if not lo < a[k] < hi:
+                return False
+            continue
+        u, v = sorted(((lo - a[k]) / d, (hi - a[k]) / d))
+        t0, t1 = max(t0, u), min(t1, v)
+        if t0 >= t1:
+            return False
+    return True
 
 
 def _inside_poly(p, poly) -> bool:
@@ -666,7 +692,12 @@ def _clamp_envelope(top: Placed, q, to_tip: bool = False, tip=None) -> tuple[Box
     w = e.W / 2
     post = Box((hx - w, hy - w, o[2]), (hx + w, hy + w, q[2] + e.H))
     end = (q[0], q[1]) if tip is None else tip           # tip：压紧点离了板宽中线时，鼻端端面中点
+    top_z = q[2] + e.H + (LAND_TOP_MM if e.land else 0.0)
     if to_tip and (abs(end[0] - hx) < 1e-9 or abs(end[1] - hy) < 1e-9):
+        if e.land:                                       # 鼻端端面在压紧点前面半个凸台长（ADR-0260 S14）
+            n_ = abs(end[0] - hx) + abs(end[1] - hy)
+            end = tuple(v + (v - h) / n_ * e.land[0] / 2 for v, h in zip(end, (hx, hy), strict=True))
+            post = replace(post, hi=(*post.hi[:2], top_z))
         wx, wy = (w, 0.0) if abs(end[0] - hx) < 1e-9 else (0.0, w)
         if getattr(e, "nose", None) is not None and abs(end[0] - hx) + abs(end[1] - hy) > e.nose[1] + 1e-9:       # 鼻端窄条（ADR-0260 S10）
             nw, nc = e.nose
@@ -679,11 +710,11 @@ def _clamp_envelope(top: Placed, q, to_tip: bool = False, tip=None) -> tuple[Box
             side = (nw / 2, 0.0) if ax == 1 else (0.0, nw / 2)
             r2 = [tipc[0], tipc[1]]
             r2[ax] = root[ax]
-            body = Box((min(hx, root[0]) - wx, min(hy, root[1]) - wy, q[2]), (max(hx, root[0]) + wx, max(hy, root[1]) + wy, q[2] + e.H))
+            body = Box((min(hx, root[0]) - wx, min(hy, root[1]) - wy, q[2]), (max(hx, root[0]) + wx, max(hy, root[1]) + wy, top_z))
             nose = Box((min(r2[0], tipc[0]) - side[0], min(r2[1], tipc[1]) - side[1], q[2]),
-                       (max(r2[0], tipc[0]) + side[0], max(r2[1], tipc[1]) + side[1], q[2] + e.H))
+                       (max(r2[0], tipc[0]) + side[0], max(r2[1], tipc[1]) + side[1], top_z))
             return (post, body, nose)
-        arm = Box((min(hx, end[0]) - wx, min(hy, end[1]) - wy, q[2]), (max(hx, end[0]) + wx, max(hy, end[1]) + wy, q[2] + e.H))
+        arm = Box((min(hx, end[0]) - wx, min(hy, end[1]) - wy, q[2]), (max(hx, end[0]) + wx, max(hy, end[1]) + wy, top_z))
     else:
         arm = Box((min(hx, q[0]) - w, min(hy, q[1]) - w, q[2]), (max(hx, q[0]) + w, max(hy, q[1]) + w, q[2] + e.H))
     return (post, arm)
@@ -1274,7 +1305,24 @@ class _Search:
     def _in_zone(self, q, poly_w, margin) -> bool:
         return _inside_poly(q, poly_w) and _edge_dist(q, poly_w) >= margin - 1e-9
 
-    def columns_for_clamp(self, zone: ClampZone, poly_w, z_w, within_w=()):
+    def _land_ok(self, q, u, land, zone, poly_w, within_w, holes_w) -> bool:
+        """凸台（中心 q，沿 u 长、横向宽）整个在压紧面里、不碰孔；前后沿都在支承范围里、离边 ≥ 1 mm（ADR-0260 S14）"""
+        a, b = land[0] / 2, land[1] / 2
+        ends = [(q[0] + s * a * u[0], q[1] + s * a * u[1]) for s in (1, -1)]
+        v = (-u[1], u[0])
+        rect = [(ends[0][0] + b * v[0], ends[0][1] + b * v[1]), (ends[1][0] + b * v[0], ends[1][1] + b * v[1]),
+                (ends[1][0] - b * v[0], ends[1][1] - b * v[1]), (ends[0][0] - b * v[0], ends[0][1] - b * v[1])]
+        if not all(_inside_poly(p, poly_w) or _edge_dist(p, poly_w) <= 1e-6 for p in rect):
+            return False
+        box = Box((min(p[0] for p in rect), min(p[1] for p in rect), 0.0), (max(p[0] for p in rect), max(p[1] for p in rect), 0.0))
+        for ring in (poly_w, *holes_w):                  # 压臂沿 x 或 y，凸台是正放的矩形：轮廓凹进来、孔边穿过都不行
+            if any(_seg_in_box(s, t, box) for s, t in zip(ring, [*ring[1:], ring[0]], strict=True)):
+                return False
+        if any(_inside_poly(q, h) for h in holes_w):
+            return False
+        return not within_w or all(self._in_zone(p, within_w, 1.0) for p in ends)
+
+    def columns_for_clamp(self, zone: ClampZone, poly_w, z_w, within_w=(), holes_w=()):
         """转角缸的臂长是设计变量：每个位置取落进压紧区域（离边不小于余量）的最短臂长（按 ARM_STEP 取样）"""
         out = []
         pl = self.plate
@@ -1334,7 +1382,8 @@ class _Search:
             # 自研压板（strap_tip）：压紧点取鼻端端面上的一点，可以离板宽中线 s，|s| ≤ 半宽 − 余量（压紧点离压板侧边也留压紧区的余量）；
             # 先试中线（s = 0），再按 |s| 从小到大，每 ZONE_FIT_STEP_MM 一档（只是搜索的细度，ADR-0260 S5）
             band = (self.prob.strap_tip and e.comp_id.startswith(DESIGN_PREFIX) and e.kind not in SWING)
-            smax = max(0.0, e.W / 2 - zone.margin_mm) if band else 0.0
+            land = e.land if band else None
+            smax = 0.0 if not band else (e.W - (e.nose[0] if e.nose else e.W)) / 2 if land else max(0.0, e.W / 2 - zone.margin_mm)   # 有凸台的压紧点总在窄条中线上（R8）
             offs = [0.0] + [k * ZONE_FIT_STEP_MM * sg for k in range(1, math.floor(smax / ZONE_FIT_STEP_MM + 1e-9) + 1) for sg in (1, -1)]
             vx, vy = -uy, ux
             if band:                                     # 横向挪了，搜孔的范围也放宽
@@ -1353,7 +1402,8 @@ class _Search:
                     hx, hy = pl.hole(*cell)
                     rs_ = fit_memo[mk] = next(((r, so) for so in offs for r in arms
                                                if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)
-                                               and (not within_w or self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), within_w, zone.margin_mm))), None)
+                                               and (not within_w or self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), within_w, zone.margin_mm))
+                                               and (land is None or self._land_ok((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), (ux, uy), land, zone, poly_w, within_w, holes_w))), None)
                 if rs_ is None:
                     continue
                 r, so = rs_
@@ -1504,7 +1554,8 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
         slots.append((p.name, cands, 1))
     for z in prob.zones:
         poly, win = ([_pose_point((x, y, 0.0), rot, t)[:2] for x, y in q] for q in (z.polygon, z.within))
-        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2], win) if not _conflict(c, [], part_boxes, prob.stock, free, keep)
+        hw = [[_pose_point((x, y, 0.0), rot, t)[:2] for x, y in h] for h in z.holes]
+        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2], win, hw) if not _conflict(c, [], part_boxes, prob.stock, free, keep)
                  and not any(_overlap(x, bb) for p_ in c.parts for x in p_.solid() for bb in block)]
         if len(cands) < z.count:
             stuck[z.name] = ((f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个；进了刀具扫掠区的不算）" if keep
@@ -2026,7 +2077,8 @@ def _zone_poses(s: _Search, prob: Problem, rot: int, z0: float, t0) -> list[tupl
         ok = True
         for z in prob.zones:
             poly, win = ([_pose_point((x, y, 0.0), rot, t)[:2] for x, y in q] for q in (z.polygon, z.within))
-            cols = [c for c in s.columns_for_clamp(z, poly, z.z + z0, win) if not hits_part(c, t)]
+            hw = [[_pose_point((x, y, 0.0), rot, t)[:2] for x, y in h] for h in z.holes]
+            cols = [c for c in s.columns_for_clamp(z, poly, z.z + z0, win, hw) if not hits_part(c, t)]
             if not _greedy_fit(cols, z.count):
                 ok = False
                 break
@@ -2184,7 +2236,7 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
     from engine.result import FAIL, PASS, UNKNOWN, CheckResult, Finding
     from engine.workholding.clamp_factors import friction_for, safety_factor
     from engine.workholding.clamping import CHECK as CHECK_F3
-    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping
+    from engine.workholding.clamping import Clamp, Friction, Support, check_clamping_spans
     from engine.workholding.contacts import Contact
     from engine.workholding.locating import check_locating
 
@@ -2297,19 +2349,22 @@ def checks(a: Assembly, friction=None, cases=(), required_safety: float | None =
                 skipped.append(k.name)                           # 承载力不知道：不计这个支撑（只会更保守）
             else:
                 sup.append(Support(k, friction, cap[id(c)]))
-        cl = []
+        cl, spans = [], []
         for c in a.columns:
             if c.press is None:
                 continue
             f, src = force.get(id(c), (None, None))
             cl.append(Clamp(Contact.make(f"{c.target}@{c.cell}", c.press, c.press_dir), f, friction, src))
+            land = c.parts[-1].elem.land
+            ux, uy = _rot(1.0, 0.0, c.parts[-1].rot)
+            spans.append((land[0] / 2 * ux, land[0] / 2 * uy, 0.0) if land and c.press_dir[2] < -0.9 else None)
         sup += [Support(Contact.make(n, p, d), friction, *cap_) for n, p, d, *cap_ in extra_supports]   # 第 4 项（有的话）是承载上限
         free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
         sup += [Support(Contact.make(f"{n}{t}", p, tuple(s_ * x for x in d)), free) for n, p, d in pins
                 for t, s_ in (("", 1.0), ("-反", -1.0))]
         rod = Friction(0.0, "螺纹拉杆拧在零件螺孔里，不在零件面上，不另加摩擦（摩擦在下面的支承上已算）")
         cl += [Clamp(Contact.make(n, p, d), f, rod, src) for n, p, d, f, src in extra_clamps]
-        cr = check_clamping(sup, cl, cases, required_safety, safety=sk)
+        cr = check_clamping_spans(sup, cl, spans + [None] * (len(cl) - len(spans)), cases, required_safety, safety=sk)   # 凸台范围从严（ADR-0260 S14）
         out["F3"] = cr.result
         # 给后面的变形计算用（ADR-0218 S8）：F3 实际用的夹紧力（压紧柱 → (力, 出处)）和最不利工况名，与 F3 同一套
         out["F3"].clamp_forces = {(c.target, tuple(c.cell)): force.get(id(c), (None, None)) for c in a.columns if c.press is not None}
