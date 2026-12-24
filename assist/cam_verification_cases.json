@@ -4203,6 +4203,13 @@
   "category": "geom",
   "title": {"zh": "面铣回字形转角倒圆半径上限：φ50、行距 35 时 ((1+√2)R − √2·行距)/(√2−1) × 0.98，保证转角不留料", "en": "Face milling offset-pattern corner round radius limit: φ50, stepover 35, ((1+√2)R − √2·step)/(√2−1) × 0.98, so no material is left in the corners"},
   "source": "ADR-0303"
+ },
+ {
+  "id": "CAM-489",
+  "test": "tests/test_cam_pocket_finish_passes_0304.py::test_passes_spring_feed",
+  "category": "geom",
+  "title": {"zh": "型腔侧壁精修 0.6 分 3 刀：刀心离壁依次 5.4、5.2、5.0（φ10），铣出来与一刀精修相同；光刀最后一圈走两遍；精修进给只换精修段的水平进给", "en": "Pocket wall finishing of 0.6 in 3 passes: tool centre to wall 5.4, 5.2, 5.0 (φ10), same result as one pass; spring pass repeats the last loop; finishing feed changes only the horizontal feed of finishing moves"},
+  "source": "ADR-0304"
  }
  ]
 }

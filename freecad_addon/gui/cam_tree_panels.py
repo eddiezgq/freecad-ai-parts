@@ -1454,6 +1454,18 @@ class OpPanel:
         if op.OpKind == "pocket":
             f.addRow(T("侧壁精修量 mm（与底面精修量都 > 0 时分开精修）"), self.lk_fw)
             f.addRow(T("底面精修量 mm（与侧壁精修量都 > 0 时分开精修）"), self.lk_ff)
+        self.lk_fn = QtWidgets.QSpinBox()                 # 精修多刀、光刀、进给、侧壁层深（ADR-0304）
+        self.lk_fn.setRange(1, 20)
+        self.lk_fn.setValue(max(1, int(getattr(op, "FinishPasses", 1) or 1)))
+        self.lk_fsp = QtWidgets.QCheckBox(T("光刀（侧壁精修最后一刀再走一遍）"))
+        self.lk_fsp.setChecked(bool(getattr(op, "FinishSpring", False)))
+        self.lk_ffd = spin(float(getattr(op, "FinishFeed", 0.0) or 0.0), 0, 100000, 1)
+        self.lk_fsd = spin(float(getattr(op, "FinishWallStepDown", 0.0) or 0.0), 0, 1000, 3)
+        if op.OpKind == "pocket":
+            f.addRow(T("侧壁精修刀数"), self.lk_fn)
+            f.addRow("", self.lk_fsp)
+            f.addRow(T("精修进给 mm/min（0 = 同开粗）"), self.lk_ffd)
+            f.addRow(T("侧壁精修每层切深 mm（0 = 整个深度一刀）"), self.lk_fsd)
         self.fc_pat = combo(FACE_PATTERNS, getattr(op, "FacePattern", "keep"))
         self.fc_ang = spin(float(getattr(op, "FaceAngle", 0.0) or 0.0), -180, 180, 2)
         self.fc_fs = spin(float(getattr(op, "FaceFinishStep", 0.0) or 0.0), 0, 10, 3)
@@ -1596,6 +1608,8 @@ class OpPanel:
                 "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
                 "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value(),
+                "FinishPasses": self.lk_fn.value(), "FinishSpring": self.lk_fsp.isChecked(),
+                "FinishFeed": self.lk_ffd.value(), "FinishWallStepDown": self.lk_fsd.value(),
                 "FacePattern": self.fc_pat.currentData() or "keep", "FaceAngle": self.fc_ang.value(),
                 "FaceFinishStep": self.fc_fs.value(), "FaceFinishFeed": self.fc_ff.value(),
                 "FaceCornerR": self.fc_cr.value()}
@@ -1896,7 +1910,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in CO.LINK_KINDS:
             a = self.link_settings()
-            if not hasattr(op, "FaceCornerR"):            # 旧文档：补上新属性（ADR-0274、0277、0283、0285、0303）
+            if not hasattr(op, "FinishWallStepDown"):     # 旧文档：补上新属性（ADR-0274、0277、0283、0285、0303、0304）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
