@@ -1,0 +1,227 @@
+[
+ {
+  "id": "wqls_l-up",
+  "from": "wqls_l",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wqls_l-up_geometry.json",
+  "faces": 307,
+  "faces_from": 307
+ },
+ {
+  "id": "wqls_l-down",
+  "from": "wqls_l",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wqls_l-down_geometry.json",
+  "faces": 307,
+  "faces_from": 307
+ },
+ {
+  "id": "wqls_l-long",
+  "from": "wqls_l",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "在 x = 189.4 切开，补 78 mm（原长 517 mm）",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wqls_l-long_geometry.json",
+  "faces": 307,
+  "faces_from": 307
+ },
+ {
+  "id": "nist_ftc_09-up",
+  "from": "nist_ftc_09",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_09-up_geometry.json",
+  "faces": 158,
+  "faces_from": 158
+ },
+ {
+  "id": "nist_ftc_09-down",
+  "from": "nist_ftc_09",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_09-down_geometry.json",
+  "faces": 158,
+  "faces_from": 158
+ },
+ {
+  "id": "nist_ftc_09-long",
+  "from": "nist_ftc_09",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "在 z = -33.74 切开，补 42 mm（原长 279.4 mm）",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_09-long_geometry.json",
+  "faces": 125,
+  "faces_from": 158
+ },
+ {
+  "id": "nist_ctc_03-up",
+  "from": "nist_ctc_03",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ctc_03-up_geometry.json",
+  "faces": 139,
+  "faces_from": 139
+ },
+ {
+  "id": "nist_ctc_03-down",
+  "from": "nist_ctc_03",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ctc_03-down_geometry.json",
+  "faces": 139,
+  "faces_from": 139
+ },
+ {
+  "id": "nist_ctc_03-long",
+  "from": "nist_ctc_03",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "在 y = 280.7 切开，补 83 mm（原长 550.2 mm）",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ctc_03-long_geometry.json",
+  "faces": 139,
+  "faces_from": 139
+ },
+ {
+  "id": "nist_ftc_06-up",
+  "from": "nist_ftc_06",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_06-up_geometry.json",
+  "faces": 144,
+  "faces_from": 144
+ },
+ {
+  "id": "nist_ftc_06-down",
+  "from": "nist_ftc_06",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_06-down_geometry.json",
+  "faces": 144,
+  "faces_from": 144
+ },
+ {
+  "id": "nist_ftc_06-long",
+  "from": "nist_ftc_06",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "在 z = -221 切开，补 37 mm（原长 247.7 mm）",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_06-long_geometry.json",
+  "faces": 144,
+  "faces_from": 144
+ },
+ {
+  "id": "nist_ftc_11-up",
+  "from": "nist_ftc_11",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_11-up_geometry.json",
+  "faces": 6,
+  "faces_from": 6
+ },
+ {
+  "id": "nist_ftc_11-down",
+  "from": "nist_ftc_11",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/nist_ftc_11-down_geometry.json",
+  "faces": 6,
+  "faces_from": 6
+ },
+ {
+  "id": "nist_ftc_11-long",
+  "from": "nist_ftc_11",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "沿 x、y 方向没有截面不变、长 0.5 mm 以上的一段，拉不了",
+  "ok": false
+ },
+ {
+  "id": "wq_lowershaft-up",
+  "from": "wq_lowershaft",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wq_lowershaft-up_geometry.json",
+  "faces": 158,
+  "faces_from": 158
+ },
+ {
+  "id": "wq_lowershaft-down",
+  "from": "wq_lowershaft",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wq_lowershaft-down_geometry.json",
+  "faces": 158,
+  "faces_from": 158
+ },
+ {
+  "id": "wq_lowershaft-long",
+  "from": "wq_lowershaft",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "在 x = 168 切开，补 45 mm（原长 302 mm）",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wq_lowershaft-long_geometry.json",
+  "faces": 160,
+  "faces_from": 158
+ },
+ {
+  "id": "wq_takeuplever-up",
+  "from": "wq_takeuplever",
+  "kind": "up",
+  "change": "整体放大 1.1 倍",
+  "how": "整体放大 1.1 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wq_takeuplever-up_geometry.json",
+  "faces": 20,
+  "faces_from": 20
+ },
+ {
+  "id": "wq_takeuplever-down",
+  "from": "wq_takeuplever",
+  "kind": "down",
+  "change": "整体缩小到 0.9 倍",
+  "how": "整体缩小到 0.9 倍",
+  "ok": true,
+  "geometry": "examples/fixtures/variants/wq_takeuplever-down_geometry.json",
+  "faces": 20,
+  "faces_from": 20
+ },
+ {
+  "id": "wq_takeuplever-long",
+  "from": "wq_takeuplever",
+  "kind": "long",
+  "change": "沿长方向拉长约 15%",
+  "how": "沿 z 方向没有截面不变、长 0.5 mm 以上的一段，拉不了",
+  "ok": false
+ }
+]
