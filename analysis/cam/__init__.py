@@ -499,6 +499,13 @@ def _release(setup, mach, prog, out):
                               "text": "程序里用了啄式攻丝：仿真按每刀攻进 Q、反转退回 R 平面算；FANUC 实际退多少看机床参数 5200#5 PCP"
                                       "（1 = 退到 R 点，同仿真；0 = 高速啄式，只退参数 5213 的距离），海德汉 209 的每刀深度从工件表面量起"
                                       "（中间几刀比仿真深 2 mm 以内，孔底相同）；首件单段确认（ADR-0295）"})
+    brk = sorted({float(m["retract"]) for op in prog["ops"] for m in op.get("moves") or [] if m.get("t") == "tap" and m.get("retract")})
+    if brk:                                       # 断屑式啄攻（ADR-0306）
+        ds = " / ".join(f"{d:g}" for d in brk)
+        out["checks"].append({"line": None, "level": "warn",
+                              "text": f"程序里用了断屑式啄攻（每刀只反转退 {ds} mm）：FANUC 程序与排屑式相同，机床参数 5200#5 PCP 要设 0、"
+                                      f"参数 5213 设成 {ds}，否则每刀退回 R 点；西门子逐段写、海德汉 209 的 Q256 = 退刀 / 螺距；"
+                                      "仿真按每刀退回 R 算（查碰偏安全、时间偏长）；首件单段确认（ADR-0306）"})
     if re.search(r"\bG8[13]\b|CYCL DEF 200", rel["text"]):
         out["checks"].append({"line": None, "level": "warn",
                               "text": "程序里用了钻孔循环：仿真按啄钻每次退到 R 平面、再快移到上次深度上方 0.5 mm 算，"
