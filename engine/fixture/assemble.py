@@ -462,6 +462,30 @@ def _edge_dist(p, poly) -> float:
     return best
 
 
+def _zone_test(poly, margin: float):
+    """点在轮廓里、离边不小于余量的判定（与 _inside_poly 且 _edge_dist ≥ 余量 逐位相同，只为快）：边先算好，外框先筛，碰到不够远的边就停"""
+    es = [(a[0], a[1], b[0], b[1], b[0] - a[0], b[1] - a[1], (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+          for a, b in zip(poly, [*poly[1:], poly[0]], strict=True)]
+    x0, x1 = min(p[0] for p in poly), max(p[0] for p in poly)
+    y0, y1 = min(p[1] for p in poly), max(p[1] for p in poly)
+    lim, hyp = margin - 1e-9, math.hypot
+
+    def ok(x: float, y: float) -> bool:
+        if x < x0 or x > x1 or y < y0 or y > y1:
+            return False
+        inside = False
+        for ax, ay, bx, by, dx, dy, d2 in es:
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                inside = not inside
+            px, py = x - ax, y - ay
+            s = 0.0 if d2 == 0 else (px * dx + py * dy) / d2
+            s = 0.0 if s < 0.0 else min(s, 1.0)
+            if hyp(px - s * dx, py - s * dy) < lim:
+                return False
+        return inside
+    return ok
+
+
 def _pose_point(p, rot: int, t) -> tuple[float, float, float]:
     x, y = _rot(p[0], p[1], rot)
     return (x + t[0], y + t[1], p[2] + t[2])
@@ -1336,6 +1360,12 @@ class _Search:
         first: dict = {}                                  # 每组已生成的柱子里原顺序最靠前的 (柱子种类, 孔位)：_prune 的组按它排先后
         fit_memo: dict = {}
         tagged: list = []
+        on_face = _zone_test(poly_w, zone.margin_mm)
+        in_sup = _zone_test(within_w, zone.margin_mm) if within_w else None
+
+        def fits(x, y, u, land):                          # 支承范围只有三条边，先查它；几个条件都要满足，先后不影响结果
+            return ((in_sup is None or in_sup(x, y)) and on_face(x, y)
+                    and (land is None or self._land_ok((x, y), u, land, zone, poly_w, within_w, holes_w)))
         for si in order:
             sh = shapes[si]
             e = sh.top.elem
@@ -1400,10 +1430,9 @@ class _Search:
                     rs_ = fit_memo[mk]
                 else:
                     hx, hy = pl.hole(*cell)
+                    bx, by = hx + hx0, hy + hy0
                     rs_ = fit_memo[mk] = next(((r, so) for so in offs for r in arms
-                                               if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)
-                                               and (not within_w or self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), within_w, zone.margin_mm))
-                                               and (land is None or self._land_ok((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), (ux, uy), land, zone, poly_w, within_w, holes_w))), None)
+                                               if fits(bx + r * ux + so * vx, by + r * uy + so * vy, (ux, uy), land)), None)
                 if rs_ is None:
                     continue
                 r, so = rs_

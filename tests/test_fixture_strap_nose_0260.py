@@ -37,6 +37,7 @@ def test_nose_size_by_hand(lib):
     fn = fm * 33.5 / 73.5
     sigma = 6 * fn * 21 / (12 * 20 ** 2)
     assert sigma < 345 and f"{sigma:.1f} MPa" in c["note"]
+    assert f"= {fn / (5 * 12):.0f} MPa（按整个凸台贴平算" in c["note"]
     # 直鼻时的力、长宽厚、高度都没变
     assert (_v(c, "length_mm"), _v(c, "width_mm"), _v(c, "height_mm"), _v(c, "clamp_reach_mm")) == (80.0, 30.0, 20.0, 40.0)            # 长 40 + 2.5 + 25 + 8.5 = 76 → 80
     assert _v(c, "clamping_force_n") == pytest.approx(2909.5, abs=0.5)

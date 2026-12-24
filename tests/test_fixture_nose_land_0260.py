@@ -72,3 +72,14 @@ def test_envelope_reaches_past_the_press_point():
     post, body, nose = A._clamp_envelope(top, (50.0, 0.0, 12.0), True)
     assert nose.hi[0] == pytest.approx(55.0) and nose.lo[0] == pytest.approx(40.0) and body.hi[0] == pytest.approx(40.0 + 0.0, abs=20.1)
     assert post.hi[2] == nose.hi[2] == pytest.approx(43.0)                           # 12 + 凸台 1 + 板厚 30
+
+
+def test_fast_zone_test_equals_the_plain_one():
+    """加速的判定与逐条算的定义逐点相同（带缺口的轮廓、几种余量，落在网格和边上的点都有）"""
+    poly = [(0, 0), (60, 0), (60, 40), (35, 40), (35, 18), (21, 25), (21, 40), (0, 40)]
+    for m in (0.0, 1.0, 5.0, 7.5):
+        ok = A._zone_test(poly, m)
+        for i in range(-4, 130):
+            for j in range(-4, 90):
+                p = (i / 2, j / 2)
+                assert ok(*p) == (A._inside_poly(p, poly) and A._edge_dist(p, poly) >= m - 1e-9), (p, m)

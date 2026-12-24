@@ -841,7 +841,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             fixed = replace(prob, heights=(loc.pose[3],))
             big = max(zones, key=lambda z: _poly_area_xy(z.polygon))
             tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 else [])
-            if FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，拼不出再放开（ADR-0260 S13）
+            if FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，分到各面、全压一个面都拼不出再放开（ADR-0260 S13：先保稳，再求分散）
                 sup = tuple((p.point[0], p.point[1]) for p in lps if p.normal[2] > 0.9)
                 if len(sup) == 3:
                     tries = [[replace(z, within=sup) for z in zs] for zs in tries] + tries
@@ -861,7 +861,8 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     if tries[0][0].within and not zs[0].within:
                         sub_st.findings.append(Finding(WARN, "压紧点限在底面支承围成的范围里拼不上，放开了这个限制（ADR-0260 S13）"))
                     if len(zs) < len(zones):
-                        sub_st.findings.append(Finding(WARN, f"压紧点按面积分到 {'、'.join(z.name for z in zones)} 拼不上（"
+                        sub_st.findings.append(Finding(WARN, f"压紧点按面积分到 {'、'.join(z.name for z in zones)}"
+                                                             + ("（同时限在底面支承围成的范围里）" if zs[0].within else "") + "拼不上（"
                                                              + "；".join(f"{n}：{v}" for n, v in last.items())[:300]
                                                              + f"），改成 {sum(z.count for z in zones)} 个点全压在面积最大的 {big.name} 上"))
                     st.findings.extend(sub_st.findings)

@@ -163,7 +163,7 @@ STRAP_ID = re.compile(r"csh-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+
 
 
 def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
-    """自研压板（族 clamp_strap_heel）按它自己的参数画：板体（长 × 宽 × 厚，底面在压紧点高）、螺柱、六角螺母、
+    """自研压板（族 clamp_strap_heel）按它自己的参数画：板体（长 × 宽 × 厚，底面比压紧点高一个凸台）、鼻端底面凸台（R9）、螺柱、六角螺母、
     后端阶梯脚、脚下的支承钉（和等高支承；rear：窄等高支承，顺着压板往后排，ADR-0260 S11）。参数从元件 id 读（族生成 id 时把这些写进去了），后端脚取拼装给的包络"""
     m = STRAP_ID.search(cid)
     if m is None:
@@ -171,27 +171,31 @@ def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
     d, L, W, t, a, z = (float(v) for v in m.groups())
     u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
     out = []
-    flat = [(b0, b1) for b0, b1 in boxes if abs(b0[2] - z) < 0.01 and abs(b1[2] - z - t) < 0.01]      # 板体、鼻端窄条的包络
+    land, zb, yc = F.LAND_MM[int(d)], z + F.LAND_H_MM, 0.0
+    flat = [(b0, b1) for b0, b1 in boxes if z - 0.01 < b0[2] < zb + 0.01 and abs(b1[2] - zb - t) < 0.01 and b1[2] - b0[2] < t + 1.5 and b0[2] > 0.5]      # 板体、鼻端窄条的包络
     if len(flat) == 2:                                    # 收窄的（ADR-0260 S10）：窄条照拼装给的位置画，板体从收窄处到后端
         nose = max(flat, key=lambda b: ((b[0][0] + b[1][0]) / 2 - center[0]) * u[0] + ((b[0][1] + b[1][1]) / 2 - center[1]) * u[1])   # 最靠前的那块
         loc = lambda p: ((p[0] - center[0]) * u[0] + (p[1] - center[1]) * u[1], -(p[0] - center[0]) * u[1] + (p[1] - center[1]) * u[0])
         (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
         xr, yl, yh = min(x0, x1), min(y0, y1), max(y0, y1)
         ch = min(4.0, 0.3 * (L / 2 - xr))                 # 收窄处画小斜角，只为好看
-        lo, hi = yl - ch, yh + ch
+        lo, hi, yc = yl - ch, yh + ch, (yl + yh) / 2
         body = [(-L / 2, -W / 2), *([(xr - ch, -W / 2), (xr, lo)] if lo > -W / 2 + 0.01 else [(xr, -W / 2)]),
                 *([(xr, hi), (xr - ch, W / 2)] if hi < W / 2 - 0.01 else [(xr, W / 2)]), (-L / 2, W / 2)]
-        out.append(("clamp", prism([(xr, yl), (L / 2, yl), (L / 2, yh), (xr, yh)], z, z + t, (center[:2], u))))
+        out.append(("clamp", prism([(xr, yl), (L / 2, yl), (L / 2, yh), (xr, yh)], zb, zb + t, (center[:2], u))))
     else:
         body = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
-    out.append(("clamp", prism(body, z, z + t, (center[:2], u))))
-    bx, by = center[0] + (L / 2 - a) * u[0], center[1] + (L / 2 - a) * u[1]
+    out.append(("clamp", prism(body, zb, zb + t, (center[:2], u))))
+    lw = F.NOSE_W_MM[int(d)] / 2                          # 凸台：前沿与鼻端端面齐平，宽就是鼻端宽
+    out.append(("clamp", prism([(L / 2 - land, yc - lw), (L / 2, yc - lw), (L / 2, yc + lw), (L / 2 - land, yc + lw)], z, zb, (center[:2], u))))
+    xb = L / 2 - a - land / 2                             # 螺钉轴线到凸台中心是 a
+    bx, by = center[0] + xb * u[0], center[1] + xb * u[1]
     af, nut = F.ISO4032_NUT.get(int(d), (1.5 * d, 0.9 * d))
-    out.append(("bolt", cylinder(bx, by, 0.0, z + t + nut + 0.5 * d, d / 2)))
-    out.append(("bolt", hexprism(bx, by, z + t, z + t + nut, af)))
+    out.append(("bolt", cylinder(bx, by, 0.0, zb + t + nut + 0.5 * d, d / 2)))
+    out.append(("bolt", hexprism(bx, by, zb + t, zb + t + nut, af)))
     pad_r, rl, rw = (8.5, 42.5, 17.5) if d == 8 else (12.5, 75, 25)      # 支承钉半径、等高支承半长半宽：M8 孔距 25，其余照 M12 孔距 50
-    for b0, b1 in boxes:                                  # 后端阶梯脚：包络里顶面正好在压紧点高、比板薄的那块
-        if abs(b1[2] - z) < 0.5 and b1[2] - b0[2] <= t + 1e-6:
+    for b0, b1 in boxes:                                  # 后端阶梯脚：包络里顶面正好在板体底面、比板薄的那块
+        if abs(b1[2] - zb) < 0.5 and b1[2] - b0[2] <= t + 1e-6:
             out.append(("clamp", box_tris(b0, b1)))
             if not heel:                                  # 模板放件另给了后端支承钉、等高支承的包络，照它画
                 continue

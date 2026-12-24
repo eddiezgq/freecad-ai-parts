@@ -1126,6 +1126,9 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
     if fas is None:
         return StrapMade(None, fwhy)
     nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=a, b_mm=b, pad_mm=dp, slot_mm=slot, slot_len_mm=e2, t_mm=t, width_mm=width, land_mm=land)   # R8
+    fm_, _ = screw_preload(torque, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot / 2.0)
+    fn_max = fm_ * (b + dp / 2.0) / (a + b + dp / 2.0)                           # 同 strap_force_max
+    p_land = fn_max / (land * land_w)                                            # R9：凸台平均压强，只写出来，零件能不能受要看零件材料
     foot = length - (a + land / 2.0) - (b - dp / 2.0 - e2)                                      # 脚底长：后端端面到脚的前端
     xb = length / 2.0 - (a + land / 2.0)                                                        # 螺钉轴线离元件中心（+x 指向鼻端）
     heel_top = hr + hs                                                           # 支承钉顶面（脚底）离底板
@@ -1188,7 +1191,7 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                 + ("" if riser is None else "，两颗装块螺钉顺着压板排在后面" if is_drilled(plate) else "，两颗装块螺钉在两侧各一个孔距"))
     steps = (f"压板 S355J2，长 {length:g} × 宽 {width:g} × 厚 {t:g} mm；槽宽 {slot:g}、两半圆圆心距 {e2:g}（夹紧时螺钉在槽靠后端一头，"
              f"松开后可往后退 {e2:g} mm），螺钉轴线到压紧点 {a:g} mm，压紧点是鼻端底面凸台的中心、离底板 {z:.4g} mm；凸台前沿与鼻端端面齐平，长 {land:g} × 宽 {land_w:g}、高 {LAND_H_MM:g} mm，"
-             f"其余底面不碰零件；{nose_text}；"
+             f"其余底面不碰零件；凸台平均压强最大 {fn_max:.0f} N ÷ ({land:g}×{land_w:g}) = {p_land:.0f} MPa（按整个凸台贴平算，零件受不受得住按零件材料另查）；{nose_text}；"
              f"{heel_txt}；后端底面阶梯脚高 {step:.4g} mm、脚底长 {foot:g} mm（从后端端面起），压板水平；"
              f"压紧用 {fas.text}，不加垫圈，螺纹和{bolt}下上油，按 {torque:g} N·m 上紧")
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR,
