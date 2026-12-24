@@ -185,6 +185,40 @@ After solving, the static result object has a "Linearized" property and the repo
 
 ![Stress linearization: hoop stress through the wall](img/en-linearize-curves.png)
 
+**Rubber (hyperelastic)** (F14): for parts that deform a lot, such as seals and rubber pads.
+
+1. In the parts table set the material model to "Hyperelastic"; leave the material column empty.
+2. With test data: click **Fit to test data**, paste two columns (stretch and nominal stress) from a table and click **Fit**. The program tries several models, lists the error and where each becomes unstable, and recommends one. Choose a row and click **Use the selected row**.
+3. With known parameters: type them in the parameter column, for example "Name=NBR; Model=Mooney-Rivlin; C10 MPa=…; C01 MPa=…; Valid stretch range=0.7, 1.5".
+4. The source is required. The program ships no default rubber parameters and does not guess them from hardness.
+
+![Fitting rubber parameters to test data](img/en-rubber-fit.png)
+
+What to know:
+
+- With uniaxial tension data only, results under compression or biaxial loading have no basis and the verdict is **unknown**. For parts in compression use compression or equibiaxial data.
+- Strains beyond the test data give **unknown**.
+- With tetrahedra the reactions and deformation are reliable, but the hydrostatic pressure inside is not. Thin bonded rubber pads need a swept hexahedral mesh and a measured bulk modulus.
+- No safety factor is given (rubber has no yield strength): read the largest stretch, the reactions and the contact pressure. A verdict on stretch needs an allowable value.
+- Stress softening, stress relaxation, compression set and temperature are not included.
+
+**Long-term loading (creep)** (F14): two ways.
+
+- **Long-term modulus**: common for plastic parts, and fast. Set the material model to "Long-term modulus" and enter the isochronous stress-strain curve from the supplier's data sheet, for example "Curve time h=10000; Design life h=8000; Temperature ℃=23; Curve strain:stress MPa=0.005:9, 0.01:16". Keep the step static; the result is the deformation after that time under load.
+- **Step-by-step creep**: set the material model to "Creep", add a "Creep" step and enter "Hold time h". It shows deformation, stress and relaxation over time, but it is slow: tens of seconds for a small model, possibly hours for a real part. Parameters can be fitted to creep curves (stress, time and creep strain in three columns, at least two stresses).
+
+![Creep: displacement, stress and creep strain over time](img/en-creep-curves.png)
+
+The verdict is **unknown** when stress or time goes beyond the test data, or when halving the time increment changes the result by more than 5 %. In this version creep cannot be combined with contact, bolts or temperature loads, and rupture life is not computed.
+
+**Automatic refinement by error** (F14): at the bottom of Analysis settings tick "Refine automatically by error" and enter the target error (5 % by default). The program solves a coarse mesh, estimates the error everywhere and refines only where it is large, until the target is met. It replaces the three-level mesh convergence check.
+
+- An "error distribution" item appears in the model tree; show it to see where the error is large. **Result curves** plots the error against the number of nodes.
+- At inner corners without a fillet and at point loads the error does not drop. The program lists these places; do not read stresses there.
+- For linear static models with tetrahedra, without contact or bolts.
+
+![Error distribution: the error is largest where it is red](img/en-error-map.png)
+
 # Way 2: draft from one sentence (Pro)
 
 1. Select the part in the 3D view or the tree and click **Draft from one sentence (AI)**.
