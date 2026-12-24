@@ -120,15 +120,16 @@
   ]
  },
  "contact_matrix": {
-  "rows": 11,
+  "rows": 10,
   "by_role": {
    "支承": 6,
-   "压紧": 5
+   "压紧": 4
   },
   "by_element": {
-   "压紧 · fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1": 5,
    "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
-   "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 3
+   "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-170x40x35-a55-z107.8-53f320f022": 3,
+   "压紧 · fixture_element.fap-design.csh-m12-175x40x40-a60-z107.8-3c730ea6c2": 1
   },
   "in_rank": 6
  },
@@ -149,79 +150,79 @@
     "assembled": true,
     "other_fails": 0,
     "label": "示意通过",
-    "s": 6.08,
-    "cover": 0.0405,
-    "clamps": 5
+    "s": 3.95,
+    "cover": 0.021,
+    "clamps": 4
    }
   }
  },
  "drill": {
-  "plate": "fixture_element.fap-design.dbp-m12-800x600x50",
+  "plate": "fixture_element.fap-design.dbp-m12-700x500x50",
   "size_mm": [
-   800.0,
-   600.0,
+   700.0,
+   500.0,
    50.0
   ],
   "bad": [],
   "holes": [
    {
     "no": "H1",
-    "x_mm": 350.0,
-    "y_mm": 150.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "L1.2：支承钉"
-   },
-   {
-    "no": "H2",
-    "x_mm": 175.0,
-    "y_mm": 350.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "L3.1：挡块"
-   },
-   {
-    "no": "H3",
-    "x_mm": 300.0,
-    "y_mm": 375.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "L1.3：支承钉"
-   },
-   {
-    "no": "H4",
-    "x_mm": 575.0,
-    "y_mm": 375.0,
+    "x_mm": 250.0,
+    "y_mm": 100.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
     "use": "L1.1：支承钉"
    },
    {
-    "no": "H5",
-    "x_mm": 333.0,
-    "y_mm": 400.0,
+    "no": "H2",
+    "x_mm": 450.0,
+    "y_mm": 100.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
-    "use": "压紧 F6：压板螺柱"
+    "use": "L1.2：支承钉"
+   },
+   {
+    "no": "H3",
+    "x_mm": 550.0,
+    "y_mm": 100.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "L2.1：挡块"
+   },
+   {
+    "no": "H4",
+    "x_mm": 500.0,
+    "y_mm": 137.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F13：压板螺柱"
+   },
+   {
+    "no": "H5",
+    "x_mm": 625.0,
+    "y_mm": 137.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F13：后端支承块螺钉"
    },
    {
     "no": "H6",
-    "x_mm": 375.0,
-    "y_mm": 400.0,
+    "x_mm": 650.0,
+    "y_mm": 137.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
-    "use": "压紧 F8：压板螺柱"
+    "use": "压紧 F13：后端支承块螺钉"
    },
    {
     "no": "H7",
-    "x_mm": 431.0,
-    "y_mm": 400.0,
+    "x_mm": 500.0,
+    "y_mm": 207.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
@@ -229,182 +230,155 @@
    },
    {
     "no": "H8",
-    "x_mm": 487.0,
-    "y_mm": 400.0,
+    "x_mm": 625.0,
+    "y_mm": 207.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F8：后端支承块螺钉"
+   },
+   {
+    "no": "H9",
+    "x_mm": 650.0,
+    "y_mm": 207.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F8：后端支承块螺钉"
+   },
+   {
+    "no": "H10",
+    "x_mm": 500.0,
+    "y_mm": 277.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
     "use": "压紧 F8：压板螺柱"
    },
    {
-    "no": "H9",
-    "x_mm": 529.0,
-    "y_mm": 400.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F13：压板螺柱"
-   },
-   {
-    "no": "H10",
-    "x_mm": 575.0,
-    "y_mm": 425.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "L2.1：挡块"
-   },
-   {
     "no": "H11",
-    "x_mm": 300.0,
-    "y_mm": 450.0,
+    "x_mm": 625.0,
+    "y_mm": 277.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F8：后端支承块螺钉"
+   },
+   {
+    "no": "H12",
+    "x_mm": 650.0,
+    "y_mm": 277.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F8：后端支承块螺钉"
+   },
+   {
+    "no": "H13",
+    "x_mm": 500.0,
+    "y_mm": 347.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F6：压板螺柱"
+   },
+   {
+    "no": "H14",
+    "x_mm": 625.0,
+    "y_mm": 347.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F6：后端支承块螺钉"
+   },
+   {
+    "no": "H15",
+    "x_mm": 650.0,
+    "y_mm": 347.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压紧 F6：后端支承块螺钉"
+   },
+   {
+    "no": "H16",
+    "x_mm": 450.0,
+    "y_mm": 375.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "L1.3：支承钉"
+   },
+   {
+    "no": "H17",
+    "x_mm": 550.0,
+    "y_mm": 375.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
     "use": "L2.2：挡块"
    },
    {
-    "no": "H12",
-    "x_mm": 333.0,
-    "y_mm": 525.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F6：后端支承块螺钉"
-   },
-   {
-    "no": "H13",
-    "x_mm": 375.0,
-    "y_mm": 525.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H14",
-    "x_mm": 431.0,
-    "y_mm": 525.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H15",
-    "x_mm": 487.0,
-    "y_mm": 525.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H16",
-    "x_mm": 529.0,
-    "y_mm": 525.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F13：后端支承块螺钉"
-   },
-   {
-    "no": "H17",
-    "x_mm": 333.0,
-    "y_mm": 550.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F6：后端支承块螺钉"
-   },
-   {
     "no": "H18",
-    "x_mm": 375.0,
-    "y_mm": 550.0,
+    "x_mm": 450.0,
+    "y_mm": 425.0,
     "thread": "M12",
     "depth_mm": 24.0,
     "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H19",
-    "x_mm": 431.0,
-    "y_mm": 550.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H20",
-    "x_mm": 487.0,
-    "y_mm": 550.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F8：后端支承块螺钉"
-   },
-   {
-    "no": "H21",
-    "x_mm": 529.0,
-    "y_mm": 550.0,
-    "thread": "M12",
-    "depth_mm": 24.0,
-    "bore_mm": null,
-    "use": "压紧 F13：后端支承块螺钉"
+    "use": "L3.1：挡块"
    }
   ],
   "pad_loads": [
    {
     "name": "L1.1",
     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
-    "force_n": 84617,
-    "contact": 0.59,
-    "mpa": 377
+    "force_n": 3995,
+    "contact": 1.0,
+    "mpa": 11
    },
    {
     "name": "L1.2",
     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
-    "force_n": 8171,
-    "contact": 0.78,
-    "mpa": 28
+    "force_n": 58697,
+    "contact": 1.0,
+    "mpa": 154
    },
    {
     "name": "L1.3",
     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
-    "force_n": 91050,
-    "contact": 0.78,
-    "mpa": 308
+    "force_n": 65713,
+    "contact": 1.0,
+    "mpa": 173
    }
   ]
  },
  "bend": {
   "span_mm": 275.0,
   "band_mm": 31.8,
-  "loads": 5,
-  "force_each_n": 36768,
+  "loads": 4,
+  "force_each_n": 32101,
   "pads_n": [
-   84617,
-   8171,
-   91050
+   3995,
+   58697,
+   65713
   ],
   "pads_mpa": [
-   377,
-   28,
-   308
+   11,
+   154,
+   173
   ],
-  "torque_ratio": 0.65,
-  "deflection_mm": 0.1819,
+  "torque_ratio": null,
+  "deflection_mm": 0.1222,
   "at_mm": 137.5,
-  "stress_mpa": 337.7,
-  "stress_at_mm": 205.1,
-  "text": "压板下面两个支承相距 275 mm，中间没有支承。估算：把压紧面那一条（32 mm 宽）当简支梁，5 块压板各按最大压力约 37 kN 压，零件往下弯约 0.182 mm，弯曲应力约 338 MPa。只是估算，没算扭转和零件其余部分的帮忙，不当校核用；零件材料没给，按 45 钢算，换成铝弯得约大三倍。夹紧力有富余（示意载荷下 6.08 倍，要 3.93 倍）：拧紧力矩从 65 降到约 42 N·m 仍够 3.93 倍，弯曲随着降到约 0.12 mm、220 MPa，支承钉受力和压强也降到 65%"
+  "stress_mpa": 203.2,
+  "stress_at_mm": 212.0,
+  "text": "压板下面两个支承相距 275 mm，中间没有支承。估算：把压紧面那一条（32 mm 宽）当简支梁，4 块压板各按最大压力约 32 kN 压，零件往下弯约 0.122 mm，弯曲应力约 203 MPa。只是估算，没算扭转和零件其余部分的帮忙，不当校核用；零件材料没给，按 45 钢算，换成铝弯得约大三倍"
  },
  "side_clamps": 0,
  "fixture_matrix": {
-  "plate": "fixture_element.fap-design.dbp-m12-800x600x50",
-  "elements": 12,
-  "steps": 13
+  "plate": "fixture_element.fap-design.dbp-m12-700x500x50",
+  "elements": 11,
+  "steps": 12
  },
  "bricks": [
   {
@@ -415,7 +389,7 @@
   },
   {
    "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
-   "count": 5,
+   "count": 6,
    "source": "库存现有",
    "kind": "目录"
   },
@@ -426,19 +400,31 @@
    "kind": "目录"
   },
   {
-   "id": "fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1",
-   "count": 5,
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115",
+   "count": 10,
+   "source": "补同型号",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-170x40x35-a55-z107.8-53f320f022",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.csh-m12-175x40x40-a60-z107.8-3c730ea6c2",
+   "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
    "id": "fixture_element.fap-design.rr-m12-100x40x90-8906f17752",
-   "count": 5,
+   "count": 16,
    "source": "要做（自研设计件）",
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.dbp-m12-800x600x50",
+   "id": "fixture_element.fap-design.dbp-m12-700x500x50",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -453,33 +439,34 @@
   "库里的件够不够拼": "warn",
   "夹得住_结论": "示意通过",
   "夹得住_示意": true,
-  "夹得住_s": 6.08,
+  "夹得住_s": 3.95,
   "夹得住_要求": 3.9312
  },
  "notes": [
-  "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 15897 N（1 × Fmax 1.582e+04 N）s* 3.91 → 6.08",
-  "按零件开孔的底板逐档加压板（ADR-0260 S11，辅助支承、侧推都打开）：2 块 s* 1.26；3 块 s* 2.16；4 块 s* 3.68（加长后端 → 3.68）；5 块 s* 6.08（加长后端 → 6.08）",
-  "底板 800 × 600 换成小一档 DBP-M12-500x500x50 重拼：拼不出来，不换（ADR-0260 S11）",
-  "底板 800 × 600 换成小一档 DBP-M12-600x500x50 重拼：拼不出来，不换（ADR-0260 S11）",
-  "底板 800 × 600 换成小一档 DBP-M12-700x500x50 重拼：要靠 3 个辅助支承，不换（ADR-0260 S11）",
-  "标准底板没过关，再用按零件开孔的底板（800 × 600 × 50）拼一套比较（ADR-0260 S11）：标准底板示意不通过 1.08 倍、压板 2 块；按零件开孔示意通过 6.08 倍、压板 5 块。夹得住过没过关不同，用按零件开孔；开孔底板是专用件，换零件要重新做"
+  "力差一点，自研压板按夹紧力下限加长后端重拼（ADR-0260 S5 第十步）：下限 13637 N（1.38 × Fmax 9885 N）s* 2.85 → 4.27",
+  "按零件开孔的底板逐档加压板（ADR-0260 S11，辅助支承、侧推都打开）：2 块 s* 1.04；3 块 s* 2.04；4 块 s* 4.27（加长后端 → 4.27）",
+  "底板 800 × 600 换成小一档 DBP-M12-700x500x50 重拼：没有变差，换（ADR-0260 S11）",
+  "标准底板没过关，再用按零件开孔的底板（700 × 500 × 50）拼一套比较（ADR-0260 S11）：标准底板示意不通过 1.08 倍、压板 2 块；按零件开孔示意通过 3.95 倍、压板 4 块。夹得住过没过关不同，用按零件开孔；开孔底板是专用件，换零件要重新做"
  ],
  "gaps": [
-  "夹得住：F8 条件：压紧 F6@(12.32, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：F8 条件：压紧 F13@(20.16, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：F8 条件：压紧 F8@(14.0, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：F8 条件：压紧 F8@(16.24, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：F8 条件：压紧 F8@(18.48, 15) 的压板 fixture_element.fap-design.csh-m12-150x40x30-a35-z107.8-0bd3250ed1：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
-  "夹得住：压紧 F6：库存压板够不着，按自研压板族生成 8-0bd3250ed1（要做，1 件；后端 等高支承 rr-m12-100x40x90-8906f17752（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
-  "夹得住：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 91 kN；L1.1 压强最高，平均约 377 MPa（工作面只有 59% 压在零件上），目录没给允许载荷，扛不扛得住判不了"
+  "夹得住：F8 条件：压紧 F6@(19, 12.88) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z107.8-53f320f022：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F13@(19, 4.48) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z107.8-53f320f022：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F8@(19, 7.28) 的压板 fixture_element.fap-design.csh-m12-170x40x35-a55-z107.8-53f320f022：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：F8 条件：压紧 F8@(19, 10.08) 的压板 fixture_element.fap-design.csh-m12-175x40x40-a60-z107.8-3c730ea6c2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",
+  "夹得住：压紧 F6：库存压板够不着，按自研压板族生成 8-53f320f022（要做，1 件；后端 等高支承 rr-m12-100x40x90-8906f17752（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
+  "夹得住：压紧 F6：库存压板够不着，按自研压板族生成 8-3c730ea6c2（要做，1 件；后端 等高支承 rr-m12-100x40x90-8906f17752（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低于",
+  "夹得住：压紧 F13：库存压板够不着，按自研压板族生成 8-53f320f022（要做，1 件；后端 等高支承 rr-m12-100x40x90-8906f17752（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低",
+  "夹得住：压紧 F13：库存压板够不着，按自研压板族生成 8-3c730ea6c2（要做，1 件；后端 等高支承 rr-m12-100x40x90-8906f17752（要做）+ 支承钉 fixture_element.norelem-normelemente-gmbh-co-kg.02040-115；M12×200 双头螺柱（DIN 6379，诺瑞勒 07030，目录 10.9 级）+ ISO 4032 六角螺母（对边 18、高 10.8，不低",
+  "夹得住：按缺口反推的伸出量拼不上（压紧点落不到孔位上），伸出量加长 0–60 mm（每 5 mm 一档）、后端从第 1–3 个孔起各生成一件一起拼，用了 2 种",
+  "夹得住：底面支承钉缺允许载荷：压板按可能的最大压力压下来，L1.3 最重约 66 kN；L1.3 压强最高，平均约 173 MPa（工作面只有 100% 压在零件上），目录没给允许载荷，扛不扛得住判不了"
  ],
  "seconds": {
-  "识别": 0.008,
-  "装夹码": 0.0,
-  "写装夹": 0.089,
-  "拼装校核（real）": 391.126,
-  "拼装校核（test）": 46.354,
-  "合计": 1000.05,
-  "按零件开孔的底板（real）": 562.473
+  "识别": 0.009,
+  "装夹码": 0.001,
+  "写装夹": 0.087,
+  "拼装校核（real）": 53.774,
+  "拼装校核（test）": 66.756,
+  "合计": 446.695,
+  "按零件开孔的底板（real）": 326.068
  }
 }

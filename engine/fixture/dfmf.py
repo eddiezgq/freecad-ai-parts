@@ -159,8 +159,16 @@ def _centroid(poly) -> tuple[float, float]:
     return (cx / a, cy / a) if abs(a) > EPS else (x0, y0)
 
 
+def _edge_gap(p, tri) -> float:
+    """点到三角形三条边的最小距离，在外面为负"""
+    (x1, y1), (x2, y2), (x3, y3) = tri
+    s = 1.0 if (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1) > 0 else -1.0
+    return min(s * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / math.hypot(b[0] - a[0], b[1] - a[1])
+               for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])))
+
+
 def _under(pts, ka, kb, cover):
-    """最外一圈的格点里取三点：围住的压紧面形心最多，同样多时面积最大。返回同 bottom_points，第三项是围住几块"""
+    """最外一圈的格点里取三点：围住的压紧面形心最多，同样多时面积最大，面积也一样时围住的形心离边最远（ADR-0260 S13）。返回同 bottom_points，第三项是围住几块"""
     lo = [min(p[k] for p in pts) for k in (ka, kb)]
     hi = [max(p[k] for p in pts) for k in (ka, kb)]
     rim = sorted({p for p in map(tuple, pts) if p[ka] in (lo[0], hi[0]) or p[kb] in (lo[1], hi[1])} | set(map(tuple, _hull2(pts, ka, kb))))
@@ -171,7 +179,8 @@ def _under(pts, ka, kb, cover):
         if area <= EPS:
             continue
         tri = [(q[ka], q[kb]) for q in t]
-        key = (sum(Z.inside_supports(c, tri, UNDER_MM) for c in cs), area)
+        inside = [d for c in cs if (d := _edge_gap(c, tri)) >= UNDER_MM - EPS]
+        key = (len(inside), round(area, 3), min(inside, default=0.0))
         if best is None or key > best[0]:
             best = (key, t)
     return None if best is None else (list(best[1]), best[0][1], best[0][0])
@@ -224,10 +233,11 @@ class Plan:
 
 
 def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach], cover=None, cover_margin: float = 0.0,
-         under: bool = False) -> Plan:
+         under: bool = False, pad_rs: Sequence[float] = ()) -> Plan:
     """faces：第一（底面，3 点）、第二（侧面，2 点，沿第一、第二基准面交线方向拉开）、第三（侧面，1 点）基准面。
     先按库里能顶到的侧面高度取点（底板从小到大、支承从低到高，第一个三个面都取得到点的为准）；取不到就按面内拉开最大
-    取网格点，并判不通过、给出修改建议"""
+    取网格点，并判不通过、给出修改建议。
+    under 时先让底面点离面边、孔边不小于支承工作面半径（整个面压得住）：pad_rs 从大到小试，围住的压紧面不变少的第一种就用；都变少就退回 margin（ADR-0260 S13）"""
     n1 = faces[0].normal
     kv = max(range(3), key=lambda k: abs(n1[k]))
     ka, kb = [k for k in range(3) if k != kv]
@@ -244,11 +254,16 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
     def h_range(g: _FaceGeo):
         return sorted(((g.lo[kv] - base) * up, (g.hi[kv] - base) * up))
 
-    bottoms = {}
-    for off in offs:
-        got = bottom_points(geo[0], ka, kb, off, pitch, cover, cover_margin, under)
-        if got:
-            bottoms[off] = got
+    def bottom(g):
+        return {off: got for off in offs if (got := bottom_points(g, ka, kb, off, pitch, cover, cover_margin, under))}
+    bottoms = bottom(geo[0])
+    if under:
+        most = max((b[2] for b in bottoms.values()), default=0)
+        for r in sorted({r for r in pad_rs if r > margin}, reverse=True):
+            full = {off: b for off, b in bottom(_FaceGeo(faces[0], r)).items() if b[2] >= most}
+            if full:
+                bottoms = full
+                break
     if not bottoms:
         return Plan(None, None, None, [("fail", f"底面 {faces[0].id} 上放不下 3 个落在孔距 {pitch:g} 网格上、离边 ≥ {margin:g} mm 的点")])
 

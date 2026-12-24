@@ -82,6 +82,7 @@ class ClampZone:
     z: float
     count: int
     margin_mm: float
+    within: tuple[tuple[float, float], ...] = ()        # 给了：压紧点还要落在这个凸多边形里、离边不小于余量（底面支承围成的范围，ADR-0260 S13）
 
 
 @dataclass(frozen=True)
@@ -1273,7 +1274,7 @@ class _Search:
     def _in_zone(self, q, poly_w, margin) -> bool:
         return _inside_poly(q, poly_w) and _edge_dist(q, poly_w) >= margin - 1e-9
 
-    def columns_for_clamp(self, zone: ClampZone, poly_w, z_w):
+    def columns_for_clamp(self, zone: ClampZone, poly_w, z_w, within_w=()):
         """转角缸的臂长是设计变量：每个位置取落进压紧区域（离边不小于余量）的最短臂长（按 ARM_STEP 取样）"""
         out = []
         pl = self.plate
@@ -1351,7 +1352,8 @@ class _Search:
                 else:
                     hx, hy = pl.hole(*cell)
                     rs_ = fit_memo[mk] = next(((r, so) for so in offs for r in arms
-                                               if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)), None)
+                                               if self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), poly_w, zone.margin_mm)
+                                               and (not within_w or self._in_zone((hx + hx0 + r * ux + so * vx, hy + hy0 + r * uy + so * vy), within_w, zone.margin_mm))), None)
                 if rs_ is None:
                     continue
                 r, so = rs_
@@ -1501,8 +1503,8 @@ def _search_pose(s: _Search, prob: Problem, rot: int, t, notes: list[str], early
                 return None, stuck, len(slots)
         slots.append((p.name, cands, 1))
     for z in prob.zones:
-        poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2]) if not _conflict(c, [], part_boxes, prob.stock, free, keep)
+        poly, win = ([_pose_point((x, y, 0.0), rot, t)[:2] for x, y in q] for q in (z.polygon, z.within))
+        cands = [c for c in s.columns_for_clamp(z, poly, z.z + t[2], win) if not _conflict(c, [], part_boxes, prob.stock, free, keep)
                  and not any(_overlap(x, bb) for p_ in c.parts for x in p_.solid() for bb in block)]
         if len(cands) < z.count:
             stuck[z.name] = ((f"压紧点落不到区域里（够到的 {len(cands)} 个，要 {z.count} 个；进了刀具扫掠区的不算）" if keep
@@ -2023,8 +2025,8 @@ def _zone_poses(s: _Search, prob: Problem, rot: int, z0: float, t0) -> list[tupl
         t = (round(t0[0] + dx, 6), round(t0[1] + dy, 6), z0)
         ok = True
         for z in prob.zones:
-            poly = [_pose_point((x, y, 0.0), rot, t)[:2] for x, y in z.polygon]
-            cols = [c for c in s.columns_for_clamp(z, poly, z.z + z0) if not hits_part(c, t)]
+            poly, win = ([_pose_point((x, y, 0.0), rot, t)[:2] for x, y in q] for q in (z.polygon, z.within))
+            cols = [c for c in s.columns_for_clamp(z, poly, z.z + z0, win) if not hits_part(c, t)]
             if not _greedy_fit(cols, z.count):
                 ok = False
                 break

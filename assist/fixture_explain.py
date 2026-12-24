@@ -36,6 +36,7 @@ ALLOWED_DIGITS = re.compile(r"3-2-1|FTC-\d+|CTC-\d+|M\d+|F\d+|L\d(\.\d)?|S\d|ADR
 UNGROUNDED = re.compile(r"GB/?T?\s?\d|ISO\s?\d|DIN\s?\d|保证|一定能|绝对|肯定安全|完全不会|万无一失")
 HOLD_SAID = re.compile(r"夹得住|夹不住|通过|不通过|过关|不够")
 SIDE_PUSH = re.compile(r"侧压|侧推|侧面[^，。；]{0,8}(推|压|夹)|推向[^，。；]{0,4}(挡块|基准)")
+STEEL45_YIELD_MPA = 355.0      # 45 钢正火屈服强度常用值，只用来说压强高不高，不参与校核
 PLATE_ID = re.compile(r"01126-|\.dbp-")                 # 底板：目录孔系底板、按零件开孔的底板
 NAME = {"wqls_l": "缝纫机机壳下件", "nist_ftc_09": "NIST FTC-09", "nist_ctc_03": "NIST CTC-03", "nist_ftc_06": "NIST FTC-06",
         "nist_ftc_11": "NIST FTC-11", "wq_lowershaft": "缝纫机下轴", "wq_takeuplever": "缝纫机挑线杆"}
@@ -87,7 +88,10 @@ def facts(case: Mapping) -> dict[str, dict]:
     if bd := case.get("bend"):                           # 支承钉受力、零件弯曲（ADR-0260 S12）
         f["pad_kn"] = (round(max(bd["pads_n"]) / 1000), "压板下面最重的一个支承钉大约要扛多少千牛；目录没给允许载荷，扛不扛得住判不了，“校核结论”那段必须说出来")
         if any(bd.get("pads_mpa") or []):
-            f["pad_mpa"] = (max(m for m in bd["pads_mpa"] if m), "支承钉压在零件上的平均压强最高约多少兆帕（工作面有一部分悬在零件边外），和 45 钢的屈服强度（约三百多兆帕）差不多甚至更高，会压出印子")
+            top = max(m for m in bd["pads_mpa"] if m)
+            f["pad_mpa"] = (top, "支承钉压在零件上的平均压强最高约多少兆帕，" + (
+                "和 45 钢的屈服强度（约 355 兆帕）差不多甚至更高，会压出印子" if top >= 0.8 * STEEL45_YIELD_MPA else
+                f"约是 45 钢屈服强度（约 355 兆帕）的 {top / STEEL45_YIELD_MPA * 100:.0f}%，不要说会压出印子；零件材料没给，换成软的材料要重看"))
         f["bend_mm"] = (round(bd["deflection_mm"], 2), "估算：压板按最大力压时，两个支承之间的零件往下弯多少毫米；只是估算，“校核结论”那段必须说出来")
         if bd.get("torque_ratio"):
             f["torque_pct"] = (round(bd["torque_ratio"] * 100), "拧紧力矩可以降到原来的百分之几仍够要求的倍数，弯曲也跟着变小")
