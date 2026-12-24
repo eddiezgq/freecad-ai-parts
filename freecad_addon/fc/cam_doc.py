@@ -677,7 +677,8 @@ def chamfer_faces(shape) -> list[dict]:
 def floor_kind(shape, name: str) -> dict:
     """型腔底按四周的壁分类（书第 30 章表 30.3.2 的简化：只看底面包围盒四条边的中点外侧有没有壁）→ {"kind", "width"}：
     - "slot" 通槽：长方形底面，沿窄边方向两侧是壁、两端都开口；"blind_slot" 盲槽：一端开口；
-    - "pocket"：其余（四周是壁的封闭型腔、台阶、十字槽等）。width 是底面窄边长。"""
+    - 两条长边都敞开、两头是壁（轴上铣出的平面、短而宽的通槽）：也是 "slot"，width 是两头壁的间距（底面长边，ADR-0307）；
+    - "pocket"：其余（四周是壁的封闭型腔、台阶、十字槽等）。其余的 width 是底面窄边长。"""
     import FreeCAD
 
     f = shape.getElement(name)
@@ -695,6 +696,8 @@ def floor_kind(shape, name: str) -> dict:
     kind = "pocket"
     if rect and abs(bb.XLength - bb.YLength) > 1e-6 and w[sides[0]] and w[sides[1]] and not (w[tips[0]] and w[tips[1]]):
         kind = "slot" if not (w[tips[0]] or w[tips[1]]) else "blind_slot"
+    elif rect and abs(bb.XLength - bb.YLength) > 1e-6 and w[tips[0]] and w[tips[1]] and not (w[sides[0]] or w[sides[1]]):
+        kind, width = "slot", max(bb.XLength, bb.YLength)      # 刀从敞开的长边进出（ADR-0277），只受两头的壁限制
     return {"kind": kind, "width": round(width, 4)}
 
 
