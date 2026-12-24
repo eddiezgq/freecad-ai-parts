@@ -231,7 +231,8 @@ def _leads_clear(shape, pts: list[tuple], clear_r: float, z_lo: float, z_hi: flo
 
 def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     """spec：type = chain，edges（点选的边名）、tool、feed_mm_min、plunge_mm_min、step_down_mm、chain_side、allow_side、allow_floor、
-    chain_lead（切入切出圆弧，缺省开）、chain_lead_r（半径，0 = 刀具半径；ADR-0301）"""
+    chain_lead（切入切出圆弧，缺省开）、chain_lead_r（半径，0 = 刀具半径；ADR-0301）、
+    chain_ramp（斜线下刀，缺省关）、chain_ramp_deg（最大斜下角，度；ADR-0302）"""
     from analysis.cam import paths as P
 
     t = spec["tool"]
@@ -241,8 +242,11 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     fl = float(spec.get("allow_floor") or 0.0)
     notes = []
     r0 = float(spec.get("chain_lead_r") or 0.0) or float(t["diameter_mm"]) / 2
+    rd = float(spec.get("chain_ramp_deg") or 2.0) if spec.get("chain_ramp") else 0.0
     for i, c in enumerate(cs, 1):
         c["z"] += fl
+        if rd:
+            c["ramp_deg"] = rd
         if side == "on" or not spec.get("chain_lead", True):
             continue
         if c["closed"]:                           # 封闭链：起点挪到最长一段的中点（直边上切入，不在拐角）
