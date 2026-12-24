@@ -9,26 +9,26 @@
  "parts": [
   {
    "part": "nist_ctc_01",
-   "class": "block",
-   "preferred": "3-2-1",
-   "code": "block-PTCH-3-3",
+   "class": "plate",
+   "preferred": "plane+2holes",
+   "code": "plate-PTCH-3-3",
    "eyeball_class": "plate",
    "labels": 198,
    "nearest": [
     [
-     "nist_ftc_06",
+     "nist_ftc_09",
      0,
-     0.3698
+     0.3211
     ],
     [
-     "nist_ftc_10",
+     "nist_ftc_08",
      0,
-     0.2203
+     0.2802
     ],
     [
-     "nist_ctc_03",
-     2,
-     0.438
+     "nist_ctc_04",
+     0,
+     0.2177
     ]
    ]
   },
@@ -101,9 +101,9 @@
      0.2826
     ],
     [
-     "nist_ctc_02",
-     2,
-     0.4894
+     "nist_ctc_01",
+     0,
+     0.2177
     ]
    ]
   },
@@ -141,11 +141,6 @@
    "labels": 217,
    "nearest": [
     [
-     "nist_ctc_01",
-     0,
-     0.3698
-    ],
-    [
      "nist_ftc_10",
      0,
      0.3248
@@ -154,6 +149,11 @@
      "wqls_l",
      2,
      0.4054
+    ],
+    [
+     "nist_ctc_01",
+     2,
+     0.3698
     ]
    ]
   },
@@ -201,9 +201,9 @@
      0.3522
     ],
     [
-     "nist_ftc_07",
-     2,
-     0.3823
+     "nist_ctc_01",
+     0,
+     0.2802
     ]
    ]
   },
@@ -221,14 +221,14 @@
      0.3892
     ],
     [
+     "nist_ctc_01",
+     0,
+     0.3211
+    ],
+    [
      "nist_ctc_04",
      0,
      0.2826
-    ],
-    [
-     "nist_ctc_05",
-     2,
-     0.3558
     ]
    ]
   },
@@ -246,14 +246,14 @@
      0.3248
     ],
     [
-     "nist_ctc_01",
-     0,
-     0.2203
-    ],
-    [
      "nist_ftc_07",
      2,
      0.4367
+    ],
+    [
+     "nist_ftc_08",
+     2,
+     0.3791
     ]
    ]
   },
@@ -513,7 +513,6 @@
    "class": "block",
    "mode": "3-2-1",
    "members": [
-    "nist_ctc_01",
     "nist_ftc_06",
     "nist_ftc_10"
    ]
@@ -557,6 +556,7 @@
    "class": "plate",
    "mode": "plane+2holes",
    "members": [
+    "nist_ctc_01",
     "nist_ctc_04",
     "nist_ftc_08",
     "nist_ftc_09"
@@ -579,15 +579,6 @@
   }
  ],
  "families": [
-  {
-   "class": "block",
-   "mode": "3-2-1",
-   "members": [
-    "nist_ctc_01"
-   ],
-   "min_link": null,
-   "min_pair": null
-  },
   {
    "class": "block",
    "mode": "3-2-1",
@@ -701,6 +692,15 @@
    "mode": "short-cylinder+face",
    "members": [
     "wq_takeuplink"
+   ],
+   "min_link": null,
+   "min_pair": null
+  },
+  {
+   "class": "plate",
+   "mode": "plane+2holes",
+   "members": [
+    "nist_ctc_01"
    ],
    "min_link": null,
    "min_pair": null

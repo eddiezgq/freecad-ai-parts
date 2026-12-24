@@ -25,15 +25,15 @@
  },
  {
   "part": "nist_ctc_01",
-  "class": "块",
-  "family": "block-PTCH-3-3",
-  "preferred": "3-2-1",
-  "mode": "3-2-1",
+  "class": "板",
+  "family": "plate-PTCH-3-3",
+  "preferred": "plane+2holes",
+  "mode": "plane+2holes",
   "scheme": "",
-  "fit": "判不了",
-  "hold": "判不了",
-  "seconds": 1206.205,
-  "stuck": "夹具没拼出来，装不装得上判不了"
+  "fit": "通过",
+  "hold": "不通过",
+  "seconds": 30.461,
+  "stuck": "F3：夹不住：工况“示意粗铣 F67 位置 4 300°+−”载荷只能承受到 -6.92e-09 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "nist_ctc_02",
