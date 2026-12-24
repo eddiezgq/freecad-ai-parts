@@ -8747,5 +8747,17 @@
 "沿这些边接成的链铣：{}": "Mill along the chain built from these edges: {}",
 "自动（走没有墙的一边）": "Automatic (the side without a wall)",
 "选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣": "Picking one edge chains the connected horizontal edges automatically (stops at branches); cuts from the stock top down to the chain height, climb milling",
-"里边（封闭的链）": "Inside (closed chain)"
+"里边（封闭的链）": "Inside (closed chain)",
+"{}：切入切出圆弧半径不能是负的": "{}: the lead-in/out arc radius cannot be negative",
+"按链铣轮廓：切入切出圆弧半径 mm（0 = 刀具半径；ADR-0301）": "Chain contour: lead-in/out arc radius in mm (0 = tool radius; ADR-0301)",
+"按链铣轮廓：切入切出圆弧（碰零件自动缩小半径、还碰就直插；ADR-0301）": "Chain contour: lead-in/out arcs (radius shrinks automatically if it would hit the part, else plunge straight; ADR-0301)",
+"刀具半径": "Tool radius",
+"切入切出圆弧（碰零件自动缩小，还碰就直插）": "Lead-in/out arcs (shrink if they hit the part, else plunge straight)",
+"圆弧半径": "Arc radius",
+"按链铣轮廓：斜线下刀（封闭链沿轮廓螺旋、开放链来回之字；ADR-0302）": "Chain contour: ramp entry (closed chains spiral along the contour, open chains zigzag; ADR-0302)",
+"按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）": "Chain contour: maximum ramp angle ° (0–30; ADR-0302)",
+"{}：斜线下刀角要在 0–30° 之间": "{}: ramp angle must be between 0 and 30°",
+"斜线下刀（封闭链沿轮廓螺旋、开放链来回之字）": "Ramp entry (closed chains spiral along the contour, open chains zigzag)",
+"最大斜下角": "Max ramp angle",
+"按链铣轮廓：斜线下刀角要在 0–30° 之间": "Chain contour: ramp angle must be between 0 and 30°"
 }

@@ -196,8 +196,43 @@ def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: fl
     return out
 
 
+def _start_mid_longest(pts: list[tuple]) -> list[tuple]:
+    """封闭路径的起点挪到最长一段的中点（路径方向不变；首尾是否重复都行，返回的不重复首点）"""
+    p = [tuple(q) for q in pts]
+    if len(p) > 1 and math.dist(p[0], p[-1]) < 1e-9:
+        p = p[:-1]
+    if len(p) < 3:
+        return p
+    i = max(range(len(p)), key=lambda k: math.dist(p[k], p[(k + 1) % len(p)]))
+    a, b = p[i], p[(i + 1) % len(p)]
+    m = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+    return [m] + p[i + 1:] + p[:i + 1]
+
+
+def _leads_clear(shape, pts: list[tuple], clear_r: float, z_lo: float, z_hi: float) -> bool:
+    """切入切出圆弧上的刀心点不碰零件（ADR-0301 第 4 条）：在 z_lo..z_hi（模型坐标）之间最多 4 个高度取零件截面，
+    刀心点在零件里面、或到截面轮廓的距离 < clear_r − 0.01 就算碰"""
+    import FreeCAD as App
+    import Part
+
+    if not pts:
+        return True
+    n = 1 if z_hi - z_lo < 1e-6 else 4
+    for h in [z_lo + (z_hi - z_lo) * i / max(n - 1, 1) for i in range(n)]:
+        ws = shape.slice(App.Vector(0, 0, 1), h)
+        for x, y in pts:
+            v = App.Vector(x, y, h)
+            if shape.isInside(v, 1e-7, True):
+                return False
+            if ws and min(w.distToShape(Part.Vertex(v))[0] for w in ws) < clear_r - 0.01:
+                return False
+    return True
+
+
 def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
-    """spec：type = chain，edges（点选的边名）、tool、feed_mm_min、plunge_mm_min、step_down_mm、chain_side、allow_side、allow_floor"""
+    """spec：type = chain，edges（点选的边名）、tool、feed_mm_min、plunge_mm_min、step_down_mm、chain_side、allow_side、allow_floor、
+    chain_lead（切入切出圆弧，缺省开）、chain_lead_r（半径，0 = 刀具半径；ADR-0301）、
+    chain_ramp（斜线下刀，缺省关）、chain_ramp_deg（最大斜下角，度；ADR-0302）"""
     from analysis.cam import paths as P
 
     t = spec["tool"]
@@ -205,9 +240,28 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     r_off = 0.0 if side == "on" else float(t["diameter_mm"]) / 2 + float(spec.get("allow_side") or 0.0)
     cs = curves(shape, list(spec.get("edges") or []), side, r_off, top)
     fl = float(spec.get("allow_floor") or 0.0)
-    for c in cs:
+    notes = []
+    r0 = float(spec.get("chain_lead_r") or 0.0) or float(t["diameter_mm"]) / 2
+    rd = float(spec.get("chain_ramp_deg") or 2.0) if spec.get("chain_ramp") else 0.0
+    for i, c in enumerate(cs, 1):
         c["z"] += fl
+        if rd:
+            c["ramp_deg"] = rd
+        if side == "on" or not spec.get("chain_lead", True):
+            continue
+        if c["closed"]:                           # 封闭链：起点挪到最长一段的中点（直边上切入，不在拐角）
+            c["pts"] = _start_mid_longest(c["pts"])
+        z_lo, z_hi = c["z"] + top + PROBE, shape.BoundBox.ZMax - PROBE
+        for r in (r0, r0 / 2, r0 / 4):            # 碰零件就减半，还碰就直插（ADR-0301 第 4 条）
+            lin, lout = P.chain_leads(c["pts"] + ([c["pts"][0]] if c["closed"] else []), r)
+            if _leads_clear(shape, lin + lout, r_off, z_lo, max(z_lo, z_hi)):
+                c["lead_r"] = r
+                break
+        else:
+            notes.append(f"第 {i} 条链切入切出圆弧会碰零件，改成直插")
     note = "按链铣轮廓：{} 条链，刀在{}".format(len(cs), {"auto": "空的一边", "left": "左边", "right": "右边", "outside": "外边",
                                                     "inside": "里边", "on": "链上"}[side])
+    if notes:
+        note += "；" + "；".join(notes)
     return P.chain_contour(cs, float(stock_top), float(spec.get("step_down_mm") or 5.0), spec["feed_mm_min"],
                            spec.get("plunge_mm_min", spec["feed_mm_min"]), note=note)

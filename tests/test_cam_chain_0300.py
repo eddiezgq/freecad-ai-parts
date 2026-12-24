@@ -144,8 +144,13 @@ def test_fc_chain_op_calculate():
         assert max(x["z"] for x in f) < 0
         L = [(40, 40), (40, 25), (60, 25)]
         deep = [x for x in f if abs(x["z"] + 8) < 1e-6]
-        assert deep and all(min(_seg_dist((x["x"], x["y"]), L[0], L[1]), _seg_dist((x["x"], x["y"]), L[1], L[2])) == pytest.approx(r, abs=0.01)
-                            for x in deep)
+        # 切入切出圆弧缺省开（ADR-0301）：最深一层头 18 个（下刀点 + 切入圆弧）、尾 18 个（切出圆弧）是圆弧，都在空的一边、离链 ≥ r；
+        # 中间每个刀位到链的距离 = 刀具半径
+        assert len(deep) > 36 and all(min(_seg_dist((x["x"], x["y"]), L[0], L[1]), _seg_dist((x["x"], x["y"]), L[1], L[2])) == pytest.approx(r, abs=0.01)
+                                      for x in deep[18:-18])
+        for x in deep[:18] + deep[-18:]:
+            assert x["x"] > 40 and x["y"] > 25
+            assert min(_seg_dist((x["x"], x["y"]), L[0], L[1]), _seg_dist((x["x"], x["y"]), L[1], L[2])) >= r - 0.01
         res = CO.calculate(job)
         cks = [c for p in res["data"]["programs"] for c in p["checks"]]
         assert not [c for c in cks if c["level"] == "error"], [c["text"] for c in cks if c["level"] == "error"]

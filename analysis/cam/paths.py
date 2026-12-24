@@ -1626,10 +1626,91 @@ def engrave(polys, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
     return mv
 
 
+def _unit2(a, b):
+    d = math.dist(a, b)
+    return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
+
+
+def chain_leads(pts, r, seg_deg=5.0):
+    """按链铣轮廓的切入、切出圆弧（ADR-0301）：pts 是刀心路径（顺铣，空的一边在走刀方向左边）。
+    → (切入点表：从 S 到 P 前一点（不含 P）, 切出点表：E 之后到 Q（不含 E）)；四分之一圆弧、半径 r、在左边与路径相切，
+    按 seg_deg 一段离散。r ≤ 0 或路径退化 → ([], [])"""
+    pts = [tuple(p[:2]) for p in pts]
+    if r <= 0 or len(pts) < 2:
+        return [], []
+    P = pts[0]
+    q0 = next((q for q in pts[1:] if math.dist(q, P) > 1e-9), None)
+    E = pts[-1]
+    q1 = next((q for q in reversed(pts[:-1]) if math.dist(q, E) > 1e-9), None)
+    if q0 is None or q1 is None:
+        return [], []
+    t0, t1 = _unit2(P, q0), _unit2(q1, E)
+    n0, n1 = (-t0[1], t0[0]), (-t1[1], t1[0])
+    k = max(2, math.ceil(90 / seg_deg))
+    c0 = (P[0] + r * n0[0], P[1] + r * n0[1])
+    c1 = (E[0] + r * n1[0], E[1] + r * n1[1])
+    lin, lout = [], []
+    for q in range(k):                              # 切入：圆心 c0，从 −t0 方向（S）转到 −n0 方向（P）
+        a = (math.pi / 2) * q / k
+        lin.append((c0[0] - r * (t0[0] * math.cos(a) + n0[0] * math.sin(a)), c0[1] - r * (t0[1] * math.cos(a) + n0[1] * math.sin(a))))
+    for q in range(1, k + 1):                       # 切出：圆心 c1，从 −n1 方向（E）转到 +t1 方向（Q）
+        a = (math.pi / 2) * q / k
+        lout.append((c1[0] + r * (-n1[0] * math.cos(a) + t1[0] * math.sin(a)), c1[1] + r * (-n1[1] * math.cos(a) + t1[1] * math.sin(a))))
+    return lin, lout
+
+
+def _ramp_spiral(pts, z_from, z_to, tan_a, f):
+    """封闭链沿轮廓螺旋斜下（ADR-0302）：pts 首尾相同；从 pts[0]、z_from 起，整圈数 m = ⌈Δz /(周长·tan)⌉，z 随长度线性降到 z_to，回到 pts[0]"""
+    seg = [math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+    per = sum(seg)
+    dz = z_from - z_to
+    if per <= 1e-9 or dz <= 1e-9:
+        return []
+    m = max(1, math.ceil(dz / (per * tan_a) - 1e-9))
+    tot, s, mv = m * per, 0.0, []
+    for _ in range(m):
+        for i in range(len(seg)):
+            s += seg[i]
+            mv.append({"t": "feed", "x": pts[i + 1][0], "y": pts[i + 1][1], "z": z_from - dz * s / tot, "f": f})
+    mv[-1]["z"] = z_to
+    return mv
+
+
+def _ramp_zigzag(pts, z_from, z_to, tan_a, f):
+    """开放链来回之字斜下（ADR-0302）：在链开头长 s 的一段来回 m 次，从 pts[0]、z_from 起，回到 pts[0] 正好到 z_to"""
+    dz = z_from - z_to
+    L = sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+    if L <= 1e-9 or dz <= 1e-9:
+        return []
+    s = min(L, dz / (2 * tan_a))
+    m = max(1, math.ceil(dz / (2 * s * tan_a) - 1e-9))
+    fwd, acc = [(0.0, pts[0])], 0.0                 # 开头长 s 的一段（末点插值）
+    for i in range(len(pts) - 1):
+        d = math.dist(pts[i], pts[i + 1])
+        if d <= 1e-12:
+            continue
+        if acc + d >= s - 1e-12:
+            u = (s - acc) / d
+            fwd.append((s, (pts[i][0] + u * (pts[i + 1][0] - pts[i][0]), pts[i][1] + u * (pts[i + 1][1] - pts[i][1]))))
+            break
+        acc += d
+        fwd.append((acc, pts[i + 1]))
+    back = [(s - a, q) for a, q in reversed(fwd[:-1])]
+    step, mv = dz / (2 * m), []
+    for j in range(m):
+        z0 = z_from - 2 * j * step
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step * a / s, "f": f} for a, q in fwd[1:]]
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step - step * a / s, "f": f} for a, q in back]
+    mv[-1]["z"] = z_to
+    return mv
+
+
 def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
     """按链铣轮廓（ADR-0300）：curves 每条 {"pts": [(x, y), …] 刀心路径（已是顺铣方向）, "closed": bool, "z": 切到 z}（程序坐标）。
     从 z_top（毛坯顶面）到 z 分 n = ⌈总深 / step_down⌉ 层等分（总深为 0 只走一层）；封闭链每层整圈、在起点直接下到下一层；
-    开放链每层从同一端起走，层间抬到 z_top + retract、快移回起点。链之间抬到 z_top + clear。"""
+    开放链每层从同一端起走，层间抬到 z_top + retract、快移回起点。链之间抬到 z_top + clear。
+    链带 "lead_r" > 0（ADR-0301）：每层在切入圆弧起点 S 下刀 → 圆弧切到起点 → 走链 → 圆弧切出 → 抬到 z_top + retract。
+    链带 "ramp_deg" > 0（ADR-0302）：封闭链从顶面沿轮廓螺旋一路斜下、最深处再平走一整圈；开放链每层在开头来回之字斜下。"""
     if step_down <= 0:
         raise CamError("按链铣轮廓：每层切深要大于 0")
     mv = [{"t": "comment", "text": note or "按链铣轮廓"}]
@@ -1644,6 +1725,48 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
         deep = z_top - float(c["z"])
         n = _layers(deep, step_down) if deep > 1e-9 else 1
         zs = [z_top - deep * k / n for k in range(1, n + 1)] if deep > 1e-9 else [float(c["z"])]
+        lin, lout = chain_leads(pts, float(c.get("lead_r") or 0.0))
+        rd = float(c.get("ramp_deg") or 0.0)
+        if rd and not 0 < rd <= 30:
+            raise CamError("按链铣轮廓：斜线下刀角要在 0–30° 之间")
+        if rd and deep > 1e-9:                      # 斜线下刀（ADR-0302）
+            ta = math.tan(math.radians(rd))
+            S = lin[0] if lin else pts[0]
+            mv += [{"t": "rapid", "x": S[0], "y": S[1], "z": z_top + clear}, {"t": "rapid", "x": S[0], "y": S[1], "z": hi}]
+            if closed:
+                mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z_top, "f": f_plunge})
+                mv += [{"t": "feed", "x": x, "y": y, "z": z_top, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                zp = z_top
+                for z in zs:
+                    mv += _ramp_spiral(pts, zp, z, ta, f)
+                    zp = z
+                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f} for x, y in pts[1:] + lout]
+                E = lout[-1] if lout else pts[-1]
+            else:
+                zp = z_top
+                for k, z in enumerate(zs):
+                    if k:
+                        mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
+                    mv.append({"t": "feed", "x": S[0], "y": S[1], "z": zp, "f": f_plunge})
+                    mv += [{"t": "feed", "x": x, "y": y, "z": zp, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                    mv += _ramp_zigzag(pts, zp, z, ta, f)
+                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:] + lout]
+                    E = lout[-1] if lout else pts[-1]
+                    mv.append({"t": "rapid", "x": E[0], "y": E[1], "z": hi})
+                    zp = z
+            mv.append({"t": "rapid", "x": E[0], "y": E[1], "z": z_top + clear})
+            continue
+        if lin:                                     # 切入切出圆弧（ADR-0301）：每层在 S 下刀、切出到 Q 抬刀
+            S, Q = lin[0], lout[-1]
+            mv += [{"t": "rapid", "x": S[0], "y": S[1], "z": z_top + clear}, {"t": "rapid", "x": S[0], "y": S[1], "z": hi}]
+            for k, z in enumerate(zs):
+                if k:
+                    mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
+                mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f_plunge})
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in lin[1:] + pts + lout]
+                mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": hi})
+            mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": z_top + clear})
+            continue
         x0, y0 = pts[0]
         mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear}, {"t": "rapid", "x": x0, "y": y0, "z": hi}]
         for k, z in enumerate(zs):

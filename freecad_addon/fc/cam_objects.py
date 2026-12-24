@@ -360,6 +360,10 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ThreadHand", "攻丝 / 铣螺纹：旋向 right = 右旋，left = 左旋（模型上不画螺纹，要人定；ADR-0294）", "right")
         _add(obj, "App::PropertyString", "ChainSide", "按链铣轮廓：刀在链的哪一侧 auto = 自动（走没有墙的一边）/ left / right（沿第一条选的边的方向）/ "
              "outside / inside（封闭链）/ on（刀心在链上），ADR-0300", "auto")
+        _add(obj, "App::PropertyBool", "ChainLead", "按链铣轮廓：切入切出圆弧（碰零件自动缩小半径、还碰就直插；ADR-0301）", True)
+        _add(obj, "App::PropertyFloat", "ChainLeadR", "按链铣轮廓：切入切出圆弧半径 mm（0 = 刀具半径；ADR-0301）", 0.0)
+        _add(obj, "App::PropertyBool", "ChainRamp", "按链铣轮廓：斜线下刀（封闭链沿轮廓螺旋、开放链来回之字；ADR-0302）", False)
+        _add(obj, "App::PropertyFloat", "ChainRampDeg", "按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）", 2.0)
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
         _add(obj, "App::PropertyString", "BoundaryMode", "加工边界：none = 不加，box = 零件外形框，silhouette = 零件影子，curves = 选中的草图", "none")
@@ -925,6 +929,15 @@ def _mill_spec(job, op):
         if not faces:
             raise CamObjError(f"{op.Label}：没有点选边——先在视图里点选零件上的边")
         spec.update({"edges": faces, "chain_side": side, "title": op.Label})
+        lr = float(getattr(op, "ChainLeadR", 0.0) or 0.0)
+        if lr < 0:
+            raise CamObjError(f"{op.Label}：切入切出圆弧半径不能是负的")
+        spec.update({"chain_lead": bool(getattr(op, "ChainLead", True)), "chain_lead_r": lr})
+        if getattr(op, "ChainRamp", False):
+            rd = float(getattr(op, "ChainRampDeg", 2.0) or 0.0)
+            if not 0 < rd <= 30:
+                raise CamObjError(f"{op.Label}：斜线下刀角要在 0–30° 之间")
+            spec.update({"chain_ramp": True, "chain_ramp_deg": rd})
     if op.OpKind == "profile" and getattr(op, "WearComp", False):   # 磨损模式刀补（ADR-0225）
         spec["comp"] = "wear"
     if op.OpKind in ("surface", "waterline"):      # 曲面：行距 / 等高步距按目标残留高度（工序的 StepOver 存行距占刀径的比例）
