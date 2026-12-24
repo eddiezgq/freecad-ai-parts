@@ -14,11 +14,11 @@ on:
         type: choice
         options: [claude, deepseek]
       task:
-        description: "做哪件：candidates = 5 个测试零件出装夹候选（ADR-0164）；family = 语料 20 个零件留一归族选模板；explain = 七个案例写方案说明、逐句核对；supply = 补库清单的补件建议（ADR-0260 S6c）"
+        description: "做哪件：candidates = 5 个测试零件出装夹候选（ADR-0164）；family = 语料 20 个零件留一归族选模板；explain = 七个案例写方案说明、逐句核对；supply = 补库清单的补件建议（ADR-0260 S6c）；reuse = 讲旧方案怎么改成新方案（S15d）"
         required: true
         default: candidates
         type: choice
-        options: [candidates, family, explain, supply]
+        options: [candidates, family, explain, supply, reuse]
 
 permissions:
   contents: write
@@ -53,6 +53,8 @@ jobs:
             python -m assist.fixture_supply --record --provider "$PROVIDER" -o result.json 2> log.txt
           elif [ "$TASK" = explain ]; then
             python -m assist.fixture_explain --all --record --provider "$PROVIDER" -o result.json 2> log.txt
+          elif [ "$TASK" = reuse ]; then
+            python -m assist.fixture_reuse_explain --all --record --provider "$PROVIDER" -o result.json 2> log.txt
           else
             python -m assist.fixture_design --all --record --provider "$PROVIDER" -o result.json 2> log.txt
           fi
@@ -71,6 +73,7 @@ jobs:
           if [ "$TASK" = family ]; then dir=tests/recordings/fixture_family; fi
           if [ "$TASK" = explain ]; then dir=tests/recordings/fixture_explain; fi
           if [ "$TASK" = supply ]; then dir=tests/recordings/fixture_supply; fi
+          if [ "$TASK" = reuse ]; then dir=tests/recordings/fixture_reuse_explain; fi
           git checkout -b "$branch"
           mkdir -p "$dir/results"
           if [ -f result.json ]; then cp result.json "$dir/results/${PROVIDER}-${GITHUB_RUN_ID}.json"; fi
