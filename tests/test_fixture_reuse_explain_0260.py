@@ -23,7 +23,7 @@ def test_facts_exist_for_every_adapted_variant(data):
     assert len(rows) == 14
     for v in rows.values():
         fs = RX.facts(v, old[v["from"]])
-        assert fs["label"]["value"] == "示意通过" and fs["s_star"]["value"] >= fs.get("required", {"value": 3.93})["value"]
+        assert fs["label"]["value"] == "示意通过" and fs["s_star"]["value"] >= fs["required"]["value"]
         assert ("t1_stage" in fs) == (len(v["reuse"]["tries"]) > 1)
 
 
@@ -68,3 +68,10 @@ def test_one_redraft_then_given_up(data):
             return {"tool_input": put("保准 3 倍。", *GOOD[1:])}
     r = RX.explain(rows["nist_ftc_09-up"], Client())
     assert not r["accepted"] and r["sections"] is None and len(calls) == 2 and "被退回" in calls[1]
+
+
+def test_recorded_explanations_all_pass_the_check(data):
+    from ingest.llm_extract import RecordedClient
+
+    got = [RX.explain(v, RecordedClient(RX.RECORDINGS_DIR)) for v in data[0].values()]
+    assert [r["id"] for r in got if not r["accepted"]] == []

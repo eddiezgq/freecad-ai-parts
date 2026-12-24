@@ -60,7 +60,7 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
          "stage": (r["stage"], "哪一档成的"),
          "label": (last["label"], "改完以后夹得住的结论（示意结论）"),
          "s_star": (last["s"], "改完以后切削载荷还能放大到几倍才夹不住"),
-         "required": (old["result"].get("required"), "要求至少几倍（安全系数 K）"),
+         "required": ((old["result"].get("hold") or {}).get("required"), "要求至少几倍（安全系数 K）"),
          "clamps": (last["clamps"], "改完用几块压板"),
          "old_clamps": (sum(1 for c in old["scheme"]["contacts"] if c["role"] == "clamp"), "旧方案用几块压板"),
          "plate": ("没换" if p["plate_same"] else "换了", "底板换没换"),
