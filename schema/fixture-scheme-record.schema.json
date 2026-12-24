@@ -122,6 +122,7 @@
             "plane+2holes",
             "3-2-1",
             "hole+face",
+            "short-cylinder+face",
             "v-block"
           ],
           "description": "定位方式"
@@ -144,7 +145,7 @@
               "face": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号就是它）"
               }
             },
             "required": [
@@ -160,7 +161,7 @@
           "items": {
             "type": "integer",
             "minimum": 0,
-            "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+            "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号就是它）"
           }
         },
         "plate": {
@@ -196,10 +197,6 @@
           ],
           "additionalProperties": false
         },
-        "pads_inside": {
-          "type": "boolean",
-          "description": "支承钉工作面整个压在零件上（ADR-0260 S13）；否为靠边放。只有 3-2-1 用按零件开孔的底板时有"
-        },
         "contacts": {
           "type": "array",
           "description": "接触矩阵 C 的每一行",
@@ -226,7 +223,7 @@
               "face": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号是它加 1）"
+                "description": "面在零件几何 faces 里的序号（从 0 起；报告里写的 F 号就是它）"
               },
               "at": {
                 "type": "array",
@@ -291,6 +288,37 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "steps": {
+          "type": "object",
+          "description": "搜索最后停在哪一档：压板几块、压紧力下限、开没开辅助支承和侧推、支承放法。新零件从这一档起步，不从头一档档试；没写的是缺省",
+          "properties": {
+            "clamp_count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "strap_force_n": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "aux_under_clamps": {
+              "type": "boolean"
+            },
+            "side_push_too": {
+              "type": "boolean"
+            },
+            "pads_inside": {
+              "type": "boolean",
+              "description": "支承钉工作面整个压在零件上（ADR-0260 S13）；否为靠边放"
+            },
+            "prefer_open": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -437,7 +465,8 @@
             "properties": {
               "contacts": false,
               "plate": false,
-              "bom": false
+              "bom": false,
+              "steps": false
             }
           },
           "result": {
