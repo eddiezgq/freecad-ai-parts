@@ -237,6 +237,15 @@ def to_3d(face: Face, q) -> tuple[float, float, float]:
     return tuple(round(x, 6) + 0.0 for x in add(add(face.origin, scale(u, q[0])), scale(v, q[1])))
 
 
+def _pad_radii(plates, comps, stock) -> list[float]:
+    """库里能拧进这些底板的支承钉有哪几种工作面半径（ADR-0260 S13）"""
+    ths = {FM._plate_thread(p)[1] for p in plates}
+    ds = [FM._num_param(c, "contact_diameter_mm") for cid, c in comps.items()
+          if stock.get(cid, 0) > 0 and (c["params"].get("element_kind") or {}).get("value") == "rest_pad"
+          and any((p.get("spec", {}).get("thread") or {}).get("value") in ths for p in c.get("ports", []) if p.get("id") == "mount")]
+    return sorted({d / 2.0 for d in ds if d})
+
+
 def _press_faces(geom: Geometry, idx, n1) -> list[Face]:
     """夹紧部位里和第一基准面相对（法向相反）的平面：压板从上往下压的面，取支承点时要盖住它（ADR-0260 S5 第七步）"""
     out = []
@@ -622,7 +631,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         ka, kb = [k for k in range(3) if k != kv]
         cov = [[(q[ka], q[kb]) for q in f.outline] for f in _press_faces(geom, clamp_idx, n1)]
         pl_ = DF.plan(datum_faces, margin, pitch, rs, cov, job.clamp_margin_mm or 0.0,
-                      under=all(FM.is_drilled(p) for p in plates))   # 孔能自由开：支承放到压板下面（ADR-0260 S12）
+                      under=all(FM.is_drilled(p) for p in plates), pad_rs=_pad_radii(plates, comps, stock))   # 孔能自由开：支承放到压板下面、整个工作面压住（ADR-0260 S12、S13）
         dfm.findings += [Finding(stt, msg) for stt, msg in pl_.findings]
         if pl_.points is None or pl_.reach is None:
             return _report(res, settings)
@@ -831,6 +840,10 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
             fixed = replace(prob, heights=(loc.pose[3],))
             big = max(zones, key=lambda z: _poly_area_xy(z.polygon))
             tries = [zones] + ([[replace(big, count=sum(z.count for z in zones))]] if len(zones) > 1 else [])
+            if FM.is_drilled(next(p for p in plates if p["id"] == loc.plate)):   # 压紧点先限在底面支承围成的范围里，拼不出再放开（ADR-0260 S13）
+                sup = tuple((p.point[0], p.point[1]) for p in lps if p.normal[2] > 0.9)
+                if len(sup) == 3:
+                    tries = [[replace(z, within=sup) for z in zs] for zs in tries] + tries
             last: dict = {}
             for k, zs in enumerate(tries):
                 sub_res, sub_st = replace(res, designed=[]), CheckResult(st.check)
@@ -844,7 +857,9 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     p2 = replace(p2, top_points=top_points(tfaces))
                 a2 = A.search(one_plate, p2) if p2 is not None else None
                 if a2 is not None and a2.status == "ok":
-                    if k:
+                    if tries[0][0].within and not zs[0].within:
+                        sub_st.findings.append(Finding(WARN, "压紧点限在底面支承围成的范围里拼不上，放开了这个限制（ADR-0260 S13）"))
+                    if len(zs) < len(zones):
                         sub_st.findings.append(Finding(WARN, f"压紧点按面积分到 {'、'.join(z.name for z in zones)} 拼不上（"
                                                              + "；".join(f"{n}：{v}" for n, v in last.items())[:300]
                                                              + f"），改成 {sum(z.count for z in zones)} 个点全压在面积最大的 {big.name} 上"))
