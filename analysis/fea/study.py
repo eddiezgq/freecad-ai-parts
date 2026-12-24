@@ -74,6 +74,7 @@ def validate(study: dict) -> None:
     kinds = {s["type"] for s in study["steps"]}
     _not_yet_f5(study)
     _validate_f11(study)
+    _validate_f14(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -376,7 +377,7 @@ def _inner(study: dict, mats: dict) -> dict:
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
     inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm"),
-                                                                                       **{k: m[k] for k in ("element", "hex_type") if k in m}},
+                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if study.get("reference_temperature_c") is not None:     # 无应力温度（细则-F11 决定 4）
@@ -442,6 +443,7 @@ def _solve_levels(lvs: list, est: dict, ccx: str, levels: int):
     def one(k, lv):
         solve.stage(f"网格收敛核查：第 {k + 2}/{levels} 层（在最大应力处加密）")
         st_k, surf_k, aux_k = solve.solve_bodies(lv["bodies"], lv, ccx)
+        aux_k.pop("error_parts", None)
         st_k["_aux"] = aux_k                       # 疲劳用最细一层的应力张量（细则-F11），出结果前取走
         return st_k, surf_k
 
@@ -521,10 +523,20 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             inner = lin
             pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
                         "直接给线弹性结果，没有做弹塑性计算")
-    solve.stage("静力：第 1 层网格" if conv else "静力")
-    stats, surface, aux0 = solve.solve_bodies(inner["bodies"], inner, ccx)
-    stats["_aux"] = aux0
-    runs = [stats]
+    inner = {**inner, "error_estimate": True}             # 线性静力顺带给误差分布（细则-F14 决定 4）；不合条件的求解器自己不算
+    adapt = (inner.get("mesh") or {}).get("adaptive")
+    ad_items, ad_notes = [], []
+    if adapt is not None:                                 # 按误差自动加密，代替三层网格收敛核查
+        from analysis.fea import adaptive
+
+        conv = False
+        runs, stats, surface, ad_items, ad_notes = adaptive.run(inner, ccx, adapt, tol)
+    else:
+        solve.stage("静力：第 1 层网格" if conv else "静力")
+        stats, surface, aux0 = solve.solve_bodies(inner["bodies"], inner, ccx)
+        aux0.pop("error_parts", None)
+        stats["_aux"] = aux0
+        runs = [stats]
     center = stats["vm_max_at"]
     if conv:
         h0 = stats["mesh_size_mm"]
@@ -566,7 +578,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                         nl["load_fraction_reached"]),
                                     "先看停下时的变形图：是垮塌或失稳就加大截面、加支承；变形正常的，减小载荷步长再算",
                                     load_fraction_reached=nl["load_fraction_reached"]))
-    notes = []
+    notes = list(ad_notes)
+    items += ad_items
     if conv:
         vals = [x["vm_at_track_mpa"] for x in runs]
         hs = [x["track_local_h_mm"] for x in runs]
@@ -619,6 +632,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             items.append(trust.item("最大应力的位置", trust.UNKNOWN,
                                     f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
                                     "在那里另做核查", other_vm_mpa=top, other_at=at))
+    elif adapt is not None:
+        pass                                              # 核查项由 adaptive 给
     elif conv_declined:
         items.append(trust.item("网格收敛", trust.UNKNOWN, f"没有做网格收敛核查：{conv_declined}",
                                 "有时间时重算并让收敛核查算完"))
@@ -680,8 +695,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
           "checked_at": center if conv else None,
           "levels": [{"mesh_size_mm": x["mesh_size_mm"], "local_h_mm": h_, "elements": x["elements"],
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
-                     for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
-                                          hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
+                     for x, v_, h_ in zip(runs, vals if conv else [x["vm_max_mpa"] for x in runs],
+                                          hs if conv else [x["vm_max_local_h_mm"] for x in runs])]}
     if pl.get("seconds"):                                  # 算前估计与第 1 层实测（细则-F3 验收“估计”）
         stats["estimate"] = {"nodes": pl["nodes"], "solver": pl.get("solver"), "seconds": pl["seconds"], "mb": pl.get("mb"),
                              "probe_nodes": pl["probe"]["nodes"], "per_increment": bool(pl.get("nonlinear")),
@@ -1093,6 +1108,20 @@ def _validate_f11(study: dict) -> None:
                 raise StudyInvalid("应力线性化的轴向不能是零向量")
         if (study.get("mesh") or {}).get("element") == "hex":
             raise StudyInvalid("六面体网格这一版不做应力线性化：请先用四面体（不写 element）")
+
+
+def _validate_f14(study: dict) -> None:
+    """按误差自动加密的限制（细则-F14 决定 4）"""
+    if (study.get("mesh") or {}).get("adaptive") is None:
+        return
+    if any(s["type"] != "static" or s.get("large_deformation") for s in study["steps"]):
+        raise StudyInvalid("按误差自动加密只用于线性静力：请去掉其他分析步与大变形，或去掉自动加密")
+    if any(b.get("plasticity") or b.get("hyperelastic") or b.get("isochronous") for b in study["bodies"]):
+        raise StudyInvalid("按误差自动加密只用于线弹性材料：请去掉自动加密")
+    if any(b.get("kind") in ("shell", "beam") for b in study["bodies"]):
+        raise StudyInvalid("按误差自动加密只用于实体，不用于壳、梁")
+    if any(c["type"] in ("contact", "bolt", "bolt_preload") for c in study.get("connections") or []):
+        raise StudyInvalid("按误差自动加密不能带接触、螺栓：请去掉自动加密，用三层网格收敛核查")
 
 
 def _not_yet_f5(study: dict) -> None:

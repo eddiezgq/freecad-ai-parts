@@ -923,6 +923,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             if q.get("straightened_at"):                    # 细则-F5b 决定 3：位置与界面“网格与坏单元”面板同一张单
                 table(["只改直边的单元（形心，mm）"], [[L.vec("result", f"{qb}/straightened_at/{k}")]
                                                for k in range(min(5, len(q["straightened_at"])))])
+        if q.get("remeshed"):                               # 细则-F14 决定 5
+            p(f"第一次划的网格里有 {L.num('result', qb + '/remeshed/flat_elements')} 个压扁的单元（体积接近 0），已自动重划，这次用的网格里没有。")
         if q.get("coarse_face"):
             p(f"面 {L.num('result', qb + '/coarse_face/face')} 按曲率加密会让网格超限，没有细分：那里的应力只作参考。")
         if q.get("bad_elements"):
