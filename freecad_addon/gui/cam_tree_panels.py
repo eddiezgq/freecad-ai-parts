@@ -1552,8 +1552,14 @@ class OpPanel:
             self.th_peck.setSuffix(" mm")
             self.th_peck.setValue(float(getattr(op, "TapPeck", 0.0) or 0.0))
             f.addRow(T("啄式每次攻进"), self.th_peck)
+            self.th_brk = QtWidgets.QDoubleSpinBox()          # 断屑式（ADR-0306）
+            self.th_brk.setRange(0.0, 50.0)
+            self.th_brk.setDecimals(2)
+            self.th_brk.setSuffix(" mm")
+            self.th_brk.setValue(float(getattr(op, "TapPeckRetract", 0.0) or 0.0))
+            f.addRow(T("断屑退刀"), self.th_brk)
             note2 = QtWidgets.QLabel(T("0 = 一次攻到底；大于 0 时每攻进这么深反转退回 R 平面排屑（FANUC G84 Q、西门子 G331 / G332 逐刀、海德汉 209），"
-                                       "其他数控系统不出"))
+                                       "其他数控系统不出；断屑退刀大于 0 时每刀只反转退这么多、最后一刀退回 R（FANUC 要设参数 5200#5 PCP = 0、5213，哈斯不出）"))
             note2.setWordWrap(True)
             f.addRow(note2)
         self.tabs.addTab(w, T("螺纹"))
@@ -1562,6 +1568,7 @@ class OpPanel:
         out = {"ThreadHand": self.th_hand.currentData() or "right"}
         if self.th_peck is not None:
             out["TapPeck"] = self.th_peck.value()
+            out["TapPeckRetract"] = self.th_brk.value()
         return out
 
     def back_settings(self) -> dict:
@@ -1916,7 +1923,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind in ("tap", "thread_mill", "thread_ext"):
             a = self.thread_settings()
-            if not hasattr(op, "TapPeck"):                # 旧文档：补上新属性（ADR-0294、0295）
+            if not hasattr(op, "TapPeckRetract"):         # 旧文档：补上新属性（ADR-0294、0295、0306）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

@@ -14,6 +14,7 @@ FreeCAD 1.0 在没有界面时，作业里有多把刀会在新建工序时报�
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import math
 from pathlib import Path
@@ -365,7 +366,8 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
         return P.mill_csink(spec["holes"], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                             tip_d=float(t.get("tip_diameter_mm", 0.0)))
     if k == "tap":
-        return P.mill_tap(spec["holes"], float(t["pitch_mm"]), hand=spec.get("hand", "R"), peck=float(spec.get("peck_mm", 0.0)))
+        return P.mill_tap(spec["holes"], float(t["pitch_mm"]), hand=spec.get("hand", "R"), peck=float(spec.get("peck_mm", 0.0)),
+                         peck_retract=float(spec.get("peck_retract_mm", 0.0)))
     if k == "spot":                              # 点钻、铰孔、精镗孔（ADR-0288）
         return P.mill_spot([tuple(h[:3]) for h in spec["holes"]], spec["d"], float(t["tip_angle_deg"]), spec["feed_mm_min"],
                            tip_d=float(t.get("tip_diameter_mm", 0.0)))
@@ -729,6 +731,30 @@ def check_stock_model(stock_shape, part_shape) -> None:
         raise CamFcError(f"毛坯模型没有盖住零件（零件有 {out:.1f} mm³ 在毛坯外面）")
 
 
+@contextlib.contextmanager
+def _exact_extension_side():
+    """FreeCAD 型腔扩展判断“往哪边扩”用点到零件的距离：边外 0.01 mm 处的点离零件 < 0.005 mm 就当在零件里，两边都“在里面”时不扩、也不报错。
+    边外是陡着落下去的圆柱面时正好碰上（Ø10 轴上深 0.5 的平面：边外 0.01 mm 处离圆柱面只有 0.0044 mm），平面铣不出刀路。
+    FreeCAD 判不出来时用 1e-6 再判一次；判得出来的不变（ADR-0309）"""
+    from Path.Op import FeatureExtension as FE
+
+    old = FE.Extension._getDirectedNormal
+
+    def directed(self, p0, normal):
+        n = old(self, p0, normal)
+        if n is None:
+            shape = self.obj.Shape
+            n = next((v for v in (normal, normal.negative()) if not shape.isInside(p0 + v * 0.01, 1e-6, True)), None)
+        return n
+
+    FE.Extension._getDirectedNormal = directed
+    try:
+        yield
+    finally:
+        FE.Extension._getDirectedNormal = old
+
+
+@_exact_extension_side()
 def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: dict | None = None,
               stock_side=0.0, stock_bottom: float = 0.0, stock_shape=None):
     """ops：[{"type": "face" | "pocket" | "profile" | "drill", "tool": cam-tool/1 刀具, "number": 刀号, "rpm", "feed_mm_min",
@@ -952,7 +978,7 @@ def _arc(p0, p1, c, cw, f):
     h = abs(sweep) / n
     rr = r * 2.0 / (1.0 + math.cos(h / 2))
     # 平面圆弧在折线上标出真圆弧（ADR-0180）：后处理打开圆弧时按它写 G02 / G03；别的模块不认这个字段，照旧按折线用
-    tag = {"arc": {"cx": float(c[0]), "cy": float(c[1]), "cw": bool(cw)}} if abs(p1[2] - p0[2]) <= 1e-9 else {}
+    tag = {"arc": {"cx": float(c[0]), "cy": float(c[1]), "cw": bool(cw), **({} if abs(p1[2] - p0[2]) <= 1e-9 else {"helix": 1})}}   # 带 Z：螺旋（ADR-0307）
     out = []
     for i in range(1, n + 1):
         a = a0 + sweep * (i - 0.5) / n

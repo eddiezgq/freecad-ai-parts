@@ -166,7 +166,7 @@ def _face_grooves(shape, z1):
 
 
 def _section_segments(shape):
-    """XZ 半平面（x ≥ 0）上的截面边界 → 线段 [(x, z, x, z), …]。一条边一条边地离散（ADR-0307）：直线只取两端，
+    """XZ 半平面（x ≥ 0）上的截面边界 → 线段 [(x, z, x, z), …]。一条边一条边地离散（ADR-0309）：直线只取两端，
     曲线按弦高 0.002 mm——截面的顶点一个不丢，台阶面、倒角的位置和模型一致。"""
     import FreeCAD
 
@@ -190,7 +190,7 @@ def _section_segments(shape):
 
 def _strips(segs, z0, z1, pick):
     """截面边界的顶点把 z0 ~ z1 分成若干条带，条带里边界都是直线、互不相交：每条带取 pick(从小到大的交点) 那一条
-    → [(za, xa, zb, xb), …]（没有就是 None）。台阶面 = 相邻两条带在同一个 z 上半径不同（ADR-0307）。"""
+    → [(za, xa, zb, xb), …]（没有就是 None）。台阶面 = 相邻两条带在同一个 z 上半径不同（ADR-0309）。"""
     zs = [z0]
     for z in sorted({z for s in segs for z in (s[1], s[3])} | {z1}):
         if z0 + 1e-6 < z <= z1 and z - zs[-1] > 1e-6:
@@ -213,7 +213,7 @@ def _strips(segs, z0, z1, pick):
 
 def outer_profile(shape, grooves=()) -> list[list[float]]:
     """外圆轮廓 [[t, d], …]（t 从左端 0 起向右，d 直径）：截面边界上最外的一条，直接用截面的顶点——台阶面是同一个 t 上的两个直径
-    （ADR-0307；原来每 0.05 mm 取一点，台阶面成了斜线，小圆弧刀片据此判残留、过切）。
+    （ADR-0309；原来每 0.05 mm 取一点，台阶面成了斜线，小圆弧刀片据此判残留、过切）。
     退刀槽（单独切）按槽两边较小的那个直径填平，与 segments 的做法一致。"""
     bb = shape.BoundBox
     z0, z1 = bb.ZMin, bb.ZMax
@@ -241,7 +241,7 @@ def _is_inner(face) -> bool:
 
 def bore_profile(shape) -> list[list[float]]:
     """回转体在 XZ 半平面上的截面 → 内孔轮廓 [[z, d], …]（z 从右端孔口 0 往里为负，到孔底为止）。
-    与 outer_profile 同一种取法（ADR-0307）：交点两个以上的条带里最小的那个是内孔半径，直接用截面的顶点；锥面、倒角是直线段，圆弧按折线。"""
+    与 outer_profile 同一种取法（ADR-0309）：交点两个以上的条带里最小的那个是内孔半径，直接用截面的顶点；锥面、倒角是直线段，圆弧按折线。"""
     bb = shape.BoundBox
     z1 = bb.ZMax
     pts = []
@@ -684,7 +684,8 @@ def chamfer_faces(shape) -> list[dict]:
 def floor_kind(shape, name: str) -> dict:
     """型腔底按四周的壁分类（书第 30 章表 30.3.2 的简化：只看底面包围盒四条边的中点外侧有没有壁）→ {"kind", "width"}：
     - "slot" 通槽：长方形底面，沿窄边方向两侧是壁、两端都开口；"blind_slot" 盲槽：一端开口；
-    - "pocket"：其余（四周是壁的封闭型腔、台阶、十字槽等）。width 是底面窄边长。"""
+    - 两条长边都敞开、两头是壁（轴上铣出的平面、短而宽的通槽）：也是 "slot"，width 是两头壁的间距（底面长边，ADR-0309）；
+    - "pocket"：其余（四周是壁的封闭型腔、台阶、十字槽等）。其余的 width 是底面窄边长。"""
     import FreeCAD
 
     f = shape.getElement(name)
@@ -702,6 +703,8 @@ def floor_kind(shape, name: str) -> dict:
     kind = "pocket"
     if rect and abs(bb.XLength - bb.YLength) > 1e-6 and w[sides[0]] and w[sides[1]] and not (w[tips[0]] and w[tips[1]]):
         kind = "slot" if not (w[tips[0]] or w[tips[1]]) else "blind_slot"
+    elif rect and abs(bb.XLength - bb.YLength) > 1e-6 and w[tips[0]] and w[tips[1]] and not (w[sides[0]] or w[sides[1]]):
+        kind, width = "slot", max(bb.XLength, bb.YLength)      # 刀从敞开的长边进出（ADR-0277），只受两头的壁限制
     return {"kind": kind, "width": round(width, 4)}
 
 

@@ -67,7 +67,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         top.addWidget(self.libs, 1)
         for text, fn in ((T("新建刀具库…"), self.new_lib), (T("另存为…"), self.save_as), (T("导入 FreeCAD 刀具表…"), self.import_fctl)):
             b = QtWidgets.QPushButton(text)
-            b.clicked.connect(fn)
+            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0309）
             top.addWidget(b)
         lay.addLayout(top)
         split = QtWidgets.QSplitter()
@@ -96,11 +96,11 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         for k in TL.TOOL_KINDS:
             self.new_kind.addItem(T(KIND_CN[k]), k)
         self.btn_new = QtWidgets.QPushButton(T("新建刀具"))
-        self.btn_new.clicked.connect(self.new_tool)
+        self.btn_new.clicked.connect(lambda _=False: self.new_tool())
         self.btn_copy = QtWidgets.QPushButton(T("复制"))
-        self.btn_copy.clicked.connect(self.copy_tool)
+        self.btn_copy.clicked.connect(lambda _=False: self.copy_tool())
         self.btn_del = QtWidgets.QPushButton(T("删除"))
-        self.btn_del.clicked.connect(self.delete_tool)
+        self.btn_del.clicked.connect(lambda _=False: self.delete_tool())
         for w in (self.new_kind, self.btn_new, self.btn_copy, self.btn_del):
             bl.addWidget(w)
         ll.addLayout(bl)
@@ -116,7 +116,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         bot = QtWidgets.QHBoxLayout()
         bot.addStretch(1)
         self.btn_save = QtWidgets.QPushButton(T("保存刀具库"))
-        self.btn_save.clicked.connect(self.save)
+        self.btn_save.clicked.connect(lambda _=False: self.save())
         close = QtWidgets.QPushButton(T("关闭"))
         close.clicked.connect(self.accept)
         bot.addWidget(self.btn_save)
@@ -529,7 +529,7 @@ class MachineDialog(QtWidgets.QDialog):
         left.addWidget(self.list, 1)
         for text, fn in ((T("在视图里画出来"), self.draw), (T("复制为我的机床…"), self.copy)):
             b = QtWidgets.QPushButton(text)
-            b.clicked.connect(fn)
+            b.clicked.connect(lambda _=False, f=fn: f())            # clicked 带的 False 不能当名字传进去（ADR-0309）
             left.addWidget(b)
         lay.addLayout(left, 1)
         right = QtWidgets.QVBoxLayout()
@@ -549,7 +549,7 @@ class MachineDialog(QtWidgets.QDialog):
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
         self.btn_save = QtWidgets.QPushButton(T("保存"))
-        self.btn_save.clicked.connect(self.save)
+        self.btn_save.clicked.connect(lambda _=False: self.save())
         close = QtWidgets.QPushButton(T("关闭"))
         close.clicked.connect(self.accept)
         row.addWidget(self.btn_save)

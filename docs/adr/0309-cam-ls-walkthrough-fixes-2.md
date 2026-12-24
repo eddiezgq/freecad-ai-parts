@@ -1,4 +1,4 @@
-# ADR-0307：问渠CAM 实战再修四处——轮廓取真顶点、刀具库按钮、两边敞开的平面、单条直边
+# ADR-0309：问渠CAM 实战再修四处——轮廓取真顶点、刀具库按钮、两边敞开的平面、单条直边
 
 - 状态：已接受（2026-12-24；项目负责人“修”“好”，细则在 wenquest-cad `docs/细则-对标SW-29.md` 第九节）
 - 日期：2026-12-24
@@ -33,7 +33,7 @@ wenquest-cad 全程用界面走平缝机（从建模到出程序），上轴 LS-
 
 ## 验证
 
-- `tests/test_fc_cam_profile_exact_0307.py`：上轴四处台阶面竖直、圆角点在 R0.5 上；台阶在 10.123 也准；退刀槽、内孔台阶；缺省刀片直接出程序。
-- `tests/test_fc_cam_library_buttons_0307.py`：真按按钮，不直接调函数。
-- `tests/test_fc_cam_open_flat_0307.py`：上轴的平面用规则起草编得出来，仿真铣满、不过切；单条直边两侧都能编，刀心离边正好一个半径。
+- `tests/test_fc_cam_profile_exact_0309.py`：上轴四处台阶面竖直、圆角点在 R0.5 上；台阶在 10.123 也准；退刀槽、内孔台阶；缺省刀片直接出程序。
+- `tests/test_fc_cam_library_buttons_0309.py`：真按按钮，不直接调函数。
+- `tests/test_fc_cam_open_flat_0309.py`：上轴的平面用规则起草编得出来，仿真铣满、不过切；单条直边两侧都能编，刀心离边正好一个半径。
 - wenquest-cad 平缝机全流程（bench-walk）在 Windows 服务器上重跑，三处不再允许绕路。
