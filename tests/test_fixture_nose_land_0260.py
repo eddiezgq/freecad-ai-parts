@@ -83,3 +83,33 @@ def test_fast_zone_test_equals_the_plain_one():
             for j in range(-4, 90):
                 p = (i / 2, j / 2)
                 assert ok(*p) == (A._inside_poly(p, poly) and A._edge_dist(p, poly) >= m - 1e-9), (p, m)
+
+
+def _res(s, aux):
+    """假的拼装结果：F3 倍数 s（要 3 倍）、几个辅助支承"""
+    from engine.result import CheckResult, Finding
+    f3 = CheckResult("F3")
+    st = "pass" if s is not None and s >= 3 else "fail"
+    f3.findings.append(Finding(st, f"夹得住：载荷还能放大到 {s} 倍（要求不小于 3 倍）", measured=s, limit=3.0))
+    f3.findings += [Finding("warn", f"压点 P{k} 在支承点围成的范围外：正下方自动加辅助支承往上顶") for k in range(aux)]
+    return SimpleNamespace(checks={"F3": f3}, items={"夹得住": f3}, notes=[], run_kw={}, assembly=SimpleNamespace(status="ok"))
+
+
+@pytest.mark.parametrize("inside,edge,want", [
+    ((4.0, 0), None, "inside"),                          # 过关、不靠辅助支承：不再试靠边的
+    ((4.0, 2), (6.0, 0), "edge"), ((4.0, 2), (6.0, 2), "inside"), ((1.0, 0), (6.0, 1), "edge"), ((4.0, 2), (2.0, 0), "inside")])
+def test_edge_pads_wins_only_without_aux(monkeypatch, inside, edge, want):
+    from tools.fixture_m1 import auto_plan as X
+    monkeypatch.setattr(X, "_s_star", lambda r: r.checks["F3"].findings[0].measured)
+    monkeypatch.setattr(X, "_f3_pass", lambda r: r.checks["F3"].findings[0].status == "pass")
+    monkeypatch.setattr(X, "drilled_clamps", lambda res, rounds, go, base: res)
+    a = _res(*inside)
+    calls = []
+
+    def go(**kw):
+        calls.append(kw)
+        assert edge is not None and kw["pads_inside"] is False
+        return _res(*edge)
+    got, _ = X.edge_pads(a, [(2, inside[0], "")], go, {})
+    assert (got is a) == (want == "inside") and bool(calls) == (edge is not None)
+    assert not calls or "支承两种放法都拼了" in got.notes[-1]

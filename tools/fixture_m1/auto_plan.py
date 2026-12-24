@@ -372,6 +372,31 @@ def drilled_clamps(res, rounds: list, go, base: dict):
     return best
 
 
+def _aux_n(res) -> int:
+    return DR.aux_count(f.message for r in res.items.values() for f in r.findings)
+
+
+def edge_pads(res, rounds: list, go, base: dict):
+    """支承钉整个压在零件上的那套没过关、或过关但要靠辅助支承时，再拼一套支承靠边放的（ADR-0260 S14）：过关的优先，都过关的辅助支承少的优先，
+    再都一样留原来的；都没过关比倍数"""
+    if _f3_pass(res) and not _aux_n(res):
+        return res, rounds
+    kw = {**base, "pads_inside": False}
+    r0 = go(pads_inside=False)
+    rs2 = [(rounds[0][0], _s_star(r0), "")]
+    alt = drilled_clamps(r0, rs2, go, kw)
+
+    def rank(r):
+        ok = _f3_pass(r)
+        return (ok, -len(_other_fails(r)) if _s_star(r) is not None else -99, -_aux_n(r) if ok else 0, 0.0 if ok else (_s_star(r) or 0.0))
+    use = rank(alt) > rank(res)
+    say = lambda r: "没拼出来" if _s_star(r) is None else f"{_s_star(r):.3g} 倍、辅助支承 {_aux_n(r)} 个"
+    text = (f"支承两种放法都拼了：工作面整个压在零件上 {say(res)}；靠边放、罩得更宽 {say(alt)}。用{'靠边放的，支承钉有一部分悬在零件外面，压强按真正压着的面积算' if use else '整个压在零件上的'}（ADR-0260 S14）")
+    out = alt if use else res
+    out.notes.append(text)
+    return out, (rs2 if use else rounds)
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案：先用标准底板（_kits）；more 时没拼出来或没过关的，再用按零件开孔的底板拼一套并排比（ADR-0260 S11）"""
     out = _kits(gpath, cfg, real_plates, real_comps, design, more)
@@ -515,7 +540,10 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         if not more:
             return res, rounds
         if design and F.is_drilled(pl[0]) and not _f3_pass(res):
-            res = drilled_clamps(res, rounds, go, {"aux_under_clamps": True, **({"side_push_too": True} if b["mode"] == "3-2-1" else {})})
+            base = {"aux_under_clamps": True, **({"side_push_too": True} if b["mode"] == "3-2-1" else {})}
+            res = drilled_clamps(res, rounds, go, base)
+            if b["mode"] == "3-2-1":                 # 支承靠边放也拼一套（ADR-0260 S14）
+                res, rounds = edge_pads(res, rounds, go, base)
             return open_view(res, lambda f, aux, push: go(**{**res.run_kw, "prefer_open": True}), g), rounds
         res = more_clamps(res, rounds, lambda n: go(clamp_count=n))
         if design:
