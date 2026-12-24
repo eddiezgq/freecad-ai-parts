@@ -728,8 +728,8 @@
             {
               "symbol": "a",
               "meaning": "螺钉到鼻端端面（mm）",
-              "how": "param",
-              "note": "clamp_reach_mm（R1）"
+              "how": "derived",
+              "note": "clamp_reach_mm（R1）加半个凸台长（R9）：合力在凸台前沿时力最小"
             },
             {
               "symbol": "b",
@@ -806,7 +806,8 @@
             {
               "symbol": "a",
               "meaning": "螺钉到鼻端端面（mm）",
-              "how": "param"
+              "how": "derived",
+              "note": "clamp_reach_mm（R1）加半个凸台长（R9）：合力在凸台前沿时弯矩最大"
             },
             {
               "symbol": "b",
