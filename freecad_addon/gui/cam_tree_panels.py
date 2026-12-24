@@ -772,7 +772,7 @@ RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"), ("predrill", "预
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))   # 2.5 轴下刀方式（ADR-0274）
 LINK_RETRACTS = (("full", "回安全高度"), ("minimum", "最小抬刀"))
 BORE_RETRACTS = (("orient", "主轴定向、刀尖偏移后快退（G76）"), ("stop", "主轴停后快退（G86）"), ("feed", "进给退出（G85）"))   # 精镗退刀（ADR-0288）
-FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"), ("spiral", "回字形（从外往里）"))   # 面铣走刀方式（ADR-0285、0287）              # 2.5 轴抬刀方式（ADR-0274）
+FACE_PATTERNS = (("keep", "沿用原来（之字形 + 沿边一圈）"), ("zigzag", "之字形"), ("oneway", "单向"), ("spiral", "回字形（从外往里）"), ("spiral_out", "回字形（从里往外）"))   # 面铣走刀方式（ADR-0285、0287）              # 2.5 轴抬刀方式（ADR-0274）
 STEEP_ORDERS = (("level", "按层"), ("region", "一面墙铣到底再换下一面"))
 AXIS_MODES = (("", "按曲面法向 + 前倾 / 侧倾"), ("toward_point", "指向点"), ("away_point", "背离点"),
               ("toward_line", "指向线"), ("away_line", "背离线"), ("fixed", "固定方向"), ("interp", "关键刀位插值"))

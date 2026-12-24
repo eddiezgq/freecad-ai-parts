@@ -4210,6 +4210,13 @@
   "category": "geom",
   "title": {"zh": "型腔侧壁精修 0.6 分 3 刀：刀心离壁依次 5.4、5.2、5.0（φ10），铣出来与一刀精修相同；光刀最后一圈走两遍；精修进给只换精修段的水平进给", "en": "Pocket wall finishing of 0.6 in 3 passes: tool centre to wall 5.4, 5.2, 5.0 (φ10), same result as one pass; spring pass repeats the last loop; finishing feed changes only the horizontal feed of finishing moves"},
   "source": "ADR-0304"
+ },
+ {
+  "id": "CAM-490",
+  "test": "tests/test_cam_face_inside_out_0305.py::test_inside_out_cover_order_climb",
+  "category": "geom",
+  "title": {"zh": "面铣回字形从里往外（120×100、φ50、行距 70 %）：先走中线、每圈逆时针由里往外，仿真铣满，刀位与从外往里相同", "en": "Face spiral inside-out (120×100, φ50, 70 % stepover): centre line first, counter-clockwise loops from inside out, simulation fully cleared, same tool positions as outside-in"},
+  "source": "ADR-0305"
  }
  ]
 }
