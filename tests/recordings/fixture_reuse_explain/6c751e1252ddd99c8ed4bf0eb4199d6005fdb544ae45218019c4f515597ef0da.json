@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "6c751e1252ddd99c8ed4bf0eb4199d6005fdb544ae45218019c4f515597ef0da",
+  "response": {
+    "id": "msg_011CiN2gb99Jzqua7wy2Jjzj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，差别是 {{change}}，拓扑相似度（面和面怎么相邻的像不像，越大越像）是 {{similarity}}。所以程序拿 {{old}} 来认定这类零件用哪个模板，这一族是按模板直接放元件的，元件的位置和尺寸都由模板和新零件重新定。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "最后成的是“{{stage}}”这一档，压板（把零件压住的长条块）用 {{clamps}} 块，旧方案是 {{old_clamps}} 块，底板 {{plate}}。这一档放出来的元件里，原样相同的有 {{same}} 件，同类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，旧方案有、这次不用的有 {{dropped}} 件。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，前一档没成才试下一档：先试“{{t1_stage}}”，结果是{{t1_label}}；再试“{{t2_stage}}”，结果也是{{t2_label}}，原因数据里没给。这几档都没成，才轮到“{{stage}}”，这档把压板放开到整个系列里挑，最后的结论是{{label}}：按示意的切削载荷算，载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "92629fa94d05ddddf54504e43a98494490908fbe99943519e5126e12285ac3ee",
+  "response": {
+    "id": "msg_011CiN2YD5NSeTLspfyHvRzT",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次借用的是 {{old}} 的旧方案，新零件是它{{change}}的变型件，拓扑相似度（面和面怎么相邻的像不像，越大越像）是 {{similarity}}。旧方案当时用 {{old_clamps}} 块压板（把零件压住的长条块）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件对比下来，能直接拿来用的有 {{same}} 件，同类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，这次不用的有 {{dropped}} 件。压板走到了“{{stage}}”这一档，现在用 {{clamps}} 块，压板位置重新找；底板这边是 {{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试“{{t1_stage}}”，换着试了 {{t1_n}} 次，最好的一次是 {{t1_label}}，只能放大到 {{t1_s}} 倍；再试“{{t2_stage}}”，试了 {{t2_n}} 次，最好的一次是 {{t2_label}}，能放大到 {{t2_s}} 倍。接着试“{{t3_stage}}”，试了 {{t3_n}} 次，最好的一次是 {{t3_label}}，只能放大到 {{t3_s}} 倍；再试“{{t4_stage}}”，试了 {{t4_n}} 次，最好的一次是 {{t4_label}}，能放大到 {{t4_s}} 倍；然后试“{{t5_stage}}”，试了 {{t5_n}} 次，结果是 {{t5_label}}。最后“{{stage}}”这一档成了，用示意切削载荷（不是真实加工的力，只是拿来比较的假定值）算，结论是 {{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "891c1234ca62bf618f6906af426b854ab196a5a425e4bc7a567bdff5f8ec81d2",
+  "response": {
+    "id": "msg_011CiN2kf6sxjX13ED6bsVs9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "旧方案来自{{old}}，新零件是它{{change}}的变型件，拓扑相似度（面和面怎么相邻的像不像，越大越像）是{{similarity}}。这类零件按模板直接放元件，旧方案只用来认出该用哪个模板，元件的位置和尺寸都按模板和新零件重新定。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件里和旧方案原样相同的有{{same}}件，同类但换了规格尺寸的有{{resized}}件，新加的有{{new}}件，旧方案有、这次不用的有{{dropped}}件。压板（把零件压住的长条块）从旧方案的{{old_clamps}}块变成{{clamps}}块，底板这边是{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序按次序试：先试“{{t1_stage}}”，结论是{{t1_label}}，只能放大到{{t1_s}}倍；再试“{{t2_stage}}”，结论是{{t2_label}}，只能放大到{{t2_s}}倍。最后“{{stage}}”这一档成了，结论是{{label}}，示意切削载荷还能放大到{{s_star}}倍，要求至少{{required}}倍（安全系数）；注意这是用示意载荷算的，不是实切结果。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

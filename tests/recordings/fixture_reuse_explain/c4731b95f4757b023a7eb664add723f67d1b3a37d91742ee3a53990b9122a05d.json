@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "c4731b95f4757b023a7eb664add723f67d1b3a37d91742ee3a53990b9122a05d",
+  "response": {
+    "id": "msg_011CiN2fTLZbEiV9BmcnpbHJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，和它的差别是{{change}}；两者的拓扑相似度（面和面怎么相邻的像不像，越大越像）是 {{similarity}}，所以认定这类零件用 {{old}} 对应的那套模板。旧方案只用来认定“用哪个模板”，元件的位置和尺寸都是按模板和新零件重新定的，不是在旧方案上改出来的。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "程序先试“{{t1_stage}}”，结果是{{t1_label}}；再试“{{t2_stage}}”，结果还是{{t2_label}}；最后“{{stage}}”这一档才成。按这一档放出来的元件里，原样照搬的有 {{same}} 件，同一类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，旧方案有、这次不用的有 {{dropped}} 件。底板{{plate}}；压板（把零件压住的长条块）用 {{clamps}} 块，旧方案用 {{old_clamps}} 块。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，前一档没成才试下一档，所以前两档没拼出来，才轮到放开压板规格的这一档；这一档是旧方案已有的那几种压板不够用，就放开到整个系列里挑。夹得住不住是用示意的切削载荷算的，结论是“{{label}}”：载荷还能放大到 {{s_star}} 倍才夹不住，而要求至少 {{required}} 倍（安全系数，就是留出的余量）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}
