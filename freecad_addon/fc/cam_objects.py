@@ -634,6 +634,65 @@ def _back_tools(job) -> dict:
     return out
 
 
+def _internal_n(job, o) -> int | None:
+    """车削工序的内部刀号（analysis 里的固定刀号）：外螺纹 4、内螺纹 7，其余按 TURN_TOOL_N"""
+    if o.OpKind == "thread":
+        th = (_js(job, "PartData", {}).get("threads") or [])
+        return 7 if 0 <= o.FeatureIndex < len(th) and th[o.FeatureIndex].get("internal") else 4
+    return TURN_TOOL_N.get(o.OpKind)
+
+
+def _turn_numbers(job, mode) -> dict:
+    """车削工序里改过的刀号 → tool_numbers {内部刀号: 工序刀号}（ADR-0321）。双主轴的背面由 back_tools 管，不在这里。
+    同类工序两个刀号、两类工序同一个刀号、与动力刀撞号的，报错不出程序（换错刀上机床会撞）"""
+    out: dict = {}
+    who: dict = {}
+    live = {o.ToolNumber: o for s in setups(job) for o in ops(s) if o.OpKind in LIVE_KINDS}
+    for s in setups(job):
+        if mode.get("twin") and s.Side == "left":
+            continue
+        for o in ops(s):
+            d = _internal_n(job, o)
+            if d is None or o.OpKind in LIVE_KINDS:
+                continue
+            n = int(o.ToolNumber)
+            if out.get(str(d), n) != n:
+                raise CamObjError(f"{o.Label}：同类车削工序要用同一个刀号（{who[str(d)].Label} 是 T{out[str(d)]}，这里是 T{n}）")
+            other = next((who[k] for k, v in out.items() if v == n and k != str(d)), None)
+            if other is not None:
+                raise CamObjError(f"{o.Label} 与 {other.Label} 都是 T{n}，但不是同一把刀：改一个刀号")
+            if n in live and live[n].ToolId != o.ToolId:
+                raise CamObjError(f"{o.Label} 与动力刀工序 {live[n].Label} 都是 T{n}：改一个刀号")
+            out[str(d)], who[str(d)] = n, o
+    return out if any(int(k) != v for k, v in out.items()) else {}
+
+
+def _check_program_tools(job, r) -> None:
+    """出程序前核对（ADR-0321）：车削程序里换刀的刀号要与这次装夹各工序的刀号完全一致，不一致不出正式程序"""
+    from analysis.cam import machines, sim
+
+    mach = machines.get(job.Machine)
+    for p in r["data"]["programs"]:
+        if not p.get("gcode"):
+            continue
+        st = next((s for s in setups(job) if s.Side == p.get("side")), None)
+        if st is None:
+            continue
+        want = {int(o.ToolNumber) for o in ops(st)}
+        try:
+            got = {int(t) for t in sim.parse(p["gcode"], mach)["tools"] if int(t) > 0}
+        except Exception as exc:  # noqa: BLE001 — 核对不了也不出程序
+            got = None
+            p["checks"].append({"line": None, "level": "error", "text": f"程序里的刀号核对不了（{exc}）：不出正式程序"})
+            p["release"] = None
+            continue
+        if got != want:
+            p["checks"].append({"line": None, "level": "error",
+                                "text": "程序里的刀号 {} 与工序里的刀号 {} 不一致：不出正式程序（上机床会换错刀）".format(
+                                    "、".join(f"T{n}" for n in sorted(got)) or "无", "、".join(f"T{n}" for n in sorted(want)))})
+            p["release"] = None
+
+
 def thread_text(t: dict) -> str:
     from assist import i18n
 
@@ -3672,6 +3731,9 @@ def build_setup(job) -> dict:
         setup = turn_setup(job)
         if mode["twin"]:
             setup["back_tools"] = _back_tools(job)
+        tn = _turn_numbers(job, mode)
+        if tn:
+            setup["tool_numbers"] = tn
         setup["ops"] = {s.Side: [_turn_spec(job, o, s.Side) for o in ops(s) if o.OpKind not in LIVE_KINDS] for s in setups(job)}
         live = {s.Side: [live_program_op(job, o) for o in ops(s) if o.OpKind in LIVE_KINDS] for s in setups(job)}
         if any(live.values()):
@@ -3778,6 +3840,8 @@ def calculate(job) -> dict:
         except ValueError:
             setup["ack_unknowns"] = []
     r = S.run(setup)
+    if job.Kind == "turn":
+        _check_program_tools(job, r)
     if drafts:
         for p in r["data"]["programs"]:
             p["checks"].append({"line": None, "level": "warn",
@@ -3816,6 +3880,16 @@ def calculate(job) -> dict:
     return r
 
 
+def replay_input(job, replay_in: dict) -> dict:
+    """回放、三维比对的输入：铣削作业选了毛坯模型时，初始毛坯按模型的三角网格（程序坐标，ADR-0321；原来按包围盒的方料，
+    圆棒、铸件比对时把模型外的空气当成多留的料）。网格不存进文档，用时现算"""
+    sm = stock_model(job) if job.Kind == "mill" else None
+    if sm is None or (replay_in or {}).get("kind") != "mill":
+        return replay_in
+    tris = _part_triangles(sm, float(_js(job, "PartData", {}).get("z_top", 0.0)))
+    return {**replay_in, "stock": {**replay_in["stock"], "triangles": tris}}
+
+
 def _mill_deviation_checks(job, r, progs):
     """铣削程序按回放的 dexel 切一遍，与零件模型比：过切 → 错误、不出正式程序；多留 → 提示"""
     from analysis import cam
@@ -3827,7 +3901,7 @@ def _mill_deviation_checks(job, r, progs):
     for p in r["data"]["programs"]:
         if not p.get("replay_in"):
             continue
-        rp = R.Replay(p.get("gcode"), mach, p["replay_in"])
+        rp = R.Replay(p.get("gcode"), mach, replay_input(job, p["replay_in"]))
         extra = CD.checks_for(job, rp, p.get("side", ""), p.get("engrave"))
         p["checks"] += extra
         if any(c["level"] == "error" for c in extra) and p.get("release"):
@@ -3908,7 +3982,11 @@ def card_doc(job) -> dict:
                 row["cert"] = cert
             rows.append(row)
     info = _js(job, "DraftInfo", {}) if getattr(job, "DraftInfo", "") else {}
-    out = {"setup": build_setup(job), "card": rows, "notes": [], "by": info.get("by") or "起草者没记录（旧文档）",
+    setup = build_setup(job)
+    setup.pop("target_triangles", None)            # 零件、毛坯模型的三角网格只给仿真比对用，不进工艺卡（是数组，写不进出处账，平缝机卡点 ⑦）
+    if isinstance(setup.get("stock"), dict):
+        setup["stock"] = {k: v for k, v in setup["stock"].items() if k != "top_triangles"}
+    out = {"setup": setup, "card": rows, "notes": [], "by": info.get("by") or "起草者没记录（旧文档）",
            "source_kind": info.get("source_kind"), "explanation": info.get("explanation") or "", "ai": info.get("ai"),
            "confirmed": confirmed_text([o for s in setups(job) for o in ops(s)]), "iso_group": S.iso_group(job.Kienzle)}
     if job.Kind == "mill" and job.Model is not None:   # 零件图、装夹图里的零件外形（ADR-0106 Q6a）：程序 Z0 在零件顶面
