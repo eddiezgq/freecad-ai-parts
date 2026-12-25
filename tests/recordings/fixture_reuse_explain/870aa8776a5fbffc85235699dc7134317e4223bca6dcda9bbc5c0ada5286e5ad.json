@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "870aa8776a5fbffc85235699dc7134317e4223bca6dcda9bbc5c0ada5286e5ad",
+  "response": {
+    "id": "msg_011CiMtj1w2PTV5e5XFvx4Ak",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，差别只在{{change}}，拓扑相似度（面和面怎么相邻的像不像）是 {{similarity}}。所以这里只拿 {{old}} 来认定这一类零件该用哪个模板（事先定好元件怎么摆的样板）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件的位置和尺寸，都是按模板和新零件重新定的：和旧方案一模一样的有 {{same}} 件，同一类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，这次不用的有 {{dropped}} 件。压板（把零件压住的长条块）用 {{clamps}} 块，旧方案是 {{old_clamps}} 块；底板{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试“{{t1_stage}}”，结果{{t1_label}}；再试“{{t2_stage}}”，结果也{{t2_label}}；最后“{{stage}}”这一档才成。用示意的切削载荷算，结论是{{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

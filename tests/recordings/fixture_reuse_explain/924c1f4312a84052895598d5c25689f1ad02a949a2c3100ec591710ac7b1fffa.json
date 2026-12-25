@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "924c1f4312a84052895598d5c25689f1ad02a949a2c3100ec591710ac7b1fffa",
+  "response": {
+    "id": "msg_011CiMtQR1p3gVM8ZVbZVtci",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，差别是{{change}}，所以直接拿 {{old}} 的夹具方案来改。两个零件的拓扑相似度（面和面怎么相邻的像不像）是 {{similarity}}，旧方案用的是 {{old_clamps}} 块压板（把零件压住的长条块）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "旧方案里有 {{same}} 件元件原样直接用，{{resized}} 件是同一类但换了规格尺寸，{{new}} 件是新加的，{{dropped}} 件这次不用了。底板{{plate}}，压板从 {{old_clamps}} 块改成 {{clamps}} 块。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，前一档没成才试下一档：先试“{{t1_stage}}”，换着试了 {{t1_n}} 次，最好的一次也是{{t1_label}}；再试“{{t2_stage}}”，试了 {{t2_n}} 次，最好的一次能放大 {{t2_s}} 倍，结论还是{{t2_label}}。最后“{{stage}}”这一档成了：标准底板上过不了，就换成按这个零件打孔的专用底板，压板从最少的块数开始逐块加。结论是用示意切削载荷（假设的一组切削力，不是实测的）算的：载荷还能放大 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数 K，也就是留的余量），所以结论是{{label}}。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

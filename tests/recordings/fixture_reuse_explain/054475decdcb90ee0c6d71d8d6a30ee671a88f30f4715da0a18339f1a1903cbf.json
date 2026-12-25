@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "054475decdcb90ee0c6d71d8d6a30ee671a88f30f4715da0a18339f1a1903cbf",
+  "response": {
+    "id": "msg_011CiMtnBmhFp5H9WFtwkjpq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次的新零件是{{old}}的变型件，差别是{{change}}，拓扑相似度（面和面怎么相邻的像不像）是{{similarity}}。旧方案在这里只是用来认定这类零件该用哪个模板，不是在它上面直接改。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "程序只试了一档，就是{{stage}}，而且这一档成了：按模板直接放元件，尺寸跟着新零件走，元件位置和尺寸都是重新定的。结果是{{same}}件元件和旧方案一样，直接用；{{resized}}件同类但换了规格尺寸；新加{{new}}件，不用的有{{dropped}}件；底板{{plate}}，压板（把零件压住的长条块）用{{clamps}}块，旧方案是{{old_clamps}}块。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "这一族零件的做法就是按模板放元件，尺寸跟着零件变，所以缩小以后不用另起炉灶。用示意的切削载荷算，结论是{{label}}：载荷还能放大到{{s_star}}倍才夹不住，要求至少{{required}}倍。注意这是示意算出来的结论。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

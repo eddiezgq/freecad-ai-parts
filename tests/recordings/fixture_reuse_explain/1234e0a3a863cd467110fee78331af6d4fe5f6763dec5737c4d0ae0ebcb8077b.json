@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "1234e0a3a863cd467110fee78331af6d4fe5f6763dec5737c4d0ae0ebcb8077b",
+  "response": {
+    "id": "msg_011CiMtenrcJyRV7hVvCVaqQ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次借用的旧方案来自 {{old}}，新零件是它的变型件，差别是{{change}}。两个零件的拓扑相似度（面和面怎么相邻的像不像）是 {{similarity}}，所以旧方案可以拿来改。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件上，有 {{same}} 件和旧方案一模一样直接用，{{resized}} 件是同一类但换了规格尺寸，{{new}} 件是新加的，{{dropped}} 件这次不用了。压板（把零件压住的长条块）从旧方案的 {{old_clamps}} 块改成 {{clamps}} 块；底板这边是：{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序一档一档试的：{{t1_stage}}，结果{{t1_label}}；{{t2_stage}}，结果{{t2_label}}；{{t3_stage}}，结果{{t3_label}}，切削载荷（刀具切削时对零件的力）只能放大到 {{t3_s}} 倍。最后{{stage}}这一档成了，用示意切削载荷算，结论是{{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数 K，就是留的余量倍数）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

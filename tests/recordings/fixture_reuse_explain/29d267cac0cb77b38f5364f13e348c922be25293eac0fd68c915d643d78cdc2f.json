@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "29d267cac0cb77b38f5364f13e348c922be25293eac0fd68c915d643d78cdc2f",
+  "response": {
+    "id": "msg_011CiMtY5ASC7vMkJpqinms7",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这套夹具是从{{old}}的旧方案改来的，新零件跟它的差别是{{change}}。两个零件的拓扑相似度（面和面怎么相邻的像不像）是{{similarity}}，旧方案用过{{old_clamps}}块压板（把零件压住的长条块）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件里有{{same}}件原样拿来用，{{resized}}件只换了规格尺寸，{{new}}件是新加的，{{dropped}}件这次不用。压板现在用{{clamps}}块；底板的情况是：{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，先试{{stage}}，也就是压板放在旧方案位置附近，这一档就成了，所以没有再往下试别的做法。用示意切削载荷（不是真实加工的力，只是拿来算的参考值）算下来，结论是{{label}}：载荷还能放大到{{s_star}}倍才夹不住，要求至少{{required}}倍。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

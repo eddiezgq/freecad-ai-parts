@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "49e8cc941f26096461d0eb86698ba00080c474dd49f757a3a199a059677d55c1",
+  "response": {
+    "id": "msg_011CiMtSFjWwzn6CnqBm8yXn",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次的旧方案来自{{old}}，新零件是它的变型件，差别是{{change}}。新旧零件的拓扑相似度（面和面怎么相邻的像不像）是{{similarity}}，旧方案用的压板（把零件压住的长条块）是{{old_clamps}}块。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "和旧方案相同、能直接拿来用的元件有{{same}}件，同类但换了规格尺寸的有{{resized}}件，新加的有{{new}}件，旧方案有、这次不用的有{{dropped}}件。底板{{plate}}，压板由{{old_clamps}}块变成{{clamps}}块。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试{{t1_stage}}，换着试了{{t1_n}}次，最好的一次也是{{t1_label}}；再试{{t2_stage}}，试了{{t2_n}}次，最好的一次只能放大到{{t2_s}}倍，结论还是{{t2_label}}。最后试{{stage}}才成：用示意的切削载荷算，载荷还能放大到{{s_star}}倍才夹不住，要求至少{{required}}倍，所以结论是{{label}}。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}
