@@ -1,0 +1,3 @@
+# 各向异性材料库（ADR-0313；格式见 schema/ortho-material.schema.json）。只收报告里印出的值，没有的不写。
+# 来源须先在 data/sources.yaml 登记并核实条款。
+materials: []

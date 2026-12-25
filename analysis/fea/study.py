@@ -1198,8 +1198,8 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         raise StudyInvalid("壳、梁本版不带接触、绑定、螺栓")
     if kinds - ({"static", "modal", "buckling"} if b["kind"] == "shell" else {"static", "modal"}):
         raise StudyInvalid("壳本版做静力、模态、屈曲，梁做静力、模态" if b["kind"] == "shell" else "梁本版只做静力与模态")
-    if any(s.get("large_deformation") for s in study["steps"]):
-        raise StudyInvalid("壳、梁本版只做小变形")
+    if b["kind"] == "beam" and any(s.get("large_deformation") for s in study["steps"]):
+        raise StudyInvalid("梁本版只做小变形")
     if study.get("load_cases") or any(s.get("combination") for s in study["steps"]):
         raise StudyInvalid("壳、梁本版不做工况组合")
     for x in study["supports"]:
@@ -1213,8 +1213,8 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         if x["type"] not in SHELL_BEAM_LOADS:
             raise StudyInvalid(f"壳、梁的载荷本版只有力、压力、重力，不认 {x['type']}")
     for x in items:
-        if b["kind"] == "shell" and x.get("vertices"):
-            raise StudyInvalid("壳的支承、载荷作用在边或面上，不认顶点")
+        if b["kind"] == "shell" and x.get("vertices") and x["type"] != "displacement":     # 强制位移可以在角点上（按点顶压，细则-F15 决定 4）
+            raise StudyInvalid("壳的支承、载荷作用在边或面上，不认顶点（只有强制位移可以加在顶点上）")
         if b["kind"] == "beam" and (x.get("faces") or x["type"] == "pressure"):
             raise StudyInvalid("梁没有面：支承、力作用在顶点或边上，不加压力")
     if b["kind"] == "beam" and b["section"]["shape"] == "rect":
@@ -1435,6 +1435,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     for b in study["bodies"]:
         if b.get("hyperelastic"):                                  # 超弹性（细则-F14 决定 1）：参数写在算例里，不查材料库
             mats[b["id"]] = hyper.material(b["hyperelastic"], hexes)
+            continue
+        if b.get("layup"):                                         # 铺层（细则-F15 决定 2）：材料写在铺层里，structural 自己解
+            mats[b["id"]] = {}
             continue
         mats[b["id"]] = materials.get(b["material"])
         materials.require(mats[b["id"]], ["elastic_modulus_mpa", "poisson_ratio", "density_kg_m3"], "有限元")

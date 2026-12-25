@@ -21,12 +21,14 @@ import time
 
 import numpy as np
 
+from analysis.fea import composite as CP
 from analysis.fea import solve as S
 from analysis.fea import trust
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 from analysis.fea.solve import _ccx, read_frd_rf, von_mises
 
 LEVELS, RATIO = 3, 1.6
+PLY_PRINT_MAX = 2.5e6      # 铺层壳大变形：各层应力每个增量都写时的行数上限（约 300 MB）；超过就另跑一遍只写最后一次
 LIMITS = ["壳、梁为线弹性、小变形；壳按中面计算，不计厚度方向的挤压；梁不计截面翘曲与局部屈曲",
           "梁的最大应力取自求解器展开截面上的点，比梁理论的外缘值偏低：矩形约 1 %、管约 3 %（对照题核实），校核时留出这个余量",
           "壳、梁的最大应力包含约束处（固定端弯矩最大是真实的，不避开）；尖角、点载荷处的应力可能随网格加密一直增大（奇异点），见网格收敛核查",
@@ -239,7 +241,9 @@ def _bc_nodes(gmsh, x: dict) -> set[int]:
     return _entity_nodes(gmsh, 2, x["faces"])
 
 
-def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, eqs=(), trans=()):
+def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, eqs=(), trans=(), nonlinear=None):
+    """nonlinear：大变形（可带弹塑性）逐步加载，{"plastic": 曲线或 None, "max_increment": 0.05}；载荷、强制位移按时间 0～1 线性加"""
+    lam = mat.get("laminate")
     allel = [(e, nd) for lst in elems.values() for e, nd in lst]
     with open(path, "w") as w:
         w.write("*NODE, NSET=NALL\n")
@@ -250,9 +254,16 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
         else:
             w.write("*ELEMENT, TYPE=B32R, ELSET=EALL\n")                         # B32R：PIPE 截面只认它
             w.writelines(f"{e},{nd[0]},{nd[2]},{nd[1]}\n" for e, nd in allel)   # gmsh：两端、中点 → CalculiX：端、中、端
-        w.write("*MATERIAL, NAME=M\n*ELASTIC\n{:.9g},{:.9g}\n*DENSITY\n{:.9g}\n".format(
-            mat["elastic_modulus_mpa"], mat["poisson_ratio"], mat["density_kg_m3"] * 1e-12))
-        if kind == "shell":
+        if lam:                                               # 铺层（细则-F15 决定 2）
+            w.write(CP.material_cards(lam["plies"], lam["mats"]))
+        else:
+            w.write("*MATERIAL, NAME=M\n*ELASTIC\n{:.9g},{:.9g}\n*DENSITY\n{:.9g}\n".format(
+                mat["elastic_modulus_mpa"], mat["poisson_ratio"], mat["density_kg_m3"] * 1e-12))
+            if nonlinear and nonlinear.get("plastic"):
+                w.write("*PLASTIC\n" + "".join(f"{sg:.9g},{ep:.9g}\n" for sg, ep in nonlinear["plastic"]))
+        if lam:
+            w.write(CP.section_cards(lam["plies"], allel, P, lam["zero_direction"]))
+        elif kind == "shell":
             w.write(f"*SHELL SECTION, ELSET=EALL, MATERIAL=M\n{float(body['thickness_mm']):.9g}\n")
         else:
             name, dims, ori = _section(body["section"])
@@ -266,7 +277,13 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
                      for terms in eqs)                        # 壳的对称面（细则-F5 决定 6）：Σ c·u = 0
         sv = f", SOLVER={S.SOLVER}"                           # 写明求解器：带 PaStiX 的 CalculiX 2.23 缺省用它，壳、梁展开后的方程它解不了
         head = f"*FREQUENCY{sv}\n{int(frequency)}\n" if frequency else f"*BUCKLE{sv}\n{int(buckle)}\n" if buckle else f"*STATIC{sv}\n"
-        w.write("*STEP\n" + head + "*BOUNDARY\n")
+        if nonlinear:
+            dt = float(nonlinear.get("max_increment", 0.05))
+            head = f"*STATIC{sv}\n{dt:.9g},1,{nonlinear.get('min_increment', 1e-5):.9g},{dt:.9g}\n"
+            w.writelines(f"*NSET, NSET=NS{k}\n" + "".join(f"{n},\n" for n in sorted(nodes)) for k, (nodes, _d) in enumerate(sups, 1))
+        w.write(("*STEP, NLGEOM, INC=1000\n" if nonlinear else "*STEP\n") + head)
+
+        w.write("*BOUNDARY\n")
         for nodes, dofs in sups:
             for n in sorted(nodes):
                 w.writelines(f"{n},{d},{d},{v:.9g}\n" for d, v in dofs)
@@ -279,6 +296,12 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
                             w.write(f"{n},{d + 1},{f[d]:.9g}\n")
             if not buckle:
                 w.write("*NODE PRINT, NSET=NSUP\nRF\n")
+            if nonlinear or buckle:                           # 每个增量的中面位移、各支承的反力合力；屈曲时是各阶形状
+                w.write("*NODE PRINT, NSET=NALL\nU\n")
+            if nonlinear:
+                w.writelines(f"*NODE PRINT, NSET=NS{k}, TOTALS=ONLY\nRF\n" for k in range(1, len(sups) + 1))
+            if lam and not buckle and (not nonlinear or nonlinear.get("ply_stress")):     # 各层积分点应力（材料坐标）
+                w.write(f"*EL PRINT, ELSET=EALL, GLOBAL=NO{', FREQUENCY=100000' if nonlinear and nonlinear['ply_stress'] == 'last' else ''}\nS\n")
         if kind == "beam" and not frequency and not buckle:   # 梁轴线上的位移（梁节点，CalculiX 由展开截面算回）
             w.write("*NSET, NSET=NBEAM\n" + "".join(f"{n},\n" for n in sorted(P)) + "*NODE PRINT, NSET=NBEAM\nU\n")
         w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
@@ -330,8 +353,10 @@ def _frd_nodes(frd) -> dict[int, np.ndarray]:
 
 
 def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, size_mm: float, frequency: int = 0,
-               keep_dir: str | None = None, time_limit: int | None = None, buckle: int = 0) -> dict:
-    """壳或梁算一次。返回统计"""
+               keep_dir: str | None = None, time_limit: int | None = None, buckle: int = 0, nonlinear: dict | None = None,
+               shape: dict | None = None, load_scale: float = 1.0) -> dict:
+    """壳或梁算一次。返回统计。nonlinear：大变形逐步加载（细则-F15 决定 3、4）；shape：{节点: 位移}，加到网格上当初始缺陷；
+    load_scale：全部载荷与强制位移的倍数"""
     kind = body["kind"]
     t0 = time.time()
     with _LOCK, tempfile.TemporaryDirectory() as tmp:
@@ -342,6 +367,10 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         P, elems = _mesh(gmsh, kind, size_mm, quad=kind == "shell" and body.get("shell_element") == "S8R")
         if kind == "beam":
             _check_orientation(body, P, elems)
+        if shape is not None:
+            if set(shape) != set(P):
+                raise RuntimeError("求解失败：加缺陷的网格和屈曲的网格对不上")
+            P = {n: p + shape[n] for n, p in P.items()}
         sups, eqs, trans = [], [], []
         for x in supports:
             nodes = _bc_nodes(gmsh, x)
@@ -359,7 +388,7 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
             if x["type"] == "fixed":
                 dofs = [(d, 0.0) for d in range(1, 7)]
             else:
-                dofs = [(i + 1, float(x[k])) for i, k in enumerate(("ux_mm", "uy_mm", "uz_mm")) if k in x]
+                dofs = [(i + 1, float(x[k]) * load_scale) for i, k in enumerate(("ux_mm", "uy_mm", "uz_mm")) if k in x]
             sups.append((nodes, dofs))
         eqs = _settle_equations(sups, eqs)
         tn = {n for n, _m, _s in trans}
@@ -404,6 +433,8 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
                             m = rho * section_props(body["section"])["area_mm2"] * L
                             for n, f in ((a_, 1 / 6), (m_, 4 / 6), (b_, 1 / 6)):
                                 add(n, m * f * acc)
+        if load_scale != 1.0:
+            forces = {n: f * load_scale for n, f in forces.items()}
         quality = None
         if kind == "shell":
             tags = [e for lst in elems.values() for e, _ in lst]
@@ -416,10 +447,24 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
                 quality = {"elements": len(tags), "gamma_min": round(float(gam.min()), 4),
                            "gamma_below_0_1": int((gam < 0.1).sum()), "inverted": 0, "min_sj_min": 1.0}
         inp = os.path.join(tmp, "job.inp")
-        _write(inp, kind, body, mat, P, elems, sups, forces, frequency, buckle, eqs, trans)
+        again = None
+        if nonlinear and mat.get("laminate") and nonlinear.get("ply_stress"):    # CalculiX 的打印频率全步共用：历程要每个增量写，各层应力也就每个增量写
+            lines = sum(len(v) for v in elems.values()) * len(mat["laminate"]["plies"]) * 8 / float(nonlinear.get("max_increment", 0.05))
+            if lines > PLY_PRINT_MAX:
+                again, nonlinear = {**nonlinear, "ply_stress": "last"}, {**nonlinear, "ply_stress": None}
+        _write(inp, kind, body, mat, P, elems, sups, forces, frequency, buckle, eqs, trans, nonlinear)
         r = _ccx(ccx, tmp, S.TIME_LIMIT_S if time_limit is None else time_limit)
         frd, dat = os.path.join(tmp, "job.frd"), os.path.join(tmp, "job.dat")
-        if r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout:
+        hist = _shell_history(dat, sups, forces) if nonlinear else None
+        failed = r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout
+        if hist and hist[-1]["load_fraction"] < 1 - 1e-9:          # 没加完：如实给到最后一个收敛的增量，不给应力
+            if keep_dir:
+                os.makedirs(keep_dir, exist_ok=True)
+                shutil.copy(inp, os.path.join(keep_dir, "job.inp"))
+            return {"completed": False, "load_fraction_reached": round(hist[-1]["load_fraction"], 6), "history": hist,
+                    "u_max_mm": round(hist[-1]["u_max_mm"], 6), "nodes": len(P), "elements": sum(len(v) for v in elems.values()),
+                    "mesh_size_mm": round(size_mm, 4), "mesh_quality": quality, "seconds": round(time.time() - t0, 1)}
+        if failed:
             err = [x for x in (r.stdout + r.stderr).splitlines() if "ERROR" in x or "error" in x]
             raise RuntimeError("求解失败：" + ("；".join(err[-3:]) or (r.stdout + r.stderr)[-400:]))
         if keep_dir:
@@ -431,7 +476,7 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
             lf = S._read_buckling(dat)
             if not lf:
                 raise RuntimeError("求解失败：没有读到屈曲系数")
-            return {"load_factors": [round(f, 6) for f in lf], "nodes": len(P), "elements": n_el, "mesh_size_mm": size_mm,
+            return {"load_factors": [round(f, 6) for f in lf], "_shapes": _mode_shapes(dat, len(lf)), "nodes": len(P), "elements": n_el, "mesh_size_mm": size_mm,
                     "mesh_quality": quality, "seconds": round(time.time() - t0, 1)}
         if frequency:
             from analysis.fea.modal import read_freqs
@@ -439,6 +484,15 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
             fr = [hz for _k, hz in read_freqs(dat)]
             return {"freqs": [{"mode": i + 1, "hz": round(hz, 4), "rpm": round(hz * 60, 2)} for i, hz in enumerate(fr)],
                     "nodes": len(P), "elements": n_el, "mesh_size_mm": size_mm, "seconds": round(time.time() - t0, 1)}
+        dat_ply = dat
+        if again:
+            _write(inp, kind, body, mat, P, elems, sups, forces, frequency, buckle, eqs, trans, again)
+            dat_ply = os.path.join(tmp, "first.dat")
+            shutil.copy(dat, dat_ply)
+            r = _ccx(ccx, tmp, S.TIME_LIMIT_S if time_limit is None else time_limit)
+            if r.returncode != 0 or "*ERROR" in r.stdout:
+                raise RuntimeError("求解失败：为读各层应力重算的一遍没有算完")
+            dat, dat_ply = dat_ply, dat
         disp, stress, _ = read_frd_rf(frd)
         PX = _frd_nodes(frd)
         un = {n: float(np.linalg.norm(v[:3])) for n, v in disp.items()}
@@ -451,13 +505,103 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         scale = max(float(np.linalg.norm(applied)), 1.0)
         bal = {"available": bool(rf), "applied_n": [round(float(v), 6) for v in applied],
                "reaction_n": [round(float(v), 6) for v in R], "force_error_ratio": float(np.linalg.norm(applied + R) / scale)}
-        layers = _shell_layers(P, elems, PX, vm, float(body["thickness_mm"])) if kind == "shell" else None
+        lam = mat.get("laminate")
+        layers = _shell_layers(P, elems, PX, vm, float(body["thickness_mm"])) if kind == "shell" and not lam else None
+        plies = None
+        if lam:
+            allel = [(e, nd) for lst in elems.values() for e, nd in lst]
+            turn = None
+            if nonlinear:
+                last = _blocks(dat, "displacements (vx,vy,vz) for set nall")[-1][2]
+                turn = {"elems": allel, "P": P, "U": {int(x[0]): np.array(x[1:4]) for x in last}, "zero": lam["zero_direction"], "plies": lam["plies"]}
+            ids, sp = CP.read_ply_stress(dat_ply, len(lam["plies"]), len(allel[0][1]) == 8, turn)
+            plies = CP.ply_table(ids, sp, lam["plies"], lam["mats"], {e: np.mean([P[n] for n in nd], axis=0) for e, nd in allel}, lam["criterion"])
         beam = _beam_review(body, mat, P, elems, sups, forces, dat) if kind == "beam" else None
-        return {**({"shell_layers": layers} if layers else {}), **({"beam": beam} if beam else {}),
+        return {**({"completed": True, "load_fraction_reached": 1.0, "history": hist} if hist else {}), **({"plies": plies} if plies else {}),
+                **({"shell_layers": layers} if layers else {}), **({"beam": beam} if beam else {}),
                 "u_max_mm": round(un[nu], 6), "u_max_at": [round(float(v), 4) for v in PX.get(nu, np.zeros(3))],
                 "vm_max_mpa": round(vm[nv], 4), "vm_max_at": [round(float(v), 4) for v in PX.get(nv, np.zeros(3))],
                 "nodes": len(P), "elements": n_el, "mesh_size_mm": round(size_mm, 4), "balance": bal, "mesh_quality": quality,
                 "seconds": round(time.time() - t0, 1)}
+
+
+def _blocks(dat, key: str) -> list[tuple[str, float, list[list[float]]]]:
+    """.dat 里标题含 key 的各块：[(标题小写, 时间, 行)]"""
+    out, on = [], False
+    with open(dat, errors="replace") as f:
+        for line in f:
+            low = line.strip().lower()
+            if low.startswith(key):
+                try:
+                    t = float(low.split()[-1])
+                except ValueError:
+                    t = 0.0
+                out.append((low, t, []))
+                on = True
+                continue
+            if on and low:
+                try:
+                    out[-1][2].append([float(x) for x in low.split()])
+                except ValueError:
+                    on = False
+    return out
+
+
+def _mode_shapes(dat, n: int) -> list[dict[int, np.ndarray]]:
+    """屈曲各阶形状（中面节点位移，最大位移化成 1）。.dat 里第一块是参考载荷的静力解，取最后 n 块"""
+    out = []
+    for _h, _t, rows in _blocks(dat, "displacements (vx,vy,vz) for set nall")[-n:]:
+        d = {int(x[0]): np.array(x[1:4]) for x in rows}
+        m = max(float(np.linalg.norm(v)) for v in d.values()) or 1.0
+        out.append({k: v / m for k, v in d.items()})
+    return out
+
+
+def _shell_history(dat, sups, forces) -> list[dict]:
+    """大变形：每个收敛增量的载荷比例、中面最大位移、位移最大增速（每单位载荷比例）、各支承的反力合力"""
+    if not os.path.exists(dat):
+        return []
+    U = [(t, np.array([x[1:4] for x in rows])) for _h, t, rows in _blocks(dat, "displacements (vx,vy,vz) for set nall") if rows]
+    tot: dict[float, dict[int, list[float]]] = {}
+    for h, t, rows in _blocks(dat, "total force (fx,fy,fz) for set ns"):
+        name = h.split("for set")[1].split()[0]
+        if name[2:].isdigit() and rows:
+            tot.setdefault(round(t, 9), {})[int(name[2:]) - 1] = rows[0]
+    out, t0, u0 = [], 0.0, None
+    for t, u in U:
+        d = u if u0 is None else u - u0
+        rate = float(np.linalg.norm(d, axis=1).max()) / (t - t0) if t > t0 else 0.0
+        row = {"load_fraction": round(t, 9), "u_max_mm": round(float(np.linalg.norm(u, axis=1).max()), 8), "u_rate_mm": rate, "supports": []}
+        for k, (nodes, dofs) in enumerate(sups):
+            v = np.asarray(tot.get(round(t, 9), {}).get(k, (0, 0, 0)), float)      # RF 含加在支承节点上的载荷，减去才是反力
+            v = v - t * sum((forces[n] for n in nodes if n in forces), np.zeros(3))
+            row["supports"].append({"force_n": [round(float(x), 4) for x in v],
+                                    "displacement_mm": {("ux_mm", "uy_mm", "uz_mm")[d - 1]: round(val * t, 8) for d, val in dofs if d <= 3 and val}})
+        out.append(row)
+        t0, u0 = t, u
+    return out
+
+
+def load_peak(hist: list[dict]) -> dict | None:
+    """按给定位移加载时的失稳顶点：驱动力（被推动的支承沿推动方向的反力）第一次掉头的地方。
+    用顶点附近三个增量配抛物线，不受步长限制。没有掉头 → None"""
+    pts = []
+    for h in hist:
+        f = d = 0.0
+        for s in h["supports"]:
+            for k, v in s["displacement_mm"].items():
+                i = ("ux_mm", "uy_mm", "uz_mm").index(k)
+                f += s["force_n"][i] * (1 if v > 0 else -1)
+                d = max(d, abs(v))
+        pts.append((d, f))
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1:i + 2]
+        if b[1] > 0 and b[1] >= a[1] and b[1] - c[1] > 1e-4 * b[1]:
+            q = np.polyfit([a[0], b[0], c[0]], [a[1], b[1], c[1]], 2)
+            x = -q[1] / (2 * q[0]) if q[0] < 0 else b[0]
+            x = min(max(x, a[0]), c[0])
+            return {"force_n": round(float(np.polyval(q, x)), 4), "displacement_mm": round(float(x), 6)}
+    return None
 
 
 def _shell_layers(P, elems, PX, vm, t) -> dict | None:
@@ -621,6 +765,12 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
     size0 = (study.get("mesh") or {}).get("size_mm")
     if not size0:
         size0 = _default_size(body)
+    lam, lam_notes = None, []
+    if body.get("layup"):
+        mat, lam_notes = laminate_material(body["layup"], need_density=any(s["type"] == "modal" for s in study["steps"])
+                                           or any(x["type"] == "gravity" for x in study.get("loads") or []))
+        lam = mat["laminate"]
+        body = {**body, "thickness_mm": lam["info"]["thickness_mm"]}
     steps, verdicts = [], []
     for st in study["steps"]:
         kd = os.path.join(keep_dir, st["id"]) if keep_dir else None
@@ -631,6 +781,7 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
         if st["type"] == "buckling":                                  # 壳的线性屈曲（细则-F5 决定 6）
             b = solve_once(body, mat, study["supports"], list(study.get("loads") or []), ccx, size0,
                            keep_dir=kd, buckle=int(st.get("n_modes", 3)))
+            b.pop("_shapes", None)
             lf = b["load_factors"]
             items = [trust.mesh_quality(b["mesh_quality"]) if b["mesh_quality"] else
                      trust.item("网格质量", trust.PASS, "梁单元是线段，没有形状质量问题（不适用）"),
@@ -641,8 +792,26 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
         loads = [x for x in study.get("loads") or []]
         levels = int(checks.get("levels", LEVELS)) if checks.get("convergence", True) else 1
         r = float(checks.get("refine_ratio", RATIO))
-        runs = [solve_once(body, mat, study["supports"], loads, ccx, size0 / r ** k, keep_dir=kd) for k in range(levels)]
+        nl = {"plastic": None, "ply_stress": "all"} if st.get("large_deformation") else None
+        runs = []
+        for k in range(levels):
+            runs.append(solve_once(body, mat, study["supports"], loads, ccx, size0 / r ** k, keep_dir=kd, nonlinear=nl))
+            if not runs[-1].get("completed", True):
+                break
         s = dict(runs[-1])
+        if nl:
+            pk = [load_peak(x["history"]) for x in runs]
+            s["nonlinear"] = {"large_deformation": True, "completed": s.pop("completed"), "load_fraction_reached": s.pop("load_fraction_reached"),
+                              "increments": len(s["history"]), "history": s.pop("history"), **({"peak": pk[-1]} if pk[-1] else {})}
+        if nl and not s["nonlinear"]["completed"]:
+            got = s["nonlinear"]["load_fraction_reached"]
+            items = [trust.item("加载", trust.UNKNOWN,
+                                f"只加到 {got:.1%} 就算不下去了：可能是结构失稳（载荷和位移一起往回走时，这个求解器走不过去），也可能是没有收敛；没有给应力",
+                                "看载荷—位移曲线；要判断是不是失稳，用“压溃”分析步")]
+            tr = {"verdict": trust.verdict(items), "items": items, "levels": []}
+            verdicts.append(tr["verdict"])
+            steps.append({"id": st["id"], "type": "static", **s, "trust": tr})
+            continue
         items = [_balance_item(s["balance"], float(checks.get("balance_tolerance_ratio", 1e-3)))]
         if s["mesh_quality"]:
             items.append(trust.mesh_quality(s["mesh_quality"]))
@@ -650,19 +819,36 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
             items.append(trust.item("网格质量", trust.PASS, "梁单元是线段，没有形状质量问题（不适用）"))
         if s.get("beam"):
             items += beam_items(s["beam"])
+        if lam:
+            items.append(CP.failure_item(s["plies"], lam["mats"]))
         if levels > 1:
             tol = float(checks.get("tolerance_ratio", 0.05))
             hs = [x["mesh_size_mm"] for x in runs]
-            items.append(_named(trust.convergence([x["vm_max_mpa"] for x in runs], r, tol, hs=hs), "网格收敛（最大应力）"))
+            if lam:                                               # 铺层看失效指标（1 / 储备系数）；没给强度就看沿纤维应力
+                c = lam["criterion"]
+                full = all((x["plies"].get("worst") or {}).get(c) for x in runs)
+                val = [1 / x["plies"]["worst"][c]["value"] if full else x["plies"]["s1_abs_max_mpa"] for x in runs]
+                nm = "失效指标" if full else "沿纤维应力"
+                items.append(_named(trust.convergence(val, r, tol, what=nm, hs=hs), f"网格收敛（{nm}）"))
+            else:
+                items.append(_named(trust.convergence([x["vm_max_mpa"] for x in runs], r, tol, hs=hs), "网格收敛（最大应力）"))
+            if nl and s["nonlinear"].get("peak") and all(pk):
+                items.append(_named(trust.convergence([x["force_n"] for x in pk], r, tol, what="顶点载荷", hs=hs), "网格收敛（顶点载荷）"))
             items.append(_named(trust.convergence([x["u_max_mm"] for x in runs], r, tol, what="最大位移", hs=hs), "网格收敛（最大位移）"))
             s["levels"] = [{"mesh_size_mm": x["mesh_size_mm"], "elements": x["elements"], "vm_max_mpa": x["vm_max_mpa"],
                             "u_max_mm": x["u_max_mm"]} for x in runs]
         else:
             items.append(trust.item("网格收敛", trust.UNKNOWN, "没有做网格收敛核查", "网格收敛核查取 3 层或更多后重算"))
         tr = {"verdict": trust.verdict(items), "items": items, "levels": s.pop("levels", [])}
-        y = mat.get("yield_strength_mpa")
+        y = None if lam else mat.get("yield_strength_mpa")
         res = {"id": st["id"], "type": "static", **{k: v for k, v in s.items() if k != "balance"}, "balance": s["balance"],
                "trust": tr}
+        if lam:                                                  # 铺层没有屈服强度：安全系数 = 首层破坏的储备系数
+            w = (s["plies"].get("worst") or {}).get(lam["criterion"])
+            res["safety_factor"] = w["value"] if w and tr["verdict"] == trust.PASS else None
+            res["strength_kind"] = f"首层破坏（{CP.CRITERION_ZH[lam['criterion']]}）"
+            if res["safety_factor"] is None:
+                res["safety_factor_withheld"] = trust.withheld(tr["items"])
         if y and tr["verdict"] == trust.PASS:
             res.update(safety_factor=round(float(y) / s["vm_max_mpa"], 3), strength_mpa=y, strength_kind="屈服强度")
         elif y:
@@ -672,7 +858,46 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
         steps.append(res)
     data = {"study": study.get("name", ""), "element_kind": body["kind"], "steps": steps,
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
-    return data, list(LIMITS)
+    if lam:
+        data["laminate"] = {**lam["info"], "criterion": lam["criterion"], "notes": lam_notes,
+                            "materials": {k: {x: m[x] for x in (*CP.ELASTIC, "name", "source", "strength", "applicability", "density_kg_m3") if x in m}
+                                          for k, m in lam["mats"].items()}}
+    lim = list(LIMITS)
+    if any(s.get("nonlinear") for s in steps):
+        lim[0] = lim[0].replace("线弹性、小变形", "线弹性；勾了大变形的分析步按大变形算，其余按小变形")
+    if any(s.get("nonlinear") or s["type"] == "collapse" for s in steps) and any(x["type"] == "pressure" for x in study.get("loads") or []):
+        lim.append("大变形时压力的方向按变形前的壳面定，不跟着壳面转")
+    return data, lim + ([*CP.LIMITS, *lam_notes] if lam else [])
+
+
+def laminate_material(layup: dict, need_density: bool = False) -> tuple[dict, list[str]]:
+    """铺层 → 求解用的材料表（带 laminate）和说明。常数不成立、缺密度时拒绝"""
+    from analysis.common.materials import MissingData
+
+    plies = CP.expand(layup)
+    mats, notes = {}, []
+    for k in sorted({p["material"] for p in plies}):
+        m, n = CP.fill(CP.resolve(layup["materials"][k]))
+        CP.check(m)
+        mats[k] = m
+        notes += n
+        st = m.get("strength")
+        if st and "s23_mpa" not in st:
+            notes.append(f"材料 {m['name']} 没有给横向剪切强度，Hashin 横向受压按 Yc/2 = {st['yc_mpa'] / 2:g} MPa 算")
+        if st and st.get("estimated"):
+            notes.append(f"材料 {m['name']} 的这几项强度在报告里标明只是估计：{'、'.join(st['estimated'])}")
+        if m.get("applicability"):
+            notes.append(f"材料 {m['name']} 的适用条件：{m['applicability']}")
+    info = CP.laminate(plies, mats)
+    if info["coupled"]:
+        notes.append("铺层上下不对称：拉伸会带出弯曲，固化降温后零件会翘")
+    rho = info.pop("density_kg_m3")
+    if rho:
+        info["density_kg_m3"] = round(rho, 6)
+    elif need_density:
+        raise MissingData("铺层材料没有给密度，不能做模态、加自重")
+    return {"density_kg_m3": rho, "laminate": {"plies": plies, "mats": mats, "zero_direction": layup["zero_direction"],
+                                               "criterion": layup.get("criterion", "hashin"), "info": info}}, notes
 
 
 def _named(it: dict, name: str) -> dict:
