@@ -74,7 +74,8 @@ def test_candidate_rows_name_parts_by_role(result):
     rows = selection.candidate_rows(result, LIB.get)
     assert len(rows) == result["count"] > 0
     first = rows[0]
-    assert first.rank == 1 and first.status == "待确认"  # 真实样例：只有 C3（可配置法兰）待确认
+    assert first.rank == 1 and first.status == "通过，法兰按图订货"  # 真实样例：只有 C3（可配置法兰）待确认（ADR-0319）
+    assert first.overall == "unknown"  # 引擎的结论不变
     cells = selection.cells(first)
     assert len(cells) == len(selection.HEADERS)
     assert "SGM7J-02A" in cells[2] and "CSF-25-100-2UH" in cells[3] and "SGD7S-1R6A" in cells[4]
