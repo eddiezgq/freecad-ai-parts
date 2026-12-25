@@ -116,6 +116,27 @@ def test_validation():
         validate({**st, "bodies": [ort], "steps": [{"id": "s", "type": "static", "large_deformation": True}]})
 
 
+def test_soft_buckling_sensitivity_is_about_deflection():
+    """没有载荷顶点时，5 % 刚度判据总在线性屈曲的 1 − 1/√20 处触发，与缺陷大小无关：不许说“几乎不变”，要给变形。假求解器按初弯柱理论"""
+    pcr, inc = 10.0, 0.01
+
+    def nonlinear(_shape, amp, _top, _refine):
+        f = [inc * k for k in range(1, 961)]
+        u = [abs(amp) * x / (pcr - x) for x in f]
+        return {"rows": [(x, (b - a) / inc) for x, a, b in zip(f, [0.0, *u], u)], "u": u, "completed": True, "seconds": 1, "nodes": 10}
+
+    out, tr = CO.run({**STEP, "required_factor": 3}, lambda _r: {"load_factors": [pcr], "shapes": [{}], "mesh_quality": None}, nonlinear, convergence=False)
+    assert out["kind"] == "soft" and out["collapse_factor"] == pytest.approx(pcr * (1 - 1 / math.sqrt(20)), rel=2e-3)
+    s = out["sensitivity"]
+    assert len({r["factor"] for r in s}) == 1 and [r["u_max_mm"] / s[1]["u_max_mm"] for r in s] == pytest.approx([0.5, 1, 2])
+    it = next(i for i in tr["items"] if i["name"] == "缺陷敏感度")
+    assert it["verdict"] == "unknown" and "78%" in it["text"] and "几乎不变" not in it["text"]
+    from freecad_addon.fc import fem_curves
+
+    c = [x for x in fem_curves.charts({"data": {"steps": [{"id": "c", "type": "collapse", **out}]}}) if "初始缺陷" in x["title"]]
+    assert c[0]["y"] == [r["u_max_mm"] for r in s]
+
+
 # ---------- 有限元 ----------
 
 def test_imperfect_column(tmp_path):

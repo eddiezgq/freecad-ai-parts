@@ -240,6 +240,8 @@ Keep in mind:
 2. The program computes linear buckling, adds the buckling shape to the part as an imperfection, loads it step by step, and repeats with half and twice the imperfection.
 3. **Result curves** shows load factor against maximum displacement, and initial imperfection against capacity; factors refer to the working load.
 
+Slender columns and flat plates keep carrying load after they buckle, so there is no highest load. The program then reports the factor at which displacement grows sharply. It is about 78 % of linear buckling whatever the imperfection. The maximum displacement for each imperfection is given as well: judge by the allowed deflection and stress.
+
 If loading stops while the stiffness has not dropped, the solver did not converge: the verdict is **unknown**, never loss of stability. For complete cylinders in axial compression the NASA SP-8007 empirical knockdown is also given and the lower value is used. A buckling shape is only an estimate of the real imperfection; for critical parts use the measured shape or test.
 
 **Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.

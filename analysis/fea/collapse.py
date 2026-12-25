@@ -19,6 +19,7 @@ MAX_SHAPES = 3
 REQUIRED = 3.0             # 与附带屈曲核查的判据一致（safety.BUCKLE_MARGIN）
 OVER = 1.2                 # 不写 max_load_factor 时加到线性屈曲系数的 1.2 倍
 JUMP = 5.0                 # 一个增量的位移增速比前后都大 5 倍：跳变
+SOFT_OF_LINEAR = 1 - math.sqrt(TANGENT_MIN)   # 缺陷弯曲 w = w0/(1−P/Pc)，增速 ∝ (1−P/Pc)^−2，到 20 倍时 P/Pc = 1 − 1/√20 = 0.776
 MESH_RATIO = 1.4
 MESH_TOL = 0.05
 MAX_INC, MIN_INC = 0.05, 1e-4
@@ -46,6 +47,17 @@ def decide(rows: list[tuple[float, float]], completed: bool) -> dict:
     if low is not None:
         return {"factor": round(rows[max(low - 1, 0)][0], 6), "kind": "soft", "collapsed": True, **out}
     return {"factor": round(rows[-1][0], 6), "kind": "none", "collapsed": False, **out}
+
+
+def disp_at(curve: list[dict], factor: float) -> float | None:
+    """加载曲线上某个载荷倍数下的最大位移（线性插值，从零载荷起）；超出曲线 → None"""
+    f0 = u0 = 0.0
+    for p in curve:
+        f, u = p["load_factor"], p["u_max_mm"]
+        if f >= factor:
+            return u if f == f0 else u0 + (u - u0) * (factor - f0) / (f - f0)
+        f0, u0 = f, u
+    return None
 
 
 def knockdown(r_mm: float, t_mm: float, length_mm: float) -> dict:
@@ -187,6 +199,16 @@ def run(st: dict, buckle, nonlinear, *, convergence: bool, cylinder: dict | None
         out["sensitivity"] = [{"amplitude_mm": abs(r["amplitude_mm"]), "factor": r["factor"], "collapsed": r["collapsed"]} for r in (half, worst, two)]
         if two["collapsed"] is None or half["collapsed"] is None:
             items.append(trust.item("缺陷敏感度", trust.UNKNOWN, "缺陷取 0.5 倍或 2 倍时没有算收敛，说不清缺陷的影响", "把网格调细一点后重算"))
+        elif worst["kind"] == "soft" and two["kind"] == "soft":
+            # 没有顶点时判据总在线性屈曲的约 78 % 触发，和缺陷大小无关：不能说成“缺陷没有影响”，影响在变形上
+            at = min(half["factor"], worst["factor"], two["factor"])
+            u = [disp_at(r["curve"], at) for r in (half, worst, two)]
+            for row, v in zip(out["sensitivity"], u, strict=True):
+                row.update(at_factor=at, u_max_mm=v)
+            items.append(trust.item("缺陷敏感度", trust.UNKNOWN,
+                                    f"这种失稳没有载荷顶点，上面的倍数约为线性屈曲的 {SOFT_OF_LINEAR:.0%}，由判据决定，看不出缺陷的影响；"
+                                    f"缺陷影响的是变形：在 {at:.4g} 倍载荷下，缺陷取 0.5、1、2 倍时最大位移 {u[0]:.4g}、{u[1]:.4g}、{u[2]:.4g} mm",
+                                    "按允许的变形和应力判断能不能用；缺陷幅值要查实", at_factor=at))
         else:
             drop = 1 - two["factor"] / worst["factor"]
             ok = two["factor"] >= need
