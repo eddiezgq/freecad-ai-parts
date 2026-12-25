@@ -1,0 +1,87 @@
+{
+ "why": "铺层壳不能用弹塑性",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "layup_plastic_f15",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "kind": "shell",
+    "layup": {
+     "materials": {
+      "ud": {
+       "name": "示例单向带",
+       "e1_mpa": 135000,
+       "e2_mpa": 10000,
+       "nu12": 0.3,
+       "g12_mpa": 5000,
+       "strength": {
+        "xt_mpa": 1500,
+        "xc_mpa": 1200,
+        "yt_mpa": 50,
+        "yc_mpa": 200,
+        "s12_mpa": 80,
+        "basis": "b_basis"
+       },
+       "source": "示例参数，非真实材料"
+      }
+     },
+     "plies": [
+      {
+       "material": "ud",
+       "thickness_mm": 0.25,
+       "angle_deg": 0
+      },
+      {
+       "material": "ud",
+       "thickness_mm": 0.25,
+       "angle_deg": 90
+      }
+     ],
+     "symmetric": true,
+     "zero_direction": {
+      "type": "vector",
+      "direction": [
+       1,
+       0,
+       0
+      ]
+     }
+    },
+    "plasticity": {
+     "model": "perfectly_plastic"
+    }
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "edges": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "pressure",
+    "body": "b",
+    "faces": [
+     1
+    ],
+    "value_mpa": 0.01
+   }
+  ],
+  "steps": [
+   {
+    "id": "c",
+    "type": "collapse",
+    "imperfection": {
+     "amplitude_mm": 0.2,
+     "basis": "图纸圆度公差 0.2"
+    }
+   }
+  ]
+ }
+}

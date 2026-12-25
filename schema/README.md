@@ -21,6 +21,7 @@
 | `categories/` | 13 个品类的参数与标准端口（伺服电机、减速器、驱动器、轴承、转接件；自制件、通用外购件、步进电机见 [ADR-0099](../docs/adr/0099-enterprise-library-quick-build.md)；一体化关节模组见 [ADR-0117](../docs/adr/0117-smart-actuators.md)；直线模组、抓手见 [ADR-0129](../docs/adr/0129-linear-modules-and-grippers.md)；结构件（连杆、U 型支架、法兰盘，按尺寸生成）见 [ADR-0142](../docs/adr/0142-robot-library-tree.md) 第 6 节；夹具元件见 [ADR-0164](../docs/adr/0164-ai-modular-fixture-design.md)），由 `component.schema.json` 按 `category` 引用；见 [ADR-0014](../docs/adr/0014-interface-data-in-ports.md) | M1 issue #5；M41；M44；M48；M50 |
 | `analysis-result.schema.json` | 分析模块一次计算的结果外壳（设置、数据、核对、局限）；见 [ADR-0056](../docs/adr/0056-local-analysis-modules.md) | M10 |
 | `material.schema.json` | 分析模块用的材料性能（标准单位，每条注明出处） ；见 ADR-0056 | M10 |
+| `ortho-material.schema.json` | 各向异性材料库（碳纤维单向带等）：弹性常数、平均值与 B 基值两组强度、适用条件、出处；见 ADR-0313 | M51 F15 |
 | `fea-study.schema.json` | 有限元算例：实体与材料、支承与载荷、分析步、网格、可信度核查、起草来源；见 [ADR-0093](../docs/adr/0093-fea-industrial.md) | M37 F1 |
 | `mbd-model.schema.json` | 多体动力学模型：构件、运动副、驱动、力元、测量、分析；见 [ADR-0097](../docs/adr/0097-mbd-industrial.md) | M39 D1 |
 | `cam-machine.schema.json` | 数控机床模型：轴链、回转中心、行程、数控系统与功能、碰撞部件；后处理与整机仿真共用；见 [ADR-0105](../docs/adr/0105-cam-machine-and-tool-formats.md)；ADR-0161 加十组可选字段（加减速、快移方式、进给上限、伺服、卡盘额定、零点与标定、挑解规则、部件类别、副主轴节拍、刀补约定、逐字段出处），不升版本号；ADR-0289 加 `spindle.orient_angle_deg` / `bore_lift_dir`（精镗主轴定向角、让刀方向，可选） | M43、M49 |
