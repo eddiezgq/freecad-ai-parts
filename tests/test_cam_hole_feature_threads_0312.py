@@ -94,7 +94,7 @@ def test_marks_match_holes(part):
     assert (m10["d"], m10["pitch"], m10["hand"], m10["src"], m10["depth"]) == (10.0, 1.5, "L", "model", 12.0)
     m8 = hs[(130, -40)]["thread"]
     assert (m8["d"], m8["pitch"], m8["hand"]) == (8.0, 1.0, "R") and "guess" not in m8
-    assert hs[(150, -40)]["thread"] is None and "英制螺纹 1/4 UNC" in hs[(150, -40)]["thread_note"]
+    assert hs[(150, -40)]["thread"]["name"] == "1/4-20 UNC"                   # 英制按 ASME B1.1 表（ADR-0313）
     assert hs[(130, -20)]["thread"] == {"d": 8.0, "pitch": 1.25, "guess": True}
     old = {(round(h["x"]), round(h["y"])): h["thread"] for h in CD.mill_holes(b.Shape)}
     assert old[(110, -40)] == {"d": 10.0, "pitch": 1.5, "guess": True}          # 不给标记：照原来推测
@@ -109,7 +109,7 @@ def test_hole_ops_titles_and_depth(part):
     _doc, b, _fs = part
     ops = CD.hole_ops(b.Shape, TL.load(), CD.hole_thread_marks(b))
     taps = {o["title"]: o for o in ops if o["kind"] == "tap"}
-    assert set(taps) == {"攻丝 M10×1.5 左旋", "攻丝 M8×1", "攻丝 M8×1.25（推测）"}
+    assert set(taps) == {"攻丝 M10×1.5 左旋", "攻丝 M8×1", "攻丝 M8×1.25（推测）", "攻丝 1/4-20 UNC"}   # 英制见 ADR-0313
     t10 = taps["攻丝 M10×1.5 左旋"]
     assert t10["hand"] == "L" and t10["src"] == "model" and t10["tool"]["id"] == "TAP-M10"
     (_x, _y, ze, zb), = t10["holes"]
@@ -123,7 +123,7 @@ def test_hole_ops_titles_and_depth(part):
 
 @pytest.mark.freecad
 def test_workbench_draft_taps_model_thread():
-    """CAM 工作台起草：孔特征标的 M10 左旋直接出攻丝（G74），推测的 M8 只写进说明；英制写进说明"""
+    """CAM 工作台起草：孔特征标的 M10 左旋直接出攻丝（G74），推测的 M8 只写进说明；英制没丝锥写进说明"""
     import json
 
     import FreeCAD as App
@@ -141,7 +141,7 @@ def test_workbench_draft_taps_model_thread():
         mv = json.loads(ops[0].Moves)
         assert any(m.get("hand") == "L" for m in mv if m["t"] == "tap")
         notes = " ".join(d["notes"])
-        assert "英制螺纹 1/4 UNC" in notes and "M8×1.25 的攻丝底孔" in notes
+        assert "1/4-20 UNC 的丝锥" in notes and "M8×1.25 的攻丝底孔" in notes     # 示例刀具库没有英制丝锥（ADR-0313）
         record_verdict(("孔特征标的左旋 M10：起草直接出攻丝、旋向左", "Hole-feature LH M10: draft adds tapping, left hand"),
                        "pass", "pass")
     finally:
