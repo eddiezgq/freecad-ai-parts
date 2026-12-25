@@ -10,7 +10,8 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+      "description": "第一次送件是零件编号，同一个编号再送是 编号.2、编号.3……，以前的记录不覆盖"
     },
     "date": {
       "type": "string",
@@ -76,7 +77,8 @@
       },
       "required": [],
       "additionalProperties": false,
-      "description": "送件人给的；没给的不写，按现在的示意做法"
+      "description": "送件人给的；没给的不写，按现在的示意做法。带了这些的方案只对这次有效，不进方案库",
+      "minProperties": 1
     },
     "sources": {
       "type": "array",
@@ -195,7 +197,7 @@
         "timeout",
         "rejected"
       ],
-      "description": "passed：示意通过或通过；failed：做不成；timeout：到时间没搜完；rejected：零件读不了或超出范围"
+      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围"
     },
     "illustrative": {
       "type": "boolean",
@@ -288,7 +290,6 @@
       },
       "then": {
         "required": [
-          "scheme",
           "illustrative",
           "result"
         ],
@@ -347,6 +348,39 @@
         "required": [
           "scratch"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "passed"
+          }
+        },
+        "not": {
+          "required": [
+            "given"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "scheme"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "given"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "scheme"
+          ]
+        }
       }
     }
   ]
