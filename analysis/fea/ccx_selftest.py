@@ -20,6 +20,14 @@ TIME_LIMIT_S = 180
 _CACHE: dict[tuple, dict] = {}
 
 
+def _env(env=None, windows=None) -> dict:
+    """Windows 上缺省单线程：多线程解方程偶尔解错（wenquest-cad 细则-对标SW-30 第三节），自检不能自己先算错；其他系统照旧 2"""
+    env = dict(os.environ if env is None else env)
+    windows = os.name == "nt" if windows is None else windows
+    env.setdefault("OMP_NUM_THREADS", "1" if windows else "2")
+    return env
+
+
 def _totals(dat: str) -> dict[str, list[float]]:
     out, name = {}, None
     for line in dat.splitlines():
@@ -53,7 +61,7 @@ def contact_selftest(ccx: str) -> dict:
             Path(tmp, "st.inp").write_text(f.read())
         try:
             r = subprocess.run([ccx, "st"], cwd=tmp, capture_output=True, text=True, timeout=TIME_LIMIT_S, check=False,
-                               env={**os.environ, "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "2")})
+                               env=_env())
         except (OSError, subprocess.SubprocessError) as e:
             res = {"ok": None, "note": f"自检算例没算成（{e}）"}
         else:

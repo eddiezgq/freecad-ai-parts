@@ -31,6 +31,15 @@ def read_nt(path):
     return last or {}
 
 
+def solver_env(env=None, windows=None):
+    """CalculiX 的线程数。Windows 上缺省单线程：多线程解方程偶尔解错、不报错（2026-12-25 服务器实测，同一个输入文件
+    多线程 473 次错 5 次、单线程 400 次全对，见 wenquest-cad 细则-对标SW-30 第三节）。WQ_CAE_THREADS 可另指定。"""
+    env = dict(os.environ if env is None else env)
+    windows = os.name == "nt" if windows is None else windows
+    env["OMP_NUM_THREADS"] = env.get("WQ_CAE_THREADS") or ("1" if windows else "2")
+    return env
+
+
 def run(text, workdir=None):
     """跑 CalculiX，返回 {节点: ℃}；没装 CalculiX 抛 RuntimeError"""
     if shutil.which(CCX) is None:
@@ -39,7 +48,7 @@ def run(text, workdir=None):
     with open(os.path.join(tmp, "job.inp"), "w") as f:
         f.write(text)
     # 线程数照数字工厂（cae/solve.py）：不设时 CalculiX 的 OpenMP 在 CI 机器上会卡住
-    env = dict(os.environ, OMP_NUM_THREADS=os.environ.get("WQ_CAE_THREADS", "2"))
+    env = solver_env()
     r = subprocess.run([CCX, "-i", "job"], cwd=tmp, capture_output=True, text=True, timeout=TIME_LIMIT_S,
                        stdin=subprocess.DEVNULL, env=env)
     frd = os.path.join(tmp, "job.frd")

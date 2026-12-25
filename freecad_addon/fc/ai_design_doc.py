@@ -20,6 +20,7 @@ import FreeCAD
 
 from assist.i18n import tr as T
 
+ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ("A3_Landscape_ISO5457_minimal.svg", "A3_Landscape_blank.svg")
 DIM_TOL_MM = 0.01
 SCALES = (1.0, 0.5, 0.4, 0.25, 0.2)
@@ -92,6 +93,84 @@ def template_file() -> Path:
     raise DrawingError(T(f"找不到 TechDraw 的图框模板（找过：{'；'.join(str(r) for r in roots) or FreeCAD.getResourceDir()}）"))
 
 
+def _wenquest():
+    """问渠 CAD 的界面层（国标图框、公差、形位公差、粗糙度、技术要求、排尺寸）；不在问渠 CAD 里返回 None（ADR-0318）"""
+    try:
+        from wenquest import arrange, axislines, drawing, fitcmd, gbsheets, gdt, roughness, techreq
+    except Exception:  # noqa: BLE001 — 普通 FreeCAD 里没有，或版本太旧缺模块
+        return None
+    from types import SimpleNamespace
+
+    if not Path(gbsheets.path()).is_file():
+        return None
+    return SimpleNamespace(arrange=arrange, axislines=axislines, drawing=drawing, fitcmd=fitcmd, gbsheets=gbsheets, gdt=gdt,
+                           roughness=roughness, techreq=techreq)
+
+
+def _edges(view) -> list[tuple[str, float, float, float, float]]:
+    """视图上的直线边：（EdgeN, x 小, x 大, y 小, y 大），坐标没乘比例、以视图中心为原点"""
+    out, i = [], 0
+    while True:
+        try:
+            e = view.getEdgeByIndex(i)
+        except Exception:  # noqa: BLE001 — 越界就是取完了
+            return out
+        if e is None:
+            return out
+        a, b = e.Vertexes[0].Point, e.Vertexes[-1].Point
+        if abs((a - b).Length - e.Length) < 1e-6:
+            out.append((f"Edge{i}", min(a.x, b.x), max(a.x, b.x), min(a.y, b.y), max(a.y, b.y)))
+        i += 1
+
+
+def _dress(wq, page, view, dims, rs, plan, notes, mass_kg, *, name, drawing_no, material) -> None:
+    """问渠 CAD 里：标题栏、公差带、基准、形位公差、粗糙度、技术要求、排尺寸（ADR-0318）"""
+    edges = _edges(view)
+    left = min(e[1] for e in edges)
+
+    def outline(z0, z1, up):                                # 这一段圆柱的上 / 下轮廓线
+        mid = left + (z0 + z1) / 2
+        hit = [e for e in edges if e[4] - e[3] < 1e-6 and e[1] - 1e-6 <= mid <= e[2] + 1e-6]
+        return (max if up else min)(hit, key=lambda e: e[4])[0]
+
+    def shoulder(z):                                        # 轴肩端面在上半边的那条竖线
+        hit = [e for e in edges if e[2] - e[1] < 1e-6 and abs(e[1] - left - z) < 1e-4]
+        return max(hit, key=lambda e: e[4])[0] if hit else None
+
+    groups: dict[int, list[dict]] = {}                      # 同一段圆柱上的几个轴承位：图上是一个面，基准、圆柱度、Ra 只标一次
+    for s in plan["seats"]:
+        i = next(i for i, r in enumerate(rs) if r["z0"] - 1e-6 <= s["z0"] and s["z1"] <= r["z1"] + 1e-6)
+        groups.setdefault(i, []).append(s)
+    letters = [chr(65 + n) for n in range(len(groups))]
+    common = ["-".join(letters)] if letters else []
+    for (i, seats), letter in zip(groups.items(), letters, strict=True):
+        z0, z1 = rs[i]["z0"], rs[i]["z1"]
+        codes = {s["code"] for s in seats if s["code"]}
+        if len(codes) == 1:
+            wq.fitcmd.apply(dims[i][0], codes.pop())
+        elif codes:                                         # 同一段上两个轴承要不同的公差带：一个尺寸标不下，交给人
+            plan["todo"].append(f"Ø{rs[i]['d']:g}（z {z0:g}～{z1:g}）上几个轴承位的公差带不同：{', '.join(sorted(codes))}")
+        top = outline(z0, z1, True)
+        wq.gdt.add_datum(view, outline(z0, z1, False), letter)
+        cyl = [s["cylindricity_mm"] for s in seats if s["cylindricity_mm"]]
+        if cyl:
+            wq.gdt.add_tolerance(view, top, "cylindricity", f"{min(cyl):g}")
+        for s in seats:
+            if s["runout_mm"] and (e := shoulder(s["shoulder_z"])):
+                wq.gdt.add_tolerance(view, e, "circular_runout", f"{s['runout_mm']:g}", datums=common)
+        wq.roughness.add(view, top, f"{seats[0]['ra_um']:g}")
+    wq.axislines.annotate_view(view)
+    wq.techreq.put(page, notes)
+    wq.drawing.autofill_title_block(page)
+    tpl = page.Template
+    et = dict(tpl.EditableTexts)
+    want = {"title": name, "drawing_number": drawing_no or "—", "material": material or "", "designer": "AI",                  # 格子只有 12 mm 宽；审核、批准空着，由人签
+            "designer_date": time.strftime("%Y-%m-%d"), "sheet_count": "1", "sheet_number": "1", "language_code": "en", "weight": f"{mass_kg:.4g}" if mass_kg else ""}
+    tpl.EditableTexts = {k: want.get(k, v) for k, v in et.items()}
+    page.Document.recompute()
+    wq.arrange.arrange(page)
+
+
 def _scale(total: float) -> float:
     return next((s for s in SCALES if total * s <= 330), SCALES[-1])
 
@@ -127,25 +206,27 @@ def wrap_note(text: str, max_mm: float = NOTE_MAX_MM, indent: str = "   ") -> li
 
 
 def drawing(doc, part, segs: list[dict], *, name: str, drawing_no: str, material: str, bore: float = 0.0,
-            notes: list[str] | None = None):
-    """建工程图页并加尺寸。bore > 0（空心轴）时加一个端视图标内孔直径；notes 写进技术要求。返回 (page, [{"what", "design", "drawing"}])"""
+            notes: list[str] | None = None, plan: dict | None = None, mass_kg: float | None = None):
+    """建工程图页并加尺寸。plan 是 assist.shaft_tolerance.plan 的结果，问渠 CAD 里照它标公差、形位公差、粗糙度（ADR-0318）。bore > 0（空心轴）时加一个端视图标内孔直径；notes 写进技术要求。返回 (page, [{"what", "design", "drawing"}])"""
     import TechDraw  # noqa: F401 — 注册 TechDraw 的文档对象
 
-    from assist import shaft_model
+    from assist import shaft_model, shaft_tolerance
 
+    wq = _wenquest() if plan is not None else None
     rs = shaft_model.runs(segs)
     total = rs[-1]["z1"]
     scale = _scale(total)
     page = doc.addObject("TechDraw::DrawPage", "AiShaftDrawing")
     page.Label = T(f"{name} 工程图")
     tpl = doc.addObject("TechDraw::DrawSVGTemplate", "AiShaftTemplate")
-    tpl.Template = str(template_file())
+    tpl.Template = wq.gbsheets.path() if wq else str(template_file())
     page.Template = tpl
     texts = dict(tpl.EditableTexts)
     want = {**TEXTS, "title": name, "identification_number": drawing_no or "—", "part_material": material or "",
             "creator": T("AI 设计，代码校核"), "document_type": T("零件图"), "scale": f"1 : {1 / scale:g}",
             "language_code": "ZH" if T("零件图") == "零件图" else "EN"}
-    tpl.EditableTexts = {k: want.get(k, v) for k, v in texts.items()}
+    if wq is None:                                         # 国标图框的标题栏在 _dress 里填
+        tpl.EditableTexts = {k: want.get(k, v) for k, v in texts.items()}
     view = doc.addObject("TechDraw::DrawViewPart", "AiShaftView")
     page.addView(view)
     view.Source = [part]
@@ -222,6 +303,29 @@ def drawing(doc, part, segs: list[dict], *, name: str, drawing_no: str, material
         checks.append({"what": what, "design": value, "drawing": round(got, 4)})
         if abs(got - value) > DIM_TOL_MM:
             raise DrawingError(T(f"工程图尺寸与设计不符：{what}，图上 {got:g}"))
+    if wq is not None:
+        fil: dict[float, list[float]] = {}
+        for a, b in pairwise(rs):
+            r = a["r_right"] or b["r_left"]
+            if r:
+                fil.setdefault(r, []).append(a["z1"])
+        texts = []
+        if fil:
+            vals = "; ".join(f"R{r:g}: {', '.join(f'{z:g}' for z in zs)}" for r, zs in sorted(fil.items(), reverse=True))
+            texts.append(T(f"台阶圆角（距左端）：{vals}"))
+        if sum(len(v) for v in fil.values()) < len(rs) - 1:
+            texts.append(T("其余台阶不倒圆"))
+        if (x := shaft_tolerance.seat_note(plan["seats"], rs)):
+            texts.append(T(x))
+        texts += [T(x) for x in notes or []]
+        texts = [x[:1].upper() + x[1:] for x in texts]
+        d = wq.techreq.defaults()
+        ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)       # 英文图（ISO）没有可以直接引用的未注几何公差等级，不替人定数
+        texts += [d[k] for k in ("size_tol", "geo_tol", "deburr") if ticked(k, True)]
+        if not ticked("geo_tol", True):
+            plan["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
+        _dress(wq, page, view, dims, rs, plan, texts, mass_kg, name=name, drawing_no=drawing_no, material=material)
+        return page, checks
     steps = [f"z {a['z1']:g}：R{(a['r_right'] or b['r_left']):g}" for a, b in pairwise(rs) if (a["r_right"] or b["r_left"])]
     if len(steps) < len(rs) - 1:
         steps.append(T("其余台阶不倒圆"))
@@ -257,8 +361,9 @@ def bom_sheet(doc, rows: list[dict]):
 
 
 def place(doc, run_out: dict, segs: list[dict], *, name: str, drawing_no: str = "", bore: float = 0.0,
-          notes: list[str] | None = None) -> dict:
-    """三维模型 + 工程图 + BOM 放进 doc。返回 {"part", "page", "sheet", "dimension_checks"}"""
+          notes: list[str] | None = None, get=None) -> dict:
+    """三维模型 + 工程图 + BOM 放进 doc。返回 {"part", "page", "sheet", "dimension_checks", "marks", "todo"}：
+    marks 是图上公差类标注的依据（一条一句），todo 是没有依据、没标、要人补的（ADR-0318）。get：按 id 取零件，缺省用自带零件库"""
     import Part
 
     gen = run_out.get("model") or {}
@@ -270,6 +375,13 @@ def place(doc, run_out: dict, segs: list[dict], *, name: str, drawing_no: str = 
     part.Shape = Part.read(str(out / gen["step"]))
     doc.recompute()
     material = run_out["result"]["conditions"].get("material") or ""
-    page, checks = drawing(doc, part, segs, name=name, drawing_no=drawing_no, material=material, bore=bore, notes=notes)
+    from assist import shaft_tolerance
+    from kb.library import JsonLibrary
+
+    get = get or JsonLibrary(ROOT / "data" / "library").get
+    plan = shaft_tolerance.plan(run_out["result"], segs, get, bore)
+    page, checks = drawing(doc, part, segs, name=name, drawing_no=drawing_no, material=material, bore=bore, notes=notes, plan=plan,
+                           mass_kg=gen.get("mass_kg"))
     sheet = bom_sheet(doc, gen.get("bom") or [])
-    return {"part": part, "page": page, "sheet": sheet, "dimension_checks": checks}
+    return {"part": part, "page": page, "sheet": sheet, "dimension_checks": checks, "todo": plan["todo"],
+            "marks": [b for q in plan["seats"] for b in q["basis"]] if _wenquest() else []}

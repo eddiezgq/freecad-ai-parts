@@ -1,0 +1,27 @@
+{
+  "instance": {
+    "format": "fixture-intake-record/1",
+    "id": "demo_arm",
+    "date": "2026-12-25",
+    "part": {
+      "name": "d",
+      "step": "d.step",
+      "step_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "sources": [],
+    "route": "none",
+    "verdict": "rejected",
+    "seconds": {
+      "读零件": 1.0
+    },
+    "rules": {
+      "fixture-intake": "1"
+    },
+    "gaps": [
+      {
+        "kind": "part_file",
+        "text": "文件里有 7 个实体"
+      }
+    ]
+  }
+}
