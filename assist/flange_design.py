@@ -1,4 +1,4 @@
-"""AI 设计法兰盘（ADR-0324 第四节）：一面带凸台贴上游零件（减速器输出端），螺钉头沉进另一面；另一面攻螺纹接下游零件。
+"""AI 设计法兰盘（ADR-0330 第四节）：一面带凸台贴上游零件（减速器输出端），螺钉头沉进另一面；另一面攻螺纹接下游零件。
 
 AI 选外径、盘厚、凸台直径、中心孔、B 面分布圆 / 孔数 / 转角；A 面孔组、通孔、沉孔由程序照零件库和标准取。
 坐标：A 面（凸台端面）在 z = 0，z 指向零件里；盘在 z = 凸台高 … 凸台高 + 盘厚。
@@ -270,7 +270,7 @@ def _geometry_items(g: dict, cond: dict) -> list[dict]:
 
 
 def preload(b: dict) -> dict:
-    """一颗螺钉的预紧力与进螺纹的扭矩（ADR-0324 第二节第 4 条）"""
+    """一颗螺钉的预紧力与进螺纹的扭矩（ADR-0330 第二节第 4 条）"""
     s = seats()["iso4762"][b["size"]]
     d = float(b["size"][1:])
     if b.get("preload_n"):
@@ -401,7 +401,7 @@ def design(statement: str, client, library, **kw) -> dict:
 
 def main(argv: list[str] | None = None, mod=None) -> int:
     M = mod or sys.modules[__name__]
-    ap = argparse.ArgumentParser(description="AI 设计法兰盘、代码校核（ADR-0324）")
+    ap = argparse.ArgumentParser(description="AI 设计法兰盘、代码校核（ADR-0330）")
     ap.add_argument("statement", type=Path, nargs="?", default=M.EXAMPLE)
     ap.add_argument("-o", "--out", type=Path)
     ap.add_argument("--record", action="store_true")

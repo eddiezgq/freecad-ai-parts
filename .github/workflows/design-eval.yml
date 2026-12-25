@@ -14,7 +14,7 @@ on:
         type: choice
         options: [claude, deepseek]
       part:
-        description: "设计哪个零件（shaft = 平缝机上轴；joint = 机器人关节空心轴，ADR-0100 42.5；robot = 整机构型，ADR-0115 44.2；robot-b = 案例 B 裁片上下料的构型初筛，44.5.1；robot-b2 = 案例 B2 三轴加旋转的构型初筛，44.5.6.1；flange = 法兰盘，ADR-0324）"
+        description: "设计哪个零件（shaft = 平缝机上轴；joint = 机器人关节空心轴，ADR-0100 42.5；robot = 整机构型，ADR-0115 44.2；robot-b = 案例 B 裁片上下料的构型初筛，44.5.1；robot-b2 = 案例 B2 三轴加旋转的构型初筛，44.5.6.1；flange = 法兰盘，ADR-0330）"
         required: true
         default: shaft
         type: choice

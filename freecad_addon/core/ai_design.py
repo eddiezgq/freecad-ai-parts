@@ -19,7 +19,7 @@ from assist.i18n import tr as T
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "ai-design" / "ls-upper-shaft" / "requirement.txt"
 PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘")
-PARTS = {"法兰盘": "flange"}                          # 非回转零件（ADR-0324）：零件类型 → 设计结果里的 part_type
+PARTS = {"法兰盘": "flange"}                          # 非回转零件（ADR-0330）：零件类型 → 设计结果里的 part_type
 ENTERPRISE_KIND = {"法兰盘": "plate"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
 EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-design" / "cobot-j2" / "requirement.txt",
             "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt"}

@@ -1,4 +1,4 @@
-# 螺钉头下尺寸与各材料的许用压强（ADR-0324 第三节）。只收来源印出的数；查不到的不写，校核判“待确认”。
+# 螺钉头下尺寸与各材料的许用压强（ADR-0330 第三节）。只收来源印出的数；查不到的不写，校核判“待确认”。
 sources:
   BOSSARD-053: "Bossard 技术资料《Surface pressure when mounted》第 53–56 页，01-2025（assets.eu.ctfassets.net …/053_056_Surface_pressure_mounted_Fastening_EN_01_2025.pdf，2026-12-25 读取）：Typical values for allowable surface pressures、ISO 4762 头下尺寸"
   GBT152-3: "GB/T 152.3-1988 内六角圆柱头螺钉用沉孔（与 wenquest-cad 孔向导 holetables/wq_gbt152_3_70_1.json 同一张表）"
