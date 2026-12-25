@@ -1,0 +1,72 @@
+{
+ "why": "各向异性材料和材料库各向同性材料二选一",
+ "instance": {
+  "format": "fea-study/1",
+  "name": "orthotropic_with_material_f15",
+  "bodies": [
+   {
+    "id": "b",
+    "step_path": "b.step",
+    "material": "6061-T6",
+    "orthotropic": {
+     "material": {
+      "name": "示例单向带",
+      "e1_mpa": 135000,
+      "e2_mpa": 10000,
+      "nu12": 0.3,
+      "g12_mpa": 5000,
+      "strength": {
+       "xt_mpa": 1500,
+       "xc_mpa": 1200,
+       "yt_mpa": 50,
+       "yc_mpa": 200,
+       "s12_mpa": 80,
+       "basis": "b_basis"
+      },
+      "source": "示例参数，非真实材料",
+      "e3_mpa": 10000,
+      "nu13": 0.3,
+      "nu23": 0.45,
+      "g13_mpa": 5000,
+      "g23_mpa": 3448
+     },
+     "direction_1": [
+      1,
+      0,
+      0
+     ],
+     "direction_2": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  ],
+  "supports": [
+   {
+    "type": "fixed",
+    "body": "b",
+    "faces": [
+     1
+    ]
+   }
+  ],
+  "loads": [
+   {
+    "type": "pressure",
+    "body": "b",
+    "faces": [
+     2
+    ],
+    "value_mpa": 0.01
+   }
+  ],
+  "steps": [
+   {
+    "id": "s",
+    "type": "static"
+   }
+  ]
+ }
+}

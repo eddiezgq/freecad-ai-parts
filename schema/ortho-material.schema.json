@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/ortho-material.schema.json",
+  "title": "各向异性材料",
+  "description": "各向异性材料库的一条（ADR-0313）。1 = 纤维方向，2 = 面内横向，3 = 厚度方向。只写报告里印出的值，没有的不写，不估。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "form": {
+      "enum": [
+        "unidirectional_tape",
+        "woven_fabric",
+        "rolled_sheet",
+        "printed",
+        "other"
+      ],
+      "description": "材料形式"
+    },
+    "e1_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "沿纤维（1 方向）弹性模量"
+    },
+    "e2_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "横向（2 方向）弹性模量"
+    },
+    "e3_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "厚度（3 方向）弹性模量"
+    },
+    "nu12": {
+      "type": "number",
+      "exclusiveMinimum": -1,
+      "exclusiveMaximum": 2,
+      "description": "主泊松比 ν12（1 方向受力、2 方向收缩）"
+    },
+    "nu13": {
+      "type": "number",
+      "exclusiveMinimum": -1,
+      "exclusiveMaximum": 2,
+      "description": "泊松比 ν13"
+    },
+    "nu23": {
+      "type": "number",
+      "exclusiveMinimum": -1,
+      "exclusiveMaximum": 2,
+      "description": "泊松比 ν23"
+    },
+    "g12_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "面内剪切模量"
+    },
+    "g13_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "横向剪切模量 G13"
+    },
+    "g23_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "横向剪切模量 G23"
+    },
+    "density_kg_m3": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "密度；自重、离心、模态要用"
+    },
+    "e1_compression_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "沿纤维压缩弹性模量（与拉伸分开给出时）"
+    },
+    "e2_compression_mpa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "横向压缩弹性模量（与拉伸分开给出时）"
+    },
+    "ply_thickness_mm": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "固化后单层名义厚度"
+    },
+    "test_temperature_c": {
+      "type": "number",
+      "description": "数据对应的试验温度"
+    },
+    "test_condition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "试验状态，如室温干态"
+    },
+    "strengths": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "mean": {
+          "$ref": "#/$defs/strength"
+        },
+        "b_basis": {
+          "$ref": "#/$defs/strength"
+        }
+      },
+      "additionalProperties": false,
+      "description": "强度，平均值与 B 基值分开"
+    },
+    "applicability": {
+      "type": "string",
+      "minLength": 1,
+      "description": "报告写明的适用条件（采购规范、工艺）"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "form",
+    "e1_mpa",
+    "e2_mpa",
+    "nu12",
+    "g12_mpa",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "strength": {
+      "type": "object",
+      "description": "五个主强度；报告标明只是估计值的写进 estimated",
+      "properties": {
+        "xt_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "沿纤维抗拉强度"
+        },
+        "xc_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "沿纤维抗压强度（写正值）"
+        },
+        "yt_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "横向抗拉强度"
+        },
+        "yc_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "横向抗压强度（写正值）"
+        },
+        "s12_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "面内剪切强度"
+        },
+        "s23_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "横向剪切强度（Hashin 横向受压用）；不写时取 Yc/2，报告写明"
+        },
+        "estimated": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "xt_mpa",
+              "xc_mpa",
+              "yt_mpa",
+              "yc_mpa",
+              "s12_mpa",
+              "s23_mpa"
+            ]
+          },
+          "description": "报告标明“只是估计”的那几项"
+        }
+      },
+      "required": [
+        "xt_mpa",
+        "xc_mpa",
+        "yt_mpa",
+        "yc_mpa",
+        "s12_mpa"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
