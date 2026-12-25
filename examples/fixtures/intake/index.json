@@ -62,9 +62,8 @@
    "step": "shaft.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 2.4,
+   "seconds": 3.9,
    "gaps": [
-    "no_locating",
     "no_clamp_place"
    ]
   },
@@ -84,7 +83,9 @@
    "verdict": "passed",
    "route": "scratch",
    "seconds": 1453.0,
-   "gaps": []
+   "gaps": [
+    "missing_element"
+   ]
   },
   {
    "id": "sc_arm1",
@@ -125,8 +126,7 @@
     "arm_base",
     "arm_fore",
     "arm_upper",
-    "arm_wrist",
-    "joint_shaft"
+    "arm_wrist"
    ]
   },
   {
@@ -139,6 +139,18 @@
    "need": "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）",
    "parts": [
     "upper_arm_plate"
+   ]
+  },
+  {
+   "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上",
+   "parts": [
+    "joint_shaft"
+   ]
+  },
+  {
+   "need": "能调高、能锁紧的辅助支承，带额定承载和外形数据",
+   "parts": [
+    "pb_40"
    ]
   }
  ],

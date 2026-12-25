@@ -14,6 +14,7 @@ FOLLOWS = re.compile(r"没有[算查]（前面的步骤没走到）|夹具没拼
 # (正则, 类, 库里要补什么；None：不是补库能解决的)。从上往下，先对上的算
 RULES: tuple[tuple[re.Pattern, str, str | None], ...] = tuple((re.compile(a), k, n) for a, k, n in (
     (r"没有合用的螺柱|螺柱伸出底板最长|库里最高的支承", "missing_element", "更长的双头螺柱、更高的支承：压紧点太高，现有的够不着"),
+    (r"方案族模板：压紧点", "no_clamp_place", "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上"),
     (r"现有拼装器还不会拼|没有一面两销、3-2-1 可用|定位方式.*用不了|盘套模板放不了|按模板放不下：识别结果里没有", "no_locating", "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"),
     (r"主基准面不是零件最低的面|这一版不拼", "no_locating", None),
     (r"要对上一个与主基准面垂直的孔|定位销 L\S*.{0,12}要对上", "no_locating", None),
@@ -50,8 +51,12 @@ def causes(run: Mapping | None, *, said: Iterable[str] = (), s: float | None = N
     msgs += [m for st in ("fail", "unknown") for it in (run.get("items") or {}).values() for x, m in it.get("findings", []) if x == st and not m.startswith("F3：夹")]
     out = [g] if (g := hold_gap(s, required)) else []
     seen = set()
+    tried = any("方案族模板：" in m for m in msgs)            # 按模板放过、模板说了自己的原因：“拼装器还不会拼”那句是连带的
     for m in msgs:
-        if FOLLOWS.search(m):
+        if FOLLOWS.search(m) or tried and "现有拼装器还不会拼" in m:
+            continue
+        core = re.sub(r"^(方案族模板|按模板放不下)：", "", m)
+        if any(core in x for x in seen if isinstance(x, str)):   # 同一句换了个开头，不重复
             continue
         kind, need = classify(m)
         if (kind, need) in seen and kind != "other_check" or m in seen:

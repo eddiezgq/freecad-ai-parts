@@ -20,8 +20,8 @@ from engine.fixture import partfamily as PF
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1.part_families import corpus
 
-WORD = {"passed": "示意通过", "failed": "做不成", "timeout": "到时间没搜完", "rejected": "零件收不了"}
-ROUTE = {"same_part": "直接用旧方案", "family_reuse": "改同族旧方案", "scratch": "从头搜", "other_reuse": "改不同族旧方案", "none": "没走到"}
+WORD = {"passed": "示意通过", "failed": "做不成", "timeout": "还没有结论", "rejected": "零件收不了"}
+ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "scratch": "从头搜", "none": "没走到"}
 
 
 def needs(records) -> list[dict]:
@@ -52,7 +52,7 @@ def markdown(d: dict) -> str:
     n = {k: sum(p["verdict"] == k for p in d["parts"]) for k in WORD}
     o = ["# 送件总表", "", f"共 {len(d['parts'])} 件：" + "，".join(f"{WORD[k]} {v}" for k, v in n.items() if v) + "。切削载荷是示意值。由 `python -m tools.fixture_m1.intake_index` 生成。", "",
          "| 零件 | 结果 | 走哪条路 | 用时，秒 |", "|---|---|---|---|"]
-    o += [f"| {p['id']} | {WORD[p['verdict']]} | {ROUTE[p['route']]} | {p['seconds']:.0f} |" for p in d["parts"]]
+    o += [f"| {p['id']} | {WORD[p['verdict']]}{'，但要另配库里没有的件' if p['verdict'] == 'passed' and p['gaps'] else ''} | {ROUTE[p['route']]} | {p['seconds']:.0f} |" for p in d["parts"]]
     o += ["", "## 先补什么", "", "| 要补的 | 等着它的零件 |", "|---|---|"] + [f"| {x['need']} | {len(x['parts'])} 件：{'、'.join(x['parts'])} |" for x in d["needs"]]
     o += ["", "## 旧方案被套用", "", "| 旧方案 | 试过 | 成了 | 到时间停下 |", "|---|---|---|---|"] + [f"| {k} | {v['tried']} | {v['passed']} | {v['timeout']} |" for k, v in d["usage"].items()]
     o += ["", "## 新零件归进的族", "", *([f"- {'、'.join(f['members'])}" for f in d["families"]] or ["没有：新零件各自成族"])]

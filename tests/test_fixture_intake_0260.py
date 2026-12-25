@@ -333,3 +333,30 @@ def test_reachable_height_is_not_reported_as_too_high():
     assert "单看高度顶得到" in ok and "孔排线" in ok and "建议" not in ok and "-" not in ok
     assert G.classify(ok)[0] == "no_support_place"
     assert "建议" in D._height_advice("第二", "F14", 30, 33, r(32.0))
+
+
+def test_pass_that_needs_a_missing_support_says_so():
+    """PB-40 实测：过关靠 5 个库里没有的辅助支承，标题下面必须写明现在装不出来，总表和补库清单也要有"""
+    from tools.fixture_m1 import intake_index as IX
+    from tools.fixture_m1 import sheet as SH
+    rec = json.loads((ROOT / "examples/fixtures/intake/pb_40/intake.json").read_text(encoding="utf-8"))
+    auto = json.loads((ROOT / rec["result"]).read_text(encoding="utf-8"))
+    assert rec["verdict"] == "passed" and rec["gaps"] == I.lacking(auto)["gaps"] and I.lacking({}) == {}
+    case = json.loads((ROOT / "examples/fixtures/intake/pb_40/case.json").read_text(encoding="utf-8"))
+    assert "现在还装不出来" in SH.build(rec, case, auto, {})
+    d = {"parts": [{"id": "pb_40", "verdict": "passed", "route": "reuse", "seconds": 1, "gaps": ["missing_element"]}], "needs": IX.needs([rec]), "usage": {}, "families": []}
+    assert "但要另配" in IX.markdown(d) and "改旧方案" in IX.markdown(d) and d["needs"][0]["parts"] == ["pb_40"]
+
+
+def test_template_reason_beats_the_generic_one():
+    """关节轴实测：盘套模板试过、卡在压紧位置，不许再说库里没有这种模板"""
+    got = G.causes({}, said=["首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用", "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4", "按模板放不下：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4"])
+    assert [g["kind"] for g in got] == ["no_clamp_place"] and "压紧位置" in got[0]["need"]
+
+
+@pytest.mark.parametrize("rid", sorted(p.parent.name for p in (ROOT / "examples/fixtures/intake").glob("*/intake.json")))
+def test_recorded_explanations_pass(rid):
+    from assist import fixture_intake_explain as IE
+    from ingest.llm_extract import RecordedClient
+    r = IE.explain(*IE.load(rid), RecordedClient(IE.RECORDINGS_DIR), model=IE.FE.DEFAULT_MODEL)
+    assert r["accepted"], r["rounds"][-1]

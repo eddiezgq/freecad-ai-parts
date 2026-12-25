@@ -28,7 +28,7 @@ from tools.fixture_m1 import typical_cases as TC
 
 KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到",
         "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
-VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "到时间没搜完", "rejected": "收不了"}
+VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
 ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
 
@@ -197,6 +197,8 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         ck = case["checks"]
         o.append(f'<p><span class="v passed">{word}：{e(ck["夹得住_结论"] or "")}。</span>{e(ROUTE[rec["route"]])}'
                  + (f"（{e(next(s['id'] for s in rec['sources'] if s['outcome'] == 'passed'))}）" if rec["route"] == "reuse" else "") + "。还没有经人确认。</p>")
+        for g in rec.get("gaps", []):
+            o.append(f'<p><b>现在还装不出来：</b>{e(plain(g["text"]))}。库里要补：{e(g["need"])}。</p>')
         o.append('<div class="nums">' + "".join(f"<div><b>{e(str(a))}</b><span>{e(b)}</span></div>" for a, b in (
             (f"{ck['夹得住_s']:.2f} 倍", f"切削载荷能放大到；要求 {ck['夹得住_要求']:.2f} 倍"), (f"{case['contact_matrix']['by_role'].get('压紧', 0)} 处", "压紧"),
             (f"{sum(b['count'] or 0 for b in case['bricks'])} 件", "元件和标准件"), (f"{rec['seconds']['合计']:.0f} 秒", "从送件到出资料前"))) + "</div>")

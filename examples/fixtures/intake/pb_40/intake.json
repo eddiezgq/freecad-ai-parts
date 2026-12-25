@@ -52,5 +52,12 @@
  },
  "illustrative": true,
  "scheme": "pb_40",
- "result": "examples/fixtures/intake/pb_40/auto.json"
+ "result": "examples/fixtures/intake/pb_40/auto.json",
+ "gaps": [
+  {
+   "kind": "missing_element",
+   "text": "这个结论要靠 5 个辅助支承顶在压板正下方：顶在压板正下方，零件底面离底板只有 10 mm；额定承载要不小于压板可能的最大压力 32505 N；没有它们，夹得住的结论不成立",
+   "need": "能调高、能锁紧的辅助支承，带额定承载和外形数据"
+  }
+ ]
 }

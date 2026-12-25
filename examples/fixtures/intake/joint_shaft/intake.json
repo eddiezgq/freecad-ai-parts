@@ -22,11 +22,11 @@
    "size_ratio": 25.0459,
    "family": false,
    "outcome": "failed",
-   "seconds": 0.4,
+   "seconds": 0.6,
    "tries": [
     {
      "stage": "照模板放件",
-     "seconds": 0.04,
+     "seconds": 0.07,
      "assembled": false,
      "label": null,
      "s": null,
@@ -40,7 +40,7 @@
     },
     {
      "stage": "照模板放在按零件开孔的底板上",
-     "seconds": 0.03,
+     "seconds": 0.07,
      "assembled": false,
      "label": null,
      "s": null,
@@ -54,7 +54,7 @@
     },
     {
      "stage": "放开压板规格，照模板放件",
-     "seconds": 0.21,
+     "seconds": 0.26,
      "assembled": false,
      "label": null,
      "s": null,
@@ -82,7 +82,7 @@
     },
     {
      "stage": "定做压板，照模板放件",
-     "seconds": 0.03,
+     "seconds": 0.04,
      "assembled": false,
      "label": null,
      "s": null,
@@ -96,7 +96,7 @@
     },
     {
      "stage": "定做压板，照模板放在按零件开孔的底板上",
-     "seconds": 0.03,
+     "seconds": 0.07,
      "assembled": false,
      "label": null,
      "s": null,
@@ -116,11 +116,11 @@
    "size_ratio": 2.8784,
    "family": false,
    "outcome": "failed",
-   "seconds": 0.6,
+   "seconds": 0.8,
    "tries": [
     {
      "stage": "照模板放件",
-     "seconds": 0.04,
+     "seconds": 0.05,
      "assembled": false,
      "label": null,
      "s": null,
@@ -162,7 +162,7 @@
     },
     {
      "stage": "放开压板规格，照模板放在按零件开孔的底板上",
-     "seconds": 0.03,
+     "seconds": 0.08,
      "assembled": false,
      "label": null,
      "s": null,
@@ -176,7 +176,7 @@
     },
     {
      "stage": "定做压板，照模板放件",
-     "seconds": 0.03,
+     "seconds": 0.07,
      "assembled": false,
      "label": null,
      "s": null,
@@ -190,7 +190,7 @@
     },
     {
      "stage": "定做压板，照模板放在按零件开孔的底板上",
-     "seconds": 0.02,
+     "seconds": 0.06,
      "assembled": false,
      "label": null,
      "s": null,
@@ -208,8 +208,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 0.2,
-  "合计": 2.4
+  "读零件": 0.4,
+  "合计": 3.9
  },
  "rules": {
   "fixture-families": "1",
@@ -221,17 +221,13 @@
  },
  "scratch": {
   "outcome": "failed",
-  "seconds": 0.3
+  "seconds": 0.6
  },
  "gaps": [
   {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：V 形块、短圆柱加端面、孔加端面。有向外包 100.0 × 74.8 × 74.8 mm，实心度 0.22，平均壁厚 6.9 mm（最短边的 0.09）；两条边相等（74.8、74.8），第三条边 100.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套。首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用；模板放件（real）：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放",
-   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"
-  },
-  {
    "kind": "no_clamp_place",
-   "text": "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+   "text": "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放",
+   "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上"
   }
  ],
  "result": "examples/fixtures/intake/joint_shaft/auto.json"

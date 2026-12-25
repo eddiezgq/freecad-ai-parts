@@ -145,6 +145,14 @@ def _finish(auto: dict, g: dict) -> dict:
     from tools.fixture_m1 import board as BD
     return BD.finish(auto, g, J.real_library()[0])
 
+AUX_NEED = "能调高、能锁紧的辅助支承，带额定承载和外形数据"
+
+
+def lacking(auto: dict) -> dict:
+    """过了关、但要靠库里没有的辅助支承才成立的：写明，也进补库清单"""
+    dep = ((((auto.get("runs") or {}).get("real") or {}).get("drill")) or {}).get("depends")
+    return {"gaps": [{"kind": "missing_element", "text": dep, "need": AUX_NEED}]} if dep else {}
+
 
 def _ok(auto: dict | None, g: dict) -> tuple[bool, dict]:
     """过没过关：和改旧方案同一把尺——拼出来、夹得住过关、别的项没有不通过、开孔表没有问题"""
@@ -211,16 +219,16 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         run = ((best or {}).get("runs") or {}).get("real")
         more = G.causes(run, s=x["s"], required=_required(best)) if run else []
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
-    if "error" in got:
-        return out | {"gaps": [{"kind": "other_check", "text": f"程序出错，要修：{got['error']}"}]}
-    rest = [s for s in src if s["outcome"] in ("timeout", "not_tried")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
+    if "error" in got:                                         # 程序坏了不是零件做不成：没有结论
+        return out | {"verdict": "timeout", "gaps": [{"kind": "other_check", "text": f"程序出错，要修，不等于做不成：{got['error']}"}]}
+    rest = [s for s in src if s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
     drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
     said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
     gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
     if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
         gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
     if rest:
-        return out | {"auto": auto, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"从头搜没成；旧方案 {'、'.join(s['id'] for s in rest)} 到时间停下或没轮到试：不等于做不成"}]}
+        return out | {"auto": auto, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"从头搜没成；旧方案 {'、'.join(s['id'] for s in rest)} 到时间停下、没轮到试或程序出错：不等于做不成"}]}
     return out | {"auto": auto, "gaps": gaps}
 
 
@@ -292,7 +300,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
             _write(d / "auto.json", auto)
             rec["result"] = _rel(d / "auto.json")
         _write(d / "intake.json", rec)
-        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '到时间没搜完', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
+        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '还没有结论', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
         return rec
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(store.glob("*.json"))]
     if any(r["id"] == rid and r["source"].get("step_sha256") != sha for r in recs):
@@ -319,6 +327,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     if same and not given:
         say(f"  库里有同一个零件：{same['id']}")
         rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"]}
+        if (old := ROOT / same["source"]["result"]).exists():
+            rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
         return done()
     with AU.given(machined_face=face, cutting_force_n=force) if given else contextlib.nullcontext():
         r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say)
@@ -336,6 +346,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
             rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
     if rec["verdict"] == "passed":
         rec["illustrative"] = sr["result"]["hold"]["illustrative"]
+        rec |= lacking(auto)
         sr["trust"] = {"level": "illustrative"}
     if not given:                                              # 给了工况的只对这次有效，不进库
         keep(store / f"{rid}.json", sr, home)
