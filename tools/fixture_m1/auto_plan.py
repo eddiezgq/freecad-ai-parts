@@ -839,7 +839,7 @@ def endcyl_runs(out: dict, cfg: dict, real_plates, real_comps, only: str | None 
     for e in M.endcyl_table()["entries"] if first else []:
         if only and e["id"] != only:
             continue
-        for sr in (SERIES, False) if SERIES is True and not only else (SERIES,):            # 系列压板放不下、没过关的，再用按需求定做的
+        for sr in (SERIES, False) if SERIES is True else (SERIES,):            # 系列压板放不下、没过关的，再用按需求定做的
             p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=need)
             if not p.ok:
                 why.append(f"{e['name']}：{'；'.join(p.why)}")

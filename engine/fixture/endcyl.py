@@ -30,6 +30,7 @@ STEP_DEG = 15                                   # 支承点沿环带每多少度
 REACH = tuple(range(35, 151, 5))                # 压紧螺栓到压紧点试的距离
 STOP_SLACK_MM = 3.0                             # 挡块顶丝在最短伸出上再留多少余量
 GAP_MM = 1.0                                    # 托着端面的件：查碰撞时顶面让开这么多
+CONTACT_MM = 2.0                                # 接触点周围这么大一块都要是外圆面
 BORE_MM = 1.0                                   # 孔壁起点离端面不超过这么多才算开在端面上
 ON_MM = 1e-3
 CHORD_MM = 0.1                                  # 轮廓是折线，弦比圆弧往里最多 0.05 mm：离边余量放宽这么多
@@ -215,6 +216,27 @@ def _on_axis(v: View, i: int, near) -> bool:
     return False
 
 
+def _touches(v: View, e: End, n, z: float) -> bool:
+    """外圆 e 上朝 n 方向、高 z 的那一点真有外圆面：落在某个外圆面的范围里，附近没有别的面切进来（孔、槽、开口、耳朵），也不在小一号的槽底上。
+    查不清的按没有算"""
+    p = (e.c[0] + e.R * n[0], e.c[1] + e.R * n[1], z)
+    near = lambda i, m: all(v.fb[i][0][k] - m <= p[k] <= v.fb[i][1][k] + m for k in range(3))
+    if not any(near(i, 0.01) and v.fb[i][0][2] + CONTACT_MM <= z <= v.fb[i][1][2] - CONTACT_MM for i in e.side):
+        return False
+    for i, f in enumerate(v.geom["faces"]):
+        if i in e.side or not near(i, CONTACT_MM):
+            continue
+        if _on_axis(v, i, (e.c, e.R)) and (f["surface"] == "cylinder" and f.get("inner") or f["surface"] == "plane"):
+            continue                                        # 里面的孔壁、空腔，上下端面
+        return False
+    return True
+
+
+def _loads(v: View, boxes) -> bool:
+    """零件从上往下放得进去：平面投影和这些件重叠的地方，零件上不能有比件还低的面（会被件挡在上面）"""
+    return not any(all(lo[k] < b.hi[k] - A.TOL and hi[k] > b.lo[k] + A.TOL for k in (0, 1)) and hi[2] <= b.lo[2] + GAP_MM for b in boxes for lo, hi in v.fb)
+
+
 def _round_boxes(x: float, y: float, r: float, z0: float, z1: float, n: int = 8) -> tuple[A.Box, ...]:
     """圆柱的外包：切成 n 条，每条按最宽处算（只会偏大）"""
     out = []
@@ -264,6 +286,8 @@ def _vee(t: Try, v: View, e: End, out, plate, pl) -> str | None:
     boxes = tuple(S._elem_box(lo, hi, (cx, cy, 0.0), rot) for lo, hi in u.solids(V_SLICES))
     if any(_hits(v, b, (e.c, e.R)) for b in boxes):
         return "V 形块碰到零件别的地方"
+    if not _loads(v, boxes):
+        return "零件从上面放不下去，被 V 形块挡住"
     for p in t.pieces:                                      # 支承都是圆的：按圆到 V 面的距离查，查过的和 V 形块算一组
         if p.role == "support":
             q = (p.origin[0] - e.c[0], p.origin[1] - e.c[1])
@@ -279,6 +303,8 @@ def _vee(t: Try, v: View, e: End, out, plate, pl) -> str | None:
     s = math.sqrt(0.5)
     for k, sg in enumerate((1, -1)):
         n = (s * (out[0] - sg * out[1]), s * (out[1] + sg * out[0]))           # 轴线指向接触线
+        if not all(_touches(v, e, n, z) for z in (e.z + 5.0, zc, e.z + 5.0 + span)):
+            return "V 形块要碰的地方不是完整的外圆面"
         t.rows.append(M.Row(f"V 形块-{'ab'[k]}", "locate", "short_v", (e.c[0] + e.R * n[0], e.c[1] + e.R * n[1], zc), (-n[0], -n[1], 0.0), cid, "v_block", True, True))
     t.steps.append(f"V 形块 {S.short(cid)}（要做）：两颗螺钉装在底板上，V 口对着外圆 Ø{2 * e.R:g}")
     t.geo.append(f"V 形块与外圆 Ø{2 * e.R:g}：只在两条竖线上碰，按几何保证，不按包络查")
@@ -305,6 +331,10 @@ def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: fl
             if any(_hits(v, b, near) for b in env):
                 why = "可调挡块碰到零件别的地方"
                 continue
+            back = A._adj_envelope(A.Placed(e, (c[0] - e.mount[0], c[1] - e.mount[1], z_base), 0), c, ax, sgn, z, mnut)          # 顶丝退到底再放零件
+            if not _loads(v, back):
+                why = "顶丝退回去以后，零件还是从上面放不下去"
+                continue
             hole = _cell(pl, *c)
             boxes, ps = tuple(env), []
             if under is not None:
@@ -317,6 +347,9 @@ def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: fl
                 if _hits(v, rb):
                     why = "垫挡块的等高支承碰到零件"
                     continue
+                if not _loads(v, [rb]):
+                    why = "垫挡块的等高支承挡着，零件从上面放不下去"
+                    continue
                 mt = next(q for q in under["ports"] if q["id"] == "mount")
                 m0 = mt["frame"]["origin_mm"]
                 hs_ = tuple(_cell(pl, o[0] + a, o[1] + b) for q in mt["spec"]["positions_mm"] for a, b in [A._rot(m0[0] + q[0], m0[1] + q[1], rot)])
@@ -325,7 +358,7 @@ def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: fl
                 t.steps.append(f"等高支承 {S.short(under['id'])}（要做）装在底板上，挡块拧在它顶面的螺纹孔里")
             t.pieces += [*ps, S.Piece("止转挡块", cid, "stop", "locate", () if ps else (hole,), (c[0], c[1], z_base), 0, boxes, "挡块", False)]
             t.rows.append(M.Row("止转挡块", "locate", M.contact_of("stop"), (at[0], at[1], z), (float(toward[0]), float(toward[1]), 0.0), cid, "stop", True, True))
-            t.steps.append(f"可调挡块 {S.short(cid)}：顶丝离底板 {z:g} mm，从本体平面伸出 {ext:g} mm，顶住零件防转，调好后锁紧")
+            t.steps.append(f"可调挡块 {S.short(cid)}：顶丝离底板 {z:g} mm，从本体平面伸出 {ext:g} mm，顶住零件防转，锁紧。放零件以前先把顶丝退回去")
             return None
     return why
 
@@ -488,6 +521,8 @@ def _build(kind, v: View, pts, plate, pl, pool, stops, z0: float, margin: float,
         mk, sd = EP.step_disc(2 * e.bore[0], e.bore[1], 2 * e.R, angs, (e.ring, e.R - e.ri), plate)
         if mk.comp is None:
             return mk.why
+        if abs(e.z - sd.h1) > ON_MM:
+            return "这个端面不是最低的，定位盘托不到"
         cid = mk.comp["id"]
         t.made[cid] = mk.comp
         body = A.Box((e.c[0] - sd.od / 2, e.c[1] - sd.od / 2, 0.0), (e.c[0] + sd.od / 2, e.c[1] + sd.od / 2, sd.h1 - GAP_MM))
@@ -536,6 +571,8 @@ def _build(kind, v: View, pts, plate, pl, pool, stops, z0: float, margin: float,
         at = (b.c[0] - tw[0] * b.R, b.c[1] - tw[1] * b.R)
         if w := _stop(t, v, at, tw, (b.c, b.R), (b.zs[0], b.zs[1]), stops, pl, plate):
             return w
+        if not _touches(v, b, (-tw[0], -tw[1]), t.rows[-1].point[2]):
+            return "挡块要顶的地方不是完整的外圆面"
     elif w := _vee(t, v, kind[1], kind[2], plate, pl):
         return w
     st = _straps(t, v, [q for _, q in pts], pool, plate, pl, cache_)
@@ -676,7 +713,7 @@ def _finish(family: str, kind, v: View, pts, plate, pool, stops, margin, cache_)
     out.plate_comp = small
     c0 = pts[0][0].c
     _fill(out, v2, t, st, small, (c0[0] + dx, c0[1] + dy))
-    out.clashes = clashes(v2, out.pieces, small)
+    out.clashes = clashes(v2, out.pieces, small) + floating(out)
     return out if not out.clashes else "复核没过：" + "；".join(out.clashes[:3])
 
 
@@ -686,6 +723,13 @@ def clashes(v: View, pieces, plate) -> list[str]:
     out = S._clash_pairs(pieces, [], pl)
     uses = [(h, False, p.name) for p in pieces for h in p.holes if p.role != "heel"]
     return out + F.drilled_holes(plate, uses)[1]
+
+
+def floating(p: S.Placement) -> list[str]:
+    """支承接触点要正好在一个件的顶面上：差了就是悬空"""
+    tops = [(b, b.hi[2]) for q in p.pieces if q.role in ("support", "locate") for b in q.boxes]
+    return [f"{r.name} 悬空：接触点高 {r.point[2]:.4g} mm，下面没有件托着" for r in p.system.rows if r.role == "support"
+            and not any(abs(z - r.point[2]) < 0.01 and all(b.lo[k] - 0.01 <= r.point[k] <= b.hi[k] + 0.01 for k in (0, 1)) for b, z in tops)]
 
 
 __all__ = ["FAMILIES", "End", "View", "column", "place", "table", "view"]

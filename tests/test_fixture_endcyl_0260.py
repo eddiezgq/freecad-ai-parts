@@ -133,6 +133,38 @@ def test_best_hold_wins(kit):
     assert p.ok and len(seen) > 1 and "取示意载荷下夹得住倍数最大的一种" in p.notes[-1]
 
 
+def test_vee_and_stop_need_a_real_surface(kit):
+    """审查发现：外圆中间断开一段（槽、开口），接触点正好落在断开的地方，不能算靠住了"""
+    v = EC.view(_geom(_cup(roof=True)), (0, 0, -1.0))
+    e = v.ends[0]
+    assert EC._touches(v, e, (1.0, 0.0), 30.0)
+    fs = _cup(roof=True)
+    lo, hi = json.loads(json.dumps(fs[0])), json.loads(json.dumps(fs[0]))
+    lo["bbox_mm"][1][2], hi["bbox_mm"][0][2] = 8.0, 92.0                      # 只剩上下两圈
+    v = EC.view(_geom([lo, *fs[1:], hi]), (0, 0, -1.0))
+    assert not EC._touches(v, v.ends[0], (1.0, 0.0), 30.0)
+    assert not _place("endcyl-V", _geom([lo, *fs[1:], hi]), kit).ok
+    fs = _cup(roof=True)
+    fs.append({"surface": "cylinder", "axis_point": [60, 0, 30], "axis_dir": [1, 0, 0], "radius_mm": 8.0, "inner": True, "center": [55, 0, 30], "area_mm2": 9.0, "bbox_mm": [[50, -8, 22], [60, 8, 38]]})
+    v = EC.view(_geom(fs), (0, 0, -1.0))
+    assert not EC._touches(v, v.ends[0], (1.0, 0.0), 30.0) and EC._touches(v, v.ends[0], (-1.0, 0.0), 30.0)        # 侧面有个孔
+
+
+def test_part_must_drop_in_from_above():
+    from engine.fixture import assemble as A
+    v = EC.moved(EC.view(_geom(_cup() + _cup(R=80.0, ri=70.0, h=10.0, floor=4.0)), (0, 0, -1.0)), (0.0, 0.0, 10.0))      # 下面有一圈法兰
+    assert not EC._loads(v, [A.Box((65.0, -10.0, 40.0), (100.0, 10.0, 60.0))])       # 件在法兰上方：挡住
+    assert EC._loads(v, [A.Box((85.0, -10.0, 0.0), (120.0, 10.0, 60.0))])            # 在法兰外面
+
+
+def test_support_must_rest_on_something(kit):
+    p = _place("endcyl-V", _geom(_cup(roof=True)), kit)
+    assert EC.floating(p) == []
+    from dataclasses import replace
+    p.system.rows[0] = replace(p.system.rows[0], point=(*p.system.rows[0].point[:2], p.system.rows[0].point[2] + 10.0))
+    assert len(EC.floating(p)) == 1 and "悬空" in EC.floating(p)[0]
+
+
 # ---------------------------------------------------------------- 三族元件
 def test_made_elements_follow_the_format_and_rules(kit):
     from tests.test_schema import _validator
