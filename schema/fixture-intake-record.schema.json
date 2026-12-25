@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fixture-intake-record.schema.json",
+  "title": "送件结果（fixture-intake-record/1）",
+  "description": "一个新零件送进来，自动走完全程的一条记录：走了哪条路、试过哪些旧方案、结论、卡在哪。由程序写。旧方案被套用几次、成了几次由这些记录数出来，不另记。见 ADR-0260 S17。",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "fixture-intake-record/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+      "description": "第一次送件是零件编号，同一个编号再送是 编号.2、编号.3……，以前的记录不覆盖"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "description": "送进来的文件名"
+        },
+        "step_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "geometry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bbox_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "零件从哪来"
+        }
+      },
+      "required": [
+        "name",
+        "step",
+        "step_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "given": {
+      "type": "object",
+      "properties": {
+        "machined_face": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cutting_force_n": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "description": "送件人给的；没给的不写，按现在的示意做法。带了这些的方案只对这次有效，不进方案库",
+      "minProperties": 1
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "方案库里的编号"
+          },
+          "similarity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "size_ratio": {
+            "type": "number",
+            "minimum": 1
+          },
+          "family": {
+            "type": "boolean",
+            "description": "算不算同族"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "timeout",
+              "not_tried"
+            ],
+            "description": "timeout：到时间停下，不等于改不成"
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "一档一档怎么试的（reuse_plan 的 tries）"
+          },
+          "before": {
+            "type": "string",
+            "minLength": 1,
+            "description": "以前在同族零件上卡在哪"
+          }
+        },
+        "required": [
+          "id",
+          "similarity",
+          "size_ratio",
+          "family",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "outcome": {
+              "const": "passed"
+            }
+          },
+          "required": [
+            "outcome"
+          ]
+        },
+        "then": {
+          "required": [
+            "stage",
+            "seconds"
+          ]
+        }
+      },
+      "description": "找到的旧方案，按试的先后"
+    },
+    "route": {
+      "enum": [
+        "same_part",
+        "reuse",
+        "scratch",
+        "none"
+      ],
+      "description": "最后的结论从哪条路来；none：零件没读进来"
+    },
+    "scratch": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "enum": [
+            "passed",
+            "failed",
+            "timeout"
+          ]
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "outcome",
+        "seconds"
+      ],
+      "additionalProperties": false
+    },
+    "verdict": {
+      "enum": [
+        "passed",
+        "failed",
+        "timeout",
+        "rejected"
+      ],
+      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围"
+    },
+    "illustrative": {
+      "type": "boolean",
+      "description": "结论里有示意载荷"
+    },
+    "scheme": {
+      "type": "string",
+      "minLength": 1,
+      "description": "存进方案库的编号"
+    },
+    "result": {
+      "type": "string",
+      "minLength": 1,
+      "description": "自动方案的结果文件"
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "part_file",
+              "part_size",
+              "no_locating",
+              "no_clamp_place",
+              "no_support_place",
+              "missing_element",
+              "missing_data",
+              "hold_short",
+              "other_check",
+              "time_limit"
+            ],
+            "description": "卡在哪一类"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "具体是哪个面、哪个点、差多少"
+          },
+          "need": {
+            "type": "string",
+            "minLength": 1,
+            "description": "库里要补什么件或什么数据；不是库的事不写"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "seconds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      },
+      "description": "各步用时"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "date",
+    "part",
+    "sources",
+    "route",
+    "verdict",
+    "seconds",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "passed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "illustrative",
+          "result"
+        ],
+        "properties": {
+          "route": {
+            "enum": [
+              "same_part",
+              "reuse",
+              "scratch"
+            ]
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "gaps"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "route": {
+            "const": "none"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "part": {
+            "required": [
+              "geometry",
+              "shape_class",
+              "bbox_mm"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "route": {
+            "const": "scratch"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scratch"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "passed"
+          }
+        },
+        "not": {
+          "required": [
+            "given"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "scheme"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "given"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "scheme"
+          ]
+        }
+      }
+    }
+  ]
+}

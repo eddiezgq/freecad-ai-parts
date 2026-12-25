@@ -1,0 +1,46 @@
+{
+  "instance": {
+    "format": "fixture-intake-record/1",
+    "id": "demo_arm.2",
+    "date": "2026-12-25",
+    "part": {
+      "name": "demo",
+      "step": "demo.step",
+      "step_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "geometry": "examples/x_geometry.json",
+      "shape_class": "box",
+      "bbox_mm": [
+        100,
+        50,
+        40
+      ]
+    },
+    "sources": [
+      {
+        "id": "wqls_l",
+        "similarity": 0.4,
+        "size_ratio": 2.0,
+        "family": false,
+        "outcome": "timeout",
+        "seconds": 180
+      }
+    ],
+    "route": "scratch",
+    "scratch": {
+      "outcome": "passed",
+      "seconds": 40.5
+    },
+    "verdict": "passed",
+    "illustrative": true,
+    "result": "examples/x_auto.json",
+    "seconds": {
+      "读零件": 1.0
+    },
+    "rules": {
+      "fixture-intake": "1"
+    },
+    "given": {
+      "cutting_force_n": 500
+    }
+  }
+}
