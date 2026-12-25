@@ -121,6 +121,7 @@ const NAV = [
     { to: '/design', label: tk('设计发布与审批') },
     { to: '/cad', label: tk('CAD 方案'), only: () => hasRoute('/cad') },        // 企业页面：只在 freecad-ai-parts 有（main.js）
     { to: '/fap', label: tk('选型零件库'), only: () => hasRoute('/fap') },
+    { to: '/tooling', label: tk('刀具管理'), only: () => hasRoute('/tooling') },   // 企业页面（freecad-ai-parts ADR-0319）
     { to: '/configurator', label: tk('参数配置器'), role: 'sales' },
     { to: '/3d', label: tk('3D 车间') },
   ] },
