@@ -1,0 +1,21 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "flange/1",
+  "request_key": "4b1292246b3a23f599160269b190d9316275ce9b8a866fff04c1808e4466eb30",
+  "response": {
+    "id": "msg_011CiP6FBsgrxp64LNRVSfuZ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "b_count": 8,
+      "b_offset_deg": 22.5,
+      "b_pcd_mm": 86,
+      "boss_diameter_mm": 60,
+      "center_bore_mm": 20,
+      "diameter_mm": 100,
+      "reason": "初版方案。①凸台：A 孔外缘半径 21+4.5=25.5 mm，加 3 mm 边距至少需 Ø57，取 Ø60（不超过上限 62）。②中心孔：要求不小于 18，取 Ø20；与 A 面沉孔（内缘半径 13.5）之间还留有 3.5 mm 壁厚。③B 面孔整个放在凸台外：M6 孔按 Ø6 算，分布圆 Ø86（半径 43），孔内缘半径 40，离凸台边（半径 30）10 mm，满足至少 2 mm 并避开 R1 圆角；孔外缘半径 46，外径 Ø100（半径 50）时离外圆 4 mm，满足至少 3 mm。④B 面共 8 个孔，转角 22.5°，与 A 面孔错开；沉孔最大半径 28.5，B 孔内缘半径 40，净距远大于 2 mm。⑤盘厚 12：12+3=15，比沉孔深 9 多 6 mm（要求至少 3 mm），并给 B 面 M6 螺纹留出足够咬合长度。B 面分布圆大，传扭臂长，有利于防滑。防滑、强度等各项以程序计算结果为准，未通过的项再按数字调整。",
+      "thickness_mm": 12
+    }
+  }
+}
