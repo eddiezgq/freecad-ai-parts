@@ -269,8 +269,16 @@ class Hit:
     why: str
 
 
+TRUST = ("illustrative", "confirmed", "used")      # 方案档次，从低到高（fixture-intake.json 的 trust）
+
+
+def trust(rec: Mapping) -> int:
+    """档次高低；没写按“示意通过，没经人确认”"""
+    return TRUST.index((rec.get("trust") or {}).get("level", TRUST[0]))
+
+
 def rank(code: Mapping, geom: Mapping, records: Sequence[Mapping], k: int = 3, skip: Sequence[str] = ()) -> list[Hit]:
-    """大类相同（或者拓扑几乎一样：大类按外形比例划，变型件会跨界）、定位方式新零件也能用的，按指纹相似度（取两位小数）、过没过关、尺寸比排，取前 k 个。没拼出来的、一块压板都没放上的不当母件"""
+    """大类相同（或者拓扑几乎一样：大类按外形比例划，变型件会跨界）、定位方式新零件也能用的，按指纹相似度（取两位小数）、过没过关、方案档次（ADR-0260 S17）、尺寸比排，取前 k 个。没拼出来的、一块压板都没放上的不当母件"""
     fp = fingerprint(geom)
     lo, hi = geom["bbox_mm"]
     dims = sorted((b - a for a, b in zip(lo, hi, strict=True)), reverse=True)
@@ -286,7 +294,7 @@ def rank(code: Mapping, geom: Mapping, records: Sequence[Mapping], k: int = 3, s
             continue
         q = max(max(a / b, b / a) for a, b in zip(dims, sorted(r["part"]["bbox_mm"], reverse=True), strict=True))
         out.append(Hit(r, round(s, 4), round(q, 4), f"{'大类、定位方式相同' if same else '拓扑几乎一样（大类划在了两边），定位方式能用'}，拓扑相似度 {s:.2f}，三边最多差 {q:.3g} 倍"))
-    out.sort(key=lambda h: (-round(h.similarity, 2), h.record["result"]["hold"]["status"] != "pass", h.size_ratio, h.record["id"]))
+    out.sort(key=lambda h: (-round(h.similarity, 2), h.record["result"]["hold"]["status"] != "pass", -trust(h.record), h.size_ratio, h.record["id"]))
     return out[:k]
 
 
