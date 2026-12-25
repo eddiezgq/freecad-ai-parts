@@ -112,10 +112,8 @@ def readback(g: Mapping, step: str | Path, material: str) -> dict:
                             "density_kg_m3": rho, "mass_kg": round(solid["volume_mm3"] * rho * 1e-9, 4)}}
 
 
-def mesh_mm(g: Mapping) -> float:
-    """最薄处至少一层二阶单元，孔和圆角处按曲率自动加密，再由收敛核查加密"""
-    thin = min(g["thickness_mm"] + g["boss_height_mm"] - g["a"]["cb_depth_mm"], g["thickness_mm"])
-    return round(max(1.5, min(3.0, thin)), 2)
+MESH_MM = 4.0                       # 起始网格；之后按误差自动加密
+TARGET_ERROR = 0.10                 # 总误差（能量范数）目标；最大应力另有“最后两轮相差 ≤ 5%”的核查
 
 
 def study(g: Mapping, step: str | Path, material: str, ld: Mapping) -> dict:
@@ -133,7 +131,7 @@ def study(g: Mapping, step: str | Path, material: str, ld: Mapping) -> dict:
             "loads": [{"type": "remote_load", "body": "b", "faces": walls(D.centers(g["b"]), D.tap_drill(g["b"])),
                        "point_mm": [0.0, 0.0, ld["radial_offset_mm"]], "force_n": [ld["radial_force_n"], 0.0, ld["axial_force_n"]],
                        "vector_nm": [0.0, 0.0, ld["torque_nm"]]}],
-            "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": mesh_mm(g)}, "checks": {"convergence": True},
+            "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": MESH_MM, "adaptive": {"target_error_ratio": TARGET_ERROR, "max_rounds": 4}},
             "time_limit_s": FEA_TIME_LIMIT_S}
 
 
@@ -176,7 +174,7 @@ def fea(g: Mapping, cond: Mapping, work: str | Path) -> dict:
                          "trust": (s.get("trust") or {}).get("verdict"), "balance": s.get("balance")})
     except (ModelError, RuntimeError, ValueError) as ex:
         items.append(L.item("有限元强度", "unknown", note=f"建不成算例：{ex}"))
-    return {"items": items, "overall": L.overall(items), "runs": runs, "mesh_mm": mesh_mm(g)}
+    return {"items": items, "overall": L.overall(items), "runs": runs, "mesh_mm": MESH_MM}
 
 
 def chosen(result: Mapping) -> dict:
