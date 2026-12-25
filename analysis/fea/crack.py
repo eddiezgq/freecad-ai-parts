@@ -76,8 +76,8 @@ def place(gmsh, crk: dict) -> dict:
     else:
         moved, tag, q = _nearest(gmsh, 2 if shape == "surface" else 1, x)
         if moved > SNAP * a:
-            raise CrackError("裂纹的位置离最近的{}有 {:.3g} mm：{}".format("表面" if shape == "surface" else "棱边", moved,
-                                                                  "请点在表面上" if shape == "surface" else "请点在棱边上"))
+            raise CrackError(f"裂纹的位置离最近的表面有 {moved:.3g} mm：请点在表面上" if shape == "surface" else
+                             f"裂纹的位置离最近的棱边有 {moved:.3g} mm：请点在棱边上")
         x = q
         if d is None:
             d = -_outward(gmsh, tag, x)

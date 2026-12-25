@@ -15,6 +15,26 @@ from assist.i18n import tr as T
 FONTS = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
 
 
+def crack_charts(st: dict) -> list[dict]:
+    """裂纹：尺寸—次数、失效评定图、前缘的应力强度因子"""
+    sid, out = st["id"], []
+    g = st.get("growth") or []
+    if len(g) > 1:
+        crit = st.get("critical_size_mm")
+        out.append({"step": sid, "title": T(f"分析步 {sid}：裂纹深度—循环次数"), "x_label": T("循环次数"), "y_label": T("裂纹尺寸 mm"), "x": [p["cycles"] for p in g],
+                    "y": [p["depth_mm"] for p in g], "y2": [p["half_length_mm"] for p in g], "labels": (T("深度 a"), T("半长 c")), "log_y": False,
+                    "mark": (g[-1]["cycles"], crit[0]) if crit else None, "mark_text": T("临界深度")})
+    f = st.get("fad")
+    if f:
+        out.append({"step": sid, "title": T(f"分析步 {sid}：失效评定图（点在曲线下面为安全）"), "x_label": T("Lr = 载荷 ÷ 塑性极限载荷"), "y_label": T("Kr = 应力强度因子 ÷ 断裂韧度"),
+                    "x": [p[0] for p in f["curve"]], "y": [p[1] for p in f["curve"]], "log_y": False,
+                    "mark": (f["lr"], f["kr"]) if f.get("kr") is not None else None, "mark_text": T("评定点 Kr =")})
+    fr = st["front"]
+    out.append({"step": sid, "title": T(f"分析步 {sid}：裂纹前缘的应力强度因子（沿前缘）"), "x_label": T("沿前缘的距离 mm"), "y_label": "K, MPa·√m", "x": fr["s_mm"],
+                "y": fr["k1_mpa_sqrt_m"], "log_y": False, "mark": None})
+    return out
+
+
 def charts(result: dict) -> list[dict]:
     out: list[dict] = []
     for st in (result.get("data") or {}).get("steps") or []:
@@ -48,6 +68,8 @@ def charts(result: dict) -> list[dict]:
                                      ("vm_max_mpa", T(f"分析步 {sid}：最大 von Mises 应力—时间（蠕变）"), T("应力 MPa")),
                                      ("creep_strain_max", T(f"分析步 {sid}：最大蠕变应变—时间"), T("蠕变应变"))):
                 out.append({"step": sid, "title": title, "x_label": T("时间 h"), "y_label": unit, "x": ch["time_h"], "y": ch[key], "log_y": False, "mark": None})
+        if st.get("type") in ("fracture", "crack_growth") and st.get("front"):       # 裂纹（细则-F16）
+            out += crack_charts(st)
         if st.get("type") == "collapse" and st.get("runs"):       # 压溃（细则-F15 决定 3）
             w = next((r for r in st["runs"] if r["factor"] == st.get("collapse_factor") and r["mode"] == st.get("worst_mode")), st["runs"][0])
             out.append({"step": sid, "title": T(f"分析步 {sid}：载荷倍数—最大位移（缺陷 {abs(w['amplitude_mm']):g} mm）"), "x_label": T("位移 mm"),
