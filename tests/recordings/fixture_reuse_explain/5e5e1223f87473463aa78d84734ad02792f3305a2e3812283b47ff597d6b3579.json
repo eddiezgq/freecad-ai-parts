@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/2",
+  "request_key": "5e5e1223f87473463aa78d84734ad02792f3305a2e3812283b47ff597d6b3579",
+  "response": {
+    "id": "msg_011CiMTSPzwLXd12wgYxBKK3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "旧方案来自{{old}}，新零件是它{{change}}，拓扑相似度（面和面怎么相邻的像不像）算出来是{{similarity}}。所以我们直接改旧方案，不从头搜；从头搜一遍的用时是改旧方案的{{faster}}倍（两边得到的方案不同，这里只比用时）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件里，原样能直接用的有{{same}}件，同类但换了规格尺寸的有{{resized}}件，新加的有{{new}}件，旧方案有、这次不用的有{{dropped}}件。压板从旧方案的{{old_clamps}}块变成{{clamps}}块；底板这边是：{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，前一档没成才试下一档：{{t1_stage}}，结论{{t1_label}}；{{t2_stage}}，结论{{t2_label}}，切削载荷只能放大到{{t2_s}}倍；{{t3_stage}}，结论{{t3_label}}，只能放大到{{t3_s}}倍。到{{stage}}才成，结论是{{label}}，载荷还能放大到{{s_star}}倍，要求至少{{required}}倍（安全系数K，留的余量）；注意这是用示意的切削载荷算的，不是实际切削结果。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -62,7 +63,6 @@ def record_of(auto: dict, rid: str, result: str, **src) -> dict:
 
 
 def _required(msg: str) -> float | None:
-    import re
     m = re.search(r"要求不小于 ([\d.]+)", msg)
     return float(m[1]) if m else None
 
@@ -178,11 +178,13 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
 
 def _fam(cid: str) -> str:
     """自研件按族（编号去掉尺寸），目录件按系列（型号第一段）"""
+    if m := re.match(r"MADE(-[A-Z]+(?=-))+", cid):            # 另做的件：MADE-DISC-PLATE-62x62x8-D38.4 → MADE-DISC-PLATE
+        return m[0]
     return cid.split(".", 2)[-1].split("-")[0]                # 编号里的尺寸带小数点，只按前两个点分
 
 
 def same_parts(rec: dict, run: dict) -> dict:
-    """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列）"""
+    """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列：plate_same 是同一块能直接用；按零件开孔的底板外形一样也要重新打孔，记 plate_redrill）"""
     old, new = dict(rec["scheme"]["bom"]), dict(run["assembly"]["bom"])
     op, np_ = rec["scheme"]["plate"]["id"], run["assembly"]["plate"]
     old.pop(op, None)
@@ -198,7 +200,7 @@ def same_parts(rec: dict, run: dict) -> dict:
         rest_o[_fam(k)] = rest_o.get(_fam(k), 0) - got
         resized += got
         other += left - got
-    return {"plate_same": op == np_, "same": sum(same.values()), "resized": resized, "new": other, "dropped": sum(rest_o.values())}
+    return {"plate_same": op == np_ and not rec["scheme"]["plate"]["drilled"], "plate_redrill": op == np_ and rec["scheme"]["plate"]["drilled"], "same": sum(same.values()), "resized": resized, "new": other, "dropped": sum(rest_o.values())}
 
 
 def plan(gpath: str, cfg: dict, real_plates, real_comps, recs: list[dict], skip=()) -> dict:

@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/2",
+  "request_key": "2be84e2bf4dbdb10384592c8dc2e8246fb2f7f97ba401de58c3d1f200ac213a9",
+  "response": {
+    "id": "msg_011CiMTdXoo2GDfL9duzLZZw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次拿 {{old}} 的夹具方案来改，新零件和它的差别是 {{change}}。它们的拓扑相似度（就是面和面怎么相邻的像不像）是 {{similarity}}，所以旧方案值得拿来用。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "旧方案的元件里，有 {{same}} 件原样直接用，{{resized}} 件只换了规格尺寸，新加 {{new}} 件，另有 {{dropped}} 件这次不用了。压板（把零件压在底板上的块）从 {{old_clamps}} 块减到 {{clamps}} 块，底板的情况是：{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序按次序试了这几档做法：先 {{t1_stage}}，结果 {{t1_label}}；再 {{t2_stage}}，结果 {{t2_label}}；没成的原因数据里没给，这里不乱说，最后是 {{stage}} 才成。用示意切削载荷（不是真实切削力，只是拿来比较的载荷）算，结论是 {{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。改旧方案也比从头搜省时间，从头搜一遍的用时是它的 {{faster}} 倍，不过得到的方案不同，所以只比用时。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

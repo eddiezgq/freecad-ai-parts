@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/2",
+  "request_key": "0fb36f2e2c728ceb209403a9f1c8e6b03d73aca097a1cff3e27af905b251590e",
+  "response": {
+    "id": "msg_011CiMTa7duhtkqevYB4izqV",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次拿 {{old}} 的旧方案来改，新零件就是它{{change}}，拓扑相似度（面和面怎么相邻的像不像）是 {{similarity}}。改旧方案比从头搜一遍省时间，从头搜的用时是它的 {{faster}} 倍，不过两边得到的方案不同，所以只比用时。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件里原样能用的有 {{same}} 件，同一类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，旧方案有、这次不用的有 {{dropped}} 件。压板从 {{old_clamps}} 块减到 {{clamps}} 块，底板这边是{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试{{t1_stage}}，结果{{t1_label}}；再试{{t2_stage}}，结果{{t2_label}}；最后{{stage}}这一档成了。成了以后用示意切削载荷（不是真实加工的力，只是拿来比较的假定值）算，结论是{{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数 K，留的余量）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}
