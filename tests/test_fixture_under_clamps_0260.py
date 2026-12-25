@@ -43,7 +43,7 @@ def test_pad_loads_balance(monkeypatch):
     pad = {"params": {"contact_diameter_mm": {"value": 20.0}}}
     sup = lambda n, x, y: SimpleNamespace(target=n, contact=(x, y, 10.0), press=None, parts=[SimpleNamespace(elem=SimpleNamespace(comp_id="pad"))])
     cl = lambda x, y, d=(0, 0, -1): SimpleNamespace(target="c", contact=None, press=(x, y, 50.0), press_dir=d, parts=[SimpleNamespace(elem=SimpleNamespace(comp_id="s"))])
-    res = SimpleNamespace(items={}, designed=[("s", SimpleNamespace(pad="pad", comp={}))],
+    res = SimpleNamespace(items={}, designed=[("s", SimpleNamespace(pad="pad", comp={}, heel_dia=lambda comps: 10.0))],
                           assembly=SimpleNamespace(columns=[sup("L1.1", 0, 0), sup("L1.2", 100, 0), sup("L1.3", 0, 100), cl(50, 0), cl(25, 25), cl(0, 0, (1, 0, 0))]))
     got = {r["name"]: r for r in DR.pad_loads(res, {"pad": pad})}
     assert [got[k]["force_n"] for k in ("L1.1", "L1.2", "L1.3")] == [1000, 750, 250]      # 手算：50/50/0 + 50/25/25；侧压不算
