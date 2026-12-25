@@ -88,7 +88,7 @@
 "裂纹在最大载荷下闭合，不扩展": "The crack is closed at maximum load and does not grow",
 "裂纹尖端的塑性区约 {} mm，是裂纹深度和剩余壁厚中较小者的 {}": "The crack-tip plastic zone is about {} mm, {} of the smaller of crack depth and remaining wall",
 "裂纹张开": "Crack opening",
-"裂纹快穿透，画不了网格": "the crack is about to break through and cannot be meshed",
+"裂纹快穿透，或网格太大，算不下去": "the crack is about to break through, or the mesh became too large",
 "裂纹扩展余下的尺寸（约 12 个）": "Crack growth: remaining sizes (about 12)",
 "裂纹扩展按等幅载荷、室温空气；不计过载后的迟滞、腐蚀环境和高温": "Crack growth assumes constant-amplitude loading in room-temperature air; retardation after overloads, corrosion and high temperature are not included",
 "裂纹扩展：第 {} 个尺寸（深 {} mm）": "Crack growth: size {} (depth {} mm)",

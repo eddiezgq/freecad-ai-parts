@@ -16,6 +16,7 @@ import numpy as np
 ROOT_M = 1000 ** 0.5             # MPa·√mm → MPa·√m
 FRONT_DIV = 6.0                  # 前缘单元尺寸 = 最小半轴 / 6（预研：前缘 1/7–1/10 时 J 差 ≤ 1.5 %）
 LIGAMENT_DIV = 5.0               # 前缘到对面的距离里至少有 5 个单元：积分范围不碰到对面
+MIN_FRONT = 0.06                 # 前缘单元小于最小半轴的 6 %（剩余壁厚不到裂纹深度的三成）就算快穿透：再细，单元数和时间翻几倍
 RADII = (2.0, 3.0, 4.0)          # 三个积分范围的半径，单元尺寸的倍数
 INNER = 0.5                      # 半径 0.5h 以内 q = 1
 HAT = 2.0                        # 沿前缘的帽函数半宽
@@ -225,7 +226,7 @@ def imprint(gmsh, crk: dict, coarsen: float = 1.0) -> dict:
             if f not in lips:
                 lig = min(lig, math.dist(gmsh.model.getClosestPoint(2, f, x.tolist())[0], x))
     h = min(min(a, c) / FRONT_DIV, lig / LIGAMENT_DIV) * coarsen
-    if h < 0.02 * min(a, c):
+    if h < MIN_FRONT * min(a, c) * coarsen:
         raise CrackError(f"裂纹前缘离对面只剩 {lig:.3g} mm，快穿透了，划不了网格")
     fr.update(front=front, mouth=mouth, face=face[0], faces=m2, edges=m1, h=h, ligament=None if lig == math.inf else lig,
               length=float(line["s"][-1]))

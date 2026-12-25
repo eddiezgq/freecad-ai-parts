@@ -299,7 +299,7 @@ def _cycles_at(pts: list[dict], a: float) -> float | None:
     return None
 
 
-END_TEXT = {"critical": "应力强度因子达到断裂韧度", "data": "裂纹变大后超出扩展数据可信的范围，不外推", "geometry": "裂纹快穿透，画不了网格",
+END_TEXT = {"critical": "应力强度因子达到断裂韧度", "data": "裂纹变大后超出扩展数据可信的范围，不外推", "geometry": "裂纹快穿透，或网格太大，算不下去",
             "solves": "已经算了 60 个尺寸", "no_growth": "不扩展", "partial": "裂纹有一部分闭合"}
 
 
@@ -312,7 +312,12 @@ def run_growth(st: dict, crk: dict, fm: dict, solve_crack) -> tuple[dict, dict, 
     def k_at(a, c):
         solve.stage(f"裂纹扩展：第 {len(seen) + 1} 个尺寸（深 {a:.3g} mm）")
         fixed = {"depth_direction": first["frame"]["deep"].tolist()} if first else {}        # 坐标系以第一次为准，长大时不再重定
-        stats, surface, fr, field = solve_crack({**crk, **fixed, "depth_mm": a, "half_length_mm": c})
+        try:
+            stats, surface, fr, field = solve_crack({**crk, **fixed, "depth_mm": a, "half_length_mm": c})
+        except solve.TooBig as e:                         # 前面的尺寸已经算出来：到此为止，不丢掉整条曲线
+            if not first:
+                raise
+            raise CK.CrackError(str(e)) from None
         cb = CK.combine(field)
         if not first:
             first.update(stats=stats, surface=surface, frame=fr, field=field, combined=cb)
