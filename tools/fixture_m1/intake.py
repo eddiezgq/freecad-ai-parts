@@ -2,7 +2,7 @@
 
     python -m tools.fixture_m1.intake <零件.step> [--name 编号] [--face 要加工的面] [--force 主切削力N] [--source 零件从哪来]
 
-依次做：读零件 → 认族、找旧方案 → 改旧方案，改不成自动从头搜（走法和时限在 schema/rules/fixture-intake.json）→ 校核（原来的程序，标准不变）
+依次做：读零件 → 认族、找旧方案 → 改同族的旧方案，不成自动从头搜，再不成试不同族的（走法和时限在 schema/rules/fixture-intake.json）→ 校核（原来的程序，标准不变）
 → 写结果；做成的方案自动存进方案库，做不成的写清卡在哪、库里要补什么，也存。
 每一步在子进程里跑，到时间就停；停下的写“到时间没搜完”，不写成做不成。
 
@@ -157,7 +157,7 @@ def _required(auto: dict | None) -> float | None:
 
 
 def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print) -> dict:
-    """改旧方案，改不成从头搜。left()：离总时限还有几秒。返回 {sources, route, verdict, auto, scratch?, gaps?, code}"""
+    """同族的旧方案先改，不成从头搜，再不成试不同族的（fixture-intake.json 的 route.order）。left()：离总时限还有几秒。返回 {sources, route, verdict, auto, scratch?, gaps?, code}"""
     lim, fam = {k: v["value"] for k, v in table["limits_s"].items()}, table["route"]["family_similarity"]["value"]
     code = C.code(g)
     hits = RU.rank(code, g, recs, k=table["route"]["max_sources"]["value"])
@@ -166,25 +166,35 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
             **({"before": old[h.record["id"]]} if h.record["id"] in old else {})} for h in hits]
     out = {"code": code, "sources": src, "verdict": "failed", "route": "scratch", "auto": None}
     spent, best = 0.0, None
-    for h, s in zip(hits, src, strict=True):
-        cap = min(lim["family_source"] if s["family"] else lim["other_source"], lim["reuse"] - spent, left())
-        if cap <= 0:
-            break
-        got = timed(cap, _adapt, gpath, h.record)
-        spent += got["seconds"]
-        s["seconds"] = got["seconds"]
-        if got.get("timeout"):
-            s["outcome"] = "timeout"
-        elif "error" in got:
-            s |= {"outcome": "failed", "stage": f"程序出错：{got['error']}"}
-        else:
-            a = got["value"]
-            s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"]}
-            if a["ok"]:
-                say(f"  改旧方案 {s['id']} 成了：{a['stage']}，{got['seconds']:.0f} 秒")
-                return out | {"route": "reuse", "verdict": "passed", "auto": a["out"], "sources": [*src[:src.index(s)], s | {"stage": a["stage"]}, *src[src.index(s) + 1:]]}
-            best = a.get("out") or best
-        say(f"  改旧方案 {s['id']} {'到时间停下' if s['outcome'] == 'timeout' else '没成'}，{got['seconds']:.0f} 秒")
+
+    def reuse(pick) -> dict | None:
+        """逐个改旧方案（pick 挑哪些），改成了返回结果"""
+        nonlocal spent, best
+        for k, (h, s) in enumerate(zip(hits, src, strict=True)):
+            if not pick(s):
+                continue
+            cap = min(lim["family_source"] if s["family"] else lim["other_source"], lim["reuse"] - spent, left())
+            if cap <= 0:
+                break
+            got = timed(cap, _adapt, gpath, h.record)
+            spent += got["seconds"]
+            s["seconds"] = got["seconds"]
+            if got.get("timeout"):
+                s["outcome"] = "timeout"
+            elif "error" in got:
+                s |= {"outcome": "failed", "stage": f"程序出错：{got['error']}"}
+            else:
+                a = got["value"]
+                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] else {})}
+                src[k] = s
+                if a["ok"]:
+                    say(f"  改旧方案 {s['id']} 成了：{a['stage']}，{got['seconds']:.0f} 秒")
+                    return out | {"route": "reuse", "verdict": "passed", "auto": a["out"]}
+                best = a.get("out") or best
+            say(f"  改旧方案 {s['id']} {'到时间停下' if s['outcome'] == 'timeout' else '没成'}，{got['seconds']:.0f} 秒")
+        return None
+    if win := reuse(lambda s: s["family"]):
+        return win
     got = timed(min(lim["scratch"], left()), _scratch, gpath)
     auto = got.get("value")
     ok, x = _ok(auto, g)
@@ -192,13 +202,15 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     say(f"  从头搜 {'到时间停下' if got.get('timeout') else '成了' if ok else '没成'}，{got['seconds']:.0f} 秒")
     if ok:
         return out | {"verdict": "passed", "auto": auto}
+    if win := reuse(lambda s: not s["family"]):
+        return win
     if got.get("timeout"):
         _, x = _ok(best, g)
         run = ((best or {}).get("runs") or {}).get("real")
         more = G.causes(run, s=x["s"], required=_required(best)) if run else []
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
     if "error" in got:
-        return out | {"gaps": [{"kind": "other_check", "text": f"程序出错，要修：{got['error']}"}], "trace": got.get("trace")}
+        return out | {"gaps": [{"kind": "other_check", "text": f"程序出错，要修：{got['error']}"}]}
     said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"])]
     return out | {"auto": auto, "gaps": G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))}
 

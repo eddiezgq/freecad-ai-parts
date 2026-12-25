@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from engine.fixture import clampcode as C
+from engine.fixture import family as F
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1 import typical_cases as TC
 
@@ -54,13 +55,57 @@ def friendly(cid: str) -> str:
     if cid.startswith("MADE-DISC-PLATE"):
         return "盘套定位板 " + cid.removeprefix("MADE-DISC-PLATE-")
     if m := re.search(r"norelem[^.]*\.(\S+)$", cid):
-        return f"norelem {m[1]}"
+        return f"{'标准孔系底板' if m[1].startswith('01126-') else '支承钉' if m[1].startswith('02040-') else '目录件'} norelem {m[1]}"
     return cid.split(".", 2)[-1]
 
 
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
-    return re.sub(r"(压板|支承块?|底板)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").strip()
+    return re.sub(r"(压板|支承块?|底板)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
+
+
+def screws(run: Mapping) -> list[tuple[str, int, str]]:
+    """每块压板要配的螺柱、螺母、调高螺钉（清单里只有压板本身）：(名称, 件数, 说明)。系列压板从调定记录取；定做的从生成它的那句话里取，取不到就写明"""
+    said = [m for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if "按自研压板族生成" in m]
+    out: dict[tuple[str, str], int] = {}
+
+    def add(name: str, n: int, why: str) -> None:
+        out[(name, why)] = out.get((name, why), 0) + n
+    for cid, n in ((run.get("assembly") or {}).get("bom") or {}).items():
+        short = cid.split(".", 2)[-1]
+        if not short.startswith(("css-", "csh-")):
+            continue
+        msg = next((m for m in said if short in m), "")
+        torque = f"拧紧 {t[1]} N·m" if (t := re.search(r"[，,] ?T ([\d.]+) N·m", msg)) else "拧紧力矩见校核"
+        if s := (run.get("straps") or {}).get(cid):
+            d, body = short.split("-")[1].upper(), next(b for ss in F.STRAP_SERIES.items() for b in ss[1] if F.series_body(ss[0], b) == s["body"])
+            add(f"双头螺柱 {d} × {s['stud']:g}（DIN 6379）", n, "压紧用，" + torque)
+            add(f"六角螺母 {d}（ISO 4032，不低于 8 级）", n, "配螺柱，不加垫圈")
+            add(f"调高螺钉 M{s['heel']}，长不小于 {body.t + F.HEEL_P_MAX_MM[s['heel']] + s['heel']:g}（8.8 级）", n, f"拧在压板后端，伸出 {s['p']:.4g} mm 后锁紧")
+        elif m := re.search(r"(M\d+)×([\d.]+) (内六角圆柱头螺钉|双头螺柱)（(ISO|DIN) (\d+)", msg):
+            add(f"{m[3]} {m[1]} × {m[2]}（{m[4]} {m[5]}）", n, "压紧用，" + torque)
+        else:
+            add("压紧螺钉：规格没读出来，要人查", n, short)
+    return [(a, n, b) for (a, b), n in out.items()]
+
+
+def in_order(steps) -> list[str]:
+    """零件要先放上再压紧：记录里放零件那步写在最后，挪到第一处压紧之前"""
+    steps = list(steps)
+    put = next((i for i, s in enumerate(steps) if s.startswith("零件转")), None)
+    first = next((i for i, s in enumerate(steps) if s.startswith("压紧")), None)
+    if put is not None and first is not None and first < put:
+        steps.insert(first, steps.pop(put))
+    return steps
+
+
+def merge_gaps(gaps) -> list[str]:
+    """同一句话在几处压板各说一遍的，并成一句写明几处"""
+    seen: dict[str, int] = {}
+    for g in gaps:
+        k = re.sub(r"压紧 (F\d+)@\([^)]*\)", r"压紧 \1", g)
+        seen[k] = seen.get(k, 0) + 1
+    return [k + (f"（{n} 处一样）" if n > 1 else "") for k, n in seen.items()]
 
 
 def _img(p: Path | None, alt: str, width: int = 1500) -> str:
@@ -120,24 +165,40 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         o.append("<h2>备料</h2>")
         groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
         for name, k in groups:
-            rows = [(friendly(b["id"]), b["count"], b["id"].split(".", 2)[-1]) for b in case["bricks"] if b["kind"] == k]
+            rows = [(friendly(b["id"]), b["count"], b["id"].split(".", 2)[-1] if b["id"].startswith("fixture_element.") else b["id"]) for b in case["bricks"] if b["kind"] == k]
             if rows:
                 o.append(f"<h3>{name}</h3>" + _table(("名称", "件数", "编号"), rows))
         run = auto["runs"]["real"]
-        o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s))}</li>" for s in (run.get("assembly") or {}).get("steps", [])) + "</ol>")
+        if sc := screws(run):
+            o.append("<h3>压板配的螺柱、螺母、螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
+        o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
         if d := case.get("drill"):
             L, W, H = d["size_mm"]
             o.append(f"<h2>底板开孔</h2><p>底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
                      + _table(("孔号", "x", "y", "螺纹", "螺纹深", "孔口定位孔", "装什么"), [(h["no"], f"{h['x_mm']:g}", f"{h['y_mm']:g}", h["thread"], f"{h['depth_mm']:g}", "—" if h["bore_mm"] is None else f"Ø{h['bore_mm']:g}", h["use"]) for h in d["holes"]]))
         if case.get("gaps"):
-            o.append("<h2>用之前要人核的</h2><ul>" + "".join(f"<li>{e(plain(g))}</li>" for g in case["gaps"]) + "</ul>")
+            o.append("<h2>用之前要人核的</h2><ul>" + "".join(f"<li>{e(plain(g))}</li>" for g in merge_gaps(g for g in case["gaps"] if "按自研压板族生成" not in g)) + "</ul>")
     if rec["sources"]:
         o.append("<h2>找过的旧方案</h2>" + _table(("旧方案", "拓扑相似度", "结果", "用时"), [(s["id"], f"{s['similarity']:.2f}", OUTCOME[s["outcome"]] + (f"：{s['stage']}" if s.get("stage") else "") + (f"（{s['before']}）" if s.get("before") else ""),
                  f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
         if sc := rec.get("scratch"):
-            o.append(f"<p>然后从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
+            o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
     o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in LIMITS) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
+
+
+def _views(p: Path) -> Path:
+    """装配图只留立体图、俯视图和图例，右边给开发看的那段字不要"""
+    from PIL import Image
+    im = Image.open(p).convert("RGB")
+    a, b, leg = im.crop((0, 75, 1030, 885)), im.crop((1036, 64, 1590, 486)), im.crop((0, 895, 1600, 960))
+    w = Image.new("RGB", (1600, 880), "white")
+    w.paste(a, (0, 0))
+    w.paste(b, (1040, 0))
+    w.paste(leg, (0, 815))
+    q = p.with_name(p.stem + "_views.png")
+    w.save(q)
+    return q
 
 
 def case_of(rec: Mapping, auto: Mapping, geom: Mapping) -> dict:
@@ -162,7 +223,7 @@ def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None 
             case = case_of(rec, auto, geom)
             I._write(d / "case.json", case)
             RC.NAME.setdefault(rid, title or rid)
-            pics["assembly"] = RC.render(rid, Path(step).parent, out, auto, case)
+            pics["assembly"] = _views(RC.render(rid, Path(step).parent, out, auto, case))
             if rec["verdict"] == "passed":
                 pics["holes"] = RC.hole_drawing(rid, out, case)
     p = out / f"{rid}.html"

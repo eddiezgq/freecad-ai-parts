@@ -64,19 +64,33 @@ def _valid(r):
     assert not (e := [x.message for x in Draft202012Validator(SCHEMA).iter_errors(r)]), e
 
 
-def test_reuse_first_and_stored_as_unconfirmed(box):
-    (box["store"] / "nist_ftc_11.json").unlink()
+def test_reuse_same_family_first_and_stored_as_unconfirmed(box):
+    """同族的旧方案在库里（几何一样、指纹不同）：直接改它，不从头搜"""
     r = I.intake(box["step"], **box["kw"])
     _valid(r)
-    assert (r["id"], r["route"], r["verdict"]) == ("new_part", "reuse", "passed") and "scratch" not in r
+    assert (r["id"], r["route"], r["verdict"]) == ("new_part", "reuse", "passed") and "scratch" not in r and r["sources"][0]["id"] == "nist_ftc_11"
     s = json.loads((box["store"] / "new_part.json").read_text(encoding="utf-8"))
     assert s["trust"] == {"level": "illustrative"} and s["result"]["hold"]["status"] == "pass"
     v = Draft202012Validator(load("schema/fixture-scheme-record.schema.json"))
     assert not [e.message for e in v.iter_errors(s)]
-    assert I.usage(I.past(box["home"])) == {r["sources"][0]["id"]: {"tried": 1, "passed": 1, "timeout": 0}}
+    assert I.usage(I.past(box["home"])) == {"nist_ftc_11": {"tried": 1, "passed": 1, "timeout": 0}}
     again = I.intake(box["step"], name="second", **box["kw"])               # 同一个零件再送一次：直接给刚存的
     _valid(again)
     assert again["route"] == "same_part" and again["scheme"] == "new_part"
+
+
+def test_order_family_scratch_others(box, monkeypatch):
+    """次序照规则表：同族 → 从头搜 → 不同族"""
+    assert I.rules()["route"]["order"] == ["same_part", "family_reuse", "scratch", "other_reuse"]
+    seen = []
+    done = load("examples/fixtures/auto/nist_ftc_11_auto.json")
+    fake = lambda cap, fn, *a: seen.append(a[1]["id"] if len(a) > 1 else "scratch") or {
+        "value": {"ok": len(seen) == 3, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 else load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0}
+    monkeypatch.setattr(I, "timed", fake)
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json"))]
+    r = I.solve(DISC, _g(), recs, I.rules(), {}, lambda: 999, quiet)
+    assert seen[:2] == ["nist_ftc_11", "scratch"] and seen[2] != "nist_ftc_11" and r["route"] == "reuse" and r["scratch"]["outcome"] == "failed"
+    assert [s["outcome"] for s in r["sources"]][:2] == ["failed", "passed"]
 
 
 def test_falls_through_to_scratch_by_itself(box, monkeypatch):
@@ -86,7 +100,7 @@ def test_falls_through_to_scratch_by_itself(box, monkeypatch):
     monkeypatch.setattr(I, "_finish", lambda a, g: a)
     r = I.intake(box["step"], **box["kw"])
     _valid(r)
-    assert r["route"] == "scratch" and r["verdict"] == "passed" and all(s["outcome"] == "failed" for s in r["sources"]) and len(r["sources"]) >= 2
+    assert r["route"] == "scratch" and r["verdict"] == "passed" and [s["outcome"] for s in r["sources"]] == ["failed", *["not_tried"] * (len(r["sources"]) - 1)]
 
 
 def test_timeout_is_not_called_impossible(box, monkeypatch):
@@ -110,13 +124,13 @@ def test_failed_source_goes_last_next_time(box, monkeypatch):
     _valid(r)
     assert r["verdict"] == "failed" and r["gaps"][0]["kind"] == "no_support_place" and "孔距 50" in r["gaps"][0]["text"]
     old = I.dead_ends(_g(), I.past(box["home"]), 0.9)
-    first = r["sources"][0]["id"]
-    assert "1.23 倍" in old[first]
+    first = r["sources"][1]["id"]                                              # 不同族的里原来排第一的
+    assert "1.23 倍" in old[first] and not r["sources"][1]["family"]
     seen = []
     monkeypatch.setattr(I, "timed", lambda cap, fn, *a: seen.append(a[1]["id"] if len(a) > 1 else "scratch") or {"timeout": True, "seconds": 1.0})
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json")) if p.stem != "new_part"]
     out = I.solve(DISC, _g(), recs, I.rules(), {first: old[first]}, lambda: 999, quiet)
-    assert seen[-1] == "scratch" and seen[-2] == first and out["sources"][-1]["before"] == old[first]
+    assert seen[0] == "nist_ftc_11" and seen[1] == "scratch" and seen[-1] == first and out["sources"][-1]["before"] == old[first]
 
 
 def test_rejected_part(box, monkeypatch):
@@ -177,3 +191,36 @@ def test_trust_breaks_ties():
     a = load("examples/fixtures/schemes/nist_ftc_09.json")
     b = a | {"id": "zz_confirmed", "trust": {"level": "confirmed", "by": "x", "date": "2026-12-25"}}
     assert [h.record["id"] for h in RU.rank(C.code(g), g, [a, b])] == ["zz_confirmed", "nist_ftc_09"]
+
+
+# ---------------------------------------------------------------- 资料页
+def _page(part, rec=None):
+    from tools.fixture_m1 import sheet as SH
+    a = load(f"examples/fixtures/auto/{part}_auto.json")
+    rec = rec or {"id": part, "date": "2026-12-25", "part": {"name": part, "step": "x.step", "step_sha256": "0" * 64, "bbox_mm": [1, 2, 3]}, "sources": [], "route": "scratch",
+                  "scratch": {"outcome": "passed", "seconds": 1}, "verdict": "passed", "seconds": {"合计": 1}}
+    return SH, a, SH.build(rec, SH.case_of(rec, a, load(a["geometry"])), a, {})
+
+
+@pytest.mark.parametrize("part, want", [
+    ("wqls_l", ("双头螺柱 M12 × 160（DIN 6379）", "调高螺钉 M16，长不小于 96", "平顶垫块 M12，150 × 50，高 50", "沉头内六角螺钉 M12 × 30")),
+    ("wq_bodyts", ("内六角圆柱头螺钉 M8 × ", "定做压板 M8"))])
+def test_sheet_lists_what_the_shop_needs(part, want):
+    SH, a, page = _page(part)
+    assert all(w in page for w in want) and "要人查" not in page and "还没有经人确认" in page and "示意通过" in page
+    run = a["runs"]["real"]
+    straps = sum(n for k, n in run["assembly"]["bom"].items() if ".css-" in k or ".csh-" in k)
+    assert sum(n for name, n, _ in SH.screws(run) if "螺柱" in name or "圆柱头" in name) == straps      # 每块压板一套
+
+
+def test_part_goes_on_before_clamping():
+    from tools.fixture_m1 import sheet as SH
+    assert SH.in_order(["底板", "压紧 1", "压紧 2", "零件转 0° 放上"]) == ["底板", "零件转 0° 放上", "压紧 1", "压紧 2"]
+
+
+def test_failed_sheet_says_why_and_what_to_add():
+    from tools.fixture_m1 import sheet as SH
+    rec = {"id": "x", "date": "2026-12-25", "part": {"step": "x.step"}, "sources": [{"id": "wqls_l", "similarity": 0.4, "outcome": "timeout", "seconds": 180}], "route": "scratch", "verdict": "failed",
+           "scratch": {"outcome": "failed", "seconds": 3}, "gaps": [{"kind": "missing_element", "text": "没有合用的螺柱", "need": "更长的双头螺柱"}], "seconds": {"合计": 200}}
+    page = SH.build(rec, None, None, {})
+    assert "库里缺件" in page and "更长的双头螺柱" in page and "备料" not in page and "到时间停下" in page and "示意通过" not in page
