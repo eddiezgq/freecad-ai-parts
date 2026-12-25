@@ -1600,6 +1600,205 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S16b：定位板本身的外形由一面两销、盘套模板定，本族管怎么装，放不下时加宽。螺钉受力、定位板变形、销的剪切都没有校核"
+    },
+    {
+      "id": "v_block_upright",
+      "title": "竖放 V 形块：90° V 槽竖直，靠在竖直的外圆侧面上，两颗螺钉从顶面拧进按零件开孔的底板",
+      "kind": "v_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "v_angle_deg",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "v_width_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R4"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R5"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "V 夹角 90°，V 槽竖直贯通全高；接触线在外圆轴线两侧各 45°，离外圆轴线 D/2",
+          "reason": "同 v_block_grid R1：尺寸好算、好检；设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "V 口半宽 h = D/(2√2) + 5 向上圆整到 5 mm 的倍数，V 口宽 v = 2h；块宽 W = v + 10",
+          "reason": "接触线离理论尖点的横向距离是 D/(2√2)，外面再留至少 5 mm 斜面；V 口两边各留 5 mm 平台，不留尖边；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "V 槽底（理论尖点）后面留实体 e = 沉孔径 + 10 向上圆整到 5 mm 的倍数，沉孔径 = 头径 + 2；块长 L = h + e；两颗螺钉在后面实体的中间，左右对称，离块侧面 2d",
+          "reason": "螺钉全在 V 槽后面，沉孔不切进 V 面，沉孔两边各留 5 mm；设计选择",
+          "sources": [
+            "misumi-iso4762"
+          ]
+        },
+        {
+          "id": "R4",
+          "text": "块高 H = 零件端面离底板高 + 离开端面 5 mm + 接触段长，向上圆整到 5 mm 的倍数；接触段长取外圆段能碰到的长度，不超过 40 mm（scheme-endcyl contact_span_max_mm）；沉孔从顶面开到离底面 d，下面通孔 d + 1",
+          "reason": "V 面要盖住接触段；块越高越挡压板；螺钉头压在离底面 d 处，螺钉短、好买；设计选择"
+        },
+        {
+          "id": "R5",
+          "text": "用钢（元件 material 写 steel），牌号、V 面硬度出图时定",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S18：只装按零件开孔的底板（位置不受孔网限制）。V 面接触应力、螺钉受力没有出处，不写能力"
+    },
+    {
+      "id": "locating_disc_step",
+      "title": "带凸台的定位盘：止口插进零件的孔，三个凸台托住孔口的端面，装在按零件开孔的底板上",
+      "kind": "locating_disc",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "托端面的凸台高 h1 = 沉孔深 + 0.5d 向上圆整到 5 mm 的倍数（沉孔深 = 头高 + 0.5）；止口直径 = 孔径（配合出图时定），高出凸台 min(8, 0.67 × 孔壁长)；全高 = h1 + 止口高",
+          "reason": "止口伸进量同自动出方案的示意设置 pin_plate（最多 8 mm、孔深的 2/3）；螺钉头沉在盘里，头下至少留 0.5d；设计选择",
+          "sources": [
+            "misumi-iso4762"
+          ]
+        },
+        {
+          "id": "R2",
+          "text": "盘外径 = 端面外径 + 4 向上圆整到 5 mm 的倍数；三个凸台在端面环带的中间，120° 均分，其余一圈低 2 mm，只有三点碰零件",
+          "reason": "托在壁的正下方；三点定一个平面，不会因端面不平而晃；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "三颗螺钉在止口里面，120° 均分，在止口半径减沉孔半径减 5 mm 的圆上；这个半径小于沉孔径的不生成（孔太小，改用定心销）；螺钉头沉进盘面",
+          "reason": "螺钉离得越远盘越稳；沉孔之间、沉孔到止口边都有肉；设计选择"
+        },
+        {
+          "id": "R4",
+          "text": "用钢（元件 material 写 steel），牌号、硬度出图时定",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S18：盘和底板的相对位置靠装配时找正或加两个销，出图时定；螺钉受力没有核"
+    },
+    {
+      "id": "rest_post",
+      "title": "定高支承柱：圆柱形支承，下端外螺纹拧进按零件开孔的底板，高度按需要做",
+      "kind": "rest_pad",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "contact_shape",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "contact_diameter_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "柱外径 = 工作面直径 = 2d 向上圆整到 5 mm 的倍数，顶面平；高 H 照需要，在 10 mm 到 4 倍外径之间",
+          "reason": "目录支承钉（诺瑞勒 02040）只有 10、15（M12）和 15、20（M16）两档，两头端面不一样高的零件凑不齐；外径和目录件相近；太高会晃，4 倍是设计选择",
+          "sources": [
+            "norelem-02040"
+          ]
+        },
+        {
+          "id": "R2",
+          "text": "下端螺纹同底板孔，旋合长不小于 1d；侧面铣两个扁，好用扳手",
+          "reason": "旋合长同本表别的族；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "用钢（元件 material 写 steel），顶面淬硬，硬度出图时定；压力和失稳没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S18：几件支承柱、支承钉的顶面高度差照零件端面的高度差做"
     }
   ]
 }

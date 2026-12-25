@@ -1,0 +1,132 @@
+{
+  "table": "scheme-endcyl",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S18（2026-12-25）：端面加圆柱的三种定法由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（各项 verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：连杆以端面、一头外圆（短 V）、另一头外圆或孔定位；法兰类以端面、短定位盘定位；短套以端面、短 V 定位"
+    }
+  ],
+  "when": "原来的定位方式（一面两销、3-2-1、两个 V 形块、孔加端面）都拼不出来时才用；已有结果的零件不受影响",
+  "entries": [
+    {
+      "id": "endcyl-VS",
+      "name": "端面 + 外圆靠 V + 另一头外圆止转（连杆式）",
+      "mode": "face+cylinder+cylinder",
+      "ends": 2,
+      "case": "arm_upper",
+      "locate": [
+        "端面三点支承（两头端面可以不一样高）",
+        "一头外圆靠竖放 V 形块（限两个水平方向）",
+        "另一头外圆靠一个可调挡块（限转动）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "note": "两头各有一个轴线平行、垂直于端面的外圆；哪头朝下、V 形块放哪头、两点支承放哪头逐个试，按夹得住的倍数挑"
+    },
+    {
+      "id": "endcyl-DS",
+      "name": "端面 + 孔套定位盘 + 侧面止转",
+      "mode": "face+bore+side",
+      "ends": 1,
+      "case": "arm_base",
+      "locate": [
+        "定位盘的三个凸台托端面",
+        "定位盘的止口插进孔（限两个水平方向）",
+        "侧面或另一个外圆靠一个可调挡块（限转动）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "note": "孔径大、一圈端面窄，支承钉和定心销放在一起会相碰，所以托端面和插孔做成一件"
+    },
+    {
+      "id": "endcyl-V",
+      "name": "端面 + 外圆靠 V（回转件）",
+      "mode": "short-cylinder+face",
+      "ends": 1,
+      "case": "arm_wrist",
+      "locate": [
+        "端面三点支承",
+        "外圆靠竖放 V 形块（限两个水平方向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕外圆轴线转动",
+          "reason": "回转件只加工端面、中心孔或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "零件是绕外圆轴线的回转件；绕轴转动不限制"
+    }
+  ],
+  "params": {
+    "wall_margin_mm": {
+      "value": 3,
+      "text": "压紧点、支承点离壁的内外边至少多少",
+      "reason": "同自动出方案的示意设置 edge_margin_mm：点落在壁上，留 3 mm 量位置误差",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "column": {
+      "value": "solid",
+      "text": "压紧点到它正下方的支承点之间必须全是实体：竖直线上不许穿过任何空腔、孔或斜面",
+      "reason": "中空件压在空腔上，盖板受弯；压在壁上、正下方有支承，力直接传到支承上。查不清的面按有空腔算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "clamp_over_support": {
+      "value": true,
+      "text": "每块压板的压紧点正对一个支承点",
+      "reason": "三个支承各顶一块压板，压板的力不会让零件翘，也不需要辅助支承",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "clamp_count": {
+      "value": 3,
+      "text": "压板块数",
+      "reason": "三点支承一块对一个；再多就要加辅助支承，库里还没有",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "end_choice": {
+      "value": "best_hold",
+      "text": "两头的角色怎么定：放得下的都算一遍，取示意载荷下夹得住倍数最大的",
+      "reason": "粗算小臂：两块压板放在切削那头 5.27 倍，放反 2.54 倍",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "contact_height_frac": {
+      "value": 0.5,
+      "text": "V 形块碰外圆的高度取接触段的中间",
+      "reason": "V 面和外圆是一条竖线接触，合力按中点算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "contact_span_max_mm": {
+      "value": 40,
+      "text": "V 形块碰外圆的竖线最长多少",
+      "reason": "够稳就行，再高会挡压板",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "face_level_diff_max_mm": {
+      "value": 60,
+      "text": "两头端面高度最多差多少",
+      "reason": "高的一头用定高支承柱垫，柱太高会晃",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "turn_arm_min_frac": {
+      "value": 0.5,
+      "text": "止转挡块到 V 形块轴线的距离不小于两轴距离（连杆式）或零件外圆半径（孔加侧面）的多少倍",
+      "reason": "离得越远，同样的位置误差带来的转角越小",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}
