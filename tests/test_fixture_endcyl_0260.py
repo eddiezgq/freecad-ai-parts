@@ -205,6 +205,8 @@ def test_base_says_how_high_the_load_was():
 def test_template_reason_is_the_one_reported():
     got = G.causes({}, said=["首选定位方式“无”现有拼装器还不会拼", G.ENDS + "壁上找不到上下一路是实体的压紧点"])
     assert [g["kind"] for g in got] == ["no_support_place"] and "need" not in got[0]
+    got = G.causes({}, said=["首选定位方式“无”现有拼装器还不会拼", G.ENDS + "没有认出轴线竖直、下端是平端面的外圆"])          # 零件没有外圆：说原来的原因
+    assert [g["kind"] for g in got] == ["no_locating"] and "拼装器" in got[0]["text"]
 
 
 def test_scheme_module_still_rejects_unknown_family():

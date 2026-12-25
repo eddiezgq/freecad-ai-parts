@@ -29,6 +29,7 @@ RULES: tuple[tuple[re.Pattern, str, str | None], ...] = tuple((re.compile(a), k,
     (r"夹紧力没给|缺 拉紧|缺允许载荷|缺推压面|缺压紧高度|数据不全", "missing_data", "带出处的夹紧力、允许载荷或尺寸"),
     (r"压紧点|压紧面|压板.*(放不下|没有位置|摆不下)", "no_clamp_place", None),
 ))
+NOT_FOR = re.compile(r"^端面加圆柱模板：.*没有认出")        # 零件没有这种外圆，模板本来就不适用：不算原因
 ENDS = "端面加圆柱模板："                          # ADR-0260 S18：试过这族模板、没放下的原因
 ORDER = ("part_file", "part_size", "no_locating", "no_support_place", "no_clamp_place", "missing_element", "missing_data", "hold_short", "other_check", "time_limit")
 MAX_TEXT = 260
@@ -55,9 +56,9 @@ def causes(run: Mapping | None, *, said: Iterable[str] = (), s: float | None = N
     msgs += [m for st in ("fail", "unknown") for it in (run.get("items") or {}).values() for x, m in it.get("findings", []) if x == st and not m.startswith("F3：夹")]
     out = [g] if (g := hold_gap(s, required)) else []
     seen = set()
-    tried = any("方案族模板：" in m or m.startswith(ENDS) for m in msgs)            # 按模板放过、模板说了自己的原因：“拼装器还不会拼”那句是连带的
+    tried = any("方案族模板：" in m or m.startswith(ENDS) and not NOT_FOR.search(m) for m in msgs)            # 按模板放过、模板说了自己的原因：“拼装器还不会拼”那句是连带的
     for m in msgs:
-        if FOLLOWS.search(m) or tried and "现有拼装器还不会拼" in m:
+        if FOLLOWS.search(m) or NOT_FOR.search(m) or tried and "现有拼装器还不会拼" in m:
             continue
         core = re.sub(r"^(方案族模板|按模板放不下)：", "", m)
         if any(core in x for x in seen if isinstance(x, str)):   # 同一句换了个开头，不重复
