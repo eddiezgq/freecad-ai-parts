@@ -207,12 +207,15 @@ class AiDesignPanel:
             segs = C.segments(self.out["result"], self.library.get)
             kind = self.out.get("kind") or C.PART_TYPES[0]
             self.placed = D.place(doc, self.out, segs, name=self.name.text().strip() or T(C.DEFAULT_NAMES[kind]),
-                                  drawing_no=self.drawing_no.text().strip(), **C.drawing_extras(self.out["result"]))
+                                  drawing_no=self.drawing_no.text().strip(), get=self.library.get, **C.drawing_extras(self.out["result"]))
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有放进文档：{exc}"))
             return
         n = len(self.placed["dimension_checks"])
         self.model_info.setText(self.model_info.text() + "\n" + T(f"已放进文档：三维模型、工程图（{n} 个尺寸与设计数据一致）、BOM 表"))
+        self.views["questions"].setHtml(C.questions_html(self.out["result"]) + C.drawing_html(self.placed["marks"], self.placed["todo"]))
+        if self.placed["todo"]:
+            self.model_info.setText(self.model_info.text() + "\n" + T(f"图上有 {len(self.placed['todo'])} 项没有依据、没标，出图前请人补：见“AI 的问题”页"))
         if FreeCADGui.activeDocument() is not None and FreeCADGui.activeDocument().activeView() is not None:
             FreeCADGui.SendMsgToActiveView("ViewFit")
         self.ok.setEnabled(not self.out.get("replay") and self.enterprise is not None)

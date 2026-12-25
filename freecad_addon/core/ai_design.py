@@ -193,6 +193,15 @@ def questions_html(result: dict) -> str:
     return "".join(html)
 
 
+def drawing_html(marks: list[str], todo: list[str]) -> str:
+    """工程图：公差类标注的依据、没有依据没标要人补的（ADR-0318）"""
+    html = []
+    for title, rows in (("图上公差、粗糙度的依据", marks), ("没有依据、没标，出图前请人补", todo)):
+        if rows:
+            html.append(f"<p><b>{escape(T(title))}</b></p><ul>" + "".join(f"<li>{escape(T(x))}</li>" for x in rows) + "</ul>")
+    return "".join(html)
+
+
 def model_line(gen: dict | None) -> str:
     if gen is None:
         return T("设计没有通过，不生成模型")

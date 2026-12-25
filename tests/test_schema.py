@@ -133,6 +133,7 @@ TOP_LEVEL = {
     "fixture-record": "fixture-record.schema.json",    # ADR-0164 第 11 节
     "fixture-ledger": "fixture-ledger.schema.json",    # ADR-0164 第 11 节
     "fixture-scheme-record": "fixture-scheme-record.schema.json",  # ADR-0260 S15
+    "fixture-intake-record": "fixture-intake-record.schema.json",  # ADR-0260 S17
     "part-requirements": "part-requirements.schema.json",  # ADR-0164 第 13.1 节
     "process-plan": "process-plan.schema.json",            # ADR-0191
     "catalog-index": "catalog-index.schema.json",          # ADR-0260 S7
