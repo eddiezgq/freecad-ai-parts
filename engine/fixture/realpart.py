@@ -83,6 +83,7 @@ class Job:
     pin_plate: Mapping | None = None                # 一面两销定位板的设计数（ADR-0218 S9）：margin_mm、gap_mm、engage_mm
     aux_push: tuple | None = None                   # 辅助支承各点推零件的方向（零件坐标，按工序数据的点序；ADR-0218 S9）
     side_push: tuple | None = None                  # 侧推：((点, 方向), …)，零件坐标；一面两销时把零件推向两销（ADR-0218 S15）
+    strap_series: bool | frozenset = False          # 压板先从系列里挑（ADR-0260 S16）；给一组外形编号时只许用这几种；False 时按需求定做，定版作业不变
     strap_force_n: float | None = None              # 自研压板压在零件上的力下限（R4 按它数后端孔；ADR-0260 S5 第十步；None 不比）
     aux_under_clamps: bool = False                  # 压点在支承范围外时正下方自动加辅助支承（ADR-0260 S5 第十三、十四步）
     pads_inside: bool = True                        # 按零件开孔的底板：支承钉工作面整个压在零件上（ADR-0260 S13）；False 照 S12 靠边放
@@ -854,7 +855,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
                     sub_st.findings.append(Finding(UNKNOWN, f"{nd.zone}：压紧点离底板面 {nd.height_mm:.4g} mm，压板螺栓离压紧点至少 "
                                                             + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
                 pz = replace(fixed, zones=zs)
-                p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st, job.strap_force_n)
+                p2 = RPN.strap_design(one_plate, pz, loc, needs, zs, stock, comps, candidates, sub_res, sub_st, job.strap_force_n, job.strap_series)
                 if p2 is not None and job.prefer_open:
                     p2 = replace(p2, top_points=top_points(tfaces))
                 a2 = A.search(one_plate, p2) if p2 is not None else None
@@ -1022,7 +1023,7 @@ def run(geom: Geometry, setup: Mapping, feats: Mapping[str, Mapping], job: Job, 
         res.bom_lines = bom_lines(bom, prob.stock, made_now, {p["id"] for p in plates}, carries)
         if extra_sup:                                   # 自动加的辅助支承也列进清单（ADR-0260 S11 审查）：没有它们，夹得住的结论不成立
             pool = {**dict(candidates or {}), **dict(comps)}
-            tops = [f for cid, sm in res.designed if cid in res.assembly.bom and sm.pad in pool and (dp := FM._num_param(pool[sm.pad], "contact_diameter_mm"))
+            tops = [f for cid, sm in res.designed if cid in res.assembly.bom and (dp := sm.heel_dia(pool))
                     and (f := FM.strap_force_max(sm.comp, dp)) is not None]
             low = min(q[2] for _, q, *_ in extra_sup)
             res.bom_lines.append({"id": "辅助支承（要可调、能锁紧，型号没有）", "count": len(extra_sup), "source": SOURCES[2],

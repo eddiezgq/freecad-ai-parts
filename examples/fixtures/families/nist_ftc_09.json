@@ -17,6 +17,40 @@
     "nist_ftc_09-up",
     "nist_ftc_09-down",
     "nist_ftc_09-long"
+   ],
+   "straps": [
+    {
+     "body": "css-m12-130x40x35",
+     "settings": 4,
+     "a": [
+      35.0,
+      40.0,
+      55.0
+     ],
+     "z": [
+      13.03784,
+      22.734056,
+      23.03784
+     ],
+     "landing": null,
+     "hr": null,
+     "stud": 100.0
+    },
+    {
+     "body": "css-m12-175x40x40",
+     "settings": 3,
+     "a": [
+      75.0,
+      80.0,
+      100.0
+     ],
+     "z": [
+      23.341624
+     ],
+     "landing": null,
+     "hr": null,
+     "stud": 100.0
+    }
    ]
   }
  ],
@@ -26,82 +60,83 @@
    "to": "nist_ftc_09-up",
    "same_plate": true,
    "stay": [],
+   "adjust": [],
    "move": [],
    "swap": [
     {
      "what": "定位板",
      "id": "MADE-PIN-PLATE-c1a44d53",
      "at_from": [
-      297.38,
-      197.54
+      302.46,
+      197.38
      ],
      "at_to": [
       315.54,
       204.86
      ],
-     "id_from": "MADE-PIN-PLATE-a683870b"
+     "id_from": "MADE-PIN-PLATE-60dd6b9d"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@plate-0",
      "at_from": [
-      225.0,
-      75.0
-     ],
-     "at_to": [
-      125.0,
+      425.0,
       125.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
-    },
-    {
-     "what": "压紧 F3",
-     "id": "csh-m12-195x40x40-a75-z23.34-484b2ae58a",
-     "at_from": [
-      375.0,
-      75.0
      ],
      "at_to": [
       475.0,
       125.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "id_from": "css-m12-130x40x35@plate-0"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@pad-15",
      "at_from": [
-      225.0,
-      325.0
+      175.0,
+      125.0
      ],
      "at_to": [
       125.0,
-      275.0
+      75.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "id_from": "css-m12-130x40x35@plate-0"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@plate-0",
      "at_from": [
-      375.0,
-      325.0
+      175.0,
+      275.0
      ],
      "at_to": [
       125.0,
       225.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "id_from": "css-m12-130x40x35@plate-0"
+    },
+    {
+     "what": "压紧 F3",
+     "id": "css-m12-175x40x40@plate-0",
+     "at_from": [
+      425.0,
+      275.0
+     ],
+     "at_to": [
+      475.0,
+      225.0
+     ],
+     "id_from": "css-m12-130x40x35@plate-0"
     }
    ],
    "off": [],
    "on": [
     {
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@pad-15",
      "what": "压紧 F3",
      "at": [
       125.0,
-      175.0
+      325.0
      ]
     }
    ]
@@ -111,72 +146,73 @@
    "to": "nist_ftc_09-down",
    "same_plate": true,
    "stay": [],
+   "adjust": [],
    "move": [],
    "swap": [
     {
      "what": "定位板",
-     "id": "MADE-PIN-PLATE-3fac99e1",
+     "id": "MADE-PIN-PLATE-b1bbdbf0",
      "at_from": [
-      297.38,
-      197.54
+      302.46,
+      197.38
      ],
      "at_to": [
-      300.0,
-      182.69
+      282.69,
+      196.5
      ],
-     "id_from": "MADE-PIN-PLATE-a683870b"
+     "id_from": "MADE-PIN-PLATE-60dd6b9d"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-170x40x35-a50-z22.73-8eee47939f",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
-      225.0,
-      75.0
-     ],
-     "at_to": [
       175.0,
       125.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
-    },
-    {
-     "what": "压紧 F3",
-     "id": "csh-m12-165x40x35-a45-z22.73-f3044843bd",
-     "at_from": [
-      375.0,
+     "at_to": [
+      225.0,
       75.0
      ],
-     "at_to": [
-      425.0,
-      125.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "id_from": "css-m12-130x40x35@plate-0"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-170x40x35-a50-z22.73-8eee47939f",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
-      225.0,
-      325.0
-     ],
-     "at_to": [
       175.0,
       275.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "at_to": [
+      225.0,
+      325.0
+     ],
+     "id_from": "css-m12-130x40x35@plate-0"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-165x40x35-a45-z22.73-f3044843bd",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
-      375.0,
-      325.0
+      425.0,
+      125.0
      ],
      "at_to": [
+      375.0,
+      75.0
+     ],
+     "id_from": "css-m12-130x40x35@plate-0"
+    },
+    {
+     "what": "压紧 F3",
+     "id": "css-m12-130x40x35@pad-15",
+     "at_from": [
       425.0,
       275.0
      ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "at_to": [
+      375.0,
+      325.0
+     ],
+     "id_from": "css-m12-130x40x35@plate-0"
     }
    ],
    "off": [],
@@ -187,72 +223,105 @@
    "to": "nist_ftc_09-long",
    "same_plate": true,
    "stay": [],
-   "move": [],
+   "adjust": [
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      175.0,
+      275.0
+     ],
+     "at_to": [
+      175.0,
+      275.0
+     ],
+     "set_from": [
+      40.0,
+      13.03784
+     ],
+     "set_to": [
+      40.0,
+      23.03784
+     ]
+    },
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      425.0,
+      275.0
+     ],
+     "at_to": [
+      425.0,
+      275.0
+     ],
+     "set_from": [
+      40.0,
+      13.03784
+     ],
+     "set_to": [
+      35.0,
+      23.03784
+     ]
+    }
+   ],
+   "move": [
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      175.0,
+      125.0
+     ],
+     "at_to": [
+      175.0,
+      75.0
+     ],
+     "set_from": [
+      40.0,
+      13.03784
+     ],
+     "set_to": [
+      40.0,
+      23.03784
+     ],
+     "turn": 0
+    },
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      425.0,
+      125.0
+     ],
+     "at_to": [
+      425.0,
+      75.0
+     ],
+     "set_from": [
+      40.0,
+      13.03784
+     ],
+     "set_to": [
+      35.0,
+      23.03784
+     ],
+     "turn": 0
+    }
+   ],
    "swap": [
     {
-     "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
-     "at_from": [
-      375.0,
-      75.0
-     ],
-     "at_to": [
-      375.0,
-      75.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
-     "at_from": [
-      375.0,
-      325.0
-     ],
-     "at_to": [
-      375.0,
-      325.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
-    },
-    {
      "what": "定位板",
-     "id": "MADE-PIN-PLATE-4c51ffff",
+     "id": "MADE-PIN-PLATE-beffa731",
      "at_from": [
-      297.38,
-      197.54
+      302.46,
+      197.38
      ],
      "at_to": [
-      295.07,
-      196.66
+      299.99,
+      195.07
      ],
-     "id_from": "MADE-PIN-PLATE-a683870b"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
-     "at_from": [
-      225.0,
-      75.0
-     ],
-     "at_to": [
-      175.0,
-      75.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
-     "at_from": [
-      225.0,
-      325.0
-     ],
-     "at_to": [
-      175.0,
-      325.0
-     ],
-     "id_from": "csh-m12-110x40x30-a40-z13.04-07a2e626f2"
+     "id_from": "MADE-PIN-PLATE-60dd6b9d"
     }
    ],
    "off": [],
@@ -261,8 +330,8 @@
      "id": "02390-12020",
      "what": "L1.2",
      "at": [
-      468.0,
-      275.0
+      225.0,
+      368.0
      ]
     }
    ]
@@ -272,81 +341,82 @@
    "to": "nist_ftc_09-down",
    "same_plate": true,
    "stay": [],
+   "adjust": [],
    "move": [],
    "swap": [
     {
      "what": "定位板",
-     "id": "MADE-PIN-PLATE-3fac99e1",
+     "id": "MADE-PIN-PLATE-b1bbdbf0",
      "at_from": [
       315.54,
       204.86
      ],
      "at_to": [
-      300.0,
-      182.69
+      282.69,
+      196.5
      ],
      "id_from": "MADE-PIN-PLATE-c1a44d53"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-170x40x35-a50-z22.73-8eee47939f",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
       125.0,
-      125.0
+      75.0
      ],
      "at_to": [
-      175.0,
-      125.0
+      225.0,
+      75.0
      ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
+     "id_from": "css-m12-175x40x40@pad-15"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-170x40x35-a50-z22.73-8eee47939f",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
       125.0,
-      275.0
+      325.0
      ],
      "at_to": [
-      175.0,
-      275.0
+      225.0,
+      325.0
      ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
+     "id_from": "css-m12-175x40x40@pad-15"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-165x40x35-a45-z22.73-f3044843bd",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
       475.0,
       125.0
      ],
      "at_to": [
-      425.0,
-      125.0
+      375.0,
+      75.0
      ],
-     "id_from": "csh-m12-195x40x40-a75-z23.34-484b2ae58a"
+     "id_from": "css-m12-175x40x40@plate-0"
     },
     {
      "what": "压紧 F3",
-     "id": "csh-m12-165x40x35-a45-z22.73-f3044843bd",
+     "id": "css-m12-130x40x35@pad-15",
      "at_from": [
-      125.0,
+      475.0,
       225.0
      ],
      "at_to": [
-      425.0,
-      275.0
+      375.0,
+      325.0
      ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
+     "id_from": "css-m12-175x40x40@plate-0"
     }
    ],
    "off": [
     {
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@plate-0",
      "what": "压紧 F3",
      "at": [
       125.0,
-      175.0
+      225.0
      ]
     }
    ],
@@ -357,81 +427,82 @@
    "to": "nist_ftc_09-long",
    "same_plate": true,
    "stay": [],
+   "adjust": [],
    "move": [],
    "swap": [
     {
      "what": "定位板",
-     "id": "MADE-PIN-PLATE-4c51ffff",
+     "id": "MADE-PIN-PLATE-beffa731",
      "at_from": [
       315.54,
       204.86
      ],
      "at_to": [
-      295.07,
-      196.66
+      299.99,
+      195.07
      ],
      "id_from": "MADE-PIN-PLATE-c1a44d53"
     },
     {
      "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
+     "id": "css-m12-130x40x35@plate-0",
      "at_from": [
       125.0,
-      125.0
+      75.0
      ],
      "at_to": [
       175.0,
       75.0
      ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
+     "id_from": "css-m12-175x40x40@pad-15"
     },
     {
      "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
-     "at_from": [
-      125.0,
-      275.0
-     ],
-     "at_to": [
-      175.0,
-      325.0
-     ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
-     "at_from": [
-      475.0,
-      125.0
-     ],
-     "at_to": [
-      375.0,
-      75.0
-     ],
-     "id_from": "csh-m12-195x40x40-a75-z23.34-484b2ae58a"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
+     "id": "css-m12-130x40x35@plate-0",
      "at_from": [
       125.0,
       225.0
      ],
      "at_to": [
-      375.0,
-      325.0
+      175.0,
+      275.0
      ],
-     "id_from": "csh-m12-200x40x40-a80-z23.34-a04c42f202"
+     "id_from": "css-m12-175x40x40@plate-0"
+    },
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      475.0,
+      125.0
+     ],
+     "at_to": [
+      425.0,
+      75.0
+     ],
+     "id_from": "css-m12-175x40x40@plate-0"
+    },
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
+      475.0,
+      225.0
+     ],
+     "at_to": [
+      425.0,
+      275.0
+     ],
+     "id_from": "css-m12-175x40x40@plate-0"
     }
    ],
    "off": [
     {
-     "id": "csh-m12-200x40x40-a80-z23.34-a04c42f202",
+     "id": "css-m12-175x40x40@pad-15",
      "what": "压紧 F3",
      "at": [
       125.0,
-      175.0
+      325.0
      ]
     }
    ],
@@ -440,8 +511,8 @@
      "id": "02390-12020",
      "what": "L1.2",
      "at": [
-      468.0,
-      275.0
+      225.0,
+      368.0
      ]
     }
    ]
@@ -451,72 +522,73 @@
    "to": "nist_ftc_09-long",
    "same_plate": true,
    "stay": [],
+   "adjust": [],
    "move": [],
    "swap": [
     {
      "what": "定位板",
-     "id": "MADE-PIN-PLATE-4c51ffff",
+     "id": "MADE-PIN-PLATE-beffa731",
      "at_from": [
-      300.0,
-      182.69
+      282.69,
+      196.5
      ],
      "at_to": [
-      295.07,
-      196.66
+      299.99,
+      195.07
      ],
-     "id_from": "MADE-PIN-PLATE-3fac99e1"
+     "id_from": "MADE-PIN-PLATE-b1bbdbf0"
     },
     {
      "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
+     "id": "css-m12-130x40x35@plate-0",
      "at_from": [
-      175.0,
-      125.0
+      225.0,
+      75.0
      ],
      "at_to": [
       175.0,
       75.0
      ],
-     "id_from": "csh-m12-170x40x35-a50-z22.73-8eee47939f"
+     "id_from": "css-m12-130x40x35@pad-15"
     },
     {
      "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
+     "id": "css-m12-130x40x35@plate-0",
      "at_from": [
-      175.0,
-      275.0
-     ],
-     "at_to": [
-      175.0,
-      325.0
-     ],
-     "id_from": "csh-m12-170x40x35-a50-z22.73-8eee47939f"
-    },
-    {
-     "what": "压紧 F47",
-     "id": "csh-m12-105x40x30-a35-z23.04-4da1abad5e",
-     "at_from": [
-      425.0,
-      125.0
-     ],
-     "at_to": [
       375.0,
       75.0
      ],
-     "id_from": "csh-m12-165x40x35-a45-z22.73-f3044843bd"
+     "at_to": [
+      425.0,
+      75.0
+     ],
+     "id_from": "css-m12-130x40x35@pad-15"
     },
     {
      "what": "压紧 F47",
-     "id": "csh-m12-110x40x30-a40-z23.04-b0e0edb4d1",
+     "id": "css-m12-130x40x35@plate-0",
      "at_from": [
-      425.0,
-      275.0
+      225.0,
+      325.0
      ],
      "at_to": [
+      175.0,
+      275.0
+     ],
+     "id_from": "css-m12-130x40x35@pad-15"
+    },
+    {
+     "what": "压紧 F47",
+     "id": "css-m12-130x40x35@plate-0",
+     "at_from": [
       375.0,
       325.0
      ],
-     "id_from": "csh-m12-165x40x35-a45-z22.73-f3044843bd"
+     "at_to": [
+      425.0,
+      275.0
+     ],
+     "id_from": "css-m12-130x40x35@pad-15"
     }
    ],
    "off": [],
@@ -525,8 +597,8 @@
      "id": "02390-12020",
      "what": "L1.2",
      "at": [
-      468.0,
-      275.0
+      225.0,
+      368.0
      ]
     }
    ]

@@ -12,6 +12,7 @@ from engine.fixture import family as F
 from tools.fixture_m1 import small_bricks as SB
 
 KITS = ("标准底板", "按零件开孔")
+BOARD_LACK, AUX_LACK = "定位板装到底板上的螺钉孔", "辅助支承的安装孔（型号还没选）"      # 开孔表里可能缺的
 SMALLER_TRIES = 3        # 换小底板最多试几档
 ROOM_MM = 400.0          # drilled_base_plate R1：先拼的一档，零件外包两向各加多少
 
@@ -84,7 +85,7 @@ def add_table(run: dict, uses: list, plate: Mapping, comps: Mapping) -> None:
     main = {no.get((round(float(c[0]), 4), round(float(c[1]), 4))): [no[round(h[0], 4), round(h[1], 4)] for h in hs]
             for (_, c, *_), (hs, _, _, who) in itertools.pairwise(uses) if c is not None and who.endswith("后端支承块螺钉")}
     named_steps = [re.sub(r"在底板第 \(([\d.]+), ([\d.]+)\) 孔", named, t) for t in steps]
-    run["assembly"]["steps"] = [t + (f"先用 {'、'.join(main[m[1]])} 两个孔把后端支承块装好，支承钉拧在块顶。" if (m := re.search(r"在底板 (H\d+) 孔", t)) and m[1] in main else "")
+    run["assembly"]["steps"] = [t + (f"先用 {'、'.join(main[m[1]])} 两个孔把后端{'垫块装好，调高螺钉顶在块顶' if any(c.strip().startswith(A.DESIGN_PREFIXES[1]) for c in (run['assembly'].get('bom') or {})) else '支承块装好，支承钉拧在块顶'}。" if (m := re.search(r"在底板 (H\d+) 孔", t)) and m[1] in main else "")
                                 for t in named_steps]
     for b in run.get("bom_lines") or []:
         if b["id"] == plate["id"]:
@@ -92,10 +93,9 @@ def add_table(run: dict, uses: list, plate: Mapping, comps: Mapping) -> None:
     lack = []
     shown = [n for n, *_ in run["assembly"].get("shown") or [] if "定位板" in n]
     if shown:
-        lack.append("定位板装到底板上的螺钉孔")
-    if any(r.get("role") == "aux" for r in (run.get("system") or {}).get("rows", [])) or any(
-            m.startswith("压点") and "辅助支承" in m for it in run["items"].values() for _, m in it["findings"]):
-        lack.append("辅助支承的安装孔（型号还没选）")
+        lack.append(BOARD_LACK)                               # 由 board.finish 补（ADR-0260 S16b）
+    if any(r.get("role") == "aux" for r in (run.get("system") or {}).get("rows", [])) or run_aux(run):
+        lack.append(AUX_LACK)
     if lack:
         run["drill"]["missing"] = "、".join(lack) + "还没定，不在表里"
 
@@ -105,10 +105,11 @@ def uses_of(assembly) -> list:
     out = []
     for c in assembly.columns:
         cid, kind = c.parts[0].elem.comp_id, c.parts[0].elem.kind
-        if cid.startswith(A.DESIGN_PREFIX):
+        if cid.startswith(A.DESIGN_PREFIXES):
             _, *rest = sorted(c.holes, key=lambda h: math.dist(h, c.cell))
             out.append(([c.cell], c.cell, cid, f"{c.target}：压板螺柱"))
-            out.append((rest[1:], None, cid, f"{c.target}：后端支承块螺钉") if len(rest) == 3 else (rest, None, cid, f"{c.target}：后端支承钉"))
+            if rest:                                      # 系列压板的调高螺钉直接顶底板时后端没有孔
+                out.append((rest[1:], None, cid, f"{c.target}：后端支承块螺钉") if len(rest) == 3 else (rest, None, cid, f"{c.target}：后端支承钉"))
         else:
             what = {"rest_pad": "支承钉", "stop": "挡块", "side_clamp": "侧压器"}.get(kind, A.KIND_TEXT.get(kind, kind))
             out.append((sorted(c.holes), c.cell, cid, f"{c.target}：{what}"))
@@ -166,7 +167,7 @@ def pad_loads(res, comps: Mapping, run: Mapping | None = None, geom: Mapping | N
     fs = []
     for c in top:
         sm = made.get(c.parts[-1].elem.comp_id)
-        dp = F._num_param(comps[sm.pad], "contact_diameter_mm") if sm is not None and sm.pad in comps else None
+        dp = sm.heel_dia(comps) if sm is not None else None
         if dp is None:
             return []
         fs.append((F.strap_force_max(sm.comp, dp), c.press))

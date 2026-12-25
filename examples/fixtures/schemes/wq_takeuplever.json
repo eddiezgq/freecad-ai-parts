@@ -220,7 +220,7 @@
      0.0,
      0.0
     ],
-    "element": "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925",
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z12-a87ba130db",
     "made": true,
     "kind": "clamp_strap"
    },
@@ -243,26 +243,26 @@
      0.0,
      0.0
     ],
-    "element": "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925",
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z12-a87ba130db",
     "made": true,
     "kind": "clamp_strap"
    }
   ],
   "bom": {
    "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137": 1,
-   "fixture_element.fap-design.csh-m8-80x30x20-a40-z12-faf76bd925": 2,
-   "MADE-PIN-PLATE-0a93dd03": 1
+   "fixture_element.fap-design.css-m8-80x30x20-a40-z12-a87ba130db": 2,
+   "MADE-PIN-PLATE-0a93dd03-125x56": 1
   },
   "steps": {}
  },
  "result": {
   "assembled": true,
-  "seconds": 478.739,
+  "seconds": 705.768,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 4.86,
+   "s_star": 5.74,
    "required": 3.9312
   },
   "aux": 0,

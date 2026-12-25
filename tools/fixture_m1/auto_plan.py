@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
 import math
@@ -27,12 +28,26 @@ from engine.fixture import matrices as M
 from engine.fixture import realpart as R
 from engine.fixture import scheme as S
 from engine.fixture import topology as T
+from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
 
 OUT = ROOT / "examples" / "fixtures" / "auto"
 HOUSINGS = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/m1/wqls_u_geometry.json"]
+
+SERIES = True                    # 压板先从系列里挑，挑不到再按需求定做（ADR-0260 S16）
+
+
+@contextlib.contextmanager
+def straps(kind):
+    """换一种挑压板的办法：False 全部按需求定做（系列的夹不住时），一组外形编号则只许用这几种（改旧方案时先用旧方案有的）（ADR-0260 S16）"""
+    global SERIES
+    old, SERIES = SERIES, kind
+    try:
+        yield
+    finally:
+        SERIES = old
 
 
 def corpus() -> list[str]:
@@ -397,7 +412,43 @@ def edge_pads(res, rounds: list, go, base: dict):
     return out, (rs2 if use else rounds)
 
 
+def keep_test(old: dict, new: dict) -> None:
+    """只重拼了真件库那套时，把测试件库那套搬过来；是按模板放的，记账也要搬"""
+    new["runs"] = {"test": old["runs"]["test"], **{k: v for k, v in new["runs"].items() if k != "test"}}
+    used = new["auto"].get("scheme_used")
+    if used and "test" not in used and "test" in (old["auto"].get("scheme_used") or ()):
+        new["auto"]["scheme_used"] = ["test", *used]
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
+    """一个零件自动出方案，拼好后补上定位板的装板孔（ADR-0260 S16b）"""
+    out = _one_series(gpath, cfg, real_plates, real_comps, design, more)
+    return BD.finish(out, json.loads((ROOT / gpath).read_text(encoding="utf-8")), real_plates)
+
+
+def _one_series(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool) -> dict:
+    """一个零件自动出方案。压板先用系列的；拼上了但没过关的，再用按需求定做的压板拼一套，过关才换，写明系列外（ADR-0260 S16）"""
+    out = _one_kind(gpath, cfg, real_plates, real_comps, design, more)
+    if not (SERIES is True and more and design and "real" in out["runs"]):
+        return out
+    g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
+    a = SB.summary(out["runs"]["real"], g)
+    if SB.passed(a) or not a["assembled"] or not any(".css-" in k for k in out["runs"]["real"]["assembly"]["bom"]):
+        return out
+    with straps(False):
+        alt = _one_kind(gpath, {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}, real_plates, real_comps, design, more)
+    b = SB.summary(alt["runs"].get("real"), g)
+    say = lambda s: "拼不出来" if not s["assembled"] else f"{s['label']} {'—' if s['s'] is None else format(s['s'] + 0.0, '.3g')} 倍"
+    text = f"系列压板没过关（{say(a)}），改用按需求定做的压板再拼（{say(b)}）：{'过关，用定做的（系列外）' if SB.passed(b) else '也没过关，仍用系列的'}（ADR-0260 S16）"
+    if SB.passed(b):
+        if "test" in out["runs"]:
+            keep_test(out, alt)
+        out = alt
+    out["runs"]["real"]["notes"].append(text)
+    return out
+
+
+def _one_kind(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案：先用标准底板（_kits）；more 时没拼出来或没过关的，再用按零件开孔的底板拼一套并排比（ADR-0260 S11）"""
     out = _kits(gpath, cfg, real_plates, real_comps, design, more)
     if not (more and design and "real" in cfg["libraries"] and "real" in out["runs"]):
@@ -439,7 +490,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     if use_new:
         old = out["runs"]["real"]
         if "test" in out["runs"]:
-            win["runs"]["test"] = out["runs"]["test"]
+            keep_test(out, win)
         win["seconds"] = {**out["seconds"], **{k: v for k, v in win["seconds"].items() if "real" in k}}
         if "kits" in old:
             run["kits"] = old["kits"]
@@ -477,7 +528,7 @@ def _kits(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bo
     if use_small:
         win = got["小砖", "小件档"]
         if "test" in out["runs"]:
-            win["runs"]["test"] = out["runs"]["test"]
+            keep_test(out, win)
         win["seconds"] = {**out["seconds"], **{k: v for k, v in win["seconds"].items() if "real" in k}}
         out = win
         SB.add_base(out["runs"]["real"], base)
@@ -521,7 +572,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         pin_plate = {"margin_mm": pp["margin_mm"]["value"], "gap_mm": pp["gap_mm"]["value"],
                      "engage_mm": round(min(pp["engage_max_mm"]["value"], pp["engage_ratio"]["value"] * hole), 3)}
     rj = R.Job(cfg["edge_margin_mm"]["value"], cfg["clamp_margin_mm"]["value"], cfg["clamp_count"]["value"], {},
-               float(cfg["slide_mm"]["value"]), None, pin_plate)
+               float(cfg["slide_mm"]["value"]), None, pin_plate, strap_series=SERIES)
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
     if b["load_faces"]:
@@ -572,6 +623,8 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
         out["runs"][key]["run_kw"] = {k: v for k, v in getattr(res, "run_kw", {}).items() if k != "near"}     # 最后用的是哪一档（ADR-0260 S15 方案记录用）
+        if ss := {cid: F.strap_setting(sm) for cid, sm in res.designed if sm.setting and cid in ((out["runs"][key].get("assembly") or {}).get("bom") or {})}:
+            out["runs"][key]["straps"] = ss                       # 系列压板各调到哪（ADR-0260 S16）
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)
@@ -661,11 +714,11 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
         ld = scheme_load(out["part"], small)
-        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld)
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=SERIES)
         if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
             # 两块压板夹不住：改四块（盘套左右前后；轴在两块 V 之间加，ADR-0260 S5 第八步）；四块放得下、s* 更大才用
             p4, loc4 = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
-                             load=ld, n_straps=4)
+                             load=ld, n_straps=4, series=SERIES)
             s2, s4 = _scheme_s(p), _scheme_s(p4)
             n4 = sum(1 for r in p4.system.rows if r.role == "clamp") if p4.ok and p4.system else 0
             note = f"两块压板 s* {s2:.3g}" if s2 is not None else "两块压板 s* 没算出"
@@ -680,7 +733,7 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
             n_now = sum(1 for r in p.system.rows if r.role == "clamp")       # 第八步用了几块，重放照这个块数
             rerun = functools.partial(S.run, fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]),
-                                      pp, load=ld, n_straps=4 if n_now > 2 else 2)
+                                      pp, load=ld, n_straps=4 if n_now > 2 else 2, series=SERIES)
             p, loc = scheme_stronger(p, loc, lambda f, r_=rerun: r_(strap_force_n=f), ld, lib["text"])
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)

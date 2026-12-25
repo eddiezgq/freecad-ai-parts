@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "37a566176bf97576961f7da6368fcf54dfcf852f693453d969ef9b3df9f16fd3",
+  "response": {
+    "id": "msg_011CiN2iq8Zzbi1DHrZijyin",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是{{old}}的变型件，差别在于{{change}}，两者的拓扑相似度（面和面怎么相邻的像不像，越大越像）是{{similarity}}。这一族是按模板直接放元件的，旧方案只用来认定“这类零件用哪个模板”，元件的位置和尺寸都按模板和新零件重新定，并不是在旧方案上改出来的。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "和旧方案一模一样、直接拿来用的元件有{{same}}件，同一类但换了规格尺寸的有{{resized}}件，新加的有{{new}}件，旧方案有、这次不用的有{{dropped}}件。压板（把零件压住的长条块）从旧方案的{{old_clamps}}块变成{{clamps}}块，底板{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试{{t1_stage}}，结果{{t1_label}}，只能放大到{{t1_s}}倍；再试{{t2_stage}}，结果也是{{t2_label}}，只能放大到{{t2_s}}倍；这些都没成，最后{{stage}}才成。按示意切削载荷算，改完能放大到{{s_star}}倍，要求至少{{required}}倍（安全系数 K，留的余量），所以结论是{{label}}。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

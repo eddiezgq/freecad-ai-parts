@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "aea457992f02607e62f6b4ee7d7b5dcfb92b3835e96f00da800d433dcc0ab7e4",
+  "response": {
+    "id": "msg_011CiN2ToB5eDcLo1LNCHxfG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这次的新零件是 {{old}} 的变型件，差别就是{{change}}，所以直接拿 {{old}} 的夹具方案当底子。两者的拓扑相似度（面和面怎么相邻的像不像，越大越像）是 {{similarity}}，旧方案用的是 {{old_clamps}} 块压板（把零件压住的长条块）。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "压板从 {{old_clamps}} 块加到 {{clamps}} 块，底板这边是{{plate}}。元件上，原样直接用的有 {{same}} 件，同一类但换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，旧方案有、这次不用的有 {{dropped}} 件。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试“{{t1_stage}}”，换着试了 {{t1_n}} 次，最好的一次只能放大到 {{t1_s}} 倍，结论是{{t1_label}}；再试“{{t2_stage}}”，试了 {{t2_n}} 次，最好的一次是 {{t2_s}} 倍，结论还是{{t2_label}}。最后走到“{{stage}}”这一档才成。用示意的切削载荷算，切削载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数），所以结论是{{label}}。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

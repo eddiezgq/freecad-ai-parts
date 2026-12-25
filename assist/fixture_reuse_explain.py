@@ -22,7 +22,7 @@ from pathlib import Path
 
 from assist import fixture_explain as FX
 
-PROMPT_VERSION = "fixture-reuse-explain/2"
+PROMPT_VERSION = "fixture-reuse-explain/3"
 VARIANTS = FX.ROOT / "examples" / "fixtures" / "variants" / "reuse.json"
 SCHEMES = FX.ROOT / "examples" / "fixtures" / "schemes"
 RECORDINGS_DIR = FX.ROOT / "tests" / "recordings" / "fixture_reuse_explain"
@@ -38,13 +38,15 @@ FASTER_MIN = 1.5                                 # 从头搜用时是改方案�
 SYSTEM = ("你是机床夹具设计工程师，给车间和学生讲一套夹具方案是怎么从相似零件的旧方案改出来的。请写三段中文：" + "、".join(SECTIONS)
           + "。规则：凡是数（倍数、件数、相似度等）和结论词，一律写成事实表里的占位符 {{键}}，不许自己写数字，中文数字也不要写；"
           "结论是用示意切削载荷算的，必须照实说“示意”；试过没成的每一档都要照实写；底板换没换只能写 {{plate}}；“两档、五块”这样的中文数字也不许写；事实表里没有写原因的，不要编原因，"
-          "只说程序是按什么次序试的；不写标准编号、保证类的话；每段 1 到 3 句，口语、少术语，术语后面括号里用一句话解释。")
+          "只说程序是按什么次序试的；不写标准编号、保证类的话；每段 1 到 3 句，口语、少术语，术语后面括号里用一句话解释；元件是什么材料不写（不要说“铁块”），压板解释成“把零件压住的长条块”。")
 TOOL = {"name": "write_reuse_explanation", "description": "提交三段说明",
         "input_schema": {"type": "object", "properties": {"sections": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
             "type": "object", "properties": {"title": {"type": "string", "enum": list(SECTIONS)},
                                              "text": {"type": "string", "description": "这一段，数和结论词用 {{键}}"}},
             "required": ["title", "text"]}}}, "required": ["sections"]}}
-METHOD = {"照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、底板外形、压板块数都照旧，压板位置重新找",
+METHOD = {"放开压板规格": "旧方案已有的那几种压板不够用，放开到整个系列（一共就几种现成外形）里挑", "定做压板": "系列里的压板夹不住，按这个零件专门做",
+          "换按零件开孔的底板": "标准底板上过不了，换成按这个零件打孔的专用底板，压板从最少的块数加起",
+          "照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、压板块数照旧，压板位置重新找",
           "加到": "压板逐块加", "减到": "原来的块数拼不出来，减少块数", "换底板": "换一块大一号的底板",
           "照模板放件": "这一族按模板直接放元件，尺寸跟着零件变", "照模板放在按零件开孔的底板上": "同一个模板，改放在按零件开孔的专用底板上"}
 
@@ -62,13 +64,34 @@ def template(v: Mapping) -> bool:
     return v["reuse"]["tries"][0]["stage"].startswith("照模板")
 
 
+PHASES = (("定做压板", "按这个零件专门做压板"), ("放开压板规格", "在整个压板系列里挑"), ("", "只用旧方案已有的压板规格"))
+OWN = "换按零件开孔的底板"
+
+
+def failed(tries: list) -> list[dict]:
+    """最后一档以前没成的：不多于三档的逐档讲；多的按“哪一遍、哪种底板”归并，每组报试了几档、最好的一档（ADR-0260 S16）"""
+    early = tries[:-1]
+    if len(early) <= 3:
+        return [{"stage": t["stage"], "best": t if t.get("assembled") else None} for t in early]
+    out: dict[tuple, list] = {}
+    for t in early:
+        k = next(i for i, (p, _) in enumerate(PHASES) if t["stage"].startswith(p))
+        out.setdefault((k, OWN in t["stage"]), []).append(t)
+    res = []
+    for (k, own), ts in out.items():
+        got = [t for t in ts if t.get("assembled")]
+        res.append({"stage": PHASES[k][1] + ("，放在按零件开孔的专用底板上" if own else ""), "n": len(ts),
+                    "best": max(got, key=lambda t: t.get("s") or 0.0, default=None)})
+    return res
+
+
 def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
     """事实表：键 → {value, text}。v：reuse.json 的一行；old：旧方案记录"""
     r, last, p = v["reuse"], v["reuse"]["tries"][-1], v["reuse"]["parts"]
     plate = "接着用原来那块" if p["plate_same"] else "外形没变，但孔要按新零件重新打" if p["plate_redrill"] else "换了一块"
     f = {"old": (name(v["from"]), "旧方案来自哪个零件"),
          "change": (v["change"], "新零件和它差在哪"),
-         "similarity": (v["similarity"], "拓扑相似度（面和面怎么相邻的像不像，1 是一样）"),
+         "similarity": (v["similarity"], "拓扑相似度（面和面怎么相邻的像不像，越大越像）"),
          "stage": (r["stage"], "哪一档成的"),
          "label": (last["label"], "改完以后夹得住的结论（示意结论）"),
          "s_star": (last["s"], "改完以后切削载荷还能放大到几倍才夹不住"),
@@ -80,11 +103,14 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
          "resized": (p["resized"], "同一类、换了规格尺寸的件数"),
          "new": (p["new"], "旧方案没有、新加的件数"),
          "dropped": (p["dropped"], "旧方案有、这次不用的件数")}
-    for k, t in enumerate(r["tries"][:-1], 1):
-        f[f"t{k}_stage"] = (t["stage"], f"第 {k} 档试的做法，没成")
-        if t.get("assembled"):
-            f[f"t{k}_label"] = (t["label"], "这一档的结论")
-            f[f"t{k}_s"] = (t.get("s"), "这一档能放大到几倍")
+    for k, g in enumerate(failed(r["tries"]), 1):
+        t = g["best"]
+        f[f"t{k}_stage"] = (g["stage"], f"第 {k} 步试的做法，没成")
+        if "n" in g:
+            f[f"t{k}_n"] = (g["n"], "这一步里压板位置、块数、底板一共换着试了几次（后面写“次”）")
+        if t:
+            f[f"t{k}_label"] = (t["label"], "这一步的结论" + ("（试的几次里最好的一次）" if "n" in g else ""))
+            f[f"t{k}_s"] = (t.get("s"), "这一步能放大到几倍" + ("（最好的一次）" if "n" in g else ""))
         else:
             f[f"t{k}_label"] = ("没拼出来", "这一档的结果；为什么没拼出来，数据没给，不要写原因")
     sc = v.get("scratch")
@@ -95,8 +121,8 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
 
 def request(v: Mapping, old: Mapping, history: list[dict], *, model: str = FX.DEFAULT_MODEL) -> dict:
     lines = "\n".join(f"- {{{{{k}}}}} = {FX._fmt(x['value'])}（{x['text']}）" for k, x in facts(v, old).items())
-    how = "\n".join(f"- {t['stage']}：" + next((d for k, d in METHOD.items() if k in t["stage"] and (k != "照模板放件" or t["stage"] == k)), "")
-                    for t in v["reuse"]["tries"])
+    how = "\n".join(f"- {t['stage']}：" + "；".join(d for k, d in METHOD.items() if k in t["stage"] and not (k == "照模板放件" and "开孔" in t["stage"]) and not (k == "换底板" and "按零件" in t["stage"]))
+                    for t in (v["reuse"]["tries"] if len(v["reuse"]["tries"]) <= 4 else [{"stage": g["stage"]} for g in failed(v["reuse"]["tries"])] + v["reuse"]["tries"][-1:]))
     user = f"新零件：{name(v['from'])} 的变型件（{v['change']}）\n程序依次试的做法（前一档没成才试下一档）：\n{how}\n\n事实表（写数和结论只能用这些占位符）：\n{lines}"
     if template(v):
         user += ("\n\n注意：这一族是按模板直接放元件的。旧方案只用来认定“这类零件用哪个模板”，元件位置、尺寸都按模板和新零件重新定，"
@@ -114,7 +140,7 @@ def _misused(s: str) -> str | None:
             return "{{required}} 是要求的倍数，要说明是“要求”"
         if "s_star" in keys and re.search(r"要求|至少", part) and "required" not in keys:
             return "{{s_star}} 是算出来的倍数，不是要求"
-        if "old_clamps" in keys and not re.search(r"旧|原来|从", part):
+        if "old_clamps" in keys and not re.search(r"旧|原来|从|由\s*\{\{\s*old_clamps\s*\}\}\s*块[^，。]{0,4}变", part):
             return "{{old_clamps}} 是旧方案的块数，要说明是旧的"
         if re.search(r"\{\{(old_)?clamps\}\}\s*(?!\s*块)\S", part) or re.search(r"\{\{(same|resized|new|dropped)\}\}\s*(?!\s*件)\S", part):
             return "块数、件数的占位符后面要跟“块”“件”"
@@ -177,11 +203,21 @@ def audit(tool_input: Mapping, v: Mapping, old: Mapping) -> dict:
     return {"sections": out, "bad": bad}
 
 
+def _ask(client, req: Mapping) -> dict:
+    """模型偶尔不按格式回答（错误信息里写着可重试）：再问一次，还不行就报错"""
+    try:
+        return client.complete(req)
+    except RuntimeError as e:
+        if "可重试" not in str(e):
+            raise
+        return client.complete(req)
+
+
 def explain(v: Mapping, client, *, model: str = FX.DEFAULT_MODEL) -> dict:
     old = next(r for r in map(FX._read, sorted(SCHEMES.glob("*.json"))) if r["id"] == v["from"])
     rounds, history = [], []
     for _ in range(3):                             # 核得比案例说明严，许改两次
-        r = client.complete(request(v, old, history, model=model))
+        r = _ask(client, request(v, old, history, model=model))
         a = audit(r.get("tool_input") or {}, v, old)
         rounds.append({"provider": r.get("provider"), "model": r.get("model"), **a})
         if not a["bad"]:

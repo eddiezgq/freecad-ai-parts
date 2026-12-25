@@ -7,71 +7,71 @@
    "class": "箱体",
    "part": "wqls_l",
    "label": "示意通过",
-   "s": 4.96,
+   "s": 4.5,
    "scheme": "一面两销",
    "family": "box · plane+2holes",
    "bricks": 7,
-   "gaps": 8
+   "gaps": 10
   },
   {
    "class": "板",
    "part": "nist_ftc_09",
    "label": "示意通过",
-   "s": 4.96,
+   "s": 6.02,
    "scheme": "一面两销",
    "family": "plate · plane+2holes",
-   "bricks": 4,
+   "bricks": 5,
    "gaps": 6
   },
   {
    "class": "薄壁",
    "part": "nist_ctc_03",
    "label": "示意通过",
-   "s": 4.9,
+   "s": 3.95,
    "scheme": "一面两销",
    "family": "sheet · plane+2holes",
-   "bricks": 6,
-   "gaps": 7
+   "bricks": 7,
+   "gaps": 5
   },
   {
    "class": "块",
    "part": "nist_ftc_06",
    "label": "示意通过",
-   "s": 5.52,
+   "s": 4.46,
    "scheme": "3-2-1",
    "family": "block · 3-2-1",
    "bricks": 8,
-   "gaps": 12
+   "gaps": 11
   },
   {
    "class": "盘套",
    "part": "nist_ftc_11",
    "label": "示意通过",
-   "s": 22.8,
+   "s": 4.99,
    "scheme": "孔加端面（心轴、定位销）",
    "family": "disc · hole+face",
-   "bricks": 5,
+   "bricks": 10,
    "gaps": 2
   },
   {
    "class": "轴",
    "part": "wq_lowershaft",
    "label": "示意通过",
-   "s": 3.95,
+   "s": 4.55,
    "scheme": "V 形块",
    "family": "shaft · v-block",
-   "bricks": 7,
+   "bricks": 5,
    "gaps": 2
   },
   {
    "class": "叉架",
    "part": "wq_takeuplever",
    "label": "示意通过",
-   "s": 4.86,
+   "s": 5.74,
    "scheme": "一面两销",
    "family": "fork · plane+2holes",
-   "bricks": 7,
-   "gaps": 5
+   "bricks": 9,
+   "gaps": 4
   }
  ]
 }

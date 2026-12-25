@@ -26,7 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_topology as RT
 
 from engine.fixture import assemble as A
+from engine.fixture import boardmount as BM
 from engine.fixture import family as F
+from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
@@ -159,7 +161,47 @@ def _bx(b):
     return tuple(b[0]), tuple(b[1])
 
 
-STRAP_ID = re.compile(r"csh-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
+STRAP_ID = re.compile(r"cs[hs]-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
+
+
+def series_strap(d, L, W, t, a, z, center, rot, boxes):
+    """系列压板（族 clamp_strap_series，ADR-0260 S16）：板体带长槽、鼻端窄条和凸台、螺柱螺母、调高螺钉和锁紧螺母、平顶垫块（或支承钉）。
+    长槽、鼻端按规则表的外形画，螺钉、垫块照拼装给的包络"""
+    s = next(q for q in F.STRAP_SERIES[d] if F.series_length(d, q) == L and q.width == W)
+    u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
+    fr, zb, land = (center[:2], u), z + F.LAND_H_MM, F.LAND_MM[d]
+    loc = lambda p: ((p[0] - center[0]) * u[0] + (p[1] - center[1]) * u[1], -(p[0] - center[0]) * u[1] + (p[1] - center[1]) * u[0])
+    at = lambda x: (center[0] + x * u[0], center[1] + x * u[1])
+    rect = lambda x0, x1, y0, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    out, xr, yc, nw = [], L / 2, 0.0, 0.0
+    flat = [b for b in boxes if abs(b[0][2] - zb) < 0.06 and abs(b[1][2] - zb - t) < 0.06]
+    if len(flat) == 2:                                    # 鼻端窄条照拼装给的位置（可偏一侧）
+        nose = max(flat, key=lambda b: loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0])
+        (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
+        xr, yc, nw = min(x0, x1), (y0 + y1) / 2, abs(y1 - y0)
+        out.append(("clamp", prism(rect(xr, L / 2, yc - nw / 2, yc + nw / 2), zb, zb + t, fr)))
+    tip = L / 2 - land / 2                                # 压紧点
+    sl, r = (d + 2.0) / 2, (d + 2.0) / 2
+    s0, s1 = tip - s.a1 - r, tip - s.a0 + d + r           # 长槽两端（往鼻端多出 d 供后退）
+    for q in (rect(-L / 2, s0, -W / 2, W / 2), rect(s1, xr, -W / 2, W / 2), rect(s0, s1, -W / 2, -sl), rect(s0, s1, sl, W / 2)):
+        out.append(("clamp", prism(q, zb, zb + t, fr)))
+    lw = F.LAND_W_MM[d] / 2
+    out.append(("clamp", prism(rect(L / 2 - land, L / 2, yc - lw, yc + lw), z, zb, fr)))
+    af, nut = F.ISO4032_NUT[d]
+    top = lambda x: max((b[1][2] for b in boxes if abs(b[0][2] - zb - t) < 0.06 and abs(loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0] - x) < 0.5), default=zb + t + nut)
+    (bx, by), xh = at(tip - a), tip - s.c
+    hx, hy = at(xh)
+    out.append(("bolt", cylinder(bx, by, 0.0, top(tip - a), d / 2)))
+    out.append(("bolt", hexprism(bx, by, zb + t, zb + t + nut, af)))
+    foot = next(b for b in boxes if abs(b[1][2] - zb) < 0.06 and abs(b[1][0] - b[0][0] - s.heel) < 0.1 and abs(b[1][1] - b[0][1] - s.heel) < 0.1)
+    out.append(("bolt", cylinder(hx, hy, foot[0][2], top(xh), s.heel / 2)))
+    out.append(("bolt", hexprism(hx, hy, zb + t, zb + t + 0.5 * s.heel, 1.5 * s.heel)))
+    for b0, b1 in boxes:                                  # 平顶垫块
+        if b0[2] < 0.01 and abs(b1[2] - foot[0][2]) < 0.02 and min(b1[0] - b0[0], b1[1] - b0[1]) > 1.5 * s.heel:
+            out.append(("support", box_tris(b0, b1)))
+    if 0.5 < foot[0][2] < 24.5:                           # 顶在支承钉上
+        out.append(("support", cylinder(hx, hy, 0.0, foot[0][2], 8.5 if d == 8 else 11.0)))
+    return out
 
 
 def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
@@ -169,6 +211,8 @@ def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
     if m is None:
         return None
     d, L, W, t, a, z = (float(v) for v in m.groups())
+    if ".css-" in cid:
+        return series_strap(int(d), L, W, t, a, z, center, rot, boxes)
     u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
     out = []
     land, zb, yc = F.LAND_MM[int(d)], z + F.LAND_H_MM, 0.0
@@ -342,6 +386,13 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
             if row["role"] == "aux":
                 x, y, z = row["point"]
                 add("aux", cylinder(x, y, 0.0, z, 10.0))
+    if bm := run.get("board_mount"):                      # 定位板的沉头螺钉（六角坑）和两个销，头都和板面平（ADR-0260 S16b）
+        top, d = BD.shape(run)["thick"], float(re.sub(r"\D", "", (bm.get("screw") or "-M8x").split("-")[1].split("x")[0]))
+        for x, y in bm["screws"]:
+            add("bolt", cylinder(x - pl.L / 2, y - pl.W / 2, top - 0.6, top + 0.08, BM.CSK_HEAD_MM[int(d)][0] / 2, 32))
+            add("hole", hexprism(x - pl.L / 2, y - pl.W / 2, top - 0.5, top + 0.16, 0.65 * d))
+        for x, y in bm["dowels"]:
+            add("bolt", cylinder(x - pl.L / 2, y - pl.W / 2, top - 0.6, top + 0.08, float(bm["dowel"][5:]) / 2, 24))
     if shared:
         sp = shared["spots"][part]
         sg = -1.0 if sp["turn"] else 1.0
@@ -415,7 +466,7 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母"}
+             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)

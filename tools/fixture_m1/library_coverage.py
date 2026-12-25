@@ -53,7 +53,7 @@ SKIP = re.compile(r"有限元没算|F\d+ 没算：缺材料、接触刚度|没�
                   r"^F3：夹(得住|不住)")   # 不做有限元（Eddie 2026-12-14）；中间说明、F3 结论、前面没拼出来连带的不算缺口（原因另有一条）
 
 
-DESIGNED = [(r"\.csh-", "clamp_strap"), (r"\.r[br]-", "support_block"), (r"\.dbp-", "base_plate"), (r"\.vbf?-", "v_block"), (r"^MADE-PIN-PLATE", "locating_plate"),
+DESIGNED = [(r"\.cs[hs]-", "clamp_strap"), (r"\.(r[br]|hb)-", "support_block"), (r"\.dbp-", "base_plate"), (r"\.vbf?-", "v_block"), (r"^MADE-PIN-PLATE", "locating_plate"),
             (r"^MADE-DISC-PLATE", "locating_plate"), (r"^MADE-CENTER-PIN", "locating_pin_round"),
             (r"液压浮动辅助支承", "adjustable_support"), (r"液压拉缸", "hydraulic_pull_clamp")]
 

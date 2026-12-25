@@ -527,7 +527,7 @@ def _posed(p, rot, t):
 
 def _heels(designed) -> dict[str, tuple]:
     """自研压板后端的阶梯脚、等高支承（元件坐标）→ Problem.extra_solids，拼装时一起查碰撞（ADR-0260 S5）"""
-    return {cid: tuple(b for b in (sm.foot, sm.riser_box) if b is not None) for cid, sm in designed}
+    return {cid: tuple(b for b in (sm.foot, sm.riser_box, *sm.tops) if b is not None) for cid, sm in designed}
 
 
 def _heel_solids(c: A.Column, designed) -> list[A.Box]:
@@ -538,7 +538,7 @@ def _heel_solids(c: A.Column, designed) -> list[A.Box]:
         return []
     top = c.parts[-1]
     out = []
-    for bx in (sm.foot, sm.riser_box):
+    for bx in (sm.foot, sm.riser_box, *sm.tops):
         if bx is None:
             continue
         (x0, y0, z0), (x1, y1, z1) = bx
@@ -559,7 +559,8 @@ STRAP_REACH_TRY_MM = 60   # 自研压板伸出量最多加长多少再试（设�
 
 
 def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult,
-                  extra_reach_mm: float = 0.0, k_min: int = 1, force_need_n: float | None = None) -> dict[str, dict]:
+                  extra_reach_mm: float = 0.0, k_min: int = 1, force_need_n: float | None = None,
+                  series: bool | str | frozenset = False) -> dict[str, dict]:
     """库存压板够不着时，按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件（ADR-0260 S5）。
     两个区要的高度、伸出一样时生成同一件（id 相同），只记一次；件数由调用方按所有区点数备。返回 {id: 元件}，生成的记进 res.designed"""
     from engine.fixture import family as F
@@ -567,7 +568,7 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
     made: dict[str, dict] = {}
     for nd in needs:
         z = zmap[nd.zone]
-        sm = F.clamp_strap(nd.height_mm, nd.reach_mm + extra_reach_mm, plate_json, pool, force_need_n, k_min=k_min)
+        sm = F.strap_for(nd.height_mm, nd.reach_mm + extra_reach_mm, plate_json, pool, force_need_n, k_min=k_min, series=series)
         if sm.comp is None:
             st.findings.append(Finding(UNKNOWN, f"{nd.zone}：库存压板够不着，自研压板族也生成不了：{sm.why}"))
             continue
@@ -575,14 +576,30 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
             continue
         made[sm.comp["id"]] = sm.comp
         res.designed.append((sm.comp["id"], sm))
-        back = f"等高支承 {sm.riser['id'].rsplit('.', 1)[-1]}（要做）+ 支承钉 {sm.pad}" if sm.riser else f"支承钉 {sm.pad}"
+        back = " + ".join([*([f"{'平顶垫块' if sm.setting else '等高支承'} {sm.riser['id'].rsplit('.', 1)[-1]}（要做）"] if sm.riser else []),
+                           *([f"支承钉 {sm.pad}"] if sm.pad else [])]) or "调高螺钉直接顶底板"
         fast = f"；{sm.fastener.text}" if sm.fastener is not None and getattr(sm.fastener, "text", None) else ""
         st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
                                          f"（要做，{z.count} 件；后端 {back}{fast}）：{sm.why}"))
     return made
 
 def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, comps, candidates, res: R.Result,
-                 st: CheckResult, force_need_n: float | None = None) -> A.Problem | None:
+                 st: CheckResult, force_need_n: float | None = None, series: bool | frozenset = False) -> A.Problem | None:
+    """自研压板。series：先只用系列压板拼（clamp_strap_series，ADR-0260 S16），拼得出就用；拼不出再把按需求定做的放进来一起挑。
+    series 是一组外形编号时只许用这几种，拼不出就算了（改旧方案的头一遍）"""
+    from dataclasses import replace
+    if series is True:
+        r1, s1 = replace(res, designed=[]), CheckResult(st.check)
+        p = _strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, r1, s1, force_need_n, "only")
+        if p is not None and A.search(plates, p).status == "ok":
+            res.designed.extend(r1.designed)
+            st.findings.extend(s1.findings)
+            return p
+    return _strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, res, st, force_need_n, series)
+
+
+def _strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, comps, candidates, res: R.Result,
+                  st: CheckResult, force_need_n: float | None = None, series: bool | str | frozenset = False) -> A.Problem | None:
     """按自研压板族生成压板、加进库存（ADR-0260 S5）；一面两销和 3-2-1（realpart）共用。返回加了压板的拼装问题，生成不了 None。
     缺口反推的伸出量是斜向直线距离、没扣定位板盖住的孔，偏短；压紧区小时压紧点要落在“孔位 + 伸出量”上，一种伸出量常常
     只落得进一个点。先按反推的伸出量生成拼一次；拼不上再把伸出量每 5 mm 一档加长（本族 R1 按 5 mm 圆整）到 STRAP_REACH_TRY_MM、
@@ -594,7 +611,7 @@ def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, 
     pool_all = {**dict(candidates or {}), **dict(comps)}
     n = sum(z.count for z in zones)
     trial_res, trial_st = replace(res, designed=[]), CheckResult(st.check)
-    made = design_straps(needs, zones, plate_json, pool_all, trial_res, trial_st, 0.0, force_need_n=force_need_n)
+    made = design_straps(needs, zones, plate_json, pool_all, trial_res, trial_st, 0.0, force_need_n=force_need_n, series=series)
     p2 = None
     if made:
         p2 = replace(prob, stock={**dict(stock), **dict.fromkeys(made, n)}, comps={**dict(comps), **made},
@@ -604,7 +621,7 @@ def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, 
             more: dict[str, dict] = {}
             for k_min in range(1, F.STRAP_K_MAX + 1):  # 后端从第 1–3 个孔起（R4）：两件压板的后端等高支承可以前后错开
                 for extra in range(0, STRAP_REACH_TRY_MM + 1, 5):
-                    more.update(design_straps(needs, zones, plate_json, pool_all, more_res, more_st, float(extra), k_min, force_need_n))
+                    more.update(design_straps(needs, zones, plate_json, pool_all, more_res, more_st, float(extra), k_min, force_need_n, series))
             if len(more) > len(made):
                 p3 = replace(prob, stock={**dict(stock), **dict.fromkeys(more, n)}, comps={**dict(comps), **more},
                              extra_solids=_heels(more_res.designed))
@@ -852,7 +869,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
                                            + (f"{nd.reach_mm:.4g} mm" if nd.reach_mm is not None else "——底板上零件外面没有空孔")))
             if not fit and design:
                 # 库存里没有够得着的压板：按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件再拼（ADR-0260 S5）
-                p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, res, st, job.strap_force_n)
+                p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, res, st, job.strap_force_n, job.strap_series)
                 if p2 is not None:
                     prob, fit = p2, G.straps_that_fit(needs, pinfo, p2)
             if not fit:
@@ -873,7 +890,7 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         if (design and not res.designed and a.status != "ok" and set(a.stuck) <= {z.name for z in zones} and loc.status == "ok"):
             # 库存里有够得着的压板，但摆不下（压紧点落不到孔位上、碰零件）：再按自研压板族生成试一次（ADR-0260 S5）
             sub_res, sub_st = replace(res, designed=[]), CheckResult(st.check)
-            p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, sub_res, sub_st, job.strap_force_n)
+            p2 = strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, sub_res, sub_st, job.strap_force_n, job.strap_series)
             a2 = A.search(plates, p2) if p2 is not None else None
             if a2 is not None and a2.status == "ok":
                 sub_st.findings.append(Finding(WARN, "库存压板够得着但摆不下（" + "；".join(f"{k}：{v}" for k, v in a.stuck.items())[:200]

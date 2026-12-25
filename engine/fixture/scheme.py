@@ -82,6 +82,7 @@ class Placement:
     clashes: list[str] = field(default_factory=list)
     by_geometry: list[str] = field(default_factory=list)   # 不按包络、按几何保证的接触对
     designed: dict[str, dict] = field(default_factory=dict)
+    straps: dict[str, dict] = field(default_factory=dict)  # 系列压板各调到哪 {元件 id: strap_setting}（ADR-0260 S16）
     missing: list[str] = field(default_factory=list)       # 缺件（库里没有、按孔配做顶上的）
     bom: dict[str, int] = field(default_factory=dict)
     bom_lines: list[dict] = field(default_factory=list)
@@ -271,9 +272,10 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
            cache: dict):
     """自研压板（clamp_strap_heel）：螺钉在 bolt_cell，鼻端朝 u（±x、±y），压紧点高 z。返回 ([件…], StrapMade) 或 (None, 原因)"""
     force = cache.get("force_need_n")                     # 夹紧力下限（ADR-0260 S5 第十一步；放件时记进 cache，None 不比）
-    key = (round(z, 6), round(reach, 6), plate_json["id"], force)
+    series = cache.get("series") or False
+    key = (round(z, 6), round(reach, 6), plate_json["id"], force, series)
     if key not in cache:
-        cache[key] = F.clamp_strap(z, reach, plate_json, pool, force)
+        cache[key] = F.strap_for(z, reach, plate_json, pool, force, series=series)
     sm = cache[key]
     if sm.comp is None:
         return None, sm.why
@@ -281,7 +283,6 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
     Ls, w, t = (float(c["params"][k]["value"]) for k in ("length_mm", "width_mm", "height_mm"))
     a = float(c["params"]["clamp_reach_mm"]["value"])
     pos = c["ports"][0]["spec"]["positions_mm"]
-    b = -float(pos[1][0])
     e = float(c["params"]["nose_land_length_mm"]["value"])     # 鼻端凸台：压紧点在它中心，板体底面比压紧点高 1 mm（R9，ADR-0260 S14）
     xb = Ls / 2 - a - e / 2
     z += F.LAND_H_MM
@@ -303,14 +304,18 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
         boxes.append(_elem_box((Ls / 2 - nc, -nw / 2, z), (Ls / 2, nw / 2, z + t), center, rot))
     if sm.foot is not None:
         boxes.append(_elem_box(sm.foot[0], sm.foot[1], center, rot))
+    boxes += [_elem_box(lo, hi, center, rot) for lo, hi in sm.tops]            # 露出的螺柱、调高螺钉（系列压板）
     pieces = [Piece(name, c["id"], "clamp_strap", "clamp", holes[:1], center, rot, tuple(boxes), group, True, sm.why)]
     hr = 0.0
     if sm.riser is not None:
         hr = float(sm.riser["params"]["height_mm"]["value"])
         rb = _elem_box(sm.riser_box[0], sm.riser_box[1], center, rot)
-        pieces.append(Piece(f"{name} 后端等高支承", sm.riser["id"], "support_block", "riser", holes[2:4],
+        pieces.append(Piece(f"{name} 后端{'平顶垫块' if sm.setting else '等高支承'}", sm.riser["id"], "support_block", "riser", holes[2:4],
                             ((rb.lo[0] + rb.hi[0]) / 2, (rb.lo[1] + rb.hi[1]) / 2, 0.0), (rot + 90) % 360, (rb,), group, True))
+    if sm.pad is None:                                    # 系列压板：调高螺钉顶在垫块或底板上，没有支承钉
+        return (pieces, sm), ""
     pad = pool[sm.pad]
+    b = -float(pos[1][0])
     hs = float(_num(pad, "height_mm"))
     pw = float(_num(pad, "length_mm"))
     pc = A._rot(xb - b, 0.0, rot)
@@ -359,7 +364,7 @@ def _stops(pool: Mapping, stock: Mapping) -> list[tuple[str, A.Elem]]:
 
 
 def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-                cands: Mapping | None, margin: float, n_straps: int = 2, strap_force_n: float | None = None) -> Placement:
+                cands: Mapping | None, margin: float, n_straps: int = 2, strap_force_n: float | None = None, series: bool | frozenset = False) -> Placement:
     """shaft-V：轴线平放、沿底板 x 孔排；两块 V 形块（族 v_block_side_flange）托同一段外圆；轴向一端可调挡块（库里件）顶端面；
     每块 V 正上方一件自研压板（clamp_strap_heel）压外圆顶。margin：接触点离面边的余量"""
     out = Placement("shaft-V")
@@ -386,7 +391,7 @@ def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: M
     pa0 = _rot(m, P0)
     ends = [f for f in feats.values() if f["kind"] == "plane" and abs(abs(_rot(m, f["normal"])[0]) - 1) < 1e-6]
     stops = _stops(pool, stock)
-    cache: dict = {"force_need_n": strap_force_n}       # 自研压板的夹紧力下限也放这里，_strap 读
+    cache: dict = {"force_need_n": strap_force_n, "series": series}       # 自研压板的夹紧力下限也放这里，_strap 读
     why: list[str] = []
     if not stops:
         why.append("库里没有可调挡块（stop），端面挡不了")
@@ -563,6 +568,7 @@ def _shaft_try(out, geom, m, off, P0, dax, sl, pb0, seg, D, k, za, vcomp, dims, 
         out.part_segs, out.skip_part = part, skip
         out.pieces = [*vs, stop, *[x_ for s_ in straps for x_ in s_]]
         out.designed = {vcomp["id"]: vcomp, **designed}
+        out.straps = {sm.comp["id"]: F.strap_setting(sm) for sm, _ in sms if sm.setting}
         out.axis = ((0.0, Y, za), (1.0, 0.0, 0.0))
         out.by_geometry = [f"V{q + 1} 的 V 脊与托的外圆 Ø{D:g}（轴段 {seg[0]:.4g}–{seg[1]:.4g}）：按族 v_block_side_flange R2 只在两条接触线上碰，不按包络查"
                            for q in range(2)]
@@ -599,7 +605,7 @@ def _radial(poly2d, c) -> tuple[float, float]:
 
 def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
                cands: Mapping | None, margin: float, pin_plate: Mapping, n_straps: int = 2,
-               strap_force_n: float | None = None) -> Placement:
+               strap_force_n: float | None = None, series: bool | frozenset = False) -> Placement:
     """disc-H：端面朝下、孔轴线竖直；中心孔插定心销（库里定位销按孔径选，配不上报缺件、按孔配做顶上）；端面三点支承
     （库里支承钉落不到端面上时做成自研定位板上的支承垫，同 realpins）；顶面两点自研压板（clamp_strap_heel）。
     pin_plate：{margin_mm, gap_mm, engage_ratio, engage_max_mm}（auto/settings.json 的 pin_plate，示意值、问渠设计值）"""
@@ -736,7 +742,7 @@ def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Ma
     else:
         engage = min(eng_set, pin_lib[2] - gap)
         pin_h = pin_lib[2]
-    cache: dict = {"force_need_n": strap_force_n}       # 自研压板的夹紧力下限也放这里，_strap 读
+    cache: dict = {"force_need_n": strap_force_n, "series": series}       # 自研压板的夹紧力下限也放这里，_strap 读
     why: list[str] = []
     for plate_json in sorted(plates, key=lambda p: (A.plate_info(p).L * A.plate_info(p).W, p["id"])):
         pl = A.plate_info(plate_json)
@@ -893,6 +899,8 @@ def _disc_try(out, geom, m, off, hole, c, zb, tb, pads, rp, zp, R, dh, pin_lib, 
     out.designed = {}
     for sm, _ in sms:
         out.designed[sm.comp["id"]] = sm.comp
+        if sm.setting:
+            out.straps[sm.comp["id"]] = F.strap_setting(sm)
         if sm.riser is not None:
             out.designed[sm.riser["id"]] = sm.riser
     out.axis = ((X, Y, zb), (0.0, 0.0, 1.0))
@@ -1076,14 +1084,14 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
         cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2,
-        strap_force_n: float | None = None) -> tuple[Placement, M.Locating | None]:
+        strap_force_n: float | None = None, series: bool | frozenset = False) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
     见 hold_f3），不给就“夹得住”照旧判不了"""
 
     if family_id == "shaft-V":
-        p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n)
+        p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n, series)
     elif family_id == "disc-H":
-        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n)
+        p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n, series)
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES}）")
     if p.ok:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
@@ -1156,6 +1164,8 @@ def to_run(p: Placement, loc, lib_text: str) -> dict:
                    "pieces": [x.to_json() for x in p.pieces],
                    "part_boxes": [[list(b.lo), list(b.hi)] for b in p.part_boxes],
                    "clashes": p.clashes, "by_geometry": p.by_geometry, "missing": p.missing, "why": p.why}
+    if p.straps:
+        d["straps"] = p.straps                              # 系列压板各调到哪（ADR-0260 S16）
     if p.system is not None:
         d["system"] = {**p.system.to_json(), "family": p.family, "family_mode_used": True,
                        "locating": None if loc is None else {
