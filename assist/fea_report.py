@@ -41,7 +41,7 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "collapse": "压溃（带初始缺陷）"}
 # 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
 DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
        "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
@@ -587,10 +587,11 @@ def checklist(study: dict, result: dict) -> list[dict]:
         rows.append({"item": item, "verdict": verdict, "basis": basis, **({"fix": fix} if fix and verdict != "通过" else {})})
 
     row("几何与简化", "须人工判断", "按 STEP 原样划分网格，程序没有删除圆角、孔、倒角；STEP 与图纸是否一致、是否做过简化，由人核对")
-    srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources") or b.get("hyperelastic")) for b in study["bodies"]]
-    typed = [b["id"] for b in study["bodies"] if b.get("hyperelastic") or b.get("creep") or b.get("isochronous")]
+    srcs = [bool((materials._table().get(b.get("material", "")) or {}).get("sources") or b.get("hyperelastic") or b.get("orthotropic") or b.get("layup"))
+            for b in study["bodies"]]
+    typed = [b["id"] for b in study["bodies"] if any(b.get(k) for k in ("hyperelastic", "creep", "isochronous", "orthotropic", "layup"))]
     if typed:
-        row("橡胶、蠕变、长期模量的参数", "须人工判断", f"实体 {'、'.join(typed)} 的参数由人填写或由试验数据拟合，出处写在“零件与材料”表里，由人核对")
+        row("橡胶、蠕变、长期模量、各向异性材料的参数", "须人工判断", f"实体 {'、'.join(typed)} 的参数由人填写或由试验数据拟合，出处写在“零件与材料”表里，由人核对")
     row("材料", "通过" if all(srcs) else "未知", "各实体的材料都在材料库里、带标准或手册出处" if all(srcs) else "有实体的材料没有出处",
         "换成材料库里带出处的材料，或在材料库里补上标准、手册出处")
     row("支承（是否过约束、是否符合实际安装）", "须人工判断",
@@ -789,14 +790,22 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     p(f"整体可信度结论：{VERDICT.get(d.get('trust_verdict'))}。本报告不作合格判定，由审核人按审核清单判断。")
     for i, s in enumerate(d.get("steps") or []):
         b = f"/data/steps/{i}"
-        if s["type"] == "static":
+        if s["type"] == "static" and "vm_max_mpa" not in s:      # 大变形没加完（细则-F15 决定 4）：没有应力
+            p(f"分析步 {L.txt('result', b + '/id')}，静力（大变形）：只加到全部载荷的 {L.num('result', b + '/nonlinear/load_fraction_reached')}（比值），"
+              f"没有给应力；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "collapse":
+            got = [f"{nm} {L.num('result', f'{b}/{k}', '倍')}" for k, nm in (("collapse_factor", "带缺陷的压溃载荷"), ("collapse_above", "加到头仍没有失稳，大于"),
+                   ("governing_factor", "判断用")) if s.get(k) is not None]
+            p(f"分析步 {L.txt('result', b + '/id')}的压溃分析，倍数是对工作载荷说的：" + ("，".join(got) or "没有得出结论") + f"；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "static":
             comb = f"（按组合 {L.txt('result', b + '/combination')}）" if s.get("combination") else ""
             p(f"分析步 {L.txt('result', b + '/id')}，静力{comb}：最大 von Mises 应力 {L.num('result', b + '/vm_max_mpa', 'MPa')}"
               f"（位置 {L.vec('result', b + '/vm_max_at', 'mm')}），最大位移 {L.num('result', b + '/u_max_mm', 'mm')}；"
               f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
             if s.get("safety_factor") is not None:
-                p(f"安全系数 {L.num('result', b + '/safety_factor')}（按{L.txt('result', b + '/strength_kind', True)} "
-                  f"{L.num('result', b + '/strength_mpa', 'MPa')}）。")
+                sf, kind_ = L.num("result", b + "/safety_factor"), L.txt("result", b + "/strength_kind", True)
+                p(f"安全系数 {sf}（按{kind_} {L.num('result', b + '/strength_mpa', 'MPa')}）。" if "strength_mpa" in s
+                  else f"安全系数 {sf}（按{kind_}）。")
             elif s.get("safety_factor_withheld"):
                 p(f"安全系数：不给。原因：{L.txt('result', b + '/safety_factor_withheld', True)}")
         elif s["type"] == "modal":
@@ -834,6 +843,22 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                      for j in range(len(hy.get("ogden") or []))]
             mat = f"{L.txt('study', q + '/hyperelastic/name')}：超弹性，{MODEL_ZH[hy['model']]}；" + "，".join(vals)
             src = L.txt("study", q + "/hyperelastic/source")
+        for key in ("orthotropic", "layup"):                       # 细则-F15：各向异性、铺层
+            if not bd.get(key):
+                continue
+            one = [(f"{q}/orthotropic/material", bd[key]["material"])] if key == "orthotropic" else \
+                [(f"{q}/layup/materials/{_esc(k)}", m_) for k, m_ in bd[key]["materials"].items()]
+            say_, src_ = [], []
+            for ptr, m_ in one:
+                if "library" in m_:
+                    say_.append(L.txt("study", ptr + "/library") + "（各向异性材料库）")
+                    k_ = next((k for k, v in ((result["data"].get("laminate") or {}).get("materials") or {}).items() if ptr.endswith("/" + _esc(k))), None)
+                    src_.append(L.txt("result", f"/data/laminate/materials/{_esc(k_)}/source") if k_ else "各向异性材料库")
+                else:
+                    say_.append(L.txt("study", ptr + "/name") + "：" + "，".join(f"{L.label(nm)} = {L.num('study', f'{ptr}/{k}', u)}" for k, nm, u in (
+                        ("e1_mpa", "E1", "MPa"), ("e2_mpa", "E2", "MPa"), ("nu12", "ν12", ""), ("g12_mpa", "G12", "MPa")) if k in m_))
+                    src_.append(L.txt("study", ptr + "/source"))
+            mat, src = ("各向异性，" if key == "orthotropic" else "铺层，") + "；".join(say_), "；".join(src_)
         if bd.get("creep"):
             c = q + "/creep"
             mat += (f"；蠕变 {LAW_ZH[bd['creep']['law']]}：A = {L.num('study', c + '/a')}，n = {L.num('study', c + '/n')}"
@@ -1030,6 +1055,11 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             table(["橡胶", "最大伸长比", "最小伸长比", "实际用的体积模量（MPa）"], [
                 [L.txt("result", f"{b}/rubber/{k}/id"), L.num("result", f"{b}/rubber/{k}/stretch_max"), L.num("result", f"{b}/rubber/{k}/stretch_min"),
                  L.num("result", f"{b}/rubber/{k}/bulk_modulus_mpa")] for k in range(len(s["rubber"]))])
+        for k, _o in enumerate(s.get("ortho") or []):            # 细则-F15 决定 1
+            o = f"{b}/ortho/{k}"
+            table(["材料方向的应力（MPa）", "最小", "最大", "最大处的位置（mm）"], [
+                [nm, L.num("result", f"{o}/{x}_min_mpa"), L.num("result", f"{o}/{x}_max_mpa"), L.vec("result", f"{o}/{x}_max_at")]
+                for x, nm in (("s1", "沿 1 方向"), ("s2", "沿 2 方向"), ("s3", "沿 3 方向"), ("t12", "1-2 面剪切"), ("t13", "1-3 面剪切"), ("t23", "2-3 面剪切"))])
         ad = s.get("adaptive")
         if ad:
             table(["加密轮次", "节点数", "误差估计（比值）", "最大应力（MPa）", "最大位移（mm）"], [
@@ -1041,6 +1071,58 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         if s.get("rubber") or ad or any(x.get("isochronous") for x in study["bodies"]):
             for j, _n in enumerate(s["trust"].get("notes") or []):
                 p(L.txt("result", f"{b}/trust/notes/{j}", True))
+
+    def ply_section(s, b):
+        """细则-F15 决定 2：铺层表、各层应力与首层破坏"""
+        from analysis.fea.composite import CRITERION_ZH, MODE_ZH
+
+        lam = d.get("laminate") or {}
+        if lam:
+            q = "/data/laminate"
+            p(f"铺层 {L.txt('result', q + '/code')}，共 {L.num('result', q + '/plies')} 层，总厚 {L.num('result', q + '/thickness_mm', 'mm')}；"
+              f"等效模量 {L.label('Ex')} = {L.num('result', q + '/ex_mpa', 'MPa')}，{L.label('Ey')} = {L.num('result', q + '/ey_mpa', 'MPa')}，"
+              f"{L.label('Gxy')} = {L.num('result', q + '/gxy_mpa', 'MPa')}。")
+        pl, key = s["plies"], s["plies"]["criterion"]
+        rows = []
+        for k, r in enumerate(pl["rows"]):
+            c = f"{b}/plies/rows/{k}"
+            has = ((r.get("reserve") or {}).get(key) or {}).get("value") is not None
+            rows.append([L.num("result", c + "/ply"), L.num("result", c + "/angle_deg"),
+                         *(f"{L.num('result', f'{c}/{x}_min_mpa')} … {L.num('result', f'{c}/{x}_max_mpa')}" for x in ("s1", "s2", "t12")),
+                         L.num("result", f"{c}/reserve/{key}/value") if has else "—"])
+        table(["层（从下到上）", "角度（°）", "沿纤维应力（MPa）", "横向应力（MPa）", "面内剪切（MPa）", f"储备系数（{CRITERION_ZH[key]}）"], rows)
+        if pl.get("worst"):
+            table(["判据", "最危险的层", "方式", "储备系数", "位置（mm）"], [
+                [CRITERION_ZH[c], L.num("result", f"{b}/plies/worst/{c}/ply"), MODE_ZH[w["mode"]], L.num("result", f"{b}/plies/worst/{c}/value"),
+                 L.vec("result", f"{b}/plies/worst/{c}/at_mm")] for c, w in pl["worst"].items()])
+        p("储备系数：应力同比放大到这么多倍时刚好破坏；小于一就是已经坏了。只判首层破坏，不算分层和孔边、自由边的层间应力。")
+        for k, _n in enumerate(lam.get("notes") or []):
+            p(L.txt("result", f"/data/laminate/notes/{k}", True))
+
+    def collapse_section(s, b):
+        """细则-F15 决定 3：缺陷、各次加载、敏感度、经验折减"""
+        h(f"分析步 {L.txt('result', b + '/id')}：带初始缺陷的压溃", 2)
+        rows = [["线性屈曲系数（第一阶）", L.num("result", b + "/linear_load_factors/0")], ["初始缺陷幅值", L.num("result", b + "/imperfection_mm", "mm")],
+                ["幅值依据", L.txt("result", b + "/imperfection_basis")]]
+        for k, nm in (("imperfection_over_thickness", "缺陷与壁厚之比"), ("collapse_factor", "压溃载荷 ÷ 工作载荷"), ("collapse_above", "加到头仍没有失稳，大于"),
+                      ("governing_factor", "判断用的倍数"), ("required_factor", "所需系数")):
+            if s.get(k) is not None:
+                rows.append([nm, L.num("result", f"{b}/{k}")])
+        if s.get("governing_source"):
+            rows.append(["判断依据", L.txt("result", b + "/governing_source", True)])
+        ns = s.get("nasa_sp8007") or {}
+        if ns.get("gamma"):
+            rows += [[f"{L.label('NASA SP-8007')} 折减系数", L.num("result", b + "/nasa_sp8007/gamma")],
+                     ["按它折减后的倍数", L.num("result", b + "/nasa_sp8007/factor")]]
+        if ns.get("note"):
+            rows.append([f"{L.label('NASA SP-8007')} 说明", L.txt("result", b + "/nasa_sp8007/note", True)])
+        table(["项目", "值"], rows)
+        table(["屈曲形状（阶）", "缺陷（mm）", "倍数", "切线刚度最低（比值）", "节点数"], [
+            [L.num("result", f"{b}/runs/{k}/mode"), L.num("result", f"{b}/runs/{k}/amplitude_mm"),
+             L.num("result", f"{b}/runs/{k}/factor") if r.get("factor") is not None else "—",
+             L.num("result", f"{b}/runs/{k}/tangent_ratio") if r.get("tangent_ratio") is not None else "—",
+             L.num("result", f"{b}/runs/{k}/nodes")] for k, r in enumerate(s.get("runs") or [])])
+        p("切线刚度降到最初的二十分之一以下才认定失稳；没降下来就停的，是求解器没有收敛，判未知。")
 
     def dynamic_section(s, b):
         """细则-F13 PR ⑥：谐响应、随机振动、响应谱、瞬态的主要数值与说明"""
@@ -1168,6 +1250,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     for k, nm, u in (("N", "轴力", "N"), ("Vy", "剪力 Vy", "N"), ("Vz", "剪力 Vz", "N"), ("T", "扭矩", "N·mm"),
                                      ("My", "弯矩 My", "N·mm"), ("Mz", "弯矩 Mz", "N·mm"))
                     if s["beam"]["section_forces_max"][k]["at_mm"] is not None])
+        if s["type"] == "static" and s.get("plies"):          # 铺层（细则-F15 决定 2）
+            h(f"分析步 {L.txt('result', b + '/id')}：铺层", 2)
+            ply_section(s, b)
         if s["type"] == "static" and s.get("surface"):
             h(f"分析步 {L.txt('result', b + '/id')}：应力与位移", 2)
             for field, label, cap in (("vm", "von Mises (MPa)", "von Mises 应力云图，× 为评估用的最大应力处"), ("u", "displacement (mm)", "位移云图，× 为最大位移处")):
@@ -1193,8 +1278,15 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             if s.get("linearized"):
                 linear_table(s, b)
             nonlinear_notes(s, b)
+        elif s["type"] == "collapse":
+            collapse_section(s, b)
         elif s["type"] in DYN:
             dynamic_section(s, b)
+            for k, bh in enumerate(s.get("bolt_history") or []):         # 细则-F15 决定 5：预紧力松弛
+                c = f"{b}/bolt_history/{k}"
+                p(f"螺栓 {L.txt('result', c + '/id')}：拉力从 {L.num('result', c + '/force_n/0', 'N')} 降到 "
+                  f"{L.num('result', f'{c}/force_n/' + str(len(bh['force_n']) - 1), 'N')}"
+                  + (f"，剩下的比例 {L.num('result', c + '/remaining_ratio')}" if bh.get("remaining_ratio") is not None else "") + "。")
         elif s["type"] == "modal":
             h(f"分析步 {L.txt('result', b + '/id')}：固有频率", 2)
             table(["阶次", "频率（Hz）", "转速（rpm）"], [[L.num("result", f"{b}/freqs/{j}/mode"), L.num("result", f"{b}/freqs/{j}/hz"),

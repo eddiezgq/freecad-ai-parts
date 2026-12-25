@@ -585,6 +585,19 @@ def _shell_history(dat, sups, forces) -> list[dict]:
 def load_peak(hist: list[dict]) -> dict | None:
     """按给定位移加载时的失稳顶点：驱动力（被推动的支承沿推动方向的反力）第一次掉头的地方。
     用顶点附近三个增量配抛物线，不受步长限制。没有掉头 → None"""
+    pts = drive_curve(hist)
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1:i + 2]
+        if b[1] > 0 and b[1] >= a[1] and b[1] - c[1] > 1e-4 * b[1]:
+            q = np.polyfit([a[0], b[0], c[0]], [a[1], b[1], c[1]], 2)
+            x = -q[1] / (2 * q[0]) if q[0] < 0 else b[0]
+            x = min(max(x, a[0]), c[0])
+            return {"force_n": round(float(np.polyval(q, x)), 4), "displacement_mm": round(float(x), 6)}
+    return None
+
+
+def drive_curve(hist: list[dict]) -> list[tuple[float, float]]:
+    """给定位移加载：每个增量的（位移, 驱动力）；没有不为零的给定位移 → 空"""
     pts = []
     for h in hist:
         f = d = 0.0
@@ -594,14 +607,7 @@ def load_peak(hist: list[dict]) -> dict | None:
                 f += s["force_n"][i] * (1 if v > 0 else -1)
                 d = max(d, abs(v))
         pts.append((d, f))
-    for i in range(1, len(pts) - 1):
-        a, b, c = pts[i - 1:i + 2]
-        if b[1] > 0 and b[1] >= a[1] and b[1] - c[1] > 1e-4 * b[1]:
-            q = np.polyfit([a[0], b[0], c[0]], [a[1], b[1], c[1]], 2)
-            x = -q[1] / (2 * q[0]) if q[0] < 0 else b[0]
-            x = min(max(x, a[0]), c[0])
-            return {"force_n": round(float(np.polyval(q, x)), 4), "displacement_mm": round(float(x), 6)}
-    return None
+    return pts if any(d for d, _f in pts) else []
 
 
 def _shell_layers(P, elems, PX, vm, t) -> dict | None:

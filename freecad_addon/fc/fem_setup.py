@@ -24,14 +24,17 @@ def _mods():
     return B, F
 
 # 完全法瞬态在算例里也是 transient（method = direct）；界面上单列一种，参数不同（细则-F13 PR ⑥）
-STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep")
+STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep", "collapse")
 STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱",
-              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）"}
+              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）", "collapse": "压溃（带初始缺陷）"}
 CASE_KINDS = ("dead", "operating", "accidental", "test", "other")
 CASE_NAMES = {"dead": "自重", "operating": "工作", "accidental": "偶然（急停、冲击）", "test": "试验", "other": "其他"}
-PLASTIC = ("elastic", "perfectly_plastic", "curve", "hyperelastic", "creep", "isochronous")
+SPECS = ("hyperelastic", "creep", "isochronous", "orthotropic", "layup")     # 参数写在“参数”一栏的材料模型
+OWN = ("hyperelastic", "orthotropic", "layup")                               # 其中不选材料库的
+PLASTIC = ("elastic", "perfectly_plastic", "curve", *SPECS)
 PLASTIC_NAMES = {"elastic": "线弹性", "perfectly_plastic": "理想弹塑性（屈服强度取材料库）", "curve": "弹塑性曲线（真应力—塑性应变，须写出处）",
-                 "hyperelastic": "超弹性（橡胶；不选材料库）", "creep": "蠕变（逐步算，配“蠕变”分析步）", "isochronous": "长期模量（等时应力—应变曲线）"}
+                 "hyperelastic": "超弹性（橡胶；不选材料库）", "creep": "蠕变（逐步算，配“蠕变”分析步）", "isochronous": "长期模量（等时应力—应变曲线）",
+                 "orthotropic": "各向异性（实体；不选材料库）", "layup": "铺层（壳；不选材料库）"}
 
 
 class SetupError(ValueError):
@@ -127,6 +130,9 @@ PARAMS = {
                   ("amplitude", "幅值表 时间:系数", "amp"), ("n_modes", "模态数", "int")),
     "creep": (("duration_h", "保持时间 h", "float"), ("max_increment_h", "步长上限 h", "float"), ("increment_check", "步长核查", "yesno"),
               ("large_deformation", "大变形", "bool")),
+    # 压溃（细则-F15 决定 3）：缺陷幅值没有缺省值，要写依据
+    "collapse": (("amplitude_mm", "缺陷幅值 mm", "float"), ("basis", "幅值依据", "str"), ("required_factor", "所需系数", "float"),
+                 ("max_load_factor", "最大加载倍数", "float"), ("sensitivity", "敏感度核查", "yesno")),
 }
 PERIOD_PARTS = 20            # 完全法：步长上限 = 最短周期 / 20
 
@@ -138,6 +144,12 @@ def step_kind(step: dict) -> str:
 
 def step_of(kind: str, params: dict) -> dict:
     """界面上的类型与参数 → 分析步（不含编号）"""
+    if kind == "collapse":
+        p = dict(params)
+        miss = [t for k, t in (("amplitude_mm", "缺陷幅值 mm"), ("basis", "幅值依据")) if not p.get(k)]
+        if miss:
+            raise SetupError(f"压溃分析要写{'、'.join(miss)}（加工或安装的公差、实测值；没有缺省值）")
+        return {"type": "collapse", "imperfection": {"amplitude_mm": p.pop("amplitude_mm"), "basis": p.pop("basis")}, **p}
     return {"type": "transient", "method": "direct", **params} if kind == "transient_direct" else {"type": kind, **params}
 
 
@@ -236,6 +248,8 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
 
     en = i18n.lang() == "en"
     out = []
+    if table is None and step.get("type") == "collapse":
+        step = {**step, **(step.get("imperfection") or {})}
     for key, label, kind in (table or PARAMS).get(kind_key or step_kind(step), ()):
         if key not in step:
             continue
@@ -251,10 +265,12 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
             v = ", ".join(f"{p[a]:.{digits}g}:{p[b]:.{digits}g}" for p in v)
         elif kind == "range":
             v = ", ".join(f"{float(x):g}" for x in v)
-        elif kind in ("hyper", "law"):                    # 超弹性模型、蠕变律（细则-F14）
+        elif kind in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):     # 下拉词表（细则-F14、F15）
             from freecad_addon.fc import fem_matl as M
 
-            v = i18n.t((M.HYPER if kind == "hyper" else M.LAWS)[v]) if en else (M.HYPER if kind == "hyper" else M.LAWS)[v]
+            v = i18n.t(M.ENUMS[kind][v]) if en else M.ENUMS[kind][v]
+        elif kind == "angles":
+            v = "/".join(f"{float(x):g}" for x in v)
         elif kind == "dirs":
             v = " / ".join(", ".join(f"{float(x):g}" for x in d["direction"]) + (f" * {d['scale']:g}" if d.get("scale", 1) != 1 else "") for d in v)
         elif kind == "cqc":
@@ -298,14 +314,18 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                 if not val or val.lower() not in YES + NO:
                     raise ValueError
                 out[key] = val.lower() in YES
-            elif t in ("hyper", "law"):
+            elif t in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):
                 from freecad_addon.fc import fem_matl as M
 
-                src = M.HYPER if t == "hyper" else M.LAWS
+                src = M.ENUMS[t]
                 hit = [k for k, n in src.items() if val.lower().replace("–", "-") in (k, n.lower(), i18n.t(n).lower(), i18n.t(n, "en").lower())]
                 if not hit:
                     raise ValueError
                 out[key] = hit[0]
+            elif t == "angles":
+                out[key] = [float(x) for x in val.strip("[] ").split("/") if x.strip()]
+                if not out[key]:
+                    raise ValueError
             elif t == "range":
                 out[key] = sorted(float(x) for x in val.replace("，", ",").split(",") if x.strip())
                 if len(out[key]) != 2:
@@ -409,9 +429,9 @@ def current(analysis) -> dict:
             kind = bb.get("kind", "shell" if p.Shape.Faces and not p.Shape.Solids else "beam" if not p.Shape.Solids else "solid")
         parts.append({"name": p.Name, "label": p.Label, "material": bb.get("material"), "kind": kind,
                       "section": format_section(sec) if kind == "beam" else "",
-                      "plasticity": next((k for k in ("hyperelastic", "creep", "isochronous") if bb.get(k)), pl["model"] if pl else "elastic"),
+                      "plasticity": next((k for k in SPECS if bb.get(k)), pl["model"] if pl else "elastic"),
                       "curve": pl if pl and pl["model"] == "curve" else None,
-                      "spec": next((copy.deepcopy(bb[k]) for k in ("hyperelastic", "creep", "isochronous") if bb.get(k)), None)})
+                      "spec": next((copy.deepcopy(bb[k]) for k in SPECS if bb.get(k)), None)})
     loads = []
     for o in _load_objects(analysis):
         it = B._jget(o, "FapItem") or {}
@@ -630,7 +650,7 @@ def _check(cfg: dict) -> None:
     if not cfg.get("parts"):
         raise SetupError("分析里还没有零件：先用 FEM 工作台的固定、力、压力等加在零件的面上")
     for p in cfg["parts"]:
-        rubber = p.get("plasticity") == "hyperelastic"      # 橡胶的参数写在这一行里，不选材料库（细则-F14）
+        rubber = p.get("plasticity") in OWN                 # 橡胶、各向异性、铺层的参数写在这一行里，不选材料库（细则-F14、F15）
         if not p.get("material") and not rubber:
             raise SetupError(f"零件 {p.get('label') or p['name']} 还没选材料")
         if not rubber and p["material"] not in materials._table():
@@ -638,8 +658,12 @@ def _check(cfg: dict) -> None:
         model = p.get("plasticity") or "elastic"
         if model not in PLASTIC:
             raise SetupError(f"材料模型 {model} 不认")
-        if model in ("hyperelastic", "creep", "isochronous") and not p.get("spec"):
+        if model in SPECS and not p.get("spec"):
             raise SetupError(f"零件 {p.get('label') or p['name']} 的材料参数还没填")
+        if model == "layup" and p.get("kind", "shell") != "shell":
+            raise SetupError(f"零件 {p.get('label') or p['name']} 不是壳，不能用铺层：先抽中面")
+        if model == "orthotropic" and p.get("kind", "solid") != "solid":
+            raise SetupError(f"零件 {p.get('label') or p['name']} 不是实体：壳请用铺层")
         if model == "curve":
             c = p.get("curve") or {}
             if not (c.get("points") and str(c.get("source") or "").strip()):
@@ -720,7 +744,7 @@ def _check(cfg: dict) -> None:
 
 def _plasticity(p: dict) -> dict | None:
     m = p.get("plasticity") or "elastic"
-    if m in ("elastic", "hyperelastic", "creep", "isochronous"):
+    if m == "elastic" or m in SPECS:
         return None
     if m == "perfectly_plastic":
         return {"model": "perfectly_plastic"}
@@ -781,12 +805,12 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             except F.FlowError as e:
                 raise SetupError(str(e)) from None
             b = {**old_bodies.get(b["id"], b), "material": p["material"]}
-            for k in ("hyperelastic", "creep", "isochronous"):    # 细则-F14 PR ⑥
+            for k in SPECS:                                       # 细则-F14 PR ⑥、F15 PR ⑥
                 b.pop(k, None)
-            rubber = p.get("plasticity") == "hyperelastic"
+            rubber = p.get("plasticity") in OWN
             if rubber:
                 b.pop("material")
-            if p.get("plasticity") in ("hyperelastic", "creep", "isochronous"):
+            if p.get("plasticity") in SPECS:
                 b[p["plasticity"]] = copy.deepcopy(p["spec"])
             keep_el = b.get("shell_element")
             for k in ("kind", "thickness_mm", "section", "shell_element"):
@@ -794,6 +818,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             if geo["kind"] != "solid":
                 b.update(geo)
                 F.mark_geometry(analysis, part, b["id"])
+            if p.get("plasticity") == "layup":                # 总厚 = 各层厚度之和，FEM 的壳厚度不用
+                b.pop("thickness_mm", None)
             el = cfg.get("shell_element", keep_el) if geo["kind"] == "shell" else None
             if el == "S8R":                                   # 细则-F5b 决定 1；S6 是缺省，不写
                 b["shell_element"] = "S8R"
@@ -806,9 +832,11 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                         and any(r[0] is part for r in o.References)), None)
             if rubber:
                 if mat is None:
-                    made.append(B.rubber_material(doc, analysis, part, p["spec"]).Name)
-                else:
+                    made.append(B.own_material(doc, analysis, part, b).Name)
+                elif p["plasticity"] == "hyperelastic":
                     B.rubber_card(mat, p["spec"])
+                else:
+                    B.ortho_card(mat, p["spec"], p["plasticity"])
             elif mat is None:
                 made.append(B._material(doc, analysis, part, p["material"]).Name)
             else:
