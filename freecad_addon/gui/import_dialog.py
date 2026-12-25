@@ -165,7 +165,7 @@ class ImportDialog(QtWidgets.QDialog):
             box.setFlags(flags)
             box.setCheckState(QtCore.Qt.Checked if r.default_checked else QtCore.Qt.Unchecked)
             self.table.setItem(i, 0, box)
-            label = T(r.label) + (f"（{r.unit}）" if r.unit else "")
+            label = " · ".join(T(x) for x in r.label.split(" · ")) + ((f"（{r.unit}）" if lang() == "zh" else f" ({T(r.unit)})") if r.unit else "")
             cells = [label, r.value, r.current or T("（缺）"), r.printed, str(r.page)]   # 值、原文照录
             tips = list(r.attention) + ([r.why_not] if r.why_not else [])
             for j, text in enumerate(cells, start=1):
@@ -254,7 +254,7 @@ class NewPartDialog(ImportDialog):
         self.m_field.clear()
         for r in self.m_rows:
             name = r.title().replace("缺 · ", "")
-            self.m_field.addItem("★" * name.startswith("★") + T(name.lstrip("★")), r.target)
+            self.m_field.addItem("★" * name.startswith("★") + " · ".join(T(x) for x in name.lstrip("★").split(" · ")), r.target)
         self.extraction, self.rows, self.manual = None, [], {}
         self.table.setRowCount(0)
         self.save_button.setEnabled(False)
