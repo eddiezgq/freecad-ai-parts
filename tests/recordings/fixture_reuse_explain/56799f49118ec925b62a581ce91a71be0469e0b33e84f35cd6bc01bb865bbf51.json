@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "56799f49118ec925b62a581ce91a71be0469e0b33e84f35cd6bc01bb865bbf51",
+  "response": {
+    "id": "msg_011CiMu8D7coY9ueqxkGJWrP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，差别是{{change}}，所以我们拿 {{old}} 的夹具方案来改。两个零件的拓扑相似度是 {{similarity}}（面和面怎么相邻的像不像），所以这套方案值得拿来当底子。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "底板这次{{plate}}；压板（把零件压住的长条块）改成按这个零件专门做，用 {{clamps}} 块，旧方案是 {{old_clamps}} 块，定位方式和块数照旧，只是压板位置重新找。元件上，原样直接用的有 {{same}} 件，同类换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，旧方案有、这次不用的有 {{dropped}} 件。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的，前一档没成才试下一档：{{t1_stage}}，换着试了 {{t1_n}} 次，最好的那次是{{t1_label}}，能放大到 {{t1_s}} 倍；{{t2_stage}}，试了 {{t2_n}} 次，最好的那次是{{t2_label}}，{{t2_s}} 倍；{{t3_stage}}，试了 {{t3_n}} 次，最好的那次是{{t3_label}}，{{t3_s}} 倍；{{t4_stage}}，试了 {{t4_n}} 次，最好的那次是{{t4_label}}，{{t4_s}} 倍；{{t5_stage}}，试了 {{t5_n}} 次，结果是{{t5_label}}。最后是{{stage}}这一档成了，按示意切削载荷（拿假设的切削力来算，不是实测）算，结论是{{label}}，载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数 K）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "0acf14af717fd3b01a06ebf40bcd73e84ed209263d542b2ceaa7cf3f29c7282c",
+  "response": {
+    "id": "msg_011CiMuLpu1AUVJdcrjVcbLE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是{{old}}的变型件，差别是{{change}}，和旧零件的拓扑相似度（面和面怎么相邻的像不像）是{{similarity}}。旧方案只是用来认定“这类零件用哪个模板”，元件的位置和尺寸，都是按模板和新零件重新定的，不是在旧方案上改出来的。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "和旧方案一模一样、直接能用的元件有{{same}}件，同一类但换了规格尺寸的有{{resized}}件，新加的有{{new}}件，旧方案有、这次不用的有{{dropped}}件。压板（把零件压住的长条块）从旧方案的{{old_clamps}}块变成{{clamps}}块，底板{{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序试的：先试“{{t1_stage}}”，结论是{{t1_label}}，载荷只能放大到{{t1_s}}倍；再试“{{t2_stage}}”，结论还是{{t2_label}}，只能放大到{{t2_s}}倍。最后试“{{stage}}”才成，也就是旧方案已有的压板不够用，放开到整个系列里挑；用示意切削载荷算，结论是{{label}}，能放大到{{s_star}}倍，要求至少{{required}}倍（安全系数 K，就是载荷加大多少倍还得夹得住）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}

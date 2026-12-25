@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-reuse-explain/3",
+  "request_key": "0cba34da5553e6540784afdd589600e7700fdff9b0254486aca9cc53339edf5c",
+  "response": {
+    "id": "msg_011CiMuGxmv2CzkD6cPGp5UJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "新零件是 {{old}} 的变型件，差别是 {{change}}，拓扑相似度（面和面怎么相邻的像不像，1 是一样）是 {{similarity}}。所以程序认定这类零件用它那一族的模板，旧方案只用来认模板，元件的位置和尺寸都按模板和新零件重新定。",
+          "title": "用了哪个旧方案"
+        },
+        {
+          "text": "元件里原样能用的有 {{same}} 件，同一类、换了规格尺寸的有 {{resized}} 件，新加的有 {{new}} 件，这次不用的有 {{dropped}} 件。压板（把零件压住的长条块）现在用 {{clamps}} 块，旧方案是 {{old_clamps}} 块；底板这边是 {{plate}}。",
+          "title": "改了哪几处"
+        },
+        {
+          "text": "程序是按次序一档一档试的，前一档没成才试下一档：先试“{{t1_stage}}”，结果是 {{t1_label}}；再试“{{t2_stage}}”，结果也是 {{t2_label}}，这几档没成的原因数据里没写；最后“{{stage}}”这一档成了。结论是用示意切削载荷算的，结果为 {{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍（安全系数 K）。",
+          "title": "为什么这样改"
+        }
+      ]
+    }
+  }
+}
