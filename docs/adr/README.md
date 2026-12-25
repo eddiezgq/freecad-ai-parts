@@ -109,4 +109,5 @@
 | 0318 | [0318-ai-shaft-drawing-tolerances.md](0318-ai-shaft-drawing-tolerances.md) | AI 设计零件的工程图标公差、形位公差、粗糙度（依据 NSK 样本），问渠 CAD 里用国标图框；没有依据的不标、列给人补 |
 | 0319 | [0319-selection-verdict-and-order-drawing.md](0319-selection-verdict-and-order-drawing.md) | 选型结论分得清“通过，法兰按图订货”和“缺数据”，给订货图；没有带得动的驱动器时照样给电机与减速器，写明要什么样的驱动器 |
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
+| 0324 | [0324-ai-part-flange-and-bolt-group.md](0324-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |
 | 0319 | [0319-tool-management-module.md](0319-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |

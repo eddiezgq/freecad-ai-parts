@@ -1,0 +1,23 @@
+# 螺钉头下尺寸与各材料的许用压强（ADR-0324 第三节）。只收来源印出的数；查不到的不写，校核判“待确认”。
+sources:
+  BOSSARD-053: "Bossard 技术资料《Surface pressure when mounted》第 53–56 页，01-2025（assets.eu.ctfassets.net …/053_056_Surface_pressure_mounted_Fastening_EN_01_2025.pdf，2026-12-25 读取）：Typical values for allowable surface pressures、ISO 4762 头下尺寸"
+  GBT152-3: "GB/T 152.3-1988 内六角圆柱头螺钉用沉孔（与 wenquest-cad 孔向导 holetables/wq_gbt152_3_70_1.json 同一张表）"
+# ISO 4762：dw 头下承压面外径（min），dh 通孔（中等），ap 承压面积；cb_d、cb_t 沉孔直径与深度（GB/T 152.3）；pitch 粗牙螺距（ISO 261）
+iso4762:
+  M4: {dk: 7, dw: 6.53, dh: 4.5, ap: 17.6, cb_d: 8, cb_t: 4.6, pitch: 0.7}
+  M5: {dk: 8.5, dw: 8.03, dh: 5.5, ap: 26.9, cb_d: 10, cb_t: 5.7, pitch: 0.8}
+  M6: {dk: 10, dw: 9.38, dh: 6.6, ap: 34.9, cb_d: 11, cb_t: 6.8, pitch: 1.0}
+  M8: {dk: 13, dw: 12.33, dh: 9, ap: 55.8, cb_d: 15, cb_t: 9, pitch: 1.25}
+  M10: {dk: 16, dw: 15.33, dh: 11, ap: 89.5, cb_d: 18, cb_t: 11, pitch: 1.5}
+  M12: {dk: 18, dw: 17.23, dh: 13.5, ap: 90, cb_d: 20, cb_t: 13, pitch: 1.75}
+# 本库材料 → 表里同类、抗拉强度不高于本材料的那一行；edition 写明是哪一版的表
+surface_pressure:
+  Q235: {p_mpa: 490, row: "S235 JRG1（Rm 340）", edition: "VDI 2230:2015"}
+  Q345: {p_mpa: 490, row: "S235 JRG1（Rm 340）", edition: "VDI 2230:2015"}
+  45-QT: {p_mpa: 710, row: "E295（Rm 470）", edition: "VDI 2230:2015"}
+  40Cr-QT: {p_mpa: 710, row: "E295（Rm 470）", edition: "VDI 2230:2015"}
+  6061-T6: {p_mpa: 360, row: "AlMgSi 1 F31（AW-6082，Rm 290）", edition: "VDI 2230:2015"}
+  HT250: {p_mpa: 850, row: "GJL-250（Rm 250）", edition: "VDI 2230:2015"}
+  HT200: {p_mpa: 600, row: "GG 15（Rm 150）", edition: "VDI 2230:1986"}
+  QT500-7: {p_mpa: 750, row: "GJS-500（Rm 500）", edition: "VDI 2230:2015"}
+  7075-T6: {p_mpa: 540, row: "AlZnMgCu 1.5（AW-7075，Rm 540）", edition: "VDI 2230:2015"}
