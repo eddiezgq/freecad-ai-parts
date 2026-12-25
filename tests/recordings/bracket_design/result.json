@@ -1,0 +1,1235 @@
+{
+ "part_type": "bracket",
+ "statement": "示范输送机的伺服电机安装支架（示意数据，不是哪一台真机的数据）。\n支架装伺服电机 SGM7J-08A，电机轴水平，轴线到支架安装底面高 80 mm，电机悬在底板上方。\n电机轴上装同步带轮，带轮中心离电机安装面 25 mm，皮带力方向竖直向下。\n平时运转反复作用的载荷：皮带力 300 N，扭矩 2.39 N·m。\n偶尔一次的急加速：皮带力 700 N，扭矩 8.36 N·m。\n固定电机的螺钉用 8.8 级，拧紧力矩 9 N·m，螺钉的摩擦系数 0.12。\n底板用 4 个 M8 的 8.8 级内六角螺钉固定在机架上，拧紧力矩 22 N·m，螺钉的摩擦系数 0.12。\n两处接合面都是干净的机加工面，接合面摩擦系数 0.15。\n急加速时支架的位移不超过 0.05 mm。支架宽不超过 120 mm，底板长不超过 120 mm。\n材料 6061-T6 铝合金，整块料铣削。安全系数不小于 1.5。在满足以上要求的前提下越轻越好。\n",
+ "conditions": {
+  "motor": {
+   "square_mm": 80.0,
+   "pilot_mm": 70.0,
+   "mass_kg": 2.2,
+   "body_length_mm": 97.0,
+   "id": "servo_motor.yaskawa-electric-corporation.sgm7j-08a",
+   "size": "M6",
+   "count": 4,
+   "pcd_mm": 90.0,
+   "hole_d_mm": 7.0,
+   "offset_deg": 45.0
+  },
+  "axis_height_mm": 80.0,
+  "max_displacement_mm": 0.05,
+  "max_width_mm": 120.0,
+  "max_length_mm": 120.0,
+  "interface_friction": 0.15,
+  "required_safety": 1.5,
+  "loads": [
+   {
+    "name": "平时运转载荷",
+    "alternating": true,
+    "belt_force_n": 300.0,
+    "direction": "down",
+    "offset_mm": 25.0,
+    "torque_nm": 2.39
+   },
+   {
+    "name": "急加速载荷",
+    "alternating": false,
+    "belt_force_n": 700.0,
+    "direction": "down",
+    "offset_mm": 25.0,
+    "torque_nm": 8.36
+   }
+  ],
+  "bolts_motor": {
+   "property_class": "8.8",
+   "tightening_torque_nm": 9.0,
+   "friction": 0.12,
+   "size": "M6"
+  },
+  "bolts_base": {
+   "property_class": "8.8",
+   "tightening_torque_nm": 22.0,
+   "friction": 0.12,
+   "size": "M8"
+  },
+  "material": "6061-T6"
+ },
+ "rejected": [],
+ "missing": [],
+ "quotes": [
+  {
+   "what": "电机",
+   "value": "SGM7J-08A",
+   "unit": "",
+   "quote": "支架装伺服电机 SGM7J-08A"
+  },
+  {
+   "what": "电机轴线高度",
+   "value": 80.0,
+   "unit": "mm",
+   "quote": "轴线到支架安装底面高 80 mm"
+  },
+  {
+   "what": "位移上限",
+   "value": 0.05,
+   "unit": "mm",
+   "quote": "位移不超过 0.05 mm"
+  },
+  {
+   "what": "支架宽度上限",
+   "value": 120.0,
+   "unit": "mm",
+   "quote": "支架宽不超过 120 mm"
+  },
+  {
+   "what": "底板长度上限",
+   "value": 120.0,
+   "unit": "mm",
+   "quote": "底板长不超过 120 mm"
+  },
+  {
+   "what": "接合面摩擦系数",
+   "value": 0.15,
+   "unit": "",
+   "quote": "接合面摩擦系数 0.15"
+  },
+  {
+   "what": "安全系数要求",
+   "value": 1.5,
+   "unit": "",
+   "quote": "安全系数不小于 1.5"
+  },
+  {
+   "what": "平时运转载荷 皮带力",
+   "value": 300.0,
+   "unit": "N",
+   "quote": "皮带力 300 N"
+  },
+  {
+   "what": "平时运转载荷 皮带轮到电机安装面",
+   "value": 25.0,
+   "unit": "mm",
+   "quote": "带轮中心离电机安装面 25 mm"
+  },
+  {
+   "what": "平时运转载荷 扭矩",
+   "value": 2.39,
+   "unit": "N·m",
+   "quote": "扭矩 2.39 N·m"
+  },
+  {
+   "what": "急加速载荷 皮带力",
+   "value": 700.0,
+   "unit": "N",
+   "quote": "皮带力 700 N"
+  },
+  {
+   "what": "急加速载荷 皮带轮到电机安装面",
+   "value": 25.0,
+   "unit": "mm",
+   "quote": "带轮中心离电机安装面 25 mm"
+  },
+  {
+   "what": "急加速载荷 扭矩",
+   "value": 8.36,
+   "unit": "N·m",
+   "quote": "扭矩 8.36 N·m"
+  },
+  {
+   "what": "电机螺钉性能等级",
+   "value": "8.8",
+   "unit": "",
+   "quote": "固定电机的螺钉用 8.8 级"
+  },
+  {
+   "what": "电机螺钉拧紧力矩",
+   "value": 9.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 9 N·m"
+  },
+  {
+   "what": "电机螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数 0.12"
+  },
+  {
+   "what": "底板螺钉性能等级",
+   "value": "8.8",
+   "unit": "",
+   "quote": "底板用 4 个 M8 的 8.8 级内六角螺钉"
+  },
+  {
+   "what": "底板螺钉拧紧力矩",
+   "value": 22.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 22 N·m"
+  },
+  {
+   "what": "底板螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数 0.12"
+  },
+  {
+   "what": "底板螺钉规格",
+   "value": "M8",
+   "unit": "",
+   "quote": "底板用 4 个 M8 的 8.8 级内六角螺钉"
+  },
+  {
+   "what": "材料",
+   "value": "6061-T6",
+   "unit": "",
+   "quote": "材料 6061-T6 铝合金"
+  }
+ ],
+ "questions": [
+  "固定电机的螺钉规格（如 M5、M6）原话没给，需确认",
+  "固定电机的螺钉数量原话没给（孔位由零件库取，但螺钉规格需确认）"
+ ],
+ "assumptions": [
+  "预紧力按名义值，没有计拧紧的离散和使用中的松弛，由安全系数包住",
+  "外力全由夹紧力的减少承担、又全加在螺栓上，两边都取偏安全的，不估刚度比",
+  "电机重心按机身长度的一半，自重方向向下（零件库没有重心位置）",
+  "底板按刚性、整个底面贴合；机架一侧的螺纹、电机法兰的头下压强没有校核（不是本零件）",
+  "先把支架固定到机架，再装电机：底板螺钉在电机下方时，装上电机后拧不到"
+ ],
+ "rounds": [
+  {
+   "proposal": {
+    "length_mm": 55,
+    "width_mm": 100,
+    "base_thickness_mm": 12,
+    "plate_thickness_mm": 12,
+    "rib_thickness_mm": 6,
+    "hole_x1_mm": 25,
+    "hole_x2_mm": 45,
+    "hole_pitch_y_mm": 60,
+    "reason": "位移要求只有 0.05 mm，所以选加薄筋，不靠加厚板。筋厚 6 mm，支架宽 100，宽−2×筋厚 = 88，比法兰 80 多 8，满足至少 6。底板只放两排螺钉，长 55，没有做成和电机一样长（电机 97）。孔位：x1=25，离立板 25−4.5−12=8.5，满足至少 4 加 R3 的要求；x2=45，孔边离板端 55−49.5=5.5，大于 3。两排孔相距 20，螺钉头 Ø13，互不干涉。横向孔距 60，头边在 y=±36.5，离筋内面（y=±44）有 7.5，大于 4。板厚 12 / 12 是先估的值。位移是否够，要看程序给的结果，不够就把筋加厚或把立板加厚。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "筋到电机的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "螺钉头到筋的间隙",
+     "status": "pass",
+     "value": 7.5,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 6.0,
+     "limit": "≥ 4 mm",
+     "note": "再薄铣的时候会颤"
+    },
+    {
+     "item": "螺钉头到立板的间隙",
+     "status": "pass",
+     "value": 6.5,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底板孔边到外端",
+     "status": "pass",
+     "value": 5.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "两排底板孔的间距",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "底板孔横向间距",
+     "status": "pass",
+     "value": 60.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "电机下方放得下螺钉头",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 1 mm",
+     "note": "先装支架、后装电机"
+    },
+    {
+     "item": "止口孔到底板的距离",
+     "status": "pass",
+     "value": 33.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "电机孔到止口孔的净距",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "电机孔边到立板边",
+     "status": "pass",
+     "value": 5.18,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "支架宽度",
+     "status": "pass",
+     "value": 100.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "底板长度",
+     "status": "pass",
+     "value": 55.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "电机防滑（平时运转载荷）",
+     "status": "pass",
+     "value": 14.73,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 175.88,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机防滑（急加速载荷）",
+     "status": "pass",
+     "value": 6.11,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（急加速载荷）",
+     "status": "pass",
+     "value": 68.98,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9541,
+     "limit": "≤ 1",
+     "note": "等效应力 553 MPa（拉 450、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "电机螺纹咬合强度",
+     "status": "pass",
+     "value": 3.92,
+     "limit": 1.5,
+     "note": "螺纹长 12 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "底板不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 57.59,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（平时运转载荷）",
+     "status": "pass",
+     "value": 8.6,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不分开（急加速载荷）",
+     "status": "pass",
+     "value": 23.0,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（急加速载荷）",
+     "status": "pass",
+     "value": 3.4,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9773,
+     "limit": "≤ 1",
+     "note": "等效应力 567 MPa（拉 469、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底板螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 307.7,
+     "limit": "≤ 360",
+     "note": "许用压强按 AlMgSi 1 F31（AW-6082，Rm 290），VDI 2230:2015"
+    },
+    {
+     "item": "立板的名义强度",
+     "status": "pass",
+     "value": 42.67,
+     "limit": 1.5,
+     "note": "当量应力 6.5 MPa，对屈服强度"
+    },
+    {
+     "item": "底板的名义强度",
+     "status": "pass",
+     "value": 62.93,
+     "limit": 1.5,
+     "note": "当量应力 4.4 MPa，对屈服强度"
+    },
+    {
+     "item": "立板弯曲位移（手算）",
+     "status": "pass",
+     "value": 0.0021,
+     "limit": "≤ 0.05 mm",
+     "note": "只计立板弯曲，偏小；最后以有限元为准"
+    }
+   ],
+   "geometry": {
+    "length_mm": 55.0,
+    "width_mm": 100.0,
+    "base_thickness_mm": 12.0,
+    "plate_thickness_mm": 12.0,
+    "rib_thickness_mm": 6.0,
+    "hole_x1_mm": 25.0,
+    "hole_x2_mm": 45.0,
+    "hole_pitch_y_mm": 60.0,
+    "axis_height_mm": 80.0,
+    "height_mm": 120.0,
+    "fillet_mm": 3.0,
+    "rib_land_mm": 5.0,
+    "pilot_mm": 70.0,
+    "motor": {
+     "size": "M6",
+     "count": 4,
+     "pcd_mm": 90.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    },
+    "base": {
+     "size": "M8",
+     "hole_d_mm": 9
+    }
+   },
+   "mass_kg": 0.48167,
+   "lighter_round": false
+  },
+  {
+   "proposal": {
+    "length_mm": 43,
+    "width_mm": 80,
+    "base_thickness_mm": 10,
+    "plate_thickness_mm": 8,
+    "rib_thickness_mm": 0,
+    "hole_x1_mm": 19.5,
+    "hole_x2_mm": 34.5,
+    "hole_pitch_y_mm": 64,
+    "reason": "第 1 轮全部通过，但还偏重（0.482 kg）。这一轮一次减到几何下限附近：\n1. 去掉筋，宽度降到法兰宽 80 mm（不加筋时不得小于法兰宽）。筋和多出的宽度都是重量。\n2. 立板从 12 减到 8 mm。手算位移 0.0021 mm，按 1/t³ 估算 8 mm 时约 0.007 mm，加倍后仍远小于 0.05。立板强度按 t² 估算约 19，电机螺纹咬合按 t 估算约 2.6，都大于 1.5。\n3. 底板从 12 减到 10 mm。底板名义强度按 t² 估算约 44，仍远大于 1.5。电机下方放螺钉头的空间为 40−10−8=22 mm，足够。\n4. 孔位贴着几何下限排：x1=19.5，螺钉头（半径 6.5）离立板 19.5−6.5−8=5 mm（≥4）；x2=34.5，两排相距 15 mm（≥14）；孔边到板端 43−39=4 mm（≥3）。底板长 43 mm，比 55 mm 更短。\n5. 横向孔距 64 mm：孔边在 y=±36.5，离板边 40 的距离为 3.5 mm（≥3）。孔距放宽一点，对抗倾覆也略有好处。\n风险：孔位内移后抗掀起余量会比 3.4 小。我按力臂比例估算仍大于 1.5，要看程序的结果。若有项不过，先把 x2 往外加、把底板加长。"
+   },
+   "overall": "fail",
+   "feedback": "- [不通过] 立板弯曲位移（手算）：0.2273（要求 ≤ 0.05 mm）；只计立板弯曲，偏小；最后以有限元为准",
+   "items": [
+    {
+     "item": "支架宽比电机法兰宽",
+     "status": "pass",
+     "value": 0.0,
+     "limit": "≥ 0 mm"
+    },
+    {
+     "item": "底板孔边到侧边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "螺钉头到立板的间隙",
+     "status": "pass",
+     "value": 5.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底板孔边到外端",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "两排底板孔的间距",
+     "status": "pass",
+     "value": 15.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "底板孔横向间距",
+     "status": "pass",
+     "value": 64.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "电机下方放得下螺钉头",
+     "status": "pass",
+     "value": 22.0,
+     "limit": "≥ 1 mm",
+     "note": "先装支架、后装电机"
+    },
+    {
+     "item": "止口孔到底板的距离",
+     "status": "pass",
+     "value": 35.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "电机孔到止口孔的净距",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "电机孔边到立板边",
+     "status": "pass",
+     "value": 5.18,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "支架宽度",
+     "status": "pass",
+     "value": 80.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "底板长度",
+     "status": "pass",
+     "value": 43.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "电机防滑（平时运转载荷）",
+     "status": "pass",
+     "value": 14.73,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 175.88,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机防滑（急加速载荷）",
+     "status": "pass",
+     "value": 6.11,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（急加速载荷）",
+     "status": "pass",
+     "value": 68.98,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9541,
+     "limit": "≤ 1",
+     "note": "等效应力 553 MPa（拉 450、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "电机螺纹咬合强度",
+     "status": "pass",
+     "value": 2.61,
+     "limit": 1.5,
+     "note": "螺纹长 8 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "底板不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 46.09,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（平时运转载荷）",
+     "status": "pass",
+     "value": 9.08,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不分开（急加速载荷）",
+     "status": "pass",
+     "value": 18.48,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（急加速载荷）",
+     "status": "pass",
+     "value": 3.58,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9841,
+     "limit": "≤ 1",
+     "note": "等效应力 571 MPa（拉 474、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底板螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 310.9,
+     "limit": "≤ 360",
+     "note": "许用压强按 AlMgSi 1 F31（AW-6082，Rm 290），VDI 2230:2015"
+    },
+    {
+     "item": "立板的名义强度",
+     "status": "pass",
+     "value": 1.98,
+     "limit": 1.5,
+     "note": "当量应力 139.2 MPa，对屈服强度"
+    },
+    {
+     "item": "底板的名义强度",
+     "status": "pass",
+     "value": 21.55,
+     "limit": 1.5,
+     "note": "当量应力 12.8 MPa，对屈服强度"
+    },
+    {
+     "item": "立板弯曲位移（手算）",
+     "status": "fail",
+     "value": 0.2273,
+     "limit": "≤ 0.05 mm",
+     "note": "只计立板弯曲，偏小；最后以有限元为准"
+    }
+   ],
+   "geometry": {
+    "length_mm": 43.0,
+    "width_mm": 80.0,
+    "base_thickness_mm": 10.0,
+    "plate_thickness_mm": 8.0,
+    "rib_thickness_mm": 0.0,
+    "hole_x1_mm": 19.5,
+    "hole_x2_mm": 34.5,
+    "hole_pitch_y_mm": 64.0,
+    "axis_height_mm": 80.0,
+    "height_mm": 120.0,
+    "fillet_mm": 3.0,
+    "rib_land_mm": 5.0,
+    "pilot_mm": 70.0,
+    "motor": {
+     "size": "M6",
+     "count": 4,
+     "pcd_mm": 90.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    },
+    "base": {
+     "size": "M8",
+     "hole_d_mm": 9
+    }
+   },
+   "mass_kg": 0.19168,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "length_mm": 42,
+    "width_mm": 94,
+    "base_thickness_mm": 10,
+    "plate_thickness_mm": 10,
+    "rib_thickness_mm": 4,
+    "hole_x1_mm": 20.5,
+    "hole_x2_mm": 34.5,
+    "hole_pitch_y_mm": 64,
+    "reason": "第 2 轮不加筋、立板 8 mm 的方案没通过：立板弯曲位移手算 0.2273 mm，超过 0.05 mm。上一轮我按 1/t³ 估算只有 0.007 mm，估错了，因为不加筋时立板没有筋支撑，位移大得多。如果不加筋、只靠加厚立板，按 t³ 缩放要约 17–18 mm 厚才有一倍余量。这样质量约 0.53 kg，比第 1 轮的 0.482 kg 还重。所以这一轮改回加薄筋，并把其余尺寸压到几何下限附近。\n1. 筋厚取下限 4 mm（要求不小于 4）。宽度 = 80 + 2×4 + 2×3 = 94 mm，刚好满足“宽度减两倍筋厚比法兰宽至少多 6 mm”，筋内侧宽 86 mm。\n2. 立板取 10 mm（第 1 轮是 12 mm 配 6 mm 筋）。筋变薄，所以立板不减得太多，位移要留余量。第 1 轮 12 mm 立板配 6 mm 筋时位移为 0.0021 mm，距 0.05 mm 很远，估计 10 mm 配 4 mm 筋仍有很大余量。立板强度和电机螺纹咬合的余量也远大于 1.5。\n3. 底板厚 10 mm（第 1 轮是 12 mm）。电机下方放螺钉头的空间为 40−10−8=22 mm，足够。\n4. 孔位贴着几何下限：x1=20.5，螺钉头半径 6.5，离立板 20.5−6.5−10=4 mm。x2=34.5，两排相距 14 mm，刚好满足。孔边到外端 42−(34.5+4.5)=3 mm。底板长 42 mm，第 1 轮是 55 mm。\n5. 横向孔距 64 mm：螺钉头外缘在 y=±38.5，筋内侧在 ±43，间隙 4.5 mm（≥4）。孔边到板边 47−36.5=10.5 mm。\n风险：底板缩短、孔位内移后，抗掀起和底板螺钉强度的余量会比第 1 轮小，所以孔距放到允许的最大。如果这两项没通过，先把底板加长、x2 往外移。"
+   },
+   "overall": "fail",
+   "feedback": "- [不通过] 底板不掀起（急加速载荷）：1.17（要求 1.5）；预紧力 16.5 kN",
+   "items": [
+    {
+     "item": "筋到电机的间隙",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "螺钉头到筋的间隙",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm",
+     "note": "再薄铣的时候会颤"
+    },
+    {
+     "item": "螺钉头到立板的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底板孔边到外端",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "两排底板孔的间距",
+     "status": "pass",
+     "value": 14.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "底板孔横向间距",
+     "status": "pass",
+     "value": 64.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "电机下方放得下螺钉头",
+     "status": "pass",
+     "value": 22.0,
+     "limit": "≥ 1 mm",
+     "note": "先装支架、后装电机"
+    },
+    {
+     "item": "止口孔到底板的距离",
+     "status": "pass",
+     "value": 35.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "电机孔到止口孔的净距",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "电机孔边到立板边",
+     "status": "pass",
+     "value": 5.18,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "支架宽度",
+     "status": "pass",
+     "value": 94.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "底板长度",
+     "status": "pass",
+     "value": 42.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "电机防滑（平时运转载荷）",
+     "status": "pass",
+     "value": 14.73,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 175.88,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机防滑（急加速载荷）",
+     "status": "pass",
+     "value": 6.11,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（急加速载荷）",
+     "status": "pass",
+     "value": 68.98,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9541,
+     "limit": "≤ 1",
+     "note": "等效应力 553 MPa（拉 450、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "电机螺纹咬合强度",
+     "status": "pass",
+     "value": 3.26,
+     "limit": 1.5,
+     "note": "螺纹长 10 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "底板不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 44.51,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（平时运转载荷）",
+     "status": "pass",
+     "value": 2.98,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不分开（急加速载荷）",
+     "status": "pass",
+     "value": 17.82,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（急加速载荷）",
+     "status": "fail",
+     "value": 1.17,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9854,
+     "limit": "≤ 1",
+     "note": "等效应力 572 MPa（拉 475、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底板螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 311.5,
+     "limit": "≤ 360",
+     "note": "许用压强按 AlMgSi 1 F31（AW-6082，Rm 290），VDI 2230:2015"
+    },
+    {
+     "item": "立板的名义强度",
+     "status": "pass",
+     "value": 19.08,
+     "limit": 1.5,
+     "note": "当量应力 14.5 MPa，对屈服强度"
+    },
+    {
+     "item": "底板的名义强度",
+     "status": "pass",
+     "value": 42.89,
+     "limit": 1.5,
+     "note": "当量应力 6.4 MPa，对屈服强度"
+    },
+    {
+     "item": "立板弯曲位移（手算）",
+     "status": "pass",
+     "value": 0.0069,
+     "limit": "≤ 0.05 mm",
+     "note": "只计立板弯曲，偏小；最后以有限元为准"
+    }
+   ],
+   "geometry": {
+    "length_mm": 42.0,
+    "width_mm": 94.0,
+    "base_thickness_mm": 10.0,
+    "plate_thickness_mm": 10.0,
+    "rib_thickness_mm": 4.0,
+    "hole_x1_mm": 20.5,
+    "hole_x2_mm": 34.5,
+    "hole_pitch_y_mm": 64.0,
+    "axis_height_mm": 80.0,
+    "height_mm": 120.0,
+    "fillet_mm": 3.0,
+    "rib_land_mm": 5.0,
+    "pilot_mm": 70.0,
+    "motor": {
+     "size": "M6",
+     "count": 4,
+     "pcd_mm": 90.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    },
+    "base": {
+     "size": "M8",
+     "hole_d_mm": 9
+    }
+   },
+   "mass_kg": 0.32016,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "length_mm": 51.5,
+    "width_mm": 94,
+    "base_thickness_mm": 10,
+    "plate_thickness_mm": 10,
+    "rib_thickness_mm": 4,
+    "hole_x1_mm": 20.5,
+    "hole_x2_mm": 44,
+    "hole_pitch_y_mm": 64,
+    "reason": "第 3 轮只有一项没通过：急加速载荷下底板不掀起 1.17（要求 1.5）。外形（宽 94、筋 4、立板 10、底板 10）和 x1=20.5、孔距 64 都已在几何下限附近，位移等项估计仍有很大余量，所以这些不动。掀起余量不够，是因为两排螺钉离立板太近、力臂太短。我只把外排孔 x2 从 34.5 外移到 44，底板长从 42 加到 51.5。外排孔边到外端 51.5−(44+4.5)=3 mm，刚好满足；两排间距 23.5 mm，大于 14 mm。内排螺钉头离立板 4 mm 和横向孔距 64（螺钉头离筋 4.5 mm）都没变。我用第 1 轮（x1+x2=70，余量 3.4）和第 3 轮（x1+x2=55，余量 1.17）两点粗略线性外推，x1+x2=64.5 时掀起余量约 2 左右，高于 1.5。这个外推是估的，不是程序算的。底板长 51.5 mm 仍比第 1 轮的 55 mm 短，质量应比 0.482 kg 轻。底板螺钉强度占比在第 1 轮已是 0.977，力臂变长后应不会更差，请以程序校核为准。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "筋到电机的间隙",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "螺钉头到筋的间隙",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm",
+     "note": "再薄铣的时候会颤"
+    },
+    {
+     "item": "螺钉头到立板的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底板孔边到外端",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "两排底板孔的间距",
+     "status": "pass",
+     "value": 23.5,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "底板孔横向间距",
+     "status": "pass",
+     "value": 64.0,
+     "limit": "≥ 14 mm"
+    },
+    {
+     "item": "电机下方放得下螺钉头",
+     "status": "pass",
+     "value": 22.0,
+     "limit": "≥ 1 mm",
+     "note": "先装支架、后装电机"
+    },
+    {
+     "item": "止口孔到底板的距离",
+     "status": "pass",
+     "value": 35.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "电机孔到止口孔的净距",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "电机孔边到立板边",
+     "status": "pass",
+     "value": 5.18,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "支架宽度",
+     "status": "pass",
+     "value": 94.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "底板长度",
+     "status": "pass",
+     "value": 51.5,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "电机防滑（平时运转载荷）",
+     "status": "pass",
+     "value": 14.73,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 175.88,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机防滑（急加速载荷）",
+     "status": "pass",
+     "value": 6.11,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机不分开（急加速载荷）",
+     "status": "pass",
+     "value": 68.98,
+     "limit": 1.5,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "电机螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9541,
+     "limit": "≤ 1",
+     "note": "等效应力 553 MPa（拉 450、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "电机螺纹咬合强度",
+     "status": "pass",
+     "value": 3.26,
+     "limit": 1.5,
+     "note": "螺纹长 10 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "底板不分开（平时运转载荷）",
+     "status": "pass",
+     "value": 72.24,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（平时运转载荷）",
+     "status": "pass",
+     "value": 10.69,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不分开（急加速载荷）",
+     "status": "pass",
+     "value": 28.54,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板不掀起（急加速载荷）",
+     "status": "pass",
+     "value": 4.23,
+     "limit": 1.5,
+     "note": "预紧力 16.5 kN"
+    },
+    {
+     "item": "底板螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9719,
+     "limit": "≤ 1",
+     "note": "等效应力 564 MPa（拉 465、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底板螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 305.3,
+     "limit": "≤ 360",
+     "note": "许用压强按 AlMgSi 1 F31（AW-6082，Rm 290），VDI 2230:2015"
+    },
+    {
+     "item": "立板的名义强度",
+     "status": "pass",
+     "value": 24.03,
+     "limit": 1.5,
+     "note": "当量应力 11.5 MPa，对屈服强度"
+    },
+    {
+     "item": "底板的名义强度",
+     "status": "pass",
+     "value": 42.15,
+     "limit": 1.5,
+     "note": "当量应力 6.5 MPa，对屈服强度"
+    },
+    {
+     "item": "立板弯曲位移（手算）",
+     "status": "pass",
+     "value": 0.0041,
+     "limit": "≤ 0.05 mm",
+     "note": "只计立板弯曲，偏小；最后以有限元为准"
+    },
+    {
+     "item": "有限元强度（平时运转载荷）",
+     "status": "pass",
+     "value": 21.53,
+     "limit": 1.5,
+     "note": "最大当量应力 4 MPa，对静强度 61.57、对弯曲疲劳极限 21.53（按对称循环，偏保守）"
+    },
+    {
+     "item": "有限元位移（平时运转载荷）",
+     "status": "pass",
+     "value": 0.0185,
+     "limit": "≤ 0.05 mm",
+     "note": "支架上位移最大的一点"
+    },
+    {
+     "item": "有限元强度（急加速载荷）",
+     "status": "pass",
+     "value": 24.38,
+     "limit": 1.5,
+     "note": "最大当量应力 11 MPa，对静强度 24.38"
+    },
+    {
+     "item": "有限元位移（急加速载荷）",
+     "status": "pass",
+     "value": 0.047,
+     "limit": "≤ 0.05 mm",
+     "note": "支架上位移最大的一点"
+    }
+   ],
+   "geometry": {
+    "length_mm": 51.5,
+    "width_mm": 94.0,
+    "base_thickness_mm": 10.0,
+    "plate_thickness_mm": 10.0,
+    "rib_thickness_mm": 4.0,
+    "hole_x1_mm": 20.5,
+    "hole_x2_mm": 44.0,
+    "hole_pitch_y_mm": 64.0,
+    "axis_height_mm": 80.0,
+    "height_mm": 120.0,
+    "fillet_mm": 3.0,
+    "rib_land_mm": 5.0,
+    "pilot_mm": 70.0,
+    "motor": {
+     "size": "M6",
+     "count": 4,
+     "pcd_mm": 90.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    },
+    "base": {
+     "size": "M8",
+     "hole_d_mm": 9
+    }
+   },
+   "mass_kg": 0.35617,
+   "lighter_round": true,
+   "fea": {
+    "overall": "pass",
+    "runs": [
+     {
+      "load": "平时运转载荷",
+      "vm_max_mpa": 4.483,
+      "vm_max_at": [
+       0.372,
+       -34.32,
+       48.15
+      ],
+      "u_max_mm": 0.018487,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -0.0,
+        -0.0,
+        -321.582
+       ],
+       "reaction_n": [
+        1.9e-05,
+        -5.7e-05,
+        321.581992
+       ],
+       "force_error_ratio": 1.8757798164183702e-07,
+       "moment_error_ratio": 9.891880882234945e-08
+      }
+     },
+     {
+      "load": "急加速载荷",
+      "vm_max_mpa": 11.323,
+      "vm_max_at": [
+       0.0,
+       -34.308,
+       47.935
+      ],
+      "u_max_mm": 0.046957,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        0.0,
+        0.0,
+        -721.582
+       ],
+       "reaction_n": [
+        0.000177,
+        -4.2e-05,
+        721.582066
+       ],
+       "force_error_ratio": 2.677706201007597e-07,
+       "moment_error_ratio": 2.548300267672104e-07
+      }
+     }
+    ],
+    "mesh_mm": 4.0
+   }
+  }
+ ],
+ "ai": [
+  {
+   "id": "msg_011CiPJFLnrjyUpnv1oJjdRQ",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPJFpfA9go9u68gYU8d1",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPJGzzYMEaRw2FY2XaHP",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPJLAZMBaW3Zhp9wHbjU",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPJNUUfLYPzj4UBS1P2g",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  }
+ ],
+ "chosen_round": 4,
+ "status": "pass"
+}
