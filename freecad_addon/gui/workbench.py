@@ -639,7 +639,9 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         FreeCADGui.addCommand("FAP_RecordVideo", RecordVideoCommand())
         FreeCADGui.addCommand("FAP_FirstRun", FirstRunCommand())
         from freecad_addon.fc import template_doc
+        from freecad_addon.gui import relang
 
+        relang.install(_main_window())       # 切换语言时已打开的窗口跟着换（不用重启）
         template_doc.watch()                 # 打开的文档里有开源整机模板的，接上模型（ADR-0142 第 10 节）
         FreeCADGui.addCommand("FAP_License", LicenseCommand())
         FreeCADGui.addCommand("FAP_Help", HelpCommand())

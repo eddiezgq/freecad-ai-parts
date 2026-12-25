@@ -139,6 +139,9 @@ class CheckPanel(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 校验与显示
 
+    def relang(self) -> None:
+        self.recheck()
+
     def recheck(self) -> dict:
         self._show_requirement()
         try:

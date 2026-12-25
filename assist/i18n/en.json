@@ -9309,6 +9309,7 @@
 "{}用 {}：P/C = {}，{}（{} 第 A164 页表 8.3）": "{}, {}: P/C = {}, {} ({}, page A164, Table 8.3)",
 "{} Ø{}（z {}～{}）的公差带：要看装上去的零件": "{} Ø{} (z {}–{}), tolerance class: depends on the mating part",
 "未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值": "General geometrical tolerances: ISO 2768-2 is withdrawn; ISO 22081 needs a value of your own",
+"换哪个零件都还有这几条不通过，先解决它：": "Whichever part you choose, these still fail; fix them first:",
 "其余表面的粗糙度": "Roughness of all other surfaces",
 "调质后的硬度": "Hardness after quenching and tempering",
 "轴承位的公差、Ra {} 只对距左端 {} 处有效": "Bearing seat tolerances and Ra {} apply only at {} from the left end",

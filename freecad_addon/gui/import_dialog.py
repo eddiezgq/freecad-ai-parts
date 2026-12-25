@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PySide import QtCore, QtWidgets
 
+from assist.i18n import lang
 from assist.i18n import tr as T
 from freecad_addon.core import fill, library_choice, new_part, spec_import
 
@@ -58,10 +59,10 @@ class ImportDialog(QtWidgets.QDialog):
         self.pages.setPlaceholderText(T("只看这些页，如 3,4 或 60-90（留空为全部）"))
         self.actor = QtWidgets.QLineEdit(library_choice.read_settings().get("actor", ""))
         self.actor.setPlaceholderText(T("确认人姓名"))
-        form.addRow("规格书", pick)
-        form.addRow("目标型号", self.target_model)
-        form.addRow("页码", self.pages)
-        form.addRow("确认人", self.actor)
+        form.addRow(T("规格书"), pick)
+        form.addRow(T("目标型号"), self.target_model)
+        form.addRow(T("页码"), self.pages)
+        form.addRow(T("确认人"), self.actor)
         lay.addLayout(form)
         self.extract_button = QtWidgets.QPushButton(T("AI 抽取并核对"))
         lay.addWidget(self.extract_button)
@@ -69,7 +70,7 @@ class ImportDialog(QtWidgets.QDialog):
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
         self.table = QtWidgets.QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["写入", "字段", "抽取值（标准单位）", "现有值", "规格书原文", "页"])
+        self.table.setHorizontalHeaderLabels([T(h) for h in ("写入", "字段", "抽取值（标准单位）", "现有值", "规格书原文", "页")])
         self.table.horizontalHeader().setStretchLastSection(False)
         self.table.horizontalHeader().setSectionResizeMode(4, QtWidgets.QHeaderView.Stretch)
         self.table.verticalHeader().setVisible(False)
@@ -78,7 +79,7 @@ class ImportDialog(QtWidgets.QDialog):
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
-        self.save_button = buttons.addButton("写入企业库", QtWidgets.QDialogButtonBox.AcceptRole)
+        self.save_button = buttons.addButton(T("写入企业库"), QtWidgets.QDialogButtonBox.AcceptRole)
         self.save_button.setEnabled(False)
         buttons.accepted.connect(lambda *_: self.save())
         buttons.rejected.connect(self.reject)
@@ -150,7 +151,7 @@ class ImportDialog(QtWidgets.QDialog):
             notes.append(f"另有 {len(out['rejected'])} 项与原文对不上，已由代码拒绝，不会写入")
         if out.get("extractor", {}).get("simulated"):
             notes.append("（模拟响应，仅供测试）")
-        self.note.setText(T("；".join(n for n in notes if n)))
+        self.note.setText(("；" if lang() == "zh" else "; ").join(T(n) for n in notes if n))      # 逐条翻，连起来整句对不上表
         n = sum(r.default_checked for r in self.rows)
         self.status.setText(T(f"核对通过 {len(self.rows)} 项，默认勾选 {n} 项（与现有值不同、无须特别核对）。"
                             "请逐项对照原文，确认后写入企业库。"))
@@ -224,9 +225,9 @@ class NewPartDialog(ImportDialog):
         self.vendor.setPlaceholderText(T("厂商（拉丁字母写法，用于零件 id）"))
         self.model.setPlaceholderText(T("完整型号"))
         self.open_ports = QtWidgets.QCheckBox(T("规格书没给规格的端口按配套件定制（如谐波减速器的电机法兰）"))
-        self.form.insertRow(0, "品类", self.category)
-        self.form.addRow("厂商", self.vendor)
-        self.form.addRow("型号", self.model)
+        self.form.insertRow(0, T("品类"), self.category)
+        self.form.addRow(T("厂商"), self.vendor)
+        self.form.addRow(T("型号"), self.model)
         self.form.addRow("", self.open_ports)
         # 人工补录：规格书上有、但 AI 没抽到的值（同样要资料、页码、原文）
         box = QtWidgets.QGroupBox(T("补录（规格书上有、AI 没抽到的值）"))
@@ -234,7 +235,7 @@ class NewPartDialog(ImportDialog):
         self.m_field, self.m_value, self.m_page, self.m_quote = (QtWidgets.QComboBox(), QtWidgets.QLineEdit(),
                                                                  QtWidgets.QSpinBox(), QtWidgets.QLineEdit())
         self.m_page.setRange(0, 9999)
-        self.m_page.setSpecialValueText("（页码）")
+        self.m_page.setSpecialValueText(T("（页码）"))
         self.m_value.setPlaceholderText(T("值（标准单位）"))
         self.m_quote.setPlaceholderText(T("规格书原文"))
         add = QtWidgets.QPushButton(T("补录"))
@@ -252,7 +253,8 @@ class NewPartDialog(ImportDialog):
         self.m_rows = new_part.field_rows(cat)
         self.m_field.clear()
         for r in self.m_rows:
-            self.m_field.addItem(T(r.title().replace("缺 · ", "")), r.target)
+            name = r.title().replace("缺 · ", "")
+            self.m_field.addItem("★" * name.startswith("★") + T(name.lstrip("★")), r.target)
         self.extraction, self.rows, self.manual = None, [], {}
         self.table.setRowCount(0)
         self.save_button.setEnabled(False)
