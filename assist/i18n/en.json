@@ -1,4 +1,5 @@
 {
+"受压力的零件：介质进到裂纹里会把它撑开，这一版没有算，应力强度因子偏小": "Parts under pressure: fluid entering the crack pushes it open. This version does not include that, so the stress intensity factor is too low",
 "裂纹的位置离最近的表面有 {} mm：请点在表面上": "The crack position is {} mm from the nearest surface: pick a point on the surface",
 "裂纹的位置离最近的棱边有 {} mm：请点在棱边上": "The crack position is {} mm from the nearest edge: pick a point on an edge",
 "内部裂纹两个半轴不等时，要写深度方向": "An embedded crack with two different half axes needs a depth direction",
