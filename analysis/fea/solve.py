@@ -1853,7 +1853,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write("*STEP{}, INC=1000000\n*VISCO, CETOL={:.9g}, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
                 ", NLGEOM" if nlgeom else "", creep["cetol"], solver or SOLVER, creep["dt_first"], creep["duration_h"],
                 creep["dt_first"] * 1e-4, creep["dt_max"]) + out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n")
-                .replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") + "*END STEP\n")
+                .replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n").replace("*CONTACT FILE\n", "*CONTACT FILE, TIME POINTS=TPTS\n")
+                + "*END STEP\n")
         if prestress:
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
@@ -2265,6 +2266,43 @@ def _read_dat_sof(path, sets):
     return out
 
 
+def _creep_bolts(dat, bolts, lbolts) -> dict:
+    """蠕变过程中每个螺栓的拉力（细则-F15 决定 5）：{id: [(时间, 拉力)]}。第一个点是拧紧并加完外载的瞬间"""
+    out: dict = {}
+    names = {f"BS{b['k']}": b for b in bolts}
+    aux, t_aux, cur, t, sec = {}, None, None, 0.0, None
+
+    def flush():
+        if t_aux is not None and aux:
+            for L in lbolts:
+                out.setdefault(L["id"], []).append((t_aux, -float(LK.result(L, {}, aux)["force_local"][2])))
+
+    with open(dat, errors="replace") as f:
+        for line in f:
+            low = line.strip().lower()
+            if low.startswith("displacements (vx,vy,vz) for set lkaux"):
+                flush()
+                aux, t_aux, cur = {}, float(low.split()[-1]), "aux"
+                continue
+            if low.startswith("statistics for surface set"):
+                nm = line.split("surface set")[1].split()[0].upper()
+                sec, t, cur = names.get(nm), float(low.split()[-1]), "sec"
+                continue
+            if cur == "aux" and low:
+                q = low.split()
+                if len(q) == 4 and q[0].isdigit():
+                    aux[int(q[0])] = [float(x) for x in q[1:]]
+                else:
+                    cur = None
+            elif cur == "sec" and sec and low.startswith("total surface force"):
+                cur = "force"
+            elif cur == "force" and low:
+                out.setdefault(sec["id"], []).append((t, float(np.dot([float(x) for x in low.split()[:3]], sec["dir"]))))
+                cur = None
+    flush()
+    return {k: v[1:] if len(v) > 2 else v for k, v in out.items()}      # 去掉只拧紧、还没加外载的那一步
+
+
 ITER_BALANCE_TOL = 1e-3     # 迭代法的结果反力平衡误差超过它就不认（细则-F3 第二节第 4 条：用反力平衡判断是否真收敛）
 
 
@@ -2463,8 +2501,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         creep = setup.get("creep")
         if hyper:
             nlgeom = True
-        if (hyper or creep) and (frequency or buckle or dynamic or bolts or links_in):
-            raise ValueError("超弹性材料、蠕变这一版只用于静力，不能带屈曲、动力学、螺栓与弹簧类连接")
+        if hyper and (frequency or buckle or dynamic or bolts or links_in):
+            raise ValueError("超弹性材料这一版只用于静力，不能带屈曲、动力学、螺栓与弹簧类连接")
+        if creep and (frequency or buckle or dynamic or any(lk["type"] != "bolt" for lk in links_in)):      # 螺栓可以带（细则-F15 决定 5）
+            raise ValueError("蠕变这一版不能带屈曲、动力学、弹簧类连接")
         nonlin = (plastic or nlgeom) and not buckle and not dynamic
         sup_sets = []
         if nonlin:
@@ -2488,7 +2528,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         solver, solver_note = pick_solver(n_nodes, linear_static)
         if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
-        superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic)
+        superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic or creep)
         # 误差估计（细则-F14 决定 4）：线性静力、全是四面体、单元不太多（.dat 每单元 4 行）
         want_err = bool(setup.get("error_estimate")) and linear_static and not any(B["mat"].get("ortho") for B in Bs) and n_el <= ERROR_MAX_ELEMENTS \
             and all(B.get("hexes") is None and len(B["tets"]) for B in Bs)
@@ -2590,6 +2630,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         peeq = {n: v[0] for n, v in (blocks.get("PE") or {}).items()}
         strain = blocks.get("TOSTRAIN") or {}
         creep_hist = _creep_history(frd, Bs) if creep else None
+        lb_ = [L for L in links if L.get("adj")]
+        bolt_t = _creep_bolts(dat, bolts, lb_) if creep and (bolts or lb_) else {}
         err_parts = None
         if want_err:
             gs = [errest.read_gauss_stress(dat, B["eid0"], len(B["tets"])) for B in Bs]
@@ -2689,6 +2731,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             body_f = {n: f * frac for n, f in body_f.items()}
     if creep_hist:
         stats["creep_history"] = creep_hist
+        if bolt_t:
+            stats["bolt_history"] = [{"id": k, "time_h": [round(max(t - v[0][0], 0.0), 9) for t, _f in v], "force_n": [round(f, 4) for _t, f in v]}
+                                     for k, v in bolt_t.items()]
     for k, B in enumerate(Bs):                             # 各向异性实体：应力换到材料方向（细则-F15 决定 1）
         if B["mat"].get("ortho"):
             i = np.nonzero((node_body == k) & ok)[0]

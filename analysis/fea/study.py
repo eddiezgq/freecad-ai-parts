@@ -1155,9 +1155,9 @@ def _validate_nlmat(study: dict) -> None:
         raise StudyInvalid("疲劳按线弹性应力算，不能用超弹性、蠕变、长期模量法")
     if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
         raise StudyInvalid("超弹性、蠕变、长期模量法这一版不能带温度载荷（材料参数只对应一个温度）")
-    ok = {"bonded", "contact"} if "hyperelastic" in used else {"bonded"} if "creep" in used else None
+    ok = {"bonded", "contact"} if "hyperelastic" in used else {"bonded", "contact", "bolt", "bolt_preload"} if "creep" in used else None
     if ok is not None and conn - ok:
-        raise StudyInvalid("超弹性材料的模型里连接只能是绑定、接触" if "hyperelastic" in used else "蠕变这一版不能带接触、螺栓、弹簧：连接只能是绑定")
+        raise StudyInvalid("超弹性材料的模型里连接只能是绑定、接触" if "hyperelastic" in used else "蠕变这一版不能带弹簧、衬套、铰链类连接：只能是绑定、接触、螺栓")
     for b in study["bodies"]:
         if b.get("hyperelastic") and not b["hyperelastic"].get("density_kg_m3") \
                 and any(x["type"] in ("gravity", "centrifugal") for x in study.get("loads", [])):
