@@ -1370,7 +1370,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
                                ("256", round(float(mv.get("retract") or 0.0) / mv["pitch"], 4), "DIST FOR CHIP BRKNG"),
                                ("336", 0.0, "ANGLE OF SPINDLE"), ("403", 1.0, "RPM FACTOR")]
                         title = "209 TAPPING W/ CHIP BRKG"
-                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v, 4) if n == "256" else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
+                vals = tuple((n, str(v) if n in ("213", "214", "395") else num(v, 4) if n in ("256", "239") else num(v) if n not in ("206", "208", "253", "254") else fnum(v, 1))
                              for n, v, _d in qs)
                 if (title, vals) != last_def:
                     body.append(f"CYCL DEF {title} ~")
