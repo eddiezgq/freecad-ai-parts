@@ -323,6 +323,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     with AU.given(machined_face=face, cutting_force_n=force) if given else contextlib.nullcontext():
         r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say)
     rec |= {k: r[k] for k in ("sources", "route", "verdict", "scratch", "gaps") if r.get(k) is not None}
+    if rec.get("gaps"):
+        rec["gaps"] = G.by_shape(rec["gaps"], g)
     if not r["auto"]:
         return done()
     auto = _finish(r["auto"], g)

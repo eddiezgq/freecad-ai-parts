@@ -62,4 +62,21 @@ def causes(run: Mapping | None, *, said: Iterable[str] = (), s: float | None = N
     return out[:limit] or [{"kind": "other_check", "text": "没拼出来，程序没报出原因：要人看"}]
 
 
-__all__ = ["ORDER", "causes", "classify", "hold_gap"]
+NO_ROUND = "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）"
+
+
+def by_shape(gaps: list[dict], geom: Mapping) -> list[dict]:
+    """定不了位的零件上一个圆柱面都没有：补“用外圆或孔定位”的模板没用，把话和建议改对，说清它长什么样"""
+    fs = geom["faces"]
+    if any(f["surface"] == "cylinder" for f in fs):
+        return gaps
+    flat = [f for f in fs if f["surface"] == "plane"]
+    if not flat:
+        return gaps
+    top = max(flat, key=lambda f: f["area_mm2"])["normal"]
+    side = [f for f in flat if abs(sum(a * b for a, b in zip(top, f["normal"], strict=True))) < 0.01]
+    say = f"零件上没有圆孔、没有外圆，{len(side)} 个侧面里最大的 {max((f['area_mm2'] for f in side), default=0):.0f} mm²。"
+    return [{**g, "text": (say + g["text"])[:MAX_TEXT], "need": NO_ROUND} if g["kind"] == "no_locating" else g for g in gaps]
+
+
+__all__ = ["ORDER", "by_shape", "causes", "classify", "hold_gap"]

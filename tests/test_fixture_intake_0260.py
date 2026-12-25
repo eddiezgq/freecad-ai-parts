@@ -311,3 +311,13 @@ def test_reason_is_checked(t, verdict, word):
     assert (not a["bad"]) if word is None else any(word in b for b in a["bad"]), a["bad"]
     if word is None:
         assert a["pick"] == "外圆加端面的模板" and "定不了位" in a["sections"][0]["sentences"][0]["text"]
+
+
+def test_no_hole_part_does_not_ask_for_a_bore_template():
+    """一个圆柱面都没有的零件，不许建议“用外圆或孔定位”的模板"""
+    old = [{"kind": "no_locating", "text": "一种都没有", "need": "用外圆或孔"}, {"kind": "time_limit", "text": "停下"}]
+    flat = lambda n, a: {"surface": "plane", "normal": n, "area_mm2": a}
+    g = {"faces": [flat([0, 0, 1], 900), flat([0, 0, -1], 900), flat([1, 0, 0], 40), flat([0, 1, 0], 60)]}
+    new = G.by_shape(old, g)
+    assert new[0]["need"] == G.NO_ROUND and "2 个侧面里最大的 60 mm²" in new[0]["text"] and new[1] == old[1]
+    assert G.by_shape(old, {"faces": [*g["faces"], {"surface": "cylinder", "area_mm2": 5}]}) == old
