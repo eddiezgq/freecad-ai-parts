@@ -321,3 +321,15 @@ def test_no_hole_part_does_not_ask_for_a_bore_template():
     new = G.by_shape(old, g)
     assert new[0]["need"] == G.NO_ROUND and "2 个侧面里最大的 60 mm²" in new[0]["text"] and new[1] == old[1]
     assert G.by_shape(old, {"faces": [*g["faces"], {"surface": "cylinder", "area_mm2": 5}]}) == old
+
+
+def test_reachable_height_is_not_reported_as_too_high():
+    """LS-HS 实测：高度够得到、差 0 mm，原来却建议“抬高 22 mm、放低 -11 mm”"""
+    from types import SimpleNamespace
+
+    from engine.fixture import dfmf as D
+    r = lambda b: [SimpleNamespace(side=[(32.0, b)], z0=10.0, area=1.0, plate="P")]
+    ok = D._height_advice("第二", "F14", 9, 33, r(32.0), "孔排线落不到面上")
+    assert "单看高度顶得到" in ok and "孔排线" in ok and "建议" not in ok and "-" not in ok
+    assert G.classify(ok)[0] == "no_support_place"
+    assert "建议" in D._height_advice("第二", "F14", 30, 33, r(32.0))

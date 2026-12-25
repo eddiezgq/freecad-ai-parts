@@ -304,13 +304,14 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
     off, (bp, _, _) = max(bottoms.items(), key=lambda kv_: (kv_[1][2], kv_[1][1]))
     pts = [bp]
     out = []
+    both = "孔排线落不到面上" if any(side_hs(r, geo[1]) and side_hs(r, geo[2]) for r in rs) else "两个侧面要的元件高度凑不到同一块底板、同一个支承高度上"
     for g, n, along, name in ((geo[1], 2, along2, "第二"), (geo[2], 1, along3, "第三")):
         lo, hi = h_range(g)
         lo, hi = lo + margin, hi - margin                 # 点离面边不小于余量：能放点的高度
         mid = (lo + hi) / 2
         got = _best_line(g, n, along, coord(along, off), pitch, kv, base, up, [mid])
         pts.append(got[1] if got else None)
-        out.append(("fail", _height_advice(name, g.f.id, lo, hi, rs)))
+        out.append(("fail", _height_advice(name, g.f.id, lo, hi, rs, both)))
     return Plan(pts if all(pts) else None, None, off, out)
 
 
@@ -327,7 +328,7 @@ def _best_line(g, n, along, off, pitch, kv, base, up, hs):
     return best
 
 
-def _height_advice(name: str, fid: str, lo: float, hi: float, rs: Sequence[Reach]) -> str:
+def _height_advice(name: str, fid: str, lo: float, hi: float, rs: Sequence[Reach], both: str = "孔排线落不到这个面上") -> str:
     """侧面高度够不到时的修改建议：这个面离零件底面 lo–hi mm，库里元件在各种支承高度下能顶到的高度"""
     cands = []
     for r in rs:
@@ -341,6 +342,9 @@ def _height_advice(name: str, fid: str, lo: float, hi: float, rs: Sequence[Reach
         return f"{name}基准面 {fid}（离零件底面 {lo:.4g}–{hi:.4g} mm）：库里没有能顶侧面的元件"
     gap, a, b, r = min(cands, key=lambda c: (c[0], c[3].area, c[3].z0))
     reach = f"{a:.4g} mm" if abs(b - a) < EPS else f"{a:.4g}–{b:.4g} mm"
+    if gap <= EPS:                                        # 单看高度够得到：卡在别处，不许说“差 0 mm，要抬高”
+        return (f"{name}基准面 {fid} 单看高度顶得到（能放点的高度离零件底面 {lo:.4g}–{hi:.4g} mm，库里元件能顶到 {reach}），但{both}："
+                f"底面三个点对上底板的孔以后，侧面没有合用的落脚处")
     if b < lo:
         how = f"建议把这个基准面放低到离零件底面 {b:.4g} mm 以内，或给这个点的挡块垫高 {lo - b:.4g} mm 以上"
     else:
