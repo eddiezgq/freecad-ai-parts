@@ -4301,6 +4301,34 @@
   "category": "post",
   "title": {"zh": "CAM 工作台起草：孔特征标的左旋螺纹直接出攻丝（左旋），推测的与英制的写进说明", "en": "CAM workbench draft: hole-feature left-hand thread gets a tapping op (left hand); presumed and inch threads go to the notes"},
   "source": "ADR-0312"
+ },
+ {
+  "id": "CAM-503",
+  "test": "tests/test_cam_inch_hole_threads_0313.py::test_un_tpi_table_matches_freecad_model_thread",
+  "category": "geom",
+  "title": {"zh": "ASME B1.1 统一螺纹牙数表（UNC / UNF / UNEF 共 81 个规格）与 FreeCAD 自己画的螺纹模型逐个比螺距", "en": "ASME B1.1 unified thread TPI table (UNC / UNF / UNEF, 81 sizes) checked size by size against the pitch of FreeCAD's own modelled threads"},
+  "source": "ADR-0313"
+ },
+ {
+  "id": "CAM-504",
+  "test": "tests/test_cam_inch_hole_threads_0313.py::test_inch_marks_and_hole_ops",
+  "category": "geom",
+  "title": {"zh": "孔特征标的 3/8-24 UNF 左旋、螺纹深 10：螺距 25.4/24、攻丝工序标英制规格名、攻到孔口下 10 mm", "en": "Hole feature 3/8-24 UNF left-hand, thread depth 10: pitch 25.4/24, tapping op titled with the inch size, tapped to 10 mm below the mouth"},
+  "source": "ADR-0313"
+ },
+ {
+  "id": "CAM-505",
+  "test": "tests/test_cam_inch_hole_threads_0313.py::test_workbench_draft_taps_inch",
+  "category": "post",
+  "title": {"zh": "CAM 工作台起草：刀具库有 1/4-20 UNC 丝锥时孔特征的英制螺纹直接出攻丝", "en": "CAM workbench draft: an inch hole-feature thread gets a tapping op when the library has a 1/4-20 UNC tap"},
+  "source": "ADR-0313"
+ },
+ {
+  "id": "CAM-506",
+  "test": "tests/test_cam_inch_hole_threads_0313.py::test_inch_pitch_tap_all_mill_posts",
+  "category": "post",
+  "title": {"zh": "3/8-24 UNF 攻丝过各家铣床后处理：每分进给 F ÷ S 与螺距差不到 0.05/S，写螺距的写 4 位", "en": "3/8-24 UNF tapping through every mill post: per-minute F / S within 0.05/S of the pitch; posts that write the pitch use 4 decimals"},
+  "source": "ADR-0313"
  }
  ]
 }
