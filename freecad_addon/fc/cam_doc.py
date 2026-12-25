@@ -363,7 +363,7 @@ ISO_COARSE_PITCH = {1: 0.25, 1.1: 0.25, 1.2: 0.25, 1.4: 0.3, 1.6: 0.35, 1.8: 0.3
                     4: 0.7, 4.5: 0.75, 5: 0.8, 6: 1.0, 7: 1.0, 8: 1.25, 9: 1.25, 10: 1.5, 11: 1.5, 12: 1.75, 14: 2.0, 16: 2.0,
                     18: 2.5, 20: 2.5, 22: 2.5, 24: 3.0, 27: 3.0, 30: 3.5, 33: 3.5, 36: 4.0, 39: 4.0, 42: 4.5, 45: 4.5, 48: 5.0,
                     52: 5.0, 56: 5.5, 60: 5.5, 64: 6.0, 68: 6.0}
-# ASME B1.1-2019 统一螺纹每英寸牙数（FreeCAD 孔特征 UNC / UNF / UNEF 列出的规格，ADR-0313）：规格 → TPI
+# ASME B1.1-2019 统一螺纹每英寸牙数（FreeCAD 孔特征 UNC / UNF / UNEF 列出的规格，ADR-0314）：规格 → TPI
 UN_TPI = {
     "UNC": {"#1": 64, "#2": 56, "#3": 48, "#4": 40, "#5": 40, "#6": 32, "#8": 32, "#10": 24, "#12": 24, "1/4": 20, "5/16": 18,
             "3/8": 16, "7/16": 14, "1/2": 13, "9/16": 12, "5/8": 11, "3/4": 10, "7/8": 9, "1": 8, "1 1/8": 7, "1 1/4": 7,
@@ -380,7 +380,7 @@ INCH = 25.4
 
 
 def un_major_d(size: str) -> float:
-    """统一螺纹规格 → 基本大径（mm）：号数 #N = 0.060 + 0.013·N in（ASME B1.1）；分数如 "1 1/8" 按英寸算（ADR-0313）"""
+    """统一螺纹规格 → 基本大径（mm）：号数 #N = 0.060 + 0.013·N in（ASME B1.1）；分数如 "1 1/8" 按英寸算（ADR-0314）"""
     if size.startswith("#"):
         return (0.060 + 0.013 * int(size[1:])) * INCH
     whole, _, frac = size.rpartition(" ") if " " in size else ("", "", size)
@@ -388,14 +388,14 @@ def un_major_d(size: str) -> float:
     return (int(whole or 0) + (int(n) / int(m) if m else int(n))) * INCH
 
 
-PITCH_TOL = 1e-3       # 丝锥、螺纹铣刀按直径和螺距配刀的容差（mm）：英制 25.4/TPI 是长小数，刀具库可能只存三位（ADR-0313）
+PITCH_TOL = 1e-3       # 丝锥、螺纹铣刀按直径和螺距配刀的容差（mm）：英制 25.4/TPI 是长小数，刀具库可能只存三位（ADR-0314）
 MARK_TOL = 1e-3        # 孔特征螺纹标记与几何孔对位：轴线距离、主孔直径的容差（mm，ADR-0312）
 
 
 def hole_thread_marks(model, matrix=None) -> list[dict]:
     """零件模型（PartDesign 实体）里带螺纹的孔特征 → 螺纹标记（ADR-0312）：
     [{"p": 轴上一点, "dir": 轴向单位向量, "d_hole": 孔径, "feature": 孔特征名, "type", "size",
-      "d": 公称直径, "pitch" | 没有（表里没有的规格）, "name"（英制：如 "1/4-20 UNC"，ADR-0313）, "hand": "R" | "L", "depth": 螺纹深 | None}]（模型坐标；给 matrix 时按它变换到平面坐标）。
+      "d": 公称直径, "pitch" | 没有（表里没有的规格）, "name"（英制：如 "1/4-20 UNC"，ADR-0314）, "hand": "R" | "L", "depth": 螺纹深 | None}]（模型坐标；给 matrix 时按它变换到平面坐标）。
     不是 PartDesign 实体、没有带螺纹的孔特征 → []。"""
     import re
 
@@ -423,7 +423,7 @@ def hole_thread_marks(model, matrix=None) -> list[dict]:
             if not m:
                 continue
             mk["d"], mk["pitch"] = float(m[1]), float(m[2])
-        elif size in UN_TPI.get(tt, {}):           # 英制统一螺纹（ADR-0313）
+        elif size in UN_TPI.get(tt, {}):           # 英制统一螺纹（ADR-0314）
             tpi = UN_TPI[tt][size]
             mk["d"], mk["pitch"], mk["name"] = un_major_d(size), INCH / tpi, f"{size}-{tpi:g} {tt}"
         sh = h.AddSubShape.copy()
@@ -459,7 +459,7 @@ def _mark_of(gr, d, marks):
 
 
 def _model_thread(h, mk) -> None:
-    """对上螺纹标记的孔：写 thread（公制、ASME B1.1 表里的英制，ADR-0313）或 thread_note（表里没有的规格）"""
+    """对上螺纹标记的孔：写 thread（公制、ASME B1.1 表里的英制，ADR-0314）或 thread_note（表里没有的规格）"""
     if "pitch" in mk:
         h["thread"] = {"d": mk["d"], "pitch": mk["pitch"], "src": "model", "feature": mk["feature"], "hand": mk["hand"],
                        "depth": mk["depth"], **({"name": mk["name"]} if mk.get("name") else {})}
