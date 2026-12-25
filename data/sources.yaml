@@ -551,3 +551,22 @@ sources:
         title: Makrolon® 2405 产品数据页
         version: 网页，2026-12-13 读取
         url: https://solutions.covestro.com/en/products/makrolon/makrolon-2405_00945088-00009643
+  - id: niar-ncamp
+    vendor: Wichita State University NIAR / NCAMP（Hexcel 8552 预浸料鉴定数据）
+    url: https://wichita.edu/industry_and_defense/NIAR/Research/hexcel8552.php
+    terms_url: https://wichita.edu/industry_and_defense/NIAR/Documents/NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-24 查（ADR-0313）：两份统计分析报告第 1 节都写明面向公众一般发行；IM7 报告封面另有 Distribution Statement A（可公开发行、不限范围）。
+      报告不对使用数据承担责任，并要求材料按对应的 NMS 128 规范采购才适用。本库只收数值并注明报告号、表号与统计依据，不复制文档与图表。以上不构成法律意见。
+    documents:
+      - id: src-ncamp-8552-im7-sar
+        title: Hexcel 8552 IM7 Unidirectional Prepreg 190 gsm & 35%RC Qualification Statistical Analysis Report
+        version: NCP-RP-2009-028 Rev B，2019-04-16
+        url: https://wichita.edu/industry_and_defense/NIAR/Documents/NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf
+      - id: src-ncamp-8552-as4-sar
+        title: Hexcel 8552 AS4 Unidirectional Prepreg Qualification Statistical Analysis Report
+        version: NCP-RP-2010-008 Rev D，2011-10-26
+        url: https://wichita.edu/industry_and_defense/NIAR/Research/hexcel-8552/AS4-Unitape-3.pdf
