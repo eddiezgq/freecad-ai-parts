@@ -107,3 +107,4 @@
 | 0315 | [0315-cam-solid-stock-view.md](0315-cam-solid-stock-view.md) | 问渠CAM 回放的在制毛坯画成三维实体：三向 dexel 射线交点重建封闭表面（Surface Nets），3+2 侧孔、倒扣任何角度可见；格点超 200 万隔格取（对标清单 F1） |
 | 0316 | [0316-cam-solid-deviation-view.md](0316-cam-solid-deviation-view.md) | 问渠CAM 色差画在三维实体上：每个三角形取最近毛坯表面点的偏差，上色范围内按到零件三角网格的精确距离（长边对半分 + k-d 树局部搜索，与逐对算一致）；侧孔、倒扣的过切 / 残留可见（对标清单 F2） |
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
+| 0319 | [0319-tool-management-module.md](0319-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
