@@ -106,6 +106,7 @@ def test_two_redrafts_then_given_up(data):
 def test_from_old_to_new_count_is_clear_enough(data):
     v = sample()
     assert RX.check("压板由 {{old_clamps}} 块变成 {{clamps}} 块。", v, RX.facts(v, data[1]["nist_ftc_09"]))[0] == "ok"
+    assert RX.check("由于零件变大，要用 {{old_clamps}} 块压板。", v, RX.facts(v, data[1]["nist_ftc_09"]))[0] == "bad"
 
 
 def test_many_failed_tries_are_grouped():

@@ -184,7 +184,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
             go("照模板放在按零件开孔的底板上", own, None)
     # 压板先只用旧方案里有的规格（换型不用换压板），不行放开到整个系列，再不行按需求定做（ADR-0260 S16）
     had = frozenset(F.strap_body(k).rsplit(".", 1)[-1] for k in rec["scheme"].get("bom") or {} if ".css-" in k)
-    for kind, prefix in ((had, ""), (True, "放开压板规格，" if had else ""), (False, "定做压板，")) if AU.SERIES is True else ((AU.SERIES, ""),):
+    for kind, prefix in ((had, ""), (True, "放开压板规格，"), (False, "定做压板，")) if AU.SERIES is True else ((AU.SERIES, ""),):
         if kind == frozenset():
             continue
         with AU.straps(kind):

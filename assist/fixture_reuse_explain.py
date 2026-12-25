@@ -140,7 +140,7 @@ def _misused(s: str) -> str | None:
             return "{{required}} 是要求的倍数，要说明是“要求”"
         if "s_star" in keys and re.search(r"要求|至少", part) and "required" not in keys:
             return "{{s_star}} 是算出来的倍数，不是要求"
-        if "old_clamps" in keys and not re.search(r"旧|原来|从|由.*变", part):
+        if "old_clamps" in keys and not re.search(r"旧|原来|从|由\s*\{\{\s*old_clamps\s*\}\}\s*块[^，。]{0,4}变", part):
             return "{{old_clamps}} 是旧方案的块数，要说明是旧的"
         if re.search(r"\{\{(old_)?clamps\}\}\s*(?!\s*块)\S", part) or re.search(r"\{\{(same|resized|new|dropped)\}\}\s*(?!\s*件)\S", part):
             return "块数、件数的占位符后面要跟“块”“件”"
