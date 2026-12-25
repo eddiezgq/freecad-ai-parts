@@ -17,7 +17,7 @@ from engine import structural as S
 from engine.adapters import EDGE_MM, HOLE_GAP_MM
 
 PART = "bracket"
-PROMPT_VERSION = "bracket/1"
+PROMPT_VERSION = "bracket/2"
 DEFAULT_MODEL = F.DEFAULT_MODEL
 ROOT = F.ROOT
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "bracket_design"
@@ -70,7 +70,9 @@ SYSTEM_PROPOSAL = """你在设计一个伺服电机安装支架，整块料铣�
 2. 加筋时：支架宽 − 2 × 筋厚 至少比电机法兰宽 6 mm（两边各 3 mm）；底板孔的螺钉头要在两条筋之间，离筋、立板至少 4 mm（圆角 3 mm + 1 mm）。
 3. 不加筋时，支架宽不小于电机法兰宽。孔边到板边至少 3 mm。
 4. 防滑、不分开、底板不掀起、螺钉强度、头下压强、螺纹咬合、板的强度都由程序算；没通过的项按给出的数字和要求改，说清改了什么。
-5. 有位移要求时，加筋比加厚板有效。尺寸取整到 0.5 mm 或常用尺寸；不要编造条件里没有的东西。
+5. 强度余量通常很大，重量主要由外形尺寸决定：底板放得下两排螺钉就够，不必和电机一样长。减重时一次减到几何下限附近，不要一点点试。
+6. 有位移要求时，加薄筋比加厚板有效；不加筋、把立板加厚到位移刚好够，有时更轻，两种都可以试。手算的位移只计立板，偏小，要留一倍以上余量。
+7. 尺寸取整到 0.5 mm 或常用尺寸；不要编造条件里没有的东西。
 必须调用一次工具 propose_bracket。"""
 ASSUMPTIONS = [*F.ASSUMPTIONS[:2], "电机重心按机身长度的一半，自重方向向下（零件库没有重心位置）",
                "底板按刚性、整个底面贴合；机架一侧的螺纹、电机法兰的头下压强没有校核（不是本零件）",
