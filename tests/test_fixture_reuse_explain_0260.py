@@ -121,3 +121,22 @@ def test_recorded_explanations_all_pass_the_check(data):
 
     got = [RX.explain(v, RecordedClient(RX.RECORDINGS_DIR)) for v in data[0].values()]
     assert [r["id"] for r in got if not r["accepted"]] == []
+
+
+def test_a_malformed_answer_is_asked_once_more():
+    class Client:
+        def __init__(self, *errs):
+            self.errs, self.asked = list(errs), 0
+
+        def complete(self, req):
+            self.asked += 1
+            if self.errs:
+                raise RuntimeError(self.errs.pop(0))
+            return {"ok": True}
+    c = Client("模型没有按要求调用一次工具；可重试")
+    assert RX._ask(c, {}) == {"ok": True} and c.asked == 2
+    for errs, asked in ((("密钥不对",), 1), (("；可重试", "；可重试"), 2)):
+        c = Client(*errs)
+        with pytest.raises(RuntimeError):
+            RX._ask(c, {})
+        assert c.asked == asked

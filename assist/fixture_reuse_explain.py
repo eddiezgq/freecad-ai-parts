@@ -203,11 +203,21 @@ def audit(tool_input: Mapping, v: Mapping, old: Mapping) -> dict:
     return {"sections": out, "bad": bad}
 
 
+def _ask(client, req: Mapping) -> dict:
+    """模型偶尔不按格式回答（错误信息里写着可重试）：再问一次，还不行就报错"""
+    try:
+        return client.complete(req)
+    except RuntimeError as e:
+        if "可重试" not in str(e):
+            raise
+        return client.complete(req)
+
+
 def explain(v: Mapping, client, *, model: str = FX.DEFAULT_MODEL) -> dict:
     old = next(r for r in map(FX._read, sorted(SCHEMES.glob("*.json"))) if r["id"] == v["from"])
     rounds, history = [], []
     for _ in range(3):                             # 核得比案例说明严，许改两次
-        r = client.complete(request(v, old, history, model=model))
+        r = _ask(client, request(v, old, history, model=model))
         a = audit(r.get("tool_input") or {}, v, old)
         rounds.append({"provider": r.get("provider"), "model": r.get("model"), **a})
         if not a["bad"]:
