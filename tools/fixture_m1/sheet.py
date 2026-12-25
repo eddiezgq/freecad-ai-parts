@@ -208,8 +208,8 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
     if p := pics.get("assembly"):
         o.append("<h2>装配图</h2>" + _img(p, f"{title}的夹具装配图") + ("" if rec["verdict"] == "passed" else '<p class="mut">这是最接近成功的一套，没有过关，不能用。</p>'))
     if text:
-        o.append("<h2>为什么这样装夹</h2>" + "".join(f"<h3>{e(s['title'])}</h3><p>{e(''.join(x['text'] for x in s['sentences']))}</p>" for s in text)
-                 + '<p class="mut">AI 写的，数和结论由程序代入并逐句核对。</p>')
+        o.append(f"<h2>{'为什么这样装夹' if rec['verdict'] == 'passed' else '大白话说一遍'}</h2>" + "".join(f"<h3>{e(s['title'])}</h3><p>{e(''.join(x['text'] for x in s['sentences']))}</p>" for s in text)
+                 + f'<p class="mut">AI 写的，{'数和结论由程序代入并逐句核对' if rec['verdict'] == 'passed' else '只许讲程序查出的原因，程序核过'}。</p>')
     if rec["verdict"] == "passed":
         o.append("<h2>备料</h2>")
         groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
@@ -274,13 +274,13 @@ def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None 
             I._write(d / "case.json", case)
             RC.NAME.setdefault(rid, title or rid)
             pics["assembly"] = _views(RC.render(rid, Path(step).parent, out, auto, case))
-            if provider and rec["verdict"] == "passed" and text is None:
-                from assist import fixture_explain as FE
-                from assist.llm import GatewayClient
-                c = GatewayClient(provider)
-                text = FE.explain_case(case, c, model=c.model)["sections"]
             if rec["verdict"] == "passed":
                 pics["holes"] = RC.hole_drawing(rid, out, case)
+    if provider and text is None and (case or rec["verdict"] != "passed"):
+        from assist import fixture_intake_explain as IE
+        from assist.llm import GatewayClient
+        c = GatewayClient(provider)
+        text = IE.explain(rec, case, c, model=c.model)["sections"]
     p = out / f"{rid}.html"
     out.mkdir(parents=True, exist_ok=True)
     p.write_text(build(rec, case, auto, pics, text, title), encoding="utf-8")

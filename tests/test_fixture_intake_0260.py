@@ -289,3 +289,25 @@ def test_failed_sheet_says_why_and_what_to_add():
     page = SH.build(rec, None, None, {})
     assert "库里缺件" in page and "更长的双头螺柱" in page and "备料" not in page and "到时间停下" in page and "示意通过" not in page
     assert "主切削力用的是送件人给的" in page and "不是这个零件真实的切削力" not in page
+
+
+# ---------------------------------------------------------------- 做不成时的 AI 说明
+def _failed(verdict="failed"):
+    return {"id": "x", "part": {"name": "x"}, "verdict": verdict, "gaps": [{"kind": "no_locating", "text": "只有外圆", "need": "外圆加端面的模板"}, {"kind": "time_limit", "text": "停下"}]}
+
+
+@pytest.mark.parametrize("t, verdict, word", [
+    ({"why": "因为{{g1}}，也{{g2}}。", "next": "先补模板。", "pick": 1}, "failed", None),
+    ({"why": "因为{{g1}}。", "next": "先补模板。", "pick": 1}, "failed", "没说到"),
+    ({"why": "因为{{g1}}、{{g2}}，差 3 倍。", "next": "先补模板。", "pick": 1}, "failed", "自己写了数"),
+    ({"why": "因为{{g1}}、{{g2}}，要两块压板。", "next": "先补模板。", "pick": 1}, "failed", "自己写了数"),
+    ({"why": "因为{{g1}}、{{g2}}。", "next": "建议修改零件。", "pick": 1}, "failed", "改零件"),
+    ({"why": "因为{{g1}}、{{g2}}，做不成。", "next": "先补模板。", "pick": 1}, "timeout", "没搜完"),
+    ({"why": "因为{{g1}}、{{g2}}。", "next": "先补模板。", "pick": 2}, "failed", "pick"),
+    ({"why": "因为{{g1}}、{{g2}}、{{g7}}。", "next": "先补模板。", "pick": 1}, "failed", "不在原因里")])
+def test_reason_is_checked(t, verdict, word):
+    from assist import fixture_intake_explain as IE
+    a = IE.audit(t, _failed(verdict))
+    assert (not a["bad"]) if word is None else any(word in b for b in a["bad"]), a["bad"]
+    if word is None:
+        assert a["pick"] == "外圆加端面的模板" and "定不了位" in a["sections"][0]["sentences"][0]["text"]
