@@ -794,9 +794,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p(f"分析步 {L.txt('result', b + '/id')}，静力（大变形）：只加到全部载荷的 {L.num('result', b + '/nonlinear/load_fraction_reached')}（比值），"
               f"没有给应力；可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "collapse":
-            got = [f"{nm} {L.num('result', f'{b}/{k}', '倍')}" for k, nm in (("collapse_factor", "带缺陷的压溃载荷"), ("collapse_above", "加到头仍没有失稳，大于"),
-                   ("governing_factor", "判断用")) if s.get(k) is not None]
-            p(f"分析步 {L.txt('result', b + '/id')}的压溃分析，倍数是对工作载荷说的：" + ("，".join(got) or "没有得出结论") + f"；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+            got = [f"{nm} {L.num('result', f'{b}/{k}', '倍')}" for k, nm in (("collapse_factor", "带缺陷的压溃载荷"), ("collapse_above", "加完全部载荷仍未失稳的倍数")) if s.get(k) is not None]
+            p(f"带初始缺陷的压溃（分析步 {L.txt('result', b + '/id')}；倍数是对工作载荷说的）：{'，'.join(got) or '没有得出结论'}；"
+              f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "static":
             comb = f"（按组合 {L.txt('result', b + '/combination')}）" if s.get("combination") else ""
             p(f"分析步 {L.txt('result', b + '/id')}，静力{comb}：最大 von Mises 应力 {L.num('result', b + '/vm_max_mpa', 'MPa')}"
@@ -1104,7 +1104,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         h(f"分析步 {L.txt('result', b + '/id')}：带初始缺陷的压溃", 2)
         rows = [["线性屈曲系数（第一阶）", L.num("result", b + "/linear_load_factors/0")], ["初始缺陷幅值", L.num("result", b + "/imperfection_mm", "mm")],
                 ["幅值依据", L.txt("result", b + "/imperfection_basis")]]
-        for k, nm in (("imperfection_over_thickness", "缺陷与壁厚之比"), ("collapse_factor", "压溃载荷 ÷ 工作载荷"), ("collapse_above", "加到头仍没有失稳，大于"),
+        for k, nm in (("imperfection_over_thickness", "缺陷与壁厚之比"), ("collapse_factor", "压溃载荷 ÷ 工作载荷"), ("collapse_above", "加完全部载荷仍未失稳的倍数"),
                       ("governing_factor", "判断用的倍数"), ("required_factor", "所需系数")):
             if s.get(k) is not None:
                 rows.append([nm, L.num("result", f"{b}/{k}")])
