@@ -490,15 +490,16 @@ def _kits(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bo
     return out
 
 
-def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool, small: bool, fixed: dict | None = None) -> dict:
-    """fixed：照给定的压紧点数、力下限、辅助支承、侧推只拼一次（换小一档底板时用，ADR-0260 S11）。more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点。small：用小件档示意载荷"""
+def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool, small: bool, fixed: dict | None = None,
+         datums=None, mode: str | None = None) -> dict:
+    """fixed：照给定的压紧点数、力下限、辅助支承、侧推只拼一次（换小一档底板时用，ADR-0260 S11；改旧方案时用，S15，带 stronger 的差得不多时再加长后端）。more：力不够时自动加压紧点（ADR-0260 S5 第七步）；语料重跑（main）开，单件调用默认关、照原来 2 点。small：用小件档示意载荷"""
     t = [time.perf_counter()]
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     rec = T.recognize(g)
     t.append(time.perf_counter())
     cc = C.code(g, rec)
     t.append(time.perf_counter())
-    b = AP.build(g, rec, cc)
+    b = AP.build(g, rec, cc, datums=datums, prefer_mode=mode)
     t.append(time.perf_counter())
     name = Path(gpath).stem.replace("_geometry", "")
     out = {"part": name, "geometry": gpath, "step_sha256": g["step_sha256"], "code": {k: v for k, v in cc.items() if k != "skeleton"},
@@ -534,7 +535,11 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
             r.run_kw = kw
             return r
         if fixed is not None:
-            return go(**fixed), []
+            kw = {k: v for k, v in fixed.items() if k != "stronger"}
+            res, k = go(**kw), None
+            if fixed.get("stronger") and not _f3_pass(res) and (k := _f3_required(res)) and (_s_star(res) or 0.0) * STRONG_HOPE >= k:
+                res = stronger_straps(res, lambda f: go(**{**kw, "strap_force_n": f}))      # 差得不多：加长后端（ADR-0260 S15）
+            return res, []
         res = go()
         rounds = [(rj.clamp_count, _s_star(res), "")]
         if not more:
@@ -566,6 +571,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         dt = time.perf_counter() - t0
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
+        out["runs"][key]["run_kw"] = {k: v for k, v in getattr(res, "run_kw", {}).items() if k != "near"}     # 最后用的是哪一档（ADR-0260 S15 方案记录用）
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)

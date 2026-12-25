@@ -121,11 +121,28 @@ def _top_load(feats: Mapping[str, Mapping], plane: Mapping, geom: Mapping) -> Ma
     return max(top or opp, key=lambda f: (round(f["offset_mm"], 6), f["area_mm2"]))
 
 
-def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None) -> dict:
-    """返回 {ok, mode, setup?, feats?, why[]}。precise_faces：零件要求里标了精度（如 H7）的面——一面两销先选这样的孔"""
+def _prefer(cands: list, feats: Mapping[str, Mapping], mode: str, datums, why: list[str]) -> list:
+    """相似零件的旧方案用的基准（ADR-0260 S15）排到最前：各基准面都落在候选的平面组、孔上才算同一组；两孔的先后照旧方案。没有就照原来的次序"""
+    want = [i for _, i in datums]
+    has = lambda fid, i: i in feats[fid]["faces"]
+    for c in cands:
+        if mode == "plane+2holes" and len(want) == 3 and has(c["plane"], want[0]):
+            for hs in (list(c["holes"]), list(c["holes"])[::-1]):
+                if has(hs[0], want[1]) and has(hs[1], want[2]):
+                    why.append(f"基准照相似零件的旧方案：{c['plane']}、{'、'.join(hs)}（ADR-0260 S15）")
+                    return [{**c, "holes": hs}, *cands]
+        if mode == "3-2-1" and len(want) == 3 and all(has(p, i) for p, i in zip(c["planes"], want, strict=True)):
+            why.append(f"基准照相似零件的旧方案：{'、'.join(c['planes'])}（ADR-0260 S15）")
+            return [c, *cands]
+    why.append("旧方案的基准在这个零件上不成一组候选，照自动选的（ADR-0260 S15）")
+    return cands
+
+
+def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | None = None, datums=None, prefer_mode: str | None = None) -> dict:
+    """返回 {ok, mode, setup?, feats?, why[]}。datums：相似零件旧方案的基准 [(L1, 面序号), …]，有这样一组候选就先用它；prefer_mode：旧方案的定位方式，新零件能用就用它（ADR-0260 S15）。precise_faces：零件要求里标了精度（如 H7）的面——一面两销先选这样的孔"""
     feats = {f["id"]: f for f in rec["features"]}
     why: list[str] = []
-    pref = code.get("preferred")
+    pref = prefer_mode if prefer_mode in code.get("modes", []) else code.get("preferred")
     order = [m for m in code.get("modes", []) if m in ASSEMBLABLE]
     mode = pref if pref in ASSEMBLABLE else (order[0] if order else None)
     if pref not in ASSEMBLABLE:
@@ -146,7 +163,7 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
             if hit:
                 why.append(f"两孔按零件要求里标了精度的孔选（{'、'.join(hit[0]['holes'])}），不按孔距")
                 cands = hit + [c for c in cands if c not in hit]
-        c = cands[0]
+        c = (_prefer(cands, feats, mode, datums, why) if datums else cands)[0]
         p = feats[c["plane"]]
         out_feats["datum"] = _feat(geom, "datum", "plane", p["faces"], f"主基准（平面组 {c['plane']}）")
         for k, h in enumerate(c["holes"]):
@@ -179,7 +196,7 @@ def build(geom: Mapping, rec: Mapping, code: Mapping, precise_faces: set[int] | 
         good = [c for c in cands if all(_axis_aligned(feats[p]["normal"]) and _outermost(geom, feats[p]) for p in c["planes"])]
         if not good:
             why.append("3-2-1 候选里没有三个面都对齐坐标轴、都在零件最外侧的，按面积最大的那组试")
-        c = (good or cands)[0]
+        c = (_prefer(good or cands, feats, mode, datums, why) if datums else good or cands)[0]
         loc = []
         for k, (pid, dof) in enumerate(zip(c["planes"], (3, 2, 1))):
             fs = feats[pid]["faces"]

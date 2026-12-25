@@ -8,7 +8,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "示意通过（另有判不了的项）",
-  "seconds": 370.403,
+  "seconds": 188.889,
   "stuck": "F8 条件：压紧 F276@(1, 1) 的压板 fixture_element.fap-generated.cs-80x30x30-6db4f5：夹紧力的工况没写成能核的格式（只有文字：M12 拧紧 40 N·m（测试用））；F3 仍按这个数算"
  },
  {
@@ -26,14 +26,14 @@
  {
   "part": "nist_ctc_01",
   "class": "板",
-  "family": "plate-PTCH-3-4",
+  "family": "plate-PTCH-3-3",
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
   "hold": "不通过",
-  "seconds": 45.823,
-  "stuck": "F3：夹不住：工况“示意粗铣 F67 位置 4 165°−−”载荷只能承受到 -1.97e-08 倍，要求不小于 3.9312 倍"
+  "seconds": 30.461,
+  "stuck": "F3：夹不住：工况“示意粗铣 F67 位置 4 300°+−”载荷只能承受到 -6.92e-09 倍，要求不小于 3.9312 倍"
  },
  {
   "part": "nist_ctc_02",
@@ -50,13 +50,13 @@
  {
   "part": "nist_ctc_03",
   "class": "薄壁",
-  "family": "sheet-PTCH-3-3",
+  "family": "sheet-PTCH-3-2",
   "preferred": "plane+2holes",
   "mode": "plane+2holes",
   "scheme": "",
   "fit": "通过",
   "hold": "示意通过（另有判不了的项）",
-  "seconds": 133.476,
+  "seconds": 76.49,
   "stuck": "F8 条件：压紧 F7@(2, 2) 的压板 fixture_element.fap-design.csh-m12-165x40x40-a95-z88.11-0ed5b15e7f：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级）"
  },
  {
@@ -92,7 +92,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "示意不通过",
-  "seconds": 3476.85,
+  "seconds": 3996.209,
   "stuck": "F3：夹不住：工况“铣 F13 位置 1 120°+−”载荷只能承受到 0.252 倍，要求不小于 3.9312 倍"
  },
  {
@@ -128,7 +128,7 @@
   "scheme": "",
   "fit": "通过",
   "hold": "示意通过（另有判不了的项）",
-  "seconds": 46.712,
+  "seconds": 29.601,
   "stuck": "F8 条件：压紧 F3@(4, 1) 的压板 fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 8.8 级内六角圆柱头螺钉，螺纹和内六角圆柱头螺钉头下上油（摩擦 B 级），不加垫圈；"
  },
  {
@@ -152,7 +152,7 @@
   "scheme": "disc-H",
   "fit": "通过（有提醒）",
   "hold": "示意通过",
-  "seconds": 12.806,
+  "seconds": 15.347,
   "stuck": ""
  },
  {
@@ -212,7 +212,7 @@
   "scheme": "shaft-V",
   "fit": "通过（有提醒）",
   "hold": "示意通过",
-  "seconds": 6.29,
+  "seconds": 6.22,
   "stuck": ""
  },
  {
@@ -224,7 +224,7 @@
   "scheme": "",
   "fit": "通过（有提醒）",
   "hold": "不通过",
-  "seconds": 523.602,
+  "seconds": 478.739,
   "stuck": ""
  },
  {

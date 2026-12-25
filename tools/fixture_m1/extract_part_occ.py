@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from OCP.Bnd import Bnd_Box, Bnd_OBB
-from OCP.BRep import BRep_Tool
+from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
@@ -45,7 +45,7 @@ from OCP.STEPControl import STEPControl_Reader
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED, TopAbs_WIRE
 from OCP.TopExp import TopExp
 from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS
+from OCP.TopoDS import TopoDS, TopoDS_Compound
 from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
 
 from engine import meshgeom
@@ -252,11 +252,20 @@ def adjacency(shape, faces_: list) -> list[dict]:
     return out
 
 
+def faces_only(shape):
+    """只留面：NIST 件的 STEP 里带实体以外的线（标注），量外包时要去掉（ADR-0260 S15）"""
+    c, b = TopoDS_Compound(), BRep_Builder()
+    b.MakeCompound(c)
+    for f in _items(shape, TopAbs_FACE):
+        b.Add(c, f)
+    return c
+
+
 def obb(shape) -> dict:
     """有向外包（ADR-0256 T2）：OpenCascade 的最优有向外包（BRepBndLib::AddOBB，按三角网格），三条边从长到短，
     轴向是单位向量（符号不定，只表示方向）"""
     o = Bnd_OBB()
-    BRepBndLib.AddOBB_s(shape, o, True, True, False)
+    BRepBndLib.AddOBB_s(faces_only(shape), o, True, True, False)
     axes = [(2 * o.XHSize(), o.XDirection()), (2 * o.YHSize(), o.YDirection()), (2 * o.ZHSize(), o.ZDirection())]
     axes.sort(key=lambda a: -a[0])
     c = o.Center()
@@ -280,7 +289,7 @@ def extract(step: str, note: str = "") -> dict:
     BRepGProp.VolumeProperties_s(shape, g)
     V, T = mesh_whole(shape, faces_, DEFLECTION_MM)
     bb = Bnd_Box()  # 同 FreeCAD 的 BoundBox：剖分以后按三角网格取，间隙 0
-    BRepBndLib.Add_s(shape, bb, True)
+    BRepBndLib.Add_s(faces_only(shape), bb, True)
     bb.SetGap(0.0)
     lo, hi = bb.CornerMin(), bb.CornerMax()
     pad = meshgeom.CHORD_FACTOR * DEFLECTION_MM

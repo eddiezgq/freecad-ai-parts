@@ -813,9 +813,10 @@ def run(geom: R.Geometry, setup: Mapping, feats: Mapping, job: R.Job, plates, st
         elif ok and (job.clamp_count is None or job.clamp_margin_mm is None):
             st.findings.append(Finding(UNKNOWN, "压紧点数或压紧点离边余量没给，拼不了压紧"))
         elif ok:
-            for f, k in zip(ok, R._split(job.clamp_count, [R._poly_area(f) for f in ok]), strict=True):
+            counts, near = R.near_split(job, ok, T)
+            for f, k in zip(ok, counts, strict=True):
                 if k:
-                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm,
+                    zones.append(A.ClampZone(f"压紧 {f.id}", tuple((q[0], q[1]) for q in f.outline), f.origin[2], k, job.clamp_margin_mm, near=near.get(f.id, ()),
                                              holes=tuple(tuple((q[0], q[1]) for q in h) for h in f.holes)))
             st.findings.append(Finding(PASS, f"压紧：压板从上往下压在 {'、'.join(f.id for f in ok)}（主基准的对面），共 {job.clamp_count} 点"))
     part = A.Part(geom.name, boxes, geom.cover_mm)

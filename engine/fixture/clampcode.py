@@ -74,7 +74,7 @@ def shape_class(geom: Mapping, rec: Mapping, tab: Mapping | None = None) -> tupl
             if m["lm"] >= _p(tab, "fork_lm") and m["fill"] >= _p(tab, "fork_fill") and _two_ends(geom, rounds, ax, _p(tab, "fork_end_frac")):
                 return c["id"], why + [f"细长（{m['lm']:.2f} 倍）、实心，两头各有轴线平行的孔或外圆 → {c['name']}"]
         elif r == "plate":
-            if m["sm"] <= _p(tab, "plate_sm"):
+            if m["sm"] <= _p(tab, "plate_sm") or (m["sm"] <= _p(tab, "plate_sm_solid") and m["ts"] > _p(tab, "box_ts")):      # 实心厚板放宽（ADR-0260 S15）
                 return c["id"], why + [f"最短边是中边的 {m['sm']:.2f} → {c['name']}"]
         elif r == "sheet":
             if m["ts"] <= _p(tab, "sheet_ts"):

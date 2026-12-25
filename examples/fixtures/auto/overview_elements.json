@@ -169,6 +169,14 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-8ffbf8d7",
+  "library": "公开库真实件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_03"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-a683870b",
   "library": "公开库真实件",
   "parts": 1,
@@ -182,14 +190,6 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "nist_ctc_01"
- },
- {
-  "element": "一面两销定位板（要做，自研）",
-  "id": "MADE-PIN-PLATE-f39e6c9e",
-  "library": "公开库真实件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "nist_ctc_03"
  },
  {
   "element": "一面两销定位板（要做，自研）",
@@ -441,14 +441,6 @@
  },
  {
   "element": "一面两销定位板（要做，自研）",
-  "id": "MADE-PIN-PLATE-0aec5527",
-  "library": "真实底板 + 测试元件",
-  "parts": 1,
-  "pieces": 1,
-  "used_by": "nist_ctc_03"
- },
- {
-  "element": "一面两销定位板（要做，自研）",
   "id": "MADE-PIN-PLATE-117b3755",
   "library": "真实底板 + 测试元件",
   "parts": 1,
@@ -486,6 +478,14 @@
   "parts": 1,
   "pieces": 1,
   "used_by": "wq_takeuplever"
+ },
+ {
+  "element": "一面两销定位板（要做，自研）",
+  "id": "MADE-PIN-PLATE-68e57a0c",
+  "library": "真实底板 + 测试元件",
+  "parts": 1,
+  "pieces": 1,
+  "used_by": "nist_ctc_03"
  },
  {
   "element": "一面两销定位板（要做，自研）",

@@ -141,17 +141,17 @@
    "used_pieces": 4
   },
   {
-   "family": "圆柱定位销",
-   "kind": "locating_pin_round",
-   "catalog_models": 17,
-   "designed_in_corpus": 2,
-   "used_pieces": 2
-  },
-  {
    "family": "V 形块",
    "kind": "v_block",
    "catalog_models": 0,
    "designed_in_corpus": 1,
+   "used_pieces": 2
+  },
+  {
+   "family": "圆柱定位销",
+   "kind": "locating_pin_round",
+   "catalog_models": 17,
+   "designed_in_corpus": 2,
    "used_pieces": 2
   },
   {

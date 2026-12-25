@@ -11,7 +11,7 @@
    "part": "nist_ctc_01",
    "class": "plate",
    "preferred": "plane+2holes",
-   "code": "plate-PTCH-3-4",
+   "code": "plate-PTCH-3-3",
    "eyeball_class": "plate",
    "labels": 198,
    "nearest": [
@@ -61,7 +61,7 @@
    "part": "nist_ctc_03",
    "class": "sheet",
    "preferred": "plane+2holes",
-   "code": "sheet-PTCH-3-3",
+   "code": "sheet-PTCH-3-2",
    "eyeball_class": "sheet",
    "labels": 212,
    "nearest": [

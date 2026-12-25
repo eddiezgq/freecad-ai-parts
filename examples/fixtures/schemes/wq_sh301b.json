@@ -1,0 +1,125 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "wq_sh301b",
+ "source": {
+  "part": "wq_sh301b",
+  "geometry": "examples/fixtures/parts/wq_sh301b_geometry.json",
+  "step_sha256": "02b64ca5cd67c441a3ddc7ef38c2fde865a10d214e5082d40f93d2eca57b4d2d",
+  "result": "examples/fixtures/auto/wq_sh301b_auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 30,
+  "edges": 47,
+  "bbox_mm": [
+   47.9034,
+   47.9517,
+   240.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cone": 2,
+   "r0:s:cylinder": 9,
+   "r0:s:other": 5,
+   "r0:s:plane": 13,
+   "r1:0d7e5cdffe86": 3,
+   "r1:14b1b113fd53": 1,
+   "r1:19bd6012e5e5": 5,
+   "r1:316a232bb6ce": 5,
+   "r1:37cd9377f678": 1,
+   "r1:4355ec7d5d12": 1,
+   "r1:5eff3bf1ed96": 1,
+   "r1:65a5d44f40cc": 1,
+   "r1:6da674dfd6f5": 2,
+   "r1:8342f964f87e": 1,
+   "r1:c84d520640f4": 1,
+   "r1:c859620815b6": 2,
+   "r1:dbe74e3e89b3": 1,
+   "r1:df9cd277a4dc": 2,
+   "r1:e570188dc624": 1,
+   "r1:fc7dc0ef22fd": 1,
+   "r2:04c95f24b558": 2,
+   "r2:0e4201d41d59": 1,
+   "r2:14418f2c6f7e": 1,
+   "r2:159649f22e73": 1,
+   "r2:1855936bb0d2": 1,
+   "r2:22f63c0ea4ef": 2,
+   "r2:487323d592b0": 1,
+   "r2:573f26b6d56a": 1,
+   "r2:6b0df3c84afd": 2,
+   "r2:6d469f4a3c9c": 1,
+   "r2:73b234c15660": 1,
+   "r2:8a147cf021e6": 2,
+   "r2:96cde65fedec": 1,
+   "r2:9dab0835a588": 2,
+   "r2:9f88f0c05870": 1,
+   "r2:a08e9de44aa2": 2,
+   "r2:c8d3a2abae8e": 1,
+   "r2:e6bbb7f629ff": 2,
+   "r2:ebc0c51df00f": 1,
+   "r2:ec53842b3b02": 1,
+   "r2:f7de91d66831": 1,
+   "r2:fed7bdd78e0c": 1,
+   "r3:0c1df3adaa5c": 1,
+   "r3:105e26e2d391": 1,
+   "r3:1165acec7acf": 2,
+   "r3:162eaf2def82": 1,
+   "r3:1f2a7ed33d6e": 1,
+   "r3:2cebdf2d67f6": 1,
+   "r3:43d48daa90ed": 1,
+   "r3:50dbc27a1182": 1,
+   "r3:59059ae17316": 1,
+   "r3:678ca7a114bd": 1,
+   "r3:6ee892c2dbf2": 1,
+   "r3:7fc36b127b08": 1,
+   "r3:8a5f73d95a13": 1,
+   "r3:8e27d2411183": 1,
+   "r3:934a9f6a8cd6": 2,
+   "r3:9f1796fa429b": 1,
+   "r3:ae0bfbd7fc33": 1,
+   "r3:ae549c9d58a5": 1,
+   "r3:bae39c2b3e9d": 1,
+   "r3:efd0829f9134": 1,
+   "r3:f53e7fce04b9": 1,
+   "r3:fb5f3495a2be": 2,
+   "r3:fdbcc322a837": 1,
+   "r3:fdbfeea3e9e7": 2,
+   "r3:fe392c31df74": 1
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "shaft-V",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 29
+   },
+   {
+    "id": "L2",
+    "face": 26
+   },
+   {
+    "id": "L3",
+    "face": 3
+   }
+  ],
+  "clamp_faces": [
+   7
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 1.311,
+  "stuck": [
+   "底面 F29 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

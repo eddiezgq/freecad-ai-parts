@@ -1,0 +1,410 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "nist_ftc_09",
+ "source": {
+  "part": "nist_ftc_09",
+  "geometry": "examples/fixtures/parts/nist_ftc_09_geometry.json",
+  "step_sha256": "e29c09bd2d454601ff1a0d77c4c4ffaf2ed78eee71031ce49f7b7bb5a6d1d4e8",
+  "result": "examples/fixtures/auto/nist_ftc_09_auto.json"
+ },
+ "part": {
+  "shape_class": "plate",
+  "faces": 158,
+  "edges": 454,
+  "bbox_mm": [
+   190.5,
+   3.0378,
+   279.4
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cone": 4,
+   "r0:s:cylinder": 59,
+   "r0:s:plane": 62,
+   "r1:15997f94b7f7": 8,
+   "r1:22e70297d229": 1,
+   "r1:29484deed7f1": 1,
+   "r1:2c4dbc633d50": 6,
+   "r1:2d193c7d0d26": 5,
+   "r1:2e7346f31f98": 1,
+   "r1:3911e2d1956b": 1,
+   "r1:3f32421f444a": 1,
+   "r1:3f7450d108d5": 15,
+   "r1:42e2220b8d3f": 1,
+   "r1:4355ec7d5d12": 4,
+   "r1:554db22a81d4": 5,
+   "r1:5eff3bf1ed96": 25,
+   "r1:683208c88bd0": 1,
+   "r1:6ddf20ebf04f": 1,
+   "r1:6f77ed4d19ce": 6,
+   "r1:7f733ef3adcb": 2,
+   "r1:817efaf36d68": 2,
+   "r1:a204ab4978a3": 3,
+   "r1:b6950a6e9f70": 12,
+   "r1:bb2684e0c8cf": 4,
+   "r1:bd0d36f22541": 10,
+   "r1:c6e5064d51f9": 1,
+   "r1:c86b3ea54bec": 2,
+   "r1:dbe74e3e89b3": 1,
+   "r1:ed1c6e1ebf97": 2,
+   "r1:f7505714b100": 4,
+   "r2:0969241ef0cc": 1,
+   "r2:0a101a2cf9b3": 1,
+   "r2:0e048676c786": 1,
+   "r2:12f01925f873": 2,
+   "r2:16cdb1d0cedd": 1,
+   "r2:1a4f29ee72a3": 1,
+   "r2:1c29476ea8d9": 4,
+   "r2:202114f2939e": 4,
+   "r2:222f9766d933": 1,
+   "r2:225ce54ef2e4": 4,
+   "r2:270d7c6bf1c6": 25,
+   "r2:29f83555c8a0": 1,
+   "r2:2a326c0f91df": 1,
+   "r2:2ead9d3907c7": 6,
+   "r2:34c39e3fdc4c": 2,
+   "r2:3a2c478268b6": 6,
+   "r2:3bba935dd63b": 1,
+   "r2:3c69b0725602": 1,
+   "r2:40ee50e6e957": 1,
+   "r2:453c3579a67b": 1,
+   "r2:4ceda97d14a2": 1,
+   "r2:4dc6777967b6": 1,
+   "r2:53ad3368e147": 1,
+   "r2:5e9adb5d455a": 1,
+   "r2:63232f9aeb0a": 1,
+   "r2:687c4c37b25d": 1,
+   "r2:699e23874fd3": 1,
+   "r2:7532ef04dc6b": 1,
+   "r2:891853a75da4": 8,
+   "r2:925e07e326ff": 1,
+   "r2:a482b464fb01": 1,
+   "r2:a71af390b131": 4,
+   "r2:b7b053834ed5": 1,
+   "r2:bf01573a0817": 2,
+   "r2:c3530be29b2f": 1,
+   "r2:c5278aa2f4e5": 5,
+   "r2:cc6c1e67ba26": 1,
+   "r2:dc25fc09818a": 1,
+   "r2:e239888e499a": 1,
+   "r2:e4bdaab1598d": 5,
+   "r2:ee279fb36509": 1,
+   "r2:f0d592d03e09": 8,
+   "r2:f26235b2b5ed": 1,
+   "r2:f57d0a09740f": 1,
+   "r2:f5914abf7d7c": 10,
+   "r3:0240b6da0d1c": 1,
+   "r3:0720f2923bce": 1,
+   "r3:12a961a3befd": 1,
+   "r3:13c1351feda6": 4,
+   "r3:16fa60693feb": 8,
+   "r3:1ed27c207eca": 10,
+   "r3:291288e2a882": 4,
+   "r3:2c3c73b95afb": 1,
+   "r3:365359593739": 1,
+   "r3:38f54d984b1d": 1,
+   "r3:39a658772b1d": 5,
+   "r3:3a120a487186": 1,
+   "r3:42a394aac35d": 1,
+   "r3:44cadc37872a": 1,
+   "r3:48bec3f1ed72": 1,
+   "r3:531e6716bc29": 4,
+   "r3:5346947e0549": 1,
+   "r3:5dadb58ab92e": 4,
+   "r3:67cd799e2dd6": 1,
+   "r3:7047b1f5e1ef": 1,
+   "r3:74b0c608f8d6": 1,
+   "r3:8ec33e5f5ccf": 1,
+   "r3:8f978087e455": 1,
+   "r3:8fcc9f1c2c65": 1,
+   "r3:92276cf6eb3e": 8,
+   "r3:97b42ab8403e": 1,
+   "r3:999f3fbca745": 1,
+   "r3:a40b28d5d579": 1,
+   "r3:a81e9a51770e": 6,
+   "r3:a933434f6648": 6,
+   "r3:abf7cd8b0887": 1,
+   "r3:ad7b2c163f9a": 1,
+   "r3:c1f189c62e92": 1,
+   "r3:c62cf0f501b9": 1,
+   "r3:cd6f31520a24": 1,
+   "r3:d257790f0ae1": 1,
+   "r3:da8bdaf5a1b6": 1,
+   "r3:dab01fef4b50": 1,
+   "r3:df856b83cbf0": 1,
+   "r3:e0da92f5430b": 1,
+   "r3:e6cc31494c6e": 1,
+   "r3:ede44910a9fd": 1,
+   "r3:f33ceabc1e09": 1,
+   "r3:f4e1b5696928": 5,
+   "r3:f71a390930aa": 1,
+   "r3:f7e5809c404d": 1,
+   "r3:f9380aa01d66": 25,
+   "r3:ff27a085eea7": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "plate-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 0
+   },
+   {
+    "id": "L2",
+    "face": 1
+   },
+   {
+    "id": "L3",
+    "face": 26
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 0,
+    "at": [
+     0.828889,
+     0.016667
+    ],
+    "point_mm": [
+     62.6533,
+     0.0,
+     -135.0433
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 0,
+    "at": [
+     0.975556,
+     0.883333
+    ],
+    "point_mm": [
+     90.5933,
+     0.0,
+     107.1033
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 0,
+    "at": [
+     0.022222,
+     0.883333
+    ],
+    "point_mm": [
+     -91.0167,
+     0.0,
+     107.1033
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -82.55,
+     0.7625,
+     -107.95
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -82.55,
+     0.7625,
+     -107.95
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     82.55,
+     0.7625,
+     107.95
+    ],
+    "normal": [
+     -0.794358,
+     0.0,
+     0.60745
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压紧 F3@(4, 1)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.065617,
+     0.232641
+    ],
+    "point_mm": [
+     -82.75,
+     3.0378,
+     -74.7
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F3@(7, 1)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.065617,
+     0.769506
+    ],
+    "point_mm": [
+     -82.75,
+     3.0378,
+     75.3
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F3@(4, 6)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.958005,
+     0.232641
+    ],
+    "point_mm": [
+     87.25,
+     3.0378,
+     -74.7
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F3@(7, 6)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.958005,
+     0.769506
+    ],
+    "point_mm": [
+     87.25,
+     3.0378,
+     75.3
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+   "fixture_element.fap-design.csh-m12-110x40x30-a40-z13.04-07a2e626f2": 4,
+   "MADE-PIN-PLATE-a683870b": 1
+  },
+  "steps": {
+   "clamp_count": 4
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 29.601,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.96,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0302
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -1,0 +1,500 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "nist_ctc_03",
+ "source": {
+  "part": "nist_ctc_03",
+  "geometry": "examples/fixtures/parts/nist_ctc_03_geometry.json",
+  "step_sha256": "95a775b1acdbc34de11319cb83b4cf6c6fdd7de8cbfc4af2d0afe5d3565cfdf8",
+  "result": "examples/fixtures/auto/nist_ctc_03_auto.json"
+ },
+ "part": {
+  "shape_class": "sheet",
+  "faces": 139,
+  "edges": 395,
+  "bbox_mm": [
+   302.9633,
+   485.4448,
+   162.6801
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 53,
+   "r0:s:plane": 86,
+   "r1:15997f94b7f7": 6,
+   "r1:173757f314b1": 2,
+   "r1:22e70297d229": 1,
+   "r1:2c4dbc633d50": 6,
+   "r1:2e7346f31f98": 1,
+   "r1:2f4d25a857d8": 2,
+   "r1:3911e2d1956b": 1,
+   "r1:3f32421f444a": 1,
+   "r1:3f7450d108d5": 28,
+   "r1:42e2220b8d3f": 1,
+   "r1:472a2ac73c24": 2,
+   "r1:499cc344bb71": 6,
+   "r1:4a99c1da6e9e": 3,
+   "r1:554db22a81d4": 5,
+   "r1:5a083fc57e3d": 2,
+   "r1:5eff3bf1ed96": 15,
+   "r1:683208c88bd0": 1,
+   "r1:6f77ed4d19ce": 9,
+   "r1:7f733ef3adcb": 2,
+   "r1:817efaf36d68": 2,
+   "r1:883d06d2e4e4": 1,
+   "r1:8f72db633d76": 2,
+   "r1:9f017ddaaa79": 4,
+   "r1:a204ab4978a3": 5,
+   "r1:a86464d0429d": 2,
+   "r1:ac3bb54a0aeb": 2,
+   "r1:b6950a6e9f70": 9,
+   "r1:c6e5064d51f9": 1,
+   "r1:c86b3ea54bec": 2,
+   "r1:dbe74e3e89b3": 1,
+   "r1:dc8600b4ced3": 4,
+   "r1:e230bbbcdb86": 4,
+   "r1:ed1c6e1ebf97": 2,
+   "r1:f7505714b100": 4,
+   "r2:04fafbdb63eb": 2,
+   "r2:0896cfdc4435": 1,
+   "r2:100d66d954a6": 2,
+   "r2:105fd4214afa": 2,
+   "r2:11f210b52f4a": 2,
+   "r2:14ff60dd8dad": 2,
+   "r2:1a4f29ee72a3": 1,
+   "r2:1af3aaf6fb7d": 2,
+   "r2:1ca25b5a690a": 2,
+   "r2:1e97884db711": 2,
+   "r2:1f9de410c73c": 1,
+   "r2:20e31f09c9ab": 1,
+   "r2:210e2b26540f": 2,
+   "r2:21485a01e6c5": 1,
+   "r2:239a76cbdf14": 2,
+   "r2:239acd91d2a8": 1,
+   "r2:279fe8d4d74e": 2,
+   "r2:27ad64970b41": 1,
+   "r2:2902d01bbd23": 1,
+   "r2:29a5f9597b07": 1,
+   "r2:2e44cae3c36b": 2,
+   "r2:34d228d6119d": 4,
+   "r2:453c3579a67b": 1,
+   "r2:45f32ce11aa3": 2,
+   "r2:4852df6a4501": 1,
+   "r2:49a1532a3bd2": 1,
+   "r2:4a78e833fcdc": 1,
+   "r2:4ee0a96c453d": 2,
+   "r2:5185404de664": 1,
+   "r2:52187d54cd64": 1,
+   "r2:5a454075509b": 3,
+   "r2:5d9ed30b40f3": 2,
+   "r2:5e274116b096": 1,
+   "r2:63f8b72b69ac": 2,
+   "r2:648f0c7da086": 2,
+   "r2:65c5f62c54ae": 2,
+   "r2:6aa7aec391ec": 2,
+   "r2:6ae53d049653": 1,
+   "r2:719543ae75eb": 2,
+   "r2:73336c1ef369": 1,
+   "r2:75312e176a52": 2,
+   "r2:79b997166153": 2,
+   "r2:7bf431252723": 2,
+   "r2:805fa6adffc5": 1,
+   "r2:8d2870df5808": 2,
+   "r2:8da005d9f439": 1,
+   "r2:9217d51bae1c": 1,
+   "r2:93717ee04d7d": 1,
+   "r2:93af4d74d38d": 2,
+   "r2:960748843b84": 1,
+   "r2:967dc6c973c8": 1,
+   "r2:99486a42a73e": 1,
+   "r2:9d4dddb0e95c": 2,
+   "r2:9e594edc8ea2": 1,
+   "r2:9fcff6e97d67": 2,
+   "r2:a25aae80b79e": 1,
+   "r2:a4968e3b323d": 1,
+   "r2:a82ca6ebe5cf": 2,
+   "r2:a9937a9c66d3": 2,
+   "r2:acb10a1aac72": 1,
+   "r2:adf15b8012eb": 1,
+   "r2:b3f217d91a94": 1,
+   "r2:b92eaabc8ae9": 1,
+   "r2:b9cfb3380f8f": 2,
+   "r2:b9db2e6f9048": 2,
+   "r2:bfad04c04549": 4,
+   "r2:bfd8d870df85": 2,
+   "r2:c5a175541978": 1,
+   "r2:ce0348a3afec": 1,
+   "r2:d27366776911": 1,
+   "r2:d310009dfeea": 6,
+   "r2:d60a5c23ca34": 3,
+   "r2:db9c34247c1c": 2,
+   "r2:e7bccffe2365": 3,
+   "r2:ecd26c424c98": 1,
+   "r2:ed7342e19344": 1,
+   "r2:f11a4c5e317e": 2,
+   "r2:f28c83da4069": 1,
+   "r2:f4b4b4997573": 1,
+   "r2:f516454e25b0": 2,
+   "r2:fd8c1698347c": 2,
+   "r2:fe3b95701d34": 5,
+   "r3:0042ed92511f": 1,
+   "r3:02457b168bc6": 1,
+   "r3:06a3eaee950e": 1,
+   "r3:0cd1e54299fc": 2,
+   "r3:0e20fd8ad6d4": 1,
+   "r3:12307c471bdf": 2,
+   "r3:1a290756062d": 2,
+   "r3:1c0fdf7b0dcd": 1,
+   "r3:1c4758de4a6c": 2,
+   "r3:1f2b88119e03": 1,
+   "r3:21d98b8607d1": 4,
+   "r3:24a139b4455e": 2,
+   "r3:2845feb7e8c5": 2,
+   "r3:2d353c2f2367": 2,
+   "r3:30da3664884b": 1,
+   "r3:34d3497c259b": 1,
+   "r3:3578e8f9f686": 1,
+   "r3:3597a96063ac": 2,
+   "r3:3e05a6b7bf9a": 2,
+   "r3:410e27a9a204": 1,
+   "r3:413b1112fc00": 1,
+   "r3:4148a44b75ad": 1,
+   "r3:42f64d1d90ac": 2,
+   "r3:46c4fd806a28": 1,
+   "r3:49985074e6d0": 1,
+   "r3:4a4c9caaab70": 1,
+   "r3:5275ec8dbb51": 2,
+   "r3:53a20158479f": 2,
+   "r3:57418c80ed26": 1,
+   "r3:5bedf323324c": 2,
+   "r3:5e11b4dd7dde": 2,
+   "r3:65b2bbefe3a5": 1,
+   "r3:66754668286c": 2,
+   "r3:66a02c535ec0": 1,
+   "r3:673f47a48e61": 2,
+   "r3:685d7df46eb7": 1,
+   "r3:6bb1a2f78c92": 6,
+   "r3:6f5503d0a7d3": 1,
+   "r3:70d4be039171": 1,
+   "r3:77935e8602f3": 1,
+   "r3:794977e07d7f": 1,
+   "r3:82458b28e795": 1,
+   "r3:8644b6dad92e": 1,
+   "r3:8967eaa1463a": 1,
+   "r3:8afaee424e65": 1,
+   "r3:8b18f70d8fa3": 1,
+   "r3:8de87b530761": 2,
+   "r3:8ee90f71ee31": 1,
+   "r3:8ef55631aacb": 2,
+   "r3:9042d64e2652": 1,
+   "r3:9244fd6860d9": 1,
+   "r3:9782c22b4d7b": 1,
+   "r3:980c75b7937a": 1,
+   "r3:9d21144c6b65": 1,
+   "r3:9f4e74bb9109": 1,
+   "r3:9fe22f403b1d": 1,
+   "r3:a44da5f126ab": 2,
+   "r3:a453295736eb": 1,
+   "r3:a4d27ca4a726": 2,
+   "r3:aac08bc84d30": 1,
+   "r3:afba54fe9168": 2,
+   "r3:afc4786154c3": 1,
+   "r3:b27847a6ad34": 1,
+   "r3:b4dfec0c33d3": 2,
+   "r3:b6e9519e6166": 4,
+   "r3:b7cce94eb14c": 1,
+   "r3:ba9504d4e3d6": 1,
+   "r3:bd35d70c6111": 1,
+   "r3:be137b6dd055": 2,
+   "r3:be158e5bd1f2": 2,
+   "r3:bfdf091bdf6d": 1,
+   "r3:c21caad698af": 1,
+   "r3:c22d61afbd10": 2,
+   "r3:c5d6f7bc6b4f": 1,
+   "r3:cd5fee2cf96e": 1,
+   "r3:d241d92b11af": 1,
+   "r3:d5187c7fc2a6": 1,
+   "r3:d7799752bfc2": 2,
+   "r3:dce70017b946": 1,
+   "r3:dd030733c676": 1,
+   "r3:e15c4c3a046a": 1,
+   "r3:e2bbc60cd3fe": 1,
+   "r3:e68c06ced4a0": 2,
+   "r3:ecd3016053c6": 1,
+   "r3:ecf0d7da1a0a": 1,
+   "r3:edcc0c987a95": 1,
+   "r3:f183588d81cb": 1,
+   "r3:f1b2fb8c1210": 2,
+   "r3:f8b0016d620a": 2,
+   "r3:fbaa3bbd8836": 5,
+   "r3:fc4182d09636": 2,
+   "r3:fc4df014014f": 1,
+   "r3:fddcaf9d6379": 1,
+   "r3:ff66870dd70c": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "sheet-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 18
+   },
+   {
+    "id": "L2",
+    "face": 58
+   },
+   {
+    "id": "L3",
+    "face": 61
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 18,
+    "at": [
+     0.933333,
+     0.909524
+    ],
+    "point_mm": [
+     -16.0867,
+     481.4231,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 28,
+    "at": [
+     0.983333,
+     0.352533
+    ],
+    "point_mm": [
+     -4.0217,
+     15.3281,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 28,
+    "at": [
+     0.016667,
+     0.352533
+    ],
+    "point_mm": [
+     -237.2783,
+     15.3281,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -19.05,
+     19.05,
+     0.639
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -19.05,
+     19.05,
+     0.639
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     -222.25,
+     466.3948,
+     0.639
+    ],
+    "normal": [
+     0.910473,
+     0.413569,
+     0.0
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压紧 F7@(2, 2)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 7,
+    "at": [
+     0.908574,
+     0.018769
+    ],
+    "point_mm": [
+     -22.0611,
+     65.0,
+     78.1075
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-165x40x40-a95-z98.11-cc9a6fd952",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F7@(2, 6)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 7,
+    "at": [
+     0.07973,
+     0.018769
+    ],
+    "point_mm": [
+     -222.0611,
+     65.0,
+     78.1075
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-165x40x40-a95-z98.11-cc9a6fd952",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F7@(13, 2)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 7,
+    "at": [
+     0.908574,
+     0.982657
+    ],
+    "point_mm": [
+     -22.0611,
+     420.0,
+     78.1075
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-170x40x40-a100-z98.11-6b9545c8bf",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F7@(13, 6)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 7,
+    "at": [
+     0.07973,
+     0.982657
+    ],
+    "point_mm": [
+     -222.0611,
+     420.0,
+     78.1075
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.csh-m12-170x40x40-a100-z98.11-6b9545c8bf",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240080": 1,
+   "fixture_element.fap-design.csh-m12-165x40x40-a95-z98.11-cc9a6fd952": 2,
+   "fixture_element.fap-design.csh-m12-170x40x40-a100-z98.11-6b9545c8bf": 2,
+   "MADE-PIN-PLATE-8ffbf8d7": 1
+  },
+  "steps": {
+   "clamp_count": 4
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 76.49,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.9,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0396
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

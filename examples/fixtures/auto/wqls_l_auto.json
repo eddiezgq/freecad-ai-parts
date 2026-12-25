@@ -88,13 +88,13 @@
   "load_width_mm": 170.0
  },
  "seconds": {
-  "识别": 0.057,
-  "装夹码": 0.001,
-  "写装夹": 0.074,
-  "拼装校核（real）": 141.371,
-  "拼装校核（test）": 13.786,
-  "合计": 370.403,
-  "按零件开孔的底板（real）": 215.114
+  "识别": 0.035,
+  "装夹码": 0.0,
+  "写装夹": 0.042,
+  "拼装校核（real）": 70.675,
+  "拼装校核（test）": 10.241,
+  "合计": 188.889,
+  "按零件开孔的底板（real）": 107.896
  },
  "runs": {
   "test": {
@@ -834,6 +834,9 @@
     }
    ],
    "keepout": [],
+   "run_kw": {
+    "clamp_count": 6
+   },
    "clamp_rounds": [
     {
      "clamps": 2,
@@ -2030,6 +2033,10 @@
     }
    ],
    "keepout": [],
+   "run_kw": {
+    "clamp_count": 3,
+    "aux_under_clamps": true
+   },
    "drill": {
     "plate": "fixture_element.fap-design.dbp-m12-1000x600x50",
     "size_mm": [
