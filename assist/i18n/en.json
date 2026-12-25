@@ -1,4 +1,6 @@
 {
+"压溃载荷 {}": "collapse load {}",
+"加载到 {} 仍没有失稳": "still stable at {}",
 "加完全部载荷仍未失稳的倍数": "Factor reached without loss of stability",
 "带初始缺陷的压溃（分析步 {}；倍数是对工作载荷说的）：{}；可信度 {}。": "Collapse with initial imperfection (step {}; factors refer to the working load): {}; credibility {}.",
 "分析步 {}：铺层": "Step {}: layup",
@@ -167,7 +169,6 @@
 "（各向异性材料库）": " (orthotropic material library)",
 "各向异性材料库": "Orthotropic material library",
 "倍": "times",
-"带缺陷的压溃载荷": "collapse load with imperfection",
 "没有得出结论": "no conclusion was reached",
 "沿 1 方向": "Along direction 1",
 "沿 2 方向": "Along direction 2",

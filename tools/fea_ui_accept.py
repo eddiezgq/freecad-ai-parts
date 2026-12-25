@@ -47,6 +47,7 @@ ROWS_F11 = ("5.3", "5.4", "4.2", "7.11")   # 细则-F11 第三节“界面”（
 ROWS_F12 = ("1.1", "1.2", "1.3")   # 细则-F12 第三节“界面”（几何准备页：拆装配与候选连接、缝隙 / 小特征 / 窄条面、抽中面与对称切割）：只在点名时跑
 ROWS_F13 = ("7.3", "7.6", "7.7", "9.2")                 # 细则-F13：动力学补齐、应力线性化
 ROWS_F14 = ("4.4", "3.5", "4.5", "2.5")                 # 细则-F14：橡胶、近不可压缩、蠕变、按误差加密（9.4 的误差分布图在 2.5 里看）；4.4 要 ccx_from=msys2
+ROWS_F15 = ("4.6", "7.4", "7.2", "4.5.1")               # 细则-F15：铺层、压溃、壳的大变形、螺栓预紧力松弛；4.5.1 要 ccx_from=msys2
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -2469,13 +2470,175 @@ def row_2_5():
     return row("2.5", "按误差自动加密与误差分布", checks, [x for x in pngs if x])
 
 
+def _items(st: dict) -> dict:
+    return {i["name"]: i["verdict"] for i in (st.get("trust") or {}).get("items") or []}
+
+
+def _d_matrix(e1, e2, nu12, g12, angles, t):
+    """层合板理论的弯曲刚度（只有 0°、90° 层）：手算参考，不用被测程序"""
+    d = 1 - nu12 ** 2 * e2 / e1
+    q = {0: (e1 / d, e2 / d), 90: (e2 / d, e1 / d)}
+    q12, z, out = nu12 * e2 / d, -t * len(angles) / 2, [0.0, 0.0, 0.0, 0.0]
+    for a in angles:
+        k = ((z + t) ** 3 - z ** 3) / 3
+        for i, v in enumerate((*q[a], q12, g12)):
+            out[i] += v * k
+        z += t
+    return out                                        # D11、D22、D12、D66
+
+
+def row_4_6():
+    """铺层：Part 面 100 × 100，碳纤维库 8552-IM7、[0/90]s、每层 0.183 mm，四边简支、压力 0.01 MPa、S8R → 中点挠度、最外层沿纤维应力对
+    层合板理论（2 %）；每层应力、最危险的层与方式有结论"""
+    from analysis.common import ortho
+
+    m = ortho.get("8552-IM7")
+    a, t, q, ang = 100.0, 0.183, 0.01, [0, 90, 90, 0]
+    doc = new_doc("r46")
+    an = analysis(doc)
+    pl, _e = ss_plate(doc, an, a, 1.0)
+    pressure(doc, an, [(pl, "Face1")], q)
+    pngs = [setup_panel(an, {"Plate": ""}, ["static|"], mesh_size=8.0, shell_element="S8R",
+                        matl={"Plate": ("layup", f"角度=0/90；层厚 mm={t:g}；对称=是；0° 方向=1, 0, 0；碳纤维库=8552-IM7；强度取=B 基值", "")})]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    st = _steps(out)[0]
+    d11, d22, d12, d66 = _d_matrix(m["e1_mpa"], m["e2_mpa"], m["nu12"], m["g12_mpa"], ang, t)
+    w = kx = ky = 0.0
+    for i in range(1, 80, 2):
+        for j in range(1, 80, 2):
+            al, be = i * math.pi / a, j * math.pi / a
+            c = 16 * q / (math.pi ** 2 * i * j) / (d11 * al ** 4 + 2 * (d12 + 2 * d66) * al ** 2 * be ** 2 + d22 * be ** 4) * math.sin(i * math.pi / 2) * math.sin(j * math.pi / 2)
+            w, kx, ky = w + c, kx + c * al ** 2, ky + c * be ** 2
+    den = 1 - m["nu12"] ** 2 * m["e2_mpa"] / m["e1_mpa"]
+    s1 = (m["e1_mpa"] * kx + m["nu12"] * m["e2_mpa"] * ky) / den * 2 * t
+    pl_ = st.get("plies") or {}
+    rows = pl_.get("rows") or [{}]
+    obj = next((o for o in doc.Objects if "FapPlies" in o.PropertiesList), None)
+    it = _items(st)
+    checks = [check("中点挠度（层合板理论）", st.get("u_max_mm"), w, 0.02, "mm"), check("最外层沿纤维应力", rows[0].get("s1_max_mpa"), s1, 0.02, "MPa"),
+              fact("四层都有应力和储备系数", len(rows) == 4 and all(r.get("reserve") for r in rows)),
+              fact("最危险的层与方式", it.get("铺层失效") == "pass" and set(pl_.get("worst") or {}) == {"hashin", "tsai_wu", "max_stress"},
+                   json.dumps(pl_.get("worst"), ensure_ascii=False)),
+              fact("结果对象上看得到各层", obj is not None and len(obj.FapPlies.splitlines()) == 7, obj.FapPlies if obj is not None else "")]
+    return row("4.6", "铺层板受压：各层应力与首层破坏", checks, [x for x in pngs if x])
+
+
+def row_7_4():
+    """压溃：圆筒面 R 100、长 100、壁厚 2（6061-T6），下端固定平动、上端轴向受压，缺陷幅值 0.4 mm → 线性屈曲对经典解 E·t/(R√(3(1−ν²)))（2 %）；
+    缺陷越大承载越低；有载荷—位移、缺陷—承载曲线；给出 NASA SP-8007 折减"""
+    import ObjectsFem
+    import Part
+
+    m = material("6061-T6")
+    r, h, t = 100.0, 100.0, 2.0
+    doc = new_doc("r74")
+    cy = doc.addObject("Part::Feature", "Cylinder")
+    cy.Shape = next(f for f in Part.makeCylinder(r, h).Faces if "Cylinder" in f.Surface.TypeId)
+    doc.recompute()
+    an = analysis(doc)
+    g = ObjectsFem.makeElementGeometry2D(doc, t, "ShellThickness")
+    g.References = [(cy, "Face1")]
+    an.addObject(g)
+    ends = {round(e.CenterOfMass.z): f"Edge{i + 1}" for i, e in enumerate(cy.Shape.Edges) if e.isClosed()}
+    displacement(doc, an, [(cy, ends[0])], x=0, y=0, z=0)
+    displacement(doc, an, [(cy, ends[round(h)])], x=0, y=0)
+    pcr = m["elastic_modulus_mpa"] * t / (r * math.sqrt(3 * (1 - m["poisson_ratio"] ** 2))) * 2 * math.pi * r * t
+    force(doc, an, [(cy, ends[round(h)])], pcr / 10, (0, 0, -1))
+    pngs = [setup_panel(an, {"Cylinder": "6061-T6"}, ["collapse|缺陷幅值 mm=0.4；幅值依据=验收题；所需系数=3"], mesh_size=12.0, shell_element="S8R")]
+    out = run(an, timeout=5400)
+    pngs += [out["box"]["png"], _curves(an, "r74-curves")]
+    st = _steps(out)[0]
+    lf = (st.get("linear_load_factors") or [None])[0]
+    sen = [x["factor"] for x in st.get("sensitivity") or []]
+    it = _items(st)
+    checks = [check("线性屈曲（经典解）", lf, 10.0, 0.02, "倍"),
+              fact("缺陷越大承载越低", len(sen) == 3 and sen[0] > sen[1] > sen[2] and (lf or 0) > sen[0], str(sen)),
+              fact("认定为失稳，不是没收敛", st.get("kind") == "limit" and it.get("压溃") in ("pass", "fail"), json.dumps(it, ensure_ascii=False)),
+              fact("NASA SP-8007 折减", bool((st.get("nasa_sp8007") or {}).get("factor")), json.dumps(st.get("nasa_sp8007"), ensure_ascii=False)),
+              fact("两条曲线", pngs[2] is not None)]
+    return row("7.4", "轴压圆筒：带初始缺陷的压溃", checks, [x for x in pngs if x])
+
+
+def row_7_2():
+    """壳的大变形：扁圆柱壳（半径 2540、跨角 0.2 rad、宽 508、厚 12.7，E = 3300 / 1100 的 [0/90/0]）两直边铰支，中点给定位移 20 mm →
+    失稳顶点对 Sze 等 2004 表 9c（2 %），曲线上标出顶点"""
+    import ObjectsFem
+    import Part
+    from FreeCAD import Vector as V
+
+    r, w, th, ref = 2540.0, 254.0, 0.1, 0.5970 * 3000
+    doc = new_doc("r72")
+
+    def strip(a0, a1, y0):                                       # 一条弧拉伸成柱面；四片共用中点
+        p = [V(r * math.sin(a), y0, r * math.cos(a) - r) for a in (a0, (a0 + a1) / 2, a1)]
+        return Part.Arc(*p).toShape().extrude(V(0, w, 0))
+    roof = doc.addObject("Part::Feature", "Roof")
+    roof.Shape = Part.makeShell([f for a0, a1 in ((-th, 0), (0, th)) for y0 in (-w, 0) for f in strip(a0, a1, y0).Faces])
+    doc.recompute()
+    an = analysis(doc)
+    g = ObjectsFem.makeElementGeometry2D(doc, 12.7, "ShellThickness")
+    g.References = [(roof, tuple(f"Face{i + 1}" for i in range(len(roof.Shape.Faces))))]
+    an.addObject(g)
+    side = r * math.sin(th)
+    hinge = tuple(f"Edge{i + 1}" for i, e in enumerate(roof.Shape.Edges) if abs(abs(e.CenterOfMass.x) - side) < 1e-3)
+    mid = next(f"Vertex{i + 1}" for i, v in enumerate(roof.Shape.Vertexes) if v.Point.Length < 1e-6)
+    displacement(doc, an, [(roof, hinge)], x=0, y=0, z=0)
+    displacement(doc, an, [(roof, mid)], x=0, y=0, z=-20)
+    lay = ("角度=0/90/0；层厚 mm=4.2333333；0° 方向=1, 0, 0；名称=示例层；E1 MPa=3300；E2 MPa=1100；E3 MPa=1100；ν12=0.25；ν13=0.25；ν23=0.25；"
+           "G12 MPa=660；G13 MPa=660；G23 MPa=440")
+    pngs = [setup_panel(an, {"Roof": ""}, ["static|大变形=是"], mesh_size=42.0, shell_element="S8R", matl={"Roof": ("layup", lay, "Sze 等 2004")})]
+    out = run(an, timeout=3000)
+    pngs += [out["box"]["png"], _curves(an, "r72-curves")]
+    st = _steps(out)[0]
+    nl = st.get("nonlinear") or {}
+    checks = [check("失稳顶点（Sze 等 2004）", (nl.get("peak") or {}).get("force_n"), ref, 0.02, "N"), fact("走过了顶点、加完了位移", bool(nl.get("completed"))),
+              fact("载荷—位移曲线", pngs[2] is not None and len(nl.get("history") or []) >= 15, str(len(nl.get("history") or [])))]
+    return row("7.2", "扁圆柱壳顶压：给定位移走过失稳顶点", checks, [x for x in pngs if x])
+
+
+def row_4_5_1():
+    """螺栓预紧力松弛：两块 10×10×30 的方块（45-QT，Norton 蠕变）接触着被一颗 M8 压紧 4000 N，保持 1000 h → 剩余拉力对解析解（3 %）；
+    有拉力—时间曲线，松脱核查有结论"""
+    w, hh, f0, a_, n_ = 10.0, 30.0, 4000.0, 2e-10, 3.0
+    doc = new_doc("r451")
+    b = box(doc, "Base", w, w, hh)
+    c = box(doc, "Cap", w, w, hh, (0, 0, hh))
+    an = analysis(doc)
+    displacement(doc, an, [(b, plane_at(b, 2, 0))], z=0)
+    for o in (b, c):
+        displacement(doc, an, [(o, plane_at(o, 0, 0))], x=0)
+        displacement(doc, an, [(o, plane_at(o, 1, 0))], y=0)
+    contact(doc, an, (c, plane_at(c, 2, hh)), (b, plane_at(b, 2, hh)))
+    from assist.i18n import tr
+
+    law = f"蠕变律=Norton；A（MPa、h）={a_:g}；n={n_:g}；试验最大应力 MPa=200；试验最长时间 h=10000；温度 ℃=20"
+    pngs = [setup_panel(an, {"Base": "45-QT", "Cap": "45-QT"}, ["creep|保持时间 h=1000"], mesh_size=20,
+                        links=[{"kind": "bolt", "a": (c, [plane_at(c, 2, 2 * hh)]), "b": (b, [plane_at(b, 2, 0)]),
+                                "params": tr("；").join(tr(k) + "=" + v for k, v in (("规格", "M8"), ("性能等级", "10.9"), ("预紧力 N", f"{f0:g}")))}],
+                        matl={k: ("creep", law, "验收题") for k in ("Base", "Cap")})]
+    out = run(an, timeout=5400)
+    pngs += [out["box"]["png"], _curves(an, "r451-curves")]
+    st = _steps(out)[0]
+    bl, hs = (st.get("bolts") or [{}])[0], (st.get("bolt_history") or [{}])[0]
+    kb, e = bl.get("axial_stiffness_n_per_mm") or 1.0, material("45-QT")["elastic_modulus_mpa"]
+    comp = 1 / kb + 2 * hh / (e * w * w)
+    ref = (f0 ** (1 - n_) + (n_ - 1) * a_ * 2 * hh * 1000 / ((w * w) ** n_ * comp)) ** (1 / (1 - n_))
+    it = _items(st)
+    checks = [check("1000 h 后的螺栓拉力", (hs.get("force_n") or [None])[-1], ref, 0.03, "N"), check("刚拧紧时的拉力", (hs.get("force_n") or [None])[0], f0, 0.005, "N"),
+              fact("步长核查通过、松脱有结论", it.get("时间步长") == "pass" and it.get("螺栓松脱") in ("pass", "fail"), json.dumps(it, ensure_ascii=False)),
+              fact("拉力—时间曲线", pngs[2] is not None and len(hs.get("time_h") or []) > 15, str(len(hs.get("time_h") or [])))]
+    return row("4.5.1", "螺栓预紧力随蠕变松弛", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
          "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11,
          "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3,
          "7.3": row_7_3, "7.6": row_7_6, "7.7": row_7_7, "9.2": row_9_2,
-         "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5}
+         "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5,
+         "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1}
 
 
 def _close_leftovers(mw) -> None:

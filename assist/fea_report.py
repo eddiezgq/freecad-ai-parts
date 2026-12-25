@@ -794,8 +794,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p(f"分析步 {L.txt('result', b + '/id')}，静力（大变形）：只加到全部载荷的 {L.num('result', b + '/nonlinear/load_fraction_reached')}（比值），"
               f"没有给应力；可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "collapse":
-            got = [f"{nm} {L.num('result', f'{b}/{k}', '倍')}" for k, nm in (("collapse_factor", "带缺陷的压溃载荷"), ("collapse_above", "加完全部载荷仍未失稳的倍数")) if s.get(k) is not None]
-            p(f"带初始缺陷的压溃（分析步 {L.txt('result', b + '/id')}；倍数是对工作载荷说的）：{'，'.join(got) or '没有得出结论'}；"
+            what = (f"压溃载荷 {L.num('result', b + '/collapse_factor', '倍')}" if s.get("collapse_factor") is not None else
+                    f"加载到 {L.num('result', b + '/collapse_above', '倍')} 仍没有失稳" if s.get("collapse_above") is not None else "没有得出结论")
+            p(f"带初始缺陷的压溃（分析步 {L.txt('result', b + '/id')}；倍数是对工作载荷说的）：{what}；"
               f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "static":
             comb = f"（按组合 {L.txt('result', b + '/combination')}）" if s.get("combination") else ""
