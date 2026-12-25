@@ -18,15 +18,17 @@ from assist.i18n import tr as T
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "ai-design" / "ls-upper-shaft" / "requirement.txt"
-PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘")
-PARTS = {"法兰盘": "flange"}                          # 非回转零件（ADR-0330）：零件类型 → 设计结果里的 part_type
-ENTERPRISE_KIND = {"法兰盘": "plate"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
+PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘", "电机安装支架")
+PARTS = {"法兰盘": "flange", "电机安装支架": "bracket"}                          # 非回转零件（ADR-0330、0331）：零件类型 → 设计结果里的 part_type
+ENTERPRISE_KIND = {"法兰盘": "plate", "电机安装支架": "bracket"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
 EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-design" / "cobot-j2" / "requirement.txt",
-            "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt"}
-EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴", "法兰盘": "协作机器人 J2 连接法兰"}
-DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰"}
+            "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt",
+            "电机安装支架": ROOT / "examples" / "ai-design" / "motor-bracket" / "requirement.txt"}
+EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴", "法兰盘": "协作机器人 J2 连接法兰", "电机安装支架": "输送机伺服电机支架"}
+DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰", "电机安装支架": "电机支架"}
 HINT = "需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"
-HINTS = {"法兰盘": "需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）"}
+HINTS = {"法兰盘": "需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）",
+         "电机安装支架": "需求原话（电机型号、轴线高度、皮带力的大小方向和位置、扭矩、螺钉与拧紧力矩、摩擦系数、材料、安全系数、允许位移……；少了会先问，不替你定）"}
 COLORS = {"pass": "#1b7f3b", "unknown": "#a26b00", "fail": "#b3261e"}
 STATUS = {"pass": "通过", "unknown": "待确认", "fail": "不通过"}
 RESULT = {"pass": "全部通过", "pass_pending_data": "通过，只剩零件库缺数据的待确认", "stuck": "没有通过，停下交给人（4 轮用完，或 AI 判断改轴解决不了、不再改方案）",
@@ -51,6 +53,8 @@ def _module(kind: str):
         from assist import joint_design as M
     elif kind == "法兰盘":
         from assist import flange_design as M
+    elif kind == "电机安装支架":
+        from assist import bracket_design as M
     else:
         from assist import design as M
     return M
@@ -62,9 +66,9 @@ def is_part(result: dict) -> bool:
 
 
 def _part_model(result: dict):
-    from assist import flange_model
+    from assist import bracket_model, flange_model
 
-    return {"flange": flange_model}[result["part_type"]]
+    return {"flange": flange_model, "bracket": bracket_model}[result["part_type"]]
 
 
 def example_text(kind: str | None = None) -> str:
@@ -199,7 +203,7 @@ def rounds_html(result: dict) -> str:
                         f"<th>{escape(T('直径'))}</th><th>{escape(T('长度'))}</th><th>{escape(T('圆角'))}</th>"
                         f"<th>{escape(T('轴承'))}</th></tr>{cells}</table>")
         if rd.get("geometry"):
-            html.append(_geometry_html(rd["geometry"]))
+            html.append((_bracket_html if result.get("part_type") == "bracket" else _geometry_html)(rd["geometry"]))
         reason = p.get("reason")
         if reason:
             html.append(f"<p><i>{escape(T('AI 的说明：'))}</i>{escape(reason)}</p>")
@@ -223,6 +227,16 @@ def _geometry_html(g: dict) -> str:
         rows.append(("中心孔", f"Ø{g['bore_mm']:g}"))
     rows += [("A 面孔", f"{a['count']} × {a['size']}, PCD {a['pcd_mm']:g}, Ø{a['hole_d_mm']:g}, ⌴Ø{a['cb_d_mm']:g} ↧{a['cb_depth_mm']:g}"),
              ("B 面孔", f"{b['count']} × {b['size']}, PCD {b['pcd_mm']:g}, {b['offset_deg']:g}°")]
+    return ("<table border='1' cellspacing='0' cellpadding='3'>"
+            + "".join(f"<tr><td>{escape(T(k))}</td><td>{escape(v)}</td></tr>" for k, v in rows) + "</table>")
+
+
+def _bracket_html(g: dict) -> str:
+    """电机安装支架的尺寸"""
+    rows = [("底板长 × 支架宽", f"{g['length_mm']:g} × {g['width_mm']:g}"), ("底板厚", f"{g['base_thickness_mm']:g}"), ("立板厚", f"{g['plate_thickness_mm']:g}"),
+            ("筋厚", f"{g['rib_thickness_mm']:g}" if g["rib_thickness_mm"] else "—"), ("总高", f"{g['height_mm']:g}"),
+            ("底板孔", f"4 × {g['base']['size']}, x {g['hole_x1_mm']:g} / {g['hole_x2_mm']:g}, y ±{g['hole_pitch_y_mm'] / 2:g}"),
+            ("电机安装孔", f"{g['motor']['count']} × {g['motor']['size']}, PCD {g['motor']['pcd_mm']:g}, Ø{g['pilot_mm']:g}")]
     return ("<table border='1' cellspacing='0' cellpadding='3'>"
             + "".join(f"<tr><td>{escape(T(k))}</td><td>{escape(v)}</td></tr>" for k, v in rows) + "</table>")
 
@@ -251,7 +265,7 @@ def model_line(gen: dict | None) -> str:
     if gen.get("readback") != "pass":
         return T("模型回读与设计不一致，不交付：") + "；".join(gen.get("problems") or [])
     if gen.get("step") == "part.step":
-        return T(f"模型回读：{gen.get('readback_rows')} 个圆柱面和体积都与设计一致，质量 {gen.get('mass_kg')} kg")
+        return T(f"模型回读：{gen.get('readback_rows')} 处尺寸和体积都与设计一致，质量 {gen.get('mass_kg')} kg")
     return T(f"模型回读：{gen.get('readback_rows')} 段逐段一致，质量 {gen.get('mass_kg')} kg")
 
 

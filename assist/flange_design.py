@@ -6,8 +6,6 @@ AI 选外径、盘厚、凸台直径、中心孔、B 面分布圆 / 孔数 / 转
 
 from __future__ import annotations
 
-import argparse
-import json
 import math
 import sys
 from functools import cache
@@ -179,12 +177,7 @@ def check_conditions(ti: dict, statement: str, library) -> tuple[dict, list[str]
         b = c[key]
         if key == "bolts_b" and not b.get("size"):
             missing.append("B 面螺钉的规格")
-        if b.get("size") and b["size"] not in seats()["iso4762"]:
-            missing.append(f"{side}螺钉 {b['size']}：头下尺寸没有收录（现有 {'、'.join(seats()['iso4762'])}）")
-        if not b.get("property_class"):
-            missing.append(f"{side}螺钉的性能等级")
-        if not b.get("preload_n") and not (b.get("tightening_torque_nm") and (b.get("friction") or b.get("torque_coefficient"))):
-            missing.append(f"{side}螺钉的拧紧力矩和摩擦系数（或扭矩系数 K），或者直接给预紧力")
+        missing += bolt_missing(b, side)
     c.setdefault("boss_height_mm", 0.0)
     return c, rd.rejected, missing, rd.quotes
 
@@ -303,14 +296,13 @@ def group(g: dict, p: dict, f0: float, mu: float) -> dict:
 
 def _bolt_items(g: dict, cond: dict) -> list[dict]:
     from analysis.common import materials
-    from analysis.fea import bolts
 
     out = []
     S, mu, mat = cond["required_safety"], cond["interface_friction"], materials.get(cond["material"])
     total = g["thickness_mm"] + g["boss_height_mm"]
     for key, side, z in (("a", "A 面", 0.0), ("b", "B 面", total)):
         spec = cond["bolts_a" if key == "a" else "bolts_b"]
-        size, s = spec["size"], seats()["iso4762"][spec["size"]]
+        size = spec["size"]
         pre = preload(spec)
         f0, fmax = pre["preload_n"], 0.0
         for ld in cond["loads"]:
@@ -320,23 +312,48 @@ def _bolt_items(g: dict, cond: dict) -> list[dict]:
                 if r[k2] is not None:
                     out.append(L.item(f"{side}{what}（{ld['name']}）", "pass" if r[k2] >= S else "fail", round(r[k2], 2), S,
                                       f"预紧力 {f0 / 1000:.1f} kN"))
-        area = bolts.coarse_stress_area(size)
-        d = float(size[1:])
-        st = bolts.strength({"id": f"{side} {size}", "stress_area_mm2": area, "force_n": fmax, "preload_n": f0, "nominal_diameter_mm": d,
-                             "property_class": spec["property_class"], "tightening_torque_nm": pre["thread_torque_nm"]})
-        out.append(L.item(f"{side}螺钉强度（占保证应力）", st["verdict"], st.get("utilization", st.get("utilization_axial")), "≤ 1", _bolt_note(st, spec)))
+        out.append(bolt_strength_item(spec, pre, fmax, side))
         if key == "a":
-            row = seats()["surface_pressure"].get(cond["material"])
-            p = fmax / s["ap"]
-            if row is None:
-                out.append(L.item("A 面螺钉头下压强", "unknown", round(p, 1), None, f"材料 {cond['material']} 的许用压强没有收录"))
-            else:
-                out.append(L.item("A 面螺钉头下压强 MPa", "pass" if p <= row["p_mpa"] else "fail", round(p, 1), f"≤ {row['p_mpa']}",
-                                  f"许用压强按 {row['row']}，{row['edition']}"))
+            out.append(seat_item(size, cond["material"], fmax, side))
         else:
             deep = g["thickness_mm"] if g["b"]["pcd_mm"] > g["boss_diameter_mm"] else total
-            strip = 0.875 * math.pi * d * deep * mat["ultimate_strength_mpa"] / math.sqrt(3) / fmax
-            out.append(L.item("B 面螺纹咬合强度", "pass" if strip >= S else "fail", round(strip, 2), S, f"螺纹长 {deep:g} mm，按螺钉拧满全长"))
+            out.append(thread_item(size, deep, fmax, mat, S, side))
+    return out
+
+
+def bolt_strength_item(spec: dict, pre: dict, fmax: float, side: str) -> dict:
+    from analysis.fea import bolts
+
+    d = float(spec["size"][1:])
+    st = bolts.strength({"id": f"{side} {spec['size']}", "stress_area_mm2": bolts.coarse_stress_area(spec["size"]), "force_n": fmax,
+                         "preload_n": pre["preload_n"], "nominal_diameter_mm": d, "property_class": spec["property_class"],
+                         "tightening_torque_nm": pre["thread_torque_nm"]})
+    return L.item(f"{side}螺钉强度（占保证应力）", st["verdict"], st.get("utilization", st.get("utilization_axial")), "≤ 1", _bolt_note(st, spec))
+
+
+def seat_item(size: str, material: str, fmax: float, side: str) -> dict:
+    row = seats()["surface_pressure"].get(material)
+    p = fmax / seats()["iso4762"][size]["ap"]
+    if row is None:
+        return L.item(f"{side}螺钉头下压强 MPa", "unknown", round(p, 1), None, f"材料 {material} 的许用压强没有收录")
+    return L.item(f"{side}螺钉头下压强 MPa", "pass" if p <= row["p_mpa"] else "fail", round(p, 1), f"≤ {row['p_mpa']}",
+                  f"许用压强按 {row['row']}，{row['edition']}")
+
+
+def thread_item(size: str, depth: float, fmax: float, mat: dict, required: float, side: str) -> dict:
+    strip = 0.875 * math.pi * float(size[1:]) * depth * mat["ultimate_strength_mpa"] / math.sqrt(3) / fmax
+    return L.item(f"{side}螺纹咬合强度", "pass" if strip >= required else "fail", round(strip, 2), required, f"螺纹长 {depth:g} mm，按螺钉拧满全长")
+
+
+def bolt_missing(b: dict, side: str) -> list[str]:
+    """一组螺钉还缺什么（要问人的）"""
+    out = []
+    if b.get("size") and b["size"] not in seats()["iso4762"]:
+        out.append(f"{side}螺钉 {b['size']}：头下尺寸没有收录（现有 {'、'.join(seats()['iso4762'])}）")
+    if not b.get("property_class"):
+        out.append(f"{side}螺钉的性能等级")
+    if not b.get("preload_n") and not (b.get("tightening_torque_nm") and (b.get("friction") or b.get("torque_coefficient"))):
+        out.append(f"{side}螺钉的拧紧力矩和摩擦系数（或扭矩系数 K），或者直接给预紧力")
     return out
 
 
@@ -399,42 +416,10 @@ def design(statement: str, client, library, **kw) -> dict:
     return L.design(sys.modules[__name__], statement, client, library, **kw)
 
 
-def main(argv: list[str] | None = None, mod=None) -> int:
-    M = mod or sys.modules[__name__]
-    ap = argparse.ArgumentParser(description="AI 设计法兰盘、代码校核（ADR-0330）")
-    ap.add_argument("statement", type=Path, nargs="?", default=M.EXAMPLE)
-    ap.add_argument("-o", "--out", type=Path)
-    ap.add_argument("--record", action="store_true")
-    ap.add_argument("--provider", choices=("claude", "deepseek"))
-    ap.add_argument("--model-dir", type=Path)
-    a = ap.parse_args(argv)
-    from kb.library import JsonLibrary
+def main(argv: list[str] | None = None) -> int:
+    from assist import flange_model
 
-    lib = JsonLibrary(ROOT / "data" / "library")
-    rec = M.RECORDINGS_DIR
-    if a.record:
-        from assist.llm import GatewayClient
-
-        client = GatewayClient(a.provider, record_dir=rec)
-        model, fin = client.model, L.fea_recording(rec / "fea.json", M.finish)
-    else:
-        from ingest.llm_extract import RecordedClient
-
-        client, model, fin = RecordedClient(rec), M.DEFAULT_MODEL, L.fea_replaying(rec / "fea.json", M.finish)
-    res = design(a.statement.read_text(encoding="utf-8"), client, lib, model=model, finish=fin,
-                 progress=lambda t, *_: print(t, file=sys.stderr, flush=True))
-    if a.out:
-        a.out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"结论：{res['status']}；{len(res['rounds'])} 轮；采用第 {res.get('chosen_round')} 轮", file=sys.stderr)
-    for q in res["missing"] + res["rejected"]:
-        print(f"  缺 / 退回：{q}", file=sys.stderr)
-    for k, rd in enumerate(res["rounds"], 1):
-        print(f"第 {k} 轮：{rd['overall']}，{rd.get('mass_kg')} kg  {json.dumps(rd['proposal'], ensure_ascii=False)}\n{rd['feedback']}", file=sys.stderr)
-    if a.model_dir and res["status"] in ("pass", "unconfirmed"):
-        from assist import flange_model
-
-        print(flange_model.generate(res, a.model_dir, lib.get), file=sys.stderr)
-    return 0 if res["status"] == "pass" else 1
+    return L.cli(sys.modules[__name__], flange_model, "AI 设计法兰盘、代码校核（ADR-0330）", argv)
 
 
 if __name__ == "__main__":

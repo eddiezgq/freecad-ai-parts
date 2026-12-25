@@ -158,51 +158,64 @@ def judge(res: Mapping, material: str, ld: Mapping, required: float) -> dict:
     return L.item(name, "pass" if worst >= required else "fail", round(worst, 2), required, note)
 
 
-def fea(g: Mapping, cond: Mapping, work: str | Path) -> dict:
+def run_cases(g: Mapping, cond: Mapping, work: str | Path, build, study_of, extra=None) -> dict:
+    """逐个工况做有限元；extra(步骤结果, 工况) → 另加的校核项。各种零件共用"""
     import analysis
 
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
     items, runs = [], []
     try:
-        step = build_step(g, work / "fea-part.step")
+        step = build(g, work / "fea-part.step")
         for ld in cond["loads"]:
-            res = analysis.run("fea", study(g, step, cond["material"], ld))
+            res = analysis.run("fea", study_of(g, step, cond["material"], ld))
             items.append(judge(res, cond["material"], ld, cond["required_safety"]))
             s = ((res.get("data") or {}).get("steps") or [{}])[0]
-            runs.append({"load": ld["name"], "vm_max_mpa": s.get("vm_max_mpa"), "u_max_mm": s.get("u_max_mm"),
+            if extra is not None:
+                items += extra(s, ld)
+            runs.append({"load": ld["name"], "vm_max_mpa": s.get("vm_max_mpa"), "vm_max_at": s.get("vm_max_at"), "u_max_mm": s.get("u_max_mm"),
                          "trust": (s.get("trust") or {}).get("verdict"), "balance": s.get("balance")})
     except (ModelError, RuntimeError, ValueError) as ex:
         items.append(L.item("有限元强度", "unknown", note=f"建不成算例：{ex}"))
     return {"items": items, "overall": L.overall(items), "runs": runs, "mesh_mm": MESH_MM}
 
 
+def fea(g: Mapping, cond: Mapping, work: str | Path) -> dict:
+    return run_cases(g, cond, work, build_step, study)
+
+
 def chosen(result: Mapping) -> dict:
     return result["rounds"][result["chosen_round"] - 1]
 
 
-def bom(result: Mapping, rb: Mapping, get, *, drawing_no: str, name: str) -> list[dict]:
-    """法兰一行；两组螺钉各一行（长度没定：上游螺纹深度、下游板厚都不是本零件的数据）"""
-    g, c, m = chosen(result)["geometry"], result["conditions"], rb["measurement"]
+def bom_rows(result: Mapping, rb: Mapping, screws: list[tuple[Mapping, int]], *, drawing_no: str, name: str) -> list[dict]:
+    """零件一行；各组螺钉一行（长度没定：对面零件的螺纹深度、板厚都不是本零件的数据）"""
+    m = rb["measurement"]
     rows = [{"item": 1, "kind": "custom_part", "drawing_no": drawing_no, "name": name, "qty": 1, "material": m["material"], "mass_kg": m["mass_kg"],
              "mass_source": "回读模型的体积 × 材料密度"}]
-    for key, spec in (("a", c["bolts_a"]), ("b", c["bolts_b"])):
-        rows.append({"item": len(rows) + 1, "kind": "fastener", "name": f"ISO 4762 {spec['size']} {spec['property_class']}", "qty": g[key]["count"]})
+    for spec, count in screws:
+        rows.append({"item": len(rows) + 1, "kind": "fastener", "name": f"ISO 4762 {spec['size']} {spec['property_class']}", "qty": count})
     return rows
 
 
-def generate(result: Mapping, out_dir: str | Path, get, *, drawing_no: str = "AI-FLANGE-1", name: str = "连接法兰（AI 设计）") -> dict:
+def deliver(result: Mapping, out_dir: str | Path, build, readback_of, screws_of, *, drawing_no: str, name: str) -> dict:
+    """采用的方案 → out_dir 下 part.step、readback.json、bom.json；返回摘要。各种零件共用"""
     if result.get("status") not in STATES:
         raise ModelError(f"设计没有通过（{result.get('status')}），不生成模型")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     g = chosen(result)["geometry"]
-    build_step(g, out_dir / "part.step")
-    rb = readback(g, out_dir / "part.step", result["conditions"]["material"])
+    build(g, out_dir / "part.step")
+    rb = readback_of(g, out_dir / "part.step", result["conditions"]["material"])
     (out_dir / "readback.json").write_text(json.dumps(rb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     out = {"readback": rb["overall"], "problems": rb["problems"], "step": "part.step", "readback_rows": len(rb["rows"]),
            "mass_kg": rb["measurement"]["mass_kg"], "volume_mm3": rb["measurement"]["volume_mm3"], "delivered": rb["overall"] == "pass"}
     if out["delivered"]:
-        out["bom"] = bom(result, rb, get, drawing_no=drawing_no, name=name)
+        out["bom"] = bom_rows(result, rb, screws_of(g, result["conditions"]), drawing_no=drawing_no, name=name)
         (out_dir / "bom.json").write_text(json.dumps(out["bom"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return out
+
+
+def generate(result: Mapping, out_dir: str | Path, get=None, *, drawing_no: str = "AI-FLANGE-1", name: str = "连接法兰（AI 设计）") -> dict:
+    return deliver(result, out_dir, build_step, readback, lambda g, c: [(c["bolts_a"], g["a"]["count"]), (c["bolts_b"], g["b"]["count"])],
+                   drawing_no=drawing_no, name=name)
