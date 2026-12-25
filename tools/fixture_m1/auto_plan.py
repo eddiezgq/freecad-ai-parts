@@ -152,7 +152,7 @@ def illustrative(part: str, mode: str, load_faces: list[int], width: float | Non
 
 MAX_CLAMPS = 6        # 自动加压紧点的上限（ADR-0260 S5 第七步）
 HOPE = 2.0            # 估算加点能不能够着时，比按比例多放宽的倍数（点位重分有时比按比例好，机壳下件 2→6 点 s* 涨了 5 倍）
-CLAMP_BUDGET_S = 40   # 自动加点重拼的总时间上限（秒；CI 慢机器上一个零件的自动出方案不宜超过 60 s）
+CLAMP_BUDGET_S = 600  # 自动加点重拼的总时间上限（秒，墙上时间）。原来 40：机器一忙，SCARA 大臂 6 块压板那档就没试，白搜 40 分钟；语料里没有零件碰到过（ADR-0260 S18）。整件另有总时限管着
 
 
 def _other_fails(res) -> set:
