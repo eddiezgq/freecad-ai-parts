@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "dbfd666d00de4bbebab30e79673f76756256256db59efa98dcdde4534859c859",
+  "response": {
+    "id": "msg_011CiP4DU2k5ukxe3rDUnZuN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里按零件定做的侧面挡块，或者孔距更密的底板。现在卡的是标准孔距落不到侧面，补这一样才能直接给侧面supports找到固定位置。再多通用元件也没处安装，所以这一样最划算。",
+      "pick": 1,
+      "why": "{{g1}}：侧面基准面的高度本身是够得着的，库里的元件也能顶到那个高度。但底面的定位点对上底板的孔以后，侧面正好没有孔可以落脚（落脚处就是把支承固定在底板上的孔位）。支承固定不住，零件侧面就没有可靠的顶靠，加工受力时容易晃动或移位。"
+    }
+  }
+}
