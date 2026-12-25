@@ -1553,6 +1553,16 @@ class OpPanel:
             note3 = QtWidgets.QLabel(T("多头螺纹导程 = 头数 × 螺距；单齿刀每头走一遍（绕轴转 360° / 头数），多齿刀一圈升一个导程切完所有头"))
             note3.setWordWrap(True)
             f.addRow(note3)
+        self.th_form = None
+        if op.OpKind in ("thread_mill", "thread_ext") and hasattr(op, "ThreadForm"):      # 牙型与锥度（ADR-0311）
+            self.th_form = QtWidgets.QComboBox()
+            for k, lab in (("iso", "普通 60°（ISO）"), ("npt", "NPT 锥管 60°，锥度 1:16"), ("r", "55° 锥管 R / Rc，锥度 1:16"), ("g", "55° 圆柱管 G / Rp")):
+                self.th_form.addItem(T(lab), k)
+            self.th_form.setCurrentIndex(max(self.th_form.findData(str(getattr(op, "ThreadForm", "") or "iso")), 0))
+            f.addRow(T("牙型"), self.th_form)
+            note4 = QtWidgets.QLabel(T("锥螺纹的直径按螺纹顶（孔口 / 螺柱端面）处大径，只用单齿刀，刀心半径随 Z 变、写直线段；刀齿要按牙型角磨"))
+            note4.setWordWrap(True)
+            f.addRow(note4)
         self.th_peck = None
         if op.OpKind == "tap":                       # 啄式攻丝（ADR-0295）
             self.th_peck = QtWidgets.QDoubleSpinBox()
@@ -1577,6 +1587,8 @@ class OpPanel:
         out = {"ThreadHand": self.th_hand.currentData() or "right"}
         if self.th_starts is not None:
             out["ThreadStarts"] = self.th_starts.value()
+        if self.th_form is not None:
+            out["ThreadForm"] = self.th_form.currentData() or "iso"
         if self.th_peck is not None:
             out["TapPeck"] = self.th_peck.value()
             out["TapPeckRetract"] = self.th_brk.value()
