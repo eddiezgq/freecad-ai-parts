@@ -28,7 +28,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "freecad_addon/gui/mbd_brand.py", ROOT / "freecad_addon/gui/mbd_elements.py", ROOT / "freecad_addon/gui/mbd_viz.py", ROOT / "freecad_addon/gui/mbd_param_study.py",
                   # 问渠 CAD「AI 设计零件」（ADR-0100 42.4）
                   ROOT / "freecad_addon/core/ai_design.py", ROOT / "freecad_addon/gui/ai_design_panel.py",
-                  ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py",
+                  ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py", ROOT / "assist/shaft_tolerance.py",
                   ROOT / "assist/design.py",
                   # 机器人库：按尺寸生成结构件（ADR-0142 第 2 步）
                   ROOT / "freecad_addon/core/structural_form.py", ROOT / "freecad_addon/gui/structural_dialog.py",

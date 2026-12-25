@@ -106,3 +106,4 @@
 | 0314 | [0314-cam-inch-hole-threads.md](0314-cam-inch-hole-threads.md) | 问渠CAM 孔特征的英制统一螺纹（UNC / UNF / UNEF）攻丝：ASME B1.1 牙数表换螺距、规格名作标题、丝锥按大径与螺距配刀（容差 1e-3）；海德汉 Q239 写 4 位（对标清单 A10 / A8） |
 | 0315 | [0315-cam-solid-stock-view.md](0315-cam-solid-stock-view.md) | 问渠CAM 回放的在制毛坯画成三维实体：三向 dexel 射线交点重建封闭表面（Surface Nets），3+2 侧孔、倒扣任何角度可见；格点超 200 万隔格取（对标清单 F1） |
 | 0316 | [0316-cam-solid-deviation-view.md](0316-cam-solid-deviation-view.md) | 问渠CAM 色差画在三维实体上：每个三角形取最近毛坯表面点的偏差，上色范围内按到零件三角网格的精确距离（长边对半分 + k-d 树局部搜索，与逐对算一致）；侧孔、倒扣的过切 / 残留可见（对标清单 F2） |
+| 0318 | [0318-ai-shaft-drawing-tolerances.md](0318-ai-shaft-drawing-tolerances.md) | AI 设计零件的工程图标公差、形位公差、粗糙度（依据 NSK 样本），问渠 CAD 里用国标图框；没有依据的不标、列给人补 |
