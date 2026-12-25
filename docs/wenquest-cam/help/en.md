@@ -134,7 +134,7 @@ After calculation press "Replay…" in the job panel (or "Replay and program…"
 
 - On the left is the program with the current line highlighted in yellow; click a line and the tool jumps to that move. Clicking a tool path in the view also jumps to the nearest line.
 - On the right are play / pause, previous / next move, speed and the timeline. Checks with a line number (collisions, rapid moves into the stock, overtravel…) are marked red on the timeline and listed as events below; click one to jump there, and the tool stops where it collides.
-- The in-process stock changes move by move: a height field seen from above for milling, a solid of revolution for turning. Programs that failed the machine simulation and were not output can still be replayed to see where they collide.
+- The in-process stock changes move by move: a 3D solid for milling (ADR-0315: a closed surface rebuilt from the tri-dexel model, so side holes and undercuts cut by 3+2, 5-axis or horizontal milling show from any angle and curved faces are no longer stair-stepped), a solid of revolution for turning. Programs that failed the machine simulation and were not output can still be replayed to see where they collide.
 
 ![Replay: jumping to the line that hits the vise jaw](img/en-replay.png)
 

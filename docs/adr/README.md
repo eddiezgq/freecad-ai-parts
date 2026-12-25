@@ -103,3 +103,4 @@
 | 0311 | [0311-cam-taper-thread-milling.md](0311-cam-taper-thread-milling.md) | 问渠CAM 铣锥螺纹与 55° 管螺纹：牙型 iso / npt / r + 锥度，大径按螺纹顶，单齿刀刀心半径随 Z 线性变、主螺旋写直线，直齿多齿刀拒算；工作台“牙型”（对标清单 A8） |
 | 0312 | [0312-cam-hole-feature-threads.md](0312-cam-hole-feature-threads.md) | 问渠CAM 从零件模型的孔特征读螺纹：PartDesign 孔特征的 ISO 粗牙 / 细牙、旋向、螺纹深按轴线对上几何孔，不再推测、起草直接攻丝；英制认出未接（对标清单 A10） |
 | 0314 | [0314-cam-inch-hole-threads.md](0314-cam-inch-hole-threads.md) | 问渠CAM 孔特征的英制统一螺纹（UNC / UNF / UNEF）攻丝：ASME B1.1 牙数表换螺距、规格名作标题、丝锥按大径与螺距配刀（容差 1e-3）；海德汉 Q239 写 4 位（对标清单 A10 / A8） |
+| 0315 | [0315-cam-solid-stock-view.md](0315-cam-solid-stock-view.md) | 问渠CAM 回放的在制毛坯画成三维实体：三向 dexel 射线交点重建封闭表面（Surface Nets），3+2 侧孔、倒扣任何角度可见；格点超 200 万隔格取（对标清单 F1） |

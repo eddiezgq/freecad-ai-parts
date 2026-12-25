@@ -4329,6 +4329,20 @@
   "category": "post",
   "title": {"zh": "3/8-24 UNF 攻丝过各家铣床后处理：每分进给 F ÷ S 与螺距差不到 0.05/S，写螺距的写 4 位", "en": "3/8-24 UNF tapping through every mill post: per-minute F / S within 0.05/S of the pitch; posts that write the pitch use 4 decimals"},
   "source": "ADR-0314"
+ },
+ {
+  "id": "CAM-507",
+  "test": "tests/test_cam_solid_stock_0315.py::test_solid_mesh_block_with_side_hole",
+  "category": "geom",
+  "title": {"zh": "三向 dexel 重建实体：块上竖孔、侧孔，体积与解析值差 < 0.1 %，孔壁半径差 ≤ 0.02 mm", "en": "tri-dexel solid: block with vertical and side holes, volume within 0.1 % of analytic, hole wall radius within 0.02 mm"},
+  "source": "ADR-0315"
+ },
+ {
+  "id": "CAM-508",
+  "test": "tests/test_cam_solid_stock_0315.py::test_umc_three_plus_two_side_hole_replay",
+  "category": "geom",
+  "title": {"zh": "回放 3+2 侧面铣孔：实体画面画出侧孔孔壁，原来的俯视高度场画不出", "en": "replay of a 3+2 side hole: the solid view shows the hole wall; the old top-down height field does not"},
+  "source": "ADR-0315"
  }
  ]
 }
