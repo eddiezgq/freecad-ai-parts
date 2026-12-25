@@ -27,6 +27,8 @@ from analysis.common.solvers import ccx_version
 from analysis.fea import bolts as BT
 from analysis.fea import contact_diag as CD
 from analysis.fea import direct as DT
+from analysis.fea import errest
+from analysis.fea import hyper as HY
 from analysis.fea import links as LK
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
@@ -335,7 +337,55 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     return out
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30):
+ERROR_MAX_ELEMENTS = 400_000                             # 超过就不做误差估计（.dat 约 4 行 × 100 字节 / 单元）
+GAMMA_FLAT = 1e-3                                        # 形状因子小于它的四面体当作压扁了（体积接近 0，CalculiX 报 nonpositive jacobian）
+# 遇到扁平单元依次试：（尺寸倍数，三维算法 10 = HXT、1 = Delaunay）。gmsh 自带的优化修不好它，Netgen 优化会让进程崩溃（细则-F14 第三节）
+FLAT_RETRY = ((0.94, 10), (0.94 ** 2, 10), (0.94 ** 3, 10), (1.0, 1))
+
+
+def _flat_elements(gmsh) -> list[list[float]]:
+    """压扁的四面体的形心（没有就是空表）"""
+    et, etg, en = gmsh.model.mesh.getElements(3)
+    k = list(et).index(11)
+    gam = np.asarray(gmsh.model.mesh.getElementQualities(list(etg[k]), "gamma"), float)
+    bad = np.nonzero(gam < GAMMA_FLAT)[0]
+    if not len(bad):
+        return []
+    nt, xyz, _ = gmsh.model.mesh.getNodes()
+    pos = dict(zip(np.asarray(nt, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
+    conn = np.asarray(en[k], np.int64).reshape(-1, 10)
+    return [[round(float(x), 3) for x in np.mean([pos[int(n)] for n in conn[i][:4]], axis=0)] for i in bad]
+
+
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None):
+    """划网格，算之前先查有没有压扁的单元（细则-F14 决定 5）：有就换尺寸、换算法重划，都不行就拒绝，不送去求解"""
+    if "fap_remeshed" in gmsh.model.getAttributeNames():
+        gmsh.model.removeAttribute("fap_remeshed")
+    kw = {"max_elements": max_elements, "size_field": size_field}
+    out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, **kw)
+    first = _flat_elements(gmsh)
+    if not first:
+        return out
+    left = first
+    for f, algo in FLAT_RETRY:
+        gmsh.model.mesh.clear()
+        try:
+            out = _mesh_once(gmsh, size_mm * f if size_mm else None, fine_faces, size_div=size_div / f, algorithm=algo,
+                             refine=dict(refine, size_mm=refine["size_mm"] * f) if refine else None,
+                             balls=[dict(b, size_mm=b["size_mm"] * f) for b in balls or ()], **kw)
+        except TooBig:                                    # 缩小尺寸后超限：换下一种
+            continue
+        left = _flat_elements(gmsh)
+        if not left:
+            gmsh.model.setAttribute("fap_remeshed", [str(len(first)), repr(f), str(algo), *(repr(x) for x in first[0])])
+            return out
+    at = "、".join(str(tuple(p)) for p in left[:3])
+    raise ValueError(f"网格里有 {len(left)} 个压扁的单元（体积接近 0），换尺寸、换算法重划都没有去掉，位置 {at} mm："
+                     "请修改那里的几何（去掉细小面、尖角），或换一个网格尺寸")
+
+
+def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, algorithm=10,
+               size_field=None):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     if "fap_coarse_face" in gmsh.model.getAttributeNames():
@@ -351,7 +401,7 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
     # 整个进程退出（ADR-0093 F2，NAFEMS LE1 的 0.1 m 薄板就会）
     gmsh.option.setNumber("Mesh.ElementOrder", 1)
     gmsh.option.setNumber("Mesh.HighOrderOptimize", 0)
-    gmsh.option.setNumber("Mesh.Algorithm3D", 10)        # HXT，快
+    gmsh.option.setNumber("Mesh.Algorithm3D", algorithm)        # 10 = HXT，快
     gmsh.option.setNumber("Mesh.MaxNumThreads3D", int(os.environ.get("FAP_MESH_THREADS", "1")))  # 1：网格每次相同，数字可复现
     # 壁厚在加尺寸场之前、按全局尺寸划的面网格上量（细则-F5 决定 2）：加密球里成千上万个小三角形不参与，各层收敛网格用同一份
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
@@ -381,6 +431,16 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
                      ("VIn", hs), ("VOut", h)):
             f.setNumber(tb, k, v)
         fields.append(tb)
+    near = None
+    if size_field is not None:                            # 按误差定的尺寸（细则-F14 决定 4）：附近 4 个旧单元里取最小的
+        from scipy.spatial import cKDTree
+        sp, ss = np.asarray(size_field[0], float), np.asarray(size_field[1], float)
+        smin = min(smin, float(ss.min()))
+        stree = cKDTree(sp)
+
+        def near(x, y, z):
+            return float(ss[stree.query((x, y, z), k=min(4, len(ss)))[1]].min())
+        gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
     if fields:
         if len(fields) > 1:
             m = f.add("Min")
@@ -390,6 +450,15 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
             f.setAsBackgroundMesh(fields[0])
         gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
     def _build(smin_now):
+        try:
+            if near:
+                gmsh.model.mesh.setSizeCallback(lambda dim, tag, x, y, z, lc: min(lc, near(x, y, z)))
+            return _build_now(smin_now)
+        finally:
+            if near:
+                gmsh.model.mesh.removeSizeCallback()
+
+    def _build_now(smin_now):
         for a in ("fap_straight_sided", "fap_straightened", "fap_thin_wall"):     # 上一次划网格留下的记录
             if a in gmsh.model.getAttributeNames():
                 gmsh.model.removeAttribute(a)
@@ -423,6 +492,7 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
 
             def _thin_size(dim, tag, x, y, z, lc):
                 d, j = tt.query((x, y, z))
+                lc = min(lc, near(x, y, z)) if near else lc
                 return float(min(lc, ts[j])) if d <= rad else lc
             gmsh.model.mesh.clear()
             gmsh.model.mesh.setSizeCallback(_thin_size)
@@ -430,6 +500,8 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
                 gmsh.model.mesh.generate(2)
             finally:
                 gmsh.model.mesh.removeSizeCallback()
+                if near:
+                    gmsh.model.mesh.setSizeCallback(lambda dim, tag, x, y, z, lc: min(lc, near(x, y, z)))
             i = int(np.argmin([t for _, t in thin]))
             gmsh.model.setAttribute("fap_thin_wall", [repr(thin[i][1]), *(repr(float(x)) for x in thin[i][0]), repr(len(thin))])
         gmsh.model.mesh.generate(3)
@@ -497,6 +569,9 @@ def quality(gmsh):
             **({"coarse_face": {"face": int(cf[0]), "kind": cf[1], "feature_size_mm": round(float(cf[2]), 4),
                                 "min_size_mm": round(float(cf[3]), 4), "bbox_mm": [round(float(x), 3) for x in cf[4:10]]}}
                if (cf := (gmsh.model.getAttribute("fap_coarse_face") if "fap_coarse_face" in names else None)) else {}),
+            **({"remeshed": {"flat_elements": int(rm[0]), "size_factor": round(float(rm[1]), 4),
+                             "algorithm": "hxt" if int(rm[2]) == 10 else "delaunay", "at_mm": [float(x) for x in rm[3:6]]}}
+               if (rm := (gmsh.model.getAttribute("fap_remeshed") if "fap_remeshed" in names else None)) else {}),
             "straightened": len(fixed), "straightened_at": [cen(row[t]) for t in fixed[:BAD_LIST_MAX] if t in row],
             "bad_elements": [{"at_mm": cen(int(i)), "gamma": round(float(gam[i]), 4), "min_sj": round(float(sj[i]), 4)} for i in order]}
 
@@ -1131,7 +1206,8 @@ def _prep_body(gmsh, body, setup, tmp):
             gmsh.model.mesh.clear()
             load_step(gmsh, body["step_path"], tmp)                  # 扫掠试过、改过模型：重新读，退回四面体
     if hexes is None:
-        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div)
+        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div,
+                                 size_field=body.get("size_field"))
         qual = quality(gmsh)
     else:
         from analysis.fea import sweep
@@ -1496,7 +1572,7 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None):
+                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None, error_print=False, bulk_scale=1.0, creep=None):
     """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
     superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
     结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
@@ -1630,7 +1706,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         for k, B in enumerate(Bs, 1):
             m = B["mat"]
             et = materials.table_points(m, "elastic_modulus_mpa") if thermal else []
-            if et:                                                 # 细则-F11 决定 5：弹性模量随温度（CalculiX 按单元温度插值）
+            if m.get("hyper"):                                     # 超弹性（细则-F14 决定 1）
+                w.write(f"*MATERIAL, NAME=M{k}\n" + HY.card(m, bulk_scale)
+                        + ("*DENSITY\n{:.9g}\n".format(m["density_kg_m3"] * 1e-12) if m["density_kg_m3"] else ""))
+            elif et:                                               # 细则-F11 决定 5：弹性模量随温度（CalculiX 按单元温度插值）
                 w.write(f"*MATERIAL, NAME=M{k}\n*ELASTIC\n" + "".join(f"{v:.9g},{m['poisson_ratio']:.9g},{t:.9g}\n" for t, v in et)
                         + "*DENSITY\n{:.9g}\n".format(m["density_kg_m3"] * 1e-12))
             else:
@@ -1638,6 +1717,9 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                     k, m["elastic_modulus_mpa"], m["poisson_ratio"], m["density_kg_m3"] * 1e-12))   # kg/m³ → t/mm³
             if B.get("plastic"):                                   # Mises 屈服、各向同性硬化：真应力, 塑性应变（最后一点之后水平）
                 w.write("*PLASTIC\n" + "".join(f"{sg:.9g},{ep:.9g}\n" for sg, ep in B["plastic"]))
+            if creep and B.get("creep"):                           # 蠕变律（细则-F14 决定 3）：时间一律用小时
+                c = B["creep"]
+                w.write("*CREEP, LAW=NORTON\n{:.9g},{:.9g},{:.9g}\n".format(c["a"], c["n"], c.get("m") or 0.0))
             if thermal:
                 if not m.get("thermal_expansion_per_k"):
                     raise ValueError(f"实体 {B['id']} 的材料缺线膨胀系数，不能加温度载荷")
@@ -1651,27 +1733,36 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}\n")
         if dynamic:                                                # 完全法瞬态（细则-F13 决定 4）
             w.write(DT.amplitude_card(dynamic["amplitude"]) + DT.time_points_card(dynamic["times"]))
+        if creep:                                                  # 只在这些时刻写结果：每个增量都写，文件会有几个 GB
+            w.write(DT.time_points_card(creep["times_h"]))
         if thermal:
             w.write(f"*INITIAL CONDITIONS, TYPE=TEMPERATURE\nNALL,{tref:.9g}\n")
         plastic = any(B.get("plastic") for B in Bs)
+        hyper = any(B["mat"].get("hyper") for B in Bs)
         freq_step = f"*STEP{', PERTURBATION' if prestress else ''}\n*FREQUENCY, SOLVER={solver or SOLVER}\n{int(frequency)}\n"
         if buckle:
             head = f"*STEP\n*BUCKLE, SOLVER={solver or SOLVER}\n{int(buckle)}\n"
         elif prestress:                                            # 预应力模态：先大变形静力（应力刚度要 NLGEOM 才进入下一步）
             head = f"*STEP, NLGEOM, INC=300\n*STATIC, SOLVER={solver or SOLVER}\n{0.1 if contact else 0.25},1\n"
+        elif hyper:                                                # 超弹性：没有历程依赖，增量不超过 10 %；不收敛时求解器自己减半
+            head = f"*STEP, NLGEOM, INC=2000\n*STATIC, SOLVER={solver or SOLVER}\n0.05,1,1e-5,0.1\n"
         elif plastic or nlgeom:                                    # 非线性：小增量起步，增量不超过 5 %（载荷—位移历程看得清）
             head = "*STEP{}, INC=2000\n*STATIC, SOLVER={}\n0.02,1,1e-5,0.05\n".format(", NLGEOM" if nlgeom else "", solver or SOLVER)
+        elif creep:                                                # 瞬间加载：第一步的“时间”取得极短，不占蠕变时间
+            head = f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n{creep['duration_h'] * 1e-9:.9g},{creep['duration_h'] * 1e-9:.9g}\n"
         elif contact:
             head = f"*STEP, INC=300\n*STATIC, SOLVER={solver or SOLVER}\n0.1,1\n"
         else:
             head = f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n"
-        out = "*NODE FILE\n{}\n*EL FILE\n{}\n{}".format("U,RF" if reactions else "U", "S,PEEQ" if plastic else "S",
+        out = "*NODE FILE\n{}\n*EL FILE\n{}\n{}".format("U,RF" if reactions else "U", "S,PEEQ" if plastic or creep else "S,E" if hyper else "S",
                                                          "*CONTACT FILE\nCSTR\n" if contact else "")
         if buckle:
             out = "*NODE FILE\nU\n"
         for name, nodes in sup_sets:                               # 非线性：各支承每个增量的反力合力（载荷—位移历程）
             _nset(w, name, nodes)
         out += "".join(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n" for name, _n in sup_sets)
+        if error_print:                                            # 积分点应力（误差估计，细则-F14 决定 4）
+            out += "".join(f"*EL PRINT, ELSET=B{k}\nS\n" for k in range(1, len(Bs) + 1))
         if links and not buckle:
             # 连接单元的辅助节点直接打印（.dat）：锁住方向的相对运动只有 1e-9 量级，乘罚刚度才是力；从 .frd 的节点位移（6 位有效数字）
             # 按方程重算会被舍入误差淹没（细则-F4 第七节偏差 2）
@@ -1754,6 +1845,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         if thermal:                                                # 各实体自己的温度（均匀温升或插值出的节点温度）
             w.write("*TEMPERATURE\n" + "".join(f"{n},{v:.9g}\n" for n, v in sorted(node_t.items())))
         w.write(out + "*END STEP\n")
+        if creep:                                                  # 保持载荷不变，按时间算（外载、支承由上一步延续）
+            w.write("*STEP{}, INC=1000000\n*VISCO, CETOL={:.9g}, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
+                ", NLGEOM" if nlgeom else "", creep["cetol"], solver or SOLVER, creep["dt_first"], creep["duration_h"],
+                creep["dt_first"] * 1e-4, creep["dt_max"]) + out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n")
+                .replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") + "*END STEP\n")
         if prestress:
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
@@ -1995,6 +2091,37 @@ def _direct_result(ccx, tmp, setup, Bs, conns, step, n_nodes, n_el, t0):
     return res, surface, None
 
 
+def _creep_history(frd, Bs) -> dict:
+    """蠕变步（第 2 步）每个输出时刻的最大位移、最大 von Mises、最大等效蠕变应变；第一行是加载瞬间"""
+    corner = set(np.unique(np.concatenate([B["surf"][:, :3] for B in Bs])).tolist())
+    rows, cur, name, t = [], None, None, 0.0
+    with open(frd, errors="replace") as f:
+        for line in f:
+            if line.startswith("  100CL"):
+                t, name = float(line[12:24]), None
+                if not rows or abs(rows[-1]["time_h"] - t) > 1e-12 * max(t, 1.0):
+                    rows.append({"time_h": t, "u_max_mm": 0.0, "vm_max_mpa": 0.0, "creep_strain_max": 0.0})
+                cur = rows[-1]
+            elif line.startswith(" -4"):
+                name = line.split()[1]
+            elif line.startswith(" -3"):
+                name = None
+            elif name in ("DISP", "STRESS", "PE") and line.startswith(" -1"):
+                nid = int(line[3:13])
+                v = [float(line[13 + 12 * i:25 + 12 * i]) for i in range((len(line.rstrip("\n")) - 13) // 12)]
+                if name == "DISP" and nid in corner:
+                    cur["u_max_mm"] = max(cur["u_max_mm"], math.dist(v[:3], (0, 0, 0)))
+                elif name == "STRESS":
+                    cur["vm_max_mpa"] = max(cur["vm_max_mpa"], von_mises(v))
+                elif name == "PE":
+                    cur["creep_strain_max"] = max(cur["creep_strain_max"], v[0])
+    t0 = rows[0]["time_h"] if rows else 0.0
+    if len(rows) > 400:                                    # 曲线最多 400 点，头尾都留
+        keep = sorted({int(i) for i in np.linspace(0, len(rows) - 1, 400)})
+        rows = [rows[i] for i in keep]
+    return {k: [float(f"{r[k] - (t0 if k == 'time_h' else 0.0):.6g}") for r in rows] for k in ("time_h", "u_max_mm", "vm_max_mpa", "creep_strain_max")}
+
+
 def _frozen_contact(Bs, conns, cont):
     """预应力模态：静力结束时每个接触对的法向合力、最大压力、贴合的从面节点数"""
     P, out = {}, []
@@ -2212,6 +2339,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             b["contact_faces"] = [f for c in conns_in if c["type"] == "contact" for side in ("a", "b")
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
+            B["creep"] = b.get("creep")
             off = int(max(B["ntags"].max(), max(B["P"]))) + 1
             Bs.append(B)
         # 一个节点只能有一个局部坐标系：固定的优先，其次整体坐标下的强制位移（含与坐标轴平行的对称面），再按先后
@@ -2241,6 +2369,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         links, off = _links(Bs, links_in, off)
         hmin = min(B["h"] for B in Bs)
         emax = max(B["mat"]["elastic_modulus_mpa"] for B in Bs)
+        soft = [B["mat"]["elastic_modulus_mpa"] for B in Bs if B["mat"].get("hyper")]
         conns = []
         for c in conns_in:
             c = dict(c)
@@ -2248,7 +2377,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 c["tolerance_mm"] = float(c.get("tolerance_mm") or 0.1 * hmin)
             else:
                 # 罚刚度（N/mm³）：PENALTY_FACTOR·E/h，缺省 10·E/h——穿透量约为接触压力的 h/(10E)，与单元变形相比可忽略、又不至于让迭代难收敛
-                c["penalty"] = PENALTY_FACTOR * emax / hmin * float(setup.get("contact_penalty_scale") or 1.0)
+                # 有橡胶时按软的一侧取：按钢取会比橡胶硬几万倍，迭代不收敛（细则-F14 预研用 20·E/h）
+                sides = [Bs[c[x]]["mat"] for x in ("a_body", "b_body")]
+                ep = min(x["elastic_modulus_mpa"] for x in sides) * 2 if soft and any(x.get("hyper") for x in sides) else emax
+                c["penalty"] = PENALTY_FACTOR * ep / hmin * float(setup.get("contact_penalty_scale") or 1.0)
                 c["mu"] = float(c.get("mu") or 0)
                 # 粘着刚度取罚刚度的 1/10；完全法瞬态取 1/100：取 1/10 时，螺栓压紧、带摩擦的接头在瞬态里方程组会变奇异（细则-F13 PR ④ 实测）
                 c["stick_slope"] = c["penalty"] / (100 if setup.get("dynamic") else 10)
@@ -2264,6 +2396,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if buckle and (contact or bolts or plastic):
             raise ValueError("线性屈曲不能带接触、螺栓预紧或弹塑性材料（线性屈曲以线弹性、固定的连接为前提）")
         dynamic = setup.get("dynamic")
+        hyper = any(B["mat"].get("hyper") for B in Bs)
+        creep = setup.get("creep")
+        if hyper:
+            nlgeom = True
+        if (hyper or creep) and (frequency or buckle or dynamic or bolts or links_in):
+            raise ValueError("超弹性材料、蠕变这一版只用于静力，不能带屈曲、动力学、螺栓与弹簧类连接")
         nonlin = (plastic or nlgeom) and not buckle and not dynamic
         sup_sets = []
         if nonlin:
@@ -2281,16 +2419,20 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             if n_nodes * len(dynamic["times"]) > DT.MAX_NODE_OUTPUTS:
                 raise TooBig(f"{n_nodes} 个节点 × {len(dynamic['times'])} 个输出时刻，结果文件太大：请把输出间隔调大，"
                              f"最多 {int(DT.MAX_NODE_OUTPUTS / n_nodes)} 个输出时刻")
-        linear_static = not (dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
+        linear_static = not (creep or dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
             return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
         solver, solver_note = pick_solver(n_nodes, linear_static)
         if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic)
+        # 误差估计（细则-F14 决定 4）：线性静力、全是四面体、单元不太多（.dat 每单元 4 行）
+        want_err = bool(setup.get("error_estimate")) and linear_static and n_el <= ERROR_MAX_ELEMENTS \
+            and all(B.get("hexes") is None and len(B["tets"]) for B in Bs)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
-                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic)
+                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic, error_print=want_err,
+                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep)
         _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
@@ -2378,6 +2520,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             blocks, bolt_sof, aux = _superpose(frd, dat, blocks, bolt_sof, aux, links)
         disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
         peeq = {n: v[0] for n, v in (blocks.get("PE") or {}).items()}
+        strain = blocks.get("TOSTRAIN") or {}
+        creep_hist = _creep_history(frd, Bs) if creep else None
+        err_parts = None
+        if want_err:
+            gs = [errest.read_gauss_stress(dat, B["eid0"], len(B["tets"])) for B in Bs]
+            if all(g is not None for g in gs):
+                err_parts = [errest.estimate(B["tets"], B["P"], g, B["mat"]["elastic_modulus_mpa"], B["mat"]["poisson_ratio"])
+                             for B, g in zip(Bs, gs)]
     P = {}
     for B in Bs:
         P.update(B["P"])
@@ -2469,6 +2619,25 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if partial:                                                 # 外载按已加到的比例核对平衡
             forces = {n: f * frac for n, f in forces.items()}
             body_f = {n: f * frac for n, f in body_f.items()}
+    if creep_hist:
+        stats["creep_history"] = creep_hist
+    stretch = {}
+    if hyper:                                              # 主伸长比（细则-F14 决定 1）：最大、最小与位置，离约束面远的点里取
+        for k, B in enumerate(Bs):
+            sel = np.nonzero(node_body == k)[0] if B["mat"].get("hyper") else []
+            sel = [i for i in sel if int(allid[i]) in strain]
+            if not len(sel):
+                continue
+            lam = HY.stretches(np.array([strain[int(allid[i])][:6] for i in sel]))
+            use = ok[sel] if ok[sel].any() else np.ones(len(sel), bool)
+            a_, i_ = np.where(use, lam[:, 0], -1).argmax(), np.where(use, lam[:, 2], 1e9).argmin()
+            stats.setdefault("rubber", []).append({
+                "id": B["id"], "stretch_max": round(float(lam[a_, 0]), 6), "stretch_max_at": [round(float(x), 3) for x in allp[sel[a_]]],
+                "stretch_min": round(float(lam[i_, 2]), 6), "stretch_min_at": [round(float(x), 3) for x in allp[sel[i_]]],
+                "stretch_peak_all": round(float(lam[:, 0].max()), 6), "bulk_modulus_mpa": round(B["mat"]["hyper"]["bulk_used_mpa"], 6),
+                "bulk_origin": B["mat"]["hyper"]["bulk_origin"], "shear_modulus_mpa": round(B["mat"]["hyper"]["shear_modulus_mpa"], 6),
+                "element": "hex" if B.get("hexes") is not None else "tet"})
+            stretch[B["id"]] = lam[use]
     if plastic:
         pe = {n: v for n, v in peeq.items() if n in P}
         if pe:
@@ -2649,6 +2818,16 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                "face_of_triangle": face_of.astype(np.int32), "vm": np.round(VM, 4), "u": np.round(U, 7)}
     if len(Bs) > 1:
         surface["body_of_triangle"] = body_of.astype(np.int32)
+    if err_parts:
+        stats["error_estimate"] = errest.summary(err_parts)
+        dens = {int(n): v for p in err_parts for n, v in zip(p["node_ids"], p["node_density"])}
+        mean = sum(p["total2"] for p in err_parts) / sum(float(p["volume"].sum()) for p in err_parts)
+        if mean > 0:                                       # 误差分布：该处误差能密度的平方根 / 全体平均能量密度的平方根
+            surface["error"] = np.round([math.sqrt(dens.get(int(n), 0.0) / mean) for n in used_nodes], 6)
+            if setup.get("keep_dir"):                      # 界面上的误差分布云图（细则-F14 决定 4）
+                with open(os.path.join(setup["keep_dir"], "error_field.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"points_mm": surface["positions"].tolist(), "triangles": surface["triangles"].tolist(),
+                               "error": surface["error"].tolist()}, fh)
     stats["solver"] = solver
     stats["solver_version"] = ccx_version(ccx)                 # 细则-F4：结果里记下求解器版本
     if solver_note:
@@ -2658,6 +2837,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P, "stress": stress,                       # 应力张量、节点所属实体：疲劳用（细则-F11）
                             "node_body": {int(n): int(k) for n, k in zip(allid, node_body)},
+                            "stretch": stretch, "error_parts": err_parts, "body_h_mm": [float(B["h"]) for B in Bs],
                             "eval_nodes": {int(n) for n in allid[ok]}}   # 与最大应力同一个评估区（排除约束面附近）
 
 
@@ -3073,6 +3253,7 @@ def _merge_quality(qs):
            "inverted": sm("inverted"), "gamma_below_0_1": sm("gamma_below_0_1"), "tet_elements": sum(q["elements"] for q in qs
                                                                                                      if q.get("element_kind") != "hex"),
            **({"coarse_face": cfs[0]} if (cfs := [q["coarse_face"] for q in qs if q.get("coarse_face")]) else {}),
+           **({"remeshed": rms[0]} if (rms := [q["remeshed"] for q in qs if q.get("remeshed")]) else {}),
            "straightened": sm("straightened"),
            "straightened_at": [a for q in qs for a in q.get("straightened_at", [])][:BAD_LIST_MAX],
            "bad_elements": sorted((b for q in qs for b in q.get("bad_elements", [])), key=lambda b: b.get("gamma", 1.0))[:BAD_LIST_MAX]}

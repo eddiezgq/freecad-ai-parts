@@ -1,5 +1,5 @@
 {
- "about": "验证题的变异测试（ADR-0212 F9-8，tools/fea_mutation.py）：BASE 不变异；其余每个变异下各题通过（pass）、失败（fail）、跳过（skip）。某题“抓住”一个变异 = BASE 通过、该变异下失败。",
+ "about": "验证题的变异测试（ADR-0212 F9-8，tools/fea_mutation.py）：BASE 不变异；其余每个变异下各题通过（pass）、失败（fail）、跳过（skip）。某题“抓住”一个变异 = BASE 通过、该变异下失败。HYPER105、CREEP105 只改 *HYPERELASTIC、*CREEP 的参数，VM-01～79 的输入里没有这两种卡片，未重跑，状态同 BASE。",
  "ccx": "2.21",
  "mutants": {
   "E101": {
@@ -30,6 +30,26 @@
    "what": {
     "zh": "泊松比改为 0.25",
     "en": "Poisson's ratio set to 0.25"
+   }
+  },
+  "HYPER105": {
+   "kind": {
+    "zh": "求解器输入",
+    "en": "solver input"
+   },
+   "what": {
+    "zh": "超弹性刚度参数 +5 %",
+    "en": "hyperelastic stiffness constants +5 %"
+   }
+  },
+  "CREEP105": {
+   "kind": {
+    "zh": "求解器输入",
+    "en": "solver input"
+   },
+   "what": {
+    "zh": "蠕变系数 A +5 %",
+    "en": "creep coefficient A +5 %"
    }
   },
   "RHO103": {
@@ -92,7 +112,9 @@
   "LOAD102": 1201,
   "VMSHEAR": 1138,
   "DATAE105": 1185,
-  "TRUSTTOL": 1131
+  "TRUSTTOL": 1131,
+  "HYPER105": 155,
+  "CREEP105": 172
  },
  "status": {
   "BASE": {
@@ -174,7 +196,15 @@
    "VM-76": "pass",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "pass"
   },
   "E101": {
    "VM-01": "pass",
@@ -255,7 +285,15 @@
    "VM-76": "pass",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "fail"
   },
   "E105": {
    "VM-01": "pass",
@@ -336,7 +374,15 @@
    "VM-76": "fail",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "fail",
+   "VM-86": "pass",
+   "VM-87": "fail"
   },
   "NU25": {
    "VM-01": "pass",
@@ -417,7 +463,15 @@
    "VM-76": "pass",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "pass"
   },
   "RHO103": {
    "VM-01": "pass",
@@ -498,7 +552,15 @@
    "VM-76": "pass",
    "VM-77": "fail",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "pass"
   },
   "LOAD102": {
    "VM-01": "fail",
@@ -579,7 +641,15 @@
    "VM-76": "fail",
    "VM-77": "pass",
    "VM-78": "fail",
-   "VM-79": "fail"
+   "VM-79": "fail",
+   "VM-80": "pass",
+   "VM-81": "fail",
+   "VM-82": "pass",
+   "VM-83": "fail",
+   "VM-84": "fail",
+   "VM-85": "pass",
+   "VM-86": "fail",
+   "VM-87": "fail"
   },
   "VMSHEAR": {
    "VM-01": "pass",
@@ -660,7 +730,15 @@
    "VM-76": "pass",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "fail",
+   "VM-87": "pass"
   },
   "DATAE105": {
    "VM-01": "pass",
@@ -741,7 +819,15 @@
    "VM-76": "fail",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "fail",
+   "VM-86": "pass",
+   "VM-87": "pass"
   },
   "TRUSTTOL": {
    "VM-01": "pass",
@@ -822,7 +908,193 @@
    "VM-76": "pass",
    "VM-77": "pass",
    "VM-78": "pass",
-   "VM-79": "pass"
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "pass"
+  },
+  "HYPER105": {
+   "VM-01": "pass",
+   "VM-02": "pass",
+   "VM-03": "pass",
+   "VM-04": "pass",
+   "VM-05": "pass",
+   "VM-06": "pass",
+   "VM-07": "pass",
+   "VM-08": "pass",
+   "VM-09": "pass",
+   "VM-10": "pass",
+   "VM-11": "pass",
+   "VM-12": "pass",
+   "VM-13": "pass",
+   "VM-14": "pass",
+   "VM-15": "pass",
+   "VM-16": "pass",
+   "VM-17": "pass",
+   "VM-18": "pass",
+   "VM-19": "pass",
+   "VM-20": "pass",
+   "VM-21": "pass",
+   "VM-22": "pass",
+   "VM-23": "pass",
+   "VM-24": "pass",
+   "VM-25": "pass",
+   "VM-26": "pass",
+   "VM-27": "pass",
+   "VM-28": "pass",
+   "VM-29": "pass",
+   "VM-30": "pass",
+   "VM-31": "pass",
+   "VM-32": "pass",
+   "VM-33": "pass",
+   "VM-34": "pass",
+   "VM-35": "pass",
+   "VM-36": "pass",
+   "VM-37": "pass",
+   "VM-38": "pass",
+   "VM-39": "pass",
+   "VM-40": "pass",
+   "VM-41": "pass",
+   "VM-42": "pass",
+   "VM-43": "pass",
+   "VM-44": "pass",
+   "VM-45": "pass",
+   "VM-46": "pass",
+   "VM-47": "pass",
+   "VM-48": "pass",
+   "VM-49": "pass",
+   "VM-50": "pass",
+   "VM-51": "pass",
+   "VM-52": "pass",
+   "VM-53": "pass",
+   "VM-54": "pass",
+   "VM-55": "pass",
+   "VM-56": "pass",
+   "VM-57": "pass",
+   "VM-58": "pass",
+   "VM-59": "pass",
+   "VM-60": "pass",
+   "VM-61": "pass",
+   "VM-62": "pass",
+   "VM-63": "pass",
+   "VM-64": "pass",
+   "VM-65": "pass",
+   "VM-66": "pass",
+   "VM-67": "pass",
+   "VM-68": "pass",
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass",
+   "VM-80": "fail",
+   "VM-81": "fail",
+   "VM-82": "fail",
+   "VM-83": "pass",
+   "VM-84": "pass",
+   "VM-85": "pass",
+   "VM-86": "pass",
+   "VM-87": "pass"
+  },
+  "CREEP105": {
+   "VM-01": "pass",
+   "VM-02": "pass",
+   "VM-03": "pass",
+   "VM-04": "pass",
+   "VM-05": "pass",
+   "VM-06": "pass",
+   "VM-07": "pass",
+   "VM-08": "pass",
+   "VM-09": "pass",
+   "VM-10": "pass",
+   "VM-11": "pass",
+   "VM-12": "pass",
+   "VM-13": "pass",
+   "VM-14": "pass",
+   "VM-15": "pass",
+   "VM-16": "pass",
+   "VM-17": "pass",
+   "VM-18": "pass",
+   "VM-19": "pass",
+   "VM-20": "pass",
+   "VM-21": "pass",
+   "VM-22": "pass",
+   "VM-23": "pass",
+   "VM-24": "pass",
+   "VM-25": "pass",
+   "VM-26": "pass",
+   "VM-27": "pass",
+   "VM-28": "pass",
+   "VM-29": "pass",
+   "VM-30": "pass",
+   "VM-31": "pass",
+   "VM-32": "pass",
+   "VM-33": "pass",
+   "VM-34": "pass",
+   "VM-35": "pass",
+   "VM-36": "pass",
+   "VM-37": "pass",
+   "VM-38": "pass",
+   "VM-39": "pass",
+   "VM-40": "pass",
+   "VM-41": "pass",
+   "VM-42": "pass",
+   "VM-43": "pass",
+   "VM-44": "pass",
+   "VM-45": "pass",
+   "VM-46": "pass",
+   "VM-47": "pass",
+   "VM-48": "pass",
+   "VM-49": "pass",
+   "VM-50": "pass",
+   "VM-51": "pass",
+   "VM-52": "pass",
+   "VM-53": "pass",
+   "VM-54": "pass",
+   "VM-55": "pass",
+   "VM-56": "pass",
+   "VM-57": "pass",
+   "VM-58": "pass",
+   "VM-59": "pass",
+   "VM-60": "pass",
+   "VM-61": "pass",
+   "VM-62": "pass",
+   "VM-63": "pass",
+   "VM-64": "pass",
+   "VM-65": "pass",
+   "VM-66": "pass",
+   "VM-67": "pass",
+   "VM-68": "pass",
+   "VM-69": "pass",
+   "VM-70": "pass",
+   "VM-71": "pass",
+   "VM-72": "pass",
+   "VM-73": "pass",
+   "VM-74": "pass",
+   "VM-75": "pass",
+   "VM-76": "pass",
+   "VM-77": "pass",
+   "VM-78": "pass",
+   "VM-79": "pass",
+   "VM-80": "pass",
+   "VM-81": "pass",
+   "VM-82": "pass",
+   "VM-83": "pass",
+   "VM-84": "fail",
+   "VM-85": "fail",
+   "VM-86": "pass",
+   "VM-87": "pass"
   }
  },
  "catches": {
@@ -1070,6 +1342,37 @@
   ],
   "VM-79": [
    "LOAD102"
+  ],
+  "VM-80": [
+   "HYPER105"
+  ],
+  "VM-81": [
+   "HYPER105",
+   "LOAD102"
+  ],
+  "VM-82": [
+   "HYPER105"
+  ],
+  "VM-83": [
+   "LOAD102"
+  ],
+  "VM-84": [
+   "CREEP105",
+   "LOAD102"
+  ],
+  "VM-85": [
+   "E105",
+   "CREEP105",
+   "DATAE105"
+  ],
+  "VM-86": [
+   "LOAD102",
+   "VMSHEAR"
+  ],
+  "VM-87": [
+   "E101",
+   "E105",
+   "LOAD102"
   ]
  },
  "killed": {
@@ -1084,7 +1387,8 @@
    "VM-34",
    "VM-35",
    "VM-36",
-   "VM-39"
+   "VM-39",
+   "VM-87"
   ],
   "E105": [
    "VM-05",
@@ -1114,7 +1418,9 @@
    "VM-71",
    "VM-73",
    "VM-75",
-   "VM-76"
+   "VM-76",
+   "VM-85",
+   "VM-87"
   ],
   "NU25": [
    "VM-03",
@@ -1122,6 +1428,15 @@
    "VM-34",
    "VM-37",
    "VM-40"
+  ],
+  "HYPER105": [
+   "VM-80",
+   "VM-81",
+   "VM-82"
+  ],
+  "CREEP105": [
+   "VM-84",
+   "VM-85"
   ],
   "RHO103": [
    "VM-07",
@@ -1173,12 +1488,18 @@
    "VM-65",
    "VM-76",
    "VM-78",
-   "VM-79"
+   "VM-79",
+   "VM-81",
+   "VM-83",
+   "VM-84",
+   "VM-86",
+   "VM-87"
   ],
   "VMSHEAR": [
    "VM-40",
    "VM-56",
-   "VM-58"
+   "VM-58",
+   "VM-86"
   ],
   "DATAE105": [
    "VM-19",
@@ -1193,7 +1514,8 @@
    "VM-71",
    "VM-73",
    "VM-75",
-   "VM-76"
+   "VM-76",
+   "VM-85"
   ],
   "TRUSTTOL": [
    "VM-57"

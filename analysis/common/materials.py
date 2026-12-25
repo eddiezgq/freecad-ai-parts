@@ -142,7 +142,7 @@ def notes(mats) -> list[str]:
         seen.add(m["id"])
         basis = {"standard_min": "强度为标准的最小保证值", "typical": "强度为典型值（不是保证值，安全系数宜多留余量）"}.get(m.get("basis"))
         out.append(f"材料 {m['name']}：" + (basis + "；" if basis else "") + "出处：" + "；".join(m.get("sources") or []))
-        polymer = polymer or m.get("family") == "polymer"
+        polymer = polymer or (m.get("family") == "polymer" and not m.get("long_term"))      # 用了长期模量（细则-F14）就不再说没计入蠕变
     if polymer:
         out.append(POLYMER_NOTE)
     return out

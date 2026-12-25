@@ -46,6 +46,7 @@ ROWS_F11 = ("5.3", "5.4", "4.2", "7.11")   # 细则-F11 第三节“界面”（
 #                                   5.3 用接触判松脱，同样要 ccx_from=msys2
 ROWS_F12 = ("1.1", "1.2", "1.3")   # 细则-F12 第三节“界面”（几何准备页：拆装配与候选连接、缝隙 / 小特征 / 窄条面、抽中面与对称切割）：只在点名时跑
 ROWS_F13 = ("7.3", "7.6", "7.7", "9.2")                 # 细则-F13：动力学补齐、应力线性化
+ROWS_F14 = ("4.4", "3.5", "4.5", "2.5")                 # 细则-F14：橡胶、近不可压缩、蠕变、按误差加密（9.4 的误差分布图在 2.5 里看）；4.4 要 ccx_from=msys2
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -324,12 +325,15 @@ def tie(doc, an, ref_a, ref_b):
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
-                probes=None, lines=None, curves: dict | None = None):
+                probes=None, lines=None, curves: dict | None = None, matl: dict | None = None, fit: dict | None = None,
+                adaptive: tuple | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
     "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
     细则-F13：lines = [{"id", "side": (零件, 面, (x, y, z)), "category", "allowable"}]（在三维视图里点壁面上的一点）、
-    curves = {零件名: (曲线点文字, 出处)}（材料模型选“弹塑性曲线”）"""
+    curves = {零件名: (曲线点文字, 出处)}（材料模型选“弹塑性曲线”）。
+    细则-F14：matl = {零件名: (材料模型, 参数文字, 出处)}；fit = {零件名: (材料模型, {框名: 粘贴的数据}, 名称或温度, 出处, 接在后面的参数)}
+    （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -415,11 +419,44 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
             m.setCurrentIndex(m.findData("curve"))
             p.parts.item(r, 3).setText(curves[name][0])
             p.parts.item(r, 4).setText(curves[name][1])
+    fit_png = None
+    for r in range(p.parts.rowCount()):               # 细则-F14：橡胶、蠕变、长期模量
+        name = p.parts.item(r, 0).data(256)
+        if matl and name in matl:
+            m = p.parts.cellWidget(r, 2)
+            m.setCurrentIndex(m.findData(matl[name][0]))
+            p._set_spec(r, matl[name][1], None)
+            p.parts.item(r, 4).setText(matl[name][2])
+        if fit and name in fit:
+            from freecad_addon.gui import fem_fit_dialog
+
+            kind, boxes, tag, src, more = fit[name]
+            m = p.parts.cellWidget(r, 2)
+            m.setCurrentIndex(m.findData(kind))
+            p.parts.setCurrentCell(r, 0)
+            p._open_fit()
+            d = fem_fit_dialog._LAST
+            for k, text in boxes.items():
+                d.boxes[k].setPlainText(text)
+            (d.name if kind == "hyperelastic" else d.temp).setText(tag)
+            if not d.fit():
+                raise RuntimeError(f"没有拟合：{d.info.text()}")
+            pump(0.5)
+            fit_png = shot("fit-" + an.Document.Name, d)
+            d.take()
+            pump(0.3)
+            p.parts.item(r, 3).setText(p.parts.item(r, 3).text() + more)
+            p.parts.item(r, 4).setText(src)
+    if adaptive:
+        p.adaptive.setChecked(True)
+        p.adaptive_target.setText(f"{adaptive[0]:g}")
+        p.adaptive_rounds.setText(str(adaptive[1]))
     if fatigue:                                       # 细则-F11：疲劳一行
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
-    show = p.lines if lines else p.steps if any(x.split("|")[0] in ("random", "response_spectrum", "transient_direct") for x in steps) else None
+    show = p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
+        x.split("|")[0] in ("random", "response_spectrum", "transient_direct") for x in steps) else None
     if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
         from PySide import QtWidgets
 
@@ -428,7 +465,10 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
             w = w.parentWidget()
         if w is not None:
             w.ensureWidgetVisible(show, 0, 200)
-            show.resizeColumnsToContents()
+            if show is p.parts:                       # 细则-F14：参数一栏在右边
+                show.scrollToItem(show.item(0, 3))
+            elif hasattr(show, "resizeColumnsToContents"):
+                show.resizeColumnsToContents()
     pump(0.5)
     png = shot("panel-" + an.Document.Name)
     ok = p.apply()
@@ -437,7 +477,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     pump(0.3)
     if not ok:
         raise RuntimeError(f"分析设置没有应用：{info}")
-    return png
+    return [png, fit_png] if fit else png
 
 
 def run(an, timeout=1800) -> dict:
@@ -2270,12 +2310,172 @@ def row_9_2():
     return row("9.2", "应力线性化（点壁面上的一点）", checks, [x for x in pngs if x])
 
 
+def _line_contact(f_n: float, r: float, e_star: float) -> float:
+    """圆柱压平面（线接触、单位长度力 f_n）：圆心到平板的逼近量"""
+    b = math.sqrt(4 * f_n * r / (math.pi * e_star))
+    return f_n / (math.pi * e_star) * (2 * math.log(4 * r / b) - 1)
+
+
+def row_4_4():
+    """橡胶：粘贴三种受力方式的试验数据（由剪切模量 1 MPa 的 Neo-Hookean 生成）→ 拟合 → 用推荐的一行；直径 6 mm 的圆条截面被平板压 2 % →
+    压缩力对 Hertz 线接触解（3 %）；伸长比、试验数据范围有结论"""
+    import FreeCAD
+    import Part
+
+    r, lz, comp, k = 3.0, 1.0, 0.06, 100.0
+    doc = new_doc("r44")
+    cord = doc.addObject("Part::Feature", "Cord")
+    cord.Shape = Part.makeCylinder(r, lz).common(Part.makeBox(r + 1, r + 1, lz))
+    plate = box(doc, "Plate", 4, 1, lz, at=(0, r, 0))
+    doc.recompute()
+    an = analysis(doc)
+    displacement(doc, an, [(cord, plane_at(cord, 0, 0))], x=0)
+    displacement(doc, an, [(cord, plane_at(cord, 1, 0))], y=0)
+    displacement(doc, an, [(cord, plane_at(cord, 2, 0)), (cord, plane_at(cord, 2, lz))], z=0)
+    displacement(doc, an, [(plate, plane_at(plate, 1, r + 1))], x=0, y=-comp, z=0)
+    contact(doc, an, (cord, cyl(cord, r)), (plate, plane_at(plate, 1, r)))
+    data = {"uniaxial": [(x, x - x ** -2) for x in (0.6, 0.8, 0.9, 1.1, 1.3, 1.6, 2.0, 2.5)],
+            "equibiaxial": [(x, x - x ** -5) for x in (1.05, 1.1, 1.2, 1.4, 1.6)], "planar": [(x, x - x ** -3) for x in (1.1, 1.3, 1.6, 2.0)]}
+    text = {m: "\n".join(f"{a:g}\t{b:.6g}" for a, b in v) for m, v in data.items()}
+    pngs = setup_panel(an, {"Cord": "", "Plate": "45-QT"}, ["static|"], mesh_size=0.45,
+                       fit={"Cord": ("hyperelastic", text, "NR", "验收题：由已知参数生成的数据", f"；体积模量 MPa={k:g}")})
+    out = run(an)
+    st = _steps(out)[0]
+    pngs += [out["box"]["png"], show_contact(doc, "接触压力（MPa）", "r44-contact")[1]]
+    spec = next((b["hyperelastic"] for b in ((out["result"] or {}).get("setup") or {}).get("bodies") or [] if b.get("hyperelastic")), {})
+    g = 2 * (spec.get("c10_mpa") or 0) + 2 * (spec.get("c01_mpa") or 0)
+    nu = (3 * k - 2) / (6 * k + 2)
+    es = 9 * k / (3 * k + 1) / (1 - nu * nu)
+    lo, hi = 1e-4, 5.0
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _line_contact(mid, r, es) < comp else (lo, mid)
+    push = max((abs(x["force_n"][1]) for x in st.get("support_reactions") or [] if x.get("force_n")), default=None)
+    items = {i["name"]: i["verdict"] for i in (st.get("trust") or {}).get("items") or []}
+    checks = [check("拟合出的剪切模量", g, 1.0, 0.001, "MPa"), check("压缩力对 Hertz 解", 2 * push / lz if push else None, lo, 0.03, "N/mm"),
+              fact("稳定性、试验数据范围有结论", items.get("材料稳定性") == "pass" and items.get("试验数据范围") == "pass", json.dumps(items, ensure_ascii=False)),
+              fact("没有安全系数", st.get("safety_factor") is None and "橡胶" in str(st.get("safety_factor_withheld"))),
+              fact("截图齐全", FreeCAD is not None and all(pngs))]
+    return row("4.4", "超弹性：试验数据拟合、O 形圈截面压缩", checks, [x for x in pngs if x])
+
+
+def row_3_5():
+    """近不可压缩：橡胶厚壁圆筒（内 10、外 20、长 3，剪切模量 1、体积模量 1000 MPa）内压 0.3 MPa，单元选扫掠六面体 →
+    由内壁位移按闭式解换算的内压对所加内压（2 %）"""
+    a_in, b_out, lz, p_in = 10.0, 20.0, 3.0, 0.3
+    doc = new_doc("r35")
+    t, inner, _outer, _F = _quarter_tube(doc, a_in, b_out, lz)
+    an = analysis(doc)
+    displacement(doc, an, [(t, plane_at(t, 0, 0))], x=0)
+    displacement(doc, an, [(t, plane_at(t, 1, 0))], y=0)
+    displacement(doc, an, [(t, plane_at(t, 2, 0)), (t, plane_at(t, 2, lz))], z=0)
+    pressure(doc, an, [(t, inner)], p_in)
+    pngs = [setup_panel(an, {"Tube": ""}, ["static|"], mesh_size=2, mesh_element="hex",
+                        matl={"Tube": ("hyperelastic", "名称=R；模型=Neo-Hookean；C10 MPa=0.5；体积模量 MPa=1000；适用伸长比=0.3, 3", "验收题")})]
+    out = run(an)
+    st = _steps(out)[0]
+    pngs.append(out["box"]["png"])
+    got = None
+    if st.get("u_max_mm"):
+        k = 1 + st["u_max_mm"] / a_in
+        n, r0, r1 = 20000, k * a_in, math.sqrt(b_out ** 2 + (k * k - 1) * a_in ** 2)
+        s = 0.0
+        for i in range(n):                                    # 中点积分 p = G ∫ (λ² − λ⁻²) dr / r
+            x = r0 + (i + 0.5) * (r1 - r0) / n
+            lam2 = x * x / (x * x - (k * k - 1) * a_in ** 2)
+            s += (lam2 - 1 / lam2) / x * (r1 - r0) / n
+        got = s * k                                           # 载荷按原来的面积加
+    rb = (st.get("rubber") or [{}])[0]
+    checks = [check("内压（由位移换算）", got, p_in, 0.02, "MPa"),
+              fact("用了六面体、按填的体积模量", rb.get("element") == "hex" and rb.get("bulk_origin") == "given", json.dumps(rb, ensure_ascii=False))]
+    return row("3.5", "近不可压缩（六面体橡胶厚壁筒）", checks, [x for x in pngs if x])
+
+
+def row_4_5():
+    """蠕变：拉杆 10×10×40 恒力 10 kN、Norton（A = 1e-15、n = 5）保持 1000 h → 蠕变应变对手算（1 %），有时间曲线；
+    长期模量法：10×10×200 悬臂梁，E(t) = 800 MPa → 端部挠度对手算（1 %）"""
+    doc = new_doc("r45")
+    rod = box(doc, "Rod", 40, 10, 10)
+    an = analysis(doc)
+    for ax, kw in ((0, {"x": 0}), (1, {"y": 0}), (2, {"z": 0})):
+        displacement(doc, an, [(rod, plane_at(rod, ax, 0))], **kw)
+    force(doc, an, [(rod, plane_at(rod, 0, 40))], 10000, (1, 0, 0))
+    pngs = [setup_panel(an, {"Rod": "45-QT"}, ["creep|保持时间 h=1000"], mesh_size=20,
+                        matl={"Rod": ("creep", "蠕变律=Norton；A（MPa、h）=1e-15；n=5；试验最大应力 MPa=200；试验最长时间 h=10000；温度 ℃=500", "验收题")})]
+    out = run(an)
+    st = _steps(out)[0]
+    pngs += [out["box"]["png"], _curves(an, "r45-curves")]
+    ch = st.get("creep_history") or {}
+    items = {i["name"]: i["verdict"] for i in (st.get("trust") or {}).get("items") or []}
+    doc2 = new_doc("r45long")
+    beam = box(doc2, "Beam", 200, 10, 10)
+    an2 = analysis(doc2)
+    fixed(doc2, an2, [(beam, plane_at(beam, 0, 0))])
+    force(doc2, an2, [(beam, plane_at(beam, 0, 200))], 5, (0, 0, -1))
+    pngs.append(setup_panel(an2, {"Beam": "PA66-dry"}, ["static|"], mesh_size=5,
+                            matl={"Beam": ("isochronous", "曲线对应时间 h=10000；设计寿命 h=8000；温度 ℃=23；曲线 应变:应力 MPa=0.01:8", "验收题")}))
+    st2 = _steps(run(an2))[0]
+    nu = material("PA66-dry")["poisson_ratio"]
+    ref = 5 * 200 ** 3 / (3 * 800 * 10 ** 4 / 12) + 6 * 5 * 200 / (5 * 800 / (2 * (1 + nu)) * 100)
+    items2 = {i["name"]: i["verdict"] for i in (st2.get("trust") or {}).get("items") or []}
+    checks = [check("蠕变应变（1000 h）", (ch.get("creep_strain_max") or [None])[-1], 1e-15 * 100 ** 5 * 1000, 0.01),
+              fact("步长核查、数据范围通过", items.get("时间步长") == "pass" and items.get("蠕变数据范围") == "pass", json.dumps(items, ensure_ascii=False)),
+              fact("时间曲线", pngs[2] is not None and len(ch.get("time_h") or []) > 20, str(len(ch.get("time_h") or []))),
+              check("长期模量法的挠度", st2.get("u_max_mm"), ref, 0.01, "mm"),
+              fact("长期曲线范围通过、不给安全系数", items2.get("长期曲线范围") == "pass" and st2.get("safety_factor") is None, json.dumps(items2, ensure_ascii=False))]
+    return row("4.5", "蠕变（逐步）与长期模量法", checks, [x for x in pngs if x])
+
+
+def row_2_5():
+    """按误差自动加密：四分之一带孔板 50×50×5、孔半径 5，拉应力 10 MPa，目标误差 1 % → 每轮误差下降并达到目标，最大应力对 2 mm 网格三层收敛
+    的结果（2 %）；有误差分布图与误差—节点数曲线（对标表 9.4）"""
+    import FreeCADGui
+    import Part
+
+    def build(name):
+        doc = new_doc(name)
+        o = doc.addObject("Part::Feature", "Plate")
+        o.Shape = Part.makeBox(50, 50, 5).cut(Part.makeCylinder(5, 5))
+        doc.recompute()
+        an = analysis(doc)
+        for ax, kw in ((0, {"x": 0}), (1, {"y": 0}), (2, {"z": 0})):
+            displacement(doc, an, [(o, plane_at(o, ax, 0))], **kw)
+        force(doc, an, [(o, plane_at(o, 0, 50))], 2500, (1, 0, 0))
+        return doc, an
+    _d0, an0 = build("r25fine")
+    setup_panel(an0, {"Plate": "45-QT"}, ["static|"], mesh_size=2)
+    ref = _steps(run(an0))[0]
+    doc, an = build("r25")
+    pngs = [setup_panel(an, {"Plate": "45-QT"}, ["static|"], mesh_size=10, adaptive=(1, 4))]
+    out = run(an)
+    st = _steps(out)[0]
+    pngs += [out["box"]["png"], _curves(an, "r25-curves")]
+    pl = next((o for o in doc.Objects if o.TypeId == "Fem::FemPostPipeline" and o.Name.endswith("_Error")), None)
+    if pl is not None:
+        for o in doc.Objects:
+            if o.ViewObject and o.TypeId in ("Part::Feature", "Fem::FemPostPipeline"):
+                o.ViewObject.Visibility = o is pl
+        FreeCADGui.activeDocument().activeView().viewIsometric()
+        FreeCADGui.activeDocument().activeView().fitAll()
+        pump(0.5)
+        pngs.append(shot("r25-error"))
+    ad = st.get("adaptive") or {}
+    errs = [r["error_ratio_elsewhere"] for r in ad.get("rounds") or []]
+    checks = [check("最大应力对细网格", st.get("vm_max_mpa"), ref.get("vm_max_mpa") or 0, 0.02, "MPa"),
+              fact("误差逐轮下降并达到目标", len(errs) > 1 and errs == sorted(errs, reverse=True) and bool(ad.get("reached")), str(errs)),
+              fact("节点数不到细网格的三分之一", 0 < (st.get("nodes") or 0) < (ref.get("nodes") or 0) / 3, f"{st.get('nodes')} / {ref.get('nodes')}"),
+              fact("误差分布图", pl is not None, pl.Label if pl is not None else ""),
+              fact("误差—节点数曲线", pngs[2] is not None)]
+    return row("2.5", "按误差自动加密与误差分布", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
          "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11,
          "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3,
-         "7.3": row_7_3, "7.6": row_7_6, "7.7": row_7_7, "9.2": row_9_2}
+         "7.3": row_7_3, "7.6": row_7_6, "7.7": row_7_7, "9.2": row_9_2,
+         "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5}
 
 
 def _close_leftovers(mw) -> None:

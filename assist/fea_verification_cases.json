@@ -10,8 +10,8 @@
    "en": "Multi-body, contact and bolts"
   },
   "nonlinear": {
-   "zh": "弹塑性与大变形",
-   "en": "Plasticity and large deformation"
+   "zh": "弹塑性、大变形、超弹性与蠕变",
+   "en": "Plasticity, large deformation, hyperelasticity and creep"
   },
   "buckling": {
    "zh": "线性屈曲",
@@ -1069,6 +1069,117 @@
    "catches": [
     "LOAD102"
    ]
+  },
+  {
+   "id": "VM-80",
+   "test": "tests/test_fea_hyper_f14.py::test_block_in_tension[mooney_rivlin]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "超弹性方块拉到 2 倍（四种模型）：名义应力",
+    "en": "Hyperelastic block stretched to twice its length (four models): nominal stress"
+   },
+   "source": "P = dW/dλ，计入体积变化 / P = dW/dλ with volume change; Ogden, Non-Linear Elastic Deformations",
+   "catches": [
+    "HYPER105"
+   ]
+  },
+  {
+   "id": "VM-81",
+   "test": "tests/test_fea_hyper_f14.py::test_thick_tube_expanded[hex]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "橡胶厚壁筒受内压（平面应变，近不可压缩，六面体与四面体）",
+    "en": "Rubber thick tube under internal pressure (plane strain, nearly incompressible, hexahedra and tetrahedra)"
+   },
+   "source": "neo-Hookean 不可压缩圆筒的闭式解 / closed form for an incompressible neo-Hookean tube",
+   "catches": [
+    "HYPER105",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-82",
+   "test": "tests/test_fea_hyper_f14.py::test_round_cord_pressed_by_flat_plate",
+   "category": "contact",
+   "title": {
+    "zh": "O 形圈截面被平板压 2 %（橡胶 + 接触）：压缩力",
+    "en": "O-ring section pressed 2 % by a flat plate (rubber + contact): force"
+   },
+   "source": "Hertz 线接触 / Hertz line contact; Johnson, Contact Mechanics",
+   "catches": [
+    "HYPER105"
+   ]
+  },
+  {
+   "id": "VM-83",
+   "test": "tests/test_fea_adaptive_f14.py::test_thick_tube_matches_lame",
+   "category": "static",
+   "title": {
+    "zh": "按误差自动加密：厚壁圆筒内壁 von Mises",
+    "en": "Error-driven refinement: thick cylinder, inner-wall von Mises"
+   },
+   "source": "Timoshenko, Strength of Materials, Part II（Lamé 解 / Lamé solution）",
+   "catches": [
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-84",
+   "test": "tests/test_fea_creep_f14.py::test_uniaxial_creep_strain[norton-0.01]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "单轴恒应力蠕变应变（Norton、时间硬化）",
+    "en": "Uniaxial creep strain at constant stress (Norton, time hardening)"
+   },
+   "source": "A·σⁿ·t^(m+1)/(m+1)",
+   "catches": [
+    "CREEP105",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-85",
+   "test": "tests/test_fea_creep_f14.py::test_stress_relaxation",
+   "category": "nonlinear",
+   "title": {
+    "zh": "单轴应力松弛（Norton）",
+    "en": "Uniaxial stress relaxation (Norton)"
+   },
+   "source": "[σ0^(1−n) + (n−1)·E·A·t]^(1/(1−n))",
+   "catches": [
+    "E105",
+    "CREEP105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-86",
+   "test": "tests/test_fea_creep_f14.py::test_thick_tube_steady_creep",
+   "category": "nonlinear",
+   "title": {
+    "zh": "内压厚壁筒稳态蠕变：内壁等效应力",
+    "en": "Steady creep of a thick tube under internal pressure: inner-wall equivalent stress"
+   },
+   "source": "Finnie & Heller, Creep of Engineering Materials（Norton，平面应变 / plane strain）",
+   "catches": [
+    "LOAD102",
+    "VMSHEAR"
+   ]
+  },
+  {
+   "id": "VM-87",
+   "test": "tests/test_fea_creep_f14.py::test_long_term_modulus_cantilever",
+   "category": "static",
+   "title": {
+    "zh": "长期模量法：悬臂梁到寿命时的挠度",
+    "en": "Long-term modulus method: cantilever deflection at end of life"
+   },
+   "source": "FL³/3E(t)I + 6FL/5G(t)A",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102"
+   ]
   }
  ],
  "mutants": {
@@ -1083,6 +1194,14 @@
   "NU25": {
    "zh": "求解器输入：泊松比改为 0.25",
    "en": "solver input: Poisson's ratio set to 0.25"
+  },
+  "HYPER105": {
+   "zh": "求解器输入：超弹性刚度参数 +5 %",
+   "en": "solver input: hyperelastic stiffness constants +5 %"
+  },
+  "CREEP105": {
+   "zh": "求解器输入：蠕变系数 A +5 %",
+   "en": "solver input: creep coefficient A +5 %"
   },
   "RHO103": {
    "zh": "求解器输入：密度 +3 %",

@@ -53,6 +53,15 @@ def test_solver_input_mutants_change_only_their_target(mut, changed):
     assert ccx_mutant.mutate(INP, "") == INP
 
 
+@pytest.mark.parametrize("card,line,mut,want", [
+    ("*HYPERELASTIC, NEO HOOKE", "0.5,0.02", "HYPER105", "0.525,0.02"), ("*HYPERELASTIC, MOONEY-RIVLIN", "0.16,0.04,0.02", "HYPER105", "0.168,0.042,0.02"),
+    ("*HYPERELASTIC, OGDEN, N=2", "0.3,1.3,-0.01,-2,0.02,0", "HYPER105", "0.315,1.3,-0.0105,-2,0.02,0"), ("*CREEP, LAW=NORTON", "1e-15,5,0", "CREEP105", "1.05e-15,5,0"),
+])
+def test_nonlinear_material_mutants(card, line, mut, want):
+    assert ccx_mutant.mutate(f"{card}\n{line}\n", mut) == f"{card}\n{want}\n"
+    assert ccx_mutant.mutate(f"{card}\n{line}\n", "E105") == f"{card}\n{line}\n"
+
+
 def _cases():
     return json.loads((ROOT / "assist" / "fea_verification_cases.json").read_text(encoding="utf-8"))["cases"]
 
