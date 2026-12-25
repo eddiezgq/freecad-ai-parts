@@ -150,6 +150,20 @@ def test_replay_dock_follows_program_and_clash(gui):
         dock.dev.setChecked(True)
         gui.processEvents()
         assert "色差" in dock.legend.text() or "deviation" in dock.legend.text().lower()
+        # 数值色标与点选读数（ADR-0317）：色标是 7 档的表格，比例和为 100 %；点毛坯表面读到那个面的偏差
+        assert dock.legend.text().count("<tr>") == 7 and dock.dev_row.isVisible() and dock._pick_cb is not None
+        dv = dock._dev_view
+        c = dv["v"][dv["t"][len(dv["t"]) // 2]].mean(0)
+        got = dock.pick_at(tuple(c))
+        assert got is not None and got["dev"] == float(dv["dev"][got["face"]]) and dock.pick_label.isVisible()
+        assert dock.pick_at((1e5, 1e5, 1e5)) is None
+        old = dock.legend.text()
+        dock.dev_tol.setValue(dock.dev_tol.value() * 3)
+        gui.processEvents()
+        assert dock.legend.text() != old and dock._dev_tol == pytest.approx(dock.dev_tol.value())
+        dock.dev.setChecked(False)
+        gui.processEvents()
+        assert dock._pick_cb is None and not dock.pick_label.isVisible()
         dock.close()
     finally:
         App.closeDocument(doc.Name)

@@ -90,6 +90,11 @@ class ReplayDock:
         self._mroot = None
         self._hidden: list = []
         self._last_mesh = None
+        self._view = None
+        self._dev_view = None                       # 色差画面的网格与读数（点选、换色标用；ADR-0317）
+        self._dev_tol = None                        # 色标公差（mm），默认作业的比对公差
+        self._pick_cb = None
+        self._mark_sw = None
         self.dock = QtWidgets.QDockWidget(T("回放与程序"))
         self.dock.setObjectName("WqCamReplay")
         body = QtWidgets.QWidget()
@@ -137,8 +142,29 @@ class ReplayDock:
         self.axes_label.setVisible(False)
         right.addWidget(self.axes_label)
         self.legend = QtWidgets.QLabel()
+        self.legend.setTextFormat(QtCore.Qt.RichText)
         self.legend.setVisible(False)
         right.addWidget(self.legend)
+        # 色标公差、点选读数（ADR-0317）
+        self.dev_row = QtWidgets.QWidget()
+        drow = QtWidgets.QHBoxLayout(self.dev_row)
+        drow.setContentsMargins(0, 0, 0, 0)
+        drow.addWidget(QtWidgets.QLabel(T("色标公差")))
+        self.dev_tol = QtWidgets.QDoubleSpinBox()
+        self.dev_tol.setRange(0.001, 10.0)
+        self.dev_tol.setDecimals(3)
+        self.dev_tol.setSingleStep(0.005)
+        self.dev_tol.setSuffix(" mm")
+        self.dev_tol.setToolTip(T("色标分档的基准：公差内绿，1–2 倍、2–5 倍、5 倍以上各一档颜色；只改颜色，不重算偏差"))
+        self.dev_tol.valueChanged.connect(self._set_dev_tol)
+        drow.addWidget(self.dev_tol)
+        drow.addWidget(QtWidgets.QLabel(T("在视图里点毛坯表面读偏差")))
+        drow.addStretch(1)
+        self.dev_row.setVisible(False)
+        right.addWidget(self.dev_row)
+        self.pick_label = QtWidgets.QLabel()
+        self.pick_label.setVisible(False)
+        right.addWidget(self.pick_label)
         # 剖切与测量（ADR-0240）
         srow = QtWidgets.QHBoxLayout()
         self.sec_axis = QtWidgets.QComboBox()
@@ -202,6 +228,8 @@ class ReplayDock:
         for e in self.rp.events:
             self.events.addItem(f"{T('第 {} 行').format(e['line'])}  {T(e['text'])}")
         self._dev_cache = None
+        self._dev_view = None
+        self._dev_tol = None
         self._part_dx = None
         self.frame = -1
         self.seek(0.0)
@@ -494,8 +522,12 @@ class ReplayDock:
         coin = _coin()
         self.mode = "deviation" if on else "stock"
         self.legend.setVisible(on)
+        self.dev_row.setVisible(on)
+        if not on:
+            self._dev_view = None
         if self._scene() is not None:
             self._moving.whichChild = coin.SO_SWITCH_NONE if on else coin.SO_SWITCH_ALL
+            self._pick_on(on)
         if on and self.rp:
             self.seek(self.rp.duration)
         elif self.rp:
@@ -627,14 +659,110 @@ class ReplayDock:
         nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
         light = np.array([0.35, -0.55, 0.76])
         shade = 0.45 + 0.55 * np.abs(nrm @ light)
-        cols = [tuple(c) for c in (_dev_colors(dev, res["tol"]) * shade[:, None]).tolist()]
+        self._dev_view = {"v": np.asarray(v, float), "t": np.asarray(t, int), "dev": np.asarray(dev, float), "shade": shade,
+                          "res": res}
+        if self._dev_tol is None:
+            self._dev_tol = float(res["tol"])
+            self.dev_tol.blockSignals(True)
+            self.dev_tol.setValue(self._dev_tol)
+            self.dev_tol.blockSignals(False)
         self._light.model = coin.SoLightModel.BASE_COLOR
         self._stock_bind.value = coin.SoMaterialBinding.PER_FACE
+        self._recolor_dev()
+
+    def _recolor_dev(self):
+        """按色标公差重新上色、重写色标（不重算偏差）"""
+        dv = self._dev_view
+        if dv is None:
+            return
+        from analysis.cam import replay as R
+
+        tol = self._dev_tol
+        cols = [tuple(c) for c in (_dev_colors(dv["dev"], tol) * dv["shade"][:, None]).tolist()]
         self._stock_mat.diffuseColor.setNum(len(cols))
         if cols:
             self._stock_mat.diffuseColor.setValues(0, len(cols), cols)
-        self.legend.setText(T("色差：红 = 过切（最多 {:.3f} mm），绿 = 公差 ±{:g} mm 内，蓝 = 残留（最多 {:.3f} mm）")
-                            .format(res["over_max"], res["tol"], res["under_max"]))
+        res = dv["res"]
+        self.legend.setText(_dev_legend_html(tol, R.dev_band_stats(dv["v"], dv["t"], dv["dev"], tol),
+                                             res["over_max"], res["under_max"]))
+
+    def _set_dev_tol(self, val):
+        self._dev_tol = float(val)
+        self._recolor_dev()
+
+    # ---- 点选读偏差（ADR-0317）
+    def _pick_on(self, on):
+        coin = _coin()
+        if self._view is None:
+            return
+        typ = coin.SoMouseButtonEvent.getClassTypeId()
+        if on and self._pick_cb is None:
+            self._pick_cb = self._view.addEventCallbackPivy(typ, self._on_click)
+        elif not on and self._pick_cb is not None:
+            try:
+                self._view.removeEventCallbackPivy(typ, self._pick_cb)
+            except Exception as exc:  # noqa: BLE001  视图已经关了
+                FreeCAD.Console.PrintLog(f"问渠CAM 回放：点选回调 {exc}\n")
+            self._pick_cb = None
+        if not on and self._mark_sw is not None:
+            self._mark_sw.whichChild = coin.SO_SWITCH_NONE
+            self.pick_label.setVisible(False)
+
+    def _on_click(self, cb):
+        coin = _coin()
+        ev = cb.getEvent()
+        if not coin.SoMouseButtonEvent.isButtonPressEvent(ev, coin.SoMouseButtonEvent.BUTTON1):
+            return
+        pp = cb.getPickedPoint()
+        if pp is None:
+            return
+        q = pp.getPoint()
+        self.pick_at((float(q[0]), float(q[1]), float(q[2])))
+
+    def pick_at(self, p):
+        """在模型坐标点 p 处读色差：取离它最近的毛坯面；点离毛坯面太远（超过网格对角线的 1 %、至少 0.5 mm）返回 None。
+        返回 {"dev", "point", "face"}，同时在视图里标一个点、在色标下面写出读数"""
+        dv = self._dev_view
+        if dv is None or not len(dv["t"]):
+            return None
+        from analysis.cam import replay as R
+
+        i, dist = R.pick_face(dv["v"], dv["t"], p)
+        if i < 0 or dist > self._pick_reach():
+            return None
+        d = float(dv["dev"][i])
+        tol = self._dev_tol
+        kind = T("过切") if d < -tol else (T("残留") if d > tol else T("公差内"))
+        pt = np.asarray(p, float)
+        prog = pt - (np.array(self._to_model(0.0, 0.0, 0.0)) if not self.rp.lathe else 0.0)
+        self.pick_label.setText(T("点选：偏差 {:+.4f} mm（{}），位置 X {:.3f} Y {:.3f} Z {:.3f}")
+                                .format(d, kind, prog[0], prog[1], prog[2]))
+        self.pick_label.setVisible(True)
+        self._mark(pt)
+        return {"dev": d, "point": tuple(pt), "face": i}
+
+    def _pick_reach(self):
+        """点选认作“点在毛坯面上”的最远距离：网格对角线的 1 %，至少 0.5 mm"""
+        v = self._dev_view["v"]
+        return max(0.5, 0.01 * float(np.linalg.norm(v.max(0) - v.min(0)))) if len(v) else 0.5
+
+    def _mark(self, pt):
+        coin = _coin()
+        if self._mark_sw is None:
+            self._mark_sw = coin.SoSwitch()
+            sep = coin.SoSeparator()
+            m = coin.SoMaterial()
+            m.diffuseColor = (1.0, 0.9, 0.0)
+            m.emissiveColor = (1.0, 0.9, 0.0)
+            self._mark_xf = coin.SoTranslation()
+            self._mark_ball = coin.SoSphere()
+            for n in (m, self._mark_xf, self._mark_ball):
+                sep.addChild(n)
+            self._mark_sw.addChild(sep)
+            self._root.addChild(self._mark_sw)
+        self._mark_ball.radius = 0.5 * self._pick_reach()
+        self._mark_xf.translation = coin.SbVec3f(*map(float, pt))
+        self._mark_sw.whichChild = coin.SO_SWITCH_ALL
 
     # ---- 整机（ADR-0152）
     def machine_view(self):
@@ -825,6 +953,8 @@ class ReplayDock:
         self.pause()
         self._machine_off()
         if self._root is not None:
+            self._pick_on(False)
+            self._mark_sw = None
             try:
                 self._view.getSceneGraph().removeChild(self._root)
             except Exception as exc:  # noqa: BLE001  视图已经关了
@@ -944,14 +1074,33 @@ def _part_node(job):
 
 
 def _dev_colors(dev, tol):
-    """偏差 → 颜色 (n,3)：过切红、合格绿、残留蓝（越深越浓，满色在 10 倍公差）"""
-    d = np.asarray(dev, float).reshape(-1)
-    out = np.tile([0.25, 0.75, 0.3], (len(d), 1))
-    k = np.clip(np.abs(d) / (10 * tol), 0.0, 1.0)
-    over, under = d < -tol, d > tol
-    out[over] = np.stack([np.full(over.sum(), 0.85), 0.35 * (1 - k[over]), 0.3 * (1 - k[over])], 1)
-    out[under] = np.stack([0.35 * (1 - k[under]), 0.45 * (1 - k[under]) + 0.2, np.full(under.sum(), 0.95)], 1)
-    return out
+    """偏差 → 颜色 (n,3)：按色标的 7 档分段色（ADR-0317；过切红、公差内绿、残留蓝，越深偏差越大）"""
+    from analysis.cam import replay as R
+
+    return np.asarray(R.DEV_BAND_COLORS)[R.dev_band_index(dev, tol)]
+
+
+def _dev_legend_html(tol, frac, over_max, under_max):
+    """色标：每档一个色块 + 数值范围 + 占表面积的比例"""
+    from analysis.cam import replay as R
+
+    e = R.dev_band_edges(tol)
+    rows = []
+    for i, c in enumerate(R.DEV_BAND_COLORS):
+        lo, hi = e[i], e[i + 1]
+        if i == 3:
+            rng = f"±{tol:.3f}"
+        elif i == 0:
+            rng = f"&lt; {hi:+.3f}"
+        elif i == 6:
+            rng = f"&gt; {lo:+.3f}"
+        else:
+            rng = f"{lo:+.3f} … {hi:+.3f}"
+        hexc = "#" + "".join(f"{round(255 * x):02x}" for x in c)
+        pct = 100.0 * float(frac[i])
+        rows.append(f'<td style="background:{hexc}">&nbsp;&nbsp;&nbsp;&nbsp;</td><td>{rng}</td><td align="right">{pct:.1f}%</td>')
+    head = T("色差（mm，负 = 过切，正 = 残留；最大过切 {:.3f}，最大残留 {:.3f}；右边是占表面积的比例）").format(over_max, under_max)
+    return head + "<table cellspacing='2'>" + "".join(f"<tr>{r}</tr>" for r in rows) + "</table>"
 
 
 def open_for(job) -> ReplayDock:
