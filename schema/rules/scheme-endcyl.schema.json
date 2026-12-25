@@ -170,6 +170,7 @@
       "required": [
         "wall_margin_mm",
         "column",
+        "land_min_share",
         "clamp_over_support",
         "clamp_count",
         "end_choice",
@@ -183,6 +184,9 @@
           "$ref": "#/$defs/param"
         },
         "column": {
+          "$ref": "#/$defs/param"
+        },
+        "land_min_share": {
           "$ref": "#/$defs/param"
         },
         "clamp_over_support": {
