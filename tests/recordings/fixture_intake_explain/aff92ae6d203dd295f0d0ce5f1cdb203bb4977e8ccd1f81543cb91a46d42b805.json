@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "aff92ae6d203dd295f0d0ce5f1cdb203bb4977e8ccd1f81543cb91a46d42b805",
+  "response": {
+    "id": "msg_011CiNpHeAvcesNMjjBsLsQu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，这不是补件能解决的，所以没有哪一样要先补。现在该做的是让程序接着把搜索跑完（比如给它更多时间再搜一次），等它出了结果再判断要不要补东西。",
+      "pick": 0,
+      "why": "{{g1}}：程序搜到设定的时间上限就停下了，还没把所有装夹方案（用哪些点把零件托住、定位，再用哪些压爪压住）试完。所以现在没找到能用的方案，也没证明没有这样的方案。装得稳不稳、压不压得住，眼下都还没有结论，不能说做不成。"
+    }
+  }
+}

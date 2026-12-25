@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "a984eeb7a3ac294e4a818e6cc72ec01018d546aa225d12cd9ff4b83148033d59",
+  "response": {
+    "id": "msg_011CiNpKPTT4tGAUGwAExUcd",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，所以这次没有哪一样可以先补，这不是补件能解决的，pick 填 0。眼下该做的是让程序把搜索跑完（包括把旧方案试完），等有了结果再判断。",
+      "pick": 0,
+      "why": "{{g1}}：照目前搜到的方案，夹紧的余量（夹紧力比切削力多出来的富余程度）远远不够，加工时刀具一使劲，零件就可能被推动或抖动，压不住。{{g2}}：程序到时间就停了，从头搜没成，旧方案 wq_lowershaft 也是到时间停下或没轮到试，所以现在还没有结论，不等于做不成。"
+    }
+  }
+}

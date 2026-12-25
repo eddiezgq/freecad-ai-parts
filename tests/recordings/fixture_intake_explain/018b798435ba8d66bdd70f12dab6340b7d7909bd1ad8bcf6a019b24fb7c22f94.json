@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "018b798435ba8d66bdd70f12dab6340b7d7909bd1ad8bcf6a019b24fb7c22f94",
+  "response": {
+    "id": "msg_011CiNpErRnFjEqap34HjzSU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里这一样：按零件定做的侧面挡块，或孔距更密的底板。卡住的原因是标准孔距落不到侧面，这一样正好给侧面造出落脚处，一补就能把侧面支承装上，所以最划算。",
+      "pick": 1,
+      "why": "{{g1}}：第二基准面 F14（零件侧面上用来定位的第二个面）单看高度，库里的元件是能顶到的，问题不在高度，而在位置。底面三个支承点（先把零件托稳的三点定位）对准底板的孔以后，侧面正好没有能用的落脚处，支承件（顶住零件的小柱子）没地方装。侧面没人顶住，零件就容易被切削力推着晃或移位，压不住。"
+    }
+  }
+}
