@@ -299,6 +299,9 @@
           },
           "layup": {
             "$ref": "#/$defs/layup"
+          },
+          "fracture": {
+            "$ref": "#/$defs/fracture_material"
           }
         },
         "required": [
@@ -675,6 +678,12 @@
           },
           {
             "$ref": "#/$defs/collapse"
+          },
+          {
+            "$ref": "#/$defs/fracture"
+          },
+          {
+            "$ref": "#/$defs/crack_growth"
           }
         ]
       }
@@ -1393,6 +1402,15 @@
         }
       },
       "additionalProperties": false
+    },
+    "cracks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "裂纹（ADR-0322，细则-F16）。各条分开算，不算互相影响",
+      "items": {
+        "$ref": "#/$defs/crack"
+      }
     }
   },
   "required": [
@@ -3943,6 +3961,304 @@
         "imperfection"
       ],
       "additionalProperties": false
+    },
+    "crack": {
+      "type": "object",
+      "description": "一条平面裂纹（ADR-0322）。椭圆、半椭圆或四分之一椭圆；要开进网格的是它与零件相交的部分",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "body": {
+          "$ref": "#/$defs/id"
+        },
+        "shape": {
+          "enum": [
+            "surface",
+            "corner",
+            "embedded"
+          ],
+          "description": "surface 表面半椭圆；corner 棱边上的四分之一椭圆；embedded 零件内部的椭圆"
+        },
+        "center_mm": {
+          "$ref": "#/$defs/vec3",
+          "description": "椭圆中心，整体坐标：surface 在表面上，corner 在棱边上，embedded 在零件里面"
+        },
+        "depth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "半轴 a：surface、corner 是向里的深度，embedded 是沿 depth_direction 的半轴"
+        },
+        "half_length_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "半轴 c：surface 是表面长度的一半，corner、embedded 是另一根半轴"
+        },
+        "normal": {
+          "$ref": "#/$defs/vec3",
+          "description": "裂纹面的法向。不写时取没有裂纹时该处最大主应力的方向，报告写明"
+        },
+        "depth_direction": {
+          "$ref": "#/$defs/vec3",
+          "description": "深度 a 的方向；自动去掉沿法向的分量。surface 不写时取表面的内法向；corner 必填；embedded 在 a 与 c 不等时必填"
+        },
+        "size_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "尺寸依据：探伤测得的，或者探伤能发现的最小尺寸。没有缺省值"
+        }
+      },
+      "required": [
+        "id",
+        "body",
+        "shape",
+        "center_mm",
+        "depth_mm",
+        "half_length_mm",
+        "size_basis"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "shape": {
+            "const": "corner"
+          }
+        },
+        "required": [
+          "shape"
+        ]
+      },
+      "then": {
+        "required": [
+          "depth_direction"
+        ]
+      }
+    },
+    "crack_growth_law": {
+      "description": "疲劳裂纹扩展速率（ADR-0322）：选材料库，或自己写常数",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "裂纹扩展数据库（schema/crack-growth.schema.json）里的一条",
+          "properties": {
+            "library": {
+              "type": "string",
+              "minLength": 1,
+              "description": "数据库 id"
+            }
+          },
+          "required": [
+            "library"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "自己写常数，出处必填。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n",
+          "properties": {
+            "c": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "系数：da/dN 用 mm/次，ΔK 用 MPa·√m"
+            },
+            "n": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "指数"
+            },
+            "walker_m": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "平均应力指数；不写表示不计平均应力的影响，报告写明"
+            },
+            "threshold_mpa_sqrt_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "门槛值 ΔKth；不写时不判“不扩展”"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "数据出处"
+            }
+          },
+          "required": [
+            "c",
+            "n",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "fracture_material": {
+      "type": "object",
+      "description": "断裂性能（ADR-0322）。断裂韧度不给缺省值：没写时只给应力强度因子，结论判 unknown，并反算所需的最小韧度",
+      "properties": {
+        "toughness_mpa_sqrt_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "断裂韧度，MPa·√m"
+        },
+        "toughness_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "韧度的出处和适用条件：试验报告、数据表；厚度、温度、取样方向"
+        },
+        "yield_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "屈服强度；不写时取材料库的值，材料库也没有就拒绝做失效评定"
+        },
+        "ultimate_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "抗拉强度；不写时取材料库的值，再没有时塑性垮塌的截止点按 1.0（偏安全），报告写明"
+        },
+        "growth": {
+          "$ref": "#/$defs/crack_growth_law"
+        }
+      },
+      "dependentRequired": {
+        "toughness_mpa_sqrt_m": [
+          "toughness_basis"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "fracture": {
+      "type": "object",
+      "description": "裂纹应力强度因子与失效评定（ADR-0322）。算例里的全部载荷为工作载荷，线弹性、小变形",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "fracture"
+        },
+        "crack": {
+          "$ref": "#/$defs/id",
+          "description": "算哪条裂纹（cracks 里的 id）；一步只开这一条"
+        },
+        "required_factor": {
+          "type": "number",
+          "minimum": 1,
+          "default": 1.0,
+          "description": "载荷至少还要能放大几倍才算合格"
+        },
+        "limit_load": {
+          "description": "塑性极限载荷 ÷ 工作载荷。不写时失效评定判 unknown，只给应力强度因子和所需韧度",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "程序算：带裂纹的网格按理想弹塑性逐步加载。慢；到时限没算到极限时取已收敛到的载荷，是下限，偏安全",
+              "properties": {
+                "method": {
+                  "const": "compute"
+                },
+                "time_limit_s": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "时限（秒）",
+                  "default": 1200
+                }
+              },
+              "required": [
+                "method"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "description": "人给",
+              "properties": {
+                "method": {
+                  "const": "given"
+                },
+                "factor": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "塑性极限载荷是工作载荷的几倍"
+                },
+                "basis": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "依据：手册公式、另算的结果"
+                }
+              },
+              "required": [
+                "method",
+                "factor",
+                "basis"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "crack"
+      ],
+      "additionalProperties": false
+    },
+    "crack_growth": {
+      "type": "object",
+      "description": "疲劳裂纹扩展寿命（ADR-0322）：按现有尺寸的一定比例长大，每次重画网格重算应力强度因子，累加循环次数。形状保持椭圆，等幅载荷。临界尺寸按应力强度因子达到断裂韧度判，不含塑性垮塌，报告写明",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "crack_growth"
+        },
+        "crack": {
+          "$ref": "#/$defs/id",
+          "description": "从哪条裂纹开始长（cracks 里的 id）"
+        },
+        "min_over_max": {
+          "type": "number",
+          "exclusiveMaximum": 1,
+          "description": "最小载荷 ÷ 最大载荷；算例里的全部载荷是最大载荷。0 = 脉动，−1 = 正负交替。小于 0 时只算受拉的一半"
+        },
+        "cycles_required": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "要求的循环次数"
+        },
+        "growth_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "default": 0.25,
+          "description": "每次长大现有尺寸的几分之几"
+        },
+        "step_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "步长减半再算一遍，次数差超过 5 % 判 unknown；不做也判 unknown"
+        },
+        "size_sensitivity": {
+          "type": "boolean",
+          "default": true,
+          "description": "初始尺寸大一倍再算一遍；不做时尺寸敏感度判 unknown"
+        },
+        "inspection_factor": {
+          "type": "number",
+          "minimum": 1,
+          "description": "检查间隔 = 从现有尺寸长到临界尺寸的次数 ÷ 这个系数。不写就不给检查间隔"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "crack",
+        "min_over_max",
+        "cycles_required"
+      ],
+      "additionalProperties": false
     }
   },
   "allOf": [
@@ -3976,6 +4292,35 @@
             }
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "steps": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "fracture",
+                    "crack_growth"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "then": {
+        "required": [
+          "cracks"
+        ]
       }
     }
   ]
