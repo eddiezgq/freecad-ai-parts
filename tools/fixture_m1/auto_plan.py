@@ -28,6 +28,7 @@ from engine.fixture import matrices as M
 from engine.fixture import realpart as R
 from engine.fixture import scheme as S
 from engine.fixture import topology as T
+from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
@@ -420,6 +421,12 @@ def keep_test(old: dict, new: dict) -> None:
 
 
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
+    """一个零件自动出方案，拼好后补上定位板的装板孔（ADR-0260 S16b）"""
+    out = _one_series(gpath, cfg, real_plates, real_comps, design, more)
+    return BD.finish(out, json.loads((ROOT / gpath).read_text(encoding="utf-8")), real_plates)
+
+
+def _one_series(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bool) -> dict:
     """一个零件自动出方案。压板先用系列的；拼上了但没过关的，再用按需求定做的压板拼一套，过关才换，写明系列外（ADR-0260 S16）"""
     out = _one_kind(gpath, cfg, real_plates, real_comps, design, more)
     if not (SERIES is True and more and design and "real" in out["runs"]):

@@ -29,6 +29,7 @@ from engine.fixture import family as F
 from engine.fixture import reuse as RU
 from engine.fixture import scheme as S
 from tools.fixture_m1 import auto_plan as AU
+from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
@@ -244,7 +245,7 @@ def plan(gpath: str, cfg: dict, real_plates, real_comps, recs: list[dict], skip=
             win = a
             break
     out |= {"ok": win is not None, "stage": win and win["stage"], "from": win and win["from"], "seconds": round(time.perf_counter() - t0, 3)}
-    return out | ({"auto": win["out"]} if win else {})
+    return out | ({"auto": BD.finish(win["out"], g, real_plates)} if win else {})
 
 
 def report(results: Path) -> dict:

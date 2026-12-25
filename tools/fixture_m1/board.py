@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from engine.fixture import assemble as A
 from engine.fixture import boardmount as BM
 from engine.fixture import family as F
+from tools.fixture_m1 import drilled as DR
+from tools.fixture_m1 import small_bricks as SB
 
 STEP_MM = 5.0                      # 底板上许打孔的候选格距
 WHO = ("定位板：装板螺钉", "定位板：定位销")
@@ -94,6 +96,8 @@ def _wider(run: dict, bd: dict, rects, by) -> None:
     for head in ("MADE-DISC-PLATE-", "盘套定位支承板 ", "一面两销定位支承板 ", "一面两销定位板 "):
         for x in "x×":
             text = text.replace(f"{head}{L0:.0f}{x}{W0:.0f}{x}", f"{head}{L:.0f}{x}{W:.0f}{x}")
+    for k in [k for k in run["assembly"]["bom"] if k.startswith("MADE-PIN-PLATE-")]:      # 这个编号是算出来的，不带长宽：外形变了要换编号
+        text = text.replace(k, f"{k}-{L:.0f}x{W:.0f}")
     run.clear()
     run.update(json.loads(text))
     if sch := run.get("scheme"):
@@ -147,7 +151,7 @@ def _write(run: dict, plate: Mapping, thick: float, m: BM.Mount, where: str) -> 
     pl, th, d = F._plate_thread(plate)
     drill, bore = run.get("drill"), A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
     from_corner = lambda p: [round(p[0] + pl.L / 2, 2), round(p[1] + pl.W / 2, 2)]
-    out = {"family": BM.FAMILY, "where": where, "frame": "从底板左下角量起，mm", "screws": [from_corner(p) for p in m.screws], "dowels": [from_corner(p) for p in m.dowels]}
+    out = {"family": BM.FAMILY, "where": where, "frame": f"从{_name(plate)}左下角量起，mm", "screws": [from_corner(p) for p in m.screws], "dowels": [from_corner(p) for p in m.dowels]}
     if m.screws:
         out["screw"] = f"ISO10642-M{d}x{m.length:g}-8.8"
     if m.dowels:
@@ -163,23 +167,51 @@ def _write(run: dict, plate: Mapping, thick: float, m: BM.Mount, where: str) -> 
             for x, y in ps:
                 n += 1
                 drill["holes"].append({"no": f"H{n}", "x_mm": x, "y_mm": y, "thread": th, "depth_mm": 2.0 * d, "bore_mm": b, "use": who})
-        drill.pop("missing", None)
-        if m.missing:
-            drill["missing"] = f"定位板的装板孔不齐（{m.missing}）"
-    _say(run, out, thick)
+        lack = [*([f"定位板的装板孔（{m.missing}）"] if m.missing else []), *([DR.AUX_LACK] if DR.AUX_LACK in drill.pop("missing", "") else [])]
+        if lack:
+            drill["missing"] = "、".join(lack) + "还没定，不在表里"
+    _say(run, out, thick, _name(plate))
 
 
-def _say(run: dict, m: dict, thick: float) -> None:
+def _name(plate: Mapping) -> str:
+    return "过渡板" if ".ap-" in plate["id"] else "底板"
+
+
+def _say(run: dict, m: dict, thick: float, on: str) -> None:
     """清单加螺钉、销，步骤加一句"""
     for key, ps in (("screw", m["screws"]), ("dowel", m["dowels"])):
         if ps:
             run["bom_lines"].append({"id": m[key], "count": len(ps), "source": "标准件，另购（装定位板）"})
     xy = lambda ps: "、".join(f"({x:g}, {y:g})" for x, y in ps)
-    text = [*([f"{len(m['screws'])} 颗沉头螺钉 {m['screw']} 压在底板上，位置 {xy(m['screws'])}，头和板面平"] if m["screws"] else []),
-            *([f"两个圆柱销 Ø{m['dowel'][5:]} 定准位置，在 {xy(m['dowels'])}"] if m["dowels"] else []), *([f"定位板从 {g['size_was_mm'][0]:g} × {g['size_was_mm'][1]:g} 加宽到 {g['size_mm'][0]:g} × {g['size_mm'][1]:g}，好放螺钉和销"] if (g := m.get("grown")) else []),
+    text = [*([f"{len(m['screws'])} 颗沉头螺钉 {m['screw']} 压在{on}上，位置 {xy(m['screws'])}，头和板面平"] if m["screws"] else []),
+            *([f"两个圆柱销 Ø{m['dowel'][5:]} 定准位置，在 {xy(m['dowels'])}；板上打方向标记，免得转 180° 装反"] if m["dowels"] else []), *([f"定位板从 {g['size_was_mm'][0]:g} × {g['size_was_mm'][1]:g} 加宽到 {g['size_mm'][0]:g} × {g['size_mm'][1]:g}，好放螺钉和销"] if (g := m.get("grown")) else []),
             *([f"还缺：{m['missing']}"] if m.get("missing") else [])]
     steps = run["assembly"]["steps"]
-    for i, t in enumerate(steps):                              # 原来那句列的是板下盖住的所有孔位，不是真拧螺钉的
-        steps[i] = re.sub(r"（底板孔 \[\[.*?\]\]）", "", t)
+    clean = lambda t: re.sub(r"（底板孔 \[\[.*?\]\]）|\d+ 颗螺钉装在底板孔 \[\(.*?\)\]；", "", t)      # 原来那句列的是板下盖住的所有孔位，不是真拧螺钉的
+    steps[:] = map(clean, steps)
+    for p in (run.get("scheme") or {}).get("pieces", []):
+        if p["role"] == "board" and p.get("note"):
+            p["note"] = clean(p["note"])
     at = next((i for i, t in enumerate(steps) if "定位支承板" in t or "定位板" in t), 0)
-    steps.insert(at + 1, "定位板用 " + "；".join(text) + f"（从底板左下角量起，板厚 {thick:g} mm；ADR-0260 S16b）。")
+    steps.insert(at + 1, "定位板用 " + "；".join(text) + f"（从{on}左下角量起，板厚 {thick:g} mm；ADR-0260 S16b）。")
+
+
+def plate_of(run: Mapping, real_plates) -> Mapping:
+    """这个方案用的那块底板：标准底板、过渡板，或者按零件开孔的底板"""
+    if drill := run.get("drill"):
+        d = int(drill["holes"][0]["thread"][1:])
+        ref = next(r for r in DR.refs(real_plates) if F._plate_thread(r)[2] == d)
+        return F.drilled_plate(*drill["size_mm"][:2], ref).comp
+    return next(p for p in [*real_plates, *SB.adapters(SB.base_plate(real_plates))] if p["id"] == run["assembly"]["plate"])
+
+
+def finish(out: dict, geom: Mapping, real_plates) -> dict:
+    """自动出方案、改旧方案的最后一步：真件库那套补上装板孔"""
+    from tools.fixture_m1 import group_plate as GP
+    run = (out.get("runs") or {}).get("real")
+    if run is None or (run.get("assembly") or {}).get("status") != "ok" or shape(run) is None or (go := SB.placed(run, geom)) is None:
+        return out
+    lo, hi = geom["bbox_mm"]
+    low = min(go((x, y, z))[2] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2]))
+    mount(run, plate_of(run, real_plates), low, GP.feet(run))
+    return out

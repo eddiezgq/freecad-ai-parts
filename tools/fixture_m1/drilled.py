@@ -12,6 +12,7 @@ from engine.fixture import family as F
 from tools.fixture_m1 import small_bricks as SB
 
 KITS = ("标准底板", "按零件开孔")
+BOARD_LACK, AUX_LACK = "定位板装到底板上的螺钉孔", "辅助支承的安装孔（型号还没选）"      # 开孔表里可能缺的
 SMALLER_TRIES = 3        # 换小底板最多试几档
 ROOM_MM = 400.0          # drilled_base_plate R1：先拼的一档，零件外包两向各加多少
 
@@ -92,10 +93,9 @@ def add_table(run: dict, uses: list, plate: Mapping, comps: Mapping) -> None:
     lack = []
     shown = [n for n, *_ in run["assembly"].get("shown") or [] if "定位板" in n]
     if shown:
-        lack.append("定位板装到底板上的螺钉孔")
-    if any(r.get("role") == "aux" for r in (run.get("system") or {}).get("rows", [])) or any(
-            m.startswith("压点") and "辅助支承" in m for it in run["items"].values() for _, m in it["findings"]):
-        lack.append("辅助支承的安装孔（型号还没选）")
+        lack.append(BOARD_LACK)                               # 由 board.finish 补（ADR-0260 S16b）
+    if any(r.get("role") == "aux" for r in (run.get("system") or {}).get("rows", [])) or run_aux(run):
+        lack.append(AUX_LACK)
     if lack:
         run["drill"]["missing"] = "、".join(lack) + "还没定，不在表里"
 
