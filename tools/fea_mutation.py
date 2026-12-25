@@ -1,7 +1,7 @@
 """验证题的变异测试（ADR-0212 F9-8；做法来自《有限元》书第 52 章 ex52_2_mutation.py）。
 
 不改源码：用验证手册对应的标准题测试，在运行时注入一处错误（变异），看哪些题由通过变为失败。
-  求解器输入（tools/mutation/ccx_mutant.py 改写 .inp）：E101、E105、NU25、RHO103、LOAD102；
+  求解器输入（tools/mutation/ccx_mutant.py 改写 .inp）：E101、E105、NU25、HYPER105、CREEP105、RHO103、LOAD102；
   后处理、数据、核查（tools/mutation/mutplugin.py 在测试进程里打补丁）：VMSHEAR、DATAE105、TRUSTTOL。
 另跑一次不变异的（BASE）。结果写 docs/verification/mutation.json：每个变异下每道题通过与否、每道题抓住了哪些变异。
 验证手册（assist/fea_verification_cases.json）每题的 catches 就从这里来（--write-catalog）。
@@ -31,6 +31,8 @@ MUTANTS = {
     "E101": ("求解器输入", "弹性模量 +1 %", "solver input", "Young's modulus +1 %"),
     "E105": ("求解器输入", "弹性模量 +5 %", "solver input", "Young's modulus +5 %"),
     "NU25": ("求解器输入", "泊松比改为 0.25", "solver input", "Poisson's ratio set to 0.25"),
+    "HYPER105": ("求解器输入", "超弹性刚度参数 +5 %", "solver input", "hyperelastic stiffness constants +5 %"),
+    "CREEP105": ("求解器输入", "蠕变系数 A +5 %", "solver input", "creep coefficient A +5 %"),
     "RHO103": ("求解器输入", "密度 +3 %", "solver input", "density +3 %"),
     "LOAD102": ("求解器输入", "集中力与分布载荷 +2 %", "solver input", "concentrated and distributed loads +2 %"),
     "VMSHEAR": ("后处理", "von Mises 剪应力项系数 3 写成 1", "post-processing", "von Mises shear term coefficient 3 written as 1"),

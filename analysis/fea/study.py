@@ -18,7 +18,7 @@ import numpy as np
 
 from analysis.common import materials
 from analysis.fea import contact_diag as CD
-from analysis.fea import geometry, safety, trust
+from analysis.fea import geometry, hyper, nlmat, safety, trust
 from analysis.fea import links as LK
 from analysis.fea.ccx_selftest import contact_selftest
 
@@ -74,6 +74,7 @@ def validate(study: dict) -> None:
     kinds = {s["type"] for s in study["steps"]}
     _not_yet_f5(study)
     _validate_f11(study)
+    _validate_f14(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -309,6 +310,8 @@ def from_setup(setup: dict) -> dict:
 
 def _plastic(body: dict, mat: dict) -> list | None:
     """塑性 → 求解器的 (真应力, 塑性应变) 表；理想弹塑性用材料库的屈服强度（没有就报缺数据，不估）"""
+    if mat.get("long_term"):                                       # 长期模量法的等时曲线（细则-F14 决定 3）
+        return mat["long_term_curve"]
     pl = body.get("plasticity")
     if not pl:
         return None
@@ -357,6 +360,7 @@ def _inner(study: dict, mats: dict) -> dict:
     bodies = []
     for b in study["bodies"]:
         bodies.append({"id": b["id"], "step_path": b["step_path"], "material": mats[b["id"]], "plastic": _plastic(b, mats[b["id"]]),
+                       **({"creep": b["creep"]} if b.get("creep") else {}),
                        "loads": [ld for ld, o in zip(loads, owner) if o == b["id"]],
                        "refine_faces": list(m.get("refine_faces") or []) if len(ids) == 1 else []})
     conns, bolts, links = [], [], []
@@ -376,7 +380,7 @@ def _inner(study: dict, mats: dict) -> dict:
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
     inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm"),
-                                                                                       **{k: m[k] for k in ("element", "hex_type") if k in m}},
+                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if study.get("reference_temperature_c") is not None:     # 无应力温度（细则-F11 决定 4）
@@ -442,6 +446,7 @@ def _solve_levels(lvs: list, est: dict, ccx: str, levels: int):
     def one(k, lv):
         solve.stage(f"网格收敛核查：第 {k + 2}/{levels} 层（在最大应力处加密）")
         st_k, surf_k, aux_k = solve.solve_bodies(lv["bodies"], lv, ccx)
+        aux_k.pop("error_parts", None)
         st_k["_aux"] = aux_k                       # 疲劳用最细一层的应力张量（细则-F11），出结果前取走
         return st_k, surf_k
 
@@ -519,12 +524,22 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         ys = min(float(b["plastic"][0][0]) for b in inner["bodies"] if b.get("plastic"))   # 塑性表的第一点 = 初始屈服
         if ls["vm_peak_all_mpa"] < ys:
             inner = lin
-            pre_note = (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
+            pre_note = None if any(b["material"].get("long_term") for b in inner["bodies"]) else (f"先按线弹性算：全部节点的最大应力 {ls['vm_peak_all_mpa']:.4g} MPa 低于屈服强度 {ys:.4g} MPa，不屈服——"
                         "直接给线弹性结果，没有做弹塑性计算")
-    solve.stage("静力：第 1 层网格" if conv else "静力")
-    stats, surface, aux0 = solve.solve_bodies(inner["bodies"], inner, ccx)
-    stats["_aux"] = aux0
-    runs = [stats]
+    inner = {**inner, "error_estimate": True}             # 线性静力顺带给误差分布（细则-F14 决定 4）；不合条件的求解器自己不算
+    adapt = (inner.get("mesh") or {}).get("adaptive")
+    ad_items, ad_notes = [], []
+    if adapt is not None:                                 # 按误差自动加密，代替三层网格收敛核查
+        from analysis.fea import adaptive
+
+        conv = False
+        runs, stats, surface, ad_items, ad_notes = adaptive.run(inner, ccx, adapt, tol)
+    else:
+        solve.stage("静力：第 1 层网格" if conv else "静力")
+        stats, surface, aux0 = solve.solve_bodies(inner["bodies"], inner, ccx)
+        aux0.pop("error_parts", None)
+        stats["_aux"] = aux0
+        runs = [stats]
     center = stats["vm_max_at"]
     if conv:
         h0 = stats["mesh_size_mm"]
@@ -566,7 +581,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                                         nl["load_fraction_reached"]),
                                     "先看停下时的变形图：是垮塌或失稳就加大截面、加支承；变形正常的，减小载荷步长再算",
                                     load_fraction_reached=nl["load_fraction_reached"]))
-    notes = []
+    notes = list(ad_notes)
+    items += ad_items
     if conv:
         vals = [x["vm_at_track_mpa"] for x in runs]
         hs = [x["track_local_h_mm"] for x in runs]
@@ -619,6 +635,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             items.append(trust.item("最大应力的位置", trust.UNKNOWN,
                                     f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
                                     "在那里另做核查", other_vm_mpa=top, other_at=at))
+    elif adapt is not None:
+        pass                                              # 核查项由 adaptive 给
     elif conv_declined:
         items.append(trust.item("网格收敛", trust.UNKNOWN, f"没有做网格收敛核查：{conv_declined}",
                                 "有时间时重算并让收敛核查算完"))
@@ -680,8 +698,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
           "checked_at": center if conv else None,
           "levels": [{"mesh_size_mm": x["mesh_size_mm"], "local_h_mm": h_, "elements": x["elements"],
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
-                     for x, v_, h_ in zip(runs, vals if conv else [runs[0]["vm_max_mpa"]],
-                                          hs if conv else [runs[0]["vm_max_local_h_mm"]])]}
+                     for x, v_, h_ in zip(runs, vals if conv else [x["vm_max_mpa"] for x in runs],
+                                          hs if conv else [x["vm_max_local_h_mm"] for x in runs])]}
     if pl.get("seconds"):                                  # 算前估计与第 1 层实测（细则-F3 验收“估计”）
         stats["estimate"] = {"nodes": pl["nodes"], "solver": pl.get("solver"), "seconds": pl["seconds"], "mb": pl.get("mb"),
                              "probe_nodes": pl["probe"]["nodes"], "per_increment": bool(pl.get("nonlinear")),
@@ -1095,6 +1113,52 @@ def _validate_f11(study: dict) -> None:
             raise StudyInvalid("六面体网格这一版不做应力线性化：请先用四面体（不写 element）")
 
 
+def _validate_nlmat(study: dict) -> None:
+    """超弹性、蠕变、长期模量法能和什么一起用（细则-F14 决定 1、3）"""
+    kinds = {s["type"] for s in study["steps"]}
+    conn = {c["type"] for c in study.get("connections") or []}
+    names = {"hyperelastic": "超弹性材料", "creep": "蠕变参数", "isochronous": "长期模量法"}
+    used = {k for k in names for b in study["bodies"] if b.get(k)}
+    if "creep" in kinds and "creep" not in used:
+        raise StudyInvalid("蠕变分析步要至少一个实体有蠕变参数（creep）")
+    if "creep" in used and "creep" not in kinds:
+        raise StudyInvalid("给了蠕变参数，但没有蠕变分析步：加一个 creep 分析步，或去掉蠕变参数")
+    if not used:
+        return
+    if kinds - {"static", "creep"}:
+        raise StudyInvalid(f"{'、'.join(names[k] for k in sorted(used))}这一版只用于静力和蠕变，不能带屈曲、模态、动力学")
+    if "creep" in kinds and used & {"hyperelastic", "isochronous"}:
+        raise StudyInvalid("蠕变分析步不能和超弹性材料、长期模量法用在同一个算例里")
+    if study.get("fatigue"):
+        raise StudyInvalid("疲劳按线弹性应力算，不能用超弹性、蠕变、长期模量法")
+    if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
+        raise StudyInvalid("超弹性、蠕变、长期模量法这一版不能带温度载荷（材料参数只对应一个温度）")
+    ok = {"bonded", "contact"} if "hyperelastic" in used else {"bonded"} if "creep" in used else None
+    if ok is not None and conn - ok:
+        raise StudyInvalid("超弹性材料的模型里连接只能是绑定、接触" if "hyperelastic" in used else "蠕变这一版不能带接触、螺栓、弹簧：连接只能是绑定")
+    for b in study["bodies"]:
+        if b.get("hyperelastic") and not b["hyperelastic"].get("density_kg_m3") \
+                and any(x["type"] in ("gravity", "centrifugal") for x in study.get("loads", [])):
+            raise StudyInvalid(f"实体 {b['id']} 的橡胶没有给密度，不能加自重、离心载荷")
+    if any(p.get("linearize") for p in study.get("probes") or []):
+        raise StudyInvalid("应力线性化只用于线弹性静力")
+
+
+def _validate_f14(study: dict) -> None:
+    """按误差自动加密的限制（细则-F14 决定 4）"""
+    _validate_nlmat(study)
+    if (study.get("mesh") or {}).get("adaptive") is None:
+        return
+    if any(s["type"] != "static" or s.get("large_deformation") for s in study["steps"]):
+        raise StudyInvalid("按误差自动加密只用于线性静力：请去掉其他分析步与大变形，或去掉自动加密")
+    if any(b.get("plasticity") or b.get("hyperelastic") or b.get("isochronous") for b in study["bodies"]):
+        raise StudyInvalid("按误差自动加密只用于线弹性材料：请去掉自动加密")
+    if any(b.get("kind") in ("shell", "beam") for b in study["bodies"]):
+        raise StudyInvalid("按误差自动加密只用于实体，不用于壳、梁")
+    if any(c["type"] in ("contact", "bolt", "bolt_preload") for c in study.get("connections") or []):
+        raise StudyInvalid("按误差自动加密不能带接触、螺栓：请去掉自动加密，用三层网格收敛核查")
+
+
 def _not_yet_f5(study: dict) -> None:
     """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
@@ -1367,9 +1431,16 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     study, prep_notes, removed, sym = prepare_geometry(study, Path(keep_dir) / "geometry_prep" if keep_dir else None)
     body = study["bodies"][0]
     mats = {}
+    hexes = (study.get("mesh") or {}).get("element") == "hex"
     for b in study["bodies"]:
+        if b.get("hyperelastic"):                                  # 超弹性（细则-F14 决定 1）：参数写在算例里，不查材料库
+            mats[b["id"]] = hyper.material(b["hyperelastic"], hexes)
+            continue
         mats[b["id"]] = materials.get(b["material"])
         materials.require(mats[b["id"]], ["elastic_modulus_mpa", "poisson_ratio", "density_kg_m3"], "有限元")
+        if b.get("isochronous"):                                   # 长期模量法（细则-F14 决定 3）
+            m_, tab = nlmat.isochronous(mats[b["id"]], b["isochronous"])
+            mats[b["id"]] = {**m_, "long_term_curve": tab}
     if study["bodies"][0].get("kind") in ("shell", "beam"):        # 壳、梁（ADR-0095）
         from analysis.fea import structural
 
@@ -1412,6 +1483,17 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res = {"id": st["id"], "type": "buckling", **res, "trust": tr}
             verdicts.append(tr["verdict"])
             limits += [x for x in LIMITS_BUCKLING if x not in limits]
+        elif st["type"] == "creep":                        # 逐步蠕变（细则-F14 决定 3）
+            ic = dict(inner)
+            if keep_dir:
+                ic["keep_dir"] = str(Path(keep_dir) / st["id"])
+            stats, surface, tr = nlmat.run_creep(ic, ccx, st, checks)
+            stats.pop("_aux", None)
+            tr["items"] += [x for x in (safety.free_motion_item(chk), _magnitude_item(stats)) if x]
+            tr["verdict"] = trust.verdict(tr["items"])
+            res = {"id": st["id"], "type": "creep", **stats, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            limits += [x for x in LIMITS_CREEP if x not in limits]
         elif st["type"] == "static":
             base = inner
             if st.get("combination"):                      # 各组合用同一套网格：加密面按全部工况的载荷面定（不随组合变）
@@ -1423,7 +1505,16 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             inner_s = dict(base, nlgeom=bool(st.get("large_deformation")))
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
-            stats, surface, tr = run_static(body["step_path"], inner_s, ccx, checks)
+            rubber = any(m.get("hyper") for m in mats.values())
+            longterm = [b for b in study["bodies"] if b.get("isochronous")]
+            if longterm:
+                inner_s["strength_optional"] = True
+            stats, surface, tr = nlmat.run_hyper(inner_s, ccx, checks) if rubber else run_static(body["step_path"], inner_s, ccx, checks)
+            if longterm:
+                _long_term(longterm, stats, tr)
+            if rubber or longterm:                         # 橡胶没有屈服强度；长期应力不能拿短时强度比（各实体自己的安全系数照列）
+                for k in ("safety_factor", "strength_mpa", "strength_kind", "safety_body"):
+                    stats.pop(k, None)
             dft_items = []
             if removed and stats.get("vm_max_at"):        # 细则-F12 决定 3：去掉的特征在最大应力附近 → 应力不能信
                 from analysis.fea import geomprep
@@ -1444,7 +1535,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
                                  safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
-            linear = not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
+            linear = not rubber and not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             fut = stats.pop("_buckle_future", None)
             aux_s = stats.pop("_aux", None)
             if study.get("fatigue"):
@@ -1465,7 +1556,10 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res = {"id": st["id"], "type": "static", **stats, "trust": tr, "surface": _lists(surface)}
             if st.get("combination"):
                 res["combination"] = st["combination"]
-            plastic = any(b.get("plastic") for b in inner["bodies"])
+            plastic = any(b.get("plastic") for b in inner["bodies"]) and not longterm
+            if rubber or longterm:
+                res["safety_factor_withheld"] = "橡胶没有屈服强度，不给安全系数：看最大伸长比、反力和接触压力" if rubber \
+                    else "长期受力不能用短时强度算安全系数：看到寿命时的变形"
             if plastic:                                    # 屈服之后“屈服强度 / 最大应力”没有意义：不给，改看塑性应变
                 for k in ("safety_factor", "strength_mpa", "strength_kind", "safety_body"):
                     res.pop(k, None)
@@ -1478,8 +1572,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             verdicts.append(tr["verdict"])
             if res.get("solver_note") and res["solver_note"] not in limits:   # 大模型改用迭代法（ADR-0093 补充十二第 5 步）
                 limits.append(res["solver_note"])
-            first = "{}、{}".format("弹塑性（Mises、各向同性硬化）" if plastic else "线弹性",
-                                   "大变形" if st.get("large_deformation") else "小变形")
+            first = "{}、{}".format("弹塑性（Mises、各向同性硬化）" if plastic else "超弹性（橡胶）" if rubber
+                                   else "长期模量（等时应力—应变曲线，不算卸载与应力松弛）" if longterm else "线弹性",
+                                   "大变形" if rubber or st.get("large_deformation") else "小变形")
             if not inner["connections"]:
                 first += "；不计接触"
             first += "；不计残余应力与表面硬化"
@@ -1511,6 +1606,21 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
     return data, limits
+
+
+LIMITS_CREEP = ["蠕变按 Norton 或时间硬化律（各向同性、恒温）；不算蠕变断裂、恢复（卸载后的回弹）和材料老化",
+                "载荷瞬间加上后保持不变"]
+
+
+def _long_term(bodies: list, stats: dict, tr: dict) -> None:
+    """长期模量法：核对有没有超出等时曲线，写明用的是哪条曲线"""
+    per = {x["id"]: x["vm_max_mpa"] for x in stats.get("bodies") or []}
+    for b in bodies:
+        iso = b["isochronous"]
+        tr["items"] += nlmat.isochronous_items(b, per.get(b["id"], stats["vm_max_mpa"]))
+        tr["notes"].append(f"实体 {b['id']} 用受力 {iso['life_h']:g} h、{iso['temperature_c']:g} ℃ 的等时应力—应变曲线，得到的是受力到这个时间的变形；"
+                           f"出处：{iso['source']}")
+    tr["verdict"] = trust.verdict(tr["items"])
 
 
 LIMITS_FATIGUE = [("疲劳按线弹性应力逐节点算：比例加载用 von Mises 幅值 + Goodman，主方向变化的用 Findley 临界面法；"

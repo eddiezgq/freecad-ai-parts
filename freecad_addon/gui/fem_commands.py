@@ -297,7 +297,7 @@ class FemRunCommand:
             v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
             from analysis.common import materials
 
-            used = [materials._table()[b["material"]] for b in study["bodies"] if b.get("material") in materials._table()]
+            used = [{**materials._table()[b["material"]], "long_term": bool(b.get("isochronous"))} for b in study["bodies"] if b.get("material") in materials._table()]
             mat = [n.split("；出处：")[0] for n in materials.notes(used)]     # 强度依据与塑料提示；出处在报告里（细则-F6a）
             from freecad_addon.fc import fem_results
 

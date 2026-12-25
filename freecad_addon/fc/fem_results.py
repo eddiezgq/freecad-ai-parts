@@ -28,11 +28,11 @@ def _prop(obj, name: str, value: str) -> None:
 
 
 def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
-    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "skipped": [原因…]}"""
+    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
     from feminout import importCcxFrdResults
 
     doc = analysis.Document
-    out: dict[str, list] = {"results": [], "pipelines": [], "skipped": []}
+    out: dict[str, list] = {"results": [], "pipelines": [], "error_maps": [], "skipped": []}
     if result.get("status") != "ok":
         out["skipped"].append("结果没算成，不读")
         return out
@@ -40,7 +40,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
             out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
-                                  if st["type"] in ("harmonic", "response_spectrum", "transient") else
+                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep") else
                                   f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():
@@ -85,6 +85,24 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                         except (ValueError, TypeError, AttributeError):
                             pass
                     out["pipelines"].append(pl.Name)
+        ef = Path(keep_dir) / st["id"] / "error_field.json"
+        if st["type"] == "static" and ef.is_file():       # 细则-F14 决定 4（9.4）：误差分布云图
+            vtu = ef.with_suffix(".vtu")
+            vtu.write_text(surface_vtu(json.loads(ef.read_text(encoding="utf-8")), (("error", ERROR_FIELD),)), encoding="utf-8")
+            pl = doc.addObject("Fem::FemPostPipeline", f"{st['id']}_Error")
+            pl.read(str(vtu))
+            pl.Label = T(f"{st['id']} 误差分布（总误差估计 {(st.get('error_estimate') or {}).get('error_ratio') or 0:.2%}）")
+            analysis.addObject(pl)
+            pl.touch()
+            doc.recompute()
+            if getattr(pl, "ViewObject", None) is not None:
+                pl.ViewObject.DisplayMode = "Surface"
+                try:
+                    pl.ViewObject.Field = T(ERROR_FIELD)
+                except (ValueError, TypeError, AttributeError):
+                    pass
+                pl.ViewObject.Visibility = False           # 不盖住应力云图；要看时在模型树里显示
+            out["error_maps"].append(pl.Name)
         cf = Path(keep_dir) / st["id"] / "contact_fields.json"
         if st["type"] == "static" and cf.is_file():       # 细则-F4 PR ④：FreeCAD 读结果文件不认接触块，另建一条接触结果管线
             vtu = cf.with_suffix(".vtu")
@@ -133,6 +151,10 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapSections", "\n".join(section_lines(st)))
         if st.get("linearized"):                         # 细则-F13 PR ⑥（9.2）：应力线性化
             _prop(o, "FapLinearized", "\n".join(linear_lines(st)))
+        if st.get("rubber"):                             # 细则-F14 决定 1
+            _prop(o, "FapRubber", "\n".join(rubber_lines(st)))
+        if st.get("adaptive"):                           # 细则-F14 决定 4
+            _prop(o, "FapAdaptive", "\n".join(adaptive_lines(st)))
         if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
             _prop(o, "FapMesh", "\n".join(mesh_lines(st)))
     else:
@@ -147,15 +169,23 @@ FIELDS = (("status", "接触状态（0 开，1 粘着 / 合，2 滑动）"), ("p
           ("penetration_mm", "穿透（mm）"), ("slip_mm", "滑移（mm）"))
 
 
+ERROR_FIELD = "误差（与平均应力水平之比）"
+
+
 def contact_vtu(f: dict) -> str:
-    """接触结果场 → VTK 非结构网格（XML，ASCII）：从面三角形，节点上四个量；量名按界面语言。不需要 FreeCAD"""
+    """接触结果场 → VTK 非结构网格：从面三角形，节点上四个量"""
+    return surface_vtu(f, FIELDS)
+
+
+def surface_vtu(f: dict, fields) -> str:
+    """表面三角形上的节点量 → VTK 非结构网格（XML，ASCII）；量名按界面语言。不需要 FreeCAD"""
     from xml.sax.saxutils import quoteattr
 
     pts = " ".join(f"{x:.9g} {y:.9g} {z:.9g}" for x, y, z in f["points_mm"])
     con = " ".join(str(i) for t in f["triangles"] for i in t)
     off = " ".join(str(3 * (k + 1)) for k in range(len(f["triangles"])))
     arrays = "".join(f'<DataArray type="Float64" Name={quoteattr(T(name))} format="ascii">'
-                     + " ".join(f"{v:.9g}" for v in f[key]) + "</DataArray>\n" for key, name in FIELDS)
+                     + " ".join(f"{v:.9g}" for v in f[key]) + "</DataArray>\n" for key, name in fields)
     return ('<?xml version="1.0"?>\n<VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian">\n'
             f'<UnstructuredGrid><Piece NumberOfPoints="{len(f["points_mm"])}" NumberOfCells="{len(f["triangles"])}">\n'
             f'<Points><DataArray type="Float64" NumberOfComponents="3" format="ascii">{pts}</DataArray></Points>\n'
@@ -297,6 +327,22 @@ def linear_lines(st: dict) -> list[str]:
     return out
 
 
+def rubber_lines(st: dict) -> list[str]:
+    """橡胶（细则-F14 决定 1、2）：每个实体一行——最大、最小主伸长比，实际用的体积模量"""
+    how = {"given": "填的值", "assumed": "没有填，按缺省取", "capped": "填的值更大，四面体按上限取"}
+    return [T(f"橡胶 {r['id']}：最大伸长比 {r['stretch_max']:.4g}，最小伸长比 {r['stretch_min']:.4g}；体积模量 {r['bulk_modulus_mpa']:.4g} MPa（{how[r['bulk_origin']]}）")
+            for r in st["rubber"]]
+
+
+def adaptive_lines(st: dict) -> list[str]:
+    """按误差自动加密（细则-F14 决定 4）：每轮一行，再列误差降不下去的地方"""
+    a = st["adaptive"]
+    out = [T(f"第 {r['round']} 轮：{r['nodes']} 个节点，误差 {r['error_ratio_elsewhere']:.2%}，最大应力 {r['vm_max_mpa']:.4g} MPa") for r in a["rounds"]]
+    out.append(T(f"目标误差 {a['target_error_ratio']:.2%}：") + (T("达到") if a["reached"] else T("没有达到：") + T(a.get("stopped_by") or "")))
+    out += [T(f"误差降不下去的地方（奇异点）：{_fmt_at(h['at_mm'])} mm") for h in a.get("hard_spots") or []]
+    return out
+
+
 # ---------------------------------------------------------------- 网格与坏单元（细则-F5b 决定 3、4）
 
 MARK = "FapBad"                     # 坏单元标记组的对象名前缀（重算时整组删掉重建）
@@ -339,6 +385,8 @@ def mesh_lines(st: dict) -> list[str]:
     if cf:
         lines.append(T(f"面 {cf['face']}（{cf['kind']}，{cf['feature_size_mm']:.4g} mm）没按曲率加密："
                        f"最小单元抬到 {cf['min_size_mm']:.4g} mm，那里的结果判未知"))
+    if mq.get("remeshed"):
+        lines.append(T(f"第一次划的网格有 {mq['remeshed']['flat_elements']} 个压扁的单元，已自动重划"))
     if mq.get("straight_sided"):
         lines.append(T("整个网格退回直边（局部改直不够）"))
     elif mq.get("straightened"):

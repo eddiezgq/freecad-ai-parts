@@ -1562,6 +1562,23 @@ def _rest5x_args(job, op, fr) -> dict:
 
 def plane_shape(job, fr):
     """零件模型 → 倾斜面的平面坐标（工件坐标 = 模型坐标减去零件顶面高 z_top；平面坐标 = Rᵀ·(工件坐标 − 原点)）"""
+    sh = job.Model.Shape.copy()
+    sh.transformShape(plane_matrix(job, fr))
+    return sh
+
+
+def thread_marks(job, fr=None) -> list[dict]:
+    """作业零件里孔特征标的螺纹（ADR-0312）；倾斜面装夹 fr 时变换到平面坐标。读不出（不是 PartDesign 实体等）→ []"""
+    from freecad_addon.fc import cam_doc
+
+    try:
+        return cam_doc.hole_thread_marks(job.Model, plane_matrix(job, fr) if fr else None)
+    except (AttributeError, ValueError):
+        return []
+
+
+def plane_matrix(job, fr):
+    """模型坐标 → 倾斜面平面坐标的变换矩阵（plane_shape 用）"""
     import FreeCAD
 
     from analysis.cam import tilt
@@ -1575,9 +1592,7 @@ def plane_shape(job, fr):
             setattr(m, f"A{i + 1}{j + 1}", float(R[j, i]))
     t = -(R.T @ [o[0], o[1], o[2] + z_top])
     m.A14, m.A24, m.A34 = (float(v) for v in t)
-    sh = job.Model.Shape.copy()
-    sh.transformShape(m)
-    return sh
+    return m
 
 
 def plane_stock(job, fr) -> dict:
@@ -1742,7 +1757,7 @@ def hole_setups(job) -> dict:
         try:
             plan = cam_doc.mill_plan(plane_shape(job, fr), _lib(job), S.iso_group(job.Kienzle), max_rpm=_max_rpm(job),
                                      stock_top=plane_stock_top(job, fr), face=False, pocket=False, profile=False, chamfer=False,
-                                     drill=True, holes=True, other_holes_note=False, own_drill=True)
+                                     drill=True, holes=True, other_holes_note=False, own_drill=True, threads=thread_marks(job, fr))
         except cam_doc.CamDocError as exc:          # 这个方向一道工序也出不了（例如没有合适的钻头）：写进说明，别的方向照做
             notes.append(f"进刀方向 {_vec_text(z)}（{s.Label}）：{exc}")
             continue
@@ -3225,7 +3240,7 @@ def draft(job, client=None, note: str = "") -> dict:
              "chamfer": True}
     tilt_ok = any(a["type"] == "rotary" for a in _machine_model(job)["axes"])   # 能转回转轴的机床：侧面、斜孔按孔方向另建装夹（ADR-0209）
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
-                             stock_top=stock_top(job), other_holes_note=not tilt_ok, **flags)
+                             stock_top=stock_top(job), other_holes_note=not tilt_ok, threads=thread_marks(job), **flags)
     s = setups(job)[0]
     for spec, row in zip(plan["ops"], plan["card"], strict=True):
         _mill_op_from_plan(s, spec, row)
@@ -3282,6 +3297,8 @@ def _mill_op_from_plan(setup, spec, row):
     if spec["type"] in HOLE_KINDS or (spec["type"] == "drill" and spec.get("holes")):   # 钻孔带孔表：问渠自己出（ADR-0209）
         op.HoleData = json.dumps({"d": spec["d"], "holes": [list(h) for h in spec["holes"]], **({"pitch": spec["pitch"]} if "pitch" in spec else {}),
                                   **({k: spec[k] for k in ("thru_d", "depth")} if spec["type"] == "back_bore" else {})})
+    if spec.get("hand") == "L" and hasattr(op, "ThreadHand"):   # 孔特征标的左旋螺纹（ADR-0312）
+        op.ThreadHand = "left"
     if spec["type"] == "chamfer":                  # 倒角：哪些倒角面、多宽
         op.HoleData = json.dumps({"faces": spec["faces"], "width": spec["width"]})
     if spec["type"] in ("pocket", "adaptive", "rest", "drill") and spec.get("faces"):   # 起草按面点选的（各型腔各自选刀、只钻孔表里的孔）
@@ -3503,7 +3520,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         try:
             plan = cam_doc.mill_plan(shape, _lib(job), S.iso_group(job.Kienzle),
                                      max_rpm=float(machines.get(job.Machine)["max_rpm"]),
-                                     stock_top=plane_stock_top(job, fr) if fr else stock_top(job), **flags)
+                                     stock_top=plane_stock_top(job, fr) if fr else stock_top(job), threads=thread_marks(job, fr), **flags)
         except cam_doc.CamDocError as exc:
             raise CamObjError(str(exc)) from exc
         pairs = [(sp, r) for sp, r in zip(plan["ops"], plan["card"], strict=True) if sp["type"] == kind]

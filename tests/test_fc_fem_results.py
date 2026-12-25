@@ -59,6 +59,7 @@ def test_rj201_static_result_in_native_postprocessing(doc, tmp_path):
     an = B.study_to_fem(doc, study)
     out = R.results_to_fem(an, res, tmp_path / "keep")
     assert len(out["results"]) == 1 and len(out["pipelines"]) == 1 and not out["skipped"]
+    assert [doc.getObject(n).Name for n in out["error_maps"]] == ["s1_Error"]          # 误差分布图（细则-F14）单独列，不混进应力结果
     o = doc.getObject(out["results"][0])
     st = res["data"]["steps"][0]
     assert max(o.DisplacementLengths) == pytest.approx(st["u_max_mm"], rel=1e-3)

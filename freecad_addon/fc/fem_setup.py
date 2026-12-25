@@ -24,13 +24,14 @@ def _mods():
     return B, F
 
 # 完全法瞬态在算例里也是 transient（method = direct）；界面上单列一种，参数不同（细则-F13 PR ⑥）
-STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient")
+STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep")
 STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱",
-              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）"}
+              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）"}
 CASE_KINDS = ("dead", "operating", "accidental", "test", "other")
 CASE_NAMES = {"dead": "自重", "operating": "工作", "accidental": "偶然（急停、冲击）", "test": "试验", "other": "其他"}
-PLASTIC = ("elastic", "perfectly_plastic", "curve")
-PLASTIC_NAMES = {"elastic": "线弹性", "perfectly_plastic": "理想弹塑性（屈服强度取材料库）", "curve": "弹塑性曲线（真应力—塑性应变，须写出处）"}
+PLASTIC = ("elastic", "perfectly_plastic", "curve", "hyperelastic", "creep", "isochronous")
+PLASTIC_NAMES = {"elastic": "线弹性", "perfectly_plastic": "理想弹塑性（屈服强度取材料库）", "curve": "弹塑性曲线（真应力—塑性应变，须写出处）",
+                 "hyperelastic": "超弹性（橡胶；不选材料库）", "creep": "蠕变（逐步算，配“蠕变”分析步）", "isochronous": "长期模量（等时应力—应变曲线）"}
 
 
 class SetupError(ValueError):
@@ -124,6 +125,8 @@ PARAMS = {
                          ("increment_check", "步长核查", "yesno")),
     "transient": (("end_time_s", "结束时间 s", "float"), ("time_step_s", "时间步长 s", "float"), ("damping_ratio", "阻尼比", "float"),
                   ("amplitude", "幅值表 时间:系数", "amp"), ("n_modes", "模态数", "int")),
+    "creep": (("duration_h", "保持时间 h", "float"), ("max_increment_h", "步长上限 h", "float"), ("increment_check", "步长核查", "yesno"),
+              ("large_deformation", "大变形", "bool")),
 }
 PERIOD_PARTS = 20            # 完全法：步长上限 = 最短周期 / 20
 
@@ -226,7 +229,7 @@ def bolt_params(it: dict) -> dict:
     return out
 
 
-def format_params(step: dict, table: dict | None = None, kind_key: str | None = None) -> str:
+def format_params(step: dict, table: dict | None = None, kind_key: str | None = None, digits: int = 6) -> str:
     """分析步 → 界面上的参数文字，如“最低频率 Hz=10；最高频率 Hz=2000；阻尼比=0.02”（英文界面用英文名、“; ”）。
     table / kind_key：连接用 LINK_PARAMS 与 link_kind(…)（细则-F4 PR ④）"""
     from assist import i18n
@@ -243,9 +246,15 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
             v = ", ".join(f"{p['time_s']:g}:{p['factor']:g}" for p in v)
         elif kind == "vec3":
             v = ", ".join(f"{float(x):g}" for x in v)
-        elif kind.startswith("pairs:"):
-            a, b = kind[6:].split(",")
-            v = ", ".join(f"{p[a]:g}:{p[b]:g}" for p in v)
+        elif kind.startswith(("pairs:", "pairs1:")):
+            a, b = kind.split(":", 1)[1].split(",")
+            v = ", ".join(f"{p[a]:.{digits}g}:{p[b]:.{digits}g}" for p in v)
+        elif kind == "range":
+            v = ", ".join(f"{float(x):g}" for x in v)
+        elif kind in ("hyper", "law"):                    # 超弹性模型、蠕变律（细则-F14）
+            from freecad_addon.fc import fem_matl as M
+
+            v = i18n.t((M.HYPER if kind == "hyper" else M.LAWS)[v]) if en else (M.HYPER if kind == "hyper" else M.LAWS)[v]
         elif kind == "dirs":
             v = " / ".join(", ".join(f"{float(x):g}" for x in d["direction"]) + (f" * {d['scale']:g}" if d.get("scale", 1) != 1 else "") for d in v)
         elif kind == "cqc":
@@ -257,7 +266,7 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
         elif kind == "axial":
             v = ("yes" if v == "fixed" else "no") if en else ("是" if v == "fixed" else "否")
         elif isinstance(v, float):
-            v = f"{v:g}"
+            v = f"{v:.{digits}g}"
         out.append(f"{i18n.t(label) if en else label}={v}")
     return ("; " if en else "；").join(out)
 
@@ -289,10 +298,22 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                 if not val or val.lower() not in YES + NO:
                     raise ValueError
                 out[key] = val.lower() in YES
-            elif t.startswith("pairs:"):
-                a, b = t[6:].split(",")
+            elif t in ("hyper", "law"):
+                from freecad_addon.fc import fem_matl as M
+
+                src = M.HYPER if t == "hyper" else M.LAWS
+                hit = [k for k, n in src.items() if val.lower().replace("–", "-") in (k, n.lower(), i18n.t(n).lower(), i18n.t(n, "en").lower())]
+                if not hit:
+                    raise ValueError
+                out[key] = hit[0]
+            elif t == "range":
+                out[key] = sorted(float(x) for x in val.replace("，", ",").split(",") if x.strip())
+                if len(out[key]) != 2:
+                    raise ValueError
+            elif t.startswith(("pairs:", "pairs1:")):
+                a, b = t.split(":", 1)[1].split(",")
                 out[key] = [{a: float(x.split(":")[0]), b: float(x.split(":")[1])} for x in val.replace("，", ",").split(",") if x.strip()]
-                if len(out[key]) < 2:
+                if len(out[key]) < (1 if t.startswith("pairs1:") else 2):
                     raise ValueError
             elif t == "dirs":
                 out[key] = []
@@ -388,7 +409,9 @@ def current(analysis) -> dict:
             kind = bb.get("kind", "shell" if p.Shape.Faces and not p.Shape.Solids else "beam" if not p.Shape.Solids else "solid")
         parts.append({"name": p.Name, "label": p.Label, "material": bb.get("material"), "kind": kind,
                       "section": format_section(sec) if kind == "beam" else "",
-                      "plasticity": pl["model"] if pl else "elastic", "curve": pl if pl and pl["model"] == "curve" else None})
+                      "plasticity": next((k for k in ("hyperelastic", "creep", "isochronous") if bb.get(k)), pl["model"] if pl else "elastic"),
+                      "curve": pl if pl and pl["model"] == "curve" else None,
+                      "spec": next((copy.deepcopy(bb[k]) for k in ("hyperelastic", "creep", "isochronous") if bb.get(k)), None)})
     loads = []
     for o in _load_objects(analysis):
         it = B._jget(o, "FapItem") or {}
@@ -405,6 +428,7 @@ def current(analysis) -> dict:
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
             "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {}),
+            "mesh_adaptive": copy.deepcopy((rest.get("mesh") or {}).get("adaptive")),
             "shell_element": next((b.get("shell_element", "S6") for b in bodies.values() if b.get("kind") == "shell"), "S6")}
 
 
@@ -606,13 +630,16 @@ def _check(cfg: dict) -> None:
     if not cfg.get("parts"):
         raise SetupError("分析里还没有零件：先用 FEM 工作台的固定、力、压力等加在零件的面上")
     for p in cfg["parts"]:
-        if not p.get("material"):
+        rubber = p.get("plasticity") == "hyperelastic"      # 橡胶的参数写在这一行里，不选材料库（细则-F14）
+        if not p.get("material") and not rubber:
             raise SetupError(f"零件 {p.get('label') or p['name']} 还没选材料")
-        if p["material"] not in materials._table():
+        if not rubber and p["material"] not in materials._table():
             raise SetupError(f"材料 {p['material']} 不在材料库里")
         model = p.get("plasticity") or "elastic"
         if model not in PLASTIC:
             raise SetupError(f"材料模型 {model} 不认")
+        if model in ("hyperelastic", "creep", "isochronous") and not p.get("spec"):
+            raise SetupError(f"零件 {p.get('label') or p['name']} 的材料参数还没填")
         if model == "curve":
             c = p.get("curve") or {}
             if not (c.get("points") and str(c.get("source") or "").strip()):
@@ -693,7 +720,7 @@ def _check(cfg: dict) -> None:
 
 def _plasticity(p: dict) -> dict | None:
     m = p.get("plasticity") or "elastic"
-    if m == "elastic":
+    if m in ("elastic", "hyperelastic", "creep", "isochronous"):
         return None
     if m == "perfectly_plastic":
         return {"model": "perfectly_plastic"}
@@ -754,6 +781,13 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             except F.FlowError as e:
                 raise SetupError(str(e)) from None
             b = {**old_bodies.get(b["id"], b), "material": p["material"]}
+            for k in ("hyperelastic", "creep", "isochronous"):    # 细则-F14 PR ⑥
+                b.pop(k, None)
+            rubber = p.get("plasticity") == "hyperelastic"
+            if rubber:
+                b.pop("material")
+            if p.get("plasticity") in ("hyperelastic", "creep", "isochronous"):
+                b[p["plasticity"]] = copy.deepcopy(p["spec"])
             keep_el = b.get("shell_element")
             for k in ("kind", "thickness_mm", "section", "shell_element"):
                 b.pop(k, None)
@@ -770,16 +804,22 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             B._prop(part, "FapBody", json.dumps(b, ensure_ascii=False))
             mat = next((o for o in analysis.Group if "FapMaterialId" in o.PropertiesList
                         and any(r[0] is part for r in o.References)), None)
-            if mat is None:
+            if rubber:
+                if mat is None:
+                    made.append(B.rubber_material(doc, analysis, part, p["spec"]).Name)
+                else:
+                    B.rubber_card(mat, p["spec"])
+            elif mat is None:
                 made.append(B._material(doc, analysis, part, p["material"]).Name)
             else:
                 mat.FapMaterialId = p["material"]
             bodies.append(b)
         rest["bodies"] = bodies
         rest["steps"] = copy.deepcopy(cfg["steps"])
-        if "mesh_size_mm" in cfg or "mesh_element" in cfg:   # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
+        if "mesh_size_mm" in cfg or "mesh_element" in cfg or "mesh_adaptive" in cfg:   # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
             keep = {"size_mm"} if "mesh_size_mm" in cfg else set()
             keep |= {"element", "hex_type"} if "mesh_element" in cfg else set()
+            keep |= {"adaptive"} if "mesh_adaptive" in cfg else set()
             mesh = {k: v for k, v in (rest.get("mesh") or {}).items() if k not in keep}
             if cfg.get("mesh_size_mm"):
                 mesh["size_mm"] = float(cfg["mesh_size_mm"])
@@ -787,6 +827,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
                 mesh["element"] = "hex"
                 if cfg["mesh_element"] == "hex8":
                     mesh["hex_type"] = "C3D8I"
+            if cfg.get("mesh_adaptive"):                         # 按误差自动加密（细则-F14 决定 4）
+                mesh["adaptive"] = copy.deepcopy(cfg["mesh_adaptive"])
             if mesh:
                 rest["mesh"] = mesh
             else:

@@ -1,0 +1,232 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-24 17:04:15",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "9ea19919b9058469a6124204b38eaee16d557d0a"
+ },
+ "rows": [
+  {
+   "row": "4.4",
+   "title": "超弹性：试验数据拟合、O 形圈截面压缩",
+   "checks": [
+    {
+     "name": "拟合出的剪切模量",
+     "computed": 1.0,
+     "reference": 1.0,
+     "tol": 0.001,
+     "rel": true,
+     "error": 0.0,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "压缩力对 Hertz 解",
+     "computed": 0.121696,
+     "reference": 0.122226,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.004333,
+     "unit": "N/mm",
+     "ok": true
+    },
+    {
+     "name": "稳定性、试验数据范围有结论",
+     "ok": true,
+     "detail": "{\"反力平衡\": \"pass\", \"网格质量\": \"pass\", \"载荷加完\": \"pass\", \"网格收敛（最大位移）\": \"pass\", \"网格收敛（支承反力）\": \"pass\", \"材料稳定性\": \"pass\", \"试验数据范围\": \"pass\", \"求解器接触自检\": \"pass\", \"接触力作用—反作用\": \"pass\", \"接触穿透\": \"pass\"}"
+    },
+    {
+     "name": "没有安全系数",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "截图齐全",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r44.png",
+    "fit-r44.png",
+    "box-01.png",
+    "r44-contact.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 58.8
+  },
+  {
+   "row": "3.5",
+   "title": "近不可压缩（六面体橡胶厚壁筒）",
+   "checks": [
+    {
+     "name": "内压（由位移换算）",
+     "computed": 0.30018,
+     "reference": 0.3,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.000599,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "用了六面体、按填的体积模量",
+     "ok": true,
+     "detail": "{\"id\": \"b1\", \"stretch_max\": 1.217095, \"stretch_max_at\": [3.827, 9.239, 3.0], \"stretch_min\": 0.819301, \"stretch_min_at\": [3.827, 9.239, -0.0], \"stretch_peak_all\": 1.217095, \"bulk_modulus_mpa\": 1000.0, \"bulk_origin\": \"given\", \"shear_modulus_mpa\": 1.0, \"element\": \"hex\"}"
+    }
+   ],
+   "screenshots": [
+    "panel-r35.png",
+    "box-02.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 12.5
+  },
+  {
+   "row": "4.5",
+   "title": "蠕变（逐步）与长期模量法",
+   "checks": [
+    {
+     "name": "蠕变应变（1000 h）",
+     "computed": 0.01,
+     "reference": 0.01,
+     "tol": 0.01,
+     "rel": true,
+     "error": -1e-05,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "步长核查、数据范围通过",
+     "ok": true,
+     "detail": "{\"反力平衡\": \"pass\", \"网格质量\": \"pass\", \"时间步长\": \"pass\", \"网格收敛（最大位移）\": \"pass\", \"网格收敛（支承反力）\": \"pass\", \"蠕变数据范围\": \"pass\"}"
+    },
+    {
+     "name": "时间曲线",
+     "ok": true,
+     "detail": "41"
+    },
+    {
+     "name": "长期模量法的挠度",
+     "computed": 19.945515,
+     "reference": 20.0405,
+     "tol": 0.01,
+     "rel": true,
+     "error": -0.00474,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "长期曲线范围通过、不给安全系数",
+     "ok": true,
+     "detail": "{\"反力平衡\": \"pass\", \"网格质量\": \"pass\", \"网格收敛（最大应力）\": \"pass\", \"网格收敛（最大位移）\": \"pass\", \"长期曲线范围\": \"pass\", \"小变形假设\": \"unknown\", \"屈曲\": \"pass\"}"
+    }
+   ],
+   "screenshots": [
+    "panel-r45.png",
+    "box-03.png",
+    "r45-curves.png",
+    "panel-r45long.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 57.8
+  },
+  {
+   "row": "2.5",
+   "title": "按误差自动加密与误差分布",
+   "checks": [
+    {
+     "name": "最大应力对细网格",
+     "computed": 30.988,
+     "reference": 30.742,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.008002,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "误差逐轮下降并达到目标",
+     "ok": true,
+     "detail": "[0.024309, 0.00653]"
+    },
+    {
+     "name": "节点数不到细网格的三分之一",
+     "ok": true,
+     "detail": "3282 / 32485"
+    },
+    {
+     "name": "误差分布图",
+     "ok": true,
+     "detail": "s1 error distribution (estimated total error 0.65%)"
+    },
+    {
+     "name": "误差—节点数曲线",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r25.png",
+    "box-06.png",
+    "r25-curves.png",
+    "r25-error.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 59.9
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n1020 elements, mesh size 0.45 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n166 elements, mesh size 2.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n282 elements, mesh size 20.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n分析步 s1（creep）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n2955 elements, mesh size 5.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 尼龙 66（干态）：强度为典型值（不是保证值，安全系数宜多留余量）\n塑料按室温、短时拉伸数据：长期载荷下的蠕变、吸湿（尼龙）与温度对模量和强度的影响没有计入（F6）；泊松比为 DuPont 设计手册按模量分档的经验值，不是本牌号实测",
+   "warn": false,
+   "png": "box-04.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n18996 elements, mesh size 2.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-05.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n1598 elements, mesh size 10.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-06.png"
+  }
+ ]
+}
