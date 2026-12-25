@@ -465,6 +465,64 @@ def solid_deviation(stock: DX.Dexel, points: dict, tris=None, tol: float = 0.01,
     return V, T, dev
 
 
+# 色差色标（ADR-0317）：7 档分段色，边界 = 色标公差 × 1 / 2 / 5（对标 Vericut AUTO-DIFF、NX 偏差量规的分段色标）
+DEV_BAND_STEPS = (1.0, 2.0, 5.0)
+DEV_BAND_COLORS = ((0.70, 0.00, 0.00), (0.95, 0.25, 0.15), (1.00, 0.62, 0.50),   # 过切：深 → 浅
+                   (0.25, 0.75, 0.30),                                            # 公差内
+                   (0.60, 0.75, 1.00), (0.25, 0.45, 0.95), (0.05, 0.12, 0.65))   # 残留：浅 → 深
+
+
+def dev_band_edges(tol: float) -> list[float]:
+    """7 档的 8 个边界（mm）：−∞, −5t, −2t, −t, t, 2t, 5t, +∞"""
+    s = [k * tol for k in DEV_BAND_STEPS]
+    return [-math.inf, -s[2], -s[1], -s[0], s[0], s[1], s[2], math.inf]
+
+
+def dev_band_index(dev, tol: float) -> np.ndarray:
+    """每个偏差落在第几档（0 = 过切最深 … 3 = 公差内 … 6 = 残留最深）；|偏差| 恰在边界上算较轻那一档"""
+    d = np.asarray(dev, float).reshape(-1)
+    a = np.abs(d)
+    k = np.zeros(len(d), int)
+    for s in DEV_BAND_STEPS:
+        k += a > s * tol
+    return 3 + np.sign(d).astype(int) * k
+
+
+def dev_band_stats(V, T, dev, tol: float) -> np.ndarray:
+    """每档占毛坯表面积的比例（7 个数，和为 1；没有面时全 0）"""
+    T = np.asarray(T, int)
+    out = np.zeros(len(DEV_BAND_COLORS))
+    if not len(T):
+        return out
+    tri = np.asarray(V, float)[T]
+    area = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    np.add.at(out, dev_band_index(dev, tol), area)
+    tot = out.sum()
+    return out / tot if tot > 0 else out
+
+
+def pick_face(V, T, p, k: int = 16) -> tuple[int, float]:
+    """离点 p 最近的三角形（点选读偏差用）：返回 (下标, 距离 mm)；没有面返回 (-1, inf)。
+    先按重心取最近 k 个算出一个距离 d；再把重心在 d + 最大外接半径以内的三角形全算一遍（更远的三角形不可能更近），结果是精确最近"""
+    T = np.asarray(T, int)
+    if not len(T):
+        return -1, math.inf
+    from scipy.spatial import cKDTree
+
+    tri = np.asarray(V, float)[T]
+    cen = tri.mean(1)
+    rad = float(np.linalg.norm(tri - cen[:, None, :], axis=2).max())
+    q = np.asarray(p, float).reshape(1, 3)
+    tree = cKDTree(cen)
+    _, idx = tree.query(q[0], min(k, len(T)))
+    idx = np.atleast_1d(idx)
+    d = DX._pt_tri(q[:, None, :], tri[idx, 0], tri[idx, 1], tri[idx, 2])[0]
+    idx = np.asarray(tree.query_ball_point(q[0], float(d.min()) + rad), int)
+    d = DX._pt_tri(q[:, None, :], tri[idx, 0], tri[idx, 1], tri[idx, 2])[0]
+    j = int(np.argmin(d))
+    return int(idx[j]), float(d[j])
+
+
 def lathe_mesh(z, r, ri=None, seg=48, stride=5):
     """车削在制毛坯：半径网格旋成回转面（外圆面 + 内孔面 + 两端环面）。返回 (顶点, 三角形)"""
     z, r = np.asarray(z)[::stride], np.asarray(r)[::stride]
