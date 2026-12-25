@@ -91,7 +91,7 @@ def test_template_families_are_not_told_as_edits_of_the_old_scheme(data):
 
 
 def test_two_redrafts_then_given_up(data):
-    rows, _ = data
+    assert len(data[0]) == 14
 
     calls = []
 

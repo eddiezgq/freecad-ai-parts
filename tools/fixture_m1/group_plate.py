@@ -95,8 +95,9 @@ def _bolt(boxes):
     return (_base(boxes) or boxes)[0]
 
 
-def items(run: dict, spot: GP.Spot | None, size, holes=()) -> list[GP.Item]:
-    """位置：装它的那块（压板是螺柱，别的是底座）的中心，**从底板左下角量起**，和开孔表同一个坐标。holes：这块板的开孔表，写出每件用哪几个孔"""
+def items(run: dict, spot: GP.Spot | None, size, holes=(), apart=frozenset()) -> list[GP.Item]:
+    """位置：装它的那块（压板是螺柱，别的是底座）的中心，**从底板左下角量起**，和开孔表同一个坐标。holes：这块板的开孔表，写出每件用哪几个孔。
+    apart：没有共同垫块可用的压板外形——垫法不同就得换垫块，编号后面带上垫法，算换规格、不算原地调（ADR-0260 S16）"""
     out = []
     for cid, fam, what, rot, boxes in elements(run):
         x, y = _center(_bolt(boxes))
@@ -106,7 +107,7 @@ def items(run: dict, spot: GP.Spot | None, size, holes=()) -> list[GP.Item]:
         use = [h["no"] for h in holes for w in [h["use"].get(spot.id)] if w and any(u == what or u.startswith(what + "：") for u in w.split("、"))
                and all(min(e[k] for e in ends) - 1 <= h[c] - size[k] / 2 <= max(e[k] for e in ends) + 1 for k, c in enumerate(("x_mm", "y_mm")))]
         s = (run.get("straps") or {}).get(cid.split("+")[-1])
-        out.append(GP.Item(F.strap_body(cid), fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use), (s["a"], s["z"]) if s else None))
+        out.append(GP.Item(F.strap_body(cid) + (f"@{s['landing']}-{s['hr']:g}" if s and s["body"] in apart else ""), fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use), (s["a"], s["z"]) if s else None))
     return out
 
 
@@ -180,7 +181,8 @@ def family(mother: str, ms: list, sizes: dict) -> dict:
         for b, _, rb in ms[k + 1:]:
             row = {"from": a, "to": b, "same_plate": spots[a][0] == spots[b][0]}
             if row["same_plate"]:
-                row |= table(items(ra, *spots[a][1:], out["plates"][spots[a][0]].get("holes", ())), items(rb, *spots[b][1:], out["plates"][spots[b][0]].get("holes", ())))
+                no = frozenset(s["body"] for s in out["plates"][spots[a][0]].get("straps", ()) if s["hr"] is None)
+                row |= table(items(ra, *spots[a][1:], out["plates"][spots[a][0]].get("holes", ()), no), items(rb, *spots[b][1:], out["plates"][spots[b][0]].get("holes", ()), no))
             out["changeover"].append(row)
     return out
 

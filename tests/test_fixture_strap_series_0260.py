@@ -143,3 +143,16 @@ def test_small_grid_has_a_short_strap():
     ad = SB.adapters(SB.base_plate(plates))[0]
     sm = F.clamp_strap_series(12.0, 38, ad, comps)
     assert sm.setting["body"] == "css-m8-80x30x20" and (sm.setting["landing"], sm.setting["a"], sm.setting["b"]) == ("pad", 40.0, 25.0)
+
+
+def test_a_different_block_is_a_swap_not_a_retune():
+    """没有共同垫块可用时，同一种压板垫法不同要写成换，不能写成原地调"""
+    from tools.fixture_m1 import group_plate as TG
+    cid = "fixture_element.fap-design.css-m12-130x40x35-a40-z{}-x"
+    run = lambda z, hr: {"straps": {cid.format(z): {"body": "css-m12-130x40x35", "landing": "block", "hr": hr, "a": 40.0, "z": z}}, "scheme": {"pieces": [
+        {"id": cid.format(z), "name": "压板1", "rot": 0, "boxes": [[[-6, -6, 0], [6, 6, z]]]}]}}
+    a, b = run(58.0, 25.0), run(117.6, 75.0)
+    go = lambda apart: TG.table(TG.items(a, None, (400, 400), (), apart), TG.items(b, None, (400, 400), (), apart))
+    assert len(go(frozenset())["adjust"]) == 1
+    got = go(frozenset({"css-m12-130x40x35"}))
+    assert not got["adjust"] and got["swap"][0]["id_from"].endswith("@block-25") and got["swap"][0]["id"].endswith("@block-75")
