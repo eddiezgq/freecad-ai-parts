@@ -1,0 +1,151 @@
+"""端面加圆柱的模板用的三族自研元件（ADR-0260 S18，规则表 fixture-families）：竖放 V 形块、带凸台的定位盘、定高支承柱。
+都装在按零件开孔的底板上。元件原点在底面中心。确定性，纯函数。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from engine.fixture import elements as E
+from engine.fixture import family as F
+from engine.fixture.family import Made, _ceil5, _design, _given, _r1
+
+UPRIGHT, DISC, POST = "v_block_upright", "locating_disc_step", "rest_post"
+POST_H_MIN_MM, POST_H_MAX_D = 10.0, 4.0         # rest_post R1
+SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
+
+
+def _comp(fid: str, model: str, kind: str, layer: str, params: dict, port: dict, size, text: str, adr: str = "S18") -> Made:
+    key = json.dumps({"port": port["spec"]["positions_mm"], "text": text, **{k: v["value"] for k, v in sorted(params.items())}}, sort_keys=True, ensure_ascii=False)
+    model = f"{model}-{hashlib.sha256(key.encode('utf-8')).hexdigest()[:8]}"
+    p = {"element_kind": _given(kind, f"{fid}：种类 {kind}（种类功能表基本行）"), "layer": _given(layer, "按种类定（ADR-0177 第 2 条）"), **params}
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": F.VENDOR, "model": model, "status": "design",
+            "license": "open", "params": p, "ports": [port], "envelope": E._envelope(*size),
+            "note": f"问渠自研设计件（ADR-0260 {adr}，族 {fid}），未经实物验证：{text}"}
+    return Made(comp, f"按族 {fid} 生成 {model}：{text}")
+
+
+def _mount(fid: str, rid: str, th: str, kind: str, how: str, pos: Sequence) -> dict:
+    x0, y0 = pos[0]
+    return {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": [_r1(x0), _r1(y0), 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "底面压在底板顶面上"), "mount_kind": _given(kind, f"{fid} {rid}：{how}"),
+                     "thread": _given(th, f"{fid}：照底板孔的螺纹"), "positions_mm": [[_r1(x - x0), _r1(y - y0)] for x, y in pos]}}
+
+
+@dataclass(frozen=True)
+class Upright:
+    h: float                                    # V 口半宽 = 槽深
+    e: float                                    # 槽底后面的实体
+    W: float
+    L: float
+    H: float
+    d: int
+    ys: float                                   # 两颗螺钉离中线
+
+    def apex(self) -> float:
+        """理论尖点的元件 x（元件 +x 指向零件）"""
+        return self.L / 2 - self.h
+
+    def solids(self, n: int = 6) -> list[tuple[tuple, tuple]]:
+        """实体的外包：后面一整块，V 口两侧各切 n 片（按每片里最宽处算，只会偏大）"""
+        out = [((-self.L / 2, -self.W / 2, 0.0), (self.apex(), self.W / 2, self.H))]
+        for k in range(n):
+            a, b = self.h * k / n, self.h * (k + 1) / n
+            for s in (1, -1):
+                y0, y1 = sorted((s * a, s * self.W / 2))
+                out.append(((self.apex() + a, y0, 0.0), (self.apex() + b, y1, self.H)))
+        return out
+
+
+def v_upright(d_mm: float, z_face: float, span: float, plate: Mapping) -> tuple[Made, Upright | None]:
+    """竖放 V 形块：外圆直径 d_mm，零件端面离底板 z_face，接触段长 span（端面以上 5 mm 起）"""
+    fid = UPRIGHT
+    _pl, th, d = F._plate_thread(plate)
+    if d is None or d not in F.SHCS_HEAD_MM:
+        return Made(None, f"底板螺纹 {th} 没有螺钉头尺寸，竖放 V 形块生成不了"), None
+    if not F.is_drilled(plate):
+        return Made(None, "竖放 V 形块只装按零件开孔的底板"), None
+    if not (d_mm > 0 and z_face >= 0 and span > 0):
+        return Made(None, f"外圆 Ø{d_mm:g}、端面高 {z_face:g}、接触段 {span:g} 不合理，竖放 V 形块生成不了"), None
+    dcb = F.SHCS_HEAD_MM[d][0] + 2.0
+    h = _ceil5(d_mm / (2 * math.sqrt(2)) + 5.0)                                  # R2
+    W, e = max(2 * h + 10.0, _ceil5(dcb + 5.0 + 4.0 * d)), _ceil5(dcb + 10.0)    # R2、R3
+    H = _ceil5(z_face + 5.0 + span)                                              # R4
+    ls = F.screw_length(d, d + F.ENGAGE_BASE * d)
+    ys = W / 2 - 2.0 * d
+    if ls is None or ys < dcb / 2 + 2.5:
+        return Made(None, f"外圆 Ø{d_mm:g} 太小，两颗 M{d} 螺钉排不开（R3），竖放 V 形块生成不了"), None
+    u = Upright(h, e, W, h + e, H, d, ys)
+    xs = -u.L / 2 + e / 2
+    text = (f"钢块长 {u.L:g} × 宽 {W:g} × 高 {H:g} mm，竖直 90° V 槽，V 口宽 {2 * h:g}、深 {h:g}；接触外圆 Ø{d_mm:g}，外圆轴线离 V 槽底 {d_mm / math.sqrt(2):.2f}；"
+            f"槽底后面留 {e:g}，两颗 M{d}×{ls:g} 内六角螺钉（ISO 4762 8.8 级）相距 {2 * ys:g}，沉孔径 {dcb:g} 从顶面开到离底面 {d}，通孔 {d + 1:g}；V 面接触应力、螺钉受力没有核")
+    ps = {"material": _design("steel", fid, "R5"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "v_angle_deg": _design(90.0, fid, "R1"),
+          "v_width_mm": _design(2 * h, fid, "R2"), "width_mm": _design(W, fid, "R2"), "length_mm": _design(u.L, fid, "R3"), "height_mm": _design(H, fid, "R4")}
+    return _comp(fid, f"VU-M{d}-D{d_mm:g}-{u.L:g}x{W:g}x{H:g}", "v_block", "contact", ps,
+                 _mount(fid, "R3", th, "screw", "两颗内六角螺钉从顶面沉孔拧进底板", [(xs, -ys), (xs, ys)]), (u.L, W, H), text), u
+
+
+@dataclass(frozen=True)
+class StepDisc:
+    od: float
+    h1: float                                   # 凸台顶面离底板
+    spigot: float                               # 止口高出凸台
+    dia: float
+    screws: tuple[tuple[float, float], ...]
+
+
+def step_disc(bore_mm: float, bore_len: float, face_od: float, pads: Sequence[float], ring_mm: tuple[float, float], plate: Mapping) -> tuple[Made, StepDisc | None]:
+    """带凸台的定位盘：孔径、孔壁长、端面外径；pads：三个凸台的角度；ring_mm：凸台中心圆半径、环带宽"""
+    fid = DISC
+    _pl, th, d = F._plate_thread(plate)
+    if d is None or d not in F.SHCS_HEAD_MM:
+        return Made(None, f"底板螺纹 {th} 没有螺钉头尺寸，定位盘生成不了"), None
+    if not F.is_drilled(plate):
+        return Made(None, "定位盘只装按零件开孔的底板"), None
+    dk, kh = F.SHCS_HEAD_MM[d]
+    dcb, h1 = dk + 2.0, _ceil5(kh + 0.5 + 0.5 * d)                               # R1
+    sp = min(SPIGOT_MAX_MM, SPIGOT_FRAC * bore_len)
+    rs = bore_mm / 2 - dcb / 2 - 5.0                                             # R2
+    if rs < dcb:
+        return Made(None, f"孔 Ø{bore_mm:g} 太小，三颗 M{d} 螺钉放不进止口（R2），改用定心销"), None
+    od = _ceil5(face_od + 4.0)
+    t = h1 + sp - (kh + 0.5)                                                     # 螺钉头下的厚度
+    ls = F.screw_length(d, t + F.ENGAGE_BASE * d)
+    if ls is None:
+        return Made(None, f"M{d} 螺钉没有合用的长度，定位盘生成不了"), None
+    mid = (pads[0] + pads[1]) / 2
+    scr = tuple((rs * math.cos(math.radians(mid + q)), rs * math.sin(math.radians(mid + q))) for q in (0.0, 120.0, 240.0))
+    text = (f"钢盘外径 {od:g}；止口 Ø{bore_mm:g}（配合出图时定），高出凸台 {sp:.3g}；三个凸台顶面离底面 {h1:g}，中心在半径 {ring_mm[0]:g} 上、宽 {ring_mm[1]:g}，"
+            f"角度 {'、'.join(f'{q:g}°' for q in pads)}，其余一圈低 2 mm；三颗 M{d}×{ls:g} 内六角螺钉（ISO 4762 8.8 级）在半径 {rs:g} 上 120° 均分，头沉进盘面；盘的位置装配时找正；螺钉受力没有核")
+    ps = {"material": _design("steel", fid, "R3"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "length_mm": _design(od, fid, "R2"),
+          "width_mm": _design(od, fid, "R2"), "height_mm": _design(round(h1 + sp, 3), fid, "R1")}
+    return _comp(fid, f"LD-M{d}-D{bore_mm:g}-OD{od:g}x{h1 + sp:.4g}", "locating_disc", "contact", ps,
+                 _mount(fid, "R2", th, "screw", "三颗内六角螺钉从止口里的沉孔拧进底板", scr), (od, od, h1 + sp), text), StepDisc(od, h1, sp, bore_mm, scr)
+
+
+def rest_post(height_mm: float, plate: Mapping) -> Made:
+    """定高支承柱"""
+    fid = POST
+    _pl, th, d = F._plate_thread(plate)
+    if d is None:
+        return Made(None, f"底板螺纹 {th} 认不出，支承柱生成不了")
+    D, H = _ceil5(2.0 * d), round(float(height_mm), 3)
+    if not (POST_H_MIN_MM - 1e-9 <= H <= POST_H_MAX_D * D + 1e-9):
+        return Made(None, f"支承柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{POST_H_MAX_D * D:g} 之间（R1）")
+    text = f"圆柱 Ø{D:g} × 高 {H:g} mm，顶面磨平淬硬，下端 M{d} 外螺纹旋合不小于 {d}，侧面两个扁；压力、失稳没有核"
+    ps = {"material": _design("steel", fid, "R2"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "height_mm": _design(H, fid, "R1"),
+          "contact_shape": _design("flat", fid, "R1"), "contact_diameter_mm": _design(D, fid, "R1"), "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    return _comp(fid, f"RP-M{d}-D{D:g}x{H:g}", "rest_pad", "contact", ps, _mount(fid, "R1", th, "thread", "下端外螺纹拧进底板", [(0.0, 0.0)]), (D, D, H), text)
+
+
+def rest_choices(pool: Mapping, plate: Mapping) -> list[tuple[float, float, str]]:
+    """能拧进这块底板的目录平面支承钉 [(高, 工作面直径, id)]，矮的在前"""
+    th = F._plate_thread(plate)[1]
+    return sorted(F.heel_pads(pool, th))
+
+
+__all__ = ["StepDisc", "Upright", "rest_choices", "rest_post", "step_disc", "v_upright"]

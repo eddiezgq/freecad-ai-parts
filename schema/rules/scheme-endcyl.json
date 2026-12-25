@@ -79,6 +79,13 @@
       "tier": "问渠设计值",
       "verified": false
     },
+    "land_min_share": {
+      "value": 0.7,
+      "text": "压板鼻端凸台至少多少压在面上",
+      "reason": "壁靠着零件外边，压紧点取在壁的中间，凸台外沿会伸出外圆几毫米，不能要求整个落在面上；七成以上压着，合力仍落在壁附近。夹得住按凸台前后沿最不利的位置算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
     "clamp_over_support": {
       "value": true,
       "text": "每块压板的压紧点正对一个支承点",

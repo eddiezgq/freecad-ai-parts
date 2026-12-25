@@ -92,6 +92,7 @@ class Placement:
     clamp_force_n: list[float | None] = field(default_factory=list)   # 各压板压在零件上的力下限（与 system 里压板行同序）
     part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
+    plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
 
 
@@ -1086,7 +1087,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
         cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2,
-        strap_force_n: float | None = None, series: bool | frozenset = False) -> tuple[Placement, M.Locating | None]:
+        strap_force_n: float | None = None, series: bool | frozenset = False, need: float | None = None) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
     见 hold_f3），不给就“夹得住”照旧判不了"""
 
@@ -1094,9 +1095,16 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n, series)
     elif family_id == "disc-H":
         p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n, series)
+    elif family_id.startswith("endcyl-"):
+        from engine.fixture import endcyl as EC
+
+        def held(q: Placement) -> float | None:
+            hold_f3(q, geom, load)
+            return None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
+        p = EC.place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
     else:
-        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES}）")
-    if p.ok:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
+        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和 scheme-endcyl 里的）")
+    if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
         p.clashes = _clash_pairs(p.pieces, p.part_segs, A.plate_info(next(x for x in plates if x["id"] == p.plate)),
                                  p.skip_part)
         p.notes.append("已知风险：零件按回转体剖面查碰撞，同一轴段里有整圈外圆面就按它的半径算，不核同段里伸出的非圆凸起"
@@ -1112,7 +1120,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             items[k].findings.append(Finding(UNKNOWN, "夹具没放出来"))
         p.items = items
         return p, None
-    made = {x.comp_id for x in p.pieces if x.made}
+    made = {x.comp_id for x in p.pieces if x.made} | ({p.plate} if p.plate_comp is not None else set())
     if p.clashes:
         items["装得上"].findings.append(Finding(FAIL, "最终复核相碰：" + "；".join(p.clashes)))
     else:
