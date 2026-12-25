@@ -412,6 +412,51 @@
           "string"
         ]
       }
+    },
+    "trust": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": [
+            "illustrative",
+            "confirmed",
+            "used"
+          ]
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "谁确认的"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "additionalProperties": false,
+      "description": "方案档次（fixture-intake.json 的 trust）。不写就是 illustrative；confirmed、used 只能由人改，要写谁、哪天",
+      "if": {
+        "properties": {
+          "level": {
+            "enum": [
+              "confirmed",
+              "used"
+            ]
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
+      "then": {
+        "required": [
+          "by",
+          "date"
+        ]
+      }
     }
   },
   "required": [
