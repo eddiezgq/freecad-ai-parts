@@ -12,6 +12,7 @@
 - 新产品进工厂（ADR-0061、0062）：方案转为生产物料、登记的产品、到货入库；/api/config 的可接单产品加上登记的产品
 - 孪生运行记录导出给 FreeCAD（ADR-0058 第 4 条）：/api/twin/units/{serial}/records.csv
 - 浮动席位（ADR-0066）：hub/seats_api.py
+- 刀具管理（ADR-0319）：刀具零件、库存流水、补货、组装、个体（条码），hub/tooling_api.py
 
 做法（不改共有文件）：
 - 同一路径的接口（登录、换角色、/api/config）放在路由表最前面，先于共有的同名接口匹配；
@@ -28,9 +29,10 @@ log = logging.getLogger("hub.enterprise")
 
 def init_db(db, auth):
     """建企业功能的表；登记过的产品并入主数据（枢纽每次启动）。"""
-    from hub import cad_link, products
+    from hub import cad_link, products, tooling
     cad_link.init(db)
     products.init(db)
+    tooling.init(db)
     if auth == "enterprise":
         from hub import accounts
         accounts.init(db)
@@ -270,3 +272,7 @@ def mount(app, H, A):
     # ------------------------------------------------------------ 浮动席位（ADR-0066）：FreeCAD 单机安装版来租席位
     from hub import seats_api
     seats_api.mount(app)
+
+    # ------------------------------------------------------------ 刀具管理（ADR-0319）
+    from hub import tooling_api
+    tooling_api.mount(app, H, A, user_of)
