@@ -88,14 +88,17 @@ def checks(run: dict) -> dict:
 
 
 def gaps(run: dict) -> list[str]:
+    """缺口和判不了的：不通过、判不了的在前，提醒在后；同一种自研压板在几个压紧区各报一次的只列一次"""
     seen, out = set(), []
-    for k, v in (run.get("items") or {}).items():
-        for st, msg in v.get("findings", []):
-            if st in ("fail", "unknown", "warn") and any(w in msg for w in GAP_WORDS) and not LC.SKIP.search(msg):
-                t = msg[:220]
-                if t not in seen:
-                    seen.add(t)
-                    out.append(f"{k}：{t}")
+    rows = [(st, k, msg) for k, v in (run.get("items") or {}).items() for st, msg in v.get("findings", [])]
+    for st, k, msg in sorted(rows, key=lambda r: r[0] == "warn"):
+        if st in ("fail", "unknown", "warn") and any(w in msg for w in GAP_WORDS) and not LC.SKIP.search(msg):
+            t = msg[:220]
+            made = re.search(r"按自研压板族生成 (\S+?)（", msg)
+            key = made[1] if made else t
+            if key not in seen:
+                seen.add(key)
+                out.append(f"{k}：{t}")
     return out[:12] + ([f"（另有 {len(out) - 12} 条没列）"] if len(out) > 12 else [])
 
 

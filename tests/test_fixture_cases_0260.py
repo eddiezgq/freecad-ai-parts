@@ -64,3 +64,11 @@ def test_cases_from_corpus_keep_schematic_label():
     cov = json.loads((ROOT / "examples/fixtures/auto/library_coverage.json").read_text(encoding="utf-8"))
     side = next(g for g in cov["gaps"] if g["gap"] == "侧推件不能用")
     assert side["parts"] and side["count"] == len(side["parts"])
+
+
+def test_gaps_list_missing_data_first_and_each_strap_once():
+    """缺数据的不许被重复的提醒挤出清单（ADR-0260 S16）"""
+    from tools.fixture_m1 import typical_cases as TC
+    made = [["warn", f"压紧 F{k}：库存压板够不着，按自研压板族生成 8-abc（要做，{k} 件）"] for k in range(20)]
+    got = TC.gaps({"items": {"夹得住": {"findings": [*made, ["unknown", "底面支承钉缺允许载荷：判不了"]]}}})
+    assert len(got) == 2 and "支承钉缺允许载荷" in got[0]
