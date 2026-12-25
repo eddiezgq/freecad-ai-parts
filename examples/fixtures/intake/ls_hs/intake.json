@@ -1,0 +1,45 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "ls_hs",
+ "date": "2026-12-25",
+ "part": {
+  "name": "ls_hs",
+  "step": "LS-HS.step",
+  "step_sha256": "300d40862545510ab78eff2f5454a576ad8282dc253263d0b72f4b51b3fdb47f",
+  "source": "本仓库 examples/apps/out/lockstitch/LS-HS.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/ls_hs/geometry.json",
+  "bbox_mm": [
+   120.0,
+   80.0,
+   36.0
+  ],
+  "shape_class": "box"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 11.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 10.5
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "第二基准面 F14 单看高度顶得到（能放点的高度离零件底面 9–33 mm，库里元件能顶到 22 mm），但孔排线落不到面上：底面三个点对上底板的孔以后，侧面没有合用的落脚处",
+   "need": "按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面"
+  }
+ ],
+ "result": "examples/fixtures/intake/ls_hs/auto.json"
+}

@@ -1,0 +1,243 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
+ "step_sha256": "b400e0309c5b5854f1b8280e78c43d866afb36bb4938678e5f8faa3501bb3143",
+ "code": {
+  "family": "disc-VCH-1-0",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 100.0 × 74.8 × 74.8 mm，实心度 0.22，平均壁厚 6.9 mm（最短边的 0.09）",
+   "两条边相等（74.8、74.8），第三条边 100.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "v-block",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤100",
+  "max_edge_mm": 100.0,
+  "preferred": "hole+face",
+  "text": "盘套｜V 形块、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤100 mm"
+ },
+ "skeleton": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": false,
+  "mode": "hole+face",
+  "why": [
+   "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ],
+  "scheme_family": "disc-H"
+ },
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "模板放件（real）": 0.026,
+  "合计": 0.249,
+  "大砖小砖比较（real）": 0.198,
+  "按零件开孔的底板（real）": 0.024
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "方案族 disc-H（盘套：孔定心 + 端面）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "按模板放不下：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "小零件大砖、小砖各拼一套比较（ADR-0260 S9；盖住多少按平面投影和压板包络估）：大砖（小件档）没拼出来；小砖（小件档）没拼出来；大砖（普通档）没拼出来；小砖（普通档）没拼出来。按小件档挑，两套都没拼出来，用大砖",
+    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+   ],
+   "keepout": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "方案族模板": "压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+    },
+    "notes": [],
+    "contacts": [],
+    "columns": []
+   },
+   "scheme": {
+    "family": "disc-H",
+    "ok": false,
+    "plate": null,
+    "offset": null,
+    "rotation": null,
+    "axis": null,
+    "pieces": [],
+    "part_boxes": [],
+    "clashes": [],
+    "by_geometry": [],
+    "missing": [],
+    "why": [
+     "压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+    ]
+   },
+   "kits": {
+    "used": "大砖",
+    "why": "两套都没拼出来",
+    "table": {
+     "大砖": {
+      "小件档": {
+       "assembled": false,
+       "other_fails": null,
+       "label": null,
+       "s": null,
+       "cover": null,
+       "clamps": 0
+      },
+      "普通档": {
+       "assembled": false,
+       "other_fails": null,
+       "label": null,
+       "s": null,
+       "cover": null,
+       "clamps": 0
+      }
+     },
+     "小砖": {
+      "小件档": {
+       "assembled": false,
+       "other_fails": null,
+       "label": null,
+       "s": null,
+       "cover": null,
+       "clamps": 0
+      },
+      "普通档": {
+       "assembled": false,
+       "other_fails": null,
+       "label": null,
+       "s": null,
+       "cover": null,
+       "clamps": 0
+      }
+     }
+    }
+   },
+   "plates": {
+    "used": "标准底板",
+    "why": "两套都没拼出来",
+    "table": {
+     "标准底板": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     },
+     "按零件开孔": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     }
+    }
+   }
+  }
+ },
+ "verdict": "unknown",
+ "stuck": "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用；模板放件（real）：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+}

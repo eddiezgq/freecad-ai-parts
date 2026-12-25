@@ -1,0 +1,189 @@
+{
+ "format": "fixture-intake-index/1",
+ "parts": [
+  {
+   "id": "arm_base",
+   "step": "ARM-BASE.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 1.4,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "arm_fore",
+   "step": "ARM-FORE.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 2.3,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "arm_upper",
+   "step": "ARM-UPPER.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 3.7,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "arm_wrist",
+   "step": "ARM-WRIST.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 1.3,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "flange",
+   "step": "flange.step",
+   "verdict": "passed",
+   "route": "scratch",
+   "seconds": 7.2,
+   "gaps": []
+  },
+  {
+   "id": "j2_hsg",
+   "step": "J2-HSG.step",
+   "verdict": "passed",
+   "route": "scratch",
+   "seconds": 1632.5,
+   "gaps": []
+  },
+  {
+   "id": "joint_shaft",
+   "step": "shaft.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 2.4,
+   "gaps": [
+    "no_locating",
+    "no_clamp_place"
+   ]
+  },
+  {
+   "id": "ls_hs",
+   "step": "LS-HS.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 11.7,
+   "gaps": [
+    "no_support_place"
+   ]
+  },
+  {
+   "id": "pb_40",
+   "step": "PB-40.step",
+   "verdict": "passed",
+   "route": "scratch",
+   "seconds": 1453.0,
+   "gaps": []
+  },
+  {
+   "id": "sc_arm1",
+   "step": "SC-ARM1.step",
+   "verdict": "timeout",
+   "route": "scratch",
+   "seconds": 2402.3,
+   "gaps": [
+    "time_limit"
+   ]
+  },
+  {
+   "id": "upper_arm_plate",
+   "step": "upper-arm-plate.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 2.8,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "upper_shaft",
+   "step": "UpperShaft.step",
+   "verdict": "timeout",
+   "route": "scratch",
+   "seconds": 710.2,
+   "gaps": [
+    "hold_short",
+    "time_limit"
+   ]
+  }
+ ],
+ "needs": [
+  {
+   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）",
+   "parts": [
+    "arm_base",
+    "arm_fore",
+    "arm_upper",
+    "arm_wrist",
+    "joint_shaft"
+   ]
+  },
+  {
+   "need": "按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面",
+   "parts": [
+    "ls_hs"
+   ]
+  },
+  {
+   "need": "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）",
+   "parts": [
+    "upper_arm_plate"
+   ]
+  }
+ ],
+ "usage": {
+  "j2_hsg": {
+   "tried": 1,
+   "passed": 0,
+   "timeout": 1
+  },
+  "nist_ftc_11": {
+   "tried": 1,
+   "passed": 0,
+   "timeout": 0
+  },
+  "wq_gr302": {
+   "tried": 1,
+   "passed": 0,
+   "timeout": 0
+  },
+  "wq_lowershaft": {
+   "tried": 1,
+   "passed": 0,
+   "timeout": 1
+  }
+ },
+ "families": [
+  {
+   "class": "block",
+   "mode": "3-2-1",
+   "members": [
+    "j2_hsg",
+    "pb_40"
+   ],
+   "min_link": 1.0,
+   "min_pair": 1.0
+  },
+  {
+   "class": "box",
+   "mode": null,
+   "members": [
+    "arm_fore",
+    "arm_upper"
+   ],
+   "min_link": 1.0,
+   "min_pair": 1.0
+  }
+ ]
+}
