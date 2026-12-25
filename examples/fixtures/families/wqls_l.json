@@ -35,7 +35,7 @@
    "kind": "group",
    "size_mm": [
     800,
-    500,
+    600,
     50.0
    ],
    "thread": "M12",
@@ -51,15 +51,15 @@
     },
     "wqls_l-down": {
      "turn": 0,
-     "dx": 15.0,
-     "dy": 1.0
+     "dx": -149.0,
+     "dy": 29.0
     }
    },
    "holes": [
     {
      "no": "H1",
      "x_mm": 256.0,
-     "y_mm": 26.0,
+     "y_mm": 76.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -70,19 +70,7 @@
     {
      "no": "H2",
      "x_mm": 340.0,
-     "y_mm": 26.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉",
-      "wqls_l-down": "L1.3：支承钉"
-     }
-    },
-    {
-     "no": "H3",
-     "x_mm": 256.0,
-     "y_mm": 51.0,
+     "y_mm": 76.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -91,9 +79,20 @@
      }
     },
     {
+     "no": "H3",
+     "x_mm": 206.0,
+     "y_mm": 99.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": 12.0,
+     "use": {
+      "wqls_l-down": "定位板：定位销"
+     }
+    },
+    {
      "no": "H4",
-     "x_mm": 340.0,
-     "y_mm": 51.0,
+     "x_mm": 256.0,
+     "y_mm": 101.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -103,63 +102,74 @@
     },
     {
      "no": "H5",
-     "x_mm": 190.0,
-     "y_mm": 60.0,
+     "x_mm": 340.0,
+     "y_mm": 101.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+      "wqls_l-long": "压紧 F0：后端支承块螺钉"
      }
     },
     {
      "no": "H6",
-     "x_mm": 215.0,
-     "y_mm": 60.0,
+     "x_mm": 176.0,
+     "y_mm": 104.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+      "wqls_l-down": "L1.3：支承钉"
      }
     },
     {
      "no": "H7",
-     "x_mm": 315.0,
-     "y_mm": 60.0,
+     "x_mm": 231.0,
+     "y_mm": 104.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-down": "压紧 F276：压板螺柱"
+      "wqls_l-down": "定位板：装板螺钉"
      }
     },
     {
      "no": "H8",
-     "x_mm": 256.0,
-     "y_mm": 126.0,
+     "x_mm": 321.0,
+     "y_mm": 124.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-long": "压紧 F0：压板螺柱"
+      "wqls_l-down": "定位板：装板螺钉"
      }
     },
     {
      "no": "H9",
-     "x_mm": 340.0,
-     "y_mm": 126.0,
+     "x_mm": 26.0,
+     "y_mm": 138.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-long": "压紧 F0：压板螺柱"
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
      }
     },
     {
      "no": "H10",
-     "x_mm": 540.0,
-     "y_mm": 144.0,
+     "x_mm": 51.0,
+     "y_mm": 138.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H11",
+     "x_mm": 151.0,
+     "y_mm": 138.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -168,53 +178,9 @@
      }
     },
     {
-     "no": "H11",
-     "x_mm": 615.0,
-     "y_mm": 144.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
-     }
-    },
-    {
      "no": "H12",
-     "x_mm": 640.0,
-     "y_mm": 144.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H13",
-     "x_mm": 26.0,
-     "y_mm": 186.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H14",
-     "x_mm": 51.0,
-     "y_mm": 186.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H15",
-     "x_mm": 126.0,
-     "y_mm": 186.0,
+     "x_mm": 256.0,
+     "y_mm": 176.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -223,9 +189,42 @@
      }
     },
     {
+     "no": "H13",
+     "x_mm": 340.0,
+     "y_mm": 176.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "压紧 F0：压板螺柱"
+     }
+    },
+    {
+     "no": "H14",
+     "x_mm": 756.0,
+     "y_mm": 216.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": 12.0,
+     "use": {
+      "wqls_l-long": "定位板：定位销"
+     }
+    },
+    {
+     "no": "H15",
+     "x_mm": 376.0,
+     "y_mm": 222.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：压板螺柱"
+     }
+    },
+    {
      "no": "H16",
-     "x_mm": 190.0,
-     "y_mm": 228.0,
+     "x_mm": 451.0,
+     "y_mm": 222.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -235,8 +234,8 @@
     },
     {
      "no": "H17",
-     "x_mm": 215.0,
-     "y_mm": 228.0,
+     "x_mm": 476.0,
+     "y_mm": 222.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -246,30 +245,30 @@
     },
     {
      "no": "H18",
-     "x_mm": 315.0,
-     "y_mm": 228.0,
+     "x_mm": 191.0,
+     "y_mm": 226.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-down": "压紧 F276：压板螺柱"
+      "wqls_l-long": "定位板：装板螺钉"
      }
     },
     {
      "no": "H19",
-     "x_mm": 26.0,
-     "y_mm": 256.0,
+     "x_mm": 736.0,
+     "y_mm": 231.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉"
+      "wqls_l-long": "定位板：装板螺钉"
      }
     },
     {
      "no": "H20",
-     "x_mm": 51.0,
-     "y_mm": 256.0,
+     "x_mm": 26.0,
+     "y_mm": 236.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -279,8 +278,19 @@
     },
     {
      "no": "H21",
+     "x_mm": 51.0,
+     "y_mm": 236.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "压紧 F0：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H22",
      "x_mm": 126.0,
-     "y_mm": 256.0,
+     "y_mm": 236.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -289,64 +299,33 @@
      }
     },
     {
-     "no": "H22",
-     "x_mm": 540.0,
-     "y_mm": 312.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-down": "压紧 F276：压板螺柱"
-     }
-    },
-    {
      "no": "H23",
-     "x_mm": 615.0,
-     "y_mm": 312.0,
+     "x_mm": 26.0,
+     "y_mm": 306.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
+      "wqls_l-long": "压紧 F0：后端支承块螺钉",
       "wqls_l-down": "压紧 F276：后端支承块螺钉"
      }
     },
     {
      "no": "H24",
-     "x_mm": 640.0,
-     "y_mm": 312.0,
+     "x_mm": 51.0,
+     "y_mm": 306.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
+      "wqls_l-long": "压紧 F0：后端支承块螺钉",
       "wqls_l-down": "压紧 F276：后端支承块螺钉"
      }
     },
     {
      "no": "H25",
-     "x_mm": 26.0,
-     "y_mm": 340.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H26",
-     "x_mm": 51.0,
-     "y_mm": 340.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-long": "压紧 F0：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H27",
      "x_mm": 126.0,
-     "y_mm": 340.0,
+     "y_mm": 306.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -355,31 +334,9 @@
      }
     },
     {
-     "no": "H28",
-     "x_mm": 190.0,
-     "y_mm": 424.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H29",
-     "x_mm": 215.0,
-     "y_mm": 424.0,
-     "thread": "M12",
-     "depth_mm": 24.0,
-     "bore_mm": null,
-     "use": {
-      "wqls_l-down": "压紧 F276：后端支承块螺钉"
-     }
-    },
-    {
-     "no": "H30",
-     "x_mm": 315.0,
-     "y_mm": 424.0,
+     "no": "H26",
+     "x_mm": 151.0,
+     "y_mm": 306.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
@@ -388,27 +345,190 @@
      }
     },
     {
+     "no": "H27",
+     "x_mm": 161.0,
+     "y_mm": 371.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": 12.0,
+     "use": {
+      "wqls_l-long": "定位板：定位销"
+     }
+    },
+    {
+     "no": "H28",
+     "x_mm": 191.0,
+     "y_mm": 381.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "定位板：装板螺钉"
+     }
+    },
+    {
+     "no": "H29",
+     "x_mm": 716.0,
+     "y_mm": 381.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "定位板：装板螺钉"
+     }
+    },
+    {
+     "no": "H30",
+     "x_mm": 26.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "压紧 F0：后端支承块螺钉"
+     }
+    },
+    {
      "no": "H31",
-     "x_mm": 340.0,
-     "y_mm": 476.0,
+     "x_mm": 51.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "压紧 F0：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H32",
+     "x_mm": 126.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-long": "压紧 F0：压板螺柱"
+     }
+    },
+    {
+     "no": "H33",
+     "x_mm": 376.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：压板螺柱"
+     }
+    },
+    {
+     "no": "H34",
+     "x_mm": 451.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H35",
+     "x_mm": 476.0,
+     "y_mm": 390.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H36",
+     "x_mm": 26.0,
+     "y_mm": 502.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H37",
+     "x_mm": 51.0,
+     "y_mm": 502.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：后端支承块螺钉"
+     }
+    },
+    {
+     "no": "H38",
+     "x_mm": 151.0,
+     "y_mm": 502.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "压紧 F276：压板螺柱"
+     }
+    },
+    {
+     "no": "H39",
+     "x_mm": 311.0,
+     "y_mm": 529.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "定位板：装板螺钉"
+     }
+    },
+    {
+     "no": "H40",
+     "x_mm": 231.0,
+     "y_mm": 549.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": null,
+     "use": {
+      "wqls_l-down": "定位板：装板螺钉"
+     }
+    },
+    {
+     "no": "H41",
+     "x_mm": 176.0,
+     "y_mm": 554.0,
      "thread": "M12",
      "depth_mm": 24.0,
      "bore_mm": null,
      "use": {
       "wqls_l-down": "L1.1：支承钉"
      }
+    },
+    {
+     "no": "H42",
+     "x_mm": 316.0,
+     "y_mm": 554.0,
+     "thread": "M12",
+     "depth_mm": 24.0,
+     "bore_mm": 12.0,
+     "use": {
+      "wqls_l-down": "定位板：定位销"
+     }
     }
    ],
    "holes_apart": {
-    "wqls_l-down": 17,
-    "wqls_l-long": 15
+    "wqls_l-down": 23,
+    "wqls_l-long": 21
    },
-   "shared_by_all": 1,
-   "shared": 1,
-   "complete": false,
-   "missing": [
-    "定位板装到底板上的螺钉孔还没定，不在表里"
-   ],
+   "shared_by_all": 2,
+   "shared": 2,
+   "complete": true,
+   "missing": [],
    "source": {
     "wqls_l-down": {
      "box": [
@@ -519,6 +639,42 @@
        225.0,
        null,
        "L1.1：支承钉"
+      ],
+      [
+       -20.0,
+       -225.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       -20.0,
+       220.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       60.0,
+       200.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       70.0,
+       -205.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       -45.0,
+       -230.0,
+       12.0,
+       "定位板：定位销"
+      ],
+      [
+       65.0,
+       225.0,
+       12.0,
+       "定位板：定位销"
       ]
      ]
     },
@@ -619,6 +775,42 @@
        89.0,
        null,
        "压紧 F0：压板螺柱"
+      ],
+      [
+       -260.0,
+       -75.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       -260.0,
+       80.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       265.0,
+       80.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       285.0,
+       -70.0,
+       null,
+       "定位板：装板螺钉"
+      ],
+      [
+       -290.0,
+       70.0,
+       12.0,
+       "定位板：定位销"
+      ],
+      [
+       305.0,
+       -85.0,
+       12.0,
+       "定位板：定位销"
       ]
      ]
     }
@@ -629,13 +821,33 @@
       "what": "压紧 F276",
       "id": "css-m12-130x40x35-a40-z65.8-31fa037521",
       "holes": [
-       "H4",
-       "H3"
+       "H25"
       ],
-      "area_share": 0.04
+      "area_share": 0.02
+     },
+     {
+      "what": "定位板",
+      "id": "MADE-PIN-PLATE-621eeb9c",
+      "holes": [
+       "H4",
+       "H5",
+       "H12",
+       "H13",
+       "H18",
+       "H28"
+      ],
+      "area_share": 0.01
      }
     ],
     "wqls_l-long": [
+     {
+      "what": "压紧 F0",
+      "id": "css-m12-130x40x35-a55-z82-751104c5aa",
+      "holes": [
+       "H26"
+      ],
+      "area_share": 0.02
+     },
      {
       "what": "压紧 F0",
       "id": "css-m12-130x40x35-a55-z82-751104c5aa",
@@ -645,17 +857,26 @@
       "area_share": 0.02
      },
      {
+      "what": "压紧 F0",
+      "id": "css-m12-130x40x35-a55-z82-751104c5aa",
+      "holes": [
+       "H8"
+      ],
+      "area_share": 0.02
+     },
+     {
       "what": "定位板",
       "id": "MADE-PIN-PLATE-a7983546",
       "holes": [
+       "H15",
        "H16",
        "H17",
-       "H18",
-       "H22",
-       "H23",
-       "H24"
+       "H26",
+       "H33",
+       "H34",
+       "H35"
       ],
-      "area_share": 0.006
+      "area_share": 0.007
      }
     ]
    },
@@ -701,84 +922,22 @@
      "what": "压紧 F0",
      "id": "css-m12-130x40x35",
      "at_from": [
-      315.0,
-      60.0
-     ],
-     "at_to": [
-      340.0,
-      126.0
-     ],
-     "holes_from": [
-      "H5",
-      "H6",
-      "H7"
-     ],
-     "holes_to": [
-      "H2",
-      "H4",
-      "H9"
-     ],
-     "set_from": [
-      40.0,
-      65.8
-     ],
-     "set_to": [
-      55.0,
-      82.0
-     ],
-     "turn": 90
-    },
-    {
-     "what": "压紧 F0",
-     "id": "css-m12-130x40x35",
-     "at_from": [
-      315.0,
-      228.0
-     ],
-     "at_to": [
-      256.0,
-      126.0
-     ],
-     "holes_from": [
-      "H16",
-      "H17",
-      "H18"
-     ],
-     "holes_to": [
-      "H1",
-      "H3",
-      "H8"
-     ],
-     "set_from": [
-      40.0,
-      65.8
-     ],
-     "set_to": [
-      55.0,
-      82.0
-     ],
-     "turn": 90
-    },
-    {
-     "what": "压紧 F0",
-     "id": "css-m12-130x40x35",
-     "at_from": [
-      315.0,
-      424.0
+      151.0,
+      306.0
      ],
      "at_to": [
       126.0,
-      340.0
+      306.0
      ],
      "holes_from": [
-      "H28",
-      "H29",
-      "H30"
+      "H23",
+      "H24",
+      "H26"
      ],
      "holes_to": [
-      "H25",
-      "H26",
-      "H27"
+      "H23",
+      "H24",
+      "H25"
      ],
      "set_from": [
       40.0,
@@ -794,22 +953,22 @@
      "what": "压紧 F0",
      "id": "css-m12-130x40x35",
      "at_from": [
-      540.0,
-      144.0
+      376.0,
+      222.0
      ],
      "at_to": [
-      126.0,
-      186.0
+      340.0,
+      176.0
      ],
      "holes_from": [
-      "H10",
-      "H11",
-      "H12"
+      "H15",
+      "H16",
+      "H17"
      ],
      "holes_to": [
-      "H13",
-      "H14",
-      "H15"
+      "H2",
+      "H5",
+      "H13"
      ],
      "set_from": [
       50.0,
@@ -819,28 +978,90 @@
       55.0,
       82.0
      ],
-     "turn": 180
+     "turn": 270
     },
     {
      "what": "压紧 F0",
      "id": "css-m12-130x40x35",
      "at_from": [
-      540.0,
-      312.0
+      151.0,
+      138.0
      ],
      "at_to": [
       126.0,
-      256.0
+      236.0
      ],
      "holes_from": [
-      "H22",
-      "H23",
-      "H24"
+      "H9",
+      "H10",
+      "H11"
      ],
      "holes_to": [
-      "H19",
       "H20",
-      "H21"
+      "H21",
+      "H22"
+     ],
+     "set_from": [
+      40.0,
+      65.8
+     ],
+     "set_to": [
+      55.0,
+      82.0
+     ],
+     "turn": 0
+    },
+    {
+     "what": "压紧 F0",
+     "id": "css-m12-130x40x35",
+     "at_from": [
+      151.0,
+      502.0
+     ],
+     "at_to": [
+      126.0,
+      390.0
+     ],
+     "holes_from": [
+      "H36",
+      "H37",
+      "H38"
+     ],
+     "holes_to": [
+      "H30",
+      "H31",
+      "H32"
+     ],
+     "set_from": [
+      40.0,
+      65.8
+     ],
+     "set_to": [
+      55.0,
+      82.0
+     ],
+     "turn": 0
+    },
+    {
+     "what": "压紧 F0",
+     "id": "css-m12-130x40x35",
+     "at_from": [
+      376.0,
+      390.0
+     ],
+     "at_to": [
+      256.0,
+      176.0
+     ],
+     "holes_from": [
+      "H33",
+      "H34",
+      "H35"
+     ],
+     "holes_to": [
+      "H1",
+      "H4",
+      "H12"
      ],
      "set_from": [
       50.0,
@@ -850,7 +1071,7 @@
       55.0,
       82.0
      ],
-     "turn": 180
+     "turn": 270
     }
    ],
    "swap": [
@@ -858,12 +1079,28 @@
      "what": "定位板",
      "id": "MADE-PIN-PLATE-a7983546",
      "at_from": [
-      431.83,
-      249.57
+      267.83,
+      327.57
      ],
      "at_to": [
       456.5,
-      251.29
+      301.29
+     ],
+     "holes_from": [
+      "H3",
+      "H7",
+      "H8",
+      "H39",
+      "H40",
+      "H42"
+     ],
+     "holes_to": [
+      "H14",
+      "H18",
+      "H19",
+      "H27",
+      "H28",
+      "H29"
      ],
      "id_from": "MADE-PIN-PLATE-621eeb9c"
     }
@@ -873,22 +1110,22 @@
      "id": "02040-110",
      "what": "L1.1",
      "at": [
-      340.0,
-      476.0
+      176.0,
+      554.0
      ],
      "holes": [
-      "H31"
+      "H41"
      ]
     },
     {
      "id": "02040-110",
      "what": "L1.3",
      "at": [
-      340.0,
-      26.0
+      176.0,
+      104.0
      ],
      "holes": [
-      "H2"
+      "H6"
      ]
     }
    ],

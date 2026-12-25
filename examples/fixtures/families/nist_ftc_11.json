@@ -139,7 +139,7 @@
     },
     {
      "what": "定位板",
-     "id": "MADE-DISC-PLATE-59x59x8-D28.8",
+     "id": "MADE-DISC-PLATE-79x139x8-D28.8",
      "at_from": [
       300.51,
       175.0
@@ -148,7 +148,7 @@
       300.0,
       175.0
      ],
-     "id_from": "MADE-DISC-PLATE-66x65x8-D35.2"
+     "id_from": "MADE-DISC-PLATE-76x135x8-D35.2"
     }
    ],
    "off": [],
