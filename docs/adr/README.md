@@ -102,4 +102,5 @@
 | 0310 | [0310-cam-multi-start-thread.md](0310-cam-multi-start-thread.md) | 问渠CAM 铣多头螺纹：导程 = 头数 × 螺距，单齿每头一遍（绕轴转 360° / 头数）、多齿一圈升一个导程切完所有头，刀心半径修正按导程算（对标清单 A8） |
 | 0311 | [0311-cam-taper-thread-milling.md](0311-cam-taper-thread-milling.md) | 问渠CAM 铣锥螺纹与 55° 管螺纹：牙型 iso / npt / r + 锥度，大径按螺纹顶，单齿刀刀心半径随 Z 线性变、主螺旋写直线，直齿多齿刀拒算；工作台“牙型”（对标清单 A8） |
 | 0312 | [0312-cam-hole-feature-threads.md](0312-cam-hole-feature-threads.md) | 问渠CAM 从零件模型的孔特征读螺纹：PartDesign 孔特征的 ISO 粗牙 / 细牙、旋向、螺纹深按轴线对上几何孔，不再推测、起草直接攻丝；英制认出未接（对标清单 A10） |
+| 0313 | [0313-fea-composite-collapse.md](0313-fea-composite-collapse.md) | 问渠有限元加各向异性材料、铺层壳、带缺陷的压溃；蠕变可带接触和螺栓（细则-F15，对标表 4.6、7.4、7.2、4.5） |
 | 0314 | [0314-cam-inch-hole-threads.md](0314-cam-inch-hole-threads.md) | 问渠CAM 孔特征的英制统一螺纹（UNC / UNF / UNEF）攻丝：ASME B1.1 牙数表换螺距、规格名作标题、丝锥按大径与螺距配刀（容差 1e-3）；海德汉 Q239 写 4 位（对标清单 A10 / A8） |
