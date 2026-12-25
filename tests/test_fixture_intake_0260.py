@@ -115,6 +115,11 @@ def test_timeout_is_not_called_impossible(box, monkeypatch):
     assert r["sources"][0]["outcome"] == "timeout" and not (box["store"] / "new_part.json").exists()
     assert r["sources"][-1]["outcome"] == "not_tried"                          # 改旧方案的总时限用完了，后面的没试
     assert not I.dead_ends(_g(), I.past(box["home"]), 0.9)                     # 停下的不算没改成
+    monkeypatch.setattr(I, "_scratch", lambda p: load("examples/fixtures/auto/wq_gr203_auto.json") | {"geometry": p})
+    t["limits_s"]["scratch"]["value"] = 60
+    r = I.intake(box["step"], table=t, **box["kw"])                            # 从头搜试完了没成，旧方案没试完：也不能说做不成
+    _valid(r)
+    assert r["id"] == "new_part.2" and r["scratch"]["outcome"] == "failed" and r["verdict"] == "timeout" and r["gaps"][0]["kind"] == "no_support_place" and "不等于做不成" in r["gaps"][-1]["text"]
 
 
 def test_failed_source_goes_last_next_time(box, monkeypatch):
@@ -156,16 +161,70 @@ def test_given_face_not_up_is_not_a_pass(box, monkeypatch):
     assert r["verdict"] == "failed" and "没朝上" in r["gaps"][0]["text"] and r["given"] == {"machined_face": down}
 
 
-def test_given_force_changes_the_result_in_proportion():
-    """切削力翻倍，能放大的倍数减半（力和倍数成反比）"""
+def test_given_force_halves_the_margin(box):
+    """切削力翻倍，能放大的倍数减半；给了工况的不进库，下次不给工况时不会拿它当同一个零件的方案"""
     from tools.fixture_m1 import auto_plan as AU
+    from tools.fixture_m1 import small_bricks as SB
     s = {}
     for f in (100.0, 200.0):
-        with AU.given(cutting_force_n=f):
-            cond = AU.illustrative("x", "3-2-1", [0])[1]
-        assert cond.cutting.fc_n == f and any("送件人给的" in t[1] for t in cond.illustrative)
-        s[f] = cond.cutting.fc_n * cond.cutting.radial_ratio
-    assert s[200.0] == 2 * s[100.0] and not AU.GIVEN
+        r = I.intake(box["step"], force=f, **box["kw"])
+        _valid(r)
+        assert "scheme" not in r and r["given"] == {"cutting_force_n": f}
+        run = json.loads((ROOT / r["result"]).read_text(encoding="utf-8"))["runs"]["real"]
+        s[f] = SB.summary(run, _g())["s"]
+        assert any("送件人给的" in m for it in run["items"].values() for _, m in it["findings"])
+    assert s[100.0] == pytest.approx(2 * s[200.0], rel=0.01) and not AU.GIVEN
+    assert not (box["store"] / "new_part.json").exists() and I.intake(box["step"], **box["kw"])["route"] == "reuse"
+
+
+@pytest.mark.parametrize("kw", [{"force": 0}, {"force": -50.0}, {"force": float("inf")}, {"force": float("nan")}, {"face": -1}, {"face": 9999}])
+def test_bad_inputs_are_refused(box, kw):
+    with pytest.raises(ValueError):
+        I.intake(box["step"], **kw, **box["kw"])
+    assert not I.past(box["home"])
+
+
+def test_store_never_loses_what_people_confirmed(box, monkeypatch):
+    """人确认过的、已经过关的不被程序盖掉；重送另记一条，套用次数接着数"""
+    I.intake(box["step"], **box["kw"])
+    p = box["store"] / "new_part.json"
+    first = p.read_text(encoding="utf-8")
+    bad = json.loads(first)
+    bad["result"]["hold"]["status"] = "fail"
+    assert not I.keep(p, bad, box["home"]) and p.read_text(encoding="utf-8") == first
+    used = json.loads(first) | {"trust": {"level": "used", "by": "x", "date": "2026-12-25"}}
+    p.write_text(json.dumps(used), encoding="utf-8")
+    assert not I.keep(p, json.loads(first), box["home"]) and json.loads(p.read_text(encoding="utf-8")) == used
+    corpus = box["store"] / "wqls_l.json"
+    assert not I.keep(corpus, json.loads(first), box["home"])                 # 语料里的不动
+    assert I.intake(box["step"], **box["kw"])["id"] == "new_part.2" and I.usage(I.past(box["home"]))["nist_ftc_11"]["tried"] == 1
+
+
+def test_given_face_moves_the_load_in_templates():
+    from tools.fixture_m1 import auto_plan as AU
+    with AU.given(machined_face=3):
+        assert AU.scheme_load("x")["face"] == 3
+    assert AU.scheme_load("x")["face"] is None
+    from engine.fixture import scheme as S
+    g = _g()
+    up = [i for i, f in enumerate(g["faces"]) if f["surface"] == "plane" and f["normal"][2] > 0.999]
+    p = S.Placement.__new__(S.Placement)
+    p.rotation, p.offset, p.axis, p.part_segs = ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.0, 0.0, 0.0), None, []
+    for i in up:
+        spots, where, _ = S.top_spots(g, p, i)
+        assert f"F{i}（" in where and all(abs(q[2] - g["faces"][i]["center"][2]) < 1e-6 for q in spots)
+    down = next(i for i, f in enumerate(g["faces"]) if f["surface"] == "plane" and f["normal"][2] < -0.999)
+    assert S.top_spots(g, p, down)[0] == [] and "没朝上" in S.top_spots(g, p, down)[1]
+
+
+def test_clamp_on_the_machined_face_is_not_a_pass(box):
+    """默认方案的压板就压在最上面那个面上：送件人说要加工它，就不能算做成"""
+    r0 = I.intake(box["step"], **box["kw"])
+    rot = json.loads((ROOT / r0["result"]).read_text(encoding="utf-8"))["runs"]["real"]["rotation"]
+    f = max((i for i, x in enumerate(_g()["faces"]) if x["surface"] == "plane" and sum(a * b for a, b in zip(rot[2], x["normal"], strict=True)) > 0.999), key=lambda i: _g()["faces"][i]["area_mm2"])
+    r = I.intake(box["step"], face=f, **box["kw"])
+    _valid(r)
+    assert r0["verdict"] == "passed" and r["verdict"] == "failed" and "压板压着" in r["gaps"][0]["text"]
 
 
 @pytest.mark.parametrize("part, kind", [("nist_ctc_01", "missing_element"), ("nist_ctc_02", "no_locating"), ("nist_ctc_04", "no_locating"), ("nist_ftc_10", "no_clamp_place"),
@@ -204,13 +263,18 @@ def _page(part, rec=None):
 
 @pytest.mark.parametrize("part, want", [
     ("wqls_l", ("双头螺柱 M12 × 160（DIN 6379）", "调高螺钉 M16，长不小于 96", "平顶垫块 M12，150 × 50，高 50", "沉头内六角螺钉 M12 × 30")),
-    ("wq_bodyts", ("内六角圆柱头螺钉 M8 × ", "定做压板 M8"))])
+    ("wq_bodyts", ("内六角圆柱头螺钉 M8 × ", "定做压板 M8")),
+    ("wq_lowershaft", ("装 V 形块，每块两颗", "压住可调挡块", "拧上高 15 的支承钉")),
+    ("nist_ftc_06", ("内六角圆柱头螺钉 M12 × 25（ISO 4762，8.8 级）", "压住可调挡块", "按零件开孔的底板 800 × 500 × 50")),
+    ("nist_ctc_03", ("先在压板后端下面装 平顶垫块 M12，150 × 50，高 75",)),
+    ("nist_ftc_11", ("定心销 Ø32", "小孔距过渡板 M12 转 M8"))])
 def test_sheet_lists_what_the_shop_needs(part, want):
     SH, a, page = _page(part)
-    assert all(w in page for w in want) and "要人查" not in page and "还没有经人确认" in page and "示意通过" in page
+    assert all(w in page for w in want), [w for w in want if w not in page]
+    assert "要人查" not in page and "还没有经人确认" in page and "示意通过" in page
     run = a["runs"]["real"]
     straps = sum(n for k, n in run["assembly"]["bom"].items() if ".css-" in k or ".csh-" in k)
-    assert sum(n for name, n, _ in SH.screws(run) if "螺柱" in name or "圆柱头" in name) == straps      # 每块压板一套
+    assert sum(n for name, n, w in SH.screws(run) if "双头螺柱" in name or w.startswith("压紧用")) == straps      # 每块压板一套
 
 
 def test_part_goes_on_before_clamping():
@@ -220,7 +284,8 @@ def test_part_goes_on_before_clamping():
 
 def test_failed_sheet_says_why_and_what_to_add():
     from tools.fixture_m1 import sheet as SH
-    rec = {"id": "x", "date": "2026-12-25", "part": {"step": "x.step"}, "sources": [{"id": "wqls_l", "similarity": 0.4, "outcome": "timeout", "seconds": 180}], "route": "scratch", "verdict": "failed",
+    rec = {"id": "x", "date": "2026-12-25", "part": {"step": "x.step"}, "given": {"cutting_force_n": 300}, "sources": [{"id": "wqls_l", "similarity": 0.4, "outcome": "timeout", "seconds": 180}], "route": "scratch", "verdict": "failed",
            "scratch": {"outcome": "failed", "seconds": 3}, "gaps": [{"kind": "missing_element", "text": "没有合用的螺柱", "need": "更长的双头螺柱"}], "seconds": {"合计": 200}}
     page = SH.build(rec, None, None, {})
     assert "库里缺件" in page and "更长的双头螺柱" in page and "备料" not in page and "到时间停下" in page and "示意通过" not in page
+    assert "主切削力用的是送件人给的" in page and "不是这个零件真实的切削力" not in page

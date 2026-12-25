@@ -998,7 +998,7 @@ def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[lis
             if best_p is None or z > best_p[0] + 1e-6:
                 best_p = (z, i, pts, tr(f["center"]))
     best_c = None
-    if p.axis is not None and abs(p.axis[1][2]) <= 1e-6:            # 回转轴水平（轴横放）
+    if face is None and p.axis is not None and abs(p.axis[1][2]) <= 1e-6:            # 回转轴水平（轴横放）
         ax = max(range(3), key=lambda k: abs(p.axis[1][k]))
         for box, seg in p.part_segs or []:
             if seg[2] is None:                                       # 不是整圈外圆的段不算

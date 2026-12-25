@@ -31,9 +31,16 @@ KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating":
 VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "到时间没搜完", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
 ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
-LIMITS = ("切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
-          "模型里没有工序，不知道这一刀加工哪个面；刀具会不会碰到夹具没有查。",
-          "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。")
+
+
+def limits(given: Mapping | None) -> list[str]:
+    """这份资料没有管到的；送件人给了切削力、加工面的，照实换说法"""
+    g = given or {}
+    return ["主切削力用的是送件人给的；径向、轴向力的比例、摩擦、拧紧力矩、安全系数仍是教学用的示意值。" if "cutting_force_n" in g
+            else "切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
+            f"载荷放在送件人给的加工面 F{g['machined_face']} 上；刀具会不会碰到夹具没有查。" if "machined_face" in g
+            else "模型里没有工序，不知道这一刀加工哪个面；刀具会不会碰到夹具没有查。",
+            "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
 def friendly(cid: str) -> str:
@@ -44,7 +51,7 @@ def friendly(cid: str) -> str:
         return f"定做压板 {m[1].upper()}，长 {m[2]}、宽 {m[3]}、厚 {m[4]}"
     if m := re.search(r"\.hb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"平顶垫块 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
-    if m := re.search(r"\.dbp-(\d+)x(\d+)x(\d+)", cid):
+    if m := re.search(r"\.dbp-m\d+-(\d+)x(\d+)x(\d+)", cid):
         return f"按零件开孔的底板 {m[1]} × {m[2]} × {m[3]}"
     if m := re.match(r"ISO(\d+)-(M\d+)x([\d.]+)-([\d.]+)", cid):
         return f"{'沉头' if m[1] == '10642' else '圆柱头'}内六角螺钉 {m[2]} × {m[3]}（ISO {m[1]}，{m[4]} 级）"
@@ -54,39 +61,81 @@ def friendly(cid: str) -> str:
         return "定位板（带定位销、支承垫）"
     if cid.startswith("MADE-DISC-PLATE"):
         return "盘套定位板 " + cid.removeprefix("MADE-DISC-PLATE-")
+    if m := re.search(r"\.(vbf?)-(m\d+)-v(\d+)-([\d.]+)x([\d.]+)x([\d.]+)", cid):
+        return f"V 形块 {m[2].upper()}，V 口宽 {m[3]}，{m[4]} × {m[5]} × {m[6]}"
+    if m := re.search(r"\.rb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
+        return f"等高垫块 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
+    if m := re.search(r"\.ap-(m\d+)-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
+        return f"小孔距过渡板 {m[1].upper()} 转 {m[2].upper()}，{m[3]} × {m[4]} × {m[5]}"
+    if cid.startswith("MADE-CENTER-PIN"):
+        return "定心销 Ø" + cid.rsplit("-D", 1)[-1]
     if m := re.search(r"norelem[^.]*\.(\S+)$", cid):
-        return f"{'标准孔系底板' if m[1].startswith('01126-') else '支承钉' if m[1].startswith('02040-') else '目录件'} norelem {m[1]}"
+        return f"{'标准孔系底板' if m[1].startswith('01126-') else '支承钉' if m[1].startswith('02040-') else '可调挡块' if m[1].startswith('03083-') else '目录件'} norelem {m[1]}"
     return cid.split(".", 2)[-1]
 
 
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
-    return re.sub(r"(压板|支承块?|底板)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
+    step = re.sub(r"(在底板|底板)孔 (\[?\(.*?\)\]?)(?=[，。；\s]|$)", lambda m: f"{m[1]}第 " + "、".join(f"({int(a) + 1}, {int(b) + 1})" for a, b in re.findall(r"\((\d+), (\d+)\)", m[2])) + " 孔", step)
+    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
+    step = re.sub(r"(?<![\w.])dbp-m\d+-[\w.x-]+", lambda m: friendly("." + m[0]), step)
+    return re.sub(r"(压板|支承钉|支承块?|底板|挡块)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("小孔距过渡板 小孔距过渡板", "小孔距过渡板").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
+
+
+def _said(run: Mapping, short: str) -> str:
+    """生成这块自研压板的那句话（规格、力矩、后端怎么垫都写在里面）"""
+    return next((m for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if "按自研压板族生成" in m and f"生成 {short}（" in m), "")
 
 
 def screws(run: Mapping) -> list[tuple[str, int, str]]:
-    """每块压板要配的螺柱、螺母、调高螺钉（清单里只有压板本身）：(名称, 件数, 说明)。系列压板从调定记录取；定做的从生成它的那句话里取，取不到就写明"""
-    said = [m for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if "按自研压板族生成" in m]
+    """清单里没有的螺柱、螺母、螺钉（清单只有压板、垫块、V 形块、挡块本身）：(名称, 件数, 说明)。规格从方案记录取，取不到就写明要人查"""
     out: dict[tuple[str, str], int] = {}
 
     def add(name: str, n: int, why: str) -> None:
         out[(name, why)] = out.get((name, why), 0) + n
-    for cid, n in ((run.get("assembly") or {}).get("bom") or {}).items():
+    for cid, n in ((b["id"], b["count"] or 0) for b in run.get("bom_lines") or []):      # 这张表里有压板后端的垫块，拼装清单里没有
         short = cid.split(".", 2)[-1]
-        if not short.startswith(("css-", "csh-")):
-            continue
-        msg = next((m for m in said if short in m), "")
-        torque = f"拧紧 {t[1]} N·m" if (t := re.search(r"[，,] ?T ([\d.]+) N·m", msg)) else "拧紧力矩见校核"
-        if s := (run.get("straps") or {}).get(cid):
-            d, body = short.split("-")[1].upper(), next(b for ss in F.STRAP_SERIES.items() for b in ss[1] if F.series_body(ss[0], b) == s["body"])
-            add(f"双头螺柱 {d} × {s['stud']:g}（DIN 6379）", n, "压紧用，" + torque)
-            add(f"六角螺母 {d}（ISO 4032，不低于 8 级）", n, "配螺柱，不加垫圈")
-            add(f"调高螺钉 M{s['heel']}，长不小于 {body.t + F.HEEL_P_MAX_MM[s['heel']] + s['heel']:g}（8.8 级）", n, f"拧在压板后端，伸出 {s['p']:.4g} mm 后锁紧")
-        elif m := re.search(r"(M\d+)×([\d.]+) (内六角圆柱头螺钉|双头螺柱)（(ISO|DIN) (\d+)", msg):
-            add(f"{m[3]} {m[1]} × {m[2]}（{m[4]} {m[5]}）", n, "压紧用，" + torque)
-        else:
-            add("压紧螺钉：规格没读出来，要人查", n, short)
+        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|vbf?)-(m\d+)-", short)) else None
+        if short.startswith(("css-", "csh-")):
+            msg = _said(run, short)
+            s = (run.get("straps") or {}).get(cid)
+            nm = (s or {}).get("torque") or ((t := re.search(r"[，,] ?T ([\d.]+) N·m", msg)) and float(t[1]))
+            torque = f"拧紧 {nm:g} N·m" if nm else "拧紧力矩没读出来，要人查"
+            if s:
+                size = next(b for k, ss in F.STRAP_SERIES.items() for b in ss if F.series_body(k, b) == s["body"])
+                add(f"双头螺柱 {d} × {s['stud']:g}（DIN 6379）", n, "压紧用，" + torque)
+                add(f"六角螺母 {d}（ISO 4032，不低于 8 级）", n, "配螺柱，不加垫圈")
+                add(f"调高螺钉 M{s['heel']}，长不小于 {size.t + F.HEEL_P_MAX_MM[s['heel']] + s['heel']:g}（8.8 级）", n, f"拧在压板后端，伸出 {s['p']:.4g} mm 后锁紧")
+            elif m := re.search(r"(M\d+)×([\d.]+) (内六角圆柱头螺钉|双头螺柱)（(ISO|DIN) (\d+)", msg):
+                add(f"{m[3]} {m[1]} × {m[2]}（{m[4]} {m[5]}）", n, "压紧用，" + torque)
+                if m[3] == "双头螺柱":
+                    add(f"六角螺母 {d}（ISO 4032，不低于 8 级）", n, "配螺柱")
+            else:
+                add(f"{d} 压紧螺钉：规格没读出来，要人查", n, short)
+        elif short.startswith(("hb-", "rb-")):               # 族 riser_block_grid R1：沉孔底离底面 d，旋合 1.0d
+            k = int(d[1:])
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装后端垫块，每块两颗")
+        elif short.startswith(("vb-", "vbf-")):
+            add(f"内六角圆柱头螺钉 {d}（ISO 4762，8.8 级），长度按 V 形块沉孔底的厚度定", 2 * n, "装 V 形块，每块两颗")
+        elif m := re.search(r"\.?03083-(\d\d)", short):
+            add(f"内六角圆柱头螺钉 M{int(m[1])}（DIN 912），长度照样本定", n, "压住可调挡块，每个一颗，不随挡块供货")
     return [(a, n, b) for (a, b), n in out.items()]
+
+
+def rear(run: Mapping, step: str) -> str:
+    """压板那一步补一句后端怎么垫（开孔底板的记录里已经写了的不重复）"""
+    cid = next((c for c in ((run.get("assembly") or {}).get("bom") or {}) if c.split(".", 2)[-1].startswith(("css-", "csh-")) and c.split(".", 2)[-1] in step), None)
+    if cid is None or "后端垫块装好" in step:
+        return ""
+    if s := (run.get("straps") or {}).get(cid):
+        up = f"调高螺钉伸出 {s['p']:.4g} mm，"
+        if s["landing"] == "block":
+            return f" 先在压板后端下面装 {friendly(s['block'])}（两颗螺钉装在压板两侧的孔里），{up}顶在块顶。"
+        if s["landing"] == "pad":
+            return f" 先在压板后端下面的孔里拧上高 {s['hr']:g} 的支承钉，{up}顶在钉面上。"
+        return f" 后端{up}直接顶在底板上。"
+    m = re.search(r"后端 (.+?)；M\d+×", _said(run, cid.split(".", 2)[-1]))
+    return f" 先装压板后端下面的{plain(m[1])}。" if m else " 压板后端怎么垫没读出来，要人查。"
 
 
 def in_order(steps) -> list[str]:
@@ -170,8 +219,8 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                 o.append(f"<h3>{name}</h3>" + _table(("名称", "件数", "编号"), rows))
         run = auto["runs"]["real"]
         if sc := screws(run):
-            o.append("<h3>压板配的螺柱、螺母、螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
-        o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
+            o.append("<h3>螺柱、螺母、装块螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
+        o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s) + rear(run, s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
         if d := case.get("drill"):
             L, W, H = d["size_mm"]
             o.append(f"<h2>底板开孔</h2><p>底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
@@ -183,7 +232,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                  f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
         if sc := rec.get("scratch"):
             o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
-    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in LIMITS) + "</ul>")
+    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in limits(rec.get("given"))) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
 
 
@@ -209,7 +258,8 @@ def case_of(rec: Mapping, auto: Mapping, geom: Mapping) -> dict:
     return TC.case(code["shape_name"], rec["id"], fam, dict(auto))
 
 
-def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None = None, title: str | None = None) -> Path:
+def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None = None, title: str | None = None, provider: str | None = None) -> Path:
+    """provider：让 AI 写说明（assist/fixture_explain.py，逐句核对，没过核对就不放）"""
     from tools.fixture_m1 import render_case as RC
     d = home / rid
     rec = json.loads((d / "intake.json").read_text(encoding="utf-8"))
@@ -224,6 +274,11 @@ def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None 
             I._write(d / "case.json", case)
             RC.NAME.setdefault(rid, title or rid)
             pics["assembly"] = _views(RC.render(rid, Path(step).parent, out, auto, case))
+            if provider and rec["verdict"] == "passed" and text is None:
+                from assist import fixture_explain as FE
+                from assist.llm import GatewayClient
+                c = GatewayClient(provider)
+                text = FE.explain_case(case, c, model=c.model)["sections"]
             if rec["verdict"] == "passed":
                 pics["holes"] = RC.hole_drawing(rid, out, case)
     p = out / f"{rid}.html"

@@ -1,6 +1,6 @@
 """新零件送进来，自动走完全程（ADR-0260 S17）。
 
-    python -m tools.fixture_m1.intake <零件.step> [--name 编号] [--face 要加工的面] [--force 主切削力N] [--source 零件从哪来]
+    python -m tools.fixture_m1.intake <零件.step> [--name 编号] [--face 要加工的面] [--force 主切削力N] [--source 零件从哪来] [--pages 资料页目录] [--explain claude|deepseek]
 
 依次做：读零件 → 认族、找旧方案 → 改同族的旧方案，不成自动从头搜，再不成试不同族的（走法和时限在 schema/rules/fixture-intake.json）→ 校核（原来的程序，标准不变）
 → 写结果；做成的方案自动存进方案库，做不成的写清卡在哪、库里要补什么，也存。
@@ -17,7 +17,9 @@ import contextlib
 import datetime
 import json
 import multiprocessing as mp
+import os
 import re
+import signal
 import sys
 import tempfile
 import time
@@ -48,6 +50,7 @@ def rules() -> dict:
 
 # ---------------------------------------------------------------- 到时间就停
 def _child(fn, args, path: str) -> None:
+    os.setsid()                                                # 自成一组：到时间连它起的子进程一起停
     try:
         out = {"value": fn(*args)}
     except Exception as e:      # 子进程里出错照样带回来，由父进程写明  # noqa: BLE001
@@ -66,11 +69,9 @@ def timed(limit_s: float, fn, *args) -> dict:
         q.start()
         q.join(limit_s)
         if q.is_alive():
-            q.terminate()
-            q.join(5)
-            if q.is_alive():
-                q.kill()
-                q.join()
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(q.pid, signal.SIGKILL)
+            q.join()
             return {"timeout": True, "seconds": round(time.perf_counter() - t0, 1)}
         got = json.loads(Path(p).read_text(encoding="utf-8")) if Path(p).exists() else {"error": f"子进程没给结果就退出了（退出码 {q.exitcode}）"}
     return got | {"seconds": round(time.perf_counter() - t0, 1)}
@@ -111,14 +112,14 @@ def usage(records) -> dict[str, dict]:
     return dict(sorted(out.items()))
 
 
-def dead_ends(geom: dict, records, family: float, self_id: str = "") -> dict[str, str]:
-    """以前送过的同族零件上没改成的旧方案 → 当时卡在哪。到时间停下的不算"""
+def dead_ends(geom: dict, records, family: float) -> dict[str, str]:
+    """以前送过的同族零件（包括这个零件自己）上没改成的旧方案 → 当时卡在哪。到时间停下的、程序出错的不算；带了送件人给的工况的不算"""
     from engine.fixture import partfamily as PF
     fp, out = RU.fingerprint(geom), {}
     for r in records:
         gp = r["part"].get("geometry")
-        bad = [s for s in r["sources"] if s["outcome"] == "failed"]
-        if r["id"] == self_id or not bad or not gp or not (ROOT / gp).exists():
+        bad = [s for s in r["sources"] if s["outcome"] == "failed" and s.get("tries")]
+        if r.get("given") or not bad or not gp or not (ROOT / gp).exists():
             continue
         if PF.similarity(fp, RU.fingerprint(json.loads((ROOT / gp).read_text(encoding="utf-8")))) < family:
             continue
@@ -212,10 +213,14 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
     if "error" in got:
         return out | {"gaps": [{"kind": "other_check", "text": f"程序出错，要修：{got['error']}"}]}
-    said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"])]
+    rest = [s for s in src if s["outcome"] in ("timeout", "not_tried")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
+    drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
+    said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
     gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
     if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
         gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
+    if rest:
+        return out | {"auto": auto, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"从头搜没成；旧方案 {'、'.join(s['id'] for s in rest)} 到时间停下或没轮到试：不等于做不成"}]}
     return out | {"auto": auto, "gaps": gaps}
 
 
@@ -223,6 +228,26 @@ def face_up(auto: dict, g: dict, face: int) -> bool | None:
     """送件人要加工的面在这套夹具里是不是朝上"""
     m, f = ((auto or {}).get("runs") or {}).get("real", {}).get("rotation"), g["faces"][face]
     return None if m is None or "normal" not in f else sum(a * b for a, b in zip(m[2], f["normal"], strict=True)) > 1 - 1e-6
+
+
+def pressed(sr: dict, g: dict, face: int) -> int:
+    """几块压板压在要加工的面上：压在这个面上，或者压点顺着面的法向看正好在这个面的轮廓里（压在它上面更高的地方，刀也下不来）"""
+    f = g["faces"][face]
+    u = RU._drop(f["normal"])
+    poly = [[q[k] for k in u] for q in f["outline"]]
+    return sum(1 for c in sr["scheme"].get("contacts", []) if c["role"] == "clamp" and (c.get("face") == face or RU._in_poly([c["point_mm"][k] for k in u], poly)))
+
+
+def keep(p: Path, sr: dict, home: Path) -> bool:
+    """写进方案库。不动的：语料里的（不是送件来的）、人确认过或现场用过的；已经过关的不被没过关的盖掉。返回写了没有"""
+    if p.exists():
+        old = json.loads(p.read_text(encoding="utf-8"))
+        if not old["source"]["result"].startswith(_rel(home)) or RU.trust(old) > 0:
+            return False
+        if old["result"].get("hold", {}).get("status") == "pass" and sr["result"].get("hold", {}).get("status") != "pass":
+            return False
+    _write(p, sr)
+    return True
 
 
 # ---------------------------------------------------------------- 全程
@@ -244,15 +269,21 @@ def ident(name: str) -> str:
 
 def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None,
            home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print) -> dict:
+    if force is not None and not (force > 0 and force < float("inf")):
+        raise ValueError(f"主切削力要大于 0，给的是 {force:g}")
+    if face is not None and face < 0:
+        raise ValueError(f"面号从 0 起，给的是 {face}")
     t0, table = time.perf_counter(), table or rules()
     total = table["limits_s"]["total"]["value"]
     left = lambda: total - (time.perf_counter() - t0)
     rid, step = ident(name or Path(step).stem), str(step)
     from tools.fixture_m1.extract_part_occ import sha256_file
-    d, sha = home / rid, sha256_file(step)
+    k = 1 + max([0, *(int(m[1] or 1) for q in home.glob(f"{rid}*") if (m := re.fullmatch(re.escape(rid) + r"(?:\.(\d+))?", q.name)))])
+    sid = rid if k == 1 else f"{rid}.{k}"                      # 同一个编号再送：另记一条，不覆盖以前的
+    d, sha = home / sid, sha256_file(step)
     part = {"name": rid, "step": Path(step).name, "step_sha256": sha, **({"source": source} if source else {})}
     given = {k: v for k, v in (("machined_face", face), ("cutting_force_n", force)) if v is not None}
-    rec = {"format": FORMAT, "id": rid, "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "part": part, **({"given": given} if given else {}),
+    rec = {"format": FORMAT, "id": sid, "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "part": part, **({"given": given} if given else {}),
            "sources": [], "route": "none", "verdict": "rejected", "seconds": {}, "rules": RP.rules() | {"fixture-intake": table["version"]}}
 
     def done(auto=None) -> dict:
@@ -290,18 +321,24 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"]}
         return done()
     with AU.given(machined_face=face, cutting_force_n=force) if given else contextlib.nullcontext():
-        r = solve(gpath, g, [x for x in recs if x["id"] != rid], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"], rid), left, say)
+        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say)
     rec |= {k: r[k] for k in ("sources", "route", "verdict", "scratch", "gaps") if r.get(k) is not None}
-    auto = _finish(r["auto"], g) if r["auto"] else None
-    if rec["verdict"] == "passed" and face is not None and face_up(auto, g, face) is not True:
-        rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} 没朝上，加工不到：现在的程序不会按加工面挑放法"}]}
-    if auto:
-        sr = RP.record_of(auto | {"part": rid}, rid, _rel(d / "auto.json"))
+    if not r["auto"]:
+        return done()
+    auto = _finish(r["auto"], g)
+    sr = RP.record_of(auto | {"part": rid}, rid, _rel(d / "auto.json"))
+    if rec["verdict"] == "passed" and face is not None:
+        n = pressed(sr, g, face)
+        why = "没朝上，加工不到：现在的程序不会按加工面挑放法" if face_up(auto, g, face) is not True else f"被 {n} 块压板压着，加工不全：现在的程序不会让开加工面" if n else None
+        if why:
+            rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
+    if rec["verdict"] == "passed":
+        rec["illustrative"] = sr["result"]["hold"]["illustrative"]
+        sr["trust"] = {"level": "illustrative"}
+    if not given:                                              # 给了工况的只对这次有效，不进库
+        keep(store / f"{rid}.json", sr, home)
         if rec["verdict"] == "passed":
-            sr["trust"] = {"level": "illustrative"}
-            rec |= {"scheme": rid, "illustrative": sr["result"]["hold"]["illustrative"]}
-        if (sr["result"].get("hold") or {}).get("status") != "pass" or rec["verdict"] == "passed":      # 没过关的也存，记卡在哪；过关但加工面没朝上的不存成“过关”
-            _write(store / f"{rid}.json", sr)
+            rec["scheme"] = rid
     return done(auto)
 
 
@@ -312,14 +349,23 @@ def main() -> int:
     ap.add_argument("--source")
     ap.add_argument("--face", type=int)
     ap.add_argument("--force", type=float)
+    ap.add_argument("--pages", type=Path, default=Path("fixture-sheets"), help="资料页放哪（默认 ./fixture-sheets）")
+    ap.add_argument("--explain", choices=("claude", "deepseek"), help="资料页里加 AI 写的说明（要密钥；国内部署用 deepseek）")
     a = ap.parse_args()
     if a.name and len(a.step) > 1:
         ap.error("--name 一次只能给一个零件")
     bad = 0
     for s in a.step:
-        r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force)
+        try:
+            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force)
+        except (ValueError, OSError) as e:                      # 一个零件的问题不耽误后面的
+            print(f"{s}：{e}", file=sys.stderr)
+            bad += 1
+            continue
         for g in r.get("gaps", []):
             print("   ", g["kind"], g["text"], *([f"→ 补：{g['need']}"] if g.get("need") else []))
+        from tools.fixture_m1 import sheet as SH
+        print("    资料页", SH.make(s, r["id"], a.pages, provider=a.explain))
         bad += r["verdict"] != "passed"
     return 1 if bad else 0
 

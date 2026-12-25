@@ -708,7 +708,7 @@ def scheme_load(part: str, small: bool = False) -> dict:
         _, c_, _ = illustrative(part, "3-2-1", [], width, small)
         k = c_.cutting
         return (k.fc_n, k.d_mm, k.radial_ratio, k.axial_ratio), [x[1] for x in c_.illustrative]
-    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
+    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule, "face": GIVEN.get("machined_face")}
 
 
 def scheme_stronger(p, loc, rerun, ld, lib_text):
