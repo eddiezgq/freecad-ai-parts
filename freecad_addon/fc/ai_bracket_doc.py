@@ -249,7 +249,7 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     left, bottom = -L_ * k / 2, -top * k / 2
     d.dim(sec, "DistanceX", ms(0, 0), ms(L_, 0), L_, T(f"底板长 {L_:g}"), 0, bottom - 22)
     d.dim(sec, "DistanceY", ms(0, 0), ms(0, top), top, T(f"总高 {top:g}"), left - 14, 0)
-    d.dim(sec, "DistanceY", ms(L_, 0), ms(L_, tb), tb, T(f"底板厚 {tb:g}"), -left + 14, bottom + tb * k / 2)
+    d.dim(sec, "DistanceY", ms(L_, 0), ms(L_, tb), tb, T(f"底板厚 {tb:g}"), -left + 14, bottom + (tb * k / 2 if tb * k > 8 else tb * k + 8))
     d.dim(sec, "DistanceX", ms(0, top), ms(tv, top), tv, T(f"立板厚 {tv:g}"), left + tv * k / 2, -bottom + 10)
     ws = W * k / 2
     d.dim(side, "DistanceX", sd(W / 2, 0), sd(-W / 2, 0), W, T(f"支架宽 {W:g}"), 0, bottom - 14)
@@ -265,11 +265,12 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     d.circle(side, m["pcd_mm"], (0.0, H - top / 2), T(f"分布圆 Ø{m['pcd_mm']:g}"), "⌀%.4w", (ws + 14) * math.cos(deg) - 8, bottom + H * k + (ws + 8) * math.sin(deg))
     x1, x2, py, hd = g["hole_x1_mm"], g["hole_x2_mm"], g["hole_pitch_y_mm"], g["base"]["hole_d_mm"]
     d.dim(plan_v, "DistanceX", tp(0, -W / 2), tp(x1, -py / 2), x1, T(f"底板孔到立板外侧 {x1:g}"), left + x1 * k / 2, -ws - 9)
-    d.dim(plan_v, "DistanceX", tp(x1, -py / 2), tp(x2, -py / 2), x2 - x1, T(f"底板孔纵向孔距 {x2 - x1:g}"), left + (x1 + x2) / 2 * k, -ws - 9)
+    d.dim(plan_v, "DistanceX", tp(x1, -py / 2), tp(x2, -py / 2), x2 - x1, T(f"底板孔纵向孔距 {x2 - x1:g}"), left + (x1 + x2) / 2 * k,
+          -ws - (9 if min(x1, x2 - x1) * k > 16 else 18))         # 两个尺寸挨得太近，数字放不下时错开一行
     d.dim(plan_v, "DistanceY", tp(x2, -py / 2), tp(x2, py / 2), py, T(f"底板孔横向孔距 {py:g}"), -left + 14, 0)
     d.circle(plan_v, hd, (x2 - L_ / 2, py / 2), T(f"底板孔 Ø{hd:g}"), "4× ⌀%.4w THRU", -left + 32, ws + 6)
     if tr:
-        d.dim(plan_v, "DistanceY", tp(L_, -W / 2), tp(L_, tr - W / 2), tr, T(f"筋厚 {tr:g}"), -left + 14, -(W / 2 - tr / 2) * k)
+        d.dim(plan_v, "DistanceY", tp(L_, -W / 2), tp(L_, tr - W / 2), tr, T(f"筋厚 {tr:g}"), -left + 14, -ws - 8)
     doc.recompute()
     checks = d.check()
     for p in mh:
