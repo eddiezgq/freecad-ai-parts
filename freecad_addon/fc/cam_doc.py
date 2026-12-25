@@ -358,6 +358,87 @@ TAP_DRILL = {2.5: (3, 0.5), 3.3: (4, 0.7), 4.2: (5, 0.8), 5.0: (6, 1.0), 6.8: (8
              10.2: (12, 1.75), 12.0: (14, 2.0), 14.0: (16, 2.0), 17.5: (20, 2.5)}
 
 
+# ISO 261 / DIN 13-1 粗牙螺距（FreeCAD 孔特征 ThreadType = ISOMetricProfile 列出的 M1–M68，ADR-0312）：公称直径 → 螺距
+ISO_COARSE_PITCH = {1: 0.25, 1.1: 0.25, 1.2: 0.25, 1.4: 0.3, 1.6: 0.35, 1.8: 0.35, 2: 0.4, 2.2: 0.45, 2.5: 0.45, 3: 0.5, 3.5: 0.6,
+                    4: 0.7, 4.5: 0.75, 5: 0.8, 6: 1.0, 7: 1.0, 8: 1.25, 9: 1.25, 10: 1.5, 11: 1.5, 12: 1.75, 14: 2.0, 16: 2.0,
+                    18: 2.5, 20: 2.5, 22: 2.5, 24: 3.0, 27: 3.0, 30: 3.5, 33: 3.5, 36: 4.0, 39: 4.0, 42: 4.5, 45: 4.5, 48: 5.0,
+                    52: 5.0, 56: 5.5, 60: 5.5, 64: 6.0, 68: 6.0}
+MARK_TOL = 1e-3        # 孔特征螺纹标记与几何孔对位：轴线距离、主孔直径的容差（mm，ADR-0312）
+
+
+def hole_thread_marks(model, matrix=None) -> list[dict]:
+    """零件模型（PartDesign 实体）里带螺纹的孔特征 → 螺纹标记（ADR-0312）：
+    [{"p": 轴上一点, "dir": 轴向单位向量, "d_hole": 孔径, "feature": 孔特征名, "type", "size",
+      "d": 公称直径, "pitch" | 没有（英制）, "hand": "R" | "L", "depth": 螺纹深 | None}]（模型坐标；给 matrix 时按它变换到平面坐标）。
+    不是 PartDesign 实体、没有带螺纹的孔特征 → []。"""
+    import re
+
+    feats = []
+    if getattr(model, "TypeId", "") == "PartDesign::Body":
+        feats = [o for o in model.Group if getattr(o, "TypeId", "") == "PartDesign::Hole"]
+        pl = model.Placement
+    elif getattr(model, "TypeId", "") == "PartDesign::Hole":
+        feats, pl = [model], model.Placement
+    out = []
+    for h in feats:
+        if not getattr(h, "Threaded", False) or getattr(h, "Suppressed", False) or str(h.ThreadType) == "None":
+            continue
+        tt, size = str(h.ThreadType), str(h.ThreadSize)
+        mk = {"feature": h.Label, "type": tt, "size": size, "hand": "L" if str(h.ThreadDirection) == "Left" else "R",
+              "d_hole": float(h.Diameter.Value),
+              "depth": float(h.ThreadDepth.Value) if str(h.ThreadDepthType) in ("Dimension", "Tapped (DIN76)") else None}
+        if tt == "ISOMetricProfile":
+            m = re.fullmatch(r"M([\d.]+)", size)
+            if not m or float(m[1]) not in ISO_COARSE_PITCH:
+                continue
+            mk["d"], mk["pitch"] = float(m[1]), ISO_COARSE_PITCH[float(m[1])]
+        elif tt == "ISOMetricFineProfile":
+            m = re.fullmatch(r"M([\d.]+)x([\d.]+)", size)
+            if not m:
+                continue
+            mk["d"], mk["pitch"] = float(m[1]), float(m[2])
+        sh = h.AddSubShape.copy()
+        sh.Placement = pl.multiply(sh.Placement)
+        if matrix is not None:
+            sh.transformShape(matrix)
+        seen = []
+        for f in sh.Faces:
+            sf = f.Surface
+            if type(sf).__name__ != "Cylinder" or abs(sf.Radius - mk["d_hole"] / 2) > MARK_TOL / 2:
+                continue
+            a = sf.Axis * (1.0 / sf.Axis.Length)
+            c = sf.Center
+            if any(abs(abs(a.dot(b)) - 1) < 1e-6 and (c - q).cross(b).Length < MARK_TOL for q, b in seen):
+                continue
+            seen.append((c, a))
+            out.append({**mk, "p": (c.x, c.y, c.z), "dir": (a.x, a.y, a.z)})
+    return out
+
+
+def _mark_of(gr, d, marks):
+    """几何孔组（_hole_groups 的一项）与主孔直径 d → 对上的螺纹标记（ADR-0312 ②）或 None"""
+    import FreeCAD
+
+    a = FreeCAD.Vector(*gr["axis"])
+    for mk in marks or ():
+        b = FreeCAD.Vector(*mk["dir"])
+        if abs(abs(a.dot(b)) - 1) > 1e-6 or abs(mk["d_hole"] - d) > MARK_TOL:
+            continue
+        if (FreeCAD.Vector(*mk["p"]) - gr["c"]).cross(a).Length < MARK_TOL:
+            return mk
+    return None
+
+
+def _model_thread(h, mk) -> None:
+    """对上螺纹标记的孔：写 thread（公制）或 thread_note（英制，没接，ADR-0312 ⑥）"""
+    if "pitch" in mk:
+        h["thread"] = {"d": mk["d"], "pitch": mk["pitch"], "src": "model", "feature": mk["feature"], "hand": mk["hand"],
+                       "depth": mk["depth"]}
+    else:
+        h["thread"] = None
+        h["thread_note"] = f"孔特征 {mk['feature']} 标的是英制螺纹 {mk['size']} {mk['type']}，英制螺纹还没接，没编攻丝"
+
+
 FULL_TURN_TOL = 1e-4   # 孔面绕轴的张角之和与 2π 的容差（rad）：不足整圈的凹圆柱是转角圆角，不是孔（书第 30 章 30-①）
 END_PROBE = 0.01       # 判断孔端开口：沿孔轴在孔两端外侧 0.01 mm 处取点，点不在实体里 = 这一端开口（30-②）
 
@@ -477,7 +558,7 @@ def all_holes(shape) -> list[dict]:
     return out
 
 
-def mill_holes(shape) -> list[dict]:
+def mill_holes(shape, threads=None) -> list[dict]:
     """铣削件上沿 Z 的孔（ADR-0106 Q3b 孔特征识别）：按孔轴（x, y）把内圆柱面、圆锥面归成一个孔，
     → [{"x", "y", "d", "z_top", "z_bottom", "through", "open_ends", "approach", "faces",
         "cbore": {"d", "depth"} | None, "csink": {"d", "angle"} | None,
@@ -488,7 +569,8 @@ def mill_holes(shape) -> list[dict]:
       open_ends ⊆ ["+Z", "-Z"]；两端都开口是通孔（through）；approach 是进刀方向（"+Z" 从顶面、"-Z" 从底面、都不开口为 None）；
     - faces：主孔圆柱面的面名（FreeCAD 钻孔按面点选用）；
     - 沉孔：比主孔大、底在主孔顶的圆柱面；锪孔口：开口朝上的圆锥面（孔口直径、锥角）；
-    - 螺纹孔：主孔直径正好是粗牙螺纹的攻丝底孔（TAP_DRILL）时**推测**为螺纹孔，标 guess，要人确认（模型上一般不画螺纹）。
+    - 螺纹孔：threads（hole_thread_marks 的螺纹标记）对上这个孔时按零件模型的孔特征（thread 带 src = "model"、hand、depth；
+      英制没接，thread 为 None、写 thread_note，ADR-0312）；否则主孔直径正好是粗牙螺纹的攻丝底孔（TAP_DRILL）时**推测**为螺纹孔，标 guess，要人确认。
     轴线不沿 Z 的孔不在这张表里，见 side_holes。"""
     import FreeCAD
 
@@ -539,8 +621,11 @@ def mill_holes(shape) -> list[dict]:
         if back and h["through"]:                  # 底面沉孔（背镗，ADR-0293）：比主孔大、顶在主孔底的圆柱面
             bc = min(back)
             h["bcbore"] = {"d": round(bc[0], 4), "depth": round(bc[2] - bc[1], 4), "z_under": bc[1]}
+        mk = _mark_of(gr, d, threads)                # 零件模型的孔特征标了螺纹：按它（ADR-0312），不再按底孔径推测
         m = next((v for k, v in TAP_DRILL.items() if abs(k - d) < 1e-3), None)
-        if m:
+        if mk:
+            _model_thread(h, mk)
+        elif m:
             h["thread"] = {"d": float(m[0]), "pitch": m[1], "guess": True}
         out.append(h)
     return out
@@ -606,14 +691,14 @@ def boss_thread_ops(shape, lib: dict) -> list[dict]:
     return out
 
 
-def hole_ops(shape, lib: dict) -> list[dict]:
+def hole_ops(shape, lib: dict, threads=None) -> list[dict]:
     """孔特征 → 孔工序（钻孔以外的）：[{"kind": "cbore" | "csink" | "tap", "title", "tool" | None, "d", "holes": 程序坐标, "note"}]。
     同一种（直径、锥角、螺纹）的孔归一道工序；刀具库里没有合适的刀，tool 为 None、note 写明。
     只取从顶面（+Z）进刀的孔；只在底面开口的孔要翻面装夹，由 mill_plan 写进说明。"""
     from freecad_addon.fc import cam_fc
 
     top = cam_fc.exact_bbox(shape).ZMax          # 程序 Z0：精确包围盒（B 样条面的 BoundBox 偏大，ADR-0248）
-    hs = [h for h in mill_holes(shape) if h["approach"] == "+Z"]      # 只从底面开口的孔不在这次（+Z）装夹里做（30-②）
+    hs = [h for h in mill_holes(shape, threads) if h["approach"] == "+Z"]   # 只从底面开口的孔不在这次（+Z）装夹里做（30-②）
     out = []
     ends = sorted((t for t in lib["tools"] if t["kind"] == "flat_endmill" and "diameter_mm" in t), key=lambda t: -t["diameter_mm"])
     for D in sorted({h["cbore"]["d"] for h in hs if h["cbore"]}):
@@ -629,26 +714,46 @@ def hole_ops(shape, lib: dict) -> list[dict]:
         out.append({"kind": "csink", "title": f"锪孔口 Ø{D:g}×{ang:g}°", "tool": t, "d": D,
                     "holes": [(h["x"], h["y"], h["z_top"] - top) for h in grp],
                     "note": "" if t else f"锪孔口 Ø{D:g}×{ang:g}°：刀具库里没有锥角 {ang:g}°、直径大于 {D:g} 的倒角刀"})
-    for d, pch in sorted({(h["thread"]["d"], h["thread"]["pitch"]) for h in hs if h["thread"]}):
-        grp = [h for h in hs if h["thread"] and (h["thread"]["d"], h["thread"]["pitch"]) == (d, pch)]
+    def tkey(h):                                 # 同一道工序：同直径、螺距、旋向，同是推测或同是模型标的（ADR-0312）
+        t = h["thread"]
+        return (t["d"], t["pitch"], t.get("hand", "R"), bool(t.get("guess")))
+    for d, pch, hand, guessed in sorted({tkey(h) for h in hs if h["thread"]}):
+        grp = [h for h in hs if h["thread"] and tkey(h) == (d, pch, hand, guessed)]
         t = next((t for t in lib["tools"] if t["kind"] == "tap" and abs(t.get("diameter_mm", -1) - d) < 1e-6
                   and abs(t.get("pitch_mm", -1) - pch) < 1e-6), None)
-        holes = []
+        holes, deep = [], []
         for h in grp:
             ze = (h["z_top"] - (h["cbore"]["depth"] if h["cbore"] else 0.0)) - top
             zb = (h["z_bottom"] - top) - 2 * pch if h["through"] else (h["z_bottom"] - top) + TAP_RUNOUT_P * pch
+            if h["thread"].get("depth"):            # 孔特征指定螺纹深：攻到孔口 − 螺纹深，不深过原规则（ADR-0312 ⑤）
+                zb = max(zb, ze - h["thread"]["depth"])
+                deep.append(h["thread"]["depth"])
             holes.append((h["x"], h["y"], ze, zb))
-        guess = f"Ø{grp[0]['d']:g} 是 M{d:g}×{pch:g} 的攻丝底孔，推测是螺纹孔（模型上没画螺纹），确认后再用"
         rule = f"盲孔攻到孔深 − {TAP_RUNOUT_P:g}P，通孔攻出底面 2P"
+        if deep:
+            rule = f"螺纹深按孔特征（{'、'.join(f'{v:g}' for v in sorted(set(deep)))} mm，不深过：{rule}）"
+        if guessed:
+            guess = f"Ø{grp[0]['d']:g} 是 M{d:g}×{pch:g} 的攻丝底孔，推测是螺纹孔（模型上没画螺纹），确认后再用"
+            tt_tap, tt_mill = f"攻丝 M{d:g}×{pch:g}（推测）", f"铣螺纹 M{d:g}×{pch:g}（推测）"
+            ex = {"guess": guess}
+        else:
+            fs = "、".join(sorted({h["thread"]["feature"] for h in grp}))
+            guess = (f"零件模型的孔特征 {fs} 标的螺纹 M{d:g}×{pch:g}，左旋" if hand == "L"
+                     else f"零件模型的孔特征 {fs} 标的螺纹 M{d:g}×{pch:g}")
+            if hand == "L":
+                tt_tap, tt_mill = f"攻丝 M{d:g}×{pch:g} 左旋", f"铣螺纹 M{d:g}×{pch:g} 左旋"
+            else:
+                tt_tap, tt_mill = f"攻丝 M{d:g}×{pch:g}", f"铣螺纹 M{d:g}×{pch:g}"
+            ex = {"src": "model", **({"hand": "L"} if hand == "L" else {})}
         miss = f"刀具库里没有 M{d:g}×{pch:g} 的丝锥"
-        out.append({"kind": "tap", "title": f"攻丝 M{d:g}×{pch:g}（推测）", "tool": t, "d": d, "pitch": pch, "holes": holes, "guess": guess,
+        out.append({"kind": "tap", "title": tt_tap, "tool": t, "d": d, "pitch": pch, "holes": holes, **ex,
                     "note": "；".join([guess, rule] + ([] if t else [miss]))})
         d1 = d - 1.0825 * pch                      # 螺纹铣刀要比小径小，留 0.5 mm 让刀
         tm = sorted((t for t in lib["tools"] if t["kind"] == "thread_mill" and t.get("diameter_mm", 99) < d1 - 0.5
                      and (not t.get("pitch_mm") or abs(t["pitch_mm"] - pch) < 1e-6)
                      and abs(float(t.get("thread_angle_deg", 60)) - 60) < 0.5), key=lambda t: -t["diameter_mm"])
-        out.append({"kind": "thread_mill", "title": f"铣螺纹 M{d:g}×{pch:g}（推测）", "tool": tm[0] if tm else None, "d": d, "pitch": pch,
-                    "holes": holes, "guess": guess,
+        out.append({"kind": "thread_mill", "title": tt_mill, "tool": tm[0] if tm else None, "d": d, "pitch": pch,
+                    "holes": holes, **ex,
                     "note": "；".join([guess, rule] + ([] if tm else [f"刀具库里没有能铣 M{d:g}×{pch:g} 的螺纹铣刀"]))})
     return out
 
@@ -901,12 +1006,13 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
               stock_top: float = 0.0,
               max_rpm: float = 1e9, other_holes_note: bool = True, own_drill: bool = False,
               spot: bool = True, ream: bool = True, fine_bore: bool = False, back_bore: bool = False,
-              thread_ext: bool = False) -> dict:
+              thread_ext: bool = False, threads: list | None = None) -> dict:
     """铣削件（零件实体）→ FreeCAD CAM 的工序（cam_fc.program 的 ops）与工艺卡的工序表。
     选刀：每块型腔底各自选——封闭型腔等取刀径不超过底面窄边一半的最大平底刀，槽取刀径小于槽宽的最大平底刀，选不到的那一块写进说明；
     外轮廓取最大的平底刀；孔表（mill_holes，只取从顶面进刀的）每种主孔直径取直径相同的钻头，没有就螺旋铣孔。
     只从底面进刀的孔、轴线不沿 Z 的孔不编程，写进说明（“未知”）；other_holes_note = False 时不写（按孔方向另建装夹的会自己报，ADR-0209）。
     own_drill = True：FreeCAD 判为不能钻的孔（孔口在斜面上等）由问渠按孔表直接出钻孔循环（ADR-0209），不再报“没编程”。
+    threads：零件模型孔特征的螺纹标记（hole_thread_marks，ADR-0312）——对上的孔按标的螺纹攻丝（起草也加），不再推测。
     参数：刀具样本范围的中间值（assist.cam_process 的规则值）；转速 n = 1000·vc/(π·d)（不超过机床最高转速），进给 = fz·刃数·n。"""
     from analysis.cam import paths as P
     from assist import cam_process as CP
@@ -963,7 +1069,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         c = _cut(t, iso, "face")
         so = min(70.0, 100 * c["ae_max_mm"] / t["diameter_mm"]) if c and "ae_max_mm" in c else 70.0
         add("face", "面铣", t, {"step_over_pct": so})
-    hs_all = mill_holes(shape) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore or back_bore) else []
+    hs_all = mill_holes(shape, threads) if (pocket or adaptive or rest or drill or holes or spot or ream or fine_bore or back_bore) else []
     hs_up = [h for h in hs_all if h["approach"] == "+Z"]
     drills = {round(float(t["diameter_mm"]), 4) for t in lib["tools"] if t["kind"] == "drill" and "diameter_mm" in t}
 
@@ -979,7 +1085,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
 
     # 沉孔先铣（ADR-0292 ②）：原来钻孔、螺旋铣孔在前，沉孔排在最后——螺旋铣孔从沉孔底起刀，快移扎进还没铣的料
     # （wenquest-cad 平缝机机壳 Ø32 沉孔 + Ø20 孔，整机仿真拦下）。铣沉孔是螺旋下刀、刀径 ≥ 沉孔一半，不用先有孔
-    hops = hole_ops(shape, lib) if holes else []
+    hops = hole_ops(shape, lib, threads) if holes else []
+    notes += [h["thread_note"] for h in hs_up if h.get("thread_note")]     # 英制螺纹孔还没接（ADR-0312 ⑥）
     milled_cb = {(round(x, 4), round(y, 4)) for ho in hops if ho["kind"] == "cbore" and ho["tool"] is not None
                  for x, y, *_ in ho["holes"]}
 
@@ -1260,7 +1367,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
         for ho in hops:
             if ho["kind"] == "cbore":
                 continue
-            if ho["kind"] == "tap" and not taps:     # 螺纹孔是推测的：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”
+            if ho["kind"] == "tap" and not taps and ho.get("src") != "model":   # 推测的螺纹孔：起草不自动加攻丝，写进说明，人确认后“新建工序 → 攻丝”
                 notes.append(ho["guess"] + "；" + "要攻丝就在“新建工序”里加“攻丝”")
                 continue
             if ho["kind"] == "thread_mill" and not thread_mill:      # 铣螺纹同理：只在“新建工序 → 铣螺纹”时加
@@ -1269,11 +1376,12 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 notes.append(ho["note"])
                 continue
             add(ho["kind"], ho["title"], ho["tool"], {"holes": ho["holes"], "d": ho["d"], "title": ho["title"],
-                                                      **({"pitch": ho["pitch"]} if "pitch" in ho else {})})
+                                                      **({"pitch": ho["pitch"]} if "pitch" in ho else {}),
+                                                      **({"hand": ho["hand"]} if "hand" in ho else {})})
             if ho["note"]:
                 card[-1]["reason"] = ho["note"]
-                if ho["kind"] in ("tap", "thread_mill"):
-                    card[-1]["status"] = "unknown"          # 推测的螺纹孔：一定要人确认
+                if ho["kind"] in ("tap", "thread_mill") and ho.get("guess"):
+                    card[-1]["status"] = "unknown"          # 推测的螺纹孔：一定要人确认（模型孔特征标的不算推测，ADR-0312）
     if thread_ext:                              # 铣外螺纹（ADR-0294）：推测的，只在“新建工序 → 铣外螺纹”时加
         for bo in boss_thread_ops(shape, lib):
             if bo["tool"] is None:
