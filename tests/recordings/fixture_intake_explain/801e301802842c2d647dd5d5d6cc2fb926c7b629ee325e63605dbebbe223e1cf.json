@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "801e301802842c2d647dd5d5d6cc2fb926c7b629ee325e63605dbebbe223e1cf",
+  "response": {
+    "id": "msg_011CiPAh8UV6mRDJ4BNsxP6v",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的东西清单是空的，没有哪一样可以先补，所以这不是补件能解决的。这次不选任何一项，编号按规定留空。",
+      "pick": 0,
+      "why": "卡在 {{g1}}（夹紧力不够：夹具给的夹持力，比加工时零件受到的切削力和振动要求的安全余量小）。通俗讲，就是现在这个夹法压得不够牢，加工时刀一吃进去，零件可能被推动或震松。程序算出来的夹持能力离要求还差一截，所以没有配成。"
+    }
+  }
+}
