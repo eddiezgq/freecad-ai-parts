@@ -112,7 +112,15 @@ def build_body(doc, g: dict, label: str):
     if h > 0:
         sk = _sketch(body, "XY_Plane", 0.0, T("凸台 草图"))
         _circle_at_origin(sk, g["boss_diameter_mm"], "BossDiameter")
-        _pad(body, sk, h, T("凸台"))
+        boss = _pad(body, sk, h, T("凸台"))
+        if g["root_fillet_mm"] > 0:
+            doc.recompute()
+            r = g["boss_diameter_mm"] / 2
+            edge = next(i for i, e in enumerate(boss.Shape.Edges, 1) if e.Closed and hasattr(e.Curve, "Radius") and abs(e.Curve.Radius - r) < 1e-6
+                        and abs(e.Curve.Center.z - h) < 1e-6)
+            f = body.newObject("PartDesign::Fillet", "Fillet")
+            f.Base, f.Radius, f.Label = (boss, [f"Edge{edge}"]), g["root_fillet_mm"], T("凸台根部圆角")
+            boss.Visibility = False
     if g["bore_mm"] > 0:
         sk = _sketch(body, "XY_Plane", 0.0, T("中心孔 草图"))
         _circle_at_origin(sk, g["bore_mm"], "BoreDiameter")
@@ -301,7 +309,7 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     R, rb, half = D / 2, g["boss_diameter_mm"] / 2, D / 2 * scale
     dim("DistanceX", at(0.0 if h else h, rb), at(total, R), total, T(f"总厚 {total:g}"), 0, -half - 22)
     if h:
-        dim("DistanceX", at(0.0, rb), at(h, rb), h, T(f"凸台高 {h:g}"), -total * scale / 2 - 6, -half - 12)
+        dim("DistanceX", at(0.0, rb), at(h, rb + g["root_fillet_mm"]), h, T(f"凸台高 {h:g}"), -total * scale / 2 - 6, -half - 12)
         dim("DistanceY", at(0.0, -rb), at(0.0, rb), 2 * rb, T(f"凸台直径 Ø{2 * rb:g}"), -total * scale / 2 - 26, 0, "⌀%.4w")
     dim("DistanceY", at(total, -R), at(total, R), D, T(f"外径 Ø{D:g}"), total * scale / 2 + 28, 0, "⌀%.4w")
     if g["bore_mm"]:
@@ -347,7 +355,7 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     partdraw.section_axes(sec, 0.0, total, [0.0, -a["pcd_mm"] / 2, b["pcd_mm"] / 2])
     d = wq.techreq.defaults()
     ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)
-    texts = [T(f"上半剖过 A 面孔，下半剖过 B 面孔（剖切面转 {abs(ang_b):g}°）")] + [d[x] for x in ("size_tol", "geo_tol", "deburr") if ticked(x, True)]
+    texts = [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")] + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []) + [d[x] for x in ("size_tol", "geo_tol", "deburr") if ticked(x, True)]
     if not ticked("geo_tol", True):
         pl["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
     wq.techreq.put(page, texts)

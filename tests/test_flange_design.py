@@ -14,7 +14,7 @@ from assist import part_loop as L
 TEXT = F.EXAMPLE.read_text(encoding="utf-8").replace("\r\n", "\n")
 GOOD = {"diameter_mm": 86, "thickness_mm": 10, "boss_diameter_mm": 62, "center_bore_mm": 20, "b_count": 8, "b_pcd_mm": 74, "b_offset_deg": 22.5,
         "reason": "起步"}
-LIGHT = dict(GOOD, thickness_mm=9, diameter_mm=84, b_pcd_mm=72, reason="减薄")
+LIGHT = {**GOOD, "thickness_mm": 9, "diameter_mm": 84, "b_pcd_mm": 72, "reason": "减薄"}
 
 
 def q(value, quote, unit=None):

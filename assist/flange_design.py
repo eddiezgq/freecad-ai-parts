@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "flange_design"
 EXAMPLE = ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt"
 SEATS = ROOT / "analysis" / "common" / "bolt_seats.yaml"
+ROOT_FILLET_MM = 1.0               # 凸台根部圆角：直角是应力奇异点，也不该那样加工
 MIN_UNDER_HEAD_MM = 3.0            # 沉孔底到 A 面至少留这么厚（与孔边距同一个数）
 
 _V = L.VALUE
@@ -67,7 +68,7 @@ SYSTEM_PROPOSAL = """你在设计一个连接法兰盘。结构已定：圆盘�
 B 面攻螺纹（通的），下游零件用螺钉拧在上面。A 面的孔组、沉孔由程序取。
 1. 你只选：盘外径、盘厚、凸台直径、中心孔、B 面孔数和分布圆、B 面孔的转角。
 2. 凸台直径要包住 A 面孔（孔边到凸台边至少 3 mm），不能超过给定的上限；B 面孔不能和 A 面的沉孔碰上，净距至少 2 mm，孔边到外圆至少 3 mm。
-3. B 面螺纹孔要整个落在凸台以外或整个落在凸台以内，不要骑在凸台边上。
+3. B 面螺纹孔要整个落在凸台以外或整个落在凸台以内，不要骑在凸台边上：孔边离凸台边至少 2 mm（凸台根部有 R1 圆角）。
 4. 防滑、不分开、螺栓强度、头下压强、螺纹咬合、盘的强度都由程序算；没通过的项按给出的数字和要求改，说清改了什么。
 5. 尺寸取整到 0.5 mm 或常用尺寸；不要编造条件里没有的东西。
 必须调用一次工具 propose_flange。"""
@@ -199,7 +200,8 @@ def geometry(p: dict, cond: dict) -> dict:
     ga = {"size": a["size"], "count": a["count"], "pcd_mm": a["pcd_mm"], "offset_deg": 0.0, "hole_d_mm": s[a["size"]]["dh"],
           "cb_d_mm": s[a["size"]]["cb_d"], "cb_depth_mm": s[a["size"]]["cb_t"]}
     gb = {"size": b["size"], "count": nb, "pcd_mm": pb, "offset_deg": off, "thread_d_mm": float(b["size"][1:]), "pitch_mm": s[b["size"]]["pitch"]}
-    return {"diameter_mm": D, "thickness_mm": t, "boss_diameter_mm": db, "boss_height_mm": h, "bore_mm": bore, "a": ga, "b": gb}
+    return {"diameter_mm": D, "thickness_mm": t, "boss_diameter_mm": db, "boss_height_mm": h, "root_fillet_mm": min(ROOT_FILLET_MM, h / 2) if 0 < h and D > db + 2 * ROOT_FILLET_MM else 0.0,
+            "bore_mm": bore, "a": ga, "b": gb}
 
 
 def centers(g: dict) -> list[tuple[float, float]]:
@@ -214,6 +216,8 @@ def volume_mm3(g: dict) -> float:
     total = t + h
     v = circle(g["diameter_mm"]) * t + circle(g["boss_diameter_mm"]) * h - circle(g["bore_mm"]) * total
     v -= a["count"] * (circle(a["hole_d_mm"]) * (total - a["cb_depth_mm"]) + circle(a["cb_d_mm"]) * a["cb_depth_mm"])
+    r = g["root_fillet_mm"]
+    v += 2 * math.pi * (g["boss_diameter_mm"] / 2 + 0.22340 * r) * (1 - math.pi / 4) * r * r      # 圆角填上的那圈（形心离角 0.2234 r）
     inside = b["pcd_mm"] / 2 < g["boss_diameter_mm"] / 2
     return v - b["count"] * circle(tap_drill(b)) * (total if inside else t)
 
@@ -241,7 +245,7 @@ def _geometry_items(g: dict, cond: dict) -> list[dict]:
     if g["boss_height_mm"] > 0:
         least("外圆比凸台大", (D - db) / 2, 0.0)
         ride = abs(b["pcd_mm"] - db) / 2 - b["thread_d_mm"] / 2
-        least("B 面孔到凸台边（不骑边）", ride, 1.0)
+        least("B 面孔到凸台边（不骑边）", ride, 1.0 + ROOT_FILLET_MM)
     for value, lim, name in ((D, cond.get("max_diameter_mm"), "外径"), (db if g["boss_height_mm"] > 0 else None, cond.get("boss_max_diameter_mm"), "凸台直径")):
         if value is not None and lim is not None:
             out.append(L.item(name, "pass" if value <= lim + 1e-6 else "fail", value, f"≤ {lim:g} mm"))

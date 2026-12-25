@@ -9484,8 +9484,10 @@
 "凸台高 {}": "Boss height {}",
 "凸台直径 Ø{}": "Boss diameter Ø{}",
 "中心孔 Ø{}": "Centre bore Ø{}",
-"上半剖过 A 面孔，下半剖过 B 面孔（剖切面转 {}°）": "Upper half cut through a side A hole, lower half through a side B hole (cutting plane turned {}°)",
+"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {}°）": "Upper half cut through a counterbore, lower half through a threaded hole (cutting plane turned {}°)",
 "可编辑模型与校核过的模型不一致：体积 {}，应为 {} mm³": "The editable model differs from the checked model: volume {}, expected {} mm³",
 "工程图要在问渠 CAD 里出": "The drawing can only be made in WenQuest CAD",
-"模型已改动，校核结论和本图标注的依据已过期，请重新校核": "Model changed: the verdict and the basis of the notes on this sheet are out of date; check again"
+"模型已改动，校核结论和本图标注的依据已过期，请重新校核": "Model changed: the verdict and the basis of the notes on this sheet are out of date; check again",
+"凸台根部圆角": "Boss root fillet",
+"凸台根部圆角 R{}": "Boss root fillet R{}"
 }

@@ -36,6 +36,14 @@ def build_step(g: Mapping, path: str | Path) -> str:
         body = [(3, occ.addCylinder(0, 0, h, 0, 0, t, g["diameter_mm"] / 2))]
         if h > 0:
             body = occ.fuse(body, [(3, occ.addCylinder(0, 0, 0, 0, 0, h, g["boss_diameter_mm"] / 2))])[0]
+        if g["root_fillet_mm"] > 0:
+            occ.synchronize()
+            R, edges = g["boss_diameter_mm"] / 2, []
+            for _, e in gm.model.getEntities(1):
+                bb = gm.model.getBoundingBox(1, e)
+                if abs(bb[2] - h) < 1e-5 and abs(bb[5] - h) < 1e-5 and abs((bb[3] - bb[0]) / 2 - R) < 1e-5:
+                    edges.append(e)
+            body = occ.fillet([body[0][1]], edges, [g["root_fillet_mm"]])
         cut = []
         if g["bore_mm"] > 0:
             cut.append(occ.addCylinder(0, 0, -1, 0, 0, total + 2, g["bore_mm"] / 2))
@@ -69,7 +77,7 @@ def expected(g: Mapping) -> list[tuple[str, float, float, float, float, float]]:
     total, deep = t + h, t + h - a["cb_depth_mm"]
     rows = [("外圆", 0.0, 0.0, g["diameter_mm"], h, total)]
     if h > 0:
-        rows.append(("凸台", 0.0, 0.0, g["boss_diameter_mm"], 0.0, h))
+        rows.append(("凸台", 0.0, 0.0, g["boss_diameter_mm"], 0.0, h - g["root_fillet_mm"]))
     if g["bore_mm"] > 0:
         rows.append(("中心孔", 0.0, 0.0, g["bore_mm"], 0.0, total))
     for i, (x, y) in enumerate(D.centers(a), 1):
@@ -105,9 +113,9 @@ def readback(g: Mapping, step: str | Path, material: str) -> dict:
 
 
 def mesh_mm(g: Mapping) -> float:
-    """最薄处两层二阶单元"""
+    """最薄处至少一层二阶单元，孔和圆角处按曲率自动加密，再由收敛核查加密"""
     thin = min(g["thickness_mm"] + g["boss_height_mm"] - g["a"]["cb_depth_mm"], g["thickness_mm"])
-    return round(max(1.2, min(3.0, thin / 2)), 2)
+    return round(max(1.5, min(3.0, thin)), 2)
 
 
 def study(g: Mapping, step: str | Path, material: str, ld: Mapping) -> dict:
