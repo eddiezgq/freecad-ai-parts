@@ -4556,7 +4556,6 @@
 "还没有企业库：请先选择企业库文件夹": "There is no company library yet: choose a company library folder first",
 "公共库已有 {}，请在这个零件上用“导入规格书”或“补数据”": "{} is already in the public library; use “Import datasheet” or “Add data” on that part",
 "企业库已有 {}；确认要覆盖时再保存": "{} is already in the company library; save only if you mean to overwrite it",
-"外形 · ": "Outline · ",
 "请填写厂商与型号": "Fill in the vendor and model",
 "规格书上的型号是 {}，与零件型号 {} 不一致，请确认": "The datasheet model is {}, which differs from the part model {}; please confirm",
 "外形尺寸只用于包络，在新建零件时使用": "Outline dimensions are only used for the envelope, when creating a new part",
