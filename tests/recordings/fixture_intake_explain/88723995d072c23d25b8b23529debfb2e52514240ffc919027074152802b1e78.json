@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "88723995d072c23d25b8b23529debfb2e52514240ffc919027074152802b1e78",
+  "response": {
+    "id": "msg_011CiNqWkAZVHhvTYAbHCG1W",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里盘套模板的压紧位置：让模板能试多种落点（压紧点），压板才有机会落进对面平面的可压区域。这一条正对着卡住的原因，补完后程序可以重新搜一遍。",
+      "pick": 1,
+      "why": "卡在 {{g1}}：现在的模板只把压紧点（压板压在零件上的落点）放在沿孔轴线两侧的一个固定距离上，而这个落点落不进对面那组平面的可压区域（要离边缘留够余量，压板才站得稳）。压板压不到面上，零件就得不到足够的向下夹紧力，一受切削力就容易松动或挪位，所以这一版没有配成。"
+    }
+  }
+}
