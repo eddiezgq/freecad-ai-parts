@@ -53,7 +53,7 @@ def test_small_part_must_state_the_heavy_load_verdict():
     from pathlib import Path
     case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/wq_takeuplever/case.json").read_text(encoding="utf-8"))
     fs = FX.facts(case)
-    assert fs["heavy_label"]["value"] == "示意不通过" and case["checks"]["夹得住_结论"] == "示意通过" and fs["n_std"]["value"] == 6
+    assert fs["heavy_label"]["value"] == "示意不通过" and case["checks"]["夹得住_结论"] == "示意通过" and fs["n_std"]["value"] == 12          # 装过渡板 4 螺钉 2 销，装定位板 4 螺钉 2 销
     assert any("普通档" in b for b in FX.audit(GOOD, case)["bad"])
     ok = json.loads(json.dumps(GOOD))
     ok["sections"][2]["text"] += "换成普通档载荷，结论是{{heavy_label}}，只有{{heavy_s}}倍。"

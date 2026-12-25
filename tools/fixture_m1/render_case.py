@@ -26,7 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_topology as RT
 
 from engine.fixture import assemble as A
+from engine.fixture import boardmount as BM
 from engine.fixture import family as F
+from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
@@ -384,6 +386,13 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
             if row["role"] == "aux":
                 x, y, z = row["point"]
                 add("aux", cylinder(x, y, 0.0, z, 10.0))
+    if bm := run.get("board_mount"):                      # 定位板的沉头螺钉（六角坑）和两个销，头都和板面平（ADR-0260 S16b）
+        top, d = BD.shape(run)["thick"], float(re.sub(r"\D", "", (bm.get("screw") or "-M8x").split("-")[1].split("x")[0]))
+        for x, y in bm["screws"]:
+            add("bolt", cylinder(x - pl.L / 2, y - pl.W / 2, top - 0.6, top + 0.08, BM.CSK_HEAD_MM[int(d)][0] / 2, 32))
+            add("hole", hexprism(x - pl.L / 2, y - pl.W / 2, top - 0.5, top + 0.16, 0.65 * d))
+        for x, y in bm["dowels"]:
+            add("bolt", cylinder(x - pl.L / 2, y - pl.W / 2, top - 0.6, top + 0.08, float(bm["dowel"][5:]) / 2, 24))
     if shared:
         sp = shared["spots"][part]
         sg = -1.0 if sp["turn"] else 1.0
@@ -457,7 +466,7 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母"}
+             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)

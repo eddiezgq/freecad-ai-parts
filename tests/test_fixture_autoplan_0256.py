@@ -136,7 +136,9 @@ def test_designed_strap_closes_the_ftc09_gap():
             assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == 2
             src = {b["id"]: b["source"] for b in v["bom_lines"]}
             strap = next(i for i in src if body in i)
-            assert src[strap] == "要做（自研设计件）" and any(i.endswith("02040-110") for i in src)
+            assert src[strap] == "要做（自研设计件）"
+            pads = any(i.endswith("02040-110") for i in src)                  # 定做的后端搁支承钉；系列的照记下的落法
+            assert pads if not series else pads == any(s["landing"] == "pad" for s in v["straps"].values())
 
 
 def test_same_size_zones_design_one_strap():
