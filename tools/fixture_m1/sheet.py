@@ -1,0 +1,175 @@
+"""送件的资料页（ADR-0260 S17c）：一个零件一页，拿到车间能照着备料、打孔、装。
+
+    PYTHONPATH=. python3 -m tools.fixture_m1.sheet <零件.step> <编号> <输出目录>
+
+做成的：结论、装配图、元件清单（要做的、要买的、标准件分开）、装配步骤、底板开孔图和开孔表、中文说明（AI 写、程序核过的才放）。
+做不成的：卡在哪、差多少、库里要补什么、试过哪些路。
+内容都从送件结果（intake.json、auto.json）来，这里不判任何东西。
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+import io
+import json
+import re
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from engine.fixture import clampcode as C
+from tools.fixture_m1 import intake as I
+from tools.fixture_m1 import typical_cases as TC
+
+KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到",
+        "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
+VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "到时间没搜完", "rejected": "收不了"}
+OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
+ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
+LIMITS = ("切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
+          "模型里没有工序，不知道这一刀加工哪个面；刀具会不会碰到夹具没有查。",
+          "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。")
+
+
+def friendly(cid: str) -> str:
+    """元件编号 → 车间看得懂的名字；认不出的照原编号"""
+    if m := re.search(r"\.css-(m\d+)-(\d+)x(\d+)x(\d+)-a([\d.]+)-z([\d.]+)", cid):
+        return f"系列压板 {m[1].upper()}，长 {m[2]}、宽 {m[3]}、厚 {m[4]}，伸出调到 {float(m[5]):g}、撑高 {float(m[6]):g}"
+    if m := re.search(r"\.csh-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
+        return f"定做压板 {m[1].upper()}，长 {m[2]}、宽 {m[3]}、厚 {m[4]}"
+    if m := re.search(r"\.hb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
+        return f"平顶垫块 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
+    if m := re.search(r"\.dbp-(\d+)x(\d+)x(\d+)", cid):
+        return f"按零件开孔的底板 {m[1]} × {m[2]} × {m[3]}"
+    if m := re.match(r"ISO(\d+)-(M\d+)x([\d.]+)-([\d.]+)", cid):
+        return f"{'沉头' if m[1] == '10642' else '圆柱头'}内六角螺钉 {m[2]} × {m[3]}（ISO {m[1]}，{m[4]} 级）"
+    if m := re.match(r"PIN-D([\d.]+)$", cid):
+        return f"圆柱销 Ø{m[1]}（带内螺纹）"
+    if cid.startswith("MADE-PIN-PLATE"):
+        return "定位板（带定位销、支承垫）"
+    if cid.startswith("MADE-DISC-PLATE"):
+        return "盘套定位板 " + cid.removeprefix("MADE-DISC-PLATE-")
+    if m := re.search(r"norelem[^.]*\.(\S+)$", cid):
+        return f"norelem {m[1]}"
+    return cid.split(".", 2)[-1]
+
+
+def plain(step: str) -> str:
+    """装配步骤里的长编号换成名字"""
+    return re.sub(r"(压板|支承块?|底板)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").strip()
+
+
+def _img(p: Path | None, alt: str, width: int = 1500) -> str:
+    if p is None:
+        return ""
+    from PIL import Image
+    im = Image.open(p).convert("RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=86)
+    return f'<img alt="{html.escape(alt)}" src="data:image/jpeg;base64,{base64.b64encode(b.getvalue()).decode()}">'
+
+
+def _table(head, rows) -> str:
+    e = html.escape
+    return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{e(str(h))}</th>" for h in head) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join(f"<td>{e(str(c))}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
+
+
+CSS = """
+:root{--ink:#1d252c;--mut:#5c6a75;--line:#d8dee3;--bg:#fff;--soft:#f4f6f8;--ok:#1f6f43;--bad:#a33a22;--wait:#8a5a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}h1{font-size:28px;line-height:1.3;margin:0 0 6px}h2{font-size:20px;margin:36px 0 10px;border-top:1px solid var(--line);padding-top:24px}
+h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px;max-width:44em}.mut{color:var(--mut)}.v{font-weight:700}.passed{color:var(--ok)}.failed,.rejected{color:var(--bad)}.timeout{color:var(--wait)}
+.nums{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 0;padding:0}.nums div{min-width:120px}.nums b{display:block;font-size:22px;line-height:1.3}.nums span{color:var(--mut);font-size:14px}
+img{max-width:100%;height:auto;display:block;margin:8px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;white-space:nowrap}
+ol{padding-left:1.6em;max-width:50em}li{margin:0 0 8px}ul{padding-left:1.3em}
+@media print{main{max-width:none;padding:0}h2{break-after:avoid}img,tr{break-inside:avoid}}
+"""
+
+
+def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mapping[str, Path | None], text: list | None = None, title: str | None = None) -> str:
+    e, title = html.escape, title or rec["id"]
+    o = [f"<h1>{e(title)}：夹具资料</h1>"]
+    dims = rec["part"].get("bbox_mm")
+    o.append(f'<p class="mut">{e(rec["part"]["step"])}' + (f"，外形 {' × '.join(f'{x:.0f}' for x in dims)} mm" if dims else "") + f'，{rec["date"]}</p>')
+    word = VERDICT[rec["verdict"]]
+    if rec["verdict"] == "passed":
+        ck = case["checks"]
+        o.append(f'<p><span class="v passed">{word}：{e(ck["夹得住_结论"] or "")}。</span>{e(ROUTE[rec["route"]])}'
+                 + (f"（{e(next(s['id'] for s in rec['sources'] if s['outcome'] == 'passed'))}）" if rec["route"] == "reuse" else "") + "。还没有经人确认。</p>")
+        o.append('<div class="nums">' + "".join(f"<div><b>{e(str(a))}</b><span>{e(b)}</span></div>" for a, b in (
+            (f"{ck['夹得住_s']:.2f} 倍", f"切削载荷能放大到；要求 {ck['夹得住_要求']:.2f} 倍"), (f"{case['contact_matrix']['by_role'].get('压紧', 0)} 处", "压紧"),
+            (f"{sum(b['count'] or 0 for b in case['bricks'])} 件", "元件和标准件"), (f"{rec['seconds']['合计']:.0f} 秒", "从送件到出资料前"))) + "</div>")
+    else:
+        o.append(f'<p><span class="v {rec["verdict"]}">{word}。</span>' + ("这不等于做不成，给更长时间可能有结果。" if rec["verdict"] == "timeout" else "") + "</p>")
+        o.append("<h2>卡在哪</h2>" + _table(("哪一类", "具体", "库里要补什么"), [(KIND[g["kind"]], plain(g["text"]), g.get("need", "不是补件能解决的")) for g in rec["gaps"]]))
+    if rec.get("given"):
+        o.append(f"<p>送件时给了：{'；'.join(('要加工的面 F' + str(v)) if k == 'machined_face' else f'主切削力 {v:g} N' for k, v in rec['given'].items())}。</p>")
+    if p := pics.get("assembly"):
+        o.append("<h2>装配图</h2>" + _img(p, f"{title}的夹具装配图") + ("" if rec["verdict"] == "passed" else '<p class="mut">这是最接近成功的一套，没有过关，不能用。</p>'))
+    if text:
+        o.append("<h2>为什么这样装夹</h2>" + "".join(f"<h3>{e(s['title'])}</h3><p>{e(''.join(x['text'] for x in s['sentences']))}</p>" for s in text)
+                 + '<p class="mut">AI 写的，数和结论由程序代入并逐句核对。</p>')
+    if rec["verdict"] == "passed":
+        o.append("<h2>备料</h2>")
+        groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
+        for name, k in groups:
+            rows = [(friendly(b["id"]), b["count"], b["id"].split(".", 2)[-1]) for b in case["bricks"] if b["kind"] == k]
+            if rows:
+                o.append(f"<h3>{name}</h3>" + _table(("名称", "件数", "编号"), rows))
+        run = auto["runs"]["real"]
+        o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s))}</li>" for s in (run.get("assembly") or {}).get("steps", [])) + "</ol>")
+        if d := case.get("drill"):
+            L, W, H = d["size_mm"]
+            o.append(f"<h2>底板开孔</h2><p>底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
+                     + _table(("孔号", "x", "y", "螺纹", "螺纹深", "孔口定位孔", "装什么"), [(h["no"], f"{h['x_mm']:g}", f"{h['y_mm']:g}", h["thread"], f"{h['depth_mm']:g}", "—" if h["bore_mm"] is None else f"Ø{h['bore_mm']:g}", h["use"]) for h in d["holes"]]))
+        if case.get("gaps"):
+            o.append("<h2>用之前要人核的</h2><ul>" + "".join(f"<li>{e(plain(g))}</li>" for g in case["gaps"]) + "</ul>")
+    if rec["sources"]:
+        o.append("<h2>找过的旧方案</h2>" + _table(("旧方案", "拓扑相似度", "结果", "用时"), [(s["id"], f"{s['similarity']:.2f}", OUTCOME[s["outcome"]] + (f"：{s['stage']}" if s.get("stage") else "") + (f"（{s['before']}）" if s.get("before") else ""),
+                 f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
+        if sc := rec.get("scratch"):
+            o.append(f"<p>然后从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
+    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in LIMITS) + "</ul>")
+    return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
+
+
+def case_of(rec: Mapping, auto: Mapping, geom: Mapping) -> dict:
+    """送件结果的案例链（同七个案例的格式，给出图、AI 说明用）"""
+    code = C.code(geom)
+    near = [{"part": s["id"], "similarity": s["similarity"]} for s in rec["sources"]]
+    fam = {"parts": [{"part": rec["id"], "code": code["text"], "class": code["shape_class"], "preferred": code["preferred"], "labels": None, "nearest": [(n["part"], n["similarity"]) for n in near]}], "groups": []}
+    return TC.case(code["shape_name"], rec["id"], fam, dict(auto))
+
+
+def make(step: str, rid: str, out: Path, home: Path = I.HOME, text: list | None = None, title: str | None = None) -> Path:
+    from tools.fixture_m1 import render_case as RC
+    d = home / rid
+    rec = json.loads((d / "intake.json").read_text(encoding="utf-8"))
+    auto = case = None
+    pics: dict[str, Path | None] = {}
+    if rec.get("result"):
+        auto = json.loads((ROOT / rec["result"]).read_text(encoding="utf-8"))
+        geom = json.loads((ROOT / auto["geometry"]).read_text(encoding="utf-8"))
+        run = (auto["runs"].get("real") or {})
+        if (run.get("assembly") or {}).get("status") == "ok":
+            case = case_of(rec, auto, geom)
+            I._write(d / "case.json", case)
+            RC.NAME.setdefault(rid, title or rid)
+            pics["assembly"] = RC.render(rid, Path(step).parent, out, auto, case)
+            if rec["verdict"] == "passed":
+                pics["holes"] = RC.hole_drawing(rid, out, case)
+    p = out / f"{rid}.html"
+    out.mkdir(parents=True, exist_ok=True)
+    p.write_text(build(rec, case, auto, pics, text, title), encoding="utf-8")
+    return p
+
+
+if __name__ == "__main__":
+    print(make(sys.argv[1], sys.argv[2], Path(sys.argv[3])))
