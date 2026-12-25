@@ -49,7 +49,6 @@ def test_decide_tells_collapse_from_non_convergence():
 def test_nasa_knockdown():
     g = CO.knockdown(100, 1, 100)
     ref = 1 - 0.901 * (1 - math.exp(-10 / 16))
-    record(("NASA SP-8007 折减系数（r/t = 100）", "NASA SP-8007 knockdown factor (r/t = 100)"), g["gamma"], ref, tol=1e-4, formula="1 − 0.901(1 − e^(−√(r/t)/16))")
     assert g["gamma"] == pytest.approx(ref, abs=1e-5) and "note" not in g
     assert "没有试验验证" in CO.knockdown(100, 1, 600)["note"] and not CO.knockdown(1500, 1, 100)["applicable"]
 

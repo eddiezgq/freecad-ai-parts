@@ -209,7 +209,7 @@ What to know:
 
 ![Creep: displacement, stress and creep strain over time](img/en-creep-curves.png)
 
-The verdict is **unknown** when stress or time goes beyond the test data, or when halving the time increment changes the result by more than 5 %. In this version creep cannot be combined with contact, bolts or temperature loads, and rupture life is not computed.
+The verdict is **unknown** when stress or time goes beyond the test data, or when halving the time increment changes the result by more than 5 %. Creep can be combined with contact and bolts (see "Bolt preload relaxation" below), but not with spring-type connections or temperature loads, and rupture life is not computed.
 
 **Automatic refinement by error** (F14): at the bottom of Analysis settings tick "Refine automatically by error" and enter the target error (5 % by default). The program solves a coarse mesh, estimates the error everywhere and refines only where it is large, until the target is met. It replaces the three-level mesh convergence check.
 
@@ -218,6 +218,33 @@ The verdict is **unknown** when stress or time goes beyond the test data, or whe
 - For linear static models with tetrahedra, without contact or bolts.
 
 ![Error distribution: the error is largest where it is red](img/en-error-map.png)
+
+**Carbon fibre layups** (F15): extract the mid-surface of a thin part to get a shell, then set its material model to "Layup" in the parts table; no library material is needed.
+
+1. In the parameters column write, for example, "Angles=0/45/-45/90; Ply thickness mm=0.183; Symmetric=yes; 0° direction=1, 0, 0; Carbon fibre library=8552-IM7". Angles go from the bottom ply to the top. For cylinders use "Point on cylinder axis mm", "Cylinder axis" and "Cylinder 0° along" (axial or hoop) instead.
+2. For a material that is not in the library, enter E1, E2, ν12, G12 and the five strengths (Xt, Xc, Yt, Yc, S) yourself; the source is required.
+3. After solving, the "FapPlies" property of the static result and the report list fibre, transverse and shear stress for every ply, and which ply fails first and how.
+
+Keep in mind:
+
+- The reserve factor is how many times the stresses can grow before failure; below 1 the ply has already failed. Hashin decides by default; Tsai–Wu and maximum stress are listed beside it.
+- With mean strengths only, a part that does not fail is still **unknown**: about half the specimens fall below the mean. Use B-basis values or specified minimums.
+- Only first-ply failure is judged. Delamination, interlaminar stress at holes and free edges, and impact damage are not covered.
+- The two library materials have no density; for modal analysis or gravity enter the constants and density yourself.
+
+**Orthotropic solids** (F15): for solids whose stiffness depends on direction (3D prints, rolled plate) choose "Orthotropic" and enter all nine elastic constants plus "Direction 1" and "Direction 2". This version gives stresses in the material directions and does not judge strength.
+
+**Collapse with initial imperfection** (F15): thin or slender parts in compression often carry far less than the ideal value from "Buckling".
+
+1. Add a "Collapse (with initial imperfection)" step and write "Imperfection mm=…; Basis of the amplitude=…". Take the amplitude from manufacturing or assembly tolerances or a measurement; there is no default.
+2. The program computes linear buckling, adds the buckling shape to the part as an imperfection, loads it step by step, and repeats with half and twice the imperfection.
+3. **Result curves** shows load factor against maximum displacement, and initial imperfection against capacity; factors refer to the working load.
+
+If loading stops while the stiffness has not dropped, the solver did not converge: the verdict is **unknown**, never loss of stability. For complete cylinders in axial compression the NASA SP-8007 empirical knockdown is also given and the lower value is used. A buckling shape is only an estimate of the real imperfection; for critical parts use the measured shape or test.
+
+**Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.
+
+**Bolt preload relaxation** (F15): set the parts to "Creep", add bolts and contact as usual, and use a "Creep" step. **Result curves** shows tension against time for each bolt, and the report states how much is left and whether the joint still holds. Coarser time increments overestimate the remaining tension, so leave the increment check on. Embedding of threads and washers, temperature changes and self-loosening under vibration are not covered.
 
 # Way 2: draft from one sentence (Pro)
 

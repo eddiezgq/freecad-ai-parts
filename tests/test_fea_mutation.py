@@ -56,6 +56,7 @@ def test_solver_input_mutants_change_only_their_target(mut, changed):
 @pytest.mark.parametrize("card,line,mut,want", [
     ("*HYPERELASTIC, NEO HOOKE", "0.5,0.02", "HYPER105", "0.525,0.02"), ("*HYPERELASTIC, MOONEY-RIVLIN", "0.16,0.04,0.02", "HYPER105", "0.168,0.042,0.02"),
     ("*HYPERELASTIC, OGDEN, N=2", "0.3,1.3,-0.01,-2,0.02,0", "HYPER105", "0.315,1.3,-0.0105,-2,0.02,0"), ("*CREEP, LAW=NORTON", "1e-15,5,0", "CREEP105", "1.05e-15,5,0"),
+    ("*ORIENTATION, NAME=O", "1,0,0,0,1,0", "PLY5", "0.996194698,0.087155743,0.000000000,-0.087155743,0.996194698,0.000000000"),
 ])
 def test_nonlinear_material_mutants(card, line, mut, want):
     assert ccx_mutant.mutate(f"{card}\n{line}\n", mut) == f"{card}\n{want}\n"

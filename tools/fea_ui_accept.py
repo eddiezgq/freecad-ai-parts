@@ -2525,13 +2525,13 @@ def row_4_6():
 
 
 def row_7_4():
-    """压溃：圆筒面 R 100、长 100、壁厚 2（6061-T6），下端固定平动、上端轴向受压，缺陷幅值 0.4 mm → 线性屈曲对经典解 E·t/(R√(3(1−ν²)))（2 %）；
+    """压溃：圆筒面 R 100、长 100、壁厚 1（6061-T6），下端固定平动、上端轴向受压，缺陷幅值 0.2 mm → 线性屈曲对经典解 E·t/(R√(3(1−ν²)))（2 %）；
     缺陷越大承载越低；有载荷—位移、缺陷—承载曲线；给出 NASA SP-8007 折减"""
     import ObjectsFem
     import Part
 
     m = material("6061-T6")
-    r, h, t = 100.0, 100.0, 2.0
+    r, h, t = 100.0, 100.0, 1.0
     doc = new_doc("r74")
     cy = doc.addObject("Part::Feature", "Cylinder")
     cy.Shape = next(f for f in Part.makeCylinder(r, h).Faces if "Cylinder" in f.Surface.TypeId)
@@ -2545,7 +2545,7 @@ def row_7_4():
     displacement(doc, an, [(cy, ends[round(h)])], x=0, y=0)
     pcr = m["elastic_modulus_mpa"] * t / (r * math.sqrt(3 * (1 - m["poisson_ratio"] ** 2))) * 2 * math.pi * r * t
     force(doc, an, [(cy, ends[round(h)])], pcr / 10, (0, 0, -1))
-    pngs = [setup_panel(an, {"Cylinder": "6061-T6"}, ["collapse|缺陷幅值 mm=0.4；幅值依据=验收题；所需系数=3"], mesh_size=12.0, shell_element="S8R")]
+    pngs = [setup_panel(an, {"Cylinder": "6061-T6"}, ["collapse|缺陷幅值 mm=0.2；幅值依据=验收题；所需系数=3"], mesh_size=8.0, shell_element="S8R")]
     out = run(an, timeout=5400)
     pngs += [out["box"]["png"], _curves(an, "r74-curves")]
     st = _steps(out)[0]
