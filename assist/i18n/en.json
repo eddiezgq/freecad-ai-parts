@@ -167,7 +167,7 @@
 "载荷还能放大的倍数": "Load margin (times)",
 "门槛值": "Threshold",
 "；载荷还能放大 {}": "; the load can grow by {}",
-"Kr = 应力强度因子 ÷ 断裂韧度": "Kr = stress intensity factor ÷ fracture toughness",
+"Kr = 应力强度因子 ÷ 断裂韧度": "Kr = K ÷ toughness",
 "Lr = 载荷 ÷ 塑性极限载荷": "Lr = load ÷ plastic limit load",
 "临界深度": "Critical depth",
 "分析步 {}：失效评定图（点在曲线下面为安全）": "Step {}: failure assessment diagram (a point below the curve is safe)",
