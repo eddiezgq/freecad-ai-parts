@@ -62,7 +62,7 @@
      0.0,
      1.0
     ],
-    "element": "MADE-DISC-PLATE-62x62x6-D32",
+    "element": "MADE-DISC-PLATE-82x72x6-D32",
     "made": true,
     "kind": "rest_pad"
    },
@@ -85,7 +85,7 @@
      0.0,
      1.0
     ],
-    "element": "MADE-DISC-PLATE-62x62x6-D32",
+    "element": "MADE-DISC-PLATE-82x72x6-D32",
     "made": true,
     "kind": "rest_pad"
    },
@@ -108,7 +108,7 @@
      0.0,
      1.0
     ],
-    "element": "MADE-DISC-PLATE-62x62x6-D32",
+    "element": "MADE-DISC-PLATE-82x72x6-D32",
     "made": true,
     "kind": "rest_pad"
    },
@@ -162,7 +162,7 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-dab5e174ab",
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-1220c92817",
     "made": true,
     "kind": "clamp_strap"
    },
@@ -180,22 +180,22 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-dab5e174ab",
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-1220c92817",
     "made": true,
     "kind": "clamp_strap"
    }
   ],
   "bom": {
    "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137": 1,
-   "MADE-DISC-PLATE-62x62x6-D32": 1,
+   "MADE-DISC-PLATE-82x72x6-D32": 1,
    "MADE-CENTER-PIN-D32": 1,
-   "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-dab5e174ab": 2,
+   "fixture_element.fap-design.css-m8-80x30x20-a40-z10.99-1220c92817": 2,
    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 2
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 14.6,
+  "seconds": 20.355,
   "locating": "pass",
   "hold": {
    "status": "pass",
@@ -204,7 +204,7 @@
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.3074
+  "cover": 0.2732
  },
  "rules": {
   "fixture-families": "1",

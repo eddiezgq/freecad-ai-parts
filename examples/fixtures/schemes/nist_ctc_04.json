@@ -285,7 +285,7 @@
  },
  "result": {
   "assembled": false,
-  "seconds": 1.088,
+  "seconds": 0.422,
   "stuck": [
    "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
   ]

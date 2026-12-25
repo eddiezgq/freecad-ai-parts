@@ -1403,11 +1403,12 @@
   "bom": {
    "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
    "MADE-PIN-PLATE-50449ab2": 1
-  }
+  },
+  "steps": {}
  },
  "result": {
   "assembled": true,
-  "seconds": 10.726,
+  "seconds": 8.328,
   "locating": "pass",
   "hold": {
    "status": "unknown",

@@ -88,15 +88,15 @@
   ]
  },
  "seconds": {
-  "识别": 6.96,
-  "装夹码": 0.005,
-  "写装夹": 0.058,
-  "拼装校核（real）": 8.444,
-  "拼装校核（test）": 4.499,
-  "合计": 673.933,
-  "模板放件（real）": 13.767,
-  "模板放件（test）": 13.839,
-  "按零件开孔的底板（real）": 626.361
+  "识别": 4.043,
+  "装夹码": 0.004,
+  "写装夹": 0.035,
+  "拼装校核（real）": 5.354,
+  "拼装校核（test）": 2.821,
+  "合计": 801.822,
+  "模板放件（real）": 9.898,
+  "模板放件（test）": 12.728,
+  "按零件开孔的底板（real）": 766.939
  },
  "runs": {
   "real": {
@@ -199,7 +199,7 @@
      "findings": [
       [
        "warn",
-       "要做：压板1 后端平顶垫块（hb-m12-150x50x50）、压板1（css-m12-175x40x40-a100-z65-a4cd34926b）、压板2 后端平顶垫块（hb-m12-150x50x50）、压板2（css-m12-175x40x40-a100-z65-a4cd34926b）、定位板（MADE-DISC-PLATE-71x70x8-D40）、定心销（MADE-CENTER-PIN-D40）；定心销 Ø40：库里圆柱定位销（03120、03108、02020 等）头径只有 6、8、10、12、16、18、20、25，没有 Ø40——缺件；这一副按 realpins 一面两销的做法，在自研定位板上压装按孔配做的定心销（要做，配合出图时定）"
+       "要做：压板1 后端平顶垫块（hb-m12-150x50x50）、压板1（css-m12-175x40x40-a100-z65-a4cd34926b）、压板2 后端平顶垫块（hb-m12-150x50x50）、压板2（css-m12-175x40x40-a100-z65-a4cd34926b）、定位板（MADE-DISC-PLATE-76x140x8-D40）、定心销（MADE-CENTER-PIN-D40）；定心销 Ø40：库里圆柱定位销（03120、03108、02020 等）头径只有 6、8、10、12、16、18、20、25，没有 Ø40——缺件；这一副按 realpins 一面两销的做法，在自研定位板上压装按孔配做的定心销（要做，配合出图时定）"
       ]
      ]
     }
@@ -222,14 +222,15 @@
     "pose": null,
     "bom": {
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
-     "MADE-DISC-PLATE-71x70x8-D40": 1,
+     "MADE-DISC-PLATE-76x140x8-D40": 1,
      "MADE-CENTER-PIN-D40": 1,
      "fixture_element.fap-design.css-m12-175x40x40-a100-z65-a4cd34926b": 2,
      "fixture_element.fap-design.hb-m12-150x50x50": 2
     },
     "steps": [
      "底板 01126-21240060",
-     "盘套定位支承板 71×70×8（自研设计件）：2 颗螺钉装在底板孔 [(5, 3), (6, 3)]；板上 3 个支承垫高 2（板面比端面低 2），中心压装定心销；板面间隙、板外沿离销和支承垫的余量取示意值（settings pin_plate）",
+     "盘套定位支承板 76×140×8（自研设计件）：板上 3 个支承垫高 2（板面比端面低 2），中心压装定心销；板面间隙、板外沿离销和支承垫的余量取示意值（settings pin_plate）",
+     "定位板用 先插销，再照底板的孔配作沉孔；2 颗沉头螺钉 ISO10642-M12x30-8.8 压在底板上，位置 (325, 125)、(325, 225)，头和板面平；两个圆柱销 Ø12 定准位置，在 (275, 125)、(275, 225)；用带内螺纹的销，销顶不高出板面；板上打方向标记，免得转 180° 装反；定位板从 70.5 × 70 加宽到 75.5 × 140，好放螺钉和销；底板孔口的定位孔多深、螺纹攻多深没有数据，螺钉拧进多少够不够判不了，照样本核对（从底板左下角量起，板厚 8 mm；ADR-0260 S16b）。",
      "按孔配做的定心销 Ø40（要做），板面以上 10，伸进孔 8（销高、伸进量按示意值 settings pin_plate 的板面间隙、伸进比例和上限算）",
      "零件端面朝下落在三个支承垫上（端面离底板 10 mm），中心孔套进定心销",
      "压板1（css-m12-175x40x40-a100-z65-a4cd34926b，要做）螺钉在底板孔 [(3, 3)]，压在 r = 28.03、高 65",
@@ -314,7 +315,7 @@
      "source": "要做（自研设计件）"
     },
     {
-     "id": "MADE-DISC-PLATE-71x70x8-D40",
+     "id": "MADE-DISC-PLATE-76x140x8-D40",
      "count": 1,
      "source": "要做（自研设计件）"
     },
@@ -332,6 +333,16 @@
      "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
      "count": 1,
      "source": "底板（库存没登记件数）"
+    },
+    {
+     "id": "ISO10642-M12x30-8.8",
+     "count": 2,
+     "source": "标准件，另购（装定位板）"
+    },
+    {
+     "id": "PIN-D12",
+     "count": 2,
+     "source": "标准件，另购（装定位板）"
     }
    ],
    "scheme": {
@@ -375,7 +386,7 @@
     "pieces": [
      {
       "name": "定位板",
-      "id": "MADE-DISC-PLATE-71x70x8-D40",
+      "id": "MADE-DISC-PLATE-76x140x8-D40",
       "kind": "locating_plate",
       "role": "board",
       "holes": [
@@ -389,7 +400,7 @@
        ]
       ],
       "origin": [
-       0.265,
+       2.7650499999999987,
        -25.0,
        0.0
       ],
@@ -410,10 +421,46 @@
          10.0,
          8.0
         ]
+       ],
+       [
+        [
+         35.5301,
+         -95.0,
+         0.0
+        ],
+        [
+         40.5301,
+         45.0,
+         8.0
+        ]
+       ],
+       [
+        [
+         -35.0,
+         -95.0,
+         0.0
+        ],
+        [
+         35.5301,
+         -60.0,
+         8.0
+        ]
+       ],
+       [
+        [
+         -35.0,
+         10.0,
+         0.0
+        ],
+        [
+         35.5301,
+         45.0,
+         8.0
+        ]
        ]
       ],
       "made": true,
-      "note": "盘套定位支承板 71×70×8（自研设计件）：2 颗螺钉装在底板孔 [(5, 3), (6, 3)]；板上 3 个支承垫高 2（板面比端面低 2），中心压装定心销；板面间隙、板外沿离销和支承垫的余量取示意值（settings pin_plate）"
+      "note": "盘套定位支承板 76×140×8（自研设计件）：板上 3 个支承垫高 2（板面比端面低 2），中心压装定心销；板面间隙、板外沿离销和支承垫的余量取示意值（settings pin_plate）"
      },
      {
       "name": "定心销",
@@ -845,7 +892,7 @@
        0.0,
        1.0
       ],
-      "element": "MADE-DISC-PLATE-71x70x8-D40",
+      "element": "MADE-DISC-PLATE-76x140x8-D40",
       "kind": "rest_pad",
       "in_rank": true,
       "unilateral": true
@@ -864,7 +911,7 @@
        0.0,
        1.0
       ],
-      "element": "MADE-DISC-PLATE-71x70x8-D40",
+      "element": "MADE-DISC-PLATE-76x140x8-D40",
       "kind": "rest_pad",
       "in_rank": true,
       "unilateral": true
@@ -883,7 +930,7 @@
        0.0,
        1.0
       ],
-      "element": "MADE-DISC-PLATE-71x70x8-D40",
+      "element": "MADE-DISC-PLATE-76x140x8-D40",
       "kind": "rest_pad",
       "in_rank": true,
       "unilateral": true
@@ -968,12 +1015,12 @@
     "links": [
      {
       "a": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-      "b": "MADE-DISC-PLATE-71x70x8-D40@定位板",
+      "b": "MADE-DISC-PLATE-76x140x8-D40@定位板",
       "how": "bolt",
       "where": "底板孔 [(5, 3), (6, 3)]"
      },
      {
-      "a": "MADE-DISC-PLATE-71x70x8-D40@定位板",
+      "a": "MADE-DISC-PLATE-76x140x8-D40@定位板",
       "b": "MADE-CENTER-PIN-D40@定心销",
       "how": "press_fit",
       "where": "定位板中心"
@@ -1005,7 +1052,7 @@
     ],
     "nodes": [
      "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
-     "MADE-DISC-PLATE-71x70x8-D40@定位板",
+     "MADE-DISC-PLATE-76x140x8-D40@定位板",
      "MADE-CENTER-PIN-D40@定心销",
      "fixture_element.fap-design.css-m12-175x40x40-a100-z65-a4cd34926b@压板1",
      "fixture_element.fap-design.hb-m12-150x50x50@压板1 后端平顶垫块",
@@ -1055,6 +1102,50 @@
       "cover": null,
       "clamps": 0
      }
+    }
+   },
+   "board_mount": {
+    "family": "locating_plate_mount",
+    "where": "底板的现成孔",
+    "frame": "从底板左下角量起，mm",
+    "screws": [
+     [
+      325.0,
+      125.0
+     ],
+     [
+      325.0,
+      225.0
+     ]
+    ],
+    "dowels": [
+     [
+      275.0,
+      125.0
+     ],
+     [
+      275.0,
+      225.0
+     ]
+    ],
+    "screw": "ISO10642-M12x30-8.8",
+    "dowel": "PIN-D12",
+    "check": "底板孔口的定位孔多深、螺纹攻多深没有数据，螺钉拧进多少够不够判不了，照样本核对",
+    "grown": {
+     "size_was_mm": [
+      70.5,
+      70.0
+     ],
+     "size_mm": [
+      75.5,
+      140.0
+     ],
+     "by_mm": [
+      0.0,
+      5.0,
+      35.0,
+      35.0
+     ]
     }
    }
   },

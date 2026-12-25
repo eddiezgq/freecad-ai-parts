@@ -422,12 +422,13 @@
   "bom": {
    "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21260060": 1,
    "fixture_element.norelem-normelemente-gmbh-co-kg.02390-12020": 3,
-   "MADE-PIN-PLATE-fe83633a": 1
-  }
+   "MADE-PIN-PLATE-fe83633a-474x56": 1
+  },
+  "steps": {}
  },
  "result": {
   "assembled": true,
-  "seconds": 67.34,
+  "seconds": 42.785,
   "locating": "pass",
   "hold": {
    "status": "fail",
