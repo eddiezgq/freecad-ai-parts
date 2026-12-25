@@ -105,3 +105,4 @@
 | 0313 | [0313-fea-composite-collapse.md](0313-fea-composite-collapse.md) | 问渠有限元加各向异性材料、铺层壳、带缺陷的压溃；蠕变可带接触和螺栓（细则-F15，对标表 4.6、7.4、7.2、4.5） |
 | 0314 | [0314-cam-inch-hole-threads.md](0314-cam-inch-hole-threads.md) | 问渠CAM 孔特征的英制统一螺纹（UNC / UNF / UNEF）攻丝：ASME B1.1 牙数表换螺距、规格名作标题、丝锥按大径与螺距配刀（容差 1e-3）；海德汉 Q239 写 4 位（对标清单 A10 / A8） |
 | 0315 | [0315-cam-solid-stock-view.md](0315-cam-solid-stock-view.md) | 问渠CAM 回放的在制毛坯画成三维实体：三向 dexel 射线交点重建封闭表面（Surface Nets），3+2 侧孔、倒扣任何角度可见；格点超 200 万隔格取（对标清单 F1） |
+| 0316 | [0316-cam-solid-deviation-view.md](0316-cam-solid-deviation-view.md) | 问渠CAM 色差画在三维实体上：每个三角形取最近毛坯表面点的偏差，上色范围内按到零件三角网格的精确距离（长边对半分 + k-d 树局部搜索，与逐对算一致）；侧孔、倒扣的过切 / 残留可见（对标清单 F2） |

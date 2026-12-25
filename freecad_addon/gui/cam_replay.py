@@ -2,7 +2,7 @@
 
 视图下方停靠一个窗口：左边是程序（当前行高亮，点一行跳到那一段），右边是回放控制——播放 / 暂停、单步前后、速度、
 时间轴（检查清单里带行号的问题在时间轴上标红，点一下跳过去）、事件列表。视图里画：刀具（铣刀圆柱 / 车刀刀尖小球）、
-当前这一段（红线）、在制毛坯（铣：三向 dexel 重建的三维实体，ADR-0315；车：回转面）。算完以后还能切到“色差”：在制毛坯按与零件的偏差上色（过切红、
+当前这一段（红线）、在制毛坯（铣：三向 dexel 重建的三维实体，ADR-0315；车：回转面）。算完以后还能切到“色差”：在制毛坯（铣：三维实体，ADR-0316）按与零件的偏差上色（过切红、
 合格绿、残留蓝），旁边一条色标。点视图里工序的刀路，程序窗口跳到最近的那一行。
 勾“整机”（ADR-0152）：整台机床跟着程序动——机床部件、夹具、在制毛坯与零件、刀具（刃、杆、柄）按整机仿真逆解的各轴位置画，
 画的就是查碰撞的那一套；下面一行轴读数（近行程头黄、超程红），这一段撞到的部件标红。
@@ -627,7 +627,7 @@ class ReplayDock:
         nrm = nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
         light = np.array([0.35, -0.55, 0.76])
         shade = 0.45 + 0.55 * np.abs(nrm @ light)
-        cols = [tuple(float(c) * float(k) for c in _dev_color(d, res["tol"])) for d, k in zip(dev, shade, strict=True)]
+        cols = [tuple(c) for c in (_dev_colors(dev, res["tol"]) * shade[:, None]).tolist()]
         self._light.model = coin.SoLightModel.BASE_COLOR
         self._stock_bind.value = coin.SoMaterialBinding.PER_FACE
         self._stock_mat.diffuseColor.setNum(len(cols))
@@ -943,15 +943,15 @@ def _part_node(job):
     return sep
 
 
-def _dev_color(d, tol):
-    """偏差 → 颜色：过切红、合格绿、残留蓝（越深越浓，满色在 10 倍公差）"""
-    if d < -tol:
-        k = min(1.0, (-d) / (10 * tol))
-        return (0.85, 0.35 * (1 - k), 0.3 * (1 - k))
-    if d > tol:
-        k = min(1.0, d / (10 * tol))
-        return (0.35 * (1 - k), 0.45 * (1 - k) + 0.2, 0.95)
-    return (0.25, 0.75, 0.3)
+def _dev_colors(dev, tol):
+    """偏差 → 颜色 (n,3)：过切红、合格绿、残留蓝（越深越浓，满色在 10 倍公差）"""
+    d = np.asarray(dev, float).reshape(-1)
+    out = np.tile([0.25, 0.75, 0.3], (len(d), 1))
+    k = np.clip(np.abs(d) / (10 * tol), 0.0, 1.0)
+    over, under = d < -tol, d > tol
+    out[over] = np.stack([np.full(over.sum(), 0.85), 0.35 * (1 - k[over]), 0.3 * (1 - k[over])], 1)
+    out[under] = np.stack([0.35 * (1 - k[under]), 0.45 * (1 - k[under]) + 0.2, np.full(under.sum(), 0.95)], 1)
+    return out
 
 
 def open_for(job) -> ReplayDock:

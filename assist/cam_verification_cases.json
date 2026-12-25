@@ -4343,6 +4343,20 @@
   "category": "geom",
   "title": {"zh": "回放 3+2 侧面铣孔：实体画面画出侧孔孔壁，原来的俯视高度场画不出", "en": "replay of a 3+2 side hole: the solid view shows the hole wall; the old top-down height field does not"},
   "source": "ADR-0315"
+ },
+ {
+  "id": "CAM-509",
+  "test": "tests/test_cam_solid_deviation_0316.py::test_solid_deviation_side_hole_leftover_and_overcut",
+  "category": "geom",
+  "title": {"zh": "色差画在三维实体上：侧孔孔壁残留 +0.1、竖孔孔壁过切 −0.1 读数差 ≤ 0.003 mm，顶面读 0", "en": "solid deviation view: side-hole wall leftover +0.1 and vertical-hole overcut −0.1 read within 0.003 mm; top face reads 0"},
+  "source": "ADR-0316"
+ },
+ {
+  "id": "CAM-510",
+  "test": "tests/test_cam_solid_deviation_0316.py::test_nearest_triangle_distance_matches_brute_force",
+  "category": "geom",
+  "title": {"zh": "局部搜索的点到三角网格精确距离与逐对计算一致（细长条、大三角形混合）", "en": "local exact point-to-mesh distance equals brute force (slivers and large triangles mixed)"},
+  "source": "ADR-0316"
  }
  ]
 }

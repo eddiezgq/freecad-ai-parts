@@ -1121,38 +1121,96 @@ def _slerp(a, b, t):
 
 
 # ---------------------------------------------------------------- 比对
+def _pt_tri(q, a, b, c):
+    """点 q (n,1,3) 到三角形 (a, b, c)（(m,3) 或 (n,m,3)）的距离 (n,m)（Ericson《Real-Time Collision Detection》5.1.5，向量化）"""
+    ab, ac = b - a, c - a
+    ap, bp, cp = q - a, q - b, q - c
+    d1, d2 = (ab * ap).sum(-1), (ac * ap).sum(-1)
+    d3, d4 = (ab * bp).sum(-1), (ac * bp).sum(-1)
+    d5, d6 = (ab * cp).sum(-1), (ac * cp).sum(-1)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    with np.errstate(divide="ignore", invalid="ignore"):
+        den = va + vb + vc
+        v = np.where(den != 0, vb / den, 0.0)
+        w = np.where(den != 0, vc / den, 0.0)
+        closest = a + v[..., None] * ab + w[..., None] * ac       # 面内
+        # 边与顶点
+        t_ab = np.clip(np.where((d1 - d3) != 0, d1 / (d1 - d3), 0.0), 0, 1)
+        t_ac = np.clip(np.where((d2 - d6) != 0, d2 / (d2 - d6), 0.0), 0, 1)
+        t_bc = np.clip(np.where(((d4 - d3) + (d5 - d6)) != 0, (d4 - d3) / ((d4 - d3) + (d5 - d6)), 0.0), 0, 1)
+    inside = (va >= 0) & (vb >= 0) & (vc >= 0)
+    e_ab = a + t_ab[..., None] * ab
+    e_ac = a + t_ac[..., None] * ac
+    e_bc = b + t_bc[..., None] * (c - b)
+    dist = np.minimum.reduce([np.linalg.norm(q - e, axis=-1) for e in (e_ab, e_ac, e_bc)])
+    return np.where(inside, np.linalg.norm(q - closest, axis=-1), dist)
+
+
 def point_triangle_distance(p, tris, chunk=2_000_000):
-    """点 (P,3) 到三角形集合 (T,3,3) 的最近距离 (P,)（Ericson《Real-Time Collision Detection》5.1.5，逐对向量化）"""
+    """点 (P,3) 到三角形集合 (T,3,3) 的最近距离 (P,)（逐对向量化）"""
     p = np.asarray(p, float)
     out = np.full(len(p), np.inf)
     if not len(tris) or not len(p):
         return out
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
-    ab, ac = b - a, c - a
     step = max(1, chunk // max(len(tris), 1))
     for i0 in range(0, len(p), step):
-        q = p[i0:i0 + step, None, :]                                   # (n,1,3)
-        ap, bp, cp = q - a, q - b, q - c
-        d1, d2 = (ab * ap).sum(-1), (ac * ap).sum(-1)
-        d3, d4 = (ab * bp).sum(-1), (ac * bp).sum(-1)
-        d5, d6 = (ab * cp).sum(-1), (ac * cp).sum(-1)
-        va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
-        with np.errstate(divide="ignore", invalid="ignore"):
-            den = va + vb + vc
-            v = np.where(den != 0, vb / den, 0.0)
-            w = np.where(den != 0, vc / den, 0.0)
-            closest = a + v[..., None] * ab + w[..., None] * ac       # 面内
-            # 边与顶点
-            t_ab = np.clip(np.where((d1 - d3) != 0, d1 / (d1 - d3), 0.0), 0, 1)
-            t_ac = np.clip(np.where((d2 - d6) != 0, d2 / (d2 - d6), 0.0), 0, 1)
-            t_bc = np.clip(np.where(((d4 - d3) + (d5 - d6)) != 0, (d4 - d3) / ((d4 - d3) + (d5 - d6)), 0.0), 0, 1)
-        inside = (va >= 0) & (vb >= 0) & (vc >= 0)
-        e_ab = a + t_ab[..., None] * ab
-        e_ac = a + t_ac[..., None] * ac
-        e_bc = b + t_bc[..., None] * (c - b)
-        dist = np.minimum.reduce([np.linalg.norm(q - e, axis=-1) for e in (e_ab, e_ac, e_bc)])
-        dist = np.where(inside, np.linalg.norm(q - closest, axis=-1), dist)
-        out[i0:i0 + step] = dist.min(1)
+        out[i0:i0 + step] = _pt_tri(p[i0:i0 + step, None, :], a, b, c).min(1)
+    return out
+
+
+def _split_long(tris, r0, cap=400_000):
+    """三角形沿最长边对半分，直到每个三角形重心到顶点的最远距离 ≤ r0（分出的三角形拼起来还是原来的面，距离不变）。
+    三角形总数超过 cap 时 r0 自动放大"""
+    tris = np.asarray(tris, float)
+    area = 0.5 * np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1).sum()
+    r0 = max(r0, math.sqrt(4.0 * area / cap))
+    done = []
+    while len(tris):
+        cen = tris.mean(1)
+        r = np.linalg.norm(tris - cen[:, None, :], axis=-1).max(1)
+        ok = r <= r0
+        done.append(tris[ok])
+        t = tris[~ok]
+        if not len(t):
+            break
+        L = np.stack([np.linalg.norm(t[:, (i + 1) % 3] - t[:, i], axis=1) for i in range(3)], 1)
+        i = L.argmax(1)                                            # 最长边 i → i+1，对顶点 i+2
+        n = np.arange(len(t))
+        p0, p1, p2 = t[n, i], t[n, (i + 1) % 3], t[n, (i + 2) % 3]
+        m = 0.5 * (p0 + p1)
+        tris = np.concatenate([np.stack([p0, m, p2], 1), np.stack([m, p1, p2], 1)])
+    return np.concatenate(done) if done else np.zeros((0, 3, 3))
+
+
+def nearest_triangle_distance(p, tris, r0=0.5, k=8, chunk=2_000_000):
+    """点 (P,3) 到三角形集合 (T,3,3) 的精确最近距离，局部搜索（ADR-0316；结果与 point_triangle_distance 相同，快得多）。
+    三角形先沿最长边对半分到“重心到顶点最远 ≤ r0”（曲面三角化的细长条、大平面的大三角形都分小），按重心建 k-d 树，
+    每点算最近 k 个；没算到的三角形距离 ≥ 第 k 个重心距离 − r0，这个下界不小于已得最近距离的点就是精确的；
+    其余点（少数）邻居数乘 4 再算，直到都满足（最多算到全部三角形）。"""
+    from scipy.spatial import cKDTree
+
+    p = np.asarray(p, float)
+    out = np.full(len(p), np.inf)
+    if not len(tris) or not len(p):
+        return out
+    sub = _split_long(tris, r0)
+    r0 = float(np.linalg.norm(sub - sub.mean(1)[:, None, :], axis=-1).max())
+    tree = cKDTree(sub.mean(1))
+    todo = np.arange(len(p))
+    while len(todo):
+        kk = min(k, len(sub))
+        dk, idx = tree.query(p[todo], kk)
+        dk, idx = dk.reshape(len(todo), kk), idx.reshape(len(todo), kk)
+        step = max(1, chunk // kk)
+        for i0 in range(0, len(todo), step):
+            sl = slice(i0, i0 + step)
+            t = sub[idx[sl]]                                       # (n,k,3,3)
+            out[todo[sl]] = _pt_tri(p[todo[sl], None, :], t[:, :, 0], t[:, :, 1], t[:, :, 2]).min(1)
+        if kk >= len(sub):
+            break
+        todo = todo[out[todo] > dk[:, -1] - r0]                    # 下界还不够：这些点多取 4 倍邻居再算
+        k *= 4
     return out
 
 

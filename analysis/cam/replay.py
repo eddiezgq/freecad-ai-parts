@@ -441,6 +441,30 @@ def solid_mesh(dx: DX.Dexel, stride: int = 1):
     return V, np.concatenate(T)
 
 
+def solid_deviation(stock: DX.Dexel, points: dict, tris=None, tol: float = 0.01, stride: int = 1):
+    """色差画在三维实体上（ADR-0316）：stock 按 solid_mesh 重建，每个三角形取偏差上色。
+    points：dexel.compare 的毛坯表面点 {"p", "dev"}（负 = 过切，正 = 残留）；每个三角形取离它重心最近的那个毛坯表面点（里外由那根射线判定）。
+    给了零件三角网格 tris 时，读数在上色范围内（|偏差| ≤ 10·tol + 2·格距，超出的颜色已是满色）的，
+    大小改按那个点到零件三角网格的精确距离（采样点距离只会偏大：陡斜面、侧孔孔壁上能读大一倍）。返回 (V, T, dev)"""
+    V, T = solid_mesh(stock, stride)
+    dev = np.zeros(len(T))
+    P, D = np.asarray(points.get("p", np.zeros((0, 3)))), np.asarray(points.get("dev", np.zeros(0)))
+    if not len(T) or not len(P):
+        return V, T, dev
+    from scipy.spatial import cKDTree
+
+    near = cKDTree(P).query(V[T].mean(1))[1]
+    dev = D[near].astype(float)
+    if tris is not None and len(tris):
+        band = np.abs(dev) <= 10.0 * tol + 2.0 * stock.h * stride
+        u, inv = np.unique(near[band], return_inverse=True)
+        if len(u):
+            # 距离从毛坯表面点（射线端点，精确在毛坯面上）量，不从三角形重心量：重建面在尖角处磨圆半格，重心量会在每条棱上假报残留
+            exact = DX.nearest_triangle_distance(P[u], np.asarray(tris, float))[inv]
+            dev[band] = np.where(D[near[band]] < 0, -exact, exact)
+    return V, T, dev
+
+
 def lathe_mesh(z, r, ri=None, seg=48, stride=5):
     """车削在制毛坯：半径网格旋成回转面（外圆面 + 内孔面 + 两端环面）。返回 (顶点, 三角形)"""
     z, r = np.asarray(z)[::stride], np.asarray(r)[::stride]

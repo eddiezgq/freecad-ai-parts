@@ -138,7 +138,7 @@ After calculation press "Replay…" in the job panel (or "Replay and program…"
 
 ![Replay: jumping to the line that hits the vise jaw](img/en-replay.png)
 
-Tick "Deviation" to colour the finished stock by its deviation from the part model: **red = overcut, green = within ±0.02 mm, blue = material left**. For milled parts the 3D comparison is also added to the check list: cutting into the part model is an error and no program is output; material left is a warning (for example the sharp inside corners of a pocket, which an end mill cannot reach).
+Tick "Deviation" to colour the finished stock by its deviation from the part model: **red = overcut, green = within ±0.02 mm, blue = material left**. For milled parts the deviation map is drawn on the 3D solid too (ADR-0316), so gouges and rest material in side holes and undercuts show from any angle; readings use the exact distance to the part model mesh. For milled parts the 3D comparison is also added to the check list: cutting into the part model is an error and no program is output; material left is a warning (for example the sharp inside corners of a pocket, which an end mill cannot reach).
 
 ![Deviation: an end mill cannot reach the sharp pocket corners (blue)](img/en-deviation.png)
 

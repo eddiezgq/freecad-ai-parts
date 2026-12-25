@@ -3,7 +3,8 @@
 铣：零件形体三角化（FreeCAD tessellate），换到程序坐标（Z0 在零件顶面），按回放的同一套 dexel 网格算成射线区间，
     与加工后的毛坯比（analysis.cam.dexel.compare：毛坯表面点在零件里为过切，在外为残留，距离先按到零件表面采样点的最近距离（只会偏大）；
     过切点与最大残留再按到零件三角网格的精确距离重算）；
-    画面按 Z 向射线：每格“毛坯顶面 − 零件顶面”上色（零件这一格没有材料时整根都是残留）。
+    画面（ADR-0316）：在制毛坯重建成三维实体（replay.solid_mesh），每个三角形按到零件表面的有符号距离上色，
+    上色范围内的按到零件三角网格的精确距离（dexel.nearest_triangle_distance）。
 车：零件模型读出的轮廓（作业的零件数据）就是比对目标，按半径网格比（analysis.cam.replay.lathe_deviation）。
 """
 
@@ -60,38 +61,33 @@ def part_dexel(rp: R.Replay, shape, z_top: float, engrave=None):
     return part, tris
 
 
-def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL, engrave=None) -> dict:
+def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL, engrave=None, mesh: bool = True) -> dict:
+    """mesh=False：只要结论（检查清单），不建画面网格"""
     final = rp.final_stock()                                       # 只要最后的毛坯：一次减去全部扫掠（ADR-0247）
     part, tris = part_dexel(rp, shape, z_top, engrave)
     c = DX.compare(final, part, tol, tris=None if engrave else tris)   # 刻过字的零件和模型网格不一样：距离按刻后零件的表面点算
-    # 画面：Z 向每格的顶面差
-    top_s = np.fmax.reduce(np.nan_to_num(final.E[2], nan=-np.inf), -1)
-    top_p = np.fmax.reduce(np.nan_to_num(part.E[2], nan=-np.inf), -1)
-    bot_s = np.fmin.reduce(np.nan_to_num(final.S[2], nan=np.inf), -1)
-    with np.errstate(invalid="ignore"):                          # 没有材料的格：inf − inf，画面里也不画
-        cell_dev = np.where(np.isfinite(top_p), top_s - top_p, top_s - bot_s)
-    stride = max(1, int(max(final.n[0], final.n[1]) // 160))
-    v, t, cells = R.height_mesh(final, stride=stride, cells=True)
-    dev = cell_dev[cells[:, 0], cells[:, 1]] if len(cells) else np.zeros(0)
-    return {"over_max": c["over_max"], "under_max": c["under_max"], "over": c["over"], "at": c["at"], "tol": tol,
-            "h": final.h, "mesh": (v, t, dev)}
+    # 画面（ADR-0316）：在制毛坯的三维实体，每个三角形按到零件的有符号距离上色（侧面、倒扣也看得到）
+    out = {"over_max": c["over_max"], "under_max": c["under_max"], "over": c["over"], "at": c["at"], "tol": tol, "h": final.h}
+    if mesh:
+        out["mesh"] = R.solid_deviation(final, c["points"], None if engrave else tris, tol, stride=R.solid_stride(final))
+    return out
 
 
-def for_job(job, rp: R.Replay, side: str, engrave=None):
+def for_job(job, rp: R.Replay, side: str, engrave=None, mesh: bool = True):
     """回放窗口的色差：铣用零件模型；车用零件数据里的轮廓。没有模型时返回 None"""
     if rp.lathe:
         return R.lathe_deviation(rp, tol=TOL)
     if job.Model is None:
         return None
     z_top = CO.to_model(job, side, 0.0, 0.0, 0.0)[2]
-    return mill_deviation(rp, job.Model.Shape, z_top, engrave=engrave)
+    return mill_deviation(rp, job.Model.Shape, z_top, engrave=engrave, mesh=mesh)
 
 
 def checks_for(job, rp: R.Replay, side: str, engrave=None) -> list[dict]:
     """计算并检查时加进检查清单的三维比对结论（铣）：过切 = 错误；残留只报最大值（提示）"""
     if rp.lathe or job.Model is None or not rp.frames:
         return []
-    res = for_job(job, rp, side, engrave)
+    res = for_job(job, rp, side, engrave, mesh=False)
     out = []
     if res["over"]:
         x, y, z = res["at"]
