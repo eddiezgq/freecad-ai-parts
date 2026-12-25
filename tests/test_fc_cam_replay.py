@@ -137,6 +137,16 @@ def test_replay_dock_follows_program_and_clash(gui):
         assert j is not None
         # 在制毛坯有网格；拖到最后、切到色差
         assert dock._last_mesh and dock._last_mesh[1] > 0
+        # 铣削毛坯画的是三向 dexel 重建的封闭实体（ADR-0315）
+        import numpy as np
+
+        from analysis.cam import replay as RR
+
+        st = dock.rp.stock_after(dock.frame)
+        sv, stt = RR.solid_mesh(st, stride=RR.solid_stride(st))
+        assert dock._last_mesh == (len(sv), len(stt))
+        ek = np.unique(np.sort(np.concatenate([stt[:, [0, 1]], stt[:, [1, 2]], stt[:, [2, 0]]]), 1), axis=0, return_counts=True)[1]
+        assert (ek == 2).all()
         dock.dev.setChecked(True)
         gui.processEvents()
         assert "色差" in dock.legend.text() or "deviation" in dock.legend.text().lower()

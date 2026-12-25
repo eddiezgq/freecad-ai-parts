@@ -2,7 +2,7 @@
 
 视图下方停靠一个窗口：左边是程序（当前行高亮，点一行跳到那一段），右边是回放控制——播放 / 暂停、单步前后、速度、
 时间轴（检查清单里带行号的问题在时间轴上标红，点一下跳过去）、事件列表。视图里画：刀具（铣刀圆柱 / 车刀刀尖小球）、
-当前这一段（红线）、在制毛坯（铣：高度场网格；车：回转面）。算完以后还能切到“色差”：在制毛坯按与零件的偏差上色（过切红、
+当前这一段（红线）、在制毛坯（铣：三向 dexel 重建的三维实体，ADR-0315；车：回转面）。算完以后还能切到“色差”：在制毛坯按与零件的偏差上色（过切红、
 合格绿、残留蓝），旁边一条色标。点视图里工序的刀路，程序窗口跳到最近的那一行。
 勾“整机”（ADR-0152）：整台机床跟着程序动——机床部件、夹具、在制毛坯与零件、刀具（刃、杆、柄）按整机仿真逆解的各轴位置画，
 画的就是查碰撞的那一套；下面一行轴读数（近行程头黄、超程红），这一段撞到的部件标红。
@@ -442,17 +442,16 @@ class ReplayDock:
         self._stock_mat.diffuseColor.setValue(0.55, 0.62, 0.70)
         self._light.model = coin.SoLightModel.PHONG
         st = self.rp.stock_after(n)
-        if self.rp.lathe and not isinstance(st, tuple):   # 车铣：铣削段以后是 dexel（Z 组方柱网格）
-            v, t = st.z_mesh()
+        if self.rp.lathe and not isinstance(st, tuple):   # 车铣：铣削段以后是 dexel，重建成三维实体（ADR-0315）
+            v, t = R.solid_mesh(st, stride=R.solid_stride(st))
             v = np.array([CO.to_model_3d(self.job, self.side, *p) for p in v]) if len(v) else v
         elif self.rp.lathe:
             z, r, ri = st
             v, t = R.lathe_mesh(z, r, ri, stride=max(1, len(z) // 400))
             v = np.array([self._to_model_lathe(p) for p in v]) if len(v) else v
         else:
-            dx = st
-            stride = max(1, int(max(dx.n[0], dx.n[1]) // 160))
-            v, t = R.height_mesh(dx, stride=stride)
+            dx = st                                    # 三向 dexel 重建封闭实体：侧面孔、倒扣任何角度都看得到（ADR-0315）
+            v, t = R.solid_mesh(dx, stride=R.solid_stride(dx))
             if len(v):
                 v = v + np.array(self._to_model(0.0, 0.0, 0.0))
             self._set_mesh(v, t)

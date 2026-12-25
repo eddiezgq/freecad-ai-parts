@@ -3,7 +3,7 @@
 - 帧：每段走刀一帧——程序行号、起止时间（按 sim.move_time，与程序时间一致）、刀尖起止点、刀号、快移 / 切削；
 - 事件：检查清单里带行号的条目（碰撞、快移切削、超程……）挂到那一行的第一帧上，时间轴上标出来；
 - 在制毛坯：铣削用 dexel（每隔若干段存一份，拖到任意一帧时从最近一份往后补切），车削用半径网格（每段存一份，数据小）。
-  铣削画面用 Z 向 dexel 的顶面画（毛坯从上往下看到的样子，倒扣的部分不画）；车削画成回转面。
+  铣削画面由三向 dexel 重建封闭的三维实体（solid_mesh，ADR-0315；侧面孔、倒扣都画得出）；车削画成回转面。
 纯计算，不调用 FreeCAD。
 """
 
@@ -355,6 +355,90 @@ def height_mesh(dx: DX.Dexel, stride: int = 1, cells: bool = False):
     if cells:
         return np.concatenate(V), np.concatenate(T), np.concatenate(C)
     return np.concatenate(V), np.concatenate(T)
+
+
+_UV = {0: (1, 2), 1: (2, 0), 2: (0, 1)}      # 沿 a 轴的边：另两轴按右手顺序（u, v, a）
+SOLID_NODES = 2_000_000                       # 回放画实体毛坯的格点数上限（超过就隔格取，ADR-0315）
+
+
+def solid_stride(dx: DX.Dexel, budget: int = SOLID_NODES) -> int:
+    """格点数不超过 budget 的最小隔格数"""
+    n = float(np.prod(dx.n))
+    return max(1, math.ceil((n / budget) ** (1.0 / 3.0) - 1e-9))
+
+
+def _ray(dx: DX.Dexel, a: int, iu, iv):
+    """沿 a 轴、过格点 (u = iu, v = iv) 的射线的区间 (S, E)，形状 (n, K)。Dexel 的射线按另两轴升序存"""
+    u, v = _UV[a]
+    if u < v:
+        return dx.S[a][iu, iv], dx.E[a][iu, iv]
+    return dx.S[a][iv, iu], dx.E[a][iv, iu]
+
+
+def solid_mesh(dx: DX.Dexel, stride: int = 1):
+    """在制毛坯画成三维实体（ADR-0315）：三向 dexel 的射线交成格点网，每个格点正好在 X、Y、Z 三根射线上。
+    格点有没有料按 Z 射线判；表面穿过的格边上，交点取这条边所在射线的区间端点（精确值）；每个对偶格放一个顶点
+    （各穿表面边交点的平均，Surface Nets），每条穿表面的边连周围 4 个顶点成四边形，法向朝外。四周补一圈空格点，网格封闭。
+    stride > 1 时隔格取射线（格边长 stride·h，交点仍是射线上的精确端点）。返回 (顶点 (n,3), 三角形 (m,3))。"""
+    s = max(1, int(stride))
+    ix = [np.arange(0, int(dx.n[a]), s) for a in range(3)]
+    hs = dx.h * s
+    cp = [np.concatenate([[dx.c[a][ix[a][0]] - hs], dx.c[a][ix[a]], [dx.c[a][ix[a][-1]] + hs]]) for a in range(3)]
+    S2, E2 = dx.S[2][np.ix_(ix[0], ix[1])], dx.E[2][np.ix_(ix[0], ix[1])]
+    z = dx.c[2][ix[2]]
+    occ = np.zeros(tuple(len(c) for c in cp), bool)
+    inner = np.zeros((len(ix[0]), len(ix[1]), len(z)), bool)
+    with np.errstate(invalid="ignore"):
+        for q in range(S2.shape[2]):
+            inner |= (S2[:, :, q:q + 1] <= z) & (z < E2[:, :, q:q + 1])
+    occ[1:-1, 1:-1, 1:-1] = inner
+    shape = np.array(occ.shape) - 1
+    cnt = np.zeros(shape)
+    acc = np.zeros((*shape, 3))
+    edges = []
+    for a in range(3):
+        u, v = _UV[a]
+        lo, hi = [slice(None)] * 3, [slice(None)] * 3
+        lo[a], hi[a] = slice(0, -1), slice(1, None)
+        o0, o1 = occ[tuple(lo)], occ[tuple(hi)]
+        m = np.argwhere(o0 != o1)                      # 穿表面的边：下端格点（补层后的下标）
+        if not len(m):
+            continue
+        enter = o1[tuple(m.T)]                          # 沿 +a 进入材料：交点是区间起点，否则是终点
+        t0, t1 = cp[a][m[:, a]], cp[a][m[:, a] + 1]
+        Sa, Ea = _ray(dx, a, ix[u][m[:, u] - 1], ix[v][m[:, v] - 1])
+        arr = np.where(enter[:, None], Sa, Ea)
+        mid = 0.5 * (t0 + t1)
+        with np.errstate(invalid="ignore"):
+            ok = (arr >= t0[:, None] - 1e-9) & (arr <= t1[:, None] + 1e-9)
+        d = np.where(ok, np.abs(arr - mid[:, None]), np.inf)
+        r = np.arange(len(m))
+        k = np.argmin(d, 1)
+        t = np.clip(np.where(np.isfinite(d[r, k]), arr[r, k], mid), t0, t1)
+        p = np.empty((len(m), 3))
+        p[:, a], p[:, u], p[:, v] = t, cp[u][m[:, u]], cp[v][m[:, v]]
+        cells = []
+        for du, dv in ((1, 1), (0, 1), (0, 0), (1, 0)):   # 绕 +a 逆时针的 4 个对偶格
+            c = m.copy()
+            c[:, u] -= du
+            c[:, v] -= dv
+            idx = tuple(c.T)
+            np.add.at(cnt, idx, 1.0)
+            np.add.at(acc, idx, p)
+            cells.append(idx)
+        edges.append((cells, enter))
+    if not edges:
+        return np.zeros((0, 3)), np.zeros((0, 3), int)
+    has = cnt > 0
+    vid = np.full(cnt.shape, -1, int)
+    vid[has] = np.arange(int(has.sum()))
+    V = acc[has] / cnt[has][:, None]
+    T = []
+    for cells, enter in edges:
+        q = np.stack([vid[c] for c in cells], 1)        # 法向 +a
+        q = np.where(enter[:, None], q[:, ::-1], q)     # 进料边：外面在 −a 一侧，翻过来
+        T += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
+    return V, np.concatenate(T)
 
 
 def lathe_mesh(z, r, ri=None, seg=48, stride=5):
