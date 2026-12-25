@@ -91,7 +91,7 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
     plate = "接着用原来那块" if p["plate_same"] else "外形没变，但孔要按新零件重新打" if p["plate_redrill"] else "换了一块"
     f = {"old": (name(v["from"]), "旧方案来自哪个零件"),
          "change": (v["change"], "新零件和它差在哪"),
-         "similarity": (v["similarity"], "拓扑相似度（面和面怎么相邻的像不像，1 是一样）"),
+         "similarity": (v["similarity"], "拓扑相似度（面和面怎么相邻的像不像，越大越像）"),
          "stage": (r["stage"], "哪一档成的"),
          "label": (last["label"], "改完以后夹得住的结论（示意结论）"),
          "s_star": (last["s"], "改完以后切削载荷还能放大到几倍才夹不住"),

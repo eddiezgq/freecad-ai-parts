@@ -49,8 +49,8 @@ def test_cover_check():
 
 
 def test_corpus_lower_housing_and_plate_pass_after_adding_clamps():
-    """记录（auto_plan 重跑后）：真件库机壳下件加到 3 点（ADR-0260 S14 前是 6 点）、FTC-09 加到 4 点，F3 示意通过"""
-    for part, n in (("wqls_l", 3), ("nist_ftc_09", 4)):
+    """记录（auto_plan 重跑后）：真件库机壳下件加到 6 点（ADR-0260 S16 换系列压板、用标准底板；S14 是 3 点、专用底板）、FTC-09 加到 4 点，F3 示意通过"""
+    for part, n in (("wqls_l", 6), ("nist_ftc_09", 4)):
         v = json.loads((AUTO / f"{part}_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
         assert v["items"]["夹得住"].get("label") == "示意通过", part
         used = [r for r in v["clamp_rounds"] if not r["note"]]

@@ -156,3 +156,15 @@ def test_a_different_block_is_a_swap_not_a_retune():
     assert len(go(frozenset())["adjust"]) == 1
     got = go(frozenset({"css-m12-130x40x35"}))
     assert not got["adjust"] and got["swap"][0]["id_from"].endswith("@block-25") and got["swap"][0]["id"].endswith("@block-75")
+
+
+def test_keep_test_carries_the_scheme_bookkeeping():
+    """只重拼真件库那套时，测试件库按模板放的这条账不能丢"""
+    from tools.fixture_m1 import auto_plan as AU
+    old = {"runs": {"test": 1, "real": 2}, "auto": {"scheme_used": ["test", "real"]}}
+    new = {"runs": {"real": 3}, "auto": {"scheme_used": ["real"]}}
+    AU.keep_test(old, new)
+    assert new == {"runs": {"test": 1, "real": 3}, "auto": {"scheme_used": ["test", "real"]}}
+    plain = {"runs": {"real": 3}, "auto": {}}
+    AU.keep_test(old, plain)
+    assert plain["auto"] == {}

@@ -64,6 +64,7 @@
   ],
   "scheme_family": "disc-H",
   "scheme_used": [
+   "test",
    "real"
   ]
  },

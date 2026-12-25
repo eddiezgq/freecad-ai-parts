@@ -411,6 +411,14 @@ def edge_pads(res, rounds: list, go, base: dict):
     return out, (rs2 if use else rounds)
 
 
+def keep_test(old: dict, new: dict) -> None:
+    """只重拼了真件库那套时，把测试件库那套搬过来；是按模板放的，记账也要搬"""
+    new["runs"] = {"test": old["runs"]["test"], **{k: v for k, v in new["runs"].items() if k != "test"}}
+    used = new["auto"].get("scheme_used")
+    if used and "test" not in used and "test" in (old["auto"].get("scheme_used") or ()):
+        new["auto"]["scheme_used"] = ["test", *used]
+
+
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案。压板先用系列的；拼上了但没过关的，再用按需求定做的压板拼一套，过关才换，写明系列外（ADR-0260 S16）"""
     out = _one_kind(gpath, cfg, real_plates, real_comps, design, more)
@@ -427,7 +435,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     text = f"系列压板没过关（{say(a)}），改用按需求定做的压板再拼（{say(b)}）：{'过关，用定做的（系列外）' if SB.passed(b) else '也没过关，仍用系列的'}（ADR-0260 S16）"
     if SB.passed(b):
         if "test" in out["runs"]:
-            alt["runs"] = {"test": out["runs"]["test"], **alt["runs"]}
+            keep_test(out, alt)
         out = alt
     out["runs"]["real"]["notes"].append(text)
     return out
@@ -475,7 +483,7 @@ def _one_kind(gpath: str, cfg: dict, real_plates, real_comps, design: bool = Tru
     if use_new:
         old = out["runs"]["real"]
         if "test" in out["runs"]:
-            win["runs"]["test"] = out["runs"]["test"]
+            keep_test(out, win)
         win["seconds"] = {**out["seconds"], **{k: v for k, v in win["seconds"].items() if "real" in k}}
         if "kits" in old:
             run["kits"] = old["kits"]
@@ -513,7 +521,7 @@ def _kits(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: bo
     if use_small:
         win = got["小砖", "小件档"]
         if "test" in out["runs"]:
-            win["runs"]["test"] = out["runs"]["test"]
+            keep_test(out, win)
         win["seconds"] = {**out["seconds"], **{k: v for k, v in win["seconds"].items() if "real" in k}}
         out = win
         SB.add_base(out["runs"]["real"], base)

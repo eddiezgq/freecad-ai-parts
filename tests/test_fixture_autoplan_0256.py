@@ -122,19 +122,21 @@ def test_press_needs_reported_when_no_strap_reaches():
 
 
 def test_designed_strap_closes_the_ftc09_gap():
-    """ADR-0260 S5：库存、目录都没有够得着 13 mm 的压板时按自研压板族生成——真件库也拼出定位（支承改成定位板上的垫）和两个压紧点，
+    """ADR-0260 S5：库存、目录都没有够得着 13 mm 的压板时按自研压板族生成（S16 起先从压板系列里挑，不许用系列时按需求定做）——真件库也拼出定位（支承改成定位板上的垫）和两个压紧点，
     清单里压板写“要做”、后端支承钉单列"""
     from tools.fixture_m1 import auto_plan as AU
     from tools.fixture_m1 import run_job as J
     rp, rc = J.real_library()
-    r = AU.one("examples/fixtures/parts/nist_ftc_09_geometry.json", AU.settings(), rp, rc)
-    for k in ("real", "test"):
-        v = r["runs"][k]
-        assert v["assembly"]["status"] == "ok" and v["system"]["locating"]["status"] == "pass"
-        assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == 2
-        src = {b["id"]: b["source"] for b in v["bom_lines"]}
-        strap = next(i for i in src if "csh-m12-110x40x30" in i)
-        assert src[strap] == "要做（自研设计件）" and any(i.endswith("02040-110") for i in src)
+    for series, body in ((True, ".css-m12-"), (False, "csh-m12-110x40x30")):
+        with AU.straps(series):
+            r = AU.one("examples/fixtures/parts/nist_ftc_09_geometry.json", AU.settings(), rp, rc)
+        for k in ("real", "test"):
+            v = r["runs"][k]
+            assert v["assembly"]["status"] == "ok" and v["system"]["locating"]["status"] == "pass"
+            assert sum(1 for x in v["system"]["rows"] if x["role"] == "clamp") == 2
+            src = {b["id"]: b["source"] for b in v["bom_lines"]}
+            strap = next(i for i in src if body in i)
+            assert src[strap] == "要做（自研设计件）" and any(i.endswith("02040-110") for i in src)
 
 
 def test_same_size_zones_design_one_strap():
