@@ -48,6 +48,8 @@ CONDITIONS_TOOL = {"name": "list_conditions", "description": "列出法兰盘的
         "interface_friction": {**_V, "description": "接合面摩擦系数"},
         "material": L.MATERIAL, "required_safety": _V, "max_diameter": _V,
         "boss_max_diameter": {**_V, "description": "A 面凸台直径上限"}, "boss_height": {**_V, "description": "A 面凸台高出盘面多少"},
+        "center_hole": {"type": "object", "properties": {"needed": {"type": "boolean"}, "quote": {"type": "string"},
+                                                          "min_diameter": {**_V, "description": "原话给的最小直径"}}, "description": "原话要求中间开孔（走线、过轴）时填"},
         "questions": {"type": "array", "items": {"type": "string"}}},
     "required": ["upstream", "loads", "bolts_a", "bolts_b"]}}
 PROPOSAL_TOOL = {"name": "propose_flange", "description": "提交法兰盘方案", "input_schema": {
@@ -62,15 +64,17 @@ PROPOSAL_TOOL = {"name": "propose_flange", "description": "提交法兰盘方案
 SYSTEM_CONDITIONS = f"""你在帮机械工程师设计一个连接法兰盘。先把工程师原话里的设计条件列出来，程序会逐项核对。
 {L.RULES_CONDITIONS}
 4. 摩擦系数、拧紧力矩、性能等级尤其不能按常识补。螺钉的摩擦系数（friction）和接合面的摩擦系数（interface_friction）是两回事，分开填。
-5. 无量纲的数（安全系数、摩擦系数、孔数）不写 unit。
+5. 原话要求中间开孔（走线、过轴）时填 center_hole；没说多大就只填 needed 和 quote。
+6. 无量纲的数（安全系数、摩擦系数、孔数）不写 unit。
 必须调用一次工具 list_conditions。"""
 SYSTEM_PROPOSAL = """你在设计一个连接法兰盘。结构已定：圆盘，A 面有凸台，贴着上游零件；A 面螺钉从 B 面穿下去拧进上游零件，螺钉头沉在盘里；
 B 面攻螺纹（通的），下游零件用螺钉拧在上面。A 面的孔组、沉孔由程序取。
 1. 你只选：盘外径、盘厚、凸台直径、中心孔、B 面孔数和分布圆、B 面孔的转角。
 2. 凸台直径要包住 A 面孔（孔边到凸台边至少 3 mm），不能超过给定的上限；B 面孔不能和 A 面的沉孔碰上，净距至少 2 mm，孔边到外圆至少 3 mm。
 3. B 面螺纹孔要整个落在凸台以外或整个落在凸台以内，不要骑在凸台边上：孔边离凸台边至少 2 mm（凸台根部有 R1 圆角）。
-4. 防滑、不分开、螺栓强度、头下压强、螺纹咬合、盘的强度都由程序算；没通过的项按给出的数字和要求改，说清改了什么。
-5. 尺寸取整到 0.5 mm 或常用尺寸；不要编造条件里没有的东西。
+4. 条件里有 center_bore_min_mm 就必须开中心孔，直径不小于它；没有就不必开。
+5. 防滑、不分开、螺栓强度、头下压强、螺纹咬合、盘的强度都由程序算；没通过的项按给出的数字和要求改，说清改了什么。
+6. 尺寸取整到 0.5 mm 或常用尺寸；不要编造条件里没有的东西。
 必须调用一次工具 propose_flange。"""
 ASSUMPTIONS = ["预紧力按名义值，没有计拧紧的离散和使用中的松弛，由安全系数包住",
                "外力全由夹紧力的减少承担、又全加在螺栓上，两边都取偏安全的，不估刚度比",
@@ -160,6 +164,13 @@ def check_conditions(ti: dict, statement: str, library) -> tuple[dict, list[str]
         x = rd.number(ti.get(key), field, what, unit)
         if x is not None:
             c[{"max_diameter": "max_diameter_mm", "boss_max_diameter": "boss_max_diameter_mm", "boss_height": "boss_height_mm"}.get(key, key)] = x
+    hole = ti.get("center_hole") if isinstance(ti.get("center_hole"), dict) else {}
+    if hole.get("needed"):                                   # 原话要开孔却没说多大：问，不许 AI 当成不开
+        x = rd.number(hole.get("min_diameter"), "length_mm", "中心孔最小直径", "mm")
+        if x is None:
+            missing.append("中间的孔要多大")
+        else:
+            c["center_bore_min_mm"] = x
     for need, what in (("upstream", "A 面接的零件（零件库里要有它的输出法兰）"), ("loads", "载荷"), ("material", "材料"),
                        ("interface_friction", "接合面摩擦系数"), ("required_safety", "安全系数")):
         if not c.get(need):
@@ -240,6 +251,8 @@ def _geometry_items(g: dict, cond: dict) -> list[dict]:
     least("沉孔与 B 面孔的净距", gap, HOLE_GAP_MM)
     least("相邻 B 面孔的净距", b["pcd_mm"] * math.sin(math.pi / b["count"]) - b["thread_d_mm"], HOLE_GAP_MM)
     least("相邻沉孔的净距", a["pcd_mm"] * math.sin(math.pi / a["count"]) - a["cb_d_mm"], 0.5, "照零件库的孔位，只查沉孔不相碰")
+    if cond.get("center_bore_min_mm"):
+        least("中心孔直径", g["bore_mm"], cond["center_bore_min_mm"], "原话要求")
     if g["bore_mm"]:
         least("中心孔到沉孔的净距", (a["pcd_mm"] - a["cb_d_mm"] - g["bore_mm"]) / 2, HOLE_GAP_MM)
     if g["boss_height_mm"] > 0:

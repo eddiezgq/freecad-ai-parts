@@ -34,7 +34,8 @@ CONDS = {
     "bolts_a": bolts(37, "拧紧力矩 37 N·m"), "bolts_b": {**bolts(15, "拧紧力矩 15 N·m"), "size": {"value": "M6", "quote": "12.9 级 M6 内六角螺钉"}},
     "interface_friction": q(0.15, "接合面摩擦系数 0.15"), "material": {"id": "45-QT", "quote": "材料 45 钢调质"},
     "required_safety": q(1.5, "安全系数不小于 1.5"), "max_diameter": q(110, "法兰外径不超过 110 mm", "mm"),
-    "boss_max_diameter": q(62, "凸台直径不超过 62 mm", "mm"), "boss_height": q(3, "凸台高 3 mm", "mm"), "questions": []}
+    "boss_max_diameter": q(62, "凸台直径不超过 62 mm", "mm"), "boss_height": q(3, "凸台高 3 mm", "mm"),
+    "center_hole": {"needed": True, "quote": "中间开走线孔", "min_diameter": q(18, "直径不小于 18 mm", "mm")}, "questions": []}
 
 
 class Script:
@@ -80,7 +81,7 @@ def test_conditions_come_from_the_text_and_the_library(cond):
 @pytest.mark.parametrize(("drop", "word"), [
     (("bolts_a", "tightening_torque"), "A 面螺钉的拧紧力矩"), (("bolts_b", "friction"), "B 面螺钉的拧紧力矩和摩擦系数"),
     (("interface_friction",), "接合面摩擦系数"), (("required_safety",), "安全系数"), (("material",), "材料"), (("bolts_b", "size"), "B 面螺钉的规格"),
-    (("bolts_a", "property_class"), "A 面螺钉的性能等级"), (("loads",), "载荷")])
+    (("bolts_a", "property_class"), "A 面螺钉的性能等级"), (("loads",), "载荷"), (("center_hole", "min_diameter"), "中间的孔要多大")])
 def test_a_missing_condition_is_asked_for_not_assumed(lib, drop, word):
     c = copy.deepcopy(CONDS)
     d = c
@@ -115,7 +116,8 @@ def test_hand_checks_against_closed_form(cond):
 @pytest.mark.parametrize(("change", "item"), [
     ({"b_pcd_mm": 60}, "B 面孔到凸台边（不骑边）"), ({"b_pcd_mm": 64, "b_offset_deg": 0}, "沉孔与 B 面孔的净距"), ({"thickness_mm": 8}, "沉孔底到 A 面的厚度"),
     ({"diameter_mm": 80}, "B 面孔边到外圆"), ({"diameter_mm": 112}, "外径"), ({"boss_diameter_mm": 64}, "凸台直径"), ({"center_bore_mm": 26}, "中心孔到沉孔的净距"),
-    ({"b_count": 5}, "B 面防滑（急停）")])
+    ({"b_count": 5}, "B 面防滑（急停）"),
+    ({"center_bore_mm": 0}, "中心孔直径")])              # 第一次录制时 AI 没开走线孔，校核也没发现（2026-12-25）
 def test_bad_proposals_fail_on_the_right_item(cond, change, item):
     rep = F.evaluate({**GOOD, **change}, cond)
     assert rep["overall"] == "fail" and item in [i["item"] for i in rep["items"] if i["status"] == "fail"], [i for i in rep["items"] if i["status"] != "pass"]

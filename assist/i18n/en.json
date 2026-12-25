@@ -9489,5 +9489,9 @@
 "工程图要在问渠 CAD 里出": "The drawing can only be made in WenQuest CAD",
 "模型已改动，校核结论和本图标注的依据已过期，请重新校核": "Model changed: the verdict and the basis of the notes on this sheet are out of date; check again",
 "凸台根部圆角": "Boss root fillet",
-"凸台根部圆角 R{}": "Boss root fillet R{}"
+"凸台根部圆角 R{}": "Boss root fillet R{}",
+"中心孔最小直径": "Centre bore minimum diameter",
+"中间的孔要多大": "how large the centre hole must be",
+"中心孔直径": "Centre bore diameter",
+"原话要求": "required by your text"
 }
