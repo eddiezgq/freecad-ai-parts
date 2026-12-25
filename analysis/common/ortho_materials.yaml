@@ -1,3 +1,44 @@
 # 各向异性材料库（ADR-0313；格式见 schema/ortho-material.schema.json）。只收报告里印出的值，没有的不写。
-# 来源须先在 data/sources.yaml 登记并核实条款。
-materials: []
+# 来源在 data/sources.yaml 登记（niar-ncamp）。取值口径（原值是 Msi、ksi，1 ksi = 6.894757 MPa）：
+# - 沿纤维的模量、强度取按名义单层厚度归一的值（用名义厚度算铺层时才对得上），其余取实测值；
+# - 沿纤维抗拉取由 [90/0] 铺层反推的值（UNT0），抗压同样取 UNC0；
+# - B 基值有两种印法（未修正、修正变异系数），取较低的一个；报告标 B-estimate 的写进 estimated；
+# - 面内剪切强度取 5 % 剪应变时的值（ASTM D3518 的读法）；非线性从更低的应力就开始了；
+# - 报告没有给 E3、ν13、ν23、G13、G23、密度，不写。
+materials:
+  - id: 8552-IM7
+    name: Hexcel 8552/IM7 单向带（190 g/m²，35 % 树脂）
+    form: unidirectional_tape
+    e1_mpa: 158510
+    e1_compression_mpa: 138171
+    e2_mpa: 8963
+    e2_compression_mpa: 9722
+    g12_mpa: 4688
+    nu12: 0.316
+    ply_thickness_mm: 0.1829
+    test_temperature_c: 21
+    test_condition: 室温干态（RTD，70 °F）
+    strengths:
+      mean: {xt_mpa: 2238.2, xc_mpa: 1716.4, yt_mpa: 64.1, yc_mpa: 285.7, s12_mpa: 91.1}
+      b_basis: {xt_mpa: 1994.5, xc_mpa: 1504.4, yt_mpa: 52.3, yc_mpa: 234.9, s12_mpa: 79.1, estimated: [xc_mpa, yc_mpa, s12_mpa]}
+    applicability: 报告要求材料按 NMS 128/2 采购才适用；不能直接用于取证
+    sources:
+      - NIAR / NCAMP 报告 NCP-RP-2009-028 Rev B（2019-04-16）《Hexcel 8552 IM7 Unidirectional Prepreg … Statistical Analysis Report》表 3-3、4-1～4-11，RTD 列
+  - id: 8552-AS4
+    name: Hexcel 8552/AS4 单向带（190 g/m²，35 % 树脂）
+    form: unidirectional_tape
+    e1_mpa: 127277
+    e1_compression_mpa: 111488
+    e2_mpa: 9239
+    e2_compression_mpa: 9860
+    g12_mpa: 4826
+    nu12: 0.302
+    ply_thickness_mm: 0.188
+    test_temperature_c: 21
+    test_condition: 室温干态（RTD，70 °F）
+    strengths:
+      mean: {xt_mpa: 1871.7, xc_mpa: 1397.6, yt_mpa: 63.9, yc_mpa: 267.9, s12_mpa: 91.6}
+      b_basis: {xt_mpa: 1679.8, xc_mpa: 1236.3, yt_mpa: 51.8, yc_mpa: 234.9, s12_mpa: 76.6, estimated: [yt_mpa, yc_mpa, s12_mpa]}
+    applicability: 报告要求材料按 NMS 128/1 采购才适用；不能直接用于取证
+    sources:
+      - NIAR / NCAMP 报告 NCP-RP-2010-008 Rev D（2011-10-26）《Hexcel 8552 AS4 Unidirectional Prepreg … Statistical Analysis Report》表 3-3、4-1～4-11，RTD 列
