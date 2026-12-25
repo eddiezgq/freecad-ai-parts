@@ -570,3 +570,33 @@ sources:
         title: Hexcel 8552 AS4 Unidirectional Prepreg Qualification Statistical Analysis Report
         version: NCP-RP-2010-008 Rev D，2011-10-26
         url: https://wichita.edu/industry_and_defense/NIAR/Research/hexcel-8552/AS4-Unitape-3.pdf
+  - id: fhwa-rd-78-68
+    vendor: 美国联邦公路局 FHWA（桥梁钢疲劳与断裂）
+    url: https://rosap.ntl.bts.gov/view/dot/30317
+    terms_url: https://rosap.ntl.bts.gov/view/dot/30317/dot_30317_DS1.pdf
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-25 查（ADR-0322）：报告文档页的发行声明写“No restrictions”，经 NTIS 向公众提供。报告说明内容只供一般参考，
+      用于具体结构前要由有资格的专业人员核实。本库只收公式常数并注明式号、页码，不复制文档与图表。以上不构成法律意见。
+    documents:
+      - id: src-fhwa-rd-78-68
+        title: Fracture Mechanics for Bridge Design（裂纹扩展速率上限式 2.6、2.7，门槛值式 2.3）
+        version: FHWA-RD-78-68，1977-07
+        url: https://rosap.ntl.bts.gov/view/dot/30317/dot_30317_DS1.pdf
+  - id: faa-ar-05-15
+    vendor: 美国联邦航空局 FAA（铝合金疲劳裂纹扩展数据库）
+    url: https://www.govinfo.gov/content/pkg/GOVPUB-TD4-PURL-LPS64494/pdf/GOVPUB-TD4-PURL-LPS64494.pdf
+    terms_url: https://www.govinfo.gov/content/pkg/GOVPUB-TD4-PURL-LPS64494/pdf/GOVPUB-TD4-PURL-LPS64494.pdf
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-25 查（ADR-0322）：封面写明经 NTIS 向美国公众提供，美国政府出版局网站公开全文；没有版权声明。美国政府对内容与使用不承担责任，
+      且不构成 FAA 认证政策。本库只收拟合常数，以及由数据表核对得出的可信范围，注明图号，不复制文档与图表。以上不构成法律意见。
+    documents:
+      - id: src-faa-ar-05-15
+        title: Fatigue Crack Growth Database for Damage Tolerance Analysis（附录 B）
+        version: DOT/FAA/AR-05/15，2005-08
+        url: https://www.govinfo.gov/content/pkg/GOVPUB-TD4-PURL-LPS64494/pdf/GOVPUB-TD4-PURL-LPS64494.pdf

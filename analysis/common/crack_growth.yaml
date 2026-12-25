@@ -1,0 +1,252 @@
+# 疲劳裂纹扩展数据（ADR-0322，schema/crack-growth.schema.json）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n；mm/次，MPa·√m。
+# printed 是原报告印的数（英寸/次，ksi·√in）；c 由它换算，tests/test_crack_growth_data.py 核对。
+materials:
+  - id: steel-ferrite-pearlite
+    name: "铁素体—珠光体钢（A36、A572、A588 等）"
+    family: steel
+    conditions: "室温空气，等幅载荷"
+    basis: upper_bound
+    c: 6.892e-09
+    n: 3.0
+    printed: {units: in_ksi_sqrt_in, c: 3.6e-10, n: 3.0}
+    threshold: {low_r_mpa_sqrt_m: 6.044, r_break: 0.1, high_r_mpa_sqrt_m: 7.033, high_r_slope: 0.85}
+    sources:
+      - "FHWA-RD-78-68（Roberts、Barsom、Rolfe、Fisher，1977-07）式 2.7，第 42 页；门槛值式 2.3，第 39 页"
+    note: "原文说稳定扩展区里平均应力的影响可以忽略，所以没有平均应力指数"
+  - id: steel-martensitic
+    name: "马氏体钢（A514、A517 等调质高强度钢）"
+    family: steel
+    conditions: "室温空气，等幅载荷"
+    basis: upper_bound
+    c: 1.356e-07
+    n: 2.25
+    printed: {units: in_ksi_sqrt_in, c: 6.6e-09, n: 2.25}
+    threshold: {low_r_mpa_sqrt_m: 6.044, r_break: 0.1, high_r_mpa_sqrt_m: 7.033, high_r_slope: 0.85}
+    sources:
+      - "FHWA-RD-78-68（Roberts、Barsom、Rolfe、Fisher，1977-07）式 2.6，第 42 页；门槛值式 2.3，第 39 页"
+    note: "原文说稳定扩展区里平均应力的影响可以忽略，所以没有平均应力指数"
+  - id: 2014-T6-TL
+    name: "铝合金 2014-T6（T-L）"
+    family: aluminum
+    orientation: T-L
+    conditions: "板材 0.04–0.063 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 3.736e-08
+    n: 3.575
+    walker_m: 0.597
+    printed: {units: in_ksi_sqrt_in, c: 2.06e-09, n: 3.575}
+    coverage:
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 6.208, delta_k_max_mpa_sqrt_m: 14.86}
+      - {r: 0.25, delta_k_min_mpa_sqrt_m: 6.095, delta_k_max_mpa_sqrt_m: 14.19}
+      - {r: 0.385, delta_k_min_mpa_sqrt_m: 6.222, delta_k_max_mpa_sqrt_m: 27.86}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 5.407, delta_k_max_mpa_sqrt_m: 12.62}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 4.687, delta_k_max_mpa_sqrt_m: 9.527}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-2（M2AD12AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T3-LT
+    name: "铝合金 2024-T3（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "薄板 0.04–0.15 in（包铝与不包铝）；室温空气，等幅载荷"
+    basis: best_fit
+    c: 3.116e-08
+    n: 3.273
+    walker_m: 0.618
+    printed: {units: in_ksi_sqrt_in, c: 1.67e-09, n: 3.273}
+    coverage:
+      - {r: 0.0, delta_k_min_mpa_sqrt_m: 3.715, delta_k_max_mpa_sqrt_m: 37.48}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 2.437, delta_k_max_mpa_sqrt_m: 24.85}
+      - {r: 0.7, delta_k_min_mpa_sqrt_m: 2.382, delta_k_max_mpa_sqrt_m: 13.12}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-5a（M2EA11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T3-TL
+    name: "铝合金 2024-T3（T-L）"
+    family: aluminum
+    orientation: T-L
+    conditions: "薄板 0.04–0.09 in（包铝与不包铝）；室温空气，等幅载荷"
+    basis: best_fit
+    c: 2.123e-08
+    n: 3.477
+    walker_m: 0.623
+    printed: {units: in_ksi_sqrt_in, c: 1.16e-09, n: 3.477}
+    coverage:
+      - {r: 0.0, delta_k_min_mpa_sqrt_m: 9.331, delta_k_max_mpa_sqrt_m: 33.96}
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 4.986, delta_k_max_mpa_sqrt_m: 39.61}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 2.582, delta_k_max_mpa_sqrt_m: 28.16}
+      - {r: 0.7, delta_k_min_mpa_sqrt_m: 3.349, delta_k_max_mpa_sqrt_m: 12.91}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 1.737, delta_k_max_mpa_sqrt_m: 14.39}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-8（M2EA02AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T351-LT
+    name: "铝合金 2024-T351（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 0.25–1.2 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 1.182e-08
+    n: 3.815
+    walker_m: 0.691
+    printed: {units: in_ksi_sqrt_in, c: 6.67e-10, n: 3.815}
+    coverage:
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 7.201, delta_k_max_mpa_sqrt_m: 38.04}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 3.133, delta_k_max_mpa_sqrt_m: 54.82}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 2.317, delta_k_max_mpa_sqrt_m: 15.14}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-11a（M2EB11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T3511-LT
+    name: "铝合金 2024-T3511（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "挤压件；试验室空气与高湿空气；室温空气，等幅载荷"
+    basis: best_fit
+    c: 3.397e-09
+    n: 4.216
+    walker_m: 0.66
+    printed: {units: in_ksi_sqrt_in, c: 1.99e-10, n: 4.216}
+    coverage:
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 8.025, delta_k_max_mpa_sqrt_m: 27.86}
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 4.236, delta_k_max_mpa_sqrt_m: 27.54}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 4.266, delta_k_max_mpa_sqrt_m: 17.54}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 4.842, delta_k_max_mpa_sqrt_m: 8.202}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-14（M2EC31AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T62-LT
+    name: "铝合金 2024-T62（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "薄板 0.08–0.13 in、厚板 1.5 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 2.108e-08
+    n: 3.463
+    walker_m: 0.501
+    printed: {units: in_ksi_sqrt_in, c: 1.15e-09, n: 3.463}
+    coverage:
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 4.528, delta_k_max_mpa_sqrt_m: 54.19}
+      - {r: 0.384, delta_k_min_mpa_sqrt_m: 7.62, delta_k_max_mpa_sqrt_m: 23.47}
+      - {r: 0.385, delta_k_min_mpa_sqrt_m: 7.11, delta_k_max_mpa_sqrt_m: 23.38}
+      - {r: 0.7, delta_k_min_mpa_sqrt_m: 2.958, delta_k_max_mpa_sqrt_m: 9.014}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-17（M2EG11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 2024-T81-LT
+    name: "铝合金 2024-T81（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "薄板 0.063–0.12 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 4.545e-08
+    n: 3.376
+    walker_m: 0.75
+    printed: {units: in_ksi_sqrt_in, c: 2.46e-09, n: 3.376}
+    coverage:
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 6.025, delta_k_max_mpa_sqrt_m: 30.36}
+      - {r: 0.3, delta_k_min_mpa_sqrt_m: 6.807, delta_k_max_mpa_sqrt_m: 24.06}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 5.675, delta_k_max_mpa_sqrt_m: 12.81}
+      - {r: 0.765, delta_k_min_mpa_sqrt_m: 5.271, delta_k_max_mpa_sqrt_m: 10.47}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-20（M2EI11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7050-T7451-LT
+    name: "铝合金 7050-T7451（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 1–6 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 1.084e-08
+    n: 3.613
+    walker_m: 0.538
+    printed: {units: in_ksi_sqrt_in, c: 6.0e-10, n: 3.613}
+    coverage:
+      - {r: 0.08, delta_k_min_mpa_sqrt_m: 7.567, delta_k_max_mpa_sqrt_m: 25.49}
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 4.295, delta_k_max_mpa_sqrt_m: 32.8}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 2.792, delta_k_max_mpa_sqrt_m: 18.4}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 10.12, delta_k_max_mpa_sqrt_m: 29.1}
+      - {r: 0.7, delta_k_min_mpa_sqrt_m: 2.089, delta_k_max_mpa_sqrt_m: 6.729}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 1.945, delta_k_max_mpa_sqrt_m: 6.411}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-23（M7GJ11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7075-T651-LT
+    name: "铝合金 7075-T651（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 1–5 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 2.538e-07
+    n: 2.791
+    walker_m: 0.65
+    printed: {units: in_ksi_sqrt_in, c: 1.3e-08, n: 2.791}
+    coverage:
+      - {r: 0.02, delta_k_min_mpa_sqrt_m: 7.227, delta_k_max_mpa_sqrt_m: 32.08}
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 6.591, delta_k_max_mpa_sqrt_m: 32.29}
+      - {r: 0.33, delta_k_min_mpa_sqrt_m: 6.411, delta_k_max_mpa_sqrt_m: 16.07}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 4.591, delta_k_max_mpa_sqrt_m: 14.91}
+      - {r: 0.75, delta_k_min_mpa_sqrt_m: 4.216, delta_k_max_mpa_sqrt_m: 12.62}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-26（M7HB11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7075-T7351-LT
+    name: "铝合金 7075-T7351（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 0.4–5 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 8.507e-08
+    n: 3.157
+    walker_m: 0.624
+    printed: {units: in_ksi_sqrt_in, c: 4.51e-09, n: 3.157}
+    coverage:
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 4.476, delta_k_max_mpa_sqrt_m: 44.18}
+      - {r: 0.33, delta_k_min_mpa_sqrt_m: 3.072, delta_k_max_mpa_sqrt_m: 25.64}
+      - {r: 0.5, delta_k_min_mpa_sqrt_m: 2.023, delta_k_max_mpa_sqrt_m: 37.75}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-29a（M7HH11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7475-T7351-LT
+    name: "铝合金 7475-T7351（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 1.5–3 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 8.899e-09
+    n: 3.816
+    walker_m: 0.618
+    printed: {units: in_ksi_sqrt_in, c: 5.02e-10, n: 3.816}
+    coverage:
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 90.2, delta_k_max_mpa_sqrt_m: 92.67}
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 4.149, delta_k_max_mpa_sqrt_m: 31.04}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 6.949, delta_k_max_mpa_sqrt_m: 10.3}
+      - {r: 0.6, delta_k_min_mpa_sqrt_m: 8.255, delta_k_max_mpa_sqrt_m: 18.79}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 4.017, delta_k_max_mpa_sqrt_m: 13.06}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-32a（M7TF11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7475-T761-clad-LT
+    name: "铝合金 7475-T761 包铝（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "包铝薄板 0.04–0.09 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 3.828e-07
+    n: 2.57
+    walker_m: 0.747
+    printed: {units: in_ksi_sqrt_in, c: 1.92e-08, n: 2.57}
+    coverage:
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 11.69, delta_k_max_mpa_sqrt_m: 44.76}
+      - {r: 0.1, delta_k_min_mpa_sqrt_m: 6.066, delta_k_max_mpa_sqrt_m: 49.56}
+      - {r: 0.25, delta_k_min_mpa_sqrt_m: 9.418, delta_k_max_mpa_sqrt_m: 35.07}
+      - {r: 0.385, delta_k_min_mpa_sqrt_m: 6.222, delta_k_max_mpa_sqrt_m: 26.36}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 4.008, delta_k_max_mpa_sqrt_m: 19.27}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-35（M7TI01AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
+  - id: 7475-T7651-LT
+    name: "铝合金 7475-T7651（L-T）"
+    family: aluminum
+    orientation: L-T
+    conditions: "厚板 0.25–1.5 in；室温空气，等幅载荷"
+    basis: best_fit
+    c: 4.051e-08
+    n: 3.267
+    walker_m: 0.64
+    printed: {units: in_ksi_sqrt_in, c: 2.17e-09, n: 3.267}
+    coverage:
+      - {r: 0.0, delta_k_min_mpa_sqrt_m: 4.275, delta_k_max_mpa_sqrt_m: 63.09}
+      - {r: 0.05, delta_k_min_mpa_sqrt_m: 3.388, delta_k_max_mpa_sqrt_m: 85.61}
+      - {r: 0.4, delta_k_min_mpa_sqrt_m: 2.958, delta_k_max_mpa_sqrt_m: 58.56}
+      - {r: 0.8, delta_k_min_mpa_sqrt_m: 2.317, delta_k_max_mpa_sqrt_m: 17.5}
+    sources:
+      - "DOT/FAA/AR-05/15（2005）图 B-38（M7TJ11AB1），Walker 式 3；范围由同一报告的样条数据表核对得出"
