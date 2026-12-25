@@ -263,9 +263,9 @@ def _rel(p: Path) -> str:
     return p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.as_posix()
 
 
-def _write(p: Path, d) -> None:
+def _write(p: Path, d, indent: int | None = 1) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
 
 
 def ident(name: str) -> str:
@@ -320,7 +320,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         return done()
     if face is not None and (face >= len(g["faces"]) or g["faces"][face]["surface"] != "plane"):
         raise ValueError(f"面 {face} 不是这个零件的平面（共 {len(g['faces'])} 个面，从 0 起）")
-    _write(d / "geometry.json", g)
+    _write(d / "geometry.json", g, None)
     gpath = _rel(d / "geometry.json")
     part |= {"geometry": gpath, "bbox_mm": dims, "shape_class": C.code(g)["shape_class"]}
     same = next((r for r in recs if r["source"].get("step_sha256") == sha and r["result"].get("hold", {}).get("status") == "pass"), None)
@@ -349,7 +349,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         rec |= lacking(auto)
         sr["trust"] = {"level": "illustrative"}
     if not given:                                              # 给了工况的只对这次有效，不进库
-        keep(store / f"{rid}.json", sr, home)
+        if sr["scheme"].get("mode"):                          # 连定位方式都没有的，没有方案可存，卡在哪已写在送件记录里
+            keep(store / f"{rid}.json", sr, home)
         if rec["verdict"] == "passed":
             rec["scheme"] = rid
     return done(auto)
