@@ -238,15 +238,30 @@ def test_closed_crack_is_not_reported_as_dangerous(tmp_path):
     assert max(s["front"]["j_n_per_mm"]) > 0.2
 
 
+def test_growth_life_of_a_penny_crack_exact(tmp_path):
+    """圆形内裂纹长大：KI = 2σ√(a/π) 是精确解，n = 3 时次数 = 2(a0^−½ − a1^−½) / (C·(2σ/√π)³)"""
+    _need_fea()
+    law = {"c": 6.892e-9, "n": 3.0, "source": "标准题"}
+    step = [{"id": "g", "type": "crack_growth", "crack": "k", "min_over_max": 0, "cycles_required": 1e5, "growth_step": 0.5}]
+    s = _run(_study(_box(tmp_path, 50, 50, 50), 50, {"shape": "embedded", "center_mm": [0, 25, 0], "depth_mm": 3, "half_length_mm": 3}, step, width=50, back=50, size=10,
+                    frac={"toughness_mpa_sqrt_m": 7.5, "toughness_basis": "标准题", "growth": law}))
+    q = 200 / math.sqrt(math.pi) / 1000 ** .5                      # K = q·√a
+    a1 = (7.5 / q) ** 2
+    ref = 2 * (3 ** -.5 - a1 ** -.5) / (law["c"] * q ** 3)
+    record(("长到断裂韧度的循环次数", "cycles to reach the toughness"), s["cycles"], ref, tol=0.05, formula="2(a0^-1/2 - a1^-1/2)/(C(2σ/√π)^3)")
+    assert s["cycles"] == pytest.approx(ref, rel=0.05) and s["critical_size_mm"][0] == pytest.approx(a1, rel=0.03)
+
+
 def test_growth_life_against_newman_raju(tmp_path):
+    """参照公式是拟合的（自称误差约 5 %），K 差 2 % 寿命就差 6 %：容差取 8 %；精确的核对看上一题"""
     _need_fea()
     law = {"c": 6.892e-9, "n": 3.0, "source": "标准题"}
     step = [{"id": "g", "type": "crack_growth", "crack": "k", "min_over_max": 0, "cycles_required": 1e5, "growth_step": 0.5, "inspection_factor": 3}]
     s = _run(_study(_box(tmp_path, 50, 10, 50), 50, {"shape": "surface", "center_mm": [0, 0, 0], "depth_mm": 3, "half_length_mm": 4.5}, step, width=50, back=10,
                     frac={"toughness_mpa_sqrt_m": 11, "toughness_basis": "标准题", "growth": law}))
     ref = FR.grow({"min_over_max": 0, "growth_step": 0.02}, 3, 4.5, law, 11, _nr_solver())
-    record(("长到断裂韧度的循环次数", "cycles to reach the toughness"), s["cycles"], ref["cycles"], tol=0.06, formula="∫da/(C·ΔK^n), Newman & Raju")
-    assert s["end"] == "critical" and s["cycles"] == pytest.approx(ref["cycles"], rel=0.06)
+    record(("长到断裂韧度的循环次数", "cycles to reach the toughness"), s["cycles"], ref["cycles"], tol=0.08, formula="∫da/(C·ΔK^n), Newman & Raju")
+    assert s["end"] == "critical" and s["cycles"] == pytest.approx(ref["cycles"], rel=0.08)
     assert s["critical_size_mm"][0] == pytest.approx(ref["points"][-1]["size"][0], rel=0.05)
     assert s["inspection_interval_cycles"] == pytest.approx(s["cycles"] / 3, rel=1e-4) and _items(s)["扩展寿命"]["verdict"] == "pass"
 

@@ -310,7 +310,8 @@ def run_growth(st: dict, crk: dict, fm: dict, solve_crack) -> tuple[dict, dict, 
 
     def k_at(a, c):
         solve.stage(f"裂纹扩展：第 {len(seen) + 1} 个尺寸（深 {a:.3g} mm）")
-        stats, surface, fr, field = solve_crack({**crk, "depth_mm": a, "half_length_mm": c})
+        fixed = {"depth_direction": first["frame"]["deep"].tolist()} if first else {}        # 坐标系以第一次为准，长大时不再重定
+        stats, surface, fr, field = solve_crack({**crk, **fixed, "depth_mm": a, "half_length_mm": c})
         cb = CK.combine(field)
         if not first:
             first.update(stats=stats, surface=surface, frame=fr, field=field, combined=cb)
