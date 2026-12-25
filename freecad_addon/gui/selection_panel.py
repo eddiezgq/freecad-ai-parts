@@ -73,7 +73,7 @@ class SelectionPanel(QtWidgets.QDockWidget):
             edit.setPlaceholderText(T("必填" if key in requirement_form.REQUIRED else "可空"))
             form.addRow(T(label), edit)
             self.inputs[key] = edit
-        self.include_unknown = QtWidgets.QCheckBox(T("包含待确认的方案（数据缺失或接口可配置）"))
+        self.include_unknown = QtWidgets.QCheckBox(T("也列出缺数据、待确认的方案"))
         self.include_unknown.setChecked(True)
         self.find_button = QtWidgets.QPushButton(T("查找方案"))
         self.table = QtWidgets.QTableWidget(0, len(selection.HEADERS))
@@ -85,6 +85,9 @@ class SelectionPanel(QtWidgets.QDockWidget):
         self.detail = QtWidgets.QTextBrowser()
         self.place_button = QtWidgets.QPushButton(T("放入布局"))
         self.place_button.setEnabled(False)
+        self.order_button = QtWidgets.QPushButton(T("订货图"))
+        self.order_button.setToolTip(T("减速器的电机侧法兰按所选电机订做：出三维和工程图，孔位、止口照电机样本"))
+        self.order_button.setEnabled(False)
         self.status = QtWidgets.QLabel(T("填连续扭矩与输出转速，点“查找方案”。"))
         self.status.setWordWrap(True)
         lay.addLayout(form)
@@ -92,12 +95,16 @@ class SelectionPanel(QtWidgets.QDockWidget):
         lay.addWidget(self.find_button)
         lay.addWidget(self.table, 2)
         lay.addWidget(self.detail, 3)
-        lay.addWidget(self.place_button)
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addWidget(self.place_button, 1)
+        buttons.addWidget(self.order_button)
+        lay.addLayout(buttons)
         lay.addWidget(self.status)
         self.setWidget(body)
 
         self.find_button.clicked.connect(lambda *_: self.find())
         self.place_button.clicked.connect(lambda *_: self.place_selected())
+        self.order_button.clicked.connect(lambda *_: self.order_drawing())
         self.table.itemSelectionChanged.connect(self._show_detail)
         self.found.connect(self._found, QtCore.Qt.QueuedConnection)
         self.placed.connect(self._placed, QtCore.Qt.QueuedConnection)
@@ -190,7 +197,7 @@ class SelectionPanel(QtWidgets.QDockWidget):
         self.find_button.setEnabled(False)
         self.place_button.setEnabled(False)
         self.status.setText(T("正在查找 …"))
-        args = {"requirement": req, "top_n": 5, "include_unknown": self.include_unknown.isChecked()}
+        args = {"requirement": req, "top_n": 20, "include_unknown": True, "allow_missing_drive": True}
         self.host.call_in_background("compose_chain", args, self.found.emit)
         return True
 
@@ -201,10 +208,11 @@ class SelectionPanel(QtWidgets.QDockWidget):
             self.status.setText(T(f"查找失败：{out if isinstance(out, Exception) else '；'.join(out.texts)}"))
         else:
             result = _parse(out) or {}
-            self.rows = selection.candidate_rows(result, self.host.library().get)
+            self.rows = selection.candidate_rows(result, self.host.library().get,
+                                                show_missing=self.include_unknown.isChecked(), limit=5)
             self.summary = result.get("explanation", "")
             self.status.setText(T(f"找到 {len(self.rows)} 个方案" if self.rows else
-                                "没有满足需求的方案；可勾选“包含待确认的方案”或放宽需求"))
+                                "没有满足需求的方案；可勾选“也列出缺数据、待确认的方案”或放宽需求"))
         self.table.setRowCount(len(self.rows))
         for i, row in enumerate(self.rows):
             for j, text in enumerate(selection.cells(row)):
@@ -221,11 +229,32 @@ class SelectionPanel(QtWidgets.QDockWidget):
     def _show_detail(self) -> None:
         row = self.selected()
         self.place_button.setEnabled(row is not None)
+        self.order_button.setEnabled(bool(row and row.verdict.get("order")))
         if row is None:
             self.detail.setHtml("<p style='color:#666'>" + html.escape(tr_block(self.summary or "选一个方案查看说明。")) + "</p>")
             return
-        self.detail.setHtml(f"<p><b>{html.escape(T(f'方案 {row.rank}：{row.status}'))}</b></p>"
-                            f"<pre style='white-space:pre-wrap'>{html.escape(tr_block(row.explanation))}</pre>")
+        lines = "".join(f"<br>{html.escape(T(x))}" for x in selection.verdict_lines(row))
+        body = row.explanation.split("\n", 1)[-1]       # 第一行是引擎的总评，上面已经有给人看的结论
+        self.detail.setHtml(f"<p><b>{html.escape(T(f'方案 {row.rank}：{row.status}'))}</b>{lines}</p>"
+                            f"<p>{html.escape(T('逐项校验：'))}</p>"
+                            f"<pre style='white-space:pre-wrap'>{html.escape(tr_block(body))}</pre>")
+
+    # ------------------------------------------------------------ 订货图（ADR-0319）
+
+    def order_drawing(self):
+        """所选方案里要按图订做的法兰，每个出一份三维和工程图；返回新建的文档，没有可出的返回 None"""
+        row = self.selected()
+        if row is None or not row.verdict.get("order"):
+            return None
+        from freecad_addon.fc import order_flange_doc
+
+        try:
+            doc = order_flange_doc.create(row.verdict["order"], self.host.library().get)
+        except Exception as exc:  # noqa: BLE001 — 显示给用户
+            self.status.setText(T(f"不能出订货图：{exc}"))
+            return None
+        self.status.setText(T("订货图已出：三维和工程图在新文档里，尺寸都照电机样本"))
+        return doc
 
     # ------------------------------------------------------------ 放入布局
 
