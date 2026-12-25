@@ -22,7 +22,7 @@ from pathlib import Path
 
 from assist import fixture_explain as FX
 
-PROMPT_VERSION = "fixture-reuse-explain/2"
+PROMPT_VERSION = "fixture-reuse-explain/3"
 VARIANTS = FX.ROOT / "examples" / "fixtures" / "variants" / "reuse.json"
 SCHEMES = FX.ROOT / "examples" / "fixtures" / "schemes"
 RECORDINGS_DIR = FX.ROOT / "tests" / "recordings" / "fixture_reuse_explain"
@@ -44,7 +44,9 @@ TOOL = {"name": "write_reuse_explanation", "description": "提交三段说明",
             "type": "object", "properties": {"title": {"type": "string", "enum": list(SECTIONS)},
                                              "text": {"type": "string", "description": "这一段，数和结论词用 {{键}}"}},
             "required": ["title", "text"]}}}, "required": ["sections"]}}
-METHOD = {"照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、底板外形、压板块数都照旧，压板位置重新找",
+METHOD = {"放开压板规格": "旧方案已有的那几种压板不够用，放开到整个系列（一共就几种现成外形）里挑", "定做压板": "系列里的压板夹不住，按这个零件专门做",
+          "换按零件开孔的底板": "标准底板上过不了，换成按这个零件打孔的专用底板，压板从最少的块数加起",
+          "照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、底板外形、压板块数都照旧，压板位置重新找",
           "加到": "压板逐块加", "减到": "原来的块数拼不出来，减少块数", "换底板": "换一块大一号的底板",
           "照模板放件": "这一族按模板直接放元件，尺寸跟着零件变", "照模板放在按零件开孔的底板上": "同一个模板，改放在按零件开孔的专用底板上"}
 
@@ -60,6 +62,27 @@ def name(pid: str) -> str:
 def template(v: Mapping) -> bool:
     """轴、盘套：按模板直接放件，旧方案只用来认定用哪个模板"""
     return v["reuse"]["tries"][0]["stage"].startswith("照模板")
+
+
+PHASES = (("定做压板", "按这个零件专门做压板"), ("放开压板规格", "在整个压板系列里挑"), ("", "只用旧方案已有的压板规格"))
+OWN = "换按零件开孔的底板"
+
+
+def failed(tries: list) -> list[dict]:
+    """最后一档以前没成的：不多于三档的逐档讲；多的按“哪一遍、哪种底板”归并，每组报试了几档、最好的一档（ADR-0260 S16）"""
+    early = tries[:-1]
+    if len(early) <= 3:
+        return [{"stage": t["stage"], "best": t if t.get("assembled") else None} for t in early]
+    out: dict[tuple, list] = {}
+    for t in early:
+        k = next(i for i, (p, _) in enumerate(PHASES) if t["stage"].startswith(p))
+        out.setdefault((k, OWN in t["stage"]), []).append(t)
+    res = []
+    for (k, own), ts in out.items():
+        got = [t for t in ts if t.get("assembled")]
+        res.append({"stage": PHASES[k][1] + ("，放在按零件开孔的专用底板上" if own else ""), "n": len(ts),
+                    "best": max(got, key=lambda t: t.get("s") or 0.0, default=None)})
+    return res
 
 
 def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
@@ -80,11 +103,14 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
          "resized": (p["resized"], "同一类、换了规格尺寸的件数"),
          "new": (p["new"], "旧方案没有、新加的件数"),
          "dropped": (p["dropped"], "旧方案有、这次不用的件数")}
-    for k, t in enumerate(r["tries"][:-1], 1):
-        f[f"t{k}_stage"] = (t["stage"], f"第 {k} 档试的做法，没成")
-        if t.get("assembled"):
-            f[f"t{k}_label"] = (t["label"], "这一档的结论")
-            f[f"t{k}_s"] = (t.get("s"), "这一档能放大到几倍")
+    for k, g in enumerate(failed(r["tries"]), 1):
+        t = g["best"]
+        f[f"t{k}_stage"] = (g["stage"], f"第 {k} 步试的做法，没成")
+        if "n" in g:
+            f[f"t{k}_n"] = (g["n"], "这一步里压板位置、块数、底板一共换着试了几次（后面写“次”）")
+        if t:
+            f[f"t{k}_label"] = (t["label"], "这一步的结论" + ("（试的几次里最好的一次）" if "n" in g else ""))
+            f[f"t{k}_s"] = (t.get("s"), "这一步能放大到几倍" + ("（最好的一次）" if "n" in g else ""))
         else:
             f[f"t{k}_label"] = ("没拼出来", "这一档的结果；为什么没拼出来，数据没给，不要写原因")
     sc = v.get("scratch")
@@ -95,8 +121,8 @@ def facts(v: Mapping, old: Mapping) -> dict[str, dict]:
 
 def request(v: Mapping, old: Mapping, history: list[dict], *, model: str = FX.DEFAULT_MODEL) -> dict:
     lines = "\n".join(f"- {{{{{k}}}}} = {FX._fmt(x['value'])}（{x['text']}）" for k, x in facts(v, old).items())
-    how = "\n".join(f"- {t['stage']}：" + next((d for k, d in METHOD.items() if k in t["stage"] and (k != "照模板放件" or t["stage"] == k)), "")
-                    for t in v["reuse"]["tries"])
+    how = "\n".join(f"- {t['stage']}：" + "；".join(d for k, d in METHOD.items() if k in t["stage"] and not (k == "照模板放件" and "开孔" in t["stage"]) and not (k == "换底板" and "按零件" in t["stage"]))
+                    for t in (v["reuse"]["tries"] if len(v["reuse"]["tries"]) <= 4 else [{"stage": g["stage"]} for g in failed(v["reuse"]["tries"])] + v["reuse"]["tries"][-1:]))
     user = f"新零件：{name(v['from'])} 的变型件（{v['change']}）\n程序依次试的做法（前一档没成才试下一档）：\n{how}\n\n事实表（写数和结论只能用这些占位符）：\n{lines}"
     if template(v):
         user += ("\n\n注意：这一族是按模板直接放元件的。旧方案只用来认定“这类零件用哪个模板”，元件位置、尺寸都按模板和新零件重新定，"
