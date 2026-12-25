@@ -1331,6 +1331,106 @@
    "catches": [
     "LOAD102"
    ]
+  },
+  {
+   "id": "VM-98",
+   "test": "tests/test_fea_fracture_f16.py::test_penny_crack_exact_solution",
+   "category": "static",
+   "title": {
+    "zh": "圆形内裂纹受拉：应力强度因子",
+    "en": "Penny-shaped crack in tension: stress intensity factor"
+   },
+   "source": "KI = 2σ√(a/π); Tada, Paris & Irwin, The Stress Analysis of Cracks Handbook",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-99",
+   "test": "tests/test_fea_fracture_f16.py::test_inclined_crack_three_modes",
+   "category": "static",
+   "title": {
+    "zh": "45° 斜的圆形裂纹：张开、滑开、撕开三种方式",
+    "en": "Penny-shaped crack inclined at 45°: opening, sliding and tearing modes"
+   },
+   "source": "Tada, Paris & Irwin, The Stress Analysis of Cracks Handbook",
+   "catches": [
+    "E105",
+    "NU25"
+   ]
+  },
+  {
+   "id": "VM-100",
+   "test": "tests/test_fea_fracture_f16.py::test_surface_crack_against_newman_raju[3-6]",
+   "category": "static",
+   "title": {
+    "zh": "板上的半椭圆表面裂纹受拉：应力强度因子",
+    "en": "Semi-elliptical surface crack in a plate: stress intensity factor"
+   },
+   "source": "Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E105"
+   ]
+  },
+  {
+   "id": "VM-101",
+   "test": "tests/test_fea_fracture_f16.py::test_corner_crack_at_a_hole",
+   "category": "static",
+   "title": {
+    "zh": "孔边的四分之一椭圆角裂纹：应力强度因子",
+    "en": "Quarter-elliptical corner crack at a hole: stress intensity factor"
+   },
+   "source": "Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-102",
+   "test": "tests/test_fea_fracture_f16.py::test_closed_crack_is_not_reported_as_dangerous",
+   "category": "trust",
+   "title": {
+    "zh": "受压的裂纹：认出已经闭合，不报成危险裂纹",
+    "en": "Crack in compression: recognised as closed, not reported as dangerous"
+   },
+   "source": "物理判断：受压裂纹面不张开 / a crack pressed shut has no opening mode",
+   "catches": [
+    "CRACKOPEN"
+   ]
+  },
+  {
+   "id": "VM-103",
+   "test": "tests/test_fea_fracture_f16.py::test_growth_life_of_a_penny_crack_exact",
+   "category": "nonlinear",
+   "title": {
+    "zh": "圆形内裂纹的疲劳扩展寿命",
+    "en": "Fatigue growth life of a penny-shaped crack"
+   },
+   "source": "2(a0^−½ − a1^−½)/(C(2σ/√π)³)",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-104",
+   "test": "tests/test_fea_fracture_f16.py::test_growth_life_against_newman_raju",
+   "category": "nonlinear",
+   "title": {
+    "zh": "表面裂纹的疲劳扩展寿命",
+    "en": "Fatigue growth life of a surface crack"
+   },
+   "source": "∫da/(C·ΔK^n), Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E101",
+    "E105"
+   ]
   }
  ],
  "mutants": {
@@ -1377,6 +1477,10 @@
   "TRUSTTOL": {
    "zh": "核查：网格收敛核查容差放宽 10 倍",
    "en": "checks: mesh-convergence tolerance loosened tenfold"
+  },
+  "CRACKOPEN": {
+   "zh": "核查：裂纹闭合核查失效：受压的裂纹也当成张开",
+   "en": "checks: crack closure check disabled: a crack in compression is treated as open"
   }
  }
 }
