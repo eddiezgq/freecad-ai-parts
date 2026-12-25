@@ -110,9 +110,9 @@ def build_body(doc, g: dict, label: str):
     _circle_at_origin(sk, g["diameter_mm"], "DiscDiameter")
     _pad(body, sk, t, T("盘"))
     if h > 0:
-        sk = _sketch(body, "XY_Plane", 0.0, T("凸台 草图"))
+        sk = _sketch(body, "XY_Plane", 0.0, T("A 面凸台 草图"))
         _circle_at_origin(sk, g["boss_diameter_mm"], "BossDiameter")
-        boss = _pad(body, sk, h, T("凸台"))
+        boss = _pad(body, sk, h, T("A 面凸台"))
         if g["root_fillet_mm"] > 0:
             doc.recompute()
             r = g["boss_diameter_mm"] / 2

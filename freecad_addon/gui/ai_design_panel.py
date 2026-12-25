@@ -42,9 +42,9 @@ class AiDesignPanel:
         self.kind.currentIndexChanged.connect(self._kind_changed)
         row.addWidget(self.kind, 1)
         lay.addLayout(row)
-        need = QtWidgets.QLabel(T("需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"))
-        need.setWordWrap(True)
-        lay.addWidget(need)
+        self.need = QtWidgets.QLabel(T(C.HINT))
+        self.need.setWordWrap(True)
+        lay.addWidget(self.need)
         self.text = QtWidgets.QPlainTextEdit()
         lay.addWidget(self.text, 1)
         row = QtWidgets.QHBoxLayout()
@@ -99,6 +99,7 @@ class AiDesignPanel:
         """换零件类型：示例按钮、默认名称跟着换；已经载入的示例原话清掉（示例只对本类型的录制有效）"""
         k = self.part_type()
         self.example.setText(T("载入示例：") + T(C.EXAMPLE_NAMES[k]))
+        self.need.setText(T(C.HINTS.get(k, C.HINT)))
         if self.name.text().strip() in {T(n) for n in C.DEFAULT_NAMES.values()}:
             self.name.setText(T(C.DEFAULT_NAMES[k]))
         if self.replay:

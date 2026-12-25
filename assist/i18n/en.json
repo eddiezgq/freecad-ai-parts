@@ -9472,7 +9472,7 @@
 "A 面通孔 Ø{}": "Side A hole Ø{}",
 "B 面 {} 底孔 Ø{}": "Side B {} tap drill Ø{}",
 "分布圆 Ø{}": "Pitch circle Ø{}",
-"凸台 草图": "Boss sketch",
+"A 面凸台 草图": "Side A boss sketch",
 "中心孔 草图": "Centre bore sketch",
 "A 面 {} 通孔": "Side A {} clearance hole",
 "A 面 {} 沉孔": "Side A {} counterbore",
@@ -9493,5 +9493,7 @@
 "中心孔最小直径": "Centre bore minimum diameter",
 "中间的孔要多大": "how large the centre hole must be",
 "中心孔直径": "Centre bore diameter",
-"原话要求": "required by your text"
+"原话要求": "required by your text",
+"A 面凸台": "Side A boss",
+"需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）": "Requirement (mating part, torque and forces, screw size and tightening torque, friction coefficients, material, safety factor…; anything missing is asked for, not assumed)"
 }

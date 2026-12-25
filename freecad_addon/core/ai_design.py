@@ -25,6 +25,8 @@ EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-des
             "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt"}
 EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴", "法兰盘": "协作机器人 J2 连接法兰"}
 DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰"}
+HINT = "需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"
+HINTS = {"法兰盘": "需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）"}
 COLORS = {"pass": "#1b7f3b", "unknown": "#a26b00", "fail": "#b3261e"}
 STATUS = {"pass": "通过", "unknown": "待确认", "fail": "不通过"}
 RESULT = {"pass": "全部通过", "pass_pending_data": "通过，只剩零件库缺数据的待确认", "stuck": "没有通过，停下交给人（4 轮用完，或 AI 判断改轴解决不了、不再改方案）",
@@ -216,7 +218,7 @@ def _geometry_html(g: dict) -> str:
     a, b = g["a"], g["b"]
     rows = [("外径", f"Ø{g['diameter_mm']:g}"), ("盘厚", f"{g['thickness_mm']:g}")]
     if g["boss_height_mm"]:
-        rows.append(("凸台", f"Ø{g['boss_diameter_mm']:g} × {g['boss_height_mm']:g}"))
+        rows.append(("A 面凸台", f"Ø{g['boss_diameter_mm']:g} × {g['boss_height_mm']:g}"))
     if g["bore_mm"]:
         rows.append(("中心孔", f"Ø{g['bore_mm']:g}"))
     rows += [("A 面孔", f"{a['count']} × {a['size']}, PCD {a['pcd_mm']:g}, Ø{a['hole_d_mm']:g}, ⌴Ø{a['cb_d_mm']:g} ↧{a['cb_depth_mm']:g}"),
