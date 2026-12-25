@@ -217,6 +217,10 @@
   "elements": 10,
   "steps": 8
  },
+ "load_height": {
+  "load_z_mm": 119.5,
+  "top_z_mm": 257.5
+ },
  "bricks": [
   {
    "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",

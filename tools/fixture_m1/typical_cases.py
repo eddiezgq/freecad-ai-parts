@@ -130,6 +130,8 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
            if (cols := (run.get("assembly") or {}).get("columns")) else {}),   # 从侧面推零件的件数；模板放件没有元件柱，不写
         "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
+        **({"load_height": {"load_z_mm": float(m[1]), "top_z_mm": float(m[2])}} if (m := next((m for _, t in run["items"]["夹得住"]["findings"] if (m := re.match(
+            r"切削载荷放的高度是离底板 ([\d.]+) mm.*?最高到 ([\d.]+) mm", t))), None)) else {}),      # 零件最高处不是平面（ADR-0260 S18）
         "bricks": bricks(run),
         "checks": checks(run),
         "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n or "ADR-0260 S11" in n],

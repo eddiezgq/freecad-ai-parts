@@ -82,9 +82,13 @@ def facts(case: Mapping) -> dict[str, dict]:
         f["heavy_label"] = (x["label"], "同样这种砖、换成普通档（刀大、切得深）示意载荷时的结论，“校核结论”那段必须单独用一句说出来")
         f["heavy_s"] = (x["s"], "换成普通档载荷时，载荷能放大到几倍")
     if dr := case.get("drill"):                           # 按零件开孔的底板（ADR-0260 S11）
-        std = case["plates"]["table"]["标准底板"]
+        std = case["plates"]["table"]["标准底板"] if case.get("plates") else None      # 模板直接用这种底板的，没有标准底板那套可比（ADR-0260 S18）
         f["plate_holes"] = (len(dr["holes"]), "底板是按这个零件专门开孔的（专用件，换零件要重做），板上开了几个孔")
-        f["std_s"] = (std["s"], f"改用标准孔距底板时载荷只能放大到几倍（结论{std['label'] or '判不了'}），所以才换按零件开孔的底板")
+        if std:
+            f["std_s"] = (std["s"], f"改用标准孔距底板时载荷只能放大到几倍（结论{std['label'] or '判不了'}），所以才换按零件开孔的底板")
+    if lh := case.get("load_height"):                    # 最高处不是平面，载荷没放在最高处（ADR-0260 S18）
+        f["load_z"] = (lh["load_z_mm"], "示意切削载荷放在离底板多少毫米的平面上，“校核结论”那段必须单独用一句说：要在更高处加工得重算")
+        f["top_z"] = (lh["top_z_mm"], "零件最高处离底板多少毫米（和 load_z 一起说）")
     if bd := case.get("bend"):                           # 支承钉受力、零件弯曲（ADR-0260 S12）
         f["pad_kn"] = (round(max(bd["pads_n"]) / 1000), "压板下面最重的一个支承钉大约要扛多少千牛；目录没给允许载荷，扛不扛得住判不了，“校核结论”那段必须说出来")
         if any(bd.get("pads_mpa") or []):
