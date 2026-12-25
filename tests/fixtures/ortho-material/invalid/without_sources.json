@@ -1,0 +1,32 @@
+{
+ "why": "没有出处",
+ "instance": {
+  "id": "DEMO-UD",
+  "name": "示例单向带",
+  "form": "unidirectional_tape",
+  "e1_mpa": 135000,
+  "e2_mpa": 10000,
+  "nu12": 0.3,
+  "g12_mpa": 5000,
+  "ply_thickness_mm": 0.18,
+  "strengths": {
+   "mean": {
+    "xt_mpa": 1500,
+    "xc_mpa": 1200,
+    "yt_mpa": 50,
+    "yc_mpa": 200,
+    "s12_mpa": 80
+   },
+   "b_basis": {
+    "xt_mpa": 1500,
+    "xc_mpa": 1200,
+    "yt_mpa": 50,
+    "yc_mpa": 200,
+    "s12_mpa": 80,
+    "estimated": [
+     "yt_mpa"
+    ]
+   }
+  }
+ }
+}

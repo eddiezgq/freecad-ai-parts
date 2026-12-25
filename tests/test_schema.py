@@ -119,6 +119,7 @@ TOP_LEVEL = {
     "system": "system.schema.json",
     "extraction": "extraction.schema.json",
     "fea-study": "fea-study.schema.json",          # ADR-0093
+    "ortho-material": "ortho-material.schema.json",  # ADR-0313
     "mbd-model": "mbd-model.schema.json",          # ADR-0097
     "mbd-study": "mbd-study.schema.json",          # ADR-0097 D7b
     "cam-machine": "cam-machine.schema.json",      # ADR-0105
