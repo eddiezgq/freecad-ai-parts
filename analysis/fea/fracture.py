@@ -27,7 +27,7 @@ LIMIT_TOP = 3.0           # 塑性极限最多加到“远处开始屈服”的 
 MAX_SOLVES = 60
 LIMITS = ["平面裂纹、线弹性、小变形；裂纹形状保持椭圆，不算拐弯、分叉和几条裂纹的互相影响",
           "不计焊接、加工的残余应力，不计裂纹面之间的接触和摩擦",
-          "前缘离自由表面一个小单元以内不取值（那里的应力强度因子没有定义）"]
+          "前缘离自由表面一个小单元以内不取值（那里的应力强度因子没有定义）；算扩展时按趋势外推到表面"]
 LIMITS_GROWTH = ["裂纹扩展按等幅载荷、室温空气；不计过载后的迟滞、腐蚀环境和高温"]
 
 
@@ -196,9 +196,14 @@ def run_fracture(st: dict, crk: dict, fm: dict, solve_crack, solve_limit) -> tup
 
 # ---------- 扩展寿命 ----------
 
-def ends(phi: np.ndarray, k: np.ndarray) -> tuple[float, float]:
-    """前缘上深度方向（±90°）、长度方向（0°、180°）两处的 K：每个方向有两端时取大的"""
+def ends(phi: np.ndarray, k: np.ndarray, span: tuple[float, float] | None = None) -> tuple[float, float]:
+    """前缘上深度方向（±90°）、长度方向（0°、180°）两处的 K：每个方向有两端时取大的。
+    span：前缘的起止角（没有闭合成圈时）。取值点离自由表面有一个单元，K 朝表面升高时按最后两点直线外推到表面——不外推会低估扩展速率"""
     lo, hi = float(phi.min()), float(phi.max())
+    k = np.array(k, float)
+    if span:
+        for i, j, edge in ((0, 1, span[0]), (-1, -2, span[1])):
+            k[i] += max((k[i] - k[j]) * (edge - phi[i]) / (phi[i] - phi[j]), 0.0)
 
     def pick(angles):
         got = []
@@ -314,7 +319,8 @@ def run_growth(st: dict, crk: dict, fm: dict, solve_crack) -> tuple[dict, dict, 
         k1 = float(cb["k1"].max())
         side = float(max(np.abs(cb["k2"]).max(), np.abs(cb["k3"]).max()))
         seen.append({"range_spread": cb["range_spread"], "method_diff": cb["method_diff"], "ligament": fr["ligament"]})
-        return {"k": ends(field["phi"], cb["k1"]), "k_total": float(cb["k_total"].max()), "mixed": side / k1 if k1 > 0 else 0.0, "state": cb["state"]}
+        two = ends(field["phi"], cb["k1"], None if fr["closed"] else (fr["phi0"], fr["phi1"]))
+        return {"k": two, "k_total": max(float(cb["k_total"].max()), *two), "mixed": side / k1 if k1 > 0 else 0.0, "state": cb["state"]}
 
     a0, c0, kmat = float(crk["depth_mm"]), float(crk["half_length_mm"]), fm.get("toughness_mpa_sqrt_m")
     g = grow(st, a0, c0, law, kmat, k_at)

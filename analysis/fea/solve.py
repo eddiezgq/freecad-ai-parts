@@ -1223,7 +1223,7 @@ def _prep_body(gmsh, body, setup, tmp):
     # 两次的网格不一样，位移不能相减
     skip = (*SUPPORTS, "mass") + (("patch_force",) if setup.get("contact_iteration") else ())
     fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
-    if setup.get("rigid_check"):
+    if setup.get("rigid_check") or crk is not None:                # 裂纹计算只看前缘：载荷面不加密，一条寿命要算十来遍
         fine = []
     div = 10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30
     refine, balls = setup.get("refine"), setup.get("refine_balls")
