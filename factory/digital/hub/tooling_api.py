@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""刀具管理的接口（本仓库 ADR-0319 第一期），由 hub/enterprise_api.py 挂上。网页“刀具管理”页、问渠CAM、车间终端共用。"""
+"""刀具管理的接口（本仓库 ADR-0323 第一期），由 hub/enterprise_api.py 挂上。网页“刀具管理”页、问渠CAM、车间终端共用。"""
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import Response
 
