@@ -291,6 +291,34 @@ def reserves(s1, s2, t12, st: dict) -> dict:
 
 # ---------- 有限元结果 ----------
 
+def solid_material(spec: dict) -> dict:
+    """各向异性实体零件（决定 1）→ 求解器的材料表。九个常数缺一个就拒绝"""
+    m = resolve(spec["material"])
+    check(m)
+    return {"id": f"ortho:{m['name']}", "name": m["name"], "sources": [m["source"]], "elastic_modulus_mpa": max(m["e1_mpa"], m["e2_mpa"], m["e3_mpa"]),
+            "poisson_ratio": min(abs(m["nu12"]), 0.45), "density_kg_m3": m.get("density_kg_m3") or 0.0,
+            "ortho": {"constants": m, "axes": axes(spec["direction_1"], spec["direction_2"])}}
+
+
+def solid_stress(s: np.ndarray, at: np.ndarray, ax) -> dict:
+    """节点应力（xx、yy、zz、xy、yz、zx）换到材料坐标：各分量的最大、最小与位置"""
+    T = s[:, [0, 3, 5, 3, 1, 4, 5, 4, 2]].reshape(-1, 3, 3)
+    Q = np.array(ax)
+    L = np.einsum("ij,njk,lk->nil", Q, T, Q)
+    out = {}
+    for nm, i, j in (("s1", 0, 0), ("s2", 1, 1), ("s3", 2, 2), ("t12", 0, 1), ("t13", 0, 2), ("t23", 1, 2)):
+        v = L[:, i, j]
+        a, b = int(v.argmax()), int(v.argmin())
+        out.update({f"{nm}_max_mpa": round(float(v[a]), 4), f"{nm}_max_at": [round(float(x), 3) for x in at[a]],
+                    f"{nm}_min_mpa": round(float(v[b]), 4), f"{nm}_min_at": [round(float(x), 3) for x in at[b]]})
+    return out
+
+
+def solid_item() -> dict:
+    return trust.item("各向异性强度", trust.UNKNOWN, "各向异性实体零件这一版只给材料方向的应力，不判强度：von Mises 和屈服强度的比较对它不成立",
+                      "拿材料方向的应力和各方向的强度比；薄壁件请抽中面后用铺层")
+
+
 PTS_QUAD = np.array([(-1, -1), (1, -1), (-1, 1), (1, 1)]) / math.sqrt(3)          # S8R 展开后每层的平面积分点次序
 PTS_TRI = np.array([(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)])               # S6
 

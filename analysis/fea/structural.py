@@ -508,7 +508,7 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         lam = mat.get("laminate")
         layers = _shell_layers(P, elems, PX, vm, float(body["thickness_mm"])) if kind == "shell" and not lam else None
         plies = None
-        if lam:
+        if lam and (not nonlinear or nonlinear.get("ply_stress") or again):
             allel = [(e, nd) for lst in elems.values() for e, nd in lst]
             turn = None
             if nonlinear:
@@ -789,6 +789,11 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
             steps.append({"id": st["id"], "type": "buckling", **b, "buckles_under_reference_load": bool(lf and min(lf) < 1),
                           "trust": {"verdict": trust.verdict(items), "items": items}})
             continue
+        if st["type"] == "collapse":                                  # 带初始缺陷的压溃（细则-F15 决定 3）
+            res, tr = _collapse(st, body, mat, study, ccx, size0, bool(checks.get("convergence", True)))
+            verdicts.append(tr["verdict"])
+            steps.append({"id": st["id"], "type": "collapse", **res, "trust": tr})
+            continue
         loads = [x for x in study.get("loads") or []]
         levels = int(checks.get("levels", LEVELS)) if checks.get("convergence", True) else 1
         r = float(checks.get("refine_ratio", RATIO))
@@ -863,11 +868,38 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
                             "materials": {k: {x: m[x] for x in (*CP.ELASTIC, "name", "source", "strength", "applicability", "density_kg_m3") if x in m}
                                           for k, m in lam["mats"].items()}}
     lim = list(LIMITS)
+    if any(s["type"] == "collapse" for s in steps):
+        from analysis.fea import collapse
+
+        lim += collapse.LIMITS
     if any(s.get("nonlinear") for s in steps):
         lim[0] = lim[0].replace("线弹性、小变形", "线弹性；勾了大变形的分析步按大变形算，其余按小变形")
     if any(s.get("nonlinear") or s["type"] == "collapse" for s in steps) and any(x["type"] == "pressure" for x in study.get("loads") or []):
         lim.append("大变形时压力的方向按变形前的壳面定，不跟着壳面转")
     return data, lim + ([*CP.LIMITS, *lam_notes] if lam else [])
+
+
+def _collapse(st: dict, body: dict, mat: dict, study: dict, ccx: str, size0: float, convergence: bool) -> tuple[dict, dict]:
+    from analysis.fea import collapse
+    from analysis.fea.study import _plastic
+
+    loads, lam = list(study.get("loads") or []), mat.get("laminate")
+    pl = None if lam else _plastic(body, mat)
+
+    def buckle(refine):
+        b = solve_once(body, mat, study["supports"], loads, ccx, size0 * refine, buckle=5)
+        return {**b, "shapes": b.pop("_shapes")}
+
+    def nonlinear(shape, amp, top, refine):
+        r = solve_once(body, mat, study["supports"], loads, ccx, size0 * refine, load_scale=top, shape={n: amp * v for n, v in shape.items()},
+                       nonlinear={"plastic": pl, "ply_stress": None, "max_increment": collapse.MAX_INC, "min_increment": collapse.MIN_INC})
+        h = r["history"]
+        return {"rows": [(x["load_fraction"] * top, x["u_rate_mm"] / top) for x in h], "u": [x["u_max_mm"] for x in h],
+                "completed": r["completed"], "seconds": r["seconds"], "nodes": r["nodes"]}
+
+    cyl = collapse.axial_cylinder(body, loads)
+    return collapse.run(st, buckle, nonlinear, convergence=convergence, cylinder=cyl, thickness_mm=float(body["thickness_mm"]),
+                        composite=bool(lam))
 
 
 def laminate_material(layup: dict, need_density: bool = False) -> tuple[dict, list[str]]:

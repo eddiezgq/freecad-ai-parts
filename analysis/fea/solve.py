@@ -25,6 +25,7 @@ import numpy as np
 from analysis.common import materials
 from analysis.common.solvers import ccx_version
 from analysis.fea import bolts as BT
+from analysis.fea import composite as CP
 from analysis.fea import contact_diag as CD
 from analysis.fea import direct as DT
 from analysis.fea import errest
@@ -1709,6 +1710,9 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             if m.get("hyper"):                                     # 超弹性（细则-F14 决定 1）
                 w.write(f"*MATERIAL, NAME=M{k}\n" + HY.card(m, bulk_scale)
                         + ("*DENSITY\n{:.9g}\n".format(m["density_kg_m3"] * 1e-12) if m["density_kg_m3"] else ""))
+            elif m.get("ortho"):                                   # 各向异性实体（细则-F15 决定 1）
+                a_, b_, _c = m["ortho"]["axes"]
+                w.write(CP.cards(f"M{k}", m["ortho"]["constants"]) + CP.orientation(f"OM{k}", a_, b_))
             elif et:                                               # 细则-F11 决定 5：弹性模量随温度（CalculiX 按单元温度插值）
                 w.write(f"*MATERIAL, NAME=M{k}\n*ELASTIC\n" + "".join(f"{v:.9g},{m['poisson_ratio']:.9g},{t:.9g}\n" for t, v in et)
                         + "*DENSITY\n{:.9g}\n".format(m["density_kg_m3"] * 1e-12))
@@ -1730,7 +1734,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                     w.write("*EXPANSION, ZERO=20\n{:.9g}\n".format(m["thermal_expansion_per_k"]))
             if dynamic and dynamic.get("rayleigh"):
                 w.write("*DAMPING, ALPHA={:.9g}, BETA={:.9g}\n".format(*dynamic["rayleigh"]))
-            w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}\n")
+            w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}{f', ORIENTATION=OM{k}' if m.get('ortho') else ''}\n")
         if dynamic:                                                # 完全法瞬态（细则-F13 决定 4）
             w.write(DT.amplitude_card(dynamic["amplitude"]) + DT.time_points_card(dynamic["times"]))
         if creep:                                                  # 只在这些时刻写结果：每个增量都写，文件会有几个 GB
@@ -2304,6 +2308,63 @@ def solve_bodies(bodies, setup, ccx, workdir=None):
                               ccx, workdir)
 
 
+def _add_imperfection(B, imp):
+    """把 imp["shape"]（{节点: 位移}，同一套网格算出的）乘 imp["amplitude_mm"] 加到节点坐标上"""
+    P = B["P"]
+    if any(n not in imp["shape"] for n in P):
+        raise RuntimeError("求解失败：加缺陷的网格和屈曲的网格对不上")
+    for n in P:
+        P[n] = np.asarray(P[n], float) + float(imp["amplitude_mm"]) * imp["shape"][n]
+
+
+def _mode_shapes_frd(frd, n, nodes):
+    """屈曲各阶形状（最大位移化成 1）：frd 里最后 n 个 DISP 块"""
+    blocks, cur = [], None
+    with open(frd, errors="replace") as f:
+        for line in f:
+            if line.startswith(" -4"):
+                cur = {} if line.split()[1] == "DISP" else None
+                if cur is not None:
+                    blocks.append(cur)
+            elif line.startswith(" -3"):
+                cur = None
+            elif cur is not None and line.startswith(" -1"):
+                cur[int(line[3:13])] = np.array([float(line[13 + 12 * i:25 + 12 * i]) for i in range(3)])
+    out = []
+    for b in blocks[-n:]:
+        m = max((float(np.linalg.norm(v)) for v in b.values()), default=0.0) or 1.0
+        out.append({k: b.get(k, np.zeros(3)) / m for k in nodes})
+    return out
+
+
+def _frd_rates(frd, upto_t=None):
+    """大变形逐步加载：每个增量的（载荷比例, 最大位移, 每单位载荷比例的最大位移增量）"""
+    out, t, cur, prev, t0 = [], 0.0, None, None, 0.0
+
+    def close():
+        nonlocal prev, t0
+        ids = sorted(cur)
+        u = np.array([cur[i] for i in ids])
+        d = u if prev is None else u - prev
+        if t > t0 and (upto_t is None or t <= upto_t + 1e-9):
+            out.append((t, float(np.linalg.norm(u, axis=1).max()), float(np.linalg.norm(d, axis=1).max()) / (t - t0)))
+            prev, t0 = u, t
+
+    with open(frd, errors="replace") as f:
+        for line in f:
+            if line.startswith("  100CL"):
+                t = float(line[12:24])
+            elif line.startswith(" -4"):
+                cur = {} if line.split()[1] == "DISP" else None
+            elif line.startswith(" -3"):
+                if cur:
+                    close()
+                cur = None
+            elif cur is not None and line.startswith(" -1"):
+                cur[int(line[3:13])] = [float(line[13 + 12 * i:25 + 12 * i]) for i in range(3)]
+    return out
+
+
 def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     """线性静力；多个实体（各自的材料）、绑定、接触、螺栓预紧（ADR-0093 F3）。
     bodies：[{id, step_path, material, loads, refine_faces?, connection_faces?, contact_faces?, passive?}]；
@@ -2340,6 +2401,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
             B["creep"] = b.get("creep")
+            if setup.get("imperfection"):                     # 初始缺陷：线性屈曲的形状 × 幅值（细则-F15 决定 3）
+                _add_imperfection(B, setup["imperfection"])
             off = int(max(B["ntags"].max(), max(B["P"]))) + 1
             Bs.append(B)
         # 一个节点只能有一个局部坐标系：固定的优先，其次整体坐标下的强制位移（含与坐标轴平行的对称面），再按先后
@@ -2427,7 +2490,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic)
         # 误差估计（细则-F14 决定 4）：线性静力、全是四面体、单元不太多（.dat 每单元 4 行）
-        want_err = bool(setup.get("error_estimate")) and linear_static and n_el <= ERROR_MAX_ELEMENTS \
+        want_err = bool(setup.get("error_estimate")) and linear_static and not any(B["mat"].get("ortho") for B in Bs) and n_el <= ERROR_MAX_ELEMENTS \
             and all(B.get("hexes") is None and len(B["tets"]) for B in Bs)
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
@@ -2509,10 +2572,15 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 raise RuntimeError("求解失败：没有读到屈曲系数")
             return ({"nodes": n_nodes, "elements": n_el, "mesh_size_mm": round(min(B["h"] for B in Bs), 3),
                      "seconds": round(time.time() - t0, 1), "mesh_quality": _merge_quality([B["qual"] for B in Bs]),
-                     "load_factors": [round(f, 6) for f in factors]}, None, None)
+                     "load_factors": [round(f, 6) for f in factors],
+                     **({"_shapes": _mode_shapes_frd(frd, len(factors), [n for B in Bs for n in B["P"]])} if setup.get("shapes") else {})}, None, None)
         upto = _last_converged(os.path.join(tmp, "job.sta")) if partial else None
         if partial and upto is None:
             raise RuntimeError("求解失败：第一个增量就没有收敛（检查约束是否足够、载荷是否过大）")
+        if setup.get("rates_only"):                        # 压溃分析只要载荷—位移历程（细则-F15 决定 3）
+            last = history[-1]["load_fraction"] if partial and history else None
+            return {"rates": _frd_rates(frd, last), "completed": not partial, "nodes": n_nodes, "elements": n_el,
+                    "seconds": round(time.time() - t0, 1)}
         blocks = _read_blocks(frd, upto)
         bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
         aux = _read_dat_nodes(dat, "LKAUX") if links else {}
@@ -2621,6 +2689,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             body_f = {n: f * frac for n, f in body_f.items()}
     if creep_hist:
         stats["creep_history"] = creep_hist
+    for k, B in enumerate(Bs):                             # 各向异性实体：应力换到材料方向（细则-F15 决定 1）
+        if B["mat"].get("ortho"):
+            i = np.nonzero((node_body == k) & ok)[0]
+            i = i if len(i) else np.nonzero(node_body == k)[0]
+            stats.setdefault("ortho", []).append({"id": B["id"], "material": B["mat"]["name"], **CP.solid_stress(
+                np.array([stress[int(allid[j])][:6] for j in i]), allp[i], B["mat"]["ortho"]["axes"])})
     stretch = {}
     if hyper:                                              # 主伸长比（细则-F14 决定 1）：最大、最小与位置，离约束面远的点里取
         for k, B in enumerate(Bs):
