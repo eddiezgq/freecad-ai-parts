@@ -162,9 +162,9 @@ def test_compressed_cylinder(tmp_path, monkeypatch, amp):
               "steps": [{**STEP, "imperfection": {"amplitude_mm": amp, "basis": "x"}, "required_factor": 0.3, "sensitivity": False}],
               "mesh": {"size_mm": 8}, "checks": {"convergence": False}})
     s = d["steps"][0]
-    record((f"轴压圆筒线性屈曲（缺陷 {amp:g} mm 的算例）", f"axially compressed cylinder buckling (case {amp:g} mm)"), s["linear_load_factors"][0], 1.0, tol=0.03,
+    record((f"轴压圆筒线性屈曲（缺陷 {amp:g} mm 的算例）", f"axially compressed cylinder buckling (case {amp:g} mm)"), s["linear_load_factors"][0], 1.0, tol=0.025,
            formula="E·t/(R√(3(1 − ν²)))")
-    assert s["linear_load_factors"][0] == pytest.approx(1, rel=0.03)
+    assert s["linear_load_factors"][0] == pytest.approx(1, rel=0.025)          # 实际约低 2 %：经典解不计端部约束引起的弯曲；再松就抓不住弹性模量错 5 %
     assert s["kind"] == "limit" and s["nasa_sp8007"]["applicable"]
     lo, hi = (0.60, 0.80) if amp == 0.1 else (0.38, 0.52)
     assert lo < s["collapse_factor"] / s["linear_load_factors"][0] < hi
