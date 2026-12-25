@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "e2363664bb6d152eab7aa9bae4133bcb28f5581955a7cdff46a9e1448d14aa48",
+  "response": {
+    "id": "msg_011CiP4S5PLHhkAwjyANjbwF",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单里只有一样，就是给盘套模板多加几种压紧位置，先补它。它让压板有更多落点可以试，直接对着{{g2}}。但它管不到{{g1}}的支承问题，所以补完能不能配成，现在还不能保证。",
+      "pick": 1,
+      "why": "卡在两处。{{g1}}：两个端面上都找不到三个围住中心、下面又一路是实体的支承点（支承点就是零件落在夹具上的接触点），零件放上去没有稳当的底，容易晃或者悬空。{{g2}}：压紧点只会放在孔轴线两侧的一个固定半径上，落不进对面平面组 plane4 的可压范围（要离边留够余量），压板压不到实处，零件就压不住。"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "8e94954fae7ff80706efe44f77ec3ed695d34770f27d4a757b7ab906583ba19c",
+  "response": {
+    "id": "msg_011CiP4PSWVfTh6qer24ay1k",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有任何一样可以选，所以这不是补件能解决的问题，这次不选任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：现在的夹持能力（夹具能把零件按住的力）比要求的安全裕度（留出来防意外的富余量）低，差距不小。切削时刀具会推拽零件，这个力超过夹具按得住的力，零件就可能松动、移位甚至被拽出来。所以程序判定这套夹法压不稳零件。"
+    }
+  }
+}

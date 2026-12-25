@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "3dff5d24bfd0c4e32d4636ea21b1ebecdbdf460255d460d5bfe93d2927911c77",
+  "response": {
+    "id": "msg_011CiP4UrGNsqedrzPn4rZ9t",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补按零件定做的侧面挡块，或孔距更密的底板。现在的缺口是标准孔距上落不到侧面，这一样正好补上这个落脚处，别的元件补了也解决不了。",
+      "pick": 1,
+      "why": "{{g1}}：侧面的基准面（定位时靠的参考面）单看高度，库里的元件是顶得到的，问题出在孔的位置。底面的支承点（零件靠它站稳的点）对上底板的孔以后，侧面正好没有合用的孔可以落脚。侧面没有支承立得起来，零件在侧向就没有东西靠住，夹紧时容易被推得移位。"
+    }
+  }
+}

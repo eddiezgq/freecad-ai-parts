@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "7905e3d84c2b2da5b6ec66520f2de8edeec763c20b653da1654035383c1e3fe5",
+  "response": {
+    "id": "msg_011CiP4Lrnf9FRATdC3XuaU4",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}零件{{part}}用的是“{{scheme}}”。两头端面各用三点支承（用三个点把零件托平，限制上下和歪斜），一共有{{n_support}}个支承接触，两头可以不一样高。一头外圆靠竖放的V形块（V形的卡座，管住两个水平方向），另一头用一个可调挡块管转动。全部{{contacts}}个接触里，有{{in_rank}}个真正进了定位秩（实际限制自由度的接触），其中定位接触是{{n_locate}}个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共有{{n_clamp}}个接触，用的是压板加后端平顶垫块（垫在压板尾部、让压板放平的块）。这样压力顺着支承方向压下去，不会把零件顶歪，也不会把已经定好的位置推走。元件一共{{bricks_total}}件（不含底板），都落在底板的孔上。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项的结论是“{{label}}”，注意这只是用示意切削载荷算出来的示意结论，不是正式通过。算下来切削载荷还能放大到约{{s_star}}倍才夹不住，而要求至少{{required}}倍（安全系数K，留的余量）。真实的切削力要另行核对后才能下结论。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有{{gaps}}条判不了或缺数据的地方，需要人逐条核对，尤其是“库里的件够不够拼”那一条的清单，要对照实物和图纸再看一遍。元件里目录件有{{bricks_catalog}}种，自研件有{{bricks_made}}种要自己做，做之前请再核对一次种类数。底板是按这个零件专门开了{{plate_holes}}个孔的专用件，换零件就要重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
