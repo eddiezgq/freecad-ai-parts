@@ -39,10 +39,10 @@ SERIES = True                    # 压板先从系列里挑，挑不到再按需
 
 
 @contextlib.contextmanager
-def custom_straps():
-    """系列压板夹不住时，全部按需求定做再拼（ADR-0260 S16）"""
+def straps(kind):
+    """换一种挑压板的办法：False 全部按需求定做（系列的夹不住时），一组外形编号则只许用这几种（改旧方案时先用旧方案有的）（ADR-0260 S16）"""
     global SERIES
-    old, SERIES = SERIES, False
+    old, SERIES = SERIES, kind
     try:
         yield
     finally:
@@ -414,13 +414,13 @@ def edge_pads(res, rounds: list, go, base: dict):
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案。压板先用系列的；拼上了但没过关的，再用按需求定做的压板拼一套，过关才换，写明系列外（ADR-0260 S16）"""
     out = _one_kind(gpath, cfg, real_plates, real_comps, design, more)
-    if not (SERIES and more and design and "real" in out["runs"]):
+    if not (SERIES is True and more and design and "real" in out["runs"]):
         return out
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     a = SB.summary(out["runs"]["real"], g)
     if SB.passed(a) or not a["assembled"] or not any(".css-" in k for k in out["runs"]["real"]["assembly"]["bom"]):
         return out
-    with custom_straps():
+    with straps(False):
         alt = _one_kind(gpath, {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}, real_plates, real_comps, design, more)
     b = SB.summary(alt["runs"].get("real"), g)
     say = lambda s: "拼不出来" if not s["assembled"] else f"{s['label']} {'—' if s['s'] is None else format(s['s'] + 0.0, '.3g')} 倍"

@@ -235,7 +235,7 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-170x40x40-a100-z65-96f47e2ce2",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a100-z65-a4cd34926b",
     "made": true,
     "kind": "clamp_strap"
    },
@@ -258,7 +258,7 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-170x40x40-a100-z65-96f47e2ce2",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a100-z65-a4cd34926b",
     "made": true,
     "kind": "clamp_strap"
    }
@@ -267,23 +267,22 @@
    "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
    "MADE-DISC-PLATE-71x70x8-D40": 1,
    "MADE-CENTER-PIN-D40": 1,
-   "fixture_element.fap-design.csh-m12-170x40x40-a100-z65-96f47e2ce2": 2,
-   "fixture_element.fap-design.rb-m12-150x50x50-fdfe42983b": 2,
-   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115": 2
+   "fixture_element.fap-design.css-m12-175x40x40-a100-z65-a4cd34926b": 2,
+   "fixture_element.fap-design.hb-m12-150x50x50": 2
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 746.351,
+  "seconds": 673.933,
   "locating": "pass",
   "hold": {
    "status": "fail",
    "illustrative": true,
-   "s_star": 0.852,
+   "s_star": 0.918,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.1139
+  "cover": 0.1743
  },
  "rules": {
   "fixture-families": "1",

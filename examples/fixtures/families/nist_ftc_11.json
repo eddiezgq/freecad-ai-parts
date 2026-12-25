@@ -10,11 +10,48 @@
  "plates": [
   {
    "kind": "standard",
+   "id": "fixture_element.fap-design.ap-m12-m8-200x150x25-66fbea7137",
+   "members": [
+    "nist_ftc_11"
+   ],
+   "straps": [
+    {
+     "body": "css-m8-80x30x20",
+     "settings": 1,
+     "a": [
+      40.0
+     ],
+     "z": [
+      10.994491
+     ],
+     "landing": "pad",
+     "hr": 8.0,
+     "stud": 63.0
+    }
+   ]
+  },
+  {
+   "kind": "standard",
    "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
    "members": [
-    "nist_ftc_11",
     "nist_ftc_11-up",
     "nist_ftc_11-down"
+   ],
+   "straps": [
+    {
+     "body": "css-m12-130x40x35",
+     "settings": 2,
+     "a": [
+      55.0
+     ],
+     "z": [
+      12.699339,
+      13.299349
+     ],
+     "landing": "pad",
+     "hr": 10.0,
+     "stud": 80.0
+    }
    ]
   }
  ],
@@ -22,146 +59,12 @@
   {
    "from": "nist_ftc_11",
    "to": "nist_ftc_11-up",
-   "same_plate": true,
-   "stay": [
-    {
-     "id": "02040-110",
-     "what": "压板1 后端支承钉"
-    },
-    {
-     "id": "02040-110",
-     "what": "压板2 后端支承钉"
-    }
-   ],
-   "move": [],
-   "swap": [
-    {
-     "what": "定心销",
-     "id": "MADE-CENTER-PIN-D35.2",
-     "at_from": [
-      300.0,
-      175.0
-     ],
-     "at_to": [
-      300.0,
-      175.0
-     ],
-     "id_from": "MADE-CENTER-PIN-D32"
-    },
-    {
-     "what": "压板1",
-     "id": "csh-m12-115x40x30-a45-z13.3-0c43494639",
-     "at_from": [
-      225.0,
-      175.0
-     ],
-     "at_to": [
-      225.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z12.99-6cbf71814e"
-    },
-    {
-     "what": "压板2",
-     "id": "csh-m12-115x40x30-a45-z13.3-0c43494639",
-     "at_from": [
-      375.0,
-      175.0
-     ],
-     "at_to": [
-      375.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z12.99-6cbf71814e"
-    },
-    {
-     "what": "定位板",
-     "id": "MADE-DISC-PLATE-66x65x8-D35.2",
-     "at_from": [
-      300.12,
-      175.0
-     ],
-     "at_to": [
-      300.51,
-      175.0
-     ],
-     "id_from": "MADE-DISC-PLATE-62x62x8-D32"
-    }
-   ],
-   "off": [],
-   "on": []
+   "same_plate": false
   },
   {
    "from": "nist_ftc_11",
    "to": "nist_ftc_11-down",
-   "same_plate": true,
-   "stay": [
-    {
-     "id": "02040-110",
-     "what": "压板1 后端支承钉"
-    },
-    {
-     "id": "02040-110",
-     "what": "压板2 后端支承钉"
-    }
-   ],
-   "move": [],
-   "swap": [
-    {
-     "what": "定心销",
-     "id": "MADE-CENTER-PIN-D28.8",
-     "at_from": [
-      300.0,
-      175.0
-     ],
-     "at_to": [
-      300.0,
-      175.0
-     ],
-     "id_from": "MADE-CENTER-PIN-D32"
-    },
-    {
-     "what": "压板1",
-     "id": "csh-m12-120x40x35-a50-z12.7-64e54726cb",
-     "at_from": [
-      225.0,
-      175.0
-     ],
-     "at_to": [
-      225.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z12.99-6cbf71814e"
-    },
-    {
-     "what": "压板2",
-     "id": "csh-m12-120x40x35-a50-z12.7-64e54726cb",
-     "at_from": [
-      375.0,
-      175.0
-     ],
-     "at_to": [
-      375.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z12.99-6cbf71814e"
-    },
-    {
-     "what": "定位板",
-     "id": "MADE-DISC-PLATE-59x59x8-D28.8",
-     "at_from": [
-      300.12,
-      175.0
-     ],
-     "at_to": [
-      300.0,
-      175.0
-     ],
-     "id_from": "MADE-DISC-PLATE-62x62x8-D32"
-    }
-   ],
-   "off": [],
-   "on": []
+   "same_plate": false
   },
   {
    "from": "nist_ftc_11-up",
@@ -175,6 +78,48 @@
     {
      "id": "02040-110",
      "what": "压板2 后端支承钉"
+    }
+   ],
+   "adjust": [
+    {
+     "what": "压板1",
+     "id": "css-m12-130x40x35",
+     "at_from": [
+      225.0,
+      175.0
+     ],
+     "at_to": [
+      225.0,
+      175.0
+     ],
+     "set_from": [
+      55.0,
+      13.299349
+     ],
+     "set_to": [
+      55.0,
+      12.699339
+     ]
+    },
+    {
+     "what": "压板2",
+     "id": "css-m12-130x40x35",
+     "at_from": [
+      375.0,
+      175.0
+     ],
+     "at_to": [
+      375.0,
+      175.0
+     ],
+     "set_from": [
+      55.0,
+      13.299349
+     ],
+     "set_to": [
+      55.0,
+      12.699339
+     ]
     }
    ],
    "move": [],
@@ -191,32 +136,6 @@
       175.0
      ],
      "id_from": "MADE-CENTER-PIN-D35.2"
-    },
-    {
-     "what": "压板1",
-     "id": "csh-m12-120x40x35-a50-z12.7-64e54726cb",
-     "at_from": [
-      225.0,
-      175.0
-     ],
-     "at_to": [
-      225.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z13.3-0c43494639"
-    },
-    {
-     "what": "压板2",
-     "id": "csh-m12-120x40x35-a50-z12.7-64e54726cb",
-     "at_from": [
-      375.0,
-      175.0
-     ],
-     "at_to": [
-      375.0,
-      175.0
-     ],
-     "id_from": "csh-m12-115x40x30-a45-z13.3-0c43494639"
     },
     {
      "what": "定位板",

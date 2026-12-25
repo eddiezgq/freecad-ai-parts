@@ -1265,6 +1265,10 @@ def series_length(d: int, s: StrapSize) -> float:
     return _ceil5(LAND_MM[d] / 2.0 + s.c + 1.25 * s.heel)
 
 
+def series_body(d: int, s: StrapSize) -> str:
+    return f"css-m{d}-{series_length(d, s):g}x{s.width:g}x{s.t:g}"
+
+
 def flat_heights(d: int) -> tuple[float, ...]:
     """heel_block_flat R2：这种螺纹能用的几档；125 只有 M16 用得上"""
     return tuple(h for h in FLAT_HEIGHTS if h >= riser_min_height(d) - 1e-9 and (h < 125.0 or d >= 16))
@@ -1349,8 +1353,9 @@ def series_checks(d: int, s: StrapSize, a: float, need_force_n: float | None = N
     return out
 
 
-def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1) -> StrapMade:
-    """从系列里挑一件压板并调好（族 clamp_strap_series，ADR-0260 S16）。参数、元件约定同 clamp_strap；k_min：从第几种外形试起。
+def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1,
+                       bodies: frozenset | None = None) -> StrapMade:
+    """从系列里挑一件压板并调好（族 clamp_strap_series，ADR-0260 S16）。参数、元件约定同 clamp_strap；k_min：从第几种外形试起。bodies：只许用这几种外形（css-m12-130x40x35 这样的编号，改旧方案时先用旧方案有的）。
     挑不到返回 comp None，由 strap_for 改用按需求定做的"""
     from engine.result import FAIL, PASS
     fid = SERIES_FAMILY
@@ -1367,7 +1372,7 @@ def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping,
     zb, land, slot = round(z + LAND_H_MM, 6), LAND_MM[d], d + 2.0
     plist, why = heel_pads(pads, th), []
     torque, t_text = strap_torque(d, slot)
-    for s in STRAP_SERIES[d][max(1, int(k_min)) - 1:]:
+    for s in [q for q in STRAP_SERIES[d] if bodies is None or series_body(d, q) in bodies][max(1, int(k_min)) - 1:]:
         studs = series_studs(d, zb + s.t)
         if not studs:
             why.append(f"{s.name}：没有合用的螺柱（夹持长度 {zb + s.t:.4g} mm，R4）")
@@ -1465,7 +1470,7 @@ def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping,
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR, "model": model, "status": "design",
             "license": "open", "params": params, "ports": [port], "envelope": strap_envelope(length, float(s.width), float(s.t), zb),
             "note": f"问渠自研设计件（ADR-0260 S16，族 {fid}），未经实物验证：{text}。包络只写板体，调高螺钉、垫块、露出的螺柱另给。能力：{ck}"}
-    setting = {"body": f"css-{body.lower()}", "heel": s.heel, "b": b, "a": float(a), "z": z, "p": p_out, "landing": landing, "hr": hs, "stud": stud,
+    setting = {"body": series_body(d, s), "heel": s.heel, "b": b, "a": float(a), "z": z, "p": p_out, "landing": landing, "hr": hs, "stud": stud,
                "landings": [[q[0], q[1]] for q in lands], "studs": [q[0] for q in studs]}
     return StrapMade(comp, f"系列压板 {s.name}：a {a:g}、b {b:g}，{where}，调高螺钉伸出 {p_out:.4g}，螺柱 M{d}×{stud:g}，T {torque:g} N·m；{ck}",
                      tuple(cks), pad, foot, riser, rbox, fas, tops, dk, setting)
@@ -1496,12 +1501,13 @@ def common_setting(settings) -> dict:
 
 
 def strap_for(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1,
-              series: bool | str = False) -> StrapMade:
-    """压板：series 时先从系列里挑，挑不到再按需求定做（写明系列外）；series = "only" 时挑不到就算没有"""
+              series: bool | str | frozenset = False) -> StrapMade:
+    """压板：series 时先从系列里挑，挑不到再按需求定做（写明系列外）；series = "only" 或一组外形编号（只许用这几种）时挑不到就算没有"""
     if not series:
         return clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
-    sm = clamp_strap_series(height_mm, reach_mm, plate, pads, force_need_n, k_min)
-    if sm.comp is not None or k_min > 1 or series == "only":                                          # 换一种外形再试时不重复定做
+    some = series if isinstance(series, frozenset) else None
+    sm = clamp_strap_series(height_mm, reach_mm, plate, pads, force_need_n, k_min, some)
+    if sm.comp is not None or k_min > 1 or series == "only" or some is not None:                                          # 换一种外形再试时不重复定做
         return sm
     old = clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
     return replace(old, why=f"系列外：{sm.why}；{old.why}")

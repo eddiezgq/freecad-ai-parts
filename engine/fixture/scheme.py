@@ -272,7 +272,7 @@ def _strap(name: str, group: str, plate_json: Mapping, pl: A.Plate, pool: Mappin
            cache: dict):
     """自研压板（clamp_strap_heel）：螺钉在 bolt_cell，鼻端朝 u（±x、±y），压紧点高 z。返回 ([件…], StrapMade) 或 (None, 原因)"""
     force = cache.get("force_need_n")                     # 夹紧力下限（ADR-0260 S5 第十一步；放件时记进 cache，None 不比）
-    series = bool(cache.get("series"))
+    series = cache.get("series") or False
     key = (round(z, 6), round(reach, 6), plate_json["id"], force, series)
     if key not in cache:
         cache[key] = F.strap_for(z, reach, plate_json, pool, force, series=series)
@@ -364,7 +364,7 @@ def _stops(pool: Mapping, stock: Mapping) -> list[tuple[str, A.Elem]]:
 
 
 def place_shaft(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
-                cands: Mapping | None, margin: float, n_straps: int = 2, strap_force_n: float | None = None, series: bool = False) -> Placement:
+                cands: Mapping | None, margin: float, n_straps: int = 2, strap_force_n: float | None = None, series: bool | frozenset = False) -> Placement:
     """shaft-V：轴线平放、沿底板 x 孔排；两块 V 形块（族 v_block_side_flange）托同一段外圆；轴向一端可调挡块（库里件）顶端面；
     每块 V 正上方一件自研压板（clamp_strap_heel）压外圆顶。margin：接触点离面边的余量"""
     out = Placement("shaft-V")
@@ -605,7 +605,7 @@ def _radial(poly2d, c) -> tuple[float, float]:
 
 def place_disc(geom: Mapping, rec: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping,
                cands: Mapping | None, margin: float, pin_plate: Mapping, n_straps: int = 2,
-               strap_force_n: float | None = None, series: bool = False) -> Placement:
+               strap_force_n: float | None = None, series: bool | frozenset = False) -> Placement:
     """disc-H：端面朝下、孔轴线竖直；中心孔插定心销（库里定位销按孔径选，配不上报缺件、按孔配做顶上）；端面三点支承
     （库里支承钉落不到端面上时做成自研定位板上的支承垫，同 realpins）；顶面两点自研压板（clamp_strap_heel）。
     pin_plate：{margin_mm, gap_mm, engage_ratio, engage_max_mm}（auto/settings.json 的 pin_plate，示意值、问渠设计值）"""
@@ -1084,7 +1084,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
         cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2,
-        strap_force_n: float | None = None, series: bool = False) -> tuple[Placement, M.Locating | None]:
+        strap_force_n: float | None = None, series: bool | frozenset = False) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
     见 hold_f3），不给就“夹得住”照旧判不了"""
 

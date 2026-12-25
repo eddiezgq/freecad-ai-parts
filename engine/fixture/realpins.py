@@ -560,7 +560,7 @@ STRAP_REACH_TRY_MM = 60   # 自研压板伸出量最多加长多少再试（设�
 
 def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Result, st: CheckResult,
                   extra_reach_mm: float = 0.0, k_min: int = 1, force_need_n: float | None = None,
-                  series: bool | str = False) -> dict[str, dict]:
+                  series: bool | str | frozenset = False) -> dict[str, dict]:
     """库存压板够不着时，按自研压板族（clamp_strap_heel，ADR-0260 S4）给每个压紧区生成一件（ADR-0260 S5）。
     两个区要的高度、伸出一样时生成同一件（id 相同），只记一次；件数由调用方按所有区点数备。返回 {id: 元件}，生成的记进 res.designed"""
     from engine.fixture import family as F
@@ -584,10 +584,11 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
     return made
 
 def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, comps, candidates, res: R.Result,
-                 st: CheckResult, force_need_n: float | None = None, series: bool = False) -> A.Problem | None:
-    """自研压板。series：先只用系列压板拼（clamp_strap_series，ADR-0260 S16），拼得出就用；拼不出再把按需求定做的放进来一起挑"""
+                 st: CheckResult, force_need_n: float | None = None, series: bool | frozenset = False) -> A.Problem | None:
+    """自研压板。series：先只用系列压板拼（clamp_strap_series，ADR-0260 S16），拼得出就用；拼不出再把按需求定做的放进来一起挑。
+    series 是一组外形编号时只许用这几种，拼不出就算了（改旧方案的头一遍）"""
     from dataclasses import replace
-    if series:
+    if series is True:
         r1, s1 = replace(res, designed=[]), CheckResult(st.check)
         p = _strap_design(plates, prob, loc, needs, zones, stock, comps, candidates, r1, s1, force_need_n, "only")
         if p is not None and A.search(plates, p).status == "ok":
@@ -598,7 +599,7 @@ def strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, 
 
 
 def _strap_design(plates, prob: A.Problem, loc: A.Assembly, needs, zones, stock, comps, candidates, res: R.Result,
-                  st: CheckResult, force_need_n: float | None = None, series: bool | str = False) -> A.Problem | None:
+                  st: CheckResult, force_need_n: float | None = None, series: bool | str | frozenset = False) -> A.Problem | None:
     """按自研压板族生成压板、加进库存（ADR-0260 S5）；一面两销和 3-2-1（realpart）共用。返回加了压板的拼装问题，生成不了 None。
     缺口反推的伸出量是斜向直线距离、没扣定位板盖住的孔，偏短；压紧区小时压紧点要落在“孔位 + 伸出量”上，一种伸出量常常
     只落得进一个点。先按反推的伸出量生成拼一次；拼不上再把伸出量每 5 mm 一档加长（本族 R1 按 5 mm 圆整）到 STRAP_REACH_TRY_MM、

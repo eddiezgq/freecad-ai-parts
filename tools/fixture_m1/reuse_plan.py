@@ -120,7 +120,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     only = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
     res = {"from": rec["id"], "tries": [], "ok": False, "stage": None, "out": None}
     best = basis = None
-    prefix = ""
+    prefix = ""                                              # 见下面三遍：改哪一遍，写进档名
 
     def go(name: str, plates, kw) -> dict:
         nonlocal best
@@ -173,19 +173,23 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
             v = go(f"换按零件开孔的底板，{n} 块压板", own, {**kw, "clamp_count": n})
             adding("换按零件开孔的底板，", v, n, own, kw)
         return None
-    if rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face"):
-        v = go("照模板放件", real_plates, None)
-        if not v["ok"] and (own := DR.first_plates(g, real_plates)):
+    tpl = rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face")
+
+    def walk() -> None:
+        if not tpl:
+            if why := change():
+                res["why"] = why
+        elif not go("照模板放件", real_plates, None)["ok"] and (own := DR.first_plates(g, real_plates)):
             go("照模板放在按零件开孔的底板上", own, None)
-    elif why := change():
-        res["why"] = why
-    if AU.SERIES and not res["ok"] and any(t["assembled"] for t in res["tries"]):      # 系列压板拼上了但没过关：按需求定做的再走一遍（ADR-0260 S16）
-        prefix = "定做压板，"
-        with AU.custom_straps():
-            if rec["scheme"]["mode"] in ("v-block", "hole+face"):
-                go("照模板放件", real_plates, None)
-            else:
-                change()
+    # 压板先只用旧方案里有的规格（换型不用换压板），不行放开到整个系列，再不行按需求定做（ADR-0260 S16）
+    had = frozenset(F.strap_body(k).rsplit(".", 1)[-1] for k in rec["scheme"].get("bom") or {} if ".css-" in k)
+    for kind, prefix in ((had, ""), (True, "放开压板规格，" if had else ""), (False, "定做压板，")) if AU.SERIES is True else ((AU.SERIES, ""),):
+        if kind == frozenset():
+            continue
+        with AU.straps(kind):
+            walk()
+        if res["ok"] or "why" in res:
+            break
     if res["out"] is None and best is not None:
         res["out"] = best[1]
     if res["out"] is not None:
@@ -243,16 +247,44 @@ def plan(gpath: str, cfg: dict, real_plates, real_comps, recs: list[dict], skip=
     return out | ({"auto": win["out"]} if win else {})
 
 
+def report(results: Path) -> dict:
+    """用 --out 的结果更新 variants/reuse.json：每个变型件找到谁、走到哪一档、沿用几件。从头搜的对照是 S15 时跑的，压板规则已经不同，另存 scratch_s15、不再拿来比快慢"""
+    p = ROOT / "examples/fixtures/variants/reuse.json"
+    d, recs = json.loads(p.read_text(encoding="utf-8")), {r["id"]: r for r in records()}
+    for v in d["variants"]:
+        if not v["made"]:
+            continue
+        r = json.loads((results / f"{v['id']}.json").read_text(encoding="utf-8"))
+        t = next((x for x in r["tried"] if x["ok"]), next((x for x in r["tried"] if x["from"] == v["from"]), r["tried"][0]))
+        v.update(found=r["hits"][0]["id"], similarity=r["hits"][0]["similarity"], runner_up=r["hits"][1]["similarity"] if len(r["hits"]) > 1 else None)
+        v["reuse"] = {"ok": r["ok"], "from": t["from"], "stage": r["stage"], "seconds": round(r["seconds"], 1),
+                      "tries": [{k: x[k] for k in ("stage", "seconds", "assembled", "label", "s", "aux", "clamps", "stuck") if x.get(k) is not None and x.get(k) != []} for x in t["tries"]]}
+        if r["ok"]:
+            v["reuse"]["parts"] = same_parts(recs[t["from"]], r["auto"]["runs"]["real"])
+        if "scratch" in v:
+            v["scratch_s15"] = v.pop("scratch")
+    d["note"] = ("变型件不是真实产品；倍数按示意切削载荷、最差受力点算。用时是本机一次跑的，只看量级（两路同时跑时偏慢）。改旧方案是 ADR-0260 S16 换系列压板后重跑的；"
+                 "从头搜的对照（scratch_s15）和留一（leave_one_out）是 S15b 时跑的，压板规则不同，没重跑。")
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return d
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", action="store_true")
     ap.add_argument("--scratch", action="store_true")
+    ap.add_argument("--report", type=Path, help="用这个目录里的 --out 结果更新 variants/reuse.json")
     ap.add_argument("--out", default="/tmp/reuse")
     ap.add_argument("paths", nargs="*")
     a = ap.parse_args()
     if a.store:
         for r in store(a.paths or [Path(p).stem.replace("_geometry", "") for p in AU.corpus()]):
             print(r["id"], r["scheme"]["mode"], r["result"])
+        return 0
+    if a.report:
+        for v in report(a.report)["variants"]:
+            if v["made"]:
+                print(v["id"], v["found"], v["reuse"]["ok"], v["reuse"]["stage"], v["reuse"]["tries"][-1].get("s"), v["reuse"].get("parts"))
         return 0
     cfg = AU.settings()
     rp, rc = J.real_library()

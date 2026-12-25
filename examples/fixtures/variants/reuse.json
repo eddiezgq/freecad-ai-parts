@@ -1,6 +1,6 @@
 {
  "format": "fixture-reuse-report/1",
- "note": "ADR-0260 S15b 验收：变型件不是真实产品；倍数按示意切削载荷、最差受力点算。用时是本机一次跑的，只看量级（两路同时跑时偏慢）。",
+ "note": "变型件不是真实产品；倍数按示意切削载荷、最差受力点算。用时是本机一次跑的，只看量级（两路同时跑时偏慢）。改旧方案是 ADR-0260 S16 换系列压板后重跑的；从头搜的对照（scratch_s15）和留一（leave_one_out）是 S15b 时跑的，压板规则不同，没重跑。",
  "variants": [
   {
    "id": "wqls_l-up",
@@ -12,21 +12,39 @@
    "runner_up": 0.2915,
    "reuse": {
     "ok": false,
+    "from": "wqls_l",
     "stage": null,
-    "seconds": 129.1,
+    "seconds": 383.8,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 8.91,
-      "assembled": true,
-      "label": "示意不通过",
-      "s": 0.595,
+      "seconds": 2.76,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
       "aux": 0,
-      "clamps": 3
+      "clamps": 0
      },
      {
       "stage": "照旧搭法",
-      "seconds": 19.7,
+      "seconds": 5.38,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 2.92,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 2.48,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
@@ -34,7 +52,152 @@
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 23.61,
+      "seconds": 2.57,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 5.04,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 4.03,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换按零件开孔的底板，2 块压板",
+      "seconds": 20.1,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.22,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 3 块压板",
+      "seconds": 23.23,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 4 块压板",
+      "seconds": 31.85,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.854,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 5 块压板",
+      "seconds": 24.92,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 5
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 6 块压板",
+      "seconds": 26.21,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 6
+     },
+     {
+      "stage": "定做压板，照旧位置",
+      "seconds": 1.68,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧搭法",
+      "seconds": 2.36,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧搭法，减到 2 块压板",
+      "seconds": 2.62,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，加到 3 块压板",
+      "seconds": 3.57,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "定做压板，加到 4 块压板",
+      "seconds": 2.75,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "定做压板，加到 5 块压板",
+      "seconds": 2.68,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 6 块压板",
+      "seconds": 3.31,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.51e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，2 块压板",
+      "seconds": 18.89,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.223,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 3 块压板",
+      "seconds": 18.99,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 4 块压板",
+      "seconds": 25.95,
       "assembled": true,
       "label": "示意不通过",
       "s": 0.803,
@@ -42,16 +205,16 @@
       "clamps": 4
      },
      {
-      "stage": "加到 5 块压板",
-      "seconds": 20.2,
+      "stage": "定做压板，换按零件开孔的底板，加到 5 块压板",
+      "seconds": 19.33,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
       "clamps": 5
      },
      {
-      "stage": "加到 6 块压板",
-      "seconds": 21.73,
+      "stage": "定做压板，换按零件开孔的底板，加到 6 块压板",
+      "seconds": 17.59,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
@@ -59,7 +222,7 @@
      }
     ]
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 232.2,
     "label": "示意不通过",
     "s": 0.803,
@@ -78,55 +241,117 @@
    "runner_up": 0.2915,
    "reuse": {
     "ok": true,
-    "stage": "加到 5 块压板",
-    "seconds": 66.8,
+    "from": "wqls_l",
+    "stage": "换按零件开孔的底板，加到 5 块压板",
+    "seconds": 99.7,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 5.5,
-      "assembled": true,
-      "label": "示意不通过",
+      "seconds": 2.87,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.06e-08,
       "aux": 0,
-      "clamps": 3
+      "clamps": 0
      },
      {
       "stage": "照旧搭法",
-      "seconds": 17.86,
+      "seconds": 3.4,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.06e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "照旧搭法，减到 2 块压板",
+      "seconds": 2.74,
       "assembled": true,
       "label": "示意不通过",
-      "s": 1.27,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 2.99,
+      "assembled": true,
+      "label": "示意不通过",
       "aux": 0,
       "clamps": 3
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 19.18,
+      "seconds": 3.6,
       "assembled": true,
       "label": "示意不通过",
-      "s": 1.69,
       "aux": 0,
       "clamps": 4
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 24.18,
+      "seconds": 3.98,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.06e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 3.75,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.06e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换按零件开孔的底板，2 块压板",
+      "seconds": 21.78,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 0.326,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 3 块压板",
+      "seconds": 18.12,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 1.54,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 4 块压板",
+      "seconds": 16.41,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 2.05,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 5 块压板",
+      "seconds": 20.02,
       "assembled": true,
       "label": "示意通过",
-      "s": 4.12,
+      "s": 4.64,
       "aux": 0,
       "clamps": 5
      }
     ],
     "parts": {
      "plate_same": false,
-     "plate_redrill": true,
-     "same": 2,
-     "resized": 4,
+     "plate_redrill": false,
+     "same": 5,
+     "resized": 1,
      "new": 2,
      "dropped": 1
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 155.9,
     "label": "示意通过",
     "s": 5.68,
@@ -145,54 +370,72 @@
    "runner_up": 0.2915,
    "reuse": {
     "ok": true,
-    "stage": "加到 5 块压板",
-    "seconds": 60.6,
+    "from": "wqls_l",
+    "stage": "换按零件开孔的底板，加到 5 块压板",
+    "seconds": 60.4,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 30.39,
+      "seconds": 8.29,
       "assembled": true,
       "label": "示意不通过",
-      "s": 3.04,
+      "s": 2.13,
       "aux": 0,
-      "clamps": 3
+      "clamps": 6
      },
      {
       "stage": "照旧搭法",
-      "seconds": 4.74,
+      "seconds": 9.52,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 2.25,
+      "aux": 0,
+      "clamps": 6
+     },
+     {
+      "stage": "换按零件开孔的底板，2 块压板",
+      "seconds": 5.26,
+      "assembled": true,
+      "label": "示意不通过",
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 3 块压板",
+      "seconds": 5.6,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
       "clamps": 3
      },
      {
-      "stage": "加到 4 块压板",
-      "seconds": 5.77,
+      "stage": "换按零件开孔的底板，加到 4 块压板",
+      "seconds": 6.56,
       "assembled": true,
       "label": "示意不通过",
       "aux": 0,
       "clamps": 4
      },
      {
-      "stage": "加到 5 块压板",
-      "seconds": 19.62,
+      "stage": "换按零件开孔的底板，加到 5 块压板",
+      "seconds": 25.1,
       "assembled": true,
       "label": "示意通过",
-      "s": 5.1,
+      "s": 5.43,
       "aux": 0,
       "clamps": 5
      }
     ],
     "parts": {
      "plate_same": false,
-     "plate_redrill": true,
-     "same": 0,
-     "resized": 4,
-     "new": 2,
-     "dropped": 3
+     "plate_redrill": false,
+     "same": 5,
+     "resized": 1,
+     "new": 0,
+     "dropped": 1
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 142.2,
     "label": "示意通过",
     "s": 5.1,
@@ -211,33 +454,34 @@
    "runner_up": 0.3412,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_09",
     "stage": "加到 5 块压板",
-    "seconds": 53.2,
+    "seconds": 63.8,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 13.38,
+      "seconds": 17.02,
       "assembled": true,
       "label": "示意不通过",
-      "s": 3.92,
+      "s": 2.6,
       "aux": 0,
       "clamps": 4
      },
      {
       "stage": "照旧搭法",
-      "seconds": 18.09,
+      "seconds": 30.64,
       "assembled": true,
       "label": "示意不通过",
-      "s": 3.92,
+      "s": 2.6,
       "aux": 0,
       "clamps": 4
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 21.7,
+      "seconds": 16.05,
       "assembled": true,
       "label": "示意通过",
-      "s": 8.36,
+      "s": 4.23,
       "aux": 0,
       "clamps": 5
      }
@@ -251,7 +495,7 @@
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 87.5,
     "label": "示意通过",
     "s": 10.5,
@@ -270,15 +514,16 @@
    "runner_up": 0.3412,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_09",
     "stage": "照旧位置",
-    "seconds": 16.7,
+    "seconds": 10.5,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 16.64,
+      "seconds": 10.43,
       "assembled": true,
       "label": "示意通过",
-      "s": 5.14,
+      "s": 6.44,
       "aux": 0,
       "clamps": 4
      }
@@ -292,7 +537,7 @@
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 65.4,
     "label": "示意通过",
     "s": 5.01,
@@ -311,15 +556,16 @@
    "runner_up": 0.3412,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_09",
     "stage": "照旧位置",
-    "seconds": 10.8,
+    "seconds": 10.5,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 10.73,
+      "seconds": 10.46,
       "assembled": true,
       "label": "示意通过",
-      "s": 6.18,
+      "s": 7.31,
       "aux": 0,
       "clamps": 4
      }
@@ -327,13 +573,13 @@
     "parts": {
      "plate_same": true,
      "plate_redrill": false,
-     "same": 0,
-     "resized": 5,
+     "same": 4,
+     "resized": 1,
      "new": 1,
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 374.2,
     "label": "示意通过",
     "s": 14.8,
@@ -352,12 +598,13 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
-    "stage": "照旧搭法，减到 2 块压板",
-    "seconds": 14.8,
+    "from": "nist_ctc_03",
+    "stage": "定做压板，照旧搭法",
+    "seconds": 53.0,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 1.63,
+      "seconds": 1.97,
       "assembled": false,
       "label": "不通过",
       "s": -2.57e-09,
@@ -366,7 +613,16 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 3.22,
+      "seconds": 11.42,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 3.44,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 6.31,
       "assembled": false,
       "label": "不通过",
       "s": -2.57e-09,
@@ -374,8 +630,44 @@
       "clamps": 0
      },
      {
-      "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 9.96,
+      "stage": "加到 4 块压板",
+      "seconds": 6.36,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 5 块压板",
+      "seconds": 6.33,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "加到 6 块压板",
+      "seconds": 6.3,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧位置",
+      "seconds": 1.84,
+      "assembled": false,
+      "label": "不通过",
+      "s": -2.57e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧搭法",
+      "seconds": 12.46,
       "assembled": true,
       "label": "示意通过",
       "s": 4.48,
@@ -387,12 +679,12 @@
      "plate_same": true,
      "plate_redrill": false,
      "same": 0,
-     "resized": 3,
-     "new": 0,
+     "resized": 1,
+     "new": 2,
      "dropped": 2
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 47.4,
     "label": "示意通过",
     "s": 4.48,
@@ -411,12 +703,13 @@
    "runner_up": null,
    "reuse": {
     "ok": false,
+    "from": "nist_ctc_03",
     "stage": null,
-    "seconds": 22.3,
+    "seconds": 283.7,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 1.47,
+      "seconds": 1.69,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -425,25 +718,16 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 2.89,
-      "assembled": false,
-      "label": "不通过",
-      "s": -1.31e-09,
-      "aux": 0,
-      "clamps": 0
-     },
-     {
-      "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 5.94,
+      "seconds": 5.53,
       "assembled": true,
       "label": "不通过",
-      "s": 4.28,
+      "s": 4.25,
       "aux": 0,
       "clamps": 2
      },
      {
       "stage": "加到 3 块压板",
-      "seconds": 2.81,
+      "seconds": 4.05,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -452,7 +736,7 @@
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 3.06,
+      "seconds": 3.56,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -461,7 +745,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 3.01,
+      "seconds": 3.83,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -470,7 +754,151 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 3.05,
+      "seconds": 4.13,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换按零件开孔的底板，2 块压板",
+      "seconds": 22.61,
+      "assembled": true,
+      "label": "不通过",
+      "s": 4.57,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 3 块压板",
+      "seconds": 22.2,
+      "assembled": true,
+      "label": "不通过",
+      "s": 8.57,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 4 块压板",
+      "seconds": 24.75,
+      "assembled": true,
+      "label": "不通过",
+      "s": 7.24,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 5 块压板",
+      "seconds": 38.07,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "换按零件开孔的底板，加到 6 块压板",
+      "seconds": 39.54,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧位置",
+      "seconds": 1.4,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧搭法",
+      "seconds": 4.07,
+      "assembled": true,
+      "label": "不通过",
+      "s": 4.28,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，加到 3 块压板",
+      "seconds": 1.92,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 4 块压板",
+      "seconds": 2.12,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 5 块压板",
+      "seconds": 2.49,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 6 块压板",
+      "seconds": 2.05,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，2 块压板",
+      "seconds": 29.5,
+      "assembled": true,
+      "label": "不通过",
+      "s": 4.69,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 3 块压板",
+      "seconds": 18.79,
+      "assembled": true,
+      "label": "不通过",
+      "s": 6.68,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 4 块压板",
+      "seconds": 22.24,
+      "assembled": true,
+      "label": "不通过",
+      "s": 5.26,
+      "aux": 0,
+      "clamps": 4
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 5 块压板",
+      "seconds": 15.44,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-09,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，换按零件开孔的底板，加到 6 块压板",
+      "seconds": 13.7,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-09,
@@ -479,7 +907,7 @@
      }
     ]
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 136.3,
     "label": "不通过",
     "s": 7.53,
@@ -498,12 +926,13 @@
    "runner_up": null,
    "reuse": {
     "ok": false,
+    "from": "nist_ctc_03",
     "stage": null,
-    "seconds": 114.0,
+    "seconds": 316.5,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 2.04,
+      "seconds": 2.1,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -512,16 +941,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 3.58,
-      "assembled": false,
-      "label": "不通过",
-      "s": -2.83e-09,
-      "aux": 0,
-      "clamps": 0
-     },
-     {
-      "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 3.57,
+      "seconds": 5.41,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -530,16 +950,7 @@
      },
      {
       "stage": "换底板",
-      "seconds": 13.37,
-      "assembled": false,
-      "label": "不通过",
-      "s": -2.83e-09,
-      "aux": 0,
-      "clamps": 0
-     },
-     {
-      "stage": "换底板，减到 2 块压板",
-      "seconds": 12.24,
+      "seconds": 22.73,
       "assembled": false,
       "label": "不通过",
       "s": -2.83e-09,
@@ -548,16 +959,34 @@
      },
      {
       "stage": "换底板",
-      "seconds": 28.94,
+      "seconds": 37.76,
       "assembled": true,
       "label": "不通过",
-      "s": 5.47,
+      "s": 4.16,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 44.56,
+      "assembled": true,
+      "label": "不通过",
+      "s": 15.2,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "加到 4 块压板",
+      "seconds": 46.43,
+      "assembled": true,
+      "label": "不通过",
+      "s": 8.3,
       "aux": 0,
       "clamps": 4
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 25.77,
+      "seconds": 78.37,
       "assembled": false,
       "label": "不通过",
       "s": -6.28e-09,
@@ -566,7 +995,7 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 24.47,
+      "seconds": 79.06,
       "assembled": false,
       "label": "不通过",
       "s": -6.28e-09,
@@ -575,7 +1004,7 @@
      }
     ]
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 225.7,
     "label": "不通过",
     "s": 11.8,
@@ -594,15 +1023,16 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_06",
     "stage": "照旧位置",
-    "seconds": 33.9,
+    "seconds": 44.6,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 33.9,
+      "seconds": 44.54,
       "assembled": true,
       "label": "示意通过",
-      "s": 6.21,
+      "s": 5.25,
       "aux": 0,
       "clamps": 5
      }
@@ -610,13 +1040,13 @@
     "parts": {
      "plate_same": false,
      "plate_redrill": true,
-     "same": 6,
-     "resized": 5,
-     "new": 1,
+     "same": 9,
+     "resized": 2,
+     "new": 0,
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 456.7,
     "label": "示意通过",
     "s": 4.64,
@@ -635,15 +1065,16 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_06",
     "stage": "照旧位置",
-    "seconds": 33.4,
+    "seconds": 61.8,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 33.36,
+      "seconds": 61.77,
       "assembled": true,
       "label": "示意通过",
-      "s": 5.33,
+      "s": 4.37,
       "aux": 0,
       "clamps": 5
      }
@@ -651,8 +1082,8 @@
     "parts": {
      "plate_same": false,
      "plate_redrill": true,
-     "same": 6,
-     "resized": 5,
+     "same": 8,
+     "resized": 3,
      "new": 0,
      "dropped": 0
     }
@@ -668,43 +1099,63 @@
    "runner_up": 0.3855,
    "reuse": {
     "ok": true,
-    "stage": "照旧搭法，减到 2 块压板",
-    "seconds": 253.4,
+    "from": "nist_ftc_06",
+    "stage": "加到 3 块压板",
+    "seconds": 644.7,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 71.42,
+      "seconds": 165.81,
       "assembled": false,
       "aux": 0,
-      "clamps": 0
+      "clamps": 0,
+      "stuck": [
+       "压紧 F69：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+       "压紧 F77：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+       "压紧 F96：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+      ]
      },
      {
       "stage": "照旧搭法",
-      "seconds": 120.49,
+      "seconds": 261.14,
       "assembled": false,
       "aux": 0,
-      "clamps": 0
+      "clamps": 0,
+      "stuck": [
+       "压紧 F69：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+       "压紧 F77：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用",
+       "压紧 F96：压紧面高 107.8 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-114：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-214：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04070-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-12 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-14 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-212 缺压紧高度范围，没用；压板 fixture_element.norelem-normelemente-gmbh-co-kg.04080-214 缺压紧高度范围，没用"
+      ]
      },
      {
       "stage": "照旧搭法，减到 2 块压板",
-      "seconds": 61.41,
+      "seconds": 81.86,
+      "assembled": true,
+      "label": "示意不通过",
+      "s": 2.73,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "加到 3 块压板",
+      "seconds": 135.81,
       "assembled": true,
       "label": "示意通过",
       "s": 4.21,
       "aux": 0,
-      "clamps": 2
+      "clamps": 3
      }
     ],
     "parts": {
      "plate_same": false,
      "plate_redrill": true,
-     "same": 7,
+     "same": 8,
      "resized": 1,
-     "new": 2,
-     "dropped": 3
+     "new": 1,
+     "dropped": 2
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 431.0,
     "label": "示意通过",
     "s": 4.42,
@@ -723,29 +1174,30 @@
    "runner_up": 0.1445,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_11",
     "stage": "照模板放件",
-    "seconds": 2.1,
+    "seconds": 1.9,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 2.14,
+      "seconds": 1.94,
       "assembled": true,
       "label": "示意通过",
-      "s": 22.1,
+      "s": 17.0,
       "aux": 0,
       "clamps": 2
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
      "plate_redrill": false,
-     "same": 2,
-     "resized": 4,
+     "same": 0,
+     "resized": 6,
      "new": 0,
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 11.2,
     "label": "示意通过",
     "s": 7.81,
@@ -764,29 +1216,30 @@
    "runner_up": 0.1445,
    "reuse": {
     "ok": true,
+    "from": "nist_ftc_11",
     "stage": "照模板放件",
-    "seconds": 2.2,
+    "seconds": 1.9,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 2.22,
+      "seconds": 1.94,
       "assembled": true,
       "label": "示意通过",
-      "s": 19.9,
+      "s": 17.7,
       "aux": 0,
       "clamps": 2
      }
     ],
     "parts": {
-     "plate_same": true,
+     "plate_same": false,
      "plate_redrill": false,
-     "same": 2,
-     "resized": 4,
+     "same": 0,
+     "resized": 6,
      "new": 0,
      "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 12.4,
     "label": "示意通过",
     "s": 19.9,
@@ -812,38 +1265,30 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
-    "stage": "照模板放在按零件开孔的底板上",
-    "seconds": 114.9,
+    "from": "wq_lowershaft",
+    "stage": "照模板放件",
+    "seconds": 1.7,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 111.41,
-      "assembled": true,
-      "label": "示意不通过",
-      "s": 3.89,
-      "aux": 0,
-      "clamps": 4
-     },
-     {
-      "stage": "照模板放在按零件开孔的底板上",
-      "seconds": 3.43,
+      "seconds": 1.61,
       "assembled": true,
       "label": "示意通过",
-      "s": 5.71,
+      "s": 4.48,
       "aux": 0,
       "clamps": 4
      }
     ],
     "parts": {
-     "plate_same": false,
+     "plate_same": true,
      "plate_redrill": false,
-     "same": 1,
-     "resized": 10,
-     "new": 4,
-     "dropped": 4
+     "same": 9,
+     "resized": 2,
+     "new": 0,
+     "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 124.5,
     "label": "示意通过",
     "s": 5.71,
@@ -862,15 +1307,16 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
+    "from": "wq_lowershaft",
     "stage": "照模板放件",
     "seconds": 2.0,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 1.94,
+      "seconds": 1.88,
       "assembled": true,
       "label": "示意通过",
-      "s": 4.31,
+      "s": 4.64,
       "aux": 0,
       "clamps": 4
      }
@@ -878,13 +1324,13 @@
     "parts": {
      "plate_same": true,
      "plate_redrill": false,
-     "same": 5,
-     "resized": 6,
+     "same": 9,
+     "resized": 2,
      "new": 0,
-     "dropped": 4
+     "dropped": 0
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 2.0,
     "label": "示意通过",
     "s": 4.31,
@@ -903,38 +1349,30 @@
    "runner_up": null,
    "reuse": {
     "ok": true,
-    "stage": "照模板放在按零件开孔的底板上",
-    "seconds": 90.0,
+    "from": "wq_lowershaft",
+    "stage": "照模板放件",
+    "seconds": 3.7,
     "tries": [
      {
       "stage": "照模板放件",
-      "seconds": 79.01,
-      "assembled": true,
-      "label": "示意不通过",
-      "s": 2.11,
-      "aux": 0,
-      "clamps": 2
-     },
-     {
-      "stage": "照模板放在按零件开孔的底板上",
-      "seconds": 10.93,
+      "seconds": 3.62,
       "assembled": true,
       "label": "示意通过",
-      "s": 4.11,
+      "s": 3.96,
       "aux": 0,
       "clamps": 2
      }
     ],
     "parts": {
-     "plate_same": false,
+     "plate_same": true,
      "plate_redrill": false,
      "same": 3,
-     "resized": 4,
-     "new": 2,
-     "dropped": 8
+     "resized": 2,
+     "new": 0,
+     "dropped": 6
     }
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 92.5,
     "label": "示意通过",
     "s": 4.11,
@@ -953,39 +1391,38 @@
    "runner_up": null,
    "reuse": {
     "ok": false,
+    "from": "wq_takeuplever",
     "stage": null,
-    "seconds": 75.6,
+    "seconds": 110.4,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 8.88,
+      "seconds": 6.16,
       "assembled": true,
       "label": "不通过",
-      "s": 1.72,
       "aux": 0,
       "clamps": 2
      },
      {
       "stage": "照旧搭法",
-      "seconds": 9.44,
+      "seconds": 5.94,
       "assembled": true,
       "label": "不通过",
-      "s": 1.72,
       "aux": 0,
       "clamps": 2
      },
      {
       "stage": "加到 3 块压板",
-      "seconds": 19.28,
-      "assembled": true,
+      "seconds": 7.42,
+      "assembled": false,
       "label": "不通过",
-      "s": 9.27,
+      "s": -1.31e-08,
       "aux": 0,
-      "clamps": 3
+      "clamps": 0
      },
      {
       "stage": "加到 4 块压板",
-      "seconds": 13.48,
+      "seconds": 7.92,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -994,7 +1431,7 @@
      },
      {
       "stage": "加到 5 块压板",
-      "seconds": 12.22,
+      "seconds": 7.46,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -1003,7 +1440,61 @@
      },
      {
       "stage": "加到 6 块压板",
-      "seconds": 12.34,
+      "seconds": 7.02,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，照旧位置",
+      "seconds": 6.9,
+      "assembled": true,
+      "label": "不通过",
+      "s": 1.72,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，照旧搭法",
+      "seconds": 8.98,
+      "assembled": true,
+      "label": "不通过",
+      "s": 1.72,
+      "aux": 0,
+      "clamps": 2
+     },
+     {
+      "stage": "定做压板，加到 3 块压板",
+      "seconds": 17.95,
+      "assembled": true,
+      "label": "不通过",
+      "s": 9.27,
+      "aux": 0,
+      "clamps": 3
+     },
+     {
+      "stage": "定做压板，加到 4 块压板",
+      "seconds": 11.52,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 5 块压板",
+      "seconds": 11.57,
+      "assembled": false,
+      "label": "不通过",
+      "s": -1.31e-08,
+      "aux": 0,
+      "clamps": 0
+     },
+     {
+      "stage": "定做压板，加到 6 块压板",
+      "seconds": 11.54,
       "assembled": false,
       "label": "不通过",
       "s": -1.31e-08,
@@ -1012,7 +1503,7 @@
      }
     ]
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 503.6,
     "label": "示意不通过",
     "s": null,
@@ -1031,12 +1522,13 @@
    "runner_up": null,
    "reuse": {
     "ok": false,
+    "from": "wq_takeuplever",
     "stage": null,
-    "seconds": 25.4,
+    "seconds": 18.0,
     "tries": [
      {
       "stage": "照旧位置",
-      "seconds": 9.05,
+      "seconds": 6.28,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -1045,7 +1537,7 @@
      },
      {
       "stage": "照旧搭法",
-      "seconds": 9.43,
+      "seconds": 6.49,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -1054,7 +1546,7 @@
      },
      {
       "stage": "换底板",
-      "seconds": 6.9,
+      "seconds": 5.26,
       "assembled": false,
       "label": "不通过",
       "s": -4.65e-07,
@@ -1063,7 +1555,7 @@
      }
     ]
    },
-   "scratch": {
+   "scratch_s15": {
     "seconds": 360.3,
     "label": "不通过",
     "s": -4.65e-07,

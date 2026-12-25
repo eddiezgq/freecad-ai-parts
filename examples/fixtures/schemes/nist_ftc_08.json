@@ -232,11 +232,11 @@
    }
   ],
   "plate": {
-   "id": "fixture_element.fap-design.dbp-m12-800x600x50",
+   "id": "fixture_element.fap-design.dbp-m12-700x400x50",
    "drilled": true,
    "size_mm": [
-    800.0,
-    600.0,
+    700.0,
+    400.0,
     50.0
    ],
    "thread": "M12"
@@ -318,8 +318,8 @@
      3.4035
     ],
     "normal": [
-     0.0,
      -1.0,
+     0.0,
      0.0
     ],
     "element": "L2",
@@ -336,8 +336,8 @@
      3.4035
     ],
     "normal": [
-     1.0,
      0.0,
+     -1.0,
      0.0
     ],
     "element": "L2",
@@ -363,17 +363,17 @@
     "kind": "locating_pin_diamond"
    },
    {
-    "name": "压紧 F1@(7, 8.4)",
+    "name": "压紧 F1@(7, 2.8)",
     "role": "clamp",
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.978081,
-     0.832729
+     0.873164,
+     0.053124
     ],
     "point_mm": [
-     136.7027,
-     66.1527,
+     106.7027,
+     -88.8473,
      48.26
     ],
     "normal": [
@@ -381,22 +381,22 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-135x40x35-a65-z58.26-7cf3b2304d",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5",
     "made": true,
     "kind": "clamp_strap"
    },
    {
-    "name": "压紧 F1@(7, 10.08)",
+    "name": "压紧 F1@(7, 4.48)",
     "role": "clamp",
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.978081,
-     0.621481
+     0.72628,
+     0.053124
     ],
     "point_mm": [
-     136.7027,
-     24.1527,
+     64.7027,
+     -88.8473,
      48.26
     ],
     "normal": [
@@ -404,67 +404,21 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-135x40x35-a65-z58.26-7cf3b2304d",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5",
     "made": true,
     "kind": "clamp_strap"
    },
    {
-    "name": "压紧 F1@(7, 11.76)",
+    "name": "压紧 F1@(19, 2.8)",
     "role": "clamp",
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.978081,
-     0.410233
-    ],
-    "point_mm": [
-     136.7027,
-     -17.8473,
-     48.26
-    ],
-    "normal": [
-     0.0,
-     0.0,
-     -1.0
-    ],
-    "element": "fixture_element.fap-design.csh-m12-135x40x35-a65-z58.26-7cf3b2304d",
-    "made": true,
-    "kind": "clamp_strap"
-   },
-   {
-    "name": "压紧 F1@(7, 13.44)",
-    "role": "clamp",
-    "contact": "clamp_point",
-    "face": 1,
-    "at": [
-     0.978081,
-     0.198985
-    ],
-    "point_mm": [
-     136.7027,
-     -59.8473,
-     48.26
-    ],
-    "normal": [
-     0.0,
-     0.0,
-     -1.0
-    ],
-    "element": "fixture_element.fap-design.csh-m12-135x40x35-a65-z58.26-7cf3b2304d",
-    "made": true,
-    "kind": "clamp_strap"
-   },
-   {
-    "name": "压紧 F1@(11.2, 5)",
-    "role": "clamp",
-    "contact": "clamp_point",
-    "face": 1,
-    "at": [
-     0.838192,
+     0.873164,
      0.958472
     ],
     "point_mm": [
-     96.7027,
+     106.7027,
      91.1527,
      48.26
     ],
@@ -473,21 +427,21 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-130x40x35-a60-z58.26-fecca6aaf9",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5",
     "made": true,
     "kind": "clamp_strap"
    },
    {
-    "name": "压紧 F1@(12.88, 5)",
+    "name": "压紧 F1@(19, 4.48)",
     "role": "clamp",
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.691308,
+     0.72628,
      0.958472
     ],
     "point_mm": [
-     54.7027,
+     64.7027,
      91.1527,
      48.26
     ],
@@ -496,30 +450,57 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.csh-m12-130x40x35-a60-z58.26-fecca6aaf9",
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F1@(19, 10.08)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 1,
+    "at": [
+     0.236668,
+     0.958472
+    ],
+    "point_mm": [
+     -75.2973,
+     91.1527,
+     48.26
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5",
     "made": true,
     "kind": "clamp_strap"
    }
   ],
   "bom": {
-   "fixture_element.fap-design.dbp-m12-800x600x50": 1,
-   "fixture_element.fap-design.csh-m12-135x40x35-a65-z58.26-7cf3b2304d": 4,
-   "fixture_element.fap-design.csh-m12-130x40x35-a60-z58.26-fecca6aaf9": 2,
-   "MADE-PIN-PLATE-86bd8890": 1
+   "fixture_element.fap-design.dbp-m12-700x400x50": 1,
+   "fixture_element.fap-design.css-m12-175x40x40-a60-z58.26-e712ea8af5": 5,
+   "MADE-PIN-PLATE-88d771bd": 1
+  },
+  "steps": {
+   "clamp_count": 5,
+   "aux_under_clamps": true,
+   "prefer_open": true
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 2701.175,
+  "seconds": 614.249,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 5.81,
+   "s_star": 5.13,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.0575
+  "cover": 0.0547
  },
  "rules": {
   "fixture-families": "1",
