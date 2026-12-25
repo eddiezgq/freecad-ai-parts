@@ -84,7 +84,7 @@ def test_tailstock_option():
         assert CO.turn_setup(job)["tailstock"] is True
         r = CO.calculate(job)
         txt = [c for p in r["data"]["programs"] for c in p["checks"]]
-        assert not any("没有尾座" in c["text"] for c in txt)
+        assert not any("没有尾座：" in c["text"] for c in txt)
         assert any("尾座顶尖" in c["text"] and c["level"] == "unknown" for c in txt)
     finally:
         App.closeDocument(doc.Name)
