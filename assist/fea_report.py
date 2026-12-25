@@ -84,6 +84,8 @@ _VOLATILE = ("seconds", "elapsed_s", "solve_seconds", "solve_peak_mb", "estimate
 
 
 def _round(x: Any) -> Any:
+    if hasattr(x, "tolist") and not isinstance(x, (str, bytes)):     # numpy 数组、numpy 标量（平缝机卡点 ⑦：指纹里混进数组就整个保存失败）
+        x = x.tolist()
     if isinstance(x, float):
         return float(f"{x:.6g}") if math.isfinite(x) else str(x)
     if isinstance(x, dict):
