@@ -363,13 +363,39 @@ ISO_COARSE_PITCH = {1: 0.25, 1.1: 0.25, 1.2: 0.25, 1.4: 0.3, 1.6: 0.35, 1.8: 0.3
                     4: 0.7, 4.5: 0.75, 5: 0.8, 6: 1.0, 7: 1.0, 8: 1.25, 9: 1.25, 10: 1.5, 11: 1.5, 12: 1.75, 14: 2.0, 16: 2.0,
                     18: 2.5, 20: 2.5, 22: 2.5, 24: 3.0, 27: 3.0, 30: 3.5, 33: 3.5, 36: 4.0, 39: 4.0, 42: 4.5, 45: 4.5, 48: 5.0,
                     52: 5.0, 56: 5.5, 60: 5.5, 64: 6.0, 68: 6.0}
+# ASME B1.1-2019 统一螺纹每英寸牙数（FreeCAD 孔特征 UNC / UNF / UNEF 列出的规格，ADR-0313）：规格 → TPI
+UN_TPI = {
+    "UNC": {"#1": 64, "#2": 56, "#3": 48, "#4": 40, "#5": 40, "#6": 32, "#8": 32, "#10": 24, "#12": 24, "1/4": 20, "5/16": 18,
+            "3/8": 16, "7/16": 14, "1/2": 13, "9/16": 12, "5/8": 11, "3/4": 10, "7/8": 9, "1": 8, "1 1/8": 7, "1 1/4": 7,
+            "1 3/8": 6, "1 1/2": 6, "1 3/4": 5, "2": 4.5, "2 1/4": 4.5, "2 1/2": 4, "2 3/4": 4, "3": 4, "3 1/4": 4,
+            "3 1/2": 4, "3 3/4": 4, "4": 4},
+    "UNF": {"#0": 80, "#1": 72, "#2": 64, "#3": 56, "#4": 48, "#5": 44, "#6": 40, "#8": 36, "#10": 32, "#12": 28, "1/4": 28,
+            "5/16": 24, "3/8": 24, "7/16": 20, "1/2": 20, "9/16": 18, "5/8": 18, "3/4": 16, "7/8": 14, "1": 12, "1 1/8": 12,
+            "1 1/4": 12, "1 3/8": 12, "1 1/2": 12},
+    "UNEF": {"#12": 32, "1/4": 32, "5/16": 32, "3/8": 32, "7/16": 28, "1/2": 28, "9/16": 24, "5/8": 24, "11/16": 24,
+             "3/4": 20, "13/16": 20, "7/8": 20, "15/16": 20, "1": 20, "1 1/16": 18, "1 1/8": 18, "1 1/4": 18, "1 5/16": 18,
+             "1 3/8": 18, "1 7/16": 18, "1 1/2": 18, "1 9/16": 18, "1 5/8": 18, "1 11/16": 18},
+}
+INCH = 25.4
+
+
+def un_major_d(size: str) -> float:
+    """统一螺纹规格 → 基本大径（mm）：号数 #N = 0.060 + 0.013·N in（ASME B1.1）；分数如 "1 1/8" 按英寸算（ADR-0313）"""
+    if size.startswith("#"):
+        return (0.060 + 0.013 * int(size[1:])) * INCH
+    whole, _, frac = size.rpartition(" ") if " " in size else ("", "", size)
+    n, _, m = frac.partition("/")
+    return (int(whole or 0) + (int(n) / int(m) if m else int(n))) * INCH
+
+
+PITCH_TOL = 1e-3       # 丝锥、螺纹铣刀按直径和螺距配刀的容差（mm）：英制 25.4/TPI 是长小数，刀具库可能只存三位（ADR-0313）
 MARK_TOL = 1e-3        # 孔特征螺纹标记与几何孔对位：轴线距离、主孔直径的容差（mm，ADR-0312）
 
 
 def hole_thread_marks(model, matrix=None) -> list[dict]:
     """零件模型（PartDesign 实体）里带螺纹的孔特征 → 螺纹标记（ADR-0312）：
     [{"p": 轴上一点, "dir": 轴向单位向量, "d_hole": 孔径, "feature": 孔特征名, "type", "size",
-      "d": 公称直径, "pitch" | 没有（英制）, "hand": "R" | "L", "depth": 螺纹深 | None}]（模型坐标；给 matrix 时按它变换到平面坐标）。
+      "d": 公称直径, "pitch" | 没有（表里没有的规格）, "name"（英制：如 "1/4-20 UNC"，ADR-0313）, "hand": "R" | "L", "depth": 螺纹深 | None}]（模型坐标；给 matrix 时按它变换到平面坐标）。
     不是 PartDesign 实体、没有带螺纹的孔特征 → []。"""
     import re
 
@@ -397,6 +423,9 @@ def hole_thread_marks(model, matrix=None) -> list[dict]:
             if not m:
                 continue
             mk["d"], mk["pitch"] = float(m[1]), float(m[2])
+        elif size in UN_TPI.get(tt, {}):           # 英制统一螺纹（ADR-0313）
+            tpi = UN_TPI[tt][size]
+            mk["d"], mk["pitch"], mk["name"] = un_major_d(size), INCH / tpi, f"{size}-{tpi:g} {tt}"
         sh = h.AddSubShape.copy()
         sh.Placement = pl.multiply(sh.Placement)
         if matrix is not None:
@@ -430,13 +459,13 @@ def _mark_of(gr, d, marks):
 
 
 def _model_thread(h, mk) -> None:
-    """对上螺纹标记的孔：写 thread（公制）或 thread_note（英制，没接，ADR-0312 ⑥）"""
+    """对上螺纹标记的孔：写 thread（公制、ASME B1.1 表里的英制，ADR-0313）或 thread_note（表里没有的规格）"""
     if "pitch" in mk:
         h["thread"] = {"d": mk["d"], "pitch": mk["pitch"], "src": "model", "feature": mk["feature"], "hand": mk["hand"],
-                       "depth": mk["depth"]}
+                       "depth": mk["depth"], **({"name": mk["name"]} if mk.get("name") else {})}
     else:
         h["thread"] = None
-        h["thread_note"] = f"孔特征 {mk['feature']} 标的是英制螺纹 {mk['size']} {mk['type']}，英制螺纹还没接，没编攻丝"
+        h["thread_note"] = f"孔特征 {mk['feature']} 标的螺纹 {mk['size']} {mk['type']} 不在螺距表里，没编攻丝"
 
 
 FULL_TURN_TOL = 1e-4   # 孔面绕轴的张角之和与 2π 的容差（rad）：不足整圈的凹圆柱是转角圆角，不是孔（书第 30 章 30-①）
@@ -714,13 +743,14 @@ def hole_ops(shape, lib: dict, threads=None) -> list[dict]:
         out.append({"kind": "csink", "title": f"锪孔口 Ø{D:g}×{ang:g}°", "tool": t, "d": D,
                     "holes": [(h["x"], h["y"], h["z_top"] - top) for h in grp],
                     "note": "" if t else f"锪孔口 Ø{D:g}×{ang:g}°：刀具库里没有锥角 {ang:g}°、直径大于 {D:g} 的倒角刀"})
-    def tkey(h):                                 # 同一道工序：同直径、螺距、旋向，同是推测或同是模型标的（ADR-0312）
+    def tkey(h):                                 # 同一道工序：同直径、螺距、旋向、规格名，同是推测或同是模型标的（ADR-0312、0313）
         t = h["thread"]
-        return (t["d"], t["pitch"], t.get("hand", "R"), bool(t.get("guess")))
-    for d, pch, hand, guessed in sorted({tkey(h) for h in hs if h["thread"]}):
-        grp = [h for h in hs if h["thread"] and tkey(h) == (d, pch, hand, guessed)]
-        t = next((t for t in lib["tools"] if t["kind"] == "tap" and abs(t.get("diameter_mm", -1) - d) < 1e-6
-                  and abs(t.get("pitch_mm", -1) - pch) < 1e-6), None)
+        return (t["d"], t["pitch"], t.get("hand", "R"), bool(t.get("guess")), t.get("name", ""))
+    for d, pch, hand, guessed, name in sorted({tkey(h) for h in hs if h["thread"]}):
+        grp = [h for h in hs if h["thread"] and tkey(h) == (d, pch, hand, guessed, name)]
+        nm = name or f"M{d:g}×{pch:g}"             # 英制写规格名（1/4-20 UNC），螺距按 mm 是 25.4/TPI 的长小数，不写
+        t = next((t for t in lib["tools"] if t["kind"] == "tap" and abs(t.get("diameter_mm", -1) - d) < PITCH_TOL
+                  and abs(t.get("pitch_mm", -1) - pch) < PITCH_TOL), None)
         holes, deep = [], []
         for h in grp:
             ze = (h["z_top"] - (h["cbore"]["depth"] if h["cbore"] else 0.0)) - top
@@ -738,23 +768,23 @@ def hole_ops(shape, lib: dict, threads=None) -> list[dict]:
             ex = {"guess": guess}
         else:
             fs = "、".join(sorted({h["thread"]["feature"] for h in grp}))
-            guess = (f"零件模型的孔特征 {fs} 标的螺纹 M{d:g}×{pch:g}，左旋" if hand == "L"
-                     else f"零件模型的孔特征 {fs} 标的螺纹 M{d:g}×{pch:g}")
+            guess = (f"零件模型的孔特征 {fs} 标的螺纹 {nm}，左旋" if hand == "L"
+                     else f"零件模型的孔特征 {fs} 标的螺纹 {nm}")
             if hand == "L":
-                tt_tap, tt_mill = f"攻丝 M{d:g}×{pch:g} 左旋", f"铣螺纹 M{d:g}×{pch:g} 左旋"
+                tt_tap, tt_mill = f"攻丝 {nm} 左旋", f"铣螺纹 {nm} 左旋"
             else:
-                tt_tap, tt_mill = f"攻丝 M{d:g}×{pch:g}", f"铣螺纹 M{d:g}×{pch:g}"
-            ex = {"src": "model", **({"hand": "L"} if hand == "L" else {})}
-        miss = f"刀具库里没有 M{d:g}×{pch:g} 的丝锥"
+                tt_tap, tt_mill = f"攻丝 {nm}", f"铣螺纹 {nm}"
+            ex = {"src": "model", **({"hand": "L"} if hand == "L" else {}), **({"name": name} if name else {})}
+        miss = f"刀具库里没有 {nm} 的丝锥"
         out.append({"kind": "tap", "title": tt_tap, "tool": t, "d": d, "pitch": pch, "holes": holes, **ex,
                     "note": "；".join([guess, rule] + ([] if t else [miss]))})
         d1 = d - 1.0825 * pch                      # 螺纹铣刀要比小径小，留 0.5 mm 让刀
         tm = sorted((t for t in lib["tools"] if t["kind"] == "thread_mill" and t.get("diameter_mm", 99) < d1 - 0.5
-                     and (not t.get("pitch_mm") or abs(t["pitch_mm"] - pch) < 1e-6)
+                     and (not t.get("pitch_mm") or abs(t["pitch_mm"] - pch) < PITCH_TOL)
                      and abs(float(t.get("thread_angle_deg", 60)) - 60) < 0.5), key=lambda t: -t["diameter_mm"])
         out.append({"kind": "thread_mill", "title": tt_mill, "tool": tm[0] if tm else None, "d": d, "pitch": pch,
                     "holes": holes, **ex,
-                    "note": "；".join([guess, rule] + ([] if tm else [f"刀具库里没有能铣 M{d:g}×{pch:g} 的螺纹铣刀"]))})
+                    "note": "；".join([guess, rule] + ([] if tm else [f"刀具库里没有能铣 {nm} 的螺纹铣刀"]))})
     return out
 
 
