@@ -84,7 +84,7 @@ def add_table(run: dict, uses: list, plate: Mapping, comps: Mapping) -> None:
     main = {no.get((round(float(c[0]), 4), round(float(c[1]), 4))): [no[round(h[0], 4), round(h[1], 4)] for h in hs]
             for (_, c, *_), (hs, _, _, who) in itertools.pairwise(uses) if c is not None and who.endswith("后端支承块螺钉")}
     named_steps = [re.sub(r"在底板第 \(([\d.]+), ([\d.]+)\) 孔", named, t) for t in steps]
-    run["assembly"]["steps"] = [t + (f"先用 {'、'.join(main[m[1]])} 两个孔把后端支承块装好，支承钉拧在块顶。" if (m := re.search(r"在底板 (H\d+) 孔", t)) and m[1] in main else "")
+    run["assembly"]["steps"] = [t + (f"先用 {'、'.join(main[m[1]])} 两个孔把后端{'垫块装好，调高螺钉顶在块顶' if any(c.strip().startswith(A.DESIGN_PREFIXES[1]) for c in (run['assembly'].get('bom') or {})) else '支承块装好，支承钉拧在块顶'}。" if (m := re.search(r"在底板 (H\d+) 孔", t)) and m[1] in main else "")
                                 for t in named_steps]
     for b in run.get("bom_lines") or []:
         if b["id"] == plate["id"]:

@@ -118,3 +118,28 @@ def test_a_foot_on_the_plate_keeps_off_other_parts_holes():
     sh.spots["b"] = GP.Spot("b", 0, sh.spots["a"].dx, sh.spots["a"].dy)
     sh.holes = [[*sh.spots["a"].at(h.x, h.y), None, {"a": "h"}] for h in a.holes]
     assert any("踩到" in t for t in GP.problems(sh, [a, b]))
+
+
+def test_force_uses_the_heel_screw_not_the_hole(lib):
+    """压板的力要按调高螺钉到螺柱的距离算：顶底板的没有后端孔，垫块的孔位也不在螺钉正下方"""
+    plates, comps = lib
+    fm = 1000 * 65 / (0.16 * 1.75 + 0.58 * (12 - 0.649519 * 1.75) * 0.08 + 7 * 0.08)
+    for z, p in ((13.04, "M12"), (72, "M12"), (72, "drill"), (39.49, "drill")):
+        sm = F.clamp_strap_series(z, 40, plates[p], comps)
+        s = sm.setting
+        bh, a = s["b"] + 13.5 / 2, s["a"] - 5
+        assert F.strap_force_max(sm.comp, sm.heel_dia({})) == pytest.approx(fm * bh / (a + bh), rel=1e-6)
+
+
+def test_only_mode_never_makes_custom_ones(lib):
+    plates, comps = lib
+    assert F.strap_for(39.5, 160, plates["M12"], comps, series="only").comp is None
+
+
+def test_small_grid_has_a_short_strap():
+    """25 mm 孔距的小底板上，M8 短压板后端顶在往后第 1 个孔的支承钉上"""
+    from tools.fixture_m1 import small_bricks as SB
+    plates, comps = J.real_library()
+    ad = SB.adapters(SB.base_plate(plates))[0]
+    sm = F.clamp_strap_series(12.0, 38, ad, comps)
+    assert sm.setting["body"] == "css-m8-80x30x20" and (sm.setting["landing"], sm.setting["a"], sm.setting["b"]) == ("pad", 40.0, 25.0)

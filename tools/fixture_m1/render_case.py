@@ -172,7 +172,7 @@ def series_strap(d, L, W, t, a, z, center, rot, boxes):
     at = lambda x: (center[0] + x * u[0], center[1] + x * u[1])
     rect = lambda x0, x1, y0, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     out, xr, yc, nw = [], L / 2, 0.0, 0.0
-    flat = [b for b in boxes if abs(b[0][2] - zb) < 0.02 and abs(b[1][2] - zb - t) < 0.02]
+    flat = [b for b in boxes if abs(b[0][2] - zb) < 0.06 and abs(b[1][2] - zb - t) < 0.06]
     if len(flat) == 2:                                    # 鼻端窄条照拼装给的位置（可偏一侧）
         nose = max(flat, key=lambda b: loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0])
         (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
@@ -186,12 +186,12 @@ def series_strap(d, L, W, t, a, z, center, rot, boxes):
     lw = F.LAND_W_MM[d] / 2
     out.append(("clamp", prism(rect(L / 2 - land, L / 2, yc - lw, yc + lw), z, zb, fr)))
     af, nut = F.ISO4032_NUT[d]
-    top = lambda x: max((b[1][2] for b in boxes if abs(b[0][2] - zb - t) < 0.02 and abs(loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0] - x) < 0.5), default=zb + t + nut)
+    top = lambda x: max((b[1][2] for b in boxes if abs(b[0][2] - zb - t) < 0.06 and abs(loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0] - x) < 0.5), default=zb + t + nut)
     (bx, by), xh = at(tip - a), tip - s.c
     hx, hy = at(xh)
     out.append(("bolt", cylinder(bx, by, 0.0, top(tip - a), d / 2)))
     out.append(("bolt", hexprism(bx, by, zb + t, zb + t + nut, af)))
-    foot = next(b for b in boxes if abs(b[1][2] - zb) < 0.02 and abs(b[1][0] - b[0][0] - s.heel) < 0.1 and abs(b[1][1] - b[0][1] - s.heel) < 0.1)
+    foot = next(b for b in boxes if abs(b[1][2] - zb) < 0.06 and abs(b[1][0] - b[0][0] - s.heel) < 0.1 and abs(b[1][1] - b[0][1] - s.heel) < 0.1)
     out.append(("bolt", cylinder(hx, hy, foot[0][2], top(xh), s.heel / 2)))
     out.append(("bolt", hexprism(hx, hy, zb + t, zb + t + 0.5 * s.heel, 1.5 * s.heel)))
     for b0, b1 in boxes:                                  # 平顶垫块

@@ -565,6 +565,16 @@ def strap_force_min(*, d: int, torque_nm: float, a_mm: float, b_mm: float, pad_m
                    f"FM,min：{fm_text}（μG = μK = {mu_hi:g}，B 级上端；头下摩擦半径取头径一半 {dk / 2:g}）")
 
 
+def _heel_arm(comp: Mapping) -> float:
+    """压紧螺栓到后端受力处 b：定做的是支承钉那个孔；系列压板的调高螺钉不在孔位上，b = c − a（clamp_strap_series R1）"""
+    p = comp["params"]
+    if ".css-" in comp["id"]:
+        d = thread_d(p["thread"]["value"])
+        s = next(q for q in STRAP_SERIES[d] if series_length(d, q) == float(p["length_mm"]["value"]) and q.width == float(p["width_mm"]["value"]))
+        return s.c - float(p["clamp_reach_mm"]["value"])
+    return abs(next(q for q in comp["ports"] if q["id"] == "mount")["spec"]["positions_mm"][1][0])
+
+
 def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
     """自研压板压在零件上的力上限：FM,max（同 strap_bolt_tension：B 级下端）·(b + Dp/2)/(a + b + Dp/2)。选它正下方的辅助支承要按这个数，
     不能按夹紧力下限（ADR-0260 S11 审查）"""
@@ -572,8 +582,7 @@ def strap_force_max(comp: Mapping, pad_mm: float) -> float | None:
     d, a, t = thread_d(th), float(p["clamp_reach_mm"]["value"]), float(p["max_tightening_torque_nm"]["value"])
     if "nose_land_length_mm" in p:                                               # 合力在凸台后沿时离螺钉最近、力最大（ADR-0260 S14）
         a -= float(p["nose_land_length_mm"]["value"]) / 2.0
-    port = next(q for q in comp["ports"] if q["id"] == "mount")
-    bh = abs(port["spec"]["positions_mm"][1][0]) + pad_mm / 2.0
+    bh = _heel_arm(comp) + pad_mm / 2.0
     fm_max, _ = screw_preload(t, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     return fm_max * bh / (a + bh)
 
@@ -1235,7 +1244,7 @@ class StrapSize:
     heel: int
 
 
-STRAP_SERIES = {8: (StrapSize("M8", 90, 25, 65, 30, 25, 10),),                                    # R1
+STRAP_SERIES = {8: (StrapSize("M8 短", 65, 25, 45, 30, 20, 10), StrapSize("M8 长", 90, 25, 65, 30, 25, 10)),   # R1
                 12: (StrapSize("M12 短", 105, 35, 55, 40, 35, 16), StrapSize("M12 中", 150, 50, 100, 40, 40, 16),
                      StrapSize("M12 长", 215, 60, 150, 50, 40, 16)),
                 16: (StrapSize("M16", 140, 45, 90, 60, 40, 20),)}
@@ -1475,24 +1484,24 @@ def strap_setting(sm: StrapMade) -> dict | None:
 
 def common_setting(settings) -> dict:
     """同一种外形的几块压板（一族零件换型用）能不能共用一档垫块、一种螺柱（R3、R4）：都取最低、最短的。
-    只在各件现在的落法里找，不换落法。返回 {landing, hr, stud}，没有共同的写 None"""
+    有共同落法就用（先保住现在用的）。返回 {landing, hr, stud}，没有共同的写 None"""
     ss = list(settings)
-    kind = {s["landing"] for s in ss}
-    out = {"landing": next(iter(kind)) if len(kind) == 1 else None, "hr": None, "stud": None}
-    if out["landing"]:
-        hs = set.intersection(*({h for k, h in s["landings"] if k == out["landing"]} for s in ss))
-        out["hr"] = min(hs, default=None)
+    out = {"landing": None, "hr": None, "stud": None}
+    ok = set.intersection(*({(k, h) for k, h in s["landings"]} for s in ss))
+    now = {s["landing"] for s in ss}                                              # 先保住现在都用的落法；不一样时有共同的也行
+    if best := min(ok, key=lambda q: (q[0] not in now or len(now) > 1, ("plate", "pad", "block").index(q[0]), q[1]), default=None):
+        out["landing"], out["hr"] = best
     out["stud"] = min(set.intersection(*(set(s["studs"]) for s in ss)), default=None)
     return out
 
 
 def strap_for(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1,
-              series: bool = False) -> StrapMade:
-    """压板：series 时先从系列里挑，挑不到再按需求定做（写明系列外）"""
+              series: bool | str = False) -> StrapMade:
+    """压板：series 时先从系列里挑，挑不到再按需求定做（写明系列外）；series = "only" 时挑不到就算没有"""
     if not series:
         return clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
     sm = clamp_strap_series(height_mm, reach_mm, plate, pads, force_need_n, k_min)
-    if sm.comp is not None or k_min > 1:                                          # 换一种外形再试时不重复定做
+    if sm.comp is not None or k_min > 1 or series == "only":                                          # 换一种外形再试时不重复定做
         return sm
     old = clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
     return replace(old, why=f"系列外：{sm.why}；{old.why}")
