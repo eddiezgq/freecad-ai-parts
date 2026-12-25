@@ -1,0 +1,217 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-25 06:18:41",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "74b1f4ff80287e1ea60f3bdd73768ca12dc48535"
+ },
+ "rows": [
+  {
+   "row": "4.6",
+   "title": "铺层板受压：各层应力与首层破坏",
+   "checks": [
+    {
+     "name": "中点挠度（层合板理论）",
+     "computed": 2.57324,
+     "reference": 2.568827,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.001718,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "最外层沿纤维应力",
+     "computed": 145.752,
+     "reference": 145.669718,
+     "tol": 0.02,
+     "rel": true,
+     "error": 0.000565,
+     "unit": "MPa",
+     "ok": true
+    },
+    {
+     "name": "四层都有应力和储备系数",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "最危险的层与方式",
+     "ok": true,
+     "detail": "{\"hashin\": {\"ply\": 1, \"angle_deg\": 0.0, \"material\": \"m1\", \"value\": 5.436025, \"mode\": \"matrix_tension\", \"face\": \"bottom\", \"at_mm\": [50.0, 48.4848, 0.0]}, \"tsai_wu\": {\"ply\": 1, \"angle_deg\": 0.0, \"material\": \"m1\", \"value\": 6.104256, \"mode\": \"interactive\", \"face\": \"bottom\", \"at_mm\": [50.0, 48.4848, 0.0]}, \"max_stress\": {\"ply\": 1, \"angle_deg\": 0.0, \"material\": \"m1\", \"value\": 5.436025, \"mode\": \"matrix_tension\", \"face\": \"bottom\", \"at_mm\": [50.0, 48.4848, 0.0]}}"
+    },
+    {
+     "name": "结果对象上看得到各层",
+     "ok": true,
+     "detail": "第 1 层 0°：沿纤维 -1.508～145.8 MPa，横向 -0.2944～9.621 MPa，剪切 -11.12～11.12 MPa；储备系数 5.436\n第 2 层 90°：沿纤维 -2.082～64.68 MPa，横向 -0.0977～5.157 MPa，剪切 -5.562～5.562 MPa；储备系数 10.14\n第 3 层 90°：沿纤维 -64.68～2.082 MPa，横向 -5.157～0.0977 MPa，剪切 -5.562～5.562 MPa；储备系数 14.22\n第 4 层 0°：沿纤维 -145.8～1.508 MPa，横向 -9.621～0.2944 MPa，剪切 -11.12～11.12 MPa；储备系数 7.11\nHashin：第 1 层（0°）最危险，基体拉裂，储备系数 5.436\nTsai–Wu：第 1 层（0°）最危险，综合（不分方式），储备系数 6.104\n最大应力：第 1 层（0°）最危险，基体拉裂，储备系数 5.436"
+    }
+   ],
+   "screenshots": [
+    "panel-r46.png",
+    "box-01.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 16.3
+  },
+  {
+   "row": "7.4",
+   "title": "轴压圆筒：带初始缺陷的压溃",
+   "checks": [
+    {
+     "name": "线性屈曲（经典解）",
+     "computed": 9.816309,
+     "reference": 10.0,
+     "tol": 0.03,
+     "rel": true,
+     "error": -0.018369,
+     "unit": "倍",
+     "ok": true
+    },
+    {
+     "name": "缺陷越大承载越低",
+     "ok": true,
+     "detail": "[6.448495, 5.351422, 4.474856]"
+    },
+    {
+     "name": "认定为失稳，不是没收敛",
+     "ok": true,
+     "detail": "{\"网格质量\": \"pass\", \"压溃\": \"pass\", \"缺陷敏感度\": \"pass\", \"网格收敛（压溃载荷）\": \"pass\"}"
+    },
+    {
+     "name": "NASA SP-8007 折减",
+     "ok": true,
+     "detail": "{\"applicable\": true, \"r_over_t\": 100.0, \"l_over_r\": 1.0, \"gamma\": 0.58127, \"factor\": 5.705926}"
+    },
+    {
+     "name": "两条曲线",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r74.png",
+    "box-02.png",
+    "r74-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 749.9
+  },
+  {
+   "row": "7.2",
+   "title": "扁圆柱壳顶压：给定位移走过失稳顶点",
+   "checks": [
+    {
+     "name": "失稳顶点（Sze 等 2004）",
+     "computed": 1775.2149,
+     "reference": 1791.0,
+     "tol": 0.02,
+     "rel": true,
+     "error": -0.008814,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "走过了顶点、加完了位移",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "载荷—位移曲线",
+     "ok": true,
+     "detail": "20"
+    }
+   ],
+   "screenshots": [
+    "panel-r72.png",
+    "box-03.png",
+    "r72-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 172.1
+  },
+  {
+   "row": "4.5.1",
+   "title": "螺栓预紧力随蠕变松弛",
+   "checks": [
+    {
+     "name": "1000 h 后的螺栓拉力",
+     "computed": 667.7686,
+     "reference": 657.502291,
+     "tol": 0.03,
+     "rel": true,
+     "error": 0.015614,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "刚拧紧时的拉力",
+     "computed": 4000.0045,
+     "reference": 4000.0,
+     "tol": 0.005,
+     "rel": true,
+     "error": 1e-06,
+     "unit": "N",
+     "ok": true
+    },
+    {
+     "name": "步长核查通过、松脱有结论",
+     "ok": true,
+     "detail": "{\"反力平衡\": \"pass\", \"网格质量\": \"pass\", \"时间步长\": \"pass\", \"网格收敛（最大位移）\": \"pass\", \"网格收敛（支承反力）\": \"unknown\", \"求解器接触自检\": \"pass\", \"接触力作用—反作用\": \"pass\", \"接触穿透\": \"pass\", \"螺栓松脱\": \"pass\", \"螺栓强度\": \"unknown\", \"蠕变数据范围\": \"pass\"}"
+    },
+    {
+     "name": "拉力—时间曲线",
+     "ok": true,
+     "detail": "21"
+    }
+   ],
+   "screenshots": [
+    "panel-r451.png",
+    "box-04.png",
+    "r451-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 361.5
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 1089 个，网格尺寸 3.125 mm\n坏单元 0 个\n（点“网格与坏单元”看详情）\n",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 1237 个，网格尺寸 8.0 mm\n坏单元 0 个\n（点“网格与坏单元”看详情）\n分析步 s1（collapse）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 6061-T6 铝合金：强度为典型值（不是保证值，安全系数宜多留余量）",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：不通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 1156 个，网格尺寸 16.4062 mm\n坏单元 0 个\n（点“网格与坏单元”看详情）\n",
+   "warn": false,
+   "png": "box-03.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n单元 1488 个，网格尺寸 20.0 mm\n坏单元 0 个\n（点“网格与坏单元”看详情）\n分析步 s1（creep）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-04.png"
+  }
+ ]
+}

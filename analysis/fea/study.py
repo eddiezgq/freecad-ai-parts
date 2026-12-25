@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 
 from analysis.common import materials
+from analysis.fea import composite, geometry, hyper, nlmat, safety, trust
 from analysis.fea import contact_diag as CD
-from analysis.fea import geometry, hyper, nlmat, safety, trust
 from analysis.fea import links as LK
 from analysis.fea.ccx_selftest import contact_selftest
 
@@ -75,6 +75,7 @@ def validate(study: dict) -> None:
     _not_yet_f5(study)
     _validate_f11(study)
     _validate_f14(study)
+    _validate_f15(study, kinds)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -796,6 +797,27 @@ def run_buckling(inner: dict, ccx: str, n_modes: int) -> tuple[dict, dict]:
     return stats, {"verdict": trust.verdict(items), "items": items}
 
 
+def _solid_collapse(study: dict, mats: dict, ccx: str, st: dict, convergence: bool) -> tuple[dict, dict]:
+    """实体零件的压溃：屈曲形状和加缺陷后的加载用同一套网格（尺寸写死）"""
+    from analysis.fea import collapse, solve
+
+    inner = _inner(study, mats)
+    lin = {**inner, "bodies": [{**b, "plastic": None} for b in inner["bodies"]]}
+
+    def buckle(refine):
+        s, _a, _b = solve.solve_bodies(lin["bodies"], {**lin, "buckle": 5, "shapes": True, "probe_scale": refine}, ccx)
+        return {**s, "shapes": s.pop("_shapes")}
+
+    def nonlinear(shape, amp, top, refine):
+        big = _inner({**study, "loads": collapse.scale_loads(study["loads"], top)}, mats)
+        r = solve.solve_bodies(big["bodies"], {**big, "nlgeom": True, "rates_only": True, "strength_optional": True, "probe_scale": refine,
+                                               "imperfection": {"shape": shape, "amplitude_mm": amp}}, ccx)
+        return {"rows": [(t * top, v / top) for t, _u, v in r["rates"]], "u": [u for _t, u, _v in r["rates"]],
+                "completed": r["completed"], "seconds": r["seconds"], "nodes": r["nodes"]}
+
+    return collapse.run(st, buckle, nonlinear, convergence=convergence)
+
+
 def _modal_items(mres: dict, chk: dict) -> list[dict]:
     """模态的可信度：零频个数；预应力模态再查接触贴没贴上、有没有虚部（细则-F13 决定 1）"""
     n_rigid, froz = int(mres.get("rigid_modes") or 0), mres.get("frozen_contact")
@@ -1133,9 +1155,9 @@ def _validate_nlmat(study: dict) -> None:
         raise StudyInvalid("疲劳按线弹性应力算，不能用超弹性、蠕变、长期模量法")
     if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in study.get("loads", [])):
         raise StudyInvalid("超弹性、蠕变、长期模量法这一版不能带温度载荷（材料参数只对应一个温度）")
-    ok = {"bonded", "contact"} if "hyperelastic" in used else {"bonded"} if "creep" in used else None
+    ok = {"bonded", "contact"} if "hyperelastic" in used else {"bonded", "contact", "bolt", "bolt_preload"} if "creep" in used else None
     if ok is not None and conn - ok:
-        raise StudyInvalid("超弹性材料的模型里连接只能是绑定、接触" if "hyperelastic" in used else "蠕变这一版不能带接触、螺栓、弹簧：连接只能是绑定")
+        raise StudyInvalid("超弹性材料的模型里连接只能是绑定、接触" if "hyperelastic" in used else "蠕变这一版不能带弹簧、衬套、铰链类连接：只能是绑定、接触、螺栓")
     for b in study["bodies"]:
         if b.get("hyperelastic") and not b["hyperelastic"].get("density_kg_m3") \
                 and any(x["type"] in ("gravity", "centrifugal") for x in study.get("loads", [])):
@@ -1157,6 +1179,40 @@ def _validate_f14(study: dict) -> None:
         raise StudyInvalid("按误差自动加密只用于实体，不用于壳、梁")
     if any(c["type"] in ("contact", "bolt", "bolt_preload") for c in study.get("connections") or []):
         raise StudyInvalid("按误差自动加密不能带接触、螺栓：请去掉自动加密，用三层网格收敛核查")
+
+
+def _validate_f15(study: dict, kinds: set) -> None:
+    """各向异性实体、压溃分析的限制（细则-F15 决定 1、3）"""
+    loads, conn = study.get("loads") or [], {c["type"] for c in study.get("connections") or []}
+    for b in study["bodies"]:
+        if b.get("layup"):
+            composite.expand(b["layup"])
+    if any(b.get("orthotropic") for b in study["bodies"]):
+        if kinds - {"static", "modal", "buckling"}:
+            raise StudyInvalid("各向异性实体这一版只做静力、模态、线性屈曲")
+        if any(s.get("large_deformation") for s in study["steps"]):
+            raise StudyInvalid("各向异性实体这一版只做小变形")
+        if any(x["type"] in ("temperature", "face_temperature", "temperature_field") for x in loads):
+            raise StudyInvalid("各向异性实体这一版不能带温度载荷（没有各方向的线膨胀系数）")
+        if (study.get("mesh") or {}).get("adaptive") is not None:
+            raise StudyInvalid("按误差自动加密不能用于各向异性材料：请去掉自动加密")
+        if study.get("fatigue") or any(p.get("linearize") for p in study.get("probes") or []):
+            raise StudyInvalid("疲劳、应力线性化只用于各向同性材料")
+    if "collapse" in kinds:
+        if conn - {"bonded"}:
+            raise StudyInvalid("压溃分析的连接只能是绑定，不能带接触、螺栓、弹簧")
+        if not loads:
+            raise StudyInvalid("压溃分析要有参考载荷")
+        if any(x["type"] in ("temperature", "face_temperature", "temperature_field", "remote_load", "bearing_load", "mass") for x in loads):
+            raise StudyInvalid("压溃分析这一版的载荷只能是力、压力、力矩、扭矩、自重、离心")
+        if any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"]):
+            raise StudyInvalid("压溃分析按力加载：不能带不为零的强制位移（要按位移加载，用静力加大变形）")
+        if any(b.get(k) for b in study["bodies"] for k in ("hyperelastic", "creep", "isochronous")):
+            raise StudyInvalid("压溃分析只用于线弹性、弹塑性和铺层材料")
+        if study.get("load_cases"):
+            raise StudyInvalid("压溃分析这一版不做工况组合")
+        if (study.get("mesh") or {}).get("element") == "hex" or (study.get("mesh") or {}).get("adaptive") is not None:
+            raise StudyInvalid("压溃分析用四面体或壳，不能用六面体、按误差自动加密")
 
 
 def _not_yet_f5(study: dict) -> None:
@@ -1196,10 +1252,10 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         raise StudyInvalid("壳、梁本版只能单独一个实体，不与其他实体混算（ADR-0095）")
     if study.get("connections"):
         raise StudyInvalid("壳、梁本版不带接触、绑定、螺栓")
-    if kinds - ({"static", "modal", "buckling"} if b["kind"] == "shell" else {"static", "modal"}):
-        raise StudyInvalid("壳本版做静力、模态、屈曲，梁做静力、模态" if b["kind"] == "shell" else "梁本版只做静力与模态")
-    if any(s.get("large_deformation") for s in study["steps"]):
-        raise StudyInvalid("壳、梁本版只做小变形")
+    if kinds - ({"static", "modal", "buckling", "collapse"} if b["kind"] == "shell" else {"static", "modal"}):
+        raise StudyInvalid("壳本版做静力、模态、屈曲、压溃，梁做静力、模态" if b["kind"] == "shell" else "梁本版只做静力与模态")
+    if b["kind"] == "beam" and any(s.get("large_deformation") for s in study["steps"]):
+        raise StudyInvalid("梁本版只做小变形")
     if study.get("load_cases") or any(s.get("combination") for s in study["steps"]):
         raise StudyInvalid("壳、梁本版不做工况组合")
     for x in study["supports"]:
@@ -1213,8 +1269,8 @@ def _validate_shell_beam(study: dict, kinds: set) -> None:
         if x["type"] not in SHELL_BEAM_LOADS:
             raise StudyInvalid(f"壳、梁的载荷本版只有力、压力、重力，不认 {x['type']}")
     for x in items:
-        if b["kind"] == "shell" and x.get("vertices"):
-            raise StudyInvalid("壳的支承、载荷作用在边或面上，不认顶点")
+        if b["kind"] == "shell" and x.get("vertices") and x["type"] != "displacement":     # 强制位移可以在角点上（按点顶压，细则-F15 决定 4）
+            raise StudyInvalid("壳的支承、载荷作用在边或面上，不认顶点（只有强制位移可以加在顶点上）")
         if b["kind"] == "beam" and (x.get("faces") or x["type"] == "pressure"):
             raise StudyInvalid("梁没有面：支承、力作用在顶点或边上，不加压力")
     if b["kind"] == "beam" and b["section"]["shape"] == "rect":
@@ -1436,6 +1492,16 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
         if b.get("hyperelastic"):                                  # 超弹性（细则-F14 决定 1）：参数写在算例里，不查材料库
             mats[b["id"]] = hyper.material(b["hyperelastic"], hexes)
             continue
+        if b.get("layup"):                                         # 铺层（细则-F15 决定 2）：材料写在铺层里，structural 自己解
+            mats[b["id"]] = {}
+            continue
+        if b.get("orthotropic"):                                   # 各向异性实体（细则-F15 决定 1）
+            mats[b["id"]] = composite.solid_material(b["orthotropic"])
+            heavy = any(s["type"] == "modal" for s in study["steps"]) or any(
+                x["type"] in ("gravity", "centrifugal") and x["body"] == b["id"] for x in study.get("loads") or [])
+            if heavy and not mats[b["id"]]["density_kg_m3"]:
+                raise materials.MissingData(f"材料 {mats[b['id']]['name']} 没有给密度，不能做模态、加自重或离心载荷")
+            continue
         mats[b["id"]] = materials.get(b["material"])
         materials.require(mats[b["id"]], ["elastic_modulus_mpa", "poisson_ratio", "density_kg_m3"], "有限元")
         if b.get("isochronous"):                                   # 长期模量法（细则-F14 决定 3）
@@ -1483,6 +1549,15 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res = {"id": st["id"], "type": "buckling", **res, "trust": tr}
             verdicts.append(tr["verdict"])
             limits += [x for x in LIMITS_BUCKLING if x not in limits]
+        elif st["type"] == "collapse":                     # 带初始缺陷的压溃（细则-F15 决定 3）
+            res, tr = _solid_collapse(study, mats, ccx, st, bool(checks.get("convergence", True)))
+            tr["items"] += [x for x in (safety.free_motion_item(chk),) if x]
+            tr["verdict"] = trust.verdict(tr["items"])
+            res = {"id": st["id"], "type": "collapse", **res, "trust": tr}
+            verdicts.append(tr["verdict"])
+            from analysis.fea import collapse
+
+            limits += [x for x in collapse.LIMITS if x not in limits]
         elif st["type"] == "creep":                        # 逐步蠕变（细则-F14 决定 3）
             ic = dict(inner)
             if keep_dir:
@@ -1503,6 +1578,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                                                            "elastic_support", "mass") for f in l.get("faces") or []]
                     bc["refine_faces"] = sorted(set(bc.get("refine_faces") or []) | set(loaded))
             inner_s = dict(base, nlgeom=bool(st.get("large_deformation")))
+            ortho = any(m.get("ortho") for m in mats.values())
+            if ortho:                                      # 各向异性实体没有屈服强度：别的实体的安全系数照给
+                inner_s["strength_optional"] = True
             if keep_dir:
                 inner_s["keep_dir"] = str(Path(keep_dir) / st["id"])
             rubber = any(m.get("hyper") for m in mats.values())
@@ -1535,6 +1613,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
                                  safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
+            if ortho:
+                extra.append(composite.solid_item())
             linear = not rubber and not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
             fut = stats.pop("_buckle_future", None)
             aux_s = stats.pop("_aux", None)
@@ -1573,7 +1653,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             if res.get("solver_note") and res["solver_note"] not in limits:   # 大模型改用迭代法（ADR-0093 补充十二第 5 步）
                 limits.append(res["solver_note"])
             first = "{}、{}".format("弹塑性（Mises、各向同性硬化）" if plastic else "超弹性（橡胶）" if rubber
-                                   else "长期模量（等时应力—应变曲线，不算卸载与应力松弛）" if longterm else "线弹性",
+                                   else "长期模量（等时应力—应变曲线，不算卸载与应力松弛）" if longterm
+                                   else "线弹性（各向异性）" if ortho else "线弹性",
                                    "大变形" if rubber or st.get("large_deformation") else "小变形")
             if not inner["connections"]:
                 first += "；不计接触"

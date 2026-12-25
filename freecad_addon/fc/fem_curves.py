@@ -39,12 +39,38 @@ def charts(result: dict) -> list[dict]:
                 out.append({"step": sid, "title": T(f"分析步 {sid}：线性化 {ln['id']}，环向应力沿壁厚") if k == "hoop" else T(f"分析步 {sid}：线性化 {ln['id']}，切向应力沿壁厚"),
                             "x_label": T("离起点 mm"), "y_label": T("应力 MPa"), "x": x, "y": ln["curve"][k],
                             "y2": [m + b * (1 - 2 * v / x[-1]) for v in x], "labels": (T("有限元"), T("薄膜 + 弯曲")), "log_y": False, "mark": None})
+        for b in st.get("bolt_history") or []:                    # 预紧力松弛（细则-F15 决定 5）
+            out.append({"step": sid, "title": T(f"分析步 {sid}：螺栓 {b['id']} 的拉力—时间（松弛）"), "x_label": T("时间 h"), "y_label": T("力 N"),
+                        "x": b["time_h"], "y": b["force_n"], "log_y": False, "mark": None})
         if st.get("type") == "creep" and st.get("creep_history"):   # 细则-F14 决定 3
             ch = st["creep_history"]
             for key, title, unit in (("u_max_mm", T(f"分析步 {sid}：最大位移—时间（蠕变）"), T("位移 mm")),
                                      ("vm_max_mpa", T(f"分析步 {sid}：最大 von Mises 应力—时间（蠕变）"), T("应力 MPa")),
                                      ("creep_strain_max", T(f"分析步 {sid}：最大蠕变应变—时间"), T("蠕变应变"))):
                 out.append({"step": sid, "title": title, "x_label": T("时间 h"), "y_label": unit, "x": ch["time_h"], "y": ch[key], "log_y": False, "mark": None})
+        if st.get("type") == "collapse" and st.get("runs"):       # 压溃（细则-F15 决定 3）
+            w = next((r for r in st["runs"] if r["factor"] == st.get("collapse_factor") and r["mode"] == st.get("worst_mode")), st["runs"][0])
+            out.append({"step": sid, "title": T(f"分析步 {sid}：载荷倍数—最大位移（缺陷 {abs(w['amplitude_mm']):g} mm）"), "x_label": T("位移 mm"),
+                        "y_label": T("工作载荷的倍数"), "x": [0.0] + [c["u_max_mm"] for c in w["curve"]], "y": [0.0] + [c["load_factor"] for c in w["curve"]],
+                        "log_y": False, "mark": None})
+            if st.get("sensitivity"):
+                soft = all(r.get("u_max_mm") is not None for r in st["sensitivity"])      # 没有顶点的失稳：倍数与缺陷无关，画变形
+                out.append({"step": sid, "title": T(f"分析步 {sid}：初始缺陷—最大位移（{st['sensitivity'][0]['at_factor']:.4g} 倍载荷）") if soft
+                            else T(f"分析步 {sid}：初始缺陷—承载"), "x_label": T("缺陷幅值 mm"), "y_label": T("位移 mm") if soft else T("工作载荷的倍数"),
+                            "x": [r["amplitude_mm"] for r in st["sensitivity"]], "y": [r["u_max_mm" if soft else "factor"] for r in st["sensitivity"]],
+                            "log_y": False, "mark": None})
+        hist = (st.get("nonlinear") or {}).get("history") or []
+        if hist and "u_rate_mm" in hist[0]:                       # 壳的大变形（细则-F15 决定 4）：给定位移时画驱动力—位移，否则载荷比例—位移
+            from analysis.fea.structural import drive_curve
+
+            pts, pk = drive_curve(hist), st["nonlinear"].get("peak")
+            if pts:
+                out.append({"step": sid, "title": T(f"分析步 {sid}：力—给定位移"), "x_label": T("位移 mm"), "y_label": T("力 N"),
+                            "x": [0.0] + [d for d, _f in pts], "y": [0.0] + [f for _d, f in pts], "log_y": False,
+                            "mark": (pk["displacement_mm"], pk["force_n"]) if pk else None, "mark_text": T("失稳顶点")})
+            else:
+                out.append({"step": sid, "title": T(f"分析步 {sid}：载荷比例—最大位移"), "x_label": T("位移 mm"), "y_label": T("载荷比例"),
+                            "x": [0.0] + [h["u_max_mm"] for h in hist], "y": [0.0] + [h["load_fraction"] for h in hist], "log_y": False, "mark": None})
         ad = st.get("adaptive")
         if ad and len(ad["rounds"]) > 1:                          # 细则-F14 决定 4
             out.append({"step": sid, "title": T(f"分析步 {sid}：按误差加密，误差—节点数"), "x_label": T("节点数"), "y_label": T("误差 %"),
@@ -172,7 +198,7 @@ def draw(items: list[dict], png: str | Path) -> Path:
         m = c.get("mark")
         if m and m[0] is not None and m[1] is not None:
             ax.plot([m[0]], [m[1]], "o", color="#d24a2c")
-            ax.annotate(f"{m[0]:.4g} Hz, {m[1]:.4g}", (m[0], m[1]), textcoords="offset points", xytext=(8, 6), fontsize=9)
+            ax.annotate(f"{c['mark_text']} {m[1]:.4g}" if c.get("mark_text") else f"{m[0]:.4g} Hz, {m[1]:.4g}", (m[0], m[1]), textcoords="offset points", xytext=(8, 6), fontsize=9)
         ax.set_title(c["title"], fontsize=11, loc="left")
         ax.set_xlabel(c["x_label"])
         ax.set_ylabel(c["y_label"])

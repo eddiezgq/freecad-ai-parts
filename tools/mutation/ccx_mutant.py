@@ -5,10 +5,12 @@
 再调用真正的 CalculiX（环境变量 CCX_REAL）。模拟“写求解器输入时的一个错误”。
   E101 / E105：*ELASTIC 的弹性模量 × 1.01 / × 1.05；NU25：泊松比改为 0.25；
   HYPER105：*HYPERELASTIC 的刚度参数（C10、C01…、各 μ）× 1.05，体积参数 D 不动；CREEP105：*CREEP 的 A × 1.05（细则-F14）；
+  PLY5：*ORIENTATION 的 1、2 方向在面内转 5°（纤维方向写错，细则-F15）；
   RHO103：*DENSITY × 1.03；LOAD102：*CLOAD 与 *DLOAD 的数值 × 1.02（重力、离心改大小、不改方向）。
 改写后的数一律按 12 位有效数字写出：CalculiX 的数值字段超过 20 个字符会出错（第 9 章线索第 18 条）——本章第一版用 Python 的
 repr 写，十几位小数的数超长，就踩了这个坑。
 """
+import math
 import os
 import subprocess
 import sys
@@ -40,6 +42,13 @@ def mutate(text: str, mut: str) -> str:
                 f[k] = f"{float(f[k]) * 1.05:.12g}"
             out.append(",".join(f))
             mode = None                                  # 只改第一行：μ 都在前 8 个数里（Ogden 最多 3 项）
+            continue
+        if mode == "*ORIENTATION" and mut == "PLY5" and ln.strip():
+            f = [float(x) for x in ln.split(",")[:6]]
+            c, s = math.cos(math.radians(5)), math.sin(math.radians(5))
+            a, b = f[:3], f[3:]
+            out.append(",".join(f"{x:.9f}" for x in [c * p + s * q for p, q in zip(a, b)] + [-s * p + c * q for p, q in zip(a, b)]))
+            mode = None
             continue
         if mode == "*CREEP" and mut == "CREEP105" and ln.strip():
             f = ln.split(",")
