@@ -165,7 +165,7 @@ def _dress(wq, page, view, dims, rs, plan, notes, mass_kg, *, name, drawing_no, 
     tpl = page.Template
     et = dict(tpl.EditableTexts)
     want = {"title": name, "drawing_number": drawing_no or "—", "material": material or "", "designer": "AI",                  # 格子只有 12 mm 宽；审核、批准空着，由人签
-            "designer_date": time.strftime("%Y-%m-%d"), "sheet_count": "1", "sheet_number": "1", "weight": f"{mass_kg:.4g}" if mass_kg else ""}
+            "designer_date": time.strftime("%Y-%m-%d"), "sheet_count": "1", "sheet_number": "1", "language_code": "en", "weight": f"{mass_kg:.4g}" if mass_kg else ""}
     tpl.EditableTexts = {k: want.get(k, v) for k, v in et.items()}
     page.Document.recompute()
     wq.arrange.arrange(page)
@@ -320,7 +320,10 @@ def drawing(doc, part, segs: list[dict], *, name: str, drawing_no: str, material
         texts += [T(x) for x in notes or []]
         texts = [x[:1].upper() + x[1:] for x in texts]
         d = wq.techreq.defaults()
-        texts += [d["size_tol"], d["geo_tol"], d["deburr"]]
+        ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)       # 英文图（ISO）没有可以直接引用的未注几何公差等级，不替人定数
+        texts += [d[k] for k in ("size_tol", "geo_tol", "deburr") if ticked(k, True)]
+        if not ticked("geo_tol", True):
+            plan["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
         _dress(wq, page, view, dims, rs, plan, texts, mass_kg, name=name, drawing_no=drawing_no, material=material)
         return page, checks
     steps = [f"z {a['z1']:g}：R{(a['r_right'] or b['r_left']):g}" for a, b in pairwise(rs) if (a["r_right"] or b["r_left"])]

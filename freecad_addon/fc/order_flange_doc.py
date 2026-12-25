@@ -82,7 +82,7 @@ def drawing(doc, part, d: dict, n: int = 1):
     page.Template = tpl
     want = {**TEXTS, "title": T("法兰订货图"), "identification_number": f"OF-{n:02d}", "drawing_number": f"OF-{n:02d}", "part_material": "",
             "creator": T("AI 设计，代码校核"), "document_type": T("订货图"), "scale": "1 : 1", "designer": "AI", "designer_date": time.strftime("%Y-%m-%d"), "sheet_count": "1",
-            "language_code": "ZH" if T("零件图") == "零件图" else "EN"}
+            "language_code": "zh" if T("零件图") == "零件图" else "en"}
     if wq:
         want["sheet_number"] = "1"                          # 国标标题栏是“共 1 张 第 1 张”
     tpl.EditableTexts = {k: want.get(k, v) for k, v in dict(tpl.EditableTexts).items()}
