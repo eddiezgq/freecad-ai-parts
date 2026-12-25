@@ -120,10 +120,11 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     only = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
     res = {"from": rec["id"], "tries": [], "ok": False, "stage": None, "out": None}
     best = basis = None
+    prefix = ""
 
     def go(name: str, plates, kw) -> dict:
         nonlocal best
-        t = time.perf_counter()
+        t, name = time.perf_counter(), prefix + name
         out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
         v = _verdict(out, g, rec)
         stuck = ((out["runs"].get("real") or {}).get("assembly") or {}).get("stuck") or {}
@@ -168,6 +169,13 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
             go("照模板放在按零件开孔的底板上", own, None)
     elif why := change():
         res["why"] = why
+    if AU.SERIES and not res["ok"] and any(t["assembled"] for t in res["tries"]):      # 系列压板拼上了但没过关：按需求定做的再走一遍（ADR-0260 S16）
+        prefix = "定做压板，"
+        with AU.custom_straps():
+            if rec["scheme"]["mode"] in ("v-block", "hole+face"):
+                go("照模板放件", real_plates, None)
+            else:
+                change()
     if res["out"] is None and best is not None:
         res["out"] = best[1]
     if res["out"] is not None:
