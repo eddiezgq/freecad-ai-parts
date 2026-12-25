@@ -57,7 +57,7 @@
  },
  "result": {
   "assembled": false,
-  "seconds": 0.249,
+  "seconds": 0.287,
   "stuck": [
    "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
   ]

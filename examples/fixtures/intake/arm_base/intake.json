@@ -17,10 +17,10 @@
  },
  "sources": [],
  "route": "scratch",
- "verdict": "failed",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 0.5,
-  "合计": 1.4
+  "读零件": 0.3,
+  "合计": 84.8
  },
  "rules": {
   "fixture-families": "1",
@@ -31,15 +31,10 @@
   "fixture-intake": "1"
  },
  "scratch": {
-  "outcome": "failed",
-  "seconds": 0.1
+  "outcome": "passed",
+  "seconds": 83.9
  },
- "gaps": [
-  {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：短圆柱加端面、孔加端面。平均壁厚是最短边的 0.06（中空）→ 箱体；箱体的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架。首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用",
-   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"
-  }
- ],
+ "illustrative": true,
+ "scheme": "arm_base",
  "result": "examples/fixtures/intake/arm_base/auto.json"
 }

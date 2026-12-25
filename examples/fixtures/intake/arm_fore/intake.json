@@ -15,12 +15,35 @@
   ],
   "shape_class": "box"
  },
- "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "sources": [
+  {
+   "id": "arm_upper",
+   "similarity": 1.0,
+   "size_ratio": 1.2606,
+   "family": true,
+   "outcome": "passed",
+   "seconds": 12.3,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 12.3,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 5.28,
+     "aux": 0,
+     "clamps": 3,
+     "cover": 0.0258,
+     "ok": true
+    }
+   ],
+   "stage": "照模板放件"
+  }
+ ],
+ "route": "reuse",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 1.2,
-  "合计": 2.3
+  "读零件": 0.7,
+  "合计": 13.6
  },
  "rules": {
   "fixture-families": "1",
@@ -30,16 +53,7 @@
   "clamp-friction": "1",
   "fixture-intake": "1"
  },
- "scratch": {
-  "outcome": "failed",
-  "seconds": 0.1
- },
- "gaps": [
-  {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：V 形块、短圆柱加端面、孔加端面。平均壁厚是最短边的 0.06（中空）→ 箱体；箱体的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架。首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用",
-   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"
-  }
- ],
+ "illustrative": true,
+ "scheme": "arm_fore",
  "result": "examples/fixtures/intake/arm_fore/auto.json"
 }

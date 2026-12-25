@@ -1,0 +1,282 @@
+{
+ "class": "箱体",
+ "part": "arm_base",
+ "geometry": "examples/fixtures/intake/arm_base/geometry.json",
+ "step_sha256": "fd0c3f9f097dae3682ec06623c2a2752b8ce8a4468fc98a7bc9604e305f2e1f2",
+ "topology": {
+  "faces": 11,
+  "face_types": {
+   "平面": 7,
+   "圆柱面": 4
+  },
+  "edges": 18,
+  "edge_types": {
+   "凸": 10,
+   "凹": 8
+  },
+  "bbox_mm": [
+   149.9,
+   130.0,
+   237.5
+  ]
+ },
+ "family": {
+  "code": "箱体｜短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤250 mm",
+  "class": "box",
+  "preferred": null,
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "box-CH-2-1",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 237.5 × 149.9 × 130.0 mm，实心度 0.14，平均壁厚 7.4 mm（最短边的 0.06）",
+   "平均壁厚是最短边的 0.06（中空）→ 箱体",
+   "箱体的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤250",
+  "max_edge_mm": 237.5,
+  "preferred": null,
+  "text": "箱体｜短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤250 mm"
+ },
+ "scheme_family": {
+  "mode": "face+bore+side",
+  "name": "端面 + 孔套定位盘 + 侧面止转",
+  "template": "endcyl-DS",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "定位盘的三个凸台托端面；定位盘的止口插进孔（限两个水平方向）；侧面或另一个外圆靠一个可调挡块（限转动）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 3
+  },
+  "by_element": {
+   "支承 · fixture_element.fap-design.ld-m12-d118-od135x28-85b3c4c3": 3,
+   "压紧 · fixture_element.fap-design.css-m12-130x40x35-a35-z119.5-5b3256f5e0": 3,
+   "定位 · fixture_element.fap-design.ld-m12-d118-od135x28-85b3c4c3": 2,
+   "定位 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "drill": {
+  "plate": "fixture_element.fap-design.dbp-m12-500x500x50",
+  "size_mm": [
+   500.0,
+   500.0,
+   50.0
+  ],
+  "bad": [],
+  "holes": [
+   {
+    "no": "H1",
+    "x_mm": 206.16,
+    "y_mm": 37.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H2",
+    "x_mm": 293.84,
+    "y_mm": 37.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3 后端平顶垫块"
+   },
+   {
+    "no": "H3",
+    "x_mm": 206.16,
+    "y_mm": 62.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H4",
+    "x_mm": 293.84,
+    "y_mm": 62.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3 后端平顶垫块"
+   },
+   {
+    "no": "H5",
+    "x_mm": 206.16,
+    "y_mm": 162.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2"
+   },
+   {
+    "no": "H6",
+    "x_mm": 293.84,
+    "y_mm": 162.08,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3"
+   },
+   {
+    "no": "H7",
+    "x_mm": 255.7425,
+    "y_mm": 197.2975,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "定位盘"
+   },
+   {
+    "no": "H8",
+    "x_mm": 209.35,
+    "y_mm": 257.7575,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "定位盘"
+   },
+   {
+    "no": "H9",
+    "x_mm": 284.9075,
+    "y_mm": 267.705,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "定位盘"
+   },
+   {
+    "no": "H10",
+    "x_mm": 250.0,
+    "y_mm": 337.92,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1"
+   },
+   {
+    "no": "H11",
+    "x_mm": 294.9875,
+    "y_mm": 362.72,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "挡块下的等高支承"
+   },
+   {
+    "no": "H12",
+    "x_mm": 294.9875,
+    "y_mm": 387.72,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "挡块下的等高支承"
+   },
+   {
+    "no": "H13",
+    "x_mm": 250.0,
+    "y_mm": 437.92,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   },
+   {
+    "no": "H14",
+    "x_mm": 250.0,
+    "y_mm": 462.92,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   }
+  ]
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.fap-design.dbp-m12-500x500x50",
+  "elements": 10,
+  "steps": 8
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+   "count": 1,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-130x40x35-a35-z119.5-5b3256f5e0",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.dbp-m12-500x500x50",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.hb-m12-100x40x100-r",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.ld-m12-d118-od135x28-85b3c4c3",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.rr-m12-100x40x90-8906f17752",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 4.51,
+  "夹得住_要求": 3.9312
+ },
+ "notes": [],
+ "gaps": [
+  "装得上：9 件落在底板 dbp-m12-500x500x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 5 种是自研件（要做）",
+  "库里的件够不够拼：要做：压板1 后端平顶垫块（hb-m12-100x40x100-r）、压板1（css-m12-130x40x35-a35-z119.5-5b3256f5e0）、压板2 后端平顶垫块（hb-m12-100x40x100-r）、压板2（css-m12-130x40x35-a35-z119.5-5b3256f5e0）、压板3 后端平顶垫块（hb-m12-100x40x100-r）、压板3（css-m12-130x40x35-a35-z119."
+ ],
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "端面加圆柱模板（real）": 83.804,
+  "合计": 83.804
+ }
+}
