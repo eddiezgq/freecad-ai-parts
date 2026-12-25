@@ -136,6 +136,14 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
             best = (v["s"] or 0, out)
         return v
 
+    def adding(where: str, v: dict, n: int, on, kw) -> dict:
+        """一块一块加压板，到过关或到上限"""
+        while v["assembled"] and not v["ok"] and n < CLAMPS_MAX:
+            n += 1
+            nxt = go(f"{where}加到 {n} 块压板", on, {**kw, "clamp_count": n})
+            v = nxt if nxt["assembled"] else v
+        return v
+
     def change() -> str | None:
         nonlocal basis
         mv = RU.move(rec, old, g)
@@ -158,10 +166,12 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
                 v = go(f"{name}，减到 {CLAMPS_MIN} 块压板", ps, {**kw, "clamp_count": CLAMPS_MIN})
                 if v["assembled"]:
                     n = CLAMPS_MIN
-        while v["assembled"] and not v["ok"] and n < CLAMPS_MAX:
-            n += 1
-            nxt = go(f"加到 {n} 块压板", on, {**kw, "clamp_count": n})
-            v = nxt if nxt["assembled"] else v
+        v = adding("", v, n, on, kw)
+        own = next((p for p in more if F.is_drilled(p[0])), None)
+        if own is not None and own is not on and v["assembled"] and not v["ok"]:      # 标准底板拼上了但没过关：换按零件开孔的底板（和从头出方案同一个次序，ADR-0260 S16）
+            n = CLAMPS_MIN                                         # 换了底板，旧方案的块数不作数：从最少的加起
+            v = go(f"换按零件开孔的底板，{n} 块压板", own, {**kw, "clamp_count": n})
+            adding("换按零件开孔的底板，", v, n, own, kw)
         return None
     if rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face"):
         v = go("照模板放件", real_plates, None)
