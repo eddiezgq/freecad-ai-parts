@@ -29,10 +29,11 @@
         "order": {
           "const": [
             "same_part",
-            "reuse",
-            "scratch"
+            "family_reuse",
+            "scratch",
+            "other_reuse"
           ],
-          "description": "次序：同一个零件直接给旧方案 → 改旧方案 → 从头搜"
+          "description": "次序：同一个零件直接给旧方案 → 改同族的旧方案 → 从头搜 → 试不同族的旧方案"
         },
         "family_similarity": {
           "type": "object",
