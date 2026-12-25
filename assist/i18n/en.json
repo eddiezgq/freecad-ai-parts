@@ -4556,7 +4556,6 @@
 "还没有企业库：请先选择企业库文件夹": "There is no company library yet: choose a company library folder first",
 "公共库已有 {}，请在这个零件上用“导入规格书”或“补数据”": "{} is already in the public library; use “Import datasheet” or “Add data” on that part",
 "企业库已有 {}；确认要覆盖时再保存": "{} is already in the company library; save only if you mean to overwrite it",
-"外形 · ": "Outline · ",
 "请填写厂商与型号": "Fill in the vendor and model",
 "规格书上的型号是 {}，与零件型号 {} 不一致，请确认": "The datasheet model is {}, which differs from the part model {}; please confirm",
 "外形尺寸只用于包络，在新建零件时使用": "Outline dimensions are only used for the envelope, when creating a new part",
@@ -9309,6 +9308,8 @@
 "{}用 {}：P/C = {}，{}（{} 第 A164 页表 8.3）": "{}, {}: P/C = {}, {} ({}, page A164, Table 8.3)",
 "{} Ø{}（z {}～{}）的公差带：要看装上去的零件": "{} Ø{} (z {}–{}), tolerance class: depends on the mating part",
 "未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值": "General geometrical tolerances: ISO 2768-2 is withdrawn; ISO 22081 needs a value of your own",
+"换哪个零件都还有这几条不通过，先解决它：": "Whichever part you choose, these still fail; fix them first:",
+"外形": "Outline",
 "其余表面的粗糙度": "Roughness of all other surfaces",
 "调质后的硬度": "Hardness after quenching and tempering",
 "轴承位的公差、Ra {} 只对距左端 {} 处有效": "Bearing seat tolerances and Ra {} apply only at {} from the left end",
@@ -9495,5 +9496,14 @@
 "中心孔直径": "Centre bore diameter",
 "原话要求": "required by your text",
 "A 面凸台": "Side A boss",
-"需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）": "Requirement (mating part, torque and forces, screw size and tightening torque, friction coefficients, material, safety factor…; anything missing is asked for, not assumed)"
+"需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）": "Requirement (mating part, torque and forces, screw size and tightening torque, friction coefficients, material, safety factor…; anything missing is asked for, not assumed)",
+"tool_numbers 的刀号要大于 0：{}: {}": "tool_numbers tool numbers must be greater than 0: {}: {}",
+"tool_numbers 的刀号要是整数：{}: {}": "tool_numbers tool numbers must be integers: {}: {}",
+"tool_numbers 要是 {{内部刀号: 刀号}}：{}": "tool_numbers must be {{internal number: tool number}}: {}",
+"tool_numbers 里两类工序用了同一个刀号：{}": "tool_numbers gives two kinds of operation the same tool number: {}",
+"{} 与 {} 都是 T{}，但不是同一把刀：改一个刀号": "{} and {} are both T{} but are not the same tool: change one of the numbers",
+"{} 与动力刀工序 {} 都是 T{}：改一个刀号": "{} and the live-tool operation {} are both T{}: change one of the numbers",
+"{}：同类车削工序要用同一个刀号（{} 是 T{}，这里是 T{}）": "{}: turning operations of the same kind must use the same tool number ({} is T{}, this one is T{})",
+"程序里的刀号 {} 与工序里的刀号 {} 不一致：不出正式程序（上机床会换错刀）": "Tool numbers in the program {} do not match the operations' tool numbers {}: no released program (the wrong tool would be called on the machine)",
+"程序里的刀号核对不了（{}）：不出正式程序": "Could not check the tool numbers in the program ({}): no released program"
 }

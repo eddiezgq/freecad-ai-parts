@@ -195,6 +195,18 @@ class AiDesignPanel:
         if out.get("model") and out["model"].get("readback") == "pass":
             self.place()
 
+    def _views(self):
+        """三个页签按设计结果写（切换语言时也用）"""
+        res = self.out["result"]
+        self.views["conditions"].setHtml(C.conditions_html(res))
+        self.views["rounds"].setHtml(C.rounds_html(res))
+        self.views["questions"].setHtml(C.questions_html(res) + (C.drawing_html(self.placed["marks"], self.placed["todo"]) if self.placed else ""))
+
+    def relang(self):
+        self.example.setText(T("载入示例：") + T(C.EXAMPLE_NAMES[self.part_type()]))     # 两段拼成的，整句对不上表
+        if self.out:
+            self._views()
+
     def place(self):
         from PySide import QtWidgets
 
