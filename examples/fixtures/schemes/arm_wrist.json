@@ -1,0 +1,54 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "arm_wrist",
+ "source": {
+  "part": "arm_wrist",
+  "geometry": "examples/fixtures/intake/arm_wrist/geometry.json",
+  "step_sha256": "68771fb3e12ad9ff7e9cf30eb399044fc322e2a9c058a195d74a910a0303a39d",
+  "result": "examples/fixtures/intake/arm_wrist/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 6,
+  "edges": 4,
+  "bbox_mm": [
+   91.0,
+   110.0,
+   91.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 2,
+   "r0:s:plane": 4,
+   "r1:35f38a4d16d5": 1,
+   "r1:5eff3bf1ed96": 1,
+   "r1:6a45accd3d0e": 2,
+   "r1:e05bfbb48994": 2,
+   "r2:0b552aa16211": 2,
+   "r2:5abe35571094": 2,
+   "r2:b118af2120d4": 1,
+   "r2:fa8c5e5b6cec": 1,
+   "r3:6fdbd1ecdad7": 2,
+   "r3:9b3467c1562d": 2,
+   "r3:b40073f7f376": 1,
+   "r3:ee7d45fa3454": 1
+  }
+ },
+ "scheme": {
+  "mode": "short-cylinder+face"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 0.065,
+  "stuck": [
+   "方案族模板：识别结果里没有“孔加端面”候选，盘套模板放不了"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

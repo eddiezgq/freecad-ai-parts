@@ -1,0 +1,131 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "j2_hsg-up",
+ "date": "2026-12-25",
+ "part": {
+  "name": "j2_hsg-up",
+  "step": "j2_hsg-up.step",
+  "step_sha256": "294ea90b98328b46ca7db3c468e22282b16f23db4e9bccb47f492d941650953a",
+  "source": "验收用，不是真实产品：由 j2_hsg 整体放大 1.1 倍（ADR-0260 S17 第 4 条）",
+  "geometry": "examples/fixtures/intake/j2_hsg-up/geometry.json",
+  "bbox_mm": [
+   154.0,
+   154.0,
+   99.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [
+  {
+   "id": "j2_hsg",
+   "similarity": 1.0,
+   "size_ratio": 1.1,
+   "family": true,
+   "outcome": "passed",
+   "seconds": 503.4,
+   "tries": [
+    {
+     "stage": "照旧位置",
+     "seconds": 102.35,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 6.38,
+     "aux": 4,
+     "clamps": 4,
+     "cover": 0.22,
+     "ok": false
+    },
+    {
+     "stage": "照旧搭法",
+     "seconds": 101.17,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 5.36,
+     "aux": 4,
+     "clamps": 4,
+     "cover": 0.117,
+     "ok": false
+    },
+    {
+     "stage": "加到 5 块压板",
+     "seconds": 125.19,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 6.2,
+     "aux": 5,
+     "clamps": 5,
+     "cover": 0.1562,
+     "ok": false
+    },
+    {
+     "stage": "加到 6 块压板",
+     "seconds": 72.51,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "压紧 F5：压紧面高 169 mm，没有压紧件的压紧高度够得着；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-118：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用；侧压器 fixture_element.norelem-normelemente-gmbh-co-kg.04460-218：缺推压面高度范围、推压面宽、可用行程或松开后的位置，没用"
+     ]
+    },
+    {
+     "stage": "换按零件开孔的底板，2 块压板",
+     "seconds": 52.07,
+     "assembled": true,
+     "label": "示意不通过",
+     "s": 2.98,
+     "aux": 0,
+     "clamps": 2,
+     "cover": 0.1386,
+     "ok": false
+    },
+    {
+     "stage": "换按零件开孔的底板，加到 3 块压板",
+     "seconds": 50.0,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 4.89,
+     "aux": 0,
+     "clamps": 3,
+     "cover": 0.2537,
+     "ok": true
+    }
+   ],
+   "stage": "换按零件开孔的底板，加到 3 块压板"
+  },
+  {
+   "id": "pb_40",
+   "similarity": 1.0,
+   "size_ratio": 2.475,
+   "family": true,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "nist_ftc_06",
+   "similarity": 0.2688,
+   "size_ratio": 1.9792,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "reuse",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 504.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "illustrative": true,
+ "scheme": "j2_hsg-up",
+ "result": "examples/fixtures/intake/j2_hsg-up/auto.json"
+}

@@ -1,0 +1,73 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "arm_base",
+ "source": {
+  "part": "arm_base",
+  "geometry": "examples/fixtures/intake/arm_base/geometry.json",
+  "step_sha256": "fd0c3f9f097dae3682ec06623c2a2752b8ce8a4468fc98a7bc9604e305f2e1f2",
+  "result": "examples/fixtures/intake/arm_base/auto.json"
+ },
+ "part": {
+  "shape_class": "box",
+  "faces": 11,
+  "edges": 18,
+  "bbox_mm": [
+   149.9327,
+   129.9506,
+   237.5
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 4,
+   "r0:s:plane": 7,
+   "r1:1f26897b2291": 1,
+   "r1:25ae23750f7f": 1,
+   "r1:5eff3bf1ed96": 1,
+   "r1:86deccdb6197": 1,
+   "r1:9c71880a5bc1": 1,
+   "r1:9ec605e2dc63": 1,
+   "r1:c7f9d4e1239c": 1,
+   "r1:cf2b4988a3fe": 1,
+   "r1:d9cb8ab2e965": 1,
+   "r1:e05bfbb48994": 2,
+   "r2:17a1ccb2cac6": 1,
+   "r2:2e8bf2c7efe8": 1,
+   "r2:39e05e76cf42": 1,
+   "r2:54e3b3f31dd2": 1,
+   "r2:5ce7d01ec6ff": 1,
+   "r2:786435de44d9": 1,
+   "r2:8255dadc0189": 1,
+   "r2:82dc51a6e6b6": 1,
+   "r2:afb79027246c": 1,
+   "r2:d7105a636220": 1,
+   "r2:fb8d492a7823": 1,
+   "r3:1832703bb4c5": 1,
+   "r3:2824b6770548": 1,
+   "r3:355a00f7f283": 1,
+   "r3:41e9c7358710": 1,
+   "r3:57b626a4b2d0": 1,
+   "r3:5f846f06f126": 1,
+   "r3:8d793b0c186b": 1,
+   "r3:b438007ce370": 1,
+   "r3:b5535c555481": 1,
+   "r3:d33dca71be2c": 1,
+   "r3:e67dbc65ef16": 1
+  }
+ },
+ "scheme": {
+  "mode": null
+ },
+ "result": {
+  "assembled": false,
+  "stuck": [
+   "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

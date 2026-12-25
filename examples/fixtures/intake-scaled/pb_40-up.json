@@ -1,0 +1,64 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "pb_40-up",
+ "date": "2026-12-25",
+ "part": {
+  "name": "pb_40-up",
+  "step": "pb_40-up.step",
+  "step_sha256": "3c4d788e41db2607e6191494d5be9562d003037184057d4fb826d1b151033d93",
+  "source": "验收用，不是真实产品：由 pb_40 整体放大 1.1 倍（ADR-0260 S17 第 4 条）",
+  "geometry": "examples/fixtures/intake/pb_40-up/geometry.json",
+  "bbox_mm": [
+   132.0,
+   44.0,
+   77.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [
+  {
+   "id": "pb_40",
+   "similarity": 1.0,
+   "size_ratio": 1.1,
+   "family": true,
+   "outcome": "timeout",
+   "seconds": 600.1
+  },
+  {
+   "id": "j2_hsg",
+   "similarity": 1.0,
+   "size_ratio": 2.0455,
+   "family": true,
+   "outcome": "timeout",
+   "seconds": 300.0
+  },
+  {
+   "id": "j2_hsg-up",
+   "similarity": 1.0,
+   "size_ratio": 2.25,
+   "family": true,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 3169.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 2268.6
+ },
+ "illustrative": true,
+ "scheme": "pb_40-up",
+ "result": "examples/fixtures/intake/pb_40-up/auto.json"
+}
