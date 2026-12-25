@@ -9352,5 +9352,14 @@
 "减速器的电机侧法兰按所选电机订做：出三维和工程图，孔位、止口照电机样本": "The motor-side flange of the reducer is made to suit the motor: makes a 3D model and a drawing with holes and pilot from the motor catalogue",
 "没有满足需求的方案；可勾选“也列出缺数据、待确认的方案”或放宽需求": "No design meets the requirement; tick “Also list designs with missing data” or relax the requirement",
 "订货图已出：三维和工程图在新文档里，尺寸都照电机样本": "Order drawing done: the 3D model and drawing are in a new document, all dimensions from the motor catalogue",
-"逐项校验：": "Checks one by one:"
+"逐项校验：": "Checks one by one:",
+"tool_numbers 的刀号要大于 0：{}: {}": "tool_numbers tool numbers must be greater than 0: {}: {}",
+"tool_numbers 的刀号要是整数：{}: {}": "tool_numbers tool numbers must be integers: {}: {}",
+"tool_numbers 要是 {{内部刀号: 刀号}}：{}": "tool_numbers must be {{internal number: tool number}}: {}",
+"tool_numbers 里两类工序用了同一个刀号：{}": "tool_numbers gives two kinds of operation the same tool number: {}",
+"{} 与 {} 都是 T{}，但不是同一把刀：改一个刀号": "{} and {} are both T{} but are not the same tool: change one of the numbers",
+"{} 与动力刀工序 {} 都是 T{}：改一个刀号": "{} and the live-tool operation {} are both T{}: change one of the numbers",
+"{}：同类车削工序要用同一个刀号（{} 是 T{}，这里是 T{}）": "{}: turning operations of the same kind must use the same tool number ({} is T{}, this one is T{})",
+"程序里的刀号 {} 与工序里的刀号 {} 不一致：不出正式程序（上机床会换错刀）": "Tool numbers in the program {} do not match the operations' tool numbers {}: no released program (the wrong tool would be called on the machine)",
+"程序里的刀号核对不了（{}）：不出正式程序": "Could not check the tool numbers in the program ({}): no released program"
 }

@@ -4371,6 +4371,20 @@
   "category": "geom",
   "title": {"zh": "色差点选：点侧孔孔壁读 +0.1、竖孔孔壁读 −0.1，最近面与逐个三角形算的一致", "en": "deviation pick: side-hole wall reads +0.1, vertical wall −0.1; nearest face equals brute force"},
   "source": "ADR-0317"
+ },
+ {
+  "id": "CAM-517",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_changed_tool_number_reaches_program",
+  "category": "post",
+  "title": {"zh": "工序改刀号后正式程序按工序刀号出（车削 T11 / T12），刀路不变；同类两号、两类同号报错", "en": "changed operation tool numbers reach the released program (turning T11 / T12); toolpath unchanged; conflicts rejected"},
+  "source": "ADR-0321"
+ },
+ {
+  "id": "CAM-518",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_replay_stock_model_solid",
+  "category": "geom",
+  "title": {"zh": "回放、三维比对的初始毛坯按毛坯模型（L 形）：缺角是空气，体积差 = 30 × 25 × 40（≤ 1 %）", "en": "replay and 3D comparison start from the stock model (L shape): missing corner is air, volume difference = 30 \u00d7 25 \u00d7 40 (\u2264 1 %)"},
+  "source": "ADR-0321"
  }
  ]
 }

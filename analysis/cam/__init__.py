@@ -1168,10 +1168,43 @@ def _jsonable(v):
     return float(v) if hasattr(v, "dtype") else v
 
 
+def tool_numbers(setup) -> dict:
+    """车削工序的刀号对照 {内部刀号: 工序里的刀号}（ADR-0321）：内部按固定刀号算（粗车 1、精车 2、切槽 3、外螺纹 4、钻 5、镗 6、
+    内螺纹 7、切断 8、端面槽 9），出程序时换成工序里写的刀号；不写 = 不换"""
+    tn = setup.get("tool_numbers") or {}
+    if not isinstance(tn, dict):
+        raise SetupError(f"tool_numbers 要是 {{内部刀号: 刀号}}：{tn!r}")
+    out = {}
+    for k, v in tn.items():
+        try:
+            d, u = int(k), int(v)
+        except (TypeError, ValueError):
+            raise SetupError(f"tool_numbers 的刀号要是整数：{k!r}: {v!r}") from None
+        if u < 1:
+            raise SetupError(f"tool_numbers 的刀号要大于 0：{k!r}: {v!r}")
+        out[d] = u
+    if len(set(out.values())) != len(out):
+        raise SetupError(f"tool_numbers 里两类工序用了同一个刀号：{out}")
+    return out
+
+
+def _internal_given(setup) -> dict:
+    """整机仿真设置里的刀（按工序刀号）→ 按内部刀号查的视图（ADR-0321）"""
+    given = dict(((setup.get("machine_sim") or {}).get("tools")) or {})
+    tn = tool_numbers(setup)
+    if not tn:
+        return given
+    out = {k: v for k, v in given.items() if int(k) not in set(tn.values())}
+    for d, u in tn.items():
+        if str(u) in given:
+            out[str(d)] = given[str(u)]
+    return out
+
+
 def _lib_tools(setup) -> dict:
     """整机仿真设置里 {刀号: 刀具库刀具}（没对应上的不写）"""
     ms = setup.get("machine_sim") or {}
-    given = ms.get("tools") or {}
+    given = _internal_given(setup)
     if not given:
         return {}
     from analysis.cam import tools as TL
@@ -1477,7 +1510,7 @@ def _b_turn(setup, mach, prog, sc):
 def lib_tools(setup) -> dict:
     """整机仿真设置里刀号对应的刀具库刀具 {刀号: 刀具}；没对应上的刀不在里面（整机仿真会报）"""
     ms = setup.get("machine_sim") or {}
-    given = ms.get("tools") or {}
+    given = _internal_given(setup)
     if not given:
         return {}
     from analysis.cam import tools as TL
@@ -2052,6 +2085,14 @@ def _turn(setup, mach):
                     op["tool"] = {**op["tool"], "n": bt[n0], "offset": bt[n0]}
                 tools_sim = {bt.get(n0, n0): v for n0, v in tools_sim.items()}
                 nmap = bt
+        elif tool_numbers(setup):                       # 工序里改过的刀号（ADR-0321）：内部按固定刀号算完，出程序换成工序的刀号
+            tn = tool_numbers(setup)
+            for op in prog["ops"]:
+                n0 = op["tool"]["n"]
+                if n0 in tn:
+                    op["tool"] = {**op["tool"], "n": tn[n0], "offset": tn[n0]}
+            tools_sim = {tn.get(n0, n0): v for n0, v in tools_sim.items()}
+            nmap = tn
         setup_b = setup
         if MM.b_axis(mach["model"]) is not None:          # B 轴车铣中心（ADR-0106 C4a）
             prog, mach, bdeg = _b_turn(setup, mach, prog, sc)
@@ -2093,7 +2134,7 @@ def _turn(setup, mach):
             checks.append({"line": None, "level": "error", "text": f"残留：最多 {s['under_mm']:.3f} mm（半径），Z{s['under_z'][0]:.2f} ~ Z{s['under_z'][1]:.2f}"})
         if s.get("face_left", 0) > 0.01:
             checks.append({"line": None, "level": "error", "text": "端面没车干净"})
-        ap = {t: max((m.get("ap", 0.0) for m in parsed["moves"] if m["tool"] == t), default=0.0) for t in (1, 2)}
+        ap = {t: max((m.get("ap", 0.0) for m in parsed["moves"] if m["tool"] == nmap.get(t, t)), default=0.0) for t in (1, 2)}
         items, skipped = turn_power_items(setup, ctx, sc, built, ap)
         pw, pdet = power.check(setup.get("kienzle"), mach, items, skipped)
         checks += pw
