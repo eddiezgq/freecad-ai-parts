@@ -85,12 +85,10 @@
   {
    "id": "sc_arm1",
    "step": "SC-ARM1.step",
-   "verdict": "timeout",
+   "verdict": "passed",
    "route": "scratch",
-   "seconds": 2402.3,
-   "gaps": [
-    "time_limit"
-   ]
+   "seconds": 230.5,
+   "gaps": []
   },
   {
    "id": "upper_arm_plate",
