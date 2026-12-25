@@ -1244,7 +1244,7 @@ class StrapSize:
     heel: int
 
 
-STRAP_SERIES = {8: (StrapSize("M8 短", 65, 25, 45, 30, 20, 10), StrapSize("M8 长", 90, 25, 65, 30, 25, 10)),   # R1
+STRAP_SERIES = {8: (StrapSize("M8 短", 65, 35, 45, 30, 20, 10), StrapSize("M8 长", 90, 45, 65, 30, 25, 10)),   # R1
                 12: (StrapSize("M12 短", 105, 35, 55, 40, 35, 16), StrapSize("M12 中", 150, 50, 100, 40, 40, 16),
                      StrapSize("M12 长", 215, 60, 150, 50, 40, 16)),
                 16: (StrapSize("M16", 140, 45, 90, 60, 40, 20),)}
