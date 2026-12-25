@@ -563,7 +563,7 @@ def _fill(out: S.Placement, v: View, t: Try, st: list, plate, axis_c) -> None:
         out.clamp_force_n.append(ck.value)
     out.system = S._system(v.geom, plate["id"], out.pieces, rows)
     out.steps = [f"底板 {S.short(plate['id'])}", *t.steps, "零件端面朝下放上，靠紧定位件",
-                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）压在壁的正上方、高 {pt[2]:.4g} mm，正下方是支承" for ps, _sm, _b, pt, _h in st)]
+                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）压在壁的正上方、高 {pt[2]:.4g} mm，正下方是支承。" for ps, _sm, _b, pt, _h in st)]
 
 
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,

@@ -1134,6 +1134,8 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
     else:
         items["夹得住"].findings += hold_f3(p, geom, load)
         items["夹得住"].findings.append(Finding(PASS, "；".join(p.clamp_force)))
+        if p.plate_comp is not None and p.part_boxes and (sp := top_spots(geom, p, load.get("face"))[0]) and (zt := p.part_boxes[0].hi[2]) - sp[0][2] > 1.0:
+            items["夹得住"].findings.append(Finding(WARN, f"切削载荷放的高度是离底板 {sp[0][2]:.4g} mm（最高的平面），零件最高到 {zt:.4g} mm：要在更高处加工，夹得住得重算"))
     items["刀够得着不碰"].findings.append(Finding(UNKNOWN, "没有工序数据，加工面不知道，刀具通道没查"))
     items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
                                                        + "".join(f"；{t}" for t in p.notes if t.startswith("压点在支承圆"))))

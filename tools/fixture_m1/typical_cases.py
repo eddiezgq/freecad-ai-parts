@@ -10,6 +10,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from engine.fixture import matrices as MX
 from tools.fixture_m1 import library_coverage as LC
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,6 +111,9 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
     sk = rec.get("skeleton") or {}
     if run.get("scheme"):
         sk = {**sk, "template": run["scheme"].get("family")}
+        if str(sk["template"]).startswith("endcyl-"):                                    # 端面加圆柱的模板不在装夹码骨架里（ADR-0260 S18）
+            e = MX.scheme_family(sk["template"])
+            sk |= {"mode": e["mode"], "name": e["name"], "elements": [{"role": "locate", "count": len(e["locate"]), "where": "；".join(e["locate"])}]}
     asm = run.get("assembly") or run.get("scheme") or {}
     return {
         "class": cls, "part": part, "geometry": rec["geometry"], "step_sha256": rec.get("step_sha256"),
