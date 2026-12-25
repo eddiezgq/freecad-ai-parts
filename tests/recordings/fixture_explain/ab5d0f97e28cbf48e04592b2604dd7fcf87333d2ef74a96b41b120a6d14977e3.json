@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "ab5d0f97e28cbf48e04592b2604dd7fcf87333d2ef74a96b41b120a6d14977e3",
+  "response": {
+    "id": "msg_011CiN3AfaKWgFkLEFkKSp7R",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}类零件，我们按 {{scheme}} 来定位，同组还有 {{family_size}} 个零件（{{family}}）走同一类思路。做法是：零件端面贴在支承面上托平（支承，就是给零件当“桌面”的接触点），孔里用心轴或定位销套住，让它不能左右偏。接触一共 {{contacts}} 个，其中 {{n_support}} 个是支承、{{n_locate}} 个是定位，真正进定位秩（限制自由度的那几个）的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧是沿孔的轴向，压在端面的对面，一共 {{n_clamp}} 个压板接触，把零件往支承面上按，力的方向和支承正好顶住。这样零件不会被压歪，也不会顶掉定位。大砖、小砖两套都拼过，按小件档算两套都过关，那就挑压板盖住零件少的，也就是用小砖，给刀具和加工留出更多空位。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按小件档的示意切削载荷算，结论是{{label}}：载荷还能放大到 {{s_star}} 倍才夹不住，要求至少 {{required}} 倍。要注意，同样这套小砖换成普通档（刀大、切得深）的示意载荷，结论是{{heavy_label}}，只有 {{heavy_s}} 倍。所以这只是示意结论，不是正式通过，用在大切削量上不行。",
+          "title": "校核结论"
+        },
+        {
+          "text": "现在还有 {{gaps}} 条判不了或缺数据的，要人看：一条是库里的件够不够拼，另一条是装配最终复核的补充说明，其中定心销那一项的数据没写完，要补。整套元件共 {{bricks_total}} 件，其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种要自己做（两个压板、定位板、定心销），另外 {{n_std}} 件标准螺钉和销要另购。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
