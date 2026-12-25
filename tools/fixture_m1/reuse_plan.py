@@ -185,7 +185,10 @@ def _fam(cid: str) -> str:
 
 def same_parts(rec: dict, run: dict) -> dict:
     """和旧方案比元件：完全一样的几件、同族换规格的几件、旧方案没有的几件（底板单列：plate_same 是同一块能直接用；按零件开孔的底板外形一样也要重新打孔，记 plate_redrill）"""
-    old, new = dict(rec["scheme"]["bom"]), dict(run["assembly"]["bom"])
+    old, new = ({}, {})
+    for src, to in ((rec["scheme"]["bom"], old), (run["assembly"]["bom"], new)):      # 系列压板只看外形：调到不同的高低、伸出还是同一件（ADR-0260 S16）
+        for k, v in src.items():
+            to[F.strap_body(k)] = to.get(F.strap_body(k), 0) + v
     op, np_ = rec["scheme"]["plate"]["id"], run["assembly"]["plate"]
     old.pop(op, None)
     new.pop(np_, None)

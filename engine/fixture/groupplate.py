@@ -31,6 +31,7 @@ class Fixture:
     id: str
     holes: tuple[Hole, ...]
     box: tuple[float, float, float, float]
+    feet: tuple[tuple[float, float, float], ...] = ()    # 直接顶在板面上的脚 (x, y, 离别的零件的孔中心至少多远)：系列压板的调高螺钉（ADR-0260 S16）
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,12 @@ class Shared:
     d: float
     spots: dict[str, Spot] = field(default_factory=dict)
     holes: list[list] = field(default_factory=list)
+    feet: list[tuple[float, float, float]] = field(default_factory=list)
+
+
+def _free(feet, pts) -> bool:
+    """脚不踩孔"""
+    return all(math.hypot(x - p[0], y - p[1]) >= r - 1e-6 for x, y, r in feet for p in pts)
 
 
 def _moved(f: Fixture, s: Spot) -> list[tuple[float, float, Hole]]:
@@ -90,7 +97,7 @@ def _span(f: Fixture, turn: int, size) -> tuple[float, float, float, float]:
     return -size[0] / 2 - x0, size[0] / 2 - x1, -size[1] / 2 - y0, size[1] / 2 - y1
 
 
-def best_spot(f: Fixture, holes, size, d: float, turns: Sequence[int] = TURNS, step: float = 5.0) -> tuple[int, Spot] | None:
+def best_spot(f: Fixture, holes, size, d: float, turns: Sequence[int] = TURNS, step: float = 5.0, feet: Sequence = ()) -> tuple[int, Spot] | None:
     """这套夹具放哪儿新打的孔最少（并列取不转的、挪得少的）。先试“某个孔正好重合”的位置，一个都不行再按 step 逐格找"""
     best = None
     for turn in turns:
@@ -108,6 +115,8 @@ def best_spot(f: Fixture, holes, size, d: float, turns: Sequence[int] = TURNS, s
                 pts = _moved(f, s)
                 if not _inside(f, s, pts, size, d) or (n := _join(pts, holes, d)) is None:
                     continue
+                if not _free(feet, pts) or not _free([(*s.at(x, y), r) for x, y, r in f.feet], holes):
+                    continue
                 key = (n, round(math.hypot(dx, dy), 3), dx, dy)
                 if best is None or key < best[0]:
                     best = (key, s)
@@ -118,6 +127,7 @@ def best_spot(f: Fixture, holes, size, d: float, turns: Sequence[int] = TURNS, s
 
 def _add(sh: Shared, f: Fixture, s: Spot) -> None:
     sh.spots[f.id] = s
+    sh.feet += [(*s.at(x, y), r) for x, y, r in f.feet]
     for x, y, h in _moved(f, s):
         got = next((g for g in sh.holes if math.hypot(x - g[0], y - g[1]) <= SAME_MM), None)
         if got is None:
@@ -136,7 +146,7 @@ def share(fixtures: Sequence[Fixture], size, d: float, turns: Sequence[int] = TU
         sh = Shared(tuple(size), d)
         left = [first, *(f for f in fixtures if f is not first)]
         while left:
-            opts = [(b[0], k, b[1]) for k, f in enumerate(left[:1] if not sh.spots else left) if (b := best_spot(f, sh.holes, size, d, turns)) is not None]
+            opts = [(b[0], k, b[1]) for k, f in enumerate(left[:1] if not sh.spots else left) if (b := best_spot(f, sh.holes, size, d, turns, feet=sh.feet)) is not None]
             if not opts:
                 break
             _, k, s = min(opts, key=lambda o: (o[0], o[1]))
@@ -187,6 +197,8 @@ def problems(sh: Shared, fixtures: Sequence[Fixture]) -> list[str]:
                 bad.append(f"{f.id} 要的孔（{h.use}）板上没有")
             elif h.bore is not None and g[2] != h.bore:
                 bad.append(f"{f.id} 要的定位孔（{h.use}）没做，或直径不对")
+        if not _free([(*s.at(x, y), r) for x, y, r in f.feet], [g for g in sh.holes if f.id not in g[3]]):
+            bad.append(f"{f.id} 的调高螺钉踩到别的零件的孔")
         pts = [s.at(f.box[0], f.box[1]), s.at(f.box[2], f.box[3])]
         if any(abs(x) > hx + 1e-6 or abs(y) > hy + 1e-6 for x, y in pts):
             bad.append(f"{f.id} 的元件或零件伸出板边")
@@ -204,6 +216,7 @@ class Item:
     at: tuple[float, float] | None
     rot: int
     holes: tuple[str, ...] = ()    # 共用底板上的孔号
+    setting: tuple | None = None   # 能调的件调到哪（系列压板：伸出量、压紧点高；ADR-0260 S16）
 
 
 def _apart(x: Item, y: Item) -> float:
@@ -211,24 +224,25 @@ def _apart(x: Item, y: Item) -> float:
 
 
 def changeover(a: Sequence[Item], b: Sequence[Item]) -> dict[str, list]:
-    """从夹具 a 换到夹具 b：不动（同一件、同位置、同朝向）、挪（同一件换位置）、换（同族换规格）、拆、装；一对多时就近配"""
+    """从夹具 a 换到夹具 b：不动（同一件、同位置、同朝向、调得一样）、调（同一件原地重调）、挪（同一件换位置）、换（同族换规格）、拆、装；一对多时就近配"""
     left, right = list(a), list(b)
-    out: dict[str, list] = {"stay": [], "move": [], "swap": [], "off": [], "on": []}
+    out: dict[str, list] = {"stay": [], "adjust": [], "move": [], "swap": [], "off": [], "on": []}
 
     def pair(name: str, ok) -> None:
         while got := min(((_apart(x, y), i, j) for i, x in enumerate(left) for j, y in enumerate(right) if ok(x, y)), default=None):
             out[name].append((left.pop(got[1]), right.pop(got[2])))
-    pair("stay", lambda x, y: x.id == y.id and x.rot == y.rot and _apart(x, y) <= 2 * SAME_MM)
+    pair("stay", lambda x, y: x.id == y.id and x.rot == y.rot and _apart(x, y) <= 2 * SAME_MM and x.setting == y.setting)
+    pair("adjust", lambda x, y: x.id == y.id and x.rot == y.rot and _apart(x, y) <= 2 * SAME_MM)
     pair("move", lambda x, y: x.id == y.id)
     pair("swap", lambda x, y: x.family == y.family)
     out["off"], out["on"] = left, right
     return out
 
 
-def as_fixture(fid: str, drill: Mapping, box) -> Fixture:
+def as_fixture(fid: str, drill: Mapping, box, feet=()) -> Fixture:
     """开孔表（从板左下角量起）→ 以板中心为原点的孔"""
     L, W, _ = drill["size_mm"]
-    return Fixture(fid, tuple(Hole(round(h["x_mm"] - L / 2, 4), round(h["y_mm"] - W / 2, 4), h["bore_mm"], h["use"]) for h in drill["holes"]), tuple(box))
+    return Fixture(fid, tuple(Hole(round(h["x_mm"] - L / 2, 4), round(h["y_mm"] - W / 2, 4), h["bore_mm"], h["use"]) for h in drill["holes"]), tuple(box), tuple(feet))
 
 
 __all__ = ["Fixture", "Hole", "Item", "Shared", "Spot", "as_fixture", "best_spot", "changeover", "plates", "problems", "share"]

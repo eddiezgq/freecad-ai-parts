@@ -34,6 +34,8 @@ from tools.fixture_m1 import small_bricks as SB
 OUT = ROOT / "examples" / "fixtures" / "auto"
 HOUSINGS = ["examples/fixtures/m1/wqls_l_geometry.json", "examples/fixtures/m1/wqls_u_geometry.json"]
 
+SERIES = True                    # 压板先从系列里挑，挑不到再按需求定做（ADR-0260 S16）
+
 
 def corpus() -> list[str]:
     idx = json.loads((ROOT / "examples/fixtures/parts/index.json").read_text(encoding="utf-8"))
@@ -521,7 +523,7 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         pin_plate = {"margin_mm": pp["margin_mm"]["value"], "gap_mm": pp["gap_mm"]["value"],
                      "engage_mm": round(min(pp["engage_max_mm"]["value"], pp["engage_ratio"]["value"] * hole), 3)}
     rj = R.Job(cfg["edge_margin_mm"]["value"], cfg["clamp_margin_mm"]["value"], cfg["clamp_count"]["value"], {},
-               float(cfg["slide_mm"]["value"]), None, pin_plate)
+               float(cfg["slide_mm"]["value"]), None, pin_plate, strap_series=SERIES)
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
     if b["load_faces"]:
@@ -572,6 +574,8 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
         tot += dt
         out["runs"][key] = J.to_dict(res, lib["text"])
         out["runs"][key]["run_kw"] = {k: v for k, v in getattr(res, "run_kw", {}).items() if k != "near"}     # 最后用的是哪一档（ADR-0260 S15 方案记录用）
+        if ss := {cid: F.strap_setting(sm) for cid, sm in res.designed if sm.setting and cid in ((out["runs"][key].get("assembly") or {}).get("bom") or {})}:
+            out["runs"][key]["straps"] = ss                       # 系列压板各调到哪（ADR-0260 S16）
         used = next((p for p in plates if res.assembly is not None and res.assembly.status == "ok" and p["id"] == res.assembly.plate), None)
         if used is not None and F.is_drilled(used):      # 开孔表（ADR-0260 S11）
             DR.add_table(out["runs"][key], DR.uses_of(res.assembly), used, comps)
@@ -661,11 +665,11 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         plates, stock, comps, cands = J.library(key, lib, real_plates, real_comps)
         t0 = time.perf_counter()
         ld = scheme_load(out["part"], small)
-        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld)
+        p, loc = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=SERIES)
         if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
             # 两块压板夹不住：改四块（盘套左右前后；轴在两块 V 之间加，ADR-0260 S5 第八步）；四块放得下、s* 更大才用
             p4, loc4 = S.run(fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp,
-                             load=ld, n_straps=4)
+                             load=ld, n_straps=4, series=SERIES)
             s2, s4 = _scheme_s(p), _scheme_s(p4)
             n4 = sum(1 for r in p4.system.rows if r.role == "clamp") if p4.ok and p4.system else 0
             note = f"两块压板 s* {s2:.3g}" if s2 is not None else "两块压板 s* 没算出"
@@ -680,7 +684,7 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         if more and p.ok and p.f3 is not None and p.f3.result.status == "fail":
             n_now = sum(1 for r in p.system.rows if r.role == "clamp")       # 第八步用了几块，重放照这个块数
             rerun = functools.partial(S.run, fam["id"], g, rec, plates, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]),
-                                      pp, load=ld, n_straps=4 if n_now > 2 else 2)
+                                      pp, load=ld, n_straps=4 if n_now > 2 else 2, series=SERIES)
             p, loc = scheme_stronger(p, loc, lambda f, r_=rerun: r_(strap_force_n=f), ld, lib["text"])
         out["seconds"][f"模板放件（{key}）"] = round(time.perf_counter() - t0, 3)
         old = out["runs"].get(key)

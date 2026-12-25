@@ -1134,7 +1134,7 @@ class _Search:
                     parts[-1] = replace(parts[-1], envelope=env, sweep=sw)
                 else:
                     top = parts[-1]
-                    env = _clamp_envelope(top, q, self.prob.strap_tip and top.elem.comp_id.startswith(DESIGN_PREFIX),
+                    env = _clamp_envelope(top, q, self.prob.strap_tip and top.elem.comp_id.startswith(DESIGN_PREFIXES),
                                           None if tip is None else (tip[0] + hx, tip[1] + hy))
                     parts[-1] = replace(top, envelope=(*env, *_extra_boxes(top, self.prob.extra_solids.get(top.elem.comp_id, ()))))
             if contact is not None:
@@ -1428,7 +1428,7 @@ class _Search:
                 _range(min(ys) - max(c[1] for c in ends), max(ys) - min(c[1] for c in ends), pl.y0, pl.py, pl.ny))
             # 自研压板（strap_tip）：压紧点取鼻端端面上的一点，可以离板宽中线 s，|s| ≤ 半宽 − 余量（压紧点离压板侧边也留压紧区的余量）；
             # 先试中线（s = 0），再按 |s| 从小到大，每 ZONE_FIT_STEP_MM 一档（只是搜索的细度，ADR-0260 S5）
-            band = (self.prob.strap_tip and e.comp_id.startswith(DESIGN_PREFIX) and e.kind not in SWING)
+            band = (self.prob.strap_tip and e.comp_id.startswith(DESIGN_PREFIXES) and e.kind not in SWING)
             land = e.land if band else None
             smax = 0.0 if not band else (e.W - (e.nose[0] if e.nose else e.W)) / 2 if land else max(0.0, e.W / 2 - zone.margin_mm)   # 有凸台的压紧点总在窄条中线上（R8）
             offs = [0.0] + [k * ZONE_FIT_STEP_MM * sg for k in range(1, math.floor(smax / ZONE_FIT_STEP_MM + 1e-9) + 1) for sg in (1, -1)]
@@ -2085,6 +2085,7 @@ def _greedy_fit(cols: Sequence[Column], k: int) -> bool:
 
 
 DESIGN_PREFIX = "fixture_element.fap-design.csh-"   # 自研阶梯脚压板（family.clamp_strap）的 id 前缀
+DESIGN_PREFIXES = (DESIGN_PREFIX, "fixture_element.fap-design.css-")   # 加上系列压板（clamp_strap_series，ADR-0260 S16）
 DRILL_PREFIX = "fixture_element.fap-design.dbp-"          # 按零件开孔的底板（族 drilled_base_plate，ADR-0260 S11）
 DRILL_CLAMP_GAP_MM = 2.0                                    # drilled_base_plate R1：并排压板之间留的间隙
 ZONE_FIT_STEP_MM = 1.0      # 自研压板压紧点离板宽中线的挪动按多少一档试（只是搜索的细度，不是工程数值）

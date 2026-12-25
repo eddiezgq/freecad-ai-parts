@@ -73,18 +73,40 @@ def _base(boxes) -> list:
     return [b for b in boxes if b[0][2] <= 0.01]
 
 
+def feet(run: dict) -> list[tuple[float, float, float]]:
+    """系列压板直接顶在板面上的调高螺钉脚：(x, y, 离别的零件的孔中心至少多远)（ADR-0260 S16）"""
+    out = []
+    ss = run.get("straps") or {}
+    for cid, _, _, rot, boxes in elements(run):
+        s = ss.get(cid.split("+")[-1])
+        if s and s["landing"] == "plate":
+            x, y = _center(_bolt(boxes))
+            u = math.radians(rot)                           # 元件 +x 指向鼻端，脚在螺柱后面 b 处
+            out.append((x - s["b"] * math.cos(u), y - s["b"] * math.sin(u), s["keep"] + float(cid.split(".css-m")[1].split("-")[0]) / 2))
+    return out
+
+
+def _center(b) -> tuple[float, float]:
+    return (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2
+
+
+def _bolt(boxes):
+    """装它的那块：压板是螺柱（第一块落在底板上的），别的是底座"""
+    return (_base(boxes) or boxes)[0]
+
+
 def items(run: dict, spot: GP.Spot | None, size, holes=()) -> list[GP.Item]:
     """位置：装它的那块（压板是螺柱，别的是底座）的中心，**从底板左下角量起**，和开孔表同一个坐标。holes：这块板的开孔表，写出每件用哪几个孔"""
     out = []
     for cid, fam, what, rot, boxes in elements(run):
-        b = (_base(boxes) or boxes)[0]
-        x, y = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2
+        x, y = _center(_bolt(boxes))
         if spot:
             x, y = spot.at(x, y)
             ends = [spot.at(*q[:2]) for b in boxes for q in b]
         use = [h["no"] for h in holes for w in [h["use"].get(spot.id)] if w and any(u == what or u.startswith(what + "：") for u in w.split("、"))
                and all(min(e[k] for e in ends) - 1 <= h[c] - size[k] / 2 <= max(e[k] for e in ends) + 1 for k, c in enumerate(("x_mm", "y_mm")))]
-        out.append(GP.Item(cid, fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use)))
+        s = (run.get("straps") or {}).get(cid.split("+")[-1])
+        out.append(GP.Item(F.strap_body(cid), fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use), (s["a"], s["z"]) if s else None))
     return out
 
 
@@ -92,8 +114,10 @@ def table(a: list[GP.Item], b: list[GP.Item]) -> dict:
     """换型表写成编号和坐标（毫米，从底板左下角量起，和开孔表同一个坐标）"""
     got = GP.changeover(a, b)
     pair = lambda x, y: {"what": y.what, "id": _short(y.id), "at_from": x.at, "at_to": y.at, **({"holes_from": x.holes} if x.holes else {}), **({"holes_to": y.holes} if y.holes else {})}
+    tune = lambda x, y: {"set_from": x.setting, "set_to": y.setting} if y.setting and x.setting != y.setting else {}
     return {"stay": [{"id": _short(x.id), "what": y.what} for x, y in got["stay"]],
-            "move": [pair(x, y) | {"turn": (y.rot - x.rot) % 360} for x, y in got["move"]],
+            "adjust": [pair(x, y) | tune(x, y) for x, y in got["adjust"]],
+            "move": [pair(x, y) | tune(x, y) | {"turn": (y.rot - x.rot) % 360} for x, y in got["move"]],
             "swap": [pair(x, y) | {"id_from": _short(x.id)} for x, y in got["swap"]],
             "off": [{"id": _short(x.id), "what": x.what, "at": x.at, **({"holes": x.holes} if x.holes else {})} for x in got["off"]],
             "on": [{"id": _short(y.id), "what": y.what, "at": y.at, **({"holes": y.holes} if y.holes else {})} for y in got["on"]]}
@@ -120,7 +144,7 @@ def family(mother: str, ms: list, sizes: dict) -> dict:
         by_thread.setdefault(th, []).append((m, g, r))
     for th, xs in sorted(by_thread.items()):
         d = float(th[1:])
-        fx = [GP.as_fixture(m, r["drill"], footprint(r, g)) for m, g, r in xs]
+        fx = [GP.as_fixture(m, r["drill"], footprint(r, g), feet(r)) for m, g, r in xs]
         shared, lost = GP.plates(fx, SIZES, d)
         if lost:
             raise SystemExit(f"{mother}：{lost} 在系列里最大的底板上也放不下")
@@ -141,8 +165,17 @@ def family(mother: str, ms: list, sizes: dict) -> dict:
                 "holes_apart": {m: len(r["drill"]["holes"]) for m, _, r in xs if m in sh.spots},
                 "shared_by_all": sum(len(h[3]) == len(sh.spots) for h in hs), "shared": sum(len(h[3]) > 1 for h in hs),
                 "complete": not miss, "missing": miss, 
-                "source": {f.id: {"box": [round(v, 3) for v in f.box], "holes": [[h.x, h.y, h.bore, h.use] for h in f.holes]} for f in fx if f.id in sh.spots},
+                "source": {f.id: {"box": [round(v, 3) for v in f.box], "holes": [[h.x, h.y, h.bore, h.use] for h in f.holes], **({"feet": [[round(v, 3) for v in q] for q in f.feet]} if f.feet else {})} for f in fx if f.id in sh.spots},
                 "covers": {m: covers(r, sh.spots[m], sh, nos) for m, _, r in xs if m in sh.spots}})
+    for q, p in enumerate(out["plates"]):                    # 同一块底板上，同一种外形的压板共用一档垫块、一种螺柱（ADR-0260 S16）
+        by: dict[str, dict[str, dict]] = {}
+        for m, _, r in ms:
+            if spots[m][0] == q:
+                for s in (r.get("straps") or {}).values():
+                    by.setdefault(s["body"], {})[f"{m}:{s['a']}:{s['z']}"] = s
+        if by:
+            p["straps"] = [{"body": b, "settings": len(v), "a": sorted({s["a"] for s in v.values()}), "z": sorted({s["z"] for s in v.values()}),
+                            **F.common_setting(v.values())} for b, v in sorted(by.items())]
     for k, (a, _, ra) in enumerate(ms):
         for b, _, rb in ms[k + 1:]:
             row = {"from": a, "to": b, "same_plate": spots[a][0] == spots[b][0]}
@@ -186,7 +219,7 @@ def main(results: str) -> int:
             else:
                 print(mother, _short(p["id"]), p["members"])
         for c in r["changeover"]:
-            print("   ", c["from"], "→", c["to"], {k: len(c[k]) for k in ("stay", "move", "swap", "off", "on")} if c["same_plate"] else "要换底板")
+            print("   ", c["from"], "→", c["to"], {k: len(c[k]) for k in ("stay", "adjust", "move", "swap", "off", "on")} if c["same_plate"] else "要换底板")
     return 0
 
 

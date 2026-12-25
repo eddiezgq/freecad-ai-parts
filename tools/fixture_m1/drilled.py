@@ -105,10 +105,11 @@ def uses_of(assembly) -> list:
     out = []
     for c in assembly.columns:
         cid, kind = c.parts[0].elem.comp_id, c.parts[0].elem.kind
-        if cid.startswith(A.DESIGN_PREFIX):
+        if cid.startswith(A.DESIGN_PREFIXES):
             _, *rest = sorted(c.holes, key=lambda h: math.dist(h, c.cell))
             out.append(([c.cell], c.cell, cid, f"{c.target}：压板螺柱"))
-            out.append((rest[1:], None, cid, f"{c.target}：后端支承块螺钉") if len(rest) == 3 else (rest, None, cid, f"{c.target}：后端支承钉"))
+            if rest:                                      # 系列压板的调高螺钉直接顶底板时后端没有孔
+                out.append((rest[1:], None, cid, f"{c.target}：后端支承块螺钉") if len(rest) == 3 else (rest, None, cid, f"{c.target}：后端支承钉"))
         else:
             what = {"rest_pad": "支承钉", "stop": "挡块", "side_clamp": "侧压器"}.get(kind, A.KIND_TEXT.get(kind, kind))
             out.append((sorted(c.holes), c.cell, cid, f"{c.target}：{what}"))
@@ -166,7 +167,7 @@ def pad_loads(res, comps: Mapping, run: Mapping | None = None, geom: Mapping | N
     fs = []
     for c in top:
         sm = made.get(c.parts[-1].elem.comp_id)
-        dp = F._num_param(comps[sm.pad], "contact_diameter_mm") if sm is not None and sm.pad in comps else None
+        dp = sm.heel_dia(comps) if sm is not None else None
         if dp is None:
             return []
         fs.append((F.strap_force_max(sm.comp, dp), c.press))

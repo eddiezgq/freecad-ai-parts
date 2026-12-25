@@ -15,7 +15,7 @@ import json
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 from engine.fixture import assemble as A
@@ -1006,6 +1006,13 @@ class StrapMade:
     riser: dict | None = None                   # 后端的等高支承（族 riser_block_grid 生成的元件），没有 None
     riser_box: tuple | None = None              # 等高支承在压板元件坐标里的长方体 (lo, hi)
     fastener: Fastener | None = None            # 压紧螺钉或螺柱（R5）
+    tops: tuple = ()                            # 压板顶面以上露出的螺柱、调高螺钉（元件坐标长方体），系列压板才有（ADR-0260 S16）
+    heel_d: float | None = None                 # 后端受力面直径：系列压板是调高螺钉脚端；None 时取支承钉工作面直径
+    setting: dict | None = None                 # 系列压板调到哪：{body, a, z, p, landing, hr, stud, landings, studs}（ADR-0260 S16）
+
+    def heel_dia(self, pool: Mapping) -> float | None:
+        """后端受力面直径（算压板的力要用）；支承钉不在 pool 里返回 None"""
+        return self.heel_d if self.heel_d is not None else _num_param(pool[self.pad], "contact_diameter_mm") if self.pad in pool else None
 
     def extra_parts(self) -> dict[str, int]:
         """每件压板要另领、另做的件：{id: 件数}（支承钉 1；有等高支承再加 1）。清单合并时乘压板件数"""
@@ -1210,6 +1217,285 @@ def clamp_strap(height_mm: float, reach_mm: float | None, plate: Mapping, pads, 
                            + (f"等高支承 {hr:g} + " if riser is not None else "")
                            + f"支承钉 {pad.rsplit('.', 1)[-1]} + 台阶 {step:.4g}，{fas.kind} M{d}×{fas.length_mm:g}，T {torque:g} N·m；{ck_text}",
                      tuple(cks), pad, strap_foot_box(length, width, zb, heel_top, foot), riser, rbox, fas)
+
+
+# ---- 系列压板（族 clamp_strap_series）、平顶垫块（族 heel_block_flat），ADR-0260 S16 ----
+SERIES_FAMILY, FLAT_FAMILY = "clamp_strap_series", "heel_block_flat"
+
+
+@dataclass(frozen=True)
+class StrapSize:
+    """R1 的一种外形。c：压紧点到调高螺钉轴线；a0–a1：压紧螺栓到压紧点可调范围；heel：调高螺钉直径"""
+    name: str
+    c: float
+    a0: float
+    a1: float
+    width: float
+    t: float
+    heel: int
+
+
+STRAP_SERIES = {8: (StrapSize("M8", 90, 25, 65, 30, 25, 10),),                                    # R1
+                12: (StrapSize("M12 短", 105, 35, 55, 40, 35, 16), StrapSize("M12 中", 150, 50, 100, 40, 40, 16),
+                     StrapSize("M12 长", 215, 60, 150, 50, 40, 16)),
+                16: (StrapSize("M16", 140, 45, 90, 60, 40, 20),)}
+HEEL_P_MAX_MM = {10: 45.0, 16: 45.0, 20: 60.0}                                                    # R3：调高螺钉最多伸出
+HEEL_P_MIN_MM = {"plate": 5.0, "pad": 2.0, "block": 10.0}                                         # R3：直接顶底板 / 支承钉 / 垫块
+FOOT_CLEAR_MM = 2.0                                                                               # R3：脚边离孔边、垫块边
+FLAT_HEIGHTS = (25.0, 50.0, 75.0, 100.0, 125.0)                                                   # heel_block_flat R2
+STUD_SPARE_MM = 20.0                                                                              # R4：螺柱最好还能往上多调
+RP02_88_MPA = 640.0                                                                               # bossard-f004：8.8 级 Rp0.2
+
+
+def heel_dk(heel: int) -> float:
+    """R3：脚端计算直径 dk = d − 1.25·P（偏小的设计取值）"""
+    return heel - 1.25 * ISO261_COARSE[heel]
+
+
+def series_length(d: int, s: StrapSize) -> float:
+    return _ceil5(LAND_MM[d] / 2.0 + s.c + 1.25 * s.heel)
+
+
+def flat_heights(d: int) -> tuple[float, ...]:
+    """heel_block_flat R2：这种螺纹能用的几档；125 只有 M16 用得上"""
+    return tuple(h for h in FLAT_HEIGHTS if h >= riser_min_height(d) - 1e-9 and (h < 125.0 or d >= 16))
+
+
+def flat_block(height_mm: float, plate: Mapping) -> Made:
+    """平顶垫块（族 heel_block_flat）：外形、装块螺钉同等高支承（按零件开孔的底板用窄的），没有顶面螺纹孔"""
+    fid = FLAT_FAMILY
+    d = _plate_thread(plate)[2]
+    if d is None or d not in SHCS_HEAD_MM or height_mm not in flat_heights(d):
+        return Made(None, f"平顶垫块没有高 {height_mm:g} mm 这一档（{fid} R2）")
+    rear = is_drilled(plate)
+    base = (riser_block_rear if rear else riser_block)(height_mm, plate)
+    if base.comp is None:
+        return base
+    c = json.loads(json.dumps(base.comp, ensure_ascii=False))
+    p = c["params"]
+    for k, ru in (("length_mm", "R1"), ("width_mm", "R1"), ("height_mm", "R2"), ("material", "R2")):
+        p[k] = _design(p[k]["value"], fid, ru)
+    p["element_kind"] = _given("support_block", f"{fid}：种类支承块，顶面平、没有孔位")
+    L, W, H = (float(p[k]["value"]) for k in ("length_mm", "width_mm", "height_mm"))
+    c["ports"] = [q for q in c["ports"] if q["id"] == "mount"]
+    model = f"HB-M{d}-{L:g}x{W:g}x{H:g}{'-R' if rear else ''}"
+    text = (f"钢块 S355J2，长 {L:g} × 宽 {W:g} × 高 {H:g} mm，顶面磨平、没有螺纹孔；两颗装块螺钉的沉孔、通孔、螺钉长度同{'窄' if rear else ''}等高支承，"
+            f"{'排在后半截' if rear else '在两头'}；受压承载、装块螺钉拉力没有出处，不算")
+    c |= {"id": f"fixture_element.fap-design.{model.lower()}", "model": model,
+          "note": f"问渠自研设计件（ADR-0260 S16，族 {fid}），未经实物验证：{text}"}
+    return Made(c, f"按族 {fid} 生成 {model}：{text}")
+
+
+def series_studs(d: int, grip_mm: float) -> list[tuple[float, float]]:
+    """R4：合用的 DIN 6379 螺柱 [(L, B1)]，短的在前"""
+    m = ISO4032_NUT[d][1]
+    return [(float(L), float(b1)) for L, b1, b2 in DIN6379_STUDS.get(d, ()) if L - b1 >= grip_mm + m - 1e-9 and L - b1 - b2 < grip_mm - 1e-9]
+
+
+def heel_landings(zb: float, b: float, plate: Mapping, heel: int, pads: list) -> list[tuple[str, float, int, str | None]]:
+    """R3：调高螺钉的脚能落在哪，按试的先后 [(落法 plate / pad / block, 支承顶面高, 往后第几个孔位, 支承钉 id)]。
+    plate 落法的孔位是 0。按零件开孔的底板只躲自己用的孔（压紧螺栓的孔离得远，不用查）"""
+    pl, _th, d = _plate_thread(plate)
+    dk, pmax, pitch, drilled = heel_dk(heel), HEEL_P_MAX_MM[heel], pl.px, is_drilled(plate)
+    out: list = []
+    near = max(1, round(b / pitch))
+    off = abs(b - near * pitch)
+    if zb <= pmax + 1e-9:
+        bore = max(float(d), A.nominal(pl.port["spec"].get("locating_bore_diameter_mm")) or 0.0)
+        gap = min(abs(b - k * pitch) for k in range(near + 2)) - dk / 2.0 - bore / 2.0
+        if zb >= HEEL_P_MIN_MM["plate"] - 1e-9 and (drilled or gap >= FOOT_CLEAR_MM - 1e-9):
+            out.append(("plate", 0.0, 0, None))
+        pad = next((q for q in pads if q[0] <= zb - HEEL_P_MIN_MM["pad"] + 1e-9 and off <= q[1] / 2.0 - dk / 2.0 + 1e-9), None)
+        if pad is not None:
+            out.append(("pad", pad[0], near, pad[2]))
+    if drilled:                                                                    # 窄块：离前端 2d 的参照点落在孔位上，脚可以往前偏到离前端 2 mm、往后偏到离沉孔 2 mm
+        s1, _ = rear_steps(d, pitch)
+        fwd, back = 2.0 * d - dk / 2.0 - FOOT_CLEAR_MM, s1 - (SHCS_HEAD_MM[d][0] + 2.0) / 2.0 - dk / 2.0 - FOOT_CLEAR_MM
+        k = next((k for k in sorted(range(1, near + 3), key=lambda k: abs(k * pitch - b)) if -back - 1e-9 <= k * pitch - b <= fwd + 1e-9), None)
+    else:
+        half = _ceil5(4.0 * d) / 2.0
+        k = near if off <= half - dk / 2.0 - FOOT_CLEAR_MM + 1e-9 else None
+    if k is not None:
+        out += [("block", h, k, None) for h in sorted(flat_heights(d), reverse=True) if HEEL_P_MIN_MM["block"] - 1e-9 <= zb - h <= pmax + 1e-9]
+    return out
+
+
+def series_checks(d: int, s: StrapSize, a: float, need_force_n: float | None = None, steel_foot: bool = True) -> list[Check]:
+    """族 clamp_strap_series：压板三项照 clamp_strap_heel（Dp 换成 dk），加调高螺钉受压、脚端压强"""
+    from engine.result import FAIL, UNKNOWN
+    slot, dk, ae = d + 2.0, heel_dk(s.heel), a + LAND_MM[d] / 2.0
+    torque, _ = strap_torque(d, slot)
+    out = strap_checks(d=d, torque_nm=torque, a_mm=ae, b_mm=s.c - a, pad_mm=dk, width_mm=s.width, slot_mm=slot, t_mm=s.t, need_force_n=need_force_n)
+    fm, _ = screw_preload(torque, d, ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin"), slot / 2.0)
+    fh = fm * ae / (ae + s.c - a - dk / 2.0)
+    area = math.pi * dk * dk / 4.0
+    q = fh / area
+    calc = f"Fh = FM,max·a'/(a' + b − dk/2) = {fm:.0f}×{ae:g}/({ae:g} + {s.c - a:g} − {dk / 2:g}) = {fh:.0f} N，面积 π·{dk:g}²/4 = {area:.1f} mm²，{q:.0f} MPa"
+    out.append(Check("heel_screw_compression", FAIL if q > RP02_88_MPA else UNKNOWN,
+                     f"调高螺钉受压{'不行' if q > RP02_88_MPA else '判不了（没有安全系数的原文，失稳没算）'}：{calc}，Rp0.2 = {RP02_88_MPA:g} MPa"))
+    reh = _strap_value("strap_bending", "ReH,16–40")
+    bad = steel_foot and q > reh
+    out.append(Check("heel_foot_pressure", FAIL if bad else UNKNOWN,
+                     f"脚端压强{'不行' if bad else '判不了'}：{q:.0f} MPa，" + (f"顶在钢上，ReH = {reh:g} MPa" if steel_foot else "顶在铸铁底板或目录支承钉上，许用压强没有出处")))
+    return out
+
+
+def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1) -> StrapMade:
+    """从系列里挑一件压板并调好（族 clamp_strap_series，ADR-0260 S16）。参数、元件约定同 clamp_strap；k_min：从第几种外形试起。
+    挑不到返回 comp None，由 strap_for 改用按需求定做的"""
+    from engine.result import FAIL, PASS
+    fid = SERIES_FAMILY
+    pl, th, d = _plate_thread(plate)
+    if d not in STRAP_SERIES:
+        return StrapMade(None, f"底板孔系螺纹 {th} 没有系列压板（{fid} R1）")
+    if abs(pl.px - pl.py) > 1e-9:
+        return StrapMade(None, f"底板孔距 x {pl.px:g}、y {pl.py:g} 不等，不生成")
+    if reach_mm is None:
+        return StrapMade(None, "需求没给螺钉到压紧点的距离（底板上零件外面没有空孔），生成不了")
+    z = round(float(height_mm), 6)
+    if not (math.isfinite(z) and z > 0 and math.isfinite(reach_mm) and reach_mm > 0):
+        return StrapMade(None, f"压紧点高度 {height_mm}、螺钉到压紧点距离 {reach_mm} 要为正，生成不了")
+    zb, land, slot = round(z + LAND_H_MM, 6), LAND_MM[d], d + 2.0
+    plist, why = heel_pads(pads, th), []
+    torque, t_text = strap_torque(d, slot)
+    for s in STRAP_SERIES[d][max(1, int(k_min)) - 1:]:
+        studs = series_studs(d, zb + s.t)
+        if not studs:
+            why.append(f"{s.name}：没有合用的螺柱（夹持长度 {zb + s.t:.4g} mm，R4）")
+            continue
+        a = max(s.a0, _ceil5(float(reach_mm)))
+        if a > s.a1 + 1e-9:
+            why.append(f"{s.name}：伸出量最多 {s.a1:g} mm，不够 {reach_mm:.4g}")
+            continue
+        while a <= s.a1 + 1e-9:
+            lands = heel_landings(zb, s.c - a, plate, s.heel, plist)
+            if lands:
+                steel = lands[0][0] == "block" or (lands[0][0] == "plate" and is_drilled(plate))
+                cks = series_checks(d, s, a, force_need_n, steel)
+                if not any(c.status == FAIL for c in cks) and (force_need_n is None or cks[0].status == PASS):
+                    break
+                last = "夹紧力下限不够" if not any(c.status == FAIL for c in cks) else "强度不行"
+            else:
+                last = "调高螺钉的脚没有地方落"
+            a += 5.0
+        else:
+            why.append(f"{s.name}：伸出量试到 {s.a1:g} mm，{last}")
+            continue
+        break
+    else:
+        return StrapMade(None, "系列压板都不合用：" + "；".join(why))
+    landing, hs, k, pad = lands[0]
+    b, p_out, dk = s.c - a, round(zb - hs, 6), heel_dk(s.heel)
+    riser = None
+    if landing == "block":
+        rm = flat_block(hs, plate)
+        if rm.comp is None:
+            return StrapMade(None, rm.why)
+        riser = rm.comp
+    spare = [q for q in studs if q[0] - q[1] >= zb + s.t + STUD_SPARE_MM + ISO4032_NUT[d][1] - 1e-9]
+    stud, b1 = (spare or studs)[0]
+    nut_w, nut_h = ISO4032_NUT[d]
+    fas = Fastener("stud", stud, b1, DIN6379_CLASS[d],
+                   f"M{d}×{stud:g} 双头螺柱（DIN 6379，诺瑞勒 07030）+ ISO 4032 六角螺母（对边 {nut_w:g}、高 {nut_h:g}，不低于 8 级，不加垫圈），"
+                   f"夹持长度 {zb + s.t:.4g} mm；力矩与拉伸按 8.8 级保证载荷算（{fid} R4）")
+    nose, nose_text = strap_nose(d=d, torque_nm=torque, a_mm=s.a0, b_mm=s.c - s.a0, pad_mm=dk, slot_mm=slot, slot_len_mm=float(d), t_mm=s.t,
+                                 width_mm=s.width, land_mm=land)                                  # R6：按 a 最小值定，一种外形一种鼻端
+    length = series_length(d, s)
+    xb = length / 2.0 - (a + land / 2.0)
+    xh = xb - b                                                                                   # 调高螺钉轴线
+    fmin, ftext = strap_force_min(d=d, torque_nm=torque, a_mm=a + land / 2.0, b_mm=b, pad_mm=dk)
+    params = {
+        "element_kind": _given("clamp_strap", f"{fid}：种类压板（种类功能表 clamp_strap 基本行）"),
+        "layer": _given("holding", "按种类定（ADR-0177 第 2 条）：压紧件，夹持层"),
+        "material": _design("steel", fid, "R5"),
+        "thread": _given(th, f"{fid}：照底板孔系螺纹（{plate['id'].rsplit('.', 1)[-1]}）"),
+        "clamp_height_range_mm": _design([z, z], fid, "R3"), "clamp_reach_mm": _design(float(a), fid, "R2"),
+        "width_mm": _design(float(s.width), fid, "R1"), "length_mm": _design(length, fid, "R1"), "height_mm": _design(float(s.t), fid, "R1"),
+        "strength_class": _design(fas.strength_class, fid, "R4"), "max_tightening_torque_nm": _design(torque, fid, "R4")}
+    if nose is not None:
+        params["nose_width_mm"], params["nose_length_mm"] = _design(nose[0], fid, "R6"), _design(nose[1], fid, "R6")
+    params["nose_land_length_mm"], params["nose_land_width_mm"] = _design(land, fid, "R6"), _design(LAND_W_MM[d], fid, "R6")
+    params["clamp_height_range_mm"]["source"]["note"] += f"；这是调好以后的高度，松开调高螺钉可以改（伸出上限 {HEEL_P_MAX_MM[s.heel]:g} mm）"
+    params["strength_class"]["source"]["note"] += f"；{fas.text}"
+    params["max_tightening_torque_nm"]["source"]["note"] += f"；{t_text}"
+    params["max_tightening_torque_nm"]["condition"] = f"M{d} 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷"
+    params["clamping_force_n"] = dict(_computed(round(fmin, 1), ftext + f"（{fid}，公式同 strap_clamp_force；计算值、未经实物试验）"),
+                                      condition=f"按 {torque:g} N·m 上紧时的下限；螺纹和螺母下上油（B 级），螺母直接压在压板上", when={"tightening_torque_nm": torque})
+    body = f"M{d}-{length:g}x{s.width:g}x{s.t:g}"
+    # 同一外形调到不同的伸出量、高度、落法各算一个状态：编号前半截是外形，后半截是状态，数规格、换型按外形认
+    key = json.dumps({"landing": [landing, hs, k, pad], "stud": stud, **{q: v["value"] for q, v in sorted(params.items())}}, sort_keys=True, ensure_ascii=False)
+    model = f"CSS-{body}-A{a:g}-Z{z:.4g}-{hashlib.sha256(key.encode('utf-8')).hexdigest()[:10]}"
+    holes = [[0.0, 0.0]]
+    if landing != "plate":
+        holes.append([_r1(-k * pl.px), 0.0])
+    rbox = None
+    if riser is not None:
+        rl, rw, kx = float(riser["params"]["length_mm"]["value"]), float(riser["params"]["width_mm"]["value"]), k * pl.px
+        if is_drilled(plate):
+            r1, r2 = rear_steps(d, pl.px)
+            holes += [[_r1(-kx - r1), 0.0], [_r1(-kx - r1 - r2), 0.0]]
+            rbox = (_r1(xb - kx + 2.0 * d - rl), _r1(-rw / 2.0), 0.0), (_r1(xb - kx + 2.0 * d), _r1(rw / 2.0), _r1(hs))
+        else:
+            holes += [[_r1(-kx), _r1(-pl.px)], [_r1(-kx), _r1(pl.px)]]
+            rbox = (_r1(xb - kx - rw / 2.0), _r1(-rl / 2.0), 0.0), (_r1(xb - kx + rw / 2.0), _r1(rl / 2.0), _r1(hs))
+    where = {"plate": "直接顶在底板顶面", "pad": f"顶在支承钉 {str(pad).rsplit('.', 1)[-1]}（高 {hs:g}，拧在螺栓后面第 {k} 个孔）上",
+             "block": f"顶在平顶垫块 {riser['model'] if riser else ''}（高 {hs:g}）上"}[landing]
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
+            "frame": {"origin_mm": [_r1(xb), 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "压紧螺柱处：螺柱穿过长槽拧进孔网" + {"plate": "", "pad": "；第二个位置是后端支承钉的孔",
+                                                                    "block": "；第二个位置在平顶垫块底下、不装东西，第三、四个是垫块的装块螺钉孔"}[landing]),
+                     "mount_kind": _given("screw", f"{fid} R4：一颗双头螺柱穿过压板的长槽拧进孔网"), "thread": _given(th, f"{fid}：照底板孔系螺纹"), "positions_mm": holes}}
+    up = zb + s.t
+    tops = (((_r1(xb - nut_w / 2), _r1(-nut_w / 2), _r1(up)), (_r1(xb + nut_w / 2), _r1(nut_w / 2), _r1(max(up + nut_h, stud - b1)))),
+            ((_r1(xh - 0.75 * s.heel), _r1(-0.75 * s.heel), _r1(up)), (_r1(xh + 0.75 * s.heel), _r1(0.75 * s.heel), _r1(up + HEEL_P_MAX_MM[s.heel] - p_out + s.heel))))
+    foot = (_r1(xh - s.heel / 2), _r1(-s.heel / 2), _r1(hs)), (_r1(xh + s.heel / 2), _r1(s.heel / 2), _r1(zb))
+    ck = "；".join(c.text for c in cks)
+    text = (f"系列压板 {s.name}，S355J2，长 {length:g} × 宽 {s.width:g} × 厚 {s.t:g} mm，槽宽 {slot:g}；调到螺柱轴线离压紧点 {a:g} mm（可调 {s.a0:g}–{s.a1:g}）、压紧点离底板 {z:.4g} mm；"
+            f"M{s.heel} 调高螺钉（8.8 级，长不小于 {s.t + HEEL_P_MAX_MM[s.heel] + s.heel:g}）伸出 {p_out:.4g} mm，{where}，压板调水平后锁紧；{nose_text}；"
+            f"压紧用 {fas.text}，按 {torque:g} N·m 上紧")
+    comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": VENDOR, "model": model, "status": "design",
+            "license": "open", "params": params, "ports": [port], "envelope": strap_envelope(length, float(s.width), float(s.t), zb),
+            "note": f"问渠自研设计件（ADR-0260 S16，族 {fid}），未经实物验证：{text}。包络只写板体，调高螺钉、垫块、露出的螺柱另给。能力：{ck}"}
+    setting = {"body": f"css-{body.lower()}", "heel": s.heel, "b": b, "a": float(a), "z": z, "p": p_out, "landing": landing, "hr": hs, "stud": stud,
+               "landings": [[q[0], q[1]] for q in lands], "studs": [q[0] for q in studs]}
+    return StrapMade(comp, f"系列压板 {s.name}：a {a:g}、b {b:g}，{where}，调高螺钉伸出 {p_out:.4g}，螺柱 M{d}×{stud:g}，T {torque:g} N·m；{ck}",
+                     tuple(cks), pad, foot, riser, rbox, fas, tops, dk, setting)
+
+
+def strap_body(cid: str) -> str:
+    """系列压板的编号去掉调定状态，只留外形（…css-m12-130x40x35）；别的件原样返回"""
+    i = cid.find("-a") if ".css-" in cid else -1
+    return cid[:i] if i > 0 else cid
+
+
+def strap_setting(sm: StrapMade) -> dict | None:
+    """记进方案结果的调定状态（不是系列压板返回 None）"""
+    return None if sm.setting is None else {**sm.setting, "keep": round(heel_dk(sm.setting["heel"]) / 2.0 + FOOT_CLEAR_MM, 3), "block": sm.riser["id"] if sm.riser else None}
+
+
+def common_setting(settings) -> dict:
+    """同一种外形的几块压板（一族零件换型用）能不能共用一档垫块、一种螺柱（R3、R4）：都取最低、最短的。
+    只在各件现在的落法里找，不换落法。返回 {landing, hr, stud}，没有共同的写 None"""
+    ss = list(settings)
+    kind = {s["landing"] for s in ss}
+    out = {"landing": next(iter(kind)) if len(kind) == 1 else None, "hr": None, "stud": None}
+    if out["landing"]:
+        hs = set.intersection(*({h for k, h in s["landings"] if k == out["landing"]} for s in ss))
+        out["hr"] = min(hs, default=None)
+    out["stud"] = min(set.intersection(*(set(s["studs"]) for s in ss)), default=None)
+    return out
+
+
+def strap_for(height_mm: float, reach_mm: float | None, plate: Mapping, pads, force_need_n: float | None = None, k_min: int = 1,
+              series: bool = False) -> StrapMade:
+    """压板：series 时先从系列里挑，挑不到再按需求定做（写明系列外）"""
+    if not series:
+        return clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
+    sm = clamp_strap_series(height_mm, reach_mm, plate, pads, force_need_n, k_min)
+    if sm.comp is not None or k_min > 1:                                          # 换一种外形再试时不重复定做
+        return sm
+    old = clamp_strap(height_mm, reach_mm, plate, pads, force_need_n, k_min)
+    return replace(old, why=f"系列外：{sm.why}；{old.why}")
 
 
 def strap_envelope(length: float, width: float, t: float, z: float) -> dict:

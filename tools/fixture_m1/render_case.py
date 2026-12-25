@@ -159,7 +159,47 @@ def _bx(b):
     return tuple(b[0]), tuple(b[1])
 
 
-STRAP_ID = re.compile(r"csh-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
+STRAP_ID = re.compile(r"cs[hs]-m(\d+)-([\d.]+)x([\d.]+)x([\d.]+)-a([\d.]+)-z([\d.]+)-")
+
+
+def series_strap(d, L, W, t, a, z, center, rot, boxes):
+    """系列压板（族 clamp_strap_series，ADR-0260 S16）：板体带长槽、鼻端窄条和凸台、螺柱螺母、调高螺钉和锁紧螺母、平顶垫块（或支承钉）。
+    长槽、鼻端按规则表的外形画，螺钉、垫块照拼装给的包络"""
+    s = next(q for q in F.STRAP_SERIES[d] if F.series_length(d, q) == L and q.width == W)
+    u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
+    fr, zb, land = (center[:2], u), z + F.LAND_H_MM, F.LAND_MM[d]
+    loc = lambda p: ((p[0] - center[0]) * u[0] + (p[1] - center[1]) * u[1], -(p[0] - center[0]) * u[1] + (p[1] - center[1]) * u[0])
+    at = lambda x: (center[0] + x * u[0], center[1] + x * u[1])
+    rect = lambda x0, x1, y0, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    out, xr, yc, nw = [], L / 2, 0.0, 0.0
+    flat = [b for b in boxes if abs(b[0][2] - zb) < 0.02 and abs(b[1][2] - zb - t) < 0.02]
+    if len(flat) == 2:                                    # 鼻端窄条照拼装给的位置（可偏一侧）
+        nose = max(flat, key=lambda b: loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0])
+        (x0, y0), (x1, y1) = loc(nose[0]), loc(nose[1])
+        xr, yc, nw = min(x0, x1), (y0 + y1) / 2, abs(y1 - y0)
+        out.append(("clamp", prism(rect(xr, L / 2, yc - nw / 2, yc + nw / 2), zb, zb + t, fr)))
+    tip = L / 2 - land / 2                                # 压紧点
+    sl, r = (d + 2.0) / 2, (d + 2.0) / 2
+    s0, s1 = tip - s.a1 - r, tip - s.a0 + d + r           # 长槽两端（往鼻端多出 d 供后退）
+    for q in (rect(-L / 2, s0, -W / 2, W / 2), rect(s1, xr, -W / 2, W / 2), rect(s0, s1, -W / 2, -sl), rect(s0, s1, sl, W / 2)):
+        out.append(("clamp", prism(q, zb, zb + t, fr)))
+    lw = F.LAND_W_MM[d] / 2
+    out.append(("clamp", prism(rect(L / 2 - land, L / 2, yc - lw, yc + lw), z, zb, fr)))
+    af, nut = F.ISO4032_NUT[d]
+    top = lambda x: max((b[1][2] for b in boxes if abs(b[0][2] - zb - t) < 0.02 and abs(loc([(b[0][k] + b[1][k]) / 2 for k in (0, 1)])[0] - x) < 0.5), default=zb + t + nut)
+    (bx, by), xh = at(tip - a), tip - s.c
+    hx, hy = at(xh)
+    out.append(("bolt", cylinder(bx, by, 0.0, top(tip - a), d / 2)))
+    out.append(("bolt", hexprism(bx, by, zb + t, zb + t + nut, af)))
+    foot = next(b for b in boxes if abs(b[1][2] - zb) < 0.02 and abs(b[1][0] - b[0][0] - s.heel) < 0.1 and abs(b[1][1] - b[0][1] - s.heel) < 0.1)
+    out.append(("bolt", cylinder(hx, hy, foot[0][2], top(xh), s.heel / 2)))
+    out.append(("bolt", hexprism(hx, hy, zb + t, zb + t + 0.5 * s.heel, 1.5 * s.heel)))
+    for b0, b1 in boxes:                                  # 平顶垫块
+        if b0[2] < 0.01 and abs(b1[2] - foot[0][2]) < 0.02 and min(b1[0] - b0[0], b1[1] - b0[1]) > 1.5 * s.heel:
+            out.append(("support", box_tris(b0, b1)))
+    if 0.5 < foot[0][2] < 24.5:                           # 顶在支承钉上
+        out.append(("support", cylinder(hx, hy, 0.0, foot[0][2], 8.5 if d == 8 else 11.0)))
+    return out
 
 
 def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
@@ -169,6 +209,8 @@ def strap(cid, center, rot, boxes, pad_h, heel=True, rear=False):
     if m is None:
         return None
     d, L, W, t, a, z = (float(v) for v in m.groups())
+    if ".css-" in cid:
+        return series_strap(int(d), L, W, t, a, z, center, rot, boxes)
     u = (np.cos(np.radians(rot)), np.sin(np.radians(rot)))
     out = []
     land, zb, yc = F.LAND_MM[int(d)], z + F.LAND_H_MM, 0.0
