@@ -17,6 +17,7 @@ from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import small_bricks as SB
 
 STEP_MM = 5.0                      # 底板上许打孔的候选格距
+ON_PLATE = "底板的现成孔"
 WHO = ("定位板：装板螺钉", "定位板：定位销")
 
 
@@ -62,7 +63,7 @@ def _grid(rects, pl) -> list[tuple[float, float]]:
     return [(x, y) for x in axis(0, pl.L / 2) for y in axis(1, pl.W / 2)]
 
 
-HEEL_R_MM = {"block": 60.0, "pad": 20.0, "plate": 12.0}      # 加宽时躲开系列压板后端：以调高螺钉为心，罩住平顶垫块（半长 50、半宽 25）、支承钉、螺钉脚
+HEEL_R_MM = {"pad": 20.0, "plate": 12.0}      # 加宽时躲开系列压板后端：以调高螺钉为心，罩住支承钉、螺钉脚；垫块在记录里有实体，照实体躲
 
 
 def _busy(run: Mapping, thick: float):
@@ -79,11 +80,17 @@ def _busy(run: Mapping, thick: float):
             continue
         if s is None or s["z"] <= thick:
             return None
-        x, y = _mid(GP._bolt(boxes))                           # 记录里螺柱处是一整块方柱；压板底面在压紧点那么高，这一层里只有螺柱
+        stud = GP._bolt(boxes)                                 # 记录里螺柱处是一整块方柱；压板底面在压紧点那么高，这一层里只有螺柱
+        low = [b for b in boxes if b is not stud and b[0][2] < thick]
+        if s["landing"] == "block" and not low:                # 该有垫块的实体却没有：不敢加宽
+            return None
+        rects += [(b[0][:2], b[1][:2]) for b in low]
+        x, y = _mid(stud)
         r = float(re.search(r"\.css-m(\d+)-", cid)[1]) / 2
         rects.append(((x - r, y - r), (x + r, y + r)))
         u = math.radians(rot)
-        discs.append(((x - s["b"] * math.cos(u), y - s["b"] * math.sin(u)), HEEL_R_MM[s["landing"]]))
+        if s["landing"] in HEEL_R_MM:
+            discs.append(((x - s["b"] * math.cos(u), y - s["b"] * math.sin(u)), HEEL_R_MM[s["landing"]]))
     return rects, discs
 
 
@@ -144,7 +151,7 @@ def _pick(run: Mapping, plate: Mapping, bd: Mapping, rects, feet) -> tuple[BM.Mo
         busy = [*((q, d / 2) for q in own), *_adapter_holes(plate)]
         at = [p for p in _grid(rects, pl) if all(near(p, q) >= (d / 2 + r + BM.WALL_MM) ** 2 - 1e-6 for q, r in busy)]
         return BM.choose(rects, bd["thick"], d, float(d), own, at, **kw), "螺钉用过渡板的现成孔；两个销孔在过渡板上另打，和定位板配做"
-    return BM.choose(rects, bd["thick"], d, bore, own, own, screws_min=BM.SCREWS_MIN, **kw), "底板的现成孔"
+    return BM.choose(rects, bd["thick"], d, bore, own, own, screws_min=BM.SCREWS_MIN, longest=True, **kw), ON_PLATE
 
 
 def _write(run: dict, plate: Mapping, thick: float, m: BM.Mount, where: str) -> None:
@@ -156,6 +163,8 @@ def _write(run: dict, plate: Mapping, thick: float, m: BM.Mount, where: str) -> 
         out["screw"] = f"ISO10642-M{d}x{m.length:g}-8.8"
     if m.dowels:
         out["dowel"] = f"PIN-D{m.dowel_d:g}"
+    if m.screws and where == ON_PLATE:
+        out["check"] = "底板孔口的定位孔多深、螺纹攻多深没有数据，螺钉拧进多少够不够判不了，照样本核对"
     if m.missing:
         out["missing"] = m.missing
     if g := run.pop("board_grown", None):
@@ -183,9 +192,9 @@ def _say(run: dict, m: dict, thick: float, on: str) -> None:
         if ps:
             run["bom_lines"].append({"id": m[key], "count": len(ps), "source": "标准件，另购（装定位板）"})
     xy = lambda ps: "、".join(f"({x:g}, {y:g})" for x, y in ps)
-    text = [*([f"{len(m['screws'])} 颗沉头螺钉 {m['screw']} 压在{on}上，位置 {xy(m['screws'])}，头和板面平"] if m["screws"] else []),
-            *([f"两个圆柱销 Ø{m['dowel'][5:]} 定准位置，在 {xy(m['dowels'])}；板上打方向标记，免得转 180° 装反"] if m["dowels"] else []), *([f"定位板从 {g['size_was_mm'][0]:g} × {g['size_was_mm'][1]:g} 加宽到 {g['size_mm'][0]:g} × {g['size_mm'][1]:g}，好放螺钉和销"] if (g := m.get("grown")) else []),
-            *([f"还缺：{m['missing']}"] if m.get("missing") else [])]
+    text = [*(["先插销，再照底板的孔配作沉孔"] if m["screws"] and m["dowels"] else []), *([f"{len(m['screws'])} 颗沉头螺钉 {m['screw']} 压在{on}上，位置 {xy(m['screws'])}，头和板面平"] if m["screws"] else []),
+            *([f"两个圆柱销 Ø{m['dowel'][5:]} 定准位置，在 {xy(m['dowels'])}；用带内螺纹的销，销顶不高出板面；板上打方向标记，免得转 180° 装反"] if m["dowels"] else []), *([f"定位板从 {g['size_was_mm'][0]:g} × {g['size_was_mm'][1]:g} 加宽到 {g['size_mm'][0]:g} × {g['size_mm'][1]:g}，好放螺钉和销"] if (g := m.get("grown")) else []),
+            *([m["check"]] if m.get("check") else []), *([f"还缺：{m['missing']}"] if m.get("missing") else [])]
     steps = run["assembly"]["steps"]
     clean = lambda t: re.sub(r"（底板孔 \[\[.*?\]\]）|\d+ 颗螺钉装在底板孔 \[\(.*?\)\]；", "", t)      # 原来那句列的是板下盖住的所有孔位，不是真拧螺钉的
     steps[:] = map(clean, steps)

@@ -35,9 +35,10 @@ class Mount:
     missing: str = ""                      # 缺什么；空串就是齐了
 
 
-def screw_length(d: int, thick: float) -> float | None:
-    """R1：不小于 板厚 + 1.0d 的最短一档，不超过 板厚 + 2d"""
-    return next((float(x) for x in CSK_LENGTHS if x >= CSK_FROM.get(d, math.inf) and thick + d - EPS <= x <= thick + 2 * d + EPS), None)
+def screw_length(d: int, thick: float, longest: bool = False) -> float | None:
+    """R1：板厚 + 1.0d 到 板厚 + 2d 之间最短的一档；longest（标准底板，孔口有一段定位孔没有螺纹）取最长的"""
+    ok = [float(x) for x in CSK_LENGTHS if x >= CSK_FROM.get(d, math.inf) and thick + d - EPS <= x <= thick + 2 * d + EPS]
+    return (ok[-1] if longest else ok[0]) if ok else None
 
 
 def _gap(c: XY, r: Rect) -> float:
@@ -88,10 +89,10 @@ def _corners(pts: Sequence[XY], box: Rect, n: int, least: float) -> tuple[XY, ..
 
 
 def choose(rects: Sequence[Rect], thick: float, d: int, dowel_d: float, screw_at: Sequence[XY], dowel_at: Sequence[XY], *,
-           pins: Sequence[tuple[XY, float]] = (), pads: Sequence[XY] = (), least: float = 0.0, screws_min: int = SCREWS) -> Mount:
+           pins: Sequence[tuple[XY, float]] = (), pads: Sequence[XY] = (), least: float = 0.0, screws_min: int = SCREWS, longest: bool = False) -> Mount:
     """挑螺钉和销的位置。rects：定位板的外形（开缺口的几块）；screw_at、dowel_at：底板上许打孔（或现成有孔）的位置；
     pins：板上的定位销 (中心, 半径)；pads：支承垫中心；least：底板上两孔中心至少相距多少（标准底板的现成孔给 0）"""
-    head, length = CSK_HEAD_MM.get(d), screw_length(d, thick)
+    head, length = CSK_HEAD_MM.get(d), screw_length(d, thick, longest)
     if head is None or length is None:
         return Mount(d, missing=f"M{d} 沉头螺钉的尺寸或长度系列里没有合用的")
     if thick < head[1] + HEAD_SPARE_MM - EPS:

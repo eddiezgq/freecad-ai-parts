@@ -37,6 +37,12 @@ def test_screw_length(d, thick, want):
     assert BM.screw_length(d, thick) == want
 
 
+@pytest.mark.parametrize("d, thick, want", [(12, 8, 30), (12, 18, 40), (16, 13, 45), (8, 6, 20)])
+def test_standard_plate_takes_the_longest(d, thick, want):
+    """标准底板孔口有一段没螺纹：取 板厚 + 2d 以内最长的"""
+    assert BM.screw_length(d, thick, True) == want
+
+
 def test_choose_by_hand():
     """200 × 200、厚 8 的板，M12：沉头半径 13.44 + 壁 2 → 5 mm 格上离边最近的是 ±80；销半径 6 + 2 → ±90。
     先放销：对角 (−90, −90)、(90, 90)；螺钉到销不小于 max(24, 13.44 + 6 + 2) = 24"""
@@ -92,11 +98,12 @@ def test_records_are_complete_and_clear():
         m, pl = r["board_mount"], F._plate_thread(B.plate_of(r, rp))
         assert "missing" not in m and len(m["dowels"]) == 2 and len(m["screws"]) >= BM.SCREWS_MIN, name
         bd, (P, _, d) = B.shape(r), pl
-        box, empty = BM._outside(bd["rects"])
         mid = lambda p, P=P: (p[0] - P.L / 2, p[1] - P.W / 2)
         holes = [(mid(p), BM.CSK_HEAD_MM[d][0] / 2) for p in m["screws"]] + [(mid(p), float(m["dowel"][5:]) / 2) for p in m["dowels"]]
-        for c, q in holes:
-            assert BM._fits(c, q - 0.01, box, empty, bd["pins"], bd["pads"]), (name, c)
+        inside = lambda x, y, bd=bd: any(a[0] - 1e-6 <= x <= b[0] + 1e-6 and a[1] - 1e-6 <= y <= b[1] + 1e-6 for a, b in bd["rects"])
+        for (x, y), q in holes:                              # 不用挑位置的那几个函数，自己沿圆周取点核
+            assert all(inside(x + (q + 1.9) * math.cos(k / 36 * math.pi), y + (q + 1.9) * math.sin(k / 36 * math.pi)) for k in range(72)), (name, x, y)
+            assert all(math.dist((x, y), p) >= q + r_ + 1.98 for p, r_ in bd["pins"]) and all(max(abs(x - a), abs(y - b)) >= 7.5 + 1.4 + q / 2 ** 0.5 - 0.02 or math.dist((x, y), (a, b)) >= q + 9.4 for a, b in bd["pads"]), name
         assert all(math.dist(a[0], b[0]) >= a[1] + b[1] + BM.WALL_MM - 0.02 for i, a in enumerate(holes) for b in holes[i + 1:]), name
         if "drill" in r:
             hs = r["drill"]["holes"]
@@ -116,3 +123,22 @@ def test_aux_support_hole_only_when_there_is_one():
         r = run(text)
         DR.add_table(r, [([(4, 4)], (4, 4), "x", "支承：支承钉")], plate, {})
         assert (DR.AUX_LACK in r["drill"].get("missing", "")) is lacks
+
+
+def _strap_run(landing, blocks):
+    cid = "fixture_element.fap-design.css-m12-130x40x35-a40-z58-x"
+    stud = {"id": cid, "solids": [[[-20, -20, 0], [20, 20, 58]], *blocks]}
+    s = {"body": "css-m12-130x40x35", "landing": landing, "b": 65.0, "a": 40.0, "z": 58.0, "hr": 25.0}
+    return {"straps": {cid: s}, "assembly": {"bom": {}, "columns": [{"target": "压紧", "rot": 0, "parts": [stud]}]}}
+
+
+def test_widening_sees_the_whole_heel_block():
+    """垫块照记录里的实体躲（审查查出过：只按一个圆算，长垫块的两头漏掉）；该有实体却没有就不加宽"""
+    block = [[-140, -75, 0], [-40, 75, 50]]
+    rects, discs = B._busy(_strap_run("block", [block]), 8.0)
+    assert ([-140, -75], [-40, 75]) in [(list(a), list(b)) for a, b in rects] and discs == []
+    assert ((-6.0, -6.0), (6.0, 6.0)) in rects                       # 螺柱只按 M12 算，不按整块方柱
+    assert B._busy(_strap_run("block", []), 8.0) is None
+    _, discs = B._busy(_strap_run("pad", []), 8.0)
+    assert discs == [((-65.0, 0.0), 20.0)]
+    assert B._busy({**_strap_run("pad", []), "straps": {}}, 8.0) is None          # 定做的压板没有后端数据：不加宽
