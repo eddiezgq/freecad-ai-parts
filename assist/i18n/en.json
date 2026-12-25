@@ -3356,7 +3356,6 @@
 "退回不用的 AI 段落：": "AI paragraphs rejected and not used:",
 "退回：": "Rejected: ",
 "选一个零件，点“用选中的零件”。": "Select a part and click \"Use selected part\".",
-"选中回转体零件（轴线沿 Z），建作业：读出外圆、槽、内孔，建两次装夹": "Select a turned part (axis along Z) to create a job: reads OD, grooves and bore, creates two setups",
 "选中的面：{}": "Selected faces: {}",
 "选中零件，建作业：零件包围盒当毛坯，一次装夹": "Select a part to create a job: bounding box as stock, one setup",
 "选中零件，用一句话说清材料、支承、载荷：AI 起草约束与载荷，程序逐项核对，你确认": "Select the part and describe material, supports and loads in one sentence: the AI drafts constraints and loads, the program checks each item, you confirm",
@@ -9389,5 +9388,11 @@
 "外形与刀柄": "Shape and holder",
 "有数填得不对：{}": "A number is invalid: {}",
 "模型夹刀端朝上": "Model clamping end up",
-"离刀尖 mm": "From tip mm"
+"离刀尖 mm": "From tip mm",
+"用了尾座顶尖：右端端面、中心孔要在顶上之前车好；整机仿真的夹具里没有尾座套筒、顶尖外形时，右端面附近的刀路不查与顶尖的碰撞——核对离顶尖够远，或在夹具里写上尾座套筒（ADR-0322）": "Tailstock centre used: face the right end and drill the centre hole before the centre goes in; unless the machine simulation fixtures include the tailstock quill and centre, moves near the right end face are not checked against the centre — make sure they keep clear, or add the tailstock quill to the fixtures (ADR-0322)",
+"{}（车削摆正）": "{} (aligned for turning)",
+"车：用尾座顶尖顶住右端（细长轴；ADR-0322）": "Turning: support the right end with a tailstock centre (slender shafts; ADR-0322)",
+"用尾座顶尖顶住右端": "Support the right end with a tailstock centre",
+"细长轴用尾座：悬伸不再按悬臂提示让刀；右端端面、中心孔要在顶上之前车好，检查清单会提醒右端留出顶尖的位置": "Use a tailstock for slender shafts: overhang deflection is no longer flagged as a cantilever; face the right end and drill the centre hole before the centre goes in — the check list reminds you to keep clear of the centre",
+"选中回转体零件，建作业：读出外圆、槽、内孔，建两次装夹；轴线不沿 Z 时自动建一个摆正的副本来编程": "Select a turned part to create a job: reads the diameters, grooves and bores and creates two setups; if the axis is not along Z an aligned copy is made automatically for programming"
 }
