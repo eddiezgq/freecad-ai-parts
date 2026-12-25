@@ -1,4 +1,4 @@
-"""孔特征里的英制统一螺纹（UNC / UNF / UNEF）攻丝（ADR-0313，对标清单 A10 / A8）。"""
+"""孔特征里的英制统一螺纹（UNC / UNF / UNEF）攻丝（ADR-0314，对标清单 A10 / A8）。"""
 
 from __future__ import annotations
 
