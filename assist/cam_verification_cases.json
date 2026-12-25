@@ -4357,6 +4357,20 @@
   "category": "geom",
   "title": {"zh": "局部搜索的点到三角网格精确距离与逐对计算一致（细长条、大三角形混合）", "en": "local exact point-to-mesh distance equals brute force (slivers and large triangles mixed)"},
   "source": "ADR-0316"
+ },
+ {
+  "id": "CAM-511",
+  "test": "tests/test_cam_deviation_scale_0317.py::test_band_stats_side_hole_block",
+  "category": "geom",
+  "title": {"zh": "色差色标：侧孔孔壁残留占表面积的比例与解析面积对上（7 档分段色标，按面积统计）", "en": "deviation scale: side-hole leftover share of surface area matches the analytic area (7-band scale, area-weighted)"},
+  "source": "ADR-0317"
+ },
+ {
+  "id": "CAM-512",
+  "test": "tests/test_cam_deviation_scale_0317.py::test_pick_face_reads_wall_deviation",
+  "category": "geom",
+  "title": {"zh": "色差点选：点侧孔孔壁读 +0.1、竖孔孔壁读 −0.1，最近面与逐个三角形算的一致", "en": "deviation pick: side-hole wall reads +0.1, vertical wall −0.1; nearest face equals brute force"},
+  "source": "ADR-0317"
  }
  ]
 }

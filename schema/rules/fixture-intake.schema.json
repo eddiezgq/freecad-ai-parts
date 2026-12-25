@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-intake.schema.json",
+  "title": "新零件送进来走哪条路",
+  "description": "ADR-0260 S17：新零件自动出夹具方案时，先改旧方案还是从头搜、试几个旧方案、每条路最多花多久。只管走法，不管夹不夹得住——结论一律由原来的校核出。",
+  "type": "object",
+  "properties": {
+    "table": {
+      "const": "fixture-intake"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "const": [
+            "same_part",
+            "family_reuse",
+            "scratch",
+            "other_reuse"
+          ],
+          "description": "次序：同一个零件直接给旧方案 → 改同族的旧方案 → 从头搜 → 试不同族的旧方案"
+        },
+        "family_similarity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "拓扑相似度不低于它算同族"
+        },
+        "max_sources": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "最多试几个旧方案"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "order",
+        "family_similarity",
+        "max_sources",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "limits_s": {
+      "type": "object",
+      "properties": {
+        "family_source": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "同族的旧方案，每个最多试多久，秒"
+        },
+        "other_source": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "不同族的旧方案，每个最多试多久，秒"
+        },
+        "reuse": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "改旧方案合计最多多久，秒"
+        },
+        "scratch": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "从头搜最多多久，秒"
+        },
+        "total": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "一个零件从头到尾最多多久，秒"
+        }
+      },
+      "required": [
+        "family_source",
+        "other_source",
+        "reuse",
+        "scratch",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    "trust": {
+      "type": "array",
+      "description": "方案的档次，从低到高",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "illustrative",
+              "confirmed",
+              "used"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "set_by": {
+            "enum": [
+              "program",
+              "person"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "set_by",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dead_end": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "note",
+    "route",
+    "limits_s",
+    "trust",
+    "dead_end"
+  ],
+  "additionalProperties": false
+}
