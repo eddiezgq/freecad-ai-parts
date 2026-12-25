@@ -1,4 +1,4 @@
-"""裂纹：应力强度因子、失效评定、扩展寿命（细则-F16，ADR-0322）。不联网、不调用 LLM。
+"""裂纹：应力强度因子、失效评定、扩展寿命（细则-F16，ADR-0324）。不联网、不调用 LLM。
 
 参考值：
 - 无限大物体里的圆形裂纹：KI = 2σ√(a/π)；与拉力斜交时 KI = 2σcos²β√(a/π)、KII、KIII 见 Tada, Paris & Irwin《The Stress Analysis of Cracks Handbook》；
