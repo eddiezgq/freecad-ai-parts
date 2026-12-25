@@ -86,8 +86,9 @@ class SetupPanel:
                                                                         for x in c.get("points") or [])))
             self.parts.setItem(r, 4, QtWidgets.QTableWidgetItem(c.get("source") or ""))
             if p.get("spec"):                                 # 细则-F14 PR ⑥：橡胶、蠕变、长期模量
-                self._set_spec(r, M.text_of(p["plasticity"], p["spec"]), p["spec"].get("test_data"))
-                self.parts.item(r, 4).setText(p["spec"].get("source") or "")
+                keep = p["spec"] if p["plasticity"] == "layup" else p["spec"].get("test_data")      # 写不下的铺层原样带着走
+                self._set_spec(r, M.text_of(p["plasticity"], p["spec"]), keep)
+                self.parts.item(r, 4).setText(M.source_of(p["plasticity"], p["spec"]))
             kind = p.get("kind", "solid")                     # 细则-F5b：壳、梁由 FEM 的壳厚度 / 梁截面定，这里只显示
             it = QtWidgets.QTableWidgetItem(T(S.KIND_NAMES[kind]))
             it.setData(256, kind)
@@ -315,6 +316,11 @@ class SetupPanel:
             names = [label for _k, label, _t in M.PARAMS[kind]]
             self.hint.setText(T(f"{S.PLASTIC_NAMES[kind]}可写的参数：") + T("；").join(T(n) for n in names))
             self.info.setText(T("参数写成 名字=值，用分号隔开；橡胶、蠕变也可以点“由试验数据拟合”"))
+            if kind in ("orthotropic", "layup"):
+                from analysis.common import ortho
+
+                self.info.setText(T("参数写成 名字=值，用分号隔开。碳纤维库里有：") + "、".join(m["id"] for m in ortho.all_materials())
+                                  + T("；选了库就不用写弹性常数和强度。角度从下层写到上层，如 0/45/-45/90"))
 
     def _open_fit(self) -> None:
         r = self.parts.currentRow()
@@ -528,8 +534,9 @@ class SetupPanel:
             if model in M.PARAMS:
                 it = self.parts.item(r, 3)
                 p["spec"] = M.spec_of(model, _text(self.parts, r, 3), _text(self.parts, r, 4), it.data(256) if it else None)
-                if model == "hyperelastic":
+                if model in S.OWN:
                     p["material"] = None
+                p["kind"] = self.parts.item(r, 5).data(256) if self.parts.item(r, 5) is not None else "solid"
             if self.parts.item(r, 5) is not None and self.parts.item(r, 5).data(256) == "beam":
                 p["section"] = S.parse_section(_text(self.parts, r, 6))
             parts.append(p)

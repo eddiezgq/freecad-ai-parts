@@ -252,3 +252,34 @@ def test_shell_and_beam_round_trip_and_results(doc, tmp_path):
     g2.Thickness = "3 mm"
     back, note = B.fem_to_study(an2)
     assert back["bodies"][0]["thickness_mm"] == pytest.approx(3.0) and note["changed"] == ["/bodies/0/thickness_mm"]
+
+
+def test_layup_and_orthotropic_round_trip(doc, tmp_path):
+    """铺层壳、各向异性实体（细则-F15 PR ⑥）：参数记在算例里，FEM 里只有显示用的材料卡；往返一致；结果进原生后处理，各层应力写在结果对象上"""
+    from analysis.fea import run_study
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_results as R
+    from tests.test_fea_bench import _write
+    from tests.test_fea_composite_f15 import UD, _layup
+
+    plate = _write(tmp_path / "plate.step", lambda o: o.addRectangle(0, 0, 0, 100, 100))
+    study = {"format": "fea-study/1", "name": "lay", "bodies": [{"id": "p", "step_path": plate, "kind": "shell", "layup": _layup([0, 90], 0.25, symmetric=True)}],
+             "supports": [{"type": "displacement", "body": "p", "edges": [1, 2, 3, 4], "ux_mm": 0.0, "uy_mm": 0.0, "uz_mm": 0.0}],
+             "loads": [{"type": "pressure", "body": "p", "faces": [1], "value_mpa": 0.01}],
+             "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 20.0}, "checks": {"convergence": False}}
+    an = B.study_to_fem(doc, study)
+    geo = next(o for o in an.Group if "FapGeomOf" in o.PropertiesList)
+    assert geo.Thickness.getValueAs("mm").Value == pytest.approx(1.0)
+    back, note = B.fem_to_study(an)
+    assert back == study and _plain(note) == {"changed": [], "added": [], "unsupported": []}
+    res = run_study(study, keep_dir=str(tmp_path / "keep"))
+    assert res["status"] == "ok", res["messages"]
+    o = doc.getObject(R.results_to_fem(an, res, tmp_path / "keep")["results"][0])
+    assert len(o.FapPlies.splitlines()) == 7
+
+    cube = _write(tmp_path / "cube.step", lambda o: o.addBox(0, 0, 0, 10, 10, 10))
+    s2 = {"format": "fea-study/1", "name": "ort", "bodies": [{"id": "b", "step_path": cube, "orthotropic": {"material": UD, "direction_1": [1, 0, 0], "direction_2": [0, 1, 0]}}],
+          "supports": [{"type": "fixed", "body": "b", "faces": [1]}], "loads": [{"type": "force", "body": "b", "faces": [2], "vector_n": [100.0, 0.0, 0.0]}],
+          "steps": [{"id": "s1", "type": "static"}]}
+    back, note = B.fem_to_study(B.study_to_fem(doc, s2))
+    assert back == s2 and note["changed"] == []

@@ -205,8 +205,8 @@ def study_to_fem(doc, study: dict, *, base_dir: Path | None = None, tables: dict
         parts[b["id"]] = part
         if b.get("material"):
             _material(doc, analysis, part, b["material"])
-        elif b.get("hyperelastic"):
-            rubber_material(doc, analysis, part, b["hyperelastic"])
+        elif b.get("hyperelastic") or b.get("orthotropic") or b.get("layup"):
+            own_material(doc, analysis, part, b)
         if b.get("kind") in ("shell", "beam"):
             _element_geometry(doc, analysis, part, b)
     doc.recompute()
@@ -342,7 +342,7 @@ def _native(doc, analysis, it, refs, line, name, refs_of):
 def _element_geometry(doc, analysis, part, b: dict):
     """壳厚度 / 梁截面：FEM 工作台的 ElementGeometry2D / 1D（ADR-0095）。矩形截面的局部 1 轴方向 FEM 没有对应量，记在实体的原始条目里"""
     if b["kind"] == "shell":
-        o = ObjectsFem.makeElementGeometry2D(doc, float(b["thickness_mm"]), f"FapShell_{part.Name}")
+        o = ObjectsFem.makeElementGeometry2D(doc, layup_thickness(b), f"FapShell_{part.Name}")
         o.References = [(part, tuple(f"Face{i}" for i in range(1, len(part.Shape.Faces) + 1)))]
         o.Label = T("壳厚度（零件库）")
     else:
@@ -367,6 +367,8 @@ def _element_geometry(doc, analysis, part, b: dict):
 def _geometry_back(o, b: dict) -> dict:
     """从 ElementGeometry 读回厚度 / 截面（人在 FreeCAD 里改过的以 FreeCAD 为准）"""
     bb = copy.deepcopy(b)
+    if b.get("layup"):                                # 铺层的总厚由各层定，不从 FEM 的壳厚度读回
+        return bb
     if b.get("kind") == "shell":
         bb["thickness_mm"] = _keep(b["thickness_mm"], _q(o.Thickness, "mm"))
         return bb
@@ -436,6 +438,40 @@ def geometry_object(analysis, part) -> tuple[str, Any]:
 
 def _keep(old: float, new: float) -> float:
     return old if math.isclose(float(old), new, rel_tol=REL, abs_tol=1e-12) else new
+
+
+def layup_thickness(b: dict) -> float:
+    """铺层壳的总厚（细则-F15 决定 2）；普通壳就是壳厚"""
+    if not b.get("layup"):
+        return float(b["thickness_mm"])
+    from analysis.fea import composite
+
+    return round(sum(p["thickness_mm"] for p in composite.expand(b["layup"])), 9)
+
+
+def ortho_card(o, spec: dict, kind: str) -> None:
+    """各向异性、铺层的材料对象：FEM 的材料卡只认各向同性，写 E1、ν12 作显示；真正用的是算例里的参数（细则-F15）"""
+    from analysis.fea import composite
+
+    ms = [composite.resolve(m) for m in ([spec["material"]] if kind == "orthotropic" else spec["materials"].values())]
+    name = "、".join(m["name"] for m in ms)
+    o.Material = {"Name": name, "YoungsModulus": f"{ms[0]['e1_mpa']:.6g} MPa", "PoissonRatio": f"{min(ms[0]['nu12'], 0.45):.4g}",
+                  **({"Density": f"{ms[0]['density_kg_m3']} kg/m^3"} if ms[0].get("density_kg_m3") else {})}
+    o.Label = T(f"材料：{name}（{'各向异性' if kind == 'orthotropic' else '铺层'}，参数在“分析设置”里）")
+    _prop(o, "FapMaterialId", kind)
+
+
+def own_material(doc, analysis, part, b: dict):
+    """不选材料库的零件（橡胶、各向异性、铺层）的材料对象"""
+    kind = next(k for k in ("hyperelastic", "orthotropic", "layup") if b.get(k))
+    if kind == "hyperelastic":
+        return rubber_material(doc, analysis, part, b[kind])
+    o = ObjectsFem.makeMaterialSolid(doc, f"FapMat_{part.Name}")
+    sh = part.Shape
+    o.References = [(part, "Solid1")] if sh.Solids else [(part, tuple(f"Face{i}" for i in range(1, len(sh.Faces) + 1)))]
+    ortho_card(o, b[kind], kind)
+    analysis.addObject(o)
+    return o
 
 
 def rubber_card(o, spec: dict) -> None:
@@ -524,7 +560,7 @@ def fem_to_study(analysis, *, tables: dict[str, list] | None = None) -> tuple[di
         bb = copy.deepcopy(b)
         mat = next((o for o in analysis.Group if "FapMaterialId" in o.PropertiesList
                     and any(r[0] is parts.get(b["id"]) for r in o.References)), None)
-        if mat is not None and not b.get("hyperelastic") and mat.FapMaterialId != b.get("material"):
+        if mat is not None and b.get("material") and mat.FapMaterialId != b.get("material"):
             note["changed"].append(f"/bodies/{len(bodies)}/material")
             bb["material"] = mat.FapMaterialId
         geo = next((o for o in analysis.Group if getattr(o, "FapGeomOf", None) == b["id"]), None)

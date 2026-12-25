@@ -178,9 +178,15 @@ def run_hyper(inner: dict, ccx: str, checks: dict) -> tuple[dict, dict, dict]:
     return stats, surface, tr
 
 
-def creep_plan(st: dict, halve: bool = False) -> dict:
-    """蠕变步的时间设置：输出时刻按对数排（开头变化快）"""
+def creep_plan(st: dict, halve: bool = False, bolts: bool = False) -> dict:
+    """蠕变步的时间设置：输出时刻按对数排（开头变化快）。
+    有螺栓时（细则-F15 决定 5）带着接触算，一步要好几秒，误差限放宽一些：标准题里夹紧力末值偏高 1.1 %（上限取 1/50 时 2 %、中途 4.6 %）"""
     T = float(st["duration_h"])
+    if bolts:
+        dt = min(float(st.get("max_increment_h") or T / 100), T)
+        f = 0.5 if halve else 1.0
+        return {"duration_h": T, "dt_max": dt * f, "dt_first": T * 5e-5 * f, "cetol": 5e-5 * f,
+                "times_h": sorted({float(f"{x:.6g}") for x in [*np.geomspace(T * 1e-3, T, 20), T]})}
     dt = float(st.get("max_increment_h") or T / 100)
     f = 0.5 if halve else 1.0
     return {"duration_h": T, "dt_max": min(dt, T) * f, "dt_first": T * 1e-5 * f, "cetol": 1e-5 * (0.25 if halve else 1.0),
@@ -196,7 +202,8 @@ def run_creep(inner: dict, ccx: str, st: dict, checks: dict) -> tuple[dict, dict
     lin.pop("keep_dir", None)
     solve.stage("蠕变：先算加载瞬间")
     e0 = solve.solve_bodies(lin["bodies"], lin, ccx)[0]
-    plan = creep_plan(st)
+    bolted = bool(inner.get("bolts") or inner.get("links"))
+    plan = creep_plan(st, bolts=bolted)
     n = plan["duration_h"] / plan["dt_max"] * 2                       # 至少这么多步；应力重新分布时 CalculiX 会取得更小
     try:
         scale.confirm({"seconds": round((e0.get("solve_seconds") or 0) * n * 1.5, 1), "nodes": e0["nodes"], "mb": None, "nonlinear": True},
@@ -213,13 +220,18 @@ def run_creep(inner: dict, ccx: str, st: dict, checks: dict) -> tuple[dict, dict
     if st.get("increment_check", True):
         solve.stage("蠕变：步长减半再算一遍")
         try:
-            hv = {**inner, "creep": creep_plan(st, halve=True)}
+            hv = {**inner, "creep": creep_plan(st, halve=True, bolts=bolted)}
             hv.pop("keep_dir", None)
-            half = solve.solve_bodies(inner["bodies"], hv, ccx)[0]["creep_history"]
+            sh = solve.solve_bodies(inner["bodies"], hv, ccx)[0]
+            half = sh["creep_history"]
             d = max(_rel(hist[k][-1], half[k][-1]) for k in ("u_max_mm", "vm_max_mpa", "creep_strain_max"))
+            fine = {b["id"]: b["force_n"][-1] for b in sh.get("bolt_history") or []}
+            for b in stats.get("bolt_history") or []:
+                b["force_end_fine_n"] = fine[b["id"]]
+                d = max(d, _rel(b["force_n"][-1], fine[b["id"]]))
             stats["increment_check"] = {"change_ratio": round(d, 6), "tolerance_ratio": TOL_STEP}
             items.append(trust.item("时间步长", trust.PASS if d <= TOL_STEP else trust.UNKNOWN,
-                                    f"步长减半，变形、应力最多变 {d:.2%}（{'≤' if d <= TOL_STEP else '大于'} {TOL_STEP:.0%}）",
+                                    f"步长减半，变形、应力{'、螺栓拉力' if bolted else ''}最多变 {d:.2%}（{'≤' if d <= TOL_STEP else '大于'} {TOL_STEP:.0%}）",
                                     "" if d <= TOL_STEP else "把时间步长上限调小后重算", change_ratio=d))
         except RuntimeError as e:
             items.append(trust.item("时间步长", trust.UNKNOWN, f"步长减半没有算成（{e}）", "把时间步长上限调小后重算"))
@@ -234,6 +246,20 @@ def run_creep(inner: dict, ccx: str, st: dict, checks: dict) -> tuple[dict, dict
         except (RuntimeError, ValueError) as e:
             why = f"粗 {COARSE:g} 倍的网格没有算成（{e}），没法比较"
     items += _size_item(stats, coarse, tol, why)
+    if stats.get("contact"):
+        items += _contact_items(stats["contact"], ccx)
+        notes += stats["contact"].get("notes") or []
+    cb = [b for b in stats.get("bolts") or [] if b.get("kind") == "connector"]
+    if cb:                                                             # 到寿命时还压不压得住、强度够不够
+        from analysis.fea import bolts as BT
+
+        items += BT.items(cb)
+    for b in stats.get("bolt_history") or []:
+        a, z = b["force_n"][0], b["force_n"][-1]
+        b["remaining_ratio"] = round(z / a, 6) if a else None
+        notes.append(f"螺栓 {b['id']}：拉力从 {a:.4g} N 降到 {z:.4g} N（剩 {z / a:.0%}）" if a else f"螺栓 {b['id']} 没有拉力")
+    if bolted:
+        notes.append("预紧力松弛只算了材料蠕变：螺纹和垫片表面压陷、温度变化、振动松脱没有计入；时间步越粗，剩余夹紧力算得越偏大")
     per = {b["id"]: b["vm_max_mpa"] for b in stats.get("bodies") or []}
     for b in inner["bodies"]:
         c = b.get("creep")

@@ -40,7 +40,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
             out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
-                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep") else
+                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep", "collapse") else
                                   f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():
@@ -153,6 +153,10 @@ def _annotate(o, st: dict) -> None:
             _prop(o, "FapLinearized", "\n".join(linear_lines(st)))
         if st.get("rubber"):                             # 细则-F14 决定 1
             _prop(o, "FapRubber", "\n".join(rubber_lines(st)))
+        if st.get("plies"):                              # 细则-F15 决定 2
+            _prop(o, "FapPlies", "\n".join(ply_lines(st)))
+        if st.get("ortho"):                              # 细则-F15 决定 1
+            _prop(o, "FapOrtho", "\n".join(ortho_lines(st)))
         if st.get("adaptive"):                           # 细则-F14 决定 4
             _prop(o, "FapAdaptive", "\n".join(adaptive_lines(st)))
         if st.get("mesh_quality"):                       # 细则-F5b 决定 4：按壁厚放细、小圆角、坏单元，界面上看得见
@@ -332,6 +336,28 @@ def rubber_lines(st: dict) -> list[str]:
     how = {"given": "填的值", "assumed": "没有填，按缺省取", "capped": "填的值更大，四面体按上限取"}
     return [T(f"橡胶 {r['id']}：最大伸长比 {r['stretch_max']:.4g}，最小伸长比 {r['stretch_min']:.4g}；体积模量 {r['bulk_modulus_mpa']:.4g} MPa（{how[r['bulk_origin']]}）")
             for r in st["rubber"]]
+
+
+def ply_lines(st: dict) -> list[str]:
+    """铺层（细则-F15 决定 2）：每层一行应力范围与储备系数，再列三个判据各自最危险的层"""
+    from analysis.fea.composite import CRITERION_ZH, MODE_ZH
+
+    pl = st["plies"]
+    out = []
+    for r in pl["rows"]:
+        s = T(f"第 {r['ply']} 层 {r['angle_deg']:g}°：沿纤维 {r['s1_min_mpa']:.4g}～{r['s1_max_mpa']:.4g} MPa，"
+              f"横向 {r['s2_min_mpa']:.4g}～{r['s2_max_mpa']:.4g} MPa，剪切 {r['t12_min_mpa']:.4g}～{r['t12_max_mpa']:.4g} MPa")
+        v = (r.get("reserve") or {}).get(pl["criterion"]) or {}
+        out.append(s + (T(f"；储备系数 {v['value']:.4g}") if v.get("value") is not None else ""))
+    for c, w in (pl.get("worst") or {}).items():
+        out.append(T(f"{CRITERION_ZH[c]}：第 {w['ply']} 层（{w['angle_deg']:g}°）最危险，{MODE_ZH[w['mode']]}，储备系数 {w['value']:.4g}"))
+    return out
+
+
+def ortho_lines(st: dict) -> list[str]:
+    """各向异性实体（细则-F15 决定 1）：材料方向的应力范围"""
+    return [T(f"实体 {o['id']}：沿 1 方向 {o['s1_min_mpa']:.4g}～{o['s1_max_mpa']:.4g} MPa，沿 2 方向 {o['s2_min_mpa']:.4g}～{o['s2_max_mpa']:.4g} MPa，"
+              f"1-2 面剪切 {o['t12_min_mpa']:.4g}～{o['t12_max_mpa']:.4g} MPa") for o in st["ortho"]]
 
 
 def adaptive_lines(st: dict) -> list[str]:

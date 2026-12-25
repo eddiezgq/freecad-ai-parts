@@ -6,12 +6,28 @@
 
 from __future__ import annotations
 
+from assist.i18n import tr as T
 from freecad_addon.fc import fem_setup as S
 
-MODELS = ("hyperelastic", "creep", "isochronous")
-NAMES = {"hyperelastic": "超弹性（橡胶；不选材料库）", "creep": "蠕变（逐步算，配“蠕变”分析步）", "isochronous": "长期模量（等时应力—应变曲线）"}
+MODELS = ("hyperelastic", "creep", "isochronous", "orthotropic", "layup")
+OWN = ("hyperelastic", "orthotropic", "layup")       # 参数写在这一行里，不选材料库的各向同性材料
+NAMES = {"hyperelastic": "超弹性（橡胶；不选材料库）", "creep": "蠕变（逐步算，配“蠕变”分析步）", "isochronous": "长期模量（等时应力—应变曲线）",
+         "orthotropic": "各向异性（实体；不选材料库）", "layup": "铺层（壳；不选材料库）"}
 HYPER = {"neo_hookean": "Neo-Hookean", "mooney_rivlin": "Mooney-Rivlin", "yeoh": "Yeoh", "ogden": "Ogden"}
 LAWS = {"norton": "Norton", "time_hardening": "时间硬化"}
+CRITERIA = {"hashin": "Hashin", "tsai_wu": "Tsai-Wu", "max_stress": "最大应力"}
+LIB_BASIS = {"b_basis": "B 基值", "mean": "平均值"}
+BASIS = {**LIB_BASIS, "b_basis_estimate": "B 基值估计", "a_basis": "A 基值", "specified_minimum": "规范最小值"}
+ENUMS = {"hyper": HYPER, "law": LAWS, "criterion": CRITERIA, "lib_basis": LIB_BASIS, "basis": BASIS}
+# 各向异性材料（细则-F15 决定 1）：选材料库，或自己写常数和强度
+_ORTHO = (("library", "碳纤维库", "str"), ("strength_basis", "强度取", "lib_basis"), ("name", "名称", "str"),
+          ("e1_mpa", "E1 MPa", "float"), ("e2_mpa", "E2 MPa", "float"), ("e3_mpa", "E3 MPa", "float"),
+          ("nu12", "ν12", "float"), ("nu13", "ν13", "float"), ("nu23", "ν23", "float"),
+          ("g12_mpa", "G12 MPa", "float"), ("g13_mpa", "G13 MPa", "float"), ("g23_mpa", "G23 MPa", "float"), ("density_kg_m3", "密度 kg/m³", "float"),
+          ("xt_mpa", "Xt MPa", "float"), ("xc_mpa", "Xc MPa", "float"), ("yt_mpa", "Yt MPa", "float"), ("yc_mpa", "Yc MPa", "float"),
+          ("s12_mpa", "S MPa", "float"), ("s23_mpa", "S23 MPa", "float"), ("basis", "强度依据", "basis"))
+_STRENGTH = ("xt_mpa", "xc_mpa", "yt_mpa", "yc_mpa", "s12_mpa", "s23_mpa", "basis")
+KEEP = "算例文件里的铺层，原样保留"        # 几种材料混铺、各层不等厚的铺层，这一栏写不下
 PARAMS = {
     "hyperelastic": (("name", "名称", "str"), ("model", "模型", "hyper"), ("c10_mpa", "C10 MPa", "float"), ("c01_mpa", "C01 MPa", "float"),
                      ("c20_mpa", "C20 MPa", "float"), ("c30_mpa", "C30 MPa", "float"), ("ogden", "Ogden 各项 μ MPa:α", "pairs1:mu_mpa,alpha"),
@@ -21,29 +37,108 @@ PARAMS = {
               ("max_stress_mpa", "试验最大应力 MPa", "float"), ("max_time_h", "试验最长时间 h", "float"), ("temperature_c", "温度 ℃", "float")),
     "isochronous": (("life_h", "曲线对应时间 h", "float"), ("design_life_h", "设计寿命 h", "float"), ("temperature_c", "温度 ℃", "float"),
                     ("points", "曲线 应变:应力 MPa", "pairs1:strain,stress_mpa")),
+    "orthotropic": (*_ORTHO, ("direction_1", "1 方向", "vec3"), ("direction_2", "2 方向", "vec3")),
+    "layup": (("angles", "角度", "angles"), ("ply_mm", "层厚 mm", "float"), ("symmetric", "对称", "bool"), ("repeat", "重复", "int"),
+              ("zero_vector", "0° 方向", "vec3"), ("cyl_origin", "圆筒轴上一点 mm", "vec3"), ("cyl_dir", "圆筒轴向", "vec3"),
+              ("cyl_zero", "圆筒 0° 沿", "cyl_zero"), ("criterion", "判据", "criterion"), *_ORTHO),
 }
+ENUMS["cyl_zero"] = {"axial": "轴向", "hoop": "环向"}
 REQUIRED = {"hyperelastic": ("name", "model"), "creep": ("law", "a", "n", "max_stress_mpa", "max_time_h", "temperature_c"),
-            "isochronous": ("life_h", "design_life_h", "temperature_c", "points")}
+            "isochronous": ("life_h", "design_life_h", "temperature_c", "points"),
+            "orthotropic": ("direction_1", "direction_2"), "layup": ("angles", "ply_mm")}
 MODES = {"uniaxial": "单轴拉伸 / 压缩", "equibiaxial": "等双轴拉伸", "planar": "平面拉伸（纯剪）"}
 
 
 def text_of(kind: str, spec: dict) -> str:
     """算例里的材料段 → 面板“参数”一栏"""
+    if kind == "orthotropic":
+        spec = {**_flat(spec["material"]), "direction_1": spec["direction_1"], "direction_2": spec["direction_2"]}
+    elif kind == "layup":
+        spec = _flat_layup(spec)
+        if spec is None:
+            return T(KEEP)
     return S.format_params(spec, PARAMS, kind)
+
+
+def source_of(kind: str, spec: dict) -> str:
+    if kind == "orthotropic":
+        return spec["material"].get("source") or ""
+    if kind == "layup":
+        return next((m["source"] for m in spec["materials"].values() if m.get("source")), "")
+    return spec.get("source") or ""
 
 
 def spec_of(kind: str, text: str, source: str, test_data: list | None = None) -> dict:
     """面板一行 → 算例里的材料段；缺必填的报错"""
+    if kind == "layup" and text.strip() in (KEEP, T(KEEP)):
+        if not test_data:
+            raise S.SetupError("铺层的参数还没填")
+        return test_data
     out = S.parse_params(kind, text, PARAMS, NAMES)
     miss = [label for k, label, _t in PARAMS[kind] if k in REQUIRED[kind] and k not in out]
     if miss:
         raise S.SetupError(f"{NAMES[kind].split('（')[0]}还要填：{'、'.join(miss)}")
+    if kind in ("orthotropic", "layup"):
+        return _ortho_spec(kind, out, source.strip())
     if not source.strip():
         raise S.SetupError(f"{NAMES[kind].split('（')[0]}的参数要写出处（试验报告、材料厂数据表、手册）")
     out["source"] = source.strip()
     if test_data and kind in ("hyperelastic", "creep"):
         out["test_data"] = test_data
     return out
+
+
+def _flat(m: dict) -> dict:
+    return {**{k: v for k, v in m.items() if k not in ("strength", "source")}, **(m.get("strength") or {})}
+
+
+def _flat_layup(lay: dict) -> dict | None:
+    """铺层 → 一行参数；几种材料混铺或不等厚时写不下，返回 None"""
+    t = {p["thickness_mm"] for p in lay["plies"]}
+    used = {p["material"] for p in lay["plies"]}
+    if len(t) > 1 or len(used) > 1:
+        return None
+    z = lay["zero_direction"]
+    out = {"angles": [p["angle_deg"] for p in lay["plies"]], "ply_mm": float(next(iter(t))),
+           **{k: lay[k] for k in ("symmetric", "repeat", "criterion") if k in lay}, **_flat(lay["materials"][next(iter(used))])}
+    if z["type"] == "vector":
+        out["zero_vector"] = z["direction"]
+    else:
+        out.update(cyl_origin=z["axis"]["origin_mm"], cyl_dir=z["axis"]["dir"], cyl_zero=z["zero"])
+    return out
+
+
+def _ortho_spec(kind: str, v: dict, source: str) -> dict:
+    """一行参数 → orthotropic / layup"""
+    keys = [k for k, _l, _t in _ORTHO]
+    m = {k: v[k] for k in keys if k in v}
+    if m.get("library"):
+        extra = set(m) - {"library", "strength_basis"}
+        if extra:
+            raise S.SetupError("选了碳纤维库，就不要再写弹性常数和强度")
+        mat = m
+    else:
+        need = [label for k, label, _t in _ORTHO if k in ("name", "e1_mpa", "e2_mpa", "nu12", "g12_mpa") and k not in m]
+        if need:
+            raise S.SetupError(f"材料选碳纤维库里的一条，或自己写常数；还缺：{'、'.join(need)}")
+        if not source:
+            raise S.SetupError("自己写的弹性常数、强度要写出处（试验报告、材料厂数据表、手册）")
+        m.pop("strength_basis", None)
+        st = {k: m.pop(k) for k in _STRENGTH if k in m}
+        if st:
+            miss = [label for k, label, _t in _ORTHO if k in _STRENGTH and k != "s23_mpa" and k not in st]
+            if miss:
+                raise S.SetupError(f"强度要一起给全，还缺：{'、'.join(miss)}")
+        mat = {**m, **({"strength": st} if st else {}), "source": source}
+    if kind == "orthotropic":
+        return {"material": mat, "direction_1": v["direction_1"], "direction_2": v["direction_2"]}
+    cyl = [k for k in ("cyl_origin", "cyl_dir", "cyl_zero") if k in v]
+    if ("zero_vector" in v) == bool(cyl) or (cyl and len(cyl) < 3):
+        raise S.SetupError("铺层的 0° 方向写一种：平板写“0° 方向”；圆筒写齐“圆筒轴上一点 mm”“圆筒轴向”“圆筒 0° 沿”")
+    zero = {"type": "cylindrical", "axis": {"origin_mm": v["cyl_origin"], "dir": v["cyl_dir"]}, "zero": v["cyl_zero"]} if cyl \
+        else {"type": "vector", "direction": v["zero_vector"]}
+    return {"materials": {"m1": mat}, "plies": [{"material": "m1", "thickness_mm": v["ply_mm"], "angle_deg": a} for a in v["angles"]],
+            **{k: v[k] for k in ("symmetric", "repeat", "criterion") if k in v}, "zero_direction": zero}
 
 
 def parse_table(text: str, n: int) -> list[list[float]]:
