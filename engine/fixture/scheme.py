@@ -979,8 +979,8 @@ def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], 
     return sorted(out, key=lambda r: (SOURCES.index(r["source"]), r["id"]))
 
 
-def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, float]], str, float | None]:
-    """示意载荷放在哪（ADR-0260 S2a 补充）：零件放好（底板坐标）后比最高处：
+def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[list[tuple[float, float, float]], str, float | None]:
+    """face：送件人给的加工面，给了就只看这个面、它没朝上就算不了（ADR-0260 S17）。示意载荷放在哪（ADR-0260 S2a 补充）：零件放好（底板坐标）后比最高处：
     - 朝上平面：取外轮廓上沿 ±x±y 两条对角方向最远的四点（矩形是四角，圆形端面在圆周上）和面的形心（几何里的 center）；
     - 回转段（模板的整圈外圆剖面 part_segs，轴横放）：取最高那段的顶母线两端和中点（示意铣键槽、铣扁）。
     哪个更高取哪个。返回 (刀心点, 说明, 载荷面宽：平面外接矩形短边、外圆取直径)；都没有返回 ([], 说明, None)"""
@@ -989,8 +989,10 @@ def top_spots(geom: Mapping, p: Placement) -> tuple[list[tuple[float, float, flo
     def tr(q):
         return tuple(a + b for a, b in zip(_rot(m, q), off, strict=True))
     best_p = None
+    if face is not None and not (geom["faces"][face].get("surface") == "plane" and _rot(m, geom["faces"][face]["normal"])[2] > 1 - 1e-6):
+        return [], f"要加工的面 F{face} 没朝上", None
     for i, f in enumerate(geom["faces"]):
-        if f.get("surface") == "plane" and "outline" in f and _rot(m, f["normal"])[2] > 1 - 1e-6:
+        if (face is None or i == face) and f.get("surface") == "plane" and "outline" in f and _rot(m, f["normal"])[2] > 1 - 1e-6:
             pts = [tr(q) for q in f["outline"]]
             z = max(q[2] for q in pts)
             if best_p is None or z > best_p[0] + 1e-6:
@@ -1032,7 +1034,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     from engine.workholding.cutting import milling_cases
     if not load.get("friction_by_rule"):
         return [Finding(UNKNOWN, "没给摩擦系数（或没开按手册选），夹得住没算")]
-    spots, where, width = top_spots(geom, p)
+    spots, where, width = top_spots(geom, p, load.get("face"))
     if not spots:
         return [Finding(UNKNOWN, f"示意切削载荷：{where}，夹得住没算")]
     cut = load["cut"]

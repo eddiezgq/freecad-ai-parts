@@ -39,6 +39,7 @@ from tools.fixture_m1 import small_bricks as SB
 RULES = ROOT / "schema/rules/fixture-intake.json"
 HOME = ROOT / "examples/fixtures/intake"
 FORMAT = "fixture-intake-record/1"
+MODE = {"plane+2holes": "一面两销", "3-2-1": "三个平面（3-2-1）", "v-block": "V 形块", "short-cylinder+face": "短圆柱加端面", "hole+face": "孔加端面"}
 
 
 def rules() -> dict:
@@ -212,7 +213,10 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     if "error" in got:
         return out | {"gaps": [{"kind": "other_check", "text": f"程序出错，要修：{got['error']}"}]}
     said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"])]
-    return out | {"auto": auto, "gaps": G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))}
+    gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
+    if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
+        gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
+    return out | {"auto": auto, "gaps": gaps}
 
 
 def face_up(auto: dict, g: dict, face: int) -> bool | None:
