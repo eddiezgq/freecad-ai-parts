@@ -1,0 +1,93 @@
+[
+ {
+  "key": "a0d2198122ce55a2837994d73904e2ebe5c80bf30b8960ba088d238bd937c7aa",
+  "result": {
+   "items": [
+    {
+     "item": "有限元强度（平时运转载荷）",
+     "limit": 1.5,
+     "note": "最大当量应力 4 MPa，对静强度 76.67、对弯曲疲劳极限 26.81（按对称循环，偏保守）",
+     "status": "pass",
+     "value": 26.81
+    },
+    {
+     "item": "有限元位移（平时运转载荷）",
+     "limit": "≤ 0.05 mm",
+     "note": "支架上位移最大的一点",
+     "status": "pass",
+     "value": 0.0114
+    },
+    {
+     "item": "有限元强度（偶尔急加速载荷）",
+     "limit": 1.5,
+     "note": "最大当量应力 8 MPa，对静强度 32.51",
+     "status": "pass",
+     "value": 32.51
+    },
+    {
+     "item": "有限元位移（偶尔急加速载荷）",
+     "limit": "≤ 0.05 mm",
+     "note": "支架上位移最大的一点",
+     "status": "pass",
+     "value": 0.0288
+    }
+   ],
+   "mesh_mm": 4.0,
+   "overall": "pass",
+   "runs": [
+    {
+     "balance": {
+      "applied_n": [
+       0.0,
+       0.0,
+       -321.582
+      ],
+      "available": true,
+      "force_error_ratio": 2.391949760801112e-07,
+      "moment_error_ratio": 8.05627474647844e-07,
+      "reaction_n": [
+       6e-06,
+       7.1e-05,
+       321.582029
+      ]
+     },
+     "load": "平时运转载荷",
+     "trust": "pass",
+     "u_max_mm": 0.011398,
+     "vm_max_at": [
+      10.672,
+      -32.943,
+      9.108
+     ],
+     "vm_max_mpa": 3.6
+    },
+    {
+     "balance": {
+      "applied_n": [
+       0.0,
+       0.0,
+       -721.582
+      ],
+      "available": true,
+      "force_error_ratio": 9.608619200239389e-08,
+      "moment_error_ratio": 2.2213332744557505e-07,
+      "reaction_n": [
+       -9e-06,
+       -5e-06,
+       721.581931
+      ]
+     },
+     "load": "偶尔急加速载荷",
+     "trust": "pass",
+     "u_max_mm": 0.028828,
+     "vm_max_at": [
+      10.673,
+      -31.765,
+      9.107
+     ],
+     "vm_max_mpa": 8.489
+    }
+   ]
+  }
+ }
+]

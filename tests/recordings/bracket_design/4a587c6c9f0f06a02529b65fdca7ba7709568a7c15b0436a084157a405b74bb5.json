@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "bracket/1",
+  "request_key": "4a587c6c9f0f06a02529b65fdca7ba7709568a7c15b0436a084157a405b74bb5",
+  "response": {
+    "id": "msg_011CiPHgyzKgvVQ23nwsS9Pi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "base_thickness_mm": 15,
+      "hole_pitch_y_mm": 70,
+      "hole_x1_mm": 27,
+      "hole_x2_mm": 108,
+      "length_mm": 120,
+      "plate_thickness_mm": 15,
+      "reason": "这是第一版方案，程序还没算校核，结果可能要再改。底板长和宽取上限 120 和 110，是为了让底板抗掀起和抗滑的力臂最大。有位移要求（0.05 mm），所以两侧各加 8 mm 的筋，比单纯加厚板有效。宽度检查：110 − 2×8 = 94 mm，比电机法兰 80 mm 宽 14 mm，大于要求的 6 mm。立板厚 15 mm，M6 螺纹可以咬合 15 mm 深。底板厚 15 mm，M8 头高 8 mm，所以头下有足够的料。孔位检查：横向孔距 70，即孔在 y=±35，头外缘在 41.5 mm，离筋内面（47 mm）有 5.5 mm，大于 4 mm。x1=27，头边在 20.5 mm，离立板（15 mm）有 5.5 mm，大于 4 mm。x2=108，孔边离板端 7.5 mm，大于 3 mm。两排孔相距 81 mm，用来抵抗倾覆力矩。如果程序校核有哪一项没通过，我会按给出的数字再调整。",
+      "rib_thickness_mm": 8,
+      "width_mm": 110
+    }
+  }
+}

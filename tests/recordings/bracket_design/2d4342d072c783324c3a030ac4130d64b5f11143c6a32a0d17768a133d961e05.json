@@ -1,0 +1,133 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "bracket/1",
+  "request_key": "2d4342d072c783324c3a030ac4130d64b5f11143c6a32a0d17768a133d961e05",
+  "response": {
+    "id": "msg_011CiPHg61gwT7ZZLfhstAuP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "axis_height": {
+        "quote": "轴线到支架安装底面高 80 mm",
+        "unit": "mm",
+        "value": 80
+      },
+      "bolts_base": {
+        "friction": {
+          "quote": "螺钉的摩擦系数 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "4 个 M8 的 8.8 级内六角螺钉",
+          "value": "8.8"
+        },
+        "size": {
+          "quote": "4 个 M8 的 8.8 级内六角螺钉",
+          "value": "M8"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 22 N·m",
+          "unit": "N·m",
+          "value": 22
+        }
+      },
+      "bolts_motor": {
+        "friction": {
+          "quote": "螺钉的摩擦系数 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "固定电机的螺钉用 8.8 级",
+          "value": "8.8"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 9 N·m",
+          "unit": "N·m",
+          "value": 9
+        }
+      },
+      "interface_friction": {
+        "quote": "接合面摩擦系数 0.15",
+        "value": 0.15
+      },
+      "loads": [
+        {
+          "alternating": true,
+          "belt_force": {
+            "quote": "皮带力 300 N",
+            "unit": "N",
+            "value": 300
+          },
+          "direction": "down",
+          "direction_quote": "皮带力方向竖直向下",
+          "name": "平时运转载荷",
+          "nature_quote": "平时运转反复作用的载荷",
+          "offset": {
+            "quote": "带轮中心离电机安装面 25 mm",
+            "unit": "mm",
+            "value": 25
+          },
+          "torque": {
+            "quote": "扭矩 2.39 N·m",
+            "unit": "N·m",
+            "value": 2.39
+          }
+        },
+        {
+          "alternating": false,
+          "belt_force": {
+            "quote": "皮带力 700 N",
+            "unit": "N",
+            "value": 700
+          },
+          "direction": "down",
+          "direction_quote": "皮带力方向竖直向下",
+          "name": "偶尔急加速载荷",
+          "nature_quote": "偶尔一次的急加速",
+          "offset": {
+            "quote": "带轮中心离电机安装面 25 mm",
+            "unit": "mm",
+            "value": 25
+          },
+          "torque": {
+            "quote": "扭矩 8.36 N·m",
+            "unit": "N·m",
+            "value": 8.36
+          }
+        }
+      ],
+      "material": {
+        "id": "6061-T6",
+        "quote": "材料 6061-T6 铝合金"
+      },
+      "max_displacement": {
+        "quote": "位移不超过 0.05 mm",
+        "unit": "mm",
+        "value": 0.05
+      },
+      "max_length": {
+        "quote": "底板长不超过 120 mm",
+        "unit": "mm",
+        "value": 120
+      },
+      "max_width": {
+        "quote": "支架宽不超过 120 mm",
+        "unit": "mm",
+        "value": 120
+      },
+      "motor": {
+        "model": "SGM7J-08A",
+        "quote": "伺服电机 SGM7J-08A"
+      },
+      "questions": [
+        "固定电机的螺钉规格（螺纹尺寸）和数量原话没有给出，请确认。",
+        "两组螺钉的预紧力、扭矩系数 K 原话没有直接给出（只给了拧紧力矩和摩擦系数），请确认是否按拧紧力矩和摩擦系数计算预紧力。"
+      ],
+      "required_safety": {
+        "quote": "安全系数不小于 1.5",
+        "value": 1.5
+      }
+    }
+  }
+}
