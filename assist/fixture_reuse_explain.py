@@ -46,7 +46,7 @@ TOOL = {"name": "write_reuse_explanation", "description": "提交三段说明",
             "required": ["title", "text"]}}}, "required": ["sections"]}}
 METHOD = {"放开压板规格": "旧方案已有的那几种压板不够用，放开到整个系列（一共就几种现成外形）里挑", "定做压板": "系列里的压板夹不住，按这个零件专门做",
           "换按零件开孔的底板": "标准底板上过不了，换成按这个零件打孔的专用底板，压板从最少的块数加起",
-          "照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、底板外形、压板块数都照旧，压板位置重新找",
+          "照旧位置": "压板放在旧方案的位置附近（差不超过一个孔距）", "照旧搭法": "定位方式、压板块数照旧，压板位置重新找",
           "加到": "压板逐块加", "减到": "原来的块数拼不出来，减少块数", "换底板": "换一块大一号的底板",
           "照模板放件": "这一族按模板直接放元件，尺寸跟着零件变", "照模板放在按零件开孔的底板上": "同一个模板，改放在按零件开孔的专用底板上"}
 
@@ -140,7 +140,7 @@ def _misused(s: str) -> str | None:
             return "{{required}} 是要求的倍数，要说明是“要求”"
         if "s_star" in keys and re.search(r"要求|至少", part) and "required" not in keys:
             return "{{s_star}} 是算出来的倍数，不是要求"
-        if "old_clamps" in keys and not re.search(r"旧|原来|从", part):
+        if "old_clamps" in keys and not re.search(r"旧|原来|从|由.*变", part):
             return "{{old_clamps}} 是旧方案的块数，要说明是旧的"
         if re.search(r"\{\{(old_)?clamps\}\}\s*(?!\s*块)\S", part) or re.search(r"\{\{(same|resized|new|dropped)\}\}\s*(?!\s*件)\S", part):
             return "块数、件数的占位符后面要跟“块”“件”"

@@ -103,6 +103,11 @@ def test_two_redrafts_then_given_up(data):
     assert not r["accepted"] and r["sections"] is None and len(calls) == 3 and "被退回" in calls[1]
 
 
+def test_from_old_to_new_count_is_clear_enough(data):
+    v = sample()
+    assert RX.check("压板由 {{old_clamps}} 块变成 {{clamps}} 块。", v, RX.facts(v, data[1]["nist_ftc_09"]))[0] == "ok"
+
+
 def test_many_failed_tries_are_grouped():
     """十几档没成的按哪一遍、哪种底板归并，报试了几次和最好的一次"""
     mk = lambda s, x: {"stage": s, "assembled": x is not None, "label": "示意不通过", **({"s": x} if x is not None else {})}
