@@ -28,7 +28,7 @@ from analysis.fea.geometry import _LOCK, _gmsh, load_step
 from analysis.fea.solve import _ccx, read_frd_rf, von_mises
 
 LEVELS, RATIO = 3, 1.6
-PLY_PRINT_MAX = 2.5e6      # 铺层壳大变形：各层应力每个增量都写时的行数上限（约 300 MB）；超过就另跑一遍只写最后一次
+FIELD_LINES_MAX = 2.5e6    # 壳大变形：场结果每个增量都写时的行数上限（约 300 MB）；超过就另跑一遍只写最后一次
 LIMITS = ["壳、梁为线弹性、小变形；壳按中面计算，不计厚度方向的挤压；梁不计截面翘曲与局部屈曲",
           "梁的最大应力取自求解器展开截面上的点，比梁理论的外缘值偏低：矩形约 1 %、管约 3 %（对照题核实），校核时留出这个余量",
           "壳、梁的最大应力包含约束处（固定端弯矩最大是真实的，不避开）；尖角、点载荷处的应力可能随网格加密一直增大（奇异点），见网格收敛核查",
@@ -300,11 +300,11 @@ def _write(path, kind, body, mat, P, elems, sups, forces, frequency, buckle=0, e
                 w.write("*NODE PRINT, NSET=NALL\nU\n")
             if nonlinear:
                 w.writelines(f"*NODE PRINT, NSET=NS{k}, TOTALS=ONLY\nRF\n" for k in range(1, len(sups) + 1))
-            if lam and not buckle and (not nonlinear or nonlinear.get("ply_stress")):     # 各层积分点应力（材料坐标）
-                w.write(f"*EL PRINT, ELSET=EALL, GLOBAL=NO{', FREQUENCY=100000' if nonlinear and nonlinear['ply_stress'] == 'last' else ''}\nS\n")
         if kind == "beam" and not frequency and not buckle:   # 梁轴线上的位移（梁节点，CalculiX 由展开截面算回）
             w.write("*NSET, NSET=NBEAM\n" + "".join(f"{n},\n" for n in sorted(P)) + "*NODE PRINT, NSET=NBEAM\nU\n")
-        w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
+        files = "all" if not nonlinear else nonlinear.get("files", "all")      # 大变形：场结果每个增量都写 / 只写最后一个 / 不写
+        fq = ", FREQUENCY=100000" if files == "last" else ""
+        w.write((f"*NODE FILE{fq}\nU\n*EL FILE{fq}\nS\n" if files else "") + "*END STEP\n")
 
 
 def _any_normal(P, allel) -> list[float]:
@@ -448,10 +448,11 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
                            "gamma_below_0_1": int((gam < 0.1).sum()), "inverted": 0, "min_sj_min": 1.0}
         inp = os.path.join(tmp, "job.inp")
         again = None
-        if nonlinear and mat.get("laminate") and nonlinear.get("ply_stress"):    # CalculiX 的打印频率全步共用：历程要每个增量写，各层应力也就每个增量写
-            lines = sum(len(v) for v in elems.values()) * len(mat["laminate"]["plies"]) * 8 / float(nonlinear.get("max_increment", 0.05))
-            if lines > PLY_PRINT_MAX:
-                again, nonlinear = {**nonlinear, "ply_stress": "last"}, {**nonlinear, "ply_stress": None}
+        if nonlinear and nonlinear.get("files", "all") == "all":    # CalculiX 的输出频率全步共用：历程要每个增量写，场结果就也每个增量写
+            n_ply = len(mat["laminate"]["plies"]) if mat.get("laminate") else 1
+            lines = sum(len(v) for v in elems.values()) * n_ply * 24 / float(nonlinear.get("max_increment", 0.05))
+            if lines > FIELD_LINES_MAX:
+                again, nonlinear = {**nonlinear, "files": "last"}, {**nonlinear, "files": None}
         _write(inp, kind, body, mat, P, elems, sups, forces, frequency, buckle, eqs, trans, nonlinear)
         r = _ccx(ccx, tmp, S.TIME_LIMIT_S if time_limit is None else time_limit)
         frd, dat = os.path.join(tmp, "job.frd"), os.path.join(tmp, "job.dat")
@@ -484,15 +485,14 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
             fr = [hz for _k, hz in read_freqs(dat)]
             return {"freqs": [{"mode": i + 1, "hz": round(hz, 4), "rpm": round(hz * 60, 2)} for i, hz in enumerate(fr)],
                     "nodes": len(P), "elements": n_el, "mesh_size_mm": size_mm, "seconds": round(time.time() - t0, 1)}
-        dat_ply = dat
+        if nonlinear and not again and not nonlinear.get("files", "all"):       # 只要载荷—位移历程（压溃分析）
+            return {"completed": True, "load_fraction_reached": 1.0, "history": hist, "u_max_mm": round(hist[-1]["u_max_mm"], 6), "nodes": len(P),
+                    "elements": n_el, "mesh_size_mm": round(size_mm, 4), "mesh_quality": quality, "seconds": round(time.time() - t0, 1)}
         if again:
             _write(inp, kind, body, mat, P, elems, sups, forces, frequency, buckle, eqs, trans, again)
-            dat_ply = os.path.join(tmp, "first.dat")
-            shutil.copy(dat, dat_ply)
             r = _ccx(ccx, tmp, S.TIME_LIMIT_S if time_limit is None else time_limit)
             if r.returncode != 0 or "*ERROR" in r.stdout:
-                raise RuntimeError("求解失败：为读各层应力重算的一遍没有算完")
-            dat, dat_ply = dat_ply, dat
+                raise RuntimeError("求解失败：为读场结果重算的一遍没有算完")
         disp, stress, _ = read_frd_rf(frd)
         PX = _frd_nodes(frd)
         un = {n: float(np.linalg.norm(v[:3])) for n, v in disp.items()}
@@ -508,14 +508,13 @@ def solve_once(body: dict, mat: dict, supports: list, loads: list, ccx: str, siz
         lam = mat.get("laminate")
         layers = _shell_layers(P, elems, PX, vm, float(body["thickness_mm"])) if kind == "shell" and not lam else None
         plies = None
-        if lam and (not nonlinear or nonlinear.get("ply_stress") or again):
+        if lam:
             allel = [(e, nd) for lst in elems.values() for e, nd in lst]
-            turn = None
+            Um = None
             if nonlinear:
-                last = _blocks(dat, "displacements (vx,vy,vz) for set nall")[-1][2]
-                turn = {"elems": allel, "P": P, "U": {int(x[0]): np.array(x[1:4]) for x in last}, "zero": lam["zero_direction"], "plies": lam["plies"]}
-            ids, sp = CP.read_ply_stress(dat_ply, len(lam["plies"]), len(allel[0][1]) == 8, turn)
-            plies = CP.ply_table(ids, sp, lam["plies"], lam["mats"], {e: np.mean([P[n] for n in nd], axis=0) for e, nd in allel}, lam["criterion"])
+                Um = {int(x[0]): np.array(x[1:4]) for x in _blocks(dat, "displacements (vx,vy,vz) for set nall")[-1][2]}
+            sp = CP.ply_stress(frd, stress, PX, allel, P, lam["zero_direction"], lam["plies"], Um)
+            plies = CP.ply_table([e for e, _nd in allel], sp, lam["plies"], lam["mats"], {e: [P[n] for n in nd] for e, nd in allel}, lam["criterion"])
         beam = _beam_review(body, mat, P, elems, sups, forces, dat) if kind == "beam" else None
         return {**({"completed": True, "load_fraction_reached": 1.0, "history": hist} if hist else {}), **({"plies": plies} if plies else {}),
                 **({"shell_layers": layers} if layers else {}), **({"beam": beam} if beam else {}),
@@ -803,7 +802,7 @@ def run(study: dict, ccx: str, mats: dict, keep_dir: str | None = None) -> tuple
         loads = [x for x in study.get("loads") or []]
         levels = int(checks.get("levels", LEVELS)) if checks.get("convergence", True) else 1
         r = float(checks.get("refine_ratio", RATIO))
-        nl = {"plastic": None, "ply_stress": "all"} if st.get("large_deformation") else None
+        nl = {"plastic": None} if st.get("large_deformation") else None
         runs = []
         for k in range(levels):
             runs.append(solve_once(body, mat, study["supports"], loads, ccx, size0 / r ** k, keep_dir=kd, nonlinear=nl))
@@ -898,7 +897,7 @@ def _collapse(st: dict, body: dict, mat: dict, study: dict, ccx: str, size0: flo
 
     def nonlinear(shape, amp, top, refine):
         r = solve_once(body, mat, study["supports"], loads, ccx, size0 * refine, load_scale=top, shape={n: amp * v for n, v in shape.items()},
-                       nonlinear={"plastic": pl, "ply_stress": None, "max_increment": collapse.MAX_INC, "min_increment": collapse.MIN_INC})
+                       nonlinear={"plastic": pl, "files": None, "max_increment": collapse.MAX_INC, "min_increment": collapse.MIN_INC})
         h = r["history"]
         return {"rows": [(x["load_fraction"] * top, x["u_rate_mm"] / top) for x in h], "u": [x["u_max_mm"] for x in h],
                 "completed": r["completed"], "seconds": r["seconds"], "nodes": r["nodes"]}

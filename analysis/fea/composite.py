@@ -319,18 +319,20 @@ def solid_item() -> dict:
                       "拿材料方向的应力和各方向的强度比；薄壁件请抽中面后用铺层")
 
 
-PTS_QUAD = np.array([(-1, -1), (1, -1), (-1, 1), (1, 1)]) / math.sqrt(3)          # S8R 展开后每层的平面积分点次序
-PTS_TRI = np.array([(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)])               # S6
+# 二阶壳单元节点的平面坐标（四角、四边中点；三角形三角、三边中点）
+AT_QUAD = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1), (0, -1), (1, 0), (0, 1), (-1, 0)], float)
+AT_TRI = np.array([(0, 0), (1, 0), (0, 1), (0.5, 0), (0.5, 0.5), (0, 0.5)], float)
+# 结果文件里一层 = 一个 20 节点六面体 / 15 节点楔体：下、上两面的节点次序（对应壳单元的节点次序）
+FACES_QUAD = ([0, 1, 2, 3, 8, 9, 10, 11], [4, 5, 6, 7, 16, 17, 18, 19])
+FACES_TRI = ([0, 1, 2, 6, 7, 8], [3, 4, 5, 12, 13, 14])
 
 
 def _shape_grad(quad: bool) -> np.ndarray:
-    """二阶壳单元形函数对平面坐标的导数：[积分点, 节点, 2]"""
+    """二阶壳单元形函数对平面坐标的导数，在各节点上取值：[点, 节点, 2]"""
     out = []
-    for x, y in PTS_QUAD if quad else PTS_TRI:
+    for x, y in AT_QUAD if quad else AT_TRI:
         if quad:
-            d = []
-            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                d.append((a * (1 + b * y) * (2 * a * x + b * y) / 4, b * (1 + a * x) * (a * x + 2 * b * y) / 4))
+            d = [(a * (1 + b * y) * (2 * a * x + b * y) / 4, b * (1 + a * x) * (a * x + 2 * b * y) / 4) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             d += [(-x * (1 - y), -(1 - x * x) / 2), ((1 - y * y) / 2, -y * (1 + x)), (-x * (1 + y), (1 - x * x) / 2), (-(1 - y * y) / 2, -y * (1 - x))]
         else:
             z = 1 - x - y
@@ -340,7 +342,7 @@ def _shape_grad(quad: bool) -> np.ndarray:
 
 
 def surface_rotation(elems: list[tuple[int, list[int]]], P: dict, U: dict) -> np.ndarray:
-    """大变形后壳面在各平面积分点的刚体转动（极分解）：[单元, 点, 3, 3]"""
+    """大变形后壳面在各节点处的刚体转动（极分解）：[单元, 点, 3, 3]"""
     g = _shape_grad(len(elems[0][1]) == 8)
     X = np.array([[P[n] for n in nd] for _e, nd in elems])
     x = X + np.array([[U[n] for n in nd] for _e, nd in elems])
@@ -355,55 +357,65 @@ def surface_rotation(elems: list[tuple[int, list[int]]], P: dict, U: dict) -> np
     return u @ vt
 
 
-def read_ply_stress(dat, n_plies: int, quad: bool, turn: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """job.dat 里最后一次写出的各层积分点应力（材料坐标）→（单元号, 应力[单元, 层, 下/上, 平面点, 3]）。
-    每层积分点先下后上（S8R 4 + 4、S6 3 + 3），在层厚的 ±1/√3 处；线性外推到层的下、上表面。
-    turn（大变形）：{"elems", "P", "U", "zero", "plies"}。CalculiX 的局部坐标不跟着变形转（12-24 实测：转 30° 时纤维应力少报一半），
-    这里按壳面的转动把应力换到转过去的纤维方向上"""
-    k = 4 if quad else 3
-    rows, on = [], False
-    with open(dat, errors="replace") as f:
+def frd_elements(frd) -> list[list[int]]:
+    """结果文件的单元表：每个单元的节点号，按文件里的次序"""
+    out, on = [], False
+    with open(frd, errors="replace") as f:
         for line in f:
-            if "stresses (elem, integ.pnt." in line:
-                rows, on = [], True
+            if line.startswith("    3C"):
+                on = True
                 continue
-            if on:
-                p = line.split()
-                if len(p) >= 8 and p[0].isdigit():
-                    rows.append([float(v) for v in p[:8]])
-                elif rows and p:
-                    on = False
-    per = 2 * k * n_plies
-    if not rows or len(rows) % per:
-        raise RuntimeError(f"求解失败：各层应力的个数不对（{len(rows)} 个，每个单元应有 {per} 个）")
-    a = np.array(rows)
-    a = a[np.lexsort((a[:, 1], a[:, 0]))].reshape(-1, per, 8)
-    if not (a[:, :, 0] == a[:, :1, 0]).all() or not (a[:, :, 1] == np.arange(1, per + 1)).all():
-        raise RuntimeError("求解失败：各层应力的次序不对")
-    ids = a[:, 0, 0].astype(int)
-    v = a[:, :, 2:].reshape(len(a), n_plies, 2, k, 6)                       # 11、22、33、12、13、23
-    if turn:
-        order = np.argsort([e for e, _nd in turn["elems"]])
-        el = [turn["elems"][i] for i in order]
-        R = surface_rotation(el, turn["P"], turn["U"])
-        grp, axs = element_axes(turn["elems"], turn["P"], turn["zero"])
-        T = v[..., [0, 3, 4, 3, 1, 5, 4, 5, 2]].reshape(*v.shape[:-1], 3, 3)
-        out = np.empty((*v.shape[:-1], 3))
-        for j, p in enumerate(turn["plies"]):
-            c, s = math.cos(math.radians(p["angle_deg"])), math.sin(math.radians(p["angle_deg"]))
-            A = axs[grp[order]]
-            Q = np.stack([c * A[:, 0] + s * A[:, 1], -s * A[:, 0] + c * A[:, 1], A[:, 2]], axis=-1)      # 列 = 材料的 1、2、3 方向
-            W = np.einsum("eji,epjk,ekl->epil", Q, R, Q)                                                # 转动在材料坐标里的样子
-            t = np.einsum("epji,ezpjk,epkl->ezpil", W, T[:, j], W)
-            out[:, j] = np.stack([t[..., 0, 0], t[..., 1, 1], t[..., 0, 1]], axis=-1)
-        s = out
-    else:
-        s = v[..., [0, 1, 3]]
-    mid, dif = s.mean(axis=2), (s[:, :, 1] - s[:, :, 0]) / 2 * math.sqrt(3)
-    return ids, np.stack([mid - dif, mid + dif], axis=2)
+            if not on:
+                continue
+            if line.startswith(" -3"):
+                break
+            if line.startswith(" -1"):
+                out.append([])
+            elif line.startswith(" -2"):
+                b = line.rstrip("\n")[3:]
+                out[-1] += [int(b[k:k + 10]) for k in range(0, len(b), 10) if b[k:k + 10].strip()]
+    return out
 
 
-def ply_table(eids, S, plies: list[dict], mats: dict, centers: dict, criterion: str) -> dict:
+def ply_stress(frd, stress: dict, PX: dict, elems: list, P: dict, zero: dict, plies: list[dict], U: dict | None = None) -> np.ndarray:
+    """各层应力（材料坐标的 1、2、12）：[单元, 层, 下/上, 节点, 3]，单元次序同 elems。
+    CalculiX 把每一层展开成单独的实体单元、单独的节点，应力是整体坐标的。不用 *EL PRINT 逐积分点打印：
+    每个单元超过约 100 个积分点（S8R 12 层、S6 16 层）它就崩溃（12-25 实测）。
+    U（大变形的中面位移）：纤维方向跟着壳面转过去再取分量——求解器自己的局部坐标不跟着转（实测转 30° 时纤维应力少报一半）"""
+    quad, n = len(elems[0][1]) == 8, len(plies)
+    bricks = frd_elements(frd)
+    if len(bricks) != len(elems) * n:
+        raise RuntimeError(f"求解失败：结果文件里各层的单元数不对（{len(bricks)} 个，应有 {len(elems) * n} 个）")
+    grp, axs = element_axes(elems, P, zero)
+    lo, up = FACES_QUAD if quad else FACES_TRI
+    B = np.array(bricks).reshape(len(elems), n, -1)
+    # 核对次序：每层下、上两面到中面的距离要等于铺层表给的位置
+    z = np.cumsum([0.0] + [p["thickness_mm"] for p in plies]) - sum(p["thickness_mm"] for p in plies) / 2
+    c0 = np.array([P[nd[0]] for _e, nd in elems])
+    first = np.array([[[PX[int(b[0])], PX[int(b[up[0]])]] for b in el] for el in B[[0, -1]]])
+    off = np.einsum("ekfi,ei->ekf", first - c0[[0, -1]][:, None, None], axs[grp[[0, -1]]][:, 2])
+    if np.abs(off - np.stack([z[:-1], z[1:]], axis=-1)).max() > 0.05 * (z[-1] - z[0]) / n + 1e-4 * (z[-1] - z[0]):
+        raise RuntimeError("求解失败：结果文件里各层的次序和铺层表对不上")
+    ids = B[:, :, [lo, up]]                                                  # [单元, 层, 面, 点]
+    uniq, inv = np.unique(ids, return_inverse=True)
+    S = np.array([stress[int(k)][:6] for k in uniq])[inv.reshape(ids.shape)]            # xx、yy、zz、xy、yz、zx
+    T = S[..., [0, 3, 5, 3, 1, 4, 5, 4, 2]].reshape(*S.shape[:-1], 3, 3)
+    A = axs[grp]                                                             # [单元, 0° / 90° / 法向, 3]
+    R = surface_rotation(elems, P, U) if U is not None else None
+    out = np.empty((*S.shape[:-1], 3))
+    for j, p in enumerate(plies):
+        c, s = math.cos(math.radians(p["angle_deg"])), math.sin(math.radians(p["angle_deg"]))
+        a, b = c * A[:, 0] + s * A[:, 1], -s * A[:, 0] + c * A[:, 1]
+        k = ids.shape[-1]
+        a, b = np.repeat(a[:, None], k, 1), np.repeat(b[:, None], k, 1)      # [单元, 点, 3]
+        if R is not None:
+            a, b = np.einsum("epij,epj->epi", R, a), np.einsum("epij,epj->epi", R, b)
+        t = T[:, j]                                                          # [单元, 面, 点, 3, 3]
+        out[:, j] = np.stack([np.einsum("epi,ezpij,epj->ezp", u, t, v) for u, v in ((a, a), (b, b), (a, b))], axis=-1)
+    return out
+
+
+def ply_table(eids, S, plies: list[dict], mats: dict, points: dict, criterion: str) -> dict:
     """各层应力与失效汇总：每层的应力范围、三个判据的储备系数与方式，再取全场最低"""
     rows, z = [], 0.0
     for k, p in enumerate(plies):
@@ -420,7 +432,7 @@ def ply_table(eids, S, plies: list[dict], mats: dict, centers: dict, criterion: 
                 j = np.unravel_index(int(np.argmin(r)), r.shape)
                 v = float(r[j])
                 row["reserve"][c] = {"value": round(v, 6) if math.isfinite(v) else None, "mode": str(mode[j]) if math.isfinite(v) else None,
-                                     "face": ("bottom", "top")[j[1]], "at_mm": [round(float(x), 4) for x in centers[int(eids[j[0]])]]}
+                                     "face": ("bottom", "top")[j[1]], "at_mm": [round(float(x), 4) for x in points[int(eids[j[0]])][int(j[2])]]}
         rows.append(row)
     out = {"criterion": criterion, "rows": rows}
     full = all("reserve" in r for r in rows)

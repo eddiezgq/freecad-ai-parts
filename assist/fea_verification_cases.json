@@ -1180,6 +1180,157 @@
     "E105",
     "LOAD102"
    ]
+  },
+  {
+   "id": "VM-88",
+   "test": "tests/test_fea_composite_f15.py::test_cross_ply_plate_under_pressure[0.25-S8R-8.0]",
+   "category": "shell_beam",
+   "title": {
+    "zh": "碳纤维铺层方板受压（[0/90]s）：中点挠度与外层沿纤维应力",
+    "en": "Carbon fibre laminate plate under pressure ([0/90]s): deflection and outer-ply fibre stress"
+   },
+   "source": "Navier 级数，含一阶剪切变形 / Navier series with first-order shear deformation; Reddy, Mechanics of Laminated Composite Plates and Shells",
+   "catches": [
+    "E101",
+    "E105",
+    "NU25",
+    "PLY5",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-89",
+   "test": "tests/test_fea_composite_f15.py::test_angle_ply_tension_ply_stress",
+   "category": "shell_beam",
+   "title": {
+    "zh": "±45° 铺层拉伸：各层三个应力",
+    "en": "±45° laminate in tension: the three ply stresses"
+   },
+   "source": "经典层合板理论 / classical lamination theory; Jones, Mechanics of Composite Materials",
+   "catches": [
+    "E105",
+    "NU25",
+    "PLY5"
+   ]
+  },
+  {
+   "id": "VM-90",
+   "test": "tests/test_fea_composite_f15.py::test_unsymmetric_coupling[False]",
+   "category": "shell_beam",
+   "title": {
+    "zh": "不对称铺层 [0/90] 拉伸带出的弯曲",
+    "en": "Unsymmetric [0/90] laminate: bending caused by tension"
+   },
+   "source": "κL²/2，κ 取自 ABD 逆阵 / κ from the inverse ABD matrix; Jones",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-91",
+   "test": "tests/test_fea_composite_f15.py::test_laminate_buckling",
+   "category": "buckling",
+   "title": {
+    "zh": "四边简支铺层板单向受压屈曲",
+    "en": "Simply supported laminate, uniaxial compression buckling"
+   },
+   "source": "(π/a)²[D11m² + 2(D12+2D66) + D22/m²]; Jones, Mechanics of Composite Materials",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-92",
+   "test": "tests/test_fea_composite_f15.py::test_cylindrical_roof_limit_load[90/0/90]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "扁圆柱壳顶压（单一材料与两种铺层）：失稳顶点载荷",
+    "en": "Shallow cylindrical roof under a central load (isotropic and two laminates): limit load"
+   },
+   "source": "Sze, Liu & Lo (2004), Finite Elements in Analysis and Design 40, 1551–1569",
+   "catches": [
+    "E105",
+    "NU25",
+    "PLY5"
+   ]
+  },
+  {
+   "id": "VM-93",
+   "test": "tests/test_fea_composite_f15.py::test_ply_stress_follows_large_rotation[S8R]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "铺层条大转角弯曲：转过去之后的沿纤维应力",
+    "en": "Laminate strip bent through a large rotation: fibre stress in the rotated direction"
+   },
+   "source": "变形后位置的静力平衡 M/W + N/A / equilibrium on the deformed shape",
+   "catches": [
+    "NU25",
+    "PLY5",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-94",
+   "test": "tests/test_fea_collapse_f15.py::test_orthotropic_block_off_axis[30]",
+   "category": "static",
+   "title": {
+    "zh": "各向异性方块偏轴拉伸：最大位移",
+    "en": "Orthotropic block in off-axis tension: maximum displacement"
+   },
+   "source": "ε = S̄σ; Jones, Mechanics of Composite Materials",
+   "catches": [
+    "E105",
+    "NU25",
+    "PLY5",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-95",
+   "test": "tests/test_fea_collapse_f15.py::test_imperfect_column",
+   "category": "buckling",
+   "title": {
+    "zh": "有初弯的悬臂柱：屈曲载荷与挠度放大",
+    "en": "Cantilever column with initial bow: buckling load and deflection amplification"
+   },
+   "source": "δ0·λ/(1 − λ); Timoshenko & Gere, Theory of Elastic Stability",
+   "catches": [
+    "E101",
+    "E105",
+    "LOAD102",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-96",
+   "test": "tests/test_fea_collapse_f15.py::test_compressed_cylinder[0.1]",
+   "category": "buckling",
+   "title": {
+    "zh": "轴压圆筒：线性屈曲，带缺陷的压溃",
+    "en": "Axially compressed cylinder: linear buckling, collapse with imperfection"
+   },
+   "source": "E·t/(R√(3(1 − ν²))); Timoshenko & Gere, Theory of Elastic Stability",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-97",
+   "test": "tests/test_fea_bolt_relax_f15.py::test_preload_relaxation[False]",
+   "category": "nonlinear",
+   "title": {
+    "zh": "螺栓预紧力随蠕变松弛：1000 h 后的拉力",
+    "en": "Bolt preload relaxation by creep: tension after 1000 h"
+   },
+   "source": "变形协调的闭式解 / closed form from compatibility (Norton)",
+   "catches": [
+    "LOAD102"
+   ]
   }
  ],
  "mutants": {
@@ -1202,6 +1353,10 @@
   "CREEP105": {
    "zh": "求解器输入：蠕变系数 A +5 %",
    "en": "solver input: creep coefficient A +5 %"
+  },
+  "PLY5": {
+   "zh": "求解器输入：纤维方向转 5°",
+   "en": "solver input: fibre direction turned by 5 degrees"
   },
   "RHO103": {
    "zh": "求解器输入：密度 +3 %",

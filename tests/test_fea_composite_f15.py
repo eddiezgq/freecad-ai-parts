@@ -220,21 +220,18 @@ def test_cross_ply_plate_under_pressure(tmp_path, t, el, size):
         assert rows[0]["s1_max_mpa"] == pytest.approx(s1, rel=tol) and rows[3]["s1_min_mpa"] == pytest.approx(-s1, rel=tol)   # 往下压：下层受拉、上层受压
 
 
-def test_angle_ply_tension_ply_stress(tmp_path):
+def test_angle_ply_tension_ply_stress(tmp_path, monkeypatch):
     _need_fea()
     ang, t = [45, -45, -45, 45], 0.25
     p = _write(tmp_path / "s.step", lambda o: o.addRectangle(0, 0, 0, 200, 20))
     x0, x1, y0, _y1 = _plate_edges(p)
     sup = [_dsp(x0, ux_mm=0), _dsp(x1, ux_mm=0.2), {"type": "displacement", "body": "p", "faces": [1], "uz_mm": 0}, _dsp(y0, uy_mm=0)]
     # y0 锁住横向、y1 自由：横向均匀收缩，和自由拉伸的应力一样（正负 45° 成对，没有拉剪耦合）
-    from analysis.common.solvers import find_ccx
-    from analysis.fea import study as ST_
-
-    st = {"format": "fea-study/1", "name": "f15", "bodies": [{"id": "p", "step_path": str(p), "kind": "shell", "shell_element": "S8R", "layup": _layup(ang, t)}],
-          "supports": sup, "loads": [], "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": 5.0}, "checks": {"convergence": False}}
-    ST_.run(st, find_ccx(), str(tmp_path / "keep"))
-    _ids, S = CP.read_ply_stress(tmp_path / "keep" / "s" / "job.dat", 4, True)
-    got = np.median(S[:, 0].reshape(-1, 3), axis=0)                       # 中间区域；自由边附近有层间剪切的边缘效应
+    cap = {}
+    real = CP.ply_stress
+    monkeypatch.setattr(CP, "ply_stress", lambda *a: cap.setdefault("S", real(*a)))
+    _shell(p, _layup(ang, t), sup, [], [{"id": "s", "type": "static"}], 5.0)
+    got = np.median(cap["S"][:, 0].reshape(-1, 3), axis=0)                # 中间区域；自由边附近有层间剪切的边缘效应
     A = _abd(ang, t)[0]
     e = np.linalg.inv(A) @ [0.001 / np.linalg.inv(A)[0, 0], 0, 0]
     sx = _qbar(45) @ e
@@ -265,9 +262,9 @@ def test_unsymmetric_coupling(tmp_path, monkeypatch, large):
         assert s["nonlinear"]["completed"] and s["nonlinear"]["history"][-1]["load_fraction"] == 1
         from analysis.fea import structural as SS  # 写出量超限时另跑一遍：结果一样
 
-        monkeypatch.setattr(SS, "PLY_PRINT_MAX", 1)
+        monkeypatch.setattr(SS, "FIELD_LINES_MAX", 1)
         again = _shell(*args)["steps"][0]
-        assert again["plies"]["rows"] == s["plies"]["rows"] and again["nonlinear"]["history"] == s["nonlinear"]["history"]
+        assert again["plies"]["rows"] == s["plies"]["rows"] and again["vm_max_mpa"] == s["vm_max_mpa"] and again["nonlinear"]["history"] == s["nonlinear"]["history"]
     assert any("不对称" in x for x in d["laminate"]["notes"])
 
 
@@ -339,27 +336,25 @@ def test_ply_stress_follows_large_rotation(tmp_path, monkeypatch, el):
     p = _write(tmp_path / "c.step", lambda o: o.addRectangle(0, 0, 0, L, b))
     x0, x1, _a, _b = _plate_edges(p)
     cap = {}
-    real = CP.read_ply_stress
+    real = CP.ply_stress
 
-    def spy(dat, n, quad, turn=None):
-        ids, S = real(dat, n, quad, turn)
-        cap.update(ids=ids, S=S, turn=turn, raw=real(dat, n, quad)[1])
-        return ids, S
+    def spy(frd, stress, PX, elems, P, zero, plies, U=None):
+        cap.update(elems=elems, P=P, U=U, S=real(frd, stress, PX, elems, P, zero, plies, U), raw=real(frd, stress, PX, elems, P, zero, plies))
+        return cap["S"]
 
-    monkeypatch.setattr(CP, "read_ply_stress", spy)
+    monkeypatch.setattr(CP, "ply_stress", spy)
     _shell(p, _layup([0, 0], h / 2), [{"type": "fixed", "body": "p", "edges": [x0]}],
            [{"type": "force", "body": "p", "edges": [x1], "vector_n": [0, 0, F]}], [{"id": "s", "type": "static", "large_deformation": True}], 4.0, el)
-    P, U = cap["turn"]["P"], cap["turn"]["U"]
+    P, U = cap["P"], cap["U"]
     X, Z = np.array([P[n][0] for n in U]), {}
     for n, u in U.items():
         Z.setdefault(round(P[n][0], 6), []).append((P[n][0] + u[0], u[2]))
     xs = np.array(sorted(Z))
     cur = np.array([np.mean(Z[x], axis=0) for x in xs])
     assert cur[-1, 1] > 0.5 * L and X.max() == pytest.approx(L)
-    el_nodes = dict(cap["turn"]["elems"])
     got, ref, raw = [], [], []
-    for i, e in enumerate(cap["ids"]):
-        c = np.mean([P[n] for n in el_nodes[int(e)]], axis=0)
+    for i, (_e, nd) in enumerate(cap["elems"]):
+        c = np.mean([P[n] for n in nd], axis=0)
         if not 40 < c[0] < 60:
             continue
         xc = np.interp(c[0], xs, cur[:, 0])
@@ -371,3 +366,18 @@ def test_ply_stress_follows_large_rotation(tmp_path, monkeypatch, el):
     g, w = float(np.mean(got)), float(np.mean(ref))
     record((f"大转角后的纤维应力（{el}）", f"fibre stress after large rotation ({el})"), g, w, tol=0.02, formula="M/W + N/A，按变形后的位置")
     assert g == pytest.approx(w, rel=0.02) and abs(float(np.mean(raw)) / w - 1) > 0.2
+
+
+@pytest.mark.parametrize("el", ["S8R", "S6"])
+def test_thick_layup_with_many_plies(tmp_path, el):
+    """48 层：CalculiX 逐积分点打印时超过约 100 个积分点就崩溃，所以各层应力从结果文件取。同一块板分成 4 层和 48 层，结果应相同"""
+    _need_fea()
+    p = _write(tmp_path / "m.step", lambda o: o.addRectangle(0, 0, 0, 100, 100))
+    x0, x1, y0, y1 = _plate_edges(p)
+    sup = [_dsp(e, uy_mm=0, uz_mm=0) for e in (x0, x1)] + [_dsp(e, ux_mm=0, uz_mm=0) for e in (y0, y1)]
+    ld = [{"type": "pressure", "body": "p", "faces": [1], "value_mpa": 0.01}]
+    few = _shell(p, _layup([0, 90, 90, 0], 0.6), sup, ld, [{"id": "s", "type": "static"}], 20.0, el)["steps"][0]
+    many = _shell(p, _layup([a for a in (0, 90, 90, 0) for _ in range(12)], 0.05), sup, ld, [{"id": "s", "type": "static"}], 20.0, el)["steps"][0]
+    assert many["u_max_mm"] == pytest.approx(few["u_max_mm"], rel=2e-3) and len(many["plies"]["rows"]) == 48
+    assert many["plies"]["rows"][0]["s1_max_mpa"] == pytest.approx(few["plies"]["rows"][0]["s1_max_mpa"], rel=5e-3)
+    assert many["plies"]["worst"]["hashin"]["ply"] == 1
