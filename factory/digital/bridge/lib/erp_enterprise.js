@@ -3,7 +3,7 @@
 // 往 created 记建了什么。
 'use strict';
 
-// 刀具管理（本仓库 ADR-0319）：刀具库、车间在用、修磨三个仓；物料组“刀具 Tooling”。没有的第一次用时建
+// 刀具管理（本仓库 ADR-0323）：刀具库、车间在用、修磨三个仓；物料组“刀具 Tooling”。没有的第一次用时建
 const TOOL_WH = { crib: '刀具库 Tool crib', use: '刀具在用 Tools in use', regrind: '刀具修磨 Tool regrind' };
 const TOOL_GROUP = '刀具 Tooling';
 
@@ -31,7 +31,7 @@ async function toolSetup(erp, WH, item) {
 }
 
 module.exports = ({ WH }) => ({
-  // ADR-0319：刀具库存移动（入库、领用、归还、报废、送修磨、修磨回来、盘点）→ ERPNext 库存移动单；物料没有先建
+  // ADR-0323：刀具库存移动（入库、领用、归还、报废、送修磨、修磨回来、盘点）→ ERPNext 库存移动单；物料没有先建
   async tool_move(pv, { out, created, opt }) {
     const { company, wh, made } = await toolSetup(this, WH, pv.item);
     if (made) {
@@ -48,7 +48,7 @@ module.exports = ({ WH }) => ({
     created.push(['Stock Entry', se.name]);
   },
 
-  // ADR-0319：刀具补货 → 请购单（到刀具库），人确认后才到这里
+  // ADR-0323：刀具补货 → 请购单（到刀具库），人确认后才到这里
   async tool_reorder(pv, { out, created, opt }) {
     const { company, wh } = await toolSetup(this, WH, null);
     for (const r of pv.items) {
