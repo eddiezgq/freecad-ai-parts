@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/crack-growth.schema.json",
   "title": "疲劳裂纹扩展数据",
-  "description": "裂纹扩展数据库的一条（ADR-0324）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n，da/dN 用 mm/次，ΔK 用 MPa·√m。只写报告里印出的值，没有的不写，不估。",
+  "description": "裂纹扩展数据库的一条（ADR-0326）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n，da/dN 用 mm/次，ΔK 用 MPa·√m。只写报告里印出的值，没有的不写，不估。",
   "type": "object",
   "properties": {
     "id": {
