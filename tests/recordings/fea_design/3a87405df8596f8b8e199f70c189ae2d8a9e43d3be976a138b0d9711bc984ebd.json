@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "3a87405df8596f8b8e199f70c189ae2d8a9e43d3be976a138b0d9711bc984ebd",
+  "response": {
+    "id": "de8d8b3b-9953-4cf3-9113-522dec593452",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x7",
+              "quote": "400",
+              "unit": "N",
+              "value": 400
+            },
+            {
+              "name": "x7",
+              "quote": "600",
+              "unit": "N",
+              "value": 600
+            },
+            {
+              "name": "x7",
+              "quote": "800",
+              "unit": "N",
+              "value": 800
+            },
+            {
+              "name": "x7",
+              "quote": "1000",
+              "unit": "N",
+              "value": 1000
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "1000 N",
+            "unit": "N",
+            "value": 1000
+          },
+          "low": {
+            "quote": "400 N",
+            "unit": "N",
+            "value": 400
+          },
+          "name": "x7",
+          "percent": null,
+          "quote": "载荷从 400 N 加到 1000 N",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "3f2a41d057f0421c6827f00c3042cdc91fab2b600c4b6492686f279e9aa4ec2c",
+  "response": {
+    "id": "019c4d08-5bd7-4f2e-a670-0ea8d65ae609",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": {
+        "quote": "均分 5 个方案",
+        "unit": null,
+        "value": 5
+      },
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "梁高从 15 到 25 mm",
+            "unit": "mm",
+            "value": 25
+          },
+          "low": {
+            "quote": "梁高从 15 到 25 mm",
+            "unit": "mm",
+            "value": 15
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高从 15 到 25 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

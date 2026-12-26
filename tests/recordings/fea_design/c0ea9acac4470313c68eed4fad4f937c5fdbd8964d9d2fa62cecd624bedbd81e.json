@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "c0ea9acac4470313c68eed4fad4f937c5fdbd8964d9d2fa62cecd624bedbd81e",
+  "response": {
+    "id": "f1be0f00-a33d-4006-b004-91298e3ec0fc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2, 3 and 5 mm",
+              "unit": "mm",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2, 3 and 5 mm",
+              "unit": "mm",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2, 3 and 5 mm",
+              "unit": "mm",
+              "value": 5
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "x2",
+          "percent": null,
+          "quote": "Try shell thicknesses of 2, 3 and 5 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

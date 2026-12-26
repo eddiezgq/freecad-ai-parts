@@ -1,0 +1,42 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ab821eeab9d37b9f29569c6a7546dc449cd5a21082829e6360b55e384de3f1cb",
+  "response": {
+    "id": "ae966fba-4551-4454-b479-635bd82fe8cc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "越薄越好"
+      },
+      "limits": [
+        {
+          "kind": "stress",
+          "quote": "应力不超过 0.1 GPa",
+          "unit": "GPa",
+          "value": 0.1
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "原话的“板厚 2 到 8 mm”在可改的量里没有对应的板厚或壳厚参数，只有 x2 壳厚 b1（现值 3 mm），是要改 x2 壳厚 b1 吗？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "x1 压力 1",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}

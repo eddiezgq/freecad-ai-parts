@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "7fb9f3b2048c46c0d3e9263e1dbed7b2756f82618faf5ac414fc1bf57da3734b",
+  "response": {
+    "id": "98319f2e-33e7-4f6f-9b9a-f53f13038a59",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "减重 20%"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "“减重 20%”要求质量降到多少（或最多多少 kg）？",
+        "减薄后对强度或变形有什么限制吗？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        }
+      ]
+    }
+  }
+}

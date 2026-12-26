@@ -1,0 +1,62 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "f6154cf2606869f73b55969a42821bbfe48db0192b0d66d6aab9d7499eb65752",
+  "response": {
+    "id": "8e671477-5dd1-4542-8ff2-228cc55a3e3b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "重量最轻"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "挠度不超过 0.8 mm",
+          "unit": "mm",
+          "value": 0.8
+        },
+        {
+          "kind": "stress",
+          "quote": "最大应力不超过 120 MPa",
+          "unit": "MPa",
+          "value": 120
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Width",
+          "percent": {
+            "quote": "±20% 以内",
+            "unit": "%",
+            "value": 20
+          },
+          "quote": "梁宽和梁高在现在的基础上 ±20% 以内改",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": {
+            "quote": "±20% 以内",
+            "unit": "%",
+            "value": 20
+          },
+          "quote": "梁宽和梁高在现在的基础上 ±20% 以内改",
+          "step": null
+        }
+      ]
+    }
+  }
+}

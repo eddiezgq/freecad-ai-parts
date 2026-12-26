@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ea23b1f262f93a5b388b086adfbff7a6f17891ae2d6ed1b1823bbf8e65f401b3",
+  "response": {
+    "id": "95af20eb-3014-4c71-85c6-13cc786e4172",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "make it as light as possible"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "Keep the deflection below 0.5 mm",
+          "unit": "mm",
+          "value": 0.5
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "from 15 to 35 mm",
+            "unit": "mm",
+            "value": 35
+          },
+          "low": {
+            "quote": "from 15 to 35 mm",
+            "unit": "mm",
+            "value": 15
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "Only the height may change, from 15 to 35 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

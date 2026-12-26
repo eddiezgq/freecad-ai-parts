@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "99d0d2429b9015517a4c56c8204835f6acec8a3d02f6eeb04e2a1133525175dd",
+  "response": {
+    "id": "79a1f321-1ef0-45a9-acf0-92eb89274bfb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "freq",
+        "quote": "一阶频率越高越好"
+      },
+      "limits": [
+        {
+          "kind": "mass",
+          "quote": "重量别超过 0.25 kg",
+          "unit": "kg",
+          "value": 0.25
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "12 到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "low": {
+            "quote": "12 到 30 mm",
+            "unit": "mm",
+            "value": 12
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高 12 到 30 mm 之间找",
+          "step": null
+        }
+      ]
+    }
+  }
+}
