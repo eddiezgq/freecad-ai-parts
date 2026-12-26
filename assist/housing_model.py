@@ -16,7 +16,9 @@ P3 = tuple[float, float, float]
 
 
 def inner_edges(g: Mapping) -> list[tuple[P3, P3]]:
-    """要倒圆的铸造内棱（两端点）：立座根部；有筋时再加筋的两侧与筋顶"""
+    """要倒圆的铸造内棱（两端点）：立座根部；有筋时再加筋的两侧。
+
+    筋顶与立座的钝角不倒圆：那里应力低，和两条竖棱的圆角汇在一点，Windows 上的问渠 CAD 改尺寸后会算出无效实体（2026-12-25）"""
     r, tb, Lx, tr, w, top = (g["barrel_diameter_mm"] / 2, g["base_thickness_mm"], g["length_mm"], g["rib_thickness_mm"], g["width_mm"] / 2, g["rib_top_mm"])
     out: list[tuple[P3, P3]] = []
     x0, x1 = Lx / 2 - tr / 2, Lx / 2 + tr / 2
@@ -24,7 +26,7 @@ def inner_edges(g: Mapping) -> list[tuple[P3, P3]]:
         if not tr:
             out.append(((0.0, s * r, tb), (Lx, s * r, tb)))
             continue
-        out += [((0.0, s * r, tb), (x0, s * r, tb)), ((x1, s * r, tb), (Lx, s * r, tb)), ((x0, s * r, top), (x1, s * r, top))]
+        out += [((0.0, s * r, tb), (x0, s * r, tb)), ((x1, s * r, tb), (Lx, s * r, tb))]
         for x in (x0, x1):
             out += [((x, s * r, tb), (x, s * w, tb)), ((x, s * r, tb), (x, s * r, top))]
     return out

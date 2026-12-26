@@ -197,7 +197,7 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     wq.gdt.add_tolerance(plan_v, P._circle_edge(plan_v, hd / 2, x1 - Lx / 2, py / 2), "position", f"{pl['pos_base']:g}", diameter=True, datums=["A"],
                          offset=(x1 * k + 10, 6.0))
     texts = [T(f"未注铸造圆角 R{g['fillet_mm']:g}"), T(f"轴承孔底圆角 R{g['bore_fillet_mm']:g}"), T("铸件不得有气孔、砂眼、裂纹")]
-    if tr:                                                   # 交点被圆角吃掉，图上没有点可标
+    if tr:                                                   # 交点藏在两侧圆角之间，图上没有点可标
         texts.insert(0, T(f"筋：外端平头高 {g['rib_land_mm']:g}，斜面与立座的理论交点高 {g['rib_top_mm']:g}"))
     P.finish_page(doc, wq, page, tpl, body, pl, texts, name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
     return page, checks

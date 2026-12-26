@@ -290,7 +290,7 @@ def fillet_gain_mm3(g: dict) -> tuple[float, float]:
     if not tr:
         return 2 * k * g["length_mm"] + small, 2 * k * g["length_mm"] + small
     foot = (g["width_mm"] - g["barrel_diameter_mm"]) / 2
-    run = 2 * (2 * foot + 2 * (g["rib_top_mm"] - g["base_thickness_mm"]) + g["length_mm"] - tr + tr)          # 每侧：底脚上两条、立座上两条、立座根部、筋顶
+    run = 2 * (2 * foot + 2 * (g["rib_top_mm"] - g["base_thickness_mm"]) + g["length_mm"] - tr)               # 每侧：底脚上两条、立座上两条、立座根部
     return k * run + small, k * (run - 8 * g["fillet_mm"]) + small
 
 
