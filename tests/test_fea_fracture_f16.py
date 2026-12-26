@@ -239,17 +239,18 @@ def test_closed_crack_is_not_reported_as_dangerous(tmp_path):
 
 
 def test_growth_life_of_a_penny_crack_exact(tmp_path):
-    """圆形内裂纹长大：KI = 2σ√(a/π) 是精确解，n = 3 时次数 = 2(a0^−½ − a1^−½) / (C·(2σ/√π)³)"""
+    """圆形内裂纹长大：KI = 2σ√(a/π) 是精确解，n = 3 时次数 = 2(a0^−½ − a1^−½) / (C·(2σ/√π)³)。
+    裂纹要长到两倍以上：只长到 1.5 倍时终点尺寸主导次数，K 差 1 % 次数就差 7 %，这道题就成了考网格的偶然误差；方块 100 mm，近似无限大体"""
     _need_fea()
     law = {"c": 6.892e-9, "n": 3.0, "source": "标准题"}
     step = [{"id": "g", "type": "crack_growth", "crack": "k", "min_over_max": 0, "cycles_required": 1e5, "growth_step": 0.5}]
-    s = _run(_study(_box(tmp_path, 50, 50, 50), 50, {"shape": "embedded", "center_mm": [0, 25, 0], "depth_mm": 3, "half_length_mm": 3}, step, width=50, back=50, size=10,
-                    frac={"toughness_mpa_sqrt_m": 7.5, "toughness_basis": "标准题", "growth": law}))
+    s = _run(_study(_box(tmp_path, 100, 100, 100), 100, {"shape": "embedded", "center_mm": [0, 50, 0], "depth_mm": 3, "half_length_mm": 3}, step, width=100, back=100, size=20,
+                    frac={"toughness_mpa_sqrt_m": 10, "toughness_basis": "标准题", "growth": law}))
     q = 200 / math.sqrt(math.pi) / 1000 ** .5                      # K = q·√a
-    a1 = (7.5 / q) ** 2
+    a1 = (10 / q) ** 2
     ref = 2 * (3 ** -.5 - a1 ** -.5) / (law["c"] * q ** 3)
     record(("长到断裂韧度的循环次数", "cycles to reach the toughness"), s["cycles"], ref, tol=0.05, formula="2(a0^-1/2 - a1^-1/2)/(C(2σ/√π)^3)")
-    assert s["cycles"] == pytest.approx(ref, rel=0.05) and s["critical_size_mm"][0] == pytest.approx(a1, rel=0.03)
+    assert s["cycles"] == pytest.approx(ref, rel=0.05) and math.sqrt(math.prod(s["critical_size_mm"])) == pytest.approx(a1, rel=0.03)      # 长成微椭圆，按等面积半径比
 
 
 def test_growth_life_against_newman_raju(tmp_path):
