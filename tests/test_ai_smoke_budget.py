@@ -35,6 +35,6 @@ def test_every_workflow_that_uses_the_api_keys_names_their_environment():
     bad = []
     for p in sorted((Path(__file__).parents[1] / ".github" / "workflows").glob("*.yml")):
         s = p.read_text(encoding="utf-8")
-        if re.search(r"secrets\.(ANTHROPIC|DEEPSEEK)_API_KEY", s) and not re.search(r"^\s+environment: *demo\b", s, re.M):
+        if re.search(r"secrets\.(ANTHROPIC|DEEPSEEK)_API_KEY", s) and not re.search(r"^\s+environment: *demo\b", s, re.MULTILINE):
             bad.append(p.name)
     assert not bad, bad
