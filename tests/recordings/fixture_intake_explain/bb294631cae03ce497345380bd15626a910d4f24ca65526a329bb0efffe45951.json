@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "bb294631cae03ce497345380bd15626a910d4f24ca65526a329bb0efffe45951",
+  "response": {
+    "id": "msg_011CiPVzNUnvJNXhgqRBLCZa",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个 {{class}} 零件 {{part}} 用的是“{{scheme}}”：端面先托住零件，一头外圆靠竖放的 V 形块（V 形的槽口，能把圆柱卡在中间），另一头外圆靠一个可调挡块，只管不让零件转。这样两头端面不一样高也能放稳。接触一共 {{contacts}} 处，其中支承 {{n_support}} 处、定位 {{n_locate}} 处，真正算进定位秩（限制自由度的那几个接触）的有 {{in_rank}} 处。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共 {{n_clamp}} 处，用压板把零件压向端面支承和 V 形块。压板后端各垫一块平顶垫块（把压板后端顶平、垫到合适高度的块），这样压板不会歪。压紧力方向对着定位面，切削时零件不容易被推离。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这里的校核是用示意切削载荷算的，只是示意结论，不是正式通过。算下来，切削载荷要放大到 {{s_star}} 倍，零件才会夹不住；要求至少 {{required}} 倍（安全系数 K，留的余量）。所以示意结论是“{{label}}”，真实切削载荷还要再核实。",
+          "title": "校核结论"
+        },
+        {
+          "text": "有 {{gaps}} 条判不了或缺数据的地方，要人逐条补数据、再复核。元件共 {{bricks_total}} 件，其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种要自己做，请对照清单确认自研件的种数和图纸。底板是按这个零件专门开孔的，板上有 {{plate_holes}} 个孔，换零件就要重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
