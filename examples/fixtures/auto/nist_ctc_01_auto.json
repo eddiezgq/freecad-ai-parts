@@ -103,12 +103,12 @@
   "识别": 0.006,
   "装夹码": 0.0,
   "写装夹": 0.048,
-  "拼装校核（real）": 4.983,
-  "拼装校核（test）": 2.931,
-  "合计": 28.18,
-  "按零件开孔的底板（real）": 14.956,
-  "端面加圆柱模板（real）": 0.288,
-  "一面两销模板（real）": 4.968
+  "拼装校核（real）": 5.848,
+  "拼装校核（test）": 2.951,
+  "合计": 28.884,
+  "按零件开孔的底板（real）": 14.75,
+  "端面加圆柱模板（real）": 0.286,
+  "一面两销模板（real）": 4.995
  },
  "runs": {
   "real": {
@@ -215,7 +215,7 @@
      "findings": [
       [
        "warn",
-       "要做：压板1 后端平顶垫块（hb-m12-100x40x100-r）、压板1（css-m12-130x40x35-a35-z110-28e24dba0e）、压板2 后端平顶垫块（hb-m12-100x40x100-r）、压板2（css-m12-240x50x40-a115-z110-8621b09c1d）、压板3 后端平顶垫块（hb-m12-100x40x100-r）、压板3（css-m12-130x40x35-a35-z110-28e24dba0e）、圆柱销座（ps-m12-c35-od45x9-d054f68c）、菱形销座（ps-m12-r35-od45x9-28d7146a）"
+       "要做：压板1 后端平顶垫块（hb-m12-100x40x100-r）、压板1（css-m12-130x40x35-a35-z110-28e24dba0e）、压板2 后端平顶垫块（hb-m12-100x40x100-r）、压板2（css-m12-240x50x40-a115-z110-8621b09c1d）、压板3 后端平顶垫块（hb-m12-100x40x100-r）、压板3（css-m12-130x40x35-a35-z110-28e24dba0e）、圆柱销座（ps-m12-c35-od45x9-27ef1321）、菱形销座（ps-m12-r35-od45x9-2cd4aa74）"
       ]
      ]
     }
@@ -233,8 +233,8 @@
     "bom": {
      "fixture_element.fap-design.dbp-m12-1200x500x50": 1,
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
-     "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c": 1,
-     "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a": 1,
+     "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321": 1,
+     "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74": 1,
      "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e": 2,
      "fixture_element.fap-design.hb-m12-100x40x100-r": 3,
      "fixture_element.fap-design.css-m12-240x50x40-a115-z110-8621b09c1d": 1
@@ -244,8 +244,8 @@
      "支承1：支承钉 02040-110拧进底板，顶面离底板 10 mm",
      "支承2：支承钉 02040-110拧进底板，顶面离底板 10 mm",
      "支承3：支承钉 02040-110拧进底板，顶面离底板 10 mm",
-     "圆柱销座 ps-m12-c35-od45x9-d054f68c（要做）：定位段插进底板的定位孔，拧紧，圆柱销插在顶面孔里，锁顶丝",
-     "菱形销座 ps-m12-r35-od45x9-28d7146a（要做）：定位段插进底板的定位孔，拧紧，菱形销插在顶面孔里，削边对着两孔连线，再锁顶丝",
+     "圆柱销座 ps-m12-c35-od45x9-27ef1321（要做）：定位段插进底板的定位孔，拧紧，圆柱销插在顶面孔里，锁顶丝",
+     "菱形销座 ps-m12-r35-od45x9-2cd4aa74（要做）：定位段插进底板的定位孔，拧紧，菱形销插在顶面孔里，削边对着两孔连线，再锁顶丝",
      "零件底面朝下，两个孔套上两个销，落到支承上",
      "压板1（css-m12-130x40x35-a35-z110-28e24dba0e，要做）压在支承的正上方、高 110 mm，正下方是支承。",
      "压板2（css-m12-240x50x40-a115-z110-8621b09c1d，要做）压在支承的正上方、高 110 mm，正下方是支承。",
@@ -363,12 +363,12 @@
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c",
+     "id": "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
      "count": 1,
      "source": "要做（自研设计件）"
     },
     {
-     "id": "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a",
+     "id": "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74",
      "count": 1,
      "source": "要做（自研设计件）"
     }
@@ -780,7 +780,7 @@
      },
      {
       "name": "圆柱销座",
-      "id": "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c",
+      "id": "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
       "kind": "locating_pin_round",
       "role": "locate",
       "holes": [
@@ -910,11 +910,11 @@
        ]
       ],
       "made": true,
-      "note": "按族 pin_seat_round 生成 PS-M12-C35-OD45x9-d054f68c：座 Ø45 × 高 9 mm，下端定位段 Ø12 插底板孔口的定位孔，再往下 M12 螺纹拧紧，侧面两个扁；圆柱销 Ø35（配合出图时定）单独做，插在座顶面的孔里，伸进零件孔 8 mm，侧面顶丝锁住；销的剪切、弯曲没有核"
+      "note": "按族 pin_seat_round 生成 PS-M12-C35-OD45x9-27ef1321：座 Ø45 × 高 9 mm，下端定位段 Ø12 插底板孔口的定位孔，再往下 M12 螺纹拧紧，侧面两个扁；圆柱销 Ø35（配合出图时定）单独做，插在座顶面的孔里，伸进零件孔 8 mm，侧面顶丝锁住；销的剪切、弯曲没有核"
      },
      {
       "name": "菱形销座",
-      "id": "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a",
+      "id": "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74",
       "kind": "locating_pin_diamond",
       "role": "locate",
       "holes": [
@@ -1044,7 +1044,7 @@
        ]
       ],
       "made": true,
-      "note": "按族 pin_seat_diamond 生成 PS-M12-R35-OD45x9-28d7146a：座 Ø45 × 高 9 mm，下端定位段 Ø12 插底板孔口的定位孔，再往下 M12 螺纹拧紧，侧面两个扁；菱形销 Ø35（配合出图时定）单独做，插在座顶面的孔里，伸进零件孔 8 mm，侧面顶丝锁住，锁紧前先让削边对着两孔连线；销的剪切、弯曲没有核"
+      "note": "按族 pin_seat_diamond 生成 PS-M12-R35-OD45x9-2cd4aa74：座 Ø45 × 高 9 mm，下端定位段 Ø12 插底板孔口的定位孔，再往下 M12 螺纹拧紧，侧面两个扁；菱形销 Ø35（配合出图时定）单独做，插在座顶面的孔里，伸进零件孔 8 mm，侧面顶丝锁住，锁紧前先让削边对着两孔连线；销的剪切、弯曲没有核"
      },
      {
       "name": "压板1",
@@ -1654,7 +1654,7 @@
        0.0,
        0.0
       ],
-      "element": "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c",
+      "element": "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
       "kind": "locating_pin_round",
       "in_rank": true,
       "unilateral": false
@@ -1673,7 +1673,7 @@
        1.0,
        0.0
       ],
-      "element": "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c",
+      "element": "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
       "kind": "locating_pin_round",
       "in_rank": true,
       "unilateral": false
@@ -1692,7 +1692,7 @@
        0.8804710999221753,
        0.0
       ],
-      "element": "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a",
+      "element": "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74",
       "kind": "locating_pin_diamond",
       "in_rank": true,
       "unilateral": false
@@ -1776,13 +1776,13 @@
      },
      {
       "a": "fixture_element.fap-design.dbp-m12-1200x500x50",
-      "b": "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c@圆柱销座",
+      "b": "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321@圆柱销座",
       "how": "bolt",
       "where": "底板孔 [(10.18, 1.84)]"
      },
      {
       "a": "fixture_element.fap-design.dbp-m12-1200x500x50",
-      "b": "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a@菱形销座",
+      "b": "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74@菱形销座",
       "how": "bolt",
       "where": "底板孔 [(36.18, 15.84)]"
      },
@@ -1828,8 +1828,8 @@
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@支承1",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@支承2",
      "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110@支承3",
-     "fixture_element.fap-design.ps-m12-c35-od45x9-d054f68c@圆柱销座",
-     "fixture_element.fap-design.ps-m12-r35-od45x9-28d7146a@菱形销座",
+     "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321@圆柱销座",
+     "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74@菱形销座",
      "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e@压板1",
      "fixture_element.fap-design.hb-m12-100x40x100-r@压板1 后端平顶垫块",
      "fixture_element.fap-design.css-m12-240x50x40-a115-z110-8621b09c1d@压板2",

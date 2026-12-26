@@ -370,7 +370,7 @@
      0.0,
      0.0
     ],
-    "element": "fixture_element.fap-design.ps-m12-c19.05-od30x9-6af8e4b1",
+    "element": "fixture_element.fap-design.ps-m12-c19.05-od30x9-680eb410",
     "made": true,
     "kind": "locating_pin_round"
    },
@@ -388,7 +388,7 @@
      1.0,
      0.0
     ],
-    "element": "fixture_element.fap-design.ps-m12-c19.05-od30x9-6af8e4b1",
+    "element": "fixture_element.fap-design.ps-m12-c19.05-od30x9-680eb410",
     "made": true,
     "kind": "locating_pin_round"
    },
@@ -406,7 +406,7 @@
      0.499938,
      0.0
     ],
-    "element": "fixture_element.fap-design.ps-m12-r19.05-od30x9-e4542513",
+    "element": "fixture_element.fap-design.ps-m12-r19.05-od30x9-4e7e21b9",
     "made": true,
     "kind": "locating_pin_diamond"
    },
@@ -483,8 +483,8 @@
   "bom": {
    "fixture_element.fap-design.dbp-m12-600x600x50": 1,
    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
-   "fixture_element.fap-design.ps-m12-c19.05-od30x9-6af8e4b1": 1,
-   "fixture_element.fap-design.ps-m12-r19.05-od30x9-e4542513": 1,
+   "fixture_element.fap-design.ps-m12-c19.05-od30x9-680eb410": 1,
+   "fixture_element.fap-design.ps-m12-r19.05-od30x9-4e7e21b9": 1,
    "fixture_element.fap-design.css-m12-130x40x35-a40-z35.4-83fcbedb8a": 1,
    "fixture_element.fap-design.css-m12-175x40x40-a70-z35.4-ec6df858cf": 1,
    "fixture_element.fap-design.css-m12-175x40x40-a65-z35.4-d1ba2b97e0": 1
@@ -492,7 +492,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 50.22,
+  "seconds": 45.238,
   "locating": "pass",
   "hold": {
    "status": "pass",
