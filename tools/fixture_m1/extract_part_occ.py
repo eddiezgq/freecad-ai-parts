@@ -300,7 +300,7 @@ def extract(step: str, note: str = "") -> dict:
     pad = meshgeom.CHORD_FACTOR * DEFLECTION_MM
     boxes = meshgeom.box_cover(V, T, CELL_MM, pad)
     return {"format": "fixture-part-geometry/1", "note": note, "step": Path(step).name, "step_sha256": sha256_file(step),
-            "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()),
+            "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()), "centroid_mm": _v(g.CentreOfMass()),
             "obb": obb(shape), "faces": faces, "edges": adjacency(shape, faces_), "cover": {"cell_mm": CELL_MM, "deflection_mm": DEFLECTION_MM, "pad_mm": pad,
                                       "boxes": [[[round(x, 4) for x in b[0]], [round(x, 4) for x in b[1]]] for b in boxes]}}
 
