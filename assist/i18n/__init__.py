@@ -182,9 +182,24 @@ def lang() -> str:
     return "zh" if loc.startswith(("zh", "chinese")) else "en"
 
 
+_BACK: dict[str, str] = {}                 # 界面上翻过的：英文 → 中文原文（切回中文时用）
+
+
+def remember(out, text) -> None:
+    if isinstance(text, str) and isinstance(out, str) and out != text and len(_BACK) < 50000:
+        _BACK[out] = text
+
+
+def original(text: str) -> str:
+    """界面上的英文 → 当初的中文原文；没记过的（零件型号、用户写的）原样返回"""
+    return _BACK.get(text, text)
+
+
 def tr(text):
     """按当前界面语言翻（界面用）"""
-    return t(text, lang())
+    out = t(text, lang())
+    remember(out, text)
+    return out
 
 
 _BULLET = re.compile(r"^(\s*(?:[-·]\s*)?)(.*)$", re.DOTALL)

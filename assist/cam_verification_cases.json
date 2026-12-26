@@ -4371,6 +4371,78 @@
   "category": "geom",
   "title": {"zh": "色差点选：点侧孔孔壁读 +0.1、竖孔孔壁读 −0.1，最近面与逐个三角形算的一致", "en": "deviation pick: side-hole wall reads +0.1, vertical wall −0.1; nearest face equals brute force"},
   "source": "ADR-0317"
+ },
+ {
+  "id": "CAM-517",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_changed_tool_number_reaches_program",
+  "category": "post",
+  "title": {"zh": "工序改刀号后正式程序按工序刀号出（车削 T11 / T12），刀路不变；同类两号、两类同号报错", "en": "changed operation tool numbers reach the released program (turning T11 / T12); toolpath unchanged; conflicts rejected"},
+  "source": "ADR-0321"
+ },
+ {
+  "id": "CAM-518",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_replay_stock_model_solid",
+  "category": "geom",
+  "title": {"zh": "回放、三维比对的初始毛坯按毛坯模型（L 形）：缺角是空气，体积差 = 30 × 25 × 40（≤ 1 %）", "en": "replay and 3D comparison start from the stock model (L shape): missing corner is air, volume difference = 30 \u00d7 25 \u00d7 40 (\u2264 1 %)"},
+  "source": "ADR-0321"
+ },
+ {
+  "id": "CAM-513",
+  "test": "tests/test_cam_tool_outline_0324.py::test_cutter_outline_is_the_simulated_shape",
+  "category": "geom",
+  "title": {"zh": "刀具图形：画出的刃部顶点就是仿真刀具形状（6 种刀，差 < 1e-9）", "en": "tool drawing: drawn cutter vertices are the simulated tool shape (6 kinds, < 1e-9)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-514",
+  "test": "tests/test_cam_tool_outline_0324.py::test_envelope_profile",
+  "category": "geom",
+  "title": {"zh": "刀柄外形：剖面线段取外包络（内孔线不算、相交处拐点、台阶两点）", "en": "holder profile: outer envelope of section segments (bores ignored, crossings, steps)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-515",
+  "test": "tests/test_fc_cam_tool_editor_0324.py::test_profile_from_shape",
+  "category": "geom",
+  "title": {"zh": "从三维模型取刀柄外形与造型尺寸一致（夹刀端朝下 / 朝上）", "en": "holder profile from a 3D model matches the modelled dimensions (clamping end down / up)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-519",
+  "test": "tests/test_cam_lathe_job_0322.py::test_off_axis_shaft_is_aligned",
+  "category": "geom",
+  "title": {"zh": "车削件轴线不沿 Z：自动摆正的副本读出的外圆、槽、内孔与原来摆正的一样", "en": "off-axis turned part: the auto-aligned copy gives the same diameters, grooves and bores"},
+  "source": "ADR-0322"
+ },
+ {
+  "id": "CAM-520",
+  "test": "tests/test_cam_wcs_0332.py::test_face_up_rotation",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标选面朝上：法向 (0, −1, 0) 转到 +Z、选边定 X、行列式 1",
+   "en": "WCS face up: normal (0, −1, 0) maps to +Z, edge sets X, determinant 1"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-521",
+  "test": "tests/test_cam_wcs_0332.py::test_origin_points",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标原点：毛坯框角点、中心与手算一致",
+   "en": "WCS origin: stock box corners and centre match hand values"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-522",
+  "test": "tests/test_fc_cam_wcs_0332.py::test_wcs_face_up_corner_and_hole",
+  "category": "must",
+  "title": {
+   "zh": "工件坐标（FreeCAD）：侧放方块选面朝上、原点毛坯左前角 / 孔中心；毛坯改了拒绝出程序；点选时拒绝；还原",
+   "en": "WCS in FreeCAD: side-lying block face up, origin at stock corner / hole centre; posting refused after stock change; refused with picks; reset"
+  },
+  "source": "ADR-0332"
  }
- ]
+]
 }
