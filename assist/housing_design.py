@@ -1,4 +1,4 @@
-"""AI 设计轴承座（ADR-0332）：整体式，带底脚；轴承从端面装入、另一头有挡肩，端盖用螺钉固定。
+"""AI 设计轴承座（ADR-0334）：整体式，带底脚；轴承从端面装入、另一头有挡肩，端盖用螺钉固定。
 
 AI 选底脚宽、长度、底脚厚、孔筒外径、底脚螺钉排布、筋厚；轴承孔、挡肩、圆角照零件库取，轴线高取原话，其余按规则。
 坐标：底面 z = 0；轴承孔轴线平行 x、高 H，装端盖的端面在 x = 0；对称于 y = 0。
@@ -454,7 +454,7 @@ def design(statement: str, client, library, **kw) -> dict:
 def main(argv: list[str] | None = None) -> int:
     from assist import housing_model
 
-    return L.cli(sys.modules[__name__], housing_model, "AI 设计轴承座、代码校核（ADR-0332）", argv)
+    return L.cli(sys.modules[__name__], housing_model, "AI 设计轴承座、代码校核（ADR-0334）", argv)
 
 
 if __name__ == "__main__":
