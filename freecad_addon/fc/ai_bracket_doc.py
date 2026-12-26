@@ -110,8 +110,7 @@ class Sketch:
         lines = [self.sk.addGeometry(Part.LineSegment(V(*p, 0), V(*q, 0)), False) for p, q in ends]
         arcs = [self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), math.radians(d), math.radians(d + 90)), False)
                 for cx, cy, d in ((X - R, a + R, 270), (X - R, b - R, 0), (-X + R, b - R, 90), (-X + R, a + R, 180))]
-        # 八个接头的坐标直接由尺寸表给、圆心和接头对齐，不用相切约束。用“相切”时求解器在接头处留下极小的缝，
-        # 拉伸出来的面在 Windows 上的问渠 CAD 里不合格，后面的倒圆全做不成（2026-12-26 服务器实测）
+        # 八个接头的坐标直接由尺寸表给、圆心和接头对齐，不用相切约束。接头位置不靠求解器迭代出来
         for i in range(4):                                   # 边 i 的终点接圆角 i 的起点，圆角 i 的终点接下一条边
             self.sk.addConstraint(c("Coincident", lines[i], 2, arcs[i], 1))
             self.sk.addConstraint(c("Coincident", arcs[i], 2, lines[(i + 1) % 4], 1))

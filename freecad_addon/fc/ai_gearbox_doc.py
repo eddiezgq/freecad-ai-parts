@@ -67,68 +67,6 @@ def concave_edges(shape, tol: float = 0.02) -> list[str]:
     return out
 
 
-def _trial(doc, g, s):
-    """临时：几种造型次序在 Windows 上哪种合格"""
-    for mode in ("bossfirst", "norefine", "trim", "circle", "trim+circle"):
-        for lid in (False, True):
-            body = doc.addObject("PartDesign::Body", "T")
-            trim, circ = "trim" in mode, "circle" in mode
-            X = "HalfLen + 5" if trim else "HalfLen"
-            made = []
-
-            def plate(z, x, y0, y1, r, length, sharp=False):
-                sk = K.Sketch(body, s, "XY_Plane", "t", offset=z)
-                if sharp:
-                    sk.polygon([(f"-({x})", y0), (x, y0), (x, y1), (f"-({x})", y1)])
-                else:
-                    sk.rounded(x, y0, y1, r)
-                made.append(K.pad(body, sk, s, "t", length))
-
-            def bosses():
-                sk = K.Sketch(body, s, "YZ_Plane", "t", offset=f"-({X})")
-                for y, d in (("0", "BossDa"), ("CenterDist", "BossDb")):
-                    if circ:
-                        sk.circle(y, "AxisHeight", d)
-                    else:
-                        sk.half_disc(y, "AxisHeight", d, lid)
-                made.append(K.pad(body, sk, s, "t", f"2 * ({X})"))
-            wl, wr = "-(InnerLeft + WallThk)", "CavityY + WallThk"
-            if mode == "bossfirst":
-                bosses()
-            if lid:
-                plate("AxisHeight + FlangeThk / 2", "OutHalf", wl, wr, "CavityR + WallThk", "RoofHeight + WallThk - FlangeThk / 2")
-                plate("AxisHeight", X, "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk", trim)
-            else:
-                plate("FootThk / 2", "OutHalf", wl, wr, "CavityR + WallThk", "AxisHeight - FlangeThk / 2 - FootThk / 2")
-                plate("0", X, "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk", trim)
-                plate("AxisHeight - FlangeThk", X, "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk", trim)
-            if mode != "bossfirst":
-                bosses()
-            if mode == "norefine":
-                for o in made:
-                    o.Refine = False
-            if circ:
-                sk = K.Sketch(body, s, "XY_Plane", "t", offset="AxisHeight" if not lid else "AxisHeight - 200")
-                sk.polygon([("-(HalfLen + 50)", "-(400)"), ("HalfLen + 50", "-(400)"), ("HalfLen + 50", "600"), ("-(HalfLen + 50)", "600")])
-                made.append(K.through(body, sk, s, "t", "200"))
-            if trim:
-                for z in ("HalfLen", "-(HalfLen + 20)"):
-                    sk = K.Sketch(body, s, "YZ_Plane", "t", offset=z)
-                    sk.polygon([("-(400)", "-(10)"), ("600", "-(10)"), ("600", "900"), ("-(400)", "900")])
-                    made.append(K.through(body, sk, s, "t", "20"))
-            doc.recompute()
-            ok = [o.Shape.isValid() if not o.Shape.isNull() else None for o in made]
-            row = "-"
-            try:
-                sh = made[-1].Shape
-                es = [sh.getElement(n) for n in concave_edges(sh)]
-                fl = sh.makeFillet(g["fillet_mm"], es)
-                row = (len(es), fl.isValid(), round(fl.Volume, 1), len(sh.Edges))
-            except Exception as ex:  # noqa: BLE001
-                row = str(ex)[:60]
-            print("GBX trial", mode, "lid" if lid else "base", ok, "fillet", row, flush=True)
-
-
 def ring_edges(shape, g: dict, z: float, tol: float = 1e-3) -> list[str]:
     """内腔底（顶）那一圈棱。看棱上的点、不看包围盒：Windows 上包围盒比棱大一圈"""
     (y0, y1), xi, out = g["inner_y_mm"], g["inner_half_mm"], []
@@ -151,8 +89,6 @@ def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
 
 def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
     lid = part == "lid"
-    if not lid:
-        _trial(FreeCAD.newDocument("T"), g, None) if False else _trial(doc, g, s)
     body = doc.addObject("PartDesign::Body", "AiGearLid" if lid else "AiGearBase")
     body.Label = label
 
@@ -160,7 +96,7 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
         sk = K.Sketch(body, s, "XY_Plane", T(f"{name} 草图"), offset=z)
         sk.rounded(x, y0, y1, r)
         return K.pad(body, sk, s, T(name), length)
-    # 箱壁只伸到凸缘、底脚板厚度的中间：上下表面和它们共面时，Windows 上的问渠 CAD 合并后是无效实体（2026-12-26 服务器实测）
+    # 箱壁只伸到凸缘、底脚板厚度的中间，上下表面不和它们共面
     if lid:
         plate("箱壁", "AxisHeight + FlangeThk / 2", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "RoofHeight + WallThk - FlangeThk / 2")
         plate("凸缘", "AxisHeight", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
@@ -168,8 +104,7 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
         plate("箱壁", "FootThk / 2", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "AxisHeight - FlangeThk / 2 - FootThk / 2")
         plate("底脚板", "0", "HalfLen", "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk")
         plate("凸缘", "AxisHeight - FlangeThk", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
-    # 凸台和筋从左端贯穿到右端，中间那段由内腔挖掉。左右分开画时，右边凸台的端面和凸缘侧面共面，
-    # Windows 上的问渠 CAD 合并后是无效实体，后面的倒圆全做不成（2026-12-26 服务器实测）
+    # 凸台和筋从左端贯穿到右端，中间那段由内腔挖掉
     sk = K.Sketch(body, s, "YZ_Plane", T("轴承凸台 草图"), offset="-(HalfLen)")
     sk.half_disc("0", "AxisHeight", "BossDa", lid)
     sk.half_disc("CenterDist", "AxisHeight", "BossDb", lid)
@@ -180,13 +115,15 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
             top = f"AxisHeight - {d} / 2 - BossWall / 2"
             sk.polygon([(lo, "FootThk / 2"), (hi, "FootThk / 2"), (hi, top), (lo, top)])
         tip = K.pad(body, sk, s, T("筋"), "2 * (HalfLen - RibInset)")
+    # 凸台端面和凸缘侧面共面。Windows 上的问渠 CAD 合并后自动“去掉多余的棱”（Refine）会把这几个面弄坏，后面的倒圆全做不成；
+    # 不去就没事（2026-12-26 服务器实测，五种画法对比），留下的接缝由后面的特征去掉
+    for o in body.Group:
+        if o.TypeId == "PartDesign::Pad":
+            o.Refine = False
     doc.recompute()
     K.settle(doc, body)
     names = concave_edges(tip.Shape)
-    print("GBX", part, [(o.Name, o.Shape.isValid()) for o in body.Group if o.TypeId == "PartDesign::Pad"], len(names), flush=True)
-    f = _fillet(body, tip, names, s, T("内角圆角"))
-    doc.recompute()
-    print("GBX", part, f.State, f.getStatusString()[:80], flush=True)
+    _fillet(body, tip, names, s, T("内角圆角"))
     sk = K.Sketch(body, s, "XY_Plane", T("内腔 草图"), offset="AxisHeight" if lid else "FootThk")
     sk.rounded("InnerHalf", "-(InnerLeft)", "CavityY", "CavityR")
     cav = K.through(body, sk, s, T("内腔"), "RoofHeight" if lid else "AxisHeight - FootThk")
