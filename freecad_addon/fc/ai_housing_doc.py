@@ -46,7 +46,19 @@ def build_body(doc, g: dict, label: str):
     K.pad(body, sk, s, T("底脚和立座"), "Length")
     sk = K.Sketch(body, s, "YZ_Plane", T("孔筒 草图"))
     sk.circle("0", "AxisHeight", "BarrelD")
-    tip = K.pad(body, sk, s, T("孔筒"), "Length")
+    K.pad(body, sk, s, T("孔筒"), "Length")
+    doc.recompute()
+    # 轴承孔趁形体简单时先切：放在筋和铸造圆角后面，Windows 上的问渠 CAD 认不出孔底的整圆（2026-12-25 服务器实测）
+    sk = K.Sketch(body, s, "YZ_Plane", T("轴承孔 草图"))
+    sk.circle("0", "AxisHeight", "BoreD")
+    bore = K.through(body, sk, s, T("轴承孔"), "BoreDepth")
+    doc.recompute()
+    if g["bore_fillet_mm"]:
+        K.settle(doc, body)
+        K.fillet(body, bore, [], "BoreR", s, T("孔底圆角"), circles=[((g["bore_depth_mm"], 0.0, g["axis_height_mm"]), g["bore_d_mm"] / 2)])
+    sk = K.Sketch(body, s, "YZ_Plane", T("挡肩孔 草图"))
+    sk.circle("0", "AxisHeight", "ShoulderD")
+    tip = K.through(body, sk, s, T("挡肩孔"), "Length")
     if tr:
         sk = K.Sketch(body, s, "YZ_Plane", T("筋 草图"), offset="(Length - RibThk) / 2")
         sk.polygon([("BarrelD / 2", "BaseThk"), ("Width / 2", "BaseThk"), ("Width / 2", "BaseThk + RibLand"), ("BarrelD / 2", "RibTop")])
@@ -59,16 +71,6 @@ def build_body(doc, g: dict, label: str):
     doc.recompute()
     K.settle(doc, body)
     K.fillet(body, tip, inner_edges(g), "InnerR", s, T("内角圆角"))
-    sk = K.Sketch(body, s, "YZ_Plane", T("轴承孔 草图"))
-    sk.circle("0", "AxisHeight", "BoreD")
-    bore = K.through(body, sk, s, T("轴承孔"), "BoreDepth")
-    doc.recompute()
-    if g["bore_fillet_mm"]:
-        K.settle(doc, body)
-        K.fillet(body, bore, [], "BoreR", s, T("孔底圆角"), circles=[((g["bore_depth_mm"], 0.0, g["axis_height_mm"]), g["bore_d_mm"] / 2)])
-    sk = K.Sketch(body, s, "YZ_Plane", T("挡肩孔 草图"))
-    sk.circle("0", "AxisHeight", "ShoulderD")
-    K.through(body, sk, s, T("挡肩孔"), "Length")
     sk = K.Sketch(body, s, "YZ_Plane", T(f"端盖螺孔 {cv['size']} 草图"))
     for i in range(cv["count"]):
         deg = (cv["offset_deg"] + 360 * i / cv["count"]) % 360
