@@ -1073,7 +1073,7 @@ def _prog_frame(frame: dict | None, top: float) -> dict | None:
 
 def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict, stock_tri=None):
     """本装夹程序坐标里的料顶函数（ADR-0258）：工件坐标的毛坯减去前面的工序，三向 dexel，只多不少；
-    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）。stock_tri：毛坯模型的三角形（工件坐标；ADR-0334），给了按模型形状"""
+    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）。stock_tri：毛坯模型的三角形（工件坐标；ADR-0337），给了按模型形状"""
     from analysis.cam import rest5x
 
     from . import cam_rough3d
@@ -1087,7 +1087,7 @@ def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict, stock_tri
 
 
 def _stock_model_top(top: float, lo, hi, stock_shape):
-    """毛坯模型 → 三轴程序坐标里的料顶函数（ADR-0334）：三向 dexel 按模型三角网格求交，不减任何工序、不扣零件附近"""
+    """毛坯模型 → 三轴程序坐标里的料顶函数（ADR-0337）：三向 dexel 按模型三角网格求交，不减任何工序、不扣零件附近"""
     from analysis.cam import rest5x
 
     R, o = rest5x.frame_of(_prog_frame(None, top))
@@ -1095,7 +1095,7 @@ def _stock_model_top(top: float, lo, hi, stock_shape):
 
 
 def triangles_of(shape, top: float):
-    """毛坯模型 → 工件坐标（Z0 在零件顶面）的三角形（ADR-0334）"""
+    """毛坯模型 → 工件坐标（Z0 在零件顶面）的三角形（ADR-0337）"""
     from . import cam_rough3d
 
     return cam_rough3d.triangles(shape, top, 0.1)
@@ -1255,7 +1255,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 rest = spec0["type"] == "rest3d"
                 by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
                 fn = sm_top = None
-                # 毛坯模型（ADR-0334）：三轴的三维开粗按模型的料顶分层（模型外面是空气）；按工序算残料的残料开粗，料顶的初始毛坯按模型形状
+                # 毛坯模型（ADR-0337）：三轴的三维开粗按模型的料顶分层（模型外面是空气）；按工序算残料的残料开粗，料顶的初始毛坯按模型形状
                 use_sm = stock_shape is not None and not frame and not spec0.get("rest_ref")
                 if use_sm and not rest:
                     sm_top = _stock_model_top(top, lo, hi, stock_shape)
