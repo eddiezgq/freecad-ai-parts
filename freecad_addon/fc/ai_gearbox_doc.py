@@ -67,6 +67,68 @@ def concave_edges(shape, tol: float = 0.02) -> list[str]:
     return out
 
 
+def _trial(doc, g, s):
+    """临时：几种造型次序在 Windows 上哪种合格"""
+    for mode in ("bossfirst", "norefine", "trim", "circle", "trim+circle"):
+        for lid in (False, True):
+            body = doc.addObject("PartDesign::Body", "T")
+            trim, circ = "trim" in mode, "circle" in mode
+            X = "HalfLen + 5" if trim else "HalfLen"
+            made = []
+
+            def plate(z, x, y0, y1, r, length, sharp=False):
+                sk = K.Sketch(body, s, "XY_Plane", "t", offset=z)
+                if sharp:
+                    sk.polygon([(f"-({x})", y0), (x, y0), (x, y1), (f"-({x})", y1)])
+                else:
+                    sk.rounded(x, y0, y1, r)
+                made.append(K.pad(body, sk, s, "t", length))
+
+            def bosses():
+                sk = K.Sketch(body, s, "YZ_Plane", "t", offset=f"-({X})")
+                for y, d in (("0", "BossDa"), ("CenterDist", "BossDb")):
+                    if circ:
+                        sk.circle(y, "AxisHeight", d)
+                    else:
+                        sk.half_disc(y, "AxisHeight", d, lid)
+                made.append(K.pad(body, sk, s, "t", f"2 * ({X})"))
+            wl, wr = "-(InnerLeft + WallThk)", "CavityY + WallThk"
+            if mode == "bossfirst":
+                bosses()
+            if lid:
+                plate("AxisHeight + FlangeThk / 2", "OutHalf", wl, wr, "CavityR + WallThk", "RoofHeight + WallThk - FlangeThk / 2")
+                plate("AxisHeight", X, "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk", trim)
+            else:
+                plate("FootThk / 2", "OutHalf", wl, wr, "CavityR + WallThk", "AxisHeight - FlangeThk / 2 - FootThk / 2")
+                plate("0", X, "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk", trim)
+                plate("AxisHeight - FlangeThk", X, "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk", trim)
+            if mode != "bossfirst":
+                bosses()
+            if mode == "norefine":
+                for o in made:
+                    o.Refine = False
+            if circ:
+                sk = K.Sketch(body, s, "XY_Plane", "t", offset="AxisHeight" if not lid else "AxisHeight - 200")
+                sk.polygon([("-(HalfLen + 50)", "-(400)"), ("HalfLen + 50", "-(400)"), ("HalfLen + 50", "600"), ("-(HalfLen + 50)", "600")])
+                made.append(K.through(body, sk, s, "t", "200"))
+            if trim:
+                for z in ("HalfLen", "-(HalfLen + 20)"):
+                    sk = K.Sketch(body, s, "YZ_Plane", "t", offset=z)
+                    sk.polygon([("-(400)", "-(10)"), ("600", "-(10)"), ("600", "900"), ("-(400)", "900")])
+                    made.append(K.through(body, sk, s, "t", "20"))
+            doc.recompute()
+            ok = [o.Shape.isValid() if not o.Shape.isNull() else None for o in made]
+            row = "-"
+            try:
+                sh = made[-1].Shape
+                es = [sh.getElement(n) for n in concave_edges(sh)]
+                fl = sh.makeFillet(g["fillet_mm"], es)
+                row = (len(es), fl.isValid(), round(fl.Volume, 1), len(sh.Edges))
+            except Exception as ex:  # noqa: BLE001
+                row = str(ex)[:60]
+            print("GBX trial", mode, "lid" if lid else "base", ok, "fillet", row, flush=True)
+
+
 def ring_edges(shape, g: dict, z: float, tol: float = 1e-3) -> list[str]:
     """内腔底（顶）那一圈棱。看棱上的点、不看包围盒：Windows 上包围盒比棱大一圈"""
     (y0, y1), xi, out = g["inner_y_mm"], g["inner_half_mm"], []
@@ -89,6 +151,8 @@ def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
 
 def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
     lid = part == "lid"
+    if not lid:
+        _trial(FreeCAD.newDocument("T"), g, None) if False else _trial(doc, g, s)
     body = doc.addObject("PartDesign::Body", "AiGearLid" if lid else "AiGearBase")
     body.Label = label
 
