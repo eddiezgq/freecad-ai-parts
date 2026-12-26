@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/scheme-axle.schema.json",
+  "title": "scheme-axle",
+  "description": "ADR-0260 S22：横放的轴，两块 V 形块托直径可以不同的两段外圆的方案模板。代码按 id 和参数名实现，测试核对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "when",
+    "entries",
+    "params"
+  ],
+  "properties": {
+    "table": {
+      "const": "scheme-axle"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "when": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "case",
+          "locate",
+          "source",
+          "verified",
+          "condition",
+          "note",
+          "exempt_dof"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^axle-[0-9A-Z]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "const": "v-block"
+          },
+          "case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locate": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exempt_dof": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dof",
+                "name",
+                "reason",
+                "unless"
+              ],
+              "properties": {
+                "dof": {
+                  "enum": [
+                    "rot_about_axis"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unless": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contact_min_mm",
+        "edge_gap_mm",
+        "span_min_frac",
+        "cog_margin_mm",
+        "clear_mm",
+        "wall_ok_frac",
+        "layout_try",
+        "stop_margin"
+      ],
+      "properties": {
+        "contact_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "edge_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "span_min_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "cog_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "clear_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "wall_ok_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "layout_try": {
+          "$ref": "#/$defs/param"
+        },
+        "stop_margin": {
+          "$ref": "#/$defs/param"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

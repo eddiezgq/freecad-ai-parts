@@ -1,0 +1,96 @@
+{
+  "table": "scheme-axle",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S22（2026-12-26）：由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：轴用两个短 V 形块托两段外圆加一个端面挡块；阶梯轴两块 V 的高度按各自直径配，轴线调到水平；压板压在 V 的正上方"
+    }
+  ],
+  "when": "新零件先套模板时用，排在端面加圆柱后面。已经过关的方案不动",
+  "entries": [
+    {
+      "id": "axle-VV",
+      "name": "两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V",
+      "mode": "v-block",
+      "case": "wq_sh301b",
+      "locate": [
+        "一段外圆放在 V 形块里（限两个方向）",
+        "另一段外圆放在另一块 V 形块里（限两个转动）",
+        "端面靠一个可调挡块（限轴向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "托在 V 形块里的两段外圆必须已经加工过、同轴：模型里看不出，要人确认。轴绕自己轴线转动不定位，要保证键槽角度的不能用这套",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "长轴横放；两块 V 尽量托粗的、实心的、离得远的两段"
+    }
+  ],
+  "params": {
+    "contact_min_mm": {
+      "value": 15,
+      "text": "V 形块和外圆接触的长度至少多少",
+      "reason": "太短的台肩托不稳；V 块可以伸出这一段，只要旁边更细、不碰",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_gap_mm": {
+      "value": 1,
+      "text": "V 形块离旁边更粗的台阶至少多少",
+      "reason": "不碰台阶",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "span_min_frac": {
+      "value": 0.3,
+      "text": "两处接触的中点相距至少是轴长的多少倍",
+      "reason": "离得近，轴容易翘",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "重心要落在两块 V 之间，离接触中点至少多少",
+      "reason": "没夹紧以前靠自重坐稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "clear_mm": {
+      "value": 2,
+      "text": "零件最低处离底板至少多少",
+      "reason": "粗的地方（齿轮、轮子）不碰底板",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "wall_ok_frac": {
+      "value": 0.3,
+      "text": "空心段的壁厚不小于外半径的多少倍算厚实，厚实的先用",
+      "reason": "薄壁在压板下会压扁，这里没有算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "layout_try": {
+      "value": 12,
+      "text": "每种底板最多试几种两块 V 的位置",
+      "reason": "粗而且离得远的先",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停；过了线但不到这个数的接着试",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}
