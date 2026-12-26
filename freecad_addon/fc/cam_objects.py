@@ -680,7 +680,7 @@ def _coord_bound(o) -> bool:
     """工序记着坐标数据（孔表、倒角面、边界草图、刀轴参考点 / 线）：换工件坐标后会错"""
     hd = _js(o, "HoleData", {}) if getattr(o, "HoleData", "") else {}
     return bool(hd.get("holes") or hd.get("faces") or hd.get("feature") or getattr(o, "BoundarySketches", None)
-                or (getattr(o, "AxisRef", "") or "").strip())
+                or getattr(o, "AvoidSketches", None) or (getattr(o, "AxisRef", "") or "").strip())
 
 
 class _WcsGiven(Exception):
@@ -1521,6 +1521,10 @@ def _mill_spec(job, op):
         fz = _vise_floor(job, setup_of(op))
         if fz is not None:                        # 平口钳装夹：最低只到钳口顶面以上 1 mm（ADR-0173）
             spec["floor_z"] = fz
+    if op.OpKind in REGION2D_KINDS:                      # 2.5 轴工序、按链铣轮廓的加工边界和避让区（ADR-0342）
+        b = region_spec(op)
+        if b:
+            spec["region"] = b
     if op.OpKind in ROUGH3D_KINDS:                       # 三维开粗的加工边界、排序、下刀与连接、拐角降速（ADR-0273）
         b = boundary_spec(op)
         if b:
@@ -1887,6 +1891,22 @@ def boundary_spec(op) -> dict:
         b["avoid_clear_mm"] = float(op.AvoidClear)
     if getattr(op, "ContactOnly", False):
         b["contact_only"] = True
+    return b
+
+
+REGION2D_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "chain")   # 加工边界和避让区对这几种 2.5 轴工序生效（ADR-0342）
+
+
+def region_spec(op) -> dict:
+    """2.5 轴工序的加工边界、避让区（ADR-0342）：同一套属性，只认零件外形框 / 草图边界和避让区；三维才有意义的设了报错"""
+    b = boundary_spec(op)
+    if not b:
+        return {}
+    if b.get("mode") == "silhouette":
+        raise CamObjError(f"{op.Label}：2.5 轴工序的加工边界只能用零件外形框或选中的草图（零件影子只给三维曲面工序）")
+    if b.get("contact_point") or b.get("surf_mode") or b.get("contact_only"):
+        raise CamObjError(f"{op.Label}：2.5 轴工序不能用接触点边界、选中面、只在接触处走刀（只给三维曲面工序）")
+    b.pop("contact_point", None)
     return b
 
 

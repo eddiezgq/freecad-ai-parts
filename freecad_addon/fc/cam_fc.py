@@ -1147,6 +1147,31 @@ def rest2d_spec(spec: dict, shape, top: float) -> dict:
     return out
 
 
+def _region(mv: list[dict], spec: dict, shape, label: str, tilted, top: float) -> list[dict]:
+    """加工边界、避让区（ADR-0342）：出完刀路后、刀路连接前按 spec["region"] 裁；没设原样返回"""
+    rg = spec.get("region")
+    if not rg:
+        return mv
+    if tilted:
+        raise CamFcError(f"{label}：倾斜面（3+2）装夹里还不能用加工边界 / 避让区")
+    from analysis.cam import region2d
+
+    mode = rg.get("mode", "none")
+    polys = rg.get("polys") or []
+    if mode == "box":
+        bb = exact_bbox(shape)
+        polys = [region2d.box_poly((bb.XMin, bb.YMin), (bb.XMax, bb.YMax))]
+    reg = region2d.Region(float(spec["tool"]["diameter_mm"]) / 2, polys=polys if mode in ("box", "curves") else [],
+                          avoid=rg.get("avoid_polys") or [], contain=rg.get("contain", "center"),
+                          offset=float(rg.get("offset_mm") or 0.0), clear=float(rg.get("avoid_clear_mm") or 0.0))
+    out, info = region2d.clip_moves(mv, reg, top=top, plunge_f=spec.get("plunge_mm_min", spec.get("feed_mm_min")))
+    if not region2d.has_cut(out):
+        raise CamFcError(f"{label}：加工边界 / 避让区把刀路全裁掉了")
+    if info["cuts"]:
+        out = [{"t": "comment", "text": f"加工边界 / 避让区：裁掉 {info['cuts']} 处"}] + out
+    return out
+
+
 def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[dict], list]:
     """2.5 轴工序的刀路连接（ADR-0274）：进给高度、螺旋 / 斜线下刀、不抬刀、最小抬刀；非中心切削刀还要直插的报错。
     返回 (动作表, 预钻孔 [(x, y, z)])——下刀方式为预钻孔（ADR-0297）时才有孔"""
@@ -1290,6 +1315,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 except cam_chain.ChainError as e:
                     raise CamFcError(str(e)) from e
                 spec, label = spec0, spec0.get("title", "按链铣轮廓")
+                mv = _region(mv, spec, shape, label, frame or stock_box, float(stock_top))
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             elif face_own(spec0):                       # 面铣之字形 / 单向 / 最后一刀精铣：问渠自己算（ADR-0285）
@@ -1299,6 +1325,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 spec, label = spec0, spec0.get("title", "面铣")
                 mv = face_moves(spec0, (bb0.XMin - s4[0], bb0.YMin - s4[2], bb0.XMax + s4[1], bb0.YMax + s4[3]), float(stock_top),
                                 float(spec0.get("allow_floor") or 0.0))
+                mv = _region(mv, spec, shape, label, False, float(stock_top))
                 lk = spec.get("link") or {}
                 if lk:
                     mv, holes = _relink(mv, spec, lk, float(stock_top), bb0)
@@ -1322,6 +1349,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
 
                     mv = P.lead_arcs(mv, float(lk.get("lead_r_mm") or 0.0) or float(spec["tool"]["diameter_mm"]) / 2,
                                      safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
+                mv = _region(mv, spec, shape, label, frame or stock_box, float(stock_top))
                 if lk and spec["type"] in LINK_KINDS:
                     mv, holes = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))
             if not mv:

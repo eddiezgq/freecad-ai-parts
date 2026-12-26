@@ -166,13 +166,13 @@ class JointPanel(QtWidgets.QDockWidget):
             if name in self.rows:
                 self.rows[name].show_angle(float(angle))
             else:
-                self.rows[name] = JointRow(name, f"{name}（{models.get(name, '')}）", float(angle), self.set_joint)
+                self.rows[name] = JointRow(name, T(f"{name}（{T(models.get(name, ''))}）"), float(angle), self.set_joint)
                 self.list.addWidget(self.rows[name])
         self.zero_button.setEnabled(bool(joints))
         self.ground.blockSignals(True)
         self.ground.clear()
         for name in sorted(models):
-            self.ground.addItem(f"{name}（{models[name]}）", name)
+            self.ground.addItem(T(f"{name}（{T(models[name])}）"), name)
         idx = self.ground.findData(layout.get("ground"))
         self.ground.setCurrentIndex(max(idx, 0))
         self.ground.blockSignals(False)
