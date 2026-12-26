@@ -111,6 +111,7 @@
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
 | 0331 | [0331-ai-part-motor-bracket.md](0331-ai-part-motor-bracket.md) | AI 设计零件加电机安装支架（L 形，可加筋）：底板掀起、组合截面手算、尺寸表驱动的三维 |
 | 0330 | [0330-ai-part-flange-and-bolt-group.md](0330-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |
+| 0332 | [0332-cam-mill-wcs-setup.md](0332-cam-mill-wcs-setup.md) | 问渠CAM 铣削作业设工件坐标：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点，零件摆成副本，改了毛坯不出程序（对标清单 H9） | 已接受 |
 | 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
 | 0321 | [0321-cam-tool-numbers-stock-model.md](0321-cam-tool-numbers-stock-model.md) | 问渠CAM 车削工序改的刀号进程序（内部固定刀号、出程序换号）并在出程序前核对（不一致不出）；工艺卡草稿不带网格（出处账写得出）；毛坯模型进回放与三维比对（平缝机卡点 ⑥⑦⑧） |
 | 0323 | [0323-tool-management-module.md](0323-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
