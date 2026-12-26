@@ -100,3 +100,14 @@ def test_draft_until_a_person_checks():
     for tab in (CW, SF):
         assert tab["status"] == "draft"
         assert not any(e["verified"] for e in tab["entries"])
+
+
+def test_endcyl_table_agrees_with_the_record_format_and_exempts_only_the_revolved_one():
+    """S18 端面加圆柱：编号不和七族重，定位方式都在方案记录格式里，只有回转件那种豁免绕轴转动，每个数都有理由"""
+    ec = json.loads((RULES / "scheme-endcyl.json").read_text(encoding="utf-8"))
+    rec = json.loads((RULES.parent / "fixture-scheme-record.schema.json").read_text(encoding="utf-8"))
+    modes = set(rec["properties"]["scheme"]["properties"]["mode"]["enum"])
+    assert not {e["id"] for e in ec["entries"]} & {e["id"] for e in SF["entries"]}
+    assert all(e["mode"] in modes and e["source"] in {s["id"] for s in ec["sources"]} for e in ec["entries"])
+    assert [e["id"] for e in ec["entries"] if e.get("exempt_dof")] == ["endcyl-V"]
+    assert ec["params"]["clamp_over_support"]["value"] is True and not any(p["verified"] for p in ec["params"].values())
