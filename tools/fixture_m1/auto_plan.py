@@ -81,6 +81,34 @@ def load_table(small: bool = False) -> dict:
     return t
 
 
+GIVEN: dict = {}      # 送件人给的：{"machined_face": 面序号, "cutting_force_n": 主切削力}（ADR-0260 S17）；不给就全按示意
+
+
+@contextlib.contextmanager
+def given(**kw):
+    """这一段里用送件人给的加工面、切削力"""
+    old = dict(GIVEN)
+    GIVEN.clear()
+    GIVEN.update({k: v for k, v in kw.items() if v is not None})
+    try:
+        yield
+    finally:
+        GIVEN.clear()
+        GIVEN.update(old)
+
+
+def _force(c):
+    """主切削力换成送件人给的；径向、轴向力仍按示意比例"""
+    f = GIVEN.get("cutting_force_n")
+    if f is None:
+        return c
+    if c.cutting is not None:
+        c = replace(c, cutting=replace(c.cutting, fc_n=float(f)))
+    if c.cuts:
+        c = replace(c, cuts=tuple(replace(x, fc_n=float(f)) for x in c.cuts))
+    return replace(c, illustrative=(*c.illustrative, ("夹得住", f"主切削力 {f:g} N 是送件人给的；径向、轴向力和它的比、摩擦、拧紧力矩、安全系数仍是示意值")))
+
+
 def illustrative(part: str, mode: str, load_faces: list[int], width: float | None = None, small: bool = False):
     """示意切削载荷（ADR-0260 S2a）：按规则表拼成作业文件的 conditions，交给 run_job.conditions 算 Kienzle 主切削力，
     再把刀心放到示意载荷面上（一面两销走按工步的 cuts、3-2-1 走 cutting.faces）。width：载荷面宽（切宽上限）。
@@ -114,6 +142,7 @@ def illustrative(part: str, mode: str, load_faces: list[int], width: float | Non
         c = replace(c, illustrative=(*c.illustrative, ("夹得住", txt)))
     if c.cutting is not None:
         c = replace(c, cutting=replace(c.cutting, faces=tuple(load_faces)))
+    c = _force(c)
     rec = {"table": "schema/rules/illustrative-cutting.json", "operation": t["operation"]["text"], "material": mat,
            "verdict": t["verdict"], "conditions": cond}
     if small:
@@ -439,8 +468,11 @@ def _one_series(gpath: str, cfg: dict, real_plates, real_comps, design: bool, mo
         alt = _one_kind(gpath, {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}, real_plates, real_comps, design, more)
     b = SB.summary(alt["runs"].get("real"), g)
     say = lambda s: "拼不出来" if not s["assembled"] else f"{s['label']} {'—' if s['s'] is None else format(s['s'] + 0.0, '.3g')} 倍"
-    text = f"系列压板没过关（{say(a)}），改用按需求定做的压板再拼（{say(b)}）：{'过关，用定做的（系列外）' if SB.passed(b) else '也没过关，仍用系列的'}（ADR-0260 S16）"
-    if SB.passed(b):
+    worse = SB.passed(b) and (b["other_fails"] or 0) > (a["other_fails"] or 0)      # 夹得住了，但别的项多了不通过：不换
+    use = SB.passed(b) and not worse
+    text = (f"系列压板没过关（{say(a)}），改用按需求定做的压板再拼（{say(b)}）："
+            f"{'过关，用定做的（系列外）' if use else '夹得住了，但别的项多了不通过，仍用系列的' if worse else '也没过关，仍用系列的'}（ADR-0260 S16）")
+    if use:
         if "test" in out["runs"]:
             keep_test(out, alt)
         out = alt
@@ -575,6 +607,9 @@ def _one(gpath: str, cfg: dict, real_plates, real_comps, design: bool, more: boo
                float(cfg["slide_mm"]["value"]), None, pin_plate, strap_series=SERIES)
     geom = R.Geometry.from_dict(g, name)
     st, cond, ill = (None, None, None)
+    if GIVEN.get("machined_face") is not None:                  # 送件人给了加工面：载荷放在这个面上
+        fs = [GIVEN["machined_face"]]
+        b = {**b, "load_faces": fs, "load_width_mm": None, "feats": {**b["feats"], "load": AP._feat(g, "load", "plane", fs, "送件人给的加工面（ADR-0260 S17）")}}
     if b["load_faces"]:
         st, cond, ill = illustrative(name, b["mode"], b["load_faces"], b.get("load_width_mm"), small)
         out["illustrative_load"] = ill
@@ -673,7 +708,7 @@ def scheme_load(part: str, small: bool = False) -> dict:
         _, c_, _ = illustrative(part, "3-2-1", [], width, small)
         k = c_.cutting
         return (k.fc_n, k.d_mm, k.radial_ratio, k.axial_ratio), [x[1] for x in c_.illustrative]
-    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule}
+    return {"cut": cut, "safety": st.safety_factor, "friction_by_rule": st.friction_by_rule, "face": GIVEN.get("machined_face")}
 
 
 def scheme_stronger(p, loc, rerun, ld, lib_text):

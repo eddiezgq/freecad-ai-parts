@@ -1,0 +1,41 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/arm_upper/geometry.json",
+ "step_sha256": "cbdafc1f6e7207955f0e47d49d0af6eb0f6a34ed10571aace29a257a8871371d",
+ "code": {
+  "family": "box-VCH-1-3",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 561.6 × 149.9 × 103.7 mm，实心度 0.13，平均壁厚 5.5 mm（最短边的 0.05）",
+   "平均壁厚是最短边的 0.05（中空）→ 箱体",
+   "箱体的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架"
+  ],
+  "modes": [
+   "v-block",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤1000",
+  "max_edge_mm": 561.578,
+  "preferred": null,
+  "text": "箱体｜V 形块、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤1000 mm"
+ },
+ "skeleton": null,
+ "auto": {
+  "ok": false,
+  "mode": null,
+  "why": [
+   "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "seconds": {
+  "识别": 0.002,
+  "装夹码": 0.0,
+  "写装夹": 0.0
+ },
+ "runs": {},
+ "verdict": "unknown",
+ "stuck": "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+}

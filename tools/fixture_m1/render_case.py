@@ -435,9 +435,9 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
     return np.concatenate(tris), np.concatenate(cols), rec, used, full
 
 
-def render(part: str, stepdir: Path, out: Path) -> Path:
-    tri, rgb, _rec, used, full = scene(part, stepdir)
-    case = json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
+def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: dict | None = None) -> Path:
+    tri, rgb, _rec, used, full = scene(part, stepdir, rec)
+    case = case or json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
     fig = plt.figure(figsize=(16, 9.6), dpi=100)
     ax = fig.add_axes((0.0, 0.07, 0.64, 0.86))
     ax.imshow(raster(tri, rgb, RT.view_matrix(-48, 30), 1050, 820))
@@ -479,9 +479,9 @@ def render(part: str, stepdir: Path, out: Path) -> Path:
     return p
 
 
-def hole_drawing(part: str, out: Path) -> Path | None:
+def hole_drawing(part: str, out: Path, case: dict | None = None) -> Path | None:
     """底板开孔图（ADR-0260 S11）：板外形、孔位、孔号，右边开孔表；尺寸从左下角量起。不是按零件开孔的底板返回 None"""
-    case = json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
+    case = case or json.loads((ROOT / f"examples/fixtures/cases/{part}/case.json").read_text(encoding="utf-8"))
     dr = case.get("drill")
     if not dr:
         return None

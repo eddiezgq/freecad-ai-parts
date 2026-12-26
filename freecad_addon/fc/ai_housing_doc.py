@@ -1,4 +1,4 @@
-"""AI 设计的轴承座放进 FreeCAD（ADR-0332）：尺寸表驱动的 PartDesign 零件、三视图。由 ai_part_doc.place 调用。"""
+"""AI 设计的轴承座放进 FreeCAD（ADR-0334）：尺寸表驱动的 PartDesign 零件、三视图。由 ai_part_doc.place 调用。"""
 
 from __future__ import annotations
 

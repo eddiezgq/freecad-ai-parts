@@ -1,0 +1,57 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "upper_shaft",
+ "date": "2026-12-25",
+ "part": {
+  "name": "upper_shaft",
+  "step": "UpperShaft.step",
+  "step_sha256": "d5c6fd877deed11c6c64f37aea9a260ad59984a3a439cc87d4ab1eacdcf09f9a",
+  "source": "本仓库 examples/wenquest-mbd/06-lockstitch/step/UpperShaft.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/upper_shaft/geometry.json",
+  "bbox_mm": [
+   411.0,
+   79.9513,
+   79.9026
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [
+  {
+   "id": "wq_lowershaft",
+   "similarity": 0.2683,
+   "size_ratio": 1.7846,
+   "family": false,
+   "outcome": "timeout",
+   "seconds": 180.1
+  }
+ ],
+ "route": "scratch",
+ "verdict": "timeout",
+ "seconds": {
+  "读零件": 0.4,
+  "合计": 710.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 528.7
+ },
+ "gaps": [
+  {
+   "kind": "hold_short",
+   "text": "夹得住只有 1.17 倍，要求 3.93 倍，差 3.36 倍"
+  },
+  {
+   "kind": "time_limit",
+   "text": "从头搜没成；旧方案 wq_lowershaft 到时间停下或没轮到试：不等于做不成"
+  }
+ ],
+ "result": "examples/fixtures/intake/upper_shaft/auto.json"
+}

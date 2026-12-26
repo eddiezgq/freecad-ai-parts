@@ -102,8 +102,9 @@ def gaps(run: dict) -> list[str]:
     return out[:12] + ([f"（另有 {len(out) - 12} 条没列）"] if len(out) > 12 else [])
 
 
-def case(cls: str, part: str, fam: dict) -> dict:
-    rec = _read(AUTO / f"{part}_auto.json")
+def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
+    """rec：现成的方案记录（送件的结果，ADR-0260 S17），不给读语料结果"""
+    rec = rec or _read(AUTO / f"{part}_auto.json")
     geom = _read(_geometry(rec))
     run = rec["runs"][LIB]
     sk = rec.get("skeleton") or {}

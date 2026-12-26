@@ -1,0 +1,40 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/arm_base/geometry.json",
+ "step_sha256": "fd0c3f9f097dae3682ec06623c2a2752b8ce8a4468fc98a7bc9604e305f2e1f2",
+ "code": {
+  "family": "box-CH-2-1",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 237.5 × 149.9 × 130.0 mm，实心度 0.14，平均壁厚 7.4 mm（最短边的 0.06）",
+   "平均壁厚是最短边的 0.06（中空）→ 箱体",
+   "箱体的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤250",
+  "max_edge_mm": 237.5,
+  "preferred": null,
+  "text": "箱体｜短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤250 mm"
+ },
+ "skeleton": null,
+ "auto": {
+  "ok": false,
+  "mode": null,
+  "why": [
+   "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "seconds": {
+  "识别": 0.002,
+  "装夹码": 0.0,
+  "写装夹": 0.0
+ },
+ "runs": {},
+ "verdict": "unknown",
+ "stuck": "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+}

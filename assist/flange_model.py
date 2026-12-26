@@ -138,7 +138,7 @@ def study(g: Mapping, step: str | Path, material: str, ld: Mapping) -> dict:
 def judge(res: Mapping, material: str, ld: Mapping, required: float, limits: Mapping | None = None) -> dict:
     """一个工况的有限元 → 一项结论。静载看屈服（脆性材料看抗拉）；反复作用的另看疲劳极限。
 
-    limits：灰铸铁按壁厚折减（ADR-0332）的 {scale, fatigue_mpa, note}；缺省用材料库的数"""
+    limits：灰铸铁按壁厚折减（ADR-0334）的 {scale, fatigue_mpa, note}；缺省用材料库的数"""
     from analysis.common import materials
 
     name = f"有限元强度（{ld['name']}）"

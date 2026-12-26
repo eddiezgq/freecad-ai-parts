@@ -201,7 +201,12 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
 
 
 def explain(part: str, client, *, model: str = DEFAULT_MODEL) -> dict:
-    case = _read(CASES / part / "case.json")
+    return explain_case(_read(CASES / part / "case.json"), client, model=model)
+
+
+def explain_case(case: Mapping, client, *, model: str = DEFAULT_MODEL) -> dict:
+    """给一份案例链写说明（七个案例，或送件的结果，ADR-0260 S17）"""
+    part = case["part"]
     rounds, history = [], []
     for _ in range(2):
         r = client.complete(request(case, history, model=model))

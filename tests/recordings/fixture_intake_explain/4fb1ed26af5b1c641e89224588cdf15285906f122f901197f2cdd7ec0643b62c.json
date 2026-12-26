@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "4fb1ed26af5b1c641e89224588cdf15285906f122f901197f2cdd7ec0643b62c",
+  "response": {
+    "id": "msg_011CiNqS4cS5Ts5rz8hzXvUU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里那一项：用外圆或孔、再加端面定位的新方案模板（模板就是现成的夹具搭法）。它正好补上缺的定位骨架，拼装器有了可用的搭法，才能接着往下配。清单里也只有这一项可选。",
+      "pick": 1,
+      "why": "{{g1}}：这个零件壁薄、里面是空的，程序把它当成箱体（壳形的大件）来配。可箱体该用的首选定位方式，程序一种都没认出来，所以没有方案骨架（搭夹具的基本框架）。现在认得的只有V形块、短圆柱加端面、孔加端面，都对不上这个零件，零件的位置定不住，夹的时候容易晃动或被压变形。"
+    }
+  }
+}

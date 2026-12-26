@@ -1471,7 +1471,7 @@ def clamp_strap_series(height_mm: float, reach_mm: float | None, plate: Mapping,
             "license": "open", "params": params, "ports": [port], "envelope": strap_envelope(length, float(s.width), float(s.t), zb),
             "note": f"问渠自研设计件（ADR-0260 S16，族 {fid}），未经实物验证：{text}。包络只写板体，调高螺钉、垫块、露出的螺柱另给。能力：{ck}"}
     setting = {"body": series_body(d, s), "heel": s.heel, "b": b, "a": float(a), "z": z, "p": p_out, "landing": landing, "hr": hs, "stud": stud,
-               "landings": [[q[0], q[1]] for q in lands], "studs": [q[0] for q in studs]}
+               "landings": [[q[0], q[1]] for q in lands], "studs": [q[0] for q in studs], "torque": torque}
     return StrapMade(comp, f"系列压板 {s.name}：a {a:g}、b {b:g}，{where}，调高螺钉伸出 {p_out:.4g}，螺柱 M{d}×{stud:g}，T {torque:g} N·m；{ck}",
                      tuple(cks), pad, foot, riser, rbox, fas, tops, dk, setting)
 

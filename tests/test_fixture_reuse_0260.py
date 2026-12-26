@@ -31,7 +31,13 @@ def recs():
 
 def test_records_follow_the_schema(recs):
     v = _validator("fixture-scheme-record.schema.json")
-    assert len(recs) == 20 and sum(r["result"]["assembled"] for r in recs.values()) >= 13
+    new = {k: r for k, r in recs.items() if r["source"]["result"].startswith("examples/fixtures/intake/")}   # 送件进来的（S17）：库会长，语料 20 份不许少
+    old = [r for k, r in recs.items() if k not in new]
+    assert len(old) == 20 and sum(r["result"]["assembled"] for r in old) >= 13
+    for k, r in new.items():
+        rec = json.loads((ROOT / "examples/fixtures/intake" / k / "intake.json").read_text(encoding="utf-8"))
+        assert rec["part"]["step_sha256"] == r["source"]["step_sha256"] and "given" not in rec, k
+        assert (rec["verdict"] == "passed") == (r.get("trust") == {"level": "illustrative"}) and rec.get("scheme", k) == k
     for k, r in recs.items():
         assert not [e.message for e in v.iter_errors(r)], k
 

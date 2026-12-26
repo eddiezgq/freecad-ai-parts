@@ -1,0 +1,37 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/upper_arm_plate/geometry.json",
+ "step_sha256": "0abe2339d34013bbf26036d3d1d52bfa00825b2b5f6728c2913d8f63d1161889",
+ "code": {
+  "family": "plate-0-2-2",
+  "shape_class": "plate",
+  "shape_name": "板",
+  "why": [
+   "有向外包 425.0 × 159.4 × 6.0 mm，实心度 0.43，平均壁厚 4.5 mm（最短边的 0.74）",
+   "最短边是中边的 0.04 → 板",
+   "板的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架"
+  ],
+  "modes": [],
+  "opposite_pairs": 2,
+  "size_bin": "≤500",
+  "max_edge_mm": 425.0,
+  "preferred": null,
+  "text": "板｜无现成定位方式｜对夹方向 2｜最长边 ≤500 mm"
+ },
+ "skeleton": null,
+ "auto": {
+  "ok": false,
+  "mode": null,
+  "why": [
+   "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ]
+ },
+ "seconds": {
+  "识别": 0.041,
+  "装夹码": 0.0,
+  "写装夹": 0.0
+ },
+ "runs": {},
+ "verdict": "unknown",
+ "stuck": "首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+}

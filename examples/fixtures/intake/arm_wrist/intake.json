@@ -1,0 +1,45 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "arm_wrist",
+ "date": "2026-12-25",
+ "part": {
+  "name": "arm_wrist",
+  "step": "ARM-WRIST.step",
+  "step_sha256": "68771fb3e12ad9ff7e9cf30eb399044fc322e2a9c058a195d74a910a0303a39d",
+  "source": "本仓库 examples/apps/out/cobot_arm/ARM-WRIST.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/arm_wrist/geometry.json",
+  "bbox_mm": [
+   91.0,
+   110.0,
+   91.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 1.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 0.1
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：短圆柱加端面。有向外包 110.0 × 90.8 × 90.8 mm，实心度 0.28，平均壁厚 6.4 mm（最短边的 0.07）；两条边相等（90.8、90.8），第三条边 110.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套。方案族模板：识别结果里没有“孔加端面”候选，盘套模板放不了",
+   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"
+  }
+ ],
+ "result": "examples/fixtures/intake/arm_wrist/auto.json"
+}

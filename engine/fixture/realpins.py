@@ -576,10 +576,10 @@ def design_straps(needs, zones, plate_json: Mapping, pool: Mapping, res: R.Resul
             continue
         made[sm.comp["id"]] = sm.comp
         res.designed.append((sm.comp["id"], sm))
-        back = " + ".join([*([f"{'平顶垫块' if sm.setting else '等高支承'} {sm.riser['id'].rsplit('.', 1)[-1]}（要做）"] if sm.riser else []),
+        back = " + ".join([*([f"{'平顶垫块' if sm.setting else '等高支承'} {sm.riser['id'].split('.', 2)[-1]}（要做）"] if sm.riser else []),
                            *([f"支承钉 {sm.pad}"] if sm.pad else [])]) or "调高螺钉直接顶底板"
         fast = f"；{sm.fastener.text}" if sm.fastener is not None and getattr(sm.fastener, "text", None) else ""
-        st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].rsplit('.', 1)[-1]}"
+        st.findings.append(Finding(WARN, f"{nd.zone}：库存压板够不着，按自研压板族生成 {sm.comp['id'].split('.', 2)[-1]}"
                                          f"（要做，{z.count} 件；后端 {back}{fast}）：{sm.why}"))
     return made
 

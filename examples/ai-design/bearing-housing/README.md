@@ -1,4 +1,4 @@
-# AI 设计轴承座（ADR-0332）
+# AI 设计轴承座（ADR-0334）
 
 `requirement.txt` 是需求原话（示意数据；载荷取自 `../ls-upper-shaft` 上轴设计 5500 r/min 时前轴承 6201 的支反力）。
 `python -m assist.housing_design -o result.json --model-dir out` 回放录制（`tests/recordings/housing_design/`，在 CI 上用真实模型录），

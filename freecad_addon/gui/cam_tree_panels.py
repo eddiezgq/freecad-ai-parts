@@ -196,6 +196,28 @@ class JobPanel:
                     w.setEnabled(on)
             self.stock_model.currentIndexChanged.connect(_gray)
             _gray()
+            # 工件坐标（ADR-0332，对标清单 H9）：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点
+            w = CO._js(job, "PartData", {}).get("wcs") or {}
+            self.wcs_orient, self.wcs_rot, self.wcs_origin = QtWidgets.QComboBox(), QtWidgets.QComboBox(), QtWidgets.QComboBox()
+            for text, key in ((T("模型坐标"), "model"), (T("选的平面朝上（可再选一条直线边定 X）"), "face")):
+                self.wcs_orient.addItem(text, key)
+            for a in (0, 90, 180, 270):
+                self.wcs_rot.addItem(f"{a}°", a)
+            for text, key in ((T("模型原点"), "model"), (T("毛坯左前角"), "lf"), (T("毛坯右前角"), "rf"), (T("毛坯左后角"), "lb"),
+                              (T("毛坯右后角"), "rb"), (T("毛坯中心"), "center"), (T("选的点（顶点或圆边圆心）"), "point")):
+                self.wcs_origin.addItem(text, key)
+            self.wcs_orient.setCurrentIndex(max(self.wcs_orient.findData(w.get("orient", "model")), 0))
+            self.wcs_rot.setCurrentIndex(max(self.wcs_rot.findData(round(float(w.get("rot_z", 0)))), 0))
+            self.wcs_origin.setCurrentIndex(max(self.wcs_origin.findData(w.get("origin", "model")), 0))
+            self.wcs_btn = QtWidgets.QPushButton(T("按当前选择设定工件坐标"))
+            self.wcs_btn.setToolTip(T("先在三维视图里选好：平面定朝上（Z），直线边定 X，顶点或圆边定原点；Z0 在零件顶面。"
+                                      "零件按设定摆成“（工件坐标）”副本，原零件隐藏、不动（ADR-0332）"))
+            self.wcs_btn.clicked.connect(self.do_wcs)
+            row = QtWidgets.QHBoxLayout()
+            for wdg in (self.wcs_orient, self.wcs_rot, self.wcs_origin):
+                row.addWidget(wdg)
+            f.addRow(T("工件坐标"), row)
+            f.addRow("", self.wcs_btn)
         lay.addLayout(f)
         self.rule = QtWidgets.QPushButton(T("规则起草"))
         self.rule.clicked.connect(lambda: self.do_draft(False))
@@ -285,6 +307,18 @@ class JobPanel:
             j.StockTop = self.stock_top.value()
             j.StockSide = self.stock_side.value()
             j.StockBottom = self.stock_bottom.value()
+
+    def do_wcs(self):
+        """按面板的方向、绕 Z 转、原点和三维视图里的选择设工件坐标（ADR-0332）"""
+        picks = [(sel.Object, sub) for sel in FreeCADGui.Selection.getSelectionEx() for sub in sel.SubElementNames]
+        try:
+            self.apply()
+            spec = CO.set_wcs(self.job, self.wcs_orient.currentData(), self.wcs_rot.currentData(), self.wcs_origin.currentData(), picks)
+            from analysis.cam import wcs
+
+            self.status.setText(T(wcs.describe(spec) or "工件坐标：模型坐标、模型原点（还原成原零件）"))
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
 
     def do_draft(self, use_ai: bool):
         try:
