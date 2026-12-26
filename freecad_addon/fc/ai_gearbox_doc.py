@@ -87,22 +87,33 @@ def _why(shape, names, r, f, part):
             return "ok" if sh.isValid() and sh.Solids else "invalid"
         except Exception as ex:  # noqa: BLE001
             return str(ex)[:60]
-    es = [shape.getElement(n) for n in names]
-    for o in f.getParentGeoFeatureGroup().Group:
-        if hasattr(o, "Refine") and o is not f:
-            msg = ""
-            try:
-                o.Shape.check(True)
-            except Exception as ex:  # noqa: BLE001
-                msg = str(ex).replace("\n", " | ")[:250]
-            row = [o.Shape.isValid(), o.Shape.Volume]
-            o.Refine = False
-            FreeCAD.ActiveDocument.recompute()
-            print("GBX", o.Name, *row, "refine off:", o.Shape.isValid(), msg, flush=True)
-    tip = [o for o in f.getParentGeoFeatureGroup().Group if hasattr(o, "Refine") and o is not f][-1].Shape
-    print("GBX", part, f.getStatusString()[:80], "names", len(names), "all:", works(es), "| unrefined tip", tip.isValid(), len(concave_edges(tip)), "| fillet now", f.Shape.isNull() or f.Shape.isValid(), flush=True)
-    fixed = shape.copy()
-    print("GBX fix", fixed.fix(1e-6, 1e-6, 1e-4), fixed.isValid(), "| removeSplitter", tip.removeSplitter().isValid(), flush=True)
+    import Part
+
+    G = [o for o in f.getParentGeoFeatureGroup().Group if o.TypeId == "PartDesign::Pad"]
+
+    def say(tag, fn):
+        try:
+            sh = fn()
+            bad = [f"{k}{i}" for k, xs in (("F", sh.Faces), ("E", sh.Edges), ("W", sh.Wires), ("S", sh.Shells)) for i, x in enumerate(xs, 1) if not x.isValid()]
+            print("GBX", tag, sh.isValid(), round(sh.Volume, 1), len(sh.Faces), "bad", bad[:8], [tuple(round(c, 2) for c in (x.BoundBox.XMin, x.BoundBox.XMax, x.BoundBox.YMin, x.BoundBox.YMax, x.BoundBox.ZMin, x.BoundBox.ZMax)) for x in sh.Faces if not x.isValid()][:3], flush=True)
+        except Exception as ex:  # noqa: BLE001
+            print("GBX", tag, "ERR", str(ex)[:80], flush=True)
+    A_ = [o.AddSubShape for o in G]
+    for i, x in enumerate(A_):
+        say(f"solo{i}", lambda x=x: x)
+    say("W+L", lambda: A_[0].fuse(A_[2]))
+    say("W+F", lambda: A_[0].fuse(A_[1]))
+    say("F+L", lambda: A_[1].fuse(A_[2]))
+    say("W+L+F", lambda: A_[0].fuse(A_[2]).fuse(A_[1]))
+    say("W+(F,L)", lambda: A_[0].fuse([A_[1], A_[2]]))
+    say("tip2", lambda: G[2].Shape)
+
+    def box(x, y0, y1, z0, z1, r):
+        b = Part.makeBox(2 * x, y1 - y0, z1 - z0, V(-x, y0, z0))
+        return b.makeFillet(r, [e for e in b.Edges if abs(e.BoundBox.ZLength - (z1 - z0)) < 1e-3]) if r else b
+    for tag, x2, zt, rl in (("same", 52.5, 135, 6), ("x+1", 53.5, 135, 6), ("rl0", 52.5, 135, 0), ("rl8", 52.5, 135, 8), ("top-1", 52.5, 134, 6)):
+        W, Fo, La = box(33, -52.5, 232.5, 7, 127.5, 14), box(52.5, -90.5, 270.5, 0, 14, 6), box(x2, -72, 252, zt - 15, zt, rl)
+        say("box " + tag, lambda W=W, Fo=Fo, La=La: W.fuse(Fo).fuse(La))
     raise DrawingError("GBX")
 
 
