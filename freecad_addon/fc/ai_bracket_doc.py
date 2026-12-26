@@ -41,6 +41,11 @@ class Sizes:
         return re.sub(r"\b([A-Z][A-Za-z0-9]*)\b", lambda m: f"{self.sheet.Name}.{m[1]}", expr)
 
 
+def _plus(y: str, r: str) -> str:
+    """y + r；y 是负的（-(…)）时写成 -(… - r)，尺寸约束才是正数"""
+    return f"-({y[2:-1]} - ({r}))" if y.startswith("-(") else f"{y} + ({r})"
+
+
 class Sketch:
     """每个点的坐标都由尺寸表给的草图。expr 是用别名写的算式，"0" 表示在坐标轴上"""
 
@@ -105,18 +110,18 @@ class Sketch:
         lines = [self.sk.addGeometry(Part.LineSegment(V(*p, 0), V(*q, 0)), False) for p, q in ends]
         arcs = [self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), math.radians(d), math.radians(d + 90)), False)
                 for cx, cy, d in ((X - R, a + R, 270), (X - R, b - R, 0), (-X + R, b - R, 90), (-X + R, a + R, 180))]
+        # 八个接头的坐标直接由尺寸表给、圆心和接头对齐，不用相切约束。用“相切”时求解器在接头处留下极小的缝，
+        # 拉伸出来的面在 Windows 上的问渠 CAD 里不合格，后面的倒圆全做不成（2026-12-26 服务器实测）
         for i in range(4):                                   # 边 i 的终点接圆角 i 的起点，圆角 i 的终点接下一条边
-            self.sk.addConstraint(c("Tangent", lines[i], 2, arcs[i], 1))
-            self.sk.addConstraint(c("Tangent", arcs[i], 2, lines[(i + 1) % 4], 1))
-            self.sk.addConstraint(c("Vertical" if i % 2 else "Horizontal", lines[i]))
-            if i:
-                self.sk.addConstraint(c("Equal", arcs[0], arcs[i]))
-        k = self.sk.addConstraint(c("Radius", arcs[0], R))
-        self.sk.setExpression(f"Constraints[{k}]", self.s.ref(r))
-        self._bind("DistanceY", lines[0], 1, y0)
-        self._bind("DistanceY", lines[2], 1, y1)
-        self._bind("DistanceX", lines[1], 1, x)
-        self._bind("DistanceX", lines[3], 1, f"-({x})")
+            self.sk.addConstraint(c("Coincident", lines[i], 2, arcs[i], 1))
+            self.sk.addConstraint(c("Coincident", arcs[i], 2, lines[(i + 1) % 4], 1))
+        xr, up, dn = f"{x} - ({r})", _plus(y0, r), f"{y1} - ({r})"
+        for i, (p, q) in enumerate((((f"-({xr})", y0), (xr, y0)), ((x, up), (x, dn)), ((xr, y1), (f"-({xr})", y1)), ((f"-({x})", dn), (f"-({x})", up)))):
+            for pos, (u, v) in ((1, p), (2, q)):
+                self._bind("DistanceX", lines[i], pos, u)
+                self._bind("DistanceY", lines[i], pos, v)
+        for i in range(4):                                   # 圆心：和一头对齐；到两头等距，另一头自然也对齐
+            self.sk.addConstraint(c("Horizontal" if i % 2 else "Vertical", arcs[i], 3, arcs[i], 1))
 
     def half_disc(self, x: str, y: str, d: str, upper: bool) -> None:
         """半圆片：直边水平、过圆心"""

@@ -98,6 +98,17 @@ def _why(shape, names, r, f, part):
             print("GBX", tag, sh.isValid(), round(sh.Volume, 1), len(sh.Faces), "bad", bad[:8], [tuple(round(c, 2) for c in (x.BoundBox.XMin, x.BoundBox.XMax, x.BoundBox.YMin, x.BoundBox.YMax, x.BoundBox.ZMin, x.BoundBox.ZMax)) for x in sh.Faces if not x.isValid()][:3], flush=True)
         except Exception as ex:  # noqa: BLE001
             print("GBX", tag, "ERR", str(ex)[:80], flush=True)
+    for o in G[:3]:
+        q, sh = o.Profile[0], o.AddSubShape
+        pts = [p for e in q.Geometry for p in (e.StartPoint, e.EndPoint)]
+        gap = max(min(p.distanceToPoint(r) for j, r in enumerate(pts) if j // 2 != i // 2) for i, p in enumerate(pts))
+        print("GBX sk", o.Name, "dof", q.solve(), "gap", gap, "z", q.Placement.Base.z, "L", o.Length.Value, "sketch shape ok", q.Shape.isValid(), "valid", sh.isValid(),
+              "tolV", max(v.Tolerance for v in sh.Vertexes), "tolE", max(e.Tolerance for e in sh.Edges), "tolF", max(x.Tolerance for x in sh.Faces), flush=True)
+        for n, x in enumerate(sh.Faces, 1):
+            if not x.isValid():
+                print("GBX face", n, type(x.Surface).__name__, [(round(e.Length, 9), [tuple(round(c, 9) for c in v.Point) for v in e.Vertexes]) for e in x.Edges][:4], flush=True)
+        c2 = sh.copy()
+        print("GBX copy valid", c2.isValid(), "cleaned", Part.Solid(Part.Shell(sh.Faces)).isValid(), "by Part", Part.Face(Part.Wire(Part.__sortEdges__(q.Shape.Edges))).extrude(V(0, 0, o.Length.Value)).isValid(), flush=True)
     A_ = [o.AddSubShape for o in G]
     for i, x in enumerate(A_):
         say(f"solo{i}", lambda x=x: x)
