@@ -173,8 +173,40 @@ def _required(auto: dict | None) -> float | None:
     return next((v for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if (v := RP._required(m)) is not None), None)
 
 
+TEMPLATES = {"endcyl": "端面加圆柱", "flat4": "四点等高支承"}      # 直接套的模板族，先快后慢（ADR-0260 S20）
+
+
+def by_template(rec: dict) -> bool:
+    """这个旧方案是不是用能直接套的模板做成的：照它做只要几十秒"""
+    return (rec["scheme"].get("template") or "").startswith(tuple(f"{k}-" for k in TEMPLATES))
+
+
+def _template(gpath: str, family: str) -> dict:
+    """只套一族模板，不搜"""
+    cfg = AU.settings()
+    rp, rc = J.real_library()
+    cfg = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
+    return AU.flat4_runs(AU.blank(gpath), cfg, rp, rc, always=True) if family == "flat4" else AU.endcyl_runs(AU.blank(gpath), cfg, rp, rc)
+
+
+def fit(auto: dict, g: dict, family: str) -> dict:
+    """套模板的结果：{outcome, s_star?, why?}"""
+    ok, x = _ok(auto, g)
+    s = {"s_star": round(max(x["s"], 0.0), 4)} if x["s"] is not None else {}
+    face = AU.GIVEN.get("machined_face")
+    if ok and face is not None and (bad := face_bad(auto, g, face)):       # 压板压着要加工的面，或者这个面没朝上：换别的路再试
+        ok, why = False, [f"要加工的面 F{face} {bad}"]
+    elif x["assembled"]:
+        need = _required(auto)
+        why = [f"夹得住只有 {x['s']:.3g} 倍" + (f"，要求 {need:.3g} 倍" if need else "") if x["s"] is not None and not SB.passed(x) else "别的检查没过"]
+    else:
+        why = [re.sub(r"^端面 ?\+[^：]*：", "", w) for w in auto["auto"].get(f"{family}_why") or []] or ["没套上，程序没报出原因：要人看"]
+    return {"outcome": "passed", **s} if ok else {"outcome": "failed", **s, "why": list(dict.fromkeys(why))[:4]}
+
+
 def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print) -> dict:
-    """同族的旧方案先改，不成从头搜，再不成试不同族的（fixture-intake.json 的 route.order）。left()：离总时限还有几秒。返回 {sources, route, verdict, auto, scratch?, gaps?, code}"""
+    """次序照 fixture-intake.json 的 route.order：同族里用模板做成的旧方案 → 直接套模板 → 同族别的旧方案 → 从头搜 → 不同族的旧方案。
+    left()：离总时限还有几秒。返回 {sources, route, verdict, auto, templates?, scratch?, gaps?, code}"""
     lim, fam = {k: v["value"] for k, v in table["limits_s"].items()}, table["route"]["family_similarity"]["value"]
     code = C.code(g)
     hits = RU.rank(code, g, recs, k=table["route"]["max_sources"]["value"])
@@ -188,7 +220,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         """逐个改旧方案（pick 挑哪些），改成了返回结果"""
         nonlocal spent, best
         for k, (h, s) in enumerate(zip(hits, src, strict=True)):
-            if not pick(s):
+            if s["outcome"] != "not_tried" or not pick(s, h.record):
                 continue
             cap = min(lim["family_source"] if s["family"] else lim["other_source"], lim["reuse"] - spent, left())
             if cap <= 0:
@@ -213,7 +245,23 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
                 best = a.get("out") or best
             say(f"  改旧方案 {s['id']} {'到时间停下' if s['outcome'] == 'timeout' else '没成'}，{got['seconds']:.0f} 秒")
         return None
-    if win := reuse(lambda s: s["family"]):
+    if win := reuse(lambda s, r: s["family"] and by_template(r)):
+        return win
+    used, fits = 0.0, []
+    for k, name in TEMPLATES.items():
+        cap = min(lim["template"] - used, left())
+        if cap <= 0:
+            fits.append({"family": k, "outcome": "not_tried"})
+            continue
+        got = timed(cap, _template, gpath, k)
+        used += got["seconds"]
+        f = {"outcome": "timeout"} if got.get("timeout") else {"outcome": "failed", "why": [f"程序出错：{got['error']}"]} if "error" in got else fit(got["value"], g, k)
+        fits.append({"family": k, **f, "seconds": got["seconds"]})
+        say(f"  套模板“{name}” { {'passed': '成了', 'failed': '套不上', 'timeout': '到时间停下'}[f['outcome']] }，{got['seconds']:.0f} 秒" + (f"：{f['why'][0]}" if f.get("why") else ""))
+        out["templates"] = fits
+        if f["outcome"] == "passed":
+            return out | {"route": "template", "verdict": "passed", "auto": got["value"]}
+    if win := reuse(lambda s, r: s["family"]):
         return win
     got = timed(min(lim["scratch"], left()), _scratch, gpath)
     auto = got.get("value")
@@ -222,7 +270,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     say(f"  从头搜 {'到时间停下' if got.get('timeout') else '成了' if ok else '没成'}，{got['seconds']:.0f} 秒")
     if ok:
         return out | {"verdict": "passed", "auto": auto}
-    if win := reuse(lambda s: not s["family"]):
+    if win := reuse(lambda s, r: not s["family"]):
         return win
     if got.get("timeout"):
         _, x = _ok(best, g)
@@ -259,6 +307,14 @@ def pressed(sr: dict, g: dict, face: int) -> int:
     return sum(1 for c in sr["scheme"].get("contacts", []) if c["role"] == "clamp" and (c.get("face") == face or RU._in_poly([c["point_mm"][k] for k in u], poly)))
 
 
+def face_bad(auto: dict, g: dict, face: int, sr: dict | None = None) -> str | None:
+    """要加工的面加工得到吗；加工不到说原因"""
+    if face_up(auto, g, face) is not True:
+        return "没朝上，加工不到：现在的程序不会按加工面挑放法"
+    n = pressed(sr or RP.record_of(auto, "x", "x"), g, face)
+    return f"被 {n} 块压板压着，加工不全：现在的程序不会让开加工面" if n else None
+
+
 def keep(p: Path, sr: dict, home: Path) -> bool:
     """写进方案库。不动的：语料里的（不是送件来的）、人确认过或现场用过的；已经过关的不被没过关的盖掉。返回写了没有"""
     if p.exists():
@@ -288,7 +344,7 @@ def ident(name: str) -> str:
     return s
 
 
-def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None,
+def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None, raw_base: bool = False,
            home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print) -> dict:
     if force is not None and not (force > 0 and force < float("inf")):
         raise ValueError(f"主切削力要大于 0，给的是 {force:g}")
@@ -303,7 +359,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     sid = rid if k == 1 else f"{rid}.{k}"                      # 同一个编号再送：另记一条，不覆盖以前的
     d, sha = home / sid, sha256_file(step)
     part = {"name": rid, "step": Path(step).name, "step_sha256": sha, **({"source": source} if source else {})}
-    given = {k: v for k, v in (("machined_face", face), ("cutting_force_n", force)) if v is not None}
+    given = {k: v for k, v in (("machined_face", face), ("cutting_force_n", force), ("raw_base", raw_base or None)) if v is not None}
     rec = {"format": FORMAT, "id": sid, "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "part": part, **({"given": given} if given else {}),
            "sources": [], "route": "none", "verdict": "rejected", "seconds": {}, "rules": RP.rules() | {"fixture-intake": table["version"]}}
 
@@ -343,20 +399,17 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         if (old := ROOT / same["source"]["result"]).exists():
             rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
         return done()
-    with AU.given(machined_face=face, cutting_force_n=force) if given else contextlib.nullcontext():
+    with AU.given(**given) if given else contextlib.nullcontext():
         r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say)
-    rec |= {k: r[k] for k in ("sources", "route", "verdict", "scratch", "gaps") if r.get(k) is not None}
+    rec |= {k: r[k] for k in ("sources", "templates", "route", "verdict", "scratch", "gaps") if r.get(k) is not None}
     if rec.get("gaps"):
         rec["gaps"] = G.by_shape(rec["gaps"], g)
     if not r["auto"]:
         return done()
     auto = _finish(r["auto"], g)
     sr = RP.record_of(auto | {"part": rid}, rid, _rel(d / "auto.json"))
-    if rec["verdict"] == "passed" and face is not None:
-        n = pressed(sr, g, face)
-        why = "没朝上，加工不到：现在的程序不会按加工面挑放法" if face_up(auto, g, face) is not True else f"被 {n} 块压板压着，加工不全：现在的程序不会让开加工面" if n else None
-        if why:
-            rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
+    if rec["verdict"] == "passed" and face is not None and (why := face_bad(auto, g, face, sr)):
+        rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
     if rec["verdict"] == "passed":
         rec["illustrative"] = sr["result"]["hold"]["illustrative"]
         rec |= lacking(auto)
@@ -376,6 +429,7 @@ def main() -> int:
     ap.add_argument("--source")
     ap.add_argument("--face", type=int)
     ap.add_argument("--force", type=float)
+    ap.add_argument("--raw-base", action="store_true", help="底面是毛坯、没加工平：不用四点等高支承")
     ap.add_argument("--pages", type=Path, default=Path("fixture-sheets"), help="资料页放哪（默认 ./fixture-sheets）")
     ap.add_argument("--explain", choices=("claude", "deepseek"), help="资料页里加 AI 写的说明（要密钥；国内部署用 deepseek）")
     a = ap.parse_args()
@@ -384,7 +438,7 @@ def main() -> int:
     bad = 0
     for s in a.step:
         try:
-            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force)
+            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base)
         except (ValueError, OSError) as e:                      # 一个零件的问题不耽误后面的
             print(f"{s}：{e}", file=sys.stderr)
             bad += 1

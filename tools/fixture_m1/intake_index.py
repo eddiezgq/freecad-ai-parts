@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from tools.fixture_m1 import intake as I
 from tools.fixture_m1.part_families import corpus
 
 WORD = {"passed": "示意通过", "failed": "做不成", "timeout": "还没有结论", "rejected": "零件收不了"}
-ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "scratch": "从头搜", "none": "没走到"}
+ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "template": "套模板", "scratch": "从头搜", "none": "没走到"}
 
 
 def needs(records) -> list[dict]:
@@ -34,6 +35,30 @@ def needs(records) -> list[dict]:
     return [{"need": k, "parts": sorted(v)} for k, v in sorted(out.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
 
 
+WHY = (("底面是毛坯", "底面是毛坯"), ("没有两个互相垂直", "没有两个互相垂直的外侧面"), ("没有认出|没有够大", "没有这族模板要的面"), ("会翻", "放上去会翻"), ("扳手", "支承之间留不出扳手的地方"),
+       ("支承点|压紧点|支承钉", "找不到下面是实体的压紧点"), ("压板", "压板没地方放"), ("加工的面", "加工面被压着或没朝上"), ("夹得住", "夹不住"), ("底板", "底板装不下"), ("挡块|侧面|V 形块|定位盘|孔|外圆", "侧面或圆柱面上靠不住"))
+
+
+def fits(records) -> list[dict]:
+    """每族模板：套上哪几件，套不上的按卡在哪归类（第一条原因算）。以后先做哪族新模板看这张表（ADR-0260 S20）"""
+    out = []
+    for k, name in I.TEMPLATES.items():
+        d: dict = {"family": k, "name": name, "passed": [], "failed": {}, "no_answer": []}
+        for r in records:
+            for t in r.get("templates", []):
+                if t["family"] != k:
+                    continue
+                if t["outcome"] == "passed":
+                    d["passed"].append(r["id"])
+                elif t["outcome"] == "failed":
+                    d["failed"].setdefault(next((w for rx, w in WHY if re.search(rx, t["why"][0])), "别的原因"), []).append(r["id"])
+                else:
+                    d["no_answer"].append(r["id"])
+        d["failed"] = dict(sorted(d["failed"].items(), key=lambda kv: (-len(kv[1]), kv[0])))
+        out.append(d)
+    return out
+
+
 def index(records) -> dict:
     parts = {n: g for n, g, _ in corpus()} | {r["id"]: r["part"]["geometry"] for r in records if r["part"].get("geometry")}
     coded = {}
@@ -44,7 +69,7 @@ def index(records) -> dict:
     return {"format": "fixture-intake-index/1",
             "parts": [{"id": r["id"], "step": r["part"]["step"], "verdict": r["verdict"], "route": r["route"], "seconds": r["seconds"]["合计"],
                        "gaps": [g["kind"] for g in r.get("gaps", [])]} for r in records],
-            "needs": needs(records), "usage": I.usage(records),
+            "needs": needs(records), "usage": I.usage(records), "templates": fits(records),
             "families": [f for f in PF.families(coded) if len(f["members"]) > 1 and new & set(f["members"])]}
 
 
@@ -54,6 +79,9 @@ def markdown(d: dict) -> str:
          "| 零件 | 结果 | 走哪条路 | 用时，秒 |", "|---|---|---|---|"]
     o += [f"| {p['id']} | {WORD[p['verdict']]}{'，但要另配库里没有的件' if p['verdict'] == 'passed' and p['gaps'] else ''} | {ROUTE[p['route']]} | {p['seconds']:.0f} |" for p in d["parts"]]
     o += ["", "## 先补什么", "", "| 要补的 | 等着它的零件 |", "|---|---|"] + [f"| {x['need']} | {len(x['parts'])} 件：{'、'.join(x['parts'])} |" for x in d["needs"]]
+    if any(t["passed"] or t["failed"] for t in d.get("templates", [])):
+        o += ["", "## 模板套得上谁", "", "| 模板 | 套上了 | 套不上，卡在哪 |", "|---|---|---|"]
+        o += [f"| {t['name']} | {'、'.join(t['passed']) or '—'} | {'；'.join(w + f' {len(v)} 件（' + '、'.join(v) + '）' for w, v in t['failed'].items()) or '—'} |" for t in d["templates"]]
     o += ["", "## 旧方案被套用", "", "| 旧方案 | 试过 | 成了 | 到时间停下 |", "|---|---|---|---|"] + [f"| {k} | {v['tried']} | {v['passed']} | {v['timeout']} |" for k, v in d["usage"].items()]
     o += ["", "## 新零件归进的族", "", *([f"- {'、'.join(f['members'])}" for f in d["families"]] or ["没有：新零件各自成族"])]
     return "\n".join(o) + "\n"

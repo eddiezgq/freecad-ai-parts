@@ -32,7 +32,7 @@ KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating":
         "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
 VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
-ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
+ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "template": "直接套模板做成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
 
 
 def limits(given: Mapping | None) -> list[str]:
@@ -246,7 +246,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         o.append(f'<p><span class="v {rec["verdict"]}">{word}。</span>' + ("这不等于做不成，给更长时间可能有结果。" if rec["verdict"] == "timeout" else "") + "</p>")
         o.append("<h2>卡在哪</h2>" + _table(("哪一类", "具体", "库里要补什么"), [(KIND[g["kind"]], plain(g["text"]), g.get("need", "不是补件能解决的")) for g in rec["gaps"]]))
     if rec.get("given"):
-        o.append(f"<p>送件时给了：{'；'.join(('要加工的面 F' + str(v)) if k == 'machined_face' else f'主切削力 {v:g} N' for k, v in rec['given'].items())}。</p>")
+        o.append(f"<p>送件时给了：{'；'.join(('要加工的面 F' + str(v)) if k == 'machined_face' else '底面是毛坯' if k == 'raw_base' else f'主切削力 {v:g} N' for k, v in rec['given'].items())}。</p>")
     if p := pics.get("assembly"):
         o.append("<h2>装配图</h2>" + _img(p, f"{title}的夹具装配图") + ("" if rec["verdict"] == "passed" else '<p class="mut">这是最接近成功的一套，没有过关，不能用。</p>'))
     if text:
@@ -276,8 +276,11 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
     if rec["sources"]:
         o.append("<h2>找过的旧方案</h2>" + _table(("旧方案", "拓扑相似度", "结果", "用时"), [(s["id"], f"{s['similarity']:.2f}", OUTCOME[s["outcome"]] + (f"：{s['stage']}" if s.get("stage") else "") + (f"（{s['before']}）" if s.get("before") else ""),
                  f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
-        if sc := rec.get("scratch"):
-            o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
+    if rec.get("templates"):
+        o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]], {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍", "failed": "套不上：" + "；".join(t.get("why", [])),
+                 "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))
+    if sc := rec.get("scratch"):
+        o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
     o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto)]) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
 
