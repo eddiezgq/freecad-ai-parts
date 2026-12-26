@@ -10111,5 +10111,8 @@
 "建下一作业（毛坯 = 加工结果）": "Create next job (stock = machining result)",
 "按加工结果建下一作业": "Creating next job from the machining result",
 "按加工结果建翻面作业": "Creating flip job from the machining result",
-"翻面毛坯用加工结果": "Flip stock from machining result"
+"翻面毛坯用加工结果": "Flip stock from machining result",
+"刀路线框画快移（关掉看切削更清楚，ADR-0325）": "Draw rapids in the toolpath wireframe (turn off to see cutting moves more clearly, ADR-0325)",
+"刀路线框颜色：type 按类型（快移橙、下刀红、退刀紫、切削蓝、孔加工绿）/ tool 按刀号（ADR-0325）": "Toolpath wireframe colours: type by move type (rapid orange, plunge red, retract purple, cut blue, hole making green) / tool by tool number (ADR-0325)",
+"问渠CAM 刀路上色：{}\n": "WenQuest CAM toolpath colouring: {}\n"
 }

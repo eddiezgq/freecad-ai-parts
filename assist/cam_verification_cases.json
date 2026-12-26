@@ -4523,6 +4523,13 @@
    "en": "existing ops regenerated after WCS change, ops holding a hole table refused"
   },
   "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-516",
+  "test": "tests/test_cam_path_display_0325.py::test_segments_classified_like_hand",
+  "category": "geom",
+  "title": {"zh": "刀路显示：逐段分类与手判一致（快移、下刀、缓坡、平切、退刀、钻孔、攻丝）", "en": "toolpath display: segment classes match hand classification (rapid, plunge, ramp, cut, retract, drill, tap)"},
+  "source": "ADR-0325"
  }
 ]
 }
