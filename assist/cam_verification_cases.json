@@ -4570,6 +4570,48 @@
    "en": "chain contour: closed chain start lies one tool radius from the chosen vertex"
   },
   "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-535",
+  "test": "tests/test_cam_region2d_0342.py::test_avoid_square_breaks_line_at_tool_plus_clear",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：刀路在方形避让区外 R + 间隙处断开（含绕拐角的圆弧）", "en": "2.5-axis avoid region: path breaks at R + clearance off a square (incl. the corner arc)"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-536",
+  "test": "tests/test_cam_region2d_0342.py::test_link_lifts_and_plunges",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：断开处抬到安全高度越过、降到顶面以上 1 mm 再直插", "en": "2.5-axis avoid region: breaks lift to safe height, rapid to 1 mm above stock, then plunge"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-537",
+  "test": "tests/test_cam_region2d_0342.py::test_containment_circle_three_positions",
+  "category": "geom",
+  "title": {"zh": "2.5 轴加工边界：圆形边界三种刀具位置的保留范围", "en": "2.5-axis containment: kept range for the three tool positions in a circular boundary"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-538",
+  "test": "tests/test_cam_region2d_0342.py::test_rapids_above_safe_kept_and_all_cut",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：安全高度上的快移不裁、全裁掉时没有切削", "en": "2.5-axis avoid region: rapids at safe height kept; nothing left to cut when all is clipped"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-539",
+  "test": "tests/test_cam_region2d_0342.py::test_fc_face_avoid_region",
+  "category": "geom",
+  "title": {"zh": "面铣避让区：刀位都离压板 ≥ 刀具半径 + 间隙、计算无错误", "en": "face mill avoid region: all points ≥ tool radius + clearance from the clamp, calculation clean"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-540",
+  "test": "tests/test_cam_region2d_0342.py::test_fc_chain_boundary_and_errors",
+  "category": "geom",
+  "title": {"zh": "按链铣轮廓加工边界：刀位不出草图边界；零件影子、选中面报错", "en": "chain contour boundary: points stay inside the sketch boundary; silhouette and selected faces rejected"},
+  "source": "ADR-0342"
  }
 ]
 }

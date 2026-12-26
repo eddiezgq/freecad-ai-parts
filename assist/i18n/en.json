@@ -10317,5 +10317,10 @@
 "先在视图里点选零件上的一个顶点": "Pick one vertex of the part in the view first",
 "取选中的顶点": "Use selected vertex",
 "自动": "Automatic",
-"选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains the connected horizontal edges automatically (stops at branches); cuts from the stock top down to the chain height. Start: a closed chain enters nearest that vertex, an open chain starts from the end nearer to it (direction follows)"
+"选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains the connected horizontal edges automatically (stops at branches); cuts from the stock top down to the chain height. Start: a closed chain enters nearest that vertex, an open chain starts from the end nearer to it (direction follows)",
+"{}：倾斜面（3+2）装夹里还不能用加工边界 / 避让区": "{}: machining boundaries / avoid regions are not available in a tilted-plane (3+2) setup yet",
+"{}：加工边界 / 避让区把刀路全裁掉了": "{}: the machining boundary / avoid regions clipped away the whole toolpath",
+"加工边界 / 避让区：裁掉 {} 处": "Machining boundary / avoid regions: {} section(s) clipped",
+"{}：2.5 轴工序不能用接触点边界、选中面、只在接触处走刀（只给三维曲面工序）": "{}: 2.5-axis operations cannot use contact-point boundaries, selected faces or contact-only cutting (3D surface operations only)",
+"{}：2.5 轴工序的加工边界只能用零件外形框或选中的草图（零件影子只给三维曲面工序）": "{}: a 2.5-axis machining boundary can only be the part outline box or selected sketches (silhouette is for 3D surface operations only)"
 }

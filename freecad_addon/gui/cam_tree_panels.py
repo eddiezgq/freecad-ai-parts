@@ -1018,7 +1018,7 @@ class OpPanel:
             self._back_tab(spin)
         if op.OpKind in ("tap", "thread_mill", "thread_ext"):   # 螺纹旋向（ADR-0294）
             self._thread_tab()
-        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS + CO.REGION2D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273；2.5 轴 ADR-0342）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -1891,6 +1891,12 @@ class OpPanel:
             return cb
 
         self.bd_mode = combo(BOUNDARY_MODES, getattr(op, "BoundaryMode", "none"))
+        if op.OpKind in CO.REGION2D_KINDS:              # 2.5 轴工序没有零件影子（ADR-0342）
+            k = self.bd_mode.findData("silhouette")
+            if k >= 0:
+                if self.bd_mode.currentIndex() == k:
+                    self.bd_mode.setCurrentIndex(0)
+                self.bd_mode.removeItem(k)
         f.addRow(T("加工边界"), self.bd_mode)
         self.bd_sk = list(getattr(op, "BoundarySketches", None) or [])
         self.bd_av = list(getattr(op, "AvoidSketches", None) or [])
@@ -1924,11 +1930,14 @@ class OpPanel:
         self.bd_mode.currentIndexChanged.connect(self._boundary_changed)
         self.bd_cp.toggled.connect(self._boundary_changed)
         self._boundary_changed()
-        self.tabs.addTab(w, T("加工边界"))
+        if op.OpKind == "chain":                          # 按链铣轮廓：“链”页留在最后（ADR-0300 的面板顺序）
+            self.tabs.insertTab(self.tabs.count() - 1, w, T("加工边界"))
+        else:
+            self.tabs.addTab(w, T("加工边界"))
 
     def _boundary_changed(self, *_):
         mode = self.bd_mode.currentData() or "none"
-        rough = self.op.OpKind in CO.ROUGH3D_KINDS       # 三维开粗没有接触点边界、选中面、只在接触处走刀（ADR-0273）
+        rough = self.op.OpKind in CO.ROUGH3D_KINDS + CO.REGION2D_KINDS   # 三维开粗、2.5 轴没有接触点边界、选中面、只在接触处走刀（ADR-0273 / 0342）
         if rough:
             self.bd_cp.setChecked(False)
             self.bd_co.setChecked(False)
@@ -2076,7 +2085,7 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS + CO.REGION2D_KINDS:
             a = self.boundary_settings()
             if not hasattr(op, "BoundaryMode"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
