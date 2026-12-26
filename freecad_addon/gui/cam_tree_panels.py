@@ -150,6 +150,11 @@ class JobPanel:
             self.cycles.setToolTip(T("FANUC、广数：粗精车、车螺纹写成循环，程序短；仿真按同样的展开规则走。西门子照样出直线段"))
             self.cycles.setChecked(bool(getattr(job, "Cycles", False)))
             f.addRow("", self.cycles)
+            self.tailstock = QtWidgets.QCheckBox(T("用尾座顶尖顶住右端"))     # 平缝机卡点 ⑨（ADR-0322）
+            self.tailstock.setToolTip(T("细长轴用尾座：悬伸不再按悬臂提示让刀；右端端面、中心孔要在顶上之前车好，"
+                                        "检查清单会提醒右端留出顶尖的位置"))
+            self.tailstock.setChecked(bool(getattr(job, "Tailstock", False)))
+            f.addRow("", self.tailstock)
         else:
             self.lengths.setText(", ".join(f"{k}={v:g}" for k, v in CO._js(job, "ToolLengths", {}).items()))
             self.lengths.setPlaceholderText(T("铣刀刀长：刀具 id=长度, …，如 EM10=120, DR8.5=140"))
@@ -192,7 +197,6 @@ class JobPanel:
             self.stock_model.currentIndexChanged.connect(_gray)
             _gray()
         lay.addLayout(f)
-        row = QtWidgets.QHBoxLayout()
         self.rule = QtWidgets.QPushButton(T("规则起草"))
         self.rule.clicked.connect(lambda: self.do_draft(False))
         self.ai = QtWidgets.QPushButton(T("AI 起草"))
@@ -219,10 +223,15 @@ class JobPanel:
         self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
         self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
         self.probe_in.clicked.connect(self.probe_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset_btn, self.applied,
-                  self.probe_in):
-            row.addWidget(b)
-        lay.addLayout(row)
+        # 按钮分三行（平缝机卡点 ⑩：十个排一行，任务栏 1000 像素宽挤不下）：编程 / 程序 / 质量（ADR-0322）
+        grid = QtWidgets.QGridLayout()
+        for r, btns in enumerate(((self.rule, self.ai, self.calc, self.replay), (self.diff, self.save),
+                                  (self.push, self.offset_btn, self.applied, self.probe_in))):
+            for c, b in enumerate(btns):
+                b.setMinimumWidth(0)
+                grid.addWidget(b, r, c)
+        self.button_grid = grid
+        lay.addLayout(grid)
         self.summary = QtWidgets.QLabel("")
         self.summary.setWordWrap(True)
         lay.addWidget(self.summary)
@@ -259,6 +268,7 @@ class JobPanel:
             if not hasattr(j, "Cycles"):
                 j.Proxy.setup(j)
             j.Cycles = self.cycles.isChecked()
+            j.Tailstock = self.tailstock.isChecked()
             CO.sync_machine(j)                    # 双主轴、两个刀架：装夹名、背面刀号（ADR-0106 C4d）
         else:
             lengths = {}
@@ -2045,7 +2055,7 @@ class NewJobCommand:
 
     def GetResources(self):
         if self.kind == "turn":
-            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件（轴线沿 Z），建作业：读出外圆、槽、内孔，建两次装夹")}
+            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件，建作业：读出外圆、槽、内孔，建两次装夹；轴线不沿 Z 时自动建一个摆正的副本来编程")}
         return {"MenuText": T("新建铣削作业"), "ToolTip": T("选中零件，建作业：零件包围盒当毛坯，一次装夹")}
 
     def IsActive(self):

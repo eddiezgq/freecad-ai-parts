@@ -116,3 +116,21 @@ def test_mcp_tool_reads_the_session_layout_and_swap_fixes_c2():
     assert len(state["connections"]) == 2
     r = check(state, LIB.get)
     assert {c["check"]: c["status"] for c in r["checks"]}["C2"] == "pass"
+
+
+def test_says_what_blocks_every_replacement():
+    """只连了轴、没连法兰：换哪个减速器都不通过，要说出是哪一条，不能只说“没有可换的”"""
+    from pathlib import Path
+
+    from freecad_addon.core import swap as S
+    from kb.library import JsonLibrary
+
+    lib = JsonLibrary(Path(__file__).resolve().parent.parent / "data" / "library")
+    y, h = "servo_motor.yaskawa-electric-corporation.sgm7j-04a-6", "reducer.harmonic-drive-llc.csf-17-100-2uh"
+    layout = {"instances": [{"instance": "motor", "component": y}, {"instance": "reducer", "component": h}],
+              "connections": [{"a": "motor.shaft", "b": "reducer.input_bore"}]}
+    out = S.suggest(layout, "reducer", lib.get, lib.all("reducer"))
+    assert not out["suggestions"] and len(out["blocked_by"]) == 1 and "法兰" in out["blocked_by"][0]
+    layout["connections"].append({"a": "motor.mount_flange", "b": "reducer.motor_flange"})
+    out = S.suggest(layout, "reducer", lib.get, lib.all("reducer"))
+    assert out["blocked_by"] == [] and "csf-25-100-2uh" in {s["component_id"].split(".")[-1] for s in out["suggestions"]}

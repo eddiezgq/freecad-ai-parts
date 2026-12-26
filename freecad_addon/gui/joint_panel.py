@@ -150,6 +150,9 @@ class JointPanel(QtWidgets.QDockWidget):
         if isinstance((info.get("result") or {}).get("layout"), dict):
             self.scene.emit()
 
+    def relang(self) -> None:
+        self._show_verdicts()
+
     def refresh(self) -> None:
         layout = self.host.layout
         joints = layout.get("joints") or {}

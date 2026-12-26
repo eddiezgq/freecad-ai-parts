@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import tempfile
 import threading
@@ -16,10 +17,24 @@ import numpy as np
 _LOCK = threading.Lock()           # gmsh 是全局状态，同一进程里一次只做一件事
 
 
+_GMSH_TOUCHES = ("PATH", "PYTHONPATH")
+
+
+def _restore_env() -> None:
+    """gmsh.initialize() 在 C 层改本进程的 PATH、PYTHONPATH；Windows 上 PATH 太长时还会截断（问渠 CAD 里 5365 字变 305 字），
+    此后本进程起的程序找不到动态库、起不来（退出码 0xC0000135）。os.environ 里还是原来的值，写回去。"""
+    for k in _GMSH_TOUCHES:
+        if k in os.environ:
+            os.environ[k] = os.environ[k]                    # 不是白写：赋值会 putenv
+        else:
+            os.unsetenv(k)
+
+
 def _gmsh():
     import gmsh
     if not gmsh.isInitialized():
         gmsh.initialize(interruptible=False)
+        _restore_env()
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.option.setNumber("General.Verbosity", 1)
     return gmsh
