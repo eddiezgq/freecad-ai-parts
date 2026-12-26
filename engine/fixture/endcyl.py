@@ -95,7 +95,9 @@ def _face_box(f: Mapping, m) -> tuple[tuple, tuple] | None:
 
 
 def _around(loop, c, tol: float = 0.02) -> float | None:
-    """折线是不是绕 c 的一整圈圆：是就返回半径"""
+    """折线是不是绕 c 的一整圈圆：是就返回半径。c 要在圈里面——远处的小孔，各点离 c 也差不多远"""
+    if not A._inside_poly(c, loop):
+        return None
     rs = [math.dist(p, c) for p in loop]
     r = max(rs)
     return r if r - min(rs) <= max(tol * r, 0.05) and len(loop) >= 8 else None
@@ -151,11 +153,12 @@ def moved(v: View, d) -> View:
     return View(v.geom, v.m, add(v.off), ends, [(add(a), add(b)) for a, b in v.fb], [A.Box(add(b.lo), add(b.hi)) for b in v.cover])
 
 
-def column(v: View, p, e: End, margin: float) -> tuple[int, float] | None:
+def column(v: View, p, e: End, margin: float, base_margin: float | None = None) -> tuple[int, float] | None:
     """p 正上方能压的面：(面号, 高)。从端面到那个面一路是实体、离边 ≥ margin 才算；上面盖着别的东西的也不算（压板伸不进）。
-    别的面只要平面投影盖住 p（±margin）就查细：水平面看轮廓，竖直圆柱看离圆周多远，其余一律当有空腔"""
+    别的面只要平面投影盖住 p（±margin）就查细：水平面看轮廓，竖直圆柱看离圆周多远，其余一律当有空腔。
+    base_margin：在底面上离边至少多少（支承工作面比压板鼻端大时另给）"""
     fs = v.geom["faces"]
-    base = [i for i in e.faces if S._inside(p, v.poly(i), margin)]
+    base = [i for i in e.faces if S._inside(p, v.poly(i), margin if base_margin is None else base_margin)]
     if not base:
         return None
     hit = []
@@ -373,8 +376,12 @@ def _land_share(p, u, land, poly, n: int = 12) -> float:
     return k / n / n
 
 
-def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict) -> list | str:
-    """press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开"""
+ROOM = "压板往外伸，底板最大一档也装不下"
+
+
+def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[float, float] | None = None) -> list | str:
+    """room：整套夹具连孔边最多占多大（x, y），超了的摆法当场不要；不给就不管。
+    press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开"""
     d = F.thread_d(F._plate_thread(plate)[1])
     fixed = [b for p in t.pieces for b in p.boxes]
     drill = lambda ps: [pl.hole(*h) for p in ps for h in p.holes if p.role != "heel"]
@@ -412,19 +419,32 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict) -> list | str
         if not got:
             return why
         opts.append(got)
-    left = [DFS_MAX]
+    left, tight = [DFS_MAX], [False]
 
-    def go(k: int, sel: list):
+    def span(b0, o):                                        # 占地：件的外包、零件、孔边各留 2d
+        xs = [b0[0], b0[1], *(q for b in o[2] for q in (b.lo[0], b.hi[0])), *(q for h in o[4] for q in (h[0] - 2 * d, h[0] + 2 * d))]
+        ys = [b0[2], b0[3], *(q for b in o[2] for q in (b.lo[1], b.hi[1])), *(q for h in o[4] for q in (h[1] - 2 * d, h[1] + 2 * d))]
+        return min(xs), max(xs), min(ys), max(ys)
+    base = None
+    if room is not None:
+        bs = [*fixed, *(A.Box(*b) for b in v.fb)]
+        base = span((bs[0].lo[0], bs[0].hi[0], bs[0].lo[1], bs[0].hi[1]), (None, None, bs, None, fixed_h))
+
+    def go(k: int, sel: list, at):
         if k == len(opts):
             return sel
         for o in opts[k]:
             left[0] -= 1
             if left[0] < 0:
                 return None
-            if all(apart(s[4], o[4]) and not any(A._overlap(a, b) for a in s[2] for b in o[2]) for s in sel) and (r := go(k + 1, [*sel, o])) is not None:
+            now = None if at is None else span(at, o)
+            if now is not None and (now[1] - now[0] > room[0] or now[3] - now[2] > room[1]):
+                tight[0] = True
+                continue
+            if all(apart(s[4], o[4]) and not any(A._overlap(a, b) for a in s[2] for b in o[2]) for s in sel) and (r := go(k + 1, [*sel, o], now)) is not None:
                 return r
         return None
-    return go(0, []) or "三块压板互相躲不开"
+    return go(0, [], base) or (ROOM if tight[0] else "三块压板互相躲不开")
 
 
 # ---------------------------------------------------------------- 三种定法

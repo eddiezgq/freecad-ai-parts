@@ -150,4 +150,25 @@ def rest_choices(pool: Mapping, plate: Mapping) -> list[tuple[float, float, str]
     return sorted(F.heel_pads(pool, th))
 
 
-__all__ = ["StepDisc", "Upright", "rest_choices", "rest_post", "step_disc", "v_upright"]
+def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Mapping) -> tuple[Made, float]:
+    """销座：kind round | diamond；销径、伸进零件孔多深、零件底面离底板多高。返回 (元件, 座外径)"""
+    fid, cn = f"pin_seat_{kind}", {"round": "圆柱", "diamond": "菱形"}[kind]
+    pl, th, d = F._plate_thread(plate)
+    bore = F.A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
+    if d is None or not bore:
+        return Made(None, "底板孔口没有定位孔，销座生成不了"), 0.0
+    if not F.is_drilled(plate):
+        return Made(None, "销座只装按零件开孔的底板"), 0.0
+    D, H = _ceil5(max(2.0 * d, pin_mm + 10.0)), round(base_mm - 1.0, 3)                          # R1
+    if H < POST_H_MIN_MM - 1.0 - 1e-9:
+        return Made(None, f"零件底面离底板只有 {base_mm:g} mm，销座放不下"), 0.0
+    text = (f"座 Ø{D:g} × 高 {H:g} mm，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，侧面两个扁；{cn}销 Ø{pin_mm:g}（配合出图时定）单独做，"
+            f"插在座顶面的孔里，伸进零件孔 {into_mm:.3g} mm，侧面顶丝锁住" + ("，锁紧前先让削边对着两孔连线" if kind == "diamond" else "") + "；销的剪切、弯曲没有核")
+    ps = {"material": _design("steel", fid, "R4"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "pin_diameter_mm": _given(round(pin_mm, 4), f"{fid}：照零件的孔"),
+          "shank_diameter_mm": _design(float(bore), fid, "R2"), "height_mm": _given(round(H + 1.0 + into_mm, 3), f"{fid}：照零件底面的高度和伸进量"),
+          "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    return _comp(fid, f"PS-M{d}-{'C' if kind == 'round' else 'R'}{pin_mm:.4g}-OD{D:g}x{H:g}", f"locating_pin_{kind}", "contact", ps,
+                 _mount(fid, "R2", th, "locating_screw", "定位段插孔口定位孔，下端螺纹拧紧", [(0.0, 0.0)]), (D, D, H + 1.0 + into_mm), text, "S21"), D
+
+
+__all__ = ["StepDisc", "Upright", "pin_seat", "rest_choices", "rest_post", "step_disc", "v_upright"]
