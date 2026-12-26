@@ -38,6 +38,41 @@ class Hole:
     d: float
     depth: float                                # 孔壁长
     into: float                                 # 销伸进多深
+    stepped: bool = False                       # 孔底接着更小的同心孔：多半是螺钉沉头窝，不是精孔
+
+
+def _through(v: EC.View, x: float, y: float, r: float, top: float) -> bool:
+    """孔的上口真的通到一个朝上的面：孔口就在孔壁上端，或者隔着一圈倒角"""
+    for i, f in enumerate(v.geom["faces"]):
+        if f["surface"] != "plane" or v.up(i) < 1 - 1e-6:
+            continue
+        dz = v.z(i) - top
+        for h in v.poly(i)[1]:
+            q = EC._around(h, (x, y))
+            if q is not None and (abs(dz) < 0.05 and abs(q - r) < 0.05 or 0.05 <= dz <= _p("hole_open_mm") and 0.2 <= (q - r) / dz <= 5.0):
+                return True
+    return False
+
+
+def _clear(v: EC.View, x: float, y: float, r: float, z0: float, z1: float, own: Sequence[int]) -> bool:
+    """销占的那一段（孔壁以内、z0 到 z1）里没有别的面：中间有凸台的环槽不是孔。别处的大曲面只有外包，看不出的不算"""
+    for i, f in enumerate(v.geom["faces"]):
+        lo, hi = v.fb[i]
+        if i in own or hi[2] < z0 - 0.01 or lo[2] > z1 - 0.01 or not (lo[0] < x + r - 0.05 and hi[0] > x - r + 0.05 and lo[1] < y + r - 0.05 and hi[1] > y - r + 0.05):
+            continue
+        if f["surface"] == "plane" and abs(abs(v.up(i)) - 1) < 1e-6:
+            po, hs = v.poly(i)
+            if any((q := EC._around(h, (x, y))) is not None and q >= r - 0.05 for h in hs) or not A._inside_poly((x, y), po) and A._edge_dist((x, y), po) >= r - 0.05:
+                continue
+            return False
+        if f["surface"] == "cylinder" and abs(abs(S._rot(v.m, f["axis_dir"])[2]) - 1) < 1e-6:
+            a = S._rot(v.m, f["axis_point"])
+            if abs(math.dist((a[0] + v.off[0], a[1] + v.off[1]), (x, y)) - f["radius_mm"]) >= r - 0.05 or math.dist((a[0] + v.off[0], a[1] + v.off[1]), (x, y)) < 0.01 and f.get("inner") and f["radius_mm"] >= r - 0.05:
+                continue
+            return False
+        if f["surface"] == "plane" or lo[0] > x - r + 0.05 and hi[0] < x + r - 0.05 and lo[1] > y - r + 0.05 and hi[1] < y + r - 0.05:
+            return False                                    # 斜的、竖的平面穿过来，或者整个曲面缩在孔里
+    return True
 
 
 def holes(v: EC.View) -> list[Hole]:
@@ -66,19 +101,20 @@ def holes(v: EC.View) -> list[Hole]:
             continue                                        # 底面上看不到这个孔的整圈孔口
         into = min(_p("pin_in_max_mm"), _p("pin_in_frac") * (top - e.z))
         if into - (lo - e.z) < _p("pin_in_min_mm"):         # 薄板：通孔的销可以一直伸到上口
-            through = any(f["surface"] == "plane" and v.up(i) > 1 - 1e-6 and abs(v.z(i) - top) < _p("hole_open_mm") and any(EC._around(h, (x, y)) is not None for h in v.poly(i)[1])
-                          for i, f in enumerate(v.geom["faces"]))
-            into = min(_p("pin_in_max_mm"), top - e.z) if through else 0.0
+            into = min(_p("pin_in_max_mm"), top - e.z) if _through(v, x, y, r, top) else 0.0
         if into - (lo - e.z) < _p("pin_in_min_mm"):
             continue
-        out.append(Hole(x, y, 2 * r, top - lo, into))
+        if not _clear(v, x, y, r, e.z, e.z + into, use):
+            continue
+        small = any(q[:2] == (x, y) and q[2] < r - 0.05 and any(abs(v.fb[i][0][2] - top) < _p("hole_open_mm") for i in w) for q, w in by.items())
+        out.append(Hole(x, y, 2 * r, top - lo, into, small))
     return sorted(out, key=lambda h: (h.x, h.y, h.d))
 
 
 def pairs(hs: Sequence[Hole]) -> list[tuple[Hole, Hole]]:
-    """先用孔径够大的，离得远的先；没有才用细孔"""
-    for least in (_p("hole_d_first_mm"), 0.0):
-        ok = [h for h in hs if h.d >= least - 1e-6]
+    """先用孔径够大的，离得远的先；没有才用细孔；像螺钉沉头窝的（孔底接着更小的同心孔）最后才用"""
+    for least, step in ((_p("hole_d_first_mm"), False), (0.0, False), (0.0, True)):
+        ok = [h for h in hs if h.d >= least - 1e-6 and (step or not h.stepped)]
         if got := sorted(((a, b) for a, b in itertools.combinations(ok, 2) if math.dist((a.x, a.y), (b.x, b.y)) > 1.0),
                          key=lambda q: (-round(math.dist((q[0].x, q[0].y), (q[1].x, q[1].y)), 2), q[0].x, q[0].y)):
             return got[:int(_p("pair_try"))]

@@ -165,10 +165,12 @@ def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Ma
     text = (f"座 Ø{D:g} × 高 {H:g} mm，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，侧面两个扁；{cn}销 Ø{pin_mm:g}（配合出图时定）单独做，"
             f"插在座顶面的孔里，伸进零件孔 {into_mm:.3g} mm，侧面顶丝锁住" + ("，锁紧前先让削边对着两孔连线" if kind == "diamond" else "") + "；销的剪切、弯曲没有核")
     ps = {"material": _design("steel", fid, "R4"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "pin_diameter_mm": _given(round(pin_mm, 4), f"{fid}：照零件的孔"),
-          "shank_diameter_mm": _design(float(bore), fid, "R2"), "height_mm": _given(round(H + 1.0 + into_mm, 3), f"{fid}：照零件底面的高度和伸进量"),
+          "height_mm": _given(round(H + 1.0 + into_mm, 3), f"{fid}：照零件底面的高度和伸进量"),
           "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    port = _mount(fid, "R2", th, "locating_screw", "定位段插孔口定位孔，下端螺纹拧紧", [(0.0, 0.0)])
+    port["spec"]["locating_bore_diameter_mm"] = _design(float(bore), fid, "R2")
     return _comp(fid, f"PS-M{d}-{'C' if kind == 'round' else 'R'}{pin_mm:.4g}-OD{D:g}x{H:g}", f"locating_pin_{kind}", "contact", ps,
-                 _mount(fid, "R2", th, "locating_screw", "定位段插孔口定位孔，下端螺纹拧紧", [(0.0, 0.0)]), (D, D, H + 1.0 + into_mm), text, "S21"), D
+                 port, (D, D, H + 1.0 + into_mm), text, "S21"), D
 
 
 __all__ = ["StepDisc", "Upright", "pin_seat", "rest_choices", "rest_post", "step_disc", "v_upright"]

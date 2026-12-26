@@ -900,7 +900,7 @@ def pins_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = Fals
 def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: str, table: dict, label: str, adr: str) -> dict:
     """原来的方案没过关、或者要靠辅助支承才过关时，按一族模板再放一套：过关才换，没过关原样留着、写明原因。
     always：不看原来的（直接套模板、改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动。
-    表里几条按先后试（支承从少到多），前一条过关就停；前一条连放都放不下，后面更多支承的也不试"""
+    表里几条按先后试（支承从少到多），前一条过关就停；前一条连放都放不下的，后面更多支承的也不试——除非是围不住重心"""
     from engine.workholding.clamp_factors import safety_factor
     g = json.loads((ROOT / out["geometry"]).read_text(encoding="utf-8"))
     was = out["runs"].get("real") or {}
@@ -932,7 +932,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
                 best = (s, p, loc, e)
             if need is not None and s >= need:
                 break
-        if not placed or best and need is not None and best[0] >= need:
+        if best and need is not None and best[0] >= need or not placed and not any("围不住" in w for w in why):      # 三个点围不住重心的，四个可能围得住
             break
     out["seconds"][f"{label}模板（real）"] = round(time.perf_counter() - t0, 3)
     out["seconds"]["合计"] = round(out["seconds"].get("合计", 0.0) + time.perf_counter() - t0, 3)

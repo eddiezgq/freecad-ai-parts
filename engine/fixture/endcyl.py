@@ -444,7 +444,7 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
             if all(apart(s[4], o[4]) and not any(A._overlap(a, b) for a in s[2] for b in o[2]) for s in sel) and (r := go(k + 1, [*sel, o], now)) is not None:
                 return r
         return None
-    return go(0, [], base) or (ROOM if tight[0] else "三块压板互相躲不开")
+    return go(0, [], base) or (ROOM if tight[0] else f"{ {3: '三'}.get(len(opts), len(opts)) }块压板互相躲不开")
 
 
 # ---------------------------------------------------------------- 三种定法

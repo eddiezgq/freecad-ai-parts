@@ -45,6 +45,12 @@ def limits(given: Mapping | None) -> list[str]:
             "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
+def unchecked(auto: Mapping | None) -> list[str]:
+    """这一族方案另外没算的"""
+    sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
+    return ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"] if str(sch.get("family")).startswith("pins-") else []
+
+
 def higher(auto: Mapping | None) -> list[str]:
     """切削载荷没放在零件最高处的（最高处不是平面）：写明放在多高"""
     it = (((auto or {}).get("runs") or {}).get("real") or {}).get("items") or {}
@@ -283,7 +289,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                  "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))
     if sc := rec.get("scratch"):
         o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
-    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto)]) + "</ul>")
+    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto), *unchecked(auto)]) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
 
 
