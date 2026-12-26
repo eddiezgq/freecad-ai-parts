@@ -1,0 +1,71 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "908efb4d4cb562d0793d775c8c137ff423c6d4e858b694d62affbd0cc56d9dde",
+  "response": {
+    "id": "msg_011CiQrK264guEcB8XRBBo39",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2.5
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚",
+          "step": null
+        }
+      ]
+    }
+  }
+}

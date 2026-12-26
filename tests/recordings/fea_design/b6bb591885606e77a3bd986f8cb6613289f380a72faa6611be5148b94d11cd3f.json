@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "b6bb591885606e77a3bd986f8cb6613289f380a72faa6611be5148b94d11cd3f",
+  "response": {
+    "id": "msg_011CiQrLeTcR2PNwaN5afcu3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "find the lightest bracket"
+      },
+      "limits": [
+        {
+          "kind": "safety",
+          "quote": "at least 1.8",
+          "unit": null,
+          "value": 1.8
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "11 mm",
+            "unit": "mm",
+            "value": 11
+          },
+          "low": {
+            "quote": "5 and 11 mm",
+            "unit": "mm",
+            "value": 5
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "both wall thicknesses",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "11 mm",
+            "unit": "mm",
+            "value": 11
+          },
+          "low": {
+            "quote": "5 and 11 mm",
+            "unit": "mm",
+            "value": 5
+          },
+          "name": "b",
+          "percent": null,
+          "quote": "both wall thicknesses",
+          "step": null
+        }
+      ]
+    }
+  }
+}
