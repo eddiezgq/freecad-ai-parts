@@ -1,0 +1,43 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "7f800e114368e5383eadf95bea7712aa6f1e7fb4d587aa8d5472f6557197d524",
+  "response": {
+    "id": "msg_011CiQrJHKpD3FvEErT8D2oE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "减重"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "减重后对强度或变形有什么限制？例如安全系数至少多少、应力或变形最大允许多少？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Width",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}

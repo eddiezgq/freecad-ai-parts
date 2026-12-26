@@ -1,0 +1,61 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "fea5ce717baa7caec16a18f74c0897d473be69aefcfed716fd8f26a930a428be",
+  "response": {
+    "id": "msg_011CiQrM5VWKgy3DLsxWfenP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 22
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 26
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": "beam heights",
+          "step": null
+        }
+      ]
+    }
+  }
+}

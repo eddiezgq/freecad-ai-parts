@@ -1,0 +1,30 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "d7616971948f1b3292200ee56abc3297fa31b8722afea2531ee21f7ded05d00a",
+  "response": {
+    "id": "msg_011CiQrJ5FnS28CxwBxp2MiU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [
+        {
+          "id": "6061-T6",
+          "quote": "6061-T6"
+        },
+        {
+          "id": "7075-T6",
+          "quote": "7075-T6"
+        }
+      ],
+      "method": "table",
+      "points": [],
+      "questions": [],
+      "variables": []
+    }
+  }
+}

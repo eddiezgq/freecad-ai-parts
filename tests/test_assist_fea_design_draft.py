@@ -65,6 +65,17 @@ def test_opposite_direction_is_refused():
     assert "方向反了" in r["rejected"][0]["reason"] and not r["config"]["limits"]
 
 
+def test_english_numbers_and_short_quotes():
+    """12-26 第一次录制：AI 答对了，程序却退回——英文去掉空格后数字认不出来；只引“150 MPa”时没看前面说的是应力"""
+    t = "Only the plate a may change. Lightest version with a safety factor of at least 1.8 that keeps the maximum stress under 150 MPa"
+    r = check(out(variables=[var(quote="plate a")], goal={"kind": "mass", "quote": "Lightest"},
+                  limits=[{"kind": "safety", **v(1.8, "at least 1.8", None)}, {"kind": "stress", **v(150, "150 MPa", "MPa")}]), t)
+    assert not r["rejected"] and not r["questions"] and r["config"]["limits"] == {"safety": 1.8, "stress": 150}
+    r = check(out(limits=[{"kind": "disp", **v(1, "1 mm")}]), "底板厚随便改，安全系数不超过 3，变形至少 1 mm，最轻")
+    assert any("方向反了" in x["reason"] for x in r["rejected"])            # 只引“1 mm”也看得出方向反了
+    assert not check(out(limits=[{"kind": "disp", **v(1, "1 mm")}]), "底板厚随便改，变形控制在 1 mm 以内，最轻")["rejected"]
+
+
 def test_unused_numbers_and_missing_limits_are_asked():
     r = check(out(), "底板厚随便改，变形不超过 1 mm，最轻")
     assert any("1 没有用上" in q for q in r["questions"]) and any("至少要一条限制" in q for q in r["questions"])

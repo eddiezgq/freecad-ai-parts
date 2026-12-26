@@ -14,6 +14,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from assist.fea_draft import (
@@ -106,6 +107,23 @@ class _Bad(ValueError):
     pass
 
 
+def _plain(text: str) -> str:
+    """找数字用：全角转半角、小写，**空格留着**（去掉空格，“at least 1.8”就成了“atleast1.8”，数认不出来）"""
+    return unicodedata.normalize("NFKC", text or "").replace("−", "-").replace("–", "-").casefold()
+
+
+def _around(quote: str, statement: str) -> str:
+    """引用所在的那半句：往前到上一个标点或数字，往后到下一个标点或数字。AI 常只引“150 MPa”，说的是什么结果、上限还是下限在前后"""
+    t, q = _plain(statement), _plain(quote)
+    i = t.find(q)
+    if i < 0:
+        return q
+    cut = r"[，。；、,;:：!?！？\n]|\.(?!\d)|\d"
+    before = [m.end() for m in re.finditer(cut, t[:i])]
+    after = re.search(cut, t[i + len(q):])
+    return t[before[-1] if before else 0: i + len(q) + (after.start() if after else len(t))]
+
+
 def _number(v, statement: str, unit: str | None, *, need_unit: bool, used: list) -> float:
     """核对一个数：引用在原话里、数在引用里、单位对得上；换成标准单位"""
     if not isinstance(v, dict) or isinstance(v.get("value"), bool) or not isinstance(v.get("value"), (int, float)):
@@ -114,7 +132,7 @@ def _number(v, statement: str, unit: str | None, *, need_unit: bool, used: list)
     if not _in_statement(q, statement):
         raise _Bad(f"引用“{q}”不在原话里")
     n = _norm(q)
-    if not any(math.isclose(float(m.group()), abs(float(v["value"])), rel_tol=1e-9) for m in _NUM.finditer(n)):
+    if not any(math.isclose(float(m.group()), abs(float(v["value"])), rel_tol=1e-9) for m in _NUM.finditer(_plain(q))):
         raise _Bad(f"数值 {v['value']} 不在引用“{q}”里")
     used.append(abs(float(v["value"])))
     u = _norm(v.get("unit") or "")
@@ -241,9 +259,10 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
             y = _number(c, statement, unit, need_unit=unit is not None, used=used)
             if k not in kinds:
                 raise _Bad("这个算例没有对应的分析步，给不出这个结果")
-            if not _has(words, c["quote"]):
+            near = _around(c["quote"], statement)
+            if not _has(words, near):
                 raise _Bad(f"引用“{c['quote']}”里没有说到这个结果")
-            if _has(OPPOSITE[side], c["quote"]):
+            if _has(OPPOSITE[side], near):
                 raise _Bad(f"“{c['quote']}”的方向反了：这一项只能限制{'上限' if side == 'max' else '下限'}")
             if y <= 0:
                 raise _Bad("限制要大于零")
@@ -283,7 +302,7 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
         asks.append("要比较哪几个数值？")
     if not vs and not mats:
         asks.append("要改哪个尺寸？")
-    left = [float(m.group()) for m in _NUM.finditer(_strip_names(_norm(statement), known, items))]
+    left = [float(m.group()) for m in _NUM.finditer(_strip_names(_plain(statement), known, items))]
     left = [x for x in left if not any(math.isclose(x, u, rel_tol=1e-9) for u in used)]
     if left:                                                                              # 原话里有数没用上：不当没看见
         asks.append(f"原话里的 {'、'.join(f'{x:g}' for x in dict.fromkeys(left))} 没有用上，是指什么？")
@@ -297,7 +316,7 @@ def _strip_names(text: str, known, items) -> str:
     names = {_norm(m) for m in known} | {_norm(m).split("-")[0] for m in known} | {_norm(q["name"]) for q in items}
     for n in sorted((n for n in names if re.search(r"\d", n)), key=len, reverse=True):
         # 纯数字的牌号（45、304）后面跟着“钢、号、不锈钢”才算牌号：“45 mm”不是
-        text = re.sub(rf"(?<![\d.]){re.escape(n)}(?=钢|号|不锈|steel|stainless)" if n.isdigit() else re.escape(n), " ", text)
+        text = re.sub(rf"(?<![\d.]){re.escape(n)}(?=\s*(?:钢|号|不锈|steel|stainless))" if n.isdigit() else re.escape(n), " ", text)
     return text
 
 
