@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "3ada3e32f893b2c8da04e068a39758c03c7dbe44fb2a20001a1331c9b3ee8ff8",
+  "response": {
+    "id": "msg_011CiNqafVdmDUYRYJnMDU8k",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，所以这不是补件能解决的，没有哪一样可以先补。现在要做的是让程序接着搜完，再看结论。",
+      "pick": 0,
+      "why": "{{g1}}：按目前这套方案算，夹得住的程度（抗滑余量，就是夹紧力相对切削力大多少倍）比要求低不少，加工时切削力可能把零件推动或转动。{{g2}}：程序到时间就停了，从头搜没有搜成，旧方案 wq_lowershaft 也是到时间停下或没轮到试，这不等于做不成，现在还没有结论。"
+    }
+  }
+}

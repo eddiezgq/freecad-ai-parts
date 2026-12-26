@@ -1,0 +1,43 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "sc_arm1",
+ "date": "2026-12-25",
+ "part": {
+  "name": "sc_arm1",
+  "step": "SC-ARM1.step",
+  "step_sha256": "b8ed9476fb1408ec02b3ec6206d035fbc9a2bba3344eb502eb571e0f09bccfa5",
+  "source": "本仓库 examples/apps/out/scara/SC-ARM1.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/sc_arm1/geometry.json",
+  "bbox_mm": [
+   325.0,
+   120.0,
+   20.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "timeout",
+ "seconds": {
+  "读零件": 1.3,
+  "合计": 2402.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "timeout",
+  "seconds": 2400.1
+ },
+ "gaps": [
+  {
+   "kind": "time_limit",
+   "text": "从头搜到 2400 秒停下，没搜完：不等于做不成"
+  }
+ ]
+}

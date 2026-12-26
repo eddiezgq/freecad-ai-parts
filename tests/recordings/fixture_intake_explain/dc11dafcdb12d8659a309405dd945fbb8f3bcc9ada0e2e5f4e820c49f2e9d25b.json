@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "dc11dafcdb12d8659a309405dd945fbb8f3bcc9ada0e2e5f4e820c49f2e9d25b",
+  "response": {
+    "id": "msg_011CiNqVx7NrUFHt1EmDf58N",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单第 1 样：给盘套模板多加几种压紧位置。原因就出在压紧点位置太单一，多几种位置，压板就有机会落进 plane4 的可用范围（离边留够余量的区域）。这样直接对着卡住的那一条，不用动别的，也不用改零件。",
+      "pick": 1,
+      "why": "卡在 {{g1}}：现在的模板把压紧点（压板压在零件上的落点）只放在孔轴线两侧的固定半径上，而这些点落不进对面平面组 plane4 里能用的范围（离边要留够余量，不然压板会压在边上，容易打滑或把边压坏）。压板压不到平面上，零件就压不牢，加工时一受力就可能松动或翘起，所以这一版方案没放行。"
+    }
+  }
+}

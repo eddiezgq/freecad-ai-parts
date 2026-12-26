@@ -4413,6 +4413,36 @@
   "category": "geom",
   "title": {"zh": "车削件轴线不沿 Z：自动摆正的副本读出的外圆、槽、内孔与原来摆正的一样", "en": "off-axis turned part: the auto-aligned copy gives the same diameters, grooves and bores"},
   "source": "ADR-0322"
+ },
+ {
+  "id": "CAM-520",
+  "test": "tests/test_cam_wcs_0332.py::test_face_up_rotation",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标选面朝上：法向 (0, −1, 0) 转到 +Z、选边定 X、行列式 1",
+   "en": "WCS face up: normal (0, −1, 0) maps to +Z, edge sets X, determinant 1"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-521",
+  "test": "tests/test_cam_wcs_0332.py::test_origin_points",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标原点：毛坯框角点、中心与手算一致",
+   "en": "WCS origin: stock box corners and centre match hand values"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-522",
+  "test": "tests/test_fc_cam_wcs_0332.py::test_wcs_face_up_corner_and_hole",
+  "category": "must",
+  "title": {
+   "zh": "工件坐标（FreeCAD）：侧放方块选面朝上、原点毛坯左前角 / 孔中心；毛坯改了拒绝出程序；点选时拒绝；还原",
+   "en": "WCS in FreeCAD: side-lying block face up, origin at stock corner / hole centre; posting refused after stock change; refused with picks; reset"
+  },
+  "source": "ADR-0332"
  }
- ]
+]
 }

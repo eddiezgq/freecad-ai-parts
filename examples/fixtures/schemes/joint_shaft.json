@@ -1,0 +1,72 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "joint_shaft",
+ "source": {
+  "part": "joint_shaft",
+  "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
+  "step_sha256": "b400e0309c5b5854f1b8280e78c43d866afb36bb4938678e5f8faa3501bb3143",
+  "result": "examples/fixtures/intake/joint_shaft/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 11,
+  "edges": 11,
+  "bbox_mm": [
+   75.0,
+   75.0,
+   100.0
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 5,
+   "r0:s:other": 1,
+   "r0:s:plane": 5,
+   "r1:19bd6012e5e5": 1,
+   "r1:316a232bb6ce": 1,
+   "r1:5eff3bf1ed96": 2,
+   "r1:9c71880a5bc1": 2,
+   "r1:d9cb8ab2e965": 2,
+   "r1:df9cd277a4dc": 1,
+   "r1:e11837dd24ac": 2,
+   "r2:22f63c0ea4ef": 1,
+   "r2:491fc88139aa": 1,
+   "r2:6b0df3c84afd": 1,
+   "r2:847f37bba350": 1,
+   "r2:a1b52a237e0d": 1,
+   "r2:afb79027246c": 1,
+   "r2:d332b30458c0": 1,
+   "r2:dfed46dfd404": 1,
+   "r2:e71f41d5d930": 1,
+   "r2:e9172278d98b": 1,
+   "r2:ef8834e5b9cc": 1,
+   "r3:17ab30805925": 1,
+   "r3:44e6ec8230fb": 1,
+   "r3:4c0657275333": 1,
+   "r3:6a400cd06608": 1,
+   "r3:87e65531f99b": 1,
+   "r3:8be30bf27c74": 1,
+   "r3:9693cc2083e2": 1,
+   "r3:bc0336f8baf2": 1,
+   "r3:ea864b2c3718": 1,
+   "r3:eb45eff80a25": 1,
+   "r3:efda1466ec18": 1
+  }
+ },
+ "scheme": {
+  "mode": "hole+face"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 0.249,
+  "stuck": [
+   "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -1,0 +1,62 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "flange",
+ "date": "2026-12-25",
+ "part": {
+  "name": "flange",
+  "step": "flange.step",
+  "step_sha256": "3c0093ec43eb2cf5ca53e37368457947a3c101273348ccda0e5aac5fd4382407",
+  "source": "本仓库 examples/wenquest-cam/05-flange-holes/flange.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/flange/geometry.json",
+  "bbox_mm": [
+   119.9021,
+   119.9511,
+   20.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "wq_bodyts",
+   "similarity": 0.2463,
+   "size_ratio": 1.4286,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "nist_ftc_11",
+   "similarity": 0.1981,
+   "size_ratio": 6.6789,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "wq_gr302",
+   "similarity": 0.1475,
+   "size_ratio": 2.75,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 7.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 6.0
+ },
+ "illustrative": true,
+ "scheme": "flange",
+ "result": "examples/fixtures/intake/flange/auto.json"
+}

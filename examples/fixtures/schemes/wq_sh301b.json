@@ -110,7 +110,7 @@
  },
  "result": {
   "assembled": false,
-  "seconds": 1.468,
+  "seconds": 0.951,
   "stuck": [
    "底面 F29 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
   ]
