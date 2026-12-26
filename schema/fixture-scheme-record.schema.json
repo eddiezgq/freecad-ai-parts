@@ -338,6 +338,7 @@
         "locating": {
           "enum": [
             "pass",
+            "warn",
             "fail",
             "unknown"
           ],

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/scheme-flat4.schema.json",
+  "title": "scheme-flat4",
+  "description": "ADR-0260 S19：大平面四点等高支承、压板正对支承的方案模板。代码按 id 和参数名实现，测试核对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "when",
+    "entries",
+    "params"
+  ],
+  "properties": {
+    "table": {
+      "const": "scheme-flat4"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "when": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "case",
+          "locate",
+          "source",
+          "verified",
+          "condition",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^flat4-[0-9A-Z]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "const": "3-2-1"
+          },
+          "case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locate": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "support_count",
+        "base_area_min_frac",
+        "grid_mm",
+        "inset_steps_mm",
+        "edge_min_mm",
+        "side_height_margin_mm",
+        "side_spread_min_frac",
+        "no_floating_support_under_clamp",
+        "support_gap_min_mm",
+        "cog_margin_mm"
+      ],
+      "properties": {
+        "support_count": {
+          "$ref": "#/$defs/param"
+        },
+        "base_area_min_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "grid_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "inset_steps_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "edge_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "side_height_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "side_spread_min_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "no_floating_support_under_clamp": {
+          "$ref": "#/$defs/param"
+        },
+        "support_gap_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "cog_margin_mm": {
+          "$ref": "#/$defs/param"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
