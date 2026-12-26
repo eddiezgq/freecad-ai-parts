@@ -89,42 +89,44 @@ def _why(shape, names, r, f, part):
             return str(ex)[:60]
     import Part
 
-    G = [o for o in f.getParentGeoFeatureGroup().Group if o.TypeId == "PartDesign::Pad"]
+    d = FreeCAD.newDocument("var")
+    s = K.Sizes(d, "t")
+    for k, v in (("HalfX", 52.5), ("LowA", 72.0), ("TopB", 252.0), ("CorR", 6.0), ("ZedZ", 120.0), ("LenL", 15.0)):
+        s.add(k, k, v)
+    d.recompute()
 
-    def say(tag, fn):
-        try:
-            sh = fn()
-            bad = [f"{k}{i}" for k, xs in (("F", sh.Faces), ("E", sh.Edges), ("W", sh.Wires), ("S", sh.Shells)) for i, x in enumerate(xs, 1) if not x.isValid()]
-            print("GBX", tag, sh.isValid(), round(sh.Volume, 1), len(sh.Faces), "bad", bad[:8], [tuple(round(c, 2) for c in (x.BoundBox.XMin, x.BoundBox.XMax, x.BoundBox.YMin, x.BoundBox.YMax, x.BoundBox.ZMin, x.BoundBox.ZMax)) for x in sh.Faces if not x.isValid()][:3], flush=True)
-        except Exception as ex:  # noqa: BLE001
-            print("GBX", tag, "ERR", str(ex)[:80], flush=True)
-    for o in G[:3]:
-        q, sh = o.Profile[0], o.AddSubShape
-        pts = [p for e in q.Geometry for p in (e.StartPoint, e.EndPoint)]
-        gap = max(min(p.distanceToPoint(r) for j, r in enumerate(pts) if j // 2 != i // 2) for i, p in enumerate(pts))
-        print("GBX sk", o.Name, "dof", q.solve(), "gap", gap, "z", q.Placement.Base.z, "L", o.Length.Value, "sketch shape ok", q.Shape.isValid(), "valid", sh.isValid(),
-              "tolV", max(v.Tolerance for v in sh.Vertexes), "tolE", max(e.Tolerance for e in sh.Edges), "tolF", max(x.Tolerance for x in sh.Faces), flush=True)
-        for n, x in enumerate(sh.Faces, 1):
-            if not x.isValid():
-                print("GBX face", n, type(x.Surface).__name__, [(round(e.Length, 9), [tuple(round(c, 9) for c in v.Point) for v in e.Vertexes]) for e in x.Edges][:4], flush=True)
-        c2 = sh.copy()
-        print("GBX copy valid", c2.isValid(), "cleaned", Part.Solid(Part.Shell(sh.Faces)).isValid(), "by Part", Part.Face(Part.Wire(Part.__sortEdges__(q.Shape.Edges))).extrude(V(0, 0, o.Length.Value)).isValid(), flush=True)
-    A_ = [o.AddSubShape for o in G]
-    for i, x in enumerate(A_):
-        say(f"solo{i}", lambda x=x: x)
-    say("W+L", lambda: A_[0].fuse(A_[2]))
-    say("W+F", lambda: A_[0].fuse(A_[1]))
-    say("F+L", lambda: A_[1].fuse(A_[2]))
-    say("W+L+F", lambda: A_[0].fuse(A_[2]).fuse(A_[1]))
-    say("W+(F,L)", lambda: A_[0].fuse([A_[1], A_[2]]))
-    say("tip2", lambda: G[2].Shape)
-
-    def box(x, y0, y1, z0, z1, r):
-        b = Part.makeBox(2 * x, y1 - y0, z1 - z0, V(-x, y0, z0))
-        return b.makeFillet(r, [e for e in b.Edges if abs(e.BoundBox.ZLength - (z1 - z0)) < 1e-3]) if r else b
-    for tag, x2, zt, rl in (("same", 52.5, 135, 6), ("x+1", 53.5, 135, 6), ("rl0", 52.5, 135, 0), ("rl8", 52.5, 135, 8), ("top-1", 52.5, 134, 6)):
-        W, Fo, La = box(33, -52.5, 232.5, 7, 127.5, 14), box(52.5, -90.5, 270.5, 0, 14, 6), box(x2, -72, 252, zt - 15, zt, rl)
-        say("box " + tag, lambda W=W, Fo=Fo, La=La: W.fuse(Fo).fuse(La))
+    def variant(kind, rev):
+        bd = d.addObject("PartDesign::Body", "V")
+        sk = K.Sketch(bd, s, "XY_Plane", "v", offset="ZedZ + LenL" if rev else "ZedZ")
+        if kind == "round":
+            sk.rounded("HalfX", "-(LowA)", "TopB", "CorR")
+        else:
+            sk.polygon([("-(HalfX)", "-(LowA)"), ("HalfX", "-(LowA)"), ("HalfX", "TopB"), ("-(HalfX)", "TopB")])
+        pd = K.pad(bd, sk, s, "p", "LenL")
+        pd.Reversed = rev
+        return pd
+    vs = {(k, r): variant(k, r) for k in ("round", "poly") for r in (False, True)}
+    bad = {k: [] for k in vs}
+    n = 0
+    for z in (0, 7, 50, 100, 119, 119.5, 120, 121, 121.5, 130, 131.5, 150):
+        for ln in (8, 13.5, 14, 15, 16):
+            for b_ in (246, 252):
+                n += 1
+                for al, val in (("ZedZ", z), ("LenL", ln), ("TopB", b_)):
+                    s.sheet.set(s.sheet.getCellFromAlias(al), str(val))
+                d.recompute()
+                for k, o in vs.items():
+                    if not o.Shape.isValid():
+                        bad[k].append((z, ln, b_))
+    for k, v in bad.items():
+        print("GBX var", k, len(v), "/", n, v[:14], flush=True)
+    direct = []
+    for z in (100, 119.5, 120, 121, 131.5):
+        for ln in (13.5, 15, 16):
+            w = Part.makePolygon([V(-52.5, -72, z), V(52.5, -72, z), V(52.5, 252, z), V(-52.5, 252, z), V(-52.5, -72, z)])
+            if not Part.Face(w).extrude(V(0, 0, ln)).isValid():
+                direct.append((z, ln))
+    print("GBX direct", direct, "occ", Part.OCC_VERSION, flush=True)
     raise DrawingError("GBX")
 
 
