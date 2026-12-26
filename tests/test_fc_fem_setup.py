@@ -147,6 +147,36 @@ def test_plasticity_cases_combination_and_harmonic(doc, tmp_path):
     assert st["steps"] == study["steps"] and st["loads"][0]["case"] == "op"
 
 
+def test_cracks_by_hand_round_trip(doc, tmp_path):
+    """裂纹表与断裂分析步（细则-F16）：写进算例、读回一致、改一处不影响别的；没选位置、没写出处都拒绝"""
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_crack as CR
+
+    S = _setup()
+    an = _two_blocks(doc)
+    cur = S.current(an)
+    assert cur["cracks"] == []
+    for p in cur["parts"]:
+        p["material"] = "45-QT"
+    cur["cracks"] = [{"id": "k1", "part": "BlockA", "point_mm": [50, 5, 10], "crack": CR.crack_of("深 a mm=2；半长 c mm=3；尺寸依据=磁粉探伤", "surface"),
+                      "fracture": CR.fracture_of("断裂韧度 MPa·√m=60；韧度出处=试验报告；扩展数据库=steel-martensitic")}]
+    cur["steps"] = [{"id": "s1", **S.step_of("fracture", {"crack": "k1", "compute_limit": True})},
+                    {"id": "s2", **S.step_of("crack_growth", {"crack": "k1", "min_over_max": 0.0, "cycles_required": 1e6})}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    bid = next(b["id"] for b in study["bodies"] if b.get("fracture"))
+    assert study["cracks"] == [{"id": "k1", "body": bid, "shape": "surface", "center_mm": [50, 5, 10], "depth_mm": 2, "half_length_mm": 3, "size_basis": "磁粉探伤"}]
+    assert next(b for b in study["bodies"] if b["id"] == bid)["fracture"] == {"toughness_mpa_sqrt_m": 60, "toughness_basis": "试验报告", "growth": {"library": "steel-martensitic"}}
+    assert B.fem_to_study(an)[0] == study
+    again = S.current(an)
+    assert again["cracks"][0]["part"] == "BlockA" and again["steps"] == study["steps"]
+    assert S.apply(an, again, tmp_path / "parts") == study
+    with pytest.raises(S.SetupError, match="还没选位置"):
+        S.apply(an, {**again, "cracks": [{**again["cracks"][0], "point_mm": None}]}, tmp_path / "parts")
+    assert B.fem_to_study(an)[0] == study                      # 出错时分析节点不变
+    gone = S.apply(an, {**again, "cracks": [], "steps": [{"id": "s1", "type": "static"}]}, tmp_path / "parts")
+    assert "cracks" not in gone and not any(b.get("fracture") for b in gone["bodies"])
+
+
 def test_curve_needs_points_and_source(doc, tmp_path):
     S = _setup()
     an = _hand_built_cantilever(doc, tmp_path)

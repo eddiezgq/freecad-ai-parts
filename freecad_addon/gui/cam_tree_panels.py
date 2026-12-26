@@ -150,6 +150,11 @@ class JobPanel:
             self.cycles.setToolTip(T("FANUC、广数：粗精车、车螺纹写成循环，程序短；仿真按同样的展开规则走。西门子照样出直线段"))
             self.cycles.setChecked(bool(getattr(job, "Cycles", False)))
             f.addRow("", self.cycles)
+            self.tailstock = QtWidgets.QCheckBox(T("用尾座顶尖顶住右端"))     # 平缝机卡点 ⑨（ADR-0322）
+            self.tailstock.setToolTip(T("细长轴用尾座：悬伸不再按悬臂提示让刀；右端端面、中心孔要在顶上之前车好，"
+                                        "检查清单会提醒右端留出顶尖的位置"))
+            self.tailstock.setChecked(bool(getattr(job, "Tailstock", False)))
+            f.addRow("", self.tailstock)
         else:
             self.lengths.setText(", ".join(f"{k}={v:g}" for k, v in CO._js(job, "ToolLengths", {}).items()))
             self.lengths.setPlaceholderText(T("铣刀刀长：刀具 id=长度, …，如 EM10=120, DR8.5=140"))
@@ -191,8 +196,36 @@ class JobPanel:
                     w.setEnabled(on)
             self.stock_model.currentIndexChanged.connect(_gray)
             _gray()
+            # 工件坐标（ADR-0332，对标清单 H9）：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点
+            w = CO._js(job, "PartData", {}).get("wcs") or {}
+            self.wcs_orient, self.wcs_rot, self.wcs_origin = QtWidgets.QComboBox(), QtWidgets.QComboBox(), QtWidgets.QComboBox()
+            for text, key in ((T("模型坐标"), "model"), (T("选的平面朝上（可再选一条直线边定 X）"), "face")):
+                self.wcs_orient.addItem(text, key)
+            for a in (0, 90, 180, 270):
+                self.wcs_rot.addItem(f"{a}°", a)
+            for text, key in ((T("模型原点"), "model"), (T("毛坯左前角"), "lf"), (T("毛坯右前角"), "rf"), (T("毛坯左后角"), "lb"),
+                              (T("毛坯右后角"), "rb"), (T("毛坯中心"), "center"), (T("选的点（顶点或圆边圆心）"), "point")):
+                self.wcs_origin.addItem(text, key)
+            self.wcs_orient.setCurrentIndex(max(self.wcs_orient.findData(w.get("orient", "model")), 0))
+            self.wcs_rot.setCurrentIndex(max(self.wcs_rot.findData(round(float(w.get("rot_z", 0)))), 0))
+            self.wcs_origin.setCurrentIndex(max(self.wcs_origin.findData(w.get("origin", "model")), 0))
+            self.wcs_btn = QtWidgets.QPushButton(T("按当前选择设定工件坐标"))
+            self.wcs_btn.setToolTip(T("先在三维视图里选好：平面定朝上（Z），直线边定 X，顶点或圆边定原点；Z0 在零件顶面。"
+                                      "零件按设定摆成“（工件坐标）”副本，原零件隐藏、不动（ADR-0332）"))
+            self.wcs_btn.clicked.connect(self.do_wcs)
+            row = QtWidgets.QHBoxLayout()
+            for wdg in (self.wcs_orient, self.wcs_rot, self.wcs_origin):
+                row.addWidget(wdg)
+            f.addRow(T("工件坐标"), row)
+            self.flip_btn = QtWidgets.QPushButton(T("建翻面作业"))       # ADR-0333
+            self.flip_btn.setToolTip(T("建第二个作业铣底面：同一零件底面朝上，毛坯 = 零件 + 零件底面以下的料（底面余量或毛坯模型），"
+                                       "机床、系统、刀具库照抄，工序要另起草（ADR-0333）"))
+            self.flip_btn.clicked.connect(self.do_flip)
+            brow = QtWidgets.QHBoxLayout()
+            brow.addWidget(self.wcs_btn)
+            brow.addWidget(self.flip_btn)
+            f.addRow("", brow)
         lay.addLayout(f)
-        row = QtWidgets.QHBoxLayout()
         self.rule = QtWidgets.QPushButton(T("规则起草"))
         self.rule.clicked.connect(lambda: self.do_draft(False))
         self.ai = QtWidgets.QPushButton(T("AI 起草"))
@@ -219,10 +252,15 @@ class JobPanel:
         self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
         self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
         self.probe_in.clicked.connect(self.probe_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset_btn, self.applied,
-                  self.probe_in):
-            row.addWidget(b)
-        lay.addLayout(row)
+        # 按钮分三行（平缝机卡点 ⑩：十个排一行，任务栏 1000 像素宽挤不下）：编程 / 程序 / 质量（ADR-0322）
+        grid = QtWidgets.QGridLayout()
+        for r, btns in enumerate(((self.rule, self.ai, self.calc, self.replay), (self.diff, self.save),
+                                  (self.push, self.offset_btn, self.applied, self.probe_in))):
+            for c, b in enumerate(btns):
+                b.setMinimumWidth(0)
+                grid.addWidget(b, r, c)
+        self.button_grid = grid
+        lay.addLayout(grid)
         self.summary = QtWidgets.QLabel("")
         self.summary.setWordWrap(True)
         lay.addWidget(self.summary)
@@ -259,6 +297,7 @@ class JobPanel:
             if not hasattr(j, "Cycles"):
                 j.Proxy.setup(j)
             j.Cycles = self.cycles.isChecked()
+            j.Tailstock = self.tailstock.isChecked()
             CO.sync_machine(j)                    # 双主轴、两个刀架：装夹名、背面刀号（ADR-0106 C4d）
         else:
             lengths = {}
@@ -275,6 +314,28 @@ class JobPanel:
             j.StockTop = self.stock_top.value()
             j.StockSide = self.stock_side.value()
             j.StockBottom = self.stock_bottom.value()
+
+    def do_wcs(self):
+        """按面板的方向、绕 Z 转、原点和三维视图里的选择设工件坐标（ADR-0332）"""
+        picks = [(sel.Object, sub) for sel in FreeCADGui.Selection.getSelectionEx() for sub in sel.SubElementNames]
+        try:
+            self.apply()
+            spec = CO.set_wcs(self.job, self.wcs_orient.currentData(), self.wcs_rot.currentData(), self.wcs_origin.currentData(), picks)
+            from analysis.cam import wcs
+
+            self.status.setText(T(wcs.describe(spec) or "工件坐标：模型坐标、模型原点（还原成原零件）"))
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+
+    def do_flip(self):
+        """从这个铣削作业建翻面作业（ADR-0333）"""
+        try:
+            self.apply()
+            nj, note = CO.flip_job(self.job)
+            self.status.setText(T("已建翻面作业：{}").format(nj.Label) + ("；" + T(note) if note else "")
+                                + T("。在加工树里双击它，规则起草第一道就是面铣掉底面余量"))
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
 
     def do_draft(self, use_ai: bool):
         try:
@@ -2045,7 +2106,7 @@ class NewJobCommand:
 
     def GetResources(self):
         if self.kind == "turn":
-            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件（轴线沿 Z），建作业：读出外圆、槽、内孔，建两次装夹")}
+            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件，建作业：读出外圆、槽、内孔，建两次装夹；轴线不沿 Z 时自动建一个摆正的副本来编程")}
         return {"MenuText": T("新建铣削作业"), "ToolTip": T("选中零件，建作业：零件包围盒当毛坯，一次装夹")}
 
     def IsActive(self):

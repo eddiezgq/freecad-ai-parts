@@ -23,6 +23,9 @@ PACKAGES = ("freecad_addon", "engine", "kb", "analysis", "assist", "mcp_server",
 DATA = ("schema", "data/library", "data/taxonomy", "data/templates", "data/sources.yaml", "tests/golden", "tests/recordings/requirement",
         "tests/recordings/design", "examples/ai-design/ls-upper-shaft/requirement.txt",   # AI 设计零件的示例与回放（ADR-0100 42.4）
         "tests/recordings/joint_design", "examples/ai-design/cobot-j2/requirement.txt",    # 关节空心轴的示例与回放（42.5 第 7 步）
+        "tests/recordings/flange_design", "examples/ai-design/cobot-j2-flange/requirement.txt",    # 法兰盘的示例与回放（ADR-0330）
+        "tests/recordings/bracket_design", "examples/ai-design/motor-bracket/requirement.txt",    # 电机安装支架（ADR-0331）
+        "tests/recordings/housing_design", "examples/ai-design/bearing-housing/requirement.txt",    # 轴承座（ADR-0334）
         "examples/robots", "tests/recordings/robot_design",   # AI 设计整机三个示例（机械臂、两个龙门）的案例与回放（ADR-0115 44.5.5 第三步）
         "tests/gui/gui_panel_check.py",               # 在问渠 CAD 里真的打开 AI 设计面板（42.4 之三，tests-wqcad.ps1 用）
         "LICENSE", "NOTICE")

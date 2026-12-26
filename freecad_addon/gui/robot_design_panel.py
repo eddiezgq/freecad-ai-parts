@@ -205,6 +205,11 @@ class RobotDesignPanel:
         if C.cad_result(out).exists() and out["steps"][2]["status"] != "fail":
             self.place()
 
+    def relang(self):
+        self._hint()
+        if self.out:
+            self.steps.setHtml(C.steps_html(self.out["steps"]))
+
     def place(self):
         from PySide import QtWidgets
 

@@ -41,7 +41,7 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "collapse": "压溃（带初始缺陷）"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）"}
 # 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
 DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
        "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
@@ -84,6 +84,8 @@ _VOLATILE = ("seconds", "elapsed_s", "solve_seconds", "solve_peak_mb", "estimate
 
 
 def _round(x: Any) -> Any:
+    if hasattr(x, "tolist") and not isinstance(x, (str, bytes)):     # numpy 数组、numpy 标量（平缝机卡点 ⑦：指纹里混进数组就整个保存失败）
+        x = x.tolist()
     if isinstance(x, float):
         return float(f"{x:.6g}") if math.isfinite(x) else str(x)
     if isinstance(x, dict):
@@ -798,6 +800,14 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     f"加载到 {L.num('result', b + '/collapse_above', '倍')} 仍没有失稳" if s.get("collapse_above") is not None else "没有得出结论")
             p(f"带初始缺陷的压溃（分析步 {L.txt('result', b + '/id')}；倍数是对工作载荷说的）：{what}；"
               f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "fracture":
+            more = f"；载荷还能放大 {L.num('result', b + '/load_margin', '倍')}" if s.get("load_margin") is not None else ""
+            p(f"断裂（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：最大应力强度因子 "
+              f"{L.num('result', b + '/k_max_mpa_sqrt_m', 'MPa·√m')}{more}；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "crack_growth":
+            what = f"约 {L.num('result', b + '/cycles', '次')}（要求 {L.num('result', b + '/cycles_required', '次')}）" if s.get("cycles") is not None else ""
+            p(f"裂纹扩展（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：{what}{L.txt('result', b + '/end_text', True)}；"
+              f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "static":
             comb = f"（按组合 {L.txt('result', b + '/combination')}）" if s.get("combination") else ""
             p(f"分析步 {L.txt('result', b + '/id')}，静力{comb}：最大 von Mises 应力 {L.num('result', b + '/vm_max_mpa', 'MPa')}"
@@ -1125,6 +1135,43 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
              L.num("result", f"{b}/runs/{k}/nodes")] for k, r in enumerate(s.get("runs") or [])])
         p("切线刚度降到最初的二十分之一以下才认定失稳；没降下来就停的，是求解器没有收敛，判未知。")
 
+    def crack_section(s, b):
+        """细则-F16：裂纹、前缘的应力强度因子、失效评定、扩展寿命"""
+        name = "断裂" if s["type"] == "fracture" else "裂纹扩展"
+        h(f"分析步 {L.txt('result', b + '/id')}：{name}", 2)
+        rows = [["裂纹深度 a", L.num("result", b + "/crack/depth_mm", "mm")], ["裂纹半长 c", L.num("result", b + "/crack/half_length_mm", "mm")],
+                ["位置", L.vec("result", b + "/crack/center_mm", "mm")], ["裂纹面法向", L.vec("result", b + "/crack/normal")],
+                ["尺寸依据", L.txt("result", b + "/crack/size_basis")]]
+        for k, nm, u in (("crack/nominal_stress_mpa", "没有裂纹时该处的最大主应力", "MPa"), ("crack/ligament_mm", "前缘到对面的最小距离", "mm"),
+                         ("k_max_mpa_sqrt_m", "最大应力强度因子", "MPa·√m"), ("required_factor", "所需系数", ""), ("load_margin", "载荷还能放大的倍数", ""),
+                         ("fad/lr", "Lr（载荷 ÷ 塑性极限载荷）", ""), ("fad/kr", "Kr（应力强度因子 ÷ 断裂韧度）", ""), ("fad/lr_max", "Lr 的截止点", ""),
+                         ("toughness_mpa_sqrt_m", "断裂韧度", "MPa·√m"), ("fad/needed_toughness_mpa_sqrt_m", "合格所需的最小断裂韧度", "MPa·√m"),
+                         ("needed_toughness_floor_mpa_sqrt_m", "只看脆断所需的断裂韧度（下限）", "MPa·√m"), ("min_over_max", "最小载荷 ÷ 最大载荷", ""),
+                         ("cycles_required", "要求的循环次数", ""), ("cycles", "算出的循环次数", ""), ("cycles_if_twice_as_deep", "裂纹已经深一倍时剩下的次数", ""),
+                         ("inspection_interval_cycles", "建议检查间隔（次）", ""), ("threshold_mpa_sqrt_m", "门槛值", "MPa·√m")):
+            if _dig(s, k) is not None:
+                rows.append([nm, L.num("result", f"{b}/{k}", u)])
+        for k, nm in (("toughness_basis", "断裂韧度的出处"), ("limit_load/basis", "塑性极限载荷的依据"), ("growth_law/id", "扩展数据"),
+                      ("growth_law/source", "扩展数据的出处"), ("growth_law/sources/0", "扩展数据的出处")):
+            if _dig(s, k) is not None:
+                rows.append([nm, L.txt("result", f"{b}/{k}")])
+        if s.get("critical_size_mm"):
+            rows.append(["临界尺寸（深度、半长）", L.vec("result", b + "/critical_size_mm", "mm")])
+        table(["项目", "值"], rows)
+        fr = s["front"]
+        n = len(fr["s_mm"])
+        table(["沿前缘（mm）", "张开 K1", "滑开 K2", "撕开 K3", "总的等效 K"], [
+            [L.num("result", f"{b}/front/{c}/{k}") for c in ("s_mm", "k1_mpa_sqrt_m", "k2_mpa_sqrt_m", "k3_mpa_sqrt_m", "k_total_mpa_sqrt_m")] for k in range(0, n, 2)])
+        p("应力强度因子的单位是 MPa·√m，由能量积分（J 积分）换算，按平面应变。")
+        g = s.get("growth") or []
+        if len(g) > 1:
+            table(["循环次数", "深度（mm）", "半长（mm）", "总的等效 K"], [
+                [L.num("result", f"{b}/growth/{k}/{c}") for c in ("cycles", "depth_mm", "half_length_mm", "k_total")] for k in range(len(g))])
+        if s.get("fad"):
+            p("失效评定曲线用瑞典辐射安全局报告 SSM 2018:18 的 R6 方法：点落在曲线下面为安全；它同时考虑脆断和塑性垮塌。")
+        if (s.get("limit_load") or {}).get("source") == "computed" and not s["limit_load"].get("reached"):
+            p("塑性极限载荷没有算到底，用的是已经收敛到的载荷，偏安全。")
+
     def dynamic_section(s, b):
         """细则-F13 PR ⑥：谐响应、随机振动、响应谱、瞬态的主要数值与说明"""
         h(f"分析步 {L.txt('result', b + '/id')}：{_dyn_name(s)}", 2)
@@ -1281,6 +1328,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             nonlinear_notes(s, b)
         elif s["type"] == "collapse":
             collapse_section(s, b)
+        elif s["type"] in ("fracture", "crack_growth"):
+            crack_section(s, b)
         elif s["type"] in DYN:
             dynamic_section(s, b)
             for k, bh in enumerate(s.get("bolt_history") or []):         # 细则-F15 决定 5：预紧力松弛
