@@ -35,8 +35,8 @@ def needs(records) -> list[dict]:
     return [{"need": k, "parts": sorted(v)} for k, v in sorted(out.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
 
 
-WHY = (("底面是毛坯", "底面是毛坯"), ("没有两个互相垂直", "没有两个互相垂直的外侧面"), ("没有认出|没有够大", "没有这族模板要的面"), ("会翻", "放上去会翻"), ("扳手", "支承之间留不出扳手的地方"),
-       ("支承点|压紧点|支承钉", "找不到下面是实体的压紧点"), ("压板", "压板没地方放"), ("加工的面", "加工面被压着或没朝上"), ("夹得住", "夹不住"), ("底板", "底板装不下"), ("挡块|侧面|V 形块|定位盘|孔|外圆", "侧面或圆柱面上靠不住"))
+WHY = (("加工的面", "加工面被压着或没朝上"), ("底面是毛坯", "底面是毛坯"), ("没有两个互相垂直", "没有两个互相垂直的外侧面"), ("没有认出|没有够大", "没有这族模板要的面"), ("会翻", "放上去会翻"), ("扳手", "支承之间留不出扳手的地方"),
+       ("支承点|压紧点|支承钉", "找不到下面是实体的压紧点"), ("压板", "压板没地方放"), ("夹得住", "夹不住"), ("底板", "底板装不下"), ("挡块|侧面|V 形块|定位盘|孔|外圆", "侧面或圆柱面上靠不住"))
 
 
 def fits(records) -> list[dict]:
@@ -59,6 +59,9 @@ def fits(records) -> list[dict]:
     return out
 
 
+RERUN = ROOT / "examples/fixtures/intake-s20"             # S20 用空库把 12 件重送一遍的送件记录：只作证据，方案不进库
+
+
 def index(records) -> dict:
     parts = {n: g for n, g, _ in corpus()} | {r["id"]: r["part"]["geometry"] for r in records if r["part"].get("geometry")}
     coded = {}
@@ -69,7 +72,7 @@ def index(records) -> dict:
     return {"format": "fixture-intake-index/1",
             "parts": [{"id": r["id"], "step": r["part"]["step"], "verdict": r["verdict"], "route": r["route"], "seconds": r["seconds"]["合计"],
                        "gaps": [g["kind"] for g in r.get("gaps", [])]} for r in records],
-            "needs": needs(records), "usage": I.usage(records), "templates": fits(records),
+            "needs": needs(records), "usage": I.usage(records), "templates": fits(list(({r["id"]: r for p in sorted(RERUN.glob("*.json")) for r in [json.loads(p.read_text(encoding="utf-8"))]} | {r["id"]: r for r in records if r.get("templates")}).values())),
             "families": [f for f in PF.families(coded) if len(f["members"]) > 1 and new & set(f["members"])]}
 
 

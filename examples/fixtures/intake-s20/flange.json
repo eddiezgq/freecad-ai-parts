@@ -1,0 +1,81 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "flange",
+ "date": "2026-12-26",
+ "part": {
+  "name": "flange",
+  "step": "flange.step",
+  "step_sha256": "3c0093ec43eb2cf5ca53e37368457947a3c101273348ccda0e5aac5fd4382407",
+  "geometry": "examples/fixtures/intake/flange/geometry.json",
+  "bbox_mm": [
+   119.9021,
+   119.9511,
+   20.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "wq_bodyts",
+   "similarity": 0.2463,
+   "size_ratio": 1.4286,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "nist_ftc_11",
+   "similarity": 0.1981,
+   "size_ratio": 6.6789,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "wq_gr302",
+   "similarity": 0.1475,
+   "size_ratio": 2.75,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 4.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "孔 Ø30 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø30 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 4.2
+ },
+ "illustrative": true,
+ "scheme": "flange",
+ "result": "examples/fixtures/intake/flange/auto.json"
+}

@@ -192,9 +192,10 @@ def _template(gpath: str, family: str) -> dict:
 def fit(auto: dict, g: dict, family: str) -> dict:
     """套模板的结果：{outcome, s_star?, why?}"""
     ok, x = _ok(auto, g)
+    run = ((auto or {}).get("runs") or {}).get("real") or {}
     s = {"s_star": round(max(x["s"], 0.0), 4)} if x["s"] is not None else {}
     face = AU.GIVEN.get("machined_face")
-    if ok and face is not None and (bad := face_bad(auto, g, face)):       # 压板压着要加工的面，或者这个面没朝上：换别的路再试
+    if face is not None and x["assembled"] and (ok or run.get("rotation")) and (ok or face_up(auto, g, face) is not True) and (bad := face_bad(auto, g, face)):       # 压板压着要加工的面，或者这个面没朝上（载荷放不上去，夹得住就没算）：换别的路再试
         ok, why = False, [f"要加工的面 F{face} {bad}"]
     elif x["assembled"]:
         need = _required(auto)
@@ -215,6 +216,13 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
             **({"before": old[h.record["id"]]} if h.record["id"] in old else {})} for h in hits]
     out = {"code": code, "sources": src, "verdict": "failed", "route": "scratch", "auto": None}
     spent, best = 0.0, None
+    face, missed = AU.GIVEN.get("machined_face"), []              # missed：夹得住，但要加工的面加工不到的 [(方案, 原因)]
+
+    def unreachable(auto: dict) -> str | None:
+        why = None if face is None else face_bad(auto, g, face)
+        if why:
+            missed.append((auto, why))
+        return why
 
     def reuse(pick) -> dict | None:
         """逐个改旧方案（pick 挑哪些），改成了返回结果"""
@@ -222,6 +230,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         for k, (h, s) in enumerate(zip(hits, src, strict=True)):
             if s["outcome"] != "not_tried" or not pick(s, h.record):
                 continue
+            if AU.GIVEN.get("raw_base") and (h.record["scheme"].get("template") or "").startswith("flat4-"):
+                continue                                       # 底面是毛坯：四点等高支承的旧方案不改，记“没轮到试”
             cap = min(lim["family_source"] if s["family"] else lim["other_source"], lim["reuse"] - spent, left())
             if cap <= 0:
                 break
@@ -237,7 +247,10 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
                 n = floats(((a["out"] or {}).get("runs") or {}).get("real") or {}) if a["ok"] else 0
                 if n:
                     a = a | {"ok": False, "stage": f"夹得住要靠 {n} 个辅助支承，不算过关"}
-                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] or n else {})}
+                m = unreachable(a["out"]) if a["ok"] else None
+                if m:
+                    a = a | {"ok": False, "stage": f"夹得住，但要加工的面 F{face} {m}"}
+                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] or n or m else {})}
                 src[k] = s
                 if a["ok"]:
                     say(f"  改旧方案 {s['id']} 成了：{a['stage']}，{got['seconds']:.0f} 秒")
@@ -261,11 +274,19 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         out["templates"] = fits
         if f["outcome"] == "passed":
             return out | {"route": "template", "verdict": "passed", "auto": got["value"]}
+        if a := got.get("value"):
+            ok, x = _ok(a, g)
+            if ok:                                             # 夹得住却没算套上：加工面加工不到
+                unreachable(a)
+            elif x["assembled"] and (x["s"] or 0.0) > (_ok(best, g)[1]["s"] or 0.0):
+                best = a                                       # 最接近成功的一套留着，到时间停下时说得清差多少
     if win := reuse(lambda s, r: s["family"]):
         return win
     got = timed(min(lim["scratch"], left()), _scratch, gpath)
     auto = got.get("value")
     ok, x = _ok(auto, g)
+    if ok and unreachable(auto):
+        ok = False
     out["scratch"] = {"outcome": "timeout" if got.get("timeout") else "passed" if ok else "failed", "seconds": got["seconds"]}
     say(f"  从头搜 {'到时间停下' if got.get('timeout') else '成了' if ok else '没成'}，{got['seconds']:.0f} 秒")
     if ok:
@@ -279,7 +300,13 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
     if "error" in got:                                         # 程序坏了不是零件做不成：没有结论
         return out | {"verdict": "timeout", "gaps": [{"kind": "other_check", "text": f"程序出错，要修，不等于做不成：{got['error']}"}]}
-    rest = [s for s in src if s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
+    flat = lambda i: next((h.record["scheme"].get("template") or "").startswith("flat4-") for h in hits if h.record["id"] == i)
+    rest = [f"旧方案 {s['id']}" for s in src if (s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")) and not (AU.GIVEN.get("raw_base") and flat(s["id"]))]
+    rest += [f"模板“{TEMPLATES[f['family']]}”" for f in fits if f["outcome"] in ("timeout", "not_tried") or f.get("why", [""])[0].startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
+    if missed:
+        auto, why = missed[-1]
+        gaps = [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]
+        return out | {"auto": auto, "gaps": gaps} | ({"verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"{'、'.join(rest)} 到时间停下、没轮到试或程序出错：不等于做不成"}]} if rest else {})
     drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
     said = [*(auto["auto"].get("endcyl_why") and [G.ENDS + w for w in auto["auto"]["endcyl_why"]] or []), (auto.get("stuck") or "").split("；" + G.ENDS)[0], *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
     if floats(auto["runs"].get("real") or {}) and SB.passed(x):     # 只差辅助支承：说清差的是这个，别的话是连带的
@@ -289,7 +316,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
         gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
     if rest:
-        return out | {"auto": auto, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"从头搜没成；旧方案 {'、'.join(s['id'] for s in rest)} 到时间停下、没轮到试或程序出错：不等于做不成"}]}
+        return out | {"auto": auto, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"从头搜没成；{'、'.join(rest)} 到时间停下、没轮到试或程序出错：不等于做不成"}]}
     return out | {"auto": auto, "gaps": gaps}
 
 

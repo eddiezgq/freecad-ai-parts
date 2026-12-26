@@ -121,7 +121,32 @@ def test_template_result_is_recorded_and_judged_by_the_same_ruler(box, monkeypat
     d = IX.fits([{"id": "pb_40", "templates": r["templates"]}])
     assert d[1]["passed"] == ["pb_40"] and d[0]["failed"] == {"没有这族模板要的面": ["pb_40"]}
     with AU.given(machined_face=3):                         # 压板正压在这个面上：这一族不算成
-        assert I.fit(done, g, "flat4")["outcome"] == "failed"
+        f = I.fit(done, g, "flat4")
+        assert f["outcome"] == "failed" and "压板压着" in f["why"][0]
+        assert IX.fits([{"id": "x", "templates": [{"family": "flat4", **f}]}])[1]["failed"] == {"加工面被压着或没朝上": ["x"]}
+
+
+def test_wanted_face_blocked_everywhere_ends_with_that_reason(monkeypatch):
+    """每条路做出来的都压着加工面：接着试完别的路，最后说清是加工面的事；从头搜过了关也不算"""
+    done, g = load("examples/fixtures/intake/pb_40/auto.json"), load("examples/fixtures/intake/pb_40/geometry.json")
+    recs = [load(f"examples/fixtures/schemes/{k}.json") for k in ("j2_hsg", "nist_ftc_06")]
+    seen = []
+
+    def fake(cap, fn, *a):
+        seen.append("scratch" if len(a) == 1 else a[1] if isinstance(a[1], str) else a[1]["id"])
+        return {"value": {"ok": True, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 and isinstance(a[1], dict) else done, "seconds": 1.0}
+    monkeypatch.setattr(I, "timed", fake)
+    with AU.given(machined_face=3):
+        r = I.solve("examples/fixtures/intake/pb_40/geometry.json", g, recs, I.rules(), {}, lambda: 999, quiet)
+    assert seen == ["endcyl", "flat4", "j2_hsg", "scratch", "nist_ftc_06"] and r["verdict"] == "failed" and r["scratch"]["outcome"] == "failed"
+    assert "F3" in r["gaps"][0]["text"] and "压板压着" in r["gaps"][0]["text"]
+
+
+def test_template_not_finished_is_not_called_impossible(box, monkeypatch):
+    """模板到时间停下或程序出错、别的都没成：没有结论，不说做不成"""
+    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: {"timeout": True, "seconds": 1.0} if fn is I._template else {"value": load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0})
+    r = I.solve(DISC, _g(), [], I.rules(), {}, lambda: 999, quiet)
+    assert r["verdict"] == "timeout" and "模板“四点等高支承”" in r["gaps"][-1]["text"]
 
 
 def test_raw_base_switches_the_flat_template_off(box):
@@ -132,6 +157,8 @@ def test_raw_base_switches_the_flat_template_off(box):
         assert not a["runs"] and a["auto"]["flat4_why"] == [AU.RAW] and I.fit(a, load(gp), "flat4")["why"] == [AU.RAW]
         rec = load("examples/fixtures/schemes/pb_40.json")
         assert not I._adapt(gp, rec)["ok"]
+        r = I.solve(gp, load(gp), [rec], I.rules(), {}, lambda: 0, quiet)
+        assert r["sources"][0]["outcome"] == "not_tried"
 
 
 def test_falls_through_to_scratch_by_itself(box, monkeypatch):
@@ -406,3 +433,16 @@ def test_recorded_explanations_pass(rid):
     from ingest.llm_extract import RecordedClient
     r = IE.explain(*IE.load(rid), RecordedClient(IE.RECORDINGS_DIR), model=IE.FE.DEFAULT_MODEL)
     assert r["accepted"], r["rounds"][-1]
+
+
+def test_rerun_evidence_is_valid_and_fast():
+    """S20 用空库重送 12 件的记录：格式对，过关的和正式结果一件不差，轴承座两分钟、关节壳体一分钟以内"""
+    from tools.fixture_m1 import intake_index as IX
+    new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
+    old = {r["id"]: r for r in I.past()}
+    assert new.keys() == old.keys()
+    for r in new.values():
+        _valid(r)
+        assert r["verdict"] == old[r["id"]]["verdict"], r["id"]
+    assert new["pb_40"]["seconds"]["合计"] < 120 and new["j2_hsg"]["seconds"]["合计"] < 60
+    assert sum(r["seconds"]["合计"] for r in new.values()) < 25 * 60

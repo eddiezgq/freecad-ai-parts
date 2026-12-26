@@ -1,0 +1,43 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "arm_upper",
+ "date": "2026-12-26",
+ "part": {
+  "name": "arm_upper",
+  "step": "ARM-UPPER.step",
+  "step_sha256": "cbdafc1f6e7207955f0e47d49d0af6eb0f6a34ed10571aace29a257a8871371d",
+  "geometry": "examples/fixtures/intake/arm_upper/geometry.json",
+  "bbox_mm": [
+   559.4509,
+   110.0,
+   149.9563
+  ],
+  "shape_class": "box"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.1,
+  "合计": 14.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "passed",
+   "s_star": 5.23,
+   "seconds": 12.4
+  }
+ ],
+ "illustrative": true,
+ "scheme": "arm_upper",
+ "result": "examples/fixtures/intake/arm_upper/auto.json"
+}
