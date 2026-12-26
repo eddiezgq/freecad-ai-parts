@@ -29,11 +29,13 @@
         "order": {
           "const": [
             "same_part",
+            "family_template",
+            "template",
             "family_reuse",
             "scratch",
             "other_reuse"
           ],
-          "description": "次序：同一个零件直接给旧方案 → 改同族的旧方案 → 从头搜 → 试不同族的旧方案"
+          "description": "次序：同一个零件直接给旧方案 → 照同族里用模板做成的旧方案做 → 直接套模板 → 改同族别的旧方案 → 从头搜 → 试不同族的旧方案"
         },
         "family_similarity": {
           "type": "object",
@@ -90,6 +92,25 @@
     "limits_s": {
       "type": "object",
       "properties": {
+        "template": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "直接套模板，各族合计最多多久，秒"
+        },
         "family_source": {
           "type": "object",
           "properties": {
@@ -187,6 +208,7 @@
         }
       },
       "required": [
+        "template",
         "family_source",
         "other_source",
         "reuse",

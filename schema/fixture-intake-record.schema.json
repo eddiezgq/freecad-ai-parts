@@ -73,6 +73,10 @@
         "cutting_force_n": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "raw_base": {
+          "const": true,
+          "description": "底面是毛坯、没加工平：要求精基准的模板（四点等高支承）不试"
         }
       },
       "required": [],
@@ -160,10 +164,92 @@
       },
       "description": "找到的旧方案，按试的先后"
     },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "description": "直接套的各族模板，按试的先后（ADR-0260 S20）；没走到这一步的不写",
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "enum": [
+              "endcyl",
+              "flat4"
+            ],
+            "description": "端面加圆柱、四点等高支承"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "timeout",
+              "not_tried"
+            ],
+            "description": "timeout：到时间停下，不等于套不上"
+          },
+          "s_star": {
+            "type": "number",
+            "minimum": 0,
+            "description": "拼得出来的，示意载荷能放大到几倍"
+          },
+          "why": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "套不上卡在哪"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "family",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "passed"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "s_star",
+                "seconds"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "why",
+                "seconds"
+              ]
+            }
+          }
+        ]
+      }
+    },
     "route": {
       "enum": [
         "same_part",
         "reuse",
+        "template",
         "scratch",
         "none"
       ],
@@ -298,7 +384,8 @@
             "enum": [
               "same_part",
               "reuse",
-              "scratch"
+              "scratch",
+              "template"
             ]
           }
         }
@@ -381,6 +468,20 @@
             "scheme"
           ]
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "route": {
+            "const": "template"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "templates"
+        ]
       }
     }
   ]
