@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fea-design.schema.json",
+  "title": "有限元设计研究（fea-design/1）",
+  "description": "ADR-0338：在一个有限元算例上改尺寸、载荷或材料，逐个真算（table），或边推测边真算找出最好的方案（search）。推测值只用来决定下一个算谁；入选方案必须真算并做完整核查。",
+  "type": "object",
+  "properties": {
+    "format": {"const": "fea-design/1"},
+    "name": {"type": "string", "minLength": 1},
+    "study": {"type": "object", "description": "fea-study/1 算例，即原始方案（另按 fea-study 校验）"},
+    "geometry": {
+      "type": "array", "minItems": 1, "maxItems": 1,
+      "description": "几何从哪里重建。改 CAD 尺寸时必须写；只改载荷、壳厚、材料时不写",
+      "items": {
+        "type": "object",
+        "properties": {
+          "body": {"$ref": "#/$defs/id", "description": "算例里的实体 id"},
+          "document": {"type": "string", "minLength": 1, "description": "FreeCAD 文件路径（本机）；只在副本上改"},
+          "object": {"type": "string", "minLength": 1, "description": "FreeCAD 里被分析的对象（内部名）"}
+        },
+        "required": ["body", "document", "object"],
+        "additionalProperties": false
+      }
+    },
+    "variables": {
+      "type": "array", "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"$ref": "#/$defs/id"},
+          "label": {"type": "string", "minLength": 1, "description": "给人看的名字，如“底板厚度”"},
+          "cad": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$", "description": "FreeCAD 里的尺寸：对象.属性（Pad.Length）、草图.Constraints.约束名、表格.单元格或别名"},
+          "path": {"type": "string", "pattern": "^/(loads|bodies)(/[^/]+)+$", "description": "算例里的数的 JSON 指针，如 /loads/0/vector_n/2、/bodies/0/thickness_mm"},
+          "unit": {"enum": ["mm", "deg", "N", "N·m", "MPa", "1"], "description": "单位；cad 只能是 mm、deg 或 1（无量纲，如个数）"},
+          "low": {"type": "number"},
+          "high": {"type": "number"},
+          "step": {"type": "number", "exclusiveMinimum": 0, "description": "只取 low + k × step（如板厚的规格、整数个数）；不写则连续"}
+        },
+        "required": ["name", "unit", "low", "high"],
+        "oneOf": [{"required": ["cad"], "properties": {"path": false, "unit": {"enum": ["mm", "deg", "1"]}}}, {"required": ["path"], "properties": {"cad": false}}],
+        "additionalProperties": false
+      }
+    },
+    "materials": {
+      "type": "object",
+      "description": "要比较的材料。每种材料单独搜索，不混在一起推测",
+      "properties": {
+        "body": {"$ref": "#/$defs/id"},
+        "ids": {"type": "array", "minItems": 2, "maxItems": 5, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["body", "ids"],
+      "additionalProperties": false
+    },
+    "method": {"enum": ["table", "search"], "description": "table：人列方案，逐个真算；search：自动找"},
+    "points": {
+      "type": "array", "minItems": 1, "maxItems": 200,
+      "description": "table 的方案",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "values": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number"}, "description": "变量名 → 值；没写的变量取现值"},
+          "material": {"type": "string", "minLength": 1}
+        },
+        "anyOf": [{"required": ["values"]}, {"required": ["material"]}],
+        "additionalProperties": false
+      }
+    },
+    "metrics": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "kind": {"enum": ["mass", "stress_max", "safety_factor", "displacement_max", "frequency", "buckling_factor"], "description": "mass kg；stress_max MPa（评估区内的最大 Von Mises）；displacement_max mm；frequency Hz；安全系数、屈曲系数无量纲"},
+          "step": {"$ref": "#/$defs/id", "description": "取哪个分析步；mass 不写"},
+          "mode": {"type": "integer", "minimum": 1, "description": "frequency 的第几阶"}
+        },
+        "required": ["id", "kind"],
+        "allOf": [
+          {"if": {"properties": {"kind": {"const": "mass"}}}, "then": {"properties": {"step": false}}, "else": {"required": ["step"]}},
+          {"if": {"properties": {"kind": {"const": "frequency"}}}, "then": {"required": ["mode"]}, "else": {"properties": {"mode": false}}}
+        ],
+        "additionalProperties": false
+      }
+    },
+    "objective": {
+      "type": "object",
+      "properties": {"metric": {"$ref": "#/$defs/id"}, "sense": {"enum": ["minimize", "maximize"]}},
+      "required": ["metric", "sense"],
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {"metric": {"$ref": "#/$defs/id"}, "max": {"type": "number"}, "min": {"type": "number"}},
+        "required": ["metric"],
+        "anyOf": [{"required": ["max"]}, {"required": ["min"]}],
+        "additionalProperties": false
+      }
+    },
+    "search": {
+      "type": "object",
+      "properties": {
+        "start_points": {"type": "integer", "minimum": 8, "maximum": 100, "description": "起步先真算几个；不写 = 变量数 × 4，不少于 8"},
+        "max_solves": {"type": "integer", "minimum": 9, "maximum": 300, "description": "一共最多真算几个（含起步）；不写 = 变量数 × 10，不少于起步 + 6"},
+        "patience": {"type": "integer", "minimum": 1, "maximum": 20, "default": 3, "description": "连续几次没找到更好的就停"},
+        "error_limit_ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5, "default": 0.15, "description": "推测误差（留一检验，90 % 分位）超过它就先补点，不推荐方案"},
+        "seed": {"type": "integer", "minimum": 0, "default": 0}
+      },
+      "additionalProperties": false
+    },
+    "source": {"type": "string", "minLength": 1, "description": "起草来源：原话，或“手工”"}
+  },
+  "required": ["format", "name", "study", "variables", "method", "metrics"],
+  "allOf": [
+    {"if": {"properties": {"method": {"const": "table"}}},
+     "then": {"required": ["points"], "properties": {"search": false}},
+     "else": {"required": ["objective"], "properties": {"points": false, "variables": {"minItems": 1}}}},
+    {"if": {"properties": {"variables": {"contains": {"required": ["cad"]}}}},
+     "then": {"required": ["geometry"]}},
+    {"if": {"properties": {"variables": {"maxItems": 0}}},
+     "then": {"required": ["materials"]}}
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$"}
+  }
+}

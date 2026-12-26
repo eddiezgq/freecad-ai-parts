@@ -1,0 +1,96 @@
+{
+  "why": "缺数据不许写 null",
+  "instance": {
+    "format": "fea-design/1",
+    "name": "改高度",
+    "study": {
+      "format": "fea-study/1",
+      "name": "beam",
+      "bodies": [
+        {
+          "id": "b1",
+          "step_path": "beam.step",
+          "material": "6061-T6"
+        }
+      ],
+      "supports": [
+        {
+          "type": "fixed",
+          "body": "b1",
+          "faces": [
+            1
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "type": "force",
+          "body": "b1",
+          "faces": [
+            2
+          ],
+          "vector_n": [
+            0,
+            0,
+            -100
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s",
+          "type": "static"
+        }
+      ]
+    },
+    "geometry": [
+      {
+        "body": "b1",
+        "document": "beam.FCStd",
+        "object": "Pad"
+      }
+    ],
+    "variables": [
+      {
+        "name": "h",
+        "label": "梁高",
+        "cad": "Sketch.Constraints.height",
+        "unit": "mm",
+        "low": null,
+        "high": 20,
+        "step": 1
+      }
+    ],
+    "method": "table",
+    "points": [
+      {
+        "values": {
+          "h": 10
+        }
+      },
+      {
+        "name": "加高",
+        "values": {
+          "h": 20
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "id": "m",
+        "kind": "mass"
+      },
+      {
+        "id": "vm",
+        "kind": "stress_max",
+        "step": "s"
+      },
+      {
+        "id": "u",
+        "kind": "displacement_max",
+        "step": "s"
+      }
+    ],
+    "source": "手工"
+  }
+}
