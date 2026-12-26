@@ -40,14 +40,22 @@ def forces(points: Sequence[tuple[float, float]], *, fx: float = 0.0, fy: float 
     if mz and polar <= 1e-9:
         raise BoltGroupError("只有一颗螺栓，传不了扭矩")
     bending = bool(mx or my)
-    if bending and det <= 1e-9 * max(polar, 1.0) ** 2:
-        raise BoltGroupError("螺栓排在一条线上，抗不了两个方向的弯矩")
+    line = det <= 1e-9 * max(polar, 1.0) ** 2                 # 排在一条线上：只抗得了使这条线倾斜的弯矩
     # F_i = a·x + b·y，ΣF·y = mx，−ΣF·x = my（右手）
     a = b = 0.0
     if bending:
         tx, ty = -my * 1000, mx * 1000
-        a = (tx * ixx - ty * ixy) / det
-        b = (ty * iyy - tx * ixy) / det
+        if line:                                            # F_i = (a, b)·r_i，(a, b) 沿线；与线垂直的那部分必须为零
+            far = max(r, key=lambda p: math.hypot(*p))
+            size = math.hypot(*far)
+            ux, uy = (far[0] / size, far[1] / size) if size > 1e-9 else (0.0, 0.0)
+            along = tx * ux + ty * uy
+            if polar <= 1e-9 or math.hypot(tx - along * ux, ty - along * uy) > 1e-9 * math.hypot(tx, ty):
+                raise BoltGroupError("螺栓排在一条线上，抗不了绕这条线的弯矩")
+            a, b = along * ux / polar, along * uy / polar
+        else:
+            a = (tx * ixx - ty * ixy) / det
+            b = (ty * iyy - tx * ixy) / det
     k = mz * 1000 / polar if mz else 0.0
     out = []
     for x, y in r:

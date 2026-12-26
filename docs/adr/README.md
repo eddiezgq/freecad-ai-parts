@@ -111,6 +111,7 @@
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
 | 0331 | [0331-ai-part-motor-bracket.md](0331-ai-part-motor-bracket.md) | AI 设计零件加电机安装支架（L 形，可加筋）：底板掀起、组合截面手算、尺寸表驱动的三维 |
 | 0330 | [0330-ai-part-flange-and-bolt-group.md](0330-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |
+| 0334 | [0334-ai-part-bearing-housing.md](0334-ai-part-bearing-housing.md) | AI 设计零件加轴承座（整体式，带底脚）：寿命、螺栓组、灰铸铁按壁厚折减强度 |
 | 0332 | [0332-cam-mill-wcs-setup.md](0332-cam-mill-wcs-setup.md) | 问渠CAM 铣削作业设工件坐标：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点，零件摆成副本，改了毛坯不出程序（对标清单 H9） | 已接受 |
 | 0333 | [0333-cam-mill-flip-job.md](0333-cam-mill-flip-job.md) | 问渠CAM 铣削“建翻面作业”：底面朝上、毛坯 = 零件 ∪ 零件底面以下的毛坯，工序另起草，未知项逐条确认（对标清单 H9 / H8） | 已接受 |
 | 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
