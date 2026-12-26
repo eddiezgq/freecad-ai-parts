@@ -103,8 +103,8 @@ JOINT = ROOT / "examples" / "ai-design" / "cobot-j2" / "out" / "result.json"
 
 
 def test_part_types_and_examples():
-    assert C.PART_TYPES == ("阶梯轴", "关节空心轴")
-    assert "5000 r/min" in C.example_text("阶梯轴") and "CSF-25-100-2UH" in C.example_text("关节空心轴")
+    assert C.PART_TYPES == ("阶梯轴", "关节空心轴", "法兰盘")
+    assert "5000 r/min" in C.example_text("阶梯轴") and "CSF-25-100-2UH" in C.example_text("关节空心轴") and "凸台高 3 mm" in C.example_text("法兰盘")
     with pytest.raises(ValueError):
         C.example_text("齿轮")
 

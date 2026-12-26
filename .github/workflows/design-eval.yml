@@ -14,11 +14,11 @@ on:
         type: choice
         options: [claude, deepseek]
       part:
-        description: "设计哪个零件（shaft = 平缝机上轴；joint = 机器人关节空心轴，ADR-0100 42.5；robot = 整机构型，ADR-0115 44.2；robot-b = 案例 B 裁片上下料的构型初筛，44.5.1；robot-b2 = 案例 B2 三轴加旋转的构型初筛，44.5.6.1）"
+        description: "设计哪个零件（shaft = 平缝机上轴；joint = 机器人关节空心轴，ADR-0100 42.5；robot = 整机构型，ADR-0115 44.2；robot-b = 案例 B 裁片上下料的构型初筛，44.5.1；robot-b2 = 案例 B2 三轴加旋转的构型初筛，44.5.6.1；flange = 法兰盘，ADR-0330）"
         required: true
         default: shaft
         type: choice
-        options: [shaft, joint, robot, robot-b, robot-b2]
+        options: [shaft, joint, robot, robot-b, robot-b2, flange]
 
 permissions:
   contents: write
@@ -48,7 +48,9 @@ jobs:
       - name: 设计并录制
         run: |
           set +e
-          if [ "$PART" = robot-b2 ]; then
+          if [ "$PART" = flange ]; then
+            python -m assist.flange_design --record --provider "$PROVIDER" -o result.json --model-dir model 2> log.txt
+          elif [ "$PART" = robot-b2 ]; then
             python -m assist.robot_design examples/robots/sewing-loader-xyz/requirement.txt --record --provider "$PROVIDER" --screen-only -o result.json 2> log.txt
           elif [ "$PART" = robot-b ]; then
             python -m assist.robot_design examples/robots/sewing-loader/requirement.txt --record --provider "$PROVIDER" --screen-only -o result.json 2> log.txt
@@ -66,11 +68,12 @@ jobs:
           echo "退出码 $code（1 = 没有通过；录制照样提交，便于分析）"
       - name: 推到新分支
         run: |
+          [ "$PART" = flange ] && [ -f result.json ] && cp result.json tests/recordings/flange_design/result.json || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           branch="m42/design-rec-${PART}-${PROVIDER}-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
-          for d in tests/recordings/design tests/recordings/joint_design tests/recordings/robot_design; do [ -d "$d" ] && git add -A "$d"; done
+          for d in tests/recordings/design tests/recordings/joint_design tests/recordings/robot_design tests/recordings/flange_design; do [ -d "$d" ] && git add -A "$d"; done
           if git diff --cached --quiet; then echo "没有新录制"; exit 0; fi
           git commit -m "M42: AI 设计阶梯轴录制（运行 ${GITHUB_RUN_ID}）" -m "由 .github/workflows/design-eval.yml 生成"
           git push origin "$branch"

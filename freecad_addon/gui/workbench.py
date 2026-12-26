@@ -617,6 +617,9 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         from freecad_addon.gui.ai_design_panel import AiDesignCommand
 
         FreeCADGui.addCommand("FAP_AiDesign", AiDesignCommand())
+        from freecad_addon.fc import ai_part_doc
+
+        ai_part_doc.watch()                                # 打开旧文件改了 AI 设计的零件，也要标“校核结论已过期”（ADR-0330）
         from freecad_addon.gui.robot_design_panel import RobotDesignCommand
 
         FreeCADGui.addCommand("FAP_RobotDesign", RobotDesignCommand())

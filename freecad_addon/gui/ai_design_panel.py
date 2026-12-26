@@ -42,9 +42,9 @@ class AiDesignPanel:
         self.kind.currentIndexChanged.connect(self._kind_changed)
         row.addWidget(self.kind, 1)
         lay.addLayout(row)
-        need = QtWidgets.QLabel(T("需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"))
-        need.setWordWrap(True)
-        lay.addWidget(need)
+        self.need = QtWidgets.QLabel(T(C.HINT))
+        self.need.setWordWrap(True)
+        lay.addWidget(self.need)
         self.text = QtWidgets.QPlainTextEdit()
         lay.addWidget(self.text, 1)
         row = QtWidgets.QHBoxLayout()
@@ -99,6 +99,7 @@ class AiDesignPanel:
         """换零件类型：示例按钮、默认名称跟着换；已经载入的示例原话清掉（示例只对本类型的录制有效）"""
         k = self.part_type()
         self.example.setText(T("载入示例：") + T(C.EXAMPLE_NAMES[k]))
+        self.need.setText(T(C.HINTS.get(k, C.HINT)))
         if self.name.text().strip() in {T(n) for n in C.DEFAULT_NAMES.values()}:
             self.name.setText(T(C.DEFAULT_NAMES[k]))
         if self.replay:
@@ -216,10 +217,15 @@ class AiDesignPanel:
 
         doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("AiDesign")
         try:
-            segs = C.segments(self.out["result"], self.library.get)
             kind = self.out.get("kind") or C.PART_TYPES[0]
-            self.placed = D.place(doc, self.out, segs, name=self.name.text().strip() or T(C.DEFAULT_NAMES[kind]),
-                                  drawing_no=self.drawing_no.text().strip(), get=self.library.get, **C.drawing_extras(self.out["result"]))
+            name, no = self.name.text().strip() or T(C.DEFAULT_NAMES[kind]), self.drawing_no.text().strip()
+            if C.is_part(self.out["result"]):
+                from freecad_addon.fc import ai_part_doc
+
+                self.placed = ai_part_doc.place(doc, self.out, name=name, drawing_no=no, get=self.library.get)
+            else:
+                segs = C.segments(self.out["result"], self.library.get)
+                self.placed = D.place(doc, self.out, segs, name=name, drawing_no=no, get=self.library.get, **C.drawing_extras(self.out["result"]))
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有放进文档：{exc}"))
             return
@@ -243,7 +249,7 @@ class AiDesignPanel:
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有入库：{exc}"))
             return
-        if self.placed:
+        if self.placed and self.placed["page"] is not None:
             tpl = self.placed["page"].Template
             texts = dict(tpl.EditableTexts)
             if "approval_person" in texts:
