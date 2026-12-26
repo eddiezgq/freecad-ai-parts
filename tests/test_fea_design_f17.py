@@ -51,7 +51,7 @@ class Fake:
         self.n += 1
         b, h = values["b"], values["h"]
         if self.fail(b, h):
-            return {"ok": False, "reason": "做不出来：测试", "seconds": 0.1}
+            return {"ok": False, "reason": "做不出来：Inner", "seconds": 0.1}
         return {"ok": True, "metrics": self.f(b, h), "seconds": 20.0, **({"verdict": self.v} if final else {})}
 
 

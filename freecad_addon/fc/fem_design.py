@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from analysis.fea import design as D
+from assist import i18n
 from assist.i18n import tr as T
 
 GOALS = {                                                   # 目标：说法、指标、方向
@@ -243,6 +244,10 @@ def compute(design: dict, wd: Path, command, on_point=None, on_estimate=None) ->
 
 # ---------------------------------------------------------------- 表和曲线
 
+def _comma() -> str:
+    return ", " if i18n.lang() == "en" else "，"
+
+
 def _name(design: dict, mid: str) -> str:
     return T(NAMES[IDS[next(m["kind"] for m in design["metrics"] if m["id"] == mid)]])
 
@@ -250,11 +255,11 @@ def _name(design: dict, mid: str) -> str:
 def header(design: dict) -> list[str]:
     """对比表的表头"""
     out = [T("序号"), T("来历"), T("结论")]
-    out += [f"{v.get('label') or v['name']}" + (f"（{v['unit']}）" if v["unit"] != "1" else "") for v in design["variables"]]
+    out += [f"{v.get('label') or v['name']}" + (f" ({v['unit']})" if v["unit"] != "1" else "") for v in design["variables"]]
     if design.get("materials"):
         out.append(T("材料"))
     units = {m["id"]: D.UNITS[m["kind"]] for m in design["metrics"]}
-    out += [_name(design, m["id"]) + (f"（{units[m['id']]}）" if units[m["id"]] else "") for m in design["metrics"]]
+    out += [_name(design, m["id"]) + (f" ({units[m['id']]})" if units[m["id"]] else "") for m in design["metrics"]]
     return [*out, T("应力所在面")]
 
 
@@ -266,7 +271,7 @@ def verdict_text(design: dict, p: dict) -> str:
         return T("完整核查") + T("：") + T(VERDICTS[p["verdict"]]) + ("" if p["feasible"] else T("，但超限"))
     if not design.get("constraints"):
         return T("算出")
-    return T("合格") if p["feasible"] else T(f"超限 {p['violation'] * 100:.1f} %")
+    return T("满足限制") if p["feasible"] else T(f"超限 {p['violation'] * 100:.1f} %")
 
 
 def line(design: dict, p: dict) -> list[str]:
@@ -286,9 +291,9 @@ def summary(design: dict, r: dict) -> str:
     out = []
     b = r.get("best")
     if b:
-        vals = "，".join(f"{v.get('label') or v['name']} = {b['values'][v['name']]:.4g}" for v in design["variables"])
-        nums = "，".join(f"{_name(design, k)} {x:.4g} {r['units'][k]}".strip() for k, x in b["metrics"].items())
-        out.append(T("入选方案：") + vals + (f"，{b['material']}" if b.get("material") else ""))
+        vals = _comma().join(f"{v.get('label') or v['name']} = {b['values'][v['name']]:.4g}" for v in design["variables"])
+        nums = _comma().join(f"{_name(design, k)} {x:.4g} {r['units'][k]}".strip() for k, x in b["metrics"].items())
+        out.append(T("入选方案：") + vals + (_comma() + b["material"] if b.get("material") else ""))
         out.append(T("真算结果：") + nums)
         out.append(T("完整核查") + T("：") + T(VERDICTS[b["verdict"]]))
     elif design["method"] == "search":
@@ -326,7 +331,7 @@ def charts(design: dict, r: dict) -> list[dict]:
                 out.append({"title": T(f"{_name(design, m)}随{v.get('label') or v['name']}的变化（推测，其余取入选方案；影响占 {q['total'] * 100:.0f} %）")
                             + (f" · {s['material']}" if s.get("material") else ""),
                             "x_label": lab(v), "y_label": f"{_name(design, m)} {units[m]}".strip(), "x": q["curve"]["x"], "y": q["curve"]["y"],
-                            "log_y": False, "mark": None, "dots": ([p["values"][k] for p in pts], [p["metrics"][m] for p in pts])})
+                            "log_y": False, "mark": None, "dots_label": T("真算过的方案"), "dots": ([p["values"][k] for p in pts], [p["metrics"][m] for p in pts])})
     return out
 
 
@@ -338,5 +343,5 @@ def effect_lines(r: dict, design: dict) -> list[str]:
         for m, e in (s.get("effects") or {}).items():
             order = sorted(e.items(), key=lambda x: -x[1]["total"])
             out.append((f"{s['material']} · " if s.get("material") else "") + _name(design, m) + T("：") +
-                       "，".join(f"{names[k]} {q['total'] * 100:.0f} %" for k, q in order))
+                       _comma().join(f"{names[k]} {q['total'] * 100:.0f} %" for k, q in order))
     return out

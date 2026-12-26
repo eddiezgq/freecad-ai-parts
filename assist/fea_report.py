@@ -1305,7 +1305,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             elif x["role"] == "final":
                 end = f"完整核查：{VERDICT.get(x['verdict'], x['verdict'])}" + ("" if x["feasible"] else "，但超限")
             else:
-                end = "算出" if not research.get("constraints") else "合格" if x["feasible"] else "超限"
+                end = "算出" if not research.get("constraints") else "满足限制" if x["feasible"] else "超限"
             rows.append([L.num("design", b + "/n"), L.txt("design", b + "/name") if x.get("name") else roles[x["role"]],
                          *[L.num("design", f"{b}/values/{_esc(v['name'])}") for v in vs],
                          *([L.txt("design", b + "/material") if x.get("material") else "—"] if research.get("materials") else []),

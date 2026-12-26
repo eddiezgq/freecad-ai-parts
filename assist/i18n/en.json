@@ -1,4 +1,6 @@
 {
+"满足限制": "Meets the limits",
+"真算过的方案": "solved designs",
 "完整核查里有一项没过：{}：{}": "One item of the full check did not pass: {}: {}",
 "入选的是搜到的最好的方案，不保证是整个范围里最好的": "The selected design is the best one found; it is not guaranteed to be the best in the whole range",
 "{} 不是能改的量（面号、方向、位置不能当变量）": "{} is not a quantity that can vary (face numbers, directions and positions cannot be variables)",

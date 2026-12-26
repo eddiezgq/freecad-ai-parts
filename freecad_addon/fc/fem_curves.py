@@ -215,7 +215,8 @@ def draw(items: list[dict], png: str | Path) -> Path:
         if c.get("markers"):
             ax.plot(c["x"], c["y"], "o", color="#2f43c9")
         if c.get("dots"):                                                # 真算过的方案（投影到这一个量上）
-            ax.plot(*c["dots"], "o", color="#9aa3b5", ms=4)
+            ax.plot(*c["dots"], "o", color="#9aa3b5", ms=4, label=c.get("dots_label"))
+            ax.legend(loc="best", frameon=False, fontsize=9)
         if c.get("y2") is not None:
             ax.plot(c["x"], c["y2"], color="#d24a2c", lw=1.6, label=c["labels"][1])
             ax.legend(loc="best", frameon=False)

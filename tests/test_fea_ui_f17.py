@@ -42,7 +42,7 @@ def test_table_rows():
     d, r = table_run()
     h, rows = G.header(d), [G.line(d, p) for p in r["points"]]
     assert all(len(x) == len(h) for x in rows)
-    assert rows[0][1] == "矮" and "超限" in rows[0][2] and "做不出来" in rows[1][2] and rows[1][5:] == ["—"] * (len(h) - 5) and rows[2][2] == "合格"
+    assert rows[0][1] == "矮" and "超限" in rows[0][2] and "做不出来" in rows[1][2] and rows[1][5:] == ["—"] * (len(h) - 5) and rows[2][2] == "满足限制"
 
 
 def test_curves_say_solved_or_predicted(tmp_path):
@@ -58,6 +58,25 @@ def test_curves_say_solved_or_predicted(tmp_path):
     assert fem_curves.draw(c, tmp_path / "x.png").is_file()
     assert "入选方案" in G.summary(d, r) and "通过" in G.summary(d, r)
     assert any(t.startswith("最大位移") for t in G.effect_lines(r, d)) or G.effect_lines(r, d)
+
+
+def test_english_table_has_no_chinese(monkeypatch):
+    """12-26 本机英文截图里“合格”没翻、括号是全角：表头、每一行、结论、曲线标题都不许出现中文"""
+    from analysis.fea import design as D
+    from assist import i18n
+
+    monkeypatch.setattr(i18n, "lang", lambda: "en")
+    shown = []
+    for d in (table_run()[0], research()):
+        r = D.run(d, Fake(fail=lambda b, h: h == 20))
+        for v in d["variables"]:
+            v["label"] = v["name"]
+        for p in r["points"]:
+            p.pop("name", None)
+        shown += G.header(d) + [x for p in r["points"] for x in G.line(d, p)] + [G.summary(d, r)] + G.effect_lines(r, d)
+        shown += [c[k] for c in G.charts(d, r) for k in ("title", "x_label", "y_label")]
+    assert {"Meets the limits", "Solved results"} & set(shown) or any("Meets the limits" in x for x in shown)
+    assert not [x for x in shown if any(i18n.has_cjk(c) or c in "（）：，。" for c in x)]
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
