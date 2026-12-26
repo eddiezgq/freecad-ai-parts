@@ -226,3 +226,42 @@ def _key(rd: dict, cond: dict) -> str:
     import hashlib
 
     return hashlib.sha256(json.dumps([rd["geometry"], cond], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def cli(M, model, about: str, argv: list[str] | None = None) -> int:
+    """命令行：回放录制，或 --record 调用真实模型并录下"""
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(description=about)
+    ap.add_argument("statement", type=Path, nargs="?", default=M.EXAMPLE)
+    ap.add_argument("-o", "--out", type=Path)
+    ap.add_argument("--record", action="store_true")
+    ap.add_argument("--provider", choices=("claude", "deepseek"))
+    ap.add_argument("--model-dir", type=Path)
+    a = ap.parse_args(argv)
+    from kb.library import JsonLibrary
+
+    lib = JsonLibrary(M.ROOT / "data" / "library")
+    rec = M.RECORDINGS_DIR
+    if a.record:
+        from assist.llm import GatewayClient
+
+        client = GatewayClient(a.provider, record_dir=rec)
+        name, fin = client.model, fea_recording(rec / "fea.json", M.finish)
+    else:
+        from ingest.llm_extract import RecordedClient
+
+        client, name, fin = RecordedClient(rec), M.DEFAULT_MODEL, fea_replaying(rec / "fea.json", M.finish)
+    res = design(M, a.statement.read_text(encoding="utf-8").replace("\r\n", "\n"), client, lib, model=name, finish=fin,
+                 progress=lambda t, *_: print(t, file=sys.stderr, flush=True))
+    if a.out:
+        a.out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"结论：{res['status']}；{len(res['rounds'])} 轮；采用第 {res.get('chosen_round')} 轮", file=sys.stderr)
+    for q in res["missing"] + res["rejected"]:
+        print(f"  缺 / 退回：{q}", file=sys.stderr)
+    for k, rd in enumerate(res["rounds"], 1):
+        print(f"第 {k} 轮：{rd['overall']}，{rd.get('mass_kg')} kg  {json.dumps(rd['proposal'], ensure_ascii=False)}\n{rd['feedback']}", file=sys.stderr)
+    if a.model_dir and res["status"] in ("pass", "unconfirmed"):
+        print(model.generate(res, a.model_dir, lib.get), file=sys.stderr)
+    return 0 if res["status"] == "pass" else 1

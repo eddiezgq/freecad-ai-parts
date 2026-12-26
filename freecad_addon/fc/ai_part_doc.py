@@ -257,6 +257,101 @@ def _circle_edge(view, r: float, x: float | None = None, y: float | None = None)
     return hit
 
 
+def line_at(a, b, tol=2e-3):
+    """两端点落在 a、b 的直线边"""
+    def ok(e):
+        p, q = e.Vertexes[0].Point, e.Vertexes[-1].Point
+        near = lambda u, v: math.hypot(u.x - v[0], u.y - v[1]) < tol
+        return (near(p, a) and near(q, b)) or (near(p, b) and near(q, a))
+    return ok
+
+
+def line_on_x(x, min_len=0.0, tol=2e-3):
+    """落在竖线 x 上的直线边"""
+    def ok(e):
+        p, q = e.Vertexes[0].Point, e.Vertexes[-1].Point
+        return not hasattr(e.Curve, "Radius") and abs(p.x - x) < tol and abs(q.x - x) < tol and e.Length > min_len
+    return ok
+
+
+class Dims:
+    """往几个视图上加尺寸，最后逐个读回和设计核对"""
+
+    def __init__(self, doc, page):
+        self.doc, self.page, self.rows = doc, page, []
+
+    def map(self, view, f):
+        """f：零件坐标 → 视图坐标（没乘比例、视图中心为原点）。返回 (坐标) → 顶点号；.xy 给坐标"""
+        verts = A._vertices(view)
+
+        def g(a, b):
+            return A._find(verts, *f(a, b), tol=2e-3)
+        g.xy = f
+        return g
+
+    def _new(self, kind, refs, value, what, x, y, fmt):
+        d = self.doc.addObject("TechDraw::DrawViewDimension", "AiPartDim")
+        d.Type, d.MeasureType = kind, "Projected"
+        d.References2D = refs
+        if fmt:
+            d.FormatSpec = fmt
+        self.page.addView(d)
+        d.X, d.Y = x, y
+        self.rows.append((d, value, what))
+        return d
+
+    def dim(self, view, kind, p, q, value, what, x, y, fmt=None):
+        return self._new(kind, [(view, f"Vertex{p}"), (view, f"Vertex{q}")], value, what, x, y, fmt)
+
+    def circle(self, view, value, center, what, fmt, x, y, fit=None):
+        d = self._new("Diameter", [(view, _circle_edge(view, value / 2, *center))], value, what, x, y, fmt)
+        if fit:
+            self.doc.recompute()
+            A._wenquest().fitcmd.apply(d, fit)
+            d.X, d.Y = x, y
+        return d
+
+    def check(self) -> list[dict]:
+        out = []
+        for d, value, what in self.rows:
+            got = float(d.getRawValue())
+            out.append({"what": what, "design": value, "drawing": round(got, 4)})
+            if abs(got - value) > A.DIM_TOL_MM:
+                raise DrawingError(T(f"工程图尺寸与设计不符：{what}，图上 {got:g}"))
+        return out
+
+
+def new_page(doc, wq, name: str):
+    page = doc.addObject("TechDraw::DrawPage", "AiPartDrawing")
+    page.Label = T(f"{name} 工程图")
+    tpl = doc.addObject("TechDraw::DrawSVGTemplate", "AiPartTemplate")
+    tpl.Template = wq.gbsheets.path()
+    page.Template = tpl
+    return page, tpl
+
+
+def finish_page(doc, wq, page, tpl, body, pl: dict, texts: list[str], *, name, drawing_no, material, mass_kg) -> None:
+    """技术要求、标题栏、“结论已过期”的占位"""
+    d = wq.techreq.defaults()
+    ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)
+    texts = texts + [d[x] for x in ("size_tol", "geo_tol", "deburr") if ticked(x, True)]
+    if not ticked("geo_tol", True):
+        pl["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
+    wq.techreq.put(page, texts)
+    wq.drawing.autofill_title_block(page)
+    et = dict(tpl.EditableTexts)
+    want = {"title": name, "drawing_number": drawing_no or "—", "material": material, "designer": "AI", "designer_date": time.strftime("%Y-%m-%d"),
+            "sheet_count": "1", "sheet_number": "1", "language_code": "en", "weight": f"{mass_kg:.4g}" if mass_kg else ""}
+    tpl.EditableTexts = {x: want.get(x, v) for x, v in et.items()}
+    note = doc.addObject("TechDraw::DrawViewAnnotation", "AiPartState")   # 平时空着；模型改了就写“已过期”（check_stale）
+    note.addProperty("App::PropertyString", "AiDesignPart", "AiDesign", "")
+    note.AiDesignPart = body.Name
+    note.Text = [""]
+    page.addView(note)
+    note.X, note.Y = 210.0, 285.0
+    doc.recompute()
+
+
 def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, mass_kg: float | None):
     from wenquest import drawviews, partdraw
 
@@ -264,11 +359,7 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     g = FM.chosen(result)["geometry"]
     a, b, t, h, D = g["a"], g["b"], g["thickness_mm"], g["boss_height_mm"], g["diameter_mm"]
     total, material = t + h, result["conditions"]["material"]
-    page = doc.addObject("TechDraw::DrawPage", "AiPartDrawing")
-    page.Label = T(f"{name} 工程图")
-    tpl = doc.addObject("TechDraw::DrawSVGTemplate", "AiPartTemplate")
-    tpl.Template = wq.gbsheets.path()
-    page.Template = tpl
+    page, tpl = new_page(doc, wq, name)
     scale = next((s for s in (2.0, 1.0, 0.5, 0.4, 0.2) if D * s <= 130), 0.1)
     # 旋转剖视（上半过 A 面孔、下半过 B 面孔）加从 B 面看的圆视图
     # 视图的上方是 −X：上半取最靠近 180° 的 A 面孔，下半取最靠近 0° 的 B 面孔
@@ -353,25 +444,20 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
         wq.gdt.add_tolerance(rnd, _circle_edge(rnd, d_ / 2, px, py), "position", f"{val:g}", diameter=True, datums=["A"],
                              offset=(half + 6 + px * scale, up))
     partdraw.section_axes(sec, 0.0, total, [0.0, -a["pcd_mm"] / 2, b["pcd_mm"] / 2])
-    d = wq.techreq.defaults()
-    ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)
-    texts = [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")] + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []) + [d[x] for x in ("size_tol", "geo_tol", "deburr") if ticked(x, True)]
-    if not ticked("geo_tol", True):
-        pl["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
-    wq.techreq.put(page, texts)
-    wq.drawing.autofill_title_block(page)
-    et = dict(tpl.EditableTexts)
-    want = {"title": name, "drawing_number": drawing_no or "—", "material": material, "designer": "AI", "designer_date": time.strftime("%Y-%m-%d"),
-            "sheet_count": "1", "sheet_number": "1", "language_code": "en", "weight": f"{mass_kg:.4g}" if mass_kg else ""}
-    tpl.EditableTexts = {x: want.get(x, v) for x, v in et.items()}
-    note = doc.addObject("TechDraw::DrawViewAnnotation", "AiPartState")   # 平时空着；模型改了就写“已过期”（check_stale）
-    note.addProperty("App::PropertyString", "AiDesignPart", "AiDesign", "")
-    note.AiDesignPart = body.Name
-    note.Text = [""]
-    page.addView(note)
-    note.X, note.Y = 210.0, 285.0
-    doc.recompute()
+    finish_page(doc, wq, page, tpl, body, pl, [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")]
+                + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []), name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
     return page, checks
+
+
+def _kind(result: dict):
+    """各种零件自己的造型、出图（build_body、plan、drawing）"""
+    if result.get("part_type") == "bracket":
+        from freecad_addon.fc import ai_bracket_doc
+
+        return ai_bracket_doc
+    import sys
+
+    return sys.modules[__name__]
 
 
 def place(doc, run_out: dict, *, name: str, drawing_no: str = "", get=None) -> dict:
@@ -380,14 +466,15 @@ def place(doc, run_out: dict, *, name: str, drawing_no: str = "", get=None) -> d
         raise DrawingError(T("模型没有生成或回读不一致，不放进文档"))
     result = run_out["result"]
     g = FM.chosen(result)["geometry"]
-    body = build_body(doc, g, name)
+    kind = _kind(result)
+    body = kind.build_body(doc, g, name)
     want = gen["volume_mm3"]
     if abs(body.Shape.Volume - want) > VOL_REL * want:
         raise DrawingError(T(f"可编辑模型与校核过的模型不一致：体积 {body.Shape.Volume:.0f}，应为 {want:.0f} mm³"))
-    pl = plan(result)
+    pl = kind.plan(result)
     page, checks = None, []
     if A._wenquest() is not None:
-        page, checks = drawing(doc, body, result, pl, name=name, drawing_no=drawing_no, mass_kg=gen.get("mass_kg"))
+        page, checks = kind.drawing(doc, body, result, pl, name=name, drawing_no=drawing_no, mass_kg=gen.get("mass_kg"))
     else:
         pl["marks"], pl["todo"] = [], ["工程图要在问渠 CAD 里出", *pl["todo"]]
     sheet = A.bom_sheet(doc, gen.get("bom") or [])
