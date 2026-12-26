@@ -292,9 +292,9 @@ def drawing(doc, body, result: dict, pl: dict, part: str, *, name: str, drawing_
         wq.gdt.add_datum(front, face, "A")
         wq.gdt.add_tolerance(top, P._circle_edge(top, hole / 2, jy[-1] - mid, -jx), "position", f"{pl['pos_joint']:g}", diameter=True, datums=["A"], offset=(16.0, 20.0))
         if not lid:
-            wq.gdt.add_tolerance(top, P._circle_edge(top, b["hole_d_mm"] / 2, b["y_mm"][1] - mid, -b["x_mm"]), "position", f"{pl['pos_base']:g}", diameter=True,
-                                 datums=["A"], offset=(18.0, -10.0))
-    texts = [T("箱座、箱盖合箱、打定位销后一起镗轴承孔，成对使用，不得互换"), T(f"未注铸造圆角 R{g['fillet_mm']:g}，内腔竖棱 R{g['cavity_r_mm']:g}，凸缘和底脚四角 R{g['plate_r_mm']:g}"),
+            wq.gdt.add_tolerance(top, P._circle_edge(top, b["hole_d_mm"] / 2, b["y_mm"][1] - mid, b["x_mm"]), "position", f"{pl['pos_base']:g}", diameter=True,
+                                 datums=["A"], offset=(7.0, 26.0))
+    texts = [T("箱座、箱盖合箱打定位销后一起镗轴承孔，成对使用"), T(f"未注铸造圆角 R{g['fillet_mm']:g}，内腔竖棱 R{g['cavity_r_mm']:g}，凸缘和底脚四角 R{g['plate_r_mm']:g}"),
              T(f"轴承孔圆柱度 {' / '.join(f'{x:g}' for x in pl['cylindricity'])}，Ra {D.RA_BORE_UM:g}") if all(pl["cylindricity"]) else "",
              T(f"端盖螺孔 {cv['size']}：底孔深 {cv['drill_depth_mm']:.4g}，前后两面都有"), T(f"箱壁厚 {t:g}") + (T(f"，筋厚 {tr:g}；右边剖面让开筋") if not lid else ""), T("铸件不得有气孔、砂眼、裂纹")]
     P.finish_page(doc, wq, page, tpl, body, pl, [x for x in texts if x], name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)

@@ -10017,7 +10017,7 @@
   "凸台两端面 {}": "Over boss faces {}",
   "内腔宽 {}": "Cavity width {}",
   "合箱螺孔间距 {}": "Joint screw hole spacing {}",
-  "箱座、箱盖合箱、打定位销后一起镗轴承孔，成对使用，不得互换": "Bore the bearing seats with base and cover bolted and dowelled together; keep as a matched pair",
+  "箱座、箱盖合箱打定位销后一起镗轴承孔，成对使用": "Bore base and cover together, dowelled; keep as a matched pair",
   "未注铸造圆角 R{}，内腔竖棱 R{}，凸缘和底脚四角 R{}": "Unspecified casting fillets R{}; cavity corners R{}; flange and foot corners R{}",
   "端盖螺孔 {}：底孔深 {}，前后两面都有": "Cover screw holes {}: drill depth {}, both sides",
   "视图上找不到要标的角点": "The view has no corner to dimension",
@@ -10047,5 +10047,5 @@
   "筋（{}） 草图": "Ribs ({}) sketch",
   "筋（{}）": "Ribs ({})",
   "{}轴承孔 Ø{}": "{} bearing bore Ø{}",
-  "，筋厚 {}；右边剖面让开筋": ", rib thickness {}; the section on the right is taken clear of the rib"
+  "，筋厚 {}；右边剖面让开筋": ", rib thickness {}; section taken clear of the rib"
 }
