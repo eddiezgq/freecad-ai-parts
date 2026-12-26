@@ -127,13 +127,15 @@ def step_disc(bore_mm: float, bore_len: float, face_od: float, pads: Sequence[fl
                  _mount(fid, "R2", th, "screw", "三颗内六角螺钉从止口里的沉孔拧进底板", scr), (od, od, h1 + sp), text), StepDisc(od, h1, sp, bore_mm, scr)
 
 
-def rest_post(height_mm: float, plate: Mapping) -> Made:
-    """定高支承柱"""
+def rest_post(height_mm: float, plate: Mapping, slim: bool = False) -> Made:
+    """定高支承柱。slim：几根挨得近、留不出扳手的地方时用小一档的外径"""
     fid = POST
     _pl, th, d = F._plate_thread(plate)
     if d is None:
         return Made(None, f"底板螺纹 {th} 认不出，支承柱生成不了")
-    D, H = _ceil5(2.0 * d), round(float(height_mm), 3)
+    D, H = _ceil5(2.0 * d) - (5.0 if slim else 0.0), round(float(height_mm), 3)
+    if D < 1.75 * d:
+        return Made(None, f"支承柱外径小到 {D:g}，不到 1.75d（R1）")
     if not (POST_H_MIN_MM - 1e-9 <= H <= POST_H_MAX_D * D + 1e-9):
         return Made(None, f"支承柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{POST_H_MAX_D * D:g} 之间（R1）")
     text = f"圆柱 Ø{D:g} × 高 {H:g} mm，顶面磨平淬硬，下端 M{d} 外螺纹旋合不小于 {d}，侧面两个扁；压力、失稳没有核"

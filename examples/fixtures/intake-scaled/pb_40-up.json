@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "pb_40-up",
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "part": {
   "name": "pb_40-up",
   "step": "pb_40-up.step",
@@ -21,30 +21,43 @@
    "similarity": 1.0,
    "size_ratio": 1.1,
    "family": true,
-   "outcome": "timeout",
-   "seconds": 600.1
+   "outcome": "passed",
+   "seconds": 22.5,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 22.41,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 6.79,
+     "aux": 0,
+     "clamps": 4,
+     "cover": 0.3418,
+     "ok": true
+    }
+   ],
+   "stage": "照模板放件"
   },
   {
    "id": "j2_hsg",
    "similarity": 1.0,
    "size_ratio": 2.0455,
    "family": true,
-   "outcome": "timeout",
-   "seconds": 300.0
+   "outcome": "not_tried"
   },
   {
-   "id": "j2_hsg-up",
-   "similarity": 1.0,
-   "size_ratio": 2.25,
-   "family": true,
+   "id": "nist_ftc_06",
+   "similarity": 0.2688,
+   "size_ratio": 3.2162,
+   "family": false,
    "outcome": "not_tried"
   }
  ],
- "route": "scratch",
+ "route": "reuse",
  "verdict": "passed",
  "seconds": {
   "读零件": 0.1,
-  "合计": 3169.8
+  "合计": 23.6
  },
  "rules": {
   "fixture-families": "1",
@@ -53,10 +66,6 @@
   "contact-wrench": "1",
   "clamp-friction": "1",
   "fixture-intake": "1"
- },
- "scratch": {
-  "outcome": "passed",
-  "seconds": 2268.6
  },
  "illustrative": true,
  "scheme": "pb_40-up",

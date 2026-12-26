@@ -34,6 +34,7 @@ from engine.fixture import family as F
 from engine.fixture import gapcause as G
 from engine.fixture import reuse as RU
 from tools.fixture_m1 import auto_plan as AU
+from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import reuse_plan as RP
 from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
@@ -149,16 +150,22 @@ AUX_NEED = "能调高、能锁紧的辅助支承，带额定承载和外形数�
 
 
 def lacking(auto: dict) -> dict:
-    """过了关、但要靠库里没有的辅助支承才成立的：写明，也进补库清单"""
-    dep = ((((auto.get("runs") or {}).get("real") or {}).get("drill")) or {}).get("depends")
+    """要靠库里没有的辅助支承才夹得住的（ADR-0260 S19 起不算过关）：写明，也进补库清单"""
+    run = (auto.get("runs") or {}).get("real") or {}
+    dep = (run.get("drill") or {}).get("depends") or (DR.depends(run) or f"这个结论要靠 {floats(run)} 个辅助支承顶在压板正下方：没有它们，夹得住的结论不成立" if floats(run) else None)
     return {"gaps": [{"kind": "missing_element", "text": dep, "need": AUX_NEED}]} if dep else {}
 
 
+def floats(run: dict) -> int:
+    """这套方案靠几个辅助支承：压板正下方不许靠浮动支承承力（规则表 scheme-flat4），有就不算过关"""
+    return DR.run_aux(run) if run.get("items") else 0
+
+
 def _ok(auto: dict | None, g: dict) -> tuple[bool, dict]:
-    """过没过关：和改旧方案同一把尺——拼出来、夹得住过关、别的项没有不通过、开孔表没有问题"""
+    """过没过关：和改旧方案同一把尺——拼出来、夹得住过关、别的项没有不通过、开孔表没有问题；再加一条：不靠辅助支承（ADR-0260 S19）"""
     run = ((auto or {}).get("runs") or {}).get("real") or {}
     x = SB.summary(run, g)
-    return bool(x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not (run.get("drill") or {}).get("bad")), x
+    return bool(x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not (run.get("drill") or {}).get("bad") and not floats(run)), x
 
 
 def _required(auto: dict | None) -> float | None:
@@ -195,7 +202,10 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
                 s |= {"outcome": "failed", "stage": f"程序出错：{got['error']}"}
             else:
                 a = got["value"]
-                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] else {})}
+                n = floats(((a["out"] or {}).get("runs") or {}).get("real") or {}) if a["ok"] else 0
+                if n:
+                    a = a | {"ok": False, "stage": f"夹得住要靠 {n} 个辅助支承，不算过关"}
+                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] or n else {})}
                 src[k] = s
                 if a["ok"]:
                     say(f"  改旧方案 {s['id']} 成了：{a['stage']}，{got['seconds']:.0f} 秒")
@@ -217,14 +227,17 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     if got.get("timeout"):
         _, x = _ok(best, g)
         run = ((best or {}).get("runs") or {}).get("real")
-        more = G.causes(run, s=x["s"], required=_required(best)) if run else []
+        more = lacking(best)["gaps"] if run and floats(run) and SB.passed(x) else G.causes(run, s=x["s"], required=_required(best)) if run else []
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
     if "error" in got:                                         # 程序坏了不是零件做不成：没有结论
         return out | {"verdict": "timeout", "gaps": [{"kind": "other_check", "text": f"程序出错，要修，不等于做不成：{got['error']}"}]}
     rest = [s for s in src if s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
     drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
     said = [*(auto["auto"].get("endcyl_why") and [G.ENDS + w for w in auto["auto"]["endcyl_why"]] or []), (auto.get("stuck") or "").split("；" + G.ENDS)[0], *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
-    gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
+    if floats(auto["runs"].get("real") or {}) and SB.passed(x):     # 只差辅助支承：说清差的是这个，别的话是连带的
+        gaps = [*lacking(auto)["gaps"], *({"kind": "no_support_place", "text": f"改成四点等高支承、压板正对支承也不行：{w}"} for w in auto["auto"].get("flat4_why", [])[:2])]
+    else:
+        gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
     if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
         gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
     if rest:
@@ -323,7 +336,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     _write(d / "geometry.json", g, None)
     gpath = _rel(d / "geometry.json")
     part |= {"geometry": gpath, "bbox_mm": dims, "shape_class": C.code(g)["shape_class"]}
-    same = next((r for r in recs if r["source"].get("step_sha256") == sha and r["result"].get("hold", {}).get("status") == "pass"), None)
+    same = next((r for r in recs if r["source"].get("step_sha256") == sha and r["result"].get("hold", {}).get("status") == "pass" and not r["result"].get("aux")), None)
     if same and not given:
         say(f"  库里有同一个零件：{same['id']}")
         rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"]}

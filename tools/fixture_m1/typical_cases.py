@@ -111,7 +111,7 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
     sk = rec.get("skeleton") or {}
     if run.get("scheme"):
         sk = {**sk, "template": run["scheme"].get("family")}
-        if str(sk["template"]).startswith("endcyl-"):                                    # 端面加圆柱的模板不在装夹码骨架里（ADR-0260 S18）
+        if str(sk["template"]).startswith(("endcyl-", "flat4-")):                                    # 端面加圆柱的模板不在装夹码骨架里（ADR-0260 S18）
             e = MX.scheme_family(sk["template"])
             sk |= {"mode": e["mode"], "name": e["name"], "elements": [{"role": "locate", "count": len(e["locate"]), "where": "；".join(e["locate"])}]}
     asm = run.get("assembly") or run.get("scheme") or {}

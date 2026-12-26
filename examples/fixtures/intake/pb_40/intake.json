@@ -1,12 +1,11 @@
 {
  "format": "fixture-intake-record/1",
  "id": "pb_40",
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "part": {
   "name": "pb_40",
   "step": "PB-40.step",
   "step_sha256": "243a0aaf4824265110c551da3bcb2f4a5c04f757caa54f7ea1e7d0a0b7757a24",
-  "source": "本仓库 tests/fixtures/fea-draft/parts/PB-40.step（作者自己的设计）",
   "geometry": "examples/fixtures/intake/pb_40/geometry.json",
   "bbox_mm": [
    120.0,
@@ -36,7 +35,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.1,
-  "合计": 1453.0
+  "合计": 1346.8
  },
  "rules": {
   "fixture-families": "1",
@@ -48,16 +47,9 @@
  },
  "scratch": {
   "outcome": "passed",
-  "seconds": 851.9
+  "seconds": 745.9
  },
  "illustrative": true,
  "scheme": "pb_40",
- "result": "examples/fixtures/intake/pb_40/auto.json",
- "gaps": [
-  {
-   "kind": "missing_element",
-   "text": "这个结论要靠 5 个辅助支承顶在压板正下方：顶在压板正下方，零件底面离底板只有 10 mm；额定承载要不小于压板可能的最大压力 32505 N；没有它们，夹得住的结论不成立",
-   "need": "能调高、能锁紧的辅助支承，带额定承载和外形数据"
-  }
- ]
+ "result": "examples/fixtures/intake/pb_40/auto.json"
 }

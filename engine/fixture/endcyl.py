@@ -247,7 +247,7 @@ def _round_boxes(x: float, y: float, r: float, z0: float, z1: float, n: int = 8)
     return tuple(out)
 
 
-def _supports(t: Try, v: View, pts, pool, plate, pl) -> str | None:
+def _supports(t: Try, v: View, pts, pool, plate, pl, slim: bool = False) -> str | None:
     """pts：[(x, y, 高)]。目录支承钉有这个高度的用目录件，没有的做定高支承柱"""
     cat = {round(h, 3): (dp, cid) for h, dp, cid in reversed(EP.rest_choices(pool, plate))}
     for k, (x, y, z) in enumerate(pts):
@@ -255,7 +255,7 @@ def _supports(t: Try, v: View, pts, pool, plate, pl) -> str | None:
             D, cid = cat[round(z, 3)]
             what = f"支承钉 {S.short(cid)}"
         else:
-            mk = EP.rest_post(z, plate)
+            mk = EP.rest_post(z, plate, slim)
             if mk.comp is None:
                 return mk.why
             cid, D = mk.comp["id"], mk.comp["params"]["contact_diameter_mm"]["value"]
@@ -311,7 +311,8 @@ def _vee(t: Try, v: View, e: End, out, plate, pl) -> str | None:
     return None
 
 
-def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: float = 0.0, under=None) -> str | None:
+def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: float = 0.0, under=None,
+          name: str = "止转挡块", group: str = "挡块", use: str = "顶住零件防转", load: str = "放零件以前先把顶丝退回去") -> str | None:
     """可调挡块：顶丝沿 toward 顶在 at（x, y）上；z_rng：接触点能取的高度。under：垫在下面的等高支承"""
     ax = 0 if abs(toward[0]) > 0.5 else 1
     sgn = toward[ax]
@@ -354,11 +355,11 @@ def _stop(t: Try, v: View, at, toward, near, z_rng, stops, pl, plate, z_base: fl
                 m0 = mt["frame"]["origin_mm"]
                 hs_ = tuple(_cell(pl, o[0] + a, o[1] + b) for q in mt["spec"]["positions_mm"] for a, b in [A._rot(m0[0] + q[0], m0[1] + q[1], rot)])
                 t.made[under["id"]] = under
-                ps.append(S.Piece("挡块下的等高支承", under["id"], "support_block", "riser", hs_, o, rot, (rb,), "挡块", True))
+                ps.append(S.Piece("挡块下的等高支承", under["id"], "support_block", "riser", hs_, o, rot, (rb,), group, True))
                 t.steps.append(f"等高支承 {S.short(under['id'])}（要做）装在底板上，挡块拧在它顶面的螺纹孔里")
-            t.pieces += [*ps, S.Piece("止转挡块", cid, "stop", "locate", () if ps else (hole,), (c[0], c[1], z_base), 0, boxes, "挡块", False)]
-            t.rows.append(M.Row("止转挡块", "locate", M.contact_of("stop"), (at[0], at[1], z), (float(toward[0]), float(toward[1]), 0.0), cid, "stop", True, True))
-            t.steps.append(f"可调挡块 {S.short(cid)}：顶丝离底板 {z:g} mm，从本体平面伸出 {ext:g} mm，顶住零件防转，锁紧。放零件以前先把顶丝退回去")
+            t.pieces += [*ps, S.Piece(name, cid, "stop", "locate", () if ps else (hole,), (c[0], c[1], z_base), 0, boxes, group, False)]
+            t.rows.append(M.Row(name, "locate", M.contact_of("stop"), (at[0], at[1], z), (float(toward[0]), float(toward[1]), 0.0), cid, "stop", True, True))
+            t.steps.append(f"可调挡块 {S.short(cid)}：顶丝离底板 {z:g} mm，从本体平面伸出 {ext:g} mm，{use}，锁紧。{load}")
             return None
     return why
 
@@ -579,7 +580,10 @@ def _build(kind, v: View, pts, plate, pl, pool, stops, z0: float, margin: float,
     return st if isinstance(st, str) else (t, st)
 
 
-def _fill(out: S.Placement, v: View, t: Try, st: list, plate, axis_c) -> None:
+WORDS = ("零件端面朝下放上，靠紧定位件", "压在壁的正上方")
+
+
+def _fill(out: S.Placement, v: View, t: Try, st: list, plate, axis_c, words=WORDS) -> None:
     out.ok, out.plate, out.rotation, out.offset = True, plate["id"], v.m, v.off
     lo, hi = (tuple(f(b[j][k] for b in v.fb) for k in range(3)) for j, f in ((0, min), (1, max)))
     out.part_boxes = [A.Box(lo, hi)]
@@ -599,8 +603,8 @@ def _fill(out: S.Placement, v: View, t: Try, st: list, plate, axis_c) -> None:
         out.clamp_force.append(f"压板{k + 1}：{ck.text}")
         out.clamp_force_n.append(ck.value)
     out.system = S._system(v.geom, plate["id"], out.pieces, rows)
-    out.steps = [f"底板 {S.short(plate['id'])}", *t.steps, "零件端面朝下放上，靠紧定位件",
-                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）压在壁的正上方、高 {pt[2]:.4g} mm，正下方是支承。" for ps, _sm, _b, pt, _h in st)]
+    out.steps = [f"底板 {S.short(plate['id'])}", *t.steps, words[0],
+                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）{words[1]}、高 {pt[2]:.4g} mm，正下方是支承。" for ps, _sm, _b, pt, _h in st)]
 
 
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
@@ -670,10 +674,10 @@ def _heights(fid: str, v: View, pool, plate) -> list[float]:
     return hs or [EP.POST_H_MIN_MM]
 
 
-def _finish(family: str, kind, v: View, pts, plate, pool, stops, margin, cache_) -> S.Placement | str:
-    """在大底板上摆好，再换成装得下的最小一档、摆到板中间，重放一遍"""
-    pl = A.plate_info(plate)
-    got = _build(kind, v, pts, plate, pl, pool, stops, 0.0, margin, cache_)
+def _finish(family: str, kind, v: View, pts, plate, pool, stops, margin, cache_, build=None, words=WORDS, pl=None) -> S.Placement | str:
+    """在大底板上摆好，再换成装得下的最小一档、摆到板中间，重放一遍。pl：试摆用的板面（不给就是这块底板）"""
+    pl = pl or A.plate_info(plate)
+    got = (build or _build)(kind, v, pts, plate, pl, pool, stops, 0.0, margin, cache_)
     if isinstance(got, str):
         return got
     t, st = got
@@ -712,7 +716,7 @@ def _finish(family: str, kind, v: View, pts, plate, pool, stops, margin, cache_)
     out = S.Placement(family)
     out.plate_comp = small
     c0 = pts[0][0].c
-    _fill(out, v2, t, st, small, (c0[0] + dx, c0[1] + dy))
+    _fill(out, v2, t, st, small, (c0[0] + dx, c0[1] + dy), words)
     out.clashes = clashes(v2, out.pieces, small) + floating(out)
     return out if not out.clashes else "复核没过：" + "；".join(out.clashes[:3])
 

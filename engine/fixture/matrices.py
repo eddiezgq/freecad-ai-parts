@@ -42,6 +42,12 @@ def endcyl_table() -> dict:
     return json.loads((RULES / "scheme-endcyl.json").read_text(encoding="utf-8"))
 
 
+@cache
+def flat4_table() -> dict:
+    """大平面四点等高支承（ADR-0260 S19）：原来的方案没过关、或者要靠辅助支承才过关时才用"""
+    return json.loads((RULES / "scheme-flat4.json").read_text(encoding="utf-8"))
+
+
 def contact_types() -> dict[str, dict]:
     return {e["id"]: e for e in contact_table()["entries"]}
 
@@ -52,7 +58,7 @@ def contact_of(kind: str | None) -> str | None:
 
 
 def scheme_family(fid: str) -> dict:
-    for e in scheme_table()["entries"] + endcyl_table()["entries"]:
+    for e in scheme_table()["entries"] + endcyl_table()["entries"] + flat4_table()["entries"]:
         if e["id"] == fid:
             return e
     raise KeyError(f"方案族表里没有 {fid}")

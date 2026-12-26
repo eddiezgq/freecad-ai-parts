@@ -335,17 +335,22 @@ def test_reachable_height_is_not_reported_as_too_high():
     assert "建议" in D._height_advice("第二", "F14", 30, 33, r(32.0))
 
 
-def test_pass_that_needs_a_missing_support_says_so():
-    """PB-40 实测：过关靠 5 个库里没有的辅助支承，标题下面必须写明现在装不出来，总表和补库清单也要有"""
+def test_scheme_that_needs_a_missing_support_is_not_made_and_says_so():
+    """要靠库里没有的辅助支承才夹得住的（ADR-0260 S19 起）不算做成：判定、资料页、总表和补库清单都要写明"""
     from tools.fixture_m1 import intake_index as IX
     from tools.fixture_m1 import sheet as SH
     rec = json.loads((ROOT / "examples/fixtures/intake/pb_40/intake.json").read_text(encoding="utf-8"))
-    auto = json.loads((ROOT / rec["result"]).read_text(encoding="utf-8"))
-    assert rec["verdict"] == "passed" and rec["gaps"] == I.lacking(auto)["gaps"] and I.lacking({}) == {}
-    case = json.loads((ROOT / "examples/fixtures/intake/pb_40/case.json").read_text(encoding="utf-8"))
-    assert "现在还装不出来" in SH.build(rec, case, auto, {})
-    d = {"parts": [{"id": "pb_40", "verdict": "passed", "route": "reuse", "seconds": 1, "gaps": ["missing_element"]}], "needs": IX.needs([rec]), "usage": {}, "families": []}
-    assert "但要另配" in IX.markdown(d) and "改旧方案" in IX.markdown(d) and d["needs"][0]["parts"] == ["pb_40"]
+    auto, geom, case = (json.loads((ROOT / f"examples/fixtures/intake/pb_40/{n}.json").read_text(encoding="utf-8")) for n in ("auto", "geometry", "case"))
+    assert rec["verdict"] == "passed" and "gaps" not in rec and I.lacking(auto) == {} == I.lacking({})
+    run = auto["runs"]["real"]
+    run["items"]["夹得住"]["findings"] += [["warn", f"压点 P{k} 在支承点围成的范围外：正下方自动加辅助支承往上顶"] for k in range(5)]
+    run["drill"]["depends"] = "这个结论要靠 5 个辅助支承顶在压板正下方"
+    assert I._ok(auto, geom)[0] is False
+    bad = {**rec, "verdict": "failed", "gaps": I.lacking(auto)["gaps"]}
+    page = SH.build(bad, case, auto, {})
+    assert "做不成" in page and "5 个辅助支承" in page and "能调高、能锁紧" in page and "备料" not in page
+    d = {"parts": [{"id": "pb_40", "verdict": "failed", "route": "reuse", "seconds": 1, "gaps": ["missing_element"]}], "needs": IX.needs([bad]), "usage": {}, "families": []}
+    assert "做不成" in IX.markdown(d) and "改旧方案" in IX.markdown(d) and d["needs"][0]["parts"] == ["pb_40"]
 
 
 def test_template_reason_beats_the_generic_one():

@@ -127,7 +127,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         nonlocal best
         t, name = time.perf_counter(), prefix + name
         if ends:
-            out = AU.endcyl_runs(AU.blank(gpath), only, real_plates, real_comps, ends)
+            out = AU.flat4_runs(AU.blank(gpath), only, real_plates, real_comps, always=True) if ends.startswith("flat4-") else AU.endcyl_runs(AU.blank(gpath), only, real_plates, real_comps, ends)
         else:
             out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
         v = _verdict(out, g, rec)
@@ -179,7 +179,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         return None
     tpl = rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face")
 
-    ends = rec["scheme"].get("template", "") if rec["scheme"].get("template", "").startswith("endcyl-") else None      # 端面加圆柱的模板（ADR-0260 S18）
+    ends = t if (t := rec["scheme"].get("template") or "").startswith(("endcyl-", "flat4-")) else None      # 端面加圆柱、四点等高支承的模板（ADR-0260 S18、S19）
 
     def walk() -> None:
         if ends:

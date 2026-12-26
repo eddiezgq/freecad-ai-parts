@@ -13,6 +13,7 @@ import base64
 import html
 import io
 import json
+import math
 import re
 import sys
 from collections.abc import Mapping
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.fixture import clampcode as C
 from engine.fixture import family as F
+from engine.fixture import matrices as M
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1 import typical_cases as TC
 
@@ -39,7 +41,7 @@ def limits(given: Mapping | None) -> list[str]:
     return ["主切削力用的是送件人给的；径向、轴向力的比例、摩擦、拧紧力矩、安全系数仍是教学用的示意值。" if "cutting_force_n" in g
             else "切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
             f"载荷放在送件人给的加工面 F{g['machined_face']} 上；刀具会不会碰到夹具没有查。" if "machined_face" in g
-            else "模型里没有工序，不知道这一刀加工哪个面；刀具会不会碰到夹具没有查。",
+            else "模型里没有工序，不知道这一刀加工哪个面，压板可能正压在要加工的面上（送件时写明加工面才会查）；刀具会不会碰到夹具没有查。",
             "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
@@ -47,6 +49,19 @@ def higher(auto: Mapping | None) -> list[str]:
     """切削载荷没放在零件最高处的（最高处不是平面）：写明放在多高"""
     it = (((auto or {}).get("runs") or {}).get("real") or {}).get("items") or {}
     return [m for _, m in (it.get("夹得住") or {}).get("findings", []) if m.startswith("切削载荷放的高度")]
+
+
+def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
+    """每处往下压的压紧点，离最近的底面支承平面上多远（ADR-0260 S19，只列数不判）：[(名称, mm)]"""
+    rows = ((((auto or {}).get("runs") or {}).get("real") or {}).get("system") or {}).get("rows", [])
+    sup = [r["point"] for r in rows if r["role"] == "support" and r["normal"][2] > 0.99]
+    return [(r["name"], round(min(math.dist(r["point"][:2], s[:2]) for s in sup), 1)) for r in rows if r["role"] == "clamp" and r["normal"][2] < -0.99] if sup else []
+
+
+def base_condition(auto: Mapping | None) -> str:
+    """四点等高支承的前提（规则表 scheme-flat4）；别的方案没有"""
+    sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
+    return next((e["condition"] for e in M.flat4_table()["entries"] if e["id"] == sch.get("family")), "")
 
 
 def friendly(cid: str) -> str:
@@ -91,7 +106,7 @@ def friendly(cid: str) -> str:
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
     step = re.sub(r"(在底板|底板)孔 (\[?\(.*?\)\]?)(?=[，。；\s]|$)", lambda m: f"{m[1]}第 " + "、".join(f"({int(a) + 1}, {int(b) + 1})" for a, b in re.findall(r"\((\d+), (\d+)\)", m[2])) + " 孔", step)
-    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
+    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
     step = re.sub(r"(?<![\w.])dbp-m\d+-[\w.x-]+", lambda m: friendly("." + m[0]), step)
     return re.sub(r"(压板|支承钉|支承块?|底板|挡块)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("小孔距过渡板 小孔距过渡板", "小孔距过渡板").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
 
@@ -220,6 +235,8 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         ck = case["checks"]
         o.append(f'<p><span class="v passed">{word}：{e(ck["夹得住_结论"] or "")}。</span>{e(ROUTE[rec["route"]])}'
                  + (f"（{e(next(s['id'] for s in rec['sources'] if s['outcome'] == 'passed'))}）" if rec["route"] == "reuse" else "") + "。还没有经人确认。</p>")
+        if c := base_condition(auto):
+            o.append(f"<p><b>用这套以前先确认：</b>{e(c)}。</p>")
         for g in rec.get("gaps", []):
             o.append(f'<p><b>现在还装不出来：</b>{e(plain(g["text"]))}。库里要补：{e(g["need"])}。</p>')
         o.append('<div class="nums">' + "".join(f"<div><b>{e(str(a))}</b><span>{e(b)}</span></div>" for a, b in (
@@ -247,6 +264,9 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         if sc := screws(run):
             o.append("<h3>螺柱、螺母、装块螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
         o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s) + rear(run, s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
+        if gp := press_gaps(auto):
+            o.append("<h2>压板离支承多远</h2><p>" + ("每块压板都压在支承的正上方，力直接传到底板。" if max(v for _, v in gp) < 1.0 else "平面上量，压紧点到最近的底面支承。离得远，零件在压板下面会受弯，这里没有算。") + "</p>"
+                     + _table(("压紧处", "离最近的支承"), [(plain(re.sub(r"^压紧 (F\d+)@.*$", r"压紧 \1", n)), f"{v:g} mm") for n, v in gp]))
         if d := case.get("drill"):
             L, W, H = d["size_mm"]
             o.append(f"<h2>底板开孔</h2><p>底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
