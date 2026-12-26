@@ -29,8 +29,8 @@ def flange(g: Mapping, meas: Mapping, *, step_doc: str, record_doc: str) -> list
     from assist.flange_design import tap_drill
 
     a, b, total = g["a"], g["b"], g["thickness_mm"] + g["boss_height_mm"]
-    out = []
-    for pid, side, grp, d, z, axis in (("a_face", "A 面", a, a["hole_d_mm"], 0.0, [0, 0, -1]), ("b_face", "B 面", b, tap_drill(b), total, [0, 0, 1])):
+    out = []                                             # 两个接口轴向都是 +z：对接时两面的轴向同向对齐（与库里的电机、减速器法兰同一规矩），零件往 +z 长出去
+    for pid, side, grp, d, z, axis in (("a_face", "A 面", a, a["hole_d_mm"], 0.0, [0, 0, 1]), ("b_face", "B 面", b, tap_drill(b), total, [0, 0, 1])):
         h = _pattern(meas, side, grp["count"], d, grp["pcd_mm"])
         spec = {"pcd_mm": _pv(h["pcd_mm"], step_doc, f"{side}孔组分布圆，三维模型测量"), "hole_count": _pv(int(h["count"]), step_doc, f"{side}孔组孔数，三维模型测量"),
                 "hole_kind": _pv("through" if side == "A 面" else "threaded", record_doc, f"{side}孔的形式，AI 设计记录，人确认", "manual"),
