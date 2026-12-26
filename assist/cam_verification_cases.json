@@ -4530,6 +4530,46 @@
   "category": "geom",
   "title": {"zh": "刀路显示：逐段分类与手判一致（快移、下刀、缓坡、平切、退刀、钻孔、攻丝）", "en": "toolpath display: segment classes match hand classification (rapid, plunge, ramp, cut, retract, drill, tap)"},
   "source": "ADR-0325"
+ },
+ {
+  "id": "CAM-531",
+  "test": "tests/test_cam_chain_dir_0339.py::test_start_at_projects_and_keeps_direction",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：封闭链起点投影到路径上、方向不变",
+   "en": "chain contour: closed-chain start projected onto the path, direction kept"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-532",
+  "test": "tests/test_cam_chain_dir_0339.py::test_leads_on_right_side_for_conventional",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：逆铣切入切出圆弧放在走刀方向右边",
+   "en": "chain contour: conventional-milling lead arcs on the right of travel"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-533",
+  "test": "tests/test_cam_chain_dir_0339.py::test_fc_direction_and_open_start",
+  "category": "must",
+  "title": {
+   "zh": "按链铣轮廓：逆铣墙在走刀方向左边，开放链指定起点从那头起",
+   "en": "chain contour: conventional puts the wall on the left; open chain starts at the chosen end"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-534",
+  "test": "tests/test_cam_chain_dir_0339.py::test_fc_closed_start_vertex",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：封闭链指定顶点，起点离顶点 = 刀具半径",
+   "en": "chain contour: closed chain start lies one tool radius from the chosen vertex"
+  },
+  "source": "ADR-0339"
  }
 ]
 }

@@ -1711,10 +1711,11 @@ def _unit2(a, b):
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
 
 
-def chain_leads(pts, r, seg_deg=5.0):
+def chain_leads(pts, r, seg_deg=5.0, side=1):
     """按链铣轮廓的切入、切出圆弧（ADR-0301）：pts 是刀心路径（顺铣，空的一边在走刀方向左边）。
     → (切入点表：从 S 到 P 前一点（不含 P）, 切出点表：E 之后到 Q（不含 E）)；四分之一圆弧、半径 r、在左边与路径相切，
-    按 seg_deg 一段离散。r ≤ 0 或路径退化 → ([], [])"""
+    按 seg_deg 一段离散。r ≤ 0 或路径退化 → ([], [])。
+    side = −1：空的一边在走刀方向右边（逆铣，ADR-0339），圆弧放右边"""
     pts = [tuple(p[:2]) for p in pts]
     if r <= 0 or len(pts) < 2:
         return [], []
@@ -1725,7 +1726,8 @@ def chain_leads(pts, r, seg_deg=5.0):
     if q0 is None or q1 is None:
         return [], []
     t0, t1 = _unit2(P, q0), _unit2(q1, E)
-    n0, n1 = (-t0[1], t0[0]), (-t1[1], t1[0])
+    sg = -1.0 if side < 0 else 1.0
+    n0, n1 = (-sg * t0[1], sg * t0[0]), (-sg * t1[1], sg * t1[0])
     k = max(2, math.ceil(90 / seg_deg))
     c0 = (P[0] + r * n0[0], P[1] + r * n0[1])
     c1 = (E[0] + r * n1[0], E[1] + r * n1[1])
@@ -1805,7 +1807,7 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
         deep = z_top - float(c["z"])
         n = _layers(deep, step_down) if deep > 1e-9 else 1
         zs = [z_top - deep * k / n for k in range(1, n + 1)] if deep > 1e-9 else [float(c["z"])]
-        lin, lout = chain_leads(pts, float(c.get("lead_r") or 0.0))
+        lin, lout = chain_leads(pts, float(c.get("lead_r") or 0.0), side=c.get("lead_side", 1))
         rd = float(c.get("ramp_deg") or 0.0)
         if rd and not 0 < rd <= 30:
             raise CamError("按链铣轮廓：斜线下刀角要在 0–30° 之间")

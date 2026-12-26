@@ -9448,7 +9448,6 @@
 "没有点选边：先在视图里点选零件上的边，再点“用视图里选中的面”": "No edges picked: pick edges of the part in the 3D view, then click “Use the faces selected in the view”",
 "沿这些边接成的链铣：{}": "Mill along the chain built from these edges: {}",
 "自动（走没有墙的一边）": "Automatic (the side without a wall)",
-"选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣": "Picking one edge chains the connected horizontal edges automatically (stops at branches); cuts from the stock top down to the chain height, climb milling",
 "里边（封闭的链）": "Inside (closed chain)",
 "{}：切入切出圆弧半径不能是负的": "{}: the lead-in/out arc radius cannot be negative",
 "按链铣轮廓：切入切出圆弧半径 mm（0 = 刀具半径；ADR-0301）": "Chain contour: lead-in/out arc radius in mm (0 = tool radius; ADR-0301)",
@@ -10114,5 +10113,13 @@
 "翻面毛坯用加工结果": "Flip stock from machining result",
 "刀路线框画快移（关掉看切削更清楚，ADR-0325）": "Draw rapids in the toolpath wireframe (turn off to see cutting moves more clearly, ADR-0325)",
 "刀路线框颜色：type 按类型（快移橙、下刀红、退刀紫、切削蓝、孔加工绿）/ tool 按刀号（ADR-0325）": "Toolpath wireframe colours: type by move type (rapid orange, plunge red, retract purple, cut blue, hole making green) / tool by tool number (ADR-0325)",
-"问渠CAM 刀路上色：{}\n": "WenQuest CAM toolpath colouring: {}\n"
+"问渠CAM 刀路上色：{}\n": "WenQuest CAM toolpath colouring: {}\n",
+"{}：走刀方向 {} 不认识（climb = 顺铣 / conventional = 逆铣）": "{}: unknown cut direction {} (climb / conventional)",
+"{}：起点 {} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”": "{}: start {} is not a vertex of the part — pick a part vertex in the view, then click \"Use selected vertex\"",
+"按链铣轮廓：走刀方向 climb = 顺铣 / conventional = 逆铣（刀心在链上时 = 链顺序 / 反过来；ADR-0339）": "Chain contour: cut direction climb / conventional (with the tool center on the chain: chain order / reversed; ADR-0339)",
+"按链铣轮廓：起点——零件上的顶点名（如 Vertex7），空 = 自动；只改离它最近的那条链（ADR-0339）": "Chain contour: start — name of a part vertex (e.g. Vertex7), empty = automatic; only the chain nearest to it is changed (ADR-0339)",
+"先在视图里点选零件上的一个顶点": "Pick one vertex of the part in the view first",
+"取选中的顶点": "Use selected vertex",
+"自动": "Automatic",
+"选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains the connected horizontal edges automatically (stops at branches); cuts from the stock top down to the chain height. Start: a closed chain enters nearest that vertex, an open chain starts from the end nearer to it (direction follows)"
 }
