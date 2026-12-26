@@ -710,7 +710,7 @@ def _finalize(design, parts, out) -> dict | None:
     for v in design["variables"]:
         t = (vals[v["name"]] - v["low"]) / (v["high"] - v["low"])
         if not AT_BOUND < t < 1 - AT_BOUND:
-            out["messages"].append(f"{v['name']} 停在{'下' if t < 0.5 else '上'}限 {vals[v['name']]:g} 上：放宽范围可能还有更好的")
+            out["messages"].append(f"{v['name']} 停在{'下' if t < 0.5 else '上'}限附近（{vals[v['name']]:.4g}）：放宽范围可能还有更好的")
     out["messages"].append("入选的是搜到的最好的方案，不保证是整个范围里最好的")
     return {"n": f["n"], "values": vals, **({"material": f["material"]} if f.get("material") else {}), "metrics": f["metrics"],
             "verdict": f["verdict"]}

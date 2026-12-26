@@ -68,7 +68,7 @@ def test_search_finds_the_analytic_optimum():
     m, _h = best_mass()
     assert r["best"]["metrics"]["m"] == pytest.approx(m, rel=0.02) and r["best"]["metrics"]["m"] >= m * (1 - 1e-9)
     assert r["best"]["values"]["b"] == 10 and r["best"]["verdict"] == "pass"
-    assert any("b 停在下限" in t for t in r["messages"]) and any("不保证" in t for t in r["messages"])
+    assert any("b 停在下限附近" in t for t in r["messages"]) and any("不保证" in t for t in r["messages"])
     assert ev.n <= 21 and all(p["source"] == "solved" for p in r["points"])
     assert [p["role"] for p in r["points"]].count("final") >= 1
     e = r["searches"][0]["effects"]["u"]                                # 位移 ∝ h⁻³ b⁻¹：高度比宽度管用得多

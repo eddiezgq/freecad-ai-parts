@@ -13,6 +13,7 @@ from analysis.fea.facesig import sha256
 pytestmark = pytest.mark.freecad
 
 HOLE_R = 4.5
+ML, MB, MM = 200.0, 20.0, 50.0                      # 纯弯梁：长、宽（mm），端部力矩（N·m）
 
 
 def volume(a, b, r, lx=80.0, lz=70.0, w=50.0):
@@ -167,3 +168,88 @@ def test_worker_protocol(tmp_path):
     assert r["ok"] and r["repaired"] == ["Inner"]
     assert call("rebuild_check")["result"]["reason"] == ""
     assert call("rebuild_close")["result"] == {}
+
+
+# ---------------------------------------------------------------- 重建 + 真算（PR ③ 的标准题，用真的求解器）
+
+def beam(tmp_path):
+    """长方体梁（零件工作台的盒子），返回（FCStd, STEP）"""
+    import FreeCAD as App
+
+    doc = App.newDocument("beam")
+    o = doc.addObject("Part::Box", "Beam")
+    o.Length, o.Width, o.Height = ML, MB, 20
+    doc.recompute()
+    p, st = str(tmp_path / "beam.FCStd"), str(tmp_path / "beam.step")
+    doc.saveAs(p)
+    o.Shape.exportStep(st)
+    App.closeDocument(doc.Name)
+    return p, st
+
+
+def test_beam_height_table_against_hand_formula(tmp_path):
+    """端部纯力矩的梁改高度 5 个方案：σ = 6M/(b h²)、u = M L²/(2EI)、质量 ρLbh，都 ≤ 2 %（1.4 设计点）"""
+    from analysis.common import materials
+    from analysis.fea import design as D
+    from analysis.fea.geometry import faces
+    from freecad_addon.fc import fem_rebuild
+
+    doc, st = beam(tmp_path)
+    fs = faces(st)[0]
+    at = {x: next(f["id"] for f in fs if abs(f["center"][0] - x) < 1e-6) for x in (0.0, ML)}
+    d = {"format": "fea-design/1", "name": "beam",
+         "study": {"format": "fea-study/1", "name": "beam", "bodies": [{"id": "b1", "step_path": st, "material": "6061-T6"}],
+                   "supports": [{"type": "fixed", "body": "b1", "faces": [at[0.0]]}],
+                   "loads": [{"type": "moment", "body": "b1", "faces": [at[ML]], "vector_nm": [0, MM, 0]}],
+                   "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": 5.0}},
+         "geometry": [{"body": "b1", "document": doc, "object": "Beam"}],
+         "variables": [{"name": "h", "label": "梁高", "cad": "Beam.Height", "unit": "mm", "low": 12, "high": 32}],
+         "method": "table", "points": [{"values": {"h": h}} for h in (12, 16, 20, 25, 32)],
+         "metrics": [{"id": "m", "kind": "mass"}, {"id": "vm", "kind": "stress_max", "step": "s"},
+                     {"id": "u", "kind": "displacement_max", "step": "s"}]}
+    before = sha256(doc)
+    r = D.run(d, D.Evaluator(d, tmp_path / "w", fem_rebuild.handle), journal=tmp_path / "points.jsonl")
+    mat = materials.get("6061-T6")
+    for p in r["points"]:
+        h = p["values"]["h"]
+        assert p["ok"], p
+        assert p["metrics"]["vm"] == pytest.approx(6 * MM * 1e3 / (MB * h * h), rel=0.02)
+        assert p["metrics"]["u"] == pytest.approx(MM * 1e3 * ML ** 2 * 6 / (mat["elastic_modulus_mpa"] * MB * h ** 3), rel=0.02)
+        assert p["metrics"]["m"] == pytest.approx(mat["density_kg_m3"] * 1e-9 * ML * MB * h, rel=1e-6)
+    assert r["base_check"]["ok"] and sha256(doc) == before
+
+
+def test_impossible_point_does_not_stop_the_table(tmp_path):
+    """圆角放不下的方案标“做不出来”，其余照算；载荷面在每个方案里都认对（1.4.2）"""
+    import FreeCAD as App
+
+    from analysis.fea import design as D
+    from analysis.fea.geometry import faces
+    from freecad_addon.fc import fem_rebuild
+
+    p = bracket(tmp_path / "b.FCStd")
+    doc = App.openDocument(p)
+    st = str(tmp_path / "b.step")
+    doc.Body.Shape.exportStep(st)
+    App.closeDocument(doc.Name)
+    fs = faces(st)[0]
+    holes = [f["id"] for f in fs if f["kind"] == "cylinder" and abs(f["axis"][0]) > 0.9]
+    end = [f["id"] for f in fs if f["kind"] == "plane" and abs(f["center"][0] - 80) < 1e-6]
+    fillet = [f["id"] for f in fs if f["kind"] == "cylinder" and abs(f["axis"][1]) > 0.9]
+    d = {"format": "fea-design/1", "name": "bracket",
+         "study": {"format": "fea-study/1", "name": "b", "bodies": [{"id": "b1", "step_path": st, "material": "6061-T6"}],
+                   "supports": [{"type": "fixed", "body": "b1", "faces": holes}],
+                   "loads": [{"type": "force", "body": "b1", "faces": end, "vector_n": [0, 0, -600]}],
+                   "steps": [{"id": "s", "type": "static"}], "mesh": {"size_mm": 8.0, "refine_faces": fillet}},
+         "geometry": [{"body": "b1", "document": p, "object": "Body"}],
+         "variables": [{"name": "a", "cad": "Profile.Constraints.a", "unit": "mm", "low": 4, "high": 12},
+                       {"name": "r", "cad": "Inner.Radius", "unit": "mm", "low": 2, "high": 80}],
+         "method": "table", "points": [{"values": {"a": 8}}, {"values": {"r": 75}}, {"values": {"a": 11, "r": 13}}],
+         "metrics": [{"id": "m", "kind": "mass"}, {"id": "vm", "kind": "stress_max", "step": "s"},
+                     {"id": "u", "kind": "displacement_max", "step": "s"}]}
+    r = D.run(d, D.Evaluator(d, tmp_path / "w", fem_rebuild.handle))
+    a, bad, c = r["points"]
+    assert not bad["ok"] and "做不出来" in bad["reason"] and "Inner" in bad["reason"] and "metrics" not in bad
+    assert a["ok"] and c["ok"] and c["metrics"]["u"] < a["metrics"]["u"] and c["metrics"]["vm"] < a["metrics"]["vm"]
+    assert c["metrics"]["m"] == pytest.approx(2700e-9 * volume(11, 8, 13), rel=1e-3)
+    assert set(a["stress_face"].values()) == set(c["stress_face"].values()) == {fillet[0]}      # 圆角变大后仍认得是同一个面
