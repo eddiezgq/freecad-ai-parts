@@ -221,9 +221,19 @@ class JobPanel:
             self.flip_btn.setToolTip(T("建第二个作业铣底面：同一零件底面朝上，毛坯 = 零件 + 零件底面以下的料（底面余量或毛坯模型），"
                                        "机床、系统、刀具库照抄，工序要另起草（ADR-0333）"))
             self.flip_btn.clicked.connect(self.do_flip)
+            self.flip_res = QtWidgets.QCheckBox(T("翻面毛坯用加工结果"))      # ADR-0336
+            self.flip_res.setToolTip(T("勾上：先按本作业的回放切一遍，翻面毛坯取真实的加工结果（没铣到的料都在）；"
+                                       "不勾：按“零件底面以上已铣完”推算（ADR-0333）"))
+            self.flip_res.setChecked(any(CO.ops(s) for s in CO.setups(job)))
+            self.next_btn = QtWidgets.QPushButton(T("建下一作业（毛坯 = 加工结果）"))   # ADR-0336
+            self.next_btn.setToolTip(T("同一零件、同一工件坐标（原点不动）再建一个作业，毛坯取本作业的加工结果；"
+                                       "用于粗精分机床、换夹具接着铣（ADR-0336）"))
+            self.next_btn.clicked.connect(self.do_next)
             brow = QtWidgets.QHBoxLayout()
             brow.addWidget(self.wcs_btn)
             brow.addWidget(self.flip_btn)
+            brow.addWidget(self.flip_res)
+            brow.addWidget(self.next_btn)
             f.addRow("", brow)
         lay.addLayout(f)
         self.rule = QtWidgets.QPushButton(T("规则起草"))
@@ -331,10 +341,22 @@ class JobPanel:
         """从这个铣削作业建翻面作业（ADR-0333）"""
         try:
             self.apply()
-            nj, note = CO.flip_job(self.job)
+            if self.flip_res.isChecked():
+                nj, note = _busy("按加工结果建翻面作业", CO.flip_job, self.job, True)
+            else:
+                nj, note = CO.flip_job(self.job)
             self.status.setText(T("已建翻面作业：{}").format(nj.Label) + ("；" + T(note) if note else "")
                                 + T("。在加工树里双击它，规则起草第一道就是面铣掉底面余量"))
-        except CO.CamObjError as exc:
+        except (CO.CamObjError, cam_progress.Cancelled) as exc:
+            self.status.setText(T(str(exc)))
+
+    def do_next(self):
+        """毛坯取本作业的加工结果，建下一作业（ADR-0336）"""
+        try:
+            self.apply()
+            nj = _busy("按加工结果建下一作业", CO.next_job, self.job)
+            self.status.setText(T("已建下一作业：{}").format(nj.Label) + T("。毛坯是本作业的加工结果，在加工树里双击它起草工序"))
+        except (CO.CamObjError, cam_progress.Cancelled) as exc:
             self.status.setText(T(str(exc)))
 
     def do_draft(self, use_ai: bool):

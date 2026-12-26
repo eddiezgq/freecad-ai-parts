@@ -643,8 +643,20 @@ def _wcs_remove(doc, obj, src) -> None:
         src.ViewObject.Visibility = True
 
 
+def _coord_bound(o) -> bool:
+    """工序记着坐标数据（孔表、倒角面、边界草图、刀轴参考点 / 线）：换工件坐标后会错"""
+    hd = _js(o, "HoleData", {}) if getattr(o, "HoleData", "") else {}
+    return bool(hd.get("holes") or hd.get("faces") or hd.get("feature") or getattr(o, "BoundarySketches", None)
+                or (getattr(o, "AxisRef", "") or "").strip())
+
+
+class _WcsGiven(Exception):
+    """set_wcs 给了矩阵：跳过按方向、原点计算"""
+
+
 @_undo_step("设定工件坐标")
-def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model", picks=(), *, z=None, x=None, flip: bool = False) -> dict:
+def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model", picks=(), *, z=None, x=None, flip: bool = False,
+            matrix=None) -> dict:
     """铣削作业设工件坐标（ADR-0332）：按方向、绕 Z 转、原点把零件（和毛坯模型）刚体变换成“（工件坐标）”副本当作业的零件，原件隐藏、不动。
     picks = 三维视图里选的 [(对象, 子元素名)]：平面定 Z、直线边定 X、顶点 / 圆边定原点。返回写进 PartData 的设定"""
     import numpy as np
@@ -661,17 +673,23 @@ def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model
     if picked:
         raise CamObjError(f"这些工序点选了面：{'、'.join(picked[:4])}{'…' if len(picked) > 4 else ''}——点选连着现在的零件，"
                           "换了工件坐标就对不上；先删掉点选或重新建工序再设工件坐标")
+    stale = [o.Label for s in setups(job) for o in ops(s) if _coord_bound(o)]
+    if stale:                                         # 记着原坐标的孔表 / 边界草图 / 刀轴参考：换了坐标就错（ADR-0336 顺带修）
+        raise CamObjError(f"这些工序记着按现在坐标算的孔表、边界或刀轴参考：{'、'.join(stale[:4])}{'…' if len(stale) > 4 else ''}——"
+                          "先删掉这些工序再设工件坐标（设好后重新起草或添加）")
     doc = job.Document
     src = job.WcsSource or job.Model
     cur_stock = getattr(job, "StockModel", None)
     stock_src = job.WcsStockSource if (cur_stock is not None and job.WcsStockSource is not None
                                        and cur_stock.Name.endswith("_WCS")) else cur_stock
-    g = _wcs_pick(job, picks)
+    g = {} if matrix is not None else _wcs_pick(job, picks)
     if z is not None:                                 # 直接给方向（原零件坐标；翻面作业用，ADR-0333）
         g["z"] = [float(v) for v in z]
     if x is not None:
         g["x"] = [float(v) for v in x]
     try:
+        if matrix is not None:                        # 矩阵原样照抄（建下一作业，ADR-0336）：原点不跟新毛坯走
+            raise _WcsGiven
         R = wcs.rotation(orient, g.get("z"), g.get("x"), rot_z)
         if orient == "face" and "z" not in g:
             raise wcs.WcsError("选的面朝上：要先在三维视图里选一个平面")
@@ -689,9 +707,11 @@ def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model
                 raise wcs.WcsError("原点放在选的点：要先在三维视图里选一个顶点或圆边")
             pt = R @ np.asarray(g["point"], float)
         oxy = wcs.origin_xy(origin, box, pt)
+        M = wcs.matrix4(R, oxy)
+    except _WcsGiven:
+        M, origin = np.asarray(matrix, float), "prev"
     except wcs.WcsError as exc:
         raise CamObjError(str(exc)) from exc
-    M = wcs.matrix4(R, oxy)
     d = _js(job, "PartData", {})
     old_model, old_stock = job.Model, cur_stock
     if np.allclose(M, np.eye(4), atol=1e-12):         # 模型坐标、模型原点：还原成原件
@@ -744,6 +764,11 @@ def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model
         spec["matrix"][1][3] -= ry
     _wcs_axes(job)
     doc.recompute()
+    for o in [o for st in setups(job) for o in ops(st)]:   # 已有工序按新坐标重算刀路（原来不重算，程序还是旧坐标的刀路；ADR-0336 顺带修）
+        try:
+            regenerate(o)
+        except Exception:  # noqa: BLE001 —— 算不出来的（没选刀、缺人填的数）：清掉旧刀路，“计算”时会提示重算，不留旧坐标的刀路
+            o.Moves = "[]"
     return spec or {}
 
 
@@ -780,14 +805,13 @@ def _wcs_axes(job) -> None:
 
 
 @_undo_step("建翻面作业")
-def flip_job(job):
+def flip_job(job, from_result: bool = False):
     """铣削作业 → 翻面作业（ADR-0333）：同一原零件底面朝上（本作业的方向绕新 X 转 180°），
     毛坯 = 零件 ∪（本作业的毛坯实体 ∩ 零件底面以下），机床、系统、材料、刀具库、夹具照抄，工序不抄。返回 (新作业, 说明)"""
     import FreeCAD
     import numpy as np
     import Part
 
-    from analysis.cam import wcs
 
     if job.Kind != "mill":
         raise CamObjError("建翻面作业只用于铣削作业")
@@ -802,6 +826,9 @@ def flip_job(job):
     from freecad_addon.fc import cam_fc
 
     zb = float(cam_fc.exact_bbox(part).ZMin)
+    if from_result:                                   # 翻面毛坯直接取加工结果（ADR-0336），不按“底面以上已铣完”推
+        fs, h = _result_feature(job, src, "_Flip", "{}（翻面毛坯）")
+        return _flip_finish(job, src, fs, spec, M1, {"job": job.Label, "h": h})
     sm = stock_model(job)
     if sm is not None:
         solid = sm
@@ -826,13 +853,22 @@ def flip_job(job):
     fs.Label = T("{}（翻面毛坯）").format(src.Label)
     if getattr(fs, "ViewObject", None) is not None:
         fs.ViewObject.Visibility = False
-    nj = new_job(doc, src, "mill", machine=job.Machine, post=job.Post, kienzle=job.Kienzle, tool_library=job.ToolLibrary)
-    for p in ("Fixture", "WorkOffsetZ", "ToolLengths"):
-        setattr(nj, p, getattr(job, p))
+    return _flip_finish(job, src, fs, spec, M1, None)
+
+
+def _flip_finish(job, src, fs, spec, M1, stock_from):
+    """建翻面作业的后半（ADR-0333）：新作业、毛坯模型、翻面工件坐标"""
+    import numpy as np
+
+    from analysis.cam import wcs
+
+    nj = _copy_job(job, src)
     nj.Label = T("问渠CAM 作业：{}（翻面）").format(src.Label)
     nj.StockModel = fs
     nd = _js(nj, "PartData", {})
     nd["flip_of"] = job.Label
+    if stock_from:
+        nd["stock_from"] = stock_from
     nj.PartData = json.dumps(nd, ensure_ascii=False)
     R2 = np.diag([1.0, -1.0, -1.0]) @ M1[:3, :3]      # 本作业的方向绕新 X 转 180°：X 不变，Y、Z 反向
     origin = spec.get("origin", "model")
@@ -842,6 +878,74 @@ def flip_job(job):
         origin = "center"
     set_wcs(nj, "face", 0.0, origin, z=R2[2], x=R2[0], flip=True)
     return nj, note
+
+
+def result_stock(job):
+    """作业的加工结果 → (Part 实体（原零件坐标）, 回放格距 h)（ADR-0336）：计算一遍，唯一的铣削程序按回放切完，
+    在制毛坯重建成网格（replay.solid_mesh）→ 简化 → 实体 → 变回原零件坐标"""
+    import FreeCAD
+    import Mesh
+
+    from analysis.cam import machines, wcs
+    from analysis.cam import replay as R
+
+    if job.Kind != "mill":
+        raise CamObjError("加工结果传给下一作业只用于铣削作业")
+    if not any(ops(s) for s in setups(job)):
+        raise CamObjError("这个作业还没有工序，没有加工结果")
+    r = calculate(job)
+    progs = [p for p in r["data"]["programs"] if (p.get("replay_in") or {}).get("kind") == "mill"]
+    if not progs:
+        raise CamObjError("这个作业算不出回放数据，没有加工结果（先看计算的检查清单）")
+    if len(progs) > 1:
+        raise CamObjError("这个作业有几个铣削程序（几个面），各程序的加工结果怎么接还没做：请分成每面一个作业")
+    p = progs[0]
+    rp = R.Replay(p.get("gcode"), machines.get(job.Machine), replay_input(job, p["replay_in"]))
+    fin = rp.final_stock()
+    V, F = R.solid_mesh(fin, stride=R.solid_stride(fin))
+    d = _js(job, "PartData", {})
+    P = wcs.to_model(V, (d.get("wcs") or {}).get("matrix"), float(d.get("z_top", 0.0)))
+    me = Mesh.Mesh()
+    me.addFacets([[FreeCAD.Vector(*P[i]) for i in tri] for tri in F])
+    return _mesh_solid(me), float(fin.h)
+
+
+def _result_feature(job, src, suffix: str, label: str):
+    """加工结果实体放进文档（隐藏），并返回 (对象, 格距 h)"""
+    sh, h = result_stock(job)
+    fs = job.Document.addObject("Part::Feature", src.Name + suffix)
+    fs.Shape = sh
+    fs.Label = T(label).format(src.Label)
+    if getattr(fs, "ViewObject", None) is not None:
+        fs.ViewObject.Visibility = False
+    return fs, h
+
+
+def _copy_job(job, src):
+    nj = new_job(job.Document, src, "mill", machine=job.Machine, post=job.Post, kienzle=job.Kienzle, tool_library=job.ToolLibrary)
+    for p in ("Fixture", "WorkOffsetZ", "ToolLengths"):
+        setattr(nj, p, getattr(job, p))
+    return nj
+
+
+@_undo_step("建下一作业")
+def next_job(job):
+    """铣削作业 → 下一作业（ADR-0336）：同一原零件、同一工件坐标（矩阵照抄，原点不动），毛坯模型 = 本作业的加工结果；
+    机床、系统、材料、刀具库、夹具、刀长照抄，工序不抄。返回新作业"""
+    if not hasattr(job, "WcsSource"):
+        job.Proxy.setup(job)
+    src = job.WcsSource or job.Model
+    fs, h = _result_feature(job, src, "_Result", "{}（加工结果）")
+    nj = _copy_job(job, src)
+    nj.Label = T("问渠CAM 作业：{}（下一作业）").format(src.Label)
+    nj.StockModel = fs
+    nd = _js(nj, "PartData", {})
+    nd["stock_from"] = {"job": job.Label, "h": h}
+    nj.PartData = json.dumps(nd, ensure_ascii=False)
+    M = (_js(job, "PartData", {}).get("wcs") or {}).get("matrix")
+    if M is not None:
+        set_wcs(nj, "face", 0.0, "prev", matrix=M)
+    return nj
 
 
 def wcs_check(job) -> None:
@@ -1834,10 +1938,47 @@ def regenerate_mill(op) -> None:
 
 
 def stock_model(job):
-    """作业的毛坯模型（ADR-0286）→ Part.Shape；没填、不是实体为 None"""
+    """作业的毛坯模型（ADR-0286）→ Part.Shape；没填、不是实体为 None。网格对象（导入的 STL 等，ADR-0336）简化后转成实体"""
     o = getattr(job, "StockModel", None)
+    if o is not None and getattr(o, "Shape", None) is None and getattr(o, "Mesh", None) is not None:
+        return _mesh_stock(o.Mesh)
     sh = getattr(o, "Shape", None) if o is not None else None
     return sh if sh is not None and not sh.isNull() and sh.Volume > 0 else None
+
+
+MESH_TOL = 0.05                                   # 网格简化误差上限（mm，ADR-0336）
+_MESH_CACHE: dict = {}
+
+
+def _mesh_solid(mesh):
+    """封闭三角网格（FreeCAD Mesh.Mesh）→ Part 实体（ADR-0336）：先简化（误差上限 MESH_TOL，平面上的小三角合并），
+    再建实体、合并共面。直接从几十万个三角形建实体太慢。不封闭 → CamObjError"""
+    import Part
+
+    m = mesh.copy()
+    if m.CountFacets > 2000:
+        m.decimate(MESH_TOL, 0.99)
+    sh = Part.Shape()
+    sh.makeShapeFromMesh(m.Topology, MESH_TOL)
+    try:
+        so = Part.Solid(Part.Shell(sh.Faces)).removeSplitter()
+    except Exception as exc:                      # FreeCAD 抛的是 Part.OCCError 等各种异常
+        raise CamObjError("毛坯网格不封闭，转不成实体（检查网格有没有破洞）") from exc
+    if not so.isValid() or so.Volume <= 0:
+        raise CamObjError("毛坯网格不封闭，转不成实体（检查网格有没有破洞）")
+    return so
+
+
+def _mesh_stock(mesh):
+    """网格毛坯（STL 等）→ 实体，按网格内容缓存"""
+    b = mesh.BoundBox
+    key = (mesh.CountPoints, mesh.CountFacets, round(mesh.Area, 6), round(b.XMin, 6), round(b.YMin, 6), round(b.ZMin, 6),
+           round(b.XMax, 6), round(b.YMax, 6), round(b.ZMax, 6))
+    if key not in _MESH_CACHE:
+        if len(_MESH_CACHE) > 8:
+            _MESH_CACHE.clear()
+        _MESH_CACHE[key] = _mesh_solid(mesh)
+    return _MESH_CACHE[key]
 
 
 def stock_top(job) -> float:
@@ -3588,7 +3729,7 @@ def draft(job, client=None, note: str = "") -> dict:
     from analysis.cam import machines
     from freecad_addon.fc import cam_doc
 
-    flags = {"face": stock_top(job) > 0, "pocket": True,
+    flags = {"face": stock_top(job) > MESH_TOL, "pocket": True,   # 顶面余量不到 0.05 mm（重建毛坯的误差）不面铣，ADR-0336
              "profile": _stock_wider(job),     # 毛坯四周有余量、毛坯模型比零件宽才铣外轮廓（ADR-0284、0286）
              "drill": True, "holes": True,
              "chamfer": True}
@@ -4098,6 +4239,8 @@ def build_setup(job) -> dict:
             setup["kienzle"] = job.Kienzle
         if d.get("flip_of"):                          # 翻面作业（ADR-0333）：毛坯按第一次装夹铣完算，逐条确认
             setup["flip_of"] = d["flip_of"]
+        if d.get("stock_from"):                       # 毛坯取上一作业的加工结果（ADR-0336）
+            setup["stock_from"] = d["stock_from"]
         if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
             setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
         st = station_setup(job)

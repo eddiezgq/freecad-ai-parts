@@ -647,7 +647,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     stock_top：料顶函数 fn(Grid) → 每格料顶（ADR-0258：斜放毛坯、跨方向工序之后的料，rest5x.top_fn）；给了就按料顶判有没有料，
     同残料开粗（rest_ops 照样再从上面减）。
     ref_tool：残料来源 = 参考刀（ADR-0266，刀具外形 spec）：料顶再与“参考刀同余量开粗到位”的料顶取小。
-    stock_model：毛坯模型的料顶函数 fn(Grid)（ADR-0334）：整块料（不按残料的办法），每层只在料顶高于这一层的格子有料，模型外面是空气。"""
+    stock_model：毛坯模型的料顶函数 fn(Grid)（ADR-0337）：整块料（不按残料的办法），每层只在料顶高于这一层的格子有料，模型外面是空气。"""
     axial = radial if axial is None else axial
     ignore = axial if ignore is None else ignore
     tri = np.asarray(tri, float)
@@ -657,7 +657,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
     top = top_map(tri, g)
     cl = cutter_map(top, g, spec, radial, axial, tol=tol)
     zb = float(stock_lo[2]) if z_bottom is None else float(z_bottom)
-    if stock_model is not None and z_bottom is None:   # 毛坯模型（ADR-0334）：墙外的料也铣，最低铣到零件底面（同外轮廓，ADR-0284），零件底下的料翻面再铣
+    if stock_model is not None and z_bottom is None:   # 毛坯模型（ADR-0337）：墙外的料也铣，最低铣到零件底面（同外轮廓，ADR-0284），零件底下的料翻面再铣
         zb = max(zb, float(tri[..., 2].min()))
     cl = np.maximum(cl, zb)
     blocked = {"cells": 0, "max_mm": 0.0}
@@ -712,7 +712,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
             if info["below"] not in swept:
                 swept[info["below"]] = dilate(level_mask(cl, info["below"]), g, max(R - 2 * g.h, 0.0))
             have = have & ~swept[info["below"]]
-        side = not info["main"] or (smt is not None and st is None)   # 毛坯模型（ADR-0334）：墙边一圈薄料刀心够不着、侧刃够得着，也算这层有料
+        side = not info["main"] or (smt is not None and st is None)   # 毛坯模型（ADR-0337）：墙边一圈薄料刀心够不着、侧刃够得着，也算这层有料
         if not ((dilate(reach, g, R - g.h) if side else reach) & have).any():   # 细分层：刀心在斜面带外、料在刀扫过的范围里
             continue
         raw = reach & have
