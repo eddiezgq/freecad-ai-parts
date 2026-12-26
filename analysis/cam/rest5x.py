@@ -188,7 +188,7 @@ def top_fn(dx: DX.Dexel, part_tri=None, gap: float = 0.0):
 def stock_top(stock_lo, stock_hi, R: np.ndarray, o: np.ndarray, ops=(), h: float = DEXEL_H, part_tri=None, gap: float = 0.0,
               stock_tri=None):
     """工件坐标的毛坯、前面的工序 → 本工序程序坐标里的料顶函数（第 1、2 条）；part_tri：零件（本工序程序坐标），离它不到 gap 的料不算。
-    stock_tri：毛坯模型的三角形（工件坐标；ADR-0334）——给了就按模型形状建初始毛坯，不给是长方体 stock_lo～stock_hi"""
+    stock_tri：毛坯模型的三角形（工件坐标；ADR-0337）——给了就按模型形状建初始毛坯，不给是长方体 stock_lo～stock_hi"""
     if stock_tri is not None and len(stock_tri):
         tri = to_program(np.asarray(stock_tri, float).reshape(-1, 3), R, o).reshape(-1, 3, 3)
         dx = DX.Dexel.from_triangles(tri, h)
