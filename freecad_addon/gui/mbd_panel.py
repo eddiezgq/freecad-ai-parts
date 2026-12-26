@@ -9,12 +9,16 @@ import threading
 
 from PySide import QtCore, QtWidgets
 
+from assist.i18n import tr as T
+
 ARM_FIELDS = (("base_height_mm", "底座高度 mm"), ("l1_mm", "大臂长 mm"), ("m1_kg", "大臂质量 kg"),
               ("l2_mm", "小臂长 mm"), ("m2_kg", "小臂质量 kg"), ("elbow_kg", "肘关节模组质量 kg"),
               ("payload_kg", "末端负载 kg"))
-MOVE_FIELDS = (("j1_deg", "底座转 °"), ("j2_deg", "大臂抬 °"), ("j3_deg", "小臂转 °"), ("move_s", "运动时间 s"),
-               ("duration_s", "计算时长 s"))
-HEADERS = ["关节", "峰值", "均方根", "最高转速", "峰值功率 W"]
+MOVE_FIELDS = (("j2_start_deg", "大臂起始角 °"), ("j3_start_deg", "小臂起始角 °"),
+               ("j1_deg", "底座转到 °"), ("j2_deg", "大臂抬到 °"), ("j3_deg", "小臂转到 °"), ("move_s", "运动时间 s"),
+               ("dwell_s", "到位后停 s"), ("duration_s", "计算时长 s"))
+HEADERS = ["关节", "峰值", "均方根", "最高转速", "峰值功率 W", "关节受力 N"]
+OUTER = {"j2": "link1", "j3": "link2"}      # 关节外侧的构件：它的反力就是关节受的力
 
 
 def _num(text: str, name: str, *, required: bool = True, positive: bool = False) -> float | None:
@@ -32,11 +36,21 @@ def _num(text: str, name: str, *, required: bool = True, positive: bool = False)
     return v
 
 
+def joint_forces(out: dict) -> dict[str, float]:
+    """各关节受力的峰值 N（外侧构件的反力合力）；没有的不给"""
+    got = {}
+    for j, body in OUTER.items():
+        f = ((out.get("data") or {}).get("reactions") or {}).get(body, {}).get("force_n")
+        if f:
+            got[j] = max((x * x + y * y + z * z) ** 0.5 for x, y, z in zip(f["x"], f["y"], f["z"], strict=True))
+    return got
+
+
 class MbdPanel(QtWidgets.QDockWidget):
     done = QtCore.Signal(object)  # 后台计算完成：结果
 
     def __init__(self, parent=None, selection=None, host=None):
-        super().__init__("多体动力学", parent)
+        super().__init__(T("多体动力学"), parent)
         self.setObjectName("FapMbdPanel")
         self.selection = selection  # 可调用：返回选型面板（送去选型用）
         self._host = host
@@ -45,33 +59,36 @@ class MbdPanel(QtWidgets.QDockWidget):
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
         self.model = QtWidgets.QComboBox()
-        self.model.addItem("机械臂（参数化，三关节）", "arm")
+        self.model.addItem(T("机械臂（参数化，三关节）"), "arm")
         from analysis.mbd import mechanisms
 
         for mid, name in mechanisms.NAMES.items():
-            self.model.addItem(f"机构：{name}", mid)
+            self.model.addItem(T(f"机构：{name}"), mid)
         lay.addWidget(self.model)
-        self.arm_box = QtWidgets.QGroupBox("机械臂（质量请按实物填写）")
+        self.arm_box = QtWidgets.QGroupBox(T("机械臂（质量请按实物填写）"))
         form = QtWidgets.QFormLayout(self.arm_box)
         self.inputs: dict[str, QtWidgets.QLineEdit] = {}
         for key, label in ARM_FIELDS + MOVE_FIELDS:
             e = QtWidgets.QLineEdit()
             self.inputs[key] = e
-            form.addRow(label, e)
-        self.use_parts = QtWidgets.QPushButton("肘关节模组质量取布局中的电机 + 减速器")
+            form.addRow(T(label), e)
+            if key == "dwell_s":
+                self.there_and_back = QtWidgets.QCheckBox(T("做完再回来（往返节拍，均方根按一个来回算）"))
+                form.addRow("", self.there_and_back)
+        self.use_parts = QtWidgets.QPushButton(T("肘关节模组质量取布局中的电机 + 减速器"))
         form.addRow("", self.use_parts)
         lay.addWidget(self.arm_box)
-        self.mech_box = QtWidgets.QGroupBox("机构（示例几何，主动件匀速）")
+        self.mech_box = QtWidgets.QGroupBox(T("机构（示例几何，主动件匀速）"))
         mform = QtWidgets.QFormLayout(self.mech_box)
         self.speed = QtWidgets.QLineEdit("60")
         self.mech_duration = QtWidgets.QLineEdit("1")
-        mform.addRow("主动件转速 rpm", self.speed)
-        mform.addRow("计算时长 s", self.mech_duration)
+        mform.addRow(T("主动件转速 rpm"), self.speed)
+        mform.addRow(T("计算时长 s"), self.mech_duration)
         lay.addWidget(self.mech_box)
-        self.run_button = QtWidgets.QPushButton("计算")
+        self.run_button = QtWidgets.QPushButton(T("计算"))
         lay.addWidget(self.run_button)
         self.table = QtWidgets.QTableWidget(0, len(HEADERS))
-        self.table.setHorizontalHeaderLabels(HEADERS)
+        self.table.setHorizontalHeaderLabels([T(h) for h in HEADERS])
         self.table.verticalHeader().setVisible(False)
         self.table.setMaximumHeight(150)
         lay.addWidget(self.table)
@@ -80,17 +97,18 @@ class MbdPanel(QtWidgets.QDockWidget):
             lay.addWidget(self.plot, 1)
         row = QtWidgets.QHBoxLayout()
         self.joint = QtWidgets.QComboBox()
-        self.send_button = QtWidgets.QPushButton("送去选型")
-        self.send_button.setToolTip("按这个关节的峰值、均方根力矩、最高转速和等效惯量填选型需求")
+        self.send_button = QtWidgets.QPushButton(T("送去选型"))
+        self.send_button.setToolTip(T("按这个关节的峰值、均方根力矩、最高转速和等效惯量填选型需求"))
         self.send_button.setEnabled(False)
-        row.addWidget(QtWidgets.QLabel("关节"))
+        row.addWidget(QtWidgets.QLabel(T("关节")))
         row.addWidget(self.joint, 1)
         row.addWidget(self.send_button)
         lay.addLayout(row)
-        self.status = QtWidgets.QLabel("选模型、填参数后点“计算”。")
+        self.status = QtWidgets.QLabel(T("选模型、填参数后点“计算”。"))
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         self.setWidget(w)
+        self.there_and_back.toggled.connect(self.inputs["duration_s"].setDisabled)      # 往返时长由运动时间和停顿定
         self.model.currentIndexChanged.connect(lambda *_: self._model_changed())
         self.run_button.clicked.connect(lambda *_: self.compute())
         self.send_button.clicked.connect(lambda *_: self.send_to_selection())
@@ -134,12 +152,24 @@ class MbdPanel(QtWidgets.QDockWidget):
                "joint_masses_kg": [0, _num(v["elbow_kg"], names["elbow_kg"], required=False) or 0],
                "payload_kg": _num(v["payload_kg"], names["payload_kg"], required=False) or 0}
         move = _num(v["move_s"], names["move_s"], positive=True)
-        duration = _num(v["duration_s"], names["duration_s"], required=False) or move + 0.3
+        dwell = _num(v["dwell_s"], names["dwell_s"], required=False) or 0.0
+        if dwell < 0:
+            raise ValueError(f"{names['dwell_s']}不能是负数")
+        back = self.there_and_back.isChecked()
+        duration = 2 * (move + dwell) if back else _num(v["duration_s"], names["duration_s"], required=False) or move + (dwell or 0.3)
+        start = {j: _num(v[f"{j}_start_deg"], names[f"{j}_start_deg"], required=False) or 0.0 for j in ("j2", "j3")}
         drives = []
         for j in ("j1", "j2", "j3"):
-            to = _num(v[f"{j}_deg"], names[f"{j}_deg"], required=False)
-            drives.append({"joint": j, "kind": "move", "to": to, "t1_s": move} if to else {"joint": j, "kind": "hold"})
-        return {"model": arm, "duration_s": duration, "drives": drives}
+            to, a0 = _num(v[f"{j}_deg"], names[f"{j}_deg"], required=False), start.get(j, 0.0)
+            if to is None or to == a0:
+                drives.append({"joint": j, "kind": "hold"})
+            elif back:
+                t1 = move + dwell
+                drives.append({"joint": j, "kind": "path", "segments": [{"to": to, "t0_s": 0.0, "t1_s": move}, {"to": a0, "t0_s": t1, "t1_s": t1 + move}]})
+            else:
+                drives.append({"joint": j, "kind": "move", "to": to, "t1_s": move})
+        return {"model": arm, "duration_s": duration, "drives": drives, "reactions": sorted(OUTER.values()),
+                **({"initial": start} if any(start.values()) else {}), **({"duty_cycle": {"t0_s": 0.0, "period_s": duration}} if back else {})}
 
     def fill_part_masses(self) -> bool:
         """肘关节模组质量 = 布局中电机与减速器的样本质量之和（缺质量时不填，说明缺哪个）。"""
@@ -158,10 +188,10 @@ class MbdPanel(QtWidgets.QDockWidget):
                 else:
                     total += mass
         if missing or not total:
-            self.status.setText("缺样本质量：" + "、".join(missing) if missing else "布局中没有电机与减速器")
+            self.status.setText(T("缺样本质量：" + "、".join(missing) if missing else "布局中没有电机与减速器"))
             return False
         self.inputs["elbow_kg"].setText(f"{total:g}")
-        self.status.setText(f"肘关节模组质量取布局中电机 + 减速器的样本质量：{total:g} kg")
+        self.status.setText(T(f"肘关节模组质量取布局中电机 + 减速器的样本质量：{total:g} kg"))
         return True
 
     # ------------------------------------------------------------ 计算
@@ -172,18 +202,18 @@ class MbdPanel(QtWidgets.QDockWidget):
         try:
             setup = self.setup()
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         import analysis
 
         st = next((m for m in analysis.modules() if m["id"] == "mbd"), None)
         if st is None or not st["available"]:
-            self.status.setText("多体动力学模块不可用：" + "、".join((st or {}).get("missing", [])) + "。" +
-                                (st or {}).get("install", ""))
+            self.status.setText(T("多体动力学模块不可用：" + "、".join((st or {}).get("missing", [])) + "。" +
+                                  (st or {}).get("install", "")))
             return False
         self.busy = True
         self.run_button.setEnabled(False)
-        self.status.setText("正在计算 …")
+        self.status.setText(T("正在计算 …"))
 
         def work() -> None:
             try:
@@ -199,14 +229,17 @@ class MbdPanel(QtWidgets.QDockWidget):
         self.busy = False
         self.run_button.setEnabled(True)
         if out.get("status") != "ok":
-            self.status.setText("没有算出：" + "；".join(out.get("messages", [])))
+            self.status.setText(T("没有算出：" + "；".join(out.get("messages", []))))
             return
         self.result = out
         drives = out["data"]["drives"]
+        force = joint_forces(out)
         self.table.setRowCount(len(drives))
         for i, d in enumerate(drives):
-            cells = [d["joint"], f"{d['peak']:.2f} {d['unit_force']}", f"{d['rms']:.2f} {d['unit_force']}",
-                     f"{d['speed_max']:.2f} {d['unit_speed']}", f"{d['power_peak_w']:.1f}"]
+            rms = d["cycle"]["rms"] if d.get("cycle") else d["rms"]                  # 和“送去选型”用同一个数
+            f = force.get(d["joint"])
+            cells = [d["joint"], f"{d['peak']:.2f} {d['unit_force']}", f"{rms:.2f} {d['unit_force']}",
+                     f"{d['speed_max']:.2f} {d['unit_speed']}", f"{d['power_peak_w']:.1f}", "—" if f is None else f"{f:.1f}"]
             for j, text in enumerate(cells):
                 self.table.setItem(i, j, QtWidgets.QTableWidgetItem(text))
         self.table.resizeColumnsToContents()
@@ -219,8 +252,8 @@ class MbdPanel(QtWidgets.QDockWidget):
             self.joint.setCurrentText(worst["joint"])
         self.send_button.setEnabled(self.joint.count() > 0)
         self._draw(out)
-        self.status.setText(f"算完（{out.get('elapsed_s', 0):.1f} s，MuJoCo {out['solver']['version']}）。"
-                            + (f"最吃力的是 {worst['joint']}。" if worst else "") + "可选一个关节“送去选型”。")
+        self.status.setText(T(f"算完（{out.get('elapsed_s', 0):.1f} s，MuJoCo {out['solver']['version']}）。"
+                              + (f"最吃力的是 {worst['joint']}。" if worst else "") + "可选一个关节“送去选型”。"))
 
     def _draw(self, out: dict) -> None:
         if self.plot is None:
@@ -249,8 +282,8 @@ class MbdPanel(QtWidgets.QDockWidget):
         panel = self.selection() if self.selection else None
         if req is None or panel is None:
             return False
-        panel.load_requirement(req, f"来自多体动力学：关节 {self.joint.currentText()}")
+        panel.load_requirement(req, T(f"来自多体动力学：关节 {self.joint.currentText()}"))
         panel.show()
         panel.raise_()
-        self.status.setText(f"已把关节 {self.joint.currentText()} 的需求填进选型窗口；补上供电等后点“查找方案”。")
+        self.status.setText(T(f"已把关节 {self.joint.currentText()} 的需求填进选型窗口；补上供电等后点“查找方案”。"))
         return True
