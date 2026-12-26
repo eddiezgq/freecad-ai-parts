@@ -455,6 +455,10 @@ def _kind(result: dict):
         from freecad_addon.fc import ai_bracket_doc
 
         return ai_bracket_doc
+    if result.get("part_type") == "housing":
+        from freecad_addon.fc import ai_housing_doc
+
+        return ai_housing_doc
     import sys
 
     return sys.modules[__name__]
