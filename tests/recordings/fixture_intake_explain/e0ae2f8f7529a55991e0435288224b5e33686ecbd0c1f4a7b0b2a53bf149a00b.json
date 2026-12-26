@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "e0ae2f8f7529a55991e0435288224b5e33686ecbd0c1f4a7b0b2a53bf149a00b",
+  "response": {
+    "id": "msg_011CiQmDwXVsWccpRZC6PBr6",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这根{{class}}（{{part}}）用的是“{{scheme}}”。两块 V 形块（带 V 形槽、能把圆轴自动对中的块）分别托住两段外圆，端面再顶一个可调挡块管轴向，这样轴的位置就定住了。定位接触一共 {{n_locate}} 个，其中真正起限制自由度（零件能动的方向）作用的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧用压板正对着 V 形块往下压，把轴压进 V 槽里，力的方向和定位方向一致，轴不容易被压偏。压紧接触有 {{n_clamp}} 个，加上定位的，接触总数是 {{contacts}}。端面挡块只管轴向，所以压的时候要让轴端面贴实挡块。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项，结论是“{{label}}”。意思是切削载荷还能放大到 {{s_star}} 倍才夹不住，而要求至少 {{required}} 倍（安全系数 K，就是留的余量）。要注意，这是用示意切削载荷算的示意结论，不是正式通过，不能当成现场的最终依据。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有 {{gaps}} 条判不了或缺数据的，需要人逐条核实，补上真实数据后再复算。元件共 {{bricks_total}} 件，目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种要自己做，请先排加工。底板是专门给这个零件开的孔（专用件），板上有 {{plate_holes}} 个孔，换零件就得重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
