@@ -35,7 +35,7 @@ SAMPLES = ROOT / "tests" / "fixtures" / "fea-design-draft" / "samples.json"
 DEFAULT_SPAN = 0.3
 MAX_VARS = 6
 
-GOALS = {"mass": ("轻", "重量", "质量", "省料", "减重", "light", "mass", "weight"),
+GOALS = {"mass": ("轻", "重量", "质量", "省料", "减重", "薄", "light", "thin", "mass", "weight"),
          "stress": ("应力", "stress"), "disp": ("变形", "位移", "挠度", "刚", "displacement", "deflection", "deformation", "stiff"),
          "freq": ("频率", "共振", "frequency", "resonan")}
 LIMITS = {"safety": ("min", None, ("安全系数", "安全裕度", "safety factor", "factor of safety")),
@@ -154,10 +154,30 @@ def _has(words, text: str) -> bool:
     return any(w in t for w in words)
 
 
+def _aliases(items: list[dict]) -> dict:
+    """AI 有时把说明当名称（“壳厚 b1”“x2 壳厚 b1”）：说得准是哪一个的就认，重名的说明不认"""
+    out = {q["name"]: q for q in items}
+    for q in items:
+        for k in (q["label"], f"{q['name']} {q['label']}", f"{q['name']}：{q['label']}"):
+            if sum(x["label"] == q["label"] for x in items) == 1:
+                out.setdefault(k, q)
+    return out
+
+
+def _split_points(points: list) -> list:
+    """一个方案里同一个量写了几个值（“取 6、8、10、12”全塞进一个方案）：只有这一个量时拆成几个方案"""
+    out = []
+    for p in points:
+        cells = p.get("values") or []
+        one = len({c.get("name") for c in cells}) == 1 and len(cells) > 1
+        out += [{"values": [c]} for c in cells] if one else [p]
+    return out
+
+
 def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
     """返回 {config, notes, questions, rejected}；config 直接填进面板（freecad_addon.fc.fem_design.build 的 cfg，变量多带 name）"""
     out = out if isinstance(out, dict) else {}
-    by = {q["name"]: q for q in items}
+    by = _aliases(items)
     rejected, notes, used = [], [], []
     asks = [q.strip() for q in out.get("questions") or [] if isinstance(q, str) and q.strip()]
 
@@ -202,13 +222,15 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
     method = out.get("method") if out.get("method") in ("table", "search") else "search"
     points = []
     if method == "table":
-        for n, p in enumerate(out.get("points") or [], 1):
+        for n, p in enumerate(_split_points(out.get("points") or []), 1):
             vals = {}
             try:
                 for c in p.get("values") or []:
                     q = by.get(c.get("name"))
                     if q is None or q["name"] not in {x["name"] for x in vs}:
                         raise _Bad(f"没有选中叫 {c.get('name')} 的量")
+                    if q["name"] in vals:                                                 # 悄悄留最后一个就丢了方案
+                        raise _Bad(f"同一个方案里 {q['name']} 写了几个值：每个方案里一个量只写一个值")
                     y = _number(c, statement, None if q["unit"] == "1" else q["unit"], need_unit=False, used=used)
                     vals[q["name"]] = -y if q["value"] < 0 < y else y
             except _Bad as e:
@@ -263,7 +285,7 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
             if not _has(words, near):
                 raise _Bad(f"引用“{c['quote']}”里没有说到这个结果")
             if _has(OPPOSITE[side], near):
-                raise _Bad(f"“{c['quote']}”的方向反了：这一项只能限制{'上限' if side == 'max' else '下限'}")
+                raise _Bad(f"“{c['quote']}”的方向反了：这一项只能写不超过多少" if side == "max" else f"“{c['quote']}”的方向反了：这一项只能写不低于多少")
             if y <= 0:
                 raise _Bad("限制要大于零")
         except _Bad as e:
@@ -299,6 +321,8 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
         if not limits:
             asks.append("自动找至少要一条限制：安全系数、应力或变形不能超过多少？")
     elif not points and not mats:
+        if limits or any("low" in x for x in vs):
+            bad("方法", "原话没有列出要逐个比较的数值，只给了范围或限制：应当用 search 去找")
         asks.append("要比较哪几个数值？")
     if not vs and not mats:
         asks.append("要改哪个尺寸？")

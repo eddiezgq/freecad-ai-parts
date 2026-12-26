@@ -76,6 +76,28 @@ def test_english_numbers_and_short_quotes():
     assert not check(out(limits=[{"kind": "disp", **v(1, "1 mm")}]), "底板厚随便改，变形控制在 1 mm 以内，最轻")["rejected"]
 
 
+def test_several_values_in_one_design_are_not_lost():
+    """12-26 DeepSeek 录制：把 6、8、10 写进同一个方案，程序悄悄只留了最后一个"""
+    t = "底板厚取 6、8、10 mm，比一比"
+    cells = [{"name": "a", **v(x, "6、8、10 mm")} for x in (6, 8, 10)]
+    r = check(out(method="table", goal=None, points=[{"values": cells}]), t)
+    assert r["config"]["points"] == [{"a": 6.0}, {"a": 8.0}, {"a": 10.0}] and not r["questions"]
+    r = check(out(method="table", goal=None, variables=[var(), var("b", "底板厚")], points=[{"values": [*cells, {"name": "b", **v(6, "6、8、10 mm")}]}]), t)
+    assert any("写了几个值" in x["reason"] for x in r["rejected"])                # 几个量混在一起就不猜
+
+
+def test_table_without_values_is_returned():
+    r = check(out(method="table", goal=None, variables=[var(low=v(4, "4 到 12 mm"), high=v(12, "4 到 12 mm"))]), "底板厚 4 到 12 mm，尽量轻")
+    assert r["rejected"][0]["what"] == "方法"
+
+
+def test_label_used_as_a_name():
+    t = "Try shell thicknesses of 2 and 3 mm"
+    o = out(method="table", goal=None, variables=[var("壳厚 b1", "shell thicknesses")],
+            points=[{"values": [{"name": "x2 壳厚 b1", **v(x, "2 and 3 mm")}]} for x in (2, 3)])
+    assert check(o, t, "plate")["config"]["points"] == [{"x2": 2.0}, {"x2": 3.0}]
+
+
 def test_unused_numbers_and_missing_limits_are_asked():
     r = check(out(), "底板厚随便改，变形不超过 1 mm，最轻")
     assert any("1 没有用上" in q for q in r["questions"]) and any("至少要一条限制" in q for q in r["questions"])

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 
@@ -29,9 +30,22 @@ class DesignPanel:
         self.items = G.quantities(analysis, self.study)
         self.names = G.var_names(self.items)
         self.design, self.result, self.running = None, None, False
+        self.source, self.drafted = None, None               # 起草用的原话、起草结果
         self.form = QtWidgets.QWidget()
         self.form.setWindowTitle(T("设计方案（改尺寸比较）"))
         lay = QtWidgets.QVBoxLayout(self.form)
+        self.say = QtWidgets.QPlainTextEdit()
+        self.say.setPlaceholderText(T("可以先用一句话说要求，AI 替你填下面的表。例：底板厚和竖板厚在 4 到 12 mm 之间改，变形不超过 1 mm，找最轻的"))
+        self.say.setMaximumHeight(58)
+        lay.addWidget(self.say)
+        self.ai = QtWidgets.QPushButton(T("起草（AI 填表，程序核对，你确认）"))
+        self.ai.setObjectName("fapDesignDraft")
+        self.ai.clicked.connect(lambda: self._guard(self.draft))
+        lay.addWidget(self.ai)
+        self.ai_info = QtWidgets.QLabel("")
+        self.ai_info.setWordWrap(True)
+        self.ai_info.setVisible(False)
+        lay.addWidget(self.ai_info)
         lay.addWidget(_label("① 勾选要改的量，填范围。尺寸在模型的副本上改，原文件不动；草图里没起名的尺寸不列"))
         self.vars = _table(["改", "名称", "说明", "现值", "下限", "上限", "步长（可空）"])
         for n, q in zip(self.names, self.items, strict=True):
@@ -164,7 +178,7 @@ class DesignPanel:
 
     def config(self) -> dict:
         mats = [m.strip() for m in self.mats.text().replace("，", ",").replace("、", ",").split(",") if m.strip()]
-        cfg = {"variables": self.picked(), "materials": mats, "method": self.method.currentData()}
+        cfg = {"variables": self.picked(), "materials": mats, "method": self.method.currentData(), "source": self.source}
         if cfg["method"] == "table":
             return {**cfg, "points": self.points.toPlainText()}
         cfg["goal"] = self.goal.currentData()
@@ -178,6 +192,54 @@ class DesignPanel:
         if len(vs) != 1:
             raise G.DesignError("要正好勾一个量才能均分")
         self.points.setPlainText(G.even_points(vs[0]["name"], vs[0]["low"], vs[0]["high"], self.even_n.value()))
+
+    # ---- 一句话起草
+    def draft(self) -> None:
+        from freecad_addon.gui.fem_commands import _in_background
+
+        text = self.say.toPlainText()
+        if not text.strip():
+            raise G.DesignError("先写一句话：想改什么、有什么要求")
+        F._pro(feature="AI 一句话起草")
+        try:
+            client = F.llm_client()
+        except Exception as e:
+            raise G.DesignError(f"没有起草：{e}") from e
+        self.ai.setEnabled(False)
+        self.ai_info.setVisible(True)
+        self.ai_info.setText(T("正在请 AI 起草、程序核对……"))
+
+        def done(r):
+            self.ai.setEnabled(True)
+            if isinstance(r, Exception):
+                self.ai_info.setText(T(f"没有起草：{r}"))
+                return
+            self.fill(r["config"])
+            self.source = text.strip()
+            head = [T("【AI 回复来自录制回放（FAP_LLM_REPLAY），不是这次真实调用】")] if os.environ.get("FAP_LLM_REPLAY") else []
+            self.ai_info.setText("\n".join(head + G.draft_lines(r)))
+            self.drafted = r
+
+        _in_background(lambda: G.draft(text, self.items, self.names, self.study, client), done)
+
+    def fill(self, c: dict) -> None:
+        """把起草的结果填进各栏（先清掉原来勾的、填的）；人还可以改"""
+        got = {v["name"]: v for v in c["variables"]}
+        for r, n in enumerate(self.names):
+            v = got.get(n)
+            self.vars.item(r, 0).setCheckState(QtCore.Qt.Checked if v else QtCore.Qt.Unchecked)
+            if v:
+                self.vars.item(r, 4).setText(f"{v['low']:.6g}")
+                self.vars.item(r, 5).setText(f"{v['high']:.6g}")
+                self.vars.item(r, 6).setText(f"{v['step']:.6g}" if v.get("step") else "")
+        self.mats.setText(", ".join(c["materials"]))
+        self.method.setCurrentIndex(self.method.findData(c["method"]))
+        self.points.setPlainText(G.points_text(c["points"]) if c.get("points") else
+                                 "\n".join(f"material={m}" for m in c["materials"]) if c["method"] == "table" else "")
+        if c.get("goal"):
+            self.goal.setCurrentIndex(self.goal.findData(c["goal"]))
+        for k, w in self.limits.items():
+            w.setText(f"{c['limits'][k]:.6g}" if k in c["limits"] else "")
 
     # ---- 计算
     def start(self) -> None:

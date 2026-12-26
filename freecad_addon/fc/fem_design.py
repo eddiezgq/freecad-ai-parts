@@ -214,6 +214,34 @@ def build(analysis, cfg: dict) -> dict:
     return d
 
 
+def kinds_of(study: dict) -> list[str]:
+    """算例能给出的结果（起草时告诉 AI；界面里目标、限制的键）"""
+    return [m["id"] for m in metrics_of(study)]
+
+
+def draft(statement: str, items: list[dict], names: list[str], study: dict, client) -> dict:
+    """一句话 → 面板里要填的（后台线程）：AI 提议、程序核对。不算"""
+    from assist import fea_design_draft as X
+
+    if not statement.strip():
+        raise DesignError("先写一句话：想改什么、有什么要求")
+    return X.draft(statement, [{**q, "name": n} for n, q in zip(names, items, strict=True)], kinds_of(study), client,
+                   model=getattr(client, "model", None) or X.DEFAULT_MODEL)
+
+
+def points_text(points: list[dict]) -> str:
+    """方案（变量名 → 值）写成面板里的文字"""
+    return "\n".join(_comma().join(f"{k}={x:.6g}" for k, x in p.items()) for p in points)
+
+
+def draft_lines(r: dict) -> list[str]:
+    """起草后给人看的话：追问在前，再是没采用的、要留意的"""
+    out = [T(f"追问：{T(q)}") for q in r["questions"]]
+    out += [T(f"未采用：{T(NAMES.get(x['what'], x['what']))}——{T(x['reason'])}") for x in r["rejected"]]
+    out += [T(n) for n in r["notes"]]
+    return [*out, T("已填到下面，请核对，没问题再点“开始算”")]
+
+
 def compute(design: dict, wd: Path, command, on_point=None, on_estimate=None) -> dict:
     """真算（后台线程里调）。command：启动 FreeCAD 后台进程的命令，不改 CAD 尺寸时不用"""
     from analysis.fea import run_study, solve

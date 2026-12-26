@@ -100,3 +100,36 @@ def test_report_section(tmp_path, lang):
     assert not any("predicted" in e["pointer"] or "effects" in e["pointer"] for e in entries)
     with pytest.raises(ValueError, match="不是在这份算例上"):
         R.build(study, result, tmp_path / "x.docx", design={"research": {**d, "study": {**study, "name": "别的"}}, "result": r})
+
+
+def test_draft_messages_in_english(monkeypatch):
+    """起草后给人看的话，英文界面里不出现中文（原话、引用除外）"""
+    from assist import fea_design_draft as X
+    from assist import i18n
+
+    monkeypatch.setattr(i18n, "lang", lambda: "en")
+    part = X.load_samples()[0]["bracket"]
+
+    def v(x, q, u="mm"):
+        return {"value": x, "unit": u, "quote": q}
+
+    base = {"low": None, "high": None, "step": None, "percent": None}
+    lines = []
+    for text, out in (
+        ("Make it lighter, at least 2 mm of deflection, 7 bolts, stress 100", {
+            "variables": [{"name": "a", "quote": None, **base}, {"name": "zz", "quote": None, **base}, {"name": "x7", "quote": None, **base},
+                          {"name": "b", "quote": None, **base, "low": v(100, "stress 100", None)}], "method": "search", "goal": None,
+            "limits": [{"kind": "disp", **v(2, "at least 2 mm of deflection")}, {"kind": "stress", **v(100, "stress 100", None)},
+                       {"kind": "freq", **v(100, "stress 100", "Hz")}, {"kind": "safety", **v(2, "2 mm", None)}],
+            "materials": [{"id": "gold", "quote": "x"}, {"id": "6061-T6", "quote": "steel"}]}),
+        ("compare", {"variables": [], "method": "table", "points": [{"values": [{"name": "a", **v(1, "compare")}]}], "even": v(3, "compare", None)}),
+    ):
+        r = X.verify(out, text, part["items"], part["kinds"])
+        assert r["rejected"] and r["questions"]
+        lines += G.draft_lines(r)
+    assert not [x for x in lines if i18n.has_cjk(x)], [x for x in lines if i18n.has_cjk(x)]
+
+
+def test_points_text_round_trip():
+    pts = [{"a": 8.0, "b": 10.5}, {"a": 6.0}]
+    assert [p["values"] for p in G.parse_points(G.points_text(pts), ["a", "b"], [])] == pts
