@@ -19,8 +19,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 0.3,
-  "合计": 11.7
+  "读零件": 0.2,
+  "合计": 7.3
  },
  "rules": {
   "fixture-families": "1",
@@ -32,7 +32,7 @@
  },
  "scratch": {
   "outcome": "failed",
-  "seconds": 10.5
+  "seconds": 6.6
  },
  "gaps": [
   {

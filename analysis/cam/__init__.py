@@ -2334,6 +2334,16 @@ def _mill_target(features, tools=None):
     return target
 
 
+def flip_notes(setup) -> list[dict]:
+    """翻面作业（ADR-0333）：毛坯是按“第一次装夹已铣完零件底面以上的料”推出来的，没铣到的料看不到——逐条确认"""
+    src = setup.get("flip_of")
+    if not src:
+        return []
+    return [{"line": None, "level": "unknown",
+             "text": f"翻面装夹：毛坯按第一次装夹（{src}）已把零件底面以上的料全部铣到零件算；没铣到的地方（侧壁倒扣、孔底、清不到的角）"
+                     "翻面后仍有料，这里的仿真看不到——核对第一次装夹的回放没有残留（ADR-0333）"}]
+
+
 # ---------------------------------------------------------------- 多工位（ADR-0206，对标清单 A12）
 STATION_MAX = 6                                       # G54–G59；扩展工件坐标（G54.1 P、G154 P、G505 以后）另做
 
@@ -2869,7 +2879,7 @@ def _program(setup, mach):
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
     checks = station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
-    checks += wear_notes(prog, setup)
+    checks += wear_notes(prog, setup) + flip_notes(setup)
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除
@@ -3027,6 +3037,19 @@ def _engrave_target(tgt, prog, eng, mach, setup, box, tools):
     return tgt2
 
 
+def _dexel_stock(lo, hi, h, pad, stock):
+    """倾斜面 / 五轴联动仿真的初始毛坯：长方体 lo～hi；给了毛坯模型的三角网格（stock.top_triangles，程序坐标）时三向射线按模型求交（ADR-0334）"""
+    from analysis.cam import dexel as DX
+
+    st = DX.Dexel.box(lo, hi, h, pad=pad)
+    tris = stock.get("top_triangles")
+    if tris is not None and len(tris):
+        tri = np.asarray(tris, float).reshape(-1, 3, 3)
+        for k in range(3):
+            st._set_from_triangles(k, tri)
+    return st
+
+
 def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
     """倾斜面程序的材料去除：三向 dexel（任意刀轴）。快移切到材料报错；每段走之前查刀杆（刃长以上、刀具伸出长以内）碰不碰
     剩余材料（ADR-0188，书 22 章⑥：剩余材料包着成品零件，碰到就是刀杆蹭零件或蹭没切的料）。每段切深、切宽、刀柄这里不量，报“未知”"""
@@ -3048,7 +3071,7 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
             if v.get(k) is not None:
                 sp[k] = v[k]
         specs[t] = sp
-    st = DX.Dexel.box(lo, hi, h, pad=max(v["d"] for v in tools.values()) + 2 * h)
+    st = _dexel_stock(lo, hi, h, max(v["d"] for v in tools.values()) + 2 * h, stock)
     shanks, miss = _shank_tools(tools, cfg)
     hits: list = []
 

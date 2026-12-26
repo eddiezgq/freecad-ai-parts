@@ -10,6 +10,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from engine.fixture import matrices as MX
 from tools.fixture_m1 import library_coverage as LC
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,6 +111,9 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
     sk = rec.get("skeleton") or {}
     if run.get("scheme"):
         sk = {**sk, "template": run["scheme"].get("family")}
+        if str(sk["template"]).startswith("endcyl-"):                                    # 端面加圆柱的模板不在装夹码骨架里（ADR-0260 S18）
+            e = MX.scheme_family(sk["template"])
+            sk |= {"mode": e["mode"], "name": e["name"], "elements": [{"role": "locate", "count": len(e["locate"]), "where": "；".join(e["locate"])}]}
     asm = run.get("assembly") or run.get("scheme") or {}
     return {
         "class": cls, "part": part, "geometry": rec["geometry"], "step_sha256": rec.get("step_sha256"),
@@ -126,6 +130,8 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
            if (cols := (run.get("assembly") or {}).get("columns")) else {}),   # 从侧面推零件的件数；模板放件没有元件柱，不写
         "fixture_matrix": {"plate": asm.get("plate"), **({"base_plate": run["base_plate"]} if run.get("base_plate") else {}), "elements": sum((asm.get("bom") or {}).values()) or None,
                            "steps": len(asm.get("steps") or [])},
+        **({"load_height": {"load_z_mm": float(m[1]), "top_z_mm": float(m[2])}} if (m := next((m for _, t in run["items"]["夹得住"]["findings"] if (m := re.match(
+            r"切削载荷放的高度是离底板 ([\d.]+) mm.*?最高到 ([\d.]+) mm", t))), None)) else {}),      # 零件最高处不是平面（ADR-0260 S18）
         "bricks": bricks(run),
         "checks": checks(run),
         "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n or "ADR-0260 S11" in n],

@@ -35,14 +35,215 @@
   }
  },
  "scheme": {
-  "mode": "short-cylinder+face"
+  "mode": "short-cylinder+face",
+  "template": "endcyl-V",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m12-500x500x50",
+   "drilled": true,
+   "size_mm": [
+    500.0,
+    500.0,
+    50.0
+   ],
+   "thread": "M12"
+  },
+  "contacts": [
+   {
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.967181,
+     0.49998
+    ],
+    "point_mm": [
+     859.7,
+     200.0,
+     162.5
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.266257,
+     0.095501
+    ],
+    "point_mm": [
+     795.95,
+     200.0,
+     125.6939
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.266257,
+     0.904459
+    ],
+    "point_mm": [
+     795.95,
+     200.0,
+     199.3061
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "V 形块-a",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     849.3734,
+     225.0,
+     130.3266
+    ],
+    "normal": [
+     -0.707107,
+     0.0,
+     0.707107
+    ],
+    "element": "fixture_element.fap-design.vu-m12-d91-70x90x55-82c26373",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V 形块-b",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     849.3734,
+     225.0,
+     194.6734
+    ],
+    "normal": [
+     -0.707107,
+     0.0,
+     -0.707107
+    ],
+    "element": "fixture_element.fap-design.vu-m12-d91-70x90x55-82c26373",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 2,
+    "at": [
+     0.967384,
+     0.49998
+    ],
+    "point_mm": [
+     859.7,
+     310.0,
+     162.5
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a60-z120-f9487b520e",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 2,
+    "at": [
+     0.26646,
+     0.095501
+    ],
+    "point_mm": [
+     795.95,
+     310.0,
+     125.6939
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a35-z120-c0c7752975",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 2,
+    "at": [
+     0.26646,
+     0.904459
+    ],
+    "point_mm": [
+     795.95,
+     310.0,
+     199.3061
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a35-z120-c0c7752975",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m12-500x500x50": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "fixture_element.fap-design.vu-m12-d91-70x90x55-82c26373": 1,
+   "fixture_element.fap-design.css-m12-175x40x40-a60-z120-f9487b520e": 1,
+   "fixture_element.fap-design.hb-m12-100x40x100-r": 3,
+   "fixture_element.fap-design.css-m12-130x40x35-a35-z120-c0c7752975": 2
+  }
  },
  "result": {
-  "assembled": false,
-  "seconds": 0.065,
-  "stuck": [
-   "方案族模板：识别结果里没有“孔加端面”候选，盘套模板放不了"
-  ]
+  "assembled": true,
+  "seconds": 18.396,
+  "locating": "pass",
+  "hold": {
+   "status": "fail",
+   "illustrative": true,
+   "s_star": 2.72,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0841
  },
  "rules": {
   "fixture-families": "1",

@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "de5322fddcc57349947e5c7cf201baf91e46a03deb4367bcb7ed0e6bc141e23b",
+  "response": {
+    "id": "msg_011CiPAffdv9XhNZZN6VpdC5",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是{{class}}类零件，这次用的是“{{scheme}}”这一套定位方式。零件的端面放在支承上（支承：托住零件、管高低的点），一头外圆靠竖放的V形块（把圆柱面卡在中间，管左右前后），另一头外圆靠一个可调挡块止转（防止零件绕着转）。这样总共有 {{contacts}} 个接触点，其中 {{n_support}} 个是支承、{{n_locate}} 个是定位，真正算进“定位秩”（把零件六个方向的活动都管住的那几个接触）的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共有 {{n_clamp}} 个接触点，用压板把零件压在支承和定位件上。压板后面垫了平顶垫块，是为了把压板的高度垫到合适，压得平稳不翘。压紧力的方向是顶着定位面压，这样零件不会被压得跑位。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项，结论是“{{label}}”，注意这是用示意切削载荷算出来的，不是正式校核结果。切削载荷还能放大到 {{s_star}} 倍才会夹不住，而要求至少 {{required}} 倍（安全系数K，就是留的余量）。所以按示意载荷看余量是够的，但正式通过还要用真实切削力重算。",
+          "title": "校核结论"
+        },
+        {
+          "text": "元件共 {{bricks_total}} 件（不含底板），目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种是要自己做的，请先把图纸和加工安排好。底板是专门按这个零件开的孔，板上有 {{plate_holes}} 个孔，换零件就得重做。另外还有 {{gaps}} 条判不了或缺数据的地方要补齐；缺口说明里写的自研件种数和统计对不上，也请核对一下。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

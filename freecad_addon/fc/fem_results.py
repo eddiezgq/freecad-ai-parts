@@ -40,7 +40,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
             out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
-                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep", "collapse") else
+                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth") else
                                   f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():

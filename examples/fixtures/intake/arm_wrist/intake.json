@@ -19,8 +19,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 0.3,
-  "合计": 1.3
+  "读零件": 0.2,
+  "合计": 19.3
  },
  "rules": {
   "fixture-families": "1",
@@ -32,13 +32,12 @@
  },
  "scratch": {
   "outcome": "failed",
-  "seconds": 0.1
+  "seconds": 18.5
  },
  "gaps": [
   {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：短圆柱加端面。有向外包 110.0 × 90.8 × 90.8 mm，实心度 0.28，平均壁厚 6.4 mm（最短边的 0.07）；两条边相等（90.8、90.8），第三条边 110.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套。方案族模板：识别结果里没有“孔加端面”候选，盘套模板放不了",
-   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）"
+   "kind": "hold_short",
+   "text": "夹得住只有 2.72 倍，要求 3.93 倍，差 1.45 倍"
   }
  ],
  "result": "examples/fixtures/intake/arm_wrist/auto.json"

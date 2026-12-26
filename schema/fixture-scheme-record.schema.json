@@ -123,14 +123,16 @@
             "3-2-1",
             "hole+face",
             "short-cylinder+face",
-            "v-block"
+            "v-block",
+            "face+cylinder+cylinder",
+            "face+bore+side"
           ],
           "description": "定位方式"
         },
         "template": {
           "type": "string",
           "minLength": 1,
-          "description": "方案族模板号（scheme-families.json）"
+          "description": "方案族模板号（scheme-families.json、scheme-endcyl.json）"
         },
         "datums": {
           "type": "array",

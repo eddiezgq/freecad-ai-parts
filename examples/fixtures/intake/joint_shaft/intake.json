@@ -22,11 +22,11 @@
    "size_ratio": 25.0459,
    "family": false,
    "outcome": "failed",
-   "seconds": 0.6,
+   "seconds": 0.2,
    "tries": [
     {
      "stage": "照模板放件",
-     "seconds": 0.07,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -40,7 +40,7 @@
     },
     {
      "stage": "照模板放在按零件开孔的底板上",
-     "seconds": 0.07,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -54,7 +54,7 @@
     },
     {
      "stage": "放开压板规格，照模板放件",
-     "seconds": 0.26,
+     "seconds": 0.1,
      "assembled": false,
      "label": null,
      "s": null,
@@ -68,7 +68,7 @@
     },
     {
      "stage": "放开压板规格，照模板放在按零件开孔的底板上",
-     "seconds": 0.03,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -82,7 +82,7 @@
     },
     {
      "stage": "定做压板，照模板放件",
-     "seconds": 0.04,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -96,7 +96,7 @@
     },
     {
      "stage": "定做压板，照模板放在按零件开孔的底板上",
-     "seconds": 0.07,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -116,11 +116,11 @@
    "size_ratio": 2.8784,
    "family": false,
    "outcome": "failed",
-   "seconds": 0.8,
+   "seconds": 0.3,
    "tries": [
     {
      "stage": "照模板放件",
-     "seconds": 0.05,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -134,7 +134,7 @@
     },
     {
      "stage": "照模板放在按零件开孔的底板上",
-     "seconds": 0.03,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -148,7 +148,7 @@
     },
     {
      "stage": "放开压板规格，照模板放件",
-     "seconds": 0.27,
+     "seconds": 0.12,
      "assembled": false,
      "label": null,
      "s": null,
@@ -162,7 +162,7 @@
     },
     {
      "stage": "放开压板规格，照模板放在按零件开孔的底板上",
-     "seconds": 0.08,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -176,7 +176,7 @@
     },
     {
      "stage": "定做压板，照模板放件",
-     "seconds": 0.07,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -190,7 +190,7 @@
     },
     {
      "stage": "定做压板，照模板放在按零件开孔的底板上",
-     "seconds": 0.06,
+     "seconds": 0.02,
      "assembled": false,
      "label": null,
      "s": null,
@@ -208,8 +208,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 0.4,
-  "合计": 3.9
+  "读零件": 0.1,
+  "合计": 1.6
  },
  "rules": {
   "fixture-families": "1",
@@ -221,9 +221,13 @@
  },
  "scratch": {
   "outcome": "failed",
-  "seconds": 0.6
+  "seconds": 0.3
  },
  "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø75 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø45 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  },
   {
    "kind": "no_clamp_place",
    "text": "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放",

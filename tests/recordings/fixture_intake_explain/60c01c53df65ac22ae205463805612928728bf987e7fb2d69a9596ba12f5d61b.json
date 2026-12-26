@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "60c01c53df65ac22ae205463805612928728bf987e7fb2d69a9596ba12f5d61b",
+  "response": {
+    "id": "msg_011CiPAmhfd8ptJ4HWTgdzJy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补按零件定做的侧面挡块，或者孔距更密的底板。",
+      "pick": 1,
+      "why": "{{g1}}：侧面那个基准面（零件靠着它定位的面），单看高度，库里的元件是能顶到的。但底面的定位点对上底板的孔以后，侧面没有哪个孔位正好落在面上（孔排线，就是底板上孔排成的那条线）。侧面没有支承点，零件就会晃，夹紧时还容易被压偏。"
+    }
+  }
+}

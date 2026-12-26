@@ -272,6 +272,32 @@ def vblock(b0, b1):
     return np.stack([P[..., 0] + (x0 + x1) / 2, P[..., 2], P[..., 1] + z0], axis=-1)
 
 
+def end_parts(cid: str, origin, rot, boxes):
+    """端面加圆柱模板的三种自研件（ADR-0260 S18）按各自的规则画：竖放 V 形块画竖直 V 槽，定位盘画圆盘、三个凸台和止口，支承柱画圆柱。认不出返回 None"""
+    x, y, z = origin
+    top = max(b[1][2] for b in boxes)
+    fr = ((x, y), (np.cos(np.radians(rot)), np.sin(np.radians(rot))))
+    if m := re.search(r"\.vu-m(\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        d, dia, L, W, H = (float(v) for v in m.groups())
+        h = F._ceil5(dia / (2 * np.sqrt(2)) + 5.0)
+        sec = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, -h), (L / 2 - h, 0.0), (L / 2, h), (L / 2, W / 2), (-L / 2, W / 2)]
+        out = [("locate", prism(sec, 0.0, H, fr))]
+        xs, ys = -L / 2 + (L - h) / 2, W / 2 - 2 * d
+        for s in (1, -1):                                 # 沉孔里的螺钉头位置：顶面画一个深色圆
+            out.append(("hole", cylinder(x + xs * fr[1][0] - s * ys * fr[1][1], y + xs * fr[1][1] + s * ys * fr[1][0], H - 0.5, H + 0.15, F.SHCS_HEAD_MM[int(d)][0] / 2 + 1)))
+        return out
+    if m := re.search(r"\.ld-m(\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):
+        _, dia, od, _H = (float(v) for v in m.groups())
+        h1 = min(b[1][2] for b in boxes)
+        return [("locate", cylinder(x, y, 0.0, h1 - 2.0, od / 2, 72)), ("locate", cylinder(x, y, h1 - 2.0, top, dia / 2, 72)),
+                ("locate", cylinder(x, y, h1 - 2.0, h1, od / 2 - 2, 72))]
+    if m := re.search(r"\.rp-m\d+-d([\d.]+)x", cid):
+        return [("support", cylinder(x, y, z, top, float(m[1]) / 2, 40))]
+    if ".02040-" in cid and len(boxes) > 1:               # 目录支承钉按圆柱画
+        return [("support", cylinder(x, y, z, top, max(b[1][1] - b[0][1] for b in boxes) / 2, 40))]
+    return None
+
+
 def side_clamp(comp, origin, rot, press):
     """侧压器：外形、推压面高度和宽按元件参数，钳口画到顶住零件的位置；底座、凸轮盘、六角头的细节比例是示意"""
     v = lambda k: (comp["params"].get(k) or {}).get("value")
@@ -358,6 +384,10 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
                     for k, t in got:
                         add(k, t)
                     continue
+            if (got := end_parts(pc["id"], pc["origin"], pc["rot"], pc["boxes"])) is not None:
+                for k, t in got:
+                    add(k, t)
+                continue
             k = ROLE_OF_PIECE.get(pc["role"], "support" if pc["role"] in ("heel", "riser") else "locate")
             for b0, b1 in pc["boxes"]:
                 add(k, piece(pc["kind"], b0, b1))

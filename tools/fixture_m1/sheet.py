@@ -43,6 +43,12 @@ def limits(given: Mapping | None) -> list[str]:
             "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
+def higher(auto: Mapping | None) -> list[str]:
+    """切削载荷没放在零件最高处的（最高处不是平面）：写明放在多高"""
+    it = (((auto or {}).get("runs") or {}).get("real") or {}).get("items") or {}
+    return [m for _, m in (it.get("夹得住") or {}).get("findings", []) if m.startswith("切削载荷放的高度")]
+
+
 def friendly(cid: str) -> str:
     """元件编号 → 车间看得懂的名字；认不出的照原编号"""
     if m := re.search(r"\.css-(m\d+)-(\d+)x(\d+)x(\d+)-a([\d.]+)-z([\d.]+)", cid):
@@ -67,6 +73,14 @@ def friendly(cid: str) -> str:
         return f"等高垫块 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if m := re.search(r"\.ap-(m\d+)-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"小孔距过渡板 {m[1].upper()} 转 {m[2].upper()}，{m[3]} × {m[4]} × {m[5]}"
+    if m := re.search(r"\.vu-(m\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+)", cid):
+        return f"竖放 V 形块 {m[1].upper()}，靠 Ø{m[2]} 外圆，{m[3]} × {m[4]}，高 {m[5]}"
+    if m := re.search(r"\.ld-(m\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):
+        return f"带凸台的定位盘 {m[1].upper()}，止口 Ø{m[2]}，外径 {m[3]}，高 {m[4]}"
+    if m := re.search(r"\.rp-(m\d+)-d([\d.]+)x([\d.]+?)-", cid):
+        return f"定高支承柱 {m[1].upper()}，Ø{m[2]}，高 {m[3]}"
+    if m := re.search(r"\.rr-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
+        return f"窄等高支承 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if cid.startswith("MADE-CENTER-PIN"):
         return "定心销 Ø" + cid.rsplit("-D", 1)[-1]
     if m := re.search(r"norelem[^.]*\.(\S+)$", cid):
@@ -95,7 +109,7 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         out[(name, why)] = out.get((name, why), 0) + n
     for cid, n in ((b["id"], b["count"] or 0) for b in run.get("bom_lines") or []):      # 这张表里有压板后端的垫块，拼装清单里没有
         short = cid.split(".", 2)[-1]
-        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|vbf?)-(m\d+)-", short)) else None
+        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|rr|vbf?|vu|ld)-(m\d+)-", short)) else None
         if short.startswith(("css-", "csh-")):
             msg = _said(run, short)
             s = (run.get("straps") or {}).get(cid)
@@ -115,6 +129,15 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         elif short.startswith(("hb-", "rb-")):               # 族 riser_block_grid R1：沉孔底离底面 d，旋合 1.0d
             k = int(d[1:])
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装后端垫块，每块两颗")
+        elif short.startswith("rr-") and "挡块下的等高支承" in json.dumps((run.get("scheme") or {}).get("pieces", []), ensure_ascii=False):
+            k = int(d[1:])
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装垫挡块的等高支承，每块两颗")
+        elif short.startswith("vu-"):
+            k = int(d[1:])
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装竖放 V 形块，每块两颗")
+        elif short.startswith("ld-"):                       # 族 locating_disc_step R1：头下的厚度 = 全高 − 沉孔深
+            k, hh = int(d[1:]), float(re.search(r"-od[\d.]+x([\d.]+?)-", short)[1])
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, hh - F.SHCS_HEAD_MM[k][1] - 0.5 + k):g}（ISO 4762，8.8 级）", 3 * n, "装定位盘，每个三颗")
         elif short.startswith(("vb-", "vbf-")):
             add(f"内六角圆柱头螺钉 {d}（ISO 4762，8.8 级），长度按 V 形块沉孔底的厚度定", 2 * n, "装 V 形块，每块两颗")
         elif m := re.search(r"\.?03083-(\d\d)", short):
@@ -130,7 +153,7 @@ def rear(run: Mapping, step: str) -> str:
     if s := (run.get("straps") or {}).get(cid):
         up = f"调高螺钉伸出 {s['p']:.4g} mm，"
         if s["landing"] == "block":
-            return f" 先在压板后端下面装 {friendly(s['block'])}（两颗螺钉装在压板两侧的孔里），{up}顶在块顶。"
+            return f" 先在压板后端下面装 {friendly(s['block'])}（两颗螺钉{'顺着压板排在后面' if s['block'].endswith('-r') else '装在压板两侧的孔里'}），{up}顶在块顶。"
         if s["landing"] == "pad":
             return f" 先在压板后端下面的孔里拧上高 {s['hr']:g} 的支承钉，{up}顶在钉面上。"
         return f" 后端{up}直接顶在底板上。"
@@ -235,7 +258,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                  f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
         if sc := rec.get("scratch"):
             o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
-    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in limits(rec.get("given"))) + "</ul>")
+    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto)]) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
 
 
