@@ -18,20 +18,22 @@ from assist.i18n import tr as T
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "ai-design" / "ls-upper-shaft" / "requirement.txt"
-PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘", "电机安装支架", "轴承座")
-PARTS = {"法兰盘": "flange", "电机安装支架": "bracket", "轴承座": "housing"}      # 非回转零件（ADR-0330、0331、0334）：零件类型 → 设计结果里的 part_type
-ENTERPRISE_KIND = {"法兰盘": "plate", "电机安装支架": "bracket", "轴承座": "housing"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
+PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘", "电机安装支架", "轴承座", "减速箱箱体")
+PARTS = {"法兰盘": "flange", "电机安装支架": "bracket", "轴承座": "housing", "减速箱箱体": "gearbox"}      # 非回转零件（ADR-0330、0331、0334、0335）：零件类型 → 设计结果里的 part_type
+ENTERPRISE_KIND = {"法兰盘": "plate", "电机安装支架": "bracket", "轴承座": "housing", "减速箱箱体": "housing"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
 EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-design" / "cobot-j2" / "requirement.txt",
             "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt",
             "电机安装支架": ROOT / "examples" / "ai-design" / "motor-bracket" / "requirement.txt",
-            "轴承座": ROOT / "examples" / "ai-design" / "bearing-housing" / "requirement.txt"}
+            "轴承座": ROOT / "examples" / "ai-design" / "bearing-housing" / "requirement.txt",
+            "减速箱箱体": ROOT / "examples" / "ai-design" / "gearbox-housing" / "requirement.txt"}
 EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴", "法兰盘": "协作机器人 J2 连接法兰", "电机安装支架": "输送机伺服电机支架",
-                 "轴承座": "平缝机上轴前轴承座"}
-DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰", "电机安装支架": "电机支架", "轴承座": "轴承座"}
+                 "轴承座": "平缝机上轴前轴承座", "减速箱箱体": "单级圆柱齿轮减速箱"}
+DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰", "电机安装支架": "电机支架", "轴承座": "轴承座", "减速箱箱体": "减速箱箱体"}
 HINT = "需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"
 HINTS = {"法兰盘": "需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）",
          "电机安装支架": "需求原话（电机型号、轴线高度、皮带力的大小方向和位置、扭矩、螺钉与拧紧力矩、摩擦系数、材料、安全系数、允许位移……；少了会先问，不替你定）",
-         "轴承座": "需求原话（轴承型号、轴线高度、转速和寿命、轴对轴承座的力和方向、端盖螺钉、底脚螺钉与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）"}
+         "轴承座": "需求原话（轴承型号、轴线高度、转速和寿命、轴对轴承座的力和方向、端盖螺钉、底脚螺钉与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）",
+         "减速箱箱体": "需求原话（中心距、两个齿轮的分度圆和齿顶圆、齿宽、扭矩、轴承型号、中心高、齿轮与内壁的间隙、端盖螺钉、合箱螺钉、地脚螺钉与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）"}
 COLORS = {"pass": "#1b7f3b", "unknown": "#a26b00", "fail": "#b3261e"}
 STATUS = {"pass": "通过", "unknown": "待确认", "fail": "不通过"}
 RESULT = {"pass": "全部通过", "pass_pending_data": "通过，只剩零件库缺数据的待确认", "stuck": "没有通过，停下交给人（4 轮用完，或 AI 判断改轴解决不了、不再改方案）",
@@ -60,6 +62,8 @@ def _module(kind: str):
         from assist import bracket_design as M
     elif kind == "轴承座":
         from assist import housing_design as M
+    elif kind == "减速箱箱体":
+        from assist import gearbox_design as M
     else:
         from assist import design as M
     return M
@@ -71,9 +75,9 @@ def is_part(result: dict) -> bool:
 
 
 def _part_model(result: dict):
-    from assist import bracket_model, flange_model, housing_model
+    from assist import bracket_model, flange_model, gearbox_model, housing_model
 
-    return {"flange": flange_model, "bracket": bracket_model, "housing": housing_model}[result["part_type"]]
+    return {"flange": flange_model, "bracket": bracket_model, "housing": housing_model, "gearbox": gearbox_model}[result["part_type"]]
 
 
 def example_text(kind: str | None = None) -> str:
@@ -208,7 +212,7 @@ def rounds_html(result: dict) -> str:
                         f"<th>{escape(T('直径'))}</th><th>{escape(T('长度'))}</th><th>{escape(T('圆角'))}</th>"
                         f"<th>{escape(T('轴承'))}</th></tr>{cells}</table>")
         if rd.get("geometry"):
-            html.append({"bracket": _bracket_html, "housing": _housing_html}.get(result.get("part_type"), _geometry_html)(rd["geometry"]))
+            html.append({"bracket": _bracket_html, "housing": _housing_html, "gearbox": _gearbox_html}.get(result.get("part_type"), _geometry_html)(rd["geometry"]))
         reason = p.get("reason")
         if reason:
             html.append(f"<p><i>{escape(T('AI 的说明：'))}</i>{escape(reason)}</p>")
@@ -258,6 +262,20 @@ def _housing_html(g: dict) -> str:
             + "".join(f"<tr><td>{escape(T(k))}</td><td>{escape(v)}</td></tr>" for k, v in rows) + "</table>")
 
 
+def _gearbox_html(g: dict) -> str:
+    """减速箱箱体的尺寸"""
+    j, b, cv = g["joint"], g["base"], g["cover"]
+    at = lambda ys: " / ".join(f"{y:g}" for y in ys)
+    rows = [("箱壁厚", f"{g['wall_mm']:g}"), ("凸缘厚（上、下各一）", f"{g['flange_thickness_mm']:g}"), ("底脚板厚", f"{g['foot_thickness_mm']:g}"),
+            ("轴承孔壁厚", f"{g['boss_wall_mm']:g}"), ("筋厚", f"{g['rib_thickness_mm']:g}"),
+            ("伸出箱壁：轴承一侧 / 两端凸缘 / 两端底脚", f"{g['side_flange_mm']:g} / {g['end_flange_mm']:g} / {g['foot_end_mm']:g}"),
+            ("内腔", f"{2 * g['inner_half_mm']:g} × {g['inner_y_mm'][1] - g['inner_y_mm'][0]:g}"), ("轴承孔", " / ".join(f"Ø{x['d']:g} H7" for x in g["bores"])),
+            ("合箱螺钉", f"{2 * len(j['y_mm'])} × {j['size']}, x ±{j['x_mm']:g}, y {at(j['y_mm'])}"), ("地脚螺钉", f"4 × {b['size']}, x ±{b['x_mm']:g}, y {at(b['y_mm'])}"),
+            ("端盖螺孔", f"4 × {cv['count']} × {cv['size']} ↧{cv['thread_depth_mm']:g}, PCD {at(cv['pcd_mm'])}")]
+    return ("<table border='1' cellspacing='0' cellpadding='3'>"
+            + "".join(f"<tr><td>{escape(T(k))}</td><td>{escape(v)}</td></tr>" for k, v in rows) + "</table>")
+
+
 def questions_html(result: dict) -> str:
     html = [f"<p><b>{escape(T('AI 提的问题（交给工程师回答，不挡设计）'))}</b></p><ul>"]
     html += [f"<li>{escape(q)}</li>" for q in result.get("questions") or []] or [f"<li>{escape(T('没有'))}</li>"]
@@ -281,6 +299,9 @@ def model_line(gen: dict | None) -> str:
         return T("设计没有通过，不生成模型")
     if gen.get("readback") != "pass":
         return T("模型回读与设计不一致，不交付：") + "；".join(gen.get("problems") or [])
+    if gen.get("parts"):
+        each = T("、").join(f"{T(p['name'])} {p['mass_kg']} kg" for p in gen["parts"])
+        return T(f"模型回读：{gen.get('readback_rows')} 处尺寸和体积都与设计一致，质量 {gen.get('mass_kg')} kg") + T("（") + each + T("）")
     if gen.get("step") == "part.step":
         return T(f"模型回读：{gen.get('readback_rows')} 处尺寸和体积都与设计一致，质量 {gen.get('mass_kg')} kg")
     return T(f"模型回读：{gen.get('readback_rows')} 段逐段一致，质量 {gen.get('mass_kg')} kg")
@@ -305,17 +326,22 @@ def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterp
         raise ConfirmError("这是录制回放的示例，不入企业库")
     out = Path(run_out["out_dir"])
     material = run_out["result"]["conditions"].get("material")
-    step_doc = enterprise_lib.register_document(out / gen["step"], f"{drawing_no} {name} 三维模型（AI 设计）", actor)
     rec_doc = enterprise_lib.register_document(out / "design-record.json", f"{drawing_no} {name} 设计记录（条件、各轮方案与校核）", actor)
-    meas = measure.measure(out / gen["step"], material=material)
     kind = run_out.get("kind") or ("关节空心轴" if run_out["result"].get("part_type") == "joint_shaft" else "阶梯轴")
-    comp = measure.to_component(meas, enterprise=enterprise, drawing_no=drawing_no, doc=step_doc["id"], part_kind=ENTERPRISE_KIND.get(kind, "shaft"),
-                                kind_doc_note=f"零件类型：AI 设计{kind}，{actor} 确认")
-    comp["note"] += f"；名称：{name}；AI 设计、代码校核，设计记录见企业资料 {rec_doc['id']}"
-    if enterprise_lib.get(comp["id"]) is not None:
-        raise ConfirmError(f"企业库里已有 {comp['id']}，换一个图号")
-    enterprise_lib.save_component(comp, actor, f"AI 设计零件，人确认入库（设计记录 {rec_doc['id']}）")
-    return comp
+    pieces = [(f"{drawing_no}-{i}", f"{name} {p['name']}", p["step"]) for i, p in enumerate(gen.get("parts") or [], 1)] or [(drawing_no, name, gen["step"])]
+    comps = []
+    for no, title, step in pieces:
+        step_doc = enterprise_lib.register_document(out / step, f"{no} {title} 三维模型（AI 设计）", actor)
+        meas = measure.measure(out / step, material=material)
+        comp = measure.to_component(meas, enterprise=enterprise, drawing_no=no, doc=step_doc["id"], part_kind=ENTERPRISE_KIND.get(kind, "shaft"),
+                                    kind_doc_note=f"零件类型：AI 设计{kind}，{actor} 确认")
+        comp["note"] += f"；名称：{title}；AI 设计、代码校核，设计记录见企业资料 {rec_doc['id']}"
+        if enterprise_lib.get(comp["id"]) is not None:
+            raise ConfirmError(f"企业库里已有 {comp['id']}，换一个图号")
+        comps.append(comp)
+    for comp in comps:                                       # 都查过了再存：两件的零件不会只入一件
+        enterprise_lib.save_component(comp, actor, f"AI 设计零件，人确认入库（设计记录 {rec_doc['id']}）")
+    return {**comps[0], "id": "、".join(c["id"] for c in comps)} if len(comps) > 1 else comps[0]
 
 
 def _chosen(result: dict) -> dict:

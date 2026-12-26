@@ -249,12 +249,13 @@ class AiDesignPanel:
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有入库：{exc}"))
             return
-        if self.placed and self.placed["page"] is not None:
-            tpl = self.placed["page"].Template
+        pages = (self.placed.get("pages") or [self.placed["page"]]) if self.placed and self.placed["page"] is not None else []
+        for i, page in enumerate(pages, 1):
+            tpl = page.Template
             texts = dict(tpl.EditableTexts)
             if "approval_person" in texts:
                 texts["approval_person"] = self.by.text().strip()
-                texts["identification_number"] = self.drawing_no.text().strip()
+                texts["identification_number"] = self.drawing_no.text().strip() + (f"-{i}" if len(pages) > 1 else "")
                 tpl.EditableTexts = texts
         self.model_info.setText(self.model_info.text() + "\n" + T(f"已入企业库：{comp['id']}（确认人 {self.by.text().strip()}）"))
         self._refresh_browser()

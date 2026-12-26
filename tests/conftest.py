@@ -14,6 +14,7 @@ import importlib.util
 import os
 
 os.environ.setdefault("FAP_LANG", "zh")   # 界面语言：测试按中文（ADR-0096 第 3 步；英文另有专门的测试）
+import sys
 import uuid
 
 import pytest
@@ -79,3 +80,12 @@ def pytest_collection_modifyitems(config, items) -> None:
         if _BOOK_TAGS[path]:
             item.add_marker(pytest.mark.book)
             item.user_properties.append(("book_clues", ",".join(_BOOK_TAGS[path])))
+
+
+@pytest.fixture(autouse=True)
+def _forget_meshes():
+    """有限元会记住最近几套网格（ADR-0335）；有的测试临时改划网格的规则，不能用上别的测试留下的"""
+    solve = sys.modules.get("analysis.fea.solve")
+    if solve is not None:
+        solve._kept.clear()
+    yield

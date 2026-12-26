@@ -34,6 +34,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "assist/part_loop.py", ROOT / "assist/flange_design.py", ROOT / "assist/flange_model.py", ROOT / "engine/bolt_group.py",
                   ROOT / "assist/bracket_design.py", ROOT / "assist/bracket_model.py",
                   ROOT / "assist/housing_design.py", ROOT / "assist/housing_model.py", ROOT / "freecad_addon/fc/ai_housing_doc.py",
+                  ROOT / "assist/gearbox_design.py", ROOT / "assist/gearbox_model.py", ROOT / "freecad_addon/fc/ai_gearbox_doc.py",
                   ROOT / "freecad_addon/fc/ai_bracket_doc.py",
                   ROOT / "freecad_addon/fc/ai_part_doc.py",
                   # 机器人库：按尺寸生成结构件（ADR-0142 第 2 步）
