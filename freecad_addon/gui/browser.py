@@ -373,6 +373,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
 
     # ------------------------------------------------------------ 详情
 
+    def relang(self) -> None:
+        self._show_detail()
+
     def _show_detail(self) -> None:
         if self._tpl_rows or self.current_category == tpl.CATEGORY:
             t = self.selected_template()

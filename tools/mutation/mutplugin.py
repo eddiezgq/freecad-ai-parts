@@ -1,7 +1,8 @@
 """变异测试的 pytest 插件（ADR-0212 F9-8；移植自《有限元》书第 52 章 book/ch52/code/mutplugin.py），在问渠有限元的测试运行时（不改源码）打上一处“补丁式”变异，按环境变量 MUT：
   VMSHEAR：von Mises 公式里剪应力项的系数 3 写成 1（后处理错误）；
   DATAE105：材料库返回的弹性模量 × 1.05（数据错误：求解与参考值若都从材料库取 E，会同时错）；
-  TRUSTTOL：网格收敛核查的容差放宽 10 倍（缺省 5 % → 50 %；核查层错误）。
+  TRUSTTOL：网格收敛核查的容差放宽 10 倍（缺省 5 % → 50 %；核查层错误）；
+  CRACKOPEN：裂纹的闭合核查失效，受压的裂纹也当成张开（细则-F16）。
 """
 import math
 import os
@@ -40,3 +41,10 @@ def pytest_configure(config):
         def conv(values, r, tol=0.05, what="最大应力", hs=None):
             return orig(values, r, tol=10 * tol, what=what, hs=hs)
         trust.convergence = conv
+    elif mut == "CRACKOPEN":
+        from analysis.fea import crack
+        orig = crack.combine
+
+        def combine(res):
+            return orig({**res, "K_disp": abs(res["K_disp"]), "open_share": 1.0})
+        crack.combine = combine

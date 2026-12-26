@@ -63,6 +63,9 @@ class BomPanel(QtWidgets.QDockWidget):
             self.layout_state = layout
             self.changed.emit()
 
+    def relang(self) -> None:
+        self.refresh()
+
     def refresh(self) -> dict:
         try:
             self.result = bom_view.bom(self.layout_state, self.host.lookup)
