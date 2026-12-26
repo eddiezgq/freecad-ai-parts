@@ -48,7 +48,7 @@ When the free edition reaches a Pro feature, it says which feature and how to en
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Design variants, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -407,6 +407,34 @@ The overall credibility verdict is one of three:
 - **Unknown**: data is missing, so no verdict is possible (for example the material has no yield strength). Missing data always gives "unknown", never "pass".
 
 ![Results](img/en-results.png)
+
+# Design variants: change dimensions and solve again
+
+Click **Design variants** when you want to know how much each result changes if a wall goes from 6 to 10 mm, or to find the lightest dimensions that are still strong and stiff enough. Set up loads, supports and material in "Analysis setup" first.
+
+1. **Tick the quantities to change** and enter lower and upper limits; enter a step if only certain sizes are available. The list contains part dimensions, load magnitudes and shell thicknesses.
+   - **Unnamed sketch dimensions are not listed**: give them a name in the sketch. Expression-driven dimensions are not listed either; change the one they depend on.
+   - To compare materials, enter two or more material IDs.
+2. **Choose how to search**:
+   - **I list the designs**: one per line, e.g. "Thicker: a=10, b=8". Quantities you leave out keep their current value. With one quantity ticked, designs can be spread evenly over its range.
+   - **Give a goal and limits**: e.g. goal "Lowest mass", limit "Maximum displacement at most 1". At least one limit is required.
+3. Click **Start**. After the first design you are asked first if the estimate exceeds 5 minutes. You can stop at any time; solved designs are kept and the run continues when you click again.
+
+**Reading the results**:
+
+- **Every number in the table was solved**: each design was rebuilt and meshed again.
+- "Cannot be built" means the model cannot take these dimensions (for example, a fillet does not fit). The reason is in the "Verdict" column.
+- **The selected design** is checked again in full with finer meshes. If the verdict is "unknown", the text below names the item that did not pass and what to do. All other designs used one mesh: use them for comparison, not for conclusions.
+- **Curves**: points marked "solved" were computed; lines marked "predicted" are inferred from the solved designs and only show the trend.
+- "Which quantity matters most" is sorted by influence. Changing a dimension with a small share does little.
+
+**Please note**:
+
+- Dimensions are changed on a **copy** of the model; your file is not touched. Once you have chosen a design, enter the dimensions in your model and click "Compute and check".
+- The selected design is the best one found, not necessarily the best in the whole range. If a dimension "ended near its upper limit", widen the range and search again.
+- Stress is harder to predict than displacement. When stress is the limit, expect ten or so more solves.
+- Only linear analyses of **one part** are supported: static, frequency, buckling. Contact, plasticity, bolts and cracks are not. Neither are remote loads, patch loads and probes placed by coordinates, because coordinates do not move with the dimensions.
+- Parts that are plain STEP files without a feature tree cannot change dimensions, but loads and materials can be varied.
 
 # Reports (Pro)
 

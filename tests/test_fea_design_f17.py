@@ -136,6 +136,15 @@ def test_final_check_can_reject():
     r = D.run(research(), Fake(verdict="unknown"))
     assert r["best"]["verdict"] == "unknown"                            # 不当成通过，如实写
 
+    class Coarse(Fake):
+        def __call__(self, values, material=None, final=False):
+            x = super().__call__(values, material, final)
+            if final:
+                x.update(verdict="unknown", trust={"s": {"items": [{"name": "网格收敛（最大应力）", "verdict": "unknown", "text": "x", "fix": "再加密网格"}]}})
+            return x
+
+    assert "完整核查里有一项没过：网格收敛（最大应力）：再加密网格" in D.run(research(), Coarse())["messages"]
+
 
 def test_fine_mesh_shift_is_learned():
     """完整核查用细网格，应力比搜索时高 8 %：第一次核查超限后按比值修正，接着找到真正合格的"""
@@ -254,3 +263,92 @@ def test_surrogate_error_estimate_covers_the_real_error():
         assert np.median(e) <= g.loo90()
         err.append(np.median(e))
     assert err[2] < err[0] and err[2] < 0.01
+
+
+# ---------------------------------------------------------------- 标准题：真的求解器，几何由 gmsh 直接造（验证手册 VM-105、106）
+
+BM = 50e3                                                       # 端部力矩，N·mm
+
+
+def _box(path, b, h):
+    import gmsh
+
+    from analysis.fea import geometry
+
+    with geometry.session() if hasattr(geometry, "session") else _gmsh():
+        gmsh.model.add("box")
+        gmsh.model.occ.addBox(0, 0, 0, L, b, h)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(path))
+    return str(path)
+
+
+class _gmsh:
+    def __enter__(self):
+        import gmsh
+
+        gmsh.initialize(interruptible=False)
+        gmsh.option.setNumber("General.Terminal", 0)
+
+    def __exit__(self, *_a):
+        import gmsh
+
+        gmsh.finalize()
+
+
+def _faces6(b, h):
+    return [[0, b / 2, h / 2], [L, b / 2, h / 2], [L / 2, 0, h / 2], [L / 2, b, h / 2], [L / 2, b / 2, 0], [L / 2, b / 2, h]]
+
+
+def _rebuild(method, p):
+    """代替 FreeCAD 后台进程：长方体梁，两个尺寸"""
+    if method == "rebuild_open":
+        return {"dimensions": [{"cad": f"Sk.Constraints.{k}", "label": k, "value": 20.0, "unit": "mm"} for k in "bh"], "volume_mm3": L * 400}
+    if method == "rebuild_point":
+        b, h = p["values"]["Sk.Constraints.b"], p["values"]["Sk.Constraints.h"]
+        _box(p["step_path"], b, h)
+        return {"ok": True, "repaired": [], "volume_mm3": L * b * h,
+                "named_faces": [{"base_mm": o, "now_mm": n} for o, n in zip(_faces6(20, 20), _faces6(b, h), strict=True)]}
+    return {"reason": ""}
+
+
+def _bending(tmp_path, **kw):
+    from analysis.fea.geometry import faces
+
+    (tmp_path / "w" / "cad").mkdir(parents=True)
+    st = _box(tmp_path / "beam.step", 20, 20)
+    at = {x: next(f["id"] for f in faces(st)[0] if abs(f["center"][0] - x) < 1e-6) for x in (0.0, L)}
+    s = study(st)
+    s["supports"][0]["faces"] = [at[0.0]]
+    s["loads"] = [{"type": "moment", "body": "b1", "faces": [at[L]], "vector_nm": [0, BM / 1e3, 0]}]
+    s["mesh"] = {"size_mm": 8.0}
+    return research(study=s, **kw)
+
+
+def pure(b, h):
+    from analysis.common import materials
+
+    m = materials.get("6061-T6")
+    return {"m": m["density_kg_m3"] * 1e-9 * L * b * h, "vm": 6 * BM / (b * h * h), "u": 6 * BM * L ** 2 / (m["elastic_modulus_mpa"] * b * h ** 3)}
+
+
+def test_design_table_against_bending_formula(tmp_path):
+    """纯弯梁改宽、高 4 个方案，真算：σ = 6M/(b h²)、u = 6ML²/(E b h³)，≤ 2 %"""
+    d = _bending(tmp_path, method="table", points=[{"values": {"b": b, "h": h}} for b, h in ((20, 14), (12, 20), (28, 20), (20, 32))])
+    d.pop("objective")
+    r = D.run(d, D.Evaluator(d, tmp_path / "w", _rebuild))
+    for p in r["points"]:
+        assert p["ok"], p
+        ref = pure(p["values"]["b"], p["values"]["h"])
+        assert p["metrics"] == pytest.approx(ref, rel=0.02)
+
+
+def test_lightest_beam_against_the_analytic_optimum(tmp_path):
+    """纯弯梁改宽、高求最轻，位移 ≤ 0.5 mm、应力 ≤ 60 MPa：b 取下限，h 由位移定，重量差 ≤ 2 %；入选方案真算合格、完整核查通过"""
+    d = _bending(tmp_path, constraints=[{"metric": "u", "max": 0.5}, {"metric": "vm", "max": 60.0}])
+    r = D.run(d, D.Evaluator(d, tmp_path / "w", _rebuild))
+    k = pure(10, 1)
+    h = max((k["u"] / 0.5) ** (1 / 3), (k["vm"] / 60) ** 0.5)
+    b = r["best"]
+    assert b and b["verdict"] == "pass" and b["metrics"]["u"] <= 0.5 and b["metrics"]["vm"] <= 60
+    assert b["metrics"]["m"] == pytest.approx(pure(10, h)["m"], rel=0.02)

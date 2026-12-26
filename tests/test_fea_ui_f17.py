@@ -1,0 +1,83 @@
+"""细则-F17 PR ④：设计方案面板的写法、对比表、曲线、报告一节。不需要 FreeCAD。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from freecad_addon.fc import fem_curves
+from freecad_addon.fc import fem_design as G
+from tests.test_fea_design_f17 import Fake, research
+
+
+def table_run():
+    from analysis.fea import design as D
+
+    d = research(method="table", points=[{"name": "矮", "values": {"h": 15}}, {"values": {"h": 20}}, {"values": {"h": 30}}])
+    d.pop("objective")
+    return d, D.run(d, Fake(fail=lambda b, h: h == 20))
+
+
+def test_points_text():
+    p = G.parse_points("加厚：a=10，b=8\n\na=12; 材料=7075-T6\nthin: a=6, material=6061-T6", ["a", "b"], ["6061-T6", "7075-T6"])
+    assert p == [{"name": "加厚", "values": {"a": 10, "b": 8}}, {"values": {"a": 12}, "material": "7075-T6"},
+                 {"name": "thin", "values": {"a": 6}, "material": "6061-T6"}]
+    assert G.parse_points(G.even_points("h", 15, 25, 5), ["h"], []) == [{"values": {"h": x}} for x in (15, 17.5, 20, 22.5, 25)]
+
+
+@pytest.mark.parametrize("text,why", [("", "还没有写"), ("a", "看不懂"), ("c=1", "没有选中"), ("a=厚", "不是数"), ("a=1，材料=木头", "不在要比较")])
+def test_bad_points_text(text, why):
+    with pytest.raises(G.DesignError, match=why):
+        G.parse_points(text, ["a"], ["6061-T6"])
+
+
+def test_variable_names_are_short_and_unique():
+    items = [{"cad": "Sk.Constraints.a"}, {"cad": "Sk2.Constraints.a"}, {"cad": "Sheet.壁厚"}, {"path": "/loads/0/vector_n/2"}]
+    assert G.var_names(items) == ["a", "x2", "x3", "x4"]
+
+
+def test_table_rows():
+    d, r = table_run()
+    h, rows = G.header(d), [G.line(d, p) for p in r["points"]]
+    assert all(len(x) == len(h) for x in rows)
+    assert rows[0][1] == "矮" and "超限" in rows[0][2] and "做不出来" in rows[1][2] and rows[1][5:] == ["—"] * (len(h) - 5) and rows[2][2] == "合格"
+
+
+def test_curves_say_solved_or_predicted(tmp_path):
+    from analysis.fea import design as D
+
+    d, r = table_run()
+    c = G.charts(d, r)
+    assert len(c) == 3 and all("真算" in x["title"] and len(x["x"]) == 2 for x in c)       # 做不出来的不画
+    d = research()
+    r = D.run(d, Fake())
+    c = G.charts(d, r)
+    assert len(c) == 6 and all("推测" in x["title"] and x["dots"][0] for x in c)
+    assert fem_curves.draw(c, tmp_path / "x.png").is_file()
+    assert "入选方案" in G.summary(d, r) and "通过" in G.summary(d, r)
+    assert any(t.startswith("最大位移") for t in G.effect_lines(r, d)) or G.effect_lines(r, d)
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_section(tmp_path, lang):
+    """报告多一节“设计方案比较”：每个数进出处账；推测值不进报告；换了算例就不收"""
+    from docx import Document
+
+    from assist import fea_report as R
+
+    name = R.fixture_names()[0]
+    study, result = R.load_fixture(name)
+    d, r = table_run()
+    d["study"] = study
+    got = R.build(study, result, tmp_path / f"{lang}.docx", lang=lang, design={"research": d, "result": r})
+    doc = Document(got["docx"])
+    text = "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells])
+    assert ("设计方案比较" if lang == "zh" else "Design comparison") in text and ("做不出来" if lang == "zh" else "Cannot be built") in text
+    led = json.loads(Path(got["ledger"]).read_text(encoding="utf-8"))
+    entries = led["entries"] if isinstance(led, dict) else led
+    assert any(e["source"] == "design" and e["pointer"].endswith("/metrics/u") for e in entries)
+    assert not any("predicted" in e["pointer"] or "effects" in e["pointer"] for e in entries)
+    with pytest.raises(ValueError, match="不是在这份算例上"):
+        R.build(study, result, tmp_path / "x.docx", design={"research": {**d, "study": {**study, "name": "别的"}}, "result": r})

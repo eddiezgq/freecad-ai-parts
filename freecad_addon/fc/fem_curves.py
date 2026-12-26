@@ -212,6 +212,10 @@ def draw(items: list[dict], png: str | Path) -> Path:
     fig, axes = plt.subplots(n, 1, figsize=(8, 3.2 * n), squeeze=False)
     for ax, c in zip(axes[:, 0], items, strict=False):
         ax.plot(c["x"], c["y"], "o" if c.get("points") else "-", color="#2f43c9", lw=1.6, label=(c.get("labels") or (None,))[0])
+        if c.get("markers"):
+            ax.plot(c["x"], c["y"], "o", color="#2f43c9")
+        if c.get("dots"):                                                # 真算过的方案（投影到这一个量上）
+            ax.plot(*c["dots"], "o", color="#9aa3b5", ms=4)
         if c.get("y2") is not None:
             ax.plot(c["x"], c["y2"], color="#d24a2c", lw=1.6, label=c["labels"][1])
             ax.legend(loc="best", frameon=False)

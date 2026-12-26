@@ -372,6 +372,7 @@ class Evaluator:
             res[m["id"]] = float(y)
             if k in ("stress_max", "safety_factor") and s.get("vm_max_faces"):
                 fid = int(s["vm_max_faces"][0])
+                out["stress_at_mm"] = s.get("vm_max_at")
                 if self.cad:                                    # 换算成原始方案的面号，才能比“最大应力有没有换地方”
                     fs = geometry.faces(st["bodies"][0]["step_path"])[0]
                     f = next(f for f in fs if int(f["id"]) == fid)
@@ -709,8 +710,14 @@ def _finalize(design, parts, out) -> dict | None:
     vals = {v["name"]: f["values"][v["name"]] for v in design["variables"]}
     for v in design["variables"]:
         t = (vals[v["name"]] - v["low"]) / (v["high"] - v["low"])
-        if not AT_BOUND < t < 1 - AT_BOUND:
-            out["messages"].append(f"{v['name']} 停在{'下' if t < 0.5 else '上'}限附近（{vals[v['name']]:.4g}）：放宽范围可能还有更好的")
+        if t <= AT_BOUND:
+            out["messages"].append(f"{v['name']} 停在下限附近（{vals[v['name']]:.4g}）：放宽范围可能还有更好的")
+        elif t >= 1 - AT_BOUND:
+            out["messages"].append(f"{v['name']} 停在上限附近（{vals[v['name']]:.4g}）：放宽范围可能还有更好的")
+    for tr in f.get("trust", {}).values():                       # 没全过：写明哪一项、怎么办
+        for it in (tr or {}).get("items") or []:
+            if it["verdict"] != "pass":
+                out["messages"].append(f"完整核查里有一项没过：{it['name']}：{it.get('fix') or it['text']}")
     out["messages"].append("入选的是搜到的最好的方案，不保证是整个范围里最好的")
     return {"n": f["n"], "values": vals, **({"material": f["material"]} if f.get("material") else {}), "metrics": f["metrics"],
             "verdict": f["verdict"]}
