@@ -273,7 +273,7 @@ def vblock(b0, b1):
 
 
 def end_parts(cid: str, origin, rot, boxes):
-    """端面加圆柱模板的三种自研件（ADR-0260 S18）按各自的规则画：竖放 V 形块画竖直 V 槽，定位盘画圆盘、三个凸台和止口，支承柱画圆柱。认不出返回 None"""
+    """各族模板的自研件（ADR-0260 S18、S21）按各自的规则画：竖放 V 形块画竖直 V 槽，定位盘画圆盘、三个凸台和止口，支承柱画圆柱。认不出返回 None"""
     x, y, z = origin
     top = max(b[1][2] for b in boxes)
     fr = ((x, y), (np.cos(np.radians(rot)), np.sin(np.radians(rot))))
@@ -293,6 +293,9 @@ def end_parts(cid: str, origin, rot, boxes):
                 ("locate", cylinder(x, y, h1 - 2.0, h1, od / 2 - 2, 72))]
     if m := re.search(r"\.rp-m\d+-d([\d.]+)x", cid):
         return [("support", cylinder(x, y, z, top, float(m[1]) / 2, 40))]
+    if m := re.search(r"\.ps-m\d+-([cr])([\d.]+)-od([\d.]+)x", cid):      # 销座：圆柱座加销，菱形销画细一点示意削边
+        zt = min(b[1][2] for b in boxes)
+        return [("locate", cylinder(x, y, z, zt, float(m[3]) / 2, 48)), ("locate", cylinder(x, y, zt, top, float(m[2]) / 2 * (1.0 if m[1] == "c" else 0.8), 40))]
     if ".02040-" in cid and len(boxes) > 1:               # 目录支承钉按圆柱画
         return [("support", cylinder(x, y, z, top, max(b[1][1] - b[0][1] for b in boxes) / 2, 40))]
     return None

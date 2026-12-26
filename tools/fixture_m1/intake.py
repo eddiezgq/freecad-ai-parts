@@ -173,7 +173,7 @@ def _required(auto: dict | None) -> float | None:
     return next((v for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if (v := RP._required(m)) is not None), None)
 
 
-TEMPLATES = {"endcyl": "端面加圆柱", "flat4": "四点等高支承"}      # 直接套的模板族，先快后慢（ADR-0260 S20）
+TEMPLATES = {"endcyl": "端面加圆柱", "pins": "一面两销", "flat4": "四点等高支承"}      # 直接套的模板族，按先后（ADR-0260 S20、S21）：要求底面先加工平的放最后
 
 
 def by_template(rec: dict) -> bool:
@@ -186,7 +186,7 @@ def _template(gpath: str, family: str) -> dict:
     cfg = AU.settings()
     rp, rc = J.real_library()
     cfg = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
-    return AU.flat4_runs(AU.blank(gpath), cfg, rp, rc, always=True) if family == "flat4" else AU.endcyl_runs(AU.blank(gpath), cfg, rp, rc)
+    return AU.endcyl_runs(AU.blank(gpath), cfg, rp, rc) if family == "endcyl" else {"flat4": AU.flat4_runs, "pins": AU.pins_runs}[family](AU.blank(gpath), cfg, rp, rc, always=True)
 
 
 def fit(auto: dict, g: dict, family: str) -> dict:

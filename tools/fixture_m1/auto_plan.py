@@ -454,6 +454,7 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     out = _one_series(gpath, cfg, real_plates, real_comps, design, more)
     if more and design and "real" in cfg["libraries"]:
         out = endcyl_runs(out, cfg, real_plates, real_comps)
+        out = pins_runs(out, cfg, real_plates, real_comps)
         out = flat4_runs(out, cfg, real_plates, real_comps)
     return BD.finish(out, json.loads((ROOT / gpath).read_text(encoding="utf-8")), real_plates)
 
@@ -823,7 +824,8 @@ def blank(gpath: str) -> dict:
 def _template_run(p, loc, text: str, comps) -> dict:
     """模板放在按零件开孔的底板上的一套 → 方案记录，带开孔表、夹得住的说法"""
     run = S.to_run(p, loc, text)
-    DR.add_table(run, DR.scheme_uses(p), p.plate_comp, comps)
+    seats = {k: c for k, c in p.designed.items() if c["params"]["element_kind"]["value"].startswith("locating_pin")}      # 自研件里只有销座要孔口定位孔
+    DR.add_table(run, DR.scheme_uses(p), p.plate_comp, {**comps, **seats})
     if lab := J.hold_label(run["items"]["夹得住"], p.f3 is not None, True):
         run["items"]["夹得住"]["label"] = lab
         if lab == "示意通过" and (note := J.label_note(run["items"]["夹得住"])):
@@ -886,48 +888,65 @@ RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放�
 
 
 def flat4_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
-    """原来的方案没过关、或者要靠辅助支承才过关时，按大平面四点等高支承的模板再放一套（ADR-0260 S19）：过关才换，没过关原样留着、写明原因。
-    always：不看原来的（改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动"""
+    """大平面四点等高支承的模板（ADR-0260 S19）"""
+    return _direct(out, cfg, real_plates, real_comps, always, "flat4", M.flat4_table(), "四点等高支承", "S19")
+
+
+def pins_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
+    """一面两销、压板压低台阶正对支承的模板（ADR-0260 S21）：三个支承不够再试四个、六个"""
+    return _direct(out, cfg, real_plates, real_comps, always, "pins", M.pins_table(), "一面两销", "S21")
+
+
+def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: str, table: dict, label: str, adr: str) -> dict:
+    """原来的方案没过关、或者要靠辅助支承才过关时，按一族模板再放一套：过关才换，没过关原样留着、写明原因。
+    always：不看原来的（直接套模板、改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动。
+    表里几条按先后试（支承从少到多），前一条过关就停；前一条连放都放不下，后面更多支承的也不试"""
     from engine.workholding.clamp_factors import safety_factor
     g = json.loads((ROOT / out["geometry"]).read_text(encoding="utf-8"))
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
     good = x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not aux and not (was.get("drill") or {}).get("bad")
-    if GIVEN.get("raw_base") and (always or not good):
-        out["auto"]["flat4_why"] = [RAW]
+    ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", True))]      # 底面是毛坯：要求精基准的不用
+    if not ents and (always or not good):
+        out["auto"][f"{key}_why"] = [RAW]
         return out
     if good and not always or not g.get("centroid_mm") or any(f["surface"] != "plane" and "bbox_mm" not in f for f in g["faces"]):
         return out
-    lib, e = cfg["libraries"]["real"], M.flat4_table()["entries"][0]
+    lib = cfg["libraries"]["real"]
     _, stock, comps, cands = J.library("real", lib, real_plates, real_comps)
     ld = scheme_load(out["part"], SB.is_small(g, load_table()))
     need = safety_factor(ld["safety"]).value if ld.get("safety") else None
-    stop = None if need is None else need * M.flat4_table()["params"]["stop_margin"]["value"]        # 刚过线的接着试（ADR-0260 S20）
+    stop = None if need is None else need * table["params"]["stop_margin"]["value"]        # 刚过线的接着试（ADR-0260 S20）
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
-    for sr in ((SERIES, False) if SERIES is True else (SERIES,)) if first else ():
-        p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop)
-        if not p.ok:
-            why += p.why
-            continue
-        s = _scheme_s(p) or 0.0
-        if best is None or s > best[0] + 1e-6:
-            best = (s, p, loc)
-        if need is not None and s >= need:
+    for e in ents if first else ():
+        placed = False
+        for sr in (SERIES, False) if SERIES is True else (SERIES,):
+            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop)
+            if not p.ok:
+                why += p.why
+                continue
+            placed, s = True, _scheme_s(p) or 0.0
+            if best is None or s > best[0] + 1e-6:
+                best = (s, p, loc, e)
+            if need is not None and s >= need:
+                break
+        if not placed or best and need is not None and best[0] >= need:
             break
-    out["seconds"]["四点等高支承模板（real）"] = round(time.perf_counter() - t0, 3)
+    out["seconds"][f"{label}模板（real）"] = round(time.perf_counter() - t0, 3)
     out["seconds"]["合计"] = round(out["seconds"].get("合计", 0.0) + time.perf_counter() - t0, 3)
     run = _template_run(best[1], best[2], lib["text"], comps) if best else None
     y = SB.summary(run, g)
     if run is None or not always and not (SB.passed(y) and not y["other_fails"] and not (run.get("drill") or {}).get("bad")):
-        out["auto"]["flat4_why"] = [f"放得下，但夹得住只有 {best[0]:.3g} 倍"] if best else list(dict.fromkeys(why))
+        out["auto"][f"{key}_why"] = [f"放得下，但夹得住只有 {best[0]:.3g} 倍"] if best else list(dict.fromkeys(why))
         return out
+    e = best[3]
     if not always:
-        run["notes"].insert(0, (f"原来的方案要靠 {aux} 个辅助支承才夹得住，库里没有能用的" if aux else "原来的方案没过关") + f"，改按四点等高支承的模板 {e['id']} 放件（ADR-0260 S19）")
+        run["notes"].insert(0, (f"原来的方案要靠 {aux} 个辅助支承才夹得住，库里没有能用的" if aux else "原来的方案没过关") + f"，改按{label}的模板 {e['id']} 放件（ADR-0260 {adr}）")
     out["runs"]["real"] = run
     out["auto"] |= {"ok": True, "mode": e["mode"], "scheme_family": e["id"], "scheme_used": ["real"],
-                    "why": [*out["auto"].get("why", []), f"按四点等高支承的模板 {e['id']}（{e['name']}）直接放件（ADR-0260 S19）"]}
+                    "why": [*out["auto"].get("why", []), f"按{label}的模板 {e['id']}（{e['name']}）直接放件（ADR-0260 {adr}）"]}
     for k in ("verdict", "stuck"):
         out.pop(k, None)
     return out

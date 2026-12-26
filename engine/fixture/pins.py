@@ -236,7 +236,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         cache_: dict = {"force_need_n": strap_force_n, "series": series}
         queue = [(v, False) for v, _ in vs]
         for v0, was_turned in queue:
-            wide, n_ok, e0 = False, 0, v0.ends[0]
+            wide, n_ok, e0, bad = False, 0, v0.ends[0], 0
             lo, hi = (tuple(f(b[j][q] for b in v0.fb) for q in (0, 1)) for j, f in ((0, min), (1, max)))
             hs = EC._heights("", v0, pool, plate)
             for z0 in [*hs, *(z for z in RAISE_MM if z > max(hs))]:
@@ -263,12 +263,15 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                             continue
                         n_lv += 1
                         for lay in lays:
+                            if bad >= _p("fail_max") and not n_ok:
+                                break
                             m = [math.hypot(p[0] - cg[0], p[1] - cg[1]) or 1.0 for p in lay]
                             pts = [(v.ends[0], (*p, ((p[0] - cg[0]) / r, (p[1] - cg[1]) / r))) for p, r in zip(lay, m, strict=True)]
                             got = EC._finish(fid, ("PN", pair, False, ent["flat_base"]), v, pts, plate, pool, None, 0.0, cache_, _build, WORDS, pl)
                             tried += 1
                             if isinstance(got, str):
                                 why.append(got)
+                                bad += 1
                                 wide |= "装不下" in got
                                 continue
                             n_ok += 1
@@ -281,7 +284,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                             break
                     if n_ok:                                # 离得最远的一对孔放得下，不换孔
                         break
-                if n_ok or wide:                            # 装不下的，垫高也没用
+                if n_ok or wide or bad >= _p("fail_max"):   # 装不下的，垫高也没用
                     break
             if wide and not n_ok and not was_turned:
                 queue.append((F4.turned(v0), True))

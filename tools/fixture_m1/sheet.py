@@ -59,9 +59,9 @@ def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
 
 
 def base_condition(auto: Mapping | None) -> str:
-    """四点等高支承的前提（规则表 scheme-flat4）；别的方案没有"""
+    """四点等高支承、一面两销的前提（规则表 scheme-flat4、scheme-pins）；别的方案没有"""
     sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
-    return next((e["condition"] for e in M.flat4_table()["entries"] if e["id"] == sch.get("family")), "")
+    return next((e["condition"] for e in M.flat4_table()["entries"] + M.pins_table()["entries"] if e["id"] == sch.get("family")), "")
 
 
 def friendly(cid: str) -> str:
@@ -94,6 +94,8 @@ def friendly(cid: str) -> str:
         return f"带凸台的定位盘 {m[1].upper()}，止口 Ø{m[2]}，外径 {m[3]}，高 {m[4]}"
     if m := re.search(r"\.rp-(m\d+)-d([\d.]+)x([\d.]+?)-", cid):
         return f"定高支承柱 {m[1].upper()}，Ø{m[2]}，高 {m[3]}"
+    if m := re.search(r"\.ps-(m\d+)-([cr])([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):
+        return f"{'圆柱' if m[2] == 'c' else '菱形'}销座 {m[1].upper()}，销 Ø{m[3]}，座 Ø{m[4]}，高 {m[5]}"
     if m := re.search(r"\.rr-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"窄等高支承 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if cid.startswith("MADE-CENTER-PIN"):
@@ -106,7 +108,7 @@ def friendly(cid: str) -> str:
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
     step = re.sub(r"(在底板|底板)孔 (\[?\(.*?\)\]?)(?=[，。；\s]|$)", lambda m: f"{m[1]}第 " + "、".join(f"({int(a) + 1}, {int(b) + 1})" for a, b in re.findall(r"\((\d+), (\d+)\)", m[2])) + " 孔", step)
-    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
+    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp|ps)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
     step = re.sub(r"(?<![\w.])dbp-m\d+-[\w.x-]+", lambda m: friendly("." + m[0]), step)
     return re.sub(r"(压板|支承钉|支承块?|底板|挡块)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("小孔距过渡板 小孔距过渡板", "小孔距过渡板").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
 
