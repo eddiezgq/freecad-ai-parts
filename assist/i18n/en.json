@@ -10397,7 +10397,7 @@
   "端口类型": "Port type",
   "是否已连接": "Connected or not",
 "刀路线框画快移（关掉看切削更清楚，ADR-0325）": "Draw rapids in the toolpath wireframe (turn off to see cutting moves more clearly, ADR-0325)",
-"刀路线框颜色：type 按类型（快移橙、下刀红、退刀紫、切削蓝、孔加工绿）/ tool 按刀号（ADR-0325）": "Toolpath wireframe colours: type by move type (rapid orange, plunge red, retract purple, cut blue, hole making green) / tool by tool number (ADR-0325)",
+"刀路线框颜色：type 按类型（快移橙虚线、下刀红、退刀紫、切削蓝、切入切出青绿、孔加工绿）/ tool 按刀号（ADR-0325、ADR-0343）": "Toolpath wireframe colours: type by move type (rapid orange dashed, plunge red, retract purple, cut blue, lead-in / lead-out teal, holes green) / tool by tool number (ADR-0325, ADR-0343)",
 "问渠CAM 刀路上色：{}\n": "WenQuest CAM toolpath colouring: {}\n",
 "{}：走刀方向 {} 不认识（climb = 顺铣 / conventional = 逆铣）": "{}: unknown cut direction {} (climb / conventional)",
 "{}：起点 {} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”": "{}: start {} is not a vertex of the part — pick a part vertex in the view, then click \"Use selected vertex\"",

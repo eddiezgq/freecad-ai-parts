@@ -166,7 +166,7 @@ class JobProxy:
         _add(obj, "App::PropertyLink", "WcsStockSource", "铣：设工件坐标前的原毛坯模型（ADR-0332）", None, hidden=True)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
-        _add(obj, "App::PropertyEnumeration", "PathColoring", "刀路线框颜色：type 按类型（快移橙、下刀红、退刀紫、切削蓝、孔加工绿）/ tool 按刀号（ADR-0325）")
+        _add(obj, "App::PropertyEnumeration", "PathColoring", "刀路线框颜色：type 按类型（快移橙虚线、下刀红、退刀紫、切削蓝、切入切出青绿、孔加工绿）/ tool 按刀号（ADR-0325、ADR-0343）")
         if not obj.getEnumerationsOfProperty("PathColoring"):
             obj.PathColoring = ["type", "tool"]
         _add(obj, "App::PropertyBool", "PathRapids", "刀路线框画快移（关掉看切削更清楚，ADR-0325）", True)
@@ -3712,7 +3712,8 @@ def _unframe(fr, x, y, z):
 
 
 def path_geometry(op):
-    """工序线框的几何与分类（ADR-0325）：[(类型, 起点, 终点)]（模型坐标）+ 切削起点；与线框的边一一对应"""
+    """工序线框的几何与分类（ADR-0325）：[(类型, 起点, 终点)]（模型坐标）+ 切削起点；与线框的边一一对应。
+    快移已切成虚线节（ADR-0343）"""
     import FreeCAD
 
     from analysis.cam import path_display as PD
@@ -3729,7 +3730,13 @@ def path_geometry(op):
         return FreeCAD.Vector(*to_model(job, side, *_unframe(fr, *p)))
 
     segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)))
-    out = [(sg["kind"], model(sg["a"]), model(sg["b"])) for sg in segs]
+    per = PD.dash_period(segs)
+    out = []
+    for sg in segs:
+        if sg["kind"] == "rapid":                     # 快移切成虚线节，每节一条边（ADR-0343）
+            out += [("rapid", model(a), model(b)) for a, b in PD.dashes(sg["a"], sg["b"], per)]
+        else:
+            out.append((sg["kind"], model(sg["a"]), model(sg["b"])))
     if op.OpKind in FIVE_KINDS:                       # 五轴联动：每隔几个刀位画一根沿刀轴的短线（看得出刀轴怎么倒，ADR-0106 C3d）
         feeds = [m for m in mv if m.get("t") == "feed" and m.get("axis")]
         for m in feeds[::max(1, len(feeds) // 40)]:
