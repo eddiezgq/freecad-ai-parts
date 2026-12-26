@@ -1,0 +1,180 @@
+{
+  "table": "scheme-pins",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S21（2026-12-25）：由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：一面两销定位，圆柱销配菱形销，菱形销的削边让开两孔连线方向；夹紧力作用点落在支承正上方，尽量压低而刚性好的部位"
+    }
+  ],
+  "when": "新零件先套模板时用；排在端面加圆柱后面、四点等高支承前面。已经过关的方案不动",
+  "entries": [
+    {
+      "id": "pins-P3",
+      "name": "底面 3 点支承 + 两个销插孔，压板压低台阶、正对支承",
+      "mode": "plane+2holes",
+      "case": "nist_ctc_05",
+      "supports": 3,
+      "locate": [
+        "底面 3 个支承",
+        "一个孔插圆柱销（限两个水平方向）",
+        "另一个孔插菱形销（限转动）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "flat_base": false,
+      "condition": "两个定位孔必须是加工过的工艺孔（精孔）：模型里看不出是精孔还是螺纹底孔，要人确认",
+      "note": "压紧点从低的台阶、底边找起，到支承点一路是实体，力直接传到底板"
+    },
+    {
+      "id": "pins-P4",
+      "name": "底面 4 点支承 + 两个销插孔，压板压低台阶、正对支承",
+      "mode": "plane+2holes",
+      "case": "nist_ctc_05",
+      "supports": 4,
+      "locate": [
+        "底面 4 个支承（装好后一起磨平）",
+        "一个孔插圆柱销（限两个水平方向）",
+        "另一个孔插菱形销（限转动）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "flat_base": true,
+      "condition": "底面必须已经加工平（精基准）：三个以上的支承定一个平面是过定位，毛坯面放上去会晃。模型里看不出底面加工过没有，要人确认；两个定位孔必须是加工过的工艺孔（精孔）：模型里看不出是精孔还是螺纹底孔，要人确认",
+      "note": "压紧点从低的台阶、底边找起，到支承点一路是实体，力直接传到底板"
+    },
+    {
+      "id": "pins-P6",
+      "name": "底面 6 点支承 + 两个销插孔，压板压低台阶、正对支承",
+      "mode": "plane+2holes",
+      "case": "nist_ctc_05",
+      "supports": 6,
+      "locate": [
+        "底面 6 个支承（装好后一起磨平）",
+        "一个孔插圆柱销（限两个水平方向）",
+        "另一个孔插菱形销（限转动）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "flat_base": true,
+      "condition": "底面必须已经加工平（精基准）：三个以上的支承定一个平面是过定位，毛坯面放上去会晃。模型里看不出底面加工过没有，要人确认；两个定位孔必须是加工过的工艺孔（精孔）：模型里看不出是精孔还是螺纹底孔，要人确认",
+      "note": "压紧点从低的台阶、底边找起，到支承点一路是实体，力直接传到底板"
+    }
+  ],
+  "params": {
+    "base_area_min_frac": {
+      "value": 0.1,
+      "text": "能当底面的平面（同一高度断开的几块合起来算），面积不小于零件最大平面的多少倍",
+      "reason": "底边、底脚也能当底面，只要重心落在支承里",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_first_mm": {
+      "value": 8,
+      "text": "先用孔径不小于这个数的孔",
+      "reason": "销细了容易弯；销的强度没有核",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_min_mm": {
+      "value": 5,
+      "text": "孔径小于这个数的不用",
+      "reason": "同上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_max_mm": {
+      "value": 50,
+      "text": "孔径大于这个数的不用",
+      "reason": "销座太大，和支承抢地方",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_open_mm": {
+      "value": 2,
+      "text": "孔壁下端离底面不超过这个数才算开在底面上",
+      "reason": "让出孔口倒角",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_max_mm": {
+      "value": 8,
+      "text": "销伸进孔里最多多深",
+      "reason": "同自动出方案的示意设置 pin_plate",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_frac": {
+      "value": 0.67,
+      "text": "销伸进孔里不超过孔壁长的多少倍",
+      "reason": "同自动出方案的示意设置 pin_plate",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_min_mm": {
+      "value": 3,
+      "text": "销伸进孔里至少多深，不够的孔不用",
+      "reason": "太浅定不住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pair_try": {
+      "value": 3,
+      "text": "孔最多试几对，离得远的先",
+      "reason": "离得越远，同样的孔位误差带来的转角越小",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_min_mm": {
+      "value": 8,
+      "text": "压紧点离边、离孔至少多少",
+      "reason": "压板鼻端凸台半长加 3 mm；支承的工作面另要求整个压在零件上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "candidate_max": {
+      "value": 28,
+      "text": "每一档高度留多少个候选压紧点",
+      "reason": "散开取，够挑又不太慢",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "layout_try": {
+      "value": 6,
+      "text": "每一档高度最多试几种支承摆法",
+      "reason": "围得最开的先",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "level_try": {
+      "value": 3,
+      "text": "过不了关时，压紧高度最多往上放宽几档",
+      "reason": "低处压得牢，够用就不往高处找",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "support_gap_min_mm": {
+      "value": 10,
+      "text": "支承、销座之间至少空多少",
+      "reason": "同 scheme-flat4：留扳手的地方",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "零件重心要落在支承围成的范围里，离边至少多少",
+      "reason": "同 scheme-flat4：一放就翻的不要",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停；过了线但不到这个数的接着试",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

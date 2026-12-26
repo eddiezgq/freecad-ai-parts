@@ -174,9 +174,10 @@
           "family": {
             "enum": [
               "endcyl",
+              "pins",
               "flat4"
             ],
-            "description": "端面加圆柱、四点等高支承"
+            "description": "端面加圆柱、一面两销、四点等高支承"
           },
           "outcome": {
             "enum": [

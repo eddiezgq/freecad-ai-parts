@@ -1789,6 +1789,136 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S18：几件支承柱、支承钉的顶面高度差照零件端面的高度差做"
+    },
+    {
+      "id": "pin_seat_round",
+      "title": "圆柱销座：定位段插底板孔口的定位孔、下端螺纹拧紧，座顶面的孔里插一个圆柱销",
+      "kind": "locating_pin_round",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "pin_diameter_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "shank_diameter_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "座是圆柱，外径 = max(2d, 销径 + 10) 向上圆整到 5 mm 的倍数；座顶面比零件底面低 1 mm，不碰零件；侧面铣两个扁给扳手",
+          "reason": "座不支承零件，只定水平位置；销四周留 5 mm 肉；设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "下端有一段定位圆柱，直径 = 底板孔口的定位孔径，插进定位孔；再往下是和底板同规格的螺纹，拧紧",
+          "reason": "位置由定位孔定，不靠螺纹；公差出图时定；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "圆柱销单独做，插在座顶面的孔里，侧面一颗顶丝锁住；销径 = 零件孔径（配合出图时定），伸进零件孔的长度见 scheme-pins",
+          "reason": "换零件只换销；设计选择"
+        },
+        {
+          "id": "R4",
+          "text": "用钢（元件 material 写 steel），销淬硬，硬度出图时定；销的剪切、弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S21：取代要整块定做的一面两销定位板"
+    },
+    {
+      "id": "pin_seat_diamond",
+      "title": "菱形销座：定位段插底板孔口的定位孔、下端螺纹拧紧，座顶面的孔里插一个菱形销",
+      "kind": "locating_pin_diamond",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "pin_diameter_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "shank_diameter_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "座是圆柱，外径 = max(2d, 销径 + 10) 向上圆整到 5 mm 的倍数；座顶面比零件底面低 1 mm，不碰零件；侧面铣两个扁给扳手",
+          "reason": "座不支承零件，只定水平位置；销四周留 5 mm 肉；设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "下端有一段定位圆柱，直径 = 底板孔口的定位孔径，插进定位孔；再往下是和底板同规格的螺纹，拧紧",
+          "reason": "位置由定位孔定，不靠螺纹；公差出图时定；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "菱形销单独做，插在座顶面的孔里，侧面一颗顶丝锁住；销径 = 零件孔径（配合出图时定），伸进零件孔的长度见 scheme-pins；先转好方向，让削边对着两孔连线，再锁顶丝",
+          "reason": "座是拧进去的，拧紧时停在哪个角度定不了，所以销要能单独转；设计选择"
+        },
+        {
+          "id": "R4",
+          "text": "用钢（元件 material 写 steel），销淬硬，硬度出图时定；销的剪切、弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S21：取代要整块定做的一面两销定位板"
     }
   ]
 }

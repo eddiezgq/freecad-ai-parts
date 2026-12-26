@@ -120,3 +120,12 @@ def test_flat4_table_states_its_condition_and_bans_floating_supports():
     assert not {e["id"] for e in f4["entries"]} & {e["id"] for e in SF["entries"] + ec["entries"]}
     assert all("加工平" in e["condition"] and e["source"] in {s["id"] for s in f4["sources"]} for e in f4["entries"])
     assert f4["params"]["no_floating_support_under_clamp"]["value"] is True and f4["params"]["support_count"]["value"] == 4
+
+
+def test_pins_table_says_which_ones_need_a_flat_base():
+    """S21 一面两销：编号不和别的模板重；三个以上支承的才要求底面先加工平；孔要是精孔都写明"""
+    p = json.loads((RULES / "scheme-pins.json").read_text(encoding="utf-8"))
+    other = SF["entries"] + [e for n in ("scheme-endcyl", "scheme-flat4") for e in json.loads((RULES / f"{n}.json").read_text(encoding="utf-8"))["entries"]]
+    assert not {e["id"] for e in p["entries"]} & {e["id"] for e in other}
+    assert [e["supports"] for e in p["entries"]] == [3, 4, 6]
+    assert all(e["flat_base"] is (e["supports"] > 3) is ("加工平" in e["condition"]) and "精孔" in e["condition"] for e in p["entries"])
