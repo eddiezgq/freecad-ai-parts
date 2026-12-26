@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "dd0d0675c2ff3a506894d3eed06fc4483cf0bad0a876dbc2eb1955540d7290b7",
+  "response": {
+    "id": "2d88c6e6-056b-452a-b565-d642aaab0035",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "减重"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "减重时需要满足哪些限制（例如应力、安全系数、变形或一阶频率的下限/上限）？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Width",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}

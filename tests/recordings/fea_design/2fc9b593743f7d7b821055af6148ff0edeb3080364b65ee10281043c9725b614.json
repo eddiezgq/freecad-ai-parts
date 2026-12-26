@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "2fc9b593743f7d7b821055af6148ff0edeb3080364b65ee10281043c9725b614",
+  "response": {
+    "id": "b1b5e423-d208-4ada-bb54-f33c4d73a8e3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "找最轻的"
+      },
+      "limits": [
+        {
+          "kind": "safety",
+          "quote": "安全系数至少 2",
+          "unit": null,
+          "value": 2
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "4 到 12 mm",
+            "unit": "mm",
+            "value": 12
+          },
+          "low": {
+            "quote": "4 到 12 mm",
+            "unit": "mm",
+            "value": 4
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚和竖板厚在 4 到 12 mm 之间改",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "4 到 12 mm",
+            "unit": "mm",
+            "value": 12
+          },
+          "low": {
+            "quote": "4 到 12 mm",
+            "unit": "mm",
+            "value": 4
+          },
+          "name": "b",
+          "percent": null,
+          "quote": "底板厚和竖板厚在 4 到 12 mm 之间改",
+          "step": null
+        }
+      ]
+    }
+  }
+}

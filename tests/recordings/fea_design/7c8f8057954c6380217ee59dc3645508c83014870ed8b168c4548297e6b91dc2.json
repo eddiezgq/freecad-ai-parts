@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "7c8f8057954c6380217ee59dc3645508c83014870ed8b168c4548297e6b91dc2",
+  "response": {
+    "id": "37c613db-7718-4eef-bf19-3588a4c0d19a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "stress",
+        "quote": "看看哪个应力最小"
+      },
+      "limits": [
+        {
+          "kind": "mass",
+          "quote": "重量不要超过 0.2 kg",
+          "unit": "kg",
+          "value": 0.2
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "从 2 到 14 mm",
+            "unit": "mm",
+            "value": 14
+          },
+          "low": {
+            "quote": "从 2 到 14 mm",
+            "unit": "mm",
+            "value": 2
+          },
+          "name": "Radius",
+          "percent": null,
+          "quote": "圆角从 2 到 14 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ed270109d8d4dd0f1fad467689daabad1310972a470922f78febb386894947dc",
+  "response": {
+    "id": "61ea9fa9-4665-455e-80cc-bb9021b815c7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": null
+      },
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "Width",
+              "quote": "梁宽加到 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            {
+              "name": "Height",
+              "quote": "梁高加到 30 mm",
+              "unit": "mm",
+              "value": 20
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Width",
+              "quote": "梁宽加到 30 mm",
+              "unit": "mm",
+              "value": 20
+            },
+            {
+              "name": "Height",
+              "quote": "梁高加到 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "梁宽加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "low": {
+            "quote": "梁宽加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "name": "Width",
+          "percent": null,
+          "quote": "梁宽加到 30 mm",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "梁高加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "low": {
+            "quote": "梁高加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高加到 30 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "78d268e49d59ca0c42e01cde37e85e3074727c6decf9c73e44356cc37bdba6b8",
+  "response": {
+    "id": "48e91c35-8ba1-4517-99b5-75d7d03239cc",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "要最轻的"
+      },
+      "limits": [
+        {
+          "kind": "buckling",
+          "quote": "屈曲系数至少 3",
+          "unit": null,
+          "value": 3
+        },
+        {
+          "kind": "disp",
+          "quote": "变形不超过 2 mm",
+          "unit": "mm",
+          "value": 2
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "板厚的上限是 6 mm，下限要设成多少（比如 1.5 mm）？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": {
+            "quote": "板厚 1.5 到 6 mm",
+            "unit": "mm",
+            "value": 1.5
+          },
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚 1.5 到 6 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

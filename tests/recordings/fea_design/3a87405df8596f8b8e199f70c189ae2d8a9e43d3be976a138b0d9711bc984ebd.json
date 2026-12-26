@@ -1,0 +1,73 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "3a87405df8596f8b8e199f70c189ae2d8a9e43d3be976a138b0d9711bc984ebd",
+  "response": {
+    "id": "d0f5059a-8f7c-4900-88f4-67e11fb9086c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x7",
+              "quote": "400、600、800、1000 四个点",
+              "unit": "N",
+              "value": -400
+            },
+            {
+              "name": "x7",
+              "quote": "400、600、800、1000 四个点",
+              "unit": "N",
+              "value": -600
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x7",
+              "quote": "400、600、800、1000 四个点",
+              "unit": "N",
+              "value": -800
+            },
+            {
+              "name": "x7",
+              "quote": "400、600、800、1000 四个点",
+              "unit": "N",
+              "value": -1000
+            }
+          ]
+        }
+      ],
+      "questions": [
+        "原话里的 400 N 到 1000 N 是载荷幅值，而清单里只有“x7：力 1 · z”，现值 -600 N，请问这四个载荷点是按 x7 = -400 N 到 -1000 N（负号表示方向）来算吗？"
+      ],
+      "variables": [
+        {
+          "high": {
+            "quote": "400 N",
+            "unit": "N",
+            "value": -400
+          },
+          "low": {
+            "quote": "1000 N",
+            "unit": "N",
+            "value": -1000
+          },
+          "name": "x7",
+          "percent": null,
+          "quote": "载荷从 400 N 加到 1000 N，算 400、600、800、1000 四个点",
+          "step": null
+        }
+      ]
+    }
+  }
+}

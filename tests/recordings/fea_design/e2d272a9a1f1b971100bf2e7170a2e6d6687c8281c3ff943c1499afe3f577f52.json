@@ -1,0 +1,82 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "e2d272a9a1f1b971100bf2e7170a2e6d6687c8281c3ff943c1499afe3f577f52",
+  "response": {
+    "id": "c83768e3-d4e6-4b1f-81d1-54bf01f85888",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": null
+      },
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "Width",
+              "quote": "梁宽加到 30 mm",
+              "unit": "mm",
+              "value": 30
+            },
+            {
+              "name": "Height",
+              "quote": "梁高加到 30 mm",
+              "unit": "mm",
+              "value": 20
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Width",
+              "quote": "梁宽加到 30 mm",
+              "unit": "mm",
+              "value": 20
+            },
+            {
+              "name": "Height",
+              "quote": "梁高加到 30 mm",
+              "unit": "mm",
+              "value": 30
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": {
+            "quote": "梁宽加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "name": "Width",
+          "percent": null,
+          "quote": "梁宽加到 30 mm",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": {
+            "quote": "梁高加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高加到 30 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

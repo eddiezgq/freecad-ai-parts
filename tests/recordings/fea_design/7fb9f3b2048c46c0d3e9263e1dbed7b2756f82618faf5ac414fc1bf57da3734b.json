@@ -1,0 +1,44 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "7fb9f3b2048c46c0d3e9263e1dbed7b2756f82618faf5ac414fc1bf57da3734b",
+  "response": {
+    "id": "dfc4c82d-6253-4996-8d0a-8425e0593b83",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": null
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "“减重 20 %”对应的具体重量上限是多少？",
+        "减薄后对强度或变形有什么限制（如安全系数、应力或位移上限）？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        }
+      ]
+    }
+  }
+}

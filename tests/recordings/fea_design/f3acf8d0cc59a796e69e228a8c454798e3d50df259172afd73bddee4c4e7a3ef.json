@@ -1,0 +1,30 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "f3acf8d0cc59a796e69e228a8c454798e3d50df259172afd73bddee4c4e7a3ef",
+  "response": {
+    "id": "280a4edc-3ecd-4fee-8b30-de4214dbe494",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [
+        {
+          "id": "6061-T6",
+          "quote": "6061-T6"
+        },
+        {
+          "id": "7075-T6",
+          "quote": "7075-T6"
+        }
+      ],
+      "method": "table",
+      "points": [],
+      "questions": [],
+      "variables": []
+    }
+  }
+}

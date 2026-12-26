@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "278260b8147b0d30a0d453027315bb5440fcb7515b927578c470d95a2614d6f4",
+  "response": {
+    "id": "7c02ff4b-34ae-4d05-8f83-66dcf533b305",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "最轻"
+      },
+      "limits": [
+        {
+          "kind": "safety",
+          "quote": "安全系数不小于 2.5",
+          "unit": null,
+          "value": 2.5
+        },
+        {
+          "kind": "disp",
+          "quote": "变形不大于 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [
+        {
+          "id": "Q235",
+          "quote": "Q235"
+        },
+        {
+          "id": "Q345",
+          "quote": "Q345"
+        },
+        {
+          "id": "6061-T6",
+          "quote": "6061-T6"
+        }
+      ],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "梁高 10 到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "low": {
+            "quote": "梁高 10 到 30 mm",
+            "unit": "mm",
+            "value": 10
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高 10 到 30 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}
