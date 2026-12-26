@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from analysis.fea import design as D
+from tests.verification import record, record_verdict
 
 L, F, E, RHO = 200.0, 500.0, 68900.0, 2700e-9
 
@@ -339,7 +340,11 @@ def test_design_table_against_bending_formula(tmp_path):
     r = D.run(d, D.Evaluator(d, tmp_path / "w", _rebuild))
     for p in r["points"]:
         assert p["ok"], p
-        ref = pure(p["values"]["b"], p["values"]["h"])
+        b, h = p["values"]["b"], p["values"]["h"]
+        ref = pure(b, h)
+        record((f"宽 {b:g}、高 {h:g} 的最大应力", f"Maximum stress, width {b:g}, height {h:g}"), p["metrics"]["vm"], ref["vm"], tol=0.02, unit="MPa", formula="6M/(bh²)")
+        record((f"宽 {b:g}、高 {h:g} 的最大位移", f"Maximum displacement, width {b:g}, height {h:g}"), p["metrics"]["u"], ref["u"], tol=0.02, unit="mm",
+               formula="6ML²/(Ebh³)")
         assert p["metrics"] == pytest.approx(ref, rel=0.02)
 
 
@@ -350,5 +355,8 @@ def test_lightest_beam_against_the_analytic_optimum(tmp_path):
     k = pure(10, 1)
     h = max((k["u"] / 0.5) ** (1 / 3), (k["vm"] / 60) ** 0.5)
     b = r["best"]
+    record_verdict(("入选方案的完整核查", "Full check of the selected design"), b["verdict"] if b else "fail", "pass")
+    if b:
+        record(("最轻方案的重量", "Mass of the lightest design"), b["metrics"]["m"], pure(10, h)["m"], tol=0.02, unit="kg", formula="ρL·b_min·h")
     assert b and b["verdict"] == "pass" and b["metrics"]["u"] <= 0.5 and b["metrics"]["vm"] <= 60
     assert b["metrics"]["m"] == pytest.approx(pure(10, h)["m"], rel=0.02)
