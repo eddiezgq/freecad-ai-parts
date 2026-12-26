@@ -1134,6 +1134,20 @@ class OpPanel:
     CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
                    ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
 
+    CHAIN_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))
+
+    def _chain_pick_start(self):
+        """起点取视图里选中的零件顶点（ADR-0339）"""
+        import FreeCADGui
+        from PySide import QtWidgets
+
+        vs = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+              for n in x.SubElementNames if n.startswith("Vertex")]
+        if not vs:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的一个顶点"))
+            return
+        self.chain_start.setText(vs[0])
+
     def _chain_tab(self):
         from PySide import QtWidgets
 
@@ -1163,7 +1177,24 @@ class OpPanel:
         self.chain_ramp_deg.setSuffix(" °")
         self.chain_ramp_deg.setValue(float(getattr(self.op, "ChainRampDeg", 2.0) or 2.0))
         f.addRow(T("最大斜下角"), self.chain_ramp_deg)
-        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
+        self.chain_dir = QtWidgets.QComboBox()                 # 走刀方向、起点（ADR-0339）
+        for k, txt in self.CHAIN_DIRS:
+            self.chain_dir.addItem(T(txt), k)
+        self.chain_dir.setCurrentIndex(max(self.chain_dir.findData((getattr(self.op, "ChainDir", "") or "climb").strip()), 0))
+        f.addRow(T("走刀方向"), self.chain_dir)
+        self.chain_start = QtWidgets.QLineEdit((getattr(self.op, "ChainStart", "") or "").strip())
+        self.chain_start.setPlaceholderText(T("自动"))
+        srow = QtWidgets.QHBoxLayout()
+        srow.addWidget(self.chain_start, 1)
+        self.chain_pick = QtWidgets.QPushButton(T("取选中的顶点"))
+        self.chain_pick.clicked.connect(self._chain_pick_start)
+        srow.addWidget(self.chain_pick)
+        self.chain_clear = QtWidgets.QPushButton(T("清除"))
+        self.chain_clear.clicked.connect(lambda: self.chain_start.setText(""))
+        srow.addWidget(self.chain_clear)
+        f.addRow(T("起点"), srow)
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。"
+                                        "起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）")))
         self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
@@ -2065,6 +2096,10 @@ class OpPanel:
             op.ChainLeadR = self.chain_lead_r.value()
             op.ChainRamp = self.chain_ramp.isChecked()
             op.ChainRampDeg = self.chain_ramp_deg.value()
+            if not hasattr(op, "ChainStart"):
+                op.Proxy.setup(op)
+            op.ChainDir = self.chain_dir.currentData()
+            op.ChainStart = self.chain_start.text().strip()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)

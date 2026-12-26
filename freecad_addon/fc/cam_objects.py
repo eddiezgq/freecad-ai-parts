@@ -389,6 +389,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "ChainLeadR", "按链铣轮廓：切入切出圆弧半径 mm（0 = 刀具半径；ADR-0301）", 0.0)
         _add(obj, "App::PropertyBool", "ChainRamp", "按链铣轮廓：斜线下刀（封闭链沿轮廓螺旋、开放链来回之字；ADR-0302）", False)
         _add(obj, "App::PropertyFloat", "ChainRampDeg", "按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）", 2.0)
+        _add(obj, "App::PropertyString", "ChainDir", "按链铣轮廓：走刀方向 climb = 顺铣 / conventional = 逆铣（刀心在链上时 = 链顺序 / 反过来；ADR-0339）", "climb")
+        _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeckRetract", "攻丝：断屑退刀距离 mm（啄式每刀只反转退这么多，最后一刀退回 R；0 = 每次退回 R 排屑，ADR-0306）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
@@ -1452,6 +1454,19 @@ def _mill_spec(job, op):
         if not faces:
             raise CamObjError(f"{op.Label}：没有点选边——先在视图里点选零件上的边")
         spec.update({"edges": faces, "chain_side": side, "title": op.Label})
+        cdir = (str(getattr(op, "ChainDir", "") or "climb")).strip()
+        if cdir not in cam_chain.DIRS:
+            raise CamObjError(f"{op.Label}：走刀方向 {cdir} 不认识（climb = 顺铣 / conventional = 逆铣）")
+        spec["chain_dir"] = cdir
+        cst = (str(getattr(op, "ChainStart", "") or "")).strip()
+        if cst:                                    # 指定起点（ADR-0339）：零件上的顶点
+            try:
+                vx = job.Model.Shape.getElement(cst) if cst.startswith("Vertex") else None
+            except Exception:  # noqa: BLE001 —— 找不到就是 None
+                vx = None
+            if vx is None or type(vx).__name__ != "Vertex":
+                raise CamObjError(f"{op.Label}：起点 {cst} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”")
+            spec["chain_start"] = cst
         lr = float(getattr(op, "ChainLeadR", 0.0) or 0.0)
         if lr < 0:
             raise CamObjError(f"{op.Label}：切入切出圆弧半径不能是负的")
