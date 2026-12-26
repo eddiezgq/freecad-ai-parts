@@ -344,6 +344,15 @@ def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterp
     return {**comps[0], "id": "、".join(c["id"] for c in comps)} if len(comps) > 1 else comps[0]
 
 
+def signed_texts(texts: dict, *, drawing_no: str, by: str, enterprise: str, date: str, was: str, name: str) -> dict:
+    """人确认入库后标题栏该改的格子：图号、批准人和日期、企业、名称。模板没有的格子不加（FreeCAD 自带模板与问渠图框的格子名不同）"""
+    want = {"drawing_number": drawing_no, "identification_number": drawing_no, "approver": by, "approval_person": by, "approver_date": date, "company": enterprise}
+    out = {k: want.get(k, v) for k, v in texts.items()}
+    if was and "title" in out:
+        out["title"] = out["title"].replace(was, name)
+    return out
+
+
 def _chosen(result: dict) -> dict:
     from assist.design import chosen
 

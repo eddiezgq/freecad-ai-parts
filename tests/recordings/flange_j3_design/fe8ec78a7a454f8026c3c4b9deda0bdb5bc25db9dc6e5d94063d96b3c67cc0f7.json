@@ -1,0 +1,134 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "flange/1",
+  "request_key": "fe8ec78a7a454f8026c3c4b9deda0bdb5bc25db9dc6e5d94063d96b3c67cc0f7",
+  "response": {
+    "id": "msg_011CiQcizXawEXPdw3yEh6NA",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "bolts_a": {
+        "friction": {
+          "quote": "螺钉的摩擦系数 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "减速器一侧用 12.9 级内六角螺钉",
+          "value": "12.9"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 37 N·m",
+          "unit": "N·m",
+          "value": 37
+        }
+      },
+      "bolts_b": {
+        "friction": {
+          "quote": "螺钉的摩擦系数 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "小臂一侧用 12.9 级 M6 内六角螺钉",
+          "value": "12.9"
+        },
+        "size": {
+          "quote": "12.9 级 M6 内六角螺钉",
+          "value": "M6"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 15 N·m",
+          "unit": "N·m",
+          "value": 15
+        }
+      },
+      "boss_height": {
+        "quote": "凸台高 3 mm",
+        "unit": "mm",
+        "value": 3
+      },
+      "boss_max_diameter": {
+        "quote": "凸台直径不超过 62 mm",
+        "unit": "mm",
+        "value": 62
+      },
+      "center_hole": {
+        "min_diameter": {
+          "quote": "直径不小于 18 mm",
+          "unit": "mm",
+          "value": 18
+        },
+        "needed": true,
+        "quote": "中间开走线孔，直径不小于 18 mm"
+      },
+      "interface_friction": {
+        "quote": "接合面摩擦系数 0.15",
+        "value": 0.15
+      },
+      "loads": [
+        {
+          "alternating": true,
+          "name": "正常搬运",
+          "nature_quote": "正常搬运时反复作用的载荷",
+          "radial_force": {
+            "quote": "径向力 97.3 N",
+            "unit": "N",
+            "value": 97.3
+          },
+          "radial_offset": {
+            "quote": "作用点离减速器输出端面 60 mm",
+            "unit": "mm",
+            "value": 60
+          },
+          "torque": {
+            "quote": "扭矩 31.8 N·m",
+            "unit": "N·m",
+            "value": 31.8
+          }
+        },
+        {
+          "alternating": false,
+          "name": "急停",
+          "nature_quote": "偶尔一次的急停",
+          "radial_force": {
+            "quote": "径向力 97.3 N",
+            "unit": "N",
+            "value": 97.3
+          },
+          "radial_offset": {
+            "quote": "作用点离减速器输出端面 60 mm",
+            "unit": "mm",
+            "value": 60
+          },
+          "torque": {
+            "quote": "扭矩 171.7 N·m",
+            "unit": "N·m",
+            "value": 171.7
+          }
+        }
+      ],
+      "material": {
+        "id": "45-QT",
+        "quote": "材料 45 钢调质"
+      },
+      "max_diameter": {
+        "quote": "法兰外径不超过 100 mm",
+        "unit": "mm",
+        "value": 100
+      },
+      "questions": [
+        "减速器一侧螺钉的规格（如 M3/M4）、孔数和分布圆未给出（原话只说了 12.9 级、拧紧力矩和摩擦系数），请确认或说明是否按减速器型号 CSF-25-100-2UH 的零件库数据取。",
+        "小臂一侧螺钉的孔数和分布圆由设计定，原话未给出具体数值。",
+        "轴向力（把法兰拉离减速器的力）原话未给出，是否为 0？"
+      ],
+      "required_safety": {
+        "quote": "安全系数不小于 1.5",
+        "value": 1.5
+      },
+      "upstream": {
+        "model": "CSF-25-100-2UH",
+        "quote": "谐波减速器 CSF-25-100-2UH"
+      }
+    }
+  }
+}

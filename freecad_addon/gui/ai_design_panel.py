@@ -32,6 +32,7 @@ class AiDesignPanel:
         self.library, self.enterprise, self.client_factory = library, enterprise, client_factory
         self.out: dict | None = None
         self.placed: dict | None = None
+        self.placed_as = ""                       # 放进文档时用的名称
         self.form = QtWidgets.QWidget()
         self.form.setWindowTitle(T("AI 设计零件（AI 设计，代码校核，人确认）"))
         lay = QtWidgets.QVBoxLayout(self.form)
@@ -219,6 +220,7 @@ class AiDesignPanel:
         try:
             kind = self.out.get("kind") or C.PART_TYPES[0]
             name, no = self.name.text().strip() or T(C.DEFAULT_NAMES[kind]), self.drawing_no.text().strip()
+            self.placed_as = name
             if C.is_part(self.out["result"]):
                 from freecad_addon.fc import ai_part_doc
 
@@ -249,14 +251,16 @@ class AiDesignPanel:
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有入库：{exc}"))
             return
+        no, name, by = (w.text().strip() for w in (self.drawing_no, self.name, self.by))
         pages = (self.placed.get("pages") or [self.placed["page"]]) if self.placed and self.placed["page"] is not None else []
         for i, page in enumerate(pages, 1):
             tpl = page.Template
-            texts = dict(tpl.EditableTexts)
-            if "approval_person" in texts:
-                texts["approval_person"] = self.by.text().strip()
-                texts["identification_number"] = self.drawing_no.text().strip() + (f"-{i}" if len(pages) > 1 else "")
-                tpl.EditableTexts = texts
+            tpl.EditableTexts = C.signed_texts(dict(tpl.EditableTexts), drawing_no=no + (f"-{i}" if len(pages) > 1 else ""), by=by, enterprise=self.vendor.text().strip(),
+                                               date=time.strftime("%Y-%m-%d"), was=self.placed_as, name=name)
+        for o in [*pages, self.placed.get("part")] if self.placed else []:
+            if o is not None and self.placed_as:                  # 设计完才起的名字：树上的零件、图纸跟着改
+                o.Label = o.Label.replace(self.placed_as, name)
+        self.placed_as = name
         self.model_info.setText(self.model_info.text() + "\n" + T(f"已入企业库：{comp['id']}（确认人 {self.by.text().strip()}）"))
         self._refresh_browser()
         self.ok.setEnabled(False)

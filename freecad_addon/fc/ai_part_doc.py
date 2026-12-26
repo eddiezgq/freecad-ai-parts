@@ -439,10 +439,14 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
                    and abs(e.Vertexes[0].Point.x - (cx - k * total / 2)) < 1e-3 and e.Length > 1.0)
     if face_a:
         wq.gdt.add_datum(sec, face_a, "A")
-    for d_, pts, val, up in ((a["hole_d_mm"], ca, pl["pos_a"], 4.0), (F.tap_drill(b), cb, pl["pos_b"], 16.0)):
-        px, py = min(pts, key=lambda p: (round(p[0], 6), -p[1]))       # 最左边的孔；框格放到零件外面
+    left = {id(q): min(q, key=lambda p: (round(p[0], 6), -p[1])) for q in (ca, cb)}      # 各组最左边的孔；框格放到零件外面
+    y_a, y_b = left[id(ca)][1] * scale + 4.0, left[id(cb)][1] * scale + 16.0
+    if abs(y_b - y_a) < 12.0:                                          # 两个框格差不多高会叠住：谁的孔在下面，框格就放下面
+        y_b = y_a + (12.0 if left[id(cb)][1] >= left[id(ca)][1] else -12.0)
+    for d_, pts, val, y in ((a["hole_d_mm"], ca, pl["pos_a"], y_a), (F.tap_drill(b), cb, pl["pos_b"], y_b)):
+        px, py = left[id(pts)]
         wq.gdt.add_tolerance(rnd, _circle_edge(rnd, d_ / 2, px, py), "position", f"{val:g}", diameter=True, datums=["A"],
-                             offset=(half + 6 + px * scale, up))
+                             offset=(half + 6 + px * scale, y - py * scale))
     partdraw.section_axes(sec, 0.0, total, [0.0, -a["pcd_mm"] / 2, b["pcd_mm"] / 2])
     finish_page(doc, wq, page, tpl, body, pl, [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")]
                 + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []), name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
