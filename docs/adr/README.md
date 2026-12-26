@@ -112,6 +112,7 @@
 | 0335 | [0335-ai-part-gearbox-housing.md](0335-ai-part-gearbox-housing.md) | AI 设计零件加箱体（单级平行轴，上下剖分）：两半的形状、齿轮力、半箱有限元；量壁厚提速 |
 | 0331 | [0331-ai-part-motor-bracket.md](0331-ai-part-motor-bracket.md) | AI 设计零件加电机安装支架（L 形，可加筋）：底板掀起、组合截面手算、尺寸表驱动的三维 |
 | 0330 | [0330-ai-part-flange-and-bolt-group.md](0330-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |
+| 0335 | [0335-ai-part-gearbox-housing.md](0335-ai-part-gearbox-housing.md) | AI 设计零件加箱体（单级平行轴，上下剖分）：两半的形状、齿轮力、半箱有限元；量壁厚提速 |
 | 0334 | [0334-ai-part-bearing-housing.md](0334-ai-part-bearing-housing.md) | AI 设计零件加轴承座（整体式，带底脚）：寿命、螺栓组、灰铸铁按壁厚折减强度 |
 | 0332 | [0332-cam-mill-wcs-setup.md](0332-cam-mill-wcs-setup.md) | 问渠CAM 铣削作业设工件坐标：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点，零件摆成副本，改了毛坯不出程序（对标清单 H9） | 已接受 |
 | 0333 | [0333-cam-mill-flip-job.md](0333-cam-mill-flip-job.md) | 问渠CAM 铣削“建翻面作业”：底面朝上、毛坯 = 零件 ∪ 零件底面以下的毛坯，工序另起草，未知项逐条确认（对标清单 H9 / H8） | 已接受 |
@@ -124,3 +125,4 @@
 | 0324 | [0324-cam-tool-holder-editor.md](0324-cam-tool-holder-editor.md) | 问渠CAM 刀具 / 刀柄图形化编辑：刀具库“外形与刀柄”页画半剖面（刃部即仿真形状）、刀柄外形点表与图上拖点、从三维模型（厂家 STEP）取刀柄外形（剖面外包络）、外形毛病提示（对标清单 E1） |
 | 0326 | [0326-fea-fracture.md](0326-fea-fracture.md) | 有限元加裂纹：算例格式加平面裂纹、断裂性能、失效评定与裂纹扩展步骤，新增裂纹扩展数据格式；没写断裂韧度时结论判 unknown（细则-F16，对标 ANSYS 7.12） | 已接受 |
 | 0322 | [0322-cam-lathe-job-fixes.md](0322-cam-lathe-job-fixes.md) | 问渠CAM 车削件轴线不沿 Z 自动建摆正副本、读不出不留空作业；作业面板加尾座（夹具没写套筒时逐条确认）；作业面板按钮分三行（平缝机卡点 ⑤⑨⑩） |
+| 0325 | [0325-cam-toolpath-display.md](0325-cam-toolpath-display.md) | 问渠CAM 刀路线框按类型 / 按刀分色（快移、下刀、退刀、切削、孔加工）、起点、快移显隐、补画攻丝刀路（对标清单 H4） |

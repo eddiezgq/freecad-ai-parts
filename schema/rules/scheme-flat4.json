@@ -1,0 +1,102 @@
+{
+  "table": "scheme-flat4",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S19（2026-12-25）：由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：精基准平面可以用三个以上等高的固定支承，装好后一次磨平；夹紧力作用点落在支承正上方"
+    }
+  ],
+  "when": "原来的方案没过关，或者要靠辅助支承才过关时才试；已经过关的零件不动",
+  "entries": [
+    {
+      "id": "flat4-321",
+      "name": "大平面四点等高支承 + 两个侧面三个挡块，压板正对支承",
+      "mode": "3-2-1",
+      "case": "pb_40",
+      "locate": [
+        "底面四个等高的固定支承（装好后一起磨平）",
+        "一个侧面靠两个可调挡块",
+        "另一个侧面靠一个可调挡块"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "底面必须已经加工平（精基准）：四个支承定一个平面是过定位，毛坯面放上去会晃。模型里看不出底面加工过没有，要人确认",
+      "note": "有大平面的块、板。压紧点到支承点一路是实体，力直接传到底板，不用辅助支承"
+    }
+  ],
+  "params": {
+    "support_count": {
+      "value": 4,
+      "text": "底面支承、压板各几个",
+      "reason": "粗算轴承座：三个支承配三块 M16 压板 2.68–3.11 倍，四个配四块 4.82 倍（要求 3.93）",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "base_area_min_frac": {
+      "value": 0.5,
+      "text": "能当底面的平面，面积不小于零件最大平面的多少倍",
+      "reason": "底面要大才坐得稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grid_mm": {
+      "value": 5,
+      "text": "支承点在底面上每多少毫米试一个",
+      "reason": "够细；底板孔可以开在任何位置",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "inset_steps_mm": {
+      "value": "0,10,20",
+      "text": "四角放不下时往里挪多少再试",
+      "reason": "角上可能有孔、有台阶，或者压板互相挡",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_min_mm": {
+      "value": 8,
+      "text": "压紧点离边至少多少",
+      "reason": "压板鼻端凸台半长加 3 mm；支承钉的工作面另要求整个压在零件上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "side_height_margin_mm": {
+      "value": 6,
+      "text": "挡块顶丝碰侧面的点离侧面的边至少多少",
+      "reason": "顶丝头整个碰在面上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "side_spread_min_frac": {
+      "value": 0.4,
+      "text": "同一侧面两个挡块相距至少是这一侧长的多少倍",
+      "reason": "离得越远，同样的位置误差带来的转角越小",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "no_floating_support_under_clamp": {
+      "value": true,
+      "text": "压板正下方不许用浮动的辅助支承承力：靠它才夹得住的方案不算过关",
+      "reason": "厂家说明不要把重的夹紧力直接压在弹簧顶起再锁紧的支承上；查到的件额定 6–30 kN，压板最大压力 32.5 kN（ADR-0260 S19）",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "support_gap_min_mm": {
+      "value": 10,
+      "text": "相邻两个支承之间至少空多少",
+      "reason": "支承拧进底板要用扳手，扳手从外侧伸进来，两根之间要让出扳手的口；贴在一起既拧不进、尺寸也没有余量",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "零件重心要落在四个支承围成的范围里，离边至少多少",
+      "reason": "夹紧以前零件是靠自重坐在支承上的，重心在外面一放就翻",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}
