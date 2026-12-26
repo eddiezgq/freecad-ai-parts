@@ -300,7 +300,7 @@ def model_line(gen: dict | None) -> str:
     if gen.get("readback") != "pass":
         return T("模型回读与设计不一致，不交付：") + "；".join(gen.get("problems") or [])
     if gen.get("parts"):
-        each = "、".join(f"{T(p['name'])} {p['mass_kg']} kg" for p in gen["parts"])
+        each = T("、").join(f"{T(p['name'])} {p['mass_kg']} kg" for p in gen["parts"])
         return T(f"模型回读：{gen.get('readback_rows')} 处尺寸和体积都与设计一致，质量 {gen.get('mass_kg')} kg") + T("（") + each + T("）")
     if gen.get("step") == "part.step":
         return T(f"模型回读：{gen.get('readback_rows')} 处尺寸和体积都与设计一致，质量 {gen.get('mass_kg')} kg")
