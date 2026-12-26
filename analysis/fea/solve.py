@@ -231,6 +231,7 @@ def _smallest_face_hint(gmsh, size_mm) -> str:
 
 TET10_EDGES = ((0, 1, 4), (1, 2, 5), (2, 0, 6), (0, 3, 7), (2, 3, 8), (1, 3, 9))   # gmsh 二阶四面体：（角点, 角点, 边中点）
 SJ_BAD = 0.1
+WALL_ASK_EACH = 2000                                    # 量壁厚时点数不超过它就逐点问“在不在零件里”
 WALL_RATIO = 3.0                                        # 单元尺寸 ≤ 3 × 局部壁厚（线索 #15；薄壁管实测 4 倍还不翻、6 倍开始翻）
 BAD_LIST_MAX = 20                                       # 报告里最多列这么多个位置
 
@@ -278,12 +279,13 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     from scipy.spatial import cKDTree
     nt, xyz, _ = gmsh.model.mesh.getNodes()
     pos = dict(zip(np.asarray(nt, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
-    tri = []
+    tri, owner = [], []
     for _, f in gmsh.model.getEntities(2):
         et, _g, en = gmsh.model.mesh.getElements(2, f)
         for t, n in zip(et, en):
             if t == 2:
                 tri.extend(np.asarray(n, np.int64).reshape(-1, 3).tolist())
+                owner += [f] * (len(tri) - len(owner))
     if not tri:
         return []
     T = np.array([[pos[a], pos[b], pos[c]] for a, b, c in tri], float)          # (m, 3, 3)
@@ -292,6 +294,7 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 0
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
+    owner = np.asarray(owner, np.int64)[keep]
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
     rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
@@ -331,7 +334,20 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
             best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
     out = []
-    for i in np.nonzero(np.isfinite(best))[0]:                     # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+    hits = np.nonzero(np.isfinite(best))[0]
+    outward: dict[int, int] = {}
+    if len(hits) > WALL_ASK_EACH:                                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
+        for f in np.unique(owner[hits]):
+            on = np.nonzero(owner == f)[0]
+            k = on[int(np.argmax(ln[on]))]
+            ins = [any(gmsh.model.isInside(3, v_, (C[k] + sg * 1e-3 * h * nrm[k]).tolist()) for v_ in vols) for sg in (1.0, -1.0)]
+            outward[int(f)] = 0 if ins[0] == ins[1] else (-1 if ins[0] else 1)      # 0：两边都是材料（两个实体的公共面）或都不是，照旧逐点问
+    for i in hits:                                                 # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+        o = outward.get(int(owner[i]), 0)
+        if o:
+            if side[i] * o < 0:
+                out.append((C[i].tolist(), float(best[i])))
+            continue
         mid = (C[i] + 0.5 * best[i] * side[i] * nrm[i]).tolist()
         if any(gmsh.model.isInside(3, v_, mid) for v_ in vols):
             out.append((C[i].tolist(), float(best[i])))

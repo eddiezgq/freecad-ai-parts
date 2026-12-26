@@ -1,0 +1,32 @@
+from f import conc
+from g import *
+import analysis,json
+def whole(path,R=4):
+    gm.clear(); gm.model.add('w')
+    s=[rbox(-Bi/2-t,Bi/2+t,yl-t,yr+t,0,zt+t,t+4),rbox(-X,X,yl-t-we,yr+t+we,H-tf,H+tf,12),rbox(-X,X,yl-t-we,yr+t+we,0,tb,12)]
+    for sg in (-1,1):
+        for y,d in ((y1,D[0]),(y2,D[1])):
+            s.append((3,occ.addCylinder(sg*Bi/2,y,H,sg*Lb,0,0,d/2+tw))); s.append(box(*sorted((sg*(Bi/2+1),sg*(X-6))),y-tr/2,y+tr/2,tb-1,H-d/2))
+    o=occ.fuse([s[0]],s[1:])[0]; occ.synchronize(); v=o[0][1]
+    o=occ.fillet([v],[e for e,_ in conc(v)],[R]); occ.synchronize()
+    cav=rbox(-Bi/2,Bi/2,yl,yr,tb,zt,8); occ.synchronize()
+    ed=[e for _,e in gm.model.getBoundary([cav],combined=False,oriented=False,recursive=False) and gm.model.getEntities(1) if abs(gm.model.getBoundingBox(1,e)[2]-gm.model.getBoundingBox(1,e)[5])<1e-3 and gm.model.getBoundingBox(1,e)[0]>=-Bi/2-.01 and gm.model.getBoundingBox(1,e)[3]<=Bi/2+.01 and (abs(gm.model.getBoundingBox(1,e)[2]-tb)<1e-3 or abs(gm.model.getBoundingBox(1,e)[2]-zt)<1e-3)]
+    cav=occ.fillet([cav[1]],ed,[R])[0]
+    c=[cav]+[(3,occ.addCylinder(-X-1,y,H,2*X+2,0,0,d/2)) for y,d in ((y1,D[0]),(y2,D[1]))]
+    xb=Bi/2+t+13
+    c+=[(3,occ.addCylinder(sx*xb,y,-1,0,0,tb+2,5.5)) for sx in(-1,1) for y in (yl-t-we+12,yr+t+we-12)]
+    o=occ.cut(o,c)[0]; occ.synchronize(); print(o,occ.getMass(3,o[0][1])*7.2e-6,'kg',len(gm.model.getEntities(2)),'faces'); gm.write(path); gm.clear()
+if __name__=='__main__':
+    whole('w.step')
+    from analysis.fea.geometry import faces
+    fs,_=faces('w.step')
+    cyl=lambda ax,at,d:[f['id'] for f in fs if f['kind']=='cylinder' and abs(2*f['radius_mm']-d)<.01 and abs(abs(f['axis'][ax])-1)<1e-4 and math.dist([v for i,v in enumerate(f['axis_origin']) if i!=ax],at)<.01]
+    feet=[i for sx in(-1,1) for y in (yl-t-we+12,yr+t+we-12) for i in cyl(2,(sx*(Bi/2+t+13),y),11)]
+    Ft=1600;Fr=Ft*math.tan(math.radians(20))
+    L=[]
+    for y,d,s in ((y1,68,-1),(y2,80,1)):
+        ids=cyl(0,(y,H),d); print(y,ids)
+        for i in ids: L.append({"type":"bearing_load","body":"b","faces":[i],"force_n":[0,s*Fr/2,s*Ft/2],"axis":{"origin_mm":[0,y,H],"dir":[1,0,0]}})
+    sz=float(sys.argv[1]); st={"format":"fea-study/1","name":"g","bodies":[{"id":"b","step_path":"w.step","material":"HT200"}],"supports":[{"type":"fixed","body":"b","faces":feet}],"loads":L,"steps":[{"id":"s1","type":"static"}],"mesh":{"size_mm":sz,"adaptive":{"target_error_ratio":.10,"max_rounds":4}},"time_limit_s":900}
+    t0=time.time(); r=analysis.run("fea",st); print(round(time.time()-t0),'s',r['status'],r.get('messages'))
+    s=r['data']['steps'][0]; print({k:s.get(k) for k in('vm_max_mpa','vm_max_at','u_max_mm','u_max_at','nodes','safety_factor')}); print(s['trust']['verdict'],[ (i['name'],i['verdict'],i['text'][:120]) for i in s['trust']['items']]); print(json.dumps({k:v for k,v in r['data'].items() if 'adapt' in k or 'mesh' in k})[:1500])

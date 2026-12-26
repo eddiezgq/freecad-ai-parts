@@ -109,6 +109,7 @@
 | 0318 | [0318-ai-shaft-drawing-tolerances.md](0318-ai-shaft-drawing-tolerances.md) | AI 设计零件的工程图标公差、形位公差、粗糙度（依据 NSK 样本），问渠 CAD 里用国标图框；没有依据的不标、列给人补 |
 | 0319 | [0319-selection-verdict-and-order-drawing.md](0319-selection-verdict-and-order-drawing.md) | 选型结论分得清“通过，法兰按图订货”和“缺数据”，给订货图；没有带得动的驱动器时照样给电机与减速器，写明要什么样的驱动器 |
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
+| 0333 | [0333-ai-part-gearbox-housing.md](0333-ai-part-gearbox-housing.md) | AI 设计零件加箱体（单级平行轴，上下剖分）：两半的形状、齿轮力、半箱有限元；量壁厚提速 |
 | 0332 | [0332-ai-part-bearing-housing.md](0332-ai-part-bearing-housing.md) | AI 设计零件加轴承座（整体式，带底脚）：寿命、螺栓组、灰铸铁按壁厚折减强度 |
 | 0331 | [0331-ai-part-motor-bracket.md](0331-ai-part-motor-bracket.md) | AI 设计零件加电机安装支架（L 形，可加筋）：底板掀起、组合截面手算、尺寸表驱动的三维 |
 | 0330 | [0330-ai-part-flange-and-bolt-group.md](0330-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |

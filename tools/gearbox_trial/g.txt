@@ -1,0 +1,42 @@
+import sys,math,time
+sys.path.insert(0,'/tmp/fapwt')
+from analysis.fea.geometry import _gmsh
+gm=_gmsh(); occ=gm.model.occ
+a=100;b=30;da=(55,155);D=(68,80);H=125
+t=8;tf=16;tb=14;tw=9;Lb=32;Bi=50;gap=12;we=22;tr=8
+y1,y2=0,a
+yl=y1-da[0]/2-gap; yr=y2+da[1]/2+gap; zt=H+da[1]/2+gap
+X=Bi/2+Lb
+def box(x0,x1,y0,y1_,z0,z1): return (3,occ.addBox(x0,y0,z0,x1-x0,y1_-y0,z1-z0))
+def rbox(x0,x1,y0,y1_,z0,z1,r):
+    f=occ.addRectangle(x0,y0,z0,x1-x0,y1_-y0,roundedRadius=r); return [q for q in occ.extrude([(2,f)],0,0,z1-z0) if q[0]==3][0]
+def half(lid):
+    gm.clear(); gm.model.add('h')
+    lo,hi=(H,zt+t) if lid else (0,H)
+    s=[rbox(-Bi/2-t,Bi/2+t,yl-t,yr+t,lo,hi,t+4)]
+    s.append(rbox(-X,X,yl-t-we,yr+t+we,H if lid else H-tf,H+tf if lid else H,12))
+    if not lid: s.append(rbox(-X,X,yl-t-we,yr+t+we,0,tb,12))
+    for sg in (-1,1):
+        for y,d in ((y1,D[0]),(y2,D[1])):
+            c=(3,occ.addCylinder(sg*Bi/2,y,H,sg*Lb,0,0,d/2+tw)); s.append(c)
+            if not lid: s.append(box(*sorted((sg*(Bi/2+1),sg*(X-6))),y-tr/2,y+tr/2,tb-1,H-d/2))
+    o=occ.fuse([s[0]],s[1:])[0]
+    k=[box(-500,500,-500,500,H-500,H)] if lid else [box(-500,500,-500,500,H,H+500)]
+    o=occ.cut(o,k)[0]
+    occ.synchronize(); return o
+def concave():
+    """内凹棱：两面夹角（材料侧）>180"""
+    out=[]
+    for _,e in gm.model.getEntities(1):
+        up,_=gm.model.getAdjacencies(1,e)
+        if len(up)!=2: continue
+        lo,hi=gm.model.getParametrizationBounds(1,e); u=(lo[0]+hi[0])/2
+        p=gm.model.getValue(1,e,[u]); d=1e-2
+        n=[]
+        for f in up:
+            uv=gm.model.getParametrization(2,f,p); n.append(gm.model.getNormal(f,uv))
+        yield e,p,n,up
+if __name__=='__main__':
+    for lid in (0,1):
+        o=half(lid); print('half',lid,o,len(gm.model.getEntities(1)),'edges',occ.getMass(3,o[0][1]))
+        occ.synchronize(); gm.write(f'raw{lid}.brep')

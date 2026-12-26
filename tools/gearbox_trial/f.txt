@@ -1,0 +1,17 @@
+from g import *
+def conc(vol):
+    r=[]
+    for e,p,n,up in concave():
+        n1,n2=n
+        if abs(sum(a*b for a,b in zip(n1,n2)))>0.999: continue
+        q=[c+0.02*(a-b) for c,a,b in zip(p,n1,n2)]
+        if gm.model.isInside(3,vol,q): r.append((e,[round(c,1) for c in p]))
+    return r
+for lid in (1,0):
+    o=half(lid); v=o[0][1]; ed=conc(v); print('half',lid,'concave',len(ed))
+    for R in (4,3,2):
+        t0=time.time()
+        try:
+            half(lid); vv=gm.model.getEntities(3)[0][1]; w=occ.getMass(3,vv)
+            f=occ.fillet([vv],[e for e,_ in conc(vv)],[R]); occ.synchronize(); print(' R',R,'ok',f,occ.getMass(3,f[0][1])-w,round(time.time()-t0,1)); gm.write(f'fil{lid}_{R}.brep'); break
+        except Exception as x: print(' R',R,'FAIL',str(x)[:120])
