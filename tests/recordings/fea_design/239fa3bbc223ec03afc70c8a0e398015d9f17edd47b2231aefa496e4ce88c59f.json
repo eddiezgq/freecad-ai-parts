@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "239fa3bbc223ec03afc70c8a0e398015d9f17edd47b2231aefa496e4ce88c59f",
+  "response": {
+    "id": "d3540fb6-1682-4416-9f6c-a6516f018faf",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "变形不超过 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "尺寸 a 分别取 6、8、11 mm",
+              "unit": "mm",
+              "value": 6
+            },
+            {
+              "name": "a",
+              "quote": "尺寸 a 分别取 6、8、11 mm",
+              "unit": "mm",
+              "value": 8
+            },
+            {
+              "name": "a",
+              "quote": "尺寸 a 分别取 6、8、11 mm",
+              "unit": "mm",
+              "value": 11
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "尺寸 a 分别取 6、8、11 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

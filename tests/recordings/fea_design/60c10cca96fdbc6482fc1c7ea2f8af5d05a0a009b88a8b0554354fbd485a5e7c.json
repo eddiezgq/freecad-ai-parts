@@ -1,0 +1,62 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "60c10cca96fdbc6482fc1c7ea2f8af5d05a0a009b88a8b0554354fbd485a5e7c",
+  "response": {
+    "id": "msg_011CiQs2kuB5voPjsVRd6ZW3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "重量最轻"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "挠度不超过 0.8 mm",
+          "unit": "mm",
+          "value": 0.8
+        },
+        {
+          "kind": "stress",
+          "quote": "最大应力不超过 120 MPa",
+          "unit": "MPa",
+          "value": 120
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Width",
+          "percent": {
+            "quote": "±20%",
+            "unit": "%",
+            "value": 20
+          },
+          "quote": "梁宽和梁高在现在的基础上 ±20% 以内改",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": {
+            "quote": "±20%",
+            "unit": "%",
+            "value": 20
+          },
+          "quote": "梁宽和梁高在现在的基础上 ±20% 以内改",
+          "step": null
+        }
+      ]
+    }
+  }
+}
