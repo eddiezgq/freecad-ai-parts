@@ -550,7 +550,7 @@ def run(inner: dict, study: dict, st: dict, solve_modes, checks: dict) -> tuple[
     tr["verdict"] = trust.verdict(items)
     mg = margin(res["criticals"], st.get("operating_speed_rpm"), st.get("required_margin_ratio"))
     if mg:
-        if tr["verdict"] != trust.PASS and mg["verdict"] == "pass":      # 计算本身不可信时不给“够”
+        if tr["verdict"] != trust.PASS:                    # 计算本身不可信时，够不够远都不下结论
             mg.update(verdict="unknown")
         res["margin"] = mg
     res = {"analysis": "rotor", "nodes": m["nodes"], "elements": m["elements"], "mesh_size_mm": m["mesh_size_mm"], "modes": got,

@@ -294,7 +294,6 @@ class FemRunCommand:
                 _say("计算并核查", why if why.startswith("没有算出") else f"没有算出：{why}", warn=True)
                 return
             out = F.finish_run(an, res, wd)
-            v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
             from analysis.common import materials
 
             used = [{**materials._table()[b["material"]], "long_term": bool(b.get("isochronous"))} for b in study["bodies"] if b.get("material") in materials._table()]
@@ -303,8 +302,7 @@ class FemRunCommand:
 
             st0 = next((s for s in res["data"].get("steps") or [] if s.get("mesh_quality")), None)
             mesh = ("\n".join(fem_results.mesh_lines(st0)) + "\n" + T("（点“网格与坏单元”看详情）") + "\n") if st0 else ""
-            _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + mesh + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
+            _say("计算并核查", fem_results.done_text(res, mesh, out["skipped"], mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 

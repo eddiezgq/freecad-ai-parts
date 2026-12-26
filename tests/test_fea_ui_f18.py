@@ -104,6 +104,25 @@ def test_report_section(tmp_path, lang):
         assert not [x for x in lines if i18n.has_cjk(x) and any(w in x for w in ("转子", "转速", "振幅", "轴承", "进动", "临界", "以内"))]
 
 
+def test_done_message(monkeypatch):
+    """算完的提示：说出临界转速、距离和没过的核查；英文界面后面跟着网格、材料说明时也不许漏中文（修之前红、修之后绿）"""
+    from analysis.common import materials
+    from assist import i18n
+    from freecad_addon.fc import fem_results as FR
+
+    st = result()
+    st["trust"] = {"verdict": "unknown", "items": [{"name": "轴承刚度", "verdict": "unknown", "text": "轴承 b1 没给径向刚度，按完全刚性算：真实的临界转速会更低",
+                                                    "fix": "填写轴承的径向刚度（样本或试验值）"}]}
+    st["stability"] = {"stable_to_max": False, "threshold_rpm": 5000.0}
+    res = {"data": {"trust_verdict": "unknown", "steps": [st]}}
+    more = (["分析步 s1（rotor）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"], [n.split("；出处：")[0] for n in materials.notes([materials.get("Q235")])])
+    zh = FR.done_text(res, "", *more)
+    assert "2701, 3020, 8071 转/分" in zh and "7%" in zh and "5000" in zh and "填写轴承的径向刚度" in zh
+    monkeypatch.setattr(i18n, "lang", lambda: "en")
+    en = FR.done_text(res, "", *more)
+    assert "2701, 3020, 8071" in en and not i18n.has_cjk(en), en
+
+
 def test_english_curves_have_no_chinese(monkeypatch):
     from assist import i18n
 

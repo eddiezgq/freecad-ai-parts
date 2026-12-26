@@ -1,4 +1,9 @@
 {
+"会被不平衡量激起来的临界转速：{} 转/分": "Critical speeds excited by unbalance: {} rpm",
+"{} 转/分以内没有会被不平衡量激起来的临界转速": "No critical speed excited by unbalance up to {} rpm",
+"未填": "not entered",
+"工作转速离最近的临界转速 {}（要求的距离：{}）：{}": "Operating speed is {} away from the nearest critical speed (required separation: {}): {}",
+"从 {} 转/分起不稳定：不用外力也会越晃越大": "Unstable from {} rpm: the whirl grows without any external force",
 "转子动力学（分析步 {}）：最高算到 {}，会被不平衡量激起来的临界转速为 {}；可信度 {}。": "Rotor dynamics (step {}): up to {}, critical speeds excited by unbalance: {}; trust: {}.",
 "转子动力学（分析步 {}）：最高算到 {}，没有会被不平衡量激起来的临界转速；可信度 {}。": "Rotor dynamics (step {}): up to {}, no critical speed is excited by unbalance; trust: {}.",
 "x 方向不能与转轴平行": "The x direction must not be parallel to the rotation axis",

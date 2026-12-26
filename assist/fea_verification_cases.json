@@ -1467,7 +1467,12 @@
     "en": "Overhung disc: forward and backward critical speeds"
    },
    "source": "Timoshenko beam + rigid disc, K x = Ω²(M − iG)x",
-   "catches": []
+   "catches": [
+    "E105",
+    "RHO103",
+    "DATAE105",
+    "GYRO0"
+   ]
   },
   {
    "id": "VM-108",
@@ -1478,7 +1483,11 @@
     "en": "Disc entered as an attachment vs modelled disc"
    },
    "source": "Timoshenko beam + rigid disc",
-   "catches": []
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
   },
   {
    "id": "VM-109",
@@ -1489,7 +1498,9 @@
     "en": "Critical speeds of the Nelson–McVaugh stepped rotor (solid mesh)"
    },
    "source": "Nelson & McVaugh, J. Eng. Ind. 98 (1976); ANSYS VM247",
-   "catches": []
+   "catches": [
+    "GYRO0"
+   ]
   },
   {
    "id": "VM-110",
@@ -1500,7 +1511,11 @@
     "en": "Bearings with unequal stiffness: critical speeds and unbalance response"
    },
    "source": "(K − Ω²M + iΩ(C + ΩG)) q = F",
-   "catches": []
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
   },
   {
    "id": "VM-111",
@@ -1511,7 +1526,11 @@
     "en": "Onset speed of instability from cross-coupled bearings"
    },
    "source": "max Re λ(Ω) = 0",
-   "catches": []
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
   },
   {
    "id": "VM-112",
