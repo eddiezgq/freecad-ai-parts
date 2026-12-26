@@ -1,0 +1,62 @@
+# Nightly real-AI smoke for the public products (自我维护第 1 期，Eddie 12-25 11:21“按建议”、11:25“有密钥的”).
+# Only this repo holds the API keys, so the one-or-two real AI calls per product run here, against fresh checkouts of the
+# public product repos. Never runs on pull requests or pushes (no secrets for forks). Monthly ledger in the Actions cache:
+# at 10 USD the job stops calling and fails with a clear message so the nightly scan reports it to Eddie.
+name: AI smoke (products)
+on:
+  schedule:
+    - cron: "41 20 * * *"
+  workflow_dispatch:
+concurrency: { group: ai-smoke, cancel-in-progress: false }
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Month
+        id: m
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Restore this month's ledger
+        uses: actions/cache/restore@v4
+        with:
+          path: ai-smoke-ledger.json
+          key: ai-smoke-${{ steps.m.outputs.month }}-${{ github.run_id }}
+          restore-keys: ai-smoke-${{ steps.m.outputs.month }}-
+      - name: Budget check (10 USD a month)
+        run: |
+          python tools/ai_smoke_budget.py check ai-smoke-ledger.json || { echo "::error::AI smoke monthly budget (10 USD) reached; stopped for this month — tell Eddie"; exit 1; }
+      - name: Library (booklib) — one structured call
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/eddiezgq/WenQuest.git wq
+          git -C wq sparse-checkout set booklib
+          pip install -q anthropic
+          PYTHONPATH=wq/booklib python tools/ai_smoke_booklib.py 2>&1 | tee booklib.log
+          test "${PIPESTATUS[0]}" = 0
+      - name: WenQuest CAD and WenQuest EDA — their own ai_smoke entry, if provided
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          : > products.log
+          for r in wenquest-cad wenquest-eda; do
+            git clone --depth 1 "https://github.com/eddiezgq/$r.git" "$r"
+            if [ -f "$r/tools/ai_smoke.py" ]; then
+              echo "== $r"; (cd "$r" && python tools/ai_smoke.py) 2>&1 | tee -a products.log; test "${PIPESTATUS[0]}" = 0
+            else
+              echo "$r: tools/ai_smoke.py not provided yet (总控指令 12-26) — skipped"
+            fi
+          done
+      - name: Add to the ledger
+        if: always()
+        run: python tools/ai_smoke_budget.py add ai-smoke-ledger.json booklib.log products.log 2>/dev/null || python tools/ai_smoke_budget.py add ai-smoke-ledger.json booklib.log
+      - name: Save the ledger
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ai-smoke-ledger.json
+          key: ai-smoke-${{ steps.m.outputs.month }}-${{ github.run_id }}
