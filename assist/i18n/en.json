@@ -4788,7 +4788,7 @@
 "运动方式不同（{} 与 {}）": "Different motion ({} and {})",
 "系统中没有连接": "The system has no connections",
 "轴承圈与轴承圈直接配合，配合表不适用，须人工确认": "Bearing ring fitted directly to a bearing ring; the fit table does not apply; needs manual confirmation",
-"轴承座": "Bearing seat",
+"轴承座": "Bearing housing",
 "{}公差带 {} 不在推荐范围 {} 内（草稿规则表）": "{} tolerance zone {} is outside the recommended range {} (draft rule table)",
 "缺少公差带": "Tolerance zone missing",
 "{}/{} 为间隙配合，不能压装（压装须过盈或过渡配合，ADR-0028）": "{}/{} is a clearance fit and cannot be pressed (a press fit needs interference or transition, ADR-0028)",
