@@ -234,6 +234,15 @@ def test_both_halves_go_into_the_enterprise_library(lib, cond, tmp_path):
     assert len(ids) == 2 and all(ent.get(i) is not None for i in ids)
 
 
+def test_impossible_requirement_stops_without_a_model(lib, tmp_path):
+    from freecad_addon.core import ai_design as C
+
+    c = copy.deepcopy(CONDS)
+    c["torque"] = q(900, "扭矩 900 N·m", "N·m")
+    out = C.run(TEXT.replace("扭矩 50 N·m", "扭矩 900 N·m"), Script(c, *[{**OK, "foot_end_mm": 38 + k} for k in range(4)]), lib, tmp_path, kind="减速箱箱体")
+    assert out["result"]["status"] == "stuck" and out["model"] is None and not (tmp_path / "base.step").exists()
+
+
 REC = Path(D.RECORDINGS_DIR)
 
 

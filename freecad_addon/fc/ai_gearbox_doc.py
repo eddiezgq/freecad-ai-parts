@@ -67,6 +67,16 @@ def concave_edges(shape, tol: float = 0.02) -> list[str]:
     return out
 
 
+def ring_edges(shape, g: dict, z: float, tol: float = 1e-3) -> list[str]:
+    """内腔底（顶）那一圈棱。看棱上的点、不看包围盒：Windows 上包围盒比棱大一圈"""
+    (y0, y1), xi, out = g["inner_y_mm"], g["inner_half_mm"], []
+    for i, e in enumerate(shape.Edges, 1):
+        ps = [e.valueAt(e.FirstParameter + (e.LastParameter - e.FirstParameter) * k / 4) for k in range(5)]
+        if all(abs(p.z - z) < tol and abs(p.x) < xi + tol and y0 - tol < p.y < y1 + tol for p in ps):
+            out.append(f"Edge{i}")
+    return out
+
+
 def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
     if not names:
         raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
@@ -114,9 +124,12 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
     doc.recompute()
     K.settle(doc, body)
     z = g["roof_mm"] if lid else g["foot_thickness_mm"]
-    (y0, y1), xi = g["inner_y_mm"], g["inner_half_mm"] + 1e-3
-    inside = lambda b: abs(b.ZMin - z) < 1e-4 and abs(b.ZMax - z) < 1e-4 and b.XMax < xi and b.XMin > -xi and b.YMin > y0 - 1e-3 and b.YMax < y1 + 1e-3
-    ring = [f"Edge{i}" for i, e in enumerate(cav.Shape.Edges, 1) if inside(e.BoundBox)]
+    ring = ring_edges(cav.Shape, g, z)
+    if not ring:                                             # 只在 Windows 上见过：把形状的样子留在日志里
+        sh = cav.Shape
+        print(f"AI gearbox: no cavity ring at z={z:g}; {[(o.Name, o.State) for o in body.Group if o.State]} volume {sh.Volume:.1f}, {len(sh.Solids)} solids, {len(sh.Edges)} edges; near:",
+              [tuple(round(c, 6) for c in e.valueAt((e.FirstParameter + e.LastParameter) / 2)) for e in sh.Edges
+               if abs(e.BoundBox.Center.z - z) < 0.5 and e.BoundBox.ZLength < 0.5][:20], flush=True)
     _fillet(body, cav, ring, s, T("箱顶内圈圆角") if lid else T("箱底内圈圆角"))
     sk = K.Sketch(body, s, "YZ_Plane", T("轴承孔 草图"), offset="-(HalfLen)")
     sk.circle("0", "AxisHeight", "BoreDa")
