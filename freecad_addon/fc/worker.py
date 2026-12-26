@@ -2,7 +2,7 @@
 
 启动：用 FreeCAD 内带的 Python 运行 `python -m freecad_addon.fc.worker`，PYTHONPATH 含 FreeCAD 模块目录与本仓库
 （由 freecad_addon.fc.client 负责；freecadcmd 运行脚本时会占用标准输入，不能用）。headless 截图需在 Xvfb 下。
-请求一行一个 JSON：{"id": 1, "method": "ping" | "interference" | "snapshot" | "sync", "params": {...}}
+请求一行一个 JSON：{"id": 1, "method": "ping" | "interference" | "snapshot" | "sync" | "rebuild_*", "params": {...}}
 回复一行一个 JSON，前缀 PREFIX：FreeCAD 会向标准输出打印启动信息，客户端只认带前缀的行。
 """
 
@@ -39,6 +39,10 @@ def handle(req: dict) -> dict:
             scene = Scene.from_dict(params["scene"])
             return {"id": rid, "result": snapshot(scene, params.get("view", "iso"), int(params.get("width", 800)),
                                                   int(params.get("height", 600)))}
+        if str(method).startswith("rebuild_"):                       # 细则-F17：改尺寸重建
+            from freecad_addon.fc import fem_rebuild
+
+            return {"id": rid, "result": fem_rebuild.handle(method, params)}
         return {"id": rid, "error": {"kind": "input", "message": f"未知方法 {method}"}}
     except (LayoutError, KeyError, ValueError, TypeError) as exc:
         return {"id": rid, "error": {"kind": "input", "message": str(exc)}}
