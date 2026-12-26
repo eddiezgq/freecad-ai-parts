@@ -123,6 +123,7 @@
 | 0339 | [0339-cam-chain-direction-start.md](0339-cam-chain-direction-start.md) | 问渠CAM 按链铣轮廓手改走刀方向（顺铣 / 逆铣，切入切出圆弧跟着换边）和起点（点选零件顶点：封闭链投影插点切入、开放链从近端起并注明顺逆铣改变）（对标清单 H3） | 已接受 |
 | 0342 | [0342-cam-2d-boundary-avoid.md](0342-cam-2d-boundary-avoid.md) | 问渠CAM 2.5 轴工序与按链铣轮廓的加工边界和避让区（裁掉安全高度以下出界、进避让区的刀路，抬刀越过再直插；对标清单 H3） | 已接受 |
 | 0343 | [0343-cam-path-dash-lead-color.md](0343-cam-path-dash-lead-color.md) | 问渠CAM 刀路线框快移画虚线、切入切出单独分色、斜线 / 螺旋下刀算下刀（只给显示的标记，程序不变）（对标清单 H4） | 已接受 |
+| 0345 | [0345-cam-avoid-around.md](0345-cam-avoid-around.md) | 问渠CAM 2.5 轴避让区自动绕行（切削深度沿等距线绕、不出本工序切削范围）；刀路连接不再从避让区上方低空越过（对标清单 H3） | 已接受 |
 | 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
 | 0321 | [0321-cam-tool-numbers-stock-model.md](0321-cam-tool-numbers-stock-model.md) | 问渠CAM 车削工序改的刀号进程序（内部固定刀号、出程序换号）并在出程序前核对（不一致不出）；工艺卡草稿不带网格（出处账写得出）；毛坯模型进回放与三维比对（平缝机卡点 ⑥⑦⑧） |
 | 0323 | [0323-tool-management-module.md](0323-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |

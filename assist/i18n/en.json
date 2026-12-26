@@ -9086,6 +9086,10 @@
 "选中面设成了只铣 / 避开，要先点选面再点“用选中的面”": "Selected faces are set to machine only / avoid: select faces first, then click \"Use selected faces\"",
 "避开选中面": "Avoid selected faces",
 "避让间隙 mm": "Avoid clearance mm",
+"加工边界：2.5 轴工序碰到避让区 lift = 抬刀越过，around = 在切削深度绕过去（ADR-0345）": "Machining boundary: what a 2.5-axis operation does at an avoid region — lift = retract over it, around = go around it at cutting depth (ADR-0345)",
+"抬刀越过": "Retract over",
+"绕过去（切削深度）": "Go around (at cutting depth)",
+"碰到避让区": "At avoid regions",
 "避让间隙不能是负的": "The avoid clearance cannot be negative",
 "附加偏置 mm（正 = 往外，刀在里时往里）": "Additional offset mm (positive = outward, inward when the tool is inside)",
 "零件外形框": "Part bounding box",
@@ -10410,6 +10414,10 @@
 "{}：倾斜面（3+2）装夹里还不能用加工边界 / 避让区": "{}: machining boundaries / avoid regions are not available in a tilted-plane (3+2) setup yet",
 "{}：加工边界 / 避让区把刀路全裁掉了": "{}: the machining boundary / avoid regions clipped away the whole toolpath",
 "加工边界 / 避让区：裁掉 {} 处": "Machining boundary / avoid regions: {} section(s) clipped",
+"碰到避让区的接法 {} 不认识：{}": "Unknown link at avoid regions {}: {}",
+"（绕过 {} 处）": " ({} gone around)",
+"{}：碰到避让区只能 lift（抬刀越过）或 around（绕过去），不认识 {}": "{}: at avoid regions the link can only be lift (retract over) or around (go around), not {}",
+"{}：自适应开粗、残料清角不能绕过避让区（绕行会整刀吃料），请用抬刀越过": "{}: adaptive roughing and rest corner clearing cannot go around avoid regions (a detour could take a full-width cut); use retract over",
 "{}：2.5 轴工序不能用接触点边界、选中面、只在接触处走刀（只给三维曲面工序）": "{}: 2.5-axis operations cannot use contact-point boundaries, selected faces or contact-only cutting (3D surface operations only)",
 "{}：2.5 轴工序的加工边界只能用零件外形框或选中的草图（零件影子只给三维曲面工序）": "{}: a 2.5-axis machining boundary can only be the part outline box or selected sketches (silhouette is for 3D surface operations only)"
 }

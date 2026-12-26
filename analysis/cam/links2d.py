@@ -214,9 +214,10 @@ def _helix_site(g: Grid, msk, full, edt, P, hd: float, R: float):
 
 def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: str = "plunge", ramp_deg: float = 2.0,
            helix_d: float = 0.0, feed_height: bool = False, clear: float = 1.0, stay_down: float = 0.0,
-           retract: str = "full", stock_box=None) -> tuple[list[dict], dict]:
+           retract: str = "full", stock_box=None, blocked=None) -> tuple[list[dict], dict]:
     """改连接。d = 刀径，corner_r = 刀尖圆角（已铣深度只按平底部分 R − corner_r 算），top = 毛坯顶面（程序 Z），
     stock_box = 毛坯 XY 范围 (x0, y0, x1, y1)（外面没有料；不给按到处都有料算）。
+    blocked(a, b) = XY 线段 a→b 碰不碰避让区（ADR-0345 决策 4）：碰的那一处不走不抬刀、不用最小抬刀，照常抬到安全高度。
     entry = "predrill"（预钻孔，ADR-0297）：刀盘下面还有料的下刀照原样直插，下刀点记成预钻孔，info["holes"] = [(x, y, 本处最深的下刀 z)]
     （同一 XY 只记一个，取最深的），由调用方在本工序前加钻孔。
     返回 (新动作表, 计数 {plunge, helix, ramp, plunge_left, stay_down, retract_min}，预钻孔时再加 predrill、holes)"""
@@ -269,13 +270,14 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
             if j < n and _is_plunge(moves[j - 1], moves[j]):
                 E, P, zb = _xy(last_feed), _xy(moves[j]), float(moves[j]["z"])
                 ze = float(last_feed["z"])
-                if (stay_down > 0 and math.dist(E, P) <= stay_down + EPS and abs(ze - zb) < EPS
+                hit = blocked is not None and blocked(E, P)
+                if (stay_down > 0 and not hit and math.dist(E, P) <= stay_down + EPS and abs(ze - zb) < EPS
                         and g.top_under(E, P, R) <= zb + EPS):
                     emit({"t": "feed", "x": P[0], "y": P[1], "z": zb, "f": _next_feed(moves, j, moves[j].get("f"))})
                     info["stay_down"] += 1
                     i = j + 1
                     continue
-                if retract == "minimum":
+                if retract == "minimum" and not hit:
                     z_run = max(float(x["z"]) for x in moves[i:j])
                     zl = min(z_run, max(g.top_under(E, P, R + h) + clear, ze))
                     if zl < z_run - EPS:
