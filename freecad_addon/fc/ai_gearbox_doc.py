@@ -104,20 +104,18 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
         plate("箱壁", "FootThk / 2", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "AxisHeight - FlangeThk / 2 - FootThk / 2")
         plate("底脚板", "0", "HalfLen", "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk")
         plate("凸缘", "AxisHeight - FlangeThk", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
-    tip = None
-    for side, z_boss, z_rib in (("左", "-(HalfLen)", "-(HalfLen - RibInset)"), ("右", "HalfLen", "MidWall")):
-        sk = K.Sketch(body, s, "YZ_Plane", T(f"轴承凸台（{side}） 草图"), offset=z_boss)
-        sk.half_disc("0", "AxisHeight", "BossDa", lid)
-        sk.half_disc("CenterDist", "AxisHeight", "BossDb", lid)
-        tip = K.pad(body, sk, s, T(f"轴承凸台（{side}）"), "HalfLen - MidWall")
-        # 两侧都从端面起画、往里拉：端面和凸缘侧面共面，位置差一个浮点尾数，Windows 上合并后就是无效实体（2026-12-26 服务器实测）
-        tip.Reversed = side == "右"
-        if not lid:
-            sk = K.Sketch(body, s, "YZ_Plane", T(f"筋（{side}） 草图"), offset=z_rib)
-            for lo, hi, d in (("-(RibThk / 2)", "RibThk / 2", "BoreDa"), ("CenterDist - RibThk / 2", "CenterDist + RibThk / 2", "BoreDb")):
-                top = f"AxisHeight - {d} / 2 - BossWall / 2"
-                sk.polygon([(lo, "FootThk / 2"), (hi, "FootThk / 2"), (hi, top), (lo, top)])
-            tip = K.pad(body, sk, s, T(f"筋（{side}）"), "HalfLen - RibInset - MidWall")
+    # 凸台和筋从左端贯穿到右端，中间那段由内腔挖掉。左右分开画时，右边凸台的端面和凸缘侧面共面，
+    # Windows 上的问渠 CAD 合并后是无效实体，后面的倒圆全做不成（2026-12-26 服务器实测）
+    sk = K.Sketch(body, s, "YZ_Plane", T("轴承凸台 草图"), offset="-(HalfLen)")
+    sk.half_disc("0", "AxisHeight", "BossDa", lid)
+    sk.half_disc("CenterDist", "AxisHeight", "BossDb", lid)
+    tip = K.pad(body, sk, s, T("轴承凸台"), "2 * HalfLen")
+    if not lid:
+        sk = K.Sketch(body, s, "YZ_Plane", T("筋 草图"), offset="-(HalfLen - RibInset)")
+        for lo, hi, d in (("-(RibThk / 2)", "RibThk / 2", "BoreDa"), ("CenterDist - RibThk / 2", "CenterDist + RibThk / 2", "BoreDb")):
+            top = f"AxisHeight - {d} / 2 - BossWall / 2"
+            sk.polygon([(lo, "FootThk / 2"), (hi, "FootThk / 2"), (hi, top), (lo, top)])
+        tip = K.pad(body, sk, s, T("筋"), "2 * (HalfLen - RibInset)")
     doc.recompute()
     K.settle(doc, body)
     names = concave_edges(tip.Shape)
