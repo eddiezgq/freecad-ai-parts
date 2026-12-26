@@ -77,6 +77,32 @@ def ring_edges(shape, g: dict, z: float, tol: float = 1e-3) -> list[str]:
     return out
 
 
+def _why(shape, names, r, f, part):
+    def mid(e):
+        return tuple(round(c, 3) for c in e.valueAt((e.FirstParameter + e.LastParameter) / 2))
+
+    def works(es):
+        try:
+            sh = shape.makeFillet(r, es)
+            return "ok" if sh.isValid() and sh.Solids else "invalid"
+        except Exception as ex:  # noqa: BLE001
+            return str(ex)[:60]
+    es = [shape.getElement(n) for n in names]
+    print("GBX", part, f.State, f.getStatusString(), "edges", len(es), "all:", works(es), "base valid", shape.isValid(), flush=True)
+    for n, e in zip(names, es, strict=True):
+        w = works([e])
+        if w != "ok":
+            print("GBX single", n, e.ShapeType, round(e.Length, 3), mid(e), w, flush=True)
+    keep = []
+    for n, e in zip(names, es, strict=True):
+        w = works([*keep, e])
+        if w == "ok":
+            keep.append(e)
+        else:
+            print("GBX add", n, round(e.Length, 3), mid(e), w, flush=True)
+    print("GBX kept", len(keep), flush=True)
+
+
 def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
     if not names:
         raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
@@ -117,7 +143,11 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
             tip = K.pad(body, sk, s, T(f"筋（{side}）"), "HalfLen - RibInset - MidWall")
     doc.recompute()
     K.settle(doc, body)
-    _fillet(body, tip, concave_edges(tip.Shape), s, T("内角圆角"))
+    names = concave_edges(tip.Shape)
+    f = _fillet(body, tip, names, s, T("内角圆角"))
+    doc.recompute()
+    if "Invalid" in f.State or f.Shape.isNull() or not f.Shape.isValid():
+        _why(tip.Shape, names, g["fillet_mm"], f, part)
     sk = K.Sketch(body, s, "XY_Plane", T("内腔 草图"), offset="AxisHeight" if lid else "FootThk")
     sk.rounded("InnerHalf", "-(InnerLeft)", "CavityY", "CavityR")
     cav = K.through(body, sk, s, T("内腔"), "RoofHeight" if lid else "AxisHeight - FootThk")
