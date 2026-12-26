@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "fcbaa9b92b82759a353e34664430094b3894c708ade14d1460ea90c3bfb69dc4",
+  "response": {
+    "id": "feceb0e9-7416-4f5b-92c2-52e915ab5093",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "the deflection must stay below 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6",
+              "unit": "mm",
+              "value": 6
+            },
+            {
+              "name": "a",
+              "quote": "8",
+              "unit": "mm",
+              "value": 8
+            },
+            {
+              "name": "a",
+              "quote": "11 mm",
+              "unit": "mm",
+              "value": 11
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "a = 6, 8 and 11 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

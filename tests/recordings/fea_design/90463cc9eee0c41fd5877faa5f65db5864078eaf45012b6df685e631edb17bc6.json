@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "90463cc9eee0c41fd5877faa5f65db5864078eaf45012b6df685e631edb17bc6",
+  "response": {
+    "id": "6bce449a-244d-4928-99e4-b4c11bf65353",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "越轻越好"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "变形不超过 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "除了变形不超过 1 mm 以外，对强度（安全系数或应力）有没有限制？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Radius",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}
