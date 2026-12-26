@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import collections
+import hashlib
 import json
 import math
 import os
@@ -19,6 +21,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -357,6 +360,7 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
 ERROR_MAX_ELEMENTS = 400_000                             # 超过就不做误差估计（.dat 约 4 行 × 100 字节 / 单元）
 GAMMA_FLAT = 1e-3                                        # 形状因子小于它的四面体当作压扁了（体积接近 0，CalculiX 报 nonpositive jacobian）
 # 遇到扁平单元依次试：（尺寸倍数，三维算法 10 = HXT、1 = Delaunay）。gmsh 自带的优化修不好它，Netgen 优化会让进程崩溃（细则-F14 第三节）
+CURVATURE = 16                      # 圆角、圆孔按曲率加密：一整圈划几个单元（算例 mesh.curvature_elements 可改）
 FLAT_RETRY = ((0.94, 10), (0.94 ** 2, 10), (0.94 ** 3, 10), (1.0, 1))
 
 
@@ -374,11 +378,11 @@ def _flat_elements(gmsh) -> list[list[float]]:
     return [[round(float(x), 3) for x in np.mean([pos[int(n)] for n in conn[i][:4]], axis=0)] for i in bad]
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None):
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None, curvature=CURVATURE):
     """划网格，算之前先查有没有压扁的单元（细则-F14 决定 5）：有就换尺寸、换算法重划，都不行就拒绝，不送去求解"""
     if "fap_remeshed" in gmsh.model.getAttributeNames():
         gmsh.model.removeAttribute("fap_remeshed")
-    kw = {"max_elements": max_elements, "size_field": size_field}
+    kw = {"max_elements": max_elements, "size_field": size_field, "curvature": curvature}
     out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, **kw)
     first = _flat_elements(gmsh)
     if not first:
@@ -401,8 +405,50 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
                      "请修改那里的几何（去掉细小面、尖角），或换一个网格尺寸")
 
 
+MESH_KEEP = 4                       # 记住最近几套网格（ADR-0335 第四节）：算前试算、静力、失稳检查、各工况用的是同一套
+MESH_KEEP_ELEMENTS = 200_000        # 超过这么多单元的不记，免得占内存
+_kept: collections.OrderedDict = collections.OrderedDict()
+_MESH_OPTIONS = ("Mesh.MeshSizeMax", "Mesh.MeshSizeMin", "Mesh.MeshSizeFromCurvature", "Mesh.ElementOrder", "Mesh.HighOrderOptimize", "Mesh.Algorithm3D",
+                 "Mesh.MaxNumThreads3D", "Mesh.SecondOrderLinear", "Mesh.MeshSizeExtendFromBoundary")
+
+
+def _mesh_key(step_path, *args):
+    return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
+
+
+def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, curvature=CURVATURE):
+    """当前模型是刚读进来的 step_path：同一个文件、同样的参数划过，就把那套网格原样放回去；否则划一遍并记住"""
+    if size_field is not None or gmsh.model.getEntities(3) == []:
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, size_field=size_field, curvature=curvature)
+    key = _mesh_key(step_path, size_mm, list(fine_faces), max_elements, refine, balls, size_div, curvature)
+    hit = _kept.get(key)
+    if hit is None:
+        ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+        if len(tets) <= MESH_KEEP_ELEMENTS:
+            m = gmsh.model.mesh
+            rows = [(d, t, m.getNodes(d, t), m.getElements(d, t)) for d, t in gmsh.model.getEntities()]
+            attrs = {a: gmsh.model.getAttribute(a) for a in gmsh.model.getAttributeNames() if a.startswith("fap_")}
+            _kept[key] = rows, attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
+            while len(_kept) > MESH_KEEP:
+                _kept.popitem(last=False)
+        return ntags, xyz, tets
+    _kept.move_to_end(key)
+    rows, attrs, options, out = hit
+    for d, t, (nt, x, par), _ in rows:
+        if len(nt):
+            gmsh.model.mesh.addNodes(d, t, nt, x, par)
+    for d, t, _, (et, etg, en) in rows:
+        if len(et):
+            gmsh.model.mesh.addElements(d, t, et, etg, en)
+    for a, v in attrs.items():
+        gmsh.model.setAttribute(a, v)
+    for o, v in options.items():
+        gmsh.option.setNumber(o, v)
+    return tuple(a.copy() for a in out)
+
+
 def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, algorithm=10,
-               size_field=None):
+               size_field=None, curvature=CURVATURE):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     if "fap_coarse_face" in gmsh.model.getAttributeNames():
@@ -412,7 +458,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     h = size_mm or diag / size_div
     gmsh.option.setNumber("Mesh.MeshSizeMax", h)
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
-    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", curvature)
     # 先生成一阶网格、再升二阶（边中点放在曲面上）；升阶后有翻转或很扭曲的单元（最小缩放雅可比 < 0.1）时，改成直边二阶单元
     # （边中点取在弦的中点，单元不会翻转，曲面按弦近似）。不用 gmsh 的高阶优化：薄板这类网格上它会抛出无法捕获的 C++ 异常、
     # 整个进程退出（ADR-0093 F2，NAFEMS LE1 的 0.1 m 薄板就会）
@@ -1223,8 +1269,9 @@ def _prep_body(gmsh, body, setup, tmp):
             gmsh.model.mesh.clear()
             load_step(gmsh, body["step_path"], tmp)                  # 扫掠试过、改过模型：重新读，退回四面体
     if hexes is None:
-        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div,
-                                 size_field=body.get("size_field"))
+        ntags, xyz, tets = mesh_step(gmsh, body["step_path"], size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls,
+                                      size_div=div, size_field=body.get("size_field"),
+                                      curvature=CURVATURE if setup.get("rigid_check") else msh.get("curvature_elements", CURVATURE))
         qual = quality(gmsh)
     else:
         from analysis.fea import sweep

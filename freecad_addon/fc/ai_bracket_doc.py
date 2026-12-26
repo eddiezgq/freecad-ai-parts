@@ -94,6 +94,50 @@ class Sketch:
         self.sk.setExpression(f"Constraints[{k}]", self.s.ref(d))
 
 
+    def rounded(self, x: str, y0: str, y1: str, r: str) -> None:
+        """对称于 x = 0 的圆角矩形：x 半宽，y0、y1 下、上边"""
+        import Part
+        import Sketcher
+
+        X, a, b, R = self._num(x), self._num(y0), self._num(y1), self._num(r)
+        c = Sketcher.Constraint
+        ends = [((-X + R, a), (X - R, a)), ((X, a + R), (X, b - R)), ((X - R, b), (-X + R, b)), ((-X, b - R), (-X, a + R))]
+        lines = [self.sk.addGeometry(Part.LineSegment(V(*p, 0), V(*q, 0)), False) for p, q in ends]
+        arcs = [self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), math.radians(d), math.radians(d + 90)), False)
+                for cx, cy, d in ((X - R, a + R, 270), (X - R, b - R, 0), (-X + R, b - R, 90), (-X + R, a + R, 180))]
+        for i in range(4):                                   # 边 i 的终点接圆角 i 的起点，圆角 i 的终点接下一条边
+            self.sk.addConstraint(c("Tangent", lines[i], 2, arcs[i], 1))
+            self.sk.addConstraint(c("Tangent", arcs[i], 2, lines[(i + 1) % 4], 1))
+            self.sk.addConstraint(c("Vertical" if i % 2 else "Horizontal", lines[i]))
+            if i:
+                self.sk.addConstraint(c("Equal", arcs[0], arcs[i]))
+        k = self.sk.addConstraint(c("Radius", arcs[0], R))
+        self.sk.setExpression(f"Constraints[{k}]", self.s.ref(r))
+        self._bind("DistanceY", lines[0], 1, y0)
+        self._bind("DistanceY", lines[2], 1, y1)
+        self._bind("DistanceX", lines[1], 1, x)
+        self._bind("DistanceX", lines[3], 1, f"-({x})")
+
+    def half_disc(self, x: str, y: str, d: str, upper: bool) -> None:
+        """半圆片：直边水平、过圆心"""
+        import Part
+        import Sketcher
+
+        cx, cy, R = self._num(x), self._num(y), self._value(d) / 2
+        c, a0 = Sketcher.Constraint, 0.0 if upper else math.pi
+        arc = self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), a0, a0 + math.pi), False)
+        s = 1 if upper else -1
+        line = self.sk.addGeometry(Part.LineSegment(V(cx - s * R, cy, 0), V(cx + s * R, cy, 0)), False)
+        self.sk.addConstraint(c("Coincident", arc, 2, line, 1))
+        self.sk.addConstraint(c("Coincident", line, 2, arc, 1))
+        self.sk.addConstraint(c("Horizontal", line))
+        self.sk.addConstraint(c("PointOnObject", arc, 3, line))
+        self._bind("DistanceX", arc, 3, x)
+        self._bind("DistanceY", arc, 3, y)
+        k = self.sk.addConstraint(c("Diameter", arc, 2 * R))
+        self.sk.setExpression(f"Constraints[{k}]", self.s.ref(d))
+
+
 def through(body, sk: Sketch, sizes: Sizes, label: str, depth: str):
     f = body.newObject("PartDesign::Pocket", "Pocket")
     f.Profile, f.Label, f.Type, f.Reversed = sk.sk, label, "Length", True
