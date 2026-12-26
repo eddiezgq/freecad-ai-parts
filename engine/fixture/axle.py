@@ -23,7 +23,9 @@ from engine.fixture import scheme as S
 WORDS = ("轴放进两块 V 形块里，推过去靠紧端面的挡块", "压在外圆的最高线上", "V 形块")
 LIFTS = tuple(range(0, 45, 5))                  # 轴线比最低高度再抬多少
 OFFS = (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0, 30.0, -30.0)      # 挡块离轴线横向多远：端面中间有孔的往旁边挪
-SAME = 3
+SAME = 3                                        # 同样两段外圆，V 形块的位置最多试几种
+PRESS_IN_MM = 7.0                               # 压紧点离接触段两头至少多少
+STRAP_W_MM = {12: 40.0, 16: 60.0}               # 系列压板的宽
 STOP_EDGE_MM = 6.0                              # 顶丝中心离端面边、孔边至少多少
 LINES = ((-math.sqrt(0.5), -math.sqrt(0.5)), (math.sqrt(0.5), -math.sqrt(0.5)), (0.0, 1.0))      # 接触线的方向（y, z）：V 两条、压板一条
 
@@ -44,16 +46,13 @@ class Seg:
 
 @dataclass(frozen=True)
 class Seat:
-    """一块 V 形块的位置：中心 x、和外圆接触的一段"""
+    """一块 V 形块的位置：中心 x、和外圆接触的一段、压板压在哪（接触点也按这里算：力从压板直着传到 V 上）"""
 
     seg: Seg
     x: float
     c0: float
     c1: float
-
-    @property
-    def mid(self) -> float:
-        return (self.c0 + self.c1) / 2
+    mid: float
 
     @property
     def thin(self) -> bool:
@@ -143,8 +142,8 @@ def segments(v: EC.View) -> list[Seg]:
     return [Seg(a, b, r, max((fs[i]["radius_mm"] for i in own if fs[i].get("inner") and v.fb[i][0][0] < b - 0.05 and v.fb[i][1][0] > a + 0.05), default=0.0)) for r, a, b in run]
 
 
-def seats(v: EC.View, rs: Sequence[float], L: float) -> list[Seat]:
-    """长 L 的 V 形块能放的位置：不碰更粗的地方，碰到外圆的长度够"""
+def seats(v: EC.View, rs: Sequence[float], L: float, w: float) -> list[Seat]:
+    """长 L 的 V 形块能放的位置：不碰更粗的地方，碰到外圆的长度够。压在接触段中间，宽 w 的压板会碰到旁边更粗的台阶就挪开"""
     out, gap = [], _p("edge_gap_mm")
     for s in segments(v):
         mid = (s.x0 + s.x1) / 2
@@ -158,35 +157,38 @@ def seats(v: EC.View, rs: Sequence[float], L: float) -> list[Seat]:
         for x in dict.fromkeys(round(min(max(q, a), b), 3) for q in (mid, s.x0 + L / 2, s.x1 - L / 2)):
             c0, c1 = max(s.x0, x - L / 2), min(s.x1, x + L / 2)
             if c1 - c0 >= _p("contact_min_mm"):
-                out.append(Seat(s, x, c0, c1))
+                m = min(max((c0 + c1) / 2, a - L / 2 + w / 2), b + L / 2 - w / 2)
+                out.append(Seat(s, x, c0, c1, m if c0 + PRESS_IN_MM <= m <= c1 - PRESS_IN_MM else (c0 + c1) / 2))
     return out
 
 
 def touches(v: EC.View, s: Seat) -> bool:
-    """三条接触线上都是完整的外圆面：没有键槽、孔、扁切进来"""
+    """三条接触线上都是完整的外圆面：没有键槽、孔、扁切进来。从轴心（空心的从内孔壁）到表面一路查：键槽宽，槽壁、槽底可能离表面上那一点都不近"""
     c, fs = (v.ends[0].c[1], v.ends[0].z), v.geom["faces"]
     m = EC.CONTACT_MM
     e = m + 0.5
     for (ny, nz), x in itertools.product(LINES, (s.c0 + e, s.mid, s.c1 - e)):
-        p = (x, c[0] + s.seg.r * ny, c[1] + s.seg.r * nz)
+        n = math.ceil((s.seg.r - s.seg.ri) / m)
+        rr = [s.seg.r - (s.seg.r - s.seg.ri) * q / n for q in range(n)]
+        ps = [(x, c[0] + r * ny, c[1] + r * nz) for r in rr]
         on = False
         for i, f in enumerate(fs):
             lo, hi = v.fb[i]
             if _coaxial(v, i, c):
                 on |= f.get("inner") is False and abs(f["radius_mm"] - s.seg.r) < 0.01 and lo[0] - 0.01 <= x <= hi[0] + 0.01
-            elif not (f["surface"] == "plane" and abs(abs(S._rot(v.m, f["normal"])[0]) - 1) < 1e-6) and all(lo[k] - m <= p[k] <= hi[k] + m for k in range(3)):
+            elif not (f["surface"] == "plane" and abs(abs(S._rot(v.m, f["normal"])[0]) - 1) < 1e-6) and any(all(lo[k] - m <= p[k] <= hi[k] + m for k in range(3)) for p in ps):
                 return False
         if not on:
             return False
     return True
 
 
-def pairs(v: EC.View, rs: Sequence[float], L: float, cog: float) -> list[tuple[Seat, Seat]]:
+def pairs(v: EC.View, rs: Sequence[float], L: float, w: float, cog: float) -> list[tuple[Seat, Seat]]:
     """两块 V 的位置：重心在中间、离得够远；厚实的先；轴绕自己转只靠摩擦，托的外圆越粗越止得住，所以粗的先，再离得远的先。
     同样两段外圆最多留 SAME 种"""
     span = max(b[1][0] for b in v.fb) - min(b[0][0] for b in v.fb)
     g, out = _p("cog_margin_mm"), []
-    for a, b in itertools.combinations(sorted(seats(v, rs, L), key=lambda s: s.mid), 2):
+    for a, b in itertools.combinations(sorted(seats(v, rs, L, w), key=lambda s: s.mid), 2):
         if a.mid + g <= cog <= b.mid - g and b.mid - a.mid >= _p("span_min_frac") * span and b.x - a.x >= L + 10.0:
             out.append((a, b))
     out.sort(key=lambda q: (q[0].thin + q[1].thin, -round(q[0].seg.r + q[1].seg.r, 2), -round(q[1].mid - q[0].mid, 1), q[0].x, q[1].x))
@@ -206,13 +208,12 @@ def _vee(t: EC.Try, v: EC.View, rs, name: str, s: Seat, plate, pl) -> str | None
     mk, u = F.v_block_side_flange(D, D, plate, None, za, True)
     if mk.comp is None:
         return mk.why
-    half = u.k * A.plate_info(plate).px / 2
     boxes = tuple(A.Box((s.x - u.L / 2, y + a, 0.0), (s.x + u.L / 2, y + b, h)) for a, b, h in ((-u.ridge_half, u.ridge_half, u.H), (-u.W / 2, -u.ridge_half, u.tf), (u.ridge_half, u.W / 2, u.tf)))
     if any(rs[i] > s.seg.r + 1e-3 and all(lo[k] < b.hi[k] - A.TOL and hi[k] > b.lo[k] + A.TOL for k in range(3)) for b in boxes for i, (lo, hi) in enumerate(v.fb)):
         return f"{name} 碰到轴上更粗的地方"
     cid = mk.comp["id"]
     t.made[cid] = mk.comp
-    t.pieces.append(S.Piece(name, cid, "v_block", "locate", tuple(EC._cell(pl, s.x, y + q) for q in (-half, half)), (s.x, y, 0.0), 0, boxes, name, True, mk.why))
+    t.pieces.append(S.Piece(name, cid, "v_block", "locate", tuple(EC._cell(pl, s.x, y + q) for q in (-u.half, u.half)), (s.x, y, 0.0), 0, boxes, name, True, mk.why))
     t.rows += [replace(r, element=cid) for r in S.v_contacts(name, s.mid, y, za, D)]
     t.steps.append(f"{name}：V 形块 {S.short(cid)}（要做），两颗螺钉装在底板上，托外圆 Ø{D:g}，槽底离底板 {u.tg:g} mm")
     t.geo.append(f"{name} 的 V 口与外圆 Ø{D:g}：只在两条线上碰，按几何保证，不按包络查；接触长 {s.c1 - s.c0:.4g} mm")
@@ -264,7 +265,7 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
 
 def _shift(s: Seat, dx: float) -> Seat:
     g = s.seg
-    return Seat(Seg(g.x0 + dx, g.x1 + dx, g.r, g.ri), s.x + dx, s.c0 + dx, s.c1 + dx)
+    return Seat(Seg(g.x0 + dx, g.x1 + dx, g.r, g.ri), s.x + dx, s.c0 + dx, s.c1 + dx, s.mid + dx)
 
 
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
@@ -287,7 +288,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         cache_: dict = {"force_need_n": strap_force_n, "series": series}
         for k, p, vs, rs in lying:
             n = 0
-            for a, b in pairs(vs[0], rs, L, S._rot(vs[0].m, geom["centroid_mm"])[0]):
+            for a, b in pairs(vs[0], rs, L, STRAP_W_MM.get(d, 60.0), S._rot(vs[0].m, geom["centroid_mm"])[0]):
                 if n >= _p("layout_try"):
                     break
                 v0 = next((v for v in vs if touches(v, a) and touches(v, b)), None)

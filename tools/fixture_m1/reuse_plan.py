@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.fixture import clampcode as C
 from engine.fixture import family as F
+from engine.fixture import matrices as M
 from engine.fixture import reuse as RU
 from engine.fixture import scheme as S
 from tools.fixture_m1 import auto_plan as AU
@@ -127,7 +128,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         nonlocal best
         t, name = time.perf_counter(), prefix + name
         if ends:
-            out = AU.flat4_runs(AU.blank(gpath), only, real_plates, real_comps, always=True) if ends.startswith("flat4-") else AU.pins_runs(AU.blank(gpath), only, real_plates, real_comps, always=True) if ends.startswith("pins-") else AU.endcyl_runs(AU.blank(gpath), only, real_plates, real_comps, ends)
+            out = AU.endcyl_runs(AU.blank(gpath), only, real_plates, real_comps, ends) if ends.startswith("endcyl-") else AU.direct_runs(ends.split("-")[0], AU.blank(gpath), only, real_plates, real_comps, always=True)
         else:
             out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
         v = _verdict(out, g, rec)
@@ -179,7 +180,7 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         return None
     tpl = rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face")
 
-    ends = t if (t := rec["scheme"].get("template") or "").startswith(("endcyl-", "flat4-", "pins-")) else None      # 端面加圆柱、四点等高支承、一面两销的模板（ADR-0260 S18、S19、S21）
+    ends = t if M.is_template(t := rec["scheme"].get("template")) else None      # 直接模板（ADR-0260 S18–S22）
 
     def walk() -> None:
         if ends:
