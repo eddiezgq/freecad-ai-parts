@@ -309,7 +309,7 @@ def drawing(doc, body, result: dict, pl: dict, part: str, *, name: str, drawing_
     face = P._edge(front, flat)
     if face:
         wq.gdt.add_datum(front, face, "A")
-        wq.gdt.add_tolerance(top, P._circle_edge(top, hole / 2, jy[-1] - mid, -jx), "position", f"{pl['pos_joint']:g}", diameter=True, datums=["A"], offset=(16.0, 20.0))
+        wq.gdt.add_tolerance(top, P._circle_edge(top, hole / 2, jy[-1] - mid, -jx), "position", f"{pl['pos_joint']:g}", diameter=True, datums=["A"], offset=(-40.0, 20.0) if lid else (16.0, 20.0))
         if not lid:
             wq.gdt.add_tolerance(top, P._circle_edge(top, b["hole_d_mm"] / 2, b["y_mm"][1] - mid, b["x_mm"]), "position", f"{pl['pos_base']:g}", diameter=True,
                                  datums=["A"], offset=(7.0, 26.0))
