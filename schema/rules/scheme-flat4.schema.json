@@ -137,7 +137,9 @@
         "edge_min_mm",
         "side_height_margin_mm",
         "side_spread_min_frac",
-        "no_floating_support_under_clamp"
+        "no_floating_support_under_clamp",
+        "support_gap_min_mm",
+        "cog_margin_mm"
       ],
       "properties": {
         "support_count": {
@@ -162,6 +164,12 @@
           "$ref": "#/$defs/param"
         },
         "no_floating_support_under_clamp": {
+          "$ref": "#/$defs/param"
+        },
+        "support_gap_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "cog_margin_mm": {
           "$ref": "#/$defs/param"
         }
       }
