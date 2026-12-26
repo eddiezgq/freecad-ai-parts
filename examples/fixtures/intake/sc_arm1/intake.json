@@ -17,10 +17,10 @@
  },
  "sources": [],
  "route": "scratch",
- "verdict": "timeout",
+ "verdict": "passed",
  "seconds": {
   "读零件": 1.3,
-  "合计": 2402.3
+  "合计": 230.5
  },
  "rules": {
   "fixture-families": "1",
@@ -31,13 +31,10 @@
   "fixture-intake": "1"
  },
  "scratch": {
-  "outcome": "timeout",
-  "seconds": 2400.1
+  "outcome": "passed",
+  "seconds": 228.1
  },
- "gaps": [
-  {
-   "kind": "time_limit",
-   "text": "从头搜到 2400 秒停下，没搜完：不等于做不成"
-  }
- ]
+ "illustrative": true,
+ "scheme": "sc_arm1",
+ "result": "examples/fixtures/intake/sc_arm1/auto.json"
 }

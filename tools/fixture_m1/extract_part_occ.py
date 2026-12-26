@@ -284,6 +284,11 @@ def extract(step: str, note: str = "") -> dict:
             outer = BRepTools.OuterWire_s(f)
             d["outline"] = _poly(outer)
             d["holes"] = [_poly(TopoDS.Wire_s(w)) for w in _items(f, TopAbs_WIRE) if not w.IsSame(outer)]
+        else:                                                  # 这个面占的三维范围：查压板正下方是不是全是实体用（ADR-0260 S18）
+            fb = Bnd_Box()
+            BRepBndLib.AddOptimal_s(f, fb, False, False)
+            v = fb.Get()
+            d["bbox_mm"] = [[round(x, 4) for x in v[:3]], [round(x, 4) for x in v[3:]]]
         faces.append(d)
     g = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, g)
