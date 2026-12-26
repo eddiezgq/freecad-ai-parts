@@ -382,7 +382,7 @@ def _inner(study: dict, mats: dict) -> dict:
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
     inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm"),
-                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive") if k in m}},
+                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive", "curvature_elements") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if study.get("reference_temperature_c") is not None:     # 无应力温度（细则-F11 决定 4）
