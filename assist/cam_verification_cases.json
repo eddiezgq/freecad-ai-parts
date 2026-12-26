@@ -4406,6 +4406,13 @@
   "category": "geom",
   "title": {"zh": "从三维模型取刀柄外形与造型尺寸一致（夹刀端朝下 / 朝上）", "en": "holder profile from a 3D model matches the modelled dimensions (clamping end down / up)"},
   "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-519",
+  "test": "tests/test_cam_lathe_job_0322.py::test_off_axis_shaft_is_aligned",
+  "category": "geom",
+  "title": {"zh": "车削件轴线不沿 Z：自动摆正的副本读出的外圆、槽、内孔与原来摆正的一样", "en": "off-axis turned part: the auto-aligned copy gives the same diameters, grooves and bores"},
+  "source": "ADR-0322"
  }
  ]
 }

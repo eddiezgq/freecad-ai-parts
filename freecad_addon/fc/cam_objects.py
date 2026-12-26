@@ -170,6 +170,7 @@ class JobProxy:
         _add(obj, "App::PropertyString", "Programs", "正式程序（JSON：文件名 → 文本）", hidden=True)
         _add(obj, "App::PropertyString", "Replay", "回放数据（JSON：每个程序的仿真程序、毛坯、刀具、带行号的检查）", hidden=True)
         _add(obj, "App::PropertyBool", "Cycles", "车削正式程序用固定循环（G71 / G70 / G76；FANUC、广数）", False)
+        _add(obj, "App::PropertyBool", "Tailstock", "车：用尾座顶尖顶住右端（细长轴；ADR-0322）", False)
         _add(obj, "App::PropertyString", "TurnMode", "上次同步装夹时的干法（single / twin；ADR-0106 C4d）", "single", hidden=True)
         _add(obj, "App::PropertyString", "QualityOps", "质量：工厂的工序号，每个程序（每次装夹）一个，逗号分隔，按程序顺序（推送质量服务器用，ADR-0265 65b）", "")
         _add(obj, "App::PropertyStringList", "QualityChars", "质量：特性对应，一行一个“气泡号: 特征名, 特征名”——由人指定，不猜（ADR-0265 65b）")
@@ -528,6 +529,16 @@ def new_job(doc, model, kind: str, *, machine: str | None = None, post: str = "f
     """选中的零件 → 作业（车：读回转体轮廓；铣：零件包围盒当毛坯）+ 装夹"""
     from freecad_addon.fc import cam_doc
 
+    ft = None
+    if kind == "turn":                            # 先读轮廓，读不出来不建作业（平缝机卡点 ⑤：原来报错后留下空作业）
+        try:
+            ft = cam_doc.turn_features(model.Shape)
+        except cam_doc.CamDocError:
+            pl = cam_doc.turn_alignment(model.Shape)
+            if pl is None:
+                raise
+            ft = cam_doc.turn_features(cam_doc.aligned(model.Shape, pl))   # 摆正后还读不出来就照样报错、不建作业
+            model = _aligned_copy(doc, model, pl)
     job = doc.addObject("App::DocumentObjectGroupPython", "WqCamJob")
     JobProxy(job)
     _attach_vp(job, JobVP)
@@ -538,7 +549,6 @@ def new_job(doc, model, kind: str, *, machine: str | None = None, post: str = "f
     job.Post, job.Kienzle, job.ToolLibrary, job.Item = post, kienzle, tool_library, model.Label
     shape = model.Shape
     if kind == "turn":
-        ft = cam_doc.turn_features(shape)
         data = {"segments": ft["segments"], "chamfer_mm": ft["chamfer_mm"], "grooves": ft["grooves"],
                 "bore": ft["bore"], "threads": _threads(threads), "z_right": ft["z_right"]}
         for key in ("bore_profile", "profile", "face_grooves"):
@@ -562,6 +572,19 @@ def new_job(doc, model, kind: str, *, machine: str | None = None, post: str = "f
         job.addObject(s)
     doc.recompute()
     return job
+
+
+def _aligned_copy(doc, model, pl):
+    """车削件轴线不沿 Z：建一个摆正的副本当作业的零件（轴线沿 Z、过原点；ADR-0322），原零件隐藏、不动。
+    副本是那一刻的形状：原零件改了要重新建作业"""
+    from freecad_addon.fc import cam_doc
+
+    cp = doc.addObject("Part::Feature", model.Name + "_Turn")
+    cp.Shape = cam_doc.aligned(model.Shape, pl)
+    cp.Label = T("{}（车削摆正）").format(model.Label)
+    if getattr(model, "ViewObject", None) is not None:
+        model.ViewObject.Visibility = False
+    return cp
 
 
 BACK_N = 10          # 双主轴：背面（副主轴一侧）车刀的缺省刀号 = 右端同类刀号 + 10（ADR-0106 C4d）
@@ -792,6 +815,8 @@ def turn_setup(job) -> dict:
     d = _js(job, "PartData", {})
     s = {"mode": "turn", "machine": job.Machine, "item": job.Item, "segments": d["segments"], "chamfer_mm": d.get("chamfer_mm", 0.0),
          "cycles": bool(getattr(job, "Cycles", False))}
+    if getattr(job, "Tailstock", False):                       # 尾座顶尖（ADR-0322）
+        s["tailstock"] = True
     if job.Kienzle:
         s["kienzle"] = job.Kienzle
     if float(getattr(job, "StockAllow", 0.0) or 0.0) > 0:      # 铸锻件毛坯：零件外形均匀放大，粗车改仿形（ADR-0239）
