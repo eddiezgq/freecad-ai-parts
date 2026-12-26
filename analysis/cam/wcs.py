@@ -72,13 +72,24 @@ def matrix4(R, origin_model_rotated) -> np.ndarray:
     return M
 
 
+def to_model(points, matrix, z_top: float) -> np.ndarray:
+    """程序坐标的点 (n, 3) → 原零件坐标（ADR-0336）：程序坐标 = 工件坐标矩阵 · 模型 − (0, 0, z_top)，这里反过来；
+    matrix 为 None 时只加回 z_top"""
+    P = np.asarray(points, float).reshape(-1, 3) + np.array([0.0, 0.0, float(z_top)])
+    if matrix is None:
+        return P
+    Mi = np.linalg.inv(np.asarray(matrix, float))
+    return P @ Mi[:3, :3].T + Mi[:3, 3]
+
+
 ORIGIN_TEXT = {"model": "X0Y0 在模型原点", "lf": "X0Y0 在毛坯左前角", "rf": "X0Y0 在毛坯右前角",
                "lb": "X0Y0 在毛坯左后角", "rb": "X0Y0 在毛坯右后角", "center": "X0Y0 在毛坯中心",
-               "point": "X0Y0 在选的点"}
+               "point": "X0Y0 在选的点", "prev": "X0Y0 同上一作业"}
 
 
 HEAD_TEXT = {"lf": "工件坐标：X0Y0 在毛坯左前角", "rf": "工件坐标：X0Y0 在毛坯右前角", "lb": "工件坐标：X0Y0 在毛坯左后角",
-             "rb": "工件坐标：X0Y0 在毛坯右后角", "center": "工件坐标：X0Y0 在毛坯中心", "point": "工件坐标：X0Y0 在选的点"}
+             "rb": "工件坐标：X0Y0 在毛坯右后角", "center": "工件坐标：X0Y0 在毛坯中心", "point": "工件坐标：X0Y0 在选的点",
+             "prev": "工件坐标：X0Y0 同上一作业"}
 
 
 def describe(spec: dict | None) -> str | None:
