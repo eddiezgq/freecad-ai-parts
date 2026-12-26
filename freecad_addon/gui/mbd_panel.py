@@ -10,6 +10,7 @@ import threading
 from PySide import QtCore, QtWidgets
 
 from assist.i18n import tr as T
+from freecad_addon.gui.vscroll import VScroll
 
 ARM_FIELDS = (("base_height_mm", "底座高度 mm"), ("l1_mm", "大臂长 mm"), ("m1_kg", "大臂质量 kg"),
               ("l2_mm", "小臂长 mm"), ("m2_kg", "小臂质量 kg"), ("elbow_kg", "肘关节模组质量 kg"),
@@ -90,10 +91,10 @@ class MbdPanel(QtWidgets.QDockWidget):
         self.table = QtWidgets.QTableWidget(0, len(HEADERS))
         self.table.setHorizontalHeaderLabels([T(h) for h in HEADERS])
         self.table.verticalHeader().setVisible(False)
-        self.table.setMaximumHeight(150)
         lay.addWidget(self.table)
         self.plot = self._make_plot()
         if self.plot is not None:
+            self.plot.setMinimumHeight(200)
             lay.addWidget(self.plot, 1)
         row = QtWidgets.QHBoxLayout()
         self.joint = QtWidgets.QComboBox()
@@ -107,7 +108,7 @@ class MbdPanel(QtWidgets.QDockWidget):
         self.status = QtWidgets.QLabel(T("选模型、填参数后点“计算”。"))
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
-        self.setWidget(w)
+        self.setWidget(VScroll(w))
         self.there_and_back.toggled.connect(self.inputs["duration_s"].setDisabled)      # 往返时长由运动时间和停顿定
         self.model.currentIndexChanged.connect(lambda *_: self._model_changed())
         self.run_button.clicked.connect(lambda *_: self.compute())
@@ -243,6 +244,7 @@ class MbdPanel(QtWidgets.QDockWidget):
             for j, text in enumerate(cells):
                 self.table.setItem(i, j, QtWidgets.QTableWidgetItem(text))
         self.table.resizeColumnsToContents()
+        self._fit_table()
         self.joint.clear()
         for d in drives:
             if d["unit_force"] == "N·m":
@@ -254,6 +256,13 @@ class MbdPanel(QtWidgets.QDockWidget):
         self._draw(out)
         self.status.setText(T(f"算完（{out.get('elapsed_s', 0):.1f} s，MuJoCo {out['solver']['version']}）。"
                               + (f"最吃力的是 {worst['joint']}。" if worst else "") + "可选一个关节“送去选型”。"))
+
+    def _fit_table(self) -> None:
+        """表多高看几行：每个关节都看得见，不用在小框里再滚"""
+        t = self.table
+        rows = sum(t.rowHeight(i) for i in range(t.rowCount()))
+        bar = t.horizontalScrollBar().sizeHint().height()
+        t.setFixedHeight(min(t.horizontalHeader().sizeHint().height() + rows + bar + 2 * t.frameWidth() + 2, 320))
 
     def _draw(self, out: dict) -> None:
         if self.plot is None:

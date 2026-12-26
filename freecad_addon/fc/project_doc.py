@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import FreeCAD
 
+from assist.i18n import tr as T
+
 OBJECT = "FapProject"
 
 
@@ -14,8 +16,8 @@ def write(doc, text: str) -> None:
     obj = doc.getObject(OBJECT)
     if obj is None:
         obj = doc.addObject("App::FeaturePython", OBJECT)
-        obj.Label = "AI Parts 方案记录"
-        obj.addProperty("App::PropertyString", "Record", "AI Parts", "方案记录 fap-project/1（JSON）")
+        obj.Label = T("AI Parts 方案记录")
+        obj.addProperty("App::PropertyString", "Record", "AI Parts", T("方案记录 fap-project/1（JSON）"))
         obj.setEditorMode("Record", 1)
         if FreeCAD.GuiUp and getattr(obj, "ViewObject", None) is not None:
             obj.ViewObject.Visibility = False

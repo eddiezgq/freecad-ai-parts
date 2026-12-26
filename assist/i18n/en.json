@@ -10383,5 +10383,18 @@
   "算完（{} s，MuJoCo {}）。": "Done ({} s, MuJoCo {}). ",
   "缺样本质量：": "Data sheet mass missing: ",
   "最吃力的是 {}。": "Joint {} is loaded most. ",
-  "多体动力学模块不可用：": "Multibody dynamics module not available: "
+  "多体动力学模块不可用：": "Multibody dynamics module not available: ",
+  "峰值": "Peak",
+  "录制目录（默认：示例的那一份）": "Recording folder (default: the example's own)",
+  "AI Parts 方案记录": "AI Parts design record",
+  "方案记录 fap-project/1（JSON）": "Design record fap-project/1 (JSON)",
+  "没有显示环境，无法截图；headless 模式请在 Xvfb 下运行 FreeCAD worker": "No display, cannot take a screenshot; in headless mode run the FreeCAD worker under Xvfb",
+  "实例名": "Instance name",
+  "组件 id": "Component id",
+  "未知视角 {}，可选：{}": "Unknown view {}; choose from: {}",
+  "宽高须在 64–4096 像素之间": "Width and height must be 64–4096 pixels",
+  "FreeCAD 未能生成 PNG": "FreeCAD did not produce a PNG",
+  "端口 id": "Port id",
+  "端口类型": "Port type",
+  "是否已连接": "Connected or not"
 }

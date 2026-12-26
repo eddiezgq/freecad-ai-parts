@@ -15,6 +15,7 @@ from assist.i18n import tr as T
 from assist.i18n import tr_block
 from freecad_addon.core import live_check, requirement_form
 from freecad_addon.gui.host import ToolsHost, get_host
+from freecad_addon.gui.vscroll import VScroll
 
 REQ_FIELDS = requirement_form.FIELDS  # 与选型面板共用（ADR-0051）
 
@@ -74,7 +75,7 @@ class CheckPanel(QtWidgets.QDockWidget):
 
         self.swap = SwapBox(self)  # 换件建议（ADR-0052）
         lay.addWidget(self.swap)
-        self.setWidget(body)
+        self.setWidget(VScroll(body))
 
         self.apply_button.clicked.connect(lambda *_: self.apply_form())
         self.clear_button.clicked.connect(lambda *_: self.set_requirement(None))

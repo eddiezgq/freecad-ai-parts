@@ -16,6 +16,7 @@ from assist.i18n import final, lang, raw, tr_block
 from assist.i18n import tr as T
 from freecad_addon.core import requirement_form, selection
 from freecad_addon.gui.host import ToolsHost, _parse, get_host
+from freecad_addon.gui.vscroll import VScroll
 
 
 def _mark(line: str) -> str:
@@ -93,6 +94,8 @@ class SelectionPanel(QtWidgets.QDockWidget):
         lay.addLayout(form)
         lay.addWidget(self.include_unknown)
         lay.addWidget(self.find_button)
+        self.table.setMinimumHeight(130)
+        self.detail.setMinimumHeight(160)
         lay.addWidget(self.table, 2)
         lay.addWidget(self.detail, 3)
         buttons = QtWidgets.QHBoxLayout()
@@ -100,7 +103,7 @@ class SelectionPanel(QtWidgets.QDockWidget):
         buttons.addWidget(self.order_button)
         lay.addLayout(buttons)
         lay.addWidget(self.status)
-        self.setWidget(body)
+        self.setWidget(VScroll(body))
 
         self.find_button.clicked.connect(lambda *_: self.find())
         self.place_button.clicked.connect(lambda *_: self.place_selected())

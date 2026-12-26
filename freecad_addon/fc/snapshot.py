@@ -11,6 +11,7 @@ import tempfile
 
 import FreeCAD
 
+from assist.i18n import tr as T
 from freecad_addon.core.port_markers import PART_TRANSPARENCY, TYPE_COLORS, Marker, markers
 from freecad_addon.core.scene import Scene
 from freecad_addon.fc.shapes import instance_shape, vec
@@ -72,7 +73,7 @@ def _matte(vo, color) -> None:
 
 
 def _prop(obj, name: str, value: str, doc: str) -> None:
-    obj.addProperty("App::PropertyString", name, "AI Parts", doc)
+    obj.addProperty("App::PropertyString", name, "AI Parts", T(doc))
     setattr(obj, name, value)
     obj.setEditorMode(name, 1)  # 只读：由场景决定，改它不会改场景
 
@@ -149,7 +150,7 @@ def _build(scene: Scene):
     for name in sorted(scene.instances):
         comp = scene.component(name)
         group = doc.addObject("App::DocumentObjectGroup", f"{name}_group")
-        group.Label = f"{name}（{comp.get('model', '')}）"
+        group.Label = T(f"{name}（{T(comp.get('model', ''))}）")
         _prop(group, "FapGroup", name, "实例名")
         obj = doc.addObject("Part::Feature", name)
         obj.Label = name
