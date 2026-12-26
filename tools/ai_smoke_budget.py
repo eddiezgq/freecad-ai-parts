@@ -14,7 +14,7 @@ CAP_USD = 10.0
 
 
 def month() -> str:
-    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m")
 
 
 def load(p: Path) -> dict:
