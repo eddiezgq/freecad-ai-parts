@@ -822,7 +822,12 @@ def _grip_checks(setup, stock_len, jl, stock_d) -> list:
                     "text": f"夹持偏短：卡爪夹 {jl:g} mm，不到夹持直径 Ø{d:g} 的一半（{GRIP_D_RATIO * d:g} mm，缺省教学示意值）："
                             "夹持力和刚性可能不够，能多夹就多夹（ADR-0178）"})
     L = float(stock_len) - jl
-    if setup.get("tailstock"):
+    if setup.get("_guided"):                    # 走心机导套支撑（ADR-0257）：悬伸不按卡盘估
+        return out
+    if setup.get("tailstock"):                  # 尾座顶尖（ADR-0322）：不按悬臂提示让刀；顶尖与刀没画、没查，逐条确认
+        out.append({"line": None, "level": "unknown",
+                    "text": "用了尾座顶尖：右端端面、中心孔要在顶上之前车好；整机仿真的夹具里没有尾座套筒、顶尖外形时，右端面附近的刀路不查与顶尖的碰撞——"
+                            "核对离顶尖够远，或在夹具里写上尾座套筒（ADR-0322）"})
         return out
     slender = jl > 0 and L / jl > OVERHANG_RATIO
     if slender:
@@ -908,7 +913,7 @@ def _with_chuck(setup, stock_len, reach, checks, stock_d, info=None, mach=None, 
     jl = min(float(ch["jaw_len"]), free)
     sw = MM.swiss((mach or {}).get("model") or {})
     if sw and sw.get("guide_bushing"):        # 走心机有导套：工件由导套支撑，悬伸是刀尖到导套的距离，不按卡盘悬伸估（ADR-0257）
-        checks += _grip_checks({**setup, "tailstock": True}, stock_len, jl, stock_d if d_grip is None else d_grip)
+        checks += _grip_checks({**setup, "_guided": True}, stock_len, jl, stock_d if d_grip is None else d_grip)
         checks.append({"line": None, "level": "warn",
                        "text": f"走心机有导套：工件在导套里支撑，切削处悬伸约 {float(sw['gb_gap_mm']):g} mm（刀尖到导套），卡盘悬伸比、悬伸让刀不估（ADR-0257）"})
     else:
