@@ -1,0 +1,61 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "crack_growth_library_f16",
+    "bodies": [
+      {
+        "id": "b",
+        "step_path": "b.step",
+        "material": "6061-T6",
+        "fracture": {
+          "growth": {
+            "library": "example"
+          }
+        }
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "b",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [
+      {
+        "type": "pressure",
+        "body": "b",
+        "faces": [
+          2
+        ],
+        "value_mpa": -10
+      }
+    ],
+    "cracks": [
+      {
+        "id": "k",
+        "body": "b",
+        "shape": "surface",
+        "center_mm": [
+          0,
+          0,
+          0
+        ],
+        "depth_mm": 2,
+        "half_length_mm": 4,
+        "size_basis": "示例：磁粉探伤测得"
+      }
+    ],
+    "steps": [
+      {
+        "id": "g",
+        "type": "crack_growth",
+        "crack": "k",
+        "min_over_max": 0,
+        "cycles_required": 100000.0
+      }
+    ]
+  }
+}

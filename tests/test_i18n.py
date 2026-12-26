@@ -28,8 +28,11 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "freecad_addon/gui/mbd_brand.py", ROOT / "freecad_addon/gui/mbd_elements.py", ROOT / "freecad_addon/gui/mbd_viz.py", ROOT / "freecad_addon/gui/mbd_param_study.py",
                   # 问渠 CAD「AI 设计零件」（ADR-0100 42.4）
                   ROOT / "freecad_addon/core/ai_design.py", ROOT / "freecad_addon/gui/ai_design_panel.py",
-                  ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py",
+                  ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py", ROOT / "assist/shaft_tolerance.py",
                   ROOT / "assist/design.py",
+                  # AI 设计法兰盘（ADR-0330）
+                  ROOT / "assist/part_loop.py", ROOT / "assist/flange_design.py", ROOT / "assist/flange_model.py", ROOT / "engine/bolt_group.py",
+                  ROOT / "freecad_addon/fc/ai_part_doc.py",
                   # 机器人库：按尺寸生成结构件（ADR-0142 第 2 步）
                   ROOT / "freecad_addon/core/structural_form.py", ROOT / "freecad_addon/gui/structural_dialog.py",
                   # 孔系组合夹具：元件按尺寸生成、孔系连接（ADR-0164 第 1a 步）
@@ -67,14 +70,16 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "freecad_addon/gui/cam_brand.py", ROOT / "freecad_addon/gui/cam_replay.py",
                   ROOT / "freecad_addon/fc/cam_deviation.py", ROOT / "freecad_addon/gui/cam_library.py",
                   ROOT / "freecad_addon/fc/cam_surface_eval.py", ROOT / "freecad_addon/core/cam_feedback.py",
+                  ROOT / "freecad_addon/core/cam_tool_outline.py", ROOT / "freecad_addon/fc/cam_holder_shape.py",   # 刀具 / 刀柄图形化编辑（ADR-0324）
                   # AI Parts 选型、校验、BOM、零件库面板（#679，问渠 CAD 0.3.4）
                   *[ROOT / f"freecad_addon/gui/{n}.py" for n in ("selection_panel", "check_panel", "bom_panel", "browser",
                                                                   "swap_box", "fill_dialog", "import_dialog", "host", "workbench")],
                   *[ROOT / f"freecad_addon/core/{n}.py" for n in ("requirement_form", "selection", "live_check", "bom_view", "browser",
-                                                                   "swap", "fill", "library_choice", "new_part", "spec_import", "project")],
+                                                                   "swap", "fill", "library_choice", "new_part", "spec_import", "project", "order_flange")],
+                  ROOT / "engine/verdict.py", ROOT / "freecad_addon/fc/order_flange_doc.py",   # 选型结论与订货图（ADR-0319）
                   *[ROOT / f"engine/{n}.py" for n in ("checks_electrical", "checks_interface", "checks_performance", "efficiency", "link",
                                                        "system", "requirement_parse", "smart_actuator", "geometry", "adapters", "explain",
-                                                       "result", "custom", "structural")],
+                                                       "result", "custom", "structural", "compose")],
                   ROOT / "kb/completeness.py"])
 
 EXTRA = {"零件的温度场、热应力（本机 CalculiX）；按 FEM 分析的计算结果和载荷谱算疲劳寿命。强度、固有频率请在 FEM 工作台里“一句话起草 / 计算并核查 / 出报告”"}

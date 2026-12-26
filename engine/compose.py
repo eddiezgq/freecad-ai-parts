@@ -29,6 +29,7 @@ class Candidate:
     mass_kg: float | None
     min_margin: float | None
     generated: list[dict] = field(default_factory=list)  # 本方案中按端口尺寸生成的转接件（ADR-0041）
+    needs_drive: dict | None = None                      # 库里没有带得动的驱动器：要什么样的（ADR-0319）
 
     @property
     def overall(self) -> str:
@@ -39,13 +40,15 @@ class Candidate:
         mass = self.mass_kg if self.mass_kg is not None else math.inf
         margin = -(self.min_margin if self.min_margin is not None else -math.inf)
         ids = tuple(c["component"] for c in self.system["components"])
-        return (_RANK[self.overall], self.adapters, warns, mass, margin, ids)
+        return (_RANK[self.overall], self.needs_drive is not None, self.adapters, warns, mass, margin, ids)
 
     def to_dict(self) -> dict:
         out = {"system": self.system, "report": self.report, "adapters": self.adapters,
                "mass_kg": self.mass_kg, "min_margin": self.min_margin}
         if self.generated:  # 只在有生成件时出现，已有输出保持不变
             out["generated_components"] = self.generated
+        if self.needs_drive:
+            out["needs_drive"] = self.needs_drive
         return out
 
 
@@ -146,6 +149,40 @@ def _min_margin(report: dict) -> float | None:
     return min(margins) if margins else None
 
 
+def _drive_need(motor: dict) -> dict:
+    """电机要什么样的驱动器：额定、峰值电流，电压等级，编码器厂家（电机数据里没有的不写）"""
+    out = {}
+    for key in ("rated_current_a", "peak_current_a", "voltage_class_v"):
+        v = nominal(_spec(motor, "power_in", key))
+        if v is not None:
+            out[key] = v
+    if text(_spec(motor, "encoder", "protocol")) == "vendor_proprietary":
+        out["encoder_vendor"] = text(_spec(motor, "encoder", "vendor")) or motor.get("vendor")
+    return out
+
+
+def _need_text(need: dict) -> str:
+    parts = [f"额定电流 ≥ {need['rated_current_a']:g} A" if "rated_current_a" in need else "",
+             f"峰值电流 ≥ {need['peak_current_a']:g} A" if "peak_current_a" in need else "",
+             f"{need['voltage_class_v']:g} V 级" if "voltage_class_v" in need else "",
+             f"支持 {need['encoder_vendor']} 编码器" if need.get("encoder_vendor") else ""]
+    return f"库里缺能带动这台电机的驱动器（{'、'.join(p for p in parts if p)}）"
+
+
+def _without_drive(system: dict, lookup, motor: dict) -> tuple[dict, dict] | None:
+    """去掉驱动器的方案与报告；电机 + 减速器自身有不通过的返回 None"""
+    bare = {**system, "components": [c for c in system["components"] if c["instance"] != "drive"],
+            "connections": [c for c in system["connections"] if not {c["a"].split(".")[0], c["b"].split(".")[0]} & {"drive"}]}
+    report = validate(bare, lookup)
+    if report["overall"] == FAIL:
+        return None
+    msg = _need_text(_drive_need(motor))
+    report["checks"] = [{"check": c["check"], "status": UNKNOWN, "message": msg, "ports": ["motor.power_in" if c["check"] == "C9" else "motor.encoder"]}
+                        if c["check"] in ("C9", "C10") else c for c in report["checks"]]
+    report["overall"] = UNKNOWN
+    return bare, report
+
+
 def _generated(make, motor: dict, reducer: dict, links, lookup: dict) -> list[tuple[dict | None, list[dict]]]:
     """库中没有合适的转接件时，按两侧端口尺寸生成一个（ADR-0041）；生成不了就没有这条路。"""
     try:
@@ -158,11 +195,12 @@ def _generated(make, motor: dict, reducer: dict, links, lookup: dict) -> list[tu
 
 def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
                   include_unknown: bool = False, generate_adapters: bool = False,
-                  include_fail: bool = False) -> list[Candidate]:
+                  include_fail: bool = False, allow_missing_drive: bool = False) -> list[Candidate]:
     """按需求从组件库中组合“电机 →（转接件）→ 减速器 + 驱动器”，校验后排序，返回前 top_n 个。
 
     include_unknown 为真时，也返回整体为 unknown（数据缺失、待确认）的方案，排在 pass、warn 之后。
     generate_adapters 为真时，库中没有合适的轴套或转接板，就按两侧端口尺寸生成（ADR-0041）。
+    allow_missing_drive 为真、同时 include_unknown 为真时，电机 + 减速器够用、只是库里没有带得动的驱动器，也给出不含驱动器的方案（ADR-0319）。
     include_fail 为真时，不通过的方案也返回（排最后），用来给人看自己挑的组合为什么不行（ADR-0142 第 11 节）。
     """
     comps = list(library)
@@ -188,6 +226,8 @@ def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
                 flanges = _generated(adapters_mod.plate, motor, reducer,
                                      [{"a": "motor.mount_flange", "b": "plate.motor_side"},
                                       {"a": "plate.reducer_side", "b": "reducer.motor_flange"}], lookup)
+            bare: dict[tuple, dict] = {}                     # 每条机械链留一个，给“没有驱动器”的方案用
+            driven = set()
             for drive in by_cat.get("drive", []):
                 for sleeve, shaft_links in shafts:
                     for plate, flange_links in flanges:
@@ -204,6 +244,10 @@ def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
                             ],
                         }
                         report = validate(system, lookup.get)
+                        chain = tuple(c["component"] for c in system["components"] if c["instance"] != "drive")
+                        bare.setdefault(chain, system)
+                        if report["overall"] != FAIL:
+                            driven.add(chain)
                         allowed = ({PASS, WARN} | ({UNKNOWN} if include_unknown else set())
                                    | ({FAIL} if include_fail else set()))
                         if report["overall"] not in allowed:
@@ -211,6 +255,13 @@ def compose_chain(requirement: dict, library: Iterable[dict], *, top_n: int = 5,
                         found.append(Candidate(system, report, len(parts) - 3, _mass(c for _, c in parts),
                                                _min_margin(report),
                                                [c for _, c in parts if c.get("vendor") == adapters_mod.VENDOR]))
+            if allow_missing_drive and include_unknown:
+                for chain, system in bare.items():
+                    hit = None if chain in driven else _without_drive(system, lookup.get, motor)
+                    if hit:
+                        comps_ = [lookup[c["component"]] for c in hit[0]["components"]]
+                        found.append(Candidate(hit[0], hit[1], len(comps_) - 2, _mass(comps_), _min_margin(hit[1]),
+                                               [c for c in comps_ if c.get("vendor") == adapters_mod.VENDOR], _drive_need(motor)))
     found.sort(key=Candidate.sort_key)
     # 同一机械链（电机、减速器、转接件相同）只保留排序最前的驱动器，让前 N 个方案更有区别
     seen: set[tuple] = set()

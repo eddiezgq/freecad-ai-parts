@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/crack-growth.schema.json",
+  "title": "疲劳裂纹扩展数据",
+  "description": "裂纹扩展数据库的一条（ADR-0324）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n，da/dN 用 mm/次，ΔK 用 MPa·√m。只写报告里印出的值，没有的不写，不估。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "family": {
+      "enum": [
+        "steel",
+        "stainless",
+        "cast_iron",
+        "aluminum",
+        "titanium"
+      ],
+      "description": "材料类别，与 material.schema.json 同一套"
+    },
+    "orientation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "取样方向，如 L-T（受力沿轧制方向、裂纹沿横向长）"
+    },
+    "conditions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "适用条件：产品形式、厚度、环境、载荷"
+    },
+    "basis": {
+      "enum": [
+        "upper_bound",
+        "best_fit"
+      ],
+      "description": "upper_bound 散布带上限（算出的寿命偏安全）；best_fit 拟合的平均线（约一半试样会比它长得快）"
+    },
+    "c": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "系数，mm/次 与 MPa·√m"
+    },
+    "n": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "指数"
+    },
+    "walker_m": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "平均应力指数（R ≥ 0）；不写表示出处说平均应力影响可以忽略"
+    },
+    "printed": {
+      "type": "object",
+      "description": "原报告印的常数和单位；入库的 c 由它换算，测试核对",
+      "properties": {
+        "units": {
+          "enum": [
+            "in_ksi_sqrt_in",
+            "m_mpa_sqrt_m",
+            "mm_mpa_sqrt_m"
+          ],
+          "description": "da/dN 与 ΔK 的单位"
+        },
+        "c": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "原文的 C"
+        },
+        "n": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "原文的 n"
+        }
+      },
+      "required": [
+        "units",
+        "c",
+        "n"
+      ],
+      "additionalProperties": false
+    },
+    "threshold": {
+      "type": "object",
+      "description": "门槛值 ΔKth 随应力比 R：R < r_break 时为 low_r；R ≥ r_break 时为 high_r × (1 − high_r_slope × R)",
+      "properties": {
+        "low_r_mpa_sqrt_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "R < r_break 时的门槛值"
+        },
+        "r_break": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "high_r_mpa_sqrt_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "R ≥ r_break 时的系数"
+        },
+        "high_r_slope": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "low_r_mpa_sqrt_m",
+        "r_break",
+        "high_r_mpa_sqrt_m",
+        "high_r_slope"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 1,
+      "description": "公式可信的范围，每行一个应力比：公式与原报告数据点相差不超过 2 倍的最长一段。ΔK 超过上限时公式会低估扩展速率，寿命只算到上限，不外推；低于下限时报告写明是外推。不写表示出处没有给范围",
+      "items": {
+        "type": "object",
+        "properties": {
+          "r": {
+            "type": "number",
+            "exclusiveMaximum": 1
+          },
+          "delta_k_min_mpa_sqrt_m": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "ΔK 下限"
+          },
+          "delta_k_max_mpa_sqrt_m": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "ΔK 上限"
+          }
+        },
+        "required": [
+          "r",
+          "delta_k_min_mpa_sqrt_m",
+          "delta_k_max_mpa_sqrt_m"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "family",
+    "conditions",
+    "basis",
+    "c",
+    "n",
+    "printed",
+    "sources"
+  ],
+  "additionalProperties": false
+}

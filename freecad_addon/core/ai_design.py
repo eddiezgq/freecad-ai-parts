@@ -18,13 +18,19 @@ from assist.i18n import tr as T
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "ai-design" / "ls-upper-shaft" / "requirement.txt"
-PART_TYPES = ("阶梯轴", "关节空心轴")
-EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-design" / "cobot-j2" / "requirement.txt"}
-EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴"}
-DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴"}
+PART_TYPES = ("阶梯轴", "关节空心轴", "法兰盘")
+PARTS = {"法兰盘": "flange"}                          # 非回转零件（ADR-0330）：零件类型 → 设计结果里的 part_type
+ENTERPRISE_KIND = {"法兰盘": "plate"}                 # 入企业库时的零件类型（assist.measure.PART_KINDS），其余是轴
+EXAMPLES = {"阶梯轴": EXAMPLE, "关节空心轴": ROOT / "examples" / "ai-design" / "cobot-j2" / "requirement.txt",
+            "法兰盘": ROOT / "examples" / "ai-design" / "cobot-j2-flange" / "requirement.txt"}
+EXAMPLE_NAMES = {"阶梯轴": "平缝机上轴", "关节空心轴": "协作机器人 J2 输出轴", "法兰盘": "协作机器人 J2 连接法兰"}
+DEFAULT_NAMES = {"阶梯轴": "上轴", "关节空心轴": "关节输出轴", "法兰盘": "连接法兰"}
+HINT = "需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"
+HINTS = {"法兰盘": "需求原话（接哪个零件、扭矩和力、螺钉规格与拧紧力矩、摩擦系数、材料、安全系数……；少了会先问，不替你定）"}
 COLORS = {"pass": "#1b7f3b", "unknown": "#a26b00", "fail": "#b3261e"}
 STATUS = {"pass": "通过", "unknown": "待确认", "fail": "不通过"}
 RESULT = {"pass": "全部通过", "pass_pending_data": "通过，只剩零件库缺数据的待确认", "stuck": "没有通过，停下交给人（4 轮用完，或 AI 判断改轴解决不了、不再改方案）",
+          "unconfirmed": "手算都通过，有限元没有得出结论：待确认，不算通过",
           "needs_input": "条件不齐，先补原话"}
 
 
@@ -40,11 +46,25 @@ def _kind(kind: str | None) -> str:
 
 
 def _module(kind: str):
-    if _kind(kind) == "关节空心轴":
+    kind = _kind(kind)
+    if kind == "关节空心轴":
         from assist import joint_design as M
+    elif kind == "法兰盘":
+        from assist import flange_design as M
     else:
         from assist import design as M
     return M
+
+
+def is_part(result: dict) -> bool:
+    """非回转零件（法兰盘等）的设计结果"""
+    return result.get("part_type") in PARTS.values()
+
+
+def _part_model(result: dict):
+    from assist import flange_model
+
+    return {"flange": flange_model}[result["part_type"]]
 
 
 def example_text(kind: str | None = None) -> str:
@@ -75,21 +95,28 @@ def run(statement: str, client, library, out_dir: str | Path | None = None, *, k
     M = _module(kind)
     statement = statement.replace("\r\n", "\n")
     model = getattr(client, "model", None) or M.DEFAULT_MODEL
-    kt = kt_record.replaying(M.RECORDINGS_DIR / "kt.json") if replay else None   # 回放：用录制时的有限元结果，提示词才对得上
-    if kind == "关节空心轴":
+    out = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="wq-ai-design-"))
+    kt = kt_record.replaying(M.RECORDINGS_DIR / "kt.json") if replay and kind not in PARTS else None   # 回放：用录制时的有限元结果，提示词才对得上
+    if kind in PARTS:
+        from assist import part_loop
+
+        fin = part_loop.fea_replaying(M.RECORDINGS_DIR / "fea.json", M.finish) if replay else None
+        res = M.design(statement, client, library, model=model, finish=fin, work_dir=out / "fea", progress=progress)
+    elif kind == "关节空心轴":
         loads_fn = M.loads_replaying(M.RECORDINGS_DIR / M.LOADS_RECORD) if replay else None
         res = M.design(statement, client, bearings(library), library.all("reducer"), library.get, model=model, kt=kt,
                        loads_fn=loads_fn, progress=progress)
     else:
         res = M.design(statement, client, bearings(library), library.get, model=model, kt=kt, progress=progress)
-    out = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="wq-ai-design-"))
     out.mkdir(parents=True, exist_ok=True)
     (out / "design-record.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=_finite) + "\n", encoding="utf-8")
     gen = None
-    if str(res.get("status", "")).startswith("pass"):
+    if str(res.get("status", "")).startswith("pass") or res.get("status") == "unconfirmed":
         if progress is not None:
             progress("生成三维模型并测量回读", None, None)
-        if kind == "关节空心轴":
+        if kind in PARTS:
+            gen = _part_model(res).generate(res, out, library.get)
+        elif kind == "关节空心轴":
             from assist import joint_model
 
             gen = joint_model.generate(res, out, library.get)
@@ -171,7 +198,9 @@ def rounds_html(result: dict) -> str:
             html.append(f"<table border='1' cellspacing='0' cellpadding='3'><tr><th>#</th><th>{escape(T('用途'))}</th>"
                         f"<th>{escape(T('直径'))}</th><th>{escape(T('长度'))}</th><th>{escape(T('圆角'))}</th>"
                         f"<th>{escape(T('轴承'))}</th></tr>{cells}</table>")
-        reason = (rd.get("proposal") or {}).get("reason")
+        if rd.get("geometry"):
+            html.append(_geometry_html(rd["geometry"]))
+        reason = p.get("reason")
         if reason:
             html.append(f"<p><i>{escape(T('AI 的说明：'))}</i>{escape(reason)}</p>")
         for it in rd.get("items") or []:
@@ -184,6 +213,20 @@ def rounds_html(result: dict) -> str:
     return "".join(html)
 
 
+def _geometry_html(g: dict) -> str:
+    """法兰盘的尺寸"""
+    a, b = g["a"], g["b"]
+    rows = [("外径", f"Ø{g['diameter_mm']:g}"), ("盘厚", f"{g['thickness_mm']:g}")]
+    if g["boss_height_mm"]:
+        rows.append(("A 面凸台", f"Ø{g['boss_diameter_mm']:g} × {g['boss_height_mm']:g}"))
+    if g["bore_mm"]:
+        rows.append(("中心孔", f"Ø{g['bore_mm']:g}"))
+    rows += [("A 面孔", f"{a['count']} × {a['size']}, PCD {a['pcd_mm']:g}, Ø{a['hole_d_mm']:g}, ⌴Ø{a['cb_d_mm']:g} ↧{a['cb_depth_mm']:g}"),
+             ("B 面孔", f"{b['count']} × {b['size']}, PCD {b['pcd_mm']:g}, {b['offset_deg']:g}°")]
+    return ("<table border='1' cellspacing='0' cellpadding='3'>"
+            + "".join(f"<tr><td>{escape(T(k))}</td><td>{escape(v)}</td></tr>" for k, v in rows) + "</table>")
+
+
 def questions_html(result: dict) -> str:
     html = [f"<p><b>{escape(T('AI 提的问题（交给工程师回答，不挡设计）'))}</b></p><ul>"]
     html += [f"<li>{escape(q)}</li>" for q in result.get("questions") or []] or [f"<li>{escape(T('没有'))}</li>"]
@@ -193,11 +236,22 @@ def questions_html(result: dict) -> str:
     return "".join(html)
 
 
+def drawing_html(marks: list[str], todo: list[str]) -> str:
+    """工程图：公差类标注的依据、没有依据没标要人补的（ADR-0318）"""
+    html = []
+    for title, rows in (("图上公差、粗糙度的依据", marks), ("没有依据、没标，出图前请人补", todo)):
+        if rows:
+            html.append(f"<p><b>{escape(T(title))}</b></p><ul>" + "".join(f"<li>{escape(T(x))}</li>" for x in rows) + "</ul>")
+    return "".join(html)
+
+
 def model_line(gen: dict | None) -> str:
     if gen is None:
         return T("设计没有通过，不生成模型")
     if gen.get("readback") != "pass":
         return T("模型回读与设计不一致，不交付：") + "；".join(gen.get("problems") or [])
+    if gen.get("step") == "part.step":
+        return T(f"模型回读：{gen.get('readback_rows')} 个圆柱面和体积都与设计一致，质量 {gen.get('mass_kg')} kg")
     return T(f"模型回读：{gen.get('readback_rows')} 段逐段一致，质量 {gen.get('mass_kg')} kg")
 
 
@@ -214,15 +268,17 @@ def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterp
     gen = run_out.get("model")
     if not gen or gen.get("readback") != "pass":
         raise ConfirmError("模型没有生成或回读不一致，不能入库")
+    if run_out["result"].get("status") == "unconfirmed":
+        raise ConfirmError("有限元没有得出结论，强度还没确认，不能入库")
     if run_out.get("replay"):
         raise ConfirmError("这是录制回放的示例，不入企业库")
     out = Path(run_out["out_dir"])
     material = run_out["result"]["conditions"].get("material")
-    step_doc = enterprise_lib.register_document(out / "shaft.step", f"{drawing_no} {name} 三维模型（AI 设计）", actor)
+    step_doc = enterprise_lib.register_document(out / gen["step"], f"{drawing_no} {name} 三维模型（AI 设计）", actor)
     rec_doc = enterprise_lib.register_document(out / "design-record.json", f"{drawing_no} {name} 设计记录（条件、各轮方案与校核）", actor)
-    meas = measure.measure(out / "shaft.step", material=material)
-    kind = "关节空心轴" if run_out["result"].get("part_type") == "joint_shaft" else "阶梯轴"
-    comp = measure.to_component(meas, enterprise=enterprise, drawing_no=drawing_no, doc=step_doc["id"], part_kind="shaft",
+    meas = measure.measure(out / gen["step"], material=material)
+    kind = run_out.get("kind") or ("关节空心轴" if run_out["result"].get("part_type") == "joint_shaft" else "阶梯轴")
+    comp = measure.to_component(meas, enterprise=enterprise, drawing_no=drawing_no, doc=step_doc["id"], part_kind=ENTERPRISE_KIND.get(kind, "shaft"),
                                 kind_doc_note=f"零件类型：AI 设计{kind}，{actor} 确认")
     comp["note"] += f"；名称：{name}；AI 设计、代码校核，设计记录见企业资料 {rec_doc['id']}"
     if enterprise_lib.get(comp["id"]) is not None:
