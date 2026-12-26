@@ -160,7 +160,6 @@ def _dress(wq, page, view, dims, rs, plan, notes, mass_kg, *, name, drawing_no, 
                 wq.gdt.add_tolerance(view, e, "circular_runout", f"{s['runout_mm']:g}", datums=common)
         wq.roughness.add(view, top, f"{seats[0]['ra_um']:g}")
     wq.axislines.annotate_view(view)
-    wq.techreq.put(page, notes)
     wq.drawing.autofill_title_block(page)
     tpl = page.Template
     et = dict(tpl.EditableTexts)
@@ -169,6 +168,7 @@ def _dress(wq, page, view, dims, rs, plan, notes, mass_kg, *, name, drawing_no, 
     tpl.EditableTexts = {k: want.get(k, v) for k, v in et.items()}
     page.Document.recompute()
     wq.arrange.arrange(page)
+    wq.techreq.put(page, notes)                             # 尺寸排好再放：先放的话，总长尺寸会被挤到技术要求下面，尺寸界线穿过文字
 
 
 def _scale(total: float) -> float:

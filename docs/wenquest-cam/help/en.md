@@ -41,7 +41,7 @@ Double-click the job to open the job panel (task panel on the left); double-clic
 
 Use `shaft.step` in `examples\01-shaft-turning` of the installation folder.
 
-1. Open `shaft.step`, select the part in the model tree and press "New turning job" on the toolbar. The outer profile (including tapers and arcs), grooves, face grooves and the bore profile are read, two setups are created and the job panel opens on the left. The part axis must lie along Z, with the right end at the high-Z end.
+1. Open `shaft.step`, select the part in the model tree and press "New turning job" on the toolbar. The outer profile (including tapers and arcs), grooves, face grooves and the bore profile are read, two setups are created and the job panel opens on the left. With the axis along Z the right end is the high-Z end; if the axis is not along Z (common for imported STEP files) an aligned copy "part name (aligned for turning)" is created automatically for programming and the original is hidden, not moved (ADR-0322; recreate the job if the original changes). For slender shafts tick "Support the right end with a tailstock centre" in the job panel: overhang deflection is no longer flagged as a cantilever; unless the fixtures include the tailstock quill, the check list has an unknown to confirm that the right end keeps clear of the centre.
 2. **Threads**: threads are usually not modelled; in the job panel's "Threads" enter one line "Z start, Z end, major diameter, pitch", in the example `0, -26, 24, 1.5`. The thread must start at the end face or in a relief groove, otherwise the program is refused (the tool would hit the part when it starts).
 3. Choose the machine, CNC control and workpiece material (a row of the Kienzle table, which selects the group of cutting data in the tool catalogue). For the fixture enter the chuck jaws' "grip length, outer diameter"; the machine simulation checks the tools and holders against the jaws, and the first setup automatically leaves enough stock on the left for the jaws to grip.
 4. Press "Rule draft" (Pro also has "AI draft"): 6 operations for the right end and 2 for the left end appear in the model tree, all as drafts.
@@ -462,7 +462,7 @@ The safety checks are identical in both tiers; the free edition does not skip an
 
 # Troubleshooting
 
-- **"New turning job" says the axis is not on Z**: rotate the part so its axis lies along Z through the origin, then create the job again.
+- **"New turning job" says the axis is not on Z**: the part is now aligned automatically (ADR-0322); if the message still appears no outer cylinder was found (not a turned part), and no empty job is left behind.
 - **"N operations are still drafts"**: double-click those operations (yellow dot on the icon), check them and press OK to confirm, then calculate again.
 - **"No relief groove at the thread start"**: start the thread at the end face, or add a relief groove at the start.
 - **"The machine cannot reach: overtravel"**: the tool is too short or the workpiece too low; check the tool lengths and "workpiece top above the table".

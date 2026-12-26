@@ -222,6 +222,10 @@ class SelectionPanel(QtWidgets.QDockWidget):
             self.table.selectRow(0)
         self._show_detail()
 
+    def relang(self) -> None:
+        """切换语言后，说明按现在的语言重写（gui/relang.py）"""
+        self._show_detail()
+
     def selected(self) -> selection.CandidateRow | None:
         idx = self.table.currentRow()
         return self.rows[idx] if 0 <= idx < len(self.rows) and self.table.selectedItems() else None
