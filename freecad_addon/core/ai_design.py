@@ -312,7 +312,7 @@ def model_line(gen: dict | None) -> str:
 
 def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterprise: str, actor: str) -> dict:
     """人确认后入企业库：登记模型与设计记录两份资料，测量写成自制件组件。返回写入的组件"""
-    from assist import measure
+    from assist import measure, part_ports
 
     drawing_no, name, enterprise, actor = (x.strip() for x in (drawing_no, name, enterprise, actor))
     if not drawing_no or not actor or not enterprise:
@@ -336,12 +336,25 @@ def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterp
         comp = measure.to_component(meas, enterprise=enterprise, drawing_no=no, doc=step_doc["id"], part_kind=ENTERPRISE_KIND.get(kind, "shaft"),
                                     kind_doc_note=f"零件类型：AI 设计{kind}，{actor} 确认")
         comp["note"] += f"；名称：{title}；AI 设计、代码校核，设计记录见企业资料 {rec_doc['id']}"
+        try:
+            comp["ports"] = part_ports.ports_of(run_out["result"], meas, step_doc=step_doc["id"], record_doc=rec_doc["id"])     # ADR-0341
+        except part_ports.PortError as exc:
+            raise ConfirmError(str(exc)) from exc
         if enterprise_lib.get(comp["id"]) is not None:
             raise ConfirmError(f"企业库里已有 {comp['id']}，换一个图号")
         comps.append(comp)
     for comp in comps:                                       # 都查过了再存：两件的零件不会只入一件
         enterprise_lib.save_component(comp, actor, f"AI 设计零件，人确认入库（设计记录 {rec_doc['id']}）")
     return {**comps[0], "id": "、".join(c["id"] for c in comps)} if len(comps) > 1 else comps[0]
+
+
+def signed_texts(texts: dict, *, drawing_no: str, by: str, enterprise: str, date: str, was: str, name: str) -> dict:
+    """人确认入库后标题栏该改的格子：图号、批准人和日期、企业、名称。模板没有的格子不加（FreeCAD 自带模板与问渠图框的格子名不同）"""
+    want = {"drawing_number": drawing_no, "identification_number": drawing_no, "approver": by, "approval_person": by, "approver_date": date, "company": enterprise}
+    out = {k: want.get(k, v) for k, v in texts.items()}
+    if was and "title" in out:
+        out["title"] = out["title"].replace(was, name)
+    return out
 
 
 def _chosen(result: dict) -> dict:

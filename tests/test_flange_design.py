@@ -195,3 +195,20 @@ def test_recorded_design_replays(lib, tmp_path):
     out = C.run(C.example_text("法兰盘"), C.example_client("法兰盘"), lib, tmp_path, kind="法兰盘", replay=True)
     assert out["result"]["status"] == "pass", [r["feedback"] for r in out["result"]["rounds"]]
     assert not out["result"]["rejected"]
+
+
+REC_J3 = Path(__file__).parent / "recordings" / "flange_j3_design"
+
+
+@pytest.mark.skipif(not (REC_J3 / "fea.json").is_file(), reason="还没有录制")
+def test_joint_module_flange_replays(lib):
+    """示范臂 J3 的输出法兰（细则-对标SW-33）：真实 AI 录制，4 轮；急停扭矩是选型校验 C6 的那个数"""
+    from assist import part_loop as L
+    from ingest.llm_extract import RecordedClient
+
+    text = (Path(__file__).parents[1] / "examples/ai-design/cobot-j3-flange/requirement.txt").read_text(encoding="utf-8")
+    res = L.design(F, text, RecordedClient(REC_J3), lib, model=F.DEFAULT_MODEL, finish=L.fea_replaying(REC_J3 / "fea.json", F.finish))
+    assert res["status"] == "pass" and not res["rejected"] and not res["missing"]
+    assert {x["torque_nm"] for x in res["conditions"]["loads"]} == {31.8, 171.7}
+    masses = [r["mass_kg"] for r in res["rounds"]]
+    assert masses == sorted(masses, reverse=True) and masses[-1] < 0.3

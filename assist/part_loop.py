@@ -239,11 +239,12 @@ def cli(M, model, about: str, argv: list[str] | None = None) -> int:
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--provider", choices=("claude", "deepseek"))
     ap.add_argument("--model-dir", type=Path)
+    ap.add_argument("--recordings", type=Path, help="录制目录（默认：示例的那一份）")
     a = ap.parse_args(argv)
     from kb.library import JsonLibrary
 
     lib = JsonLibrary(M.ROOT / "data" / "library")
-    rec = M.RECORDINGS_DIR
+    rec = a.recordings or M.RECORDINGS_DIR
     if a.record:
         from assist.llm import GatewayClient
 
