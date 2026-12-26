@@ -150,9 +150,9 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     partdraw.pitch_circle3d(end, axis, cv["pcd_mm"])
     doc.recompute()
     taken = [cv["offset_deg"] + 360 * i / cv["count"] for i in range(cv["count"])]
-    deg = math.radians(partdraw.free_angle(-70.0, taken, 25))
-    far = Do * k / 2 + 6
-    d.circle(end, cv["pcd_mm"], (0.0, H - top / 2), T(f"分布圆 Ø{cv['pcd_mm']:g}"), "⌀%.4w", far * math.cos(deg) + 12, bottom + H * k + 0.55 * far * math.sin(deg))
+    deg = math.radians(partdraw.free_angle(-18.0, taken, 6))       # 数字放在立座右边的空处
+    far = Do * k / 2 + 14
+    d.circle(end, cv["pcd_mm"], (0.0, H - top / 2), T(f"分布圆 Ø{cv['pcd_mm']:g}"), "⌀%.4w", far * math.cos(deg), bottom + H * k + far * math.sin(deg))
     xh, py, hd = g["hole_x_mm"], g["hole_pitch_y_mm"], g["base"]["hole_d_mm"]
     x1, x2 = xh[0], xh[-1]
     d.dim(plan_v, "DistanceX", tp(0, -W / 2), tp(x1, -py / 2), x1, T(f"底脚孔到端面 {x1:g}"), left + x1 * k / 2, -ws - 9)
@@ -164,7 +164,6 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     if tr:
         xa, xb = (Lx - tr) / 2, (Lx + tr) / 2
         d.dim(plan_v, "DistanceX", tp(xa, W / 2), tp(xb, W / 2), tr, T(f"筋厚 {tr:g}"), 0, ws + 9)
-        d.dim(end, "DistanceY", ed(W / 2, 0), ed(Do / 2, g["rib_top_mm"]), g["rib_top_mm"], T(f"筋顶高 {g['rib_top_mm']:g}"), -ws - 24, bottom + g["rib_top_mm"] * k / 2)
     doc.recompute()
     checks = d.check()
     for p in ch:
@@ -179,17 +178,24 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
                   and not hasattr(e.Curve, "Radius") and e.Length > 1)
     up = P._edge(sec, lambda e: abs(e.Vertexes[0].Point.y - ms.xy(0, H + dbo / 2)[1]) < 2e-3 and abs(e.Vertexes[-1].Point.y - ms.xy(0, H + dbo / 2)[1]) < 2e-3
                  and not hasattr(e.Curve, "Radius") and e.Length > 1)
-    shoulder = P._edge(sec, P.line_on_x(ms.xy(depth, 0)[0], min_len=0.3))
+    shoulder = P._edge(sec, lambda e: P.line_on_x(ms.xy(depth, 0)[0], min_len=0.3)(e) and e.Vertexes[0].Point.y > ms.xy(0, H)[1])
     if bot:
         wq.gdt.add_datum(sec, bot, "A")
     if low and up and pl["cylindricity"]:
         wq.gdt.add_datum(sec, low, "B", toward=(0.0, 1.0))
-        wq.gdt.add_tolerance(sec, up, "cylindricity", f"{pl['cylindricity']:g}", offset=(-34.0, 6.0))
-        wq.roughness.add(sec, up, f"{D.RA_BORE_UM:g}")
+        wq.gdt.add_tolerance(sec, up, "cylindricity", f"{pl['cylindricity']:g}", offset=(depth * k / 2 + 12, 10.0))
+        ra = wq.roughness.add(sec, low, f"{D.RA_BORE_UM:g}")
+        wq.roughness.layout(ra, sec, low, f"{D.RA_BORE_UM:g}", (-depth * k / 2 - 16, 4.0))      # 引到零件左边外面，不压剖面线
         if shoulder:
-            wq.gdt.add_tolerance(sec, shoulder, "circular_runout", f"{pl['runout']:g}", datums=["B"], offset=(-34.0, -10.0))
+            tol = wq.gdt.add_tolerance(sec, shoulder, "circular_runout", f"{pl['runout']:g}", datums=["B"])
+            at = max((0.06, 0.94), key=lambda a: wq.gdt._edge_point(sec, shoulder, a)[0].y)
+            q = wq.gdt._edge_point(sec, shoulder, at)[0]
+            wq.gdt.layout_tolerance(tol, sec, shoulder, ["circular_runout", f"{pl['runout']:g}", False, "", ["B"]],
+                                    (-left + 8 - q.x * k, -bottom + 6 - q.y * k), at=at)      # 框格放在右上角，不压 Ø 挡肩孔的尺寸
     wq.gdt.add_tolerance(plan_v, P._circle_edge(plan_v, hd / 2, x1 - Lx / 2, py / 2), "position", f"{pl['pos_base']:g}", diameter=True, datums=["A"],
                          offset=(x1 * k + 10, 6.0))
     texts = [T(f"未注铸造圆角 R{g['fillet_mm']:g}"), T(f"轴承孔底圆角 R{g['bore_fillet_mm']:g}"), T("铸件不得有气孔、砂眼、裂纹")]
+    if tr:                                                   # 交点被圆角吃掉，图上没有点可标
+        texts.insert(0, T(f"筋：外端平头高 {g['rib_land_mm']:g}，斜面与立座的理论交点高 {g['rib_top_mm']:g}"))
     P.finish_page(doc, wq, page, tpl, body, pl, texts, name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
     return page, checks

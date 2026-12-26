@@ -128,12 +128,19 @@ def settle(doc, body) -> None:
         doc.recompute()
 
 
+def _is_circle(e, center, r: float) -> bool:
+    try:
+        c = e.Curve
+    except TypeError:                                        # 圆角交汇处的棱，FreeCAD 说不出是什么曲线
+        return False
+    return e.isClosed() and hasattr(c, "Radius") and abs(c.Radius - r) < 1e-4 and (c.Center - center).Length < 1e-4
+
+
 def fillet(body, base, segments, radius: str, sizes: Sizes, label: str, circles=()):
     """segments：要倒圆的直棱（两端点）；circles：要倒圆的整圆（圆心, 半径）"""
     names = []
     for c, r in circles:
-        hit = [f"Edge{i}" for i, e in enumerate(base.Shape.Edges, 1)
-               if e.isClosed() and hasattr(e.Curve, "Radius") and abs(e.Curve.Radius - r) < 1e-4 and (e.Curve.Center - V(*c)).Length < 1e-4]
+        hit = [f"Edge{i}" for i, e in enumerate(base.Shape.Edges, 1) if _is_circle(e, V(*c), r)]
         if len(hit) != 1:
             raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
         names += hit
