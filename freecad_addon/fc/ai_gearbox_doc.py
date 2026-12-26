@@ -77,59 +77,6 @@ def ring_edges(shape, g: dict, z: float, tol: float = 1e-3) -> list[str]:
     return out
 
 
-def _why(shape, names, r, f, part):
-    def mid(e):
-        return tuple(round(c, 3) for c in e.valueAt((e.FirstParameter + e.LastParameter) / 2))
-
-    def works(es):
-        try:
-            sh = shape.makeFillet(r, es)
-            return "ok" if sh.isValid() and sh.Solids else "invalid"
-        except Exception as ex:  # noqa: BLE001
-            return str(ex)[:60]
-    import Part
-
-    d = FreeCAD.newDocument("var")
-    s = K.Sizes(d, "t")
-    for k, v in (("HalfX", 52.5), ("LowA", 72.0), ("TopB", 252.0), ("CorR", 6.0), ("ZedZ", 120.0), ("LenL", 15.0)):
-        s.add(k, k, v)
-    d.recompute()
-
-    def variant(kind, rev):
-        bd = d.addObject("PartDesign::Body", "V")
-        sk = K.Sketch(bd, s, "XY_Plane", "v", offset="ZedZ + LenL" if rev else "ZedZ")
-        if kind == "round":
-            sk.rounded("HalfX", "-(LowA)", "TopB", "CorR")
-        else:
-            sk.polygon([("-(HalfX)", "-(LowA)"), ("HalfX", "-(LowA)"), ("HalfX", "TopB"), ("-(HalfX)", "TopB")])
-        pd = K.pad(bd, sk, s, "p", "LenL")
-        pd.Reversed = rev
-        return pd
-    vs = {(k, r): variant(k, r) for k in ("round", "poly") for r in (False, True)}
-    bad = {k: [] for k in vs}
-    n = 0
-    for z in (0, 7, 50, 100, 119, 119.5, 120, 121, 121.5, 130, 131.5, 150):
-        for ln in (8, 13.5, 14, 15, 16):
-            for b_ in (246, 252):
-                n += 1
-                for al, val in (("ZedZ", z), ("LenL", ln), ("TopB", b_)):
-                    s.sheet.set(s.sheet.getCellFromAlias(al), str(val))
-                d.recompute()
-                for k, o in vs.items():
-                    if not o.Shape.isValid():
-                        bad[k].append((z, ln, b_))
-    for k, v in bad.items():
-        print("GBX var", k, len(v), "/", n, v[:14], flush=True)
-    direct = []
-    for z in (100, 119.5, 120, 121, 131.5):
-        for ln in (13.5, 15, 16):
-            w = Part.makePolygon([V(-52.5, -72, z), V(52.5, -72, z), V(52.5, 252, z), V(-52.5, 252, z), V(-52.5, -72, z)])
-            if not Part.Face(w).extrude(V(0, 0, ln)).isValid():
-                direct.append((z, ln))
-    print("GBX direct", direct, "occ", Part.OCC_VERSION, flush=True)
-    raise DrawingError("GBX")
-
-
 def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
     if not names:
         raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
@@ -158,11 +105,13 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
         plate("底脚板", "0", "HalfLen", "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk")
         plate("凸缘", "AxisHeight - FlangeThk", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
     tip = None
-    for side, z_boss, z_rib in (("左", "-(HalfLen)", "-(HalfLen - RibInset)"), ("右", "MidWall", "MidWall")):
+    for side, z_boss, z_rib in (("左", "-(HalfLen)", "-(HalfLen - RibInset)"), ("右", "HalfLen", "MidWall")):
         sk = K.Sketch(body, s, "YZ_Plane", T(f"轴承凸台（{side}） 草图"), offset=z_boss)
         sk.half_disc("0", "AxisHeight", "BossDa", lid)
         sk.half_disc("CenterDist", "AxisHeight", "BossDb", lid)
         tip = K.pad(body, sk, s, T(f"轴承凸台（{side}）"), "HalfLen - MidWall")
+        # 两侧都从端面起画、往里拉：端面和凸缘侧面共面，位置差一个浮点尾数，Windows 上合并后就是无效实体（2026-12-26 服务器实测）
+        tip.Reversed = side == "右"
         if not lid:
             sk = K.Sketch(body, s, "YZ_Plane", T(f"筋（{side}） 草图"), offset=z_rib)
             for lo, hi, d in (("-(RibThk / 2)", "RibThk / 2", "BoreDa"), ("CenterDist - RibThk / 2", "CenterDist + RibThk / 2", "BoreDb")):
@@ -172,10 +121,10 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
     doc.recompute()
     K.settle(doc, body)
     names = concave_edges(tip.Shape)
+    print("GBX", part, [(o.Name, o.Shape.isValid()) for o in body.Group if o.TypeId == "PartDesign::Pad"], len(names), flush=True)
     f = _fillet(body, tip, names, s, T("内角圆角"))
     doc.recompute()
-    if "Invalid" in f.State or f.Shape.isNull() or not f.Shape.isValid():
-        _why(tip.Shape, names, g["fillet_mm"], f, part)
+    print("GBX", part, f.State, f.getStatusString()[:80], flush=True)
     sk = K.Sketch(body, s, "XY_Plane", T("内腔 草图"), offset="AxisHeight" if lid else "FootThk")
     sk.rounded("InnerHalf", "-(InnerLeft)", "CavityY", "CavityR")
     cav = K.through(body, sk, s, T("内腔"), "RoofHeight" if lid else "AxisHeight - FootThk")
