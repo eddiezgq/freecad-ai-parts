@@ -1668,6 +1668,8 @@ def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_p
         tg = _ceil5(max(tf, (ha - lo / math.sqrt(2.0)) if ha is not None else tf))   # R4
     H = tg + v / 2.0                                                             # R4
     L = _ceil5(4.0 * d)                                                          # R5
+    if level and H > 2.5 * L:
+        return Made(None, f"轴线要抬到 {ha:g} mm，托 Ø{hi:g} 的 V 形块高 {H:.4g}、长只有 {L:g}，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"), None
     half = math.ceil(v + d + dcb - 1e-9) / 2.0 if level else k * pitch / 2.0     # R3
     W = _ceil5(2 * half + dcb + 10.0 if level else k * pitch + 4.0 * d)          # R3
     dims = VFlange(v, k, tf, tg, H, L, W, (v + d) / 2.0, half)

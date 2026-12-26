@@ -134,6 +134,27 @@ def test_keyway_is_turned_away_from_the_contact_lines():
     assert all(AX.touches(v, s) for v in vs for s in st if s.seg.r == 17.5)
 
 
+def test_short_slot_between_the_sample_points_is_seen_too():
+    g = _shaft(key=(14.0, 22.0, 20.0))
+    (k, p), = AX.axes(g)
+    vs = AX.views(g, k, p)
+    st = [s for s in AX.seats(vs[0], AX.radii(vs[0]), 50.0, 40.0) if s.seg.r == 20.0]
+    assert st and all([AX.touches(v, s) for v in vs].count(False) == 1 for s in st)
+
+
+def test_blind_bore_away_from_the_press_point_does_not_make_the_seat_hollow():
+    g = _shaft()
+    g["faces"].append(_cyl(15.0, 0.0, 8.0, True))
+    (k, p), = AX.axes(g)
+    v = AX.views(g, k, p)[0]
+    st = {round(s.mid): s for s in AX.seats(v, AX.radii(v), 50.0, 40.0) if s.seg.r == 20.0}
+    assert st[30].seg.ri == 0.0 and not st[30].thin and st[25].seg.ri == 15.0
+
+
+def test_vee_too_tall_for_its_length_is_refused(shaft):
+    assert "立不稳" in F.v_block_side_flange(20.0, 20.0, shaft.plate_comp, None, 200.0, True)[0].why
+
+
 def test_seat_keeps_off_thicker_steps_and_short_collars_are_not_used():
     g = _shaft([(0.0, 60.0, 20.0), (60.0, 70.0, 26.0), (70.0, 160.0, 17.5)])
     (k, p), = AX.axes(g)
@@ -199,6 +220,24 @@ def test_keyed_bore_counts_but_a_blocked_or_off_centre_one_does_not():
     assert BO.bore(down(g)) is None
     g = _gear() | {"centroid_mm": [12.0, 0.0, 20.0]}                             # 孔不在零件中间
     assert all(BO.bore(v) is None for v in BO.views(g))
+
+
+def test_bar_across_the_bore_blocks_the_pin_but_an_oil_hole_does_not():
+    down = lambda g: next(v for v in BO.views(g) if v.m[2][2] == 1)
+    bar = {"surface": "cylinder", "axis_point": [0, 0, 0.0], "axis_dir": [1, 0, 0], "radius_mm": 3.0, "center": [0, 0, 0], "area_mm2": 700.0}
+    g = _gear()
+    g["faces"].append({**bar, "inner": False, "bbox_mm": [[-20.0, -3.0, -3.0], [20.0, 3.0, 3.0]]})
+    assert BO.bore(down(g)) is None
+    g = _gear()
+    g["faces"].append({**bar, "inner": True, "bbox_mm": [[19.8, -3.0, -3.0], [35.0, 3.0, 3.0]]})
+    assert BO.bore(down(g)) is not None
+
+
+@pytest.mark.parametrize("drop", [8.0, 40.0])
+def test_long_hubs_are_lifted_high_enough(kit, drop):  # noqa: F811
+    p = _run(BO, "bore-P3", _gear(drop=drop), kit)
+    assert p.ok, p.why
+    assert min(b.lo[2] for b in p.part_boxes) >= 10.0 and not p.clashes
 
 
 def test_small_gear_has_no_room_for_seat_and_supports(kit):  # noqa: F811

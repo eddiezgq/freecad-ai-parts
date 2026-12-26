@@ -41,7 +41,7 @@ class Seg:
     x0: float
     x1: float
     r: float
-    ri: float                                   # 里面同轴孔的最大半径，实心 0
+    ri: float                                   # 压板压的那一截里面同轴孔的最大半径，实心 0（segments 不填，seats 填）
 
 
 @dataclass(frozen=True)
@@ -128,10 +128,19 @@ def radii(v: EC.View) -> list[float]:
     return out
 
 
+def _own(v: EC.View) -> list[int]:
+    return [i for i in range(len(v.geom["faces"])) if _coaxial(v, i, (v.ends[0].c[1], v.ends[0].z))]
+
+
+def _hollow(v: EC.View, own: Sequence[int], a: float, b: float) -> float:
+    """轴的 a–b 这一截里面，同轴孔的最大半径"""
+    fs = v.geom["faces"]
+    return max((fs[i]["radius_mm"] for i in own if fs[i].get("inner") and v.fb[i][0][0] < b - 0.05 and v.fb[i][1][0] > a + 0.05), default=0.0)
+
+
 def segments(v: EC.View) -> list[Seg]:
     """同轴的外圆段：半径相同、接着的几块合起来"""
-    c, fs = (v.ends[0].c[1], v.ends[0].z), v.geom["faces"]
-    own = [i for i in range(len(fs)) if _coaxial(v, i, c)]
+    fs, own = v.geom["faces"], _own(v)
     raw = sorted((round(fs[i]["radius_mm"], 3), v.fb[i][0][0], v.fb[i][1][0]) for i in own if fs[i].get("inner") is False)
     run: list[list[float]] = []
     for r, a, b in raw:
@@ -139,12 +148,12 @@ def segments(v: EC.View) -> list[Seg]:
             run[-1][2] = max(run[-1][2], b)
         else:
             run.append([r, a, b])
-    return [Seg(a, b, r, max((fs[i]["radius_mm"] for i in own if fs[i].get("inner") and v.fb[i][0][0] < b - 0.05 and v.fb[i][1][0] > a + 0.05), default=0.0)) for r, a, b in run]
+    return [Seg(a, b, r, 0.0) for r, a, b in run]
 
 
 def seats(v: EC.View, rs: Sequence[float], L: float, w: float) -> list[Seat]:
     """长 L 的 V 形块能放的位置：不碰更粗的地方，碰到外圆的长度够。压在接触段中间，宽 w 的压板会碰到旁边更粗的台阶就挪开"""
-    out, gap = [], _p("edge_gap_mm")
+    out, gap, own = [], _p("edge_gap_mm"), _own(v)
     for s in segments(v):
         mid = (s.x0 + s.x1) / 2
         big = [v.fb[i] for i, r in enumerate(rs) if r > s.r + 1e-3]
@@ -158,29 +167,30 @@ def seats(v: EC.View, rs: Sequence[float], L: float, w: float) -> list[Seat]:
             c0, c1 = max(s.x0, x - L / 2), min(s.x1, x + L / 2)
             if c1 - c0 >= _p("contact_min_mm"):
                 m = min(max((c0 + c1) / 2, a - L / 2 + w / 2), b + L / 2 - w / 2)
-                out.append(Seat(s, x, c0, c1, m if c0 + PRESS_IN_MM <= m <= c1 - PRESS_IN_MM else (c0 + c1) / 2))
+                m = m if c0 + PRESS_IN_MM <= m <= c1 - PRESS_IN_MM else (c0 + c1) / 2
+                out.append(Seat(replace(s, ri=_hollow(v, own, max(c0, m - w / 2), min(c1, m + w / 2))), x, c0, c1, m))
     return out
 
 
 def touches(v: EC.View, s: Seat) -> bool:
-    """三条接触线上都是完整的外圆面：没有键槽、孔、扁切进来。从轴心（空心的从内孔壁）到表面一路查：键槽宽，槽壁、槽底可能离表面上那一点都不近"""
-    c, fs = (v.ends[0].c[1], v.ends[0].z), v.geom["faces"]
-    m = EC.CONTACT_MM
-    e = m + 0.5
-    for (ny, nz), x in itertools.product(LINES, (s.c0 + e, s.mid, s.c1 - e)):
-        n = math.ceil((s.seg.r - s.seg.ri) / m)
-        rr = [s.seg.r - (s.seg.r - s.seg.ri) * q / n for q in range(n)]
-        ps = [(x, c[0] + r * ny, c[1] + r * nz) for r in rr]
-        on = False
-        for i, f in enumerate(fs):
-            lo, hi = v.fb[i]
-            if _coaxial(v, i, c):
-                on |= f.get("inner") is False and abs(f["radius_mm"] - s.seg.r) < 0.01 and lo[0] - 0.01 <= x <= hi[0] + 0.01
-            elif not (f["surface"] == "plane" and abs(abs(S._rot(v.m, f["normal"])[0]) - 1) < 1e-6) and any(all(lo[k] - m <= p[k] <= hi[k] + m for k in range(3)) for p in ps):
-                return False
-        if not on:
+    """三条接触线上都是完整的外圆面：没有键槽、孔、扁切进来。从轴心（空心的从内孔壁）到表面、整个接触长度都查：键槽宽，槽壁、槽底可能离表面上那一点都不近"""
+    c, fs, own = (v.ends[0].c[1], v.ends[0].z), v.geom["faces"], set(_own(v))
+    m, r = EC.CONTACT_MM, s.seg.r
+    n = math.ceil((r - s.seg.ri) / m)
+    rr = [r - (r - s.seg.ri) * q / n for q in range(n)]
+    rays = [(c[0] + q * ny, c[1] + q * nz) for ny, nz in LINES for q in rr]
+    for i, f in enumerate(fs):
+        lo, hi = v.fb[i]
+        if i in own or lo[0] >= s.c1 or hi[0] <= s.c0 or f["surface"] == "plane" and abs(abs(S._rot(v.m, f["normal"])[0]) - 1) < 1e-6:
+            continue
+        if any(lo[1] - m <= y <= hi[1] + m and lo[2] - m <= z <= hi[2] + m for y, z in rays):
             return False
-    return True
+    # 整段都有这个半径的外圆面：各面接起来盖住 c0–c1
+    end = s.c0
+    for a, b in sorted((v.fb[i][0][0], v.fb[i][1][0]) for i in own if fs[i].get("inner") is False and abs(fs[i]["radius_mm"] - r) < 0.01):
+        if a <= end + 0.05:
+            end = max(end, b)
+    return end >= s.c1 - 0.05
 
 
 def pairs(v: EC.View, rs: Sequence[float], L: float, w: float, cog: float) -> list[tuple[Seat, Seat]]:
@@ -195,7 +205,7 @@ def pairs(v: EC.View, rs: Sequence[float], L: float, w: float, cog: float) -> li
     seen: dict = {}
     keep = []
     for q in out:
-        key = (q[0].seg, q[1].seg)
+        key = tuple((s.seg.x0, s.seg.r) for s in q)
         seen[key] = seen.get(key, 0) + 1
         if seen[key] <= SAME:
             keep.append(q)
@@ -245,6 +255,7 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
     for name, s in (("V1", a), ("V2", b)):
         if w := _vee(t, v, rs, name, s, plate, pl):
             return w
+    d = F._plate_thread(plate)[2]
     vb, w = [q for p in t.pieces for q in p.boxes], "零件上没有够大的端面让挡块顶"
     for at, tw, zr in _ends(v):
         t2 = EC.Try(list(t.pieces), list(t.rows), dict(t.made), list(t.steps), list(t.geo))
@@ -254,6 +265,10 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
             continue
         if any(A._overlap(p, q) for x in t2.pieces[2:] for p in x.boxes for q in vb):
             w = "端面挡块碰到 V 形块"
+            continue
+        ha, hb = ([pl.hole(*h) for x in ps for h in x.holes] for ps in (t2.pieces[:2], t2.pieces[2:]))
+        if any(math.dist(p, q) < 2 * d - 1e-6 for p in ha for q in hb):        # 开孔表：孔边相距不小于 1d
+            w = "端面挡块的螺钉孔离 V 形块的螺钉孔太近"
             continue
         press = [(s.mid, y, za + s.seg.r, None, (0.0, sg)) for s, sg in ((a, 1.0), (b, 1.0))]
         st = EC._straps(t2, v, press, pool, plate, pl, cache_, (float(F.DRILL_LENGTHS[-1]), float(F.DRILL_WIDTHS[-1])))

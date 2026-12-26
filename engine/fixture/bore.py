@@ -78,8 +78,8 @@ def _clear(v: EC.View, x: float, y: float, r: float, z0: float, z1: float, own: 
             elif c < 0.02 and f["radius_mm"] >= near or c - f["radius_mm"] >= near:
                 continue
             return False
-        if lo[0] > x - near and hi[0] < x + near and lo[1] > y - near and hi[1] < y + near:
-            return False                                    # 整个曲面缩在孔里；别处的大曲面只有外包，看不出的不算
+        if not (f["surface"] == "cylinder" and f.get("inner")) and (lo[0] > x - near and hi[0] < x + near or lo[1] > y - near and hi[1] < y + near):
+            return False                                    # 曲面缩在孔里、或者从孔里横穿过去；横着的油孔只去材料，不挡；别处的大曲面只有外包，看不出的不算
     return True
 
 
@@ -211,10 +211,9 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         cache_: dict = {"force_need_n": strap_force_n, "series": series}
         for v0, h0, ts in lays:
             low, bad = min(b[0][2] for b in v0.fb), 0
-            hs = EC._heights("", v0, pool, plate)
-            for zs in sorted({*hs, *PN.RAISE_MM}):
-                if zs - (v0.ends[0].z - low) < 2.0:         # 低的那层离底板至少 2 mm
-                    continue
+            hang = v0.ends[0].z - low                       # 低的那层垂下多少：下面要放得下销座
+            hs = {*EC._heights("", v0, pool, plate), *PN.RAISE_MM, *(float(EP._ceil5(hang + EP.POST_H_MIN_MM + q)) for q in (0.0, 10.0))}
+            for zs in sorted(q for q in hs if q - hang >= EP.POST_H_MIN_MM - 1e-9):
                 d = (-h0.x, -h0.y, zs - v0.ends[0].z)
                 v, n_ok = EC.moved(v0, d), 0
                 h = replace(h0, x=0.0, y=0.0, depth=h0.depth + d[2])
