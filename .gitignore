@@ -39,3 +39,4 @@ Thumbs.db
 factory/digital/help-media/
 examples/robots/*/out/cad/*.step
 .mutation-work/
+fixture-sheets/

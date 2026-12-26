@@ -369,7 +369,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 28.292,
+  "seconds": 32.056,
   "locating": "pass",
   "hold": {
    "status": "fail",

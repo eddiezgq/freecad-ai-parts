@@ -1,0 +1,73 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "flange-up",
+ "date": "2026-12-25",
+ "part": {
+  "name": "flange-up",
+  "step": "flange-up.step",
+  "step_sha256": "0becd0cf5a5dcedbf222cb7a5678497677c4f4e5f25d98c2156a7e63f4090b78",
+  "source": "验收用，不是真实产品：由 flange 整体放大 1.1 倍（ADR-0260 S17 第 4 条）",
+  "geometry": "examples/fixtures/intake/flange-up/geometry.json",
+  "bbox_mm": [
+   132.0,
+   131.8064,
+   22.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "flange",
+   "similarity": 1.0,
+   "size_ratio": 1.1004,
+   "family": true,
+   "outcome": "passed",
+   "seconds": 4.1,
+   "tries": [
+    {
+     "stage": "照旧位置",
+     "seconds": 4.06,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 6.94,
+     "aux": 0,
+     "clamps": 2,
+     "cover": 0.0665,
+     "ok": true
+    }
+   ],
+   "stage": "照旧位置"
+  },
+  {
+   "id": "wq_bodyts",
+   "similarity": 0.2463,
+   "size_ratio": 1.5714,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "nist_ftc_11",
+   "similarity": 0.1981,
+   "size_ratio": 7.3468,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "reuse",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 5.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "illustrative": true,
+ "scheme": "flange-up",
+ "result": "examples/fixtures/intake/flange-up/auto.json"
+}

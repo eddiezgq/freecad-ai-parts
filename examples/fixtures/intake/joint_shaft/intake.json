@@ -1,0 +1,234 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "joint_shaft",
+ "date": "2026-12-25",
+ "part": {
+  "name": "joint_shaft",
+  "step": "shaft.step",
+  "step_sha256": "b400e0309c5b5854f1b8280e78c43d866afb36bb4938678e5f8faa3501bb3143",
+  "source": "本仓库 examples/ai-design/cobot-j2/out/shaft.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
+  "bbox_mm": [
+   75.0,
+   75.0,
+   100.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "nist_ftc_11",
+   "similarity": 0.2949,
+   "size_ratio": 25.0459,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 0.6,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.07,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.07,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.26,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.03,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.07,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "similarity": 0.1754,
+   "size_ratio": 2.8784,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 0.8,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.05,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.03,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.27,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.08,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.07,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.06,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
+     ]
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.4,
+  "合计": 3.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 0.6
+ },
+ "gaps": [
+  {
+   "kind": "no_clamp_place",
+   "text": "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放",
+   "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上"
+  }
+ ],
+ "result": "examples/fixtures/intake/joint_shaft/auto.json"
+}

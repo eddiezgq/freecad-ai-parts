@@ -202,7 +202,7 @@ def _say(run: dict, m: dict, thick: float, on: str) -> None:
         if p["role"] == "board" and p.get("note"):
             p["note"] = clean(p["note"])
     at = next((i for i, t in enumerate(steps) if "定位支承板" in t or "定位板" in t), 0)
-    steps.insert(at + 1, "定位板用 " + "；".join(text) + f"（从{on}左下角量起，板厚 {thick:g} mm；ADR-0260 S16b）。")
+    steps.insert(at + 1, "定位板：" + "；".join(text) + f"（从{on}左下角量起，板厚 {thick:g} mm；ADR-0260 S16b）。")
 
 
 def plate_of(run: Mapping, real_plates) -> Mapping:

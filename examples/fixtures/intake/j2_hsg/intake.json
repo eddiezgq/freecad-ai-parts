@@ -1,0 +1,48 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "j2_hsg",
+ "date": "2026-12-25",
+ "part": {
+  "name": "j2_hsg",
+  "step": "J2-HSG.step",
+  "step_sha256": "edc0b0536b850f491f46684f3cd78ec3cc6e3d618864fd4167dd1841f3dc0d0b",
+  "source": "本仓库 examples/apps/out/cobot_joint/J2-HSG.step（作者自己的设计）",
+  "geometry": "examples/fixtures/intake/j2_hsg/geometry.json",
+  "bbox_mm": [
+   140.0,
+   140.0,
+   90.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [
+  {
+   "id": "nist_ftc_06",
+   "similarity": 0.2688,
+   "size_ratio": 2.1771,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 1632.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "1"
+ },
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 1631.3
+ },
+ "illustrative": true,
+ "scheme": "j2_hsg",
+ "result": "examples/fixtures/intake/j2_hsg/auto.json"
+}
