@@ -36,6 +36,12 @@ def scheme_table() -> dict:
     return json.loads((RULES / "scheme-families.json").read_text(encoding="utf-8"))
 
 
+@cache
+def endcyl_table() -> dict:
+    """端面加圆柱的模板（ADR-0260 S18）：不挂在零件大类上，别的都拼不出来时才用"""
+    return json.loads((RULES / "scheme-endcyl.json").read_text(encoding="utf-8"))
+
+
 def contact_types() -> dict[str, dict]:
     return {e["id"]: e for e in contact_table()["entries"]}
 
@@ -46,7 +52,7 @@ def contact_of(kind: str | None) -> str | None:
 
 
 def scheme_family(fid: str) -> dict:
-    for e in scheme_table()["entries"]:
+    for e in scheme_table()["entries"] + endcyl_table()["entries"]:
         if e["id"] == fid:
             return e
     raise KeyError(f"方案族表里没有 {fid}")

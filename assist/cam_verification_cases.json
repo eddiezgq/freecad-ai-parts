@@ -4453,6 +4453,26 @@
    "en": "flip job: block bottom up, flip stock volume = part + 104 × 64 × 3, origin at the new stock corner, unknown item to confirm"
   },
   "source": "ADR-0333"
+ },
+ {
+  "id": "CAM-524",
+  "test": "tests/test_cam_stock_model_3d_0334.py::test_dexel_sim_stock_volume",
+  "category": "geom",
+  "title": {
+   "zh": "倾斜面 / 五轴仿真的初始毛坯按毛坯模型：体积 = 模型体积（50 × 60 × 20），三个方向一致",
+   "en": "tilted / 5-axis simulation initial stock follows the stock model: volume = model volume (50 × 60 × 20) in all three directions"
+  },
+  "source": "ADR-0334"
+ },
+ {
+  "id": "CAM-525",
+  "test": "tests/test_fc_cam_stock_model_3d_0334.py::test_rough3d_follows_casting",
+  "category": "time",
+  "title": {
+   "zh": "三维开粗按铸件：切削进给长度不到方料的 80 %，铸件皮铣到零件底面、凸台四周铣到底座顶面",
+   "en": "3D roughing on a casting: feed length below 80 % of the box stock; the casting skin is cut to the part bottom and around the boss to the base top"
+  },
+  "source": "ADR-0334"
  }
 ]
 }

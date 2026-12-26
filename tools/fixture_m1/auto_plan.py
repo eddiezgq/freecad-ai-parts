@@ -152,7 +152,7 @@ def illustrative(part: str, mode: str, load_faces: list[int], width: float | Non
 
 MAX_CLAMPS = 6        # 自动加压紧点的上限（ADR-0260 S5 第七步）
 HOPE = 2.0            # 估算加点能不能够着时，比按比例多放宽的倍数（点位重分有时比按比例好，机壳下件 2→6 点 s* 涨了 5 倍）
-CLAMP_BUDGET_S = 40   # 自动加点重拼的总时间上限（秒；CI 慢机器上一个零件的自动出方案不宜超过 60 s）
+CLAMP_BUDGET_S = 600  # 自动加点重拼的总时间上限（秒，墙上时间）。原来 40：机器一忙，SCARA 大臂 6 块压板那档就没试，白搜 40 分钟；语料里没有零件碰到过（ADR-0260 S18）。整件另有总时限管着
 
 
 def _other_fails(res) -> set:
@@ -452,6 +452,8 @@ def keep_test(old: dict, new: dict) -> None:
 def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, more: bool = False) -> dict:
     """一个零件自动出方案，拼好后补上定位板的装板孔（ADR-0260 S16b）"""
     out = _one_series(gpath, cfg, real_plates, real_comps, design, more)
+    if more and design and "real" in cfg["libraries"]:
+        out = endcyl_runs(out, cfg, real_plates, real_comps)
     return BD.finish(out, json.loads((ROOT / gpath).read_text(encoding="utf-8")), real_plates)
 
 
@@ -806,6 +808,70 @@ def scheme_runs(out: dict, fam: dict, g: dict, rec: dict, cfg: dict, real_plates
         out["stuck"] = "；".join([*out["auto"]["why"], *(f"模板放件（{k}）：{'；'.join(v['scheme']['why'])}"
                                                          for k, v in out["runs"].items() if "scheme" in v)])
     out["seconds"]["合计"] = round(sum(v for k, v in out["seconds"].items() if k != "合计"), 3)
+    return out
+
+
+def blank(gpath: str) -> dict:
+    """还没拼过的零件：只有读出来的几何和装夹码"""
+    g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
+    cc = C.code(g, T.recognize(g))
+    return {"part": Path(gpath).stem.replace("_geometry", ""), "geometry": gpath, "step_sha256": g["step_sha256"], "code": {k: v for k, v in cc.items() if k != "skeleton"},
+            "skeleton": cc["skeleton"], "auto": {"ok": False, "why": []}, "seconds": {"合计": 0.0}, "runs": {}}
+
+
+def endcyl_runs(out: dict, cfg: dict, real_plates, real_comps, only: str | None = None) -> dict:
+    """别的定位方式都拼不出来时，按端面加圆柱的模板放（ADR-0260 S18）：三种定法按表里的先后试，过关就停；都没过取夹得住倍数最大的。
+    only：只试这一种（改旧方案时用）。已经拼出来的零件不动；几何文件是旧格式（没有各面范围）的也不动"""
+    from engine.workholding.clamp_factors import safety_factor
+    g = json.loads((ROOT / out["geometry"]).read_text(encoding="utf-8"))
+    was = out["runs"].get("real") or {}
+    x = SB.summary(was, g)
+    if x["assembled"] and x["clamps"] or any(f["surface"] != "plane" and "bbox_mm" not in f for f in g["faces"]):
+        return out
+    small = SB.is_small(g, load_table())
+    lib = cfg["libraries"]["real"]
+    _, stock, comps, cands = J.library("real", lib, real_plates, real_comps)
+    ld = scheme_load(out["part"], small)
+    need = safety_factor(ld["safety"]).value if ld.get("safety") else None
+    t0, best, why = time.perf_counter(), None, []
+    pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
+    first = DR.first_plates(g, real_plates)
+    for e in M.endcyl_table()["entries"] if first else []:
+        if only and e["id"] != only:
+            continue
+        for sr in (SERIES, False) if SERIES is True else (SERIES,):            # 系列压板放不下、没过关的，再用按需求定做的
+            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=need)
+            if not p.ok:
+                why.append(f"{e['name']}：{'；'.join(p.why)}")
+                continue
+            s = _scheme_s(p) or 0.0
+            if best is None or s > best[0] + 1e-6:
+                best = (s, p, loc, e)
+            if need is not None and s >= need:
+                break
+        if best and need is not None and best[0] >= need:
+            break
+    out["seconds"]["端面加圆柱模板（real）"] = round(time.perf_counter() - t0, 3)
+    out["seconds"]["合计"] = round(out["seconds"].get("合计", 0.0) + time.perf_counter() - t0, 3)
+    if best is None:
+        out["auto"]["endcyl_why"] = why = list(dict.fromkeys(why))
+        if why:
+            out["stuck"] = "；".join([*([out["stuck"]] if out.get("stuck") else []), *(f"端面加圆柱模板：{w}" for w in why)])
+        return out
+    _, p, loc, e = best
+    run = S.to_run(p, loc, lib["text"])
+    DR.add_table(run, DR.scheme_uses(p), p.plate_comp, comps)
+    if lab := J.hold_label(run["items"]["夹得住"], p.f3 is not None, True):
+        run["items"]["夹得住"]["label"] = lab
+        if lab == "示意通过" and (note := J.label_note(run["items"]["夹得住"])):
+            run["items"]["夹得住"]["label_note"] = note
+    if st := "；".join(f"{k}：{v}" for k, v in ((was.get("assembly") or {}).get("stuck") or {}).items()) or out.get("stuck"):
+        run["notes"].insert(0, f"原来的定位方式拼不出来（{st}），按端面加圆柱的模板 {e['id']} 放件（ADR-0260 S18）")
+    out["runs"]["real"] = run
+    out["auto"] |= {"ok": True, "mode": e["mode"], "scheme_family": e["id"], "scheme_used": ["real"],
+                    "why": [*out["auto"].get("why", []), f"按端面加圆柱的模板 {e['id']}（{e['name']}）直接放件（ADR-0260 S18）"]}
+    out.pop("verdict", None)
+    out.pop("stuck", None)
     return out
 
 

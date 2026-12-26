@@ -1071,9 +1071,9 @@ def _prog_frame(frame: dict | None, top: float) -> dict | None:
     return {"origin": [float(v) for v in o], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
 
 
-def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
+def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict, stock_tri=None):
     """本装夹程序坐标里的料顶函数（ADR-0258）：工件坐标的毛坯减去前面的工序，三向 dexel，只多不少；
-    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）"""
+    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）。stock_tri：毛坯模型的三角形（工件坐标；ADR-0334），给了按模型形状"""
     from analysis.cam import rest5x
 
     from . import cam_rough3d
@@ -1083,7 +1083,22 @@ def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
     radial = float(spec.get("stock_to_leave", spec.get("allow_side", 0.3)))
     axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
     ignore = float(spec.get("ignore_mm") or axial)
-    return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore)
+    return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore, stock_tri=stock_tri)
+
+
+def _stock_model_top(top: float, lo, hi, stock_shape):
+    """毛坯模型 → 三轴程序坐标里的料顶函数（ADR-0334）：三向 dexel 按模型三角网格求交，不减任何工序、不扣零件附近"""
+    from analysis.cam import rest5x
+
+    R, o = rest5x.frame_of(_prog_frame(None, top))
+    return rest5x.stock_top(lo, hi, R, o, stock_tri=triangles_of(stock_shape, top))
+
+
+def triangles_of(shape, top: float):
+    """毛坯模型 → 工件坐标（Z0 在零件顶面）的三角形（ADR-0334）"""
+    from . import cam_rough3d
+
+    return cam_rough3d.triangles(shape, top, 0.1)
 
 
 LINK_KINDS = ("face", "pocket", "rest", "profile")     # 刀路连接（ADR-0274）对这几种 FreeCAD 工序生效
@@ -1239,11 +1254,17 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
                 rest = spec0["type"] == "rest3d"
                 by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
-                fn = None
-                if frame or (by_ops and rest_from):       # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
+                fn = sm_top = None
+                # 毛坯模型（ADR-0334）：三轴的三维开粗按模型的料顶分层（模型外面是空气）；按工序算残料的残料开粗，料顶的初始毛坯按模型形状
+                use_sm = stock_shape is not None and not frame and not spec0.get("rest_ref")
+                if use_sm and not rest:
+                    sm_top = _stock_model_top(top, lo, hi, stock_shape)
+                    hi = (hi[0], hi[1], min(hi[2], sm_top.z_max)) if math.isfinite(sm_top.z_max) else hi
+                if frame or (by_ops and rest_from) or (use_sm and rest):   # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
                     fn = _rest5x_top(frame, top, stock_work or (lo, hi),
                                      ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
-                                      + list(rest_from)) if by_ops else [], m.Shape, spec0)
+                                      + list(rest_from)) if by_ops else [], m.Shape, spec0,
+                                     stock_tri=triangles_of(stock_shape, top) if use_sm else None)
                     if by_ops and not prog_ops and not rest_from:
                         raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
                     if not math.isfinite(fn.z_max):
@@ -1253,7 +1274,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 try:
                     if (spec0.get("link") or {}).get("entry") == "predrill" and (frame or stock_box):
                         raise CamFcError("{}：倾斜面装夹里的三维开粗还不支持预钻孔下刀，改螺旋或直插".format(spec0.get("title", "三维开粗")))
-                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn)
+                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn,
+                                                  stock_model=sm_top)
                 except cam_rough3d.Rough3dError as e:
                     raise CamFcError(str(e)) from e
                 holes = _info.get("holes", [])           # 预钻孔下刀（ADR-0298）

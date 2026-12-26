@@ -126,7 +126,10 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
     def go(name: str, plates, kw) -> dict:
         nonlocal best
         t, name = time.perf_counter(), prefix + name
-        out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
+        if ends:
+            out = AU.endcyl_runs(AU.blank(gpath), only, real_plates, real_comps, ends)
+        else:
+            out = AU._one(gpath, only, plates, real_comps, True, True, small, fixed=kw, datums=basis, mode=rec["scheme"]["mode"])
         v = _verdict(out, g, rec)
         stuck = ((out["runs"].get("real") or {}).get("assembly") or {}).get("stuck") or {}
         res["tries"].append({"stage": name, "seconds": round(time.perf_counter() - t, 2), **{k: v[k] for k in ("assembled", "label", "s", "aux", "clamps", "cover", "ok")},
@@ -176,8 +179,12 @@ def adapt(gpath: str, rec: dict, cfg: dict, real_plates, real_comps) -> dict:
         return None
     tpl = rec["scheme"].get("template") in S.FAMILIES and rec["scheme"]["mode"] in ("v-block", "hole+face")
 
+    ends = rec["scheme"].get("template", "") if rec["scheme"].get("template", "").startswith("endcyl-") else None      # 端面加圆柱的模板（ADR-0260 S18）
+
     def walk() -> None:
-        if not tpl:
+        if ends:
+            go("照模板放件", real_plates, None)
+        elif not tpl:
             if why := change():
                 res["why"] = why
         elif not go("照模板放件", real_plates, None)["ok"] and (own := DR.first_plates(g, real_plates)):

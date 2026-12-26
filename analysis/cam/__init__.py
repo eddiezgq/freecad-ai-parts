@@ -3037,6 +3037,19 @@ def _engrave_target(tgt, prog, eng, mach, setup, box, tools):
     return tgt2
 
 
+def _dexel_stock(lo, hi, h, pad, stock):
+    """倾斜面 / 五轴联动仿真的初始毛坯：长方体 lo～hi；给了毛坯模型的三角网格（stock.top_triangles，程序坐标）时三向射线按模型求交（ADR-0334）"""
+    from analysis.cam import dexel as DX
+
+    st = DX.Dexel.box(lo, hi, h, pad=pad)
+    tris = stock.get("top_triangles")
+    if tris is not None and len(tris):
+        tri = np.asarray(tris, float).reshape(-1, 3, 3)
+        for k in range(3):
+            st._set_from_triangles(k, tri)
+    return st
+
+
 def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
     """倾斜面程序的材料去除：三向 dexel（任意刀轴）。快移切到材料报错；每段走之前查刀杆（刃长以上、刀具伸出长以内）碰不碰
     剩余材料（ADR-0188，书 22 章⑥：剩余材料包着成品零件，碰到就是刀杆蹭零件或蹭没切的料）。每段切深、切宽、刀柄这里不量，报“未知”"""
@@ -3058,7 +3071,7 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
             if v.get(k) is not None:
                 sp[k] = v[k]
         specs[t] = sp
-    st = DX.Dexel.box(lo, hi, h, pad=max(v["d"] for v in tools.values()) + 2 * h)
+    st = _dexel_stock(lo, hi, h, max(v["d"] for v in tools.values()) + 2 * h, stock)
     shanks, miss = _shank_tools(tools, cfg)
     hits: list = []
 

@@ -42,7 +42,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.1,
-  "合计": 7.2
+  "合计": 4.9
  },
  "rules": {
   "fixture-families": "1",
@@ -54,7 +54,7 @@
  },
  "scratch": {
   "outcome": "passed",
-  "seconds": 6.0
+  "seconds": 4.2
  },
  "illustrative": true,
  "scheme": "flange",

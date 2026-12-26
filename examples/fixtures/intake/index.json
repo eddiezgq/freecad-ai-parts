@@ -4,41 +4,35 @@
   {
    "id": "arm_base",
    "step": "ARM-BASE.step",
-   "verdict": "failed",
+   "verdict": "passed",
    "route": "scratch",
-   "seconds": 1.4,
-   "gaps": [
-    "no_locating"
-   ]
+   "seconds": 84.8,
+   "gaps": []
   },
   {
    "id": "arm_fore",
    "step": "ARM-FORE.step",
-   "verdict": "failed",
-   "route": "scratch",
-   "seconds": 2.3,
-   "gaps": [
-    "no_locating"
-   ]
+   "verdict": "passed",
+   "route": "reuse",
+   "seconds": 13.6,
+   "gaps": []
   },
   {
    "id": "arm_upper",
    "step": "ARM-UPPER.step",
-   "verdict": "failed",
+   "verdict": "passed",
    "route": "scratch",
-   "seconds": 3.7,
-   "gaps": [
-    "no_locating"
-   ]
+   "seconds": 14.0,
+   "gaps": []
   },
   {
    "id": "arm_wrist",
    "step": "ARM-WRIST.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 1.3,
+   "seconds": 19.3,
    "gaps": [
-    "no_locating"
+    "hold_short"
    ]
   },
   {
@@ -46,7 +40,7 @@
    "step": "flange.step",
    "verdict": "passed",
    "route": "scratch",
-   "seconds": 7.2,
+   "seconds": 4.9,
    "gaps": []
   },
   {
@@ -62,8 +56,9 @@
    "step": "shaft.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 3.9,
+   "seconds": 1.6,
    "gaps": [
+    "no_support_place",
     "no_clamp_place"
    ]
   },
@@ -72,7 +67,7 @@
    "step": "LS-HS.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 11.7,
+   "seconds": 7.3,
    "gaps": [
     "no_support_place"
    ]
@@ -90,19 +85,17 @@
   {
    "id": "sc_arm1",
    "step": "SC-ARM1.step",
-   "verdict": "timeout",
+   "verdict": "passed",
    "route": "scratch",
-   "seconds": 2402.3,
-   "gaps": [
-    "time_limit"
-   ]
+   "seconds": 230.5,
+   "gaps": []
   },
   {
    "id": "upper_arm_plate",
    "step": "upper-arm-plate.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 2.8,
+   "seconds": 2.0,
    "gaps": [
     "no_locating"
    ]
@@ -120,15 +113,6 @@
   }
  ],
  "needs": [
-  {
-   "need": "一族新的方案模板：用外圆或孔、加端面定位（库里只有一面两销、3-2-1、V 形块、孔加端面的盘套）",
-   "parts": [
-    "arm_base",
-    "arm_fore",
-    "arm_upper",
-    "arm_wrist"
-   ]
-  },
   {
    "need": "按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面",
    "parts": [
@@ -155,6 +139,11 @@
   }
  ],
  "usage": {
+  "arm_upper": {
+   "tried": 1,
+   "passed": 1,
+   "timeout": 0
+  },
   "j2_hsg": {
    "tried": 1,
    "passed": 0,

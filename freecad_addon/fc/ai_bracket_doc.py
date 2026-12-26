@@ -128,18 +128,44 @@ def settle(doc, body) -> None:
         doc.recompute()
 
 
-def fillet(body, base, segments, radius: str, sizes: Sizes, label: str):
-    """segments：要倒圆的棱（两端点）"""
+def _on_segment(edges, a, b) -> list[str]:
+    """合起来正好盖住线段 a–b 的棱（通常一条；共面的面没有合并时会断成几条）"""
+    length = (b - a).Length
+    d = (b - a) / length
+    hit, total = [], 0.0
+    for name, p, q in edges:
+        inside = all(-1e-4 <= (x - a).dot(d) <= length + 1e-4 and (x - a - d * (x - a).dot(d)).Length < 1e-4 for x in (p, q))
+        if inside and (q - p).Length > 1e-6:
+            hit.append(name)
+            total += (q - p).Length
+    return hit if abs(total - length) < 1e-3 else []
+
+
+def _is_circle(e, center, r: float) -> bool:
+    try:
+        c = e.Curve
+    except TypeError:                                        # 圆角交汇处的棱，FreeCAD 说不出是什么曲线
+        return False
+    return e.isClosed() and hasattr(c, "Radius") and abs(c.Radius - r) < 1e-4 and (c.Center - center).Length < 1e-4
+
+
+def fillet(body, base, segments, radius: str, sizes: Sizes, label: str, circles=()):
+    """segments：要倒圆的直棱（两端点）；circles：要倒圆的整圆（圆心, 半径）"""
     names = []
-    for a, b in segments:
-        a, b = V(*a), V(*b)
-        for i, e in enumerate(base.Shape.Edges, 1):
-            p, q = e.Vertexes[0].Point, e.Vertexes[-1].Point
-            if min((p - a).Length + (q - b).Length, (p - b).Length + (q - a).Length) < 1e-4:
-                names.append(f"Edge{i}")
-                break
-        else:
+    for c, r in circles:
+        hit = [f"Edge{i}" for i, e in enumerate(base.Shape.Edges, 1) if _is_circle(e, V(*c), r)]
+        if len(hit) != 1:
             raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
+        names += hit
+    edges = [(f"Edge{i}", e.Vertexes[0].Point, e.Vertexes[-1].Point) for i, e in enumerate(base.Shape.Edges, 1) if e.Vertexes]
+    for a, b in segments:
+        hit = _on_segment(edges, V(*a), V(*b))
+        if not hit:
+            near = [f"{n} {tuple(round(c, 3) for c in p)}-{tuple(round(c, 3) for c in q)}" for n, p, q in edges
+                    if min((p - V(*a)).Length, (q - V(*a)).Length, (p - V(*b)).Length, (q - V(*b)).Length) < 1e-3]
+            print(f"AI part fillet: no edge on {a}-{b} of {base.Name}; touching: {near}", flush=True)
+            raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
+        names += hit
     f = body.newObject("PartDesign::Fillet", "Fillet")
     f.Base, f.Label = (base, names), label
     f.setExpression("Radius", sizes.ref(radius))

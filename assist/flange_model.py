@@ -135,8 +135,10 @@ def study(g: Mapping, step: str | Path, material: str, ld: Mapping) -> dict:
             "time_limit_s": FEA_TIME_LIMIT_S}
 
 
-def judge(res: Mapping, material: str, ld: Mapping, required: float) -> dict:
-    """一个工况的有限元 → 一项结论。静载看屈服（脆性材料看抗拉）；反复作用的另看疲劳极限"""
+def judge(res: Mapping, material: str, ld: Mapping, required: float, limits: Mapping | None = None) -> dict:
+    """一个工况的有限元 → 一项结论。静载看屈服（脆性材料看抗拉）；反复作用的另看疲劳极限。
+
+    limits：灰铸铁按壁厚折减（ADR-0334）的 {scale, fatigue_mpa, note}；缺省用材料库的数"""
     from analysis.common import materials
 
     name = f"有限元强度（{ld['name']}）"
@@ -147,9 +149,17 @@ def judge(res: Mapping, material: str, ld: Mapping, required: float) -> dict:
     if tr.get("verdict") != "pass" or sf is None or vm is None:
         bad = [f"{i['name']}：{i['text']}" for i in tr.get("items", []) if i.get("verdict") != "pass"]
         return L.item(name, "unknown", note="可信度核查没过：" + ("；".join(bad) or str(s.get("safety_factor_withheld") or "")))
-    note = f"最大当量应力 {vm:.0f} MPa，对静强度 {sf:.2f}"
+    if limits is not None:
+        if limits.get("scale") is None:
+            return L.item(name, "unknown", note=str(limits.get("note") or ""))
+        sf *= limits["scale"]
+    digits = 1 if vm < 10 else 0
+    note = f"最大当量应力 {vm:.{digits}f} MPa，对静强度 {sf:.2f}"
     worst = sf
-    if ld["alternating"]:
+    if ld["alternating"] and limits is not None:
+        worst = min(sf, limits["fatigue_mpa"] / vm)
+        note += f"、对拉压疲劳极限 {limits['fatigue_mpa'] / vm:.2f}（按对称循环，偏保守）；{limits['note']}"
+    elif ld["alternating"]:
         se = materials.get(material).get("fatigue_limit_bending_mpa")
         if se is None:
             return L.item(name, "unknown", round(sf, 2), required, note + f"；材料 {material} 没有疲劳极限，反复作用的载荷判不了")
@@ -158,7 +168,7 @@ def judge(res: Mapping, material: str, ld: Mapping, required: float) -> dict:
     return L.item(name, "pass" if worst >= required else "fail", round(worst, 2), required, note)
 
 
-def run_cases(g: Mapping, cond: Mapping, work: str | Path, build, study_of, extra=None) -> dict:
+def run_cases(g: Mapping, cond: Mapping, work: str | Path, build, study_of, extra=None, limits=None) -> dict:
     """逐个工况做有限元；extra(步骤结果, 工况) → 另加的校核项。各种零件共用"""
     import analysis
 
@@ -169,7 +179,7 @@ def run_cases(g: Mapping, cond: Mapping, work: str | Path, build, study_of, extr
         step = build(g, work / "fea-part.step")
         for ld in cond["loads"]:
             res = analysis.run("fea", study_of(g, step, cond["material"], ld))
-            items.append(judge(res, cond["material"], ld, cond["required_safety"]))
+            items.append(judge(res, cond["material"], ld, cond["required_safety"], limits))
             s = ((res.get("data") or {}).get("steps") or [{}])[0]
             if extra is not None:
                 items += extra(s, ld)

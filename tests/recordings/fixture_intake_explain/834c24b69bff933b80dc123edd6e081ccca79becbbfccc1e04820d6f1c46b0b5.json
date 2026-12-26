@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "834c24b69bff933b80dc123edd6e081ccca79becbbfccc1e04820d6f1c46b0b5",
+  "response": {
+    "id": "msg_011CiPAdpRChkfAvPNHd8ggw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}零件,我们用“{{scheme}}”这一套。定位盘的凸台托住端面,共 {{n_support}} 个支承接触,止口插进孔里,再用一个可调挡块靠住侧面,管住转动。全部 {{contacts}} 个接触里,有 {{in_rank}} 个进了定位秩(真正限制自由度的那几个),零件位置就定死了。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共 {{n_clamp}} 个接触,用压板配后端平顶垫块,把零件压向定位盘。定位的接触有 {{n_locate}} 个,压紧只负责把零件按住,位置还是靠定位来定。这样加工时零件不会被切削力推走,也不会被压歪。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这次校核的结论是“{{label}}”,注意这只是拿示意切削载荷算的,不是正式通过。切削载荷还能放大 {{s_star}} 倍才夹不住,要求至少 {{required}} 倍(安全系数 K,留给意外的余量)。示意切削载荷放在离底板 {{load_z}} 毫米的平面上,而零件最高处离底板 {{top_z}} 毫米,要在更高处加工就得重算。",
+          "title": "校核结论"
+        },
+        {
+          "text": "有 {{gaps}} 条判不了或缺数据的,要先补:一条是装得上的最终复核,一条是库里的件够不够拼。自研件有 {{bricks_made}} 种(不含底板)要做,目录件 {{bricks_catalog}} 种,元件共 {{bricks_total}} 件。底板是按这个零件专门开的孔,共 {{plate_holes}} 个孔,换零件就要重做;这个零件的同组零件数是 {{family_size}},没有别的零件能共用。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

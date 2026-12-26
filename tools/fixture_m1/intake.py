@@ -223,7 +223,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return out | {"verdict": "timeout", "gaps": [{"kind": "other_check", "text": f"程序出错，要修，不等于做不成：{got['error']}"}]}
     rest = [s for s in src if s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
     drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
-    said = [auto.get("stuck"), *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
+    said = [*(auto["auto"].get("endcyl_why") and [G.ENDS + w for w in auto["auto"]["endcyl_why"]] or []), (auto.get("stuck") or "").split("；" + G.ENDS)[0], *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
     gaps = G.causes(auto["runs"].get("real"), said=said, s=x["s"], required=_required(auto))
     if gaps[0]["kind"] == "no_locating":                       # 定不了位的写明零件上认出了什么、为什么用不上
         gaps[0]["text"] = f"能用的定位方式只认出：{'、'.join(MODE.get(m, m) for m in code['modes']) or '一种都没有'}。{'；'.join(code['why'][-2:])}。" + gaps[0]["text"]
