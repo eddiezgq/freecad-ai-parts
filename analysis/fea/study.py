@@ -76,6 +76,7 @@ def validate(study: dict) -> None:
     _validate_f11(study)
     _validate_f14(study)
     _validate_f15(study, kinds)
+    _validate_f16(study, kinds)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -818,6 +819,71 @@ def _solid_collapse(study: dict, mats: dict, ccx: str, st: dict, convergence: bo
     return collapse.run(st, buckle, nonlinear, convergence=convergence)
 
 
+def _crack_normal(study: dict, mats: dict, ccx: str, crk: dict) -> dict:
+    """没写裂纹面法向：先算没有裂纹的零件，取该处最大主应力的方向（细则-F16 决定 1）"""
+    from analysis.fea import solve
+
+    solve.stage("断裂：没有裂纹的零件（定裂纹面方向）")
+    inner = _inner({k: v for k, v in study.items() if k != "probes"}, mats)
+    st = solve.solve_bodies(inner["bodies"], {**inner, "strength_optional": True, "probes": [{"id": "crack", "point_mm": crk["center_mm"]}]}, ccx)[0]
+    s = st["probes"][0]["stress_mpa"]
+    w, v = np.linalg.eigh([[s["xx"], s["xy"], s["zx"]], [s["xy"], s["yy"], s["yz"]], [s["zx"], s["yz"], s["zz"]]])
+    n = v[:, 2] * (1 if v[int(np.abs(v[:, 2]).argmax()), 2] > 0 else -1)
+    return {**crk, "normal": [round(float(x), 9) for x in n], "normal_source": "principal", "nominal_stress_mpa": round(float(w[2]), 4)}
+
+
+def _run_crack(study: dict, mats: dict, ccx: str, st: dict) -> tuple[dict, dict, dict]:
+    """断裂、裂纹扩展分析步（细则-F16）：每次计算只开一条裂纹"""
+    from analysis.fea import collapse, fracture, solve
+    from analysis.fea import crack as CK
+
+    crk = next(c for c in study["cracks"] if c["id"] == st["crack"])
+    body = next(b for b in study["bodies"] if b["id"] == crk["body"])
+    mat = mats[body["id"]]
+    fm = fracture.material(body, mat)
+    if not crk.get("normal"):
+        crk = _crack_normal(study, mats, ccx, crk)
+
+    def with_crack(c, inner, **extra):
+        bodies = [{**b, "crack": c} if b["id"] == body["id"] else b for b in inner["bodies"]]
+        return solve.solve_bodies(bodies, {**inner, "strength_optional": True, **extra}, ccx)
+
+    base = {k: v for k, v in study.items() if k != "probes"}
+
+    def solve_crack(c):
+        stats, surface, aux = with_crack(c, _inner(base, mats))
+        f = aux["crack"]
+        far = [v for n, v in aux["vm"].items() if n in aux["eval_nodes"] and math.dist(aux["nodes"][n], f["frame"]["center"]) > 2 * max(c["depth_mm"], c["half_length_mm"])]
+        keep = {k: stats[k] for k in ("nodes", "elements", "mesh_size_mm", "seconds", "u_max_mm", "u_max_at", "mesh_quality", "balance", "solver", "solver_note",
+                                      "solver_version", "applied_force_n") if k in stats}
+        return {**keep, "vm_away_from_crack_mpa": round(max(far), 4) if far else None}, surface, f["frame"], f["field"]
+
+    def solve_limit(c, limit_s, sy, stats):
+        away = stats.get("vm_away_from_crack_mpa")
+        if not away:
+            return {"factor": None, "note": "裂纹太大，找不到离它足够远的地方定加载范围"}
+        top = fracture.LIMIT_TOP * sy / away
+        inner = _inner({**base, "loads": collapse.scale_loads(base["loads"], top)}, mats)
+        for b in inner["bodies"]:
+            if b["id"] == body["id"]:
+                b["plastic"] = [(float(sy), 0.0)]
+        r = with_crack(c, inner, crack_coarsen=fracture.LIMIT_COARSEN, rates_only=True, stop_after_s=limit_s)
+        f = r["fraction"] * top
+        return {"factor": round(f, 6) if f > 0 else None, "reached": r["reached"], "loaded_to": round(top, 6),
+                "seconds": r["seconds"], "nodes": r["nodes"]}
+
+    try:
+        if st["type"] == "fracture":
+            res, surface, tr = fracture.run_fracture(st, crk, fm, solve_crack, solve_limit)
+        else:
+            res, surface, tr = fracture.run_growth(st, crk, fm, solve_crack)
+    except CK.CrackError as e:
+        raise StudyInvalid(f"裂纹 {crk['id']}：{e}") from None
+    if crk.get("nominal_stress_mpa") is not None:
+        res["crack"]["nominal_stress_mpa"] = crk["nominal_stress_mpa"]
+    return res, surface, tr
+
+
 def _modal_items(mres: dict, chk: dict) -> list[dict]:
     """模态的可信度：零频个数；预应力模态再查接触贴没贴上、有没有虚部（细则-F13 决定 1）"""
     n_rigid, froz = int(mres.get("rigid_modes") or 0), mres.get("frozen_contact")
@@ -1215,6 +1281,49 @@ def _validate_f15(study: dict, kinds: set) -> None:
             raise StudyInvalid("压溃分析用四面体或壳，不能用六面体、按误差自动加密")
 
 
+CRACKED = ("fracture", "crack_growth")
+
+
+def _validate_f16(study: dict, kinds: set) -> None:
+    """裂纹分析的限制（细则-F16）"""
+    cracks = study.get("cracks") or []
+    ids = [c["id"] for c in cracks]
+    if len(set(ids)) != len(ids):
+        raise StudyInvalid("裂纹的 id 重复")
+    bodies = {b["id"]: b for b in study["bodies"]}
+    for c in cracks:
+        if c["body"] not in bodies:
+            raise StudyInvalid(f"裂纹 {c['id']}：没有实体 {c['body']!r}")
+    if not kinds & set(CRACKED):
+        return
+    for s in study["steps"]:
+        if s["type"] in CRACKED:
+            if s["crack"] not in ids:
+                raise StudyInvalid(f"分析步 {s['id']}：没有裂纹 {s['crack']!r}")
+            b = bodies[next(c["body"] for c in cracks if c["id"] == s["crack"])]
+            if s["type"] == "crack_growth" and not (b.get("fracture") or {}).get("growth"):
+                raise StudyInvalid(f"分析步 {s['id']}：实体 {b['id']} 没有写裂纹扩展数据（断裂性能里的 growth）")
+    if any(b.get("kind") in ("shell", "beam") for b in study["bodies"]):
+        raise StudyInvalid("裂纹只能开在实体零件上，不能用壳、梁")
+    if any(b.get(k) for b in study["bodies"] for k in ("hyperelastic", "orthotropic", "plasticity", "creep", "isochronous")):
+        raise StudyInvalid("裂纹分析只用于各向同性的线弹性材料（塑性由失效评定图考虑）")
+    if {c["type"] for c in study.get("connections") or []} - {"bonded"}:
+        raise StudyInvalid("裂纹分析的连接只能是绑定，不能带接触、螺栓、弹簧")
+    loads = study.get("loads") or []
+    if not loads:
+        raise StudyInvalid("裂纹分析要有载荷")
+    if any(x["type"] in ("temperature", "face_temperature", "temperature_field", "mass") for x in loads):
+        raise StudyInvalid("裂纹分析这一版不能带温度载荷、附加质量")
+    if any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"]):
+        raise StudyInvalid("裂纹分析按力加载：不能带不为零的强制位移")
+    if study.get("load_cases"):
+        raise StudyInvalid("裂纹分析这一版不做工况组合")
+    if (study.get("mesh") or {}).get("element") == "hex" or (study.get("mesh") or {}).get("adaptive") is not None:
+        raise StudyInvalid("裂纹分析用四面体，不能用六面体、按误差自动加密")
+    if (study.get("geometry_prep") or {}).get("symmetry_cut"):
+        raise StudyInvalid("裂纹分析不能做对称切割：另外几份上并没有同样的裂纹")
+
+
 def _not_yet_f5(study: dict) -> None:
     """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
@@ -1558,6 +1667,15 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             from analysis.fea import collapse
 
             limits += [x for x in collapse.LIMITS if x not in limits]
+        elif st["type"] in CRACKED:                        # 断裂、裂纹扩展（细则-F16）
+            res, surface, tr = _run_crack(study, mats, ccx, st)
+            tr["items"] += [x for x in (safety.free_motion_item(chk),) if x]
+            tr["verdict"] = trust.verdict(tr["items"])
+            res = {"id": st["id"], "type": st["type"], **res, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            from analysis.fea import fracture
+
+            limits += [x for x in fracture.LIMITS + (fracture.LIMITS_GROWTH if st["type"] == "crack_growth" else []) if x not in limits]
         elif st["type"] == "creep":                        # 逐步蠕变（细则-F14 决定 3）
             ic = dict(inner)
             if keep_dir:
