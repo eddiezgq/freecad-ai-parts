@@ -1407,7 +1407,7 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 20,
-      "description": "裂纹（ADR-0324，细则-F16）。各条分开算，不算互相影响",
+      "description": "裂纹（ADR-0326，细则-F16）。各条分开算，不算互相影响",
       "items": {
         "$ref": "#/$defs/crack"
       }
@@ -3964,7 +3964,7 @@
     },
     "crack": {
       "type": "object",
-      "description": "一条平面裂纹（ADR-0324）。椭圆、半椭圆或四分之一椭圆；要开进网格的是它与零件相交的部分",
+      "description": "一条平面裂纹（ADR-0326）。椭圆、半椭圆或四分之一椭圆；要开进网格的是它与零件相交的部分",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -4035,7 +4035,7 @@
       }
     },
     "crack_growth_law": {
-      "description": "疲劳裂纹扩展速率（ADR-0324）：选材料库，或自己写常数",
+      "description": "疲劳裂纹扩展速率（ADR-0326）：选材料库，或自己写常数",
       "oneOf": [
         {
           "type": "object",
@@ -4094,7 +4094,7 @@
     },
     "fracture_material": {
       "type": "object",
-      "description": "断裂性能（ADR-0324）。断裂韧度不给缺省值：没写时只给应力强度因子，结论判 unknown，并反算所需的最小韧度",
+      "description": "断裂性能（ADR-0326）。断裂韧度不给缺省值：没写时只给应力强度因子，结论判 unknown，并反算所需的最小韧度",
       "properties": {
         "toughness_mpa_sqrt_m": {
           "type": "number",
@@ -4129,7 +4129,7 @@
     },
     "fracture": {
       "type": "object",
-      "description": "裂纹应力强度因子与失效评定（ADR-0324）。算例里的全部载荷为工作载荷，线弹性、小变形",
+      "description": "裂纹应力强度因子与失效评定（ADR-0326）。算例里的全部载荷为工作载荷，线弹性、小变形",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -4206,7 +4206,7 @@
     },
     "crack_growth": {
       "type": "object",
-      "description": "疲劳裂纹扩展寿命（ADR-0324）：按现有尺寸的一定比例长大，每次重画网格重算应力强度因子，累加循环次数。形状保持椭圆，等幅载荷。临界尺寸按应力强度因子达到断裂韧度判，不含塑性垮塌，报告写明",
+      "description": "疲劳裂纹扩展寿命（ADR-0326）：按现有尺寸的一定比例长大，每次重画网格重算应力强度因子，累加循环次数。形状保持椭圆，等幅载荷。临界尺寸按应力强度因子达到断裂韧度判，不含塑性垮塌，报告写明",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"

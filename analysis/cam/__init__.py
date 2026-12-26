@@ -2335,7 +2335,13 @@ def _mill_target(features, tools=None):
 
 
 def flip_notes(setup) -> list[dict]:
-    """翻面作业（ADR-0333）：毛坯是按“第一次装夹已铣完零件底面以上的料”推出来的，没铣到的料看不到——逐条确认"""
+    """翻面作业（ADR-0333）：毛坯是按“第一次装夹已铣完零件底面以上的料”推出来的，没铣到的料看不到——逐条确认；
+    毛坯取上一作业的加工结果（ADR-0336）：写明重建精度——逐条确认"""
+    sf = setup.get("stock_from")
+    if sf:                                         # 毛坯取上一作业的加工结果（ADR-0336）：不再按“已铣完”推算
+        return [{"line": None, "level": "unknown",
+                 "text": f"毛坯取作业（{sf.get('job', '')}）的加工结果，按回放网格重建（格距 {float(sf.get('h', 0)):.2f} mm，尖角圆掉约半格，"
+                         "简化误差 0.05 mm）；上一作业改了要重新建这个作业的毛坯（ADR-0336）"}]
     src = setup.get("flip_of")
     if not src:
         return []
@@ -3037,6 +3043,19 @@ def _engrave_target(tgt, prog, eng, mach, setup, box, tools):
     return tgt2
 
 
+def _dexel_stock(lo, hi, h, pad, stock):
+    """倾斜面 / 五轴联动仿真的初始毛坯：长方体 lo～hi；给了毛坯模型的三角网格（stock.top_triangles，程序坐标）时三向射线按模型求交（ADR-0337）"""
+    from analysis.cam import dexel as DX
+
+    st = DX.Dexel.box(lo, hi, h, pad=pad)
+    tris = stock.get("top_triangles")
+    if tris is not None and len(tris):
+        tri = np.asarray(tris, float).reshape(-1, 3, 3)
+        for k in range(3):
+            st._set_from_triangles(k, tri)
+    return st
+
+
 def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
     """倾斜面程序的材料去除：三向 dexel（任意刀轴）。快移切到材料报错；每段走之前查刀杆（刃长以上、刀具伸出长以内）碰不碰
     剩余材料（ADR-0188，书 22 章⑥：剩余材料包着成品零件，碰到就是刀杆蹭零件或蹭没切的料）。每段切深、切宽、刀柄这里不量，报“未知”"""
@@ -3058,7 +3077,7 @@ def _dexel_mill(parsed, box, top, stock, tools, cfg=None):
             if v.get(k) is not None:
                 sp[k] = v[k]
         specs[t] = sp
-    st = DX.Dexel.box(lo, hi, h, pad=max(v["d"] for v in tools.values()) + 2 * h)
+    st = _dexel_stock(lo, hi, h, max(v["d"] for v in tools.values()) + 2 * h, stock)
     shanks, miss = _shank_tools(tools, cfg)
     hits: list = []
 
