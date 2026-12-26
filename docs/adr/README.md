@@ -114,3 +114,6 @@
 | 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
 | 0321 | [0321-cam-tool-numbers-stock-model.md](0321-cam-tool-numbers-stock-model.md) | 问渠CAM 车削工序改的刀号进程序（内部固定刀号、出程序换号）并在出程序前核对（不一致不出）；工艺卡草稿不带网格（出处账写得出）；毛坯模型进回放与三维比对（平缝机卡点 ⑥⑦⑧） |
 | 0323 | [0323-tool-management-module.md](0323-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
+| 0319 | [0319-tool-management-module.md](0319-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
+| 0324 | [0324-cam-tool-holder-editor.md](0324-cam-tool-holder-editor.md) | 问渠CAM 刀具 / 刀柄图形化编辑：刀具库“外形与刀柄”页画半剖面（刃部即仿真形状）、刀柄外形点表与图上拖点、从三维模型（厂家 STEP）取刀柄外形（剖面外包络）、外形毛病提示（对标清单 E1） |
+| 0326 | [0326-fea-fracture.md](0326-fea-fracture.md) | 有限元加裂纹：算例格式加平面裂纹、断裂性能、失效评定与裂纹扩展步骤，新增裂纹扩展数据格式；没写断裂韧度时结论判 unknown（细则-F16，对标 ANSYS 7.12） | 已接受 |

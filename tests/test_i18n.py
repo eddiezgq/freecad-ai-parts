@@ -71,6 +71,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "freecad_addon/gui/cam_brand.py", ROOT / "freecad_addon/gui/cam_replay.py",
                   ROOT / "freecad_addon/fc/cam_deviation.py", ROOT / "freecad_addon/gui/cam_library.py",
                   ROOT / "freecad_addon/fc/cam_surface_eval.py", ROOT / "freecad_addon/core/cam_feedback.py",
+                  ROOT / "freecad_addon/core/cam_tool_outline.py", ROOT / "freecad_addon/fc/cam_holder_shape.py",   # 刀具 / 刀柄图形化编辑（ADR-0324）
                   # AI Parts 选型、校验、BOM、零件库面板（#679，问渠 CAD 0.3.4）
                   *[ROOT / f"freecad_addon/gui/{n}.py" for n in ("selection_panel", "check_panel", "bom_panel", "browser",
                                                                   "swap_box", "fill_dialog", "import_dialog", "host", "workbench")],
