@@ -578,7 +578,7 @@ sources:
     license: params-only
     terms_checked: true
     terms_note: >-
-      2026-12-25 查（ADR-0324）：报告文档页的发行声明写“No restrictions”，经 NTIS 向公众提供。报告说明内容只供一般参考，
+      2026-12-25 查（ADR-0326）：报告文档页的发行声明写“No restrictions”，经 NTIS 向公众提供。报告说明内容只供一般参考，
       用于具体结构前要由有资格的专业人员核实。本库只收公式常数并注明式号、页码，不复制文档与图表。以上不构成法律意见。
     documents:
       - id: src-fhwa-rd-78-68
@@ -593,7 +593,7 @@ sources:
     license: params-only
     terms_checked: true
     terms_note: >-
-      2026-12-25 查（ADR-0324）：封面写明经 NTIS 向美国公众提供，美国政府出版局网站公开全文；没有版权声明。美国政府对内容与使用不承担责任，
+      2026-12-25 查（ADR-0326）：封面写明经 NTIS 向美国公众提供，美国政府出版局网站公开全文；没有版权声明。美国政府对内容与使用不承担责任，
       且不构成 FAA 认证政策。本库只收拟合常数，以及由数据表核对得出的可信范围，注明图号，不复制文档与图表。以上不构成法律意见。
     documents:
       - id: src-faa-ar-05-15

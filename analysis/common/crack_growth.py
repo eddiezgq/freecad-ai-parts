@@ -1,4 +1,4 @@
-"""疲劳裂纹扩展数据（ADR-0324）：analysis/common/crack_growth.yaml。da/dN 用 mm/次，ΔK 用 MPa·√m；没有的值不写，不外推。"""
+"""疲劳裂纹扩展数据（ADR-0326）：analysis/common/crack_growth.yaml。da/dN 用 mm/次，ΔK 用 MPa·√m；没有的值不写，不外推。"""
 
 from __future__ import annotations
 

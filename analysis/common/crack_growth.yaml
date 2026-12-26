@@ -1,4 +1,4 @@
-# 疲劳裂纹扩展数据（ADR-0324，schema/crack-growth.schema.json）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n；mm/次，MPa·√m。
+# 疲劳裂纹扩展数据（ADR-0326，schema/crack-growth.schema.json）。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n；mm/次，MPa·√m。
 # printed 是原报告印的数（英寸/次，ksi·√in）；c 由它换算，tests/test_crack_growth_data.py 核对。
 materials:
   - id: steel-ferrite-pearlite
