@@ -53,6 +53,7 @@ def box(tmp_path, monkeypatch):
     """一个临时的库：没有同一个零件"""
     store = tmp_path / "schemes"
     shutil.copytree(ROOT / "examples/fixtures/schemes", store)
+    shutil.copy(ROOT / "tests/fixtures/fixture-causes/wq_gr302_scheme_before_s22.json", store / "wq_gr302.json")      # S22 起这件改用模板，只给同族用；这里要一个不同族的盘套旧方案
     step = tmp_path / "New Part.step"
     step.write_text("x")
     import hashlib
@@ -299,7 +300,8 @@ def test_clamp_on_the_machined_face_is_not_a_pass(box):
                                         ("wq_gr203", "no_support_place"), ("wq_gr302", "hold_short"), ("wq_takeuplink", "no_locating"), ("wqls_u", "missing_data")])
 def test_causes_on_known_failures(part, kind):
     from tools.fixture_m1 import small_bricks as SB
-    a = load("tests/fixtures/fixture-causes/nist_ctc_01_before_s21.json" if part == "nist_ctc_01" else f"examples/fixtures/auto/{part}_auto.json")
+    old = {"nist_ctc_01": "s21", "wq_gr302": "s22"}         # 后来做成了的，用没做成时的记录
+    a = load(f"tests/fixtures/fixture-causes/{part}_before_{old[part]}.json" if part in old else f"examples/fixtures/auto/{part}_auto.json")
     x = SB.summary(a["runs"].get("real"), load(a["geometry"]))
     got = G.causes(a["runs"].get("real"), said=[a.get("stuck")], s=x["s"], required=3.9312)
     assert got[0]["kind"] == kind and not any(G.FOLLOWS.search(g["text"]) for g in got)
@@ -436,13 +438,14 @@ def test_recorded_explanations_pass(rid):
 
 
 def test_rerun_evidence_is_valid_and_fast():
-    """S20 用空库重送 12 件的记录：格式对，过关的和正式结果一件不差，轴承座两分钟、关节壳体一分钟以内"""
+    """S20 用空库重送 12 件的记录：格式对，结论和当时的正式结果一件不差（S22 改了两件的结论），轴承座两分钟、关节壳体一分钟以内"""
     from tools.fixture_m1 import intake_index as IX
     new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
     old = {r["id"]: r for r in I.past()}
     assert new.keys() == old.keys()
     for r in new.values():
         _valid(r)
-        assert r["verdict"] == old[r["id"]]["verdict"], r["id"]
+        assert r["verdict"] == {"upper_shaft": "timeout", "upper_arm_plate": "failed"}.get(r["id"], old[r["id"]]["verdict"]), r["id"]
+    assert (old["upper_shaft"]["verdict"], old["upper_arm_plate"]["verdict"]) == ("passed", "unsuited")
     assert new["pb_40"]["seconds"]["合计"] < 120 and new["j2_hsg"]["seconds"]["合计"] < 60
     assert sum(r["seconds"]["合计"] for r in new.values()) < 25 * 60
