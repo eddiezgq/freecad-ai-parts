@@ -125,11 +125,12 @@ def build_part(doc, g: dict, s: K.Sizes, part: str, label: str):
         sk = K.Sketch(body, s, "XY_Plane", T(f"{name} 草图"), offset=z)
         sk.rounded(x, y0, y1, r)
         return K.pad(body, sk, s, T(name), length)
+    # 箱壁只伸到凸缘、底脚板厚度的中间：上下表面和它们共面时，Windows 上的问渠 CAD 合并后是无效实体（2026-12-26 服务器实测）
     if lid:
-        plate("箱壁", "AxisHeight", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "RoofHeight + WallThk")
+        plate("箱壁", "AxisHeight + FlangeThk / 2", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "RoofHeight + WallThk - FlangeThk / 2")
         plate("凸缘", "AxisHeight", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
     else:
-        plate("箱壁", "0", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "AxisHeight")
+        plate("箱壁", "FootThk / 2", "OutHalf", "-(InnerLeft + WallThk)", "CavityY + WallThk", "CavityR + WallThk", "AxisHeight - FlangeThk / 2 - FootThk / 2")
         plate("底脚板", "0", "HalfLen", "-(InnerLeft + WallThk + FootOut)", "CavityY + WallThk + FootOut", "PlateR", "FootThk")
         plate("凸缘", "AxisHeight - FlangeThk", "HalfLen", "-(InnerLeft + WallThk + FlangeOut)", "CavityY + WallThk + FlangeOut", "PlateR", "FlangeThk")
     tip = None
