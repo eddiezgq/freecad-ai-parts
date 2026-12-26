@@ -156,7 +156,8 @@
         "level_try",
         "support_gap_min_mm",
         "cog_margin_mm",
-        "stop_margin"
+        "stop_margin",
+        "fail_max"
       ],
       "properties": {
         "base_area_min_frac": {
@@ -205,6 +206,9 @@
           "$ref": "#/$defs/param"
         },
         "stop_margin": {
+          "$ref": "#/$defs/param"
+        },
+        "fail_max": {
           "$ref": "#/$defs/param"
         }
       }

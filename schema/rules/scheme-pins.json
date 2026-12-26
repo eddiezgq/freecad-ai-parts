@@ -175,6 +175,13 @@
       "reason": "同 scheme-flat4",
       "tier": "问渠设计值",
       "verified": false
+    },
+    "fail_max": {
+      "value": 24,
+      "text": "每种底板、每个底面，一种都没放下时最多试多少种摆法就停",
+      "reason": "量过 FTC-08：低处四周有围墙，压板都碰，不设上限要试四分钟",
+      "tier": "问渠设计值",
+      "verified": false
     }
   }
 }
