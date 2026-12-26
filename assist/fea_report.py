@@ -811,9 +811,11 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         elif s["type"] == "rotor":
             ex = [k for k, c in enumerate(s["criticals"]) if c["excited"] and c["in_range"]]
             what = "、".join(L.num("result", f"{b}/criticals/{k}/rpm", "rpm") for k in ex)
-            p(f"转子动力学（分析步 {L.txt('result', b + '/id')}）：{L.num('result', b + '/max_speed_rpm', 'rpm')} 以内"
-              + (f"会被不平衡量激起来的临界转速：{what}" if ex else "没有会被不平衡量激起来的临界转速")
-              + f"；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+            top, v = L.num("result", b + "/max_speed_rpm", "rpm"), VERDICT.get(s["trust"]["verdict"])
+            if ex:
+                p(f"转子动力学（分析步 {L.txt('result', b + '/id')}）：最高算到 {top}，会被不平衡量激起来的临界转速为 {what}；可信度 {v}。")
+            else:
+                p(f"转子动力学（分析步 {L.txt('result', b + '/id')}）：最高算到 {top}，没有会被不平衡量激起来的临界转速；可信度 {v}。")
         elif s["type"] == "crack_growth":
             what = f"约 {L.num('result', b + '/cycles', '次')}（要求 {L.num('result', b + '/cycles_required', '次')}）" if s.get("cycles") is not None else ""
             p(f"裂纹扩展（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：{what}{L.txt('result', b + '/end_text', True)}；"

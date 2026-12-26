@@ -255,9 +255,9 @@ def draw(items: list[dict], png: str | Path) -> Path:
         for ln in c.get("lines") or []:                                  # 几条线画在一张图里（坎贝尔图）
             ax.plot(ln["x"], ln["y"], ln["style"], color=ln["color"], lw=1.6, label=ln["label"])
         if c.get("lines"):
-            for px, py, t in c.get("points_at") or []:
+            for j, (px, py, t) in enumerate(c.get("points_at") or []):          # 一上一下错开，相近的两个不叠在一起
                 ax.plot([px], [py], "o", color="#1f2430")
-                ax.annotate(t, (px, py), textcoords="offset points", xytext=(8, -12), fontsize=9)
+                ax.annotate(t, (px, py), textcoords="offset points", xytext=(8, -14) if j % 2 else (-8, 9), ha="left" if j % 2 else "right", fontsize=9)
             ax.set_ylim(0, c["y_top"])
             ax.legend(loc="upper left", frameon=False, fontsize=9, ncols=3)
         if not c.get("lines"):
@@ -272,6 +272,9 @@ def draw(items: list[dict], png: str | Path) -> Path:
             ax.legend(loc="best", frameon=False)
         if c.get("log_y") and min((v for v in c["y"] if not math.isnan(v)), default=0) > 0:
             ax.set_yscale("log")
+            if c.get("mark"):
+                ax.margins(y=0.15)                                       # 峰值的标注不压标题
+            ax.yaxis.set_major_formatter(lambda v, _p: f"{v:g}")         # 上标的负号在不少中文字体里是方块
         m = c.get("mark")
         if m and m[0] is not None and m[1] is not None:
             ax.plot([m[0]], [m[1]], "o", color="#d24a2c")

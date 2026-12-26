@@ -221,6 +221,8 @@ def test_disc_as_attachment_matches_the_modelled_disc(overhung, tmp_path):
         got, ref = _rpm(s, way)[0], _rpm(overhung, way)[0]
         record(("临界转速：盘写成附件对画在几何里", "Critical speed: attached disc vs modelled disc"), got, ref, tol=0.02, unit="rpm")
         assert got == pytest.approx(ref, rel=0.02)
+        record(("临界转速对梁参考解", "Critical speed vs beam reference"), got, _overhung_beam().criticals()[int(way == "forward")], tol=0.015, unit="rpm")
+        assert got == pytest.approx(_overhung_beam().criticals()[int(way == "forward")], rel=0.015)
     del st["steps"][0]["attachments"][0]["polar_inertia_kg_m2"]                          # 惯量没给：不当成零
     s = _run(st)
     assert _items(s)["附件的转动惯量"] == "unknown" and s["trust"]["verdict"] == "unknown"
@@ -308,7 +310,7 @@ def test_missing_stiffness_and_square_shaft_are_unknown(tmp_path):
     it = _items(s)
     record_verdict(("轴承刚度没给", "Bearing stiffness missing"), it["轴承刚度"], "unknown")
     assert it["轴承刚度"] == "unknown" and it["网格收敛"] == "pass"
-    assert s["margin"]["verdict"] == "unknown" and s["withheld"]
+    assert s["margin"]["verdict"] == "unknown"
     sq = _shaft(tmp_path, [(0, 300, 0, 20)], "sq.step", "square")
     s = _run(_study(sq, {"max_speed_rpm": 20000}, fixed=_at(sq, 0, "plane")))
     record_verdict(("方轴不是回转体", "Square shaft is not axisymmetric"), _items(s)["是不是回转体"], "unknown")

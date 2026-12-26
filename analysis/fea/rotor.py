@@ -444,16 +444,22 @@ def _response(a, st, crit, om_max, damped) -> dict:
     out = {"speed_rpm": [round(x * RPM, 3) for x in grid], "places": []}
     gap = lambda om: not damped and any(abs(om / w - 1) < GAP for w in exc)
     op = [x / RPM for x in st.get("operating_speed_rpm") or []]
+    if damped:                                             # 真正的峰值不一定落在取样的转速上：先找到，再并进曲线
+        from scipy.optimize import minimize_scalar
+
+        for p in places:
+            ys = [amp(om, p["A"])[0] for om in grid]
+            j = int(np.argmax(ys))
+            lo, hi = grid[max(j - 1, 0)], grid[min(j + 1, len(grid) - 1)]
+            r = minimize_scalar(lambda x, A=p["A"]: -amp(x, A)[0], bounds=(lo, hi), method="bounded", options={"xatol": 1e-6 * hi})
+            p["peak"] = max((float(-r.fun), float(r.x)), (ys[j], grid[j]))
+        grid = sorted({*grid, *(p["peak"][1] for p in places)})
+        out["speed_rpm"] = [round(x * RPM, 3) for x in grid]
     for p in places:
         ys = [None if gap(om) else amp(om, p["A"])[0] for om in grid]
         it = {"where": p["where"], "name": p["name"], "amplitude_um": [None if y is None else round(y * 1e3, 6) for y in ys]}
         if damped:
-            j = int(np.argmax(ys))
-            from scipy.optimize import minimize_scalar
-
-            lo, hi = grid[max(j - 1, 0)], grid[min(j + 1, len(grid) - 1)]
-            r = minimize_scalar(lambda x, A=p["A"]: -amp(x, A)[0], bounds=(lo, hi), method="bounded", options={"xatol": 1e-6 * hi})
-            it["peak"] = {"rpm": round(float(r.x * RPM), 2), "amplitude_um": round(float(-r.fun) * 1e3, 6)}
+            it["peak"] = {"rpm": round(p["peak"][1] * RPM, 2), "amplitude_um": round(p["peak"][0] * 1e3, 6)}
         if op:
             it["at_operating_um"] = [None if gap(x) else round(amp(x, p["A"])[0] * 1e3, 6) for x in op]
             if p["where"] == "bearing" and p["b"]["k"] is not None:
@@ -545,10 +551,8 @@ def run(inner: dict, study: dict, st: dict, solve_modes, checks: dict) -> tuple[
     mg = margin(res["criticals"], st.get("operating_speed_rpm"), st.get("required_margin_ratio"))
     if mg:
         if tr["verdict"] != trust.PASS and mg["verdict"] == "pass":      # 计算本身不可信时不给“够”
-            mg.update(verdict="unknown", withheld=trust.withheld(items))
+            mg.update(verdict="unknown")
         res["margin"] = mg
-    if tr["verdict"] != trust.PASS:
-        res["withheld"] = trust.withheld(items)
     res = {"analysis": "rotor", "nodes": m["nodes"], "elements": m["elements"], "mesh_size_mm": m["mesh_size_mm"], "modes": got,
            "max_speed_rpm": st["max_speed_rpm"], **res}
     return res, _shape_surface(m, full, res), tr

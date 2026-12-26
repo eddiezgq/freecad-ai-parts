@@ -1457,6 +1457,72 @@
    "catches": [
     "LOAD102"
    ]
+  },
+  {
+   "id": "VM-107",
+   "test": "tests/test_fea_rotor_f18.py::test_overhung_disc_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "悬臂轴带端部圆盘：正、反进动临界转速",
+    "en": "Overhung disc: forward and backward critical speeds"
+   },
+   "source": "Timoshenko beam + rigid disc, K x = Ω²(M − iG)x",
+   "catches": []
+  },
+  {
+   "id": "VM-108",
+   "test": "tests/test_fea_rotor_f18.py::test_disc_as_attachment_matches_the_modelled_disc",
+   "category": "dynamic",
+   "title": {
+    "zh": "圆盘写成附件与画在几何里",
+    "en": "Disc entered as an attachment vs modelled disc"
+   },
+   "source": "Timoshenko beam + rigid disc",
+   "catches": []
+  },
+  {
+   "id": "VM-109",
+   "test": "tests/test_fea_rotor_f18.py::test_nelson_mcvaugh_rotor_solid_mesh",
+   "category": "dynamic",
+   "title": {
+    "zh": "Nelson–McVaugh 阶梯转子的临界转速（实体网格）",
+    "en": "Critical speeds of the Nelson–McVaugh stepped rotor (solid mesh)"
+   },
+   "source": "Nelson & McVaugh, J. Eng. Ind. 98 (1976); ANSYS VM247",
+   "catches": []
+  },
+  {
+   "id": "VM-110",
+   "test": "tests/test_fea_rotor_f18.py::test_unequal_bearings_and_unbalance_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "两个方向刚度不同的轴承：临界转速与不平衡响应",
+    "en": "Bearings with unequal stiffness: critical speeds and unbalance response"
+   },
+   "source": "(K − Ω²M + iΩ(C + ΩG)) q = F",
+   "catches": []
+  },
+  {
+   "id": "VM-111",
+   "test": "tests/test_fea_rotor_f18.py::test_cross_coupling_instability_speed_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "轴承交叉刚度引起的失稳转速",
+    "en": "Onset speed of instability from cross-coupled bearings"
+   },
+   "source": "max Re λ(Ω) = 0",
+   "catches": []
+  },
+  {
+   "id": "VM-112",
+   "test": "tests/test_fea_rotor_f18.py::test_missing_stiffness_and_square_shaft_are_unknown",
+   "category": "trust",
+   "title": {
+    "zh": "轴承刚度没给、方轴：必须判未知",
+    "en": "Missing bearing stiffness, square shaft: must be unknown"
+   },
+   "source": "—",
+   "catches": []
   }
  ],
  "mutants": {
@@ -1507,6 +1573,10 @@
   "CRACKOPEN": {
    "zh": "核查：裂纹闭合核查失效：受压的裂纹也当成张开",
    "en": "checks: crack closure check disabled: a crack in compression is treated as open"
+  },
+  "GYRO0": {
+   "zh": "后处理：转子的陀螺项漏算（把静止时的固有频率当临界转速）",
+   "en": "post-processing: gyroscopic terms left out (natural frequencies at rest taken as critical speeds)"
   }
  }
 }

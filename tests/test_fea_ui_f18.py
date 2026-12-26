@@ -79,3 +79,36 @@ def test_curves_and_gap(tmp_path):
     c = fem_curves.charts({"data": {"steps": [st]}})
     assert math.isnan(c[1]["y"][3])
     assert fem_curves.draw(c, tmp_path / "x.png").is_file()
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_section(tmp_path, lang):
+    """报告的转子一节：临界转速、与工作转速的距离、振幅；英文报告里不出现中文"""
+    from docx import Document
+
+    from assist import fea_report as RP
+    from assist import i18n
+
+    study, res = RP.load_fixture(RP.fixture_names()[0])
+    study["steps"] = [{"id": "s1", "type": "rotor", "axis": {"origin_mm": [0, 0, 0], "dir": [0, 0, 1]}, "max_speed_rpm": 12000}]
+    res["setup"] = study
+    res["data"].update(steps=[result()], trust_verdict="pass")
+    for k in ("envelope", "fatigue"):
+        res["data"].pop(k, None)
+    got = RP.build(study, res, tmp_path / f"{lang}.docx", lang=lang)
+    doc = Document(got["docx"])
+    lines = [p.text for p in doc.paragraphs] + [c.text for t in doc.tables for row in t.rows for c in row.cells]
+    for zh, en in (("进动方向", "Whirl direction"), ("离临界转速够不够远", "Far enough from critical speeds"), ("最大振幅（µm）", "Largest amplitude (µm)")):
+        assert (zh if lang == "zh" else en) in lines
+    if lang == "en":
+        assert not [x for x in lines if i18n.has_cjk(x) and any(w in x for w in ("转子", "转速", "振幅", "轴承", "进动", "临界", "以内"))]
+
+
+def test_english_curves_have_no_chinese(monkeypatch):
+    from assist import i18n
+
+    monkeypatch.setattr(i18n, "lang", lambda: "en")
+    shown = []
+    for c in fem_curves.charts({"data": {"steps": [result()]}}):
+        shown += [c["title"], c["x_label"], c["y_label"], *(ln["label"] for ln in c.get("lines") or [] if ln["label"])]
+    assert not [x for x in shown if i18n.has_cjk(x)]
