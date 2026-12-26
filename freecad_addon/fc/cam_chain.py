@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 
 SIDES = ("auto", "left", "right", "outside", "inside", "on")
+DIRS = ("climb", "conventional")          # 走刀方向：顺铣 / 逆铣（ADR-0339）
 PROBE = 0.05          # 判料在哪一边：链两侧、链高度以上各 0.05 mm 处看在不在零件实体里
 FLAT_TOL = 1e-6
 
@@ -176,12 +177,17 @@ def _offset(w, closed: bool, want, r_off: float, p0, n0, z_prog: float):
     return min(cands, key=lambda so: so[1].distToShape(Part.Vertex(q))[0])[1]
 
 
-def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: float = 0.002) -> list[dict]:
+def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: float = 0.002,
+           direction: str = "climb", start=None) -> list[dict]:
     """→ paths.chain_contour 要的 [{"pts", "closed", "z"}]（程序坐标；z = 链高度，不含底面余量）。
-    side：auto / left / right / outside / inside / on（ADR-0300 第 3 条）；r_off = 刀具半径 + 侧壁余量"""
+    side：auto / left / right / outside / inside / on（ADR-0300 第 3 条）；r_off = 刀具半径 + 侧壁余量；
+    direction：climb = 顺铣 / conventional = 逆铣；start：(x, y) 指定起点（只作用在离它最近的链上，ADR-0339）——
+    那条链带 "start_set": True，开放链因起点改了顺逆铣的带 "flipped"（"逆铣" / "顺铣"）"""
 
     if side not in SIDES:
         raise ChainError(f"刀在链的哪一侧 {side!r} 不认识：auto / left / right / outside / inside / on")
+    if direction not in DIRS:
+        raise ChainError(f"走刀方向 {direction!r} 不认识：climb = 顺铣 / conventional = 逆铣")
     first = int(names[0][4:]) - 1 if names and names[0].startswith("Edge") else None
     out = []
     for chain in grow(shape, names):
@@ -210,8 +216,54 @@ def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: fl
             path = _pts(o, sag)
             if not _material_right(path, w):        # 顺铣：料在走刀方向右边
                 path = path[::-1]
-        out.append({"pts": path, "closed": closed, "z": z - top})
+        if direction == "conventional":            # 逆铣（ADR-0339）：整条反过来，空的一边到了走刀方向右边；刀心在链上 = 链顺序反过来
+            path = path[::-1]
+        out.append({"pts": path, "closed": closed, "z": z - top, "lead_side": -1 if direction == "conventional" else 1})
+    if start is not None and out:                  # 指定起点（ADR-0339 第 2 条）：只改离它最近的那条链
+        q = (float(start[0]), float(start[1]))
+        k = min(range(len(out)), key=lambda i: _near(out[i]["pts"], q)[0])
+        c = out[k]
+        if c["closed"]:
+            c["pts"] = _start_at(c["pts"], q)
+        elif math.dist(q, c["pts"][-1]) < math.dist(q, c["pts"][0]):
+            c["pts"] = c["pts"][::-1]
+            c["lead_side"] = -c["lead_side"]
+            if side != "on":
+                c["flipped"] = "顺铣" if direction == "conventional" else "逆铣"
+        c["start_set"] = True
     return out
+
+
+def _near(pts: list[tuple], q: tuple) -> tuple[float, int, tuple]:
+    """折线 pts 上离 q 最近的点 → (距离, 所在线段起点下标 i, 点)；首尾相连的那段不算（封闭路径首尾本来重合或另算）"""
+    best = (math.inf, 0, tuple(pts[0]))
+    for i in range(len(pts) - 1):
+        (ax, ay), (bx, by) = pts[i], pts[i + 1]
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        t = 0.0 if L2 < 1e-24 else max(0.0, min(1.0, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2))
+        p = (ax + t * dx, ay + t * dy)
+        d = math.dist(p, q)
+        if d < best[0] - 1e-12:
+            best = (d, i, p)
+    return best
+
+
+def _start_at(pts: list[tuple], q: tuple) -> list[tuple]:
+    """封闭路径的起点挪到路径上离 q 最近的点（投影到线段上插点，已有点就不重复插；方向不变；返回不重复首点）"""
+    p = [tuple(x) for x in pts]
+    if len(p) > 1 and math.dist(p[0], p[-1]) < 1e-9:
+        p = p[:-1]
+    if len(p) < 2:
+        return p
+    _d, i, m = _near(p + [p[0]], q)
+    n = len(p)
+    j = (i + 1) % n
+    if math.dist(m, p[i]) < 1e-9:
+        return p[i:] + p[:i]
+    if math.dist(m, p[j]) < 1e-9:
+        return p[j:] + p[:j]
+    return [m] + p[i + 1:] + p[:i + 1]
 
 
 def _start_mid_longest(pts: list[tuple]) -> list[tuple]:
@@ -256,22 +308,37 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     t = spec["tool"]
     side = spec.get("chain_side") or "auto"
     r_off = 0.0 if side == "on" else float(t["diameter_mm"]) / 2 + float(spec.get("allow_side") or 0.0)
-    cs = curves(shape, list(spec.get("edges") or []), side, r_off, top)
+    direction = spec.get("chain_dir") or "climb"
+    sv = spec.get("chain_start") or ""
+    start = None
+    if sv:                                        # 指定起点：零件上的顶点（ADR-0339）
+        try:
+            v = shape.getElement(sv) if sv.startswith("Vertex") else None
+        except Exception:  # noqa: BLE001 —— 找不到就是 None
+            v = None
+        if v is None or type(v).__name__ != "Vertex":
+            raise ChainError(f"按链铣轮廓：起点 {sv} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”")
+        start = (v.Point.x, v.Point.y)
+    cs = curves(shape, list(spec.get("edges") or []), side, r_off, top, direction=direction, start=start)
     fl = float(spec.get("allow_floor") or 0.0)
     notes = []
     r0 = float(spec.get("chain_lead_r") or 0.0) or float(t["diameter_mm"]) / 2
     rd = float(spec.get("chain_ramp_deg") or 2.0) if spec.get("chain_ramp") else 0.0
     for i, c in enumerate(cs, 1):
         c["z"] += fl
+        st = c.pop("start_set", False)
+        fp = c.pop("flipped", None)
+        if fp:
+            notes.append(f"第 {i} 条链按指定起点改为{fp}")
         if rd:
             c["ramp_deg"] = rd
         if side == "on" or not spec.get("chain_lead", True):
             continue
-        if c["closed"]:                           # 封闭链：起点挪到最长一段的中点（直边上切入，不在拐角）
+        if c["closed"] and not st:   # 封闭链：起点挪到最长一段的中点（直边上切入，不在拐角）；指定了起点就不挪（ADR-0339）
             c["pts"] = _start_mid_longest(c["pts"])
         z_lo, z_hi = c["z"] + top + PROBE, shape.BoundBox.ZMax - PROBE
         for r in (r0, r0 / 2, r0 / 4):            # 碰零件就减半，还碰就直插（ADR-0301 第 4 条）
-            lin, lout = P.chain_leads(c["pts"] + ([c["pts"][0]] if c["closed"] else []), r)
+            lin, lout = P.chain_leads(c["pts"] + ([c["pts"][0]] if c["closed"] else []), r, side=c["lead_side"])
             if _leads_clear(shape, lin + lout, r_off, z_lo, max(z_lo, z_hi)):
                 c["lead_r"] = r
                 break
@@ -279,6 +346,10 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
             notes.append(f"第 {i} 条链切入切出圆弧会碰零件，改成直插")
     note = "按链铣轮廓：{} 条链，刀在{}".format(len(cs), {"auto": "空的一边", "left": "左边", "right": "右边", "outside": "外边",
                                                     "inside": "里边", "on": "链上"}[side])
+    if direction == "conventional":
+        note += "，逆铣"
+    if sv:
+        note += f"，起点 {sv}"
     if notes:
         note += "；" + "；".join(notes)
     return P.chain_contour(cs, float(stock_top), float(spec.get("step_down_mm") or 5.0), spec["feed_mm_min"],

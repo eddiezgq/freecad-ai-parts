@@ -41,6 +41,11 @@ class Sizes:
         return re.sub(r"\b([A-Z][A-Za-z0-9]*)\b", lambda m: f"{self.sheet.Name}.{m[1]}", expr)
 
 
+def _plus(y: str, r: str) -> str:
+    """y + r；y 是负的（-(…)）时写成 -(… - r)，尺寸约束才是正数"""
+    return f"-({y[2:-1]} - ({r}))" if y.startswith("-(") else f"{y} + ({r})"
+
+
 class Sketch:
     """每个点的坐标都由尺寸表给的草图。expr 是用别名写的算式，"0" 表示在坐标轴上"""
 
@@ -91,6 +96,49 @@ class Sketch:
         self._bind("DistanceX", i, 3, x)
         self._bind("DistanceY", i, 3, y)
         k = self.sk.addConstraint(Sketcher.Constraint("Diameter", i, self._value(d)))
+        self.sk.setExpression(f"Constraints[{k}]", self.s.ref(d))
+
+
+    def rounded(self, x: str, y0: str, y1: str, r: str) -> None:
+        """对称于 x = 0 的圆角矩形：x 半宽，y0、y1 下、上边"""
+        import Part
+        import Sketcher
+
+        X, a, b, R = self._num(x), self._num(y0), self._num(y1), self._num(r)
+        c = Sketcher.Constraint
+        ends = [((-X + R, a), (X - R, a)), ((X, a + R), (X, b - R)), ((X - R, b), (-X + R, b)), ((-X, b - R), (-X, a + R))]
+        lines = [self.sk.addGeometry(Part.LineSegment(V(*p, 0), V(*q, 0)), False) for p, q in ends]
+        arcs = [self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), math.radians(d), math.radians(d + 90)), False)
+                for cx, cy, d in ((X - R, a + R, 270), (X - R, b - R, 0), (-X + R, b - R, 90), (-X + R, a + R, 180))]
+        # 八个接头的坐标直接由尺寸表给、圆心和接头对齐，不用相切约束。接头位置不靠求解器迭代出来
+        for i in range(4):                                   # 边 i 的终点接圆角 i 的起点，圆角 i 的终点接下一条边
+            self.sk.addConstraint(c("Coincident", lines[i], 2, arcs[i], 1))
+            self.sk.addConstraint(c("Coincident", arcs[i], 2, lines[(i + 1) % 4], 1))
+        xr, up, dn = f"{x} - ({r})", _plus(y0, r), f"{y1} - ({r})"
+        for i, (p, q) in enumerate((((f"-({xr})", y0), (xr, y0)), ((x, up), (x, dn)), ((xr, y1), (f"-({xr})", y1)), ((f"-({x})", dn), (f"-({x})", up)))):
+            for pos, (u, v) in ((1, p), (2, q)):
+                self._bind("DistanceX", lines[i], pos, u)
+                self._bind("DistanceY", lines[i], pos, v)
+        for i in range(4):                                   # 圆心：和一头对齐；到两头等距，另一头自然也对齐
+            self.sk.addConstraint(c("Horizontal" if i % 2 else "Vertical", arcs[i], 3, arcs[i], 1))
+
+    def half_disc(self, x: str, y: str, d: str, upper: bool) -> None:
+        """半圆片：直边水平、过圆心"""
+        import Part
+        import Sketcher
+
+        cx, cy, R = self._num(x), self._num(y), self._value(d) / 2
+        c, a0 = Sketcher.Constraint, 0.0 if upper else math.pi
+        arc = self.sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), R), a0, a0 + math.pi), False)
+        s = 1 if upper else -1
+        line = self.sk.addGeometry(Part.LineSegment(V(cx - s * R, cy, 0), V(cx + s * R, cy, 0)), False)
+        self.sk.addConstraint(c("Coincident", arc, 2, line, 1))
+        self.sk.addConstraint(c("Coincident", line, 2, arc, 1))
+        self.sk.addConstraint(c("Horizontal", line))
+        self.sk.addConstraint(c("PointOnObject", arc, 3, line))
+        self._bind("DistanceX", arc, 3, x)
+        self._bind("DistanceY", arc, 3, y)
+        k = self.sk.addConstraint(c("Diameter", arc, 2 * R))
         self.sk.setExpression(f"Constraints[{k}]", self.s.ref(d))
 
 

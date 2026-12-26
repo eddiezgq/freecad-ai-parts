@@ -24,6 +24,7 @@
 | `ortho-material.schema.json` | 各向异性材料库（碳纤维单向带等）：弹性常数、平均值与 B 基值两组强度、适用条件、出处；见 ADR-0313 | M51 F15 |
 | `crack-growth.schema.json` | 疲劳裂纹扩展数据：扩展速率常数、平均应力指数、门槛值、上限还是平均线、试验覆盖范围、原文常数、出处；见 ADR-0326 | M51 F16 |
 | `fea-study.schema.json` | 有限元算例：实体与材料、支承与载荷、分析步、网格、可信度核查、起草来源；见 [ADR-0093](../docs/adr/0093-fea-industrial.md) | M37 F1 |
+| `fea-design.schema.json` | 有限元设计研究：改哪些尺寸 / 载荷 / 材料、方案表或自动搜索、看哪些结果、目标与限制；见 ADR-0338 | M51 F17 |
 | `mbd-model.schema.json` | 多体动力学模型：构件、运动副、驱动、力元、测量、分析；见 [ADR-0097](../docs/adr/0097-mbd-industrial.md) | M39 D1 |
 | `cam-machine.schema.json` | 数控机床模型：轴链、回转中心、行程、数控系统与功能、碰撞部件；后处理与整机仿真共用；见 [ADR-0105](../docs/adr/0105-cam-machine-and-tool-formats.md)；ADR-0161 加十组可选字段（加减速、快移方式、进给上限、伺服、卡盘额定、零点与标定、挑解规则、部件类别、副主轴节拍、刀补约定、逐字段出处），不升版本号；ADR-0289 加 `spindle.orient_angle_deg` / `bore_lift_dir`（精镗主轴定向角、让刀方向，可选） | M43、M49 |
 | `robot-concept.schema.json` | 整机方案：还没选件的机器人构型（杆件、关节树、传动、末端、典型动作、要够得着的点）；见 [ADR-0116](../docs/adr/0116-robot-concept-format.md) | M44 |
