@@ -239,15 +239,15 @@ def assemble(m: dict, st: dict, bearings: list, n_keep: int | None = None) -> di
     ortho = float(np.abs(M + mm - np.eye(n)).max())
     size = float(np.hypot(X[:, 0], X[:, 1]).max())
 
-    def motion(body, faces, what):
+    def motion(body, faces, what, name):
         A, c = face_motion(ids, X, phi, np.concatenate([raw[body]["conn"][f] for f in faces]))
         if math.hypot(c[0], c[1]) > 0.02 * size:
-            raise RotorError(f"{what} 的面中心离转轴 {math.hypot(c[0], c[1]):.3g} mm：要选绕转轴一整圈的面（圆柱面或端面）")
+            raise RotorError(f"{what}“{name}”的面中心离转轴 {math.hypot(c[0], c[1]):.3g} mm：要选绕转轴一整圈的面（圆柱面或端面）")
         return A, c
 
     Jz = np.array([[0.0, 1], [-1, 0]])                     # θx·θy − θy·θx
     for i, a in enumerate(st.get("attachments") or [], 1):
-        A, _c = motion(a["body"], a["faces"], f"附件 {a.get('label') or i}")
+        A, _c = motion(a["body"], a["faces"], "附件", a.get("label") or i)
         off, mass = float(a.get("offset_mm") or 0), a["mass_kg"] * 1e-3
         ip, idd = (float(a.get(k) or 0) * 1e3 for k in ("polar_inertia_kg_m2", "diametral_inertia_kg_m2"))   # kg·m² → t·mm²
         U, T = A[:3].copy(), A[3:]
@@ -262,7 +262,7 @@ def assemble(m: dict, st: dict, bearings: list, n_keep: int | None = None) -> di
     C = np.zeros((n, n))
     seats = []
     for b in bearings:
-        A, _c = motion(b["body"], b["faces"], f"轴承 {b['id']}")
+        A, _c = motion(b["body"], b["faces"], "轴承", b["id"])
         if b["k"] is not None:
             K = K + A[:2].T @ (b["k"] - b["k0"] * np.eye(2)) @ A[:2]
         C += A[:2].T @ b["c"] @ A[:2]
@@ -426,7 +426,7 @@ def _response(a, st, crit, om_max, damped) -> dict:
     f0 = np.zeros(len(md.M), complex)
     places = []
     for i, u in enumerate(st["unbalance"], 1):
-        A = a["motion"](u["body"], u["faces"], f"不平衡量 {i}")[0][:2] @ lat
+        A = a["motion"](u["body"], u["faces"], "不平衡量", i)[0][:2] @ lat
         me = u["unbalance_g_mm"] * 1e-6 * np.exp(1j * math.radians(float(u.get("angle_deg") or 0)))      # t·mm
         f0 += me * (A[0] - 1j * A[1])                      # 力随轴正转：x = cos(Ωt)、y = sin(Ωt)
         places.append({"where": "unbalance", "name": str(i), "A": A})

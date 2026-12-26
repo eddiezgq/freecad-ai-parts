@@ -50,6 +50,7 @@ ROWS_F14 = ("4.4", "3.5", "4.5", "2.5")                 # 细则-F14：橡胶、
 ROWS_F15 = ("4.6", "7.4", "7.2", "4.5.1")               # 细则-F15：铺层、压溃、壳的大变形、螺栓预紧力松弛；4.5.1 要 ccx_from=msys2
 ROWS_F16 = ("7.12.1", "7.12.2", "7.12.3")            # 细则-F16：应力强度因子、失效评定图、裂纹扩展寿命
 ROWS_F17 = ("1.4.1", "1.4.2", "1.4.3", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
+ROWS_F18 = ("7.16.1", "7.16.2", "7.16.3")            # 细则-F18：坎贝尔图与临界转速、不平衡响应、轴承刚度没填
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -329,7 +330,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
                 probes=None, lines=None, curves: dict | None = None, matl: dict | None = None, fit: dict | None = None,
-                adaptive: tuple | None = None, cracks=None):
+                adaptive: tuple | None = None, cracks=None, rotor=None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
     "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
@@ -337,7 +338,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     curves = {零件名: (曲线点文字, 出处)}（材料模型选“弹塑性曲线”）。
     细则-F14：matl = {零件名: (材料模型, 参数文字, 出处)}；fit = {零件名: (材料模型, {框名: 粘贴的数据}, 名称或温度, 出处, 接在后面的参数)}
     （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)
-    细则-F16：cracks = [{"id", "at": (零件, 面或棱边, (x, y, z)), "shape", "size": 尺寸文字, "fracture": 断裂性能文字}]（在三维视图里点位置）"""
+    细则-F16：cracks = [{"id", "at": (零件, 面或棱边, (x, y, z)), "shape", "size": 尺寸文字, "fracture": 断裂性能文字}]（在三维视图里点位置）
+    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -423,6 +425,13 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p._pick_crack()
         p.cracks.item(p.cracks.rowCount() - 1, 3).setText(c["size"])
         p.cracks.item(p.cracks.rowCount() - 1, 4).setText(c.get("fracture", ""))
+    for x in rotor or []:                             # 细则-F18：转子表——选面、点“取选中的面 → 转子表”、填参数
+        p._add_rotor({"kind": x["kind"]})
+        FreeCADGui.Selection.clearSelection()
+        for sub in x["side"][1]:
+            FreeCADGui.Selection.addSelection(x["side"][0], sub)
+        p._pick_rotor()
+        p.rotor.item(p.rotor.rowCount() - 1, 2).setText(x["params"])
     for r in range(p.parts.rowCount()):               # 弹塑性曲线：点与出处两栏
         name = p.parts.item(r, 0).data(256)
         if curves and name in curves:
@@ -2879,6 +2888,91 @@ def row_a10_1():
     return row("A10.1", "自动找最轻的方案", checks, pngs)
 
 
+def _shaft(doc, name: str, seg):
+    """阶梯轴，沿 z：seg = [(z0, z1, 直径)]"""
+    import FreeCAD
+    import Part
+
+    o = doc.addObject("Part::Feature", name)
+    s = [Part.makeCylinder(d / 2, b - a, FreeCAD.Vector(0, 0, a)) for a, b, d in seg]
+    o.Shape = s[0].multiFuse(s[1:]) if len(s) > 1 else s[0]
+    doc.recompute()
+    return o
+
+
+def _journal(o, z: float) -> str:
+    return face(o, lambda f: "Cylinder" in f.Surface.TypeId and abs(f.CenterOfMass.z - z) < 1e-3)
+
+
+def _disc_inertia() -> tuple[float, float, float]:
+    """钢盘 φ200 × 20 的质量 kg、绕轴与绕直径的惯量 kg·m²"""
+    m = 7850 * math.pi * 0.1 ** 2 * 0.02
+    return m, m * 0.1 ** 2 / 2, m * (3 * 0.1 ** 2 + 0.02 ** 2) / 12
+
+
+def row_7_16_1():
+    """悬臂轴 φ20 × 300，端部实心盘 φ200 × 20（画在几何里）→ 反、正进动临界转速对梁参考解 1573.4、1755.1 转/分（2 %），扭转不列为临界转速"""
+    doc = new_doc("r7161")
+    sh = _shaft(doc, "Rotor", [(0, 300, 20), (300, 320, 200)])
+    an = analysis(doc)
+    fixed(doc, an, [(sh, plane_at(sh, 2, 0))])
+    pngs = [setup_panel(an, {"Rotor": "Q235"}, ["rotor|轴线上一点 mm=0,0,0；轴线方向=0,0,1；最高转速 转/分=20000；工作转速 转/分=1200；要求的距离（比值）=0.2"], mesh_size=10.0)]
+    out = run(an, timeout=3600)
+    pngs += [out["box"]["png"], _curves(an, "r7161-curves")]
+    st = _steps(out)[0]
+    c = st.get("criticals") or []
+    get = lambda w: next((x["rpm"] for x in c if x["whirl"] == w), None)
+    tors = next((x["hz"] for x in st.get("other_modes") or [] if x["kind"] == "torsion"), None)
+    mg = st.get("margin") or {}
+    checks = [check("第一阶反进动临界转速", get("backward"), 1573.4, 0.02, "转/分"), check("第一阶正进动临界转速", get("forward"), 1755.1, 0.02, "转/分"),
+              fact("扭转振型单列，不算临界转速", tors is not None and all(abs(x["rpm"] / (60 * tors) - 1) > 0.05 for x in c), f"扭转 {tors} Hz"),
+              fact("工作转速 1200 离最近的正进动临界转速超过 20 %", mg.get("verdict") == "pass" and mg.get("ratio", 0) > 0.3, json.dumps(mg, ensure_ascii=False)),
+              fact("可信度全部通过", (st.get("trust") or {}).get("verdict") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+              fact("坎贝尔图", pngs[2] is not None)]
+    return row("7.16.1", "坎贝尔图与临界转速", checks, [x for x in pngs if x])
+
+
+def _two_bearing_rotor(name: str, stiffness: bool):
+    doc = new_doc(name)
+    sh = _shaft(doc, "Rotor", [(0, 10, 18), (10, 290, 20), (290, 310, 22), (310, 490, 20), (490, 500, 18)])
+    an = analysis(doc)                                 # 没有任何 FEM 约束：只靠两个轴承
+    m, ip, idd = _disc_inertia()
+    ends, mid = [_journal(sh, 5), _journal(sh, 495)], _journal(sh, 300)
+    rot = [{"kind": "attachment", "side": (sh, [mid]), "params": f"名称=盘；质量 kg={m:.7g}；绕转轴的惯量 kg·m²={ip:.7g}；绕横向轴的惯量 kg·m²={idd:.7g}"}]
+    if stiffness:
+        rot += [{"kind": "bearing", "side": (sh, [f]), "params": "kxx N/mm=2000；kyy N/mm=1000；cxx N·s/mm=0.05；cyy N·s/mm=0.05；出处=验收题"} for f in ends]
+        rot.append({"kind": "unbalance", "side": (sh, [mid]), "params": "不平衡量 g·mm=100；出处=验收题"})
+    pngs = [setup_panel(an, {"Rotor": "Q235"}, ["rotor|轴线上一点 mm=0,0,0；轴线方向=0,0,1；最高转速 转/分=12000；工作转速 转/分=2000；要求的距离（比值）=0.2"], mesh_size=8.0,
+                        links=[{"kind": "bearing", "a": (sh, [f]), "params": "轴向方向=0,0,1"} for f in ends], rotor=rot)]
+    out = run(an, timeout=3600)
+    pngs += [out["box"]["png"], _curves(an, f"{name}-curves")]
+    return _steps(out)[0], pngs
+
+
+def row_7_16_2():
+    """两端轴承（两个方向刚度 2000、1000 N/mm，有阻尼），中间带盘、不平衡量 100 g·mm → 临界转速、2000 转/分时的振幅对梁参考解（3 %）"""
+    st, pngs = _two_bearing_rotor("r7162", True)
+    c = [x["rpm"] for x in st.get("criticals") or [] if x["excited"]]
+    pl = {x["name"]: x for x in (st.get("response") or {}).get("places") or []}
+    checks = [check(f"第 {i + 1} 个临界转速", c[i] if len(c) > i else None, ref, 0.03, "转/分") for i, ref in enumerate((2930.5, 3168.8, 8496.0))]
+    checks += [check("2000 转/分时盘处的振幅", ((pl.get("1") or {}).get("at_operating_um") or [None])[0], 15.237, 0.03, "µm"),
+               fact("给出轴承力", any((x.get("force_at_operating_n") or [None])[0] for x in pl.values()), str([x.get("force_at_operating_n") for x in pl.values()])),
+               fact("到最高转速都稳定", (st.get("stability") or {}).get("stable_to_max") is True, str(st.get("stability"))),
+               fact("可信度全部通过", (st.get("trust") or {}).get("verdict") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+               fact("响应曲线", pngs[2] is not None)]
+    return row("7.16.2", "不平衡响应", checks, [x for x in pngs if x])
+
+
+def row_7_16_3():
+    """同一根轴，轴承刚度不填（没有数值判据）→ 按刚性算出数来，但判未知、写明要填轴承刚度，不给“够远”"""
+    st, pngs = _two_bearing_rotor("r7163", False)
+    it = _items(st)
+    checks = [fact("轴承刚度没填：未知", it.get("轴承刚度") == "unknown" and (st.get("trust") or {}).get("verdict") == "unknown", json.dumps(it, ensure_ascii=False)),
+              fact("写明要填径向刚度", any("径向刚度" in (i.get("fix") or "") for i in (st.get("trust") or {}).get("items") or []), ""),
+              fact("不给“离得够远”", (st.get("margin") or {}).get("verdict") != "pass", json.dumps(st.get("margin"), ensure_ascii=False))]
+    return row("7.16.3", "轴承刚度没填", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
@@ -2888,7 +2982,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5,
          "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1,
          "7.12.1": row_7_12_1, "7.12.2": row_7_12_2, "7.12.3": row_7_12_3,
-         "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1}
+         "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1,
+         "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3}
 
 
 def _close_leftovers(mw) -> None:
