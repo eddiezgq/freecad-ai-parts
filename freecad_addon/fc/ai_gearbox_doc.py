@@ -88,19 +88,22 @@ def _why(shape, names, r, f, part):
         except Exception as ex:  # noqa: BLE001
             return str(ex)[:60]
     es = [shape.getElement(n) for n in names]
-    print("GBX", part, f.State, f.getStatusString(), "edges", len(es), "all:", works(es), "base valid", shape.isValid(), flush=True)
-    for n, e in zip(names, es, strict=True):
-        w = works([e])
-        if w != "ok":
-            print("GBX single", n, e.ShapeType, round(e.Length, 3), mid(e), w, flush=True)
-    keep = []
-    for n, e in zip(names, es, strict=True):
-        w = works([*keep, e])
-        if w == "ok":
-            keep.append(e)
-        else:
-            print("GBX add", n, round(e.Length, 3), mid(e), w, flush=True)
-    print("GBX kept", len(keep), flush=True)
+    for o in f.getParentGeoFeatureGroup().Group:
+        if hasattr(o, "Refine") and o is not f:
+            msg = ""
+            try:
+                o.Shape.check(True)
+            except Exception as ex:  # noqa: BLE001
+                msg = str(ex).replace("\n", " | ")[:250]
+            row = [o.Shape.isValid(), o.Shape.Volume]
+            o.Refine = False
+            FreeCAD.ActiveDocument.recompute()
+            print("GBX", o.Name, *row, "refine off:", o.Shape.isValid(), msg, flush=True)
+    tip = [o for o in f.getParentGeoFeatureGroup().Group if hasattr(o, "Refine") and o is not f][-1].Shape
+    print("GBX", part, f.getStatusString()[:80], "names", len(names), "all:", works(es), "| unrefined tip", tip.isValid(), len(concave_edges(tip)), "| fillet now", f.Shape.isNull() or f.Shape.isValid(), flush=True)
+    fixed = shape.copy()
+    print("GBX fix", fixed.fix(1e-6, 1e-6, 1e-4), fixed.isValid(), "| removeSplitter", tip.removeSplitter().isValid(), flush=True)
+    raise DrawingError("GBX")
 
 
 def _fillet(body, base, names: list[str], s: K.Sizes, label: str):
