@@ -148,6 +148,11 @@ def test_bad_proposals_fail_on_the_right_item(cond, base, change, item):
     assert item in [i["item"] for i in rep["items"] if i["status"] == "fail"], [i for i in rep["items"] if i["status"] != "pass"]
 
 
+def test_a_margin_just_short_is_not_shown_as_met(cond):
+    it = items(D.evaluate({**ONE, "width_mm": 84, "length_mm": 17, "base_thickness_mm": 8, "hole_pitch_y_mm": 70}, cond))["底脚的名义强度"]
+    assert it["status"] == "fail" and it["value"] < it["limit"]
+
+
 @pytest.mark.parametrize("change", [{"rib_thickness_mm": 5}, {"holes_per_side": 3}, {"length_mm": 12}, {"width_mm": 50}, {"width_mm": "宽"}])
 def test_shapes_that_cannot_be_made_are_refused(cond, change):
     with pytest.raises(D.Invalid):

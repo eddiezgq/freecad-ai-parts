@@ -98,6 +98,11 @@ def cast_iron() -> dict:
     return yaml.safe_load(CAST_IRON.read_text(encoding="utf-8"))
 
 
+def _down(sf: float) -> float:
+    """安全系数向下取两位：1.998 写 1.99，不写成“2.0（要求 2.0）不通过”"""
+    return math.floor(sf * 100) / 100
+
+
 def allowable(material: str, wall_mm: float) -> dict:
     """灰铸铁按壁厚折减后的 {static_mpa, fatigue_mpa, scale, note}；查不到的写 None"""
     t = cast_iron().get(material)
@@ -377,7 +382,7 @@ def _bolt_items(g: dict, cond: dict) -> list[dict]:
                     worst[k] = min(worst.get(k, math.inf), r[k])
         for k, what in (("slip_safety", "防滑"), ("separation_safety", "不分开"), ("lift_safety", "不掀起")):
             if k in worst:
-                out.append(L.item(f"底脚{what}（{ld['name']}）", "pass" if worst[k] >= Sreq else "fail", round(worst[k], 2), Sreq, f"预紧力 {f0 / 1000:.1f} kN"))
+                out.append(L.item(f"底脚{what}（{ld['name']}）", "pass" if worst[k] >= Sreq else "fail", _down(worst[k]), Sreq, f"预紧力 {f0 / 1000:.1f} kN"))
     out += [F.bolt_strength_item(spec, pre, fmax, "底脚"), F.seat_item(spec["size"], cond["material"], fmax, "底脚")]
     axial = max(ld["axial_force_n"] for ld in cond["loads"])
     if axial:                                                # 轴向力朝端盖时由端盖螺钉受拉
@@ -387,7 +392,7 @@ def _bolt_items(g: dict, cond: dict) -> list[dict]:
         pc = F.preload(cs)
         each = axial / cv["count"]
         sf = pc["preload_n"] / each
-        out.append(L.item("端盖不分开", "pass" if sf >= Sreq else "fail", round(sf, 2), Sreq, f"轴向力 {axial:g} N 全由端盖螺钉承担，预紧力 {pc['preload_n'] / 1000:.1f} kN"))
+        out.append(L.item("端盖不分开", "pass" if sf >= Sreq else "fail", _down(sf), Sreq, f"轴向力 {axial:g} N 全由端盖螺钉承担，预紧力 {pc['preload_n'] / 1000:.1f} kN"))
         out.append(F.bolt_strength_item(cs, pc, pc["preload_n"] + each, "端盖"))
         out.append(F.thread_item(cs["size"], cv["thread_depth_mm"], pc["preload_n"] + each, materials.get(cond["material"]), Sreq, "端盖"))
     return out
@@ -420,7 +425,7 @@ def _strength_items(g: dict, cond: dict) -> list[dict]:
         for name, sig in (("孔筒", ring), ("立座根部", root), ("底脚", foot)):
             if sig > 0 and limit / sig < worst.get(name, (math.inf,))[0]:
                 worst[name] = (limit / sig, sig, "疲劳极限" if ld["alternating"] else "抗拉强度")
-    return [L.item(f"{k}的名义强度", "pass" if sf >= Sreq else "fail", round(sf, 2), Sreq, f"应力 {sig:.1f} MPa，对{what}；{al['note']}") for k, (sf, sig, what) in worst.items()]
+    return [L.item(f"{k}的名义强度", "pass" if sf >= Sreq else "fail", _down(sf), Sreq, f"应力 {sig:.1f} MPa，对{what}；{al['note']}") for k, (sf, sig, what) in worst.items()]
 
 
 def evaluate(p: dict, cond: dict, library=None) -> dict:
