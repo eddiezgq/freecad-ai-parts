@@ -1,6 +1,6 @@
 # 送件总表
 
-共 12 件：示意通过 7，做不成 4，还没有结论 1。切削载荷是示意值。由 `python -m tools.fixture_m1.intake_index` 生成。
+共 12 件：示意通过 8，不适合压板夹具 1，做不成 3。切削载荷是示意值。由 `python -m tools.fixture_m1.intake_index` 生成。
 
 | 零件 | 结果 | 走哪条路 | 用时，秒 |
 |---|---|---|---|
@@ -14,15 +14,14 @@
 | ls_hs | 做不成 | 从头搜 | 7 |
 | pb_40 | 示意通过 | 从头搜 | 1347 |
 | sc_arm1 | 示意通过 | 从头搜 | 230 |
-| upper_arm_plate | 做不成 | 从头搜 | 2 |
-| upper_shaft | 还没有结论 | 从头搜 | 710 |
+| upper_arm_plate | 不适合压板夹具 | 从头搜 | 10 |
+| upper_shaft | 示意通过 | 套模板 | 20 |
 
 ## 先补什么
 
 | 要补的 | 等着它的零件 |
 |---|---|
 | 按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面 | 1 件：ls_hs |
-| 没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点） | 1 件：upper_arm_plate |
 | 盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上 | 1 件：joint_shaft |
 
 ## 模板套得上谁
@@ -30,7 +29,10 @@
 | 模板 | 套上了 | 套不上，卡在哪 |
 |---|---|---|
 | 端面加圆柱 | arm_base、arm_upper | 没有这族模板要的面 6 件（flange、j2_hsg、joint_shaft、ls_hs、sc_arm1、upper_arm_plate）；侧面或圆柱面上靠不住 1 件（upper_shaft）；夹不住 1 件（arm_wrist） |
-| 四点等高支承 | j2_hsg | 找不到下面是实体的压紧点 3 件（ls_hs、sc_arm1、upper_arm_plate）；没有两个互相垂直的外侧面 3 件（arm_wrist、flange、joint_shaft）；没有这族模板要的面 1 件（upper_shaft） |
+| 横放的轴 | upper_shaft | 没有这族模板要的面 1 件（upper_arm_plate） |
+| 一面两销 | — | 底面上没有两个能插销的孔 1 件（upper_arm_plate） |
+| 一孔一面 | — | 中间没有能插销的孔 1 件（upper_arm_plate） |
+| 四点等高支承 | j2_hsg | 找不到下面是实体的压紧点 3 件（ls_hs、sc_arm1、upper_arm_plate）；没有两个互相垂直的外侧面 3 件（arm_wrist、flange、joint_shaft） |
 
 ## 旧方案被套用
 
@@ -40,7 +42,6 @@
 | j2_hsg | 1 | 0 | 1 |
 | nist_ftc_11 | 1 | 0 | 0 |
 | wq_gr302 | 1 | 0 | 0 |
-| wq_lowershaft | 1 | 0 | 1 |
 
 ## 新零件归进的族
 

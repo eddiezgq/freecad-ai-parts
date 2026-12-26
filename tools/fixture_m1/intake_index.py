@@ -26,11 +26,11 @@ ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "template":
 
 
 def needs(records) -> list[dict]:
-    """缺什么、哪些零件等着：等的零件多的在前"""
+    """缺什么、哪些零件等着：等的零件多的在前。不适合压板夹具的不等"""
     out: dict[str, set] = {}
     for r in records:
         for g in r.get("gaps", []):
-            if g.get("need"):
+            if g.get("need") and r["verdict"] != "unsuited":
                 out.setdefault(g["need"], set()).add(r["id"])
     return [{"need": k, "parts": sorted(v)} for k, v in sorted(out.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
 

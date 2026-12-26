@@ -91,9 +91,9 @@
   {
    "id": "upper_arm_plate",
    "step": "upper-arm-plate.step",
-   "verdict": "failed",
+   "verdict": "unsuited",
    "route": "scratch",
-   "seconds": 2.0,
+   "seconds": 9.9,
    "gaps": [
     "no_locating"
    ]
@@ -101,13 +101,10 @@
   {
    "id": "upper_shaft",
    "step": "UpperShaft.step",
-   "verdict": "timeout",
-   "route": "scratch",
-   "seconds": 710.2,
-   "gaps": [
-    "hold_short",
-    "time_limit"
-   ]
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 20.0,
+   "gaps": []
   }
  ],
  "needs": [
@@ -115,12 +112,6 @@
    "need": "按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面",
    "parts": [
     "ls_hs"
-   ]
-  },
-  {
-   "need": "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）",
-   "parts": [
-    "upper_arm_plate"
    ]
   },
   {
@@ -150,11 +141,6 @@
    "tried": 1,
    "passed": 0,
    "timeout": 0
-  },
-  "wq_lowershaft": {
-   "tried": 1,
-   "passed": 0,
-   "timeout": 1
   }
  },
  "templates": [
@@ -184,6 +170,41 @@
    "no_answer": []
   },
   {
+   "family": "axle",
+   "name": "横放的轴",
+   "passed": [
+    "upper_shaft"
+   ],
+   "failed": {
+    "没有这族模板要的面": [
+     "upper_arm_plate"
+    ]
+   },
+   "no_answer": []
+  },
+  {
+   "family": "pins",
+   "name": "一面两销",
+   "passed": [],
+   "failed": {
+    "底面上没有两个能插销的孔": [
+     "upper_arm_plate"
+    ]
+   },
+   "no_answer": []
+  },
+  {
+   "family": "bore",
+   "name": "一孔一面",
+   "passed": [],
+   "failed": {
+    "中间没有能插销的孔": [
+     "upper_arm_plate"
+    ]
+   },
+   "no_answer": []
+  },
+  {
    "family": "flat4",
    "name": "四点等高支承",
    "passed": [
@@ -199,9 +220,6 @@
      "arm_wrist",
      "flange",
      "joint_shaft"
-    ],
-    "没有这族模板要的面": [
-     "upper_shaft"
     ]
    },
    "no_answer": []
