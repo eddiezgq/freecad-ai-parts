@@ -111,3 +111,12 @@ def test_endcyl_table_agrees_with_the_record_format_and_exempts_only_the_revolve
     assert all(e["mode"] in modes and e["source"] in {s["id"] for s in ec["sources"]} for e in ec["entries"])
     assert [e["id"] for e in ec["entries"] if e.get("exempt_dof")] == ["endcyl-V"]
     assert ec["params"]["clamp_over_support"]["value"] is True and not any(p["verified"] for p in ec["params"].values())
+
+
+def test_flat4_table_states_its_condition_and_bans_floating_supports():
+    """S19 四点等高支承：编号不和别的模板重，写明底面要先加工平，压板正下方不许靠浮动支承"""
+    f4 = json.loads((RULES / "scheme-flat4.json").read_text(encoding="utf-8"))
+    ec = json.loads((RULES / "scheme-endcyl.json").read_text(encoding="utf-8"))
+    assert not {e["id"] for e in f4["entries"]} & {e["id"] for e in SF["entries"] + ec["entries"]}
+    assert all("加工平" in e["condition"] and e["source"] in {s["id"] for s in f4["sources"]} for e in f4["entries"])
+    assert f4["params"]["no_floating_support_under_clamp"]["value"] is True and f4["params"]["support_count"]["value"] == 4

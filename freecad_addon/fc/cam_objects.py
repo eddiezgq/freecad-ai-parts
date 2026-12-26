@@ -166,6 +166,10 @@ class JobProxy:
         _add(obj, "App::PropertyLink", "WcsStockSource", "铣：设工件坐标前的原毛坯模型（ADR-0332）", None, hidden=True)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
+        _add(obj, "App::PropertyEnumeration", "PathColoring", "刀路线框颜色：type 按类型（快移橙、下刀红、退刀紫、切削蓝、孔加工绿）/ tool 按刀号（ADR-0325）")
+        if not obj.getEnumerationsOfProperty("PathColoring"):
+            obj.PathColoring = ["type", "tool"]
+        _add(obj, "App::PropertyBool", "PathRapids", "刀路线框画快移（关掉看切削更清楚，ADR-0325）", True)
         _add(obj, "App::PropertyInteger", "BatchParts", "刀具寿命：这一批的件数（0 = 不核对寿命；大于 0 时按刀具库写的寿命算一刃做几件、这批要备几刃，ADR-0251）", 0)
         _add(obj, "App::PropertyString", "Result", "计算结果摘要（JSON）", hidden=True)
         _add(obj, "App::PropertyString", "AckUnknowns", "已逐条确认的未知项（JSON：编号 U… 列表，写进正式程序头）", hidden=True)
@@ -184,6 +188,12 @@ class JobProxy:
     def onDocumentRestored(self, obj):
         self.setup(obj)
         _ensure_vp(obj, "JobVP")
+
+    def onChanged(self, obj, prop):
+        if prop in ("PathColoring", "PathRapids") and getattr(obj, "Group", None) is not None:   # 换显示方式：重画所有工序的线框（ADR-0325）
+            for st in setups(obj):
+                for op in ops(st):
+                    op.Shape = path_shape(op)
 
     def dumps(self):
         return None
@@ -455,6 +465,27 @@ class SetupVP(_VP):
 
 class OpVP(_VP):
     icon = "wq-cam-op.svg"
+
+    def attach(self, vobj):
+        super().attach(vobj)
+        self.recolor()
+
+    def updateData(self, obj, prop):
+        if prop == "Shape":
+            self.recolor()
+
+    def recolor(self):
+        """线框逐边上色（ADR-0325）：边数对不上（刚建、刀路还没算）就用一色"""
+        try:
+            vo = self.Object.ViewObject
+            n = len(self.Object.Shape.Edges)
+            cols = path_colors(self.Object) if n else []
+            if cols and len(cols) == n:
+                vo.LineColorArray = [tuple(c) for c in cols]
+        except Exception as exc:  # noqa: BLE001 — 显示失败不影响刀路
+            import FreeCAD
+
+            FreeCAD.Console.PrintLog(f"问渠CAM 刀路上色：{exc}\n")
 
     def claimChildren(self):
         return []
@@ -3645,38 +3676,60 @@ def _unframe(fr, x, y, z):
     return tuple(float(v) for v in tilt.to_work(fr, [x, y, z]))
 
 
-def path_shape(op):
+def path_geometry(op):
+    """工序线框的几何与分类（ADR-0325）：[(类型, 起点, 终点)]（模型坐标）+ 切削起点；与线框的边一一对应"""
     import FreeCAD
-    import Part
+
+    from analysis.cam import path_display as PD
 
     mv = _js(op, "Moves", [])
     job = job_of(op)
     if not mv or job is None:
-        return Part.Shape()
+        return [], None
     s = setup_of(op)
     side = getattr(s, "Side", "") if s is not None else ""
     fr = _js(op, "Frame", None) if getattr(op, "Frame", "") else None
-    pos = None
-    edges = []
-    for m in mv:
-        if m.get("t") not in ("rapid", "feed", "thread", "drill"):
-            continue
-        p = FreeCAD.Vector(*to_model(job, side, *_unframe(fr, m["x"], m.get("y", 0.0), m["z"])))
-        if m["t"] == "drill":
-            top = FreeCAD.Vector(*to_model(job, side, *_unframe(fr, m["x"], m.get("y", 0.0), m.get("safe", 5.0))))
-            edges.append(Part.LineSegment(top, p).toShape())
-            pos = top
-            continue
-        if pos is not None and (p - pos).Length > 1e-9:
-            edges.append(Part.LineSegment(pos, p).toShape())
-        pos = p
+
+    def model(p):
+        return FreeCAD.Vector(*to_model(job, side, *_unframe(fr, *p)))
+
+    segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)))
+    out = [(sg["kind"], model(sg["a"]), model(sg["b"])) for sg in segs]
     if op.OpKind in FIVE_KINDS:                       # 五轴联动：每隔几个刀位画一根沿刀轴的短线（看得出刀轴怎么倒，ADR-0106 C3d）
         feeds = [m for m in mv if m.get("t") == "feed" and m.get("axis")]
         for m in feeds[::max(1, len(feeds) // 40)]:
             p = FreeCAD.Vector(*to_model(job, side, m["x"], m["y"], m["z"]))
-            a = FreeCAD.Vector(*m["axis"])
-            edges.append(Part.LineSegment(p, p + a * 8.0).toShape())
+            out.append(("axis", p, p + FreeCAD.Vector(*m["axis"]) * 8.0))
+    st = PD.start_point(segs)
+    return out, (model(st) if st is not None else None)
+
+
+START_R = 1.5        # 起点标记小圆的半径 mm
+
+
+def path_shape(op):
+    """刀路线框：每段一条边（顺序与 path_geometry 相同），最后加一个起点小圆（ADR-0325）"""
+    import FreeCAD
+    import Part
+
+    geo, st = path_geometry(op)
+    edges = [Part.LineSegment(a, b).toShape() for _k, a, b in geo]
+    if st is not None and edges:
+        edges.append(Part.Circle(st, FreeCAD.Vector(0, 0, 1), START_R).toShape())
     return Part.Compound(edges) if edges else Part.Shape()
+
+
+def path_colors(op) -> list:
+    """线框每条边的颜色（ADR-0325）：作业 PathColoring = type 按类型、tool 按刀号；起点小圆绿色"""
+    from analysis.cam import path_display as PD
+
+    geo, st = path_geometry(op)
+    job = job_of(op)
+    mode = getattr(job, "PathColoring", "type") if job is not None else "type"
+    cols = PD.colors([k for k, _a, _b in geo], mode, getattr(op, "ToolNumber", 1))
+    if st is not None and cols:
+        cols.append(PD.START_COLOR)
+    return cols
 
 
 # ---------------------------------------------------------------- 起草
