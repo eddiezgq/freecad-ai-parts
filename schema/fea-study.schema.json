@@ -696,6 +696,13 @@
           "exclusiveMinimum": 0,
           "description": "单元尺寸；不写时取包围盒对角线 / 30"
         },
+        "curvature_elements": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 48,
+          "default": 16,
+          "description": "圆角、圆孔按曲率加密：一整圈划几个单元（ADR-0335）。小圆角很多的薄壁件可以取小，另配两套网格核查误差"
+        },
         "refine_faces": {
           "$ref": "#/$defs/face_list",
           "description": "另外加密的面（载荷面总是加密）"
