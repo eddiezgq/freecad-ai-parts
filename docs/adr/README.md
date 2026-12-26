@@ -116,6 +116,7 @@
 | 0332 | [0332-cam-mill-wcs-setup.md](0332-cam-mill-wcs-setup.md) | 问渠CAM 铣削作业设工件坐标：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点，零件摆成副本，改了毛坯不出程序（对标清单 H9） | 已接受 |
 | 0333 | [0333-cam-mill-flip-job.md](0333-cam-mill-flip-job.md) | 问渠CAM 铣削“建翻面作业”：底面朝上、毛坯 = 零件 ∪ 零件底面以下的毛坯，工序另起草，未知项逐条确认（对标清单 H9 / H8） | 已接受 |
 | 0336 | [0336-cam-pass-result-stock.md](0336-cam-pass-result-stock.md) | 问渠CAM 铣削作业的加工结果传给下一作业当毛坯（建下一作业、翻面毛坯用加工结果）、STL 毛坯；顺带修设工件坐标后已有工序不重算刀路（对标清单 H8） | 已接受 |
+| 0338 | [0338-mbd-panel-duty-cycle.md](0338-mbd-panel-duty-cycle.md) | 多体动力学窗口能填搬运节拍（起始姿态、停顿、往返），给出关节受力，补英文 |
 | 0337 | [0337-cam-stock-model-3d.md](0337-cam-stock-model-3d.md) | 问渠CAM 毛坯模型用到三维开粗（按模型料顶分层、铸件皮铣到零件底面）和倾斜面 / 五轴联动的材料去除仿真（对标清单 H8） | 已接受 |
 | 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
 | 0321 | [0321-cam-tool-numbers-stock-model.md](0321-cam-tool-numbers-stock-model.md) | 问渠CAM 车削工序改的刀号进程序（内部固定刀号、出程序换号）并在出程序前核对（不一致不出）；工艺卡草稿不带网格（出处账写得出）；毛坯模型进回放与三维比对（平缝机卡点 ⑥⑦⑧） |

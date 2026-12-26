@@ -768,6 +768,47 @@ def test_mbd_panel_computes_and_sends_to_selection(gui):
 
 
 @pytest.mark.freecad
+def test_mbd_panel_runs_a_pick_and_place_cycle(gui):
+    """ADR-0338：起始姿态 → 目标 → 停 → 返回 → 停。小臂关节的扭矩、转速、受力等于 joint_loads 直接算的；停顿时的扭矩等于手算"""
+    pytest.importorskip("mujoco")
+    import math
+
+    import numpy as np
+
+    from analysis.shaft import joint_loads as J
+    from freecad_addon.gui.mbd_panel import MbdPanel
+
+    panel = MbdPanel(host=object())
+    try:
+        for key, text in {"l1_mm": "425", "m1_kg": "8.393", "l2_mm": "392.25", "m2_kg": "2.275", "payload_kg": "6.626", "j2_start_deg": "20",
+                          "j3_start_deg": "-34", "j2_deg": "54", "j3_deg": "-75", "move_s": "1", "dwell_s": "0.5"}.items():
+            panel.inputs[key].setText(text)
+        panel.there_and_back.setChecked(True)
+        assert not panel.inputs["duration_s"].isEnabled() and panel.setup()["duration_s"] == 3.0
+        assert panel.compute() is True
+        _pump_until(gui, lambda: not panel.busy)
+        assert panel.result and panel.result["status"] == "ok", panel.status.text()
+        row = next(r for r in range(3) if panel.table.item(r, 0).text() == "j3")
+        shown = [float(panel.table.item(row, c).text().split()[0]) for c in (1, 2, 3, 5)]
+        arm = {"base_height_mm": 0.0, "links": [{"length_mm": 425, "mass_kg": 8.393}, {"length_mm": 392.25, "mass_kg": 2.275}], "payload_kg": 6.626}
+        a, b = (J._move(arm, p, q, 1.0, 0.5, 200.0) for p, q in (({"j2": 20, "j3": -34}, {"j2": 54, "j3": -75}), ({"j2": 54, "j3": -75}, {"j2": 20, "j3": -34})))
+        both = {k: np.concatenate([a[k], b[k]]) for k in ("drive.j3", "qd.j3", "rf.link2.abs")}
+        want = [np.abs(both["drive.j3"]).max(), np.sqrt((both["drive.j3"] ** 2).mean()), np.abs(both["qd.j3"]).max() * 30 / math.pi, both["rf.link2.abs"].max()]
+        assert shown == pytest.approx(want, rel=0.01)
+        s = panel.result["data"]["series"]
+        for t, angle in ((1.25, 54 - 75), (2.75, 20 - 34)):                      # 停着：小臂自重在中点、负载在末端
+            k = min(range(len(s["t_s"])), key=lambda i: abs(s["t_s"][i] - t))
+            hand = 9.81 * (2.275 * 0.39225 / 2 + 6.626 * 0.39225) * math.cos(math.radians(angle))
+            assert abs(s["j3"]["drive"][k]) == pytest.approx(hand, rel=2e-3)
+        req = panel.requirement() if panel.joint.currentText() == "j3" else (panel.joint.setCurrentText("j3"), panel.requirement())[1]
+        assert req["output_torque_cont_nm"] == pytest.approx(want[1], rel=0.01)
+        panel.inputs["dwell_s"].setText("-1")
+        assert panel.compute() is False and "负数" in panel.status.text()
+    finally:
+        panel.close()
+
+
+@pytest.mark.freecad
 def test_fatigue_panel_uses_fem_result(gui, tmp_path):
     """M10 第三步的疲劳，ADR-0096 第 1 步改：强度在 FEM 工作台里算（Ø35 轴、一端固定、另一端扭矩 350 N·m），
     疲劳的参考应力取自这次“计算并核查”的结果（可信度通过）；窗口里不再有强度、固有频率。"""
