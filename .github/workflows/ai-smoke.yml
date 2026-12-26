@@ -11,6 +11,7 @@ concurrency: { group: ai-smoke, cancel-in-progress: false }
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    environment: demo          # the API keys live in this environment; without it both are empty (run 52017805581)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
