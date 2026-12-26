@@ -323,6 +323,8 @@ def check_study(study: dict) -> tuple[dict, list[str]]:
     if all(st["type"] in ("modal",) for st in study.get("steps") or []):
         return rep, stop                               # 自由模态可以不约束
     held = {x["body"] for x in study.get("supports") or []}
+    held |= {c["a"]["body"] for c in study.get("connections") or []           # 另一侧接地的弹簧、衬套、轴承、运动副也是支承（细则-F18）
+             if c["type"] in ("spring", "bushing", "bearing", "joint") and not c.get("b")}
     for grp in connected_bodies(study):
         if held & set(grp):
             continue

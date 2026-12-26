@@ -2583,7 +2583,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded
             b["connection_faces"] = [f for c in [*conns_in, *links_in] for side in ("a", "b") if c.get(side + "_body") == k
                                      for f in c.get(side + "_faces") or []] + \
-                [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]]
+                [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]] + \
+                list(body.get("rotor_faces") or [])                       # 转子的附件、不平衡量所在的面（细则-F18）
             b["contact_faces"] = [f for c in conns_in if c["type"] == "contact" for side in ("a", "b")
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
@@ -2744,7 +2745,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 if os.path.exists(os.path.join(tmp, name)):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
-            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check") or setup.get("rotor")))
+            if setup.get("rotor"):                                     # 转子动力学（细则-F18）：投影陀螺项要用单元和各面的节点
+                res[0]["rotor_raw"] = [{"id": B["id"], "tets": B["tets"], "conn": B["conn"], "masses": B.get("masses", {}),
+                                        "rho": B["mat"]["density_kg_m3"] * 1e-12} for B in Bs]
             if setup.get("mass_total"):                                # 总质量（t）：含支承面上的质量（CalculiX 报的“总有效质量”不含）
                 res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs)
             if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
