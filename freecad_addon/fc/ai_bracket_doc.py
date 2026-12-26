@@ -128,9 +128,15 @@ def settle(doc, body) -> None:
         doc.recompute()
 
 
-def fillet(body, base, segments, radius: str, sizes: Sizes, label: str):
-    """segments：要倒圆的棱（两端点）"""
+def fillet(body, base, segments, radius: str, sizes: Sizes, label: str, circles=()):
+    """segments：要倒圆的直棱（两端点）；circles：要倒圆的整圆（圆心, 半径）"""
     names = []
+    for c, r in circles:
+        hit = [f"Edge{i}" for i, e in enumerate(base.Shape.Edges, 1)
+               if e.isClosed() and hasattr(e.Curve, "Radius") and abs(e.Curve.Radius - r) < 1e-4 and (e.Curve.Center - V(*c)).Length < 1e-4]
+        if len(hit) != 1:
+            raise DrawingError(T("三维特征算不出来：找不到要倒圆的内棱"))
+        names += hit
     for a, b in segments:
         a, b = V(*a), V(*b)
         for i, e in enumerate(base.Shape.Edges, 1):
