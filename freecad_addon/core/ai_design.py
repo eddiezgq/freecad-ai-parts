@@ -312,7 +312,7 @@ def model_line(gen: dict | None) -> str:
 
 def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterprise: str, actor: str) -> dict:
     """人确认后入企业库：登记模型与设计记录两份资料，测量写成自制件组件。返回写入的组件"""
-    from assist import measure
+    from assist import measure, part_ports
 
     drawing_no, name, enterprise, actor = (x.strip() for x in (drawing_no, name, enterprise, actor))
     if not drawing_no or not actor or not enterprise:
@@ -336,6 +336,10 @@ def confirm(enterprise_lib, run_out: dict, *, drawing_no: str, name: str, enterp
         comp = measure.to_component(meas, enterprise=enterprise, drawing_no=no, doc=step_doc["id"], part_kind=ENTERPRISE_KIND.get(kind, "shaft"),
                                     kind_doc_note=f"零件类型：AI 设计{kind}，{actor} 确认")
         comp["note"] += f"；名称：{title}；AI 设计、代码校核，设计记录见企业资料 {rec_doc['id']}"
+        try:
+            comp["ports"] = part_ports.ports_of(run_out["result"], meas, step_doc=step_doc["id"], record_doc=rec_doc["id"])     # ADR-0341
+        except part_ports.PortError as exc:
+            raise ConfirmError(str(exc)) from exc
         if enterprise_lib.get(comp["id"]) is not None:
             raise ConfirmError(f"企业库里已有 {comp['id']}，换一个图号")
         comps.append(comp)

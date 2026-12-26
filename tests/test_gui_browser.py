@@ -769,7 +769,7 @@ def test_mbd_panel_computes_and_sends_to_selection(gui):
 
 @pytest.mark.freecad
 def test_mbd_panel_runs_a_pick_and_place_cycle(gui):
-    """ADR-0338：起始姿态 → 目标 → 停 → 返回 → 停。小臂关节的扭矩、转速、受力等于 joint_loads 直接算的；停顿时的扭矩等于手算"""
+    """ADR-0340：起始姿态 → 目标 → 停 → 返回 → 停。小臂关节的扭矩、转速、受力等于 joint_loads 直接算的；停顿时的扭矩等于手算"""
     pytest.importorskip("mujoco")
     import math
 
