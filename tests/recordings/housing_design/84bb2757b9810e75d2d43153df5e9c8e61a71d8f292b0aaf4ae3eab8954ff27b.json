@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "housing/1",
+  "request_key": "84bb2757b9810e75d2d43153df5e9c8e61a71d8f292b0aaf4ae3eab8954ff27b",
+  "response": {
+    "id": "msg_011CiPVPEv9QUw3pqsK9RLqp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "barrel_diameter_mm": 52,
+      "base_thickness_mm": 8,
+      "hole_pitch_x_mm": 0,
+      "hole_pitch_y_mm": 70,
+      "holes_per_side": 1,
+      "length_mm": 17,
+      "reason": "首版取几何下限附近的方案。长度 = 孔深 12 + 挡肩厚 5 = 17 mm，这是最小值。孔筒外径取 52 mm：孔 Ø32，M4 端盖螺孔两边各留 3 mm，孔壁要 10 mm，所以 32 + 2×10 = 52。立座与孔筒等宽，也是 52 mm。每侧 1 个 M6 螺钉，自动正对轴承中心，x = 7 mm。这样长度只要放得下螺钉和挡肩，不加筋。孔距取 70 mm：螺钉中心离立座边 70/2 − 26 = 9 mm。头半径 5 mm，所以头离立座 4 mm，刚好满足。底脚宽取 84 mm：孔边到外边 42 − 35 − 3.3 = 3.7 mm，大于 3 mm，宽度也在 120 mm 以内。底脚厚取 8 mm，大于 5 mm 的壁厚下限，也让螺钉头下有足够的刚度。灰铸铁按最厚处折减，最厚处是 52 mm 的孔筒，外形已是下限，不再放大。这版还没有程序算出的结果。我之后会按防滑、不分开、底脚不掀起、螺钉强度、头下压强、寿命、强度和位移（≤0.01 mm）这几项的数字再改。位移最可能不过，那时先加底脚厚或孔距。",
+      "rib_thickness_mm": 0,
+      "width_mm": 84
+    }
+  }
+}

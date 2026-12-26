@@ -1,0 +1,134 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "housing/1",
+  "request_key": "15224da906f6d98fdc3225163b50f603b3b8503104b7b3ae3e15cc9bd79b25a0",
+  "response": {
+    "id": "msg_011CiPVNPJeQBU7rmQpu83y5",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "axis_height": {
+        "quote": "轴线到安装底面高 45 mm",
+        "unit": "mm",
+        "value": 45
+      },
+      "bearing": {
+        "model": "6201",
+        "quote": "深沟球轴承 6201"
+      },
+      "bolts_base": {
+        "friction": {
+          "quote": "螺钉的摩擦系数 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "8.8 级内六角螺钉",
+          "value": "8.8"
+        },
+        "size": {
+          "quote": "M6 的 8.8 级内六角螺钉",
+          "value": "M6"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 9 N·m",
+          "unit": "N·m",
+          "value": 9
+        }
+      },
+      "cover_screws": {
+        "count": {
+          "quote": "4 个 M4 螺钉",
+          "value": 4
+        },
+        "size": {
+          "quote": "M4 螺钉",
+          "value": "M4"
+        }
+      },
+      "equivalent_load": {
+        "quote": "当量载荷 371 N",
+        "unit": "N",
+        "value": 371
+      },
+      "interface_friction": {
+        "quote": "接合面是干净的机加工面，摩擦系数 0.15",
+        "value": 0.15
+      },
+      "life": {
+        "quote": "寿命不少于 20000 h",
+        "unit": "h",
+        "value": 20000
+      },
+      "loads": [
+        {
+          "alternating": true,
+          "direction": "up",
+          "direction_quote": "向上 555 N",
+          "name": "向上力",
+          "nature_quote": "轴对轴承座的力都是反复作用的，每转一次",
+          "radial_force": {
+            "quote": "向上 555 N",
+            "unit": "N",
+            "value": 555
+          }
+        },
+        {
+          "alternating": true,
+          "direction": "down",
+          "direction_quote": "向下 270 N",
+          "name": "向下力",
+          "nature_quote": "轴对轴承座的力都是反复作用的，每转一次",
+          "radial_force": {
+            "quote": "向下 270 N",
+            "unit": "N",
+            "value": 270
+          }
+        },
+        {
+          "alternating": true,
+          "direction": "side",
+          "direction_quote": "水平 297 N",
+          "name": "水平力",
+          "nature_quote": "轴对轴承座的力都是反复作用的，每转一次",
+          "radial_force": {
+            "quote": "水平 297 N",
+            "unit": "N",
+            "value": 297
+          }
+        }
+      ],
+      "material": {
+        "id": "HT200",
+        "quote": "材料 HT200，砂型铸造后机加工"
+      },
+      "max_displacement": {
+        "quote": "轴承中心的位移不超过 0.01 mm",
+        "unit": "mm",
+        "value": 0.01
+      },
+      "max_width": {
+        "quote": "底脚宽不超过 120 mm",
+        "unit": "mm",
+        "value": 120
+      },
+      "outer_ring_still_quote": "轴承外圈不转，载荷方向不随外圈转",
+      "questions": [
+        "端盖 M4 螺钉的性能等级未给出",
+        "端盖 M4 螺钉的拧紧力矩（或预紧力、扭矩系数）未给出",
+        "端盖 M4 螺钉的摩擦系数未给出",
+        "沿轴线的长度上限未给出",
+        "底脚 M6 螺钉的扭矩系数 K 未给出（已给拧紧力矩和螺钉摩擦系数，未给直接的预紧力）"
+      ],
+      "required_safety": {
+        "quote": "安全系数不小于 2",
+        "value": 2
+      },
+      "speed": {
+        "quote": "转速 5500 r/min",
+        "unit": "r/min",
+        "value": 5500
+      }
+    }
+  }
+}

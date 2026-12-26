@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "housing/1",
+  "request_key": "2628e91ad60adc559c3d9ca2496b79f08b2ca6e92ee95b8b4b999c0bc51b36b3",
+  "response": {
+    "id": "msg_011CiPVQPtRWANAzNLJXtXNU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "barrel_diameter_mm": 52,
+      "base_thickness_mm": 10,
+      "hole_pitch_x_mm": 0,
+      "hole_pitch_y_mm": 70,
+      "holes_per_side": 1,
+      "length_mm": 17,
+      "reason": "上一版只有底脚名义强度没通过：应力 22.5 MPa，疲劳极限 45 MPa，安全系数刚好 2.0，没有余量。我只把底脚厚从 8 mm 加到 10 mm，其余都没动。底脚厚是抗弯的主要尺寸，截面模量按厚度平方增加，所以底脚应力大约降到 22.5×(8/10)² ≈ 14.4 MPa，安全系数约 3.1。底脚厚 10 mm 仍小于最厚处 17 mm，所以灰铸铁的厚度折减不变，重量只略增。长度 17 mm（孔深 12 + 挡肩 5）、孔筒外径 52 mm、孔距 70 mm（螺钉头离立座 4 mm）、底脚宽 84 mm（孔边到外边 3.7 mm）都留在几何下限，所以没改。仍是每侧 1 个螺钉，不加筋。下一步看程序对位移（≤0.01 mm）和其他项的数字，再决定要不要调。",
+      "rib_thickness_mm": 0,
+      "width_mm": 84
+    }
+  }
+}

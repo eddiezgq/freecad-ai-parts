@@ -1,0 +1,133 @@
+[
+ {
+  "key": "f1d0ecb5b4212b987f7ad42f9771ac73c2aa1d82fc0aedc003e02589d6a836e2",
+  "result": {
+   "items": [
+    {
+     "item": "有限元强度（向上力）",
+     "limit": 2.0,
+     "note": "最大当量应力 12 MPa，对静强度 14.99、对拉压疲劳极限 3.75（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa",
+     "status": "pass",
+     "value": 3.75
+    },
+    {
+     "item": "轴承中心位移（向上力）",
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台",
+     "status": "pass",
+     "value": 0.00388
+    },
+    {
+     "item": "有限元强度（向下力）",
+     "limit": 2.0,
+     "note": "最大当量应力 5.9 MPa，对静强度 30.60、对拉压疲劳极限 7.65（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa",
+     "status": "pass",
+     "value": 7.65
+    },
+    {
+     "item": "轴承中心位移（向下力）",
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台",
+     "status": "pass",
+     "value": 0.00158
+    },
+    {
+     "item": "有限元强度（水平力）",
+     "limit": 2.0,
+     "note": "最大当量应力 8.4 MPa，对静强度 21.35、对拉压疲劳极限 5.34（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa",
+     "status": "pass",
+     "value": 5.34
+    },
+    {
+     "item": "轴承中心位移（水平力）",
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台",
+     "status": "pass",
+     "value": 0.0025
+    }
+   ],
+   "mesh_mm": 4.0,
+   "overall": "pass",
+   "runs": [
+    {
+     "balance": {
+      "applied_n": [
+       -8.9e-05,
+       -3e-06,
+       555.0
+      ],
+      "available": true,
+      "force_error_ratio": 7.870369523508642e-08,
+      "moment_error_ratio": 1.3172867729785407e-07,
+      "reaction_n": [
+       9.7e-05,
+       1.6e-05,
+       -555.000041
+      ]
+     },
+     "load": "向上力",
+     "trust": "pass",
+     "u_max_mm": 0.00858,
+     "vm_max_at": [
+      0.396,
+      -26.475,
+      9.88
+     ],
+     "vm_max_mpa": 12.004
+    },
+    {
+     "balance": {
+      "applied_n": [
+       -4.3e-05,
+       -2e-06,
+       -270.0
+      ],
+      "available": true,
+      "force_error_ratio": 3.664279979496541e-08,
+      "moment_error_ratio": 2.5457454167809846e-07,
+      "reaction_n": [
+       4.4e-05,
+       -7e-06,
+       269.999997
+      ]
+     },
+     "load": "向下力",
+     "trust": "pass",
+     "u_max_mm": 0.00258,
+     "vm_max_at": [
+      1.735,
+      -26.503,
+      9.838
+     ],
+     "vm_max_mpa": 5.882
+    },
+    {
+     "balance": {
+      "applied_n": [
+       -4.6e-05,
+       297.0,
+       -8e-06
+      ],
+      "available": true,
+      "force_error_ratio": 1.0845951383676052e-07,
+      "moment_error_ratio": 1.3471638005368514e-07,
+      "reaction_n": [
+       6.1e-05,
+       -297.00001,
+       -1.9e-05
+      ]
+     },
+     "load": "水平力",
+     "trust": "pass",
+     "u_max_mm": 0.004538,
+     "vm_max_at": [
+      3.671,
+      26.457,
+      9.908
+     ],
+     "vm_max_mpa": 8.432
+    }
+   ]
+  }
+ }
+]
