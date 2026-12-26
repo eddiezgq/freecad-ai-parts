@@ -2334,6 +2334,16 @@ def _mill_target(features, tools=None):
     return target
 
 
+def flip_notes(setup) -> list[dict]:
+    """翻面作业（ADR-0333）：毛坯是按“第一次装夹已铣完零件底面以上的料”推出来的，没铣到的料看不到——逐条确认"""
+    src = setup.get("flip_of")
+    if not src:
+        return []
+    return [{"line": None, "level": "unknown",
+             "text": f"翻面装夹：毛坯按第一次装夹（{src}）已把零件底面以上的料全部铣到零件算；没铣到的地方（侧壁倒扣、孔底、清不到的角）"
+                     "翻面后仍有料，这里的仿真看不到——核对第一次装夹的回放没有残留（ADR-0333）"}]
+
+
 # ---------------------------------------------------------------- 多工位（ADR-0206，对标清单 A12）
 STATION_MAX = 6                                       # G54–G59；扩展工件坐标（G54.1 P、G154 P、G505 以后）另做
 
@@ -2869,7 +2879,7 @@ def _program(setup, mach):
         raise SetupError(f"五轴联动刀路：{exc}") from exc
     parsed = sim.parse(g, mach, wear_comp=post.wear_comp(prog))
     checks = station_notes(st_info, ops) + sim.machine_checks(parsed, mach) + feed_limit_unknowns(parsed, mach) + nr_notes
-    checks += wear_notes(prog, setup)
+    checks += wear_notes(prog, setup) + flip_notes(setup)
     tm = sim.timing(parsed, mach)
     tilted = any(mv.get("axis") is not None and abs(mv["axis"][2] - 1.0) > 1e-9 for mv in parsed["moves"])
     if tilted:                                   # 3+2 倾斜面（ADR-0106 C2a）：高度图只能竖着切，改用三向 dexel 算材料去除

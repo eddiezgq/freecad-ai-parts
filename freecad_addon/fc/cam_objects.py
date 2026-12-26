@@ -644,7 +644,7 @@ def _wcs_remove(doc, obj, src) -> None:
 
 
 @_undo_step("设定工件坐标")
-def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model", picks=()) -> dict:
+def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model", picks=(), *, z=None, x=None, flip: bool = False) -> dict:
     """铣削作业设工件坐标（ADR-0332）：按方向、绕 Z 转、原点把零件（和毛坯模型）刚体变换成“（工件坐标）”副本当作业的零件，原件隐藏、不动。
     picks = 三维视图里选的 [(对象, 子元素名)]：平面定 Z、直线边定 X、顶点 / 圆边定原点。返回写进 PartData 的设定"""
     import numpy as np
@@ -667,6 +667,10 @@ def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model
     stock_src = job.WcsStockSource if (cur_stock is not None and job.WcsStockSource is not None
                                        and cur_stock.Name.endswith("_WCS")) else cur_stock
     g = _wcs_pick(job, picks)
+    if z is not None:                                 # 直接给方向（原零件坐标；翻面作业用，ADR-0333）
+        g["z"] = [float(v) for v in z]
+    if x is not None:
+        g["x"] = [float(v) for v in x]
     try:
         R = wcs.rotation(orient, g.get("z"), g.get("x"), rot_z)
         if orient == "face" and "z" not in g:
@@ -715,7 +719,8 @@ def set_wcs(job, orient: str = "model", rot_z: float = 0.0, origin: str = "model
             job.WcsStockSource, job.StockModel = stock_src, sc
             if getattr(stock_src, "ViewObject", None) is not None:
                 stock_src.ViewObject.Visibility = False
-        spec = {"orient": orient, "rot_z": float(rot_z) % 360, "origin": origin, "matrix": [[float(v) for v in r] for r in M]}
+        spec = {"orient": orient, "rot_z": float(rot_z) % 360, "origin": origin, "matrix": [[float(v) for v in r] for r in M],
+                **({"flip": True} if flip else {})}
         d["wcs"] = spec
     for _ in range(3):
         bb = cam_fc.exact_bbox(job.Model.Shape)
@@ -772,6 +777,71 @@ def _wcs_axes(job) -> None:
         except (AttributeError, ValueError):
             pass
     job.addObject(ax) if ax not in job.Group else None
+
+
+@_undo_step("建翻面作业")
+def flip_job(job):
+    """铣削作业 → 翻面作业（ADR-0333）：同一原零件底面朝上（本作业的方向绕新 X 转 180°），
+    毛坯 = 零件 ∪（本作业的毛坯实体 ∩ 零件底面以下），机床、系统、材料、刀具库、夹具照抄，工序不抄。返回 (新作业, 说明)"""
+    import FreeCAD
+    import numpy as np
+    import Part
+
+    from analysis.cam import wcs
+
+    if job.Kind != "mill":
+        raise CamObjError("建翻面作业只用于铣削作业")
+    if not hasattr(job, "WcsSource"):
+        job.Proxy.setup(job)
+    doc = job.Document
+    src = job.WcsSource or job.Model
+    d = _js(job, "PartData", {})
+    spec = d.get("wcs") or {}
+    M1 = np.asarray(spec.get("matrix") or np.eye(4), float)
+    part = job.Model.Shape                            # 本作业的坐标（= M1 · 原零件）
+    from freecad_addon.fc import cam_fc
+
+    zb = float(cam_fc.exact_bbox(part).ZMin)
+    sm = stock_model(job)
+    if sm is not None:
+        solid = sm
+    else:
+        st = mill_stock(job)
+        bot = float(getattr(job, "StockBottom", 0.0) or 0.0)
+        if not st or bot <= 1e-9:
+            raise CamObjError("底面余量是 0、也没有毛坯模型：零件底面以下没有料，不用翻面")
+        x0, y0, x1, y1 = st["box"]
+        solid = Part.makeBox(x1 - x0, y1 - y0, bot, FreeCAD.Vector(x0, y0, zb - bot))
+    b = solid.BoundBox
+    if b.ZMin >= zb - 1e-6:
+        raise CamObjError("毛坯模型在零件底面以下没有料，不用翻面")
+    big = Part.makeBox(b.XLength + 20, b.YLength + 20, zb - b.ZMin + 10, FreeCAD.Vector(b.XMin - 10, b.YMin - 10, b.ZMin - 10))
+    below = solid.common(big)
+    if below.Volume <= 1e-9:
+        raise CamObjError("零件底面以下没有料，不用翻面")
+    rest = part.fuse(below).removeSplitter()
+    rest.transformShape(_wcs_matrix(np.linalg.inv(M1)))   # 回到原零件坐标，ADR-0332 再按翻面摆好
+    fs = doc.addObject("Part::Feature", src.Name + "_Flip")
+    fs.Shape = rest
+    fs.Label = T("{}（翻面毛坯）").format(src.Label)
+    if getattr(fs, "ViewObject", None) is not None:
+        fs.ViewObject.Visibility = False
+    nj = new_job(doc, src, "mill", machine=job.Machine, post=job.Post, kienzle=job.Kienzle, tool_library=job.ToolLibrary)
+    for p in ("Fixture", "WorkOffsetZ", "ToolLengths"):
+        setattr(nj, p, getattr(job, p))
+    nj.Label = T("问渠CAM 作业：{}（翻面）").format(src.Label)
+    nj.StockModel = fs
+    nd = _js(nj, "PartData", {})
+    nd["flip_of"] = job.Label
+    nj.PartData = json.dumps(nd, ensure_ascii=False)
+    R2 = np.diag([1.0, -1.0, -1.0]) @ M1[:3, :3]      # 本作业的方向绕新 X 转 180°：X 不变，Y、Z 反向
+    origin = spec.get("origin", "model")
+    note = ""
+    if origin not in wcs.STOCK_ORIGINS:
+        note = "原点改放毛坯中心（原来的原点翻面后不一定还在）"
+        origin = "center"
+    set_wcs(nj, "face", 0.0, origin, z=R2[2], x=R2[0], flip=True)
+    return nj, note
 
 
 def wcs_check(job) -> None:
@@ -4026,6 +4096,8 @@ def build_setup(job) -> dict:
                  "target_triangles": _part_triangles(job.Model.Shape, float(d.get("z_top", 0.0)))}
         if job.Kienzle:
             setup["kienzle"] = job.Kienzle
+        if d.get("flip_of"):                          # 翻面作业（ADR-0333）：毛坯按第一次装夹铣完算，逐条确认
+            setup["flip_of"] = d["flip_of"]
         if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
             setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
         st = station_setup(job)

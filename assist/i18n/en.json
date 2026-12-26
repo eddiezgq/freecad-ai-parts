@@ -9710,5 +9710,18 @@
 "毛坯左前角": "Stock front-left corner",
 "毛坯左后角": "Stock back-left corner",
 "选的平面朝上（可再选一条直线边定 X）": "Selected planar face up (optionally a straight edge for X)",
-"选的点（顶点或圆边圆心）": "Selected point (vertex or circle centre)"
+"选的点（顶点或圆边圆心）": "Selected point (vertex or circle centre)",
+"翻面装夹：毛坯按第一次装夹（{}）已把零件底面以上的料全部铣到零件算；没铣到的地方（侧壁倒扣、孔底、清不到的角）翻面后仍有料，这里的仿真看不到——核对第一次装夹的回放没有残留（ADR-0333）": "Flipped setup: the stock assumes the first setup ({}) machined all material above the part bottom down to the part; anything it missed (undercut walls, hole bottoms, corners it could not reach) is still there after flipping and is not seen by this simulation — check that the first setup's replay shows no rest material (ADR-0333)",
+"工件坐标：翻面装夹（第一次装夹的底面朝上）": "WCS: flipped setup (the first setup's bottom face up)",
+"{}（翻面毛坯）": "{} (flip stock)",
+"原点改放毛坯中心（原来的原点翻面后不一定还在）": "origin moved to the stock centre (the original origin may not exist after flipping)",
+"底面余量是 0、也没有毛坯模型：零件底面以下没有料，不用翻面": "The bottom offset is 0 and there is no stock model: there is no material below the part bottom, so no flip is needed",
+"建翻面作业": "Create flip job",
+"建翻面作业只用于铣削作业": "Flip jobs are for milling jobs only",
+"毛坯模型在零件底面以下没有料，不用翻面": "The stock model has no material below the part bottom, so no flip is needed",
+"问渠CAM 作业：{}（翻面）": "WenQuest CAM job: {} (flipped)",
+"零件底面以下没有料，不用翻面": "There is no material below the part bottom, so no flip is needed",
+"。在加工树里双击它，规则起草第一道就是面铣掉底面余量": ". Double-click it in the machining tree; the rule draft starts with a face mill to remove the bottom stock",
+"已建翻面作业：{}": "Flip job created: {}",
+"建第二个作业铣底面：同一零件底面朝上，毛坯 = 零件 + 零件底面以下的料（底面余量或毛坯模型），机床、系统、刀具库照抄，工序要另起草（ADR-0333）": "Create a second job to machine the bottom: the same part bottom-up, stock = part + material below the part bottom (bottom offset or stock model); machine, control and tool library are copied, operations must be drafted again (ADR-0333)"
 }

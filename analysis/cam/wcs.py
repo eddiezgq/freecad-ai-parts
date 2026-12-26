@@ -89,7 +89,9 @@ def describe(spec: dict | None) -> str | None:
     if orient == "model" and rz == 0 and org == "model":
         return None
     # 每句都是代码里的原文（英文界面按“；”断句逐句查表，assist.i18n）
-    if orient == "face":
+    if spec.get("flip"):                              # 翻面作业（ADR-0333）
+        parts = ["工件坐标：翻面装夹（第一次装夹的底面朝上）"] + ([f"绕 Z 转 {rz}°"] if rz else []) + [ORIGIN_TEXT[org]]
+    elif orient == "face":
         parts = ["工件坐标：选的面朝上"] + ([f"绕 Z 转 {rz}°"] if rz else []) + [ORIGIN_TEXT[org]]
     elif rz:
         parts = [f"工件坐标：绕 Z 转 {rz}°", ORIGIN_TEXT[org]]

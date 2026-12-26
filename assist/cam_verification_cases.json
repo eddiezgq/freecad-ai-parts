@@ -4443,6 +4443,16 @@
    "en": "WCS in FreeCAD: side-lying block face up, origin at stock corner / hole centre; posting refused after stock change; refused with picks; reset"
   },
   "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-523",
+  "test": "tests/test_fc_cam_flip_0333.py::test_flip_job_block",
+  "category": "geom",
+  "title": {
+   "zh": "建翻面作业：方块底面朝上，翻面毛坯体积 = 零件 + 104 × 64 × 3，原点在新毛坯左前角，未知项要逐条确认",
+   "en": "flip job: block bottom up, flip stock volume = part + 104 × 64 × 3, origin at the new stock corner, unknown item to confirm"
+  },
+  "source": "ADR-0333"
  }
 ]
 }

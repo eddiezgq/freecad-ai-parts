@@ -217,7 +217,14 @@ class JobPanel:
             for wdg in (self.wcs_orient, self.wcs_rot, self.wcs_origin):
                 row.addWidget(wdg)
             f.addRow(T("工件坐标"), row)
-            f.addRow("", self.wcs_btn)
+            self.flip_btn = QtWidgets.QPushButton(T("建翻面作业"))       # ADR-0333
+            self.flip_btn.setToolTip(T("建第二个作业铣底面：同一零件底面朝上，毛坯 = 零件 + 零件底面以下的料（底面余量或毛坯模型），"
+                                       "机床、系统、刀具库照抄，工序要另起草（ADR-0333）"))
+            self.flip_btn.clicked.connect(self.do_flip)
+            brow = QtWidgets.QHBoxLayout()
+            brow.addWidget(self.wcs_btn)
+            brow.addWidget(self.flip_btn)
+            f.addRow("", brow)
         lay.addLayout(f)
         self.rule = QtWidgets.QPushButton(T("规则起草"))
         self.rule.clicked.connect(lambda: self.do_draft(False))
@@ -317,6 +324,16 @@ class JobPanel:
             from analysis.cam import wcs
 
             self.status.setText(T(wcs.describe(spec) or "工件坐标：模型坐标、模型原点（还原成原零件）"))
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+
+    def do_flip(self):
+        """从这个铣削作业建翻面作业（ADR-0333）"""
+        try:
+            self.apply()
+            nj, note = CO.flip_job(self.job)
+            self.status.setText(T("已建翻面作业：{}").format(nj.Label) + ("；" + T(note) if note else "")
+                                + T("。在加工树里双击它，规则起草第一道就是面铣掉底面余量"))
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
 
