@@ -426,11 +426,16 @@ def _mesh_key(step_path, *args):
     return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
 
 
+def _same_mesh(gmsh, rows) -> bool:
+    m = gmsh.model.mesh
+    return all(len(m.getNodes(d, t)[0]) == len(n[0]) and [len(x) for x in m.getElements(d, t)[1]] == [len(x) for x in e[1]] for d, t, n, e in rows)
+
+
 def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, crack=None, curvature=CURVATURE):
     """当前模型是刚读进来的 step_path：同一个文件、同样的参数划过，就把那套网格原样放回去；否则划一遍并记住"""
     if size_field is not None or crack is not None or gmsh.model.getEntities(3) == []:      # 开了裂纹的，几何已经不是文件里的样子
         return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, size_field=size_field, crack=crack, curvature=curvature)
-    key = _mesh_key(step_path, size_mm, list(fine_faces), max_elements, refine, balls, size_div, curvature)
+    key = _mesh_key(step_path, size_mm, list(fine_faces), max_elements, refine, balls, size_div, curvature, WALL_RATIO, SJ_BAD, _straighten_bad)
     hit = _kept.get(key)
     if hit is None:
         ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
@@ -442,14 +447,18 @@ def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None
             while len(_kept) > MESH_KEEP:
                 _kept.popitem(last=False)
         return ntags, xyz, tets
-    _kept.move_to_end(key)
     rows, attrs, options, out = hit
     for d, t, (nt, x, par), _ in rows:
-        if len(nt):
-            gmsh.model.mesh.addNodes(d, t, nt, x, par)
+        if len(nt):                                      # 改过直边的网格，曲面上有些节点没有曲面参数：个数对不上就不带参数
+            gmsh.model.mesh.addNodes(d, t, nt, x, par if len(par) == d * len(nt) else [])
     for d, t, _, (et, etg, en) in rows:
         if len(et):
             gmsh.model.mesh.addElements(d, t, et, etg, en)
+    if not _same_mesh(gmsh, rows):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
+        del _kept[key]
+        gmsh.model.mesh.clear()
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+    _kept.move_to_end(key)
     for a, v in attrs.items():
         gmsh.model.setAttribute(a, v)
     for o, v in options.items():

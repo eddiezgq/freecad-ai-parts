@@ -12,6 +12,8 @@ def gm():
 
     g = _gmsh()
     g.clear()
+    g.option.restoreDefaults()                               # 别的测试留下的网格选项会影响这里（正式计算在 load_step 里也这样重置）
+    g.option.setNumber("General.Terminal", 0)
     yield g
     g.clear()
 

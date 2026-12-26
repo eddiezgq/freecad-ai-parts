@@ -76,3 +76,21 @@ def test_another_file_or_setting_is_meshed_again(tmp_path, count):
     c = _run(_study(_plate(tmp_path / "a.step"), curvature_elements=8))
     assert len(count) > n and c["nodes"] < a["nodes"]
     assert _run(_study(_plate(tmp_path / "a.step"), curvature_elements=16))["nodes"] == a["nodes"]      # 16 就是缺省
+
+
+def test_straightened_mesh_can_be_put_back(tmp_path, monkeypatch, count):
+    """整体改直边的网格，曲面上有的节点没有参数：放回去要和重划的一样，不能丢单元"""
+    monkeypatch.setattr(S, "_straighten_bad", lambda gmsh: False)
+    step = _plate(tmp_path / "a.step", r=9.0)
+    monkeypatch.setattr(S, "MESH_KEEP", 0)
+    fresh = _run(_study(step))
+    monkeypatch.setattr(S, "MESH_KEEP", 4)
+    assert _run(_study(step)) == fresh and _run(_study(step)) == fresh
+
+
+def test_a_mesh_that_cannot_be_put_back_is_made_again(tmp_path, monkeypatch, count):
+    step = _plate(tmp_path / "a.step")
+    first = _run(_study(step))
+    n = len(count)
+    monkeypatch.setattr(S, "_same_mesh", lambda *_: False)
+    assert _run(_study(step)) == first and len(count) > n
