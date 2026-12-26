@@ -98,6 +98,15 @@ def test_label_used_as_a_name():
     assert check(o, t, "plate")["config"]["points"] == [{"x2": 2.0}, {"x2": 3.0}]
 
 
+def test_unchanged_quantity_may_repeat_its_current_value():
+    t = "底板厚加到 12 mm，或者竖板厚加到 12 mm，哪个好"
+    pts = [{"values": [{"name": "a", **v(12, "底板厚加到 12 mm")}, {"name": "b", **v(8, "竖板厚加到 12 mm")}]}]
+    r = check(out(method="table", goal=None, variables=[var(), var("b", "竖板厚")], points=pts), t)
+    assert r["config"]["points"] == [{"a": 12.0, "b": 8}] and not r["rejected"]
+    pts[0]["values"][1]["value"] = 9                                              # 不是现值，也不在引用里：编的
+    assert check(out(method="table", goal=None, variables=[var(), var("b", "竖板厚")], points=pts), t)["rejected"]
+
+
 def test_unused_numbers_and_missing_limits_are_asked():
     r = check(out(), "底板厚随便改，变形不超过 1 mm，最轻")
     assert any("1 没有用上" in q for q in r["questions"]) and any("至少要一条限制" in q for q in r["questions"])

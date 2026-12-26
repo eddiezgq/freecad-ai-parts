@@ -49,7 +49,7 @@ ROWS_F13 = ("7.3", "7.6", "7.7", "9.2")                 # 细则-F13：动力学
 ROWS_F14 = ("4.4", "3.5", "4.5", "2.5")                 # 细则-F14：橡胶、近不可压缩、蠕变、按误差加密（9.4 的误差分布图在 2.5 里看）；4.4 要 ccx_from=msys2
 ROWS_F15 = ("4.6", "7.4", "7.2", "4.5.1")               # 细则-F15：铺层、压溃、壳的大变形、螺栓预紧力松弛；4.5.1 要 ccx_from=msys2
 ROWS_F16 = ("7.12.1", "7.12.2", "7.12.3")            # 细则-F16：应力强度因子、失效评定图、裂纹扩展寿命
-ROWS_F17 = ("1.4.1", "1.4.2", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
+ROWS_F17 = ("1.4.1", "1.4.2", "1.4.3", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -2826,6 +2826,41 @@ def row_1_4_2():
     return row("1.4.2", "做不出来的方案", checks, pngs)
 
 
+def row_1_4_3():
+    """一句话起草设计方案：写一句话 → 起草（真模型的录制回放）→ 面板填好、追问和提示可见 → 开始算：三个方案、限制都对"""
+    from freecad_addon.gui import fem_design_panel as P
+
+    an = _bracket("r143")
+    en = os.environ.get("FAP_LANG") == "en"
+    old = os.environ.get("FAP_LLM_REPLAY")
+    os.environ["FAP_LLM_REPLAY"] = str(ROOT / "tests" / "recordings" / "fea_design")
+    try:
+        p = P.show(an)
+        p.form.setMinimumWidth(620)
+        p.say.setPlainText("Compare a = 6, 8 and 11 mm; the deflection must stay below 1 mm" if en else "尺寸 a 分别取 6、8、11 mm，各算一遍比较，变形不超过 1 mm")
+        p.ai.click()
+        wait(lambda: p.ai.isEnabled(), 60, "起草完")
+    finally:
+        os.environ.pop("FAP_LLM_REPLAY") if old is None else os.environ.__setitem__("FAP_LLM_REPLAY", old)
+    if p.drafted is None:
+        raise RuntimeError(f"没有起草：{p.ai_info.text()}")
+    pump(0.5)
+    pngs = [shot("r143-draft")]
+    cfg = p.config()
+    checks = [fact("勾上了要改的尺寸，只有这一个", [v["name"] for v in cfg["variables"]] == ["a"], str(cfg["variables"])),
+              fact("列方案，三个数都在", cfg["method"] == "table" and "a=6" in cfg["points"] and "a=8" in cfg["points"] and "a=11" in cfg["points"], cfg["points"]),
+              fact("没有直接开始算，等人确认", p.result is None and not p.running, p.ai_info.text())]
+    p.go.click()
+    wait(lambda: not p.running, 1800, "设计方案算完")
+    r = p.result or {"points": []}
+    pngs.append(shot("r143-table"))
+    lim = [x.get("feasible") for x in r["points"]]
+    checks += [fact("三个方案都算出来", len(r["points"]) == 3 and all(x["ok"] for x in r["points"]), str([x.get("reason") for x in r["points"]])),
+               fact("变形限制起了作用：满足与否和真算的位移一致", lim == [x["metrics"]["disp"] <= 1.0 for x in r["points"]], str(lim)),
+               fact("原话记进了研究文件", p.design["source"].startswith("Compare" if en else "尺寸 a"), p.design["source"])]
+    return row("1.4.3", "一句话起草设计方案", checks, pngs)
+
+
 def row_a10_1():
     """自动找最轻：同一支架，最大位移 ≤ 1 mm → 入选方案真算合格、完整核查通过；比起步的合格方案都轻，重量对参考最优（2 %）"""
     an = _bracket("rA101", 3.0)          # 5 mm 时圆角上的应力还没收敛，完整核查会如实判“未知”
@@ -2853,7 +2888,7 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5,
          "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1,
          "7.12.1": row_7_12_1, "7.12.2": row_7_12_2, "7.12.3": row_7_12_3,
-         "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "A10.1": row_a10_1}
+         "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1}
 
 
 def _close_leftovers(mw) -> None:

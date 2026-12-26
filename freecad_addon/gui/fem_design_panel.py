@@ -98,14 +98,19 @@ class DesignPanel:
         f.setContentsMargins(0, 0, 0, 0)
         self.goal = _combo([(k, T(x[0])) for k, x in G.GOALS.items()], "mass")
         f.addRow(T("目标"), self.goal)
-        self.limits = {}
-        for k, x in G.LIMITS.items():
-            self.limits[k] = QtWidgets.QLineEdit()
-            f.addRow(T(x[0]), self.limits[k])
         self.max_solves = QtWidgets.QLineEdit()
         self.max_solves.setPlaceholderText(T("空 = 要改的量 × 10，至少 14"))
         f.addRow(T("最多真算几个"), self.max_solves)
         lay.addWidget(self.box_search)
+        lay.addWidget(_label("③ 限制（列方案时可以不填；填了就标出哪些满足）"))
+        box = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(box)
+        f.setContentsMargins(0, 0, 0, 0)
+        self.limits = {}
+        for k, x in G.LIMITS.items():
+            self.limits[k] = QtWidgets.QLineEdit()
+            f.addRow(T(x[0]), self.limits[k])
+        lay.addWidget(box)
 
         row = QtWidgets.QHBoxLayout()
         self.go = QtWidgets.QPushButton(T("开始算"))
@@ -179,10 +184,10 @@ class DesignPanel:
     def config(self) -> dict:
         mats = [m.strip() for m in self.mats.text().replace("，", ",").replace("、", ",").split(",") if m.strip()]
         cfg = {"variables": self.picked(), "materials": mats, "method": self.method.currentData(), "source": self.source}
+        cfg["limits"] = {k: self._number(w.text(), T(G.LIMITS[k][0])) for k, w in self.limits.items() if w.text().strip()}
         if cfg["method"] == "table":
             return {**cfg, "points": self.points.toPlainText()}
         cfg["goal"] = self.goal.currentData()
-        cfg["limits"] = {k: self._number(w.text(), T(G.LIMITS[k][0])) for k, w in self.limits.items() if w.text().strip()}
         if self.max_solves.text().strip():
             cfg["max_solves"] = self._number(self.max_solves.text(), T("最多真算几个"))
         return cfg

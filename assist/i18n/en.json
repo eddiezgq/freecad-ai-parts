@@ -1,4 +1,5 @@
 {
+"③ 限制（列方案时可以不填；填了就标出哪些满足）": "③ Limits (optional when you list the designs; if given, the table shows which designs meet them)",
 "同一个方案里 {} 写了几个值：每个方案里一个量只写一个值": "One design contains several values for {}: write one value per quantity in each design",
 "原话没有列出要逐个比较的数值，只给了范围或限制：应当用 search 去找": "Your sentence lists no values to compare, only a range or limits: an automatic search is needed",
 "先写一句话：想改什么、有什么要求": "Write one sentence first: what to change and what is required",

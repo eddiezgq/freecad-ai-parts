@@ -124,6 +124,126 @@
     "freq",
     "buckling"
    ]
+  },
+  "panel_zh": {
+   "note": "界面验收行 1.4.3 里面板实际列出的清单（tools/fea_bracket.py 的支架）",
+   "items": [
+    {
+     "name": "lx",
+     "label": "Profile · lx",
+     "value": 80,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lx"
+    },
+    {
+     "name": "lz",
+     "label": "Profile · lz",
+     "value": 70,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lz"
+    },
+    {
+     "name": "a",
+     "label": "Profile · a",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.a"
+    },
+    {
+     "name": "b",
+     "label": "Profile · b",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.b"
+    },
+    {
+     "name": "Length",
+     "label": "Pad · Length",
+     "value": 50,
+     "unit": "mm",
+     "cad": "Pad.Length"
+    },
+    {
+     "name": "Radius",
+     "label": "Inner · Radius",
+     "value": 6,
+     "unit": "mm",
+     "cad": "Inner.Radius"
+    },
+    {
+     "name": "x7",
+     "label": "力 1 · z",
+     "value": -600,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp"
+   ]
+  },
+  "panel_en": {
+   "note": "界面验收行 1.4.3 里面板实际列出的清单（tools/fea_bracket.py 的支架）",
+   "items": [
+    {
+     "name": "lx",
+     "label": "Profile · lx",
+     "value": 80,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lx"
+    },
+    {
+     "name": "lz",
+     "label": "Profile · lz",
+     "value": 70,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lz"
+    },
+    {
+     "name": "a",
+     "label": "Profile · a",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.a"
+    },
+    {
+     "name": "b",
+     "label": "Profile · b",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.b"
+    },
+    {
+     "name": "Length",
+     "label": "Pad · Length",
+     "value": 50,
+     "unit": "mm",
+     "cad": "Pad.Length"
+    },
+    {
+     "name": "Radius",
+     "label": "Inner · Radius",
+     "value": 6,
+     "unit": "mm",
+     "cad": "Inner.Radius"
+    },
+    {
+     "name": "x7",
+     "label": "Force 1 · z",
+     "value": -600,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp"
+   ]
   }
  },
  "samples": [
@@ -701,6 +821,58 @@
     },
     "limits": {
      "stress": 100
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "part": "panel_zh",
+   "statement": "尺寸 a 分别取 6、8、11 mm，各算一遍比较，变形不超过 1 mm",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 11
+     }
+    ],
+    "limits": {
+     "disp": 1
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "part": "panel_en",
+   "statement": "Compare a = 6, 8 and 11 mm; the deflection must stay below 1 mm",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 11
+     }
+    ],
+    "limits": {
+     "disp": 1
     }
    }
   }

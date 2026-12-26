@@ -231,6 +231,10 @@ def verify(out, statement: str, items: list[dict], kinds: list[str]) -> dict:
                         raise _Bad(f"没有选中叫 {c.get('name')} 的量")
                     if q["name"] in vals:                                                 # 悄悄留最后一个就丢了方案
                         raise _Bad(f"同一个方案里 {q['name']} 写了几个值：每个方案里一个量只写一个值")
+                    if isinstance(c.get("value"), (int, float)) and math.isclose(c["value"], q["value"], rel_tol=1e-9):
+                        vals[q["name"]] = q["value"]                                      # 照抄现值（这个方案里不动它），不用引用
+                        used.append(abs(q["value"]))
+                        continue
                     y = _number(c, statement, None if q["unit"] == "1" else q["unit"], need_unit=False, used=used)
                     vals[q["name"]] = -y if q["value"] < 0 < y else y
             except _Bad as e:
