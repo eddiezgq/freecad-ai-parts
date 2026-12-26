@@ -469,6 +469,10 @@ def place(doc, run_out: dict, *, name: str, drawing_no: str = "", get=None) -> d
     if gen.get("readback") != "pass":
         raise DrawingError(T("模型没有生成或回读不一致，不放进文档"))
     result = run_out["result"]
+    if result.get("part_type") == "gearbox":                 # 两个零件、两张图（ADR-0335）
+        from freecad_addon.fc import ai_gearbox_doc
+
+        return ai_gearbox_doc.place(doc, run_out, name=name, drawing_no=drawing_no)
     g = FM.chosen(result)["geometry"]
     kind = _kind(result)
     body = kind.build_body(doc, g, name)

@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import collections
+import hashlib
 import json
 import math
 import os
@@ -19,6 +21,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -232,6 +235,7 @@ def _smallest_face_hint(gmsh, size_mm) -> str:
 
 TET10_EDGES = ((0, 1, 4), (1, 2, 5), (2, 0, 6), (0, 3, 7), (2, 3, 8), (1, 3, 9))   # gmsh 二阶四面体：（角点, 角点, 边中点）
 SJ_BAD = 0.1
+WALL_ASK_EACH = 2000                                    # 量壁厚时点数不超过它就逐点问“在不在零件里”
 WALL_RATIO = 3.0                                        # 单元尺寸 ≤ 3 × 局部壁厚（线索 #15；薄壁管实测 4 倍还不翻、6 倍开始翻）
 BAD_LIST_MAX = 20                                       # 报告里最多列这么多个位置
 
@@ -279,12 +283,13 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     from scipy.spatial import cKDTree
     nt, xyz, _ = gmsh.model.mesh.getNodes()
     pos = dict(zip(np.asarray(nt, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
-    tri = []
+    tri, owner = [], []
     for f in (t for _, t in gmsh.model.getEntities(2) if t not in skip):       # skip：裂纹面不是零件的表面
         et, _g, en = gmsh.model.mesh.getElements(2, f)
         for t, n in zip(et, en):
             if t == 2:
                 tri.extend(np.asarray(n, np.int64).reshape(-1, 3).tolist())
+                owner += [f] * (len(tri) - len(owner))
     if not tri:
         return []
     T = np.array([[pos[a], pos[b], pos[c]] for a, b, c in tri], float)          # (m, 3, 3)
@@ -293,6 +298,7 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 0
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
+    owner = np.asarray(owner, np.int64)[keep]
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
     rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
@@ -332,7 +338,20 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
             best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
     out = []
-    for i in np.nonzero(np.isfinite(best))[0]:                     # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+    hits = np.nonzero(np.isfinite(best))[0]
+    outward: dict[int, int] = {}
+    if len(hits) > WALL_ASK_EACH:                                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
+        for f in np.unique(owner[hits]):
+            on = np.nonzero(owner == f)[0]
+            k = on[int(np.argmax(ln[on]))]
+            ins = [any(gmsh.model.isInside(3, v_, (C[k] + sg * 1e-3 * h * nrm[k]).tolist()) for v_ in vols) for sg in (1.0, -1.0)]
+            outward[int(f)] = 0 if ins[0] == ins[1] else (-1 if ins[0] else 1)      # 0：两边都是材料（两个实体的公共面）或都不是，照旧逐点问
+    for i in hits:                                                 # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+        o = outward.get(int(owner[i]), 0)
+        if o:
+            if side[i] * o < 0:
+                out.append((C[i].tolist(), float(best[i])))
+            continue
         mid = (C[i] + 0.5 * best[i] * side[i] * nrm[i]).tolist()
         if any(gmsh.model.isInside(3, v_, mid) for v_ in vols):
             out.append((C[i].tolist(), float(best[i])))
@@ -342,6 +361,7 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
 ERROR_MAX_ELEMENTS = 400_000                             # 超过就不做误差估计（.dat 约 4 行 × 100 字节 / 单元）
 GAMMA_FLAT = 1e-3                                        # 形状因子小于它的四面体当作压扁了（体积接近 0，CalculiX 报 nonpositive jacobian）
 # 遇到扁平单元依次试：（尺寸倍数，三维算法 10 = HXT、1 = Delaunay）。gmsh 自带的优化修不好它，Netgen 优化会让进程崩溃（细则-F14 第三节）
+CURVATURE = 16                      # 圆角、圆孔按曲率加密：一整圈划几个单元（算例 mesh.curvature_elements 可改）
 FLAT_RETRY = ((0.94, 10), (0.94 ** 2, 10), (0.94 ** 3, 10), (1.0, 1))
 
 
@@ -359,11 +379,11 @@ def _flat_elements(gmsh) -> list[list[float]]:
     return [[round(float(x), 3) for x in np.mean([pos[int(n)] for n in conn[i][:4]], axis=0)] for i in bad]
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None, crack=None):
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None, crack=None, curvature=CURVATURE):
     """划网格，算之前先查有没有压扁的单元（细则-F14 决定 5）：有就换尺寸、换算法重划，都不行就拒绝，不送去求解"""
     if "fap_remeshed" in gmsh.model.getAttributeNames():
         gmsh.model.removeAttribute("fap_remeshed")
-    kw = {"max_elements": max_elements, "size_field": size_field, "crack": crack}
+    kw = {"max_elements": max_elements, "size_field": size_field, "crack": crack, "curvature": curvature}
     try:
         out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, **kw)
     except Exception as e:
@@ -395,8 +415,59 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
                      "请修改那里的几何（去掉细小面、尖角），或换一个网格尺寸")
 
 
+MESH_KEEP = 4                       # 记住最近几套网格（ADR-0335 第四节）：算前试算、静力、失稳检查、各工况用的是同一套
+MESH_KEEP_ELEMENTS = 200_000        # 超过这么多单元的不记，免得占内存
+_kept: collections.OrderedDict = collections.OrderedDict()
+_MESH_OPTIONS = ("Mesh.MeshSizeMax", "Mesh.MeshSizeMin", "Mesh.MeshSizeFromCurvature", "Mesh.ElementOrder", "Mesh.HighOrderOptimize", "Mesh.Algorithm3D",
+                 "Mesh.MaxNumThreads3D", "Mesh.SecondOrderLinear", "Mesh.MeshSizeExtendFromBoundary")
+
+
+def _mesh_key(step_path, *args):
+    return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
+
+
+def _same_mesh(gmsh, rows) -> bool:
+    m = gmsh.model.mesh
+    return all(len(m.getNodes(d, t)[0]) == len(n[0]) and [len(x) for x in m.getElements(d, t)[1]] == [len(x) for x in e[1]] for d, t, n, e in rows)
+
+
+def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, crack=None, curvature=CURVATURE):
+    """当前模型是刚读进来的 step_path：同一个文件、同样的参数划过，就把那套网格原样放回去；否则划一遍并记住"""
+    if size_field is not None or crack is not None or gmsh.model.getEntities(3) == []:      # 开了裂纹的，几何已经不是文件里的样子
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, size_field=size_field, crack=crack, curvature=curvature)
+    key = _mesh_key(step_path, size_mm, list(fine_faces), max_elements, refine, balls, size_div, curvature, WALL_RATIO, SJ_BAD, _straighten_bad)
+    hit = _kept.get(key)
+    if hit is None:
+        ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+        if len(tets) <= MESH_KEEP_ELEMENTS:
+            m = gmsh.model.mesh
+            rows = [(d, t, m.getNodes(d, t), m.getElements(d, t)) for d, t in gmsh.model.getEntities()]
+            attrs = {a: gmsh.model.getAttribute(a) for a in gmsh.model.getAttributeNames() if a.startswith("fap_")}
+            _kept[key] = rows, attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
+            while len(_kept) > MESH_KEEP:
+                _kept.popitem(last=False)
+        return ntags, xyz, tets
+    rows, attrs, options, out = hit
+    for d, t, (nt, x, par), _ in rows:
+        if len(nt):                                      # 改过直边的网格，曲面上有些节点没有曲面参数：个数对不上就不带参数
+            gmsh.model.mesh.addNodes(d, t, nt, x, par if len(par) == d * len(nt) else [])
+    for d, t, _, (et, etg, en) in rows:
+        if len(et):
+            gmsh.model.mesh.addElements(d, t, et, etg, en)
+    if not _same_mesh(gmsh, rows):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
+        del _kept[key]
+        gmsh.model.mesh.clear()
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+    _kept.move_to_end(key)
+    for a, v in attrs.items():
+        gmsh.model.setAttribute(a, v)
+    for o, v in options.items():
+        gmsh.option.setNumber(o, v)
+    return tuple(a.copy() for a in out)
+
+
 def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, algorithm=10,
-               size_field=None, crack=None):
+               size_field=None, crack=None, curvature=CURVATURE):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     if "fap_coarse_face" in gmsh.model.getAttributeNames():
@@ -406,7 +477,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     h = size_mm or diag / size_div
     gmsh.option.setNumber("Mesh.MeshSizeMax", h)
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
-    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", curvature)
     # 先生成一阶网格、再升二阶（边中点放在曲面上）；升阶后有翻转或很扭曲的单元（最小缩放雅可比 < 0.1）时，改成直边二阶单元
     # （边中点取在弦的中点，单元不会翻转，曲面按弦近似）。不用 gmsh 的高阶优化：薄板这类网格上它会抛出无法捕获的 C++ 异常、
     # 整个进程退出（ADR-0093 F2，NAFEMS LE1 的 0.1 m 薄板就会）
@@ -1247,8 +1318,9 @@ def _prep_body(gmsh, body, setup, tmp):
             gmsh.model.mesh.clear()
             load_step(gmsh, body["step_path"], tmp)                  # 扫掠试过、改过模型：重新读，退回四面体
     if hexes is None:
-        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div,
-                                 size_field=body.get("size_field"), crack=crk)
+        ntags, xyz, tets = mesh_step(gmsh, body["step_path"], size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls,
+                                      size_div=div, size_field=body.get("size_field"), crack=crk,
+                                      curvature=CURVATURE if setup.get("rigid_check") else msh.get("curvature_elements", CURVATURE))
         qual = quality(gmsh)
         if crk is not None:
             CK.open_up(gmsh, crk)
