@@ -418,7 +418,14 @@ Click **Design variants** when you want to know how much each result changes if 
 2. **Choose how to search**:
    - **I list the designs**: one per line, e.g. "Thicker: a=10, b=8". Quantities you leave out keep their current value. With one quantity ticked, designs can be spread evenly over its range.
    - **Give a goal and limits**: e.g. goal "Lowest mass", limit "Maximum displacement at most 1". At least one limit is required.
+   - Limits can be entered in both cases; when you list the designs, the table shows which ones meet them.
 3. Click **Start**. After the first design you are asked first if the estimate exceeds 5 minutes. You can stop at any time; solved designs are kept and the run continues when you click again.
+
+**Say it in one sentence (Pro)**: write a sentence at the top, e.g. "vary the base and wall thickness between 4 and 12 mm, keep the deflection below 1 mm, find the lightest", and click **Draft**. The AI only fills in the tables; it does not start solving:
+
+- Only numbers you wrote are used. Ranges you did not give are set to ±30 % of the current value, and this is stated.
+- You are asked when a number in your sentence was not used, when a limit is missing, or when a goal has no concrete value (such as "20 % lighter").
+- Check what was filled in, then click "Start".
 
 **Reading the results**:
 
