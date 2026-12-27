@@ -81,7 +81,7 @@ def load_table(small: bool = False) -> dict:
     return t
 
 
-GIVEN: dict = {}      # 送件人给的：{"machined_face": 面序号, "cutting_force_n": 主切削力}（ADR-0260 S17）；不给就全按示意
+GIVEN: dict = {}      # 送件人给的：{"machined_face": 面序号, "cutting_force_n": 主切削力, "raw_base": 底面是毛坯}（ADR-0260 S17、S20）；不给就全按示意
 
 
 @contextlib.contextmanager
@@ -882,6 +882,9 @@ def endcyl_runs(out: dict, cfg: dict, real_plates, real_comps, only: str | None 
     return out
 
 
+RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放上去会晃，这个模板不用"
+
+
 def flat4_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
     """原来的方案没过关、或者要靠辅助支承才过关时，按大平面四点等高支承的模板再放一套（ADR-0260 S19）：过关才换，没过关原样留着、写明原因。
     always：不看原来的（改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动"""
@@ -890,17 +893,21 @@ def flat4_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = Fal
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
     good = x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not aux and not (was.get("drill") or {}).get("bad")
+    if GIVEN.get("raw_base") and (always or not good):
+        out["auto"]["flat4_why"] = [RAW]
+        return out
     if good and not always or not g.get("centroid_mm") or any(f["surface"] != "plane" and "bbox_mm" not in f for f in g["faces"]):
         return out
     lib, e = cfg["libraries"]["real"], M.flat4_table()["entries"][0]
     _, stock, comps, cands = J.library("real", lib, real_plates, real_comps)
     ld = scheme_load(out["part"], SB.is_small(g, load_table()))
     need = safety_factor(ld["safety"]).value if ld.get("safety") else None
+    stop = None if need is None else need * M.flat4_table()["params"]["stop_margin"]["value"]        # 刚过线的接着试（ADR-0260 S20）
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
     for sr in ((SERIES, False) if SERIES is True else (SERIES,)) if first else ():
-        p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=need)
+        p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop)
         if not p.ok:
             why += p.why
             continue

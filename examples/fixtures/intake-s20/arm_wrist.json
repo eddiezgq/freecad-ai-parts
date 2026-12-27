@@ -1,0 +1,62 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "arm_wrist",
+ "date": "2026-12-26",
+ "part": {
+  "name": "arm_wrist",
+  "step": "ARM-WRIST.step",
+  "step_sha256": "68771fb3e12ad9ff7e9cf30eb399044fc322e2a9c058a195d74a910a0303a39d",
+  "geometry": "examples/fixtures/intake/arm_wrist/geometry.json",
+  "bbox_mm": [
+   91.0,
+   110.0,
+   91.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 38.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "s_star": 2.72,
+   "why": [
+    "夹得住只有 2.72 倍，要求 3.93 倍"
+   ],
+   "seconds": 18.7
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 19.1
+ },
+ "gaps": [
+  {
+   "kind": "hold_short",
+   "text": "夹得住只有 2.72 倍，要求 3.93 倍，差 1.45 倍"
+  }
+ ],
+ "result": "examples/fixtures/intake/arm_wrist/auto.json"
+}

@@ -157,6 +157,56 @@
    "timeout": 1
   }
  },
+ "templates": [
+  {
+   "family": "endcyl",
+   "name": "端面加圆柱",
+   "passed": [
+    "arm_base",
+    "arm_upper"
+   ],
+   "failed": {
+    "没有这族模板要的面": [
+     "flange",
+     "j2_hsg",
+     "joint_shaft",
+     "ls_hs",
+     "sc_arm1",
+     "upper_arm_plate"
+    ],
+    "侧面或圆柱面上靠不住": [
+     "upper_shaft"
+    ],
+    "夹不住": [
+     "arm_wrist"
+    ]
+   },
+   "no_answer": []
+  },
+  {
+   "family": "flat4",
+   "name": "四点等高支承",
+   "passed": [
+    "j2_hsg"
+   ],
+   "failed": {
+    "找不到下面是实体的压紧点": [
+     "ls_hs",
+     "sc_arm1",
+     "upper_arm_plate"
+    ],
+    "没有两个互相垂直的外侧面": [
+     "arm_wrist",
+     "flange",
+     "joint_shaft"
+    ],
+    "没有这族模板要的面": [
+     "upper_shaft"
+    ]
+   },
+   "no_answer": []
+  }
+ ],
  "families": [
   {
    "class": "block",

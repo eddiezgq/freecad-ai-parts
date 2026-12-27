@@ -25,6 +25,13 @@
 | 没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点） | 1 件：upper_arm_plate |
 | 盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上 | 1 件：joint_shaft |
 
+## 模板套得上谁
+
+| 模板 | 套上了 | 套不上，卡在哪 |
+|---|---|---|
+| 端面加圆柱 | arm_base、arm_upper | 没有这族模板要的面 6 件（flange、j2_hsg、joint_shaft、ls_hs、sc_arm1、upper_arm_plate）；侧面或圆柱面上靠不住 1 件（upper_shaft）；夹不住 1 件（arm_wrist） |
+| 四点等高支承 | j2_hsg | 找不到下面是实体的压紧点 3 件（ls_hs、sc_arm1、upper_arm_plate）；没有两个互相垂直的外侧面 3 件（arm_wrist、flange、joint_shaft）；没有这族模板要的面 1 件（upper_shaft） |
+
 ## 旧方案被套用
 
 | 旧方案 | 试过 | 成了 | 到时间停下 |
