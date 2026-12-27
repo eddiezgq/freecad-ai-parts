@@ -1,0 +1,712 @@
+{
+ "about": "问渠有限元的验证覆盖表：由 tools/fea_coverage.py 生成，tests/test_fea_verification.py 核对。数字是验证手册的题号",
+ "steps": {
+  "buckling": [
+   "VM-19",
+   "VM-20",
+   "VM-91"
+  ],
+  "collapse": [
+   "VM-95",
+   "VM-96"
+  ],
+  "crack_growth": [
+   "VM-103",
+   "VM-104"
+  ],
+  "creep": [
+   "VM-84",
+   "VM-85",
+   "VM-86",
+   "VM-87",
+   "VM-97"
+  ],
+  "fracture": [
+   "VM-98",
+   "VM-99",
+   "VM-100",
+   "VM-101",
+   "VM-103",
+   "VM-104"
+  ],
+  "harmonic": [
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29",
+   "VM-30"
+  ],
+  "modal": [
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29",
+   "VM-30",
+   "VM-31",
+   "VM-32",
+   "VM-33",
+   "VM-34",
+   "VM-35",
+   "VM-39",
+   "VM-40",
+   "VM-60",
+   "VM-70",
+   "VM-71",
+   "VM-123"
+  ],
+  "random": [
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29"
+  ],
+  "response_spectrum": [
+   "VM-72",
+   "VM-73",
+   "VM-74"
+  ],
+  "rotor": [
+   "VM-107",
+   "VM-108",
+   "VM-109",
+   "VM-110",
+   "VM-111"
+  ],
+  "static": [
+   "VM-01",
+   "VM-02",
+   "VM-03",
+   "VM-05",
+   "VM-06",
+   "VM-07",
+   "VM-08",
+   "VM-09",
+   "VM-10",
+   "VM-11",
+   "VM-12",
+   "VM-14",
+   "VM-15",
+   "VM-16",
+   "VM-17",
+   "VM-18",
+   "VM-21",
+   "VM-22",
+   "VM-23",
+   "VM-24",
+   "VM-25",
+   "VM-33",
+   "VM-36",
+   "VM-37",
+   "VM-38",
+   "VM-39",
+   "VM-40",
+   "VM-41",
+   "VM-42",
+   "VM-58",
+   "VM-59",
+   "VM-61",
+   "VM-63",
+   "VM-64",
+   "VM-65",
+   "VM-68",
+   "VM-73",
+   "VM-78",
+   "VM-79",
+   "VM-80",
+   "VM-81",
+   "VM-82",
+   "VM-87",
+   "VM-88",
+   "VM-89",
+   "VM-90",
+   "VM-91",
+   "VM-92",
+   "VM-93",
+   "VM-94",
+   "VM-105",
+   "VM-106",
+   "VM-113",
+   "VM-114",
+   "VM-115",
+   "VM-116",
+   "VM-117",
+   "VM-118",
+   "VM-119",
+   "VM-120",
+   "VM-121",
+   "VM-122",
+   "VM-123",
+   "VM-124"
+  ],
+  "transient": [
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29",
+   "VM-74",
+   "VM-75",
+   "VM-76",
+   "VM-77"
+  ]
+ },
+ "supports": {
+  "cyl_support": [
+   "VM-02",
+   "VM-08",
+   "VM-60"
+  ],
+  "displacement": [
+   "VM-05",
+   "VM-12",
+   "VM-16",
+   "VM-20",
+   "VM-21",
+   "VM-22",
+   "VM-25",
+   "VM-31",
+   "VM-34",
+   "VM-35",
+   "VM-40",
+   "VM-68",
+   "VM-76",
+   "VM-77",
+   "VM-78",
+   "VM-80",
+   "VM-81",
+   "VM-82",
+   "VM-84",
+   "VM-85",
+   "VM-86",
+   "VM-88",
+   "VM-89",
+   "VM-91",
+   "VM-92",
+   "VM-94",
+   "VM-97",
+   "VM-113",
+   "VM-115",
+   "VM-119"
+  ],
+  "elastic_support": [
+   "VM-09",
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29",
+   "VM-72",
+   "VM-98",
+   "VM-99",
+   "VM-100",
+   "VM-101",
+   "VM-103",
+   "VM-104"
+  ],
+  "fixed": [
+   "VM-01",
+   "VM-03",
+   "VM-07",
+   "VM-10",
+   "VM-16",
+   "VM-17",
+   "VM-18",
+   "VM-19",
+   "VM-24",
+   "VM-25",
+   "VM-30",
+   "VM-32",
+   "VM-33",
+   "VM-36",
+   "VM-37",
+   "VM-38",
+   "VM-39",
+   "VM-41",
+   "VM-42",
+   "VM-58",
+   "VM-59",
+   "VM-60",
+   "VM-61",
+   "VM-63",
+   "VM-64",
+   "VM-65",
+   "VM-68",
+   "VM-70",
+   "VM-71",
+   "VM-73",
+   "VM-74",
+   "VM-75",
+   "VM-77",
+   "VM-79",
+   "VM-87",
+   "VM-90",
+   "VM-93",
+   "VM-95",
+   "VM-105",
+   "VM-106",
+   "VM-107",
+   "VM-108",
+   "VM-109",
+   "VM-110",
+   "VM-111",
+   "VM-113",
+   "VM-114",
+   "VM-115",
+   "VM-116",
+   "VM-117",
+   "VM-118",
+   "VM-121",
+   "VM-122",
+   "VM-123",
+   "VM-124"
+  ],
+  "point_spring": [
+   "VM-120"
+  ],
+  "remote_displacement": [
+   "VM-122"
+  ],
+  "symmetry": [
+   "VM-05",
+   "VM-06",
+   "VM-08",
+   "VM-11",
+   "VM-12",
+   "VM-14",
+   "VM-15",
+   "VM-21",
+   "VM-22",
+   "VM-23",
+   "VM-25",
+   "VM-68",
+   "VM-78",
+   "VM-83",
+   "VM-92",
+   "VM-98",
+   "VM-99",
+   "VM-100",
+   "VM-101",
+   "VM-103",
+   "VM-104"
+  ]
+ },
+ "loads": {
+  "bearing_load": [
+   "VM-117"
+  ],
+  "centrifugal": [
+   "VM-08",
+   "VM-70"
+  ],
+  "face_temperature": [
+   "VM-118",
+   "VM-119"
+  ],
+  "force": [
+   "VM-01",
+   "VM-03",
+   "VM-14",
+   "VM-18",
+   "VM-19",
+   "VM-20",
+   "VM-24",
+   "VM-26",
+   "VM-27",
+   "VM-28",
+   "VM-29",
+   "VM-30",
+   "VM-31",
+   "VM-36",
+   "VM-37",
+   "VM-38",
+   "VM-41",
+   "VM-42",
+   "VM-59",
+   "VM-61",
+   "VM-63",
+   "VM-64",
+   "VM-65",
+   "VM-75",
+   "VM-76",
+   "VM-87",
+   "VM-90",
+   "VM-91",
+   "VM-93",
+   "VM-95",
+   "VM-96",
+   "VM-105",
+   "VM-106",
+   "VM-113",
+   "VM-114",
+   "VM-115",
+   "VM-116"
+  ],
+  "gravity": [
+   "VM-07",
+   "VM-33",
+   "VM-39",
+   "VM-42",
+   "VM-73",
+   "VM-74",
+   "VM-77"
+  ],
+  "mass": [
+   "VM-33",
+   "VM-42",
+   "VM-76",
+   "VM-105",
+   "VM-106",
+   "VM-123"
+  ],
+  "moment": [
+   "VM-79",
+   "VM-105",
+   "VM-106"
+  ],
+  "patch_force": [
+   "VM-120"
+  ],
+  "pressure": [
+   "VM-02",
+   "VM-09",
+   "VM-11",
+   "VM-12",
+   "VM-16",
+   "VM-23",
+   "VM-40",
+   "VM-71",
+   "VM-78",
+   "VM-81",
+   "VM-83",
+   "VM-84",
+   "VM-86",
+   "VM-88",
+   "VM-94",
+   "VM-98",
+   "VM-99",
+   "VM-100",
+   "VM-101",
+   "VM-103",
+   "VM-104"
+  ],
+  "remote_load": [
+   "VM-10",
+   "VM-121",
+   "VM-124"
+  ],
+  "temperature": [
+   "VM-06",
+   "VM-119"
+  ],
+  "temperature_field": [
+   "VM-119"
+  ],
+  "torque": [
+   "VM-58"
+  ]
+ },
+ "connections": {
+  "bearing": [
+   "VM-107",
+   "VM-108",
+   "VM-109",
+   "VM-110",
+   "VM-111",
+   "VM-115"
+  ],
+  "bolt": [
+   "VM-17",
+   "VM-18",
+   "VM-97"
+  ],
+  "bolt_preload": [
+   "VM-17",
+   "VM-18"
+  ],
+  "bonded": [
+   "VM-14",
+   "VM-18",
+   "VM-32",
+   "VM-59",
+   "VM-97"
+  ],
+  "bushing": [
+   "VM-114"
+  ],
+  "contact": [
+   "VM-15",
+   "VM-16",
+   "VM-25",
+   "VM-68",
+   "VM-71",
+   "VM-77",
+   "VM-82",
+   "VM-97"
+  ],
+  "joint": [
+   "VM-116"
+  ],
+  "spring": [
+   "VM-113",
+   "VM-116"
+  ]
+ },
+ "checks": {
+  "两种算法": [
+   "test_cam_dexel.py",
+   "test_fea_fracture_f16.py"
+  ],
+  "体积模量的影响": [
+   "test_fea_hyper_f14.py"
+  ],
+  "初始尺寸": [
+   "test_fea_adaptive_f14.py"
+  ],
+  "加载": [
+   "test_analysis_mbd.py",
+   "test_assist_fea_report.py",
+   "test_cam_machine_kinematics.py"
+  ],
+  "压溃": [
+   "test_fea_checks_f19.py",
+   "test_fea_collapse_f15.py",
+   "test_fea_ui_f15.py"
+  ],
+  "去掉的特征": [
+   "test_fea_geomcheck_f12.py"
+  ],
+  "反力平衡": [
+   "test_assist_fea_report.py",
+   "test_fea_bench.py",
+   "test_fea_bolts_f11.py"
+  ],
+  "各向异性强度": [
+   "test_fea_collapse_f15.py"
+  ],
+  "塑性区": [
+   "test_fea_checks_f19.py"
+  ],
+  "塑性垮塌": [
+   "test_fea_fracture_f16.py"
+  ],
+  "塑性极限": [
+   "test_fea_check_accuracy_wording.py"
+  ],
+  "失效评定": [
+   "test_fea_fracture_f16.py"
+  ],
+  "小变形假设": [
+   "test_fea_safety_floor_buckling.py"
+  ],
+  "局部网格质量": [
+   "test_fea_safety_floor_dynamics.py"
+  ],
+  "屈曲": [
+   "test_fea_bolts_f11.py",
+   "test_fea_buckling_coarse_0253.py",
+   "test_fea_collapse_f15.py"
+  ],
+  "扩展寿命": [
+   "test_fea_fracture_f16.py"
+  ],
+  "扩展数据": [
+   "test_crack_growth_data.py",
+   "test_fc_fem_setup.py",
+   "test_fea_fracture_f16.py"
+  ],
+  "按误差加密": [
+   "test_fea_checks_f19.py"
+  ],
+  "振型够不够": [
+   "test_fea_rotor_f18.py"
+  ],
+  "接触力作用—反作用": [
+   "test_fea_contact_f4.py"
+  ],
+  "接触区分辨率": [
+   "test_fea_check_accuracy_contact.py"
+  ],
+  "接触状态": [
+   "test_fea_prestress_f13.py",
+   "test_fixture_deform_0218.py",
+   "test_fixture_f9_pins_0218.py"
+  ],
+  "接触穿透": [
+   "test_fea_contact_f4.py"
+  ],
+  "数据范围": [
+   "test_fea_creep_f14.py",
+   "test_fea_hyper_f14.py"
+  ],
+  "断裂": [
+   "test_fc_fem_setup.py",
+   "test_fea_fracture_f16.py"
+  ],
+  "时间步长": [
+   "test_fea_bolt_relax_f15.py",
+   "test_fea_creep_f14.py"
+  ],
+  "是不是回转体": [
+   "test_fea_rotor_f18.py"
+  ],
+  "最大应力的位置": [
+   "test_fea_checks_f19.py"
+  ],
+  "材料稳定性": [
+   "test_fea_hyper_f14.py"
+  ],
+  "材料适用范围": [
+   "test_fea_hyper_f14.py"
+  ],
+  "梁复核": [
+   "test_fea_beam_f5.py"
+  ],
+  "模态够不够": [
+   "test_fea_spectrum_f13.py",
+   "test_fea_ui_f13.py"
+  ],
+  "模态截断": [
+   "test_fea_f5.py",
+   "test_mbd_flex.py"
+  ],
+  "模态截断（应力）": [
+   "test_fea_f5.py"
+  ],
+  "步长": [
+   "test_analysis_mbd.py",
+   "test_cam_dexel_batch_0174.py",
+   "test_cam_machine_k5a.py"
+  ],
+  "求解器接触自检": [
+   "test_fea_contact_f4.py"
+  ],
+  "温度相关性能": [
+   "test_fea_safety_floor_temp.py",
+   "test_fea_temperature_f11.py"
+  ],
+  "温度范围": [
+   "test_fea_safety_floor_temp.py"
+  ],
+  "病态": [
+   "test_fea_scale_plan.py"
+  ],
+  "相近频率": [
+   "test_fea_spectrum_f13.py"
+  ],
+  "矩形截面扭转": [
+   "test_fea_beam_f5.py"
+  ],
+  "积分核对": [
+   "test_fea_rotor_f18.py"
+  ],
+  "积分范围": [
+   "test_fea_fracture_f16.py"
+  ],
+  "稳定弹簧": [
+   "test_fea_contact_f4.py"
+  ],
+  "算完没有": [
+   "test_cam_probe_0245.py",
+   "test_fea_direct_f13.py"
+  ],
+  "约束是否足够": [
+   "test_fea_safety_floor_rigid.py"
+  ],
+  "缺陷敏感度": [
+   "test_fea_collapse_f15.py"
+  ],
+  "网格收敛": [
+   "test_assist_fea_report.py",
+   "test_fea_adaptive_f14.py",
+   "test_fea_bench.py"
+  ],
+  "网格收敛（压溃载荷）": [
+   "test_fea_checks_f19.py"
+  ],
+  "网格收敛（最大位移）": [
+   "test_fea_bench.py",
+   "test_fea_shell_beam.py"
+  ],
+  "网格收敛（最大应力）": [
+   "test_assist_fea_report.py",
+   "test_fea_adaptive_f14.py",
+   "test_fea_bench.py"
+  ],
+  "网格误差": [
+   "test_analysis_shaft.py",
+   "test_cam_scallop_0270.py",
+   "test_fc_cam_holes.py"
+  ],
+  "网格质量": [
+   "test_assist_fea_report.py",
+   "test_fea_bench.py",
+   "test_fea_geomcheck_f12.py"
+  ],
+  "蠕变数据范围": [
+   "test_fea_creep_f14.py"
+  ],
+  "裂纹张开": [
+   "test_fea_fracture_f16.py"
+  ],
+  "裂纹拐弯": [
+   "test_fea_checks_f19.py"
+  ],
+  "许用伸长比": [
+   "test_fea_ui_f14.py"
+  ],
+  "试验数据范围": [
+   "test_fea_hyper_f14.py"
+  ],
+  "谱的高频端": [
+   "test_fea_spectrum_f13.py"
+  ],
+  "轴承刚度": [
+   "test_fea_rotor_f18.py",
+   "test_fea_ui_f18.py"
+  ],
+  "载荷加完": [
+   "test_fea_check_accuracy_wording.py",
+   "test_fea_f4.py"
+  ],
+  "输出间隔": [
+   "test_fea_check_accuracy_wording.py",
+   "test_fea_direct_f13.py",
+   "test_fea_ui_f13.py"
+  ],
+  "远端点": [
+   "test_fc_fem_setup.py",
+   "test_fea_remote_f19.py",
+   "test_fea_ui_f19.py"
+  ],
+  "连接单元": [
+   "test_fea_links_f4.py"
+  ],
+  "量级": [
+   "test_assist_fea_recheck.py",
+   "test_cam_turn_p1b.py",
+   "test_fea_safety_floor_rigid.py"
+  ],
+  "长期曲线范围": [
+   "test_fea_creep_f14.py"
+  ],
+  "阻尼的影响": [
+   "test_fea_checks_f19.py"
+  ],
+  "附件的转动惯量": [
+   "test_fea_rotor_f18.py"
+  ],
+  "附加质量": [
+   "test_fc_fem_results.py",
+   "test_fea_cases.py",
+   "test_fea_check_accuracy_defaults.py"
+  ],
+  "零频个数": [
+   "test_fea_prestress_f13.py",
+   "test_fea_safety_floor_rigid.py"
+  ],
+  "频率范围": [
+   "test_fea_f5.py"
+  ],
+  "频率虚部": [
+   "test_fea_checks_f19.py"
+  ]
+ }
+}

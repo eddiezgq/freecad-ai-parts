@@ -1,0 +1,68 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "3caeba0f4c8350ceb26e123b79267b33744dd9063adf6d981bb8b022ab4a4505",
+  "response": {
+    "id": "msg_011CiQs7cLcjg9T6NUXHVD2z",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "变形不超过 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、11 mm",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、11 mm",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、11 mm",
+              "unit": "mm",
+              "value": 11
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "尺寸 a 分别取 6、8、11 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}
