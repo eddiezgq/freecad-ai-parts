@@ -10596,10 +10596,8 @@
 "{}：自适应开粗、残料清角不能绕过避让区（绕行会整刀吃料），请用抬刀越过": "{}: adaptive roughing and rest corner clearing cannot go around avoid regions (a detour could take a full-width cut); use retract over",
 "{}：2.5 轴工序不能用接触点边界、选中面、只在接触处走刀（只给三维曲面工序）": "{}: 2.5-axis operations cannot use contact-point boundaries, selected faces or contact-only cutting (3D surface operations only)",
 "{}：2.5 轴工序的加工边界只能用零件外形框或选中的草图（零件影子只给三维曲面工序）": "{}: a 2.5-axis machining boundary can only be the part outline box or selected sketches (silhouette is for 3D surface operations only)",
-"{}：怎么接链 {} 不认识（auto = 点一条自动接 / window = 只用选中的边）": "{}: chaining mode {} not recognized (auto = pick one and chain automatically / window = use selected edges only)",
 "{}：起点 {} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的点”": "{}: start {} is not a vertex of the part — pick a part vertex in the view, then click \"Use selected point\"",
 "按链铣轮廓：先在视图里点选零件上的边（选一条就会沿相连的边自动接成链；Shift+E 框选一片就只用框里的水平边）": "Chain contour: first pick edges of the part in the view (one edge chains along connected edges automatically; a Shift+E box selection uses only the horizontal edges inside the box)",
-"按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）": "Chain contour: chaining mode auto = pick one edge and chain along connected edges (stops at branches) / window = use only the selected horizontal edges (window selection; other elements dropped, no growing; ADR-0346)",
 "按链铣轮廓：起点——零件上的顶点名（如 Vertex7）或坐标 X… Y…（零件坐标 mm，ADR-0346），空 = 自动；只改离它最近的那条链（ADR-0339）": "Chain contour: start — a part vertex name (e.g. Vertex7) or coordinates X… Y… (part coordinates, mm; ADR-0346); empty = automatic; only affects the nearest chain (ADR-0339)",
 "先在视图里点选零件上的一个顶点，或在链的边上点一下要切入的位置": "First pick a part vertex in the view, or click on a chain edge where the tool should enter",
 "取选中的点": "Use selected point",
@@ -10609,5 +10607,12 @@
 "点一条自动接（遇分叉停）": "Pick one, chain automatically (stop at branches)",
 "用了 {} 条边，点“应用”重算": "Using {} edges; click \"Apply\" to regenerate",
 "用选中的边": "Use selected edges",
-"选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains along connected horizontal edges (stops at branches); window selection uses only the horizontal edges in the box and does not grow (faces and vertical edges are dropped); cuts from the stock top down to the chain height. Start: a vertex or a picked point on an edge — closed chains enter at the nearest point, open chains start from the nearer end (direction follows)"
+"按链铣轮廓（三维链）": "Chain contour (3D chain)",
+"{}：下压深度不能是负的": "{}: depth cannot be negative",
+"{}：怎么接链 {} 不认识（auto = 点一条自动接 / window = 只用选中的边 / 3d = 三维链）": "{}: unknown chaining {} (auto = pick one and chain automatically / window = selected edges only / 3d = 3D chain)",
+"按链铣轮廓（三维链）：下压深度 mm——刀尖比边低这么多（倒角刀去毛刺写倒角深度；只在三维链用，ADR-0347）": "Chain contour (3D chain): depth in mm — the tool tip runs this far below the edge (for deburring with a chamfer mill, the chamfer depth; 3D chain only, ADR-0347)",
+"按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）/ 3d = 三维链（刀尖沿边的高度走，ADR-0347）": "Chain contour: chaining auto = pick one edge and follow connected edges (stops at branches) / window = selected horizontal edges only (window selection, others dropped, no growing; ADR-0346) / 3d = 3D chain (tool tip follows edge height, ADR-0347)",
+"三维链（刀尖沿边的高度走）": "3D chain (tool tip follows edge height)",
+"下压深度（三维链）": "Depth (3D chain)",
+"选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains along connected horizontal edges (stops at branches); window selection uses only the horizontal edges in the box and does not grow (faces and vertical edges are dropped); a 3D chain runs the tool tip one pass along the selected edges at their height (sloped edges, space curves; set the depth for chamfer deburring); cuts from the stock top down to the chain height. Start: a vertex or a picked point on an edge — closed chains enter at the nearest point, open chains start from the nearer end (direction follows)"
 }

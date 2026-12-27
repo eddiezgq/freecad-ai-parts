@@ -4764,6 +4764,46 @@
    "en": "full step: box-selected new op uses window mode, calculation has no errors, bad coordinates rejected"
   },
   "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-558",
+  "test": "tests/test_cam_chain_3d_0347.py::test_trace3d_moves",
+  "category": "post",
+  "title": {
+   "zh": "三维链刀路：起点上方快移、下刀到起点 z、沿点切削、抬刀，封闭链补回首点",
+   "en": "3D chain path: rapid above start, plunge to start z, cut along points, retract; closed chains close"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-559",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_3d_sloped_edge",
+  "category": "geom",
+  "title": {
+   "zh": "三维链沿斜棱：刀尖 Z 随边线性下降（偏差 0），auto / window 进不来，只选斜边自动用三维链",
+   "en": "3D chain along a sloped edge: tip Z follows the edge linearly (zero error); auto / window reject it; sloped-only selection picks 3D"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-560",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_3d_loop_side_dir_start",
+  "category": "geom",
+  "title": {
+   "zh": "三维链一圈封闭、左右偏置刀具半径且对称、外边报错、反向走、坐标起点 Z 按边插值",
+   "en": "3D chain closed loop, left/right offsets of one radius mirror, outside rejected, reversal, point start Z interpolated"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-561",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_op_3d_calculate",
+  "category": "must",
+  "title": {
+   "zh": "整步：只选斜棱新建工序用三维链，刀心在链上按刻线比对、无错误级检查，负下压深度报错",
+   "en": "full step: sloped-edge new op uses 3D chain, on-chain compared as engraving with no errors, negative depth rejected"
+  },
+  "source": "ADR-0347"
  }
 ]
 }
