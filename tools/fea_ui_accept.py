@@ -3091,9 +3091,9 @@ def row_9_1_1():
 
 
 def _drop_bar(name: str, params: str):
-    """方杆 10 × 10 × 100（Q235）竖直落地；分析里没有任何 FEM 约束、载荷"""
+    """方杆 10 × 10 × 200（Q235）竖直落地；分析里没有任何 FEM 约束、载荷。杆取得细长：参考值是细杆的一维波动理论，短粗的杆波尾会拖长（100 长的杆接触时间多 3 %）"""
     doc = new_doc(name)
-    box(doc, "Bar", 10, 10, 100, at=(-5, -5, 0))
+    box(doc, "Bar", 10, 10, 200, at=(-5, -5, 0))
     an = analysis(doc)
     pngs = [setup_panel(an, {"Bar": "Q235"}, ["drop|撞击速度 m/s=5；朝下方向=0, 0, -1；摩擦系数=0" + params], mesh_size=5.0)]
     out = run(an, timeout=3600)
@@ -3101,7 +3101,7 @@ def _drop_bar(name: str, params: str):
 
 
 def row_7_8_1():
-    """方杆 10 × 10 × 100 以 5 m/s 竖直落地，时长、步长由程序定 → 撞击力 = ρcv·A = 20107 N（中段平均，3 %），接触时间 2L/c = 39.0 µs（3 %）；能量、冲量核查通过；撞击动画按真实时间"""
+    """方杆 10 × 10 × 200 以 5 m/s 竖直落地，时长、步长由程序定 → 撞击力 = ρcv·A = 20107 N（中段平均，3 %），接触时间 2L/c = 78.1 µs（3 %）；能量、冲量核查通过；撞击动画按真实时间"""
     import statistics
 
     from freecad_addon.fc import fem_anim
@@ -3109,12 +3109,12 @@ def row_7_8_1():
     an, out, pngs = _drop_bar("r781", "")
     st = _steps(out)[0]
     fc = st.get("force_curve") or {"times_s": [], "force_n": []}
-    mid = [f for t, f in zip(fc["times_s"], fc["force_n"], strict=True) if 0.35 * 39.04e-6 < t < 0.65 * 39.04e-6]
+    mid = [f for t, f in zip(fc["times_s"], fc["force_n"], strict=True) if 0.35 * 78.08e-6 < t < 0.65 * 78.08e-6]
     it = _items(st)
     pngs.append(_curves(an, "r781-curves"))
     mv = fem_anim.shapes(out["result"], Path(an.FapWorkDir))
     a = fem_anim.render(mv[0], OUT / "r781-impact.gif") if mv else {}
-    checks = [check("撞击力（中段平均）", statistics.fmean(mid) if mid else None, 20107, 0.03, "N"), check("接触时间", (st.get("contact_time_s") or 0) * 1e6, 39.04, 0.03, "µs"),
+    checks = [check("撞击力（中段平均）", statistics.fmean(mid) if mid else None, 20107, 0.03, "N"), check("接触时间", (st.get("contact_time_s") or 0) * 1e6, 78.08, 0.03, "µs"),
               fact("能量、冲量、离开地面、着地处网格都通过", all(it.get(k) == "pass" for k in ("能量守恒", "冲量核对", "离开地面", "着地处网格")), json.dumps(it, ensure_ascii=False)),
               fact("按弹性算已超过屈服：判未知", it.get("超过屈服") == "unknown", json.dumps(it, ensure_ascii=False)),
               fact("撞击动画：不放大，最大一帧等于最大位移", bool(a) and a["scale"] == 1 and abs(a["peak_mm"] / st["u_max_mm"] - 1) < 0.05, str({k: str(v) for k, v in a.items()})),
