@@ -3133,7 +3133,7 @@ def row_7_8_2():
 
 
 def row_7_8_3():
-    """1.98 kg 重块以 0.5 m/s 砸方梁 10 × 10 × 100 的端部（着力点距固定端 97）→ 重块最多下降 0.940 mm（能量法 v√(m/k)，5 %）；能量守恒通过"""
+    """1.98 kg 重块以 0.5 m/s 砸方梁 10 × 10 × 100 的端部（着力点距固定端 97）→ 最大位移（在重块上）0.940 mm（能量法 v√(m/k)，5 %）；能量守恒通过"""
     import Part
     from FreeCAD import Vector
 
@@ -3151,7 +3151,7 @@ def row_7_8_3():
     out = run(an, timeout=3600)
     pngs.append(out["box"]["png"])
     st = _steps(out)[0]
-    checks = [check("重块的最大下降", st.get("u_max_mm"), 0.940, 0.05, "mm"),
+    checks = [check("最大位移（在重块上）", st.get("u_max_mm"), 0.940, 0.05, "mm"),
               fact("能量守恒通过", _items(st).get("能量守恒") == "pass", json.dumps(_items(st), ensure_ascii=False)),
               fact("给出两个零件最后的速度", len(st.get("final_velocities") or []) == 2, json.dumps(st.get("final_velocities"), ensure_ascii=False))]
     return row("7.8.3", "重块砸悬臂梁", checks, [x for x in pngs if x])

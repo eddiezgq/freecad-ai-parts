@@ -136,6 +136,11 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
             com.append([sta[inc], *(w @ U / w.sum()), *(w @ W / w.sum())])
             impact["_ke"] = 0.5 * sum(m * float(np.dot(W[r], W[r])) for n, m in impact["masses"].items() for r in [int(np.searchsorted(ids, n))])
             impact["_v_end"] = W
+            for k, ns in impact["bodies"]:                 # 各零件质心走过的最大距离
+                r = np.searchsorted(ids, ns)
+                g = w[r] @ U[r] / w[r].sum()
+                if np.linalg.norm(g) > np.linalg.norm(impact.setdefault("_go", {}).get(k, (0, 0, 0))):
+                    impact["_go"][k] = g
             impact["_v"] = [(k, wb @ W[r] / wb.sum()) for k, ns in impact["bodies"] for r in [np.searchsorted(ids, ns)] for wb in [w[r]]]
             shots.append((sta[inc], U[row].astype(np.float32)))
             pen = max((-float(v[0]) for v in (bl.get("CONTACT") or {}).values() if len(v) > 3 and v[3] > 0), default=0.0)
@@ -165,6 +170,7 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
     out["_surface_at_peak"] = surf_at
     if impact:
         out["_impact"] = {"com": np.array(com), "mass_t": float(w.sum()), "mass_ke": impact.get("_ke", 0.0), "shots": shots, "penetration": deep}
+        out["body_travel"] = [{"body": k, "max_mm": [round(float(x), 9) for x in g]} for k, g in impact.get("_go", {}).items()]
         out["final_velocities"] = [{"body": k, "velocity_m_s": [round(float(x) / 1000, 9) for x in v]} for k, v in impact.get("_v", [])]
         if impact["floor"]:
             out["contact_faces_max"] = touch

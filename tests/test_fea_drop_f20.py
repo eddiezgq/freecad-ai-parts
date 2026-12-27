@@ -40,7 +40,7 @@ def _items(s):
 @pytest.fixture(scope="module")
 def bar(tmp_path_factory):
     _need_fea()
-    return _write(tmp_path_factory.mktemp("f20") / "bar.step", lambda o: o.addBox(-5, -5, 0, 10, 10, 100))
+    return _write(tmp_path_factory.mktemp("f20") / "bar.step", lambda o: o.addBox(-5, -5, 0, 10, 10, 200))      # 细长：参考值是细杆的一维理论
 
 
 # ---------- 纯计算 ----------
@@ -178,11 +178,11 @@ def test_soft_contact_is_stiffened():
 
 def test_elastic_bar_hits_rigid_floor(bar):
     """弹性杆竖直落地：杆中应力 ρcv、接触时间 2L/c；能量、冲量核查通过；弹性算出的应力超过屈服要说"""
-    st = _study(bar, {"impact_speed_m_s": 5, "end_time_s": 5e-5, "time_step_s": 1e-6, "max_increment_s": 8e-7})
-    st["probes"] = [{"id": "mid", "point_mm": [0, 0, 50]}]
+    st = _study(bar, {"impact_speed_m_s": 5, "end_time_s": 1e-4, "time_step_s": 1e-6, "max_increment_s": 1e-6})
+    st["probes"] = [{"id": "mid", "point_mm": [0, 0, 100]}]
     s = _run(st)
     t, vm = np.array(s["times_s"]), np.array(s["probes"][0]["vm_mpa"])
-    T = 200 / C                                               # 波走两遍
+    T = 400 / C                                               # 波走两遍
     plateau = float(vm[(t > 0.35 * T) & (t < 0.65 * T)].mean())
     record(("杆中应力", "stress at mid-length"), plateau, RHO * C * 5000, tol=0.03, unit="MPa", formula="σ = ρcv")
     record(("接触时间", "contact time"), s["contact_time_s"] * 1e6, T * 1e6, tol=0.03, unit="µs", formula="t = 2L/c")
@@ -260,12 +260,12 @@ def test_two_equal_bars_swap_velocity(tmp_path):
     s = _run(_direct([("a", pa), ("b", pb)], ({"body": "a", "faces": [_plane(_faces(pa), 2, 0)]}, {"body": "b", "faces": [_plane(_faces(pb), 2, 0)]}),
                      [{"body": "a", "velocity_m_s": [0, 0, -5]}], 1.5 * T, 8e-7, 5))
     v = {x["body"]: x["velocity_m_s"][2] for x in s["final_velocities"]}
-    record(("被撞杆撞后速度", "velocity of the struck bar"), v["b"], -5.0, tol=0.05, unit="m/s", formula="equal bars exchange velocities")
-    assert v["b"] == pytest.approx(-5, rel=0.05) and abs(v["a"]) < 0.25
+    record(("被撞杆撞后速度", "velocity of the struck bar"), v["b"], -5.0, tol=0.03, unit="m/s", formula="equal bars exchange velocities")
+    assert v["b"] == pytest.approx(-5, rel=0.03) and abs(v["a"]) < 0.15
 
 
 def test_block_strikes_cantilever(tmp_path):
-    """2 kg 重块以 0.5 m/s 砸悬臂梁端：重块最多下降多少，对能量法 δ = v√(m/k)"""
+    """2 kg 重块以 0.5 m/s 砸悬臂梁端：重块质心最多下降多少，对能量法 δ = v√(m/k)"""
     _need_fea()
     L, b, xc = 100.0, 10.0, 97.0
     beam = _write(tmp_path / "beam.step", lambda o: o.addBox(0, -b / 2, -b / 2, L, b, b))
@@ -280,8 +280,7 @@ def test_block_strikes_cantilever(tmp_path):
     ref = 500 * math.sqrt(m / k)
     st = _direct([("beam", beam), ("block", bl)], ({"body": "block", "faces": [foot]}, {"body": "beam", "faces": [_plane(fb, 2, b / 2)]}),
                  [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 1e-4, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
-    st["probes"] = [{"id": "p", "point_mm": [xc, 0, b / 2 + 5]}]
     s = _run(st)
-    got = -min(s["probes"][0]["u_mm"][2])
+    got = -next(x["max_mm"][2] for x in s["body_travel"] if x["body"] == "block")
     record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
     assert got == pytest.approx(ref, rel=0.05) and _items(s)["能量守恒"] == "pass"
