@@ -291,16 +291,16 @@ def test_block_strikes_cantilever(tmp_path):
     L, b, xc = 100.0, 10.0, 97.0
     beam = _write(tmp_path / "beam.step", lambda o: o.addBox(0, -b / 2, -b / 2, L, b, b))
 
-    def block(o):
-        o.fuse([(3, o.addBox(xc - 2, -5, b / 2, 4, 10, 5))], [(3, o.addBox(xc - 30, -30, b / 2 + 5, 60, 60, 70))])
+    def block(o):                                        # 底脚比梁窄：两条边重合时，边上的接触点时有时无，步长会缩到零
+        o.fuse([(3, o.addBox(xc - 2, -4, b / 2, 4, 8, 5))], [(3, o.addBox(xc - 30, -30, b / 2 + 5, 60, 60, 70))])
     bl = _write(tmp_path / "block.step", block)
     fb = _faces(beam)
     foot = min((f for f in _faces(bl) if abs(f["center"][2] - b / 2) < 1e-6), key=lambda f: f["area_mm2"])["id"]
-    inertia, m = b ** 4 / 12, (60 * 60 * 70 + 4 * 10 * 5) * RHO
+    inertia, m = b ** 4 / 12, (60 * 60 * 70 + 4 * 8 * 5) * RHO
     k = 1 / (xc ** 3 / (3 * E * inertia) + xc / (5 / 6 * E / 2 / (1 + NU) * b * b))
     ref = 500 * math.sqrt(m / k)
     st = _direct([("beam", beam), ("block", bl)], ({"body": "block", "faces": [foot]}, {"body": "beam", "faces": [_plane(fb, 2, b / 2)]}),
-                 [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 1e-4, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
+                 [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 5e-5, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
     s = _run(st)
     got = -next(x["max_mm"][2] for x in s["body_travel"] if x["body"] == "block")
     record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
