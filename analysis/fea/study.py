@@ -80,6 +80,7 @@ def validate(study: dict) -> None:
     _validate_f16(study, kinds)
     _validate_f18(study)
     _validate_f19(study)
+    _validate_f20(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -106,7 +107,7 @@ def validate(study: dict) -> None:
                 raise StudyInvalid("动力学的分析步不能带非零的强制位移")
         if s["type"] == "harmonic" and s["f_max_hz"] <= s["f_min_hz"]:
             raise StudyInvalid("谐响应的上限频率要大于下限频率")
-        if s["type"] in ("harmonic", "transient") and not [x for x in study.get("loads", []) if x["type"] != "mass"]:
+        if s["type"] in ("harmonic", "transient") and not s.get("initial_velocity") and not [x for x in study.get("loads", []) if x["type"] != "mass"]:
             raise StudyInvalid("谐响应、瞬态要有载荷（载荷值为幅值）")
         if s["type"] == "response_spectrum":
             _validate_spectrum(s)
@@ -980,7 +981,7 @@ def run_modal(inner: dict, ccx: str, st: dict, cache: dict) -> tuple[dict, dict]
 
 
 DYNAMIC = ("harmonic", "random", "response_spectrum", "transient")
-LIMITS_DIRECT = ["完全法瞬态：支承按理想约束，材料性能不随应变率变化；高速冲击、跌落要用显式动力学，不在这里算"]
+LIMITS_DIRECT = ["完全法瞬态：支承按理想约束，材料性能不随应变率变化；不算断裂、高速侵彻；跌落用“跌落”分析步"]
 ZPA_FLAT = 0.05             # 谱最后两点的加速度差在 5 % 以内算走平
 
 
@@ -1061,6 +1062,9 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
     check = bool(st.get("increment_check", True))
     dyn = {"amplitude": [(float(p["time_s"]), float(p["factor"])) for p in st["amplitude"]], "times": DT.output_times(t_end, dt_out),
            "t_end": t_end, "dt_max": min(dt_max, t_end), "rayleigh": ab, "repeat": 3 if check else 1}
+    if st.get("initial_velocity"):                         # 细则-F20
+        ids = [b["id"] for b in inner["bodies"]]
+        dyn["velocity"] = {ids.index(x["body"]): [float(v) * 1000 for v in x["velocity_m_s"]] for x in st["initial_velocity"]}
     base = dict(inner, nlgeom=bool(st.get("large_deformation")))
     solve.stage("完全法瞬态")
     res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
@@ -1305,6 +1309,43 @@ CRACKED = ("fracture", "crack_growth")
 
 
 REMOTE_STEPS = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient")
+
+
+def _validate_f20(study: dict) -> None:
+    """跌落、起步速度（细则-F20，ADR-0350）"""
+    drops = [s for s in study["steps"] if s["type"] == "drop"]
+    moving = [s for s in study["steps"] if s.get("initial_velocity")]
+    if not drops and not moving:
+        return
+    what = "跌落" if drops else "起步速度"
+    if any(b.get("kind", "solid") != "solid" for b in study["bodies"]):
+        raise StudyInvalid(f"{what}这一版只算实体零件，不算壳、梁")
+    if any(b.get("hyperelastic") or b.get("layup") or b.get("isochronous") for b in study["bodies"]):
+        raise StudyInvalid(f"{what}这一版不收橡胶、铺层和长期模量的材料")
+    if (study.get("mesh") or {}).get("element") == "hex":
+        raise StudyInvalid(f"{what}这一版只用四面体网格")
+    if drops:
+        if not any(drops[0]["down"]):
+            raise StudyInvalid("跌落的朝下方向不能是零向量")
+        bad = sorted({c["type"] for c in study.get("connections") or []} - {"bonded", "contact"})
+        if bad:
+            raise StudyInvalid("跌落这一版只收绑定和接触，不收螺栓、弹簧、轴承类连接")
+        if any(x.get("point_mm") is not None for x in study.get("loads") or [] if x["type"] == "mass"):
+            raise StudyInvalid("跌落里的附加质量只能分在面上，不能写质心位置")
+        s = drops[0]
+        if s.get("end_time_s") and s.get("time_step_s") and s["end_time_s"] / s["time_step_s"] > 20000:
+            raise StudyInvalid("跌落的输出点超过 20000 个：把输出间隔调大")
+        if s.get("rayleigh") and s["rayleigh"]["f2_hz"] <= s["rayleigh"]["f1_hz"]:
+            raise StudyInvalid("瑞利阻尼的第二个频率要大于第一个")
+    ids = {b["id"] for b in study["bodies"]}
+    for s in moving:
+        names = [x["body"] for x in s["initial_velocity"]]
+        if set(names) - ids:
+            raise StudyInvalid(f"起步速度写了没有的零件：{'、'.join(sorted(set(names) - ids))}")
+        if len(set(names)) < len(names):
+            raise StudyInvalid("起步速度里同一个零件写了两次")
+        if not any(any(x["velocity_m_s"]) for x in s["initial_velocity"]):
+            raise StudyInvalid("起步速度全是零")
 
 
 def _validate_f19(study: dict) -> None:
@@ -1729,7 +1770,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     checks = study.get("checks") or {}
     steps, limits, verdicts, cache = [], [], [], {}
     auxes = {}                                        # 各静力步最终结果的应力张量（疲劳用，细则-F11）
-    chk = safety.rigid_check(inner, ccx)              # 算前约束检测（ADR-0201 F1-5）：载荷推得动零件就拒算
+    falling = any(s["type"] == "drop" for s in study["steps"])           # 跌落的零件本来就是自由的
+    chk = {"done": True, "allowed_rigid": 6, "free": [], "mechanisms": 0} if falling else safety.rigid_check(inner, ccx)   # 算前约束检测（ADR-0201 F1-5）：载荷推得动零件就拒算
     if not chk.get("done"):
         limits.append(chk["note"])
     for st in study["steps"]:
@@ -1770,6 +1812,16 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             from analysis.fea import fracture
 
             limits += [x for x in fracture.LIMITS + (fracture.LIMITS_GROWTH if st["type"] == "crack_growth" else []) if x not in limits]
+        elif st["type"] == "drop":                         # 跌落（细则-F20）
+            from analysis.fea import drop
+
+            try:
+                res, surface, tr = drop.run(inner, ccx, st, study["bodies"])
+            except drop.DropError as e:
+                raise StudyInvalid(f"跌落分析：{e}") from None
+            res = {"id": st["id"], "type": "drop", **res, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            limits += [x for x in drop.LIMITS if x not in limits]
         elif st["type"] == "rotor":                        # 转子动力学（细则-F18）
             from analysis.fea import rotor
 

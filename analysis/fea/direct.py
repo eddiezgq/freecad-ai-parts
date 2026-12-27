@@ -92,7 +92,7 @@ def parabola_peak(t, y) -> float:
     return float(max(y[i], c[2] - c[1] ** 2 / (4 * c[0]))) if c[0] < 0 else float(y[i])
 
 
-def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, body_pos=None) -> dict:
+def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) -> dict:
     """结果：全模型最大位移、最大应力随时间，峰值的时刻与位置，探针、接触力随时间，峰值应力时刻的表面位移与应力。
     pairs：[(名字, {从面节点: 分摊面积})]。应力、位移取全部节点"""
     from analysis.fea.dynamics import _vm
@@ -106,6 +106,8 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, body_pos=None
     best, peeq = {"u": (0.0, 0, 0.0), "vm": (0.0, 0, 0.0)}, (0.0, 0)
     surf_at = {"u": np.zeros((len(surf_nodes), 3)), "vm": np.zeros(len(surf_nodes))}
     row = np.searchsorted(ids, surf_nodes)
+    com, touch, shots = [[0.0] * 7], 0, []
+    w = np.array([impact["mass"].get(int(n), 0.0) for n in ids]) if impact else None
     for inc, bl in frames(os.path.join(tmp, "job.frd"), step):
         d, s = bl.get("DISP"), bl.get("STRESS")
         if inc not in sta or not d or not s:
@@ -128,6 +130,17 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, body_pos=None
         cont = bl.get("CONTACT") or {}
         for k, areas in pairs:
             cf[k].append(sum(float(cont[n][3]) * a for n, a in areas.items() if n in cont and len(cont[n]) > 3))
+        if impact:                                         # 质心的位移、速度；着地的单元面个数；表面形状（按真实时间放动画）
+            vb = bl.get("VELO") or {}
+            W = np.array([vb.get(int(n), (0, 0, 0))[:3] for n in ids], float)
+            com.append([sta[inc], *(w @ U / w.sum()), *(w @ W / w.sum())])
+            impact["_ke"] = 0.5 * sum(m * float(np.dot(W[r], W[r])) for n, m in impact["masses"].items() for r in [int(np.searchsorted(ids, n))])
+            shots.append((sta[inc], U[row].astype(np.float32)))
+            if impact["floor"]:
+                fl = impact["floor"]
+                z = (xyz + U) @ fl["down"] - fl["level"]
+                on = z[np.searchsorted(ids, impact["corners"])] > -1e-6 * max(1.0, float(np.ptp(xyz, axis=0).max()))
+                touch = max(touch, int(on.any(axis=1).sum()))
         for n, v in (bl.get("PE") or {}).items():
             if v[0] > peeq[0]:
                 peeq = (float(v[0]), n)
@@ -145,4 +158,8 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, body_pos=None
     if peeq[0] > 0 and peeq[1] in pos:
         out["peeq_max"], out["peeq_max_at_mm"] = round(peeq[0], 6), at(pos[peeq[1]])
     out["_surface_at_peak"] = surf_at
+    if impact:
+        out["_impact"] = {"com": np.array(com), "mass_t": float(w.sum()), "mass_ke": impact.get("_ke", 0.0), "shots": shots}
+        if impact["floor"]:
+            out["contact_faces_max"] = touch
     return out

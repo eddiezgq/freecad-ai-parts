@@ -325,7 +325,10 @@ def check_study(study: dict) -> tuple[dict, list[str]]:
     held = {x["body"] for x in study.get("supports") or []}
     held |= {c["a"]["body"] for c in study.get("connections") or []           # 另一侧接地的弹簧、衬套、轴承、运动副也是支承（细则-F18）
              if c["type"] in ("spring", "bushing", "bearing", "joint") and not c.get("b")}
-    for grp in connected_bodies(study):
+    groups = connected_bodies(study)
+    if any(st["type"] == "drop" for st in study.get("steps") or []) and groups:
+        held |= set(max(groups, key=len))                  # 跌落（细则-F20）：整个产品是自由的，但零件之间要连成一体
+    for grp in groups:
         if held & set(grp):
             continue
         rep["unconnected"].append(grp)

@@ -32,6 +32,7 @@ from analysis.fea import composite as CP
 from analysis.fea import contact_diag as CD
 from analysis.fea import crack as CK
 from analysis.fea import direct as DT
+from analysis.fea import drop as DP
 from analysis.fea import errest
 from analysis.fea import hyper as HY
 from analysis.fea import links as LK
@@ -1744,6 +1745,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         for L in links:                                            # 连接单元的两个辅助节点（相对平移、相对转角），放在连接点
             w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]) + ((L["adj"],) if L.get("adj") else ()))
         w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *p) for n, p in RP.points(*remote))      # 远端点、合成惯量的质点（细则-F19）
+        if (dynamic or {}).get("_floor"):
+            w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *p) for n, p in zip(dynamic["_floor"]["nodes"], dynamic["_floor"]["points"], strict=True))
         lbolts = [L for L in links if L.get("adj")]                 # 螺栓连接（细则-F11）：调节节点
         eid = 0
         for k, B in enumerate(Bs, 1):
@@ -1809,6 +1812,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                             f"*SPRING, ELSET=LK{j}_{i + 1}\n{dof}\n{kk:.9e}\n")
         txt, eid = RP.cards(*remote, eid)
         w.write(txt)
+        floor = (dynamic or {}).get("_floor")
+        if floor:                                                  # 跌落的地面（细则-F20）
+            txt, eid = DP.cards(floor, Bs, eid, _element_faces, _nset)
+            w.write(txt)
         # 连接
         for k, c in enumerate(conns, 1):
             Ba, Bb = Bs[c["a_body"]], Bs[c["b_body"]]
@@ -1888,6 +1895,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}{f', ORIENTATION=OM{k}' if m.get('ortho') else ''}\n")
         if dynamic:                                                # 完全法瞬态（细则-F13 决定 4）
             w.write(DT.amplitude_card(dynamic["amplitude"]) + DT.time_points_card(dynamic["times"]))
+            if dynamic.get("velocity"):                            # 起步速度（细则-F20，ADR-0350）
+                w.write("*INITIAL CONDITIONS, TYPE=VELOCITY\n")
+                for k, v in sorted(dynamic["velocity"].items()):
+                    w.writelines(f"{n},{i + 1},{v[i]:.9g}\n" for n in sorted(Bs[k]["P"]) for i in range(3) if v[i])
         if creep:                                                  # 只在这些时刻写结果：每个增量都写，文件会有几个 GB
             w.write(DT.time_points_card(creep["times_h"]))
         if thermal:
@@ -1930,6 +1941,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write("*BOUNDARY\n")
             if fixed:
                 w.write("FIX,1,3,0\n")
+            if floor:
+                w.write("FLOOR,1,3,0\n")
             if gnd:
                 w.write("GND,1,3,0\n")
             w.writelines(f"{L['adj']},2,3,0\n" for L in lbolts)    # 调节节点只用第 1 个自由度
@@ -1954,6 +1967,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             return
         pre_out = out
         if dynamic:
+            if dynamic.get("velocity"):                            # 跌落、冲击：能量、地面的力（每个增量），节点速度（算动量）
+                out = out.replace("*NODE FILE\nU", "*NODE FILE\nV,U", 1) + "*EL PRINT, ELSET=EALL, TOTALS=ONLY\nELSE,ELKE\n"
+                if floor:
+                    out += "*NODE PRINT, NSET=FLOOR, TOTALS=ONLY\nRF\n"
             pre_out = out.replace("*EL FILE\nS", "*EL FILE\nENER,S", 1)   # CalculiX：能量输出要从第一步就写，否则下一步 *DYNAMIC 拒算
             if not (contact or plastic or nlgeom):
                 head = f"*STEP, INC=100\n*STATIC, SOLVER={solver or SOLVER}\n0.5,1\n"     # 预紧按迭代算，调节节点的位移才带得进下一步
@@ -2261,7 +2278,11 @@ def _direct_result(ccx, tmp, setup, Bs, conns, step, n_nodes, n_el, t0):
     used = np.unique(surf)
     pairs = [(c.get("id") or f"接触{k}", {int(n): float(a) for n, a in nodal_areas(np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]]), P).items()})
              for k, c in enumerate(conns, 1) if c["type"] == "contact"]
-    res = DT.read(tmp, step, ids, np.array([P[int(n)] for n in ids]), used, pairs, setup.get("probes") or [])
+    impact = {"mass": DP.nodal_mass(Bs), "masses": {n: m for B in Bs for n, m in B.get("masses", {}).items()}, "floor": dyn.get("_floor"),
+              "corners": np.concatenate([t[:, :3] for _k, t in dyn["_floor"]["faces"]]) if dyn.get("_floor") else None} if dyn.get("velocity") else None
+    res = DT.read(tmp, step, ids, np.array([P[int(n)] for n in ids]), used, pairs, setup.get("probes") or [], impact)
+    if impact:
+        res["_impact"].update(DP.read_dat(os.path.join(tmp, "job.dat")))
     if len(res["times_s"]) < 2:
         if r.stopped:
             raise Cancelled("已停止，还没有算出一个输出时刻")
@@ -2590,7 +2611,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     setup = {**setup, "_ccx": ccx}                       # 按面温度的插值要单独跑一次 CalculiX（细则-F11）
     allloads = [l for b in bodies for l in b.get("loads") or []]
     links_in = setup.get("links") or []
-    if not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
+    if not (setup.get("dynamic") or {}).get("floor") and not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
         raise ValueError("至少要有一个固定或支承面，否则零件会整体移动、算不出来")
     moved = any(l["type"] in ("displacement", "remote_displacement") and any(l.get(k) for k in RP.DOFS) for l in allloads)
     bolts_in = setup.get("bolts") or []
@@ -2709,6 +2730,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             if n_nodes * len(dynamic["times"]) > DT.MAX_NODE_OUTPUTS:
                 raise TooBig(f"{n_nodes} 个节点 × {len(dynamic['times'])} 个输出时刻，结果文件太大：请把输出间隔调大，"
                              f"最多 {int(DT.MAX_NODE_OUTPUTS / n_nodes)} 个输出时刻")
+            if dynamic.get("velocity") and any(B.get("hexes") is not None for B in Bs):
+                raise ValueError("跌落、起步速度这一版只用四面体网格：把网格单元改成四面体")
+            if dynamic.get("floor"):
+                fl, off = DP.make_floor(Bs, conns, dynamic["floor"], off)
+                dynamic = {**dynamic, "_floor": fl}
+                setup = {**setup, "dynamic": dynamic}
         linear_static = not (creep or dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
             return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
