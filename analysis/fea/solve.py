@@ -2684,6 +2684,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         conns = []
         for c in conns_in:
             c = dict(c)
+            if c["type"] == "contact" and (setup.get("dynamic") or {}).get("velocity"):
+                DP.small_side_first(c, Bs)
             if c["type"] == "bonded":
                 c["tolerance_mm"] = float(c.get("tolerance_mm") or 0.1 * hmin)
             else:

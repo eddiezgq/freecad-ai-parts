@@ -107,6 +107,17 @@ def cards(fl: dict, Bs: list[dict], eid: int, element_faces, nset) -> tuple[str,
     return "".join(out), eid
 
 
+def small_side_first(c: dict, Bs: list[dict]) -> None:
+    """冲击的接触对：面积小的一侧作从面（a）。反过来时大面上只有一小块碰得到，边缘的接触点时有时无，步长被切碎（重块砸梁实测慢几十倍）"""
+    def area(x):
+        P = Bs[c[x + "_body"]]["P"]
+        T = np.array([[P[int(n)] for n in t[:3]] for f in c[x + "_faces"] for t in Bs[c[x + "_body"]]["conn"][f]], float)
+        return float(np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1).sum()) / 2
+    if area("a") > 1.01 * area("b"):
+        for k in ("_body", "_faces"):
+            c["a" + k], c["b" + k] = c["b" + k], c["a" + k]
+
+
 def start_velocity(Bs: list[dict], velocity: dict[int, list[float]]) -> dict[int, np.ndarray]:
     """各节点的起步速度；被固定支承、对称面、给定位移约束住的方向从零开始"""
     out = {}
@@ -216,12 +227,12 @@ def first_scale(mats: list[dict], h_mm: float, v0: float) -> float:
 
 
 def stiffer(ratio: float, scale: float) -> float | None:
-    """太软就加硬到大约一半容差；最硬 10 倍于静力用的。接触与零件像两根串联的弹簧：r/(1−r) 与接触刚度成反比；
-    越硬接触面越小、压强越高，所以再放大一点（1.25 次方）"""
+    """太软就加硬到大约一半容差；最硬 10 倍于静力用的。接触与零件像两根串联的弹簧：r/(1−r) 与接触刚度成反比。
+    一次不够还会再加；不一次加过头：太硬时刚碰上那一下力会来回跳"""
     if ratio <= SOFT_TOL or scale >= 10.0:
         return None
     r, t = min(ratio, 0.999), 0.5 * SOFT_TOL
-    return min(10.0, scale * max(4.0, (r / (1 - r) * (1 - t) / t) ** 1.25))
+    return min(10.0, scale * max(4.0, r / (1 - r) * (1 - t) / t))
 
 
 def contact_time(t: np.ndarray, f: np.ndarray, t_end: float) -> tuple[float, bool]:
@@ -415,7 +426,8 @@ def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dic
                                 "从头再算完" if res["stopped"] else "减小步长上限；检查接触、塑性是否让结构垮了"))
     elif check:
         for k in range(2):                                 # 减半一次不够，步长又是程序定的，就拿细的当结果再减半一次
-            fine, fs = go(t_end, dt / 2, out, 0, "跌落：步长减半核查")
+            fine_out = out if "time_step_s" in st or res["nodes"] * t_end / out * 2 > 0.8 * DT.MAX_NODE_OUTPUTS else min(out, dt / 2)
+            fine, fs = go(t_end, dt / 2, fine_out, 0, "跌落：步长减半核查")
             if not fine["completed"]:
                 items.append(trust.item("步长", trust.UNKNOWN, "步长减半的那一遍没有算完，步长够不够细没有核实", "重新算完，或减小步长上限"))
                 break
@@ -429,7 +441,7 @@ def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dic
                                         f"步长上限减半再算，最大撞击力差 {df['force_max_n']:.1%}、最大应力差 {df['vm_max_mpa']:.1%}"
                                         + ("" if ok else "，超过 5 %：步长还不够细"), "减小步长上限再算"))
                 break
-            res, surface, dt = fine, fs, dt / 2
+            res, surface, dt, out = fine, fs, dt / 2, fine_out
     else:
         items.append(trust.item("步长", trust.UNKNOWN, "没有做步长减半核查，步长够不够细没有核实", "打开步长减半核查（increment_check）"))
     items += items_of(res, mu, "end_time_s" in auto)

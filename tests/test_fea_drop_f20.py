@@ -156,10 +156,20 @@ def test_impulse_of_a_sudden_force():
     assert J == pytest.approx(200 / np.pi, rel=2e-3) and blur < 0.15
 
 
+def test_small_side_becomes_the_slave():
+    """接触对两侧选反了也一样算（界面里重块砸梁慢几十倍；修之前红、修之后绿）"""
+    tri = lambda s: {"P": {1: [0, 0, 0], 2: [s, 0, 0], 3: [0, s, 0]}, "conn": {7: np.array([[1, 2, 3]])}}
+    c = {"type": "contact", "a_body": 0, "a_faces": [7], "b_body": 1, "b_faces": [7]}
+    DP.small_side_first(c, [tri(10.0), tri(1.0)])
+    assert (c["a_body"], c["b_body"]) == (1, 0)
+    DP.small_side_first(c, [tri(10.0), tri(1.0)])
+    assert (c["a_body"], c["b_body"]) == (1, 0)
+
+
 def test_soft_contact_is_stiffened():
     """接触太软就加硬；已经最硬还软，判未知"""
     assert DP.stiffer(0.01, 0.01) is None and DP.stiffer(0.06, 0.01) == pytest.approx(0.04, rel=0.1)
-    assert DP.stiffer(0.5, 0.001) == pytest.approx(0.001 * 39 ** 1.25) and DP.stiffer(1.0, 0.001) == 10.0
+    assert DP.stiffer(0.5, 0.001) == pytest.approx(0.039) and DP.stiffer(1.0, 0.001) == 10.0
     assert DP.stiffer(0.5, 9.0) == 10.0 and DP.stiffer(0.5, 10.0) is None
     assert {i["name"]: i["verdict"] for i in DP.items_of({**_sum(), "contact_softness_ratio": 0.08}, 0, True)}["接触刚度"] == "unknown"
 
