@@ -136,7 +136,7 @@ def main() -> int:
         mat = note["part"].get("material") if note else None
         c = (auto["runs"].get("real") or {}).get("crush")
         if not redo or c is None and sr["result"].get("hold", {}).get("status") == "pass":
-            c = check(sr, auto["runs"]["real"], g, by[sha], mat)
+            c = I.crusher(by[sha], mat, sr)(auto, g, float("inf"))
             auto["runs"]["real"]["crush"] = c
             _dump(rp, auto)
             sr["result"]["crush"] = c

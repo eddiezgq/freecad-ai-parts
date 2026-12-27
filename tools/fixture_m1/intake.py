@@ -207,10 +207,10 @@ def fit(auto: dict, g: dict, family: str) -> dict:
     return {"outcome": "passed", **s} if ok else {"outcome": "failed", **s, "why": list(dict.fromkeys(why))[:4]}
 
 
-def crusher(step: str, material: str | None):
-    """查压不压得坏的函数（ADR-0260 S23）：crush(自动方案, 几何, 最多几秒) → fixture-crush 的结果"""
+def crusher(step: str, material: str | None, rec: dict | None = None):
+    """查压不压得坏的函数（ADR-0260 S23）：crush(自动方案, 几何, 最多几秒) → fixture-crush 的结果。rec：已有的方案记录，不给就从自动方案取"""
     def crush(auto: dict, g: dict, cap: float) -> dict:
-        sr = RP.record_of(auto, "x", "x")
+        sr = rec or RP.record_of(auto, "x", "x")
         got = timed(min(cap, KR.CR.table()["params"]["time_limit_s"]["value"]), KR.check, sr, auto["runs"]["real"], g, step, material)
         if "value" in got:
             return got["value"]

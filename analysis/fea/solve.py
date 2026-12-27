@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -272,6 +273,9 @@ def _straighten_bad(gmsh, rounds=4) -> bool:
     return True
 
 
+_WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
+
+
 def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     """按壁厚定尺寸（线索 #15，细则-F5 决定 2）：每个面三角形从形心沿法向（两个方向）打射线，打到对面、法向大致平行、
     中点在零件里面的三角形，距离就是这里的壁厚。只收壁厚 < h / WALL_RATIO 的点 → [(位置, 壁厚)]"""
@@ -330,11 +334,16 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
             better = cur < best
             best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
+    key = hashlib.sha256(b"".join(a.tobytes() for a in (T, best, side)) + repr((h, vols)).encode()).hexdigest()
+    if key in _WALLS:
+        return list(_WALLS[key])
     out = []
     for i in np.nonzero(np.isfinite(best))[0]:                     # 中点在零件里面，才是壁厚（不是两块之间的空隙）
         mid = (C[i] + 0.5 * best[i] * side[i] * nrm[i]).tolist()
         if any(gmsh.model.isInside(3, v_, mid) for v_ in vols):
             out.append((C[i].tolist(), float(best[i])))
+    _WALLS.clear()
+    _WALLS[key] = list(out)
     return out
 
 

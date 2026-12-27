@@ -88,12 +88,15 @@ def test_results_fit_the_schema(r):
         assert list(Draft202012Validator(SCHEME).iter_errors({k: v for k, v in r.items() if k != "torque_low"}))
 
 
-def test_only_the_pressed_face_near_the_contact_is_skipped():
+def test_back_of_a_thin_wall_is_looked_at_but_not_local_dents():
     """薄板背面正对压点处是真的弯曲：离压点 2 mm 也要看（独立审查查出）"""
     from analysis.fea import fixture_crush as FE
     s = {"positions": [[0, 0, 2], [3, 0, 2], [0, 3, 2], [0, 0, 0], [3, 0, 0], [0, 3, 0]], "vm": [900.0, 5.0, 5.0, 420.0, 6.0, 6.0], "triangles": [[0, 1, 2], [3, 4, 5]], "face_of_triangle": [2, 1]}
-    assert FE.peak(s, [{"point_mm": [0, 0, 2], "faces": [2]}], 10.0) == (420.0, [0.0, 0.0, 0.0])
-    assert FE.peak(s, [{"point_mm": [0, 0, 2], "faces": [1, 2]}], 10.0) is None
+    c = {"point_mm": [0, 0, 2], "vector_n": [0, 0, -5.0]}
+    assert FE.peak(s, [c | {"faces": [2]}], 10.0) == (420.0, [0.0, 0.0, 0.0])
+    assert FE.peak(s, [c | {"faces": [1, 2]}], 10.0) is None
+    side = {**s, "positions": [*s["positions"][:3], [0, 0, 0], [3, 0, 0], [3, 0, 2]]}     # 挨着棱边的侧面：局部压痕，不看
+    assert FE.peak(side, [c | {"faces": [2]}], 10.0) is None
 
 
 def test_stored_intake_record_follows_the_recheck():

@@ -1,4 +1,4 @@
-"""压板压不压得坏的有限元部分（ADR-0260 S23）：只夹紧，取最大应力（被压的面上离接触点近的一小块不看）。调用本机 CalculiX；不联网、不调用 LLM。
+"""压板压不压得坏的有限元部分（ADR-0260 S23）：只夹紧，取最大应力（接触点近处不看，薄壁正对压点的背面照看）。调用本机 CalculiX；不联网、不调用 LLM。
 
 粗筛，不是精算：线弹性，支承是只推不拉的弹簧（接触迭代用 fixture_contact），切向几乎不管（不替零件抗弯，偏安全）。相邻两档网格差太多就再加一档，到最后一档还差太多不下结论。
 """
@@ -16,14 +16,21 @@ from analysis.fea import trust
 
 def peak(surface: dict, contacts: Sequence[dict], exclude_mm: float) -> tuple[float, list[float]] | None:
     """表面节点里最大的 von Mises 应力和它的位置；全被排除了返回 None。实体的弯曲、薄壁的最大应力都在表面上。
-    contacts：{point_mm, faces}。只排除接触点所在的那个面上 exclude_mm 以内的节点：薄壁背面、管子内壁正对压点处是真的弯曲，要看"""
+    contacts：{point_mm, faces, direction 或 vector_n}。接触点 exclude_mm 以内的不看（压点挨着棱边时，侧面上的也是局部压痕）；
+    只有背面除外——不是接触点所在的面、和受力方向大致垂直：薄壁背面、管子内壁正对压点处是真的弯曲，要看"""
     p, v = np.asarray(surface["positions"], float), np.asarray(surface["vm"], float)
     tri, of = np.asarray(surface["triangles"]), np.asarray(surface["face_of_triangle"])
-    far = np.ones(len(p), bool)
+    nt = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+    nt = nt / np.maximum(np.linalg.norm(nt, axis=1), 1e-30)[:, None]
+    skip = np.zeros(len(p), bool)
     for c in contacts:
+        d = np.asarray(c.get("direction", c.get("vector_n")), float)
+        back = np.zeros(len(p), bool)
+        back[np.unique(tri[~np.isin(of, list(c["faces"])) & (np.abs(nt @ (d / np.linalg.norm(d))) > 0.7)])] = True
         on = np.zeros(len(p), bool)
         on[np.unique(tri[np.isin(of, list(c["faces"]))])] = True
-        far &= ~(on & (np.linalg.norm(p - np.asarray(c["point_mm"], float), axis=1) <= exclude_mm))
+        skip |= (np.linalg.norm(p - np.asarray(c["point_mm"], float), axis=1) <= exclude_mm) & (on | ~back)
+    far = ~skip
     if not far.any():
         return None
     i = int(np.argmax(np.where(far, v, -1.0)))
