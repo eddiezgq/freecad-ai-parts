@@ -102,7 +102,8 @@ def test_fc_3d_loop_side_dir_start():
         p = _cut(C.moves(sh, _spec(e, chain_side=side), 20.0, 20.0))
         ys[side] = {round(m["y"], 6) for m in p}
         assert len(ys[side]) == 1 and abs(abs(next(iter(ys[side]))) - 5.0) < 1e-6
-        assert "三维链没查过切" in C.moves(sh, _spec(e, chain_side=side), 20.0, 20.0)[0]["text"]
+        txt = C.moves(sh, _spec(e, chain_side=side), 20.0, 20.0)[0]["text"]    # ADR-0352 起偏置刀路查过切：在零件上方的一侧抬高
+        assert ("防过切" in txt) if next(iter(ys[side])) > 0 else ("不碰零件" in txt)
     assert ys["left"] == {-v for v in ys["right"]}
     record_verdict(("三维链左右偏置对称", "3D chain left/right offsets mirror"), ys["left"] == {-v for v in ys["right"]}, True)
     with pytest.raises(C.ChainError, match="外边 / 里边"):

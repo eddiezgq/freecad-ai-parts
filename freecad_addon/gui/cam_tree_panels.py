@@ -1373,6 +1373,12 @@ class OpPanel:
         self.chain_depth.setSuffix(" mm")
         self.chain_depth.setValue(float(getattr(self.op, "ChainDepth", 0.0) or 0.0))
         f.addRow(T("下压深度（三维链）"), self.chain_depth)
+        self.chain_step3d = QtWidgets.QDoubleSpinBox()         # 三维链每层下压（ADR-0352）
+        self.chain_step3d.setRange(0.0, 50.0)
+        self.chain_step3d.setDecimals(3)
+        self.chain_step3d.setSuffix(" mm")
+        self.chain_step3d.setValue(float(getattr(self.op, "ChainStep3d", 0.0) or 0.0))
+        f.addRow(T("每层下压（三维链，0 = 一层）"), self.chain_step3d)
         self.chain_lead = QtWidgets.QCheckBox(T("切入切出圆弧（碰零件自动缩小，还碰就直插）"))
         self.chain_lead.setChecked(bool(getattr(self.op, "ChainLead", True)))
         f.addRow("", self.chain_lead)
@@ -2405,6 +2411,9 @@ class OpPanel:
             if not hasattr(op, "ChainDepth"):
                 op.Proxy.setup(op)
             op.ChainDepth = self.chain_depth.value()
+            if not hasattr(op, "ChainStep3d"):
+                op.Proxy.setup(op)
+            op.ChainStep3d = self.chain_step3d.value()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
