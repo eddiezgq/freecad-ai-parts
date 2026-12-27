@@ -2163,6 +2163,34 @@
       "use": "压板2 后端平顶垫块"
      }
     ]
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 335.3,
+    "meshes": [
+     {
+      "size_mm": 29.48,
+      "stress_mpa": 335.3
+     },
+     {
+      "size_mm": 19.65,
+      "stress_mpa": 326.1
+     }
+    ],
+    "where_mm": [
+     426.27,
+     20.19,
+     103.01
+    ],
+    "torque_low": 0.7517,
+    "torque_high": 0.4673,
+    "yield_need_mpa": 378.1,
+    "seconds": 422.1
    }
   }
  }

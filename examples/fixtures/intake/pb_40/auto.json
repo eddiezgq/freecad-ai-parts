@@ -2301,6 +2301,13 @@
       "use": "压板4 后端平顶垫块"
      }
     ]
+   },
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "seconds": 0.1
    }
   }
  },

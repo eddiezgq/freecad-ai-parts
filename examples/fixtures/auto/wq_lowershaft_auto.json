@@ -1590,6 +1590,30 @@
       "不完全定位：5 个点约束了 5 个自由度，没约束的（绕过点 (0, -25, 33.4853)、x 方向的轴转动）工序允许"
      ]
     }
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 3721.1,
+    "meshes": [
+     {
+      "size_mm": 15.43,
+      "stress_mpa": 3721.1
+     }
+    ],
+    "where_mm": [
+     187.1,
+     -51.79,
+     6.0
+    ],
+    "torque_low": 0.864,
+    "torque_high": 0.0421,
+    "yield_need_mpa": 4822.5,
+    "seconds": 40.6
    }
   },
   "test": {

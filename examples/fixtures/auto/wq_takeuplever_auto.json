@@ -1628,6 +1628,30 @@
       5.0
      ]
     }
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 1118.3,
+    "meshes": [
+     {
+      "size_mm": 3.89,
+      "stress_mpa": 1118.3
+     }
+    ],
+    "where_mm": [
+     -36.0,
+     155.3,
+     43.78
+    ],
+    "torque_low": 0.6849,
+    "torque_high": 0.1401,
+    "yield_need_mpa": 1148.9,
+    "seconds": 2.4
    }
   }
  },

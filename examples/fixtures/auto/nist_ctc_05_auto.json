@@ -1826,6 +1826,13 @@
       "use": "支承2"
      }
     ]
+   },
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "seconds": 0.3
    }
   },
   "test": {

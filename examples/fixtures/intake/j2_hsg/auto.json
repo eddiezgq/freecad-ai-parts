@@ -2080,6 +2080,30 @@
       "clamps": 4
      }
     }
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 632.6,
+    "meshes": [
+     {
+      "size_mm": 10.87,
+      "stress_mpa": 632.6
+     }
+    ],
+    "where_mm": [
+     -54.58,
+     6.81,
+     3.6
+    ],
+    "torque_low": 0.8895,
+    "torque_high": 0.2477,
+    "yield_need_mpa": 844.0,
+    "seconds": 7.1
    }
   }
  },

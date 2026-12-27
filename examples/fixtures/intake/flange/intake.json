@@ -39,7 +39,7 @@
   }
  ],
  "route": "scratch",
- "verdict": "passed",
+ "verdict": "crushed",
  "seconds": {
   "读零件": 0.1,
   "合计": 4.9
@@ -57,6 +57,39 @@
   "seconds": 4.2
  },
  "illustrative": true,
- "scheme": "flange",
- "result": "examples/fixtures/intake/flange/auto.json"
+ "result": "examples/fixtures/intake/flange/auto.json",
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 401.2,
+  "meshes": [
+   {
+    "size_mm": 8.54,
+    "stress_mpa": 396.6
+   },
+   {
+    "size_mm": 5.69,
+    "stress_mpa": 401.2
+   }
+  ],
+  "where_mm": [
+   35.75,
+   -33.45,
+   20.0
+  ],
+  "torque_low": 0.5649,
+  "torque_high": 0.3905,
+  "yield_need_mpa": 340.0,
+  "seconds": 17.6
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 401 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 39%，可是至少要 56% 才夹得住。材料屈服强度要到 340 MPa 这套才能用"
+  }
+ ]
 }

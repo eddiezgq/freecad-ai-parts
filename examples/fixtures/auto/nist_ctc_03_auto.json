@@ -1038,6 +1038,30 @@
     "screw": "ISO10642-M12x40-8.8",
     "dowel": "PIN-D12",
     "check": "底板孔口的定位孔多深、螺纹攻多深没有数据，螺钉拧进多少够不够判不了，照样本核对"
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 95478.8,
+    "meshes": [
+     {
+      "size_mm": 29.75,
+      "stress_mpa": 95478.8
+     }
+    ],
+    "where_mm": [
+     -24.0,
+     485.44,
+     1.91
+    ],
+    "torque_low": 0.9953,
+    "torque_high": 0.0016,
+    "yield_need_mpa": 142545.1,
+    "seconds": 341.4
    }
   },
   "test": {

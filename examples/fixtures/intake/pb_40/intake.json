@@ -51,5 +51,12 @@
  },
  "illustrative": true,
  "scheme": "pb_40",
- "result": "examples/fixtures/intake/pb_40/auto.json"
+ "result": "examples/fixtures/intake/pb_40/auto.json",
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "seconds": 0.1
+ }
 }

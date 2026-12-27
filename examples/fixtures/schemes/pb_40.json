@@ -318,7 +318,14 @@
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.4186
+  "cover": 0.4186,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "seconds": 0.1
+  }
  },
  "rules": {
   "fixture-families": "1",

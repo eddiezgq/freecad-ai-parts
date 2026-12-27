@@ -1663,6 +1663,16 @@
     ],
     "screw": "ISO10642-M8x16-8.8",
     "dowel": "PIN-D8"
+   },
+   "crush": {
+    "status": "unknown",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "why": "压紧 F2@(1, 1) 不是系列压板，压力上限没有数据",
+    "seconds": 0.2
    }
   }
  },
