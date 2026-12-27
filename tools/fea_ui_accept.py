@@ -524,6 +524,14 @@ def run(an, timeout=1800) -> dict:
     return {"box": box_, "result": res, "seconds": round(time.time() - t0, 1), "peak_mb": round(mem.peak, 1)}
 
 
+def field_name(names: list[str], field: str) -> str:
+    """显示的量在列表里的名字：新版 FreeCAD 后面带单位（“von Mises Stress [MPa]”），旧版不带"""
+    hit = [n for n in names if n == field or n.startswith(f"{field} [")]
+    if not hit:
+        raise ValueError(f"结果里没有“{field}”，可选：{names}")
+    return hit[0]
+
+
 def show_results(doc, field="von Mises Stress", name="result"):
     import FreeCADGui
 
@@ -535,10 +543,7 @@ def show_results(doc, field="von Mises Stress", name="result"):
         return None, None
     p = pipe[0]
     p.ViewObject.Visibility = True
-    names = list(p.ViewObject.getEnumerationsOfProperty("Field") or [])
-    if field not in names:                            # 失败时说出有哪些，好查（服务器英文环境 6.4，12-27）
-        raise ValueError(f"结果里没有“{field}”，可选：{names}")
-    p.ViewObject.Field = field
+    p.ViewObject.Field = field_name(list(p.ViewObject.getEnumerationsOfProperty("Field") or []), field)
     p.ViewObject.DisplayMode = "Surface"
     doc.recompute()
     v = FreeCADGui.activeDocument().activeView()

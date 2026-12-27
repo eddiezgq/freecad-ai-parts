@@ -72,3 +72,13 @@ def test_f6a_cases_match_the_library():
     assert len(ms) == 5 and {m["family"] for m in ms} >= {"polymer", "cast_iron", "titanium", "aluminum"}
     assert any(m.get("brittle") and m["family"] == "polymer" for m in ms)
     assert any(m["family"] == "polymer" and not m.get("brittle") for m in ms)
+
+
+def test_field_names_with_and_without_units():
+    """新版 FreeCAD 的显示量名字带单位，旧版不带，都要认（修之前 6.4、5.5 在 1.1.4 上红，修之后绿）"""
+    from tools import fea_ui_accept as A
+
+    assert A.field_name(["None", "Displacement Magnitude [mm]"], "Displacement Magnitude") == "Displacement Magnitude [mm]"
+    assert A.field_name(["von Mises Stress"], "von Mises Stress") == "von Mises Stress"
+    with pytest.raises(ValueError, match="可选"):
+        A.field_name(["Displacement [mm]"], "Displacement Magnitude")
