@@ -79,7 +79,8 @@
         "mesh_agree",
         "fail_fast",
         "time_limit_s",
-        "face_gap_mm"
+        "face_gap_mm",
+        "tangent_ratio"
       ],
       "properties": {
         "offset_max_mm": {
@@ -119,6 +120,9 @@
           "$ref": "#/$defs/param"
         },
         "face_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "tangent_ratio": {
           "$ref": "#/$defs/param"
         }
       }
