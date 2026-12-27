@@ -80,7 +80,10 @@
         "fail_fast",
         "time_limit_s",
         "face_gap_mm",
-        "tangent_ratio"
+        "tangent_ratio",
+        "column_factor",
+        "column_reach_mm",
+        "column_step_mm"
       ],
       "properties": {
         "offset_max_mm": {
@@ -123,6 +126,15 @@
           "$ref": "#/$defs/param"
         },
         "tangent_ratio": {
+          "$ref": "#/$defs/param"
+        },
+        "column_factor": {
+          "$ref": "#/$defs/param"
+        },
+        "column_reach_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "column_step_mm": {
           "$ref": "#/$defs/param"
         }
       }
