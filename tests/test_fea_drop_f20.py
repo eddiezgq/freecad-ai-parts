@@ -174,6 +174,27 @@ def test_soft_contact_is_stiffened():
     assert {i["name"]: i["verdict"] for i in DP.items_of({**_sum(), "contact_softness_ratio": 0.08}, 0, True)}["接触刚度"] == "unknown"
 
 
+def test_impact_output_is_by_increment():
+    """撞击按增量输出：按输出时刻输出时，CalculiX 重试后会多走一个零长度增量"""
+    from analysis.fea import direct
+
+    times = direct.output_times(1.2e-4, 1.2e-5)
+    assert direct.output_every({"times": times, "dt_max": 1e-6}) == ", TIME POINTS=TPTS"
+    for dt, k in ((1.2e-5, 1), (4e-6, 3), (5e-6, 2), (3e-5, 1)):
+        assert direct.output_every({"times": times, "dt_max": dt, "velocity": {0: [0, 0, -1]}}) == f", FREQUENCY={k}"
+
+
+def test_period_estimate_uses_one_face_only(monkeypatch):
+    """估周期用的软地基只加在最大的一个面上：每个节点都加，5 万节点的外壳让求解器崩掉"""
+    from analysis.fea import geometry, solve
+
+    seen = {}
+    monkeypatch.setattr(geometry, "faces", lambda p: ([{"id": "a", "area_mm2": 10.0}, {"id": "b", "area_mm2": 40.0}, {"id": "c", "area_mm2": 30.0}],))
+    monkeypatch.setattr(solve, "solve_bodies", lambda bodies, setup, ccx: (seen.update(b=bodies[0]) or {"freqs_hz": [3.0, 9.0, 500.0]}, None, None))
+    assert DP.first_period({"bodies": [{"id": "s", "step_path": "x", "material": {"density_kg_m3": 7850.0}, "loads": []}]}, "ccx") == pytest.approx(0.002)
+    assert [x["faces"] for x in seen["b"]["loads"]] == [["b"]]
+
+
 # ---------- 求解器算例 ----------
 
 def test_elastic_bar_hits_rigid_floor(bar):
@@ -284,3 +305,23 @@ def test_block_strikes_cantilever(tmp_path):
     got = -next(x["max_mm"][2] for x in s["body_travel"] if x["body"] == "block")
     record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
     assert got == pytest.approx(ref, rel=0.05) and _items(s)["能量守恒"] == "pass"
+
+
+def test_flat_plastic_part_with_friction_does_not_stall(tmp_path, monkeypatch):
+    """平底盒子带摩擦、带塑性从 1 m 落地：修之前第 5 个输出时刻出现零长度增量，之后步长一路缩到 1e-12 s 也算不下去"""
+    _need_fea()
+    from analysis.fea import solve
+
+    zero, plain = [], solve._ccx
+
+    def ccx(exe, tmp, *a, **k):
+        r = plain(exe, tmp, *a, **k)
+        with open(f"{tmp}/job.sta") as f:
+            zero.append([x for x in f if len(x.split()) >= 7 and x.split()[0] == "1" and float(x.split()[6]) < 1e-15])
+        return r
+    monkeypatch.setattr(solve, "_ccx", ccx)
+    monkeypatch.setattr(DP, "stiffer", lambda *_a: None)                   # 只看求解走不走得通，不加硬重算
+    p = _write(tmp_path / "box.step", lambda o: o.cut([(3, o.addBox(0, 0, 0, 80, 50, 20))], [(3, o.addBox(3, 3, 3, 74, 44, 40))]))
+    s = _run(_study(p, {"drop_height_mm": 1000, "friction": 0.2, "end_time_s": 7.2e-5, "time_step_s": 1.2e-5, "max_increment_s": 1.2e-5}, {"size_mm": 10},
+                    material="6061-T6", plasticity={"model": "perfectly_plastic"}))
+    assert s["completed"] and s["force_max_n"] > 0 and not any(zero)

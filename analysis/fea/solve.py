@@ -1989,8 +1989,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             # 压紧的两块静止不动，第一步 1e-5 s 时接触力假波动 30 %，1e-8 s 时 0.2 %（细则-F13 PR ④ 实测）
             head = "*STEP{}, INC=10000000\n*DYNAMIC, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
                 ", NLGEOM" if nlgeom else "", solver or SOLVER, dynamic["dt_max"] * (1e-3 if pressed else 1.0), dynamic["t_end"], dynamic["dt_max"] * 1e-7, dynamic["dt_max"])
-            out = out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n").replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") \
-                .replace("*CONTACT FILE\n", "*CONTACT FILE, TIME POINTS=TPTS\n")
+            when = DT.output_every(dynamic)
+            out = out.replace("*NODE FILE\n", f"*NODE FILE{when}\n").replace("*EL FILE\n", f"*EL FILE{when}\n").replace("*CONTACT FILE\n", f"*CONTACT FILE{when}\n")
+            if dynamic.get("velocity"):                            # 能量、地面反力和变形同一时刻输出
+                out = out.replace("*EL PRINT, ELSET=EALL, TOTALS=ONLY\n", f"*EL PRINT, ELSET=EALL, TOTALS=ONLY{when}\n") \
+                    .replace("*NODE PRINT, NSET=FLOOR, TOTALS=ONLY\n", f"*NODE PRINT, NSET=FLOOR, TOTALS=ONLY{when}\n")
         w.write(head)
         bcs()
         for k, (_, vals) in enumerate(dsp, 1):

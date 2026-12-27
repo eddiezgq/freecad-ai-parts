@@ -39,6 +39,15 @@ def time_points_card(times) -> str:
     return "*TIME POINTS, NAME=TPTS\n" + "".join(f"{t:.9g}\n" for t in times)
 
 
+def output_every(dyn: dict) -> str:
+    """输出卡的选项。平常：按输出时刻。撞击（有起步速度）：每 k 个增量输出一次，不让 CalculiX 去凑输出时刻——
+    面对面接触第一次没收敛时它用原步长重试（checkconvergence.c），这一步要是正好落在输出时刻，“下一个输出时刻”退了一格没补回来，
+    会多走一个长度为 0 的增量，加速度除以步长的平方，后面就乱了（细则-F20：盒子平着落地，算到第 5 个输出时刻就再也不收敛）"""
+    if not dyn.get("velocity"):
+        return ", TIME POINTS=TPTS"
+    return f", FREQUENCY={max(1, int(float(dyn['times'][0]) / dyn['dt_max'] + 1e-6))}"
+
+
 def step_times(sta: str, step: int) -> dict[int, float]:
     """.sta 里这一步各个收敛增量的步内时间 {增量号: 秒}（尝试号后面带 U 的没收敛，不算）"""
     out = {}

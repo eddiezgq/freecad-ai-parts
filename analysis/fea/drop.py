@@ -346,7 +346,7 @@ def direct_energy_item(raw: dict, loaded: bool, friction: bool, res: dict) -> di
 # ---------- 自动时长与步长 ----------
 
 def first_period(inner: dict, ccx: str) -> float:
-    """自由振动的第一个弹性周期 s：给零件加极软的地基，去掉六个刚体频率。接触按粘住算（只用来估时间）"""
+    """自由振动的第一个弹性周期 s：给零件加极软的地基（只加在最大的一个面上：每个节点都加，大模型会让求解器崩掉），去掉六个刚体频率。接触按粘住算（只用来估时间）"""
     from analysis.fea import geometry, solve
 
     lv = {**inner, "bodies": [dict(b, plastic=None) for b in inner["bodies"]], "connections": [dict(c, type="bonded") for c in inner.get("connections") or []]}
@@ -355,8 +355,9 @@ def first_period(inner: dict, ccx: str) -> float:
     area = sum(float(f.get("area_mm2") or 0) for f in rows) or 1.0
     rho = float(b0["material"]["density_kg_m3"]) * 1e-12
     vol = area ** 1.5 / 15                                       # 立方体正好；薄板、长杆偏大，整体频率到十几 Hz，仍低于下面的 30 Hz
-    k = rho * vol * (2 * math.pi * 3.0) ** 2 / area              # 整体约 3 Hz
-    b0["loads"] = [*b0["loads"], {"type": "elastic_support", "faces": [f["id"] for f in rows], "stiffness_n_per_mm3": k}]
+    big = max(rows, key=lambda f: float(f.get("area_mm2") or 0))
+    k = rho * vol * (2 * math.pi * 3.0) ** 2 / float(big["area_mm2"])              # 整体约 3 Hz
+    b0["loads"] = [*b0["loads"], {"type": "elastic_support", "faces": [big["id"]], "stiffness_n_per_mm3": k}]
     m = solve.solve_bodies(lv["bodies"], dict(lv, frequency=10, prestress=False, accel_dirs=(), mass_total=False), ccx)[0]
     f = [float(x) for x in m["freqs_hz"] if float(x) > 30.0]
     if not f:
@@ -382,7 +383,7 @@ def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dic
         while True:
             r, sf = once(t_end, dt, out, repeat, what)
             up = stiffer(r["contact_softness_ratio"], r["contact_scale"])
-            if not up or r["stopped"]:
+            if not up or not r["completed"]:             # 没算完的那一遍，软不软说明不了什么
                 return r, sf
             stiff[0], what = up, "跌落：接触太软，加硬重算"
 
@@ -423,7 +424,7 @@ def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dic
         items.append(trust.item("算完没有", trust.UNKNOWN,
                                 f"中途停下了，只算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）：后面有没有更大的峰值不知道" if res["stopped"] else
                                 f"算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）就不收敛了：结果只到这一刻",
-                                "从头再算完" if res["stopped"] else "减小步长上限；检查接触、塑性是否让结构垮了"))
+                                "从头再算完" if res["stopped"] else "减小步长上限；把摩擦系数改成 0 或换个角度落地再试；检查接触、塑性是否让结构垮了"))
     elif check:
         for k in range(2):                                 # 减半一次不够，步长又是程序定的，就拿细的当结果再减半一次
             fine_out = out if "time_step_s" in st or res["nodes"] * t_end / out * 2 > 0.8 * DT.MAX_NODE_OUTPUTS else min(out, dt / 2)

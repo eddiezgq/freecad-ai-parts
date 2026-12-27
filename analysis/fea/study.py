@@ -1074,7 +1074,7 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
             res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
             res["contact_softness_ratio"] = drop.softness_between(res["_impact"]["penetration"], res["u_max_mm"])
             up = drop.stiffer(res["contact_softness_ratio"], res["contact_scale"])
-            if not up or res["stopped"]:
+            if not up or not res["completed"]:           # 没算完的那一遍，软不软说明不了什么
                 break
             dyn["penalty_scale"] = up
     else:
