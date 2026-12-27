@@ -31,7 +31,7 @@ MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/mater
                   ROOT / "freecad_addon/fc/ai_design_doc.py", ROOT / "assist/shaft_design.py", ROOT / "assist/shaft_model.py", ROOT / "assist/shaft_tolerance.py",
                   ROOT / "assist/design.py",
                   # AI 设计法兰盘（ADR-0330）
-                  ROOT / "assist/part_loop.py", ROOT / "assist/flange_design.py", ROOT / "assist/flange_model.py", ROOT / "engine/bolt_group.py",
+                  ROOT / "assist/part_loop.py", ROOT / "assist/flange_design.py", ROOT / "assist/part_tolerances.py", ROOT / "assist/flange_model.py", ROOT / "engine/bolt_group.py",
                   ROOT / "assist/bracket_design.py", ROOT / "assist/bracket_model.py",
                   ROOT / "assist/housing_design.py", ROOT / "assist/housing_model.py", ROOT / "freecad_addon/fc/ai_housing_doc.py",
                   ROOT / "assist/gearbox_design.py", ROOT / "assist/gearbox_model.py", ROOT / "freecad_addon/fc/ai_gearbox_doc.py",

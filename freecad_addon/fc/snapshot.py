@@ -141,6 +141,21 @@ def build_document(scene: Scene):
         return _build(scene)
 
 
+def bom_props(comp: dict) -> list[tuple[str, str, str]]:
+    """明细栏要用的：型号、名称、单重、材料、厂家。库里没有的不写，不估。"""
+    from freecad_addon.core.new_part import CATEGORY_NAMES
+
+    par = comp.get("params", {})
+    val = lambda k: (par.get(k) or {}).get("value")
+    made = comp.get("category") == "custom_part"
+    out = [("FapModel", str(comp.get("model", "")).split("（")[0], "型号或图号"),
+           ("FapName", "" if made else CATEGORY_NAMES.get(comp.get("category", ""), ""), "名称"),
+           ("FapMassKg", f"{val('mass_kg'):g}" if val("mass_kg") else "", "单重 kg"),
+           ("FapMaterial", str(val("material") or ""), "材料"),
+           ("FapVendor", "" if made else str(comp.get("vendor", "")), "厂家")]
+    return [q for q in out if q[1]]
+
+
 def _build(scene: Scene):
     doc = target_document()
     clear_ours(doc)
@@ -158,6 +173,8 @@ def _build(scene: Scene):
         _prop(obj, "FapInstance", name, "实例名")
         _prop(obj, "FapComponent", comp.get("id", ""), "组件 id")
         _prop(obj, "FapCategory", comp.get("category", ""), "品类")
+        for key, val, what in bom_props(comp):           # 装配图的明细栏照这几项写（ADR-0349）
+            _prop(obj, key, val, what)
         group.addObject(obj)
         for m in by_inst.get(name, []):
             mk = doc.addObject("Part::Feature", m.object_name)
