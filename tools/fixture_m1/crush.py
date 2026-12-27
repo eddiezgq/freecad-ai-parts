@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.fixture import crush as CR
 
+FACES_MAX = 1500             # 面比这多的不按壁厚加密网格
 WORD = {"pass": "不会压坏", "fail": "会压坏", "unknown": "没有结论"}
 
 
@@ -75,7 +76,8 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
         return out("unknown", "fem", **base, why="这台机器没有 CalculiX，有限元没算")
     from analysis.fea import fixture_crush as FE
     win = lambda s: CR.window(s, base["allow_mpa"], hold["s_star"], hold["required"])
-    r = FE.run(lambda size: make(size)[0], [h / p["mesh_ratio"] ** k for k in range(3)], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0])
+    r = FE.run(lambda size: make(size)[0], [h / p["mesh_ratio"] ** k for k in range(3)], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0],
+               walls=len(geom["faces"]) <= FACES_MAX)
     if "why" in r:
         return out("unknown", "fem", **base, **({"meshes": r["meshes"]} if r["meshes"] else {}), why=r["why"])
     lo, hi = win(r["stress_mpa"])

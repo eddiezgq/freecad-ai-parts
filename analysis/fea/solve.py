@@ -273,6 +273,17 @@ def _straighten_bad(gmsh, rounds=4) -> bool:
     return True
 
 
+class no_walls:
+    """这一段里划网格不量壁厚（粗筛、面特别多的零件用：几千个小平面时光判“点在不在零件里”就要半小时以上）。薄壁不再自动加密，要靠几档网格比"""
+    on = False
+
+    def __enter__(self):
+        no_walls.on = True
+
+    def __exit__(self, *_):
+        no_walls.on = False
+
+
 _WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
 
 
@@ -416,7 +427,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     # 壁厚在加尺寸场之前、按全局尺寸划的面网格上量（细则-F5 决定 2）：加密球里成千上万个小三角形不参与，各层收敛网格用同一份
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
     gmsh.model.mesh.generate(2)
-    thin = _wall_thickness(gmsh, h)
+    thin = [] if no_walls.on else _wall_thickness(gmsh, h)
     gmsh.model.mesh.clear()
     fields = []
     f = gmsh.model.mesh.field

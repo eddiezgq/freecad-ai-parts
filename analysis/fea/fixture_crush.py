@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Sequence
 
 import numpy as np
 
 from analysis.fea import fixture_contact as FC
+from analysis.fea import solve as SV
 from analysis.fea import study as S
 from analysis.fea import trust
 
@@ -37,15 +39,16 @@ def peak(surface: dict, contacts: Sequence[dict], exclude_mm: float) -> tuple[fl
     return float(v[i]), [round(float(q), 2) for q in p[i]]
 
 
-def run(make: Callable[[float], dict], sizes: Sequence[float], ccx: str, *, exclude_mm: float, agree: float, enough: Callable[[float], bool]) -> dict:
-    """make(单元大小) → 算例；sizes 从粗到细。enough(应力)：粗网格就看得出会压坏，不用再算。
+def run(make: Callable[[float], dict], sizes: Sequence[float], ccx: str, *, exclude_mm: float, agree: float, enough: Callable[[float], bool], walls: bool = True) -> dict:
+    """make(单元大小) → 算例；sizes 从粗到细。enough(应力)：粗网格就看得出会压坏，不用再算。walls 假：不按壁厚加密（面特别多的零件，见 solve.no_walls）。
     返回 {meshes, stress_mpa, where_mm} 或 {why, meshes}"""
     got: list[dict] = []
     where = None
     for h in sizes:
         st = make(h)
         try:
-            r = FC.solve(st, ccx, None, {x["name"] for x in st["loads"]})
+            with contextlib.nullcontext() if walls else SV.no_walls():
+                r = FC.solve(st, ccx, None, {x["name"] for x in st["loads"]})
         except (S.StudyInvalid, RuntimeError, ValueError, LookupError, MemoryError) as e:
             return {"meshes": got, "why": f"有限元（单元 {h:g} mm）没算成：{str(e)[:200]}"}
         if r["status"] != "ok" or r["mesh_quality"]["verdict"] == trust.FAIL:

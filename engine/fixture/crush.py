@@ -16,6 +16,7 @@ from pathlib import Path
 from engine.fixture import family as F
 
 RULES = Path(__file__).resolve().parents[2] / "schema" / "rules" / "fixture-crush.json"
+TOUCH_MM = 0.2              # 压点离面的高低差多少以内算碰到
 UP = 0.2                    # 接触点的反力方向和压紧方向相反的程度至少多少才承力；侧面的定位点只夹紧时不受力，不放进算例
 
 
@@ -105,6 +106,8 @@ def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | No
             lo, hi = f.get("bbox_mm") or (None, None)
         else:
             continue
+        if d > TOUCH_MM:                                    # 压点悬在面上方：没压到
+            continue
         if lo is not None:
             d += max(0.0, *(a - b - 0.5 for a, b in zip(lo, p, strict=True)), *(b - a - 0.5 for a, b in zip(hi, p, strict=True)))
         if best is None or d < best[0]:
@@ -128,7 +131,7 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
         n = c["normal"]
         j = c["face"] if c.get("face") is not None else face_near(geom, c["point_mm"], n)
         if j is None:
-            return None, f"{c['name']} 没落在零件的平面或外圆上，算例搭不成"
+            return None, f"{c['name']} 那一点没碰到零件的平面或外圆（下面是空的，或者是别的曲面），算不了"
         b = {"body": "part", "name": f"p{i}", "faces": [geom["faces"][j]["index"] + 1], "point_mm": [float(q) for q in c["point_mm"]], "radius_mm": r}
         if f is None:
             m = math.hypot(*n)
