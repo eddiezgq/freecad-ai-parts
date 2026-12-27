@@ -1789,21 +1789,34 @@ def _ramp_zigzag(pts, z_from, z_to, tan_a, f):
 
 
 def chain_trace3d(curves, z_top, f, f_plunge, clear=5.0, retract=2.0, note=""):
-    """三维链（ADR-0347）：curves 每条 {"pts": [(x, y, z), …] 刀尖路径（程序坐标）, "closed": bool}；一层走完，不分层。
-    起点上方快移到 z_top + clear → 快移到 max(z_top, 起点 z) + retract → 下刀速度切到起点 → 沿链切削 → 抬到 z_top + clear"""
+    """三维链（ADR-0347）：curves 每条 {"pts": [(x, y, z), …] 刀尖路径（程序坐标）, "closed": bool}，可带 "layers"（各层点列，ADR-0352）。
+    起点上方快移到 z_top + clear → 快移到 max(z_top, 起点 z) + retract → 下刀速度切到起点 → 沿链切削 → 抬到 z_top + clear。
+    分层：封闭链在起点直接下到下一层；开放链层间抬到 max(z_top, 上一层与这一层最高处) + retract、快移回起点再下刀"""
     mv = [{"t": "comment", "text": note or "按链铣轮廓（三维链）"}]
     for c in curves:
-        pts = [tuple(float(v) for v in p[:3]) for p in c["pts"]]
-        if len(pts) < 2:
-            continue
-        if c.get("closed") and math.dist(pts[0], pts[-1]) > 1e-6:
-            pts.append(pts[0])
-        x0, y0, z0 = pts[0]
-        mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear},
-               {"t": "rapid", "x": x0, "y": y0, "z": max(z_top, z0) + retract},
-               {"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge}]
-        mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y, z in pts[1:]]
-        mv.append({"t": "rapid", "x": pts[-1][0], "y": pts[-1][1], "z": z_top + clear})
+        layers = c.get("layers") or [c["pts"]]
+        prev, prev_hi = None, z_top
+        for lp in layers:
+            pts = [tuple(float(v) for v in p[:3]) for p in lp]
+            if len(pts) < 2:
+                continue
+            if c.get("closed") and math.dist(pts[0], pts[-1]) > 1e-6:
+                pts.append(pts[0])
+            x0, y0, z0 = pts[0]
+            if prev is not None and c.get("closed") and math.dist(prev[:2], (x0, y0)) < 1e-6:
+                mv.append({"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge})    # 封闭链：在起点直接下到下一层（ADR-0352）
+            else:
+                hi = max(z_top, prev_hi, *(p[2] for p in pts)) + retract if prev is not None else None
+                if prev is not None:                                                   # 开放链：层间抬到链最高处以上 retract、回起点
+                    mv += [{"t": "rapid", "x": prev[0], "y": prev[1], "z": hi}, {"t": "rapid", "x": x0, "y": y0, "z": hi}]
+                else:
+                    mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear}]
+                mv += [{"t": "rapid", "x": x0, "y": y0, "z": max(z_top, z0) + retract},
+                       {"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge}]
+            mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y, z in pts[1:]]
+            prev, prev_hi = pts[-1], max(p[2] for p in pts)
+        if prev is not None:
+            mv.append({"t": "rapid", "x": prev[0], "y": prev[1], "z": z_top + clear})
     return mv
 
 

@@ -4824,6 +4824,26 @@
    "en": "a drawn rectangular avoid area gives exactly the same path as an identical ready-made sketch, clearing the clamp by radius + gap; a drawn circular boundary keeps the tool centre inside"
   },
   "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-564",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_guard_on_slope",
+  "category": "geom",
+  "title": {
+   "zh": "三维链防过切：零件上方那侧平底刀落在斜面上，刀尖 Z 与解析解一致；零件外那侧不误抬",
+   "en": "3D chain gouge guard: on the part side the flat tool rests on the slope with tip Z matching the analytic value; no false lift on the free side"
+  },
+  "source": "ADR-0352"
+ },
+ {
+  "id": "CAM-565",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_op_guard_calculate",
+  "category": "must",
+  "title": {
+   "zh": "三维链偏置分层、防过切后整步计算没有错误级检查（仿真确认不过切）",
+   "en": "3D chain offset with passes and gouge guard: full calculation has no error-level checks (simulation confirms no gouge)"
+  },
+  "source": "ADR-0352"
  }
 ]
 }
