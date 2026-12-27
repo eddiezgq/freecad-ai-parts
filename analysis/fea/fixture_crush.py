@@ -1,4 +1,4 @@
-"""压板压不压得坏的有限元部分（ADR-0260 S23）：只夹紧，取离所有接触点够远处的最大应力。调用本机 CalculiX；不联网、不调用 LLM。
+"""压板压不压得坏的有限元部分（ADR-0260 S23）：只夹紧，取最大应力（被压的面上离接触点近的一小块不看）。调用本机 CalculiX；不联网、不调用 LLM。
 
 粗筛，不是精算：线弹性，支承是只推不拉的弹簧（接触迭代用 fixture_contact），切向几乎不管（不替零件抗弯，偏安全）。相邻两档网格差太多就再加一档，到最后一档还差太多不下结论。
 """
@@ -14,11 +14,16 @@ from analysis.fea import study as S
 from analysis.fea import trust
 
 
-def peak(surface: dict, points: Sequence[Sequence[float]], exclude_mm: float) -> tuple[float, list[float]] | None:
-    """离所有接触点都超过 exclude_mm 的表面节点里最大的 von Mises 应力和它的位置；没有这样的节点返回 None。
-    实体里的弯曲、薄壁的最大应力都在表面上"""
+def peak(surface: dict, contacts: Sequence[dict], exclude_mm: float) -> tuple[float, list[float]] | None:
+    """表面节点里最大的 von Mises 应力和它的位置；全被排除了返回 None。实体的弯曲、薄壁的最大应力都在表面上。
+    contacts：{point_mm, faces}。只排除接触点所在的那个面上 exclude_mm 以内的节点：薄壁背面、管子内壁正对压点处是真的弯曲，要看"""
     p, v = np.asarray(surface["positions"], float), np.asarray(surface["vm"], float)
-    far = np.min(np.linalg.norm(p[:, None] - np.asarray(points, float)[None], axis=2), axis=1) > exclude_mm
+    tri, of = np.asarray(surface["triangles"]), np.asarray(surface["face_of_triangle"])
+    far = np.ones(len(p), bool)
+    for c in contacts:
+        on = np.zeros(len(p), bool)
+        on[np.unique(tri[np.isin(of, list(c["faces"]))])] = True
+        far &= ~(on & (np.linalg.norm(p - np.asarray(c["point_mm"], float), axis=1) <= exclude_mm))
     if not far.any():
         return None
     i = int(np.argmax(np.where(far, v, -1.0)))
@@ -38,9 +43,11 @@ def run(make: Callable[[float], dict], sizes: Sequence[float], ccx: str, *, excl
             return {"meshes": got, "why": f"有限元（单元 {h:g} mm）没算成：{str(e)[:200]}"}
         if r["status"] != "ok" or r["mesh_quality"]["verdict"] == trust.FAIL:
             return {"meshes": got, "why": f"有限元（单元 {h:g} mm）没有可用的结果：{r.get('message') or '网格质量不行'}"[:300]}
-        top = peak(r["surface"], [x["point_mm"] for x in st["supports"] + st["loads"]], exclude_mm)
+        if bad := [*r["coarse"], *(c["name"] for c in r["coarse_loads"] if c["coarse"])]:
+            return {"meshes": got, "why": f"有限元（单元 {h:g} mm）接触处网格太粗：{'、'.join(bad)}"}
+        top = peak(r["surface"], st["supports"] + st["loads"], exclude_mm)
         if top is None:
-            return {"meshes": got, "why": f"零件太小，没有离接触点超过 {exclude_mm:g} mm 的地方，这个办法看不出来"}
+            return {"meshes": got, "why": f"零件太小，去掉接触点附近 {exclude_mm:g} mm 就没有地方可看，这个办法看不出来"}
         got.append({"size_mm": round(h, 2), "stress_mpa": round(top[0], 1)})
         if top[0] >= max(m["stress_mpa"] for m in got) - 0.05:
             where = top[1]

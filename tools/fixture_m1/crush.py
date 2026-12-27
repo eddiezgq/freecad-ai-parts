@@ -22,20 +22,28 @@ WORD = {"pass": "不会压坏", "fail": "会压坏", "unknown": "没有结论"}
 
 
 def _solid(step: str):
-    """solid(a, b)：线段全在零件里"""
+    """(solid(a, b)：线段全在零件里, inside(p)：点在零件里)"""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
     from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+    from OCP.TopAbs import TopAbs_IN
 
     from tools.fixture_m1 import extract_part_occ as X
     cut = IntCurvesFace_ShapeIntersector()
-    cut.Load(X.load_step(step), 1e-4)
+    shape = X.load_step(step)
+    cut.Load(shape, 1e-4)
+    at = BRepClass3d_SolidClassifier(shape)
+
+    def inside(p) -> bool:
+        at.Perform(gp_Pnt(*p), 1e-4)
+        return at.State() == TopAbs_IN
 
     def solid(a, b) -> bool:
         d = [q - p for p, q in zip(a, b, strict=True)]
         n = sum(q * q for q in d) ** 0.5
         cut.Perform(gp_Lin(gp_Pnt(*a), gp_Dir(*d)), 0.05, n - 0.05)      # 两头各让 0.05：点就在面上
-        return cut.NbPnt() == 0
-    return solid
+        return cut.NbPnt() == 0 and inside([(p + q) / 2 for p, q in zip(a, b, strict=True)])      # 没碰到面，中点又在零件里：一路都在里面
+    return solid, inside
 
 
 def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = None, ccx: str | None = None) -> dict:
@@ -47,8 +55,6 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
 
     def out(status: str, by: str, **kw) -> dict:
         return {"status": status, "by": by, **kw, "seconds": round(time.perf_counter() - t0, 1)}
-    if CR.straight(cs, _solid(step)):
-        return out("pass", "geometry")
     mid = material or tab["default_material"]["id"]
     m = materials.get(mid)
     base = {"material": mid, "assumed": material is None}
@@ -57,6 +63,8 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
     base |= {"yield_mpa": float(m["yield_strength_mpa"]), "allow_mpa": round(m["yield_strength_mpa"] / p["yield_safety"], 1)}
     press, why = CR.forces(cs, run.get("straps") or {})
     if why is None:
+        if CR.straight(cs, press, base["allow_mpa"], *_solid(step)):
+            return out("pass", "geometry", material=mid, assumed=material is None)
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
         make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
         why = make(h)[1]
@@ -94,6 +102,16 @@ def steps(d: Path) -> dict[str, str]:
     return {sha256_file(str(p)): str(p) for p in sorted(d.rglob("*")) if p.suffix.lower() in (".step", ".stp")}
 
 
+def judge(rec: dict, c: dict) -> dict:
+    """已有的送件记录补上压不压得坏的结果，结论跟着改：过关的会压坏改成“会压坏”，没有结论改成“还没有结论”"""
+    out = {k: v for k, v in rec.items() if k != "crush"} | {"crush": c}
+    if rec["verdict"] != "passed" or c["status"] == "pass":
+        return out
+    out.pop("scheme", None)
+    gap = {"kind": "part_crushed", "text": f"夹具拼出来了、夹得住，但{say(c)}"}
+    return out | ({"verdict": "crushed", "gaps": [gap]} if c["status"] == "fail" else {"verdict": "timeout", "gaps": [gap, {"kind": "time_limit", "text": "压不压得坏没有结论：不等于做不成"}]})
+
+
 def _dump(p: Path, d) -> None:
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -113,25 +131,33 @@ def main() -> int:
             print(f"{rid}：没有它的 STEP，没查")
             continue
         auto, g = (json.loads(q.read_text(encoding="utf-8")) for q in (rp, ROOT / sr["source"]["geometry"]))
+        sent = rp.with_name("intake.json")                      # 送件来的：材料按送件时给的，结论也要跟着改
+        note = json.loads(sent.read_text(encoding="utf-8")) if sent.exists() else None
+        mat = note["part"].get("material") if note else None
         c = (auto["runs"].get("real") or {}).get("crush")
         if not redo or c is None and sr["result"].get("hold", {}).get("status") == "pass":
-            c = check(sr, auto["runs"]["real"], g, by[sha])
+            c = check(sr, auto["runs"]["real"], g, by[sha], mat)
             auto["runs"]["real"]["crush"] = c
             _dump(rp, auto)
             sr["result"]["crush"] = c
             _dump(RP.STORE / f"{rid}.json", sr)
+            if note:
+                _dump(sent, judge(note, c))
             print(f"{rid}：{say(c)}，{c['seconds']:.0f} 秒", flush=True)
         if redo and (c is None or c["status"] != "pass"):
             t0, tab = time.perf_counter(), I.rules()
             others = [x for x in recs.values() if x["source"].get("step_sha256") != sha]
             left = lambda t0=t0, tab=tab: tab["limits_s"]["total"]["value"] - (time.perf_counter() - t0)
-            r = I.solve(sr["source"]["geometry"], g, others, tab, {}, left, crush=I.crusher(by[sha], None), scratch=False)
+            r = I.solve(sr["source"]["geometry"], g, others, tab, {}, left, crush=I.crusher(by[sha], mat), scratch=False)
             print(f"{rid} 换路：{r['verdict']}", flush=True)
             if r["verdict"] == "passed":
                 new = r["auto"] | {"part": auto["part"]}
                 _dump(rp, new)
                 recs[rid] = RP.record_of(new, rid, sr["source"]["result"])
                 _dump(RP.STORE / f"{rid}.json", recs[rid])
+                if note:
+                    note = {k: v for k, v in note.items() if k not in ("gaps", "scratch")} | {k: r[k] for k in ("sources", "templates", "route", "verdict") if r.get(k) is not None}
+                    _dump(sent, judge(note | {"scheme": rid, "illustrative": True, "result": sr["source"]["result"]}, new["runs"]["real"]["crush"]))
                 print("   ", say(new["runs"]["real"]["crush"]), flush=True)
     return 0
 

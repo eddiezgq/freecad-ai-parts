@@ -59,6 +59,7 @@ def box(tmp_path, monkeypatch):
     import hashlib
     sha = hashlib.sha256(b"x").hexdigest()
     monkeypatch.setattr(I, "_read", lambda s, n: {"solids": 1, "geometry": _g(sha)})
+    monkeypatch.setattr(I, "crusher", lambda step, material: lambda auto, g, cap: {"status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "seconds": 0.0})      # 假 STEP 读不了；压不压得坏另有测试（ADR-0260 S23）
     return {"step": step, "kw": {"home": tmp_path / "intake", "store": store, "say": quiet}, "store": store, "home": tmp_path / "intake"}
 
 

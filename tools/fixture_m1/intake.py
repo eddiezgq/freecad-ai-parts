@@ -338,6 +338,9 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     flat = lambda i: next((h.record["scheme"].get("template") or "").startswith("flat4-") for h in hits if h.record["id"] == i)
     rest = [f"旧方案 {s['id']}" for s in src if (s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")) and not (AU.GIVEN.get("raw_base") and flat(s["id"]))]
     rest += [f"模板“{TEMPLATES[f['family']]}”" for f in fits if f["outcome"] in ("timeout", "not_tried") or f.get("why", [""])[0].startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
+    dark = next((c for _, c in hurt if c["status"] == "unknown"), None)
+    if dark:
+        rest.insert(0, "压不压得坏")
     if missed:
         auto, why = missed[-1]
         gaps = [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]
@@ -345,8 +348,6 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     if hurt:
         auto, c = min(hurt, key=lambda q: (q[1]["status"] == "fail", q[1].get("yield_need_mpa", 0.0)))      # 没有结论的先报；都会压坏，报要求材料最不硬的那套
         gaps = [{"kind": "part_crushed", "text": f"夹具拼出来了、夹得住，但{KR.say(c)}"}]
-        if c["status"] == "unknown":
-            rest.insert(0, "压不压得坏")
         if rest:
             return out | {"auto": auto, "crush": c, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"{'、'.join(rest)} 没有结论、没轮到试或程序出错：不等于做不成"}]}
         return out | {"auto": auto, "crush": c, "verdict": "crushed", "gaps": gaps}
@@ -408,7 +409,8 @@ def keep(p: Path, sr: dict, home: Path) -> bool:
         if not old["source"]["result"].startswith(_rel(home)) or RU.trust(old) > 0:
             return False
         good = lambda r: (r["result"].get("hold", {}).get("status") == "pass") + (r["result"].get("crush", {}).get("status") == "pass")
-        if good(old) > good(sr):
+        known = old["result"].get("crush", {}).get("status") == "fail" and sr["result"].get("crush", {}).get("status") == "unknown"
+        if good(old) > good(sr) or known:                     # 已经知道会压坏的，不被“没有结论”盖掉：盖掉就又能当样板了
             return False
     _write(p, sr)
     return True

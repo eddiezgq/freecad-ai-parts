@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -52,10 +53,13 @@ def test_window_takes_the_worst_of_both_ends():
 
 
 def test_straight_down_needs_support_and_solid_under_every_clamp():
-    yes, no = (lambda a, b: True), (lambda a, b: False)
-    assert CR.straight(STACK, yes) and not CR.straight(STACK, no)
-    off = [*STACK[:-1], STACK[-1] | {"point_mm": [83, 0, 20]}]
-    assert not CR.straight(off, yes) and not CR.straight(STACK[:3], yes)
+    yes, no, any_ = (lambda a, b: True), (lambda a, b: False), (lambda p: True)
+    go = lambda cs, solid, inside=any_: CR.straight(cs, [31400.0, 31400.0], 100.0, solid, inside)
+    assert go(STACK, yes) and not go(STACK, no)
+    assert not go([*STACK[:-1], STACK[-1] | {"point_mm": [83, 0, 20]}], yes) and not CR.straight(STACK[:3], [], 100.0, yes, any_)
+    # 摊开压力要半径 10 的一圈实体：Ø19 的杆不够，Ø21 够；查的是半路那个断面
+    rod = lambda r: lambda p: min(math.hypot(p[0] - x, p[1]) for x in (0, 80)) < r and p[2] == 10
+    assert not go(STACK, yes, rod(9.5)) and go(STACK, yes, rod(10.5))
 
 
 def test_side_stops_are_left_out_and_vees_kept():
@@ -77,11 +81,27 @@ def test_study_refuses_points_off_the_part():
     assert CR.study("x", STACK[2:], [1.0, 1.0], g, "x.step", "Q235", 5.0)[1] == "没有承压板力的支承点"
 
 
-@pytest.mark.parametrize("r", [FEM, BAD, {"status": "pass", "by": "geometry", "seconds": 0.1}, {"status": "unknown", "by": "fem", "why": "没收敛"}])
+@pytest.mark.parametrize("r", [FEM, BAD, {"status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "seconds": 0.1}, {"status": "unknown", "by": "fem", "why": "没收敛"}])
 def test_results_fit_the_schema(r):
     assert not list(Draft202012Validator(SCHEME).iter_errors(r)) and KR.say(r)
     if r["by"] == "fem" and "stress_mpa" in r:
         assert list(Draft202012Validator(SCHEME).iter_errors({k: v for k, v in r.items() if k != "torque_low"}))
+
+
+def test_only_the_pressed_face_near_the_contact_is_skipped():
+    """薄板背面正对压点处是真的弯曲：离压点 2 mm 也要看（独立审查查出）"""
+    from analysis.fea import fixture_crush as FE
+    s = {"positions": [[0, 0, 2], [3, 0, 2], [0, 3, 2], [0, 0, 0], [3, 0, 0], [0, 3, 0]], "vm": [900.0, 5.0, 5.0, 420.0, 6.0, 6.0], "triangles": [[0, 1, 2], [3, 4, 5]], "face_of_triangle": [2, 1]}
+    assert FE.peak(s, [{"point_mm": [0, 0, 2], "faces": [2]}], 10.0) == (420.0, [0.0, 0.0, 0.0])
+    assert FE.peak(s, [{"point_mm": [0, 0, 2], "faces": [1, 2]}], 10.0) is None
+
+
+def test_stored_intake_record_follows_the_recheck():
+    old = {"verdict": "passed", "scheme": "x", "illustrative": True}
+    assert KR.judge(old, FEM) == old | {"crush": FEM}
+    r = KR.judge(old, BAD)
+    assert r["verdict"] == "crushed" and "scheme" not in r and r["gaps"][0]["kind"] == "part_crushed"
+    assert KR.judge(old, {"status": "unknown", "by": "fem", "why": "没收敛"})["verdict"] == "timeout"
 
 
 # ---------------------------------------------------------------- 接进送件流程
@@ -113,6 +133,13 @@ def test_unknown_is_never_called_impossible_or_a_pass(box, monkeypatch):  # noqa
     assert r["verdict"] == "timeout" and "压不压得坏" in r["gaps"][-1]["text"]
 
 
+def test_no_answer_does_not_overwrite_a_known_crush(box, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(I, "_scratch", lambda p: I.RP.AU.blank(p) | {"stuck": "没搜到"})
+    _intake(box, monkeypatch, [BAD])
+    _intake(box, monkeypatch, [{"status": "unknown", "by": "fem", "why": "没收敛"}])
+    assert json.loads((box["store"] / "new_part.json").read_text(encoding="utf-8"))["result"]["crush"]["status"] == "fail"
+
+
 def test_pass_carries_the_result_and_the_material(box, monkeypatch):  # noqa: F811
     r, seen = _intake(box, monkeypatch, [FEM], material="45-QT")
     _valid(r)
@@ -135,6 +162,7 @@ def test_crushing_scheme_is_no_sample_for_others():
     rec = json.loads((ROOT / "examples/fixtures/schemes/nist_ftc_11.json").read_text(encoding="utf-8"))
     ok, bad = ({**rec, "result": {**rec["result"], "crush": c}} for c in (FEM, BAD))
     assert RU.rank(C.code(g), g, [ok]) and not RU.rank(C.code(g), g, [bad])
+    assert not RU.rank(C.code(g), g, [{**rec, "result": {**rec["result"], "crush": {"status": "unknown", "by": "fem", "why": "x"}}}])
 
 
 def test_torque_table_rounds_inwards():
@@ -167,4 +195,4 @@ def test_beam_under_a_central_clamp_matches_the_textbook(tmp_path):
     span = L - 2 * a
     mid = 3 * F_ * span / (2 * B * H**2)
     assert 0.9 * mid < r["stress_mpa"] < 1.1 * mid          # 下表面正对压点的地方离接触点 20 mm，算在里面
-    assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)([a, 10, 0], [a, 10, H]) and len(r["meshes"]) >= 2
+    assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)[0]([a, 10, 0], [a, 10, H]) and not KR._solid(step)[0]([a, 10, H + 5], [a, 10, H + 9]) and len(r["meshes"]) >= 2

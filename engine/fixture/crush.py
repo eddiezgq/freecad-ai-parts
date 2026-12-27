@@ -58,19 +58,33 @@ def bearing(contacts: Sequence[Mapping]) -> list[Mapping]:
     return [c for c in contacts if c["role"] != "clamp" and any(-_dot(c["normal"], n) >= UP for n in cl)]
 
 
-def straight(contacts: Sequence[Mapping], solid: Callable[[Sequence[float], Sequence[float]], bool]) -> bool:
-    """每块压板下面都有支承正对着、中间一路实体。solid(a, b)：从 a 到 b 的线段全在零件里"""
+def spread(c: Mapping, s: Mapping, r: float) -> list[list[float]]:
+    """压点 c 到支承 s 半路的断面上，半径 r 的一圈 8 个点"""
+    n, mid = c["normal"], [(a + b) / 2 for a, b in zip(c["point_mm"], s["point_mm"], strict=True)]
+    k = min(range(3), key=lambda q: abs(n[q]))
+    e = [float(q == k) for q in range(3)]
+    u = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]]
+    m = math.hypot(*u)
+    u = [q / m for q in u]
+    w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]
+    return [[mid[q] + r * (math.cos(t) * u[q] + math.sin(t) * w[q]) for q in range(3)] for t in (math.pi * i / 4 for i in range(8))]
+
+
+def straight(contacts: Sequence[Mapping], press: Sequence[float], allow: float, solid: Callable[[Sequence[float], Sequence[float]], bool], inside: Callable[[Sequence[float]], bool]) -> bool:
+    """每块压板下面都有支承正对着、中间一路实体，而且半路的断面摊得开压力（半径 √(力 ÷ π ÷ 许用) 的一圈也是实体；细杆、薄筋不算）。
+    solid(a, b)：从 a 到 b 的线段全在零件里；inside(p)：点在零件里"""
     sup = [c for c in contacts if c["role"] == "support"]
 
-    def ok(c) -> bool:
+    def ok(c, f) -> bool:
+        r = math.sqrt(f / math.pi / allow)
         for s in sup:
             v = [a - b for a, b in zip(s["point_mm"], c["point_mm"], strict=True)]
             t = _dot(v, c["normal"])
-            if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]):
+            if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]) and all(inside(q) for q in spread(c, s, r)):
                 return True
         return False
     cl = [c for c in contacts if c["role"] == "clamp"]
-    return bool(cl) and all(ok(c) for c in cl)
+    return bool(cl) and all(ok(c, f) for c, f in zip(cl, press, strict=True))
 
 
 def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | None:
@@ -130,4 +144,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["bearing", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]
+__all__ = ["bearing", "face_near", "forces", "mesh_mm", "press_max", "spread", "straight", "study", "table", "window"]

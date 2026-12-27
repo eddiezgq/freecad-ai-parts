@@ -153,7 +153,8 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
             msg = _said(run, short)
             s = (run.get("straps") or {}).get(cid)
             nm = (s or {}).get("torque") or ((t := re.search(r"[，,] ?T ([\d.]+) N·m", msg)) and float(t[1]))
-            torque = f"拧紧 {nm:g} N·m" if nm else "拧紧力矩没读出来，要人查"
+            c = run.get("crush") or {}
+            torque = f"额定 {nm:g} N·m，这个零件要少拧，照“会不会把零件压坏”那张表" if nm and c.get("torque_high", 1) < 1 else f"拧紧 {nm:g} N·m" if nm else "拧紧力矩没读出来，要人查"
             if s:
                 size = next(b for k, ss in F.STRAP_SERIES.items() for b in ss if F.series_body(k, b) == s["body"])
                 add(f"双头螺柱 {d} × {s['stud']:g}（DIN 6379）", n, "压紧用，" + torque)
