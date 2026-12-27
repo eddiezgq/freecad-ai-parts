@@ -76,3 +76,28 @@ def test_report_section(tmp_path, lang):
     if lang == "en":
         assert not [x for r in cells for x in r if i18n.has_cjk(x)]
         assert any("move as one block" in p.text for p in doc.paragraphs)
+
+
+def test_no_method_is_defined_twice():
+    """同一个类里两个方法重名，后一个会悄悄盖掉前一个：分析设置面板的 _set_side 出过（界面验收才发现；修之前红、修之后绿）"""
+    import ast
+    from collections import Counter
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    twice = []
+    for p in (q for d in ("freecad_addon", "analysis", "assist", "engine") for q in (root / d).rglob("*.py")):
+        for c in (n for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))) if isinstance(n, ast.ClassDef)):
+            names = Counter(f.name for f in c.body if isinstance(f, ast.FunctionDef) and not f.decorator_list)
+            twice += [f"{p.relative_to(root)}: {c.name}.{k}" for k, v in names.items() if v > 1]
+    assert not twice, twice
+
+
+def test_mutant_changes_every_temperature_row():
+    """注错版本要把弹性模量温度表的每一行都改掉：只改第一行时，高温处的题抓不到错（修之前红、修之后绿）"""
+    from tools.mutation.ccx_mutant import mutate
+
+    text = mutate("*MATERIAL, NAME=M\n*ELASTIC\n200000,0.3,20\n100000,0.3,300\n*DENSITY\n7.85e-9\n*SPRING, ELSET=S\n\n1000\n", "E105")
+    assert "210000,0.3,20" in text and "105000,0.3,300" in text and "7.85e-9" in text
+    text = mutate("*SPRING, ELSET=S\n\n1000\n*SPRING, ELSET=T\n3,1\n2000\n*NODE\n1,2\n", "LINKK105").splitlines()
+    assert text[2] == "1050" and text[4:6] == ["3,1", "2100"] and text[-1] == "1,2"

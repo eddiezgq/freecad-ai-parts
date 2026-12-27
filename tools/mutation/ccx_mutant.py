@@ -19,11 +19,12 @@ from pathlib import Path
 
 
 def mutate(text: str, mut: str) -> str:
-    out, mode, stiff = [], None, ()
+    out, mode, stiff, plain = [], None, (), False
     for ln in text.splitlines():
         u = ln.strip().upper()
         if u.startswith("*"):
             mode = u.split(",")[0]
+            plain = "," not in u
             if mode == "*HYPERELASTIC":                  # 哪几个数是刚度（其余是体积参数、指数 α）
                 stiff = (0,) if "NEO" in u else (0, 1) if "MOONEY" in u else (0, 1, 2) if "YEOH" in u else tuple(range(0, 2 * int(u.split("N=")[1]), 2))
             if mode == "*SPRING":
@@ -41,7 +42,8 @@ def mutate(text: str, mut: str) -> str:
             else:
                 f[0] = "{:.12g}".format(float(f[0]) * (1.01 if mut == "E101" else 1.05))
             out.append(",".join(f))
-            mode = None                                  # 只改第一行（各向同性只有一行）
+            if not plain:
+                mode = None                              # 各向异性、分行写的只改第一行；各向同性的温度表每行都要改（细则-F19：只改第一行会漏掉高温处）
             continue
         if mode == "*HYPERELASTIC" and mut == "HYPER105" and ln.strip():
             f = ln.split(",")

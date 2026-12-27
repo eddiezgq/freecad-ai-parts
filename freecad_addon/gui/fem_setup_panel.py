@@ -585,7 +585,7 @@ class SetupPanel:
         box = _combo([(k, T(v)) for k, v in RM.KINDS.items()], x.get("kind"))
         box.currentIndexChanged.connect(lambda _i, b=box: self._show_remote_hint(b.currentData()))
         self.remote.setCellWidget(r, 0, box)
-        self._set_side(self.remote, r, x.get("side"))
+        self._set_table_side(self.remote, r, x.get("side"))
         it = QtWidgets.QTableWidgetItem(RM.params_text(x["kind"], x.get("params")))
         it.setData(256, x.get("name"))
         self.remote.setItem(r, 2, it)
@@ -603,7 +603,7 @@ class SetupPanel:
         sel = self._selected_faces()
         if sel is None:
             return
-        self._set_side(self.remote, r, sel)
+        self._set_table_side(self.remote, r, sel)
         self.info.setText("")
 
     def _add_rotor(self, x: dict) -> None:
@@ -621,9 +621,9 @@ class SetupPanel:
         self.hint.setText(T(f"{RO.KINDS[kind]}可写的参数：") + T("；").join(T(n) for _k, n, _t in RO.PARAMS[kind]))
 
     def _set_rotor_side(self, r: int, side) -> None:
-        self._set_side(self.rotor, r, side)
+        self._set_table_side(self.rotor, r, side)
 
-    def _set_side(self, table, r: int, side) -> None:
+    def _set_table_side(self, table, r: int, side) -> None:
         text = ""
         if side:
             import FreeCAD
