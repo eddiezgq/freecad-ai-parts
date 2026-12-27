@@ -343,10 +343,10 @@ def _follow(prof, f, stock_d, clear=CLEAR, comp=None):
     """comp="wear"（ADR-0227）：快移到起点那一段开 G42、最后快移回安全距离那一段 G40，轨迹不变"""
     z0, d0 = prof[0]
     xo = max(stock_d, max(d for _, d in prof)) + 2 * clear
-    mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+    mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f, "lead": True}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+    mv += [{"t": "feed", "x": xo, "z": zl, "f": f, "exit": True}, {"t": "rapid", "x": xo, "z": clear}]
     if comp == "wear":
         mv[0]["comp"], mv[-1]["comp"] = "right", "off"
     return mv
@@ -391,7 +391,7 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
         zstop = z_reach(tgt, d_new + 1e-6)
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
-                   {"t": "feed", "x": d_new + 2 * retract, "z": zstop + retract, "f": f},
+                   {"t": "feed", "x": d_new + 2 * retract, "z": zstop + retract, "f": f, "exit": True},
                    {"t": "rapid", "x": d_new + 2 * retract, "z": clear}]
         d = d_new
     if not profile_pass:
@@ -437,7 +437,7 @@ def turn_prime(profile, stock_d, ap, f, kappa_deg, f_plunge=None, allow_r=0.3, a
             x_in = d + 2 * retract
             if up is None or abs(up - x_in) > 1e-9:
                 mv.append({"t": "rapid", "x": x_in, "z": clear})
-            mv += [{"t": "rapid", "x": x_in, "z": zstop}, {"t": "feed", "x": d_new, "z": zstop, "f": fp},
+            mv += [{"t": "rapid", "x": x_in, "z": zstop}, {"t": "feed", "x": d_new, "z": zstop, "f": fp, "entry": True},
                    {"t": "feed", "x": d_new, "z": clear, "f": f}]
             up = d_new + 2 * retract
             mv.append({"t": "rapid", "x": up, "z": clear})
@@ -513,10 +513,11 @@ def turn_pattern(profile, stock_profile, ap, f, allow_r=0.3, allow_z=0.1, nose_r
             mv += [{"t": "rapid", "x": d0, "z": max(clear, z0 + clear)}, {"t": "feed", "x": d0, "z": z0, "f": f}]
         else:                                         # 起点在毛坯外面：在毛坯最大直径以外快移过去，沿 X 快移到离它 retract、进给到点
             mv += [{"t": "rapid", "x": xo, "z": max(clear, z0)}, {"t": "rapid", "x": xo, "z": z0},
-                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f, "entry": True}]
         mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in run[1:]]
         ze, de = run[-1]
-        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f} if ze > zmin_t + 1e-9 else {"t": "feed", "x": xo, "z": ze, "f": f},
+        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f, "exit": True} if ze > zmin_t + 1e-9
+               else {"t": "feed", "x": xo, "z": ze, "f": f, "exit": True},
                {"t": "rapid", "x": xo, "z": ze}, {"t": "rapid", "x": xo, "z": max(clear, ze)}]     # 终点在毛坯外（或轮廓左端）：沿 X 退出
     return mv
 
@@ -567,14 +568,14 @@ def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract, 
             else:                                                    # 凹槽右边：在上面快移过去，进给下刀
                 h_in = min(stock_d, max([d, *(dd for z, dd in Q if z >= zr - 1e-12)])) + 2 * retract
                 mv += [{"t": "rapid", "x": h_in, "z": clear}, {"t": "rapid", "x": h_in, "z": zr},
-                       {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f}]
+                       {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f, "entry": True}]
             mv += [{"t": "feed", "x": dd, "z": z, "f": f} for z, dd in path[1:]]
             if k1 == len(Q) - 1:                                     # 车到轮廓左端：沿 X 退出
-                mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+                mv += [{"t": "feed", "x": xo, "z": zl, "f": f, "exit": True}, {"t": "rapid", "x": xo, "z": clear}]
                 continue
             r1 = min(retract, (zr - zl) / 2)
             h_out = min(stock_d, max([d, *(dd for z, dd in Q if z >= zl - 1e-12)])) + 2 * retract
-            mv += [{"t": "feed", "x": path[-1][1] + 2 * r1, "z": zl + r1, "f": f},      # 斜退后往右上快移出槽
+            mv += [{"t": "feed", "x": path[-1][1] + 2 * r1, "z": zl + r1, "f": f, "exit": True},      # 斜退后往右上快移出槽
                    {"t": "rapid", "x": h_out, "z": zl + 2 * r1}, {"t": "rapid", "x": h_out, "z": clear}]
         d = d_new
     return mv
@@ -643,11 +644,11 @@ def g71_expand(blocks, x0, z0, d, e, u, w, f):
         through = all(dd < xn + 1e-6 for _, dd in prof)       # 这一层一直没碰到轮廓：车到轮廓左端
         if through or zstop < prof[1][0] - 1e-6:              # 车进轮廓起点以左才走（书 6 章⑤：原判 z0，多一层空刀）
             mv += [{"t": "rapid", "x": xn, "z": z0}, {"t": "feed", "x": xn, "z": zstop, "f": f},
-                   {"t": "feed", "x": xn + 2 * e, "z": zstop + e, "f": f}, {"t": "rapid", "x": xn + 2 * e, "z": z0}]
+                   {"t": "feed", "x": xn + 2 * e, "z": zstop + e, "f": f, "exit": True}, {"t": "rapid", "x": xn + 2 * e, "z": z0}]
         x = xn
     mv += [{"t": "rapid", "x": prof[0][1], "z": z0}]
     mv += [{"t": "feed", "x": dd, "z": z, "f": f} for z, dd in prof[1:]]
-    mv += [{"t": "feed", "x": x0, "z": prof[-1][0], "f": f}, {"t": "rapid", "x": x0, "z": z0}]
+    mv += [{"t": "feed", "x": x0, "z": prof[-1][0], "f": f, "exit": True}, {"t": "rapid", "x": x0, "z": z0}]
     return mv
 
 
@@ -655,7 +656,7 @@ def g70_expand(blocks, x0, z0, f):
     """G70 精车循环：从起点沿 blocks 走一遍（第一个点快移），回起点"""
     mv = [{"t": "rapid", "x": blocks[0][0], "z": z0}]
     mv += [{"t": "feed", "x": x, "z": z, "f": f} for x, z in blocks[1:]]
-    mv += [{"t": "feed", "x": x0, "z": blocks[-1][1], "f": f}, {"t": "rapid", "x": x0, "z": z0}]
+    mv += [{"t": "feed", "x": x0, "z": blocks[-1][1], "f": f, "exit": True}, {"t": "rapid", "x": x0, "z": z0}]
     return mv
 
 
@@ -700,7 +701,7 @@ def cycle95_rough(contour, nose_r, fal, x0, z0, mid, vrt, f):
             for z, d in path:
                 mv.append({"t": "feed", "x": d, "z": z, "f": f})
                 xe, ze = d, z
-        mv += [{"t": "feed", "x": xe + 2 * vrt, "z": ze + vrt, "f": f}, {"t": "rapid", "x": xe + 2 * vrt, "z": z0}]
+        mv += [{"t": "feed", "x": xe + 2 * vrt, "z": ze + vrt, "f": f, "exit": True}, {"t": "rapid", "x": xe + 2 * vrt, "z": z0}]
         prev = xk
     mv += [{"t": "rapid", "x": x0, "z": z0}]
     return mv
@@ -711,7 +712,7 @@ def cycle95_finish(contour, nose_r, fal, x0, z0, f):
     沿轮廓车完（精车不留余量），两轴同时 G0 回起点"""
     prof = nose_comp(contour, nose_r)
     z_s, d_s = prof[0]
-    mv = [{"t": "rapid", "x": d_s, "z": min(z0, z_s + fal + nose_r + 1.0)}, {"t": "feed", "x": d_s, "z": z_s, "f": f}]
+    mv = [{"t": "rapid", "x": d_s, "z": min(z0, z_s + fal + nose_r + 1.0)}, {"t": "feed", "x": d_s, "z": z_s, "f": f, "lead": True}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     mv += [{"t": "rapid", "x": x0, "z": z0}]
     return mv
@@ -920,16 +921,16 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
             zstop += allow_r
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
-                   {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f},
+                   {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f, "exit": True},
                    {"t": "rapid", "x": d_new - 2 * retract, "z": clear}]
         d = d_new
     mv.append({"t": "comment", "text": "精镗内轮廓（磨损模式刀补 G41 / G40）" if comp == "wear" else "精镗内轮廓"})
     ff = f_finish or f
     prof = nose_comp(inner, nose_r, inner=True)
     mv += [{"t": "rapid", "x": prof[0][1], "z": clear, **({"comp": "left"} if comp == "wear" else {})}]
-    mv += [{"t": "feed", "x": dd, "z": z, "f": ff} for z, dd in prof]
+    mv += [{"t": "feed", "x": dd, "z": z, "f": ff, **({"lead": True} if i == 0 else {})} for i, (z, dd) in enumerate(prof)]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
+    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff, "exit": True}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
     return mv
 
 

@@ -1,5 +1,6 @@
 """刀路显示（ADR-0325，对标清单 H4）：工序动作 → 逐段分类（快移 / 下刀 / 退刀 / 切削 / 切入切出 / 孔加工），线框按它上色。纯函数。
 ADR-0343：快移切成虚线节（dashes）；动作带 "lead" 标记 = 切入切出，带 "entry" 标记（斜线 / 螺旋下刀）= 下刀。
+ADR-0354：带 "exit" 标记 = 退刀；车削（turn=True）不按方向判，没标记的进给都是切削（纵车往 −Z 走不是下刀）。
 
 坐标是程序坐标（倾斜面工序是平面坐标），调用方再换到模型坐标。线框的边与这里的段一一对应、顺序相同。
 """
@@ -37,8 +38,9 @@ def classify_feed(a, b) -> str:
     return "cut"
 
 
-def segments(moves, rapids: bool = True) -> list[dict]:
-    """→ [{"kind", "a", "b"}]（程序坐标）。rapids=False 时不出快移段（位置照样跟着走）"""
+def segments(moves, rapids: bool = True, turn: bool = False) -> list[dict]:
+    """→ [{"kind", "a", "b"}]（程序坐标）。rapids=False 时不出快移段（位置照样跟着走）。
+    turn=True（车削，ADR-0354）：没标记的进给一律算切削，不按 45° 规则判"""
     out: list[dict] = []
     pos = None
     for m in moves or []:
@@ -61,6 +63,10 @@ def segments(moves, rapids: bool = True) -> list[dict]:
                 kind = "lead"
             elif m.get("entry"):
                 kind = "plunge"
+            elif m.get("exit"):
+                kind = "retract"
+            elif turn:
+                kind = "cut"
             else:
                 kind = classify_feed(pos, p)
             if kind != "rapid" or rapids:

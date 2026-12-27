@@ -4844,6 +4844,26 @@
    "en": "3D chain offset with passes and gouge guard: full calculation has no error-level checks (simulation confirms no gouge)"
   },
   "source": "ADR-0352"
+ },
+ {
+  "id": "CAM-569",
+  "test": "tests/test_cam_path_display3_0354.py::test_turn_mode_classify",
+  "category": "must",
+  "title": {
+   "zh": "车削刀路显示：分层粗车纵车往 −Z 的进给算切削、斜退算退刀，没有一段算成下刀",
+   "en": "turning path display: longitudinal feeds towards −Z in rough turning are cuts, pull-offs are retracts, none shown as plunge"
+  },
+  "source": "ADR-0354"
+ },
+ {
+  "id": "CAM-570",
+  "test": "tests/test_cam_path_display3_0354.py::test_turn_marks_program_unchanged",
+  "category": "must",
+  "title": {
+   "zh": "车削刀路显示标记（进刀 / 退刀）不改程序：带不带标记程序逐字相同",
+   "en": "turning display marks (lead / entry / exit) do not change the NC program"
+  },
+  "source": "ADR-0354"
  }
 ]
 }
