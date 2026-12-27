@@ -1554,7 +1554,10 @@
     "en": "Spring between two blocks"
    },
    "source": "δ = F/k",
-   "catches": []
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
   },
   {
    "id": "VM-114",
@@ -1565,7 +1568,10 @@
     "en": "Plate hung on a bushing: translation and rotation"
    },
    "source": "δ = F/k, θ = M/k_r",
-   "catches": []
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
   },
   {
    "id": "VM-115",
@@ -1576,7 +1582,11 @@
     "en": "Stepped shaft on two bearings"
    },
    "source": "材料力学 / strength of materials: Timoshenko beam, unit-load method",
-   "catches": []
+   "catches": [
+    "E105",
+    "LOAD102",
+    "LINKK105"
+   ]
   },
   {
    "id": "VM-116",
@@ -1587,7 +1597,10 @@
     "en": "Revolute joint and spring: lever balance"
    },
    "source": "F·a = R·b",
-   "catches": []
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
   },
   {
    "id": "VM-117",
@@ -1598,7 +1611,9 @@
     "en": "Bearing load: total force and reaction"
    },
    "source": "ΣF = 0",
-   "catches": []
+   "catches": [
+    "LOAD102"
+   ]
   },
   {
    "id": "VM-118",
@@ -1609,7 +1624,10 @@
     "en": "Clamped bar with a through-thickness temperature gradient"
    },
    "source": "材料力学 / strength of materials: σ = −EαΔT",
-   "catches": []
+   "catches": [
+    "E101",
+    "E105"
+   ]
   },
   {
    "id": "VM-119",
@@ -1620,7 +1638,10 @@
     "en": "Thermal stress in a thick cylinder: face temperatures and mapped field"
    },
    "source": "Timoshenko & Goodier, Theory of Elasticity, §151",
-   "catches": []
+   "catches": [
+    "E105",
+    "NU25"
+   ]
   },
   {
    "id": "VM-120",
@@ -1631,7 +1652,10 @@
     "en": "Block on three point springs under a patch force"
    },
    "source": "R = F/3",
-   "catches": []
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
   },
   {
    "id": "VM-121",
@@ -1642,7 +1666,12 @@
     "en": "Remote load off the end face, rigid coupling"
    },
    "source": "材料力学 / strength of materials: δ = FL³/3EI + FaL²/2EI + FL/κGA",
-   "catches": []
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105",
+    "RIGIDSOFT"
+   ]
   },
   {
    "id": "VM-122",
@@ -1653,7 +1682,10 @@
     "en": "Prescribed rotation at a remote point: reaction moment (rigid, deformable)"
    },
    "source": "M = (4+φ)/(1+φ)·EIθ/L",
-   "catches": []
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
   },
   {
    "id": "VM-123",
@@ -1664,7 +1696,12 @@
     "en": "End mass with rotary inertia: bending and torsion"
    },
    "source": "Timoshenko beam with a rigid end body",
-   "catches": []
+   "catches": [
+    "E105",
+    "NU25",
+    "DATAE105",
+    "INERTIA0"
+   ]
   },
   {
    "id": "VM-124",
@@ -1675,7 +1712,9 @@
     "en": "Thin tube end: rigid coupling stays round, deformable may ovalise"
    },
    "source": "—",
-   "catches": []
+   "catches": [
+    "RIGIDSOFT"
+   ]
   },
   {
    "id": "VM-125",
@@ -1686,7 +1725,9 @@
     "en": "Elastic support far stiffer than the part: must be unknown"
    },
    "source": "—",
-   "catches": []
+   "catches": [
+    "STIFFGUARD"
+   ]
   }
  ],
  "mutants": {
@@ -1745,6 +1786,22 @@
   "ROTORGUARD": {
    "zh": "核查：转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）",
    "en": "checks: rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"
+  },
+  "LINKK105": {
+   "zh": "求解器输入：弹簧单元的刚度 +5 %（弹簧、衬套、弹性支承）",
+   "en": "solver input: spring element stiffness +5 % (springs, bushings, elastic supports)"
+  },
+  "RIGIDSOFT": {
+   "zh": "求解器输入：远端点的刚性连接当成柔性写",
+   "en": "solver input: rigid remote coupling written as deformable"
+  },
+  "INERTIA0": {
+   "zh": "求解器输入：附加质量的转动惯量漏写",
+   "en": "solver input: rotary inertia of added masses left out"
+  },
+  "STIFFGUARD": {
+   "zh": "核查：连接件过硬的算前检查失灵",
+   "en": "checks: overly stiff connectors not flagged before solving"
   }
  }
 }
