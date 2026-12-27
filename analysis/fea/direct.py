@@ -106,7 +106,7 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
     best, peeq = {"u": (0.0, 0, 0.0), "vm": (0.0, 0, 0.0)}, (0.0, 0)
     surf_at = {"u": np.zeros((len(surf_nodes), 3)), "vm": np.zeros(len(surf_nodes))}
     row = np.searchsorted(ids, surf_nodes)
-    com, touch, shots = [[0.0] * 7], 0, []
+    com, touch, shots, deep = [[0.0] * 7], 0, [], [0.0]
     w = np.array([impact["mass"].get(int(n), 0.0) for n in ids]) if impact else None
     for inc, bl in frames(os.path.join(tmp, "job.frd"), step):
         d, s = bl.get("DISP"), bl.get("STRESS")
@@ -132,15 +132,20 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
             cf[k].append(sum(float(cont[n][3]) * a for n, a in areas.items() if n in cont and len(cont[n]) > 3))
         if impact:                                         # 质心的位移、速度；着地的单元面个数；表面形状（按真实时间放动画）
             vb = bl.get("VELO") or {}
-            W = np.array([vb.get(int(n), (0, 0, 0))[:3] for n in ids], float)
+            W = np.nan_to_num(np.array([vb.get(int(n), (0, 0, 0))[:3] for n in ids], float), nan=0.0)    # 固定住的节点 CalculiX 会写成 nan
             com.append([sta[inc], *(w @ U / w.sum()), *(w @ W / w.sum())])
             impact["_ke"] = 0.5 * sum(m * float(np.dot(W[r], W[r])) for n, m in impact["masses"].items() for r in [int(np.searchsorted(ids, n))])
+            impact["_v_end"] = W
+            impact["_v"] = [(k, wb @ W[r] / wb.sum()) for k, ns in impact["bodies"] for r in [np.searchsorted(ids, ns)] for wb in [w[r]]]
             shots.append((sta[inc], U[row].astype(np.float32)))
+            pen = max((-float(v[0]) for v in (bl.get("CONTACT") or {}).values() if len(v) > 3 and v[3] > 0), default=0.0)
             if impact["floor"]:
                 fl = impact["floor"]
                 z = (xyz + U) @ fl["down"] - fl["level"]
                 on = z[np.searchsorted(ids, impact["corners"])] > -1e-6 * max(1.0, float(np.ptp(xyz, axis=0).max()))
                 touch = max(touch, int(on.any(axis=1).sum()))
+                pen = max(pen, float(z.max()))
+            deep.append(pen)
         for n, v in (bl.get("PE") or {}).items():
             if v[0] > peeq[0]:
                 peeq = (float(v[0]), n)
@@ -159,7 +164,8 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
         out["peeq_max"], out["peeq_max_at_mm"] = round(peeq[0], 6), at(pos[peeq[1]])
     out["_surface_at_peak"] = surf_at
     if impact:
-        out["_impact"] = {"com": np.array(com), "mass_t": float(w.sum()), "mass_ke": impact.get("_ke", 0.0), "shots": shots}
+        out["_impact"] = {"com": np.array(com), "mass_t": float(w.sum()), "mass_ke": impact.get("_ke", 0.0), "shots": shots, "penetration": deep}
+        out["final_velocities"] = [{"body": k, "velocity_m_s": [round(float(x) / 1000, 9) for x in v]} for k, v in impact.get("_v", [])]
         if impact["floor"]:
             out["contact_faces_max"] = touch
     return out

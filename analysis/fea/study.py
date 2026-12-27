@@ -1067,7 +1067,18 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
         dyn["velocity"] = {ids.index(x["body"]): [float(v) * 1000 for v in x["velocity_m_s"]] for x in st["initial_velocity"]}
     base = dict(inner, nlgeom=bool(st.get("large_deformation")))
     solve.stage("完全法瞬态")
-    res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
+    if dyn.get("velocity"):                                # 冲击（细则-F20）：接触先软后硬，软得影响结果就加硬重算
+        from analysis.fea import drop
+
+        while True:
+            res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
+            res["contact_softness_ratio"] = drop.softness_between(res["_impact"]["penetration"], res["u_max_mm"])
+            up = drop.stiffer(res["contact_softness_ratio"], res["contact_scale"])
+            if not up or res["stopped"]:
+                break
+            dyn["penalty_scale"] = up
+    else:
+        res, surface, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
     items = [trust.mesh_quality(res["mesh_quality"])]
     if not res["completed"]:
         items.append(trust.item("算完没有", trust.UNKNOWN,
@@ -1089,6 +1100,12 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
             items.append(trust.item("步长", trust.UNKNOWN, "步长减半的那一遍没有算完，步长够不够细没有核实", "重新算完，或减小步长上限"))
     else:
         items.append(trust.item("步长", trust.UNKNOWN, "没有做步长减半核查，步长够不够细没有核实", "打开步长减半核查（increment_check）"))
+    raw = res.pop("_impact", None)
+    if raw:                                                # 有起步速度（细则-F20）：只在没有别的载荷做功时能核对能量
+        from analysis.fea import drop
+
+        loaded = any(x["type"] not in drop.IDLE for b in inner["bodies"] for x in b["loads"])
+        items += [x for x in (drop.direct_energy_item(raw, loaded, any(c.get("mu") for c in inner["connections"]), res),) if x]
     pe = res["peak_estimate"]
     miss = max(pe[k] / res[k] - 1 if res[k] else 0.0 for k in ("u_max_mm", "vm_max_mpa"))
     ok = miss <= DT.CHECK_TOL

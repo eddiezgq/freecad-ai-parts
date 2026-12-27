@@ -16,13 +16,15 @@ from analysis.fea import trust
 G_MM_S2 = 9806.65
 FACING = 0.05               # 外法向与“朝下”夹角余弦大于它的面，可能碰到地面
 PLATE = 1.6                 # 地面边长 = 零件对角线 × 它（滑、转一些也不出边）
-OFF = 0.01                  # 撞击力小于最大值的 1 % 算没有接触
+OFF = 1e-3                  # 撞击力小于最大值的千分之一算没有接触
 GAP = 0.2                   # 离开后至少再算接触时间的这个倍数，力一直是零才算离开
 STEPS_PER_CONTACT = 40      # 自动步长：接触时间 / 40
 TRIES = 4                   # 没离开就把时长加倍，最多试几次
 ENERGY_TOL, IMPULSE_TOL = 0.05, 0.03
 MIN_FACES = 6               # 着地处至少有这么多个单元面接触，接触应力才有点可信
 FAST_M_S = 50.0
+SOFT_START = 1e-3           # 接触刚度先取静力的千分之一：接触期间 CalculiX 不许步长超过接触弹簧的自振周期（checkimpacts.f），越硬步长越碎
+SOFT_TOL = 0.05             # 接触压进去的深度占撞击压缩量的比例，超过它就加硬重算（软 r，撞击力约偏小 r/2）
 LIMITS = ["跌落：地面不变形（真实地面会变形，撞击力更小，所以偏安全）；只算第一次撞击，翻倒后再碰地的第二次撞击不算；不算断裂、碎裂",
           "材料强度是慢速拉伸的数据：很多钢在高速下会变强，这里没有加成；没有核查网格收敛，尖角、内圆角处的最大应力要加密后再比"]
 
@@ -56,7 +58,7 @@ def _fourth(tets, tris) -> list[int]:
     return [at[tuple(sorted(int(x) for x in t[:3]))] for t in tris]
 
 
-def make_floor(Bs: list[dict], conns: list[dict], floor: dict, off: int) -> tuple[dict, int]:
+def make_floor(Bs: list[dict], conns: list[dict], floor: dict, off: int, scale: float = 1.0) -> tuple[dict, int]:
     """地面的八个节点（编号从 off 起）、可能着地的外表面"""
     d = unit(floor["down"])
     X = np.array([p for B in Bs for p in B["P"].values()], float)
@@ -86,7 +88,7 @@ def make_floor(Bs: list[dict], conns: list[dict], floor: dict, off: int) -> tupl
     hmin = min(B["h"] for B in Bs)
     emax = max(B["mat"]["elastic_modulus_mpa"] for B in Bs)
     return {"nodes": list(range(off, off + 8)), "points": pts, "faces": faces, "down": d, "level": float(s.max()), "mu": float(floor["mu"]),
-            "penalty": 10.0 * emax / hmin}, off + 8
+            "penalty": 10.0 * emax / hmin * scale}, off + 8
 
 
 def cards(fl: dict, Bs: list[dict], eid: int, element_faces, nset) -> tuple[str, int]:
@@ -105,20 +107,70 @@ def cards(fl: dict, Bs: list[dict], eid: int, element_faces, nset) -> tuple[str,
     return "".join(out), eid
 
 
+def start_velocity(Bs: list[dict], velocity: dict[int, list[float]]) -> dict[int, np.ndarray]:
+    """各节点的起步速度；被固定支承、对称面、给定位移约束住的方向从零开始"""
+    out = {}
+    for k, v in sorted(velocity.items()):
+        B = Bs[k]
+        v = np.asarray(v, float)
+        out.update({int(n): v.copy() for n in B["P"]})
+        for n in B["fixed"]:
+            out[int(n)] = np.zeros(3)
+        for nodes, vals in B["dsp"]:
+            for n in nodes:
+                for dof in vals:
+                    out[int(n)][int(dof) - 1] = 0.0
+    return out
+
+
+_EDGES = ((0, 1), (1, 2), (2, 0), (3, 0), (2, 3), (1, 3))       # gmsh 二阶四面体边中点的次序
+
+
+def _t10(L: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """二阶四面体在体积坐标 L（4 个）处的形函数、对 L 的导数 (10, 4)"""
+    N, D = np.zeros(10), np.zeros((10, 4))
+    for i in range(4):
+        N[i], D[i, i] = L[i] * (2 * L[i] - 1), 4 * L[i] - 1
+    for k, (a, b) in enumerate(_EDGES, 4):
+        N[k], D[k, a], D[k, b] = 4 * L[a] * L[b], 4 * L[b], 4 * L[a]
+    return N, D
+
+
 def nodal_mass(Bs: list[dict]) -> dict[int, float]:
-    """各节点分到的质量 ∫ρN dV（直边二阶四面体：角点 −V/20、边中点 V/5）+ 附加质量：总动量 Σm·v 是精确的"""
+    """各节点分到的质量 ∫ρN dV（曲边也按实际形状积分）+ 附加质量：总动量 Σm·v 就是有限元模型的动量"""
     out: dict[int, float] = {}
+    a, b = 0.5854101966249685, 0.1381966011250105
+    pts = [_t10(np.array([a if i == j else b for i in range(4)])) for j in range(4)]
     for B in Bs:
         T = np.asarray(B["tets"], np.int64)
-        X = np.array([[B["P"][int(n)] for n in e[:4]] for e in T], float)
-        V = np.abs(np.einsum("ij,ij->i", X[:, 1] - X[:, 0], np.cross(X[:, 2] - X[:, 0], X[:, 3] - X[:, 0]))) / 6 * B["mat"]["density_kg_m3"] * 1e-12
-        for j in range(10):
-            f = V * (-0.05 if j < 4 else 0.2)
-            for n, m in zip(T[:, j], f, strict=True):
-                out[int(n)] = out.get(int(n), 0.0) + float(m)
+        X = np.array([[B["P"][int(n)] for n in e] for e in T], float)
+        f = np.zeros(T.shape)
+        for N, D in pts:
+            J = np.einsum("eik,ij->ejk", X, D[:, 1:] - D[:, :1])
+            f += np.abs(np.linalg.det(J))[:, None] / 24 * N
+        f *= B["mat"]["density_kg_m3"] * 1e-12
+        for n, m in zip(T.ravel(), f.ravel(), strict=True):
+            out[int(n)] = out.get(int(n), 0.0) + float(m)
         for n, m in B.get("masses", {}).items():
             out[int(n)] = out.get(int(n), 0.0) + float(m)
     return out
+
+
+def finite_kinetic(kin: np.ndarray, t: float, Bs: list[dict], ids: np.ndarray, vel) -> np.ndarray:
+    """CalculiX 的总动能；有固定节点时它会写出 nan（把固定节点的速度算成了 nan），那就用节点速度自己积分最后一刻的（不含附加质量）"""
+    if len(kin) and np.isfinite(kin[:, 1]).all() or vel is None:
+        return kin
+    a, b = 0.5854101966249685, 0.1381966011250105
+    ke = 0.0
+    for B in Bs:
+        T = np.asarray(B["tets"], np.int64)
+        X, W = np.array([[B["P"][int(n)] for n in e] for e in T], float), vel[np.searchsorted(ids, T)]
+        for j in range(4):
+            N, D = _t10(np.array([a if i == j else b for i in range(4)]))
+            J = np.abs(np.linalg.det(np.einsum("eik,ij->ejk", X, D[:, 1:] - D[:, :1])))
+            v = np.einsum("i,eik->ek", N, W)
+            ke += 0.5 * B["mat"]["density_kg_m3"] * 1e-12 * float((J / 24 * (v * v).sum(1)).sum())
+    return np.array([[t, ke]])
 
 
 def read_dat(path: str) -> dict:
@@ -144,11 +196,42 @@ def read_dat(path: str) -> dict:
 
 # ---------- 读出来的曲线 → 结论 ----------
 
+def softness(penetration: list[float], travel) -> float:
+    """接触压进去的深度 ÷ 撞击时零件往前走的距离（质心），取走得最远（压得最紧）那一刻：接触的软占了整个压缩量的多少"""
+    i = int(np.argmax(travel))
+    return round(penetration[i] / float(travel[i]), 6) if travel[i] > 0 else 0.0
+
+
+def softness_between(penetration: list[float], u_max: float) -> float:
+    """零件之间的撞击：接触期间压入深度的平均值 × 1.5（半个正弦的峰值约是平均值的 1.57 倍）÷ 最大位移。不取最大值：刚碰上那一下的尖峰不代表接触的软硬"""
+    on = [p for p in penetration if p > 0]
+    return round(1.5 * float(np.mean(on)) / u_max, 6) if on and u_max > 0 else 0.0
+
+
+def first_scale(mats: list[dict], h_mm: float, v0: float) -> float:
+    """起步的接触刚度（静力的几分之几）：至少硬到一维撞击压力 ρcv 不会压进去 0.3 个单元"""
+    p = max(math.sqrt(float(m["density_kg_m3"]) * 1e-12 * float(m["elastic_modulus_mpa"])) * v0 for m in mats)      # ρc = √(ρE)
+    k = 10.0 * max(float(m["elastic_modulus_mpa"]) for m in mats) / h_mm
+    return min(10.0, max(SOFT_START, p / (0.3 * h_mm) / k))
+
+
+def stiffer(ratio: float, scale: float) -> float | None:
+    """太软就加硬到大约一半容差；最硬 10 倍于静力用的。接触与零件像两根串联的弹簧：r/(1−r) 与接触刚度成反比；
+    越硬接触面越小、压强越高，所以再放大一点（1.25 次方）"""
+    if ratio <= SOFT_TOL or scale >= 10.0:
+        return None
+    r, t = min(ratio, 0.999), 0.5 * SOFT_TOL
+    return min(10.0, scale * max(4.0, (r / (1 - r) * (1 - t) / t) ** 1.25))
+
+
 def contact_time(t: np.ndarray, f: np.ndarray, t_end: float) -> tuple[float, bool]:
-    """（最后一次撞击力大于最大值 1 % 的时刻, 之后力是不是一直为零、而且又算了接触时间的 20 %）"""
+    """（离开地面的时刻：最后一个有力的输出时刻与下一个之间的中点, 之后力是不是一直为零、而且又算了接触时间的 20 %）"""
     if not len(f) or f.max() <= 0:
         return 0.0, False
-    last = float(t[np.nonzero(f > OFF * f.max())[0][-1]])
+    i = int(np.nonzero(f > OFF * f.max())[0][-1])
+    if i == len(f) - 1:
+        return float(t[i]), False
+    last = float(t[i] + t[i + 1]) / 2
     return last, t_end - last >= GAP * last * (1 - 1e-6)
 
 
@@ -179,10 +262,11 @@ def summarize(raw: dict, d: np.ndarray, v0: float, mass_t: float, t_end: float) 
 def items_of(res: dict, mu: float, auto: bool) -> list[dict]:
     """能量、冲量、离开地面、着地处网格"""
     e, out = res["energy"]["difference_ratio"], []
-    out.append(trust.item("能量守恒", trust.PASS if abs(e) <= ENERGY_TOL else trust.UNKNOWN,
-                          f"撞后的动能加内能（含塑性耗散）比撞前{'多' if e > 0 else '少'} {abs(e):.1%}（要 ≤ {ENERGY_TOL:.0%}）"
-                          + ("" if abs(e) <= ENERGY_TOL or e > 0 or not mu else "；其中有一部分是与地面的摩擦耗掉的，分不出来"),
-                          "减小步长上限；有摩擦时把摩擦系数设为 0 再算一次作对照", difference_ratio=e))
+    out.append(_energy_item(e, bool(mu)))
+    k = res["contact_softness_ratio"]
+    if k > SOFT_TOL:
+        out.append(trust.item("接触刚度", trust.UNKNOWN, f"接触压进去的深度占撞击压缩量的 {k:.1%}（要 ≤ {SOFT_TOL:.0%}），已经加到最硬：撞击力偏小、接触时间偏长",
+                              "着地处加密网格", softness_ratio=k))
     j = res["impulse_error_ratio"]
     out.append(trust.item("冲量核对", trust.PASS if j <= IMPULSE_TOL else trust.UNKNOWN,
                           f"撞击力对时间的积分与动量变化差 {j:.1%}（要 ≤ {IMPULSE_TOL:.0%}）", "减小步长上限", difference_ratio=j))
@@ -199,6 +283,30 @@ def items_of(res: dict, mu: float, auto: bool) -> list[dict]:
                           f"着地处最多有 {n} 个单元面接触" + ("" if n >= MIN_FACES else f"（要 ≥ {MIN_FACES}）：着地处的应力和撞击力不可信"),
                           "在着地的角、棱、曲面上加密网格；真实零件有倒圆的，把倒圆画出来", contact_faces=n))
     return out
+
+
+IDLE = ("mass", "fixed", "cyl_support", "displacement", "symmetry")         # 不做功的支承、附加质量
+
+
+def _energy_item(e: float, friction: bool) -> dict:
+    ok = abs(e) <= ENERGY_TOL
+    return trust.item("能量守恒", trust.PASS if ok else trust.UNKNOWN,
+                      f"撞后的动能加内能（含塑性耗散）比撞前{'多' if e > 0 else '少'} {abs(e):.1%}（要 ≤ {ENERGY_TOL:.0%}）"
+                      + ("；其中有一部分是摩擦耗掉的，分不出来" if not ok and e < 0 and friction else ""),
+                      "减小步长上限；有摩擦时把摩擦系数设为 0 再算一次作对照", difference_ratio=e)
+
+
+def direct_energy_item(raw: dict, loaded: bool, friction: bool, res: dict) -> dict | None:
+    """完全法瞬态带起步速度：起步时的动能对最后的动能加内能。有外力做功的不核对"""
+    te = float(raw["com"][-1, 0])
+    at = lambda a: float(np.interp(te, a[:, 0], a[:, 1])) if len(a) else 0.0
+    ke0 = float(raw["start_ke"])
+    if loaded or ke0 <= 0:
+        return None
+    e = (at(raw["internal"]) + at(raw["kinetic"]) + float(raw["mass_ke"]) - ke0) / ke0
+    res["energy"] = {"impact_j": round(ke0 / 1000, 9), "internal_j": round(at(raw["internal"]) / 1000, 9),
+                     "kinetic_j": round((at(raw["kinetic"]) + float(raw["mass_ke"])) / 1000, 9), "difference_ratio": round(e, 6)}
+    return _energy_item(round(e, 6), friction)
 
 
 # ---------- 自动时长与步长 ----------
@@ -233,13 +341,25 @@ def run(inner: dict, ccx: str, st: dict, bodies: list[dict]) -> tuple[dict, dict
     g = {"type": "gravity", "acceleration_mm_s2": [float(x) for x in G_MM_S2 * d]}
     base = {**inner, "nlgeom": True, "bodies": [dict(b, loads=[*b["loads"], g]) for b in inner["bodies"]]}
 
+    stiff = [None]
+
     def go(t_end, dt, out, repeat, what):
+        """算一遍；接触太软就加硬重算（硬度记住，后面几遍接着用）"""
+        while True:
+            r, sf = once(t_end, dt, out, repeat, what)
+            up = stiffer(r["contact_softness_ratio"], r["contact_scale"])
+            if not up or r["stopped"]:
+                return r, sf
+            stiff[0], what = up, "跌落：接触太软，加硬重算"
+
+    def once(t_end, dt, out, repeat, what):
         solve.stage(what)
         dyn = {"amplitude": [(0.0, 1.0), (max(1.0, 2 * t_end), 1.0)], "times": DT.output_times(t_end, out), "t_end": t_end, "dt_max": min(dt, t_end),
-               "rayleigh": ab, "repeat": repeat, "floor": {"down": [float(x) for x in d], "mu": mu},
+               "rayleigh": ab, "repeat": repeat, "floor": {"down": [float(x) for x in d], "mu": mu}, "penalty_scale": stiff[0],
                "velocity": {i: [float(x) for x in v0 * d] for i in range(len(base["bodies"]))}}
         r, sf, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
         raw = r.pop("_impact")
+        r["contact_softness_ratio"] = softness(raw["penetration"], raw["com"][:, 1:4] @ d)
         r.update(summarize(raw, d, v0, raw["mass_t"], r["time_reached_s"]), end_time_s=round(t_end, 9), max_increment_s=dt, time_step_s=out)
         return r, sf
 
