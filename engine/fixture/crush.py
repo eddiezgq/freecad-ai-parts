@@ -95,7 +95,7 @@ def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | No
             d += max(0.0, *(a - b - 0.5 for a, b in zip(lo, p, strict=True)), *(b - a - 0.5 for a, b in zip(hi, p, strict=True)))
         if best is None or d < best[0]:
             best = (d, i)
-    return best[1] if best is not None and best[0] <= 0.5 else None
+    return best[1] if best is not None and best[0] <= _p("face_gap_mm") else None
 
 
 def mesh_mm(dims: Sequence[float]) -> float:

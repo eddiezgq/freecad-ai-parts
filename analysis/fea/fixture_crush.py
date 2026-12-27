@@ -1,6 +1,6 @@
 """压板压不压得坏的有限元部分（ADR-0260 S23）：只夹紧，取离所有接触点够远处的最大应力。调用本机 CalculiX；不联网、不调用 LLM。
 
-粗筛，不是精算：线弹性，支承是只推不拉的弹簧（接触迭代用 fixture_contact），切向全粘着。两档网格差太多就不下结论。
+粗筛，不是精算：线弹性，支承是只推不拉的弹簧（接触迭代用 fixture_contact），切向全粘着。相邻两档网格差太多就再加一档，到最后一档还差太多不下结论。
 """
 
 from __future__ import annotations
@@ -42,14 +42,12 @@ def run(make: Callable[[float], dict], sizes: Sequence[float], ccx: str, *, excl
         if top is None:
             return {"meshes": got, "why": f"零件太小，没有离接触点超过 {exclude_mm:g} mm 的地方，这个办法看不出来"}
         got.append({"size_mm": round(h, 2), "stress_mpa": round(top[0], 1)})
-        if where is None or top[0] >= max(m["stress_mpa"] for m in got) - 0.05:
+        if top[0] >= max(m["stress_mpa"] for m in got) - 0.05:
             where = top[1]
-        if enough(top[0]):
-            break
-    s = [m["stress_mpa"] for m in got]
-    if len(s) > 1 and abs(s[-1] - s[-2]) > agree * max(s[-2:]):
-        return {"meshes": got, "why": f"两档网格的应力 {s[-2]:g}、{s[-1]:g} MPa 差太多，没收敛"}
-    return {"meshes": got, "stress_mpa": max(s), "where_mm": where}
+        s = [m["stress_mpa"] for m in got]
+        if enough(top[0]) or len(s) > 1 and abs(s[-1] - s[-2]) <= agree * max(s[-2:]):
+            return {"meshes": got, "stress_mpa": max(s), "where_mm": where}
+    return {"meshes": got, "why": f"加密到单元 {got[-1]['size_mm']:g} mm，应力还从 {s[-2]:g} 变到 {s[-1]:g} MPa，没收敛"}
 
 
 __all__ = ["peak", "run"]

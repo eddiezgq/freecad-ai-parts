@@ -1,6 +1,6 @@
 """新零件送进来，自动走完全程（ADR-0260 S17）。
 
-    python -m tools.fixture_m1.intake <零件.step> [--name 编号] [--face 要加工的面] [--force 主切削力N] [--source 零件从哪来] [--pages 资料页目录] [--explain claude|deepseek]
+    python -m tools.fixture_m1.intake <零件.step> [--name 编号] [--face 要加工的面] [--force 主切削力N] [--material 材料编号] [--source 零件从哪来] [--pages 资料页目录] [--explain claude|deepseek]
 
 依次做：读零件 → 认族、找旧方案 → 改同族的旧方案，不成自动从头搜，再不成试不同族的（走法和时限在 schema/rules/fixture-intake.json）→ 校核（原来的程序，标准不变）
 → 写结果；做成的方案自动存进方案库，做不成的写清卡在哪、库里要补什么，也存。
@@ -35,6 +35,7 @@ from engine.fixture import family as F
 from engine.fixture import gapcause as G
 from engine.fixture import reuse as RU
 from tools.fixture_m1 import auto_plan as AU
+from tools.fixture_m1 import crush as KR
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import reuse_plan as RP
 from tools.fixture_m1 import run_job as J
@@ -206,8 +207,21 @@ def fit(auto: dict, g: dict, family: str) -> dict:
     return {"outcome": "passed", **s} if ok else {"outcome": "failed", **s, "why": list(dict.fromkeys(why))[:4]}
 
 
-def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print) -> dict:
+def crusher(step: str, material: str | None):
+    """查压不压得坏的函数（ADR-0260 S23）：crush(自动方案, 几何, 最多几秒) → fixture-crush 的结果"""
+    def crush(auto: dict, g: dict, cap: float) -> dict:
+        sr = RP.record_of(auto, "x", "x")
+        got = timed(min(cap, KR.CR.table()["params"]["time_limit_s"]["value"]), KR.check, sr, auto["runs"]["real"], g, step, material)
+        if "value" in got:
+            return got["value"]
+        why = f"算了 {got['seconds']:.0f} 秒没算完，到时间停下" if got.get("timeout") else f"程序出错：{got['error']}"
+        return {"status": "unknown", "by": "fem", "why": why, "seconds": got["seconds"]}
+    return crush
+
+
+def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print, crush=None, scratch: bool = True) -> dict:
     """次序照 fixture-intake.json 的 route.order：同族里用模板做成的旧方案 → 直接套模板 → 同族别的旧方案 → 从头搜 → 不同族的旧方案。
+    crush：查压不压得坏（crusher），会压坏、没有结论的不算过关，接着试下一条路；不给就不查。scratch：从头搜不搜。
     left()：离总时限还有几秒。返回 {sources, route, verdict, auto, templates?, scratch?, gaps?, code}"""
     lim, fam = {k: v["value"] for k, v in table["limits_s"].items()}, table["route"]["family_similarity"]["value"]
     code = C.code(g)
@@ -217,6 +231,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
             **({"before": old[h.record["id"]]} if h.record["id"] in old else {})} for h in hits]
     out = {"code": code, "sources": src, "verdict": "failed", "route": "scratch", "auto": None}
     spent, best = 0.0, None
+    hurt: list[tuple[dict, dict]] = []                          # 夹得住，但会压坏或没有结论的 [(方案, 结果)]
     face, missed = AU.GIVEN.get("machined_face"), []              # missed：夹得住，但要加工的面加工不到的 [(方案, 原因)]
 
     def unreachable(auto: dict) -> str | None:
@@ -224,6 +239,18 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         if why:
             missed.append((auto, why))
         return why
+
+    def harm(auto: dict) -> str | None:
+        """查压不压得坏，结果写进方案；不过返回一句原因"""
+        if crush is None:
+            return None
+        c = crush(auto, g, max(left(), 1.0))
+        auto["runs"]["real"]["crush"] = c
+        say("    " + KR.say(c))
+        if c["status"] == "pass":
+            return None
+        hurt.append((auto, c))
+        return KR.say(c)
 
     def reuse(pick) -> dict | None:
         """逐个改旧方案（pick 挑哪些），改成了返回结果"""
@@ -251,7 +278,10 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
                 m = unreachable(a["out"]) if a["ok"] else None
                 if m:
                     a = a | {"ok": False, "stage": f"夹得住，但要加工的面 F{face} {m}"}
-                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] or n or m else {})}
+                h_ = harm(a["out"]) if a["ok"] else None
+                if h_:
+                    a = a | {"ok": False, "stage": f"夹得住，但{h_}"}
+                s |= {"outcome": "passed" if a["ok"] else "failed", "tries": a["tries"], **({"stage": a["stage"]} if a["ok"] or n or m or h_ else {})}
                 src[k] = s
                 if a["ok"]:
                     say(f"  改旧方案 {s['id']} 成了：{a['stage']}，{got['seconds']:.0f} 秒")
@@ -270,6 +300,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         got = timed(cap, _template, gpath, k)
         used += got["seconds"]
         f = {"outcome": "timeout"} if got.get("timeout") else {"outcome": "failed", "why": [f"程序出错：{got['error']}"]} if "error" in got else fit(got["value"], g, k)
+        if f["outcome"] == "passed" and (h_ := harm(got["value"])):
+            f = f | {"outcome": "failed", "why": [f"夹得住，但{h_}"]}
         fits.append({"family": k, **f, "seconds": got["seconds"]})
         say(f"  套模板“{name}” { {'passed': '成了', 'failed': '套不上', 'timeout': '到时间停下'}[f['outcome']] }，{got['seconds']:.0f} 秒" + (f"：{f['why'][0]}" if f.get("why") else ""))
         out["templates"] = fits
@@ -277,16 +309,16 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
             return out | {"route": "template", "verdict": "passed", "auto": got["value"]}
         if a := got.get("value"):
             ok, x = _ok(a, g)
-            if ok:                                             # 夹得住却没算套上：加工面加工不到
+            if ok:                                             # 夹得住却没算套上：会压坏，或者加工面加工不到
                 unreachable(a)
             elif x["assembled"] and (x["s"] or 0.0) > (_ok(best, g)[1]["s"] or 0.0):
                 best = a                                       # 最接近成功的一套留着，到时间停下时说得清差多少
     if win := reuse(lambda s, r: s["family"]):
         return win
-    got = timed(min(lim["scratch"], left()), _scratch, gpath)
+    got = timed(min(lim["scratch"], left()), _scratch, gpath) if scratch else {"value": None, "seconds": 0.0}
     auto = got.get("value")
     ok, x = _ok(auto, g)
-    if ok and unreachable(auto):
+    if ok and (unreachable(auto) or harm(auto)):
         ok = False
     out["scratch"] = {"outcome": "timeout" if got.get("timeout") else "passed" if ok else "failed", "seconds": got["seconds"]}
     say(f"  从头搜 {'到时间停下' if got.get('timeout') else '成了' if ok else '没成'}，{got['seconds']:.0f} 秒")
@@ -294,6 +326,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return out | {"verdict": "passed", "auto": auto}
     if win := reuse(lambda s, r: not s["family"]):
         return win
+    if not scratch:                                            # 只补查旧结果时用：从头搜的那套已经查过
+        return out | ({"auto": hurt[-1][0]} if hurt else {})
     if got.get("timeout"):
         _, x = _ok(best, g)
         run = ((best or {}).get("runs") or {}).get("real")
@@ -308,6 +342,14 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         auto, why = missed[-1]
         gaps = [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]
         return out | {"auto": auto, "gaps": gaps} | ({"verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"{'、'.join(rest)} 到时间停下、没轮到试或程序出错：不等于做不成"}]} if rest else {})
+    if hurt:
+        auto, c = min(hurt, key=lambda q: (q[1]["status"] == "fail", q[1].get("yield_need_mpa", 0.0)))      # 没有结论的先报；都会压坏，报要求材料最不硬的那套
+        gaps = [{"kind": "part_crushed", "text": f"夹具拼出来了、夹得住，但{KR.say(c)}"}]
+        if c["status"] == "unknown":
+            rest.insert(0, "压不压得坏")
+        if rest:
+            return out | {"auto": auto, "crush": c, "verdict": "timeout", "gaps": [*gaps, {"kind": "time_limit", "text": f"{'、'.join(rest)} 没有结论、没轮到试或程序出错：不等于做不成"}]}
+        return out | {"auto": auto, "crush": c, "verdict": "crushed", "gaps": gaps}
     drill = ((auto["runs"].get("real") or {}).get("drill") or {}).get("bad") or []
     said = [*(auto["auto"].get("endcyl_why") and [G.ENDS + w for w in auto["auto"]["endcyl_why"]] or []), (auto.get("stuck") or "").split("；" + G.ENDS)[0], *([] if auto["auto"]["ok"] else auto["auto"]["why"]), *(f"底板开孔：{b}" for b in drill)]
     if floats(auto["runs"].get("real") or {}) and SB.passed(x):     # 只差辅助支承：说清差的是这个，别的话是连带的
@@ -365,7 +407,8 @@ def keep(p: Path, sr: dict, home: Path) -> bool:
         old = json.loads(p.read_text(encoding="utf-8"))
         if not old["source"]["result"].startswith(_rel(home)) or RU.trust(old) > 0:
             return False
-        if old["result"].get("hold", {}).get("status") == "pass" and sr["result"].get("hold", {}).get("status") != "pass":
+        good = lambda r: (r["result"].get("hold", {}).get("status") == "pass") + (r["result"].get("crush", {}).get("status") == "pass")
+        if good(old) > good(sr):
             return False
     _write(p, sr)
     return True
@@ -388,12 +431,15 @@ def ident(name: str) -> str:
     return s
 
 
-def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None, raw_base: bool = False,
+def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None, raw_base: bool = False, material: str | None = None,
            home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print) -> dict:
     if force is not None and not (force > 0 and force < float("inf")):
         raise ValueError(f"主切削力要大于 0，给的是 {force:g}")
     if face is not None and face < 0:
         raise ValueError(f"面号从 0 起，给的是 {face}")
+    if material is not None:
+        from analysis.common import materials
+        materials.get(material)                                # 编号不对早点说
     t0, table = time.perf_counter(), table or rules()
     total = table["limits_s"]["total"]["value"]
     left = lambda: total - (time.perf_counter() - t0)
@@ -402,7 +448,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     k = 1 + max([0, *(int(m[1] or 1) for q in home.glob(f"{rid}*") if (m := re.fullmatch(re.escape(rid) + r"(?:\.(\d+))?", q.name)))])
     sid = rid if k == 1 else f"{rid}.{k}"                      # 同一个编号再送：另记一条，不覆盖以前的
     d, sha = home / sid, sha256_file(step)
-    part = {"name": rid, "step": Path(step).name, "step_sha256": sha, **({"source": source} if source else {})}
+    part = {"name": rid, "step": Path(step).name, "step_sha256": sha, **({"source": source} if source else {}), **({"material": material} if material else {})}
     given = {k: v for k, v in (("machined_face", face), ("cutting_force_n", force), ("raw_base", raw_base or None)) if v is not None}
     rec = {"format": FORMAT, "id": sid, "date": datetime.datetime.now(datetime.UTC).date().isoformat(), "part": part, **({"given": given} if given else {}),
            "sources": [], "route": "none", "verdict": "rejected", "seconds": {}, "rules": RP.rules() | {"fixture-intake": table["version"]}}
@@ -413,7 +459,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
             _write(d / "auto.json", auto)
             rec["result"] = _rel(d / "auto.json")
         _write(d / "intake.json", rec)
-        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '还没有结论', 'unsuited': '不适合压板夹具', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
+        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '还没有结论', 'unsuited': '不适合压板夹具', 'crushed': '夹得住，但会压坏', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
         return rec
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(store.glob("*.json"))]
     if any(r["id"] == rid and r["source"].get("step_sha256") != sha for r in recs):
@@ -436,16 +482,17 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     _write(d / "geometry.json", g, None)
     gpath = _rel(d / "geometry.json")
     part |= {"geometry": gpath, "bbox_mm": dims, "shape_class": C.code(g)["shape_class"]}
-    same = next((r for r in recs if r["source"].get("step_sha256") == sha and r["result"].get("hold", {}).get("status") == "pass" and not r["result"].get("aux")), None)
+    same = next((r for r in recs if r["source"].get("step_sha256") == sha and r["result"].get("hold", {}).get("status") == "pass" and not r["result"].get("aux")
+                 and ((c := r["result"].get("crush") or {}).get("status") == "pass") and (c["by"] == "geometry" or c["material"] == (material or KR.CR.table()["default_material"]["id"]))), None)
     if same and not given:
         say(f"  库里有同一个零件：{same['id']}")
-        rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"]}
+        rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"], "crush": same["result"]["crush"]}
         if (old := ROOT / same["source"]["result"]).exists():
             rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
         return done()
     with AU.given(**given) if given else contextlib.nullcontext():
-        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say)
-    rec |= {k: r[k] for k in ("sources", "templates", "route", "verdict", "scratch", "gaps") if r.get(k) is not None}
+        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material))
+    rec |= {k: r[k] for k in ("sources", "templates", "route", "verdict", "scratch", "gaps", "crush") if r.get(k) is not None}
     if rec.get("gaps"):
         rec["gaps"] = G.by_shape(rec["gaps"], g)
     if not r["auto"]:
@@ -458,6 +505,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         rec["verdict"] = "unsuited"
     if rec["verdict"] == "passed":
         rec["illustrative"] = sr["result"]["hold"]["illustrative"]
+        if c := auto["runs"]["real"].get("crush"):
+            rec["crush"] = c
         rec |= lacking(auto)
         sr["trust"] = {"level": "illustrative"}
     if not given:                                              # 给了工况的只对这次有效，不进库
@@ -475,6 +524,7 @@ def main() -> int:
     ap.add_argument("--source")
     ap.add_argument("--face", type=int)
     ap.add_argument("--force", type=float)
+    ap.add_argument("--material", help="零件材料，材料库的编号，如 45-QT、Q235、6061-T6；不给按 Q235 查压不压得坏")
     ap.add_argument("--raw-base", action="store_true", help="底面是毛坯、没加工平：不用四点等高支承")
     ap.add_argument("--pages", type=Path, default=Path("fixture-sheets"), help="资料页放哪（默认 ./fixture-sheets）")
     ap.add_argument("--explain", choices=("claude", "deepseek"), help="资料页里加 AI 写的说明（要密钥；国内部署用 deepseek）")
@@ -484,8 +534,8 @@ def main() -> int:
     bad = 0
     for s in a.step:
         try:
-            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base)
-        except (ValueError, OSError) as e:                      # 一个零件的问题不耽误后面的
+            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base, material=a.material)
+        except (ValueError, OSError, LookupError) as e:                      # 一个零件的问题不耽误后面的
             print(f"{s}：{e}", file=sys.stderr)
             bad += 1
             continue

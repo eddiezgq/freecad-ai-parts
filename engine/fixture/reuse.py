@@ -254,6 +254,8 @@ def record(rid: str, auto: Mapping, geom: Mapping, rules: Mapping, *, result: st
     res |= {"hold": h, "aux": aux}
     if cover is not None:
         res["cover"] = round(cover, 4)
+    if run.get("crush"):
+        res["crush"] = dict(run["crush"])
     return out
 
 
@@ -278,13 +280,13 @@ def trust(rec: Mapping) -> int:
 
 
 def rank(code: Mapping, geom: Mapping, records: Sequence[Mapping], k: int = 3, skip: Sequence[str] = ()) -> list[Hit]:
-    """大类相同（或者拓扑几乎一样：大类按外形比例划，变型件会跨界）、定位方式新零件也能用的，按指纹相似度（取两位小数）、过没过关、方案档次（ADR-0260 S17）、尺寸比排，取前 k 个。没拼出来的、一块压板都没放上的不当母件"""
+    """大类相同（或者拓扑几乎一样：大类按外形比例划，变型件会跨界）、定位方式新零件也能用的，按指纹相似度（取两位小数）、过没过关、方案档次（ADR-0260 S17）、尺寸比排，取前 k 个。没拼出来的、一块压板都没放上的、会把零件压坏的（ADR-0260 S23）不当母件"""
     fp = fingerprint(geom)
     lo, hi = geom["bbox_mm"]
     dims = sorted((b - a for a, b in zip(lo, hi, strict=True)), reverse=True)
     out = []
     for r in records:
-        if r["id"] in skip or not r["result"]["assembled"] or not any(c["role"] == "clamp" for c in r["scheme"]["contacts"]):
+        if r["id"] in skip or not r["result"]["assembled"] or (r["result"].get("crush") or {}).get("status") == "fail" or not any(c["role"] == "clamp" for c in r["scheme"]["contacts"]):
             continue
         s = PF.similarity(fp, r["part"]["fingerprint"])
         if is_template(r["scheme"].get("template")):                     # 直接模板不在装夹码里：只给同族零件用（ADR-0260 S18）

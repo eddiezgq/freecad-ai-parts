@@ -67,11 +67,12 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
         return out("unknown", "fem", **base, why="这台机器没有 CalculiX，有限元没算")
     from analysis.fea import fixture_crush as FE
     win = lambda s: CR.window(s, base["allow_mpa"], hold["s_star"], hold["required"])
-    r = FE.run(lambda size: make(size)[0], [h, h / p["mesh_ratio"]], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0])
+    r = FE.run(lambda size: make(size)[0], [h / p["mesh_ratio"] ** k for k in range(3)], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0])
     if "why" in r:
         return out("unknown", "fem", **base, **({"meshes": r["meshes"]} if r["meshes"] else {}), why=r["why"])
     lo, hi = win(r["stress_mpa"])
-    return out("pass" if lo <= hi else "fail", "fem", **base, stress_mpa=r["stress_mpa"], meshes=r["meshes"], where_mm=r["where_mm"], torque_low=lo, torque_high=hi)
+    return out("pass" if lo <= hi else "fail", "fem", **base, stress_mpa=r["stress_mpa"], meshes=r["meshes"], where_mm=r["where_mm"], torque_low=lo, torque_high=hi,
+               yield_need_mpa=round(r["stress_mpa"] * lo * p["yield_safety"], 1))
 
 
 def say(c: dict) -> str:
@@ -83,7 +84,7 @@ def say(c: dict) -> str:
     m = f"{c['material']}{'（没给材料，按它假定）' if c['assumed'] else ''}"
     top = f"额定力矩、压力取上限时，零件最大应力 {c['stress_mpa']:.0f} MPa，许用 {c['allow_mpa']:.0f} MPa（{m}）"
     if c["status"] == "fail":
-        return f"会压坏：{top}；要不压坏，力矩最多拧到额定的 {c['torque_high']:.0%}，可是至少要 {c['torque_low']:.0%} 才夹得住"
+        return f"会压坏：{top}；要不压坏，力矩最多拧到额定的 {c['torque_high']:.0%}，可是至少要 {c['torque_low']:.0%} 才夹得住。材料屈服强度要到 {c['yield_need_mpa']:.0f} MPa 这套才能用"
     return f"不会压坏：{top}；力矩拧到额定的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
 
 

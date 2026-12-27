@@ -25,12 +25,13 @@ sys.path.insert(0, str(ROOT))
 from engine.fixture import clampcode as C
 from engine.fixture import family as F
 from engine.fixture import matrices as M
+from tools.fixture_m1 import crush as KR
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1 import typical_cases as TC
 
-KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到",
+KIND = {"part_file": "零件文件", "part_size": "零件太大", "part_crushed": "压板会把零件压坏", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到",
         "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
-VERDICT = {"passed": "做成了", "unsuited": "不适合压板夹具", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
+VERDICT = {"passed": "做成了", "unsuited": "不适合压板夹具", "crushed": "夹得住，但会压坏", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
 ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "template": "直接套模板做成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
 
@@ -42,7 +43,7 @@ def limits(given: Mapping | None) -> list[str]:
             else "切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
             f"载荷放在送件人给的加工面 F{g['machined_face']} 上；刀具会不会碰到夹具没有查。" if "machined_face" in g
             else "模型里没有工序，不知道这一刀加工哪个面，压板可能正压在要加工的面上（送件时写明加工面才会查）；刀具会不会碰到夹具没有查。",
-            "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
+            "没有算零件变形对加工精度的影响、压点附近的压痕、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
 def unchecked(auto: Mapping | None) -> list[str]:
@@ -66,6 +67,17 @@ def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
     rows = ((((auto or {}).get("runs") or {}).get("real") or {}).get("system") or {}).get("rows", [])
     sup = [r["point"] for r in rows if r["role"] == "support" and r["normal"][2] > 0.99]
     return [(r["name"], round(min(math.dist(r["point"][:2], s[:2]) for s in sup), 1)) for r in rows if r["role"] == "clamp" and r["normal"][2] < -0.99] if sup else []
+
+
+def torque(run: Mapping, c: Mapping) -> str:
+    """每种压板该拧多少（只有做了有限元、又过了的才限力矩）。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
+    if c["by"] != "fem" or c["status"] != "pass":
+        return "" if c["by"] != "geometry" else "<p>按清单上的额定力矩拧。</p>"
+    rows = []
+    for t in sorted({s["torque"] for s in (run.get("straps") or {}).values()}):
+        lo, hi = math.ceil(t * c["torque_low"] - 1e-9), math.floor(t * c["torque_high"] + 1e-9)
+        rows.append((f"{t:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{t * c['torque_low']:.1f}–{t * c['torque_high']:.1f} N·m，要用定力矩扳手"))
+    return "<p><b>拧紧力矩按这张表，不要按额定的：</b></p>" + _table(("额定", "这个零件拧到"), rows) if c["torque_high"] < 1 else "<p>可以拧到额定力矩。</p>"
 
 
 def base_condition(auto: Mapping | None) -> str:
@@ -229,7 +241,7 @@ CSS = """
 :root{--ink:#1d252c;--mut:#5c6a75;--line:#d8dee3;--bg:#fff;--soft:#f4f6f8;--ok:#1f6f43;--bad:#a33a22;--wait:#8a5a00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}h1{font-size:28px;line-height:1.3;margin:0 0 6px}h2{font-size:20px;margin:36px 0 10px;border-top:1px solid var(--line);padding-top:24px}
-h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px;max-width:44em}.mut{color:var(--mut)}.v{font-weight:700}.passed{color:var(--ok)}.failed,.rejected,.unsuited{color:var(--bad)}.timeout{color:var(--wait)}
+h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px;max-width:44em}.mut{color:var(--mut)}.v{font-weight:700}.passed{color:var(--ok)}.failed,.rejected,.unsuited,.crushed{color:var(--bad)}.timeout{color:var(--wait)}
 .nums{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 0;padding:0}.nums div{min-width:120px}.nums b{display:block;font-size:22px;line-height:1.3}.nums span{color:var(--mut);font-size:14px}
 img{max-width:100%;height:auto;display:block;margin:8px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;white-space:nowrap}
 ol{padding-left:1.6em;max-width:50em}li{margin:0 0 8px}ul{padding-left:1.3em}
@@ -276,8 +288,10 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         if sc := screws(run):
             o.append("<h3>螺柱、螺母、装块螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
         o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s) + rear(run, s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
+        if c := (run.get("crush") or {}):
+            o.append(f"<h2>会不会把零件压坏</h2><p>{e(KR.say(c))}。</p>" + torque(run, c))
         if gp := press_gaps(auto):
-            o.append("<h2>压板离支承多远</h2><p>" + ("每块压板都压在支承的正上方，力直接传到底板。" if max(v for _, v in gp) < 1.0 else "平面上量，压紧点到最近的底面支承。离得远，零件在压板下面会受弯，这里没有算。") + "</p>"
+            o.append("<h2>压板离支承多远</h2><p>" + ("每块压板都压在支承的正上方，力直接传到底板。" if max(v for _, v in gp) < 1.0 else "平面上量，压紧点到最近的底面支承。离得远，零件在压板下面会受弯" + ("，上面已经查过。" if run.get("crush") else "，这里没有算。")) + "</p>"
                      + _table(("压紧处", "离最近的支承"), [(plain(re.sub(r"^压紧 (F\d+)@.*$", r"压紧 \1", n)), f"{v:g} mm") for n, v in gp]))
         if d := case.get("drill"):
             L, W, H = d["size_mm"]
