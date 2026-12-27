@@ -35,6 +35,7 @@ from analysis.fea import direct as DT
 from analysis.fea import errest
 from analysis.fea import hyper as HY
 from analysis.fea import links as LK
+from analysis.fea import remote as RP
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
 MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
@@ -1190,7 +1191,7 @@ def pick_solver(n_nodes: int, iterative_ok: bool, avail: float | None = None) ->
     need = ei if iterative_ok else es
     raise TooBig(f"{n_nodes} 个节点估计要 {need:.0f} MB 内存，本机可用 {avail:.0f} MB：请把网格尺寸调大，或换内存更大的机器")
 SUPPORT_DOFS = {"radial": 1, "tangential": 2, "axial": 3}
-SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring")
+SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring", "remote_displacement")
 BODY_LOADS = ("gravity", "centrifugal", "temperature")
 
 
@@ -1456,6 +1457,21 @@ def _prep_body(gmsh, body, setup, tmp):
             # 对称面不是真支承（面上应力就是整体结构内部的应力），不计入评估时排除的“约束面”——
             # 《有限元》书第 41 章线索第 35 条（问渠 CAD 0.3.6 细则 B2）：原来排除了对称面 1.5h，带孔板的孔边最大应力被漏掉
             continue
+        if t == "remote_displacement":                     # 远端约束（细则-F19）：由 remote.build 连到面上
+            constrained |= {int(n) for n in np.unique(tris)}
+            continue
+        if t == "mass" and l.get("point_mm") is not None:  # 质心在面外的附加质量：质点由 remote.build 建；重量按静力等效分到面上
+            F = float(l["mass_t"]) * sum((np.array(x["acceleration_mm_s2"], float) for x in loads if x["type"] == "gravity"), np.zeros(3))
+            if l.get("behavior") == "rigid":
+                constrained |= {int(n) for n in np.unique(tris)}
+            if np.linalg.norm(F):
+                area, cen, _n = face_area_centroid(tris, P)
+                pts = tri_points(tris, P)
+                add(consistent_loads(tris, P, lambda x, n, v=F, A=area: v / A, pts))
+                M = np.cross(np.array(l["point_mm"], float) - cen, F)
+                if np.linalg.norm(M):
+                    add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, M), pts))
+            continue
         if t == "mass":                                    # 附加质量：按节点面积分（ADR-0093 补充十）
             na = {n: a for n, a in nodal_areas(tris, P).items() if a > 0}
             tot = sum(na.values())
@@ -1525,6 +1541,8 @@ def _prep_body(gmsh, body, setup, tmp):
                 add(consistent_loads(tris, P, lambda x, n, v=F, A=area: v / A, pts))
             if np.linalg.norm(M):
                 add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, M), pts))
+            if l.get("behavior") == "rigid":               # 刚性连接把面撑硬：那一圈的应力不可信，和支承面一样不计入评估
+                constrained |= {int(n) for n in np.unique(tris)}
         elif t == "bearing_load":
             # 轴承载荷：受压的半圈上 p = p0·cosθ（θ 为“指向面内的法向”与力方向的夹角），p0 由合力 = |F| 定
             o, d = _axis(l)
@@ -1564,7 +1582,7 @@ def _prep_body(gmsh, body, setup, tmp):
             and not body.get("passive"):
         raise ValueError("还没有加载荷")
     acc_total = sum((np.array(l["acceleration_mm_s2"], float) for l in loads if l["type"] == "gravity"), np.zeros(3))
-    if masses and any(l["type"] == "centrifugal" for l in loads):
+    if (masses or any(l["type"] == "mass" for l in loads)) and any(l["type"] == "centrifugal" for l in loads):
         raise ValueError("附加质量不能与离心载荷用在同一个实体上（ADR-0093 补充十）")
     if masses and np.any(acc_total):                   # 附加质量的重量按节点加在外载里（t × mm/s² = N）
         add({n: m * acc_total for n, m in masses.items()})
@@ -1585,7 +1603,7 @@ def _prep_body(gmsh, body, setup, tmp):
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t, "temps": temps, "temps_src": temps_src,
-            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
+            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "remote": [l for l in loads if RP.is_remote(l)], "sections": sections,
             "mass_t": float(sum(f[0] for f in body_nodal(gmsh, rho, accel=np.array([1.0, 0, 0])).values())) if setup.get("mass_total") else None,
             "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
             "sweep": sweep_info}
@@ -1703,7 +1721,7 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None, error_print=False, bulk_scale=1.0, creep=None):
+                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None, error_print=False, bulk_scale=1.0, creep=None, remote=((), ())):
     """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
     superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
     结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
@@ -1725,6 +1743,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(g, *pos) for g, _n, pos, _k in gnd)
         for L in links:                                            # 连接单元的两个辅助节点（相对平移、相对转角），放在连接点
             w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]) + ((L["adj"],) if L.get("adj") else ()))
+        w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *p) for n, p in RP.points(*remote))      # 远端点、合成惯量的质点（细则-F19）
         lbolts = [L for L in links if L.get("adj")]                 # 螺栓连接（细则-F11）：调节节点
         eid = 0
         for k, B in enumerate(Bs, 1):
@@ -1788,6 +1807,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                     node, dof = (L["dt"], i + 1) if i < 3 else (L["dr"], i - 2)
                     w.write(f"*ELEMENT, TYPE=SPRING1, ELSET=LK{j}_{i + 1}\n{eid},{node}\n"
                             f"*SPRING, ELSET=LK{j}_{i + 1}\n{dof}\n{kk:.9e}\n")
+        txt, eid = RP.cards(*remote, eid)
+        w.write(txt)
         # 连接
         for k, c in enumerate(conns, 1):
             Ba, Bb = Bs[c["a_body"]], Bs[c["b_body"]]
@@ -1897,10 +1918,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         out += "".join(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n" for name, _n in sup_sets)
         if error_print:                                            # 积分点应力（误差估计，细则-F14 决定 4）
             out += "".join(f"*EL PRINT, ELSET=B{k}\nS\n" for k in range(1, len(Bs) + 1))
-        if links and not buckle:
+        if (links or any(remote)) and not buckle:
             # 连接单元的辅助节点直接打印（.dat）：锁住方向的相对运动只有 1e-9 量级，乘罚刚度才是力；从 .frd 的节点位移（6 位有效数字）
             # 按方程重算会被舍入误差淹没（细则-F4 第七节偏差 2）
-            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"], L.get("adj")) if n})
+            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"], L.get("adj")) if n} | RP.printed(*remote))
             out += "*NODE PRINT, NSET=LKAUX\nU\n"
         if bolts:
             out += "".join(f"*SECTION PRINT, SURFACE=BS{bl['k']}, NAME=SP{bl['k']}\nSOF\n" for bl in bolts)
@@ -1916,6 +1937,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                 w.writelines(f"CYL{k},{dof},{dof},0\n" for dof in dofs)
             for k, (_, _, _, dofs) in enumerate(rect, 1):
                 w.writelines(f"REC{k},{dof},{dof},0\n" for dof in dofs)
+            w.writelines(RP.boundary(*remote))
         if frequency and not prestress:                            # 模态：只有支承，没有载荷
             w.write(freq_step)
             bcs()
@@ -1925,7 +1947,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             for a in accel_dirs:                                   # 响应谱补缺失质量（细则-F13 决定 2）：同一套网格上，各方向 1 m/s² 的惯性静力
                 d = np.asarray(a, float) / np.linalg.norm(a)
                 w.write(f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n*DLOAD, OP=NEW\n" + "EALL,GRAV,{:.9g},{:.12g},{:.12g},{:.12g}\n".format(1000.0, *d))
-                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())]
+                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())] + RP.soft_masses(remote[1])
                 if ms:                                             # 附加质量（MASS 单元不受 GRAV）
                     w.write("*CLOAD, OP=NEW\n" + "".join(f"{n},{i + 1},{1000.0 * m * d[i]:.9g}\n" for n, m in ms for i in range(3) if d[i]))
                 w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
@@ -1989,7 +2011,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
 
-def _verify_multi(path, Bs, loads_too=True, links=()):
+def _verify_multi(path, Bs, loads_too=True, links=(), remote=((), ())):
     """ADR-0201 F1-4：写完输入后核对每个支承、载荷都在文件里（节点集合非空、卡片在）"""
     from analysis.fea import safety
 
@@ -2004,6 +2026,13 @@ def _verify_multi(path, Bs, loads_too=True, links=()):
     cards = {"BOUNDARY": "支承"} if (fixed or cyl or rect or dsp) else {}
     if links:
         cards["EQUATION"] = "连接单元"
+    if remote[0]:
+        cards["RIGID BODY"] = "刚性连接"
+        nsets.update({f"RB{k}": "刚性连接的面" for k in range(1, len(remote[0]) + 1)})
+    if remote[1]:
+        cards["EQUATION"] = "远端点"
+    if any(g["bc"] for g in remote[0]) or any(x["kind"] == "support" for x in remote[1]):
+        cards["BOUNDARY"] = "支承"
     if loads_too:
         if any(B["forces"] for B in Bs):
             cards["CLOAD"] = "面载荷"
@@ -2563,7 +2592,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     links_in = setup.get("links") or []
     if not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
         raise ValueError("至少要有一个固定或支承面，否则零件会整体移动、算不出来")
-    moved = any(l["type"] == "displacement" and any(l.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for l in allloads)
+    moved = any(l["type"] in ("displacement", "remote_displacement") and any(l.get(k) for k in RP.DOFS) for l in allloads)
     bolts_in = setup.get("bolts") or []
     conns_in = setup.get("connections") or []
     pressed = any(c["type"] == "contact" for c in conns_in)        # 过盈配合：初始穿透本身就是载荷
@@ -2580,11 +2609,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             if k:
                 gmsh.clear()
             b = dict(body)
-            b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded
+            b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded or moved
             b["connection_faces"] = [f for c in [*conns_in, *links_in] for side in ("a", "b") if c.get(side + "_body") == k
                                      for f in c.get(side + "_faces") or []] + \
                 [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]] + \
-                list(body.get("rotor_faces") or [])                       # 转子的附件、不平衡量所在的面（细则-F18）
+                list(body.get("rotor_faces") or []) + \
+                [f for l in body.get("loads") or [] if RP.is_remote(l) for f in l["faces"]]      # 远端点连着的面（细则-F19）
             b["contact_faces"] = [f for c in conns_in if c["type"] == "contact" for side in ("a", "b")
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
@@ -2618,6 +2648,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 B["ground"].append((off, n, np.asarray(B["P"][n], float) + 1000.0 * np.asarray(a, float), k))
                 off += 1
         links, off = _links(Bs, links_in, off)
+        used = {int(n) for c in conns_in for x in ("a", "b") for f in c[x + "_faces"] for n in np.unique(Bs[c[x + "_body"]]["conn"][f])} \
+            | {int(n) for L in links for n in L["nodes"]}
+        rigid, soft_rp, off = RP.build(Bs, off, used)          # 远端点（细则-F19）
         hmin = min(B["h"] for B in Bs)
         emax = max(B["mat"]["elastic_modulus_mpa"] for B in Bs)
         soft = [B["mat"]["elastic_modulus_mpa"] for B in Bs if B["mat"].get("hyper")]
@@ -2649,6 +2682,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         dynamic = setup.get("dynamic")
         hyper = any(B["mat"].get("hyper") for B in Bs)
         creep = setup.get("creep")
+        if (rigid or soft_rp) and (plastic or nlgeom or hyper or creep or dynamic or contact or bolts or any(L.get("adj") for L in links)):
+            raise ValueError("远端约束、刚性连接、带质心位置的附加质量这一版只用于线性分析：不能带弹塑性、大变形、蠕变、完全法瞬态、接触和螺栓")
         if hyper:
             nlgeom = True
         if hyper and (frequency or buckle or dynamic or bolts or links_in):
@@ -2665,6 +2700,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if frequency and (plastic or nlgeom or buckle or (clamped and not prestress)):
             raise ValueError("模态与动力学只用于线性模型：不能带弹塑性、大变形；带接触、螺栓预紧时要勾“预应力”")
         if frequency and (any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
+            raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
+        if frequency and any(v for x in (*rigid, *soft_rp) for v in (x.get("bc") or {}).values()):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         if dynamic:
             if frequency or buckle or any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values()):
@@ -2685,8 +2722,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
                      tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic, error_print=want_err,
-                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep)
-        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
+                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep, remote=(rigid, soft_rp))
+        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links, remote=(rigid, soft_rp))
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
             return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
@@ -2750,7 +2787,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 res[0]["rotor_raw"] = [{"id": B["id"], "tets": B["tets"], "conn": B["conn"], "masses": B.get("masses", {}),
                                         "rho": B["mat"]["density_kg_m3"] * 1e-12} for B in Bs]
             if setup.get("mass_total"):                                # 总质量（t）：含支承面上的质量（CalculiX 报的“总有效质量”不含）
-                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs)
+                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs) + sum(m for _n, m in RP.soft_masses(soft_rp))
             if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
                 ids = res[0]["node_ids"]
                 res[0]["accel_static"] = []
@@ -2784,7 +2821,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                     "seconds": round(time.time() - t0, 1)}
         blocks = _read_blocks(frd, upto)
         bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
-        aux = _read_dat_nodes(dat, "LKAUX") if links else {}
+        aux = _read_dat_nodes(dat, "LKAUX") if links or rigid or soft_rp else {}
         if superpose:                                    # 线性模型的螺栓预紧：两步相加（见 _write_multi 的 superpose）
             blocks, bolt_sof, aux = _superpose(frd, dat, blocks, bolt_sof, aux, links)
         disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
@@ -2981,6 +3018,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     slip_m = sum(_contact_couple(c, Bs, P, disp, blocks.get("CONTACT") or {}) for c in conns if c["type"] == "contact")
     # 大变形：平衡在变形后的位置上成立，力矩按变形后的位置算（节点力的方向 CalculiX 已按整体坐标给出，载荷方向不随转动）
     Pb = {n: np.asarray(p) + np.asarray(disp.get(n, [0, 0, 0])[:3]) for n, p in P.items()} if nlgeom else P
+    if rigid or soft_rp:                                   # 远端点（细则-F19）：约束给面的力并进反力
+        stats["remote_points"], push = RP.result(rigid, soft_rp, disp, forc, ext, aux, P)
+        for x in stats["remote_points"]:
+            x["body"] = Bs[x.pop("body_index")]["id"]
+        for n, f in push.items():
+            cur = spring_r.setdefault(int(n), [0.0, 0.0, 0.0])
+            spring_r[int(n)] = [cur[i] + float(f[i]) for i in range(3)]
+            link_f[int(n)] = link_f.get(int(n), np.zeros(3)) + np.asarray(f, float)
     rf_c = _constrained_rf(sup_dofs, forc, ext, link_f)
     stats["balance"] = _balance(ext, rf_c, Pb, springs=spring_r, slip_moment=slip_m)
     if body_f:

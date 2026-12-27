@@ -14,6 +14,7 @@ import math
 
 import numpy as np
 
+from analysis.fea import remote as RP
 from analysis.fea import trust
 
 NAMES = ("沿 X 平移", "沿 Y 平移", "沿 Z 平移", "绕 X 轴转动", "绕 Y 轴转动", "绕 Z 轴转动")
@@ -70,6 +71,8 @@ def _check_setup(inner: dict) -> dict | None:
                 continue
             if ld["type"] == "displacement":            # 强制位移当作约束（值改为 0）：只看约束住了什么
                 ld = dict(ld, **{k: 0.0 for k in ("ux_mm", "uy_mm", "uz_mm") if ld.get(k)})
+            if ld["type"] == "remote_displacement":     # 远端约束（细则-F19）同样只看约束住了什么
+                ld = dict(ld, **{k: 0.0 for k in RP.DOFS if ld.get(k)})
             keep.append(ld)
         b["loads"] = keep
     lv.pop("refine_faces", None)
