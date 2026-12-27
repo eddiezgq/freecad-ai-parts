@@ -1,0 +1,105 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_cover_deep",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_cover_deep",
+  "step": "edm_cover_deep.step",
+  "step_sha256": "741488501cf5eac76888dba0267aece329fd0f49ddaccc714f737fbb0eca220a",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_cover_deep/geometry.json",
+  "bbox_mm": [
+   211.7389,
+   393.5615,
+   92.9528
+  ],
+  "shape_class": "box"
+ },
+ "sources": [
+  {
+   "id": "wqls_u",
+   "similarity": 0.2465,
+   "size_ratio": 2.2162,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 4.4,
+  "合计": 138.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "放不下"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心"
+   ],
+   "seconds": 29.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.0,
+   "seconds": 95.7
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 115.9,
+  "torque_low": 0.9828,
+  "torque_high": 1.0,
+  "yield_need_mpa": 170.9,
+  "seconds": 3.7
+ },
+ "scheme": "edm_cover_deep",
+ "result": "examples/fixtures/intake/edm_cover_deep/auto.json"
+}

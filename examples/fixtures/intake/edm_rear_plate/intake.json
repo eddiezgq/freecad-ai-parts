@@ -1,0 +1,74 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_rear_plate",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_rear_plate",
+  "step": "edm_rear_plate.step",
+  "step_sha256": "73dbbd3de0549431e03c670726252df827c834eb4e01ed48e294e68bacb7ce7a",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_rear_plate/geometry.json",
+  "bbox_mm": [
+   158.75,
+   44.45,
+   9.525
+  ],
+  "shape_class": "fork"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.7,
+  "合计": 18.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "passed",
+   "s_star": 3.99,
+   "seconds": 13.4
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 86.8,
+  "torque_low": 0.9853,
+  "torque_high": 1.0,
+  "yield_need_mpa": 128.3,
+  "seconds": 0.8
+ },
+ "scheme": "edm_rear_plate",
+ "result": "examples/fixtures/intake/edm_rear_plate/auto.json"
+}

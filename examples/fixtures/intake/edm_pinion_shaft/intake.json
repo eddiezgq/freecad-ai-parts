@@ -1,0 +1,128 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_pinion_shaft",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_pinion_shaft",
+  "step": "edm_pinion_shaft.step",
+  "step_sha256": "c87f01bd8c5093a6e3af8e55335073e3fcc657302255c97e139bdee1e90b2588",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_pinion_shaft/geometry.json",
+  "bbox_mm": [
+   79.3233,
+   440.0,
+   79.3716
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "crushed",
+ "seconds": {
+  "读零件": 1.3,
+  "合计": 315.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "端面上没有同轴的孔，定位盘插不进",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 5.97,
+   "why": [
+    "夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 622 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 25%，可是至少要 66% 才夹得住。材料屈服强度要到 615 MPa 这套才能用"
+   ],
+   "seconds": 5.8
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 21.3
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 173.4
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 622 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 25%，可是至少要 66% 才夹得住。材料屈服强度要到 615 MPa 这套才能用"
+  }
+ ],
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 622.5,
+  "meshes": [
+   {
+    "size_mm": 22.7,
+    "stress_mpa": 612.3
+   },
+   {
+    "size_mm": 15.13,
+    "stress_mpa": 622.5
+   }
+  ],
+  "where_mm": [
+   5.19,
+   28.57,
+   -32.08
+  ],
+  "torque_low": 0.6585,
+  "torque_high": 0.2517,
+  "yield_need_mpa": 614.9,
+  "seconds": 56.0
+ },
+ "result": "examples/fixtures/intake/edm_pinion_shaft/auto.json"
+}

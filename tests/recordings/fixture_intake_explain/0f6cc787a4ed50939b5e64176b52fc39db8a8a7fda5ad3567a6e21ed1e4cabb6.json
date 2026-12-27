@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "0f6cc787a4ed50939b5e64176b52fc39db8a8a7fda5ad3567a6e21ed1e4cabb6",
+  "response": {
+    "id": "msg_011CiSy2dY7u9v2nEHMDZpPm",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有可以先补的东西，这不是补件能解决的问题。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能把零件夹住，但压板一压，零件自己就扛不住。零件上的最大应力（单位面积承受的内力）超过了许用应力（材料能安全承受的上限）。要不压坏，拧紧力矩（拧螺栓的力度）只能放得比较轻；可要夹得住，又必须拧得比较重，两头的范围凑不到一起，所以不是压坏零件，就是夹不牢、加工时松动。"
+    }
+  }
+}

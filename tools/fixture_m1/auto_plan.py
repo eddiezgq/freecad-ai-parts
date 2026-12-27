@@ -928,7 +928,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
-    if key == "site" and SB.is_small(g, load_table()):
+    if key in ("site", "axle") and SB.is_small(g, load_table()):
         first = [*DR.small_plates(real_plates), *first]
     for e in ents if first else ():
         placed = False
