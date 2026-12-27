@@ -1889,6 +1889,96 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S21：取代要整块定做的一面两销定位板"
+    },
+    {
+      "id": "side_post",
+      "title": "侧定位柱：立在按零件开孔的底板上的圆柱，零件侧面靠在外圆上",
+      "kind": "stop",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外径 2d 向上圆整到 5 mm 的倍数；高 = 接触点高 + 5 mm，向上圆整到 5 mm 的倍数，在 10 mm 到 3 倍外径之间；下端定位段插底板孔口的定位孔（位置靠它保证），再往下螺纹拧紧，顶面开内六角",
+          "reason": "目录可调挡块只有几档高度，薄板、低矮的零件侧面够不着；柱从底板一直立上来，多薄的侧边都碰得到。受侧向推力，比支承柱矮：3 倍外径是设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "用钢（元件 material 写 steel），外圆淬硬，硬度出图时定；弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：不可调，柱的位置按零件侧面开孔；毛坯侧面尺寸散，要用可调挡块"
+    },
+    {
+      "id": "press_foot",
+      "title": "加长压脚：固定在压板鼻端下面的圆柱，从围墙上面伸到槽底去压",
+      "kind": "spacer",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外径 1.5d 向上圆整到 5 mm 的倍数，长 10 mm 到 5 倍外径；上端一颗螺钉固定在压板鼻端，压板鼻端配钻孔",
+          "reason": "箱体、壳体厚实的地方多在槽底、围墙里面，矮压板伸不进去；压板架在围墙上面，用压脚把力送到槽底。5 倍外径是设计选择，再长压脚容易歪"
+        },
+        {
+          "id": "R2",
+          "text": "用钢（元件 material 写 steel），下端面淬硬，硬度出图时定；偏心和侧向力没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：压板的调法、压力和不带压脚时一样，压紧点只是低了压脚长这么多"
     }
   ]
 }

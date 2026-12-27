@@ -60,6 +60,13 @@ def _solid(step: str):
     return solid, chords
 
 
+def firm(step: str, material: str | None = None) -> CR.Firm | None:
+    """模板挑摆法时用的短柱应力（ADR-0260 S24）；材料没有屈服强度的判不了，返回 None"""
+    from analysis.common import materials
+    y = materials.get(material or CR.table()["default_material"]["id"]).get("yield_strength_mpa")
+    return CR.Firm(*_solid(step), y / float(CR.table()["params"]["yield_safety"]["value"])) if y else None
+
+
 def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = None, ccx: str | None = None) -> dict:
     """sr：方案记录（接触点已换到零件坐标）；run：它的 runs.real。返回 fixture-crush 的结果"""
     from analysis.common import materials

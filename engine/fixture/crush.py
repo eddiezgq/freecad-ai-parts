@@ -119,6 +119,43 @@ def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callabl
     return top if cl else None
 
 
+class Firm:
+    """模板挑摆法时用的“压不压得坏”（ADR-0260 S24）：只看压板正对支承、中间一路实体的短柱；别的情形留给最后那道检查。
+    solid、chords 同 straight（零件坐标），allow：许用应力"""
+
+    def __init__(self, solid, chords, allow: float):
+        self.solid, self.chords, self.allow, self._got = solid, chords, allow, {}
+
+    def _unit_stress(self, a, b, n) -> float:
+        key = tuple(round(x, 3) for x in (*a, *b))
+        if key not in self._got:
+            self._got[key] = column({"normal": n, "point_mm": a}, {"point_mm": b}, 1.0, self.chords) if self.solid(a, b) else math.inf
+        return self._got[key]
+
+    def stress(self, v, q) -> float:
+        """view v 里压点 q（x、y、压紧面高 …）压到底面，单位力的短柱应力"""
+        back = lambda p: [sum(v.m[r][k] * (p[r] - v.off[r]) for r in range(3)) for k in range(3)]
+        return self._unit_stress(back(q[:3]), back((q[0], q[1], v.ends[0].z)), [-v.m[2][k] for k in range(3)])
+
+    def share(self, p) -> float:
+        """放好的一套，额定力矩最多能用几成。压板不是系列件（没有压力上限）的给 0.01：能放，但排在最后；有压板不正对支承的不在这里判，给 1"""
+        rows = p.system.rows
+        sup = [r.point for r in rows if r.role == "support"]
+        back = lambda q: [sum(p.rotation[r][k] * (q[r] - p.offset[r]) for r in range(3)) for k in range(3)]
+        out = 1.0
+        for r in rows:
+            if r.role != "clamp":
+                continue
+            if (s := p.straps.get(r.element)) is None:
+                return 0.01
+            under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
+            if under is None or r.normal[2] > -0.999:
+                continue
+            t = self._unit_stress(back(r.point), back(under), [-p.rotation[2][k] for k in range(3)]) * press_max(s)
+            out = min(out, self.allow / t if t > 0 else 1.0)
+        return max(out, 0.01)
+
+
 def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | None:
     """点 p 落在零件的哪个面上（平面、外圆），n 是接触反力的方向（指向零件里面）"""
     best = None
@@ -178,4 +215,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]
+__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]

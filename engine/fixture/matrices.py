@@ -66,7 +66,13 @@ def bore_table() -> dict:
     return json.loads((RULES / "scheme-bore.json").read_text(encoding="utf-8"))
 
 
-TEMPLATES = ("endcyl", "axle", "pins", "bore", "flat4")      # 直接模板的族号前缀，按先后
+@cache
+def site_table() -> dict:
+    """压点选在厚实处，支承和压板分开选（ADR-0260 S24）"""
+    return json.loads((RULES / "scheme-site.json").read_text(encoding="utf-8"))
+
+
+TEMPLATES = ("endcyl", "axle", "pins", "bore", "flat4", "site")      # 直接模板的族号前缀，按先后
 
 
 def is_template(fid: str | None) -> bool:
@@ -84,8 +90,8 @@ def contact_of(kind: str | None) -> str | None:
 
 
 def template_entries() -> list[dict]:
-    """按零件形状直接放件的方案族模板（ADR-0260 S18–S22），各表合起来"""
-    return [e for t in (endcyl_table, axle_table, pins_table, bore_table, flat4_table) for e in t()["entries"]]
+    """按零件形状直接放件的方案族模板（ADR-0260 S18–S24），各表合起来"""
+    return [e for t in (endcyl_table, axle_table, pins_table, bore_table, flat4_table, site_table) for e in t()["entries"]]
 
 
 def scheme_family(fid: str) -> dict:
