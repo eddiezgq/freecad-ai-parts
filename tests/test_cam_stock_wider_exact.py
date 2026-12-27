@@ -29,6 +29,9 @@ def test_turned_blank_as_wide_as_the_part_needs_no_outline():
         job = CO.new_job(doc, m, "mill", post="fanuc")
         job.StockModel = b
         doc.recompute()
+        b.Shape.tessellate(1.0)
+        box = CO.mill_stock(job)["box"]
+        assert box == pytest.approx([-40, -40, 40, 40], abs=1e-4), box      # 工艺卡“毛坯”一栏的数
         CO.draft(job)
         kinds = [o.OpKind for s in CO.setups(job) for o in CO.ops(s)]
         assert "profile" not in kinds and "drill" in kinds, kinds

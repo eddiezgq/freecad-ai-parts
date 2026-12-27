@@ -2090,7 +2090,9 @@ def mill_stock(job) -> dict | None:
         return None
     sm = stock_model(job)
     if sm is not None:                            # 毛坯模型（ADR-0286）：范围取它的包围盒
-        b = sm.BoundBox
+        from freecad_addon.fc.cam_fc import exact_bbox
+
+        b = exact_bbox(sm)                        # 显示过的形体 BoundBox 偏小：Ø80 的毛坯工艺卡上写成 79.9962
         return {**st, "box": [float(b.XMin), float(b.YMin), float(b.XMax), float(b.YMax)],
                 "height": float(d.get("z_top", 0.0)) - float(b.ZMin)}
     s = float(getattr(job, "StockSide", 0.0) or 0.0)

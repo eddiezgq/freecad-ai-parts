@@ -95,3 +95,15 @@ def test_two_jobs_in_one_folder_keep_both_cards(tmp_path):
     assert (tmp_path / "工艺卡与程序单.docx").read_bytes() == first
     assert save(program_numbers=[1001, 1002]) == {"工艺卡与程序单.docx"}
     assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_O2001_O2002.docx"}
+
+
+def test_turned_part_figure_is_not_mirrored():
+    """工艺卡的车削零件图：Z0 在右端面，左右不许画反——两段轴 Ø80 长 9（左）、Ø57 长 3（右），螺纹、槽按 Z0 在右端面给"""
+    from assist import cam_figures as CF
+
+    r = cam.run({"mode": "turn", "machine": "EX-LATHE", "segments": [[80, 9], [57, 3]], "kienzle": "C45E"})
+    pts = CF.turn_points(r["data"]["profile"])
+    assert pts[0] == (-12.0, 40.0) and pts[-1] == (0.0, 28.5)                      # 右端是 Ø57
+    r = cam.run({k: v for k, v in TURN.items() if k != "bore"})
+    pts = CF.turn_points(r["data"]["profile"])
+    assert CF._radius_at(pts, -10.0) == pytest.approx(12.0)                         # 螺纹 M24 那一段正是 Ø24
