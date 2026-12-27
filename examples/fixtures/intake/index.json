@@ -77,10 +77,8 @@
    "step": "PB-40.step",
    "verdict": "passed",
    "route": "scratch",
-   "seconds": 1453.0,
-   "gaps": [
-    "missing_element"
-   ]
+   "seconds": 1346.8,
+   "gaps": []
   },
   {
    "id": "sc_arm1",
@@ -129,12 +127,6 @@
    "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上",
    "parts": [
     "joint_shaft"
-   ]
-  },
-  {
-   "need": "能调高、能锁紧的辅助支承，带额定承载和外形数据",
-   "parts": [
-    "pb_40"
    ]
   }
  ],

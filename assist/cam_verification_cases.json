@@ -4612,6 +4612,56 @@
   "category": "geom",
   "title": {"zh": "按链铣轮廓加工边界：刀位不出草图边界；零件影子、选中面报错", "en": "chain contour boundary: points stay inside the sketch boundary; silhouette and selected faces rejected"},
   "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-541",
+  "test": "tests/test_cam_path_display2_0343.py::test_dashes_standard",
+  "category": "geom",
+  "title": {
+   "zh": "快移虚线：23 mm 快移切 5 节、每节 2.76 mm，节数封顶 20000",
+   "en": "rapid dashes: a 23 mm rapid gives 5 dashes of 2.76 mm; dash count capped at 20000"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-542",
+  "test": "tests/test_cam_path_display2_0343.py::test_marks_classify",
+  "category": "geom",
+  "title": {
+   "zh": "刀路分类：带切入切出标记的段分成切入切出，带下刀标记的缓坡段分成下刀",
+   "en": "segment classes: lead-marked feeds are lead moves, entry-marked shallow feeds are plunges"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-543",
+  "test": "tests/test_cam_path_display2_0343.py::test_lead_arcs_marked_and_program_unchanged",
+  "category": "geom",
+  "title": {
+   "zh": "外轮廓切入切出圆弧每层 2×18 段带标记，带不带标记 FANUC 程序逐字相同",
+   "en": "profile lead arcs: 2×18 marked segments per layer; FANUC program identical with or without marks"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-544",
+  "test": "tests/test_cam_path_display2_0343.py::test_chain_and_relink_marks",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓圆弧、斜线下刀与型腔螺旋 / 斜线下刀都打上显示标记",
+   "en": "chain-contour arcs and ramps, pocket helix / ramp entries all carry display marks"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-545",
+  "test": "tests/test_cam_path_display2_0343.py::test_wireframe_dashes_and_lead_color",
+  "category": "geom",
+  "title": {
+   "zh": "工序线框：快移切成虚线节、颜色与分类一一对应，外轮廓有切入切出色",
+   "en": "operation wireframe: rapids split into dashes, colours match classes, profile shows lead colour"
+  },
+  "source": "ADR-0343"
  }
 ]
 }
