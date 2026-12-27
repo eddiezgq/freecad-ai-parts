@@ -576,8 +576,8 @@
       }
     },
     "supports": {
+      "description": "支承。全靠接地的轴承、弹簧连接固定的（两端轴承的转轴）可以是空的；没有连接时至少一个（ADR-0344）",
       "type": "array",
-      "minItems": 1,
       "items": {
         "oneOf": [
           {
@@ -684,6 +684,9 @@
           },
           {
             "$ref": "#/$defs/crack_growth"
+          },
+          {
+            "$ref": "#/$defs/rotor"
           }
         ]
       }
@@ -4211,6 +4214,207 @@
       ],
       "additionalProperties": false
     },
+    "rotor": {
+      "type": "object",
+      "description": "转子动力学（ADR-0344）：绕轴线转动的回转体。用静止时的振型加陀螺项，算各阶频率随转速的变化、临界转速；给了不平衡量时算振幅。整个算例都是转动件，轴承用接地的轴承连接",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "rotor"
+        },
+        "axis": {
+          "$ref": "#/$defs/axis",
+          "description": "转轴；转速绕 dir 右手为正"
+        },
+        "max_speed_rpm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "算到多少转"
+        },
+        "operating_speed_rpm": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "工作转速：一个数，或 [最低, 最高]"
+        },
+        "required_margin_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "description": "工作转速与临界转速至少差几分之几（相对临界转速）。不写就只报距离，不判通过"
+        },
+        "attachments": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "装在轴上、没有画出来的转盘、齿轮、联轴器：刚性地连在这些面上",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "faces": {
+                "$ref": "#/$defs/face_list"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "mass_kg": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "polar_inertia_kg_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "绕转轴的转动惯量"
+              },
+              "diametral_inertia_kg_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "绕过自身质心的横向轴的转动惯量"
+              },
+              "offset_mm": {
+                "type": "number",
+                "description": "质心到这些面中心的轴向距离，沿 axis.dir 为正；不写 = 0"
+              }
+            },
+            "required": [
+              "body",
+              "faces",
+              "mass_kg"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "bearings": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "给轴承连接补充的参数。x、y 是垂直于转轴的两个方向（x 由 x_dir 定）。没写的轴承用连接里的径向刚度",
+          "items": {
+            "type": "object",
+            "properties": {
+              "connection": {
+                "$ref": "#/$defs/id",
+                "description": "轴承连接的 id（接地）"
+              },
+              "k_xx_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "k_xy_n_per_mm": {
+                "type": "number"
+              },
+              "k_yx_n_per_mm": {
+                "type": "number"
+              },
+              "k_yy_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "c_xx_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "c_xy_n_s_per_mm": {
+                "type": "number"
+              },
+              "c_yx_n_s_per_mm": {
+                "type": "number"
+              },
+              "c_yy_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1,
+                "description": "数据出处：轴承样本、试验、油膜计算"
+              }
+            },
+            "required": [
+              "connection",
+              "basis"
+            ],
+            "dependentRequired": {
+              "k_xx_n_per_mm": [
+                "k_yy_n_per_mm"
+              ],
+              "k_yy_n_per_mm": [
+                "k_xx_n_per_mm"
+              ],
+              "k_xy_n_per_mm": [
+                "k_xx_n_per_mm"
+              ],
+              "k_yx_n_per_mm": [
+                "k_xx_n_per_mm"
+              ]
+            },
+            "additionalProperties": false
+          }
+        },
+        "x_dir": {
+          "$ref": "#/$defs/vec3",
+          "description": "bearings 里 x 的方向（自动投影到垂直于转轴的平面）；两个方向刚度相同时可不写"
+        },
+        "unbalance": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "faces": {
+                "$ref": "#/$defs/face_list"
+              },
+              "unbalance_g_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "不平衡量 = 质量 × 偏心距"
+              },
+              "angle_deg": {
+                "type": "number",
+                "description": "相位；不写 = 0"
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1,
+                "description": "出处：动平衡等级、实测"
+              }
+            },
+            "required": [
+              "body",
+              "faces",
+              "unbalance_g_mm"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "n_modes": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 200,
+          "default": 30,
+          "description": "用多少个振型"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "axis",
+        "max_speed_rpm"
+      ],
+      "additionalProperties": false
+    },
     "crack_growth": {
       "type": "object",
       "description": "疲劳裂纹扩展寿命（ADR-0326）：按现有尺寸的一定比例长大，每次重画网格重算应力强度因子，累加循环次数。形状保持椭圆，等幅载荷。临界尺寸按应力强度因子达到断裂韧度判，不含塑性垮塌，报告写明",
@@ -4269,6 +4473,22 @@
     }
   },
   "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "connections"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "supports": {
+            "minItems": 1
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {
