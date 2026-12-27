@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 pytestmark = pytest.mark.freecad
@@ -29,5 +31,11 @@ def test_moving_a_designed_part_keeps_its_verdict():
         o.Radius = 40
         doc.recompute()
         assert D.check_stale(doc) == [] and o.Label == label
+        old = json.loads(getattr(o, D.SIG))[:5] + [79.943, 79.972, 12.0]      # 旧文件里存的：包围盒按显示网格量
+        setattr(o, D.SIG, json.dumps(old))
+        assert D.check_stale(doc) == [] and o.Label == label
+        o.Height = 12.1
+        doc.recompute()
+        assert len(D.check_stale(doc)) == 1
     finally:
         App.closeDocument(doc.Name)

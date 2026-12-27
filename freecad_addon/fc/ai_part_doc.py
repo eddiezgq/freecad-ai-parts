@@ -150,11 +150,13 @@ def signature(shape) -> str:
     shape = shape.copy()
     shape.Placement = FreeCAD.Placement()
     c, bb = shape.CenterOfGravity, exact_bbox(shape)
-    return json.dumps([round(x, 3) for x in (shape.Volume, shape.Area, c.x, c.y, c.z, bb.XLength, bb.YLength, bb.ZLength)])
+    return json.dumps([round(x, 3) for x in (shape.Volume, shape.Area, c.x, c.y, c.z, bb.XLength, bb.YLength, bb.ZLength, 2)])     # 末尾 2 = 指纹第 2 版
 
 
 def _same(a: str, b: str) -> bool:
     x, y = json.loads(a), json.loads(b)
+    if len(x) != len(y):                       # 旧文件的指纹（第 1 版）包围盒按显示网格量，不可比：只比体积、面积、重心
+        x, y = x[:5], y[:5]
     return all(abs(p - q) <= 1e-5 * max(1.0, abs(p)) + 2e-3 for p, q in zip(x, y, strict=True))
 
 
