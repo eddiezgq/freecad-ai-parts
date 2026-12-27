@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "4b9790975191f6e6b60084bea059809b7b66db45eab9901dcd52c26ae53e4539",
+  "response": {
+    "id": "msg_011CiRomuZ4b3rcgN2pe1Jy9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有可选的编号。问题出在零件材料能承受的压力和夹紧所需的力对不上，不是缺少某个夹具件。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具其实能拼出来，也能夹住零件，但要夹得住，拧紧力矩（螺栓拧紧时用的扭力）就得拧到比较高，这时压板压在零件上的应力（单位面积上承受的力）已经超过材料的许用值（能安全承受的上限），零件会被压坏。反过来，把力矩降到不压坏的程度，夹紧力又不够，加工时零件会松动、压不住。另外，这里的材料是程序按默认假定的，不是图纸给的实际材料。"
+    }
+  }
+}
