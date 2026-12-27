@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "12d4879a4d35fbe7d11c5a92e27b70093ba550e702570632cffa5ac5514810a3",
+  "response": {
+    "id": "msg_011CiSbLGbySFtnESCmDc6CH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，这不是补件能解决的，所以没有哪一样可以先补。要不要再往下查，得先让人确认零件实际用的材料。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具已经拼出来了，也能夹住，但压板压力一旦大到能夹牢，零件里的最大应力（零件内部单位面积上承受的力）就超过材料的许用应力（材料允许承受的上限），零件会被压坏。反过来，把拧紧力矩（拧螺栓的力）降到不压坏的程度，压紧力又不够，零件加工时会松动、移位。因为没给材料，程序是按默认材料假定来算的，所以这个结论只在这个假定下成立。"
+    }
+  }
+}
