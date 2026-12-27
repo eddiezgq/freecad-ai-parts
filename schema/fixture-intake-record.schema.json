@@ -174,10 +174,12 @@
           "family": {
             "enum": [
               "endcyl",
+              "axle",
               "pins",
+              "bore",
               "flat4"
             ],
-            "description": "端面加圆柱、一面两销、四点等高支承"
+            "description": "端面加圆柱、横放的轴、一面两销、一孔一面、四点等高支承"
           },
           "outcome": {
             "enum": [
@@ -282,9 +284,10 @@
         "passed",
         "failed",
         "timeout",
-        "rejected"
+        "rejected",
+        "unsuited"
       ],
-      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围"
+      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围；unsuited：不适合压板夹具（薄片、没有孔，ADR-0260 S22）"
     },
     "illustrative": {
       "type": "boolean",

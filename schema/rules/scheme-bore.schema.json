@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/scheme-bore.schema.json",
+  "title": "scheme-bore",
+  "description": "ADR-0260 S22：一孔一面（齿轮、盘）、压板正对支承的方案模板。代码按 id 和参数名实现，测试核对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "when",
+    "entries",
+    "params"
+  ],
+  "properties": {
+    "table": {
+      "const": "scheme-bore"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "when": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "case",
+          "locate",
+          "source",
+          "verified",
+          "condition",
+          "note",
+          "supports",
+          "flat_base",
+          "exempt_dof"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^bore-P[0-9]$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "const": "hole+face"
+          },
+          "case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locate": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supports": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 6
+          },
+          "flat_base": {
+            "type": "boolean",
+            "description": "要求底面先加工平"
+          },
+          "exempt_dof": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dof",
+                "name",
+                "reason",
+                "unless"
+              ],
+              "properties": {
+                "dof": {
+                  "enum": [
+                    "rot_about_axis"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unless": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_area_min_frac",
+        "hole_d_min_mm",
+        "hole_d_max_mm",
+        "hole_open_mm",
+        "pin_in_max_mm",
+        "pin_in_frac",
+        "pin_in_min_mm",
+        "edge_min_mm",
+        "candidate_max",
+        "layout_try",
+        "level_try",
+        "support_gap_min_mm",
+        "cog_margin_mm",
+        "stop_margin",
+        "fail_max",
+        "base_drop_max_mm",
+        "ring_margin_mm",
+        "ring_step_deg",
+        "hole_center_max_mm"
+      ],
+      "properties": {
+        "base_area_min_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "hole_d_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "hole_d_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "hole_open_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_in_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_in_frac": {
+          "$ref": "#/$defs/param"
+        },
+        "pin_in_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "edge_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "candidate_max": {
+          "$ref": "#/$defs/param"
+        },
+        "layout_try": {
+          "$ref": "#/$defs/param"
+        },
+        "level_try": {
+          "$ref": "#/$defs/param"
+        },
+        "support_gap_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "cog_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "stop_margin": {
+          "$ref": "#/$defs/param"
+        },
+        "fail_max": {
+          "$ref": "#/$defs/param"
+        },
+        "base_drop_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "ring_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "ring_step_deg": {
+          "$ref": "#/$defs/param"
+        },
+        "hole_center_max_mm": {
+          "$ref": "#/$defs/param"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

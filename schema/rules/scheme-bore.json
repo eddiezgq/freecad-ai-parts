@@ -1,0 +1,174 @@
+{
+  "table": "scheme-bore",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S22（2026-12-26）：由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "夹具设计常规做法：盘、齿轮用中心孔加端面定位，压板压轮缘端面、正对支承"
+    }
+  ],
+  "when": "新零件先套模板时用，排在一面两销后面、四点等高支承前面。已经过关的方案不动",
+  "entries": [
+    {
+      "id": "bore-P3",
+      "name": "中心孔定心 + 端面 3 点支承，压板正对支承（齿轮、盘）",
+      "mode": "hole+face",
+      "case": "wq_gr302",
+      "supports": 3,
+      "locate": [
+        "端面 3 个支承（托在能压得住的那一层）",
+        "中心孔插圆柱销（限两个水平方向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "flat_base": false,
+      "condition": "中心孔必须是加工过的精孔：模型里看不出，要人确认。零件绕孔转动不定位，要铣键槽、钻偏心孔的不能用这套",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕孔轴线转动",
+          "reason": "齿轮、盘这类零件只加工端面、孔或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "外面是齿、认不出外圆的盘也能用；孔里有键槽也认；端面分两层时低的那层悬空"
+    }
+  ],
+  "params": {
+    "base_area_min_frac": {
+      "value": 0.1,
+      "text": "能当底面的平面（同一高度断开的几块合起来算），面积不小于零件最大平面的多少倍",
+      "reason": "底边、底脚也能当底面，只要重心落在支承里",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_min_mm": {
+      "value": 5,
+      "text": "孔径小于这个数的不用",
+      "reason": "同上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_max_mm": {
+      "value": 50,
+      "text": "孔径大于这个数的不用",
+      "reason": "销座太大，和支承抢地方",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_open_mm": {
+      "value": 2,
+      "text": "孔壁下端离底面不超过这个数才算开在底面上",
+      "reason": "让出孔口倒角",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_max_mm": {
+      "value": 8,
+      "text": "销伸进孔里最多多深",
+      "reason": "同自动出方案的示意设置 pin_plate",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_frac": {
+      "value": 0.67,
+      "text": "销伸进孔里不超过孔壁长的多少倍；薄板上的通孔，这样算不到最少深度的，销可以一直伸到孔的上口",
+      "reason": "同自动出方案的示意设置 pin_plate",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_in_min_mm": {
+      "value": 3,
+      "text": "销伸进孔里至少多深，不够的孔不用",
+      "reason": "太浅定不住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_min_mm": {
+      "value": 8,
+      "text": "压紧点离边、离孔至少多少",
+      "reason": "压板鼻端凸台半长加 3 mm；支承的工作面另要求整个压在零件上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "candidate_max": {
+      "value": 28,
+      "text": "每一档高度留多少个候选压紧点",
+      "reason": "散开取，够挑又不太慢",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "layout_try": {
+      "value": 6,
+      "text": "每一档高度最多试几种支承摆法",
+      "reason": "围得最开的先",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "level_try": {
+      "value": 3,
+      "text": "过不了关时，压紧高度最多往上放宽几档",
+      "reason": "低处压得牢，够用就不往高处找",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "support_gap_min_mm": {
+      "value": 10,
+      "text": "支承、销座之间至少空多少",
+      "reason": "同 scheme-flat4：留扳手的地方",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "零件重心要落在支承围成的范围里，离边至少多少",
+      "reason": "同 scheme-flat4：一放就翻的不要",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停；过了线但不到这个数的接着试",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "fail_max": {
+      "value": 8,
+      "text": "每种底板、每个底面，一种都没放下时最多试多少种摆法就停",
+      "reason": "量过 FTC-08：低处四周有围墙，压板都碰，不设上限要试四分钟",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "base_drop_max_mm": {
+      "value": 60,
+      "text": "一孔一面：托的那一层下面，零件最多还能垂下多少",
+      "reason": "同 scheme-endcyl face_level_diff_max_mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_margin_mm": {
+      "value": 3,
+      "text": "一孔一面：支承点、压紧点离环的内外边至少多少",
+      "reason": "环带窄，支承的工作面可以比环宽，接触点在环中间；同 scheme-endcyl wall_margin_mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_step_deg": {
+      "value": 15,
+      "text": "一孔一面：沿圆周每多少度试一个点",
+      "reason": "同 scheme-endcyl 的放件步长",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_center_max_mm": {
+      "value": 5,
+      "text": "一孔一面：孔轴线离零件重心（水平方向）最多多少",
+      "reason": "孔要在盘的中间，偏心的孔定不了心",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

@@ -129,3 +129,12 @@ def test_pins_table_says_which_ones_need_a_flat_base():
     assert not {e["id"] for e in p["entries"]} & {e["id"] for e in other}
     assert [e["supports"] for e in p["entries"]] == [3, 4, 6]
     assert all(e["flat_base"] is (e["supports"] > 3) is ("加工平" in e["condition"]) and "精孔" in e["condition"] for e in p["entries"])
+
+
+def test_axle_and_bore_tables_say_rotation_is_not_located():
+    """S22 横放的轴、一孔一面：编号不和别的模板重；绕轴转动不定位，写明什么时候不能豁免"""
+    new = {n: json.loads((RULES / f"scheme-{n}.json").read_text(encoding="utf-8"))["entries"] for n in ("axle", "bore")}
+    other = SF["entries"] + [e for n in ("endcyl", "flat4", "pins") for e in json.loads((RULES / f"scheme-{n}.json").read_text(encoding="utf-8"))["entries"]]
+    assert not {e["id"] for v in new.values() for e in v} & {e["id"] for e in other}
+    for e in [e for v in new.values() for e in v]:
+        assert [x["dof"] for x in e["exempt_dof"]] == ["rot_about_axis"] and e["exempt_dof"][0]["unless"] and "不能用这套" in e["condition"]
