@@ -358,6 +358,8 @@ gouged); where that is not possible (a clamp across the whole face) it still lif
 roughing and rest corner clearing cannot go around (a detour could take a full-width cut). With avoid regions set, stay-down and minimum retract on the
 "Linking" page never travel low over an avoid region: such links go back to the safe height, since the clamp height is not known.
 
+**Drawing a boundary or avoid region in the view** ("Draw directly" on the "Boundary" page, ADR-0351): pick a shape (polygon / rectangle by two opposite corners / circle by centre and a point on it), click "Draw boundary" or "Draw avoidance area", then left-click in the 3D view: a click on the part takes the XY of that point, a click in empty space takes where the view ray meets the stock top, and clicks near a part vertex snap to it. A polygon finishes when you click the first point again, right-click or press Enter; a rectangle or circle finishes after two points; Backspace removes a point and Esc cancels. Instead of clicking you can type "X Y; X Y; …" (a circle may be "X Y R") in the "Coordinates" box and press the button. The result is a sketch at the stock-top height, and the boundary switches to "Selected sketches"; double-click the sketch to edit it in the Sketcher. It is written to the operation on OK / Apply; sketches drawn but not used are deleted when the panel is cancelled. Self-crossing edges, collinear points, a rectangle without width or height and a zero circle radius are reported, and you can undo points and carry on.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

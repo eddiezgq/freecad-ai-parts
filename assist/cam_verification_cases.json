@@ -4804,6 +4804,26 @@
    "en": "full step: sloped-edge new op uses 3D chain, on-chain compared as engraving with no errors, negative depth rejected"
   },
   "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-562",
+  "test": "tests/test_cam_draw_0351.py::test_ray_snap_and_shapes",
+  "category": "geom",
+  "title": {
+   "zh": "画边界：视线落到毛坯顶面与解析解一致、吸附零件顶点、自交多边形与共线点拒绝、矩形圆与输入坐标",
+   "en": "draw boundary: view ray onto the stock top matches the analytic hit, vertex snapping, self-intersecting / collinear polygons rejected, rectangle, circle and typed coordinates"
+  },
+  "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-563",
+  "test": "tests/test_cam_draw_0351.py::test_fc_drawn_avoid_and_boundary",
+  "category": "must",
+  "title": {
+   "zh": "画的矩形避让区与同形现成草图刀路完全一样、刀位离压板 ≥ 半径 + 间隙；画的圆形边界把刀心限在圆里",
+   "en": "a drawn rectangular avoid area gives exactly the same path as an identical ready-made sketch, clearing the clamp by radius + gap; a drawn circular boundary keeps the tool centre inside"
+  },
+  "source": "ADR-0351"
  }
 ]
 }
