@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "cecd0a0916265eac754371e6dd557add57944f8491eea78c2d56ee21f6a62ca2",
+  "response": {
+    "id": "msg_011CiSyHz7Y96mNAs9tdC4vH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里那件按零件定做的支承或定位板（专门按零件形状做的垫板，不受标准孔距限制）。两条原因说的都是缺落脚处，定做板能在需要的位置直接做出支承面，所以最划算。补上之后让程序重新配一次，再看结果。",
+      "pick": 1,
+      "why": "{{g1}}：端面上找不到够数、能围住中心、而且下面一路都是实体的支承点（支承点就是零件压在夹具上的接触点）。点围不住中心，或者下面是空的，零件一夹就容易歪，或者被压变形。{{g2}}：底面上放不下足够的、既落在标准孔距网格（夹具底板上现成的定位孔排布）上、又离边缘留够距离的点。点太靠边或落不到孔位上，底面就撑不稳，夹紧时零件会翘。"
+    }
+  }
+}

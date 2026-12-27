@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "c075035d2cb92736d942cf36648992e6399577e4dee8d59305a5b211f0945074",
+  "response": {
+    "id": "msg_011CiSy5WLN67LndqkmPUtUr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以添加的东西，所以这不是补件能解决的问题，没有哪样可优先补。",
+      "pick": 0,
+      "why": "{{g1}}：现在这套夹具能给零件的夹持力（把零件压住不动的力）和要求的安全余量（留有富余的倍数）相比不够。切削时零件受到的力会把它顶松或推动，所以装不稳、压不住。"
+    }
+  }
+}

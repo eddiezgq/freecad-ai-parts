@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "4e59f58e04d9361b36e77802b3f42ecce4a204f72296d3c180ea04ed58bd797e",
+  "response": {
+    "id": "msg_011CiSyDX2kfiFjgtsPG5LFq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}类零件，所以用“{{scheme}}”这一套。一段外圆放进一块 V 形块（V 形的槽，能把圆柱自动对中），另一段外圆放进另一块 V 形块，两段直径不同也能放。轴向靠端面挡块或定位柱顶住，这样轴不会前后窜。定位接触一共 {{n_locate}} 个，真正算进限制自由度（零件能动的方向）的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧用压板，一共 {{n_clamp}} 个压紧接触，压板正对着 V 形块往下压。这样压力直接落在 V 形块支撑的位置上，轴不容易被压弯，也不容易被压得翘起来。整套方案接触点合计 {{contacts}} 个，定位和压紧都算在内。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项，结论是“{{label}}”，注意这是用示意切削载荷算出来的，不是正式通过。算下来切削载荷还能放大到约 {{s_star}} 倍才会夹不住，而要求至少是 {{required}} 倍（安全系数 K，就是留的余量）。所以按示意载荷看有余量，真实切削力要另外核实后才能下正式结论。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有 {{gaps}} 条判不了或缺数据的地方，要人补数据、再复核。元件共 {{bricks_total}} 件，目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种要自己做；方案原文里自研件的说法和事实表对不上，请人核对清单。底板是按这个零件专门开的孔（专用件），板上有 {{plate_holes}} 个孔，换零件就得重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

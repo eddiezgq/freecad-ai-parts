@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "96a12ed1fd34024c14e7535a1825751466cd4e66101cf0b0c616e15c7c426aec",
+  "response": {
+    "id": "msg_011CiSyBAWB21qQggvcPuGZo",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}类零件{{part}}，用的是{{scheme}}。底面放在{{n_support}}个支承上，就像三条腿的凳子，放上去不会晃。再用一个圆柱销（挡住前后左右两个方向的移动）和一个菱形销（只管零件不能转）插进两个孔。整套一共有{{contacts}}个接触，其中{{in_rank}}个真正限制自由度（把零件的位置卡死），所以位置是定死的。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压板压在低台阶上，并且正对着下面的支承，这样压的时候零件不会被压弯，也不会被压翘。一共有{{n_clamp}}个压紧接触。压板和后端平顶垫块这些件，库里没有现成的，要自己做。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "我们用示意的切削载荷算了一遍，结论是{{label}}。切削载荷还能放大到约{{s_star}}倍才会夹不住，要求至少{{required}}倍（安全系数 K，留的余量）。这只是示意结论，不是正式通过，真实切削力要另外核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "有{{gaps}}条是判不了或缺数据的，要人来补，尤其是自研件的图纸和做出来的尺寸。整套{{bricks_total}}件（不含底板）里，目录件只有{{bricks_catalog}}种，自研件有{{bricks_made}}种要做。底板是按这个零件专门开的，板上有{{plate_holes}}个孔，换零件就要重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

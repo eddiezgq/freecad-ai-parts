@@ -90,7 +90,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^site-[PSORN][0-9]$"
+            "pattern": "^site-[PSORNT][0-9]$"
           },
           "name": {
             "type": "string",
