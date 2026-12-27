@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 from engine.fixture import gapcause as G
 from engine.fixture import partfamily as PF
 from engine.fixture import reuse as RU
+from tools.fixture_m1 import auto_plan as AU
 from tools.fixture_m1 import intake as I
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,13 +85,80 @@ def test_order_family_scratch_others(box, monkeypatch):
     assert I.rules()["route"]["order"] == ["same_part", "family_template", "template", "family_reuse", "scratch", "other_reuse"]
     seen = []
     done = load("examples/fixtures/auto/nist_ftc_11_auto.json")
-    fake = lambda cap, fn, *a: seen.append(a[1]["id"] if len(a) > 1 else "scratch") or {
-        "value": {"ok": len(seen) == 3, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 else load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0}
+
+    def fake(cap, fn, *a):
+        if fn is I._template:
+            seen.append(a[1])
+            return {"value": {"runs": {}, "auto": {f"{a[1]}_why": ["套不上"]}}, "seconds": 1.0}
+        seen.append(a[1]["id"] if len(a) > 1 else "scratch")
+        return {"value": {"ok": len(seen) == 5, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 else load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0}
     monkeypatch.setattr(I, "timed", fake)
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json"))]
     r = I.solve(DISC, _g(), recs, I.rules(), {}, lambda: 999, quiet)
-    assert seen[:2] == ["nist_ftc_11", "scratch"] and seen[2] != "nist_ftc_11" and r["route"] == "reuse" and r["scratch"]["outcome"] == "failed"
+    assert seen[:4] == ["endcyl", "flat4", "nist_ftc_11", "scratch"] and seen[4] != "nist_ftc_11" and r["route"] == "reuse" and r["scratch"]["outcome"] == "failed"
     assert [s["outcome"] for s in r["sources"]][:2] == ["failed", "passed"]
+
+
+def test_family_scheme_made_by_a_template_goes_first(box, monkeypatch):
+    """同族的旧方案是用模板做成的：先照它做，还没轮到直接套模板"""
+    seen, done = [], load("examples/fixtures/auto/nist_ftc_11_auto.json")
+    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: seen.append(a[1]["id"]) or {"value": {"ok": True, "stage": "照模板放件", "tries": [], "out": done}, "seconds": 1.0})
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json"))]
+    next(r for r in recs if r["id"] == "nist_ftc_11")["scheme"]["template"] = "endcyl-DS"
+    r = I.solve(DISC, _g(), recs, I.rules(), {}, lambda: 999, quiet)
+    assert seen == ["nist_ftc_11"] and r["route"] == "reuse" and "templates" not in r
+
+
+def test_template_result_is_recorded_and_judged_by_the_same_ruler(box, monkeypatch):
+    """套上了：不改旧方案、不从头搜；套不上的写明卡在哪"""
+    from tools.fixture_m1 import intake_index as IX
+    done = load("examples/fixtures/intake/pb_40/auto.json")
+    g = load("examples/fixtures/intake/pb_40/geometry.json")
+    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: {"value": done if a[1] == "flat4" else {"runs": {}, "auto": {"endcyl_why": ["端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆"]}}, "seconds": 2.0})
+    r = I.solve("examples/fixtures/intake/pb_40/geometry.json", g, [], I.rules(), {}, lambda: 999, quiet)
+    assert (r["route"], r["verdict"], "scratch" in r) == ("template", "passed", False)
+    assert [t["outcome"] for t in r["templates"]] == ["failed", "passed"] and r["templates"][0]["why"] == ["没有认出轴线竖直、下端是平端面的外圆"]
+    d = IX.fits([{"id": "pb_40", "templates": r["templates"]}])
+    assert d[1]["passed"] == ["pb_40"] and d[0]["failed"] == {"没有这族模板要的面": ["pb_40"]}
+    with AU.given(machined_face=3):                         # 压板正压在这个面上：这一族不算成
+        f = I.fit(done, g, "flat4")
+        assert f["outcome"] == "failed" and "压板压着" in f["why"][0]
+        assert IX.fits([{"id": "x", "templates": [{"family": "flat4", **f}]}])[1]["failed"] == {"加工面被压着或没朝上": ["x"]}
+
+
+def test_wanted_face_blocked_everywhere_ends_with_that_reason(monkeypatch):
+    """每条路做出来的都压着加工面：接着试完别的路，最后说清是加工面的事；从头搜过了关也不算"""
+    done, g = load("examples/fixtures/intake/pb_40/auto.json"), load("examples/fixtures/intake/pb_40/geometry.json")
+    recs = [load(f"examples/fixtures/schemes/{k}.json") for k in ("j2_hsg", "nist_ftc_06")]
+    seen = []
+
+    def fake(cap, fn, *a):
+        seen.append("scratch" if len(a) == 1 else a[1] if isinstance(a[1], str) else a[1]["id"])
+        return {"value": {"ok": True, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 and isinstance(a[1], dict) else done, "seconds": 1.0}
+    monkeypatch.setattr(I, "timed", fake)
+    with AU.given(machined_face=3):
+        r = I.solve("examples/fixtures/intake/pb_40/geometry.json", g, recs, I.rules(), {}, lambda: 999, quiet)
+    assert seen == ["endcyl", "flat4", "j2_hsg", "scratch", "nist_ftc_06"] and r["verdict"] == "failed" and r["scratch"]["outcome"] == "failed"
+    assert "F3" in r["gaps"][0]["text"] and "压板压着" in r["gaps"][0]["text"]
+
+
+def test_template_not_finished_is_not_called_impossible(box, monkeypatch):
+    """模板到时间停下或程序出错、别的都没成：没有结论，不说做不成"""
+    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: {"timeout": True, "seconds": 1.0} if fn is I._template else {"value": load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0})
+    r = I.solve(DISC, _g(), [], I.rules(), {}, lambda: 999, quiet)
+    assert r["verdict"] == "timeout" and "模板“四点等高支承”" in r["gaps"][-1]["text"]
+
+
+def test_raw_base_switches_the_flat_template_off(box):
+    """底面是毛坯：直接套、改旧方案、从头搜最后那一步都不许出四点等高支承"""
+    gp = "examples/fixtures/intake/pb_40/geometry.json"
+    with AU.given(raw_base=True):
+        a = I._template(gp, "flat4")
+        assert not a["runs"] and a["auto"]["flat4_why"] == [AU.RAW] and I.fit(a, load(gp), "flat4")["why"] == [AU.RAW]
+        rec = load("examples/fixtures/schemes/pb_40.json")
+        assert not I._adapt(gp, rec)["ok"]
+        r = I.solve(gp, load(gp), [rec], I.rules(), {}, lambda: 0, quiet)
+        assert r["sources"][0]["outcome"] == "not_tried"
 
 
 def test_falls_through_to_scratch_by_itself(box, monkeypatch):
@@ -132,10 +200,10 @@ def test_failed_source_goes_last_next_time(box, monkeypatch):
     first = r["sources"][1]["id"]                                              # 不同族的里原来排第一的
     assert "1.23 倍" in old[first] and not r["sources"][1]["family"]
     seen = []
-    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: seen.append(a[1]["id"] if len(a) > 1 else "scratch") or {"timeout": True, "seconds": 1.0})
+    monkeypatch.setattr(I, "timed", lambda cap, fn, *a: seen.append((a[1]["id"] if isinstance(a[1], dict) else a[1]) if len(a) > 1 else "scratch") or {"timeout": True, "seconds": 1.0})
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json")) if p.stem != "new_part"]
     out = I.solve(DISC, _g(), recs, I.rules(), {first: old[first]}, lambda: 999, quiet)
-    assert seen[0] == "nist_ftc_11" and seen[1] == "scratch" and seen[-1] == first and out["sources"][-1]["before"] == old[first]
+    assert seen[:4] == ["endcyl", "flat4", "nist_ftc_11", "scratch"] and seen[-1] == first and out["sources"][-1]["before"] == old[first]
 
 
 def test_rejected_part(box, monkeypatch):
@@ -365,3 +433,16 @@ def test_recorded_explanations_pass(rid):
     from ingest.llm_extract import RecordedClient
     r = IE.explain(*IE.load(rid), RecordedClient(IE.RECORDINGS_DIR), model=IE.FE.DEFAULT_MODEL)
     assert r["accepted"], r["rounds"][-1]
+
+
+def test_rerun_evidence_is_valid_and_fast():
+    """S20 用空库重送 12 件的记录：格式对，过关的和正式结果一件不差，轴承座两分钟、关节壳体一分钟以内"""
+    from tools.fixture_m1 import intake_index as IX
+    new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
+    old = {r["id"]: r for r in I.past()}
+    assert new.keys() == old.keys()
+    for r in new.values():
+        _valid(r)
+        assert r["verdict"] == old[r["id"]]["verdict"], r["id"]
+    assert new["pb_40"]["seconds"]["合计"] < 120 and new["j2_hsg"]["seconds"]["合计"] < 60
+    assert sum(r["seconds"]["合计"] for r in new.values()) < 25 * 60

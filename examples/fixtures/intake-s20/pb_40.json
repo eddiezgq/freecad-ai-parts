@@ -1,0 +1,76 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "pb_40",
+ "date": "2026-12-26",
+ "part": {
+  "name": "pb_40",
+  "step": "PB-40.step",
+  "step_sha256": "243a0aaf4824265110c551da3bcb2f4a5c04f757caa54f7ea1e7d0a0b7757a24",
+  "geometry": "examples/fixtures/intake/pb_40/geometry.json",
+  "bbox_mm": [
+   120.0,
+   40.0,
+   70.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [
+  {
+   "id": "j2_hsg",
+   "similarity": 1.0,
+   "size_ratio": 2.25,
+   "family": true,
+   "outcome": "passed",
+   "seconds": 76.8,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 28.35,
+     "assembled": true,
+     "label": "示意不通过",
+     "s": 3.76,
+     "aux": 0,
+     "clamps": 4,
+     "cover": 0.2209,
+     "ok": false
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 48.38,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 6.45,
+     "aux": 0,
+     "clamps": 4,
+     "cover": 0.4186,
+     "ok": true
+    }
+   ],
+   "stage": "放开压板规格，照模板放件"
+  },
+  {
+   "id": "nist_ftc_06",
+   "similarity": 0.2688,
+   "size_ratio": 3.5379,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "reuse",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 76.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "illustrative": true,
+ "scheme": "pb_40",
+ "result": "examples/fixtures/intake/pb_40/auto.json"
+}

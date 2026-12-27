@@ -41,7 +41,7 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）", "rotor": "转子动力学"}
 # 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
 DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
        "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
@@ -808,6 +808,14 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             more = f"；载荷还能放大 {L.num('result', b + '/load_margin', '倍')}" if s.get("load_margin") is not None else ""
             p(f"断裂（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：最大应力强度因子 "
               f"{L.num('result', b + '/k_max_mpa_sqrt_m', 'MPa·√m')}{more}；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "rotor":
+            ex = [k for k, c in enumerate(s["criticals"]) if c["excited"] and c["in_range"]]
+            what = "、".join(L.num("result", f"{b}/criticals/{k}/rpm", "rpm") for k in ex)
+            top, v = L.num("result", b + "/max_speed_rpm", "rpm"), VERDICT.get(s["trust"]["verdict"])
+            if ex:
+                p(f"转子动力学（分析步 {L.txt('result', b + '/id')}）：最高算到 {top}，会被不平衡量激起来的临界转速为 {what}；可信度 {v}。")
+            else:
+                p(f"转子动力学（分析步 {L.txt('result', b + '/id')}）：最高算到 {top}，没有会被不平衡量激起来的临界转速；可信度 {v}。")
         elif s["type"] == "crack_growth":
             what = f"约 {L.num('result', b + '/cycles', '次')}（要求 {L.num('result', b + '/cycles_required', '次')}）" if s.get("cycles") is not None else ""
             p(f"裂纹扩展（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：{what}{L.txt('result', b + '/end_text', True)}；"
@@ -1176,6 +1184,46 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         if (s.get("limit_load") or {}).get("source") == "computed" and not s["limit_load"].get("reached"):
             p("塑性极限载荷没有算到底，用的是已经收敛到的载荷，偏安全。")
 
+    def rotor_section(s, b):
+        """细则-F18：临界转速、与工作转速的距离、不平衡响应、稳定性"""
+        whirl = {"forward": "正进动", "backward": "反进动", "mixed": "直线晃动"}
+        h(f"分析步 {L.txt('result', b + '/id')}：转子动力学", 2)
+        table(["临界转速（转/分）", "进动方向", "会不会被不平衡量激起来", "在最高转速以内"], [
+            [L.num("result", f"{b}/criticals/{k}/rpm"), whirl[c["whirl"]], "会" if c["excited"] else "不会", "是" if c["in_range"] else "否"]
+            for k, c in enumerate(s["criticals"])])
+        p("临界转速 = 轴晃动的频率正好等于转速的那个转速，计入了陀螺效应；不是静止时的固有频率。正进动与转动同向，反进动与转动反向。")
+        if not s["anisotropic"]:
+            p("轴承两个方向的刚度相同：反进动不会被不平衡量激起来，只列出来备查。")
+        for k, m in enumerate(s.get("other_modes") or []):
+            p(f"{ {'torsion': '扭转', 'axial': '轴向'}[m['kind']] }振型 {L.num('result', f'{b}/other_modes/{k}/hz', 'Hz')}：不随转速变，不算临界转速。")
+        mg = s.get("margin")
+        if mg:
+            rows = [["工作转速（最低、最高，转/分）", L.vec("result", b + "/margin/operating_rpm")]]
+            if mg.get("ratio") is not None:
+                rows += [["最近的临界转速（转/分）", L.num("result", b + "/margin/nearest_rpm")],
+                         ["相距（占临界转速的比值）", L.num("result", b + "/margin/ratio")]]
+            if mg.get("required_ratio") is not None:
+                rows.append(["要求的距离（比值）", L.num("result", b + "/margin/required_ratio")])
+            rows.append(["离临界转速够不够远", VERDICT[mg["verdict"]] + ("" if mg.get("required_ratio") is not None else "（没有填要求，只报距离）")])
+            table(["项目", "值"], rows)
+        stab = s.get("stability")
+        if stab:
+            p("到最高转速都稳定：晃动会自己衰减。" if stab["stable_to_max"] else
+              f"从 {L.num('result', b + '/stability/threshold_rpm', 'rpm')} 起不稳定：不用外力，晃动也会越来越大，不能在这以上运行。" if stab["threshold_rpm"] else
+              "从刚开始转就不稳定：不用外力，晃动也会越来越大。检查轴承的交叉刚度和阻尼。")
+        r = s.get("response")
+        if r:
+            rows = []
+            for k, x in enumerate(r["places"]):
+                c = f"{b}/response/places/{k}"
+                num = lambda path, v, c=c: L.num("result", f"{c}/{path}") if v is not None else "—"
+                at, fo = x.get("at_operating_um") or [], x.get("force_at_operating_n") or []
+                rows.append(["轴承" if x["where"] == "bearing" else "不平衡量", L.txt("result", c + "/name"), "、".join(num(f"at_operating_um/{j}", v) for j, v in enumerate(at)) or "—",
+                             "、".join(num(f"force_at_operating_n/{j}", v) for j, v in enumerate(fo)) or "—",
+                             num("peak/amplitude_um", 0) if x.get("peak") else "—", num("peak/rpm", 0) if x.get("peak") else "—"])
+            table(["位置", "编号", "工作转速下的振幅（µm）", "工作转速下的轴承力（N）", "最大振幅（µm）", "发生在（转/分）"], rows)
+            p("振幅是轨迹椭圆的长半轴（从中心量起）。" + ("" if s["damped"] else "没有填阻尼：正好在临界转速上振幅没有上限，曲线在那附近断开，最大振幅不给。"))
+
     def dynamic_section(s, b):
         """细则-F13 PR ⑥：谐响应、随机振动、响应谱、瞬态的主要数值与说明"""
         h(f"分析步 {L.txt('result', b + '/id')}：{_dyn_name(s)}", 2)
@@ -1369,6 +1417,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             collapse_section(s, b)
         elif s["type"] in ("fracture", "crack_growth"):
             crack_section(s, b)
+        elif s["type"] == "rotor":
+            rotor_section(s, b)
         elif s["type"] in DYN:
             dynamic_section(s, b)
             for k, bh in enumerate(s.get("bolt_history") or []):         # 细则-F15 决定 5：预紧力松弛

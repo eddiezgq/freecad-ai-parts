@@ -1,0 +1,58 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "arm_fore",
+ "date": "2026-12-26",
+ "part": {
+  "name": "arm_fore",
+  "step": "ARM-FORE.step",
+  "step_sha256": "5d8330c92cded7645e23eef44f406f9e603f4f29e7122a0ee47bffd860dadaa6",
+  "geometry": "examples/fixtures/intake/arm_fore/geometry.json",
+  "bbox_mm": [
+   497.1757,
+   90.0,
+   118.9563
+  ],
+  "shape_class": "box"
+ },
+ "sources": [
+  {
+   "id": "arm_upper",
+   "similarity": 1.0,
+   "size_ratio": 1.2606,
+   "family": true,
+   "outcome": "passed",
+   "seconds": 12.4,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 12.31,
+     "assembled": true,
+     "label": "示意通过",
+     "s": 5.28,
+     "aux": 0,
+     "clamps": 3,
+     "cover": 0.0258,
+     "ok": true
+    }
+   ],
+   "stage": "照模板放件"
+  }
+ ],
+ "route": "reuse",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 13.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "illustrative": true,
+ "scheme": "arm_fore",
+ "result": "examples/fixtures/intake/arm_fore/auto.json"
+}

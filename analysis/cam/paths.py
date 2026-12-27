@@ -1788,6 +1788,25 @@ def _ramp_zigzag(pts, z_from, z_to, tan_a, f):
     return mv
 
 
+def chain_trace3d(curves, z_top, f, f_plunge, clear=5.0, retract=2.0, note=""):
+    """三维链（ADR-0347）：curves 每条 {"pts": [(x, y, z), …] 刀尖路径（程序坐标）, "closed": bool}；一层走完，不分层。
+    起点上方快移到 z_top + clear → 快移到 max(z_top, 起点 z) + retract → 下刀速度切到起点 → 沿链切削 → 抬到 z_top + clear"""
+    mv = [{"t": "comment", "text": note or "按链铣轮廓（三维链）"}]
+    for c in curves:
+        pts = [tuple(float(v) for v in p[:3]) for p in c["pts"]]
+        if len(pts) < 2:
+            continue
+        if c.get("closed") and math.dist(pts[0], pts[-1]) > 1e-6:
+            pts.append(pts[0])
+        x0, y0, z0 = pts[0]
+        mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear},
+               {"t": "rapid", "x": x0, "y": y0, "z": max(z_top, z0) + retract},
+               {"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge}]
+        mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y, z in pts[1:]]
+        mv.append({"t": "rapid", "x": pts[-1][0], "y": pts[-1][1], "z": z_top + clear})
+    return mv
+
+
 def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0, note=""):
     """按链铣轮廓（ADR-0300）：curves 每条 {"pts": [(x, y), …] 刀心路径（已是顺铣方向）, "closed": bool, "z": 切到 z}（程序坐标）。
     从 z_top（毛坯顶面）到 z 分 n = ⌈总深 / step_down⌉ 层等分（总深为 0 只走一层）；封闭链每层整圈、在起点直接下到下一层；

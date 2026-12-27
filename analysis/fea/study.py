@@ -77,6 +77,7 @@ def validate(study: dict) -> None:
     _validate_f14(study)
     _validate_f15(study, kinds)
     _validate_f16(study, kinds)
+    _validate_f18(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -1284,6 +1285,55 @@ def _validate_f15(study: dict, kinds: set) -> None:
 CRACKED = ("fracture", "crack_growth")
 
 
+def _validate_f18(study: dict) -> None:
+    """转子动力学的限制（细则-F18）"""
+    steps = [s for s in study["steps"] if s["type"] == "rotor"]
+    if not steps:
+        return
+    from analysis.fea import rotor
+
+    bodies = {b["id"]: b for b in study["bodies"]}
+    if any(b.get("kind") in ("shell", "beam") for b in bodies.values()):
+        raise StudyInvalid("转子分析只用于实体零件，不能用壳、梁")
+    if any(b.get(k) for b in bodies.values() for k in ("plasticity", "hyperelastic", "layup", "orthotropic", "isochronous")):
+        raise StudyInvalid("转子分析只用于各向同性的线弹性材料")
+    if (study.get("mesh") or {}).get("element") == "hex":
+        raise StudyInvalid("转子分析用四面体网格，不能用六面体")
+    if (study.get("geometry_prep") or {}).get("symmetry_cut"):
+        raise StudyInvalid("转子分析要用整根轴，不能做对称切割")
+    conns = study.get("connections") or []
+    other = sorted({c["type"] for c in conns} - {"tie", "bearing"})
+    if other:
+        raise StudyInvalid(f"转子分析的连接只能是绑定和轴承，不能有 {'、'.join(other)}")
+    brg = [c for c in conns if c["type"] == "bearing"]
+    if any(c.get("b") for c in brg):
+        raise StudyInvalid("转子分析里整个算例都是转动件：轴承连接只选轴颈面，另一侧接地（不写 b）")
+    ids = [c.get("id") for c in brg]
+    if len(brg) > 1 and (None in ids or len(set(ids)) != len(ids)):
+        raise StudyInvalid("转子分析里每个轴承要有各自的 id")
+    for s in steps:
+        try:
+            z = rotor.frame(s["axis"], s.get("x_dir"))[1][2]
+        except rotor.RotorError as e:
+            raise StudyInvalid(str(e)) from None
+        for c in brg:
+            d = np.asarray(c["axis_dir"], float)
+            if np.linalg.norm(np.cross(d, z)) > 0.01 * np.linalg.norm(d):
+                raise StudyInvalid(f"轴承 {c.get('id') or ''} 的轴线方向与转轴不平行")
+        named = [b["connection"] for b in s.get("bearings") or []]
+        for b in named:
+            if b not in ids:
+                raise StudyInvalid(f"转子分析引用的轴承 {b} 不存在")
+        if len(set(named)) != len(named):
+            raise StudyInvalid("转子分析里同一个轴承写了两遍")
+        for x in [*(s.get("attachments") or []), *(s.get("unbalance") or [])]:
+            if x["body"] not in bodies:
+                raise StudyInvalid(f"没有实体 {x['body']!r}")
+        op = s.get("operating_speed_rpm") or []
+        if op and max(op) > s["max_speed_rpm"]:
+            raise StudyInvalid("最高转速要不低于工作转速")
+
+
 def _validate_f16(study: dict, kinds: set) -> None:
     """裂纹分析的限制（细则-F16）"""
     cracks = study.get("cracks") or []
@@ -1606,7 +1656,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             continue
         if b.get("orthotropic"):                                   # 各向异性实体（细则-F15 决定 1）
             mats[b["id"]] = composite.solid_material(b["orthotropic"])
-            heavy = any(s["type"] == "modal" for s in study["steps"]) or any(
+            heavy = any(s["type"] in ("modal", "rotor") for s in study["steps"]) or any(
                 x["type"] in ("gravity", "centrifugal") and x["body"] == b["id"] for x in study.get("loads") or [])
             if heavy and not mats[b["id"]]["density_kg_m3"]:
                 raise materials.MissingData(f"材料 {mats[b['id']]['name']} 没有给密度，不能做模态、加自重或离心载荷")
@@ -1676,6 +1726,17 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             from analysis.fea import fracture
 
             limits += [x for x in fracture.LIMITS + (fracture.LIMITS_GROWTH if st["type"] == "crack_growth" else []) if x not in limits]
+        elif st["type"] == "rotor":                        # 转子动力学（细则-F18）
+            from analysis.fea import rotor
+
+            ir = dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner
+            try:
+                res, surface, tr = rotor.run(ir, study, st, lambda i, n: _modal(i, ccx, n, False, {}), checks)
+            except rotor.RotorError as e:
+                raise StudyInvalid(f"转子分析：{e}") from None
+            res = {"id": st["id"], "type": "rotor", **res, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            limits += [x for x in rotor.LIMITS if x not in limits]
         elif st["type"] == "creep":                        # 逐步蠕变（细则-F14 决定 3）
             ic = dict(inner)
             if keep_dir:
@@ -1778,6 +1839,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 first += "；不计接触"
             first += "；不计残余应力与表面硬化"
             limits += [x for x in [first, *LIMITS_STATIC[1:]] if x not in limits]
+        else:                                              # 格式里有、这里没接的分析步：明说，不能拿上一步的结果顶上
+            raise StudyInvalid(f"还不能计算这种分析步：{st['type']}")
         res["seconds"] = round(time.time() - t0, 1)
         if isinstance(res.get("trust"), dict):        # 材料的强度依据、出处与塑料提示（细则-F6a）：只写进说明，不改核查结论
             res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())

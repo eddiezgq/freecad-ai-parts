@@ -153,7 +153,7 @@ After the run, the Analysis node gets a "Fatigue life (lg cycles)" contour pipel
 **Dynamic step types** (F13): choose the type in the step table and write parameters as "name=value".
 
 - **Prestressed modal**: write "Prestress=yes" for a modal step. A static solution under the loads comes first, then the natural frequencies in that loaded state.
-  - For rotating parts add a centrifugal load; centrifugal stiffening and spin softening are included. Gyroscopic effects are not, so the result is not a rotor critical speed.
+  - For rotating parts add a centrifugal load; centrifugal stiffening and spin softening are included. Gyroscopic effects are not, so the result is not a rotor critical speed; use the "Rotor dynamics" step for that.
   - Assemblies with contact and bolts work too; contact is frozen in its state at the end of the static step. A contact pair that did not close gives **unknown**.
   - When the load exceeds the buckling load no frequency is given; the program says the structure is already unstable.
 - **Response spectrum**: the maximum response under an earthquake or shock spectrum, e.g. "Spectrum table Hz:m/s²=1:5, 10:20, 33:8, 100:8; Damping ratio=0.05; direction=1, 0, 0 / 0, 0, 1 * 0.65".
@@ -259,6 +259,26 @@ When you read the result:
 - When the crack is about to break through, or leaves the trusted range of the data, the life stops there and is not extrapolated.
 - Welding residual stress, crack kinking, retardation after overloads, corrosion and cracks in shells are not covered.
 - In a part under internal pressure the fluid enters the crack and pushes it open. This version does not include that, so the result is on the unsafe side: add extra margin.
+
+**Rotor dynamics: at which speed does the shaft resonate** (F18): for spindles, pump shafts, fan shafts and other bodies of revolution. Every part in the analysis rotates.
+
+1. In the "Connections" table add a **Bearing**, pick the journal face only and leave the other side empty (grounded), then write the axis direction and the radial stiffness in N/mm. For a shaft clamped at one end use a fixed constraint.
+2. Add a **Rotor dynamics (critical speeds)** step and write "Point on axis mm=0,0,0; Axis direction=0,0,1; Maximum speed rpm=20000; Operating speed rpm=3000; Required separation (ratio)=0.2". You choose the last value; 20 % is common practice. Without it only the separation is reported, with no verdict.
+3. For a disc, gear or coupling that is not modelled, add a row to the "Rotor" table, pick the face it sits on and enter its mass and both inertias.
+4. If a bearing has different stiffness in two directions, damping or cross-coupled stiffness, add another row, pick the same journal face and enter kxx, kyy, cxx, cyy and their source.
+5. To see how far the shaft whirls, add an "Unbalance" row.
+
+Click **Result curves**: in the Campbell diagram, the dots where a frequency line meets the dotted "Frequency = speed" line are the critical speeds. Amplitude curves follow below.
+
+When you read the result:
+
+- **A natural frequency at rest is not a critical speed.** With a large disc the frequencies change as the shaft turns; the program includes the gyroscopic effect.
+- Unbalance excites forward whirl. If the bearings are equally stiff in both directions it does not excite backward whirl, which is listed for reference only. Torsional and axial modes are listed separately and are not critical speeds.
+- **Bearing stiffness has no default.** Without it the bearing is treated as fully rigid. The real critical speeds will be lower, so the verdict is **unknown**. A disc with mass but no inertia is also **unknown**.
+- Without damping the amplitude is unbounded exactly at a critical speed, so the curve is broken there.
+- With damping or cross-coupled stiffness the onset speed of instability is given: above it the whirl grows without any external force.
+- Bodies of revolution only. Keyways and small holes matter little and are accepted; square shafts, crankshafts and two-pole motor rotors are **unknown**.
+- Centrifugal stiffening, internal damping of the shaft, flexible foundations and run-up through resonance are not covered.
 
 **Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.
 

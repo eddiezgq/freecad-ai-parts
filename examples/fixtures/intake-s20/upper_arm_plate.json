@@ -1,0 +1,63 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "upper_arm_plate",
+ "date": "2026-12-26",
+ "part": {
+  "name": "upper_arm_plate",
+  "step": "upper-arm-plate.step",
+  "step_sha256": "0abe2339d34013bbf26036d3d1d52bfa00825b2b5f6728c2913d8f63d1161889",
+  "geometry": "examples/fixtures/intake/upper_arm_plate/geometry.json",
+  "bbox_mm": [
+   425.0,
+   159.375,
+   6.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 1.0,
+  "合计": 6.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 2.5
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 2.7
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "零件上没有圆孔、没有外圆，268 个侧面里最大的 1912 mm²。能用的定位方式只认出：一种都没有。最短边是中边的 0.04 → 板；板的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架。首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用",
+   "need": "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）"
+  }
+ ],
+ "result": "examples/fixtures/intake/upper_arm_plate/auto.json"
+}

@@ -1,0 +1,60 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "j2_hsg",
+ "date": "2026-12-26",
+ "part": {
+  "name": "j2_hsg",
+  "step": "J2-HSG.step",
+  "step_sha256": "edc0b0536b850f491f46684f3cd78ec3cc6e3d618864fd4167dd1841f3dc0d0b",
+  "geometry": "examples/fixtures/intake/j2_hsg/geometry.json",
+  "bbox_mm": [
+   140.0,
+   140.0,
+   90.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [
+  {
+   "id": "nist_ftc_06",
+   "similarity": 0.2688,
+   "size_ratio": 2.1771,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 30.6
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "2"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "passed",
+   "s_star": 4.35,
+   "seconds": 30.3
+  }
+ ],
+ "illustrative": true,
+ "scheme": "j2_hsg",
+ "result": "examples/fixtures/intake/j2_hsg/auto.json"
+}
