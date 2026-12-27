@@ -7,6 +7,7 @@ import math
 
 SIDES = ("auto", "left", "right", "outside", "inside", "on")
 DIRS = ("climb", "conventional")          # 走刀方向：顺铣 / 逆铣（ADR-0339）
+MODES = ("auto", "window")                # 怎么接链：点一条自动接 / 只用选中的边（窗口框选，ADR-0346）
 PROBE = 0.05          # 判料在哪一边：链两侧、链高度以上各 0.05 mm 处看在不在零件实体里
 FLAT_TOL = 1e-6
 
@@ -40,12 +41,85 @@ def _kind(c: tuple[bool, bool]) -> str:
     return "wall" if c[0] != c[1] else ("both" if c[0] else "free")
 
 
-def grow(shape, names: list[str]) -> list[list[int]]:
-    """点选的边名 → 自动接好的链（每条链是边的下标，首尾相连排好）。
-    只认水平边；从点选的边沿端点往外接同一高度、同一类（一侧有墙 / 两侧都空 / 两侧都实）的水平边，
-    某端点上只有一条可接才接（遇分叉停，Mastercam 的做法）"""
+def window_edges(shape, names: list[str]) -> tuple[list[int], int]:
+    """窗口框选（ADR-0346）：选中的子元素名 → (水平边的下标, 丢掉的个数)。面、顶点、竖直 / 斜的边丢掉，找不到的名字也算丢掉"""
     import Part
 
+    keep, drop = [], 0
+    for n in names:
+        try:
+            e = shape.getElement(n) if str(n).startswith("Edge") else None
+        except Exception:  # noqa: BLE001 —— 找不到就是 None
+            e = None
+        if isinstance(e, Part.Edge) and _flat(e):
+            i = int(n[4:]) - 1
+            if i not in keep:
+                keep.append(i)
+        else:
+            drop += 1
+    return keep, drop
+
+
+def parse_start(s: str):
+    """起点文字（ADR-0339 / 0346）：顶点名 → ("vertex", "VertexN")；"X12.5 Y30" → ("xy", (12.5, 30.0))；空 → None；别的报错"""
+    import re
+
+    s = (s or "").strip()
+    if not s:
+        return None
+    if re.fullmatch(r"Vertex\d+", s):
+        return ("vertex", s)
+    m = re.fullmatch(r"[Xx]\s*([-+]?\d+(?:\.\d*)?|[-+]?\.\d+)\s*[, ]\s*[Yy]\s*([-+]?\d+(?:\.\d*)?|[-+]?\.\d+)", s)
+    if not m:
+        raise ChainError(f"起点 {s} 不是零件上的顶点，也不是坐标：写顶点名（如 Vertex7）或坐标（如 X12.5 Y30）")
+    return ("xy", (float(m.group(1)), float(m.group(2))))
+
+
+def _groups(shape, chosen: set, first: int | None) -> list[list[int]]:
+    """选好的边下标 → 按端点接好的链（sortEdges 分组，再按中点、长度找回下标）；含 first 的链排第一"""
+    import Part
+
+    edges = shape.Edges
+    groups = Part.sortEdges([edges[i] for i in sorted(chosen)])
+    out = []
+    for g in groups:                              # sortEdges 给的是新边对象：按中点、长度找回下标
+        def find(e):
+            m = e.valueAt(0.5 * sum(e.ParameterRange))
+            return next(i for i in chosen if abs(edges[i].Length - e.Length) < 1e-6
+                        and edges[i].distToShape(Part.Vertex(m))[0] < 1e-6)
+        out.append([find(e) for e in g])
+    out.sort(key=lambda g: 0 if first in g else 1)
+    return out
+
+
+def _forks(edges, chosen) -> dict:
+    deg: dict = {}
+    for i in chosen:
+        vs = edges[i].Vertexes
+        if len(vs) == 2 and _key(vs[0].Point) != _key(vs[1].Point):
+            for v in vs:
+                deg[_key(v.Point)] = deg.get(_key(v.Point), 0) + 1
+    for k, d in deg.items():
+        if d > 2:
+            raise ChainError(f"链有分叉：点 X{k[0]:g} Y{k[1]:g} 上接了 {d} 条选中的边")
+    return deg
+
+
+def grow(shape, names: list[str], mode: str = "auto") -> list[list[int]]:
+    """点选的边名 → 自动接好的链（每条链是边的下标，首尾相连排好）。
+    auto：只认水平边；从点选的边沿端点往外接同一高度、同一类（一侧有墙 / 两侧都空 / 两侧都实）的水平边，
+    某端点上只有一条可接才接（遇分叉停，Mastercam 的做法）。
+    window（ADR-0346）：只用选中的水平边（别的丢掉），不往外接，不同高度各成各的链"""
+    import Part
+
+    if mode not in MODES:
+        raise ChainError(f"怎么接链 {mode!r} 不认识：auto = 点一条自动接 / window = 只用选中的边")
+    if mode == "window":
+        keep, _ = window_edges(shape, names)
+        if not keep:
+            raise ChainError("按链铣轮廓：框选里没有水平边——框住零件上要铣的那圈边（竖边、面会自动丢掉）")
+        _forks(shape.Edges, keep)
+        return _groups(shape, set(keep), keep[0])
     if not names:
         raise ChainError("按链铣轮廓：先在视图里点选零件上的边")
     sel = []
@@ -68,15 +142,8 @@ def grow(shape, names: list[str]) -> list[list[int]]:
     changed = True
     while changed:
         changed = False
-        deg: dict = {}
-        for i in chosen:
-            vs = edges[i].Vertexes
-            if len(vs) == 2 and _key(vs[0].Point) != _key(vs[1].Point):
-                for v in vs:
-                    deg[_key(v.Point)] = deg.get(_key(v.Point), 0) + 1
+        deg = _forks(edges, chosen)
         for k, d in deg.items():
-            if d > 2:
-                raise ChainError(f"链有分叉：点 X{k[0]:g} Y{k[1]:g} 上接了 {d} 条选中的边")
             if d != 1:
                 continue
             src = next(i for i in chosen if k in {_key(v.Point) for v in edges[i].Vertexes})
@@ -88,17 +155,7 @@ def grow(shape, names: list[str]) -> list[list[int]]:
                 kind[j], zs[j] = kind[src], zs[src]
                 changed = True
                 break
-    groups = Part.sortEdges([edges[i] for i in chosen])
-    out = []
-    for g in groups:                              # sortEdges 给的是新边对象：按中点、长度找回下标
-        def find(e):
-            m = e.valueAt(0.5 * sum(e.ParameterRange))
-            return next(i for i in chosen if abs(edges[i].Length - e.Length) < 1e-6
-                        and edges[i].distToShape(Part.Vertex(m))[0] < 1e-6)
-        out.append([find(e) for e in g])
-    first = sel[0]
-    out.sort(key=lambda g: 0 if first in g else 1)
-    return out
+    return _groups(shape, chosen, sel[0])
 
 
 def _wire(shape, chain: list[int]):
@@ -178,7 +235,7 @@ def _offset(w, closed: bool, want, r_off: float, p0, n0, z_prog: float):
 
 
 def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: float = 0.002,
-           direction: str = "climb", start=None) -> list[dict]:
+           direction: str = "climb", start=None, mode: str = "auto") -> list[dict]:
     """→ paths.chain_contour 要的 [{"pts", "closed", "z"}]（程序坐标；z = 链高度，不含底面余量）。
     side：auto / left / right / outside / inside / on（ADR-0300 第 3 条）；r_off = 刀具半径 + 侧壁余量；
     direction：climb = 顺铣 / conventional = 逆铣；start：(x, y) 指定起点（只作用在离它最近的链上，ADR-0339）——
@@ -188,9 +245,13 @@ def curves(shape, names: list[str], side: str, r_off: float, top: float, sag: fl
         raise ChainError(f"刀在链的哪一侧 {side!r} 不认识：auto / left / right / outside / inside / on")
     if direction not in DIRS:
         raise ChainError(f"走刀方向 {direction!r} 不认识：climb = 顺铣 / conventional = 逆铣")
-    first = int(names[0][4:]) - 1 if names and names[0].startswith("Edge") else None
+    if mode == "window":                          # 参照边 = 第一条水平的选中边（ADR-0346）
+        keep, _ = window_edges(shape, names)
+        first = keep[0] if keep else None
+    else:
+        first = int(names[0][4:]) - 1 if names and names[0].startswith("Edge") else None
     out = []
-    for chain in grow(shape, names):
+    for chain in grow(shape, names, mode):
         w = _wire(shape, chain)
         e0, p0, n0 = _ref(shape, chain, first)
         z = w.BoundBox.ZMin
@@ -309,17 +370,22 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     side = spec.get("chain_side") or "auto"
     r_off = 0.0 if side == "on" else float(t["diameter_mm"]) / 2 + float(spec.get("allow_side") or 0.0)
     direction = spec.get("chain_dir") or "climb"
-    sv = spec.get("chain_start") or ""
+    sv = (spec.get("chain_start") or "").strip()
     start = None
-    if sv:                                        # 指定起点：零件上的顶点（ADR-0339）
+    ps = parse_start(sv)
+    if ps and ps[0] == "xy":                      # 链上任意点当起点（ADR-0346）：零件坐标 X Y
+        start = ps[1]
+    elif ps:                                      # 指定起点：零件上的顶点（ADR-0339）
         try:
-            v = shape.getElement(sv) if sv.startswith("Vertex") else None
+            v = shape.getElement(sv)
         except Exception:  # noqa: BLE001 —— 找不到就是 None
             v = None
         if v is None or type(v).__name__ != "Vertex":
-            raise ChainError(f"按链铣轮廓：起点 {sv} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”")
+            raise ChainError(f"按链铣轮廓：起点 {sv} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的点”")
         start = (v.Point.x, v.Point.y)
-    cs = curves(shape, list(spec.get("edges") or []), side, r_off, top, direction=direction, start=start)
+    mode = spec.get("chain_mode") or "auto"
+    names = list(spec.get("edges") or [])
+    cs = curves(shape, names, side, r_off, top, direction=direction, start=start, mode=mode)
     fl = float(spec.get("allow_floor") or 0.0)
     notes = []
     r0 = float(spec.get("chain_lead_r") or 0.0) or float(t["diameter_mm"]) / 2
@@ -346,6 +412,9 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
             notes.append(f"第 {i} 条链切入切出圆弧会碰零件，改成直插")
     note = "按链铣轮廓：{} 条链，刀在{}".format(len(cs), {"auto": "空的一边", "left": "左边", "right": "右边", "outside": "外边",
                                                     "inside": "里边", "on": "链上"}[side])
+    if mode == "window":
+        keep, drop = window_edges(shape, names)
+        note += f"，框选 {len(keep)} 条水平边" + (f"（另有 {drop} 个不是水平边的没用）" if drop else "")
     if direction == "conventional":
         note += "，逆铣"
     if sv:

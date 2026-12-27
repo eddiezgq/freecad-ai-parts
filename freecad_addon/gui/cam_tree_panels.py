@@ -1137,17 +1137,45 @@ class OpPanel:
 
     CHAIN_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))
 
+    CHAIN_MODES = (("auto", "点一条自动接（遇分叉停）"), ("window", "只用选中的边（窗口框选）"))
+
     def _chain_pick_start(self):
-        """起点取视图里选中的零件顶点（ADR-0339）"""
+        """起点取视图里选中的零件顶点（ADR-0339）；点在边上就取点中的位置 X… Y…（ADR-0346）"""
         import FreeCADGui
         from PySide import QtWidgets
 
-        vs = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
-              for n in x.SubElementNames if n.startswith("Vertex")]
-        if not vs:
-            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的一个顶点"))
+        sel = [x for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model]
+        vs = [n for x in sel for n in x.SubElementNames if n.startswith("Vertex")]
+        if vs:
+            self.chain_start.setText(vs[0])
             return
-        self.chain_start.setText(vs[0])
+        pts = [p for x in sel for n, p in zip(x.SubElementNames, x.PickedPoints or [], strict=False) if n.startswith("Edge")]
+        if not pts:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的一个顶点，或在链的边上点一下要切入的位置"))
+            return
+        self.chain_start.setText(f"X{pts[0].x:.3f} Y{pts[0].y:.3f}")
+
+    def _chain_box(self):
+        """启动 FreeCAD 的框选子元素（Shift+E；ADR-0346）"""
+        import FreeCADGui
+
+        FreeCADGui.runCommand("Std_BoxElementSelection")
+
+    def _chain_use_sel(self):
+        """用视图里现在选中的边替换本工序的边；混有面、顶点、竖边就改成窗口框选（ADR-0346）"""
+        import FreeCADGui
+        from PySide import QtWidgets
+
+        names = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model for n in x.SubElementNames]
+        try:
+            edges, mode = CO.chain_pick(self.job.Model.Shape, names)
+        except CO.CamObjError as e:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T(str(e)))
+            return
+        self.op.Geometry = [(self.job.Model, edges)]
+        if mode == "window":
+            self.chain_mode.setCurrentIndex(max(self.chain_mode.findData("window"), 0))
+        self.status.setText(T("用了 {} 条边，点“应用”重算").format(len(edges)))
 
     def _chain_tab(self):
         from PySide import QtWidgets
@@ -1159,6 +1187,19 @@ class OpPanel:
             self.chain_side.addItem(T(txt), k)
         self.chain_side.setCurrentIndex(max(self.chain_side.findData((getattr(self.op, "ChainSide", "") or "auto").strip()), 0))
         f.addRow(T("刀在链的哪一侧"), self.chain_side)
+        self.chain_mode = QtWidgets.QComboBox()                # 怎么接链（ADR-0346）
+        for k, txt in self.CHAIN_MODES:
+            self.chain_mode.addItem(T(txt), k)
+        self.chain_mode.setCurrentIndex(max(self.chain_mode.findData((getattr(self.op, "ChainMode", "") or "auto").strip()), 0))
+        mrow = QtWidgets.QHBoxLayout()
+        mrow.addWidget(self.chain_mode, 1)
+        self.chain_boxsel = QtWidgets.QPushButton(T("框选（Shift+E）"))
+        self.chain_boxsel.clicked.connect(self._chain_box)
+        mrow.addWidget(self.chain_boxsel)
+        self.chain_usesel = QtWidgets.QPushButton(T("用选中的边"))
+        self.chain_usesel.clicked.connect(self._chain_use_sel)
+        mrow.addWidget(self.chain_usesel)
+        f.addRow(T("怎么接链"), mrow)
         self.chain_lead = QtWidgets.QCheckBox(T("切入切出圆弧（碰零件自动缩小，还碰就直插）"))
         self.chain_lead.setChecked(bool(getattr(self.op, "ChainLead", True)))
         f.addRow("", self.chain_lead)
@@ -1187,15 +1228,15 @@ class OpPanel:
         self.chain_start.setPlaceholderText(T("自动"))
         srow = QtWidgets.QHBoxLayout()
         srow.addWidget(self.chain_start, 1)
-        self.chain_pick = QtWidgets.QPushButton(T("取选中的顶点"))
+        self.chain_pick = QtWidgets.QPushButton(T("取选中的点"))
         self.chain_pick.clicked.connect(self._chain_pick_start)
         srow.addWidget(self.chain_pick)
         self.chain_clear = QtWidgets.QPushButton(T("清除"))
         self.chain_clear.clicked.connect(lambda: self.chain_start.setText(""))
         srow.addWidget(self.chain_clear)
         f.addRow(T("起点"), srow)
-        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。"
-                                        "起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）")))
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；"
+                                        "从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）")))
         self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
@@ -2114,6 +2155,9 @@ class OpPanel:
                 op.Proxy.setup(op)
             op.ChainDir = self.chain_dir.currentData()
             op.ChainStart = self.chain_start.text().strip()
+            if not hasattr(op, "ChainMode"):
+                op.Proxy.setup(op)
+            op.ChainMode = self.chain_mode.currentData()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
@@ -2504,7 +2548,8 @@ class AddOpCommand:
             if not edges:
                 QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的边（选一条就会沿相连的边自动接成链）"))
                 return
-            kw = {"edges": edges}
+            kw = {"edges": [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                            for n in x.SubElementNames]}         # 框选混着面、顶点也传过去：按窗口框选只留水平边（ADR-0346）
         try:
             op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001
