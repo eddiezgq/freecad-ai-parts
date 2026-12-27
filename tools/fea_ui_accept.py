@@ -3140,7 +3140,7 @@ def row_7_8_3():
     doc = new_doc("r783")
     beam = box(doc, "Beam", 100, 10, 10, at=(0, -5, -5))
     block = doc.addObject("Part::Feature", "Block")
-    block.Shape = Part.makeBox(4, 10, 5, Vector(95, -5, 5)).fuse(Part.makeBox(60, 60, 70, Vector(67, -30, 10))).removeSplitter()
+    block.Shape = Part.makeBox(4, 8, 5, Vector(95, -4, 5)).fuse(Part.makeBox(60, 60, 70, Vector(67, -30, 10))).removeSplitter()
     doc.recompute()
     an = analysis(doc)
     fixed(doc, an, [(beam, plane_at(beam, 0, 0))])

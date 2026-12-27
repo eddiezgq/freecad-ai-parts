@@ -303,8 +303,8 @@ def test_block_strikes_cantilever(tmp_path):
                  [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 5e-5, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
     s = _run(st)
     got = -next(x["max_mm"][2] for x in s["body_travel"] if x["body"] == "block")
-    record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
-    assert got == pytest.approx(ref, rel=0.05) and _items(s)["能量守恒"] == "pass"
+    record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.03, unit="mm", formula="δ = v√(m/k)")
+    assert got == pytest.approx(ref, rel=0.03) and _items(s)["能量守恒"] == "pass"
 
 
 def test_flat_plastic_part_with_friction_does_not_stall(tmp_path, monkeypatch):
