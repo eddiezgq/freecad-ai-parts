@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "9433113a589cc6a5dc267ba5892dbef9ccadd4913bbca2ec87a0b5e35db35253",
+  "response": {
+    "id": "4109b310-6b47-47b7-9025-81b4f8ff4de5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2.5
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚用 2、2.5、3、4 mm 四种规格比一比",
+          "step": null
+        }
+      ]
+    }
+  }
+}

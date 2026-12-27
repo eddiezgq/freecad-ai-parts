@@ -150,6 +150,11 @@ class JobPanel:
             self.cycles.setToolTip(T("FANUC、广数：粗精车、车螺纹写成循环，程序短；仿真按同样的展开规则走。西门子照样出直线段"))
             self.cycles.setChecked(bool(getattr(job, "Cycles", False)))
             f.addRow("", self.cycles)
+            self.tailstock = QtWidgets.QCheckBox(T("用尾座顶尖顶住右端"))     # 平缝机卡点 ⑨（ADR-0322）
+            self.tailstock.setToolTip(T("细长轴用尾座：悬伸不再按悬臂提示让刀；右端端面、中心孔要在顶上之前车好，"
+                                        "检查清单会提醒右端留出顶尖的位置"))
+            self.tailstock.setChecked(bool(getattr(job, "Tailstock", False)))
+            f.addRow("", self.tailstock)
         else:
             self.lengths.setText(", ".join(f"{k}={v:g}" for k, v in CO._js(job, "ToolLengths", {}).items()))
             self.lengths.setPlaceholderText(T("铣刀刀长：刀具 id=长度, …，如 EM10=120, DR8.5=140"))
@@ -191,8 +196,46 @@ class JobPanel:
                     w.setEnabled(on)
             self.stock_model.currentIndexChanged.connect(_gray)
             _gray()
+            # 工件坐标（ADR-0332，对标清单 H9）：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点
+            w = CO._js(job, "PartData", {}).get("wcs") or {}
+            self.wcs_orient, self.wcs_rot, self.wcs_origin = QtWidgets.QComboBox(), QtWidgets.QComboBox(), QtWidgets.QComboBox()
+            for text, key in ((T("模型坐标"), "model"), (T("选的平面朝上（可再选一条直线边定 X）"), "face")):
+                self.wcs_orient.addItem(text, key)
+            for a in (0, 90, 180, 270):
+                self.wcs_rot.addItem(f"{a}°", a)
+            for text, key in ((T("模型原点"), "model"), (T("毛坯左前角"), "lf"), (T("毛坯右前角"), "rf"), (T("毛坯左后角"), "lb"),
+                              (T("毛坯右后角"), "rb"), (T("毛坯中心"), "center"), (T("选的点（顶点或圆边圆心）"), "point")):
+                self.wcs_origin.addItem(text, key)
+            self.wcs_orient.setCurrentIndex(max(self.wcs_orient.findData(w.get("orient", "model")), 0))
+            self.wcs_rot.setCurrentIndex(max(self.wcs_rot.findData(round(float(w.get("rot_z", 0)))), 0))
+            self.wcs_origin.setCurrentIndex(max(self.wcs_origin.findData(w.get("origin", "model")), 0))
+            self.wcs_btn = QtWidgets.QPushButton(T("按当前选择设定工件坐标"))
+            self.wcs_btn.setToolTip(T("先在三维视图里选好：平面定朝上（Z），直线边定 X，顶点或圆边定原点；Z0 在零件顶面。"
+                                      "零件按设定摆成“（工件坐标）”副本，原零件隐藏、不动（ADR-0332）"))
+            self.wcs_btn.clicked.connect(self.do_wcs)
+            row = QtWidgets.QHBoxLayout()
+            for wdg in (self.wcs_orient, self.wcs_rot, self.wcs_origin):
+                row.addWidget(wdg)
+            f.addRow(T("工件坐标"), row)
+            self.flip_btn = QtWidgets.QPushButton(T("建翻面作业"))       # ADR-0333
+            self.flip_btn.setToolTip(T("建第二个作业铣底面：同一零件底面朝上，毛坯 = 零件 + 零件底面以下的料（底面余量或毛坯模型），"
+                                       "机床、系统、刀具库照抄，工序要另起草（ADR-0333）"))
+            self.flip_btn.clicked.connect(self.do_flip)
+            self.flip_res = QtWidgets.QCheckBox(T("翻面毛坯用加工结果"))      # ADR-0336
+            self.flip_res.setToolTip(T("勾上：先按本作业的回放切一遍，翻面毛坯取真实的加工结果（没铣到的料都在）；"
+                                       "不勾：按“零件底面以上已铣完”推算（ADR-0333）"))
+            self.flip_res.setChecked(any(CO.ops(s) for s in CO.setups(job)))
+            self.next_btn = QtWidgets.QPushButton(T("建下一作业（毛坯 = 加工结果）"))   # ADR-0336
+            self.next_btn.setToolTip(T("同一零件、同一工件坐标（原点不动）再建一个作业，毛坯取本作业的加工结果；"
+                                       "用于粗精分机床、换夹具接着铣（ADR-0336）"))
+            self.next_btn.clicked.connect(self.do_next)
+            brow = QtWidgets.QHBoxLayout()
+            brow.addWidget(self.wcs_btn)
+            brow.addWidget(self.flip_btn)
+            brow.addWidget(self.flip_res)
+            brow.addWidget(self.next_btn)
+            f.addRow("", brow)
         lay.addLayout(f)
-        row = QtWidgets.QHBoxLayout()
         self.rule = QtWidgets.QPushButton(T("规则起草"))
         self.rule.clicked.connect(lambda: self.do_draft(False))
         self.ai = QtWidgets.QPushButton(T("AI 起草"))
@@ -219,10 +262,15 @@ class JobPanel:
         self.probe_in = QtWidgets.QPushButton(T("读入测头结果…"))
         self.probe_in.setToolTip(T("读入机床打印出来的测头测量结果（雷尼绍打印宏），按程序里写的气泡号发给质量确认（ADR-0265 65d）"))
         self.probe_in.clicked.connect(self.probe_dialog)
-        for b in (self.rule, self.ai, self.calc, self.replay, self.diff, self.save, self.push, self.offset_btn, self.applied,
-                  self.probe_in):
-            row.addWidget(b)
-        lay.addLayout(row)
+        # 按钮分三行（平缝机卡点 ⑩：十个排一行，任务栏 1000 像素宽挤不下）：编程 / 程序 / 质量（ADR-0322）
+        grid = QtWidgets.QGridLayout()
+        for r, btns in enumerate(((self.rule, self.ai, self.calc, self.replay), (self.diff, self.save),
+                                  (self.push, self.offset_btn, self.applied, self.probe_in))):
+            for c, b in enumerate(btns):
+                b.setMinimumWidth(0)
+                grid.addWidget(b, r, c)
+        self.button_grid = grid
+        lay.addLayout(grid)
         self.summary = QtWidgets.QLabel("")
         self.summary.setWordWrap(True)
         lay.addWidget(self.summary)
@@ -259,6 +307,7 @@ class JobPanel:
             if not hasattr(j, "Cycles"):
                 j.Proxy.setup(j)
             j.Cycles = self.cycles.isChecked()
+            j.Tailstock = self.tailstock.isChecked()
             CO.sync_machine(j)                    # 双主轴、两个刀架：装夹名、背面刀号（ADR-0106 C4d）
         else:
             lengths = {}
@@ -275,6 +324,40 @@ class JobPanel:
             j.StockTop = self.stock_top.value()
             j.StockSide = self.stock_side.value()
             j.StockBottom = self.stock_bottom.value()
+
+    def do_wcs(self):
+        """按面板的方向、绕 Z 转、原点和三维视图里的选择设工件坐标（ADR-0332）"""
+        picks = [(sel.Object, sub) for sel in FreeCADGui.Selection.getSelectionEx() for sub in sel.SubElementNames]
+        try:
+            self.apply()
+            spec = CO.set_wcs(self.job, self.wcs_orient.currentData(), self.wcs_rot.currentData(), self.wcs_origin.currentData(), picks)
+            from analysis.cam import wcs
+
+            self.status.setText(T(wcs.describe(spec) or "工件坐标：模型坐标、模型原点（还原成原零件）"))
+        except CO.CamObjError as exc:
+            self.status.setText(T(str(exc)))
+
+    def do_flip(self):
+        """从这个铣削作业建翻面作业（ADR-0333）"""
+        try:
+            self.apply()
+            if self.flip_res.isChecked():
+                nj, note = _busy("按加工结果建翻面作业", CO.flip_job, self.job, True)
+            else:
+                nj, note = CO.flip_job(self.job)
+            self.status.setText(T("已建翻面作业：{}").format(nj.Label) + ("；" + T(note) if note else "")
+                                + T("。在加工树里双击它，规则起草第一道就是面铣掉底面余量"))
+        except (CO.CamObjError, cam_progress.Cancelled) as exc:
+            self.status.setText(T(str(exc)))
+
+    def do_next(self):
+        """毛坯取本作业的加工结果，建下一作业（ADR-0336）"""
+        try:
+            self.apply()
+            nj = _busy("按加工结果建下一作业", CO.next_job, self.job)
+            self.status.setText(T("已建下一作业：{}").format(nj.Label) + T("。毛坯是本作业的加工结果，在加工树里双击它起草工序"))
+        except (CO.CamObjError, cam_progress.Cancelled) as exc:
+            self.status.setText(T(str(exc)))
 
     def do_draft(self, use_ai: bool):
         try:
@@ -761,6 +844,7 @@ CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工
 BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
 CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
+AVOID_LINKS = (("lift", "抬刀越过"), ("around", "绕过去（切削深度）"))   # 2.5 轴碰到避让区（ADR-0345）
 STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
 SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
@@ -935,7 +1019,7 @@ class OpPanel:
             self._back_tab(spin)
         if op.OpKind in ("tap", "thread_mill", "thread_ext"):   # 螺纹旋向（ADR-0294）
             self._thread_tab()
-        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273）
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS + CO.REGION2D_KINDS:   # 加工边界（ADR-0268；三维开粗 ADR-0273；2.5 轴 ADR-0342）
             self._boundary_tab(spin)
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
@@ -1051,6 +1135,20 @@ class OpPanel:
     CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
                    ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
 
+    CHAIN_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))
+
+    def _chain_pick_start(self):
+        """起点取视图里选中的零件顶点（ADR-0339）"""
+        import FreeCADGui
+        from PySide import QtWidgets
+
+        vs = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+              for n in x.SubElementNames if n.startswith("Vertex")]
+        if not vs:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选零件上的一个顶点"))
+            return
+        self.chain_start.setText(vs[0])
+
     def _chain_tab(self):
         from PySide import QtWidgets
 
@@ -1080,7 +1178,24 @@ class OpPanel:
         self.chain_ramp_deg.setSuffix(" °")
         self.chain_ramp_deg.setValue(float(getattr(self.op, "ChainRampDeg", 2.0) or 2.0))
         f.addRow(T("最大斜下角"), self.chain_ramp_deg)
-        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度，顺铣")))
+        self.chain_dir = QtWidgets.QComboBox()                 # 走刀方向、起点（ADR-0339）
+        for k, txt in self.CHAIN_DIRS:
+            self.chain_dir.addItem(T(txt), k)
+        self.chain_dir.setCurrentIndex(max(self.chain_dir.findData((getattr(self.op, "ChainDir", "") or "climb").strip()), 0))
+        f.addRow(T("走刀方向"), self.chain_dir)
+        self.chain_start = QtWidgets.QLineEdit((getattr(self.op, "ChainStart", "") or "").strip())
+        self.chain_start.setPlaceholderText(T("自动"))
+        srow = QtWidgets.QHBoxLayout()
+        srow.addWidget(self.chain_start, 1)
+        self.chain_pick = QtWidgets.QPushButton(T("取选中的顶点"))
+        self.chain_pick.clicked.connect(self._chain_pick_start)
+        srow.addWidget(self.chain_pick)
+        self.chain_clear = QtWidgets.QPushButton(T("清除"))
+        self.chain_clear.clicked.connect(lambda: self.chain_start.setText(""))
+        srow.addWidget(self.chain_clear)
+        f.addRow(T("起点"), srow)
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；从毛坯顶面切到链的高度。"
+                                        "起点：封闭链从离该顶点最近处切入，开放链从离它近的那头起（方向跟着变）")))
         self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
@@ -1777,6 +1892,12 @@ class OpPanel:
             return cb
 
         self.bd_mode = combo(BOUNDARY_MODES, getattr(op, "BoundaryMode", "none"))
+        if op.OpKind in CO.REGION2D_KINDS:              # 2.5 轴工序没有零件影子（ADR-0342）
+            k = self.bd_mode.findData("silhouette")
+            if k >= 0:
+                if self.bd_mode.currentIndex() == k:
+                    self.bd_mode.setCurrentIndex(0)
+                self.bd_mode.removeItem(k)
         f.addRow(T("加工边界"), self.bd_mode)
         self.bd_sk = list(getattr(op, "BoundarySketches", None) or [])
         self.bd_av = list(getattr(op, "AvoidSketches", None) or [])
@@ -1804,17 +1925,23 @@ class OpPanel:
         f.addRow(b3, self.bd_faces_lab)
         self.bd_clear = spin(float(getattr(op, "AvoidClear", 0.0) or 0.0), 0, 50, 3)
         f.addRow(T("避让间隙 mm"), self.bd_clear)
+        self.bd_link = combo(AVOID_LINKS, getattr(op, "AvoidLink", "lift") or "lift")
+        if op.OpKind in CO.REGION2D_KINDS:                # 只有 2.5 轴工序用（ADR-0345）
+            f.addRow(T("碰到避让区"), self.bd_link)
         self.bd_co = QtWidgets.QCheckBox(T("只在刀接触零件的地方走刀"))
         self.bd_co.setChecked(bool(getattr(op, "ContactOnly", False)))
         f.addRow("", self.bd_co)
         self.bd_mode.currentIndexChanged.connect(self._boundary_changed)
         self.bd_cp.toggled.connect(self._boundary_changed)
         self._boundary_changed()
-        self.tabs.addTab(w, T("加工边界"))
+        if op.OpKind == "chain":                          # 按链铣轮廓：“链”页留在最后（ADR-0300 的面板顺序）
+            self.tabs.insertTab(self.tabs.count() - 1, w, T("加工边界"))
+        else:
+            self.tabs.addTab(w, T("加工边界"))
 
     def _boundary_changed(self, *_):
         mode = self.bd_mode.currentData() or "none"
-        rough = self.op.OpKind in CO.ROUGH3D_KINDS       # 三维开粗没有接触点边界、选中面、只在接触处走刀（ADR-0273）
+        rough = self.op.OpKind in CO.ROUGH3D_KINDS + CO.REGION2D_KINDS   # 三维开粗、2.5 轴没有接触点边界、选中面、只在接触处走刀（ADR-0273 / 0342）
         if rough:
             self.bd_cp.setChecked(False)
             self.bd_co.setChecked(False)
@@ -1857,7 +1984,8 @@ class OpPanel:
             raise CO.CamObjError(T("选中面设成了只铣 / 避开，要先点选面再点“用选中的面”"))
         return {"BoundaryMode": mode, "BoundarySketches": self.bd_sk, "Containment": self.bd_contain.currentData() or "center",
                 "BoundaryOffset": self.bd_off.value(), "ContactPoint": self.bd_cp.isChecked(), "AvoidSketches": self.bd_av,
-                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked()}
+                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked(),
+                "AvoidLink": self.bd_link.currentData() or "lift"}
 
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
@@ -1962,7 +2090,7 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
-        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS:
+        if op.OpKind in CO.FINISH3D_KINDS + CO.ROUGH3D_KINDS + CO.REGION2D_KINDS:
             a = self.boundary_settings()
             if not hasattr(op, "BoundaryMode"):           # 旧文档：补上新属性
                 op.Proxy.setup(op)
@@ -1982,6 +2110,10 @@ class OpPanel:
             op.ChainLeadR = self.chain_lead_r.value()
             op.ChainRamp = self.chain_ramp.isChecked()
             op.ChainRampDeg = self.chain_ramp_deg.value()
+            if not hasattr(op, "ChainStart"):
+                op.Proxy.setup(op)
+            op.ChainDir = self.chain_dir.currentData()
+            op.ChainStart = self.chain_start.text().strip()
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
@@ -2045,7 +2177,7 @@ class NewJobCommand:
 
     def GetResources(self):
         if self.kind == "turn":
-            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件（轴线沿 Z），建作业：读出外圆、槽、内孔，建两次装夹")}
+            return {"MenuText": T("新建车削作业"), "ToolTip": T("选中回转体零件，建作业：读出外圆、槽、内孔，建两次装夹；轴线不沿 Z 时自动建一个摆正的副本来编程")}
         return {"MenuText": T("新建铣削作业"), "ToolTip": T("选中零件，建作业：零件包围盒当毛坯，一次装夹")}
 
     def IsActive(self):

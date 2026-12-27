@@ -136,7 +136,7 @@ def rows(extraction: Mapping, comp: Mapping | None) -> list[Row]:
     for item in extraction.get("items", []):
         tgt = item["target"]
         name = tgt.rsplit("/", 1)[-1]
-        where = f"{tgt.split('/')[1]} · " if tgt.startswith("ports/") else ("外形 · " if tgt.startswith("dims/") else "")
+        where = f"{tgt.split('/')[1]} · " if tgt.startswith("ports/") else ("外形" + " · " if tgt.startswith("dims/") else "")
         unit = tmap[tgt][0].unit if tgt in tmap else None
         printed = item["printed"]
         current, writable, why = ("", True, "") if comp is None else _current(comp, tgt)

@@ -48,7 +48,7 @@ When the free edition reaches a Pro feature, it says which feature and how to en
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Design variants, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -244,6 +244,22 @@ Slender columns and flat plates keep carrying load after they buckle, so there i
 
 If loading stops while the stiffness has not dropped, the solver did not converge: the verdict is **unknown**, never loss of stability. For complete cylinders in axial compression the NASA SP-8007 empirical knockdown is also given and the lower value is used. A buckling shape is only an estimate of the real imperfection; for critical parts use the measured shape or test.
 
+**Cracks: will it break suddenly, and how many cycles remain** (F16): use these two steps when an inspection finds a crack, or to decide how often to inspect.
+
+1. In the "Cracks" table click **Add crack**, click the position on the surface in the 3D view (an edge for a corner crack), then click **Selected point → crack**.
+2. Enter the size, for example "Depth a mm=3; Half length c mm=4.5; Size basis=magnetic particle test". If the inspection found nothing, enter the smallest crack it can find. If no crack plane is given, it is set perpendicular to the largest tensile stress. A corner crack also needs "Depth direction".
+3. **Fracture (will the crack break suddenly)**: write "Crack=k1; Required factor=1.5; Compute plastic limit=yes" in the step, and "Toughness MPa·√m=…; Toughness source=…" in the fracture properties. The result gives stress intensity factors, the failure assessment diagram and how many times the load can still grow. The plastic limit takes from a few minutes to twenty minutes.
+4. **Crack growth (how many cycles remain)**: add "Growth library=…" to the fracture properties (click **Crack growth library…** for the list) and write "Crack=k1; Min/max load=0; Required cycles=100000; Inspection factor=3" in the step. Use 0 for zero to maximum and -1 for fully reversed loading. About ten crack sizes are solved.
+
+When you read the result:
+
+- **Fracture toughness has no default.** Published values for one grade can differ by a factor of two, so use a test value for your own material. Without it the verdict is **unknown**, and the program tells you the smallest toughness that would be safe.
+- Growth data for steel is the upper bound of the scatter, so the life is conservative. Data for aluminium is a mean line: cracks in about half of the parts grow faster, and a life below twice the requirement is **unknown**.
+- A crack pressed shut does not grow, and the program says so. A partly closed crack is **unknown**.
+- When the crack is about to break through, or leaves the trusted range of the data, the life stops there and is not extrapolated.
+- Welding residual stress, crack kinking, retardation after overloads, corrosion and cracks in shells are not covered.
+- In a part under internal pressure the fluid enters the crack and pushes it open. This version does not include that, so the result is on the unsafe side: add extra margin.
+
 **Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.
 
 **Bolt preload relaxation** (F15): set the parts to "Creep", add bolts and contact as usual, and use a "Creep" step. **Result curves** shows tension against time for each bolt, and the report states how much is left and whether the joint still holds. Coarser time increments overestimate the remaining tension, so leave the increment check on. Embedding of threads and washers, temperature changes and self-loosening under vibration are not covered.
@@ -391,6 +407,41 @@ The overall credibility verdict is one of three:
 - **Unknown**: data is missing, so no verdict is possible (for example the material has no yield strength). Missing data always gives "unknown", never "pass".
 
 ![Results](img/en-results.png)
+
+# Design variants: change dimensions and solve again
+
+Click **Design variants** when you want to know how much each result changes if a wall goes from 6 to 10 mm, or to find the lightest dimensions that are still strong and stiff enough. Set up loads, supports and material in "Analysis setup" first.
+
+1. **Tick the quantities to change** and enter lower and upper limits; enter a step if only certain sizes are available. The list contains part dimensions, load magnitudes and shell thicknesses.
+   - **Unnamed sketch dimensions are not listed**: give them a name in the sketch. Expression-driven dimensions are not listed either; change the one they depend on.
+   - To compare materials, enter two or more material IDs.
+2. **Choose how to search**:
+   - **I list the designs**: one per line, e.g. "Thicker: a=10, b=8". Quantities you leave out keep their current value. With one quantity ticked, designs can be spread evenly over its range.
+   - **Give a goal and limits**: e.g. goal "Lowest mass", limit "Maximum displacement at most 1". At least one limit is required.
+   - Limits can be entered in both cases; when you list the designs, the table shows which ones meet them.
+3. Click **Start**. After the first design you are asked first if the estimate exceeds 5 minutes. You can stop at any time; solved designs are kept and the run continues when you click again.
+
+**Say it in one sentence (Pro)**: write a sentence at the top, e.g. "vary the base and wall thickness between 4 and 12 mm, keep the deflection below 1 mm, find the lightest", and click **Draft**. The AI only fills in the tables; it does not start solving:
+
+- Only numbers you wrote are used. Ranges you did not give are set to ±30 % of the current value, and this is stated.
+- You are asked when a number in your sentence was not used, when a limit is missing, or when a goal has no concrete value (such as "20 % lighter").
+- Check what was filled in, then click "Start".
+
+**Reading the results**:
+
+- **Every number in the table was solved**: each design was rebuilt and meshed again.
+- "Cannot be built" means the model cannot take these dimensions (for example, a fillet does not fit). The reason is in the "Verdict" column.
+- **The selected design** is checked again in full with finer meshes. If the verdict is "unknown", the text below names the item that did not pass and what to do. All other designs used one mesh: use them for comparison, not for conclusions.
+- **Curves**: points marked "solved" were computed; lines marked "predicted" are inferred from the solved designs and only show the trend.
+- "Which quantity matters most" is sorted by influence. Changing a dimension with a small share does little.
+
+**Please note**:
+
+- Dimensions are changed on a **copy** of the model; your file is not touched. Once you have chosen a design, enter the dimensions in your model and click "Compute and check".
+- The selected design is the best one found, not necessarily the best in the whole range. If a dimension "ended near its upper limit", widen the range and search again.
+- Stress is harder to predict than displacement. When stress is the limit, expect ten or so more solves.
+- Only linear analyses of **one part** are supported: static, frequency, buckling. Contact, plasticity, bolts and cracks are not. Neither are remote loads, patch loads and probes placed by coordinates, because coordinates do not move with the dimensions.
+- Parts that are plain STEP files without a feature tree cannot change dimensions, but loads and materials can be varied.
 
 # Reports (Pro)
 

@@ -19,6 +19,44 @@ class CamDocError(ValueError):
     pass
 
 
+def turn_alignment(shape):
+    """车削件轴线不沿 Z（平缝机卡点 ⑤，ADR-0322）：找面积最大的那组同轴圆柱面，返回把它的轴线转到 Z 轴、过原点的 FreeCAD.Placement；
+    已经在 Z 轴上、或找不到圆柱面返回 None"""
+    import FreeCAD
+
+    groups: list = []                        # [(方向, 轴上一点, 面积)]
+    for f in shape.Faces:
+        srf = f.Surface
+        if type(srf).__name__ != "Cylinder":
+            continue
+        d = FreeCAD.Vector(srf.Axis).normalize()
+        c = FreeCAD.Vector(srf.Center)
+        for g in groups:
+            gd, gc = g[0], g[1]
+            if abs(abs(gd.dot(d)) - 1) < 1e-6 and (c - gc).cross(gd).Length < 1e-4:
+                g[2] += f.Area
+                break
+        else:
+            groups.append([d, c, f.Area])
+    if not groups:
+        return None
+    d, c, _a = max(groups, key=lambda g: g[2])
+    if abs(abs(d.z) - 1) < 1e-6 and c.cross(d).Length < 1e-6:     # 已经沿 Z、过原点
+        return None
+    if d.z < -1e-9 or (abs(d.z) <= 1e-9 and (d.x < 0 or (abs(d.x) < 1e-9 and d.y < 0))):
+        d = -d                                # 方向取向上 / 向 +X：同一零件每次摆的一样
+    rot = FreeCAD.Rotation(d, FreeCAD.Vector(0, 0, 1))
+    cr = rot.multVec(c)
+    return FreeCAD.Placement(FreeCAD.Vector(-cr.x, -cr.y, 0.0), rot)
+
+
+def aligned(shape, pl):
+    """形体按摆正的位姿刚体变换（不改曲面类型）"""
+    sh = shape.copy()
+    sh.transformShape(pl.toMatrix())
+    return sh
+
+
 def turn_features(shape) -> dict:
     """回转体 → {"segments": [[d, L], …]（从左到右）, "chamfer_mm", "grooves": [...], "bore": [[d, 深], …] 或 []}"""
     bb = shape.optimalBoundingBox(False, False)            # BoundBox 按三角化估、偏松：端面上有斜孔时 ZMax 高出端面几 mm（ADR-0196）

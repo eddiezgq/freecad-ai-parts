@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "bracket/2",
+  "request_key": "32dcd06ad70491f7f1b40fe516984d46c3a173066d5ea9c925df6a04016036d3",
+  "response": {
+    "id": "msg_011CiPJFpfA9go9u68gYU8d1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "base_thickness_mm": 12,
+      "hole_pitch_y_mm": 60,
+      "hole_x1_mm": 25,
+      "hole_x2_mm": 45,
+      "length_mm": 55,
+      "plate_thickness_mm": 12,
+      "reason": "位移要求只有 0.05 mm，所以选加薄筋，不靠加厚板。筋厚 6 mm，支架宽 100，宽−2×筋厚 = 88，比法兰 80 多 8，满足至少 6。底板只放两排螺钉，长 55，没有做成和电机一样长（电机 97）。孔位：x1=25，离立板 25−4.5−12=8.5，满足至少 4 加 R3 的要求；x2=45，孔边离板端 55−49.5=5.5，大于 3。两排孔相距 20，螺钉头 Ø13，互不干涉。横向孔距 60，头边在 y=±36.5，离筋内面（y=±44）有 7.5，大于 4。板厚 12 / 12 是先估的值。位移是否够，要看程序给的结果，不够就把筋加厚或把立板加厚。",
+      "rib_thickness_mm": 6,
+      "width_mm": 100
+    }
+  }
+}

@@ -9,6 +9,7 @@ import FreeCADGui
 from PySide import QtWidgets
 
 from assist.i18n import tr as T
+from freecad_addon.fc import fem_crack as CR
 from freecad_addon.fc import fem_matl as M
 from freecad_addon.fc import fem_setup as S
 
@@ -212,6 +213,25 @@ class SetupPanel:
         for text, fn in (("加线性化", lambda: self._add_line({"id": f"scl{self.lines.rowCount() + 1}"})),
                          ("删所选线性化", lambda: self.lines.removeRow(self.lines.currentRow())),
                          ("取选中的点 → 线性化", self._pick_line)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
+        # 细则-F16：裂纹
+        lay.addWidget(_label("裂纹（没有就留空）：在三维视图里点表面上的位置（角裂纹点棱边）。深度、半长要写依据；断裂韧度要写出处，不填就只给应力强度因子、不下结论。"
+                             "裂纹面方向不写时，自动取垂直于最大拉应力"))
+        self.cracks = _table(["编号", "零件 / 位置 mm", "形状", "尺寸（深 a mm=; 半长 c mm=; 尺寸依据=）", "断裂性能（断裂韧度=; 韧度出处=; 扩展数据库=）"])
+        self.cracks.setObjectName("fapCracks")
+        for c in self.cur.get("cracks") or []:
+            self._add_crack(c)
+        for c, w in ((1, 200), (2, 160), (3, 280), (4, 280)):
+            self.cracks.setColumnWidth(c, w)
+        lay.addWidget(self.cracks)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加裂纹", lambda: self._add_crack({"id": f"k{self.cracks.rowCount() + 1}"})),
+                         ("删所选裂纹", lambda: self.cracks.removeRow(self.cracks.currentRow())),
+                         ("取选中的点 → 裂纹", self._pick_crack), ("裂纹扩展数据库…", self._show_growth_library)):
             b = QtWidgets.QPushButton(T(text))
             b.clicked.connect(fn)
             row.addWidget(b)
@@ -472,6 +492,53 @@ class SetupPanel:
                     return
         self.info.setText(T("没有取到点：在三维视图里直接点壁面上的一点（在模型树里选不带位置）"))
 
+    def _add_crack(self, c: dict) -> None:
+        r = self.cracks.rowCount()
+        self.cracks.insertRow(r)
+        self.cracks.setItem(r, 0, QtWidgets.QTableWidgetItem(c.get("id") or ""))
+        self._set_crack_point(r, c.get("part"), c.get("point_mm"))
+        box = _combo([(k, T(v)) for k, v in CR.SHAPES.items()], c.get("shape") or "surface")
+        box.currentIndexChanged.connect(lambda _i: self._show_crack_hint())
+        self.cracks.setCellWidget(r, 2, box)
+        self.cracks.setItem(r, 3, QtWidgets.QTableWidgetItem(CR.crack_text(c.get("crack") or {})))
+        self.cracks.setItem(r, 4, QtWidgets.QTableWidgetItem(CR.fracture_text(c.get("fracture"))))
+        self.cracks.setCurrentCell(r, 0)
+
+    def _show_crack_hint(self) -> None:
+        self.hint.setText("\n".join(T(f"{CR.NAMES[k]}可写的参数：") + T("；").join(T(n) for _k, n, _t in CR.PARAMS[k]) for k in ("crack", "fracture")))
+
+    def _show_growth_library(self) -> None:
+        from analysis.common import crack_growth as CG
+
+        self.hint.setText("\n".join(f"{m['id']}: {T(m['name'])}; {T(m['conditions'])}; " + T("散布带上限（偏安全）" if m["basis"] == "upper_bound" else "平均线")
+                                    for m in CG.all_entries()))
+
+    def _set_crack_point(self, r: int, part, point) -> None:
+        text = ""
+        if part and point:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(part) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else part}: ({', '.join(f'{x:.4g}' for x in point)})"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, {"part": part, "point_mm": point} if part and point else None)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.cracks.setItem(r, 1, it)
+
+    def _pick_crack(self) -> None:
+        r = self.cracks.currentRow()
+        if r < 0:
+            self.info.setText(T("先在裂纹表里选一行（或点“加裂纹”）"))
+            return
+        want = "Edge" if self.cracks.cellWidget(r, 2).currentData() == "corner" else "Face"
+        for x in FreeCADGui.Selection.getSelectionEx():
+            for name, p in zip(x.SubElementNames, x.PickedPoints, strict=False):
+                if name.startswith(want):
+                    self._set_crack_point(r, x.Object.Name, [round(float(c), 6) for c in (p.x, p.y, p.z)])
+                    self.info.setText("")
+                    return
+        self.info.setText(T("没有取到点：角裂纹要点棱边，其他裂纹点表面（在模型树里选不带位置）"))
+
     def _selected_faces(self):
         sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
         sel = [(n, f) for n, f in sel if f]
@@ -584,6 +651,12 @@ class SetupPanel:
                 raise S.SetupError(f"许用应力“{v}”不是数") from None
             lines.append({"id": _text(self.lines, r, 0), "side": at.get("side"), "point_mm": at.get("point_mm"), "extra": at.get("extra"),
                           "category": self.lines.cellWidget(r, 2).currentData(), "allowable_mpa": allow})
+        cracks = []
+        for r in range(self.cracks.rowCount()):
+            at = (self.cracks.item(r, 1).data(256) if self.cracks.item(r, 1) else None) or {}
+            shape = self.cracks.cellWidget(r, 2).currentData()
+            cracks.append({"id": _text(self.cracks, r, 0), "part": at.get("part"), "point_mm": at.get("point_mm"), "shape": shape,
+                           "crack": CR.crack_of(_text(self.cracks, r, 3), shape), "fracture": CR.fracture_of(_text(self.cracks, r, 4))})
         rt = self.ref_temp.text().strip()
         try:
             ref_temp = float(rt) if rt else None
@@ -617,7 +690,7 @@ class SetupPanel:
                 raise S.SetupError("自动加密的目标误差、轮数要是数") from None
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
-                "mesh_adaptive": adaptive, "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines,
+                "mesh_adaptive": adaptive, "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines, "cracks": cracks,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
