@@ -15,7 +15,7 @@ from engine.fixture.family import Made, _ceil5, _design, _given, _r1
 
 UPRIGHT, DISC, POST, SIDE, FOOT = "v_block_upright", "locating_disc_step", "rest_post", "side_post", "press_foot"
 POST_H_MIN_MM, POST_H_MAX_D = 10.0, 4.0         # rest_post R1
-SIDE_H_MAX_D, SIDE_OVER_MM = 3.0, 5.0           # side_post R1：最高几倍外径、柱顶高出接触点多少
+SIDE_H_MAX_D, SIDE_OVER_MM = 4.0, 5.0           # side_post R1：最高几倍外径、柱顶高出接触点多少
 FOOT_L_MAX_D = 5.0                              # press_foot R1
 SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
 
@@ -146,14 +146,16 @@ def rest_post(height_mm: float, plate: Mapping, slim: bool = False) -> Made:
     return _comp(fid, f"RP-M{d}-D{D:g}x{H:g}", "rest_pad", "contact", ps, _mount(fid, "R1", th, "thread", "下端外螺纹拧进底板", [(0.0, 0.0)]), (D, D, H), text)
 
 
-def side_post(contact_mm: float, plate: Mapping) -> tuple[Made, float, float]:
-    """侧定位柱：零件侧面靠在柱的外圆上，接触点离底板 contact_mm。返回 (元件, 外径, 高)"""
+def side_post(contact_mm: float, plate: Mapping, top_mm: float | None = None) -> tuple[Made, float, float]:
+    """侧定位柱：零件侧面靠在柱的外圆上，接触点离底板 contact_mm，侧面上沿离底板 top_mm（柱不高出它，给压板让路）。返回 (元件, 外径, 高)"""
     fid = SIDE
     pl, th, d = F._plate_thread(plate)
     bore = F.A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
     if d is None or not bore or not F.is_drilled(plate):
         return Made(None, "侧定位柱只装按零件开孔、孔口有定位孔的底板"), 0.0, 0.0
     D, H = _ceil5(2.0 * d), _ceil5(contact_mm + SIDE_OVER_MM)                                    # R1
+    if top_mm is not None and H > top_mm:
+        H = round(max(contact_mm + 1.0, top_mm), 2)
     if not POST_H_MIN_MM <= H <= SIDE_H_MAX_D * D + 1e-9:
         return Made(None, f"侧定位柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{SIDE_H_MAX_D * D:g} 之间（R1）"), 0.0, 0.0
     text = f"圆柱 Ø{D:g} × 高 {H:g} mm，外圆磨光淬硬，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，顶面开内六角；零件侧面靠在外圆上；受推力时的弯曲没有核"

@@ -706,7 +706,7 @@ def _scheme_s(p) -> float | None:
 
 
 def _score(p) -> float:
-    """挑摆法用的总分：夹得住的倍数，给了零件实体的再乘压不坏允许的力矩比例（ADR-0260 S24）"""
+    """挑摆法用的分：夹得住的倍数。给了零件实体的，会压坏的压板已经先降了力矩（ADR-0260 S24）"""
     return (p.score if p.score is not None else _scheme_s(p)) or 0.0
 
 
@@ -926,6 +926,8 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
+    if key == "site" and SB.is_small(g, load_table()):
+        first = [*DR.small_plates(real_plates), *first]
     for e in ents if first else ():
         placed = False
         for sr in (SERIES, False) if SERIES is True and FIRM is None else (SERIES,):      # 定做的压板没有压力上限，压不压得坏判不了：要查的就不用

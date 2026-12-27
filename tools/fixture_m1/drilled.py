@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import math
 import re
 from collections.abc import Mapping
@@ -25,6 +26,19 @@ def refs(real_plates) -> list[Mapping]:
         if d is not None and d in F.SHCS_HEAD_MM:
             by.setdefault(d, p)
     return [by[d] for d in sorted(by) if d >= 12]
+
+
+def small_plates(real_plates) -> list[dict]:
+    """小件另给一块 M8 孔的底板（ADR-0260 S24）：目录孔系底板没有 M8 的，照 M12 那块把螺纹、定位孔直径换成 8；压板有 M8 的一档"""
+    r = next((p for p in refs(real_plates) if F._plate_thread(p)[2] == 12), None)
+    if r is None:
+        return []
+    r = json.loads(json.dumps(r, ensure_ascii=False).replace("M12", "M8"))
+    for q in r["ports"]:
+        if isinstance(b := (q.get("spec") or {}).get("locating_bore_diameter_mm"), dict):
+            q["spec"]["locating_bore_diameter_mm"] = F._design(8.0, F.DRILL_FAMILY, "R2")
+    c = F.drilled_plate(F.DRILL_LENGTHS[0], F.DRILL_LENGTHS[0], r).comp
+    return [] if c is None else [c]
 
 
 def first_plates(geom: Mapping, real_plates) -> list[dict]:

@@ -90,7 +90,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^site-[PS][0-9]$"
+            "pattern": "^site-[PSOR][0-9]$"
           },
           "name": {
             "type": "string",
@@ -99,7 +99,8 @@
           "mode": {
             "enum": [
               "plane+2holes",
-              "3-2-1"
+              "3-2-1",
+              "short-cylinder+face"
             ]
           },
           "case": {
@@ -141,9 +142,11 @@
           "by": {
             "enum": [
               "pins",
-              "sides"
+              "sides",
+              "outline",
+              "round"
             ],
-            "description": "水平方向靠什么定位：两个销，或者三根侧定位柱"
+            "description": "水平方向靠什么定位：两个销；三根侧定位柱靠平直侧面；三根侧定位柱靠任意外形；两根侧定位柱靠回转件外圆"
           }
         }
       }
@@ -172,7 +175,11 @@
         "probe_max",
         "spread_min_frac",
         "strap_probe",
-        "lift_step_mm"
+        "lift_step_mm",
+        "level_max_mm",
+        "spot_max",
+        "spot_det_min",
+        "rest_in_small_mm"
       ],
       "properties": {
         "base_area_min_frac": {
@@ -236,6 +243,18 @@
           "$ref": "#/$defs/param"
         },
         "lift_step_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "level_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "spot_max": {
+          "$ref": "#/$defs/param"
+        },
+        "spot_det_min": {
+          "$ref": "#/$defs/param"
+        },
+        "rest_in_small_mm": {
           "$ref": "#/$defs/param"
         }
       }

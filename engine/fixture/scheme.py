@@ -94,7 +94,7 @@ class Placement:
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
     plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
-    score: float | None = None                              # 夹得住的倍数 × 压不坏允许的力矩比例（ADR-0260 S24）；没给零件实体时就是倍数
+    score: float | None = None                              # 挑摆法用的分：夹得住的倍数；压不压得坏判不了的给 0.01（ADR-0260 S24）
 
 
 # ---------------------------------------------------------------- 坐标
@@ -1102,11 +1102,12 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         from importlib import import_module
 
         def held(q: Placement) -> float | None:
+            known = firm is None or firm.ease(q)           # 会压坏的压板先把力矩降下来，再算夹不夹得住
             hold_f3(q, geom, load)
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
-            q.score = s if s is None or s <= 0 or firm is None else s * firm.share(q)
+            q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"stress": firm.stress} if firm and family_id.startswith("site-") else {}))
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith("site-") else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

@@ -83,7 +83,8 @@
         "tangent_ratio",
         "column_factor",
         "column_reach_mm",
-        "column_step_mm"
+        "column_step_mm",
+        "torque_min_share"
       ],
       "properties": {
         "offset_max_mm": {
@@ -135,6 +136,9 @@
           "$ref": "#/$defs/param"
         },
         "column_step_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "torque_min_share": {
           "$ref": "#/$defs/param"
         }
       }
