@@ -312,6 +312,19 @@
   "夹得住_s": 6.45,
   "夹得住_要求": 3.9312
  },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 117.5,
+  "torque_low": 0.6095,
+  "torque_high": 1.0,
+  "yield_need_mpa": 107.4,
+  "seconds": 0.1
+ },
  "notes": [],
  "gaps": [
   "装得上：15 件落在底板 dbp-m16-600x600x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",

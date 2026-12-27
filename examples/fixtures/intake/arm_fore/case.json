@@ -296,6 +296,34 @@
   "夹得住_s": 5.28,
   "夹得住_要求": 3.9312
  },
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 350.1,
+  "meshes": [
+   {
+    "size_mm": 25.95,
+    "stress_mpa": 350.1
+   },
+   {
+    "size_mm": 17.3,
+    "stress_mpa": 349.5
+   }
+  ],
+  "where_mm": [
+   815.06,
+   129.52,
+   117.05
+  ],
+  "torque_low": 0.7446,
+  "torque_high": 0.4475,
+  "yield_need_mpa": 391.0,
+  "seconds": 568.6
+ },
  "notes": [],
  "gaps": [
   "装得上：11 件落在底板 dbp-m12-800x500x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 6 种是自研件（要做）",
