@@ -1,0 +1,79 @@
+[
+ {
+  "key": "e8842f102d5263f7ee99732ef8c669f44d6f9b2ec5088ecc40ff33c85b749995",
+  "result": {
+   "items": [
+    {
+     "item": "有限元强度（正常搬运）",
+     "limit": 1.5,
+     "note": "最大当量应力 8.3 MPa，对静强度 42.78、对弯曲疲劳极限 33.14（按对称循环，偏保守）",
+     "status": "pass",
+     "value": 33.14
+    },
+    {
+     "item": "有限元强度（急停）",
+     "limit": 1.5,
+     "note": "最大当量应力 41 MPa，对静强度 8.77",
+     "status": "pass",
+     "value": 8.77
+    }
+   ],
+   "mesh_mm": 4.0,
+   "overall": "pass",
+   "runs": [
+    {
+     "balance": {
+      "applied_n": [
+       97.3,
+       0.0,
+       -0.0
+      ],
+      "available": true,
+      "force_error_ratio": 5.413483020363626e-07,
+      "moment_error_ratio": 9.436641882553e-09,
+      "reaction_n": [
+       -97.299965,
+       -3.9e-05,
+       -5e-06
+      ]
+     },
+     "load": "正常搬运",
+     "trust": "pass",
+     "u_max_mm": 0.000608,
+     "vm_max_at": [
+      -27.716,
+      -8.198,
+      2.802
+     ],
+     "vm_max_mpa": 8.299
+    },
+    {
+     "balance": {
+      "applied_n": [
+       97.3,
+       -0.0,
+       0.0
+      ],
+      "available": true,
+      "force_error_ratio": 6.654643787365987e-07,
+      "moment_error_ratio": 1.656113826090601e-08,
+      "reaction_n": [
+       -97.300028,
+       5.3e-05,
+       2.4e-05
+      ]
+     },
+     "load": "急停",
+     "trust": "pass",
+     "u_max_mm": 0.002244,
+     "vm_max_at": [
+      -27.542,
+      -8.46,
+      2.726
+     ],
+     "vm_max_mpa": 40.502
+    }
+   ]
+  }
+ }
+]
