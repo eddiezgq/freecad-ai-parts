@@ -3146,7 +3146,7 @@ def row_7_8_3():
     fixed(doc, an, [(beam, plane_at(beam, 0, 0))])
     contact(doc, an, (block, plane_at(block, 2, 5)), (beam, plane_at(beam, 2, 5)), mu=0)
     pngs = [setup_panel(an, {"Beam": "Q235", "Block": "Q235"},
-                        ["transient_direct|结束时间 s=0.0036；输出间隔 s=7.2e-5；步长上限 s=1e-4；幅值表 时间:系数=0:1, 1:1；大变形=是；步长核查=否；起步速度 m/s 零件:x,y,z=Block: 0, 0, -0.5"],
+                        ["transient_direct|结束时间 s=0.0036；输出间隔 s=7.2e-5；步长上限 s=5e-5；幅值表 时间:系数=0:1, 1:1；大变形=是；步长核查=否；起步速度 m/s 零件:x,y,z=Block: 0, 0, -0.5"],
                         mesh_size=20.0)]
     out = run(an, timeout=3600)
     pngs.append(out["box"]["png"])

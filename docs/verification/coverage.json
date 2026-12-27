@@ -730,6 +730,9 @@
    "test_fea_cases.py",
    "test_fea_check_accuracy_defaults.py"
   ],
+  "零长度增量": [
+   "test_fea_drop_f20.py"
+  ],
   "零频个数": [
    "test_fea_prestress_f13.py",
    "test_fea_safety_floor_rigid.py"
