@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "b50c16ac65997fdcbb1d6f5d9a8c6fed09a2e7452032564f3b8b76bc32674851",
+  "response": {
+    "id": "msg_011CiSaqDjH2QxDw9zX5rerm",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼出来了，也夹得住，但压板一压，零件自己先被压坏。零件上的最大应力（材料内部单位面积受的力）远超许用应力（材料安全承受的上限），要保护零件就得把拧紧力矩（拧螺栓的力度）降到很低，可力矩这么低又夹不牢，工件加工时会松动。另外这次没给材料，程序是按默认材料假定的，这个结论也是基于那个假定。"
+    }
+  }
+}

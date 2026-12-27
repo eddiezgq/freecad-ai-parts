@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "f3005e004d6c6136ad00e1cc25b7578a828592d91569e809189b600e122685df",
+  "response": {
+    "id": "msg_011CiSaifBXYCKa6YUWFaiL2",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，这次不选任何一样。",
+      "pick": 0,
+      "why": "{{g1}}：夹具已经拼出来了，也能夹住零件，但压板一压，零件上最大应力（零件内部单位面积上受的力）就超过了许用应力（材料能安全承受的上限），零件会被压坏。要想不压坏，就得把拧紧力矩（螺栓拧多紧）降下来，可降到不压坏的程度，压力又不够，零件夹不稳，所以\"夹得住\"和\"不压坏\"两头顶牛。另外图纸没给材料，程序是按默认假定的材料算的，这个结论也依赖这个假定。"
+    }
+  }
+}
