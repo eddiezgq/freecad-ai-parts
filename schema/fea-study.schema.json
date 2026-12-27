@@ -576,7 +576,7 @@
       }
     },
     "supports": {
-      "description": "支承。全靠接地的轴承、弹簧连接固定的（两端轴承的转轴）可以是空的；没有连接时至少一个（ADR-0344）",
+      "description": "支承。全靠接地的轴承、弹簧连接固定的（两端轴承的转轴）可以是空的；没有连接时至少一个（ADR-0344）；跌落不带支承（ADR-0350）",
       "type": "array",
       "items": {
         "oneOf": [
@@ -690,6 +690,9 @@
           },
           {
             "$ref": "#/$defs/rotor"
+          },
+          {
+            "$ref": "#/$defs/drop"
           }
         ]
       }
@@ -2632,7 +2635,7 @@
     },
     "transient": {
       "type": "object",
-      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
+      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止（完全法可另给起步速度）。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -2732,6 +2735,29 @@
             "f2_hz"
           ],
           "additionalProperties": false
+        },
+        "initial_velocity": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "完全法：哪个零件以多大速度起步（ADR-0350）；没写的零件从静止开始",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "velocity_m_s": {
+                "$ref": "#/$defs/vec3",
+                "description": "整体坐标下的速度"
+              }
+            },
+            "required": [
+              "body",
+              "velocity_m_s"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -2769,7 +2795,8 @@
           "max_increment_s": false,
           "increment_check": false,
           "large_deformation": false,
-          "rayleigh": false
+          "rayleigh": false,
+          "initial_velocity": false
         }
       }
     },
@@ -4604,14 +4631,133 @@
         "cycles_required"
       ],
       "additionalProperties": false
+    },
+    "drop": {
+      "type": "object",
+      "description": "跌落（ADR-0350）：自由的零件以给定速度撞上不变形的平地面，从接触那一刻算起；隐式直接积分，计入大变形、重力，材料有塑性数据时计入塑性。算例不带支承",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "drop"
+        },
+        "drop_height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "自由落下的高度，撞击速度由 √(2gh) 换算；与 impact_speed_m_s 二选一"
+        },
+        "impact_speed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "撞击速度；与 drop_height_mm 二选一"
+        },
+        "down": {
+          "$ref": "#/$defs/vec3",
+          "description": "哪个方向朝下（整体坐标），决定以什么姿态着地；地面与它垂直，放在零件最低点"
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "零件与地面的摩擦系数。必填：光滑写 0，不替用户定"
+        },
+        "end_time_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "从接触开始算多久；不写由程序按零件的自由振动估，写进结果"
+        },
+        "time_step_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "输出时间间隔；不写由程序定"
+        },
+        "max_increment_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "积分步长上限；不写由程序定"
+        },
+        "increment_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "完全法：步长上限减半再算一遍，位移、应力峰值差超过 5 % 判 unknown；不做这一遍也判 unknown"
+        },
+        "rayleigh": {
+          "type": "object",
+          "description": "完全法的瑞利阻尼 C = αM + βK：在 f1、f2 两个频率上阻尼比等于 damping_ratio，由程序换算 α、β；不写 = 无阻尼（报告写明）",
+          "properties": {
+            "damping_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 0.5
+            },
+            "f1_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "f2_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "damping_ratio",
+            "f1_hz",
+            "f2_hz"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "down",
+        "friction"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "drop_height_mm"
+          ]
+        },
+        {
+          "required": [
+            "impact_speed_m_s"
+          ]
+        }
+      ],
+      "additionalProperties": false
     }
   },
   "allOf": [
     {
       "if": {
         "not": {
-          "required": [
-            "connections"
+          "anyOf": [
+            {
+              "required": [
+                "connections"
+              ]
+            },
+            {
+              "properties": {
+                "steps": {
+                  "contains": {
+                    "properties": {
+                      "type": {
+                        "const": "drop"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "steps"
+              ]
+            }
           ]
         }
       },
@@ -4682,6 +4828,46 @@
         "required": [
           "cracks"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "steps": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "drop"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "then": {
+        "properties": {
+          "supports": {
+            "maxItems": 0
+          },
+          "steps": {
+            "maxItems": 1
+          },
+          "loads": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "mass"
+                }
+              }
+            }
+          }
+        }
       }
     }
   ]
