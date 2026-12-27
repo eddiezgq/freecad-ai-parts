@@ -1105,6 +1105,8 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
         from analysis.fea import drop
 
         loaded = any(x["type"] not in drop.IDLE for b in inner["bodies"] for x in b["loads"])
+        if inner.get("keep_dir"):
+            drop.save_motion(raw["shots"], inner["keep_dir"])
         items += [x for x in (drop.direct_energy_item(raw, loaded, any(c.get("mu") for c in inner["connections"]), res),) if x]
     pe = res["peak_estimate"]
     miss = max(pe[k] / res[k] - 1 if res[k] else 0.0 for k in ("u_max_mm", "vm_max_mpa"))
@@ -1794,7 +1796,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     for st in study["steps"]:
         t0 = time.time()
         if st["type"] in DYNAMIC:
-            res, tr = run_dynamic(inner, ccx, st, cache)
+            moving = keep_dir and st.get("initial_velocity")
+            res, tr = run_dynamic(dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if moving else inner, ccx, st, cache)
             res = {"id": st["id"], "type": st["type"], **res, "trust": tr}
             verdicts.append(tr["verdict"])
             limits += [x for x in (LIMITS_DIRECT if st.get("method") == "direct" else LIMITS_DYNAMIC) if x not in limits]
@@ -1833,7 +1836,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             from analysis.fea import drop
 
             try:
-                res, surface, tr = drop.run(inner, ccx, st, study["bodies"])
+                res, surface, tr = drop.run(inner, ccx, st, str(Path(keep_dir) / st["id"]) if keep_dir else None)
             except drop.DropError as e:
                 raise StudyInvalid(f"跌落分析：{e}") from None
             res = {"id": st["id"], "type": "drop", **res, "trust": tr, "surface": _lists(surface)}

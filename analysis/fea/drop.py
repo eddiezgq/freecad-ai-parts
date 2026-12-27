@@ -285,6 +285,15 @@ def items_of(res: dict, mu: float, auto: bool) -> list[dict]:
     return out
 
 
+def save_motion(shots: list, keep_dir) -> None:
+    """各输出时刻表面节点的位移，给动画用"""
+    from pathlib import Path
+
+    if shots:
+        Path(keep_dir).mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(Path(keep_dir) / "motion.npz", t=np.array([t for t, _u in shots]), u=np.stack([u for _t, u in shots]))
+
+
 IDLE = ("mass", "fixed", "cyl_support", "displacement", "symmetry")         # 不做功的支承、附加质量
 
 
@@ -330,7 +339,7 @@ def first_period(inner: dict, ccx: str) -> float:
     return 1.0 / f[0]
 
 
-def run(inner: dict, ccx: str, st: dict, bodies: list[dict]) -> tuple[dict, dict, dict]:
+def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dict]:
     """返回 (结果, 表面, 可信度)"""
     from analysis.fea import solve
 
@@ -359,6 +368,7 @@ def run(inner: dict, ccx: str, st: dict, bodies: list[dict]) -> tuple[dict, dict
                "velocity": {i: [float(x) for x in v0 * d] for i in range(len(base["bodies"]))}}
         r, sf, _ = solve.solve_bodies(base["bodies"], dict(base, dynamic=dyn), ccx)
         raw = r.pop("_impact")
+        r["_shots"] = raw["shots"]
         r["contact_softness_ratio"] = softness(raw["penetration"], raw["com"][:, 1:4] @ d)
         r.update(summarize(raw, d, v0, raw["mass_t"], r["time_reached_s"]), end_time_s=round(t_end, 9), max_increment_s=dt, time_step_s=out)
         return r, sf
@@ -426,4 +436,7 @@ def run(inner: dict, ccx: str, st: dict, bodies: list[dict]) -> tuple[dict, dict
     res.update({"impact_speed_m_s": round(v0 / 1000, 6), "down": [round(float(x), 9) for x in d], "friction": mu, "notes": notes})
     if "drop_height_mm" in st:
         res["drop_height_mm"] = float(st["drop_height_mm"])
+    if keep_dir:
+        save_motion(res.pop("_shots"), keep_dir)
+    res.pop("_shots", None)
     return res, surface, {"verdict": trust.verdict(items), "items": items}

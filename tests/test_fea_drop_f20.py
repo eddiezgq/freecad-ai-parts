@@ -177,9 +177,9 @@ def test_too_short_run_is_unknown(bar):
 
 
 def test_steel_ball_hits_rigid_floor(tmp_path):
-    """钢球 R10 以 10 m/s 落地：最大力、接触时间对赫兹撞击"""
+    """钢球 R10 以 20 m/s 落地：最大力、接触时间对赫兹撞击"""
     _need_fea()
-    R, a = 10.0, 2.4                                          # 着地处的球冠（半径 a）单独成面，好加密
+    R, a = 10.0, 3.0                                          # 着地处的球冠（半径 a）单独成面，好加密
 
     def ball(o):
         z = R - math.sqrt(R * R - a * a)
@@ -188,10 +188,10 @@ def test_steel_ball_hits_rigid_floor(tmp_path):
         o.revolve([(2, o.addPlaneSurface([o.addCurveLoop(ln)]))], 0, 0, 0, 0, 0, 1, 2 * math.pi)
     step = _write(tmp_path / "ball.step", ball)
     cap = min(_faces(step), key=lambda f: f["area_mm2"])["id"]
-    v, Es, m = 10000.0, E / (1 - NU ** 2), 4 / 3 * math.pi * R ** 3 * RHO
+    v, Es, m = 20000.0, E / (1 - NU ** 2), 4 / 3 * math.pi * R ** 3 * RHO
     K = 4 / 3 * Es * math.sqrt(R)
     depth = (5 * m * v * v / (4 * K)) ** 0.4
-    s = _run(_study(step, {"impact_speed_m_s": 10, "end_time_s": 4.2e-5, "time_step_s": 1e-6, "max_increment_s": 1e-6}, mesh={"size_mm": 4, "refine_faces": [cap]}))
+    s = _run(_study(step, {"impact_speed_m_s": 20, "end_time_s": 3.6e-5, "time_step_s": 6e-7, "max_increment_s": 6e-7}, mesh={"size_mm": 4, "refine_faces": [cap]}))
     record(("最大撞击力", "peak impact force"), s["force_max_n"], K * depth ** 1.5, tol=0.03, unit="N", formula="Hertz impact")
     record(("接触时间", "contact time"), s["contact_time_s"] * 1e6, 2.9432 * depth / v * 1e6, tol=0.05, unit="µs", formula="t = 2.943 δ/v")
     assert s["force_max_n"] == pytest.approx(K * depth ** 1.5, rel=0.03)
@@ -244,7 +244,7 @@ def test_two_equal_bars_swap_velocity(tmp_path):
 
 
 def test_block_strikes_cantilever(tmp_path):
-    """2 kg 重块以 0.5 m/s 砸悬臂梁端：最大挠度对能量法 δ = v√(m/k)"""
+    """2 kg 重块以 0.5 m/s 砸悬臂梁端：重块最多下降多少，对能量法 δ = v√(m/k)"""
     _need_fea()
     L, b, xc = 100.0, 10.0, 97.0
     beam = _write(tmp_path / "beam.step", lambda o: o.addBox(0, -b / 2, -b / 2, L, b, b))
@@ -258,9 +258,9 @@ def test_block_strikes_cantilever(tmp_path):
     k = 1 / (xc ** 3 / (3 * E * inertia) + xc / (5 / 6 * E / 2 / (1 + NU) * b * b))
     ref = 500 * math.sqrt(m / k)
     st = _direct([("beam", beam), ("block", bl)], ({"body": "block", "faces": [foot]}, {"body": "beam", "faces": [_plane(fb, 2, b / 2)]}),
-                 [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 5e-5, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
-    st["probes"] = [{"id": "p", "point_mm": [xc, 0, -b / 2]}]
+                 [{"body": "block", "velocity_m_s": [0, 0, -0.5]}], 3.6e-3, 1e-4, 20, [{"type": "fixed", "body": "beam", "faces": [_plane(fb, 0, 0)]}])
+    st["probes"] = [{"id": "p", "point_mm": [xc, 0, b / 2 + 5]}]
     s = _run(st)
     got = -min(s["probes"][0]["u_mm"][2])
-    record(("最大挠度", "peak deflection"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
-    assert got == pytest.approx(ref, rel=0.05)
+    record(("重块的最大下降", "maximum drop of the block"), got, ref, tol=0.05, unit="mm", formula="δ = v√(m/k)")
+    assert got == pytest.approx(ref, rel=0.05) and _items(s)["能量守恒"] == "pass"
