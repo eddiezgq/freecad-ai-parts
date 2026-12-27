@@ -166,5 +166,5 @@ def test_beam_under_a_central_clamp_matches_the_textbook(tmp_path):
     assert "why" not in r, r
     span = L - 2 * a
     mid = 3 * F_ * span / (2 * B * H**2)
-    assert 0.85 * mid < r["stress_mpa"] < 1.15 * mid          # 下表面正对压点的地方离接触点 20 mm，算在里面
+    assert 0.9 * mid < r["stress_mpa"] < 1.1 * mid          # 下表面正对压点的地方离接触点 20 mm，算在里面
     assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)([a, 10, 0], [a, 10, H]) and len(r["meshes"]) >= 2
