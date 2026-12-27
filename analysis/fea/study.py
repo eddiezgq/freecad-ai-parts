@@ -20,6 +20,7 @@ from analysis.common import materials
 from analysis.fea import composite, geometry, hyper, nlmat, safety, trust
 from analysis.fea import contact_diag as CD
 from analysis.fea import links as LK
+from analysis.fea import remote as RP
 from analysis.fea.ccx_selftest import contact_selftest
 
 FORMAT = "fea-study/1"
@@ -76,6 +77,9 @@ def validate(study: dict) -> None:
     _validate_f11(study)
     _validate_f14(study)
     _validate_f15(study, kinds)
+    _validate_f16(study, kinds)
+    _validate_f18(study)
+    _validate_f19(study)
     _validate_shell_beam(study, kinds)
     if "buckling" in kinds:
         if any(b.get("plasticity") for b in study["bodies"]):
@@ -123,7 +127,7 @@ def validate(study: dict) -> None:
     pv = study.get("provenance")
     if pv and pv["drafted_by"] == "ai" and not pv["confirmed_by_human"]:
         raise StudyInvalid("这个算例是 AI 起草的，还没有人确认，不计算")
-    moved = any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"])
+    moved = moved_any(study)
     bolts = any(c["type"] in ("bolt_preload", "bolt", "contact") for c in study.get("connections") or [])   # 预紧、过盈本身就是载荷
     real = [x for x in study.get("loads", []) if x["type"] != "mass"]       # 附加质量本身不是载荷（要有重力才受力）
     if not real and not moved and not bolts and any(s["type"] == "static" for s in study["steps"]):
@@ -218,7 +222,7 @@ def envelope(steps: list[dict]) -> dict | None:
 
 
 def moved_any(study: dict) -> bool:
-    return any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"])
+    return any(x["type"] in ("displacement", "remote_displacement") and any(x.get(k) for k in RP.DOFS) for x in study["supports"])
 
 
 def _axis(a: dict) -> dict:
@@ -242,6 +246,8 @@ def internal_loads(study: dict) -> list[dict]:
                 d["band_mm"] = x["band_mm"]
         elif t == "displacement":
             d.update({k: float(x[k]) for k in ("ux_mm", "uy_mm", "uz_mm") if k in x})
+        elif t == "remote_displacement":                   # 细则-F19
+            d.update({k: x[k] for k in ("point_mm", "behavior", *RP.DOFS) if k in x})
         elif t == "elastic_support":
             d["stiffness_n_per_mm3"] = float(x["stiffness_n_per_mm3"])
         elif t == "force":
@@ -257,11 +263,17 @@ def internal_loads(study: dict) -> list[dict]:
             d["acceleration_mm_s2"] = [float(v) * 1000 for v in x["acceleration_m_s2"]]
         elif t == "mass":
             d["mass_t"] = float(x["mass_kg"]) / 1000
+            if "point_mm" in x:                            # 细则-F19：质心位置、转动惯量（kg·m² → t·mm²）、连接方式
+                d.update(point_mm=list(x["point_mm"]), behavior=x.get("behavior", "deformable"))
+                if "inertia_kg_m2" in x:
+                    d["inertia_tmm2"] = [float(x["inertia_kg_m2"][k]) * 1e3 for k in ("ixx", "iyy", "izz")]
         elif t == "centrifugal":
             d["speed_rpm"] = float(x["speed_rpm"])
             d["axis"] = _axis(x["axis"])
         elif t == "remote_load":
             d["point_mm"] = list(x["point_mm"])
+            if "behavior" in x:
+                d["behavior"] = x["behavior"]
             if "force_n" in x:
                 d["vector_n"] = list(x["force_n"])
             if "vector_nm" in x:
@@ -381,7 +393,7 @@ def _inner(study: dict, mats: dict) -> dict:
                           "b_body": ids.index(c["b"]["body"]), "b_faces": list(c["b"]["faces"]),
                           "mu": float(c.get("friction_coefficient") or 0), "tolerance_mm": c.get("tolerance_mm")})
     inner = {"bodies": bodies, "connections": conns, "bolts": bolts, "links": links, "mesh": {"size_mm": m.get("size_mm"),
-                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive") if k in m}},
+                                                                                       **{k: m[k] for k in ("element", "hex_type", "adaptive", "curvature_elements") if k in m}},
              # 单个实体时模态分析仍用旧的单体接口
              "material": bodies[0]["material"], "loads": bodies[0]["loads"]}
     if study.get("reference_temperature_c") is not None:     # 无应力温度（细则-F11 决定 4）
@@ -631,11 +643,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         items.append(trust.convergence([x["u_max_mm"] for x in runs], r, tol, "最大位移"))
         # 最细一层里别处（没有加密的地方）的应力比核查的那一点还大：那一处没有核查过收敛
         top, at = runs[-1]["vm_max_mpa"], runs[-1]["vm_max_at"]
-        far = math.dist(at, center) > rad
-        if far and top > vals[-1] * (1 + tol):
-            items.append(trust.item("最大应力的位置", trust.UNKNOWN,
-                                    f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
-                                    "在那里另做核查", other_vm_mpa=top, other_at=at))
+        if math.dist(at, center) > rad and (other := _other_peak_item(top, at, vals[-1], tol)):
+            items.append(other)
     elif adapt is not None:
         pass                                              # 核查项由 adaptive 给
     elif conv_declined:
@@ -678,6 +687,9 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         notes += cs.get("notes") or []
         if (cs.get("stabilized") or {}).get("share") is None and cs.get("stabilized"):
             items.append(trust.item("稳定弹簧", trust.UNKNOWN, "加了稳定弹簧，但读不到总载荷，弹簧分走多少力没法判", "检查载荷与支承"))
+    it_rp = RP.item(stats.get("remote_points") or [])    # 细则-F19：刚性连接的平衡
+    if it_rp:
+        items.append(it_rp)
     if stats.get("links"):                               # 细则-F4 PR ③：锁住方向的罚刚度够不够；没给刚度的轴承按理想刚性
         it_l = LK.link_item(stats["links"], float(stats.get("mesh_size_mm") or 0))
         if it_l:
@@ -816,6 +828,80 @@ def _solid_collapse(study: dict, mats: dict, ccx: str, st: dict, convergence: bo
                 "completed": r["completed"], "seconds": r["seconds"], "nodes": r["nodes"]}
 
     return collapse.run(st, buckle, nonlinear, convergence=convergence)
+
+
+def _crack_normal(study: dict, mats: dict, ccx: str, crk: dict) -> dict:
+    """没写裂纹面法向：先算没有裂纹的零件，取该处最大主应力的方向（细则-F16 决定 1）"""
+    from analysis.fea import solve
+
+    solve.stage("断裂：没有裂纹的零件（定裂纹面方向）")
+    inner = _inner({k: v for k, v in study.items() if k != "probes"}, mats)
+    st = solve.solve_bodies(inner["bodies"], {**inner, "strength_optional": True, "probes": [{"id": "crack", "point_mm": crk["center_mm"]}]}, ccx)[0]
+    s = st["probes"][0]["stress_mpa"]
+    w, v = np.linalg.eigh([[s["xx"], s["xy"], s["zx"]], [s["xy"], s["yy"], s["yz"]], [s["zx"], s["yz"], s["zz"]]])
+    n = v[:, 2] * (1 if v[int(np.abs(v[:, 2]).argmax()), 2] > 0 else -1)
+    return {**crk, "normal": [round(float(x), 9) for x in n], "normal_source": "principal", "nominal_stress_mpa": round(float(w[2]), 4)}
+
+
+def _run_crack(study: dict, mats: dict, ccx: str, st: dict) -> tuple[dict, dict, dict]:
+    """断裂、裂纹扩展分析步（细则-F16）：每次计算只开一条裂纹"""
+    from analysis.fea import collapse, fracture, solve
+    from analysis.fea import crack as CK
+
+    crk = next(c for c in study["cracks"] if c["id"] == st["crack"])
+    body = next(b for b in study["bodies"] if b["id"] == crk["body"])
+    mat = mats[body["id"]]
+    fm = fracture.material(body, mat)
+    if not crk.get("normal"):
+        crk = _crack_normal(study, mats, ccx, crk)
+
+    def with_crack(c, inner, **extra):
+        bodies = [{**b, "crack": c} if b["id"] == body["id"] else b for b in inner["bodies"]]
+        return solve.solve_bodies(bodies, {**inner, "strength_optional": True, **extra}, ccx)
+
+    base = {k: v for k, v in study.items() if k != "probes"}
+
+    def solve_crack(c):
+        stats, surface, aux = with_crack(c, _inner(base, mats))
+        f = aux["crack"]
+        far = [v for n, v in aux["vm"].items() if n in aux["eval_nodes"] and math.dist(aux["nodes"][n], f["frame"]["center"]) > 2 * max(c["depth_mm"], c["half_length_mm"])]
+        keep = {k: stats[k] for k in ("nodes", "elements", "mesh_size_mm", "seconds", "u_max_mm", "u_max_at", "mesh_quality", "balance", "solver", "solver_note",
+                                      "solver_version", "applied_force_n") if k in stats}
+        return {**keep, "vm_away_from_crack_mpa": round(max(far), 4) if far else None}, surface, f["frame"], f["field"]
+
+    def solve_limit(c, limit_s, sy, stats):
+        away = stats.get("vm_away_from_crack_mpa")
+        if not away:
+            return {"factor": None, "note": "裂纹太大，找不到离它足够远的地方定加载范围"}
+        top = fracture.LIMIT_TOP * sy / away
+        inner = _inner({**base, "loads": collapse.scale_loads(base["loads"], top)}, mats)
+        for b in inner["bodies"]:
+            if b["id"] == body["id"]:
+                b["plastic"] = [(float(sy), 0.0)]
+        r = with_crack(c, inner, crack_coarsen=fracture.LIMIT_COARSEN, rates_only=True, stop_after_s=limit_s)
+        f = r["fraction"] * top
+        return {"factor": round(f, 6) if f > 0 else None, "reached": r["reached"], "loaded_to": round(top, 6),
+                "seconds": r["seconds"], "nodes": r["nodes"]}
+
+    try:
+        if st["type"] == "fracture":
+            res, surface, tr = fracture.run_fracture(st, crk, fm, solve_crack, solve_limit)
+        else:
+            res, surface, tr = fracture.run_growth(st, crk, fm, solve_crack)
+    except CK.CrackError as e:
+        raise StudyInvalid(f"裂纹 {crk['id']}：{e}") from None
+    if crk.get("nominal_stress_mpa") is not None:
+        res["crack"]["nominal_stress_mpa"] = crk["nominal_stress_mpa"]
+    return res, surface, tr
+
+
+def _other_peak_item(top: float, at: list, here: float, tol: float) -> dict | None:
+    """加密区外的应力比核查收敛的那一点还大（超出容差）：判未知，不能拿核查过的那一点当最大应力"""
+    if top <= here * (1 + tol):
+        return None
+    return trust.item("最大应力的位置", trust.UNKNOWN,
+                      f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{here:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
+                      "在那里另做核查", other_vm_mpa=top, other_at=at)
 
 
 def _modal_items(mres: dict, chk: dict) -> list[dict]:
@@ -1215,6 +1301,123 @@ def _validate_f15(study: dict, kinds: set) -> None:
             raise StudyInvalid("压溃分析用四面体或壳，不能用六面体、按误差自动加密")
 
 
+CRACKED = ("fracture", "crack_growth")
+
+
+REMOTE_STEPS = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient")
+
+
+def _validate_f19(study: dict) -> None:
+    """远端点的限制（细则-F19，ADR-0348）"""
+    use = [x for x in [*study["supports"], *(study.get("loads") or [])] if RP.is_remote(x)]
+    if not use:
+        return
+    bodies = {b["id"]: b for b in study["bodies"]}
+    if any((bodies.get(x["body"]) or {}).get("kind") in ("shell", "beam") for x in use):
+        raise StudyInvalid("远端约束、刚性连接、带质心位置的附加质量只能加在实体零件的面上，不能加在壳、梁上")
+    bad = sorted({s["type"] for s in study["steps"]} - set(REMOTE_STEPS))
+    if bad:
+        raise StudyInvalid(f"远端约束、刚性连接、带质心位置的附加质量不能用于这种分析步：{'、'.join(bad)}")
+    if any(s.get("large_deformation") or (s["type"] == "transient" and s.get("method") == "direct") for s in study["steps"]) \
+            or any(b.get(k) for b in bodies.values() for k in ("plasticity", "hyperelastic")) \
+            or any(c["type"] in ("contact", "bolt", "bolt_preload") for c in study.get("connections") or []):
+        raise StudyInvalid("远端约束、刚性连接、带质心位置的附加质量这一版只用于线性分析：不能带弹塑性、大变形、蠕变、完全法瞬态、接触和螺栓")
+    for x in use:
+        if x.get("inertia_kg_m2"):
+            why = RP.inertia_error(x["inertia_kg_m2"])
+            if why:
+                raise StudyInvalid(why)
+
+
+def _validate_f18(study: dict) -> None:
+    """转子动力学的限制（细则-F18）"""
+    steps = [s for s in study["steps"] if s["type"] == "rotor"]
+    if not steps:
+        return
+    from analysis.fea import rotor
+
+    bodies = {b["id"]: b for b in study["bodies"]}
+    if any(b.get("kind") in ("shell", "beam") for b in bodies.values()):
+        raise StudyInvalid("转子分析只用于实体零件，不能用壳、梁")
+    if any(b.get(k) for b in bodies.values() for k in ("plasticity", "hyperelastic", "layup", "orthotropic", "isochronous")):
+        raise StudyInvalid("转子分析只用于各向同性的线弹性材料")
+    if (study.get("mesh") or {}).get("element") == "hex":
+        raise StudyInvalid("转子分析用四面体网格，不能用六面体")
+    if (study.get("geometry_prep") or {}).get("symmetry_cut"):
+        raise StudyInvalid("转子分析要用整根轴，不能做对称切割")
+    conns = study.get("connections") or []
+    other = sorted({c["type"] for c in conns} - {"tie", "bearing"})
+    if other:
+        raise StudyInvalid(f"转子分析的连接只能是绑定和轴承，不能有 {'、'.join(other)}")
+    brg = [c for c in conns if c["type"] == "bearing"]
+    if any(c.get("b") for c in brg):
+        raise StudyInvalid("转子分析里整个算例都是转动件：轴承连接只选轴颈面，另一侧接地（不写 b）")
+    ids = [c.get("id") for c in brg]
+    if len(brg) > 1 and (None in ids or len(set(ids)) != len(ids)):
+        raise StudyInvalid("转子分析里每个轴承要有各自的 id")
+    for s in steps:
+        try:
+            z = rotor.frame(s["axis"], s.get("x_dir"))[1][2]
+        except rotor.RotorError as e:
+            raise StudyInvalid(str(e)) from None
+        for c in brg:
+            d = np.asarray(c["axis_dir"], float)
+            if np.linalg.norm(np.cross(d, z)) > 0.01 * np.linalg.norm(d):
+                raise StudyInvalid(f"轴承 {c.get('id') or ''} 的轴线方向与转轴不平行")
+        named = [b["connection"] for b in s.get("bearings") or []]
+        for b in named:
+            if b not in ids:
+                raise StudyInvalid(f"转子分析引用的轴承 {b} 不存在")
+        if len(set(named)) != len(named):
+            raise StudyInvalid("转子分析里同一个轴承写了两遍")
+        for x in [*(s.get("attachments") or []), *(s.get("unbalance") or [])]:
+            if x["body"] not in bodies:
+                raise StudyInvalid(f"没有实体 {x['body']!r}")
+        op = s.get("operating_speed_rpm") or []
+        if op and max(op) > s["max_speed_rpm"]:
+            raise StudyInvalid("最高转速要不低于工作转速")
+
+
+def _validate_f16(study: dict, kinds: set) -> None:
+    """裂纹分析的限制（细则-F16）"""
+    cracks = study.get("cracks") or []
+    ids = [c["id"] for c in cracks]
+    if len(set(ids)) != len(ids):
+        raise StudyInvalid("裂纹的 id 重复")
+    bodies = {b["id"]: b for b in study["bodies"]}
+    for c in cracks:
+        if c["body"] not in bodies:
+            raise StudyInvalid(f"裂纹 {c['id']}：没有实体 {c['body']!r}")
+    if not kinds & set(CRACKED):
+        return
+    for s in study["steps"]:
+        if s["type"] in CRACKED:
+            if s["crack"] not in ids:
+                raise StudyInvalid(f"分析步 {s['id']}：没有裂纹 {s['crack']!r}")
+            b = bodies[next(c["body"] for c in cracks if c["id"] == s["crack"])]
+            if s["type"] == "crack_growth" and not (b.get("fracture") or {}).get("growth"):
+                raise StudyInvalid(f"分析步 {s['id']}：实体 {b['id']} 没有写裂纹扩展数据（断裂性能里的 growth）")
+    if any(b.get("kind") in ("shell", "beam") for b in study["bodies"]):
+        raise StudyInvalid("裂纹只能开在实体零件上，不能用壳、梁")
+    if any(b.get(k) for b in study["bodies"] for k in ("hyperelastic", "orthotropic", "plasticity", "creep", "isochronous")):
+        raise StudyInvalid("裂纹分析只用于各向同性的线弹性材料（塑性由失效评定图考虑）")
+    if {c["type"] for c in study.get("connections") or []} - {"bonded"}:
+        raise StudyInvalid("裂纹分析的连接只能是绑定，不能带接触、螺栓、弹簧")
+    loads = study.get("loads") or []
+    if not loads:
+        raise StudyInvalid("裂纹分析要有载荷")
+    if any(x["type"] in ("temperature", "face_temperature", "temperature_field", "mass") for x in loads):
+        raise StudyInvalid("裂纹分析这一版不能带温度载荷、附加质量")
+    if any(x["type"] == "displacement" and any(x.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for x in study["supports"]):
+        raise StudyInvalid("裂纹分析按力加载：不能带不为零的强制位移")
+    if study.get("load_cases"):
+        raise StudyInvalid("裂纹分析这一版不做工况组合")
+    if (study.get("mesh") or {}).get("element") == "hex" or (study.get("mesh") or {}).get("adaptive") is not None:
+        raise StudyInvalid("裂纹分析用四面体，不能用六面体、按误差自动加密")
+    if (study.get("geometry_prep") or {}).get("symmetry_cut"):
+        raise StudyInvalid("裂纹分析不能做对称切割：另外几份上并没有同样的裂纹")
+
+
 def _not_yet_f5(study: dict) -> None:
     """ADR-0267 的新写法（扫掠六面体、S8R 壳、箱形截面）：格式先合进来了，求解还没接上——明说，不悄悄按老办法算（细则-F5）"""
     if (study.get("mesh") or {}).get("element") == "hex":       # 扫掠六面体（细则-F5 决定 1）：先接线性静力、模态、屈曲
@@ -1497,7 +1700,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             continue
         if b.get("orthotropic"):                                   # 各向异性实体（细则-F15 决定 1）
             mats[b["id"]] = composite.solid_material(b["orthotropic"])
-            heavy = any(s["type"] == "modal" for s in study["steps"]) or any(
+            heavy = any(s["type"] in ("modal", "rotor") for s in study["steps"]) or any(
                 x["type"] in ("gravity", "centrifugal") and x["body"] == b["id"] for x in study.get("loads") or [])
             if heavy and not mats[b["id"]]["density_kg_m3"]:
                 raise materials.MissingData(f"材料 {mats[b['id']]['name']} 没有给密度，不能做模态、加自重或离心载荷")
@@ -1558,6 +1761,26 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             from analysis.fea import collapse
 
             limits += [x for x in collapse.LIMITS if x not in limits]
+        elif st["type"] in CRACKED:                        # 断裂、裂纹扩展（细则-F16）
+            res, surface, tr = _run_crack(study, mats, ccx, st)
+            tr["items"] += [x for x in (safety.free_motion_item(chk),) if x]
+            tr["verdict"] = trust.verdict(tr["items"])
+            res = {"id": st["id"], "type": st["type"], **res, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            from analysis.fea import fracture
+
+            limits += [x for x in fracture.LIMITS + (fracture.LIMITS_GROWTH if st["type"] == "crack_growth" else []) if x not in limits]
+        elif st["type"] == "rotor":                        # 转子动力学（细则-F18）
+            from analysis.fea import rotor
+
+            ir = dict(inner, keep_dir=str(Path(keep_dir) / st["id"])) if keep_dir else inner
+            try:
+                res, surface, tr = rotor.run(ir, study, st, lambda i, n: _modal(i, ccx, n, False, {}), checks)
+            except rotor.RotorError as e:
+                raise StudyInvalid(f"转子分析：{e}") from None
+            res = {"id": st["id"], "type": "rotor", **res, "trust": tr, "surface": _lists(surface)}
+            verdicts.append(tr["verdict"])
+            limits += [x for x in rotor.LIMITS if x not in limits]
         elif st["type"] == "creep":                        # 逐步蠕变（细则-F14 决定 3）
             ic = dict(inner)
             if keep_dir:
@@ -1575,7 +1798,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 base = _inner(apply_combination(study, st["combination"]), mats)
                 for bc, bf in zip(base["bodies"], inner["bodies"]):
                     loaded = [f for l in bf["loads"] if l["type"] not in ("fixed", "cyl_support", "displacement", "symmetry",
-                                                                           "elastic_support", "mass") for f in l.get("faces") or []]
+                                                                           "elastic_support", "remote_displacement", "mass") for f in l.get("faces") or []]
                     bc["refine_faces"] = sorted(set(bc.get("refine_faces") or []) | set(loaded))
             inner_s = dict(base, nlgeom=bool(st.get("large_deformation")))
             ortho = any(m.get("ortho") for m in mats.values())
@@ -1612,7 +1835,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                             "为划网格去掉的特征都离最大应力处超过两倍单元尺寸，应力结论不受影响")]
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
-                                 safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
+                                 safety.ill_conditioning_item(mats),
+                                 safety.stiff_connector_item(study, {k: m["elastic_modulus_mpa"] for k, m in mats.items() if m.get("elastic_modulus_mpa")},
+                                                             float(stats.get("bbox_diag_mm") or 0))) if x] + temp_items + dft_items
             if ortho:
                 extra.append(composite.solid_item())
             linear = not rubber and not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])
@@ -1660,6 +1885,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                 first += "；不计接触"
             first += "；不计残余应力与表面硬化"
             limits += [x for x in [first, *LIMITS_STATIC[1:]] if x not in limits]
+        else:                                              # 格式里有、这里没接的分析步：明说，不能拿上一步的结果顶上
+            raise StudyInvalid(f"还不能计算这种分析步：{st['type']}")
         res["seconds"] = round(time.time() - t0, 1)
         if isinstance(res.get("trust"), dict):        # 材料的强度依据、出处与塑料提示（细则-F6a）：只写进说明，不改核查结论
             res["trust"]["notes"] = list(res["trust"].get("notes") or []) + materials.notes(mats.values())
@@ -1683,6 +1910,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                     nn = np.asarray(pl["normal"], float)
                     f = f - np.dot(f, nn) * nn
                 r["full_model_force_n"] = [round(float(x) * sym["factor"], 6) + 0.0 for x in f]
+    for s in steps:                                      # 细则-F19：刚性连接面附近的应力、没填的转动惯量，写明
+        if more := RP.notes(study, s["type"]):
+            s.setdefault("trust", {}).setdefault("notes", []).extend(more)
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), "geometry": geo,
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
@@ -1715,8 +1945,7 @@ def _case_solve(study: dict, inner: dict, mats: dict, case: str, ccx: str) -> di
     st["loads"] = [x for x in st.get("loads", []) if x["type"] not in CASED or x.get("case") in (None, case)]
     one = _inner(st, mats)
     for bc, bf in zip(one["bodies"], inner["bodies"]):
-        loaded = [f for x in bf["loads"] if x["type"] not in ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "mass")
-                  for f in x.get("faces") or []]
+        loaded = [f for x in bf["loads"] if x["type"] not in ("fixed", "cyl_support", "displacement", "elastic_support", "remote_displacement", "mass")                  for f in x.get("faces") or []]
         bc["refine_faces"] = sorted(set(bc.get("refine_faces") or []) | set(loaded))
     solve.stage(f"疲劳：单独算工况 {case}")
     _st, _surf, aux = solve.solve_bodies(one["bodies"], one, ccx)

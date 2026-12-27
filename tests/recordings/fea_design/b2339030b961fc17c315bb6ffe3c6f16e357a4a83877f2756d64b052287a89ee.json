@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "b2339030b961fc17c315bb6ffe3c6f16e357a4a83877f2756d64b052287a89ee",
+  "response": {
+    "id": "2f3e4632-1ec0-4006-acfc-6c255c4601cb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "尽量轻"
+      },
+      "limits": [
+        {
+          "kind": "freq",
+          "quote": "一阶频率不低于 300 Hz",
+          "unit": "Hz",
+          "value": 300
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "10 到 40 mm",
+            "unit": "mm",
+            "value": 40
+          },
+          "low": {
+            "quote": "10 到 40 mm",
+            "unit": "mm",
+            "value": 10
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "只改梁高",
+          "step": {
+            "quote": "步长 1 mm",
+            "unit": "mm",
+            "value": 1
+          }
+        }
+      ]
+    }
+  }
+}

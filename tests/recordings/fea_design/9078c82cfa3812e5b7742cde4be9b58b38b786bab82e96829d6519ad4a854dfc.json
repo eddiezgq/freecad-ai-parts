@@ -1,0 +1,64 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "9078c82cfa3812e5b7742cde4be9b58b38b786bab82e96829d6519ad4a854dfc",
+  "response": {
+    "id": "msg_011CiQs5Q7718VNyHBrFktr9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "stress",
+        "quote": "让最大应力尽量小"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "变形不超过 1.2 mm",
+          "unit": "mm",
+          "value": 1.2
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "内圆角 3 到 12 mm",
+            "unit": "mm",
+            "value": 12
+          },
+          "low": {
+            "quote": "内圆角 3 到 12 mm",
+            "unit": "mm",
+            "value": 3
+          },
+          "name": "Radius",
+          "percent": null,
+          "quote": "内圆角 3 到 12 mm",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "底板厚 6 到 10 mm",
+            "unit": "mm",
+            "value": 10
+          },
+          "low": {
+            "quote": "底板厚 6 到 10 mm",
+            "unit": "mm",
+            "value": 6
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚 6 到 10 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}
