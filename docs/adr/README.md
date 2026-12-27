@@ -119,6 +119,7 @@
 | 0336 | [0336-cam-pass-result-stock.md](0336-cam-pass-result-stock.md) | 问渠CAM 铣削作业的加工结果传给下一作业当毛坯（建下一作业、翻面毛坯用加工结果）、STL 毛坯；顺带修设工件坐标后已有工序不重算刀路（对标清单 H8） | 已接受 |
 | 0340 | [0340-mbd-panel-duty-cycle.md](0340-mbd-panel-duty-cycle.md) | 多体动力学窗口能填搬运节拍（起始姿态、停顿、往返），给出关节受力，补英文 |
 | 0341 | [0341-ai-part-ports.md](0341-ai-part-ports.md) | AI 设计的法兰入企业库时带两面的接口（孔型取自测量），放进布局时显示真实形状 |
+| 0349 | [0349-part-drawing-tolerances.md](0349-part-drawing-tolerances.md) | AI 出的法兰图自己带齐公差带、基准、几何公差、粗糙度并写明依据；库件进装配图带型号、重量、材料、厂家 | 已接受 |
 | 0337 | [0337-cam-stock-model-3d.md](0337-cam-stock-model-3d.md) | 问渠CAM 毛坯模型用到三维开粗（按模型料顶分层、铸件皮铣到零件底面）和倾斜面 / 五轴联动的材料去除仿真（对标清单 H8） | 已接受 |
 | 0339 | [0339-cam-chain-direction-start.md](0339-cam-chain-direction-start.md) | 问渠CAM 按链铣轮廓手改走刀方向（顺铣 / 逆铣，切入切出圆弧跟着换边）和起点（点选零件顶点：封闭链投影插点切入、开放链从近端起并注明顺逆铣改变）（对标清单 H3） | 已接受 |
 | 0342 | [0342-cam-2d-boundary-avoid.md](0342-cam-2d-boundary-avoid.md) | 问渠CAM 2.5 轴工序与按链铣轮廓的加工边界和避让区（裁掉安全高度以下出界、进避让区的刀路，抬刀越过再直插；对标清单 H3） | 已接受 |

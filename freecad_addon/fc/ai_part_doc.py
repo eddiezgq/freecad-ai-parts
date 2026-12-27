@@ -16,6 +16,7 @@ import FreeCAD
 
 from assist import flange_design as F
 from assist import flange_model as FM
+from assist import part_tolerances as PT
 from assist.i18n import tr as T
 from freecad_addon.fc import ai_design_doc as A
 
@@ -222,13 +223,14 @@ def plan(result: dict) -> dict:
     marks = [f"A 面孔位置度 ⌀{pa:g}：{a['size']} 螺钉配 Ø{a['hole_d_mm']:g} 通孔，间隙的一半给本件、一半给对面的螺纹孔",
              f"B 面螺纹孔位置度 ⌀{pb:g}：对面零件按 ISO 273 中等系列开 Ø{hb:g} 通孔，间隙的一半给本件",
              f"沉孔 Ø{a['cb_d_mm']:g} 深 {a['cb_depth_mm']:g}：GB/T 152.3，配 ISO 4762 {a['size']} 螺钉"]
-    todo = ["定心止口：零件库没有收录上游零件输出端的止口，要对中请人补",
-            "接合面的平面度、平行度和粗糙度：没有依据，请人定（摩擦系数是按原话给的）",
+    tol = PT.disc(g)
+    marks += tol["marks"]
+    todo = ["定心止口：零件库没有收录上游零件输出端的止口，要对中请人补；没有止口时，装配用外圆 B 找正",
             f"A 面螺钉长度：零件库没有收录上游零件的螺纹深度；沉孔底到 A 面 {g['thickness_mm'] + g['boss_height_mm'] - a['cb_depth_mm']:g} mm",
             "B 面螺钉长度、下游零件的头下压强：看下游零件"]
     if result.get("status") != "pass":
         todo.insert(0, "有限元校核没有得出结论，出图前要人确认强度")
-    return {"pos_a": pa, "pos_b": pb, "marks": marks, "todo": todo}
+    return {"pos_a": pa, "pos_b": pb, "marks": marks, "todo": todo, "tol": tol}
 
 
 def _edge(view, ok) -> str | None:
@@ -334,6 +336,15 @@ def finish_page(doc, wq, page, tpl, body, pl: dict, texts: list[str], *, name, d
     """技术要求、标题栏、“结论已过期”的占位"""
     d = wq.techreq.defaults()
     ticked = getattr(wq.techreq, "ticked", lambda _k, on: on)
+    grade = material.removesuffix("-QT")      # 材料库的“45-QT”：标题栏写牌号和标准号，调质写进技术要求
+    if grade != material:
+        texts = texts + [d["qt"]]
+    try:
+        from wenquest import gbmaterials
+
+        material = gbmaterials.with_standard(grade)
+    except (ImportError, AttributeError):                # 旧版界面层：只写牌号
+        material = grade
     texts = texts + [d[x] for x in ("size_tol", "geo_tol", "deburr") if ticked(x, True)]
     if not ticked("geo_tol", True):
         pl["todo"].append("未注几何公差：ISO 2768-2 已作废，按 ISO 22081 要自己定数值")
@@ -397,14 +408,16 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
         page.addView(d)
         d.X, d.Y = dx, dy
         dims.append((d, value, what))
+        return d
+    fits = {}                                            # 哪个尺寸 → 图上的尺寸对象
     R, rb, half = D / 2, g["boss_diameter_mm"] / 2, D / 2 * scale
-    dim("DistanceX", at(0.0 if h else h, rb), at(total, R), total, T(f"总厚 {total:g}"), 0, -half - 22)
+    fits["total"] = dim("DistanceX", at(0.0 if h else h, rb), at(total, R), total, T(f"总厚 {total:g}"), 0, -half - 22)
     if h:
-        dim("DistanceX", at(0.0, rb), at(h, rb + g["root_fillet_mm"]), h, T(f"凸台高 {h:g}"), -total * scale / 2 - 6, -half - 12)
-        dim("DistanceY", at(0.0, -rb), at(0.0, rb), 2 * rb, T(f"凸台直径 Ø{2 * rb:g}"), -total * scale / 2 - 26, 0, "⌀%.4w")
-    dim("DistanceY", at(total, -R), at(total, R), D, T(f"外径 Ø{D:g}"), total * scale / 2 + 28, 0, "⌀%.4w")
+        fits["boss_h"] = dim("DistanceX", at(0.0, rb), at(h, rb + g["root_fillet_mm"]), h, T(f"凸台高 {h:g}"), -total * scale / 2 - 6, -half - 12)
+        fits["boss"] = dim("DistanceY", at(0.0, -rb), at(0.0, rb), 2 * rb, T(f"凸台直径 Ø{2 * rb:g}"), -total * scale / 2 - 26, 0, "⌀%.4w")
+    fits["outer"] = dim("DistanceY", at(total, -R), at(total, R), D, T(f"外径 Ø{D:g}"), total * scale / 2 + 28, 0, "⌀%.4w")
     if g["bore_mm"]:
-        dim("DistanceY", at(total, -g["bore_mm"] / 2), at(total, g["bore_mm"] / 2), g["bore_mm"], T(f"中心孔 Ø{g['bore_mm']:g}"), total * scale / 2 + 14, 0, "⌀%.4w")
+        fits["bore"] = dim("DistanceY", at(total, -g["bore_mm"] / 2), at(total, g["bore_mm"] / 2), g["bore_mm"], T(f"中心孔 Ø{g['bore_mm']:g}"), total * scale / 2 + 14, 0, "⌀%.4w")
 
     def callout(r, x, y, value, what, fmt, dx, dy):
         d = doc.addObject("TechDraw::DrawViewDimension", "AiPartHole")
@@ -418,10 +431,10 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     ca, cb = F.centers(a), F.centers(b)
     top_a, top_b = max(ca, key=lambda p: (p[1], p[0])), max(cb, key=lambda p: (p[0] + p[1], p[0]))
     side = half + 30
-    callout(a["hole_d_mm"] / 2, *top_a, a["hole_d_mm"], T(f"A 面通孔 Ø{a['hole_d_mm']:g}"),
-            f"{a['count']}× ⌀%.4w THRU ⌴⌀{a['cb_d_mm']:g} ↧{a['cb_depth_mm']:g}", top_a[0] * scale - 32, half + 32)
+    fits["hole_a"] = callout(a["hole_d_mm"] / 2, *top_a, a["hole_d_mm"], T(f"A 面通孔 Ø{a['hole_d_mm']:g}"),
+            f"{a['count']}× ⌀%.4w THRU ⌴⌀{a['cb_d_mm']:g}H13 ↧{a['cb_depth_mm']:g}", top_a[0] * scale - 32, half + 32)
     callout(F.tap_drill(b) / 2, *top_b, F.tap_drill(b), T(f"B 面 {b['size']} 底孔 Ø{F.tap_drill(b):g}"),
-            f"{b['count']}× {b['size']} THRU (⌀%.4w)", side, half + 6)
+            f"{b['count']}× {b['size']}-{pl['tol']['thread']} THRU (⌀%.4w)", side, half + 6)
     taken = [math.degrees(math.atan2(y, x)) for x, y in ca + cb]
     for grp, val, deg in ((a, a["pcd_mm"], partdraw.free_angle(-125.0, taken)), (b, b["pcd_mm"], partdraw.free_angle(-55.0, taken))):
         rad = grp.get("cb_d_mm", grp.get("thread_d_mm")) / 2 + 2 / scale
@@ -435,21 +448,40 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
         checks.append({"what": what, "design": value, "drawing": round(got, 4)})
         if abs(got - value) > A.DIM_TOL_MM:
             raise DrawingError(T(f"工程图尺寸与设计不符：{what}，图上 {got:g}"))
-    face_a = _edge(sec, lambda e: not hasattr(e.Curve, "Radius") and abs(e.Vertexes[0].Point.x - e.Vertexes[-1].Point.x) < 1e-6
-                   and abs(e.Vertexes[0].Point.x - (cx - k * total / 2)) < 1e-3 and e.Length > 1.0)
+    lines = {z: _edge(sec, lambda e, z=z, r=r: not hasattr(e.Curve, "Radius") and abs(e.Vertexes[0].Point.x - e.Vertexes[-1].Point.x) < 1e-6
+                             and abs(e.Vertexes[0].Point.x - (cx + k * (z - total / 2))) < 1e-3 and e.Length > 1.0
+                             and (e.Vertexes[0].Point.y + e.Vertexes[-1].Point.y) / 2 < cy) for z, r in ((0.0, rb), (total, R))}
+    rim = _edge(sec, lambda e: not hasattr(e.Curve, "Radius") and all(abs(abs(q.Point.y - cy) - k * R) < 1e-3 and q.Point.y > cy for q in e.Vertexes))
+    for key, d in fits.items():
+        try:
+            wq.fitcmd.apply(d, pl["tol"]["fits"][key])
+        except ValueError as e:                          # 旧版界面层没有这一级公差：说出来，不悄悄漏掉
+            pl["todo"].append(T(f"公差 {pl['tol']['fits'][key]} 没标上：{e}"))
+    doc.recompute()
+    face_a, face_b = lines[0.0], lines[total]
     if face_a:
         wq.gdt.add_datum(sec, face_a, "A")
+        wq.gdt.add_tolerance(sec, face_a, "flatness", f"{pl['tol']['flat']:g}")
+        wq.roughness.add(sec, face_a, pl["tol"]["ra"])
+    if rim:
+        wq.gdt.add_datum(sec, rim, "B")
+    if face_b:
+        wq.gdt.add_tolerance(sec, face_b, "parallelism", f"{pl['tol']['parallel']:g}", datums=["A"])
+        wq.roughness.add(sec, face_b, pl["tol"]["ra"])
+    wq.roughness.add_rest(page, pl["tol"]["ra_rest"])
     left = {id(q): min(q, key=lambda p: (round(p[0], 6), -p[1])) for q in (ca, cb)}      # 各组最左边的孔；框格放到零件外面
     y_a, y_b = left[id(ca)][1] * scale + 4.0, left[id(cb)][1] * scale + 16.0
     if abs(y_b - y_a) < 12.0:                                          # 两个框格差不多高会叠住：谁的孔在下面，框格就放下面
         y_b = y_a + (12.0 if left[id(cb)][1] >= left[id(ca)][1] else -12.0)
     for d_, pts, val, y in ((a["hole_d_mm"], ca, pl["pos_a"], y_a), (F.tap_drill(b), cb, pl["pos_b"], y_b)):
         px, py = left[id(pts)]
-        wq.gdt.add_tolerance(rnd, _circle_edge(rnd, d_ / 2, px, py), "position", f"{val:g}", diameter=True, datums=["A"],
+        wq.gdt.add_tolerance(rnd, _circle_edge(rnd, d_ / 2, px, py), "position", f"{val:g}", diameter=True, datums=["A", "B"] if rim else ["A"],
                              offset=(half + 6 + px * scale, y - py * scale))
     partdraw.section_axes(sec, 0.0, total, [0.0, -a["pcd_mm"] / 2, b["pcd_mm"] / 2])
     finish_page(doc, wq, page, tpl, body, pl, [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")]
                 + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []), name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
+    wq.arrange.arrange(page)                             # 加了公差，字变长了：重新排开
+    doc.recompute()
     return page, checks
 
 
