@@ -332,9 +332,9 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
                 if math.dist(P, Pp) > EPS:
                     out.append({"t": "rapid", "x": Pp[0], "y": Pp[1], "z": z_t})
                 for x, y, z in helix_points(Pp, C, z_t, zb, ramp_deg):
-                    emit({"t": "feed", "x": x, "y": y, "z": z, "f": f_cut})
+                    emit({"t": "feed", "x": x, "y": y, "z": z, "f": f_cut, "entry": True})
                 if math.dist(P, Pp) > EPS:
-                    emit({"t": "feed", "x": P[0], "y": P[1], "z": zb, "f": f_cut})
+                    emit({"t": "feed", "x": P[0], "y": P[1], "z": zb, "f": f_cut, "entry": True})
                 info["helix"] += 1
                 i += 1
                 continue
@@ -351,7 +351,7 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
                 info["plunge_left"] += 1
             else:
                 for x, y, z in pts:
-                    emit({"t": "feed", "x": x, "y": y, "z": z, "f": f_cut})
+                    emit({"t": "feed", "x": x, "y": y, "z": z, "f": f_cut, "entry": True})
             i += 1
             continue
         emit(m)

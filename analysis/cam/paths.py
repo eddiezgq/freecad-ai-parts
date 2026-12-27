@@ -1580,7 +1580,8 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
     安全高度移到 S → 下到上一层深度上方 0.5 → 进给下刀到本层 → 四分之一圆弧（半径 r、与轮廓相切）切到 P → 走一圈 →
     四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。
     comp="wear"（磨损模式，ADR-0225）：圆弧前后各加一段长 r 的直线（顺着圆弧端点的切线、往外），刀补在进来的直线上开
-    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿"""
+    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿。
+    圆弧和磨损模式进出的直线带 "lead": True（只给刀路显示用，ADR-0343）"""
     def xy(m):
         return (m["x"], m["y"])
 
@@ -1616,24 +1617,24 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
             S2 = (S[0] + r * u0[0], S[1] + r * u0[1])
             out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
                     {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]},
-                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left"}]
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left", "lead": True}]
         else:
             out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
                     {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
         for q in range(1, k + 1):                       # 切入：圆心 c0，从 −t0 方向（S）转到 −u0 方向（P）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c0[0] - r * (t0[0] * math.cos(a) + u0[0] * math.sin(a)),
-                        "y": c0[1] - r * (t0[1] * math.cos(a) + u0[1] * math.sin(a)), "z": z, "f": f})
+                        "y": c0[1] - r * (t0[1] * math.cos(a) + u0[1] * math.sin(a)), "z": z, "f": f, "lead": True})
         out += [dict(x) for x in moves[i + 1:j]]
         E = loop[-1]
         c1 = (E[0] + r * u1[0], E[1] + r * u1[1])
         for q in range(1, k + 1):                       # 切出：圆心 c1，从 −u1 方向（E）转到 +t1 方向（Q）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c1[0] + r * (-u1[0] * math.cos(a) + t1[0] * math.sin(a)),
-                        "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f})
+                        "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f, "lead": True})
         if comp == "wear":                              # 直线 Q→Q'：切线方向（+u1）出去，长 r，关补偿
             Q = (out[-1]["x"], out[-1]["y"])
-            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off"})
+            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off", "lead": True})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         i = j
     return out
@@ -1753,7 +1754,7 @@ def _ramp_spiral(pts, z_from, z_to, tan_a, f):
     for _ in range(m):
         for i in range(len(seg)):
             s += seg[i]
-            mv.append({"t": "feed", "x": pts[i + 1][0], "y": pts[i + 1][1], "z": z_from - dz * s / tot, "f": f})
+            mv.append({"t": "feed", "x": pts[i + 1][0], "y": pts[i + 1][1], "z": z_from - dz * s / tot, "f": f, "entry": True})
     mv[-1]["z"] = z_to
     return mv
 
@@ -1781,8 +1782,8 @@ def _ramp_zigzag(pts, z_from, z_to, tan_a, f):
     step, mv = dz / (2 * m), []
     for j in range(m):
         z0 = z_from - 2 * j * step
-        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step * a / s, "f": f} for a, q in fwd[1:]]
-        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step - step * a / s, "f": f} for a, q in back]
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step * a / s, "f": f, "entry": True} for a, q in fwd[1:]]
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step - step * a / s, "f": f, "entry": True} for a, q in back]
     mv[-1]["z"] = z_to
     return mv
 
@@ -1817,12 +1818,13 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
             mv += [{"t": "rapid", "x": S[0], "y": S[1], "z": z_top + clear}, {"t": "rapid", "x": S[0], "y": S[1], "z": hi}]
             if closed:
                 mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z_top, "f": f_plunge})
-                mv += [{"t": "feed", "x": x, "y": y, "z": z_top, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z_top, "f": f, "lead": True} for x, y in (lin[1:] + [pts[0]] if lin else [])]
                 zp = z_top
                 for z in zs:
                     mv += _ramp_spiral(pts, zp, z, ta, f)
                     zp = z
-                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f} for x, y in pts[1:] + lout]
+                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f} for x, y in pts[1:]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f, "lead": True} for x, y in lout]
                 E = lout[-1] if lout else pts[-1]
             else:
                 zp = z_top
@@ -1830,9 +1832,10 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
                     if k:
                         mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
                     mv.append({"t": "feed", "x": S[0], "y": S[1], "z": zp, "f": f_plunge})
-                    mv += [{"t": "feed", "x": x, "y": y, "z": zp, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": zp, "f": f, "lead": True} for x, y in (lin[1:] + [pts[0]] if lin else [])]
                     mv += _ramp_zigzag(pts, zp, z, ta, f)
-                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:] + lout]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:]]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lout]
                     E = lout[-1] if lout else pts[-1]
                     mv.append({"t": "rapid", "x": E[0], "y": E[1], "z": hi})
                     zp = z
@@ -1845,7 +1848,9 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
                 if k:
                     mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
                 mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f_plunge})
-                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in lin[1:] + pts + lout]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lin[1:] + [pts[0]]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lout]
                 mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": hi})
             mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": z_top + clear})
             continue
