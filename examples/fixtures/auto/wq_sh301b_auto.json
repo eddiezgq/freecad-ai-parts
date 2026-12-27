@@ -1309,7 +1309,7 @@
     "torque_low": 0.9383,
     "torque_high": 1.0,
     "yield_need_mpa": 159.6,
-    "seconds": 29.2
+    "seconds": 72.4
    }
   },
   "test": {
