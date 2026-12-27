@@ -4,8 +4,8 @@
   力不用写在参考点上：按静力等效分到面上的节点力，在刚体上做的功与作用在远端点的力完全相同。
 - 柔性：面的平均平移与平均转角（links.side_operator，和“连接单元”相同）等于给定值，不把面变硬。写成精确的约束方程，
   不用罚弹簧：CalculiX 线性静力里，非零的给定值经方程传不到弹簧另一端（细则-F19 实测，与螺栓连接同一个毛病）。
-- 转动惯量：CalculiX 没有转动惯量单元。刚性连接用质心两侧三对质点合成；柔性连接用一个几乎没有刚度的小长方体单元
-  （质点单元挂在约束方程上 CalculiX 报 add_sm_ei 错）。两种的质量和三个惯量都精确。
+- 转动惯量：CalculiX 没有转动惯量单元，用一个几乎没有刚度的匀质小长方体单元带质量和惯量，两者都精确。八个角点跟着刚体
+  （刚性）或面的平均运动（柔性）走。不用质点单元：挂在约束方程上报 add_sm_ei，挂在刚体上 2.23 报 add_bo_st（2.21 不报）。
 只用于线性分析（小转动）。
 """
 
@@ -37,26 +37,9 @@ def inertia_error(i: dict) -> str | None:
     return None
 
 
-def point_masses(mass_t: float, at, inertia_tmm2=None) -> list[tuple[np.ndarray, float]]:
-    """质点组：总质量、质心、三个惯量都精确。没给惯量就是一个质点"""
-    at = np.asarray(at, float)
-    if inertia_tmm2 is None:
-        return [(at, mass_t)]
-    ix, iy, iz = inertia_tmm2
-    m = mass_t / 6
-    out = []
-    for ax, s in enumerate(((iy + iz - ix) / 2, (ix + iz - iy) / 2, (ix + iy - iz) / 2)):       # s = Σ m x²
-        d = np.sqrt(max(s, 0.0) / (2 * m))
-        for sg in (1, -1):
-            p = at.copy()
-            p[ax] += sg * d
-            out.append((p, m))
-    return out
-
-
 def build(Bs, off: int, conn_nodes: set) -> tuple[list, list, int]:
     """各实体的远端点 → (刚体组, 柔性的连接方程, 下一个空的节点号)。conn_nodes：绑定、接触、连接单元已经用掉的节点。
-    附加质量的质点写进 B["masses"]（节点号）；它们的位置在各组的 points 里"""
+    附加质量都在“柔性”那一列里（kind = mass），刚性连接的带 rigid = True：角点在刚体里，不写方程"""
     from analysis.fea.solve import nodal_areas
 
     P = {}
@@ -70,7 +53,13 @@ def build(Bs, off: int, conn_nodes: set) -> tuple[list, list, int]:
             name = {"remote_displacement": "远端约束", "mass": "附加质量", "remote_load": "远端载荷"}[l["type"]]
             tris = np.concatenate([B["conn"][f] for f in l["faces"]])
             nodes = {int(n) for n in np.unique(tris)}
-            pts = point_masses(l["mass_t"], l["point_mm"], l.get("inertia_tmm2")) if l["type"] == "mass" else []
+            corner = []
+            if l["type"] == "mass":
+                half = _half_sides(l["mass_t"], l.get("inertia_tmm2"), 1e-3 * float(np.sqrt(sum(nodal_areas(tris, P).values()))))
+                corner = [(off + i, np.asarray(l["point_mm"], float) + half * np.array(sg)) for i, sg in enumerate(_HEX)]
+                off += 8
+                soft.append({"kind": "mass", "rigid": l.get("behavior") == "rigid", "body": k, "faces": list(l["faces"]), "mass": l["mass_t"],
+                             "density": l["mass_t"] / (8 * float(np.prod(half))), "bc": {}, "nodes": [], "corners": [(n, q, None) for n, q in corner]})
             if l.get("behavior") == "rigid":
                 key = (k, tuple(sorted(set(l["faces"]))))
                 g = rigid.get(key)
@@ -82,17 +71,14 @@ def build(Bs, off: int, conn_nodes: set) -> tuple[list, list, int]:
                         raise ValueError(f"{name}：两组刚性连接的面有共用的边：请合成一组，或改用柔性连接")
                     taken.update(dict.fromkeys(nodes, key))
                     g = rigid[key] = {"body": k, "faces": list(key[1]), "nodes": nodes, "ref": off, "rot": off + 1, "bc": {}, "point": None,
-                                      "masses": [], "what": [], "centroid": LK.side_operator(LK.weights(tris, P), P, None)[2]["centroid"]}
+                                      "corners": [], "what": [], "centroid": LK.side_operator(LK.weights(tris, P), P, None)[2]["centroid"]}
                     off += 2
                 g["what"].append(l["type"])
                 if l["type"] == "remote_displacement":
                     if g["bc"]:
                         raise ValueError("同一组面上写了两个刚性的远端约束：请合成一个")
                     g["bc"], g["point"] = values(l), np.asarray(l["point_mm"], float)
-                for p, m in pts:
-                    g["masses"].append((off, p, m))
-                    B["masses"][off] = m
-                    off += 1
+                g["corners"] += [n for n, _q in corner]
                 continue
             if nodes & local:
                 raise ValueError(f"{name}的面和圆柱面支承 / 斜对称面共用节点（那些节点用局部坐标）：请把面分开")
@@ -106,17 +92,9 @@ def build(Bs, off: int, conn_nodes: set) -> tuple[list, list, int]:
                 soft.append({"kind": "support", "body": k, "faces": list(l["faces"]), "nodes": n, "G": A, "rows": rows, "T": T, "dep": dep,
                              "ct": off, "cr": off + 1, "bc": bc, "point": np.asarray(l["point_mm"], float)})
                 off += 2
-            if pts:
-                size = float(np.sqrt(sum(nodal_areas(tris, P).values())))
-                half = _half_sides(l["mass_t"], l.get("inertia_tmm2"), 1e-3 * size)
-                corner = []
-                for sg in _HEX:
-                    q = np.asarray(l["point_mm"], float) + half * np.array(sg)
-                    n, A, _i = LK.side_operator(w, P, q)
-                    corner.append((off, q, A[:3]))
-                    off += 1
-                soft.append({"kind": "mass", "body": k, "faces": list(l["faces"]), "nodes": n, "corners": corner, "mass": l["mass_t"],
-                             "density": l["mass_t"] / (8 * float(np.prod(half))), "bc": {}})
+            if corner:
+                ops = [LK.side_operator(w, P, q) for _n, q in corner]
+                soft[-1].update(nodes=ops[0][0], corners=[(n, q, A[:3]) for (n, q), (_n, A, _i) in zip(corner, ops, strict=True)])
     out = list(rigid.values())
     for g in out:
         if g["point"] is None:
@@ -161,7 +139,7 @@ def points(rigid, soft) -> list[tuple[int, np.ndarray]]:
     """要写进 *NODE 的点"""
     out = []
     for g in rigid:
-        out += [(g["ref"], g["point"]), (g["rot"], g["point"])] + [(n, p) for n, p, _m in g["masses"]]
+        out += [(g["ref"], g["point"]), (g["rot"], g["point"])]
     for s in soft:
         out += [(n, q) for n, q, _a in s["corners"]] if s["kind"] == "mass" else [(s[x], s["point"]) for x in ("ct", "cr")]
     return out
@@ -176,12 +154,14 @@ def cards(rigid, soft, eid: int) -> tuple[str, int]:
     """模型部分的卡片：刚体、方程、罚弹簧"""
     out = []
     for j, g in enumerate(rigid, 1):
-        ns = sorted(g["nodes"]) + [n for n, _p, _m in g["masses"]]
+        ns = sorted(g["nodes"]) + g["corners"]
         out.append(f"*NSET, NSET=RB{j}\n" + "".join(",".join(map(str, ns[i:i + 10])) + ",\n" for i in range(0, len(ns), 10)))
         out.append(f"*RIGID BODY, NSET=RB{j}, REF NODE={g['ref']}, ROT NODE={g['rot']}\n")
     for j, s in enumerate(soft, 1):
         eqs = []
-        if s["kind"] == "mass":                                    # 质点跟着面的平均运动走
+        if s.get("rigid"):
+            pass                                                   # 角点已经在刚体里
+        elif s["kind"] == "mass":                                  # 角点跟着面的平均运动走
             for n, _q, a in s["corners"]:
                 eqs += [[(n, r + 1, 1.0), *_terms(s["nodes"], -a[r])] for r in range(3)]
         else:
@@ -189,8 +169,9 @@ def cards(rigid, soft, eid: int) -> tuple[str, int]:
             for d, t in zip(s["dep"], s["T"], strict=True):
                 ctl = [(s["ct"] if r < 3 else s["cr"], r % 3 + 1, -float(v)) for r, v in zip(s["rows"], t[n3:], strict=True) if v]
                 eqs.append([(s["nodes"][d // 3], d % 3 + 1, 1.0), *ctl, *_terms(s["nodes"], -t[:n3])])
-        out.append("*EQUATION\n" + "".join(f"{len(e)}\n" + "".join(",".join("{},{},{:.12g}".format(*x) for x in e[q:q + 4]) + "\n"
-                                                                    for q in range(0, len(e), 4)) for e in eqs))
+        if eqs:
+            out.append("*EQUATION\n" + "".join(f"{len(e)}\n" + "".join(",".join("{},{},{:.12g}".format(*x) for x in e[q:q + 4]) + "\n"
+                                                                        for q in range(0, len(e), 4)) for e in eqs))
         if s["kind"] == "mass":                                    # 弹性模量 1e-6 MPa：零件本身不受影响，单元又不奇异
             eid += 1
             out.append(f"*ELEMENT, TYPE=C3D8, ELSET=RM{j}\n{eid},{','.join(str(n) for n, _q, _a in s['corners'])}\n"
@@ -199,7 +180,7 @@ def cards(rigid, soft, eid: int) -> tuple[str, int]:
 
 
 def soft_masses(soft) -> list[tuple[int, float]]:
-    """柔性连接的附加质量摊在长方体八个角上：加惯性力用"""
+    """附加质量摊在长方体八个角上：加惯性力用"""
     return [(n, s["mass"] / 8) for s in soft if s["kind"] == "mass" for n, _q, _a in s["corners"]]
 
 
@@ -268,3 +249,19 @@ def item(pts: list[dict]) -> dict | None:
         return trust.item("远端点", trust.PASS, f"{len(rig)} 个刚性连接；没约束的方向上残余反力占 {w:.2g}（要 ≤ {FREE_TOL:g}）")
     return trust.item("远端点", trust.UNKNOWN, f"刚性连接在没约束的方向上有反力，占 {w:.2g}（要 ≤ {FREE_TOL:g}）：结果不能用",
                       "把刚性连接的面与别的约束分开，或改用柔性连接")
+
+
+DYNAMIC = ("modal", "harmonic", "random", "response_spectrum", "transient")
+
+
+def notes(study: dict, step_type: str) -> list[str]:
+    """写进结果说明的话（ADR-0348 规则 2、4）"""
+    items = [*(study.get("supports") or []), *(study.get("loads") or [])]
+    out = []
+    faces = sorted({(x["body"], f) for x in items if x.get("behavior") == "rigid" for f in x.get("faces") or []})
+    if faces and step_type != "buckling":
+        out.append(f"刚性连接的面（{'、'.join(f'{b} 面 {f}' for b, f in faces)}）被连成一整块：这些面和紧邻处的应力不能当设计依据，最大应力不从这些面上取")
+    lack = [x.get("label") or f"面 {x['faces']}" for x in study.get("loads") or [] if x["type"] == "mass" and x.get("point_mm") is not None and "inertia_kg_m2" not in x]
+    if lack and step_type in DYNAMIC:
+        out.append(f"附加质量 {'、'.join(lack)} 只按集中质量算，没计自身的转动惯量：频率可能偏高，伸得远、个头大的请填转动惯量")
+    return out

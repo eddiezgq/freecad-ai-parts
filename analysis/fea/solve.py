@@ -2029,7 +2029,7 @@ def _verify_multi(path, Bs, loads_too=True, links=(), remote=((), ())):
     if remote[0]:
         cards["RIGID BODY"] = "刚性连接"
         nsets.update({f"RB{k}": "刚性连接的面" for k in range(1, len(remote[0]) + 1)})
-    if remote[1]:
+    if any(not x.get("rigid") for x in remote[1]):
         cards["EQUATION"] = "远端点"
     if any(g["bc"] for g in remote[0]) or any(x["kind"] == "support" for x in remote[1]):
         cards["BOUNDARY"] = "支承"

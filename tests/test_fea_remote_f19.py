@@ -64,22 +64,23 @@ def _beam_freqs(mass_t, jy, off, n=60):
 
 # ---------- 纯计算 ----------
 
-@pytest.mark.parametrize("inertia", [None, (5.0, 3.0, 3.0), (2.0, 1.0, 1.0), (1.0, 4.0, 4.5)])
-def test_point_masses_reproduce_mass_and_inertia(inertia):
-    """质点组：总质量、质心、三个惯量都精确，惯性积为零"""
-    c = np.array([3.0, -2.0, 7.0])
-    pts = RP.point_masses(2e-3, c, inertia)
-    assert sum(m for _p, m in pts) == pytest.approx(2e-3, rel=1e-12)
-    assert sum(m * p for p, m in pts) / 2e-3 == pytest.approx(c, abs=1e-9)
-    J = sum(m * (np.dot(p - c, p - c) * np.eye(3) - np.outer(p - c, p - c)) for p, m in pts)
-    assert pytest.approx(np.diag(inertia or (0, 0, 0)), abs=1e-9) == J
-
-
-def test_box_reproduces_inertia():
-    """柔性连接用的长方体：匀质时三个惯量 = 给定值"""
-    a, b, c = RP._half_sides(2e-3, (5.0, 3.0, 3.0), 1e-3)
+@pytest.mark.parametrize("inertia", [(5.0, 3.0, 3.0), (2.0, 1.0, 1.0), (1.0, 4.0, 4.5)])
+def test_box_reproduces_inertia(inertia):
+    """带质量和惯量的小长方体：匀质时三个惯量 = 给定值"""
+    a, b, c = RP._half_sides(2e-3, inertia, 1e-3)
     m = 2e-3
-    assert (m * (b * b + c * c) / 3, m * (a * a + c * c) / 3, m * (a * a + b * b) / 3) == pytest.approx((5.0, 3.0, 3.0), rel=1e-9)
+    assert (m * (b * b + c * c) / 3, m * (a * a + c * c) / 3, m * (a * a + b * b) / 3) == pytest.approx(inertia, rel=1e-6)
+
+
+def test_no_mass_elements_on_a_rigid_body():
+    """质点单元挂在刚体上，CalculiX 2.23 报 add_bo_st 错、2.21 不报（Windows 服务器验收才发现；修之前红、修之后绿）：质量只由长方体单元带"""
+    X = {1: [0.0, 0, 0], 2: [10.0, 0, 0], 3: [0.0, 10, 0], 4: [5.0, 0, 0], 5: [5.0, 5, 0], 6: [0.0, 5, 0]}
+    B = {"P": X, "fixed": set(), "cyl": [], "rect": [], "dsp": [], "conn": {5: np.array([[1, 2, 3, 4, 5, 6]])}, "masses": {},
+         "remote": [{"type": "mass", "faces": [5], "mass_t": 2e-3, "point_mm": [0, 0, 50], "inertia_tmm2": [5.0, 3.0, 3.0], "behavior": "rigid"}]}
+    rigid, soft, _off = RP.build([B], 10, set())
+    text, _eid = RP.cards(rigid, soft, 1)
+    assert B["masses"] == {} and "TYPE=C3D8" in text and "*EQUATION" not in text
+    assert set(rigid[0]["corners"]) == {n for n, _q, _a in soft[0]["corners"]} and sum(m for _n, m in RP.soft_masses(soft)) == pytest.approx(2e-3)
 
 
 def test_impossible_input_is_refused():
@@ -95,6 +96,15 @@ def test_impossible_input_is_refused():
                   "steps": [{"id": "a", "type": "static", "large_deformation": True}]})
     with pytest.raises(StudyInvalid, match="分析步"):
         validate({**ok, "steps": [{"id": "r", "type": "rotor", "axis": {"origin_mm": [0, 0, 0], "dir": [1, 0, 0]}, "max_speed_rpm": 100}]})
+
+
+def test_notes():
+    """说明里写明：刚性连接面附近的应力不可信；没填转动惯量时，动力学分析提醒，静力不提"""
+    st = {"supports": [], "loads": [_at(2, "mass", point_mm=[0, 0, 0], mass_kg=2, label="电机", behavior="rigid")]}
+    assert ["刚性连接" in x for x in RP.notes(st, "modal")] == [True, False] and "电机" in RP.notes(st, "modal")[1]
+    assert len(RP.notes(st, "static")) == 1
+    st["loads"][0].update(inertia_kg_m2=MASS["inertia_kg_m2"], behavior="deformable")
+    assert RP.notes(st, "modal") == []
 
 
 def test_too_stiff_connector_is_flagged():
@@ -153,6 +163,7 @@ def test_mass_with_rotary_inertia(beam, behavior):
     for (a, b), got, want in ((("第一阶弯曲", "first bending"), hz[0], ref[0]), (("扭转", "torsion"), hz[2], tors), (("第二阶弯曲", "second bending"), hz[3], ref[1])):
         record((f"{a}频率（{zh}连接）", f"{b} frequency ({behavior})"), got, want, tol=0.02, unit="Hz", formula="Timoshenko beam with a rigid end body")
         assert got == pytest.approx(want, rel=0.02)
+    assert bool([x for x in s["trust"]["notes"] if "刚性连接的面" in x]) == (behavior == "rigid")
     assert _beam_freqs(2e-3, 0.0, 100.0)[1] > 1.05 * ref[1]             # 不计转动惯量会错多少：这道题分得出来
 
 

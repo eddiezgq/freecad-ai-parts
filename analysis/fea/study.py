@@ -1910,6 +1910,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                     nn = np.asarray(pl["normal"], float)
                     f = f - np.dot(f, nn) * nn
                 r["full_model_force_n"] = [round(float(x) * sym["factor"], 6) + 0.0 for x in f]
+    for s in steps:                                      # 细则-F19：刚性连接面附近的应力、没填的转动惯量，写明
+        if more := RP.notes(study, s["type"]):
+            s.setdefault("trust", {}).setdefault("notes", []).extend(more)
     data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), "geometry": geo,
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}

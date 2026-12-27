@@ -1,4 +1,7 @@
 {
+"面 {}": "face {}",
+"刚性连接的面（{}）被连成一整块：这些面和紧邻处的应力不能当设计依据，最大应力不从这些面上取": "Rigidly coupled faces ({}) move as one block: do not use stresses on or next to them for design; the maximum stress is not taken from these faces",
+"附加质量 {} 只按集中质量算，没计自身的转动惯量：频率可能偏高，伸得远、个头大的请填转动惯量": "Added mass {} is treated as a point without its own rotary inertia, so frequencies may be too high; give the inertia of items that are large or mounted far out",
 "位移（mm）": "Displacement (mm)",
 "约束反力矩（N·mm）": "Support moment (N·mm)",
 "约束反力（N）": "Support force (N)",

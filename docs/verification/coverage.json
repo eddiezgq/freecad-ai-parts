@@ -672,7 +672,9 @@
    "test_fea_ui_f13.py"
   ],
   "远端点": [
-   "test_fea_remote_f19.py"
+   "test_fc_fem_setup.py",
+   "test_fea_remote_f19.py",
+   "test_fea_ui_f19.py"
   ],
   "连接单元": [
    "test_fea_links_f4.py"
