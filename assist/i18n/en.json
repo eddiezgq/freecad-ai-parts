@@ -10842,5 +10842,8 @@
 "直接画": "Draw directly",
 "矩形（两个对角）": "Rectangle (two opposite corners)",
 "视线和毛坯顶面平行，点不到：转到俯视或斜着看再点": "The view is parallel to the stock top, so the point cannot be placed: switch to a top or oblique view and click again",
-"问渠CAM 画边界：{}\n": "WenQuest CAM draw boundary: {}\n"
+"问渠CAM 画边界：{}\n": "WenQuest CAM draw boundary: {}\n",
+"{}：每层下压不能是负的": "{}: the depth per pass cannot be negative",
+"按链铣轮廓（三维链）：每层下压 mm——下压深度分几层走（0 = 一层走完；ADR-0352）": "Chain contour (3D chain): depth per pass in mm — splits the depth into passes (0 = one pass; ADR-0352)",
+"每层下压（三维链，0 = 一层）": "Depth per pass (3D chain, 0 = one pass)"
 }

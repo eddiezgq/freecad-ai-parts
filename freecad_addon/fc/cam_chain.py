@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 SIDES = ("auto", "left", "right", "outside", "inside", "on")
 DIRS = ("climb", "conventional")          # 走刀方向：顺铣 / 逆铣（ADR-0339）
 MODES = ("auto", "window", "3d")          # 怎么接链：点一条自动接 / 只用选中的边（窗口框选，ADR-0346）/ 三维链（ADR-0347）
+GUARD_SHRINK = 0.01   # 三维链防过切：刀具半径收 0.01 mm 再查（刀侧刃正好贴墙不算碰；与比对用的三角化弦高同量级，ADR-0352）
 MITER_MAX = 4.0       # 三维链左右偏置：拐角处按半角放大，最多放大这么多倍（ADR-0347 第 2 条）
 PROBE = 0.05          # 判料在哪一边：链两侧、链高度以上各 0.05 mm 处看在不在零件实体里
 FLAT_TOL = 1e-6
@@ -437,6 +439,43 @@ def _start_at3(pts: list[tuple], q: tuple) -> list[tuple]:
     return [mp] + p[i + 1:] + p[:i + 1]
 
 
+def _resample3(pts: list[tuple], step: float) -> list[tuple]:
+    """三维折线按 XY 长度不超过 step 加密（防过切逐点查，直线边离散后只有两个端点）"""
+    out = [pts[0]]
+    for a, b in itertools.pairwise(pts):
+        n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
+        out += [tuple(a[k] + (b[k] - a[k]) * i / n for k in range(3)) for i in range(1, n + 1)]
+    return out
+
+
+def guard3(shape, pts: list[tuple], tool: dict, top: float, radial: float = 0.0, floor: float = 0.0):
+    """三维链偏置刀路防过切（ADR-0352）：按 min(0.5, R/4) 加密，每点用精确刀位（零件三角化、刀轴竖直）算刀尖最低能放多高，
+    低于它（+ 底面余量）的抬上来。pts 程序坐标（Z0 = 零件顶面 top）。返回 (新点, 抬了几处, 最多抬多少)"""
+    import numpy as np
+
+    from analysis.cam import finish3d as F3
+
+    R = float(tool["diameter_mm"]) / 2
+    rc = float(tool.get("corner_radius_mm") or 0.0) if tool.get("kind") == "bull_endmill" else 0.0
+    Rg = max(R + radial - GUARD_SHRINK, 1e-3)
+    cut = F3.Cutter(Rg, min(max(rc + radial - GUARD_SHRINK, 0.0), Rg) if rc else 0.0)
+    pts = _resample3(pts, min(0.5, R / 4))
+    v, fc = shape.tessellate(0.01)
+    if not fc:
+        return pts, 0, 0.0
+    V = np.array([[p.x, p.y, p.z - top] for p in v])
+    zd = F3.drop(F3.Mesh(V[np.array(fc)]), cut, [(p[0], p[1]) for p in pts])["z"] + floor
+    out, k, lift = [], 0, 0.0
+    for p, z in zip(pts, zd, strict=True):
+        if np.isfinite(z) and p[2] < z - 1e-6:
+            k += 1
+            lift = max(lift, float(z) - p[2])
+            out.append((p[0], p[1], float(z)))
+        else:
+            out.append(p)
+    return out, k, lift
+
+
 def moves3d(shape, spec: dict, stock_top: float, top: float, start) -> list[dict]:
     """三维链（ADR-0347）：刀尖沿选中的空间边走一层。Z = 边的高度 − 下压深度（chain_depth）+ 底面余量（程序坐标）"""
     from analysis.cam import paths as P
@@ -478,7 +517,25 @@ def moves3d(shape, spec: dict, stock_top: float, top: float, start) -> list[dict
             c["pts"] = _start_at3(c["pts"], q)
         elif math.dist(q, c["pts"][-1][:2]) < math.dist(q, c["pts"][0][:2]):
             c["pts"] = c["pts"][::-1]
+    step = float(spec.get("chain_step3d") or 0.0)
+    if step < 0:
+        raise ChainError("按链铣轮廓（三维链）：每层下压不能是负的")
+    n = max(1, math.ceil(depth / step - 1e-9)) if step > 0 and depth > step else 1
+    lifted, lift = 0, 0.0
+    floor = float(spec.get("allow_floor") or 0.0)
+    for c in cs:                                    # 分层（ADR-0352）：第 k 层下压 depth·k/n；偏置的每层防过切
+        layers = []
+        for k in range(1, n + 1):
+            up = depth - depth * k / n
+            lp = [(x, y, z + up) for x, y, z in c["pts"]]
+            if not on:
+                lp, m, h = guard3(shape, lp, t, top, float(spec.get("allow_side") or 0.0), floor)
+                lifted, lift = lifted + m, max(lift, h)
+            layers.append(lp)
+        c["layers"] = layers
     note = "按链铣轮廓（三维链）：{} 条链，刀在{}，下压 {:g} mm".format(len(cs), "链上" if on else {"left": "左边", "right": "右边"}[side], depth)
+    if n > 1:
+        note += f"，分 {n} 层"
     if drop:
         note += f"（另有 {drop} 个不是边的没用）"
     if spec.get("chain_dir") == "conventional":
@@ -486,7 +543,7 @@ def moves3d(shape, spec: dict, stock_top: float, top: float, start) -> list[dict
     if spec.get("chain_start"):
         note += f"，起点 {spec['chain_start']}"
     if not on:
-        note += "；三维链没查过切"
+        note += f"；防过切：{lifted} 处抬高，最多 {lift:.3f} mm" if lifted else "；查过切：不碰零件"
     return P.chain_trace3d(cs, float(stock_top), spec["feed_mm_min"], spec.get("plunge_mm_min", spec["feed_mm_min"]), note=note)
 
 

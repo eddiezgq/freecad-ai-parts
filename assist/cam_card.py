@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -127,8 +128,6 @@ OP_EN = [(r"^粗车外圆$", "Rough turning"), (r"^精车外圆$", "Finish turni
 
 def _tr(text, lang):
     """程序生成的文字：英文时先查本模块的对照，再交给 assist.i18n（查不到的原样保留）"""
-    import re
-
     from assist import i18n
 
     text = str(text)
@@ -147,7 +146,8 @@ def job_key(result) -> list:
 
 
 def file_for(folder, name: str, result):
-    """工艺卡存到哪个文件：同名文件是另一个作业的（同一零件的车、铣两份存在一起），文件名加程序号，不盖掉它"""
+    """工艺卡存到哪个文件：同名文件是另一个作业的（同一零件的车、铣两份存在一起），文件名加零件号和程序号，不盖掉它
+    （不同零件常常都用占位号 O6001，只加程序号还会撞）"""
     out = folder / name
     try:
         other = json.loads(out.with_suffix(".ledger.json").read_text(encoding="utf-8")).get("job")
@@ -156,7 +156,8 @@ def file_for(folder, name: str, result):
     key = job_key(result)
     if not other or other == key:
         return out
-    return out.with_name(f"{out.stem}_{'_'.join(f'O{n:04d}' for n in key[1:])}{out.suffix}")
+    part = re.sub(r"[\\/:*?\"<>|\s]+", "_", key[0].strip()).strip("_") or "part"          # 同 analysis.cam.program_filename
+    return out.with_name(f"{out.stem}_{part}_{'_'.join(f'O{n:04d}' for n in key[1:])}{out.suffix}")
 
 
 def _tno(draft, row):
