@@ -1829,7 +1829,9 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
                                             "为划网格去掉的特征都离最大应力处超过两倍单元尺寸，应力结论不受影响")]
             extra = [x for x in (safety.free_motion_item(chk), _magnitude_item(stats),
                                  safety.local_quality_item(stats.get("local_quality")),
-                                 safety.ill_conditioning_item(mats)) if x] + temp_items + dft_items
+                                 safety.ill_conditioning_item(mats),
+                                 safety.stiff_connector_item(study, {k: m["elastic_modulus_mpa"] for k, m in mats.items() if m.get("elastic_modulus_mpa")},
+                                                             float(stats.get("bbox_diag_mm") or 0))) if x] + temp_items + dft_items
             if ortho:
                 extra.append(composite.solid_item())
             linear = not rubber and not st.get("large_deformation") and not any(b.get("plastic") for b in inner["bodies"])

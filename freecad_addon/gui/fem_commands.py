@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemReport", "FAP_FemCurves", "FAP_FemAnim")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -437,6 +437,70 @@ class FemCurvesCommand:
         show_png(png, T("结果曲线"), _mw())
 
 
+class FemAnimCommand:
+    """变形动画（细则-F19，对标表 9.1）"""
+
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_anim.svg"), "MenuText": T("变形动画"),
+                "ToolTip": T("把静力变形或各阶振型画成会动的图（GIF），自动放大，可以直接放进报告、发给别人")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        from PySide import QtWidgets
+
+        from freecad_addon.fc import fem_anim
+
+        an = _analysis()
+        wd = Path(an.FapWorkDir)
+        rp = wd / "result.json"
+        if not rp.is_file():
+            _say("变形动画", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        items = fem_anim.shapes(json.loads(rp.read_text(encoding="utf-8")), wd)
+        if not items:
+            _say("变形动画", "这次的结果没有能动起来的：静力、模态才有")
+            return
+        k = 0
+        if len(items) > 1:
+            name, ok = QtWidgets.QInputDialog.getItem(_mw(), T("变形动画"), T("画哪一个："), [x["name"] for x in items], 0, False)
+            if not ok:
+                return
+            k = [x["name"] for x in items].index(name)
+        try:
+            out = fem_anim.render(items[k], wd / f"anim-{items[k]['step']}-{k + 1}.gif")
+        except fem_anim.AnimError as e:
+            _say("变形动画", str(e), warn=True)
+            return
+        show_gif(out["path"], T("变形动画"), _mw())
+
+
+LAST_ANIM = None                   # 最近打开的动画窗口（测试、验收截图用）
+
+
+def show_gif(path, title: str, parent=None):
+    from PySide import QtGui, QtWidgets
+
+    dlg = QtWidgets.QDialog(parent)
+    dlg.setWindowTitle(title)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    lab = QtWidgets.QLabel()
+    mv = QtGui.QMovie(str(path))
+    lab.setMovie(mv)
+    lay.addWidget(lab)
+    lay.addWidget(QtWidgets.QLabel(T("动画已存：") + str(path)))
+    dlg._movie = mv
+    mv.start()
+    dlg.show()
+    global LAST_ANIM
+    LAST_ANIM = dlg
+    return dlg
+
+
 class MeshPanel:
     """网格与坏单元（细则-F5b 决定 3、4）：网格信息，坏单元 / 局部改直的单元逐个列出；点一行选中那个点、视图转过去"""
 
@@ -658,6 +722,7 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemDesign", FemDesignCommand())              # 设计方案（细则-F17）
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
+    FreeCADGui.addCommand("FAP_FemAnim", FemAnimCommand())
     FreeCADGui.addCommand("FAP_FemMesh", FemMeshCommand())
     FreeCADGui.addCommand("FAP_FemShellBeam", FemShellBeamCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):
