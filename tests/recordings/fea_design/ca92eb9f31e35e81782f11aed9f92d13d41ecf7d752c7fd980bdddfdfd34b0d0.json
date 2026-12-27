@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ca92eb9f31e35e81782f11aed9f92d13d41ecf7d752c7fd980bdddfdfd34b0d0",
+  "response": {
+    "id": "28ccaed0-faeb-4bd8-954a-f2064e106e81",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2
+            },
+            {
+              "name": "x1",
+              "quote": "压力 1，现值 0.05 MPa",
+              "unit": "MPa",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 2.5
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "x2",
+              "quote": "2、2.5、3、4 mm",
+              "unit": "mm",
+              "value": 4
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚用 2、2.5、3、4 mm 四种规格比一比",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -1071,9 +1071,9 @@ def _prog_frame(frame: dict | None, top: float) -> dict | None:
     return {"origin": [float(v) for v in o], "x": [float(v) for v in R[:, 0]], "z": [float(v) for v in R[:, 2]]}
 
 
-def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
+def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict, stock_tri=None):
     """本装夹程序坐标里的料顶函数（ADR-0258）：工件坐标的毛坯减去前面的工序，三向 dexel，只多不少；
-    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）"""
+    离零件不到“余量 + 忽略薄于”的料不算（前面工序留的余量层）。stock_tri：毛坯模型的三角形（工件坐标；ADR-0337），给了按模型形状"""
     from analysis.cam import rest5x
 
     from . import cam_rough3d
@@ -1083,7 +1083,22 @@ def _rest5x_top(frame, top: float, stock_work, ops, shape, spec: dict):
     radial = float(spec.get("stock_to_leave", spec.get("allow_side", 0.3)))
     axial = float(spec.get("stock_to_leave_axial", spec.get("allow_floor", radial)))
     ignore = float(spec.get("ignore_mm") or axial)
-    return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore)
+    return rest5x.stock_top(lo, hi, R, o, ops, part_tri=cam_rough3d.triangles(shape, top, 0.1), gap=radial + ignore, stock_tri=stock_tri)
+
+
+def _stock_model_top(top: float, lo, hi, stock_shape):
+    """毛坯模型 → 三轴程序坐标里的料顶函数（ADR-0337）：三向 dexel 按模型三角网格求交，不减任何工序、不扣零件附近"""
+    from analysis.cam import rest5x
+
+    R, o = rest5x.frame_of(_prog_frame(None, top))
+    return rest5x.stock_top(lo, hi, R, o, stock_tri=triangles_of(stock_shape, top))
+
+
+def triangles_of(shape, top: float):
+    """毛坯模型 → 工件坐标（Z0 在零件顶面）的三角形（ADR-0337）"""
+    from . import cam_rough3d
+
+    return cam_rough3d.triangles(shape, top, 0.1)
 
 
 LINK_KINDS = ("face", "pocket", "rest", "profile")     # 刀路连接（ADR-0274）对这几种 FreeCAD 工序生效
@@ -1132,6 +1147,45 @@ def rest2d_spec(spec: dict, shape, top: float) -> dict:
     return out
 
 
+def _region(mv: list[dict], spec: dict, shape, label: str, tilted, top: float) -> list[dict]:
+    """加工边界、避让区（ADR-0342）：出完刀路后、刀路连接前按 spec["region"] 裁；没设原样返回"""
+    rg = spec.get("region")
+    if not rg:
+        return mv
+    if tilted:
+        raise CamFcError(f"{label}：倾斜面（3+2）装夹里还不能用加工边界 / 避让区")
+    from analysis.cam import region2d
+
+    mode = rg.get("mode", "none")
+    polys = rg.get("polys") or []
+    if mode == "box":
+        bb = exact_bbox(shape)
+        polys = [region2d.box_poly((bb.XMin, bb.YMin), (bb.XMax, bb.YMax))]
+    reg = region2d.Region(float(spec["tool"]["diameter_mm"]) / 2, polys=polys if mode in ("box", "curves") else [],
+                          avoid=rg.get("avoid_polys") or [], contain=rg.get("contain", "center"),
+                          offset=float(rg.get("offset_mm") or 0.0), clear=float(rg.get("avoid_clear_mm") or 0.0))
+    out, info = region2d.clip_moves(mv, reg, top=top, plunge_f=spec.get("plunge_mm_min", spec.get("feed_mm_min")),
+                                    link=rg.get("avoid_link", "lift"))
+    if not region2d.has_cut(out):
+        raise CamFcError(f"{label}：加工边界 / 避让区把刀路全裁掉了")
+    if info["cuts"]:
+        txt = f"加工边界 / 避让区：裁掉 {info['cuts']} 处" + (f"（绕过 {info['detours']} 处）" if info.get("detours") else "")
+        out = [{"t": "comment", "text": txt}] + out
+    return out
+
+
+def _avoid_blocked(spec: dict):
+    """设了避让区时给刀路连接用的 blocked(a, b)（ADR-0345 决策 4：不抬刀、最小抬刀不能从避让区上方低空平移）；没设返回 None"""
+    rg = spec.get("region") or {}
+    if not rg.get("avoid_polys"):
+        return None
+    from analysis.cam import region2d
+
+    reg = region2d.Region(float(spec["tool"]["diameter_mm"]) / 2, avoid=rg["avoid_polys"],
+                          clear=float(rg.get("avoid_clear_mm") or 0.0))
+    return reg.blocked
+
+
 def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[dict], list]:
     """2.5 轴工序的刀路连接（ADR-0274）：进给高度、螺旋 / 斜线下刀、不抬刀、最小抬刀；非中心切削刀还要直插的报错。
     返回 (动作表, 预钻孔 [(x, y, z)])——下刀方式为预钻孔（ADR-0297）时才有孔"""
@@ -1145,7 +1199,8 @@ def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[
                                    ramp_deg=float(lk.get("ramp_deg", 2.0)), helix_d=float(lk.get("helix_d_mm", 0.0)),
                                    feed_height=bool(lk.get("feed_height", False)), clear=float(lk.get("clear_mm", 1.0)),
                                    stay_down=float(lk.get("stay_down_mm", 0.0)), retract=lk.get("retract", "full"),
-                                   stock_box=None if bb is None else (bb.XMin, bb.YMin, bb.XMax, bb.YMax))
+                                   stock_box=None if bb is None else (bb.XMin, bb.YMin, bb.XMax, bb.YMax),
+                                   blocked=_avoid_blocked(spec))
     except ValueError as e:
         raise CamFcError(str(e)) from e
     if t.get("center_cutting") is False and lk.get("entry", "plunge") != "plunge" and info["plunge_left"]:
@@ -1239,11 +1294,17 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 prev = [(cam_rough3d.R3_spec(o), o["moves"]) for o in prog_ops]
                 rest = spec0["type"] == "rest3d"
                 by_ops = rest and not spec0.get("rest_ref")   # 残料来源 = 参考刀（ADR-0266）：不看前面的工序
-                fn = None
-                if frame or (by_ops and rest_from):       # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
+                fn = sm_top = None
+                # 毛坯模型（ADR-0337）：三轴的三维开粗按模型的料顶分层（模型外面是空气）；按工序算残料的残料开粗，料顶的初始毛坯按模型形状
+                use_sm = stock_shape is not None and not frame and not spec0.get("rest_ref")
+                if use_sm and not rest:
+                    sm_top = _stock_model_top(top, lo, hi, stock_shape)
+                    hi = (hi[0], hi[1], min(hi[2], sm_top.z_max)) if math.isfinite(sm_top.z_max) else hi
+                if frame or (by_ops and rest_from) or (use_sm and rest):   # 倾斜面里、或前面有别的装夹的工序（ADR-0258）：料顶按 dexel 算
                     fn = _rest5x_top(frame, top, stock_work or (lo, hi),
                                      ([{"tool": o["tool"], "moves": o["moves"], "frame": _prog_frame(frame, top)} for o in prog_ops]
-                                      + list(rest_from)) if by_ops else [], m.Shape, spec0)
+                                      + list(rest_from)) if by_ops else [], m.Shape, spec0,
+                                     stock_tri=triangles_of(stock_shape, top) if use_sm else None)
                     if by_ops and not prog_ops and not rest_from:
                         raise CamFcError("残料开粗前面要有别的铣削工序（它只铣前面工序剩下的料）")
                     if not math.isfinite(fn.z_max):
@@ -1253,7 +1314,8 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 try:
                     if (spec0.get("link") or {}).get("entry") == "predrill" and (frame or stock_box):
                         raise CamFcError("{}：倾斜面装夹里的三维开粗还不支持预钻孔下刀，改螺旋或直插".format(spec0.get("title", "三维开粗")))
-                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn)
+                    mv, _info = cam_rough3d.moves(m.Shape, spec0, top=top, stock_lo=lo, stock_hi=hi, prev_ops=prev, stock_top=fn,
+                                                  stock_model=sm_top)
                 except cam_rough3d.Rough3dError as e:
                     raise CamFcError(str(e)) from e
                 holes = _info.get("holes", [])           # 预钻孔下刀（ADR-0298）
@@ -1268,6 +1330,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 except cam_chain.ChainError as e:
                     raise CamFcError(str(e)) from e
                 spec, label = spec0, spec0.get("title", "按链铣轮廓")
+                mv = _region(mv, spec, shape, label, frame or stock_box, float(stock_top))
             elif _own(spec0):
                 spec, mv, label = spec0, own_moves(spec0, m.Shape), spec0.get("title", spec0["type"])
             elif face_own(spec0):                       # 面铣之字形 / 单向 / 最后一刀精铣：问渠自己算（ADR-0285）
@@ -1277,6 +1340,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
                 spec, label = spec0, spec0.get("title", "面铣")
                 mv = face_moves(spec0, (bb0.XMin - s4[0], bb0.YMin - s4[2], bb0.XMax + s4[1], bb0.YMax + s4[3]), float(stock_top),
                                 float(spec0.get("allow_floor") or 0.0))
+                mv = _region(mv, spec, shape, label, False, float(stock_top))
                 lk = spec.get("link") or {}
                 if lk:
                     mv, holes = _relink(mv, spec, lk, float(stock_top), bb0)
@@ -1300,6 +1364,7 @@ def program(shape, ops: list[dict], *, number: int = 6001, title: str = "2.5 轴
 
                     mv = P.lead_arcs(mv, float(lk.get("lead_r_mm") or 0.0) or float(spec["tool"]["diameter_mm"]) / 2,
                                      safe=max((x["z"] for x in mv if x["t"] == "rapid"), default=5.0), comp=spec.get("comp"))
+                mv = _region(mv, spec, shape, label, frame or stock_box, float(stock_top))
                 if lk and spec["type"] in LINK_KINDS:
                     mv, holes = _relink(mv, spec, lk, float(stock_top), None if stock_box else exact_bbox(shape))
             if not mv:

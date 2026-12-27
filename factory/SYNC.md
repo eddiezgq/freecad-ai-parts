@@ -52,7 +52,7 @@ digital/hub/fap_library.py    # 选型零件库（ADR-0058）
 digital/hub/products.py       # 新产品进工厂（ADR-0061）
 digital/hub/enterprise_api.py # 上面这些企业功能挂到枢纽上的唯一入口（共有的 hub/app.py 有它就调用 mount）
 digital/hub/seats_api.py      # 浮动席位（ADR-0066），由 enterprise_api 挂上
-digital/hub/tooling.py        # 刀具管理（ADR-0319），由 enterprise_api 挂上
+digital/hub/tooling.py        # 刀具管理（ADR-0323），由 enterprise_api 挂上
 digital/hub/tooling_api.py
 digital/bridge/lib/erp_enterprise.js   # 桥接里企业独有的提议（CAD 方案转生产物料、到货入库），共有的 erp.js 有它就加载
 digital/cae/_fap.py           # 计算转接到 analysis/（ADR-0060）

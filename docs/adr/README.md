@@ -106,5 +106,32 @@
 | 0314 | [0314-cam-inch-hole-threads.md](0314-cam-inch-hole-threads.md) | 问渠CAM 孔特征的英制统一螺纹（UNC / UNF / UNEF）攻丝：ASME B1.1 牙数表换螺距、规格名作标题、丝锥按大径与螺距配刀（容差 1e-3）；海德汉 Q239 写 4 位（对标清单 A10 / A8） |
 | 0315 | [0315-cam-solid-stock-view.md](0315-cam-solid-stock-view.md) | 问渠CAM 回放的在制毛坯画成三维实体：三向 dexel 射线交点重建封闭表面（Surface Nets），3+2 侧孔、倒扣任何角度可见；格点超 200 万隔格取（对标清单 F1） |
 | 0316 | [0316-cam-solid-deviation-view.md](0316-cam-solid-deviation-view.md) | 问渠CAM 色差画在三维实体上：每个三角形取最近毛坯表面点的偏差，上色范围内按到零件三角网格的精确距离（长边对半分 + k-d 树局部搜索，与逐对算一致）；侧孔、倒扣的过切 / 残留可见（对标清单 F2） |
+| 0318 | [0318-ai-shaft-drawing-tolerances.md](0318-ai-shaft-drawing-tolerances.md) | AI 设计零件的工程图标公差、形位公差、粗糙度（依据 NSK 样本），问渠 CAD 里用国标图框；没有依据的不标、列给人补 |
+| 0319 | [0319-selection-verdict-and-order-drawing.md](0319-selection-verdict-and-order-drawing.md) | 选型结论分得清“通过，法兰按图订货”和“缺数据”，给订货图；没有带得动的驱动器时照样给电机与减速器，写明要什么样的驱动器 |
 | 0317 | [0317-cam-deviation-scale-pick.md](0317-cam-deviation-scale-pick.md) | 问渠CAM 色差加数值色标与点选读数：7 档分段色标（公差 ×1 / 2 / 5，可改，只改颜色）、每档占表面积比例、视图里点毛坯表面读那一面的偏差（精确最近面）（对标清单 F2） |
+| 0335 | [0335-ai-part-gearbox-housing.md](0335-ai-part-gearbox-housing.md) | AI 设计零件加箱体（单级平行轴，上下剖分）：两半的形状、齿轮力、半箱有限元；量壁厚提速 |
+| 0331 | [0331-ai-part-motor-bracket.md](0331-ai-part-motor-bracket.md) | AI 设计零件加电机安装支架（L 形，可加筋）：底板掀起、组合截面手算、尺寸表驱动的三维 |
+| 0330 | [0330-ai-part-flange-and-bolt-group.md](0330-ai-part-flange-and-bolt-group.md) | AI 设计零件加法兰盘：共同流程（手算多轮、有限元只算最后一次）、螺栓组手算、可编辑三维 |
+| 0335 | [0335-ai-part-gearbox-housing.md](0335-ai-part-gearbox-housing.md) | AI 设计零件加箱体（单级平行轴，上下剖分）：两半的形状、齿轮力、半箱有限元；量壁厚提速 |
+| 0334 | [0334-ai-part-bearing-housing.md](0334-ai-part-bearing-housing.md) | AI 设计零件加轴承座（整体式，带底脚）：寿命、螺栓组、灰铸铁按壁厚折减强度 |
+| 0332 | [0332-cam-mill-wcs-setup.md](0332-cam-mill-wcs-setup.md) | 问渠CAM 铣削作业设工件坐标：选面朝上、绕 Z 转、原点放毛坯角点 / 中心 / 选的点，零件摆成副本，改了毛坯不出程序（对标清单 H9） | 已接受 |
+| 0333 | [0333-cam-mill-flip-job.md](0333-cam-mill-flip-job.md) | 问渠CAM 铣削“建翻面作业”：底面朝上、毛坯 = 零件 ∪ 零件底面以下的毛坯，工序另起草，未知项逐条确认（对标清单 H9 / H8） | 已接受 |
+| 0336 | [0336-cam-pass-result-stock.md](0336-cam-pass-result-stock.md) | 问渠CAM 铣削作业的加工结果传给下一作业当毛坯（建下一作业、翻面毛坯用加工结果）、STL 毛坯；顺带修设工件坐标后已有工序不重算刀路（对标清单 H8） | 已接受 |
+| 0340 | [0340-mbd-panel-duty-cycle.md](0340-mbd-panel-duty-cycle.md) | 多体动力学窗口能填搬运节拍（起始姿态、停顿、往返），给出关节受力，补英文 |
+| 0341 | [0341-ai-part-ports.md](0341-ai-part-ports.md) | AI 设计的法兰入企业库时带两面的接口（孔型取自测量），放进布局时显示真实形状 |
+| 0337 | [0337-cam-stock-model-3d.md](0337-cam-stock-model-3d.md) | 问渠CAM 毛坯模型用到三维开粗（按模型料顶分层、铸件皮铣到零件底面）和倾斜面 / 五轴联动的材料去除仿真（对标清单 H8） | 已接受 |
+| 0339 | [0339-cam-chain-direction-start.md](0339-cam-chain-direction-start.md) | 问渠CAM 按链铣轮廓手改走刀方向（顺铣 / 逆铣，切入切出圆弧跟着换边）和起点（点选零件顶点：封闭链投影插点切入、开放链从近端起并注明顺逆铣改变）（对标清单 H3） | 已接受 |
+| 0342 | [0342-cam-2d-boundary-avoid.md](0342-cam-2d-boundary-avoid.md) | 问渠CAM 2.5 轴工序与按链铣轮廓的加工边界和避让区（裁掉安全高度以下出界、进避让区的刀路，抬刀越过再直插；对标清单 H3） | 已接受 |
+| 0343 | [0343-cam-path-dash-lead-color.md](0343-cam-path-dash-lead-color.md) | 问渠CAM 刀路线框快移画虚线、切入切出单独分色、斜线 / 螺旋下刀算下刀（只给显示的标记，程序不变）（对标清单 H4） | 已接受 |
+| 0345 | [0345-cam-avoid-around.md](0345-cam-avoid-around.md) | 问渠CAM 2.5 轴避让区自动绕行（切削深度沿等距线绕、不出本工序切削范围）；刀路连接不再从避让区上方低空越过（对标清单 H3） | 已接受 |
+| 0320 | [0320-live-language-switch.md](0320-live-language-switch.md) | 切换界面语言时已打开的 AI 窗口原地换字；换件换不了时写明卡在哪 |
+| 0321 | [0321-cam-tool-numbers-stock-model.md](0321-cam-tool-numbers-stock-model.md) | 问渠CAM 车削工序改的刀号进程序（内部固定刀号、出程序换号）并在出程序前核对（不一致不出）；工艺卡草稿不带网格（出处账写得出）；毛坯模型进回放与三维比对（平缝机卡点 ⑥⑦⑧） |
+| 0323 | [0323-tool-management-module.md](0323-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
 | 0319 | [0319-tool-management-module.md](0319-tool-management-module.md) | 问渠刀具管理模块：企业版工厂枢纽“刀具管理”——刀具零件、组装、个体（条码）、库存流水、补货；接 ERPNext（库存移动单、请购单）、其他 ERP（CSV）、问渠CAM 刀具库；分三期（机床刀库 / 对刀仪 / 刀补、报工驱动寿命与成本） |
+| 0324 | [0324-cam-tool-holder-editor.md](0324-cam-tool-holder-editor.md) | 问渠CAM 刀具 / 刀柄图形化编辑：刀具库“外形与刀柄”页画半剖面（刃部即仿真形状）、刀柄外形点表与图上拖点、从三维模型（厂家 STEP）取刀柄外形（剖面外包络）、外形毛病提示（对标清单 E1） |
+| 0326 | [0326-fea-fracture.md](0326-fea-fracture.md) | 有限元加裂纹：算例格式加平面裂纹、断裂性能、失效评定与裂纹扩展步骤，新增裂纹扩展数据格式；没写断裂韧度时结论判 unknown（细则-F16，对标 ANSYS 7.12） | 已接受 |
+| 0322 | [0322-cam-lathe-job-fixes.md](0322-cam-lathe-job-fixes.md) | 问渠CAM 车削件轴线不沿 Z 自动建摆正副本、读不出不留空作业；作业面板加尾座（夹具没写套筒时逐条确认）；作业面板按钮分三行（平缝机卡点 ⑤⑨⑩） |
+| 0338 | [0338-fea-design-study.md](0338-fea-design-study.md) | 有限元设计研究：改尺寸、载荷、材料后自动重建重算，列方案表或自动找最好的；推测值只决定下一个算谁，入选方案必须真算（细则-F17，对标 ANSYS 1.4） | 已接受 |
+| 0325 | [0325-cam-toolpath-display.md](0325-cam-toolpath-display.md) | 问渠CAM 刀路线框按类型 / 按刀分色（快移、下刀、退刀、切削、孔加工）、起点、快移显隐、补画攻丝刀路（对标清单 H4） |
+| 0344 | [0344-fea-rotordynamics.md](0344-fea-rotordynamics.md) | 有限元转子动力学：加转子分析步（转轴、最高与工作转速、附件惯量、轴承两向刚度与阻尼、不平衡量），静止振型加陀螺项求临界转速；缺刚度、缺惯量判 unknown；全靠轴承固定的算例支承可为空（细则-F18，对标 ANSYS 7.16） | 已接受 |
+| 0346 | [0346-cam-chain-window-point-start.md](0346-cam-chain-window-point-start.md) | 问渠CAM 按链铣轮廓窗口框选（只用选中的水平边、不往外接、面和竖边自动丢掉）、链上任意点（坐标 X Y）当起点（对标清单 H3） | 已接受 |

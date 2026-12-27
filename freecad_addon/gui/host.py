@@ -53,6 +53,10 @@ class ToolsHost:
     def library(self):
         if self._lib is None:
             self._lib = self._factory()
+            from freecad_addon.fc import shapes
+
+            top = getattr(self._lib, "top", None)                 # 企业库里 AI 设计的零件：布局里显示真实形状（ADR-0341）
+            shapes.MODEL_FILE = top.model_file if hasattr(top, "model_file") else None
         return self._lib
 
     def lookup(self, cid: str) -> dict | None:

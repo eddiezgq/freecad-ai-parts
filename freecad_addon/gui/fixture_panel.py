@@ -11,6 +11,7 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from assist.i18n import tr as T
 from freecad_addon.core.fixture_plan_model import PlanModel
+from freecad_addon.gui.vscroll import VScroll
 
 HEAD = ["点名", "面", "x", "y", "z"]
 
@@ -62,7 +63,7 @@ class FixturePanel(QtWidgets.QDockWidget):
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
-        self.setWidget(body)
+        self.setWidget(VScroll(body))
         self._filling = False
         self.open_button.clicked.connect(lambda *_: self.open_part())
         self.ai_button.clicked.connect(lambda *_: self.run_ai())

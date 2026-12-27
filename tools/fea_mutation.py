@@ -2,7 +2,7 @@
 
 不改源码：用验证手册对应的标准题测试，在运行时注入一处错误（变异），看哪些题由通过变为失败。
   求解器输入（tools/mutation/ccx_mutant.py 改写 .inp）：E101、E105、NU25、HYPER105、CREEP105、PLY5、RHO103、LOAD102；
-  后处理、数据、核查（tools/mutation/mutplugin.py 在测试进程里打补丁）：VMSHEAR、DATAE105、TRUSTTOL。
+  后处理、数据、核查（tools/mutation/mutplugin.py 在测试进程里打补丁）：VMSHEAR、DATAE105、TRUSTTOL、CRACKOPEN。
 另跑一次不变异的（BASE）。结果写 docs/verification/mutation.json：每个变异下每道题通过与否、每道题抓住了哪些变异。
 验证手册（assist/fea_verification_cases.json）每题的 catches 就从这里来（--write-catalog）。
 
@@ -40,6 +40,7 @@ MUTANTS = {
     "DATAE105": ("数据", "材料库的弹性模量 +5 %（求解与参考值同源时会同时错）", "data",
                  "Young's modulus in the material library +5 % (wrong in both solution and reference if both read it)"),
     "TRUSTTOL": ("核查", "网格收敛核查容差放宽 10 倍", "checks", "mesh-convergence tolerance loosened tenfold"),
+    "CRACKOPEN": ("核查", "裂纹闭合核查失效：受压的裂纹也当成张开", "checks", "crack closure check disabled: a crack in compression is treated as open"),
 }
 
 
