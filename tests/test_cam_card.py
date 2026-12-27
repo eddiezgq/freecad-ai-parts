@@ -91,10 +91,12 @@ def test_two_jobs_in_one_folder_keep_both_cards(tmp_path):
 
     assert save(program_numbers=[1001, 1002]) == {"工艺卡与程序单.docx"}
     first = (tmp_path / "工艺卡与程序单.docx").read_bytes()
-    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_O2001_O2002.docx"}
+    assert save(item="轴 B", program_numbers=[1001, 1002]) == {"工艺卡与程序单_轴_B_O1001_O1002.docx"}     # 别的零件、同样的程序号
+    assert save(item="轴 C", program_numbers=[1001, 1002]) == {"工艺卡与程序单_轴_C_O1001_O1002.docx"}
+    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_带螺纹的阶梯轴（示例）_O2001_O2002.docx"}
     assert (tmp_path / "工艺卡与程序单.docx").read_bytes() == first
     assert save(program_numbers=[1001, 1002]) == {"工艺卡与程序单.docx"}
-    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_O2001_O2002.docx"}
+    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_带螺纹的阶梯轴（示例）_O2001_O2002.docx"}
 
 
 def test_turned_part_figure_is_not_mirrored():
