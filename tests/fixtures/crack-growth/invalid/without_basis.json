@@ -1,0 +1,32 @@
+{
+  "why": "没有写是上限还是平均线",
+  "instance": {
+    "id": "example",
+    "name": "示例钢",
+    "family": "steel",
+    "conditions": "示例参数，非真实材料",
+    "c": 2e-07,
+    "n": 3,
+    "printed": {
+      "units": "mm_mpa_sqrt_m",
+      "c": 2e-07,
+      "n": 3
+    },
+    "threshold": {
+      "low_r_mpa_sqrt_m": 6,
+      "r_break": 0.1,
+      "high_r_mpa_sqrt_m": 7,
+      "high_r_slope": 0.85
+    },
+    "coverage": [
+      {
+        "r": 0.1,
+        "delta_k_min_mpa_sqrt_m": 5,
+        "delta_k_max_mpa_sqrt_m": 50
+      }
+    ],
+    "sources": [
+      "示例"
+    ]
+  }
+}

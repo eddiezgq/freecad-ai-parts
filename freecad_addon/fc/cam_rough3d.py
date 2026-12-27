@@ -128,10 +128,11 @@ def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0
     return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res]
 
 
-def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), stock_top=None) -> tuple[list[dict], dict]:
+def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), stock_top=None, stock_model=None) -> tuple[list[dict], dict]:
     """三维开粗（spec["type"] == "rough3d"）或残料开粗（"rest3d"，prev_ops = 前面工序 [(rough3d 刀具 spec, 动作表)]）
     → (动作表, 摘要 {"levels", "cells"})。出刀路后逐点查过切，有就报错不出程序。
-    stock_top：料顶函数（ADR-0258：倾斜面里斜放的毛坯、别的方向的工序铣过之后的料，analysis.cam.rest5x.top_fn），前面的工序已经算在里面"""
+    stock_top：料顶函数（ADR-0258：倾斜面里斜放的毛坯、别的方向的工序铣过之后的料，analysis.cam.rest5x.top_fn），前面的工序已经算在里面。
+    stock_model：毛坯模型的料顶函数（ADR-0337）：按它判每层哪里有料（整块料，不按残料的办法），模型外面是空气"""
     t = spec["tool"]
     ts = tool_spec(t)
     tol = float(spec.get("tolerance_mm", 0.1))
@@ -164,7 +165,7 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
         pl = R3.plan(tri, stock_lo, stock_hi, ts, stepdown=float(spec["step_down_mm"]), radial=radial, axial=axial, tol=tol,
                      fine=spec.get("fine_step_mm"), flat_detect=bool(spec.get("flat_detect", True)),
                      rest_ops=list(prev_ops) if rest and prev_ops and not ref else None, ignore=spec.get("ignore_mm"),
-                     stock_top=stock_top, parts=holder_parts(t), ref_tool=ref,
+                     stock_top=stock_top, stock_model=stock_model, parts=holder_parts(t), ref_tool=ref,
                      boundary={k: v for k, v in bnd.items() if k in ("mode", "polys", "contain", "offset_mm", "avoid_polys", "avoid_clear_mm")}
                      or None, order=order)
     except ValueError as e:

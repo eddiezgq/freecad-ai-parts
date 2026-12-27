@@ -157,6 +157,8 @@ class SwapBox(QtWidgets.QGroupBox):
                             if self.suggestions else "同品类中没有不至于不通过的替换件"))
         if self.suggestions:
             self.list.setCurrentRow(0)
+        elif data.get("blocked_by"):
+            self.status.setText(T("换哪个零件都还有这几条不通过，先解决它：") + "\n" + "\n".join(T(x) for x in data["blocked_by"]))
         self._show_detail()
 
     def selected(self) -> dict | None:

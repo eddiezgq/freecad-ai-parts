@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ab063cf356d97fb919ea919d6e3b099bb621043afcd21c6d30ff6ad1e6490d2a",
+  "response": {
+    "id": "f2d3f63c-01be-4371-a7bc-08638295ee8a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 12
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚分别取 6、8、10、12 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

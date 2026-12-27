@@ -103,6 +103,17 @@ def test_panel_shows_rounds_places_and_confirms(gui, doc, run_out, lib, tmp_path
     assert not p.ok.isEnabled()
 
 
+def test_confirming_fills_the_title_block_of_either_template():
+    """细则-对标SW-33 第 3 步：问渠图框的格子叫 drawing_number、approver，入库后图上还是没有图号、批准人"""
+    from freecad_addon.core.ai_design import signed_texts
+
+    kw = {"drawing_no": "J3-01", "by": "张工", "enterprise": "示范企业", "date": "2026-12-26", "was": "连接法兰", "name": "J3 输出法兰"}
+    got = signed_texts({"title": "连接法兰", "drawing_number": "—", "approver": "", "approver_date": "", "company": "", "scale": "1:1"}, **kw)
+    assert got == {"title": "J3 输出法兰", "drawing_number": "J3-01", "approver": "张工", "approver_date": "2026-12-26", "company": "示范企业", "scale": "1:1"}
+    assert signed_texts({"title": "连接法兰", "identification_number": "—", "approval_person": ""}, **kw) == {
+        "title": "J3 输出法兰", "identification_number": "J3-01", "approval_person": "张工"}
+
+
 def test_command_in_workbench(gui):
     from freecad_addon.gui.ai_design_panel import AiDesignCommand
 

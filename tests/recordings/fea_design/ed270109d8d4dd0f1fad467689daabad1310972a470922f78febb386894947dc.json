@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "ed270109d8d4dd0f1fad467689daabad1310972a470922f78febb386894947dc",
+  "response": {
+    "id": "bddd0e0c-569e-4e4a-a63e-1ccf08b6e572",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "哪个更划算"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "“更划算”是指质量最轻吗？如果要在强度或变形满足一定限制的前提下比较，这些限制（如安全系数、最大应力、最大变形或一阶频率）分别是多少？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": {
+            "quote": "梁宽加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "name": "Width",
+          "percent": null,
+          "quote": "梁宽加到 30 mm",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "梁高加到 30 mm",
+            "unit": "mm",
+            "value": 30
+          },
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": "梁高加到 30 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

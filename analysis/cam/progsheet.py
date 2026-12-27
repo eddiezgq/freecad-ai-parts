@@ -95,5 +95,6 @@ def zero_text(stock: dict | None, kind: str) -> str | None:
     if kind == "mill" and len(st.get("box") or []) == 4:
         x0, y0, x1, y1 = (float(v) for v in st["box"])
         top = st.get("top", 0.0)
-        return f"Z0 在上表面（毛坯顶面 Z{_g(top or 0.0)}）；毛坯 X {_g(x0)}～{_g(x1)}、Y {_g(y0)}～{_g(y1)}"
+        out = f"Z0 在上表面（毛坯顶面 Z{_g(top or 0.0)}）；毛坯 X {_g(x0)}～{_g(x1)}、Y {_g(y0)}～{_g(y1)}"
+        return out + "；" + st["wcs_text"] if st.get("wcs_text") else out     # 设过工件坐标（ADR-0332）：车间照它对刀
     return None

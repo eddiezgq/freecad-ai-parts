@@ -10,11 +10,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from engine.verdict import classify
 from freecad_addon.core.project import clear_calls
 from freecad_addon.core.system_layout import mechanical_connections
 
-STATUS_TEXT = {"pass": "通过", "warn": "通过（有提醒）", "fail": "不通过", "unknown": "待确认",
-               "not_applicable": "不适用"}
 ROLES = (("servo_motor", "电机"), ("reducer", "减速器"), ("drive", "驱动器"), ("adapter", "转接件"))
 GAP_MM = 50.0  # 未配合实例与已配合组件包围盒之间的间隙
 
@@ -29,6 +28,7 @@ class CandidateRow:
     min_margin: float | None
     explanation: str
     system: dict = field(repr=False)
+    verdict: dict = field(default_factory=dict, repr=False)  # engine.verdict.classify（ADR-0319）
 
 
 def _model(cid: str, lookup: Callable[[str], dict | None]) -> tuple[str, str]:
@@ -38,17 +38,36 @@ def _model(cid: str, lookup: Callable[[str], dict | None]) -> tuple[str, str]:
     return comp.get("category", ""), f"{comp.get('vendor', '')} {comp.get('model', cid)}".strip()
 
 
-def candidate_rows(result: Mapping, lookup: Callable[[str], dict | None]) -> list[CandidateRow]:
-    rows = []
-    for n, c in enumerate(result.get("candidates", []), start=1):
+def candidate_rows(result: Mapping, lookup: Callable[[str], dict | None], *, show_missing: bool = True,
+                   limit: int | None = None) -> list[CandidateRow]:
+    """show_missing 为假时不列“缺数据，待确认”的方案；“通过”“按图订货”的排在缺数据的前面，其余保持引擎的排序（ADR-0319）"""
+    rows, cands = [], []
+    for c in result.get("candidates", []):
+        v = c.get("verdict") or classify({"overall": c.get("overall", ""), "checks": (c.get("report") or {}).get("checks", [])},
+                                         c["system"], lookup)
+        if show_missing or v["key"] != "unknown":
+            cands.append((c, v))
+    cands.sort(key=lambda cv: cv[1]["key"] in ("unknown", "fail"))
+    for n, (c, v) in enumerate(cands[:limit], start=1):
         parts: dict[str, list[str]] = {}
         for item in c["system"].get("components", []):
             cat, name = _model(item["component"], lookup)
             parts.setdefault(cat, []).append(name)
-        rows.append(CandidateRow(n, c.get("overall", ""), STATUS_TEXT.get(c.get("overall", ""), c.get("overall", "")),
+        rows.append(CandidateRow(n, c.get("overall", ""), v["text"],
                                  parts, c.get("mass_kg"), c.get("min_margin"), c.get("explanation", ""),
-                                 c["system"]))
+                                 c["system"], v))
     return rows
+
+
+def verdict_lines(row: CandidateRow) -> list[str]:
+    """结论下面给人看的几行：按图订货的写订什么，缺数据的写缺哪个数（ADR-0319）"""
+    if row.verdict.get("order"):
+        return [f"{r['model']} 的电机侧法兰订货时按图做：孔位、止口照 {r['mate']['model']}。点“订货图”出图。" for r in row.verdict["order"]]
+    seen: list[str] = []
+    for m in row.verdict.get("missing", []):
+        if m["message"] not in seen:
+            seen.append(m["message"])
+    return seen
 
 
 def cells(row: CandidateRow) -> list[str]:

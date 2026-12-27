@@ -1,0 +1,87 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "b9a2add30a2e216186748c123a07bd31b71a8df55a05e76955b34e238797fbc3",
+  "response": {
+    "id": "msg_011CiQs58QYVoa3NRKG15Ehz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 8",
+              "unit": "mm",
+              "value": 8
+            },
+            {
+              "name": "b",
+              "quote": "竖板 8",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 10",
+              "unit": "mm",
+              "value": 10
+            },
+            {
+              "name": "b",
+              "quote": "竖板 6",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 6",
+              "unit": "mm",
+              "value": 6
+            },
+            {
+              "name": "b",
+              "quote": "竖板 10",
+              "unit": "mm",
+              "value": 10
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "底板 8 竖板 8",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": "底板 8 竖板 8",
+          "step": null
+        }
+      ]
+    }
+  }
+}
