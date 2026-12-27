@@ -500,6 +500,11 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     return [png, fit_png] if fit else png
 
 
+def finished(text: str) -> bool:
+    """消息框说的是不是“算完”（中英文界面都认；报错的框不是）"""
+    return "算完" in text or text.startswith("Done.")
+
+
 def run(an, timeout=1800) -> dict:
     """点“计算并核查”，等算完的消息框；返回 {box, result, seconds, peak_mb}"""
     import FreeCADGui
@@ -514,7 +519,7 @@ def run(an, timeout=1800) -> dict:
     box_ = BOXES[n0]
     res = None
     wd = getattr(an, "FapWorkDir", "") if "FapWorkDir" in an.PropertiesList else ""
-    if wd and (Path(wd) / "result.json").is_file() and "算完" in box_["text"]:
+    if wd and (Path(wd) / "result.json").is_file() and finished(box_["text"]):
         res = json.loads((Path(wd) / "result.json").read_text(encoding="utf-8"))
     return {"box": box_, "result": res, "seconds": round(time.time() - t0, 1), "peak_mb": round(mem.peak, 1)}
 

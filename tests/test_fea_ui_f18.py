@@ -121,6 +121,9 @@ def test_done_message(monkeypatch):
     monkeypatch.setattr(i18n, "lang", lambda: "en")
     en = FR.done_text(res, "", *more)
     assert "2701, 3020, 8071" in en and not i18n.has_cjk(en), en
+    from tools import fea_ui_accept as A
+
+    assert A.finished(zh) and A.finished(en) and not A.finished("Not solved: ...")       # 验收脚本两种界面都认得出算完了
 
 
 def test_english_curves_have_no_chinese(monkeypatch):
