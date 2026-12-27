@@ -1,0 +1,71 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "da09a77e14d1a0f2aa0ffc259230475bc0c38dd91841367eee292e34d31e830f",
+  "response": {
+    "id": "msg_011CiQs1qLnuv558bJjfnknB",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "6、8、10、12 mm",
+              "unit": "mm",
+              "value": 12
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚",
+          "step": null
+        }
+      ]
+    }
+  }
+}

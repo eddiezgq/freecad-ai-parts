@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemReport", "FAP_FemCurves")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -394,6 +394,23 @@ class FemSetupCommand:
             _say("分析设置", f"打不开：{exc}", warn=True)
 
 
+class FemDesignCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_design.svg"), "MenuText": T("设计方案"),
+                "ToolTip": T("改尺寸、载荷、材料后自动重算：列几个方案逐个比较，或给目标和限制自动找最好的")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_design_panel
+
+        try:
+            fem_design_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("设计方案", f"打不开：{exc}", warn=True)
+
+
 class FemCurvesCommand:
     def GetResources(self):
         return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
@@ -640,6 +657,7 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemGeomPrep", FemGeomPrepCommand())          # 几何准备（细则-F12）
     FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
+    FreeCADGui.addCommand("FAP_FemDesign", FemDesignCommand())              # 设计方案（细则-F17）
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
     FreeCADGui.addCommand("FAP_FemMesh", FemMeshCommand())

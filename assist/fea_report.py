@@ -685,8 +685,10 @@ def _resolve(p: str, base: Path) -> Path:
 
 def build(study: dict, result: dict, out: Path, *, number: str | None = None, revision: str = "草稿",
           reason: str = "首次出稿", explanation: dict | None = None, base_dir: Path | None = None,
-          study_path: Path | None = None, today: date | None = None, lang: str = "zh") -> dict:
+          study_path: Path | None = None, today: date | None = None, lang: str = "zh",
+          design: dict | None = None) -> dict:
     """出 Word 报告（与出处账、改版记录）。返回 {"docx", "ledger", "record"}。
+    design：同一份算例的设计研究 {"research": fea-design/1, "result": 结果}（细则-F17），多出一节“设计方案比较”；只写真算的数。
     lang = "en" 出英文报告（ADR-0096 第 3 步）：程序写的文字翻成英文，用户写的话与文献出处原样；数字与结果指纹与中文版完全相同"""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -706,6 +708,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         raise ValueError("结果不是算成的（status ≠ ok），不出报告：" + "；".join(result.get("messages") or []))
     if fingerprint(result.get("setup")) != fingerprint(study):
         raise ValueError("结果文件不是用这份算例算的（算例与结果里的设置不一致）")
+    if design and fingerprint(design["research"]["study"]) != fingerprint(study):
+        raise ValueError("设计方案比较不是在这份算例上做的")
     base = base_dir or Path.cwd()
     out = Path(out)
     today = today or datetime.now(UTC).date()
@@ -738,7 +742,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
            "module": f"fea {result.get('module_version', '')}"}
     lib = library_sources(study)
     L = Ledger({"study": study, "result": result, "materials": {"materials": mats}, "record": record,
-                "files": files, "env": env, "library": lib, "explain": explanation or {}}, lang)
+                "files": files, "env": env, "library": lib, "explain": explanation or {}, "design": design or {}}, lang)
     fx = facts(result)
 
     doc = Document()
@@ -1277,6 +1281,41 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
           "（按离哪根螺栓轴最近分给各螺栓，被连件绑定时判不了）。等效应力按拉应力与扭转剪应力的 von Mises 合成，扭转剪应力把整个拧紧力矩"
           f"都算作螺纹扭转，偏保守；保证应力取 {L.label('ISO 898-1')}（Bossard 技术资料 {L.label('F.004')} 转引）。")
 
+    def design_section(research, r):
+        """细则-F17：设计方案比较。表里每个数都是真算的；推测值不进报告"""
+        h("设计方案比较", 2)
+        vs, ms = research["variables"], research["metrics"]
+        kinds = {"mass": "重量（kg）", "stress_max": "最大应力（MPa）", "safety_factor": "安全系数", "displacement_max": "最大位移（mm）",
+                 "frequency": "频率（Hz）", "buckling_factor": "屈曲系数"}
+        roles = {"start": "起步", "explore": "试探", "pick": "推荐", "table": "方案", "final": "完整核查"}
+        if vs:
+            table(["改的量", "下限", "上限", "单位"], [
+                [L.txt("design", f"/research/variables/{i}/label") if v.get("label") else L.txt("design", f"/research/variables/{i}/name"),
+                 L.num("design", f"/research/variables/{i}/low"), L.num("design", f"/research/variables/{i}/high"), v["unit"] if v["unit"] != "1" else "—"]
+                for i, v in enumerate(vs)])
+        for i, c in enumerate(research.get("constraints") or []):
+            m = next(m for m in ms if m["id"] == c["metric"])
+            p(f"限制：{kinds[m['kind']]}" + (f" ≤ {L.num('design', f'/research/constraints/{i}/max')}" if "max" in c else "")
+              + (f" ≥ {L.num('design', f'/research/constraints/{i}/min')}" if "min" in c else ""))
+        rows = []
+        for k, x in enumerate(r["points"]):
+            b = f"/result/points/{k}"
+            if not x["ok"]:
+                end = L.txt("design", b + "/reason", True)
+            elif x["role"] == "final":
+                end = f"完整核查：{VERDICT.get(x['verdict'], x['verdict'])}" + ("" if x["feasible"] else "，但超限")
+            else:
+                end = "算出" if not research.get("constraints") else "满足限制" if x["feasible"] else "超限"
+            rows.append([L.num("design", b + "/n"), L.txt("design", b + "/name") if x.get("name") else roles[x["role"]],
+                         *[L.num("design", f"{b}/values/{_esc(v['name'])}") for v in vs],
+                         *([L.txt("design", b + "/material") if x.get("material") else "—"] if research.get("materials") else []),
+                         *[L.num("design", f"{b}/metrics/{_esc(m['id'])}") if x["ok"] else "—" for m in ms], end])
+        table(["序号", "来历", *[i18n.raw(v.get("label") or v["name"]) for v in vs], *(["材料"] if research.get("materials") else []),
+               *[kinds[m["kind"]] for m in ms], "结论"], rows)
+        p("每个方案都重新建了几何、重新算过，表里没有推测值。除标“完整核查”的以外，只算了一种网格，没有做网格收敛。")
+        for k in range(len(r["messages"])):
+            p(L.txt("design", f"/result/messages/{k}", True))
+
     # 四、结果
     h("四、结果")
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
@@ -1373,6 +1412,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                  ("贴合（平面）" if x["kind"] == "plane" else "贴合（同轴圆柱）") if key == "candidates" else "缝隙",
                  L.num("result", f"{gb}/between/{key}/{k}/distance_mm"),
                  "连上了" if x.get("connected") else "没连"] for key, k, x in pairs])
+    if design:
+        design_section(design["research"], design["result"])
         p("几何体检在求解前做：一个 STEP 里几块实体重叠、互不相连，零件之间重叠，或有零件没约束也没连到别的零件，都不求解。"
           "贴合：两个零件的面相距不超过布尔容差；缝隙：大于布尔容差、不超过单元尺寸。没连的贴合面、缝隙不参与计算，"
           "要传力就在连接里加绑定或接触。")
