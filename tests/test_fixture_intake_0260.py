@@ -81,7 +81,7 @@ def test_reuse_same_family_first_and_stored_as_unconfirmed(box):
 
 def test_order_family_scratch_others(box, monkeypatch):
     """次序照规则表：同族 → 从头搜 → 不同族"""
-    assert I.rules()["route"]["order"] == ["same_part", "family_reuse", "scratch", "other_reuse"]
+    assert I.rules()["route"]["order"] == ["same_part", "family_template", "template", "family_reuse", "scratch", "other_reuse"]
     seen = []
     done = load("examples/fixtures/auto/nist_ftc_11_auto.json")
     fake = lambda cap, fn, *a: seen.append(a[1]["id"] if len(a) > 1 else "scratch") or {

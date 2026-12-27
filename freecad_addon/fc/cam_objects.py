@@ -390,7 +390,8 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "ChainRamp", "按链铣轮廓：斜线下刀（封闭链沿轮廓螺旋、开放链来回之字；ADR-0302）", False)
         _add(obj, "App::PropertyFloat", "ChainRampDeg", "按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）", 2.0)
         _add(obj, "App::PropertyString", "ChainDir", "按链铣轮廓：走刀方向 climb = 顺铣 / conventional = 逆铣（刀心在链上时 = 链顺序 / 反过来；ADR-0339）", "climb")
-        _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
+        _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7）或坐标 X… Y…（零件坐标 mm，ADR-0346），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
+        _add(obj, "App::PropertyString", "ChainMode", "按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）", "auto")
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeckRetract", "攻丝：断屑退刀距离 mm（啄式每刀只反转退这么多，最后一刀退回 R；0 = 每次退回 R 排屑，ADR-0306）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
@@ -1459,14 +1460,23 @@ def _mill_spec(job, op):
         if cdir not in cam_chain.DIRS:
             raise CamObjError(f"{op.Label}：走刀方向 {cdir} 不认识（climb = 顺铣 / conventional = 逆铣）")
         spec["chain_dir"] = cdir
+        mode = (str(getattr(op, "ChainMode", "") or "auto")).strip()
+        if mode not in cam_chain.MODES:
+            raise CamObjError(f"{op.Label}：怎么接链 {mode} 不认识（auto = 点一条自动接 / window = 只用选中的边）")
+        spec["chain_mode"] = mode
         cst = (str(getattr(op, "ChainStart", "") or "")).strip()
-        if cst:                                    # 指定起点（ADR-0339）：零件上的顶点
+        try:
+            ps = cam_chain.parse_start(cst)
+        except cam_chain.ChainError as e:
+            raise CamObjError(f"{op.Label}：{e}") from e
+        if ps and ps[0] == "vertex":               # 指定起点（ADR-0339）：零件上的顶点
             try:
-                vx = job.Model.Shape.getElement(cst) if cst.startswith("Vertex") else None
+                vx = job.Model.Shape.getElement(cst)
             except Exception:  # noqa: BLE001 —— 找不到就是 None
                 vx = None
             if vx is None or type(vx).__name__ != "Vertex":
-                raise CamObjError(f"{op.Label}：起点 {cst} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的顶点”")
+                raise CamObjError(f"{op.Label}：起点 {cst} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的点”")
+        if ps:                                     # 顶点或坐标 X… Y…（ADR-0346）
             spec["chain_start"] = cst
         lr = float(getattr(op, "ChainLeadR", 0.0) or 0.0)
         if lr < 0:
@@ -4027,13 +4037,30 @@ def _add_probe(setup, job, faces: list | None):
     return op
 
 
+def chain_pick(shape, names: list) -> tuple[list[str], str]:
+    """视图里选中的子元素名 → (存进工序的边名, 接链方式)（ADR-0346）：全是水平边 → auto 原样；
+    混有面、顶点、竖 / 斜边（框选的特征）→ window，只留边名；一条水平边都没有报错"""
+    from freecad_addon.fc import cam_chain
+
+    names = [str(n) for n in names]
+    keep, drop = cam_chain.window_edges(shape, names)
+    if not keep:
+        raise CamObjError("按链铣轮廓：先在视图里点选零件上的边（选一条就会沿相连的边自动接成链；"
+                          "Shift+E 框选一片就只用框里的水平边）")
+    if not drop:
+        return names, "auto"
+    return [n for n in names if n.startswith("Edge")], "window"
+
+
 def _add_chain(setup, job, edges: list | None):
-    """按链铣轮廓（ADR-0300）：刀取刀具库里最大的平底刀（没有就最大的圆角刀），参数按外轮廓规则（侧铣工况）"""
+    """按链铣轮廓（ADR-0300）：刀取刀具库里最大的平底刀（没有就最大的圆角刀），参数按外轮廓规则（侧铣工况）；
+    选中里混有面、顶点、竖边就按窗口框选只用水平边（ADR-0346）"""
     from assist import cam_process as CP
     from freecad_addon.core import cam_study as S
 
-    if not edges or not all(str(n).startswith("Edge") for n in edges):
+    if not edges:
         raise CamObjError("按链铣轮廓：先在视图里点选零件上的边（选一条就会沿相连的边自动接成链）")
+    edges, mode = chain_pick(job.Model.Shape, list(edges))
     if getattr(setup, "Frame", ""):
         raise CamObjError("倾斜面（3+2）装夹里还不能按链铣轮廓，在三轴装夹里加")
     ts = [t for k in ("flat_endmill", "bull_endmill") for t in _lib(job)["tools"] if t["kind"] == k]
@@ -4049,6 +4076,9 @@ def _add_chain(setup, job, edges: list | None):
                 reason="按链铣轮廓：刀具库里最大的平底刀，参数按外轮廓规则（可在面板里换刀）",
                 src={k: ("rule" if status == "pass" else "teach") for k in params})
     op.Geometry = [(job.Model, list(edges))]
+    if not hasattr(op, "ChainMode"):
+        op.Proxy.setup(op)
+    op.ChainMode = mode
     op.Check = "待确认"
     regenerate(op)
     return op

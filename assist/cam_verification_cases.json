@@ -4704,6 +4704,66 @@
   "category": "geom",
   "title": {"zh": "FreeCAD 面铣绕过压板：快移少于抬刀越过、刀位都在压板外、自适应设绕过报错", "en": "FreeCAD facing around a clamp: fewer rapids than lifting, all points outside the clamp, adaptive rejects going around"},
   "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-552",
+  "test": "tests/test_cam_chain_window_0346.py::test_parse_start",
+  "category": "post",
+  "title": {
+   "zh": "链起点文字：顶点名、坐标 X Y 都认，缺 Y、乱写报错",
+   "en": "chain start text: vertex names and X Y coordinates parsed, missing Y / junk rejected"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-553",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_two_bosses",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选两个凸台（混着竖边、顶面、顶点）：2 条封闭链、丢掉 12 个",
+   "en": "window chaining two bosses (with vertical edges, top faces, vertices): 2 closed chains, 12 elements dropped"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-554",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_does_not_grow",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选只框台阶根部一条边：不往框外接",
+   "en": "window chaining one step-root edge: does not grow beyond selection"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-555",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_two_heights_and_fork",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选不同高度各成一条链，三条以上交一点报分叉",
+   "en": "window chaining: different heights form separate chains, branches rejected"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-556",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_point_start_mid_edge",
+  "category": "geom",
+  "title": {
+   "zh": "链上任意点起点：切入点在刀心路径上离指定点最近处（外形偏置 = 刀具半径）",
+   "en": "chain start at a point: entry at nearest point of tool-centre path (offset = tool radius)"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-557",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_op_window_calculate",
+  "category": "must",
+  "title": {
+   "zh": "整步：框选新建工序自动用窗口框选，计算无错误级检查，坐标格式错报错",
+   "en": "full step: box-selected new op uses window mode, calculation has no errors, bad coordinates rejected"
+  },
+  "source": "ADR-0346"
  }
 ]
 }

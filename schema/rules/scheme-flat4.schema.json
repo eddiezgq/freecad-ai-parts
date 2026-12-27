@@ -139,7 +139,8 @@
         "side_spread_min_frac",
         "no_floating_support_under_clamp",
         "support_gap_min_mm",
-        "cog_margin_mm"
+        "cog_margin_mm",
+        "stop_margin"
       ],
       "properties": {
         "support_count": {
@@ -170,6 +171,9 @@
           "$ref": "#/$defs/param"
         },
         "cog_margin_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "stop_margin": {
           "$ref": "#/$defs/param"
         }
       }
