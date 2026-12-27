@@ -22,6 +22,7 @@ import json
 import math
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import threading
@@ -51,6 +52,7 @@ ROWS_F15 = ("4.6", "7.4", "7.2", "4.5.1")               # 细则-F15：铺层、
 ROWS_F16 = ("7.12.1", "7.12.2", "7.12.3")            # 细则-F16：应力强度因子、失效评定图、裂纹扩展寿命
 ROWS_F17 = ("1.4.1", "1.4.2", "1.4.3", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
 ROWS_F18 = ("7.16.1", "7.16.2", "7.16.3")            # 细则-F18：坎贝尔图与临界转速、不平衡响应、轴承刚度没填
+ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束与带惯量的质量、连接件过硬、变形动画
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -330,7 +332,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
                 probes=None, lines=None, curves: dict | None = None, matl: dict | None = None, fit: dict | None = None,
-                adaptive: tuple | None = None, cracks=None, rotor=None):
+                adaptive: tuple | None = None, cracks=None, rotor=None, remote=None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
     "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
@@ -339,7 +341,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     细则-F14：matl = {零件名: (材料模型, 参数文字, 出处)}；fit = {零件名: (材料模型, {框名: 粘贴的数据}, 名称或温度, 出处, 接在后面的参数)}
     （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)
     细则-F16：cracks = [{"id", "at": (零件, 面或棱边, (x, y, z)), "shape", "size": 尺寸文字, "fracture": 断裂性能文字}]（在三维视图里点位置）
-    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]"""
+    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]；细则-F19：remote 同样写法"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -425,6 +427,13 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p._pick_crack()
         p.cracks.item(p.cracks.rowCount() - 1, 3).setText(c["size"])
         p.cracks.item(p.cracks.rowCount() - 1, 4).setText(c.get("fracture", ""))
+    for x in remote or []:                            # 细则-F19：远端点表——选面、点“取选中的面 → 远端点表”、填参数
+        p._add_remote({"kind": x["kind"]})
+        FreeCADGui.Selection.clearSelection()
+        for sub in x["side"][1]:
+            FreeCADGui.Selection.addSelection(x["side"][0], sub)
+        p._pick_remote()
+        p.remote.item(p.remote.rowCount() - 1, 2).setText(x["params"])
     for x in rotor or []:                             # 细则-F18：转子表——选面、点“取选中的面 → 转子表”、填参数
         p._add_rotor({"kind": x["kind"]})
         FreeCADGui.Selection.clearSelection()
@@ -475,7 +484,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
-    show = p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
+    show = p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
         x.split("|")[0] in ("random", "response_spectrum", "transient_direct", "rotor") for x in steps) else None
     if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
         from PySide import QtWidgets
@@ -2986,6 +2995,100 @@ def row_7_16_3():
     return row("7.16.3", "轴承刚度没填", checks, [x for x in pngs if x])
 
 
+def _end_beam(name: str, remote: list, step: str):
+    """方梁 20 × 20 × 400（Q235），一端固定，另一端面上放远端点表里的一行"""
+    doc = new_doc(name)
+    b = box(doc, "Beam", 400, 20, 20, at=(0, -10, -10))
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    end = plane_at(b, 0, 400)
+    pngs = [setup_panel(an, {"Beam": "Q235"}, [step], mesh_size=8.0, remote=[{**x, "side": (b, [end])} for x in remote])]
+    out = run(an)
+    return an, out, [*pngs, out["box"]["png"]]
+
+
+MASS_ROW = {"kind": "mass", "params": "质量 kg=2；质心 mm=500, 0, 0；绕 x 惯量 kg·m²=0.005；绕 y 惯量 kg·m²=0.003；绕 z 惯量 kg·m²=0.003；连接方式=刚性；名称=电机"}
+
+
+def row_3_6_1():
+    """方梁端部：(a) 远端约束平动为零、转角 0.1° → 反力矩对梁理论 47660 N·mm（3 %）；(b) 端面外 100 mm 处 2 kg、带转动惯量 → 弯曲 27.85、287.7 Hz、扭转 149.8 Hz（2 %）"""
+    _an, a, pa = _end_beam("r361a", [{"kind": "remote_displacement", "params": "远端点 mm=400, 0, 0；连接方式=刚性；x 位移 mm=0；y 位移 mm=0；z 位移 mm=0；绕 x 转角 °=0；绕 y 转角 °=0.1；绕 z 转角 °=0"}],
+                             "static|")
+    _an, m, pm = _end_beam("r361b", [MASS_ROW], "modal|阶数=6")
+    sa, sm = _steps(a)[0], _steps(m)[0]
+    pt = (sa.get("remote_points") or [{}])[0]
+    hz = [x["hz"] for x in sm.get("freqs") or []] + [None] * 4
+    checks = [check("给定转角的反力矩", (pt.get("moment_nmm") or [None, None])[1], 47660, 0.03, "N·mm"),
+              check("第一阶弯曲频率", hz[0], 27.85, 0.02, "Hz"), check("扭转频率", hz[2], 149.8, 0.02, "Hz"), check("第二阶弯曲频率", hz[3], 287.7, 0.02, "Hz"),
+              fact("远端点核查通过", _items(sa).get("远端点") == "pass", json.dumps(_items(sa), ensure_ascii=False))]
+    return row("3.6.1", "远端约束、带转动惯量的附加质量", checks, [x for x in pa + pm if x])
+
+
+def row_8_3_1():
+    """方梁端面的弹性支承刚度填成 1e12 N/mm³（没有数值判据）→ 判未知，说出是哪个面、改用什么；填 100 时没有这一条"""
+    res, pb = [], []
+    for name, k in (("r831a", "1e12"), ("r831b", "100")):
+        doc = new_doc(name)
+        b = box(doc, "Beam", 400, 20, 20, at=(0, -10, -10))
+        an = analysis(doc)
+        fixed(doc, an, [(b, plane_at(b, 0, 0))])
+        force(doc, an, [(b, plane_at(b, 2, 10))], 500, (0, 0, -1))
+        pb.append(setup_panel(an, {"Beam": "Q235"}, ["static|"], mesh_size=8.0,
+                              remote=[{"kind": "elastic_support", "side": (b, [plane_at(b, 0, 400)]), "params": f"单位面积刚度 N/mm³={k}"}]))
+        res.append(run(an))
+        pb.append(res[-1]["box"]["png"])
+    bad, good = res
+    items = [i for i in ((_steps(bad)[0].get("trust") or {}).get("items") or []) if i["name"] == "病态"]
+    text = " ".join(i["text"] + (i.get("fix") or "") for i in items)
+    checks = [fact("过硬：判未知", any(i["verdict"] == "unknown" and "弹性支承" in i["text"] for i in items), text),
+              fact("说出改用固定或远端约束", "固定" in text, text),
+              fact("正常刚度：没有这一条", _items(_steps(good)[0]).get("病态", "pass") == "pass", json.dumps(_items(_steps(good)[0]), ensure_ascii=False))]
+    return row("8.3.1", "弹性支承过硬", checks, [x for x in pb if x])
+
+
+def row_9_1_1():
+    """方梁端部带质量的模态，点“变形动画”选第 3 阶（没有数值判据，看文件）→ 生成 GIF：24 帧、各帧不同；静力动画最大一帧 = 最大位移 × 放大倍数（1 %）"""
+    import FreeCADGui
+    import numpy as np
+    from PIL import Image
+    from PySide import QtWidgets
+
+    from freecad_addon.fc import fem_anim
+    from freecad_addon.gui import fem_commands
+
+    an, _m, pngs = _end_beam("r911", [MASS_ROW], "modal|阶数=4")
+    asked, old = [], QtWidgets.QInputDialog.getItem
+
+    def pick(_p, _t, _l, names, *_a):
+        asked.extend(names)
+        return names[2], True
+    QtWidgets.QInputDialog.getItem = pick                 # 模态对话框会挡住脚本：代人选第 3 阶
+    try:
+        FreeCADGui.runCommand("FAP_FemAnim")
+        pump(1.5)
+    finally:
+        QtWidgets.QInputDialog.getItem = old
+    gif = Path(an.FapWorkDir) / "anim-s1-3.gif"
+    n, diff = 0, 0
+    if gif.is_file():
+        im = Image.open(gif)
+        n = im.n_frames
+        im.seek(0)
+        f0 = np.asarray(im.convert("RGB"), int)
+        im.seek(n // 4)
+        diff = int(np.abs(np.asarray(im.convert("RGB"), int) - f0).max())
+        shutil.copy(gif, OUT / "r911-mode3.gif")
+    if fem_commands.LAST_ANIM is not None:
+        pngs.append(shot("r911-anim", fem_commands.LAST_ANIM))
+        fem_commands.LAST_ANIM.close()
+    an2, st, p2 = _end_beam("r911s", [{"kind": "remote_load", "params": "远端点 mm=500, 0, 0；连接方式=刚性；力 N=0, 0, 100"}], "static|")
+    sh = fem_anim.shapes(st["result"], Path(an2.FapWorkDir))[0]
+    a = fem_anim.render(sh, OUT / "r911-static.gif")
+    checks = [fact("列出 4 阶供选", len(asked) == 4, str(asked)), fact("GIF 有 24 帧", n == 24, str(n)), fact("各帧不同", diff > 60, str(diff)),
+              check("最大一帧的位移 / 放大倍数", a["peak_mm"] / a["scale"], _steps(st)[0]["u_max_mm"], 0.01, "mm")]
+    return row("9.1.1", "变形动画", checks, [x for x in pngs + p2 if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
@@ -2996,7 +3099,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1,
          "7.12.1": row_7_12_1, "7.12.2": row_7_12_2, "7.12.3": row_7_12_3,
          "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1,
-         "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3}
+         "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
+         "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1}
 
 
 def _close_leftovers(mw) -> None:

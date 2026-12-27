@@ -29,6 +29,12 @@ def _rotor():
     return fem_rotor
 
 
+def _remote():
+    from freecad_addon.fc import fem_remote
+
+    return fem_remote
+
+
 def _mods():
     from freecad_addon.fc import fem_bridge as B
     from freecad_addon.fc import fem_flow as F
@@ -308,6 +314,8 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
         elif kind.startswith(("pairs:", "pairs1:")):
             a, b = kind.split(":", 1)[1].split(",")
             v = ", ".join(f"{p[a]:.{digits}g}:{p[b]:.{digits}g}" for p in v)
+        elif kind == "behavior":
+            v = i18n.t(_remote().BEHAVIOR[v], "en" if en else "zh")
         elif kind in ("range", "speeds"):
             v = ", ".join(f"{float(x):g}" for x in v)
         elif kind in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):     # 下拉词表（细则-F14、F15）
@@ -364,6 +372,11 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
 
                 src = M.ENUMS[t]
                 hit = [k for k, n in src.items() if val.lower().replace("–", "-") in (k, n.lower(), i18n.t(n).lower(), i18n.t(n, "en").lower())]
+                if not hit:
+                    raise ValueError
+                out[key] = hit[0]
+            elif t == "behavior":                            # 远端点的连接方式（细则-F19）
+                hit = [k for k, n in _remote().BEHAVIOR.items() if val.lower() in (k, n, i18n.t(n, "en").lower())]
                 if not hit:
                     raise ValueError
                 out[key] = hit[0]
@@ -502,7 +515,7 @@ def current(analysis) -> dict:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "temps": _temps_now(analysis),
             "probes": _probes_now(analysis, rest), "lines": _lines_now(analysis, rest), "cracks": _crack().now(analysis, rest),
-            "rotor": _rotor().now(analysis, rest),
+            "rotor": _rotor().now(analysis, rest), "remote": _remote().now(analysis),
             "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
@@ -781,6 +794,7 @@ def _check(cfg: dict) -> None:
             raise SetupError(f"截面探针 {p['id']} 还没选面：在三维视图里选面，再点“取选中的面 → 探针”")
     _crack().check(cfg.get("cracks") or [], cfg["steps"])
     _rotor().check(cfg.get("rotor") or [], cfg["steps"])
+    _remote().check(cfg.get("remote") or [])
     rt = cfg.get("reference_temperature_c")
     if rt is not None and not (isinstance(rt, (int, float)) and rt > -273.15):
         raise SetupError("参考温度（无应力温度）要是高于 -273.15 的数（℃），或留空 = 20 ℃")
@@ -962,6 +976,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             else:
                 rest.pop("fatigue", None)
         links_changed = "links" in cfg and _norm_links(cfg["links"]) != _norm_links(_links_now(analysis))
+        links_changed = links_changed or ("remote" in cfg and _remote().norm(cfg["remote"]) != _remote().norm(_remote().now(analysis)))
         pv = rest.get("provenance")
         if pv and old_rest and (links_changed or any(old_rest.get(k) != rest.get(k)
                                                      for k in ("bodies", "steps", "load_cases", "combinations", "mesh",
@@ -979,6 +994,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             dropped += _write_links(analysis, cfg["links"], made)
         if "temps" in cfg:
             dropped += _write_temps(analysis, cfg["temps"], made)
+        if "remote" in cfg:
+            dropped += _remote().write(analysis, cfg["remote"], made)
         doc.recompute()
         study, note = B.fem_to_study(analysis)
         if note["unsupported"]:
@@ -989,7 +1006,11 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             if k != "loads":
                 continue
             it = study["loads"][int(i)]
-            if it["type"] in TEMP_KINDS:                      # 温度的工况在温度表里给
+            if it["type"] in TEMP_KINDS or it["type"] == "mass":     # 温度的工况在温度表里给；附加质量不分工况
+                continue
+            if it["type"] == "remote_load" and rest.get("load_cases") and not case_of.get(name):      # 刚在远端点表里加的
+                if not it.get("case"):
+                    raise SetupError("有工况时，远端载荷要写工况（远端点表的参数“工况”）")
                 continue
             if rest.get("load_cases"):
                 if not case_of.get(name):

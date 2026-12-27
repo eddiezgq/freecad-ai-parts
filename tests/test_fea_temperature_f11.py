@@ -19,6 +19,7 @@ import analysis
 from analysis.common import materials
 from analysis.fea import study as S
 from tests.test_fea_bench import _faces, _need_fea, _plane, _write
+from tests.verification import record
 
 STEEL = "45-QT"                     # 温度表：E 在 20–100 ℃ 为常数（EN 1993-1-2 k_E = 1）；线膨胀没有温度表 → 室温值
 E, ALPHA, NU = 210000.0, 1.12e-5, 0.30
@@ -88,6 +89,8 @@ def test_bar_clamped_through_thickness(tmp_path):
           "steps": [{"id": "s1", "type": "static"}], "mesh": {"size_mm": 2.5}, "checks": {"convergence": False}}
     s = _run(st)
     pr = {p["id"]: p for p in s["probes"]}
+    record(("两端固定、上热下冷的杆：热面轴向应力", "clamped bar heated on top: axial stress at the hot face"), pr["top"]["stress_mpa"]["xx"],
+           -E * ALPHA * 80, tol=0.02, unit="MPa", formula="−EαΔT")
     assert pr["top"]["stress_mpa"]["xx"] == pytest.approx(-E * ALPHA * 80, rel=0.02)
     assert abs(pr["bot"]["stress_mpa"]["xx"]) < 0.02 * E * ALPHA * 80
 
@@ -144,8 +147,10 @@ def test_thick_cylinder_faces_and_field(tmp_path):
     src = tmp_path / "thermal.result.json"
     src.write_text(json.dumps(th, ensure_ascii=False), encoding="utf-8")
     s2 = _run(_tube_study(step, fs, [{"type": "temperature_field", "body": "A", "source": str(src)}]))
-    for s in (s1, s2):
+    for s, how in ((s1, ("按面给温度", "face temperatures")), (s2, ("带入热分析的温度场", "mapped temperature field"))):
         pr = {p["id"]: p for p in s["probes"]}
+        record((f"厚壁圆筒内壁环向热应力（{how[0]}）", f"thick cylinder, hoop thermal stress at the bore ({how[1]})"), pr["in"]["stress_mpa"]["yy"],
+               _hoop(A_IN, 80), tol=0.02, unit="MPa", formula="Timoshenko & Goodier §151")
         assert pr["in"]["stress_mpa"]["yy"] == pytest.approx(_hoop(A_IN, 80), rel=0.02)
         assert pr["out"]["stress_mpa"]["yy"] == pytest.approx(_hoop(B_OUT, 80), rel=0.02)
     p1 = {p["id"]: p for p in s1["probes"]}

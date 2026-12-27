@@ -38,7 +38,7 @@ VERDICT = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "�
 LABELS = ("SHA-256",)          # 模板里固定带数字的字样（不是数据）
 TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对称面", "displacement": "强制位移", "elastic_support": "弹性支承",
            "force": "力", "pressure": "压力", "torque": "扭矩", "moment": "力矩", "bearing_load": "轴承载荷", "gravity": "重力",
-           "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "bonded": "绑定",
+           "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "remote_displacement": "远端约束", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
            "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）", "rotor": "转子动力学"}
@@ -1284,6 +1284,18 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
               "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
 
+    def remote_points(s, b):
+        """细则-F19：远端点的位移、转角，约束住的方向上的反力（矩）"""
+        rows = []
+        for k, r in enumerate(s.get("remote_points") or []):
+            c = f"{b}/remote_points/{k}"
+            rows.append(["、".join(TYPE_ZH.get(u, u) for u in r["use"]), {"rigid": "刚性", "deformable": "柔性"}[r["behavior"]], L.ints("result", f"{c}/faces"),
+                         L.vec("result", f"{c}/point_mm"), L.vec("result", f"{c}/displacement_mm"), L.vec("result", f"{c}/rotation_rad"),
+                         L.vec("result", f"{c}/force_n") if r["held"] else "—", L.vec("result", f"{c}/moment_nmm") if r["held"] else "—"])
+        if rows:
+            table(["远端点", "连接方式", "面", "位置（mm）", "位移（mm）", "转角（rad）", "约束反力（N）", "约束反力矩（N·mm）"], rows)
+            p("刚性：这些面连成一整块；柔性：面可以变形，只约束它的平均位移和转角。刚性连接的面附近应力不能当设计依据。")
+
     def temperatures_table(s, b):
         """细则-F11 决定 4、5：各实体的温度范围；有温度表时安全系数按该点温度下的强度"""
         rows = []
@@ -1402,6 +1414,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                     for k, r in enumerate(s["support_reactions"])])
             if s.get("contact", {}).get("pairs") or s.get("links"):
                 contact_and_links(s, b)
+            remote_points(s, b)
             bolts_table(s, b)
             temperatures_table(s, b)
             sections = [(k, pr) for k, pr in enumerate(s.get("probes") or []) if pr.get("kind") == "section"]

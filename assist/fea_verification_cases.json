@@ -1544,6 +1544,190 @@
    "catches": [
     "ROTORGUARD"
    ]
+  },
+  {
+   "id": "VM-113",
+   "test": "tests/test_fea_links_f4.py::test_spring_between_blocks",
+   "category": "static",
+   "title": {
+    "zh": "两块之间的弹簧",
+    "en": "Spring between two blocks"
+   },
+   "source": "δ = F/k",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-114",
+   "test": "tests/test_fea_links_f4.py::test_bushing_hanging_plate",
+   "category": "static",
+   "title": {
+    "zh": "衬套吊着的板：平动与转动",
+    "en": "Plate hung on a bushing: translation and rotation"
+   },
+   "source": "δ = F/k, θ = M/k_r",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-115",
+   "test": "tests/test_fea_links_f4.py::test_shaft_on_two_bearings",
+   "category": "static",
+   "title": {
+    "zh": "两个轴承支着的阶梯轴",
+    "en": "Stepped shaft on two bearings"
+   },
+   "source": "材料力学 / strength of materials: Timoshenko beam, unit-load method",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-116",
+   "test": "tests/test_fea_links_f4.py::test_revolute_joint_and_spring",
+   "category": "static",
+   "title": {
+    "zh": "转动关节与弹簧：杠杆平衡",
+    "en": "Revolute joint and spring: lever balance"
+   },
+   "source": "F·a = R·b",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-117",
+   "test": "tests/test_fea_f2.py::test_bearing_load_resultant_and_half_circle",
+   "category": "static",
+   "title": {
+    "zh": "轴承载荷：总力与反力",
+    "en": "Bearing load: total force and reaction"
+   },
+   "source": "ΣF = 0",
+   "catches": [
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-118",
+   "test": "tests/test_fea_temperature_f11.py::test_bar_clamped_through_thickness",
+   "category": "static",
+   "title": {
+    "zh": "两端固定的杆，上热下冷",
+    "en": "Clamped bar with a through-thickness temperature gradient"
+   },
+   "source": "材料力学 / strength of materials: σ = −EαΔT",
+   "catches": [
+    "E101",
+    "E105"
+   ]
+  },
+  {
+   "id": "VM-119",
+   "test": "tests/test_fea_temperature_f11.py::test_thick_cylinder_faces_and_field",
+   "category": "static",
+   "title": {
+    "zh": "厚壁圆筒的热应力：按面给温度、带入温度场",
+    "en": "Thermal stress in a thick cylinder: face temperatures and mapped field"
+   },
+   "source": "Timoshenko & Goodier, Theory of Elasticity, §151",
+   "catches": [
+    "E105",
+    "NU25"
+   ]
+  },
+  {
+   "id": "VM-120",
+   "test": "tests/test_f9_fea_contact.py::test_three_springs_statically_determinate",
+   "category": "static",
+   "title": {
+    "zh": "三个点弹簧支着的块、小片力",
+    "en": "Block on three point springs under a patch force"
+   },
+   "source": "R = F/3",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-121",
+   "test": "tests/test_fea_remote_f19.py::test_rigid_remote_load",
+   "category": "static",
+   "title": {
+    "zh": "端面外的远端载荷，刚性连接",
+    "en": "Remote load off the end face, rigid coupling"
+   },
+   "source": "材料力学 / strength of materials: δ = FL³/3EI + FaL²/2EI + FL/κGA",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105",
+    "RIGIDSOFT"
+   ]
+  },
+  {
+   "id": "VM-122",
+   "test": "tests/test_fea_remote_f19.py::test_remote_displacement_reaction",
+   "category": "static",
+   "title": {
+    "zh": "远端约束给定转角：反力矩（刚性、柔性）",
+    "en": "Prescribed rotation at a remote point: reaction moment (rigid, deformable)"
+   },
+   "source": "M = (4+φ)/(1+φ)·EIθ/L",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-123",
+   "test": "tests/test_fea_remote_f19.py::test_mass_with_rotary_inertia",
+   "category": "modal",
+   "title": {
+    "zh": "端部带转动惯量的质量：弯曲与扭转频率",
+    "en": "End mass with rotary inertia: bending and torsion"
+   },
+   "source": "Timoshenko beam with a rigid end body",
+   "catches": [
+    "E105",
+    "NU25",
+    "DATAE105",
+    "INERTIA0"
+   ]
+  },
+  {
+   "id": "VM-124",
+   "test": "tests/test_fea_remote_f19.py::test_rigid_keeps_the_ring_round",
+   "category": "static",
+   "title": {
+    "zh": "薄圆筒端面：刚性连接保持圆，柔性连接允许变椭圆",
+    "en": "Thin tube end: rigid coupling stays round, deformable may ovalise"
+   },
+   "source": "—",
+   "catches": [
+    "RIGIDSOFT"
+   ]
+  },
+  {
+   "id": "VM-125",
+   "test": "tests/test_fea_remote_f19.py::test_too_stiff_connector_is_flagged",
+   "category": "trust",
+   "title": {
+    "zh": "弹性支承比零件硬得多：必须判未知",
+    "en": "Elastic support far stiffer than the part: must be unknown"
+   },
+   "source": "—",
+   "catches": [
+    "STIFFGUARD"
+   ]
   }
  ],
  "mutants": {
@@ -1602,6 +1786,22 @@
   "ROTORGUARD": {
    "zh": "核查：转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）",
    "en": "checks: rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"
+  },
+  "LINKK105": {
+   "zh": "求解器输入：弹簧单元的刚度 +5 %（弹簧、衬套、弹性支承）",
+   "en": "solver input: spring element stiffness +5 % (springs, bushings, elastic supports)"
+  },
+  "RIGIDSOFT": {
+   "zh": "求解器输入：远端点的刚性连接当成柔性写",
+   "en": "solver input: rigid remote coupling written as deformable"
+  },
+  "INERTIA0": {
+   "zh": "求解器输入：附加质量的转动惯量漏写",
+   "en": "solver input: rotary inertia of added masses left out"
+  },
+  "STIFFGUARD": {
+   "zh": "核查：连接件过硬的算前检查失灵",
+   "en": "checks: overly stiff connectors not flagged before solving"
   }
  }
 }

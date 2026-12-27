@@ -280,6 +280,26 @@ When you read the result:
 - Bodies of revolution only. Keyways and small holes matter little and are accepted; square shafts, crankshafts and two-pole motor rotors are **unknown**.
 - Centrifugal stiffening, internal damping of the shaft, flexible foundations and run-up through resonance are not covered.
 
+**Remote points, motors not modelled, elastic supports** (F19): add a row to the "Remote points" table, choose the type, select faces in the 3D view, click "Selected faces → remote points", then fill in the parameters.
+
+- **Remote load**: a force acting at a point off the face, e.g. "Remote point mm=500, 0, 0; Force N=0, 0, 100". The moment follows from the distance.
+- **Remote support**: displacement and rotation given at a point off the face. Write 0 for held; leave blank for free. The result gives the reaction force and moment.
+- **Added mass**: a motor or gearbox that is not modelled. Give mass, centre of mass and three moments of inertia. **Fill in the inertia when a heavy item is mounted far out**: in the verification problem, leaving it out raises the second frequency by 10 %.
+- **Elastic support**: foundation or pad, given as stiffness per area.
+
+You choose the coupling:
+
+- **Rigid**: the faces move as one block; suits a face with a thick flange bolted on. Do not use stresses near it for design.
+- **Deformable**: the faces can deform and gain no stiffness; suits thin or soft mounting faces.
+
+When reading results:
+
+- Linear analyses only: not together with plasticity, large deformation, contact or bolts.
+- A rigidly coupled face must not share an edge with a fixed or bonded face; the program refuses and says why.
+- A spring or elastic support more than a million times stiffer than the part is judged **unknown**, most likely a unit error. To hold a face completely, use a fixed or remote support.
+
+**Deformation animation** (F19): after a run click **Deformation animation**, choose the static deformation or a mode, and a moving GIF is saved in the run folder. For static results the scale factor is written on the picture. A mode has shape but no magnitude, so its colours are not real displacements.
+
 **Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.
 
 **Bolt preload relaxation** (F15): set the parts to "Creep", add bolts and contact as usual, and use a "Creep" step. **Result curves** shows tension against time for each bolt, and the report states how much is left and whether the joint still holds. Coarser time increments overestimate the remaining tension, so leave the increment check on. Embedding of threads and washers, temperature changes and self-loosening under vibration are not covered.

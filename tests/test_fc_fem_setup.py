@@ -213,6 +213,38 @@ def test_rotor_on_bearings_only_round_trip(doc, tmp_path):
     assert S.apply(an, again, tmp_path / "parts") == study
 
 
+def test_remote_table_round_trip(doc, tmp_path):
+    """远端点表（细则-F19）：四种条目写进算例、读回一致；把约束改成载荷会换对象；删掉就没了"""
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_remote as RM
+
+    S = _setup()
+    an = _hand_built_cantilever(doc, tmp_path)
+    cur = S.current(an)
+    assert cur["remote"] == []
+    cur["parts"][0]["material"] = "Q235"
+    part = cur["parts"][0]["name"]
+    row = lambda kind, text, n: {"kind": kind, "side": {"part": part, "faces": [f"Face{n}"]}, "params": RM.params_of(kind, text)}
+    cur["remote"] = [row("remote_displacement", "远端点 mm=1,2,3；连接方式=刚性；x 位移 mm=0；绕 y 转角 °=0.1", 2),
+                     row("mass", "质量 kg=2；质心 mm=9,0,0；绕 x 惯量 kg·m²=0.005；绕 y 惯量 kg·m²=0.003；绕 z 惯量 kg·m²=0.003；连接方式=柔性", 3),
+                     row("remote_load", "远端点 mm=9,0,0；力 N=0,0,5", 4), row("elastic_support", "单位面积刚度 N/mm³=10", 5)]
+    study = S.apply(an, cur, tmp_path / "parts")
+    sup = {x["type"]: x for x in study["supports"]}
+    lo = {x["type"]: x for x in study["loads"]}
+    assert sup["remote_displacement"]["ry_deg"] == 0.1 and sup["remote_displacement"]["behavior"] == "rigid" and "uy_mm" not in sup["remote_displacement"]
+    assert sup["elastic_support"]["stiffness_n_per_mm3"] == 10 and lo["remote_load"]["force_n"] == [0, 0, 5]
+    assert lo["mass"]["inertia_kg_m2"] == {"ixx": 0.005, "iyy": 0.003, "izz": 0.003} and lo["mass"]["point_mm"] == [9, 0, 0]
+    assert B.fem_to_study(an)[0] == study
+    again = S.current(an)
+    assert sorted(r["kind"] for r in again["remote"]) == sorted(r["kind"] for r in cur["remote"])
+    assert S.apply(an, again, tmp_path / "parts") == study
+    r = next(x for x in again["remote"] if x["kind"] == "remote_displacement")
+    r.update(kind="remote_load", params=RM.params_of("remote_load", "远端点 mm=1,2,3；力矩 N·m=0,1,0"))
+    again["remote"] = [x for x in again["remote"] if x["kind"] == "remote_load"]
+    study = S.apply(an, again, tmp_path / "parts")
+    assert {x["type"] for x in study["supports"]} == {"fixed"} and [x["type"] for x in study["loads"]].count("remote_load") == 2
+
+
 def test_curve_needs_points_and_source(doc, tmp_path):
     S = _setup()
     an = _hand_built_cantilever(doc, tmp_path)

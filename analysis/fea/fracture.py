@@ -99,6 +99,11 @@ def crack_items(c: dict) -> list[dict]:
     return out
 
 
+def turning_item(mix: float) -> dict:
+    return trust.item("裂纹拐弯", trust.PASS if mix <= MIXED else trust.UNKNOWN, f"滑开、撕开分量最大是张开分量的 {mix:.0%}" + (
+        "，按平面扩展可以接受" if mix <= MIXED else "，超过 20 %：真实裂纹会拐弯，寿命不能信"), "把裂纹面法向改成垂直于最大拉应力", ratio=round(mix, 4))
+
+
 def yielding_item(k: float, sy: float | None, a: float, lig: float | None) -> dict:
     if not sy:
         return trust.item("塑性区", trust.UNKNOWN, "没有屈服强度，判断不了裂纹尖端的塑性区大不大", "在断裂性能里填屈服强度")
@@ -380,8 +385,7 @@ def run_growth(st: dict, crk: dict, fm: dict, solve_crack) -> tuple[dict, dict, 
     elif "id" in law and law.get("coverage"):
         items.append(trust.item("数据范围", trust.UNKNOWN, f"扩展数据没有覆盖应力比 {g['r']:.3g}", "换一个应力比合适的数据"))
     mix = max(p["mixed"] for p in pts)
-    items.append(trust.item("裂纹拐弯", trust.PASS if mix <= MIXED else trust.UNKNOWN, f"滑开、撕开分量最大是张开分量的 {mix:.0%}" + (
-        "，按平面扩展可以接受" if mix <= MIXED else "，超过 20 %：真实裂纹会拐弯，寿命不能信"), "把裂纹面法向改成垂直于最大拉应力", ratio=round(mix, 4)))
+    items.append(turning_item(mix))
     items.append(yielding_item(last["k_total"], fm.get("yield_mpa"), last["size"][0], seen[min(len(pts), len(seen)) - 1]["ligament"]))
     d = g.get("step_difference")
     if st.get("step_check", True) and d is not None:
