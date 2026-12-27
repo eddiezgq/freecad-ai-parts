@@ -194,6 +194,11 @@ def test_zero_length_increment_is_noticed(tmp_path):
     assert direct.zero_increments(str(p), 1) == 1 and direct.zero_increments(str(p), 2) == 0
 
 
+def test_ideal_flat_slap_is_explained():
+    """铝壳 1 m 平着落地算出 70 万 g，是理想平面同时拍地：要提醒；斜着 1300 g 不提"""
+    assert "斜几度" in DP.flat_note({"deceleration_max_g": 7.0e5})[0] and DP.flat_note({"deceleration_max_g": 1281.0}) == [] == DP.flat_note({"deceleration_max_g": None})
+
+
 def test_period_estimate_uses_one_face_only(monkeypatch):
     """估周期用的软地基只加在最大的一个面上：每个节点都加，5 万节点的外壳让求解器崩掉"""
     from analysis.fea import geometry, solve

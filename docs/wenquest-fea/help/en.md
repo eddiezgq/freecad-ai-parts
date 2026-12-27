@@ -296,7 +296,9 @@ Before you use it:
 - The floor does not deform, which is on the safe side. A real floor deforms and lowers the force.
 - If the stress is above yield, add plastic data and run again. Otherwise stress and force are both too high; the program reminds you.
 - No fracture or break-up. Only the first impact is computed, not a second hit after tipping over.
+- Do not let a flat face land perfectly square on the floor. That is an ideal case, and the force and deceleration come out unrealistically high (a small aluminium housing dropped from 1 m: 700,000 g landing flat, 1,300 g landing tilted). Tilt the down direction by a few degrees, for example 0.25, 0.15, -1.
 - Landing on a sharp corner or a ball is slow: model the rounded edges of the real part. If the run is expected to take more than 5 minutes, you are asked first.
+- Typical run time: about 20 minutes for a small housing with 5,000 nodes; several hours for 50,000 nodes, so simplify the part or use a larger mesh first.
 
 **One part striking another** (F20): use "Transient (full method)", add contact between the two parts, and enter **Starting velocity m/s part:x,y,z**, for example "Block: 0, 0, -0.5". Separate several parts with /; parts not listed start at rest. The result gives each part's final velocity. When there are no other loads, the energy balance is checked as well.
 

@@ -1,4 +1,5 @@
 {
+"减速度超过 10 万 g：这是整个平面同时拍在绝对平的硬地上的理想情况，真实落地总会歪一点，力小得多。请把落地方向斜几度再算": "Deceleration above 100,000 g: this is the ideal case of a whole flat face hitting a perfectly flat, rigid floor at once. Real landings are always slightly tilted and the force is far lower. Tilt the landing direction by a few degrees and run again",
 "减小步长上限；把摩擦系数改成 0 或换个角度落地再试；检查接触、塑性是否让结构垮了": "Reduce the maximum time step; set friction to 0 or change the landing angle and retry; check whether contact or plasticity makes the structure collapse",
 "零长度增量": "Zero-length increment",
 "求解器在输出时刻多走了 {} 个长度为 0 的增量（CalculiX 接触重试的缺陷），之后的加速度、接触力可能不对": "The solver took {} extra zero-length increment(s) at an output time (a CalculiX defect when contact is retried); later accelerations and contact forces may be wrong",

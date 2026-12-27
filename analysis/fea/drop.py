@@ -22,6 +22,7 @@ STEPS_PER_CONTACT = 40      # 自动步长：接触时间 / 40
 TRIES = 4                   # 没离开就把时长加倍，最多试几次
 ENERGY_TOL, IMPULSE_TOL = 0.05, 0.03
 MIN_FACES = 6               # 着地处至少有这么多个单元面接触，接触应力才有点可信
+FLAT_G = 1e5                       # 铝壳 1 m 落地：斜着 1.3e3 g，平着 7e5 g（细则-F20）
 FAST_M_S = 50.0
 SOFT_START = 1e-3           # 接触刚度先取静力的千分之一：接触期间 CalculiX 不许步长超过接触弹簧的自振周期（checkimpacts.f），越硬步长越碎
 SOFT_TOL = 0.05             # 接触压进去的深度占撞击压缩量的比例，超过它就加硬重算（软 r，撞击力约偏小 r/2）
@@ -345,6 +346,13 @@ def direct_energy_item(raw: dict, loaded: bool, friction: bool, res: dict) -> di
 
 # ---------- 自动时长与步长 ----------
 
+def flat_note(res: dict) -> list[str]:
+    """整个平面同时拍地的理想情况，数会吓人：提醒斜几度再算"""
+    if (res.get("deceleration_max_g") or 0) <= FLAT_G:
+        return []
+    return ["减速度超过 10 万 g：这是整个平面同时拍在绝对平的硬地上的理想情况，真实落地总会歪一点，力小得多。请把落地方向斜几度再算"]
+
+
 def first_period(inner: dict, ccx: str) -> float:
     """自由振动的第一个弹性周期 s：给零件加极软的地基（只加在最大的一个面上：每个节点都加，大模型会让求解器崩掉），去掉六个刚体频率。接触按粘住算（只用来估时间）"""
     from analysis.fea import geometry, solve
@@ -455,6 +463,7 @@ def run(inner: dict, ccx: str, st: dict, keep_dir=None) -> tuple[dict, dict, dic
     notes = ["从碰到地面那一刻开始算；隐式直接积分，数值阻尼 α = −0.05：周期接近步长的高频振动会被压掉"]
     if v0 / 1000 > FAST_M_S:
         notes.append(f"撞击速度 {v0 / 1000:.4g} m/s：这么快时材料会变强、可能碎裂，这里都没有算，结果只作参考")
+    notes += flat_note(res)
     if not ab:
         notes.append("没有给阻尼：自由振动不会衰减")
     if auto:
