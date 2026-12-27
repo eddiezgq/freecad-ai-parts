@@ -48,3 +48,15 @@ def pytest_configure(config):
         def combine(res):
             return orig({**res, "K_disp": abs(res["K_disp"]), "open_share": 1.0})
         crack.combine = combine
+    elif mut == "GYRO0":
+        from analysis.fea import rotor
+        init = rotor.Model.__init__
+
+        def no_gyro(self, M, K, G, C=None, L=None):
+            init(self, M, K, 0 * G, C, L)
+        rotor.Model.__init__ = no_gyro
+    elif mut == "ROTORGUARD":
+        from analysis.fea import rotor
+        orig = rotor.bearing_list
+        rotor.bearing_list = lambda study, st: (orig(study, st)[0], [])
+        rotor.AXI_TOL = 1.0

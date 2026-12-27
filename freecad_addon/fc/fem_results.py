@@ -40,7 +40,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         frd = Path(keep_dir) / st["id"] / "job.frd"
         if st["type"] not in ("static", "modal"):
             out["skipped"].append(f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告"
-                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth") else
+                                  if st["type"] in ("harmonic", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth", "rotor") else
                                   f"分析步 {st['id']}（{st['type']}）：结果没有逐点场数据可读，看报告里的数值")
             continue
         if not frd.is_file():
@@ -117,6 +117,31 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
             out["pipelines"].append(pl.Name)
     doc.recompute()
     return out
+
+
+def rotor_lines(st: dict) -> list[str]:
+    """转子（细则-F18）：算完先说临界转速和离工作转速多远，没过的核查说原因与改法"""
+    from analysis.fea.trust import say
+
+    c = [f"{x['rpm']:.0f}" for x in st["criticals"] if x["excited"] and x["in_range"]]
+    top = f"{st['max_speed_rpm']:g}"
+    out = [T(f"会被不平衡量激起来的临界转速：{', '.join(c)} 转/分") if c else T(f"{top} 转/分以内没有会被不平衡量激起来的临界转速")]
+    m = st.get("margin") or {}
+    if m.get("ratio") is not None:
+        out.append(T(f"工作转速离最近的临界转速 {m['ratio']:.0%}（要求的距离：{T('未填') if m.get('required_ratio') is None else format(m['required_ratio'], '.0%')}）：{T(VERDICT[m['verdict']])}"))
+    s = st.get("stability")
+    if s and not s["stable_to_max"]:
+        out.append(T(f"从 {s['threshold_rpm']:.0f} 转/分起不稳定：不用外力也会越晃越大"))
+    return out + [f"{T(i['name'])}{T('：')}{T(say(i))}" for i in (st.get("trust") or {}).get("items") or [] if i["verdict"] != "pass"]
+
+
+def done_text(res: dict, mesh: str, skipped: list[str], notes: list[str]) -> str:
+    """算完的提示。逐段翻译再拼：整段拼好再翻，后面跟着别的行时英文界面会漏出中文（细则-F18 服务器验收截图）"""
+    v = T({"pass": "通过", "fail": "不通过"}.get(res["data"].get("trust_verdict"), "未知"))
+    steps = res["data"].get("steps") or []
+    rot = [x for s in steps if s.get("type") == "rotor" for x in rotor_lines(s)]
+    return (T(f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n") + "".join(x + "\n" for x in rot) + mesh
+            + "".join(T(x) + "\n" for x in skipped) + "\n".join(T(x) for x in notes))
 
 
 def _annotate(o, st: dict) -> None:

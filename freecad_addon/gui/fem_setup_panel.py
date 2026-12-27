@@ -11,6 +11,7 @@ from PySide import QtWidgets
 from assist.i18n import tr as T
 from freecad_addon.fc import fem_crack as CR
 from freecad_addon.fc import fem_matl as M
+from freecad_addon.fc import fem_rotor as RO
 from freecad_addon.fc import fem_setup as S
 
 _LAST = None          # 最近打开的面板（验收宏、测试用）
@@ -232,6 +233,25 @@ class SetupPanel:
         for text, fn in (("加裂纹", lambda: self._add_crack({"id": f"k{self.cracks.rowCount() + 1}"})),
                          ("删所选裂纹", lambda: self.cracks.removeRow(self.cracks.currentRow())),
                          ("取选中的点 → 裂纹", self._pick_crack), ("裂纹扩展数据库…", self._show_growth_library)):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        lay.addLayout(row)
+
+        # 细则-F18：转子——装在轴上的盘、轴承的两向刚度与阻尼、不平衡量
+        lay.addWidget(_label("转子（配“转子动力学”分析步；没有就留空）：轴承先在上面的“连接”表里加。没有画出来的盘、齿轮填质量和两个转动惯量；"
+                             "不平衡量填了就出振幅曲线。轴承两个方向刚度不同或有阻尼时，在这里补一行，选同一个轴颈面"))
+        self.rotor = _table(["类型", "零件 / 面", "参数"])
+        self.rotor.setObjectName("fapRotor")
+        for x in self.cur.get("rotor") or []:
+            self._add_rotor(x)
+        for c, w in ((0, 240), (1, 180), (2, 420)):
+            self.rotor.setColumnWidth(c, w)
+        lay.addWidget(self.rotor)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加一行转子参数", lambda: self._add_rotor({"kind": "attachment"})),
+                         ("删所选行", lambda: self.rotor.removeRow(self.rotor.currentRow())),
+                         ("取选中的面 → 转子表", self._pick_rotor)):
             b = QtWidgets.QPushButton(T(text))
             b.clicked.connect(fn)
             row.addWidget(b)
@@ -539,6 +559,43 @@ class SetupPanel:
                     return
         self.info.setText(T("没有取到点：角裂纹要点棱边，其他裂纹点表面（在模型树里选不带位置）"))
 
+    def _add_rotor(self, x: dict) -> None:
+        r = self.rotor.rowCount()
+        self.rotor.insertRow(r)
+        box = _combo([(k, T(v)) for k, v in RO.KINDS.items()], x.get("kind"))
+        box.currentIndexChanged.connect(lambda _i, b=box: self._show_rotor_hint(b.currentData()))
+        self.rotor.setCellWidget(r, 0, box)
+        self._set_rotor_side(r, x.get("side"))
+        self.rotor.setItem(r, 2, QtWidgets.QTableWidgetItem(RO.params_text(x["kind"], x.get("params"))))
+        self.rotor.setCurrentCell(r, 2)
+        self._show_rotor_hint(x["kind"])
+
+    def _show_rotor_hint(self, kind: str) -> None:
+        self.hint.setText(T(f"{RO.KINDS[kind]}可写的参数：") + T("；").join(T(n) for _k, n, _t in RO.PARAMS[kind]))
+
+    def _set_rotor_side(self, r: int, side) -> None:
+        text = ""
+        if side:
+            import FreeCAD
+
+            o = FreeCAD.ActiveDocument.getObject(side["part"]) if FreeCAD.ActiveDocument else None
+            text = f"{o.Label if o else side['part']}: {', '.join(side.get('faces') or [])}"
+        it = QtWidgets.QTableWidgetItem(text)
+        it.setData(256, side)
+        it.setFlags(it.flags() & ~_editable_flag())
+        self.rotor.setItem(r, 1, it)
+
+    def _pick_rotor(self) -> None:
+        r = self.rotor.currentRow()
+        if r < 0:
+            self.info.setText(T("先在转子表里选一行（或点“加一行转子参数”）"))
+            return
+        sel = self._selected_faces()
+        if sel is None:
+            return
+        self._set_rotor_side(r, sel)
+        self.info.setText("")
+
     def _selected_faces(self):
         sel = [(x.Object.Name, [n for n in x.SubElementNames if n.startswith("Face")]) for x in FreeCADGui.Selection.getSelectionEx()]
         sel = [(n, f) for n, f in sel if f]
@@ -657,6 +714,11 @@ class SetupPanel:
             shape = self.cracks.cellWidget(r, 2).currentData()
             cracks.append({"id": _text(self.cracks, r, 0), "part": at.get("part"), "point_mm": at.get("point_mm"), "shape": shape,
                            "crack": CR.crack_of(_text(self.cracks, r, 3), shape), "fracture": CR.fracture_of(_text(self.cracks, r, 4))})
+        rotor = []
+        for r in range(self.rotor.rowCount()):
+            kind = self.rotor.cellWidget(r, 0).currentData()
+            rotor.append({"kind": kind, "side": self.rotor.item(r, 1).data(256) if self.rotor.item(r, 1) else None,
+                          "params": RO.params_of(kind, _text(self.rotor, r, 2))})
         rt = self.ref_temp.text().strip()
         try:
             ref_temp = float(rt) if rt else None
@@ -691,6 +753,7 @@ class SetupPanel:
         return {"parts": parts, "load_cases": cases, "loads": loads, "combinations": combos, "steps": steps,
                 "mesh_size_mm": mesh_size, "links": links, "mesh_element": self.mesh_element.currentData(),
                 "mesh_adaptive": adaptive, "temps": temps, "reference_temperature_c": ref_temp, "fatigue": fatigue, "probes": probes, "lines": lines, "cracks": cracks,
+                "rotor": rotor,
                 **({"shell_element": self.shell_element.currentData()} if self.shell_element.isEnabled() else {})}
 
     def apply(self) -> bool:
