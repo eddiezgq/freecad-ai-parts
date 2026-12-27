@@ -43,6 +43,10 @@ MUTANTS = {
     "CRACKOPEN": ("核查", "裂纹闭合核查失效：受压的裂纹也当成张开", "checks", "crack closure check disabled: a crack in compression is treated as open"),
     "GYRO0": ("后处理", "转子的陀螺项漏算（把静止时的固有频率当临界转速）", "post-processing", "gyroscopic terms left out (natural frequencies at rest taken as critical speeds)"),
     "ROTORGUARD": ("核查", "转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）", "checks", "rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"),
+    "LINKK105": ("求解器输入", "弹簧单元的刚度 +5 %（弹簧、衬套、弹性支承）", "solver input", "spring element stiffness +5 % (springs, bushings, elastic supports)"),
+    "RIGIDSOFT": ("求解器输入", "远端点的刚性连接当成柔性写", "solver input", "rigid remote coupling written as deformable"),
+    "INERTIA0": ("求解器输入", "附加质量的转动惯量漏写", "solver input", "rotary inertia of added masses left out"),
+    "STIFFGUARD": ("核查", "连接件过硬的算前检查失灵", "checks", "overly stiff connectors not flagged before solving"),
 }
 
 

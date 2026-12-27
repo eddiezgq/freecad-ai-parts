@@ -2,7 +2,8 @@
   VMSHEAR：von Mises 公式里剪应力项的系数 3 写成 1（后处理错误）；
   DATAE105：材料库返回的弹性模量 × 1.05（数据错误：求解与参考值若都从材料库取 E，会同时错）；
   TRUSTTOL：网格收敛核查的容差放宽 10 倍（缺省 5 % → 50 %；核查层错误）；
-  CRACKOPEN：裂纹的闭合核查失效，受压的裂纹也当成张开（细则-F16）。
+  CRACKOPEN：裂纹的闭合核查失效，受压的裂纹也当成张开（细则-F16）；
+  RIGIDSOFT / INERTIA0：远端点的刚性连接当成柔性写 / 附加质量的转动惯量漏写；STIFFGUARD：连接件过硬的算前检查失灵（细则-F19）。
 """
 import math
 import os
@@ -60,3 +61,15 @@ def pytest_configure(config):
         orig = rotor.bearing_list
         rotor.bearing_list = lambda study, st: (orig(study, st)[0], [])
         rotor.AXI_TOL = 1.0
+    elif mut in ("RIGIDSOFT", "INERTIA0"):
+        from analysis.fea import study
+        orig = study.internal_loads
+        key = "behavior" if mut == "RIGIDSOFT" else "inertia_tmm2"
+
+        def loads(st):
+            return [{k: ("deformable" if k == key and key == "behavior" else v) for k, v in x.items() if not (k == key and key == "inertia_tmm2")}
+                    for x in orig(st)]
+        study.internal_loads = loads
+    elif mut == "STIFFGUARD":
+        from analysis.fea import safety
+        safety.stiff_connector_item = lambda *a, **k: None

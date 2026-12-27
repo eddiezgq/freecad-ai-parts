@@ -542,10 +542,8 @@ def run(inner: dict, study: dict, st: dict, solve_modes, checks: dict) -> tuple[
                                 "填写绕转轴和绕横向轴的转动惯量"))
     if any(x["type"] == "mass" for x in study.get("loads") or []):
         items.append(trust.item("附加质量", trust.UNKNOWN, "载荷里的附加质量没有转动惯量，陀螺效应没有算全", "改写成转子分析里的附件，填上转动惯量"))
-    shift = max((c["damped_shift"] for c in res["criticals"] if c["in_range"] and c["excited"] and "damped_shift" in c), default=0)
-    if shift > DAMPED_SHIFT:
-        items.append(trust.item("阻尼的影响", trust.UNKNOWN, f"阻尼较大，有阻尼的涡动频率与表里的临界转速差 {shift:.0%}",
-                                "填写不平衡量，看响应曲线的峰值在多少转"))
+    if damped := damping_item(res["criticals"]):
+        items.append(damped)
     tr = {"items": items, "notes": []}
     tr["verdict"] = trust.verdict(items)
     mg = margin(res["criticals"], st.get("operating_speed_rpm"), st.get("required_margin_ratio"))
@@ -556,6 +554,17 @@ def run(inner: dict, study: dict, st: dict, solve_modes, checks: dict) -> tuple[
     res = {"analysis": "rotor", "nodes": m["nodes"], "elements": m["elements"], "mesh_size_mm": m["mesh_size_mm"], "modes": got,
            "max_speed_rpm": st["max_speed_rpm"], **res}
     return res, _shape_surface(m, full, res), tr
+
+
+def damping_item(criticals: list[dict]) -> dict | None:
+    """只看范围内、会被激起来的临界转速：有阻尼的涡动频率偏离太多，表里的临界转速就不是响应峰值的位置"""
+    from analysis.fea import trust
+
+    shift = max((c["damped_shift"] for c in criticals if c["in_range"] and c["excited"] and "damped_shift" in c), default=0)
+    if shift <= DAMPED_SHIFT:
+        return None
+    return trust.item("阻尼的影响", trust.UNKNOWN, f"阻尼较大，有阻尼的涡动频率与表里的临界转速差 {shift:.0%}",
+                      "填写不平衡量，看响应曲线的峰值在多少转")
 
 
 def _shape_surface(m, a, res) -> dict:

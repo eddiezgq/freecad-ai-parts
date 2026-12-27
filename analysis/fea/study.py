@@ -643,11 +643,8 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         items.append(trust.convergence([x["u_max_mm"] for x in runs], r, tol, "最大位移"))
         # 最细一层里别处（没有加密的地方）的应力比核查的那一点还大：那一处没有核查过收敛
         top, at = runs[-1]["vm_max_mpa"], runs[-1]["vm_max_at"]
-        far = math.dist(at, center) > rad
-        if far and top > vals[-1] * (1 + tol):
-            items.append(trust.item("最大应力的位置", trust.UNKNOWN,
-                                    f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{vals[-1]:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
-                                    "在那里另做核查", other_vm_mpa=top, other_at=at))
+        if math.dist(at, center) > rad and (other := _other_peak_item(top, at, vals[-1], tol)):
+            items.append(other)
     elif adapt is not None:
         pass                                              # 核查项由 adaptive 给
     elif conv_declined:
@@ -896,6 +893,15 @@ def _run_crack(study: dict, mats: dict, ccx: str, st: dict) -> tuple[dict, dict,
     if crk.get("nominal_stress_mpa") is not None:
         res["crack"]["nominal_stress_mpa"] = crk["nominal_stress_mpa"]
     return res, surface, tr
+
+
+def _other_peak_item(top: float, at: list, here: float, tol: float) -> dict | None:
+    """加密区外的应力比核查收敛的那一点还大（超出容差）：判未知，不能拿核查过的那一点当最大应力"""
+    if top <= here * (1 + tol):
+        return None
+    return trust.item("最大应力的位置", trust.UNKNOWN,
+                      f"别处 {at} 的应力 {top:.4g} MPa 比核查的这一点（{here:.4g} MPa）还大，那一处没有核查收敛：在那里另做核查",
+                      "在那里另做核查", other_vm_mpa=top, other_at=at)
 
 
 def _modal_items(mres: dict, chk: dict) -> list[dict]:
