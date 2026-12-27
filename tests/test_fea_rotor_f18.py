@@ -188,7 +188,7 @@ def overhung(tmp_path_factory):
     _need_fea()
     step = _shaft(tmp_path_factory.mktemp("rotor"), [(0, 300, 0, 20), (300, 320, 0, 200)])
     return _run(_study(step, {"max_speed_rpm": 20000, "operating_speed_rpm": [1450], "required_margin_ratio": 0.2},
-                       fixed=_at(step, 0, "plane"), size=12.0))
+                       fixed=_at(step, 0, "plane"), size=12.0, conv=True))
 
 
 def _overhung_beam():
@@ -210,6 +210,7 @@ def test_overhung_disc_against_beam(overhung):
     assert min(abs(x / tors - 1) for x in _rpm(overhung)) > 0.05
     assert overhung["margin"]["nearest_rpm"] == f and overhung["margin"]["verdict"] == "fail"      # 1450 对 1759 只差 18 %
     it = _items(overhung)
+    assert overhung["trust"]["verdict"] == "pass"                                        # 核查都做了、都过了，才给“不够远”的结论
     assert it["是不是回转体"] == it["振型够不够"] == it["积分核对"] == "pass"
 
 
