@@ -136,9 +136,9 @@
       "verified": false
     },
     "column_step_mm": {
-      "value": 2.5,
-      "text": "断面上取点多密",
-      "reason": "断面面积误差百分之几",
+      "value": 1.25,
+      "text": "断面切成多宽的窄带，沿带精确积分",
+      "reason": "10 mm 厚的壁上，偏心应力误差百分之几",
       "tier": "问渠设计值",
       "verified": false
     }
