@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 import shutil
 from pathlib import Path
 
@@ -66,7 +65,7 @@ def test_side_stops_are_left_out_and_vees_kept():
 
 def _bar(L=200.0, B=40.0, H=20.0):
     """平板条，支承在两头，压在中间"""
-    q = lambda z, up: (lambda p: p if up else p[::-1])([[0, 0, z], [L, 0, z], [L, B, z], [0, B, z]])
+    q = lambda z, up: [[0, 0, z], [L, 0, z], [L, B, z], [0, B, z]][:: 1 if up else -1]
     return {"bbox_mm": [[0, 0, 0], [L, B, H]], "faces": [{"index": 0, "surface": "plane", "normal": [0, 0, -1], "outline": q(0.0, False)}, {"index": 1, "surface": "plane", "normal": [0, 0, 1], "outline": q(H, True)}]}
 
 

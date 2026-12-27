@@ -118,7 +118,7 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
         b = {"body": "part", "name": f"p{i}", "faces": [geom["faces"][j]["index"] + 1], "point_mm": [float(q) for q in c["point_mm"]], "radius_mm": r}
         if f is None:
             m = math.hypot(*n)
-            sup.append({**b, "type": "point_spring", "direction": [q / m for q in n], "normal_stiffness_n_per_mm": k, "tangential_stiffness_n_per_mm": k / 2})
+            sup.append({**b, "type": "point_spring", "direction": [q / m for q in n], "normal_stiffness_n_per_mm": k, "tangential_stiffness_n_per_mm": k * _p("tangent_ratio")})
         else:
             load.append({**b, "type": "patch_force", "vector_n": [f * q for q in n]})
     return {"format": "fea-study/1", "name": rid, "bodies": [{"id": "part", "step_path": step, "material": material}], "supports": sup, "loads": load,
