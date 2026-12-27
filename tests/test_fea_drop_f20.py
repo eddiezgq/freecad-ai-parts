@@ -184,6 +184,16 @@ def test_impact_output_is_by_increment():
         assert direct.output_every({"times": times, "dt_max": dt, "velocity": {0: [0, 0, -1]}}) == f", FREQUENCY={k}"
 
 
+def test_zero_length_increment_is_noticed(tmp_path):
+    """平常的瞬态仍按输出时刻输出：真碰上 CalculiX 的零长度增量，要数得出来（好判未知）"""
+    from analysis.fea import direct
+
+    p, row = tmp_path / "job.sta", "     1         {}     {}     2  0.600000E-04  0.600000E-04  {}\n"
+    p.write_text("SUMMARY OF JOB INFORMATION\n  STEP      INC     ATT  ITRS     TOT TIME     STEP TIME      INC TIME\n"
+                 + row.format(15, "2", "0.120000E-04") + row.format(16, "1", "0.000000E+00") + row.format(17, "1U", "0.000000E+00") + row.format(18, "1", "0.458281E-11"))
+    assert direct.zero_increments(str(p), 1) == 1 and direct.zero_increments(str(p), 2) == 0
+
+
 def test_period_estimate_uses_one_face_only(monkeypatch):
     """估周期用的软地基只加在最大的一个面上：每个节点都加，5 万节点的外壳让求解器崩掉"""
     from analysis.fea import geometry, solve

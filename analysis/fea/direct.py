@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 
 import numpy as np
 
@@ -61,6 +62,15 @@ def step_times(sta: str, step: int) -> dict[int, float]:
                     except ValueError:
                         continue
     return out
+
+
+def zero_increments(sta: str, step: int) -> int:
+    """.sta 里这一步长度为 0 的增量有几个（见 output_every）"""
+    if not os.path.exists(sta):
+        return 0
+    with open(sta, errors="replace") as f:
+        rows = [line.split() for line in f]
+    return sum(len(v) >= 7 and v[0] == str(step) and v[1].isdigit() and not v[2].endswith("U") and re.fullmatch(r"0?\.0+(E[+-]?\d+)?", v[6]) is not None for v in rows)
 
 
 def frames(frd: str, step: int):
@@ -169,7 +179,7 @@ def read(tmp: str, step: int, ids, xyz, surf_nodes, pairs, probes, impact=None) 
            "u_max_mm": round(best["u"][0], 9), "u_max_time_s": round(best["u"][2], 9), "u_max_at_mm": at(best["u"][1]),
            "vm_max_mpa": round(best["vm"][0], 6), "vm_max_time_s": round(best["vm"][2], 9), "vm_max_at_mm": at(best["vm"][1]),
            "peak_estimate": {"u_max_mm": round(parabola_peak(t, gu), 9), "vm_max_mpa": round(parabola_peak(t, gv), 6)},
-           "increments": len(sta), "time_reached_s": round(max(sta.values(), default=0.0), 9),
+           "increments": len(sta), "zero_increments": zero_increments(os.path.join(tmp, "job.sta"), step), "time_reached_s": round(max(sta.values(), default=0.0), 9),
            "probes": [{"id": k, "node_at_mm": [round(float(x), 4) for x in xyz[j]], "u_mm": [[round(r[i], 9) for r in pu[k]] for i in range(3)],
                        "vm_mpa": [round(x, 6) for x in pv[k]]} for k, j in near]}
     if pairs:

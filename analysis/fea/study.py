@@ -1085,7 +1085,10 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
                                 f"中途停下了，只算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）：后面有没有更大的峰值不知道" if res["stopped"] else
                                 f"算到 {res['time_reached_s']:.4g} s（共 {t_end:g} s）就不收敛了：结果只到这一刻",
                                 "从头再算完" if res["stopped"] else "减小步长上限；检查接触、塑性是否让结构垮了"))
-    elif check:
+    if res["zero_increments"]:
+        items.append(trust.item("零长度增量", trust.UNKNOWN, f"求解器在输出时刻多走了 {res['zero_increments']} 个长度为 0 的增量（CalculiX 接触重试的缺陷），之后的加速度、接触力可能不对",
+                                "把输出间隔或步长上限改一点再算"))
+    if res["completed"] and check:
         solve.stage("完全法瞬态：步长减半核查")
         fine = solve.solve_bodies(base["bodies"], dict(base, dynamic=dict(dyn, dt_max=dyn["dt_max"] / 2, repeat=0)), ccx)[0]
         if fine["completed"]:
@@ -1098,7 +1101,7 @@ def run_direct(inner: dict, ccx: str, st: dict) -> tuple[dict, dict]:
                                     "减小步长上限再算"))
         else:
             items.append(trust.item("步长", trust.UNKNOWN, "步长减半的那一遍没有算完，步长够不够细没有核实", "重新算完，或减小步长上限"))
-    else:
+    elif res["completed"]:
         items.append(trust.item("步长", trust.UNKNOWN, "没有做步长减半核查，步长够不够细没有核实", "打开步长减半核查（increment_check）"))
     raw = res.pop("_impact", None)
     if raw:                                                # 有起步速度（细则-F20）：只在没有别的载荷做功时能核对能量

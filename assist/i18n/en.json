@@ -1,4 +1,8 @@
 {
+"减小步长上限；把摩擦系数改成 0 或换个角度落地再试；检查接触、塑性是否让结构垮了": "Reduce the maximum time step; set friction to 0 or change the landing angle and retry; check whether contact or plasticity makes the structure collapse",
+"零长度增量": "Zero-length increment",
+"求解器在输出时刻多走了 {} 个长度为 0 的增量（CalculiX 接触重试的缺陷），之后的加速度、接触力可能不对": "The solver took {} extra zero-length increment(s) at an output time (a CalculiX defect when contact is retried); later accelerations and contact forces may be wrong",
+"把输出间隔或步长上限改一点再算": "Change the output interval or the maximum time step slightly and run again",
 "{}由程序按撞击的接触时间定": "{}: set by the program from the contact time of the impact",
 "从碰到地面那一刻开始算；隐式直接积分，数值阻尼 α = −0.05：周期接近步长的高频振动会被压掉": "The run starts at first contact with the floor; implicit direct integration with numerical damping α = −0.05: vibration with periods close to the step size is damped out",
 "估不出计算时长：零件太软或没有连成一体。请自己填计算时长、输出间隔和步长上限": "Cannot estimate the run time: the part is too soft or not connected into one piece. Enter the end time, output interval and maximum step yourself",
