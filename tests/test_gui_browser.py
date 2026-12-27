@@ -1225,7 +1225,7 @@ def test_generate_structural_part_from_the_tree(gui):
         assert "还没有" not in top.text(0) and top.foreground(0).color() != dock.tree.palette().color(
             QtGui.QPalette.Disabled, QtGui.QPalette.Text)
         assert top.isExpanded() and item.parent().isExpanded()                          # 默认展开，不用找
-        lay = dock.widget().layout()                                                    # 按钮在详情上面，底部控制台挡不住
+        lay = dock.widget().widget().layout()                                                    # 按钮在详情上面，底部控制台挡不住
         assert lay.indexOf(dock.detail) == lay.count() - 1 and lay.indexOf(dock.table) < lay.indexOf(dock.status)
         dlg = StructuralDialog("u_bracket", REAL.all())
         dlg.actuator.setCurrentIndex(dlg.actuator.findData(xm))
@@ -1627,3 +1627,27 @@ def test_fixture_tree_marks_catalog_only_leaves(gui):
         assert "按尺寸生成" in labels["fx_base_plate"] and "按尺寸生成" in labels["fx_support_block"]
     finally:
         dock.close()
+
+
+@pytest.mark.freecad
+def test_docks_do_not_push_the_main_window_off_the_screen(gui):
+    """停靠窗叠着开时，主窗口的最小高度是它们加起来：每个都要能缩小、里面滚动（细则-对标SW-33 甲3：主窗口被撑到比屏幕高）"""
+    from freecad_addon.gui.bom_panel import BomPanel
+    from freecad_addon.gui.browser import LibraryBrowser
+    from freecad_addon.gui.check_panel import CheckPanel
+    from freecad_addon.gui.fea_panel import FeaPanel
+    from freecad_addon.gui.fixture_panel import FixturePanel
+    from freecad_addon.gui.host import ToolsHost
+    from freecad_addon.gui.joint_panel import JointPanel
+    from freecad_addon.gui.mbd_panel import MbdPanel
+    from freecad_addon.gui.selection_panel import SelectionPanel
+
+    host = ToolsHost(lambda: REAL, note="测试库")
+    docks = [c(host=host) for c in (LibraryBrowser, SelectionPanel, CheckPanel, BomPanel, JointPanel, MbdPanel)] + [FeaPanel(), FixturePanel()]
+    try:
+        tall = {type(d).__name__: d.minimumSizeHint().height() for d in docks if d.minimumSizeHint().height() > 220}
+        assert not tall, tall
+    finally:
+        for d in docks:
+            d.close()
+        host.tools.close()

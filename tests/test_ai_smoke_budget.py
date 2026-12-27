@@ -25,3 +25,16 @@ def test_new_month_starts_from_zero(tmp_path):
     led = tmp_path / "l.json"
     led.write_text(json.dumps({"month": "2000-01", "usd": 99.0, "calls": 9, "runs": 9}), encoding="utf-8")
     assert run("check", str(led)).returncode == 0
+
+
+def test_every_workflow_that_uses_the_api_keys_names_their_environment():
+    """密钥放在仓库的 demo 环境里：工作流不写 environment: demo，拿到的是空的（12-26 第一次跑就是这样失败的）"""
+    import re
+    from pathlib import Path
+
+    bad = []
+    for p in sorted((Path(__file__).parents[1] / ".github" / "workflows").glob("*.yml")):
+        s = p.read_text(encoding="utf-8")
+        if re.search(r"secrets\.(ANTHROPIC|DEEPSEEK)_API_KEY", s) and not re.search(r"^\s+environment: *demo\b", s, re.MULTILINE):
+            bad.append(p.name)
+    assert not bad, bad
