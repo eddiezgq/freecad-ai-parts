@@ -4662,6 +4662,48 @@
    "en": "operation wireframe: rapids split into dashes, colours match classes, profile shows lead colour"
   },
   "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-546",
+  "test": "tests/test_cam_avoid_around_0345.py::test_zigzag_detours_around_square",
+  "category": "geom",
+  "title": {"zh": "之字形面铣绕过方形避让区：4 处全绕、快移 15→3、离压板 ≥ R + 间隙、沿线 ≤ + 公差/4", "en": "zigzag facing around a square avoid region: all 4 breaks detoured, rapids 15→3, ≥ R + clearance from the clamp, ≤ + tol/4 along the offset line"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-547",
+  "test": "tests/test_cam_avoid_around_0345.py::test_detour_stays_in_own_cut_area",
+  "category": "must",
+  "title": {"zh": "绕行刀盘不出本工序原刀路扫过的范围（误差 ≤ 公差）", "en": "detour tool disc stays inside the area swept by the operation's own toolpath (within tolerance)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-548",
+  "test": "tests/test_cam_avoid_around_0345.py::test_cannot_go_around_full_width_clamp_lifts",
+  "category": "must",
+  "title": {"zh": "压板横跨整个面绕不过去：照旧抬刀，与 ADR-0342 逐条相同", "en": "clamp across the whole face cannot be bypassed: lifts exactly as ADR-0342"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-549",
+  "test": "tests/test_cam_avoid_around_0345.py::test_minimum_retract_no_longer_crosses_clamp",
+  "category": "must",
+  "title": {"zh": "最小抬刀不再低空穿过避让区（修之前红、修之后绿）", "en": "minimum retract no longer crosses the avoid region low (red before the fix, green after)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-550",
+  "test": "tests/test_cam_avoid_around_0345.py::test_stay_down_no_longer_crosses_clamp",
+  "category": "must",
+  "title": {"zh": "不抬刀不再直线穿过避让区（修之前红、修之后绿）", "en": "stay-down no longer crosses the avoid region (red before the fix, green after)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-551",
+  "test": "tests/test_cam_avoid_around_0345.py::test_fc_face_avoid_around",
+  "category": "geom",
+  "title": {"zh": "FreeCAD 面铣绕过压板：快移少于抬刀越过、刀位都在压板外、自适应设绕过报错", "en": "FreeCAD facing around a clamp: fewer rapids than lifting, all points outside the clamp, adaptive rejects going around"},
+  "source": "ADR-0345"
  }
 ]
 }

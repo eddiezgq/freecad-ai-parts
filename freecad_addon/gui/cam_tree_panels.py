@@ -844,6 +844,7 @@ CUT_DIRS = (("climb", "顺铣"), ("conventional", "逆铣"))   # 等高精加工
 BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette", "零件影子（俯视）"), ("curves", "选中的草图"))   # 加工边界（ADR-0268）
 CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
+AVOID_LINKS = (("lift", "抬刀越过"), ("around", "绕过去（切削深度）"))   # 2.5 轴碰到避让区（ADR-0345）
 STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
 SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
@@ -1924,6 +1925,9 @@ class OpPanel:
         f.addRow(b3, self.bd_faces_lab)
         self.bd_clear = spin(float(getattr(op, "AvoidClear", 0.0) or 0.0), 0, 50, 3)
         f.addRow(T("避让间隙 mm"), self.bd_clear)
+        self.bd_link = combo(AVOID_LINKS, getattr(op, "AvoidLink", "lift") or "lift")
+        if op.OpKind in CO.REGION2D_KINDS:                # 只有 2.5 轴工序用（ADR-0345）
+            f.addRow(T("碰到避让区"), self.bd_link)
         self.bd_co = QtWidgets.QCheckBox(T("只在刀接触零件的地方走刀"))
         self.bd_co.setChecked(bool(getattr(op, "ContactOnly", False)))
         f.addRow("", self.bd_co)
@@ -1980,7 +1984,8 @@ class OpPanel:
             raise CO.CamObjError(T("选中面设成了只铣 / 避开，要先点选面再点“用选中的面”"))
         return {"BoundaryMode": mode, "BoundarySketches": self.bd_sk, "Containment": self.bd_contain.currentData() or "center",
                 "BoundaryOffset": self.bd_off.value(), "ContactPoint": self.bd_cp.isChecked(), "AvoidSketches": self.bd_av,
-                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked()}
+                "SurfFaces": self.bd_faces, "SurfMode": sm, "AvoidClear": self.bd_clear.value(), "ContactOnly": self.bd_co.isChecked(),
+                "AvoidLink": self.bd_link.currentData() or "lift"}
 
     def _axis_mode_changed(self, *_):
         k = self.ax_mode.currentData() or ""
