@@ -103,7 +103,7 @@ LEVEL = {"error": 0, "warn": 1, "unknown": 2}
 SRC = {"rule": ("规则", "rule"), "teach": ("示意", "teaching"), "ai": ("AI", "AI"), "learned": ("学习", "learned"), "human": ("人改", "edited")}
 AI_FILL = "FFF2CC"                                  # “AI 写的，未核对”一栏的底色
 # 车削工序 → 刀号（analysis.cam._turn 的约定）
-TURN_T = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6}
+TURN_T = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}   # 与 cam_objects.TURN_TOOL_N 一致（测试比对）
 
 
 def _x(key, lang):

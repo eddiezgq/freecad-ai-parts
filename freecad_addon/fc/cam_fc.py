@@ -150,6 +150,20 @@ def hole_floor(shape, x: float, y: float, top: float) -> str | None:
     return None
 
 
+def tip_fits(shape, face: str, tip_angle_deg: float = 118.0) -> bool:
+    """孔的圆柱面下面放得下整个钻尖（孔底往下一个钻尖锥的范围里没有料）→ 可以多钻一个钻尖长、孔底整圈钻透。
+    孔口开在哪个高度都算：开在台阶面上的通孔（底面比零件最低面高）原来按“孔底 = 零件最低面”判，少钻一个钻尖长，没钻穿。"""
+    import FreeCAD
+    import Part
+
+    f = shape.getElement(face)
+    r = f.Surface.Radius
+    L = r / math.tan(math.radians(tip_angle_deg / 2))
+    c, bb = f.Surface.Center, f.BoundBox
+    cone = Part.makeCone(0.0, r, L, FreeCAD.Vector(c.x, c.y, bb.ZMin - L))
+    return shape.common(cone).Volume <= 1e-6 * cone.Volume
+
+
 def _on_hole(face, axes) -> bool:
     """平面的边全是圆、圆心都在同一个孔的轴上：孔底或沉孔底"""
     cs = []
@@ -855,8 +869,7 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
                 raise CamFcError(f"零件上没有直径 {d:g} 的孔")
             op = Drilling.Create(f"Drill{n_op}")
             op.Base = [(jm, [h[1] for h in holes])]
-            zmin = jm.Shape.BoundBox.ZMin
-            if all(jm.Shape.getElement(h[1]).BoundBox.ZMin <= zmin + 1e-6 for h in holes):
+            if all(tip_fits(jm.Shape, h[1], float(spec["tool"].get("tip_angle_deg") or 118.0)) for h in holes):
                 op.ExtraOffset = "Drill Tip"          # 通孔：多钻一个钻尖长，孔底整圈钻透（ADR-0106 Q2 色差图查出来的）
         else:
             raise CamFcError(f"工序类型 {k!r} 不认识：face、pocket、rest、adaptive、profile、drill、surface、waterline")

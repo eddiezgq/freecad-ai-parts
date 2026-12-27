@@ -1970,7 +1970,9 @@ def _stock_wider(job) -> bool:
     sm = stock_model(job)
     if sm is None:
         return float(getattr(job, "StockSide", 0.0) or 0.0) > 0
-    b, p = sm.BoundBox, job.Model.Shape.BoundBox
+    from freecad_addon.fc.cam_fc import exact_bbox
+
+    b, p = exact_bbox(sm), exact_bbox(job.Model.Shape)      # 显示过的形体，BoundBox 按显示网格算：Ø80 的圆能差 0.06，车好的毛坯被当成比零件宽
     return max(p.XMin - b.XMin, b.XMax - p.XMax, p.YMin - b.YMin, b.YMax - p.YMax) > 0.01
 
 

@@ -144,7 +144,12 @@ def build_body(doc, g: dict, label: str):
 
 
 def signature(shape) -> str:
-    c, bb = shape.CenterOfGravity, shape.BoundBox
+    """形状本身的指纹：零件整个挪动、掉头（改位置）不算改形状；包围盒按几何精确算（显示过的形体，BoundBox 按显示网格算会变）"""
+    from freecad_addon.fc.cam_fc import exact_bbox
+
+    shape = shape.copy()
+    shape.Placement = FreeCAD.Placement()
+    c, bb = shape.CenterOfGravity, exact_bbox(shape)
     return json.dumps([round(x, 3) for x in (shape.Volume, shape.Area, c.x, c.y, c.z, bb.XLength, bb.YLength, bb.ZLength)])
 
 

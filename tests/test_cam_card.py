@@ -63,3 +63,16 @@ def test_card_refuses_failed_result(tmp_path):
     d = CP.draft(TURN, "P")
     with pytest.raises(ValueError, match="没有成功"):
         CC.build_docx(d, {"status": "failed"}, tmp_path / "x.docx")
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_card_with_parting_and_face_groove_tool_numbers(tmp_path, lang):
+    """棒料车完切断的作业也要写得出工艺卡：原来刀号表里没有切断（T8）、端面槽（T9），保存时面板只报一个 'part'（关节模组全流程第 8 步）"""
+    from freecad_addon.fc import cam_objects as CO
+
+    assert CC.TURN_T == CO.TURN_TOOL_N                      # 两张刀号表以后加工序要一起改
+    s = {"mode": "turn", "machine": "EX-LATHE", "item": "flange", "segments": [[80, 9], [57, 3]], "kienzle": "C45E", "parting": {"tool_w": 3.0}}
+    d = CP.draft(s, "P")
+    r = cam.run({**d["setup"], "post": "fanuc"})
+    text = _text(CC.build_docx(d, r, tmp_path / f"p_{lang}.docx", lang=lang)["docx"])
+    assert "T08" in text and ("切断" if lang == "zh" else "Parting") in text
