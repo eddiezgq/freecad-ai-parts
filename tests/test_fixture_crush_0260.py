@@ -81,8 +81,8 @@ def test_column_formula_centred_and_eccentric():
     f = 40000.0
     assert CR.column(c, s, f, _slab(-7, 7, -7, 7)) == pytest.approx(k * f / 196, rel=0.06)
     # 板厚沿扫描线、沿垂直方向各来一次：结果和怎么摆无关
-    for box in (_slab(-3, 7, -12, 12), _slab(-12, 12, -3, 7)):
-        assert CR.column(c, s, f, box) == pytest.approx(k * f / 240 * (1 + 6 * 2 / 10), rel=0.08)
+    for wall in (_slab(-3, 7, -12, 12), _slab(-12, 12, -3, 7)):
+        assert CR.column(c, s, f, wall) == pytest.approx(k * f / 240 * (1 + 6 * 2 / 10), rel=0.08)
     assert CR.column(c, s, f, _slab(50, 60, 50, 60)) == math.inf
 
 

@@ -71,7 +71,7 @@ def column(c: Mapping, s: Mapping, force: float, chords: Callable[[Sequence[floa
     ends, top = _p("exclude_mm"), 0.0
     for z in [h / 2] if h <= 2 * ends else [ends, h / 2, h - ends]:
         r = min(_p("contact_radius_mm") + min(z, h - z), _p("column_reach_mm"))
-        m = max(int(round(2 * r / st)), 2)
+        m = max(round(2 * r / st), 2)
         bars = []                                           # 一条条 st 宽的窄带落在实体里的各段：(x0, x1, y)，沿线精确积分
         for j in range(m):
             y = -r + (j + 0.5) * 2 * r / m

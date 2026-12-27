@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import itertools
 import json
 import shutil
 import sys
@@ -54,7 +53,10 @@ def _solid(step: str):
                 t.append(x)
         if len(t) % 2 == 0:                                     # 从外面进来，一进一出
             return list(zip(t[::2], t[1::2], strict=True))
-        return [(a, b) for a, b in itertools.pairwise(t) if inside([q + (a + b) / 2 * k for q, k in zip(p, d, strict=True)])]
+        reach, st = (float(CR.table()["params"][k]["value"]) for k in ("column_reach_mm", "column_step_mm"))      # 正好从棱上穿过，漏报了一个点：这条线改成一小段一小段判
+        n = round(2 * reach / st)
+        at_ = [-reach + (i + 0.5) * st for i in range(n)]
+        return [(x - st / 2, x + st / 2) for x in at_ if inside([q + x * k for q, k in zip(p, d, strict=True)])]
     return solid, chords
 
 
