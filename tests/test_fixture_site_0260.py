@@ -150,3 +150,11 @@ def test_picks_puts_supports_where_straps_cannot_reach():
     got = T.picks(rest, press, 3, 2, (0.0, -10.0), 20.0)
     assert got and all(len(s) == 3 and len(p) == 2 for s, p in got)
     assert all({q[:2] for q in p} <= {q[:2] for q in s} for s, p in got) and max(q[1] for q in got[0][0]) > 0      # 压板下都有支承；另一边只放支承
+
+
+def test_nest_says_the_base_must_be_flat():
+    """整面托着是过定位：定位那一项给提醒，方案前提写明底面要平"""
+    _r, run = stored("wq_takeuplever")
+    loc = run["system"]["locating"]
+    assert loc["rank"] == 6 and loc["status"] == "warn" and "过定位" in loc["text"][0]
+    assert "底面必须已经平" in next(e["condition"] for e in T.table()["entries"] if e["id"] == "site-N3")

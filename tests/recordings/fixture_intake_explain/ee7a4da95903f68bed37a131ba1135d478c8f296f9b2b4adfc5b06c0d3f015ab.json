@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ee7a4da95903f68bed37a131ba1135d478c8f296f9b2b4adfc5b06c0d3f015ab",
+  "response": {
+    "id": "msg_011CiSbHjLyNwNrhHy6F3zaT",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有任何一样可以先补。这个问题是压得太狠会坏、压得轻了夹不住，不是补一个件能解决的，所以不选任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能夹得住，但压板拧到够夹紧的力度时，零件上的最大应力（单位面积上承受的力）已经超过许用应力（安全上限），零件会被压坏。反过来，把拧紧力矩（拧螺栓的扭力）降到不压坏的程度，压力又不够，零件加工时会松动移位。另外材料没给，程序是按常见普通碳素结构钢假定的，这个结论是在这个假定下得出的。"
+    }
+  }
+}
