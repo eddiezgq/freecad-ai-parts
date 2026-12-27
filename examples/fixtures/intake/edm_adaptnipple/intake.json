@@ -1,0 +1,75 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_adaptnipple",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_adaptnipple",
+  "step": "edm_adaptnipple.step",
+  "step_sha256": "39c5878acbe8508c6361899eb992f37bfa2ebeba428547c1d0110e2e9b0ff0ca",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_adaptnipple/geometry.json",
+  "bbox_mm": [
+   203.2,
+   203.2,
+   105.664
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 13.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø203.2 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø152.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "轴线要抬到 165 mm，托 Ø152.4 的 V 形块高 134.7、长只有 50，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 195 mm，托 Ø152.4 的 V 形块高 164.7、长只有 65，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ],
+   "seconds": 5.8
+  },
+  {
+   "family": "pins",
+   "outcome": "passed",
+   "s_star": 6.21,
+   "seconds": 5.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 74.3,
+  "torque_low": 0.6331,
+  "torque_high": 1.0,
+  "yield_need_mpa": 70.5,
+  "seconds": 0.0
+ },
+ "scheme": "edm_adaptnipple",
+ "result": "examples/fixtures/intake/edm_adaptnipple/auto.json"
+}

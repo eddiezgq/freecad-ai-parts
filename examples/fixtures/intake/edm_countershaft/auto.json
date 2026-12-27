@@ -1,0 +1,221 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_countershaft/geometry.json",
+ "step_sha256": "d45952463409db3388dc65a7e2db42461df1c6615aef18adf513d202aa9a768a",
+ "code": {
+  "family": "shaft-VH-1-2",
+  "shape_class": "shaft",
+  "shape_name": "轴",
+  "why": [
+   "有向外包 350.0 × 89.9 × 89.9 mm，实心度 0.43，平均壁厚 20.1 mm（最短边的 0.22）",
+   "两条短边相等、长径比 3.89，有沿长边的外圆 → 轴"
+  ],
+  "modes": [
+   "v-block",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤500",
+  "max_edge_mm": 350.0,
+  "preferred": "v-block",
+  "text": "轴｜V 形块、孔加端面｜对夹方向 1｜最长边 ≤500 mm"
+ },
+ "skeleton": {
+  "mode": "v-block",
+  "name": "V 形块",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "locate",
+    "kinds": [
+     "v_block"
+    ],
+    "count": 2,
+    "where": "长外圆两头"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 1,
+    "where": "轴端面（轴向）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap"
+    ],
+    "count": 1,
+    "where": "压在两个 V 形块之间的外圆上"
+   }
+  ]
+ },
+ "auto": {
+  "ok": false,
+  "mode": "v-block",
+  "why": [
+   "首选定位方式“v-block”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ],
+  "scheme_family": "shaft-V",
+  "endcyl_why": [
+   "端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处",
+   "端面 + 孔套定位盘 + 侧面止转：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点",
+   "端面 + 外圆靠 V（回转件）：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  ],
+  "axle_why": [
+   "放得下，但夹得住只有 0 倍"
+  ],
+  "pins_why": [
+   "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+  ],
+  "bore_why": [
+   "没有在零件中间、孔壁完整、从端面插得进销的孔"
+  ],
+  "flat4_why": [
+   "没有够大、放平后在最下面的平面"
+  ],
+  "site_why": [
+   "没有够大、放平后在最下面的平面"
+  ]
+ },
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "模板放件（real）": 0.026,
+  "合计": 180.941,
+  "按零件开孔的底板（real）": 0.026,
+  "端面加圆柱模板（real）": 0.129,
+  "横放的轴模板（real）": 180.67,
+  "一面两销模板（real）": 0.009,
+  "一孔一面模板（real）": 0.016,
+  "四点等高支承模板（real）": 0.005,
+  "压在厚实处模板（real）": 0.059
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "方案族 shaft-V（轴：两个 V 形块 + 端面挡块）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "按模板放不下：零件上没有整圈的同轴外圆面，V 形块没处托"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+   ],
+   "keepout": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "方案族模板": "零件上没有整圈的同轴外圆面，V 形块没处托"
+    },
+    "notes": [],
+    "contacts": [],
+    "columns": []
+   },
+   "scheme": {
+    "family": "shaft-V",
+    "ok": false,
+    "plate": null,
+    "offset": null,
+    "rotation": null,
+    "axis": null,
+    "pieces": [],
+    "part_boxes": [],
+    "clashes": [],
+    "by_geometry": [],
+    "missing": [],
+    "why": [
+     "零件上没有整圈的同轴外圆面，V 形块没处托"
+    ]
+   },
+   "plates": {
+    "used": "标准底板",
+    "why": "两套都没拼出来",
+    "table": {
+     "标准底板": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     },
+     "按零件开孔": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     }
+    }
+   }
+  }
+ },
+ "verdict": "unknown",
+ "stuck": "首选定位方式“v-block”现有拼装器还不会拼，也没有一面两销、3-2-1 可用；模板放件（real）：零件上没有整圈的同轴外圆面，V 形块没处托；端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点；端面加圆柱模板：端面 + 外圆靠 V（回转件）：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+}

@@ -1,0 +1,96 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_spacer_66",
+ "source": {
+  "part": "edm_spacer_66",
+  "geometry": "examples/fixtures/intake/edm_spacer_66/geometry.json",
+  "step_sha256": "0b1c1085f991d4910def20545acb960ffa65fc71426736beb64c9280d3087a68",
+  "result": "examples/fixtures/intake/edm_spacer_66/auto.json"
+ },
+ "part": {
+  "shape_class": "block",
+  "faces": 35,
+  "edges": 84,
+  "bbox_mm": [
+   49.1998,
+   57.15,
+   38.1
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 10,
+   "r0:s:plane": 15,
+   "r1:20386ccb4b60": 2,
+   "r1:31787f25fc79": 2,
+   "r1:5eff3bf1ed96": 5,
+   "r1:7b094e375ce9": 2,
+   "r1:84c15df6d22f": 1,
+   "r1:b6950a6e9f70": 3,
+   "r1:d9cb8ab2e965": 5,
+   "r1:e05bfbb48994": 3,
+   "r1:e11837dd24ac": 2,
+   "r2:12f10b01a76c": 1,
+   "r2:19528dec814f": 2,
+   "r2:1f0293a043c0": 2,
+   "r2:4d65552c1b68": 2,
+   "r2:54e3b3f31dd2": 3,
+   "r2:6995d0bd2e94": 2,
+   "r2:69ad4e794dd8": 3,
+   "r2:7a265b0ca412": 2,
+   "r2:a89b12ff7ea1": 1,
+   "r2:ba9fbf13e161": 2,
+   "r2:d1eadc4bd90b": 2,
+   "r2:f874b90f1873": 2,
+   "r2:fa0f1be0e472": 1,
+   "r3:0a0ede569222": 2,
+   "r3:0f85c99487a6": 3,
+   "r3:1600746bcbda": 1,
+   "r3:1d7a6e263f0d": 3,
+   "r3:1de9d6bd7232": 2,
+   "r3:1ec224645175": 1,
+   "r3:5d5e6c87cff8": 2,
+   "r3:6c19667e6027": 1,
+   "r3:89c83b87c8cb": 2,
+   "r3:90fc674bcd93": 1,
+   "r3:9789c238a1be": 2,
+   "r3:b5e85f3f4f68": 2,
+   "r3:d1a336ff2f41": 2,
+   "r3:feabd0e15f67": 1
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "block-T",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 28
+   },
+   {
+    "id": "L2",
+    "face": 27
+   },
+   {
+    "id": "L3",
+    "face": 25
+   }
+  ],
+  "clamp_faces": [
+   26
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 192.606,
+  "stuck": [
+   "底面 F28 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

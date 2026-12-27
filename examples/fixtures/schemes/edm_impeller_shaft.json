@@ -1,0 +1,60 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_impeller_shaft",
+ "source": {
+  "part": "edm_impeller_shaft",
+  "geometry": "examples/fixtures/intake/edm_impeller_shaft/geometry.json",
+  "step_sha256": "e880954487f0594f08e037328736ea370622dfadb95e8bb228e31252b710d308",
+  "result": "examples/fixtures/intake/edm_impeller_shaft/auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 9,
+  "edges": 10,
+  "bbox_mm": [
+   111.4895,
+   23.1848,
+   23.3551
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 4,
+   "r0:s:plane": 5,
+   "r1:5eff3bf1ed96": 1,
+   "r1:6a45accd3d0e": 2,
+   "r1:d9cb8ab2e965": 3,
+   "r1:e11837dd24ac": 3,
+   "r2:13698186288d": 1,
+   "r2:19528dec814f": 2,
+   "r2:702c7cb051f3": 2,
+   "r2:7f7069b5fc22": 2,
+   "r2:d332b30458c0": 1,
+   "r2:e71f41d5d930": 1,
+   "r3:2a339d2c80d5": 1,
+   "r3:36461a7be68b": 1,
+   "r3:3b44e5b19551": 1,
+   "r3:82f78829a796": 1,
+   "r3:832618cd9768": 1,
+   "r3:a86c4c7569f0": 2,
+   "r3:d2386fb99f1f": 1,
+   "r3:f0f1233aa7b2": 1
+  }
+ },
+ "scheme": {
+  "mode": "v-block"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 6.383,
+  "stuck": [
+   "方案族模板：Ø10.1706 段长 45.47 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø10.1706 段长 31.08 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø23.355 段长 23.4 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 11.53 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 2.061e-05 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø10.1706 段长 45.47 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø10.1706 段长 31.08 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø23.355 段长 23.4 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø6.5182 段长 11.53 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø6.5182 段长 2.061e-05 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

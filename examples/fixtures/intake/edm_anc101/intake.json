@@ -1,0 +1,74 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_anc101",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_anc101",
+  "step": "edm_anc101.step",
+  "step_sha256": "729161d9a76540632076bbc720b82c2d2998c3b13b019d74c83a58440080e4ab",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_anc101/geometry.json",
+  "bbox_mm": [
+   201.5004,
+   426.2509,
+   189.0848
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.7,
+  "合计": 10.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "passed",
+   "s_star": 5.35,
+   "seconds": 6.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 80.1,
+  "torque_low": 0.7349,
+  "torque_high": 1.0,
+  "yield_need_mpa": 88.3,
+  "seconds": 0.2
+ },
+ "scheme": "edm_anc101",
+ "result": "examples/fixtures/intake/edm_anc101/auto.json"
+}

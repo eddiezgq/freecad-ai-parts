@@ -1,0 +1,202 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_main_block",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_main_block",
+  "step": "edm_main_block.step",
+  "step_sha256": "1281bd07f8328f4f57d89da95798cc3a39107aea68df85e50d8dbd0413c06ab2",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_main_block/geometry.json",
+  "bbox_mm": [
+   107.6539,
+   158.1578,
+   104.775
+  ],
+  "shape_class": "box"
+ },
+ "sources": [
+  {
+   "id": "wqls_u",
+   "similarity": 0.3521,
+   "size_ratio": 2.9717,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 5.2,
+   "tries": [
+    {
+     "stage": "放开压板规格，照旧搭法",
+     "seconds": 0.38,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）"
+     ]
+    },
+    {
+     "stage": "放开压板规格，换底板",
+     "seconds": 0.94,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）"
+     ]
+    },
+    {
+     "stage": "放开压板规格，换底板",
+     "seconds": 1.07,
+     "assembled": false,
+     "label": "示意不通过",
+     "s": -3.55e-09,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照旧搭法",
+     "seconds": 0.42,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）"
+     ]
+    },
+    {
+     "stage": "定做压板，换底板",
+     "seconds": 1.01,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "L1.1：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.2：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）",
+      "L1.3：叠不到 10 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125）"
+     ]
+    },
+    {
+     "stage": "定做压板，换底板",
+     "seconds": 1.06,
+     "assembled": false,
+     "label": "示意不通过",
+     "s": -3.55e-09,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 1.8,
+  "合计": 204.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø101.346 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "躲开定位件以后，压点或支承点不够"
+   ],
+   "seconds": 29.3
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 164.9
+ },
+ "gaps": [
+  {
+   "kind": "missing_element",
+   "text": "这个结论要靠 2 个辅助支承顶在压板正下方：没有它们，夹得住的结论不成立",
+   "need": "能调高、能锁紧的辅助支承，带额定承载和外形数据"
+  },
+  {
+   "kind": "no_support_place",
+   "text": "改成四点等高支承、压板正对支承也不行：没有两个互相垂直、在最外边的侧面能靠挡块"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_main_block/auto.json"
+}

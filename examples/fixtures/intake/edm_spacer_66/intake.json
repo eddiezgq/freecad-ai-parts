@@ -1,0 +1,97 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_spacer_66",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_spacer_66",
+  "step": "edm_spacer_66.step",
+  "step_sha256": "0b1c1085f991d4910def20545acb960ffa65fc71426736beb64c9280d3087a68",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_spacer_66/geometry.json",
+  "bbox_mm": [
+   49.1998,
+   57.15,
+   38.1
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 280.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 2.91,
+   "why": [
+    "夹得住只有 2.91 倍，要求 3.93 倍"
+   ],
+   "seconds": 85.4
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 193.0
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "底面 F28 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
+   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_spacer_66/auto.json"
+}

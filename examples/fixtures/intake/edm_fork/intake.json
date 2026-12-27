@@ -1,0 +1,100 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_fork",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_fork",
+  "step": "edm_fork.step",
+  "step_sha256": "7f0925290ca2443007e8bf44c4c174fd24df7f167cb46684b1a8d9698e188d6c",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_fork/geometry.json",
+  "bbox_mm": [
+   187.8739,
+   101.6,
+   380.1036
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 2.2,
+  "合计": 54.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø88.9 的端面上，找不到三个围得住中心、上下一路是实体的支承点；孔 Ø55.9074 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø55.9074 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转；外圆 Ø88.9 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.21,
+   "seconds": 47.8
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 156.5,
+  "torque_low": 0.9338,
+  "torque_high": 1.0,
+  "yield_need_mpa": 219.2,
+  "seconds": 1.1
+ },
+ "scheme": "edm_fork",
+ "result": "examples/fixtures/intake/edm_fork/auto.json"
+}

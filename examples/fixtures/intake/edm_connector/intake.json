@@ -1,0 +1,110 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_connector",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_connector",
+  "step": "edm_connector.step",
+  "step_sha256": "244dad59b2bb82fe160094c2baad8247b6111fc7548d348f3a8d1f15707def94",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_connector/geometry.json",
+  "bbox_mm": [
+   101.5036,
+   101.5518,
+   88.9
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "timeout",
+ "seconds": {
+  "读零件": 0.4,
+  "合计": 1992.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø101.6 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø50.8 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.7
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 6.56,
+   "why": [
+    "夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³"
+   ],
+   "seconds": 71.6
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 1915.8
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³"
+  },
+  {
+   "kind": "time_limit",
+   "text": "压不压得坏 没有结论、没轮到试或程序出错：不等于做不成"
+  }
+ ],
+ "crush": {
+  "status": "unknown",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "why": "精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³",
+  "seconds": 0.4
+ },
+ "result": "examples/fixtures/intake/edm_connector/auto.json"
+}

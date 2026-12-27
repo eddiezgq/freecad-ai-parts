@@ -1,0 +1,64 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_countershaft",
+ "source": {
+  "part": "edm_countershaft",
+  "geometry": "examples/fixtures/intake/edm_countershaft/geometry.json",
+  "step_sha256": "d45952463409db3388dc65a7e2db42461df1c6615aef18adf513d202aa9a768a",
+  "result": "examples/fixtures/intake/edm_countershaft/auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 18,
+  "edges": 36,
+  "bbox_mm": [
+   90.0,
+   350.0,
+   90.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 6,
+   "r0:s:plane": 6,
+   "r1:5eff3bf1ed96": 2,
+   "r1:9c71880a5bc1": 2,
+   "r1:d9cb8ab2e965": 4,
+   "r1:e11837dd24ac": 4,
+   "r2:13698186288d": 1,
+   "r2:19528dec814f": 2,
+   "r2:847f37bba350": 2,
+   "r2:a1b52a237e0d": 1,
+   "r2:afb79027246c": 2,
+   "r2:d332b30458c0": 2,
+   "r2:e71f41d5d930": 2,
+   "r3:226a5b5ed45b": 1,
+   "r3:2a339d2c80d5": 1,
+   "r3:36461a7be68b": 1,
+   "r3:44e6ec8230fb": 1,
+   "r3:47d81ee4d86c": 1,
+   "r3:603bb46b6c4c": 1,
+   "r3:669be3412bae": 1,
+   "r3:832618cd9768": 1,
+   "r3:87e65531f99b": 1,
+   "r3:8b2d26ac7339": 1,
+   "r3:9693cc2083e2": 2
+  }
+ },
+ "scheme": {
+  "mode": "v-block"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 180.941,
+  "stuck": [
+   "方案族模板：零件上没有整圈的同轴外圆面，V 形块没处托"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

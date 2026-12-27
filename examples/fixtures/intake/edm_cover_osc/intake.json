@@ -1,0 +1,120 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_cover_osc",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_cover_osc",
+  "step": "edm_cover_osc.step",
+  "step_sha256": "899d1a56d67a8c4fc7d2b96b6cf2437ba8974576ca0d623c38686f6b7e06ecc9",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_cover_osc/geometry.json",
+  "bbox_mm": [
+   50.0,
+   155.2644,
+   113.9954
+  ],
+  "shape_class": "sheet"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "crushed",
+ "seconds": {
+  "读零件": 0.7,
+  "合计": 371.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 1.25,
+   "why": [
+    "夹得住只有 1.25 倍，要求 3.93 倍"
+   ],
+   "seconds": 41.8
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 7.4
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 22410 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 1%，可是至少要 70% 才夹得住。材料屈服强度要到 23601 MPa 这套才能用"
+  }
+ ],
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 22410.0,
+  "meshes": [
+   {
+    "size_mm": 9.95,
+    "stress_mpa": 22410.0
+   }
+  ],
+  "where_mm": [
+   -48.49,
+   -87.39,
+   32.6
+  ],
+  "torque_low": 0.7021,
+  "torque_high": 0.0069,
+  "yield_need_mpa": 23601.1,
+  "seconds": 318.9
+ },
+ "result": "examples/fixtures/intake/edm_cover_osc/auto.json"
+}

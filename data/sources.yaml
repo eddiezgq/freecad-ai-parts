@@ -453,7 +453,7 @@ sources:
   - id: nist-engineering-design-models
     vendor: 美国国家标准与技术研究院（NIST）Engineering Design Model Repository
     url: https://github.com/usnistgov/engineering-design-models
-    terms_url: https://github.com/usnistgov/engineering-design-models/blob/main/README.md
+    terms_url: https://github.com/usnistgov/engineering-design-models/blob/master/README.md
     categories: [workpiece_model]
     license: open
     terms_checked: true

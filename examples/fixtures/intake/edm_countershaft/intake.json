@@ -1,0 +1,99 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_countershaft",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_countershaft",
+  "step": "edm_countershaft.step",
+  "step_sha256": "d45952463409db3388dc65a7e2db42461df1c6615aef18adf513d202aa9a768a",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_countershaft/geometry.json",
+  "bbox_mm": [
+   90.0,
+   350.0,
+   90.0
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 373.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "别的检查没过"
+   ],
+   "seconds": 189.8
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 181.2
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  },
+  {
+   "kind": "other_check",
+   "text": "方案族模板：零件上没有整圈的同轴外圆面，V 形块没处托"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_countershaft/auto.json"
+}
