@@ -147,6 +147,72 @@ def test_plasticity_cases_combination_and_harmonic(doc, tmp_path):
     assert st["steps"] == study["steps"] and st["loads"][0]["case"] == "op"
 
 
+def test_cracks_by_hand_round_trip(doc, tmp_path):
+    """裂纹表与断裂分析步（细则-F16）：写进算例、读回一致、改一处不影响别的；没选位置、没写出处都拒绝"""
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_crack as CR
+
+    S = _setup()
+    an = _two_blocks(doc)
+    cur = S.current(an)
+    assert cur["cracks"] == []
+    for p in cur["parts"]:
+        p["material"] = "45-QT"
+    cur["cracks"] = [{"id": "k1", "part": "BlockA", "point_mm": [50, 5, 10], "crack": CR.crack_of("深 a mm=2；半长 c mm=3；尺寸依据=磁粉探伤", "surface"),
+                      "fracture": CR.fracture_of("断裂韧度 MPa·√m=60；韧度出处=试验报告；扩展数据库=steel-martensitic")}]
+    cur["steps"] = [{"id": "s1", **S.step_of("fracture", {"crack": "k1", "compute_limit": True})},
+                    {"id": "s2", **S.step_of("crack_growth", {"crack": "k1", "min_over_max": 0.0, "cycles_required": 1e6})}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    bid = next(b["id"] for b in study["bodies"] if b.get("fracture"))
+    assert study["cracks"] == [{"id": "k1", "body": bid, "shape": "surface", "center_mm": [50, 5, 10], "depth_mm": 2, "half_length_mm": 3, "size_basis": "磁粉探伤"}]
+    assert next(b for b in study["bodies"] if b["id"] == bid)["fracture"] == {"toughness_mpa_sqrt_m": 60, "toughness_basis": "试验报告", "growth": {"library": "steel-martensitic"}}
+    assert B.fem_to_study(an)[0] == study
+    again = S.current(an)
+    assert again["cracks"][0]["part"] == "BlockA" and again["steps"] == study["steps"]
+    assert S.apply(an, again, tmp_path / "parts") == study
+    with pytest.raises(S.SetupError, match="还没选位置"):
+        S.apply(an, {**again, "cracks": [{**again["cracks"][0], "point_mm": None}]}, tmp_path / "parts")
+    assert B.fem_to_study(an)[0] == study                      # 出错时分析节点不变
+    gone = S.apply(an, {**again, "cracks": [], "steps": [{"id": "s1", "type": "static"}]}, tmp_path / "parts")
+    assert "cracks" not in gone and not any(b.get("fracture") for b in gone["bodies"])
+
+
+def test_rotor_on_bearings_only_round_trip(doc, tmp_path):
+    """转子表与转子分析步（细则-F18）：轴上没有任何 FEM 约束也能认出零件；轴承自动编号、按轴颈面对上；读回一致"""
+    import FreeCAD
+    import ObjectsFem
+    import Part
+
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_rotor as RO
+
+    S = _setup()
+    sh = doc.addObject("Part::Feature", "Shaft")
+    s = [Part.makeCylinder(d / 2, b - a, FreeCAD.Vector(0, 0, a)) for a, b, d in ((0, 10, 18), (10, 90, 20), (90, 100, 18))]
+    sh.Shape = s[0].multiFuse(s[1:])
+    an = ObjectsFem.makeAnalysis(doc, "Analysis")
+    doc.recompute()
+    cyl = lambda z: next(f"Face{i + 1}" for i, f in enumerate(sh.Shape.Faces) if "Cylinder" in f.Surface.TypeId and abs(f.CenterOfMass.z - z) < 1e-6)
+    cur = S.current(an)
+    assert [p["name"] for p in cur["parts"]] == ["Shaft"] and cur["rotor"] == []
+    cur["parts"][0]["material"] = "Q235"
+    side = lambda z: {"part": "Shaft", "faces": [cyl(z)]}
+    cur["links"] = [{"kind": "bearing", "a": side(z), "params": S.parse_params("bearing", "轴向方向=0,0,1", S.LINK_PARAMS, S.LINK_NAMES)} for z in (5, 95)]
+    cur["rotor"] = [{"kind": "attachment", "side": side(50), "params": RO.params_of("attachment", "名称=盘；质量 kg=2；绕转轴的惯量 kg·m²=0.01；绕横向轴的惯量 kg·m²=0.005")},
+                    {"kind": "bearing", "side": side(95), "params": RO.params_of("bearing", "kxx N/mm=2000；kyy N/mm=1000；出处=样本")},
+                    {"kind": "unbalance", "side": side(50), "params": RO.params_of("unbalance", "不平衡量 g·mm=10")}]
+    cur["steps"] = [{"id": "s1", **S.step_of("rotor", S.parse_params("rotor", "轴线上一点 mm=0,0,0；轴线方向=0,0,1；最高转速 转/分=9000"))}]
+    study = S.apply(an, cur, tmp_path / "parts")
+    st = study["steps"][0]
+    ids = [c["id"] for c in study["connections"]]
+    assert study["supports"] == [] and len(set(ids)) == 2 and st["bearings"][0]["connection"] == ids[1]
+    assert st["attachments"][0]["faces"] == st["unbalance"][0]["faces"]
+    assert B.fem_to_study(an)[0] == study
+    again = S.current(an)
+    assert [r["kind"] for r in again["rotor"]] == ["attachment", "bearing", "unbalance"] and again["rotor"][1]["side"] == side(95)
+    assert S.apply(an, again, tmp_path / "parts") == study
+
+
 def test_curve_needs_points_and_source(doc, tmp_path):
     S = _setup()
     an = _hand_built_cantilever(doc, tmp_path)

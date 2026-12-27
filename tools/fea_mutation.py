@@ -2,7 +2,7 @@
 
 不改源码：用验证手册对应的标准题测试，在运行时注入一处错误（变异），看哪些题由通过变为失败。
   求解器输入（tools/mutation/ccx_mutant.py 改写 .inp）：E101、E105、NU25、HYPER105、CREEP105、PLY5、RHO103、LOAD102；
-  后处理、数据、核查（tools/mutation/mutplugin.py 在测试进程里打补丁）：VMSHEAR、DATAE105、TRUSTTOL。
+  后处理、数据、核查（tools/mutation/mutplugin.py 在测试进程里打补丁）：VMSHEAR、DATAE105、TRUSTTOL、CRACKOPEN、GYRO0、ROTORGUARD。
 另跑一次不变异的（BASE）。结果写 docs/verification/mutation.json：每个变异下每道题通过与否、每道题抓住了哪些变异。
 验证手册（assist/fea_verification_cases.json）每题的 catches 就从这里来（--write-catalog）。
 
@@ -40,6 +40,9 @@ MUTANTS = {
     "DATAE105": ("数据", "材料库的弹性模量 +5 %（求解与参考值同源时会同时错）", "data",
                  "Young's modulus in the material library +5 % (wrong in both solution and reference if both read it)"),
     "TRUSTTOL": ("核查", "网格收敛核查容差放宽 10 倍", "checks", "mesh-convergence tolerance loosened tenfold"),
+    "CRACKOPEN": ("核查", "裂纹闭合核查失效：受压的裂纹也当成张开", "checks", "crack closure check disabled: a crack in compression is treated as open"),
+    "GYRO0": ("后处理", "转子的陀螺项漏算（把静止时的固有频率当临界转速）", "post-processing", "gyroscopic terms left out (natural frequencies at rest taken as critical speeds)"),
+    "ROTORGUARD": ("核查", "转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）", "checks", "rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"),
 }
 
 

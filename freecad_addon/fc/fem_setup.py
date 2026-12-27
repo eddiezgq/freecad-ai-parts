@@ -17,6 +17,18 @@ from pathlib import Path
 from assist.i18n import tr as T
 
 
+def _crack():
+    from freecad_addon.fc import fem_crack
+
+    return fem_crack
+
+
+def _rotor():
+    from freecad_addon.fc import fem_rotor
+
+    return fem_rotor
+
+
 def _mods():
     from freecad_addon.fc import fem_bridge as B
     from freecad_addon.fc import fem_flow as F
@@ -24,9 +36,11 @@ def _mods():
     return B, F
 
 # 完全法瞬态在算例里也是 transient（method = direct）；界面上单列一种，参数不同（细则-F13 PR ⑥）
-STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep", "collapse")
+STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth", "rotor")
 STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱",
-              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）", "collapse": "压溃（带初始缺陷）"}
+              "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）", "collapse": "压溃（带初始缺陷）",
+              "fracture": "断裂（裂纹会不会突然断）", "crack_growth": "裂纹扩展（还能用多少次）",
+              "rotor": "转子动力学（临界转速）"}
 CASE_KINDS = ("dead", "operating", "accidental", "test", "other")
 CASE_NAMES = {"dead": "自重", "operating": "工作", "accidental": "偶然（急停、冲击）", "test": "试验", "other": "其他"}
 SPECS = ("hyperelastic", "creep", "isochronous", "orthotropic", "layup")     # 参数写在“参数”一栏的材料模型
@@ -133,6 +147,16 @@ PARAMS = {
     # 压溃（细则-F15 决定 3）：缺陷幅值没有缺省值，要写依据
     "collapse": (("amplitude_mm", "缺陷幅值 mm", "float"), ("basis", "幅值依据", "str"), ("required_factor", "所需系数", "float"),
                  ("max_load_factor", "最大加载倍数", "float"), ("sensitivity", "敏感度核查", "yesno")),
+    # 断裂、裂纹扩展（细则-F16）：裂纹在裂纹表里定
+    "fracture": (("crack", "裂纹", "str"), ("required_factor", "所需系数", "float"), ("compute_limit", "算塑性极限", "bool"), ("time_limit_s", "塑性极限时限 s", "float"),
+                 ("limit_factor", "塑性极限倍数", "float"), ("limit_basis", "塑性极限依据", "str")),
+    "crack_growth": (("crack", "裂纹", "str"), ("min_over_max", "最小载荷比最大载荷", "float"), ("cycles_required", "要求次数", "float"),
+                     ("inspection_factor", "检查间隔系数", "float"), ("growth_step", "每步长大比例", "float"), ("step_check", "步长核查", "yesno"),
+                     ("size_sensitivity", "初始尺寸核查", "yesno")),
+    # 转子动力学（细则-F18）：盘、轴承、不平衡量在转子表里填
+    "rotor": (("axis_origin", "轴线上一点 mm", "vec3"), ("axis_dir", "轴线方向", "vec3"), ("max_speed_rpm", "最高转速 转/分", "float"),
+              ("operating_speed_rpm", "工作转速 转/分", "speeds"), ("required_margin_ratio", "要求的距离（比值）", "float"),
+              ("x_dir", "x 方向", "vec3"), ("n_modes", "模态数", "int")),
 }
 PERIOD_PARTS = 20            # 完全法：步长上限 = 最短周期 / 20
 
@@ -150,6 +174,21 @@ def step_of(kind: str, params: dict) -> dict:
         if miss:
             raise SetupError(f"压溃分析要写{'、'.join(miss)}（加工或安装的公差、实测值；没有缺省值）")
         return {"type": "collapse", "imperfection": {"amplitude_mm": p.pop("amplitude_mm"), "basis": p.pop("basis")}, **p}
+    if kind == "fracture":
+        p = dict(params)
+        cal, sec, f, basis = p.pop("compute_limit", None), p.pop("time_limit_s", None), p.pop("limit_factor", None), p.pop("limit_basis", None)
+        if cal and f:
+            raise SetupError("塑性极限载荷由程序算、由人给，只写一样")
+        if f and not basis:
+            raise SetupError("写了塑性极限倍数，就要写塑性极限依据（手册公式、另算的结果）")
+        ll = {"method": "given", "factor": f, "basis": basis} if f else {"method": "compute", **({"time_limit_s": sec} if sec else {})} if cal else None
+        return {"type": "fracture", **p, **({"limit_load": ll} if ll else {})}
+    if kind == "rotor":
+        return _rotor().step_params(params)
+    if kind == "crack_growth":
+        miss = [t for k, t in (("crack", "裂纹"), ("min_over_max", "最小载荷比最大载荷"), ("cycles_required", "要求次数")) if params.get(k) is None]
+        if miss:
+            raise SetupError(f"裂纹扩展要写{'、'.join(miss)}（最小载荷比最大载荷：从零到最大写 0，正负交替写 -1）")
     return {"type": "transient", "method": "direct", **params} if kind == "transient_direct" else {"type": kind, **params}
 
 
@@ -250,6 +289,12 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
     out = []
     if table is None and step.get("type") == "collapse":
         step = {**step, **(step.get("imperfection") or {})}
+    if table is None and step.get("type") == "fracture" and step.get("limit_load"):
+        ll = step["limit_load"]
+        step = {**step, **({"limit_factor": ll["factor"], "limit_basis": ll["basis"]} if ll["method"] == "given" else
+                           {"compute_limit": True, **({"time_limit_s": ll["time_limit_s"]} if "time_limit_s" in ll else {})})}
+    if table is None and step.get("type") == "rotor":
+        step = _rotor().flat(step)
     for key, label, kind in (table or PARAMS).get(kind_key or step_kind(step), ()):
         if key not in step:
             continue
@@ -263,7 +308,7 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
         elif kind.startswith(("pairs:", "pairs1:")):
             a, b = kind.split(":", 1)[1].split(",")
             v = ", ".join(f"{p[a]:.{digits}g}:{p[b]:.{digits}g}" for p in v)
-        elif kind == "range":
+        elif kind in ("range", "speeds"):
             v = ", ".join(f"{float(x):g}" for x in v)
         elif kind in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):     # 下拉词表（细则-F14、F15）
             from freecad_addon.fc import fem_matl as M
@@ -330,6 +375,10 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                 out[key] = sorted(float(x) for x in val.replace("，", ",").split(",") if x.strip())
                 if len(out[key]) != 2:
                     raise ValueError
+            elif t == "speeds":                              # 一个转速，或 最低, 最高
+                out[key] = sorted(float(x) for x in val.replace("，", ",").split(",") if x.strip())
+                if len(out[key]) not in (1, 2):
+                    raise ValueError
             elif t.startswith(("pairs:", "pairs1:")):
                 a, b = t.split(":", 1)[1].split(",")
                 out[key] = [{a: float(x.split(":")[0]), b: float(x.split(":")[1])} for x in val.replace("，", ",").split(",") if x.strip()]
@@ -391,7 +440,16 @@ def _parts(analysis) -> list:
     for p in F._ref_parts(analysis):
         if p not in out:
             out.append(p)
-    return out
+    return out or _only_solid(analysis)
+
+
+def _only_solid(analysis) -> list:
+    """只靠轴承支承的轴没有 FEM 约束可认（细则-F18）：文档里只有一个成品实体时就是它；有几个就不猜"""
+    group = {o.Name for o in analysis.Group}
+    solid = [o for o in analysis.Document.Objects if o.Name not in group and getattr(o, "Shape", None) is not None
+             and not o.Shape.isNull() and o.Shape.Solids]
+    top = [o for o in solid if not any(x in solid for x in o.InList)]
+    return top if len(top) == 1 else []
 
 
 def _load_objects(analysis) -> list:
@@ -443,7 +501,8 @@ def current(analysis) -> dict:
         except F.FlowError:
             steps = [{"id": "s1", "type": "static"}]
     return {"parts": parts, "loads": loads, "links": _links_now(analysis), "temps": _temps_now(analysis),
-            "probes": _probes_now(analysis, rest), "lines": _lines_now(analysis, rest),
+            "probes": _probes_now(analysis, rest), "lines": _lines_now(analysis, rest), "cracks": _crack().now(analysis, rest),
+            "rotor": _rotor().now(analysis, rest),
             "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
             "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
@@ -720,6 +779,8 @@ def _check(cfg: dict) -> None:
     for p in cfg.get("probes") or []:
         if not (p.get("side") or {}).get("faces"):
             raise SetupError(f"截面探针 {p['id']} 还没选面：在三维视图里选面，再点“取选中的面 → 探针”")
+    _crack().check(cfg.get("cracks") or [], cfg["steps"])
+    _rotor().check(cfg.get("rotor") or [], cfg["steps"])
     rt = cfg.get("reference_temperature_c")
     if rt is not None and not (isinstance(rt, (int, float)) and rt > -273.15):
         raise SetupError("参考温度（无应力温度）要是高于 -273.15 的数（℃），或留空 = 20 ℃")
@@ -758,6 +819,8 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
 
     B, F = _mods()
     _check(cfg)
+    if any(s["type"] == "rotor" for s in cfg["steps"]):
+        cfg = {**cfg, "links": _rotor().name_bearings(cfg["links"] if "links" in cfg else _links_now(analysis))}
     doc = analysis.Document
     by_name = {p.Name: p for p in _parts(analysis)}
     old_rest = B._jget(analysis, "FapStudy")
@@ -842,8 +905,18 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
             else:
                 mat.FapMaterialId = p["material"]
             bodies.append(b)
+        if "cracks" in cfg:                                # 裂纹与断裂性能（细则-F16）
+            cr = _crack().to_study(analysis, cfg["cracks"], bodies)
+            for b in bodies:
+                part = next(x for x in _parts(analysis) if (B._jget(x, "FapBody") or {}).get("id") == b["id"])
+                B._prop(part, "FapBody", json.dumps(b, ensure_ascii=False))
+            if cr:
+                rest["cracks"] = cr
+            else:
+                rest.pop("cracks", None)
         rest["bodies"] = bodies
-        rest["steps"] = copy.deepcopy(cfg["steps"])
+        rest["steps"] = _rotor().to_steps(analysis, cfg["rotor"], cfg["steps"], cfg.get("links") or []) if "rotor" in cfg \
+            else copy.deepcopy(cfg["steps"])
         if "mesh_size_mm" in cfg or "mesh_element" in cfg or "mesh_adaptive" in cfg:   # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
             keep = {"size_mm"} if "mesh_size_mm" in cfg else set()
             keep |= {"element", "hex_type"} if "mesh_element" in cfg else set()
@@ -892,7 +965,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
         pv = rest.get("provenance")
         if pv and old_rest and (links_changed or any(old_rest.get(k) != rest.get(k)
                                                      for k in ("bodies", "steps", "load_cases", "combinations", "mesh",
-                                                               "reference_temperature_c", "fatigue", "probes"))
+                                                               "reference_temperature_c", "fatigue", "probes", "cracks"))
                                          or ("temps" in cfg and _norm_temps(cfg["temps"]) != _norm_temps(_temps_now(analysis)))):
             basis = [x for x in pv.get("basis") or [] if x.get("target") != "/steps"]
             basis.append({"target": "/steps", "source": "human", "note": "在“分析设置”里改过"})
