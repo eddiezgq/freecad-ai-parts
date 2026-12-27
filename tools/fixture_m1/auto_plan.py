@@ -454,8 +454,8 @@ def one(gpath: str, cfg: dict, real_plates, real_comps, design: bool = True, mor
     out = _one_series(gpath, cfg, real_plates, real_comps, design, more)
     if more and design and "real" in cfg["libraries"]:
         out = endcyl_runs(out, cfg, real_plates, real_comps)
-        out = pins_runs(out, cfg, real_plates, real_comps)
-        out = flat4_runs(out, cfg, real_plates, real_comps)
+        for k in DIRECT:
+            out = direct_runs(k, out, cfg, real_plates, real_comps)
     return BD.finish(out, json.loads((ROOT / gpath).read_text(encoding="utf-8")), real_plates)
 
 
@@ -887,14 +887,14 @@ def endcyl_runs(out: dict, cfg: dict, real_plates, real_comps, only: str | None 
 RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放上去会晃，这个模板不用"
 
 
-def flat4_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
-    """大平面四点等高支承的模板（ADR-0260 S19）"""
-    return _direct(out, cfg, real_plates, real_comps, always, "flat4", M.flat4_table(), "四点等高支承", "S19")
+# 原来的方案没过关时按先后试的模板：表、名字、哪一步加的。端面加圆柱另有 endcyl_runs；要求底面先加工平的放最后
+DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19")}
 
 
-def pins_runs(out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
-    """一面两销、压板压低台阶正对支承的模板（ADR-0260 S21）：三个支承不够再试四个、六个"""
-    return _direct(out, cfg, real_plates, real_comps, always, "pins", M.pins_table(), "一面两销", "S21")
+def direct_runs(key: str, out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
+    """套一族直接模板（ADR-0260 S19、S21、S22）"""
+    table, label, adr = DIRECT[key]
+    return _direct(out, cfg, real_plates, real_comps, always, key, table(), label, adr)
 
 
 def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: str, table: dict, label: str, adr: str) -> dict:
@@ -906,7 +906,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
     good = x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not aux and not (was.get("drill") or {}).get("bad")
-    ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", True))]      # 底面是毛坯：要求精基准的不用
+    ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", key != "axle"))]      # 底面是毛坯：要求精基准的不用；轴不靠底面
     if not ents and (always or not good):
         out["auto"][f"{key}_why"] = [RAW]
         return out

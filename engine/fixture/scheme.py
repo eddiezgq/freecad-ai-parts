@@ -1095,17 +1095,15 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n, series)
     elif family_id == "disc-H":
         p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n, series)
-    elif family_id.startswith(("endcyl-", "flat4-", "pins-")):
-        from engine.fixture import endcyl as EC
-        from engine.fixture import flat4 as F4
-        from engine.fixture import pins as PN
+    elif M.is_template(family_id):
+        from importlib import import_module
 
         def held(q: Placement) -> float | None:
             hold_f3(q, geom, load)
             return None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
-        p = (F4 if family_id.startswith("flat4-") else PN if family_id.startswith("pins-") else EC).place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
     else:
-        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和 scheme-endcyl、scheme-flat4、scheme-pins 里的）")
+        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
         p.clashes = _clash_pairs(p.pieces, p.part_segs, A.plate_info(next(x for x in plates if x["id"] == p.plate)),
                                  p.skip_part)
@@ -1140,7 +1138,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             items["夹得住"].findings.append(Finding(WARN, f"切削载荷放的高度是离底板 {sp[0][2]:.4g} mm（最高的平面），零件最高到 {zt:.4g} mm：要在更高处加工，夹得住得重算"))
     items["刀够得着不碰"].findings.append(Finding(UNKNOWN, "没有工序数据，加工面不知道，刀具通道没查"))
     items["变形可接受"].findings.append(Finding(UNKNOWN, "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
-                                                       + "".join(f"；{t}" for t in p.notes if t.startswith("压点在支承圆"))))
+                                                       + "".join(f"；{t}" for t in p.notes if t.startswith("压点在支承圆") or "是空心的" in t)))
     lib_txt = []
     if made:
         lib_txt.append("要做：" + "、".join(sorted({x.name + '（' + short(x.comp_id) + '）' for x in p.pieces if x.made})))

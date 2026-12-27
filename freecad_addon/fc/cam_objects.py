@@ -393,6 +393,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7）或坐标 X… Y…（零件坐标 mm，ADR-0346），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
         _add(obj, "App::PropertyString", "ChainMode", "按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）/ 3d = 三维链（刀尖沿边的高度走，ADR-0347）", "auto")
         _add(obj, "App::PropertyFloat", "ChainDepth", "按链铣轮廓（三维链）：下压深度 mm——刀尖比边低这么多（倒角刀去毛刺写倒角深度；只在三维链用，ADR-0347）", 0.0)
+        _add(obj, "App::PropertyFloat", "ChainStep3d", "按链铣轮廓（三维链）：每层下压 mm——下压深度分几层走（0 = 一层走完；ADR-0352）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeckRetract", "攻丝：断屑退刀距离 mm（啄式每刀只反转退这么多，最后一刀退回 R；0 = 每次退回 R 排屑，ADR-0306）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
@@ -1470,6 +1471,11 @@ def _mill_spec(job, op):
             raise CamObjError(f"{op.Label}：下压深度不能是负的")
         if mode == "3d" and cdep:
             spec["chain_depth"] = cdep
+        cst3 = float(getattr(op, "ChainStep3d", 0.0) or 0.0)
+        if cst3 < 0:
+            raise CamObjError(f"{op.Label}：每层下压不能是负的")
+        if mode == "3d" and cst3:
+            spec["chain_step3d"] = cst3
         cst = (str(getattr(op, "ChainStart", "") or "")).strip()
         try:
             ps = cam_chain.parse_start(cst)
@@ -1970,7 +1976,9 @@ def _stock_wider(job) -> bool:
     sm = stock_model(job)
     if sm is None:
         return float(getattr(job, "StockSide", 0.0) or 0.0) > 0
-    b, p = sm.BoundBox, job.Model.Shape.BoundBox
+    from freecad_addon.fc.cam_fc import exact_bbox
+
+    b, p = exact_bbox(sm), exact_bbox(job.Model.Shape)      # 显示过的形体，BoundBox 按显示网格算：Ø80 的圆能差 0.06，车好的毛坯被当成比零件宽
     return max(p.XMin - b.XMin, b.XMax - p.XMax, p.YMin - b.YMin, b.YMax - p.YMax) > 0.01
 
 
@@ -2088,7 +2096,9 @@ def mill_stock(job) -> dict | None:
         return None
     sm = stock_model(job)
     if sm is not None:                            # 毛坯模型（ADR-0286）：范围取它的包围盒
-        b = sm.BoundBox
+        from freecad_addon.fc.cam_fc import exact_bbox
+
+        b = exact_bbox(sm)                        # 显示过的形体 BoundBox 偏小：Ø80 的毛坯工艺卡上写成 79.9962
         return {**st, "box": [float(b.XMin), float(b.YMin), float(b.XMax), float(b.YMax)],
                 "height": float(d.get("z_top", 0.0)) - float(b.ZMin)}
     s = float(getattr(job, "StockSide", 0.0) or 0.0)

@@ -1613,6 +1613,7 @@ class VFlange:
     L: float                                    # 长（R5）
     W: float                                    # 宽（R3）
     ridge_half: float                           # V 脊半宽 v/2 + d/2（R3）
+    half: float = 0.0                           # 螺钉离 V 中线多远（R3）
 
     def axis_height(self, d: float) -> float:
         """直径 d 的外圆轴线离 V 块底面（R4：tg + D/√2）"""
@@ -1626,9 +1627,10 @@ def v_flange_k_min(v: float, d: int, pitch: float) -> int:
 
 
 def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_pitches: int | None = None,
-                        axis_min_mm: float | None = None) -> tuple[Made, VFlange | None]:
+                        axis_min_mm: float | None = None, level: bool = False) -> tuple[Made, VFlange | None]:
     """按要托的外圆直径范围 [d_min, d_max] 生成一件两侧凸缘装的 90° V 形块（族 v_block_side_flange）。
     span_pitches：两颗螺钉相距几个孔距（R3，不给取最小值；给的小于最小值不生成）；axis_min_mm：外圆轴线离 V 块底面的最低高度（R4 的 Ha）。
+    level：两块 V 托直径不同的两段，轴线要等高：tg 按 Ha − D/√2 精确取，不圆整（R4）；只装按零件开孔的底板，凸缘收窄（R3 后半句），k 不用。
     V 沿元件 x，两颗螺钉在 (0, ±k·p/2)。返回 (Made, 尺寸)"""
     fid = VFLANGE_FAMILY
     pl, th, d = _plate_thread(plate)
@@ -1656,11 +1658,21 @@ def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_p
     ha = None if axis_min_mm is None else float(axis_min_mm)
     if ha is not None and not math.isfinite(ha):
         return Made(None, f"轴线高度下限 {axis_min_mm} 不是有限数，生成不了"), None
-    tg = _ceil5(max(tf, (ha - lo / math.sqrt(2.0)) if ha is not None else tf))   # R4
+    if level:
+        if not is_drilled(plate):
+            return Made(None, "轴线等高的 V 形块只装按零件开孔的底板（R3），生成不了"), None
+        if ha is None or abs(hi - lo) > 1e-9 or ha - lo / math.sqrt(2.0) < tf - 1e-9:
+            return Made(None, f"轴线等高的 V 形块：要给一个直径、轴线高度，槽底不低于凸缘厚 {tf:g}（R4），生成不了"), None
+        tg = round(ha - lo / math.sqrt(2.0), 3)
+    else:
+        tg = _ceil5(max(tf, (ha - lo / math.sqrt(2.0)) if ha is not None else tf))   # R4
     H = tg + v / 2.0                                                             # R4
     L = _ceil5(4.0 * d)                                                          # R5
-    W = _ceil5(k * pitch + 4.0 * d)                                              # R3
-    dims = VFlange(v, k, tf, tg, H, L, W, (v + d) / 2.0)
+    if level and H > 2.5 * L:
+        return Made(None, f"轴线要抬到 {ha:g} mm，托 Ø{hi:g} 的 V 形块高 {H:.4g}、长只有 {L:g}，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"), None
+    half = math.ceil(v + d + dcb - 1e-9) / 2.0 if level else k * pitch / 2.0     # R3
+    W = _ceil5(2 * half + dcb + 10.0 if level else k * pitch + 4.0 * d)          # R3
+    dims = VFlange(v, k, tf, tg, H, L, W, (v + d) / 2.0, half)
     params = {
         "element_kind": _given("v_block", f"{fid}：种类 V 形块（种类功能表 v_block 基本行）"),
         "layer": _given("contact", "按种类定（ADR-0177 第 2 条）：V 形块直接碰零件，接触层"),
@@ -1676,19 +1688,18 @@ def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_p
                      ensure_ascii=False)
     fp = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
     model = f"VBF-M{d}-V{v:g}-{L:g}x{W:g}x{H:g}-{fp}"
-    half = k * pitch / 2.0
     port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary",
             "frame": {"origin_mm": [0.0, _r1(-half), 0.0], "axis": [0.0, 0.0, -1.0]},
             "spec": {"role": _given("mount", "V 块底面，压在孔系底板顶面上"),
                      "mount_kind": _given("screw", f"{fid} R3：两颗内六角螺钉从两侧凸缘的沉孔拧进孔网"),
                      "thread": _given(th, f"{fid}：照底板孔系螺纹"),
-                     "positions_mm": [[0.0, 0.0], [0.0, _r1(k * pitch)]]}}
+                     "positions_mm": [[0.0, 0.0], [0.0, _r1(2 * half)]]}}
     za = (f"{dims.axis_height(lo):.2f}" if abs(hi - lo) < 1e-9 else f"{dims.axis_height(lo):.2f}–{dims.axis_height(hi):.2f}")
     zc = (f"{tg + lo / (2 * math.sqrt(2)):.2f}" if abs(hi - lo) < 1e-9 else
           f"{tg + lo / (2 * math.sqrt(2)):.2f}–{tg + hi / (2 * math.sqrt(2)):.2f}")
     text = (f"90° V 脊沿长度方向贯通，V 口宽 {v:g}、让空槽宽 {groove:g}（槽底在理论尖点、离底面 {tg:g} mm"
-            + (f"，按轴线高度下限 {ha:g} 抬高" if ha is not None and tg > tf + 1e-9 else "") + "）；"
-            f"V 脊宽 {v + d:g}（两侧壁各 {d / 2:g}）；两侧凸缘厚 {tf:g}，两颗 M{d} 内六角螺钉横跨 V 轴线、相距 {k}×{pitch:g} = {k * pitch:g}，"
+            + (f"，按轴线高度 {ha:g} 配，两块 V 的轴线等高，出图时配磨" if level else f"，按轴线高度下限 {ha:g} 抬高" if ha is not None and tg > tf + 1e-9 else "") + "）；"
+            f"V 脊宽 {v + d:g}（两侧壁各 {d / 2:g}）；两侧凸缘厚 {tf:g}，两颗 M{d} 内六角螺钉横跨 V 轴线、相距 " + (f"{2 * half:g}" if level else f"{k}×{pitch:g} = {k * pitch:g}") + "，"
             f"沉孔深 {cb_depth:g}、沉孔径 {dcb:g}、通孔 {d + 1:g} mm（从凸缘顶面开）；"
             f"适用外圆直径 {lo:g}" + ("" if abs(hi - lo) < 1e-9 else f"–{hi:g}") + " mm（元件格式里没有这个参数，写在这里），"
             f"外圆轴线离 V 块底面 {za} mm（tg + D/√2），"

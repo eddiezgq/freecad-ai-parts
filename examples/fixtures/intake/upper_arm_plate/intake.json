@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "upper_arm_plate",
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "part": {
   "name": "upper_arm_plate",
   "step": "upper-arm-plate.step",
@@ -17,10 +17,10 @@
  },
  "sources": [],
  "route": "scratch",
- "verdict": "failed",
+ "verdict": "unsuited",
  "seconds": {
-  "读零件": 1.0,
-  "合计": 2.0
+  "读零件": 1.2,
+  "合计": 9.9
  },
  "rules": {
   "fixture-families": "1",
@@ -28,11 +28,54 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1",
-  "fixture-intake": "1"
+  "fixture-intake": "3"
  },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 3.2
+  }
+ ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 0.3
+  "seconds": 3.6
  },
  "gaps": [
   {

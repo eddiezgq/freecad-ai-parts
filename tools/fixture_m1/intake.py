@@ -16,6 +16,7 @@ import argparse
 import contextlib
 import datetime
 import json
+import math
 import multiprocessing as mp
 import os
 import re
@@ -173,7 +174,7 @@ def _required(auto: dict | None) -> float | None:
     return next((v for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if (v := RP._required(m)) is not None), None)
 
 
-TEMPLATES = {"endcyl": "端面加圆柱", "pins": "一面两销", "flat4": "四点等高支承"}      # 直接套的模板族，按先后（ADR-0260 S20、S21）：要求底面先加工平的放最后
+TEMPLATES = {"endcyl": "端面加圆柱", **{k: v[1] for k, v in AU.DIRECT.items()}}      # 直接套的模板族，按先后（ADR-0260 S20–S22）
 
 
 def by_template(rec: dict) -> bool:
@@ -186,7 +187,7 @@ def _template(gpath: str, family: str) -> dict:
     cfg = AU.settings()
     rp, rc = J.real_library()
     cfg = {**cfg, "libraries": {"real": cfg["libraries"]["real"]}}
-    return AU.endcyl_runs(AU.blank(gpath), cfg, rp, rc) if family == "endcyl" else {"flat4": AU.flat4_runs, "pins": AU.pins_runs}[family](AU.blank(gpath), cfg, rp, rc, always=True)
+    return AU.endcyl_runs(AU.blank(gpath), cfg, rp, rc) if family == "endcyl" else AU.direct_runs(family, AU.blank(gpath), cfg, rp, rc, always=True)
 
 
 def fit(auto: dict, g: dict, family: str) -> dict:
@@ -320,6 +321,22 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
     return out | {"auto": auto, "gaps": gaps}
 
 
+def unsuited(g: dict, table: dict) -> bool:
+    """薄片（最薄的方向不到规则表里的数）又一个圆孔都没有：不适合压板夹具（ADR-0260 S22）。圆孔：同一条轴线、同一半径的内圆柱面凑得够整圈；长圆孔、圆角不算。
+    几何文件是旧格式（没有各面范围）、分不清是不是整圈的，按有孔算"""
+    if min(b - a for a, b in zip(*g["bbox_mm"], strict=True)) >= table["unsuited"]["thin_max_mm"]:
+        return False
+    by: dict[tuple, list] = {}
+    for f in g["faces"]:
+        if f["surface"] == "cylinder" and f.get("inner") is not False:
+            if "bbox_mm" not in f:
+                return False
+            k = max(range(3), key=lambda q: abs(f["axis_dir"][q]))
+            t = f["axis_point"][k] / f["axis_dir"][k]
+            by.setdefault((k, *(round(p - t * d, 2) + 0.0 for p, d in zip(f["axis_point"], f["axis_dir"], strict=True)), round(f["radius_mm"], 3)), []).append((f["area_mm2"], [abs(b - a) for a, b in zip(*f["bbox_mm"], strict=True)][k]))
+    return not any(sum(a for a, _ in w) >= 0.75 * 2 * math.pi * key[-1] * max(h for _, h in w) for key, w in by.items())
+
+
 def face_up(auto: dict, g: dict, face: int) -> bool | None:
     """送件人要加工的面在这套夹具里是不是朝上"""
     m, f = ((auto or {}).get("runs") or {}).get("real", {}).get("rotation"), g["faces"][face]
@@ -396,7 +413,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
             _write(d / "auto.json", auto)
             rec["result"] = _rel(d / "auto.json")
         _write(d / "intake.json", rec)
-        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '还没有结论', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
+        say(f"{rid}：{ {'passed': '做成了', 'failed': '做不成', 'timeout': '还没有结论', 'unsuited': '不适合压板夹具', 'rejected': '零件收不了'}[rec['verdict']] }，{rec['seconds']['合计']:.0f} 秒")
         return rec
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(store.glob("*.json"))]
     if any(r["id"] == rid and r["source"].get("step_sha256") != sha for r in recs):
@@ -437,6 +454,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     sr = RP.record_of(auto | {"part": rid}, rid, _rel(d / "auto.json"))
     if rec["verdict"] == "passed" and face is not None and (why := face_bad(auto, g, face, sr)):
         rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
+    if rec["verdict"] == "failed" and not given and unsuited(g, table):
+        rec["verdict"] = "unsuited"
     if rec["verdict"] == "passed":
         rec["illustrative"] = sr["result"]["hold"]["illustrative"]
         rec |= lacking(auto)

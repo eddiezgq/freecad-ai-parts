@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "upper_shaft",
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "part": {
   "name": "upper_shaft",
   "step": "UpperShaft.step",
@@ -21,15 +21,14 @@
    "similarity": 0.2683,
    "size_ratio": 1.7846,
    "family": false,
-   "outcome": "timeout",
-   "seconds": 180.1
+   "outcome": "not_tried"
   }
  ],
- "route": "scratch",
- "verdict": "timeout",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 0.4,
-  "合计": 710.2
+  "读零件": 0.6,
+  "合计": 20.0
  },
  "rules": {
   "fixture-families": "1",
@@ -37,21 +36,26 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1",
-  "fixture-intake": "1"
+  "fixture-intake": "3"
  },
- "scratch": {
-  "outcome": "failed",
-  "seconds": 528.7
- },
- "gaps": [
+ "templates": [
   {
-   "kind": "hold_short",
-   "text": "夹得住只有 1.17 倍，要求 3.93 倍，差 3.36 倍"
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近",
+    "外圆 Ø6 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø52 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø6.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø12 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.4
   },
   {
-   "kind": "time_limit",
-   "text": "从头搜没成；旧方案 wq_lowershaft 到时间停下或没轮到试：不等于做不成"
+   "family": "axle",
+   "outcome": "passed",
+   "s_star": 5.25,
+   "seconds": 18.2
   }
  ],
+ "illustrative": true,
+ "scheme": "upper_shaft",
  "result": "examples/fixtures/intake/upper_shaft/auto.json"
 }

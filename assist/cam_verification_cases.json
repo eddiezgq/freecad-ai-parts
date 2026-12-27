@@ -4804,6 +4804,46 @@
    "en": "full step: sloped-edge new op uses 3D chain, on-chain compared as engraving with no errors, negative depth rejected"
   },
   "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-562",
+  "test": "tests/test_cam_draw_0351.py::test_ray_snap_and_shapes",
+  "category": "geom",
+  "title": {
+   "zh": "画边界：视线落到毛坯顶面与解析解一致、吸附零件顶点、自交多边形与共线点拒绝、矩形圆与输入坐标",
+   "en": "draw boundary: view ray onto the stock top matches the analytic hit, vertex snapping, self-intersecting / collinear polygons rejected, rectangle, circle and typed coordinates"
+  },
+  "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-563",
+  "test": "tests/test_cam_draw_0351.py::test_fc_drawn_avoid_and_boundary",
+  "category": "must",
+  "title": {
+   "zh": "画的矩形避让区与同形现成草图刀路完全一样、刀位离压板 ≥ 半径 + 间隙；画的圆形边界把刀心限在圆里",
+   "en": "a drawn rectangular avoid area gives exactly the same path as an identical ready-made sketch, clearing the clamp by radius + gap; a drawn circular boundary keeps the tool centre inside"
+  },
+  "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-564",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_guard_on_slope",
+  "category": "geom",
+  "title": {
+   "zh": "三维链防过切：零件上方那侧平底刀落在斜面上，刀尖 Z 与解析解一致；零件外那侧不误抬",
+   "en": "3D chain gouge guard: on the part side the flat tool rests on the slope with tip Z matching the analytic value; no false lift on the free side"
+  },
+  "source": "ADR-0352"
+ },
+ {
+  "id": "CAM-565",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_op_guard_calculate",
+  "category": "must",
+  "title": {
+   "zh": "三维链偏置分层、防过切后整步计算没有错误级检查（仿真确认不过切）",
+   "en": "3D chain offset with passes and gouge guard: full calculation has no error-level checks (simulation confirms no gouge)"
+  },
+  "source": "ADR-0352"
  }
 ]
 }

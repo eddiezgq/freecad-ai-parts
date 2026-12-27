@@ -267,6 +267,47 @@
         "text"
       ],
       "additionalProperties": false
+    },
+    "unsuited": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "thin_max_mm",
+        "text",
+        "reason"
+      ],
+      "properties": {
+        "thin_max_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "crush": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "reason"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "required": [
@@ -278,7 +319,9 @@
     "route",
     "limits_s",
     "trust",
-    "dead_end"
+    "dead_end",
+    "unsuited",
+    "crush"
   ],
   "additionalProperties": false
 }
