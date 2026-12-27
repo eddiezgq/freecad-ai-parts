@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VAR = ROOT / "examples/fixtures/variants"
 INDEX = json.loads((VAR / "index.json").read_text(encoding="utf-8"))
 DONE = [x for x in INDEX if x["ok"]]
-STORE = sorted((ROOT / "examples/fixtures/schemes").glob("*.json"))
+LIVE = sorted((ROOT / "examples/fixtures/schemes").glob("*.json"))
+STORE = sorted((ROOT / "tests/fixtures/schemes_before_s23").glob("*.json"))      # 查找、改方案的机制用 S23 以前的库测：正式库里会压坏的方案不再当样板
 
 
 def _geo(p):
@@ -29,7 +30,8 @@ def recs():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in STORE}
 
 
-def test_records_follow_the_schema(recs):
+def test_records_follow_the_schema():
+    recs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in LIVE}
     v = _validator("fixture-scheme-record.schema.json")
     new = {k: r for k, r in recs.items() if r["source"]["result"].startswith("examples/fixtures/intake/")}   # 送件进来的（S17）：库会长，语料 20 份不许少
     old = [r for k, r in recs.items() if k not in new]

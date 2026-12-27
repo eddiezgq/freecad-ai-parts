@@ -128,6 +128,15 @@ def judge(rec: dict, c: dict) -> dict:
     return out | ({"verdict": "crushed", "gaps": [gap]} if c["status"] == "fail" else {"verdict": "timeout", "gaps": [gap, {"kind": "time_limit", "text": "压不压得坏没有结论：不等于做不成"}]})
 
 
+def trusted(sr: dict, rec: dict) -> None:
+    """方案的档次跟着送件结论：过关的是“示意通过，没经人确认”，没过关的不写。人确认过、现场用过的不动"""
+    if (sr.get("trust") or {}).get("level", "illustrative") != "illustrative":
+        return
+    sr.pop("trust", None)
+    if rec["verdict"] == "passed":
+        sr["trust"] = {"level": "illustrative"}
+
+
 def _dump(p: Path, d) -> None:
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -156,9 +165,11 @@ def main() -> int:
             auto["runs"]["real"]["crush"] = c
             _dump(rp, auto)
             sr["result"]["crush"] = c
-            _dump(RP.STORE / f"{rid}.json", sr)
             if note:
-                _dump(sent, judge(note, c))
+                note = judge(note, c)
+                _dump(sent, note)
+                trusted(sr, note)
+            _dump(RP.STORE / f"{rid}.json", sr)
             print(f"{rid}：{say(c)}，{c['seconds']:.0f} 秒", flush=True)
         if redo and (c is None or c["status"] != "pass"):
             t0, tab = time.perf_counter(), I.rules()
@@ -170,10 +181,12 @@ def main() -> int:
                 new = r["auto"] | {"part": auto["part"]}
                 _dump(rp, new)
                 recs[rid] = RP.record_of(new, rid, sr["source"]["result"])
-                _dump(RP.STORE / f"{rid}.json", recs[rid])
                 if note:
                     note = {k: v for k, v in note.items() if k not in ("gaps", "scratch")} | {k: r[k] for k in ("sources", "templates", "route", "verdict") if r.get(k) is not None}
-                    _dump(sent, judge(note | {"scheme": rid, "illustrative": True, "result": sr["source"]["result"]}, new["runs"]["real"]["crush"]))
+                    note = judge(note | {"scheme": rid, "illustrative": True, "result": sr["source"]["result"]}, new["runs"]["real"]["crush"])
+                    _dump(sent, note)
+                    trusted(recs[rid], note)
+                _dump(RP.STORE / f"{rid}.json", recs[rid])
                 print("   ", say(new["runs"]["real"]["crush"]), flush=True)
     return 0
 

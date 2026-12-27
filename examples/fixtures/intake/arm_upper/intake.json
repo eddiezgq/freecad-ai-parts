@@ -36,6 +36,12 @@
  },
  "illustrative": true,
  "result": "examples/fixtures/intake/arm_upper/auto.json",
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 335 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 47%，可是至少要 75% 才夹得住。材料屈服强度要到 378 MPa 这套才能用"
+  }
+ ],
  "crush": {
   "status": "fail",
   "by": "fem",
@@ -62,12 +68,6 @@
   "torque_low": 0.7517,
   "torque_high": 0.4673,
   "yield_need_mpa": 378.1,
-  "seconds": 422.1
- },
- "gaps": [
-  {
-   "kind": "part_crushed",
-   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 335 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 47%，可是至少要 75% 才夹得住。材料屈服强度要到 378 MPa 这套才能用"
-  }
- ]
+  "seconds": 303.3
+ }
 }

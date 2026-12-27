@@ -11,17 +11,19 @@
    "scheme": "一面两销",
    "family": "box · plane+2holes",
    "bricks": 7,
-   "gaps": 10
+   "gaps": 10,
+   "crush": "unknown"
   },
   {
    "class": "板",
    "part": "nist_ftc_09",
    "label": "示意通过",
-   "s": 6.02,
-   "scheme": "一面两销",
+   "s": 11.1,
+   "scheme": "底面 3 点支承 + 两个销插孔，压板压低台阶、正对支承",
    "family": "plate · plane+2holes",
    "bricks": 5,
-   "gaps": 6
+   "gaps": 2,
+   "crush": "pass"
   },
   {
    "class": "薄壁",
@@ -31,7 +33,8 @@
    "scheme": "一面两销",
    "family": "sheet · plane+2holes",
    "bricks": 7,
-   "gaps": 5
+   "gaps": 5,
+   "crush": "fail"
   },
   {
    "class": "块",
@@ -41,7 +44,8 @@
    "scheme": "3-2-1",
    "family": "block · 3-2-1",
    "bricks": 8,
-   "gaps": 11
+   "gaps": 11,
+   "crush": "fail"
   },
   {
    "class": "盘套",
@@ -51,17 +55,19 @@
    "scheme": "孔加端面（心轴、定位销）",
    "family": "disc · hole+face",
    "bricks": 10,
-   "gaps": 2
+   "gaps": 2,
+   "crush": "unknown"
   },
   {
    "class": "轴",
    "part": "wq_lowershaft",
    "label": "示意通过",
-   "s": 4.55,
-   "scheme": "V 形块",
+   "s": 6.88,
+   "scheme": "两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V",
    "family": "shaft · v-block",
-   "bricks": 5,
-   "gaps": 2
+   "bricks": 4,
+   "gaps": 2,
+   "crush": "pass"
   },
   {
    "class": "叉架",
@@ -71,7 +77,8 @@
    "scheme": "一面两销",
    "family": "fork · plane+2holes",
    "bricks": 9,
-   "gaps": 4
+   "gaps": 4,
+   "crush": "fail"
   }
  ]
 }

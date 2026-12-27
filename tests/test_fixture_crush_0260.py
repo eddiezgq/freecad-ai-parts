@@ -186,7 +186,7 @@ def test_same_part_needs_a_crush_pass_for_the_same_material(box, monkeypatch):  
 def test_crushing_scheme_is_no_sample_for_others():
     from engine.fixture import clampcode as C
     g = load("examples/fixtures/parts/nist_ftc_11_geometry.json")
-    rec = json.loads((ROOT / "examples/fixtures/schemes/nist_ftc_11.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "tests/fixtures/schemes_before_s23/nist_ftc_11.json").read_text(encoding="utf-8"))
     ok, bad = ({**rec, "result": {**rec["result"], "crush": c}} for c in (FEM, BAD))
     assert RU.rank(C.code(g), g, [ok]) and not RU.rank(C.code(g), g, [bad])
     assert not RU.rank(C.code(g), g, [{**rec, "result": {**rec["result"], "crush": {"status": "unknown", "by": "fem", "why": "x"}}}])
@@ -223,3 +223,17 @@ def test_beam_under_a_central_clamp_matches_the_textbook(tmp_path):
     mid = 3 * F_ * span / (2 * B * H**2)
     assert 0.9 * mid < r["stress_mpa"] < 1.1 * mid          # 下表面正对压点的地方离接触点 20 mm，算在里面
     assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)[0]([a, 10, 0], [a, 10, H]) and KR._solid(step)[1]([a, 10, 5], [1, 0, 0]) == [(pytest.approx(-a), pytest.approx(L - a))] and not KR._solid(step)[0]([a, 10, H + 5], [a, 10, H + 9]) and len(r["meshes"]) >= 2
+
+
+def test_every_passing_scheme_in_the_library_was_checked():
+    """S23 验收：库里每个记为夹得住的方案都查过压不压得坏；会压坏、没有结论的送件记录不许写成过关"""
+    n = 0
+    for p in sorted((ROOT / "examples/fixtures/schemes").glob("*.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))["result"]
+        if (r.get("hold") or {}).get("status") == "pass":
+            assert r.get("crush"), p.stem
+            n += r["crush"]["status"] == "pass"
+    assert n >= 9
+    for p in sorted((ROOT / "examples/fixtures/intake").glob("*/intake.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        assert r["verdict"] != "passed" or r["crush"]["status"] == "pass", p.parent.name

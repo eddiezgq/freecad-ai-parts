@@ -151,7 +151,7 @@ def main() -> None:
         (d / "case.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         allc.append({"class": cls, "part": part, "label": c["checks"]["夹得住_结论"], "s": c["checks"]["夹得住_s"],
                      "scheme": c["scheme_family"]["name"], "family": c["family"]["group"] and c["family"]["group"]["key"],
-                     "bricks": len(c["bricks"]), "gaps": len(c["gaps"])})
+                     "bricks": len(c["bricks"]), "gaps": len(c["gaps"]), "crush": (_read(AUTO / f"{part}_auto.json")["runs"]["real"].get("crush") or {}).get("status", "unknown")})
         print(cls, part, c["checks"]["夹得住_结论"], c["checks"]["夹得住_s"], c["scheme_family"]["name"], len(c["bricks"]))
     (OUT / "cases.json").write_text(json.dumps({"format": "fixture-typical-cases/1", "library": LIB,
                                                 "note": "ADR-0260 S6a：七类典型零件的案例链，从语料结果汇出",

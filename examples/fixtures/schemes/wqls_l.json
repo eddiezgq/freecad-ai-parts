@@ -770,7 +770,17 @@
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.0424
+  "cover": 0.0424,
+  "crush": {
+   "status": "unknown",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "why": "有限元（单元 27.75 mm）没算成：网格没有生成二阶四面体",
+   "seconds": 671.6
+  }
  },
  "rules": {
   "fixture-families": "1",
