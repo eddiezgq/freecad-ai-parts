@@ -4864,6 +4864,36 @@
    "en": "turning display marks (lead / entry / exit) do not change the NC program"
   },
   "source": "ADR-0354"
+ },
+ {
+  "id": "CAM-566",
+  "test": "tests/test_cam_chain_window_how_0353.py::test_classify_and_pick",
+  "category": "geom",
+  "title": {
+   "zh": "窗口判法：边全在里 = 框内、全在外 = 框外、跨边界（含两头在外穿过窗口）= 相交；五种判法取舍表",
+   "en": "window modes: wholly inside = inside, wholly outside = outside, crossing the border (including passing through with both ends outside) = crossing; selection table for the five modes"
+  },
+  "source": "ADR-0353"
+ },
+ {
+  "id": "CAM-567",
+  "test": "tests/test_cam_chain_window_how_0353.py::test_fc_op_window_how_calculate",
+  "category": "must",
+  "title": {
+   "zh": "按窗口（框内）挑边的按链铣轮廓整步计算没有错误级检查（仿真确认不过切）",
+   "en": "chain contour with edges picked by a window (inside): full calculation has no error-level checks (simulation confirms no gouge)"
+  },
+  "source": "ADR-0353"
+ },
+ {
+  "id": "CAM-568",
+  "test": "tests/test_cam_chain_window_how_0353.py::test_fc_window_how_on_bosses",
+  "category": "geom",
+  "title": {
+   "zh": "两凸台件上五种窗口判法挑出的链数、开合与高度都对；同一轮廓只留最低的（框住一个凸台 → 1 条根部封闭链）",
+   "en": "on a two-boss part the five window modes give the right chain count, open/closed state and heights; of one outline only the lowest is kept (window around one boss → one closed chain at the root)"
+  },
+  "source": "ADR-0353"
  }
 ]
 }
