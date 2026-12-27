@@ -1,0 +1,139 @@
+"""查一套方案会不会把零件压坏（ADR-0260 S23），结果写进 runs.real.crush 和方案记录。
+
+    python -m tools.fixture_m1.crush <STEP 目录> [方案编号 …] [--redo]
+
+不给编号就查方案库里所有夹得住的。STEP 按指纹对，不按文件名。--redo：会压坏、没有结论的，换别的路再试（直接模板、旧方案），过了才换。
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from engine.fixture import crush as CR
+
+WORD = {"pass": "不会压坏", "fail": "会压坏", "unknown": "没有结论"}
+
+
+def _solid(step: str):
+    """solid(a, b)：线段全在零件里"""
+    from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
+    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+
+    from tools.fixture_m1 import extract_part_occ as X
+    cut = IntCurvesFace_ShapeIntersector()
+    cut.Load(X.load_step(step), 1e-4)
+
+    def solid(a, b) -> bool:
+        d = [q - p for p, q in zip(a, b, strict=True)]
+        n = sum(q * q for q in d) ** 0.5
+        cut.Perform(gp_Lin(gp_Pnt(*a), gp_Dir(*d)), 0.05, n - 0.05)      # 两头各让 0.05：点就在面上
+        return cut.NbPnt() == 0
+    return solid
+
+
+def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = None, ccx: str | None = None) -> dict:
+    """sr：方案记录（接触点已换到零件坐标）；run：它的 runs.real。返回 fixture-crush 的结果"""
+    from analysis.common import materials
+    t0, tab = time.perf_counter(), CR.table()
+    p = {k: float(v["value"]) for k, v in tab["params"].items()}
+    cs, hold = sr["scheme"]["contacts"], sr["result"]["hold"]
+
+    def out(status: str, by: str, **kw) -> dict:
+        return {"status": status, "by": by, **kw, "seconds": round(time.perf_counter() - t0, 1)}
+    if CR.straight(cs, _solid(step)):
+        return out("pass", "geometry")
+    mid = material or tab["default_material"]["id"]
+    m = materials.get(mid)
+    base = {"material": mid, "assumed": material is None}
+    if not m.get("yield_strength_mpa"):
+        return out("unknown", "fem", **base, why=f"材料 {mid} 没有屈服强度（铸铁一类没有屈服点），这个办法判不了")
+    base |= {"yield_mpa": float(m["yield_strength_mpa"]), "allow_mpa": round(m["yield_strength_mpa"] / p["yield_safety"], 1)}
+    press, why = CR.forces(cs, run.get("straps") or {})
+    if why is None:
+        h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
+        make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
+        why = make(h)[1]
+    if why:
+        return out("unknown", "fem", **base, why=why)
+    ccx = ccx or shutil.which("ccx") or shutil.which("CalculiX")
+    if not ccx:
+        return out("unknown", "fem", **base, why="这台机器没有 CalculiX，有限元没算")
+    from analysis.fea import fixture_crush as FE
+    win = lambda s: CR.window(s, base["allow_mpa"], hold["s_star"], hold["required"])
+    r = FE.run(lambda size: make(size)[0], [h, h / p["mesh_ratio"]], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0])
+    if "why" in r:
+        return out("unknown", "fem", **base, **({"meshes": r["meshes"]} if r["meshes"] else {}), why=r["why"])
+    lo, hi = win(r["stress_mpa"])
+    return out("pass" if lo <= hi else "fail", "fem", **base, stress_mpa=r["stress_mpa"], meshes=r["meshes"], where_mm=r["where_mm"], torque_low=lo, torque_high=hi)
+
+
+def say(c: dict) -> str:
+    """一句人话"""
+    if c["status"] == "unknown":
+        return f"压不压得坏没有结论：{c['why']}"
+    if c["by"] == "geometry":
+        return "压板都正对支承，下面一路实心，不会压坏"
+    m = f"{c['material']}{'（没给材料，按它假定）' if c['assumed'] else ''}"
+    top = f"额定力矩、压力取上限时，零件最大应力 {c['stress_mpa']:.0f} MPa，许用 {c['allow_mpa']:.0f} MPa（{m}）"
+    if c["status"] == "fail":
+        return f"会压坏：{top}；要不压坏，力矩最多拧到额定的 {c['torque_high']:.0%}，可是至少要 {c['torque_low']:.0%} 才夹得住"
+    return f"不会压坏：{top}；力矩拧到额定的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
+
+
+def steps(d: Path) -> dict[str, str]:
+    """目录里的 STEP：指纹 → 路径"""
+    from tools.fixture_m1.extract_part_occ import sha256_file
+    return {sha256_file(str(p)): str(p) for p in sorted(d.rglob("*")) if p.suffix.lower() in (".step", ".stp")}
+
+
+def _dump(p: Path, d) -> None:
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    from tools.fixture_m1 import intake as I
+    from tools.fixture_m1 import reuse_plan as RP
+    args = [a for a in sys.argv[1:] if a != "--redo"]
+    redo, by = "--redo" in sys.argv, steps(Path(args[0]))
+    recs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(RP.STORE.glob("*.json"))}
+    for rid in args[1:] or recs:
+        sr = recs[rid]
+        if (sr["result"].get("hold") or {}).get("status") != "pass" and rid not in args[1:]:
+            continue
+        sha, rp = sr["source"]["step_sha256"], ROOT / sr["source"]["result"]
+        if sha not in by:
+            print(f"{rid}：没有它的 STEP，没查")
+            continue
+        auto, g = (json.loads(q.read_text(encoding="utf-8")) for q in (rp, ROOT / sr["source"]["geometry"]))
+        c = (auto["runs"].get("real") or {}).get("crush")
+        if not redo or c is None and sr["result"].get("hold", {}).get("status") == "pass":
+            c = check(sr, auto["runs"]["real"], g, by[sha])
+            auto["runs"]["real"]["crush"] = c
+            _dump(rp, auto)
+            sr["result"]["crush"] = c
+            _dump(RP.STORE / f"{rid}.json", sr)
+            print(f"{rid}：{say(c)}，{c['seconds']:.0f} 秒", flush=True)
+        if redo and (c is None or c["status"] != "pass"):
+            t0, tab = time.perf_counter(), I.rules()
+            others = [x for x in recs.values() if x["source"].get("step_sha256") != sha]
+            left = lambda t0=t0, tab=tab: tab["limits_s"]["total"]["value"] - (time.perf_counter() - t0)
+            r = I.solve(sr["source"]["geometry"], g, others, tab, {}, left, crush=I.crusher(by[sha], None), scratch=False)
+            print(f"{rid} 换路：{r['verdict']}", flush=True)
+            if r["verdict"] == "passed":
+                new = r["auto"] | {"part": auto["part"]}
+                _dump(rp, new)
+                recs[rid] = RP.record_of(new, rid, sr["source"]["result"])
+                _dump(RP.STORE / f"{rid}.json", recs[rid])
+                print("   ", say(new["runs"]["real"]["crush"]), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
