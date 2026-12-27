@@ -391,7 +391,8 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "ChainRampDeg", "按链铣轮廓：斜线下刀最大角度 °（0–30；ADR-0302）", 2.0)
         _add(obj, "App::PropertyString", "ChainDir", "按链铣轮廓：走刀方向 climb = 顺铣 / conventional = 逆铣（刀心在链上时 = 链顺序 / 反过来；ADR-0339）", "climb")
         _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7）或坐标 X… Y…（零件坐标 mm，ADR-0346），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
-        _add(obj, "App::PropertyString", "ChainMode", "按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）", "auto")
+        _add(obj, "App::PropertyString", "ChainMode", "按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）/ 3d = 三维链（刀尖沿边的高度走，ADR-0347）", "auto")
+        _add(obj, "App::PropertyFloat", "ChainDepth", "按链铣轮廓（三维链）：下压深度 mm——刀尖比边低这么多（倒角刀去毛刺写倒角深度；只在三维链用，ADR-0347）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeck", "攻丝：啄式每次攻进深度 mm（每次反转退回 R 平面排屑；0 = 一次攻到底，ADR-0295）", 0.0)
         _add(obj, "App::PropertyFloat", "TapPeckRetract", "攻丝：断屑退刀距离 mm（啄式每刀只反转退这么多，最后一刀退回 R；0 = 每次退回 R 排屑，ADR-0306）", 0.0)
         # 三维精加工的加工边界（ADR-0268）：九道三维精加工；三维开粗、三维残料开粗也用（ADR-0273，接触点、选中面、只在接触处走刀除外）
@@ -1462,8 +1463,13 @@ def _mill_spec(job, op):
         spec["chain_dir"] = cdir
         mode = (str(getattr(op, "ChainMode", "") or "auto")).strip()
         if mode not in cam_chain.MODES:
-            raise CamObjError(f"{op.Label}：怎么接链 {mode} 不认识（auto = 点一条自动接 / window = 只用选中的边）")
+            raise CamObjError(f"{op.Label}：怎么接链 {mode} 不认识（auto = 点一条自动接 / window = 只用选中的边 / 3d = 三维链）")
         spec["chain_mode"] = mode
+        cdep = float(getattr(op, "ChainDepth", 0.0) or 0.0)
+        if cdep < 0:
+            raise CamObjError(f"{op.Label}：下压深度不能是负的")
+        if mode == "3d" and cdep:
+            spec["chain_depth"] = cdep
         cst = (str(getattr(op, "ChainStart", "") or "")).strip()
         try:
             ps = cam_chain.parse_start(cst)
@@ -4037,13 +4043,25 @@ def _add_probe(setup, job, faces: list | None):
     return op
 
 
+def _engrave_like(o) -> bool:
+    """刻进零件模型是有意的工序（比对时零件先按它的刀路刻掉，不算过切）：刻字 / 刻线（ADR-0241）、
+    刀心在链上的三维链（倒角、去毛刺、刻线，ADR-0347 第 2 条）"""
+    if o.OpKind == "engrave":
+        return True
+    return (o.OpKind == "chain" and (str(getattr(o, "ChainMode", "") or "")).strip() == "3d"
+            and (str(getattr(o, "ChainSide", "") or "auto")).strip() in ("auto", "on"))
+
+
 def chain_pick(shape, names: list) -> tuple[list[str], str]:
     """视图里选中的子元素名 → (存进工序的边名, 接链方式)（ADR-0346）：全是水平边 → auto 原样；
-    混有面、顶点、竖 / 斜边（框选的特征）→ window，只留边名；一条水平边都没有报错"""
+    混有面、顶点、竖 / 斜边（框选的特征）→ window，只留边名；一条水平边都没有、但有别的边 → 3d（三维链，ADR-0347）；
+    一条边都没有报错"""
     from freecad_addon.fc import cam_chain
 
     names = [str(n) for n in names]
     keep, drop = cam_chain.window_edges(shape, names)
+    if not keep and cam_chain.edges3d(shape, names)[0]:
+        return [n for n in names if n.startswith("Edge")], "3d"
     if not keep:
         raise CamObjError("按链铣轮廓：先在视图里点选零件上的边（选一条就会沿相连的边自动接成链；"
                           "Shift+E 框选一片就只用框里的水平边）")
@@ -4354,7 +4372,7 @@ def build_setup(job) -> dict:
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
                              **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
-                             **({"engrave": True} if o.OpKind == "engrave" else {})})
+                             **({"engrave": True} if _engrave_like(o) else {})})
         st = stock_top(job)
         ms_ = mill_stock(job)
         stock = {**ms_, "top": st, "height": float(ms_["height"]) + st}
