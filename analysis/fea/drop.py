@@ -235,6 +235,18 @@ def contact_time(t: np.ndarray, f: np.ndarray, t_end: float) -> tuple[float, boo
     return last, t_end - last >= GAP * last * (1 - 1e-6)
 
 
+def impulse(t: np.ndarray, f: np.ndarray) -> tuple[float, float]:
+    """（力对时间的积分, 它的分辨不出的范围 ±）。平面着地时力在一瞬间跳起来、一瞬间消失，跳变落在头、尾那一格输出里的哪一刻看不出来：
+    这两格各取“当成斜线”与“当成直上直下”的中间，两者的差的一半算分辨不出"""
+    J = float(np.trapezoid(f, t))
+    i = np.nonzero(f > OFF * f.max())[0] if len(f) and f.max() > 0 else []
+    if not len(i):
+        return J, 0.0
+    a, b = int(i[0]), int(i[-1])
+    edge = (f[a] * (t[a] - t[a - 1]) if a else 0.0) + (f[b] * (t[b + 1] - t[b]) if b + 1 < len(t) else 0.0)
+    return J + float(edge) / 4, float(edge) / 4
+
+
 def summarize(raw: dict, d: np.ndarray, v0: float, mass_t: float, t_end: float) -> dict:
     """raw：read_dat 的结果 + com（t, 位移 3, 速度 3）+ mass_ke（附加质量的动能）"""
     t, F = raw["force"][:, 0], raw["force"][:, 1:] @ d            # 地面受的力反过来就是零件受的；取沿“朝下”方向的大小
@@ -242,7 +254,8 @@ def summarize(raw: dict, d: np.ndarray, v0: float, mass_t: float, t_end: float) 
     tc, left = contact_time(t, f, t_end)
     te = float(raw["com"][-1, 0])
     tt, ff = np.append(0.0, t), np.append(0.0, f)
-    J = float(np.trapezoid(ff[tt <= te * (1 + 1e-9)], tt[tt <= te * (1 + 1e-9)]))
+    on = tt <= te * (1 + 1e-9)
+    J, blur = impulse(tt[on], ff[on])
     v_end = float(raw["com"][-1, 4:] @ d)
     want = mass_t * (v0 - v_end + G_MM_S2 * te)
     ke0 = 0.5 * mass_t * v0 * v0
@@ -254,7 +267,7 @@ def summarize(raw: dict, d: np.ndarray, v0: float, mass_t: float, t_end: float) 
             "force_max_n": round(float(f.max()) if len(f) else 0.0, 6), "force_max_time_s": round(float(t[i]) if len(f) else 0.0, 9),
             "contact_time_s": round(tc, 9), "left_floor": bool(left), "deceleration_max_g": round(float(f.max()) / mass_t / G_MM_S2, 4) if len(f) else 0.0,
             "rebound_ratio": round(-v_end / v0, 6), "impulse_ns": round(J, 9), "momentum_change_ns": round(want, 9),
-            "impulse_error_ratio": round(abs(J - want) / max(abs(want), 1e-30), 6),
+            "impulse_error_ratio": round(max(0.0, abs(J - want) - blur) / max(abs(want), 1e-30), 6),
             "energy": {"impact_j": round(ke0 / 1000, 9), "internal_j": round(ie / 1000, 9), "kinetic_j": round(ke / 1000, 9), "gravity_work_j": round(fall / 1000, 9),
                        "difference_ratio": round((ie + ke - fall - ke0) / ke0, 6)}}
 

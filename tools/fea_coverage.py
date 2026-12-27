@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "verification" / "coverage.json"
 GROUPS = ("steps", "supports", "loads", "connections")
 # 没有标准题 / 没有测试点名的，在这里写原因
-REASONS: dict[str, str] = {"drop": "格式先行（ADR-0350）；计算与标准题在细则-F20 的 PR ②，那时删掉这一行"}
+REASONS: dict[str, str] = {}
 
 
 def _functions(path: Path, cache: dict = {}) -> dict[str, str]:  # noqa: B006 —— 同一次运行里只读一次

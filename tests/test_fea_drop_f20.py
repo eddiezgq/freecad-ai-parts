@@ -145,6 +145,17 @@ def test_contact_softness_measure():
     assert DP.softness_between([0, 0.01, 0.01, 0], 1.0) == pytest.approx(0.015) and DP.softness_between([0, 0], 1.0) == 0
 
 
+def test_impulse_of_a_sudden_force():
+    """方波力：真实积分落在分辨不出的范围里；平滑的力，范围可以忽略"""
+    t = np.linspace(0, 1.3, 53)
+    f = np.where((t > 0) & (t < 0.99), 100.0, 0.0)
+    J, blur = DP.impulse(t, f)
+    assert abs(J - 99.0) <= blur + 1e-9 and blur < 1.3
+    g = np.where(t < 1, np.sin(np.pi * np.minimum(t, 1)) * 100, 0)
+    J, blur = DP.impulse(t, g)
+    assert J == pytest.approx(200 / np.pi, rel=2e-3) and blur < 0.15
+
+
 def test_soft_contact_is_stiffened():
     """接触太软就加硬；已经最硬还软，判未知"""
     assert DP.stiffer(0.01, 0.01) is None and DP.stiffer(0.06, 0.01) == pytest.approx(0.04, rel=0.1)

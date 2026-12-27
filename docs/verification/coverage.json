@@ -21,7 +21,10 @@
    "VM-87",
    "VM-97"
   ],
-  "drop": "格式先行（ADR-0350）；计算与标准题在细则-F20 的 PR ②，那时删掉这一行",
+  "drop": [
+   "VM-126",
+   "VM-127"
+  ],
   "fracture": [
    "VM-98",
    "VM-99",
@@ -147,7 +150,10 @@
    "VM-74",
    "VM-75",
    "VM-76",
-   "VM-77"
+   "VM-77",
+   "VM-128",
+   "VM-129",
+   "VM-130"
   ]
  },
  "supports": {
@@ -186,7 +192,8 @@
    "VM-97",
    "VM-113",
    "VM-115",
-   "VM-119"
+   "VM-119",
+   "VM-128"
   ],
   "elastic_support": [
    "VM-09",
@@ -257,7 +264,8 @@
    "VM-121",
    "VM-122",
    "VM-123",
-   "VM-124"
+   "VM-124",
+   "VM-130"
   ],
   "point_spring": [
    "VM-120"
@@ -286,7 +294,8 @@
    "VM-100",
    "VM-101",
    "VM-103",
-   "VM-104"
+   "VM-104",
+   "VM-128"
   ]
  },
  "loads": {
@@ -440,7 +449,9 @@
    "VM-71",
    "VM-77",
    "VM-82",
-   "VM-97"
+   "VM-97",
+   "VM-129",
+   "VM-130"
   ],
   "joint": [
    "VM-116"
@@ -457,6 +468,9 @@
   ],
   "体积模量的影响": [
    "test_fea_hyper_f14.py"
+  ],
+  "冲量核对": [
+   "test_fea_drop_f20.py"
   ],
   "初始尺寸": [
    "test_fea_adaptive_f14.py"
@@ -518,6 +532,10 @@
   ],
   "振型够不够": [
    "test_fea_rotor_f18.py"
+  ],
+  "接触刚度": [
+   "test_fea_drop_f20.py",
+   "test_mbd_cam.py"
   ],
   "接触力作用—反作用": [
    "test_fea_contact_f4.py"
@@ -592,8 +610,14 @@
   "相近频率": [
    "test_fea_spectrum_f13.py"
   ],
+  "着地处网格": [
+   "test_fea_drop_f20.py"
+  ],
   "矩形截面扭转": [
    "test_fea_beam_f5.py"
+  ],
+  "离开地面": [
+   "test_fea_drop_f20.py"
   ],
   "积分核对": [
    "test_fea_rotor_f18.py"
@@ -641,6 +665,10 @@
    "test_fea_bench.py",
    "test_fea_geomcheck_f12.py"
   ],
+  "能量守恒": [
+   "test_fea_drop_f20.py",
+   "test_mbd_dae.py"
+  ],
   "蠕变数据范围": [
    "test_fea_creep_f14.py"
   ],
@@ -658,6 +686,9 @@
   ],
   "谱的高频端": [
    "test_fea_spectrum_f13.py"
+  ],
+  "超过屈服": [
+   "test_fea_drop_f20.py"
   ],
   "轴承刚度": [
    "test_fea_rotor_f18.py",
