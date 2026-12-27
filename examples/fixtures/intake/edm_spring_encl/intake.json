@@ -9,18 +9,18 @@
   "source": "nist-engineering-design-models",
   "geometry": "examples/fixtures/intake/edm_spring_encl/geometry.json",
   "bbox_mm": [
-   333.4646,
-   333.4646,
+   333.3652,
+   333.4149,
    127.1654
   ],
   "shape_class": "disc"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 1.0,
-  "合计": 10.6
+  "读零件": 0.9,
+  "合计": 58.3
  },
  "rules": {
   "fixture-families": "1",
@@ -39,7 +39,7 @@
     "零件上没有离轴线够远的竖直平面，止不住转",
     "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
    ],
-   "seconds": 1.1
+   "seconds": 0.9
   },
   {
    "family": "axle",
@@ -47,7 +47,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -55,7 +55,7 @@
    "why": [
     "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "bore",
@@ -71,29 +71,30 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "site",
-   "outcome": "failed",
-   "why": [
-    "最低的平面上没有两个能插销的孔",
-    "没有两个互相垂直的侧面能靠定位柱",
-    "外形上找不到三处能把零件定死的靠点",
-    "没有能靠两根柱的外圆，或者不是绕它的回转件"
-   ],
-   "seconds": 2.1
+   "outcome": "passed",
+   "s_star": 4.75,
+   "seconds": 54.0
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 4.1
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 155.4,
+  "torque_low": 0.8277,
+  "torque_high": 1.0,
+  "yield_need_mpa": 192.9,
+  "seconds": 0.4
  },
- "gaps": [
-  {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：一面两销、短圆柱加端面、孔加端面。有向外包 333.3 × 333.3 × 127.2 mm，实心度 0.11，平均壁厚 9.4 mm（最短边的 0.07）；两条边相等（333.3、333.3），第三条边 127.2，有沿它的孔或外圆，侧面不是整块平面 → 盘套。端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：零件上没有离轴线够远的竖直平面，止不住转"
-  }
- ],
+ "scheme": "edm_spring_encl",
  "result": "examples/fixtures/intake/edm_spring_encl/auto.json"
 }

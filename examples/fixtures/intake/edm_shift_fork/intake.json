@@ -9,7 +9,7 @@
   "source": "nist-engineering-design-models",
   "geometry": "examples/fixtures/intake/edm_shift_fork/geometry.json",
   "bbox_mm": [
-   150.0,
+   149.954,
    236.135,
    77.5
   ],
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.2,
-  "合计": 80.8
+  "读零件": 0.3,
+  "合计": 87.5
  },
  "rules": {
   "fixture-families": "1",
@@ -71,13 +71,13 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "site",
    "outcome": "passed",
-   "s_star": 4.58,
-   "seconds": 78.7
+   "s_star": 5.21,
+   "seconds": 85.1
   }
  ],
  "illustrative": true,
@@ -90,10 +90,10 @@
   "allow_mpa": 156.7,
   "eased": true,
   "stress_mpa": 156.6,
-  "torque_low": 0.8584,
+  "torque_low": 0.7546,
   "torque_high": 1.0,
-  "yield_need_mpa": 201.6,
-  "seconds": 0.1
+  "yield_need_mpa": 177.2,
+  "seconds": 0.2
  },
  "scheme": "edm_shift_fork",
  "result": "examples/fixtures/intake/edm_shift_fork/auto.json"

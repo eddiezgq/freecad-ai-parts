@@ -17,319 +17,18 @@
  },
  "sources": [
   {
-   "id": "edm_main_block",
-   "similarity": 0.3999,
-   "size_ratio": 2.4884,
-   "family": false,
-   "outcome": "failed",
-   "seconds": 5.8,
-   "tries": [
-    {
-     "stage": "照旧搭法",
-     "seconds": 0.28,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "照旧搭法，减到 2 块压板",
-     "seconds": 0.28,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "换底板",
-     "seconds": 0.28,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "换底板，减到 2 块压板",
-     "seconds": 0.28,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "换底板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "换底板，减到 2 块压板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，照旧搭法",
-     "seconds": 0.27,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，照旧搭法，减到 2 块压板",
-     "seconds": 0.4,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板，减到 2 块压板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板",
-     "seconds": 0.34,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板，减到 2 块压板",
-     "seconds": 0.42,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，照旧搭法",
-     "seconds": 0.3,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，照旧搭法，减到 2 块压板",
-     "seconds": 0.33,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板，减到 2 块压板",
-     "seconds": 0.4,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板",
-     "seconds": 0.33,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板，减到 2 块压板",
-     "seconds": 0.29,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    }
-   ]
-  },
-  {
    "id": "wqls_u",
    "similarity": 0.2465,
    "size_ratio": 2.2162,
    "family": false,
-   "outcome": "failed",
-   "seconds": 3.0,
-   "tries": [
-    {
-     "stage": "放开压板规格，照旧搭法",
-     "seconds": 0.43,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板",
-     "seconds": 0.47,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "放开压板规格，换底板",
-     "seconds": 0.42,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，照旧搭法",
-     "seconds": 0.48,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板",
-     "seconds": 0.48,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    },
-    {
-     "stage": "定做压板，换底板",
-     "seconds": 0.56,
-     "assembled": false,
-     "label": null,
-     "s": null,
-     "aux": 0,
-     "clamps": 0,
-     "cover": null,
-     "ok": false,
-     "stuck": []
-    }
-   ]
+   "outcome": "not_tried"
   }
  ],
- "route": "scratch",
- "verdict": "timeout",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 2.8,
-  "合计": 226.2
+  "读零件": 4.4,
+  "合计": 138.5
  },
  "rules": {
   "fixture-families": "1",
@@ -346,7 +45,7 @@
    "why": [
     "放不下"
    ],
-   "seconds": 0.8
+   "seconds": 0.6
   },
   {
    "family": "axle",
@@ -362,7 +61,7 @@
    "why": [
     "压板伸得进来的压紧点围不住零件重心"
    ],
-   "seconds": 36.0
+   "seconds": 29.2
   },
   {
    "family": "bore",
@@ -370,7 +69,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "flat4",
@@ -378,42 +77,29 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "site",
-   "outcome": "failed",
-   "s_star": 4.78,
-   "why": [
-    "夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：支承3 和零件重叠 374.1 mm³"
-   ],
-   "seconds": 63.6
+   "outcome": "passed",
+   "s_star": 4.0,
+   "seconds": 95.7
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 107.3
- },
- "gaps": [
-  {
-   "kind": "part_crushed",
-   "text": "夹具拼出来了、夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：支承3 和零件重叠 374.1 mm³"
-  },
-  {
-   "kind": "time_limit",
-   "text": "压不压得坏 没有结论、没轮到试或程序出错：不等于做不成"
-  }
- ],
+ "illustrative": true,
  "crush": {
-  "status": "unknown",
-  "by": "fem",
+  "status": "pass",
+  "by": "geometry",
   "material": "Q235",
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "eased": true,
-  "why": "精确复核没过，这套不能用：支承3 和零件重叠 374.1 mm³",
-  "seconds": 1.7
+  "stress_mpa": 115.9,
+  "torque_low": 0.9828,
+  "torque_high": 1.0,
+  "yield_need_mpa": 170.9,
+  "seconds": 3.7
  },
+ "scheme": "edm_cover_deep",
  "result": "examples/fixtures/intake/edm_cover_deep/auto.json"
 }

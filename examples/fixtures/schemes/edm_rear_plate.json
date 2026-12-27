@@ -9,8 +9,8 @@
  },
  "part": {
   "shape_class": "fork",
-  "faces": 80,
-  "edges": 228,
+  "faces": 60,
+  "edges": 148,
   "bbox_mm": [
    158.75,
    44.45,
@@ -85,7 +85,7 @@
     "name": "支承1",
     "role": "support",
     "contact": "point",
-    "face": 79,
+    "face": 59,
     "at": [
      0.326772,
      0.275028
@@ -108,7 +108,7 @@
     "name": "支承2",
     "role": "support",
     "contact": "point",
-    "face": 79,
+    "face": 59,
     "at": [
      0.673228,
      0.275028
@@ -131,7 +131,7 @@
     "name": "支承3",
     "role": "support",
     "contact": "point",
-    "face": 79,
+    "face": 59,
     "at": [
      0.484252,
      0.724972
@@ -208,7 +208,7 @@
     "name": "压板1",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 38,
+    "face": 4,
     "at": [
      0.326772,
      0.275028
@@ -231,7 +231,7 @@
     "name": "压板2",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 38,
+    "face": 4,
     "at": [
      0.673228,
      0.275028
@@ -254,7 +254,7 @@
     "name": "压板3",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 38,
+    "face": 4,
     "at": [
      0.484252,
      0.724972
@@ -285,7 +285,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 16.657,
+  "seconds": 13.231,
   "locating": "pass",
   "hold": {
    "status": "pass",
@@ -306,7 +306,7 @@
    "torque_low": 0.9853,
    "torque_high": 1.0,
    "yield_need_mpa": 128.3,
-   "seconds": 0.1
+   "seconds": 0.8
   }
  },
  "rules": {

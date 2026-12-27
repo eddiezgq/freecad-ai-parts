@@ -16,11 +16,11 @@
   "shape_class": "shaft"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
   "读零件": 0.1,
-  "合计": 14.7
+  "合计": 13.2
  },
  "rules": {
   "fixture-families": "1",
@@ -42,61 +42,40 @@
   },
   {
    "family": "axle",
-   "outcome": "failed",
-   "why": [
-    "零件上没有够大的端面让挡块顶"
-   ],
-   "seconds": 5.4
-  },
-  {
-   "family": "pins",
-   "outcome": "failed",
-   "why": [
-    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
-   ],
-   "seconds": 0.1
-  },
-  {
-   "family": "bore",
-   "outcome": "failed",
-   "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "flat4",
-   "outcome": "failed",
-   "why": [
-    "没有够大、放平后在最下面的平面"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "site",
-   "outcome": "failed",
-   "why": [
-    "最低的平面上没有两个能插销的孔",
-    "没有两个互相垂直的侧面能靠定位柱",
-    "外形上找不到三处能把零件定死的靠点",
-    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
-   ],
-   "seconds": 1.1
+   "outcome": "passed",
+   "s_star": 4.8,
+   "seconds": 2.6
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 6.6
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 95.0,
+  "meshes": [
+   {
+    "size_mm": 5.81,
+    "stress_mpa": 95.0
+   },
+   {
+    "size_mm": 3.87,
+    "stress_mpa": 83.1
+   }
+  ],
+  "where_mm": [
+   -11.0,
+   -46.09,
+   55.14
+  ],
+  "torque_low": 0.8191,
+  "torque_high": 1.0,
+  "yield_need_mpa": 116.7,
+  "seconds": 9.5
  },
- "gaps": [
-  {
-   "kind": "no_support_place",
-   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø10.1705 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø6.51822 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
-  },
-  {
-   "kind": "other_check",
-   "text": "方案族模板：Ø10.1706 段长 45.47 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø10.1706 段长 31.08 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø23.355 段长 23.4 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 11.53 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 2.061e-05 mm：放不下两块相距至少一个孔距、长 5…"
-  }
- ],
+ "scheme": "edm_impeller_shaft",
  "result": "examples/fixtures/intake/edm_impeller_shaft/auto.json"
 }

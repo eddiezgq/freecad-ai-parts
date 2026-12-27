@@ -9,8 +9,8 @@
  },
  "part": {
   "shape_class": "block",
-  "faces": 36,
-  "edges": 76,
+  "faces": 24,
+  "edges": 36,
   "bbox_mm": [
    78.7402,
    47.2441,
@@ -68,7 +68,7 @@
     "name": "支承1",
     "role": "support",
     "contact": "point",
-    "face": 6,
+    "face": 1,
     "at": [
      0.627,
      0.796333
@@ -91,7 +91,7 @@
     "name": "支承2",
     "role": "support",
     "contact": "point",
-    "face": 6,
+    "face": 1,
     "at": [
      0.2714,
      0.373
@@ -114,7 +114,7 @@
     "name": "支承3",
     "role": "support",
     "contact": "point",
-    "face": 6,
+    "face": 1,
     "at": [
      0.6778,
      0.203667
@@ -137,7 +137,7 @@
     "name": "侧定位柱1",
     "role": "locate",
     "contact": "point",
-    "face": 21,
+    "face": 7,
     "at": [
      0.100001,
      0.5
@@ -160,7 +160,7 @@
     "name": "侧定位柱2",
     "role": "locate",
     "contact": "point",
-    "face": 21,
+    "face": 7,
     "at": [
      0.899999,
      0.5
@@ -183,7 +183,7 @@
     "name": "侧定位柱3",
     "role": "locate",
     "contact": "point",
-    "face": 18,
+    "face": 4,
     "at": [
      0.5,
      0.5
@@ -206,7 +206,7 @@
     "name": "压板1",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 33,
+    "face": 10,
     "at": [
      0.627,
      0.796333
@@ -229,7 +229,7 @@
     "name": "压板2",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 33,
+    "face": 10,
     "at": [
      0.2714,
      0.373
@@ -252,7 +252,7 @@
     "name": "压板3",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 33,
+    "face": 10,
     "at": [
      0.6778,
      0.203667
@@ -282,7 +282,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 26.018,
+  "seconds": 16.217,
   "locating": "pass",
   "hold": {
    "status": "pass",
@@ -303,7 +303,7 @@
    "torque_low": 0.543,
    "torque_high": 1.0,
    "yield_need_mpa": 25.5,
-   "seconds": 0.2
+   "seconds": 0.5
   }
  },
  "rules": {

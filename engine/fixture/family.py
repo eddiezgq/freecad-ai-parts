@@ -1627,7 +1627,7 @@ def v_flange_k_min(v: float, d: int, pitch: float) -> int:
 
 
 def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_pitches: int | None = None,
-                        axis_min_mm: float | None = None, level: bool = False) -> tuple[Made, VFlange | None]:
+                        axis_min_mm: float | None = None, level: bool = False, length_d: float = 4.0) -> tuple[Made, VFlange | None]:
     """按要托的外圆直径范围 [d_min, d_max] 生成一件两侧凸缘装的 90° V 形块（族 v_block_side_flange）。
     span_pitches：两颗螺钉相距几个孔距（R3，不给取最小值；给的小于最小值不生成）；axis_min_mm：外圆轴线离 V 块底面的最低高度（R4 的 Ha）。
     level：两块 V 托直径不同的两段，轴线要等高：tg 按 Ha − D/√2 精确取，不圆整（R4）；只装按零件开孔的底板，凸缘收窄（R3 后半句），k 不用。
@@ -1667,7 +1667,7 @@ def v_block_side_flange(d_min_mm: float, d_max_mm: float, plate: Mapping, span_p
     else:
         tg = _ceil5(max(tf, (ha - lo / math.sqrt(2.0)) if ha is not None else tf))   # R4
     H = tg + v / 2.0                                                             # R4
-    L = _ceil5(4.0 * d)                                                          # R5
+    L = _ceil5(float(length_d) * d)                                              # R5：4d；轴模板里短台肩用 2.5d、压两块压板的用 8d
     if level and H > 2.5 * L:
         return Made(None, f"轴线要抬到 {ha:g} mm，托 Ø{hi:g} 的 V 形块高 {H:.4g}、长只有 {L:g}，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"), None
     half = math.ceil(v + d + dcb - 1e-9) / 2.0 if level else k * pitch / 2.0     # R3

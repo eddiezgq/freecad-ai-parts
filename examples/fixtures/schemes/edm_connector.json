@@ -105,12 +105,12 @@
     "contact": "point",
     "face": 9,
     "at": [
-     0.677171,
-     0.834813
+     0.6378,
+     0.874203
     ],
     "point_mm": [
-     25.8848,
-     30.427,
+     21.8848,
+     34.427,
      -4.3222
     ],
     "normal": [
@@ -128,12 +128,12 @@
     "contact": "point",
     "face": 9,
     "at": [
-     0.322829,
-     0.165187
+     0.3622,
+     0.125797
     ],
     "point_mm": [
-     -10.1152,
-     -37.573,
+     -6.1152,
+     -41.573,
      -4.3222
     ],
     "normal": [
@@ -251,12 +251,12 @@
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.682861,
-     0.844915
+     0.642259,
+     0.88551
     ],
     "point_mm": [
-     25.8848,
-     30.427,
+     21.8848,
+     34.427,
      5.8378
     ],
     "normal": [
@@ -274,12 +274,12 @@
     "contact": "clamp_point",
     "face": 1,
     "at": [
-     0.317447,
-     0.154794
+     0.358049,
+     0.114198
     ],
     "point_mm": [
-     -10.1152,
-     -37.573,
+     -6.1152,
+     -41.573,
      5.8378
     ],
     "normal": [
@@ -348,24 +348,27 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 71.393,
+  "seconds": 62.103,
   "locating": "warn",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 6.56,
+   "s_star": 6.0,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.2428,
+  "cover": 0.2194,
   "crush": {
-   "status": "unknown",
-   "by": "fem",
+   "status": "pass",
+   "by": "geometry",
    "material": "Q235",
    "assumed": true,
    "yield_mpa": 235.0,
    "allow_mpa": 156.7,
-   "why": "精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³",
+   "stress_mpa": 152.3,
+   "torque_low": 0.6552,
+   "torque_high": 1.0,
+   "yield_need_mpa": 149.7,
    "seconds": 0.4
   }
  },
@@ -375,5 +378,8 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
  }
 }

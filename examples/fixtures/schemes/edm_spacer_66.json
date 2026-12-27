@@ -9,8 +9,8 @@
  },
  "part": {
   "shape_class": "block",
-  "faces": 35,
-  "edges": 84,
+  "faces": 25,
+  "edges": 44,
   "bbox_mm": [
    49.1998,
    57.15,
@@ -64,26 +64,26 @@
   "datums": [
    {
     "id": "L1",
-    "face": 28
+    "face": 17
    },
    {
     "id": "L2",
-    "face": 27
+    "face": 2
    },
    {
     "id": "L3",
-    "face": 25
+    "face": 15
    }
   ],
   "clamp_faces": [
-   26
+   16
   ]
  },
  "result": {
   "assembled": false,
-  "seconds": 192.606,
+  "seconds": 143.237,
   "stuck": [
-   "底面 F28 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+   "底面 F17 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
   ]
  },
  "rules": {

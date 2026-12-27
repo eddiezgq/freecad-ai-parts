@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.2,
-  "合计": 28.7
+  "读零件": 0.6,
+  "合计": 19.5
  },
  "rules": {
   "fixture-families": "1",
@@ -46,7 +46,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "pins",
@@ -62,7 +62,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "flat4",
@@ -76,7 +76,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 7.24,
-   "seconds": 26.2
+   "seconds": 16.4
   }
  ],
  "illustrative": true,
@@ -91,7 +91,7 @@
   "torque_low": 0.543,
   "torque_high": 1.0,
   "yield_need_mpa": 25.5,
-  "seconds": 0.2
+  "seconds": 0.5
  },
  "scheme": "edm_ss_base",
  "result": "examples/fixtures/intake/edm_ss_base/auto.json"

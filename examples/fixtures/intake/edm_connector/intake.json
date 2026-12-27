@@ -16,11 +16,11 @@
   "shape_class": "disc"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "timeout",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
   "读零件": 0.4,
-  "合计": 1992.0
+  "合计": 65.3
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "外圆 Ø101.6 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø50.8 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "axle",
@@ -54,7 +54,7 @@
    "why": [
     "底面上找不到够多上下一路是实体的压紧点"
    ],
-   "seconds": 0.7
+   "seconds": 0.4
   },
   {
    "family": "bore",
@@ -62,7 +62,7 @@
    "why": [
     "端面上找不到三个围得住中心、上下一路是实体的支承点"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "flat4",
@@ -74,37 +74,25 @@
   },
   {
    "family": "site",
-   "outcome": "failed",
-   "s_star": 6.56,
-   "why": [
-    "夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³"
-   ],
-   "seconds": 71.6
+   "outcome": "passed",
+   "s_star": 6.0,
+   "seconds": 62.3
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 1915.8
- },
- "gaps": [
-  {
-   "kind": "part_crushed",
-   "text": "夹具拼出来了、夹得住，但压不压得坏没有结论：精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³"
-  },
-  {
-   "kind": "time_limit",
-   "text": "压不压得坏 没有结论、没轮到试或程序出错：不等于做不成"
-  }
- ],
+ "illustrative": true,
  "crush": {
-  "status": "unknown",
-  "by": "fem",
+  "status": "pass",
+  "by": "geometry",
   "material": "Q235",
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "why": "精确复核没过，这套不能用：压板1 和零件重叠 1.1 mm³",
+  "stress_mpa": 152.3,
+  "torque_low": 0.6552,
+  "torque_high": 1.0,
+  "yield_need_mpa": 149.7,
   "seconds": 0.4
  },
+ "scheme": "edm_connector",
  "result": "examples/fixtures/intake/edm_connector/auto.json"
 }

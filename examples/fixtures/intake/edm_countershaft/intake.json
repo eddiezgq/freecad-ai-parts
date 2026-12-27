@@ -16,11 +16,11 @@
   "shape_class": "shaft"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
   "读零件": 0.8,
-  "合计": 373.7
+  "合计": 47.9
  },
  "rules": {
   "fixture-families": "1",
@@ -42,58 +42,40 @@
   },
   {
    "family": "axle",
-   "outcome": "failed",
-   "why": [
-    "别的检查没过"
-   ],
-   "seconds": 189.8
-  },
-  {
-   "family": "pins",
-   "outcome": "failed",
-   "why": [
-    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "bore",
-   "outcome": "failed",
-   "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "flat4",
-   "outcome": "failed",
-   "why": [
-    "没有够大、放平后在最下面的平面"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "site",
-   "outcome": "failed",
-   "why": [
-    "没有够大、放平后在最下面的平面"
-   ],
-   "seconds": 0.2
+   "outcome": "passed",
+   "s_star": 5.59,
+   "seconds": 17.0
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 181.2
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 168.7,
+  "meshes": [
+   {
+    "size_mm": 18.62,
+    "stress_mpa": 168.7
+   },
+   {
+    "size_mm": 12.41,
+    "stress_mpa": 164.5
+   }
+  ],
+  "where_mm": [
+   -15.0,
+   316.39,
+   0.13
+  ],
+  "torque_low": 0.7033,
+  "torque_high": 0.9288,
+  "yield_need_mpa": 178.0,
+  "seconds": 28.6
  },
- "gaps": [
-  {
-   "kind": "no_support_place",
-   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
-  },
-  {
-   "kind": "other_check",
-   "text": "方案族模板：零件上没有整圈的同轴外圆面，V 形块没处托"
-  }
- ],
+ "scheme": "edm_countershaft",
  "result": "examples/fixtures/intake/edm_countershaft/auto.json"
 }

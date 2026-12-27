@@ -9,11 +9,11 @@
  },
  "part": {
   "shape_class": "disc",
-  "faces": 16,
-  "edges": 36,
+  "faces": 10,
+  "edges": 12,
   "bbox_mm": [
-   203.2,
-   203.2,
+   203.1006,
+   203.1503,
    105.664
   ],
   "small": false,
@@ -62,14 +62,14 @@
     "name": "支承1",
     "role": "support",
     "contact": "point",
-    "face": 2,
+    "face": 1,
     "at": [
-     0.057087,
+     0.056992,
      0.5
     ],
     "point_mm": [
-     -90.0,
-     0.0,
+     -89.9784,
+     0.0011,
      -53.975
     ],
     "normal": [
@@ -85,14 +85,14 @@
     "name": "支承2",
     "role": "support",
     "contact": "point",
-    "face": 2,
+    "face": 1,
     "at": [
-     0.672244,
-     0.106253
+     0.672281,
+     0.106257
     ],
     "point_mm": [
-     35.0,
-     -80.0,
+     35.0216,
+     -79.9989,
      -53.975
     ],
     "normal": [
@@ -108,14 +108,14 @@
     "name": "支承3",
     "role": "support",
     "contact": "point",
-    "face": 2,
+    "face": 1,
     "at": [
-     0.746063,
-     0.869138
+     0.746115,
+     0.869134
     ],
     "point_mm": [
-     50.0,
-     75.0,
+     50.0216,
+     75.0011,
      -53.975
     ],
     "normal": [
@@ -185,14 +185,14 @@
     "name": "压板1",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 12,
+    "face": 7,
     "at": [
-     0.057087,
-     0.5
+     0.056992,
+     0.500011
     ],
     "point_mm": [
-     -90.0,
-     0.0,
+     -89.9784,
+     0.0011,
      -30.353
     ],
     "normal": [
@@ -208,14 +208,14 @@
     "name": "压板2",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 12,
+    "face": 7,
     "at": [
-     0.672244,
-     0.106253
+     0.672281,
+     0.106268
     ],
     "point_mm": [
-     35.0,
-     -80.0,
+     35.0216,
+     -79.9989,
      -30.353
     ],
     "normal": [
@@ -231,14 +231,14 @@
     "name": "压板3",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 12,
+    "face": 7,
     "at": [
-     0.746063,
-     0.869138
+     0.746115,
+     0.869145
     ],
     "point_mm": [
-     50.0,
-     75.0,
+     50.0216,
+     75.0011,
      -30.353
     ],
     "normal": [
@@ -261,16 +261,16 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 5.375,
+  "seconds": 5.52,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 6.21,
+   "s_star": 6.23,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.0634,
+  "cover": 0.0631,
   "crush": {
    "status": "pass",
    "by": "geometry",
@@ -278,11 +278,11 @@
    "assumed": true,
    "yield_mpa": 235.0,
    "allow_mpa": 156.7,
-   "stress_mpa": 74.3,
-   "torque_low": 0.6331,
+   "stress_mpa": 74.4,
+   "torque_low": 0.6311,
    "torque_high": 1.0,
-   "yield_need_mpa": 70.5,
-   "seconds": 0.0
+   "yield_need_mpa": 70.4,
+   "seconds": 0.1
   }
  },
  "rules": {

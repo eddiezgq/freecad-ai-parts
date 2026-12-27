@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 1.3,
-  "合计": 14.1
+  "读零件": 0.8,
+  "合计": 7.2
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "axle",
@@ -62,7 +62,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "flat4",
@@ -76,7 +76,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 5.37,
-   "seconds": 9.3
+   "seconds": 4.2
   }
  ],
  "illustrative": true,
@@ -91,7 +91,7 @@
   "torque_low": 0.7321,
   "torque_high": 1.0,
   "yield_need_mpa": 37.3,
-  "seconds": 0.7
+  "seconds": 0.4
  },
  "scheme": "edm_sliding_stop",
  "result": "examples/fixtures/intake/edm_sliding_stop/auto.json"

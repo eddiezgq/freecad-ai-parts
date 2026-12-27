@@ -4,16 +4,16 @@
  "geometry": "examples/fixtures/intake/edm_rear_plate/geometry.json",
  "step_sha256": "73dbbd3de0549431e03c670726252df827c834eb4e01ed48e294e68bacb7ce7a",
  "topology": {
-  "faces": 80,
+  "faces": 60,
   "face_types": {
-   "圆柱面": 48,
-   "平面": 32
+   "平面": 32,
+   "圆柱面": 28
   },
-  "edges": 228,
+  "edges": 148,
   "edge_types": {
-   "凸": 144,
-   "相切": 56,
-   "凹": 28
+   "凸": 106,
+   "凹": 26,
+   "相切": 16
   },
   "bbox_mm": [
    158.8,
@@ -226,7 +226,7 @@
   "torque_low": 0.9853,
   "torque_high": 1.0,
   "yield_need_mpa": 128.3,
-  "seconds": 0.1
+  "seconds": 0.8
  },
  "notes": [],
  "gaps": [
@@ -234,7 +234,7 @@
   "库里的件够不够拼：要做：压板1（css-m12-175x40x40-a65-z19.52-acca42aa4a）、压板2（css-m12-175x40x40-a65-z19.52-acca42aa4a）、压板3（css-m12-130x40x35-a35-z19.52-0b113ff6d4）、圆柱销座（ps-m12-c15.88-od30x9-391ac837）、菱形销座（ps-m12-r15.88-od30x9-be048055）"
  ],
  "seconds": {
-  "合计": 16.657,
-  "一面两销模板（real）": 16.657
+  "合计": 13.231,
+  "一面两销模板（real）": 13.231
  }
 }

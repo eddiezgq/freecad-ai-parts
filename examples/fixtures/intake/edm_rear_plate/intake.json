@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.7,
-  "合计": 19.3
+  "读零件": 1.7,
+  "合计": 18.5
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "axle",
@@ -52,7 +52,7 @@
    "family": "pins",
    "outcome": "passed",
    "s_star": 3.99,
-   "seconds": 16.9
+   "seconds": 13.4
   }
  ],
  "illustrative": true,
@@ -67,7 +67,7 @@
   "torque_low": 0.9853,
   "torque_high": 1.0,
   "yield_need_mpa": 128.3,
-  "seconds": 0.1
+  "seconds": 0.8
  },
  "scheme": "edm_rear_plate",
  "result": "examples/fixtures/intake/edm_rear_plate/auto.json"

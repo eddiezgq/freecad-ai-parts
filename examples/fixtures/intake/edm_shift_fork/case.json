@@ -4,16 +4,16 @@
  "geometry": "examples/fixtures/intake/edm_shift_fork/geometry.json",
  "step_sha256": "7697b653c22bb2021cb91d3eab795a630dd3b3ab81e6a68212834f37f2d161a2",
  "topology": {
-  "faces": 18,
+  "faces": 12,
   "face_types": {
-   "圆柱面": 11,
-   "平面": 7
+   "平面": 7,
+   "圆柱面": 5
   },
-  "edges": 48,
+  "edges": 28,
   "edge_types": {
-   "凸": 33,
-   "相切": 12,
-   "凹": 3
+   "凸": 22,
+   "相切": 4,
+   "凹": 2
   },
   "bbox_mm": [
    150.0,
@@ -22,7 +22,7 @@
   ]
  },
  "family": {
-  "code": "块｜一面两销、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm",
+  "code": "块｜一面两销、孔加端面｜对夹方向 1｜最长边 ≤250 mm",
   "class": "block",
   "preferred": "plane+2holes",
   "fingerprint_labels": null,
@@ -30,7 +30,7 @@
   "nearest": []
  },
  "clamp_code": {
-  "family": "block-PCH-1-1",
+  "family": "block-PH-1-1",
   "shape_class": "block",
   "shape_name": "块",
   "why": [
@@ -39,14 +39,13 @@
   ],
   "modes": [
    "plane+2holes",
-   "short-cylinder+face",
    "hole+face"
   ],
   "opposite_pairs": 1,
   "size_bin": "≤250",
   "max_edge_mm": 236.135,
   "preferred": "plane+2holes",
-  "text": "块｜一面两销、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
+  "text": "块｜一面两销、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
  },
  "scheme_family": {
   "mode": "3-2-1",
@@ -72,7 +71,7 @@
    "支承 · fixture_element.fap-design.rp-m16-d35x77.5-b2fa3477": 2,
    "定位 · fixture_element.fap-design.sp-m16-d35x90-6592a3cc": 2,
    "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 1,
-   "定位 · fixture_element.fap-design.sp-m16-d35x55-65b13cc6": 1
+   "定位 · fixture_element.fap-design.sp-m16-d35x60-5596cf5a": 1
   },
   "in_rank": 6
  },
@@ -124,12 +123,12 @@
    },
    {
     "no": "H5",
-    "x_mm": 285.4,
+    "x_mm": 395.4,
     "y_mm": 328.1925,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
-    "use": "侧定位柱2"
+    "use": "侧定位柱1"
    },
    {
     "no": "H6",
@@ -219,7 +218,7 @@
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
-    "use": "侧定位柱1"
+    "use": "侧定位柱2"
    }
   ]
  },
@@ -260,7 +259,7 @@
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.sp-m16-d35x55-65b13cc6",
+   "id": "fixture_element.fap-design.sp-m16-d35x60-5596cf5a",
    "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -281,7 +280,7 @@
   "库里的件够不够拼": "warn",
   "夹得住_结论": "示意通过",
   "夹得住_示意": true,
-  "夹得住_s": 4.58,
+  "夹得住_s": 5.21,
   "夹得住_要求": 3.9312
  },
  "crush": {
@@ -293,18 +292,18 @@
   "allow_mpa": 156.7,
   "eased": true,
   "stress_mpa": 156.6,
-  "torque_low": 0.8584,
+  "torque_low": 0.7546,
   "torque_high": 1.0,
-  "yield_need_mpa": 201.6,
-  "seconds": 0.1
+  "yield_need_mpa": 177.2,
+  "seconds": 0.2
  },
  "notes": [],
  "gaps": [
   "装得上：12 件落在底板 dbp-m16-700x600x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 6 种是自研件（要做）",
-  "库里的件够不够拼：要做：侧定位柱1（sp-m16-d35x90-6592a3cc）、侧定位柱2（sp-m16-d35x55-65b13cc6）、侧定位柱3（sp-m16-d35x90-6592a3cc）、压板1 后端平顶垫块（hb-m16-165x50x75-r）、压板1（css-m16-175x60x40-a45-z92.5-365ca39d41）、压板2 后端平顶垫块（hb-m16-165x50x75-r）、压板2（css-m16-175x60x40"
+  "库里的件够不够拼：要做：侧定位柱1（sp-m16-d35x60-5596cf5a）、侧定位柱2（sp-m16-d35x90-6592a3cc）、侧定位柱3（sp-m16-d35x90-6592a3cc）、压板1 后端平顶垫块（hb-m16-165x50x75-r）、压板1（css-m16-175x60x40-a45-z92.5-365ca39d41）、压板2 后端平顶垫块（hb-m16-165x50x75-r）、压板2（css-m16-175x60x40"
  ],
  "seconds": {
-  "合计": 78.578,
-  "压在厚实处模板（real）": 78.578
+  "合计": 84.924,
+  "压在厚实处模板（real）": 84.924
  }
 }

@@ -9,10 +9,10 @@
  },
  "part": {
   "shape_class": "block",
-  "faces": 18,
-  "edges": 48,
+  "faces": 12,
+  "edges": 28,
   "bbox_mm": [
-   150.0,
+   149.954,
    236.135,
    77.5
   ],
@@ -69,8 +69,8 @@
     "contact": "point",
     "face": 0,
     "at": [
-     0.771058,
-     0.771094
+     0.771052,
+     0.771084
     ],
     "point_mm": [
      20.3293,
@@ -90,13 +90,13 @@
     "name": "支承2",
     "role": "support",
     "contact": "point",
-    "face": 15,
+    "face": 10,
     "at": [
-     0.193333,
+     0.193279,
      0.576815
     ],
     "point_mm": [
-     -46.0,
+     -46.001,
      -78.4884,
      15.0
     ],
@@ -113,9 +113,9 @@
     "name": "支承3",
     "role": "support",
     "contact": "point",
-    "face": 15,
+    "face": 10,
     "at": [
-     0.934667,
+     0.93475,
      0.338503
     ],
     "point_mm": [
@@ -136,7 +136,25 @@
     "name": "侧定位柱1",
     "role": "locate",
     "contact": "point",
-    "face": 3,
+    "point_mm": [
+     37.5,
+     0.0,
+     38.75
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m16-d35x60-5596cf5a",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "侧定位柱2",
+    "role": "locate",
+    "contact": "point",
+    "face": 5,
     "at": [
      0.1,
      0.5
@@ -156,28 +174,10 @@
     "kind": "stop"
    },
    {
-    "name": "侧定位柱2",
-    "role": "locate",
-    "contact": "point",
-    "point_mm": [
-     -37.5,
-     0.0,
-     46.25
-    ],
-    "normal": [
-     1.0,
-     0.0,
-     0.0
-    ],
-    "element": "fixture_element.fap-design.sp-m16-d35x55-65b13cc6",
-    "made": true,
-    "kind": "stop"
-   },
-   {
     "name": "侧定位柱3",
     "role": "locate",
     "contact": "point",
-    "face": 12,
+    "face": 7,
     "at": [
      0.1,
      0.5
@@ -200,9 +200,9 @@
     "name": "压板1",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 13,
+    "face": 8,
     "at": [
-     0.635529,
+     0.635546,
      0.927359
     ],
     "point_mm": [
@@ -223,13 +223,13 @@
     "name": "压板2",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 13,
+    "face": 8,
     "at": [
-     0.193333,
+     0.193266,
      0.50884
     ],
     "point_mm": [
-     -46.0,
+     -46.001,
      -78.4884,
      0.0
     ],
@@ -246,9 +246,9 @@
     "name": "压板3",
     "role": "clamp",
     "contact": "clamp_point",
-    "face": 13,
+    "face": 8,
     "at": [
-     0.934667,
+     0.934736,
      0.298611
     ],
     "point_mm": [
@@ -270,24 +270,24 @@
    "fixture_element.fap-design.dbp-m16-700x600x50": 1,
    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 1,
    "fixture_element.fap-design.rp-m16-d35x77.5-b2fa3477": 2,
+   "fixture_element.fap-design.sp-m16-d35x60-5596cf5a": 1,
    "fixture_element.fap-design.sp-m16-d35x90-6592a3cc": 2,
-   "fixture_element.fap-design.sp-m16-d35x55-65b13cc6": 1,
    "fixture_element.fap-design.css-m16-175x60x40-a45-z92.5-365ca39d41": 3,
    "fixture_element.fap-design.hb-m16-165x50x75-r": 3
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 78.578,
+  "seconds": 84.924,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 4.58,
+   "s_star": 5.21,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.135,
+  "cover": 0.1349,
   "crush": {
    "status": "pass",
    "by": "geometry",
@@ -297,10 +297,10 @@
    "allow_mpa": 156.7,
    "eased": true,
    "stress_mpa": 156.6,
-   "torque_low": 0.8584,
+   "torque_low": 0.7546,
    "torque_high": 1.0,
-   "yield_need_mpa": 201.6,
-   "seconds": 0.1
+   "yield_need_mpa": 177.2,
+   "seconds": 0.2
   }
  },
  "rules": {

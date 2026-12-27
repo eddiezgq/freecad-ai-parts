@@ -16,11 +16,11 @@
   "shape_class": "plate"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 2.9,
-  "合计": 6.6
+  "读零件": 3.6,
+  "合计": 14.6
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.6
+   "seconds": 0.4
   },
   {
    "family": "axle",
@@ -50,47 +50,25 @@
   },
   {
    "family": "pins",
-   "outcome": "failed",
-   "why": [
-    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "bore",
-   "outcome": "failed",
-   "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "flat4",
-   "outcome": "failed",
-   "why": [
-    "没有够大、放平后在最下面的平面"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "site",
-   "outcome": "failed",
-   "why": [
-    "没有够大、放平后在最下面的平面"
-   ],
-   "seconds": 0.2
+   "outcome": "passed",
+   "s_star": 6.51,
+   "seconds": 6.2
   }
  ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 0.9
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 44.8,
+  "torque_low": 0.6039,
+  "torque_high": 1.0,
+  "yield_need_mpa": 40.6,
+  "seconds": 1.2
  },
- "gaps": [
-  {
-   "kind": "no_locating",
-   "text": "能用的定位方式只认出：一种都没有。最短边是中边的 0.33 → 板；板的首选定位方式（plane+2holes、3-2-1）一种都没认出来，没有方案骨架。首选定位方式“无”现有拼装器还不会拼，也没有一面两销、3-2-1 可用",
-   "need": "一族新的方案模板：现有的一面两销、3-2-1、V 形块、孔加端面、端面加圆柱都用不上"
-  }
- ],
+ "scheme": "edm_nc_holes",
  "result": "examples/fixtures/intake/edm_nc_holes/auto.json"
 }

@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 2.2,
-  "合计": 54.0
+  "读零件": 2.1,
+  "合计": 60.0
  },
  "rules": {
   "fixture-families": "1",
@@ -71,13 +71,13 @@
    "why": [
     "没有够大、放平后在最下面的平面"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "site",
    "outcome": "passed",
    "s_star": 4.21,
-   "seconds": 47.8
+   "seconds": 53.4
   }
  ],
  "illustrative": true,
@@ -93,7 +93,7 @@
   "torque_low": 0.9338,
   "torque_high": 1.0,
   "yield_need_mpa": 219.2,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  "scheme": "edm_fork",
  "result": "examples/fixtures/intake/edm_fork/auto.json"

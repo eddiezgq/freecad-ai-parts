@@ -9,11 +9,11 @@
  },
  "part": {
   "shape_class": "disc",
-  "faces": 17,
-  "edges": 34,
+  "faces": 11,
+  "edges": 12,
   "bbox_mm": [
-   333.4646,
-   333.4646,
+   333.3652,
+   333.4149,
    127.1654
   ],
   "small": false,
@@ -55,21 +55,227 @@
   }
  },
  "scheme": {
-  "mode": "plane+2holes",
-  "template": "disc-H",
-  "datums": [
+  "mode": "short-cylinder+face",
+  "template": "site-T3",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m16-700x600x50",
+   "drilled": true,
+   "size_mm": [
+    700.0,
+    600.0,
+    50.0
+   ],
+   "thread": "M16"
+  },
+  "contacts": [
    {
-    "id": "L1",
-    "face": 13
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.875,
+     0.781261
+    ],
+    "point_mm": [
+     125.0509,
+     93.7944,
+     427.1654
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.5625,
+     0.031232
+    ],
+    "point_mm": [
+     20.8474,
+     -156.294,
+     427.1654
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.0875,
+     0.731259
+    ],
+    "point_mm": [
+     -137.542,
+     77.1219,
+     427.1654
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "侧定位柱1",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     166.7323,
+     0.0,
+     432.0866
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m16-d35x24.84-e2677d68",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "侧定位柱2",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     0.0,
+     166.7323,
+     432.0866
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m16-d35x24.84-e2677d68",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 1,
+    "at": [
+     0.875,
+     0.781328
+    ],
+    "point_mm": [
+     125.0509,
+     93.7944,
+     437.0079
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z24.84-3f52aa84ad",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 1,
+    "at": [
+     0.5625,
+     0.0313
+    ],
+    "point_mm": [
+     20.8474,
+     -156.294,
+     437.0079
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z24.84-3f52aa84ad",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 1,
+    "at": [
+     0.0875,
+     0.731326
+    ],
+    "point_mm": [
+     -137.542,
+     77.1219,
+     437.0079
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z24.84-3f52aa84ad",
+    "made": true,
+    "kind": "clamp_strap"
    }
-  ]
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m16-700x600x50": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+   "fixture_element.fap-design.sp-m16-d35x24.84-e2677d68": 2,
+   "fixture_element.fap-design.css-m16-175x60x40-a45-z24.84-3f52aa84ad": 3
+  }
  },
  "result": {
-  "assembled": false,
-  "seconds": 3.769,
-  "stuck": [
-   "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
-  ]
+  "assembled": true,
+  "seconds": 53.786,
+  "locating": "fail",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.75,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0288,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "eased": true,
+   "stress_mpa": 155.4,
+   "torque_low": 0.8277,
+   "torque_high": 1.0,
+   "yield_need_mpa": 192.9,
+   "seconds": 0.4
+  }
  },
  "rules": {
   "fixture-families": "1",
@@ -77,5 +283,8 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
  }
 }

@@ -19,8 +19,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 1.1,
-  "合计": 313.3
+  "读零件": 1.2,
+  "合计": 368.9
  },
  "rules": {
   "fixture-families": "1",
@@ -79,12 +79,12 @@
    "why": [
     "夹得住只有 2.25 倍，要求 3.93 倍"
    ],
-   "seconds": 153.0
+   "seconds": 182.9
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 157.2
+  "seconds": 182.5
  },
  "gaps": [
   {

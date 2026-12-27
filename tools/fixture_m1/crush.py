@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -60,7 +61,7 @@ def _solid(step: str):
     return solid, chords
 
 
-def collide(run: dict, step: str) -> list[str]:
+def collide(run: dict, step: str, shape=None) -> list[str]:
     """放好的一套，逐件和零件的真实实体求交（ADR-0260 S24）：找摆法时为了快用的是间隔的线，这里精确复核。
     重叠超过 1 mm³ 的报出来；圆柱件（支承、定位柱、压脚、销）按圆柱算，别的按各自的盒子算"""
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
@@ -70,7 +71,7 @@ def collide(run: dict, step: str) -> list[str]:
     from OCP.GProp import GProp_GProps
 
     from tools.fixture_m1 import extract_part_occ as X
-    shape, sch = X.load_step(step), run["scheme"]
+    shape, sch = shape or X.load_step(step), run["scheme"]
     m, off = sch["rotation"], sch["offset"]
     back = lambda p: [sum(m[r][k] * (p[r] - off[r]) for r in range(3)) for k in range(3)]
     out = []
@@ -102,10 +103,27 @@ def firm(step: str, material: str | None = None) -> CR.Firm | None:
     """模板挑摆法时用的短柱应力（ADR-0260 S24）；材料没有屈服强度的判不了，返回 None"""
     from analysis.common import materials
     y = materials.get(material or CR.table()["default_material"]["id"]).get("yield_strength_mpa")
-    return CR.Firm(*_solid(step), y / float(CR.table()["params"]["yield_safety"]["value"])) if y else None
+    if not y:
+        return None
+    from tools.fixture_m1 import extract_part_occ as X
+    shape = X.load_step(step)
+
+    def exact(p) -> list[str]:
+        """模板放好的一套先精确复核，碰了就换下一种摆法，不等到最后才整套作废（ADR-0260 S25）"""
+        ps = [{"name": q.name, "kind": q.kind, "made": q.made, "boxes": [[list(b.lo), list(b.hi)] for b in q.boxes]} for q in p.pieces]
+        return collide({"scheme": {"rotation": p.rotation, "offset": p.offset, "pieces": ps}}, step, shape)
+    f = CR.Firm(*_solid(step), y / float(CR.table()["params"]["yield_safety"]["value"]))
+    f.exact = exact
+    return f
 
 
 def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = None, ccx: str | None = None) -> dict:
+    """同 _check。有限元按面号找面，给它的 STEP 先和几何文件对好面号（ADR-0260 S25）"""
+    with tempfile.TemporaryDirectory(prefix="fap-crush-") as tmp:
+        return _check(sr, run, geom, step, material, ccx, tmp)
+
+
+def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx: str | None, tmp: str) -> dict:
     """sr：方案记录（接触点已换到零件坐标）；run：它的 runs.real。返回 fixture-crush 的结果"""
     from analysis.common import materials
     t0, tab = time.perf_counter(), CR.table()
@@ -131,6 +149,11 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
         if top is not None and (w := CR.window(top, base["allow_mpa"], hold["s_star"], hold["required"]))[0] <= w[1] and w[1] * loose >= p["torque_min_share"]:
             return out("pass", "geometry", **base, stress_mpa=round(top, 1), torque_low=w[0], torque_high=w[1], yield_need_mpa=round(top * w[0] * p["yield_safety"], 1))
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
+        from tools.fixture_m1 import extract_part_occ as X
+        try:
+            step, geom = X.matched_step(step, geom, str(Path(tmp) / "part.step"))
+        except ValueError as e:
+            return out("unknown", "fem", **base, why=str(e))
         make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
         why = make(h)[1]
     if why:

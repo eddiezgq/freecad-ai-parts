@@ -41,14 +41,198 @@
   }
  },
  "scheme": {
-  "mode": "v-block"
+  "mode": "v-block",
+  "template": "axle-VV",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m16-400x300x50",
+   "drilled": true,
+   "size_mm": [
+    400.0,
+    300.0,
+    50.0
+   ],
+   "thread": "M16"
+  },
+  "contacts": [
+   {
+    "name": "V1-a",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     -21.2137,
+     -49.6857,
+     46.4592
+    ],
+    "normal": [
+     0.0,
+     0.707107,
+     0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V1-b",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     -21.2137,
+     -42.4944,
+     46.4592
+    ],
+    "normal": [
+     0.0,
+     -0.707107,
+     0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V2-a",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     49.2336,
+     -49.6857,
+     46.4592
+    ],
+    "normal": [
+     0.0,
+     0.707107,
+     0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V2-b",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     49.2336,
+     -42.4944,
+     46.4592
+    ],
+    "normal": [
+     0.0,
+     -0.707107,
+     0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "端面定位柱",
+    "role": "locate",
+    "contact": "point",
+    "face": 5,
+    "at": [
+     0.498926,
+     0.497704
+    ],
+    "point_mm": [
+     75.2331,
+     -46.0901,
+     50.0548
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     -21.2137,
+     -46.0901,
+     55.1398
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z40.09-c12f9a583c",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     49.2336,
+     -46.0901,
+     55.1398
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a60-z40.09-393bb5b2b5",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m16-400x300x50": 1,
+   "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3": 2,
+   "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a45-z40.09-c12f9a583c": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a60-z40.09-393bb5b2b5": 1
+  }
  },
  "result": {
-  "assembled": false,
-  "seconds": 6.383,
-  "stuck": [
-   "方案族模板：Ø10.1706 段长 45.47 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø10.1706 段长 31.08 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø23.355 段长 23.4 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 11.53 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.5182 段长 2.061e-05 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø10.1706 段长 45.47 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø10.1706 段长 31.08 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø23.355 段长 23.4 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø6.5182 段长 11.53 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø6.5182 段长 2.061e-05 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）"
-  ]
+  "assembled": true,
+  "seconds": 2.439,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.8,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "crush": {
+   "status": "pass",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 95.0,
+   "meshes": [
+    {
+     "size_mm": 5.81,
+     "stress_mpa": 95.0
+    },
+    {
+     "size_mm": 3.87,
+     "stress_mpa": 83.1
+    }
+   ],
+   "where_mm": [
+    -11.0,
+    -46.09,
+    55.14
+   ],
+   "torque_low": 0.8191,
+   "torque_high": 1.0,
+   "yield_need_mpa": 116.7,
+   "seconds": 9.5
+  }
  },
  "rules": {
   "fixture-families": "1",
@@ -56,5 +240,8 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
  }
 }

@@ -4,17 +4,16 @@
  "geometry": "examples/fixtures/intake/edm_ss_base/geometry.json",
  "step_sha256": "e47630c39397f3d9970d9ca29ffbc44716617b46ad3534db597e472d9b36d78d",
  "topology": {
-  "faces": 36,
+  "faces": 24,
   "face_types": {
-   "圆柱面": 16,
    "平面": 12,
-   "圆锥面": 8
+   "圆柱面": 8,
+   "圆锥面": 4
   },
-  "edges": 76,
+  "edges": 36,
   "edge_types": {
-   "凸": 40,
-   "相切": 24,
-   "凹": 12
+   "凸": 30,
+   "凹": 6
   },
   "bbox_mm": [
    78.7,
@@ -229,7 +228,7 @@
   "torque_low": 0.543,
   "torque_high": 1.0,
   "yield_need_mpa": 25.5,
-  "seconds": 0.2
+  "seconds": 0.5
  },
  "notes": [],
  "gaps": [
@@ -237,7 +236,7 @@
   "库里的件够不够拼：要做：侧定位柱1（sp-m8-d20x24.93-94905422）、侧定位柱2（sp-m8-d20x24.93-94905422）、侧定位柱3（sp-m8-d20x24.93-94905422）、压板1（css-m8-80x30x20-a35-z24.93-733a88562c）、压板2（css-m8-105x30x25-a50-z24.93-52a6d9c907）、压板3（css-m8-80x30x20-a35-z24.93-733"
  ],
  "seconds": {
-  "合计": 26.018,
-  "压在厚实处模板（real）": 26.018
+  "合计": 16.217,
+  "压在厚实处模板（real）": 16.217
  }
 }
