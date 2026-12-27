@@ -1777,11 +1777,11 @@
     "assumed": true,
     "yield_mpa": 235.0,
     "allow_mpa": 156.7,
-    "stress_mpa": 194.2,
+    "stress_mpa": 177.9,
     "torque_low": 0.3744,
-    "torque_high": 0.807,
-    "yield_need_mpa": 109.0,
-    "seconds": 180.4
+    "torque_high": 0.881,
+    "yield_need_mpa": 99.9,
+    "seconds": 174.7
    }
   },
   "test": {

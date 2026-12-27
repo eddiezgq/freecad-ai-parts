@@ -2309,10 +2309,10 @@
     "assumed": true,
     "yield_mpa": 235.0,
     "allow_mpa": 156.7,
-    "stress_mpa": 94.4,
+    "stress_mpa": 117.5,
     "torque_low": 0.6095,
     "torque_high": 1.0,
-    "yield_need_mpa": 86.3,
+    "yield_need_mpa": 107.4,
     "seconds": 0.1
    }
   }
