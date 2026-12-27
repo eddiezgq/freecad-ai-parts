@@ -300,7 +300,8 @@ IDLE = ("mass", "fixed", "cyl_support", "displacement", "symmetry")         # �
 def _energy_item(e: float, friction: bool) -> dict:
     ok = abs(e) <= ENERGY_TOL
     return trust.item("能量守恒", trust.PASS if ok else trust.UNKNOWN,
-                      f"撞后的动能加内能（含塑性耗散）比撞前{'多' if e > 0 else '少'} {abs(e):.1%}（要 ≤ {ENERGY_TOL:.0%}）"
+                      (f"撞后的动能加内能（含塑性耗散）比撞前多 {abs(e):.1%}（要 ≤ {ENERGY_TOL:.0%}）" if e > 0 else
+                       f"撞后的动能加内能（含塑性耗散）比撞前少 {abs(e):.1%}（要 ≤ {ENERGY_TOL:.0%}）")
                       + ("；其中有一部分是摩擦耗掉的，分不出来" if not ok and e < 0 and friction else ""),
                       "减小步长上限；有摩擦时把摩擦系数设为 0 再算一次作对照", difference_ratio=e)
 
