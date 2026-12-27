@@ -1164,12 +1164,26 @@ def _region(mv: list[dict], spec: dict, shape, label: str, tilted, top: float) -
     reg = region2d.Region(float(spec["tool"]["diameter_mm"]) / 2, polys=polys if mode in ("box", "curves") else [],
                           avoid=rg.get("avoid_polys") or [], contain=rg.get("contain", "center"),
                           offset=float(rg.get("offset_mm") or 0.0), clear=float(rg.get("avoid_clear_mm") or 0.0))
-    out, info = region2d.clip_moves(mv, reg, top=top, plunge_f=spec.get("plunge_mm_min", spec.get("feed_mm_min")))
+    out, info = region2d.clip_moves(mv, reg, top=top, plunge_f=spec.get("plunge_mm_min", spec.get("feed_mm_min")),
+                                    link=rg.get("avoid_link", "lift"))
     if not region2d.has_cut(out):
         raise CamFcError(f"{label}：加工边界 / 避让区把刀路全裁掉了")
     if info["cuts"]:
-        out = [{"t": "comment", "text": f"加工边界 / 避让区：裁掉 {info['cuts']} 处"}] + out
+        txt = f"加工边界 / 避让区：裁掉 {info['cuts']} 处" + (f"（绕过 {info['detours']} 处）" if info.get("detours") else "")
+        out = [{"t": "comment", "text": txt}] + out
     return out
+
+
+def _avoid_blocked(spec: dict):
+    """设了避让区时给刀路连接用的 blocked(a, b)（ADR-0345 决策 4：不抬刀、最小抬刀不能从避让区上方低空平移）；没设返回 None"""
+    rg = spec.get("region") or {}
+    if not rg.get("avoid_polys"):
+        return None
+    from analysis.cam import region2d
+
+    reg = region2d.Region(float(spec["tool"]["diameter_mm"]) / 2, avoid=rg["avoid_polys"],
+                          clear=float(rg.get("avoid_clear_mm") or 0.0))
+    return reg.blocked
 
 
 def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[dict], list]:
@@ -1185,7 +1199,8 @@ def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[
                                    ramp_deg=float(lk.get("ramp_deg", 2.0)), helix_d=float(lk.get("helix_d_mm", 0.0)),
                                    feed_height=bool(lk.get("feed_height", False)), clear=float(lk.get("clear_mm", 1.0)),
                                    stay_down=float(lk.get("stay_down_mm", 0.0)), retract=lk.get("retract", "full"),
-                                   stock_box=None if bb is None else (bb.XMin, bb.YMin, bb.XMax, bb.YMax))
+                                   stock_box=None if bb is None else (bb.XMin, bb.YMin, bb.XMax, bb.YMax),
+                                   blocked=_avoid_blocked(spec))
     except ValueError as e:
         raise CamFcError(str(e)) from e
     if t.get("center_cutting") is False and lk.get("entry", "plunge") != "plunge" and info["plunge_left"]:

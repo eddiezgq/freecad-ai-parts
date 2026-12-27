@@ -346,6 +346,14 @@ out of areas set with "Use selected sketches as avoid regions". Selected faces c
 clearance): the toolpath runs only where the tool rests on the selected faces, or nowhere within the clearance of them. "Cut only where the tool contacts the
 part" removes passes in the air or on the lowest level. With avoid regions or avoided faces, links and leads between passes keep clear of them too.
 
+**2.5-axis boundary and avoid regions** (the same page on facing, pocket, adaptive, rest corner clearing, contour and chain contour, ADR-0342): only the part
+bounding box or selected sketches as the boundary; cuts below the safe height that leave the boundary or enter an avoid region (tool radius + clearance) are
+removed and the tool lifts over. "At avoid regions" (ADR-0345) set to "Go around (at cutting depth)" instead follows the offset line at tool radius +
+clearance from the avoid region at the same depth, staying inside the area this operation's original toolpath sweeps on that level (so the part is never
+gouged); where that is not possible (a clamp across the whole face) it still lifts. On the zigzag-facing test case the rapids drop from 15 to 3. Adaptive
+roughing and rest corner clearing cannot go around (a detour could take a full-width cut). With avoid regions set, stay-down and minimum retract on the
+"Linking" page never travel low over an avoid region: such links go back to the safe height, since the clamp height is not known.
+
 # Simultaneous 5-axis
 
 On five-axis machining centres an operation can be simultaneous 5-axis (`simul5`): every move carries a tool axis, and the axis changes continuously

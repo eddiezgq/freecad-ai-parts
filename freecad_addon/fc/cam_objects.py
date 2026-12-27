@@ -403,6 +403,7 @@ class OpProxy:
         _add(obj, "App::PropertyLinkSubList", "SurfFaces", "加工边界：选中的面")
         _add(obj, "App::PropertyString", "SurfMode", "加工边界：选中面怎么用（none = 不用，touch = 只铣选中面，avoid = 避开选中面）", "none")
         _add(obj, "App::PropertyFloat", "AvoidClear", "加工边界：避让间隙（mm，避让区域、避开的面）", 0.0)
+        _add(obj, "App::PropertyString", "AvoidLink", "加工边界：2.5 轴工序碰到避让区 lift = 抬刀越过，around = 在切削深度绕过去（ADR-0345）", "lift")
         _add(obj, "App::PropertyBool", "ContactOnly", "加工边界：只在刀接触零件的地方走刀", False)
         _add(obj, "App::PropertyFloat", "BAngle", "B 轴车削：算出来 B 转的角度（度，自动挑的；0 = 不转，ADR-0106 C4d）", 0.0, readonly=True)
         # 测头测量（ADR-0245）：只对 probe 有用
@@ -1847,7 +1848,7 @@ def rest_finish_spec(op) -> dict:
 
 
 BOUNDARY_PROPS = ("BoundaryMode", "BoundarySketches", "Containment", "BoundaryOffset", "ContactPoint", "AvoidSketches", "SurfFaces",
-                  "SurfMode", "AvoidClear", "ContactOnly")
+                  "SurfMode", "AvoidClear", "ContactOnly", "AvoidLink")
 
 
 def sketch_polys(objs, deflection: float = 0.01) -> list:
@@ -1907,6 +1908,13 @@ def region_spec(op) -> dict:
     if b.get("contact_point") or b.get("surf_mode") or b.get("contact_only"):
         raise CamObjError(f"{op.Label}：2.5 轴工序不能用接触点边界、选中面、只在接触处走刀（只给三维曲面工序）")
     b.pop("contact_point", None)
+    link = (getattr(op, "AvoidLink", "") or "lift").strip()
+    if link not in ("lift", "around"):
+        raise CamObjError(f"{op.Label}：碰到避让区只能 lift（抬刀越过）或 around（绕过去），不认识 {link!r}")
+    if link == "around" and b.get("avoid_polys"):
+        if op.OpKind in ("adaptive", "rest"):
+            raise CamObjError(f"{op.Label}：自适应开粗、残料清角不能绕过避让区（绕行会整刀吃料），请用抬刀越过")
+        b["avoid_link"] = "around"
     return b
 
 
