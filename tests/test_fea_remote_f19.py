@@ -191,8 +191,8 @@ def test_rigid_keeps_the_ring_round(tmp_path):
         A[0::3, 4], A[0::3, 5], A[1::3, 3], A[1::3, 5], A[2::3, 3], A[2::3, 4] = x[:, 2], -x[:, 1], -x[:, 2], x[:, 0], x[:, 1], -x[:, 0]
         u = U[i].ravel()
         out[b] = np.abs(u - A @ np.linalg.lstsq(A, u, rcond=None)[0]).max()
-    record(("刚性连接的端面形状变化", "distortion of a rigidly coupled face"), out["rigid"], 0.0, tol=2e-6, rel=False, unit="mm")
-    assert out["rigid"] < 2e-6 and out["deformable"] > 20 * max(out["rigid"], 1e-7)
+    record(("刚性连接的端面形状变化", "distortion of a rigidly coupled face"), out["rigid"], 0.0, tol=1e-6, rel=False, unit="mm")
+    assert out["rigid"] < 1e-6 and out["deformable"] > 20 * max(out["rigid"], 1e-7)
 
 
 def test_overlapping_constraints_are_refused(beam):
