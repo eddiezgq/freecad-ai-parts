@@ -535,6 +535,9 @@ def show_results(doc, field="von Mises Stress", name="result"):
         return None, None
     p = pipe[0]
     p.ViewObject.Visibility = True
+    names = list(p.ViewObject.getEnumerationsOfProperty("Field") or [])
+    if field not in names:                            # 失败时说出有哪些，好查（服务器英文环境 6.4，12-27）
+        raise ValueError(f"结果里没有“{field}”，可选：{names}")
     p.ViewObject.Field = field
     p.ViewObject.DisplayMode = "Surface"
     doc.recompute()
