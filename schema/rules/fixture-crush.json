@@ -1,0 +1,115 @@
+{
+  "table": "fixture-crush",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S23（2026-12-26，Eddie 同意方案）：由 Claude 起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "scope": "只回答“压板拧上去，零件坏不坏”。线弹性、只夹紧、不加切削力；接触点近处的压痕、加工精度、振动、底板和元件的变形都不算。",
+  "steps": [
+    {
+      "id": "geometry",
+      "text": "每块压板下面都有一个支承正对着、从压点到支承一路是实体：直接过，不做有限元"
+    },
+    {
+      "id": "fem",
+      "text": "别的都做有限元：支承、定位点是只推不拉的弹簧，压板力是片上的力；离所有接触点都够远的地方，取最大的 von Mises 应力"
+    },
+    {
+      "id": "window",
+      "text": "应力和力成正比。拧紧力矩的下限 = 要求倍数 ÷ 夹得住的倍数（按摩擦最大、压力最小算）；上限 = 许用应力 ÷ 按摩擦最小、压力最大算的应力，不超过额定力矩。下限不大于上限才过，单子上写力矩"
+    },
+    {
+      "id": "unknown",
+      "text": "网格生不成、不收敛、反力不平衡、两档网格差太多、没有离接触点够远的地方：没有结论，不算过关"
+    }
+  ],
+  "params": {
+    "offset_max_mm": {
+      "value": 2,
+      "text": "压点离正对的支承水平方向最多多少，还算正对",
+      "reason": "支承、压点都按孔位摆，模板摆的是 0",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "contact_radius_mm": {
+      "value": 8,
+      "text": "有限元里压点、支承点按多大半径的圆片加力",
+      "reason": "压板鼻端、支承柱头都比这个大",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "exclude_mm": {
+      "value": 10,
+      "text": "离接触点多近的应力不看",
+      "reason": "圆片加力，近处的应力由加力方式决定，不是真的",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "yield_safety": {
+      "value": 1.5,
+      "text": "许用应力 = 屈服强度 ÷ 这个数",
+      "reason": "静载、塑性材料的常用下限",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stiffness_n_per_mm": {
+      "value": 1000000,
+      "text": "支承点的法向弹簧刚度，切向取一半",
+      "reason": "钢对钢的支承；只夹紧时，力怎么分主要由几何定",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "mesh_div": {
+      "value": 40,
+      "text": "粗网格的单元 = 零件外包对角线 ÷ 这个数",
+      "reason": "接触点附近另行加密",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "mesh_min_mm": {
+      "value": 2.5,
+      "text": "粗网格单元最小",
+      "reason": "再小算得太久",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "mesh_max_mm": {
+      "value": 20,
+      "text": "粗网格单元最大",
+      "reason": "再大薄壁的形状就不对了",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "mesh_ratio": {
+      "value": 1.5,
+      "text": "细网格的单元 = 粗网格 ÷ 这个数",
+      "reason": "两档差得够开才看得出收敛",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "mesh_agree": {
+      "value": 0.2,
+      "text": "两档网格的应力相差不超过这个比例算收敛，取大的",
+      "reason": "这是粗筛，不是精算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "fail_fast": {
+      "value": 3,
+      "text": "粗网格算出的上限不到下限的 1/这个数，就不再算细网格，直接判会压坏",
+      "reason": "差这么多，加密改不了结论",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "time_limit_s": {
+      "value": 1200,
+      "text": "一套方案有限元最多算多久",
+      "reason": "试算最慢一档约 450 秒",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  },
+  "default_material": {
+    "id": "Q235",
+    "reason": "没说材料时按最软的常用结构钢判，偏安全；单子上写明是假定"
+  }
+}

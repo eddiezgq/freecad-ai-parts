@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/fixture-crush.schema.json",
+  "title": "fixture-crush",
+  "description": "ADR-0260 S23：压板会不会把零件压坏的粗筛。代码按 id 和参数名实现，测试核对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "scope",
+    "steps",
+    "params",
+    "default_material"
+  ],
+  "properties": {
+    "table": {
+      "const": "fixture-crush"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "geometry",
+              "fem",
+              "window",
+              "unknown"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offset_max_mm",
+        "contact_radius_mm",
+        "exclude_mm",
+        "yield_safety",
+        "stiffness_n_per_mm",
+        "mesh_div",
+        "mesh_min_mm",
+        "mesh_max_mm",
+        "mesh_ratio",
+        "mesh_agree",
+        "fail_fast",
+        "time_limit_s"
+      ],
+      "properties": {
+        "offset_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "contact_radius_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "exclude_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "yield_safety": {
+          "$ref": "#/$defs/param"
+        },
+        "stiffness_n_per_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "mesh_div": {
+          "$ref": "#/$defs/param"
+        },
+        "mesh_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "mesh_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "mesh_ratio": {
+          "$ref": "#/$defs/param"
+        },
+        "mesh_agree": {
+          "$ref": "#/$defs/param"
+        },
+        "fail_fast": {
+          "$ref": "#/$defs/param"
+        },
+        "time_limit_s": {
+          "$ref": "#/$defs/param"
+        }
+      }
+    },
+    "default_material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

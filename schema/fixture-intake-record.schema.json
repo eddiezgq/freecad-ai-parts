@@ -54,6 +54,11 @@
           "type": "string",
           "minLength": 1,
           "description": "零件从哪来"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "description": "送件人给的材料（材料库的 id）；没给不写，按规则表的默认材料判"
         }
       },
       "required": [
@@ -285,9 +290,10 @@
         "failed",
         "timeout",
         "rejected",
-        "unsuited"
+        "unsuited",
+        "crushed"
       ],
-      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围；unsuited：不适合压板夹具（薄片、没有孔，ADR-0260 S22）"
+      "description": "passed：示意通过或通过；failed：该试的都试完了，做不成；timeout：有一条路到时间停下、没试完；rejected：零件读不了或超出范围；unsuited：不适合压板夹具（薄片、没有孔，ADR-0260 S22）；crushed：夹得住，但压板会把零件压坏（ADR-0260 S23）"
     },
     "illustrative": {
       "type": "boolean",
@@ -319,7 +325,8 @@
               "missing_data",
               "hold_short",
               "other_check",
-              "time_limit"
+              "time_limit",
+              "part_crushed"
             ],
             "description": "卡在哪一类"
           },
@@ -355,6 +362,146 @@
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "crush": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "压板会不会把零件压坏（规则表 fixture-crush，ADR-0260 S23）",
+      "required": [
+        "status",
+        "by"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ],
+          "description": "pass：有合适的拧紧力矩；fail：会压坏；unknown：没有结论，不算过关"
+        },
+        "by": {
+          "enum": [
+            "geometry",
+            "fem"
+          ],
+          "description": "geometry：压板都正对支承、一路实心；fem：做了有限元"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assumed": {
+          "type": "boolean",
+          "description": "材料是假定的，送件人没给"
+        },
+        "yield_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "allow_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stress_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "额定力矩、压力取上端时，离接触点够远处的最大应力"
+        },
+        "meshes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "size_mm",
+              "stress_mpa"
+            ],
+            "properties": {
+              "size_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "stress_mpa": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        },
+        "torque_low": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "拧紧力矩下限，占额定的几成：再小夹不住"
+        },
+        "torque_high": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "拧紧力矩上限，占额定的几成：再大会压坏"
+        },
+        "where_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "应力最大的地方，零件坐标"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "why"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "by": {
+                "const": "fem"
+              },
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "material",
+              "assumed",
+              "yield_mpa",
+              "allow_mpa",
+              "stress_mpa",
+              "meshes",
+              "torque_low",
+              "torque_high"
+            ]
+          }
+        }
+      ]
     }
   },
   "required": [
@@ -486,6 +633,52 @@
         "required": [
           "templates"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "crushed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "crush"
+        ],
+        "properties": {
+          "crush": {
+            "properties": {
+              "status": {
+                "const": "fail"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "passed"
+          }
+        },
+        "required": [
+          "crush"
+        ]
+      },
+      "then": {
+        "properties": {
+          "crush": {
+            "properties": {
+              "status": {
+                "const": "pass"
+              }
+            }
+          }
+        }
       }
     }
   ]
