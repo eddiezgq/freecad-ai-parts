@@ -59,6 +59,168 @@ def _close():
     FreeCADGui.Control.closeDialog()
 
 
+def _active_view():
+    doc = FreeCADGui.ActiveDocument
+    view = getattr(doc, "ActiveView", None) if doc is not None else None
+    return view if view is not None and hasattr(view, "addEventCallbackPivy") else None
+
+
+class ViewDraw:
+    """在三维视图里点点画边界 / 避让区（ADR-0351）：左键加点（点在零件上取那一点的 XY、靠近顶点吸到顶点，点在空处取视线落到毛坯顶面的点），
+    多边形点回第一个点 / 右键 / 回车结束，矩形、圆点够两个点自动结束；Backspace 撤一点，Esc 取消。画的线实时显示在视图里"""
+
+    def __init__(self, view, panel, role, kind, z, verts):
+        self.view, self.panel, self.role, self.kind, self.z, self.verts = view, panel, role, kind, float(z), verts
+        self.pts = []
+        self._cbs = []
+        self._sep = None
+        self._coords = None
+        self.tol = 1.0
+        if verts:
+            xs, ys = [v[0] for v in verts], [v[1] for v in verts]
+            self.tol = max(0.5, 0.01 * ((max(xs) - min(xs)) ** 2 + (max(ys) - min(ys)) ** 2) ** 0.5)
+
+    def start(self):
+        from pivy import coin
+
+        for typ, fn in ((coin.SoMouseButtonEvent, self._on_mouse), (coin.SoKeyboardEvent, self._on_key)):
+            t = typ.getClassTypeId()
+            self._cbs.append((t, self.view.addEventCallbackPivy(t, fn)))
+        self._sep = coin.SoSeparator()
+        m = coin.SoBaseColor()
+        m.rgb = (1.0, 0.45, 0.0)
+        st = coin.SoDrawStyle()
+        st.lineWidth = 3
+        st.pointSize = 7
+        self._coords = coin.SoCoordinate3()
+        self._lines = coin.SoLineSet()
+        self._dots = coin.SoPointSet()
+        for n in (m, st, self._coords, self._lines, self._dots):
+            self._sep.addChild(n)
+        self.view.getSceneGraph().addChild(self._sep)
+        self._refresh()
+
+    def stop(self):
+        for t, cb in self._cbs:
+            try:
+                self.view.removeEventCallbackPivy(t, cb)
+            except Exception as exc:  # noqa: BLE001  视图已经关了
+                FreeCAD.Console.PrintLog(f"问渠CAM 画边界：{exc}\n")
+        self._cbs = []
+        if self._sep is not None:
+            try:
+                self.view.getSceneGraph().removeChild(self._sep)
+            except Exception as exc:  # noqa: BLE001
+                FreeCAD.Console.PrintLog(f"问渠CAM 画边界：{exc}\n")
+            self._sep = None
+
+    def _refresh(self):
+        if self._coords is None:
+            return
+        pts = [(x, y, self.z) for x, y in self.pts]
+        if self.kind == "polygon" and len(pts) >= 3:
+            pts.append(pts[0])
+        self._coords.point.setNum(len(pts))
+        if pts:
+            self._coords.point.setValues(0, len(pts), pts)
+        if len(pts) >= 2:
+            self._lines.numVertices.setValues(0, 1, [len(pts)])
+        else:
+            self._lines.numVertices.setNum(0)
+
+    def ray_point(self, pos):
+        """屏幕位置 → 视线落到毛坯顶面的 XY"""
+        from freecad_addon.fc import cam_draw as DR
+
+        p = self.view.getPoint(int(pos[0]), int(pos[1]))
+        cam = self.view.getCameraNode()
+        if cam is not None and cam.getTypeId().getName() == "PerspectiveCamera":
+            c = cam.position.getValue()
+            d = (p[0] - c[0], p[1] - c[1], p[2] - c[2])
+        else:
+            v = self.view.getViewDirection()
+            d = (v[0], v[1], v[2])
+        return DR.ray_plane((p[0], p[1], p[2]), d, self.z)
+
+    def _on_mouse(self, cb):
+        from pivy import coin
+
+        ev = cb.getEvent()
+        if coin.SoMouseButtonEvent.isButtonPressEvent(ev, coin.SoMouseButtonEvent.BUTTON2):
+            cb.setHandled()
+            self.finish()
+            return
+        if not coin.SoMouseButtonEvent.isButtonPressEvent(ev, coin.SoMouseButtonEvent.BUTTON1):
+            return
+        cb.setHandled()
+        pp = cb.getPickedPoint()
+        if pp is not None:
+            q = pp.getPoint()
+            q = (float(q[0]), float(q[1]))
+        else:
+            q = self.ray_point(ev.getPosition().getValue())
+        if q is None:
+            self.panel.status.setText(T("视线和毛坯顶面平行，点不到：转到俯视或斜着看再点"))
+            return
+        self.add(q)
+
+    def _on_key(self, cb):
+        from pivy import coin
+
+        ev = cb.getEvent()
+        if not coin.SoKeyboardEvent.isKeyPressEvent(ev, ev.getKey()):
+            return
+        k = ev.getKey()
+        if k in (coin.SoKeyboardEvent.RETURN, coin.SoKeyboardEvent.PAD_ENTER):
+            cb.setHandled()
+            self.finish()
+        elif k == coin.SoKeyboardEvent.ESCAPE:
+            cb.setHandled()
+            self.cancel()
+        elif k == coin.SoKeyboardEvent.BACKSPACE:
+            cb.setHandled()
+            self.undo()
+
+    def add(self, q):
+        """加一个点（模型 XY；靠近零件顶点吸上）。多边形点回第一个点、矩形 / 圆够两个点就结束"""
+        from freecad_addon.fc import cam_draw as DR
+
+        q, _snapped = DR.snap_xy(q, self.verts, self.tol)
+        if self.kind == "polygon" and len(self.pts) >= 3 and abs(q[0] - self.pts[0][0]) + abs(q[1] - self.pts[0][1]) <= self.tol:
+            return self.finish()
+        self.pts.append(q)
+        self._refresh()
+        if self.kind in ("rect", "circle") and len(self.pts) == 2:
+            return self.finish()
+        return None
+
+    def undo(self):
+        if self.pts:
+            self.pts.pop()
+            self._refresh()
+
+    def cancel(self):
+        self.stop()
+        self.panel._drawer = None
+        self.panel.status.setText(T("取消了画边界"))
+
+    def finish(self):
+        """结束：交给面板生成草图；点不对就提示、不结束（可以接着点或撤）"""
+        from freecad_addon.fc import cam_draw as DR
+
+        try:
+            sk = self.panel.drawn(self.role, self.kind, list(self.pts))
+        except DR.DrawError as exc:
+            self.panel.status.setText(T(str(exc)))
+            if self.kind in ("rect", "circle"):
+                self.pts = []
+                self._refresh()
+            return None
+        self.stop()
+        self.panel._drawer = None
+        return sk
+
+
 def edit(obj):
     global _LAST
     if CO.is_op(obj):
@@ -845,6 +1007,10 @@ BOUNDARY_MODES = (("none", "不加"), ("box", "零件外形框"), ("silhouette",
 CONTAINS = (("center", "刀心在边界上"), ("inside", "整把刀在边界里"), ("outside", "刀刃可压到边界外"))
 SURF_MODES = (("none", "不用"), ("touch", "只铣选中面"), ("avoid", "避开选中面"))
 AVOID_LINKS = (("lift", "抬刀越过"), ("around", "绕过去（切削深度）"))   # 2.5 轴碰到避让区（ADR-0345）
+DRAW_KINDS = (("polygon", "多边形"), ("rect", "矩形（两个对角）"), ("circle", "圆（圆心、圆上一点）"))   # 在视图里直接画（ADR-0351）
+DRAW_HINTS = {"polygon": "在视图里左键点各个角（靠近零件顶点会吸上），点回第一个点、右键或回车结束；Backspace 撤一点，Esc 取消",
+              "rect": "在视图里左键点矩形的两个对角（靠近零件顶点会吸上）；Esc 取消",
+              "circle": "在视图里左键先点圆心、再点圆上一点（靠近零件顶点会吸上）；Esc 取消"}
 STEP_MODES = (("cusp", "按坡度恒残高"), ("fixed", "固定层深"))   # 陡缓分区（ADR-0269）
 SHALLOW_TYPES = (("parallel", "平行"), ("scallop", "等残高"))
 SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外"), ("shortest", "最短路程"))
@@ -1965,6 +2131,21 @@ class OpPanel:
         b2 = QtWidgets.QPushButton(T("用选中的草图做避让区域"))
         b2.clicked.connect(lambda: self._pick_sketches("bd_av"))
         f.addRow(b2, self.bd_av_lab)
+        self.bd_draw_kind = combo(DRAW_KINDS, "polygon")       # 在视图里直接画（ADR-0351）
+        f.addRow(T("直接画"), self.bd_draw_kind)
+        self.bd_draw_pts = QtWidgets.QLineEdit()
+        self.bd_draw_pts.setPlaceholderText(T("不填就在视图里点；或输入 X Y; X Y; …（圆可写 X Y R）"))
+        f.addRow(T("坐标"), self.bd_draw_pts)
+        row = QtWidgets.QHBoxLayout()
+        self.bd_draw_b = QtWidgets.QPushButton(T("画加工边界"))
+        self.bd_draw_b.clicked.connect(lambda: self._draw("boundary"))
+        self.bd_draw_a = QtWidgets.QPushButton(T("画避让区"))
+        self.bd_draw_a.clicked.connect(lambda: self._draw("avoid"))
+        row.addWidget(self.bd_draw_b)
+        row.addWidget(self.bd_draw_a)
+        f.addRow("", row)
+        self._drawer = None
+        self._drawn_objs = []
         self.bd_surf = combo(SURF_MODES, getattr(op, "SurfMode", "none"))
         f.addRow(T("选中面"), self.bd_surf)
         self.bd_faces_lab = QtWidgets.QLabel("")
@@ -2012,6 +2193,62 @@ class OpPanel:
         self._boundary_changed()
         if not objs:
             self.status.setText(T("先在三维视图或树里选含封闭线的草图（选空就是清掉）"))
+
+    # ---- 在视图里直接画边界 / 避让区（ADR-0351）
+    def _draw(self, role):
+        from freecad_addon.fc import cam_draw as DR
+
+        self._stop_draw()
+        kind = self.bd_draw_kind.currentData() or "polygon"
+        text = self.bd_draw_pts.text().strip()
+        if text:
+            try:
+                self.drawn(role, kind, DR.parse_points(text))
+            except DR.DrawError as exc:
+                self.status.setText(T(str(exc)))
+            return
+        view = _active_view()
+        if view is None:
+            self.status.setText(T("没有三维视图，先输入坐标再点"))
+            return
+        self._drawer = ViewDraw(view, self, role, kind, DR.plane_z(self.job), DR.model_vertices(self.job))
+        self._drawer.start()
+        self.status.setText(T(DRAW_HINTS[kind]))
+
+    def drawn(self, role, kind, pts):
+        """画好（或输入）的点 → 草图，加进本面板的边界 / 避让区列表（点“确定 / 应用”才写进工序）；返回草图"""
+        from freecad_addon.fc import cam_draw as DR
+
+        shape = DR.shape_of(kind, pts)
+        doc = self.op.Document
+        label = T("{} 加工边界").format(self.op.Label) if role == "boundary" else T("{} 避让区").format(self.op.Label)
+        sk = DR.make_sketch(doc, shape, DR.plane_z(self.job), label, self.job)
+        self._drawn_objs.append(sk)
+        if role == "boundary":
+            self.bd_sk = list(self.bd_sk) + [sk]
+            self.bd_mode.setCurrentIndex(max(self.bd_mode.findData("curves"), 0))
+        else:
+            self.bd_av = list(self.bd_av) + [sk]
+        self._boundary_changed()
+        self.status.setText(T("画好了：{}（是草图，双击可以再改）").format(sk.Label))
+        return sk
+
+    def _stop_draw(self):
+        if self._drawer is not None:
+            self._drawer.stop()
+            self._drawer = None
+
+    def _drop_drawn(self, keep=()):
+        """面板关掉时：本次画的草图没用上的（或取消了）删掉"""
+        self._stop_draw()
+        keep_names = {o.Name for o in keep}
+        for sk in self._drawn_objs:
+            try:
+                if sk.Name not in keep_names:
+                    sk.Document.removeObject(sk.Name)
+            except Exception as exc:  # noqa: BLE001  已经被用户删了
+                FreeCAD.Console.PrintLog(f"问渠CAM 画边界：{exc}\n")
+        self._drawn_objs = []
 
     def _pick_surf_faces(self):
         import FreeCADGui
@@ -2206,13 +2443,19 @@ class OpPanel:
         except CO.CamObjError as exc:
             self.status.setText(T(str(exc)))
             return False
+        self._drop_unused()
         self.op.Document.recompute()
         _close()
         return True
 
     def reject(self):
+        self._drop_unused()
         _close()
         return True
+
+    def _drop_unused(self):
+        if getattr(self, "_drawn_objs", None) is not None:
+            self._drop_drawn(keep=list(getattr(self.op, "BoundarySketches", None) or []) + list(getattr(self.op, "AvoidSketches", None) or []))
 
     def getStandardButtons(self):
         from PySide import QtWidgets
