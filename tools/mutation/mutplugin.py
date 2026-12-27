@@ -55,3 +55,8 @@ def pytest_configure(config):
         def no_gyro(self, M, K, G, C=None, L=None):
             init(self, M, K, 0 * G, C, L)
         rotor.Model.__init__ = no_gyro
+    elif mut == "ROTORGUARD":
+        from analysis.fea import rotor
+        orig = rotor.bearing_list
+        rotor.bearing_list = lambda study, st: (orig(study, st)[0], [])
+        rotor.AXI_TOL = 1.0

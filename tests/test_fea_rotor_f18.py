@@ -309,8 +309,8 @@ def test_missing_stiffness_and_square_shaft_are_unknown(tmp_path):
     s = _run(_study(step, {"max_speed_rpm": 30000, "operating_speed_rpm": [100], "required_margin_ratio": 0.2},
                     bearings=[("a", _at(step, 5, "cylinder"), None), ("b", _at(step, 495, "cylinder"), None)], conv=True))
     it = _items(s)
-    record_verdict(("轴承刚度没给", "Bearing stiffness missing"), it["轴承刚度"], "unknown")
-    assert it["轴承刚度"] == "unknown" and it["网格收敛"] == "pass"
+    record_verdict(("轴承刚度没给", "Bearing stiffness missing"), it.get("轴承刚度"), "unknown")
+    assert it.get("轴承刚度") == "unknown" and it["网格收敛"] == "pass"
     assert s["margin"]["verdict"] == "unknown"
     sq = _shaft(tmp_path, [(0, 300, 0, 20)], "sq.step", "square")
     s = _run(_study(sq, {"max_speed_rpm": 20000}, fixed=_at(sq, 0, "plane")))

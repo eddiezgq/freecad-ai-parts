@@ -1541,7 +1541,9 @@
     "en": "Missing bearing stiffness, square shaft: must be unknown"
    },
    "source": "—",
-   "catches": []
+   "catches": [
+    "ROTORGUARD"
+   ]
   }
  ],
  "mutants": {
@@ -1596,6 +1598,10 @@
   "GYRO0": {
    "zh": "后处理：转子的陀螺项漏算（把静止时的固有频率当临界转速）",
    "en": "post-processing: gyroscopic terms left out (natural frequencies at rest taken as critical speeds)"
+  },
+  "ROTORGUARD": {
+   "zh": "核查：转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）",
+   "en": "checks: rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"
   }
  }
 }
