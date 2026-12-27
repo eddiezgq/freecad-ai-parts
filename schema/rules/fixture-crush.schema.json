@@ -78,7 +78,8 @@
         "mesh_ratio",
         "mesh_agree",
         "fail_fast",
-        "time_limit_s"
+        "time_limit_s",
+        "face_gap_mm"
       ],
       "properties": {
         "offset_max_mm": {
@@ -115,6 +116,9 @@
           "$ref": "#/$defs/param"
         },
         "time_limit_s": {
+          "$ref": "#/$defs/param"
+        },
+        "face_gap_mm": {
           "$ref": "#/$defs/param"
         }
       }

@@ -493,6 +493,11 @@
             "why": {
               "type": "string",
               "minLength": 1
+            },
+            "yield_need_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "材料屈服强度至少要这么多，按力矩下限拧才压不坏"
             }
           },
           "allOf": [
@@ -533,7 +538,8 @@
                   "stress_mpa",
                   "meshes",
                   "torque_low",
-                  "torque_high"
+                  "torque_high",
+                  "yield_need_mpa"
                 ]
               }
             }
