@@ -83,8 +83,8 @@ def test_grown_smallest_first_and_keeps_clear():
 
 
 def _records():
-    # gr302 从 S22 起不用定位板，用改之前的那份记录接着核
-    for p in [*sorted((ROOT / "examples/fixtures/auto").glob("*_auto.json")), ROOT / "tests/fixtures/fixture-causes/wq_gr302_before_s22.json"]:
+    # gr302 从 S22 起、FTC-09 从 S23 起不用定位板，用改之前的那份记录接着核
+    for p in [*sorted((ROOT / "examples/fixtures/auto").glob("*_auto.json")), ROOT / "tests/fixtures/fixture-causes/wq_gr302_before_s22.json", ROOT / "tests/fixtures/fixture-causes/nist_ftc_09_before_s23.json"]:
         r = json.loads(p.read_text(encoding="utf-8"))["runs"].get("real") or {}
         if "board_mount" in r:
             yield p.stem, r

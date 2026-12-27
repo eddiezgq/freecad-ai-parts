@@ -187,6 +187,30 @@
   "夹得住_s": 3.95,
   "夹得住_要求": 3.9312
  },
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 95478.8,
+  "meshes": [
+   {
+    "size_mm": 29.75,
+    "stress_mpa": 95478.8
+   }
+  ],
+  "where_mm": [
+   -24.0,
+   485.44,
+   1.91
+  ],
+  "torque_low": 0.9953,
+  "torque_high": 0.0016,
+  "yield_need_mpa": 142545.1,
+  "seconds": 341.4
+ },
  "notes": [],
  "gaps": [
   "夹得住：F8 条件：压紧 F7@(2, 2) 的压板 fixture_element.fap-design.css-m12-175x40x40-a95-z98.11-558b83ea25：许用拧紧力矩的工况没写成能核的格式（只有文字：M12 双头螺柱 + 六角螺母（按 8.8 级的保证载荷算），螺纹和螺母下上油（摩擦 B 级），不加垫圈；超过它最大预紧力可能超过保证载荷）",

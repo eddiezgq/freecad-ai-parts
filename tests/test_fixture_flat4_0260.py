@@ -193,8 +193,9 @@ def test_pb_40_is_buildable_now():
 
 
 def test_sheet_lists_how_far_each_clamp_is_from_a_support():
-    auto = _load("flange", "auto")
+    old = {n: json.loads((ROOT / f"tests/fixtures/flange_before_s23/{n}.json").read_text(encoding="utf-8")) for n in ("auto", "intake", "case")}      # 法兰 S23 改用两销定位，会多一句“孔要确认”
+    auto = old["auto"]
     gaps = SH.press_gaps(auto)
     assert gaps and all(v >= 0 for _, v in gaps) and SH.press_gaps({}) == [] and SH.base_condition(auto) == ""
-    page = SH.build(_load("flange", "intake"), _load("flange", "case"), auto, {})
+    page = SH.build(old["intake"], old["case"], auto, {})
     assert "压板离支承多远" in page and "用这套以前先确认" not in page

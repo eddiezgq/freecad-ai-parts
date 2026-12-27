@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "a106388a327b14e95c3ba2e0c140c432dc088b23168a8149d816feebb8b77d04",
+  "response": {
+    "id": "msg_011CiRonyFbFFgZoUkiPoCT5",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，这不是补件能解决的，所以没有哪一样可以先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具其实拼得出来，也夹得住，但压板压下去会把零件压坏。原因是要夹得牢就得拧到足够大的力矩（拧紧螺栓的力），可在这个力矩下零件内部的应力（单位面积上受的力）已经超过许用应力（材料允许承受的上限），拧得松一点能保住零件，却又夹不住，零件加工时会松动。另外材料没给，程序是按默认的普通钢材假定来算的，所以这个结论也基于这个假定。"
+    }
+  }
+}

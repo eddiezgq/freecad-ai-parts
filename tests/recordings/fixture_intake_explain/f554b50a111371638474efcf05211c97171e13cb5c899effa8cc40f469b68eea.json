@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "f554b50a111371638474efcf05211c97171e13cb5c899effa8cc40f469b68eea",
+  "response": {
+    "id": "msg_011CiRomUdNTjj4NxEoXCpU8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪一样可以先补。不压坏和夹得住这两头现在凑不到一起，补件帮不上忙，所以选 0。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具其实拼得出来，但压板（把零件压在夹具上的压紧件）压得太狠会把零件压坏。按额定力矩（螺栓标准拧紧的扭力）拧到上限时，零件上的最大应力（材料内部单位面积承受的力）超过了许用应力（材料安全能承受的上限）。要避免压坏就得把力矩拧小，可拧小之后压紧力又不够，零件夹不住、加工时会松动；这里材料是按 Q235（没给材料，程序按它假定）算的。"
+    }
+  }
+}

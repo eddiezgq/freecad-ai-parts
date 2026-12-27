@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ea22842bcd0642121541a2cffcebff068778dd0d2fa871c24ce8fa7c3377e8e8",
+  "response": {
+    "id": "msg_011CiRorqz9Am68AGVLx3VXf",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里唯一的那一样：按零件定做的侧面挡块（专门针对这个侧面做的挡块），或孔距更密的底板（孔位排得更密，支点就有地方放）。因为问题只出在标准孔距落不到侧面，补这个正好让侧面有支点，不用动别的。",
+      "pick": 1,
+      "why": "卡在 {{g1}}（支承没有落脚处，也就是夹具的顶点找不到能放的位置）。第二基准面（零件上用来定位的第二个面）只看高度，库里的元件是顶得到的；但底面的定位点（先把零件放稳的支点）对上底板的孔（底板上装元件的标准孔位）以后，侧面没有合用的孔可以落脚。侧面没有支点顶住，零件就容易被侧向推动或转动，夹紧时也压不稳。"
+    }
+  }
+}

@@ -24,7 +24,7 @@ from assist import fixture_explain as FX
 
 PROMPT_VERSION = "fixture-reuse-explain/3"
 VARIANTS = FX.ROOT / "examples" / "fixtures" / "variants" / "reuse.json"
-SCHEMES = FX.ROOT / "examples" / "fixtures" / "schemes"
+SCHEMES = FX.ROOT / "examples" / "fixtures" / "variants" / "parents"      # 变型件是照当时（S23 以前）的旧方案改的，讲的也是那一份；库里的后来换过
 RECORDINGS_DIR = FX.ROOT / "tests" / "recordings" / "fixture_reuse_explain"
 SECTIONS = ("用了哪个旧方案", "改了哪几处", "为什么这样改")
 FASTER = re.compile(r"省时|(节?省|缩短|减少)[^，。；]{0,8}时间|时间[^，。；]{0,6}(缩短|减少|少)|更快|快了|快得多|几倍的时间|效率")

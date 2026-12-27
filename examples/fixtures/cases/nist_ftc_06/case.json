@@ -471,6 +471,30 @@
   "夹得住_s": 4.46,
   "夹得住_要求": 3.9312
  },
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 884.2,
+  "meshes": [
+   {
+    "size_mm": 20.24,
+    "stress_mpa": 884.2
+   }
+  ],
+  "where_mm": [
+   -152.4,
+   7.51,
+   0.0
+  ],
+  "torque_low": 0.8815,
+  "torque_high": 0.1772,
+  "yield_need_mpa": 1169.1,
+  "seconds": 88.5
+ },
  "notes": [
   "按零件开孔的底板逐档加压板（ADR-0260 S11，辅助支承、侧推都打开）：2 块 s* 1.4；3 块 s* 3.57（加长后端 → 3.57）；4 块 s* 3.75（加长后端没变好）；5 块 s* 4.46",
   "底板 800 × 600 换成小一档 DBP-M12-800x500x50 重拼：没有变差，换（ADR-0260 S11）",
