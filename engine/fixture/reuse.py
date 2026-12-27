@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from engine.fixture import partfamily as PF
-from engine.fixture.matrices import PartMatrix, endcyl_table, flat4_table, part_matrix
+from engine.fixture.matrices import PartMatrix, endcyl_table, flat4_table, part_matrix, pins_table
 
 ON_FACE_MM = 0.05                  # 接触点离面这么近算在面上
 W_LABEL = 0.3                      # 配面的代价：拓扑标签不同
@@ -257,7 +257,7 @@ def record(rid: str, auto: Mapping, geom: Mapping, rules: Mapping, *, result: st
     return out
 
 
-MODE_OF = {"shaft-V": "v-block", "disc-H": "hole+face", **{e["id"]: e["mode"] for e in endcyl_table()["entries"] + flat4_table()["entries"]}}      # 按模板放件的族：定位方式照模板，不照自动方案原来想用的
+MODE_OF = {"shaft-V": "v-block", "disc-H": "hole+face", **{e["id"]: e["mode"] for e in endcyl_table()["entries"] + flat4_table()["entries"] + pins_table()["entries"]}}      # 按模板放件的族：定位方式照模板，不照自动方案原来想用的
 
 
 # ---------------------------------------------------------------- 找
@@ -287,7 +287,7 @@ def rank(code: Mapping, geom: Mapping, records: Sequence[Mapping], k: int = 3, s
         if r["id"] in skip or not r["result"]["assembled"] or not any(c["role"] == "clamp" for c in r["scheme"]["contacts"]):
             continue
         s = PF.similarity(fp, r["part"]["fingerprint"])
-        if r["scheme"].get("template", "").startswith(("endcyl-", "flat4-")):                     # 端面加圆柱、四点等高支承的模板不在装夹码里：只给同族零件用（ADR-0260 S18）
+        if r["scheme"].get("template", "").startswith(("endcyl-", "flat4-", "pins-")):                     # 端面加圆柱、四点等高支承、一面两销的模板不在装夹码里：只给同族零件用（ADR-0260 S18）
             if s < PF.LINK:
                 continue
         elif r["scheme"]["mode"] not in code["modes"]:

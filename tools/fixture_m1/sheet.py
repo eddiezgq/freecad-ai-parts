@@ -45,6 +45,12 @@ def limits(given: Mapping | None) -> list[str]:
             "没有算零件变形、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
+def unchecked(auto: Mapping | None) -> list[str]:
+    """这一族方案另外没算的"""
+    sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
+    return ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"] if str(sch.get("family")).startswith("pins-") else []
+
+
 def higher(auto: Mapping | None) -> list[str]:
     """切削载荷没放在零件最高处的（最高处不是平面）：写明放在多高"""
     it = (((auto or {}).get("runs") or {}).get("real") or {}).get("items") or {}
@@ -59,9 +65,9 @@ def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
 
 
 def base_condition(auto: Mapping | None) -> str:
-    """四点等高支承的前提（规则表 scheme-flat4）；别的方案没有"""
+    """四点等高支承、一面两销的前提（规则表 scheme-flat4、scheme-pins）；别的方案没有"""
     sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
-    return next((e["condition"] for e in M.flat4_table()["entries"] if e["id"] == sch.get("family")), "")
+    return next((e["condition"] for e in M.flat4_table()["entries"] + M.pins_table()["entries"] if e["id"] == sch.get("family")), "")
 
 
 def friendly(cid: str) -> str:
@@ -94,6 +100,8 @@ def friendly(cid: str) -> str:
         return f"带凸台的定位盘 {m[1].upper()}，止口 Ø{m[2]}，外径 {m[3]}，高 {m[4]}"
     if m := re.search(r"\.rp-(m\d+)-d([\d.]+)x([\d.]+?)-", cid):
         return f"定高支承柱 {m[1].upper()}，Ø{m[2]}，高 {m[3]}"
+    if m := re.search(r"\.ps-(m\d+)-([cr])([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):
+        return f"{'圆柱' if m[2] == 'c' else '菱形'}销座 {m[1].upper()}，销 Ø{m[3]}，座 Ø{m[4]}，高 {m[5]}"
     if m := re.search(r"\.rr-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"窄等高支承 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if cid.startswith("MADE-CENTER-PIN"):
@@ -106,7 +114,7 @@ def friendly(cid: str) -> str:
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
     step = re.sub(r"(在底板|底板)孔 (\[?\(.*?\)\]?)(?=[，。；\s]|$)", lambda m: f"{m[1]}第 " + "、".join(f"({int(a) + 1}, {int(b) + 1})" for a, b in re.findall(r"\((\d+), (\d+)\)", m[2])) + " 孔", step)
-    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
+    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp|ps)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
     step = re.sub(r"(?<![\w.])dbp-m\d+-[\w.x-]+", lambda m: friendly("." + m[0]), step)
     return re.sub(r"(压板|支承钉|支承块?|底板|挡块)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("小孔距过渡板 小孔距过渡板", "小孔距过渡板").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
 
@@ -281,7 +289,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                  "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))
     if sc := rec.get("scratch"):
         o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
-    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto)]) + "</ul>")
+    o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto), *unchecked(auto)]) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
 
 

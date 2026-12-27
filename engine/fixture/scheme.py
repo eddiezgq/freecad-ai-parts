@@ -1095,16 +1095,17 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n, series)
     elif family_id == "disc-H":
         p = place_disc(geom, rec, plates, comps, stock, cands, margin, pin_plate, n_straps, strap_force_n, series)
-    elif family_id.startswith(("endcyl-", "flat4-")):
+    elif family_id.startswith(("endcyl-", "flat4-", "pins-")):
         from engine.fixture import endcyl as EC
         from engine.fixture import flat4 as F4
+        from engine.fixture import pins as PN
 
         def held(q: Placement) -> float | None:
             hold_f3(q, geom, load)
             return None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
-        p = (F4 if family_id.startswith("flat4-") else EC).place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
+        p = (F4 if family_id.startswith("flat4-") else PN if family_id.startswith("pins-") else EC).place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
     else:
-        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和 scheme-endcyl、scheme-flat4 里的）")
+        raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和 scheme-endcyl、scheme-flat4、scheme-pins 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
         p.clashes = _clash_pairs(p.pieces, p.part_segs, A.plate_info(next(x for x in plates if x["id"] == p.plate)),
                                  p.skip_part)

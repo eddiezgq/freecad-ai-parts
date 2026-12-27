@@ -33,8 +33,8 @@ def _p(name: str):
     return table()["params"][name]["value"]
 
 
-def views(geom: Mapping) -> list[EC.View]:
-    """每个够大的平面都当一次底面：它朝下、是零件最低的面。同一高度上断开的几块（中间有槽）合起来算一个底面"""
+def views(geom: Mapping, least: float | None = None) -> list[EC.View]:
+    """每个够大的平面都当一次底面：它朝下、是零件最低的面。同一高度上断开的几块（中间有槽）合起来算一个底面。least：面积不小于最大平面的多少倍（不给用本表的）"""
     fs = geom["faces"]
     planes = [i for i, f in enumerate(fs) if f["surface"] == "plane" and max(abs(c) for c in f["normal"]) > 1 - 1e-6]
     same: dict[tuple, list[int]] = {}
@@ -46,7 +46,7 @@ def views(geom: Mapping) -> list[EC.View]:
     top = max(area.values(), default=0.0)
     out = []
     for key, idx in same.items():
-        if area[key] < _p("base_area_min_frac") * top - 1e-6:
+        if area[key] < (_p("base_area_min_frac") if least is None else least) * top - 1e-6:
             continue
         m = S._frame(fs[idx[0]]["normal"], 2, -1.0)
         if m is None or any(EC._face_box(f, m) is None for f in fs):

@@ -48,6 +48,12 @@ def flat4_table() -> dict:
     return json.loads((RULES / "scheme-flat4.json").read_text(encoding="utf-8"))
 
 
+@cache
+def pins_table() -> dict:
+    """一面两销、压板压低台阶正对支承（ADR-0260 S21）"""
+    return json.loads((RULES / "scheme-pins.json").read_text(encoding="utf-8"))
+
+
 def contact_types() -> dict[str, dict]:
     return {e["id"]: e for e in contact_table()["entries"]}
 
@@ -58,7 +64,7 @@ def contact_of(kind: str | None) -> str | None:
 
 
 def scheme_family(fid: str) -> dict:
-    for e in scheme_table()["entries"] + endcyl_table()["entries"] + flat4_table()["entries"]:
+    for e in scheme_table()["entries"] + endcyl_table()["entries"] + flat4_table()["entries"] + pins_table()["entries"]:
         if e["id"] == fid:
             return e
     raise KeyError(f"方案族表里没有 {fid}")
