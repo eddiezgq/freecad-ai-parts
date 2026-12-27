@@ -365,7 +365,7 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
     ad = [c for b in rp for c in SB.adapters(b)] if run.get("base_plate") else []     # 小孔距过渡板（ADR-0260 S9）
     drill = run.get("drill")                              # 按零件开孔的底板（ADR-0260 S11）：整块画，只画表里的孔
     if drill:
-        ref = next(r for r in DR.refs(rp) if f"-m{F._plate_thread(r)[2]}-" in plate_id)
+        ref = next(r for r in [*DR.refs(rp), *DR.small_plates(rp)] if f"-m{F._plate_thread(r)[2]}-" in plate_id)
         pl = A.plate_info(F.drilled_plate(int(drill["size_mm"][0]), int(drill["size_mm"][1]), ref).comp)
     else:
         pl = A.plate_info(next(p for p in (*rp, *ad) if p["id"] == plate_id))
@@ -492,7 +492,7 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
              f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
              + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
     cr = case.get("crush") or {}                          # 夹得住不等于过关，压不压得坏一起写（ADR-0260 S23）
-    lines.append({"pass": f"压不坏：通过，螺栓拧到规定力矩的 {cr.get('torque_low', 0) * 100:.0f}%–{cr.get('torque_high', 0) * 100:.0f}%",
+    lines.append({"pass": "压不坏：通过，有的压板要降力矩，照单子上的力矩表拧" if cr.get("eased") else f"压不坏：通过，螺栓拧到规定力矩的 {cr.get('torque_low', 0) * 100:.0f}%–{cr.get('torque_high', 0) * 100:.0f}%",
                   "fail": "压不坏：不通过，压板会把零件压坏"}.get(cr.get("status"), "压不坏：没有结论"))
     if kt := case.get("kits"):                            # 小零件：两种载荷都写，不只写好看的（ADR-0260 S9）
         x = kt["table"][kt["used"]]

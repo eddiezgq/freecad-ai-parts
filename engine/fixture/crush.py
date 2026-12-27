@@ -222,7 +222,7 @@ class Firm:
             return False
         for cid, f in cut.items():
             old = float(p.straps[cid]["torque"])
-            p.straps[cid] = p.straps[cid] | {"torque": math.floor(old * f)}
+            p.straps[cid] = p.straps[cid] | {"torque": float(math.floor(old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
             cut[cid] = p.straps[cid]["torque"] / old          # 圆整到 1 N·m 以后实际降了多少
         for k, r in enumerate(cl):
             if r.element in cut:
@@ -288,9 +288,14 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
             "steps": [{"id": "clamp", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": int(_p("time_limit_s"))}, None
 
 
+def slack(straps: Mapping) -> float:
+    """降过力矩的几块里，降得最多的那块现在是额定的几成；没降过的是 1"""
+    return min((float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
+
+
 def window(stress: float, allow: float, s_star: float, required: float) -> tuple[float, float]:
     """拧紧力矩占额定的几成：(下限, 上限)。应力、夹得住的倍数都和压板力成正比"""
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]
+__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "window"]

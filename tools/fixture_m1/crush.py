@@ -60,6 +60,44 @@ def _solid(step: str):
     return solid, chords
 
 
+def collide(run: dict, step: str) -> list[str]:
+    """放好的一套，逐件和零件的真实实体求交（ADR-0260 S24）：找摆法时为了快用的是间隔的线，这里精确复核。
+    重叠超过 1 mm³ 的报出来；圆柱件（支承、定位柱、压脚、销）按圆柱算，别的按各自的盒子算"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepGProp import BRepGProp
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.GProp import GProp_GProps
+
+    from tools.fixture_m1 import extract_part_occ as X
+    shape, sch = X.load_step(step), run["scheme"]
+    m, off = sch["rotation"], sch["offset"]
+    back = lambda p: [sum(m[r][k] * (p[r] - off[r]) for r in range(3)) for k in range(3)]
+    out = []
+    for pc in sch["pieces"]:
+        bx, pin = pc["boxes"], pc["kind"].startswith("locating_pin") or pc["name"] == "托板"
+        if pc["kind"] in ("rest_pad", "spacer") or pc["kind"] == "stop" and pc.get("made"):      # 切成条的圆柱：合成一个
+            bx = [[[min(b[0][k] for b in bx) for k in range(3)], [max(b[1][k] for b in bx) for k in range(3)]]]
+            pin = True
+        for i, b in enumerate(bx):
+            if pin and (len(bx) == 1 or (i > 0 if pc["name"] == "托板" else i == len(bx) - 1)):      # 销：盒子是外切的，按圆柱算
+                x, y, r, z0, z1 = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[1][0] - b[0][0]) / 2, b[0][2], b[1][2]
+                a = gp_Ax2(gp_Pnt(*back((x, y, z0 + 0.02))), gp_Dir(*[m[2][k] for k in range(3)]))
+                body = BRepPrimAPI_MakeCylinder(a, r - 0.02, z1 - z0 - 0.04).Shape()
+            else:
+                p, q = back([v + 0.02 for v in b[0]]), back([v - 0.02 for v in b[1]])
+                body = BRepPrimAPI_MakeBox(gp_Pnt(*[min(c) for c in zip(p, q, strict=True)]), gp_Pnt(*[max(c) for c in zip(p, q, strict=True)])).Shape()
+            g = GProp_GProps()
+            cut = BRepAlgoAPI_Common(shape, body)
+            if not cut.IsDone() or cut.Shape() is None or cut.Shape().IsNull():
+                out.append(f"{pc['name']} 和零件碰不碰没算出来")
+                continue
+            BRepGProp.VolumeProperties_s(cut.Shape(), g)
+            if g.Mass() > 1.0:
+                out.append(f"{pc['name']} 和零件重叠 {g.Mass():.1f} mm³")
+    return list(dict.fromkeys(out))
+
+
 def firm(step: str, material: str | None = None) -> CR.Firm | None:
     """模板挑摆法时用的短柱应力（ADR-0260 S24）；材料没有屈服强度的判不了，返回 None"""
     from analysis.common import materials
@@ -83,9 +121,14 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
         return out("unknown", "fem", **base, why=f"材料 {mid} 没有屈服强度（铸铁一类没有屈服点），这个办法判不了")
     base |= {"yield_mpa": float(m["yield_strength_mpa"]), "allow_mpa": round(m["yield_strength_mpa"] / p["yield_safety"], 1)}
     press, why = CR.forces(cs, run.get("straps") or {})
+    loose = CR.slack(run.get("straps") or {})              # 单块压板已经降过力矩的（ADR-0260 S24）
+    if loose < 1:
+        base["eased"] = True
+    if (sr["scheme"].get("template") or "").startswith("site-") and (hit := collide(run, step)):
+        why = f"精确复核没过，这套不能用：{'；'.join(hit[:3])}"
     if why is None:
         top = CR.straight(cs, press, *_solid(step))
-        if top is not None and (w := CR.window(top, base["allow_mpa"], hold["s_star"], hold["required"]))[0] <= w[1]:
+        if top is not None and (w := CR.window(top, base["allow_mpa"], hold["s_star"], hold["required"]))[0] <= w[1] and w[1] * loose >= p["torque_min_share"]:
             return out("pass", "geometry", **base, stress_mpa=round(top, 1), torque_low=w[0], torque_high=w[1], yield_need_mpa=round(top * w[0] * p["yield_safety"], 1))
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
         make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
@@ -102,7 +145,7 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
     if "why" in r:
         return out("unknown", "fem", **base, **({"meshes": r["meshes"]} if r["meshes"] else {}), why=r["why"])
     lo, hi = win(r["stress_mpa"])
-    return out("pass" if lo <= hi else "fail", "fem", **base, stress_mpa=r["stress_mpa"], meshes=r["meshes"], where_mm=r["where_mm"], torque_low=lo, torque_high=hi,
+    return out("pass" if lo <= hi and hi * loose >= p["torque_min_share"] else "fail", "fem", **base, stress_mpa=r["stress_mpa"], meshes=r["meshes"], where_mm=r["where_mm"], torque_low=lo, torque_high=hi,
                yield_need_mpa=round(r["stress_mpa"] * lo * p["yield_safety"], 1))
 
 
@@ -113,10 +156,13 @@ def say(c: dict) -> str:
     if "stress_mpa" not in c:
         return "压板都正对支承，下面一路实心，不会压坏"
     m = f"{c['material']}{'（没给材料，按它假定）' if c['assumed'] else ''}"
-    top = f"额定力矩、压力取上限时，零件最大应力 {c['stress_mpa']:.0f} MPa，许用 {c['allow_mpa']:.0f} MPa（{m}）"
+    t = "单子上的力矩（有的压板已经降过）" if c.get("eased") else "额定力矩"
+    top = f"{t}、压力取上限时，零件最大应力 {c['stress_mpa']:.0f} MPa，许用 {c['allow_mpa']:.0f} MPa（{m}）"
     if c["status"] == "fail":
+        if c["torque_low"] <= c["torque_high"]:
+            return f"会压坏：{top}；要不压坏，力矩只能拧到额定的 {c['torque_high']:.0%}，太松，切削时容易松脱，不算过关"
         return f"会压坏：{top}；要不压坏，力矩最多拧到额定的 {c['torque_high']:.0%}，可是至少要 {c['torque_low']:.0%} 才夹得住。材料屈服强度要到 {c['yield_need_mpa']:.0f} MPa 这套才能用"
-    return f"{'压板都正对支承、下面一路实心，' if c['by'] == 'geometry' else ''}不会压坏：{top}；力矩拧到额定的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
+    return f"{'压板都正对支承、下面一路实心，' if c['by'] == 'geometry' else ''}不会压坏：{top}；力矩拧到{'它' if c.get('eased') else '额定'}的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
 
 
 def steps(d: Path) -> dict[str, str]:
@@ -182,7 +228,8 @@ def main() -> int:
             t0, tab = time.perf_counter(), I.rules()
             others = [x for x in recs.values() if x["source"].get("step_sha256") != sha]
             left = lambda t0=t0, tab=tab: tab["limits_s"]["total"]["value"] - (time.perf_counter() - t0)
-            r = I.solve(sr["source"]["geometry"], g, others, tab, {}, left, crush=I.crusher(by[sha], mat), scratch=False)
+            with I.solid(by[sha], mat):
+                r = I.solve(sr["source"]["geometry"], g, others, tab, {}, left, crush=I.crusher(by[sha], mat), scratch=False)
             print(f"{rid} 换路：{r['verdict']}", flush=True)
             if r["verdict"] == "passed":
                 new = r["auto"] | {"part": auto["part"]}

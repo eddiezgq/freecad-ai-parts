@@ -908,6 +908,8 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     always：不看原来的（直接套模板、改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动。
     表里几条按先后试（支承从少到多），前一条过关就停；前一条连放都放不下的，后面更多支承的也不试——除非是围不住重心"""
     from engine.workholding.clamp_factors import safety_factor
+    if key == "site" and FIRM is None:                    # 要零件实体；只有几何摘要的（重跑语料）不套这族
+        return out
     g = json.loads((ROOT / out["geometry"]).read_text(encoding="utf-8"))
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0

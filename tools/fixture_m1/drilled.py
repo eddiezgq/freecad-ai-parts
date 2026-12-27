@@ -35,10 +35,15 @@ def small_plates(real_plates) -> list[dict]:
         return []
     r = json.loads(json.dumps(r, ensure_ascii=False).replace("M12", "M8"))
     for q in r["ports"]:
-        if isinstance(b := (q.get("spec") or {}).get("locating_bore_diameter_mm"), dict):
+        if isinstance((q.get("spec") or {}).get("locating_bore_diameter_mm"), dict):
             q["spec"]["locating_bore_diameter_mm"] = F._design(8.0, F.DRILL_FAMILY, "R2")
     c = F.drilled_plate(F.DRILL_LENGTHS[0], F.DRILL_LENGTHS[0], r).comp
     return [] if c is None else [c]
+
+
+def ref_of(d: int, real_plates) -> Mapping:
+    """螺纹 M{d} 的开孔底板照哪块做"""
+    return next(r for r in [*refs(real_plates), *small_plates(real_plates)] if F._plate_thread(r)[2] == d)
 
 
 def first_plates(geom: Mapping, real_plates) -> list[dict]:
@@ -72,7 +77,7 @@ def smaller(run: Mapping, geom: Mapping, plate: Mapping, real_plates) -> list[di
     a, b = sorted((max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1)), reverse=True)
     ok = sorted(((L, W) for L in F.DRILL_LENGTHS for W in F.DRILL_WIDTHS
                  if L >= W and L >= a - 1e-6 and W >= b - 1e-6 and L * W < pl.L * pl.W - 1e-6), key=lambda s: (s[0] * s[1], s[0]))
-    ref = next(r for r in refs(real_plates) if F._plate_thread(r)[2] == d)
+    ref = ref_of(d, real_plates)
     return [F.drilled_plate(*s, ref).comp for s in ok[:SMALLER_TRIES]]
 
 

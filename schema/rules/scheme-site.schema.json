@@ -90,7 +90,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^site-[PSOR][0-9]$"
+            "pattern": "^site-[PSORN][0-9]$"
           },
           "name": {
             "type": "string",
@@ -144,9 +144,10 @@
               "pins",
               "sides",
               "outline",
-              "round"
+              "round",
+              "nest"
             ],
-            "description": "水平方向靠什么定位：两个销；三根侧定位柱靠平直侧面；三根侧定位柱靠任意外形；两根侧定位柱靠回转件外圆"
+            "description": "水平方向靠什么定位：两个销；三根侧定位柱靠平直侧面；三根侧定位柱靠任意外形；两根侧定位柱靠回转件外圆；托板上的三个销靠外形"
           }
         }
       }
@@ -179,7 +180,10 @@
         "level_max_mm",
         "spot_max",
         "spot_det_min",
-        "rest_in_small_mm"
+        "rest_in_small_mm",
+        "nest_max_mm",
+        "nest_in_mm",
+        "nest_cog_mm"
       ],
       "properties": {
         "base_area_min_frac": {
@@ -255,6 +259,15 @@
           "$ref": "#/$defs/param"
         },
         "rest_in_small_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "nest_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "nest_in_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "nest_cog_mm": {
           "$ref": "#/$defs/param"
         }
       }

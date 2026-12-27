@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from engine.fixture import clampcode as C
 from engine.fixture import family as F
 from engine.fixture import gapcause as G
+from engine.fixture import matrices as M
 from engine.fixture import reuse as RU
 from tools.fixture_m1 import auto_plan as AU
 from tools.fixture_m1 import crush as KR
@@ -183,6 +184,22 @@ def by_template(rec: dict) -> bool:
     return (rec["scheme"].get("template") or "").startswith(tuple(f"{k}-" for k in TEMPLATES))
 
 
+def wants_flat(rec: dict) -> bool:
+    """这个旧方案要不要底面先加工平（三个以上的支承，或者整面托着）"""
+    t = rec["scheme"].get("template") or ""
+    return t.startswith("flat4-") or t.startswith("site-") and bool(M.scheme_family(t).get("flat_base"))
+
+
+@contextlib.contextmanager
+def solid(step: str, material: str | None):
+    """套模板时给它零件的真实实体（ADR-0260 S24）"""
+    was, AU.FIRM = AU.FIRM, KR.firm(step, material)
+    try:
+        yield
+    finally:
+        AU.FIRM = was
+
+
 def _template(gpath: str, family: str) -> dict:
     """只套一族模板，不搜"""
     cfg = AU.settings()
@@ -258,8 +275,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         for k, (h, s) in enumerate(zip(hits, src, strict=True)):
             if s["outcome"] != "not_tried" or not pick(s, h.record):
                 continue
-            if AU.GIVEN.get("raw_base") and (h.record["scheme"].get("template") or "").startswith("flat4-"):
-                continue                                       # 底面是毛坯：四点等高支承的旧方案不改，记“没轮到试”
+            if AU.GIVEN.get("raw_base") and wants_flat(h.record):
+                continue                                       # 底面是毛坯：要求底面先加工平的旧方案不改，记“没轮到试”
             cap = min(lim["family_source"] if s["family"] else lim["other_source"], lim["reuse"] - spent, left())
             if cap <= 0:
                 break
@@ -335,7 +352,7 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return out | {"verdict": "timeout", "auto": best, "gaps": [*more, {"kind": "time_limit", "text": f"从头搜到 {got['seconds']:.0f} 秒停下，没搜完：不等于做不成"}]}
     if "error" in got:                                         # 程序坏了不是零件做不成：没有结论
         return out | {"verdict": "timeout", "gaps": [{"kind": "other_check", "text": f"程序出错，要修，不等于做不成：{got['error']}"}]}
-    flat = lambda i: next((h.record["scheme"].get("template") or "").startswith("flat4-") for h in hits if h.record["id"] == i)
+    flat = lambda i: next(wants_flat(h.record) for h in hits if h.record["id"] == i)
     rest = [f"旧方案 {s['id']}" for s in src if (s["outcome"] in ("timeout", "not_tried") or s.get("stage", "").startswith("程序出错")) and not (AU.GIVEN.get("raw_base") and flat(s["id"]))]
     rest += [f"模板“{TEMPLATES[f['family']]}”" for f in fits if f["outcome"] in ("timeout", "not_tried") or f.get("why", [""])[0].startswith("程序出错")]      # 从头搜试完了没成，但旧方案有没试完的：不能说做不成
     dark = next((c for _, c in hurt if c["status"] == "unknown"), None)
@@ -492,7 +509,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         if (old := ROOT / same["source"]["result"]).exists():
             rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
         return done()
-    with AU.given(**given) if given else contextlib.nullcontext():
+    with AU.given(**given) if given else contextlib.nullcontext(), solid(step, material):
         r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material))
     rec |= {k: r[k] for k in ("sources", "templates", "route", "verdict", "scratch", "gaps", "crush") if r.get(k) is not None}
     if rec.get("gaps"):

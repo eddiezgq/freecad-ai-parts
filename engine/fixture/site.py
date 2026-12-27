@@ -21,7 +21,7 @@ from engine.fixture import pins as PN
 from engine.fixture import scheme as S
 
 WALL_FRACS = (0.5, 0.1, 0.9, 0.25, 0.75)         # 每块侧面上试哪几处
-NO_WAY = {"pins": "最低的平面上没有两个能插销的孔", "sides": "没有两个互相垂直的侧面能靠定位柱", "outline": "外形上找不到三处能把零件定死的靠点", "round": "没有能靠两根柱的外圆，或者不是绕它的回转件"}
+NO_WAY = {"pins": "最低的平面上没有两个能插销的孔", "sides": "没有两个互相垂直的侧面能靠定位柱", "outline": "外形上找不到三处能把零件定死的靠点", "round": "没有能靠两根柱的外圆，或者不是绕它的回转件", "nest": "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起"}
 WORDS = ("零件底面朝下，落到支承上，靠好定位件", "压在支承的正上方")
 
 table = M.site_table
@@ -77,11 +77,11 @@ def presses(v: EC.View, e: EC.End, pts: Sequence[tuple], edge: float, firm) -> l
     """支承点里正上方能压的：[(x, y, 压紧面高, 压紧面号, 短柱应力/单位力, 支承高)]，应力低的先。短柱没有一路实体的不要"""
     out = []
     for p in pts:
-        top = firm.column(v, p[:2], e, edge) if firm else EC.column(v, p[:2], e, edge, 0.0)
+        top = firm.column(v, p[:2], e, edge)
         if top is None:
             continue
         q = (*p[:2], top[1], top[0])
-        s = firm.stress(v, q, e.z) if firm else 0.0
+        s = firm.stress(v, q, e.z)
         if math.isfinite(s):
             out.append((*q, s, e.z))
     out.sort(key=lambda q: (round(q[4], 6), q[2], q[0], q[1]))
@@ -212,8 +212,8 @@ def _post(t: EC.Try, v: EC.View, side: Mapping, w: float, name: str, plate, pl) 
     return True
 
 
-def _spots(v: EC.View, plate, firm) -> list[tuple]:
-    """外形上能立定位柱的地方：竖直的平面（朝哪边都行）和外圆。[(接触点, 朝零件里面的方向, 柱心, 柱, 高, 面号)]"""
+def _spots(v: EC.View, plate, firm, nest: bool = False) -> list[tuple]:
+    """外形上能立定位柱的地方：竖直的平面（朝哪边都行）和外圆。[(接触点, 朝零件里面的方向, 柱心, 柱, 高, 面号)]。nest：托板上的销，不是立在底板上的柱"""
     d = F._plate_thread(plate)[2]
     top, cand = EP.SIDE_H_MAX_D * EP._ceil5(2.0 * d) - EP.SIDE_OVER_MM, []
     for i, f in enumerate(v.geom["faces"]):
@@ -239,21 +239,44 @@ def _spots(v: EC.View, plate, firm) -> list[tuple]:
                     cand.append((p, n, i))
     out = []
     for p, n, i in cand:
-        mk, D, H = EP.side_post(p[2], plate, v.fb[i][1][2])
+        mk, D, H = (None, EP.NEST_PIN_MM, min(v.fb[i][1][2] - 0.5, EP.NEST_T_MM + 8.0)) if nest else EP.side_post(p[2], plate, v.fb[i][1][2])
         inward = (-n[0], -n[1], 0.0)
-        if mk.comp is None or not firm.touch(v, p, inward):
+        if mk is not None and mk.comp is None or H < p[2] + 0.5 or not firm.touch(v, p, inward):
             continue
         c = (p[0] + n[0] * D / 2, p[1] + n[1] * D / 2)
-        if not firm.round_hits(v, c, D / 2 - 0.3, H):
+        if not firm.round_hits(v, c, D / 2 - 0.05, H):
             out.append((p, inward, c, mk, H, i))
     return out
 
 
-def outline(v: EC.View, plate, pl, firm, around: bool) -> list[EC.Try]:
+def _nest(v: EC.View, t: Sequence[tuple], plate, pl) -> EC.Try | None:
+    """托板带三销摆在零件正下方"""
+    lo, hi = ([f(b[j][k] for b in v.fb) for k in (0, 1)] for j, f in ((0, min), (1, max)))
+    c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
+    size = tuple(EP._ceil5(hi[k] - lo[k] + 2 * EP.NEST_EDGE_MM) for k in (0, 1))
+    H = min(s[4] for s in t)                                # 三个销一样高：取矮的
+    if any(H < s[0][2] + 0.5 for s in t):
+        return None
+    mk, scr = EP.nest_plate(size, [(s[2][0] - c[0], s[2][1] - c[1]) for s in t], H, plate)
+    if mk.comp is None:
+        return None
+    y, cid = EC.Try(), mk.comp["id"]
+    y.made[cid] = mk.comp
+    r = EP.NEST_PIN_MM / 2
+    boxes = (A.Box((c[0] - size[0] / 2, c[1] - size[1] / 2, 0.0), (c[0] + size[0] / 2, c[1] + size[1] / 2, EP.NEST_T_MM)), *(A.Box((s[2][0] - r, s[2][1] - r, EP.NEST_T_MM), (s[2][0] + r, s[2][1] + r, H)) for s in t))
+    y.pieces.append(S.Piece("托板", cid, "locating_plate", "locate", tuple(EC._cell(pl, c[0] + a, c[1] + b) for a, b in scr), (*c, 0.0), 0, boxes, "托板", True, mk.why))
+    for k, s in enumerate(t):
+        y.rows.append(M.Row(f"托板销{k + 1}", "locate", M.contact_of("stop"), s[0], s[1], cid, "stop", True, True))
+    y.steps.append(f"托板 {S.short(cid)}（要做）：四颗沉头的内六角螺钉装在底板上，零件外形靠紧三个销")
+    y.geo.append("托板的三个销与零件外形相切：按真实形状查过，不按包络查")
+    return y
+
+
+def outline(v: EC.View, plate, pl, firm, around: bool, nest: bool = False) -> list[EC.Try]:
     """按外形立定位柱，外形不必平直、不必沿坐标轴。三根：位置和转角都定死，挑定得最稳的（力臂大、方向错得开）。
     around：回转件，两根柱当 V 形块用，绕轴转不限制"""
-    d, sp = F._plate_thread(plate)[2], _spots(v, plate, firm)
-    gap = 2 * d + _p("support_gap_min_mm")
+    d, sp = F._plate_thread(plate)[2], _spots(v, plate, firm, nest)
+    gap = 2 * d + _p("support_gap_min_mm") if not nest else EP.NEST_PIN_MM + 3.0
     fs, sets = v.geom["faces"], []
     if around:
         cy = [i for i, f in enumerate(fs) if f["surface"] == "cylinder" and not f.get("inner") and abs(abs(S._rot(v.m, f["axis_dir"])[2]) - 1) < 1e-6]
@@ -283,7 +306,9 @@ def outline(v: EC.View, plate, pl, firm, around: bool) -> list[EC.Try]:
         if any(math.dist(a[2], b[2]) < gap for a, b in itertools.combinations(t, 2)) or any(sum(a is b for a in t for b in o) >= 2 for o, _t in out):
             continue
         y = EC.Try()
-        for k, (p, n, c, mk, H, _i) in enumerate(t):
+        if nest and (y := _nest(v, t, plate, pl)) is None:
+            continue
+        for k, (p, n, c, mk, H, _i) in enumerate(() if nest else t):
             cid, name = mk.comp["id"], f"侧定位柱{k + 1}"
             y.made[cid] = mk.comp
             y.pieces.append(S.Piece(name, cid, "stop", "locate", (EC._cell(pl, *c),), (c[0], c[1], 0.0), 0, EC._round_boxes(*c, mk.comp["params"]["length_mm"]["value"] / 2, 0.0, H), name, True, mk.why))
@@ -294,6 +319,12 @@ def outline(v: EC.View, plate, pl, firm, around: bool) -> list[EC.Try]:
         if len(out) >= _p("side_try"):
             break
     return [y for _t, y in out]
+
+
+def _apart(press: Sequence[tuple], m: int, gap: float) -> list[tuple]:
+    """m 个压点，彼此离得最远的几组"""
+    far = lambda t: min(math.dist(a[:2], b[:2]) for a, b in itertools.combinations(t, 2))
+    return sorted((t for t in itertools.combinations(press, m) if far(t) >= gap), key=lambda t: (-round(far(t), 3), [q[:2] for q in t]))[:int(_p("layout_try"))]
 
 
 def picks(rest: Sequence[tuple], press: Sequence[tuple], k: int, m: int, c, gap: float) -> list[tuple[tuple, tuple]]:
@@ -326,10 +357,13 @@ def picks(rest: Sequence[tuple], press: Sequence[tuple], k: int, m: int, c, gap:
 def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: float, cache_):
     _, sup, how, slim, flat = kind
     t = EC.Try()
-    if w := EC._supports(t, v, list(sup), pool, plate, pl, slim):
+    if how.pieces[0].kind == "locating_plate" if isinstance(how, EC.Try) else False:
+        t.rows += [M.Row(f"托板面{k + 1}", "support", M.contact_of("rest_pad"), p, (0.0, 0.0, 1.0), how.pieces[0].comp_id, "rest_pad", True, True) for k, p in enumerate(sup)]
+    elif w := EC._supports(t, v, list(sup), pool, plate, pl, slim):
         return w
-    if flat:
-        t.steps.append(f"{len(sup)} 个支承装好以后，顶面一起磨到等高（零件底面必须已经加工平）")
+    if flat and any(p.role == "support" for p in t.pieces):
+        same = len({round(p[2], 2) for p in sup}) == 1
+        t.steps.append(f"{len(sup)} 个支承装好以后，{'顶面一起磨到等高' if same else '同一高度的顶面一起磨平，高低两层的高度差照零件磨准'}（零件底面必须已经加工平）")
     if isinstance(how, EC.Try):
         for k in ("pieces", "rows", "steps", "geo"):
             getattr(t, k).extend(getattr(how, k))
@@ -346,13 +380,18 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
             t.pieces.append(S.Piece(f"压板{k + 1} 加长压脚", mk.comp["id"], "spacer", "riser", (), (q[0], q[1], q[2]), 0, EC._round_boxes(q[0], q[1], D / 2, q[2], q[2] + q[5]), f"压板{k + 1}", True, mk.why))
             t.steps.append(f"加长压脚 {S.short(mk.comp['id'])}（要做）先固定在压板{k + 1} 的鼻端下面")
     st = EC._straps(t, v, [(q[0], q[1], q[2] + q[5], None if q[5] else q[3], q[4]) for _, q in pts], pool, plate, pl, cache_, (float(F.DRILL_LENGTHS[-1]), float(F.DRILL_WIDTHS[-1])))
+    for s in () if isinstance(st, str) else st:             # 螺柱落在零件外形以内：是从零件的孔、槽里穿下去的
+        for h in s[4]:
+            if v.exact and any(lo[0] < h[0] < hi[0] and lo[1] < h[1] < hi[1] and v.up(i) > 0.99 and A._inside_poly(h, v.poly(i)[0]) for i, (lo, hi) in enumerate(v.fb) if v.geom["faces"][i]["surface"] == "plane"):
+                t.steps.append(f"{s[0][0].name} 的螺柱或后端螺钉从零件自己的孔、槽里穿下去：零件放好以后再装")
+                break
     return st if isinstance(st, str) else (t, [(ps, sm, bs, (p[0], p[1], p[2] - h), hs) for (ps, sm, bs, p, hs), h in zip(st, lifts, strict=True)])
 
 
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
           hold: Callable[[S.Placement], float | None] | None = None, strap_force_n: float | None = None, series=False, need: float | None = None,
           firm=None) -> S.Placement:
-    """按模板放件，参数同 endcyl.place。firm：crush.Firm，零件里实不实、短柱应力多大；不给就只按外包查、不按应力挑"""
+    """按模板放件，参数同 endcyl.place。firm：crush.Firm，零件里实不实、短柱应力多大；没有它就不放"""
     out, ent = S.Placement(fid), next(e for e in table()["entries"] if e["id"] == fid)
     if any(f["surface"] != "plane" and "bbox_mm" not in f for f in geom["faces"]) or not (geom.get("cover") or {}).get("boxes"):
         out.why.append(EC.NEED)
@@ -362,11 +401,11 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         return out
     pool, k, why, best, tried = S._pool(comps, cands), ent["supports"], [], None, 0
     by_pins = ent["by"] == "pins"
-    if ent["by"] in ("outline", "round") and firm is None:
-        out.why.append("没给零件实体，外形上的靠点查不了")
+    if firm is None:
+        out.why.append("没给零件实体，哪里厚实、柱碰不碰零件都查不了")
         return out
     vs = F4.views(geom, _p("base_area_min_frac"))
-    for v in vs if firm else ():
+    for v in vs:
         v.exact = firm.hits
     if not vs:
         out.why.append("没有够大、放平后在最下面的平面")
@@ -386,20 +425,24 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             wide, n_ok, e0, bad = False, 0, v0.ends[0], 0
             lo, hi = (tuple(f(b[j][q] for b in v0.fb) for q in (0, 1)) for j, f in ((0, min), (1, max)))
             hs = EC._heights("", v0, pool, plate)
-            for z0 in [*hs, *(z for z in PN.RAISE_MM if z > max(hs))]:
+            nest = ent["by"] == "nest"
+            if nest and max(hi[q] - lo[q] for q in (0, 1)) > _p("nest_max_mm"):
+                why.append("零件大，不用整面的托板")
+                continue
+            for z0 in [EP.NEST_T_MM] if nest else [*hs, *(z for z in PN.RAISE_MM if z > max(hs))]:
                 v, n_ok = EC.moved(v0, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, z0 - e0.z)), 0
-                hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] == "round")
+                hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] == "round", nest)
                 if not hows:
                     why.append(NO_WAY[ent["by"]])
                     continue
                 cg = S._rot(v.m, geom["centroid_mm"])
                 cg = (cg[0] + v.off[0], cg[1] + v.off[1])
                 for slim in (False, True):
-                    D = F4._pad_d(z0, pool, plate, slim)
+                    D = F4._pad_d(z0, pool, plate, slim) if not nest else None if slim else 0.0
                     if D is None:
                         continue
                     gap = D + _p("support_gap_min_mm")
-                    lv = [(e, r) for e in levels(v, min(EP.POST_H_MAX_D * D, z0 + _p("level_max_mm"))) if (r := rests(v, e, min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm"))))]
+                    lv = [(e, r) for e in levels(v, z0 if nest else min(EP.POST_H_MAX_D * D, z0 + _p("level_max_mm"))) if (r := rests(v, e, _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm"))))]
                     rest0 = [r for _, r in lv]
                     press0 = sorted((q for e, r in lv for q in presses(v, e, _probe(v, e, r, int(_p("probe_max") / len(lv))), _p("edge_min_mm"), firm)), key=lambda q: (round(q[4], 6), q[2], q[0], q[1]))
                     if len(press0) < 2:
@@ -409,7 +452,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                     lim = press0[0][4] * _p("stress_band") + 1e-12        # 先只用应力低的一批
                     for how in hows:
                         away = [((h.x, h.y), (D + EP._ceil5(max(2.0 * d, h.d + 10.0))) / 2 + _p("support_gap_min_mm")) for h in how] if by_pins else [(p.origin[:2], max((D + EP._ceil5(2.0 * d)) / 2 + 3.0, 2.0 * d)) for p in how.pieces]
-                        clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in away)      # noqa: B023
+                        clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away))      # noqa: B023
                         rest = [q for r in rest0 for q in _few([q for q in r if clear(q)], int(_p("rest_max") / len(rest0)))]
                         for good in ([q for q in press0 if q[4] <= lim and clear(q)], [q for q in press0 if clear(q)]):
                             press, w = strapped(v, good, int(_p("press_max")), pool, plate, pl, cache_, known)
@@ -420,7 +463,11 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                                 continue
                             n0 = tried
                             for m in range(min(k, int(_p("clamp_max"))), 1, -1):
-                                for sup, pr in picks(rest, press, k, m, cg, gap):
+                                sets = picks(rest, press, k, m, cg, gap)
+                                if nest:                    # 整面托着：受力点取底面四角和各压点正下方
+                                    corner = _few([q for r in rest0 for q in r], 4)
+                                    sets = [(tuple(dict.fromkeys([*corner, *((q[0], q[1], q[5]) for q in t)])), t) for t in _apart(press, m, gap)] if PN._margin(corner, cg) >= _p("nest_cog_mm") else []
+                                for sup, pr in sets:
                                     if bad >= _p("fail_max") and not n_ok:
                                         break
                                     r = [math.hypot(p[0] - cg[0], p[1] - cg[1]) or 1.0 for p in pr]

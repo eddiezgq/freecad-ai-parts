@@ -1979,6 +1979,58 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S24：压板的调法、压力和不带压脚时一样，压紧点只是低了压脚长这么多"
+    },
+    {
+      "id": "nest_plate",
+      "title": "托板带三销：窄薄的小件整面放在板上，外形靠三个压入的圆柱销",
+      "kind": "locating_plate",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "厚 12 mm；长宽 = 零件外形每边加 16 mm，向上圆整到 5 mm；四角四颗内六角螺钉，螺纹同底板孔，头沉进板里（头下至少留 3 mm）；螺钉头和销的边隔开至少 2 mm",
+          "reason": "小连杆、小拨叉的臂只有八九毫米宽，三个支承几乎在一条线上，放上去就翻；整面托住，压哪里下面都是实的。尺寸是设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "三个 Ø8 圆柱销，和零件外形相切，位置由零件外形算出；销顶比零件顶面低 0.5 mm，最多高出板面 8 mm",
+          "reason": "销不能挡压板；Ø8 对几十毫米的小件够粗；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "用钢（元件 material 写 steel），顶面淬硬磨平，硬度出图时定；销的弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：专用件，换零件要重做；只给小件用。零件底面要平"
     }
   ]
 }

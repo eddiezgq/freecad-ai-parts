@@ -60,13 +60,10 @@
   {
    "id": "joint_shaft",
    "step": "shaft.step",
-   "verdict": "failed",
-   "route": "scratch",
+   "verdict": "passed",
+   "route": "template",
    "seconds": 1.6,
-   "gaps": [
-    "no_support_place",
-    "no_clamp_place"
-   ]
+   "gaps": []
   },
   {
    "id": "ls_hs",
@@ -89,12 +86,10 @@
   {
    "id": "sc_arm1",
    "step": "SC-ARM1.step",
-   "verdict": "crushed",
-   "route": "scratch",
+   "verdict": "passed",
+   "route": "template",
    "seconds": 230.5,
-   "gaps": [
-    "part_crushed"
-   ]
+   "gaps": []
   },
   {
    "id": "upper_arm_plate",
@@ -123,12 +118,6 @@
    "parts": [
     "ls_hs"
    ]
-  },
-  {
-   "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上",
-   "parts": [
-    "joint_shaft"
-   ]
   }
  ],
  "usage": {
@@ -142,19 +131,9 @@
    "passed": 0,
    "timeout": 1
   },
-  "nist_ftc_11": {
-   "tried": 1,
-   "passed": 0,
-   "timeout": 0
-  },
   "pb_40": {
    "tried": 1,
    "passed": 1,
-   "timeout": 0
-  },
-  "wq_gr302": {
-   "tried": 1,
-   "passed": 0,
    "timeout": 0
   }
  },
@@ -193,6 +172,8 @@
    "failed": {
     "没有这族模板要的面": [
      "flange",
+     "joint_shaft",
+     "sc_arm1",
      "upper_arm_plate"
     ]
    },
@@ -206,6 +187,8 @@
    ],
    "failed": {
     "底面上没有两个能插销的孔": [
+     "joint_shaft",
+     "sc_arm1",
      "upper_arm_plate"
     ]
    },
@@ -217,7 +200,11 @@
    "passed": [],
    "failed": {
     "中间没有能插销的孔": [
+     "sc_arm1",
      "upper_arm_plate"
+    ],
+    "找不到下面是实体的压紧点": [
+     "joint_shaft"
     ]
    },
    "no_answer": []
@@ -239,6 +226,16 @@
      "joint_shaft"
     ]
    },
+   "no_answer": []
+  },
+  {
+   "family": "site",
+   "name": "压在厚实处",
+   "passed": [
+    "joint_shaft",
+    "sc_arm1"
+   ],
+   "failed": {},
    "no_answer": []
   }
  ],
