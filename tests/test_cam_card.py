@@ -63,3 +63,47 @@ def test_card_refuses_failed_result(tmp_path):
     d = CP.draft(TURN, "P")
     with pytest.raises(ValueError, match="没有成功"):
         CC.build_docx(d, {"status": "failed"}, tmp_path / "x.docx")
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_card_with_parting_and_face_groove_tool_numbers(tmp_path, lang):
+    """棒料车完切断的作业也要写得出工艺卡：原来刀号表里没有切断（T8）、端面槽（T9），保存时面板只报一个 'part'（关节模组全流程第 8 步）"""
+    from freecad_addon.fc import cam_objects as CO
+
+    assert CC.TURN_T == CO.TURN_TOOL_N                      # 两张刀号表以后加工序要一起改
+    s = {"mode": "turn", "machine": "EX-LATHE", "item": "flange", "segments": [[80, 9], [57, 3]], "kienzle": "C45E", "parting": {"tool_w": 3.0}}
+    d = CP.draft(s, "P")
+    r = cam.run({**d["setup"], "post": "fanuc"})
+    text = _text(CC.build_docx(d, r, tmp_path / f"p_{lang}.docx", lang=lang)["docx"])
+    assert "T08" in text and ("切断" if lang == "zh" else "Parting") in text
+
+
+def test_two_jobs_in_one_folder_keep_both_cards(tmp_path):
+    """同一零件的两个作业存进同一个文件夹：后存的工艺卡不许盖掉先存的；同一个作业改了再存还是覆盖自己那份"""
+    from freecad_addon.core import cam_study as S
+
+    def save(**kw):
+        d = CP.draft({**TURN, **kw}, "P")
+        s = {**d["setup"], "post": "fanuc"}
+        r = cam.run(s)
+        r = cam.run({**s, "ack_unknowns": [u["id"] for u in S.unconfirmed(r)]})
+        return {f.name for f in S.save(r, tmp_path, draft_doc=d, pdf=False) if f.suffix == ".docx"}
+
+    assert save(program_numbers=[1001, 1002]) == {"工艺卡与程序单.docx"}
+    first = (tmp_path / "工艺卡与程序单.docx").read_bytes()
+    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_O2001_O2002.docx"}
+    assert (tmp_path / "工艺卡与程序单.docx").read_bytes() == first
+    assert save(program_numbers=[1001, 1002]) == {"工艺卡与程序单.docx"}
+    assert save(program_numbers=[2001, 2002]) == {"工艺卡与程序单_O2001_O2002.docx"}
+
+
+def test_turned_part_figure_is_not_mirrored():
+    """工艺卡的车削零件图：Z0 在右端面，左右不许画反——两段轴 Ø80 长 9（左）、Ø57 长 3（右），螺纹、槽按 Z0 在右端面给"""
+    from assist import cam_figures as CF
+
+    r = cam.run({"mode": "turn", "machine": "EX-LATHE", "segments": [[80, 9], [57, 3]], "kienzle": "C45E"})
+    pts = CF.turn_points(r["data"]["profile"])
+    assert pts[0] == (-12.0, 40.0) and pts[-1] == (0.0, 28.5)                      # 右端是 Ø57
+    r = cam.run({k: v for k, v in TURN.items() if k != "bore"})
+    pts = CF.turn_points(r["data"]["profile"])
+    assert CF._radius_at(pts, -10.0) == pytest.approx(12.0)                         # 螺纹 M24 那一段正是 Ø24

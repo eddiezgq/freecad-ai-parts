@@ -103,7 +103,7 @@ LEVEL = {"error": 0, "warn": 1, "unknown": 2}
 SRC = {"rule": ("规则", "rule"), "teach": ("示意", "teaching"), "ai": ("AI", "AI"), "learned": ("学习", "learned"), "human": ("人改", "edited")}
 AI_FILL = "FFF2CC"                                  # “AI 写的，未核对”一栏的底色
 # 车削工序 → 刀号（analysis.cam._turn 的约定）
-TURN_T = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6}
+TURN_T = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}   # 与 cam_objects.TURN_TOOL_N 一致（测试比对）
 
 
 def _x(key, lang):
@@ -138,6 +138,25 @@ def _tr(text, lang):
         if re.match(pat, text):
             return re.sub(pat, rep, text)
     return i18n.t(text, lang)
+
+
+def job_key(result) -> list:
+    """这张工艺卡是哪个作业的：[零件号, 程序号…]"""
+    return [str((result.get("setup") or {}).get("item") or ""),
+            *[int((p.get("release") or {}).get("number", p.get("number", 0)) or 0) for p in result["data"]["programs"]]]
+
+
+def file_for(folder, name: str, result):
+    """工艺卡存到哪个文件：同名文件是另一个作业的（同一零件的车、铣两份存在一起），文件名加程序号，不盖掉它"""
+    out = folder / name
+    try:
+        other = json.loads(out.with_suffix(".ledger.json").read_text(encoding="utf-8")).get("job")
+    except (OSError, ValueError):
+        return out
+    key = job_key(result)
+    if not other or other == key:
+        return out
+    return out.with_name(f"{out.stem}_{'_'.join(f'O{n:04d}' for n in key[1:])}{out.suffix}")
 
 
 def _tno(draft, row):
@@ -335,7 +354,7 @@ def build_docx(draft: dict, result: dict, out, *, lang: str = "zh", number: str 
             doc.add_paragraph(f"{n}  {h}")
             L.labels.append(h)
     doc.save(out)
-    ledger = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "lang": lang,
+    ledger = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "lang": lang, "job": job_key(result),
               "draft_fingerprint": fingerprint(draft), "numbers": L.entries, "labels": L.labels}
     lp = out.with_suffix(".ledger.json")
     lp.write_text(json.dumps(ledger, ensure_ascii=False, indent=1, default=str), encoding="utf-8")

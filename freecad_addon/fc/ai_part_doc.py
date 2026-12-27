@@ -144,12 +144,19 @@ def build_body(doc, g: dict, label: str):
 
 
 def signature(shape) -> str:
-    c, bb = shape.CenterOfGravity, shape.BoundBox
-    return json.dumps([round(x, 3) for x in (shape.Volume, shape.Area, c.x, c.y, c.z, bb.XLength, bb.YLength, bb.ZLength)])
+    """形状本身的指纹：零件整个挪动、掉头（改位置）不算改形状；包围盒按几何精确算（显示过的形体，BoundBox 按显示网格算会变）"""
+    from freecad_addon.fc.cam_fc import exact_bbox
+
+    shape = shape.copy()
+    shape.Placement = FreeCAD.Placement()
+    c, bb = shape.CenterOfGravity, exact_bbox(shape)
+    return json.dumps([round(x, 3) for x in (shape.Volume, shape.Area, c.x, c.y, c.z, bb.XLength, bb.YLength, bb.ZLength, 2)])     # 末尾 2 = 指纹第 2 版
 
 
 def _same(a: str, b: str) -> bool:
     x, y = json.loads(a), json.loads(b)
+    if len(x) != len(y):                       # 旧文件的指纹（第 1 版）包围盒按显示网格量，不可比：只比体积、面积、重心
+        x, y = x[:5], y[:5]
     return all(abs(p - q) <= 1e-5 * max(1.0, abs(p)) + 2e-3 for p, q in zip(x, y, strict=True))
 
 
