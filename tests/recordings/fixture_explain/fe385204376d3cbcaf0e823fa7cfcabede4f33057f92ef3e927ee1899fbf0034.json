@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "fe385204376d3cbcaf0e823fa7cfcabede4f33057f92ef3e927ee1899fbf0034",
+  "response": {
+    "id": "msg_011CiSaZByf54FRiV4zqrSCk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个零件是{{class}}件，方案用的是{{scheme}}。底面有{{n_support}}个支承接触托住零件，侧面有{{n_locate}}个定位接触顶住它，这样零件放上去位置就是固定的。接触一共{{contacts}}个，其中{{in_rank}}个进了定位秩（限制自由度的那几个接触，自由度就是零件能动的方向）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧有{{n_clamp}}个接触，压板只压在厚实处，而且正对下面的支承。薄壁件怕被压变形，压力直接顶在支承上，薄的地方就不用受力。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项的结论是{{label}}：示意切削载荷还能放大到{{s_star}}倍才夹不住，要求至少{{required}}倍（安全系数K，就是留出来的余量）。这是用示意载荷算的，只能当示意结论，不能当成正式通过。示意载荷放在离底板{{load_z}}毫米的平面上，零件最高处离底板{{top_z}}毫米，要在更高处加工就得重算。",
+          "title": "校核结论"
+        },
+        {
+          "text": "还有{{gaps}}条判不了或缺数据的，要先补齐再定稿。{{bricks_total}}件元件里，目录件只有{{bricks_catalog}}种，有{{bricks_made}}种是自研件，得自己做，比如侧定位柱和压板。底板是按这个零件专门开的孔，一共{{plate_holes}}个孔，换零件就得重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
