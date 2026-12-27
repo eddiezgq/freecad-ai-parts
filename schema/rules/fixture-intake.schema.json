@@ -290,6 +290,24 @@
           "minLength": 1
         }
       }
+    },
+    "crush": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "reason"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "required": [
@@ -302,7 +320,8 @@
     "limits_s",
     "trust",
     "dead_end",
-    "unsuited"
+    "unsuited",
+    "crush"
   ],
   "additionalProperties": false
 }

@@ -398,6 +398,152 @@
           "type": "number",
           "description": "从头搜用了多久",
           "minimum": 0
+        },
+        "crush": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "压板会不会把零件压坏（规则表 fixture-crush，ADR-0260 S23）",
+          "required": [
+            "status",
+            "by"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ],
+              "description": "pass：有合适的拧紧力矩；fail：会压坏；unknown：没有结论，不算过关"
+            },
+            "by": {
+              "enum": [
+                "geometry",
+                "fem"
+              ],
+              "description": "geometry：压板都正对支承、一路实心；fem：做了有限元"
+            },
+            "material": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "boolean",
+              "description": "材料是假定的，送件人没给"
+            },
+            "yield_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "allow_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stress_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "额定力矩、压力取上端时，离接触点够远处的最大应力"
+            },
+            "meshes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "size_mm",
+                  "stress_mpa"
+                ],
+                "properties": {
+                  "size_mm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "stress_mpa": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            },
+            "torque_low": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "拧紧力矩下限，占额定的几成：再小夹不住"
+            },
+            "torque_high": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "拧紧力矩上限，占额定的几成：再大会压坏"
+            },
+            "where_mm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "应力最大的地方，零件坐标"
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "why": {
+              "type": "string",
+              "minLength": 1
+            },
+            "yield_need_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "材料屈服强度至少要这么多，按力矩下限拧才压不坏"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "why"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "by": {
+                    "const": "fem"
+                  },
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "material",
+                  "assumed",
+                  "yield_mpa",
+                  "allow_mpa",
+                  "stress_mpa",
+                  "meshes",
+                  "torque_low",
+                  "torque_high",
+                  "yield_need_mpa"
+                ]
+              }
+            }
+          ]
         }
       },
       "required": [
