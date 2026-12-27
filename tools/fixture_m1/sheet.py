@@ -70,9 +70,9 @@ def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
 
 
 def torque(run: Mapping, c: Mapping) -> str:
-    """每种压板该拧多少（只有做了有限元、又过了的才限力矩）。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
-    if c["by"] != "fem" or c["status"] != "pass":
-        return "" if c["by"] != "geometry" else "<p>按清单上的额定力矩拧。</p>"
+    """每种压板该拧多少。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
+    if c["status"] != "pass" or "torque_low" not in c:
+        return ""
     rows = []
     for t in sorted({s["torque"] for s in (run.get("straps") or {}).values()}):
         lo, hi = math.ceil(t * c["torque_low"] - 1e-9), math.floor(t * c["torque_high"] + 1e-9)

@@ -59,33 +59,64 @@ def bearing(contacts: Sequence[Mapping]) -> list[Mapping]:
     return [c for c in contacts if c["role"] != "clamp" and any(-_dot(c["normal"], n) >= UP for n in cl)]
 
 
-def spread(c: Mapping, s: Mapping, r: float) -> list[list[float]]:
-    """压点 c 到支承 s 半路的断面上，半径 r 的一圈 8 个点"""
-    n, mid = c["normal"], [(a + b) / 2 for a, b in zip(c["point_mm"], s["point_mm"], strict=True)]
+def column(c: Mapping, s: Mapping, force: float, chords: Callable[[Sequence[float], Sequence[float]], Sequence[tuple[float, float]]]) -> float:
+    """压点 c 到支承 s 之间当受偏心压力的短柱：几个断面里最大的压应力（已乘系数）。断面上只算压点附近的实体，压力按 45° 摊开。
+    chords(p, d)：过 p 沿 d 的直线落在零件里的各段 [(t0, t1)]"""
+    n, a = c["normal"], c["point_mm"]
+    h, st = math.dist(a, s["point_mm"]), _p("column_step_mm")
     k = min(range(3), key=lambda q: abs(n[q]))
     e = [float(q == k) for q in range(3)]
-    u = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]]
-    m = math.hypot(*u)
-    u = [q / m for q in u]
-    w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]
-    return [[mid[q] + r * (math.cos(t) * u[q] + math.sin(t) * w[q]) for q in range(3)] for t in (math.pi * i / 4 for i in range(8))]
+    u = _unit(_cross(n, e))
+    w = _cross(n, u)
+    ends, top = _p("exclude_mm"), 0.0
+    for z in [h / 2] if h <= 2 * ends else [ends, h / 2, h - ends]:
+        r = min(_p("contact_radius_mm") + min(z, h - z), _p("column_reach_mm"))
+        m = max(int(round(2 * r / st)), 2)
+        bars = []                                           # 一条条 st 宽的窄带落在实体里的各段：(x0, x1, y)，沿线精确积分
+        for j in range(m):
+            y = -r + (j + 0.5) * 2 * r / m
+            half = math.sqrt(r * r - y * y)
+            bars += [(max(t0, -half), min(t1, half), y) for t0, t1 in chords([a[q] + z * n[q] + y * w[q] for q in range(3)], u) if min(t1, half) > max(t0, -half)]
+        wd = 2 * r / m
+        area = sum(x1 - x0 for x0, x1, _ in bars) * wd
+        if area < wd * wd:
+            return math.inf
+        g = [sum((x1 * x1 - x0 * x0) / 2 for x0, x1, _ in bars) * wd / area, sum((x1 - x0) * y for x0, x1, y in bars) * wd / area]
+        ixx = sum((x1**3 - x0**3) / 3 for x0, x1, _ in bars) * wd - area * g[0] ** 2
+        iyy = sum((x1 - x0) * (y * y + wd * wd / 12) for x0, x1, y in bars) * wd - area * g[1] ** 2
+        ixy = sum((x1 * x1 - x0 * x0) / 2 * y for x0, x1, y in bars) * wd - area * g[0] * g[1]
+        det = ixx * iyy - ixy * ixy
+        if det <= 0:
+            return math.inf
+        mx, my = -g[0] * force, -g[1] * force              # 力作用在压点，断面形心偏开 g
+        bx, by = (iyy * mx - ixy * my) / det, (ixx * my - ixy * mx) / det
+        top = max(top, max(force / area + bx * (x - g[0]) + by * (y + e_ - g[1]) for x0, x1, y in bars for x in (x0, x1) for e_ in (-wd / 2, wd / 2)))
+    return top * _p("column_factor")
 
 
-def straight(contacts: Sequence[Mapping], press: Sequence[float], allow: float, solid: Callable[[Sequence[float], Sequence[float]], bool], inside: Callable[[Sequence[float]], bool]) -> bool:
-    """每块压板下面都有支承正对着、中间一路实体，而且半路的断面摊得开压力（半径 √(力 ÷ π ÷ 许用) 的一圈也是实体；细杆、薄筋不算）。
-    solid(a, b)：从 a 到 b 的线段全在零件里；inside(p)：点在零件里"""
-    sup = [c for c in contacts if c["role"] == "support"]
+def _cross(a, b) -> list[float]:
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
-    def ok(c, f) -> bool:
-        r = math.sqrt(f / math.pi / allow)
+
+def _unit(a) -> list[float]:
+    m = math.hypot(*a)
+    return [q / m for q in a]
+
+
+def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callable[[Sequence[float], Sequence[float]], bool], chords) -> float | None:
+    """每块压板下面都有支承正对着、中间一路实体时，返回各短柱里最大的应力；有一块不是就返回 None（要做有限元）。solid(a, b)：从 a 到 b 的线段全在零件里"""
+    sup, top = [c for c in contacts if c["role"] == "support"], 0.0
+    cl = [c for c in contacts if c["role"] == "clamp"]
+    for c, f in zip(cl, press, strict=True):
         for s in sup:
             v = [a - b for a, b in zip(s["point_mm"], c["point_mm"], strict=True)]
             t = _dot(v, c["normal"])
-            if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]) and all(inside(q) for q in spread(c, s, r)):
-                return True
-        return False
-    cl = [c for c in contacts if c["role"] == "clamp"]
-    return bool(cl) and all(ok(c, f) for c, f in zip(cl, press, strict=True))
+            if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]):
+                top = max(top, column(c, s, f, chords))
+                break
+        else:
+            return None
+    return top if cl else None
 
 
 def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | None:
@@ -147,4 +178,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["bearing", "face_near", "forces", "mesh_mm", "press_max", "spread", "straight", "study", "table", "window"]
+__all__ = ["bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]

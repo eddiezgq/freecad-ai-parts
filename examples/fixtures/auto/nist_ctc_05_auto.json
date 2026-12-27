@@ -1832,7 +1832,13 @@
     "by": "geometry",
     "material": "Q235",
     "assumed": true,
-    "seconds": 0.3
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 64.2,
+    "torque_low": 0.8895,
+    "torque_high": 1.0,
+    "yield_need_mpa": 85.6,
+    "seconds": 0.4
    }
   },
   "test": {

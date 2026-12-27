@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 import sys
@@ -23,7 +24,7 @@ WORD = {"pass": "不会压坏", "fail": "会压坏", "unknown": "没有结论"}
 
 
 def _solid(step: str):
-    """(solid(a, b)：线段全在零件里, inside(p)：点在零件里)"""
+    """(solid(a, b)：线段全在零件里, chords(p, d)：过 p 沿 d 的直线落在零件里的各段)"""
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
     from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
@@ -44,7 +45,17 @@ def _solid(step: str):
         n = sum(q * q for q in d) ** 0.5
         cut.Perform(gp_Lin(gp_Pnt(*a), gp_Dir(*d)), 0.05, n - 0.05)      # 两头各让 0.05：点就在面上
         return cut.NbPnt() == 0 and inside([(p + q) / 2 for p, q in zip(a, b, strict=True)])      # 没碰到面，中点又在零件里：一路都在里面
-    return solid, inside
+
+    def chords(p, d) -> list[tuple[float, float]]:
+        cut.Perform(gp_Lin(gp_Pnt(*p), gp_Dir(*d)), -1e5, 1e5)
+        t: list[float] = []
+        for x in sorted(cut.WParameter(i + 1) for i in range(cut.NbPnt())):
+            if not t or x - t[-1] > 1e-5:                       # 正好穿过两个面的交线：同一个点报两次
+                t.append(x)
+        if len(t) % 2 == 0:                                     # 从外面进来，一进一出
+            return list(zip(t[::2], t[1::2], strict=True))
+        return [(a, b) for a, b in itertools.pairwise(t) if inside([q + (a + b) / 2 * k for q, k in zip(p, d, strict=True)])]
+    return solid, chords
 
 
 def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = None, ccx: str | None = None) -> dict:
@@ -64,8 +75,9 @@ def check(sr: dict, run: dict, geom: dict, step: str, material: str | None = Non
     base |= {"yield_mpa": float(m["yield_strength_mpa"]), "allow_mpa": round(m["yield_strength_mpa"] / p["yield_safety"], 1)}
     press, why = CR.forces(cs, run.get("straps") or {})
     if why is None:
-        if CR.straight(cs, press, base["allow_mpa"], *_solid(step)):
-            return out("pass", "geometry", material=mid, assumed=material is None)
+        top = CR.straight(cs, press, *_solid(step))
+        if top is not None and (w := CR.window(top, base["allow_mpa"], hold["s_star"], hold["required"]))[0] <= w[1]:
+            return out("pass", "geometry", **base, stress_mpa=round(top, 1), torque_low=w[0], torque_high=w[1], yield_need_mpa=round(top * w[0] * p["yield_safety"], 1))
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
         make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
         why = make(h)[1]
@@ -89,13 +101,13 @@ def say(c: dict) -> str:
     """一句人话"""
     if c["status"] == "unknown":
         return f"压不压得坏没有结论：{c['why']}"
-    if c["by"] == "geometry":
+    if "stress_mpa" not in c:
         return "压板都正对支承，下面一路实心，不会压坏"
     m = f"{c['material']}{'（没给材料，按它假定）' if c['assumed'] else ''}"
     top = f"额定力矩、压力取上限时，零件最大应力 {c['stress_mpa']:.0f} MPa，许用 {c['allow_mpa']:.0f} MPa（{m}）"
     if c["status"] == "fail":
         return f"会压坏：{top}；要不压坏，力矩最多拧到额定的 {c['torque_high']:.0%}，可是至少要 {c['torque_low']:.0%} 才夹得住。材料屈服强度要到 {c['yield_need_mpa']:.0f} MPa 这套才能用"
-    return f"不会压坏：{top}；力矩拧到额定的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
+    return f"{'压板都正对支承、下面一路实心，' if c['by'] == 'geometry' else ''}不会压坏：{top}；力矩拧到额定的 {c['torque_low']:.0%}–{c['torque_high']:.0%}"
 
 
 def steps(d: Path) -> dict[str, str]:

@@ -57,6 +57,12 @@
   "by": "geometry",
   "material": "Q235",
   "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 94.4,
+  "torque_low": 0.6095,
+  "torque_high": 1.0,
+  "yield_need_mpa": 86.3,
   "seconds": 0.1
  }
 }

@@ -52,14 +52,38 @@ def test_window_takes_the_worst_of_both_ends():
     assert lo > hi and lo * 4.0 >= 3.9312 and hi * 1000.0 <= 156.7
 
 
-def test_straight_down_needs_support_and_solid_under_every_clamp():
-    yes, no, any_ = (lambda a, b: True), (lambda a, b: False), (lambda p: True)
-    go = lambda cs, solid, inside=any_: CR.straight(cs, [31400.0, 31400.0], 100.0, solid, inside)
-    assert go(STACK, yes) and not go(STACK, no)
-    assert not go([*STACK[:-1], STACK[-1] | {"point_mm": [83, 0, 20]}], yes) and not CR.straight(STACK[:3], [], 100.0, yes, any_)
-    # 摊开压力要半径 10 的一圈实体：Ø19 的杆不够，Ø21 够；查的是半路那个断面
-    rod = lambda r: lambda p: min(math.hypot(p[0] - x, p[1]) for x in (0, 80)) < r and p[2] == 10
-    assert not go(STACK, yes, rod(9.5)) and go(STACK, yes, rod(10.5))
+def _slab(x0, x1, y0, y1):
+    """直线和竖直的长方柱（x0–x1 × y0–y1）相交的一段"""
+    def chords(p, d):
+        lo, hi = -1e9, 1e9
+        for q, a, b in ((0, x0, x1), (1, y0, y1)):
+            if abs(d[q]) < 1e-12:
+                if not a <= p[q] <= b:
+                    return []
+                continue
+            t = sorted(((a - p[q]) / d[q], (b - p[q]) / d[q]))
+            lo, hi = max(lo, t[0]), min(hi, t[1])
+        return [(lo, hi)] if lo < hi else []
+    return chords
+
+
+def test_straight_down_needs_a_support_and_solid_under_every_clamp():
+    yes, no, big = (lambda a, b: True), (lambda a, b: False), _slab(-500, 500, -500, 500)
+    go = lambda cs, solid: CR.straight(cs, [31400.0, 31400.0], solid, big)
+    assert go(STACK, yes) and go(STACK, no) is None
+    assert go([*STACK[:-1], STACK[-1] | {"point_mm": [83, 0, 20]}], yes) is None and CR.straight(STACK[:3], [], yes, big) is None
+
+
+def test_column_formula_centred_and_eccentric():
+    """方柱 20 × 20：中心受压 σ = F/A；压点偏开形心 e，σ = F/A·(1 + 6e/b)"""
+    c, s = _c("c", "clamp", [0, 0, 20], [0, 0, -1]), _c("s", "support", [0, 0, 0], [0, 0, 1])
+    k = CR.table()["params"]["column_factor"]["value"]
+    f = 40000.0
+    assert CR.column(c, s, f, _slab(-7, 7, -7, 7)) == pytest.approx(k * f / 196, rel=0.06)
+    # 板厚沿扫描线、沿垂直方向各来一次：结果和怎么摆无关
+    for box in (_slab(-3, 7, -12, 12), _slab(-12, 12, -3, 7)):
+        assert CR.column(c, s, f, box) == pytest.approx(k * f / 240 * (1 + 6 * 2 / 10), rel=0.08)
+    assert CR.column(c, s, f, _slab(50, 60, 50, 60)) == math.inf
 
 
 def test_side_stops_are_left_out_and_vees_kept():
@@ -198,4 +222,4 @@ def test_beam_under_a_central_clamp_matches_the_textbook(tmp_path):
     span = L - 2 * a
     mid = 3 * F_ * span / (2 * B * H**2)
     assert 0.9 * mid < r["stress_mpa"] < 1.1 * mid          # 下表面正对压点的地方离接触点 20 mm，算在里面
-    assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)[0]([a, 10, 0], [a, 10, H]) and not KR._solid(step)[0]([a, 10, H + 5], [a, 10, H + 9]) and len(r["meshes"]) >= 2
+    assert abs(r["where_mm"][0] - L / 2) < 12 and KR._solid(step)[0]([a, 10, 0], [a, 10, H]) and KR._solid(step)[1]([a, 10, 5], [1, 0, 0]) == [(pytest.approx(-a), pytest.approx(L - a))] and not KR._solid(step)[0]([a, 10, H + 5], [a, 10, H + 9]) and len(r["meshes"]) >= 2

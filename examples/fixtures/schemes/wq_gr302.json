@@ -313,10 +313,17 @@
   "aux": 0,
   "cover": 0.0297,
   "crush": {
-   "status": "unknown",
-   "by": "fem",
-   "why": "算了 1200 秒没算完，到时间停下",
-   "seconds": 1200.1
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 194.2,
+   "torque_low": 0.3744,
+   "torque_high": 0.807,
+   "yield_need_mpa": 109.0,
+   "seconds": 180.4
   }
  },
  "rules": {

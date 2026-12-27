@@ -449,10 +449,31 @@
   "cover": 0.021,
   "crush": {
    "status": "pass",
-   "by": "geometry",
+   "by": "fem",
    "material": "Q235",
    "assumed": true,
-   "seconds": 0.3
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 52.4,
+   "meshes": [
+    {
+     "size_mm": 40.0,
+     "stress_mpa": 47.7
+    },
+    {
+     "size_mm": 26.67,
+     "stress_mpa": 52.4
+    }
+   ],
+   "where_mm": [
+    -374.99,
+    -149.29,
+    0.0
+   ],
+   "torque_low": 0.4032,
+   "torque_high": 1.0,
+   "yield_need_mpa": 31.7,
+   "seconds": 97.0
   }
  },
  "rules": {
