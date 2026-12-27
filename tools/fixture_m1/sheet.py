@@ -30,7 +30,7 @@ from tools.fixture_m1 import typical_cases as TC
 
 KIND = {"part_file": "零件文件", "part_size": "零件太大", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到",
         "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
-VERDICT = {"passed": "做成了", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
+VERDICT = {"passed": "做成了", "unsuited": "不适合压板夹具", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
 ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "template": "直接套模板做成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
 
@@ -48,7 +48,11 @@ def limits(given: Mapping | None) -> list[str]:
 def unchecked(auto: Mapping | None) -> list[str]:
     """这一族方案另外没算的"""
     sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
-    return ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"] if str(sch.get("family")).startswith("pins-") else []
+    k = str(sch.get("family")).split("-")[0]
+    hollow = [n + "。" for n in (((auto or {}).get("runs") or {}).get("real") or {}).get("notes", []) if "是空心的" in n]
+    return {"pins": ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
+            "bore": ["销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
+            "axle": ["轴的弯曲、V 形块的接触应力没有算。", *hollow]}.get(k, [])
 
 
 def higher(auto: Mapping | None) -> list[str]:
@@ -65,9 +69,9 @@ def press_gaps(auto: Mapping | None) -> list[tuple[str, float]]:
 
 
 def base_condition(auto: Mapping | None) -> str:
-    """四点等高支承、一面两销的前提（规则表 scheme-flat4、scheme-pins）；别的方案没有"""
+    """直接模板的前提（各模板规则表的 condition）；别的方案没有"""
     sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
-    return next((e["condition"] for e in M.flat4_table()["entries"] + M.pins_table()["entries"] if e["id"] == sch.get("family")), "")
+    return next((e["condition"] for e in M.template_entries() if e["id"] == sch.get("family")), "")
 
 
 def friendly(cid: str) -> str:
@@ -225,7 +229,7 @@ CSS = """
 :root{--ink:#1d252c;--mut:#5c6a75;--line:#d8dee3;--bg:#fff;--soft:#f4f6f8;--ok:#1f6f43;--bad:#a33a22;--wait:#8a5a00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}h1{font-size:28px;line-height:1.3;margin:0 0 6px}h2{font-size:20px;margin:36px 0 10px;border-top:1px solid var(--line);padding-top:24px}
-h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px;max-width:44em}.mut{color:var(--mut)}.v{font-weight:700}.passed{color:var(--ok)}.failed,.rejected{color:var(--bad)}.timeout{color:var(--wait)}
+h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px;max-width:44em}.mut{color:var(--mut)}.v{font-weight:700}.passed{color:var(--ok)}.failed,.rejected,.unsuited{color:var(--bad)}.timeout{color:var(--wait)}
 .nums{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 0;padding:0}.nums div{min-width:120px}.nums b{display:block;font-size:22px;line-height:1.3}.nums span{color:var(--mut);font-size:14px}
 img{max-width:100%;height:auto;display:block;margin:8px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;white-space:nowrap}
 ol{padding-left:1.6em;max-width:50em}li{margin:0 0 8px}ul{padding-left:1.3em}
@@ -251,7 +255,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
             (f"{ck['夹得住_s']:.2f} 倍", f"切削载荷能放大到；要求 {ck['夹得住_要求']:.2f} 倍"), (f"{case['contact_matrix']['by_role'].get('压紧', 0)} 处", "压紧"),
             (f"{sum(b['count'] or 0 for b in case['bricks'])} 件", "元件和标准件"), (f"{rec['seconds']['合计']:.0f} 秒", "从送件到出资料前"))) + "</div>")
     else:
-        o.append(f'<p><span class="v {rec["verdict"]}">{word}。</span>' + ("这不等于做不成，给更长时间可能有结果。" if rec["verdict"] == "timeout" else "") + "</p>")
+        o.append(f'<p><span class="v {rec["verdict"]}">{word}。</span>' + ("这不等于做不成，给更长时间可能有结果。" if rec["verdict"] == "timeout" else "这类薄片一般用激光或冲压下料，不用压板夹具。各条路都试过，没有一套过关。" if rec["verdict"] == "unsuited" else "") + "</p>")
         o.append("<h2>卡在哪</h2>" + _table(("哪一类", "具体", "库里要补什么"), [(KIND[g["kind"]], plain(g["text"]), g.get("need", "不是补件能解决的")) for g in rec["gaps"]]))
     if rec.get("given"):
         o.append(f"<p>送件时给了：{'；'.join(('要加工的面 F' + str(v)) if k == 'machined_face' else '底面是毛坯' if k == 'raw_base' else f'主切削力 {v:g} N' for k, v in rec['given'].items())}。</p>")

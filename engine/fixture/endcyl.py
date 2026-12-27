@@ -381,7 +381,7 @@ ROOM = "压板往外伸，底板最大一档也装不下"
 
 def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[float, float] | None = None) -> list | str:
     """room：整套夹具连孔边最多占多大（x, y），超了的摆法当场不要；不给就不管。
-    press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开"""
+    press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开。面号 None：压在横放外圆的顶上，只碰一条线，不查压上多少"""
     d = F.thread_d(F._plate_thread(plate)[1])
     fixed = [b for p in t.pieces for b in p.boxes]
     drill = lambda ps: [pl.hole(*h) for p in ps for h in p.holes if p.role != "heel"]
@@ -405,7 +405,7 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
                 if abs(float(sm.comp["params"]["clamp_reach_mm"]["value"]) - a) > 1e-6:
                     continue
                 land = tuple(float(sm.comp["params"][q]["value"]) for q in ("nose_land_length_mm", "nose_land_width_mm"))
-                if _land_share((x, y), u, land, v.poly(face)) < _p("land_min_share") - 1e-9:
+                if face is not None and _land_share((x, y), u, land, v.poly(face)) < _p("land_min_share") - 1e-9:
                     why = "压板鼻端的凸台压在面上的不够多"
                     break
                 bs = [b for p in ps for b in p.boxes]
@@ -624,7 +624,7 @@ def _fill(out: S.Placement, v: View, t: Try, st: list, plate, axis_c, words=WORD
         out.clamp_force_n.append(ck.value)
     out.system = S._system(v.geom, plate["id"], out.pieces, rows)
     out.steps = [f"底板 {S.short(plate['id'])}", *t.steps, words[0],
-                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）{words[1]}、高 {pt[2]:.4g} mm，正下方是支承。" for ps, _sm, _b, pt, _h in st)]
+                 *(f"{ps[0].name}（{S.short(ps[0].comp_id)}，要做）{words[1]}、高 {pt[2]:.4g} mm，正下方是{words[2] if len(words) > 2 else '支承'}。" for ps, _sm, _b, pt, _h in st)]
 
 
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,

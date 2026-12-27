@@ -54,6 +54,26 @@ def pins_table() -> dict:
     return json.loads((RULES / "scheme-pins.json").read_text(encoding="utf-8"))
 
 
+@cache
+def axle_table() -> dict:
+    """横放的轴，两块 V 形块可托不同直径（ADR-0260 S22）"""
+    return json.loads((RULES / "scheme-axle.json").read_text(encoding="utf-8"))
+
+
+@cache
+def bore_table() -> dict:
+    """一孔一面：齿轮、盘（ADR-0260 S22）"""
+    return json.loads((RULES / "scheme-bore.json").read_text(encoding="utf-8"))
+
+
+TEMPLATES = ("endcyl", "axle", "pins", "bore", "flat4")      # 直接模板的族号前缀，按先后
+
+
+def is_template(fid: str | None) -> bool:
+    """这个方案族号是不是直接模板的（endcyl-VS、axle-VV…）"""
+    return (fid or "").split("-")[0] in TEMPLATES
+
+
 def contact_types() -> dict[str, dict]:
     return {e["id"]: e for e in contact_table()["entries"]}
 
@@ -63,8 +83,13 @@ def contact_of(kind: str | None) -> str | None:
     return {m["kind"]: m["contact"] for m in contact_table()["kind_contact"]}.get(kind or "")
 
 
+def template_entries() -> list[dict]:
+    """按零件形状直接放件的方案族模板（ADR-0260 S18–S22），各表合起来"""
+    return [e for t in (endcyl_table, axle_table, pins_table, bore_table, flat4_table) for e in t()["entries"]]
+
+
 def scheme_family(fid: str) -> dict:
-    for e in scheme_table()["entries"] + endcyl_table()["entries"] + flat4_table()["entries"] + pins_table()["entries"]:
+    for e in scheme_table()["entries"] + template_entries():
         if e["id"] == fid:
             return e
     raise KeyError(f"方案族表里没有 {fid}")

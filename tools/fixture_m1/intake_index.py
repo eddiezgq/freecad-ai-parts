@@ -21,21 +21,21 @@ from engine.fixture import partfamily as PF
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1.part_families import corpus
 
-WORD = {"passed": "示意通过", "failed": "做不成", "timeout": "还没有结论", "rejected": "零件收不了"}
+WORD = {"passed": "示意通过", "unsuited": "不适合压板夹具", "failed": "做不成", "timeout": "还没有结论", "rejected": "零件收不了"}
 ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "template": "套模板", "scratch": "从头搜", "none": "没走到"}
 
 
 def needs(records) -> list[dict]:
-    """缺什么、哪些零件等着：等的零件多的在前"""
+    """缺什么、哪些零件等着：等的零件多的在前。不适合压板夹具的不等"""
     out: dict[str, set] = {}
     for r in records:
         for g in r.get("gaps", []):
-            if g.get("need"):
+            if g.get("need") and r["verdict"] != "unsuited":
                 out.setdefault(g["need"], set()).add(r["id"])
     return [{"need": k, "parts": sorted(v)} for k, v in sorted(out.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
 
 
-WHY = (("加工的面", "加工面被压着或没朝上"), ("底面是毛坯", "底面是毛坯"), ("没有两个互相垂直", "没有两个互相垂直的外侧面"), ("没有认出|没有够大", "没有这族模板要的面"), ("没有两个能插销", "底面上没有两个能插销的孔"), ("围不住", "压板伸不进来或围不住重心"), ("会翻", "放上去会翻"), ("扳手", "支承之间留不出扳手的地方"),
+WHY = (("加工的面", "加工面被压着或没朝上"), ("底面是毛坯", "底面是毛坯"), ("没有两个互相垂直", "没有两个互相垂直的外侧面"), ("没有认出|没有够大|没有两段够长", "没有这族模板要的面"), ("没有在零件中间", "中间没有能插销的孔"), ("没有两个能插销", "底面上没有两个能插销的孔"), ("围不住", "压板伸不进来或围不住重心"), ("会翻", "放上去会翻"), ("扳手", "支承之间留不出扳手的地方"),
        ("支承点|压紧点|支承钉", "找不到下面是实体的压紧点"), ("压板", "压板没地方放"), ("夹得住", "夹不住"), ("底板", "底板装不下"), ("挡块|侧面|V 形块|定位盘|孔|外圆", "侧面或圆柱面上靠不住"))
 
 
