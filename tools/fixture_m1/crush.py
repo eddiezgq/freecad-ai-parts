@@ -240,6 +240,8 @@ def main() -> int:
                     note = judge(note | {"scheme": rid, "illustrative": True, "result": sr["source"]["result"]}, new["runs"]["real"]["crush"])
                     _dump(sent, note)
                     trusted(recs[rid], note)
+                    from tools.fixture_m1 import sheet as SH
+                    _dump(sent.with_name("case.json"), SH.case_of(note, new, g))      # 单子、说明都从它来
                 _dump(RP.STORE / f"{rid}.json", recs[rid])
                 print("   ", say(new["runs"]["real"]["crush"]), flush=True)
     return 0

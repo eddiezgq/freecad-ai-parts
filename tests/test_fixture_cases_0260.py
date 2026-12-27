@@ -62,7 +62,7 @@ def test_cases_from_corpus_keep_schematic_label():
         assert ck["夹得住"] != "pass" and ck["夹得住_示意"] is True
         assert ck["夹得住_要求"] and ck["夹得住_要求"] > 1
         assert c["crush"]["status"] == next(x for x in cases if x["part"] == part)["crush"]
-    assert [x["part"] for x in cases if x["crush"] == "pass"] == ["nist_ftc_09", "wq_lowershaft"]      # S23：七类里两头都过的只有板和轴
+    assert [x["part"] for x in cases if x["crush"] == "pass"] == [p for _, p in TC.CASES]      # S24：七类都两头过关（S23 时只有板和轴）
     cov = json.loads((ROOT / "examples/fixtures/auto/library_coverage.json").read_text(encoding="utf-8"))
     side = next(g for g in cov["gaps"] if g["gap"] == "侧推件不能用")
     assert side["parts"] and side["count"] == len(side["parts"])
