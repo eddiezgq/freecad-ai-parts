@@ -50,6 +50,7 @@
         "properties": {
           "id": {
             "enum": [
+              "dent",
               "geometry",
               "fem",
               "window",
@@ -84,7 +85,9 @@
         "column_factor",
         "column_reach_mm",
         "column_step_mm",
-        "torque_min_share"
+        "torque_min_share",
+        "dent_yield_ratio",
+        "seat_gap_mm"
       ],
       "properties": {
         "offset_max_mm": {
@@ -139,6 +142,12 @@
           "$ref": "#/$defs/param"
         },
         "torque_min_share": {
+          "$ref": "#/$defs/param"
+        },
+        "dent_yield_ratio": {
+          "$ref": "#/$defs/param"
+        },
+        "seat_gap_mm": {
           "$ref": "#/$defs/param"
         }
       }
