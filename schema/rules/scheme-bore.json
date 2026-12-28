@@ -1,6 +1,6 @@
 {
   "table": "scheme-bore",
-  "version": "1",
+  "version": "2",
   "status": "draft",
   "verification": "ADR-0260 S22（2026-12-26）：由 Claude 按夹具设计常规做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
   "sources": [
@@ -52,9 +52,9 @@
       "verified": false
     },
     "hole_d_max_mm": {
-      "value": 50,
+      "value": 120,
       "text": "孔径大于这个数的不用",
-      "reason": "销座太大，和支承抢地方",
+      "reason": "再大的轴头太重；超过 50 mm 的，销和座做成一件（pin_seat_round R1，ADR-0260 S27）",
       "tier": "问渠设计值",
       "verified": false
     },

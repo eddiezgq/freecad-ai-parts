@@ -1,0 +1,160 @@
+{
+  "table": "scheme-chuck",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S27（2026-12-28）：由 Claude 起草，夹紧力、夹持范围取自厂商目录，别的数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "src-rohm-lathe-chucks",
+      "title": "Röhm 车床卡盘目录：DURO-M / ZS 三爪卡盘的力矩、总夹紧力、夹持范围、外形尺寸",
+      "url": "https://www.roehm.biz/fileadmin/user_upload/produkte/PG3_Handspannfutter/en_03_Lathe_chucks_Innenteil_240709.pdf"
+    }
+  ],
+  "when": "有竖直圆柱面（外圆、孔，断开的也行）的零件，压板和平口钳都没过关时用：圆的、薄的、带齿的，端面放不下支承和压板",
+  "entries": [
+    {
+      "id": "chuck-O",
+      "name": "三爪卡盘软爪抱外圆，爪上的台阶托端面",
+      "mode": "short-cylinder+face",
+      "case": "edm_spring_seat",
+      "locate": [
+        "外圆抱在三个软爪里（限两个方向）",
+        "端面落在三个爪的台阶上（限三个自由度）"
+      ],
+      "source": "src-rohm-lathe-chucks",
+      "verified": false,
+      "condition": "抱的外圆和托的端面必须已经加工过：模型里看不出，要人确认。软爪要在这台卡盘上按零件的实际直径镗一刀再用。绕轴线转动不定位，要角度的上机找正",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "卡盘只定中心，角度靠找正；靠爪的摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置又不找正时不能用"
+        }
+      ],
+      "note": "平放装在机床工作台上，不用底板"
+    },
+    {
+      "id": "chuck-I",
+      "name": "三爪卡盘软爪撑内孔，爪上的台阶托端面",
+      "mode": "hole+face",
+      "case": "edm_cs_gear",
+      "locate": [
+        "内孔撑在三个软爪上（限两个方向）",
+        "端面落在三个爪的台阶上（限三个自由度）"
+      ],
+      "source": "src-rohm-lathe-chucks",
+      "verified": false,
+      "condition": "撑的孔和托的端面必须已经加工过：模型里看不出，要人确认。软爪要在这台卡盘上按零件的实际孔径车一刀再用。绕轴线转动不定位，要角度的上机找正",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "卡盘只定中心，角度靠找正；靠爪的摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置又不找正时不能用"
+        }
+      ],
+      "note": "平放装在机床工作台上，不用底板"
+    }
+  ],
+  "params": {
+    "force_low": {
+      "value": 0.75,
+      "text": "算夹得住时，夹紧力按目录的几成",
+      "reason": "目录写明是新的、润滑好的卡盘的数；脏了、磨了会小",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "force_high": {
+      "value": 1.25,
+      "text": "算压不压得坏时，夹紧力按目录的几成",
+      "reason": "同一力矩下实际力会有上下浮动",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grip_max_mm": {
+      "value": 25,
+      "text": "爪抱住的高度最多多少",
+      "reason": "软爪露出来的部分再高就要弯",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grip_min_mm": {
+      "value": 8,
+      "text": "爪抱住的高度至少多少",
+      "reason": "接触点离上下边各 4 mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "expose_mm": {
+      "value": 3,
+      "text": "零件最高处至少高出爪顶多少",
+      "reason": "刀具不碰爪；抱得浅的宁可矮一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ledge_mm": {
+      "value": 5,
+      "text": "爪上托端面的台阶多宽",
+      "reason": "同压板鼻端的半宽再加一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "seat_mm": {
+      "value": 15,
+      "text": "台阶离卡盘面多高",
+      "reason": "零件下面伸出来的短台肩、毂有地方放",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "jaw_deep_mm": {
+      "value": 30,
+      "text": "爪在台阶外面还有多厚",
+      "reason": "软爪要顶得住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 4,
+      "text": "接触点离爪和圆柱面的边至少多少",
+      "reason": "同平口钳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "turn_step_deg": {
+      "value": 5,
+      "text": "找三个爪的角度，每次转多少",
+      "reason": "够细，齿顶也落得上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "torque_shares": {
+      "value": [
+        0.15,
+        0.25,
+        0.4,
+        0.6,
+        0.8,
+        1.0
+      ],
+      "text": "手柄拧最大力矩的几成，从小到大试",
+      "reason": "手柄夹紧、自己锁得住，没有螺栓预紧防松的要求，不用拧满",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "enough": {
+      "value": 2.0,
+      "text": "夹得住的倍数到要求的多少倍，这一档就够",
+      "reason": "留一半余量给力矩拧不准",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

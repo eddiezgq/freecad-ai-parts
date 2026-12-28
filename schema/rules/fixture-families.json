@@ -1827,8 +1827,8 @@
       "rules": [
         {
           "id": "R1",
-          "text": "座是圆柱，外径 = max(2d, 销径 + 10) 向上圆整到 5 mm 的倍数；座顶面比零件底面低 1 mm，不碰零件；侧面铣两个扁给扳手。下端有一段定位圆柱，直径 = 底板孔口的定位孔径，插进定位孔；再往下是和底板同规格的螺纹，拧紧（定位孔径写在接口 mount 里）",
-          "reason": "座不支承零件，只定水平位置；销四周留 5 mm 肉；位置由定位孔定，不靠螺纹；公差出图时定；设计选择"
+          "text": "座是圆柱，外径 = max(2d, 销径 + 10) 向上圆整到 5 mm 的倍数；座顶面比零件底面低 1 mm，不碰零件；侧面铣两个扁给扳手。下端有一段定位圆柱，直径 = 底板孔口的定位孔径，插进定位孔；再往下是和底板同规格的螺纹，拧紧（定位孔径写在接口 mount 里）；销径超过 50 mm 的，销和座车成一件，座比销细 2 mm",
+          "reason": "座不支承零件，只定水平位置；销四周留 5 mm 肉；位置由定位孔定，不靠螺纹；公差出图时定；设计选择；大孔的座再加粗就和支承抢地方（ADR-0260 S27）"
         },
         {
           "id": "R2",
@@ -2184,6 +2184,112 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S26：市面上成套卖，买得到就不用做；样本数据还没收，先按自研件记"
+    },
+    {
+      "id": "soft_jaw_chuck",
+      "title": "三爪卡盘的软爪：按零件直径镗（车）出来，带一圈托端面的台阶",
+      "kind": "multi_clamp_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "高 = 台阶离卡盘面 15 mm + 抱住的高度（8–25 mm）",
+          "reason": "台阶下面给短台肩、毂留地方；抱得太高爪会弯"
+        },
+        {
+          "id": "R2",
+          "text": "径向长 = 台阶 5 mm + 爪面后面 30 mm；爪面的圆弧按零件直径加工，间隙 0.05 mm",
+          "reason": "爪面和零件整片贴合，不留印"
+        },
+        {
+          "id": "R3",
+          "text": "宽 = 卡盘原配软顶爪的宽（28–42 mm，随卡盘规格）",
+          "reason": "用原配的软爪毛坯加工"
+        },
+        {
+          "id": "R4",
+          "text": "用不淬硬的钢，装在卡盘上夹着环再加工",
+          "reason": "在卡盘上加工才同心"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S27：三个一副；和基爪的连接照卡盘目录"
+    },
+    {
+      "id": "soft_jaw_vise",
+      "title": "平口钳的软钳口：照零件外形铣出凹槽和台阶",
+      "kind": "multi_clamp_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "高按零件要抱的深度定，最多比原来的钳口高 20 mm",
+          "reason": "太高夹紧时往外撇"
+        },
+        {
+          "id": "R2",
+          "text": "长同平口钳的钳口宽",
+          "reason": "用满钳口"
+        },
+        {
+          "id": "R3",
+          "text": "厚 40 mm，凹槽最深 25 mm",
+          "reason": "凹槽后面留 15 mm 实体"
+        },
+        {
+          "id": "R4",
+          "text": "用不淬硬的钢，装在钳上铣",
+          "reason": "装上再铣，两块才对得齐"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S27：两块一副；和钳身的螺钉孔照平口钳说明书，尺寸没录"
     }
   ]
 }
