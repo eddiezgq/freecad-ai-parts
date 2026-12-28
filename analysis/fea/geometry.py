@@ -161,6 +161,72 @@ def faces(step_path, size_hint=None, with_mesh=False):
 CONCAVE_DOT = 0.1          # ADR-0249：t₁·n₂ > 0.1（两面夹角约 > 186°）算凹棱；相切的圆角过渡（≈ 0）不算
 
 
+MANY_FACES = 200                     # 面多于此数：平面之间的棱用表面三角形判凹凸，不逐面问几何内核
+
+
+def _fold_from_mesh(gmsh) -> dict:
+    """{棱: 面 1 指向面内的切向 · 面 2 的外法向}，只含两侧都是平面的棱。
+    表面划一层粗三角形，按“共用一条边的两个三角形走向相反”把朝向传遍整张表面，再用体积的正负定出朝外；代价与面数成正比"""
+    plane = {f for _, f in gmsh.model.getEntities(2) if gmsh.model.getType(2, f) == "Plane"}
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
+    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+    gmsh.model.mesh.generate(2)
+    ids, xyz, _ = gmsh.model.mesh.getNodes()
+    at = {int(n): k for k, n in enumerate(ids)}
+    xyz = np.asarray(xyz).reshape(-1, 3)
+    tris, owner = [], []
+    for _, f in gmsh.model.getEntities(2):
+        for kind, _t, nodes in zip(*gmsh.model.mesh.getElements(2, f)):
+            if kind == 2:
+                q = [at[int(n)] for n in nodes]
+                tris += [q[k:k + 3] for k in range(0, len(q), 3)]
+                owner += [f] * (len(q) // 3)
+    by_edge: dict = {}
+    for k, (a, b, c) in enumerate(tris):
+        for u, v in ((a, b), (b, c), (c, a)):
+            by_edge.setdefault((min(u, v), max(u, v)), []).append((k, u < v))
+    sign = np.zeros(len(tris))
+    for start in range(len(tris)):
+        if sign[start]:
+            continue
+        sign[start], todo, part = 1, [start], [start]
+        while todo:
+            k = todo.pop()
+            a, b, c = tris[k]
+            for u, v in ((a, b), (b, c), (c, a)):
+                pair = by_edge[(min(u, v), max(u, v))]
+                if len(pair) != 2:
+                    continue
+                for j, way in pair:
+                    if j != k and not sign[j]:
+                        sign[j] = sign[k] * (-1 if way == (u < v) else 1)
+                        todo.append(j)
+                        part.append(j)
+        T = xyz[np.array([tris[k] for k in part])]
+        if float(np.einsum("i,ij,ij->", sign[part], T[:, 0], np.cross(T[:, 1], T[:, 2]))) < 0:
+            sign[part] *= -1
+    out = {}
+    for _, e in gmsh.model.getEntities(1):
+        up, _ = gmsh.model.getAdjacencies(1, e)
+        fs = [int(f) for f in up]
+        if len(fs) != 2 or not (fs[0] in plane and fs[1] in plane):
+            continue
+        for kind, _t, nodes in zip(*gmsh.model.mesh.getElements(1, e)):
+            if kind != 1 or e in out:
+                continue
+            u, v = at[int(nodes[0])], at[int(nodes[1])]
+            side = {owner[k]: k for k, _w in by_edge.get((min(u, v), max(u, v)), [])}
+            if set(side) != set(fs):
+                continue
+            t0, t1 = tris[side[fs[0]]], tris[side[fs[1]]]
+            tan = (xyz[v] - xyz[u]) / np.linalg.norm(xyz[v] - xyz[u])
+            into = xyz[next(k for k in t0 if k not in (u, v))] - xyz[u]
+            into = into - (into @ tan) * tan
+            n2 = sign[side[fs[1]]] * np.cross(xyz[t1[1]] - xyz[t1[0]], xyz[t1[2]] - xyz[t1[0]])
+            out[int(e)] = float(into @ n2 / max(np.linalg.norm(into) * np.linalg.norm(n2), 1e-30))
+    return out
+
+
 def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
     """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0249，线索 #58(2)）。
     判据：棱上取点 p，面 1 上垂直于棱、指向面 1 内部的切向 t₁，面 2 的外法向 n₂；t₁·n₂ > 0 即面 1 伸到面 2 的外侧 = 凹。
@@ -172,6 +238,7 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
         vt = [t for _, t in vols]
 
         kind, side = {}, {}
+        fold = _fold_from_mesh(gmsh) if len(gmsh.model.getEntities(2)) > MANY_FACES else {}
 
         def flat(f):
             if f not in kind:
@@ -209,7 +276,7 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
             if len(fs) != 2:
                 continue
             lo, hi = gmsh.model.getParametrizationBounds(1, e)
-            pts, hits, last = [], 0, None
+            pts, hits, last = [], 0, (int(fold[e] > CONCAVE_DOT) if e in fold else None)
             straight = flat(fs[0]) and flat(fs[1])                    # 两个平面的交线：各处夹角相同，只判一处
             for k in range(samples):
                 u = lo[0] + (hi[0] - lo[0]) * (k + 1) / (samples + 1)
