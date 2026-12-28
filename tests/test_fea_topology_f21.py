@@ -231,6 +231,23 @@ def test_thin_members_are_dropped_and_thick_ones_kept():
     assert out[16, 7, 10] == 1 and out[16, 16:18, 10].max() == 0 and out[M["keep"]].min() == 1 and 0.1 < gone < 0.25
 
 
+def test_no_skin_is_left_after_rounding():
+    """两块之间连着一层密度刚好在分界值上下的薄皮：抹匀后要么够厚、要么没有（留着会让最大应力随网格一直涨）"""
+    M = _fake((32, 20, 20))
+    rho = np.zeros(M["n"])
+    rho[:, 2:9, 2:18] = 1
+    rho[:, 13:19, 2:18] = 1
+    rho[12:20, 9:13, 2:18] = 0.52
+    rho[M["keep"]] = 1
+    v, pad = solid._extend(M, rho)
+    held = np.pad(~M["active"] | M["keep"], pad, constant_values=True) & (v >= 0.5)
+    share = float((v >= 0.5).mean())
+    w = solid._tidy(v, held, M["size"], 1.2, 5.0, share)
+    on = w >= np.quantile(w, 1 - share)
+    left = on & ~solid._rolls(on, 5.0, M["size"]) & ~held
+    assert left.sum() <= 1e-3 * on.sum()
+
+
 def test_filter_equals_direct_convolution():
     from scipy.ndimage import convolve
 

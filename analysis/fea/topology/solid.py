@@ -47,13 +47,36 @@ def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
     v, pad = _extend(model, rho)
     h = model["size"]
     on = v >= iso
-    half = (width - min(h)) / 2                                   # 格心到格心：量到的比真实的多半格
-    core = distance_transform_edt(np.pad(on, 1, mode="edge"), sampling=h)[1:-1, 1:-1, 1:-1] > half
-    reach = distance_transform_edt(~core, sampling=h) <= half + 0.5 * min(h) if core.any() else np.zeros_like(on)
+    reach = _rolls(on, width, h)
     cut = tuple(slice(pad, -pad) for _ in range(3))
     gone = (on & ~reach)[cut] & model["active"] & ~model["keep"]
     total = float((on[cut] & model["active"]).sum())
     return np.where(gone, 0.0, rho), float(gone.sum() / total) if total else 0.0
+
+
+def _rolls(on, width, h):
+    """直径 width 的球在 on 里滚得到的格子"""
+    half = (width - min(h)) / 2                                   # 格心到格心：量到的比真实的多半格
+    core = distance_transform_edt(np.pad(on, 1, mode="edge"), sampling=h)[1:-1, 1:-1, 1:-1] > half
+    if not core.any():
+        return np.zeros_like(on)
+    return on & (distance_transform_edt(~core, sampling=h) <= half + 0.5 * min(h))
+
+
+def _tidy(v, held, h, round_mm, width, share):
+    """抹匀，再把抹匀后冒出来的薄皮、细颈去掉，窄缝、尖凹角填实，重新抹匀，直到没有（最多 8 遍）。
+    只在抹匀之前去薄不够：密度刚好在分界值上下的地方，抹匀后会变成快断没断的一层薄皮，应力不收敛（细则-F21）。
+    held：不许动的格子；share：实心格子的占比（等值面高度按它取）"""
+    out = v
+    for k in range(8):
+        out = gaussian_filter(v, round_mm / np.array(h), mode="nearest", truncate=2.5)
+        on = out >= np.quantile(out, 1 - share)
+        thin = on & ~_rolls(on, width, h) & ~held
+        narrow = ~on & ~_rolls(~on, width, h) & ~held if k < 5 else np.zeros_like(on)      # 后几遍只去薄，免得一边填一边挖
+        if thin.sum() + narrow.sum() <= 2e-4 * on.sum():
+            break
+        v = np.where(thin, 0.0, np.where(narrow, 1.0, v))
+    return out
 
 
 def _extend(model, rho):
@@ -153,14 +176,16 @@ def _coarser(v):
     return v.reshape(v.shape[0] // 2, 2, v.shape[1] // 2, 2, v.shape[2] // 2, 2).mean((1, 3, 5))
 
 
-def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0):
+def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0, width: float = 0.0):
     """光顺后的封闭表面（mm）。等值面的高度调到与原零件求交后的体积等于目标。返回（点, 三角形, 等值, 估计体积）"""
     from analysis.fea.topology.model import fill
 
     v, pad = _extend(model, rho)
     size, origin = np.array(model["size"]), np.array(model["origin"])
     if round_mm:                                                  # 按长度抹匀：斜撑交汇处的尖凹角变成圆角（应力才收敛）；比它厚的壁不变薄
-        v = gaussian_filter(v, round_mm / size, mode="nearest", truncate=2.5)
+        held = np.pad(~model["active"] | model["keep"], pad, constant_values=True)
+        on = v >= 0.5
+        v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()))
     factor = 1
     _p, t = surface(v, 0.5)
     while len(t) > MAX_FACETS and factor < 4:

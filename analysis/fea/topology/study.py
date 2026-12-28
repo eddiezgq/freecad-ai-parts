@@ -118,7 +118,7 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         return {**res, "trust": {"items": items, "verdict": trust.FAIL}}
     items.append(trust.item("连通", trust.PASS, "受力面与约束面连成一块" + (f"，去掉了 {piece['pieces'] - 1} 个孤岛" if piece["pieces"] > 1 else "")))
     want = ratio * M["volume_mm3"]
-    p, t, iso, _v = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]))
+    p, t, iso, _v = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]), float(spec["min_size_mm"]))
     thick = solid.thickness(M, p, t)
     if math.isfinite(thick):
         res["thinnest_mm"] = round(thick, 2)
