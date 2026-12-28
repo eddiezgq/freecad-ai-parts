@@ -92,7 +92,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
-    pencil_updown（both / down / up）——清根（ADR-0271）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
+    pencil_updown（both / down / up）——清根（ADR-0271）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
     across）——三维残料精加工（ADR-0272；顺角、横角也用 bitangency_deg）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
@@ -144,6 +144,8 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
              "continuous": bool(spec.get("continuous")), "smooth": float(spec.get("smooth_mm", 0.0)),
              "junction": bool(spec.get("junction"))}
     info: dict = {}
+    note = ""                                          # 程序注释加的说明（ADR-0358）
+    layers = (1, 0.0)                                  # 多层（层数, 层深），只对平行精加工（ADR-0358）
     try:
         if kind == "steep_shallow":
             res = F3.steep_shallow(mesh, c, lo[:2], hi[:2], tol=tol, floor=floor, contain=region, **ss_kw)
@@ -177,10 +179,20 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                 keep = lambda P: F3.lookup(rm, g, P)
             raw = F3.parallel_finish(mesh, c, lo, hi, stepover=so_, angle_deg=spec.get("angle_deg"), tol=tol, floor=floor, keep=keep,
                                      slope_from=float(spec.get("slope_from_deg", 0.0)), slope_to=float(spec.get("slope_to_deg", 90.0)),
-                                     direction=str(spec.get("direction", "both")), cross=bool(spec.get("cross")))
-            if spec.get("direction", "both") == "both" and spec.get("cross"):
-                raw = F3.order_paths(raw)             # 往复加交叉行：按最近邻排；单向不排（最近邻会把行反过来，顺铣变逆铣）
+                                     direction=str(spec.get("direction", "both")), cross=bool(spec.get("cross")),
+                                     updown=str(spec.get("updown", "both")))
+            if spec.get("direction", "both") == "both" and spec.get("cross") and spec.get("updown", "both") == "both":
+                raw = F3.order_paths(raw)             # 往复加交叉行：按最近邻排；单向、只下坡 / 只上坡不排（最近邻会把行反过来）
             info = {"passes": len(raw)}
+            if spec.get("updown", "both") != "both":
+                info["updown"] = spec["updown"]
+                note += "，只下坡" if spec["updown"] == "down" else "，只上坡"
+            layers = (int(spec.get("depth_passes", 1) or 1), float(spec.get("depth_step_mm", 0.0) or 0.0))
+            if layers[0] > 1:                         # 多层（ADR-0358）：边界裁完、去完点再抬（裁边会重新落刀）
+                if layers[0] > 50 or not layers[1] > 0.0:
+                    raise Finish3dError(f"{title}：多层要 2–50 层、层深 > 0 mm（现在 {layers[0]} 层、层深 {layers[1]:g} mm）")
+                info["depth_passes"] = layers[0]
+                note += f"，分 {layers[0]} 层（层深 {layers[1]:g} mm）"
         elif kind == "zlevel":                       # 等高精加工（ADR-0264）：问渠自己的等高，坡度范围、缓处加层、平缓处补刀、顺逆铣
             dz = spec.get("step_down_fixed_mm")
             if dz is None and spec.get("step_down_max_mm"):   # 层深不超过规则切深（刀具样本，同陡缓分区 ADR-0184）
@@ -259,12 +271,14 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raise Finish3dError(f"{title}在加工边界里没有刀路（看看边界、刀具位置、选中面）")
         info["boundary"] = bspec.get("mode", "none")
     raw = F3.thin_paths(raw, tol)                      # 按公差去掉多余的点（ADR-0247）：离真刀位仍不超过 tol，点数少一个数量级
+    if layers[0] > 1:                                  # 多层（ADR-0358）：最终刀路往上抬，按层从上往下
+        raw = F3.depth_layers(raw, layers[0], layers[1])
     off = axial                                        # 放大的刀（加径向余量）刀尖比真刀尖低 radial；真刀尖按轴向余量抬：刀位 + axial
     safe = float(stock_hi_z) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
     mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
-                       floor=floor, comment=f"{title} 行距 {so_:.3f}",
+                       floor=floor, comment=f"{title} 行距 {so_:.3f}{note}",
                        feed_plane=float(stock_hi_z) + 1.0 - off,     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
                        stay_down=4 * c.R, tol=tol,                    # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
                        link_ok=(lambda q: bnd.links_ok(mesh, c, q, floor)) if bnd.guards_links else None)   # 连刀躲避让区（ADR-0268）

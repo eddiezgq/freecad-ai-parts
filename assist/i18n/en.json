@@ -10953,5 +10953,16 @@
   "{}：高度范围只对窗口框选、三维链有用——“点一条自动接”下请清空高度范围": "{}: a Z range only applies to window selection and 3D chains — clear it for \"pick one, auto-chain\"",
   "按链铣轮廓：高度范围“低 高”（零件坐标 mm），只留整条落在范围里的边；空 = 不筛；只对窗口框选、三维链有用（ADR-0356）": "Chain contour: Z range \"low high\" (part coordinates, mm); only edges lying wholly inside it are kept; empty = no filter; applies to window selection and 3D chains only (ADR-0356)",
   "空 = 不筛；低 高（零件坐标 mm）": "Empty = no filter; low high (part coordinates, mm)",
-  "高度范围": "Z range"
+  "高度范围": "Z range",
+  "上下坡只有 both、down、up，不是 {}": "Up/down only takes both, down or up, not {}",
+  "多层最多 50 层，现在是 {}": "Multiple depths: at most 50 layers, got {}",
+  "多层要写层深（> 0 mm）": "Multiple depths need a stepdown (> 0 mm)",
+  "平行精加工：上下坡（both = 都切，down = 只下坡，up = 只上坡；ADR-0358）": "Parallel finishing: up/down (both = cut both ways, down = descend only, up = ascend only; ADR-0358)",
+  "平行精加工：多层层深（mm）": "Parallel finishing: multiple-depths stepdown (mm)",
+  "平行精加工：多层，分几层铣到底（1 = 一层；上面各层 = 最终刀路抬高 k × 层深；ADR-0358）": "Parallel finishing: multiple depths, number of layers down to the final pass (1 = single; upper layers = final path raised by k × stepdown; ADR-0358)",
+  "上下坡": "Up/down",
+  "只上坡（往上切）": "Ascend only (cut upward)",
+  "只下坡（往下切）": "Descend only (cut downward)",
+  "多层层深 mm": "Multiple-depths stepdown mm",
+  "多层：分几层铣到底（1 = 一层）": "Multiple depths: layers down to the final pass (1 = single)"
 }
