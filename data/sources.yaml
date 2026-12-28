@@ -449,6 +449,23 @@ sources:
         version: 2024-06-19 版，以 SHA-256 标识（2026-12-14 从 nist.gov 下载，原件放 data/raw/nist/，不入 git）
         url: https://www.nist.gov/document/nist-pmi-step-files
         sha256: "8fa78429e6d8d9b0d7681d223b6aa9ec98c3772185c55b1a0e3679b21c181911"
+  # ADR-0260 S25：盲测用的 20 个零件模型。STEP 不入 git，按 SHA-256 核对。
+  - id: nist-engineering-design-models
+    vendor: 美国国家标准与技术研究院（NIST）Engineering Design Model Repository
+    url: https://github.com/usnistgov/engineering-design-models
+    terms_url: https://github.com/usnistgov/engineering-design-models/blob/master/README.md
+    categories: [workpiece_model]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-12-27 核实 README 原文：“provides a public-domain collection of industry-relevant CAD models”，
+      零件由工业合作方提供；LICENSE.md 写 NIST 作品属公有领域，第三方转让给 NIST 的部分可能另有版权。
+      本仓库只存由 STEP 算出的几何和夹具方案，不转发 STEP；图注明出处；不用 NIST 标志和零件里的厂商名做宣传。
+    documents:
+      - id: src-nist-edm-step
+        title: NIST Engineering Design Model Repository，STEP 模型
+        version: 提交 dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a（2026-12-27 取；20 件各自的 SHA-256 在 examples/fixtures/blind-s25/list.json）
+        url: https://github.com/usnistgov/engineering-design-models
   - id: wenquest-parts
     vendor: 问渠（张国庆的 wenquest 仓库与本仓库的示例零件）
     url: https://github.com/eddiezgq/WenQuest

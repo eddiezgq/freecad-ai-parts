@@ -90,7 +90,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^site-[PSORN][0-9]$"
+            "pattern": "^site-[PSORNT][0-9]$"
           },
           "name": {
             "type": "string",
@@ -145,6 +145,7 @@
               "sides",
               "outline",
               "round",
+              "turned",
               "nest"
             ],
             "description": "水平方向靠什么定位：两个销；三根侧定位柱靠平直侧面；三根侧定位柱靠任意外形；两根侧定位柱靠回转件外圆；托板上的三个销靠外形"

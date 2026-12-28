@@ -1,0 +1,289 @@
+{
+ "what": "ADR-0260 S25 盲测名单：开跑前定死，不换件、不改零件",
+ "repo": "https://github.com/usnistgov/engineering-design-models",
+ "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+ "source_id": "nist-engineering-design-models",
+ "order": "照本名单顺序",
+ "parts": [
+  {
+   "id": "edm_main_block",
+   "kind": "箱体",
+   "what": "光谱仪真空室主体",
+   "path": "models/NIST/Manfred_Osti/spectrometer/main_block/main_block.prt.hh.sat.stp",
+   "sha256": "1281bd07f8328f4f57d89da95798cc3a39107aea68df85e50d8dbd0413c06ab2",
+   "size_mm": [
+    107.7,
+    158.2,
+    104.8
+   ],
+   "faces": 159,
+   "solids": 1
+  },
+  {
+   "id": "edm_anc101",
+   "kind": "箱体",
+   "what": "ANC101 试件",
+   "path": "models/Parasolid/NIST/Pete_Brown/anc101/anc101.hh.sat.stp",
+   "sha256": "729161d9a76540632076bbc720b82c2d2998c3b13b019d74c83a58440080e4ab",
+   "size_mm": [
+    201.5,
+    426.3,
+    189.1
+   ],
+   "faces": 124,
+   "solids": 1
+  },
+  {
+   "id": "edm_eng_block",
+   "kind": "箱体",
+   "what": "单缸机体",
+   "path": "models/SDRC_I-DEAS/eng_block/eng_block.stp",
+   "sha256": "1c0ff75d0f20ec518e6194aad6e91bb6536d75218d914fb2f27461e52bd11ed7",
+   "size_mm": [
+    200.0,
+    200.0,
+    120.0
+   ],
+   "faces": 25,
+   "solids": 1
+  },
+  {
+   "id": "edm_rear_plate",
+   "kind": "板",
+   "what": "光谱仪后板",
+   "path": "models/NIST/Manfred_Osti/spectrometer/rear_plate_36/rear_plate_36.prt.hh.sat.stp",
+   "sha256": "73dbbd3de0549431e03c670726252df827c834eb4e01ed48e294e68bacb7ce7a",
+   "size_mm": [
+    158.8,
+    44.5,
+    9.5
+   ],
+   "faces": 80,
+   "solids": 1
+  },
+  {
+   "id": "edm_nc_holes",
+   "kind": "板",
+   "what": "多孔板",
+   "path": "models/SDRC_I-DEAS/NC_HOLES/NC_HOLES.stp",
+   "sha256": "4cd735c3c866ae7929a8ec8106191946b084a4ebe5fd42c5abfcc7240086c9d1",
+   "size_mm": [
+    500.0,
+    300.0,
+    100.0
+   ],
+   "faces": 71,
+   "solids": 1
+  },
+  {
+   "id": "edm_cover_osc",
+   "kind": "薄壁",
+   "what": "带法兰的罩壳",
+   "path": "models/VDS/example_part1/cover/cover.stp",
+   "sha256": "899d1a56d67a8c4fc7d2b96b6cf2437ba8974576ca0d623c38686f6b7e06ecc9",
+   "size_mm": [
+    50.0,
+    155.4,
+    114.0
+   ],
+   "faces": 45,
+   "solids": 1
+  },
+  {
+   "id": "edm_cover_deep",
+   "kind": "薄壁",
+   "what": "深腔盖",
+   "path": "models/Parasolid/NIST/Pete_Brown/cover/cover.hh.sat.stp",
+   "sha256": "741488501cf5eac76888dba0267aece329fd0f49ddaccc714f737fbb0eca220a",
+   "size_mm": [
+    211.7,
+    393.6,
+    93.0
+   ],
+   "faces": 330,
+   "solids": 1
+  },
+  {
+   "id": "edm_spring_encl",
+   "kind": "薄壁",
+   "what": "弹簧罩",
+   "path": "models/Parasolid/NIST/Pete_Brown/spring_enclosure/spring_enclosure.hh.sat.stp",
+   "sha256": "2730865775d3b4edb8e1390336769341ca6c9b274f6efaa9e407d3f5e15de5f2",
+   "size_mm": [
+    333.5,
+    333.5,
+    127.2
+   ],
+   "faces": 17,
+   "solids": 1
+  },
+  {
+   "id": "edm_spacer_66",
+   "kind": "块",
+   "what": "光谱仪垫块",
+   "path": "models/NIST/Manfred_Osti/spectrometer/spacer1_66/spacer1_66.prt.hh.sat.stp",
+   "sha256": "0b1c1085f991d4910def20545acb960ffa65fc71426736beb64c9280d3087a68",
+   "size_mm": [
+    49.2,
+    57.2,
+    38.1
+   ],
+   "faces": 35,
+   "solids": 1
+  },
+  {
+   "id": "edm_ss_base",
+   "kind": "块",
+   "what": "底座块",
+   "path": "models/Parasolid/NIST/Pete_Brown/ss_base/ss_base.hh.sat.stp",
+   "sha256": "e47630c39397f3d9970d9ca29ffbc44716617b46ad3534db597e472d9b36d78d",
+   "size_mm": [
+    78.7,
+    47.2,
+    16.9
+   ],
+   "faces": 36,
+   "solids": 1
+  },
+  {
+   "id": "edm_sliding_stop",
+   "kind": "块",
+   "what": "滑动挡块",
+   "path": "models/VDS/sliding_stop/sliding_stop.stp",
+   "sha256": "b3f70144edb106595f10ebb2feab2a984c036ef0a118ac53e5a7aadd42ef4116",
+   "size_mm": [
+    69.8,
+    85.7,
+    95.3
+   ],
+   "faces": 53,
+   "solids": 1
+  },
+  {
+   "id": "edm_connector",
+   "kind": "盘套",
+   "what": "法兰接头",
+   "path": "models/VDS/connector/connector.stp",
+   "sha256": "244dad59b2bb82fe160094c2baad8247b6111fc7548d348f3a8d1f15707def94",
+   "size_mm": [
+    101.6,
+    101.6,
+    88.9
+   ],
+   "faces": 29,
+   "solids": 1
+  },
+  {
+   "id": "edm_adaptnipple",
+   "kind": "盘套",
+   "what": "两头法兰短管",
+   "path": "models/NIST/Manfred_Osti/suitcase/adaptnipple/adaptnipple.prt.hh.sat.stp",
+   "sha256": "39c5878acbe8508c6361899eb992f37bfa2ebeba428547c1d0110e2e9b0ff0ca",
+   "size_mm": [
+    203.2,
+    203.2,
+    105.7
+   ],
+   "faces": 16,
+   "solids": 1
+  },
+  {
+   "id": "edm_gimbal",
+   "kind": "盘套",
+   "what": "万向环",
+   "path": "models/CMU/seeker/gimbal.hh.sat.stp",
+   "sha256": "651deba6b2a950b9ece5c3a00ea09a47800194101461d336243df4d343c7fba6",
+   "size_mm": [
+    158.7,
+    155.9,
+    45.0
+   ],
+   "faces": 32,
+   "solids": 1
+  },
+  {
+   "id": "edm_countershaft",
+   "kind": "轴",
+   "what": "中间轴",
+   "path": "models/PTC/V18/asmdes18/parts/cluster_countershaft.hh.sat.stp",
+   "sha256": "d45952463409db3388dc65a7e2db42461df1c6615aef18adf513d202aa9a768a",
+   "size_mm": [
+    90.0,
+    350.0,
+    90.0
+   ],
+   "faces": 18,
+   "solids": 1
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "kind": "轴",
+   "what": "花键小齿轮轴",
+   "path": "models/PTC/V18/asmdes18/parts/pinion_shaft.hh.sat.stp",
+   "sha256": "c87f01bd8c5093a6e3af8e55335073e3fcc657302255c97e139bdee1e90b2588",
+   "size_mm": [
+    79.4,
+    440.0,
+    79.4
+   ],
+   "faces": 90,
+   "solids": 1
+  },
+  {
+   "id": "edm_impeller_shaft",
+   "kind": "轴",
+   "what": "叶轮轴",
+   "path": "models/VDS/impeller_shaft/impeller_shaft.stp",
+   "sha256": "e880954487f0594f08e037328736ea370622dfadb95e8bb228e31252b710d308",
+   "size_mm": [
+    111.5,
+    23.4,
+    23.4
+   ],
+   "faces": 9,
+   "solids": 1
+  },
+  {
+   "id": "edm_shift_fork",
+   "kind": "叉架",
+   "what": "拨叉",
+   "path": "models/PTC/V18/asmdes18/parts/shift_fork.hh.sat.stp",
+   "sha256": "7697b653c22bb2021cb91d3eab795a630dd3b3ab81e6a68212834f37f2d161a2",
+   "size_mm": [
+    150.0,
+    236.1,
+    77.5
+   ],
+   "faces": 18,
+   "solids": 1
+  },
+  {
+   "id": "edm_fork",
+   "kind": "叉架",
+   "what": "叉臂",
+   "path": "models/VDS/fork/fork.stp",
+   "sha256": "7f0925290ca2443007e8bf44c4c174fd24df7f167cb46684b1a8d9698e188d6c",
+   "size_mm": [
+    187.9,
+    101.6,
+    380.2
+   ],
+   "faces": 106,
+   "solids": 1
+  },
+  {
+   "id": "edm_s_bracket",
+   "kind": "叉架",
+   "what": "S 形支架",
+   "path": "models/VDS/s_bracket/s_bracket.stp",
+   "sha256": "76535ee597c08f80bf94f290e74d3fc567009ce7761598b71c5c293c7b4ec5d7",
+   "size_mm": [
+    159.1,
+    93.5,
+    50.8
+   ],
+   "faces": 54,
+   "solids": 1
+  }
+ ]
+}
