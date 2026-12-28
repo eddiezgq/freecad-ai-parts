@@ -60,31 +60,320 @@
  },
  "scheme": {
   "mode": "3-2-1",
-  "template": "block-T",
-  "datums": [
+  "template": "vise-PP",
+  "plate": {
+   "id": "fixture_element.kurt-manufacturing-company.dx6",
+   "drilled": false
+  },
+  "contacts": [
    {
-    "id": "L1",
-    "face": 17
+    "name": "导轨面1",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.020325,
+     0.967192
+    ],
+    "point_mm": [
+     -23.5999,
+     -196.85,
+     36.85
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
    },
    {
-    "id": "L2",
-    "face": 2
+    "name": "导轨面2",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.979675,
+     0.967192
+    ],
+    "point_mm": [
+     23.5999,
+     -196.85,
+     36.85
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
    },
    {
-    "id": "L3",
-    "face": 15
+    "name": "导轨面3",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.020325,
+     0.032808
+    ],
+    "point_mm": [
+     -23.5999,
+     -196.85,
+     1.25
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "导轨面4",
+    "role": "support",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.979675,
+     0.032808
+    ],
+    "point_mm": [
+     23.5999,
+     -196.85,
+     1.25
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口1",
+    "role": "locate",
+    "contact": "point",
+    "face": 24,
+    "at": [
+     0.081301,
+     0.069991
+    ],
+    "point_mm": [
+     -20.5999,
+     -192.85,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口2",
+    "role": "locate",
+    "contact": "point",
+    "face": 24,
+    "at": [
+     0.709349,
+     0.069991
+    ],
+    "point_mm": [
+     10.2999,
+     -192.85,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口3",
+    "role": "locate",
+    "contact": "point",
+    "face": 24,
+    "at": [
+     0.639566,
+     0.701137
+    ],
+    "point_mm": [
+     6.8666,
+     -156.78,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口4",
+    "role": "locate",
+    "contact": "point",
+    "face": 24,
+    "at": [
+     0.918699,
+     0.701137
+    ],
+    "point_mm": [
+     20.5999,
+     -156.78,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 15,
+    "at": [
+     0.081301,
+     0.069991
+    ],
+    "point_mm": [
+     -20.5999,
+     -192.85,
+     38.1
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 15,
+    "at": [
+     0.709349,
+     0.069991
+    ],
+    "point_mm": [
+     10.2999,
+     -192.85,
+     38.1
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 15,
+    "at": [
+     0.639566,
+     0.701137
+    ],
+    "point_mm": [
+     6.8666,
+     -156.78,
+     38.1
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口4",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 15,
+    "at": [
+     0.918699,
+     0.701137
+    ],
+    "point_mm": [
+     20.5999,
+     -156.78,
+     38.1
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
    }
   ],
-  "clamp_faces": [
-   16
-  ]
+  "bom": {
+   "fixture_element.kurt-manufacturing-company.dx6": 1
+  }
  },
  "result": {
-  "assembled": false,
-  "seconds": 143.237,
-  "stuck": [
-   "底面 F17 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
-  ]
+  "assembled": true,
+  "seconds": 2.508,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 28.9,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 1.0,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "eased": true,
+   "share_of": "force",
+   "stress_mpa": 155.0,
+   "torque_low": 0.1361,
+   "torque_high": 1.0,
+   "yield_need_mpa": 31.6,
+   "seconds": 0.4
+  }
  },
  "rules": {
   "fixture-families": "1",
@@ -92,5 +381,8 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
  }
 }

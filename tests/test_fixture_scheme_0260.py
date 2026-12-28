@@ -291,7 +291,7 @@ def test_to_run_fields(shaft):
 
 
 def test_auto_records_use_scheme():
-    for name, fam in (("wq_lowershaft", "axle-VV"), ("nist_ftc_11", "disc-H")):
+    for name, fam in (("wq_lowershaft", "cradle-HH"), ("nist_ftc_11", "disc-H")):
         d = json.loads((ROOT / ("tests/fixtures/before_s24/auto" if name == "nist_ftc_11" else "examples/fixtures/auto") / f"{name}_auto.json").read_text(encoding="utf-8"))
         assert d["auto"]["scheme_family"] == fam and set(d["auto"]["scheme_used"]) == set(d["runs"]) >= {"real"}      # S23 换路后的下轴只用真件库算过
         for run in d["runs"].values():

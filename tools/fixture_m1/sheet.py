@@ -166,12 +166,6 @@ def _said(run: Mapping, short: str) -> str:
     return next((m for it in (run.get("items") or {}).values() for _, m in it.get("findings", []) if "按自研压板族生成" in m and f"生成 {short}（" in m), "")
 
 
-def _said_crush(run: Mapping, c: Mapping) -> str:
-    """压不压得坏那句话；平口钳没有压板、支承，换成钳口的说法"""
-    vise = str((run.get("scheme") or {}).get("family")).startswith("vise-")
-    return KR.say(c).replace("压板都正对支承、下面一路实心", "钳口两边正对着、中间一路实心") if vise else KR.say(c)
-
-
 def screws(run: Mapping) -> list[tuple[str, int, str]]:
     """清单里没有的螺柱、螺母、螺钉（清单只有压板、垫块、V 形块、挡块本身）：(名称, 件数, 说明)。规格从方案记录取，取不到就写明要人查"""
     out: dict[tuple[str, str], int] = {}
@@ -334,7 +328,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
             o.append("<h3>螺柱、螺母、装块螺钉，另购</h3>" + _table(("名称", "件数", "说明"), sc))
         o.append("<h2>装配步骤</h2><ol>" + "".join(f"<li>{e(plain(s) + rear(run, s))}</li>" for s in in_order((run.get("assembly") or {}).get("steps", []))) + "</ol>")
         if c := (run.get("crush") or {}):
-            o.append(f"<h2>会不会把零件压坏</h2><p>{e(_said_crush(run, c))}。</p>" + torque(run, c))
+            o.append(f"<h2>会不会把零件压坏</h2><p>{e(KR.say(c))}。</p>" + torque(run, c))
         if gp := press_gaps(auto):
             o.append("<h2>压板离支承多远</h2><p>" + ("每块压板都压在支承的正上方，力直接传到底板。" if max(v for _, v in gp) < 1.0 else "平面上量，压紧点到最近的底面支承。离得远，零件在压板下面会受弯" + ("，上面已经查过。" if run.get("crush") else "，这里没有算。")) + "</p>"
                      + _table(("压紧处", "离最近的支承"), [(plain(re.sub(r"^压紧 (F\d+)@.*$", r"压紧 \1", n)), f"{v:g} mm") for n, v in gp]))

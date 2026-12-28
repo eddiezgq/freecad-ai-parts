@@ -99,9 +99,9 @@
       "verified": false
     },
     "grip_min_mm": {
-      "value": 6,
+      "value": 8,
       "text": "夹持面至少多高",
-      "reason": "再浅夹不稳",
+      "reason": "接触点离上下边各 4 mm，再浅就没有地方放",
       "tier": "问渠设计值",
       "verified": false
     },

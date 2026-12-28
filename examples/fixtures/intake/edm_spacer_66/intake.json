@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_spacer_66",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_spacer_66",
   "step": "edm_spacer_66.step",
@@ -16,11 +16,11 @@
   "shape_class": "block"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 0.5,
-  "合计": 215.4
+  "读零件": 0.4,
+  "合计": 62.8
  },
  "rules": {
   "fixture-families": "1",
@@ -42,6 +42,14 @@
   },
   {
    "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
@@ -79,19 +87,31 @@
    "why": [
     "夹得住只有 2.91 倍，要求 3.93 倍"
    ],
-   "seconds": 69.0
-  }
- ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 143.5
- },
- "gaps": [
+   "seconds": 57.3
+  },
   {
-   "kind": "no_support_place",
-   "text": "底面 F17 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
-   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+   "family": "vise",
+   "outcome": "passed",
+   "s_star": 28.9,
+   "seconds": 2.7
   }
  ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "share_of": "force",
+  "stress_mpa": 155.0,
+  "torque_low": 0.1361,
+  "torque_high": 1.0,
+  "yield_need_mpa": 31.6,
+  "seconds": 0.4
+ },
+ "scheme": "edm_spacer_66",
  "result": "examples/fixtures/intake/edm_spacer_66/auto.json"
 }

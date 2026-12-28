@@ -1,0 +1,123 @@
+{
+ "class": "块",
+ "part": "edm_spacer_66",
+ "geometry": "examples/fixtures/intake/edm_spacer_66/geometry.json",
+ "step_sha256": "0b1c1085f991d4910def20545acb960ffa65fc71426736beb64c9280d3087a68",
+ "topology": {
+  "faces": 25,
+  "face_types": {
+   "平面": 15,
+   "圆柱面": 10
+  },
+  "edges": 44,
+  "edge_types": {
+   "凸": 37,
+   "凹": 7
+  },
+  "bbox_mm": [
+   49.2,
+   57.2,
+   38.1
+  ]
+ },
+ "family": {
+  "code": "块｜一面两销、3-2-1、孔加端面｜对夹方向 3｜最长边 ≤100 mm",
+  "class": "block",
+  "preferred": "3-2-1",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "block-PTH-3-0",
+  "shape_class": "block",
+  "shape_name": "块",
+  "why": [
+   "有向外包 57.1 × 49.2 × 38.1 mm，实心度 0.43，平均壁厚 6.4 mm（最短边的 0.17）",
+   "以上都不是 → 块"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤100",
+  "max_edge_mm": 57.15,
+  "preferred": "3-2-1",
+  "text": "块｜一面两销、3-2-1、孔加端面｜对夹方向 3｜最长边 ≤100 mm"
+ },
+ "scheme_family": {
+  "mode": "3-2-1",
+  "name": "平口钳夹一对平行侧面，底面垫平行垫铁",
+  "template": "vise-PP",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "底面放在两条等高的平行垫铁上（或者直接放在钳身导轨面上，限三个自由度）；一个侧面靠固定钳口（限两个）；沿钳口方向没有挡块，见豁免"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 12,
+  "by_role": {
+   "支承": 4,
+   "定位": 4,
+   "压紧": 4
+  },
+  "by_element": {
+   "支承 · fixture_element.kurt-manufacturing-company.dx6": 4,
+   "定位 · fixture_element.kurt-manufacturing-company.dx6": 4,
+   "压紧 · fixture_element.kurt-manufacturing-company.dx6": 4
+  },
+  "in_rank": 5
+ },
+ "kits": null,
+ "fixture_matrix": {
+  "plate": "fixture_element.kurt-manufacturing-company.dx6",
+  "elements": 1,
+  "steps": 5
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.kurt-manufacturing-company.dx6",
+   "count": 1,
+   "source": "库存现有",
+   "kind": "目录"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "pass",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "pass",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 28.9,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "share_of": "force",
+  "stress_mpa": 155.0,
+  "torque_low": 0.1361,
+  "torque_high": 1.0,
+  "yield_need_mpa": 31.6,
+  "seconds": 0.4
+ },
+ "notes": [],
+ "gaps": [],
+ "seconds": {
+  "合计": 2.508,
+  "平口钳模板（real）": 2.508
+ }
+}

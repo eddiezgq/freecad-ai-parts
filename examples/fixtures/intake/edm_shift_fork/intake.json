@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_shift_fork",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_shift_fork",
   "step": "edm_shift_fork.step",
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.3,
-  "合计": 87.5
+  "读零件": 0.2,
+  "合计": 78.5
  },
  "rules": {
   "fixture-families": "1",
@@ -39,10 +39,18 @@
     "孔 Ø40 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø40 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
     "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
    ],
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
@@ -71,13 +79,13 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "site",
    "outcome": "passed",
    "s_star": 5.21,
-   "seconds": 85.1
+   "seconds": 75.8
   }
  ],
  "illustrative": true,

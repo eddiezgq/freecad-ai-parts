@@ -18,6 +18,7 @@ from ingest import kurt_vise as KV
 from tests.test_fixture_axle_bore_0260 import _shaft
 from tests.test_fixture_endcyl_0260 import kit  # noqa: F401
 from tests.test_fixture_flat4_0260 import _block
+from tools.fixture_m1 import crush as KR
 from tools.fixture_m1 import drilled as DR
 from tools.fixture_m1 import sheet as SH
 
@@ -205,4 +206,44 @@ def test_sheet_turns_force_shares_into_handle_torque():
     run = {"straps": {VISE["id"]: {"vise": VISE["id"], "torque": 108.5, "points": 4}}, "scheme": {"family": "vise-PP"}}
     t = SH.torque(run, {"status": "pass", "torque_low": 0.2, "torque_high": 0.8})
     assert "平口钳手柄" in t and f"–{math.floor(CR.vise_torque(0.8, 108.5))} N·m" in t
-    assert "钳口两边正对着" in SH._said_crush(run, {"status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "allow_mpa": 156.7, "stress_mpa": 90.0, "torque_low": 0.2, "torque_high": 0.8})
+    said = KR.say({"share_of": "force", "status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "allow_mpa": 156.7, "stress_mpa": 90.0, "torque_low": 0.2, "torque_high": 0.8})
+    assert "钳口两边正对着" in said and "夹紧力用到最大的 20%–80%" in said and "力矩拧到" not in said      # 几成是力的几成，不能说成力矩
+
+
+def test_four_jaw_points_on_a_small_part_are_added_up():
+    """接触点挤在一起、共用一段实体：合力除以整个断面也不许超"""
+    p, sb = _vised(_block(18.0, 40.0, 20.0)), _Solid(18.0, 40.0, 20.0)
+    allow = 156.7
+    assert p.ok and CR.Firm(sb.solid, sb.chords, allow).ease(p)
+    cs = _contacts(None, p)
+    press, _ = CR.forces(cs, p.straps)
+    lo, hi = p.part_boxes[0].lo, p.part_boxes[0].hi
+    x, z = min(hi[0], 76.2) - max(lo[0], -76.2), min(hi[2], 117.09) - lo[2]
+    assert sum(press) / (x * z) <= CR.straight(cs, press, sb.solid, sb.chords) <= allow * (1 + 1e-6)
+
+
+def test_twin_straps_each_get_their_own_torque_line():
+    from types import SimpleNamespace as N
+    row = lambda n, role, x, z, nz: N(name=n, role=role, element="css", point=(x, 0.0, z), normal=(0.0, 0.0, nz))
+    p = N(system=N(rows=[row("s1", "support", 0.0, 0.0, 1.0), row("s2", "support", 60.0, 0.0, 1.0), row("压板1", "clamp", 0.0, 20.0, -1.0), row("压板2", "clamp", 60.0, 20.0, -1.0)]),
+          straps={"css": {"body": "css-m16-175x60x40", "heel": 20, "b": 95, "a": 45.0, "torque": 156.0}}, rotation=((1, 0, 0), (0, 1, 0), (0, 0, 1)), offset=(0, 0, 0),
+          clamp_force_n=[27000.0, 27000.0], clamp_force=["", ""], steps=[])
+    sb = _Solid(200.0, 40.0, 20.0)
+    f = CR.Firm(sb.solid, sb.chords, 1.0)
+    f.allow = 0.7 * f._unit_stress((0, 0, 20.0), (0, 0, 0.0), [0, 0, -1]) * CR.press_max(p.straps["css"])
+    assert f.ease(p) and [t[:3] for t in p.steps] == ["压板1", "压板2"]
+
+
+def test_shaft_lying_askew_or_pressed_on_a_flat_is_still_looked_at(kit):  # noqa: F811
+    g, p = _axle(kit)
+    cs, sch = _contacts(g, p), {"rotation": p.rotation, "offset": p.offset, "pieces": [q.to_json() for q in p.pieces]}
+    press = CR.forces(cs, p.straps)[0]
+    a = math.radians(5)
+    bent = g | {"faces": [f | {"axis_dir": [0.0, math.sin(a), math.cos(a)]} if f["surface"] == "cylinder" else f for f in g["faces"]]}
+    p0 = bent["faces"][0]
+    c = {"name": "c", "role": "clamp", "point_mm": [p0["radius_mm"], *p0["axis_point"][1:]], "normal": [-1.0, 0.0, 0.0]}
+    got, why = CR.dents([c], [1000.0], sch, bent, E, NU)
+    assert got == [] and "轴线不沿" in why
+    flat = [q | {"point_mm": [x - 3.0 * y for x, y in zip(q["point_mm"], [-n for n in q["normal"]], strict=True)]} if q["role"] == "clamp" else q for q in cs]      # 压点沉下去 3 mm：压在铣扁上
+    got, why = CR.dents(flat, press, sch, g, E, NU)
+    assert why is None and {n for n, _ in got} == {"V1", "V2"}

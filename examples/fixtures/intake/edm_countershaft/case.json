@@ -300,32 +300,20 @@
   "夹得住_要求": 3.9312
  },
  "crush": {
-  "status": "pass",
-  "by": "fem",
+  "status": "fail",
+  "by": "contact",
   "material": "Q235",
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "stress_mpa": 168.7,
-  "meshes": [
-   {
-    "size_mm": 18.62,
-    "stress_mpa": 168.7
-   },
-   {
-    "size_mm": 12.41,
-    "stress_mpa": 164.5
-   }
-  ],
-  "where_mm": [
-   -15.0,
-   316.39,
-   0.13
-  ],
+  "dent": {
+   "pressure_mpa": 1026.4,
+   "limit_mpa": 392.4,
+   "where": "压板3"
+  },
   "torque_low": 0.7033,
-  "torque_high": 0.9288,
-  "yield_need_mpa": 178.0,
-  "seconds": 28.6
+  "torque_high": 0.1462,
+  "seconds": 0.0
  },
  "notes": [],
  "gaps": [
@@ -333,7 +321,7 @@
   "库里的件够不够拼：要做：V1（vbf-m12-v90-100x155x66.36-a3fcd2cf94）、V2（vbf-m12-v50-100x115x74.645-d70472227f）、压板1 后端平顶垫块（hb-m12-100x40x100-r）、压板1（css-m12-175x40x40-a85-z130-c84fe68560）、压板2 后端平顶垫块（hb-m12-100x40x100-r）、压板2（css-m12-175x40x40-a85-z"
  ],
  "seconds": {
-  "合计": 16.813,
-  "横放的轴模板（real）": 16.813
+  "合计": 9.306,
+  "横放的轴模板（real）": 9.306
  }
 }

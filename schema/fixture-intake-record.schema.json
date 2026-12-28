@@ -495,6 +495,12 @@
               "description": "压强最大的是哪一处"
             }
           }
+        },
+        "share_of": {
+          "enum": [
+            "force"
+          ],
+          "description": "torque_low、torque_high 是夹紧力的几成（平口钳）；没写就是拧紧力矩的几成"
         }
       },
       "allOf": [

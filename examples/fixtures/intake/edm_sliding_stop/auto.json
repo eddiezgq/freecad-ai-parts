@@ -82,8 +82,8 @@
   ]
  },
  "seconds": {
-  "合计": 4.01,
-  "压在厚实处模板（real）": 4.01
+  "合计": 3.483,
+  "压在厚实处模板（real）": 3.483
  },
  "runs": {
   "real": {
@@ -1834,7 +1834,7 @@
     "torque_low": 0.7321,
     "torque_high": 1.0,
     "yield_need_mpa": 37.3,
-    "seconds": 0.4
+    "seconds": 0.3
    }
   }
  }

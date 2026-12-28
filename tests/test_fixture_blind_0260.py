@@ -202,8 +202,9 @@ def test_no_code_knows_the_blind_parts_by_name():
             assert not [i for i in ids if i in text], f
 
 
-def test_second_score_matches_the_records():
-    lst, second = load(S25 / "list.json"), load(S25 / "second.json")
+def test_latest_score_matches_the_records():
+    """S26 用加了压痕检查、平口钳的程序重跑（third.json）；second.json 是 S25 当时的，留着对比"""
+    lst, second = load(S25 / "list.json"), load(S25 / "third.json")
     assert second["parts"] == [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
     for p in second["parts"]:
         if p["verdict"] == "passed":
