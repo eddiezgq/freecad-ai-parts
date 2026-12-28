@@ -11,9 +11,9 @@ from __future__ import annotations
 import itertools
 
 import numpy as np
+import scipy.fft as sf
 import scipy.sparse as sp
 import scipy.sparse.linalg as sl
-from scipy.ndimage import convolve
 
 CORNERS = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)])
 E_MIN = 1e-6                         # 空格子的相对刚度
@@ -201,15 +201,22 @@ class Filter:
     def __init__(self, active, radius, size=(1.0, 1.0, 1.0)):
         r = [int(np.ceil(radius / s)) - 1 if radius > s else 0 for s in size]
         g = np.meshgrid(*(np.arange(-k, k + 1) * s for k, s in zip(r, size)), indexing="ij")
-        self.h = np.maximum(0.0, radius - np.sqrt(sum(a * a for a in g)))
+        h = np.maximum(0.0, radius - np.sqrt(sum(a * a for a in g)))
+        # 快速傅里叶变换做卷积：耗时与过滤长度无关（直接卷积在过滤 6 格时占掉九成时间）
+        self.cut = tuple(slice(k, k + n) for k, n in zip(r, active.shape))
+        self.full = [sf.next_fast_len(n + 2 * k, real=True) for k, n in zip(r, active.shape)]
+        self.kernel = sf.rfftn(h, self.full)
         self.a = active.astype(float)
-        self.w = np.maximum(convolve(self.a, self.h, mode="constant"), 1e-30)
+        self.w = np.maximum(self._conv(self.a), 1e-12)
+
+    def _conv(self, x):
+        return sf.irfftn(sf.rfftn(x, self.full) * self.kernel, self.full)[self.cut]
 
     def forward(self, x):
-        return convolve(x * self.a, self.h, mode="constant") / self.w * self.a
+        return np.clip(self._conv(x * self.a) / self.w, 0.0, 1.0) * self.a
 
     def back(self, g):
-        return convolve(g * self.a / self.w, self.h, mode="constant") * self.a
+        return self._conv(g * self.a / self.w) * self.a
 
 
 def project(t, beta, eta=0.5):

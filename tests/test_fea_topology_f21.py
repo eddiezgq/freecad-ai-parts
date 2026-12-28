@@ -208,12 +208,39 @@ def test_an_island_is_removed():
     assert info["pieces"] == 2 and info["keep_connected"] and out[7, 0, 0] == 0 and out[7, 3, 3] == 1
 
 
-def test_thickness_sees_a_thin_web():
-    M = _fake((24, 16, 16))
-    thick, thin = np.zeros(M["n"]), np.zeros(M["n"])
-    thick[:, 4:12, 4:12] = 1
-    thin[:, 7:9, 4:12] = 1
-    assert solid.thickness(M, thick) > 2 * solid.thickness(M, thin)
+def _slab(a, b):
+    a, b = np.array(a, float), np.array(b, float)
+    p = a + np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]) * (b - a)
+    return p, np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]])
+
+
+@pytest.mark.parametrize("w", [4.0, 6.0, 9.0])
+def test_thickness_of_a_known_web(w):
+    """已知厚度的腹板：直角边不算薄处；误差不到半格"""
+    M = {"active": np.ones((40, 20, 20), bool), "n": (40, 20, 20), "size": (1.5, 1.5, 1.5), "origin": np.zeros(3)}
+    assert solid.thickness(M, *_slab((0, 9 - w / 2, 0), (60, 9 + w / 2, 30))) == pytest.approx(w, abs=0.75)
+
+
+def test_thin_members_are_dropped_and_thick_ones_kept():
+    M = _fake((32, 20, 20))
+    rho = np.zeros(M["n"])
+    rho[:, 2:12, 5:15] = 1                                        # 10 格厚
+    rho[:, 16:18, 5:15] = 1                                       # 2 格薄
+    rho[M["keep"]] = 1
+    out, gone = solid.drop_thin(M, rho, 6.0)
+    assert out[16, 7, 10] == 1 and out[16, 16:18, 10].max() == 0 and out[M["keep"]].min() == 1 and 0.1 < gone < 0.25
+
+
+def test_filter_equals_direct_convolution():
+    from scipy.ndimage import convolve
+
+    rng = np.random.default_rng(0)
+    a, size = rng.random((14, 9, 11)) > 0.2, (1.0, 1.1, 0.9)
+    x, f = rng.random(a.shape), core.Filter(a, 3.3, size)
+    g = np.meshgrid(*(np.arange(-4, 5) * s for s in size), indexing="ij")
+    h = np.maximum(0, 3.3 - np.sqrt(sum(q * q for q in g)))
+    want = convolve(x * a, h, mode="constant") / np.maximum(convolve(a * 1.0, h, mode="constant"), 1e-12) * a
+    assert np.allclose(f.forward(x), want, atol=1e-12)
 
 
 def test_surface_is_closed_and_points_outward():

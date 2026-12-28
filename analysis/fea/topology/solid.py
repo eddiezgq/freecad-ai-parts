@@ -11,9 +11,15 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.ndimage import binary_dilation, distance_transform_edt, label
+from scipy.ndimage import (
+    binary_dilation,
+    distance_transform_edt,
+    gaussian_filter,
+    label,
+    maximum_filter,
+)
 
-EXTEND = 3                           # 往零件外延伸几格
+EXTEND = 5                           # 往零件外延伸几格（要盖得住抹匀的范围）
 MAX_FACETS = 9000                    # 三角面太多时布尔运算很慢：超过就把场变粗一档
 CHIP_SHARE = 0.01
 
@@ -33,6 +39,21 @@ def largest_piece(model: dict, rho: np.ndarray, iso: float = 0.5):
     joined = bool((keep == main).all())
     out = np.where(on & (lab != main), 0.0, rho)
     return out, {"pieces": int(m), "removed_ratio": float((on & (lab != main)).sum() / on.sum()), "keep_connected": joined}
+
+
+def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
+    """去掉比 width 薄的筋、杆：直径 width 的球滚不到的格子清空（保留区不动）。过滤只能让大多数地方够厚，保证不了每一处。
+    返回（密度, 去掉的材料占比）"""
+    v, pad = _extend(model, rho)
+    h = model["size"]
+    on = v >= iso
+    half = (width - min(h)) / 2                                   # 格心到格心：量到的比真实的多半格
+    core = distance_transform_edt(np.pad(on, 1, mode="edge"), sampling=h)[1:-1, 1:-1, 1:-1] > half
+    reach = distance_transform_edt(~core, sampling=h) <= half + 0.5 * min(h) if core.any() else np.zeros_like(on)
+    cut = tuple(slice(pad, -pad) for _ in range(3))
+    gone = (on & ~reach)[cut] & model["active"] & ~model["keep"]
+    total = float((on[cut] & model["active"]).sum())
+    return np.where(gone, 0.0, rho), float(gone.sum() / total) if total else 0.0
 
 
 def _extend(model, rho):
@@ -132,12 +153,14 @@ def _coarser(v):
     return v.reshape(v.shape[0] // 2, 2, v.shape[1] // 2, 2, v.shape[2] // 2, 2).mean((1, 3, 5))
 
 
-def shape(model: dict, rho: np.ndarray, target_mm3: float):
+def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0):
     """光顺后的封闭表面（mm）。等值面的高度调到与原零件求交后的体积等于目标。返回（点, 三角形, 等值, 估计体积）"""
     from analysis.fea.topology.model import fill
 
     v, pad = _extend(model, rho)
     size, origin = np.array(model["size"]), np.array(model["origin"])
+    if round_mm:                                                  # 按长度抹匀：斜撑交汇处的尖凹角变成圆角（应力才收敛）；比它厚的壁不变薄
+        v = gaussian_filter(v, round_mm / size, mode="nearest", truncate=2.5)
     factor = 1
     _p, t = surface(v, 0.5)
     while len(t) > MAX_FACETS and factor < 4:
@@ -208,12 +231,27 @@ def write_step(model: dict, p, t, out: str | Path) -> dict:
         return {"volume_mm3": float(vol), "facets": n, "solids": len(got), "chips_mm3": float(chips)}
 
 
-def thickness(model: dict, rho: np.ndarray) -> float:
-    """最薄处（mm）：骨架上的内切球直径。取 2 % 分位，避开尖角"""
-    v, _pad = _extend(model, rho)
-    on = v >= 0.5
-    d = distance_transform_edt(on, sampling=model["size"])
-    ridge = on & (d >= np.max([np.roll(d, s, a) for a in range(3) for s in (1, -1)], axis=0) - 1e-9)
-    inner = ridge & ~binary_dilation(~on)                         # 只看里面的脊
-    r = d[inner] if inner.any() else d[on]
-    return float(2 * np.quantile(r, 0.02) - min(model["size"]))
+THIN_SHARE = 0.02                    # 中间层上比“最薄处”还薄的点最多占多少
+
+
+def thickness(model: dict, p, t) -> float:
+    """实体外形（点、三角形，mm）上量的最薄处：壁、杆中间层上内切球的直径，取 2 % 分位。格子比优化用的细到四分之一。
+    直角边、尖角处内切球沿角平分线一路变大，不是中间层，不算"""
+    from analysis.fea.topology.model import fill
+
+    k = 4
+    n, h = tuple(k * v for v in model["n"]), tuple(v / k for v in model["size"])
+    part = np.concatenate(list(model["tri"].values())) if model.get("tri") else None
+    whole = fill(part, n, h, model["origin"], 1) >= 0.5 if part is not None else model["active"].repeat(k, 0).repeat(k, 1).repeat(k, 2)
+    on = np.pad((fill(p[t], n, h, model["origin"], 1) >= 0.5) & whole, 1)
+    if not on.any():
+        return 0.0
+
+    def middle(v):
+        d = distance_transform_edt(v, sampling=h)
+        return d, v & (d >= maximum_filter(d, 3) - 0.35 * min(h))
+    d, mid = middle(on)
+    mid &= ~binary_dilation(middle(np.pad(whole, 1))[1], iterations=k)      # 原零件自己的薄壁不是优化造成的
+    if not mid.any():
+        return float("inf")
+    return float(2 * np.quantile(d[mid], THIN_SHARE) - min(h) / 2)

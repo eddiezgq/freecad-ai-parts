@@ -20,6 +20,8 @@ GREY_TOL = 0.05
 VOLUME_TOL = 0.03
 DELIVER_TOL = 0.15                   # 新实体的应变能与优化预测之差
 THICK_SHARE = 0.80
+FILTER_SHARE = 1.6                   # 过滤长度 ÷ 最小壁厚：支架实测 1.0 倍时最薄处只有要求的 6 成，1.6 倍到 8 成半
+ROUND_SHARE = 0.28                   # 凹角抹圆的长度 ÷ 最小壁厚：不抹时最大应力随网格加密一直涨，抹后两层只差 2 %
 LIMITS = [
     "拓扑优化的结果是小平面拼成的实体，不能像草图那样改尺寸",
     "找到的是局部最优：离参考下限还差多少写在结果里，不保证没有更好的形状",
@@ -107,18 +109,22 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
                       "strain_energy_nmm": {c["id"] or "all": e / E / 2 for c, e in zip(M["cases"], r["cases"])}}
     items.append(trust.item("黑白", trust.PASS if r["grey"] <= GREY_TOL else trust.UNKNOWN,
                             f"中间密度指标 {r['grey'] * 100:.1f} %（限 {GREY_TOL * 100:.0f} %）", "把最小壁厚调小，或把用料比提高一些再算"))
-    rho, piece = solid.largest_piece(M, r["rho"])
-    res["pieces"] = piece["pieces"]
+    rho, thin = solid.drop_thin(M, r["rho"], float(spec["min_size_mm"]))
+    rho, piece = solid.largest_piece(M, rho)
+    res.update(pieces=piece["pieces"], thin_removed_ratio=round(thin, 4))
+    np.savez_compressed(Path(out) / f"density-{round(ratio * 100):02d}.npz", rho=rho.astype(np.float32), size=M["size"], origin=M["origin"])
     if not piece["keep_connected"]:
         items.append(trust.item("连通", trust.FAIL, "受力面和约束面没有连成一块：这个用料比做不出能传力的零件", "把用料比提高，或把最小壁厚调小"))
         return {**res, "trust": {"items": items, "verdict": trust.FAIL}}
     items.append(trust.item("连通", trust.PASS, "受力面与约束面连成一块" + (f"，去掉了 {piece['pieces'] - 1} 个孤岛" if piece["pieces"] > 1 else "")))
-    thick = solid.thickness(M, rho)
-    res["thinnest_mm"] = round(thick, 2)
-    items.append(trust.item("最小壁厚", trust.PASS if thick >= THICK_SHARE * spec["min_size_mm"] else trust.UNKNOWN,
-                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm）", "把最小壁厚调大一些再算"))
     want = ratio * M["volume_mm3"]
-    p, t, iso, _v = solid.shape(M, rho, want)
+    p, t, iso, _v = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]))
+    thick = solid.thickness(M, p, t)
+    if math.isfinite(thick):
+        res["thinnest_mm"] = round(thick, 2)
+    items.append(trust.item("最小壁厚", trust.PASS if thick >= THICK_SHARE * spec["min_size_mm"] else trust.UNKNOWN,
+                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁不算" if math.isfinite(thick)
+                            else "没有新做出来的薄壁", "把最小壁厚调大一些再算"))
     step = Path(out) / f"optimized-{round(ratio * 100):02d}.step"
     try:
         w = solid.write_step(M, p, t, step)
@@ -185,7 +191,7 @@ def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]
     inner, mat = _inner(study)
     M = model.build(study, inner, spec, ccx)
     E = float(mat["elastic_modulus_mpa"])
-    P = core.Problem(M["n"], M["size"], M["active"], M["keep"], M["fixed"], [(c["weight"], c["f"]) for c in M["cases"]], float(spec["min_size_mm"]),
+    P = core.Problem(M["n"], M["size"], M["active"], M["keep"], M["fixed"], [(c["weight"], c["f"]) for c in M["cases"]], FILTER_SHARE * float(spec["min_size_mm"]),
                      float(mat["poisson_ratio"]), M["skew"])
     # 格子模型准不准：原零件两边各算一次
     base = _by_case(study, inner, ccx, max(1.5 * max(M["size"]), (M["volume_mm3"] / 5000) ** (1 / 3)))
