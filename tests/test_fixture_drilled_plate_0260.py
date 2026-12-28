@@ -202,7 +202,7 @@ def test_smaller_sizes():
 
 def test_explain_must_name_aux_supports():
     """结论靠辅助支承的案例，讲解里不说就退回"""
-    case = json.loads((ROOT / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case = json.loads((ROOT / "tests/fixtures/before_s24/cases/nist_ftc_06.json").read_text(encoding="utf-8"))
     case["bricks"] = [*case["bricks"], {"id": "辅助支承（x）", "count": 4, "kind": "其他"}]       # S12 后 FTC-06 不靠辅助支承了，要靠的例子在副本里设
     fs = FX.facts(case)
     assert fs["aux_need"]["value"] == 4 and fs["plate_holes"]["value"] == len(case["drill"]["holes"]) and fs["std_s"]["value"] < 3.93
@@ -214,7 +214,7 @@ def test_explain_must_name_aux_supports():
 
 def test_committed_case_is_consistent():
     """提交的 FTC-06 案例：标准底板没过关、开孔底板过关，孔壁合规，依赖写明"""
-    run = json.loads((ROOT / "examples/fixtures/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
+    run = json.loads((ROOT / "tests/fixtures/before_s24/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
     dr, tab = run["drill"], run["plates"]["table"]
     assert run["plates"]["used"] == "按零件开孔" and tab["标准底板"]["label"] == "示意不通过" and tab["按零件开孔"]["label"] == "示意通过"
     assert not dr["bad"] and "辅助支承" not in dr.get("depends", "") + dr.get("missing", "")          # S12：支承放到压板下面，不再靠辅助支承

@@ -13,8 +13,11 @@ from engine.fixture import elements as E
 from engine.fixture import family as F
 from engine.fixture.family import Made, _ceil5, _design, _given, _r1
 
-UPRIGHT, DISC, POST = "v_block_upright", "locating_disc_step", "rest_post"
+UPRIGHT, DISC, POST, SIDE, FOOT = "v_block_upright", "locating_disc_step", "rest_post", "side_post", "press_foot"
 POST_H_MIN_MM, POST_H_MAX_D = 10.0, 4.0         # rest_post R1
+NEST, NEST_T_MM, NEST_PIN_MM, NEST_EDGE_MM = "nest_plate", 12.0, 8.0, 16.0        # nest_plate R1、R2
+SIDE_H_MAX_D, SIDE_OVER_MM = 4.0, 5.0           # side_post R1：最高几倍外径、柱顶高出接触点多少
+FOOT_L_MAX_D = 5.0                              # press_foot R1
 SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
 
 
@@ -144,6 +147,63 @@ def rest_post(height_mm: float, plate: Mapping, slim: bool = False) -> Made:
     return _comp(fid, f"RP-M{d}-D{D:g}x{H:g}", "rest_pad", "contact", ps, _mount(fid, "R1", th, "thread", "下端外螺纹拧进底板", [(0.0, 0.0)]), (D, D, H), text)
 
 
+def side_post(contact_mm: float, plate: Mapping, top_mm: float | None = None) -> tuple[Made, float, float]:
+    """侧定位柱：零件侧面靠在柱的外圆上，接触点离底板 contact_mm，侧面上沿离底板 top_mm（柱不高出它，给压板让路）。返回 (元件, 外径, 高)"""
+    fid = SIDE
+    pl, th, d = F._plate_thread(plate)
+    bore = F.A.nominal(pl.port["spec"].get("locating_bore_diameter_mm"))
+    if d is None or not bore or not F.is_drilled(plate):
+        return Made(None, "侧定位柱只装按零件开孔、孔口有定位孔的底板"), 0.0, 0.0
+    D, H = _ceil5(2.0 * d), _ceil5(contact_mm + SIDE_OVER_MM)                                    # R1
+    if top_mm is not None and H > top_mm:
+        H = round(max(contact_mm + 1.0, top_mm), 2)
+    if not POST_H_MIN_MM <= H <= SIDE_H_MAX_D * D + 1e-9:
+        return Made(None, f"侧定位柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{SIDE_H_MAX_D * D:g} 之间（R1）"), 0.0, 0.0
+    text = f"圆柱 Ø{D:g} × 高 {H:g} mm，外圆磨光淬硬，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，顶面开内六角；零件侧面靠在外圆上；受推力时的弯曲没有核"
+    ps = {"material": _design("steel", fid, "R2"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "height_mm": _design(H, fid, "R1"),
+          "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    port = _mount(fid, "R1", th, "locating_screw", "定位段插孔口定位孔，下端螺纹拧紧", [(0.0, 0.0)])
+    port["spec"]["locating_bore_diameter_mm"] = _design(float(bore), fid, "R1")
+    return _comp(fid, f"SP-M{d}-D{D:g}x{H:g}", "stop", "contact", ps, port, (D, D, H), text, "S24"), D, H
+
+
+def nest_plate(size, pins: Sequence[tuple[float, float]], pin_top: float, plate: Mapping) -> tuple[Made, list[tuple[float, float]]]:
+    """托板带三销：窄薄的小件整面放在托板上，外形靠三个压入的圆柱销。size：板长宽；pins：销心（板中心起算）；pin_top：销顶离底板。返回 (元件, 螺钉位置)"""
+    fid = NEST
+    _pl, th, d = F._plate_thread(plate)
+    if d is None or d not in F.SHCS_HEAD_MM or not F.is_drilled(plate):
+        return Made(None, "托板只装按零件开孔的底板"), []
+    dk, kh = F.SHCS_HEAD_MM[d]
+    ls = F.screw_length(d, NEST_T_MM - kh - 0.5 + F.ENGAGE_BASE * d)
+    e = _ceil5(dk / 2 + 1.0 + 2.0)                                                               # R1
+    L, W = size
+    scr = [(sx * (L / 2 - e), sy * (W / 2 - e)) for sx in (-1, 1) for sy in (-1, 1)]
+    if NEST_T_MM - kh - 0.5 < 3.0 or ls is None or min(L, W) < 2 * e + 2 * d:
+        return Made(None, f"M{d} 螺钉头沉不进 {NEST_T_MM:g} mm 厚的托板（R1），或者板太窄"), []
+    if any(math.dist(p, q) < (NEST_PIN_MM + dk + 1.0) / 2 + 2.0 for p in pins for q in scr):
+        return Made(None, "托板的销和装板螺钉挤在一起"), []
+    text = (f"钢板长 {L:g} × 宽 {W:g} × 厚 {NEST_T_MM:g} mm，顶面磨平托住整个零件底面；三个 Ø{NEST_PIN_MM:g} 圆柱销压入，中心在 {'、'.join(f'({x:.2f}, {y:.2f})' for x, y in pins)}（板中心起算），"
+            f"高出顶面 {pin_top - NEST_T_MM:g}；四角四颗 M{d}×{ls:g} 内六角螺钉，头沉进板里；销的弯曲没有核")
+    ps = {"material": _design("steel", fid, "R3"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "length_mm": _design(L, fid, "R1"), "width_mm": _design(W, fid, "R1"), "height_mm": _design(pin_top, fid, "R2")}
+    return _comp(fid, f"NP-M{d}-{L:g}x{W:g}x{NEST_T_MM:g}", "locating_plate", "contact", ps, _mount(fid, "R1", th, "screw", "四颗内六角螺钉从顶面沉孔拧进底板", scr), (L, W, pin_top), text, "S24"), scr
+
+
+def press_foot(length_mm: float, plate: Mapping) -> tuple[Made, float]:
+    """加长压脚：拧在压板鼻端下面，从围墙上面伸到槽底、台阶上去压。返回 (元件, 外径)"""
+    fid = FOOT
+    _pl, th, d = F._plate_thread(plate)
+    if d is None:
+        return Made(None, f"底板螺纹 {th} 认不出，加长压脚生成不了"), 0.0
+    D, L = _ceil5(1.5 * d), round(float(length_mm), 3)                                           # R1
+    if not 10.0 <= L <= FOOT_L_MAX_D * D + 1e-9:
+        return Made(None, f"加长压脚长 {L:g} 要在 10–{FOOT_L_MAX_D * D:g} 之间（R1）"), 0.0
+    text = f"圆柱 Ø{D:g} × 长 {L:g} mm，下端平、倒角，上端螺钉固定在压板鼻端（压板鼻端配钻一个孔）；只受压，偏心和侧向力没有核"
+    ps = {"material": _design("steel", fid, "R2"), "height_mm": _design(L, fid, "R1"), "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary", "frame": {"origin_mm": [0.0, 0.0, L], "axis": [0.0, 0.0, 1.0]},
+            "spec": {"role": _given("mount", "顶面贴压板鼻端"), "mount_kind": _given("screw", f"{fid} R1：一颗螺钉从压板上面拧进来"), "thread": _given(th, f"{fid}：照压板的螺纹"), "positions_mm": [[0.0, 0.0]]}}
+    return _comp(fid, f"PF-M{d}-D{D:g}x{L:g}", "spacer", "contact", ps, port, (D, D, L), text, "S24"), D
+
+
 def rest_choices(pool: Mapping, plate: Mapping) -> list[tuple[float, float, str]]:
     """能拧进这块底板的目录平面支承钉 [(高, 工作面直径, id)]，矮的在前"""
     th = F._plate_thread(plate)[1]
@@ -173,4 +233,4 @@ def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Ma
                  port, (D, D, H + 1.0 + into_mm), text, "S21"), D
 
 
-__all__ = ["StepDisc", "Upright", "pin_seat", "rest_choices", "rest_post", "step_disc", "v_upright"]
+__all__ = ["StepDisc", "Upright", "nest_plate", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]

@@ -81,6 +81,7 @@ def load_table(small: bool = False) -> dict:
     return t
 
 
+FIRM = None                      # 送件时给的 crush.Firm：直接模板挑摆法时连压不压得坏一起看（ADR-0260 S24）；不给就只看夹得住
 GIVEN: dict = {}      # 送件人给的：{"machined_face": 面序号, "cutting_force_n": 主切削力, "raw_base": 底面是毛坯}（ADR-0260 S17、S20）；不给就全按示意
 
 
@@ -704,6 +705,11 @@ def _scheme_s(p) -> float | None:
     return next((f.measured for f in p.f3.result.findings if f.measured is not None), None)
 
 
+def _score(p) -> float:
+    """挑摆法用的分：夹得住的倍数。给了零件实体的，会压坏的压板已经先降了力矩（ADR-0260 S24）"""
+    return (p.score if p.score is not None else _scheme_s(p)) or 0.0
+
+
 def scheme_load(part: str, small: bool = False) -> dict:
     """方案族模板放件用的示意切削载荷（ADR-0260 S2a 补充）：同规则表，交 scheme.hold_f3。small：小件档（ADR-0260 S9）"""
     st, _, _ = illustrative(part, "3-2-1", [], None, small)
@@ -854,11 +860,11 @@ def endcyl_runs(out: dict, cfg: dict, real_plates, real_comps, only: str | None 
         if only and e["id"] != only:
             continue
         for sr in (SERIES, False) if SERIES is True else (SERIES,):            # 系列压板放不下、没过关的，再用按需求定做的
-            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=need)
+            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=need, firm=FIRM)
             if not p.ok:
                 why.append(f"{e['name']}：{'；'.join(p.why)}")
                 continue
-            s = _scheme_s(p) or 0.0
+            s = _score(p)
             if best is None or s > best[0] + 1e-6:
                 best = (s, p, loc, e)
             if need is not None and s >= need:
@@ -888,7 +894,7 @@ RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放�
 
 
 # 原来的方案没过关时按先后试的模板：表、名字、哪一步加的。端面加圆柱另有 endcyl_runs；要求底面先加工平的放最后
-DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19")}
+DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24")}
 
 
 def direct_runs(key: str, out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
@@ -902,6 +908,8 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     always：不看原来的（直接套模板、改旧方案时用），没过关的也留下。几何文件是旧格式（没有各面范围、没有重心）的不动。
     表里几条按先后试（支承从少到多），前一条过关就停；前一条连放都放不下的，后面更多支承的也不试——除非是围不住重心"""
     from engine.workholding.clamp_factors import safety_factor
+    if key == "site" and FIRM is None:                    # 要零件实体；只有几何摘要的（重跑语料）不套这族
+        return out
     g = json.loads((ROOT / out["geometry"]).read_text(encoding="utf-8"))
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
@@ -920,19 +928,21 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
+    if key == "site" and SB.is_small(g, load_table()):
+        first = [*DR.small_plates(real_plates), *first]
     for e in ents if first else ():
         placed = False
-        for sr in (SERIES, False) if SERIES is True else (SERIES,):
-            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop)
+        for sr in (SERIES, False) if SERIES is True and FIRM is None else (SERIES,):      # 定做的压板没有压力上限，压不压得坏判不了：要查的就不用
+            p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop, firm=FIRM)
             if not p.ok:
                 why += p.why
                 continue
-            placed, s = True, _scheme_s(p) or 0.0
+            placed, s = True, _score(p)
             if best is None or s > best[0] + 1e-6:
                 best = (s, p, loc, e)
             if need is not None and s >= need:
                 break
-        if best and need is not None and best[0] >= need or not placed and not any("围不住" in w for w in why):      # 三个点围不住重心的，四个可能围得住
+        if best and need is not None and best[0] >= need or key != "site" and not placed and not any("围不住" in w for w in why):      # 三个点围不住重心的，四个可能围得住
             break
     out["seconds"][f"{label}模板（real）"] = round(time.perf_counter() - t0, 3)
     out["seconds"]["合计"] = round(out["seconds"].get("合计", 0.0) + time.perf_counter() - t0, 3)

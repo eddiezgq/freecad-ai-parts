@@ -71,6 +71,7 @@ class View:
     fb: list[tuple[tuple, tuple]]               # 各面的范围（底板方向的坐标）
     cover: list[A.Box]
     polys: dict = field(default_factory=dict)
+    exact: Callable | None = None               # exact(v, 盒子)：外包说碰了，再按真实实体查一遍（ADR-0260 S24）；不给就信外包
 
     def poly(self, i: int):
         if i not in self.polys:
@@ -150,7 +151,7 @@ def view(geom: Mapping, down) -> View | None:
 def moved(v: View, d) -> View:
     add = lambda p: tuple(p[k] + d[k] for k in range(3))
     ends = [End((e.c[0] + d[0], e.c[1] + d[1]), e.R, e.ri, e.z + d[2], e.faces, e.side, (e.zs[0] + d[2], e.zs[1] + d[2]), e.bore) for e in v.ends]
-    return View(v.geom, v.m, add(v.off), ends, [(add(a), add(b)) for a, b in v.fb], [A.Box(add(b.lo), add(b.hi)) for b in v.cover])
+    return View(v.geom, v.m, add(v.off), ends, [(add(a), add(b)) for a, b in v.fb], [A.Box(add(b.lo), add(b.hi)) for b in v.cover], exact=v.exact)
 
 
 def column(v: View, p, e: End, margin: float, base_margin: float | None = None) -> tuple[int, float] | None:
@@ -205,7 +206,7 @@ def _hits(v: View, b: A.Box, near=None) -> bool:
     if not any(A._overlap(b, q) for q in v.cover):
         return False
     return any(all(lo[k] < b.hi[k] - A.TOL and hi[k] > b.lo[k] + A.TOL for k in range(3)) and not (near and _on_axis(v, i, near))
-               for i, (lo, hi) in enumerate(v.fb))
+               for i, (lo, hi) in enumerate(v.fb)) and (v.exact is None or v.exact(v, b))
 
 
 def _on_axis(v: View, i: int, near) -> bool:
@@ -405,7 +406,10 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
                 if abs(float(sm.comp["params"]["clamp_reach_mm"]["value"]) - a) > 1e-6:
                     continue
                 land = tuple(float(sm.comp["params"][q]["value"]) for q in ("nose_land_length_mm", "nose_land_width_mm"))
-                if face is not None and _land_share((x, y), u, land, v.poly(face)) < _p("land_min_share") - 1e-9:
+                key = ("land", x, y, u, land, face, v.m, v.off)
+                if face is not None and key not in cache_:
+                    cache_[key] = _land_share((x, y), u, land, v.poly(face))
+                if face is not None and cache_[key] < _p("land_min_share") - 1e-9:
                     why = "压板鼻端的凸台压在面上的不够多"
                     break
                 bs = [b for p in ps for b in p.boxes]

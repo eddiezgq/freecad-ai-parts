@@ -94,6 +94,7 @@ class Placement:
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
     plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
+    score: float | None = None                              # 挑摆法用的分：夹得住的倍数；压不压得坏判不了的给 0.01（ADR-0260 S24）
 
 
 # ---------------------------------------------------------------- 坐标
@@ -217,6 +218,8 @@ def _face_poly(geom: Mapping, i: int, m, off, drop: int):
 
 def _inside(pt, poly, margin: float) -> bool:
     outer, holes = poly
+    if margin <= 0:                                       # 不留边：在外圈里、不在孔里就行，离边多远不用算
+        return A._inside_poly(pt, outer) and not any(A._inside_poly(pt, h) for h in holes)
     if not A._inside_poly(pt, outer) or A._edge_dist(pt, outer) < margin - 1e-9:
         return False
     return all(not A._inside_poly(pt, h) and A._edge_dist(pt, h) >= margin - 1e-9 for h in holes)
@@ -1087,9 +1090,9 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
 
 def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], stock: Mapping, comps: Mapping,
         cands: Mapping | None, margin: float, pin_plate: Mapping, load: Mapping | None = None, n_straps: int = 2,
-        strap_force_n: float | None = None, series: bool | frozenset = False, need: float | None = None) -> tuple[Placement, M.Locating | None]:
+        strap_force_n: float | None = None, series: bool | frozenset = False, need: float | None = None, firm=None) -> tuple[Placement, M.Locating | None]:
     """按方案族模板放件、出三矩阵、定位判断和五项。返回 (Placement, 定位判断)。load：示意切削载荷（ADR-0260 S2a 补充，
-    见 hold_f3），不给就“夹得住”照旧判不了"""
+    见 hold_f3），不给就“夹得住”照旧判不了。firm：crush.Firm，直接模板挑摆法时连压不压得坏一起看（ADR-0260 S24）"""
 
     if family_id == "shaft-V":
         p = place_shaft(geom, rec, plates, comps, stock, cands, margin, n_straps, strap_force_n, series)
@@ -1099,9 +1102,12 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
         from importlib import import_module
 
         def held(q: Placement) -> float | None:
+            known = firm is None or firm.ease(q)           # 会压坏的压板先把力矩降下来，再算夹不夹得住
             hold_f3(q, geom, load)
-            return None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need)
+            s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
+            q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
+            return q.score
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith("site-") else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

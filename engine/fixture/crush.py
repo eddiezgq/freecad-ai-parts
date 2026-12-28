@@ -119,6 +119,121 @@ def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callabl
     return top if cl else None
 
 
+def _ticks(a: float, b: float) -> list[float]:
+    """a 到 b 之间 3 的倍数；不到两个的加上两头"""
+    got = [3.0 * k for k in range(math.ceil(a / 3.0), math.floor(b / 3.0) + 1)]
+    return got if len(got) > 1 else [a, *got, b]
+
+
+class Firm:
+    """模板挑摆法时用的“压不压得坏”（ADR-0260 S24）：只看压板正对支承、中间一路实体的短柱；别的情形留给最后那道检查。
+    solid、chords 同 straight（零件坐标），allow：许用应力"""
+
+    def __init__(self, solid, chords, allow: float):
+        self.solid, self.chords, self.allow, self._got, self._box = solid, chords, allow, {}, {}
+
+    def _unit_stress(self, a, b, n) -> float:
+        key = tuple(round(x, 3) for x in (*a, *b))
+        if key not in self._got:
+            self._got[key] = column({"normal": n, "point_mm": a}, {"point_mm": b}, 1.0, self.chords) if self.solid(a, b) else math.inf
+        return self._got[key]
+
+    @staticmethod
+    def _back(v, p) -> list[float]:
+        return [sum(v.m[r][k] * (p[r] - v.off[r]) for r in range(3)) for k in range(3)]
+
+    def stress(self, v, q, z: float) -> float:
+        """view v 里压点 q（x、y、压紧面高 …）压到高 z 的支承，单位力的短柱应力"""
+        return self._unit_stress(self._back(v, q[:3]), self._back(v, (q[0], q[1], z)), [-v.m[2][k] for k in range(3)])
+
+    def touch(self, v, p, n) -> bool:
+        """点 p 是不是真的在零件表面上：顺着 n（朝零件里面）走，0.1 到 1 mm 深全是实体"""
+        return self.solid(self._back(v, [a + 0.05 * b for a, b in zip(p, n, strict=True)]), self._back(v, [a + 1.05 * b for a, b in zip(p, n, strict=True)]))
+
+    def column(self, v, p, e, edge: float) -> tuple[int, float] | None:
+        """p 正上方能压的平面：(面号, 高)。从 e 那层底面到它一路是实体，上面是空的；周围 edge 以内压紧面都是平的、连着的。同 endcyl.column，但按真实实体查"""
+        up = [v.m[2][c] for c in range(3)]
+        z0 = v.ends[0].z - 1.0
+        run = lambda x, y: [(z0 + a, z0 + b) for a, b in self.chords(self._back(v, (x, y, z0)), up) if b > 0]
+        got = [t for t in run(*p) if t[1] - t[0] > 0.05]
+        if not got or abs(got[-1][0] - e.z) > 0.02:
+            return None
+        top = got[-1][1]
+        for k in range(8):
+            g = math.radians(45 * k)
+            r = run(p[0] + edge * math.cos(g), p[1] + edge * math.sin(g))
+            if not r or abs(r[-1][1] - top) > 0.02:
+                return None
+        for i, f in enumerate(v.geom["faces"]):
+            if f["surface"] == "plane" and v.up(i) > 1 - 1e-6 and abs(v.z(i) - top) < 0.02 and all(v.fb[i][0][k] <= p[k] <= v.fb[i][1][k] for k in (0, 1)):
+                return i, v.z(i)
+        return None
+
+    def round_hits(self, v, c, r: float, h: float) -> bool:
+        """立在底板上的圆柱（圆心 c，半径 r，高 h）里有没有零件的实体：圆周 24 条、半径中间 12 条、中心一条竖线"""
+        up = [v.m[2][k] for k in range(3)]
+        for q, n in ((r, 24), (r * 0.55, 12), (0.0, 1)):
+            for k in range(n):
+                g = 2 * math.pi * k / n
+                if any(b > 0 and a < h for a, b in self.chords(self._back(v, (c[0] + q * math.cos(g), c[1] + q * math.sin(g), 0.0)), up)):
+                    return True
+        return False
+
+    def hits(self, v, b) -> bool:
+        """盒子（缩进 0.25 mm）里有没有零件的实体：沿零件的三个方向各有一片间隔 3 mm 的线（全零件共用，算过的记住），看落在盒子里的
+        那些线上有没有实体。比外包准；比 3 mm 小、又躲在线之间的尖角会漏，放好以后另做一次精确复核"""
+        p, q = self._back(v, [x + 0.25 for x in b.lo]), self._back(v, [x - 0.25 for x in b.hi])
+        lo, hi = [min(x) for x in zip(p, q, strict=True)], [max(x) for x in zip(p, q, strict=True)]
+        if min(h - a for a, h in zip(b.lo, b.hi, strict=True)) <= 0.5:
+            return False
+        for k in (0, 1, 2):
+            i, j = (c for c in range(3) if c != k)
+            for x in _ticks(lo[i], hi[i]):
+                for y in _ticks(lo[j], hi[j]):
+                    if any(t1 > lo[k] and t0 < hi[k] for t0, t1 in self._line(k, i, j, x, y)):
+                        return True
+        return False
+
+    def _line(self, k: int, i: int, j: int, x: float, y: float) -> list:
+        key = (k, round(x, 2), round(y, 2))
+        if key not in self._box:
+            p, d = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+            p[i], p[j], d[k] = x, y, 1.0
+            self._box[key] = self.chords(p, d)
+        return self._box[key]
+
+    def ease(self, p) -> bool:
+        """放好的一套，逐块压板算它压得多重：会压坏的，把这块的拧紧力矩降到刚好压不坏（改 straps 的 torque 和压力下限，写进说明）。
+        降得太多容易松，或者压板不是系列件（没有压力上限），返回 False。不正对支承的不在这里判"""
+        rows = p.system.rows
+        sup = [r.point for r in rows if r.role == "support"]
+        back = lambda q: [sum(p.rotation[r][k] * (q[r] - p.offset[r]) for r in range(3)) for k in range(3)]
+        cl, cut = [r for r in rows if r.role == "clamp"], {}
+        for r in cl:
+            if (s := p.straps.get(r.element)) is None:
+                return False
+            under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
+            if under is None or r.normal[2] > -0.999:
+                continue
+            t = self._unit_stress(back(r.point), back(under), [-p.rotation[2][k] for k in range(3)]) * press_max(s)
+            if t > self.allow:
+                cut[r.element] = min(cut.get(r.element, 1.0), self.allow / t)
+        if any(f < _p("torque_min_share") for f in cut.values()):
+            return False
+        for cid, f in cut.items():
+            old = float(p.straps[cid]["torque"])
+            p.straps[cid] = p.straps[cid] | {"torque": float(math.floor(old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
+            cut[cid] = p.straps[cid]["torque"] / old          # 圆整到 1 N·m 以后实际降了多少
+        for k, r in enumerate(cl):
+            if r.element in cut:
+                new = p.straps[r.element]["torque"]
+                f = cut[r.element]
+                p.clamp_force_n[k] = None if p.clamp_force_n[k] is None else p.clamp_force_n[k] * f
+                p.clamp_force[k] += f"；全力会压坏零件，{r.name}只拧到 {new:g} N·m（规定的 {f:.0%}），压力按比例降"
+                p.steps.append(f"{r.name} 的螺母只拧到 {new:g} N·m：再紧会压坏零件")
+        return True
+
+
 def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | None:
     """点 p 落在零件的哪个面上（平面、外圆），n 是接触反力的方向（指向零件里面）"""
     best = None
@@ -173,9 +288,14 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
             "steps": [{"id": "clamp", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": int(_p("time_limit_s"))}, None
 
 
+def slack(straps: Mapping) -> float:
+    """降过力矩的几块里，降得最多的那块现在是额定的几成；没降过的是 1"""
+    return min((float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
+
+
 def window(stress: float, allow: float, s_star: float, required: float) -> tuple[float, float]:
     """拧紧力矩占额定的几成：(下限, 上限)。应力、夹得住的倍数都和压板力成正比"""
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "straight", "study", "table", "window"]
+__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "window"]
