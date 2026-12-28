@@ -1,5 +1,5 @@
 {
- "about": "验证题的变异测试（ADR-0212 F9-8，tools/fea_mutation.py）：BASE 不变异；其余每个变异下各题通过（pass）、失败（fail）、跳过（skip）。某题“抓住”一个变异 = BASE 通过、该变异下失败。HYPER105、CREEP105 只改 *HYPERELASTIC、*CREEP 的参数，VM-01～79 的输入里没有这两种卡片，未重跑，状态同 BASE。PLY5 只改 *ORIENTATION，VM-01～87 的输入里没有这种卡片，未重跑，状态同 BASE。CRACKOPEN 只改裂纹的闭合核查，VM-01～97 没有裂纹，未重跑，状态同 BASE。HYPER105、CREEP105、PLY5、CRACKOPEN 对 VM-107～112 同理未重跑；GYRO0 只改转子的陀螺项，VM-01～106 没有转子分析步，未重跑，状态同 BASE。ROTORGUARD 只改转子分析的前提核查，VM-01～106 同理未重跑。",
+ "about": "验证题的变异测试（ADR-0212 F9-8，tools/fea_mutation.py）：BASE 不变异；其余每个变异下各题通过（pass）、失败（fail）、跳过（skip）。某题“抓住”一个变异 = BASE 通过、该变异下失败。HYPER105、CREEP105 只改 *HYPERELASTIC、*CREEP 的参数，VM-01～79 的输入里没有这两种卡片，未重跑，状态同 BASE。PLY5 只改 *ORIENTATION，VM-01～87 的输入里没有这种卡片，未重跑，状态同 BASE。CRACKOPEN 只改裂纹的闭合核查，VM-01～97 没有裂纹，未重跑，状态同 BASE。HYPER105、CREEP105、PLY5、CRACKOPEN 对 VM-107～112 同理未重跑；GYRO0 只改转子的陀螺项，VM-01～106 没有转子分析步，未重跑，状态同 BASE。ROTORGUARD 只改转子分析的前提核查，VM-01～106 同理未重跑。VM-126～131（冲击跌落）只跑了 BASE、VELO105、E105（126、130 两题）、DROPGUARD（131），其余变异没有跑，不记状态；VELO105、DROPGUARD 只改起步速度与跌落核查，VM-01～125 没有，未重跑。",
  "ccx": "2.21",
  "mutants": {
   "E101": {
@@ -181,12 +181,32 @@
     "zh": "连接件过硬的算前检查失灵",
     "en": "overly stiff connectors not flagged before solving"
    }
+  },
+  "VELO105": {
+   "kind": {
+    "zh": "求解器输入",
+    "en": "solver input"
+   },
+   "what": {
+    "zh": "起步速度、撞击速度 +5 %",
+    "en": "starting and impact velocity +5 %"
+   }
+  },
+  "DROPGUARD": {
+   "kind": {
+    "zh": "核查",
+    "en": "checks"
+   },
+   "what": {
+    "zh": "跌落的能量、冲量、离开地面三项核查失灵",
+    "en": "drop checks for energy, impulse and leaving the floor disabled"
+   }
   }
  },
  "seconds": {
-  "BASE": 1483,
+  "BASE": 2468,
   "E101": 1503,
-  "E105": 1466,
+  "E105": 2007,
   "NU25": 1686,
   "RHO103": 1466,
   "LOAD102": 1422,
@@ -202,7 +222,9 @@
   "STIFFGUARD": 192,
   "INERTIA0": 179,
   "RIGIDSOFT": 169,
-  "LINKK105": 186
+  "LINKK105": 186,
+  "VELO105": 975,
+  "DROPGUARD": 3
  },
  "status": {
   "BASE": {
@@ -330,7 +352,13 @@
    "VM-124": "pass",
    "VM-125": "pass",
    "VM-115": "pass",
-   "VM-116": "pass"
+   "VM-116": "pass",
+   "VM-126": "pass",
+   "VM-127": "pass",
+   "VM-128": "pass",
+   "VM-129": "pass",
+   "VM-130": "pass",
+   "VM-131": "pass"
   },
   "E101": {
    "VM-01": "pass",
@@ -582,7 +610,9 @@
    "VM-124": "pass",
    "VM-125": "pass",
    "VM-115": "fail",
-   "VM-116": "pass"
+   "VM-116": "pass",
+   "VM-126": "pass",
+   "VM-130": "fail"
   },
   "NU25": {
    "VM-01": "pass",
@@ -2073,6 +2103,16 @@
    "VM-125": "pass",
    "VM-115": "fail",
    "VM-116": "fail"
+  },
+  "VELO105": {
+   "VM-126": "fail",
+   "VM-127": "fail",
+   "VM-128": "fail",
+   "VM-129": "fail",
+   "VM-130": "fail"
+  },
+  "DROPGUARD": {
+   "VM-131": "fail"
   }
  },
  "catches": {
@@ -2519,6 +2559,25 @@
   ],
   "VM-125": [
    "STIFFGUARD"
+  ],
+  "VM-126": [
+   "VELO105"
+  ],
+  "VM-127": [
+   "VELO105"
+  ],
+  "VM-128": [
+   "VELO105"
+  ],
+  "VM-129": [
+   "VELO105"
+  ],
+  "VM-130": [
+   "E105",
+   "VELO105"
+  ],
+  "VM-131": [
+   "DROPGUARD"
   ]
  },
  "killed": {
@@ -2559,6 +2618,7 @@
    "VM-121",
    "VM-122",
    "VM-123",
+   "VM-130",
    "VM-14",
    "VM-15",
    "VM-19",
@@ -2773,6 +2833,16 @@
   ],
   "STIFFGUARD": [
    "VM-125"
+  ],
+  "VELO105": [
+   "VM-126",
+   "VM-127",
+   "VM-128",
+   "VM-129",
+   "VM-130"
+  ],
+  "DROPGUARD": [
+   "VM-131"
   ]
  }
 }

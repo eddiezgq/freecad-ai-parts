@@ -3,7 +3,8 @@
   DATAE105：材料库返回的弹性模量 × 1.05（数据错误：求解与参考值若都从材料库取 E，会同时错）；
   TRUSTTOL：网格收敛核查的容差放宽 10 倍（缺省 5 % → 50 %；核查层错误）；
   CRACKOPEN：裂纹的闭合核查失效，受压的裂纹也当成张开（细则-F16）；
-  RIGIDSOFT / INERTIA0：远端点的刚性连接当成柔性写 / 附加质量的转动惯量漏写；STIFFGUARD：连接件过硬的算前检查失灵（细则-F19）。
+  RIGIDSOFT / INERTIA0：远端点的刚性连接当成柔性写 / 附加质量的转动惯量漏写；STIFFGUARD：连接件过硬的算前检查失灵（细则-F19）；
+  VELO105 / DROPGUARD：起步速度、撞击速度 +5 % / 跌落的核查失灵（细则-F20）。
 """
 import math
 import os
@@ -73,3 +74,13 @@ def pytest_configure(config):
     elif mut == "STIFFGUARD":
         from analysis.fea import safety
         safety.stiff_connector_item = lambda *a, **k: None
+    elif mut == "VELO105":
+        from analysis.fea import drop
+        orig_v = drop.start_velocity
+        drop.start_velocity = lambda *a: {n: 1.05 * v for n, v in orig_v(*a).items()}
+    elif mut == "DROPGUARD":
+        from analysis.fea import drop
+        drop.ENERGY_TOL = drop.IMPULSE_TOL = 1e9
+        drop.GAP = -1e9
+        orig_c = drop.contact_time
+        drop.contact_time = lambda *a: (orig_c(*a)[0], True)

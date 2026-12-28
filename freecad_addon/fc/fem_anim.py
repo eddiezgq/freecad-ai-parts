@@ -36,6 +36,11 @@ def shapes(result: dict, wd: Path) -> list[dict]:
             for k, U in enumerate(_modes(wd / "solver" / str(st["id"]) / "job.frd", X, len(st["freqs"])) or [u]):
                 out.append({"step": st["id"], "name": T(f"分析步 {st['id']}：第 {k + 1} 阶，{st['freqs'][k]['hz']:g} Hz"), "kind": "modal",
                             "positions": X, "triangles": tri, "u": U})
+        elif st["type"] in ("drop", "transient"):                  # 撞击过程（细则-F20）：有逐时刻的位移才放
+            from freecad_addon.fc import fem_drop
+
+            if mv := fem_drop.motion(st, wd):
+                out.append(mv)
         elif st["type"] == "static":
             out.append({"step": st["id"], "name": T(f"分析步 {st['id']}：静力变形"), "kind": "static", "positions": X, "triangles": tri, "u": u})
     return out
@@ -110,28 +115,32 @@ def render(sh: dict, path: Path, scale: float | None = None, frames: int = FRAME
     X, tri, u = sh["positions"], sh["triangles"], sh["u"]
     if len(tri) > MAX_TRI:
         raise AnimError(T(f"表面有 {len(tri)} 个三角形，超过动画的上限 {MAX_TRI}：把网格尺寸调大再算"))
-    s = float(scale) if scale else auto_scale(X, u)
+    moving = sh["kind"] == "motion"                      # 撞击过程：按时间顺序一帧一个时刻，不放大（整体位移比变形大得多）
+    s = float(scale) if scale else 1.0 if moving else auto_scale(X, u)
     V = _view(X)
     mag = np.linalg.norm(u, axis=1)
-    fs = factors(sh["kind"], frames)
-    ext = np.concatenate([(X + a * s * u) @ V.T for a in (min(fs), max(fs))])
+    if moving:
+        us = [sh["frames"][int(i)] for i in np.unique(np.linspace(0, len(sh["frames"]) - 1, frames).round())]
+    else:
+        us = [a * u for a in factors(sh["kind"], frames)]
+    far = [us[0], us[-1], u] if moving else [us[int(np.argmin(factors(sh["kind"], frames)))], us[int(np.argmax(factors(sh["kind"], frames)))]]
+    ext = np.concatenate([(X + s * x) @ V.T for x in far])
     lo, hi = ext[:, :2].min(axis=0), ext[:, :2].max(axis=0)
     k = min((SIZE[0] - 80) / max(hi[0] - lo[0], 1e-9), (SIZE[1] - 150) / max(hi[1] - lo[1], 1e-9))
     mid = (lo + hi) / 2
     font = _font(ImageFont, 20)
-    val = mag[tri].mean(axis=1) / mag.max()
     rest = (X @ V.T)[:, :2]
     to_px = lambda p: FINE * np.stack([SIZE[0] / 2 + (p[:, 0] - mid[0]) * k, SIZE[1] / 2 + 25 - (p[:, 1] - mid[1]) * k], 1)
     edges = _outline(X, tri)
     r0 = to_px(rest)
     imgs = []
-    for a in fs:
-        P = (X + a * s * u) @ V.T
+    for x in us:
+        P = (X + s * x) @ V.T
         q = to_px(P)
         n = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]])
         n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
         light = 0.45 + 0.55 * np.abs(n[:, 2])
-        col = (_color(val * abs(a)) * light[:, None]).astype(np.uint8)
+        col = (_color(np.linalg.norm(x, axis=1)[tri].mean(axis=1) / mag.max()) * light[:, None]).astype(np.uint8)
         im = Image.new("RGB", (SIZE[0] * FINE, SIZE[1] * FINE), (250, 250, 252))
         dr = ImageDraw.Draw(im)
         for e in edges:
@@ -142,12 +151,12 @@ def render(sh: dict, path: Path, scale: float | None = None, frames: int = FRAME
         im = im.reduce(FINE)
         dr = ImageDraw.Draw(im)
         dr.text((20, 14), sh["name"], fill=(31, 36, 48), font=font)
-        dr.text((20, 42), T(f"变形放大 {s:g} 倍；灰线是没变形的样子") if sh["kind"] == "static" else T("振型只有形状没有大小；灰线是没变形的样子"),
+        dr.text((20, 42), T("真实位移，没有放大；灰线是碰到之前的位置") if moving else T(f"变形放大 {s:g} 倍；灰线是没变形的样子") if sh["kind"] == "static" else T("振型只有形状没有大小；灰线是没变形的样子"),
                 fill=(90, 96, 110), font=_font(ImageFont, 16))
         imgs.append(im.quantize(256))
     path = Path(path)
     imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=60, loop=0)
-    return {"path": path, "scale": s, "frames": len(imgs), "peak_mm": float(max(abs(a) for a in fs) * s * mag.max())}
+    return {"path": path, "scale": s, "frames": len(imgs), "peak_mm": float(max(np.linalg.norm(x, axis=1).max() for x in us) * s)}
 
 
 def _outline(X, tri) -> np.ndarray:

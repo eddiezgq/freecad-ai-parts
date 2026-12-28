@@ -41,7 +41,7 @@ TYPE_ZH = {"fixed": "固定", "cyl_support": "圆柱面支承", "symmetry": "对
            "centrifugal": "离心", "remote_load": "远端载荷", "temperature": "温度变化", "face_temperature": "按面温度", "temperature_field": "带入温度场", "mass": "附加质量", "remote_displacement": "远端约束", "bonded": "绑定",
            "contact": "接触", "bolt_preload": "螺栓预紧", "bolt": "螺栓连接", "spring": "弹簧", "bushing": "衬套", "bearing": "轴承", "joint": "关节",
            "static": "静力", "modal": "模态", "buckling": "线性屈曲",
-           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）", "rotor": "转子动力学"}
+           "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱", "transient": "瞬态", "creep": "蠕变", "fracture": "断裂", "crack_growth": "裂纹扩展", "collapse": "压溃（带初始缺陷）", "rotor": "转子动力学", "drop": "跌落"}
 # 动力学各步在报告里列的主要数值：结果里的键（/ 分层）、名字、单位（细则-F13 PR ⑥）
 DYN = {"harmonic": (("peak/frequency_hz", "位移峰值频率", "Hz"), ("peak/u_amp_mm", "最大位移幅值", "mm"), ("stress_peak/vm_amp_max_mpa", "最大应力幅值", "MPa")),
        "random": (("u_rms_max_mm", "位移均方根最大值", "mm"), ("vm_rms_max_mpa", "应力均方根最大值", "MPa"), ("vm_3sigma_mpa", "三倍均方根应力", "MPa")),
@@ -808,6 +808,9 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             more = f"；载荷还能放大 {L.num('result', b + '/load_margin', '倍')}" if s.get("load_margin") is not None else ""
             p(f"断裂（分析步 {L.txt('result', b + '/id')}，裂纹 {L.txt('result', b + '/crack/id')}）：最大应力强度因子 "
               f"{L.num('result', b + '/k_max_mpa_sqrt_m', 'MPa·√m')}{more}；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+        elif s["type"] == "drop":
+            p(f"跌落（分析步 {L.txt('result', b + '/id')}）：以 {L.num('result', b + '/impact_speed_m_s', 'm/s')} 撞上不变形的地面，最大撞击力 {L.num('result', b + '/force_max_n', 'N')}，"
+              f"最大减速度是重力加速度的 {L.num('result', b + '/deceleration_max_g', '倍')}，最大应力 {L.num('result', b + '/vm_max_mpa', 'MPa')}；可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "rotor":
             ex = [k for k, c in enumerate(s["criticals"]) if c["excited"] and c["in_range"]]
             what = "、".join(L.num("result", f"{b}/criticals/{k}/rpm", "rpm") for k in ex)
@@ -1284,6 +1287,23 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             p("局部坐标：z 沿连接的轴向（弹簧为弹簧方向），x 为参考方向在垂直面上的投影；没给轴向的按全局坐标。"
               "锁住的方向按罚刚度处理，残余相对位移见可信度核查“连接单元”一项。")
 
+    def drop_section(s, b):
+        """细则-F20：撞击条件、撞击力、能量"""
+        h(f"分析步 {L.txt('result', b + '/id')}：跌落", 2)
+        n = lambda k, u="": L.num("result", f"{b}/{k}", u)
+        rows = [["跌落高度", n("drop_height_mm", "mm")]] if "drop_height_mm" in s else []
+        rows += [["撞击速度", n("impact_speed_m_s", "m/s")], ["朝下的方向", L.vec("result", b + "/down")], ["与地面的摩擦系数", n("friction")],
+                 ["最大撞击力", n("force_max_n", "N")], ["发生在", n("force_max_time_s", "s")], ["最大减速度（重力加速度的倍数）", n("deceleration_max_g")],
+                 ["接触时间", n("contact_time_s", "s")], ["弹起速度与撞击速度之比", n("rebound_ratio")],
+                 ["最大应力", n("vm_max_mpa", "MPa")], ["最大应力的位置", L.vec("result", b + "/vm_max_at_mm", "mm")]]
+        if s.get("peeq_max") is not None:
+            rows.append(["最大等效塑性应变", n("peeq_max")])
+        rows += [["撞击前的动能", n("energy/impact_j", "J")], ["撞后的内能（含塑性耗散）", n("energy/internal_j", "J")], ["撞后的动能", n("energy/kinetic_j", "J")],
+                 ["计算时长", n("end_time_s", "s")], ["步长上限", n("max_increment_s", "s")]]
+        table(["项目", "值"], rows)
+        for k, _x in enumerate(s.get("notes") or []):
+            p(L.txt("result", f"{b}/notes/{k}", True))
+
     def remote_points(s, b):
         """细则-F19：远端点的位移、转角，约束住的方向上的反力（矩）"""
         rows = []
@@ -1432,6 +1452,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             crack_section(s, b)
         elif s["type"] == "rotor":
             rotor_section(s, b)
+        elif s["type"] == "drop":
+            drop_section(s, b)
         elif s["type"] in DYN:
             dynamic_section(s, b)
             for k, bh in enumerate(s.get("bolt_history") or []):         # 细则-F15 决定 5：预紧力松弛

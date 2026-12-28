@@ -1728,6 +1728,85 @@
    "catches": [
     "STIFFGUARD"
    ]
+  },
+  {
+   "id": "VM-126",
+   "test": "tests/test_fea_drop_f20.py::test_elastic_bar_hits_rigid_floor",
+   "category": "dynamic",
+   "title": {
+    "zh": "弹性杆竖直落地：应力波与接触时间",
+    "en": "Elastic bar dropped on end: stress wave and contact time"
+   },
+   "source": "σ = ρcv, t = 2L/c",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-127",
+   "test": "tests/test_fea_drop_f20.py::test_steel_ball_hits_rigid_floor",
+   "category": "dynamic",
+   "title": {
+    "zh": "钢球落地：赫兹撞击",
+    "en": "Steel ball on a rigid floor: Hertz impact"
+   },
+   "source": "Hertz impact: F = K δ^1.5, t = 2.943 δ/v",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-128",
+   "test": "tests/test_fea_drop_f20.py::test_taylor_copper_bar",
+   "category": "dynamic",
+   "title": {
+    "zh": "铜杆以 227 m/s 撞墙（Taylor 杆，塑性大变形）",
+    "en": "Copper rod at 227 m/s (Taylor bar, large plastic deformation)"
+   },
+   "source": "AFRL-RW-EG-TR-2011-167, table of published results: length 21.26–21.44 mm, radius 6.97–7.24 mm",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-129",
+   "test": "tests/test_fea_drop_f20.py::test_two_equal_bars_swap_velocity",
+   "category": "dynamic",
+   "title": {
+    "zh": "两根相同的杆相撞：速度互换",
+    "en": "Two equal bars collide: velocities are exchanged"
+   },
+   "source": "one-dimensional elastic impact",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-130",
+   "test": "tests/test_fea_drop_f20.py::test_block_strikes_cantilever",
+   "category": "dynamic",
+   "title": {
+    "zh": "重块砸悬臂梁端",
+    "en": "Block striking the end of a cantilever"
+   },
+   "source": "energy method: δ = v√(m/k)",
+   "catches": [
+    "E105",
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-131",
+   "test": "tests/test_fea_drop_f20.py::test_checks_catch_bad_impacts",
+   "category": "trust",
+   "title": {
+    "zh": "跌落：能量对不上、冲量对不上、时长太短，都要判未知",
+    "en": "Drop: energy mismatch, impulse mismatch and too short a run must all be unknown"
+   },
+   "source": "—",
+   "catches": [
+    "DROPGUARD"
+   ]
   }
  ],
  "mutants": {
@@ -1802,6 +1881,14 @@
   "STIFFGUARD": {
    "zh": "核查：连接件过硬的算前检查失灵",
    "en": "checks: overly stiff connectors not flagged before solving"
+  },
+  "VELO105": {
+   "zh": "求解器输入：起步速度、撞击速度 +5 %",
+   "en": "solver input: starting and impact velocity +5 %"
+  },
+  "DROPGUARD": {
+   "zh": "核查：跌落的能量、冲量、离开地面三项核查失灵",
+   "en": "checks: drop checks for energy, impulse and leaving the floor disabled"
   }
  }
 }
