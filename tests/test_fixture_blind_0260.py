@@ -181,6 +181,12 @@ def test_small_end_face_gets_a_post_that_touches_it(kit):  # noqa: F811
 
 
 # ---------------------------------------------------------------- 带偏心孔的圆件、成绩单
+def test_round_part_with_off_centre_holes_says_the_angle_is_not_located():
+    e = [q for q in T.table()["entries"] if q["by"] == "turned"]
+    assert [q["id"] for q in e] == ["site-T3"] and T.table()["entries"][-1]["id"] == "site-T3"      # 别的都定不住才轮到它
+    assert "没有定位" in e[0]["condition"] and "找正" in e[0]["condition"]
+
+
 def test_list_was_fixed_and_the_first_score_is_kept():
     lst, first = load(S25 / "list.json"), load(S25 / "first.json")
     assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7 and all(len(p["sha256"]) == 64 for p in lst["parts"])
