@@ -56,6 +56,9 @@ ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束
 ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
+ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
+
+
 # ------------------------------------------------------------------ 界面小工具
 
 
@@ -2794,6 +2797,160 @@ def _design_panel(an, name: str, variables: dict, *, points: str = "", even: int
     return p, p.result, pngs
 
 
+def _topo_block(name: str, load=(0, 0, -1)):
+    """拓扑优化的毛坯：100×40×60 的方块，左端两个 φ9 通孔固定，右端一个 φ16 孔受 1500 N，6061-T6"""
+    import FreeCAD
+    import Part
+
+    doc = new_doc(name)
+    V = FreeCAD.Vector
+    b = doc.addObject("Part::Feature", "Block")
+    sh = Part.makeBox(100, 40, 60)
+    for x, z, r in ((12, 12, 4.5), (12, 48, 4.5), (86, 30, 8)):
+        sh = sh.cut(Part.makeCylinder(r, 40, V(x, 0, z), V(0, 1, 0)))
+    b.Shape = sh
+    doc.recompute()
+    hole = {round(f.Surface.Radius, 2): [] for f in sh.Faces if "Cylinder" in f.Surface.TypeId}
+    for i, f in enumerate(sh.Faces, 1):
+        if "Cylinder" in f.Surface.TypeId:
+            hole[round(f.Surface.Radius, 2)].append(f"Face{i}")
+    an = analysis(doc)
+    fixed(doc, an, [(b, tuple(hole[4.5]))])
+    force(doc, an, [(b, tuple(hole[8.0]))], 1500, load)
+    setup_panel(an, {"Block": "6061-T6"}, ["static|"], mesh_size=6.0)
+    doc.save()
+    return doc, an, b
+
+
+def _topology(an, name: str, *, ratio: str = "35", size: str = "10", depth: str = "4", making: str = "", symmetry: str = "", timeout=9000):
+    """“拓扑优化”面板：填好 → 开始算 → 边算边看形状 → 对比表。返回（面板, 结果, 截图）"""
+    from freecad_addon.gui import fem_topo_panel as P
+
+    p = P.show(an)
+    p.form.setMinimumWidth(620)
+    pump(0.5)
+    p.ratios.setText(ratio)
+    p.size.setText(size)
+    p.depth.setText(depth)
+    p.making.setCurrentIndex(p.making.findData(making))
+    for a in symmetry:
+        p.sym[a].setChecked(True)
+    pump(0.5)
+    pngs = [shot(f"{name}-setup")]
+    p.go.click()
+    if not p.running:
+        raise RuntimeError(f"没有开始算：{p.state.text()}")
+    doc = an.Document
+    seen = lambda: getattr(doc.getObject(P.PREVIEW), "Mesh", None)
+    wait(lambda: not p.running or (seen() is not None and " 9/" in p.state.text() + " "), timeout, "看到形状")
+    if p.running:
+        import FreeCADGui
+
+        FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+        FreeCADGui.SendMsgToActiveView("ViewFit")
+        pngs.append(shot(f"{name}-preview"))
+    wait(lambda: not p.running, timeout, "拓扑优化算完")
+    pump(0.5)
+    pngs.append(shot(f"{name}-table"))
+    return p, p.result, pngs
+
+
+def row_7_13_1():
+    """拓扑优化从头走到尾：方块留 35 % → 形状预览 → 核查全过 → 新实体放进新文档，孔还是原来的孔，云图和报告接得上；重量、软硬自己再量一遍"""
+    import FreeCADGui
+
+    from freecad_addon.fc import fem_flow as F
+    from freecad_addon.gui import fem_topo_panel as P
+
+    doc, an, b = _topo_block("r7131")
+    whole = b.Shape.Volume
+    p, r, pngs = _topology(an, "r7131")
+    if r is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    d = r["data"]["designs"][0]
+    checks = [fact("算的时候三维视图里看得到形状", doc.getObject(P.PREVIEW) is not None and len(pngs) == 3, str(pngs)),
+              fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
+              fact("原零件没有动", abs(b.Shape.Volume / whole - 1) < 1e-9, "")]
+    p.put.click()
+    if p.placed is None:
+        raise RuntimeError(f"没有放进文档：{p.state.text()}")
+    new, an2 = p.placed
+    part = next(o for o in new.Objects if "FapBody" in o.PropertiesList)
+    pump(1.0)
+    FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+    FreeCADGui.SendMsgToActiveView("ViewFit")
+    pngs.append(shot("r7131-solid"))
+    radii = sorted(round(f.Surface.Radius, 3) for f in part.Shape.Faces if "Cylinder" in f.Surface.TypeId)
+    checks += [fact("新实体是一个有效的封闭实体", part.Shape.isValid() and len(part.Shape.Solids) == 1, ""),
+               check("新实体的体积 ÷ 原零件", part.Shape.Volume / whole, 0.35, 0.03),
+               fact("新实体没有长到零件外面", part.Shape.cut(b.Shape).Volume < 1e-4 * whole, ""),
+               fact("三个孔还在，半径没变", {4.5, 8.0} <= set(radii), str(radii)),
+               fact("原零件上没有拆出别的东西：预览已撤掉", doc.getObject(P.PREVIEW) is None, "")]
+    _study, res, _wd = F.last_run(an2)
+    s = res["data"]["steps"][0]
+    checks += [fact("新文档里的算例就是复核用的那份，结果接得上", s["vm_max_mpa"] == d["verify"]["vm_max_mpa"] and s["trust"]["verdict"] == "pass", str(d.get("verify"))),
+               fact("云图读进来了", any(o.TypeId == "Fem::FemResultObjectPython" for o in an2.Group), "")]
+    rep = F.make_report(an2, number="ACC-7131", revision="A", reason="验收", lang=os.environ.get("FAP_LANG") or "zh")
+    from docx import Document
+
+    text = "\n".join(x.text for x in Document(rep["docx"]).paragraphs)
+    checks.append(fact("报告里有“拓扑优化的来历”一节", ("Topology optimisation" if os.environ.get("FAP_LANG") == "en" else "拓扑优化的来历") in text, ""))
+    return row("7.13.1", "拓扑优化：从设到出实体再复核", checks, pngs)
+
+
+def row_7_13_2():
+    """只能从 +y 一面加工，形状上下对称 → 核查“制造约束”通过；自己在新实体上打点：去掉的地方朝 +y 看出去没有料挡着，上下两半体积相等"""
+    import FreeCAD
+    import Part
+
+    _doc, an, b = _topo_block("r7132")
+    p, r, pngs = _topology(an, "r7132", ratio="40", making="one+y", symmetry="z")
+    if r is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    d = r["data"]["designs"][0]
+    it = {i["name"]: i for i in d["trust"]["items"]}
+    sh = Part.read(d["step_path"])
+    V = FreeCAD.Vector
+    gone = blocked = 0
+    for i in range(24):                                    # 一条条沿 y 的线：从 +y 看进去，第一次碰到料以后就不该再有空处
+        for k in range(14):
+            q = V(2 + 4.17 * i, 0, 2 + 4.31 * k)
+            ray = Part.makeLine(q, V(q.x, 40, q.z))
+            here = ray.common(b.Shape).Length
+            seg = [(e.BoundBox.YMin, e.BoundBox.YMax) for e in ray.common(sh).Edges]
+            if here < 39.9:
+                continue                                   # 原来就有孔的地方不算
+            gone += 40 - sum(y1 - y0 for y0, y1 in seg)
+            if seg:
+                blocked += max(0.0, max(y1 for _y, y1 in seg) - sum(y1 - y0 for y0, y1 in seg))
+    low = sh.common(Part.makeBox(100, 40, 30)).Volume
+    checks = [fact("“制造约束”核查通过", it.get("制造约束", {}).get("verdict") == "pass", str(it.get("制造约束"))),
+              fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({n: [i["verdict"], i["text"]] for n, i in it.items()}, ensure_ascii=False)),
+              fact("打线复查：刀具够不着的空处不到去掉材料的 1 %", gone > 1000 and blocked <= 0.01 * gone, f"去掉 {gone:.0f} mm，被挡住 {blocked:.1f} mm"),
+              check("下半的体积 ÷ 上半", low / (sh.Volume - low), 1.0, 0.01),
+              check("留下的材料", sh.Volume / b.Shape.Volume, 0.40, 0.03)]
+    pngs.append(shot("r7132-done"))
+    if p.placed is None:
+        p.put.click()
+        pump(1.0)
+        pngs.append(shot("r7132-solid"))
+    return row("7.13.2", "只能从一面加工：没有倒扣", checks, pngs)
+
+
+def row_7_13_3():
+    """留得太少：最小壁厚 10 mm 只留 15 % → 做不出连成一块的零件，判“不通过”并说改法，不给实体，也不能放进文档"""
+    _doc, an, _b = _topo_block("r7133")
+    p, r, pngs = _topology(an, "r7133", ratio="15")
+    said = p.state.text() + p.text.text()
+    d = r["data"]["designs"][0] if r else {}
+    it = {i["name"]: i for i in (d.get("trust") or {}).get("items") or []}
+    checks = [fact("判不通过：受力面和约束面没有连成一块", (it.get("连通") or {}).get("verdict") == "fail", json.dumps(it, ensure_ascii=False)[:600]),
+              fact("没有给出实体、重量和安全系数", not d.get("step_path") and "verify" not in d and d.get("mass_kg") is None, ""),
+              fact("说了怎么改", bool((it.get("连通") or {}).get("fix")) and len(said) > 20, said),
+              fact("“放进新文档”点不了", not p.put.isEnabled(), "")]
+    return row("7.13.3", "断开的结果被拦下", checks, pngs)
+
+
 def _bracket(name: str, size: float = 5.0):
     """带特征树的 L 形支架：两孔固定，底板端面向下 600 N，6061-T6"""
     import FreeCAD
@@ -3169,7 +3326,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1,
          "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
          "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
-         "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3}
+         "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3,
+         "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3}
 
 
 def _close_leftovers(mw) -> None:
