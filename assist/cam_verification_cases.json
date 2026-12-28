@@ -4894,6 +4894,36 @@
    "en": "on a two-boss part the five window modes give the right chain count, open/closed state and heights; of one outline only the lowest is kept (window around one boss → one closed chain at the root)"
   },
   "source": "ADR-0353"
+ },
+ {
+  "id": "CAM-571",
+  "test": "tests/test_cam_chain_zrange_0356.py::test_fc_window_zrange_tiers",
+  "category": "geom",
+  "title": {
+   "zh": "按高度范围筛边：三层台阶凸台框住后不写范围铣到最低，写 19–21 挑中 Z20 那层（2 条封闭链、只切到 Z20）",
+   "en": "Z-range filter: on a three-tier boss, without a range the window mills to the lowest level; range 19–21 picks the Z20 level (2 closed chains, cut only to Z20)"
+  },
+  "source": "ADR-0356"
+ },
+ {
+  "id": "CAM-572",
+  "test": "tests/test_cam_chain_zrange_0356.py::test_fc_3d_window",
+  "category": "geom",
+  "title": {
+   "zh": "三维链用窗口：竖边不进链，斜顶块按高度范围只剩斜顶圈、刀尖 Z 沿斜边无偏差；挑进几层分叉时报错并提示写高度范围",
+   "en": "3D chain via window: vertical edges excluded; on a sloped block the Z range leaves only the sloped loop and the tool-tip Z follows it exactly; a fork from several levels raises an error suggesting a Z range"
+  },
+  "source": "ADR-0356"
+ },
+ {
+  "id": "CAM-573",
+  "test": "tests/test_cam_chain_zrange_0356.py::test_fc_op_zrange_calculate",
+  "category": "must",
+  "title": {
+   "zh": "按链铣轮廓写窗口 + 高度范围整步计算没有错误级检查（仿真确认不过切）；自动接下写范围、范围写错报错",
+   "en": "chain contour with window + Z range: full calculation has no error-level checks (simulation confirms no gouge); a range under auto-chain or a malformed range raises an error"
+  },
+  "source": "ADR-0356"
  }
 ]
 }
