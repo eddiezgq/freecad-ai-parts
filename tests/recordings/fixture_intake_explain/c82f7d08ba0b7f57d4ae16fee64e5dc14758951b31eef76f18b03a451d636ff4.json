@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "c82f7d08ba0b7f57d4ae16fee64e5dc14758951b31eef76f18b03a451d636ff4",
+  "response": {
+    "id": "msg_011CiTSLhhYExyARACWXehUt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有可选的一项。眼下可以先核对零件的真实材料牌号和屈服强度（材料开始永久变形的应力），因为这次是按假定材料算的。",
+      "pick": 0,
+      "why": "{{g1}}：夹具能拼出来，也能夹住零件，但夹紧力一旦大到够夹住，零件上的最大应力（材料单位面积上承受的内力）就超过许用应力（材料允许承受的安全上限），零件会被压坏。反过来，要是把压板力矩拧小到不压坏的程度，夹紧力又不够，加工时零件会松动、打滑。这次材料牌号程序没拿到，是按默认材料假定算的，所以这个结论要结合零件真实材料来看。"
+    }
+  }
+}

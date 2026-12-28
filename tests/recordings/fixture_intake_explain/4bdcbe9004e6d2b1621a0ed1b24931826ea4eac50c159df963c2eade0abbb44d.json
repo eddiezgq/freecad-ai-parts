@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "4bdcbe9004e6d2b1621a0ed1b24931826ea4eac50c159df963c2eade0abbb44d",
+  "response": {
+    "id": "msg_011CiTRnbpSN3rZgzdtXPb8h",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}类零件，这里用的方案是：{{scheme}}。两段外圆各放进一块半圆座，一块管住两个方向的移动，另一块管住两个方向的转动（这些都叫限制自由度，就是零件还能往哪儿动）；轴向再靠端面挡块或定位柱顶住。定位一共有 {{n_locate}} 个接触，其中真正进了定位秩（算自由度时算数的接触）的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧用的是压板隔着压瓦（压在圆面上的垫块），正对着半圆座往下压，这样力直接压在支承上，零件不容易被压歪。压紧一共有 {{n_clamp}} 个接触，加上定位，整套方案共有 {{contacts}} 个接触。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项，结论是 {{label}}，注意这是用示意切削载荷算的，不是正式通过。示意算下来，切削载荷还能放大到 {{s_star}} 倍才会夹不住，而要求至少 {{required}} 倍（安全系数 K，就是留的余量）。所以在示意条件下余量是够的，真实切削载荷还要另外核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有 {{gaps}} 条判不了或缺数据的地方，要人逐条看：一是元件能不能全装上底板，二是库里的件够不够拼。整套元件共 {{bricks_total}} 件，目录件只有 {{bricks_catalog}} 种，自研件有 {{bricks_made}} 种，这些要自己做，要排加工。底板是按这个零件专门开的孔，板上有 {{plate_holes}} 个孔，换零件就要重做；同组零件数是 {{family_size}}，没有同族的可参考。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

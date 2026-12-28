@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "d796e05f56c6aea7ca20885e09677c661388dfe89a5526f87bead347d5c9859b",
+  "response": {
+    "id": "msg_011CiTRpLmNmZ48ef5wvHHod",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里这一样：按零件定做的支承或定位板。两条原因说到底都是标准孔距上没有落脚处，定做件不受网格限制（网格就是那套固定间距的孔位），可以直接在需要的位置做出接触面，把零件托稳、压住。",
+      "pick": 1,
+      "why": "卡在支承点（夹具上顶住零件的小接触位置）没处放。{{g1}}：端面上找不到能围住中心、而且下面一路都是实体的支承点，零件放上去容易晃或悬空，压紧时会被压翘。{{g2}}：底面上按标准孔距网格（夹具板上等间距的定位孔位）放不下够数、又离边够远的点，点太少或太靠边，零件就撑不稳，压的时候容易偏。"
+    }
+  }
+}
