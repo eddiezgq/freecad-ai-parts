@@ -180,12 +180,14 @@
             "enum": [
               "endcyl",
               "axle",
+              "cradle",
               "pins",
               "bore",
               "flat4",
-              "site"
+              "site",
+              "vise"
             ],
-            "description": "端面加圆柱、横放的轴、一面两销、一孔一面、四点等高支承、压在厚实处"
+            "description": "端面加圆柱、横放的轴、半圆座托轴、一面两销、一孔一面、四点等高支承、压在厚实处、平口钳"
           },
           "outcome": {
             "enum": [
@@ -384,9 +386,10 @@
         "by": {
           "enum": [
             "geometry",
-            "fem"
+            "fem",
+            "contact"
           ],
-          "description": "geometry：压板都正对支承、一路实心；fem：做了有限元"
+          "description": "geometry：压板都正对支承、一路实心；fem：做了有限元；contact：压痕超了，没再往下算"
         },
         "material": {
           "type": "string",
@@ -467,6 +470,37 @@
         "eased": {
           "type": "boolean",
           "description": "有的压板单独降过力矩（ADR-0260 S24）：torque_low、torque_high 相对降过的力矩，不是相对额定"
+        },
+        "dent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pressure_mpa",
+            "limit_mpa",
+            "where"
+          ],
+          "description": "外圆线接触的压痕（ADR-0260 S26）：额定力矩、压力取上端时最大的接触压强，和不留印的上限",
+          "properties": {
+            "pressure_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "limit_mpa": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "where": {
+              "type": "string",
+              "minLength": 1,
+              "description": "压强最大的是哪一处"
+            }
+          }
+        },
+        "share_of": {
+          "enum": [
+            "force"
+          ],
+          "description": "torque_low、torque_high 是夹紧力的几成（平口钳）；没写就是拧紧力矩的几成"
         }
       },
       "allOf": [
