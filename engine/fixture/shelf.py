@@ -27,7 +27,7 @@ def fixture(pid: str, q: Mapping) -> GP.Fixture:
 
 
 def fit_plate(pid: str, q: Mapping, plates: Sequence[Mapping], sizes: Sequence[Sequence[float]]) -> dict | None:
-    """这套夹具放在哪块板上：{plate, new, spot, add, same}；新板最大一档也放不下返回 None"""
+    """这套夹具放在哪块板上：{plate, new, spot, add, same, bore?}；新板最大一档也放不下返回 None"""
     f, same_th = fixture(pid, q), [p for p in plates if p["thread"] == q["thread"]]
     best = None
     for turns in ((0,), (180,)):
@@ -51,16 +51,17 @@ def fit_plate(pid: str, q: Mapping, plates: Sequence[Mapping], sizes: Sequence[S
 
 def _put(f: GP.Fixture, p: Mapping, s: GP.Spot) -> dict:
     sh = _shared(p)
-    n = len(sh.holes)
+    n, was = len(sh.holes), [h[2] for h in sh.holes]
     GP._add(sh, f, s)
     bad = GP.problems(sh, [f])
     if bad:                                                        # 找位置时已经按同样的规则查过，走到这里是程序错了
         raise ValueError(f"{f.id} 放到 {p['id']} 上没查过：{bad[:3]}")
-    return {"spot": [s.turn, s.dx, s.dy], "add": [[h[0], h[1], h[2], h[3][f.id]] for h in sh.holes[n:]], "same": len(f.holes) - (len(sh.holes) - n)}
+    bore = [[h[0], h[1], h[2], h[3][f.id]] for h, b in zip(sh.holes, was, strict=False) if b is None and h[2] is not None]      # 现成的孔没有孔口定位孔，这套要：得加工，算一个孔
+    return {"spot": [s.turn, s.dx, s.dy], "add": [[h[0], h[1], h[2], h[3][f.id]] for h in sh.holes[n:]], "same": len(f.holes) - (len(sh.holes) - n), **({"bore": bore} if bore else {})}
 
 
 def need(pid: str, bom: Mapping[str, int], q: Mapping | None, shelf: Mapping, pin_od_max: float, sizes: Mapping[str, Sequence[Sequence[float]]]) -> dict:
-    """一套夹具：{take: {架上拿的: 件数}, make: [{what, count, why}], plate?, n: 新做几样, holes: 添几个孔}"""
+    """一套夹具：{take: {架上拿的: 件数}, make: [{what, count, why}], plate?, n: 新做几样, holes: 板上打几个孔（新添的，加上现有孔加孔口定位孔的）}"""
     got = K.split(bom, pin_od_max)
     take, make = {}, []
     for b, n in got[K.STOCK].items():
@@ -78,7 +79,7 @@ def need(pid: str, bom: Mapping[str, int], q: Mapping | None, shelf: Mapping, pi
             make.append({"what": f"dbp-{q['thread'].lower()}-{q['size_mm'][0]:g}x{q['size_mm'][1]:g}", "count": 1, "why": "专用底板：共用底板放不下"})
             out["holes"] = len(q["holes"])
         else:
-            out |= {"plate": p, "holes": len(p["add"])}
+            out |= {"plate": p, "holes": len(p["add"]) + len(p.get("bore", []))}
             if p["new"]:
                 make.append({"what": f"底板 {p['plate']}", "count": 1, "why": "现有底板放不下，起一块新的"})
     out["n"] = len(make)

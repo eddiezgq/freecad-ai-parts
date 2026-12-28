@@ -514,7 +514,7 @@
         "holes": {
           "type": "integer",
           "minimum": 0,
-          "description": "要打几个孔"
+          "description": "板上要打几个孔：新添的，加上现有孔要加孔口定位孔的"
         },
         "plate": {
           "type": "object",
@@ -551,6 +551,31 @@
               "minItems": 3,
               "maxItems": 3,
               "description": "整套绕板中心转几度（0 或 180），再平移 x、y"
+            },
+            "bore": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "description": "现有的孔要加孔口定位孔：x、y（板中心起算）、直径、装什么"
             },
             "add": {
               "type": "array",

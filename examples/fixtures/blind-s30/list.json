@@ -1,0 +1,352 @@
+{
+ "what": "ADR-0260 S30 第五次盲测名单：开跑前定死，不换件、不改零件；同一批零件，S28 的走法、先用现成的各跑一遍",
+ "repo": "https://github.com/usnistgov/engineering-design-models",
+ "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+ "source_id": "nist-engineering-design-models",
+ "order": "照本名单顺序",
+ "pick": {
+  "how": "第四次剩下的候选（分类、去掉哪些件同第四次），按种子抽，不看难易。薄壁、叉架各只剩 1 件，板剩 2 件，全收；塔轮中间轴第一批（S25）用过（指纹相同），从候选里去掉；箱体剩 3 件全收；块、盘套各多抽 2 件补足 20 件",
+  "seed": 20261231,
+  "pool": {
+   "箱体": [
+    "upper_carriage",
+    "demo10",
+    "monster4"
+   ],
+   "板": [
+    "linkage_42",
+    "clamp_base"
+   ],
+   "薄壁": [
+    "top_cover"
+   ],
+   "块": [
+    "hmj",
+    "ss1_insert",
+    "pmd0039",
+    "demo02",
+    "demo04",
+    "demo05",
+    "demo07",
+    "vand",
+    "clevis21",
+    "mohne",
+    "clamp_slider",
+    "nc_drive"
+   ],
+   "盘套": [
+    "ms_sec_gear",
+    "pin_gear",
+    "rev_gear_b",
+    "rev_gear_c",
+    "sec_gear",
+    "gear_54",
+    "cam_gear",
+    "outer_bb",
+    "optics",
+    "dp_bracket",
+    "cone"
+   ],
+   "轴": [
+    "main_shaft",
+    "drill_axle",
+    "crankshaft",
+    "ashaft"
+   ],
+   "叉架": [
+    "conrod"
+   ]
+  },
+  "count": {
+   "箱体": 3,
+   "板": 2,
+   "薄壁": 1,
+   "块": 5,
+   "盘套": 5,
+   "轴": 3,
+   "叉架": 1
+  }
+ },
+ "parts": [
+  {
+   "id": "edm_demo10",
+   "kind": "箱体",
+   "what": "带接管的阀体",
+   "path": "models/ICEM-CDC/demos/DEMO10/DEMO10.hh.sat.stp",
+   "sha256": "caf7948e73649c1df620c41a4638a186e39f5d20b5c543241a8fb89eb399449e",
+   "size_mm": [
+    100.0,
+    86.0,
+    81.0
+   ],
+   "faces": 49,
+   "solids": 1
+  },
+  {
+   "id": "edm_monster4",
+   "kind": "箱体",
+   "what": "带花盘的底座",
+   "path": "models/STEP/STI/monster4/monster4.hh.sat.stp",
+   "sha256": "8f804d9a8da86836353e1adc3a4150a522ba89744e8ec2288bfa168ce8c07a27",
+   "size_mm": [
+    300.0,
+    300.0,
+    150.0
+   ],
+   "faces": 319,
+   "solids": 1
+  },
+  {
+   "id": "edm_upper_carriage",
+   "kind": "箱体",
+   "what": "上滑架",
+   "path": "models/Parasolid/NIST/Pete_Brown/upper_carriage/upper_carriage.hh.sat.stp",
+   "sha256": "160313284f5718a62f7d2ddef9c82c98beca27c1a02af710bdb391347340d46f",
+   "size_mm": [
+    315.0,
+    300.3,
+    108.1
+   ],
+   "faces": 54,
+   "solids": 1
+  },
+  {
+   "id": "edm_clamp_base",
+   "kind": "板",
+   "what": "夹紧底座板",
+   "path": "models/PTC/V18/process_mfg18/mfg_files/clamp_base.hh.sat.stp",
+   "sha256": "a949ac751085226d94c23d23f1ce9d2cfa98c5c89403464233fc871a5cc2ca27",
+   "size_mm": [
+    355.6,
+    101.6,
+    330.2
+   ],
+   "faces": 86,
+   "solids": 1
+  },
+  {
+   "id": "edm_linkage_42",
+   "kind": "板",
+   "what": "长连杆臂",
+   "path": "models/NIST/Manfred_Osti/spectrometer/linkage_arm_42/linkage_arm_42.prt.hh.sat.stp",
+   "sha256": "61c393774a019333c028f5408d9ee0c637efc5ba3e7c6726d73b6855a4ef05c7",
+   "size_mm": [
+    203.2,
+    38.1,
+    12.7
+   ],
+   "faces": 36,
+   "solids": 1
+  },
+  {
+   "id": "edm_top_cover",
+   "kind": "薄壁",
+   "what": "变速箱上盖",
+   "path": "models/PTC/V18/asmdes18/parts/top_cover.hh.sat.stp",
+   "sha256": "3ce1fbd2d4b20404b0213670408e8e96d9c49f1eced5c0b7a9990ede96d40dc9",
+   "size_mm": [
+    535.0,
+    68.6,
+    343.2
+   ],
+   "faces": 38,
+   "solids": 1
+  },
+  {
+   "id": "edm_mohne",
+   "kind": "块",
+   "what": "多腔块",
+   "path": "models/STEP/STI/mohne/mohne.hh.sat.stp",
+   "sha256": "60fb6c5ebbd4d3cfc767ec0aede259385bf74189ed6875f6fa68ca9e2a794943",
+   "size_mm": [
+    105.0,
+    84.0,
+    33.6
+   ],
+   "faces": 260,
+   "solids": 1
+  },
+  {
+   "id": "edm_demo04",
+   "kind": "块",
+   "what": "轴承座块",
+   "path": "models/ICEM-CDC/demos/DEMO04JS/DEMO04JS.hh.sat.stp",
+   "sha256": "6eb9e563dc995452bfcf3ed8193b5b2217a4e86d76097505b50e131fb63186bb",
+   "size_mm": [
+    170.0,
+    120.0,
+    70.0
+   ],
+   "faces": 104,
+   "solids": 1
+  },
+  {
+   "id": "edm_demo02",
+   "kind": "块",
+   "what": "台阶大块",
+   "path": "models/ICEM-CDC/demos/DEMO02/DEMO02.hh.sat.stp",
+   "sha256": "455cc7af672133cf84d59973f51e1c8e3b2c070c25f460dc1fadc4d5c8b6cc1e",
+   "size_mm": [
+    150.0,
+    80.0,
+    100.0
+   ],
+   "faces": 59,
+   "solids": 1
+  },
+  {
+   "id": "edm_pmd0039",
+   "kind": "块",
+   "what": "基座块",
+   "path": "models/PTC/V18/cmm18/pmd0039da.hh.sat.stp",
+   "sha256": "f402235807ac85bdb10b5f804db691fe4397b4a7a6654f21d9e732ad5cfac40b",
+   "size_mm": [
+    83.5,
+    50.0,
+    86.7
+   ],
+   "faces": 143,
+   "solids": 1
+  },
+  {
+   "id": "edm_ss1_insert",
+   "kind": "块",
+   "what": "镶块",
+   "path": "models/Parasolid/NIST/Pete_Brown/ss1_insert/ss1_insert.hh.sat.stp",
+   "sha256": "b853ba840da9e11ce551dd18b78ec95094396bb40315be9eb6ca9341e3ea6425",
+   "size_mm": [
+    78.7,
+    48.0,
+    9.8
+   ],
+   "faces": 22,
+   "solids": 1
+  },
+  {
+   "id": "edm_ms_sec_gear",
+   "kind": "盘套",
+   "what": "主轴二挡齿轮",
+   "path": "models/PTC/V18/asmdes18/parts/ms_sec_gear.hh.sat.stp",
+   "sha256": "87a933a91f0bc558e75d7461f9bd5262b9ac05d722c8670109ead99c879b2701",
+   "size_mm": [
+    169.6,
+    168.8,
+    35.0
+   ],
+   "faces": 124,
+   "solids": 1
+  },
+  {
+   "id": "edm_sec_gear",
+   "kind": "盘套",
+   "what": "二挡齿轮圈",
+   "path": "models/PTC/V18/asmdes18/parts/sec_gear.hh.sat.stp",
+   "sha256": "8d4d3be489d547fb7caeba26f365d52ae80f35bbcc05a048626c5b3450ea254c",
+   "size_mm": [
+    143.5,
+    143.5,
+    40.0
+   ],
+   "faces": 100,
+   "solids": 1
+  },
+  {
+   "id": "edm_gear_54",
+   "kind": "盘套",
+   "what": "带键槽齿轮",
+   "path": "models/SDRC_I-DEAS/bmw/Part54.hh.sat.stp",
+   "sha256": "6c8b833185ea48f95e01055073bbd9056ea1d472ebb469feee7d78178c7770ed",
+   "size_mm": [
+    71.9,
+    71.9,
+    25.0
+   ],
+   "faces": 84,
+   "solids": 1
+  },
+  {
+   "id": "edm_rev_gear_c",
+   "kind": "盘套",
+   "what": "倒挡小齿轮",
+   "path": "models/PTC/V18/asmdes18/parts/rev_gear_c.hh.sat.stp",
+   "sha256": "2bf1ac533c8a792d064a0b8693a795a541f8ef0e543556e25b85712875b9844e",
+   "size_mm": [
+    91.6,
+    81.9,
+    40.0
+   ],
+   "faces": 54,
+   "solids": 1
+  },
+  {
+   "id": "edm_cam_gear",
+   "kind": "盘套",
+   "what": "凸轮轴齿轮",
+   "path": "models/SDRC_I-DEAS/bmw/Part56.hh.sat.stp",
+   "sha256": "a8a743e1cc62d9f4c3c5133f235176a0f01fec06a005bc7075ff06ffcf8f4c35",
+   "size_mm": [
+    138.0,
+    137.9,
+    25.0
+   ],
+   "faces": 201,
+   "solids": 1
+  },
+  {
+   "id": "edm_crankshaft",
+   "kind": "轴",
+   "what": "曲轴",
+   "path": "models/SDRC_I-DEAS/bmw/Part55.hh.sat.stp",
+   "sha256": "37774354672d40234aad041855f54017e7c90b544e0aba6bdd23532b162dc534",
+   "size_mm": [
+    113.4,
+    106.3,
+    253.5
+   ],
+   "faces": 82,
+   "solids": 1
+  },
+  {
+   "id": "edm_ashaft",
+   "kind": "轴",
+   "what": "带轴肩小轴",
+   "path": "models/PTC/V20/web_demos/models/multi_axis/ashaft.prt.hh.sat.stp",
+   "sha256": "f9b428ff2ba41d8a4779836df30b412a731e70b43e53a90c142faf448901f523",
+   "size_mm": [
+    22.2,
+    22.2,
+    146.1
+   ],
+   "faces": 20,
+   "solids": 1
+  },
+  {
+   "id": "edm_main_shaft",
+   "kind": "轴",
+   "what": "花键主轴",
+   "path": "models/PTC/V18/asmdes18/parts/main_shaft.hh.sat.stp",
+   "sha256": "f8e3e06023ff1a4437f4eaec5df74ea1c8766ec7dd95d07bb8ced83348127c03",
+   "size_mm": [
+    70.0,
+    630.0,
+    70.0
+   ],
+   "faces": 65,
+   "solids": 1
+  },
+  {
+   "id": "edm_conrod",
+   "kind": "叉架",
+   "what": "连杆",
+   "path": "models/SDRC_I-DEAS/bmw/Part60.hh.sat.stp",
+   "sha256": "eca88a17a373909d5a6b50983f5418fbd7e8ea3c528bd6f60131b659ca04dfca",
+   "size_mm": [
+    180.1,
+    77.1,
+    20.0
+   ],
+   "faces": 118,
+   "solids": 1
+  }
+ ]
+}

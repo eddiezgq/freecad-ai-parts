@@ -1,7 +1,9 @@
 """架子（ADR-0260 S30）：架上拿什么、板上添哪几个孔、要新做什么；用过以后孔和新做的常备件留在架上"""
 
 import copy
+import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,7 @@ from tools.fixture_m1 import sheet as SHEET
 
 ROOT = Path(__file__).resolve().parents[1]
 D = K.PRE
+DISC = "examples/fixtures/parts/nist_ftc_11_geometry.json"
 SIZES = {"M12": [[400, 400], [800, 600]]}
 STRAP, POST, PIN = f"{D}css-m12-130x40x35-a35-z60-1cabc98883", f"{D}sp-m12-d25x40-4cc890af", f"{D}ps-m12-c10-od25x9-b4341d5d"
 
@@ -57,7 +60,7 @@ def test_holes_are_added_without_hurting_the_others():
     q1, q2 = fx(TRI, feet=[(30.0, 40.0, 12.0)]), fx([(0.0, 0.0), (45.0, 0.0), (0.0, 50.0), (45.0, 50.0)], bore=12.0)
     s = SH.use(EMPTY, "a", SH.need("a", {}, q1, EMPTY, 50.0, SIZES), q1)
     x = SH.need("b", {}, q2, s, 50.0, SIZES)
-    assert not x["plate"]["new"] and x["holes"] == len(x["plate"]["add"]) == 4 - x["plate"]["same"] and x["n"] == 0
+    assert not x["plate"]["new"] and len(x["plate"]["add"]) == 4 - x["plate"]["same"] and x["holes"] == len(x["plate"]["add"]) + len(x["plate"].get("bore", [])) and x["n"] == 0
     p = SH.use(s, "b", x, q2)["plates"][0]
     sh = GP.Shared(tuple(p["size_mm"]), 12.0, {"a": GP.Spot("a", *SH.need("a", {}, q1, EMPTY, 50.0, SIZES)["plate"]["spot"]), "b": GP.Spot("b", *x["plate"]["spot"])}, p["holes"], p["feet"])
     assert not GP.problems(sh, [SH.fixture("a", q1), SH.fixture("b", q2)])
@@ -138,6 +141,58 @@ def test_a_part_already_on_a_plate_fits_its_own_holes(pid):
 def test_every_kind_has_a_chinese_name():
     for b in [*load("examples/fixtures/kit/shelf.json")["kit"], "pin-c10", "pin-r9.842", "spigot-m16-70", "hs-m12-d40-100x105x39.5", "sd-m12-d40-40x50x18", "pf-m12-d20x55", "np-m8-60x110x12"]:
         assert any("\u4e00" <= ch <= "\u9fff" for ch in SHEET.shelf_name(b)), b
+
+
+def test_names_keep_their_decimals():
+    n = SHEET.shelf_name
+    assert (n("sp-m12-d25x31.5"), n("pin-r9.842"), n("kurt-manufacturing-company.dx6"), n("norelem-normelemente-gmbh-co-kg.02040-110")) == ("定位柱 sp-m12-d25x31.5", "菱形销 Ø9.842", "平口钳 dx6", "支承钉、挡块（诺瑞勒）02040-110")
+
+
+def test_old_hole_that_needs_a_counterbore_is_counted():
+    """现成的孔没有孔口定位孔、这套要：位置一样也得加工，算进孔数、写明在哪"""
+    s = SH.use(EMPTY, "a", SH.need("a", {}, fx(TRI), EMPTY, 50.0, SIZES), fx(TRI))
+    x = SH.need("b", {}, fx(TRI, bore=12.0), s, 50.0, SIZES)
+    assert x["plate"]["add"] == [] and x["plate"]["same"] == 3 and x["holes"] == 3 and [h[2] for h in x["plate"]["bore"]] == [12.0] * 3
+    y = SH.need("c", {}, fx(TRI, bore=12.0), SH.use(s, "b", x, fx(TRI, bore=12.0)), 50.0, SIZES)
+    assert y["holes"] == 0 and "bore" not in y["plate"]
+
+
+def test_no_pins_leaves_only_post_layouts(monkeypatch):
+    """不做销的一次：用销、用托板的摆法一条都不放；平时都放"""
+    by, seen = {e["id"]: e["by"] for e in load("schema/rules/scheme-site.json")["entries"]}, []
+
+    class No:
+        ok, why = False, ["围不住"]
+    monkeypatch.setattr(I.AU, "FIRM", object())
+    monkeypatch.setattr(I.AU.S, "run", lambda eid, *a, **k: seen.append(by[eid]) or (No(), None))
+    I._template("examples/fixtures/intake/pb_40/geometry.json", "site")
+    assert {"pins", "nest"} <= set(seen)
+    seen.clear()
+    with I.AU.no_pins():
+        I._template("examples/fixtures/intake/pb_40/geometry.json", "site")
+    assert seen and not {"pins", "nest"} & set(seen) and not I.AU.NO_PINS
+
+
+def test_whole_intake_with_a_shelf(tmp_path, monkeypatch):
+    """架上的路一套都不成：退回原来的走法，照实数要新做什么；做成了记到自己的架子文件，起点那份不动；给了工况的不记"""
+    store, step, now = tmp_path / "schemes", tmp_path / "New Part.step", tmp_path / "shelf-now.json"
+    shutil.copytree(ROOT / "tests/fixtures/schemes_before_s23", store)
+    step.write_text("x")
+    monkeypatch.setattr(I, "_read", lambda s, n: {"solids": 1, "geometry": load(DISC) | {"step_sha256": hashlib.sha256(b"x").hexdigest()}})
+    monkeypatch.setattr(I, "crusher", lambda step, material: lambda auto, g, cap: {"status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "seconds": 0.0})
+    monkeypatch.setattr(I.KR, "firm", lambda step, material=None: None)
+    monkeypatch.setattr(I, "shelf_solve", lambda *a, **k: {"auto": None, "templates": [{"family": "vise", "outcome": "failed", "why": ["夹不住"], "seconds": 1.0}]})
+    kw, was = {"home": tmp_path / "intake", "store": store, "say": lambda *a: None, "shelf": now}, I.SHELF.read_bytes()
+    v = Draft202012Validator(load("schema/fixture-intake-record.schema.json"))
+    r = I.intake(step, **kw)
+    assert not [e.message for e in v.iter_errors(r)] and r["verdict"] == "passed" and r["route"] != "shelf" and r["shelf_tried"][0]["family"] == "vise"
+    s = json.loads(now.read_text(encoding="utf-8"))
+    assert r["shelf"]["n"] > 0 and (plate := next(m["what"] for m in r["shelf"]["make"] if m["what"].endswith("01126-21240060"))) in s["kit"] and I.SHELF.read_bytes() == was
+    again = I.intake(step, name="second", **kw)                                 # 同一个零件再来：架上都有了，板上的孔也现成
+    assert not [e.message for e in v.iter_errors(again)] and again["route"] == "same_part" and again["shelf"]["holes"] == 0 and plate in again["shelf"]["take"] and again["shelf"]["n"] == r["shelf"]["n"] - 1
+    before = now.read_bytes()
+    given = I.intake(step, name="third", force=500.0, **kw)
+    assert now.read_bytes() == before and given["given"]
 
 
 def test_schema_takes_the_new_record():

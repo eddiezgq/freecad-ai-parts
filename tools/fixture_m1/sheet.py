@@ -331,13 +331,14 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         o.append("<h2>" + ("为什么这样装夹" if ok else "大白话说一遍") + "</h2>" + "".join(f"<h3>{e(s['title'])}</h3><p>{e(''.join(x['text'] for x in s['sentences']))}</p>" for s in text)
                  + '<p class="mut">AI 写的，' + ("数和结论由程序代入并逐句核对" if ok else "只许讲程序查出的原因，程序核过") + "。</p>")
     if x := rec.get("shelf"):
-        o.append(f"<h2>架上拿什么，要新做什么</h2><p>要新做 {x['n']} 样" + (f"，底板上添 {x['holes']} 个孔" if x["holes"] else "") + "。</p>"
+        o.append(f"<h2>架上拿什么，要新做什么</h2><p>要新做 {x['n']} 样" + (f"，底板上打 {x['holes']} 个孔" if x["holes"] else "") + "。</p>"
                  + (("<h3>架上拿</h3>" + _table(("常备件", "件数"), [(shelf_name(k), n) for k, n in x["take"].items()])) if x["take"] else "")
-                 + (("<h3>要新做</h3>" + _table(("什么", "件数", "为什么"), [(shelf_name(m["what"]), m["count"], m["why"]) for m in x["make"]])) if x["make"] else "<p>什么都不用新做。</p>"))
+                 + (("<h3>要新做</h3>" + _table(("什么", "件数", "为什么"), [(shelf_name(m["what"]), f"1 副，共 {m['count']} 件" if m["what"].endswith("（一副）") else m["count"], m["why"]) for m in x["make"]])) if x["make"] else "<p>什么都不用新做。</p>"))
         if p := x.get("plate"):
             turn = "，整套转 180°" if p["spot"][0] else ""
-            o.append(f"<h3>用底板 {e(p['plate'])}</h3><p>夹具中心放在离板中心 x {p['spot'][1]:g}、y {p['spot'][2]:g} mm 处{turn}；用现成的孔 {p['same']} 个，添 {len(p['add'])} 个：</p>"
-                     + (_table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", "—" if h[2] is None else f"Ø{h[2]:g}", h[3]) for h in p["add"]]) if p["add"] else ""))
+            o.append(f"<h3>用底板 {e(p['plate'])}{'（新做，' + ' × '.join(f'{v:g}' for v in p['size_mm']) + ' mm）' if p['new'] else ''}</h3><p>夹具中心放在离板中心 x {p['spot'][1]:g}、y {p['spot'][2]:g} mm 处{turn}；用现成的孔 {p['same']} 个，添 {len(p['add'])} 个：</p>"
+                     + (_table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", "—" if h[2] is None else f"Ø{h[2]:g}", h[3]) for h in p["add"]]) if p["add"] else "")
+                     + (f"<p>现有的 {len(p['bore'])} 个孔要加孔口定位孔：</p>" + _table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", f"Ø{h[2]:g}", h[3]) for h in p["bore"]]) if p.get("bore") else ""))
     if rec["verdict"] == "passed":
         o.append("<h2>备料</h2>")
         groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
@@ -384,7 +385,7 @@ def shelf_name(b: str) -> str:
     """架子单子上的叫法：中文名加型号（ADR-0260 S30）"""
     for k, n in BODY:
         if b.startswith(k):
-            return n + b[len(k):] if n.endswith("Ø") else f"{n} {b.split('.')[-1]}"
+            return n + b[len(k):] if n.endswith("Ø") else f"{n} {b.split('.')[-1] if k in ('kurt-', 'roehm-') else b}"
     return ("支承钉、挡块（诺瑞勒）" + b.split(".")[-1]) if b.startswith("norelem-") else b
 
 
