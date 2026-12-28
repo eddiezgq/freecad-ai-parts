@@ -1,0 +1,87 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "b5461d99997ae95b27132b61fbe2fd7c5eca94bec7138bcf85a6fe1b1a3fcef1",
+  "response": {
+    "id": "29d9d890-7b18-4cde-8a9e-f60aff522376",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 8 竖板 8",
+              "unit": "mm",
+              "value": 8
+            },
+            {
+              "name": "b",
+              "quote": "底板 8 竖板 8",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 10 竖板 6",
+              "unit": "mm",
+              "value": 10
+            },
+            {
+              "name": "b",
+              "quote": "底板 10 竖板 6",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "底板 6 竖板 10",
+              "unit": "mm",
+              "value": 6
+            },
+            {
+              "name": "b",
+              "quote": "底板 6 竖板 10",
+              "unit": "mm",
+              "value": 10
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "底板 8 竖板 8；底板 10 竖板 6；底板 6 竖板 10",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": "底板 8 竖板 8；底板 10 竖板 6；底板 6 竖板 10",
+          "step": null
+        }
+      ]
+    }
+  }
+}
