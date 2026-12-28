@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_cover_osc",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_cover_osc",
   "step": "edm_cover_osc.step",
@@ -19,8 +19,8 @@
  "route": "scratch",
  "verdict": "crushed",
  "seconds": {
-  "读零件": 0.5,
-  "合计": 249.3
+  "读零件": 0.4,
+  "合计": 215.3
  },
  "rules": {
   "fixture-families": "1",
@@ -42,6 +42,14 @@
   },
   {
    "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
@@ -79,12 +87,20 @@
    "why": [
     "夹得住只有 1.23 倍，要求 3.93 倍"
    ],
-   "seconds": 32.5
+   "seconds": 27.4
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 6.0
+  "seconds": 4.9
  },
  "gaps": [
   {
@@ -114,7 +130,7 @@
   "torque_low": 0.7021,
   "torque_high": 0.0069,
   "yield_need_mpa": 23601.1,
-  "seconds": 208.3
+  "seconds": 180.3
  },
  "result": "examples/fixtures/intake/edm_cover_osc/auto.json"
 }

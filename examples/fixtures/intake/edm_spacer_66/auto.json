@@ -73,123 +73,99 @@
  },
  "auto": {
   "ok": true,
+  "why": [
+   "按平口钳的模板 vise-PP（平口钳夹一对平行侧面，底面垫平行垫铁）直接放件（ADR-0260 S26）"
+  ],
   "mode": "3-2-1",
-  "candidate": {
-   "kind": "3-2-1",
-   "planes": [
-    "plane4",
-    "plane1",
-    "plane2"
-   ],
-   "areas_mm2": [
-    1693.545,
-    1596.4171,
-    1421.6101
-   ]
-  },
-  "why": [],
-  "load_faces": [
-   16
-  ],
-  "load_width_mm": 12.7,
-  "endcyl_why": [
-   "端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处",
-   "端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆",
-   "端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
-  ],
-  "axle_why": [
-   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
-  ],
-  "pins_why": [
-   "底面上找不到够多上下一路是实体的压紧点"
-  ],
-  "bore_why": [
-   "没有在零件中间、孔壁完整、从端面插得进销的孔"
-  ],
-  "flat4_why": [
-   "底面四角找不到上下一路是实体的压紧点"
-  ],
-  "site_why": [
-   "放得下，但夹得住只有 2.91 倍"
+  "scheme_family": "vise-PP",
+  "scheme_used": [
+   "real"
   ]
  },
  "seconds": {
-  "识别": 0.001,
-  "装夹码": 0.0,
-  "写装夹": 0.002,
-  "拼装校核（real）": 0.093,
-  "合计": 143.237,
-  "大砖小砖比较（real）": 0.528,
-  "按零件开孔的底板（real）": 76.646,
-  "端面加圆柱模板（real）": 0.029,
-  "横放的轴模板（real）": 0.004,
-  "一面两销模板（real）": 0.021,
-  "一孔一面模板（real）": 0.005,
-  "四点等高支承模板（real）": 0.034,
-  "压在厚实处模板（real）": 65.874
+  "合计": 2.508,
+  "平口钳模板（real）": 2.508
  },
  "runs": {
   "real": {
    "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
-   "verdict": "fail",
-   "datums": [
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
     [
-     "L1",
-     "F17"
+     1,
+     0,
+     0
     ],
     [
-     "L2",
-     "F2"
+     0,
+     0,
+     -1
     ],
     [
-     "L3",
-     "F15"
+     0,
+     1,
+     0
     ]
    ],
-   "points": [],
-   "clamp_faces": [
-    "F16"
-   ],
-   "machined": [],
-   "rotation": null,
    "items": {
     "面向成组夹具的设计": {
-     "status": "fail",
+     "status": "warn",
      "findings": [
       [
-       "fail",
-       "底面 F17 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+       "warn",
+       "方案族 vise-PP（平口钳夹一对平行侧面，底面垫平行垫铁）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
       ]
      ]
     },
     "装得上": {
-     "status": "unknown",
+     "status": "pass",
      "findings": [
       [
-       "unknown",
-       "夹具没拼出来，装不装得上判不了"
+       "pass",
+       "零件、垫铁放在平口钳里，最终复核：不和钳口相交"
+      ],
+      [
+       "pass",
+       "两个侧面和钳口面贴合：开口 38.1 mm，夹持高度 44.07 mm，零件顶面高出钳口 13.08 mm"
       ]
      ]
     },
     "夹得住": {
-     "status": "unknown",
+     "status": "warn",
      "findings": [
       [
-       "unknown",
-       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+       "pass",
+       "示意切削载荷放在最高的朝上平面 F21（外轮廓四个对角方向最远点和形心），480 个工况"
+      ],
+      [
+       "pass",
+       "F3：夹得住：最不利的工况“示意粗铣 位置 2 165°−+”载荷还能放大到 28.9 倍（要求不小于 3.9312 倍）"
+      ],
+      [
+       "pass",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "warn",
+       "用了示意值（ADR-0260 S2a，实际按工艺改）：单位切削力表的行 C45E（零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档）；刀径 mm 16（教学缺省：小零件常用立铣刀直径，没有出处）；齿数 4（教学缺省：Ø16 立铣刀齿数，没有出处）；每转进给 mm 0.2（每齿进给 0.05 × 齿数 4（教学缺省：小立铣刀每齿进给，没有出处））；切深 mm 0.5（教学缺省：小零件切深，没有出处）；主偏角 ° 90（教学缺省：立铣刀主偏角 90°，没有出处）；径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业））；轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））；切宽取载荷面宽 5.588 mm（比刀径 16 窄；切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）；安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））"
+      ],
+      [
+       "pass",
+       "活动钳口1：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口1只拧到 72 N·m（规定的 64%），压力按比例降；活动钳口2：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口2只拧到 72 N·m（规定的 64%），压力按比例降；活动钳口3：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口3只拧到 72 N·m（规定的 64%），压力按比例降；活动钳口4：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口4只拧到 72 N·m（规定的 64%），压力按比例降"
       ]
-     ]
+     ],
+     "label": "示意通过"
     },
     "刀够得着不碰": {
      "status": "unknown",
      "findings": [
       [
        "unknown",
-       "没有算（前面的步骤没走到）"
-      ],
-      [
-       "unknown",
-       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+       "没有工序数据，加工面不知道，刀具通道没查"
       ]
      ]
     },
@@ -198,411 +174,553 @@
      "findings": [
       [
        "unknown",
-       "F9 没算：缺材料、接触刚度或切削力"
+       "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
       ]
      ]
     },
     "库里的件够不够拼": {
-     "status": "unknown",
+     "status": "pass",
      "findings": [
       [
-       "unknown",
-       "没有算（前面的步骤没走到）"
+       "pass",
+       "全部用库里的件"
       ]
      ]
     }
    },
    "notes": [
-    "M12 底板没过关，换 M16 底板再拼一套比较（ADR-0260 S8）：s* — → —，别的不通过 1 → 1 条；用 M12 那套",
-    "小零件大砖、小砖各拼一套比较（ADR-0260 S9；盖住多少按平面投影和压板包络估）：大砖（小件档）没拼出来；小砖（小件档）没拼出来；大砖（普通档）没拼出来；小砖（普通档）没拼出来。按小件档挑，两套都没拼出来，用大砖",
-    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+    "平口钳的模板（vise-PP）：试了 1 种摆法",
+    "两个夹持的侧面和底面必须已经加工过、互相平行垂直：模型里看不出，要人确认。沿钳口方向没有定位，每换一件要重新对刀；成批加工要另装一个端挡"
    ],
    "keepout": [],
-   "run_kw": {},
-   "system": {
-    "rows": [],
-    "links": [],
-    "nodes": [],
-    "notes": [
-     "夹具没拼出来，C、A_f 是空的"
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
+    "pose": null,
+    "bom": {
+     "fixture_element.kurt-manufacturing-company.dx6": 1
+    },
+    "steps": [
+     "平口钳 DX6 装在机床工作台上，用键或百分表找正固定钳口，安装孔位置照说明书图 5",
+     "导轨面擦干净",
+     "零件转成图上的方向，底面落在导轨面上，侧面贴紧固定钳口，沿钳口方向按图放在中间",
+     "转手柄夹紧，力矩照单子上的表，边夹边用铜棒轻敲零件顶面，底面贴实为止",
+     "平口钳的手柄只拧到 72 N·m：再紧会夹坏零件"
     ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "导轨面1",
+      [
+       -23.5999,
+       -17.8,
+       73.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "导轨面2",
+      [
+       23.5999,
+       -17.8,
+       73.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "导轨面3",
+      [
+       -23.5999,
+       17.8,
+       73.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "导轨面4",
+      [
+       23.5999,
+       17.8,
+       73.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "固定钳口1",
+      [
+       -20.5999,
+       19.05,
+       77.02000000000001
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口2",
+      [
+       10.299949999999999,
+       19.05,
+       77.02000000000001
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口3",
+      [
+       6.866633333333333,
+       19.05,
+       113.09
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口4",
+      [
+       20.5999,
+       19.05,
+       113.09
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ]
+    ],
+    "columns": []
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.kurt-manufacturing-company.dx6",
+     "count": 1,
+     "source": "库存现有"
+    }
+   ],
+   "scheme": {
+    "family": "vise-PP",
+    "ok": true,
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
+    "offset": [
+     0.0,
+     19.05,
+     269.87
+    ],
+    "rotation": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      -1
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ],
+    "axis": [
+     [
+      -5.149975000000001,
+      0.0,
+      73.02
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "pieces": [
+     {
+      "name": "平口钳",
+      "id": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "role": "clamp",
+      "holes": [],
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": 0,
+      "z_range": [
+       0.0,
+       117.09
+      ],
+      "boxes": [
+       [
+        [
+         -93.865,
+         -359.24,
+         0.0
+        ],
+        [
+         93.865,
+         69.05,
+         73.02
+        ]
+       ],
+       [
+        [
+         -76.2,
+         19.05,
+         73.02
+        ],
+        [
+         76.2,
+         69.05,
+         117.09
+        ]
+       ],
+       [
+        [
+         -76.2,
+         -69.05,
+         73.02
+        ],
+        [
+         76.2,
+         -19.05,
+         117.09
+        ]
+       ]
+      ],
+      "made": false,
+      "note": "装在机床工作台上"
+     }
+    ],
+    "part_boxes": [
+     [
+      [
+       -24.5999,
+       -19.05,
+       73.02000000000001
+      ],
+      [
+       24.5999,
+       19.05,
+       130.17000000000002
+      ]
+     ]
+    ],
+    "clashes": [],
+    "by_geometry": [
+     "两个侧面和钳口面贴合：开口 38.1 mm，夹持高度 44.07 mm，零件顶面高出钳口 13.08 mm"
+    ],
+    "missing": [],
+    "why": []
+   },
+   "straps": {
+    "fixture_element.kurt-manufacturing-company.dx6": {
+     "vise": "fixture_element.kurt-manufacturing-company.dx6",
+     "torque": 72.0,
+     "points": 4,
+     "rated": 108.5
+    }
+   },
+   "system": {
+    "rows": [
+     {
+      "name": "导轨面1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -23.5999,
+       -17.8,
+       73.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "导轨面2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       23.5999,
+       -17.8,
+       73.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "导轨面3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -23.5999,
+       17.8,
+       73.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "导轨面4",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       23.5999,
+       17.8,
+       73.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口1",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -20.5999,
+       19.05,
+       77.02000000000001
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口2",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       10.299949999999999,
+       19.05,
+       77.02000000000001
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口3",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       6.866633333333333,
+       19.05,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口4",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       20.5999,
+       19.05,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口1",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -20.5999,
+       -19.05,
+       77.02000000000001
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口2",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       10.299949999999999,
+       -19.05,
+       77.02000000000001
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口3",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       6.866633333333333,
+       -19.05,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口4",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       20.5999,
+       -19.05,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [],
+    "nodes": [
+     "fixture_element.kurt-manufacturing-company.dx6"
+    ],
+    "notes": [],
     "part": {
      "faces": 25,
      "edges": 44
     },
-    "family": "block-T",
+    "family": "vise-PP",
     "family_mode_used": true,
     "locating": {
-     "status": "unknown",
-     "rank": 0,
-     "count": 0,
-     "free": [],
+     "status": "pass",
+     "rank": 5,
+     "count": 5,
+     "free": [
+      "沿 x 方向移动"
+     ],
      "error_gain": null,
      "robustness": null,
      "text": [
-      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+      "不完全定位：5 个点约束了 5 个自由度，没约束的（沿 x 方向移动）工序允许"
      ]
     }
    },
-   "kits": {
-    "used": "大砖",
-    "why": "两套都没拼出来",
-    "table": {
-     "大砖": {
-      "小件档": {
-       "assembled": false,
-       "other_fails": null,
-       "label": null,
-       "s": null,
-       "cover": null,
-       "clamps": 0
-      },
-      "普通档": {
-       "assembled": false,
-       "other_fails": null,
-       "label": null,
-       "s": null,
-       "cover": null,
-       "clamps": 0
-      }
-     },
-     "小砖": {
-      "小件档": {
-       "assembled": false,
-       "other_fails": null,
-       "label": null,
-       "s": null,
-       "cover": null,
-       "clamps": 0
-      },
-      "普通档": {
-       "assembled": false,
-       "other_fails": null,
-       "label": null,
-       "s": null,
-       "cover": null,
-       "clamps": 0
-      }
-     }
-    }
-   },
-   "plates": {
-    "used": "标准底板",
-    "why": "两套都没拼出来",
-    "table": {
-     "标准底板": {
-      "assembled": false,
-      "other_fails": null,
-      "label": null,
-      "s": null,
-      "cover": null,
-      "clamps": 0
-     },
-     "按零件开孔": {
-      "assembled": false,
-      "other_fails": null,
-      "label": null,
-      "s": null,
-      "cover": null,
-      "clamps": 0
-     }
-    }
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "eased": true,
+    "share_of": "force",
+    "stress_mpa": 155.0,
+    "torque_low": 0.1361,
+    "torque_high": 1.0,
+    "yield_need_mpa": 31.6,
+    "seconds": 0.4
    }
   }
- },
- "setup": {
-  "id": "AUTO",
-  "locating": [
-   {
-    "id": "L1",
-    "method": "point_supports",
-    "features": [
-     "d1"
-    ],
-    "dof": 3
-   },
-   {
-    "id": "L2",
-    "method": "point_supports",
-    "features": [
-     "d2"
-    ],
-    "dof": 2
-   },
-   {
-    "id": "L3",
-    "method": "point_supports",
-    "features": [
-     "d3"
-    ],
-    "dof": 1
-   }
-  ],
-  "clamping": [
-   {
-    "method": "压在第一基准的对面（方案骨架）",
-    "at": [
-     "press"
-    ]
-   }
-  ],
-  "steps": [],
-  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
- },
- "feats": {
-  "d1": {
-   "id": "d1",
-   "kind": "plane",
-   "name": "第 1 基准（平面组 plane4）",
-   "faces": [
-    {
-     "surface": "plane",
-     "center": [
-      24.5999,
-      -174.625,
-      19.05
-     ],
-     "area_mm2": 1693.5449999999996,
-     "normal": [
-      1.0,
-      -0.0,
-      -0.0
-     ],
-     "point": [
-      24.5999,
-      -174.625,
-      19.05
-     ]
-    }
-   ],
-   "source": {
-    "kind": "auto",
-    "ref": "ADR-0256 T1 面邻接图识别"
-   }
-  },
-  "d2": {
-   "id": "d2",
-   "kind": "plane",
-   "name": "第 2 基准（平面组 plane1）",
-   "faces": [
-    {
-     "surface": "plane",
-     "center": [
-      -1.2845797502073228,
-      -196.85,
-      19.05
-     ],
-     "area_mm2": 1596.4170643234434,
-     "normal": [
-      0.0,
-      -1.0,
-      -0.0
-     ],
-     "point": [
-      -1.2845797502073228,
-      -196.85,
-      19.05
-     ]
-    }
-   ],
-   "source": {
-    "kind": "auto",
-    "ref": "ADR-0256 T1 面邻接图识别"
-   }
-  },
-  "d3": {
-   "id": "d3",
-   "kind": "plane",
-   "name": "第 3 基准（平面组 plane2）",
-   "faces": [
-    {
-     "surface": "plane",
-     "center": [
-      6.950245745405041,
-      -176.9340254141139,
-      38.1
-     ],
-     "area_mm2": 1421.6100599999993,
-     "normal": [
-      -0.0,
-      -0.0,
-      1.0
-     ],
-     "point": [
-      6.950245745405041,
-      -176.9340254141139,
-      38.1
-     ]
-    }
-   ],
-   "source": {
-    "kind": "auto",
-    "ref": "ADR-0256 T1 面邻接图识别"
-   }
-  },
-  "press": {
-   "id": "press",
-   "kind": "plane",
-   "name": "压紧面（平面组 plane3）",
-   "faces": [
-    {
-     "surface": "plane",
-     "center": [
-      -24.5999,
-      -190.5,
-      19.05
-     ],
-     "area_mm2": 483.8699999999995,
-     "normal": [
-      -1.0,
-      -0.0,
-      -0.0
-     ],
-     "point": [
-      -24.5999,
-      -190.5,
-      19.05
-     ]
-    }
-   ],
-   "source": {
-    "kind": "auto",
-    "ref": "ADR-0256 T1 面邻接图识别"
-   }
-  },
-  "load": {
-   "id": "load",
-   "kind": "plane",
-   "name": "示意载荷面（平面组 plane3，ADR-0260 S2a）",
-   "faces": [
-    {
-     "surface": "plane",
-     "center": [
-      -24.5999,
-      -190.5,
-      19.05
-     ],
-     "area_mm2": 483.8699999999995,
-     "normal": [
-      -1.0,
-      -0.0,
-      -0.0
-     ],
-     "point": [
-      -24.5999,
-      -190.5,
-      19.05
-     ]
-    }
-   ],
-   "source": {
-    "kind": "auto",
-    "ref": "ADR-0256 T1 面邻接图识别"
-   }
-  }
- },
- "illustrative_load": {
-  "table": "schema/rules/illustrative-cutting.json",
-  "operation": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心。零件放好后没有朝上平面在最高处（轴横放在 V 形块上），刀心放在最高那段外圆的顶母线两端和中点（示意铣键槽、铣扁）。每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
-  "material": {
-   "kienzle": "C45E",
-   "k2": {
-    "material": "steel",
-    "condition": "含碳量大于 0.3%"
-   },
-   "tier": "示意值",
-   "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
-  },
-  "verdict": {
-   "label": "示意通过",
-   "text": "示意通过（示意值，实际按工艺改）",
-   "fail_label": "示意不通过",
-   "rule": "F3 的载荷里只要有一个数的等级是“示意值”，结论就按示意记：算通过记“示意通过”，算不通过记“示意不通过”，都不进正式通过、不通过的统计；示意值逐项列在结论旁边。载荷全部有出处时照常记通过、不通过"
-  },
-  "conditions": {
-   "safety_factor": {
-    "value": {
-     "K0": "base",
-     "K1": "rough",
-     "K2": {
-      "row": "face_mill_fc",
-      "material": "steel",
-      "condition": "含碳量大于 0.3%"
-     },
-     "K3": "interrupted",
-     "K4": "manual",
-     "K5": "handle_convenient",
-     "K6": "contact_definite"
-    },
-    "tier": "示意值",
-    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端）"
-   },
-   "friction_by_rule": {
-    "value": true,
-    "tier": "出处",
-    "source": "吴拓手册第 78 页的表（schema/rules/clamp-friction.json，ADR-0222）"
-   },
-   "tightening_torque_nm": {
-    "value": {
-     "*": "rated"
-    },
-    "tier": "理论计算",
-    "source": "压板按元件自己写的额定拧紧力矩拧（自研压板族 R5 按螺钉强度算出的 max_tightening_torque_nm）；元件没写的不补，F8 照旧判不了"
-   },
-   "thread_friction": {
-    "value": "family",
-    "tier": "出处",
-    "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"
-   },
-   "cutting": {
-    "kienzle": {
-     "value": "C45E",
-     "tier": "示意值",
-     "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
-    },
-    "d_mm": {
-     "value": 16,
-     "tier": "示意值",
-     "source": "教学缺省：小零件常用立铣刀直径，没有出处"
-    },
-    "teeth": {
-     "value": 4,
-     "tier": "示意值",
-     "source": "教学缺省：Ø16 立铣刀齿数，没有出处"
-    },
-    "feed_per_rev_mm": {
-     "value": 0.2,
-     "tier": "示意值",
-     "source": "每齿进给 0.05 × 齿数 4（教学缺省：小立铣刀每齿进给，没有出处）"
-    },
-    "ap_mm": {
-     "value": 0.5,
-     "tier": "示意值",
-     "source": "教学缺省：小零件切深，没有出处"
-    },
-    "ae_mm": {
-     "value": 12.7,
-     "tier": "理论计算",
-     "source": "切宽取载荷面宽 12.7 mm（比刀径 16 窄；切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）"
-    },
-    "kappa_deg": {
-     "value": 90,
-     "tier": "示意值",
-     "source": "教学缺省：立铣刀主偏角 90°，没有出处"
-    },
-    "radial_ratio": {
-     "value": 0.5,
-     "tier": "示意值",
-     "source": "径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业）"
-    },
-    "axial_ratio": {
-     "value": 0.5,
-     "tier": "示意值",
-     "source": "轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业）"
-    }
-   }
-  },
-  "tier": "小件档：外形最长边不超过 100 mm（ADR-0260 S9）"
- },
- "stuck": "端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆；端面加圆柱模板：端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
+ }
 }

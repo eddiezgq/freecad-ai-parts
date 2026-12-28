@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from engine.fixture import assemble as A
+from engine.fixture import crush as CR
 from engine.fixture import endcyl as EC
 from engine.fixture import endparts as EP
 from engine.fixture import family as F
@@ -34,7 +35,56 @@ STOP_EDGE_MM = 6.0                              # 顶丝中心离端面边、孔
 SHAPES = ((4.0, 1), (2.5, 1), (8.0, 2))          # V 形块长（几倍 d）、上面几块压板：先一块，台肩短放不下的用短的，夹不住的用长的
 LINES = ((-math.sqrt(0.5), -math.sqrt(0.5)), (math.sqrt(0.5), -math.sqrt(0.5)), (0.0, 1.0))      # 接触线的方向（y, z）：V 两条、压板一条
 
+CRADLE_WORDS = ("轴放进两块半圆座里，推过去，端面靠紧端头的定位件", "隔着压瓦压在外圆的最高线上", "半圆座")
+
 table = M.axle_table
+
+
+def _seat(name: str) -> float:
+    return float(M.cradle_table()["params"][name]["value"])
+
+
+def _gap() -> float:
+    return float(CR.table()["params"]["seat_gap_mm"]["value"])
+
+
+def _half(t: EC.Try, v: EC.View, rs, name: str, s: Seat, plate, pl, length_d: float) -> str | None:
+    """半圆座（ADR-0260 S26）：接触按偏离正下方 contact_angle_deg 的两条线算夹得住，比真实的余弦分布偏安全"""
+    y, za = v.ends[0].c[1], v.ends[0].z
+    D = round(2 * s.seg.r, 4)
+    mk, u = EP.half_seat(D, za, _gap(), plate, length_d)
+    if mk.comp is None:
+        return mk.why
+    boxes = tuple(A.Box((s.x - u.L / 2, y + a, 0.0), (s.x + u.L / 2, y + b, h)) for a, b, h in ((-u.ridge_half, u.ridge_half, u.H), (-u.W / 2, -u.ridge_half, u.tf), (u.ridge_half, u.W / 2, u.tf)))
+    if any(rs[i] > s.seg.r + 1e-3 and all(lo[k] < b.hi[k] - A.TOL and hi[k] > b.lo[k] + A.TOL for k in range(3)) for b in boxes for i, (lo, hi) in enumerate(v.fb)):
+        return f"{name} 碰到轴上更粗的地方"
+    cid, g = mk.comp["id"], math.radians(_seat("contact_angle_deg"))
+    t.made[cid] = mk.comp
+    t.pieces.append(S.Piece(name, cid, "v_block", "locate", tuple(EC._cell(pl, s.x, y + q) for q in (-u.half, u.half)), (s.x, y, 0.0), 0, boxes, name, True, mk.why))
+    for k, m in enumerate(s.mids):
+        for side, tag in ((-1.0, "a"), (1.0, "b")):
+            t.rows.append(M.Row(f"{name}-{tag}" + ("2" if k else ""), "locate", "short_v", (m, y + side * D / 2 * math.sin(g), za - D / 2 * math.cos(g)), (0.0, -side * math.sin(g), math.cos(g)), cid, "v_block", not k, True))
+    t.steps.append(f"{name}：半圆座 {S.short(cid)}（要做），两颗螺钉装在底板上，托外圆 Ø{D:g}")
+    t.geo.append(f"{name} 的半圆槽与外圆 Ø{D:g}：按几何保证，不按包络查；接触长 {s.c1 - s.c0:.4g} mm")
+    return None
+
+
+def _saddles(t: EC.Try, v: EC.View, rs, press, w: float, plate) -> str | float:
+    """每个压点一块压瓦；返回压板要抬高多少"""
+    y, za, up = v.ends[0].c[1], v.ends[0].z, _seat("saddle_mm")
+    for k, (m, s) in enumerate(press):
+        L, D = min(w, 2 * min(m - s.c0, s.c1 - m)), round(2 * s.seg.r, 4)
+        mk, W = EP.press_saddle(D, L, up, _gap(), plate)
+        if mk.comp is None:
+            return mk.why
+        cid = mk.comp["id"]
+        box = A.Box((m - L / 2, y - W / 2, za + s.seg.r * EP.SADDLE_COS), (m + L / 2, y + W / 2, za + s.seg.r + up))
+        if any(rs[i] > s.seg.r + 1e-3 and all(lo[q] < box.hi[q] - A.TOL and hi[q] > box.lo[q] + A.TOL for q in range(3)) for i, (lo, hi) in enumerate(v.fb)):
+            return "压瓦碰到轴上更粗的地方"
+        t.made[cid] = mk.comp
+        t.pieces.append(S.Piece(f"压板{k + 1} 压瓦", cid, "spacer", "riser", (), (m, y, box.lo[2]), 0, (box,), f"压板{k + 1}", True, mk.why))
+        t.steps.append(f"压瓦 {S.short(cid)}（要做）先挂在压板{k + 1} 的鼻端下面，圆弧朝下扣在外圆 Ø{D:g} 上")
+    return up
 
 
 def _p(name: str) -> float:
@@ -292,10 +342,10 @@ def _post(t: EC.Try, v: EC.View, at, tw, plate, pl) -> str | None:
 
 
 def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: float, cache_):
-    _, rs, (a, b), riser, length_d = kind
+    how, rs, (a, b), riser, length_d = kind
     t, y, za = EC.Try(), v.ends[0].c[1], v.ends[0].z
     for name, s in (("V1", a), ("V2", b)):
-        if w := _vee(t, v, rs, name, s, plate, pl, length_d):
+        if w := (_half if how == "HS" else _vee)(t, v, rs, name, s, plate, pl, length_d):
             return w
     d = F._plate_thread(plate)[2]
     vb, w = [q for p in t.pieces for q in p.boxes], "零件上没有够大的端面让挡块顶"
@@ -316,10 +366,15 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
         if any(math.dist(p, q) < 2 * d - 1e-6 for p in ha for q in hb):        # 开孔表：孔边相距不小于 1d
             w = "端面挡块的螺钉孔离 V 形块的螺钉孔太近"
             continue
-        press = [(m, y, za + s.seg.r, None, (0.0, -1.0 if k else 1.0)) for s in (a, b) for k, m in enumerate(s.mids)]
+        up = 0.0
+        if how == "HS":
+            up = _saddles(t2, v, rs, [(m, s) for s in (a, b) for m in s.mids], STRAP_W_MM.get(d, 60.0), plate)
+            if isinstance(up, str):
+                return up
+        press = [(m, y, za + s.seg.r + up, None, (0.0, -1.0 if k else 1.0)) for s in (a, b) for k, m in enumerate(s.mids)]
         st = EC._straps(t2, v, press, pool, plate, pl, cache_, (float(F.DRILL_LENGTHS[-1]), float(F.DRILL_WIDTHS[-1])))
         if not isinstance(st, str):
-            return t2, st
+            return t2, [(ps, sm, bs, (p[0], p[1], p[2] - up), hs) for ps, sm, bs, p, hs in st]      # 零件上的压紧点在压瓦下面
         w = st
     return w
 
@@ -332,7 +387,8 @@ def _shift(s: Seat, dx: float) -> Seat:
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
           hold: Callable[[S.Placement], float | None] | None = None, strap_force_n: float | None = None, series=False, need: float | None = None) -> S.Placement:
     """按模板放件，参数同 endcyl.place。先试 M12 的底板再试 M16；倍数到了 need 就停，都不到取最大的"""
-    out, ent = S.Placement(fid), next(e for e in table()["entries"] if e["id"] == fid)
+    half = fid.startswith("cradle-")
+    out, ent = S.Placement(fid), next(e for e in (M.cradle_table() if half else table())["entries"] if e["id"] == fid)
     if any(f["surface"] != "plane" and "bbox_mm" not in f for f in geom["faces"]) or not (geom.get("cover") or {}).get("boxes"):
         out.why.append(EC.NEED)
         return out
@@ -359,12 +415,13 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                     why.append("四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上")
                     continue
                 n += 1
-                u = [F.v_block_side_flange(2 * s.seg.r, 2 * s.seg.r, plate, length_d=length_d) for s in (a, b)]
+                u = [] if half else [F.v_block_side_flange(2 * s.seg.r, 2 * s.seg.r, plate, length_d=length_d) for s in (a, b)]
                 if bad := next((mk.why for mk, w in u if w is None), None):
                     why.append(bad)
                     continue
+                need_z = [EP.seat_axis_min(2 * s.seg.r, plate, _seat("floor_mm")) for s in (a, b)] if half else [w.tf + s.seg.r * math.sqrt(2) for (_mk, w), s in zip(u, (a, b), strict=True)]
                 drop = v0.ends[0].z - min(q[0][2] for q in v0.fb)
-                low = EP._ceil5(max(drop + _p("clear_mm"), *(w.tf + s.seg.r * math.sqrt(2) for (_mk, w), s in zip(u, (a, b), strict=True))))
+                low = EP._ceil5(max(drop + _p("clear_mm"), *need_z))
                 lo, hi = min(q[0][0] for q in v0.fb), max(q[1][0] for q in v0.fb)
                 dx = -(lo + hi) / 2
                 got: S.Placement | str = "放不下"
@@ -372,7 +429,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                 for riser, up in itertools.product(risers, LIFTS):
                     za = low + up
                     v = EC.moved(v0, (dx, -v0.ends[0].c[1], za - v0.ends[0].z))
-                    got = EC._finish(fid, ("AX", rs, (_shift(a, dx), _shift(b, dx)), riser, length_d), v, [(v.ends[0], None)], plate, pool, stops, 0.0, cache_, _build, WORDS, pl)
+                    got = EC._finish(fid, ("HS" if half else "AX", rs, (_shift(a, dx), _shift(b, dx)), riser, length_d), v, [(v.ends[0], None)], plate, pool, stops, 0.0, cache_, _build, CRADLE_WORDS if half else WORDS, pl)
                     if not isinstance(got, str) or "挡块" not in got:           # 只有挡块够不着时，抬高才有用
                         break
                 tried += 1
@@ -401,11 +458,10 @@ def _dress(p: S.Placement, geom: Mapping, k: int, at, a: Seat, b: Seat) -> None:
     """补上横放的轴线、剖面（示意载荷放在最高那段外圆的顶上）、空心段的说明"""
     r = next(q for q in p.system.rows if q.name == "V1-a")
     mate = next(q for q in p.system.rows if q.name == "V1-b")
-    za = r.point[2] + a.seg.r * math.sqrt(0.5)
+    za = r.point[2] + a.seg.r * r.normal[2]
     p.axis = ((0.0, (r.point[1] + mate.point[1]) / 2, za), (1.0, 0.0, 0.0))
     ax = tuple(float(q == k) for q in range(3))
     p.part_segs = S._part_boxes(S.slabs(geom, at, ax), p.rotation, p.offset, at, ax, p.part_boxes[0])
-    p.notes.append("V 口、压板和轴是线接触，会不会压出印子没有算；细轴、软轴、已经精磨的外圆要垫铜皮或换软爪")
     for name, s in (("V1", a), ("V2", b)):
         if s.seg.ri > 0:
             p.notes.append(f"{name} 托的外圆 Ø{2 * s.seg.r:g} 是空心的，壁厚 {s.seg.r - s.seg.ri:.3g} mm：压板压下去会不会变形，这里没有算")

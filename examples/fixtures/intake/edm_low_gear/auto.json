@@ -1,0 +1,237 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_low_gear/geometry.json",
+ "step_sha256": "3eabdfd224000e226d98f47953a29cafbd3f2506d31f1913686a4e0b3482fe6c",
+ "code": {
+  "family": "disc-CH-1-1",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 113.1 × 111.4 × 45.0 mm，实心度 0.30，平均壁厚 8.0 mm（最短边的 0.18）",
+   "两条边相等（113.1、111.4），第三条边 45.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤250",
+  "max_edge_mm": 113.073,
+  "preferred": "hole+face",
+  "text": "盘套｜短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
+ },
+ "skeleton": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": false,
+  "mode": "hole+face",
+  "why": [
+   "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用"
+  ],
+  "scheme_family": "disc-H",
+  "endcyl_why": [
+   "端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处",
+   "端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆",
+   "端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
+  ],
+  "axle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "cradle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "pins_why": [
+   "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+  ],
+  "bore_why": [
+   "没有在零件中间、孔壁完整、从端面插得进销的孔"
+  ],
+  "flat4_why": [
+   "没有两个互相垂直、在最外边的侧面能靠挡块"
+  ],
+  "site_why": [
+   "最低的平面上没有两个能插销的孔",
+   "没有两个互相垂直的侧面能靠定位柱",
+   "外形上找不到三处能把零件定死的靠点",
+   "没有能靠两根柱的外圆，或者不是绕它的回转件",
+   "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起",
+   "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+  ],
+  "vise_why": [
+   "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+  ]
+ },
+ "seconds": {
+  "识别": 0.003,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "模板放件（real）": 0.02,
+  "合计": 119.637,
+  "按零件开孔的底板（real）": 0.022,
+  "端面加圆柱模板（real）": 0.101,
+  "横放的轴模板（real）": 0.016,
+  "半圆座托轴模板（real）": 0.014,
+  "一面两销模板（real）": 0.01,
+  "一孔一面模板（real）": 0.015,
+  "四点等高支承模板（real）": 0.009,
+  "压在厚实处模板（real）": 119.418,
+  "平口钳模板（real）": 0.009
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "方案族 disc-H（盘套：孔定心 + 端面）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "按模板放不下：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没放出来"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+   ],
+   "keepout": [],
+   "assembly": {
+    "status": "stuck",
+    "plate": null,
+    "pose": null,
+    "bom": {},
+    "steps": [],
+    "stuck": {
+     "方案族模板": "端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+    },
+    "notes": [],
+    "contacts": [],
+    "columns": []
+   },
+   "scheme": {
+    "family": "disc-H",
+    "ok": false,
+    "plate": null,
+    "offset": null,
+    "rotation": null,
+    "axis": null,
+    "pieces": [],
+    "part_boxes": [],
+    "clashes": [],
+    "by_geometry": [],
+    "missing": [],
+    "why": [
+     "端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+    ]
+   },
+   "plates": {
+    "used": "标准底板",
+    "why": "两套都没拼出来",
+    "table": {
+     "标准底板": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     },
+     "按零件开孔": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     }
+    }
+   }
+  }
+ },
+ "verdict": "unknown",
+ "stuck": "首选定位方式“hole+face”现有拼装器还不会拼，也没有一面两销、3-2-1 可用；模板放件（real）：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点；端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆；端面加圆柱模板：端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
+}

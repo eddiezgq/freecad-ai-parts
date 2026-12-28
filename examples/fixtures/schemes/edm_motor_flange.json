@@ -1,0 +1,335 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_motor_flange",
+ "source": {
+  "part": "edm_motor_flange",
+  "geometry": "examples/fixtures/intake/edm_motor_flange/geometry.json",
+  "step_sha256": "6542772047cbce822a009b3b4fd3ce15afc899778ecaad526b520a995fbb7b01",
+  "result": "examples/fixtures/intake/edm_motor_flange/auto.json"
+ },
+ "part": {
+  "shape_class": "plate",
+  "faces": 17,
+  "edges": 38,
+  "bbox_mm": [
+   4.0,
+   157.1415,
+   115.7941
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 13,
+   "r0:s:plane": 4,
+   "r1:35f10e145677": 2,
+   "r1:3f7450d108d5": 1,
+   "r1:514bf3c28cdc": 3,
+   "r1:5eff3bf1ed96": 7,
+   "r1:605da987392a": 2,
+   "r1:6f77ed4d19ce": 2,
+   "r2:080e6a53717d": 2,
+   "r2:2209525c519e": 2,
+   "r2:4ce228673da2": 2,
+   "r2:5f2088874a22": 1,
+   "r2:81f5392f5a07": 1,
+   "r2:c09dcb621f22": 2,
+   "r2:eaaf66d405d1": 7,
+   "r3:0431ff1af797": 2,
+   "r3:5bb3c363124b": 1,
+   "r3:7a001bdc2d8b": 1,
+   "r3:bd14a8debd26": 7,
+   "r3:cfd04e017983": 2,
+   "r3:dae43993da76": 2,
+   "r3:e5453e9e0683": 2
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "plate-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 15
+   },
+   {
+    "id": "L2",
+    "face": 1
+   },
+   {
+    "id": "L3",
+    "face": 5
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 15,
+    "at": [
+     0.966667,
+     0.792009
+    ],
+    "point_mm": [
+     5.3898,
+     47.0005,
+     84.6524
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 15,
+    "at": [
+     0.116667,
+     0.950411
+    ],
+    "point_mm": [
+     5.3898,
+     -86.6222,
+     102.9928
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 15,
+    "at": [
+     0.283333,
+     0.045258
+    ],
+    "point_mm": [
+     5.3898,
+     -60.4217,
+     -1.8093
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     4.0498,
+     -94.4292,
+     98.2287
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     4.0498,
+     -94.4292,
+     98.2287
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     4.0498,
+     -8.9009,
+     12.7004
+    ],
+    "normal": [
+     0.0,
+     0.707107,
+     0.707107
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压紧 F16@(3, 4)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 16,
+    "at": [
+     0.063557,
+     0.733966
+    ],
+    "point_mm": [
+     1.3898,
+     -94.9455,
+     77.951
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a55-z14-fecf498ae2",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F16@(6, 2)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 16,
+    "at": [
+     0.667992,
+     0.906653
+    ],
+    "point_mm": [
+     1.3898,
+     0.0545,
+     97.951
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-175x40x40-a80-z14-3bce9c1a9d",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F16@(8, 4)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 16,
+    "at": [
+     0.954304,
+     0.716697
+    ],
+    "point_mm": [
+     1.3898,
+     45.0545,
+     75.951
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a55-z14-fecf498ae2",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压紧 F16@(8, 5)",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 16,
+    "at": [
+     0.763429,
+     0.423128
+    ],
+    "point_mm": [
+     1.3898,
+     15.0545,
+     41.951
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-240x50x40-a85-z14-48120a0a50",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21250060": 1,
+   "fixture_element.fap-design.css-m12-130x40x35-a55-z14-fecf498ae2": 2,
+   "fixture_element.fap-design.css-m12-175x40x40-a80-z14-3bce9c1a9d": 1,
+   "fixture_element.fap-design.css-m12-240x50x40-a85-z14-48120a0a50": 1,
+   "MADE-PIN-PLATE-d435c520": 1
+  },
+  "steps": {
+   "clamp_count": 4
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 21.305,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 7.82,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.1672,
+  "crush": {
+   "status": "fail",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 16976.3,
+   "meshes": [
+    {
+     "size_mm": 9.76,
+     "stress_mpa": 16976.3
+    }
+   ],
+   "where_mm": [
+    5.39,
+    -7.4,
+    11.61
+   ],
+   "torque_low": 0.5028,
+   "torque_high": 0.0092,
+   "yield_need_mpa": 12803.5,
+   "seconds": 4.5
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "7b4ac8406240eaef1f9f9a9b6d8b7b19d3821c3eb096b1a4b18c380f4e0930eb",
+  "response": {
+    "id": "msg_011CiTRkUikFDy4A9efbZQvh",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "没有哪样可以先补：库里能补的清单是空的，这不是补件能解决的。",
+      "pick": 0,
+      "why": "{{g1}}：夹具已经拼出来，也能夹住零件，但压板会把零件压坏。要夹得住，夹紧力矩（拧螺栓的力）得拧到接近额定；可拧到那个程度，零件上的最大应力（材料内部单位面积承受的力）就超过许用应力（材料能安全承受的上限）。不压坏所允许的最大力矩，比夹得住所需的最小力矩还低，两头对不上，所以零件要么夹不稳，要么被压坏。"
+    }
+  }
+}

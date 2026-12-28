@@ -196,7 +196,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 2.439,
+  "seconds": 2.063,
   "locating": "pass",
   "hold": {
    "status": "pass",
@@ -206,32 +206,20 @@
   },
   "aux": 0,
   "crush": {
-   "status": "pass",
-   "by": "fem",
+   "status": "fail",
+   "by": "contact",
    "material": "Q235",
    "assumed": true,
    "yield_mpa": 235.0,
    "allow_mpa": 156.7,
-   "stress_mpa": 95.0,
-   "meshes": [
-    {
-     "size_mm": 5.81,
-     "stress_mpa": 95.0
-    },
-    {
-     "size_mm": 3.87,
-     "stress_mpa": 83.1
-    }
-   ],
-   "where_mm": [
-    -11.0,
-    -46.09,
-    55.14
-   ],
-   "torque_low": 0.8191,
-   "torque_high": 1.0,
-   "yield_need_mpa": 116.7,
-   "seconds": 9.5
+   "dent": {
+    "pressure_mpa": 4706.2,
+    "limit_mpa": 392.4,
+    "where": "压板1"
+   },
+   "torque_low": 0.819,
+   "torque_high": 0.007,
+   "seconds": 0.0
   }
  },
  "rules": {
@@ -240,8 +228,5 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
- },
- "trust": {
-  "level": "illustrative"
  }
 }

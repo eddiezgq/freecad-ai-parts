@@ -1,0 +1,342 @@
+{
+ "class": "轴",
+ "part": "edm_fork_rod",
+ "geometry": "examples/fixtures/intake/edm_fork_rod/geometry.json",
+ "step_sha256": "e1c754b7914bf92d32f9d74deadabbf0b61f64002820b276cd339de6f99842d0",
+ "topology": {
+  "faces": 8,
+  "face_types": {
+   "平面": 4,
+   "圆柱面": 3,
+   "圆锥面": 1
+  },
+  "edges": 7,
+  "edge_types": {
+   "凸": 5,
+   "凹": 2
+  },
+  "bbox_mm": [
+   40.0,
+   200.0,
+   40.0
+  ]
+ },
+ "family": {
+  "code": "轴｜V 形块｜对夹方向 1｜最长边 ≤250 mm",
+  "class": "shaft",
+  "preferred": "v-block",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "shaft-V-1-1",
+  "shape_class": "shaft",
+  "shape_name": "轴",
+  "why": [
+   "有向外包 200.0 × 39.8 × 39.8 mm，实心度 0.78，平均壁厚 17.9 mm（最短边的 0.45）",
+   "两条短边相等、长径比 5.02，有沿长边的外圆 → 轴"
+  ],
+  "modes": [
+   "v-block"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤250",
+  "max_edge_mm": 200.0,
+  "preferred": "v-block",
+  "text": "轴｜V 形块｜对夹方向 1｜最长边 ≤250 mm"
+ },
+ "scheme_family": {
+  "mode": "v-block",
+  "name": "两块半圆座托两段外圆 + 端面挡块，压板隔着压瓦正对半圆座",
+  "template": "cradle-HH",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "一段外圆放在半圆座里（限两个方向）；另一段外圆放在另一块半圆座里（限两个转动）；端面靠一个可调挡块，端面太小顶不上的靠一根定位柱（限轴向）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 13,
+  "by_role": {
+   "定位": 9,
+   "压紧": 4
+  },
+  "by_element": {
+   "定位 · fixture_element.fap-design.hs-m12-d40-100x105x39.5-b74b745e": 8,
+   "压紧 · fixture_element.fap-design.css-m12-175x40x40-a60-z68-2da7c21c70": 4,
+   "定位 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
+  },
+  "in_rank": 5
+ },
+ "kits": null,
+ "drill": {
+  "plate": "fixture_element.fap-design.dbp-m12-500x500x50",
+  "size_mm": [
+   500.0,
+   500.0,
+   50.0
+  ],
+  "bad": [],
+  "holes": [
+   {
+    "no": "H1",
+    "x_mm": 171.0,
+    "y_mm": 40.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H2",
+    "x_mm": 286.0,
+    "y_mm": 40.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板4 后端平顶垫块"
+   },
+   {
+    "no": "H3",
+    "x_mm": 171.0,
+    "y_mm": 65.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H4",
+    "x_mm": 286.0,
+    "y_mm": 65.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板4 后端平顶垫块"
+   },
+   {
+    "no": "H5",
+    "x_mm": 171.0,
+    "y_mm": 190.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2"
+   },
+   {
+    "no": "H6",
+    "x_mm": 286.0,
+    "y_mm": 190.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板4"
+   },
+   {
+    "no": "H7",
+    "x_mm": 130.0,
+    "y_mm": 214.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "V1"
+   },
+   {
+    "no": "H8",
+    "x_mm": 265.0,
+    "y_mm": 214.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "V2"
+   },
+   {
+    "no": "H9",
+    "x_mm": 351.8,
+    "y_mm": 250.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "端面挡块"
+   },
+   {
+    "no": "H10",
+    "x_mm": 130.0,
+    "y_mm": 286.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "V1"
+   },
+   {
+    "no": "H11",
+    "x_mm": 265.0,
+    "y_mm": 286.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "V2"
+   },
+   {
+    "no": "H12",
+    "x_mm": 129.0,
+    "y_mm": 310.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1"
+   },
+   {
+    "no": "H13",
+    "x_mm": 244.0,
+    "y_mm": 310.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3"
+   },
+   {
+    "no": "H14",
+    "x_mm": 129.0,
+    "y_mm": 435.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   },
+   {
+    "no": "H15",
+    "x_mm": 244.0,
+    "y_mm": 435.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3 后端平顶垫块"
+   },
+   {
+    "no": "H16",
+    "x_mm": 129.0,
+    "y_mm": 460.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   },
+   {
+    "no": "H17",
+    "x_mm": 244.0,
+    "y_mm": 460.0,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3 后端平顶垫块"
+   }
+  ]
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.fap-design.dbp-m12-500x500x50",
+  "elements": 16,
+  "steps": 13
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050",
+   "count": 1,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-175x40x40-a60-z68-2da7c21c70",
+   "count": 4,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.dbp-m12-500x500x50",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.hb-m12-100x40x50-r",
+   "count": 4,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.hs-m12-d40-100x105x39.5-b74b745e",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.sd-m12-d40-18x50x18-6aefe345",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.sd-m12-d40-40x50x18-b47fef3d",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 6.14,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 63.0,
+   "limit_mpa": 392.4,
+   "where": "压板1 的压瓦"
+  },
+  "stress_mpa": 115.7,
+  "meshes": [
+   {
+    "size_mm": 10.39,
+    "stress_mpa": 104.5
+   },
+   {
+    "size_mm": 6.93,
+    "stress_mpa": 115.7
+   }
+  ],
+  "where_mm": [
+   -0.91,
+   60.0,
+   -17.48
+  ],
+  "torque_low": 0.6403,
+  "torque_high": 1.0,
+  "yield_need_mpa": 111.1,
+  "seconds": 15.4
+ },
+ "notes": [],
+ "gaps": [
+  "装得上：15 件落在底板 dbp-m12-500x500x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 6 种是自研件（要做）",
+  "库里的件够不够拼：要做：V1（hs-m12-d40-100x105x39.5-b74b745e）、V2（hs-m12-d40-100x105x39.5-b74b745e）、压板1 压瓦（sd-m12-d40-18x50x18-6aefe345）、压板1 后端平顶垫块（hb-m12-100x40x50-r）、压板1（css-m12-175x40x40-a60-z68-2da7c21c70）、压板2 压瓦（sd-m12-d40-18x50x18-6aefe3"
+ ],
+ "seconds": {
+  "合计": 6.364,
+  "半圆座托轴模板（real）": 6.364
+ }
+}

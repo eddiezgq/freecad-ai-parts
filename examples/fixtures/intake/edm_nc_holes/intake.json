@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_nc_holes",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_nc_holes",
   "step": "edm_nc_holes.step",
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 3.6,
-  "合计": 14.6
+  "读零件": 3.0,
+  "合计": 12.3
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "axle",
@@ -49,10 +49,18 @@
    "seconds": 0.2
   },
   {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
    "family": "pins",
    "outcome": "passed",
    "s_star": 6.51,
-   "seconds": 6.2
+   "seconds": 5.2
   }
  ],
  "illustrative": true,
@@ -67,7 +75,7 @@
   "torque_low": 0.6039,
   "torque_high": 1.0,
   "yield_need_mpa": 40.6,
-  "seconds": 1.2
+  "seconds": 1.0
  },
  "scheme": "edm_nc_holes",
  "result": "examples/fixtures/intake/edm_nc_holes/auto.json"

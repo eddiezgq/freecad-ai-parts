@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_cover_deep",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_cover_deep",
   "step": "edm_cover_deep.step",
@@ -27,8 +27,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 4.4,
-  "合计": 138.5
+  "读零件": 3.7,
+  "合计": 121.7
  },
  "rules": {
   "fixture-families": "1",
@@ -45,7 +45,7 @@
    "why": [
     "放不下"
    ],
-   "seconds": 0.6
+   "seconds": 0.5
   },
   {
    "family": "axle",
@@ -56,12 +56,20 @@
    "seconds": 0.3
   },
   {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
    "family": "pins",
    "outcome": "failed",
    "why": [
     "压板伸得进来的压紧点围不住零件重心"
    ],
-   "seconds": 29.2
+   "seconds": 26.9
   },
   {
    "family": "bore",
@@ -83,7 +91,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 4.0,
-   "seconds": 95.7
+   "seconds": 82.9
   }
  ],
  "illustrative": true,
@@ -98,7 +106,7 @@
   "torque_low": 0.9828,
   "torque_high": 1.0,
   "yield_need_mpa": 170.9,
-  "seconds": 3.7
+  "seconds": 3.3
  },
  "scheme": "edm_cover_deep",
  "result": "examples/fixtures/intake/edm_cover_deep/auto.json"

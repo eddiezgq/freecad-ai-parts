@@ -1,0 +1,126 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_handle_a",
+ "source": {
+  "part": "edm_handle_a",
+  "geometry": "examples/fixtures/intake/edm_handle_a/geometry.json",
+  "step_sha256": "00695343b14683532ad251fbd569ba962ba731c3b10a0a11c2d7172796e055e7",
+  "result": "examples/fixtures/intake/edm_handle_a/auto.json"
+ },
+ "part": {
+  "shape_class": "plate",
+  "faces": 26,
+  "edges": 66,
+  "bbox_mm": [
+   79.5654,
+   14.2873,
+   59.69
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 9,
+   "r0:s:other": 4,
+   "r0:s:plane": 13,
+   "r1:02c79aa18e07": 2,
+   "r1:12998d884259": 1,
+   "r1:1304a543158a": 1,
+   "r1:1b7b9ee6b98e": 2,
+   "r1:2b787e76ed9a": 1,
+   "r1:3060dcc8a705": 1,
+   "r1:4246e05f02ba": 2,
+   "r1:48a863808fc3": 2,
+   "r1:499cc344bb71": 1,
+   "r1:517ea73e5d95": 1,
+   "r1:554db22a81d4": 2,
+   "r1:6a45accd3d0e": 1,
+   "r1:74102708cd2f": 1,
+   "r1:a8455d4b5678": 1,
+   "r1:b64510627339": 1,
+   "r1:c97dfdc437bf": 1,
+   "r1:d9cb8ab2e965": 1,
+   "r1:dd9ebf409cc8": 2,
+   "r1:dfeac6441541": 1,
+   "r1:e11837dd24ac": 1,
+   "r2:2099fa5e8f25": 1,
+   "r2:3c7d17ed3841": 1,
+   "r2:5c31ef4656fa": 1,
+   "r2:61859c2f81ab": 2,
+   "r2:702c7cb051f3": 1,
+   "r2:7ded6eb55b27": 1,
+   "r2:7f7069b5fc22": 1,
+   "r2:93241e2e62d1": 1,
+   "r2:956efaaebc05": 1,
+   "r2:95a79a7737fb": 1,
+   "r2:98a043b8e9cc": 1,
+   "r2:9c793b33d647": 1,
+   "r2:ab032a2a1d11": 1,
+   "r2:af5411547154": 1,
+   "r2:bfdfaafb45e9": 2,
+   "r2:c1ca5aeb245a": 2,
+   "r2:c819905735a7": 1,
+   "r2:cddd9fc14b30": 1,
+   "r2:d92b8f15f511": 1,
+   "r2:f54d2a7b7cfc": 2,
+   "r2:f5c4572fd68c": 1,
+   "r2:fb3f798b3aab": 1,
+   "r3:0617ebce0534": 1,
+   "r3:07e3de587c2d": 1,
+   "r3:119609345e48": 2,
+   "r3:13cb570641dd": 1,
+   "r3:1e1b8a677331": 1,
+   "r3:44b823610796": 1,
+   "r3:4a00c094da56": 1,
+   "r3:4c6e6f4a98ce": 1,
+   "r3:5075314cb868": 1,
+   "r3:5a1d172ac9fd": 1,
+   "r3:a01c00bf678c": 1,
+   "r3:a86c4c7569f0": 1,
+   "r3:b7fcf3d466a4": 1,
+   "r3:b80da2128355": 1,
+   "r3:bc3057e933e9": 1,
+   "r3:c4efcb3333a3": 1,
+   "r3:ca85d7919cd9": 1,
+   "r3:d1c12eae3a01": 1,
+   "r3:dd8fcc52316a": 2,
+   "r3:e0145b73553a": 1,
+   "r3:f864016caada": 2,
+   "r3:fb46a8ba41ca": 1,
+   "r3:fd4a87be3f36": 1
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "plate-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 11
+   },
+   {
+    "id": "L2",
+    "face": 13
+   },
+   {
+    "id": "L3",
+    "face": 16
+   }
+  ],
+  "clamp_faces": [
+   0
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 4.397,
+  "stuck": [
+   "底面 F11 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "cb53aa553251e2751eb2cd9f01b4d77d4ec4b24a39e80ba85201bca94207de1e",
+  "response": {
+    "id": "msg_011CiTSwNfnWHHsdvpECBqEM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，这里不选，选项填零。先别急着去找件，要先看这条压坏的原因本身。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能夹住零件，但压板一用力，零件内部的应力（单位面积上承受的内力）就超过材料的许用值（允许承受的上限），零件会被压坏。要想不压坏，就得把拧紧力矩（拧螺栓用的扭力）降下来，可是降到不压坏的程度，压板的夹紧力又不够，零件夹不住。所以“夹得住”和“不压坏”这两头凑不到一起，另外材料是程序按默认假定的，不是图纸给的。"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_sliding_stop",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_sliding_stop",
   "step": "edm_sliding_stop.step",
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.8,
-  "合计": 7.2
+  "读零件": 0.6,
+  "合计": 6.7
  },
  "rules": {
   "fixture-families": "1",
@@ -42,6 +42,14 @@
   },
   {
    "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
@@ -76,7 +84,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 5.37,
-   "seconds": 4.2
+   "seconds": 3.7
   }
  ],
  "illustrative": true,
@@ -91,7 +99,7 @@
   "torque_low": 0.7321,
   "torque_high": 1.0,
   "yield_need_mpa": 37.3,
-  "seconds": 0.4
+  "seconds": 0.3
  },
  "scheme": "edm_sliding_stop",
  "result": "examples/fixtures/intake/edm_sliding_stop/auto.json"

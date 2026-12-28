@@ -1,0 +1,242 @@
+{
+ "class": "箱体",
+ "part": "edm_tee",
+ "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+ "step_sha256": "d2abbab41fc528bf0e631aa6970b77a7e3a0f68ad203aa12852dfca7cb31f81f",
+ "topology": {
+  "faces": 29,
+  "face_types": {
+   "圆柱面": 23,
+   "平面": 6
+  },
+  "edges": 52,
+  "edge_types": {
+   "凸": 45,
+   "凹": 7
+  },
+  "bbox_mm": [
+   211.1,
+   152.4,
+   269.7
+  ]
+ },
+ "family": {
+  "code": "箱体｜一面两销、V 形块、短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤500 mm",
+  "class": "box",
+  "preferred": "plane+2holes",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": [
+   {
+    "part": "wqls_u",
+    "similarity": 0.1924
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "box-PVCH-2-2",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 269.7 × 211.1 × 152.4 mm，实心度 0.11，平均壁厚 6.6 mm（最短边的 0.04）",
+   "平均壁厚是最短边的 0.04（中空）→ 箱体"
+  ],
+  "modes": [
+   "plane+2holes",
+   "v-block",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤500",
+  "max_edge_mm": 269.748,
+  "preferred": "plane+2holes",
+  "text": "箱体｜一面两销、V 形块、短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤500 mm"
+ },
+ "scheme_family": {
+  "mode": "plane+2holes",
+  "name": "底面 3 点支承 + 两个销插孔，压板只压在厚实处、正对支承",
+  "template": "site-P3",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "底面 3 个支承；一个孔插圆柱销（限两个水平方向）；另一个孔插菱形销（限转动）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 3
+  },
+  "by_element": {
+   "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "压紧 · fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb": 3,
+   "定位 · fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5": 2,
+   "定位 · fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "drill": {
+  "plate": "fixture_element.fap-design.dbp-m12-400x300x50",
+  "size_mm": [
+   400.0,
+   300.0,
+   50.0
+  ],
+  "bad": [],
+  "holes": [
+   {
+    "no": "H1",
+    "x_mm": 191.28,
+    "y_mm": 86.12,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": 12.0,
+    "use": "圆柱销座"
+   },
+   {
+    "no": "H2",
+    "x_mm": 260.0,
+    "y_mm": 126.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承1"
+   },
+   {
+    "no": "H3",
+    "x_mm": 295.0,
+    "y_mm": 126.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1"
+   },
+   {
+    "no": "H4",
+    "x_mm": 105.0,
+    "y_mm": 150.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3"
+   },
+   {
+    "no": "H5",
+    "x_mm": 140.0,
+    "y_mm": 150.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承3"
+   },
+   {
+    "no": "H6",
+    "x_mm": 260.0,
+    "y_mm": 174.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承2"
+   },
+   {
+    "no": "H7",
+    "x_mm": 295.0,
+    "y_mm": 174.0025,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2"
+   },
+   {
+    "no": "H8",
+    "x_mm": 216.68,
+    "y_mm": 213.88,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": 12.0,
+    "use": "菱形销座"
+   }
+  ]
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.fap-design.dbp-m12-400x300x50",
+  "elements": 9,
+  "steps": 10
+ },
+ "load_height": {
+  "load_z_mm": 31.34,
+  "top_z_mm": 221.1
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+   "count": 3,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.dbp-m12-400x300x50",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 7.81,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 77.9,
+  "torque_low": 0.5034,
+  "torque_high": 1.0,
+  "yield_need_mpa": 58.8,
+  "seconds": 1.1
+ },
+ "notes": [],
+ "gaps": [
+  "装得上：8 件落在底板 dbp-m12-400x300x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",
+  "库里的件够不够拼：要做：压板1（css-m12-130x40x35-a35-z31.34-b0aaa0a8eb）、压板2（css-m12-130x40x35-a35-z31.34-b0aaa0a8eb）、压板3（css-m12-130x40x35-a35-z31.34-b0aaa0a8eb）、圆柱销座（ps-m12-c7.924-od25x9-1a8d54e5）、菱形销座（ps-m12-r7.924-od25x9-cab2f3fc）"
+ ],
+ "seconds": {
+  "合计": 6.03,
+  "压在厚实处模板（real）": 6.03
+ }
+}

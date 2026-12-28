@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_anc101",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_anc101",
   "step": "edm_anc101.step",
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 2.2,
-  "合计": 12.2
+  "读零件": 1.8,
+  "合计": 8.8
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.5
+   "seconds": 0.4
   },
   {
    "family": "axle",
@@ -49,10 +49,18 @@
    "seconds": 0.2
   },
   {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
    "family": "pins",
    "outcome": "passed",
    "s_star": 5.35,
-   "seconds": 6.1
+   "seconds": 3.9
   }
  ],
  "illustrative": true,
@@ -67,7 +75,7 @@
   "torque_low": 0.7349,
   "torque_high": 1.0,
   "yield_need_mpa": 88.3,
-  "seconds": 0.6
+  "seconds": 0.5
  },
  "scheme": "edm_anc101",
  "result": "examples/fixtures/intake/edm_anc101/auto.json"

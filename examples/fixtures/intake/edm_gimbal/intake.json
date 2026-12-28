@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_gimbal",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_gimbal",
   "step": "edm_gimbal.step",
@@ -19,8 +19,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 0.9,
-  "合计": 7.9
+  "读零件": 0.7,
+  "合计": 6.9
  },
  "rules": {
   "fixture-families": "1",
@@ -38,10 +38,18 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
@@ -81,12 +89,20 @@
     "外形上找不到三处能把零件定死的靠点",
     "没有能靠两根柱的外圆，或者不是绕它的回转件"
    ],
-   "seconds": 2.0
+   "seconds": 1.6
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ],
+   "seconds": 0.3
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 2.4
+  "seconds": 2.1
  },
  "gaps": [
   {

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "98cca328ae1d847d98fd620760b5035c0a133c5eb82b4ea7a9cfe188462d4fd8",
+  "response": {
+    "id": "msg_011CiTRrWJAe7ZGRFa7NKUoh",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，这不是补件能解决的，所以没有可先补的一样。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼出来了，也夹得住，但压板压在零件外圆上的接触压强（单位面积上承受的压力）远超过不留印的上限，一压就会在外圆上压出印子甚至压坏。把压力降到安全范围，夹紧力矩（拧螺栓的力）就得拧得很小，可这么小的力又压不住零件，所以夹紧力和表面安全两头顾不上。"
+    }
+  }
+}

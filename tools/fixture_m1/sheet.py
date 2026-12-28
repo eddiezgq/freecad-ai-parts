@@ -45,7 +45,7 @@ def limits(given: Mapping | None) -> list[str]:
             else "切削载荷是教学用的示意值，不是这个零件真实的切削力；换真实工艺要重算。",
             f"载荷放在送件人给的加工面 F{g['machined_face']} 上；刀具会不会碰到夹具没有查。" if "machined_face" in g
             else "模型里没有工序，不知道这一刀加工哪个面，压板可能正压在要加工的面上（送件时写明加工面才会查）；刀具会不会碰到夹具没有查。",
-            "没有算零件变形对加工精度的影响、压点附近的压痕、装板螺钉受力。支承钉的允许载荷目录没给。"]
+            "没有算零件变形对加工精度的影响、平面上压点附近的压痕、装板螺钉受力。支承钉的允许载荷目录没给。"]
 
 
 def unchecked(auto: Mapping | None) -> list[str]:
@@ -55,7 +55,9 @@ def unchecked(auto: Mapping | None) -> list[str]:
     hollow = [n + "。" for n in (((auto or {}).get("runs") or {}).get("real") or {}).get("notes", []) if "是空心的" in n]
     return {"pins": ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
             "bore": ["销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
-            "axle": ["轴的弯曲、V 形块的接触应力没有算。", *hollow]}.get(k, [])
+            "axle": ["轴的弯曲没有算。", *hollow],
+            "cradle": ["轴的弯曲没有算。半圆座、压瓦按配镗后间隙 0.05 mm 算压痕；没配镗、间隙大了压痕会深。", *hollow],
+            "vise": ["夹紧力按说明书的新钳数据上下各放宽四分之一；钳口贴不贴得实、活动钳口会不会上翘没有算。"]}.get(k, [])
 
 
 def higher(auto: Mapping | None) -> list[str]:
@@ -75,6 +77,11 @@ def torque(run: Mapping, c: Mapping) -> str:
     """每种压板该拧多少。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
     if c["status"] != "pass" or "torque_low" not in c:
         return ""
+    if (s := next(iter((run.get("straps") or {}).values()), {})).get("vise"):      # 平口钳：夹紧力的几成先换成手柄力矩
+        full, now = s.get("rated") or s["torque"], CR.vise_force(s["torque"])
+        a = max(CR.vise_torque(c["torque_low"], s["torque"]), CR.vise_torque(float(CR.table()["params"]["torque_min_share"]["value"]) * CR.vise_force(full) / now, s["torque"]) if now else 0.0)
+        lo, hi = math.ceil(a - 1e-9), math.floor(CR.vise_torque(c["torque_high"], s["torque"]) + 1e-9)
+        return "<p><b>手柄拧紧力矩按这张表：</b></p>" + _table(("夹紧件", "最大", "这个零件拧到"), [("平口钳手柄", f"{full:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{hi} N·m，要用定力矩扳手")])
     straps, least = run.get("straps") or {}, float(CR.table()["params"]["torque_min_share"]["value"])
     rows = []
     for t, rated in sorted({(s["torque"], s.get("rated") or s["torque"]) for s in straps.values()}):
@@ -111,6 +118,14 @@ def friendly(cid: str) -> str:
         return "盘套定位板 " + cid.removeprefix("MADE-DISC-PLATE-")
     if m := re.search(r"\.(vbf?)-(m\d+)-v(\d+)-([\d.]+)x([\d.]+)x([\d.]+)", cid):
         return f"V 形块 {m[2].upper()}，V 口宽 {m[3]}，{m[4]} × {m[5]} × {m[6]}"
+    if m := re.search(r"\.hs-(m\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"半圆座 {m[1].upper()}，托 Ø{m[2]} 外圆，{m[3]} × {m[4]}，高 {m[5]}"
+    if m := re.search(r"\.sd-(m\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"压瓦，扣 Ø{m[2]} 外圆，{m[3]} × {m[4]}，高 {m[5]}（配 {m[1].upper()} 压板）"
+    if m := re.search(r"\.pp-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"平行垫铁 长 {m[1]}、厚 {m[2]}、高 {m[3]}"
+    if m := re.search(r"\.kurt-[^.]*\.(\w+)$", cid):
+        return f"6 英寸平口钳 Kurt {m[1].upper()}"
     if m := re.search(r"\.rb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"等高垫块 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if m := re.search(r"\.ap-(m\d+)-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
@@ -159,7 +174,7 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         out[(name, why)] = out.get((name, why), 0) + n
     for cid, n in ((b["id"], b["count"] or 0) for b in run.get("bom_lines") or []):      # 这张表里有压板后端的垫块，拼装清单里没有
         short = cid.split(".", 2)[-1]
-        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|rr|vbf?|vu|ld|np|pf)-(m\d+)-", short)) else None
+        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|rr|vbf?|hs|vu|ld|np|pf)-(m\d+)-", short)) else None
         if short.startswith(("css-", "csh-")):
             msg = _said(run, short)
             s = (run.get("straps") or {}).get(cid)
@@ -195,6 +210,12 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         elif short.startswith("ld-"):                       # 族 locating_disc_step R1：头下的厚度 = 全高 − 沉孔深
             k, hh = int(d[1:]), float(re.search(r"-od[\d.]+x([\d.]+?)-", short)[1])
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, hh - F.SHCS_HEAD_MM[k][1] - 0.5 + k):g}（ISO 4762，8.8 级）", 3 * n, "装定位盘，每个三颗")
+        elif short.startswith("hs-"):                       # 族 half_seat R4：头沉进凸缘
+            k = int(d[1:])
+            tf = EP.seat_flange(k)
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, tf - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 2 * n, "装半圆座，每块两颗")
+        elif ".kurt-" in cid:
+            add("1/2 英寸 T 形槽螺栓、螺母", 4 * n, "把平口钳装在机床工作台上，长度按工作台的 T 形槽定；孔位照平口钳说明书图 5")
         elif short.startswith(("vb-", "vbf-")):
             add(f"内六角圆柱头螺钉 {d}（ISO 4762，8.8 级），长度按 V 形块沉孔底的厚度定", 2 * n, "装 V 形块，每块两颗")
         elif m := re.search(r"\.?03083-(\d\d)", short):

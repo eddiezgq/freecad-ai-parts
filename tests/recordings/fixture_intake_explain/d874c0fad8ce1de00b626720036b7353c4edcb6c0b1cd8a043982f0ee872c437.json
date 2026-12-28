@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "d874c0fad8ce1de00b626720036b7353c4edcb6c0b1cd8a043982f0ee872c437",
+  "response": {
+    "id": "msg_011CiTRohifvbSCy6ZdkikMt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的那一样：一族新的方案模板（预先写好的夹具布局套路）。现有的模板在这个零件上全都用不上，不补新模板，程序就没有东西可拼；补上它正好填的是这一处缺口，所以最划算。",
+      "pick": 1,
+      "why": "{{g1}}：程序把这个零件认成板类件（又薄又宽的片状零件），可板类件首选的定位方式（用来把零件在夹具上摆到准确位置的办法）一种都没认出来，所以连方案骨架（定位布局的基本框架）都没有。现有的拼装器（程序里自动拼夹具方案的部分）也不会拼这种情况，零件没有可用的定位依据，放上去位置定不下来，夹紧时也容易跑偏，装不稳。"
+    }
+  }
+}

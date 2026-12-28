@@ -1,0 +1,95 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_fork_rod",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_fork_rod",
+  "step": "edm_fork_rod.step",
+  "step_sha256": "e1c754b7914bf92d32f9d74deadabbf0b61f64002820b276cd339de6f99842d0",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_fork_rod/geometry.json",
+  "bbox_mm": [
+   40.0,
+   200.0,
+   40.0
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 25.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø40 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 4.65,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板1 和外圆的接触压强 1184 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 11.0%，可是至少要 85%"
+   ],
+   "seconds": 2.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "passed",
+   "s_star": 6.14,
+   "seconds": 6.5
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 63.0,
+   "limit_mpa": 392.4,
+   "where": "压板1 的压瓦"
+  },
+  "stress_mpa": 115.7,
+  "meshes": [
+   {
+    "size_mm": 10.39,
+    "stress_mpa": 104.5
+   },
+   {
+    "size_mm": 6.93,
+    "stress_mpa": 115.7
+   }
+  ],
+  "where_mm": [
+   -0.91,
+   60.0,
+   -17.48
+  ],
+  "torque_low": 0.6403,
+  "torque_high": 1.0,
+  "yield_need_mpa": 111.1,
+  "seconds": 15.4
+ },
+ "scheme": "edm_fork_rod",
+ "result": "examples/fixtures/intake/edm_fork_rod/auto.json"
+}

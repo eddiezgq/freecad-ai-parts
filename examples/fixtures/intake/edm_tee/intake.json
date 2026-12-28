@@ -1,0 +1,120 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_tee",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_tee",
+  "step": "edm_tee.step",
+  "step_sha256": "d2abbab41fc528bf0e631aa6970b77a7e3a0f68ad203aa12852dfca7cb31f81f",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+  "bbox_mm": [
+   211.074,
+   152.4,
+   269.748
+  ],
+  "shape_class": "box"
+ },
+ "sources": [
+  {
+   "id": "wqls_u",
+   "similarity": 0.1924,
+   "size_ratio": 1.7424,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.6,
+  "合计": 14.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø152.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 135 要在 10–100 之间（R1）",
+    "侧定位柱高 145 要在 10–140 之间（R1）",
+    "轴线要抬到 130 mm，托 Ø152.4 的 V 形块高 99.74、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 135 mm，托 Ø152.4 的 V 形块高 104.7、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 105 要在 10–100 之间（R1）",
+    "侧定位柱高 145 要在 10–140 之间（R1）",
+    "托 Ø152.4 的半圆座高 99.5、长只有 30，又高又窄立不稳，生成不了",
+    "托 Ø152.4 的半圆座高 104.5、长只有 40，又高又窄立不稳，生成不了"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 7.81,
+   "seconds": 6.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 77.9,
+  "torque_low": 0.5034,
+  "torque_high": 1.0,
+  "yield_need_mpa": 58.8,
+  "seconds": 1.1
+ },
+ "scheme": "edm_tee",
+ "result": "examples/fixtures/intake/edm_tee/auto.json"
+}

@@ -1,0 +1,138 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_speedo",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_speedo",
+  "step": "edm_speedo.step",
+  "step_sha256": "64ff00182d1f081423427543a82b3d00408e9b7dea2c5a16b4e5e2a7d5ea41c1",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_speedo/geometry.json",
+  "bbox_mm": [
+   100.0,
+   50.0,
+   99.9942
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.5,
+  "合计": 141.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 106.3
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 7.5
+ },
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 174.0,
+  "meshes": [
+   {
+    "size_mm": 7.5,
+    "stress_mpa": 174.0
+   },
+   {
+    "size_mm": 5.0,
+    "stress_mpa": 171.7
+   }
+  ],
+  "where_mm": [
+   29.71,
+   7.75,
+   -4.2
+  ],
+  "torque_low": 0.1573,
+  "torque_high": 0.9005,
+  "yield_need_mpa": 41.1,
+  "seconds": 22.9
+ },
+ "scheme": "edm_speedo",
+ "result": "examples/fixtures/intake/edm_speedo/auto.json"
+}
