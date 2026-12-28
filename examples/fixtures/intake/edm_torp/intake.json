@@ -1,0 +1,118 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_torp",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_torp",
+  "step": "edm_torp.step",
+  "step_sha256": "203cd8d54a969c114d9583313d20a9244d7bad732a395040fe13cd642d644762",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_torp/geometry.json",
+  "bbox_mm": [
+   226.2787,
+   226.3283,
+   180.8268
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 5.5,
+  "合计": 316.6
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø142.52 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 3.7
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 226.8 mm，R4）；M12 中：没有合用的螺柱（夹持长度 231.8 mm，R4）；M12 长：没有合用的螺柱（夹持长度 231.8 mm，R4）；夹持长度 g = z + t = 231.8 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 242.6（R5），生成不了",
+    "躲开定位件以后，压点或支承点不够",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 224.4 mm，R4）；M12 中：没有合用的螺柱（夹持长度 229.4 mm，R4）；M12 长：没有合用的螺柱（夹持长度 229.4 mm，R4）；夹持长度 g = z + t = 229.4 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 240.2（R5），生成不了",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 231.8 mm，R4）；M12 中：没有合用的螺柱（夹持长度 236.8 mm，R4）；M12 长：没有合用的螺柱（夹持长度 236.8 mm，R4）；夹持长度 g = z + t = 236.8 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 247.6（R5），生成不了"
+   ],
+   "seconds": 147.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ],
+   "seconds": 0.4
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 152.5
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：一面两销、短圆柱加端面、孔加端面。有向外包 226.3 × 226.3 × 180.8 mm，实心度 0.29，平均壁厚 13.4 mm（最短边的 0.07）；两条边相等（226.3、226.3），第三条边 180.8，有沿它的孔或外圆，侧面不是整块平面 → 盘套。定位销 L2（pin1）要对上一个与主基准面垂直的孔"
+  },
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø142.52 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_torp/auto.json"
+}

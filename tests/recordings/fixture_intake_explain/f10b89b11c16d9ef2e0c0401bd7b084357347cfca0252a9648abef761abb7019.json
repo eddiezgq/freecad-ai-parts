@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "f10b89b11c16d9ef2e0c0401bd7b084357347cfca0252a9648abef761abb7019",
+  "response": {
+    "id": "msg_011CiTRc6bkKRzA5Z6asck37",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，库里没有可以补的东西可选，所以这不是补件能解决的问题，也就没有哪一样值得先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼得出来，也能夹住，但按额定力矩拧紧时，零件承受的应力（单位面积上的内力）超过了许用应力（材料能安全承受的上限），会被压坏。要想不压坏，就得把力矩拧小，可拧小以后压紧力又不够，零件加工时会松动（夹不稳）。压坏和夹不住这两头的要求对不上，所以没有配成。"
+    }
+  }
+}

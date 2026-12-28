@@ -1,0 +1,116 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_htj",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_htj",
+  "step": "edm_htj.step",
+  "step_sha256": "9d0409fc2f2e386d408dc004658349828273b760a743143e99e5d47bd08d2a19",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_htj/geometry.json",
+  "bbox_mm": [
+   66.548,
+   37.846,
+   28.448
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 32.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "躲开定位件以后，压点或支承点不够",
+    "支承围不住零件重心"
+   ],
+   "seconds": 14.6
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "钳口高度里，两个侧面没有正对着、一路实心的地方"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 15.4
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "底面 F30 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
+   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_htj/auto.json"
+}

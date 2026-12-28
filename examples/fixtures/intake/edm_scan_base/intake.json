@@ -1,0 +1,82 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_scan_base",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_scan_base",
+  "step": "edm_scan_base.step",
+  "step_sha256": "1eeefb18b0540c0956693c6be72878539cb91b428c620672e379f5239acbde01",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_scan_base/geometry.json",
+  "bbox_mm": [
+   300.0,
+   120.0,
+   20.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 4.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "passed",
+   "s_star": 8.57,
+   "seconds": 3.1
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 68.4,
+  "torque_low": 0.4588,
+  "torque_high": 1.0,
+  "yield_need_mpa": 47.0,
+  "seconds": 0.0
+ },
+ "scheme": "edm_scan_base",
+ "result": "examples/fixtures/intake/edm_scan_base/auto.json"
+}

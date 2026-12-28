@@ -1,0 +1,406 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_lower_carriage/geometry.json",
+ "step_sha256": "6ef94718b0f8ed851eb86f113ebab22ecbddad997ff281ff8eaa98d2fe1df8ca",
+ "code": {
+  "family": "block-T-2-2",
+  "shape_class": "block",
+  "shape_name": "块",
+  "why": [
+   "有向外包 368.1 × 259.8 × 137.7 mm，实心度 0.31，平均壁厚 22.3 mm（最短边的 0.16）",
+   "以上都不是 → 块"
+  ],
+  "modes": [
+   "3-2-1"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤500",
+  "max_edge_mm": 368.11,
+  "preferred": "3-2-1",
+  "text": "块｜3-2-1｜对夹方向 2｜最长边 ≤500 mm"
+ },
+ "skeleton": {
+  "mode": "3-2-1",
+  "name": "3-2-1",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "第一基准面（最大的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 2,
+    "where": "第二基准面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "stop"
+    ],
+    "count": 1,
+    "where": "第三基准面"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在第一基准面的对面"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "side_clamp"
+    ],
+    "count": 1,
+    "where": "把零件推向第二基准"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "3-2-1",
+  "candidate": {
+   "kind": "3-2-1",
+   "planes": [
+    "plane15",
+    "plane16",
+    "plane18"
+   ],
+   "areas_mm2": [
+    36829.7398,
+    36829.7398,
+    12462.0249
+   ]
+  },
+  "why": [
+   "3-2-1 候选里没有三个面都对齐坐标轴、都在零件最外侧的，按面积最大的那组试",
+   "第一基准没有正对的平行平面，压紧面没自动定，夹紧交人定"
+  ],
+  "load_faces": [],
+  "load_width_mm": null,
+  "endcyl_why": [
+   "端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处",
+   "端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆",
+   "端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
+  ],
+  "axle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "cradle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "pins_why": [
+   "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+  ],
+  "bore_why": [
+   "没有在零件中间、孔壁完整、从端面插得进销的孔"
+  ],
+  "flat4_why": [
+   "底面四角找不到上下一路是实体的压紧点"
+  ],
+  "site_why": [
+   "放得下，但夹得住只有 3.58 倍"
+  ],
+  "vise_why": [
+   "零件有凸出来的地方顶着钳口，侧面贴不上",
+   "夹持宽度 259.8 mm，钳口最大只能开到 230.6 mm",
+   "夹持宽度 368.1 mm，钳口最大只能开到 230.6 mm",
+   "夹持宽度 314 mm，钳口最大只能开到 230.6 mm"
+  ]
+ },
+ "seconds": {
+  "识别": 0.006,
+  "装夹码": 0.0,
+  "写装夹": 0.005,
+  "拼装校核（real）": 0.098,
+  "合计": 70.078,
+  "按零件开孔的底板（real）": 1.877,
+  "端面加圆柱模板（real）": 0.099,
+  "横放的轴模板（real）": 0.003,
+  "半圆座托轴模板（real）": 0.002,
+  "一面两销模板（real）": 0.026,
+  "一孔一面模板（real）": 0.018,
+  "四点等高支承模板（real）": 0.124,
+  "压在厚实处模板（real）": 67.713,
+  "平口钳模板（real）": 0.107
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F21"
+    ],
+    [
+     "L2",
+     "F23"
+    ],
+    [
+     "L3",
+     "F29"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "第二基准面 F23 能放点的高度离零件底面 -178.9–-111.3 mm，库里元件最接近的能顶到 0 mm（差 111 mm；底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 32 mm）：建议把这个基准面抬高到离零件底面 0 mm 以上，或用更矮的支承让零件放低 111.3 mm 以上"
+      ],
+      [
+       "fail",
+       "第三基准面 F29 单看高度顶得到（能放点的高度离零件底面 -158.5–12.69 mm，库里元件能顶到 12 mm），但两个侧面要的元件高度凑不到同一块底板、同一个支承高度上：底面三个点对上底板的孔以后，侧面没有合用的落脚处"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "M12 底板没过关，换 M16 底板再拼一套比较（ADR-0260 S8）：s* — → —，别的不通过 2 → 2 条；用 M12 那套",
+    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+   ],
+   "keepout": [],
+   "run_kw": {},
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 50,
+     "edges": 138
+    },
+    "family": "block-T",
+    "family_mode_used": true,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   },
+   "plates": {
+    "used": "标准底板",
+    "why": "两套都没拼出来",
+    "table": {
+     "标准底板": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     },
+     "按零件开孔": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     }
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "point_supports",
+    "features": [
+     "d1"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "point_supports",
+    "features": [
+     "d2"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "point_supports",
+    "features": [
+     "d3"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "d1": {
+   "id": "d1",
+   "kind": "plane",
+   "name": "第 1 基准（平面组 plane15）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      72.89106772317214,
+      -1.3745614900606041e-14,
+      -101.63122520348736
+     ],
+     "area_mm2": 36829.73979119052,
+     "normal": [
+      -0.7071067811865476,
+      -0.0,
+      -0.7071067811865476
+     ],
+     "point": [
+      72.89106772317214,
+      -1.3745614900606041e-14,
+      -101.63122520348736
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d2": {
+   "id": "d2",
+   "kind": "plane",
+   "name": "第 2 基准（平面组 plane16）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -72.89106772317214,
+      5.943221788393964e-16,
+      -101.63122520348735
+     ],
+     "area_mm2": 36829.739791190485,
+     "normal": [
+      0.7071067811865476,
+      -0.0,
+      -0.7071067811865476
+     ],
+     "point": [
+      -72.89106772317214,
+      5.943221788393964e-16,
+      -101.63122520348735
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "d3": {
+   "id": "d3",
+   "kind": "plane",
+   "name": "第 3 基准（平面组 plane18）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -2.775557561562892e-16,
+      129.92125984252,
+      -26.3779527559055
+     ],
+     "area_mm2": 9346.518693037378,
+     "normal": [
+      -0.0,
+      1.0,
+      -0.0
+     ],
+     "point": [
+      -2.775557561562892e-16,
+      129.92125984252,
+      -26.3779527559055
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ },
+ "stuck": "端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆；端面加圆柱模板：端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆"
+}

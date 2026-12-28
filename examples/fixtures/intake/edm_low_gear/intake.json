@@ -1,0 +1,209 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_low_gear",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_low_gear",
+  "step": "edm_low_gear.step",
+  "step_sha256": "3eabdfd224000e226d98f47953a29cafbd3f2506d31f1913686a4e0b3482fe6c",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_low_gear/geometry.json",
+  "bbox_mm": [
+   113.0728,
+   111.4221,
+   45.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_speedo",
+   "similarity": 0.245,
+   "size_ratio": 1.1307,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 0.2,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.02,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+     ]
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 1.4,
+  "合计": 245.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 120.8
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 119.9
+ },
+ "gaps": [
+  {
+   "kind": "other_check",
+   "text": "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_low_gear/auto.json"
+}

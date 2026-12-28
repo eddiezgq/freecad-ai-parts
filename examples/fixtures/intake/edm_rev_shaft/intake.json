@@ -1,0 +1,95 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_rev_shaft",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_rev_shaft",
+  "step": "edm_rev_shaft.step",
+  "step_sha256": "8866e367b6fcb400b422587a7b29cf98ee749f028b48c79b0824b859ebfd8608",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_rev_shaft/geometry.json",
+  "bbox_mm": [
+   30.0,
+   170.0,
+   30.0
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 12.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 4.56,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板1 和外圆的接触压强 1413 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 7.7%，可是至少要 86%"
+   ],
+   "seconds": 1.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "passed",
+   "s_star": 4.01,
+   "seconds": 1.9
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 57.6,
+   "limit_mpa": 392.4,
+   "where": "压板1 的压瓦"
+  },
+  "stress_mpa": 105.9,
+  "meshes": [
+   {
+    "size_mm": 8.76,
+    "stress_mpa": 104.0
+   },
+   {
+    "size_mm": 5.84,
+    "stress_mpa": 105.9
+   }
+  ],
+  "where_mm": [
+   9.62,
+   130.96,
+   -11.51
+  ],
+  "torque_low": 0.9804,
+  "torque_high": 1.0,
+  "yield_need_mpa": 155.7,
+  "seconds": 8.3
+ },
+ "scheme": "edm_rev_shaft",
+ "result": "examples/fixtures/intake/edm_rev_shaft/auto.json"
+}

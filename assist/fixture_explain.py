@@ -119,12 +119,18 @@ def request(case: Mapping, history: list[dict], *, model: str = DEFAULT_MODEL) -
     steps = "\n".join(f"- {n}" for n in case.get("notes", [])) or "- 无"
     if case.get("side_clamps") == 0:
         sk += "（骨架是模板：这套实际没有装从侧面推零件的件，不要写有）"
+    if _half_seat(case):
+        sk += "（半圆座：上面镗出半圆槽、整片托住外圆的座；压瓦：扣在外圆顶上的半圆垫块。它们代替 V 形块，没有斜面，不要说成 V 形块）"
     gaps = "\n".join(f"- {g[:160]}" for g in case.get("gaps", [])[:8]) or "- 无"
     user = (f"零件：{NAME.get(case['part'], case['part'])}（{case['class']}）\n方案骨架：{sk}\n"
             f"方案怎么一步步改出来的：\n{steps}\n判不了、缺数据的：\n{gaps}\n\n事实表（写数和结论只能用这些占位符）：\n{lines}")
     for k, h in enumerate(history, 1):
         user += f"\n\n第 {k} 稿被退回：\n" + "\n".join(f"- {x}" for x in h["bad"]) + "\n请改一次，四段都重写。"
     return {"model": model, "prompt_version": PROMPT_VERSION, "system": SYSTEM, "user": user, "tool": TOOL}
+
+
+def _half_seat(case: Mapping) -> bool:
+    return str(case["scheme_family"].get("template")).startswith("cradle-")
 
 
 def _sentences(text: str) -> list[str]:
@@ -201,6 +207,11 @@ def audit(tool_input: Mapping, case: Mapping) -> dict:
             for sent in _sentences(s.get("text", "")):
                 if SIDE_PUSH.search(sent) and not re.search(r"没有|没装|不用|不需要|没加|没用", sent):
                     bad.append(f"“{sent.strip()[:60]}”：这套夹具没有从侧面推零件的件，不能说有")
+    if _half_seat(case):                                  # 半圆座不是 V 形块（ADR-0260 S26）
+        for s in secs:
+            for sent in _sentences(s.get("text", "")):
+                if re.search(r"斜面|V ?形", sent) and not re.search(r"不是|代替|没有|不用|而不", sent):
+                    bad.append(f"“{sent.strip()[:60]}”：这套用的是半圆座，整片托住外圆，没有 V 形块、斜面")
     return {"sections": out, "bad": bad}
 
 

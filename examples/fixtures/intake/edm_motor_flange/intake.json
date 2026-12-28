@@ -1,0 +1,136 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_motor_flange",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_motor_flange",
+  "step": "edm_motor_flange.step",
+  "step_sha256": "6542772047cbce822a009b3b4fd3ce15afc899778ecaad526b520a995fbb7b01",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_motor_flange/geometry.json",
+  "bbox_mm": [
+   4.0,
+   157.1415,
+   115.7941
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "crushed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 328.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 2.36,
+   "why": [
+    "夹得住只有 2.36 倍，要求 3.93 倍"
+   ],
+   "seconds": 300.0
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 21.6
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 16976 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 1%，可是至少要 50% 才夹得住。材料屈服强度要到 12804 MPa 这套才能用"
+  }
+ ],
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 16976.3,
+  "meshes": [
+   {
+    "size_mm": 9.76,
+    "stress_mpa": 16976.3
+   }
+  ],
+  "where_mm": [
+   5.39,
+   -7.4,
+   11.61
+  ],
+  "torque_low": 0.5028,
+  "torque_high": 0.0092,
+  "yield_need_mpa": 12803.5,
+  "seconds": 4.5
+ },
+ "result": "examples/fixtures/intake/edm_motor_flange/auto.json"
+}

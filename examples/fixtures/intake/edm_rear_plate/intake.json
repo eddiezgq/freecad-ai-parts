@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_rear_plate",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_rear_plate",
   "step": "edm_rear_plate.step",
@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 1.7,
-  "合计": 18.5
+  "读零件": 1.5,
+  "合计": 14.4
  },
  "rules": {
   "fixture-families": "1",
@@ -49,10 +49,18 @@
    "seconds": 0.2
   },
   {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
    "family": "pins",
    "outcome": "passed",
    "s_star": 3.99,
-   "seconds": 13.4
+   "seconds": 9.7
   }
  ],
  "illustrative": true,
@@ -67,7 +75,7 @@
   "torque_low": 0.9853,
   "torque_high": 1.0,
   "yield_need_mpa": 128.3,
-  "seconds": 0.8
+  "seconds": 0.7
  },
  "scheme": "edm_rear_plate",
  "result": "examples/fixtures/intake/edm_rear_plate/auto.json"

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "473ae2deda827a00bc3655f1ac0bba7607055df2beedc38a430d2ef651cc2b68",
+  "response": {
+    "id": "msg_011CiTThvGnisLqfw3RJXnHK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补按零件定做的侧面挡块，或孔距更密的底板，因为卡住的原因是标准孔距落不到侧面，不是元件高度不够。补上以后，侧面就有了落脚处（能把挡块固定住的位置），定位面才能真正挡住零件。",
+      "pick": 1,
+      "why": "{{g1}}：零件侧面用来挡住位置的定位面（第二基准面），单看高度，库里的元件是够得着的。但底面的支承点对上底板的孔以后，侧面对应的位置没有合用的孔，支承（顶住零件的小柱子）没处落脚。侧面这一挡立不住，零件在底板上就容易滑动或转动，位置压不稳。"
+    }
+  }
+}

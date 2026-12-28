@@ -1,0 +1,109 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_nc_start",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_nc_start",
+  "step": "edm_nc_start.step",
+  "step_sha256": "d29759f0970697dc41022afd10b039dacc34b3f503bab0187a17f6ec2f5ec6f3",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_nc_start/geometry.json",
+  "bbox_mm": [
+   127.0,
+   127.0,
+   63.5
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 366.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "支承1碰到零件别的地方",
+    "端面上没有同轴的孔，定位盘插不进",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点",
+    "压板1碰到零件或别的件",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 3.99,
+   "seconds": 363.7
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 126.8,
+  "torque_low": 0.9853,
+  "torque_high": 1.0,
+  "yield_need_mpa": 187.3,
+  "seconds": 0.2
+ },
+ "scheme": "edm_nc_start",
+ "result": "examples/fixtures/intake/edm_nc_start/auto.json"
+}

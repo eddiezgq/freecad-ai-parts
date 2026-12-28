@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "76df439cfdccb8383fed1983bdedbdc22aebdd70d33791a59da5e5249d698ea3",
+  "response": {
+    "id": "msg_011CiTRrhwtikqmfj6CP1jAt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补的东西，所以这不是补件能解决的问题，没有哪一样可以先补。程序是检查没过才停下，不是时间到了没搜完，这个模板下的结论就是配不成。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：程序按方案族模板（一套现成的夹具布置套路）去配，端面上能放支承点的环带（零件端面上一圈窄窄的平面）太窄，放不下离两边都留够安全距离的支承点。支承点（托住零件的小接触点）一旦贴着边放，接触就容易压到边缘，零件会晃或被压变形，所以这套布置没过检查，没有配成。"
+    }
+  }
+}

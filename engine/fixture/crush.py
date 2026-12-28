@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -14,6 +15,7 @@ from functools import cache
 from pathlib import Path
 
 from engine.fixture import family as F
+from engine.fixture import matrices as M
 
 RULES = Path(__file__).resolve().parents[2] / "schema" / "rules" / "fixture-crush.json"
 TOUCH_MM = 0.2              # 压点离面的高低差多少以内算碰到
@@ -30,11 +32,35 @@ def _p(name: str) -> float:
 
 
 def press_max(setting: Mapping) -> float:
-    """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max"""
+    """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max。平口钳是每个接触点分到的力"""
+    if setting.get("vise"):
+        return vise_force(float(setting["torque"])) * _vise("force_high") / int(setting["points"])
     d = int(re.search(r"css-m(\d+)", setting["body"])[1])
     fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     b = float(setting["b"]) + F.heel_dk(int(setting["heel"])) / 2.0
     return fm * b / (float(setting["a"]) - F.LAND_MM[d] / 2.0 + b)
+
+
+def _vise(name: str):
+    return M.vise_table()["params"][name]["value"]
+
+
+def vise_force(torque: float) -> float:
+    """平口钳手柄拧到这个力矩时的夹紧力（说明书的表，两档之间按直线取；比最低一档还小的按过原点的直线）"""
+    pts = [(0.0, 0.0), *_vise("force_curve")]
+    for (a, fa), (b, fb) in itertools.pairwise(pts):
+        if torque <= b + 1e-9:
+            return fa + (fb - fa) * (torque - a) / (b - a)
+    return float(pts[-1][1])
+
+
+def vise_torque(share: float, torque: float) -> float:
+    """夹紧力要降到力矩 torque 时的 share 倍，手柄拧到多少"""
+    f, pts = share * vise_force(torque), [(0.0, 0.0), *_vise("force_curve")]
+    for (a, fa), (b, fb) in itertools.pairwise(pts):
+        if f <= fb + 1e-9:
+            return a + (b - a) * (f - fa) / (fb - fa)
+    return float(pts[-1][0])
 
 
 def forces(contacts: Sequence[Mapping], straps: Mapping) -> tuple[list[float], str | None]:
@@ -53,31 +79,134 @@ def _dot(a, b) -> float:
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+class Skew(Exception):
+    """压在外圆上，但轴线不沿零件坐标轴：接触多长量不准"""
+
+
+def _barrel(c: Mapping, geom: Mapping) -> tuple[float, list[float], list[float], float, float] | None:
+    """接触点 c 落在哪段外圆上、是不是顺着半径压的：(半径, 轴上一点, 轴向, 这段外圆在轴上的起止)；不是返回 None。轴线斜的抛 Skew"""
+    p = c["point_mm"]
+    got = None
+    for f in geom["faces"]:
+        if f["surface"] != "cylinder" or f.get("inner") or not f.get("bbox_mm"):
+            continue
+        a, q = f["axis_dir"], f["axis_point"]
+        d = [x - y for x, y in zip(p, q, strict=True)]
+        t = _dot(d, a)
+        if abs(math.dist(d, [t * x for x in a]) - f["radius_mm"]) > 0.05 or abs(_dot(c["normal"], a)) > 1e-3:
+            continue
+        k = max(range(3), key=lambda i: abs(a[i]))             # 轴向顺着坐标轴的才量得准起止
+        if abs(a[k]) < 1 - 1e-6:
+            if all(f["bbox_mm"][0][i] - 0.05 <= p[i] <= f["bbox_mm"][1][i] + 0.05 for i in range(3)):
+                raise Skew
+            continue
+        lo, hi = sorted((f["bbox_mm"][j][k] - q[k]) / a[k] for j in (0, 1))
+        if lo - 0.05 <= t <= hi + 0.05:
+            got = (f["radius_mm"], q, a, min(lo, got[3]), max(hi, got[4])) if got and got[2] == a and got[1] == q else got or (f["radius_mm"], q, a, lo, hi)
+    return got
+
+
+def hertz(q: float, r1: float, r2: float | None, e1: float, nu1: float, e2: float, nu2: float) -> float:
+    """线接触的最大压强：q 每毫米的力，r1 圆柱半径，r2 凹槽半径（None：平面）"""
+    es = 1.0 / ((1 - nu1**2) / e1 + (1 - nu2**2) / e2)
+    k = 1.0 / r1 - (1.0 / r2 if r2 else 0.0)
+    return math.sqrt(q * es * k / math.pi)
+
+
+STEEL = (206000.0, 0.3)             # 元件都是钢
+
+
+def dents(contacts: Sequence[Mapping], press: Sequence[float], sch: Mapping, geom: Mapping, e_mpa: float, nu: float) -> tuple[list[tuple[str, float]], str | None]:
+    """压在外圆上的每一处的最大接触压强 [(哪里, MPa)]（规则表 fixture-crush 的 dent）。sch：方案的摆放（rotation、offset、pieces）。
+    压板压的都是平面返回空；压在外圆上却量不出接触多长的给原因"""
+    m, off, out, gap = sch.get("rotation"), sch.get("offset"), [], _p("seat_gap_mm") / 2
+    cl = [c for c in contacts if c["role"] == "clamp"]
+    try:
+        on = [(c, f, b, seats_) for c, f in zip(cl, press, strict=True) for b in [_barrel(c, geom)] for seats_ in [_under(c, b, contacts, geom)] if b or seats_]
+    except Skew:
+        return [], "压在外圆上，可是轴线不沿零件坐标轴，接触多长量不准"
+    if not on:
+        return [], None
+    if not m or not sch.get("pieces"):
+        return [], "压板压在外圆上，记录里没有件的位置，接触多长量不出来"
+    pcs = {p["name"]: p for p in sch["pieces"]}
+
+    def along(piece: Mapping, b) -> tuple[float, float]:       # 件和这段外圆在轴向上都占到的那一截
+        ax = [sum(m[r][k] * b[2][k] for k in range(3)) for r in range(3)]
+        q = [sum(m[r][k] * b[1][k] for k in range(3)) + off[r] for r in range(3)]
+        k = max(range(3), key=lambda i: abs(ax[i]))
+        ts = [(x[k] - q[k]) / ax[k] for bx in piece["boxes"] for x in bx]
+        return max(min(ts), b[3]), min(max(ts), b[4])
+    seats: dict[str, list] = {}
+    for c, f, b, under in on:
+        if b is None:                                       # 压板压在平面上，下面还是 V 形块托着外圆
+            seats.setdefault(under[0][0]["name"].split("-")[0], []).append((f, under[0][1], -_dot(under[0][0]["normal"], c["normal"])))
+            continue
+        pad = pcs.get(f"{c['name']} 压瓦")
+        s0, s1 = along(pcs[c["name"]], b)
+        if pad:
+            p0, p1 = along(pad, b)
+            s0, s1 = max(s0, p0), min(s1, p1)
+        if s1 - s0 < 1.0:
+            return [], f"{c['name']} 和外圆碰到的长度量不出来"
+        out.append((f"{c['name']}{' 的压瓦' if pad else ''}", _press_on(f, s1 - s0, b[0], b[0] + gap if pad else None, 2 * b[0] * math.sin(math.radians(60)), e_mpa, nu)))
+        if not under:
+            return [], f"{c['name']} 正下方没有托着外圆的件，压力分到哪里算不出来"
+        seats.setdefault(under[0][0]["name"].split("-")[0], []).append((f, b, -_dot(under[0][0]["normal"], c["normal"])))
+    if lost := [n for n in seats if n not in pcs]:
+        return [], f"记录里没有 {'、'.join(lost)} 的位置，接触多长量不出来"
+    for name, fs in seats.items():
+        b, (s0, s1) = fs[0][1], along(pcs[name], fs[0][1])
+        half, f, L = ".hs-" in pcs[name]["id"], max(q[0] for q in fs), (s1 - s0) / len(fs)
+        if L < 1.0:
+            return [], f"{name} 和外圆碰到的长度量不出来"
+        out.append((name, _press_on(f, L, b[0], b[0] + gap, 2 * b[0], e_mpa, nu) if half else _press_on(f / (2 * fs[0][2]), L, b[0], None, 0.0, e_mpa, nu)))
+    return out, None
+
+
+def _under(c: Mapping, b, contacts: Sequence[Mapping], geom: Mapping) -> list[tuple[Mapping, tuple]]:
+    """压点 c 正下方托着外圆的接触点 [(接触点, 那段外圆)]。b：c 自己压在哪段外圆上，压在平面上的是 None"""
+    out = []
+    for r in contacts:
+        if r["role"] != "locate" or _dot(r["normal"], c["normal"]) > -UP or (rb := _barrel(r, geom)) is None or b is not None and abs(rb[0] - b[0]) > 0.01:
+            continue
+        if abs(_dot([x - y for x, y in zip(r["point_mm"], c["point_mm"], strict=True)], rb[2])) <= _p("offset_max_mm"):
+            out.append((r, rb))
+    return out
+
+
+def _press_on(f: float, length: float, r: float, groove: float | None, width: float, e: float, nu: float) -> float:
+    p = hertz(f / length, r, groove, e, nu, *STEEL)
+    return max(p, 4 / math.pi * f / (width * length)) if groove else p
+
+
 def bearing(contacts: Sequence[Mapping]) -> list[Mapping]:
     """承压板力的接触点"""
     cl = [c["normal"] for c in contacts if c["role"] == "clamp"]
     return [c for c in contacts if c["role"] != "clamp" and any(-_dot(c["normal"], n) >= UP for n in cl)]
 
 
-def column(c: Mapping, s: Mapping, force: float, chords: Callable[[Sequence[float], Sequence[float]], Sequence[tuple[float, float]]]) -> float:
+def column(c: Mapping, s: Mapping, force: float, chords: Callable[[Sequence[float], Sequence[float]], Sequence[tuple[float, float]]], around: Sequence[Sequence[float]] = ()) -> float:
     """压点 c 到支承 s 之间当受偏心压力的短柱：几个断面里最大的压应力（已乘系数）。断面上只算压点附近的实体，压力按 45° 摊开。
-    chords(p, d)：过 p 沿 d 的直线落在零件里的各段 [(t0, t1)]"""
+    chords(p, d)：过 p 沿 d 的直线落在零件里的各段 [(t0, t1)]。around：几个点一起压、共用一段实体时（平口钳），各点的位置，
+    c 是它们的中心、force 是合力，断面按包住各点的矩形再摊开算"""
     n, a = c["normal"], c["point_mm"]
     h, st = math.dist(a, s["point_mm"]), _p("column_step_mm")
     k = min(range(3), key=lambda q: abs(n[q]))
     e = [float(q == k) for q in range(3)]
     u = _unit(_cross(n, e))
     w = _cross(n, u)
+    hu, hw = (max((abs(_dot([x - y for x, y in zip(q, a, strict=True)], e_)) for q in around), default=0.0) for e_ in (u, w))
     ends, top = _p("exclude_mm"), 0.0
     for z in [h / 2] if h <= 2 * ends else [ends, h / 2, h - ends]:
         r = min(_p("contact_radius_mm") + min(z, h - z), _p("column_reach_mm"))
-        m = max(round(2 * r / st), 2)
+        m = max(round(2 * (r + hw) / st), 2)
         bars = []                                           # 一条条 st 宽的窄带落在实体里的各段：(x0, x1, y)，沿线精确积分
         for j in range(m):
-            y = -r + (j + 0.5) * 2 * r / m
-            half = math.sqrt(r * r - y * y)
+            y = (r + hw) * ((j + 0.5) * 2 / m - 1)
+            half = r + hu if around else math.sqrt(r * r - y * y)
             bars += [(max(t0, -half), min(t1, half), y) for t0, t1 in chords([a[q] + z * n[q] + y * w[q] for q in range(3)], u) if min(t1, half) > max(t0, -half)]
-        wd = 2 * r / m
+        wd = 2 * (r + hw) / m
         area = sum(x1 - x0 for x0, x1, _ in bars) * wd
         if area < wd * wd:
             return math.inf
@@ -104,11 +233,13 @@ def _unit(a) -> list[float]:
 
 
 def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callable[[Sequence[float], Sequence[float]], bool], chords) -> float | None:
-    """每块压板下面都有支承正对着、中间一路实体时，返回各短柱里最大的应力；有一块不是就返回 None（要做有限元）。solid(a, b)：从 a 到 b 的线段全在零件里"""
-    sup, top = [c for c in contacts if c["role"] == "support"], 0.0
+    """每块压板下面都有支承正对着、中间一路实体时，返回各短柱里最大的应力（平口钳是固定钳口正对着）；有一块不是就返回 None（要做有限元）。solid(a, b)：从 a 到 b 的线段全在零件里"""
+    sup, top = [c for c in contacts if c["role"] in ("support", "locate")], 0.0
     cl = [c for c in contacts if c["role"] == "clamp"]
     for c, f in zip(cl, press, strict=True):
         for s in sup:
+            if s["role"] == "locate" and s.get("element") != c.get("element"):      # 又定位又夹紧的只有平口钳
+                continue
             v = [a - b for a, b in zip(s["point_mm"], c["point_mm"], strict=True)]
             t = _dot(v, c["normal"])
             if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]):
@@ -116,7 +247,17 @@ def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callabl
                 break
         else:
             return None
+    vise = [(c, f) for c, f in zip(cl, press, strict=True) if any(s["role"] == "locate" and s.get("element") == c.get("element") for s in contacts)]
+    if vise:                                                # 几个点挤在一起时共用一段实体，合力也要算一遍
+        back = [s for s in contacts if s["role"] == "locate" and s.get("element") == vise[0][0].get("element")]
+        top = max(top, jaws([c["point_mm"] for c, _ in vise], [s["point_mm"] for s in back], vise[0][0]["normal"], sum(f for _, f in vise), chords))
     return top if cl else None
+
+
+def jaws(front: Sequence[Sequence[float]], back: Sequence[Sequence[float]], n: Sequence[float], force: float, chords) -> float:
+    """平口钳：两个钳口之间那一段实体按合力受偏心压力算的最大应力"""
+    a, b = ([sum(p[k] for p in q) / len(q) for k in range(3)] for q in (front, back))
+    return column({"normal": n, "point_mm": a}, {"point_mm": b}, force, chords, front)
 
 
 def _ticks(a: float, b: float) -> list[float]:
@@ -213,25 +354,35 @@ class Firm:
         for r in cl:
             if (s := p.straps.get(r.element)) is None:
                 return False
-            under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
-            if under is None or r.normal[2] > -0.999:
+            if s.get("vise"):                                # 平口钳：对面是固定钳口的接触点
+                under = next((q.point for q in rows if q.role == "locate" and q.element == r.element and math.dist(q.point, r.point) - abs(_dot(r.normal, [a - b for a, b in zip(q.point, r.point, strict=True)])) < 0.01), None)
+            else:
+                under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
+            if under is None or not s.get("vise") and r.normal[2] > -0.999:
                 continue
-            t = self._unit_stress(back(r.point), back(under), [-p.rotation[2][k] for k in range(3)]) * press_max(s)
+            t = self._unit_stress(back(r.point), back(under), [sum(p.rotation[q][k] * r.normal[q] for q in range(3)) for k in range(3)]) * press_max(s)
+            if s.get("vise"):                                # 四个点共用一段实体：合力也算一遍
+                front, rear = ([back(q.point) for q in rows if q.role == w and q.element == r.element] for w in ("clamp", "locate"))
+                t = max(t, jaws(front, rear, [sum(p.rotation[q][k] * r.normal[q] for q in range(3)) for k in range(3)], press_max(s) * len(front), self.chords))
             if t > self.allow:
                 cut[r.element] = min(cut.get(r.element, 1.0), self.allow / t)
         if any(f < _p("torque_min_share") for f in cut.values()):
             return False
         for cid, f in cut.items():
             old = float(p.straps[cid]["torque"])
-            p.straps[cid] = p.straps[cid] | {"torque": float(math.floor(old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
-            cut[cid] = p.straps[cid]["torque"] / old          # 圆整到 1 N·m 以后实际降了多少
+            low = {"torque": float(math.floor(vise_torque(f, old) if p.straps[cid].get("vise") else old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
+            cut[cid] = press_max(p.straps[cid] | low) / press_max(p.straps[cid])          # 圆整到 1 N·m 以后实际降了多少
+            p.straps[cid] = p.straps[cid] | low
+        told = set()
         for k, r in enumerate(cl):
             if r.element in cut:
                 new = p.straps[r.element]["torque"]
                 f = cut[r.element]
                 p.clamp_force_n[k] = None if p.clamp_force_n[k] is None else p.clamp_force_n[k] * f
                 p.clamp_force[k] += f"；全力会压坏零件，{r.name}只拧到 {new:g} N·m（规定的 {f:.0%}），压力按比例降"
-                p.steps.append(f"{r.name} 的螺母只拧到 {new:g} N·m：再紧会压坏零件")
+                if not p.straps[r.element].get("vise") or r.element not in told:      # 一把钳四个点只说一遍；同型号的几块压板各说各的
+                    p.steps.append(f"平口钳的手柄只拧到 {new:g} N·m：再紧会夹坏零件" if p.straps[r.element].get("vise") else f"{r.name} 的螺母只拧到 {new:g} N·m：再紧会压坏零件")
+                told.add(r.element)
         return True
 
 
@@ -290,8 +441,8 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
 
 
 def slack(straps: Mapping) -> float:
-    """降过力矩的几块里，降得最多的那块现在是额定的几成；没降过的是 1"""
-    return min((float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
+    """降过力矩的几块里，降得最多的那块现在是额定的几成（平口钳按夹紧力）；没降过的是 1"""
+    return min((press_max(s) / press_max(s | {"torque": s["rated"]}) if s.get("vise") else float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
 
 
 def window(stress: float, allow: float, s_star: float, required: float) -> tuple[float, float]:
@@ -299,4 +450,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "window"]
+__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "vise_force", "vise_torque", "window"]

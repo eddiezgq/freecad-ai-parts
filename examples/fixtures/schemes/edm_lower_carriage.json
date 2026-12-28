@@ -1,0 +1,108 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_lower_carriage",
+ "source": {
+  "part": "edm_lower_carriage",
+  "geometry": "examples/fixtures/intake/edm_lower_carriage/geometry.json",
+  "step_sha256": "6ef94718b0f8ed851eb86f113ebab22ecbddad997ff281ff8eaa98d2fe1df8ca",
+  "result": "examples/fixtures/intake/edm_lower_carriage/auto.json"
+ },
+ "part": {
+  "shape_class": "block",
+  "faces": 50,
+  "edges": 140,
+  "bbox_mm": [
+   259.8425,
+   368.1102,
+   137.7165
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:plane": 50,
+   "r1:10f13add573c": 1,
+   "r1:2edc0d833d97": 2,
+   "r1:31787f25fc79": 2,
+   "r1:52b0b972777c": 2,
+   "r1:554db22a81d4": 14,
+   "r1:6965170f6477": 4,
+   "r1:706368a55fba": 2,
+   "r1:995240620eb5": 2,
+   "r1:9e0cd1fc22f0": 2,
+   "r1:a204ab4978a3": 18,
+   "r1:a3830fdd6a12": 1,
+   "r2:193f82e46dfc": 1,
+   "r2:1af915bd0c6a": 1,
+   "r2:1b449d40c831": 4,
+   "r2:1ea0f58f479f": 4,
+   "r2:26a17ce8b19e": 2,
+   "r2:3ff043a37fc9": 2,
+   "r2:58bcd9ba6d11": 2,
+   "r2:6e10e04eb9ed": 2,
+   "r2:851f8b66d8a2": 2,
+   "r2:85873fc3feaf": 2,
+   "r2:aa5cebd9773e": 4,
+   "r2:adfe10094ab7": 4,
+   "r2:c1282e6b17fe": 2,
+   "r2:c2e00847edf9": 4,
+   "r2:c5e50c303e46": 2,
+   "r2:c6a994337795": 2,
+   "r2:d60f59074857": 2,
+   "r2:d8ccaf13bc6c": 2,
+   "r2:fc1e8ac80eba": 4,
+   "r2:fcd1e019f6fa": 2,
+   "r3:14f3ee9e6baf": 2,
+   "r3:403f02403838": 2,
+   "r3:4cff362fbf3e": 4,
+   "r3:590e6bc6abad": 2,
+   "r3:5b6eb3a8150a": 4,
+   "r3:886fbe30db7f": 2,
+   "r3:89736a71fc00": 2,
+   "r3:95ef03751416": 2,
+   "r3:9b6e5a968c45": 2,
+   "r3:9c10d86a9670": 1,
+   "r3:a0a0df173f3f": 4,
+   "r3:a158973c84a3": 2,
+   "r3:a488adbecd9b": 4,
+   "r3:aa13f7942bb6": 2,
+   "r3:be4846e6ee7c": 4,
+   "r3:ce8ccff93d8b": 1,
+   "r3:ddb4d02b0fb2": 2,
+   "r3:e44809bfbd2c": 2,
+   "r3:e69d803de222": 2,
+   "r3:e8243d3aeae4": 4
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "block-T",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 21
+   },
+   {
+    "id": "L2",
+    "face": 23
+   },
+   {
+    "id": "L3",
+    "face": 29
+   }
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 70.078,
+  "stuck": [
+   "第二基准面 F23 能放点的高度离零件底面 -178.9–-111.3 mm，库里元件最接近的能顶到 0 mm（差 111 mm；底板 fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060，零件底面离底板 32 mm）：建议把这个基准面抬高到离零件底面 0 mm 以上，或用更矮的支承让零件放低 111.3 mm 以上",
+   "第三基准面 F29 单看高度顶得到（能放点的高度离零件底面 -158.5–12.69 mm，库里元件能顶到 12 mm），但两个侧面要的元件高度凑不到同一块底板、同一个支承高度上：底面三个点对上底板的孔以后，侧面没有合用的落脚处"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

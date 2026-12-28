@@ -63,8 +63,8 @@
   ]
  },
  "seconds": {
-  "合计": 2.439,
-  "横放的轴模板（real）": 2.439
+  "合计": 2.063,
+  "横放的轴模板（real）": 2.063
  },
  "runs": {
   "real": {
@@ -173,7 +173,6 @@
     }
    },
    "notes": [
-    "V 口、压板和轴是线接触，会不会压出印子没有算；细轴、软轴、已经精磨的外圆要垫铜皮或换软爪",
     "横放的轴的模板（axle-VV）：试了 6 种摆法",
     "托在 V 形块里的两段外圆必须已经加工过、同轴：模型里看不出，要人确认。轴绕自己轴线转动不定位，要保证键槽角度的不能用这套"
    ],
@@ -1167,32 +1166,20 @@
     ]
    },
    "crush": {
-    "status": "pass",
-    "by": "fem",
+    "status": "fail",
+    "by": "contact",
     "material": "Q235",
     "assumed": true,
     "yield_mpa": 235.0,
     "allow_mpa": 156.7,
-    "stress_mpa": 95.0,
-    "meshes": [
-     {
-      "size_mm": 5.81,
-      "stress_mpa": 95.0
-     },
-     {
-      "size_mm": 3.87,
-      "stress_mpa": 83.1
-     }
-    ],
-    "where_mm": [
-     -11.0,
-     -46.09,
-     55.14
-    ],
-    "torque_low": 0.8191,
-    "torque_high": 1.0,
-    "yield_need_mpa": 116.7,
-    "seconds": 9.5
+    "dent": {
+     "pressure_mpa": 4706.2,
+     "limit_mpa": 392.4,
+     "where": "压板1"
+    },
+    "torque_low": 0.819,
+    "torque_high": 0.007,
+    "seconds": 0.0
    }
   }
  }

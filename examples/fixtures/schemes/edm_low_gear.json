@@ -1,0 +1,64 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_low_gear",
+ "source": {
+  "part": "edm_low_gear",
+  "geometry": "examples/fixtures/intake/edm_low_gear/geometry.json",
+  "step_sha256": "3eabdfd224000e226d98f47953a29cafbd3f2506d31f1913686a4e0b3482fe6c",
+  "result": "examples/fixtures/intake/edm_low_gear/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 75,
+  "edges": 218,
+  "bbox_mm": [
+   113.0728,
+   111.4221,
+   45.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 37,
+   "r0:s:other": 18,
+   "r0:s:plane": 20,
+   "r1:2fda5f3c15a8": 2,
+   "r1:444feea595d4": 18,
+   "r1:514bf3c28cdc": 9,
+   "r1:5eff3bf1ed96": 1,
+   "r1:605da987392a": 18,
+   "r1:8464bcaa6f8b": 18,
+   "r1:ae7e8a882d7f": 9,
+   "r2:4461faf029dd": 9,
+   "r2:4e96ab6c9376": 1,
+   "r2:71e782d50622": 18,
+   "r2:a2a9a1ad8405": 9,
+   "r2:b39195aa7df0": 18,
+   "r2:bf3d12c5288a": 2,
+   "r2:f24d45d9e979": 18,
+   "r3:3b399399691a": 2,
+   "r3:61f16946e905": 9,
+   "r3:6ff1865fc4a2": 18,
+   "r3:7a586581b5d7": 18,
+   "r3:b4abd3406442": 1,
+   "r3:c621d0b3d4ea": 9,
+   "r3:dd14d8e21f45": 18
+  }
+ },
+ "scheme": {
+  "mode": "hole+face"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 119.637,
+  "stuck": [
+   "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

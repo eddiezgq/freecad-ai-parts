@@ -1,7 +1,7 @@
 {
  "format": "fixture-intake-record/1",
  "id": "edm_eng_block",
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "part": {
   "name": "edm_eng_block",
   "step": "edm_eng_block.step",
@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.8,
-  "合计": 8.5
+  "合计": 6.6
  },
  "rules": {
   "fixture-families": "1",
@@ -49,10 +49,18 @@
    "seconds": 0.2
   },
   {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
    "family": "pins",
    "outcome": "passed",
    "s_star": 4.73,
-   "seconds": 5.7
+   "seconds": 3.9
   }
  ],
  "illustrative": true,

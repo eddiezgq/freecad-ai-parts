@@ -62,10 +62,10 @@
    "class": "轴",
    "part": "wq_lowershaft",
    "label": "示意通过",
-   "s": 6.88,
-   "scheme": "两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V",
+   "s": 6.55,
+   "scheme": "两块半圆座托两段外圆 + 端面挡块，压板隔着压瓦正对半圆座",
    "family": "shaft · v-block",
-   "bricks": 4,
+   "bricks": 5,
    "gaps": 2,
    "crush": "pass"
   },

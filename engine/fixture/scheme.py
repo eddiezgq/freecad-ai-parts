@@ -961,7 +961,8 @@ def _system(geom: Mapping, plate_id: str, pieces: Sequence[Piece], rows: Sequenc
 def bom_of(p: Placement, plate_id: str) -> dict[str, int]:
     bom = {plate_id: 1}
     for x in p.pieces:
-        bom[x.comp_id] = bom.get(x.comp_id, 0) + 1
+        if x.comp_id != plate_id:                        # 平口钳自己就是底座，不数两遍（ADR-0260 S26）
+            bom[x.comp_id] = bom.get(x.comp_id, 0) + 1
     return bom
 
 
@@ -1107,7 +1108,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
             q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith("site-") else {}))
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-")) else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）
@@ -1126,11 +1127,11 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             items[k].findings.append(Finding(UNKNOWN, "夹具没放出来"))
         p.items = items
         return p, None
-    made = {x.comp_id for x in p.pieces if x.made} | ({p.plate} if p.plate_comp is not None else set())
+    made = {x.comp_id for x in p.pieces if x.made} | ({p.plate} if p.plate_comp is not None and F.is_drilled(p.plate_comp) else set())
     if p.clashes:
         items["装得上"].findings.append(Finding(FAIL, "最终复核相碰：" + "；".join(p.clashes)))
     else:
-        items["装得上"].findings.append(Finding(WARN if made else PASS,
+        items["装得上"].findings.append(Finding(PASS, "零件、垫铁放在平口钳里，最终复核：不和钳口相交") if family_id.startswith("vise-") else Finding(WARN if made else PASS,
                                                 f"{len(p.pieces)} 件落在底板 {short(p.plate)} 的孔上，最终复核：元件之间、元件与零件的包络不相交、"
                                                 "不伸出底板、不占同一个孔" + (f"；其中 {len(made)} 种是自研件（要做）" if made else "")))
     for t in p.by_geometry:

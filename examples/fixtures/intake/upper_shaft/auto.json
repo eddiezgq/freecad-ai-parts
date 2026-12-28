@@ -1335,27 +1335,19 @@
    },
    "crush": {
     "status": "fail",
-    "by": "fem",
+    "by": "contact",
     "material": "Q235",
     "assumed": true,
     "yield_mpa": 235.0,
     "allow_mpa": 156.7,
-    "stress_mpa": 803.9,
-    "meshes": [
-     {
-      "size_mm": 21.31,
-      "stress_mpa": 803.9
-     }
-    ],
-    "where_mm": [
-     353.0,
-     168.5,
-     29.34
-    ],
+    "dent": {
+     "pressure_mpa": 2304.5,
+     "limit_mpa": 392.4,
+     "where": "压板1"
+    },
     "torque_low": 0.7488,
-    "torque_high": 0.1949,
-    "yield_need_mpa": 902.9,
-    "seconds": 96.7
+    "torque_high": 0.029,
+    "seconds": 0.0
    }
   }
  }

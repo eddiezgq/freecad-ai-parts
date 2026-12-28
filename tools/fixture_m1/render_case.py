@@ -7,6 +7,7 @@ V 形块画 V 槽，孔系底板画真孔位），按角色着色；软件光栅
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 import sys
@@ -34,7 +35,7 @@ from tools.fixture_m1 import run_job as J
 from tools.fixture_m1 import small_bricks as SB
 
 plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
-COL = {"adapter": (0.60, 0.63, 0.67), "part": (0.82, 0.84, 0.87), "plate": (0.30, 0.32, 0.35), "hole": (0.10, 0.11, 0.12),
+COL = {"adapter": (0.60, 0.63, 0.67), "part": (0.82, 0.84, 0.87), "plate": (0.30, 0.32, 0.35), "table": (0.72, 0.74, 0.76), "vise": (0.27, 0.36, 0.47), "hole": (0.10, 0.11, 0.12),
        "support": (0.36, 0.60, 0.46), "locate": (0.90, 0.56, 0.22), "clamp": (0.24, 0.44, 0.74), "aux": (0.66, 0.44, 0.74),
        "bolt": (0.62, 0.60, 0.55)}
 ROLE_OF_PIECE = {"board": "locate", "pin": "locate", "support": "support", "vblock": "locate", "stop": "locate",
@@ -296,9 +297,39 @@ def end_parts(cid: str, origin, rot, boxes):
     if m := re.search(r"\.ps-m\d+-([cr])([\d.]+)-od([\d.]+)x", cid):      # 销座：圆柱座加销，菱形销画细一点示意削边
         zt = min(b[1][2] for b in boxes)
         return [("locate", cylinder(x, y, z, zt, float(m[3]) / 2, 48)), ("locate", cylinder(x, y, zt, top, float(m[2]) / 2 * (1.0 if m[1] == "c" else 0.8), 40))]
+    if m := re.search(r"\.hs-m(\d+)-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):      # 半圆座：中间立一块开半圆槽，两边凸缘各一颗螺钉（ADR-0260 S26）
+        d, r, L, W, H = (float(q) for q in m.groups())
+        d, r = int(d), r / 2
+        tf, rh = min(b[1][2] for b in boxes), r + d / 2
+        arc = [(r * np.cos(a), H - r * np.sin(a)) for a in np.linspace(0, np.pi, 25)]
+        z0, rect = min(tf, H - r), lambda a, b, c, e: [(a, c), (b, c), (b, e), (a, e)]
+        secs = [rect(-W / 2, W / 2, 0.0, tf), rect(-rh, -r, z0, H), rect(r, rh, z0, H), *([(q[0], z0), (p[0], z0), p, q] for p, q in itertools.pairwise(arc))]
+        out = [("locate", np.stack([P[..., 2], P[..., 0] + y, P[..., 1]], axis=-1)) for s in secs for P in [prism(s, x - L / 2, x + L / 2)]]
+        half = np.ceil(2 * r + d + F.SHCS_HEAD_MM[d][0] + 2.0 - 1e-9) / 2
+        return [*out, *(("bolt", cylinder(x, y + s * half, tf - 0.5, tf + 0.3, F.SHCS_HEAD_MM[d][0] / 2)) for s in (1, -1))]
+    if m := re.search(r"\.sd-m\d+-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):       # 压瓦：下面是包住轴顶的圆弧
+        r, L, W, H = (float(q) / (2 if k == 0 else 1) for k, q in enumerate(m.groups()))
+        arc = [(r * np.sin(a), r * np.cos(a) - r * 0.5) for a in np.linspace(-np.pi / 3, np.pi / 3, 17)]
+        ps = [(-W / 2, 0.0), *arc, (W / 2, 0.0)]
+        return [("clamp", np.stack([P[..., 2], P[..., 0] + y, P[..., 1] + z], axis=-1)) for p, q in itertools.pairwise(ps) for P in [prism([p, q, (q[0], H), (p[0], H)], x - L / 2, x + L / 2)]]
     if ".02040-" in cid and len(boxes) > 1:               # 目录支承钉按圆柱画
         return [("support", cylinder(x, y, z, top, max(b[1][1] - b[0][1] for b in boxes) / 2, 40))]
     return None
+
+
+def bench_vise(boxes):
+    """平口钳：钳身、钳口高度和宽照说明书；钳身在前后方向的位置、丝杠和手柄六角头的细节是示意"""
+    (b0, b1), (f0, f1), (m0, m1) = boxes
+    (W, bed), w, t = (b1[0], b1[2]), f1[0], 12.0
+    y0, y1, yf, ym = b0[1], b1[1], f0[1], m1[1]
+    P = prism([(-W, 0.0), (W, 0.0), (W, 0.28 * bed), (0.8 * W, 0.36 * bed), (0.8 * W, bed), (-0.8 * W, bed), (-0.8 * W, 0.36 * bed), (-W, 0.28 * bed)], y0 + 14, y1)
+    out = [("vise", np.stack([P[..., 0], P[..., 2], P[..., 1]], axis=-1)[:, ::-1])]
+    out += [("vise", box_tris((-0.92 * w, yf + t, bed), (0.92 * w, f1[1], f1[2] - 4))), ("clamp", box_tris((-w, yf, bed), (w, yf + t, f1[2]))),
+            ("vise", box_tris((-0.92 * w, m0[1], bed), (0.92 * w, ym - t, m1[2] - 4))), ("clamp", box_tris((-w, ym - t, bed), (w, ym, m1[2])))]
+    for r, a, b, k in ((13.0, y0 - 4, y0 + 14, "bolt"), (9.0, y0 - 26, y0 - 4, "bolt")):
+        P = prism([(r * np.cos(q), r * np.sin(q)) for q in np.linspace(0, 2 * np.pi, 7 if r < 10 else 29)[:-1]], a, b)
+        out.append((k, np.stack([P[..., 0], P[..., 2], P[..., 1] + 0.62 * bed], axis=-1)))
+    return out
 
 
 def side_clamp(comp, origin, rot, press):
@@ -363,10 +394,13 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
     tris, cols = [place(Pt)], [np.tile(COL["part"], (len(Pt), 1))]
     rp, rc = J.real_library()
     ad = [c for b in rp for c in SB.adapters(b)] if run.get("base_plate") else []     # 小孔距过渡板（ADR-0260 S9）
+    bench = bool(sch) and sch["pieces"][0]["kind"] == "vise"      # 平口钳：下面画一块机床工作台
     drill = run.get("drill")                              # 按零件开孔的底板（ADR-0260 S11）：整块画，只画表里的孔
     if drill:
         ref = next(r for r in [*DR.refs(rp), *DR.small_plates(rp)] if f"-m{F._plate_thread(r)[2]}-" in plate_id)
         pl = A.plate_info(F.drilled_plate(int(drill["size_mm"][0]), int(drill["size_mm"][1]), ref).comp)
+    elif bench:
+        pl = A.Plate(plate_id, 900.0, 900.0, 25.0, {}, 0.0, 0.0, 25.0, 25.0, 0, 0)
     else:
         pl = A.plate_info(next(p for p in (*rp, *ad) if p["id"] == plate_id))
     plate_at = len(tris)                                  # 底板最后按零件和元件占的范围截一块画（大底板上的小零件看得清）
@@ -381,6 +415,10 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
         cols.append(np.tile(COL[k], (len(t), 1)))
     if sch:
         for pc in sch["pieces"]:
+            if pc["kind"] == "vise":
+                for k, t in bench_vise(pc["boxes"]):
+                    add(k, t)
+                continue
             if pc["kind"] == "clamp_strap":
                 got = strap(pc["id"], pc["origin"], pc["rot"], pc["boxes"], pad_h, heel=False)
                 if got is not None:
@@ -441,7 +479,7 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
         x0, y0, x1, y1 = -pl.L / 2, -pl.W / 2, pl.L / 2, pl.W / 2
     full = x0 <= -pl.L / 2 + 1e-6 and x1 >= pl.L / 2 - 1e-6 and y0 <= -pl.W / 2 + 1e-6 and y1 >= pl.W / 2 - 1e-6
     extra = [box_tris((x0, y0, -pl.H), (x1, y1, 0))]
-    ecol = [np.tile(COL["plate"], (len(extra[0]), 1))]
+    ecol = [np.tile(COL["table" if bench else "plate"], (len(extra[0]), 1))]
     r_h = 0.13 * min(pl.px, pl.py)                        # 孔口画成深色圆（M12 螺纹孔，孔径按孔距比例示意）
     if run.get("base_plate"):                             # 过渡板下面的大底板：只画过渡板四周一圈（错开半个小孔距，孔正对装板螺钉）
         x0, y0, x1, y1 = -pl.L / 2, -pl.W / 2, pl.L / 2, pl.W / 2
@@ -484,7 +522,7 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
     lines = [(f"零件族：{case['family']['group']['key'] if case['family']['group'] else '—'}"
              f"（同组 {len(case['family']['group']['members']) if case['family']['group'] else 0} 个零件）"),
              "装夹码：" + "\n            ".join(textwrap.wrap(case['clamp_code']['text'], 36)),
-             f"方案族：{sf['name']}" + (f"（模板 {sf['template']}）" if sf.get("template") else ""),
+             "方案族：" + "\n            ".join(textwrap.wrap(sf["name"] + (f"（模板 {sf['template']}）" if sf.get("template") else ""), 34)),
              f"接触矩阵 C：{case['contact_matrix']['rows']} 个接触 · " + "、".join(f"{k} {v}" for k, v in case["contact_matrix"]["by_role"].items()),
              (f"用砖：{sum(b['count'] or 0 for b in case['bricks'])} 件 · 目录件 {sum(1 for b in case['bricks'] if b['kind'] == '目录')} 种、"
              f"自研件 {sum(1 for b in case['bricks'] if b['kind'] == '自研')} 种"),
@@ -502,9 +540,9 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
-    leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
-          [Patch(color=COL[k], label=names[k]) for k in ("adapter", "support", "locate", "clamp", "bolt", "aux") if k in used]
+             "aux": "辅助支承", "vise": "平口钳（Kurt DX6）", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
+    leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["table"], label="机床工作台") if "vise" in used else Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
+          [Patch(color=COL[k], label=names[k]) for k in ("adapter", "vise", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)
     title = NAME.get(part, part.replace("nist_", "NIST ").upper().replace("_", "-"))
     fig.suptitle(f"{case['class']}｜{title}：自动出的组合夹具方案", fontsize=17, x=0.02, ha="left", y=0.975)

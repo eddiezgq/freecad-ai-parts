@@ -16,6 +16,7 @@ from tools.fixture_m1 import drilled as DR
 
 ROOT = Path(__file__).resolve().parents[1]
 S25 = ROOT / "examples/fixtures/blind-s25"
+S26 = ROOT / "examples/fixtures/blind-s26"
 
 
 def load(p):
@@ -194,16 +195,26 @@ def test_list_was_fixed_and_the_first_score_is_kept():
     assert first["passed"] == 7 == sum(p["verdict"] == "passed" for p in first["parts"])            # 盲测成绩只有一次，以后不改
 
 
+def test_second_blind_list_and_score_are_kept():
+    """ADR-0260 S26：第二次盲测。名单里没有第一次用过的件；成绩只有一次，和存下的送件记录对得上"""
+    lst, first, old = load(S26 / "list.json"), load(S26 / "first.json"), load(S25 / "list.json")
+    assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7
+    assert not {p["sha256"] for p in lst["parts"]} & {p["sha256"] for p in old["parts"]}
+    assert first["parts"] == [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
+    assert first["passed"] == 10 == sum(p["verdict"] == "passed" and p["crush"] == "pass" for p in first["parts"])
+
+
 def test_no_code_knows_the_blind_parts_by_name():
-    ids = [p["id"] for p in load(S25 / "list.json")["parts"]]
+    ids = [p["id"] for d in (S25, S26) for p in load(d / "list.json")["parts"]]
     for d in ("engine/fixture", "tools/fixture_m1"):
         for f in (ROOT / d).glob("*.py"):
             text = f.read_text(encoding="utf-8")
             assert not [i for i in ids if i in text], f
 
 
-def test_second_score_matches_the_records():
-    lst, second = load(S25 / "list.json"), load(S25 / "second.json")
+def test_latest_score_matches_the_records():
+    """S26 用加了压痕检查、平口钳的程序重跑（third.json）；second.json 是 S25 当时的，留着对比"""
+    lst, second = load(S25 / "list.json"), load(S25 / "third.json")
     assert second["parts"] == [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
     for p in second["parts"]:
         if p["verdict"] == "passed":

@@ -75,8 +75,8 @@
   ]
  },
  "seconds": {
-  "合计": 6.004,
-  "一面两销模板（real）": 6.004
+  "合计": 5.008,
+  "一面两销模板（real）": 5.008
  },
  "runs": {
   "real": {
@@ -2014,7 +2014,7 @@
     "torque_low": 0.6039,
     "torque_high": 1.0,
     "yield_need_mpa": 40.6,
-    "seconds": 1.2
+    "seconds": 1.0
    }
   }
  }
