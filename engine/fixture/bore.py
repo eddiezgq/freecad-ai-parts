@@ -218,7 +218,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         for v0, h0, ts in lays:
             low, bad = min(b[0][2] for b in v0.fb), 0
             hang = v0.ends[0].z - low                       # 低的那层垂下多少：下面要放得下销座
-            hs = {*EC._heights("", v0, pool, plate), *PN.RAISE_MM, *(float(EP._ceil5(hang + EP.POST_H_MIN_MM + q)) for q in (0.0, 10.0))}
+            hs = {*EC._heights("", v0, pool, plate), *EP.raises(PN.RAISE_MM), *(float(EP.raised(hang + EP.POST_H_MIN_MM + q)) for q in (0.0, 10.0))}
             for zs in sorted(q for q in hs if q - hang >= EP.POST_H_MIN_MM - 1e-9):
                 d = (-h0.x, -h0.y, zs - v0.ends[0].z)
                 v, n_ok = EC.moved(v0, d), 0

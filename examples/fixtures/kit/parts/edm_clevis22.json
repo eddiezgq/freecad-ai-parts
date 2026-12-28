@@ -1,0 +1,127 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_clevis22",
+ "geometry": "examples/fixtures/intake/edm_clevis22/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 22.3,
+   "outcome": "passed",
+   "s_star": 9.21,
+   "torque": [
+    0.4269,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z128.1-110bf7acd4": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-b858970b68": 1,
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z128.1-8c7fb235fa": 1,
+    "fixture_element.fap-design.dbp-m12-700x200x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x100-r": 2,
+    "fixture_element.fap-design.ps-m12-c9.842-od25x9-85a677a9": 1,
+    "fixture_element.fap-design.ps-m12-r9.842-od25x9-ad929f42": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     700.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -27.0,
+      -5.3275,
+      null,
+      "压板3"
+     ],
+     [
+      -133.11,
+      28.0175,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      -27.0,
+      29.6725,
+      null,
+      "支承3"
+     ],
+     [
+      -279.0,
+      69.6725,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -254.0,
+      69.6725,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -154.0,
+      69.6725,
+      null,
+      "压板2"
+     ],
+     [
+      -119.0,
+      69.6725,
+      null,
+      "支承2"
+     ],
+     [
+      69.0,
+      69.6725,
+      null,
+      "支承1"
+     ],
+     [
+      129.0,
+      69.6725,
+      null,
+      "压板1"
+     ],
+     [
+      254.0,
+      69.6725,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      279.0,
+      69.6725,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      103.11,
+      71.3275,
+      12.0,
+      "菱形销座"
+     ]
+    ],
+    "box": [
+     -305.0,
+     -95.328,
+     305.0,
+     89.672
+    ],
+    "feet": [
+     [
+      -27.0,
+      -75.328,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

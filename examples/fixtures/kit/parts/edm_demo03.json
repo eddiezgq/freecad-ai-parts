@@ -1,0 +1,127 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_demo03",
+ "geometry": "examples/fixtures/intake/edm_demo03/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 37.1,
+   "outcome": "passed",
+   "s_star": 6.33,
+   "torque": [
+    0.6211,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z70-6d711c4c14": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z40-6551051129": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z60-caa8b8c0ac": 1,
+    "fixture_element.fap-design.dbp-m12-400x300x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x50-r": 2,
+    "fixture_element.fap-design.ps-m12-c12-od25x9-eeef5aba": 1,
+    "fixture_element.fap-design.ps-m12-r10-od25x9-4a541a56": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      23.0,
+      -111.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      23.0,
+      -86.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      23.0,
+      14.0,
+      null,
+      "压板2"
+     ],
+     [
+      23.0,
+      49.0,
+      null,
+      "支承2"
+     ],
+     [
+      93.0,
+      66.0,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      -27.0,
+      81.0,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      75.0,
+      105.0,
+      null,
+      "支承3"
+     ],
+     [
+      115.0,
+      105.0,
+      null,
+      "压板3"
+     ],
+     [
+      -174.0,
+      113.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -149.0,
+      113.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -49.0,
+      113.0,
+      null,
+      "压板1"
+     ],
+     [
+      -9.0,
+      113.0,
+      null,
+      "支承1"
+     ]
+    ],
+    "box": [
+     -200.0,
+     -137.0,
+     200.0,
+     133.0
+    ],
+    "feet": [
+     [
+      180.0,
+      105.0,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_sector_bkt",
+ "geometry": "examples/fixtures/intake/edm_sector_bkt/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 51.6,
+   "outcome": "passed",
+   "s_star": 5.85,
+   "torque": [
+    0.672,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z22.7-842ebc0250": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z60.8-16a3915170": 1,
+    "fixture_element.fap-design.css-m12-240x50x40-a105-z25.88-f0aa02b6ba": 1,
+    "fixture_element.fap-design.dbp-m12-400x400x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x50-r": 1,
+    "fixture_element.fap-design.sp-m12-d25x31.5-acbe4ef2": 1,
+    "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -43.6875,
+      -101.86,
+      null,
+      "支承2"
+     ],
+     [
+      61.3125,
+      -101.86,
+      null,
+      "压板2"
+     ],
+     [
+      -130.2625,
+      -71.5,
+      null,
+      "压板1"
+     ],
+     [
+      -130.2625,
+      -36.5,
+      null,
+      "支承1"
+     ],
+     [
+      -26.2625,
+      -24.5,
+      null,
+      "支承3"
+     ],
+     [
+      -167.3125,
+      -21.7,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      -138.3025,
+      -2.85,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -6.2225,
+      -2.85,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -26.2625,
+      10.5,
+      null,
+      "压板3"
+     ],
+     [
+      -26.2625,
+      110.5,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -26.2625,
+      135.5,
+      null,
+      "压板3 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -179.814,
+     -161.5,
+     191.314,
+     161.5
+    ],
+    "feet": [
+     [
+      -130.264,
+      -141.5,
+      14.75
+     ],
+     [
+      171.314,
+      -101.861,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

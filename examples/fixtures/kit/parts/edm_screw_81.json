@@ -1,0 +1,99 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_screw_81",
+ "geometry": "examples/fixtures/intake/edm_screw_81/geometry.json",
+ "before": [
+  "cradle"
+ ],
+ "methods": [
+  {
+   "family": "cradle",
+   "seconds": 197.3,
+   "outcome": "passed",
+   "s_star": 5.96,
+   "torque": [
+    0.6596,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z42.76-2c70ef6f06": 2,
+    "fixture_element.fap-design.dbp-m16-400x300x50": 1,
+    "fixture_element.fap-design.hs-m16-d9.526-65x90x29.5-642b5b0b": 2,
+    "fixture_element.fap-design.sd-m16-d9.526-60x20x10.381-2671a842": 2,
+    "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 1
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -76.1,
+      -81.5,
+      null,
+      "V1"
+     ],
+     [
+      125.6,
+      -81.5,
+      null,
+      "V2"
+     ],
+     [
+      -157.85,
+      -55.5,
+      null,
+      "端面定位柱"
+     ],
+     [
+      -76.1,
+      -29.5,
+      null,
+      "V1"
+     ],
+     [
+      125.6,
+      -29.5,
+      null,
+      "V2"
+     ],
+     [
+      -76.1,
+      4.5,
+      null,
+      "压板1"
+     ],
+     [
+      125.6,
+      4.5,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -175.35,
+     -100.5,
+     189.85,
+     113.5
+    ],
+    "feet": [
+     [
+      -76.1,
+      84.5,
+      18.438
+     ],
+     [
+      125.6,
+      84.5,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

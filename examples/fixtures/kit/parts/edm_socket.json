@@ -1,0 +1,136 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_socket",
+ "geometry": "examples/fixtures/intake/edm_socket/geometry.json",
+ "before": [
+  "bore",
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "bore",
+   "seconds": 7.6,
+   "outcome": "passed",
+   "s_star": 4.12,
+   "torque": [
+    0.9542,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 11,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z160-711be0f7a5": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a50-z160-be17167895": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z160-3ee769b981": 1,
+    "fixture_element.fap-design.dbp-m16-700x500x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x125-r": 3,
+    "fixture_element.fap-design.ps-m16-c75-od73x9-859ad185": 1,
+    "fixture_element.fap-design.rp-m16-d35x10-eba384a2": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     700.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      46.8925,
+      -195.405,
+      null,
+      "支承3"
+     ],
+     [
+      106.8925,
+      -195.405,
+      null,
+      "压板3"
+     ],
+     [
+      231.8925,
+      -195.405,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      281.8925,
+      -195.405,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      14.19,
+      -121.955,
+      16.0,
+      "圆柱销座"
+     ],
+     [
+      -281.8925,
+      -58.53,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -231.8925,
+      -58.53,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -81.8925,
+      -58.53,
+      null,
+      "压板2"
+     ],
+     [
+      -31.8925,
+      -58.53,
+      null,
+      "支承2"
+     ],
+     [
+      55.39,
+      -50.595,
+      null,
+      "支承1"
+     ],
+     [
+      55.39,
+      -5.595,
+      null,
+      "压板1"
+     ],
+     [
+      55.39,
+      144.405,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      55.39,
+      194.405,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -314.892,
+     -225.405,
+     314.892,
+     227.405
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 105.6,
+   "outcome": "failed",
+   "s_star": 1.82,
+   "why": [
+    "夹得住只有 1.82 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

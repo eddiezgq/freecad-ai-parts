@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -12,6 +13,7 @@ from dataclasses import dataclass
 from engine.fixture import elements as E
 from engine.fixture import family as F
 from engine.fixture.family import Made, _ceil5, _design, _given, _r1
+from engine.rules import _table
 
 UPRIGHT, DISC, POST, SIDE, FOOT = "v_block_upright", "locating_disc_step", "rest_post", "side_post", "press_foot"
 POST_H_MIN_MM, POST_H_MAX_D = 10.0, 4.0         # rest_post R1
@@ -20,6 +22,39 @@ SIDE_H_MAX_D, SIDE_OVER_MM = 4.0, 5.0           # side_post R1：最高几倍外
 FOOT_L_MAX_D = 5.0                              # press_foot R1
 SPIGOT_OVER_MM = 50.0                           # pin_seat_round R1
 SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
+
+
+KIT: dict | None = None         # 只准用常备件时的系列高度（规则表 fixture-kit，ADR-0260 S29）：{"side", "rest", "raise", "over"}；None 是按需要的高度做
+
+
+@contextlib.contextmanager
+def kit_only():
+    """这一段里侧定位柱、定高支承柱只许用系列高度，没有合适的就放不下"""
+    global KIT
+    p = _table("fixture-kit")["params"]
+    was, KIT = KIT, {"side": p["side_post_heights_mm"]["value"], "rest": p["rest_post_heights_mm"]["value"], "raise": p["raise_heights_mm"]["value"], "over": p["post_over_min_mm"]["value"]}
+    try:
+        yield
+    finally:
+        KIT = was
+
+
+def raised(h: float) -> float:
+    """支承至少要这么高时取多高：平时进到 5 的倍数；只用常备件时取系列里够高的最矮一档，没有就照原样（后面做不出来）"""
+    return _ceil5(h) if KIT is None else next((float(q) for q in KIT["rest"] if q >= h - 1e-9), _ceil5(h))
+
+
+def raises(own: Sequence[float]) -> tuple[float, ...]:
+    """零件要垫高时用哪几档"""
+    return tuple(own) if KIT is None else tuple(KIT["raise"])
+
+
+def touch(z0: float, z1: float, top_mm: float | None, want: float) -> float:
+    """侧面 z0–z1 这一段上，柱碰在多高：平时就是 want；只用常备件、want 处没有合适的柱时，往下挪到有一档系列柱能用的地方"""
+    if KIT is None or top_mm is None or any(want + KIT["over"] <= h <= top_mm + 1e-9 for h in KIT["side"]):
+        return want
+    h = max((h for h in KIT["side"] if h <= top_mm + 1e-9), default=0.0)
+    return h - KIT["over"] if z0 < h - KIT["over"] < z1 else want
 
 
 def _comp(fid: str, model: str, kind: str, layer: str, params: dict, port: dict | None, size, text: str, adr: str = "S18") -> Made:
@@ -140,6 +175,8 @@ def rest_post(height_mm: float, plate: Mapping, slim: bool = False) -> Made:
     D, H = _ceil5(2.0 * d) - (5.0 if slim else 0.0), round(float(height_mm), 3)
     if D < 1.75 * d:
         return Made(None, f"支承柱外径小到 {D:g}，不到 1.75d（R1）")
+    if KIT is not None and H not in KIT["rest"]:
+        return Made(None, f"常备的支承柱没有高 {H:g} mm 的一档")
     if not (POST_H_MIN_MM - 1e-9 <= H <= POST_H_MAX_D * D + 1e-9):
         return Made(None, f"支承柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{POST_H_MAX_D * D:g} 之间（R1）")
     text = f"圆柱 Ø{D:g} × 高 {H:g} mm，顶面磨平淬硬，下端 M{d} 外螺纹旋合不小于 {d}，侧面两个扁；压力、失稳没有核"
@@ -158,6 +195,11 @@ def side_post(contact_mm: float, plate: Mapping, top_mm: float | None = None) ->
     D, H = _ceil5(2.0 * d), _ceil5(contact_mm + SIDE_OVER_MM)                                    # R1
     if top_mm is not None and H > top_mm:
         H = round(max(contact_mm + 1.0, top_mm), 2)
+    if KIT is not None:
+        fit = [float(h) for h in KIT["side"] if h >= contact_mm + KIT["over"] - 1e-9 and (top_mm is None or h <= max(contact_mm + 1.0, top_mm) + 1e-9)]
+        if not fit:
+            return Made(None, f"常备的侧定位柱没有合适的高度：要高过 {contact_mm:g}" + (f"、不超过 {top_mm:g}" if top_mm is not None else "") + " mm"), 0.0, 0.0
+        H = fit[0]
     if not POST_H_MIN_MM <= H <= SIDE_H_MAX_D * D + 1e-9:
         return Made(None, f"侧定位柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{SIDE_H_MAX_D * D:g} 之间（R1）"), 0.0, 0.0
     text = f"圆柱 Ø{D:g} × 高 {H:g} mm，外圆磨光淬硬，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，顶面开内六角；零件侧面靠在外圆上；受推力时的弯曲没有核"

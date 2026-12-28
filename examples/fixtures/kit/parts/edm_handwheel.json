@@ -1,0 +1,115 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_handwheel",
+ "geometry": "examples/fixtures/intake/edm_handwheel/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 107.5,
+   "outcome": "passed",
+   "s_star": 4.5,
+   "torque": [
+    0.8736,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 7,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z40.4-c6f9a65b64": 3,
+    "fixture_element.fap-design.dbp-m16-600x600x50": 1,
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 3,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -151.175,
+      -165.9825,
+      null,
+      "压板2"
+     ],
+     [
+      -151.175,
+      -120.9825,
+      null,
+      "支承2"
+     ],
+     [
+      -105.175,
+      -107.07,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -149.805,
+      -23.85,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      58.375,
+      0.0,
+      null,
+      "支承1"
+     ],
+     [
+      103.375,
+      0.0,
+      null,
+      "压板1"
+     ],
+     [
+      -105.175,
+      107.07,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -151.175,
+      120.9825,
+      null,
+      "支承3"
+     ],
+     [
+      -151.175,
+      165.985,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -227.375,
+     -289.984,
+     227.375,
+     289.984
+    ],
+    "feet": [
+     [
+      198.375,
+      -0.0,
+      18.438
+     ],
+     [
+      -151.175,
+      -260.984,
+      18.438
+     ],
+     [
+      -151.175,
+      260.984,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

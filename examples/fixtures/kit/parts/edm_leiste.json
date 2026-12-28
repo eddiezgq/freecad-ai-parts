@@ -1,0 +1,151 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_leiste",
+ "geometry": "examples/fixtures/intake/edm_leiste/geometry.json",
+ "before": [
+  "site",
+  "vise"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 46.9,
+   "outcome": "passed",
+   "s_star": 5.7,
+   "torque": [
+    0.6897,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z30-e446b0049c": 3,
+    "fixture_element.fap-design.css-m12-130x40x35-a55-z30-8a75464126": 1,
+    "fixture_element.fap-design.dbp-m12-400x300x50": 1,
+    "fixture_element.fap-design.sp-m12-d25x20-1c4879b8": 2,
+    "fixture_element.fap-design.sp-m12-d25x25-6d9d243b": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -12.0,
+      -41.0,
+      null,
+      "压板3"
+     ],
+     [
+      -61.2,
+      -27.5,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      57.2,
+      -27.5,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -12.0,
+      -6.0,
+      null,
+      "支承3"
+     ],
+     [
+      -88.5,
+      0.0,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      60.0,
+      2.0,
+      null,
+      "支承1"
+     ],
+     [
+      95.0,
+      2.0,
+      null,
+      "压板1"
+     ],
+     [
+      -115.0,
+      6.0,
+      null,
+      "压板2"
+     ],
+     [
+      -60.0,
+      6.0,
+      null,
+      "支承2"
+     ],
+     [
+      20.0,
+      6.0,
+      null,
+      "支承4"
+     ],
+     [
+      20.0,
+      41.0,
+      null,
+      "压板4"
+     ]
+    ],
+    "box": [
+     -185.0,
+     -131.0,
+     185.0,
+     131.0
+    ],
+    "feet": [
+     [
+      165.0,
+      2.0,
+      14.75
+     ],
+     [
+      -165.0,
+      6.0,
+      14.75
+     ],
+     [
+      -12.0,
+      -111.0,
+      14.75
+     ],
+     [
+      20.0,
+      111.0,
+      14.75
+     ]
+    ]
+   }
+  },
+  {
+   "family": "vise",
+   "seconds": 11.0,
+   "outcome": "passed",
+   "s_star": 5.43,
+   "torque": [
+    0.724,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.pp-150x10x30-7be36fca": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

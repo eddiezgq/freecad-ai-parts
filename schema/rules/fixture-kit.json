@@ -1,0 +1,94 @@
+{
+  "table": "fixture-kit",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S29（2026-12-28，Eddie 同意方案）：由 Claude 起草，数是设计选择；没有经过有夹具库管理经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "gbt321",
+      "title": "GB/T 321 优先数和优先数系，R10 系列（和 ISO 3 相同）",
+      "note": "通用的优先数，只用数列，不引条款号"
+    }
+  ],
+  "params": {
+    "side_post_heights_mm": {
+      "value": [
+        10,
+        12.5,
+        16,
+        20,
+        25,
+        31.5,
+        40,
+        50,
+        63,
+        80,
+        100,
+        125
+      ],
+      "text": "侧定位柱的系列高度",
+      "reason": "优先数系 R10；最高不超过 4 倍外径（side_post R1），各螺纹各取用得着的",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "rest_post_heights_mm": {
+      "value": [
+        10,
+        12.5,
+        16,
+        20,
+        25,
+        31.5,
+        40,
+        50,
+        63,
+        80
+      ],
+      "text": "定高支承柱的系列高度（目录支承钉另有自己的高度）",
+      "reason": "优先数系 R10；80 以上又细又高，先不备",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "raise_heights_mm": {
+      "value": [
+        31.5,
+        50
+      ],
+      "text": "零件要垫高时用哪两档支承柱",
+      "reason": "从系列里取，对应原来随手取的 30、45",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "post_over_min_mm": {
+      "value": 1.0,
+      "text": "侧定位柱至少比接触点高出多少",
+      "reason": "同 side_post R1 里柱顶让压板时的下限",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_od_max_mm": {
+      "value": 50.0,
+      "text": "孔不超过多大时，销和座是两件、座能反复用",
+      "reason": "同 pin_seat R1 的界限：再大的轴头和座车成一件，只能给这个孔用",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  },
+  "classes": [
+    {
+      "id": "stock",
+      "name": "常备件",
+      "text": "做一次或买一次，反复用：目录支承钉、压板体、平顶垫块、等高支承、系列高度的定位柱和支承柱、销座、可调挡块、平口钳、卡盘、平行垫铁"
+    },
+    {
+      "id": "blank",
+      "name": "坯料",
+      "text": "买来备着，按零件加工：底板、软钳口、软爪"
+    },
+    {
+      "id": "part",
+      "name": "专用件",
+      "text": "跟着零件做：销、大孔轴头、半圆座、压瓦、V 形块、托板、加长压脚、定位盘"
+    }
+  ]
+}

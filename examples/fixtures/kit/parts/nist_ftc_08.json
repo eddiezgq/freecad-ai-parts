@@ -1,0 +1,128 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "nist_ftc_08",
+ "geometry": "examples/fixtures/parts/nist_ftc_08_geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 61.4,
+   "outcome": "passed",
+   "s_star": 6.22,
+   "torque": [
+    0.6321,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a50-z68.43-08bf7d226b": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a55-z68.43-2890aaad11": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a80-z18.43-49297672f4": 1,
+    "fixture_element.fap-design.dbp-m16-600x500x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x50-r": 2,
+    "fixture_element.fap-design.pf-m16-d25x50-4ff17905": 2,
+    "fixture_element.fap-design.ps-m16-c5.41-od35x14-84de0fb6": 1,
+    "fixture_element.fap-design.ps-m16-r6.35-od35x14-d7401374": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     600.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -231.3975,
+      -192.8275,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -181.3975,
+      -192.8275,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -56.3975,
+      -192.8275,
+      null,
+      "压板3"
+     ],
+     [
+      -1.3975,
+      -192.8275,
+      null,
+      "支承3"
+     ],
+     [
+      2.1725,
+      -148.2275,
+      16.0,
+      "圆柱销座"
+     ],
+     [
+      130.6025,
+      -112.8275,
+      null,
+      "压板2"
+     ],
+     [
+      210.6025,
+      -112.8275,
+      null,
+      "支承2"
+     ],
+     [
+      62.6025,
+      -48.8275,
+      null,
+      "支承1"
+     ],
+     [
+      217.8225,
+      -44.7175,
+      16.0,
+      "菱形销座"
+     ],
+     [
+      62.6025,
+      1.1725,
+      null,
+      "压板1"
+     ],
+     [
+      62.6025,
+      151.1725,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      62.6025,
+      201.1725,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -264.399,
+     -234.174,
+     264.399,
+     234.174
+    ],
+    "feet": [
+     [
+      70.601,
+      -112.826,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

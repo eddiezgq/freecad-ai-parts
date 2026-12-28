@@ -1,0 +1,133 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_cover_deep",
+ "geometry": "examples/fixtures/intake/edm_cover_deep/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 96.7,
+   "outcome": "passed",
+   "s_star": 4.0,
+   "torque": [
+    0.9828,
+    1.0
+   ],
+   "pieces": 15,
+   "made": 12,
+   "bom": {
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z104.5-217a60ff7e": 2,
+    "fixture_element.fap-design.css-m12-175x40x40-a65-z104.5-69cc60098e": 1,
+    "fixture_element.fap-design.dbp-m12-600x600x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x75-r": 3,
+    "fixture_element.fap-design.pf-m12-d20x90-da9e8e45": 3,
+    "fixture_element.fap-design.ps-m12-c10.04-od25x9-79cfe318": 1,
+    "fixture_element.fap-design.ps-m12-r10.04-od25x9-0eef73b9": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -264.1575,
+      -216.39,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -239.1575,
+      -216.39,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -114.1575,
+      -216.39,
+      null,
+      "压板2"
+     ],
+     [
+      -49.1575,
+      -216.39,
+      null,
+      "支承2"
+     ],
+     [
+      -68.9425,
+      -146.5925,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      93.4575,
+      -119.5825,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      54.1575,
+      -103.235,
+      null,
+      "支承3"
+     ],
+     [
+      114.1575,
+      -103.235,
+      null,
+      "压板3"
+     ],
+     [
+      239.1575,
+      -103.235,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      264.1575,
+      -103.235,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -9.8,
+      49.2825,
+      null,
+      "支承1"
+     ],
+     [
+      -9.8,
+      109.2825,
+      null,
+      "压板1"
+     ],
+     [
+      -9.8,
+      234.2825,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -9.8,
+      259.2825,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -290.159,
+     -285.282,
+     290.159,
+     285.282
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

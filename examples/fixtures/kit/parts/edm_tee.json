@@ -1,0 +1,204 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_tee",
+ "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+ "before": [
+  "bore",
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "bore",
+   "seconds": 6.6,
+   "outcome": "passed",
+   "s_star": 4.24,
+   "torque": [
+    0.9272,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 5,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb": 3,
+    "fixture_element.fap-design.dbp-m12-400x300x50": 1,
+    "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      65.8,
+      -35.2625,
+      null,
+      "支承3"
+     ],
+     [
+      100.8,
+      -35.2625,
+      null,
+      "压板3"
+     ],
+     [
+      -100.8,
+      0.0,
+      null,
+      "压板2"
+     ],
+     [
+      -65.8,
+      0.0,
+      null,
+      "支承2"
+     ],
+     [
+      4.725,
+      0.0,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      65.8,
+      35.2625,
+      null,
+      "支承1"
+     ],
+     [
+      100.8,
+      35.2625,
+      null,
+      "压板1"
+     ]
+    ],
+    "box": [
+     -190.801,
+     -134.874,
+     190.801,
+     134.874
+    ],
+    "feet": [
+     [
+      170.801,
+      35.262,
+      14.75
+     ],
+     [
+      -170.801,
+      0.0,
+      14.75
+     ],
+     [
+      170.801,
+      -35.263,
+      14.75
+     ]
+    ]
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 9.9,
+   "outcome": "passed",
+   "s_star": 7.81,
+   "torque": [
+    0.5034,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb": 3,
+    "fixture_element.fap-design.dbp-m12-400x300x50": 1,
+    "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5": 1,
+    "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -8.72,
+      -63.88,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      60.0,
+      -23.9975,
+      null,
+      "支承1"
+     ],
+     [
+      95.0,
+      -23.9975,
+      null,
+      "压板1"
+     ],
+     [
+      -95.0,
+      0.0025,
+      null,
+      "压板3"
+     ],
+     [
+      -60.0,
+      0.0025,
+      null,
+      "支承3"
+     ],
+     [
+      60.0,
+      24.0025,
+      null,
+      "支承2"
+     ],
+     [
+      95.0,
+      24.0025,
+      null,
+      "压板2"
+     ],
+     [
+      16.68,
+      63.88,
+      12.0,
+      "菱形销座"
+     ]
+    ],
+    "box": [
+     -185.0,
+     -134.874,
+     185.0,
+     134.874
+    ],
+    "feet": [
+     [
+      165.0,
+      -23.998,
+      14.75
+     ],
+     [
+      165.0,
+      24.002,
+      14.75
+     ],
+     [
+      -165.0,
+      0.002,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

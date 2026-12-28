@@ -1,0 +1,26 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_drill_shaft",
+ "geometry": "examples/fixtures/intake/edm_drill_shaft/geometry.json",
+ "before": [
+  "soft"
+ ],
+ "methods": [
+  {
+   "family": "soft",
+   "seconds": 10.6,
+   "outcome": "passed",
+   "s_star": 4.92,
+   "torque": [
+    0.7991,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x44.07-705457cb": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

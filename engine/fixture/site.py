@@ -195,7 +195,9 @@ def _post(t: EC.Try, v: EC.View, side: Mapping, w: float, name: str, plate, pl) 
     if not zs:
         return False
     z = zs[len(zs) // 2]                                    # 能碰的一段的中间
-    mk, D, H = EP.side_post(z, plate, max(v.fb[i][1][2] for i in side["faces"] if v.fb[i][0][o] < w < v.fb[i][1][o]))
+    upto = max(v.fb[i][1][2] for i in side["faces"] if v.fb[i][0][o] < w < v.fb[i][1][o])
+    z = EP.touch(min(zs), max(zs), upto, z)
+    mk, D, H = EP.side_post(z, plate, upto)
     if mk.comp is None:
         return False
     c, at, n = [0.0, 0.0], [0.0, 0.0, z], [0.0, 0.0, 0.0]
@@ -220,7 +222,7 @@ def _spots(v: EC.View, plate, firm, nest: bool = False) -> list[tuple]:
         z0, z1 = v.fb[i][0][2], min(v.fb[i][1][2], top)
         if z1 - z0 < 1.0:
             continue
-        z = (z0 + z1) / 2
+        z = (z0 + z1) / 2 if nest else EP.touch(z0, z1, v.fb[i][1][2], (z0 + z1) / 2)
         if f["surface"] == "plane":
             n = S._rot(v.m, f["normal"])
             if abs(n[2]) > 1e-6:
@@ -438,7 +440,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             if nest and max(hi[q] - lo[q] for q in (0, 1)) > _p("nest_max_mm"):
                 why.append("零件大，不用整面的托板")
                 continue
-            for z0 in [EP.NEST_T_MM] if nest else [*hs, *(z for z in PN.RAISE_MM if z > max(hs))]:
+            for z0 in [EP.NEST_T_MM] if nest else [*hs, *(z for z in EP.raises(PN.RAISE_MM) if z > max(hs))]:
                 v, n_ok = EC.moved(v0, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, z0 - e0.z)), 0
                 hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] in ("round", "turned"), nest, ent["by"] == "turned")
                 if not hows:

@@ -1,0 +1,26 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_impeller_hsg",
+ "geometry": "examples/fixtures/intake/edm_impeller_hsg/geometry.json",
+ "before": [
+  "chuck"
+ ],
+ "methods": [
+  {
+   "family": "chuck",
+   "seconds": 28.1,
+   "outcome": "passed",
+   "s_star": 11.3,
+   "torque": [
+    0.3479,
+    0.437
+   ],
+   "pieces": 4,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23": 3,
+    "fixture_element.roehm-gmbh.duro-m-200": 1
+   }
+  }
+ ]
+}

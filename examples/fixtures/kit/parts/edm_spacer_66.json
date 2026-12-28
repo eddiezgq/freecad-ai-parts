@@ -1,0 +1,42 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_spacer_66",
+ "geometry": "examples/fixtures/intake/edm_spacer_66/geometry.json",
+ "before": [
+  "vise",
+  "soft"
+ ],
+ "methods": [
+  {
+   "family": "vise",
+   "seconds": 4.5,
+   "outcome": "passed",
+   "s_star": 28.9,
+   "torque": [
+    0.1361,
+    1.0
+   ],
+   "pieces": 1,
+   "made": 0,
+   "bom": {
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  },
+  {
+   "family": "soft",
+   "seconds": 22.1,
+   "outcome": "passed",
+   "s_star": 9.62,
+   "torque": [
+    0.4087,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}
