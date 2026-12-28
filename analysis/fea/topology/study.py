@@ -96,6 +96,8 @@ def new_study(study: dict, step: str, faces: dict, size: float | None = None) ->
     m.pop("element", None)
     if size:
         m["size_mm"] = round(min(size, m.get("size_mm", size)), 3)
+    if (s.get("checks") or {}).get("convergence", True) and size:
+        s["checks"] = {**(s.get("checks") or {}), "levels": 4}   # 曲面多、峰值处圆角小：三层常常还没平到位（支架三层估 8.9 %）
     s["mesh"] = m
     if not m:
         s.pop("mesh")
