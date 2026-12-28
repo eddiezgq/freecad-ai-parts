@@ -21,7 +21,8 @@ from scipy.ndimage import (
 )
 
 EXTEND = 5                           # 往零件外延伸几格（要盖得住抹匀的范围）
-MAX_FACETS = 16000                   # 三角面太多时布尔运算很慢：超过就把场取稀一些
+OUTSIDE = 1                          # 做表面时零件外只留几格：外面的小平面求交后都扔掉，原来占三分之二，求交要五分钟
+MAX_FACETS = 13000                   # 三角面太多时布尔运算很慢：超过就把场取稀一些
 CHIP_SHARE = 0.01
 
 
@@ -198,13 +199,18 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
     count = np.round(length / size).astype(int)
     v = v[tuple(slice(0, c + 2 * pad) for c in count)]
     new, fine = count, v
+
+    def near(a):
+        """只留零件和它外面 OUTSIDE 格，再往外清零：表面一定封闭"""
+        k = pad - OUTSIDE
+        return np.pad(a[k:-k, k:-k, k:-k], k)
     for _ in range(6):
-        t = surface(fine, 0.5)[1]
+        t = surface(near(fine), 0.5)[1]
         if len(t) <= MAX_FACETS:
             break
         new = np.maximum(2, np.round(new * min(0.97, (0.97 * MAX_FACETS / len(t)) ** 0.5))).astype(int)
         fine = _resample(v, pad, count, new)
-    v, step = np.pad(fine[1:-1, 1:-1, 1:-1], 1), length / new       # 最外一层清零：表面一定封闭
+    v, step = near(fine), length / new
     base = origin + step * (0.5 - pad)
     first = np.full(3, pad - 0.5)                                 # 外包盒的六个面（按格计）
     last = first + new
@@ -215,9 +221,12 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
         iso = (lo + hi) / 2
         p, t = surface(v, iso)
         # 点落在光滑场的等值面上（贴外包盒的那一层只在面内挪）：有限元复核时节点要挪的距离就小
-        p = _straddle(p, F.Field(v, np.zeros(3), np.ones(3), iso).pull(smooth(p, t)), first, last) * step + base
+        q = smooth(p, t)
+        inner = ((p > first - 0.5) & (p < last + 0.5)).all(1)      # 零件上的点按没清零的场拉（清零会让三次插值在外壁附近起波纹）
+        q[inner], q[~inner] = F.Field(fine, np.zeros(3), np.ones(3), iso).pull(q[inner]), F.Field(v, np.zeros(3), np.ones(3), iso).pull(q[~inner])
+        p = _straddle(p, q, first, last) * step + base
         got = float((fill(p[t], model["n"], model["size"], model["origin"]) * model["fraction"]).sum() * np.prod(size))
-        best = (p, t, iso, got, F.Field(v, base, step, iso, planes))
+        best = (p, t, iso, got, F.Field(fine, base, step, iso, planes))
         if abs(got / target_mm3 - 1) < 0.004:
             break
         lo, hi = (iso, hi) if got > target_mm3 else (lo, iso)

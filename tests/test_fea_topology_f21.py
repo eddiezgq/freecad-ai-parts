@@ -515,3 +515,16 @@ def test_one_sided_machining_leaves_no_thin_floor():
     x = np.zeros(n)
     x[:, :8] = 1                                                    # 够厚的底板照样是实的，一直到外壁
     assert p.density(x, 32)[:, :6].min() > 0.9
+
+
+def test_little_surface_is_wasted_outside_the_part():
+    """零件外面的小平面求交后全扔掉，却让布尔运算慢到五分钟（12-28）：只留一格（修之前红）"""
+    M = _fake((32, 20, 20))
+    rho = np.zeros(M["n"])
+    rho[:, 5:15, 5:15] = 1
+    rho[4:14, :, 5:15] = 1
+    rho[M["keep"]] = 1
+    p, t, *_ = solid.shape(M, rho, float(rho.sum()) * np.prod(M["size"]), 2.0, 6.0)
+    lo, hi = np.array(M["bbox"][:3]), np.array(M["bbox"][3:])
+    out = np.maximum(lo - p, p - hi).max(1)[t].min(1) > 0
+    assert out.mean() < 0.6 and np.maximum(lo - p, p - hi).max() <= 1.6 * max(M["size"])
