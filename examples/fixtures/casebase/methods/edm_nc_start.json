@@ -1,0 +1,93 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_nc_start",
+ "geometry": "examples/fixtures/intake/edm_nc_start/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "支承1碰到零件别的地方",
+    "端面上没有同轴的孔，定位盘插不进",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.9,
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点",
+    "压板1碰到零件或别的件",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout"
+  },
+  {
+   "family": "vise",
+   "seconds": 89.3,
+   "outcome": "failed",
+   "s_star": 2.01,
+   "why": [
+    "夹得住只有 2.01 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø25.4 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø25.4 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø25.4 太细，三个 42 mm 宽的爪互相碰",
+    "端面下面还伸出 25.4 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 103.0,
+   "outcome": "failed",
+   "s_star": 1.19,
+   "why": [
+    "夹得住只有 1.19 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_cover_deep",
+ "geometry": "examples/fixtures/intake/edm_cover_deep/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "放不下"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 34.8,
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 118.7,
+   "outcome": "passed",
+   "s_star": 4.0,
+   "torque": [
+    0.9828,
+    1.0
+   ],
+   "pieces": 15,
+   "made": 12,
+   "elements": [
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z104.5-217a60ff7e",
+    "fixture_element.fap-design.css-m12-175x40x40-a65-z104.5-69cc60098e",
+    "fixture_element.fap-design.dbp-m12-600x600x50",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.fap-design.pf-m12-d20x90-da9e8e45",
+    "fixture_element.fap-design.ps-m12-c10.04-od25x9-79cfe318",
+    "fixture_element.fap-design.ps-m12-r10.04-od25x9-0eef73b9",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 1.0,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "夹持宽度 279.3 mm，钳口最大只能开到 230.6 mm",
+    "夹持宽度 233.3 mm，钳口最大只能开到 230.6 mm"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø403.7 不在库里卡盘的夹持范围里",
+    "外圆 Ø39.3701 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø39.3701 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø39.3701 太细，三个 42 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 6.3,
+   "outcome": "failed",
+   "why": [
+    "两边能夹的地方前后错开了，合拢缝摆不下",
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_adaptnipple",
+ "geometry": "examples/fixtures/intake/edm_adaptnipple/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 1.0,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø203.2 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø152.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 1.0,
+   "outcome": "failed",
+   "why": [
+    "轴线要抬到 165 mm，托 Ø152.4 的 V 形块高 134.7、长只有 50，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "侧定位柱高 175 要在 10–140 之间（R1）",
+    "轴线要抬到 165 mm，托 Ø203.2 的 V 形块高 123.8、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 170 mm，托 Ø203.2 的 V 形块高 128.8、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 1.7,
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 130 要在 10–100 之间（R1）",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；库里最高的支承钉 02040-1201 高 20 mm，加等高支承（35–200 mm）也垫不到 240.6 mm 下 5 mm 以内，台阶 220.6 mm 超过板厚上限 40（R3、R6），生成不了",
+    "侧定位柱高 145 要在 10–140 之间（R1）",
+    "托 Ø203.2 的半圆座高 124.5、长只有 30，又高又窄立不稳，生成不了"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 8.9,
+   "outcome": "passed",
+   "s_star": 6.23,
+   "torque": [
+    0.6311,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9",
+    "fixture_element.fap-design.dbp-m12-500x500x50",
+    "fixture_element.fap-design.ps-m12-c9.652-od25x9-1404683a",
+    "fixture_element.fap-design.ps-m12-r9.652-od25x9-2663164b",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 8.8,
+   "outcome": "passed",
+   "s_star": 5.12,
+   "torque": [
+    0.7679,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 5,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9",
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z33.62-f9aa5b18d3",
+    "fixture_element.fap-design.dbp-m12-400x400x50",
+    "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 10.3,
+   "outcome": "passed",
+   "s_star": 5.83,
+   "torque": [
+    0.6744,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9",
+    "fixture_element.fap-design.dbp-m12-500x500x50",
+    "fixture_element.fap-design.ps-m12-c9.652-od25x9-1404683a",
+    "fixture_element.fap-design.ps-m12-r9.652-od25x9-2663164b",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 73.3,
+   "outcome": "failed",
+   "s_star": 2.56,
+   "why": [
+    "夹得住只有 2.56 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 1.0,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

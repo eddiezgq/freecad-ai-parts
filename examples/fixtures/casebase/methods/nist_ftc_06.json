@@ -1,0 +1,117 @@
+{
+ "format": "fixture-methods/1",
+ "id": "nist_ftc_06",
+ "geometry": "examples/fixtures/parts/nist_ftc_06_geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 1.2,
+   "outcome": "failed",
+   "why": [
+    "壁上找不到上下一路是实体的压紧点",
+    "外圆 Ø44.45 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 40.5,
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 280.9 mm，R4）；M12 中：没有合用的螺柱（夹持长度 285.9 mm，R4）；M12 长：没有合用的螺柱（夹持长度 285.9 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 245.9 mm 下 5 mm 以内，台阶 230.9 mm 超过板厚上限 40（R3、R6），生成不了",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 285.9 mm，R4）；M12 中：没有合用的螺柱（夹持长度 290.9 mm，R4）；M12 长：没有合用的螺柱（夹持长度 290.9 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 250.9 mm 下 5 mm 以内，台阶 235.9 mm 超过板厚上限 40（R3、R6），生成不了",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；库里最高的支承钉 02040-1201 高 20 mm，加等高支承（35–200 mm）也垫不到 250.9 mm 下 5 mm 以内，台阶 230.9 mm 超过板厚上限 40（R3、R6），生成不了"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 6.1,
+   "outcome": "failed",
+   "why": [
+    "可调挡块的顶丝高度落不到这个面上",
+    "压板1碰到零件或别的件",
+    "侧面太高，挡块够不着"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 17.9,
+   "outcome": "passed",
+   "s_star": 6.4,
+   "torque": [
+    0.6143,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z41.75-0105f1d591",
+    "fixture_element.fap-design.css-m12-175x40x40-a65-z96.75-c09e1d9161",
+    "fixture_element.fap-design.css-m12-175x40x40-a75-z111.8-c929f5c64b",
+    "fixture_element.fap-design.dbp-m12-600x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x100-r",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.fap-design.pf-m12-d20x55-1665bcec",
+    "fixture_element.fap-design.pf-m12-d20x70-8b225f35",
+    "fixture_element.fap-design.ps-m12-c10.54-od25x9-672cd678",
+    "fixture_element.fap-design.ps-m12-r10.54-od25x9-5da6c4ec",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "夹持宽度 234.9 mm，钳口最大只能开到 230.6 mm",
+    "夹持宽度 247.7 mm，钳口最大只能开到 230.6 mm",
+    "夹持宽度 232.4 mm，钳口最大只能开到 230.6 mm"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 45.72 mm，碰到卡盘面",
+    "端面下面还伸出 46.99 mm，碰到卡盘面",
+    "外圆 Ø44.45 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø44.45 太细，三个 36 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 3.5,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "零件加两块软钳口宽 384.8 mm，平口钳开不到"
+   ]
+  }
+ ]
+}

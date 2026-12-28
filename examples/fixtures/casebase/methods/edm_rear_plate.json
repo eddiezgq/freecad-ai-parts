@@ -1,0 +1,116 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_rear_plate",
+ "geometry": "examples/fixtures/intake/edm_rear_plate/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 13.0,
+   "outcome": "passed",
+   "s_star": 3.99,
+   "torque": [
+    0.9853,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z19.52-0b113ff6d4",
+    "fixture_element.fap-design.css-m12-175x40x40-a65-z19.52-acca42aa4a",
+    "fixture_element.fap-design.dbp-m12-400x200x50",
+    "fixture_element.fap-design.ps-m12-c15.88-od30x9-391ac837",
+    "fixture_element.fap-design.ps-m12-r15.88-od30x9-be048055",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "底面太窄，四个支承之间留不出扳手的地方"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 11.8,
+   "outcome": "passed",
+   "s_star": 4.75,
+   "torque": [
+    0.8277,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z19.52-0b113ff6d4",
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z19.52-7ef52f318f",
+    "fixture_element.fap-design.dbp-m12-400x200x50",
+    "fixture_element.fap-design.ps-m12-c15.88-od30x9-391ac837",
+    "fixture_element.fap-design.ps-m12-r15.88-od30x9-be048055",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "零件太矮，夹稳了顶面就不高出钳口"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø15.88 不在库里卡盘的夹持范围里",
+    "孔 Ø7.925 不在库里卡盘的夹持范围里",
+    "孔 Ø6.35 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 71.1,
+   "outcome": "failed",
+   "s_star": 3.51,
+   "why": [
+    "夹得住只有 3.51 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

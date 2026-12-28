@@ -1,0 +1,113 @@
+{
+ "format": "fixture-methods/1",
+ "id": "pb_40",
+ "geometry": "examples/fixtures/intake/pb_40/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 37.3,
+   "outcome": "passed",
+   "s_star": 6.45,
+   "torque": [
+    0.6095,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 13,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z85-07b8f69099",
+    "fixture_element.fap-design.dbp-m16-600x600x50",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.rp-m16-d30x45-5653cc33",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 198.0,
+   "outcome": "passed",
+   "s_star": 4.07,
+   "torque": [
+    0.9659,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 7,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z55-46ce20acc9",
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z55-aa834421c4",
+    "fixture_element.fap-design.dbp-m16-500x300x50",
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 64.6,
+   "outcome": "failed",
+   "s_star": 2.52,
+   "why": [
+    "夹得住只有 2.52 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø40 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 102.6,
+   "outcome": "failed",
+   "s_star": 1.36,
+   "why": [
+    "夹得住只有 1.36 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

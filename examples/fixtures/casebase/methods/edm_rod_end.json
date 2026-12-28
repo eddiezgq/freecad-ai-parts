@@ -1,0 +1,138 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_rod_end",
+ "geometry": "examples/fixtures/intake/edm_rod_end/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø40 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø45 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 3.5,
+   "outcome": "crushed",
+   "s_star": 4.6,
+   "torque": [
+    0.8546,
+    0.0315
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板2 和外圆的接触压强 2210 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 3.1%，可是至少要 85%"
+   ],
+   "pieces": 8,
+   "made": 7,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d",
+    "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b",
+    "fixture_element.fap-design.dbp-m16-400x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163",
+    "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 46.2,
+   "outcome": "crushed",
+   "s_star": 4.05,
+   "torque": [
+    0.9707,
+    0.7419
+   ],
+   "why": [
+    "会压坏：额定力矩、压力取上限时，零件最大应力 211 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 74%，可是至少要 97% 才夹得住。材料屈服强度要到 308 MPa 这套才能用"
+   ],
+   "pieces": 10,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a75-z83-ab698c42a2",
+    "fixture_element.fap-design.css-m16-175x60x40-a75-z85.5-db51d2c933",
+    "fixture_element.fap-design.dbp-m16-400x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.hs-m16-d40-40x120x54.5-4dab43f8",
+    "fixture_element.fap-design.hs-m16-d45-40x125x54.5-3fe63906",
+    "fixture_element.fap-design.sd-m16-d40-18x50x18-6aefe345",
+    "fixture_element.fap-design.sd-m16-d45-15.317x55x19.25-4084d3cc",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 47.7,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "躲开定位件以后，压点或支承点不够",
+    "压板1碰到零件或别的件",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 176 mm，R4）；M12 中：没有合用的螺柱（夹持长度 181 mm，R4）；M12 长：没有合用的螺柱（夹持长度 181 mm，R4）；夹持长度 g = z + t = 181 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 191.8（R5），生成不了"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "底面搁不到两条垫铁上，或者重心不在垫铁之间"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 110 mm，碰到卡盘面",
+    "外圆 Ø40 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø40 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø40 太细，三个 42 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 35.2,
+   "outcome": "passed",
+   "s_star": 4.13,
+   "torque": [
+    0.9519,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "elements": [
+    "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+    "fixture_element.kurt-manufacturing-company.dx6"
+   ]
+  }
+ ]
+}

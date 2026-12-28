@@ -355,6 +355,10 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
     if rec["sources"]:
         o.append("<h2>找过的旧方案</h2>" + _table(("旧方案", "拓扑相似度", "结果", "用时"), [(s["id"], f"{s['similarity']:.2f}", OUTCOME[s["outcome"]] + (f"：{s['stage']}" if s.get("stage") else "") + (f"（{s['before']}）" if s.get("before") else ""),
                  f"{s['seconds']:.0f} 秒" if s.get("seconds") is not None else "—") for s in rec["sources"]]))
+    if rec.get("cases"):
+        name = lambda c: "、".join(I.TEMPLATES[f] for f in c["works"]) or "没有行得通的"
+        o.append("<h2>最像的案例</h2><p>按夹具用得上的特征比，不按外形比；只用来排先试哪种夹法，能不能用另外校核。</p>" + _table(("案例", "像在哪", "差在哪", "它行得通的夹法"),
+                 [(c["id"], "、".join(c.get("like", [])) or "—", "、".join(c.get("unlike", [])) or "—", name(c)) for c in rec["cases"]]))
     if rec.get("templates"):
         o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]], {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍", "failed": "套不上：" + "；".join(t.get("why", [])),
                  "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))

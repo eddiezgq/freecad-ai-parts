@@ -1,0 +1,131 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_anc101",
+ "geometry": "examples/fixtures/intake/edm_anc101/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.6,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 5.6,
+   "outcome": "passed",
+   "s_star": 5.35,
+   "torque": [
+    0.7349,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z68.9-59e0398875",
+    "fixture_element.fap-design.css-m12-130x40x35-a45-z68.9-2080b2039b",
+    "fixture_element.fap-design.dbp-m12-600x600x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.fap-design.ps-m12-c20.15-od35x9-51298ba8",
+    "fixture_element.fap-design.ps-m12-r20.15-od35x9-e3ae1dc4",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 7.3,
+   "outcome": "passed",
+   "s_star": 4.9,
+   "torque": [
+    0.8023,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z68.9-59e0398875",
+    "fixture_element.fap-design.css-m12-175x40x40-a75-z68.9-5cd21fff03",
+    "fixture_element.fap-design.dbp-m12-600x600x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 16.0,
+   "outcome": "passed",
+   "s_star": 4.62,
+   "torque": [
+    0.851,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z68.9-59e0398875",
+    "fixture_element.fap-design.css-m12-175x40x40-a70-z68.9-a6b52f686d",
+    "fixture_element.fap-design.dbp-m12-600x600x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.fap-design.ps-m12-c20.15-od35x9-51298ba8",
+    "fixture_element.fap-design.ps-m12-r20.15-od35x9-e3ae1dc4",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 11.1,
+   "outcome": "failed",
+   "s_star": 0.798,
+   "why": [
+    "夹得住只有 0.798 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 16.1,
+   "outcome": "failed",
+   "s_star": 1.07,
+   "why": [
+    "夹得住只有 1.07 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 2.1,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "零件加两块软钳口宽 281.5 mm，平口钳开不到",
+    "零件加两块软钳口宽 506.3 mm，平口钳开不到",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,139 @@
+{
+ "format": "fixture-methods/1",
+ "id": "joint_shaft",
+ "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø75 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø45 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 1.3,
+   "outcome": "crushed",
+   "s_star": 6.97,
+   "torque": [
+    0.564,
+    0.2879
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板2 和外圆的接触压强 731 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 28.8%，可是至少要 56%"
+   ],
+   "pieces": 8,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m8-105x30x25-a60-z80.5-dfc294e7b8",
+    "fixture_element.fap-design.css-m8-105x30x25-a60-z82.5-7aa8d73775",
+    "fixture_element.fap-design.dbp-m8-300x300x50",
+    "fixture_element.fap-design.hb-m8-85x30x50-r",
+    "fixture_element.fap-design.sp-m8-d20x60-8095cf1e",
+    "fixture_element.fap-design.vbf-m8-v55-35x105x43.609-68dab2e921",
+    "fixture_element.fap-design.vbf-m8-v55-35x105x46.438-95f9590e96"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 25.7,
+   "outcome": "passed",
+   "s_star": 5.89,
+   "torque": [
+    0.6675,
+    0.7978
+   ],
+   "pieces": 10,
+   "made": 10,
+   "elements": [
+    "fixture_element.fap-design.css-m8-105x30x25-a55-z78.5-d1b4a3a4db",
+    "fixture_element.fap-design.css-m8-105x30x25-a60-z80.5-dfc294e7b8",
+    "fixture_element.fap-design.dbp-m8-300x300x50",
+    "fixture_element.fap-design.hb-m8-85x30x50-r",
+    "fixture_element.fap-design.hs-m8-d51-35x100x44.5-b7ad97b5",
+    "fixture_element.fap-design.hs-m8-d55-35x105x44.5-aa248667",
+    "fixture_element.fap-design.sd-m8-d51-19x65x20.75-fe072825",
+    "fixture_element.fap-design.sd-m8-d55-30x65x21.75-ebe34363",
+    "fixture_element.fap-design.sp-m8-d20x50-76b20160"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点",
+    "圆柱销座碰到支承"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 10.1,
+   "outcome": "passed",
+   "s_star": 9.31,
+   "torque": [
+    0.4223,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50",
+    "fixture_element.fap-design.dbp-m8-300x300x50",
+    "fixture_element.fap-design.sp-m8-d20x18-42852ec0",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 23.9,
+   "outcome": "passed",
+   "s_star": 8.61,
+   "torque": [
+    0.4566,
+    1.0
+   ],
+   "pieces": 4,
+   "made": 3,
+   "elements": [
+    "fixture_element.fap-design.sjc-o75-35x30x25-f9d7d588",
+    "fixture_element.roehm-gmbh.duro-m-200"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

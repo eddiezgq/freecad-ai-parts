@@ -1,0 +1,97 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_piston",
+ "geometry": "examples/fixtures/intake/edm_piston/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 59.0,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "外形上找不到三处能把零件定死的靠点"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "钳口高度里，两个侧面没有正对着、一路实心的地方"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø34.2764 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø34.2764 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø34.2764 太细，三个 42 mm 宽的爪互相碰",
+    "爪的台阶上面没有端面可托"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 4.2,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ]
+  }
+ ]
+}

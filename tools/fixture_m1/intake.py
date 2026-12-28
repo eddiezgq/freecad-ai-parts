@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from engine.fixture import casebase as CB
 from engine.fixture import clampcode as C
 from engine.fixture import family as F
 from engine.fixture import gapcause as G
@@ -44,6 +45,7 @@ from tools.fixture_m1 import small_bricks as SB
 
 RULES = ROOT / "schema/rules/fixture-intake.json"
 HOME = ROOT / "examples/fixtures/intake"
+CARDS = ROOT / "examples/fixtures/casebase/cards.json"
 FORMAT = "fixture-intake-record/1"
 MODE = {"plane+2holes": "一面两销", "3-2-1": "三个平面（3-2-1）", "v-block": "V 形块", "short-cylinder+face": "短圆柱加端面", "hole+face": "孔加端面"}
 
@@ -236,10 +238,12 @@ def crusher(step: str, material: str | None, rec: dict | None = None):
     return crush
 
 
-def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print, crush=None, scratch: bool = True) -> dict:
+def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say=print, crush=None, scratch: bool = True, cards=()) -> dict:
     """次序照 fixture-intake.json 的 route.order：同族里用模板做成的旧方案 → 直接套模板 → 同族别的旧方案 → 从头搜 → 不同族的旧方案。
     crush：查压不压得坏（crusher），会压坏、没有结论的不算过关，接着试下一条路；不给就不查。scratch：从头搜不搜。
-    left()：离总时限还有几秒。返回 {sources, route, verdict, auto, templates?, scratch?, gaps?, code}"""
+    cards：案例卡（ADR-0260 S28）。给了就先找像的案例，模板按它们投票的先后试；头一套力矩范围宽裕就用，勉强的接着试案例里行得通的别的族，取范围最宽的。
+    不给就照固定次序，头一个成了就用。
+    left()：离总时限还有几秒。返回 {sources, route, verdict, auto, templates?, cases?, scratch?, gaps?, code}"""
     lim, fam = {k: v["value"] for k, v in table["limits_s"].items()}, table["route"]["family_similarity"]["value"]
     code = C.code(g)
     hits = RU.rank(code, g, recs, k=table["route"]["max_sources"]["value"])
@@ -308,8 +312,18 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return None
     if win := reuse(lambda s, r: s["family"] and by_template(r)):
         return win
-    used, fits = 0.0, []
-    for k, name in TEMPLATES.items():
+    used, fits, order, hope, won = 0.0, [], list(TEMPLATES), set(), []
+    if cards:
+        near = CB.nearest(CB.features(g), cards, int(table["cases"]["nearest"]["value"]))
+        picks = CB.vote(near, cards, order)
+        order, hope = [p.family for p in picks], {p.family for p in picks if p.yes}
+        out["cases"] = [{"id": n.id, "distance": n.distance, "works": [f for f, m in n.card["methods"].items() if m["outcome"] == "passed"],
+                         **({"like": list(n.like)} if n.like else {}), **({"unlike": list(n.unlike)} if n.unlike else {})} for n in near]
+        say("  最像的案例：" + "；".join(f"{n.id}（{'、'.join(TEMPLATES[f] for f in c['works']) or '没有行得通的'}）" for n, c in zip(near[:3], out["cases"], strict=False)))
+    for k in order:
+        if won and k not in hope:                              # 已经有一套勉强的：只再试像的案例里行得通的族
+            continue
+        name = TEMPLATES[k]
         cap = min(lim["template"] - used, left())
         if cap <= 0:
             fits.append({"family": k, "outcome": "not_tried"})
@@ -319,17 +333,27 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         f = {"outcome": "timeout"} if got.get("timeout") else {"outcome": "failed", "why": [f"程序出错：{got['error']}"]} if "error" in got else fit(got["value"], g, k)
         if f["outcome"] == "passed" and (h_ := harm(got["value"])):
             f = f | {"outcome": "failed", "why": [f"夹得住，但{h_}"]}
+        c = ((got.get("value") or {}).get("runs") or {}).get("real", {}).get("crush") or {}
+        if f["outcome"] == "passed" and c.get("torque_low") and c.get("torque_high"):
+            f = f | {"torque": [c["torque_low"], c["torque_high"]]}
         fits.append({"family": k, **f, "seconds": got["seconds"]})
         say(f"  套模板“{name}” { {'passed': '成了', 'failed': '套不上', 'timeout': '到时间停下'}[f['outcome']] }，{got['seconds']:.0f} 秒" + (f"：{f['why'][0]}" if f.get("why") else ""))
         out["templates"] = fits
         if f["outcome"] == "passed":
-            return out | {"route": "template", "verdict": "passed", "auto": got["value"]}
+            w = CB.width(f.get("torque"))
+            won.append((w, got["value"]))
+            if not cards or crush is None or w >= table["cases"]["wide_torque"]["value"]:
+                break
+            say(f"    力矩范围窄（上限是下限的 {w:.2f} 倍），接着试别的族")
+            continue
         if a := got.get("value"):
             ok, x = _ok(a, g)
             if ok:                                             # 夹得住却没算套上：会压坏，或者加工面加工不到
                 unreachable(a)
             elif x["assembled"] and (x["s"] or 0.0) > (_ok(best, g)[1]["s"] or 0.0):
                 best = a                                       # 最接近成功的一套留着，到时间停下时说得清差多少
+    if won:
+        return out | {"route": "template", "verdict": "passed", "auto": max(won, key=lambda q: q[0])[1]}
     if win := reuse(lambda s, r: s["family"]):
         return win
     got = timed(min(lim["scratch"], left()), _scratch, gpath) if scratch else {"value": None, "seconds": 0.0}
@@ -450,8 +474,13 @@ def ident(name: str) -> str:
     return s
 
 
+def case_cards(p: Path | None) -> list[dict]:
+    """案例卡；没有就是空的（照固定次序走）"""
+    return json.loads(p.read_text(encoding="utf-8"))["cards"] if p and p.exists() else []
+
+
 def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None, raw_base: bool = False, material: str | None = None,
-           home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print) -> dict:
+           home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print, cases: Path | None = CARDS) -> dict:
     if force is not None and not (force > 0 and force < float("inf")):
         raise ValueError(f"主切削力要大于 0，给的是 {force:g}")
     if face is not None and face < 0:
@@ -510,8 +539,9 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
             rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
         return done()
     with AU.given(**given) if given else contextlib.nullcontext(), solid(step, material):
-        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material))
-    rec |= {k: r[k] for k in ("sources", "templates", "route", "verdict", "scratch", "gaps", "crush") if r.get(k) is not None}
+        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material),
+                  cards=[c for c in case_cards(cases) if c.get("step_sha256") != sha])
+    rec |= {k: r[k] for k in ("sources", "cases", "templates", "route", "verdict", "scratch", "gaps", "crush") if r.get(k) is not None}
     if rec.get("gaps"):
         rec["gaps"] = G.by_shape(rec["gaps"], g)
     if not r["auto"]:
@@ -548,6 +578,7 @@ def main() -> int:
     ap.add_argument("--material", help="零件材料，材料库的编号，如 45-QT、Q235、6061-T6；不给按 Q235 查压不压得坏")
     ap.add_argument("--raw-base", action="store_true", help="底面是毛坯、没加工平：不用四点等高支承")
     ap.add_argument("--pages", type=Path, default=Path("fixture-sheets"), help="资料页放哪（默认 ./fixture-sheets）")
+    ap.add_argument("--no-cases", action="store_true", help="不找案例，模板照固定次序试（盲测对照用）")
     ap.add_argument("--explain", choices=("claude", "deepseek"), help="资料页里加 AI 写的说明（要密钥；国内部署用 deepseek）")
     a = ap.parse_args()
     if a.name and len(a.step) > 1:
@@ -555,7 +586,7 @@ def main() -> int:
     bad = 0
     for s in a.step:
         try:
-            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base, material=a.material)
+            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base, material=a.material, cases=None if a.no_cases else CARDS)
         except (ValueError, OSError, LookupError) as e:                      # 一个零件的问题不耽误后面的
             print(f"{s}：{e}", file=sys.stderr)
             bad += 1

@@ -1,0 +1,1022 @@
+{
+ "parts": 57,
+ "cases": {
+  "first": 47,
+  "top3": 53,
+  "mean_tries": 1.54
+ },
+ "common": {
+  "first": 43,
+  "top3": 48,
+  "mean_tries": 2.04
+ },
+ "fixed": {
+  "first": 0,
+  "top3": 6,
+  "mean_tries": 6.12
+ },
+ "rows": [
+  {
+   "id": "edm_adaptnipple",
+   "works": [
+    "pins",
+    "bore",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_socket",
+    "edm_support_frame",
+    "edm_piston"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_anc101",
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_clevis22",
+    "edm_htj",
+    "nist_ftc_07"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_bottom_test",
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_seeker_housing",
+    "edm_ss_base",
+    "edm_nc_start"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 6
+   }
+  },
+  {
+   "id": "edm_bracket1",
+   "works": [
+    "site",
+    "vise"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_10",
+    "edm_clevis22",
+    "edm_nc_holes"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_clevis22",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_10",
+    "edm_bracket1",
+    "edm_nc_holes"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_connector",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ctc_05",
+    "edm_tee",
+    "edm_adaptnipple"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_counter2",
+   "works": [
+    "cradle"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_screw_81",
+    "edm_rev_shaft",
+    "edm_fork_rod"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 6,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "edm_cover_deep",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ctc_03",
+    "nist_ctc_01",
+    "nist_ftc_08"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_demo01",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_bracket1",
+    "edm_nc_holes",
+    "nist_ftc_10"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_drill_shaft",
+   "works": [
+    "soft"
+   ],
+   "first": "cradle",
+   "near": [
+    "wq_sh301b",
+    "edm_pinion_shaft",
+    "edm_impeller_shaft"
+   ],
+   "tries": {
+    "cases": 4,
+    "common": 3,
+    "fixed": 10
+   }
+  },
+  {
+   "id": "edm_eng_block",
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_spacer_66",
+    "nist_ftc_06",
+    "edm_bracket1"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_fork",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_s_bracket",
+    "edm_lower_carriage",
+    "edm_shift_fork"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_fork_rod",
+   "works": [
+    "cradle"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_rev_shaft",
+    "edm_counter2",
+    "edm_screw_81"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 6,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "edm_handle_a",
+   "works": [
+    "soft"
+   ],
+   "first": "soft",
+   "near": [
+    "edm_cover_osc",
+    "edm_lower_carriage",
+    "edm_rod_end"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 3,
+    "fixed": 10
+   }
+  },
+  {
+   "id": "edm_htj",
+   "works": [
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_clevis22",
+    "nist_ftc_10",
+    "edm_bracket1"
+   ],
+   "tries": {
+    "cases": 3,
+    "common": 3,
+    "fixed": 10
+   }
+  },
+  {
+   "id": "edm_impeller_hsg",
+   "works": [
+    "chuck"
+   ],
+   "first": "site",
+   "near": [
+    "edm_low_gear",
+    "edm_speedo",
+    "edm_piston"
+   ],
+   "tries": {
+    "cases": 8,
+    "common": 8,
+    "fixed": 9
+   }
+  },
+  {
+   "id": "edm_leiste",
+   "works": [
+    "site",
+    "vise"
+   ],
+   "first": "site",
+   "near": [
+    "edm_ss_base",
+    "edm_bracket1",
+    "edm_pratze"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "works": [
+    "bore"
+   ],
+   "first": "site",
+   "near": [
+    "edm_cs_gear",
+    "edm_inner_bb",
+    "nist_ftc_11"
+   ],
+   "tries": {
+    "cases": 7,
+    "common": 7,
+    "fixed": 5
+   }
+  },
+  {
+   "id": "edm_nc_holes",
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_06",
+    "nist_ctc_01",
+    "nist_ftc_10"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_pratze",
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_rear_plate",
+    "edm_ss_base",
+    "pb_40"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_rear_plate",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_scan_base",
+    "edm_pratze",
+    "edm_ss_base"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_rev_shaft",
+   "works": [
+    "cradle"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_fork_rod",
+    "edm_screw_81",
+    "edm_counter2"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 6,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "edm_rod_end",
+   "works": [
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_s_bracket",
+    "wq_sh301b",
+    "edm_fork"
+   ],
+   "tries": {
+    "cases": 3,
+    "common": 3,
+    "fixed": 10
+   }
+  },
+  {
+   "id": "edm_scan_base",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_rear_plate",
+    "edm_ss_base",
+    "edm_pratze"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_screw_81",
+   "works": [
+    "cradle"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_counter2",
+    "edm_rev_shaft",
+    "edm_fork_rod"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 6,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "edm_sector_bkt",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_spacer_66",
+    "nist_ctc_01",
+    "nist_ftc_10"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_seeker_housing",
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_bottom_test",
+    "edm_lower_carriage",
+    "edm_sector_bkt"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 6
+   }
+  },
+  {
+   "id": "edm_shift_fork",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_lower_carriage",
+    "edm_s_bracket",
+    "edm_fork"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_sliding_stop",
+   "works": [
+    "site",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_lower_carriage",
+    "ls_hs",
+    "edm_nc_start"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_socket",
+   "works": [
+    "bore",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_support_frame",
+    "edm_adaptnipple",
+    "edm_main_block"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 5
+   }
+  },
+  {
+   "id": "edm_spacer_66",
+   "works": [
+    "vise",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_sector_bkt",
+    "edm_htj",
+    "edm_thepart"
+   ],
+   "tries": {
+    "cases": 2,
+    "common": 3,
+    "fixed": 8
+   }
+  },
+  {
+   "id": "edm_spring_cover",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_spring_encl",
+    "edm_spring_seat",
+    "edm_torp"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_spring_encl",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_spring_seat",
+    "edm_spring_cover",
+    "edm_low_gear"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_ss_base",
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_scan_base",
+    "edm_pratze",
+    "edm_rear_plate"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_support_frame",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_socket",
+    "edm_torp",
+    "edm_piston"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_tee",
+   "works": [
+    "bore",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "joint_shaft",
+    "edm_rod_fork",
+    "arm_upper"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 5
+   }
+  },
+  {
+   "id": "edm_thepart",
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_spacer_66",
+    "edm_htj",
+    "edm_anc101"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "flange",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "wq_bodyts",
+    "edm_adaptnipple",
+    "edm_low_rev_gear"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "j2_hsg",
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "pb_40",
+    "wq_gr203",
+    "edm_eng_block"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 6
+   }
+  },
+  {
+   "id": "joint_shaft",
+   "works": [
+    "cradle",
+    "site",
+    "chuck"
+   ],
+   "first": "site",
+   "near": [
+    "edm_tee",
+    "arm_upper",
+    "arm_fore"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "nist_ctc_01",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_08",
+    "nist_ctc_04",
+    "wqls_l"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "nist_ctc_03",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_08",
+    "edm_cover_deep",
+    "nist_ftc_07"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "nist_ctc_04",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ctc_01",
+    "nist_ftc_08",
+    "edm_clevis22"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "nist_ctc_05",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_socket",
+    "edm_support_frame",
+    "edm_main_block"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "nist_ftc_06",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_nc_holes",
+    "nist_ftc_07",
+    "nist_ctc_01"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "nist_ftc_08",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ctc_03",
+    "nist_ctc_01",
+    "edm_cover_deep"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "nist_ftc_09",
+   "works": [
+    "pins",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_demo01",
+    "edm_clevis22",
+    "nist_ctc_04"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "nist_ftc_10",
+   "works": [
+    "vise"
+   ],
+   "first": "site",
+   "near": [
+    "edm_bracket1",
+    "edm_clevis22",
+    "edm_nc_holes"
+   ],
+   "tries": {
+    "cases": 3,
+    "common": 6,
+    "fixed": 8
+   }
+  },
+  {
+   "id": "nist_ftc_11",
+   "works": [
+    "site"
+   ],
+   "first": "bore",
+   "near": [
+    "edm_cs_gear",
+    "edm_low_rev_gear",
+    "edm_inner_bb"
+   ],
+   "tries": {
+    "cases": 2,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "pb_40",
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_pratze",
+    "j2_hsg",
+    "edm_leiste"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 6
+   }
+  },
+  {
+   "id": "sc_arm1",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "upper_arm_plate",
+    "wq_takeuplever",
+    "edm_core"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "upper_arm_plate",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "sc_arm1",
+    "edm_motor_flange",
+    "edm_core"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "wq_bodyts",
+   "works": [
+    "site",
+    "chuck"
+   ],
+   "first": "site",
+   "near": [
+    "edm_socket",
+    "flange",
+    "edm_support_frame"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "wq_gr302",
+   "works": [
+    "bore"
+   ],
+   "first": "site",
+   "near": [
+    "edm_lower_carriage",
+    "edm_gimbal",
+    "edm_fork"
+   ],
+   "tries": {
+    "cases": 7,
+    "common": 7,
+    "fixed": 5
+   }
+  },
+  {
+   "id": "wq_lowershaft",
+   "works": [
+    "cradle"
+   ],
+   "first": "soft",
+   "near": [
+    "upper_shaft",
+    "edm_impeller_shaft",
+    "edm_pinion_shaft"
+   ],
+   "tries": {
+    "cases": 2,
+    "common": 6,
+    "fixed": 3
+   }
+  },
+  {
+   "id": "wq_takeuplever",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "wq_takeuplink",
+    "sc_arm1",
+    "edm_core"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "wqls_l",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ctc_01",
+    "nist_ftc_07",
+    "edm_cover_deep"
+   ],
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  }
+ ]
+}

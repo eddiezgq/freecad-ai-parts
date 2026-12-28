@@ -1,0 +1,115 @@
+{
+ "format": "fixture-methods/1",
+ "id": "nist_ftc_08",
+ "geometry": "examples/fixtures/parts/nist_ftc_08_geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.6,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 4.4,
+   "outcome": "failed",
+   "why": [
+    "压板1碰到零件或别的件",
+    "底面上找不到够多上下一路是实体的压紧点",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 115；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）",
+    "系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 120；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 2.1,
+   "outcome": "failed",
+   "why": [
+    "侧面上找不到能靠挡块的地方",
+    "底面四角找不到上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 36.8,
+   "outcome": "passed",
+   "s_star": 6.77,
+   "torque": [
+    0.5807,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 12,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a50-z58.26-1ecb829af1",
+    "fixture_element.fap-design.css-m12-130x40x35-a55-z58.26-b5dfb7dc45",
+    "fixture_element.fap-design.css-m12-175x40x40-a70-z58.26-99bd5db8a5",
+    "fixture_element.fap-design.dbp-m12-700x400x50",
+    "fixture_element.fap-design.hb-m12-100x40x25-r",
+    "fixture_element.fap-design.ps-m12-c6.032-od25x9-24e8dc58",
+    "fixture_element.fap-design.ps-m12-r6.032-od25x9-afceeb2d",
+    "fixture_element.fap-design.rp-m12-d25x54.831-a1eab620"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里，两个侧面没有正对着、一路实心的地方",
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "底面搁不到两条垫铁上，或者重心不在垫铁之间",
+    "夹持宽度 292 mm，钳口最大只能开到 230.6 mm"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø6.096 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø6.096 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø6.096 太细，三个 42 mm 宽的爪互相碰",
+    "端面下面还伸出 37.69 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 5.8,
+   "outcome": "failed",
+   "why": [
+    "两边能夹的地方前后错开了，合拢缝摆不下",
+    "零件加两块软钳口宽 302.7 mm，平口钳开不到",
+    "能夹的地方沿钳口方向太窄，夹住了还会转",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

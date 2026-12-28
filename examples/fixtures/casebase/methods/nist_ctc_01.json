@@ -1,0 +1,120 @@
+{
+ "format": "fixture-methods/1",
+ "id": "nist_ctc_01",
+ "geometry": "examples/fixtures/parts/nist_ctc_01_geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.8,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.6,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 9.7,
+   "outcome": "passed",
+   "s_star": 9.75,
+   "torque": [
+    0.4032,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e",
+    "fixture_element.fap-design.css-m12-240x50x40-a115-z110-8621b09c1d",
+    "fixture_element.fap-design.dbp-m12-1200x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x100-r",
+    "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
+    "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 34.3,
+   "outcome": "passed",
+   "s_star": 9.14,
+   "torque": [
+    0.4302,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 11,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e",
+    "fixture_element.fap-design.dbp-m12-1200x600x50",
+    "fixture_element.fap-design.hb-m12-100x40x100-r",
+    "fixture_element.fap-design.ps-m12-c35-od45x9-27ef1321",
+    "fixture_element.fap-design.ps-m12-r35-od45x9-2cd4aa74",
+    "fixture_element.fap-design.rp-m12-d25x60-44cdc078",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 1.4,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø3.278 不在库里卡盘的夹持范围里",
+    "外圆 Ø1.62 不在库里卡盘的夹持范围里",
+    "外圆 Ø1.244 不在库里卡盘的夹持范围里",
+    "转到哪个角度都凑不齐三处圆柱面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 4.6,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "零件加两块软钳口宽 530 mm，平口钳开不到",
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件加两块软钳口宽 880 mm，平口钳开不到"
+   ]
+  }
+ ]
+}

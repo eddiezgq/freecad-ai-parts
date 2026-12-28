@@ -19,7 +19,7 @@ def row(p: dict, home: Path = HOME) -> dict:
     r = json.loads((home / p["id"] / "intake.json").read_text(encoding="utf-8"))
     crush = (r.get("crush") or {}).get("status")
     return {"id": p["id"], "kind": p["kind"], "verdict": r["verdict"], "route": r["route"], "crush": crush, "seconds": r["seconds"]["合计"],
-            "templates": [{k: t[k] for k in ("family", "outcome", "s_star", "why") if t.get(k)} for t in r.get("templates", [])], "gaps": r.get("gaps", [])}
+            "templates": [{k: t[k] for k in ("family", "outcome", "s_star", "torque", "why") if t.get(k)} for t in r.get("templates", [])], "gaps": r.get("gaps", [])}
 
 
 def main() -> int:

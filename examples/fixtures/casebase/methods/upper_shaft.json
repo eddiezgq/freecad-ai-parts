@@ -1,0 +1,127 @@
+{
+ "format": "fixture-methods/1",
+ "id": "upper_shaft",
+ "geometry": "examples/fixtures/intake/upper_shaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近",
+    "外圆 Ø6 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø52 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø6.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø12 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 4.3,
+   "outcome": "crushed",
+   "s_star": 5.25,
+   "torque": [
+    0.7488,
+    0.029
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板1 和外圆的接触压强 2304 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.9%，可是至少要 75%"
+   ],
+   "pieces": 9,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z125-88a8190acd",
+    "fixture_element.fap-design.css-m16-175x60x40-a65-z91-a7319aa739",
+    "fixture_element.fap-design.dbp-m16-900x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x100-r",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.rr-m16-165x50x35-f5a69bc3e0",
+    "fixture_element.fap-design.vbf-m16-v15-65x95x84.015-3f31891888",
+    "fixture_element.fap-design.vbf-m16-v80-65x160x68.431-312ed3ef4c",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 82.7,
+   "outcome": "crushed",
+   "s_star": 4.67,
+   "torque": [
+    0.8418,
+    0.1793
+   ],
+   "why": [
+    "会压坏：额定力矩、压力取上限时，零件最大应力 874 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 18%，可是至少要 84% 才夹得住。材料屈服强度要到 1103 MPa 这套才能用"
+   ],
+   "pieces": 10,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z113-4cbf95495e",
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z79-538e894b1d",
+    "fixture_element.fap-design.dbp-m16-800x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x100-r",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.hs-m16-d12-65x90x64.5-bbdc1a6a",
+    "fixture_element.fap-design.hs-m16-d80-65x160x64.5-7a78d34a",
+    "fixture_element.fap-design.sd-m16-d12-60x25x11-aa85fdb3",
+    "fixture_element.fap-design.sd-m16-d80-18x90x28-6a29ccb4",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 0.6,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 21.1,
+   "outcome": "failed",
+   "s_star": 3.81,
+   "why": [
+    "夹得住只有 3.81 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 1.6,
+   "outcome": "failed",
+   "why": [
+    "能夹的地方沿钳口方向太窄，夹住了还会转",
+    "零件往两边伸出太多，软钳口铣不了那么深"
+   ]
+  }
+ ]
+}

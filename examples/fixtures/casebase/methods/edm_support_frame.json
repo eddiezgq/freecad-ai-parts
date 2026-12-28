@@ -1,0 +1,107 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_support_frame",
+ "geometry": "examples/fixtures/intake/edm_support_frame/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "端面上没有同轴的孔，定位盘插不进",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 170 要在 10–100 之间（R1）",
+    "轴线要抬到 165 mm，托 Ø200 的 V 形块高 123.6、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 170 mm，托 Ø200 的 V 形块高 128.6、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 125 要在 10–100 之间（R1）",
+    "托 Ø200 的半圆座高 119.5、长只有 30，又高又窄立不稳，生成不了",
+    "托 Ø200 的半圆座高 124.5、长只有 40，又高又窄立不稳，生成不了"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 125.6,
+   "outcome": "passed",
+   "s_star": 5.66,
+   "torque": [
+    0.6946,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z135-d69c2c64fc",
+    "fixture_element.fap-design.dbp-m16-800x500x50",
+    "fixture_element.fap-design.hb-m16-165x50x125-r",
+    "fixture_element.fap-design.sp-m16-d35x80-61456853",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 30.6,
+   "outcome": "failed",
+   "s_star": 1.2,
+   "why": [
+    "夹得住只有 1.2 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 72.3,
+   "outcome": "failed",
+   "s_star": 1.88,
+   "why": [
+    "夹得住只有 1.88 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 27.9,
+   "outcome": "failed",
+   "s_star": 1.31,
+   "why": [
+    "夹得住只有 1.31 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}
