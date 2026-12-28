@@ -147,3 +147,4 @@
 | 0356 | [0356-cam-chain-zrange-window3d.md](0356-cam-chain-zrange-window3d.md) | 问渠CAM 按链铣轮廓按高度范围筛边（先筛再挑最低的，能挑中间那一层；自动接下报错）、三维链用窗口（不竖直的边，分叉提示写范围）（对标清单 H3） | 已接受 |
 | 0357 | [0357-ai-drawing-same-tolerance-rules.md](0357-ai-drawing-same-tolerance-rules.md) | AI 出的支架、轴承座、箱体图，公差按“自动标公差”同一套规则补齐；法兰补剖切符号 | 已接受 |
 | 0358 | [0358-cam-parallel-depths-updown.md](0358-cam-parallel-depths-updown.md) | 问渠CAM 平行精加工多层（最终刀路抬高 k × 层深、按层从上往下）、只下坡 / 只上坡（Z 拐点拆开）；复制工序带上平行精加工参数（对标清单 B3） | 已接受 |
+| 0359 | [0359-cam-zlevel-order-by-area.md](0359-cam-zlevel-order-by-area.md) | 问渠CAM 等高精加工按岛排序（一个岛从上铣到底再换下一个，根部连起来的排在后面；只改顺序）；复制工序带上等高精加工参数（对标清单 B4） | 已接受 |

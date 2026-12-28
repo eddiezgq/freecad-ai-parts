@@ -10965,5 +10965,9 @@
   "只上坡（往上切）": "Ascend only (cut upward)",
   "只下坡（往下切）": "Descend only (cut downward)",
   "多层层深 mm": "Multiple-depths stepdown mm",
-  "多层：分几层铣到底（1 = 一层）": "Multiple depths: layers down to the final pass (1 = single)"
+  "多层：分几层铣到底（1 = 一层）": "Multiple depths: layers down to the final pass (1 = single)",
+  "等高精加工：顺序（level = 按层，area = 按岛，一个岛从上铣到底再换下一个；ADR-0359）": "Z-level finishing: order (level = by level, area = by area, each island top to bottom before the next; ADR-0359)",
+  "按层（每层各岛都铣一圈）": "By level (every island once per level)",
+  "按岛（一个岛从上铣到底再换下一个）": "By area (each island top to bottom, then the next)",
+  "顺序": "Order"
 }

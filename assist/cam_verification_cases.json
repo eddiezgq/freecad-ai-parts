@@ -4954,6 +4954,36 @@
    "en": "parallel finishing with 3 depths + descend only: full calculation has no error-level checks; copying the op keeps angle, up/down and depth settings"
   },
   "source": "ADR-0358"
+ },
+ {
+  "id": "CAM-577",
+  "test": "tests/test_cam_zlevel_area_0359.py::test_area_order_two_islands",
+  "category": "geom",
+  "title": {
+   "zh": "等高精加工按岛排序：两锥件按岛 3 段连续（A、B、底面）、同一批刀路只换顺序、岛内高度不升、空走不到按层的 60 %",
+   "en": "Z-level order by area: on a two-cone part 3 contiguous runs (A, B, floor), same paths only reordered, height never rises within an island, travel under 60 % of by-level"
+  },
+  "source": "ADR-0359"
+ },
+ {
+  "id": "CAM-578",
+  "test": "tests/test_cam_zlevel_area_0359.py::test_area_order_merge_after_parents",
+  "category": "must",
+  "title": {
+   "zh": "等高精加工按岛排序：两岛在根部连成一个环后，连起来的环排在两岛之后",
+   "en": "Z-level order by area: loops below the point where two islands merge come after both islands"
+  },
+  "source": "ADR-0359"
+ },
+ {
+  "id": "CAM-579",
+  "test": "tests/test_cam_zlevel_area_0359.py::test_fc_zlevel_area_calculate_and_copy",
+  "category": "must",
+  "title": {
+   "zh": "两凸台件等高精加工按岛整步计算没有错误级检查；复制工序带上缓处加层、补刀、顺逆铣、顺序",
+   "en": "two-boss part Z-level finishing by area: full calculation has no error-level checks; copying the op keeps add-cuts, flat cuts, cut direction and order"
+  },
+  "source": "ADR-0359"
  }
 ]
 }
