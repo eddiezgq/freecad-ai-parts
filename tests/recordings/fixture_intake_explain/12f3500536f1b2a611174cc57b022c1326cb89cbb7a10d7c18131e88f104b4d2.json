@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "12f3500536f1b2a611174cc57b022c1326cb89cbb7a10d7c18131e88f104b4d2",
+  "response": {
+    "id": "msg_011CiUSXGw5rpKhEyBfoz9tG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补的东西，所以这不是补件能解决的，也就没有哪一样可以先补。这个问题要靠车间和设计人员结合实际情况另行判断。",
+      "pick": 0,
+      "why": "{{g1}}：夹具拼出来了，也能夹住，但压板压得够紧时，零件最大应力（零件内部单位面积上承受的力）会超过许用应力（材料能安全承受的上限），零件就会被压坏。要避免压坏，就得把拧紧力矩（拧螺栓用的扭力）减小，可是减小之后压紧力又不够，零件夹不住、加工时会松动，压坏和夹不住两头都顾不上。材料没给，程序按常见低碳钢假定，所以这个结论是建立在这个假定上的。"
+    }
+  }
+}

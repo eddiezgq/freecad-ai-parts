@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "0e91dda8039965ea8e759b53fa2fe67bfaab5793288d7abff8cf22cc89bfdcac",
+  "response": {
+    "id": "msg_011CiUSf7K7mJSFroyRQnGgi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有哪样可以先补，这不是补件能解决的，所以不选任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}（定位，就是先把零件在夹具上摆到唯一确定的位置）。这个零件壁很薄、里面中空，是个箱体（像盒子一样的壳状零件），而主基准面（贴着夹具的主要定位面）不是零件最低的面，零件有一部分伸到了它的下面。这样零件贴上去容易悬空、晃动，薄壁又经不起压，所以靠销来定位的那种方式（用销插进孔里限制位置）这一版没有采用。"
+    }
+  }
+}
