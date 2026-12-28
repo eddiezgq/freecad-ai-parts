@@ -1331,6 +1331,482 @@
    "catches": [
     "LOAD102"
    ]
+  },
+  {
+   "id": "VM-98",
+   "test": "tests/test_fea_fracture_f16.py::test_penny_crack_exact_solution",
+   "category": "static",
+   "title": {
+    "zh": "圆形内裂纹受拉：应力强度因子",
+    "en": "Penny-shaped crack in tension: stress intensity factor"
+   },
+   "source": "KI = 2σ√(a/π); Tada, Paris & Irwin, The Stress Analysis of Cracks Handbook",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-99",
+   "test": "tests/test_fea_fracture_f16.py::test_inclined_crack_three_modes",
+   "category": "static",
+   "title": {
+    "zh": "45° 斜的圆形裂纹：张开、滑开、撕开三种方式",
+    "en": "Penny-shaped crack inclined at 45°: opening, sliding and tearing modes"
+   },
+   "source": "Tada, Paris & Irwin, The Stress Analysis of Cracks Handbook",
+   "catches": [
+    "E105",
+    "NU25"
+   ]
+  },
+  {
+   "id": "VM-100",
+   "test": "tests/test_fea_fracture_f16.py::test_surface_crack_against_newman_raju[3-6]",
+   "category": "static",
+   "title": {
+    "zh": "板上的半椭圆表面裂纹受拉：应力强度因子",
+    "en": "Semi-elliptical surface crack in a plate: stress intensity factor"
+   },
+   "source": "Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E105"
+   ]
+  },
+  {
+   "id": "VM-101",
+   "test": "tests/test_fea_fracture_f16.py::test_corner_crack_at_a_hole",
+   "category": "static",
+   "title": {
+    "zh": "孔边的四分之一椭圆角裂纹：应力强度因子",
+    "en": "Quarter-elliptical corner crack at a hole: stress intensity factor"
+   },
+   "source": "Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-102",
+   "test": "tests/test_fea_fracture_f16.py::test_closed_crack_is_not_reported_as_dangerous",
+   "category": "trust",
+   "title": {
+    "zh": "受压的裂纹：认出已经闭合，不报成危险裂纹",
+    "en": "Crack in compression: recognised as closed, not reported as dangerous"
+   },
+   "source": "物理判断：受压裂纹面不张开 / a crack pressed shut has no opening mode",
+   "catches": [
+    "CRACKOPEN"
+   ]
+  },
+  {
+   "id": "VM-103",
+   "test": "tests/test_fea_fracture_f16.py::test_growth_life_of_a_penny_crack_exact",
+   "category": "nonlinear",
+   "title": {
+    "zh": "圆形内裂纹的疲劳扩展寿命",
+    "en": "Fatigue growth life of a penny-shaped crack"
+   },
+   "source": "2(a0^−½ − a1^−½)/(C(2σ/√π)³)",
+   "catches": [
+    "E105",
+    "NU25",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-104",
+   "test": "tests/test_fea_fracture_f16.py::test_growth_life_against_newman_raju",
+   "category": "nonlinear",
+   "title": {
+    "zh": "表面裂纹的疲劳扩展寿命",
+    "en": "Fatigue growth life of a surface crack"
+   },
+   "source": "∫da/(C·ΔK^n), Newman & Raju, NASA-TM-85793 (1984)",
+   "catches": [
+    "E101",
+    "E105"
+   ]
+  },
+  {
+   "id": "VM-105",
+   "test": "tests/test_fea_design_f17.py::test_design_table_against_bending_formula",
+   "category": "static",
+   "title": {
+    "zh": "设计方案表：纯弯梁改宽和高",
+    "en": "Design table: beam in pure bending, width and height varied"
+   },
+   "source": "σ = 6M/(bh²), u = 6ML²/(Ebh³)",
+   "catches": [
+    "E105",
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-106",
+   "test": "tests/test_fea_design_f17.py::test_lightest_beam_against_the_analytic_optimum",
+   "category": "static",
+   "title": {
+    "zh": "自动找最轻：纯弯梁改宽和高，位移、应力有限制",
+    "en": "Automatic search: lightest beam in pure bending with displacement and stress limits"
+   },
+   "source": "b = b_min, h = max((6ML²/(E b u))^(1/3), (6M/(b σ))^(1/2))",
+   "catches": [
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-107",
+   "test": "tests/test_fea_rotor_f18.py::test_overhung_disc_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "悬臂轴带端部圆盘：正、反进动临界转速",
+    "en": "Overhung disc: forward and backward critical speeds"
+   },
+   "source": "Timoshenko beam + rigid disc, K x = Ω²(M − iG)x",
+   "catches": [
+    "E105",
+    "RHO103",
+    "DATAE105",
+    "GYRO0"
+   ]
+  },
+  {
+   "id": "VM-108",
+   "test": "tests/test_fea_rotor_f18.py::test_disc_as_attachment_matches_the_modelled_disc",
+   "category": "dynamic",
+   "title": {
+    "zh": "圆盘写成附件与画在几何里",
+    "en": "Disc entered as an attachment vs modelled disc"
+   },
+   "source": "Timoshenko beam + rigid disc",
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
+  },
+  {
+   "id": "VM-109",
+   "test": "tests/test_fea_rotor_f18.py::test_nelson_mcvaugh_rotor_solid_mesh",
+   "category": "dynamic",
+   "title": {
+    "zh": "Nelson–McVaugh 阶梯转子的临界转速（实体网格）",
+    "en": "Critical speeds of the Nelson–McVaugh stepped rotor (solid mesh)"
+   },
+   "source": "Nelson & McVaugh, J. Eng. Ind. 98 (1976); ANSYS VM247",
+   "catches": [
+    "GYRO0"
+   ]
+  },
+  {
+   "id": "VM-110",
+   "test": "tests/test_fea_rotor_f18.py::test_unequal_bearings_and_unbalance_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "两个方向刚度不同的轴承：临界转速与不平衡响应",
+    "en": "Bearings with unequal stiffness: critical speeds and unbalance response"
+   },
+   "source": "(K − Ω²M + iΩ(C + ΩG)) q = F",
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
+  },
+  {
+   "id": "VM-111",
+   "test": "tests/test_fea_rotor_f18.py::test_cross_coupling_instability_speed_against_beam",
+   "category": "dynamic",
+   "title": {
+    "zh": "轴承交叉刚度引起的失稳转速",
+    "en": "Onset speed of instability from cross-coupled bearings"
+   },
+   "source": "max Re λ(Ω) = 0",
+   "catches": [
+    "E105",
+    "DATAE105",
+    "GYRO0"
+   ]
+  },
+  {
+   "id": "VM-112",
+   "test": "tests/test_fea_rotor_f18.py::test_missing_stiffness_and_square_shaft_are_unknown",
+   "category": "trust",
+   "title": {
+    "zh": "轴承刚度没给、方轴：必须判未知",
+    "en": "Missing bearing stiffness, square shaft: must be unknown"
+   },
+   "source": "—",
+   "catches": [
+    "ROTORGUARD"
+   ]
+  },
+  {
+   "id": "VM-113",
+   "test": "tests/test_fea_links_f4.py::test_spring_between_blocks",
+   "category": "static",
+   "title": {
+    "zh": "两块之间的弹簧",
+    "en": "Spring between two blocks"
+   },
+   "source": "δ = F/k",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-114",
+   "test": "tests/test_fea_links_f4.py::test_bushing_hanging_plate",
+   "category": "static",
+   "title": {
+    "zh": "衬套吊着的板：平动与转动",
+    "en": "Plate hung on a bushing: translation and rotation"
+   },
+   "source": "δ = F/k, θ = M/k_r",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-115",
+   "test": "tests/test_fea_links_f4.py::test_shaft_on_two_bearings",
+   "category": "static",
+   "title": {
+    "zh": "两个轴承支着的阶梯轴",
+    "en": "Stepped shaft on two bearings"
+   },
+   "source": "材料力学 / strength of materials: Timoshenko beam, unit-load method",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-116",
+   "test": "tests/test_fea_links_f4.py::test_revolute_joint_and_spring",
+   "category": "static",
+   "title": {
+    "zh": "转动关节与弹簧：杠杆平衡",
+    "en": "Revolute joint and spring: lever balance"
+   },
+   "source": "F·a = R·b",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-117",
+   "test": "tests/test_fea_f2.py::test_bearing_load_resultant_and_half_circle",
+   "category": "static",
+   "title": {
+    "zh": "轴承载荷：总力与反力",
+    "en": "Bearing load: total force and reaction"
+   },
+   "source": "ΣF = 0",
+   "catches": [
+    "LOAD102"
+   ]
+  },
+  {
+   "id": "VM-118",
+   "test": "tests/test_fea_temperature_f11.py::test_bar_clamped_through_thickness",
+   "category": "static",
+   "title": {
+    "zh": "两端固定的杆，上热下冷",
+    "en": "Clamped bar with a through-thickness temperature gradient"
+   },
+   "source": "材料力学 / strength of materials: σ = −EαΔT",
+   "catches": [
+    "E101",
+    "E105"
+   ]
+  },
+  {
+   "id": "VM-119",
+   "test": "tests/test_fea_temperature_f11.py::test_thick_cylinder_faces_and_field",
+   "category": "static",
+   "title": {
+    "zh": "厚壁圆筒的热应力：按面给温度、带入温度场",
+    "en": "Thermal stress in a thick cylinder: face temperatures and mapped field"
+   },
+   "source": "Timoshenko & Goodier, Theory of Elasticity, §151",
+   "catches": [
+    "E105",
+    "NU25"
+   ]
+  },
+  {
+   "id": "VM-120",
+   "test": "tests/test_f9_fea_contact.py::test_three_springs_statically_determinate",
+   "category": "static",
+   "title": {
+    "zh": "三个点弹簧支着的块、小片力",
+    "en": "Block on three point springs under a patch force"
+   },
+   "source": "R = F/3",
+   "catches": [
+    "LOAD102",
+    "LINKK105"
+   ]
+  },
+  {
+   "id": "VM-121",
+   "test": "tests/test_fea_remote_f19.py::test_rigid_remote_load",
+   "category": "static",
+   "title": {
+    "zh": "端面外的远端载荷，刚性连接",
+    "en": "Remote load off the end face, rigid coupling"
+   },
+   "source": "材料力学 / strength of materials: δ = FL³/3EI + FaL²/2EI + FL/κGA",
+   "catches": [
+    "E105",
+    "LOAD102",
+    "DATAE105",
+    "RIGIDSOFT"
+   ]
+  },
+  {
+   "id": "VM-122",
+   "test": "tests/test_fea_remote_f19.py::test_remote_displacement_reaction",
+   "category": "static",
+   "title": {
+    "zh": "远端约束给定转角：反力矩（刚性、柔性）",
+    "en": "Prescribed rotation at a remote point: reaction moment (rigid, deformable)"
+   },
+   "source": "M = (4+φ)/(1+φ)·EIθ/L",
+   "catches": [
+    "E105",
+    "DATAE105"
+   ]
+  },
+  {
+   "id": "VM-123",
+   "test": "tests/test_fea_remote_f19.py::test_mass_with_rotary_inertia",
+   "category": "modal",
+   "title": {
+    "zh": "端部带转动惯量的质量：弯曲与扭转频率",
+    "en": "End mass with rotary inertia: bending and torsion"
+   },
+   "source": "Timoshenko beam with a rigid end body",
+   "catches": [
+    "E105",
+    "NU25",
+    "DATAE105",
+    "INERTIA0"
+   ]
+  },
+  {
+   "id": "VM-124",
+   "test": "tests/test_fea_remote_f19.py::test_rigid_keeps_the_ring_round",
+   "category": "static",
+   "title": {
+    "zh": "薄圆筒端面：刚性连接保持圆，柔性连接允许变椭圆",
+    "en": "Thin tube end: rigid coupling stays round, deformable may ovalise"
+   },
+   "source": "—",
+   "catches": [
+    "RIGIDSOFT"
+   ]
+  },
+  {
+   "id": "VM-125",
+   "test": "tests/test_fea_remote_f19.py::test_too_stiff_connector_is_flagged",
+   "category": "trust",
+   "title": {
+    "zh": "弹性支承比零件硬得多：必须判未知",
+    "en": "Elastic support far stiffer than the part: must be unknown"
+   },
+   "source": "—",
+   "catches": [
+    "STIFFGUARD"
+   ]
+  },
+  {
+   "id": "VM-126",
+   "test": "tests/test_fea_drop_f20.py::test_elastic_bar_hits_rigid_floor",
+   "category": "dynamic",
+   "title": {
+    "zh": "弹性杆竖直落地：应力波与接触时间",
+    "en": "Elastic bar dropped on end: stress wave and contact time"
+   },
+   "source": "σ = ρcv, t = 2L/c",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-127",
+   "test": "tests/test_fea_drop_f20.py::test_steel_ball_hits_rigid_floor",
+   "category": "dynamic",
+   "title": {
+    "zh": "钢球落地：赫兹撞击",
+    "en": "Steel ball on a rigid floor: Hertz impact"
+   },
+   "source": "Hertz impact: F = K δ^1.5, t = 2.943 δ/v",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-128",
+   "test": "tests/test_fea_drop_f20.py::test_taylor_copper_bar",
+   "category": "dynamic",
+   "title": {
+    "zh": "铜杆以 227 m/s 撞墙（Taylor 杆，塑性大变形）",
+    "en": "Copper rod at 227 m/s (Taylor bar, large plastic deformation)"
+   },
+   "source": "AFRL-RW-EG-TR-2011-167, table of published results: length 21.26–21.44 mm, radius 6.97–7.24 mm",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-129",
+   "test": "tests/test_fea_drop_f20.py::test_two_equal_bars_swap_velocity",
+   "category": "dynamic",
+   "title": {
+    "zh": "两根相同的杆相撞：速度互换",
+    "en": "Two equal bars collide: velocities are exchanged"
+   },
+   "source": "one-dimensional elastic impact",
+   "catches": [
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-130",
+   "test": "tests/test_fea_drop_f20.py::test_block_strikes_cantilever",
+   "category": "dynamic",
+   "title": {
+    "zh": "重块砸悬臂梁端",
+    "en": "Block striking the end of a cantilever"
+   },
+   "source": "energy method: δ = v√(m/k)",
+   "catches": [
+    "E105",
+    "VELO105"
+   ]
+  },
+  {
+   "id": "VM-131",
+   "test": "tests/test_fea_drop_f20.py::test_checks_catch_bad_impacts",
+   "category": "trust",
+   "title": {
+    "zh": "跌落：能量对不上、冲量对不上、时长太短，都要判未知",
+    "en": "Drop: energy mismatch, impulse mismatch and too short a run must all be unknown"
+   },
+   "source": "—",
+   "catches": [
+    "DROPGUARD"
+   ]
   }
  ],
  "mutants": {
@@ -1377,6 +1853,42 @@
   "TRUSTTOL": {
    "zh": "核查：网格收敛核查容差放宽 10 倍",
    "en": "checks: mesh-convergence tolerance loosened tenfold"
+  },
+  "CRACKOPEN": {
+   "zh": "核查：裂纹闭合核查失效：受压的裂纹也当成张开",
+   "en": "checks: crack closure check disabled: a crack in compression is treated as open"
+  },
+  "GYRO0": {
+   "zh": "后处理：转子的陀螺项漏算（把静止时的固有频率当临界转速）",
+   "en": "post-processing: gyroscopic terms left out (natural frequencies at rest taken as critical speeds)"
+  },
+  "ROTORGUARD": {
+   "zh": "核查：转子的前提核查失灵（轴承刚度没给、不是回转体，都照样判通过）",
+   "en": "checks: rotor preconditions not checked (missing bearing stiffness and non-round rotors still pass)"
+  },
+  "LINKK105": {
+   "zh": "求解器输入：弹簧单元的刚度 +5 %（弹簧、衬套、弹性支承）",
+   "en": "solver input: spring element stiffness +5 % (springs, bushings, elastic supports)"
+  },
+  "RIGIDSOFT": {
+   "zh": "求解器输入：远端点的刚性连接当成柔性写",
+   "en": "solver input: rigid remote coupling written as deformable"
+  },
+  "INERTIA0": {
+   "zh": "求解器输入：附加质量的转动惯量漏写",
+   "en": "solver input: rotary inertia of added masses left out"
+  },
+  "STIFFGUARD": {
+   "zh": "核查：连接件过硬的算前检查失灵",
+   "en": "checks: overly stiff connectors not flagged before solving"
+  },
+  "VELO105": {
+   "zh": "求解器输入：起步速度、撞击速度 +5 %",
+   "en": "solver input: starting and impact velocity +5 %"
+  },
+  "DROPGUARD": {
+   "zh": "核查：跌落的能量、冲量、离开地面三项核查失灵",
+   "en": "checks: drop checks for energy, impulse and leaving the floor disabled"
   }
  }
 }

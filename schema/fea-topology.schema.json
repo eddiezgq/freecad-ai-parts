@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fea-topology.schema.json",
+  "title": "三维拓扑优化（fea-topology/1）",
+  "description": "ADR-0355：在一个有限元算例上，给定用料比使刚度最大，去掉多余材料。优化器自己的数只用来找形状；强度和变形的结论来自对新实体重新做的有限元。",
+  "type": "object",
+  "properties": {
+    "format": {"const": "fea-topology/1"},
+    "name": {"type": "string", "minLength": 1},
+    "study": {"type": "object", "description": "fea-study/1 算例（另按 fea-study 校验）：单个实体、线性静力、各向同性。零件就是设计空间，程序不往零件外面长材料"},
+    "volume_ratios": {
+      "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+      "items": {"type": "number", "minimum": 0.05, "maximum": 0.95},
+      "description": "留下的材料占原零件体积的比例（含保留区）。写几个就各优化一次，给出重量—刚度曲线"
+    },
+    "min_size_mm": {"type": "number", "exclusiveMinimum": 0, "description": "最小壁厚、杆粗。过滤长度按它定，与网格无关"},
+    "keep": {
+      "type": "object",
+      "description": "不许去掉材料的地方。受力面、约束面总是保留",
+      "properties": {
+        "faces": {"$ref": "#/$defs/face_list", "description": "另外要保留的面（原零件的面号）"},
+        "depth_mm": {"type": "number", "exclusiveMinimum": 0, "description": "从面往里保留多厚；不写 = min_size_mm"}
+      },
+      "additionalProperties": false
+    },
+    "case_weights": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "number", "minimum": 0},
+      "description": "工况 id → 权重；不写 = 每个工况都是 1"
+    },
+    "manufacturing": {
+      "type": "object", "minProperties": 1,
+      "properties": {
+        "symmetry": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "description": "对称面。零件本身要对称于它，载荷不必",
+          "items": {
+            "type": "object",
+            "properties": {
+              "normal": {"enum": ["x", "y", "z"]},
+              "at_mm": {"type": "number", "description": "对称面的坐标；不写 = 零件外包的中间"}
+            },
+            "required": ["normal"], "additionalProperties": false
+          }
+        },
+        "access": {
+          "type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true,
+          "items": {"enum": ["+x", "-x", "+y", "-y", "+z", "-z"]},
+          "description": "刀具或模具从哪边进来，去料后不留倒扣。写两个时必须是相反的一对（两面加工、两半模）"
+        },
+        "uniform_along": {"enum": ["x", "y", "z"], "description": "沿这个方向截面不变（板件切割、型材）。不能和 access 一起写"}
+      },
+      "allOf": [{"if": {"required": ["uniform_along"]}, "then": {"properties": {"access": false}}}],
+      "additionalProperties": false
+    },
+    "cell_mm": {"type": "number", "exclusiveMinimum": 0, "description": "格子边长；不写由程序定（最小壁厚至少跨 3 格，且总格数在上限内，做不到就拒算并说明）"},
+    "max_iterations": {"type": "integer", "minimum": 20, "maximum": 500},
+    "verify": {"type": "boolean", "default": true, "description": "变回实体后重新做有限元。写 false 时整体判未知"},
+    "source": {"type": "string", "minLength": 1, "description": "起草来源：原话，或“手工”"}
+  },
+  "required": ["format", "name", "study", "volume_ratios", "min_size_mm"],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$"},
+    "face_list": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}
+  }
+}

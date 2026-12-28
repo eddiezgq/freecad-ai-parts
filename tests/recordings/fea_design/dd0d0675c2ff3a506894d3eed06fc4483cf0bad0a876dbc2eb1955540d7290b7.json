@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "dd0d0675c2ff3a506894d3eed06fc4483cf0bad0a876dbc2eb1955540d7290b7",
+  "response": {
+    "id": "335a2776-ceef-4eb9-8cc9-59d8ee9459d0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "帮我减重"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "为了寻优，应力和变形有什么限制吗？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Width",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}
