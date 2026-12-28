@@ -53,6 +53,7 @@ ROWS_F16 = ("7.12.1", "7.12.2", "7.12.3")            # 细则-F16：应力强度
 ROWS_F17 = ("1.4.1", "1.4.2", "1.4.3", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
 ROWS_F18 = ("7.16.1", "7.16.2", "7.16.3")            # 细则-F18：坎贝尔图与临界转速、不平衡响应、轴承刚度没填
 ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束与带惯量的质量、连接件过硬、变形动画
+ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -3089,6 +3090,73 @@ def row_9_1_1():
     return row("9.1.1", "变形动画", checks, [x for x in pngs + p2 if x])
 
 
+def _drop_bar(name: str, params: str):
+    """方杆 10 × 10 × 200（Q235）竖直落地；分析里没有任何 FEM 约束、载荷。杆取得细长：参考值是细杆的一维波动理论，短粗的杆波尾会拖长（100 长的杆接触时间多 3 %）"""
+    doc = new_doc(name)
+    box(doc, "Bar", 10, 10, 200, at=(-5, -5, 0))
+    an = analysis(doc)
+    pngs = [setup_panel(an, {"Bar": "Q235"}, ["drop|撞击速度 m/s=5；朝下方向=0, 0, -1；摩擦系数=0" + params], mesh_size=5.0)]
+    out = run(an, timeout=3600)
+    return an, out, [*pngs, out["box"]["png"]]
+
+
+def row_7_8_1():
+    """方杆 10 × 10 × 200 以 5 m/s 竖直落地，时长、步长由程序定 → 撞击力 = ρcv·A = 20107 N（中段平均，3 %），接触时间 2L/c = 78.1 µs（3 %）；能量、冲量核查通过；撞击动画按真实时间"""
+    import statistics
+
+    from freecad_addon.fc import fem_anim
+
+    an, out, pngs = _drop_bar("r781", "")
+    st = _steps(out)[0]
+    fc = st.get("force_curve") or {"times_s": [], "force_n": []}
+    mid = [f for t, f in zip(fc["times_s"], fc["force_n"], strict=True) if 0.35 * 78.08e-6 < t < 0.65 * 78.08e-6]
+    it = _items(st)
+    pngs.append(_curves(an, "r781-curves"))
+    mv = fem_anim.shapes(out["result"], Path(an.FapWorkDir))
+    a = fem_anim.render(mv[0], OUT / "r781-impact.gif") if mv else {}
+    checks = [check("撞击力（中段平均）", statistics.fmean(mid) if mid else None, 20107, 0.03, "N"), check("接触时间", (st.get("contact_time_s") or 0) * 1e6, 78.08, 0.03, "µs"),
+              fact("能量、冲量、离开地面、着地处网格都通过", all(it.get(k) == "pass" for k in ("能量守恒", "冲量核对", "离开地面", "着地处网格")), json.dumps(it, ensure_ascii=False)),
+              fact("按弹性算已超过屈服：判未知", it.get("超过屈服") == "unknown", json.dumps(it, ensure_ascii=False)),
+              fact("撞击动画：不放大，最大一帧等于最大位移", bool(a) and a["scale"] == 1 and abs(a["peak_mm"] / st["u_max_mm"] - 1) < 0.05, str({k: str(v) for k, v in a.items()})),
+              fact("结果曲线", pngs[2] is not None)]
+    return row("7.8.1", "跌落：方杆竖直落地", checks, [x for x in pngs if x])
+
+
+def row_7_8_2():
+    """同一根杆，结束时间填 20 µs（没有数值判据）→ 还没弹起来：判未知，写明该填多长"""
+    _an, out, pngs = _drop_bar("r782", "；结束时间 s=2e-5；输出间隔 s=1e-6；步长上限 s=1e-6；步长核查=否")
+    st = _steps(out)[0]
+    it = next((i for i in ((st.get("trust") or {}).get("items") or []) if i["name"] == "离开地面"), {})
+    checks = [fact("判未知", it.get("verdict") == "unknown", it.get("text", "")), fact("说出该填多长", "4e-05 s" in (it.get("fix") or ""), it.get("fix") or ""),
+              fact("整体可信度未知", (st.get("trust") or {}).get("verdict") == "unknown", json.dumps(_items(st), ensure_ascii=False))]
+    return row("7.8.2", "跌落：时长太短", checks, [x for x in pngs if x])
+
+
+def row_7_8_3():
+    """1.98 kg 重块以 0.5 m/s 砸方梁 10 × 10 × 100 的端部（着力点距固定端 97）→ 最大位移（在重块上）0.940 mm（能量法 v√(m/k)，5 %）；能量守恒通过"""
+    import Part
+    from FreeCAD import Vector
+
+    doc = new_doc("r783")
+    beam = box(doc, "Beam", 100, 10, 10, at=(0, -5, -5))
+    block = doc.addObject("Part::Feature", "Block")
+    block.Shape = Part.makeBox(4, 8, 5, Vector(95, -4, 5)).fuse(Part.makeBox(60, 60, 70, Vector(67, -30, 10))).removeSplitter()
+    doc.recompute()
+    an = analysis(doc)
+    fixed(doc, an, [(beam, plane_at(beam, 0, 0))])
+    contact(doc, an, (block, plane_at(block, 2, 5)), (beam, plane_at(beam, 2, 5)), mu=0)
+    pngs = [setup_panel(an, {"Beam": "Q235", "Block": "Q235"},
+                        ["transient_direct|结束时间 s=0.0036；输出间隔 s=7.2e-5；步长上限 s=5e-5；幅值表 时间:系数=0:1, 1:1；大变形=是；步长核查=否；起步速度 m/s 零件:x,y,z=Block: 0, 0, -0.5"],
+                        mesh_size=20.0)]
+    out = run(an, timeout=3600)
+    pngs.append(out["box"]["png"])
+    st = _steps(out)[0]
+    checks = [check("最大位移（在重块上）", st.get("u_max_mm"), 0.940, 0.05, "mm"),
+              fact("能量守恒通过", _items(st).get("能量守恒") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+              fact("给出两个零件最后的速度", len(st.get("final_velocities") or []) == 2, json.dumps(st.get("final_velocities"), ensure_ascii=False))]
+    return row("7.8.3", "重块砸悬臂梁", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
@@ -3100,7 +3168,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "7.12.1": row_7_12_1, "7.12.2": row_7_12_2, "7.12.3": row_7_12_3,
          "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1,
          "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
-         "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1}
+         "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
+         "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3}
 
 
 def _close_leftovers(mw) -> None:

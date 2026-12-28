@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from engine.fixture import clampcode as C
+from engine.fixture import crush as CR
+from engine.fixture import endparts as EP
 from engine.fixture import family as F
 from engine.fixture import matrices as M
 from tools.fixture_m1 import crush as KR
@@ -73,11 +75,14 @@ def torque(run: Mapping, c: Mapping) -> str:
     """每种压板该拧多少。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
     if c["status"] != "pass" or "torque_low" not in c:
         return ""
+    straps, least = run.get("straps") or {}, float(CR.table()["params"]["torque_min_share"]["value"])
     rows = []
-    for t in sorted({s["torque"] for s in (run.get("straps") or {}).values()}):
-        lo, hi = math.ceil(t * c["torque_low"] - 1e-9), math.floor(t * c["torque_high"] + 1e-9)
-        rows.append((f"{t:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{t * c['torque_low']:.1f}–{t * c['torque_high']:.1f} N·m，要用定力矩扳手"))
-    return "<p><b>拧紧力矩按这张表，不要按额定的：</b></p>" + _table(("额定", "这个零件拧到"), rows) if c["torque_high"] < 1 else "<p>可以拧到额定力矩。</p>"
+    for t, rated in sorted({(s["torque"], s.get("rated") or s["torque"]) for s in straps.values()}):
+        who = "、".join(r["name"] for r in (run.get("system") or {}).get("rows", []) if r["role"] == "clamp" and (s := straps.get(r.get("element"))) and (s["torque"], s.get("rated") or s["torque"]) == (t, rated))
+        a, b = max(t * c["torque_low"], least * rated), t * c["torque_high"]            # 再松容易松脱：不低于额定的四成
+        lo, hi = math.ceil(a - 1e-9), math.floor(b + 1e-9)
+        rows.append((who or "压板", f"{rated:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{min(a, b):.1f}–{b:.1f} N·m，要用定力矩扳手"))
+    return "<p><b>拧紧力矩按这张表，不要按额定的：</b></p>" + _table(("压板", "额定", "这个零件拧到"), rows) if c["torque_high"] < 1 or CR.slack(straps) < 1 else "<p>可以拧到额定力矩。</p>"
 
 
 def base_condition(auto: Mapping | None) -> str:
@@ -118,6 +123,12 @@ def friendly(cid: str) -> str:
         return f"定高支承柱 {m[1].upper()}，Ø{m[2]}，高 {m[3]}"
     if m := re.search(r"\.ps-(m\d+)-([cr])([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):
         return f"{'圆柱' if m[2] == 'c' else '菱形'}销座 {m[1].upper()}，销 Ø{m[3]}，座 Ø{m[4]}，高 {m[5]}"
+    if m := re.search(r"\.sp-(m\d+)-d([\d.]+)x([\d.]+?)-", cid):
+        return f"侧定位柱 {m[1].upper()}，Ø{m[2]}，高 {m[3]}"
+    if m := re.search(r"\.pf-(m\d+)-d([\d.]+)x([\d.]+?)-", cid):
+        return f"加长压脚 Ø{m[2]}，长 {m[3]}（配 {m[1].upper()} 压板）"
+    if m := re.search(r"\.np-(m\d+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"托板带三销 {m[2]} × {m[3]} × {m[4]}（{m[1].upper()} 螺钉）"
     if m := re.search(r"\.rr-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
         return f"窄等高支承 {m[1].upper()}，{m[2]} × {m[3]}，高 {m[4]}"
     if cid.startswith("MADE-CENTER-PIN"):
@@ -130,7 +141,7 @@ def friendly(cid: str) -> str:
 def plain(step: str) -> str:
     """装配步骤里的长编号换成名字"""
     step = re.sub(r"(在底板|底板)孔 (\[?\(.*?\)\]?)(?=[，。；\s]|$)", lambda m: f"{m[1]}第 " + "、".join(f"({int(a) + 1}, {int(b) + 1})" for a, b in re.findall(r"\((\d+), (\d+)\)", m[2])) + " 孔", step)
-    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp|ps)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
+    step = re.sub(r"(压板|支承钉)\d*(?=（)", r"\g<0>", re.sub(r"(?<![\w.])((?:css|csh|vbf?|hb|rb|rp|ps|sp|pf|np)-m\d+-[\w.x-]+)", lambda m: friendly("fixture_element.fap-design." + m[1]), step)) if "fixture_element" not in step else step
     step = re.sub(r"(?<![\w.])dbp-m\d+-[\w.x-]+", lambda m: friendly("." + m[0]), step)
     return re.sub(r"(压板|支承钉|支承块?|底板|挡块)?\s*(fixture_element\.\S+?)(?=[，。；、）\s]|$)", lambda m: " " + friendly(m[2]) + " " if m[2].count(".") >= 2 else m[0], step).replace("  ", " ").replace("小孔距过渡板 小孔距过渡板", "小孔距过渡板").replace("，。", "。").replace(" ，", "，").replace(" 。", "。").strip()
 
@@ -148,13 +159,13 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         out[(name, why)] = out.get((name, why), 0) + n
     for cid, n in ((b["id"], b["count"] or 0) for b in run.get("bom_lines") or []):      # 这张表里有压板后端的垫块，拼装清单里没有
         short = cid.split(".", 2)[-1]
-        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|rr|vbf?|vu|ld)-(m\d+)-", short)) else None
+        d = m[1].upper() if (m := re.match(r"(?:css|csh|hb|rb|rr|vbf?|vu|ld|np|pf)-(m\d+)-", short)) else None
         if short.startswith(("css-", "csh-")):
             msg = _said(run, short)
             s = (run.get("straps") or {}).get(cid)
             nm = (s or {}).get("torque") or ((t := re.search(r"[，,] ?T ([\d.]+) N·m", msg)) and float(t[1]))
             c = run.get("crush") or {}
-            torque = f"额定 {nm:g} N·m，这个零件要少拧，照“会不会把零件压坏”那张表" if nm and c.get("torque_high", 1) < 1 else f"拧紧 {nm:g} N·m" if nm else "拧紧力矩没读出来，要人查"
+            torque = f"额定 {(s or {}).get('rated') or nm:g} N·m，这个零件要少拧，照“会不会把零件压坏”那张表" if nm and (c.get("torque_high", 1) < 1 or (s or {}).get("rated")) else f"拧紧 {nm:g} N·m" if nm else "拧紧力矩没读出来，要人查"
             if s:
                 size = next(b for k, ss in F.STRAP_SERIES.items() for b in ss if F.series_body(k, b) == s["body"])
                 add(f"双头螺柱 {d} × {s['stud']:g}（DIN 6379）", n, "压紧用，" + torque)
@@ -172,6 +183,12 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
         elif short.startswith("rr-") and "挡块下的等高支承" in json.dumps((run.get("scheme") or {}).get("pieces", []), ensure_ascii=False):
             k = int(d[1:])
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装垫挡块的等高支承，每块两颗")
+        elif short.startswith("np-"):                        # 族 nest_plate R1：头沉进 12 mm 厚的板
+            k = int(d[1:])
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, EP.NEST_T_MM - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 4 * n, "装托板，每块四颗")
+            add(f"圆柱销 Ø{EP.NEST_PIN_MM:g}", 3 * n, "压进托板，零件外形靠在上面")
+        elif short.startswith("pf-"):
+            add(f"{d} 螺钉：长度照压板厚度配", n, "把加长压脚固定在压板鼻端，每个一颗；压板鼻端要配钻孔")
         elif short.startswith("vu-"):
             k = int(d[1:])
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装竖放 V 形块，每块两颗")

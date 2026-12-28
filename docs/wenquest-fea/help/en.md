@@ -280,6 +280,28 @@ When you read the result:
 - Bodies of revolution only. Keyways and small holes matter little and are accepted; square shafts, crankshafts and two-pole motor rotors are **unknown**.
 - Centrifugal stiffening, internal damping of the shaft, flexible foundations and run-up through resonance are not covered.
 
+**Drop** (F20): what happens when a product falls off a table. Choose the step "Drop", add no supports or loads, and fill in:
+
+- **Drop height mm** or **Impact speed m/s**, one of them only.
+- **Down direction**: sets how the part lands. 0, 0, -1 means the present -z side faces down; to land on a corner, point the direction at that corner.
+- **Friction coefficient** between part and floor. Required; write 0 for smooth.
+- End time, output interval and maximum step may stay blank; the program sets them from the contact time of the impact.
+
+The result gives the peak impact force, peak deceleration (multiples of g), contact time, stress, plastic strain left and rebound speed. "Result curve" shows the impact force over time, and "Deformation animation" plays the impact in true time order.
+
+Five checks run automatically, and a failed one gives **unknown**: energy balance, impulse equal to momentum change, same result with half the step, run long enough to leave the floor, fine enough mesh at the landing spot.
+
+Before you use it:
+
+- The floor does not deform, which is on the safe side. A real floor deforms and lowers the force.
+- If the stress is above yield, add plastic data and run again. Otherwise stress and force are both too high; the program reminds you.
+- No fracture or break-up. Only the first impact is computed, not a second hit after tipping over.
+- Do not let a flat face land perfectly square on the floor. That is an ideal case, and the force and deceleration come out unrealistically high (a small aluminium housing dropped from 1 m: 700,000 g landing flat, 1,300 g landing tilted). Tilt the down direction by a few degrees, for example 0.25, 0.15, -1.
+- Landing on a sharp corner or a ball is slow: model the rounded edges of the real part. If the run is expected to take more than 5 minutes, you are asked first.
+- Typical run time: about 20 minutes for a small housing with 5,000 nodes; several hours for 50,000 nodes, so simplify the part or use a larger mesh first.
+
+**One part striking another** (F20): use "Transient (full method)", add contact between the two parts, and enter **Starting velocity m/s part:x,y,z**, for example "Block: 0, 0, -0.5". Separate several parts with /; parts not listed start at rest. The result gives each part's final velocity. When there are no other loads, the energy balance is checked as well.
+
 **Remote points, motors not modelled, elastic supports** (F19): add a row to the "Remote points" table, choose the type, select faces in the 3D view, click "Selected faces → remote points", then fill in the parameters.
 
 - **Remote load**: a force acting at a point off the face, e.g. "Remote point mm=500, 0, 0; Force N=0, 0, 100". The moment follows from the distance.

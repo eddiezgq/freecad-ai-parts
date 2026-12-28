@@ -102,7 +102,7 @@ def test_strap_heel_can_start_further_back():
 @pytest.mark.parametrize("part", ["nist_ctc_03", "nist_ftc_06", "wq_takeuplever", "nist_ftc_08"])
 def test_s5_cases_pressed_on_the_real_library(part):
     """记录（auto_plan 重跑后）：四个卡点在真件库装得上、压上、定位秩 6，定位板不碰压紧件"""
-    r = json.loads((AUTO / f"{part}_auto.json").read_text(encoding="utf-8"))
+    r = json.loads((ROOT / "tests/fixtures/before_s24/auto" / f"{part}_auto.json").read_text(encoding="utf-8"))      # 这四件 S24 都换了方案（另有测试），这里核的是 S5 的搭法
     v = r["runs"]["real"]
     assert v["assembly"]["status"] == "ok"
     assert v["items"]["装得上"]["status"] in ("pass", "warn")

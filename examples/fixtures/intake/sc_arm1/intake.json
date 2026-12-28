@@ -16,8 +16,8 @@
   "shape_class": "plate"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "crushed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
   "读零件": 1.3,
   "合计": 230.5
@@ -30,40 +30,70 @@
   "clamp-friction": "1",
   "fixture-intake": "1"
  },
- "scratch": {
-  "outcome": "passed",
-  "seconds": 228.1
- },
  "illustrative": true,
  "result": "examples/fixtures/intake/sc_arm1/auto.json",
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.36,
+   "seconds": 140.1
+  }
+ ],
+ "scheme": "sc_arm1",
  "crush": {
-  "status": "fail",
-  "by": "fem",
+  "status": "pass",
+  "by": "geometry",
   "material": "Q235",
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "stress_mpa": 2570.3,
-  "meshes": [
-   {
-    "size_mm": 17.35,
-    "stress_mpa": 2570.3
-   }
-  ],
-  "where_mm": [
-   220.0,
-   105.0,
-   20.0
-  ],
-  "torque_low": 0.8795,
-  "torque_high": 0.0609,
-  "yield_need_mpa": 3390.9,
-  "seconds": 10.5
- },
- "gaps": [
-  {
-   "kind": "part_crushed",
-   "text": "夹具拼出来了、夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 2570 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 6%，可是至少要 88% 才夹得住。材料屈服强度要到 3391 MPa 这套才能用"
-  }
- ]
+  "eased": true,
+  "stress_mpa": 156.4,
+  "torque_low": 0.9017,
+  "torque_high": 1.0,
+  "yield_need_mpa": 211.5,
+  "seconds": 0.9
+ }
 }

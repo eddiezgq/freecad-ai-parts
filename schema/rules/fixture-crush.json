@@ -1,6 +1,6 @@
 {
   "table": "fixture-crush",
-  "version": "1",
+  "version": "2",
   "status": "draft",
   "verification": "ADR-0260 S23（2026-12-26，Eddie 同意方案）：由 Claude 起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
   "scope": "只回答“压板拧上去，零件坏不坏”。线弹性、只夹紧、不加切削力；接触点近处的压痕、加工精度、振动、底板和元件的变形都不算。",
@@ -139,6 +139,13 @@
       "value": 1.25,
       "text": "断面切成多宽的窄带，沿带精确积分",
       "reason": "10 mm 厚的壁上，偏心应力误差百分之几",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "torque_min_share": {
+      "value": 0.4,
+      "text": "为了不压坏零件，一块压板的拧紧力矩最多降到规定的几成",
+      "reason": "再低，螺纹自锁靠得住的余量小，切削振动容易松；设计选择",
       "tier": "问渠设计值",
       "verified": false
     }

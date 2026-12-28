@@ -126,7 +126,8 @@ def test_saved_group_plates_hold_up(path):
                 if e["what"].startswith("压紧") and e["id"].startswith("csh-"):
                     assert any(math.dist(e["at_to"], (nos[k]["x_mm"], nos[k]["y_mm"])) < 0.1 for k in e["holes_to"])
         if r["mother"] in p["members"]:                                 # 母件原来的开孔表搬过来，一个不少
-            old = json.loads((ROOT / f"examples/fixtures/auto/{r['mother']}_auto.json").read_text(encoding="utf-8"))["runs"]["real"]["drill"]
+            was = ROOT / f"tests/fixtures/before_s24/auto/{r['mother']}_auto.json"      # 母件 S24 换了方案的，成组底板是照原来那套做的
+            old = json.loads((was if was.exists() else ROOT / f"examples/fixtures/auto/{r['mother']}_auto.json").read_text(encoding="utf-8"))["runs"]["real"]["drill"]
             s = p["spots"][r["mother"]]
             sg = -1 if s["turn"] else 1
             for h in old["holes"]:

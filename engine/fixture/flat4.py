@@ -67,7 +67,7 @@ def turned(v: EC.View) -> EC.View:
     b = lambda lo, hi: ((-hi[1], lo[0], lo[2]), (-lo[1], hi[0], hi[2]))
     m = (tuple(-x for x in v.m[1]), tuple(v.m[0]), tuple(v.m[2]))
     ends = [EC.End(r((*e.c, 0.0))[:2], e.R, e.ri, e.z, e.faces, e.side, e.zs, e.bore) for e in v.ends]
-    return EC.View(v.geom, m, r(v.off), ends, [b(*q) for q in v.fb], [A.Box(*b(q.lo, q.hi)) for q in v.cover])
+    return EC.View(v.geom, m, r(v.off), ends, [b(*q) for q in v.fb], [A.Box(*b(q.lo, q.hi)) for q in v.cover], exact=v.exact)
 
 
 def _span(fb, idx) -> tuple[tuple, tuple]:

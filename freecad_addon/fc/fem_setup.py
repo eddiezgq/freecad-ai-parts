@@ -23,6 +23,12 @@ def _crack():
     return fem_crack
 
 
+def _drop():
+    from freecad_addon.fc import fem_drop
+
+    return fem_drop
+
+
 def _rotor():
     from freecad_addon.fc import fem_rotor
 
@@ -42,11 +48,11 @@ def _mods():
     return B, F
 
 # 完全法瞬态在算例里也是 transient（method = direct）；界面上单列一种，参数不同（细则-F13 PR ⑥）
-STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth", "rotor")
+STEP_TYPES = ("static", "modal", "buckling", "harmonic", "random", "response_spectrum", "transient", "creep", "collapse", "fracture", "crack_growth", "rotor", "drop")
 STEP_NAMES = {"static": "静力", "modal": "模态", "buckling": "屈曲", "harmonic": "谐响应", "random": "随机振动", "response_spectrum": "响应谱",
               "transient": "瞬态（模态叠加）", "transient_direct": "瞬态（完全法：可带接触、塑性）", "creep": "蠕变（逐步）", "collapse": "压溃（带初始缺陷）",
               "fracture": "断裂（裂纹会不会突然断）", "crack_growth": "裂纹扩展（还能用多少次）",
-              "rotor": "转子动力学（临界转速）"}
+              "rotor": "转子动力学（临界转速）", "drop": "跌落"}
 CASE_KINDS = ("dead", "operating", "accidental", "test", "other")
 CASE_NAMES = {"dead": "自重", "operating": "工作", "accidental": "偶然（急停、冲击）", "test": "试验", "other": "其他"}
 SPECS = ("hyperelastic", "creep", "isochronous", "orthotropic", "layup")     # 参数写在“参数”一栏的材料模型
@@ -145,7 +151,11 @@ PARAMS = {
     "transient_direct": (("end_time_s", "结束时间 s", "float"), ("time_step_s", "输出间隔 s", "float"), ("max_increment_s", "步长上限 s", "float"),
                          ("shortest_period_s", "最短周期 s", "period"), ("amplitude", "幅值表 时间:系数", "amp"),
                          ("rayleigh", "瑞利阻尼 阻尼比,频率1,频率2", "rayleigh"), ("large_deformation", "大变形", "bool"),
-                         ("increment_check", "步长核查", "yesno")),
+                         ("increment_check", "步长核查", "yesno"), ("initial_velocity", "起步速度 m/s 零件:x,y,z", "velocity")),
+    # 跌落（细则-F20）：时长、输出间隔、步长上限不写由程序定
+    "drop": (("drop_height_mm", "跌落高度 mm", "float"), ("impact_speed_m_s", "撞击速度 m/s", "float"), ("down", "朝下方向", "vec3"), ("friction", "摩擦系数", "float"),
+             ("end_time_s", "结束时间 s", "float"), ("time_step_s", "输出间隔 s", "float"), ("max_increment_s", "步长上限 s", "float"),
+             ("rayleigh", "瑞利阻尼 阻尼比,频率1,频率2", "rayleigh"), ("increment_check", "步长核查", "yesno")),
     "transient": (("end_time_s", "结束时间 s", "float"), ("time_step_s", "时间步长 s", "float"), ("damping_ratio", "阻尼比", "float"),
                   ("amplitude", "幅值表 时间:系数", "amp"), ("n_modes", "模态数", "int")),
     "creep": (("duration_h", "保持时间 h", "float"), ("max_increment_h", "步长上限 h", "float"), ("increment_check", "步长核查", "yesno"),
@@ -191,6 +201,8 @@ def step_of(kind: str, params: dict) -> dict:
         return {"type": "fracture", **p, **({"limit_load": ll} if ll else {})}
     if kind == "rotor":
         return _rotor().step_params(params)
+    if kind == "drop":
+        return _drop().step_params(params)
     if kind == "crack_growth":
         miss = [t for k, t in (("crack", "裂纹"), ("min_over_max", "最小载荷比最大载荷"), ("cycles_required", "要求次数")) if params.get(k) is None]
         if miss:
@@ -330,6 +342,8 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
             v = v.upper()
         elif kind == "yesno":
             v = ("yes" if v else "no") if en else ("是" if v else "否")
+        elif kind == "velocity":
+            v = _drop().format_velocity(v)
         elif kind == "rayleigh":
             v = f"{v['damping_ratio']:g}, {v['f1_hz']:g}, {v['f2_hz']:g}"
         elif kind == "axial":
@@ -409,6 +423,8 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                 if val.lower() not in ("cqc", "srss"):
                     raise ValueError
                 out[key] = val.lower()
+            elif t == "velocity":                            # 起步速度（细则-F20）：零件: x, y, z / 零件: …
+                out[key] = _drop().parse_velocity(val)
             elif t == "rayleigh":
                 z, f1, f2 = (float(x) for x in val.replace("，", ",").split(","))
                 out[key] = {"damping_ratio": z, "f1_hz": f1, "f2_hz": f2}
@@ -454,6 +470,12 @@ def _parts(analysis) -> list:
         if p not in out:
             out.append(p)
     return out or _only_solid(analysis)
+
+
+def _part_ids(analysis) -> list[tuple[str, str, str]]:
+    """[(实体编号, 对象名, 标签)]"""
+    B, _F = _mods()
+    return [((B._jget(p, "FapBody") or {}).get("id") or p.Name, p.Name, p.Label) for p in _parts(analysis)]
 
 
 def _only_solid(analysis) -> list:
@@ -518,7 +540,7 @@ def current(analysis) -> dict:
             "rotor": _rotor().now(analysis, rest), "remote": _remote().now(analysis),
             "reference_temperature_c": rest.get("reference_temperature_c"), "fatigue": copy.deepcopy(rest.get("fatigue")),
             "load_cases": copy.deepcopy(rest.get("load_cases") or []),
-            "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": copy.deepcopy(steps),
+            "combinations": copy.deepcopy(rest.get("combinations") or []), "steps": _drop().names_for_panel(copy.deepcopy(steps), _part_ids(analysis)),
             "mesh_size_mm": (rest.get("mesh") or {}).get("size_mm"), "mesh_element": _mesh_element(rest.get("mesh") or {}),
             "mesh_adaptive": copy.deepcopy((rest.get("mesh") or {}).get("adaptive")),
             "shell_element": next((b.get("shell_element", "S6") for b in bodies.values() if b.get("kind") == "shell"), "S6")}
@@ -931,6 +953,7 @@ def apply(analysis, cfg: dict, step_dir: Path | None = None) -> dict:
         rest["bodies"] = bodies
         rest["steps"] = _rotor().to_steps(analysis, cfg["rotor"], cfg["steps"], cfg.get("links") or []) if "rotor" in cfg \
             else copy.deepcopy(cfg["steps"])
+        rest["steps"] = _drop().ids_for_study(rest["steps"], _part_ids(analysis))      # 细则-F20
         if "mesh_size_mm" in cfg or "mesh_element" in cfg or "mesh_adaptive" in cfg:   # 细则-F3：大模型在界面里调网格（空 = 自动：包络对角线 / 30）
             keep = {"size_mm"} if "mesh_size_mm" in cfg else set()
             keep |= {"element", "hex_type"} if "mesh_element" in cfg else set()

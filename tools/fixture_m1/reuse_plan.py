@@ -88,7 +88,7 @@ def _plates(rec: dict, geom: dict, real_plates) -> tuple[dict | None, list[list[
     """旧底板、换底板时依次试的几组（标准底板都不行，最后改用按零件开孔的）、离旧位置多远算附近"""
     pl = rec["scheme"]["plate"]
     if pl["drilled"]:
-        ref = next(r for r in DR.refs(real_plates) if f"M{F._plate_thread(r)[2]}" == pl["thread"])
+        ref = DR.ref_of(int(pl["thread"][1:]), real_plates)
         L, W, _ = pl["size_mm"]
         up = sorted(((a, b) for a in F.DRILL_LENGTHS for b in F.DRILL_WIDTHS if a >= b and a >= L and b >= W and (a, b) != (L, W)),
                     key=lambda s: (s[0] * s[1], s[0]))

@@ -22,7 +22,7 @@ GOOD = _secs("用{{scheme}}定位，{{n_support}}个支承托住底面。", "{{n
 def test_sentence_rules():
     import json
     from pathlib import Path
-    case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case = json.loads((Path(FX.ROOT) / "tests/fixtures/before_s24/cases/nist_ftc_06.json").read_text(encoding="utf-8"))
     case["checks"] |= {"夹得住_结论": "示意不通过", "夹得住_s": 1.08}                          # S11 后七例都示意通过，要一个不通过的例子就在副本里设
     fs, lab = FX.facts(case), case["checks"]["夹得住_结论"]
     assert lab == "示意不通过"
@@ -51,7 +51,7 @@ def test_small_part_must_state_the_heavy_load_verdict():
     """ADR-0260 S9：小零件换普通档载荷的结论不说就退回；两种载荷写在一句里要人看"""
     import json
     from pathlib import Path
-    case = json.loads((Path(FX.ROOT) / "examples/fixtures/cases/wq_takeuplever/case.json").read_text(encoding="utf-8"))
+    case = json.loads((Path(FX.ROOT) / "tests/fixtures/before_s24/cases/wq_takeuplever.json").read_text(encoding="utf-8"))
     fs = FX.facts(case)
     assert fs["heavy_label"]["value"] == "示意不通过" and case["checks"]["夹得住_结论"] == "示意通过" and fs["n_std"]["value"] == 12          # 装过渡板 4 螺钉 2 销，装定位板 4 螺钉 2 销
     assert any("普通档" in b for b in FX.audit(GOOD, case)["bad"])

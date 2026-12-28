@@ -46,6 +46,8 @@ MUTANTS = {
     "LINKK105": ("求解器输入", "弹簧单元的刚度 +5 %（弹簧、衬套、弹性支承）", "solver input", "spring element stiffness +5 % (springs, bushings, elastic supports)"),
     "RIGIDSOFT": ("求解器输入", "远端点的刚性连接当成柔性写", "solver input", "rigid remote coupling written as deformable"),
     "INERTIA0": ("求解器输入", "附加质量的转动惯量漏写", "solver input", "rotary inertia of added masses left out"),
+    "VELO105": ("求解器输入", "起步速度、撞击速度 +5 %", "solver input", "starting and impact velocity +5 %"),
+    "DROPGUARD": ("核查", "跌落的能量、冲量、离开地面三项核查失灵", "checks", "drop checks for energy, impulse and leaving the floor disabled"),
     "STIFFGUARD": ("核查", "连接件过硬的算前检查失灵", "checks", "overly stiff connectors not flagged before solving"),
 }
 

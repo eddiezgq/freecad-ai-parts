@@ -2,7 +2,7 @@
  "format": "fixture-scheme-record/1",
  "id": "joint_shaft",
  "source": {
-  "part": "joint_shaft",
+  "part": "geometry",
   "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
   "step_sha256": "b400e0309c5b5854f1b8280e78c43d866afb36bb4938678e5f8faa3501bb3143",
   "result": "examples/fixtures/intake/joint_shaft/auto.json"
@@ -53,14 +53,226 @@
   }
  },
  "scheme": {
-  "mode": "hole+face"
+  "mode": "short-cylinder+face",
+  "template": "site-R3",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m8-300x300x50",
+   "drilled": true,
+   "size_mm": [
+    300.0,
+    300.0,
+    50.0
+   ],
+   "thread": "M8"
+  },
+  "contacts": [
+   {
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 4,
+    "at": [
+     0.073324,
+     0.5
+    ],
+    "point_mm": [
+     -31.9991,
+     -0.0017,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 4,
+    "at": [
+     0.713338,
+     0.873355
+    ],
+    "point_mm": [
+     16.0009,
+     27.9983,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 4,
+    "at": [
+     0.713338,
+     0.126645
+    ],
+    "point_mm": [
+     16.0009,
+     -28.0017,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "侧定位柱1",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     37.5,
+     0.0,
+     5.0
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m8-d20x18-42852ec0",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "侧定位柱2",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     0.0,
+     37.5,
+     5.0
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m8-d20x18-42852ec0",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 0,
+    "at": [
+     0.073324,
+     0.499954
+    ],
+    "point_mm": [
+     -31.9991,
+     -0.0017,
+     10.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 0,
+    "at": [
+     0.713338,
+     0.873309
+    ],
+    "point_mm": [
+     16.0009,
+     27.9983,
+     10.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 0,
+    "at": [
+     0.713338,
+     0.1266
+    ],
+    "point_mm": [
+     16.0009,
+     -28.0017,
+     10.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m8-300x300x50": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 3,
+   "fixture_element.fap-design.sp-m8-d20x18-42852ec0": 2,
+   "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50": 3
+  }
  },
  "result": {
-  "assembled": false,
-  "seconds": 0.287,
-  "stuck": [
-   "方案族模板：压紧点 r = 21（沿孔轴线两侧）落不进对面平面组 plane4（离边 ≥ 3），这一版不放"
-  ]
+  "assembled": true,
+  "seconds": 7.395,
+  "locating": "fail",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 9.31,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.0905,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 77.3,
+   "torque_low": 0.4223,
+   "torque_high": 1.0,
+   "yield_need_mpa": 49.0,
+   "seconds": 0.2
+  }
  },
  "rules": {
   "fixture-families": "1",
@@ -68,5 +280,8 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
  }
 }

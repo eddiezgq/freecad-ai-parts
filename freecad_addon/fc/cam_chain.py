@@ -9,6 +9,8 @@ import math
 SIDES = ("auto", "left", "right", "outside", "inside", "on")
 DIRS = ("climb", "conventional")          # 走刀方向：顺铣 / 逆铣（ADR-0339）
 MODES = ("auto", "window", "3d")          # 怎么接链：点一条自动接 / 只用选中的边（窗口框选，ADR-0346）/ 三维链（ADR-0347）
+WIN_HOW = ("in", "in_cross", "cross", "out_cross", "out")   # 窗口判法（ADR-0353，Mastercam 的 内 / 内+相交 / 相交 / 外+相交 / 外）
+WIN_HOW_ZH = {"in": "框内", "in_cross": "框内 + 相交", "cross": "相交", "out_cross": "框外 + 相交", "out": "框外"}
 GUARD_SHRINK = 0.01   # 三维链防过切：刀具半径收 0.01 mm 再查（刀侧刃正好贴墙不算碰；与比对用的三角化弦高同量级，ADR-0352）
 MITER_MAX = 4.0       # 三维链左右偏置：拐角处按半角放大，最多放大这么多倍（ADR-0347 第 2 条）
 PROBE = 0.05          # 判料在哪一边：链两侧、链高度以上各 0.05 mm 处看在不在零件实体里
@@ -93,6 +95,105 @@ def parse_start(s: str):
     if not m:
         raise ChainError(f"起点 {s} 不是零件上的顶点，也不是坐标：写顶点名（如 Vertex7）或坐标（如 X12.5 Y30）")
     return ("xy", (float(m.group(1)), float(m.group(2))))
+
+
+def parse_window(text: str) -> list[tuple]:
+    """窗口文字（ADR-0353）→ 多边形顶点 [(x, y), …]（零件坐标 mm）。"X Y; X Y; X Y…" 至少 3 个点；正好 2 个点 = 矩形的两个对角。
+    全角分号、逗号当分隔也认；空 → []；别的报错"""
+    import re
+
+    t = (text or "").replace(chr(0xFF1B), ";").replace(chr(0xFF0C), ",").strip()
+    if not t:
+        return []
+    pts = []
+    for g in [g for g in t.split(";") if g.strip()]:
+        nums = re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", g)
+        if len(nums) != 2 or re.sub(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)|[XxYy,\s]", "", g):
+            raise ChainError(f"窗口 {text} 写错了：每个点写“X Y”，点之间用分号隔开（如 0 0; 40 0; 40 30）")
+        pts.append((float(nums[0]), float(nums[1])))
+    if len(pts) == 2:
+        (x0, y0), (x1, y1) = pts
+        if abs(x1 - x0) < 1e-6 or abs(y1 - y0) < 1e-6:
+            raise ChainError("窗口：两个点是矩形的对角，X、Y 都要不一样")
+        pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if len(pts) < 3:
+        raise ChainError("窗口至少要 3 个点（或 2 个点当矩形对角）")
+    a = 0.5 * sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(pts, pts[1:] + pts[:1], strict=True))
+    if abs(a) < 1e-6:
+        raise ChainError("窗口的点在一条线上，围不出面积")
+    return pts
+
+
+def _in_poly(p: tuple, poly: list[tuple]) -> bool:
+    """点在多边形里（射线法；正好在边上算里面）"""
+    x, y = p
+    inside = False
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1], strict=True):
+        cr = (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)
+        if abs(cr) < 1e-9 and min(x0, x1) - 1e-9 <= x <= max(x0, x1) + 1e-9 and min(y0, y1) - 1e-9 <= y <= max(y0, y1) + 1e-9:
+            return True
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
+
+
+def _cross(a, b, c, d) -> bool:
+    """线段 ab 与 cd 正经相交（端点碰到也算）"""
+    def o(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return 0 if abs(v) < 1e-12 else (1 if v > 0 else -1)
+    o1, o2, o3, o4 = o(a, b, c), o(a, b, d), o(c, d, a), o(c, d, b)
+    if o1 != o2 and o3 != o4:
+        return True
+    def on(p, q, r):
+        return min(p[0], q[0]) - 1e-12 <= r[0] <= max(p[0], q[0]) + 1e-12 and min(p[1], q[1]) - 1e-12 <= r[1] <= max(p[1], q[1]) + 1e-12
+    return (o1 == 0 and on(a, b, c)) or (o2 == 0 and on(a, b, d)) or (o3 == 0 and on(c, d, a)) or (o4 == 0 and on(c, d, b))
+
+
+def classify(pts: list[tuple], poly: list[tuple]) -> str:
+    """一条边（折线点，XY）相对窗口：in = 全在里面 / out = 全在外面 / cross = 跨过窗口边界（ADR-0353）"""
+    ins = [_in_poly(p[:2], poly) for p in pts]
+    if any(ins) and not all(ins):
+        return "cross"
+    pe = list(zip(poly, poly[1:] + poly[:1], strict=True))
+    for a, b in itertools.pairwise(pts):
+        if any(_cross(a[:2], b[:2], c, d) for c, d in pe):
+            return "cross"
+    return "in" if ins and ins[0] else "out"
+
+
+def pick(cls: str, how: str) -> bool:
+    """判法下这条边要不要（Mastercam：内 / 内+相交 / 相交 / 外+相交 / 外）"""
+    return cls in {"in": ("in",), "in_cross": ("in", "cross"), "cross": ("cross",),
+                   "out_cross": ("out", "cross"), "out": ("out",)}[how]
+
+
+def window_pick(shape, poly: list[tuple], how: str, sag: float = 0.01) -> tuple[list[str], int]:
+    """按窗口挑零件上的水平边（ADR-0353）→ (边名, 因为同一 XY 有更低的边而丢掉的个数)。
+    同一条 XY 轮廓在几个高度上都有边（凸台的顶边和根部的边）只留最低的那条——铣到底"""
+    if how not in WIN_HOW:
+        raise ChainError(f"窗口判法 {how!r} 不认识：" + " / ".join(f"{k} = {v}" for k, v in WIN_HOW_ZH.items()))
+    edges = shape.Edges
+    sel = []
+    for i, e in enumerate(edges):
+        if not _flat(e):
+            continue
+        pts = [(v.x, v.y) for v in e.discretize(Deflection=sag)]
+        if len(pts) >= 2 and pick(classify(pts, poly), how):
+            sel.append(i)
+
+    def sig(e):
+        m = e.valueAt(0.5 * sum(e.ParameterRange))
+        ends = sorted((round(v.Point.x, 4), round(v.Point.y, 4)) for v in e.Vertexes)
+        return (tuple(ends), round(m.x, 4), round(m.y, 4), round(e.Length, 4))
+
+    low: dict = {}
+    for i in sel:
+        k = sig(edges[i])
+        if k not in low or edges[i].BoundBox.ZMin < edges[low[k]].BoundBox.ZMin:
+            low[k] = i
+    keep = sorted(low.values())
+    return [f"Edge{i + 1}" for i in keep], len(sel) - len(keep)
 
 
 def _groups(shape, chosen: set, first: int | None) -> list[list[int]]:
@@ -574,6 +675,14 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     if mode == "3d":
         return moves3d(shape, spec, stock_top, top, start)
     names = list(spec.get("edges") or [])
+    win_note = ""
+    wt = (spec.get("chain_window") or "").strip()
+    if mode == "window" and wt:                   # 画 / 写一个窗口，按判法挑边（ADR-0353），选中的边不用
+        how = spec.get("chain_window_how") or "in"
+        names, ndup = window_pick(shape, parse_window(wt), how)
+        if not names:
+            raise ChainError(f"按链铣轮廓：窗口（{WIN_HOW_ZH.get(how, how)}）里没有水平边——把窗口画大些或换个判法")
+        win_note = f"，窗口{WIN_HOW_ZH[how]} {len(names)} 条水平边" + (f"（同一轮廓更高的 {ndup} 条没用，铣到最低那条）" if ndup else "")
     cs = curves(shape, names, side, r_off, top, direction=direction, start=start, mode=mode)
     fl = float(spec.get("allow_floor") or 0.0)
     notes = []
@@ -601,7 +710,9 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
             notes.append(f"第 {i} 条链切入切出圆弧会碰零件，改成直插")
     note = "按链铣轮廓：{} 条链，刀在{}".format(len(cs), {"auto": "空的一边", "left": "左边", "right": "右边", "outside": "外边",
                                                     "inside": "里边", "on": "链上"}[side])
-    if mode == "window":
+    if win_note:
+        note += win_note
+    elif mode == "window":
         keep, drop = window_edges(shape, names)
         note += f"，框选 {len(keep)} 条水平边" + (f"（另有 {drop} 个不是水平边的没用）" if drop else "")
     if direction == "conventional":

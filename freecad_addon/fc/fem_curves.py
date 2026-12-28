@@ -147,7 +147,11 @@ def charts(result: dict) -> list[dict]:
             for c in st.get("contact_forces") or []:
                 out.append({"step": sid, "title": T(f"分析步 {sid}：接触 {c['id']} 的法向合力—时间"), "x_label": T("时间 s"), "y_label": T("力 N"),
                             "x": st["times_s"], "y": [float("nan") if v is None else v for v in c["normal_force_n"]], "log_y": False, "mark": None})
-        if st.get("type") == "transient" and st.get("times_s"):
+        if st.get("type") == "drop" and st.get("force_curve"):       # 跌落（细则-F20）
+            from freecad_addon.fc import fem_drop
+
+            out += fem_drop.charts(st)
+        if st.get("type") in ("transient", "drop") and st.get("times_s"):
             for p in st.get("probes") or []:
                 u = p.get("u_mm") or []
                 if len(u) == 3:

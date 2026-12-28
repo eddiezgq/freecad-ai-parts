@@ -75,14 +75,14 @@ def test_section_of_a_box():
 def test_committed_bend_matches_the_plan():
     """弯曲估算和现在这套方案是同一套；讲解里必须说支承钉受力和弯曲"""
     root = Path(__file__).resolve().parents[1]
-    case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case = json.loads((root / "tests/fixtures/before_s24/cases/nist_ftc_06.json").read_text(encoding="utf-8"))
     assert case["bend"]["pads_n"] == [p["force_n"] for p in case["drill"]["pad_loads"]]
     s, k = case["checks"]["夹得住_s"], case["bend"]["torque_ratio"]
     if s > 1.05 * 3.9312:                                                         # 有富余才给“力矩可以降到几成”，降完仍够
         assert k == pytest.approx(3.9312 / s, abs=0.011) and k * s >= 3.93
     else:
         assert k is None and "富余" not in case["bend"]["text"]
-    run = json.loads((root / "examples/fixtures/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
+    run = json.loads((root / "tests/fixtures/before_s24/auto/nist_ftc_06_auto.json").read_text(encoding="utf-8"))["runs"]["real"]
     if any(p["contact"] < 1.0 for p in case["drill"]["pad_loads"]):               # S14：支承靠边放的，悬在零件外面这件事要写明
         assert any("支承钉有一部分悬在零件外面" in n for n in run["notes"])
     bad = FX.audit({"sections": [{"title": s, "text": "示意。"} for s in FX.SECTIONS]}, case)["bad"]
@@ -92,7 +92,7 @@ def test_committed_bend_matches_the_plan():
 
 def test_explain_must_not_invent_a_side_clamp():
     root = Path(__file__).resolve().parents[1]
-    case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case = json.loads((root / "tests/fixtures/before_s24/cases/nist_ftc_06.json").read_text(encoding="utf-8"))
     assert case["side_clamps"] == 0
     say = lambda x: [b for b in FX.audit({"sections": [{"title": FX.SECTIONS[1], "text": x}]}, case)["bad"] if "侧面推" in b]
     assert say("另一个夹紧件从侧面把零件推向第二基准面。") and say("侧压器把零件推向挡块。")
@@ -144,7 +144,7 @@ def test_equal_area_picks_the_most_central_triangle():
 
 def test_pad_pressure_wording_follows_the_number():
     root = Path(__file__).resolve().parents[1]
-    case = json.loads((root / "examples/fixtures/cases/nist_ftc_06/case.json").read_text(encoding="utf-8"))
+    case = json.loads((root / "tests/fixtures/before_s24/cases/nist_ftc_06.json").read_text(encoding="utf-8"))
     for mpa, dent in ((173, False), (377, True)):
         case["bend"]["pads_mpa"] = [12, mpa]
         f = FX.facts(case)["pad_mpa"]

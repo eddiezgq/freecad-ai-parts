@@ -498,6 +498,10 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "description": "材料屈服强度至少要这么多，按力矩下限拧才压不坏"
+            },
+            "eased": {
+              "type": "boolean",
+              "description": "有的压板单独降过力矩（ADR-0260 S24）：torque_low、torque_high 相对降过的力矩，不是相对额定"
             }
           },
           "allOf": [
