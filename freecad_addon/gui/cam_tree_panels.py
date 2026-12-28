@@ -1306,6 +1306,23 @@ class OpPanel:
     CHAIN_MODES = (("auto", "点一条自动接（遇分叉停）"), ("window", "只用选中的边（窗口框选）"),
                    ("3d", "三维链（刀尖沿边的高度走）"))
 
+    CHAIN_WIN_HOW = (("in", "框内"), ("in_cross", "框内 + 相交"), ("cross", "相交"), ("out_cross", "框外 + 相交"), ("out", "框外"))  # ADR-0353
+
+    def _chain_draw(self, kind):
+        """在视图里画窗口（ADR-0353，借 ADR-0351 的画法）：画完写进“窗口”框，不生成草图"""
+        from freecad_addon.fc import cam_draw as DR
+
+        if getattr(self, "_drawer", None) is not None:
+            self._drawer.stop()
+            self._drawer = None
+        view = _active_view()
+        if view is None:
+            self.status.setText(T("没有三维视图，直接在“窗口”框里写坐标"))
+            return
+        self._drawer = ViewDraw(view, self, "chainwin", kind, DR.plane_z(self.job), DR.model_vertices(self.job))
+        self._drawer.start()
+        self.status.setText(T(DRAW_HINTS[kind]))
+
     def _chain_pick_start(self):
         """起点取视图里选中的零件顶点（ADR-0339）；点在边上就取点中的位置 X… Y…（ADR-0346）"""
         import FreeCADGui
@@ -1367,6 +1384,25 @@ class OpPanel:
         self.chain_usesel.clicked.connect(self._chain_use_sel)
         mrow.addWidget(self.chain_usesel)
         f.addRow(T("怎么接链"), mrow)
+        self.chain_win = QtWidgets.QLineEdit((getattr(self.op, "ChainWindow", "") or "").strip())   # 窗口（ADR-0353）
+        self.chain_win.setPlaceholderText(T("空 = 用选中的边；X Y; X Y; X Y…（2 个点 = 矩形对角）"))
+        self.chain_win_how = QtWidgets.QComboBox()
+        for k, txt in self.CHAIN_WIN_HOW:
+            self.chain_win_how.addItem(T(txt), k)
+        self.chain_win_how.setCurrentIndex(max(self.chain_win_how.findData((getattr(self.op, "ChainWindowHow", "") or "in").strip()), 0))
+        wrow = QtWidgets.QHBoxLayout()
+        wrow.addWidget(self.chain_win, 1)
+        wrow.addWidget(self.chain_win_how)
+        self.chain_win_poly = QtWidgets.QPushButton(T("画多边形"))
+        self.chain_win_poly.clicked.connect(lambda: self._chain_draw("polygon"))
+        wrow.addWidget(self.chain_win_poly)
+        self.chain_win_rect = QtWidgets.QPushButton(T("画矩形"))
+        self.chain_win_rect.clicked.connect(lambda: self._chain_draw("rect"))
+        wrow.addWidget(self.chain_win_rect)
+        self.chain_win_clear = QtWidgets.QPushButton(T("清除"))
+        self.chain_win_clear.clicked.connect(lambda: self.chain_win.setText(""))
+        wrow.addWidget(self.chain_win_clear)
+        f.addRow(T("窗口"), wrow)
         self.chain_depth = QtWidgets.QDoubleSpinBox()          # 三维链下压深度（ADR-0347）
         self.chain_depth.setRange(0.0, 50.0)
         self.chain_depth.setDecimals(3)
@@ -1414,7 +1450,7 @@ class OpPanel:
         self.chain_clear.clicked.connect(lambda: self.chain_start.setText(""))
         srow.addWidget(self.chain_clear)
         f.addRow(T("起点"), srow)
-        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；"
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；写了窗口就按判法挑零件上的水平边（框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外，同一轮廓只留最低的）、选中的边不用；"
                                         "三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）")))
         self.tabs.addTab(w, T("链"))
 
@@ -2226,6 +2262,10 @@ class OpPanel:
         from freecad_addon.fc import cam_draw as DR
 
         shape = DR.shape_of(kind, pts)
+        if role == "chainwin":                    # 按链铣轮廓的窗口（ADR-0353）：只写坐标
+            self.chain_win.setText("; ".join(f"{x:.3f} {y:.3f}" for x, y in shape["pts"]))
+            self.status.setText(T("窗口画好了，点“应用”重算"))
+            return None
         doc = self.op.Document
         label = T("{} 加工边界").format(self.op.Label) if role == "boundary" else T("{} 避让区").format(self.op.Label)
         sk = DR.make_sketch(doc, shape, DR.plane_z(self.job), label, self.job)
@@ -2414,6 +2454,12 @@ class OpPanel:
             if not hasattr(op, "ChainStep3d"):
                 op.Proxy.setup(op)
             op.ChainStep3d = self.chain_step3d.value()
+            if not hasattr(op, "ChainWindow"):
+                op.Proxy.setup(op)
+            op.ChainWindow = self.chain_win.text().strip()        # 窗口 + 判法（ADR-0353）
+            op.ChainWindowHow = self.chain_win_how.currentData()
+            if op.ChainWindow and op.ChainMode == "auto":
+                op.ChainMode = "window"
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
