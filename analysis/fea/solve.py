@@ -294,6 +294,33 @@ class no_walls:
 _WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
 
 
+def _outward(gmsh, tri, owner, C, nrm, ln, vol: int, h: float) -> dict[int, int]:
+    """每个面的网格法向朝外（1）还是朝里（−1）。面网格封闭、相邻三角形走向一致时，一整片只要问一次；不一致就返回空的，由调用处逐面问"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    m = int(tri.max()) + 1
+    a, b = tri[:, [0, 1, 2]].ravel(), tri[:, [1, 2, 0]].ravel()
+    t = np.repeat(np.arange(len(tri)), 3)
+    to, back = a * m + b, b * m + a
+    i, j = np.argsort(to), np.argsort(back)
+    if (np.diff(to[i]) == 0).any() or not np.array_equal(to[i], back[j]):      # 每条棱要正好被相邻两个三角形各走一次、方向相反
+        return {}
+    n, piece = connected_components(coo_matrix((np.ones(len(t)), (t[i], t[j])), (len(tri), len(tri))), directed=False)
+    out: dict[int, int] = {}
+    for p in range(n):
+        on = np.nonzero(piece == p)[0]
+        k = on[int(np.argmax(ln[on]))]
+        for e in (1e-3, 1e-2, 5e-2, 0.2):                          # 曲面上三角形形心不在面上，离得太近时两边都在（或都不在）零件里：走远一点再问
+            ins = [bool(gmsh.model.isInside(3, vol, (C[k] + s * e * h * nrm[k]).tolist())) for s in (1.0, -1.0)]
+            if ins[0] != ins[1]:
+                break
+        else:
+            return {}
+        out.update(dict.fromkeys(owner[on].tolist(), -1 if ins[0] else 1))
+    return out
+
+
 def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     """按壁厚定尺寸（线索 #15，细则-F5 决定 2）：每个面三角形从形心沿法向（两个方向）打射线，打到对面、法向大致平行、
     中点在零件里面的三角形，距离就是这里的壁厚。只收壁厚 < h / WALL_RATIO 的点 → [(位置, 壁厚)]"""
@@ -315,7 +342,7 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 0
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
-    owner = np.asarray(owner, np.int64)[keep]
+    owner, solid_tri = np.asarray(owner, np.int64)[keep], keep
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
     rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
@@ -360,8 +387,11 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     out = []
     hits = np.nonzero(np.isfinite(best))[0]
     outward: dict[int, int] = {}
-    if len(hits) > WALL_ASK_EACH:                                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
-        for f in np.unique(owner[hits]):
+    faces = np.unique(owner[hits])
+    if len(vols) == 1 and len(faces) > (200 if len(hits) > WALL_ASK_EACH else 1000):      # 上万个小平面时每面问一次也要七八分钟（细则-F21）
+        outward = _outward(gmsh, np.asarray(tri, np.int64)[solid_tri], owner, C, nrm, ln, vols[0], h)
+    if not outward and len(hits) > WALL_ASK_EACH:                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
+        for f in faces:
             on = np.nonzero(owner == f)[0]
             k = on[int(np.argmax(ln[on]))]
             ins = [any(gmsh.model.isInside(3, v_, (C[k] + sg * 1e-3 * h * nrm[k]).tolist()) for v_ in vols) for sg in (1.0, -1.0)]
