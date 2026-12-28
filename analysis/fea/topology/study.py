@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.fea import trust
-from analysis.fea.topology import core, model, solid
+from analysis.fea.topology import core, model, smooth, solid
 
 ENERGY_TOL = 0.10                    # 格子模型与正式有限元的应变能差
 GREY_TOL = 0.05
@@ -25,6 +25,7 @@ ROUND_SHARE = 0.36                   # 凹角抹圆的长度 ÷ 最小壁厚：�
 LIMITS = [
     "拓扑优化的结果是小平面拼成的实体，不能像草图那样改尺寸",
     "找到的是局部最优：离参考下限还差多少写在结果里，不保证没有更好的形状",
+    "复核的应力按光滑曲面算（节点挪到了小平面所近似的光滑面上）；实体上小平面之间的折痕、打印的表面粗糙没有计入",
     "优化只管刚度；应力、疲劳、振动要看重新做的有限元，优化时没有当作目标",
 ]
 
@@ -118,7 +119,7 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         return {**res, "trust": {"items": items, "verdict": trust.FAIL}}
     items.append(trust.item("连通", trust.PASS, "受力面与约束面连成一块" + (f"，去掉了 {piece['pieces'] - 1} 个孤岛" if piece["pieces"] > 1 else "")))
     want = ratio * M["volume_mm3"]
-    p, t, iso, _v = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]), float(spec["min_size_mm"]))
+    p, t, iso, _v, field = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]), float(spec["min_size_mm"]))
     thick = solid.thickness(M, p, t)
     if math.isfinite(thick):
         res["thinnest_mm"] = round(thick, 2)
@@ -131,6 +132,7 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
     except Exception as e:  # noqa: BLE001 — 几何内核的错误五花八门：一律写明原因，不给实体
         items.append(trust.item("体积", trust.FAIL, f"没有做成实体：{e}", "把最小壁厚调大（格子变粗、小平面变少）再算"))
         return {**res, "trust": {"items": items, "verdict": trust.FAIL}}
+    smooth.save(step, field)
     res.update(step_path=str(step), volume_mm3=round(w["volume_mm3"], 1), facets=w["facets"], iso=round(iso, 3))
     off = w["volume_mm3"] / want - 1
     good = abs(off) <= VOLUME_TOL and w["solids"] == 1

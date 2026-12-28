@@ -22,6 +22,7 @@ from analysis.fea import contact_diag as CD
 from analysis.fea import links as LK
 from analysis.fea import remote as RP
 from analysis.fea.ccx_selftest import contact_selftest
+from analysis.fea.topology import smooth
 
 FORMAT = "fea-study/1"
 SUPPORT_TYPES = ("fixed", "cyl_support")
@@ -777,7 +778,11 @@ def _concave_edges(inner: dict) -> list[dict]:
     for b in inner["bodies"]:
         if b.get("step_path") and not b.get("kind"):
             try:
-                out += geometry.concave_edges(b["step_path"])
+                ce = geometry.concave_edges(b["step_path"])
+                organic = smooth.load(b["step_path"])
+                if organic is not None:                           # 小平面之间的折痕：复核时已经挪成光滑面，不算没倒圆的内角
+                    ce = [e for e in ce if np.median(organic.off(np.array(e["points"], float))[0]) > 0.6 * organic.step.max()]
+                out += ce
             except Exception:  # noqa: BLE001, S110  读不出凹棱不影响计算
                 pass
     return out

@@ -287,7 +287,7 @@ def test_a_wrong_volume_never_becomes_a_part(tmp_path, monkeypatch):
     M, _i, _m = _built(None, s)
     rho = M["keep"] | (M["active"] & (np.arange(M["n"][1])[None, :, None] < M["n"][1] // 2))
     want = float((rho * M["fraction"]).sum() * np.prod(M["size"]))
-    p, t, _iso, _v = solid.shape(M, rho.astype(float), want)
+    p, t, _iso, _v, _f = solid.shape(M, rho.astype(float), want)
     got = solid.write_step(M, p, t, tmp_path / "o.step")
     assert got["solids"] == 1 and got["volume_mm3"] == pytest.approx(want, rel=0.03)
     with pytest.raises(solid.SolidFailed):

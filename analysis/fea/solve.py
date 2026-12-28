@@ -38,6 +38,7 @@ from analysis.fea import hyper as HY
 from analysis.fea import links as LK
 from analysis.fea import remote as RP
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
+from analysis.fea.topology import smooth as SM
 
 MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
 TIME_LIMIT_S = 1800    # 没有人在旁边确认的计算（AI 起草后直接算、脚本、批量）的每次求解时限；界面里人确认过估计的传 0 = 不限
@@ -1342,6 +1343,9 @@ def _prep_body(gmsh, body, setup, tmp):
         ntags, xyz, tets = mesh_step(gmsh, body["step_path"], size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls,
                                       size_div=div, size_field=body.get("size_field"), crack=crk,
                                       curvature=CURVATURE if setup.get("rigid_check") else msh.get("curvature_elements", CURVATURE))
+        organic = SM.load(body.get("step_path")) if crk is None else None
+        if organic is not None:                                   # 拓扑优化出来的小平面实体：节点挪到光滑面上（细则-F21）
+            ntags, xyz, tets, _moved = SM.move(gmsh, organic, tets)
         qual = quality(gmsh)
         if crk is not None:
             CK.open_up(gmsh, crk)

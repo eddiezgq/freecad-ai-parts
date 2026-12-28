@@ -179,7 +179,8 @@ def _resample(v, pad, count, new):
 
 
 def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0, width: float = 0.0):
-    """光顺后的封闭表面（mm）。等值面的高度调到与原零件求交后的体积等于目标。返回（点, 三角形, 等值, 估计体积）"""
+    """光顺后的封闭表面（mm）。等值面的高度调到与原零件求交后的体积等于目标。返回（点, 三角形, 等值, 估计体积, 光滑场）"""
+    from analysis.fea.topology import smooth as F
     from analysis.fea.topology.model import fill
 
     v, pad = _extend(model, rho)
@@ -203,13 +204,16 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
     base = origin + step * (0.5 - pad)
     first = np.full(3, pad - 0.5)                                 # 外包盒的六个面（按格计）
     last = first + new
+    flat = [f for f in (model.get("faces") or {}).values() if f["kind"] == "plane"]
+    planes = [[*f["normal"], float(np.dot(f["normal"], f["center"]))] for f in flat]
     lo, hi, best = 0.15, 0.85, None
     for _ in range(9):
         iso = (lo + hi) / 2
         p, t = surface(v, iso)
-        p = _straddle(p, smooth(p, t), first, last) * step + base
+        # 点落在光滑场的等值面上（贴外包盒的那一层只在面内挪）：有限元复核时节点要挪的距离就小
+        p = _straddle(p, F.Field(v, np.zeros(3), np.ones(3), iso).pull(smooth(p, t)), first, last) * step + base
         got = float((fill(p[t], model["n"], model["size"], model["origin"]) * model["fraction"]).sum() * np.prod(size))
-        best = (p, t, iso, got)
+        best = (p, t, iso, got, F.Field(v, base, step, iso, planes))
         if abs(got / target_mm3 - 1) < 0.004:
             break
         lo, hi = (iso, hi) if got > target_mm3 else (lo, iso)
