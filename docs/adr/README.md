@@ -145,3 +145,4 @@
 | 0354 | [0354-cam-path-display-turn-finish3d.md](0354-cam-path-display-turn-finish3d.md) | 问渠CAM 刀路显示：车削不按方向判（纵车不是下刀）、车削和三维精加工的进退刀打标记（只给显示，程序不变）（对标清单 H4） | 已接受 |
 | 0355 | [0355-fea-topology-3d.md](0355-fea-topology-3d.md) | 有限元三维拓扑优化：自写优化器找形状，变回实体后重新做有限元才给强度结论（对标表 7.13） | 已接受 |
 | 0356 | [0356-cam-chain-zrange-window3d.md](0356-cam-chain-zrange-window3d.md) | 问渠CAM 按链铣轮廓按高度范围筛边（先筛再挑最低的，能挑中间那一层；自动接下报错）、三维链用窗口（不竖直的边，分叉提示写范围）（对标清单 H3） | 已接受 |
+| 0358 | [0358-cam-parallel-depths-updown.md](0358-cam-parallel-depths-updown.md) | 问渠CAM 平行精加工多层（最终刀路抬高 k × 层深、按层从上往下）、只下坡 / 只上坡（Z 拐点拆开）；复制工序带上平行精加工参数（对标清单 B3） | 已接受 |

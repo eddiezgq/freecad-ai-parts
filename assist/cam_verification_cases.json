@@ -4924,6 +4924,36 @@
    "en": "chain contour with window + Z range: full calculation has no error-level checks (simulation confirms no gouge); a range under auto-chain or a malformed range raises an error"
   },
   "source": "ADR-0356"
+ },
+ {
+  "id": "CAM-574",
+  "test": "tests/test_cam_parallel_depth_0358.py::test_updown_split",
+  "category": "must",
+  "title": {
+   "zh": "平行精加工只下坡 / 只上坡：每段 Z 单调（只下坡最大上升量 0）、拆开不丢点、不过切",
+   "en": "parallel finishing descend / ascend only: every segment monotonic in Z (zero rise when descending), no points lost, no gouge"
+  },
+  "source": "ADR-0358"
+ },
+ {
+  "id": "CAM-575",
+  "test": "tests/test_cam_parallel_depth_0358.py::test_depth_layers",
+  "category": "must",
+  "title": {
+   "zh": "平行精加工多层：各层 = 最终刀路逐点抬高 k × 层深、从上往下，最后一层与一层时逐点相同",
+   "en": "parallel finishing multiple depths: each layer is the final path raised by k × stepdown, top to bottom; the last layer equals the single pass exactly"
+  },
+  "source": "ADR-0358"
+ },
+ {
+  "id": "CAM-576",
+  "test": "tests/test_cam_parallel_depth_0358.py::test_fc_parallel_depths_calculate_and_copy",
+  "category": "must",
+  "title": {
+   "zh": "平行精加工 3 层 + 只下坡整步计算没有错误级检查；复制工序带上角度、上下坡、多层",
+   "en": "parallel finishing with 3 depths + descend only: full calculation has no error-level checks; copying the op keeps angle, up/down and depth settings"
+  },
+  "source": "ADR-0358"
  }
 ]
 }

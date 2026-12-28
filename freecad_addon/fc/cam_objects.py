@@ -37,6 +37,7 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹",
               "chain": "按链铣轮廓"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
+PARALLEL_PROPS = ("PassAngle", "PassDir", "CrossPass", "PassUpDown", "DepthPasses", "DepthStep")   # 平行精加工参数，复制工序时跟着走（ADR-0358）
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
                     "spiral", "radial", "parallel", "zlevel", "chain")    # 铣：可留侧壁 / 底面余量
@@ -300,6 +301,9 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "SlopeTo", "平行 / 等高 / 等残高精加工：只铣坡度到这个角度为止的面（度，90 = 竖直）", 90.0)
         _add(obj, "App::PropertyString", "PassDir", "平行精加工：both = 往复，one_way = 都沿行的方向（顺铣），other_way = 都反过来", "both")
         _add(obj, "App::PropertyBool", "CrossPass", "平行精加工：再加一组转 90° 的行（减小残留）", False)
+        _add(obj, "App::PropertyString", "PassUpDown", "平行精加工：上下坡（both = 都切，down = 只下坡，up = 只上坡；ADR-0358）", "both")
+        _add(obj, "App::PropertyInteger", "DepthPasses", "平行精加工：多层，分几层铣到底（1 = 一层；上面各层 = 最终刀路抬高 k × 层深；ADR-0358）", 1)
+        _add(obj, "App::PropertyFloat", "DepthStep", "平行精加工：多层层深（mm）", 0.0)
         # 等高精加工（ADR-0264）：只对 contour 有用
         _add(obj, "App::PropertyBool", "AddCuts", "等高精加工：缓处两层沿面距离超过行距的地方加层", True)
         _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
@@ -1542,6 +1546,12 @@ def _mill_spec(job, op):
         spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
         spec["direction"] = (getattr(op, "PassDir", "") or "both").strip()
         spec["cross"] = bool(getattr(op, "CrossPass", False))
+        ud = (getattr(op, "PassUpDown", "") or "both").strip()
+        if ud != "both":                          # 只下坡 / 只上坡（ADR-0358）；只写和缺省不同的
+            spec["updown"] = ud
+        if int(getattr(op, "DepthPasses", 1) or 1) > 1:   # 多层（ADR-0358）
+            spec["depth_passes"] = int(op.DepthPasses)
+            spec["depth_step_mm"] = float(getattr(op, "DepthStep", 0.0))
     if op.OpKind == "zlevel":                    # 等高精加工（ADR-0264）
         spec["slope_from_deg"] = float(getattr(op, "SlopeFrom", 0.0))
         spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
@@ -4277,7 +4287,7 @@ def copy_op(op):
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
     for k in (BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ROUGH3D_PROPS + LINK_PROPS
-              + ("SlopeFrom", "SlopeTo")):   # 加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
+              + PARALLEL_PROPS + ("SlopeFrom", "SlopeTo")):   # 平行精加工（ADR-0263、ADR-0358）、加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
