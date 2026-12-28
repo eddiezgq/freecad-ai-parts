@@ -1,0 +1,1759 @@
+{
+ "part_type": "gearbox",
+ "statement": "单级直齿圆柱齿轮减速箱的箱体（示意数据，不是哪一台真机的数据）。\n箱体沿两根轴的轴线所在水平面剖分成箱座和箱盖，两根轴水平、互相平行，中心距 120 mm。\n小齿轮分度圆直径 60 mm，齿顶圆直径 65 mm；大齿轮分度圆直径 180 mm，齿顶圆直径 185 mm；齿宽 30 mm，压力角 20°。两个齿轮都装在两轴承的正中间。\n小齿轮轴传递的扭矩 50 N·m，长期反复作用，正反转都有。两根轴的外伸端只接联轴器，没有外加的径向力和轴向力。\n小齿轮轴两端各用一个深沟球轴承 6008，大齿轮轴两端各用一个深沟球轴承 6010。\n轴线到安装底面高 135 mm。齿轮端面到箱体内壁 10 mm，齿顶到箱体侧壁和箱顶的内壁 12 mm，大齿轮齿顶到箱底内壁不小于 25 mm。\n每个轴承孔外端用 4 个 M5 螺钉固定端盖。\n箱盖和箱座用 M8 的 8.8 级内六角螺钉连接，拧紧力矩 22 N·m；箱座用 4 个 M10 的 8.8 级内六角螺钉固定在机架上，拧紧力矩 44 N·m；螺钉的摩擦系数都是 0.12。接合面是干净的机加工面，摩擦系数 0.15。\n受载后两根轴的中心距变化不超过 0.02 mm。\n材料 HT200，砂型铸造后机加工。安全系数不小于 2。在满足以上要求的前提下越轻越好。\n",
+ "conditions": {
+  "center_distance_mm": 120.0,
+  "face_width_mm": 30.0,
+  "pressure_angle_deg": 20.0,
+  "torque_nm": 50.0,
+  "axis_height_mm": 135.0,
+  "side_clearance_mm": 10.0,
+  "tip_clearance_mm": 12.0,
+  "bottom_clearance_mm": 25.0,
+  "interface_friction": 0.15,
+  "required_safety": 2.0,
+  "max_center_change_mm": 0.02,
+  "pinion": {
+   "pitch_d_mm": 60.0,
+   "tip_d_mm": 65.0
+  },
+  "gear": {
+   "pitch_d_mm": 180.0,
+   "tip_d_mm": 185.0
+  },
+  "pinion_bearing": {
+   "id": "bearing.nsk-ltd.6008",
+   "model": "6008",
+   "outer_d_mm": 68.0,
+   "width_mm": 15.0
+  },
+  "gear_bearing": {
+   "id": "bearing.nsk-ltd.6010",
+   "model": "6010",
+   "outer_d_mm": 80.0,
+   "width_mm": 16.0
+  },
+  "alternating": true,
+  "cover_screws": {
+   "size": "M5",
+   "count": 4
+  },
+  "bolts_joint": {
+   "property_class": "8.8",
+   "tightening_torque_nm": 22.0,
+   "friction": 0.12,
+   "size": "M8"
+  },
+  "bolts_base": {
+   "property_class": "8.8",
+   "tightening_torque_nm": 44.0,
+   "friction": 0.12,
+   "size": "M10"
+  },
+  "material": "HT200"
+ },
+ "rejected": [],
+ "missing": [],
+ "quotes": [
+  {
+   "what": "中心距",
+   "value": 120.0,
+   "unit": "mm",
+   "quote": "中心距 120 mm"
+  },
+  {
+   "what": "齿宽",
+   "value": 30.0,
+   "unit": "mm",
+   "quote": "齿宽 30 mm"
+  },
+  {
+   "what": "压力角",
+   "value": 20.0,
+   "unit": "°",
+   "quote": "压力角 20°"
+  },
+  {
+   "what": "小齿轮轴扭矩",
+   "value": 50.0,
+   "unit": "N·m",
+   "quote": "小齿轮轴传递的扭矩 50 N·m"
+  },
+  {
+   "what": "轴线高度",
+   "value": 135.0,
+   "unit": "mm",
+   "quote": "轴线到安装底面高 135 mm"
+  },
+  {
+   "what": "齿轮端面到内壁的距离",
+   "value": 10.0,
+   "unit": "mm",
+   "quote": "齿轮端面到箱体内壁 10 mm"
+  },
+  {
+   "what": "齿顶到侧壁和箱顶的距离",
+   "value": 12.0,
+   "unit": "mm",
+   "quote": "齿顶到箱体侧壁和箱顶的内壁 12 mm"
+  },
+  {
+   "what": "大齿轮齿顶到箱底的最小距离",
+   "value": 25.0,
+   "unit": "mm",
+   "quote": "大齿轮齿顶到箱底内壁不小于 25 mm"
+  },
+  {
+   "what": "接合面摩擦系数",
+   "value": 0.15,
+   "unit": "",
+   "quote": "接合面是干净的机加工面，摩擦系数 0.15"
+  },
+  {
+   "what": "安全系数要求",
+   "value": 2.0,
+   "unit": "",
+   "quote": "安全系数不小于 2"
+  },
+  {
+   "what": "中心距变化上限",
+   "value": 0.02,
+   "unit": "mm",
+   "quote": "中心距变化不超过 0.02 mm"
+  },
+  {
+   "what": "小齿轮分度圆直径",
+   "value": 60.0,
+   "unit": "mm",
+   "quote": "小齿轮分度圆直径 60 mm"
+  },
+  {
+   "what": "小齿轮齿顶圆直径",
+   "value": 65.0,
+   "unit": "mm",
+   "quote": "小齿轮分度圆直径 60 mm，齿顶圆直径 65 mm"
+  },
+  {
+   "what": "大齿轮分度圆直径",
+   "value": 180.0,
+   "unit": "mm",
+   "quote": "大齿轮分度圆直径 180 mm"
+  },
+  {
+   "what": "大齿轮齿顶圆直径",
+   "value": 185.0,
+   "unit": "mm",
+   "quote": "大齿轮分度圆直径 180 mm，齿顶圆直径 185 mm"
+  },
+  {
+   "what": "小齿轮轴轴承",
+   "value": "6008",
+   "unit": "",
+   "quote": "小齿轮轴两端各用一个深沟球轴承 6008"
+  },
+  {
+   "what": "大齿轮轴轴承",
+   "value": "6010",
+   "unit": "",
+   "quote": "大齿轮轴两端各用一个深沟球轴承 6010"
+  },
+  {
+   "what": "端盖螺钉规格",
+   "value": "M5",
+   "unit": "",
+   "quote": "4 个 M5 螺钉"
+  },
+  {
+   "what": "每个轴承孔的端盖螺钉个数",
+   "value": 4.0,
+   "unit": "",
+   "quote": "用 4 个 M5 螺钉固定端盖"
+  },
+  {
+   "what": "合箱螺钉性能等级",
+   "value": "8.8",
+   "unit": "",
+   "quote": "箱盖和箱座用 M8 的 8.8 级内六角螺钉连接"
+  },
+  {
+   "what": "合箱螺钉拧紧力矩",
+   "value": 22.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 22 N·m"
+  },
+  {
+   "what": "合箱螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数都是 0.12"
+  },
+  {
+   "what": "合箱螺钉规格",
+   "value": "M8",
+   "unit": "",
+   "quote": "箱盖和箱座用 M8 的 8.8 级内六角螺钉连接"
+  },
+  {
+   "what": "地脚螺钉性能等级",
+   "value": "8.8",
+   "unit": "",
+   "quote": "箱座用 4 个 M10 的 8.8 级内六角螺钉固定在机架上"
+  },
+  {
+   "what": "地脚螺钉拧紧力矩",
+   "value": 44.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 44 N·m"
+  },
+  {
+   "what": "地脚螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数都是 0.12"
+  },
+  {
+   "what": "地脚螺钉规格",
+   "value": "M10",
+   "unit": "",
+   "quote": "箱座用 4 个 M10 的 8.8 级内六角螺钉固定在机架上"
+  },
+  {
+   "what": "材料",
+   "value": "HT200",
+   "unit": "",
+   "quote": "材料 HT200，砂型铸造后机加工"
+  }
+ ],
+ "questions": [],
+ "assumptions": [
+  "预紧力按名义值，没有计拧紧的离散和使用中的松弛，由安全系数包住",
+  "外力全由夹紧力的减少承担、又全加在螺栓上，两边都取偏安全的，不估刚度比",
+  "正转、反转各算一次；齿轮力平均分给两端的轴承，轴承力作用在整段轴承孔上",
+  "合箱螺钉：每个轴承的力只由它两旁的两颗螺钉分担，不计别的螺钉帮忙",
+  "接合面不分开由手算保证，有限元里箱座和箱盖按一个整体算",
+  "有限元模型没有合箱螺孔和端盖螺孔；形状、载荷左右对称，只算一半",
+  "底脚按刚性、整个底面贴合，不计箱体和齿轮的自重；机架一侧的螺纹没有校核",
+  "灰铸铁强度按最厚处的壁厚取铸件本体预期抗拉强度；疲劳用拉压疲劳极限，按同一比例折减",
+  "轴承寿命、轴和齿轮的强度不在这里校核",
+  "拔模斜度、铸造外圆角、加工余量没有建进模型"
+ ],
+ "rounds": [
+  {
+   "proposal": {
+    "wall_mm": 8,
+    "flange_thickness_mm": 12,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12,
+    "rib_thickness_mm": 8,
+    "reason": "这是第一版方案，各处伸出量取程序给的几何下限，这样重量最小。轴承一侧伸出和两端凸缘伸出都取 19.5 mm。两端底脚伸出取 max(19.5,4)+18 = 37.5 mm。箱壁厚取 8 mm，高于 6.35 mm 的下限，也比较均匀，铸造时不容易冷却不匀。轴承凸台长是 8+19.5 = 27.5 mm，大于 18 mm 的下限。轴承孔壁取 12 mm，比下限 11 mm 多 1 mm，用来保证 M5 端盖螺孔两边各留 3 mm 以上。接合面凸缘取 12 mm，是壁厚的 1.5 倍，让 M8 螺钉头尽量避开圆凸台的圆角。底脚板取 10 mm，筋厚取 8 mm，与壁厚相同。所有厚度都不超过壁厚的 2 倍，也就是不超过 16 mm。最厚处是 12 mm，所以灰铸铁强度的折减不大。这一版我没有看强度、螺钉、不分开、不掀起这些校核的结果。如果程序判定某项不过，我会按给出的数字和要求再改。"
+   },
+   "overall": "fail",
+   "feedback": "- [不通过] 合箱螺纹咬合强度：1.81（要求 2.0）；螺纹长 12 mm，按螺钉拧满全长",
+   "items": [
+    {
+     "item": "箱壁厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "轴承孔壁厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 11 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "凸缘厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "底脚板厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "相邻壁厚比",
+     "status": "pass",
+     "value": 1.5,
+     "limit": "≤ 2",
+     "note": "最厚的是轴承孔壁 12 mm"
+    },
+    {
+     "item": "轴承一侧伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "两端凸缘伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "地脚孔边到底脚外边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm",
+     "note": "地脚螺钉排在凸缘外面，从上面能直接拧"
+    },
+    {
+     "item": "中间合箱螺钉头的位置",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 0 mm",
+     "note": "螺钉头要避开两边凸台的圆角：凸缘加厚或孔壁减薄"
+    },
+    {
+     "item": "轴承凸台长",
+     "status": "pass",
+     "value": 27.5,
+     "limit": "≥ 18 mm",
+     "note": "轴承宽加端盖止口 2 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 15.1,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 10，光孔深 12.4 mm"
+    },
+    {
+     "item": "大齿轮齿顶到箱底",
+     "status": "pass",
+     "value": 32.5,
+     "limit": "≥ 25 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "合箱面不分开（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.87,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面不分开（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.97,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9659,
+     "limit": "≤ 1",
+     "note": "等效应力 560 MPa（拉 461、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "合箱螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 302.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "合箱螺纹咬合强度",
+     "status": "fail",
+     "value": 1.81,
+     "limit": 2.0,
+     "note": "螺纹长 12 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "地脚不分开",
+     "status": "pass",
+     "value": 90.98,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚不掀起",
+     "status": "pass",
+     "value": 31.92,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9709,
+     "limit": "≤ 1",
+     "note": "等效应力 563 MPa（拉 464、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "地脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 300.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "轴承孔壁的名义强度",
+     "status": "pass",
+     "value": 2.14,
+     "limit": 2.0,
+     "note": "应力 21.0 MPa，对疲劳极限；最厚处 12 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 3.73,
+     "limit": 2.0,
+     "note": "应力 12.0 MPa，对疲劳极限；最厚处 12 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "wall_mm": 8.0,
+    "flange_thickness_mm": 12.0,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10.0,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12.0,
+    "rib_thickness_mm": 8.0,
+    "center_distance_mm": 120.0,
+    "axis_height_mm": 135.0,
+    "inner_half_mm": 25.0,
+    "half_length_mm": 52.5,
+    "inner_y_mm": [
+     -44.5,
+     224.5
+    ],
+    "roof_mm": 239.5,
+    "height_mm": 247.5,
+    "fillet_mm": 4.0,
+    "cavity_r_mm": 6.0,
+    "plate_r_mm": 6.0,
+    "boss_length_mm": 27.5,
+    "rib_x_mm": 46.5,
+    "bores": [
+     {
+      "y": 0.0,
+      "d": 68.0,
+      "boss_d": 92.0
+     },
+     {
+      "y": 120.0,
+      "d": 80.0,
+      "boss_d": 104.0
+     }
+    ],
+    "cover": {
+     "size": "M5",
+     "count": 4,
+     "offset_deg": 45.0,
+     "thread_d_mm": 5.0,
+     "pitch_mm": 0.8,
+     "thread_depth_mm": 10.0,
+     "drill_depth_mm": 12.4,
+     "pcd_mm": [
+      80.0,
+      92.0
+     ]
+    },
+    "joint": {
+     "size": "M8",
+     "hole_d_mm": 9,
+     "thread_d_mm": 8.0,
+     "pitch_mm": 1.25,
+     "x_mm": 44.5,
+     "y_mm": [
+      -55.0,
+      56.5,
+      181.5
+     ],
+     "middle_gap_mm": 3.5
+    },
+    "base": {
+     "size": "M10",
+     "hole_d_mm": 11,
+     "x_mm": 44.0,
+     "y_mm": [
+      -81.0,
+      261.0
+     ]
+    }
+   },
+   "mass_kg": 14.8473,
+   "lighter_round": false
+  },
+  {
+   "proposal": {
+    "wall_mm": 8,
+    "flange_thickness_mm": 15,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12,
+    "rib_thickness_mm": 8,
+    "reason": "第 1 轮只有合箱螺纹咬合强度不过：安全系数 1.81，要求 2.0，螺纹长 12 mm，等于凸缘厚，螺钉拧满全长。要提高咬合强度，只能加长螺纹，所以把接合面凸缘厚从 12 mm 加到 15 mm。咬合长度和安全系数大致成正比，15/12 约 1.25，估算 1.81×1.25 约 2.26。凸缘变厚后最厚处从 12 mm 变成 15 mm，灰铸铁强度折减会略大，我留了余量，没有只加到刚好够用的 13.5 mm。15 mm 小于壁厚 8 mm 的 2 倍（16 mm），铸造冷却条件仍满足。凸缘加厚也有利于两孔之间的 M8 螺钉头避开圆凸台的圆角。其余尺寸不变：壁厚 8，轴承一侧伸出 19.5，两端凸缘伸出 19.5，底脚伸出 37.5，底脚板厚 10，轴承孔壁 12，筋厚 8。它们都在程序给的下限之上，也都不超过壁厚的 2 倍。轴承凸台长 27.5 mm，大于下限 18 mm。重量只因凸缘加厚而小幅增加。请程序重新校核，看咬合强度是否达到 2.0，并看其他项有没有变化。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "箱壁厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "轴承孔壁厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 11 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "凸缘厚",
+     "status": "pass",
+     "value": 15.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "底脚板厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "相邻壁厚比",
+     "status": "pass",
+     "value": 1.875,
+     "limit": "≤ 2",
+     "note": "最厚的是凸缘 15 mm"
+    },
+    {
+     "item": "轴承一侧伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "两端凸缘伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "地脚孔边到底脚外边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm",
+     "note": "地脚螺钉排在凸缘外面，从上面能直接拧"
+    },
+    {
+     "item": "中间合箱螺钉头的位置",
+     "status": "pass",
+     "value": 5.5,
+     "limit": "≥ 0 mm",
+     "note": "螺钉头要避开两边凸台的圆角：凸缘加厚或孔壁减薄"
+    },
+    {
+     "item": "轴承凸台长",
+     "status": "pass",
+     "value": 27.5,
+     "limit": "≥ 18 mm",
+     "note": "轴承宽加端盖止口 2 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 15.1,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 10，光孔深 12.4 mm"
+    },
+    {
+     "item": "大齿轮齿顶到箱底",
+     "status": "pass",
+     "value": 32.5,
+     "limit": "≥ 25 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "合箱面不分开（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.56,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面不分开（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.62,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.966,
+     "limit": "≤ 1",
+     "note": "等效应力 560 MPa（拉 461、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "合箱螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 302.6,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "合箱螺纹咬合强度",
+     "status": "pass",
+     "value": 2.26,
+     "limit": 2.0,
+     "note": "螺纹长 15 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "地脚不分开",
+     "status": "pass",
+     "value": 90.98,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚不掀起",
+     "status": "pass",
+     "value": 31.92,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9709,
+     "limit": "≤ 1",
+     "note": "等效应力 563 MPa（拉 464、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "地脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 300.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "轴承孔壁的名义强度",
+     "status": "pass",
+     "value": 2.14,
+     "limit": 2.0,
+     "note": "应力 21.0 MPa，对疲劳极限；最厚处 15 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 3.73,
+     "limit": 2.0,
+     "note": "应力 12.0 MPa，对疲劳极限；最厚处 15 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "wall_mm": 8.0,
+    "flange_thickness_mm": 15.0,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10.0,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12.0,
+    "rib_thickness_mm": 8.0,
+    "center_distance_mm": 120.0,
+    "axis_height_mm": 135.0,
+    "inner_half_mm": 25.0,
+    "half_length_mm": 52.5,
+    "inner_y_mm": [
+     -44.5,
+     224.5
+    ],
+    "roof_mm": 239.5,
+    "height_mm": 247.5,
+    "fillet_mm": 4.0,
+    "cavity_r_mm": 6.0,
+    "plate_r_mm": 6.0,
+    "boss_length_mm": 27.5,
+    "rib_x_mm": 46.5,
+    "bores": [
+     {
+      "y": 0.0,
+      "d": 68.0,
+      "boss_d": 92.0
+     },
+     {
+      "y": 120.0,
+      "d": 80.0,
+      "boss_d": 104.0
+     }
+    ],
+    "cover": {
+     "size": "M5",
+     "count": 4,
+     "offset_deg": 45.0,
+     "thread_d_mm": 5.0,
+     "pitch_mm": 0.8,
+     "thread_depth_mm": 10.0,
+     "drill_depth_mm": 12.4,
+     "pcd_mm": [
+      80.0,
+      92.0
+     ]
+    },
+    "joint": {
+     "size": "M8",
+     "hole_d_mm": 9,
+     "thread_d_mm": 8.0,
+     "pitch_mm": 1.25,
+     "x_mm": 44.5,
+     "y_mm": [
+      -54.0,
+      56.5,
+      180.5
+     ],
+     "middle_gap_mm": 5.5
+    },
+    "base": {
+     "size": "M10",
+     "hole_d_mm": 11,
+     "x_mm": 44.0,
+     "y_mm": [
+      -81.0,
+      261.0
+     ]
+    }
+   },
+   "mass_kg": 15.1792,
+   "lighter_round": false
+  },
+  {
+   "proposal": {
+    "wall_mm": 7,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12,
+    "rib_thickness_mm": 8,
+    "reason": "上一轮全部通过，质量 15.179 kg，但还有余量可以减重。1）伸出量（轴承一侧 19.5、两端凸缘 19.5、底脚 37.5）已经等于程序给的下限，不能再减。2）轴承孔壁 12 mm：名义强度只有 2.14（要求 2.0），余量很小，下限是 11 mm，再减会不够，所以保持 12。3）合箱螺纹咬合强度 2.26，要求 2.0。咬合强度大致和螺纹长度（等于凸缘厚）成正比。第 1 轮凸缘 12 mm 时是 1.81，凸缘 15 mm 时是 2.26，这和按比例估的结果一致，说明折减影响很小。凸缘取 13.5 mm 时约为 1.81×13.5/12≈2.04，仍然不小于 2.0，所以把凸缘从 15 降到 13.5。厚度仍有利于两孔间 M8 螺钉头避开凸台圆角，上一轮该项余量 5.5 mm，凸缘比 15 薄 1.5 mm，仍应有余量。4）箱壁厚从 8 降到 7 mm，这是减重最明显的一项，也大于下限 6.35。凸缘 13.5、底脚 10、轴承孔壁 12、筋 8 都不超过壁厚 2 倍（14 mm），相邻壁厚比最大是 13.5/7≈1.93，不大于 2。轴承凸台长 7+19.5=26.5 mm，大于下限 18 mm。底脚板厚 10 mm 不变，保证大齿轮齿顶到箱底的间隙（32.5 mm）和底脚强度（3.73）。筋厚 8 不变，避免影响轴承孔壁强度。请程序重新校核，重点看咬合强度、轴承孔壁强度和螺钉强度（上一轮 0.966，余量小）有没有变化。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "箱壁厚",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "轴承孔壁厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 11 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "凸缘厚",
+     "status": "pass",
+     "value": 13.5,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "底脚板厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "相邻壁厚比",
+     "status": "pass",
+     "value": 1.929,
+     "limit": "≤ 2",
+     "note": "最厚的是凸缘 13.5 mm"
+    },
+    {
+     "item": "轴承一侧伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "两端凸缘伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "地脚孔边到底脚外边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm",
+     "note": "地脚螺钉排在凸缘外面，从上面能直接拧"
+    },
+    {
+     "item": "中间合箱螺钉头的位置",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 0 mm",
+     "note": "螺钉头要避开两边凸台的圆角：凸缘加厚或孔壁减薄"
+    },
+    {
+     "item": "轴承凸台长",
+     "status": "pass",
+     "value": 26.5,
+     "limit": "≥ 18 mm",
+     "note": "轴承宽加端盖止口 2 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 14.1,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 10，光孔深 12.4 mm"
+    },
+    {
+     "item": "大齿轮齿顶到箱底",
+     "status": "pass",
+     "value": 32.5,
+     "limit": "≥ 25 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "合箱面不分开（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.71,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面不分开（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.79,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.966,
+     "limit": "≤ 1",
+     "note": "等效应力 560 MPa（拉 461、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "合箱螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 302.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "合箱螺纹咬合强度",
+     "status": "pass",
+     "value": 2.03,
+     "limit": 2.0,
+     "note": "螺纹长 13.5 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "地脚不分开",
+     "status": "pass",
+     "value": 90.44,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚不掀起",
+     "status": "pass",
+     "value": 31.74,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.971,
+     "limit": "≤ 1",
+     "note": "等效应力 563 MPa（拉 464、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "地脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 300.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "轴承孔壁的名义强度",
+     "status": "pass",
+     "value": 2.06,
+     "limit": 2.0,
+     "note": "应力 21.8 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 3.62,
+     "limit": 2.0,
+     "note": "应力 12.4 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "wall_mm": 7.0,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 10.0,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12.0,
+    "rib_thickness_mm": 8.0,
+    "center_distance_mm": 120.0,
+    "axis_height_mm": 135.0,
+    "inner_half_mm": 25.0,
+    "half_length_mm": 51.5,
+    "inner_y_mm": [
+     -44.5,
+     224.5
+    ],
+    "roof_mm": 239.5,
+    "height_mm": 246.5,
+    "fillet_mm": 4.0,
+    "cavity_r_mm": 6.0,
+    "plate_r_mm": 6.0,
+    "boss_length_mm": 26.5,
+    "rib_x_mm": 45.5,
+    "bores": [
+     {
+      "y": 0.0,
+      "d": 68.0,
+      "boss_d": 92.0
+     },
+     {
+      "y": 120.0,
+      "d": 80.0,
+      "boss_d": 104.0
+     }
+    ],
+    "cover": {
+     "size": "M5",
+     "count": 4,
+     "offset_deg": 45.0,
+     "thread_d_mm": 5.0,
+     "pitch_mm": 0.8,
+     "thread_depth_mm": 10.0,
+     "drill_depth_mm": 12.4,
+     "pcd_mm": [
+      80.0,
+      92.0
+     ]
+    },
+    "joint": {
+     "size": "M8",
+     "hole_d_mm": 9,
+     "thread_d_mm": 8.0,
+     "pitch_mm": 1.25,
+     "x_mm": 43.5,
+     "y_mm": [
+      -54.5,
+      56.5,
+      181.0
+     ],
+     "middle_gap_mm": 4.5
+    },
+    "base": {
+     "size": "M10",
+     "hole_d_mm": 11,
+     "x_mm": 43.0,
+     "y_mm": [
+      -80.0,
+      260.0
+     ]
+    }
+   },
+   "mass_kg": 13.7518,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "wall_mm": 7,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 8,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12,
+    "rib_thickness_mm": 8,
+    "reason": "其余各项原样保留，只把底脚板（兼箱底）厚从 10 mm 减到 8 mm。①上一轮我说底脚厚要保证齿顶到箱底的间隙，这个说法反了。轴线高 135 mm，大齿轮齿顶圆半径 92.5 mm，所以箱底以上的空间是 135−92.5−底脚厚，底脚厚 10 时间隙是 32.5 mm。底脚减薄后间隙变大，约 34.5 mm，仍然不小于 25 mm。②底脚的名义强度现在是 3.62，要求 2.0。按最不利的情况，强度和厚度的平方成正比，8 mm 时约 2.3，仍有余量。③8 mm 大于下限 6.35 mm，不超过壁厚的 2 倍（14 mm）。它和箱壁厚的比是 8/7≈1.14，比值合适。④最厚处仍是凸缘 13.5 mm，所以对强度的折减没有变化。⑤其他项不动，因为余量已经很小。伸出量都在程序给的下限。壁厚 7 mm 时，凸缘 13.5 mm 的比值是 1.93，已接近 2，不能再减壁厚。螺纹咬合强度 2.03、轴承孔壁强度 2.06、合箱螺钉强度 0.966，这三项都不能再减。请程序重点校核：地脚螺钉强度（现在是 0.971，余量只有 3%）、地脚螺钉头下压强、底脚的名义强度和齿顶到箱底的间隙。如果地脚螺钉强度超过 1，就把底脚厚加回 9 或 10 mm。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "箱壁厚",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "轴承孔壁厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 11 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "凸缘厚",
+     "status": "pass",
+     "value": 13.5,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "底脚板厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "相邻壁厚比",
+     "status": "pass",
+     "value": 1.929,
+     "limit": "≤ 2",
+     "note": "最厚的是凸缘 13.5 mm"
+    },
+    {
+     "item": "轴承一侧伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "两端凸缘伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "地脚孔边到底脚外边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm",
+     "note": "地脚螺钉排在凸缘外面，从上面能直接拧"
+    },
+    {
+     "item": "中间合箱螺钉头的位置",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 0 mm",
+     "note": "螺钉头要避开两边凸台的圆角：凸缘加厚或孔壁减薄"
+    },
+    {
+     "item": "轴承凸台长",
+     "status": "pass",
+     "value": 26.5,
+     "limit": "≥ 18 mm",
+     "note": "轴承宽加端盖止口 2 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 14.1,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 10，光孔深 12.4 mm"
+    },
+    {
+     "item": "大齿轮齿顶到箱底",
+     "status": "pass",
+     "value": 34.5,
+     "limit": "≥ 25 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "合箱面不分开（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.71,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面不分开（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.79,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.966,
+     "limit": "≤ 1",
+     "note": "等效应力 560 MPa（拉 461、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "合箱螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 302.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "合箱螺纹咬合强度",
+     "status": "pass",
+     "value": 2.03,
+     "limit": 2.0,
+     "note": "螺纹长 13.5 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "地脚不分开",
+     "status": "pass",
+     "value": 90.44,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚不掀起",
+     "status": "pass",
+     "value": 31.74,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.971,
+     "limit": "≤ 1",
+     "note": "等效应力 563 MPa（拉 464、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "地脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 300.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "轴承孔壁的名义强度",
+     "status": "pass",
+     "value": 2.06,
+     "limit": 2.0,
+     "note": "应力 21.8 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 2.31,
+     "limit": 2.0,
+     "note": "应力 19.4 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "有限元强度（正转）",
+     "status": "pass",
+     "value": 3.31,
+     "limit": 2.0,
+     "note": "最大当量应力 13.5 MPa，加网格误差 0.1 MPa，对拉压疲劳极限（按对称循环，偏保守）；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "中心距变化（正转）",
+     "status": "pass",
+     "value": 0.00049,
+     "limit": "≤ 0.02 mm",
+     "note": "含网格误差；轴承孔两端倾斜 0.022 mm/m；不算轴、轴承的变形"
+    },
+    {
+     "item": "有限元强度（反转）",
+     "status": "pass",
+     "value": 3.3,
+     "limit": 2.0,
+     "note": "最大当量应力 13.5 MPa，加网格误差 0.1 MPa，对拉压疲劳极限（按对称循环，偏保守）；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "中心距变化（反转）",
+     "status": "pass",
+     "value": 0.00037,
+     "limit": "≤ 0.02 mm",
+     "note": "含网格误差；轴承孔两端倾斜 0.018 mm/m；不算轴、轴承的变形"
+    }
+   ],
+   "geometry": {
+    "wall_mm": 7.0,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 8.0,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12.0,
+    "rib_thickness_mm": 8.0,
+    "center_distance_mm": 120.0,
+    "axis_height_mm": 135.0,
+    "inner_half_mm": 25.0,
+    "half_length_mm": 51.5,
+    "inner_y_mm": [
+     -44.5,
+     224.5
+    ],
+    "roof_mm": 239.5,
+    "height_mm": 246.5,
+    "fillet_mm": 4.0,
+    "cavity_r_mm": 6.0,
+    "plate_r_mm": 6.0,
+    "boss_length_mm": 26.5,
+    "rib_x_mm": 45.5,
+    "bores": [
+     {
+      "y": 0.0,
+      "d": 68.0,
+      "boss_d": 92.0
+     },
+     {
+      "y": 120.0,
+      "d": 80.0,
+      "boss_d": 104.0
+     }
+    ],
+    "cover": {
+     "size": "M5",
+     "count": 4,
+     "offset_deg": 45.0,
+     "thread_d_mm": 5.0,
+     "pitch_mm": 0.8,
+     "thread_depth_mm": 10.0,
+     "drill_depth_mm": 12.4,
+     "pcd_mm": [
+      80.0,
+      92.0
+     ]
+    },
+    "joint": {
+     "size": "M8",
+     "hole_d_mm": 9,
+     "thread_d_mm": 8.0,
+     "pitch_mm": 1.25,
+     "x_mm": 43.5,
+     "y_mm": [
+      -54.5,
+      56.5,
+      181.0
+     ],
+     "middle_gap_mm": 4.5
+    },
+    "base": {
+     "size": "M10",
+     "hole_d_mm": 11,
+     "x_mm": 43.0,
+     "y_mm": [
+      -80.0,
+      260.0
+     ]
+    }
+   },
+   "mass_kg": 13.2989,
+   "lighter_round": true,
+   "fea": {
+    "overall": "pass",
+    "runs": [
+     {
+      "load": "正转",
+      "vm_mpa": [
+       13.532,
+       13.501
+      ],
+      "vm_error_mpa": 0.074,
+      "vm_max_at": [
+       24.618,
+       230.353,
+       11.04
+      ],
+      "u_max_mm": 0.021959,
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -9.1e-05,
+        5.2e-05,
+        -1.9e-05
+       ],
+       "reaction_n": [
+        -0.000373,
+        0.000226,
+        0.00025
+       ],
+       "force_error_ratio": 7.497496718442077e-05,
+       "moment_error_ratio": 1.038221138505609e-06
+      },
+      "movement": {
+       "center_change_mm": 0.00047510551496543485,
+       "tilt": 2.2349006477203094e-05
+      },
+      "nodes": [
+       48179,
+       89012
+      ]
+     },
+     {
+      "load": "反转",
+      "vm_mpa": [
+       13.566,
+       13.518
+      ],
+      "vm_error_mpa": 0.115,
+      "vm_max_at": [
+       24.618,
+       230.353,
+       11.04
+      ],
+      "u_max_mm": 0.022481,
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -9.1e-05,
+        0.000109,
+        4e-05
+       ],
+       "reaction_n": [
+        -0.000113,
+        -0.000168,
+        6.6e-05
+       ],
+       "force_error_ratio": 3.039193325486029e-05,
+       "moment_error_ratio": 7.277019231650733e-07
+      },
+      "movement": {
+       "center_change_mm": 0.0003451818283082275,
+       "tilt": 1.7933824188326344e-05
+      },
+      "nodes": [
+       48179,
+       89012
+      ]
+     }
+    ],
+    "mesh_mm": [
+     12.0,
+     8.0
+    ]
+   }
+  },
+  {
+   "proposal": {
+    "wall_mm": 7,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 8,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12,
+    "rib_thickness_mm": 8,
+    "reason": "原样交回第4轮方案,不再减重。程序校核全部通过,质量 13.299 kg。理由如下:①伸出量:轴承一侧伸出 19.5、两端凸缘伸出 19.5,都正好在程序给的下限。两端底脚伸出 37.5 = 19.5 + 18,也在下限。这几项不能再减。②箱壁厚:壁厚 7 mm 时,凸缘 13.5 mm 的壁厚比是 1.93,已接近上限 2。合箱螺钉强度 0.966(要求 ≤1)、螺纹咬合强度 2.03(要求 2.0)都没有余量,所以不再减壁厚和凸缘厚。③轴承孔壁:12 mm 时名义强度是 2.06(要求 2.0)。强度约与厚度平方成正比,减到 11.5 mm 约为 1.89,不满足,所以保持 12 mm。④底脚板:8 mm 时名义强度是 2.31,齿顶到箱底的间隙是 34.5 mm(要求 ≥25),都有余量。地脚螺钉强度 0.971,也通过。再减底脚板,收益很小,而且会进一步靠近 6.35 mm 的下限。⑤筋厚:8 mm 大于下限 6.35 mm,但程序对筋没有单独的强度项,筋对轴承孔壁强度的作用我没法确认。减筋能省的重量很少,不值得冒这个险。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "箱壁厚",
+     "status": "pass",
+     "value": 7.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "筋厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "轴承孔壁厚",
+     "status": "pass",
+     "value": 12.0,
+     "limit": "≥ 11 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "凸缘厚",
+     "status": "pass",
+     "value": 13.5,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "底脚板厚",
+     "status": "pass",
+     "value": 8.0,
+     "limit": "≥ 6.35 mm",
+     "note": "砂型灰铸铁的最小壁厚"
+    },
+    {
+     "item": "相邻壁厚比",
+     "status": "pass",
+     "value": 1.929,
+     "limit": "≤ 2",
+     "note": "最厚的是凸缘 13.5 mm"
+    },
+    {
+     "item": "轴承一侧伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "两端凸缘伸出",
+     "status": "pass",
+     "value": 19.5,
+     "limit": "≥ 19.5 mm",
+     "note": "放得下合箱螺钉头"
+    },
+    {
+     "item": "地脚孔边到底脚外边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm",
+     "note": "地脚螺钉排在凸缘外面，从上面能直接拧"
+    },
+    {
+     "item": "中间合箱螺钉头的位置",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 0 mm",
+     "note": "螺钉头要避开两边凸台的圆角：凸缘加厚或孔壁减薄"
+    },
+    {
+     "item": "轴承凸台长",
+     "status": "pass",
+     "value": 26.5,
+     "limit": "≥ 18 mm",
+     "note": "轴承宽加端盖止口 2 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 14.1,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 10，光孔深 12.4 mm"
+    },
+    {
+     "item": "大齿轮齿顶到箱底",
+     "status": "pass",
+     "value": 34.5,
+     "limit": "≥ 25 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "合箱面不分开（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.71,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（大齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面不分开（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 38.79,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱面防滑（小齿轮轴轴承）",
+     "status": "pass",
+     "value": 15.86,
+     "limit": 2.0,
+     "note": "每个轴承向上 833 N、水平 303 N，由两旁两颗螺钉承担；预紧力 16.5 kN"
+    },
+    {
+     "item": "合箱螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.966,
+     "limit": "≤ 1",
+     "note": "等效应力 560 MPa（拉 461、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "合箱螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 302.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "合箱螺纹咬合强度",
+     "status": "pass",
+     "value": 2.03,
+     "limit": 2.0,
+     "note": "螺纹长 13.5 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "地脚不分开",
+     "status": "pass",
+     "value": 90.44,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚不掀起",
+     "status": "pass",
+     "value": 31.74,
+     "limit": 2.0,
+     "note": "箱体受的翻转力矩 200 N·m（两轴扭矩之和），预紧力 26.6 kN"
+    },
+    {
+     "item": "地脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.971,
+     "limit": "≤ 1",
+     "note": "等效应力 563 MPa（拉 464、扭 184），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "地脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 300.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "轴承孔壁的名义强度",
+     "status": "pass",
+     "value": 2.06,
+     "limit": 2.0,
+     "note": "应力 21.8 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 2.31,
+     "limit": 2.0,
+     "note": "应力 19.4 MPa，对疲劳极限；最厚处 13.5 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "wall_mm": 7.0,
+    "flange_thickness_mm": 13.5,
+    "side_flange_mm": 19.5,
+    "end_flange_mm": 19.5,
+    "foot_thickness_mm": 8.0,
+    "foot_end_mm": 37.5,
+    "boss_wall_mm": 12.0,
+    "rib_thickness_mm": 8.0,
+    "center_distance_mm": 120.0,
+    "axis_height_mm": 135.0,
+    "inner_half_mm": 25.0,
+    "half_length_mm": 51.5,
+    "inner_y_mm": [
+     -44.5,
+     224.5
+    ],
+    "roof_mm": 239.5,
+    "height_mm": 246.5,
+    "fillet_mm": 4.0,
+    "cavity_r_mm": 6.0,
+    "plate_r_mm": 6.0,
+    "boss_length_mm": 26.5,
+    "rib_x_mm": 45.5,
+    "bores": [
+     {
+      "y": 0.0,
+      "d": 68.0,
+      "boss_d": 92.0
+     },
+     {
+      "y": 120.0,
+      "d": 80.0,
+      "boss_d": 104.0
+     }
+    ],
+    "cover": {
+     "size": "M5",
+     "count": 4,
+     "offset_deg": 45.0,
+     "thread_d_mm": 5.0,
+     "pitch_mm": 0.8,
+     "thread_depth_mm": 10.0,
+     "drill_depth_mm": 12.4,
+     "pcd_mm": [
+      80.0,
+      92.0
+     ]
+    },
+    "joint": {
+     "size": "M8",
+     "hole_d_mm": 9,
+     "thread_d_mm": 8.0,
+     "pitch_mm": 1.25,
+     "x_mm": 43.5,
+     "y_mm": [
+      -54.5,
+      56.5,
+      181.0
+     ],
+     "middle_gap_mm": 4.5
+    },
+    "base": {
+     "size": "M10",
+     "hole_d_mm": 11,
+     "x_mm": 43.0,
+     "y_mm": [
+      -80.0,
+      260.0
+     ]
+    }
+   },
+   "mass_kg": 13.2989,
+   "lighter_round": true,
+   "unchanged": true
+  }
+ ],
+ "ai": [
+  {
+   "id": "msg_011CiPyW6kUEMgtA4166Wfur",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPyX9smKhuGKiFUbMpZR",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPyXkf3JeFd6fVERr2KE",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPyYRe5KqhJNFPBbZK2q",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPyZvMkguwVEPWz3uwbB",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPyb699cmZHAWDTstjMq",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  }
+ ],
+ "chosen_round": 4,
+ "status": "pass"
+}

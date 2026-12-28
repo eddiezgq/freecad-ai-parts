@@ -1,0 +1,80 @@
+{
+  "instance": {
+    "format": "fea-design/1",
+    "name": "改载荷",
+    "study": {
+      "format": "fea-study/1",
+      "name": "beam",
+      "bodies": [
+        {
+          "id": "b1",
+          "step_path": "beam.step",
+          "material": "6061-T6"
+        }
+      ],
+      "supports": [
+        {
+          "type": "fixed",
+          "body": "b1",
+          "faces": [
+            1
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "type": "force",
+          "body": "b1",
+          "faces": [
+            2
+          ],
+          "vector_n": [
+            0,
+            0,
+            -100
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s",
+          "type": "static"
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "F",
+        "path": "/loads/0/vector_n/2",
+        "unit": "N",
+        "low": -200,
+        "high": -50
+      }
+    ],
+    "method": "table",
+    "points": [
+      {
+        "values": {
+          "F": -150
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "id": "m",
+        "kind": "mass"
+      },
+      {
+        "id": "vm",
+        "kind": "stress_max",
+        "step": "s"
+      },
+      {
+        "id": "u",
+        "kind": "displacement_max",
+        "step": "s"
+      }
+    ],
+    "source": "手工"
+  }
+}
