@@ -46,7 +46,7 @@
    "step": "edm_adaptnipple.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 7.5,
+   "seconds": 7.7,
    "gaps": []
   },
   {
@@ -54,7 +54,7 @@
    "step": "edm_anc101.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 8.8,
+   "seconds": 8.5,
    "gaps": []
   },
   {
@@ -62,7 +62,23 @@
    "step": "edm_bottom_test.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 58.9,
+   "seconds": 59.7,
+   "gaps": []
+  },
+  {
+   "id": "edm_bracket1",
+   "step": "edm_bracket1.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 29.8,
+   "gaps": []
+  },
+  {
+   "id": "edm_clevis22",
+   "step": "edm_clevis22.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 18.6,
    "gaps": []
   },
   {
@@ -70,7 +86,25 @@
    "step": "edm_connector.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 50.1,
+   "seconds": 50.5,
+   "gaps": []
+  },
+  {
+   "id": "edm_core",
+   "step": "edm_core.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 6.4,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "edm_counter2",
+   "step": "edm_counter2.step",
+   "verdict": "passed",
+   "route": "reuse",
+   "seconds": 35.9,
    "gaps": []
   },
   {
@@ -78,7 +112,7 @@
    "step": "edm_countershaft.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 212.0,
+   "seconds": 231.0,
    "gaps": [
     "part_crushed"
    ]
@@ -88,7 +122,7 @@
    "step": "edm_cover_deep.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 121.7,
+   "seconds": 116.0,
    "gaps": []
   },
   {
@@ -96,9 +130,20 @@
    "step": "edm_cover_osc.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 215.3,
+   "seconds": 235.3,
    "gaps": [
     "part_crushed"
+   ]
+  },
+  {
+   "id": "edm_cross",
+   "step": "edm_cross.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 584.7,
+   "gaps": [
+    "no_support_place",
+    "missing_element"
    ]
   },
   {
@@ -106,17 +151,33 @@
    "step": "edm_cs_gear.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 372.8,
+   "seconds": 467.5,
    "gaps": [
     "part_crushed"
    ]
+  },
+  {
+   "id": "edm_demo01",
+   "step": "edm_demo01.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 12.8,
+   "gaps": []
+  },
+  {
+   "id": "edm_drill_shaft",
+   "step": "edm_drill_shaft.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 35.8,
+   "gaps": []
   },
   {
    "id": "edm_eng_block",
    "step": "edm_eng_block.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 6.6,
+   "seconds": 6.4,
    "gaps": []
   },
   {
@@ -124,7 +185,7 @@
    "step": "edm_fork.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 47.0,
+   "seconds": 49.3,
    "gaps": []
   },
   {
@@ -132,15 +193,26 @@
    "step": "edm_fork_rod.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 25.1,
+   "seconds": 27.7,
    "gaps": []
+  },
+  {
+   "id": "edm_gear_sti",
+   "step": "edm_gear_sti.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 52.6,
+   "gaps": [
+    "no_support_place",
+    "other_check"
+   ]
   },
   {
    "id": "edm_gimbal",
    "step": "edm_gimbal.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 6.9,
+   "seconds": 12.4,
    "gaps": [
     "no_locating"
    ]
@@ -148,50 +220,77 @@
   {
    "id": "edm_handle_a",
    "step": "edm_handle_a.step",
-   "verdict": "failed",
-   "route": "scratch",
-   "seconds": 13.0,
-   "gaps": [
-    "no_support_place",
-    "no_support_place"
-   ]
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 19.4,
+   "gaps": []
   },
   {
    "id": "edm_htj",
    "step": "edm_htj.step",
-   "verdict": "failed",
-   "route": "scratch",
-   "seconds": 32.3,
-   "gaps": [
-    "no_support_place"
-   ]
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 27.1,
+   "gaps": []
+  },
+  {
+   "id": "edm_impeller_hsg",
+   "step": "edm_impeller_hsg.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 21.3,
+   "gaps": []
   },
   {
    "id": "edm_impeller_shaft",
    "step": "edm_impeller_shaft.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 10.4,
+   "seconds": 28.6,
    "gaps": [
     "part_crushed"
    ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "step": "edm_inner_bb.step",
+   "verdict": "passed",
+   "route": "scratch",
+   "seconds": 132.0,
+   "gaps": []
+  },
+  {
+   "id": "edm_leiste",
+   "step": "edm_leiste.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 24.2,
+   "gaps": []
   },
   {
    "id": "edm_low_gear",
    "step": "edm_low_gear.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 245.0,
+   "seconds": 397.6,
    "gaps": [
     "other_check"
    ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "step": "edm_low_rev_gear.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 18.2,
+   "gaps": []
   },
   {
    "id": "edm_lower_carriage",
    "step": "edm_lower_carriage.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 140.8,
+   "seconds": 142.9,
    "gaps": [
     "no_support_place",
     "no_support_place"
@@ -202,7 +301,7 @@
    "step": "edm_main_block.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 133.4,
+   "seconds": 174.4,
    "gaps": [
     "missing_element",
     "no_support_place"
@@ -213,9 +312,19 @@
    "step": "edm_motor_flange.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 328.1,
+   "seconds": 320.0,
    "gaps": [
     "part_crushed"
+   ]
+  },
+  {
+   "id": "edm_mycami2",
+   "step": "edm_mycami2.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 95.4,
+   "gaps": [
+    "no_support_place"
    ]
   },
   {
@@ -223,7 +332,7 @@
    "step": "edm_nc_holes.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 12.3,
+   "seconds": 11.9,
    "gaps": []
   },
   {
@@ -231,7 +340,7 @@
    "step": "edm_nc_start.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 366.2,
+   "seconds": 366.6,
    "gaps": []
   },
   {
@@ -239,17 +348,35 @@
    "step": "edm_pinion_shaft.step",
    "verdict": "crushed",
    "route": "scratch",
-   "seconds": 191.8,
+   "seconds": 239.3,
    "gaps": [
     "part_crushed"
    ]
+  },
+  {
+   "id": "edm_piston",
+   "step": "edm_piston.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 92.8,
+   "gaps": [
+    "no_locating"
+   ]
+  },
+  {
+   "id": "edm_pratze",
+   "step": "edm_pratze.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 5.7,
+   "gaps": []
   },
   {
    "id": "edm_rear_plate",
    "step": "edm_rear_plate.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 14.4,
+   "seconds": 13.9,
    "gaps": []
   },
   {
@@ -257,25 +384,23 @@
    "step": "edm_rev_shaft.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 12.2,
+   "seconds": 13.5,
    "gaps": []
   },
   {
    "id": "edm_rod_end",
    "step": "edm_rod_end.step",
-   "verdict": "crushed",
-   "route": "scratch",
-   "seconds": 140.4,
-   "gaps": [
-    "part_crushed"
-   ]
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 100.3,
+   "gaps": []
   },
   {
    "id": "edm_rod_fork",
    "step": "edm_rod_fork.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 61.4,
+   "seconds": 65.5,
    "gaps": [
     "no_support_place",
     "missing_data"
@@ -286,7 +411,7 @@
    "step": "edm_s_bracket.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 286.2,
+   "seconds": 366.6,
    "gaps": [
     "no_support_place",
     "no_support_place"
@@ -297,7 +422,7 @@
    "step": "edm_scan_base.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 4.5,
+   "seconds": 4.7,
    "gaps": []
   },
   {
@@ -305,7 +430,15 @@
    "step": "edm_screw_81.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 107.2,
+   "seconds": 113.7,
+   "gaps": []
+  },
+  {
+   "id": "edm_sector_bkt",
+   "step": "edm_sector_bkt.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 25.8,
    "gaps": []
   },
   {
@@ -313,15 +446,26 @@
    "step": "edm_seeker_housing.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 22.4,
+   "seconds": 22.8,
    "gaps": []
+  },
+  {
+   "id": "edm_shaft_62",
+   "step": "edm_shaft_62.step",
+   "verdict": "failed",
+   "route": "scratch",
+   "seconds": 8.1,
+   "gaps": [
+    "no_support_place",
+    "other_check"
+   ]
   },
   {
    "id": "edm_shift_fork",
    "step": "edm_shift_fork.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 78.5,
+   "seconds": 81.0,
    "gaps": []
   },
   {
@@ -333,11 +477,19 @@
    "gaps": []
   },
   {
+   "id": "edm_socket",
+   "step": "edm_socket.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 7.3,
+   "gaps": []
+  },
+  {
    "id": "edm_spacer_66",
    "step": "edm_spacer_66.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 62.8,
+   "seconds": 61.7,
    "gaps": []
   },
   {
@@ -345,7 +497,7 @@
    "step": "edm_speedo.step",
    "verdict": "passed",
    "route": "scratch",
-   "seconds": 141.5,
+   "seconds": 245.4,
    "gaps": []
   },
   {
@@ -353,7 +505,7 @@
    "step": "edm_spring_cover.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 80.1,
+   "seconds": 81.0,
    "gaps": []
   },
   {
@@ -361,7 +513,7 @@
    "step": "edm_spring_encl.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 50.5,
+   "seconds": 49.7,
    "gaps": []
   },
   {
@@ -369,7 +521,7 @@
    "step": "edm_spring_seat.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 10.1,
+   "seconds": 35.5,
    "gaps": [
     "no_locating",
     "no_support_place"
@@ -380,7 +532,15 @@
    "step": "edm_ss_base.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 16.5,
+   "seconds": 16.4,
+   "gaps": []
+  },
+  {
+   "id": "edm_support_frame",
+   "step": "edm_support_frame.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 99.4,
    "gaps": []
   },
   {
@@ -388,7 +548,15 @@
    "step": "edm_tee.step",
    "verdict": "passed",
    "route": "template",
-   "seconds": 14.0,
+   "seconds": 11.6,
+   "gaps": []
+  },
+  {
+   "id": "edm_thepart",
+   "step": "edm_thepart.step",
+   "verdict": "passed",
+   "route": "template",
+   "seconds": 91.1,
    "gaps": []
   },
   {
@@ -396,7 +564,7 @@
    "step": "edm_torp.step",
    "verdict": "failed",
    "route": "scratch",
-   "seconds": 316.6,
+   "seconds": 346.0,
    "gaps": [
     "no_locating",
     "no_support_place"
@@ -475,17 +643,10 @@
  ],
  "needs": [
   {
-   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处",
-   "parts": [
-    "edm_handle_a",
-    "edm_htj",
-    "edm_s_bracket"
-   ]
-  },
-  {
    "need": "一族新的方案模板：现有的一面两销、3-2-1、V 形块、孔加端面、端面加圆柱都用不上",
    "parts": [
     "edm_gimbal",
+    "edm_piston",
     "edm_spring_seat"
    ]
   },
@@ -497,9 +658,28 @@
    ]
   },
   {
+   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处",
+   "parts": [
+    "edm_mycami2",
+    "edm_s_bracket"
+   ]
+  },
+  {
    "need": "带出处的夹紧力、允许载荷或尺寸",
    "parts": [
     "edm_rod_fork"
+   ]
+  },
+  {
+   "need": "更长的双头螺柱、更高的支承：压紧点太高，现有的够不着",
+   "parts": [
+    "edm_cross"
+   ]
+  },
+  {
+   "need": "没有孔、没有外圆的零件怎么定位的方案模板（靠侧面几个点）",
+   "parts": [
+    "edm_core"
    ]
   },
   {
@@ -521,8 +701,18 @@
    "passed": 1,
    "timeout": 0
   },
+  "edm_inner_bb": {
+   "tried": 1,
+   "passed": 0,
+   "timeout": 0
+  },
+  "edm_rev_shaft": {
+   "tried": 1,
+   "passed": 1,
+   "timeout": 0
+  },
   "edm_speedo": {
-   "tried": 2,
+   "tried": 4,
    "passed": 0,
    "timeout": 0
   },
@@ -561,23 +751,37 @@
      "edm_adaptnipple",
      "edm_anc101",
      "edm_bottom_test",
+     "edm_bracket1",
+     "edm_clevis22",
      "edm_connector",
+     "edm_core",
      "edm_countershaft",
      "edm_cover_osc",
+     "edm_cross",
      "edm_cs_gear",
+     "edm_demo01",
+     "edm_drill_shaft",
      "edm_eng_block",
      "edm_fork",
      "edm_fork_rod",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
      "edm_impeller_shaft",
+     "edm_inner_bb",
+     "edm_leiste",
      "edm_low_gear",
+     "edm_low_rev_gear",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
+     "edm_mycami2",
      "edm_nc_holes",
      "edm_pinion_shaft",
+     "edm_piston",
+     "edm_pratze",
      "edm_rear_plate",
      "edm_rev_shaft",
      "edm_rod_end",
@@ -585,16 +789,21 @@
      "edm_s_bracket",
      "edm_scan_base",
      "edm_screw_81",
+     "edm_sector_bkt",
      "edm_seeker_housing",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_sliding_stop",
+     "edm_socket",
      "edm_spacer_66",
      "edm_speedo",
      "edm_spring_cover",
      "edm_spring_encl",
      "edm_spring_seat",
      "edm_ss_base",
+     "edm_support_frame",
      "edm_tee",
+     "edm_thepart",
      "edm_torp"
     ],
     "别的原因": [
@@ -624,25 +833,40 @@
      "upper_arm_plate",
      "edm_anc101",
      "edm_bottom_test",
+     "edm_bracket1",
+     "edm_clevis22",
      "edm_connector",
+     "edm_core",
      "edm_cover_deep",
      "edm_cover_osc",
      "edm_cs_gear",
+     "edm_demo01",
+     "edm_drill_shaft",
      "edm_eng_block",
      "edm_fork",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
+     "edm_inner_bb",
+     "edm_leiste",
      "edm_low_gear",
+     "edm_low_rev_gear",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
+     "edm_mycami2",
      "edm_nc_holes",
      "edm_nc_start",
+     "edm_piston",
+     "edm_pratze",
      "edm_rear_plate",
      "edm_s_bracket",
      "edm_scan_base",
+     "edm_sector_bkt",
      "edm_seeker_housing",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_sliding_stop",
      "edm_spacer_66",
@@ -651,6 +875,7 @@
      "edm_spring_encl",
      "edm_spring_seat",
      "edm_ss_base",
+     "edm_thepart",
      "edm_torp"
     ],
     "会压出印子": [
@@ -662,11 +887,16 @@
      "edm_rod_end",
      "edm_screw_81"
     ],
+    "别的原因": [
+     "edm_cross",
+     "edm_support_frame",
+     "edm_tee"
+    ],
     "侧面或圆柱面上靠不住": [
      "edm_adaptnipple"
     ],
-    "别的原因": [
-     "edm_tee"
+    "压板没地方放": [
+     "edm_socket"
     ],
     "夹不住": [
      "edm_rod_fork"
@@ -686,25 +916,40 @@
     "没有这族模板要的面": [
      "edm_anc101",
      "edm_bottom_test",
+     "edm_bracket1",
+     "edm_clevis22",
      "edm_connector",
+     "edm_core",
      "edm_cover_deep",
      "edm_cover_osc",
      "edm_cs_gear",
+     "edm_demo01",
+     "edm_drill_shaft",
      "edm_eng_block",
      "edm_fork",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
+     "edm_inner_bb",
+     "edm_leiste",
      "edm_low_gear",
+     "edm_low_rev_gear",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
+     "edm_mycami2",
      "edm_nc_holes",
      "edm_nc_start",
+     "edm_piston",
+     "edm_pratze",
      "edm_rear_plate",
      "edm_s_bracket",
      "edm_scan_base",
+     "edm_sector_bkt",
      "edm_seeker_housing",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_sliding_stop",
      "edm_spacer_66",
@@ -713,6 +958,7 @@
      "edm_spring_encl",
      "edm_spring_seat",
      "edm_ss_base",
+     "edm_thepart",
      "edm_torp"
     ],
     "夹不住": [
@@ -724,7 +970,12 @@
     ],
     "别的原因": [
      "edm_adaptnipple",
+     "edm_cross",
+     "edm_support_frame",
      "edm_tee"
+    ],
+    "压板没地方放": [
+     "edm_socket"
     ]
    },
    "no_answer": []
@@ -747,40 +998,59 @@
      "sc_arm1",
      "upper_arm_plate",
      "edm_bottom_test",
+     "edm_bracket1",
+     "edm_core",
      "edm_countershaft",
      "edm_cover_osc",
      "edm_cs_gear",
+     "edm_drill_shaft",
      "edm_fork",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
      "edm_impeller_shaft",
+     "edm_inner_bb",
      "edm_low_gear",
+     "edm_low_rev_gear",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
+     "edm_mycami2",
      "edm_nc_start",
      "edm_pinion_shaft",
+     "edm_piston",
+     "edm_pratze",
      "edm_rod_end",
      "edm_rod_fork",
      "edm_s_bracket",
      "edm_seeker_housing",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_sliding_stop",
+     "edm_socket",
      "edm_speedo",
      "edm_spring_cover",
      "edm_spring_encl",
      "edm_spring_seat"
     ],
     "找不到下面是实体的压紧点": [
+     "edm_clevis22",
      "edm_connector",
+     "edm_cross",
+     "edm_demo01",
+     "edm_leiste",
      "edm_spacer_66",
      "edm_ss_base",
+     "edm_support_frame",
      "edm_tee",
+     "edm_thepart",
      "edm_torp"
     ],
     "压板伸不进来或围不住重心": [
-     "edm_cover_deep"
+     "edm_cover_deep",
+     "edm_sector_bkt"
     ]
    },
    "no_answer": []
@@ -788,47 +1058,71 @@
   {
    "family": "bore",
    "name": "一孔一面",
-   "passed": [],
+   "passed": [
+    "edm_low_rev_gear",
+    "edm_socket",
+    "edm_tee"
+   ],
    "failed": {
     "中间没有能插销的孔": [
      "sc_arm1",
      "upper_arm_plate",
      "edm_bottom_test",
+     "edm_clevis22",
+     "edm_core",
      "edm_cover_deep",
      "edm_cover_osc",
-     "edm_cs_gear",
      "edm_fork",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
      "edm_impeller_shaft",
-     "edm_low_gear",
+     "edm_leiste",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
+     "edm_mycami2",
      "edm_nc_start",
+     "edm_piston",
+     "edm_pratze",
      "edm_rod_end",
      "edm_rod_fork",
      "edm_s_bracket",
+     "edm_sector_bkt",
      "edm_seeker_housing",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_sliding_stop",
      "edm_spacer_66",
-     "edm_speedo",
      "edm_spring_cover",
      "edm_spring_encl",
      "edm_spring_seat",
-     "edm_ss_base",
-     "edm_tee"
+     "edm_ss_base"
     ],
     "找不到下面是实体的压紧点": [
      "joint_shaft",
+     "edm_bracket1",
      "edm_connector",
+     "edm_cross",
+     "edm_drill_shaft",
+     "edm_gear_sti",
      "edm_gimbal",
+     "edm_inner_bb",
+     "edm_low_gear",
      "edm_pinion_shaft",
+     "edm_speedo",
+     "edm_support_frame",
+     "edm_thepart",
      "edm_torp"
+    ],
+    "别的原因": [
+     "edm_demo01"
     ],
     "压板没地方放": [
      "edm_countershaft"
+    ],
+    "夹不住": [
+     "edm_cs_gear"
     ]
    },
    "no_answer": []
@@ -846,41 +1140,61 @@
      "arm_wrist",
      "joint_shaft",
      "edm_connector",
+     "edm_core",
      "edm_cover_deep",
      "edm_cover_osc",
      "edm_cs_gear",
+     "edm_drill_shaft",
      "edm_gimbal",
      "edm_htj",
+     "edm_impeller_hsg",
+     "edm_inner_bb",
      "edm_low_gear",
      "edm_main_block",
      "edm_motor_flange",
      "edm_pinion_shaft",
+     "edm_piston",
      "edm_rod_end",
      "edm_s_bracket",
+     "edm_shaft_62",
      "edm_shift_fork",
      "edm_speedo",
      "edm_spring_cover",
      "edm_spring_encl",
      "edm_spring_seat",
-     "edm_tee",
+     "edm_support_frame",
      "edm_torp"
     ],
     "找不到下面是实体的压紧点": [
      "ls_hs",
      "sc_arm1",
      "upper_arm_plate",
+     "edm_bracket1",
+     "edm_cross",
+     "edm_leiste",
      "edm_lower_carriage",
+     "edm_mycami2",
      "edm_nc_start",
+     "edm_pratze",
+     "edm_sector_bkt",
      "edm_spacer_66",
-     "edm_ss_base"
+     "edm_ss_base",
+     "edm_thepart"
     ],
     "没有这族模板要的面": [
      "edm_countershaft",
      "edm_fork",
+     "edm_gear_sti",
      "edm_handle_a",
      "edm_impeller_shaft",
      "edm_rod_fork",
      "edm_sliding_stop"
+    ],
+    "支承之间留不出扳手的地方": [
+     "edm_demo01"
+    ],
+    "放上去会翻": [
+     "edm_clevis22"
     ]
    },
    "no_answer": []
@@ -891,34 +1205,50 @@
    "passed": [
     "joint_shaft",
     "sc_arm1",
+    "edm_bracket1",
+    "edm_clevis22",
     "edm_connector",
     "edm_cover_deep",
+    "edm_demo01",
     "edm_fork",
+    "edm_leiste",
     "edm_nc_start",
+    "edm_pratze",
+    "edm_sector_bkt",
     "edm_shift_fork",
     "edm_sliding_stop",
     "edm_spring_cover",
     "edm_spring_encl",
     "edm_ss_base",
-    "edm_tee"
+    "edm_support_frame",
+    "edm_thepart"
    ],
    "failed": {
     "底面上没有两个能插销的孔": [
+     "edm_core",
+     "edm_cross",
      "edm_cs_gear",
+     "edm_drill_shaft",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
      "edm_impeller_shaft",
      "edm_low_gear",
      "edm_main_block",
+     "edm_mycami2",
      "edm_pinion_shaft",
+     "edm_piston",
      "edm_rod_end",
      "edm_rod_fork",
+     "edm_shaft_62",
      "edm_speedo",
      "edm_spring_seat"
     ],
     "夹不住": [
      "edm_cover_osc",
+     "edm_inner_bb",
      "edm_lower_carriage",
      "edm_motor_flange",
      "edm_s_bracket",
@@ -941,24 +1271,118 @@
    ],
    "failed": {
     "没有能用平口钳夹的一对侧面": [
+     "edm_core",
      "edm_countershaft",
      "edm_cover_osc",
+     "edm_cross",
      "edm_cs_gear",
+     "edm_drill_shaft",
+     "edm_gear_sti",
      "edm_gimbal",
      "edm_handle_a",
      "edm_htj",
+     "edm_impeller_hsg",
      "edm_impeller_shaft",
+     "edm_inner_bb",
      "edm_low_gear",
      "edm_lower_carriage",
      "edm_main_block",
      "edm_motor_flange",
      "edm_pinion_shaft",
+     "edm_piston",
      "edm_rod_end",
      "edm_rod_fork",
      "edm_s_bracket",
+     "edm_shaft_62",
      "edm_speedo",
      "edm_spring_seat",
      "edm_torp"
+    ],
+    "夹不住": [
+     "edm_mycami2"
+    ]
+   },
+   "no_answer": []
+  },
+  {
+   "family": "chuck",
+   "name": "三爪卡盘",
+   "passed": [
+    "edm_impeller_hsg"
+   ],
+   "failed": {
+    "没有卡盘能抱的圆柱面": [
+     "edm_core",
+     "edm_cover_osc",
+     "edm_drill_shaft",
+     "edm_gimbal",
+     "edm_handle_a",
+     "edm_htj",
+     "edm_impeller_shaft",
+     "edm_inner_bb",
+     "edm_lower_carriage",
+     "edm_main_block",
+     "edm_motor_flange",
+     "edm_mycami2",
+     "edm_piston",
+     "edm_rod_end",
+     "edm_rod_fork",
+     "edm_s_bracket",
+     "edm_shaft_62",
+     "edm_speedo",
+     "edm_torp"
+    ],
+    "夹不住": [
+     "edm_countershaft",
+     "edm_cross",
+     "edm_cs_gear",
+     "edm_low_gear",
+     "edm_pinion_shaft",
+     "edm_spring_seat"
+    ],
+    "别的原因": [
+     "edm_gear_sti"
+    ]
+   },
+   "no_answer": []
+  },
+  {
+   "family": "soft",
+   "name": "软钳口",
+   "passed": [
+    "edm_drill_shaft",
+    "edm_handle_a",
+    "edm_htj",
+    "edm_rod_end"
+   ],
+   "failed": {
+    "没有能用平口钳夹的一对侧面": [
+     "edm_countershaft",
+     "edm_cover_osc",
+     "edm_cross",
+     "edm_inner_bb",
+     "edm_lower_carriage",
+     "edm_piston",
+     "edm_rod_fork",
+     "edm_shaft_62",
+     "edm_speedo",
+     "edm_spring_seat",
+     "edm_torp"
+    ],
+    "别的原因": [
+     "edm_core",
+     "edm_cs_gear",
+     "edm_gear_sti",
+     "edm_gimbal",
+     "edm_low_gear",
+     "edm_motor_flange"
+    ],
+    "夹不住": [
+     "edm_impeller_shaft",
+     "edm_main_block",
+     "edm_mycami2",
+     "edm_pinion_shaft",
+     "edm_s_bracket"
     ]
    },
    "no_answer": []
@@ -981,6 +1405,16 @@
    "members": [
     "arm_fore",
     "arm_upper"
+   ],
+   "min_link": 1.0,
+   "min_pair": 1.0
+  },
+  {
+   "class": "shaft",
+   "mode": "v-block",
+   "members": [
+    "edm_counter2",
+    "edm_rev_shaft"
    ],
    "min_link": 1.0,
    "min_pair": 1.0
