@@ -508,7 +508,7 @@ def shelf_solve(gpath: str, g: dict, pid: str, shelf: dict, left, say, crush, ca
         todo = [(k, False) for k in group]
         while todo:
             k, bare = todo.pop(0)
-            cap, mark = min(lim, left()), {"family": k, **({"no_pins": True} if bare else {})}
+            cap, mark = min(table["limits_s"]["by_hand"]["value"] if k in BY_HAND else lim, left()), {"family": k, **({"no_pins": True} if bare else {})}
             if cap <= 0:
                 fits.append({**mark, "outcome": "not_tried"})
                 continue
