@@ -253,6 +253,10 @@
             ],
             "description": "端面加圆柱、横放的轴、半圆座托轴、一面两销、一孔一面、四点等高支承、压在厚实处、平口钳、三爪卡盘、软钳口"
           },
+          "no_pins": {
+            "const": true,
+            "description": "压在厚实处再试的一次：不要照零件孔做销、照外形做托板的摆法"
+          },
           "outcome": {
             "enum": [
               "passed",
@@ -293,6 +297,16 @@
           "chosen": {
             "const": true,
             "description": "不止一族套上时，用的是这一族（力矩范围最宽）"
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "先用现成的走法（ADR-0260 S30）：这一套要新做几样"
+          },
+          "holes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "同上：现有底板上要添几个孔"
           }
         },
         "required": [
@@ -334,15 +348,256 @@
         ]
       }
     },
+    "shelf_tried": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "enum": [
+              "endcyl",
+              "axle",
+              "cradle",
+              "pins",
+              "bore",
+              "flat4",
+              "site",
+              "vise",
+              "chuck",
+              "soft"
+            ],
+            "description": "端面加圆柱、横放的轴、半圆座托轴、一面两销、一孔一面、四点等高支承、压在厚实处、平口钳、三爪卡盘、软钳口"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "timeout",
+              "not_tried"
+            ],
+            "description": "timeout：到时间停下，不等于套不上"
+          },
+          "s_star": {
+            "type": "number",
+            "minimum": 0,
+            "description": "拼得出来的，示意载荷能放大到几倍"
+          },
+          "why": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "套不上卡在哪"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "torque": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "夹得住、又压不坏的拧紧力矩范围（占额定的份数，下限、上限），ADR-0260 S28"
+          },
+          "chosen": {
+            "const": true,
+            "description": "不止一族套上时，用的是这一族（力矩范围最宽）"
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "先用现成的走法（ADR-0260 S30）：这一套要新做几样"
+          },
+          "holes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "同上：现有底板上要添几个孔"
+          }
+        },
+        "required": [
+          "family",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "passed"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "s_star",
+                "seconds"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "why",
+                "seconds"
+              ]
+            }
+          }
+        ]
+      },
+      "description": "先用现成的走法试过、一套都不成，退回原来的走法（ADR-0260 S30）"
+    },
+    "shelf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "take",
+        "make",
+        "n",
+        "holes"
+      ],
+      "description": "从架上拿什么、板上添哪几个孔、要新做什么（ADR-0260 S30）",
+      "properties": {
+        "take": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "架上拿的常备件：件数"
+        },
+        "make": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what",
+              "count",
+              "why"
+            ],
+            "properties": {
+              "what": {
+                "type": "string",
+                "minLength": 1
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "新做几样：make 的条数；添孔不算"
+        },
+        "holes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "要打几个孔"
+        },
+        "plate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plate",
+            "new",
+            "spot",
+            "add",
+            "same"
+          ],
+          "properties": {
+            "plate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "new": {
+              "type": "boolean"
+            },
+            "size_mm": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "spot": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "整套绕板中心转几度（0 或 180），再平移 x、y"
+            },
+            "add": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "description": "x、y（板中心起算，mm）、孔口定位孔直径（不要就 null）、装什么"
+              }
+            },
+            "same": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "用上了几个现成的孔"
+            }
+          }
+        }
+      }
+    },
     "route": {
       "enum": [
         "same_part",
         "reuse",
         "template",
         "scratch",
-        "none"
+        "none",
+        "shelf"
       ],
-      "description": "最后的结论从哪条路来；none：零件没读进来"
+      "description": "最后的结论从哪条路来；none：零件没读进来；shelf 先用现成的（ADR-0260 S30）"
     },
     "scratch": {
       "type": "object",
@@ -659,7 +914,8 @@
               "same_part",
               "reuse",
               "scratch",
-              "template"
+              "template",
+              "shelf"
             ]
           }
         }

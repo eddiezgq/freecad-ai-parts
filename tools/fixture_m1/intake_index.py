@@ -22,7 +22,7 @@ from tools.fixture_m1 import intake as I
 from tools.fixture_m1.part_families import corpus
 
 WORD = {"passed": "示意通过", "unsuited": "不适合压板夹具", "crushed": "夹得住，但会压坏", "failed": "做不成", "timeout": "还没有结论", "rejected": "零件收不了"}
-ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "template": "套模板", "scratch": "从头搜", "none": "没走到"}
+ROUTE = {"same_part": "直接用旧方案", "reuse": "改旧方案", "template": "套模板", "scratch": "从头搜", "shelf": "先用现成的", "none": "没走到"}
 
 
 def needs(records) -> list[dict]:

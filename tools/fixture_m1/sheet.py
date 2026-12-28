@@ -35,7 +35,7 @@ KIND = {"part_file": "零件文件", "part_size": "零件太大", "part_crushed"
         "missing_element": "库里缺件", "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
 VERDICT = {"passed": "做成了", "unsuited": "不适合压板夹具", "crushed": "夹得住，但会压坏", "failed": "做不成", "timeout": "还没有结论", "rejected": "收不了"}
 OUTCOME = {"passed": "改成了", "failed": "没改成", "timeout": "到时间停下", "not_tried": "没轮到试"}
-ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "template": "直接套模板做成的", "scratch": "从头搜出来的", "none": "零件没读进来"}
+ROUTE = {"same_part": "库里有同一个零件，直接用它的方案", "reuse": "拿旧方案改成的", "template": "直接套模板做成的", "scratch": "从头搜出来的", "shelf": "先用架上现成的做成的", "none": "零件没读进来"}
 
 
 def limits(given: Mapping | None) -> list[str]:
@@ -330,6 +330,14 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         ok = rec["verdict"] == "passed"
         o.append("<h2>" + ("为什么这样装夹" if ok else "大白话说一遍") + "</h2>" + "".join(f"<h3>{e(s['title'])}</h3><p>{e(''.join(x['text'] for x in s['sentences']))}</p>" for s in text)
                  + '<p class="mut">AI 写的，' + ("数和结论由程序代入并逐句核对" if ok else "只许讲程序查出的原因，程序核过") + "。</p>")
+    if x := rec.get("shelf"):
+        o.append(f"<h2>架上拿什么，要新做什么</h2><p>要新做 {x['n']} 样" + (f"，底板上添 {x['holes']} 个孔" if x["holes"] else "") + "。</p>"
+                 + (("<h3>架上拿</h3>" + _table(("常备件", "件数"), [(shelf_name(k), n) for k, n in x["take"].items()])) if x["take"] else "")
+                 + (("<h3>要新做</h3>" + _table(("什么", "件数", "为什么"), [(shelf_name(m["what"]), m["count"], m["why"]) for m in x["make"]])) if x["make"] else "<p>什么都不用新做。</p>"))
+        if p := x.get("plate"):
+            turn = "，整套转 180°" if p["spot"][0] else ""
+            o.append(f"<h3>用底板 {e(p['plate'])}</h3><p>夹具中心放在离板中心 x {p['spot'][1]:g}、y {p['spot'][2]:g} mm 处{turn}；用现成的孔 {p['same']} 个，添 {len(p['add'])} 个：</p>"
+                     + (_table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", "—" if h[2] is None else f"Ø{h[2]:g}", h[3]) for h in p["add"]]) if p["add"] else ""))
     if rec["verdict"] == "passed":
         o.append("<h2>备料</h2>")
         groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
@@ -360,12 +368,24 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         o.append("<h2>最像的案例</h2><p>按夹具用得上的特征比，不按外形比；只用来排先试哪种夹法，能不能用另外校核。</p>" + _table(("案例", "像在哪", "差在哪", "它行得通的夹法"),
                  [(c["id"], "、".join(c.get("like", [])) or "—", "、".join(c.get("unlike", [])) or "—", name(c)) for c in rec["cases"]]))
     if rec.get("templates"):
-        o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]], {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍" + (f"，力矩范围 {t['torque'][0]:.0%}–{t['torque'][1]:.0%}" if t.get("torque") else "") + ("，用这套（范围最宽）" if t.get("chosen") else ""), "failed": "套不上：" + "；".join(t.get("why", [])),
+        o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]] + ("（不做销）" if t.get("no_pins") else ""), {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍" + (f"，力矩范围 {t['torque'][0]:.0%}–{t['torque'][1]:.0%}" if t.get("torque") else "") + (("，用这套（新做最少）" if "new" in t else "，用这套（范围最宽）") if t.get("chosen") else ""), "failed": "套不上：" + "；".join(t.get("why", [])),
                  "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))
     if sc := rec.get("scratch"):
         o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")
     o.append("<h2>这份资料没有管到的</h2><ul>" + "".join(f"<li>{x}</li>" for x in [*limits(rec.get("given")), *higher(auto), *unchecked(auto)]) + "</ul>")
     return f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}：夹具资料</title><style>{CSS}</style></head><body><main>' + "\n".join(o) + "</main></body></html>\n"
+
+
+BODY = (("css-", "压板"), ("hb-", "平顶垫块"), ("sp-", "定位柱"), ("rp-", "支承柱"), ("seat-", "销座"), ("pp-", "平行垫铁"), ("pin-c", "圆柱销 Ø"), ("pin-r", "菱形销 Ø"), ("spigot-", "定心轴头"), ("hs-", "半圆座"),
+        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("dbp-", "底板"), ("rb-", "等高支承"))
+
+
+def shelf_name(b: str) -> str:
+    """架子单子上的叫法：中文名加型号（ADR-0260 S30）"""
+    for k, n in BODY:
+        if b.startswith(k):
+            return n + b[len(k):] if n.endswith("Ø") else f"{n} {b.split('.')[-1]}"
+    return ("支承钉、挡块（诺瑞勒）" + b.split(".")[-1]) if b.startswith("norelem-") else b
 
 
 def _views(p: Path) -> Path:
