@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "1a65e793f998a5c38b6f3b5d814575dcbf128787c2cb27cec5439ae9b0159ebe",
+  "response": {
+    "id": "msg_011CiTT9V27For4hj7SgRZt1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "{{g1}}：夹具能拼出来，按额定力矩拧也夹得住，但零件上的最大应力（材料单位面积上承受的力）超过了许用应力（安全上限），所以会被压坏。想不压坏就得把力矩拧小，可力矩一减小，夹紧力（压住零件的力）又不够，零件加工时会松动，两头都顾不上。另外材料没给，程序是按常见碳素结构钢假定来算的，这个结论要以实际材料为准。"
+    }
+  }
+}

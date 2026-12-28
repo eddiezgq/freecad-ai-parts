@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "e850d0b4640daaf3e4fb2144970b9424794a33f2263bef361e1cf1efd3a8422a",
+  "response": {
+    "id": "msg_011CiTSr6AiHYizjXXQzbECW",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是根细长的{{class}}，所以用{{scheme}}。一段外圆放进半圆座，管住两个方向的移动；另一段外圆放进另一块半圆座，管住两个转动（轴不会歪着躺）。端面再靠一个可调挡块管轴向，端面太小顶不上的就改用定位柱。这里的半圆座是上面镗出半圆槽、整片托住外圆的座，不是 V 形块，没有斜面。全部{{contacts}}个接触里，{{n_locate}}个是定位接触，其中{{in_rank}}个真正算进限制自由度（让零件不能乱动的那几个）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共{{n_clamp}}个接触，压板隔着压瓦压在外圆顶上，位置正对下面的半圆座。这样压力直接顶在座子上，轴不容易被压弯，也不会被压得翘起来。压瓦是扣在外圆顶上的半圆垫块，作用是把压力摊开，少压伤外圆。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项的结论是{{label}}，注意这只是用示意的切削载荷算出来的，不是正式通过。算下来切削载荷还能放大到{{s_star}}倍才夹不住，而要求至少{{required}}倍（安全系数 K，留的余量）。真实切削力要到车间再按实际工艺核对。",
+          "title": "校核结论"
+        },
+        {
+          "text": "有{{gaps}}条判不了或缺数据的地方，要人去补，不能当作已经没问题。{{bricks_total}}件元件里，目录件有{{bricks_catalog}}种，自研件有{{bricks_made}}种，这些都得自己做，包括半圆座、压瓦和压板。底板是专门为这个零件开的孔，共{{plate_holes}}个，换零件就要重做；同组零件有{{family_size}}件，要共用得再核对。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
