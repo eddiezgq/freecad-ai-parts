@@ -1,0 +1,107 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_spring_cover",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_spring_cover",
+  "step": "edm_spring_cover.step",
+  "step_sha256": "82ed05e2626177e9bf89445a030ac077487d2928899265e1073cf33befbab1d2",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_spring_cover/geometry.json",
+  "bbox_mm": [
+   230.0,
+   150.0,
+   230.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.5,
+  "合计": 80.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø230 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.13,
+   "seconds": 76.9
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 154.8,
+  "torque_low": 0.9519,
+  "torque_high": 1.0,
+  "yield_need_mpa": 221.1,
+  "seconds": 0.3
+ },
+ "scheme": "edm_spring_cover",
+ "result": "examples/fixtures/intake/edm_spring_cover/auto.json"
+}

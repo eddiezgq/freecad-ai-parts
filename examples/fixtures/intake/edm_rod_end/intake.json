@@ -1,0 +1,133 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_rod_end",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_rod_end",
+  "step": "edm_rod_end.step",
+  "step_sha256": "0fff5deef2d353bfebed6d1b4cab93bea3a93d15def750e529dd6435671d1632",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_rod_end/geometry.json",
+  "bbox_mm": [
+   225.0,
+   65.0,
+   45.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "crushed",
+ "seconds": {
+  "读零件": 1.3,
+  "合计": 140.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø40 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø45 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 4.6,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2210 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 3.1%，可是至少要 85%"
+   ],
+   "seconds": 2.3
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "s_star": 4.05,
+   "why": [
+    "夹得住，但会压坏：额定力矩、压力取上限时，零件最大应力 211 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 74%，可是至少要 97% 才夹得住。材料屈服强度要到 308 MPa 这套才能用"
+   ],
+   "seconds": 6.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "躲开定位件以后，压点或支承点不够",
+    "压板1碰到零件或别的件",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 176 mm，R4）；M12 中：没有合用的螺柱（夹持长度 181 mm，R4）；M12 长：没有合用的螺柱（夹持长度 181 mm，R4）；夹持长度 g = z + t = 181 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 191.8（R5），生成不了"
+   ],
+   "seconds": 32.7
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "底面搁不到两条垫铁上，或者重心不在垫铁之间"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 69.2
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2210 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 3.1%，可是至少要 85%"
+  }
+ ],
+ "crush": {
+  "status": "fail",
+  "by": "contact",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 2209.6,
+   "limit_mpa": 392.4,
+   "where": "压板2"
+  },
+  "torque_low": 0.8546,
+  "torque_high": 0.0315,
+  "seconds": 0.0
+ },
+ "result": "examples/fixtures/intake/edm_rod_end/auto.json"
+}

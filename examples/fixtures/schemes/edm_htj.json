@@ -1,0 +1,134 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_htj",
+ "source": {
+  "part": "edm_htj",
+  "geometry": "examples/fixtures/intake/edm_htj/geometry.json",
+  "step_sha256": "9d0409fc2f2e386d408dc004658349828273b760a743143e99e5d47bd08d2a19",
+  "result": "examples/fixtures/intake/edm_htj/auto.json"
+ },
+ "part": {
+  "shape_class": "block",
+  "faces": 41,
+  "edges": 118,
+  "bbox_mm": [
+   66.548,
+   37.846,
+   28.448
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 9,
+   "r0:s:plane": 32,
+   "r1:01ff11f02e58": 2,
+   "r1:0decabb4d9c7": 4,
+   "r1:194af924fce1": 2,
+   "r1:31692c499a9f": 1,
+   "r1:554bf788908d": 1,
+   "r1:683208c88bd0": 1,
+   "r1:764d92fcfc7c": 2,
+   "r1:9c2876b60ded": 2,
+   "r1:a204ab4978a3": 1,
+   "r1:b6950a6e9f70": 1,
+   "r1:c5ae99ccc524": 2,
+   "r1:c6e5064d51f9": 4,
+   "r1:d3264338458c": 1,
+   "r1:d347f8d9200c": 1,
+   "r1:d532e027f934": 2,
+   "r1:d9cb8ab2e965": 1,
+   "r1:e11837dd24ac": 2,
+   "r1:e770a9ec978d": 4,
+   "r1:f33da9530327": 3,
+   "r1:f33f6d5017b8": 4,
+   "r2:001697f588b1": 2,
+   "r2:1792fe58336f": 1,
+   "r2:3560a632d7b5": 1,
+   "r2:4b13282d34fa": 1,
+   "r2:4bb1e10e2d62": 1,
+   "r2:53332777e18e": 2,
+   "r2:5358e5caef1b": 2,
+   "r2:55a38847a383": 1,
+   "r2:5806f1251f37": 1,
+   "r2:7ec257fd3a48": 1,
+   "r2:81bc1a73907b": 2,
+   "r2:8d7ccf6ac61f": 1,
+   "r2:906aec4b76e8": 1,
+   "r2:91ca9bcf0a34": 2,
+   "r2:97bb71de5353": 2,
+   "r2:ac559b0e3008": 1,
+   "r2:b93d992e27ea": 4,
+   "r2:bc037dafa591": 1,
+   "r2:dd29503adff8": 4,
+   "r2:e2490283f4fb": 1,
+   "r2:e4a2e75738e1": 2,
+   "r2:ea80aa845a0c": 2,
+   "r2:ed432cae1810": 1,
+   "r2:efba6188f2eb": 2,
+   "r2:fbef6fb4412b": 2,
+   "r3:0b6aafd85fa4": 2,
+   "r3:1f43ebbf0a3f": 1,
+   "r3:2d553392c8b1": 1,
+   "r3:30d31a50470c": 1,
+   "r3:38d3630f1a12": 1,
+   "r3:393708df26a4": 1,
+   "r3:43d5fed45b67": 1,
+   "r3:46a672ea32d2": 2,
+   "r3:4b12f00e9d1a": 2,
+   "r3:53ce155bd7b2": 1,
+   "r3:54a19ea9488e": 1,
+   "r3:69249ab538ed": 1,
+   "r3:76d551de1ed6": 1,
+   "r3:7b5199f9b424": 1,
+   "r3:7bd46835daf3": 1,
+   "r3:8851895188fd": 2,
+   "r3:8c94fbd1ffab": 1,
+   "r3:9fec216f6097": 2,
+   "r3:a069d2927ef1": 2,
+   "r3:a120d0dcaed2": 2,
+   "r3:a19e25dd05da": 2,
+   "r3:a338de05b030": 2,
+   "r3:aaf0d916f9d6": 1,
+   "r3:ad7d984e19ae": 2,
+   "r3:beb1446d4d9f": 1,
+   "r3:c0fc26bbfa1d": 2,
+   "r3:c215e7551728": 2,
+   "r3:e00f9dda321e": 1,
+   "r3:f72f66b31f49": 1
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "block-T",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 30
+   },
+   {
+    "id": "L2",
+    "face": 15
+   },
+   {
+    "id": "L3",
+    "face": 16
+   }
+  ],
+  "clamp_faces": [
+   31
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 15.142,
+  "stuck": [
+   "底面 F30 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

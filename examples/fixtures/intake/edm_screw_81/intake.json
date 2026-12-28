@@ -1,0 +1,95 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_screw_81",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_screw_81",
+  "step": "edm_screw_81.step",
+  "step_sha256": "be833ed03a650243c18d02b1e6abba55d896949e02a69cc12f37ec6890a9e179",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_screw_81/geometry.json",
+  "bbox_mm": [
+   9.525,
+   9.4556,
+   330.2
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 107.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø4.826 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 6.75,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2663 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 58%"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "family": "cradle",
+   "outcome": "passed",
+   "s_star": 5.96,
+   "seconds": 1.8
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 192.4,
+   "limit_mpa": 392.4,
+   "where": "压板2 的压瓦"
+  },
+  "stress_mpa": 80.9,
+  "meshes": [
+   {
+    "size_mm": 16.52,
+    "stress_mpa": 80.9
+   },
+   {
+    "size_mm": 11.01,
+    "stress_mpa": 75.6
+   }
+  ],
+  "where_mm": [
+   -0.21,
+   4.76,
+   90.41
+  ],
+  "torque_low": 0.6596,
+  "torque_high": 1.0,
+  "yield_need_mpa": 80.0,
+  "seconds": 102.4
+ },
+ "scheme": "edm_screw_81",
+ "result": "examples/fixtures/intake/edm_screw_81/auto.json"
+}

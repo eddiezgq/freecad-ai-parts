@@ -1,0 +1,305 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_tee",
+ "source": {
+  "part": "edm_tee",
+  "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+  "step_sha256": "d2abbab41fc528bf0e631aa6970b77a7e3a0f68ad203aa12852dfca7cb31f81f",
+  "result": "examples/fixtures/intake/edm_tee/auto.json"
+ },
+ "part": {
+  "shape_class": "box",
+  "faces": 29,
+  "edges": 52,
+  "bbox_mm": [
+   211.074,
+   152.4,
+   269.748
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 23,
+   "r0:s:plane": 6,
+   "r1:1fbeeaf1ad9d": 1,
+   "r1:3fb5ca4cbd08": 1,
+   "r1:4246e05f02ba": 1,
+   "r1:5eff3bf1ed96": 19,
+   "r1:9c71880a5bc1": 2,
+   "r1:9ea6dbc4810e": 1,
+   "r1:a8ca91ecd324": 1,
+   "r1:e11837dd24ac": 2,
+   "r1:ec487b7750b0": 1,
+   "r2:0440ecd897a7": 2,
+   "r2:1264d026e015": 2,
+   "r2:78c106a2577d": 1,
+   "r2:8df65edb9ae5": 2,
+   "r2:a9b10f939a38": 1,
+   "r2:b87d72e42755": 1,
+   "r2:cc79198fbe7d": 1,
+   "r2:dad0f86655ae": 1,
+   "r2:f4c37737e0ad": 1,
+   "r2:fbff548a4b0f": 17,
+   "r3:291079afb4a8": 1,
+   "r3:71caf43904b2": 1,
+   "r3:97e4927fc93e": 1,
+   "r3:9e11f13f9905": 2,
+   "r3:b0943efb2935": 2,
+   "r3:bd6d0e48921d": 2,
+   "r3:dc67c1b1e871": 17,
+   "r3:e4e9f72c215d": 1,
+   "r3:effc6433daac": 1,
+   "r3:f6a40d9ee20d": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "site-P3",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m12-400x300x50",
+   "drilled": true,
+   "size_mm": [
+    400.0,
+    300.0,
+    50.0
+   ],
+   "thread": "M12"
+  },
+  "contacts": [
+   {
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.867554,
+     0.657502
+    ],
+    "point_mm": [
+     134.874,
+     56.0207,
+     23.998
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.867554,
+     0.342498
+    ],
+    "point_mm": [
+     134.874,
+     56.0207,
+     -24.002
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 1,
+    "at": [
+     0.079938,
+     0.5
+    ],
+    "point_mm": [
+     134.874,
+     -63.9793,
+     -0.002
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "made": false,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "圆柱销-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     130.874,
+     -12.7,
+     63.88
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "圆柱销-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     130.874,
+     -12.7,
+     63.88
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "菱形销",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     130.874,
+     12.7,
+     -63.88
+    ],
+    "normal": [
+     0.0,
+     -0.980804,
+     -0.194994
+    ],
+    "element": "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 23,
+    "at": [
+     0.867554,
+     0.657476
+    ],
+    "point_mm": [
+     113.538,
+     56.0207,
+     23.998
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 23,
+    "at": [
+     0.867554,
+     0.342472
+    ],
+    "point_mm": [
+     113.538,
+     56.0207,
+     -24.002
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 23,
+    "at": [
+     0.079938,
+     0.499974
+    ],
+    "point_mm": [
+     113.538,
+     -63.9793,
+     -0.002
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m12-400x300x50": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5": 1,
+   "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc": 1,
+   "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb": 3
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 6.03,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 7.81,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.1553,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 77.9,
+   "torque_low": 0.5034,
+   "torque_high": 1.0,
+   "yield_need_mpa": 58.8,
+   "seconds": 1.1
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
+ }
+}
