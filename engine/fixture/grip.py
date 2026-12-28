@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import itertools
 from collections.abc import Callable, Iterable, Mapping
 
@@ -46,15 +47,20 @@ def set_torque(p: S.Placement, share: float) -> None:
 
 
 def tune(p: S.Placement, hold, shares, enough: float) -> float | None:
-    """从小到大试力矩：夹得住的倍数到 enough 就停，都不到用最大一档"""
-    steps, s = list(p.steps), None
+    """从小到大试力矩：夹得住的倍数到 enough 就停，都不到用倍数最大的一档"""
+    steps, best = list(p.steps), None
+    keep = ("steps", "straps", "clamp_force_n", "clamp_force", "f3")
     for q in shares:
         p.steps = list(steps)
         set_torque(p, q)
         s = hold(p)
+        if s is None or best is None or s > best[0] + 1e-6:
+            best = (s, {k: copy.copy(getattr(p, k, None)) for k in keep})
         if s is None or s >= enough:
             break
-    return s
+    for k, x in best[1].items():
+        setattr(p, k, x)
+    return best[0]
 
 
 def search(fid: str, geom: Mapping, table: Mapping, lays: Callable[[EC.View, list[str]], Iterable[S.Placement]], hold, need: float | None, firm, none: str) -> S.Placement:

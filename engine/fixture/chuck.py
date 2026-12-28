@@ -91,16 +91,30 @@ def _touch(v: EC.View, firm, g: Grip, inner: bool, deg: float, zs: Sequence[floa
     return None
 
 
+def _covered(v: EC.View, firm, g: Grip, inner: bool, degs: Sequence[float], z0: float, z1: float, width: float) -> tuple[float, float]:
+    """爪面真正碰到圆柱面的 (高, 宽)，三个爪里最少的：每隔 1.5 mm 查一点。齿顶、槽、缺口不算"""
+    s, nz, nw, got = 1.0 if inner else -1.0, max(4, round((z1 - z0) / 1.5)), max(4, round(width / 1.5)), []
+    for deg in degs:
+        cols = []
+        for j in range(nw):
+            a = math.radians(deg) + math.asin(max(-1.0, min(1.0, (-width / 2 + width * (j + 0.5) / nw) / g.r)))
+            n = (s * math.cos(a), s * math.sin(a), 0.0)
+            cols.append(sum(_skin(v, firm, (g.c[0] + g.r * math.cos(a), g.c[1] + g.r * math.sin(a), z0 + (z1 - z0) * (k + 0.5) / nz), n) for k in range(nz)) * (z1 - z0) / nz)
+        got.append((max(cols), sum(cols) * width / nw / max(max(cols), 1e-9)))
+    return min(got, key=lambda q: q[0] * q[1])
+
+
 def _clear(v: EC.View, firm, g: Grip, inner: bool, deg: float, zf: float, z0: float, z1: float, width: float, deep: float) -> bool:
     """软爪占的地方里没有零件：台阶下面、爪面后面，每隔 3 mm 一条竖线查真实实体"""
     lg, up = _p("ledge_mm"), [v.m[2][k] for k in range(3)]
     a, b = (g.r - deep, g.r + lg) if inner else (g.r - lg, g.r + deep)
+    a -= width * width / (8 * g.r)                          # 爪边上的弧往里缩
     nr, nw = max(2, round((b - a) / 2.5)), max(2, round(width / 3.0))
     for i in range(nr + 1):
         for j in range(nw + 1):
             x, y = _at(g, deg, a + (b - a) * i / nr, -width / 2 + width * j / nw)
             r = math.dist((x, y), g.c)
-            if abs(r - g.r) < 0.3:
+            if abs(r - g.r) < 0.3 or not inner and r < g.r - lg:
                 continue
             top = z0 if (r > g.r) == inner else z1
             if any(t1 > zf + 0.1 and t0 < top - 0.1 for t0, t1 in firm.chords(firm._back(v, (x, y, 0.0)), up)):
@@ -162,13 +176,15 @@ def _put(fid: str, v: EC.View, g: Grip, inner: bool, z0: float, chuck: Mapping, 
         out.pieces.append(S.Piece(f"软爪{k + 1}", jid, "multi_clamp_block", "locate" if k else "clamp", (), (*_at(g, d, g.r), zf), round(d % 360), _jaw_boxes(g, inner, d, zf, z0, z1, w, deep), f"软爪{k + 1}", True, mk.why))
         for j, (p, nn) in enumerate(t):
             rows.append(M.Row(f"软爪{k + 1}-{j + 1}", "locate" if k else "clamp", "point" if k else "clamp_point", p, nn, jid if k else cid, "multi_clamp_block" if k else "chuck", bool(k) and j == 0))
-    arc = min(w, 2 * g.r) if len(touch[0]) > len(zs) else min(w, 6.0)      # 只有中间一列碰得到的（齿顶）按 6 mm 宽算
+    high, wide = _covered(v, firm, g, inner, degs, max(z0, g.z0), z1, w)
+    if high * wide < 1.0:
+        return "爪面碰到的圆柱面太少"
     out.straps[cid] = {"chuck": cid, "torque": float(q["max_tightening_torque_nm"]), "max": float(q["max_tightening_torque_nm"]), "force_n": q["clamping_force_n"] / 3.0, "points": n,
-                       "bored": [{"where": "软爪", "points": n, "r": g.r, "length": round(z1 - max(z0, g.z0), 3), "width": arc, "inner": inner}]}
+                       "bored": [{"where": "软爪", "points": n, "r": g.r, "length": round(high, 3), "width": round(wide, 3), "inner": inner}]}
     out.system = G.system(v.geom, cid, out.pieces, rows, "装在基爪上，和卡盘一起镗")
     out.axis = ((*g.c, z0), (0.0, 0.0, 1.0))
     what = f"{'孔' if inner else '外圆'} Ø{2 * g.r:.4g}"
-    out.by_geometry = [f"软爪和{what}：按直径加工、整片贴合，抱住 {z1 - z0:.4g} mm 高；爪和零件别的地方按真实形状每 3 mm 查过，不碰"]
+    out.by_geometry = [f"软爪和{what}：按直径加工，抱住 {z1 - z0:.4g} mm 高，每个爪至少碰到 {high:.3g} × {wide:.3g} mm；爪和零件别的地方按真实形状每 3 mm 查过，不碰"]
     out.steps = [f"卡盘 {chuck['model']} 平放装在机床工作台上，百分表找正外圆，压板或过渡盘按机床定",
                  f"三个软爪装在基爪上，{'撑' if inner else '夹'}一个环，把爪面{'车' if inner else '镗'}到 Ø{2 * g.r:.5g}（按零件实际尺寸{'减' if inner else '加'} {CR._p('seat_gap_mm'):g} mm），同时加工出托端面的台阶",
                  f"零件转成图上的方向放上去，端面贴实三个台阶，{'孔套在爪外面' if inner else '外圆落在爪里面'}；要角度的先找正再夹",

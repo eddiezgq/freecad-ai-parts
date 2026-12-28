@@ -54,6 +54,8 @@ def occ():
         notched = cut(notched, cyl(8, 40, (60 * math.cos(a), 60 * math.sin(a), 0)))
     yield {"ring": load("ring", ring), "notched": load("notched", notched), "stub": load("stub", fuse(cyl(60, 40), cyl(20, 30, (0, 0, -30)))),
            "ell": load("ell", fuse(box((0, 0, 0), (60, 14, 10)), box((0, 0, 0), (12, 14, 40)))), "bar": load("bar", cyl(15, 120, d=(1, 0, 0))),
+           "step": load("step", fuse(box((0, 0, 0), (20, 40, 20)), box((0, 25, 0), (60, 40, 20)))), "step2": load("step2", fuse(box((10, 0, 0), (60, 30, 20)), box((0, 20, 0), (60, 30, 20)))),
+           "grooved": load("grooved", cut(cyl(60, 40), cut(cyl(70, 13, (0, 0, 6)), cyl(52, 13, (0, 0, 6))))), "counterbore": load("counterbore", cut(cut(cyl(70, 30), cyl(20, 30)), cyl(40, 12))),
            "ledge": load("ledge", fuse(box((0, 0, 0), (50, 20, 30)), box((0, -8, 0), (50, 28, 6))))}
     tmp.cleanup()
 
@@ -121,7 +123,7 @@ def test_long_stub_below_the_face_would_hit_the_chuck(occ):
 def test_torque_is_the_smallest_step_that_leaves_half_spare():
     class P:
         steps, straps = [], {"c": {"chuck": "c", "torque": 100.0, "max": 100.0, "force_n": 30000.0, "points": 1}}
-        clamp_force_n, clamp_force = [], []
+        clamp_force_n, clamp_force, f3 = [], [], None
         system = type("Y", (), {"rows": [type("R", (), {"role": "clamp"})()]})()
     p = P()
     s = G.tune(p, lambda q: q.straps["c"]["torque"] / 10, [0.15, 0.25, 0.4, 0.6, 0.8, 1.0], 5.0)
@@ -175,7 +177,10 @@ def test_round_bar_lies_on_two_slopes_and_may_turn(occ):
 def test_soft_jaw_scheme_is_eased_by_its_vise(occ):
     _g, firm, p = _soft(occ, "ell")
     G.set_torque(p, 1.0)
-    firm = type(firm)(firm.solid, firm.chords, 90.0)
+    back = lambda q, off: [sum(p.rotation[r][k] * (q[r] - (p.offset[r] if off else 0.0)) for r in range(3)) for k in range(3)]
+    cs = [{"role": r.role, "element": r.element, "name": r.name, "point_mm": back(r.point, True), "normal": back(r.normal, False)} for r in p.system.rows]
+    full = CR.straight(cs, CR.forces(cs, p.straps)[0], firm.solid, firm.chords)
+    firm = type(firm)(firm.solid, firm.chords, 0.6 * full)
     assert firm.ease(p)
     s = p.straps[next(iter(p.straps))]
     assert s["torque"] < 108.5 and sum("手柄只拧到" in t for t in p.steps) == 1
@@ -195,3 +200,54 @@ def test_sheet_gives_the_wrench_torque():
     s = {"chuck": "c", "torque": 60.0, "max": 150.0, "force_n": 21000.0, "points": 2, "bored": []}
     t = SH.torque({"straps": {"c": s}}, {"status": "pass", "torque_low": 0.5, "torque_high": 1.0})
     assert "卡盘扳手" in t and "30–60 N·m" in t
+
+
+# ---------------------------------------------------------------- 独立审查提的
+def test_soft_contacts_and_stops_have_steel_behind_them(occ):
+    """每个夹紧点都落在自己那块软钳口里；挡肩外面还有零件的，钳口推进去时那块钢留不住"""
+    seen = 0
+    for name in ("step", "step2", "ell", "ledge"):
+        g, firm = occ[name]
+        for v in G.views(g):
+            for p in SO.lays(v, {VISE["id"]: VISE}, firm, []):
+                fix, mov = (next(q for q in p.pieces if q.name == n).boxes[0] for n in ("固定软钳口", "活动软钳口"))
+                seen += 1
+                for r in p.system.rows:
+                    if r.name.startswith("固定"):
+                        assert r.point[1] >= fix.lo[1] - 1e-6
+                    if r.name.startswith("活动"):
+                        assert r.point[1] <= mov.hi[1] + 1e-6
+                    if r.name == "凹槽挡肩":
+                        assert r.point[1] >= fix.lo[1]
+                        w = type("V", (), {"m": p.rotation, "off": p.offset})()
+                        assert all(b <= r.point[1] + 0.06 for _, b in SO._runs(w, firm, (r.point[0] - r.normal[0] * 0.5, 0.0, r.point[2]), 1))
+                    if r.role == "support":
+                        assert r.point[1] >= fix.lo[1] - 1e-6 or r.point[1] <= mov.hi[1] + 1e-6
+    assert seen
+
+
+def test_jaw_on_teeth_or_grooves_counts_only_what_it_touches(occ):
+    whole, groove = (_chuck(occ, n, "chuck-O")[2] for n in ("ring", "grooved"))
+    a, b = (p.straps[p.plate]["bored"][0] for p in (whole, groove))
+    assert a["length"] > 1.5 * b["length"] and CR.bored(groove.straps, E, NU)[0][1] > CR.bored(whole.straps, E, NU)[0][1]
+
+
+def test_small_hole_is_still_preferred_to_a_big_counterbore(occ):
+    from engine.fixture import bore as BO
+    g, _ = occ["counterbore"]
+    assert {round(h.d) for v in BO.views(g) if (h := BO.bore(v))} == {40}
+
+
+def test_only_a_lying_bar_may_turn():
+    fam = M.scheme_family("soft-PP")
+    assert len(M.exempt_motions(fam, (0, 0, 0), (0.0, 0.0, 1.0))) == 1 and len(M.exempt_motions(fam, (0, 0, 0), (1.0, 0.0, 0.0))) == 2
+
+
+def test_tune_keeps_the_best_torque_not_the_last():
+    class P:
+        steps, straps = [], {"c": {"chuck": "c", "torque": 100.0, "max": 100.0, "force_n": 30000.0, "points": 1}}
+        clamp_force_n, clamp_force, f3 = [], [], None
+        system = type("Y", (), {"rows": [type("R", (), {"role": "clamp"})()]})()
+    p = P()
+    s = G.tune(p, lambda q: {40.0: 4.5}.get(q.straps["c"]["torque"], 0.01), [0.15, 0.4, 1.0], 9.0)
+    assert (s, p.straps["c"]["torque"]) == (4.5, 40.0)

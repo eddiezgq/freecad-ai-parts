@@ -105,7 +105,7 @@ def bore(v: EC.View) -> PN.Hole | None:
         if into < _p("pin_in_min_mm") or not _clear(v, x, y, r, low, lo + into, own):       # 从最低处到销头，孔里、孔下都不能有东西
             continue
         got.append((lo, PN.Hole(x, y, 2 * r, lo, into)))
-    return min(got, key=lambda q: (round(q[0], 2), -q[1].d), default=(0, None))[1]
+    return min(got, key=lambda q: (q[1].d > EP.SPIGOT_OVER_MM, round(q[0], 2), -q[1].d), default=(0, None))[1]      # 50 mm 以内的先用
 
 
 def ring(v: EC.View, h: PN.Hole) -> list[tuple[float, float, float, int, tuple]]:

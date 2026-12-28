@@ -128,14 +128,16 @@ def rests(v: EC.View, firm, top: float, half: float, mid: float) -> list[tuple[t
     return out if len(out) >= 3 and S._inside(c, ([q[0][:2] for q in out], []), float(_p("cog_margin_mm"))) else None
 
 
-def shoulder(v: EC.View, firm, good: Sequence[tuple], zs: tuple[float, float], half: float) -> tuple[tuple, tuple] | None:
-    """凹槽里能顶住的横端面 (点, 反力方向)：沿 x 从外面看过去第一个碰到的、正对 x 的平面，在固定钳口那边"""
-    sk, far, y1 = Skin(v, 0), _p("depth_max_mm"), max(b[1][1] for b in v.fb)
+def shoulder(v: EC.View, firm, front: float, zs: tuple[float, float], half: float) -> tuple[tuple, tuple] | None:
+    """凹槽里能顶住的横端面 (点, 反力方向)：沿 x 从外面看过去第一个碰到的、正对 x 的平面，在固定软钳口里（front 是它的前沿）。
+    挡肩这点的钢要留得住：同一处再往外不能还有零件，不然钳口推不进去"""
+    sk, y1 = Skin(v, 0), max(b[1][1] for b in v.fb)
+    kept = lambda x, y, z: all(b <= y + 0.05 for _, b in _runs(v, firm, (x, 0.0, z), 1))
     for z in _ticks(*zs):
-        for y in _ticks(max(y1 - far, min(q[3] for q in good) - far), y1 - 0.5):
+        for y in _ticks(front + 1.0, y1 - 0.5) if y1 - 0.5 > front + 1.0 else ():
             r = _runs(v, firm, (0.0, y, z), 0)
             for x, s in ((r[0][0], -1), (r[-1][1], 1)) if r else ():
-                if abs(x) < half - 5.0 and sk.at((x, y, z), s) is not None:
+                if abs(x) < half - 5.0 and sk.at((x, y, z), s) is not None and kept(x + s * 0.5, y, z) and kept(x + s * 3.0, y, z):
                     return (x, y, z), (-float(s), 0.0, 0.0)
     return None
 
@@ -144,13 +146,13 @@ def _bored(v: EC.View, pts: Sequence[tuple], z0: float, top: float, half: float)
     """夹在圆柱面上的：每段圆柱分到几个点、抱住多长、多宽"""
     out = {}
     for q in pts:
-        for i in q[4:6]:
+        for side, i in enumerate(q[4:6]):
             f = v.geom["faces"][i]
             if f["surface"] == "cylinder":
                 k = max(range(3), key=lambda a: abs(S._rot(v.m, f["axis_dir"])[a]))
                 (lo, hi), lim, r = (v.fb[i][0], v.fb[i][1]), (-half, half) if k == 0 else (z0, top), f["radius_mm"]
                 wide = 2 * r if k == 2 else min(2 * r, max(min(hi[2], top) - max(lo[2], z0), 1.0))
-                e = out.setdefault(i, {"where": "软钳口", "points": 0, "r": r, "length": round(max(min(hi[k], lim[1]) - max(lo[k], lim[0]), 1.0), 3), "width": round(wide, 3), "inner": False})
+                e = out.setdefault((i, side), {"where": "软钳口", "points": 0, "r": r, "length": round(max(min(hi[k], lim[1]) - max(lo[k], lim[0]), 1.0), 3), "width": round(wide, 3), "inner": False})
                 e["points"] += 1
     return list(out.values())
 
@@ -167,12 +169,15 @@ def _put(fid: str, v: EC.View, vise: Mapping, top: float, firm) -> S.Placement |
     if pk is None:
         return "能夹的地方沿钳口方向太窄，夹住了还会转"
     y0, y1 = min(b[0][1] for b in v.fb), max(b[1][1] for b in v.fb)
-    ya, yb = min(p[2] for p in pk), max(p[3] for p in pk)
-    if max(ya - y0, y1 - yb) > _p("depth_max_mm"):
+    ya, yb, far = max(p[2] for p in pk), min(p[3] for p in pk), _p("depth_max_mm")
+    if yb - ya < 2 * _p("rest_gap_mm"):
+        return "两边能夹的地方前后错开了，合拢缝摆不下"
+    if max(ya - y0, y1 - yb) > far - 1.0:
         return "零件往两边伸出太多，软钳口铣不了那么深"
     if y1 - y0 + 2 * _p("jaw_t_mm") > q["jaw_opening_range_mm"][1]:
         return f"零件加两块软钳口宽 {y1 - y0 + 2 * _p('jaw_t_mm'):.4g} mm，平口钳开不到"
-    mid = (y0 + y1) / 2
+    mid = min(max((y0 + y1) / 2, ya + _p("rest_gap_mm")), yb - _p("rest_gap_mm"))      # 合拢缝：两边的夹紧点各在自己那块钳口里
+    f1, f0 = max(mid + 1.0, y1 - far), min(mid - 1.0, y0 + far)      # 两块软钳口的前沿
     sup = rests(v, firm, top, half, mid)
     if sup is None:
         return "台阶托不到三处朝下的面，或者重心不在托住的范围里"
@@ -184,14 +189,13 @@ def _put(fid: str, v: EC.View, vise: Mapping, top: float, firm) -> S.Placement |
     mk = EP.soft_jaw_vise((q["jaw_width_mm"], t, H), f"长 {q['jaw_width_mm']:g} × 厚 {t:g} × 高 {H:.4g} mm，两块装在平口钳上照零件外形铣：凹槽最低处离导轨面 {low - bed:g} mm，间隙 {CR._p('seat_gap_mm'):g} mm")
     jid = mk.comp["id"]
     out.designed[jid] = mk.comp
-    f1, f0 = max(mid + 1.0, y1 - _p("depth_max_mm")), min(mid - 1.0, y0 + _p("depth_max_mm"))      # 两块软钳口的前沿
     body = VI._boxes(vise, f1 + t, f0 - t)
     out.pieces = [S.Piece("平口钳", vid, "vise", "clamp", (), (0.0, 0.0, 0.0), 0, body, "平口钳", False, "装在机床工作台上"),
                   S.Piece("固定软钳口", jid, "multi_clamp_block", "locate", (), (0.0, f1 + t / 2, bed), 0, (A.Box((-half, f1, bed), (half, f1 + t, top)),), "固定软钳口", True, mk.why),
                   S.Piece("活动软钳口", jid, "multi_clamp_block", "clamp", (), (0.0, f0 - t / 2, bed), 0, (A.Box((-half, f0 - t, bed), (half, f0, top)),), "活动软钳口", True, mk.why)]
     rows = [M.Row(f"台阶{k + 1}", "support", "point", p, n, jid, "multi_clamp_block", k < 3) for k, (p, n) in enumerate(sup)]
     rows += [M.Row(f"固定软钳口{k + 1}", "locate", "point", (p[0], p[3], p[1]), (0.0, -1.0, 0.0), jid, "multi_clamp_block", k < 2) for k, p in enumerate(pk)]
-    sh = shoulder(v, firm, good, (low + e, top - e), half)
+    sh = shoulder(v, firm, f1, (low + e, top - e), half)
     if sh is not None:
         rows.append(M.Row("凹槽挡肩", "locate", "point", sh[0], sh[1], vid, "vise"))
     rows += [M.Row(f"活动软钳口{k + 1}", "clamp", "clamp_point", (p[0], p[2], p[1]), (0.0, 1.0, 0.0), jid, "multi_clamp_block", False) for k, p in enumerate(pk)]

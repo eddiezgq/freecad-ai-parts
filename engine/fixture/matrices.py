@@ -322,7 +322,7 @@ def exempt_motions(family: Mapping, axis_point: Sequence[float] | None, axis_dir
             out.append(Motion.rotation(axis_dir, axis_point))
         elif ex["dof"] == "slide_along_jaw":
             out.append(Motion.translation((1.0, 0.0, 0.0)))
-        elif ex["dof"] == "rot_along_jaw" and axis_point is not None:
+        elif ex["dof"] == "rot_along_jaw" and axis_point is not None and axis_dir is not None and abs(axis_dir[0]) > 1 - 1e-6:      # 只有横躺的圆杆，轴线才沿 x
             out.append(Motion.rotation((1.0, 0.0, 0.0), axis_point))
     return out
 
