@@ -171,13 +171,25 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
         vols = load_step(gmsh, step_path, tmp)
         vt = [t for _, t in vols]
 
+        kind, side = {}, {}
+
+        def flat(f):
+            if f not in kind:
+                kind[f] = gmsh.model.getType(2, f) == "Plane"
+            return kind[f]
+
         def outward(f, p, sign_at):
-            """面 f 在棱上点 p 处的外法向；朝向在面内离棱一小段的 sign_at 处判（棱上另一块面会干扰 isInside）"""
+            """面 f 在棱上点 p 处的外法向；朝向在面内离棱一小段的 sign_at 处判（棱上另一块面会干扰 isInside）。
+            平面的朝向处处相同，只判一次（小平面拼成的零件有几千条棱，逐处判要十几分钟，细则-F21）"""
             n = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(p))), float)
             n /= max(np.linalg.norm(n), 1e-30)
+            if f in side:
+                return side[f] * n
             m = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(sign_at))), float)
             eps = 1e-4 * max(1.0, np.linalg.norm(p))
             inside = any(gmsh.model.isInside(3, v, list(sign_at + eps * m / max(np.linalg.norm(m), 1e-30))) for v in vt)
+            if flat(f):
+                side[f] = -1.0 if inside else 1.0
             return -n if inside else n
 
         def into_face(f, p, tan, n):
@@ -197,12 +209,17 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
             if len(fs) != 2:
                 continue
             lo, hi = gmsh.model.getParametrizationBounds(1, e)
-            pts, hits = [], 0
+            pts, hits, last = [], 0, None
+            straight = flat(fs[0]) and flat(fs[1])                    # 两个平面的交线：各处夹角相同，只判一处
             for k in range(samples):
                 u = lo[0] + (hi[0] - lo[0]) * (k + 1) / (samples + 1)
                 p = np.array(gmsh.model.getValue(1, e, [u]), float)
                 tan = np.array(gmsh.model.getDerivative(1, e, [u]), float)
                 tan /= max(np.linalg.norm(tan), 1e-30)
+                if straight and last is not None:
+                    pts.append([round(float(x), 4) for x in p])
+                    hits += last
+                    continue
                 try:
                     eps = 1e-3 * max(1.0, np.linalg.norm(p))
                     nn = []
@@ -215,8 +232,8 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
                 except Exception:  # noqa: BLE001, S112  个别退化的棱（缝合线、极点）取不到法向：跳过
                     continue
                 pts.append([round(float(x), 4) for x in p])
-                if float(np.dot(t1, n2)) > CONCAVE_DOT:
-                    hits += 1
+                last = int(float(np.dot(t1, n2)) > CONCAVE_DOT)
+                hits += last
             if pts and hits * 2 > len(pts):
                 out.append({"id": int(e), "points": pts, "length_mm": round(gmsh.model.occ.getMass(1, e), 4)})
     return out

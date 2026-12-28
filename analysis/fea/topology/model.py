@@ -14,7 +14,7 @@ import numpy as np
 
 from analysis.fea.topology.core import CORNERS, node_id
 
-CELLS_PER_MIN = 3                    # 最小壁厚至少跨几格
+CELLS_PER_MIN = 4                    # 最小壁厚至少跨几格
 MAX_CELLS = 400_000                  # 外包盒的总格数上限
 LOADS = {"force", "pressure", "torque", "moment", "remote_load", "bearing_load", "patch_force"}
 SUPPORTS = {"fixed", "cyl_support", "displacement", "symmetry"}

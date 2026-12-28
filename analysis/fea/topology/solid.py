@@ -15,7 +15,7 @@ from scipy.ndimage import binary_dilation, distance_transform_edt, label
 
 EXTEND = 3                           # 往零件外延伸几格
 MAX_FACETS = 9000                    # 三角面太多时布尔运算很慢：超过就把场变粗一档
-VOLUME_TOL = 0.03
+CHIP_SHARE = 0.01
 
 
 class SolidFailed(RuntimeError):
@@ -105,7 +105,7 @@ def volume_of(p, t) -> float:
     return float(np.einsum("ij,ij->", a, np.cross(b, c)) / 6)
 
 
-def smooth(p, t, times: int = 12):
+def smooth(p, t, times: int = 4):
     """Taubin 光顺：一收一放，不缩体积"""
     e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
     A = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(p),) * 2).tocsr()
@@ -114,6 +114,16 @@ def smooth(p, t, times: int = 12):
     for _ in range(times):
         p = p + 0.5 * (W @ p - p)
         p = p - 0.53 * (W @ p - p)
+    return p
+
+
+def _straddle(p0, p, lo, hi):
+    """外包盒的面正好从一层“每格一个点”中间穿过：求交时小平面在顶点上相切，会切出极细的碎片，网格划不好（12-28 支架实测）。
+    把这一层统一往外挪到离面 0.4 格处，小平面就都从中间切开（按格计；密度往外是照抄的，这一层的表面本来就垂直于外表面）"""
+    for ax in range(3):
+        for plane, out in ((lo[ax], -1), (hi[ax], 1)):
+            near = np.abs(p0[:, ax] - plane) < 0.5
+            p[near, ax] = plane + 0.4 * out
     return p
 
 
@@ -132,17 +142,18 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float):
     _p, t = surface(v, 0.5)
     while len(t) > MAX_FACETS and factor < 4:
         v = np.pad(_coarser(v), 1)
-        origin = origin - size * 0                                # 原点在下面按 factor 换算
         factor *= 2
         pad = pad / 2 + 1
         _p, t = surface(v, 0.5)
     step = size * factor
     base = origin + step * (0.5 - pad)
+    first = np.full(3, pad - 0.5)                                 # 外包盒的六个面（按格计）
+    last = first + (np.array(model["bbox"][3:]) - origin) / step
     lo, hi, best = 0.15, 0.85, None
     for _ in range(9):
         iso = (lo + hi) / 2
         p, t = surface(v, iso)
-        p = smooth(p, t) * step + base
+        p = _straddle(p, smooth(p, t), first, last) * step + base
         got = float((fill(p[t], model["n"], model["size"], model["origin"]) * model["fraction"]).sum() * np.prod(size))
         best = (p, t, iso, got)
         if abs(got / target_mm3 - 1) < 0.004:
@@ -173,12 +184,28 @@ def write_step(model: dict, p, t, out: str | Path) -> dict:
         own = abs(occ.getMass(3, body))
         got, _ = occ.intersect(part, [(3, body)])
         got = [g for g in got if g[0] == 3]
+        mass = {g: abs(occ.getMass(3, g[1])) for g in got}
+        chips = 0.0
+        if len(got) > 1:                                          # 表面擦着外表面走的地方会切下几块碎屑：合计不到 1 % 就去掉
+            main = max(mass, key=mass.get)
+            chips = sum(mass.values()) - mass[main]
+            if chips <= CHIP_SHARE * mass[main]:
+                occ.remove([g for g in got if g != main], recursive=True)
+                got = [main]
         occ.synchronize()
-        vol = sum(abs(occ.getMass(3, g[1])) for g in got)
+        vol = sum(mass[g] for g in got)
         if not got or not 0 < vol <= min(full, own) * (1 + 1e-6):
             raise SolidFailed(f"与原零件求交出错：得到 {vol:.0f} mm³（原零件 {full:.0f}，优化后的外形 {own:.0f}）")
+        n = len(gmsh.model.getEntities(2))
         gmsh.write(str(out))
-        return {"volume_mm3": float(vol), "facets": len(gmsh.model.getEntities(2)), "solids": len(got)}
+        try:                                                      # 读回来核对：坏的实体写出去再读就散成曲面
+            back = load_step(gmsh, out, tmp)
+        except ValueError:
+            back = []
+        again = sum(abs(gmsh.model.occ.getMass(3, v[1])) for v in back)
+        if len(back) != len(got) or abs(again / vol - 1) > 1e-3:
+            raise SolidFailed(f"写出的 STEP 读回来不是完整的实体（{len(back)} 块，{again:.0f} mm³）")
+        return {"volume_mm3": float(vol), "facets": n, "solids": len(got), "chips_mm3": float(chips)}
 
 
 def thickness(model: dict, rho: np.ndarray) -> float:
