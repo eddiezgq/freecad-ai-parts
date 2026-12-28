@@ -1,0 +1,68 @@
+{
+  "table": "scheme-cradle",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S26（2026-12-27）：由 Claude 按夹具教材的半圆孔定位起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-textbook",
+      "title": "夹具设计教材的半圆孔定位：下半圆定位、上半圆夹紧，接触面积大、不压伤已经精加工的轴颈"
+    }
+  ],
+  "when": "横放的轴（scheme-axle）没过关时用：多数是 V 口、压板会在轴上压出印子",
+  "entries": [
+    {
+      "id": "cradle-HH",
+      "name": "两块半圆座托两段外圆 + 端面挡块，压板隔着压瓦正对半圆座",
+      "mode": "v-block",
+      "case": "wq_lowershaft",
+      "locate": [
+        "一段外圆放在半圆座里（限两个方向）",
+        "另一段外圆放在另一块半圆座里（限两个转动）",
+        "端面靠一个可调挡块，端面太小顶不上的靠一根定位柱（限轴向）"
+      ],
+      "source": "fixture-textbook",
+      "verified": false,
+      "condition": "托在半圆座里的两段外圆必须已经精加工过、同轴，直径公差要小（座按实际尺寸配镗，留 0.05 mm）：模型里看不出，要人确认。轴绕自己轴线转动不定位，要保证键槽角度的不能用这套",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "座和瓦按轴径定做，换一种轴径就要换"
+    }
+  ],
+  "params": {
+    "contact_angle_deg": {
+      "value": 30,
+      "text": "算夹得住时，半圆座的反力按偏离正下方多少度的两条线算",
+      "reason": "半圆槽里压力按余弦分布，各处法向力加起来是压力的 1.27 倍；取 ±30° 两条线是 1.15 倍，偏安全（V 口是 1.41 倍）",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "saddle_mm": {
+      "value": 8,
+      "text": "压瓦的平顶比轴顶高多少",
+      "reason": "同 press_saddle R1",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "floor_mm": {
+      "value": 8,
+      "text": "半圆座槽底到底面至少多厚",
+      "reason": "同 half_seat R2",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停；过了线但不到这个数的接着试",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

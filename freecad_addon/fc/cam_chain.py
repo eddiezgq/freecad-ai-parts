@@ -168,19 +168,29 @@ def pick(cls: str, how: str) -> bool:
                    "out_cross": ("out", "cross"), "out": ("out",)}[how]
 
 
-def window_pick(shape, poly: list[tuple], how: str, sag: float = 0.01) -> tuple[list[str], int]:
+def window_pick(shape, poly: list[tuple], how: str, sag: float = 0.01, zr=None) -> tuple[list[str], int]:
     """按窗口挑零件上的水平边（ADR-0353）→ (边名, 因为同一 XY 有更低的边而丢掉的个数)。
-    同一条 XY 轮廓在几个高度上都有边（凸台的顶边和根部的边）只留最低的那条——铣到底"""
+    同一条 XY 轮廓在几个高度上都有边（凸台的顶边和根部的边）只留最低的那条——铣到底。
+    zr = 高度范围（ADR-0356）：先筛掉范围外的边，再挑最低的"""
+    names, dup, _out = window_pick_ex(shape, poly, how, sag, zr)
+    return names, dup
+
+
+def window_pick_ex(shape, poly: list[tuple], how: str, sag: float = 0.01, zr=None) -> tuple[list[str], int, int]:
+    """window_pick，另外给出高度范围外丢掉的边数（ADR-0356）"""
     if how not in WIN_HOW:
         raise ChainError(f"窗口判法 {how!r} 不认识：" + " / ".join(f"{k} = {v}" for k, v in WIN_HOW_ZH.items()))
     edges = shape.Edges
-    sel = []
+    sel, zout = [], 0
     for i, e in enumerate(edges):
         if not _flat(e):
             continue
         pts = [(v.x, v.y) for v in e.discretize(Deflection=sag)]
         if len(pts) >= 2 and pick(classify(pts, poly), how):
-            sel.append(i)
+            if in_z(e, zr):
+                sel.append(i)
+            else:
+                zout += 1
 
     def sig(e):
         m = e.valueAt(0.5 * sum(e.ParameterRange))
@@ -193,7 +203,73 @@ def window_pick(shape, poly: list[tuple], how: str, sag: float = 0.01) -> tuple[
         if k not in low or edges[i].BoundBox.ZMin < edges[low[k]].BoundBox.ZMin:
             low[k] = i
     keep = sorted(low.values())
-    return [f"Edge{i + 1}" for i in keep], len(sel) - len(keep)
+    return [f"Edge{i + 1}" for i in keep], len(sel) - len(keep), zout
+
+
+ZTOL = 1e-3                                       # 高度范围的容差 mm（ADR-0356）
+
+
+def parse_zrange(text: str):
+    """高度范围文字（ADR-0356）→ (低, 高)（零件坐标 mm）；空 → None。“低 高”，空格、逗号、全角逗号、~、Z 前缀可认，反着写也行；别的报错"""
+    import re
+
+    t = (text or "").replace(chr(0xFF0C), ",").replace(chr(0xFF5E), "~").strip()
+    if not t:
+        return None
+    num = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)"
+    nums = re.findall(num, t)
+    if len(nums) != 2 or re.sub(num + r"|[Zz,~\s]", "", t):
+        raise ChainError(f"高度范围 {text} 写错了：写两个高度“低 高”（零件坐标 mm，如 19 21）")
+    a, b = float(nums[0]), float(nums[1])
+    return (min(a, b), max(a, b))
+
+
+def _zr_txt(zr) -> str:
+    return f"{zr[0]:g}–{zr[1]:g}"
+
+
+def in_z(e, zr) -> bool:
+    """边整条落在高度范围里（ADR-0356 第 2 条）；zr 为 None 时都算"""
+    if zr is None:
+        return True
+    b = e.BoundBox
+    return b.ZMin >= zr[0] - ZTOL and b.ZMax <= zr[1] + ZTOL
+
+
+def z_filter(shape, names: list[str], zr) -> tuple[list[str], int]:
+    """选中的子元素名按高度范围筛（ADR-0356）→ (留下的名字, 范围外丢掉的边数)。不是边的名字原样留下（后面照旧丢掉、照旧计数）"""
+    if zr is None:
+        return list(names), 0
+    keep, out = [], 0
+    for n in names:
+        try:
+            e = shape.getElement(n) if str(n).startswith("Edge") else None
+        except Exception:  # noqa: BLE001 —— 找不到就原样留下，后面照旧报
+            e = None
+        if e is not None and type(e).__name__ == "Edge" and not in_z(e, zr):
+            out += 1
+        else:
+            keep.append(n)
+    return keep, out
+
+
+def window_pick3d(shape, poly: list[tuple], how: str, zr=None, sag: float = 0.01) -> tuple[list[str], int]:
+    """三维链用窗口（ADR-0356 第 4 条）：零件上所有不竖直的边按 XY 投影判窗口、再按高度范围筛 → (边名, 范围外丢掉的个数)。
+    不做“同一轮廓只留最低的”"""
+    if how not in WIN_HOW:
+        raise ChainError(f"窗口判法 {how!r} 不认识：" + " / ".join(f"{k} = {v}" for k, v in WIN_HOW_ZH.items()))
+    out, keep = 0, []
+    for i, e in enumerate(shape.Edges):
+        pts = [(v.x, v.y) for v in e.discretize(Deflection=sag)]
+        if len(pts) < 2 or sum(math.dist(a, b) for a, b in itertools.pairwise(pts)) < ZTOL:
+            continue                              # 竖边投影成一个点：不要
+        if not pick(classify(pts, poly), how):
+            continue
+        if in_z(e, zr):
+            keep.append(f"Edge{i + 1}")
+        else:
+            out += 1
+    return keep, out
 
 
 def _groups(shape, chosen: set, first: int | None) -> list[list[int]]:
@@ -592,10 +668,30 @@ def moves3d(shape, spec: dict, stock_top: float, top: float, start) -> list[dict
         raise ChainError("按链铣轮廓（三维链）：下压深度不能是负的")
     dz = -top - depth + float(spec.get("allow_floor") or 0.0)
     names = list(spec.get("edges") or [])
+    zr = parse_zrange(spec.get("chain_zrange") or "")
+    wt = (spec.get("chain_window") or "").strip()
+    win_note = ""
+    if wt:                                        # 三维链用窗口（ADR-0356 第 4 条）：选中的边不用
+        how = spec.get("chain_window_how") or "in"
+        names, zout = window_pick3d(shape, parse_window(wt), how, zr)
+        if not names:
+            raise ChainError(f"按链铣轮廓（三维链）：窗口（{WIN_HOW_ZH.get(how, how)}）里没有边" + (f"（高度 {_zr_txt(zr)} mm 外的 {zout} 条没用）" if zout else "")
+                             + "——把窗口画大些或换个判法" + ("、高度范围" if zr else ""))
+        win_note = f"，窗口{WIN_HOW_ZH[how]} {len(names)} 条边"
+    else:
+        names, zout = z_filter(shape, names, zr)
+    if zout:
+        win_note += f"，高度 {_zr_txt(zr)} mm 外的 {zout} 条没用"
     keep, drop = edges3d(shape, names)
     first = keep[0] if keep else None
     cs = []
-    for chain in grow(shape, names, "3d"):
+    try:
+        chains = grow(shape, names, "3d")
+    except ChainError as e:
+        if wt and "分叉" in str(e):
+            raise ChainError(f"{e}——窗口挑进了几层的边，写高度范围只挑一层") from e
+        raise
+    for chain in chains:
         w = _wire(shape, chain)
         closed = w.isClosed()
         pts = [(p.x, p.y, p.z + dz) for p in w.discretize(Deflection=0.002)]
@@ -637,6 +733,7 @@ def moves3d(shape, spec: dict, stock_top: float, top: float, start) -> list[dict
     note = "按链铣轮廓（三维链）：{} 条链，刀在{}，下压 {:g} mm".format(len(cs), "链上" if on else {"left": "左边", "right": "右边"}[side], depth)
     if n > 1:
         note += f"，分 {n} 层"
+    note += win_note
     if drop:
         note += f"（另有 {drop} 个不是边的没用）"
     if spec.get("chain_dir") == "conventional":
@@ -672,17 +769,24 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
             raise ChainError(f"按链铣轮廓：起点 {sv} 不是零件上的顶点——在视图里点选零件顶点后点“取选中的点”")
         start = (v.Point.x, v.Point.y)
     mode = spec.get("chain_mode") or "auto"
+    zr = parse_zrange(spec.get("chain_zrange") or "")
+    if zr is not None and mode == "auto":
+        raise ChainError("按链铣轮廓：高度范围只对窗口框选、三维链有用——“点一条自动接”下请清空高度范围")
     if mode == "3d":
         return moves3d(shape, spec, stock_top, top, start)
     names = list(spec.get("edges") or [])
     win_note = ""
+    zout = 0
     wt = (spec.get("chain_window") or "").strip()
     if mode == "window" and wt:                   # 画 / 写一个窗口，按判法挑边（ADR-0353），选中的边不用
         how = spec.get("chain_window_how") or "in"
-        names, ndup = window_pick(shape, parse_window(wt), how)
+        names, ndup, zout = window_pick_ex(shape, parse_window(wt), how, zr=zr)
         if not names:
-            raise ChainError(f"按链铣轮廓：窗口（{WIN_HOW_ZH.get(how, how)}）里没有水平边——把窗口画大些或换个判法")
+            raise ChainError(f"按链铣轮廓：窗口（{WIN_HOW_ZH.get(how, how)}）里没有水平边" + (f"（高度 {_zr_txt(zr)} mm 外的 {zout} 条没用）" if zout else "")
+                             + "——把窗口画大些或换个判法" + ("、高度范围" if zr else ""))
         win_note = f"，窗口{WIN_HOW_ZH[how]} {len(names)} 条水平边" + (f"（同一轮廓更高的 {ndup} 条没用，铣到最低那条）" if ndup else "")
+    elif mode == "window":                        # 框选的边按高度范围筛（ADR-0356）
+        names, zout = z_filter(shape, names, zr)
     cs = curves(shape, names, side, r_off, top, direction=direction, start=start, mode=mode)
     fl = float(spec.get("allow_floor") or 0.0)
     notes = []
@@ -715,6 +819,8 @@ def moves(shape, spec: dict, stock_top: float, top: float) -> list[dict]:
     elif mode == "window":
         keep, drop = window_edges(shape, names)
         note += f"，框选 {len(keep)} 条水平边" + (f"（另有 {drop} 个不是水平边的没用）" if drop else "")
+    if zout:
+        note += f"，高度 {_zr_txt(zr)} mm 外的 {zout} 条没用"
     if direction == "conventional":
         note += "，逆铣"
     if sv:
