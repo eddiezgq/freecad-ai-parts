@@ -1,0 +1,207 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_spacer",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_spacer",
+  "step": "edm_spacer.step",
+  "step_sha256": "580e06835f0600e1936ceafd18fc3cad92beaa5713ebff68b00ba47d25ed24d2",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_spacer/geometry.json",
+  "bbox_mm": [
+   31.75,
+   82.804,
+   76.2
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.5,
+  "合计": 17.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "wq_bodyts",
+   "distance": 0.2224,
+   "works": [
+    "site",
+    "chuck"
+   ],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "大平面",
+    "实心"
+   ]
+  },
+  {
+   "id": "flange",
+   "distance": 0.2366,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "同一面上有两个能插销的孔",
+    "壁厚"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_main_block",
+   "distance": 0.2996,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "实心",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_support_frame",
+   "distance": 0.3039,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "大平面",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_socket",
+   "distance": 0.3054,
+   "works": [
+    "bore",
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "实心",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.3158,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_ss_base",
+   "distance": 0.3178,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "短外圆",
+    "细长"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.87,
+   "torque": [
+    0.8073,
+    1.0
+   ],
+   "seconds": 8.9
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心",
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "孔 Ø7.137 不在库里卡盘的夹持范围里",
+    "孔 Ø17.78 不在库里卡盘的夹持范围里",
+    "孔 Ø15.75 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 8.7,
+   "torque": [
+    0.4519,
+    1.0
+   ],
+   "seconds": 5.8,
+   "chosen": true
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "stress_mpa": 37.8,
+  "torque_low": 0.4519,
+  "torque_high": 1.0,
+  "yield_need_mpa": 25.6,
+  "seconds": 0.2
+ },
+ "scheme": "edm_spacer",
+ "result": "examples/fixtures/intake/edm_spacer/auto.json"
+}

@@ -1,0 +1,181 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_handwheel",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_handwheel",
+  "step": "edm_handwheel.step",
+  "step_sha256": "8e6dbac536fd6ce9aa885281d1ec5f25edebe08c54a764eaab2961983208fc2c",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_handwheel/geometry.json",
+  "bbox_mm": [
+   25.4,
+   292.0501,
+   292.0003
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.2193,
+   "size_ratio": 2.6569,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "edm_speedo",
+   "similarity": 0.1778,
+   "size_ratio": 2.9205,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.9,
+  "合计": 108.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_gear_sti",
+   "distance": 0.2139,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_support_frame",
+   "distance": 0.241,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "扁",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "distance": 0.2532,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "扁"
+   ],
+   "unlike": [
+    "短外圆",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.2601,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.2632,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_spring_encl",
+   "distance": 0.268,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_spring_seat",
+   "distance": 0.2696,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "斜面和曲面多"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.5,
+   "torque": [
+    0.8736,
+    1.0
+   ],
+   "seconds": 106.0
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 155.8,
+  "torque_low": 0.8736,
+  "torque_high": 1.0,
+  "yield_need_mpa": 204.2,
+  "seconds": 0.7
+ },
+ "scheme": "edm_handwheel",
+ "result": "examples/fixtures/intake/edm_handwheel/auto.json"
+}

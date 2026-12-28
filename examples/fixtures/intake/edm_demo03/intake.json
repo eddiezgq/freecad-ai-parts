@@ -1,0 +1,176 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_demo03",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_demo03",
+  "step": "edm_demo03.step",
+  "step_sha256": "6a6aee33ce5f27d1c808cb011bda322626b8b238690e09cacc95c6cf4fc052b4",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_demo03/geometry.json",
+  "bbox_mm": [
+   150.0,
+   80.0,
+   60.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.5,
+  "合计": 28.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_thepart",
+   "distance": 0.1053,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "distance": 0.1471,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "实心"
+   ],
+   "unlike": [
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.1535,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "扁",
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_clevis22",
+   "distance": 0.1583,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "实心",
+    "细长"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_anc101",
+   "distance": 0.1613,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "大平面",
+    "同一面上有两个能插销的孔",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "nist_ftc_06",
+   "distance": 0.1652,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "扁",
+    "细长"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.1658,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "实心"
+   ],
+   "unlike": [
+    "大平面",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 6.33,
+   "torque": [
+    0.6211,
+    1.0
+   ],
+   "seconds": 26.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 153.8,
+  "torque_low": 0.6211,
+  "torque_high": 1.0,
+  "yield_need_mpa": 143.3,
+  "seconds": 0.5
+ },
+ "scheme": "edm_demo03",
+ "result": "examples/fixtures/intake/edm_demo03/auto.json"
+}

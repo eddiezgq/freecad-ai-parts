@@ -1,0 +1,325 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_eng_cover",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_eng_cover",
+  "step": "edm_eng_cover.step",
+  "step_sha256": "fabdca3a479145a39a616395111cc7c20ab2bfb88ef66e0b96c6c4bdce43a0d6",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_eng_cover/geometry.json",
+  "bbox_mm": [
+   72.65,
+   184.0125,
+   203.0
+  ],
+  "shape_class": "box"
+ },
+ "sources": [
+  {
+   "id": "wqls_u",
+   "similarity": 0.2314,
+   "size_ratio": 2.8355,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 1.9,
+   "tries": [
+    {
+     "stage": "放开压板规格，照旧搭法",
+     "seconds": 0.31,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，换底板",
+     "seconds": 0.3,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，换底板",
+     "seconds": 0.3,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照旧搭法",
+     "seconds": 0.3,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，换底板",
+     "seconds": 0.31,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，换底板",
+     "seconds": 0.3,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 4.6,
+  "合计": 279.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "nist_ctc_02",
+   "distance": 0.1554,
+   "works": [],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大小"
+   ]
+  },
+  {
+   "id": "nist_ftc_08",
+   "distance": 0.1662,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大平面"
+   ]
+  },
+  {
+   "id": "nist_ctc_04",
+   "distance": 0.1729,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "两侧有平行面",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "大小"
+   ]
+  },
+  {
+   "id": "nist_ctc_03",
+   "distance": 0.1859,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_sector_bkt",
+   "distance": 0.198,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "扁"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_cover_deep",
+   "distance": 0.2059,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "细长"
+   ]
+  },
+  {
+   "id": "nist_ctc_01",
+   "distance": 0.2143,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "细长"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "外形上找不到三处能把零件定死的靠点"
+   ],
+   "seconds": 119.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深"
+   ],
+   "seconds": 14.6
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里，两个侧面没有正对着、一路实心的地方",
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "底面搁不到两条垫铁上，或者重心不在垫铁之间"
+   ],
+   "seconds": 0.7
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø803 不在库里卡盘的夹持范围里",
+    "端面下面还伸出 18.69 mm，碰到卡盘面",
+    "爪的台阶上面没有端面可托",
+    "端面下面还伸出 48 mm，碰到卡盘面"
+   ],
+   "seconds": 0.7
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 133.6
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：一面两销、三个平面（3-2-1）、孔加端面。有向外包 203.0 × 184.0 × 72.7 mm，实心度 0.18，平均壁厚 6.4 mm（最短边的 0.09）；平均壁厚是最短边的 0.09（中空）→ 箱体。主基准面不是零件最低的面（零件还有 48.000 mm 在它下面），一面两销这一版不拼"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_eng_cover/auto.json"
+}

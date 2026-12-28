@@ -1,0 +1,124 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_eng_cover",
+ "source": {
+  "part": "edm_eng_cover",
+  "geometry": "examples/fixtures/intake/edm_eng_cover/geometry.json",
+  "step_sha256": "fabdca3a479145a39a616395111cc7c20ab2bfb88ef66e0b96c6c4bdce43a0d6",
+  "result": "examples/fixtures/intake/edm_eng_cover/auto.json"
+ },
+ "part": {
+  "shape_class": "box",
+  "faces": 59,
+  "edges": 148,
+  "bbox_mm": [
+   72.65,
+   184.0125,
+   203.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 28,
+   "r0:s:other": 10,
+   "r0:s:plane": 21,
+   "r1:07403af1905f": 2,
+   "r1:0dba2c93ca7c": 4,
+   "r1:0e81b838c617": 2,
+   "r1:468cee134ce3": 4,
+   "r1:55f43f1281e8": 1,
+   "r1:59055e86b7fe": 2,
+   "r1:5eff3bf1ed96": 4,
+   "r1:6244d764f550": 1,
+   "r1:9062dc95fc03": 4,
+   "r1:a1e5ac6839d6": 4,
+   "r1:ad9a22de278f": 4,
+   "r1:b5da9655923e": 2,
+   "r1:c33ce50e176e": 4,
+   "r1:d4e6e3eb3ba3": 2,
+   "r1:dd9ebf409cc8": 4,
+   "r1:e11837dd24ac": 4,
+   "r1:ef917404b155": 2,
+   "r1:f1e97f96c5f2": 2,
+   "r1:f44ab545be37": 1,
+   "r1:f88a10890080": 4,
+   "r1:fb8bde89f7e4": 2,
+   "r2:16e9ebe6116d": 1,
+   "r2:196418e9a796": 4,
+   "r2:26384f838118": 2,
+   "r2:37ac2064ce32": 4,
+   "r2:3db332516b3c": 4,
+   "r2:4495851420d6": 2,
+   "r2:56adfe998d0f": 2,
+   "r2:5968f1450eba": 2,
+   "r2:5c22443535e3": 4,
+   "r2:62649a0eaa7f": 4,
+   "r2:6635aee87a7e": 1,
+   "r2:7ddb328af7cd": 4,
+   "r2:925d06d6000c": 2,
+   "r2:97a3a3b6b17c": 1,
+   "r2:9f12876f3a16": 2,
+   "r2:c0b42138f811": 2,
+   "r2:dc0b7a26fc09": 4,
+   "r2:e9e1a1b1de20": 4,
+   "r2:ebf94964d99e": 2,
+   "r2:edc0787eeee2": 4,
+   "r2:f1c87e8e9543": 4,
+   "r3:275c5870914e": 1,
+   "r3:27d77339238d": 4,
+   "r3:3cefa7646d11": 4,
+   "r3:550b46b0a5f7": 4,
+   "r3:61a8f5f41561": 2,
+   "r3:6a7f8bcaf31a": 1,
+   "r3:6c4dd5e2b3e5": 1,
+   "r3:73687d9afd3f": 2,
+   "r3:78ffbe2c806d": 2,
+   "r3:a26465c29ca9": 4,
+   "r3:b576f8ed2011": 2,
+   "r3:b61f133aa1a1": 4,
+   "r3:b83c4e53d2b3": 4,
+   "r3:be297e6afd97": 4,
+   "r3:c471c0f7b972": 2,
+   "r3:d7a49f38f6d3": 4,
+   "r3:de68228d6c01": 2,
+   "r3:e214e744cdd0": 4,
+   "r3:e6457aa67e33": 2,
+   "r3:f053239d7e2c": 4,
+   "r3:f4e3e4107769": 2
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "box-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 9
+   },
+   {
+    "id": "L2",
+    "face": 22
+   },
+   {
+    "id": "L3",
+    "face": 23
+   }
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 133.196,
+  "stuck": [
+   "端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：没有认出轴线竖直、下端是平端面的外圆；端面加圆柱模板：端面 + 外圆靠 V（回转件）：没有认出轴线竖直、下端是平端面的外圆",
+   "没有查（前面的步骤没走到）",
+   "主基准面不是零件最低的面（零件还有 48.000 mm 在它下面），一面两销这一版不拼",
+   "夹具没拼出来，装不装得上判不了"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

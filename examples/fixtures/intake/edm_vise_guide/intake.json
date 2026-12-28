@@ -1,0 +1,192 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_vise_guide",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_vise_guide",
+  "step": "edm_vise_guide.step",
+  "step_sha256": "c507ed69a464a27e3f7dec478eed59f7e2670afc918ee5c82e4b0f5410625496",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_vise_guide/geometry.json",
+  "bbox_mm": [
+   57.15,
+   19.0271,
+   22.3081
+  ],
+  "shape_class": "fork"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 38.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_support_frame",
+   "distance": 0.2018,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "细长",
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_main_block",
+   "distance": 0.2393,
+   "works": [],
+   "like": [
+    "短外圆",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_socket",
+   "distance": 0.2418,
+   "works": [
+    "bore",
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "两侧有平行面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "细长",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_torp",
+   "distance": 0.2481,
+   "works": [],
+   "like": [
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "细长",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "nist_ctc_05",
+   "distance": 0.2509,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "两侧有平行面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "细长",
+    "大小"
+   ]
+  },
+  {
+   "id": "arm_base",
+   "distance": 0.2571,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.28,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "细长"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 32.7
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 11.0,
+   "torque": [
+    0.3574,
+    1.0
+   ],
+   "seconds": 5.0
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "stress_mpa": 46.6,
+  "torque_low": 0.3574,
+  "torque_high": 1.0,
+  "yield_need_mpa": 25.0,
+  "seconds": 0.1
+ },
+ "scheme": "edm_vise_guide",
+ "result": "examples/fixtures/intake/edm_vise_guide/auto.json"
+}

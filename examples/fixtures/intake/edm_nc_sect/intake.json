@@ -1,0 +1,188 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_nc_sect",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_nc_sect",
+  "step": "edm_nc_sect.step",
+  "step_sha256": "de39dd1c9c05828e8af7cd595082292b91115a7ed952d077e3a0ecde13aab584",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_nc_sect/geometry.json",
+  "bbox_mm": [
+   152.3955,
+   152.3861,
+   76.2
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.2018,
+   "size_ratio": 1.905,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "edm_speedo",
+   "similarity": 0.1703,
+   "size_ratio": 1.524,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 2.0,
+  "合计": 156.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_support_frame",
+   "distance": 0.2359,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.2373,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.2524,
+   "works": [],
+   "like": [
+    "短外圆",
+    "实心",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.2557,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.2563,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "短外圆",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.2655,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.2703,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "中间有孔"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.74,
+   "torque": [
+    0.8294,
+    1.0
+   ],
+   "seconds": 130.9
+  },
+  {
+   "family": "bore",
+   "outcome": "passed",
+   "s_star": 5.43,
+   "torque": [
+    0.724,
+    1.0
+   ],
+   "seconds": 18.4,
+   "chosen": true
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 106.8,
+  "torque_low": 0.724,
+  "torque_high": 1.0,
+  "yield_need_mpa": 116.0,
+  "seconds": 0.9
+ },
+ "scheme": "edm_nc_sect",
+ "result": "examples/fixtures/intake/edm_nc_sect/auto.json"
+}

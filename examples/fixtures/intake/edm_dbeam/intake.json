@@ -1,0 +1,201 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_dbeam",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_dbeam",
+  "step": "edm_dbeam.step",
+  "step_sha256": "7289ae262422672b9c65cc256b6ff243fd180054ec675f5e06c4c83700fbc4b4",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_dbeam/geometry.json",
+  "bbox_mm": [
+   164.3888,
+   21.5646,
+   228.8964
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 3.0,
+  "合计": 42.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "nist_ftc_06",
+   "distance": 0.1473,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "中间有孔",
+    "扁"
+   ]
+  },
+  {
+   "id": "nist_ftc_08",
+   "distance": 0.1602,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "短外圆",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.163,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "短外圆"
+   ]
+  },
+  {
+   "id": "wqls_l",
+   "distance": 0.1669,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长"
+   ]
+  },
+  {
+   "id": "nist_ctc_01",
+   "distance": 0.175,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "短外圆",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.182,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "短外圆",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_cover_deep",
+   "distance": 0.1954,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "扁",
+    "中间有孔"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.66,
+   "torque": [
+    0.8437,
+    1.0
+   ],
+   "seconds": 21.8
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心",
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 11.4
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 1.2
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "钳口高度里，两个侧面没有正对着、一路实心的地方"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 155.0,
+  "torque_low": 0.8437,
+  "torque_high": 1.0,
+  "yield_need_mpa": 196.1,
+  "seconds": 2.3
+ },
+ "scheme": "edm_dbeam",
+ "result": "examples/fixtures/intake/edm_dbeam/auto.json"
+}

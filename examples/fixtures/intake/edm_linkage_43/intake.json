@@ -1,0 +1,202 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_linkage_43",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_linkage_43",
+  "step": "edm_linkage_43.step",
+  "step_sha256": "f238b14a36229bfcd65fba414ec3cf96712424e1b41f6ec24d69b39cee4e1a13",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_linkage_43/geometry.json",
+  "bbox_mm": [
+   234.95,
+   38.1,
+   12.7
+  ],
+  "shape_class": "fork"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.3,
+  "合计": 589.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_rear_plate",
+   "distance": 0.0751,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "distance": 0.1647,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_demo01",
+   "distance": 0.1676,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.1746,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "实心",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.1776,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_leiste",
+   "distance": 0.1872,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_clevis22",
+   "distance": 0.1903,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "实心",
+    "两侧有平行面"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.04,
+   "torque": [
+    0.9731,
+    1.0
+   ],
+   "seconds": 585.5
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件太矮，夹稳了顶面就不高出钳口",
+    "夹持宽度 234.9 mm，钳口最大只能开到 230.6 mm"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面太窄，四个支承之间留不出扳手的地方",
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 155.8,
+  "torque_low": 0.9731,
+  "torque_high": 1.0,
+  "yield_need_mpa": 227.4,
+  "seconds": 1.4
+ },
+ "scheme": "edm_linkage_43",
+ "result": "examples/fixtures/intake/edm_linkage_43/auto.json"
+}

@@ -1,0 +1,428 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_hch",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_hch",
+  "step": "edm_hch.step",
+  "step_sha256": "468ebdfb77e5b9f4e7584d119a6b182e942c9e5d49c572f929f35fafc2534b45",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_hch/geometry.json",
+  "bbox_mm": [
+   165.1,
+   52.197,
+   165.1
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.1444,
+   "size_ratio": 1.5022,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 0.3,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.05,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.05,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.05,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "similarity": 0.139,
+   "size_ratio": 1.6511,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 0.3,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.04,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": [
+      "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+     ]
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 133.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.1325,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.1651,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.1714,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大平面"
+   ]
+  },
+  {
+   "id": "nist_ftc_11",
+   "distance": 0.1918,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.1944,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "大平面",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.199,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ],
+   "unlike": [
+    "中间有孔",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_gear_sti",
+   "distance": 0.2035,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "实心"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 13.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "零件往两边伸出太多，软钳口铣不了那么深"
+   ],
+   "seconds": 5.9
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.92,
+   "why": [
+    "夹得住只有 2.92 倍，要求 3.93 倍"
+   ],
+   "seconds": 44.8
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "孔 Ø38.1 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø38.1 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 66.6
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：短圆柱加端面、孔加端面。有向外包 165.0 × 165.0 × 52.2 mm，实心度 0.60，平均壁厚 17.8 mm（最短边的 0.34）；两条边相等（165.0、165.0），第三条边 52.2，有沿它的孔或外圆，侧面不是整块平面 → 盘套。端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：孔 Ø38.1 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø38.1 太小，三颗 M16 螺钉放不进止口（R2），改用定心销"
+  },
+  {
+   "kind": "no_clamp_place",
+   "text": "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放",
+   "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_hch/auto.json"
+}

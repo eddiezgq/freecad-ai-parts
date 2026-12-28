@@ -1,0 +1,93 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_hch",
+ "source": {
+  "part": "edm_hch",
+  "geometry": "examples/fixtures/intake/edm_hch/geometry.json",
+  "step_sha256": "468ebdfb77e5b9f4e7584d119a6b182e942c9e5d49c572f929f35fafc2534b45",
+  "result": "examples/fixtures/intake/edm_hch/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 66,
+  "edges": 192,
+  "bbox_mm": [
+   165.1,
+   52.197,
+   165.1
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 9,
+   "r0:s:plane": 56,
+   "r1:1838b43e1fc6": 1,
+   "r1:19e92ae0075b": 3,
+   "r1:2cbdf3c5729e": 3,
+   "r1:3f7450d108d5": 3,
+   "r1:9827252deff3": 3,
+   "r1:9c71880a5bc1": 1,
+   "r1:aaf507d4d595": 6,
+   "r1:ad9a22de278f": 1,
+   "r1:b515714f747c": 3,
+   "r1:bd0d36f22541": 6,
+   "r1:c6dc0fcf5f20": 1,
+   "r1:c6e5064d51f9": 18,
+   "r1:e05bfbb48994": 1,
+   "r1:e258476a919f": 6,
+   "r1:f33da9530327": 9,
+   "r2:225c5ec506b8": 3,
+   "r2:3b4fd48d66de": 3,
+   "r2:4a123648f4aa": 1,
+   "r2:4c16428134cf": 6,
+   "r2:4e982cba479a": 6,
+   "r2:5157b84e8dcf": 3,
+   "r2:5447f0b0f0b3": 6,
+   "r2:61e117d1ef75": 1,
+   "r2:78c7bd2daa6b": 6,
+   "r2:78d212ea5d27": 3,
+   "r2:7b9cc810ec12": 6,
+   "r2:812cc7499073": 3,
+   "r2:8170af739745": 6,
+   "r2:8bbc9908b6a2": 1,
+   "r2:9cbcc759582a": 1,
+   "r2:be80c7c0d5a9": 6,
+   "r2:f5efb5f511be": 3,
+   "r2:fd952cba82de": 1,
+   "r3:0db3cfdca2b5": 1,
+   "r3:1ae275869348": 1,
+   "r3:1f741637d235": 3,
+   "r3:23257b5226f0": 6,
+   "r3:346be2ff60e0": 6,
+   "r3:5db38159e5c9": 6,
+   "r3:66fd53b7a444": 3,
+   "r3:6a63d3174ae5": 1,
+   "r3:82ba9ddd3bbb": 3,
+   "r3:9510d90549bd": 6,
+   "r3:95940d725376": 1,
+   "r3:9b2e46b79093": 3,
+   "r3:a514d69aa042": 6,
+   "r3:b23588b18a53": 6,
+   "r3:b35e19d213d5": 6,
+   "r3:dc3b79f4ea64": 3,
+   "r3:e76246e63b8b": 3,
+   "r3:e870dd1d99df": 1
+  }
+ },
+ "scheme": {
+  "mode": "hole+face"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 66.143,
+  "stuck": [
+   "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

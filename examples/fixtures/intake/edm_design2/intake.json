@@ -1,0 +1,154 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_design2",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_design2",
+  "step": "edm_design2.step",
+  "step_sha256": "db3a5e0d37be3e87de1dbb1bc2d9a5833f10308706f28881ea77c8a37726442d",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_design2/geometry.json",
+  "bbox_mm": [
+   207.0866,
+   196.4567,
+   59.0551
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.3,
+  "合计": 154.6
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_seeker_housing",
+   "distance": 0.1242,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "扁",
+    "大平面"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_lower_carriage",
+   "distance": 0.147,
+   "works": [],
+   "like": [
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_shift_fork",
+   "distance": 0.1558,
+   "works": [
+    "site"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "细长"
+   ]
+  },
+  {
+   "id": "ls_hs",
+   "distance": 0.1735,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "细长"
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "distance": 0.1747,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "扁",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "大平面",
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_sliding_stop",
+   "distance": 0.1769,
+   "works": [
+    "site",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "扁",
+    "实心"
+   ]
+  },
+  {
+   "id": "nist_ftc_07",
+   "distance": 0.1832,
+   "works": [],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 6.73,
+   "torque": [
+    0.5842,
+    1.0
+   ],
+   "seconds": 152.7
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 155.8,
+  "torque_low": 0.5842,
+  "torque_high": 1.0,
+  "yield_need_mpa": 136.5,
+  "seconds": 0.1
+ },
+ "scheme": "edm_design2",
+ "result": "examples/fixtures/intake/edm_design2/auto.json"
+}

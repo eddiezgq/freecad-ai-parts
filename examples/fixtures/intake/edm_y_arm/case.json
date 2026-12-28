@@ -1,0 +1,240 @@
+{
+ "class": "板",
+ "part": "edm_y_arm",
+ "geometry": "examples/fixtures/intake/edm_y_arm/geometry.json",
+ "step_sha256": "b9c3a9ecbff20f66f9b3320af8ee5ed09c923c408de41e7a5207796da3b84177",
+ "topology": {
+  "faces": 13,
+  "face_types": {
+   "平面": 8,
+   "圆柱面": 5
+  },
+  "edges": 32,
+  "edge_types": {
+   "凸": 26,
+   "相切": 6
+  },
+  "bbox_mm": [
+   192.8,
+   20.0,
+   205.4
+  ]
+ },
+ "family": {
+  "code": "板｜3-2-1、孔加端面｜对夹方向 1｜最长边 ≤250 mm",
+  "class": "plate",
+  "preferred": "3-2-1",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "plate-TH-1-1",
+  "shape_class": "plate",
+  "shape_name": "板",
+  "why": [
+   "有向外包 208.3 × 175.7 × 20.0 mm，实心度 0.46，平均壁厚 13.7 mm（最短边的 0.69）",
+   "最短边是中边的 0.11 → 板"
+  ],
+  "modes": [
+   "3-2-1",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤250",
+  "max_edge_mm": 208.328,
+  "preferred": "3-2-1",
+  "text": "板｜3-2-1、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
+ },
+ "scheme_family": {
+  "mode": "3-2-1",
+  "name": "底面 3 点支承 + 三根柱靠外形，压板只压在厚实处、正对支承",
+  "template": "site-O3",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 2,
+    "where": "底面 3 个支承；三根侧定位柱靠在外圆、斜边上（限两个水平方向和转动）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 3
+  },
+  "by_element": {
+   "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+   "定位 · fixture_element.fap-design.sp-m16-d35x30-dc54d711": 3,
+   "压紧 · fixture_element.fap-design.css-m16-175x60x40-a45-z35-b5407cf398": 2,
+   "压紧 · fixture_element.fap-design.css-m16-175x60x40-a70-z35-f1a3af4a13": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "drill": {
+  "plate": "fixture_element.fap-design.dbp-m16-500x500x50",
+  "size_mm": [
+   500.0,
+   500.0,
+   50.0
+  ],
+  "bad": [],
+  "holes": [
+   {
+    "no": "H1",
+    "x_mm": 391.01,
+    "y_mm": 102.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "压板2"
+   },
+   {
+    "no": "H2",
+    "x_mm": 375.83,
+    "y_mm": 134.155,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "侧定位柱3"
+   },
+   {
+    "no": "H3",
+    "x_mm": 391.01,
+    "y_mm": 172.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "支承2"
+   },
+   {
+    "no": "H4",
+    "x_mm": 194.01,
+    "y_mm": 236.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "压板1"
+   },
+   {
+    "no": "H5",
+    "x_mm": 239.01,
+    "y_mm": 236.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "支承1"
+   },
+   {
+    "no": "H6",
+    "x_mm": 243.6875,
+    "y_mm": 313.7525,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "侧定位柱1"
+   },
+   {
+    "no": "H7",
+    "x_mm": 359.01,
+    "y_mm": 328.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "支承3"
+   },
+   {
+    "no": "H8",
+    "x_mm": 397.99,
+    "y_mm": 334.785,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "侧定位柱2"
+   },
+   {
+    "no": "H9",
+    "x_mm": 359.01,
+    "y_mm": 373.0,
+    "thread": "M16",
+    "depth_mm": 32.0,
+    "bore_mm": null,
+    "use": "压板3"
+   }
+  ]
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.fap-design.dbp-m16-500x500x50",
+  "elements": 10,
+  "steps": 11
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151",
+   "count": 3,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m16-175x60x40-a45-z35-b5407cf398",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m16-175x60x40-a70-z35-f1a3af4a13",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.dbp-m16-500x500x50",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.sp-m16-d35x30-dc54d711",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 4.77,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 153.6,
+  "torque_low": 0.8242,
+  "torque_high": 1.0,
+  "yield_need_mpa": 189.9,
+  "seconds": 0.2
+ },
+ "notes": [],
+ "gaps": [
+  "装得上：9 件落在底板 dbp-m16-500x500x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 4 种是自研件（要做）",
+  "库里的件够不够拼：要做：侧定位柱1（sp-m16-d35x30-dc54d711）、侧定位柱2（sp-m16-d35x30-dc54d711）、侧定位柱3（sp-m16-d35x30-dc54d711）、压板1（css-m16-175x60x40-a45-z35-b5407cf398）、压板2（css-m16-175x60x40-a70-z35-f1a3af4a13）、压板3（css-m16-175x60x40-a45-z35-b5407cf398）"
+ ],
+ "seconds": {
+  "合计": 170.204,
+  "压在厚实处模板（real）": 170.203
+ }
+}

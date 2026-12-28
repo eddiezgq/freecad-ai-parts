@@ -1,0 +1,169 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_team2",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_team2",
+  "step": "edm_team2.step",
+  "step_sha256": "e85c55a91c5a5736d6694957ea71def7d15780111bad957ec15d18cdffb79485",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_team2/geometry.json",
+  "bbox_mm": [
+   300.0,
+   55.0,
+   150.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 3.1,
+  "合计": 19.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_demo01",
+   "distance": 0.0913,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.114,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "distance": 0.13,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "扁"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.1474,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_rear_plate",
+   "distance": 0.1577,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "中间有孔",
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_clevis22",
+   "distance": 0.1619,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "nist_ftc_06",
+   "distance": 0.1671,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "中间有孔",
+    "细长"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 19.7,
+   "torque": [
+    0.1996,
+    1.0
+   ],
+   "seconds": 11.7
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 84.6,
+  "torque_low": 0.1996,
+  "torque_high": 1.0,
+  "yield_need_mpa": 25.3,
+  "seconds": 2.2
+ },
+ "scheme": "edm_team2",
+ "result": "examples/fixtures/intake/edm_team2/auto.json"
+}

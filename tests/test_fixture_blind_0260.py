@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 S25 = ROOT / "examples/fixtures/blind-s25"
 S26 = ROOT / "examples/fixtures/blind-s26"
 S27 = ROOT / "examples/fixtures/blind-s27"
+S28 = ROOT / "examples/fixtures/blind-s28"
 
 
 def load(p):
@@ -196,9 +197,9 @@ def test_list_was_fixed_and_the_first_score_is_kept():
     assert first["passed"] == 7 == sum(p["verdict"] == "passed" for p in first["parts"])            # 盲测成绩只有一次，以后不改
 
 
-@pytest.mark.parametrize(("home", "before", "passed", "now"), [(S26, (S25,), 10, "second.json"), (S27, (S25, S26), 14, "first.json")])
+@pytest.mark.parametrize(("home", "before", "passed", "now"), [(S26, (S25,), 10, "second.json"), (S27, (S25, S26), 14, "first.json"), (S28, (S25, S26, S27), 16, "first.json")])
 def test_later_blind_lists_and_scores_are_kept(home, before, passed, now):
-    """ADR-0260 S26、S27：第二、三次盲测。名单里没有以前用过的件；第一次的成绩不改，最新一次重跑和存下的送件记录对得上"""
+    """ADR-0260 S26、S27、S28：第二、三、四次盲测。名单里没有以前用过的件；第一次的成绩不改，最新一次重跑和存下的送件记录对得上"""
     lst, first, last = load(home / "list.json"), load(home / "first.json"), load(home / now)
     assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7
     assert not {p["sha256"] for p in lst["parts"]} & {p["sha256"] for d in before for p in load(d / "list.json")["parts"]}
@@ -207,7 +208,7 @@ def test_later_blind_lists_and_scores_are_kept(home, before, passed, now):
 
 
 def test_no_code_knows_the_blind_parts_by_name():
-    ids = [p["id"] for d in (S25, S26, S27) for p in load(d / "list.json")["parts"]]
+    ids = [p["id"] for d in (S25, S26, S27, S28) for p in load(d / "list.json")["parts"]]
     for d in ("engine/fixture", "tools/fixture_m1"):
         for f in (ROOT / d).glob("*.py"):
             text = f.read_text(encoding="utf-8")
@@ -221,3 +222,17 @@ def test_latest_score_matches_the_records():
     for p in second["parts"]:
         if p["verdict"] == "passed":
             assert p["crush"] == "pass"
+
+
+def test_cases_first_against_the_fixed_order():
+    """ADR-0260 S28：同一批零件两种做法。过关数不低，两边都过的件上试过的族数少一半以上，勉强的件数不增加"""
+    from engine.fixture import casebase as CB
+    a, b = load(S28 / "first.json"), load(S28 / "fixed.json")
+    assert [p["id"] for p in a["parts"]] == [p["id"] for p in b["parts"]] and (a["passed"], b["passed"]) == (16, 15)
+    tried = lambda p: sum(t["outcome"] != "not_tried" for t in p["templates"])
+    both = [(x, y) for x, y in zip(a["parts"], b["parts"], strict=True) if x["verdict"] == y["verdict"] == "passed"]
+    assert len(both) == 15 and sum(tried(x) for x, _ in both) * 2 < sum(tried(y) for _, y in both)
+    crush = {p["id"]: load(ROOT / f"examples/fixtures/intake/{p['id']}/intake.json").get("crush", {}) for p in a["parts"]}
+    narrow = lambda t, hand: CB.width(t, 0.0 if hand else 0.4) < CB.WIDE
+    hand = {i for i, c in crush.items() if c.get("share_of")}
+    assert sum(narrow([crush[x["id"]]["torque_low"], crush[x["id"]]["torque_high"]], x["id"] in hand) for x, _ in both) <= sum(narrow(y["torque"], False) for _, y in both)

@@ -1,0 +1,225 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_camshaft",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_camshaft",
+  "step": "edm_camshaft.step",
+  "step_sha256": "37a8bbbe3e4711bfd43299589a3db7c5a548b99f0e458d5924271875b6d0d061",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_camshaft/geometry.json",
+  "bbox_mm": [
+   40.651,
+   41.9373,
+   253.5
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.9,
+  "合计": 184.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_drill_shaft",
+   "distance": 0.0868,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "细长"
+   ]
+  },
+  {
+   "id": "wq_sh301b",
+   "distance": 0.1171,
+   "works": [],
+   "like": [
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "distance": 0.1503,
+   "works": [],
+   "like": [
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  },
+  {
+   "id": "edm_s_bracket",
+   "distance": 0.1787,
+   "works": [],
+   "unlike": [
+    "长外圆",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "wq_lowershaft",
+   "distance": 0.2057,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "长外圆",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_impeller_shaft",
+   "distance": 0.2063,
+   "works": [],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  },
+  {
+   "id": "edm_rev_shaft",
+   "distance": 0.2126,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "长外圆",
+    "实心"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "s_star": 1.48,
+   "why": [
+    "夹得住只有 1.48 倍，要求 3.93 倍"
+   ],
+   "seconds": 2.3
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.66,
+   "why": [
+    "夹得住只有 1.66 倍，要求 3.93 倍"
+   ],
+   "seconds": 25.3
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 68.7
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 60 mm，碰到卡盘面",
+    "端面下面还伸出 101.5 mm，碰到卡盘面",
+    "端面下面还伸出 121.5 mm，碰到卡盘面",
+    "端面下面还伸出 141.5 mm，碰到卡盘面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 1.68,
+   "why": [
+    "夹得住只有 1.68 倍，要求 3.93 倍"
+   ],
+   "seconds": 1.6
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 84.4
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：三个平面（3-2-1）、V 形块、短圆柱加端面。有向外包 253.6 × 41.3 × 38.4 mm，实心度 0.41，平均壁厚 11.1 mm（最短边的 0.29）；以上都不是 → 块。端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：放不下"
+  },
+  {
+   "kind": "no_support_place",
+   "text": "底面 F6 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
+   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_camshaft/auto.json"
+}
