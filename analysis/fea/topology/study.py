@@ -20,6 +20,7 @@ GREY_TOL = 0.05
 VOLUME_TOL = 0.03
 DELIVER_TOL = 0.15                   # 新实体的应变能与优化预测之差
 THICK_SHARE = 0.80
+FORM_TOL = 0.01                      # 倒扣、不对称、截面不一致的上限
 FILTER_SHARE = 1.6                   # 过滤长度 ÷ 最小壁厚：支架实测 1.0 倍时最薄处只有要求的 6 成，1.6 倍到 8 成半
 ROUND_SHARE = 0.36                   # 凹角抹圆的长度 ÷ 最小壁厚：不抹时最大应力随网格加密一直涨，抹后两层只差 2 %
 LIMITS = [
@@ -39,8 +40,6 @@ def validate(spec: dict) -> None:
         raise model.TopologyInvalid("优化要求不符合格式：" + "；".join(errs[:5]))
     S.validate(spec["study"])
     model.check_study(spec["study"])
-    if spec.get("manufacturing"):
-        raise model.TopologyInvalid("制造约束（对称、单向可加工、等截面）这一版还不能算：先去掉再优化")
 
 
 def _by_case(study: dict, inner: dict, ccx: str, size: float | None) -> dict:
@@ -130,6 +129,11 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
     items.append(trust.item("最小壁厚", trust.PASS if thick >= THICK_SHARE * spec["min_size_mm"] else trust.UNKNOWN,
                             f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁不算" if math.isfinite(thick)
                             else "没有新做出来的薄壁", "把最小壁厚调大一些再算"))
+    if M["form"].any:
+        worst = max(solid.form_violation(M, p, t), key=lambda v: v[1])
+        items.append(trust.item("制造约束", trust.PASS if worst[1] <= FORM_TOL else trust.UNKNOWN,
+                                f"{worst[0]}占 {worst[1] * 100:.1f} %（限 {FORM_TOL * 100:.0f} %）", "把最小壁厚调小（格子变细）再算"))
+        res["form_violation_ratio"] = round(worst[1], 4)
     step = Path(out) / f"optimized-{round(ratio * 100):02d}.step"
     try:
         w = solid.write_step(M, p, t, step)
@@ -198,7 +202,7 @@ def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]
     M = model.build(study, inner, spec, ccx)
     E = float(mat["elastic_modulus_mpa"])
     P = core.Problem(M["n"], M["size"], M["active"], M["keep"], M["fixed"], [(c["weight"], c["f"]) for c in M["cases"]], FILTER_SHARE * float(spec["min_size_mm"]),
-                     float(mat["poisson_ratio"]), M["skew"])
+                     float(mat["poisson_ratio"]), M["skew"], M["form"] if M["form"].any else None)
     # 格子模型准不准：原零件两边各算一次
     base = _by_case(study, inner, ccx, max(1.5 * max(M["size"]), (M["volume_mm3"] / 5000) ** (1 / 3)))
     _c, _d, each, res = P.energy(M["active"].astype(float), 1.0, 1e-5)

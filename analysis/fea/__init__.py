@@ -135,7 +135,7 @@ def run_topology(spec: dict, out_dir=None, watch=None) -> dict:
         data, limits = T.run(spec, ccx, out_dir, watch)
     except (core.Cancelled, solve.Cancelled) as exc:
         return result.failed("fea", MODULE["version"], spec, f"已停止：{exc}")
-    except (model.TopologyInvalid, solid.SolidFailed, S.StudyInvalid, materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
+    except (model.TopologyInvalid, model.FormInvalid, solid.SolidFailed, S.StudyInvalid, materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
         return result.failed("fea", MODULE["version"], spec, f"没有算出：{exc}")
     return result.make("fea", MODULE["version"], spec, data, limitations=limits, solver={"name": "CalculiX", "version": ccx_version(ccx) or "未知"},
                        elapsed_s=time.time() - t0)

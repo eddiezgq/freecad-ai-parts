@@ -802,9 +802,9 @@ _Q4_TAB_FINE = [(*_q4(x, y), w) for x, y, w in _gauss_square(8)]
 def _section(tris, P) -> dict | None:
     """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0249 F2-8）"""
     pts = tri_points(tris, P)
-    if not pts:
+    if not len(pts):
         return None
-    ns = np.array([q[3] for q in pts])
+    ns = pts.n
     n = ns.mean(0)
     if np.linalg.norm(n) < 1e-9 or np.min(np.abs(ns @ (n / np.linalg.norm(n)))) < 1 - 1e-6:
         return None                                     # 不是平面：不算截面
@@ -834,11 +834,27 @@ def section_stress(sec: dict, R, M) -> dict:
     return {"membrane_mpa": round(sm, 4), "bending_mpa": round(sb, 4), "membrane_plus_bending_mpa": round(sm + sb, 4)}
 
 
-def tri_points(tris, P, tab=None):
+class FacePoints:
+    """面上全部高斯点，按数组存：k 面单元下标、N 形函数值、x 位置、n 单位法向、w 面积权 w·|J|。
+    逐个取出来还是 (k, N, x, n, w)；能用数组就用数组（几万个面单元时逐点算要几分钟，细则-F21 提速）"""
+
+    def __init__(self, k, N, x, n, w):
+        self.k, self.N, self.x, self.n, self.w = k, N, x, n, w
+
+    def __len__(self):
+        return len(self.w)
+
+    def __iter__(self):
+        return ((int(k), N, x, n, float(w)) for k, N, x, n, w in zip(self.k, self.N, self.x, self.n, self.w))
+
+
+def tri_points(tris, P, tab=None) -> FacePoints:
     """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)。
     四边形面单元（扫掠六面体，细则-F5）按列数自动换 8 / 4 节点四边形的形函数与 3×3 / 2×2 高斯点"""
-    out = []
-    width = np.asarray(tris).shape[1] if len(tris) else 6
+    tris = np.asarray(tris)
+    if not len(tris):
+        return FacePoints(np.zeros(0, int), np.zeros((0, 6)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0))
+    width = tris.shape[1]
     fine = tab is _T6_TAB_FINE
     if width == 8:
         tab = _Q8_TAB_FINE if fine else _Q8_TAB
@@ -846,44 +862,51 @@ def tri_points(tris, P, tab=None):
         tab = _Q4_TAB_FINE if fine else _Q4_TAB
     else:
         tab = _T6_TAB if tab is None else tab
-    for k, tri in enumerate(tris):
-        X = np.array([P[int(n)] for n in tri])
-        for N, dxi, deta, w in tab:
-            x, t1, t2 = N @ X, dxi @ X, deta @ X
-            n = np.cross(t1, t2)
-            j = float(np.linalg.norm(n))
-            if j <= 0:
-                continue
-            out.append((k, N, x, n / j, w * j))
-    return out
+    ids, at = np.unique(tris, return_inverse=True)
+    X = np.array([P[int(n)] for n in ids], float)[at.reshape(tris.shape)]                    # 面单元 × 节点 × 3
+    N, dxi, deta = (np.array([row[c] for row in tab], float) for c in range(3))
+    x, t1, t2 = (np.einsum("gi,kij->kgj", M, X).reshape(-1, 3) for M in (N, dxi, deta))
+    n = np.cross(t1, t2)
+    j = np.linalg.norm(n, axis=1)
+    ok = j > 0
+    k = np.repeat(np.arange(len(tris)), len(tab))
+    w = np.tile(np.array([row[3] for row in tab], float), len(tris)) * j
+    return FacePoints(k[ok], np.tile(N, (len(tris), 1))[ok], x[ok], n[ok] / j[ok, None], w[ok])
 
 
 def face_area_centroid(tris, P):
     pts = tri_points(tris, P)
-    a = sum(q[4] for q in pts)
-    c = sum(q[2] * q[4] for q in pts) / a if a > 0 else np.zeros(3)
-    return a, c, pts
+    a = float(pts.w.sum())
+    return a, (pts.w @ pts.x / a if a > 0 else np.zeros(3)), pts
+
+
+def _to_nodes(tris, pts, value):
+    """∑ N_i·value（每个高斯点一个值或一个向量）→ {节点: 和}。形函数恰好为 0 的不列"""
+    if not len(pts):
+        return {}
+    tris = np.asarray(tris)
+    ids, at = np.unique(tris, return_inverse=True)
+    at = at.reshape(tris.shape)[pts.k].ravel()
+    hit = pts.N.ravel() != 0
+    v = value.reshape(len(pts), -1)
+    f = np.stack([np.bincount(at, (pts.N * v[:, [c]]).ravel(), len(ids)) for c in range(v.shape[1])], 1)
+    used = np.bincount(at[hit], minlength=len(ids)) > 0
+    return {int(n): (q if value.ndim > 1 else float(q[0])) for n, q, u in zip(ids, f, used) if u}
 
 
 def consistent_loads(tris, P, traction_fn, pts=None):
-    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。traction_fn(点, 单位法向) → 每单位面积的力"""
-    out = {}
+    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。
+    traction_fn(点 m×3, 单位法向 m×3) → 每单位面积的力（m×3，或处处相同的一个向量）"""
     pts = tri_points(tris, P) if pts is None else pts
-    for k, N, x, n, wj in pts:
-        t = np.asarray(traction_fn(x, n), float) * wj
-        for i, m in enumerate(tris[k]):
-            if N[i]:
-                out[int(m)] = out.get(int(m), 0) + N[i] * t
-    return out
+    if not len(pts):
+        return {}
+    t = np.broadcast_to(np.asarray(traction_fn(pts.x, pts.n), float), pts.x.shape)
+    return _to_nodes(tris, pts, t * pts.w[:, None])
 
 
 def nodal_areas(tris, P):
     """节点的“分摊面积” ∫ N_i dA（弹性支承用；平面二阶三角形的角点为 0、边中点为 1/3 面积）"""
-    out = {}
-    for k, N, _x, _n, wj in tri_points(tris, P):
-        for i, m in enumerate(tris[k]):
-            out[int(m)] = out.get(int(m), 0.0) + N[i] * wj
-    return out
+    return _to_nodes(tris, pts := tri_points(tris, P), pts.w) if len(tris) else {}
 
 
 def patch_normal(tris, P, point, radius):
@@ -997,7 +1020,7 @@ def _sliding(tris, P, vals):
     """给定位移是“滑动支承”吗：只限一个分量、值为 0、面是平面且法向就是这个分量的方向。滑动支承和对称面一样，不排除评估区域"""
     if len(vals) != 1 or abs(next(iter(vals.values()))) > 0 or not len(tris):
         return False
-    ns = np.array([q[3] for q in tri_points(tris, P)])
+    ns = tri_points(tris, P).n
     m = ns.mean(0)
     if np.linalg.norm(m) < 1e-12:
         return False
@@ -1376,17 +1399,17 @@ def _prep_body(gmsh, body, setup, tmp):
 
     def moment_traction(pts, o, d, T):
         # 切向面力 τ = T·r⊥ / J，J = ∫ r⊥² dA：合力矩正好是 T（右手定则绕 d）
-        J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
-        return lambda x, n: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+        def arm(x):
+            return (x - o) - ((x - o) @ d)[:, None] * d
+        J = float(pts.w @ (arm(pts.x) ** 2).sum(1))
+        return lambda x, n: T / J * np.cross(d, arm(x))
 
     def rigid_moment_traction(pts, c, M):
         # 力矩载荷（含远端载荷搬来的力矩）：面力 t = ω × r，r 从面形心 c 量起，ω = K⁻¹M，K = ∫(|r|²I − rrᵀ)dA。
         # 合力 = ω × ∫r dA = 0，合力矩 = Kω = M——任意方向都精确（细则-F4 第七节第 6 条：旧做法“绕力矩方向的扭矩”
         # 只在力矩沿面法向或面的惯性主轴时对，斜向时合力矩偏了，例：20×20 面加 (1000, 0, 500) 得到 (833, 0, 833)）
-        K = np.zeros((3, 3))
-        for _k, _N, x, _n, wj in pts:
-            r = x - c
-            K += wj * (float(np.dot(r, r)) * np.eye(3) - np.outer(r, r))
+        r = pts.x - c
+        K = float(pts.w @ (r ** 2).sum(1)) * np.eye(3) - (r * pts.w[:, None]).T @ r
         if np.linalg.cond(K) > 1e12:
             raise ValueError("加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面")
         w = np.linalg.solve(K, M)
@@ -1463,7 +1486,7 @@ def _prep_body(gmsh, body, setup, tmp):
                 constrained |= nodes
             continue
         if t == "symmetry":
-            ns = np.array([q[3] for q in tri_points(tris, P)])
+            ns = tri_points(tris, P).n
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
@@ -1576,9 +1599,9 @@ def _prep_body(gmsh, body, setup, tmp):
                 raise ValueError("轴承载荷必须是垂直于轴线的径向力")
             fh = F / fm
             pts = tri_points(tris, P, _T6_TAB_FINE)
-            c2 = sum(max(float(np.dot(-n, fh)), 0.0) ** 2 * wj for _k, _N, _x, n, wj in pts)
+            c2 = float(pts.w @ np.maximum(-pts.n @ fh, 0.0) ** 2)
             p0 = fm / c2
-            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * max(float(np.dot(-n, fh)), 0.0) * (-n), pts))
+            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * np.maximum(-n @ fh, 0.0)[:, None] * -n, pts))
         else:
             raise ValueError(f"不认识的载荷类型 {t}")
     temps, temps_src = None, None

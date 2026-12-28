@@ -64,12 +64,14 @@ def _rolls(on, width, h):
     return on & (distance_transform_edt(~core, sampling=h) <= half + 0.5 * min(h))
 
 
-def _tidy(v, held, h, round_mm, width, share):
+def _tidy(v, held, h, round_mm, width, share, enforce=None):
     """抹匀，再把抹匀后冒出来的薄皮、细颈去掉，窄缝、尖凹角填实，重新抹匀，直到没有（最多 8 遍）。
     只在抹匀之前去薄不够：密度刚好在分界值上下的地方，抹匀后会变成快断没断的一层薄皮，应力不收敛（细则-F21）。
     held：不许动的格子；share：实心格子的占比（等值面高度按它取）"""
+    enforce = enforce or (lambda a: a)
     out = v
     for k in range(8):
+        v = enforce(v)
         out = gaussian_filter(v, round_mm / np.array(h), mode="nearest", truncate=2.5)
         on = out >= np.quantile(out, 1 - share)
         thin = on & ~_rolls(on, width, h) & ~held
@@ -77,7 +79,7 @@ def _tidy(v, held, h, round_mm, width, share):
         if thin.sum() + narrow.sum() <= 2e-4 * on.sum():
             break
         v = np.where(thin, 0.0, np.where(narrow, 1.0, v))
-    return out
+    return enforce(out)
 
 
 def _extend(model, rho):
@@ -185,10 +187,12 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
 
     v, pad = _extend(model, rho)
     size, origin = np.array(model["size"]), np.array(model["origin"])
+    form = model.get("form")
     if round_mm:                                                  # 按长度抹匀：斜撑交汇处的尖凹角变成圆角（应力才收敛）；比它厚的壁不变薄
         held = np.pad(~model["active"] | model["keep"], pad, constant_values=True)
         on = v >= 0.5
-        v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()))
+        v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()),
+                  (lambda a: form.enforce(a, pad)) if form is not None and form.any else None)
     # 小平面的疏密：接近上限又不超过。变粗一倍太狠：圆角只剩一两片，折角近 60°，最大应力不收敛（细则-F21）
     length = np.array(model["bbox"][3:]) - origin
     count = np.round(length / size).astype(int)
@@ -290,3 +294,13 @@ def thickness(model: dict, p, t) -> float:
     if not mid.any():
         return float("inf")
     return float(2 * np.quantile(d[mid], THIN_SHARE) - min(h) / 2)
+
+
+def form_violation(model: dict, p, t) -> list[tuple[str, float]]:
+    """制造约束在实体外形上差多少（form.Form.violation），格子比优化用的细一倍"""
+    from analysis.fea.topology.model import fill
+
+    n, h = tuple(2 * v for v in model["n"]), tuple(v / 2 for v in model["size"])
+    part = np.concatenate(list(model["tri"].values())) if model.get("tri") else None
+    whole = fill(part, n, h, model["origin"], 1) >= 0.5 if part is not None else model["active"].repeat(2, 0).repeat(2, 1).repeat(2, 2)
+    return model["form"].violation((fill(p[t], n, h, model["origin"], 1) >= 0.5) & whole, whole, 2)
