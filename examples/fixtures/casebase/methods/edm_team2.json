@@ -1,0 +1,141 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_team2",
+ "geometry": "examples/fixtures/intake/edm_team2/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近",
+    "外圆 Ø10 的端面上，找不到三个围得住中心、上下一路是实体的支承点；端面上没有同轴的孔，定位盘插不进",
+    "外圆 Ø10 的端面上，找不到三个围得住中心、上下一路是实体的支承点；零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 9.1,
+   "outcome": "passed",
+   "s_star": 19.2,
+   "torque": [
+    0.2048,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z60-1cabc98883",
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z60-30918b5a1a",
+    "fixture_element.fap-design.dbp-m12-700x400x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.fap-design.ps-m12-c12.7-od25x9-3baffae4",
+    "fixture_element.fap-design.ps-m12-r12.7-od25x9-37ca8b52",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 346 mm，R4）；M12 中：没有合用的螺柱（夹持长度 351 mm，R4）；M12 长：没有合用的螺柱（夹持长度 351 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 311 mm 下 5 mm 以内，台阶 296 mm 超过板厚上限 40（R3、R6），生成不了",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 351 mm，R4）；M12 中：没有合用的螺柱（夹持长度 356 mm，R4）；M12 长：没有合用的螺柱（夹持长度 356 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 316 mm 下 5 mm 以内，台阶 301 mm 超过板厚上限 40（R3、R6），生成不了",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 356 mm，R4）；M12 中：没有合用的螺柱（夹持长度 361 mm，R4）；M12 长：没有合用的螺柱（夹持长度 361 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 321 mm 下 5 mm 以内，台阶 306 mm 超过板厚上限 40（R3、R6），生成不了"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 9.7,
+   "outcome": "passed",
+   "s_star": 11.0,
+   "torque": [
+    0.3574,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z60-1cabc98883",
+    "fixture_element.fap-design.css-m12-175x40x40-a70-z60-0e03130f2a",
+    "fixture_element.fap-design.dbp-m12-700x400x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 15.3,
+   "outcome": "passed",
+   "s_star": 19.7,
+   "torque": [
+    0.1996,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z60-1cabc98883",
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z60-30918b5a1a",
+    "fixture_element.fap-design.dbp-m12-700x400x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.fap-design.ps-m12-c12.7-od25x9-3baffae4",
+    "fixture_element.fap-design.ps-m12-r12.7-od25x9-37ca8b52",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 5.5,
+   "outcome": "passed",
+   "s_star": 5.15,
+   "torque": [
+    0.7634,
+    1.0
+   ],
+   "pieces": 1,
+   "made": 0,
+   "elements": [
+    "fixture_element.kurt-manufacturing-company.dx6"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 15 mm，碰到卡盘面",
+    "端面下面还伸出 17.5 mm，碰到卡盘面",
+    "孔 Ø35 不在库里卡盘的夹持范围里",
+    "孔 Ø4.8 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 55.4,
+   "outcome": "failed",
+   "s_star": 0.483,
+   "why": [
+    "夹得住只有 0.483 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

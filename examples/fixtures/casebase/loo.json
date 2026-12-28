@@ -1,20 +1,20 @@
 {
- "parts": 57,
- "mean_spent": 2.02,
+ "parts": 72,
+ "mean_spent": 2.07,
  "cases": {
-  "first": 47,
-  "top3": 53,
-  "mean_tries": 1.54
+  "first": 59,
+  "top3": 67,
+  "mean_tries": 1.53
  },
  "common": {
-  "first": 43,
-  "top3": 48,
-  "mean_tries": 2.04
+  "first": 55,
+  "top3": 62,
+  "mean_tries": 2.01
  },
  "fixed": {
   "first": 0,
-  "top3": 6,
-  "mean_tries": 6.12
+  "top3": 7,
+  "mean_tries": 6.22
  },
  "rows": [
   {
@@ -47,10 +47,10 @@
    "first": "site",
    "near": [
     "edm_clevis22",
-    "edm_htj",
-    "edm_thepart"
+    "edm_demo03",
+    "edm_htj"
    ],
-   "spent": 4,
+   "spent": 3,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -66,8 +66,8 @@
    "first": "site",
    "near": [
     "edm_seeker_housing",
-    "edm_ss_base",
-    "edm_nc_start"
+    "edm_demo06",
+    "edm_ss_base"
    ],
    "spent": 1,
    "tries": {
@@ -86,7 +86,7 @@
    "near": [
     "nist_ftc_10",
     "edm_clevis22",
-    "edm_nc_holes"
+    "edm_team2"
    ],
    "spent": 5,
    "tries": {
@@ -104,7 +104,26 @@
    "near": [
     "nist_ftc_10",
     "edm_bracket1",
-    "edm_nc_holes"
+    "edm_clevis23"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_clevis23",
+   "works": [
+    "site",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_clevis22",
+    "edm_htj",
+    "nist_ftc_10"
    ],
    "spent": 1,
    "tries": {
@@ -138,14 +157,14 @@
    ],
    "first": "cradle",
    "near": [
+    "edm_nc_turn",
     "edm_screw_81",
-    "edm_rev_shaft",
-    "edm_fork_rod"
+    "edm_rev_shaft"
    ],
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 6,
+    "common": 7,
     "fixed": 3
    }
   },
@@ -168,15 +187,107 @@
    }
   },
   {
+   "id": "edm_cyl_head",
+   "works": [
+    "pins",
+    "bore",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_eng_block",
+    "edm_clevis22",
+    "nist_ctc_04"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
+   }
+  },
+  {
+   "id": "edm_dbeam",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "nist_ftc_06",
+    "nist_ftc_08",
+    "edm_nc_holes"
+   ],
+   "spent": 4,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
    "id": "edm_demo01",
    "works": [
     "site"
    ],
    "first": "site",
    "near": [
+    "edm_team2",
     "edm_rear_plate",
+    "edm_bracket1"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_demo03",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_thepart",
     "edm_bracket1",
     "edm_nc_holes"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_demo06",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_ss_base",
+    "edm_bottom_test",
+    "edm_demo01"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_design2",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_seeker_housing",
+    "edm_lower_carriage",
+    "edm_shift_fork"
    ],
    "spent": 1,
    "tries": {
@@ -192,13 +303,13 @@
    ],
    "first": "cradle",
    "near": [
+    "edm_camshaft",
     "wq_sh301b",
-    "edm_pinion_shaft",
-    "edm_impeller_shaft"
+    "edm_pinion_shaft"
    ],
-   "spent": 4,
+   "spent": 3,
    "tries": {
-    "cases": 4,
+    "cases": 3,
     "common": 3,
     "fixed": 10
    }
@@ -212,15 +323,33 @@
    ],
    "first": "site",
    "near": [
+    "edm_team2",
     "edm_spacer_66",
-    "nist_ftc_06",
-    "edm_bracket1"
+    "nist_ftc_06"
    ],
    "spent": 1,
    "tries": {
     "cases": 1,
     "common": 1,
     "fixed": 4
+   }
+  },
+  {
+   "id": "edm_flange_blank",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_low_rev_gear",
+    "edm_hch",
+    "nist_ftc_11"
+   ],
+   "spent": 3,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
    }
   },
   {
@@ -255,7 +384,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 6,
+    "common": 7,
     "fixed": 3
    }
   },
@@ -278,6 +407,24 @@
    }
   },
   {
+   "id": "edm_handwheel",
+   "works": [
+    "site"
+   ],
+   "first": "bore",
+   "near": [
+    "edm_gear_sti",
+    "edm_hch",
+    "edm_support_frame"
+   ],
+   "spent": 2,
+   "tries": {
+    "cases": 2,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
    "id": "edm_htj",
    "works": [
     "soft"
@@ -285,8 +432,8 @@
    "first": "site",
    "near": [
     "edm_clevis22",
-    "nist_ftc_10",
-    "edm_bracket1"
+    "edm_clevis23",
+    "nist_ftc_10"
    ],
    "spent": 3,
    "tries": {
@@ -321,15 +468,33 @@
    ],
    "first": "site",
    "near": [
-    "edm_ss_base",
-    "edm_bracket1",
-    "edm_rear_plate"
+    "edm_team2",
+    "edm_demo03",
+    "edm_linkage_43"
    ],
    "spent": 1,
    "tries": {
     "cases": 1,
     "common": 1,
     "fixed": 7
+   }
+  },
+  {
+   "id": "edm_linkage_43",
+   "works": [
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_rear_plate",
+    "edm_team2",
+    "edm_bracket1"
+   ],
+   "spent": 5,
+   "tries": {
+    "cases": 5,
+    "common": 3,
+    "fixed": 10
    }
   },
   {
@@ -360,14 +525,51 @@
    "first": "site",
    "near": [
     "nist_ftc_06",
-    "nist_ctc_01",
-    "nist_ftc_10"
+    "edm_team2",
+    "nist_ctc_01"
    ],
    "spent": 1,
    "tries": {
     "cases": 1,
     "common": 1,
     "fixed": 4
+   }
+  },
+  {
+   "id": "edm_nc_sect",
+   "works": [
+    "bore",
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_hch",
+    "edm_spacer",
+    "edm_support_frame"
+   ],
+   "spent": 4,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 5
+   }
+  },
+  {
+   "id": "edm_nc_turn",
+   "works": [
+    "cradle"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_counter2",
+    "edm_screw_81",
+    "edm_fork_rod"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 7,
+    "fixed": 3
    }
   },
   {
@@ -398,9 +600,9 @@
    ],
    "first": "site",
    "near": [
+    "edm_linkage_43",
     "edm_demo01",
-    "edm_ss_base",
-    "edm_scan_base"
+    "edm_team2"
    ],
    "spent": 5,
    "tries": {
@@ -423,7 +625,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 6,
+    "common": 7,
     "fixed": 3
    }
   },
@@ -438,9 +640,9 @@
     "wq_sh301b",
     "edm_fork"
    ],
-   "spent": 3,
+   "spent": 2,
    "tries": {
-    "cases": 3,
+    "cases": 2,
     "common": 3,
     "fixed": 10
    }
@@ -472,13 +674,13 @@
    "first": "cradle",
    "near": [
     "edm_counter2",
-    "edm_rev_shaft",
-    "edm_fork_rod"
+    "edm_nc_turn",
+    "edm_rev_shaft"
    ],
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 6,
+    "common": 7,
     "fixed": 3
    }
   },
@@ -508,9 +710,9 @@
    ],
    "first": "site",
    "near": [
-    "edm_bottom_test",
-    "edm_lower_carriage",
-    "edm_sector_bkt"
+    "edm_design2",
+    "edm_rib_brkt",
+    "edm_bottom_test"
    ],
    "spent": 1,
    "tries": {
@@ -527,8 +729,8 @@
    "first": "site",
    "near": [
     "edm_lower_carriage",
-    "edm_s_bracket",
-    "edm_fork"
+    "edm_design2",
+    "edm_s_bracket"
    ],
    "spent": 1,
    "tries": {
@@ -546,8 +748,8 @@
    "first": "site",
    "near": [
     "edm_lower_carriage",
-    "ls_hs",
-    "nist_ftc_07"
+    "edm_design2",
+    "ls_hs"
    ],
    "spent": 1,
    "tries": {
@@ -573,6 +775,26 @@
     "cases": 1,
     "common": 1,
     "fixed": 5
+   }
+  },
+  {
+   "id": "edm_spacer",
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "wq_bodyts",
+    "edm_nc_sect",
+    "flange"
+   ],
+   "spent": 5,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
    }
   },
   {
@@ -640,8 +862,8 @@
    "first": "site",
    "near": [
     "edm_scan_base",
-    "edm_pratze",
-    "edm_rear_plate"
+    "edm_demo06",
+    "edm_pratze"
    ],
    "spent": 1,
    "tries": {
@@ -666,6 +888,27 @@
     "cases": 1,
     "common": 1,
     "fixed": 7
+   }
+  },
+  {
+   "id": "edm_team2",
+   "works": [
+    "pins",
+    "flat4",
+    "site",
+    "vise"
+   ],
+   "first": "site",
+   "near": [
+    "edm_demo01",
+    "edm_nc_holes",
+    "edm_bracket1"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 4
    }
   },
   {
@@ -696,9 +939,45 @@
    ],
    "first": "site",
    "near": [
+    "edm_demo03",
     "edm_spacer_66",
-    "edm_htj",
-    "edm_anc101"
+    "edm_htj"
+   ],
+   "spent": 1,
+   "tries": {
+    "cases": 1,
+    "common": 1,
+    "fixed": 7
+   }
+  },
+  {
+   "id": "edm_vise_guide",
+   "works": [
+    "soft"
+   ],
+   "first": "site",
+   "near": [
+    "edm_support_frame",
+    "edm_main_block",
+    "edm_socket"
+   ],
+   "spent": 4,
+   "tries": {
+    "cases": 4,
+    "common": 3,
+    "fixed": 10
+   }
+  },
+  {
+   "id": "edm_y_arm",
+   "works": [
+    "site"
+   ],
+   "first": "site",
+   "near": [
+    "edm_motor_flange",
+    "edm_rib_brkt",
+    "edm_core"
    ],
    "spent": 1,
    "tries": {
@@ -715,9 +994,9 @@
    ],
    "first": "site",
    "near": [
-    "wq_bodyts",
-    "edm_adaptnipple",
-    "edm_low_rev_gear"
+    "edm_flange_blank",
+    "edm_spacer",
+    "wq_bodyts"
    ],
    "spent": 1,
    "tries": {
@@ -813,7 +1092,7 @@
     "nist_ftc_08",
     "edm_clevis22"
    ],
-   "spent": 4,
+   "spent": 5,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -832,7 +1111,7 @@
     "edm_socket",
     "edm_support_frame"
    ],
-   "spent": 3,
+   "spent": 4,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -847,8 +1126,8 @@
    "first": "site",
    "near": [
     "edm_nc_holes",
-    "nist_ctc_01",
-    "nist_ftc_10"
+    "edm_dbeam",
+    "nist_ctc_01"
    ],
    "spent": 1,
    "tries": {
@@ -885,7 +1164,7 @@
    "near": [
     "edm_rear_plate",
     "edm_demo01",
-    "edm_clevis22"
+    "edm_demo06"
    ],
    "spent": 1,
    "tries": {
@@ -908,7 +1187,7 @@
    "spent": 3,
    "tries": {
     "cases": 3,
-    "common": 6,
+    "common": 5,
     "fixed": 8
    }
   },
@@ -957,8 +1236,8 @@
    "first": "site",
    "near": [
     "upper_arm_plate",
-    "wq_takeuplever",
-    "edm_core"
+    "edm_rib_brkt",
+    "wq_takeuplever"
    ],
    "spent": 1,
    "tries": {
@@ -976,9 +1255,9 @@
    "near": [
     "sc_arm1",
     "edm_motor_flange",
-    "edm_core"
+    "edm_rib_brkt"
    ],
-   "spent": 2,
+   "spent": 1,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -993,9 +1272,9 @@
    ],
    "first": "site",
    "near": [
+    "edm_spacer",
     "edm_socket",
-    "flange",
-    "edm_support_frame"
+    "flange"
    ],
    "spent": 1,
    "tries": {
@@ -1012,8 +1291,8 @@
    "first": "site",
    "near": [
     "edm_lower_carriage",
-    "edm_gimbal",
-    "edm_fork"
+    "edm_design2",
+    "edm_gimbal"
    ],
    "spent": 7,
    "tries": {
@@ -1033,10 +1312,10 @@
     "edm_impeller_shaft",
     "edm_pinion_shaft"
    ],
-   "spent": 2,
+   "spent": 3,
    "tries": {
-    "cases": 2,
-    "common": 6,
+    "cases": 3,
+    "common": 7,
     "fixed": 3
    }
   },

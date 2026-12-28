@@ -1,0 +1,108 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_demo03",
+ "geometry": "examples/fixtures/intake/edm_demo03/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 2.3,
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点",
+    "底面太窄，四个支承之间留不出扳手的地方"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 35.3,
+   "outcome": "passed",
+   "s_star": 6.33,
+   "torque": [
+    0.6211,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z70-6d711c4c14",
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z40-6551051129",
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z60-caa8b8c0ac",
+    "fixture_element.fap-design.dbp-m12-400x300x50",
+    "fixture_element.fap-design.hb-m12-100x40x50-r",
+    "fixture_element.fap-design.ps-m12-c12-od25x9-eeef5aba",
+    "fixture_element.fap-design.ps-m12-r10-od25x9-4a541a56",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 26.1,
+   "outcome": "failed",
+   "s_star": 3.91,
+   "why": [
+    "夹得住只有 3.91 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø15 不在库里卡盘的夹持范围里",
+    "孔 Ø12 不在库里卡盘的夹持范围里",
+    "孔 Ø10 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 83.8,
+   "outcome": "failed",
+   "s_star": 0.816,
+   "why": [
+    "夹得住只有 0.816 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

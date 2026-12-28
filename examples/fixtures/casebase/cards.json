@@ -584,6 +584,70 @@
    }
   },
   {
+   "id": "edm_camshaft",
+   "step_sha256": "37a8bbbe3e4711bfd43299589a3db7c5a548b99f0e458d5924271875b6d0d061",
+   "geometry": "examples/fixtures/intake/edm_camshaft/geometry.json",
+   "features": {
+    "size": 0.702,
+    "flat": 0.0696,
+    "long": 0.8373,
+    "fill": 0.4089,
+    "wall": 0.289,
+    "base": 0.0652,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.3333,
+    "shaft": 0.3652,
+    "disc": 0.0947,
+    "odd": 0.196
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "s_star": 1.68,
+     "why": "夹得住只有 1.68 倍，要求 3.93 倍"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "s_star": 1.48,
+     "why": "夹得住只有 1.48 倍，要求 3.93 倍"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "端面下面还伸出 60 mm，碰到卡盘面"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 1.66,
+     "why": "夹得住只有 1.66 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
    "id": "edm_clevis22",
    "step_sha256": "c72137fdc58a3f1995f62228cbc62593895ffb615be1a9fe1fddd005f03bf240",
    "geometry": "examples/fixtures/intake/edm_clevis22/geometry.json",
@@ -648,6 +712,80 @@
      "outcome": "failed",
      "s_star": 3.64,
      "why": "夹得住只有 3.64 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_clevis23",
+   "step_sha256": "35e16405aeb1447d7c941bf20d8c4ae9e67f5a63f1ead2432dc6281931bfae7b",
+   "geometry": "examples/fixtures/intake/edm_clevis23/geometry.json",
+   "features": {
+    "size": 0.7007,
+    "flat": 0.4074,
+    "long": 0.6097,
+    "fill": 0.3372,
+    "wall": 0.2161,
+    "base": 0.3819,
+    "pins": 0.9531,
+    "bore": 0.0787,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "底面上找不到够多上下一路是实体的压紧点"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 5.81,
+     "torque": [
+      0.6767,
+      1.0
+     ],
+     "pieces": 9,
+     "made": 6
+    },
+    "vise": {
+     "outcome": "failed",
+     "s_star": 3.62,
+     "why": "夹得住只有 3.62 倍，要求 3.93 倍"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "端面下面还伸出 15.35 mm，碰到卡盘面"
+    },
+    "soft": {
+     "outcome": "passed",
+     "s_star": 4.5,
+     "torque": [
+      0.8736,
+      1.0
+     ],
+     "pieces": 3,
+     "made": 2
     }
    }
   },
@@ -1186,6 +1324,152 @@
    }
   },
   {
+   "id": "edm_cyl_head",
+   "step_sha256": "51fe5c6637f8a44e8786803ad121c6c1a6d64d38230c17fa870d5af76acaa60e",
+   "geometry": "examples/fixtures/intake/edm_cyl_head/geometry.json",
+   "features": {
+    "size": 0.6672,
+    "flat": 0.5428,
+    "long": 0.1656,
+    "fill": 0.5825,
+    "wall": 0.1857,
+    "base": 0.6232,
+    "pins": 0.6944,
+    "bore": 0.5215,
+    "sides": 0.3333,
+    "shaft": 0.0,
+    "disc": 0.162,
+    "odd": 0.1846
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "passed",
+     "s_star": 4.17,
+     "torque": [
+      0.9428,
+      1.0
+     ],
+     "pieces": 12,
+     "made": 9
+    },
+    "bore": {
+     "outcome": "passed",
+     "s_star": 4.3,
+     "torque": [
+      0.9143,
+      1.0
+     ],
+     "pieces": 11,
+     "made": 11
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 7.02,
+     "torque": [
+      0.5601,
+      1.0
+     ],
+     "pieces": 12,
+     "made": 12
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "底面搁不到两条垫铁上，或者重心不在垫铁之间"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "外圆 Ø800 不在库里卡盘的夹持范围里"
+    },
+    "soft": {
+     "outcome": "timeout"
+    }
+   }
+  },
+  {
+   "id": "edm_dbeam",
+   "step_sha256": "7289ae262422672b9c65cc256b6ff243fd180054ec675f5e06c4c83700fbc4b4",
+   "geometry": "examples/fixtures/intake/edm_dbeam/geometry.json",
+   "features": {
+    "size": 0.6798,
+    "flat": 0.8689,
+    "long": 0.2815,
+    "fill": 0.304,
+    "wall": 0.2398,
+    "base": 0.8033,
+    "pins": 0.897,
+    "bore": 0.2795,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 0.3198,
+    "odd": 0.1617
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "压板伸得进来的压紧点围不住零件重心"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.66,
+     "torque": [
+      0.8437,
+      1.0
+     ],
+     "pieces": 10,
+     "made": 7
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "转到哪个角度都凑不齐三处圆柱面"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 0.909,
+     "why": "夹得住只有 0.909 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
    "id": "edm_demo01",
    "step_sha256": "9b4ebf343f814f55eb170904b6057c9c8518779941412b51929a2969b723c80b",
    "geometry": "examples/fixtures/intake/edm_demo01/geometry.json",
@@ -1251,6 +1535,211 @@
      "outcome": "failed",
      "s_star": 1.67,
      "why": "夹得住只有 1.67 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_demo03",
+   "step_sha256": "6a6aee33ce5f27d1c808cb011bda322626b8b238690e09cacc95c6cf4fc052b4",
+   "geometry": "examples/fixtures/intake/edm_demo03/geometry.json",
+   "features": {
+    "size": 0.588,
+    "flat": 0.25,
+    "long": 0.4667,
+    "fill": 0.6817,
+    "wall": 0.2798,
+    "base": 0.9775,
+    "pins": 0.8062,
+    "bore": 0.0,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "压板伸得进来的压紧点围不住零件重心"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 6.33,
+     "torque": [
+      0.6211,
+      1.0
+     ],
+     "pieces": 11,
+     "made": 8
+    },
+    "vise": {
+     "outcome": "failed",
+     "s_star": 3.91,
+     "why": "夹得住只有 3.91 倍，要求 3.93 倍"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "没有竖直的圆柱面，卡盘夹不住"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 0.816,
+     "why": "夹得住只有 0.816 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_demo06",
+   "step_sha256": "7aac885594581266aea1037d4efc32e5f95592969746487510a4eecebff14d30",
+   "geometry": "examples/fixtures/intake/edm_demo06/geometry.json",
+   "features": {
+    "size": 0.5851,
+    "flat": 0.9143,
+    "long": 0.0541,
+    "fill": 0.7653,
+    "wall": 0.6138,
+    "base": 0.9165,
+    "pins": 0.5512,
+    "bore": 0.0,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0201
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "压板伸得进来的压紧点围不住零件重心"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 10.7,
+     "torque": [
+      0.3675,
+      1.0
+     ],
+     "pieces": 9,
+     "made": 6
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件太矮，夹稳了顶面就不高出钳口"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "没有竖直的圆柱面，卡盘夹不住"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 1.32,
+     "why": "夹得住只有 1.32 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_design2",
+   "step_sha256": "db3a5e0d37be3e87de1dbb1bc2d9a5833f10308706f28881ea77c8a37726442d",
+   "geometry": "examples/fixtures/intake/edm_design2/geometry.json",
+   "features": {
+    "size": 0.6581,
+    "flat": 0.6994,
+    "long": 0.0513,
+    "fill": 0.2442,
+    "wall": 0.1946,
+    "base": 0.5264,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "侧面太高，挡块够不着"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 6.73,
+     "torque": [
+      0.5842,
+      1.0
+     ],
+     "pieces": 10,
+     "made": 7
+    },
+    "vise": {
+     "outcome": "failed",
+     "s_star": 2.2,
+     "why": "夹得住只有 2.2 倍，要求 3.93 倍"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "没有竖直的圆柱面，卡盘夹不住"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "零件往两边伸出太多，软钳口铣不了那么深"
     }
    }
   },
@@ -1399,6 +1888,135 @@
      "outcome": "failed",
      "s_star": 1.29,
      "why": "夹得住只有 1.29 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_eng_cover",
+   "step_sha256": "fabdca3a479145a39a616395111cc7c20ab2bfb88ef66e0b96c6c4bdce43a0d6",
+   "geometry": "examples/fixtures/intake/edm_eng_cover/geometry.json",
+   "features": {
+    "size": 0.6537,
+    "flat": 0.6052,
+    "long": 0.0935,
+    "fill": 0.1772,
+    "wall": 0.0881,
+    "base": 0.1966,
+    "pins": 0.8369,
+    "bore": 0.0,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.1394
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "钳口高度里，两个侧面没有正对着、一路实心的地方"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "外圆 Ø803 不在库里卡盘的夹持范围里"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "钳口高度里找不到两边正对、中间一路实心的地方"
+    }
+   }
+  },
+  {
+   "id": "edm_flange_blank",
+   "step_sha256": "38e145c8de692c8f94b83e640314d67d8e0621efd1955eb19a928ceff49ca644",
+   "geometry": "examples/fixtures/intake/edm_flange_blank/geometry.json",
+   "features": {
+    "size": 0.5904,
+    "flat": 0.8692,
+    "long": 0.0013,
+    "fill": 0.7864,
+    "wall": 0.7928,
+    "base": 0.7864,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.3333,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.0
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.76,
+     "torque": [
+      0.8259,
+      1.0
+     ],
+     "pieces": 9,
+     "made": 6
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "s_star": 2.94,
+     "why": "夹得住只有 2.94 倍，要求 3.93 倍"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "台阶托不到三处朝下的面，或者重心不在托住的范围里"
     }
    }
   },
@@ -1741,6 +2359,196 @@
    }
   },
   {
+   "id": "edm_handle_shaft",
+   "step_sha256": "cceb4d137ee1d9e3562eb25aa96bd89e8f48ef2ff50480fb87216f55e76c14a0",
+   "geometry": "examples/fixtures/intake/edm_handle_shaft/geometry.json",
+   "features": {
+    "size": 0.3959,
+    "flat": 0.0,
+    "long": 0.8974,
+    "fill": 0.7175,
+    "wall": 0.4414,
+    "base": 0.1672,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.6667,
+    "shaft": 0.8592,
+    "disc": 0.0,
+    "odd": 0.1481
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有够大、放平后在最下面的平面"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "能夹的地方沿钳口方向太窄，夹住了还会转"
+    }
+   }
+  },
+  {
+   "id": "edm_handwheel",
+   "step_sha256": "8e6dbac536fd6ce9aa885281d1ec5f25edebe08c54a764eaab2961983208fc2c",
+   "geometry": "examples/fixtures/intake/edm_handwheel/geometry.json",
+   "features": {
+    "size": 0.7327,
+    "flat": 0.913,
+    "long": 0.0002,
+    "fill": 0.1791,
+    "wall": 0.3182,
+    "base": 0.2546,
+    "pins": 0.0,
+    "bore": 0.0652,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.0409
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.5,
+     "torque": [
+      0.8736,
+      1.0
+     ],
+     "pieces": 10,
+     "made": 7
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "外圆 Ø292.1 不在库里卡盘的夹持范围里"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "钳口高度里找不到两边正对、中间一路实心的地方"
+    }
+   }
+  },
+  {
+   "id": "edm_hch",
+   "step_sha256": "468ebdfb77e5b9f4e7584d119a6b182e942c9e5d49c572f929f35fafc2534b45",
+   "geometry": "examples/fixtures/intake/edm_hch/geometry.json",
+   "features": {
+    "size": 0.6087,
+    "flat": 0.6836,
+    "long": 0.0002,
+    "fill": 0.6009,
+    "wall": 0.3402,
+    "base": 0.7447,
+    "pins": 0.0,
+    "bore": 0.231,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.1911
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "s_star": 2.92,
+     "why": "夹得住只有 2.92 倍，要求 3.93 倍"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "钳口高度里找不到两边正对、中间一路实心的地方"
+    }
+   }
+  },
+  {
    "id": "edm_htj",
    "step_sha256": "9d0409fc2f2e386d408dc004658349828273b760a743143e99e5d47bd08d2a19",
    "geometry": "examples/fixtures/intake/edm_htj/geometry.json",
@@ -2077,6 +2885,72 @@
      "outcome": "failed",
      "s_star": 3.09,
      "why": "夹得住只有 3.09 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_linkage_43",
+   "step_sha256": "f238b14a36229bfcd65fba414ec3cf96712424e1b41f6ec24d69b39cee4e1a13",
+   "geometry": "examples/fixtures/intake/edm_linkage_43/geometry.json",
+   "features": {
+    "size": 0.6855,
+    "flat": 0.6667,
+    "long": 0.8378,
+    "fill": 0.826,
+    "wall": 0.5429,
+    "base": 0.8344,
+    "pins": 0.9382,
+    "bore": 0.0,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0461
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "底面上找不到够多上下一路是实体的压紧点"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面太窄，四个支承之间留不出扳手的地方"
+    },
+    "site": {
+     "outcome": "timeout"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件太矮，夹稳了顶面就不高出钳口"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "没有竖直的圆柱面，卡盘夹不住"
+    },
+    "soft": {
+     "outcome": "passed",
+     "s_star": 5.16,
+     "torque": [
+      0.7619,
+      1.0
+     ],
+     "pieces": 3,
+     "made": 2
     }
    }
   },
@@ -2536,6 +3410,80 @@
    }
   },
   {
+   "id": "edm_nc_sect",
+   "step_sha256": "de39dd1c9c05828e8af7cd595082292b91115a7ed952d077e3a0ecde13aab584",
+   "geometry": "examples/fixtures/intake/edm_nc_sect/geometry.json",
+   "features": {
+    "size": 0.5914,
+    "flat": 0.4998,
+    "long": 0.0001,
+    "fill": 0.7153,
+    "wall": 0.386,
+    "base": 0.7334,
+    "pins": 0.0,
+    "bore": 0.2501,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.067
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "passed",
+     "s_star": 5.43,
+     "torque": [
+      0.724,
+      1.0
+     ],
+     "pieces": 11,
+     "made": 11
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.74,
+     "torque": [
+      0.8294,
+      1.0
+     ],
+     "pieces": 12,
+     "made": 9
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "s_star": 2.8,
+     "why": "夹得住只有 2.8 倍，要求 3.93 倍"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "台阶托不到三处朝下的面，或者重心不在托住的范围里"
+    }
+   }
+  },
+  {
    "id": "edm_nc_start",
    "step_sha256": "d29759f0970697dc41022afd10b039dacc34b3f503bab0187a17f6ec2f5ec6f3",
    "geometry": "examples/fixtures/intake/edm_nc_start/geometry.json",
@@ -2594,6 +3542,82 @@
      "outcome": "failed",
      "s_star": 1.19,
      "why": "夹得住只有 1.19 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_nc_turn",
+   "step_sha256": "1ecd9512d90fce8eef59254833fa449ddcd4160a07bd986813594bd50846161a",
+   "geometry": "examples/fixtures/intake/edm_nc_turn/geometry.json",
+   "features": {
+    "size": 0.9014,
+    "flat": 0.0016,
+    "long": 0.9,
+    "fill": 0.7863,
+    "wall": 0.4767,
+    "base": 0.0785,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.3333,
+    "shaft": 1.0,
+    "disc": 0.0,
+    "odd": 0.0
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "crushed",
+     "s_star": 6.53,
+     "torque": [
+      0.602,
+      0.2084
+     ],
+     "pieces": 12,
+     "made": 11,
+     "why": "会压出印子：额定力矩时 压板1 和外圆的接触压强 860 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 20.8%，可是至少要 60%"
+    },
+    "cradle": {
+     "outcome": "passed",
+     "s_star": 5.72,
+     "torque": [
+      0.6873,
+      1.0
+     ],
+     "pieces": 16,
+     "made": 15
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "s_star": 0.571,
+     "why": "夹得住只有 0.571 倍，要求 3.93 倍"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 1.2,
+     "why": "夹得住只有 1.2 倍，要求 3.93 倍"
     }
    }
   },
@@ -2960,6 +3984,67 @@
      "outcome": "failed",
      "s_star": 2.19,
      "why": "夹得住只有 2.19 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
+   "id": "edm_rib_brkt",
+   "step_sha256": "9f6205de5f8a4f7444381a543af0ad3a1b36be65aa487759b4ea0b0bfa765275",
+   "geometry": "examples/fixtures/intake/edm_rib_brkt/geometry.json",
+   "features": {
+    "size": 0.557,
+    "flat": 0.8957,
+    "long": 0.1154,
+    "fill": 0.4615,
+    "wall": 0.7239,
+    "base": 0.4615,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.0254
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "timeout"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件太矮，夹稳了顶面就不高出钳口"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "没有竖直的圆柱面，卡盘夹不住"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 1.69,
+     "why": "夹得住只有 1.69 倍，要求 3.93 倍"
     }
    }
   },
@@ -3741,6 +4826,85 @@
    }
   },
   {
+   "id": "edm_spacer",
+   "step_sha256": "580e06835f0600e1936ceafd18fc3cad92beaa5713ebff68b00ba47d25ed24d2",
+   "geometry": "examples/fixtures/intake/edm_spacer/geometry.json",
+   "features": {
+    "size": 0.459,
+    "flat": 0.5833,
+    "long": 0.0798,
+    "fill": 0.924,
+    "wall": 0.4661,
+    "base": 0.9539,
+    "pins": 0.6902,
+    "bore": 0.0833,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.0045
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "压板伸得进来的压紧点围不住零件重心"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "端面上找不到三个围得住中心、上下一路是实体的支承点"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "侧面太高，挡块够不着"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.87,
+     "torque": [
+      0.8073,
+      1.0
+     ],
+     "pieces": 8,
+     "made": 5
+    },
+    "vise": {
+     "outcome": "passed",
+     "s_star": 23.5,
+     "torque": [
+      0.1673,
+      1.0
+     ],
+     "pieces": 3,
+     "made": 2
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "爪的台阶上面没有端面可托"
+    },
+    "soft": {
+     "outcome": "passed",
+     "s_star": 8.7,
+     "torque": [
+      0.4519,
+      1.0
+     ],
+     "pieces": 3,
+     "made": 2
+    }
+   }
+  },
+  {
    "id": "edm_spacer_66",
    "step_sha256": "0b1c1085f991d4910def20545acb960ffa65fc71426736beb64c9280d3087a68",
    "geometry": "examples/fixtures/intake/edm_spacer_66/geometry.json",
@@ -4223,6 +5387,92 @@
    }
   },
   {
+   "id": "edm_team2",
+   "step_sha256": "e85c55a91c5a5736d6694957ea71def7d15780111bad957ec15d18cdffb79485",
+   "geometry": "examples/fixtures/intake/edm_team2/geometry.json",
+   "features": {
+    "size": 0.7386,
+    "flat": 0.6333,
+    "long": 0.5,
+    "fill": 0.7463,
+    "wall": 0.3878,
+    "base": 0.8951,
+    "pins": 0.88,
+    "bore": 0.3333,
+    "sides": 1.0,
+    "shaft": 0.0,
+    "disc": 0.0833,
+    "odd": 0.0062
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "passed",
+     "s_star": 19.2,
+     "torque": [
+      0.2048,
+      1.0
+     ],
+     "pieces": 12,
+     "made": 9
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "端面上找不到三个围得住中心、上下一路是实体的支承点"
+    },
+    "flat4": {
+     "outcome": "passed",
+     "s_star": 11.0,
+     "torque": [
+      0.3574,
+      1.0
+     ],
+     "pieces": 16,
+     "made": 9
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 19.7,
+     "torque": [
+      0.1996,
+      1.0
+     ],
+     "pieces": 12,
+     "made": 9
+    },
+    "vise": {
+     "outcome": "passed",
+     "s_star": 5.15,
+     "torque": [
+      0.7634,
+      1.0
+     ],
+     "pieces": 1,
+     "made": 0
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "端面下面还伸出 15 mm，碰到卡盘面"
+    },
+    "soft": {
+     "outcome": "failed",
+     "s_star": 0.483,
+     "why": "夹得住只有 0.483 倍，要求 3.93 倍"
+    }
+   }
+  },
+  {
    "id": "edm_tee",
    "step_sha256": "d2abbab41fc528bf0e631aa6970b77a7e3a0f68ad203aa12852dfca7cb31f81f",
    "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
@@ -4433,6 +5683,140 @@
     "soft": {
      "outcome": "failed",
      "why": "零件往两边伸出太多，软钳口铣不了那么深"
+    }
+   }
+  },
+  {
+   "id": "edm_vise_guide",
+   "step_sha256": "c507ed69a464a27e3f7dec478eed59f7e2670afc918ee5c82e4b0f5410625496",
+   "geometry": "examples/fixtures/intake/edm_vise_guide/geometry.json",
+   "features": {
+    "size": 0.3785,
+    "flat": 0.1471,
+    "long": 0.6097,
+    "fill": 0.4601,
+    "wall": 0.2013,
+    "base": 0.515,
+    "pins": 0.6133,
+    "bore": 0.0,
+    "sides": 0.6667,
+    "shaft": 0.0,
+    "disc": 1.0,
+    "odd": 0.046
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "底面上找不到够多上下一路是实体的压紧点"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "底面四角找不到上下一路是实体的压紧点"
+    },
+    "site": {
+     "outcome": "failed",
+     "why": "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "爪的台阶上面没有端面可托"
+    },
+    "soft": {
+     "outcome": "passed",
+     "s_star": 11.0,
+     "torque": [
+      0.3574,
+      1.0
+     ],
+     "pieces": 3,
+     "made": 2
+    }
+   }
+  },
+  {
+   "id": "edm_y_arm",
+   "step_sha256": "b9c3a9ecbff20f66f9b3320af8ee5ed09c923c408de41e7a5207796da3b84177",
+   "geometry": "examples/fixtures/intake/edm_y_arm/geometry.json",
+   "features": {
+    "size": 0.6594,
+    "flat": 0.8862,
+    "long": 0.1565,
+    "fill": 0.4587,
+    "wall": 0.6853,
+    "base": 0.4587,
+    "pins": 0.0,
+    "bore": 0.0,
+    "sides": 0.3333,
+    "shaft": 0.0,
+    "disc": 0.0,
+    "odd": 0.1013
+   },
+   "methods": {
+    "endcyl": {
+     "outcome": "failed",
+     "why": "没有认出轴线竖直、下端是平端面的外圆两处"
+    },
+    "axle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "cradle": {
+     "outcome": "failed",
+     "why": "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+    },
+    "pins": {
+     "outcome": "failed",
+     "why": "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+    },
+    "bore": {
+     "outcome": "failed",
+     "why": "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    },
+    "flat4": {
+     "outcome": "failed",
+     "why": "没有两个互相垂直、在最外边的侧面能靠挡块"
+    },
+    "site": {
+     "outcome": "passed",
+     "s_star": 4.77,
+     "torque": [
+      0.8242,
+      1.0
+     ],
+     "pieces": 10,
+     "made": 7
+    },
+    "vise": {
+     "outcome": "failed",
+     "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    "chuck": {
+     "outcome": "failed",
+     "why": "转到哪个角度都凑不齐三处圆柱面"
+    },
+    "soft": {
+     "outcome": "failed",
+     "why": "钳口高度里找不到两边正对、中间一路实心的地方"
     }
    }
   },

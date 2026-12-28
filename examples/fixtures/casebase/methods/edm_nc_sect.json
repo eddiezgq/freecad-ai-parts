@@ -1,0 +1,115 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_nc_sect",
+ "geometry": "examples/fixtures/intake/edm_nc_sect/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "孔 Ø38.1 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø38.1 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 24.5,
+   "outcome": "passed",
+   "s_star": 5.43,
+   "torque": [
+    0.724,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 11,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z86.2-815aca49a9",
+    "fixture_element.fap-design.css-m16-175x60x40-a50-z86.2-5f8d5c5c27",
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z86.2-f847ac3259",
+    "fixture_element.fap-design.dbp-m16-700x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.ps-m16-c38.1-od50x9-54f6a4ce",
+    "fixture_element.fap-design.rp-m16-d35x10-eba384a2"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 172.4,
+   "outcome": "passed",
+   "s_star": 4.74,
+   "torque": [
+    0.8294,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z91.2-301e4d109f",
+    "fixture_element.fap-design.dbp-m16-700x500x50",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.sp-m16-d35x60-5596cf5a",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 53.9,
+   "outcome": "failed",
+   "s_star": 2.8,
+   "why": [
+    "夹得住只有 2.8 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 20.7,
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

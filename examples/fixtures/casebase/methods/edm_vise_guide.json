@@ -1,0 +1,103 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_vise_guide",
+ "geometry": "examples/fixtures/intake/edm_vise_guide/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 42.8,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "钳口高度里，两个侧面没有正对着、一路实心的地方"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "圆柱面太短，爪抱不住",
+    "孔 Ø8.331 不在库里卡盘的夹持范围里",
+    "孔 Ø9.144 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 6.2,
+   "outcome": "passed",
+   "s_star": 11.0,
+   "torque": [
+    0.3574,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "elements": [
+    "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "fixture_element.kurt-manufacturing-company.dx6"
+   ]
+  }
+ ]
+}
