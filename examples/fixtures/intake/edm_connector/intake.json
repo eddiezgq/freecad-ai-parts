@@ -1,0 +1,98 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_connector",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_connector",
+  "step": "edm_connector.step",
+  "step_sha256": "244dad59b2bb82fe160094c2baad8247b6111fc7548d348f3a8d1f15707def94",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_connector/geometry.json",
+  "bbox_mm": [
+   101.5036,
+   101.5518,
+   88.9
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.4,
+  "合计": 65.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø101.6 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø50.8 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 6.0,
+   "seconds": 62.3
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 152.3,
+  "torque_low": 0.6552,
+  "torque_high": 1.0,
+  "yield_need_mpa": 149.7,
+  "seconds": 0.4
+ },
+ "scheme": "edm_connector",
+ "result": "examples/fixtures/intake/edm_connector/auto.json"
+}

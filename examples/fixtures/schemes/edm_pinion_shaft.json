@@ -1,0 +1,279 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_pinion_shaft",
+ "source": {
+  "part": "edm_pinion_shaft",
+  "geometry": "examples/fixtures/intake/edm_pinion_shaft/geometry.json",
+  "step_sha256": "c87f01bd8c5093a6e3af8e55335073e3fcc657302255c97e139bdee1e90b2588",
+  "result": "examples/fixtures/intake/edm_pinion_shaft/auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 84,
+  "edges": 226,
+  "bbox_mm": [
+   79.3233,
+   440.0,
+   79.3716
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cone": 1,
+   "r0:s:cylinder": 53,
+   "r0:s:plane": 30,
+   "r1:086471bbd100": 1,
+   "r1:15f865710982": 12,
+   "r1:3ea5f7e818d5": 1,
+   "r1:4355ec7d5d12": 1,
+   "r1:5185b82191f2": 1,
+   "r1:5eff3bf1ed96": 1,
+   "r1:7d69db471c3c": 12,
+   "r1:96875fd691b5": 12,
+   "r1:b8fb7a807e0d": 1,
+   "r1:c123c052174c": 1,
+   "r1:d9cb8ab2e965": 1,
+   "r1:e05bfbb48994": 2,
+   "r1:e11837dd24ac": 13,
+   "r1:f59bb42456bd": 24,
+   "r1:fc2fd7aa84ca": 1,
+   "r2:0009ee430aef": 1,
+   "r2:1e3b5a83e96f": 1,
+   "r2:338636fb6075": 24,
+   "r2:54e3b3f31dd2": 1,
+   "r2:827049e8cdf3": 12,
+   "r2:9120009eaa99": 12,
+   "r2:91e76bdd7943": 12,
+   "r2:96cc61a87a4e": 1,
+   "r2:96d6fb885b19": 1,
+   "r2:9902fa40ebe4": 1,
+   "r2:a7ab49eb1c43": 1,
+   "r2:ba42879fe4f6": 1,
+   "r2:c6da30ee14a4": 1,
+   "r2:d779afc463e7": 1,
+   "r2:e52f9b925292": 1,
+   "r2:e9bf8658244b": 1,
+   "r2:f5a381381f7e": 12,
+   "r3:0afc0b4a1be6": 1,
+   "r3:140b8753fcfe": 1,
+   "r3:332c9d57f256": 1,
+   "r3:40eb4b88c466": 24,
+   "r3:47558d95ec4c": 1,
+   "r3:4e54b62f50c8": 1,
+   "r3:5e2613fb798e": 12,
+   "r3:6d153712ab09": 1,
+   "r3:88f206bdfca7": 1,
+   "r3:9f3ec410fba1": 1,
+   "r3:a0d1daa97d3f": 1,
+   "r3:b3e6d8544630": 1,
+   "r3:b7b1a9333b7a": 1,
+   "r3:cd2d8fd4aeb0": 1,
+   "r3:dddd7ca7e920": 12,
+   "r3:e0d7b2ebe648": 12,
+   "r3:ee115e5fcf8a": 12
+  }
+ },
+ "scheme": {
+  "mode": "v-block",
+  "template": "axle-VV",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m16-800x400x50",
+   "drilled": true,
+   "size_mm": [
+    800.0,
+    400.0,
+    50.0
+   ],
+   "thread": "M16"
+  },
+  "contacts": [
+   {
+    "name": "V1-a",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     -28.0792,
+     32.5,
+     28.0792
+    ],
+    "normal": [
+     0.707107,
+     0.0,
+     -0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v80-65x160x68.842-95522e8f0b",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V1-b",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     28.0792,
+     32.5,
+     28.0792
+    ],
+    "normal": [
+     -0.707107,
+     0.0,
+     -0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v80-65x160x68.842-95522e8f0b",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V2-a",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     -14.1421,
+     402.5,
+     14.1421
+    ],
+    "normal": [
+     0.707107,
+     0.0,
+     -0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v40-65x120x76.716-4c65babfa1",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "V2-b",
+    "role": "locate",
+    "contact": "short_v",
+    "point_mm": [
+     14.1421,
+     402.5,
+     14.1421
+    ],
+    "normal": [
+     -0.707107,
+     0.0,
+     -0.707107
+    ],
+    "element": "fixture_element.fap-design.vbf-m16-v40-65x120x76.716-4c65babfa1",
+    "made": true,
+    "kind": "v_block"
+   },
+   {
+    "name": "端面定位柱",
+    "role": "locate",
+    "contact": "point",
+    "face": 2,
+    "at": [
+     0.866832,
+     0.49981
+    ],
+    "point_mm": [
+     11.0,
+     440.0,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sp-m16-d35x90-6592a3cc",
+    "made": true,
+    "kind": "stop"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     0.0,
+     32.5,
+     -39.71
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z124.7-23f354249e",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     0.0,
+     402.5,
+     -20.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a75-z105-04a44e3b83",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m16-800x400x50": 1,
+   "fixture_element.fap-design.vbf-m16-v80-65x160x68.842-95522e8f0b": 1,
+   "fixture_element.fap-design.vbf-m16-v40-65x120x76.716-4c65babfa1": 1,
+   "fixture_element.fap-design.sp-m16-d35x90-6592a3cc": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a45-z124.7-23f354249e": 1,
+   "fixture_element.fap-design.hb-m16-165x50x100-r": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a75-z105-04a44e3b83": 1,
+   "fixture_element.fap-design.hb-m16-165x50x75-r": 1
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 5.607,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 5.97,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "crush": {
+   "status": "fail",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 622.5,
+   "meshes": [
+    {
+     "size_mm": 22.7,
+     "stress_mpa": 612.3
+    },
+    {
+     "size_mm": 15.13,
+     "stress_mpa": 622.5
+    }
+   ],
+   "where_mm": [
+    5.19,
+    28.57,
+    -32.08
+   ],
+   "torque_low": 0.6585,
+   "torque_high": 0.2517,
+   "yield_need_mpa": 614.9,
+   "seconds": 56.0
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

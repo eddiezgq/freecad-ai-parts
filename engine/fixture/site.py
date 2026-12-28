@@ -21,7 +21,7 @@ from engine.fixture import pins as PN
 from engine.fixture import scheme as S
 
 WALL_FRACS = (0.5, 0.1, 0.9, 0.25, 0.75)         # 每块侧面上试哪几处
-NO_WAY = {"pins": "最低的平面上没有两个能插销的孔", "sides": "没有两个互相垂直的侧面能靠定位柱", "outline": "外形上找不到三处能把零件定死的靠点", "round": "没有能靠两根柱的外圆，或者不是绕它的回转件", "nest": "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起"}
+NO_WAY = {"pins": "最低的平面上没有两个能插销的孔", "sides": "没有两个互相垂直的侧面能靠定位柱", "outline": "外形上找不到三处能把零件定死的靠点", "round": "没有能靠两根柱的外圆，或者不是绕它的回转件", "turned": "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形", "nest": "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起"}
 WORDS = ("零件底面朝下，落到支承上，靠好定位件", "压在支承的正上方")
 
 table = M.site_table
@@ -272,9 +272,9 @@ def _nest(v: EC.View, t: Sequence[tuple], plate, pl) -> EC.Try | None:
     return y
 
 
-def outline(v: EC.View, plate, pl, firm, around: bool, nest: bool = False) -> list[EC.Try]:
+def outline(v: EC.View, plate, pl, firm, around: bool, nest: bool = False, turned: bool = False) -> list[EC.Try]:
     """按外形立定位柱，外形不必平直、不必沿坐标轴。三根：位置和转角都定死，挑定得最稳的（力臂大、方向错得开）。
-    around：回转件，两根柱当 V 形块用，绕轴转不限制"""
+    around：回转件，两根柱当 V 形块用，绕轴转不限制。turned：外圆是整圈的就行，允许有偏心的孔、槽，转角靠找正（ADR-0260 S25）"""
     d, sp = F._plate_thread(plate)[2], _spots(v, plate, firm, nest)
     gap = 2 * d + _p("support_gap_min_mm") if not nest else EP.NEST_PIN_MM + 3.0
     fs, sets = v.geom["faces"], []
@@ -283,7 +283,16 @@ def outline(v: EC.View, plate, pl, firm, around: bool, nest: bool = False) -> li
         if not cy:
             return []
         i = max(cy, key=lambda q: fs[q]["radius_mm"])
-        if S._non_revolved_above(v.geom, v.m, {"axis_point": fs[i]["axis_point"], "axis_dir": fs[i]["axis_dir"]}, -math.inf):
+        if turned:
+            a, R = S._rot(v.m, fs[i]["axis_point"]), fs[i]["radius_mm"]            # 最大外圆就是整个零件的外形
+            if any(b[0][k] < a[k] + v.off[k] - R - 0.05 or b[1][k] > a[k] + v.off[k] + R + 0.05 for b in v.fb for k in (0, 1)):
+                return []
+            same = [q for q in cy if abs(fs[q]["radius_mm"] - R) < 0.01 and math.dist(S._rot(v.m, fs[q]["axis_point"])[:2], a[:2]) < 0.02]
+            tall = max(v.fb[q][1][2] for q in same) - min(v.fb[q][0][2] for q in same)
+            if sum(fs[q]["area_mm2"] for q in same) < 0.9 * 2 * math.pi * R * tall:                # 不是整圈的外圆（圆角、圆弧边）不算
+                return []
+            sp = [s for s in sp if s[5] in same]
+        elif S._non_revolved_above(v.geom, v.m, {"axis_point": fs[i]["axis_point"], "axis_dir": fs[i]["axis_dir"]}, -math.inf):
             return []
         for a, b in itertools.combinations([s for s in sp if abs(fs[s[5]]["radius_mm"] - fs[i]["radius_mm"]) < 0.01 and fs[s[5]]["surface"] == "cylinder"] if sp else [], 2):
             c = a[1][0] * b[1][0] + a[1][1] * b[1][1]
@@ -431,7 +440,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                 continue
             for z0 in [EP.NEST_T_MM] if nest else [*hs, *(z for z in PN.RAISE_MM if z > max(hs))]:
                 v, n_ok = EC.moved(v0, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, z0 - e0.z)), 0
-                hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] == "round", nest)
+                hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] in ("round", "turned"), nest, ent["by"] == "turned")
                 if not hows:
                     why.append(NO_WAY[ent["by"]])
                     continue
@@ -481,7 +490,13 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                                         continue
                                     n_ok += 1
                                     s = hold(got) if hold else None
-                                    if hold is None or need is not None and s is not None and s >= need:
+                                    done = hold is None or need is not None and s is not None and s >= need
+                                    if not done and best is not None and (s or 0.0) <= (best[0] or 0.0) + 1e-6:
+                                        continue
+                                    if (hit := firm.exact(got) if firm.exact else []):              # 快查漏掉的小重叠：换下一种
+                                        why.append(f"精确复核没过：{'；'.join(hit[:2])}")
+                                        continue
+                                    if done:
                                         return note(got)
                                     if best is None or (s or 0.0) > (best[0] or 0.0) + 1e-6:
                                         best = (s, got)

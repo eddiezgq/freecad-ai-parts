@@ -1,0 +1,81 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_countershaft",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_countershaft",
+  "step": "edm_countershaft.step",
+  "step_sha256": "d45952463409db3388dc65a7e2db42461df1c6615aef18adf513d202aa9a768a",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_countershaft/geometry.json",
+  "bbox_mm": [
+   90.0,
+   350.0,
+   90.0
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 47.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "passed",
+   "s_star": 5.59,
+   "seconds": 17.0
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 168.7,
+  "meshes": [
+   {
+    "size_mm": 18.62,
+    "stress_mpa": 168.7
+   },
+   {
+    "size_mm": 12.41,
+    "stress_mpa": 164.5
+   }
+  ],
+  "where_mm": [
+   -15.0,
+   316.39,
+   0.13
+  ],
+  "torque_low": 0.7033,
+  "torque_high": 0.9288,
+  "yield_need_mpa": 178.0,
+  "seconds": 28.6
+ },
+ "scheme": "edm_countershaft",
+ "result": "examples/fixtures/intake/edm_countershaft/auto.json"
+}

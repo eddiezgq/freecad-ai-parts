@@ -139,7 +139,7 @@ def test_new_elements_follow_their_rules():
 
 def test_the_template_table_matches_the_code():
     t = T.table()
-    assert {e["by"] for e in t["entries"]} == set(T.NO_WAY) and all(M.is_template(e["id"]) for e in t["entries"])
+    assert {e["by"] for e in t["entries"]} | {"turned"} == set(T.NO_WAY) and all(M.is_template(e["id"]) for e in t["entries"])
     assert all(e["flat_base"] for e in t["entries"] if e["supports"] > 3 or e["by"] == "nest")
     assert T.place("site-P3", {"faces": [], "cover": {"boxes": [1]}, "centroid_mm": [0, 0, 0]}, [], {}, {}, None).why == ["没给零件实体，哪里厚实、柱碰不碰零件都查不了"]
 

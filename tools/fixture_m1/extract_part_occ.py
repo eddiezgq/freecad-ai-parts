@@ -30,22 +30,35 @@ from OCP.Bnd import Bnd_Box, Bnd_OBB
 from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
 from OCP.BRepBndLib import BRepBndLib
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
-from OCP.BRepTools import BRepTools
+from OCP.BRepTools import BRepTools, BRepTools_ReShape
 from OCP.ElSLib import ElSLib
 from OCP.GCPnts import GCPnts_UniformDeflection
 from OCP.GeomAbs import GeomAbs_SurfaceType as ST
 from OCP.GeomAdaptor import GeomAdaptor_Surface
 from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
+from OCP.GeomConvert import GeomConvert_SurfToAnaSurf
 from OCP.gp import gp_Pnt, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
-from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED, TopAbs_WIRE
+from OCP.Message import Message, Message_PrinterOStream
+from OCP.ShapeFix import ShapeFix_Edge, ShapeFix_Face, ShapeFix_Shape
+from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
+from OCP.TopAbs import (
+    TopAbs_EDGE,
+    TopAbs_FACE,
+    TopAbs_FORWARD,
+    TopAbs_REVERSED,
+    TopAbs_SOLID,
+    TopAbs_WIRE,
+)
 from OCP.TopExp import TopExp
 from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS, TopoDS_Compound
+from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Face, TopoDS_Iterator
 from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
 
 from engine import meshgeom
@@ -69,11 +82,132 @@ def sha256_file(path: str) -> str:
 
 
 def load_step(path: str):
+    """读 STEP，并整理成好认的面。整理过的面号和原文件不一样：要按面号找原文件里的面，用 matched_step"""
+    return whole(canonical(raw_step(path)))
+
+
+def matched_step(path: str, geom: dict, out: str) -> tuple[str, dict]:
+    """有限元读的 STEP 要和几何文件里的面号对得上（ADR-0260 S25）。原文件对得上就用原文件；对不上（几何是整理过的面）就把整理过的零件写到 out，
+    按面心、面积逐个对好，返回 (STEP, 面号改好的几何)。对不齐的抛 ValueError，不猜"""
+    def pair(shape):
+        got = [face_summary(i, TopoDS.Face_s(f)) for i, f in enumerate(_items(shape, TopAbs_FACE))]
+        if len(got) != len(geom["faces"]):
+            return None
+        left, ids = set(range(len(got))), []
+        for f in geom["faces"]:
+            i = min(left, key=lambda k: math.dist(got[k]["center"], f["center"]) + abs(got[k]["area_mm2"] - f["area_mm2"]) / max(f["area_mm2"], 1.0))
+            if math.dist(got[i]["center"], f["center"]) > 0.02 or abs(got[i]["area_mm2"] - f["area_mm2"]) > 5e-3 * f["area_mm2"] + 0.01 or got[i]["surface"] != f["surface"]:
+                return None
+            left.discard(i)
+            ids.append(i)
+        return ids
+    raw = raw_step(path)
+    if (ids := pair(raw)) == [f["index"] for f in geom["faces"]]:
+        return path, geom
+    if ids is None:
+        Message.DefaultMessenger_s().RemovePrinters(Message_PrinterOStream.get_type_descriptor_s())      # 写文件时别往屏幕上刷统计
+        w = STEPControl_Writer()
+        w.Transfer(load_step(path), STEPControl_AsIs)
+        if w.Write(out) != IFSelect_RetDone or (ids := pair(raw_step(out))) is None:
+            raise ValueError("整理过的零件写出去再读回来，面对不上号")
+        path = out
+    return path, {**geom, "faces": [{**f, "index": i} for f, i in zip(geom["faces"], ids, strict=True)]}
+
+
+def raw_step(path: str):
     r = STEPControl_Reader()
     if r.ReadFile(path) != IFSelect_RetDone:
         raise ValueError(f"STEP 读不了：{path}")
     r.TransferRoots()
     return r.OneShape()
+
+
+ANA_TOL_MM = 1e-3       # 样条面离标准面最远多少还算同一个面
+ANA_VOL_REL = 1e-4      # 换完、并完体积差超过这个比例就不算数，用原样
+
+
+def _volume(shape) -> float:
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, g, 1e-6)
+    return float(g.Mass())
+
+
+def _meshed(shape) -> bool:
+    """每个面都剖得出网格：有的换法几何检查、体积都对，面却剖不出来，后面查碰撞的外包就会缺一块"""
+    s = BRepBuilderAPI_Copy(shape).Shape()
+    BRepMesh_IncrementalMesh(s, DEFLECTION_MM, False, 0.5)
+    for x in _items(s, TopAbs_FACE):
+        t = BRep_Tool.Triangulation_s(TopoDS.Face_s(x), TopLoc_Location())
+        if t is None or t.NbTriangles() == 0:
+            return False
+    return True
+
+
+def canonical(shape):
+    """有的软件把平面、圆柱、圆锥也写成样条面，认不出底面和孔（ADR-0260 S25）。离标准面不超过 ANA_TOL_MM 的换成标准面，边不动；
+    没有这种面的零件原样返回。换完几何无效、体积对不上、有面剖不出网格的，锥面不换再试一次，还不行就原样返回，不冒险。"""
+    for kinds in ((ST.GeomAbs_Plane, ST.GeomAbs_Cylinder, ST.GeomAbs_Cone), (ST.GeomAbs_Plane, ST.GeomAbs_Cylinder)):
+        got = _to_analytic(shape, kinds)
+        if got is None:
+            return shape
+        same = len(_items(got, TopAbs_SOLID)) == len(_items(shape, TopAbs_SOLID)) and abs(_volume(got) - _volume(shape)) <= ANA_VOL_REL * abs(_volume(shape))
+        if same and BRepCheck_Analyzer(got).IsValid() and _meshed(got):
+            return got
+    return shape
+
+
+def _to_analytic(shape, kinds):
+    """样条面里其实是 kinds 这几种标准面的换掉；一个都没有返回 None"""
+    rs, b, n = BRepTools_ReShape(), BRep_Builder(), 0
+    for x in _items(shape, TopAbs_FACE):
+        f, loc = TopoDS.Face_s(x), TopLoc_Location()
+        surf = BRep_Tool.Surface_s(f, loc)
+        if GeomAdaptor_Surface(surf).GetType() not in (ST.GeomAbs_BSplineSurface, ST.GeomAbs_BezierSurface):
+            continue
+        conv = GeomConvert_SurfToAnaSurf(surf)
+        ana = conv.ConvertToAnalytical(ANA_TOL_MM)
+        if ana is None or conv.Gap() > ANA_TOL_MM or GeomAdaptor_Surface(ana).GetType() not in kinds:
+            continue
+        g, it, fix = TopoDS_Face(), TopoDS_Iterator(f.Oriented(TopAbs_FORWARD)), ShapeFix_Edge()
+        b.MakeFace(g, ana, loc, BRep_Tool.Tolerance_s(f))
+        while it.More():
+            b.Add(g, it.Value())
+            it.Next()
+        for e in _items(g, TopAbs_EDGE):
+            fix.FixAddPCurve(TopoDS.Edge_s(e), g, BRep_Tool.IsClosed_s(TopoDS.Edge_s(e), f), ANA_TOL_MM)
+        sf = ShapeFix_Face(g)
+        sf.FixOrientationMode = 0
+        sf.Perform()
+        g = sf.Face()
+        g.Orientation(f.Orientation())
+        rs.Replace(f, g)
+        n += 1
+    if not n:
+        return None
+    fx = ShapeFix_Shape(rs.Apply(shape))
+    fx.Perform()
+    return fx.Shape()
+
+
+def _mesh_volume(shape) -> float:
+    s = BRepBuilderAPI_Copy(shape).Shape()                    # 网格留在副本上，不带给后面的程序
+    BRepMesh_IncrementalMesh(s, 0.05, False, 0.1)
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(s, g, False, False, True)
+    return float(g.Mass())
+
+
+def whole(shape):
+    """有的软件把一个整圆柱写成两个半圆柱、一个平面写成几块，认不出整圈的外圆和孔（ADR-0260 S25）。同一个面上相邻的几块并成一块。
+    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效就用原样。"""
+    u = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    u.Build()
+    out = u.Shape()
+    if len(_items(out, TopAbs_FACE)) == len(_items(shape, TopAbs_FACE)):
+        return shape
+    v = _mesh_volume(shape)
+    same = len(_items(out, TopAbs_SOLID)) == len(_items(shape, TopAbs_SOLID)) and abs(_mesh_volume(out) - v) <= ANA_VOL_REL * abs(v)
+    return out if same and BRepCheck_Analyzer(out).IsValid() and (_meshed(out) or not _meshed(shape)) else shape
 
 
 def _items(shape, kind) -> list:
