@@ -296,6 +296,8 @@ class Problem:
             raise ValueError(f"保留区已占零件的 {fixed_part:.0%}，用料比 {ratio:.0%} 做不到")
         x = np.where(self.active, (ratio - fixed_part) / (1 - fixed_part), 0.0)
         x[self.keep] = 1.0
+        if max_iterations:                                        # 步数少时每级都少走几步；砍掉后几级就没有黑白化，结果是断的
+            per_level = min(per_level, max(2, max_iterations // len(levels)))
         hist, bound, res = [], None, 0.0
         for k, (p, beta) in enumerate(levels):
             for _ in range(per_level):
@@ -307,12 +309,10 @@ class Problem:
                 d = project_slope(self.filter.forward(x), beta) * self.design
                 xn = self._update(x, self.tie(self.filter.back(dc * d)), self.tie(self.filter.back(d)), beta, ratio, move)
                 change, x = float(np.abs(xn - x).max()), xn
-                if change < 0.01 or (max_iterations and len(hist) >= max_iterations):
+                if change < 0.01:
                     break
             if k == 0:
                 bound = self.energy(self.density(x, 0), 1.0)[0]
-            if max_iterations and len(hist) >= max_iterations:
-                break
         rho = self.density(x, beta)
         total, _dc, each, res = self.energy(rho, 3.0, 1e-5)
         return {"rho": rho, "energy": total, "cases": each, "bound": bound, "grey": greyness(rho, self.active), "iterations": len(hist),

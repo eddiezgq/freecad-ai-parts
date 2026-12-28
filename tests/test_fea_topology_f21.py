@@ -388,3 +388,17 @@ def test_unsupported_requests_are_refused(tmp_path, change, why):
 def test_impossibly_fine_grid_is_refused():
     with pytest.raises(model.TopologyInvalid, match="最小壁厚"):
         model.grid([0, 0, 0, 500, 500, 500], 2.0)
+
+
+def test_whole_flow_gives_a_part_but_no_strength_verdict_without_verification(tmp_path):
+    """从算例到实体走一遍（少迭代几步，不复核）：给出 STEP、光滑面、各项核查；没复核就判未知"""
+    _need_fea()
+    from analysis import fea
+
+    r = fea.run_topology(_spec(_bracket(tmp_path / "b.step"), verify=False, max_iterations=130, volume_ratios=[0.5]), tmp_path / "out")
+    assert r["status"] == "ok", r["messages"]
+    d = r["data"]["designs"][0]
+    names = {i["name"]: i["verdict"] for i in d["trust"]["items"]}
+    assert names["格子模型"] == "pass" and names["连通"] == "pass" and names["体积"] == "pass" and names["复核"] == "unknown"
+    assert d["trust"]["verdict"] != "pass" and d["volume_mm3"] == pytest.approx(0.5 * r["data"]["original"]["volume_mm3"], rel=0.03)
+    assert smooth.load(d["step_path"]) is not None
