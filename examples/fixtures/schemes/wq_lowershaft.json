@@ -62,7 +62,7 @@
  },
  "scheme": {
   "mode": "v-block",
-  "template": "axle-VV",
+  "template": "cradle-HH",
   "plate": {
    "id": "fixture_element.fap-design.dbp-m16-400x300x50",
    "drilled": true,
@@ -80,15 +80,15 @@
     "contact": "short_v",
     "point_mm": [
      73.5,
-     -56.2526,
-     -4.2426
+     -55.01,
+     -5.1962
     ],
     "normal": [
      0.0,
-     0.707107,
-     0.707107
+     0.5,
+     0.866025
     ],
-    "element": "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be",
+    "element": "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3",
     "made": true,
     "kind": "v_block"
    },
@@ -98,15 +98,15 @@
     "contact": "short_v",
     "point_mm": [
      73.5,
-     -47.7673,
-     -4.2426
+     -49.01,
+     -5.1962
     ],
     "normal": [
      0.0,
-     -0.707107,
-     0.707107
+     -0.5,
+     0.866025
     ],
-    "element": "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be",
+    "element": "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3",
     "made": true,
     "kind": "v_block"
    },
@@ -116,15 +116,15 @@
     "contact": "short_v",
     "point_mm": [
      262.5,
-     -56.2526,
-     -4.2426
+     -55.01,
+     -5.1962
     ],
     "normal": [
      0.0,
-     0.707107,
-     0.707107
+     0.5,
+     0.866025
     ],
-    "element": "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be",
+    "element": "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3",
     "made": true,
     "kind": "v_block"
    },
@@ -134,39 +134,39 @@
     "contact": "short_v",
     "point_mm": [
      262.5,
-     -47.7673,
-     -4.2426
+     -49.01,
+     -5.1962
     ],
     "normal": [
      0.0,
-     -0.707107,
-     0.707107
+     -0.5,
+     0.866025
     ],
-    "element": "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be",
+    "element": "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3",
     "made": true,
     "kind": "v_block"
    },
    {
-    "name": "端面挡块",
+    "name": "端面定位柱",
     "role": "locate",
     "contact": "point",
-    "face": 155,
+    "face": 152,
     "at": [
-     0.158705,
-     0.500393
+     0.499053,
+     0.500432
     ],
     "point_mm": [
-     316.0,
-     -67.01,
+     20.0,
+     -52.01,
      0.0
     ],
     "normal": [
-     -1.0,
+     1.0,
      0.0,
      0.0
     ],
-    "element": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
-    "made": false,
+    "element": "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+    "made": true,
     "kind": "stop"
    },
    {
@@ -183,7 +183,7 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.css-m16-175x60x40-a65-z46-7efadab7a3",
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66",
     "made": true,
     "kind": "clamp_strap"
    },
@@ -201,26 +201,27 @@
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.css-m16-175x60x40-a65-z46-7efadab7a3",
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66",
     "made": true,
     "kind": "clamp_strap"
    }
   ],
   "bom": {
    "fixture_element.fap-design.dbp-m16-400x300x50": 1,
-   "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be": 2,
-   "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1,
-   "fixture_element.fap-design.css-m16-175x60x40-a65-z46-7efadab7a3": 2
+   "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3": 2,
+   "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1,
+   "fixture_element.fap-design.sd-m16-d12-60x25x11-aa85fdb3": 2,
+   "fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66": 2
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 4.086,
+  "seconds": 3.562,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 6.88,
+   "s_star": 6.55,
    "required": 3.9312
   },
   "aux": 0,
@@ -232,26 +233,31 @@
    "assumed": true,
    "yield_mpa": 235.0,
    "allow_mpa": 156.7,
-   "stress_mpa": 82.1,
+   "dent": {
+    "pressure_mpa": 152.8,
+    "limit_mpa": 392.4,
+    "where": "压板1 的压瓦"
+   },
+   "stress_mpa": 90.8,
    "meshes": [
     {
      "size_mm": 15.43,
-     "stress_mpa": 82.1
+     "stress_mpa": 90.8
     },
     {
      "size_mm": 10.29,
-     "stress_mpa": 82.0
+     "stress_mpa": 90.7
     }
    ],
    "where_mm": [
-    272.51,
-    -53.98,
-    5.67
+    63.55,
+    -49.61,
+    5.5
    ],
-   "torque_low": 0.5714,
+   "torque_low": 0.6002,
    "torque_high": 1.0,
-   "yield_need_mpa": 70.4,
-   "seconds": 114.3
+   "yield_need_mpa": 81.7,
+   "seconds": 79.0
   }
  },
  "rules": {

@@ -831,7 +831,8 @@ def _template_run(p, loc, text: str, comps) -> dict:
     """模板放在按零件开孔的底板上的一套 → 方案记录，带开孔表、夹得住的说法"""
     run = S.to_run(p, loc, text)
     seats = {k: c for k, c in p.designed.items() if c["params"]["element_kind"]["value"].startswith("locating_pin")}      # 自研件里只有销座要孔口定位孔
-    DR.add_table(run, DR.scheme_uses(p), p.plate_comp, {**comps, **seats})
+    if p.plate_comp is None or F.is_drilled(p.plate_comp):      # 平口钳直接装在机床工作台上，没有底板，没有开孔表（ADR-0260 S26）
+        DR.add_table(run, DR.scheme_uses(p), p.plate_comp, {**comps, **seats})
     if lab := J.hold_label(run["items"]["夹得住"], p.f3 is not None, True):
         run["items"]["夹得住"]["label"] = lab
         if lab == "示意通过" and (note := J.label_note(run["items"]["夹得住"])):
@@ -894,7 +895,7 @@ RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放�
 
 
 # 原来的方案没过关时按先后试的模板：表、名字、哪一步加的。端面加圆柱另有 endcyl_runs；要求底面先加工平的放最后
-DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24")}
+DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24"), "vise": (M.vise_table, "平口钳", "S26")}
 
 
 def direct_runs(key: str, out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
@@ -930,7 +931,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     first = DR.first_plates(g, real_plates)
     if key in ("site", "axle", "cradle") and SB.is_small(g, load_table()):
         first = [*DR.small_plates(real_plates), *first]
-    for e in ents if first else ():
+    for e in ents if first or key == "vise" else ():
         placed = False
         for sr in (SERIES, False) if SERIES is True and FIRM is None else (SERIES,):      # 定做的压板没有压力上限，压不压得坏判不了：要查的就不用
             p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop, firm=FIRM)

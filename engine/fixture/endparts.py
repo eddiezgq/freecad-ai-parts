@@ -21,12 +21,12 @@ FOOT_L_MAX_D = 5.0                              # press_foot R1
 SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
 
 
-def _comp(fid: str, model: str, kind: str, layer: str, params: dict, port: dict, size, text: str, adr: str = "S18") -> Made:
-    key = json.dumps({"port": port["spec"]["positions_mm"], "text": text, **{k: v["value"] for k, v in sorted(params.items())}}, sort_keys=True, ensure_ascii=False)
+def _comp(fid: str, model: str, kind: str, layer: str, params: dict, port: dict | None, size, text: str, adr: str = "S18") -> Made:
+    key = json.dumps({"port": port["spec"]["positions_mm"] if port else None, "text": text, **{k: v["value"] for k, v in sorted(params.items())}}, sort_keys=True, ensure_ascii=False)
     model = f"{model}-{hashlib.sha256(key.encode('utf-8')).hexdigest()[:8]}"
     p = {"element_kind": _given(kind, f"{fid}：种类 {kind}（种类功能表基本行）"), "layer": _given(layer, "按种类定（ADR-0177 第 2 条）"), **params}
     comp = {"id": f"fixture_element.fap-design.{model.lower()}", "category": "fixture_element", "vendor": F.VENDOR, "model": model, "status": "design",
-            "license": "open", "params": p, "ports": [port], "envelope": E._envelope(*size),
+            "license": "open", "params": p, "ports": [port] if port else [], "envelope": E._envelope(*size),
             "note": f"问渠自研设计件（ADR-0260 {adr}，族 {fid}），未经实物验证：{text}"}
     return Made(comp, f"按族 {fid} 生成 {model}：{text}")
 
@@ -218,15 +218,19 @@ HALF, SADDLE = "half_seat", "press_saddle"
 SEAT_UNDER_MM, SADDLE_COS = 0.5, 0.5            # half_seat R2：座顶比轴线低多少；press_saddle R1：包 60°
 
 
+def seat_flange(d: int) -> float:
+    """half_seat R4：两侧凸缘多厚（同 v_block_side_flange R3）"""
+    return _ceil5(max(F.SHCS_HEAD_MM[d][1] + 0.5 + 0.5 * d, 10.0))
+
+
 def seat_dims(d_mm: float, plate: Mapping, length_d: float) -> tuple[float, float, float, float, float] | str:
     """half_seat R3、R4：(长, 总宽, 凸缘厚, 中间半宽, 螺钉离轴线)，凸缘同 v_block_side_flange R3"""
     d = F._plate_thread(plate)[2]
     if d is None or d not in F.SHCS_HEAD_MM or not F.is_drilled(plate):
         return "半圆座只装按零件开孔的底板"
-    dk, kh = F.SHCS_HEAD_MM[d]
-    dcb = dk + 2.0
+    dcb = F.SHCS_HEAD_MM[d][0] + 2.0
     half = math.ceil(d_mm + d + dcb - 1e-9) / 2.0
-    return _ceil5(length_d * d), _ceil5(2 * half + dcb + 10.0), _ceil5(max(kh + 0.5 + 0.5 * d, 10.0)), (d_mm + d) / 2.0, half
+    return _ceil5(length_d * d), _ceil5(2 * half + dcb + 10.0), seat_flange(d), (d_mm + d) / 2.0, half
 
 
 def seat_axis_min(d_mm: float, plate: Mapping, floor_mm: float) -> float:
@@ -268,6 +272,14 @@ def press_saddle(d_mm: float, length_mm: float, over_mm: float, gap_mm: float, p
     return _comp(fid, f"SD-M{d}-D{d_mm:g}-{L:g}x{W:g}x{H:g}", "spacer", "contact", ps, port, (L, W, H), text, "S26"), W
 
 
+def parallel_pair(h_mm: float, length_mm: float, width_mm: float) -> Made:
+    """平行垫铁一条（两条一对，一起磨）"""
+    fid = "parallel_pair"
+    ps = {"material": _design("steel", fid, "R3"), "height_mm": _design(h_mm, fid, "R1"), "length_mm": _design(length_mm, fid, "R2"), "width_mm": _design(width_mm, fid, "R2")}
+    c = _comp(fid, f"PP-{length_mm:g}x{width_mm:g}x{h_mm:g}", "spacer", "contact", ps, None, (length_mm, width_mm, h_mm), f"长 {length_mm:g} × 厚 {width_mm:g} × 高 {h_mm:g} mm，淬硬，两条一起磨到同一高度", "S26")
+    return c
+
+
 def rest_choices(pool: Mapping, plate: Mapping) -> list[tuple[float, float, str]]:
     """能拧进这块底板的目录平面支承钉 [(高, 工作面直径, id)]，矮的在前"""
     th = F._plate_thread(plate)[1]
@@ -297,4 +309,4 @@ def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Ma
                  port, (D, D, H + 1.0 + into_mm), text, "S21"), D
 
 
-__all__ = ["StepDisc", "Upright", "nest_plate", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]
+__all__ = ["StepDisc", "Upright", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]

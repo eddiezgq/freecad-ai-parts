@@ -1,0 +1,165 @@
+{
+  "table": "scheme-vise",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S26（2026-12-28）：由 Claude 起草，夹紧力取自厂商说明书，别的数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "src-kurt-dx6-manual",
+      "title": "Kurt DX6 说明书：手柄力矩与夹紧力对照表、外形尺寸",
+      "url": "https://www.kurtworkholding.com/wp-content/uploads/2024/05/Kurt-DX6_Manual_2024-05-30.pdf"
+    }
+  ],
+  "when": "有一对平行侧面、宽度在钳口开口以内的零件，压板的模板都没过关时用：多数是零件小，摆不开压板",
+  "entries": [
+    {
+      "id": "vise-PP",
+      "name": "平口钳夹一对平行侧面，底面垫平行垫铁",
+      "mode": "3-2-1",
+      "case": "spacer_66",
+      "locate": [
+        "底面放在两条等高的平行垫铁上（或者直接放在钳身导轨面上，限三个自由度）",
+        "一个侧面靠固定钳口（限两个）",
+        "沿钳口方向没有挡块，见豁免"
+      ],
+      "source": "src-kurt-dx6-manual",
+      "verified": false,
+      "condition": "两个夹持的侧面和底面必须已经加工过、互相平行垂直：模型里看不出，要人确认。沿钳口方向没有定位，每换一件要重新对刀；成批加工要另装一个端挡",
+      "exempt_dof": [
+        {
+          "dof": "slide_along_jaw",
+          "name": "沿钳口方向移动",
+          "reason": "单件对刀定这个方向，位置不影响夹紧；切削时靠钳口摩擦挡住（力封闭里核）",
+          "unless": "成批加工、不逐件对刀时必须加端挡，这一项不再豁免"
+        }
+      ],
+      "note": "平口钳直接装在机床工作台上，不用底板；安装孔位置照说明书图 5"
+    }
+  ],
+  "params": {
+    "force_curve": {
+      "value": [
+        [
+          13.6,
+          2224
+        ],
+        [
+          27.1,
+          6450
+        ],
+        [
+          40.7,
+          10898
+        ],
+        [
+          54.2,
+          15346
+        ],
+        [
+          67.8,
+          19572
+        ],
+        [
+          81.3,
+          24020
+        ],
+        [
+          94.9,
+          28246
+        ],
+        [
+          108.5,
+          32694
+        ]
+      ],
+      "text": "手柄力矩（N·m）和夹紧力（N）",
+      "reason": "说明书的表：10–80 ft·lbf 对 500–7350 lbf，换成公制；两档之间按直线取",
+      "tier": "厂商数据",
+      "verified": false
+    },
+    "force_low": {
+      "value": 0.75,
+      "text": "算夹得住时，夹紧力按表上的几成",
+      "reason": "表是新钳、润滑好时的数；丝杠脏了、磨了会小",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "force_high": {
+      "value": 1.25,
+      "text": "算压不压得坏时，夹紧力按表上的几成",
+      "reason": "同一力矩下实际力会有上下浮动",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "expose_mm": {
+      "value": 5,
+      "text": "零件顶面至少高出钳口多少",
+      "reason": "刀具不碰钳口",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grip_min_mm": {
+      "value": 6,
+      "text": "夹持面至少多高",
+      "reason": "再浅夹不稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 4,
+      "text": "接触点离面的边至少多远",
+      "reason": "同压板鼻端的半宽",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "patch_min_mm": {
+      "value": 10,
+      "text": "同一侧的接触点沿钳口方向至少拉开多远",
+      "reason": "太窄的面夹住了还会绕它转",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "parallel_mm": {
+      "value": 10,
+      "text": "平行垫铁厚多少",
+      "reason": "常用规格",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "parallel_len_mm": {
+      "value": 150,
+      "text": "平行垫铁长多少",
+      "reason": "和钳口一样长",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "parallel_step_mm": {
+      "value": 5,
+      "text": "平行垫铁的高度一档差多少",
+      "reason": "一套垫铁几对就够",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "parallel_min_mm": {
+      "value": 10,
+      "text": "平行垫铁最矮多少",
+      "reason": "再矮容易翘",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 2,
+      "text": "重心离支承围成的边至少多远",
+      "reason": "没夹紧以前坐得稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停；过了线但不到这个数的接着试",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -14,6 +15,7 @@ from functools import cache
 from pathlib import Path
 
 from engine.fixture import family as F
+from engine.fixture import matrices as M
 
 RULES = Path(__file__).resolve().parents[2] / "schema" / "rules" / "fixture-crush.json"
 TOUCH_MM = 0.2              # 压点离面的高低差多少以内算碰到
@@ -30,11 +32,35 @@ def _p(name: str) -> float:
 
 
 def press_max(setting: Mapping) -> float:
-    """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max"""
+    """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max。平口钳是每个接触点分到的力"""
+    if setting.get("vise"):
+        return vise_force(float(setting["torque"])) * _vise("force_high") / int(setting["points"])
     d = int(re.search(r"css-m(\d+)", setting["body"])[1])
     fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     b = float(setting["b"]) + F.heel_dk(int(setting["heel"])) / 2.0
     return fm * b / (float(setting["a"]) - F.LAND_MM[d] / 2.0 + b)
+
+
+def _vise(name: str):
+    return M.vise_table()["params"][name]["value"]
+
+
+def vise_force(torque: float) -> float:
+    """平口钳手柄拧到这个力矩时的夹紧力（说明书的表，两档之间按直线取；比最低一档还小的按过原点的直线）"""
+    pts = [(0.0, 0.0), *_vise("force_curve")]
+    for (a, fa), (b, fb) in itertools.pairwise(pts):
+        if torque <= b + 1e-9:
+            return fa + (fb - fa) * (torque - a) / (b - a)
+    return float(pts[-1][1])
+
+
+def vise_torque(share: float, torque: float) -> float:
+    """夹紧力要降到力矩 torque 时的 share 倍，手柄拧到多少"""
+    f, pts = share * vise_force(torque), [(0.0, 0.0), *_vise("force_curve")]
+    for (a, fa), (b, fb) in itertools.pairwise(pts):
+        if f <= fb + 1e-9:
+            return a + (b - a) * (f - fa) / (fb - fa)
+    return float(pts[-1][0])
 
 
 def forces(contacts: Sequence[Mapping], straps: Mapping) -> tuple[list[float], str | None]:
@@ -183,11 +209,13 @@ def _unit(a) -> list[float]:
 
 
 def straight(contacts: Sequence[Mapping], press: Sequence[float], solid: Callable[[Sequence[float], Sequence[float]], bool], chords) -> float | None:
-    """每块压板下面都有支承正对着、中间一路实体时，返回各短柱里最大的应力；有一块不是就返回 None（要做有限元）。solid(a, b)：从 a 到 b 的线段全在零件里"""
-    sup, top = [c for c in contacts if c["role"] == "support"], 0.0
+    """每块压板下面都有支承正对着、中间一路实体时，返回各短柱里最大的应力（平口钳是固定钳口正对着）；有一块不是就返回 None（要做有限元）。solid(a, b)：从 a 到 b 的线段全在零件里"""
+    sup, top = [c for c in contacts if c["role"] in ("support", "locate")], 0.0
     cl = [c for c in contacts if c["role"] == "clamp"]
     for c, f in zip(cl, press, strict=True):
         for s in sup:
+            if s["role"] == "locate" and s.get("element") != c.get("element"):      # 又定位又夹紧的只有平口钳
+                continue
             v = [a - b for a, b in zip(s["point_mm"], c["point_mm"], strict=True)]
             t = _dot(v, c["normal"])
             if _dot(s["normal"], c["normal"]) < -0.999 and t > 0 and math.dist(v, [t * n for n in c["normal"]]) <= _p("offset_max_mm") and solid(c["point_mm"], s["point_mm"]):
@@ -292,25 +320,32 @@ class Firm:
         for r in cl:
             if (s := p.straps.get(r.element)) is None:
                 return False
-            under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
-            if under is None or r.normal[2] > -0.999:
+            if s.get("vise"):                                # 平口钳：对面是固定钳口的接触点
+                under = next((q.point for q in rows if q.role == "locate" and q.element == r.element and math.dist(q.point, r.point) - abs(_dot(r.normal, [a - b for a, b in zip(q.point, r.point, strict=True)])) < 0.01), None)
+            else:
+                under = next((q for q in sup if math.dist(q[:2], r.point[:2]) <= _p("offset_max_mm") and q[2] < r.point[2]), None)
+            if under is None or not s.get("vise") and r.normal[2] > -0.999:
                 continue
-            t = self._unit_stress(back(r.point), back(under), [-p.rotation[2][k] for k in range(3)]) * press_max(s)
+            t = self._unit_stress(back(r.point), back(under), [sum(p.rotation[q][k] * r.normal[q] for q in range(3)) for k in range(3)]) * press_max(s)
             if t > self.allow:
                 cut[r.element] = min(cut.get(r.element, 1.0), self.allow / t)
         if any(f < _p("torque_min_share") for f in cut.values()):
             return False
         for cid, f in cut.items():
             old = float(p.straps[cid]["torque"])
-            p.straps[cid] = p.straps[cid] | {"torque": float(math.floor(old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
-            cut[cid] = p.straps[cid]["torque"] / old          # 圆整到 1 N·m 以后实际降了多少
+            low = {"torque": float(math.floor(vise_torque(f, old) if p.straps[cid].get("vise") else old * f)), "rated": old}      # rated：原来的额定力矩，单子上写明不许拧到那么多
+            cut[cid] = press_max(p.straps[cid] | low) / press_max(p.straps[cid])          # 圆整到 1 N·m 以后实际降了多少
+            p.straps[cid] = p.straps[cid] | low
+        told = set()
         for k, r in enumerate(cl):
             if r.element in cut:
                 new = p.straps[r.element]["torque"]
                 f = cut[r.element]
                 p.clamp_force_n[k] = None if p.clamp_force_n[k] is None else p.clamp_force_n[k] * f
                 p.clamp_force[k] += f"；全力会压坏零件，{r.name}只拧到 {new:g} N·m（规定的 {f:.0%}），压力按比例降"
-                p.steps.append(f"{r.name} 的螺母只拧到 {new:g} N·m：再紧会压坏零件")
+                if r.element not in told:
+                    p.steps.append(f"平口钳的手柄只拧到 {new:g} N·m：再紧会夹坏零件" if p.straps[r.element].get("vise") else f"{r.name} 的螺母只拧到 {new:g} N·m：再紧会压坏零件")
+                told.add(r.element)
         return True
 
 
@@ -378,4 +413,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "window"]
+__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "vise_force", "vise_torque", "window"]

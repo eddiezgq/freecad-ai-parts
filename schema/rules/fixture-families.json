@@ -2141,6 +2141,54 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S26：压板的调法、压力和不垫时一样，压紧点高 8 mm"
+    },
+    {
+      "id": "parallel_pair",
+      "title": "平行垫铁：垫在平口钳的导轨面上，把零件垫到合适的高度",
+      "kind": "spacer",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "高度按 5 mm 一档，最矮 10 mm；零件顶面高出钳口 5 mm 以上、夹得尽量深",
+          "reason": "一套几对就够用（设计选择）"
+        },
+        {
+          "id": "R2",
+          "text": "长 150 mm、厚 10 mm",
+          "reason": "和 6 英寸钳口一样长；厚度是常用规格（设计选择）"
+        },
+        {
+          "id": "R3",
+          "text": "用钢，淬硬，两条一起磨到同一高度",
+          "reason": "两条不等高，零件底面就放不平"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S26：市面上成套卖，买得到就不用做；样本数据还没收，先按自研件记"
     }
   ]
 }

@@ -142,7 +142,7 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
     loose = CR.slack(run.get("straps") or {})              # 单块压板已经降过力矩的（ADR-0260 S24）
     if loose < 1:
         base["eased"] = True
-    if (sr["scheme"].get("template") or "").startswith("site-") and (hit := collide(run, step)):
+    if (sr["scheme"].get("template") or "").startswith(("site-", "vise-")) and (hit := collide(run, step)):
         why = f"精确复核没过，这套不能用：{'；'.join(hit[:3])}"
     dent, cap = [], 1.0
     if why is None:

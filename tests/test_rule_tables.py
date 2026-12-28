@@ -32,7 +32,7 @@ def test_three_tables_present():
     assert names == {"iso273-clearance-holes", "iso286-fits", "feature-clamping-matrix", "bearing-fits",
                      "fixture-kind-functions", "fixture-compose-rules", "fixture-families",
                      "clamp-friction", "clamp-safety-factors", "clamp-code", "contact-wrench", "scheme-families",
-                     "illustrative-cutting", "fixture-intake", "scheme-endcyl", "scheme-flat4", "scheme-pins", "scheme-axle", "scheme-bore", "fixture-crush", "scheme-site", "scheme-cradle"}
+                     "illustrative-cutting", "fixture-intake", "scheme-endcyl", "scheme-flat4", "scheme-pins", "scheme-axle", "scheme-bore", "fixture-crush", "scheme-site", "scheme-cradle", "scheme-vise"}
 
 
 @pytest.mark.parametrize("path", TABLES, ids=lambda p: p.stem)
