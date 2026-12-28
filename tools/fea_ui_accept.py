@@ -2888,13 +2888,15 @@ def row_7_13_1():
                fact("原零件上没有拆出别的东西：预览已撤掉", doc.getObject(P.PREVIEW) is None, "")]
     _study, res, _wd = F.last_run(an2)
     s = res["data"]["steps"][0]
+    seen = [str(o.ViewObject.Field) for o in new.Objects if o.TypeId == "Fem::FemPostPipeline" and o.ViewObject.Visibility]
     checks += [fact("新文档里的算例就是复核用的那份，结果接得上", s["vm_max_mpa"] == d["verify"]["vm_max_mpa"] and s["trust"]["verdict"] == "pass", str(d.get("verify"))),
-               fact("云图读进来了", any(o.TypeId == "Fem::FemResultObjectPython" for o in an2.Group), "")]
+               fact("云图读进来了", any(o.TypeId == "Fem::FemResultObjectPython" for o in an2.Group), ""),
+               fact("看到的正好是应力云图这一张", len(seen) == 1 and "mises" in seen[0].casefold(), str(seen))]
     rep = F.make_report(an2, number="ACC-7131", revision="A", reason="验收", lang=os.environ.get("FAP_LANG") or "zh")
     from docx import Document
 
     text = "\n".join(x.text for x in Document(rep["docx"]).paragraphs)
-    checks.append(fact("报告里有“拓扑优化的来历”一节", ("Topology optimisation" if os.environ.get("FAP_LANG") == "en" else "拓扑优化的来历") in text, ""))
+    checks.append(fact("报告里有“拓扑优化的来历”一节", ("Origin: topology optimization" if os.environ.get("FAP_LANG") == "en" else "拓扑优化的来历") in text, ""))
     return row("7.13.1", "拓扑优化：从设到出实体再复核", checks, pngs)
 
 
@@ -2931,8 +2933,12 @@ def row_7_13_2():
               check("留下的材料", sh.Volume / b.Shape.Volume, 0.40, 0.03)]
     pngs.append(shot("r7132-done"))
     if p.placed is None:
+        import FreeCADGui
+
         p.put.click()
         pump(1.0)
+        FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+        FreeCADGui.SendMsgToActiveView("ViewFit")
         pngs.append(shot("r7132-solid"))
     return row("7.13.2", "只能从一面加工：没有倒扣", checks, pngs)
 

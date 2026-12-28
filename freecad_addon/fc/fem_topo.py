@@ -261,19 +261,29 @@ def place(design: dict):
     return doc, an
 
 
+def stress_field(v) -> str | None:
+    """后处理对象里 von Mises 应力那一项叫什么（各版 FreeCAD 大小写不同）；没有就 None"""
+    return next((n for n in v.getEnumerationsOfProperty("Field") or [] if "mises" in n.casefold()), None)
+
+
 def _show_stress(doc) -> None:
-    """直接看到应力云图：小平面实体的棱线太密，盖住云图；先藏起来，要看实体时在模型树里显示"""
+    """直接看到应力云图：只留应力那一条后处理显示（误差分布等先藏起来），小平面实体的棱线太密、会盖住云图，也先藏起来"""
+    main = None
     for o in doc.Objects:
         v = getattr(o, "ViewObject", None)
         if v is None:
             continue
-        if "FapBody" in o.PropertiesList:
+        if o.TypeId == "Fem::FemPostPipeline":
+            name = stress_field(v) if main is None else None
+            if name:
+                main = o
+                v.Visibility = True
+                v.DisplayMode = "Surface"
+                v.Field = name
+            else:
+                v.Visibility = False
+        elif "FapBody" in o.PropertiesList:
             v.DisplayMode = "Shaded"
             v.Visibility = False
-        elif o.TypeId == "Fem::FemPostPipeline" and v.Visibility:
-            v.DisplayMode = "Surface"
-            for name in ("von Mises Stress", "vonMises"):
-                if name in v.getEnumerationsOfProperty("Field"):
-                    v.Field = name
         elif o.TypeId.startswith("Fem::FemMesh"):
             v.Visibility = False
