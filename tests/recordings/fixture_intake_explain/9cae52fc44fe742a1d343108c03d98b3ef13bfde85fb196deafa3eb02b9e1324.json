@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "9cae52fc44fe742a1d343108c03d98b3ef13bfde85fb196deafa3eb02b9e1324",
+  "response": {
+    "id": "msg_011CiTffAiWQuaAw9SPbBydY",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补的东西，所以这不是补件能解决的，现在没有哪一样值得先补。",
+      "pick": 0,
+      "why": "{{g1}}：外圆端面上找不到能围住中心、而且从上到下都是实体的支承点（支承点，就是零件落在夹具上的接触点），所以端面落不稳，夹紧时零件容易歪，或者被压变形。{{g2}}：方案族模板（按固定思路去配夹具的模板）的检查没过，原因是轴上各段都太短，放不下规定长度的V块（V形托块，用来卡住圆轴），卡持的长度不够，圆轴就容易晃动或转动。"
+    }
+  }
+}

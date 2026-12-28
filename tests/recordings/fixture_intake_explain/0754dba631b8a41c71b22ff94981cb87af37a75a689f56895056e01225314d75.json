@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "0754dba631b8a41c71b22ff94981cb87af37a75a689f56895056e01225314d75",
+  "response": {
+    "id": "msg_011CiTfvaK1K3NutSQX6Jcpm",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里那个“没有孔、没有外圆的零件靠侧面定位的方案模板”（模板就是现成的定位套路）。因为现在缺的正是这种零件的拼法，补上它，拼装器才有路可走，别的补件解决不了这个缺口。",
+      "pick": 1,
+      "why": "卡在 {{g1}}：这个零件上找不到圆孔，也找不到外圆，能当定位面的只剩侧面（零件边缘的窄面），而这些侧面都很小，接触面积太小，零件放上去容易晃，压紧时也容易滑。它又是薄板类零件（又薄又平），板常用的定位方式（平面加销孔、3-2-1 点定位）都没认出来，现有拼装器也不会拼这种情况，所以连方案骨架都没有。"
+    }
+  }
+}
