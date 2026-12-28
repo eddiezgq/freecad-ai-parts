@@ -204,7 +204,17 @@
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.2732
+  "cover": 0.2732,
+  "crush": {
+   "status": "unknown",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "why": "压板1 那一点没碰到零件的平面或外圆（下面是空的，或者是别的曲面），算不了",
+   "seconds": 0.1
+  }
  },
  "rules": {
   "fixture-families": "1",

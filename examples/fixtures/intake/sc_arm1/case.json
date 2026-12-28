@@ -171,6 +171,30 @@
   "夹得住_s": 4.47,
   "夹得住_要求": 3.9312
  },
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 2570.3,
+  "meshes": [
+   {
+    "size_mm": 17.35,
+    "stress_mpa": 2570.3
+   }
+  ],
+  "where_mm": [
+   220.0,
+   105.0,
+   20.0
+  ],
+  "torque_low": 0.8795,
+  "torque_high": 0.0609,
+  "yield_need_mpa": 3390.9,
+  "seconds": 10.5
+ },
  "notes": [
   "力不够自动加压紧点（ADR-0260 S5 第七步）：2 点 s* 1.42；4 点 s* 0.611；6 点 s* 4.47；采用 6 点"
  ],

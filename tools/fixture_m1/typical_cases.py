@@ -134,6 +134,7 @@ def case(cls: str, part: str, fam: dict, rec: dict | None = None) -> dict:
             r"切削载荷放的高度是离底板 ([\d.]+) mm.*?最高到 ([\d.]+) mm", t))), None)) else {}),      # 零件最高处不是平面（ADR-0260 S18）
         "bricks": bricks(run),
         "checks": checks(run),
+        **({"crush": run["crush"]} if run.get("crush") else {}),      # 压不压得坏（ADR-0260 S23）：没有这一项就是没查过，不能当过关
         "notes": [n for n in run.get("notes", []) if "ADR-0260 S5" in n or "ADR-0260 S9" in n or "ADR-0260 S11" in n],
         "gaps": gaps(run),
         "seconds": rec.get("seconds"),
@@ -151,7 +152,7 @@ def main() -> None:
         (d / "case.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         allc.append({"class": cls, "part": part, "label": c["checks"]["夹得住_结论"], "s": c["checks"]["夹得住_s"],
                      "scheme": c["scheme_family"]["name"], "family": c["family"]["group"] and c["family"]["group"]["key"],
-                     "bricks": len(c["bricks"]), "gaps": len(c["gaps"])})
+                     "bricks": len(c["bricks"]), "gaps": len(c["gaps"]), "crush": (_read(AUTO / f"{part}_auto.json")["runs"]["real"].get("crush") or {}).get("status", "unknown")})
         print(cls, part, c["checks"]["夹得住_结论"], c["checks"]["夹得住_s"], c["scheme_family"]["name"], len(c["bricks"]))
     (OUT / "cases.json").write_text(json.dumps({"format": "fixture-typical-cases/1", "library": LIB,
                                                 "note": "ADR-0260 S6a：七类典型零件的案例链，从语料结果汇出",

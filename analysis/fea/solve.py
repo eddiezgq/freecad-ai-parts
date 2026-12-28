@@ -278,6 +278,20 @@ def _straighten_bad(gmsh, rounds=4) -> bool:
     return True
 
 
+class no_walls:
+    """这一段里划网格不量壁厚（粗筛、面特别多的零件用：几千个小平面时光判“点在不在零件里”就要半小时以上）。薄壁不再自动加密，要靠几档网格比"""
+    on = False
+
+    def __enter__(self):
+        no_walls.on = True
+
+    def __exit__(self, *_):
+        no_walls.on = False
+
+
+_WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
+
+
 def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     """按壁厚定尺寸（线索 #15，细则-F5 决定 2）：每个面三角形从形心沿法向（两个方向）打射线，打到对面、法向大致平行、
     中点在零件里面的三角形，距离就是这里的壁厚。只收壁厚 < h / WALL_RATIO 的点 → [(位置, 壁厚)]"""
@@ -338,6 +352,9 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
             better = cur < best
             best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
+    key = hashlib.sha256(b"".join(a.tobytes() for a in (T, best, side)) + repr((h, vols, tuple(skip))).encode()).hexdigest()
+    if key in _WALLS:
+        return list(_WALLS[key])
     out = []
     hits = np.nonzero(np.isfinite(best))[0]
     outward: dict[int, int] = {}
@@ -356,6 +373,8 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
         mid = (C[i] + 0.5 * best[i] * side[i] * nrm[i]).tolist()
         if any(gmsh.model.isInside(3, v_, mid) for v_ in vols):
             out.append((C[i].tolist(), float(best[i])))
+    _WALLS.clear()
+    _WALLS[key] = list(out)
     return out
 
 
@@ -489,7 +508,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     # 壁厚在加尺寸场之前、按全局尺寸划的面网格上量（细则-F5 决定 2）：加密球里成千上万个小三角形不参与，各层收敛网格用同一份
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
     gmsh.model.mesh.generate(2)
-    thin = _wall_thickness(gmsh, h, () if crack is None else (crack["face"],))
+    thin = [] if no_walls.on else _wall_thickness(gmsh, h, () if crack is None else (crack["face"],))
     gmsh.model.mesh.clear()
     fields = []
     f = gmsh.model.mesh.field

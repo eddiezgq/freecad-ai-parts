@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "f208d0ffef2dd5f0edb8fa9edd326942e1087725c62332a661bf6bda516423df",
+  "response": {
+    "id": "msg_011CiRoopN5LHaHHhuSH8Fth",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "这次库里能补的清单是空的，没有可以挑的东西，所以这不是补件能解决的问题，这里不选任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：程序算出来，这个零件被夹住的把握（夹持安全系数，就是夹紧力比切削时推它的力多出多少余量）达不到要求。大白话说，刀一上去用力，零件可能被推得松动或跑位，压不住，也就装不稳。"
+    }
+  }
+}

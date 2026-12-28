@@ -2301,6 +2301,19 @@
       "use": "压板4 后端平顶垫块"
      }
     ]
+   },
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 117.5,
+    "torque_low": 0.6095,
+    "torque_high": 1.0,
+    "yield_need_mpa": 107.4,
+    "seconds": 0.1
    }
   }
  },

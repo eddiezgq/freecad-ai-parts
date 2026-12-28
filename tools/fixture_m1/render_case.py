@@ -491,6 +491,9 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
              f"装得上：{J.WORD.get(ck.get('装得上'), ck.get('装得上'))}",
              f"夹得住：{ck['夹得住_结论'] or '—'}，载荷可放大 {ck['夹得住_s'] if ck['夹得住_s'] is not None else '—'} 倍"
              + (f"（要求 ≥ {ck['夹得住_要求']:.3g}" if ck.get("夹得住_要求") else "（") + "，示意切削载荷）"]
+    cr = case.get("crush") or {}                          # 夹得住不等于过关，压不压得坏一起写（ADR-0260 S23）
+    lines.append({"pass": f"压不坏：通过，螺栓拧到规定力矩的 {cr.get('torque_low', 0) * 100:.0f}%–{cr.get('torque_high', 0) * 100:.0f}%",
+                  "fail": "压不坏：不通过，压板会把零件压坏"}.get(cr.get("status"), "压不坏：没有结论"))
     if kt := case.get("kits"):                            # 小零件：两种载荷都写，不只写好看的（ADR-0260 S9）
         x = kt["table"][kt["used"]]
         lines[-1] = lines[-1].replace("示意切削载荷", "示意载荷小件档")

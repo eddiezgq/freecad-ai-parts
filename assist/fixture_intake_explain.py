@@ -27,7 +27,7 @@ NUM = re.compile(r"\d|[一二两三四五六七八九十]+(倍|块|件|颗|秒|�
 IMPOSSIBLE = re.compile(r"做不成|做不了|没有办法|不可能")
 CHANGE_PART = re.compile(r"(改|修改|调整|换)(一下)?(这个)?零件")
 KIND = {"part_file": "零件文件有问题", "part_size": "零件太大", "no_locating": "定不了位", "no_support_place": "支承没有落脚处", "no_clamp_place": "压板压不到", "missing_element": "库里缺件",
-        "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "time_limit": "到时间没搜完"}
+        "missing_data": "缺数据", "hold_short": "夹不住", "other_check": "别的检查没过", "part_crushed": "压板会把零件压坏", "time_limit": "到时间没搜完"}
 
 SYSTEM = ("你是机床夹具设计工程师。程序给一个零件配夹具，没有配成。给你程序查出的原因（带编号）和库里能补的东西。写两小段中文给车间的人看："
           "第一段讲卡在哪，每条原因都要说到，说到时写它的占位符（如 {{g1}}，程序会换成这条原因的类名），再用大白话解释为什么这会让零件装不稳或压不住；"

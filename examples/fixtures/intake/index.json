@@ -4,26 +4,32 @@
   {
    "id": "arm_base",
    "step": "ARM-BASE.step",
-   "verdict": "passed",
+   "verdict": "crushed",
    "route": "scratch",
    "seconds": 84.8,
-   "gaps": []
+   "gaps": [
+    "part_crushed"
+   ]
   },
   {
    "id": "arm_fore",
    "step": "ARM-FORE.step",
-   "verdict": "passed",
+   "verdict": "crushed",
    "route": "reuse",
    "seconds": 13.6,
-   "gaps": []
+   "gaps": [
+    "part_crushed"
+   ]
   },
   {
    "id": "arm_upper",
    "step": "ARM-UPPER.step",
-   "verdict": "passed",
+   "verdict": "crushed",
    "route": "scratch",
    "seconds": 14.0,
-   "gaps": []
+   "gaps": [
+    "part_crushed"
+   ]
   },
   {
    "id": "arm_wrist",
@@ -39,7 +45,7 @@
    "id": "flange",
    "step": "flange.step",
    "verdict": "passed",
-   "route": "scratch",
+   "route": "template",
    "seconds": 4.9,
    "gaps": []
   },
@@ -47,7 +53,7 @@
    "id": "j2_hsg",
    "step": "J2-HSG.step",
    "verdict": "passed",
-   "route": "scratch",
+   "route": "reuse",
    "seconds": 1632.5,
    "gaps": []
   },
@@ -83,10 +89,12 @@
   {
    "id": "sc_arm1",
    "step": "SC-ARM1.step",
-   "verdict": "passed",
+   "verdict": "crushed",
    "route": "scratch",
    "seconds": 230.5,
-   "gaps": []
+   "gaps": [
+    "part_crushed"
+   ]
   },
   {
    "id": "upper_arm_plate",
@@ -101,10 +109,12 @@
   {
    "id": "upper_shaft",
    "step": "UpperShaft.step",
-   "verdict": "passed",
+   "verdict": "crushed",
    "route": "template",
    "seconds": 20.0,
-   "gaps": []
+   "gaps": [
+    "part_crushed"
+   ]
   }
  ],
  "needs": [
@@ -135,6 +145,11 @@
   "nist_ftc_11": {
    "tried": 1,
    "passed": 0,
+   "timeout": 0
+  },
+  "pb_40": {
+   "tried": 1,
+   "passed": 1,
    "timeout": 0
   },
   "wq_gr302": {
@@ -177,6 +192,7 @@
    ],
    "failed": {
     "没有这族模板要的面": [
+     "flange",
      "upper_arm_plate"
     ]
    },
@@ -185,7 +201,9 @@
   {
    "family": "pins",
    "name": "一面两销",
-   "passed": [],
+   "passed": [
+    "flange"
+   ],
    "failed": {
     "底面上没有两个能插销的孔": [
      "upper_arm_plate"
@@ -218,7 +236,6 @@
     ],
     "没有两个互相垂直的外侧面": [
      "arm_wrist",
-     "flange",
      "joint_shaft"
     ]
    },

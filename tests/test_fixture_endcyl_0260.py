@@ -187,7 +187,9 @@ def test_arm_shells_hold_with_library_or_made_elements_only(rid):
     d = ROOT / "examples/fixtures/intake" / rid
     rec, auto = (json.loads((d / f"{n}.json").read_text(encoding="utf-8")) for n in ("intake", "auto"))
     run = auto["runs"]["real"]
-    assert rec["verdict"] == "passed" and "gaps" not in rec and not run["drill"].get("depends") and not run["drill"]["bad"]
+    # S23 加算压不压得坏：夹得住、装得出来都没变，只是压点离壁边太近，会压坏
+    assert rec["verdict"] == "crushed" and [g["kind"] for g in rec["gaps"]] == ["part_crushed"] and run["items"]["夹得住"]["label"] == "示意通过"
+    assert not run["drill"].get("depends") and not run["drill"]["bad"]
     sup = [r["point"] for r in run["system"]["rows"] if r["role"] == "support"]
     for r in run["system"]["rows"]:
         if r["role"] == "clamp":

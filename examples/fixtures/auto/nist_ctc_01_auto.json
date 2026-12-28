@@ -1994,6 +1994,19 @@
       "use": "支承2"
      }
     ]
+   },
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 48.9,
+    "torque_low": 0.4032,
+    "torque_high": 1.0,
+    "yield_need_mpa": 29.6,
+    "seconds": 2.8
    }
   },
   "test": {

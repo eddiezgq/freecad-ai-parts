@@ -2689,6 +2689,30 @@
     ],
     "screw": "ISO10642-M16x30-8.8",
     "dowel": "PIN-D16"
+   },
+   "crush": {
+    "status": "fail",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "stress_mpa": 3879.4,
+    "meshes": [
+     {
+      "size_mm": 20.32,
+      "stress_mpa": 3879.4
+     }
+    ],
+    "where_mm": [
+     143.02,
+     7.69,
+     -72.59
+    ],
+    "torque_low": 0.6563,
+    "torque_high": 0.0403,
+    "yield_need_mpa": 3819.1,
+    "seconds": 391.7
    }
   }
  },

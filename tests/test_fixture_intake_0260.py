@@ -52,13 +52,14 @@ def _g(sha="a" * 64):
 def box(tmp_path, monkeypatch):
     """一个临时的库：没有同一个零件"""
     store = tmp_path / "schemes"
-    shutil.copytree(ROOT / "examples/fixtures/schemes", store)
+    shutil.copytree(ROOT / "tests/fixtures/schemes_before_s23", store)      # 查的是走法，用 S23 以前的库：正式库里会压坏的方案不再当样板
     shutil.copy(ROOT / "tests/fixtures/fixture-causes/wq_gr302_scheme_before_s22.json", store / "wq_gr302.json")      # S22 起这件改用模板，只给同族用；这里要一个不同族的盘套旧方案
     step = tmp_path / "New Part.step"
     step.write_text("x")
     import hashlib
     sha = hashlib.sha256(b"x").hexdigest()
     monkeypatch.setattr(I, "_read", lambda s, n: {"solids": 1, "geometry": _g(sha)})
+    monkeypatch.setattr(I, "crusher", lambda step, material: lambda auto, g, cap: {"status": "pass", "by": "geometry", "material": "Q235", "assumed": True, "seconds": 0.0})      # 假 STEP 读不了；压不压得坏另有测试（ADR-0260 S23）
     return {"step": step, "kw": {"home": tmp_path / "intake", "store": store, "say": quiet}, "store": store, "home": tmp_path / "intake"}
 
 
@@ -130,7 +131,7 @@ def test_template_result_is_recorded_and_judged_by_the_same_ruler(box, monkeypat
 def test_wanted_face_blocked_everywhere_ends_with_that_reason(monkeypatch):
     """每条路做出来的都压着加工面：接着试完别的路，最后说清是加工面的事；从头搜过了关也不算"""
     done, g = load("examples/fixtures/intake/pb_40/auto.json"), load("examples/fixtures/intake/pb_40/geometry.json")
-    recs = [load(f"examples/fixtures/schemes/{k}.json") for k in ("j2_hsg", "nist_ftc_06")]
+    recs = [load(f"tests/fixtures/schemes_before_s23/{k}.json") for k in ("j2_hsg", "nist_ftc_06")]      # S23 起 j2_hsg 改用四点模板，排序会变；这里只查走法
     seen = []
 
     def fake(cap, fn, *a):
@@ -323,9 +324,9 @@ def test_trust_breaks_ties():
 
 
 # ---------------------------------------------------------------- 资料页
-def _page(part, rec=None):
+def _page(part, rec=None, before=None):
     from tools.fixture_m1 import sheet as SH
-    a = load(f"examples/fixtures/auto/{part}_auto.json")
+    a = load(f"tests/fixtures/fixture-causes/{part}_before_{before}.json" if before else f"examples/fixtures/auto/{part}_auto.json")
     rec = rec or {"id": part, "date": "2026-12-25", "part": {"name": part, "step": "x.step", "step_sha256": "0" * 64, "bbox_mm": [1, 2, 3]}, "sources": [], "route": "scratch",
                   "scratch": {"outcome": "passed", "seconds": 1}, "verdict": "passed", "seconds": {"合计": 1}}
     return SH, a, SH.build(rec, SH.case_of(rec, a, load(a["geometry"])), a, {})
@@ -339,7 +340,7 @@ def _page(part, rec=None):
     ("nist_ctc_03", ("先在压板后端下面装 平顶垫块 M12，150 × 50，高 75",)),
     ("nist_ftc_11", ("定心销 Ø32", "小孔距过渡板 M12 转 M8"))])
 def test_sheet_lists_what_the_shop_needs(part, want):
-    SH, a, page = _page(part)
+    SH, a, page = _page(part, before={"wq_lowershaft": "s23"}.get(part))      # 下轴 S23 改用两块 V 形块托两段，新方案不用支承钉：这里查有支承钉的那种搭法
     assert all(w in page for w in want), [w for w in want if w not in page]
     assert "要人查" not in page and "还没有经人确认" in page and "示意通过" in page
     run = a["runs"]["real"]
@@ -445,7 +446,8 @@ def test_rerun_evidence_is_valid_and_fast():
     assert new.keys() == old.keys()
     for r in new.values():
         _valid(r)
-        assert r["verdict"] == {"upper_shaft": "timeout", "upper_arm_plate": "failed"}.get(r["id"], old[r["id"]]["verdict"]), r["id"]
-    assert (old["upper_shaft"]["verdict"], old["upper_arm_plate"]["verdict"]) == ("passed", "unsuited")
+        now = old[r["id"]]["verdict"]                       # S20 只算夹不夹得住；S23 加算压不压得坏，“会压坏”的那时都是过关
+        assert r["verdict"] == {"upper_shaft": "timeout", "upper_arm_plate": "failed"}.get(r["id"], "passed" if now == "crushed" else now), r["id"]
+    assert (old["upper_shaft"]["verdict"], old["upper_arm_plate"]["verdict"]) == ("crushed", "unsuited")
     assert new["pb_40"]["seconds"]["合计"] < 120 and new["j2_hsg"]["seconds"]["合计"] < 60
     assert sum(r["seconds"]["合计"] for r in new.values()) < 25 * 60

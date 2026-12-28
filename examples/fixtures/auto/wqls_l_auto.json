@@ -1697,6 +1697,16 @@
     "screw": "ISO10642-M12x30-8.8",
     "dowel": "PIN-D12",
     "check": "底板孔口的定位孔多深、螺纹攻多深没有数据，螺钉拧进多少够不够判不了，照样本核对"
+   },
+   "crush": {
+    "status": "unknown",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "why": "有限元（单元 27.75 mm）没算成：网格没有生成二阶四面体",
+    "seconds": 671.6
    }
   },
   "test": {

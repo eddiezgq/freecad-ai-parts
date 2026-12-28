@@ -10845,5 +10845,11 @@
 "问渠CAM 画边界：{}\n": "WenQuest CAM draw boundary: {}\n",
 "{}：每层下压不能是负的": "{}: the depth per pass cannot be negative",
 "按链铣轮廓（三维链）：每层下压 mm——下压深度分几层走（0 = 一层走完；ADR-0352）": "Chain contour (3D chain): depth per pass in mm — splits the depth into passes (0 = one pass; ADR-0352)",
-"每层下压（三维链，0 = 一层）": "Depth per pass (3D chain, 0 = one pass)"
+"每层下压（三维链，0 = 一层）": "Depth per pass (3D chain, 0 = one pass)",
+"加密到单元 {} mm，应力还从 {} 变到 {} MPa，没收敛": "Refined to {} mm elements, the stress still changed from {} to {} MPa: not converged",
+"有限元（单元 {} mm）接触处网格太粗：{}": "Finite element model ({} mm elements): mesh too coarse at the contacts: {}",
+"有限元（单元 {} mm）没有可用的结果：{}": "Finite element model ({} mm elements) gave no usable result: {}",
+"有限元（单元 {} mm）没算成：{}": "Finite element model ({} mm elements) failed to run: {}",
+"网格质量不行": "mesh quality is not acceptable",
+"零件太小，去掉接触点附近 {} mm 就没有地方可看，这个办法看不出来": "The part is too small: once the {} mm around each contact is left out, nothing remains to check, so this method cannot tell"
 }

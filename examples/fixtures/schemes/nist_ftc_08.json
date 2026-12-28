@@ -500,7 +500,31 @@
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.0547
+  "cover": 0.0547,
+  "crush": {
+   "status": "fail",
+   "by": "fem",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "stress_mpa": 9411.8,
+   "meshes": [
+    {
+     "size_mm": 19.3,
+     "stress_mpa": 9411.8
+    }
+   ],
+   "where_mm": [
+    120.44,
+    -95.87,
+    1.16
+   ],
+   "torque_low": 0.7664,
+   "torque_high": 0.0166,
+   "yield_need_mpa": 10819.8,
+   "seconds": 605.4
+  }
  },
  "rules": {
   "fixture-families": "1",

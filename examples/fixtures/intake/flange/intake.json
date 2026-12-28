@@ -15,30 +15,8 @@
   ],
   "shape_class": "disc"
  },
- "sources": [
-  {
-   "id": "wq_bodyts",
-   "similarity": 0.2463,
-   "size_ratio": 1.4286,
-   "family": false,
-   "outcome": "not_tried"
-  },
-  {
-   "id": "nist_ftc_11",
-   "similarity": 0.1981,
-   "size_ratio": 6.6789,
-   "family": false,
-   "outcome": "not_tried"
-  },
-  {
-   "id": "wq_gr302",
-   "similarity": 0.1475,
-   "size_ratio": 2.75,
-   "family": false,
-   "outcome": "not_tried"
-  }
- ],
- "route": "scratch",
+ "sources": [],
+ "route": "template",
  "verdict": "passed",
  "seconds": {
   "读零件": 0.1,
@@ -52,11 +30,46 @@
   "clamp-friction": "1",
   "fixture-intake": "1"
  },
- "scratch": {
-  "outcome": "passed",
-  "seconds": 4.2
- },
  "illustrative": true,
+ "result": "examples/fixtures/intake/flange/auto.json",
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "孔 Ø30 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø30 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "passed",
+   "s_star": 5.18,
+   "seconds": 6.4
+  }
+ ],
  "scheme": "flange",
- "result": "examples/fixtures/intake/flange/auto.json"
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 48.6,
+  "torque_low": 0.759,
+  "torque_high": 1.0,
+  "yield_need_mpa": 55.4,
+  "seconds": 0.1
+ }
 }
