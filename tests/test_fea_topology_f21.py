@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from analysis.common.solvers import find_ccx
-from analysis.fea.topology import core, model, solid
+from analysis.fea.topology import core, model, smooth, solid
 from analysis.fea.topology import study as T
 from tests.test_fea_bench import _need_fea, _write
 
@@ -248,6 +248,16 @@ def test_no_skin_is_left_after_rounding():
     assert left.sum() <= 1e-3 * on.sum()
 
 
+def test_concave_edges_from_the_surface_mesh_match_the_old_way(tmp_path, monkeypatch):
+    """面多时改用表面三角形判凹棱：结果与逐面问几何内核相同"""
+    from analysis.fea import geometry
+
+    p = _write(tmp_path / "s.step", lambda o: o.cut([(3, o.addBox(0, 0, 0, 60, 40, 20))], [(3, o.addBox(20, 10, 10, 20, 20, 20)), (3, o.addCylinder(50, 20, -1, 0, 0, 30, 5))]))
+    old = geometry.concave_edges(p)
+    monkeypatch.setattr(geometry, "MANY_FACES", 0)
+    assert geometry.concave_edges(p) == old and len(old) == 8
+
+
 def test_filter_equals_direct_convolution():
     from scipy.ndimage import convolve
 
@@ -292,6 +302,70 @@ def test_a_wrong_volume_never_becomes_a_part(tmp_path, monkeypatch):
     assert got["solids"] == 1 and got["volume_mm3"] == pytest.approx(want, rel=0.03)
     with pytest.raises(solid.SolidFailed):
         solid.write_step({**M, "step_path": M["step_path"]}, p + 1000, t, tmp_path / "far.step")           # 完全不相交
+
+
+def _ball(tmp_path, r=10.0, step=2.5):
+    """小平面拼成的球，旁边带光滑面"""
+    from analysis.fea.geometry import _LOCK, _gmsh
+
+    n = 14
+    g = np.stack(np.meshgrid(*((np.arange(n) - (n - 1) / 2) * step,) * 3, indexing="ij"), -1)
+    v = 0.5 - 0.05 * (np.linalg.norm(g, axis=-1) - r)
+    base = np.full(3, -(n - 1) / 2 * step)
+    f = smooth.Field(v, base, np.full(3, step), 0.5)
+    p, t = solid.surface(v, 0.5)
+    p = f.pull(p * step + base)
+    out = tmp_path / "ball.step"
+    with _LOCK:
+        gmsh = _gmsh()
+        gmsh.clear()
+        gmsh.model.add("ball")
+        occ = gmsh.model.occ
+        P, L = [occ.addPoint(*map(float, q)) for q in p], {}
+
+        def edge(a, b):
+            k = (min(a, b), max(a, b))
+            L.setdefault(k, None)
+            L[k] = L[k] or occ.addLine(P[k[0]], P[k[1]])
+            return L[k] if a < b else -L[k]
+        occ.addVolume([occ.addSurfaceLoop([occ.addPlaneSurface([occ.addCurveLoop([edge(a, b), edge(b, c), edge(c, a)])]) for a, b, c in t.tolist()])])
+        occ.synchronize()
+        gmsh.write(str(out))
+    smooth.save(out, f)
+    return out, f, r
+
+
+def test_nodes_land_on_the_smooth_surface(tmp_path):
+    """小平面拼的球：挪过之后表面节点都在球面上，没有翻转单元，体积回到球的体积"""
+    from analysis.fea import solve
+    from analysis.fea.geometry import _LOCK, _gmsh, load_step
+
+    out, _f, r = _ball(tmp_path)
+    with _LOCK:
+        gmsh = _gmsh()
+        load_step(gmsh, str(out), str(tmp_path))
+        _n, _x, tets = solve.mesh(gmsh, 2.0, (), 10 ** 6)
+        ids, x, tets, info = smooth.move(gmsh, smooth.load(out), tets)
+        q = solve.quality(gmsh)
+        skin = np.unique(np.concatenate([np.asarray(e) for _, s in gmsh.model.getEntities(2) for e in gmsh.model.mesh.getElements(2, s)[2]])).astype(int)
+        at = {int(i): k for k, i in enumerate(ids)}
+        n_tri = sum(len(e) for _, s in gmsh.model.getEntities(2) for e in gmsh.model.mesh.getElements(2, s)[1])
+    d = np.abs(np.linalg.norm(x[[at[i] for i in skin]], axis=1) - r)
+    assert info["moved"] > 100 and np.quantile(d, 0.98) < 0.05 and q["inverted"] == 0
+    X = x[np.vectorize(at.get)(np.asarray(tets)[:, :4].astype(int))]
+    vol = np.einsum("ij,ij->i", X[:, 1] - X[:, 0], np.cross(X[:, 2] - X[:, 0], X[:, 3] - X[:, 0])).sum() / 6
+    assert vol == pytest.approx(4 / 3 * math.pi * r ** 3, rel=0.03)
+    # 删掉压扁的单元之后，表面仍然封闭：每个面要么两边都有单元，要么在表面上
+    sides = np.sort(np.concatenate([np.asarray(tets)[:, list(c)] for c in ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3))]), 1)
+    assert (np.unique(sides, axis=0, return_counts=True)[1] == 1).sum() == n_tri
+
+
+def test_smooth_surface_belongs_to_one_step_file_only(tmp_path):
+    """STEP 换了一份，旁边的光滑面就不认"""
+    out, _f, _r = _ball(tmp_path)
+    assert smooth.load(out) is not None
+    out.write_text(out.read_text() + "\n")
+    assert smooth.load(out) is None
 
 
 # ---------------------------------------------------------------- 拒算

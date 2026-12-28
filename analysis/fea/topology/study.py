@@ -82,8 +82,8 @@ def _match_faces(old: dict, step: str, wanted) -> dict:
     return out
 
 
-def new_study(study: dict, step: str, faces: dict) -> dict:
-    """同样的材料、载荷、约束，换成新实体"""
+def new_study(study: dict, step: str, faces: dict, size: float | None = None) -> dict:
+    """同样的材料、载荷、约束，换成新实体。size：网格尺寸上限（比小平面粗的网格看不出圆角，收敛核查没有意义）"""
     s = copy.deepcopy(study)
     s["name"] = f"{study['name']}（优化后）"
     s["bodies"][0]["step_path"] = str(step)
@@ -94,6 +94,8 @@ def new_study(study: dict, step: str, faces: dict) -> dict:
     m = s.get("mesh") or {}
     m.pop("refine_faces", None)
     m.pop("element", None)
+    if size:
+        m["size_mm"] = round(min(size, m.get("size_mm", size)), 3)
     s["mesh"] = m
     if not m:
         s.pop("mesh")
@@ -145,9 +147,9 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         items.append(trust.item("复核", trust.UNKNOWN, "没有对新实体重新做有限元", "打开“变回实体后重新做有限元”再算"))
         return {**res, "trust": {"items": items, "verdict": trust.verdict(items)}}
     faces = _match_faces(M["faces"], str(step), M["keep_faces"])
-    again = new_study(study, str(step), faces)
-    res["study"] = again
     size = max(M["size"]) * 1.3
+    again = new_study(study, str(step), faces, size)
+    res["study"] = again
     try:
         work = _by_case(again, _inner(again)[0], ccx, size)
     except solve.Cancelled:
