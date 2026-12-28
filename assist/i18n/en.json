@@ -1,4 +1,5 @@
 {
+"已停止：{}": "Stopped: {}",
 "减速度超过 10 万 g：这是整个平面同时拍在绝对平的硬地上的理想情况，真实落地总会歪一点，力小得多。请把落地方向斜几度再算": "Deceleration above 100,000 g: this is the ideal case of a whole flat face hitting a perfectly flat, rigid floor at once. Real landings are always slightly tilted and the force is far lower. Tilt the landing direction by a few degrees and run again",
 "减小步长上限；把摩擦系数改成 0 或换个角度落地再试；检查接触、塑性是否让结构垮了": "Reduce the maximum time step; set friction to 0 or change the landing angle and retry; check whether contact or plasticity makes the structure collapse",
 "零长度增量": "Zero-length increment",
@@ -10925,7 +10926,7 @@
 "矩形（两个对角）": "Rectangle (two opposite corners)",
 "视线和毛坯顶面平行，点不到：转到俯视或斜着看再点": "The view is parallel to the stock top, so the point cannot be placed: switch to a top or oblique view and click again",
 "问渠CAM 画边界：{}\n": "WenQuest CAM draw boundary: {}\n",
-"选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；写了窗口就按判法挑零件上的水平边（框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外，同一轮廓只留最低的）、选中的边不用；三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains along connected horizontal edges (stops at branches); window selection uses only the horizontal edges in the box and does not grow (faces and vertical edges are dropped); with a window typed in, horizontal edges of the part are picked by the window mode (inside / inside + crossing / crossing / outside + crossing / outside; of one outline only the lowest is kept) and the selected edges are not used; a 3D chain runs the tool tip one pass along the selected edges at their height (sloped edges, space curves; set the depth for chamfer deburring); cuts from the stock top down to the chain height. Start: a vertex or a picked point on an edge — closed chains enter at the nearest point, open chains start from the nearer end (direction follows)",
+"选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；写了窗口就按判法挑零件上的水平边（框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外，同一轮廓只留最低的）、选中的边不用；写了高度范围只用整条落在范围里的边（先筛再挑最低的，用来挑中间那一层）；三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度；也可写窗口挑不竖直的边）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）": "Picking one edge chains along connected horizontal edges (stops at branches); window selection uses only the horizontal edges in the box and does not grow (faces and vertical edges are dropped); with a window typed in, horizontal edges of the part are picked by the window mode (inside / inside + crossing / crossing / outside + crossing / outside; of one outline only the lowest is kept) and the selected edges are not used; with a Z range, only edges lying wholly inside it are used (filtered first, then the lowest is picked — to choose a middle level); a 3D chain runs the tool tip one pass along the selected edges at their height (sloped edges, space curves; set the depth for chamfer deburring; a window can also pick the non-vertical edges); cuts from the stock top down to the chain height. Start: a vertex or a picked point on an edge — closed chains enter at the nearest point, open chains start from the nearer end (direction follows)",
 "{}：每层下压不能是负的": "{}: the depth per pass cannot be negative",
 "按链铣轮廓（三维链）：每层下压 mm——下压深度分几层走（0 = 一层走完；ADR-0352）": "Chain contour (3D chain): depth per pass in mm — splits the depth into passes (0 = one pass; ADR-0352)",
 "每层下压（三维链，0 = 一层）": "Depth per pass (3D chain, 0 = one pass)",
@@ -10948,5 +10949,9 @@
   "没有三维视图，直接在“窗口”框里写坐标": "No 3D view — type the coordinates into the \"Window\" box",
   "画多边形": "Draw polygon",
   "画矩形": "Draw rectangle",
-  "窗口画好了，点“应用”重算": "Window drawn — click \"Apply\" to recompute"
+  "窗口画好了，点“应用”重算": "Window drawn — click \"Apply\" to recompute",
+  "{}：高度范围只对窗口框选、三维链有用——“点一条自动接”下请清空高度范围": "{}: a Z range only applies to window selection and 3D chains — clear it for \"pick one, auto-chain\"",
+  "按链铣轮廓：高度范围“低 高”（零件坐标 mm），只留整条落在范围里的边；空 = 不筛；只对窗口框选、三维链有用（ADR-0356）": "Chain contour: Z range \"low high\" (part coordinates, mm); only edges lying wholly inside it are kept; empty = no filter; applies to window selection and 3D chains only (ADR-0356)",
+  "空 = 不筛；低 高（零件坐标 mm）": "Empty = no filter; low high (part coordinates, mm)",
+  "高度范围": "Z range"
 }

@@ -517,6 +517,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     if not r["auto"]:
         return done()
     auto = _finish(r["auto"], g)
+    if rec["verdict"] != "passed" and (x := SB.summary(auto["runs"].get("real") or {}, g))["assembled"] and SB.passed(x) and "crush" not in auto["runs"]["real"]:
+        auto["runs"]["real"]["crush"] = {"status": "unknown", "by": "geometry", "why": "这套别的地方没过关（比如要靠辅助支承才夹得住），没有查压不压得坏"}       # 进库也不能让人当成查过的
     sr = RP.record_of(auto | {"part": rid}, rid, _rel(d / "auto.json"))
     if rec["verdict"] == "passed" and face is not None and (why := face_bad(auto, g, face, sr)):
         rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}

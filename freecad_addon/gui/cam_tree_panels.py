@@ -1403,6 +1403,9 @@ class OpPanel:
         self.chain_win_clear.clicked.connect(lambda: self.chain_win.setText(""))
         wrow.addWidget(self.chain_win_clear)
         f.addRow(T("窗口"), wrow)
+        self.chain_zr = QtWidgets.QLineEdit((getattr(self.op, "ChainZRange", "") or "").strip())   # 高度范围（ADR-0356）
+        self.chain_zr.setPlaceholderText(T("空 = 不筛；低 高（零件坐标 mm）"))
+        f.addRow(T("高度范围"), self.chain_zr)
         self.chain_depth = QtWidgets.QDoubleSpinBox()          # 三维链下压深度（ADR-0347）
         self.chain_depth.setRange(0.0, 50.0)
         self.chain_depth.setDecimals(3)
@@ -1450,8 +1453,8 @@ class OpPanel:
         self.chain_clear.clicked.connect(lambda: self.chain_start.setText(""))
         srow.addWidget(self.chain_clear)
         f.addRow(T("起点"), srow)
-        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；写了窗口就按判法挑零件上的水平边（框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外，同一轮廓只留最低的）、选中的边不用；"
-                                        "三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）")))
+        f.addRow("", QtWidgets.QLabel(T("选一条边会沿相连的水平边自动接成链（遇分叉停）；窗口框选只用框里的水平边、不往外接（面、竖边自动丢掉）；写了窗口就按判法挑零件上的水平边（框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外，同一轮廓只留最低的）、选中的边不用；写了高度范围只用整条落在范围里的边（先筛再挑最低的，用来挑中间那一层）；"
+                                        "三维链刀尖沿选中边的高度走一层（斜边、空间曲线，倒角去毛刺写下压深度；也可写窗口挑不竖直的边）；从毛坯顶面切到链的高度。起点：顶点或边上点中的位置，封闭链从离它最近处切入，开放链从离它近的那头起（方向跟着变）")))
         self.tabs.addTab(w, T("链"))
 
     def engrave_settings(self) -> dict:
@@ -2460,6 +2463,9 @@ class OpPanel:
             op.ChainWindowHow = self.chain_win_how.currentData()
             if op.ChainWindow and op.ChainMode == "auto":
                 op.ChainMode = "window"
+            if not hasattr(op, "ChainZRange"):
+                op.Proxy.setup(op)
+            op.ChainZRange = self.chain_zr.text().strip()         # 高度范围（ADR-0356）
         if op.OpKind == "engrave":
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)

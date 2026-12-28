@@ -444,7 +444,8 @@ def test_rerun_evidence_is_valid_and_fast():
     from tools.fixture_m1 import intake_index as IX
     new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
     old = {r["id"]: r for r in I.past()}
-    assert new.keys() == old.keys()
+    blind = {p["id"] for p in json.loads((ROOT / "examples/fixtures/blind-s25/list.json").read_text(encoding="utf-8"))["parts"]}      # S25 的 20 件是后来才有的
+    assert new.keys() == old.keys() - blind
     for r in new.values():
         _valid(r)
         now = old[r["id"]]["verdict"]                       # S20 只算夹不夹得住；S23 加算压不压得坏，“会压坏”的那时都是过关

@@ -1,0 +1,98 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_sliding_stop",
+ "date": "2026-12-27",
+ "part": {
+  "name": "edm_sliding_stop",
+  "step": "edm_sliding_stop.step",
+  "step_sha256": "b3f70144edb106595f10ebb2feab2a984c036ef0a118ac53e5a7aadd42ef4116",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_sliding_stop/geometry.json",
+  "bbox_mm": [
+   69.85,
+   85.725,
+   95.25
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 7.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.37,
+   "seconds": 4.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 33.9,
+  "torque_low": 0.7321,
+  "torque_high": 1.0,
+  "yield_need_mpa": 37.3,
+  "seconds": 0.4
+ },
+ "scheme": "edm_sliding_stop",
+ "result": "examples/fixtures/intake/edm_sliding_stop/auto.json"
+}

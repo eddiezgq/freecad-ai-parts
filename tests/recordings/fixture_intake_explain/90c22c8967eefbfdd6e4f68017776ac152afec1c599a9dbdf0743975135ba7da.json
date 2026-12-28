@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "90c22c8967eefbfdd6e4f68017776ac152afec1c599a9dbdf0743975135ba7da",
+  "response": {
+    "id": "msg_011CiSy8XpjvaByqvxmtbJCE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这根轴用的方案是{{scheme}}。一段外圆放进一块 V 形块（V 形的槽，能让圆柱自动对中），另一段外圆放进另一块 V 形块，端面再靠挡块或定位柱管轴向，这样轴不会滚也不会窜。定位接触一共有 {{n_locate}} 个，其中真正限制自由度（零件能动的方向）的有 {{in_rank}} 个。接触总数是 {{contacts}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压板正对着 V 形块往下压，力顺着 V 槽的方向把轴按进去，轴不容易被顶歪。压紧接触一共 {{n_clamp}} 个。这样压既能抗住切削时的推力，又不用把压板摆到零件够不着的位置。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项的结论是{{label}}，是用示意的切削载荷算出来的，不是正式通过。切削载荷还能放大到约 {{s_star}} 倍才夹不住，而要求至少 {{required}} 倍（安全系数 K，就是留的余量）。所以现在只能说示意下有余量，真正的切削力还要实测或按实际工艺再核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "元件一共 {{bricks_total}} 件（不含底板），其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种是要自己做的，要尽快排加工。底板是专为这个零件开孔的专用件，板上开了 {{plate_holes}} 个孔，换零件就得重做；同组零件数是 {{family_size}}，没有别的零件能共用。还有 {{gaps}} 条判不了或缺数据的，要补齐；另外缺口说明里写的自研件种数和事实表对不上，请对一遍清单再下单。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
