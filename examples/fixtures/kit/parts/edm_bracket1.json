@@ -9,7 +9,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 40.1,
+   "seconds": 34.1,
    "outcome": "passed",
    "s_star": 3.99,
    "torque": [
@@ -22,9 +22,12 @@
     "fixture_element.fap-design.css-m16-175x60x40-a50-z40-caa28aa4ad": 1,
     "fixture_element.fap-design.css-m16-175x60x40-a85-z40-85b428fee2": 1,
     "fixture_element.fap-design.dbp-m16-400x200x50": 1,
-    "fixture_element.fap-design.sp-m16-d35x25-d79522ef": 2,
-    "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 1,
+    "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 2,
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x160": 2
    },
    "plate": {
     "thread": "M16",
@@ -105,7 +108,7 @@
   },
   {
    "family": "vise",
-   "seconds": 9.1,
+   "seconds": 7.6,
    "outcome": "passed",
    "s_star": 4.91,
    "torque": [

@@ -9,7 +9,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 7.6,
+   "seconds": 6.8,
    "outcome": "passed",
    "s_star": 29.2,
    "torque": [
@@ -24,6 +24,9 @@
     "fixture_element.fap-design.ps-m8-c5.5-od20x9-75ad9fd8": 1,
     "fixture_element.fap-design.ps-m8-r5.5-od20x9-26dbe2b9": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1101": 3
+   },
+   "studs": {
+    "stud-m8x100": 3
    },
    "plate": {
     "thread": "M8",
@@ -109,7 +112,7 @@
   },
   {
    "family": "chuck",
-   "seconds": 67.7,
+   "seconds": 62.7,
    "outcome": "passed",
    "s_star": 9.76,
    "torque": [

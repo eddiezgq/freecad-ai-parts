@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "chuck",
-   "seconds": 28.1,
+   "seconds": 25.1,
    "outcome": "passed",
    "s_star": 11.3,
    "torque": [

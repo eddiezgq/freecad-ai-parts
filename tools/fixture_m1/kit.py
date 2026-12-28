@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -24,8 +25,6 @@ from tools.fixture_m1 import intake as I
 from tools.fixture_m1 import methods as ME
 
 HOME = ROOT / "examples/fixtures/kit"
-SIZES = {8: (400.0, 400.0), 12: (800.0, 600.0), 16: (800.0, 600.0)}      # 每种螺纹共用底板的坯料；放不下的用最大一档
-BIG = (1200.0, 600.0)
 
 
 def params() -> dict:
@@ -57,6 +56,13 @@ def rerun(pid: str, step: str) -> dict:
                 if r["outcome"] == "passed":
                     run = auto["runs"]["real"]
                     r["bom"] = dict(sorted(run["assembly"]["bom"].items()))
+                    st = {}
+                    for cid, s in (run.get("straps") or {}).items():             # 螺柱不在清单里，从压板的调定状态取
+                        if (th := re.search(r"[.]cs[a-z]*-(m[0-9]+)-", cid)) and s.get("stud"):
+                            k = f"stud-{th[1]}x{s['stud']:g}"
+                            st[k] = st.get(k, 0) + r["bom"].get(cid, 0)
+                    if st:
+                        r["studs"] = dict(sorted(st.items()))
                     if fx := fixture(run, g):
                         r["plate"] = fx
                 rows.append(r)
@@ -65,7 +71,12 @@ def rerun(pid: str, step: str) -> dict:
 
 def options(d: dict, od: float) -> list[dict]:
     """一个零件过关的几种做法，元件换成实物"""
-    return [{"family": m["family"], "s_star": m["s_star"], "need": K.split(m["bom"], od), **({"plate": m["plate"]} if m.get("plate") else {})} for m in d["methods"] if m["outcome"] == "passed"]
+    out = []
+    for m in d["methods"]:
+        if m["outcome"] == "passed":
+            need = K.split(m["bom"], od)
+            out.append({"family": m["family"], "s_star": m["s_star"], "need": need, "studs": m.get("studs", {}), **({"plate": m["plate"]} if m.get("plate") else {})})
+    return out
 
 
 def before(od: float) -> dict[str, list[dict]]:
@@ -105,8 +116,8 @@ def shared(opts: dict[str, list[dict]], kit: list[str]) -> dict:
     out: dict = {"no_plate": sorted(p for p, os_ in opts.items() if any(not o.get("plate") for o in os_)), "family": used, "plates": []}
     for th, fs in sorted(by.items(), key=lambda kv: int(kv[0][1:])):
         d, left = float(th[1:]), fs
-        for size in (SIZES[int(d)], BIG):
-            got, bad = K.plates(left, size, d)
+        for size in params()["shared_plates_mm"][th]:
+            got, bad = K.plates(left, tuple(map(float, size)), d)
             for sh in got:
                 wrong = GP.problems(sh, [f for f in left if f.id in sh.spots])
                 if wrong:
@@ -135,11 +146,27 @@ def summary() -> dict:
     past = curve(seen)
     was = {p: [sorted(o[K.STOCK]) for o in os_] for p, os_ in old.items() if p in ways}      # 同一批零件，系列化以前最少要备几种
     least = K.cover(was, len({t for w in was.values() for s in w for t in s}))
-    return {"format": "fixture-kit/1", "parts": len(ds), "passed": len(opts), "lost": {d["id"]: {"before": d["before"], "why": {m["family"]: (m.get("why") or [m["outcome"]])[0] for m in d["methods"] if m["family"] in d["before"]}} for d in ds if d["id"] not in opts},
+    best = {p: min((o for o in os_ if set(o["need"][K.STOCK]) <= set(cv[-1]["kit"])), key=lambda o: (len(o["need"][K.PART]), len(o["need"][K.BLANK]), -o["s_star"])) for p, os_ in opts.items()}
+    work = {"none": sorted(p for p, o in best.items() if not o["need"][K.PART] and not o["need"][K.BLANK]), "blank_only": sorted(p for p, o in best.items() if not o["need"][K.PART] and o["need"][K.BLANK]),
+            "part": sorted(p for p, o in best.items() if o["need"][K.PART])}
+    studs = sorted({t for p, os_ in opts.items() for o in os_ if set(o["need"][K.STOCK]) <= set(cv[-1]["kit"]) for t in o["studs"]})
+    return {"format": "fixture-kit/1", "work": work, "studs": studs, "parts": len(ds), "passed": len(opts), "lost": {d["id"]: {"before": d["before"], "why": {m["family"]: (m.get("why") or [m["outcome"]])[0] for m in d["methods"] if m["family"] in d["before"]}} for d in ds if d["id"] not in opts},
             "types": {"before": {c: len(kinds(old, c)) for c in (K.STOCK, K.BLANK, K.PART)}, "after": {c: len(kinds(new, c)) for c in (K.STOCK, K.BLANK, K.PART)}},
             "least_before": {"parts": len(least["parts"]), "n": len(least["kit"]), "optimal": least["optimal"]}, "curve": cv, "unseen": {"kit": past[-1]["kit"], "from": len(seen), "parts": len(unseen), "covered": K.covered(unseen, past[-1]["kit"])},
             "stock_kit": {t: max((o["need"][K.STOCK].get(t, 0) for os_ in opts.values() for o in os_ if set(o["need"][K.STOCK]) <= set(cv[-1]["kit"])), default=0) for t in cv[-1]["kit"]},
             "shared": shared(opts, cv[-1]["kit"])}
+
+
+def markdown(d: dict) -> str:
+    c, sh, w = d["curve"], d["shared"], d["work"]
+    o = ["# 常备件", "", f"{d['parts']} 个以前夹得住的零件，自研的柱和支承只许用系列高度，重套以后还有 {d['passed']} 件过关（载荷是示意值）。由 `python -m tools.fixture_m1.kit` 生成。", "",
+         "## 最少备哪些", "", f"备 {c[-1]['n']} 种就能夹这 {d['passed']} 件；系列化以前，同一批零件最少要 {d['least_before']['n']} 种。只在试过的做法里最少。另要螺柱 {len(d['studs'])} 种，螺母、螺钉没有数。", "",
+         "| 备几种 | 能夹几件 |", "|---|---|", *[f"| {x['n']} | {x['parts']} |" for x in c], "", "| 常备件 | 一套夹具最多用几件 |", "|---|---|", *[f"| {k} | {n} |" for k, n in d["stock_kit"].items()], "",
+         "螺柱：" + "、".join(d["studs"]), "", "## 常备件以外还要做什么", "", f"什么都不用另做：{len(w['none'])} 件；只要在坯料上加工（底板打孔、软钳口铣形）：{len(w['blank_only'])} 件；还要做销、半圆座这类专用件：{len(w['part'])} 件。", "",
+         "## 共用底板", "", f"{sum(len(p['parts']) for p in sh['plates'])} 件要底板，排在 {len(sh['plates'])} 块上；另外 {len(sh['no_plate'])} 件能上平口钳或卡盘。", "", "| 底板 | 孔数 | 能夹的零件 |", "|---|---|---|",
+         *[f"| {p['thread']}，{' × '.join(f'{x:g}' for x in p['size_mm'])} | {len(p['holes'])} | {'、'.join(p['parts'])} |" for p in sh["plates"]], "",
+         "## 没见过的零件", "", f"只看前三批和语料的 {d['unseen']['from']} 件挑出 {len(d['unseen']['kit'])} 种，第四批里以前夹得住的 {d['unseen']['parts']} 件能夹 {len(d['unseen']['covered'])} 件。"]
+    return "\n".join(o) + "\n"
 
 
 def main() -> int:
@@ -155,6 +182,7 @@ def main() -> int:
         return 0
     d = summary()
     I._write(HOME / "kit.json", d)
+    (HOME / "README.md").write_text(markdown(d), encoding="utf-8")
     print({k: d[k] for k in ("parts", "passed", "types")}, [(c["n"], c["parts"]) for c in d["curve"]], len(d["shared"]["plates"]), len(d["unseen"]["covered"]), "/", d["unseen"]["parts"])
     return 0
 

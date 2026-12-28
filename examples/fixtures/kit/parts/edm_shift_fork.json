@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 73.6,
+   "seconds": 74.7,
    "outcome": "passed",
    "s_star": 5.18,
    "torque": [
@@ -25,6 +25,10 @@
     "fixture_element.fap-design.sp-m16-d35x25-d79522ef": 2,
     "fixture_element.fap-design.sp-m16-d35x63-ff9368f2": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x125": 2,
+    "stud-m16x200": 1
    },
    "plate": {
     "thread": "M16",

@@ -196,7 +196,7 @@ def _post(t: EC.Try, v: EC.View, side: Mapping, w: float, name: str, plate, pl) 
         return False
     z = zs[len(zs) // 2]                                    # 能碰的一段的中间
     upto = max(v.fb[i][1][2] for i in side["faces"] if v.fb[i][0][o] < w < v.fb[i][1][o])
-    z = EP.touch(min(zs), max(zs), upto, z)
+    z = EP.touch(zs, upto, z)
     mk, D, H = EP.side_post(z, plate, upto)
     if mk.comp is None:
         return False
@@ -222,7 +222,7 @@ def _spots(v: EC.View, plate, firm, nest: bool = False) -> list[tuple]:
         z0, z1 = v.fb[i][0][2], min(v.fb[i][1][2], top)
         if z1 - z0 < 1.0:
             continue
-        z = (z0 + z1) / 2 if nest else EP.touch(z0, z1, v.fb[i][1][2], (z0 + z1) / 2)
+        z = (z0 + z1) / 2 if nest else EP.touch([z0 + (z1 - z0) * k / 20 for k in range(1, 20)], v.fb[i][1][2], (z0 + z1) / 2)
         if f["surface"] == "plane":
             n = S._rot(v.m, f["normal"])
             if abs(n[2]) > 1e-6:

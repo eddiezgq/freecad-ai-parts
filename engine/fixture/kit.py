@@ -21,7 +21,7 @@ from engine.fixture import groupplate as GP
 PRE = "fixture_element.fap-design."
 STOCK, BLANK, PART = "stock", "blank", "part"
 TIME_S = 60.0                # 求解器的确定性时间上限
-_KIND = {"css": STOCK, "hb": STOCK, "rb": STOCK, "sp": STOCK, "rp": STOCK, "pp": STOCK, "dbp": BLANK, "sjv": BLANK, "sjc": BLANK}
+_KIND = {"css": STOCK, "hb": STOCK, "sp": STOCK, "rp": STOCK, "pp": STOCK, "dbp": BLANK, "sjv": BLANK, "sjc": BLANK}
 
 
 def bodies(cid: str, pin_od_max: float) -> list[tuple[str, str]]:
@@ -92,14 +92,14 @@ def covered(ways: Mapping[str, Sequence[Sequence[str]]], kit: Sequence[str]) -> 
 
 
 # ---------------------------------------------------------------- 底板共用
-def _best(f: GP.Fixture, sh: GP.Shared, step: float) -> tuple[int, float, GP.Spot] | None:
+def _best(f: GP.Fixture, sh: GP.Shared, step: float, turns: Sequence[int]) -> tuple[int, float, GP.Spot] | None:
     """这套夹具放哪儿新打的孔最少（同 groupplate.best_spot 的规则，整批一起算）。返回 (新孔数, 挪多远, 位置)"""
     H = np.array([h[:2] for h in sh.holes], float).reshape(-1, 2)
     bore = np.array([math.nan if h[2] is None else h[2] for h in sh.holes], float)
     G = np.array([(h.x, h.y) for h in f.holes], float)
     gb = np.array([math.nan if h.bore is None else h.bore for h in f.holes], float)
     d, hx, hy, best = sh.d, sh.size[0] / 2, sh.size[1] / 2, None
-    for turn in GP.TURNS:
+    for turn in turns:
         ax, bx, ay, by = GP._span(f, turn, sh.size)
         if ax > bx + 1e-6 or ay > by + 1e-6:
             continue
@@ -137,15 +137,17 @@ def _best(f: GP.Fixture, sh: GP.Shared, step: float) -> tuple[int, float, GP.Spo
 
 
 def plates(fixtures: Sequence[GP.Fixture], size: tuple[float, float], d: float, step: float = 5.0) -> tuple[list[GP.Shared], list[str]]:
-    """把这些夹具的孔并到尽量少的同一档底板上：占地大的先放，每套放到新打孔最少的那块板上，都放不下才起一块新的。
+    """把这些夹具的孔并到尽量少的同一档底板上：占地大的先放，每套放到新打孔最少的那块板上；先都不转，哪块都放不下才许转 180°（转了加工程序要跟着转、操作的人要换边），再不行才起一块新的。
     不保证块数最少。返回 (底板, 单独一块也放不下的)"""
     area = lambda f: (f.box[2] - f.box[0]) * (f.box[3] - f.box[1])
     out, bad = [], []
     for f in sorted(fixtures, key=lambda f: (-area(f), f.id)):
-        got = min(((b[0], b[1], k, b[2]) for k, sh in enumerate(out) if (b := _best(f, sh, step)) is not None), default=None)
+        got = None
+        for turns in ((0,), (180,)):
+            got = got or min(((b[0], b[1], k, b[2]) for k, sh in enumerate(out) if (b := _best(f, sh, step, turns)) is not None), default=None)
         if got is None:
             sh = GP.Shared(tuple(size), d)
-            b = _best(f, sh, step)
+            b = _best(f, sh, step, (0,))
             if b is None:
                 bad.append(f.id)
                 continue

@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "bore",
-   "seconds": 275.5,
+   "seconds": 235.4,
    "outcome": "passed",
    "s_star": 9.19,
    "torque": [
@@ -23,6 +23,9 @@
     "fixture_element.fap-design.hb-m12-100x40x50-r": 3,
     "fixture_element.fap-design.ps-m12-c40-od50x9-77994464": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-115": 3
+   },
+   "studs": {
+    "stud-m12x160": 3
    },
    "plate": {
     "thread": "M12",

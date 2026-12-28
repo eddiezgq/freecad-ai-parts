@@ -49,12 +49,20 @@ def raises(own: Sequence[float]) -> tuple[float, ...]:
     return tuple(own) if KIT is None else tuple(KIT["raise"])
 
 
-def touch(z0: float, z1: float, top_mm: float | None, want: float) -> float:
-    """侧面 z0–z1 这一段上，柱碰在多高：平时就是 want；只用常备件、want 处没有合适的柱时，往下挪到有一档系列柱能用的地方"""
-    if KIT is None or top_mm is None or any(want + KIT["over"] <= h <= top_mm + 1e-9 for h in KIT["side"]):
+def series_post(contact_mm: float, top_mm: float | None) -> float | None:
+    """系列里合用的侧定位柱多高：先要高出接触点 5 mm（side_post R1）；被零件上沿卡住时用不超过上沿的最高一档，至少高出 over"""
+    hs = [float(h) for h in KIT["side"] if top_mm is None or h <= max(contact_mm + KIT["over"], top_mm) + 1e-9]
+    good = [h for h in hs if h >= contact_mm + SIDE_OVER_MM - 1e-9]
+    if good:
+        return min(good)
+    return max((h for h in hs if h >= contact_mm + KIT["over"] - 1e-9), default=None) if top_mm is not None else None
+
+
+def touch(zs: Sequence[float], top_mm: float | None, want: float) -> float:
+    """zs：侧面上碰得到的几个高度。柱碰在多高：平时就是 want；只用常备件、want 处没有合用的柱时，挪到最近的、有合用柱的那个高度"""
+    if KIT is None or series_post(want, top_mm) is not None:
         return want
-    h = max((h for h in KIT["side"] if h <= top_mm + 1e-9), default=0.0)
-    return h - KIT["over"] if z0 < h - KIT["over"] < z1 else want
+    return min((z for z in zs if series_post(z, top_mm) is not None), key=lambda z: (abs(z - want), z), default=want)
 
 
 def _comp(fid: str, model: str, kind: str, layer: str, params: dict, port: dict | None, size, text: str, adr: str = "S18") -> Made:
@@ -196,10 +204,10 @@ def side_post(contact_mm: float, plate: Mapping, top_mm: float | None = None) ->
     if top_mm is not None and H > top_mm:
         H = round(max(contact_mm + 1.0, top_mm), 2)
     if KIT is not None:
-        fit = [float(h) for h in KIT["side"] if h >= contact_mm + KIT["over"] - 1e-9 and (top_mm is None or h <= max(contact_mm + 1.0, top_mm) + 1e-9)]
-        if not fit:
+        fit = series_post(contact_mm, top_mm)
+        if fit is None:
             return Made(None, f"常备的侧定位柱没有合适的高度：要高过 {contact_mm:g}" + (f"、不超过 {top_mm:g}" if top_mm is not None else "") + " mm"), 0.0, 0.0
-        H = fit[0]
+        H = fit
     if not POST_H_MIN_MM <= H <= SIDE_H_MAX_D * D + 1e-9:
         return Made(None, f"侧定位柱高 {H:g} 要在 {POST_H_MIN_MM:g}–{SIDE_H_MAX_D * D:g} 之间（R1）"), 0.0, 0.0
     text = f"圆柱 Ø{D:g} × 高 {H:g} mm，外圆磨光淬硬，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，顶面开内六角；零件侧面靠在外圆上；受推力时的弯曲没有核"

@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "cradle",
-   "seconds": 136.0,
+   "seconds": 116.1,
    "outcome": "passed",
    "s_star": 6.55,
    "torque": [
@@ -23,6 +23,9 @@
     "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3": 2,
     "fixture_element.fap-design.sd-m16-d12-60x25x11-aa85fdb3": 2,
     "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1
+   },
+   "studs": {
+    "stud-m16x160": 2
    },
    "plate": {
     "thread": "M16",

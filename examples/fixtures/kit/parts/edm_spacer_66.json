@@ -9,7 +9,7 @@
  "methods": [
   {
    "family": "vise",
-   "seconds": 4.5,
+   "seconds": 5.2,
    "outcome": "passed",
    "s_star": 28.9,
    "torque": [
@@ -24,7 +24,7 @@
   },
   {
    "family": "soft",
-   "seconds": 22.1,
+   "seconds": 31.7,
    "outcome": "passed",
    "s_star": 9.62,
    "torque": [

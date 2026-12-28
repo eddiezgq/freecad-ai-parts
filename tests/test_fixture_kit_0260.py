@@ -92,7 +92,9 @@ def test_too_big_is_reported_not_dropped():
 def test_series_heights_only_inside_the_switch(plate):
     assert EP.side_post(18.0, plate, 30.0)[2] == 25.0 and EP.rest_post(33.0, plate).comp is not None
     with EP.kit_only():
-        assert EP.side_post(18.0, plate, 30.0)[2] == 20.0
+        assert EP.side_post(18.0, plate, 30.0)[2] == 25.0                                      # 照样高出接触点 5 以上（R1）
+        assert EP.side_post(18.0, plate, 22.0)[2] == 20.0                                      # 被上沿卡住才许少
+        assert EP.side_post(18.0, plate, None)[2] == 25.0 and EP.series_post(124.0, None) is None
         mk, _, h = EP.side_post(20.5, plate, 21.5)
         assert mk.comp is None and h == 0.0 and "没有合适的高度" in mk.why                    # 系列里没有：放不下，不临时做
         assert EP.rest_post(33.0, plate).comp is None and EP.rest_post(31.5, plate).comp is not None
@@ -101,15 +103,31 @@ def test_series_heights_only_inside_the_switch(plate):
 
 
 def test_contact_moves_down_only_when_it_must():
-    assert EP.touch(10.0, 40.0, 40.0, 25.0) == 25.0
+    zs = [10.5, 12.0, 14.8, 18.0]
+    assert EP.touch(zs, 19.0, 15.5) == 15.5
     with EP.kit_only():
-        assert EP.touch(10.0, 40.0, 40.0, 25.0) == 25.0                                        # 有 31.5、40 可用：不挪
-        assert EP.touch(10.0, 19.0, 19.0, 15.5) == 15.0                                        # 只有 16 能用：碰在 15
-        assert EP.touch(17.0, 19.0, 19.0, 18.5) == 18.5                                        # 挪不到零件上：不动，后面自然放不下
+        assert EP.touch([10.0, 25.0], 40.0, 25.0) == 25.0                                      # 有 31.5 可用：不挪
+        assert EP.touch(zs, 19.0, 15.5) == 14.8                                                # 只有 16 能用：挪到零件上真有的、最近的高度
+        assert EP.touch([17.0, 18.0], 19.0, 18.5) == 18.5                                      # 挪不到：不动，后面自然放不下
 
 
 # ---------------------------------------------------------------- 存下的结果
-def test_saved_summary_is_reproducible():
+def test_rules_agree_with_the_generator():
+    from tools.fixture_m1 import kit as TK
+    p = TK.params()
+    assert p["pin_od_max_mm"] == EP.SPIGOT_OVER_MM and set(p["seat_shank_mm"]) == set(p["shared_plates_mm"]) == {"M8", "M12", "M16"}
+    assert all(a in F.DRILL_LENGTHS and b in F.DRILL_WIDTHS for s in p["shared_plates_mm"].values() for a, b in s)
+
+
+def test_saved_summary_is_recomputed():
+    """从每件的结果重新算一遍，和存下的一字不差（覆盖曲线每一点都证到最优）"""
+    from tools.fixture_m1 import kit as TK
+    d = json.loads((TK.HOME / "kit.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(TK.summary())) == d and all(c["optimal"] and c["parts"] == c["best"] for c in d["curve"]) and d["least_before"]["optimal"]
+    assert (TK.HOME / "README.md").read_text(encoding="utf-8") == TK.markdown(d)
+
+
+def test_saved_summary_is_consistent():
     from tools.fixture_m1 import kit as TK
     d = json.loads((TK.HOME / "kit.json").read_text(encoding="utf-8"))
     od = TK.params()["pin_od_max_mm"]

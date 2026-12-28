@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 51.6,
+   "seconds": 38.5,
    "outcome": "passed",
    "s_star": 5.85,
    "torque": [
@@ -23,9 +23,13 @@
     "fixture_element.fap-design.css-m12-240x50x40-a105-z25.88-f0aa02b6ba": 1,
     "fixture_element.fap-design.dbp-m12-400x400x50": 1,
     "fixture_element.fap-design.hb-m12-100x40x50-r": 1,
-    "fixture_element.fap-design.sp-m12-d25x31.5-acbe4ef2": 1,
-    "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 2,
+    "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 1,
+    "fixture_element.fap-design.sp-m12-d25x50-4e683b59": 2,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 2,
+    "stud-m12x160": 1
    },
    "plate": {
     "thread": "M12",

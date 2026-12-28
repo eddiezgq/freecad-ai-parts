@@ -10,7 +10,7 @@
  "methods": [
   {
    "family": "pins",
-   "seconds": 7.6,
+   "seconds": 10.3,
    "outcome": "passed",
    "s_star": 6.51,
    "torque": [
@@ -29,6 +29,10 @@
     "fixture_element.fap-design.ps-m12-c40-od50x9-77994464": 1,
     "fixture_element.fap-design.ps-m12-r50-od60x9-338049d6": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x160": 1,
+    "stud-m12x200": 2
    },
    "plate": {
     "thread": "M12",
@@ -134,7 +138,7 @@
   },
   {
    "family": "flat4",
-   "seconds": 9.4,
+   "seconds": 12.9,
    "outcome": "passed",
    "s_star": 4.64,
    "torque": [
@@ -151,6 +155,10 @@
     "fixture_element.fap-design.hb-m12-100x40x50-r": 2,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4,
     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 3
+   },
+   "studs": {
+    "stud-m12x160": 2,
+    "stud-m12x200": 2
    },
    "plate": {
     "thread": "M12",
@@ -286,7 +294,7 @@
   },
   {
    "family": "site",
-   "seconds": 19.7,
+   "seconds": 20.7,
    "outcome": "passed",
    "s_star": 9.08,
    "torque": [
@@ -305,6 +313,10 @@
     "fixture_element.fap-design.ps-m12-c40-od50x9-77994464": 1,
     "fixture_element.fap-design.ps-m12-r50-od60x9-338049d6": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x160": 2,
+    "stud-m12x200": 1
    },
    "plate": {
     "thread": "M12",

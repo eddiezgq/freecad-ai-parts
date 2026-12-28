@@ -10,7 +10,7 @@
  "methods": [
   {
    "family": "cradle",
-   "seconds": 24.9,
+   "seconds": 21.5,
    "outcome": "passed",
    "s_star": 5.89,
    "torque": [
@@ -29,6 +29,9 @@
     "fixture_element.fap-design.sd-m8-d51-19x65x20.75-fe072825": 1,
     "fixture_element.fap-design.sd-m8-d55-30x65x21.75-ebe34363": 1,
     "fixture_element.fap-design.sp-m8-d20x50-76b20160": 1
+   },
+   "studs": {
+    "stud-m8x160": 2
    },
    "plate": {
     "thread": "M8",
@@ -116,7 +119,7 @@
   },
   {
    "family": "site",
-   "seconds": 9.5,
+   "seconds": 7.7,
    "outcome": "passed",
    "s_star": 9.31,
    "torque": [
@@ -130,6 +133,9 @@
     "fixture_element.fap-design.dbp-m8-300x300x50": 1,
     "fixture_element.fap-design.sp-m8-d20x16-897f374d": 2,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 3
+   },
+   "studs": {
+    "stud-m8x80": 3
    },
    "plate": {
     "thread": "M8",
@@ -215,7 +221,7 @@
   },
   {
    "family": "chuck",
-   "seconds": 19.5,
+   "seconds": 18.7,
    "outcome": "passed",
    "s_star": 8.61,
    "torque": [

@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "bore",
-   "seconds": 26.3,
+   "seconds": 17.3,
    "outcome": "passed",
    "s_star": 5.71,
    "torque": [
@@ -23,6 +23,9 @@
     "fixture_element.fap-design.dbp-m16-500x500x50": 1,
     "fixture_element.fap-design.ps-m16-c70-od68x9-0e72a5d4": 1,
     "fixture_element.fap-design.rp-m16-d35x10-eba384a2": 3
+   },
+   "studs": {
+    "stud-m16x160": 3
    },
    "plate": {
     "thread": "M16",

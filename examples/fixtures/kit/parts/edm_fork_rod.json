@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "cradle",
-   "seconds": 47.1,
+   "seconds": 36.5,
    "outcome": "passed",
    "s_star": 6.14,
    "torque": [
@@ -25,6 +25,9 @@
     "fixture_element.fap-design.sd-m12-d40-18x50x18-6aefe345": 2,
     "fixture_element.fap-design.sd-m12-d40-40x50x18-b47fef3d": 2,
     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "studs": {
+    "stud-m12x160": 4
    },
    "plate": {
     "thread": "M12",

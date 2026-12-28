@@ -10,7 +10,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 5.1,
+   "seconds": 5.5,
    "outcome": "passed",
    "s_star": 6.92,
    "torque": [
@@ -25,6 +25,9 @@
     "fixture_element.fap-design.dbp-m8-300x200x50": 1,
     "fixture_element.fap-design.sp-m8-d20x20-d0841d1e": 3,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 3
+   },
+   "studs": {
+    "stud-m8x100": 3
    },
    "plate": {
     "thread": "M8",
@@ -132,7 +135,7 @@
   },
   {
    "family": "soft",
-   "seconds": 8.6,
+   "seconds": 7.5,
    "outcome": "passed",
    "s_star": 9.13,
    "torque": [

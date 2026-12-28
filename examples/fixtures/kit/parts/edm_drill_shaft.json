@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "soft",
-   "seconds": 10.6,
+   "seconds": 6.1,
    "outcome": "passed",
    "s_star": 4.92,
    "torque": [

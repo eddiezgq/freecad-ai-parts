@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "site",
-   "seconds": 22.3,
+   "seconds": 25.4,
    "outcome": "passed",
    "s_star": 9.21,
    "torque": [
@@ -26,6 +26,10 @@
     "fixture_element.fap-design.ps-m12-c9.842-od25x9-85a677a9": 1,
     "fixture_element.fap-design.ps-m12-r9.842-od25x9-ad929f42": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 1,
+    "stud-m12x200": 2
    },
    "plate": {
     "thread": "M12",

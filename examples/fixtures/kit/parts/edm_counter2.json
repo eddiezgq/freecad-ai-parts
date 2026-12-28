@@ -8,7 +8,7 @@
  "methods": [
   {
    "family": "cradle",
-   "seconds": 51.7,
+   "seconds": 50.6,
    "outcome": "passed",
    "s_star": 8.67,
    "torque": [
@@ -24,6 +24,9 @@
     "fixture_element.fap-design.hs-m16-d30-130x110x39.5-a5b766e9": 2,
     "fixture_element.fap-design.sd-m16-d30-60x40x15.5-91e7e891": 4,
     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1
+   },
+   "studs": {
+    "stud-m16x160": 4
    },
    "plate": {
     "thread": "M16",
