@@ -3763,7 +3763,8 @@ def path_geometry(op):
     def model(p):
         return FreeCAD.Vector(*to_model(job, side, *_unframe(fr, *p)))
 
-    segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)))
+    turn = getattr(job, "Kind", "") == "turn" and op.OpKind not in LIVE_KINDS      # 车削不按方向判（ADR-0354）
+    segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)), turn=turn)
     per = PD.dash_period(segs)
     out = []
     for sg in segs:
