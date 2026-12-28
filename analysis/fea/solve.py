@@ -448,9 +448,35 @@ def _mesh_key(step_path, *args):
     return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
 
 
-def _same_mesh(gmsh, rows) -> bool:
+def _counts(gmsh) -> list:
+    """每个几何元素上的节点数、单元数"""
     m = gmsh.model.mesh
-    return all(len(m.getNodes(d, t)[0]) == len(n[0]) and [len(x) for x in m.getElements(d, t)[1]] == [len(x) for x in e[1]] for d, t, n, e in rows)
+    return [(d, t, len(m.getNodes(d, t)[0]), [len(x) for x in m.getElements(d, t)[1]]) for d, t in gmsh.model.getEntities()]
+
+
+def _same_mesh(gmsh, counts) -> bool:
+    return _counts(gmsh) == counts
+
+
+def _mesh_file(gmsh, data: bytes | None = None) -> bytes:
+    """当前网格存成 gmsh 二进制文件的内容（带曲面参数）；给了 data 就把它放回当前几何。
+    不逐个几何元素加：addElements 每调一次就重建一遍全部节点的索引，小平面实体有上万个面，放回一次要两分半（细则-F21 实测，现在 0.2 秒）"""
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "keep.msh"
+        if data is not None:
+            f.write_bytes(data)
+            gmsh.merge(str(f))
+            return data
+        opts = {"Mesh.Binary": 1, "Mesh.SaveAll": 1, "Mesh.SaveParametric": 1, "Mesh.MshFileVersion": 4.1}
+        old = {o: gmsh.option.getNumber(o) for o in opts}
+        try:
+            for o, v in opts.items():
+                gmsh.option.setNumber(o, v)
+            gmsh.write(str(f))
+        finally:
+            for o, v in old.items():
+                gmsh.option.setNumber(o, v)
+        return f.read_bytes()
 
 
 def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, crack=None, curvature=CURVATURE):
@@ -462,21 +488,14 @@ def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None
     if hit is None:
         ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
         if len(tets) <= MESH_KEEP_ELEMENTS:
-            m = gmsh.model.mesh
-            rows = [(d, t, m.getNodes(d, t), m.getElements(d, t)) for d, t in gmsh.model.getEntities()]
             attrs = {a: gmsh.model.getAttribute(a) for a in gmsh.model.getAttributeNames() if a.startswith("fap_")}
-            _kept[key] = rows, attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
+            _kept[key] = _mesh_file(gmsh), _counts(gmsh), attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
             while len(_kept) > MESH_KEEP:
                 _kept.popitem(last=False)
         return ntags, xyz, tets
-    rows, attrs, options, out = hit
-    for d, t, (nt, x, par), _ in rows:
-        if len(nt):                                      # 改过直边的网格，曲面上有些节点没有曲面参数：个数对不上就不带参数
-            gmsh.model.mesh.addNodes(d, t, nt, x, par if len(par) == d * len(nt) else [])
-    for d, t, _, (et, etg, en) in rows:
-        if len(et):
-            gmsh.model.mesh.addElements(d, t, et, etg, en)
-    if not _same_mesh(gmsh, rows):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
+    data, counts, attrs, options, out = hit
+    _mesh_file(gmsh, data)
+    if not _same_mesh(gmsh, counts):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
         del _kept[key]
         gmsh.model.mesh.clear()
         return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)

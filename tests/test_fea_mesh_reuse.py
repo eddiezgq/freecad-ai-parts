@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 
+import numpy as np
 import pytest
 
 pytest.importorskip("gmsh")
@@ -94,3 +95,18 @@ def test_a_mesh_that_cannot_be_put_back_is_made_again(tmp_path, monkeypatch, cou
     n = len(count)
     monkeypatch.setattr(S, "_same_mesh", lambda *_: False)
     assert _run(_study(step)) == first and len(count) > n
+
+
+def test_putting_a_mesh_back_does_not_add_face_by_face(monkeypatch, tmp_path):
+    """拓扑优化出来的实体有上万个小平面，逐个面加单元时 gmsh 每次重建全部索引，放回一次要两分半（细则-F21，修之前红）"""
+    step = _plate(tmp_path / "a.step")
+    with S._LOCK:
+        g = S._gmsh()
+        S._kept.clear()
+        S.load_step(g, step, tmp_path)
+        a = S.mesh_step(g, step, 6.0, [], 100000)
+        S.load_step(g, step, tmp_path)
+        monkeypatch.setattr(g.model.mesh, "addElements", lambda *_a: pytest.fail("逐个几何元素加单元"))
+        monkeypatch.setattr(S, "mesh", lambda *_a, **_k: pytest.fail("重新划了网格"))
+        b = S.mesh_step(g, step, 6.0, [], 100000)
+    assert all(np.array_equal(x, y) for x, y in zip(a, b))

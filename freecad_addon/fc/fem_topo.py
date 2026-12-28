@@ -257,4 +257,23 @@ def place(design: dict):
     an = B.study_to_fem(doc, study)
     if result.get("status") == "ok":
         F.finish_run(an, result, vd)
+        _show_stress(doc)
     return doc, an
+
+
+def _show_stress(doc) -> None:
+    """直接看到应力云图：小平面实体的棱线太密，盖住云图；先藏起来，要看实体时在模型树里显示"""
+    for o in doc.Objects:
+        v = getattr(o, "ViewObject", None)
+        if v is None:
+            continue
+        if "FapBody" in o.PropertiesList:
+            v.DisplayMode = "Shaded"
+            v.Visibility = False
+        elif o.TypeId == "Fem::FemPostPipeline" and v.Visibility:
+            v.DisplayMode = "Surface"
+            for name in ("von Mises Stress", "vonMises"):
+                if name in v.getEnumerationsOfProperty("Field"):
+                    v.Field = name
+        elif o.TypeId.startswith("Fem::FemMesh"):
+            v.Visibility = False

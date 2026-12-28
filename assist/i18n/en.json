@@ -98,7 +98,7 @@
 "最小壁厚要填一个大于 0 的数（mm）": "Enter a minimum wall thickness greater than 0 (mm)",
 "最小壁厚（mm）": "Minimum wall thickness (mm)",
 "最薄处 mm": "Thinnest mm",
-"最薄处约 {} mm（要求 {} mm，限 {} %）；原零件自己的薄壁不算": "Thinnest place about {} mm (required {} mm, limit {} %); thin walls of the original part are not counted",
+"最薄处约 {} mm（要求 {} mm，限 {} %）；原零件自己的薄壁、保留区不算": "Thinnest place about {} mm (required {} mm, limit {} %); thin walls of the original part and the kept region are not counted",
 "最薄的壁、最细的杆做到多粗。越小格子越细、越慢": "How thick the thinnest wall or bar should be. Smaller means a finer grid and a longer run",
 "有载荷落在格子没有覆盖到的薄处：请把最小壁厚调小": "A load falls on a thin place the grid does not cover: reduce the minimum wall thickness",
 "本零件由原零件去掉多余材料得到：在同样的载荷、约束下，给定留下的材料，使刚度最大。优化只用来找形状，本报告的强度和变形都来自对新零件重新做的有限元。": "This part was obtained from the original part by removing unneeded material: maximum stiffness for the given amount of material under the same loads and supports. The optimisation only finds the shape; the strength and deformation in this report come from a new finite element analysis of the new part.",

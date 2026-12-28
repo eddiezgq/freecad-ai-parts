@@ -275,7 +275,7 @@ THIN_SHARE = 0.02                    # 中间层上比“最薄处”还薄的�
 
 def thickness(model: dict, p, t) -> float:
     """实体外形（点、三角形，mm）上量的最薄处：壁、杆中间层上内切球的直径，取 2 % 分位。格子比优化用的细到四分之一。
-    直角边、尖角处内切球沿角平分线一路变大，不是中间层，不算"""
+    直角边、尖角处内切球沿角平分线一路变大，不是中间层，不算；保留区（人给的保留厚度）也不算"""
     from analysis.fea.topology.model import fill
 
     k = 4
@@ -291,6 +291,8 @@ def thickness(model: dict, p, t) -> float:
         return d, v & (d >= maximum_filter(d, 3) - 0.35 * min(h))
     d, mid = middle(on)
     mid &= ~binary_dilation(middle(np.pad(whole, 1))[1], iterations=k)      # 原零件自己的薄壁不是优化造成的
+    if model.get("keep") is not None:
+        mid &= ~binary_dilation(np.pad(model["keep"].repeat(k, 0).repeat(k, 1).repeat(k, 2), 1), iterations=k)      # 保留区多厚由人定（保留厚度），不按最小壁厚查
     if not mid.any():
         return float("inf")
     return float(2 * np.quantile(d[mid], THIN_SHARE) - min(h) / 2)

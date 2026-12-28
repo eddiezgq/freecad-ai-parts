@@ -129,7 +129,7 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
     if math.isfinite(thick):
         res["thinnest_mm"] = round(thick, 2)
     items.append(trust.item("最小壁厚", trust.PASS if thick >= THICK_SHARE * spec["min_size_mm"] else trust.UNKNOWN,
-                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁不算" if math.isfinite(thick)
+                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁、保留区不算" if math.isfinite(thick)
                             else "没有新做出来的薄壁", "把最小壁厚调大一些再算"))
     if M["form"].any:
         worst = max(solid.form_violation(M, p, t), key=lambda v: v[1])

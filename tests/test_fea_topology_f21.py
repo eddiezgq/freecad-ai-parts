@@ -221,6 +221,15 @@ def test_thickness_of_a_known_web(w):
     assert solid.thickness(M, *_slab((0, 9 - w / 2, 0), (60, 9 + w / 2, 30))) == pytest.approx(w, abs=0.75)
 
 
+def test_kept_wall_is_not_measured_as_thin():
+    """保留区多厚由人定：安装孔周围只留 4 mm 不该让“最小壁厚 10 mm”判未知（12-28 界面验收时发现，修之前红）"""
+    M = {"active": np.ones((40, 20, 20), bool), "n": (40, 20, 20), "size": (1.5, 1.5, 1.5), "origin": np.zeros(3), "keep": np.zeros((40, 20, 20), bool)}
+    shape = _slab((0, 7, 0), (60, 11, 30))
+    assert solid.thickness(M, *shape) == pytest.approx(4, abs=0.75)
+    M["keep"][:, 4:8] = True
+    assert solid.thickness(M, *shape) == math.inf
+
+
 def test_thin_members_are_dropped_and_thick_ones_kept():
     M = _fake((32, 20, 20))
     rho = np.zeros(M["n"])
