@@ -144,9 +144,21 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
         base["eased"] = True
     if (sr["scheme"].get("template") or "").startswith("site-") and (hit := collide(run, step)):
         why = f"精确复核没过，这套不能用：{'；'.join(hit[:3])}"
+    dent, cap = [], 1.0
+    if why is None:
+        dent, why = CR.dents(cs, press, run.get("scheme") or {}, geom, float(m["elastic_modulus_mpa"]), float(m["poisson_ratio"]))
+    if dent and why is None:                               # 先查压痕（ADR-0260 S26）：便宜，超了就不用做有限元
+        lim, (at, p0) = p["dent_yield_ratio"] * m["yield_strength_mpa"], max(dent, key=lambda q: q[1])
+        base["dent"], cap = {"pressure_mpa": round(p0, 1), "limit_mpa": round(lim, 1), "where": at}, min(1.0, (lim / p0) ** 2)
+        lo = round(hold["required"] / hold["s_star"], 4)
+        if cap < max(lo, p["torque_min_share"]):
+            return out("fail", "contact", **base, torque_low=lo, torque_high=round(cap, 4))
+    def capped(s: float) -> tuple[float, float]:
+        a, b = CR.window(s, base["allow_mpa"], hold["s_star"], hold["required"])
+        return a, min(b, round(cap, 4))
     if why is None:
         top = CR.straight(cs, press, *_solid(step))
-        if top is not None and (w := CR.window(top, base["allow_mpa"], hold["s_star"], hold["required"]))[0] <= w[1] and w[1] * loose >= p["torque_min_share"]:
+        if top is not None and (w := capped(top))[0] <= w[1] and w[1] * loose >= p["torque_min_share"]:
             return out("pass", "geometry", **base, stress_mpa=round(top, 1), torque_low=w[0], torque_high=w[1], yield_need_mpa=round(top * w[0] * p["yield_safety"], 1))
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
         from tools.fixture_m1 import extract_part_occ as X
@@ -162,7 +174,7 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
     if not ccx:
         return out("unknown", "fem", **base, why="这台机器没有 CalculiX，有限元没算")
     from analysis.fea import fixture_crush as FE
-    win = lambda s: CR.window(s, base["allow_mpa"], hold["s_star"], hold["required"])
+    win = capped
     r = FE.run(lambda size: make(size)[0], [h / p["mesh_ratio"] ** k for k in range(3)], ccx, exclude_mm=p["exclude_mm"], agree=p["mesh_agree"], enough=lambda s: win(s)[1] * p["fail_fast"] < win(s)[0],
                walls=len(geom["faces"]) <= FACES_MAX)
     if "why" in r:
@@ -176,6 +188,10 @@ def say(c: dict) -> str:
     """一句人话"""
     if c["status"] == "unknown":
         return f"压不压得坏没有结论：{c['why']}"
+    if c["by"] == "contact":
+        q = c["dent"]
+        return (f"会压出印子：额定力矩时 {q['where']} 和外圆的接触压强 {q['pressure_mpa']:.0f} MPa，不留印的上限 {q['limit_mpa']:.0f} MPa（{c['material']}{'，没给材料，按它假定' if c['assumed'] else ''}）；"
+                f"力矩最多拧到额定的 {c['torque_high']:.1%}，可是至少要 {max(c['torque_low'], CR.table()['params']['torque_min_share']['value']):.0%}")
     if "stress_mpa" not in c:
         return "压板都正对支承，下面一路实心，不会压坏"
     m = f"{c['material']}{'（没给材料，按它假定）' if c['assumed'] else ''}"

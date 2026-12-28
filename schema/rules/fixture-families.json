@@ -2031,6 +2031,116 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S24：专用件，换零件要重做；只给小件用。零件底面要平"
+    },
+    {
+      "id": "half_seat",
+      "title": "半圆座：代替 V 形块托横放的轴，两颗螺钉在两侧凸缘上拧进按零件开孔的底板",
+      "kind": "v_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R4"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R5"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "上面开半圆槽，孔径 = 托的外圆直径 + 0.05 mm（fixture-crush 的 seat_gap_mm），按轴的实际尺寸配镗，两块座装在底板上一次镗准同轴",
+          "reason": "V 口只在两条线上碰，压力大了留印；半圆槽碰的是一片。两块座分开镗，轴线对不齐会别住轴"
+        },
+        {
+          "id": "R2",
+          "text": "轴线高 = 槽底厚 + 半径；槽底到底面的厚度不小于凸缘厚、也不小于 8 mm；座顶比轴线低 0.5 mm",
+          "reason": "槽底太薄会弯；座顶低一点，压瓦和座不会先碰上"
+        },
+        {
+          "id": "R3",
+          "text": "长同 V 形块（v_block_side_flange R5）：4d、2.5d、8d 三档",
+          "reason": "同一套摆法"
+        },
+        {
+          "id": "R4",
+          "text": "中间宽 = 外圆直径 + 螺纹直径，两侧凸缘的厚、螺钉位置同 v_block_side_flange R3",
+          "reason": "同一套装法"
+        },
+        {
+          "id": "R5",
+          "text": "用钢；槽面不淬硬、磨光，硬度出图时定",
+          "reason": "比零件硬太多，边上容易划伤轴"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S26。夹具教材里的半圆孔定位"
+    },
+    {
+      "id": "press_saddle",
+      "title": "压瓦：垫在压板鼻端和横放的轴中间，下面是半圆弧，上面是平的",
+      "kind": "spacer",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "下面圆弧的直径 = 外圆直径 + 0.05 mm，包住轴顶两边各 60°；平顶比轴顶高 8 mm；宽 = 外圆直径 + 10 mm 向上圆整到 5 mm 的倍数",
+          "reason": "60° 以外几乎不受力；8 mm 厚压板鼻端压不弯它（设计选择）"
+        },
+        {
+          "id": "R2",
+          "text": "长 = 压板宽，不超过这段外圆能碰到的长度",
+          "reason": "长过压板的部分不受力"
+        },
+        {
+          "id": "R3",
+          "text": "用钢，圆弧面磨光；用一颗小螺钉松松地挂在压板鼻端下面，防止丢",
+          "reason": "换零件时不用另外找"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S26：压板的调法、压力和不垫时一样，压紧点高 8 mm"
     }
   ]
 }

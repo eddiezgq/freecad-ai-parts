@@ -1,0 +1,169 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 187.73
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 117.09
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 428.29
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.kurt-manufacturing-company.dx6",
+  "license": "params-only",
+  "model": "DX6",
+  "note": "参数取自厂商公开说明书（英制换算）；四个 1/2 英寸安装孔的孔位没录，装在机床工作台或底板上照说明书图 5",
+  "params": {
+    "clamping_force_n": {
+      "condition": "手柄力矩 80 ft·lbf = 108.5 N·m；各档力矩对应的夹紧力见 scheme-vise 的 force",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“80 / 7,350”，英制换算"
+      },
+      "value": 32694
+    },
+    "element_kind": {
+      "condition": "固定钳口定位、活动钳口夹紧；一件管两件事",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“DX6 CROSSOVER ANGLOCK VISE”，英制换算"
+      },
+      "value": "vise"
+    },
+    "height_mm": {
+      "condition": "钳口顶",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“A 2.875；H 1.735”，英制换算"
+      },
+      "value": 117.09
+    },
+    "jaw_opening_range_mm": {
+      "condition": "标准钳口装在里面的位置；换位置能开得更大，没录",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“AA 9.080”，英制换算"
+      },
+      "value": [
+        0.0,
+        230.63
+      ]
+    },
+    "jaw_width_mm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“B 6.000”，英制换算"
+      },
+      "value": 152.4
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“C 16.862”，英制换算"
+      },
+      "value": 428.29
+    },
+    "material": {
+      "condition": "钳口板；钳身是球墨铸铁",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“80,000 psi ductile iron body, hardened vise bed & jaw plates”，英制换算"
+      },
+      "value": "steel"
+    },
+    "max_tightening_torque_nm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“TORQUE FT-LBS 80”，英制换算"
+      },
+      "value": 108.5
+    },
+    "push_face_height_range_mm": {
+      "condition": "钳口面在高度方向的范围，从钳身底面量起：下端就是导轨面",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“A 2.875；H 1.735”，英制换算"
+      },
+      "value": [
+        73.02,
+        117.09
+      ]
+    },
+    "width_mm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-kurt-dx6-manual",
+        "note": "说明书原文“I 7.391”，英制换算"
+      },
+      "value": 187.73
+    }
+  },
+  "ports": [],
+  "status": "active",
+  "vendor": "Kurt Manufacturing Company"
+}

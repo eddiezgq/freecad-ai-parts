@@ -53,6 +53,85 @@ def _dot(a, b) -> float:
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+def _barrel(c: Mapping, geom: Mapping) -> tuple[float, list[float], list[float], float, float] | None:
+    """接触点 c 落在哪段外圆上、是不是顺着半径压的：(半径, 轴上一点, 轴向, 这段外圆在轴上的起止)；不是返回 None"""
+    p = c["point_mm"]
+    got = None
+    for f in geom["faces"]:
+        if f["surface"] != "cylinder" or f.get("inner") or not f.get("bbox_mm"):
+            continue
+        a, q = f["axis_dir"], f["axis_point"]
+        d = [x - y for x, y in zip(p, q, strict=True)]
+        t = _dot(d, a)
+        if abs(math.dist(d, [t * x for x in a]) - f["radius_mm"]) > 0.05 or abs(_dot(c["normal"], a)) > 1e-3:
+            continue
+        k = max(range(3), key=lambda i: abs(a[i]))             # 轴向顺着坐标轴的才量得准起止；斜的按外包，偏长，不收
+        if abs(a[k]) < 1 - 1e-6:
+            continue
+        lo, hi = sorted((f["bbox_mm"][j][k] - q[k]) / a[k] for j in (0, 1))
+        if lo - 0.05 <= t <= hi + 0.05:
+            got = (f["radius_mm"], q, a, min(lo, got[3]), max(hi, got[4])) if got and got[2] == a and got[1] == q else got or (f["radius_mm"], q, a, lo, hi)
+    return got
+
+
+def hertz(q: float, r1: float, r2: float | None, e1: float, nu1: float, e2: float, nu2: float) -> float:
+    """线接触的最大压强：q 每毫米的力，r1 圆柱半径，r2 凹槽半径（None：平面）"""
+    es = 1.0 / ((1 - nu1**2) / e1 + (1 - nu2**2) / e2)
+    k = 1.0 / r1 - (1.0 / r2 if r2 else 0.0)
+    return math.sqrt(q * es * k / math.pi)
+
+
+STEEL = (206000.0, 0.3)             # 元件都是钢
+
+
+def dents(contacts: Sequence[Mapping], press: Sequence[float], sch: Mapping, geom: Mapping, e_mpa: float, nu: float) -> tuple[list[tuple[str, float]], str | None]:
+    """压在外圆上的每一处的最大接触压强 [(哪里, MPa)]（规则表 fixture-crush 的 dent）。sch：方案的摆放（rotation、offset、pieces）。
+    压板压的都是平面返回空；压在外圆上却量不出接触多长的给原因"""
+    m, off, out, gap = sch.get("rotation"), sch.get("offset"), [], _p("seat_gap_mm") / 2
+    cl = [c for c in contacts if c["role"] == "clamp"]
+    on = [(c, f, b) for c, f in zip(cl, press, strict=True) if (b := _barrel(c, geom))]
+    if not on:
+        return [], None
+    if not m or not sch.get("pieces"):
+        return [], "压板压在外圆上，记录里没有件的位置，接触多长量不出来"
+    pcs = {p["name"]: p for p in sch["pieces"]}
+
+    def along(piece: Mapping, b) -> tuple[float, float]:       # 件和这段外圆在轴向上都占到的那一截
+        ax = [sum(m[r][k] * b[2][k] for k in range(3)) for r in range(3)]
+        q = [sum(m[r][k] * b[1][k] for k in range(3)) + off[r] for r in range(3)]
+        k = max(range(3), key=lambda i: abs(ax[i]))
+        ts = [(x[k] - q[k]) / ax[k] for bx in piece["boxes"] for x in bx]
+        return max(min(ts), b[3]), min(max(ts), b[4])
+    seats: dict[str, list] = {}
+    for c, f, b in on:
+        pad = pcs.get(f"{c['name']} 压瓦")
+        s0, s1 = along(pcs[c["name"]], b)
+        if pad:
+            p0, p1 = along(pad, b)
+            s0, s1 = max(s0, p0), min(s1, p1)
+        if s1 - s0 < 1.0:
+            return [], f"{c['name']} 和外圆碰到的长度量不出来"
+        out.append((f"{c['name']}{' 的压瓦' if pad else ''}", _press_on(f, s1 - s0, b[0], b[0] + gap if pad else None, 2 * b[0] * math.sin(math.radians(60)), e_mpa, nu)))
+        t = _dot([x - y for x, y in zip(c["point_mm"], b[1], strict=True)], b[2])
+        under = [r for r in contacts if r["role"] == "locate" and r["name"].split("-")[0] in pcs and _dot(r["normal"], c["normal"]) < -UP and (rb := _barrel(r, geom)) and abs(rb[0] - b[0]) < 0.01
+                 and abs(_dot([x - y for x, y in zip(r["point_mm"], b[1], strict=True)], b[2]) - t) <= _p("offset_max_mm")]
+        if not under:
+            return [], f"{c['name']} 正下方没有托着外圆的件，压力分到哪里算不出来"
+        seats.setdefault(under[0]["name"].split("-")[0], []).append((f, b, -_dot(under[0]["normal"], c["normal"])))
+    for name, fs in seats.items():
+        b, (s0, s1) = fs[0][1], along(pcs[name], fs[0][1])
+        half, f, L = ".hs-" in pcs[name]["id"], max(q[0] for q in fs), (s1 - s0) / len(fs)
+        if L < 1.0:
+            return [], f"{name} 和外圆碰到的长度量不出来"
+        out.append((name, _press_on(f, L, b[0], b[0] + gap, 2 * b[0], e_mpa, nu) if half else _press_on(f / (2 * fs[0][2]), L, b[0], None, 0.0, e_mpa, nu)))
+    return out, None
+
+
+def _press_on(f: float, length: float, r: float, groove: float | None, width: float, e: float, nu: float) -> float:
+    p = hertz(f / length, r, groove, e, nu, *STEEL)
+    return max(p, 4 / math.pi * f / (width * length)) if groove else p
+
+
 def bearing(contacts: Sequence[Mapping]) -> list[Mapping]:
     """承压板力的接触点"""
     cl = [c["normal"] for c in contacts if c["role"] == "clamp"]
