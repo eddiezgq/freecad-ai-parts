@@ -370,6 +370,18 @@ def finish_page(doc, wq, page, tpl, body, pl: dict, texts: list[str], *, name, d
     doc.recompute()
 
 
+def fill_tolerances(wq, page, pl: dict) -> None:
+    """支架、轴承座、箱体：配合、位置度以外的公差按问渠“自动标公差”同一套规则补齐（ADR-0357）。
+    标了什么、依据写进 marks；没有依据的写进 todo。界面层太旧、没有这个功能：原来那几条照旧请人补。"""
+    if getattr(wq, "autotolcmd", None) is None:
+        pl["todo"] += pl.pop("surface_todo", [])
+        return
+    pl.pop("surface_todo", None)
+    done, asks = wq.autotolcmd.fill(page)
+    pl["marks"] += done
+    pl["todo"] += asks
+
+
 def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, mass_kg: float | None):
     from wenquest import drawviews, partdraw
 
@@ -487,6 +499,8 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     partdraw.section_axes(sec, 0.0, total, [0.0, -a["pcd_mm"] / 2, b["pcd_mm"] / 2])
     finish_page(doc, wq, page, tpl, body, pl, [T(f"上半剖过沉孔，下半剖过螺纹孔（剖切面转 {abs(ang_b):g}°）")]
                 + ([T(f"凸台根部圆角 R{g['root_fillet_mm']:g}")] if g["root_fillet_mm"] else []), name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
+    if hasattr(partdraw, "cut_marks"):                   # 旋转剖的剖切符号、“A—A”（GB/T 4458.6）；旧版界面层没有
+        partdraw.cut_marks(rnd, sec, ang_b, ang_a, D / 2)
     wq.arrange.arrange(page)                             # 加了公差，字变长了：重新排开
     doc.recompute()
     return page, checks

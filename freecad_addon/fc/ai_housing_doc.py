@@ -102,11 +102,12 @@ def plan(result: dict) -> dict:
              f"挡肩孔 Ø{g['shoulder_d_mm']:g}、孔底圆角 R{g['bore_fillet_mm']:g}：轴承 {c['bearing']['model']} 样本的安装尺寸"]
     if it3 and it4:
         marks.append(f"轴承孔圆柱度 {it4 / 2000:g}（IT4/2）、挡肩跳动 {it3 / 1000:g}（IT3）、Ra {D.RA_BORE_UM:g}：NSK E1103c Part A 表 13.1，取较严的一头")
-    todo = ["轴承孔轴线对底面的平行度、轴线高的公差：看整机要求，没有依据，请人定", "底面的平面度和粗糙度：没有依据，请人定（摩擦系数是按原话给的）",
+    todo = ["轴承孔轴线对底面的平行度、轴线高的公差：看整机要求，没有依据，请人定",
             "端盖止口与轴承孔的配合、止口长度：看端盖", "底脚螺钉长度：试验台或机架的螺纹深度不是本零件的数据", "拔模斜度、加工余量、铸件尺寸公差等级：和铸造厂定"]
     if result.get("status") != "pass":
         todo.insert(0, "有限元校核没有得出结论，出图前要人确认强度")
-    return {"pos_base": pb, "cylindricity": it4 / 2000 if it4 else None, "runout": it3 / 1000 if it3 else None, "marks": marks, "todo": todo}
+    return {"pos_base": pb, "cylindricity": it4 / 2000 if it4 else None, "runout": it3 / 1000 if it3 else None, "marks": marks, "todo": todo,
+            "surface_todo": ["底面的平面度和粗糙度：没有依据，请人定（摩擦系数是按原话给的）"]}
 
 
 def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, mass_kg: float | None):
@@ -200,4 +201,5 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     if tr:                                                   # 交点藏在两侧圆角之间，图上没有点可标
         texts.insert(0, T(f"筋：外端平头高 {g['rib_land_mm']:g}，斜面与立座的理论交点高 {g['rib_top_mm']:g}"))
     P.finish_page(doc, wq, page, tpl, body, pl, texts, name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
+    P.fill_tolerances(wq, page, pl)
     return page, checks

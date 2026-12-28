@@ -284,12 +284,12 @@ def plan(result: dict) -> dict:
              f"底板孔位置度 ⌀{pb:g}：{b['size']} 螺钉配 Ø{b['hole_d_mm']:g} 通孔（ISO 273 中等系列），间隙的一半给本件",
              f"止口孔 Ø{g['pilot_mm']:g} H7：电机止口上偏差为 0，与 H7 孔是间隙配合（ISO 286）"]
     todo = ["电机轴线对底面的平行度、安装面对底面的垂直度：看皮带传动要求，没有依据，请人定",
-            "接合面的平面度和粗糙度：没有依据，请人定（摩擦系数是按原话给的）",
             "螺钉长度：机架的螺纹深度、电机法兰厚度都不是本零件的数据",
             "皮带张紧：孔是圆孔，没有调整量；要在支架上张紧时改成长圆孔"]
     if result.get("status") != "pass":
         todo.insert(0, "有限元校核没有得出结论，出图前要人确认强度")
-    return {"pos_motor": pm, "pos_base": pb, "marks": marks, "todo": todo}
+    return {"pos_motor": pm, "pos_base": pb, "marks": marks, "todo": todo,
+            "surface_todo": ["接合面的平面度和粗糙度：没有依据，请人定（摩擦系数是按原话给的）"]}
 
 
 def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, mass_kg: float | None):
@@ -367,5 +367,6 @@ def drawing(doc, body, result: dict, pl: dict, *, name: str, drawing_no: str, ma
     wq.gdt.add_tolerance(plan_v, P._circle_edge(plan_v, hd / 2, x1 - L_ / 2, py / 2), "position", f"{pl['pos_base']:g}", diameter=True, datums=["A"],
                          offset=(x1 * k + 10, 6.0))
     P.finish_page(doc, wq, page, tpl, body, pl, [T(f"内角圆角 R{g['fillet_mm']:g}"), T("先装支架，再装电机")], name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
+    P.fill_tolerances(wq, page, pl)
     return page, checks
 

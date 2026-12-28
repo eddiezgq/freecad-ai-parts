@@ -184,11 +184,12 @@ def plan(result: dict) -> dict:
     if all(cyl):
         marks.append(f"轴承孔圆柱度 {'、'.join(f'{x / 2000:g}' for x in cyl)}（IT4/2）、Ra {D.RA_BORE_UM:g}：NSK E1103c Part A 表 13.1，取较严的一头")
     todo = ["中心距极限偏差、两轴承孔轴线的平行度：看齿轮精度等级，原话没给，请人定", "定位销的直径和位置：合箱镗孔前要打，请人定",
-            "接合面的平面度、粗糙度和密封胶：没有依据，请人定（摩擦系数是按原话给的）", "视孔、通气、油标、放油孔、吊耳、轴承润滑油沟：没有设计，请人补",
+            "接合面涂什么密封胶：没有依据，请人定（摩擦系数是按原话给的）", "视孔、通气、油标、放油孔、吊耳、轴承润滑油沟：没有设计，请人补",
             "端盖止口、油封：看端盖", "地脚螺钉长度：机架的螺纹深度不是本零件的数据", "拔模斜度、加工余量、铸件尺寸公差等级：和铸造厂定"]
     if result.get("status") != "pass":
         todo.insert(0, "有限元校核没有得出结论，出图前要人确认强度")
-    return {"pos_joint": pj, "pos_base": pb, "cylindricity": [x / 2000 if x else None for x in cyl], "marks": marks, "todo": todo}
+    return {"pos_joint": pj, "pos_base": pb, "cylindricity": [x / 2000 if x else None for x in cyl], "marks": marks, "todo": todo,
+            "surface_todo": ["接合面的平面度、粗糙度：没有依据，请人定"]}
 
 
 def _arc(d: P.Dims, view, value, center, what, x, y, fmt="⌀%.4w", fit=None):
@@ -317,6 +318,7 @@ def drawing(doc, body, result: dict, pl: dict, part: str, *, name: str, drawing_
              T(f"轴承孔圆柱度 {' / '.join(f'{x:g}' for x in pl['cylindricity'])}，Ra {D.RA_BORE_UM:g}") if all(pl["cylindricity"]) else "",
              T(f"端盖螺孔 {cv['size']}：底孔深 {cv['drill_depth_mm']:.4g}，前后两面都有"), T(f"箱壁厚 {t:g}") + (T(f"，筋厚 {tr:g}；右边剖面让开筋") if not lid else ""), T("铸件不得有气孔、砂眼、裂纹")]
     P.finish_page(doc, wq, page, tpl, body, pl, [x for x in texts if x], name=name, drawing_no=drawing_no, material=material, mass_kg=mass_kg)
+    P.fill_tolerances(wq, page, pl)
     et = dict(tpl.EditableTexts)
     tpl.EditableTexts = {**et, **{q: v for q, v in (("sheet_count", "2"), ("sheet_number", str(sheet))) if q in et}}
     return page, checks

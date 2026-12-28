@@ -103,8 +103,12 @@ def _wenquest():
 
     if not Path(gbsheets.path()).is_file():
         return None
+    try:
+        from wenquest import autotolcmd  # 自动标公差（ADR-0357）；旧版界面层没有
+    except Exception:  # noqa: BLE001
+        autotolcmd = None
     return SimpleNamespace(arrange=arrange, axislines=axislines, drawing=drawing, fitcmd=fitcmd, gbsheets=gbsheets, gdt=gdt,
-                           roughness=roughness, techreq=techreq)
+                           roughness=roughness, techreq=techreq, autotolcmd=autotolcmd)
 
 
 def _edges(view) -> list[tuple[str, float, float, float, float]]:

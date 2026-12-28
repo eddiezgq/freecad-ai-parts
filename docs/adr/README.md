@@ -144,3 +144,4 @@
 | 0353 | [0353-cam-chain-window-how.md](0353-cam-chain-window-how.md) | 问渠CAM 按链铣轮廓窗口判法：框内 / 框内 + 相交 / 相交 / 框外 + 相交 / 框外（Mastercam 串连窗口），窗口可写坐标或在视图里画多边形 / 矩形，同一轮廓只留最低的（对标清单 H3） | 已接受 |
 | 0354 | [0354-cam-path-display-turn-finish3d.md](0354-cam-path-display-turn-finish3d.md) | 问渠CAM 刀路显示：车削不按方向判（纵车不是下刀）、车削和三维精加工的进退刀打标记（只给显示，程序不变）（对标清单 H4） | 已接受 |
 | 0355 | [0355-fea-topology-3d.md](0355-fea-topology-3d.md) | 有限元三维拓扑优化：自写优化器找形状，变回实体后重新做有限元才给强度结论（对标表 7.13） | 已接受 |
+| 0357 | [0357-ai-drawing-same-tolerance-rules.md](0357-ai-drawing-same-tolerance-rules.md) | AI 出的支架、轴承座、箱体图，公差按“自动标公差”同一套规则补齐；法兰补剖切符号 | 已接受 |
