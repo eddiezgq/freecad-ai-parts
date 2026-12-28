@@ -16,11 +16,12 @@ from scipy.ndimage import (
     distance_transform_edt,
     gaussian_filter,
     label,
+    map_coordinates,
     maximum_filter,
 )
 
 EXTEND = 5                           # 往零件外延伸几格（要盖得住抹匀的范围）
-MAX_FACETS = 9000                    # 三角面太多时布尔运算很慢：超过就把场变粗一档
+MAX_FACETS = 16000                   # 三角面太多时布尔运算很慢：超过就把场取稀一些
 CHIP_SHARE = 0.01
 
 
@@ -171,9 +172,10 @@ def _straddle(p0, p, lo, hi):
     return p
 
 
-def _coarser(v):
-    v = np.pad(v, [(0, s % 2) for s in v.shape])
-    return v.reshape(v.shape[0] // 2, 2, v.shape[1] // 2, 2, v.shape[2] // 2, 2).mean((1, 3, 5))
+def _resample(v, pad, count, new):
+    """把场从每向 count 格换成每向 new 格（零件外包盒不变，外面仍留 pad 层）。抹匀后的场光滑，三次插值即可"""
+    at = [(np.arange(m + 2 * pad) - pad + 0.5) * c / m - 0.5 + pad for m, c in zip(new, count)]
+    return map_coordinates(v, np.meshgrid(*at, indexing="ij"), order=3, mode="nearest")
 
 
 def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0, width: float = 0.0):
@@ -186,17 +188,21 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
         held = np.pad(~model["active"] | model["keep"], pad, constant_values=True)
         on = v >= 0.5
         v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()))
-    factor = 1
-    _p, t = surface(v, 0.5)
-    while len(t) > MAX_FACETS and factor < 4:
-        v = np.pad(_coarser(v), 1)
-        factor *= 2
-        pad = pad / 2 + 1
-        _p, t = surface(v, 0.5)
-    step = size * factor
+    # 小平面的疏密：接近上限又不超过。变粗一倍太狠：圆角只剩一两片，折角近 60°，最大应力不收敛（细则-F21）
+    length = np.array(model["bbox"][3:]) - origin
+    count = np.round(length / size).astype(int)
+    v = v[tuple(slice(0, c + 2 * pad) for c in count)]
+    new, fine = count, v
+    for _ in range(6):
+        t = surface(fine, 0.5)[1]
+        if len(t) <= MAX_FACETS:
+            break
+        new = np.maximum(2, np.round(new * min(0.97, (0.97 * MAX_FACETS / len(t)) ** 0.5))).astype(int)
+        fine = _resample(v, pad, count, new)
+    v, step = np.pad(fine[1:-1, 1:-1, 1:-1], 1), length / new       # 最外一层清零：表面一定封闭
     base = origin + step * (0.5 - pad)
     first = np.full(3, pad - 0.5)                                 # 外包盒的六个面（按格计）
-    last = first + (np.array(model["bbox"][3:]) - origin) / step
+    last = first + new
     lo, hi, best = 0.15, 0.85, None
     for _ in range(9):
         iso = (lo + hi) / 2
