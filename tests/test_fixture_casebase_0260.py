@@ -69,7 +69,7 @@ def test_distance_and_reasons():
     assert B.distance(a["features"], a["features"]) == 0
     assert B.distance(a["features"], b["features"]) == B.distance(b["features"], a["features"]) == pytest.approx(math.sqrt((0.81 * 3 + 1) / len(B.NAMES)))
     n = B.nearest(a["features"], [b, a])
-    assert [x.id for x in n] == ["a", "b"] and n[0].like == ("大平底", "底面有两个能插销的孔") and n[0].unlike == () and "长外圆" in n[1].unlike
+    assert [x.id for x in n] == ["a", "b"] and n[0].like == ("大平面", "同一面上有两个能插销的孔") and n[0].unlike == () and "长外圆" in n[1].unlike
     assert [x.id for x in B.nearest(a["features"], [b, a], skip=["a"])] == ["b"]
 
 
@@ -116,7 +116,7 @@ def test_wide_window_stops_at_once(monkeypatch):
 def test_narrow_window_tries_the_other_promising_family_and_keeps_the_widest(monkeypatch):
     got = {"site": (0.99, 1.0), "vise": (0.9, 1.0), "soft": (0.1, 1.0)}
     seen, r = _solve(monkeypatch, got, like_pb40(site="passed", vise="passed", soft="failed"))
-    assert set(seen) == {"site", "vise"} and r["auto"]["tag"] == "vise"        # 软钳口没有案例行得通，不为它多花时间
+    assert set(seen) == {"site", "vise"} and r["auto"]["tag"] == "vise" and [t["family"] for t in r["templates"] if t.get("chosen")] == ["vise"]        # 软钳口没有案例行得通，不为它多花时间
     seen, r = _solve(monkeypatch, {"site": (0.99, 1.0)}, like_pb40(site="passed", vise="passed"))
     assert set(seen) == {"site", "vise"} and r["auto"]["tag"] == "site" and r["verdict"] == "passed"       # 别的都不成：勉强的照用
 
@@ -127,6 +127,41 @@ def test_wrong_cases_cost_time_not_the_part(monkeypatch):
     assert "flat4" in seen and seen[0] in ("site", "vise") and r["verdict"] == "passed" and r["auto"]["tag"] == "flat4"
     seen, r = _solve(monkeypatch, {}, like_pb40(site="passed"))
     assert sorted(seen[:-1]) == sorted(I.TEMPLATES) and seen[-1] == "scratch" and r["verdict"] != "passed"
+
+
+def test_a_slow_family_tried_early_does_not_eat_the_others_time(monkeypatch):
+    """慢的族排到最前、把时间用满也没搜完：排在它前面的族照样有自己那份时间"""
+    caps, real = {}, load("examples/fixtures/intake/pb_40/auto.json")
+
+    def fake(cap, fn, *a):
+        if fn is not I._template:
+            return {"timeout": True, "seconds": cap}
+        caps[a[1]] = cap
+        if a[1] == "site":
+            return {"timeout": True, "seconds": cap}
+        return {"value": real if a[1] == "flat4" else {"runs": {}, "auto": {}}, "seconds": 30.0}
+    monkeypatch.setattr(I, "timed", fake)
+    crush = lambda a, g, cap: {"status": "pass", "by": "geometry", "torque_low": 0.5, "torque_high": 1.0}
+    r = I.solve(PB40, load(PB40), [], I.rules(), {}, lambda: 9999, quiet, crush, cards=like_pb40(site="passed"))
+    assert r["verdict"] == "passed" and r["templates"][0]["outcome"] == "timeout" and caps["flat4"] >= 400
+
+
+def test_a_part_is_not_its_own_case(monkeypatch, tmp_path):
+    """库里有这个零件自己的卡：送件时不许拿来当案例"""
+    g, seen = load(PB40), []
+    monkeypatch.setattr(I, "_read", lambda s, n: {"solids": 1, "geometry": g})
+    monkeypatch.setattr(I, "solve", lambda *a, **k: seen.extend(c["id"] for c in k["cards"]) or {"sources": [], "route": "scratch", "verdict": "failed", "auto": None, "gaps": [{"kind": "other_check", "text": "x"}]})
+    step, p = tmp_path / "x.step", tmp_path / "cards.json"
+    step.write_text("x", encoding="utf-8")
+    from tools.fixture_m1.extract_part_occ import sha256_file
+    p.write_text(json.dumps({"cards": [card("me", {}) | {"step_sha256": sha256_file(str(step))}, card("other", {})]}), encoding="utf-8")
+    monkeypatch.setattr(I.KR, "firm", lambda s, material=None: None)
+    I.intake(str(step), home=tmp_path / "h", store=tmp_path / "s", say=quiet, cases=p)
+    assert seen == ["other"]
+
+
+def test_width_counts_from_the_bolt_floor():
+    assert B.width([0.13, 1.0]) > 7 and B.width([0.13, 1.0], 0.4) == 2.5 and B.width([0.13, 0.45], 0.4) < B.WIDE and B.width(None) == 0
 
 
 def test_without_cards_nothing_changes(monkeypatch):

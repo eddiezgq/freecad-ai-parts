@@ -312,7 +312,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         return None
     if win := reuse(lambda s, r: s["family"] and by_template(r)):
         return win
-    used, fits, order, hope, won = 0.0, [], list(TEMPLATES), set(), []
+    used: dict[str, float] = {}
+    fits, order, hope, won = [], list(TEMPLATES), set(), []
     if cards:
         near = CB.nearest(CB.features(g), cards, int(table["cases"]["nearest"]["value"]))
         picks = CB.vote(near, cards, order)
@@ -324,12 +325,14 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         if won and k not in hope:                              # 已经有一套勉强的：只再试像的案例里行得通的族
             continue
         name = TEMPLATES[k]
-        cap = min(lim["template"] - used, left())
+        # 每族能用的时间和固定次序时一样：只扣固定次序里排在它前面的族用掉的。慢的族提前试，不许把别的族的时间吃光（ADR-0260 S28）
+        before = list(TEMPLATES)[: list(TEMPLATES).index(k)]
+        cap = min(lim["template"] - sum(used.get(b, 0.0) for b in before), left())
         if cap <= 0:
             fits.append({"family": k, "outcome": "not_tried"})
             continue
         got = timed(cap, _template, gpath, k)
-        used += got["seconds"]
+        used[k] = got["seconds"]
         f = {"outcome": "timeout"} if got.get("timeout") else {"outcome": "failed", "why": [f"程序出错：{got['error']}"]} if "error" in got else fit(got["value"], g, k)
         if f["outcome"] == "passed" and (h_ := harm(got["value"])):
             f = f | {"outcome": "failed", "why": [f"夹得住，但{h_}"]}
@@ -340,8 +343,8 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
         say(f"  套模板“{name}” { {'passed': '成了', 'failed': '套不上', 'timeout': '到时间停下'}[f['outcome']] }，{got['seconds']:.0f} 秒" + (f"：{f['why'][0]}" if f.get("why") else ""))
         out["templates"] = fits
         if f["outcome"] == "passed":
-            w = CB.width(f.get("torque"))
-            won.append((w, got["value"]))
+            w = CB.width(f.get("torque"), 0.0 if c.get("share_of") else KR.CR.table()["params"]["torque_min_share"]["value"])
+            won.append((w, len(fits) - 1, got["value"]))
             if not cards or crush is None or w >= table["cases"]["wide_torque"]["value"]:
                 break
             say(f"    力矩范围窄（上限是下限的 {w:.2f} 倍），接着试别的族")
@@ -353,7 +356,10 @@ def solve(gpath: str, g: dict, recs, table: dict, old: dict[str, str], left, say
             elif x["assembled"] and (x["s"] or 0.0) > (_ok(best, g)[1]["s"] or 0.0):
                 best = a                                       # 最接近成功的一套留着，到时间停下时说得清差多少
     if won:
-        return out | {"route": "template", "verdict": "passed", "auto": max(won, key=lambda q: q[0])[1]}
+        _, i, auto = max(won, key=lambda q: (q[0], -q[1]))       # 一样宽取先试的
+        if len(won) > 1:
+            fits[i]["chosen"] = True
+        return out | {"route": "template", "verdict": "passed", "auto": auto}
     if win := reuse(lambda s, r: s["family"]):
         return win
     got = timed(min(lim["scratch"], left()), _scratch, gpath) if scratch else {"value": None, "seconds": 0.0}

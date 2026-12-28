@@ -39,6 +39,21 @@ def tries(order: list[str], c: dict) -> int | None:
     return next((i + 1 for i, f in enumerate(order) if f in ok), None)
 
 
+def spent(picks, c: dict) -> int:
+    """照送件的走法一共试几族：头一套宽裕就停，勉强的接着试案例里行得通的族；一族都不成的十族全试"""
+    n, won, floor = 0, False, I.KR.CR.table()["params"]["torque_min_share"]["value"]
+    for p in picks:
+        if won and not p.yes:
+            continue
+        n += 1
+        m = c["methods"][p.family]
+        if m["outcome"] == "passed":
+            won = True
+            if B.width(m.get("torque"), 0.0 if p.family in ("vise", "chuck", "soft") else floor) >= B.WIDE:      # 手柄拧的三族没有四成的规矩
+                break
+    return n
+
+
 def leave_one_out(cards: list[dict], k: int = B.K) -> dict:
     """只数至少有一族行得通的零件"""
     rows = []
@@ -47,13 +62,14 @@ def leave_one_out(cards: list[dict], k: int = B.K) -> dict:
             continue
         rest = [x for x in cards if x["id"] != c["id"] and x["step_sha256"] != c["step_sha256"]]
         near = B.nearest(c["features"], rest, k)
-        got = [p.family for p in B.vote(near, rest, FAMS)]
+        picks = B.vote(near, rest, FAMS)
+        got = [p.family for p in picks]
         n = {f: sum(f in works(x) for x in rest) for f in FAMS}
         common = sorted(FAMS, key=lambda f: (-n[f], FAMS.index(f)))
-        rows.append({"id": c["id"], "works": works(c), "first": got[0], "near": [x.id for x in near[:3]], "tries": {"cases": tries(got, c), "common": tries(common, c), "fixed": tries(FAMS, c)}})
+        rows.append({"id": c["id"], "works": works(c), "first": got[0], "near": [x.id for x in near[:3]], "spent": spent(picks, c), "tries": {"cases": tries(got, c), "common": tries(common, c), "fixed": tries(FAMS, c)}})
     m = len(rows)
     say = lambda key: {"first": sum(r["tries"][key] == 1 for r in rows), "top3": sum(r["tries"][key] <= 3 for r in rows), "mean_tries": round(sum(r["tries"][key] for r in rows) / m, 2)}
-    return {"parts": m, **{key: say(key) for key in ("cases", "common", "fixed")}, "rows": rows}
+    return {"parts": m, "mean_spent": round(sum(r["spent"] for r in rows) / m, 2), **{key: say(key) for key in ("cases", "common", "fixed")}, "rows": rows}
 
 
 def markdown(cards: list[dict], t: dict) -> str:
@@ -63,8 +79,9 @@ def markdown(cards: list[dict], t: dict) -> str:
          "## 零件 × 夹法", "", "| 零件 | " + " | ".join(I.TEMPLATES.values()) + " |", "|---|" + "---|" * len(FAMS)]
     o += [f"| {c['id']} | " + " | ".join(say(c["methods"].get(f)) for f in FAMS) + " |" for c in cards]
     name = {"cases": "先找像的案例", "common": "总猜最常见的那族", "fixed": "固定次序"}
-    o += ["", "## 留一法自考", "", f"藏起一个零件，用其余的猜它先试哪族（{t['parts']} 件）。", "", "| 办法 | 第一猜就行 | 前三猜里有 | 平均试几族 |", "|---|---|---|---|"]
+    o += ["", "## 留一法自考", "", f"藏起一个零件，用其余的猜它先试哪族（{t['parts']} 件）。", "", "| 办法 | 第一猜就行 | 前三猜里有 | 平均第几族才成 |", "|---|---|---|---|"]
     o += [f"| {name[k]} | {t[k]['first']} | {t[k]['top3']} | {t[k]['mean_tries']} |" for k in name]
+    o += ["", f"送件时头一套力矩范围窄的还会接着试，先找案例平均一共试 {t['mean_spent']} 族；固定次序头一个成了就停，平均 {t['fixed']['mean_tries']} 族。特征和参数是看着这些零件定的，这里的成绩偏乐观，真成绩看盲测。"]
     return "\n".join(o) + "\n"
 
 

@@ -360,7 +360,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
         o.append("<h2>最像的案例</h2><p>按夹具用得上的特征比，不按外形比；只用来排先试哪种夹法，能不能用另外校核。</p>" + _table(("案例", "像在哪", "差在哪", "它行得通的夹法"),
                  [(c["id"], "、".join(c.get("like", [])) or "—", "、".join(c.get("unlike", [])) or "—", name(c)) for c in rec["cases"]]))
     if rec.get("templates"):
-        o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]], {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍", "failed": "套不上：" + "；".join(t.get("why", [])),
+        o.append("<h2>套过的模板</h2>" + _table(("模板", "结果", "用时"), [(I.TEMPLATES[t["family"]], {"passed": f"套上了，{t.get('s_star', 0):.2f} 倍" + (f"，力矩范围 {t['torque'][0]:.0%}–{t['torque'][1]:.0%}" if t.get("torque") else "") + ("，用这套（范围最宽）" if t.get("chosen") else ""), "failed": "套不上：" + "；".join(t.get("why", [])),
                  "timeout": "到时间停下", "not_tried": "没轮到试"}[t["outcome"]], f"{t['seconds']:.0f} 秒" if "seconds" in t else "—") for t in rec["templates"]]))
     if sc := rec.get("scratch"):
         o.append(f"<p>从头搜：{ {'passed': '成了', 'failed': '没成', 'timeout': '到时间停下'}[sc['outcome']] }，{sc['seconds']:.0f} 秒。</p>")

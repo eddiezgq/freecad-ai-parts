@@ -289,6 +289,10 @@
             "minItems": 2,
             "maxItems": 2,
             "description": "夹得住、又压不坏的拧紧力矩范围（占额定的份数，下限、上限），ADR-0260 S28"
+          },
+          "chosen": {
+            "const": true,
+            "description": "不止一族套上时，用的是这一族（力矩范围最宽）"
           }
         },
         "required": [

@@ -1,7 +1,7 @@
 """案例库（ADR-0260 S28）：按“怎么夹”找像的案例，由它们投票排出先试哪族模板。
 
 纯函数：不联网、不调 AI、不读写文件。
-- **特征**：只取夹具用得上的量，每个都折成 0–1：大平底、底面能插销的孔、中间的孔、两侧平行面、长外圆、短外圆、斜面曲面占多少、三边比例、实心度、大小。
+- **特征**：只取夹具用得上的量，每个都折成 0–1：大平面、能插销的孔、中间的孔、两侧平行面、长外圆、短外圆、斜面曲面占多少、三边比例、实心度、大小。
   和 partfamily 的拓扑指纹是两把尺：指纹认“是不是同一个零件的变型”，这里认“能不能用同一种夹法”。
 - **找**：特征逐项比，差的平方取平均再开方；0 是一样，1 是处处相反。说得出像在哪、差在哪。
 - **投票**：最像的 K 个案例，每族模板行就投赞成、不行就投反对，越像票越重；再掺一点全库的平均（案例少的时候不至于一票定音）。
@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -24,7 +25,7 @@ WIDE = 1.25                 # 力矩上限是下限的这么多倍以上算宽�
 PIN_D = (5.0, 60.0)         # 能插定位销的孔径，mm
 BORE_MAX = 120.0            # 能套定心轴头的孔径上限，mm（S27）
 
-NAMES = {"size": "大小", "flat": "扁", "long": "细长", "fill": "实心", "wall": "壁厚", "base": "大平底", "pins": "底面有两个能插销的孔", "bore": "中间有孔",
+NAMES = {"size": "大小", "flat": "扁", "long": "细长", "fill": "实心", "wall": "壁厚", "base": "大平面", "pins": "同一面上有两个能插销的孔", "bore": "中间有孔",
          "sides": "两侧有平行面", "shaft": "长外圆", "disc": "短外圆", "odd": "斜面和曲面多"}
 
 
@@ -43,7 +44,7 @@ def features(geom: Mapping) -> dict[str, float]:
     big = by.get("plane", [])
     base = big[0] if big else None
     near = [h for h in rec["features"] if h["kind"] == "hole"]
-    pins = [c["hole_distance_mm"] for c in by.get("plane+2holes", []) if all(PIN_D[0] <= d <= PIN_D[1] for d in c["diameters_mm"])]
+    pins = _pin_pairs(geom, rec, {c["plane"] for c in big})
     bore = [min(h["diameters_mm"]) for h in near if h.get("through") and min(h["diameters_mm"]) <= BORE_MAX and _central(h, geom, ax)]
     boss = [f for f in rec["features"] if f["kind"] == "boss"]
     total = sum(f["area_mm2"] for f in geom["faces"])
@@ -52,6 +53,17 @@ def features(geom: Mapping) -> dict[str, float]:
             "base": _unit(base["area_mm2"] / (L * M) if base else 0.0), "pins": _unit(max(pins, default=0.0) / L), "bore": _unit(max(bore, default=0.0) / M),
             "sides": _unit(C.opposite_pairs(rec) / 3), "shaft": _unit(max((f["length_mm"] / L for f in boss if f["length_mm"] >= max(f["diameters_mm"])), default=0.0)),
             "disc": _unit(max((max(f["diameters_mm"]) / L for f in boss if f["length_mm"] < max(f["diameters_mm"])), default=0.0)), "odd": _unit(odd / total)}
+
+
+def _pin_pairs(geom: Mapping, rec: Mapping, planes) -> list[float]:
+    """同一个大平面上、孔径都能插销的两个孔的距离。候选表只留孔距最大的几对，会把合用的截掉，所以从全部孔里重数"""
+    nb, ps = T.neighbors(geom), [f for f in rec["features"] if f["kind"] == "plane" and f["id"] in planes]
+    on: dict[str, list] = {}
+    for h in rec["features"]:
+        if h["kind"] == "hole" and PIN_D[0] <= min(h["diameters_mm"]) <= PIN_D[1]:
+            for p in T._opens_on(h, ps, nb):
+                on.setdefault(p, []).append(h)
+    return [T._line_dist(a["axis_point"], a["axis_dir"], b["axis_point"]) for hs in on.values() for a, b in itertools.combinations(hs, 2)]
 
 
 def _central(h: Mapping, geom: Mapping, ax) -> bool:
@@ -123,10 +135,10 @@ def vote(near: Sequence[Near], cards: Sequence[Mapping], families: Sequence[str]
     return sorted(out, key=lambda p: (-p.score, list(families).index(p.family)))
 
 
-def width(torque: Sequence[float | None] | None) -> float:
-    """力矩范围有多宽：上限 / 下限；没有就是 0"""
+def width(torque: Sequence[float | None] | None, floor: float = 0.0) -> float:
+    """力矩范围有多宽：上限 / 下限；没有就是 0。floor：螺栓拧紧不许低于额定的这个份数，下限比它小按它算"""
     lo, hi = torque or (None, None)
-    return hi / lo if lo and hi else 0.0
+    return hi / max(lo, floor) if lo and hi else 0.0
 
 
 __all__ = ["NAMES", "WIDE", "K", "Near", "Pick", "distance", "features", "nearest", "vote", "width"]
