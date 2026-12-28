@@ -1889,6 +1889,148 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S21：取代要整块定做的一面两销定位板"
+    },
+    {
+      "id": "side_post",
+      "title": "侧定位柱：立在按零件开孔的底板上的圆柱，零件侧面靠在外圆上",
+      "kind": "stop",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外径 2d 向上圆整到 5 mm 的倍数；高 = 接触点高 + 5 mm，向上圆整到 5 mm 的倍数，但不高出零件侧面的上沿（压板要从上面过；薄板时至少高出接触点 1 mm，顶边倒角不大于 0.5 mm），在 10 mm 到 4 倍外径之间；下端定位段插底板孔口的定位孔（位置靠它保证），再往下螺纹拧紧，顶面开内六角",
+          "reason": "目录可调挡块只有几档高度，薄板、低矮的零件侧面够不着；柱从底板一直立上来，多薄的侧边都碰得到。最高 4 倍外径，同定高支承柱；是设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "用钢（元件 material 写 steel），外圆淬硬，硬度出图时定；弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：不可调，柱的位置按零件侧面开孔；毛坯侧面尺寸散，要用可调挡块"
+    },
+    {
+      "id": "press_foot",
+      "title": "加长压脚：固定在压板鼻端下面的圆柱，从围墙上面伸到槽底去压",
+      "kind": "spacer",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外径 1.5d 向上圆整到 5 mm 的倍数，长 10 mm 到 5 倍外径；上端一颗螺钉固定在压板鼻端，压板鼻端配钻孔",
+          "reason": "箱体、壳体厚实的地方多在槽底、围墙里面，矮压板伸不进去；压板架在围墙上面，用压脚把力送到槽底。5 倍外径是设计选择，再长压脚容易歪"
+        },
+        {
+          "id": "R2",
+          "text": "用钢（元件 material 写 steel），下端面淬硬，硬度出图时定；偏心和侧向力没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：压板的调法、压力和不带压脚时一样，压紧点只是低了压脚长这么多"
+    },
+    {
+      "id": "nest_plate",
+      "title": "托板带三销：窄薄的小件整面放在板上，外形靠三个压入的圆柱销",
+      "kind": "locating_plate",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "厚 12 mm；长宽 = 零件外形每边加 16 mm，向上圆整到 5 mm；四角四颗内六角螺钉，螺纹同底板孔，头沉进板里（头下至少留 3 mm）；螺钉头和销的边隔开至少 2 mm",
+          "reason": "小连杆、小拨叉的臂只有八九毫米宽，三个支承几乎在一条线上，放上去就翻；整面托住，压哪里下面都是实的。尺寸是设计选择"
+        },
+        {
+          "id": "R2",
+          "text": "三个 Ø8 圆柱销，和零件外形相切，位置由零件外形算出；销顶比零件顶面低 0.5 mm，最多高出板面 8 mm",
+          "reason": "销不能挡压板；Ø8 对几十毫米的小件够粗；设计选择"
+        },
+        {
+          "id": "R3",
+          "text": "用钢（元件 material 写 steel），顶面淬硬磨平，硬度出图时定；销的弯曲没有核",
+          "reason": "设计选择；不算承载（没有出处）"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S24：专用件，换零件要重做；只给小件用。零件底面要平"
     }
   ]
 }
