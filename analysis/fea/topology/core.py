@@ -20,6 +20,8 @@ E_MIN = 1e-6                         # 空格子的相对刚度
 SMOOTH = 0.5                         # 阻尼雅可比的系数
 # 过渡方案：（惩罚指数, 黑白化强度），每级最多 PER_LEVEL 步
 LEVELS = ((1.0, 0), (1.25, 0), (1.5, 0), (1.75, 1), (2.0, 1), (2.25, 2), (2.5, 2), (2.75, 4), (3.0, 4), (3.0, 4), (3.0, 8), (3.0, 16), (3.0, 32))
+EXTRA = (3.0, 64)                    # 走完还灰（格子粗、竖直面多，例如单面加工时一刀切到底）就再加一级；本来就够黑白的不动
+GREY = 0.05                          # 中间密度指标的上限
 PER_LEVEL = 30
 MOVE = 0.05
 
@@ -198,7 +200,7 @@ class Solver:
 class Filter:
     """按长度加权平均的密度过滤：权重 max(0, R − 距离)，只在零件内的格子之间"""
 
-    def __init__(self, active, radius, size=(1.0, 1.0, 1.0)):
+    def __init__(self, active, radius, size=(1.0, 1.0, 1.0), beyond=None):
         r = [int(np.ceil(radius / s)) - 1 if radius > s else 0 for s in size]
         g = np.meshgrid(*(np.arange(-k, k + 1) * s for k, s in zip(r, size)), indexing="ij")
         h = np.maximum(0.0, radius - np.sqrt(sum(a * a for a in g)))
@@ -208,6 +210,11 @@ class Filter:
         self.kernel = sf.rfftn(h, self.full)
         self.a = active.astype(float)
         self.w = np.maximum(self._conv(self.a), 1e-12)
+        if beyond is not None:                                     # 零件外面按空的算的格子（form.Form.beyond）也占权重
+            out = beyond(r).astype(float)
+            big = [sf.next_fast_len(n + 2 * k, real=True) for k, n in zip(r, out.shape)]
+            w = sf.irfftn(sf.rfftn(out, big) * sf.rfftn(h, big), big)
+            self.w = self.w + np.maximum(w[tuple(slice(2 * k, 2 * k + n) for k, n in zip(r, active.shape))], 0.0)
 
     def _conv(self, x):
         return sf.irfftn(sf.rfftn(x, self.full) * self.kernel, self.full)[self.cut]
@@ -244,7 +251,7 @@ class Problem:
         self.n, self.active, self.keep = tuple(n), active, keep & active
         self.cases = cases
         self.solver = Solver(n, size, nu, fixed, skew)
-        self.filter = Filter(active, radius, size)
+        self.filter = Filter(active, radius, size, form.beyond if form and form.access else None)
         self.form = form                                          # 制造约束（form.Form）；没有就不管
         self.design = active & ~self.keep
         self.u = [None] * len(cases)
@@ -322,12 +329,14 @@ class Problem:
         if max_iterations:                                        # 步数少时每级都少走几步；砍掉后几级就没有黑白化，结果是断的
             per_level = min(per_level, max(2, max_iterations // len(levels)))
         hist, bound, res = [], None, 0.0
-        for k, (p, beta) in enumerate(levels):
+        for k, (p, beta) in enumerate((*levels, EXTRA)):
+            if k == len(levels) and greyness(self.density(x, levels[-1][1]), self.active) <= GREY:
+                break
             for _ in range(per_level):
                 rho = self.density(x, beta)
                 c, dc, _each, res = self.energy(rho, p)
                 hist.append(c)
-                if watch and watch(len(hist), k, len(levels), c, rho) is False:
+                if watch and watch(len(hist), min(k, len(levels) - 1), len(levels), c, rho) is False:
                     raise Cancelled("已停止")
                 xn = self._update(x, *self.to_variable(x, beta, dc, np.ones(self.n)), beta, ratio, move)
                 change, x = float(np.abs(xn - x).max()), xn
@@ -335,7 +344,8 @@ class Problem:
                     break
             if k == 0:
                 bound = self.energy(self.density(x, 0), 1.0)[0]
-        rho = self.density(x, beta)
+            last = beta
+        rho = self.density(x, last)
         total, _dc, each, res = self.energy(rho, 3.0, 1e-5)
         return {"rho": rho, "energy": total, "cases": each, "bound": bound, "grey": greyness(rho, self.active), "iterations": len(hist),
                 "history": hist, "residual": res, "ratio": float(rho[self.active].mean())}

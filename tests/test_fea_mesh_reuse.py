@@ -121,7 +121,9 @@ def test_outward_side_matches_asking_every_face(tmp_path):
         o = g.model.occ
         o.cut([(3, o.addBox(0, 0, 0, 60, 30, 20))], [(3, o.addCylinder(15, 15, -1, 0, 0, 30, 5)), (3, o.addSphere(42, 15, 10, 6))])
         o.synchronize()
+        g.option.setNumber("Mesh.MeshSizeMax", 2.0)                 # 与正式网格一样够细，球面三角形的形心才离曲面不远
         g.model.mesh.generate(2)
+        g.option.setNumber("Mesh.MeshSizeMax", 1e22)
         nt, x, _ = g.model.mesh.getNodes()
         pos = dict(zip(nt.tolist(), x.reshape(-1, 3)))
         tri, owner = [], []
@@ -136,6 +138,6 @@ def test_outward_side_matches_asking_every_face(tmp_path):
         want = {}
         for f in set(owner.tolist()):
             k = np.nonzero(owner == f)[0][0]
-            want[f] = -1 if g.model.isInside(3, vol, (C[k] + 0.005 * nrm[k]).tolist()) else 1
+            want[f] = -1 if g.model.isInside(3, vol, (C[k] + 0.5 * nrm[k]).tolist()) else 1
         assert got == want and len(got) == 8
         assert S._outward(g, tri[:-1], owner[:-1], C[:-1], nrm[:-1], ln[:-1], vol, 5.0) == {}          # 不封闭：不猜，交回逐面问

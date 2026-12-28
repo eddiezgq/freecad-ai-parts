@@ -22,7 +22,7 @@ MAKING = {                                                  # 怎么加工：说
     **{f"even{a}": (f"等截面：沿 {a} 方向处处一样（板件切割、型材）", {"uniform_along": a}) for a in "xyz"},
 }
 CELLS = 60_000                                              # 建议的最小壁厚：格子数大约这么多
-SECONDS_PER_CELL = 1.6e-5 * 260                             # 优化一个用料比：每格每步的时间 × 大约的步数（两核机器实测）
+SECONDS_PER_CELL = 3e-5 * 330                              # 优化一个用料比：每格每步的时间 × 大约的步数（两核机器实测）
 
 
 class TopoError(ValueError):

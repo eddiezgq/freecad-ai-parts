@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 AXES = {"x": 0, "y": 1, "z": 2}
-CLAMP = 8                            # 累加值压到 1 以内的光滑程度
+SOFT_MAX = 20                        # “刀具这一侧最大的密度”的光滑近似（p 范数）
 SOFT_MIN = 8                         # 两个方向取“够得着”的光滑最小值
 
 
@@ -82,21 +82,33 @@ class Form:
         """密度 → 考虑刀具够不够得着之后的密度；同时返回反传用的中间量"""
         if not self.access:
             return t, None
-        c = [self._sum(t, ax, plus) for ax, plus in self.access]
-        s = [v / (1 + v ** CLAMP) ** (1 / CLAMP) for v in c]
-        ds = [(1 + v ** CLAMP) ** (-1 / CLAMP - 1) for v in c]
+        # 取最大，不取和：和会把几层半密度加成实心，长出比最小壁厚薄得多的底板（12-28 界面验收时最薄 1.9 mm，要求 10）
+        t = np.maximum(t, 0.0)
+        s = [np.maximum(self._sum(t ** SOFT_MAX, ax, plus), 1e-300) ** (1 / SOFT_MAX) for ax, plus in self.access]
+        up = t ** (SOFT_MAX - 1)
+        ds = [(v ** (1 - SOFT_MAX), up) for v in s]
         if len(s) == 1:
-            return s[0], ds
+            return np.minimum(s[0], 1.0), [(ds[0][0] * (s[0] < 1.0), up)]
         e = [np.maximum(v, 1e-9) for v in s]
         m = (e[0] ** -SOFT_MIN + e[1] ** -SOFT_MIN) ** (-1 / SOFT_MIN)
         m = m * 2 ** (1 / SOFT_MIN)                               # 两边相等时取原值
         dm = [2 ** (1 / SOFT_MIN) * (m / 2 ** (1 / SOFT_MIN) / v) ** (SOFT_MIN + 1) for v in e]
-        return np.minimum(m, 1.0), [a * b * (m < 1.0) for a, b in zip(ds, dm)]
+        return np.minimum(m, 1.0), [(a * b * (m < 1.0), up) for (a, up), b in zip(ds, dm)]
 
     def shade_back(self, g, inner):
         if inner is None:
             return g
-        return sum(self._sum(g * d, ax, plus, back=True) for (ax, plus), d in zip(self.access, inner))
+        return sum(self._sum(g * d, ax, plus, back=True) * up for (ax, plus), (d, up) in zip(self.access, inner))
+
+    def beyond(self, pad):
+        """零件外面、沿加工方向挡在远端的格子（四周各多 pad 格）：过滤时按空的算，贴着外壁的底板才不会比最小壁厚薄。没有加工方向就全是 False"""
+        a = np.pad(self.active, [(k, k) for k in pad])
+        out = np.zeros_like(a)
+        for ax, plus in self.access:
+            b = a if plus else np.flip(a, ax)                      # 刀具从正方向来，远端在小号一侧
+            far = ~np.logical_or.accumulate(b, ax) & b.any(ax, keepdims=True)
+            out |= far if plus else np.flip(far, ax)
+        return out
 
     # ---- 变回实体时
     def enforce(self, v, pad):

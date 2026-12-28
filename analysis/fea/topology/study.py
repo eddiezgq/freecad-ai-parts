@@ -17,7 +17,7 @@ from analysis.fea import trust
 from analysis.fea.topology import core, model, smooth, solid
 
 ENERGY_TOL = 0.10                    # 格子模型与正式有限元的应变能差
-GREY_TOL = 0.05
+GREY_TOL = core.GREY
 VOLUME_TOL = 0.03
 DELIVER_TOL = 0.15                   # 新实体的应变能与优化预测之差
 THICK_SHARE = 0.80
