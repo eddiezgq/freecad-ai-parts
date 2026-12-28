@@ -1,0 +1,44 @@
+{
+  "why": "写了转动惯量没写质心位置",
+  "instance": {
+    "format": "fea-study/1",
+    "name": "f19",
+    "bodies": [
+      {
+        "id": "s",
+        "step_path": "s.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "s",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [
+      {
+        "type": "mass",
+        "body": "s",
+        "faces": [
+          2
+        ],
+        "mass_kg": 2,
+        "inertia_kg_m2": {
+          "ixx": 0.005,
+          "iyy": 0.003,
+          "izz": 0.003
+        }
+      }
+    ],
+    "steps": [
+      {
+        "id": "a",
+        "type": "static"
+      }
+    ]
+  }
+}

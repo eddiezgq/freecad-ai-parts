@@ -813,6 +813,9 @@
     "侧面或圆柱面上靠不住": [
      "upper_shaft"
     ],
+    "别的原因": [
+     "edm_cover_deep"
+    ],
     "夹不住": [
      "arm_wrist"
     ]
@@ -823,7 +826,9 @@
    "family": "axle",
    "name": "横放的轴",
    "passed": [
-    "upper_shaft"
+    "upper_shaft",
+    "edm_countershaft",
+    "edm_impeller_shaft"
    ],
    "failed": {
     "没有这族模板要的面": [

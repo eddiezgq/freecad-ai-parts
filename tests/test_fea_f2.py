@@ -177,7 +177,9 @@ def test_bearing_load_resultant_and_half_circle(tmp_path):
     s = _run(step, [{"type": "fixed", "body": "b1", "faces": [_plane(f, 1, -40)]}],
              [{"type": "bearing_load", "body": "b1", "faces": [bore], "force_n": [0, 2000, 0],
                "axis": {"origin_mm": [0, 0, 0], "dir": [0, 0, 1]}}], 4.0)
+    record(("轴承载荷的支承反力", "support reaction to a bearing load"), s["balance"]["reaction_n"][1], -2000.0, tol=1e-3, unit="N", formula="ΣF = 0")
     assert s["applied_force_n"] == pytest.approx([0, 2000, 0], abs=2000 * 1e-6)
+    assert s["balance"]["reaction_n"][1] == pytest.approx(-2000, rel=1e-3)
 
 
 def _ellipse_ring(o, thick, z0=0.0):
