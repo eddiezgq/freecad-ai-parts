@@ -16,7 +16,7 @@ import scipy.sparse.linalg as sl
 from scipy.ndimage import map_coordinates, spline_filter
 
 FLAT = 0.12                          # 压扁的单元：形状指标低于它就删（只删两个面都在表面上的）
-SJ_MIN, GAMMA_MIN = 0.2, 0.05        # 挪过之后单元形状的下限（gmsh 的 minSJ、gamma）
+SJ_MIN, GAMMA_MIN = 0.2, 0.12        # 挪过之后单元形状的下限（gmsh 的 minSJ、gamma；gamma 比核查“局部网格质量”的 0.1 严一点）
 
 
 def side_file(step_path) -> Path:
@@ -228,7 +228,8 @@ def move(gmsh, field: Field, tets):
     if len(shown):
         d[shown] = field.pull((x0 + d)[shown], hold[shown]) - x0[shown]
     tets, T, tags = np.asarray(tets)[alive], T[alive], tags[alive]
-    now, first = x0.copy(), None
+    now = x0.copy()
+    least = np.minimum(GAMMA_MIN, 0.9 * np.asarray(gmsh.model.mesh.getElementQualities(tags, "gamma")))      # 本来就差的，不许更差
     for k in range(40):                                           # 挪坏了的单元（比原来差得多）：它的节点少挪一半，最后不挪
         x = x0 + scale[:, None] * d
         for i in np.flatnonzero(np.abs(x - now).max(1) > 1e-9):
@@ -236,9 +237,8 @@ def move(gmsh, field: Field, tets):
         now = x
         sj = np.asarray(gmsh.model.mesh.getElementQualities(tags, "minSJ"))
         gamma = np.asarray(gmsh.model.mesh.getElementQualities(tags, "gamma"))
-        bad = (sj < SJ_MIN) | (gamma < GAMMA_MIN)
+        bad = (sj < SJ_MIN) | (gamma < least)
         bad &= scale[T].max(1) > 0
-        first = int(bad.sum()) if first is None else first
         if not bad.any():
             break
         scale[np.unique(T[bad])] *= 0.5 if k < 6 else 0.0
