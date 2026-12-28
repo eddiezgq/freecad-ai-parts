@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.8,
-  "合计": 50.5
+  "合计": 49.7
  },
  "rules": {
   "fixture-families": "1",
@@ -71,7 +71,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "flat4",
@@ -85,7 +85,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 4.75,
-   "seconds": 46.4
+   "seconds": 45.6
   }
  ],
  "illustrative": true,

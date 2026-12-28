@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 1.8,
-  "合计": 8.8
+  "读零件": 1.7,
+  "合计": 8.5
  },
  "rules": {
   "fixture-families": "1",
@@ -60,7 +60,7 @@
    "family": "pins",
    "outcome": "passed",
    "s_star": 5.35,
-   "seconds": 3.9
+   "seconds": 4.0
   }
  ],
  "illustrative": true,
@@ -75,7 +75,7 @@
   "torque_low": 0.7349,
   "torque_high": 1.0,
   "yield_need_mpa": 88.3,
-  "seconds": 0.5
+  "seconds": 0.4
  },
  "scheme": "edm_anc101",
  "result": "examples/fixtures/intake/edm_anc101/auto.json"

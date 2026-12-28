@@ -20,7 +20,7 @@
  "verdict": "failed",
  "seconds": {
   "读零件": 0.9,
-  "合计": 286.2
+  "合计": 366.6
  },
  "rules": {
   "fixture-families": "1",
@@ -87,7 +87,7 @@
    "why": [
     "夹得住只有 2.25 倍，要求 3.93 倍"
    ],
-   "seconds": 139.8
+   "seconds": 147.7
   },
   {
    "family": "vise",
@@ -96,11 +96,31 @@
     "零件有凸出来的地方顶着钳口，侧面贴不上"
    ],
    "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø3.048 不在库里卡盘的夹持范围里",
+    "爪的台阶上面没有端面可托",
+    "端面下面还伸出 19.05 mm，碰到卡盘面",
+    "外圆 Ø38.8889 太细，三个 30 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.82,
+   "why": [
+    "夹得住只有 1.82 倍，要求 3.93 倍"
+   ],
+   "seconds": 30.6
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 143.2
+  "seconds": 184.7
  },
  "gaps": [
   {

@@ -1,0 +1,107 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_sector_bkt",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_sector_bkt",
+  "step": "edm_sector_bkt.step",
+  "step_sha256": "7cb1062ee2ad84143bd712c02a62b457caa64a8ac2cc4309629edb1347d38adc",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_sector_bkt/geometry.json",
+  "bbox_mm": [
+   165.1,
+   50.8,
+   114.3
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 25.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "压板伸得进来的压紧点围不住零件重心",
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.85,
+   "seconds": 23.2
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 128.0,
+  "torque_low": 0.672,
+  "torque_high": 1.0,
+  "yield_need_mpa": 129.0,
+  "seconds": 0.1
+ },
+ "scheme": "edm_sector_bkt",
+ "result": "examples/fixtures/intake/edm_sector_bkt/auto.json"
+}

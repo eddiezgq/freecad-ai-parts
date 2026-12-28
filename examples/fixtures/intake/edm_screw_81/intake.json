@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.3,
-  "合计": 107.2
+  "合计": 113.7
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "外圆 Ø4.826 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "axle",
@@ -53,7 +53,7 @@
    "family": "cradle",
    "outcome": "passed",
    "s_star": 5.96,
-   "seconds": 1.8
+   "seconds": 1.9
   }
  ],
  "illustrative": true,
@@ -88,7 +88,7 @@
   "torque_low": 0.6596,
   "torque_high": 1.0,
   "yield_need_mpa": 80.0,
-  "seconds": 102.4
+  "seconds": 108.5
  },
  "scheme": "edm_screw_81",
  "result": "examples/fixtures/intake/edm_screw_81/auto.json"

@@ -1,0 +1,201 @@
+{
+ "class": "盘套",
+ "part": "edm_inner_bb",
+ "geometry": "examples/fixtures/intake/edm_inner_bb/geometry.json",
+ "step_sha256": "8723f4d04cea84836853d279f1e979142e98791cf9fc0a1daf70f1f3fc87f6b0",
+ "topology": {
+  "faces": 8,
+  "face_types": {
+   "圆柱面": 3,
+   "平面": 2,
+   "圆锥面": 2,
+   "其他曲面": 1
+  },
+  "edges": 8,
+  "edge_types": {
+   "凸": 8
+  },
+  "bbox_mm": [
+   109.9,
+   40.0,
+   110.0
+  ]
+ },
+ "family": {
+  "code": "盘套｜短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm",
+  "class": "disc",
+  "preferred": "hole+face",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": [
+   {
+    "part": "edm_speedo",
+    "similarity": 0.2059
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "disc-CH-1-1",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 110.0 × 109.9 × 40.0 mm，实心度 0.57，平均壁厚 16.1 mm（最短边的 0.40）",
+   "两条边相等（110.0、109.9），第三条边 40.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤250",
+  "max_edge_mm": 109.952,
+  "preferred": "hole+face",
+  "text": "盘套｜短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
+ },
+ "scheme_family": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "template": "disc-H",
+  "skeleton": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 2,
+   "压紧": 4
+  },
+  "by_element": {
+   "压紧 · fixture_element.fap-design.css-m16-175x60x40-a70-z55-aa834421c4": 4,
+   "支承 · MADE-DISC-PLATE-97x71x13-D40": 3,
+   "定位 · MADE-CENTER-PIN-D40": 2
+  },
+  "in_rank": 5
+ },
+ "kits": null,
+ "fixture_matrix": {
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21650060",
+  "elements": 7,
+  "steps": 10
+ },
+ "bricks": [
+  {
+   "id": "MADE-CENTER-PIN-D40",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "MADE-DISC-PLATE-97x71x13-D40",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m16-175x60x40-a70-z55-aa834421c4",
+   "count": 4,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21650060",
+   "count": 1,
+   "source": "底板（库存没登记件数）",
+   "kind": "目录"
+  },
+  {
+   "id": "ISO10642-M16x45-8.8",
+   "count": 2,
+   "source": "标准件，另购（装定位板）",
+   "kind": "标准件"
+  },
+  {
+   "id": "PIN-D16",
+   "count": 2,
+   "source": "标准件，另购（装定位板）",
+   "kind": "标准件"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 4.86,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 127.2,
+  "meshes": [
+   {
+    "size_mm": 8.03,
+    "stress_mpa": 127.2
+   },
+   {
+    "size_mm": 5.35,
+    "stress_mpa": 127.0
+   }
+  ],
+  "where_mm": [
+   19.99,
+   28.44,
+   -0.71
+  ],
+  "torque_low": 0.8089,
+  "torque_high": 1.0,
+  "yield_need_mpa": 154.3,
+  "seconds": 14.6
+ },
+ "notes": [
+  "力不够改 4 块压板（ADR-0260 S5 第八步）：两块压板 s* 1.57 → 4 块 s* 4.86"
+ ],
+ "gaps": [
+  "装得上：6 件落在底板 01126-21650060 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 3 种是自研件（要做）",
+  "库里的件够不够拼：要做：压板1（css-m16-175x60x40-a70-z55-aa834421c4）、压板2（css-m16-175x60x40-a70-z55-aa834421c4）、压板3（css-m16-175x60x40-a70-z55-aa834421c4）、压板4（css-m16-175x60x40-a70-z55-aa834421c4）、定位板（MADE-DISC-PLATE-97x71x13-D40）、定心销（MADE-CENTER"
+ ],
+ "seconds": {
+  "识别": 0.001,
+  "装夹码": 0.0,
+  "写装夹": 0.0,
+  "模板放件（real）": 3.564,
+  "合计": 3.565
+ }
+}

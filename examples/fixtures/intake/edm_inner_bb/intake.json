@@ -1,0 +1,162 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_inner_bb",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_inner_bb",
+  "step": "edm_inner_bb.step",
+  "step_sha256": "8723f4d04cea84836853d279f1e979142e98791cf9fc0a1daf70f1f3fc87f6b0",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_inner_bb/geometry.json",
+  "bbox_mm": [
+   109.9034,
+   40.0,
+   109.9517
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_speedo",
+   "similarity": 0.2059,
+   "size_ratio": 1.25,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.5,
+  "合计": 132.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 3.24,
+   "why": [
+    "夹得住只有 3.24 倍，要求 3.93 倍"
+   ],
+   "seconds": 109.6
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø40 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里"
+   ],
+   "seconds": 0.6
+  }
+ ],
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 4.1
+ },
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 127.2,
+  "meshes": [
+   {
+    "size_mm": 8.03,
+    "stress_mpa": 127.2
+   },
+   {
+    "size_mm": 5.35,
+    "stress_mpa": 127.0
+   }
+  ],
+  "where_mm": [
+   19.99,
+   28.44,
+   -0.71
+  ],
+  "torque_low": 0.8089,
+  "torque_high": 1.0,
+  "yield_need_mpa": 154.3,
+  "seconds": 14.6
+ },
+ "scheme": "edm_inner_bb",
+ "result": "examples/fixtures/intake/edm_inner_bb/auto.json"
+}

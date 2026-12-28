@@ -639,7 +639,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 82.603,
+  "seconds": 78.843,
   "locating": "pass",
   "hold": {
    "status": "pass",
@@ -660,7 +660,7 @@
    "torque_low": 0.9828,
    "torque_high": 1.0,
    "yield_need_mpa": 170.9,
-   "seconds": 3.3
+   "seconds": 3.5
   }
  },
  "rules": {

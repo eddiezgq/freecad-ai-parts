@@ -1,0 +1,304 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_socket",
+ "source": {
+  "part": "edm_socket",
+  "geometry": "examples/fixtures/intake/edm_socket/geometry.json",
+  "step_sha256": "98e3a8532f7e18486d298698cd0d881817ac655057f7e8f5a4995d195e55e13c",
+  "result": "examples/fixtures/intake/edm_socket/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 37,
+  "edges": 112,
+  "bbox_mm": [
+   200.0,
+   200.0,
+   150.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 8,
+   "r0:s:plane": 29,
+   "r1:2033993652f7": 4,
+   "r1:4ad62bad7385": 1,
+   "r1:5a13a750cec6": 4,
+   "r1:5eff3bf1ed96": 2,
+   "r1:75d208a8cef9": 2,
+   "r1:86deccdb6197": 4,
+   "r1:9176f39735b7": 1,
+   "r1:963989ba4508": 2,
+   "r1:aaf507d4d595": 1,
+   "r1:ad26c018dc2c": 2,
+   "r1:c6e5064d51f9": 8,
+   "r1:c97dfdc437bf": 4,
+   "r1:f33da9530327": 2,
+   "r2:17404c46c98e": 4,
+   "r2:1ec900bd852f": 4,
+   "r2:217af36391ed": 4,
+   "r2:3ad7eb83e58d": 2,
+   "r2:3cb8c1f21a9d": 4,
+   "r2:5c95532206bd": 2,
+   "r2:724a91e65f00": 4,
+   "r2:74b2c7b2406b": 1,
+   "r2:876bc3d2e6e0": 2,
+   "r2:ac1c5992a2bf": 2,
+   "r2:aefa4e8d0c2d": 2,
+   "r2:b702d7bece16": 2,
+   "r2:c03a4ac340c2": 1,
+   "r2:ce2a34403e81": 1,
+   "r2:dd1a2f516f4c": 2,
+   "r3:22f555f328b3": 2,
+   "r3:2e2cc700d97b": 1,
+   "r3:2e6855c6cd40": 1,
+   "r3:37d294de8e69": 1,
+   "r3:3bf02b741668": 4,
+   "r3:3eb00e3d2ead": 2,
+   "r3:3efc361bbe26": 4,
+   "r3:52363ae5982d": 2,
+   "r3:6b96474a7ce4": 4,
+   "r3:7d70ebd279ba": 4,
+   "r3:ac31c128a203": 2,
+   "r3:dab67fa6b4d0": 4,
+   "r3:e81872548b88": 2,
+   "r3:f2862b499947": 2,
+   "r3:f2add930d16d": 2
+  }
+ },
+ "scheme": {
+  "mode": "hole+face",
+  "template": "bore-P3",
+  "plate": {
+   "id": "fixture_element.fap-design.dbp-m16-700x500x50",
+   "drilled": true,
+   "size_mm": [
+    700.0,
+    500.0,
+    50.0
+   ],
+   "thread": "M16"
+  },
+  "contacts": [
+   {
+    "name": "支承1",
+    "role": "support",
+    "contact": "point",
+    "face": 27,
+    "at": [
+     0.608889,
+     0.128889
+    ],
+    "point_mm": [
+     41.2,
+     -71.3605,
+     75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.rp-m16-d35x10-eba384a2",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承2",
+    "role": "support",
+    "contact": "point",
+    "face": 17,
+    "at": [
+     0.174117,
+     0.170148
+    ],
+    "point_mm": [
+     -46.0824,
+     -63.4269,
+     75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.rp-m16-d35x10-eba384a2",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "支承3",
+    "role": "support",
+    "contact": "point",
+    "face": 27,
+    "at": [
+     0.231183,
+     0.881973
+    ],
+    "point_mm": [
+     32.7016,
+     73.4491,
+     75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.rp-m16-d35x10-eba384a2",
+    "made": true,
+    "kind": "rest_pad"
+   },
+   {
+    "name": "圆柱销-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     0.0,
+     0.0,
+     71.0
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.ps-m16-c75-od73x9-859ad185",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "圆柱销-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     0.0,
+     0.0,
+     71.0
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.ps-m16-c75-od73x9-859ad185",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "压板1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.912,
+     0.143132
+    ],
+    "point_mm": [
+     41.2,
+     -71.3605,
+     -75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a45-z160-711be0f7a5",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.039176,
+     0.182807
+    ],
+    "point_mm": [
+     -46.0824,
+     -63.4269,
+     -75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a50-z160-be17167895",
+    "made": true,
+    "kind": "clamp_strap"
+   },
+   {
+    "name": "压板3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 3,
+    "at": [
+     0.827016,
+     0.867312
+    ],
+    "point_mm": [
+     32.7016,
+     73.4491,
+     -75.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "fixture_element.fap-design.css-m16-175x60x40-a60-z160-3ee769b981",
+    "made": true,
+    "kind": "clamp_strap"
+   }
+  ],
+  "bom": {
+   "fixture_element.fap-design.dbp-m16-700x500x50": 1,
+   "fixture_element.fap-design.rp-m16-d35x10-eba384a2": 3,
+   "fixture_element.fap-design.ps-m16-c75-od73x9-859ad185": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a45-z160-711be0f7a5": 1,
+   "fixture_element.fap-design.hb-m16-165x50x125-r": 3,
+   "fixture_element.fap-design.css-m16-175x60x40-a50-z160-be17167895": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a60-z160-3ee769b981": 1
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 4.435,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 4.12,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 0.1784,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "eased": true,
+   "stress_mpa": 156.5,
+   "torque_low": 0.9542,
+   "torque_high": 1.0,
+   "yield_need_mpa": 224.0,
+   "seconds": 0.2
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
+ }
+}

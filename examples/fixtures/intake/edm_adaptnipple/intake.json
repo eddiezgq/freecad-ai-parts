@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.4,
-  "合计": 7.5
+  "合计": 7.7
  },
  "rules": {
   "fixture-families": "1",
@@ -49,7 +49,7 @@
     "轴线要抬到 165 mm，托 Ø203.2 的 V 形块高 123.8、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
     "轴线要抬到 170 mm，托 Ø203.2 的 V 形块高 128.8、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
    ],
-   "seconds": 0.5
+   "seconds": 0.6
   },
   {
    "family": "cradle",
@@ -66,7 +66,7 @@
    "family": "pins",
    "outcome": "passed",
    "s_star": 6.23,
-   "seconds": 4.3
+   "seconds": 4.4
   }
  ],
  "illustrative": true,

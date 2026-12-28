@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.2,
-  "合计": 4.5
+  "合计": 4.7
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "axle",
@@ -46,7 +46,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "cradle",
@@ -54,13 +54,13 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
    "outcome": "passed",
    "s_star": 8.57,
-   "seconds": 3.1
+   "seconds": 3.2
   }
  ],
  "illustrative": true,

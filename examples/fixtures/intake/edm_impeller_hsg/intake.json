@@ -1,0 +1,154 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_impeller_hsg",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_impeller_hsg",
+  "step": "edm_impeller_hsg.step",
+  "step_sha256": "86e25b731369dcfdff0bb805611b77e13d0d7a8e44b4511c8508eeb74495f6a8",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_impeller_hsg/geometry.json",
+  "bbox_mm": [
+   62.3118,
+   89.262,
+   89.2121
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_speedo",
+   "similarity": 0.2593,
+   "size_ratio": 1.2462,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.1,
+  "合计": 21.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø89.3118 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "passed",
+   "s_star": 11.3,
+   "seconds": 4.5
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "dent": {
+   "pressure_mpa": 15.6,
+   "limit_mpa": 392.4,
+   "where": "软爪"
+  },
+  "stress_mpa": 358.5,
+  "meshes": [
+   {
+    "size_mm": 7.04,
+    "stress_mpa": 358.5
+   },
+   {
+    "size_mm": 4.69,
+    "stress_mpa": 351.9
+   }
+  ],
+  "where_mm": [
+   1.39,
+   -25.0,
+   15.3
+  ],
+  "torque_low": 0.3479,
+  "torque_high": 0.437,
+  "yield_need_mpa": 187.1,
+  "seconds": 12.7
+ },
+ "scheme": "edm_impeller_hsg",
+ "result": "examples/fixtures/intake/edm_impeller_hsg/auto.json"
+}

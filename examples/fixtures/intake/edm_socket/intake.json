@@ -1,0 +1,99 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_socket",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_socket",
+  "step": "edm_socket.step",
+  "step_sha256": "98e3a8532f7e18486d298698cd0d881817ac655057f7e8f5a4995d195e55e13c",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_socket/geometry.json",
+  "bbox_mm": [
+   200.0,
+   200.0,
+   150.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_speedo",
+   "similarity": 0.1614,
+   "size_ratio": 3.0,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.7,
+  "合计": 7.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø200 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "passed",
+   "s_star": 4.12,
+   "seconds": 4.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 156.5,
+  "torque_low": 0.9542,
+  "torque_high": 1.0,
+  "yield_need_mpa": 224.0,
+  "seconds": 0.2
+ },
+ "scheme": "edm_socket",
+ "result": "examples/fixtures/intake/edm_socket/auto.json"
+}

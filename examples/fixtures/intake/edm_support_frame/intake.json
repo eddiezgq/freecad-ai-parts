@@ -1,0 +1,111 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_support_frame",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_support_frame",
+  "step": "edm_support_frame.step",
+  "step_sha256": "36044d005b3e6ce256f3127bb407f67ee1c44c89b8f8d08d1dfd79e7b7e4f109",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_support_frame/geometry.json",
+  "bbox_mm": [
+   200.0,
+   120.0,
+   180.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.6,
+  "合计": 99.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "端面上没有同轴的孔，定位盘插不进",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 170 要在 10–100 之间（R1）",
+    "轴线要抬到 165 mm，托 Ø200 的 V 形块高 123.6、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 170 mm，托 Ø200 的 V 形块高 128.6、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 125 要在 10–100 之间（R1）",
+    "托 Ø200 的半圆座高 119.5、长只有 30，又高又窄立不稳，生成不了",
+    "托 Ø200 的半圆座高 124.5、长只有 40，又高又窄立不稳，生成不了"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.66,
+   "seconds": 95.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 116.9,
+  "torque_low": 0.6946,
+  "torque_high": 1.0,
+  "yield_need_mpa": 121.8,
+  "seconds": 0.5
+ },
+ "scheme": "edm_support_frame",
+ "result": "examples/fixtures/intake/edm_support_frame/auto.json"
+}

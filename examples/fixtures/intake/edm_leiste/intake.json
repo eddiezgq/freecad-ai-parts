@@ -1,0 +1,106 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_leiste",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_leiste",
+  "step": "edm_leiste.step",
+  "step_sha256": "a2f575b26ebec08a517841238f0edd9321a7530a1717333049163129df447caa",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_leiste/geometry.json",
+  "bbox_mm": [
+   148.0,
+   30.0,
+   20.0
+  ],
+  "shape_class": "fork"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 24.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.7,
+   "seconds": 21.7
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 103.2,
+  "torque_low": 0.6897,
+  "torque_high": 1.0,
+  "yield_need_mpa": 106.8,
+  "seconds": 0.3
+ },
+ "scheme": "edm_leiste",
+ "result": "examples/fixtures/intake/edm_leiste/auto.json"
+}

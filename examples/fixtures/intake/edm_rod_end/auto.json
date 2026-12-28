@@ -73,17 +73,17 @@
  "auto": {
   "ok": true,
   "why": [
-   "按横放的轴的模板 axle-VV（两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V）直接放件（ADR-0260 S22）"
+   "按软钳口的模板 soft-PP（平口钳装软钳口，照零件外形铣凹槽，台阶托底面）直接放件（ADR-0260 S27）"
   ],
-  "mode": "v-block",
-  "scheme_family": "axle-VV",
+  "mode": "3-2-1",
+  "scheme_family": "soft-PP",
   "scheme_used": [
    "real"
   ]
  },
  "seconds": {
-  "合计": 2.147,
-  "横放的轴模板（real）": 2.147
+  "合计": 23.85,
+  "软钳口模板（real）": 23.85
  },
  "runs": {
   "real": {
@@ -101,13 +101,13 @@
     ],
     [
      0,
-     1,
-     0
+     0,
+     -1
     ],
     [
      0,
-     0,
-     1
+     1,
+     0
     ]
    ],
    "items": {
@@ -116,24 +116,20 @@
      "findings": [
       [
        "warn",
-       "方案族 axle-VV（两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+       "方案族 soft-PP（平口钳装软钳口，照零件外形铣凹槽，台阶托底面）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
       ]
      ]
     },
     "装得上": {
-     "status": "warn",
+     "status": "pass",
      "findings": [
       [
-       "warn",
-       "7 件落在底板 dbp-m16-400x400x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 6 种是自研件（要做）"
+       "pass",
+       "零件放在平口钳（卡盘）里，最终复核：不和钳口（爪）相交"
       ],
       [
        "pass",
-       "V1 的 V 口与外圆 Ø40：只在两条线上碰，按几何保证，不按包络查；接触长 39 mm"
-      ],
-      [
-       "pass",
-       "V2 的 V 口与外圆 Ø45：只在两条线上碰，按几何保证，不按包络查；接触长 15.32 mm"
+       "凹槽和零件外形：照零件铣、留间隙，不按包络查；从合拢方向铣进去，零件放得进；抱住 56.07 mm 高，零件顶面高出钳口 8.93 mm"
       ]
      ]
     },
@@ -142,11 +138,11 @@
      "findings": [
       [
        "pass",
-       "示意切削载荷放在最高那段外圆（Ø45，沿轴 60.18–75.5）的顶母线（两端和中点），288 个工况"
+       "示意切削载荷放在最高的朝上平面 F4（外轮廓四个对角方向最远点和形心），480 个工况"
       ],
       [
        "pass",
-       "F3：夹得住：最不利的工况“示意粗铣 位置 1 330°+−”载荷还能放大到 4.6 倍（要求不小于 3.9312 倍）"
+       "F3：夹得住：最不利的工况“示意粗铣 位置 4 195°++”载荷还能放大到 4.13 倍（要求不小于 3.9312 倍）"
       ],
       [
        "pass",
@@ -154,11 +150,11 @@
       ],
       [
        "warn",
-       "用了示意值（ADR-0260 S2a，实际按工艺改）：单位切削力表的行 C45E（零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档）；刀径 mm 50（教学缺省：中等尺寸可转位面铣刀直径，没有出处）；齿数 4（教学缺省：Ø50 面铣刀齿数，没有出处）；每转进给 mm 0.6（每齿进给 0.15 × 齿数 4（教学缺省：粗铣每齿进给，没有出处））；切深 mm 2（教学缺省：粗铣切深，没有出处）；主偏角 ° 45（教学缺省：可转位面铣刀常用 45° 主偏角，没有出处）；径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业））；轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））；切宽取载荷面宽 45 mm（比刀径 50 窄；切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）；安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））"
+       "用了示意值（ADR-0260 S2a，实际按工艺改）：单位切削力表的行 C45E（零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档）；刀径 mm 50（教学缺省：中等尺寸可转位面铣刀直径，没有出处）；齿数 4（教学缺省：Ø50 面铣刀齿数，没有出处）；每转进给 mm 0.6（每齿进给 0.15 × 齿数 4（教学缺省：粗铣每齿进给，没有出处））；切深 mm 2（教学缺省：粗铣切深，没有出处）；主偏角 ° 45（教学缺省：可转位面铣刀常用 45° 主偏角，没有出处）；径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业））；轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））；切宽取载荷面宽 10 mm（比刀径 50 窄；切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）；安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））"
       ],
       [
        "pass",
-       "压板1：压在零件上的力下限 17797 N（按 T = 156 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 43282.2×56.5625/(81 + 56.5625) = 17796.7 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.16 + 12×0.16) = 43282.2 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 12）；压板2：压在零件上的力下限 17797 N（按 T = 156 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 43282.2×56.5625/(81 + 56.5625) = 17796.7 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.16 + 12×0.16) = 43282.2 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 12）"
+       "手柄拧 86.8 N·m（最大 108.5），每个接触点至少 4824 N；全力会压坏零件，活动软钳口1只拧到 70 N·m（规定的 79%），压力按比例降；手柄拧 86.8 N·m（最大 108.5），每个接触点至少 4824 N；全力会压坏零件，活动软钳口2只拧到 70 N·m（规定的 79%），压力按比例降；手柄拧 86.8 N·m（最大 108.5），每个接触点至少 4824 N；全力会压坏零件，活动软钳口3只拧到 70 N·m（规定的 79%），压力按比例降；手柄拧 86.8 N·m（最大 108.5），每个接触点至少 4824 N；全力会压坏零件，活动软钳口4只拧到 70 N·m（规定的 79%），压力按比例降"
       ]
      ],
      "label": "示意通过"
@@ -186,102 +182,147 @@
      "findings": [
       [
        "warn",
-       "要做：V1（vbf-m16-v40-65x120x51.716-2c98bde163）、V2（vbf-m16-v45-65x125x50.68-12ee4c2072）、压板1 后端平顶垫块（hb-m16-165x50x50-r）、压板1（css-m16-175x60x40-a75-z80-747a182b6d）、压板2 后端平顶垫块（hb-m16-165x50x50-r）、压板2（css-m16-175x60x40-a75-z82.5-62b5371f7b）"
+       "要做：固定软钳口（sjv-152.4x40x64.07-f2aff617）、活动软钳口（sjv-152.4x40x64.07-f2aff617）"
       ]
      ]
     }
    },
    "notes": [
-    "横放的轴的模板（axle-VV）：试了 5 种摆法",
-    "托在 V 形块里的两段外圆必须已经加工过、同轴：模型里看不出，要人确认。轴绕自己轴线转动不定位，要保证键槽角度的不能用这套"
+    "模板 soft-PP：试了 4 种摆法",
+    "凹槽碰到的面必须已经加工过，尺寸稳定：模型里看不出，要人确认。软钳口装在这台平口钳上、夹着垫块铣一刀再用，拆下来重装要重铣。凹槽碰不到横端面的，沿钳口方向没有定位，每换一件要重新对刀。横躺的圆杆绕自己轴线转动也没有定位，要角度的先找正"
    ],
    "keepout": [],
    "assembly": {
     "status": "ok",
-    "plate": "fixture_element.fap-design.dbp-m16-400x400x50",
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
     "pose": null,
     "bom": {
-     "fixture_element.fap-design.dbp-m16-400x400x50": 1,
-     "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163": 1,
-     "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072": 1,
-     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1,
-     "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d": 1,
-     "fixture_element.fap-design.hb-m16-165x50x50-r": 2,
-     "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b": 1
+     "fixture_element.kurt-manufacturing-company.dx6": 1,
+     "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617": 2
     },
     "steps": [
-     "底板 dbp-m16-400x400x50",
-     "V1：V 形块 vbf-m16-v40-65x120x51.716-2c98bde163（要做），两颗螺钉装在底板上，托外圆 Ø40，槽底离底板 31.716 mm",
-     "V2：V 形块 vbf-m16-v45-65x125x50.68-12ee4c2072（要做），两颗螺钉装在底板上，托外圆 Ø45，槽底离底板 28.18 mm",
-     "可调挡块 03083-16063：顶丝离底板 50 mm，从本体平面伸出 17.8 mm，顶住端面，锁紧。放轴以前不用退",
-     "轴放进两块 V 形块里，推过去，端面靠紧端头的定位件",
-     "压板1（css-m16-175x60x40-a75-z80-747a182b6d，要做）压在外圆的最高线上、高 80 mm，正下方是V 形块。",
-     "压板2（css-m16-175x60x40-a75-z82.5-62b5371f7b，要做）压在外圆的最高线上、高 82.5 mm，正下方是V 形块。"
+     "平口钳 DX6 装在机床工作台上，用键或百分表找正固定钳口，安装孔位置照说明书图 5",
+     "拆下原来的钳口板，装上两块软钳口，夹一块垫块，照零件的三维模型铣出凹槽和台阶",
+     "零件转成图上的方向放进凹槽，底面落在台阶上，侧面贴紧固定软钳口，端面顶住凹槽的挡肩",
+     "转手柄夹紧，力矩照单子上的表",
+     "平口钳的手柄只拧到 70 N·m：再紧会夹坏零件"
     ],
     "stuck": {},
     "notes": [],
     "contacts": [
      [
-      "V1-a",
+      "台阶1",
       [
-       -140.5,
-       -117.89213562373095,
-       45.85786437626905
+       -65.60666666666667,
+       -19.24,
+       81.02
       ],
       [
        0.0,
-       0.7071067811865476,
-       0.7071067811865476
+       0.0,
+       1.0
       ]
      ],
      [
-      "V1-b",
+      "台阶2",
       [
-       -140.5,
-       -89.60786437626905,
-       45.85786437626905
+       75.7,
+       -11.249999999999998,
+       96.53442841485013
       ],
       [
        0.0,
-       -0.7071067811865476,
-       0.7071067811865476
+       0.49999999999999994,
+       0.8660254037844387
       ]
      ],
      [
-      "V2-a",
+      "台阶3",
       [
-       67.84125,
-       -119.65990257669732,
-       44.09009742330268
+       75.7,
+       11.249999999999998,
+       96.53442841485013
       ],
       [
        0.0,
-       0.7071067811865476,
-       0.7071067811865476
+       -0.49999999999999994,
+       0.8660254037844387
       ]
      ],
      [
-      "V2-b",
+      "台阶4",
       [
-       67.84125,
-       -87.84009742330268,
-       44.09009742330268
+       -65.60666666666667,
+       19.24,
+       81.02
       ],
       [
        0.0,
-       -0.7071067811865476,
-       0.7071067811865476
+       0.0,
+       1.0
       ]
      ],
      [
-      "端面挡块",
+      "固定软钳口1",
       [
-       75.5,
-       -103.75,
-       50.0
+       -68.13,
+       20.0,
+       83.02
       ],
       [
+       0.0,
        -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定软钳口2",
+      [
+       -2.523,
+       20.0,
+       83.02
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定软钳口3",
+      [
+       -68.13,
+       20.0,
+       135.09
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定软钳口4",
+      [
+       75.7,
+       22.5,
+       116.02
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "凹槽挡肩",
+      [
+       -70.24449358537711,
+       2.0,
+       84.50771428571429
+      ],
+      [
+       1.0,
        0.0,
        0.0
       ]
@@ -291,50 +332,24 @@
    },
    "bom_lines": [
     {
-     "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
+     "id": "fixture_element.kurt-manufacturing-company.dx6",
      "count": 1,
      "source": "库存现有"
     },
     {
-     "id": "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d",
-     "count": 1,
-     "source": "要做（自研设计件）"
-    },
-    {
-     "id": "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b",
-     "count": 1,
-     "source": "要做（自研设计件）"
-    },
-    {
-     "id": "fixture_element.fap-design.dbp-m16-400x400x50",
-     "count": 1,
-     "source": "要做（自研设计件）",
-     "note": "按零件开孔的专用底板，换零件要重新做"
-    },
-    {
-     "id": "fixture_element.fap-design.hb-m16-165x50x50-r",
+     "id": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
      "count": 2,
-     "source": "要做（自研设计件）"
-    },
-    {
-     "id": "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163",
-     "count": 1,
-     "source": "要做（自研设计件）"
-    },
-    {
-     "id": "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072",
-     "count": 1,
      "source": "要做（自研设计件）"
     }
    ],
    "scheme": {
-    "family": "axle-VV",
+    "family": "soft-PP",
     "ok": true,
-    "plate": "fixture_element.fap-design.dbp-m16-400x400x50",
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
     "offset": [
-     -109.5,
-     -103.75,
-     60.0
+     -70.244494,
+     0.0,
+     116.02
     ],
     "rotation": [
      [
@@ -344,20 +359,20 @@
      ],
      [
       0,
-      1,
-      0
+      0,
+      -1
      ],
      [
       0,
-      0,
-      1
+      1,
+      0
      ]
     ],
     "axis": [
      [
+      -15.770749999999998,
       0.0,
-      -103.75,
-      60.0
+      116.02
      ],
      [
       1.0,
@@ -367,928 +382,484 @@
     ],
     "pieces": [
      {
-      "name": "V1",
-      "id": "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163",
-      "kind": "v_block",
-      "role": "locate",
-      "holes": [
-       [
-        0.28,
-        0.21
-       ],
-       [
-        0.28,
-        3.49
-       ]
-      ],
+      "name": "平口钳",
+      "id": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "role": "clamp",
+      "holes": [],
       "origin": [
-       -143.0,
-       -103.75,
+       0.0,
+       0.0,
        0.0
       ],
       "rot": 0,
       "z_range": [
        0.0,
-       51.716
+       117.09
       ],
       "boxes": [
        [
         [
-         -175.5,
-         -131.75,
+         -93.865,
+         -337.29,
          0.0
         ],
         [
-         -110.5,
-         -75.75,
-         51.716
+         93.865,
+         91.0,
+         73.02
         ]
        ],
        [
         [
-         -175.5,
-         -163.75,
-         0.0
+         -76.2,
+         41.0,
+         73.02
         ],
         [
-         -110.5,
-         -131.75,
-         25.0
+         76.2,
+         91.0,
+         117.09
         ]
        ],
        [
         [
-         -175.5,
-         -75.75,
-         0.0
+         -76.2,
+         -91.0,
+         73.02
         ],
         [
-         -110.5,
-         -43.75,
-         25.0
-        ]
-       ]
-      ],
-      "made": true,
-      "note": "按族 v_block_side_flange 生成 VBF-M16-V40-65x120x51.716-2c98bde163：65×120×51.716，90° V 脊沿长度方向贯通，V 口宽 40、让空槽宽 8（槽底在理论尖点、离底面 31.716 mm，按轴线高度 60 配，两块 V 的轴线等高，出图时配磨）；V 脊宽 56（两侧壁各 8）；两侧凸缘厚 25，两颗 M16 内六角螺钉横跨 V 轴线、相距 82，沉孔深 16.5、沉孔径 26、通孔 17 mm（从凸缘顶面开）；适用外圆直径 40 mm（元件格式里没有这个参数，写在这里），外圆轴线离 V 块底面 60.00 mm（tg + D/√2），接触线离底面 45.86 mm；承载没有出处，不算"
-     },
-     {
-      "name": "V2",
-      "id": "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072",
-      "kind": "v_block",
-      "role": "locate",
-      "holes": [
-       [
-        7.72,
-        0.11
-       ],
-       [
-        7.72,
-        3.59
-       ]
-      ],
-      "origin": [
-       43.0,
-       -103.75,
-       0.0
-      ],
-      "rot": 0,
-      "z_range": [
-       0.0,
-       50.68
-      ],
-      "boxes": [
-       [
-        [
-         10.5,
-         -134.25,
-         0.0
-        ],
-        [
-         75.5,
-         -73.25,
-         50.68
-        ]
-       ],
-       [
-        [
-         10.5,
-         -166.25,
-         0.0
-        ],
-        [
-         75.5,
-         -134.25,
-         25.0
-        ]
-       ],
-       [
-        [
-         10.5,
-         -73.25,
-         0.0
-        ],
-        [
-         75.5,
-         -41.25,
-         25.0
-        ]
-       ]
-      ],
-      "made": true,
-      "note": "按族 v_block_side_flange 生成 VBF-M16-V45-65x125x50.68-12ee4c2072：65×125×50.68，90° V 脊沿长度方向贯通，V 口宽 45、让空槽宽 9（槽底在理论尖点、离底面 28.18 mm，按轴线高度 60 配，两块 V 的轴线等高，出图时配磨）；V 脊宽 61（两侧壁各 8）；两侧凸缘厚 25，两颗 M16 内六角螺钉横跨 V 轴线、相距 87，沉孔深 16.5、沉孔径 26、通孔 17 mm（从凸缘顶面开）；适用外圆直径 45 mm（元件格式里没有这个参数，写在这里），外圆轴线离 V 块底面 60.00 mm（tg + D/√2），接触线离底面 44.09 mm；承载没有出处，不算"
-     },
-     {
-      "name": "端面挡块",
-      "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
-      "kind": "stop",
-      "role": "locate",
-      "holes": [
-       [
-        10.652,
-        1.85
-       ]
-      ],
-      "origin": [
-       116.3,
-       -103.75,
-       0.0
-      ],
-      "rot": 0,
-      "z_range": [
-       0.0,
-       80.0
-      ],
-      "boxes": [
-       [
-        [
-         93.3,
-         -130.3,
-         0.0
-        ],
-        [
-         139.3,
-         -77.2,
-         80.0
-        ]
-       ],
-       [
-        [
-         76.5,
-         -111.75,
-         42.0
-        ],
-        [
-         93.3,
-         -95.75,
-         58.0
-        ]
-       ],
-       [
-        [
-         78.5,
-         -117.6064,
-         36.1436
-        ],
-        [
-         93.3,
-         -89.8936,
-         63.8564
-        ]
-       ],
-       [
-        [
-         139.3,
-         -111.75,
-         42.0
-        ],
-        [
-         175.5,
-         -95.75,
-         58.0
+         76.2,
+         -41.0,
+         117.09
         ]
        ]
       ],
       "made": false,
-      "note": ""
+      "note": "装在机床工作台上"
      },
      {
-      "name": "压板1",
-      "id": "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d",
-      "kind": "clamp_strap",
-      "role": "clamp",
-      "holes": [
-       [
-        0.38,
-        4.85
-       ]
-      ],
+      "name": "固定软钳口",
+      "id": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "role": "locate",
+      "holes": [],
       "origin": [
-       -140.5,
-       -22.25,
-       0.0
-      ],
-      "rot": 270,
-      "z_range": [
        0.0,
-       181.0
-      ],
-      "boxes": [
-       [
-        [
-         -170.5,
-         -99.75,
-         81.0
-        ],
-        [
-         -110.5,
-         65.25,
-         121.0
-        ]
-       ],
-       [
-        [
-         -148.5,
-         -36.75,
-         0.0
-        ],
-        [
-         -132.5,
-         -20.75,
-         81.0
-        ]
-       ],
-       [
-        [
-         -152.5,
-         -40.75,
-         121.0
-        ],
-        [
-         -128.5,
-         -16.75,
-         137.0
-        ]
-       ],
-       [
-        [
-         -153.0,
-         -109.75,
-         81.0
-        ],
-        [
-         -128.0,
-         -99.75,
-         121.0
-        ]
-       ],
-       [
-        [
-         -150.5,
-         26.25,
-         50.0
-        ],
-        [
-         -130.5,
-         46.25,
-         81.0
-        ]
-       ],
-       [
-        [
-         -152.5,
-         -40.75,
-         121.0
-        ],
-        [
-         -128.5,
-         -16.75,
-         181.0
-        ]
-       ],
-       [
-        [
-         -155.5,
-         21.25,
-         121.0
-        ],
-        [
-         -125.5,
-         51.25,
-         170.0
-        ]
-       ]
-      ],
-      "made": true,
-      "note": "系列压板 M16：a 75、b 65，顶在平顶垫块 HB-M16-165x50x50-R（高 50）上，调高螺钉伸出 31，螺柱 M16×200，T 156 N·m；压在零件上的力下限 17797 N（按 T = 156 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 43282.2×56.5625/(81 + 56.5625) = 17796.7 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.16 + 12×0.16) = 43282.2 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 12）；螺钉拉伸判不了：FM,max = 90585.8 N ≤ Fp = 91000 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.08 + 9×0.08) = 90585.8 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 9）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 90585.8×81×73.4375/(81 + 73.4375) = 3489074 N·mm；σ = 6·M/((B − B1)·t²) = 6×3489074/((60 − 18)×40²) = 311.5 MPa，ReH = 345 MPa（S355J2，t > 16）；调高螺钉受压判不了（没有安全系数的原文，失稳没算）：Fh = FM,max·a'/(a' + b − dk/2) = 90586×81/(81 + 65 − 8.4375) = 53339 N，面积 π·16.875²/4 = 223.7 mm²，238 MPa，Rp0.2 = 640 MPa；脚端压强判不了：238 MPa，顶在钢上，ReH = 345 MPa"
-     },
-     {
-      "name": "压板1 后端平顶垫块",
-      "id": "fixture_element.fap-design.hb-m16-165x50x50-r",
-      "kind": "support_block",
-      "role": "riser",
-      "holes": [
-       [
-        0.38,
-        9.85
-       ],
-       [
-        0.38,
-        11.85
-       ]
-      ],
-      "origin": [
-       -140.5,
-       96.75,
-       0.0
+       21.0,
+       73.02
       ],
       "rot": 0,
       "z_range": [
-       0.0,
-       50.0
+       73.02,
+       137.09
       ],
       "boxes": [
        [
         [
-         -165.5,
-         14.25,
-         0.0
+         -76.2,
+         1.0,
+         73.02
         ],
         [
-         -115.5,
-         179.25,
-         50.0
+         76.2,
+         41.0,
+         137.09
         ]
        ]
       ],
       "made": true,
-      "note": ""
+      "note": "按族 soft_jaw_vise 生成 SJV-152.4x40x64.07-f2aff617：长 152.4 × 厚 40 × 高 64.07 mm，两块装在平口钳上照零件外形铣：凹槽最低处离导轨面 8 mm，间隙 0.05 mm"
      },
      {
-      "name": "压板2",
-      "id": "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b",
-      "kind": "clamp_strap",
+      "name": "活动软钳口",
+      "id": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
       "role": "clamp",
-      "holes": [
-       [
-        8.71365,
-        4.85
-       ]
-      ],
+      "holes": [],
       "origin": [
-       67.8413,
-       -22.25,
-       0.0
-      ],
-      "rot": 270,
-      "z_range": [
        0.0,
-       181.0
-      ],
-      "boxes": [
-       [
-        [
-         37.8413,
-         -99.75,
-         83.5
-        ],
-        [
-         97.8413,
-         65.25,
-         123.5
-        ]
-       ],
-       [
-        [
-         59.8413,
-         -36.75,
-         0.0
-        ],
-        [
-         75.8413,
-         -20.75,
-         83.5
-        ]
-       ],
-       [
-        [
-         55.8413,
-         -40.75,
-         123.5
-        ],
-        [
-         79.8413,
-         -16.75,
-         139.5
-        ]
-       ],
-       [
-        [
-         55.3413,
-         -109.75,
-         83.5
-        ],
-        [
-         80.3413,
-         -99.75,
-         123.5
-        ]
-       ],
-       [
-        [
-         57.8413,
-         26.25,
-         50.0
-        ],
-        [
-         77.8413,
-         46.25,
-         83.5
-        ]
-       ],
-       [
-        [
-         55.8413,
-         -40.75,
-         123.5
-        ],
-        [
-         79.8413,
-         -16.75,
-         181.0
-        ]
-       ],
-       [
-        [
-         52.8413,
-         21.25,
-         123.5
-        ],
-        [
-         82.8413,
-         51.25,
-         170.0
-        ]
-       ]
-      ],
-      "made": true,
-      "note": "系列压板 M16：a 75、b 65，顶在平顶垫块 HB-M16-165x50x50-R（高 50）上，调高螺钉伸出 33.5，螺柱 M16×200，T 156 N·m；压在零件上的力下限 17797 N（按 T = 156 N·m）；需求没给夹紧力下限，够不够判不了；Fz,min = FM,min·(b − Dp/2)/(a + b − Dp/2) = 43282.2×56.5625/(81 + 56.5625) = 17796.7 N；FM,min：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.16 + 12×0.16) = 43282.2 N（μG = μK = 0.16，B 级上端；头下摩擦半径取头径一半 12）；螺钉拉伸判不了：FM,max = 90585.8 N ≤ Fp = 91000 N，但拧紧扭转留在螺钉里的应力没有原文出处可算；FM,max：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ) = 1000×156/(0.16×2 + 0.58×14.7010×0.08 + 9×0.08) = 90585.8 N（μ = 0.08，B 级下端；头下摩擦半径取槽宽一半 9）；压板弯曲判不了（没有安全系数、许用应力的原文，只知道不先屈服）：M = FM,max·a·(b + Dp/2)/(a + b + Dp/2) = 90585.8×81×73.4375/(81 + 73.4375) = 3489074 N·mm；σ = 6·M/((B − B1)·t²) = 6×3489074/((60 − 18)×40²) = 311.5 MPa，ReH = 345 MPa（S355J2，t > 16）；调高螺钉受压判不了（没有安全系数的原文，失稳没算）：Fh = FM,max·a'/(a' + b − dk/2) = 90586×81/(81 + 65 − 8.4375) = 53339 N，面积 π·16.875²/4 = 223.7 mm²，238 MPa，Rp0.2 = 640 MPa；脚端压强判不了：238 MPa，顶在钢上，ReH = 345 MPa"
-     },
-     {
-      "name": "压板2 后端平顶垫块",
-      "id": "fixture_element.fap-design.hb-m16-165x50x50-r",
-      "kind": "support_block",
-      "role": "riser",
-      "holes": [
-       [
-        8.71365,
-        9.85
-       ],
-       [
-        8.71365,
-        11.85
-       ]
-      ],
-      "origin": [
-       67.8413,
-       96.75,
-       0.0
+       -21.0,
+       73.02
       ],
       "rot": 0,
       "z_range": [
-       0.0,
-       50.0
+       73.02,
+       137.09
       ],
       "boxes": [
        [
         [
-         42.8413,
-         14.25,
-         0.0
+         -76.2,
+         -41.0,
+         73.02
         ],
         [
-         92.8413,
-         179.25,
-         50.0
+         76.2,
+         -1.0,
+         137.09
         ]
        ]
       ],
       "made": true,
-      "note": ""
+      "note": "按族 soft_jaw_vise 生成 SJV-152.4x40x64.07-f2aff617：长 152.4 × 厚 40 × 高 64.07 mm，两块装在平口钳上照零件外形铣：凹槽最低处离导轨面 8 mm，间隙 0.05 mm"
      }
     ],
     "part_boxes": [
      [
       [
-       -149.5,
-       -138.75,
-       37.5
+       -110.24449358537711,
+       -22.5,
+       81.02
       ],
       [
-       75.5,
-       -73.75,
-       82.5
+       114.75550641462289,
+       22.5,
+       146.01999999999998
       ]
      ]
     ],
     "clashes": [],
     "by_geometry": [
-     "V1 的 V 口与外圆 Ø40：只在两条线上碰，按几何保证，不按包络查；接触长 39 mm",
-     "V2 的 V 口与外圆 Ø45：只在两条线上碰，按几何保证，不按包络查；接触长 15.32 mm"
+     "凹槽和零件外形：照零件铣、留间隙，不按包络查；从合拢方向铣进去，零件放得进；抱住 56.07 mm 高，零件顶面高出钳口 8.93 mm"
     ],
     "missing": [],
     "why": []
    },
    "straps": {
-    "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d": {
-     "body": "css-m16-175x60x40",
-     "heel": 20,
-     "b": 65.0,
-     "a": 75.0,
-     "z": 80.0,
-     "p": 31.0,
-     "landing": "block",
-     "hr": 50.0,
-     "stud": 200.0,
-     "landings": [
-      [
-       "block",
-       50.0
-      ]
+    "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617": {
+     "vise": "fixture_element.kurt-manufacturing-company.dx6",
+     "torque": 70.0,
+     "max": 108.5,
+     "points": 4,
+     "bored": [
+      {
+       "where": "软钳口",
+       "points": 1,
+       "r": 22.5,
+       "length": 6.762,
+       "width": 43.57,
+       "inner": false
+      },
+      {
+       "where": "软钳口",
+       "points": 1,
+       "r": 22.5,
+       "length": 6.762,
+       "width": 43.57,
+       "inner": false
+      }
      ],
-     "studs": [
-      160.0,
-      200.0,
-      250.0,
-      315.0
-     ],
-     "torque": 156.0,
-     "keep": 10.438,
-     "block": "fixture_element.fap-design.hb-m16-165x50x50-r"
-    },
-    "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b": {
-     "body": "css-m16-175x60x40",
-     "heel": 20,
-     "b": 65.0,
-     "a": 75.0,
-     "z": 82.5,
-     "p": 33.5,
-     "landing": "block",
-     "hr": 50.0,
-     "stud": 200.0,
-     "landings": [
-      [
-       "block",
-       50.0
-      ]
-     ],
-     "studs": [
-      160.0,
-      200.0,
-      250.0,
-      315.0
-     ],
-     "torque": 156.0,
-     "keep": 10.438,
-     "block": "fixture_element.fap-design.hb-m16-165x50x50-r"
+     "rated": 86.8
     }
    },
    "system": {
     "rows": [
      {
-      "name": "V1-a",
-      "role": "locate",
-      "contact": "short_v",
-      "point": [
-       -140.5,
-       -117.89213562373095,
-       45.85786437626905
-      ],
-      "normal": [
-       0.0,
-       0.7071067811865476,
-       0.7071067811865476
-      ],
-      "element": "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163",
-      "kind": "v_block",
-      "in_rank": true,
-      "unilateral": true
-     },
-     {
-      "name": "V1-b",
-      "role": "locate",
-      "contact": "short_v",
-      "point": [
-       -140.5,
-       -89.60786437626905,
-       45.85786437626905
-      ],
-      "normal": [
-       0.0,
-       -0.7071067811865476,
-       0.7071067811865476
-      ],
-      "element": "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163",
-      "kind": "v_block",
-      "in_rank": true,
-      "unilateral": true
-     },
-     {
-      "name": "V2-a",
-      "role": "locate",
-      "contact": "short_v",
-      "point": [
-       67.84125,
-       -119.65990257669732,
-       44.09009742330268
-      ],
-      "normal": [
-       0.0,
-       0.7071067811865476,
-       0.7071067811865476
-      ],
-      "element": "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072",
-      "kind": "v_block",
-      "in_rank": true,
-      "unilateral": true
-     },
-     {
-      "name": "V2-b",
-      "role": "locate",
-      "contact": "short_v",
-      "point": [
-       67.84125,
-       -87.84009742330268,
-       44.09009742330268
-      ],
-      "normal": [
-       0.0,
-       -0.7071067811865476,
-       0.7071067811865476
-      ],
-      "element": "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072",
-      "kind": "v_block",
-      "in_rank": true,
-      "unilateral": true
-     },
-     {
-      "name": "端面挡块",
-      "role": "locate",
+      "name": "台阶1",
+      "role": "support",
       "contact": "point",
       "point": [
-       75.5,
-       -103.75,
-       50.0
+       -65.60666666666667,
+       -19.24,
+       81.02
       ],
       "normal": [
-       -1.0,
        0.0,
-       0.0
+       0.0,
+       1.0
       ],
-      "element": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
-      "kind": "stop",
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
       "in_rank": true,
       "unilateral": true
      },
      {
-      "name": "压板1",
-      "role": "clamp",
-      "contact": "clamp_point",
+      "name": "台阶2",
+      "role": "support",
+      "contact": "point",
       "point": [
-       -140.5,
-       -103.75,
-       80.0
+       75.7,
+       -11.249999999999998,
+       96.53442841485013
+      ],
+      "normal": [
+       0.0,
+       0.49999999999999994,
+       0.8660254037844387
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "台阶3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       75.7,
+       11.249999999999998,
+       96.53442841485013
+      ],
+      "normal": [
+       0.0,
+       -0.49999999999999994,
+       0.8660254037844387
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "台阶4",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -65.60666666666667,
+       19.24,
+       81.02
       ],
       "normal": [
        0.0,
        0.0,
-       -1.0
+       1.0
       ],
-      "element": "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d",
-      "kind": "clamp_strap",
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
       "in_rank": false,
       "unilateral": true
      },
      {
-      "name": "压板2",
-      "role": "clamp",
-      "contact": "clamp_point",
+      "name": "固定软钳口1",
+      "role": "locate",
+      "contact": "point",
       "point": [
-       67.84125,
-       -103.75,
-       82.5
+       -68.13,
+       20.0,
+       83.02
       ],
       "normal": [
        0.0,
-       0.0,
-       -1.0
+       -1.0,
+       0.0
       ],
-      "element": "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b",
-      "kind": "clamp_strap",
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定软钳口2",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -2.523,
+       20.0,
+       83.02
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定软钳口3",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -68.13,
+       20.0,
+       135.09
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "固定软钳口4",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       75.7,
+       22.5,
+       116.02
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "凹槽挡肩",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -70.24449358537711,
+       2.0,
+       84.50771428571429
+      ],
+      "normal": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "活动软钳口1",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -68.13,
+       -20.0,
+       83.02
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动软钳口2",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -2.523,
+       -20.0,
+       83.02
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动软钳口3",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -68.13,
+       -20.0,
+       135.09
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动软钳口4",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       75.7,
+       -22.5,
+       116.02
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617",
+      "kind": "multi_clamp_block",
       "in_rank": false,
       "unilateral": true
      }
     ],
     "links": [
      {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163@V1",
+      "a": "fixture_element.kurt-manufacturing-company.dx6",
+      "b": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617@固定软钳口",
       "how": "bolt",
-      "where": "底板孔 [(0.28, 0.21), (0.28, 3.49)]"
+      "where": "用螺钉装在钳口上，装好再铣"
      },
      {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072@V2",
+      "a": "fixture_element.kurt-manufacturing-company.dx6",
+      "b": "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617@活动软钳口",
       "how": "bolt",
-      "where": "底板孔 [(7.72, 0.11), (7.72, 3.59)]"
-     },
-     {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063@端面挡块",
-      "how": "bolt",
-      "where": "底板孔 [(10.652, 1.85)]"
-     },
-     {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d@压板1",
-      "how": "bolt",
-      "where": "底板孔 [(0.38, 4.85)]"
-     },
-     {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.hb-m16-165x50x50-r@压板1 后端平顶垫块",
-      "how": "bolt",
-      "where": "底板孔 [(0.38, 9.85), (0.38, 11.85)]"
-     },
-     {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b@压板2",
-      "how": "bolt",
-      "where": "底板孔 [(8.71365, 4.85)]"
-     },
-     {
-      "a": "fixture_element.fap-design.dbp-m16-400x400x50",
-      "b": "fixture_element.fap-design.hb-m16-165x50x50-r@压板2 后端平顶垫块",
-      "how": "bolt",
-      "where": "底板孔 [(8.71365, 9.85), (8.71365, 11.85)]"
+      "where": "用螺钉装在钳口上，装好再铣"
      }
     ],
     "nodes": [
-     "fixture_element.fap-design.dbp-m16-400x400x50",
-     "fixture_element.fap-design.vbf-m16-v40-65x120x51.716-2c98bde163@V1",
-     "fixture_element.fap-design.vbf-m16-v45-65x125x50.68-12ee4c2072@V2",
-     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063@端面挡块",
-     "fixture_element.fap-design.css-m16-175x60x40-a75-z80-747a182b6d@压板1",
-     "fixture_element.fap-design.hb-m16-165x50x50-r@压板1 后端平顶垫块",
-     "fixture_element.fap-design.css-m16-175x60x40-a75-z82.5-62b5371f7b@压板2",
-     "fixture_element.fap-design.hb-m16-165x50x50-r@压板2 后端平顶垫块"
+     "fixture_element.kurt-manufacturing-company.dx6",
+     "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617@固定软钳口",
+     "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617@活动软钳口"
     ],
     "notes": [],
     "part": {
      "faces": 32,
      "edges": 68
     },
-    "family": "axle-VV",
+    "family": "soft-PP",
     "family_mode_used": true,
     "locating": {
      "status": "pass",
-     "rank": 5,
-     "count": 5,
-     "free": [
-      "绕过点 (0, -103.75, 60)、x 方向的轴转动"
-     ],
-     "error_gain": null,
-     "robustness": null,
+     "rank": 6,
+     "count": 6,
+     "free": [],
+     "error_gain": 7.885499535585061,
+     "robustness": "unknown",
      "text": [
-      "不完全定位：5 个点约束了 5 个自由度，没约束的（绕过点 (0, -103.75, 60)、x 方向的轴转动）工序允许"
+      "完全定位：6 个点约束了全部 6 个自由度"
      ]
     }
    },
-   "drill": {
-    "plate": "fixture_element.fap-design.dbp-m16-400x400x50",
-    "size_mm": [
-     400.0,
-     400.0,
-     50.0
-    ],
-    "bad": [],
-    "holes": [
-     {
-      "no": "H1",
-      "x_mm": 243.0,
-      "y_mm": 52.75,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "V2"
-     },
-     {
-      "no": "H2",
-      "x_mm": 57.0,
-      "y_mm": 55.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "V1"
-     },
-     {
-      "no": "H3",
-      "x_mm": 316.3,
-      "y_mm": 96.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "端面挡块"
-     },
-     {
-      "no": "H4",
-      "x_mm": 57.0,
-      "y_mm": 137.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "V1"
-     },
-     {
-      "no": "H5",
-      "x_mm": 243.0,
-      "y_mm": 139.75,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "V2"
-     },
-     {
-      "no": "H6",
-      "x_mm": 59.5,
-      "y_mm": 171.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板1"
-     },
-     {
-      "no": "H7",
-      "x_mm": 267.84,
-      "y_mm": 171.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板2"
-     },
-     {
-      "no": "H8",
-      "x_mm": 59.5,
-      "y_mm": 296.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板1 后端平顶垫块"
-     },
-     {
-      "no": "H9",
-      "x_mm": 267.84,
-      "y_mm": 296.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板2 后端平顶垫块"
-     },
-     {
-      "no": "H10",
-      "x_mm": 59.5,
-      "y_mm": 346.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板1 后端平顶垫块"
-     },
-     {
-      "no": "H11",
-      "x_mm": 267.84,
-      "y_mm": 346.25,
-      "thread": "M16",
-      "depth_mm": 32.0,
-      "bore_mm": null,
-      "use": "压板2 后端平顶垫块"
-     }
-    ]
-   },
    "crush": {
-    "status": "fail",
-    "by": "contact",
+    "status": "pass",
+    "by": "geometry",
     "material": "Q235",
     "assumed": true,
     "yield_mpa": 235.0,
     "allow_mpa": 156.7,
+    "eased": true,
+    "share_of": "force",
     "dent": {
-     "pressure_mpa": 2209.6,
+     "pressure_mpa": 40.8,
      "limit_mpa": 392.4,
-     "where": "压板2"
+     "where": "软钳口"
     },
-    "torque_low": 0.8546,
-    "torque_high": 0.0315,
-    "seconds": 0.0
+    "stress_mpa": 156.3,
+    "torque_low": 0.9519,
+    "torque_high": 1.0,
+    "yield_need_mpa": 223.2,
+    "seconds": 0.6
    }
   }
  }

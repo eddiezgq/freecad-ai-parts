@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.5,
-  "合计": 22.4
+  "合计": 22.8
  },
  "rules": {
   "fixture-families": "1",
@@ -54,7 +54,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -76,7 +76,7 @@
    "family": "flat4",
    "outcome": "passed",
    "s_star": 4.33,
-   "seconds": 19.9
+   "seconds": 20.4
   }
  ],
  "illustrative": true,

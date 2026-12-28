@@ -20,7 +20,7 @@
  "verdict": "failed",
  "seconds": {
   "读零件": 0.2,
-  "合计": 10.1
+  "合计": 35.5
  },
  "rules": {
   "fixture-families": "1",
@@ -62,7 +62,7 @@
    "why": [
     "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "bore",
@@ -89,7 +89,7 @@
     "外形上找不到三处能把零件定死的靠点",
     "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
    ],
-   "seconds": 3.8
+   "seconds": 3.4
   },
   {
    "family": "vise",
@@ -98,11 +98,29 @@
     "没有一对平行、够大、正对着的侧面，平口钳夹不住"
    ],
    "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 3.43,
+   "why": [
+    "夹得住只有 3.43 倍，要求 3.93 倍"
+   ],
+   "seconds": 12.6
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深"
+   ],
+   "seconds": 0.5
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 4.1
+  "seconds": 16.6
  },
  "gaps": [
   {
