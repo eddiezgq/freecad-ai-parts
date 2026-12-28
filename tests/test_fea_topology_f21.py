@@ -497,3 +497,19 @@ def test_material_the_tool_cannot_reach_counts_as_used():
     p = core.Problem(n, (1, 1, 1), np.ones(n, bool), keep, fixed, [(1.0, np.ones(len(fixed)))], 2.0, form=fm)
     with pytest.raises(ValueError, match="够不着"):
         p.optimize(0.5)
+
+
+def test_one_sided_machining_leaves_no_thin_floor():
+    """只能从 +y 加工：贴着 y = 0 的底板也要够厚。原来把一列密度加起来，几层半密度加成实心，长出一层薄底（12-28 界面验收 1.9 mm / 10 mm，修之前红）"""
+    n = (40, 16, 24)
+    fixed, _J, _K = _box(n)
+    f = np.zeros(len(fixed))
+    f[3 * core.node_id(n, n[0], np.arange(n[1] + 1), n[2] // 2) + 2] = -1 / (n[1] + 1)
+    keep = np.zeros(n, bool)
+    keep[-2:, :, 10:14] = True
+    act = np.ones(n, bool)
+    fm = form.Form({"access": ["+y"], "symmetry": [{"normal": "z"}]}, act, (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, *n])
+    p = core.Problem(n, (1, 1, 1), act, fm.widen(keep), fixed, [(1.0, f)], 1.6 * 4, form=fm)
+    on = p.optimize(0.4, per_level=12)["rho"] >= 0.5
+    deep = on.sum(1)[~keep.any(1)]                                  # 每条竖线上的料厚：要么没有，要么不薄于 4 格的八成
+    assert (deep[deep > 0] >= 3).mean() > 0.98, np.bincount(deep)
