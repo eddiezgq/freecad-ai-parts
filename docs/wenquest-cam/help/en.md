@@ -312,6 +312,8 @@ the existing operations is grouped by direction, and for every direction the mac
 direction can cut is listed in the notes. Roughing with the tool axis changing continuously within a level is not available yet.
 
 **Parallel finishing** (a new 3D finishing operation that replaces FreeCAD's surface parallel finishing): 问渠 computes exact tool positions itself, so the toolpath takes seconds. On the "Parallel finishing" page you can change the pass direction (along the long side of the part by default),
+
+**Parallel finishing: multiple depths, descend / ascend only** (ADR-0358): on the "Parallel finishing" tab, "Up/down" = "Descend only" splits every pass at its high and low points and cuts each piece downhill (a ball end mill gives a better finish cutting downhill; common in hard materials); "Ascend only" is the reverse; flat pieces follow the cut direction. "Multiple depths" = 3 with stepdown 0.4 first runs the final path raised by 0.8, then by 0.4, then at final depth — for large stock that one pass cannot take; multiple depths without a stepdown is an error. The NC comment says "分 3 层（层深 0.4 mm）" and "只下坡". Duplicating the operation keeps these settings.
 machine only a slope range (for example 0° to 30° for shallow areas, leaving steep walls to waterline), choose one-way climb or both ways, and add a second set of passes at 90°. Without a stepover, it is computed from a 0.005 mm scallop.
 
 **Contour finishing** (a new 3D finishing operation that replaces FreeCAD's waterline finishing): 问渠 computes the Z-level contours itself and follows the part level by level from the top down. On shallow slopes the surface distance between two levels exceeds the stepover;
