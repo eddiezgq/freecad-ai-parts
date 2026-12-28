@@ -142,3 +142,4 @@
 | 0351 | [0351-cam-draw-boundary.md](0351-cam-draw-boundary.md) | 问渠CAM 在视图里直接画加工边界和避让区（多边形 / 矩形 / 圆，吸附零件顶点，也可输入坐标；生成可再编辑的草图）（对标清单 H3） | 已接受 |
 | 0352 | [0352-cam-chain-3d-guard-layers.md](0352-cam-chain-3d-guard-layers.md) | 问渠CAM 三维链偏置刀路防过切（精确刀位抬高，注释写抬了几处）与分层下压（每层下压，封闭链起点直下、开放链抬刀回起点）（对标清单 H3） | 已接受 |
 | 0354 | [0354-cam-path-display-turn-finish3d.md](0354-cam-path-display-turn-finish3d.md) | 问渠CAM 刀路显示：车削不按方向判（纵车不是下刀）、车削和三维精加工的进退刀打标记（只给显示，程序不变）（对标清单 H4） | 已接受 |
+| 0355 | [0355-fea-topology-3d.md](0355-fea-topology-3d.md) | 有限元三维拓扑优化：自写优化器找形状，变回实体后重新做有限元才给强度结论（对标表 7.13） | 已接受 |
