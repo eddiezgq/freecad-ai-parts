@@ -11,7 +11,9 @@
 from __future__ import annotations
 
 import copy
+import math
 from pathlib import Path
+from typing import ClassVar
 
 import FreeCAD
 import FreeCADGui
@@ -21,6 +23,7 @@ from analysis.cam import machines as M
 from analysis.cam import postcfg as PC
 from analysis.cam import tools as TL
 from assist.i18n import tr as T
+from freecad_addon.core import cam_tool_outline as O
 
 KIND_CN = {"flat_endmill": "平底立铣刀", "ball_endmill": "球头刀", "bull_endmill": "牛鼻刀", "taper_endmill": "锥度立铣刀", "barrel_endmill": "圆弧段刀具（桶形刀）", "drill": "钻头", "center_drill": "中心钻",
            "chamfer_mill": "倒角刀", "face_mill": "面铣刀", "tap": "丝锥", "reamer": "铰刀", "thread_mill": "螺纹铣刀",
@@ -51,6 +54,121 @@ def _num(text: str):
 
 def _fmt(v) -> str:
     return "" if v is None else f"{v:g}"
+
+
+class ToolPreview(QtWidgets.QWidget):
+    """刀具与刀柄的半剖面图（ADR-0324）：刀尖在下，刃部、刀杆、刀柄三色，标直径、刃长、伸出长；
+    刀柄外形的每个点画成小方块，点中选中表格那一行，按住拖动改那个点（按 0.1 mm 取整）"""
+
+    COLORS: ClassVar[dict] = {"cutter": (214, 170, 60), "shank": (168, 172, 180), "holder": (96, 112, 138)}
+    HIT = 8
+
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.ol = None
+        self.sel = -1
+        self._drag = -1
+        self.setMinimumSize(260, 380)
+
+    def set_outline(self, ol, sel=-1):
+        self.ol, self.sel = ol, sel
+        self.update()
+
+    def handles(self) -> list[tuple[float, float]]:
+        h = (self.ol or {}).get("holder") or []
+        return list(h[1:-1])
+
+    def _xf(self):
+        """(比例, 中线 x, 刀尖 y)：整个外形装进窗口，左右对称"""
+        pts = [p for k in ("cutter", "shank", "holder") for p in (self.ol or {}).get(k) or []]
+        rmax = max([abs(r) for r, _z in pts] + [1.0])
+        zmax = max([z for _r, z in pts] + [1.0])
+        m = 46
+        s = min((self.width() - 2 * m) / (2 * rmax), (self.height() - 2 * m) / zmax)
+        return s, self.width() / 2, self.height() - m
+
+    def to_px(self, r, z):
+        s, cx, by = self._xf()
+        return cx + r * s, by - z * s
+
+    def to_rz(self, x, y):
+        s, cx, by = self._xf()
+        return (x - cx) / s, (by - y) / s
+
+    def paintEvent(self, _ev):
+        from PySide import QtGui
+
+        qp = QtGui.QPainter(self)
+        qp.setRenderHint(QtGui.QPainter.Antialiasing)
+        qp.fillRect(self.rect(), QtGui.QColor(250, 250, 252))
+        if not self.ol:
+            return
+        for k in ("holder", "shank", "cutter"):
+            pl = self.ol.get(k) or []
+            if len(pl) < 2:
+                continue
+            ring = [self.to_px(r, z) for r, z in pl] + [self.to_px(-r, z) for r, z in reversed(pl)]
+            c = QtGui.QColor(*self.COLORS[k])
+            qp.setBrush(c)
+            qp.setPen(QtGui.QPen(c.darker(150), 1.2))
+            qp.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(x, y) for x, y in ring]))
+        _s, cx, _by = self._xf()
+        qp.setPen(QtGui.QPen(QtGui.QColor(120, 120, 120), 1, QtCore.Qt.DashDotLine))
+        qp.drawLine(QtCore.QPointF(cx, 8), QtCore.QPointF(cx, self.height() - 8))
+        self._dims(qp)
+        for i, (r, z) in enumerate(self.handles()):
+            x, y = self.to_px(r, z)
+            qp.setPen(QtGui.QPen(QtGui.QColor(20, 20, 20), 1))
+            qp.setBrush(QtGui.QColor(255, 200, 0) if i == self.sel else QtGui.QColor(255, 255, 255))
+            qp.drawRect(QtCore.QRectF(x - 4, y - 4, 8, 8))
+        qp.end()
+
+    def _dims(self, qp):
+        from PySide import QtGui
+
+        d = self.ol.get("dims") or {}
+        qp.setPen(QtGui.QPen(QtGui.QColor(30, 60, 160), 1))
+        fm = qp.fontMetrics()
+        if d.get("diameter_mm"):
+            r = d["diameter_mm"] / 2
+            (x0, y), (x1, _) = self.to_px(-r, 0), self.to_px(r, 0)
+            y += 18
+            qp.drawLine(QtCore.QPointF(x0, y), QtCore.QPointF(x1, y))
+            txt = f"Ø{d['diameter_mm']:g}"
+            qp.drawText(QtCore.QPointF((x0 + x1) / 2 - fm.horizontalAdvance(txt) / 2, y + 14), txt)
+        x = self.width() - 40
+        for k, off in (("flute_length_mm", 0), ("stickout_mm", 30)):
+            if d.get(k):
+                _, y0 = self.to_px(0, 0)
+                _, y1 = self.to_px(0, d[k])
+                qp.drawLine(QtCore.QPointF(x - off, y0), QtCore.QPointF(x - off, y1))
+                qp.drawLine(QtCore.QPointF(x - off - 4, y1), QtCore.QPointF(x - off + 4, y1))
+                txt = f"{d[k]:g}"
+                qp.drawText(QtCore.QPointF(x - off - fm.horizontalAdvance(txt) / 2, y1 - 5), txt)   # 数字写在尺寸线上端
+
+    def _hit(self, pos) -> int:
+        best, bi = self.HIT, -1
+        for i, (r, z) in enumerate(self.handles()):
+            x, y = self.to_px(r, z)
+            dd = max(abs(x - pos.x()), abs(y - pos.y()))
+            if dd <= best:
+                best, bi = dd, i
+        return bi
+
+    def mousePressEvent(self, ev):
+        i = self._hit(ev.pos())
+        if i >= 0:
+            self._drag = i
+            self.owner.select_profile_row(i)
+
+    def mouseMoveEvent(self, ev):
+        if self._drag >= 0:
+            r, z = self.to_rz(ev.pos().x(), ev.pos().y())
+            self.owner.move_profile_point(self._drag, abs(r), z)
+
+    def mouseReleaseEvent(self, _ev):
+        self._drag = -1
 
 
 class ToolLibraryDialog(QtWidgets.QDialog):
@@ -187,6 +305,147 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         f.addRow(T("出处"), self.f_src_ref)
         f.addRow(T("页码"), self.f_src_page)
         self.tabs.addTab(w, T("来源"))
+        self._build_shape_tab()
+        for e in [*self.f_basic.values(), self.f_id]:
+            e.textChanged.connect(self._refresh_preview)
+        for c in (self.f_kind, self.f_form):
+            c.currentIndexChanged.connect(self._refresh_preview)
+
+    def _build_shape_tab(self):
+        """外形与刀柄（ADR-0324）：左边半剖面图，右边刀柄外形的点表"""
+        w = QtWidgets.QWidget()
+        h = QtWidgets.QHBoxLayout(w)
+        self.preview = ToolPreview(self)
+        h.addWidget(self.preview, 3)
+        right = QtWidgets.QVBoxLayout()
+        f = QtWidgets.QFormLayout()
+        self.f_hid, self.f_hname = QtWidgets.QLineEdit(), QtWidgets.QLineEdit()
+        self.f_hid.setPlaceholderText("BT40-ER32-070")
+        f.addRow(T("刀柄 id"), self.f_hid)
+        f.addRow(T("刀柄名称"), self.f_hname)
+        right.addLayout(f)
+        right.addWidget(QtWidgets.QLabel(T("刀柄外形：从夹刀端往上，每行一个点（半径，离刀尖的距离）")))
+        self.prof = QtWidgets.QTableWidget(0, 2)
+        self.prof.setHorizontalHeaderLabels([T("半径 mm"), T("离刀尖 mm")])
+        self.prof.itemChanged.connect(self._refresh_preview)
+        self.prof.itemSelectionChanged.connect(self._refresh_preview)
+        right.addWidget(self.prof, 1)
+        row = QtWidgets.QHBoxLayout()
+        b_add = QtWidgets.QPushButton(T("加一点"))
+        b_add.clicked.connect(lambda _=False: self.add_profile_point())
+        b_rm = QtWidgets.QPushButton(T("删所选点"))
+        b_rm.clicked.connect(lambda _=False: self.remove_profile_points())
+        for b in (b_add, b_rm):
+            row.addWidget(b)
+        right.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        self.b_from_model = QtWidgets.QPushButton(T("从三维模型取…"))
+        self.b_from_model.setToolTip(T("先在 FreeCAD 里选中刀柄模型（Z 轴是刀轴、夹刀端在下面；厂家的 STEP 导进来就行），"
+                                       "按过刀轴的剖面取外包络；夹刀端放在伸出长处"))
+        self.b_from_model.clicked.connect(lambda _=False: self.profile_from_selection())
+        self.f_hflip = QtWidgets.QCheckBox(T("模型夹刀端朝上"))
+        row.addWidget(self.b_from_model)
+        row.addWidget(self.f_hflip)
+        right.addLayout(row)
+        self.shape_note = QtWidgets.QLabel("")
+        self.shape_note.setWordWrap(True)
+        right.addWidget(self.shape_note)
+        h.addLayout(right, 2)
+        self.tabs.insertTab(1, w, T("外形与刀柄"))
+
+    # ---- 外形与刀柄（ADR-0324）
+    def _prof_rows(self) -> list[list[float]]:
+        out = []
+        for r in range(self.prof.rowCount()):
+            a, b = self.prof.item(r, 0), self.prof.item(r, 1)
+            ra, zb = _num(a.text()) if a else None, _num(b.text()) if b else None
+            if ra is None and zb is None:
+                continue
+            if ra is None or zb is None:
+                raise ValueError(T("刀柄外形第 {} 行少一个数").format(r + 1))
+            out.append([ra, zb])
+        return out
+
+    def _set_prof(self, pts):
+        self._filling = True
+        try:
+            self.prof.setRowCount(len(pts))
+            for i, (r, z) in enumerate(pts):
+                self.prof.setItem(i, 0, QtWidgets.QTableWidgetItem(_fmt(r)))
+                self.prof.setItem(i, 1, QtWidgets.QTableWidgetItem(_fmt(z)))
+        finally:
+            self._filling = False
+        self._refresh_preview()
+
+    def _refresh_preview(self, *_a):
+        if getattr(self, "_filling", False) or not hasattr(self, "preview"):
+            return
+        try:
+            t = self.form_tool()
+        except ValueError as exc:
+            self.shape_note.setText(T("有数填得不对：{}").format(exc))
+            return
+        self.preview.set_outline(O.outline(t), self.prof.currentRow())
+        msgs = O.check_profile(t) + O.outline(t)["notes"]
+        self.shape_note.setText("\n".join(T(m) for m in msgs))
+
+    def select_profile_row(self, i):
+        self.prof.selectRow(i)
+
+    def move_profile_point(self, i, r, z):
+        """拖动刀柄外形的第 i 个点：按 0.1 mm 取整；离刀尖的距离夹在前后两点之间（不改顺序）"""
+        pts = self._prof_rows()
+        if not 0 <= i < len(pts):
+            return
+        lo = pts[i - 1][1] if i > 0 else 0.0
+        hi = pts[i + 1][1] if i + 1 < len(pts) else math.inf
+        pts[i] = [round(max(r, 0.0), 1), round(min(max(z, lo), hi), 1)]
+        self._set_prof(pts)
+        self.prof.selectRow(i)
+
+    def add_profile_point(self):
+        """在所选点后面加一点（没选就加在最后）：与所选点同半径、往上 10 mm"""
+        pts = self._prof_rows()
+        i = self.prof.currentRow()
+        i = len(pts) - 1 if i < 0 or i >= len(pts) else i
+        if not pts:
+            stick = _num(self.f_basic["stickout_mm"].text()) or 0.0
+            sd = _num(self.f_basic["shank_diameter_mm"].text()) or _num(self.f_basic["diameter_mm"].text()) or 10.0
+            pts = [[sd, stick]]
+            i = 0
+        else:
+            nz = pts[i][1] + 10.0 if i + 1 >= len(pts) else (pts[i][1] + pts[i + 1][1]) / 2
+            pts.insert(i + 1, [pts[i][0], nz])
+            i += 1
+        self._set_prof(pts)
+        self.prof.selectRow(i)
+
+    def remove_profile_points(self):
+        rows = sorted({x.row() for x in self.prof.selectedIndexes()}, reverse=True)
+        pts = self._prof_rows()
+        for r in rows:
+            if r < len(pts):
+                pts.pop(r)
+        self._set_prof(pts)
+
+    def profile_from_selection(self, shape=None) -> bool:
+        """选中的模型 → 刀柄外形（ADR-0324）"""
+        from freecad_addon.fc import cam_holder_shape as HS
+
+        if shape is None:
+            sel = FreeCADGui.Selection.getSelection()
+            if not sel or not hasattr(sel[0], "Shape"):
+                self.shape_note.setText(T("先在 FreeCAD 里选中刀柄模型"))
+                return False
+            shape = sel[0].Shape
+        stick = _num(self.f_basic["stickout_mm"].text()) or 0.0
+        try:
+            pts = HS.profile_from_shape(shape, stick, self.f_hflip.isChecked())
+        except HS.HolderShapeError as exc:
+            self.shape_note.setText(T(str(exc)))
+            return False
+        self._set_prof(pts)
+        return True
 
     def _show(self, t: dict | None):
         self.cur = t
@@ -201,9 +460,12 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         ins = t.get("insert") or {}
         for key, e in self.f_insert.items():
             e.setText(_fmt(ins.get(key)))
+        self._filling = True
         h = t.get("holder") or {}
         self.f_iso5608.setText(h.get("iso5608", ""))
         self.f_f.setText(_fmt(h.get("f_mm")))
+        self.f_hid.setText(h.get("id", ""))
+        self.f_hname.setText(h.get("name", ""))
         rows = t.get("cutting") or []
         self.cut.setRowCount(len(rows))
         for r, c in enumerate(rows):
@@ -218,6 +480,8 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         self.f_src_page.setText(str(src.get("page", "")))
         for w in (self.tabs,):
             w.setEnabled(bool(self.cur) and not self.readonly)
+        self._filling = False
+        self._set_prof(h.get("profile_mm") or [])
 
     def form_tool(self) -> dict:
         """表单 → 一把刀（空的不写）；表单里没有的字段（刀柄外形等）沿用原来的"""
@@ -251,7 +515,10 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         else:
             t.pop("insert", None)
         h = dict(t.get("holder") or {})
-        for key, val in (("iso5608", self.f_iso5608.text().strip()), ("f_mm", _num(self.f_f.text()))):
+        prof = self._prof_rows() if hasattr(self, "prof") else h.get("profile_mm")
+        for key, val in (("iso5608", self.f_iso5608.text().strip()), ("f_mm", _num(self.f_f.text())),
+                         ("id", self.f_hid.text().strip()), ("name", self.f_hname.text().strip()),
+                         ("profile_mm", prof if prof and len(prof) >= 2 else None)):
             if val in (None, ""):
                 h.pop(key, None)
             else:

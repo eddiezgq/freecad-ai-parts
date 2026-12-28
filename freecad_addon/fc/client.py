@@ -60,22 +60,42 @@ def worker_command() -> tuple[list[str], dict]:
     return cmd, env
 
 
+def running_freecad_command(home: str) -> tuple[list[str], dict]:
+    """用正在运行的这个 FreeCAD 自带的 Python 启动 worker。home：FreeCAD.getHomePath()。
+    问渠 CAD 的 Windows 安装包是 conda 环境：python.exe 在环境根目录，FreeCAD 模块在 Library\\bin"""
+    h = Path(home)
+    exe = "python.exe" if os.name == "nt" else "python"
+    pys = [h / "bin" / exe, h / exe, h.parent / exe, Path(sys.prefix) / exe, Path(sys.prefix) / "bin" / exe]
+    libs = [h / "lib", h / "bin", h]
+    python = next((p for p in pys if p.is_file()), None)
+    lib = next((d for d in libs if any((d / n).exists() for n in ("FreeCAD.so", "FreeCAD.pyd"))), None)
+    if python is None or lib is None:
+        raise WorkerError("unavailable", f"找不到这个 FreeCAD 自带的 Python 或模块目录（{home}）")
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join([str(lib), str(REPO_ROOT)])
+    env["PATH"] = os.pathsep.join([str(lib), str(python.parent), env.get("PATH", "")])
+    env.update(PYTHONUTF8="1", QT_QPA_PLATFORM="offscreen")
+    return [str(python), "-m", "freecad_addon.fc.worker"], env
+
+
 class HeadlessWorker:
     """按需启动的 FreeCAD 子进程；一次一个请求（调用方负责串行）。"""
 
-    def __init__(self, timeout_s: float = 120.0):
+    def __init__(self, timeout_s: float = 120.0, command=None):
         self.timeout_s = timeout_s
+        self.command = command                  # 换一种启动方式（界面里用正在运行的这个 FreeCAD 自带的 Python）
         self._proc: subprocess.Popen | None = None
         self._lines: queue.Queue = queue.Queue()
         self._next_id = 0
         self._lock = threading.Lock()
 
     def _start(self) -> None:
-        cmd, env = worker_command()
+        cmd, env = self.command() if self.command else worker_command()
         # 独立进程组：超时或关闭时连同 xvfb-run 启动的 Xvfb 与 FreeCAD 一起终止（#104 评审）
         self._proc = subprocess.Popen(cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1,
-                                      start_new_session=os.name != "nt")
+                                      start_new_session=os.name != "nt",
+                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))      # Windows 上不弹黑窗口
         threading.Thread(target=self._pump, args=(self._proc,), daemon=True).start()
 
     def _pump(self, proc: subprocess.Popen) -> None:
