@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "a17728575dda497137bd0b45c1fe2ef218d1a0ab4cd7b203aeee81a4ad8f0259",
+  "response": {
+    "id": "msg_011CiTTFEPTEr1Cr5oeLb1B9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，所以这不是补件能解决的，没有哪一样可以先补。如果车间能提供零件的实际材料，程序就能把上限从假定值换成实际值，再判断。",
+      "pick": 0,
+      "why": "{{g1}}：夹具拼出来了，也夹得住，但压板和零件外圆的接触压强（单位面积上承受的力）远高于不留印的上限，零件表面会被压出印子。材料没给，这个上限是按一种常用钢材假定的，所以只是估计值。另外，要压得住，拧紧力矩（拧螺栓用的扭力）得达到额定的相当大一部分，可现在最多只能拧到额定的很小一点，两头对不上。"
+    }
+  }
+}

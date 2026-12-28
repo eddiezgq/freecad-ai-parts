@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ed4027eaafa495fd478419b276a48b8e58b9162a062012a8d08f4ececc04f662",
+  "response": {
+    "id": "msg_011CiTTS79wcQH2mZpBNUrkS",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有哪样东西可以先补，所以这不是补件能解决的，这里不选任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼得出来，也夹得住，但压板压在零件外圆上的接触压强（单位面积上受的压力）远高于不留印的上限，会把表面压出印子。要让压强降下来，力矩（拧螺栓的扭力）只能拧得很小，可那样离夹紧所需的最低要求差得很远，零件就压不住。材料没给，程序是按一种常见的普通碳素结构钢来假定的。"
+    }
+  }
+}
