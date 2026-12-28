@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "7f8167b2a67469c7a3d4e975e0f63c9e48353906c5df5683874634e3a11cf9b6",
+  "response": {
+    "id": "msg_011CiTRd6zb2inCdXSAafdqh",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪一样值得先补。建议车间先核对零件的实际材料，再看结论是否需要重算。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能夹得住，但压板压紧时零件上的最大应力（单位面积上承受的力）超过了许用应力（材料能安全承受的上限），零件会被压坏。想不压坏，就得把拧紧力矩（拧螺栓的力）减小，可是减小之后压紧力又不够，零件夹不住，两头正好对不上。另外这次的材料是程序假定的，不是图纸给定的。"
+    }
+  }
+}

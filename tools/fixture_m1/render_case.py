@@ -522,7 +522,7 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
     lines = [(f"零件族：{case['family']['group']['key'] if case['family']['group'] else '—'}"
              f"（同组 {len(case['family']['group']['members']) if case['family']['group'] else 0} 个零件）"),
              "装夹码：" + "\n            ".join(textwrap.wrap(case['clamp_code']['text'], 36)),
-             f"方案族：{sf['name']}" + (f"（模板 {sf['template']}）" if sf.get("template") else ""),
+             "方案族：" + "\n            ".join(textwrap.wrap(sf["name"] + (f"（模板 {sf['template']}）" if sf.get("template") else ""), 34)),
              f"接触矩阵 C：{case['contact_matrix']['rows']} 个接触 · " + "、".join(f"{k} {v}" for k, v in case["contact_matrix"]["by_role"].items()),
              (f"用砖：{sum(b['count'] or 0 for b in case['bricks'])} 件 · 目录件 {sum(1 for b in case['bricks'] if b['kind'] == '目录')} 种、"
              f"自研件 {sum(1 for b in case['bricks'] if b['kind'] == '自研')} 种"),

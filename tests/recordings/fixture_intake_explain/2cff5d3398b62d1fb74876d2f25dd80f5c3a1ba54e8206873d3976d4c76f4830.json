@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "2cff5d3398b62d1fb74876d2f25dd80f5c3a1ba54e8206873d3976d4c76f4830",
+  "response": {
+    "id": "msg_011CiTSAEJFGfWZuzLcdJwwP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单里只有第 1 样：补一族新的方案模板。现有的几类模板（一面两销、3-2-1、V 形块、孔加端面、端面加圆柱）都用不上，只有新增模板才有可能绕开上面两处卡点，所以先补这一样。",
+      "pick": 1,
+      "why": "卡在两处。一是{{g1}}：程序只认出“短圆柱加端面”这一种定位方式，没有“孔加端面”的候选，盘套类（又圆又扁、中间有孔的零件）的模板放不下，零件的位置就没有可靠的基准来定。二是{{g2}}：端面加圆柱的模板要在外圆端面上找到几个围住中心、下面一路是实体的支承点（托住零件的接触点），现在找不到。没有这样的点，零件放上去容易晃，夹紧时还可能被压变形。"
+    }
+  }
+}

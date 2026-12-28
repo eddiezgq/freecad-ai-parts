@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "7fd652dc4da6b2ecbc391dbdeb8b25e309a9639d83621227b048e133ce29d942",
+  "response": {
+    "id": "msg_011CiTS7NtqbjUjrZkzWDuaj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}}是{{class}}类零件，方案用{{scheme}}。底面放在两条等高的平行垫铁上（或直接放在钳身导轨面上），一个侧面靠住固定钳口，这样零件摆得平、靠得正。沿钳口方向没有设挡块，这是按豁免处理的，因为这个方向不是精度要紧的方向。全部{{contacts}}个接触里，真正进定位秩（管住自由度的那几个）的有{{in_rank}}个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "平口钳夹住一对平行的侧面，活动钳口一推，零件就压在固定钳口和垫铁上。压紧接触有{{n_clamp}}个，支承接触有{{n_support}}个，定位接触有{{n_locate}}个，夹紧力的方向正好把零件压向定位面，不会把它顶偏。用的元件一共{{bricks_total}}件，目录件{{bricks_catalog}}种，自研件{{bricks_made}}种，基本是现成件，不用另外做。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意切削载荷算，结论是{{label}}，这只是示意结论，不是正式通过。切削载荷还能放大到{{s_star}}倍才会夹不住（也就是离打滑还有多大余量），要求至少{{required}}倍（安全系数K）。目前判不了或缺数据的有{{gaps}}条。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前判不了或缺数据的有{{gaps}}条，方案本身没有必须改的地方。但这个结论用的是示意载荷，上机前要按实际刀具、切削用量和材料重新核一遍载荷。沿钳口方向没有挡块，试切时要看零件有没有顺着钳口方向滑动，有的话再加挡块。同组零件数是{{family_size}}，没有同族零件可以对照，首件要多检查几次。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
