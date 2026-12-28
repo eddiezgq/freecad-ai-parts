@@ -1,0 +1,115 @@
+{
+  "why": "轴承只给了一个方向的刚度",
+  "instance": {
+    "format": "fea-study/1",
+    "name": "rotor",
+    "bodies": [
+      {
+        "id": "shaft",
+        "step_path": "shaft.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [],
+    "connections": [
+      {
+        "type": "bearing",
+        "id": "b1",
+        "a": {
+          "body": "shaft",
+          "faces": [
+            3
+          ]
+        },
+        "axis_dir": [
+          0,
+          0,
+          1
+        ],
+        "radial_stiffness_n_per_mm": 43780,
+        "axial": "fixed"
+      },
+      {
+        "type": "bearing",
+        "id": "b2",
+        "a": {
+          "body": "shaft",
+          "faces": [
+            5
+          ]
+        },
+        "axis_dir": [
+          0,
+          0,
+          1
+        ],
+        "radial_stiffness_n_per_mm": 43780
+      }
+    ],
+    "steps": [
+      {
+        "id": "r",
+        "type": "rotor",
+        "axis": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "dir": [
+            0,
+            0,
+            1
+          ]
+        },
+        "max_speed_rpm": 30000,
+        "operating_speed_rpm": [
+          6000,
+          9000
+        ],
+        "required_margin_ratio": 0.2,
+        "x_dir": [
+          1,
+          0,
+          0
+        ],
+        "n_modes": 40,
+        "attachments": [
+          {
+            "body": "shaft",
+            "faces": [
+              4
+            ],
+            "label": "叶轮",
+            "mass_kg": 1.401,
+            "polar_inertia_kg_m2": 0.002,
+            "diametral_inertia_kg_m2": 0.00136,
+            "offset_mm": 5
+          }
+        ],
+        "bearings": [
+          {
+            "connection": "b1",
+            "k_xx_n_per_mm": 50000,
+            "k_xy_n_per_mm": 5000,
+            "k_yx_n_per_mm": -5000,
+            "c_xx_n_s_per_mm": 2,
+            "c_yy_n_s_per_mm": 2,
+            "basis": "示例"
+          }
+        ],
+        "unbalance": [
+          {
+            "body": "shaft",
+            "faces": [
+              4
+            ],
+            "unbalance_g_mm": 40,
+            "angle_deg": 0,
+            "basis": "示例：动平衡等级"
+          }
+        ]
+      }
+    ]
+  }
+}

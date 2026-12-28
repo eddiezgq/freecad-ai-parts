@@ -1,0 +1,48 @@
+{
+  "why": "转动惯量只写了两个轴",
+  "instance": {
+    "format": "fea-study/1",
+    "name": "f19",
+    "bodies": [
+      {
+        "id": "s",
+        "step_path": "s.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "s",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [
+      {
+        "type": "mass",
+        "body": "s",
+        "faces": [
+          2
+        ],
+        "mass_kg": 2,
+        "point_mm": [
+          0,
+          0,
+          9
+        ],
+        "inertia_kg_m2": {
+          "ixx": 1,
+          "iyy": 1
+        }
+      }
+    ],
+    "steps": [
+      {
+        "id": "a",
+        "type": "static"
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@ import json
 import math
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import threading
@@ -48,6 +49,11 @@ ROWS_F12 = ("1.1", "1.2", "1.3")   # 细则-F12 第三节“界面”（几何�
 ROWS_F13 = ("7.3", "7.6", "7.7", "9.2")                 # 细则-F13：动力学补齐、应力线性化
 ROWS_F14 = ("4.4", "3.5", "4.5", "2.5")                 # 细则-F14：橡胶、近不可压缩、蠕变、按误差加密（9.4 的误差分布图在 2.5 里看）；4.4 要 ccx_from=msys2
 ROWS_F15 = ("4.6", "7.4", "7.2", "4.5.1")               # 细则-F15：铺层、压溃、壳的大变形、螺栓预紧力松弛；4.5.1 要 ccx_from=msys2
+ROWS_F16 = ("7.12.1", "7.12.2", "7.12.3")            # 细则-F16：应力强度因子、失效评定图、裂纹扩展寿命
+ROWS_F17 = ("1.4.1", "1.4.2", "1.4.3", "A10.1")                 # 细则-F17：设计点对比表、做不出来的方案、自动找最轻
+ROWS_F18 = ("7.16.1", "7.16.2", "7.16.3")            # 细则-F18：坎贝尔图与临界转速、不平衡响应、轴承刚度没填
+ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束与带惯量的质量、连接件过硬、变形动画
+ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -327,14 +333,16 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
                 probes=None, lines=None, curves: dict | None = None, matl: dict | None = None, fit: dict | None = None,
-                adaptive: tuple | None = None):
+                adaptive: tuple | None = None, cracks=None, rotor=None, remote=None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
     "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
     细则-F13：lines = [{"id", "side": (零件, 面, (x, y, z)), "category", "allowable"}]（在三维视图里点壁面上的一点）、
     curves = {零件名: (曲线点文字, 出处)}（材料模型选“弹塑性曲线”）。
     细则-F14：matl = {零件名: (材料模型, 参数文字, 出处)}；fit = {零件名: (材料模型, {框名: 粘贴的数据}, 名称或温度, 出处, 接在后面的参数)}
-    （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)"""
+    （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)
+    细则-F16：cracks = [{"id", "at": (零件, 面或棱边, (x, y, z)), "shape", "size": 尺寸文字, "fracture": 断裂性能文字}]（在三维视图里点位置）
+    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]；细则-F19：remote 同样写法"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -413,6 +421,27 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         FreeCADGui.Selection.addSelection(an.Document.Name, ln["side"][0].Name, ln["side"][1], *ln["side"][2])
         p._pick_line()
         p.lines.item(p.lines.rowCount() - 1, 3).setText(ln.get("allowable", ""))
+    for c in cracks or []:                            # 细则-F16：点位置 → 取选中的点，填尺寸与断裂性能
+        p._add_crack({"id": c["id"], "shape": c.get("shape", "surface")})
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(an.Document.Name, c["at"][0].Name, c["at"][1], *c["at"][2])
+        p._pick_crack()
+        p.cracks.item(p.cracks.rowCount() - 1, 3).setText(c["size"])
+        p.cracks.item(p.cracks.rowCount() - 1, 4).setText(c.get("fracture", ""))
+    for x in remote or []:                            # 细则-F19：远端点表——选面、点“取选中的面 → 远端点表”、填参数
+        p._add_remote({"kind": x["kind"]})
+        FreeCADGui.Selection.clearSelection()
+        for sub in x["side"][1]:
+            FreeCADGui.Selection.addSelection(x["side"][0], sub)
+        p._pick_remote()
+        p.remote.item(p.remote.rowCount() - 1, 2).setText(x["params"])
+    for x in rotor or []:                             # 细则-F18：转子表——选面、点“取选中的面 → 转子表”、填参数
+        p._add_rotor({"kind": x["kind"]})
+        FreeCADGui.Selection.clearSelection()
+        for sub in x["side"][1]:
+            FreeCADGui.Selection.addSelection(x["side"][0], sub)
+        p._pick_rotor()
+        p.rotor.item(p.rotor.rowCount() - 1, 2).setText(x["params"])
     for r in range(p.parts.rowCount()):               # 弹塑性曲线：点与出处两栏
         name = p.parts.item(r, 0).data(256)
         if curves and name in curves:
@@ -456,8 +485,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
-    show = p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
-        x.split("|")[0] in ("random", "response_spectrum", "transient_direct") for x in steps) else None
+    show = p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
+        x.split("|")[0] in ("random", "response_spectrum", "transient_direct", "rotor") for x in steps) else None
     if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
         from PySide import QtWidgets
 
@@ -481,6 +510,11 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     return [png, fit_png] if fit else png
 
 
+def finished(text: str) -> bool:
+    """消息框说的是不是“算完”（中英文界面都认；报错的框不是）"""
+    return "算完" in text or text.startswith("Done.")
+
+
 def run(an, timeout=1800) -> dict:
     """点“计算并核查”，等算完的消息框；返回 {box, result, seconds, peak_mb}"""
     import FreeCADGui
@@ -495,9 +529,17 @@ def run(an, timeout=1800) -> dict:
     box_ = BOXES[n0]
     res = None
     wd = getattr(an, "FapWorkDir", "") if "FapWorkDir" in an.PropertiesList else ""
-    if wd and (Path(wd) / "result.json").is_file() and "算完" in box_["text"]:
+    if wd and (Path(wd) / "result.json").is_file() and finished(box_["text"]):
         res = json.loads((Path(wd) / "result.json").read_text(encoding="utf-8"))
     return {"box": box_, "result": res, "seconds": round(time.time() - t0, 1), "peak_mb": round(mem.peak, 1)}
+
+
+def field_name(names: list[str], field: str) -> str:
+    """显示的量在列表里的名字：新版 FreeCAD 后面带单位（“von Mises Stress [MPa]”），旧版不带"""
+    hit = [n for n in names if n == field or n.startswith(f"{field} [")]
+    if not hit:
+        raise ValueError(f"结果里没有“{field}”，可选：{names}")
+    return hit[0]
 
 
 def show_results(doc, field="von Mises Stress", name="result"):
@@ -511,7 +553,7 @@ def show_results(doc, field="von Mises Stress", name="result"):
         return None, None
     p = pipe[0]
     p.ViewObject.Visibility = True
-    p.ViewObject.Field = field
+    p.ViewObject.Field = field_name(list(p.ViewObject.getEnumerationsOfProperty("Field") or []), field)
     p.ViewObject.DisplayMode = "Surface"
     doc.recompute()
     v = FreeCADGui.activeDocument().activeView()
@@ -2631,6 +2673,490 @@ def row_4_5_1():
     return row("4.5.1", "螺栓预紧力随蠕变松弛", checks, [x for x in pngs if x])
 
 
+def _nr(a: float, c: float, t: float, b: float, phi: float, s: float) -> float:
+    """Newman & Raju（NASA-TM-85793）有限板表面裂纹受拉，MPa·√m；a ≤ c"""
+    r = a / c
+    m = 1.13 - .09 * r + (-.54 + .89 / (.2 + r)) * (a / t) ** 2 + (.5 - 1 / (.65 + r) + 14 * (1 - r) ** 24) * (a / t) ** 4
+    f = (r * r * math.cos(phi) ** 2 + math.sin(phi) ** 2) ** .25 * (1 + (.1 + .35 * (a / t) ** 2) * (1 - math.sin(phi)) ** 2)
+    return s * math.sqrt(math.pi * a / (1 + 1.464 * r ** 1.65) / 1000) * m * f / math.sqrt(math.cos(math.pi * c / 2 / b * math.sqrt(a / t)))
+
+
+def _cracked_plate(name: str, a: float, c: float, fracture: str, step: str, timeout=3600):
+    """50×10×50 的钢板受拉 100 MPa，正面中间一条表面裂纹（在三维视图里点出来的）"""
+    doc = new_doc(name)
+    pl = box(doc, "Plate", 50, 10, 50, at=(-25, 0, -25))
+    an = analysis(doc)
+
+    def edge(x=None, y=None, z=None):
+        return next(f"Edge{i + 1}" for i, e in enumerate(pl.Shape.Edges)
+                    if all(v is None or abs(q - v) < 1e-6 for v, q in zip((x, y, z), e.CenterOfMass)) and e.BoundBox.ZLength < 1e-6)
+    displacement(doc, an, [(pl, plane_at(pl, 2, -25))], z=0)
+    displacement(doc, an, [(pl, edge(y=10, z=-25))], y=0)
+    displacement(doc, an, [(pl, edge(x=-25, z=-25))], x=0)
+    force(doc, an, [(pl, plane_at(pl, 2, 25))], 50000, (0, 0, 1))
+    pngs = [setup_panel(an, {"Plate": "45-QT"}, [step], mesh_size=6.0, cracks=[
+        {"id": "k1", "at": (pl, plane_at(pl, 1, 0), (0, 0, 0)), "size": f"深 a mm={a:g}；半长 c mm={c:g}；尺寸依据=验收题", "fracture": fracture}])]
+    out = run(an, timeout=timeout)
+    pngs += [out["box"]["png"], _curves(an, f"{name}-curves")]
+    return _steps(out)[0], pngs
+
+
+def row_7_12_1():
+    """应力强度因子：板受拉 100 MPa，表面裂纹深 4、半长 4，不写法向 → 最深点 K 对 Newman–Raju 公式（4 %）；没给断裂韧度 → 不下结论，反算所需韧度"""
+    st, pngs = _cracked_plate("r7121", 4, 4, "", "fracture|裂纹=k1")
+    fr, it = st.get("front") or {}, _items(st)
+    ang = fr.get("angle_deg") or [0]
+    i = min(range(len(ang)), key=lambda k: abs(ang[k] - 90))
+    checks = [check("最深点的 K1", (fr.get("k1_mpa_sqrt_m") or [None] * (i + 1))[i], _nr(4, 4, 10, 25, math.pi / 2, 100), 0.04, "MPa·√m"),
+              fact("裂纹面方向自动取最大主应力方向", abs((st.get("crack") or {}).get("normal", [0, 0, 0])[2]) > 0.999, str((st.get("crack") or {}).get("normal"))),
+              fact("三个积分范围、两种算法都核过", it.get("积分范围") == "pass" and it.get("两种算法") == "pass", json.dumps(it, ensure_ascii=False)),
+              fact("没给断裂韧度：未知，并反算所需韧度", it.get("失效评定") == "unknown" and bool(st.get("needed_toughness_floor_mpa_sqrt_m")), str(st.get("needed_toughness_floor_mpa_sqrt_m"))),
+              fact("前缘的 K 曲线", pngs[2] is not None)]
+    return row("7.12.1", "表面裂纹的应力强度因子", checks, [x for x in pngs if x])
+
+
+def row_7_12_2():
+    """失效评定图：同一块板，断裂韧度 60 MPa·√m（验收题），程序算塑性极限 → Kr 对公式（5 %）；极限在净截面屈服的 0.95 倍到平面应变上限之间；给出还能放大几倍"""
+    st, pngs = _cracked_plate("r7122", 4, 4, "断裂韧度 MPa·√m=60；韧度出处=验收题", "fracture|裂纹=k1；所需系数=1.5；算塑性极限=是；塑性极限时限 s=1200")
+    fad, lim = st.get("fad") or {}, st.get("limit_load") or {}
+    sy = material("45-QT")["yield_strength_mpa"]
+    net = sy * (1 - math.pi * 16 / 2 / 500) / 100
+    ref = max(_nr(4, 4, 10, 25, math.radians(x), 100) for x in range(5, 91))
+    checks = [check("Kr", fad.get("kr"), ref / 60, 0.05, ""),
+              fact("塑性极限在净截面屈服附近", bool(lim.get("factor")) and 0.95 * net < lim["factor"] < 1.155 * sy / 100, f"{lim.get('factor')}（净截面 {net:.3f}；算到底：{lim.get('reached')}）"),
+              check("Lr = 1 / 塑性极限倍数", fad.get("lr"), 1 / lim["factor"] if lim.get("factor") else 0, 1e-4, ""),
+              fact("载荷还能放大几倍", (st.get("load_margin") or 0) > 1.5 and _items(st).get("失效评定") == "pass", str(st.get("load_margin"))),
+              fact("失效评定图", pngs[2] is not None)]
+    return row("7.12.2", "失效评定图", checks, [x for x in pngs if x])
+
+
+def row_7_12_3():
+    """裂纹扩展寿命：同一块板，裂纹深 3、半长 4.5，脉动，选铁素体—珠光体钢的扩展数据，断裂韧度 11（验收题）→ 次数对公式细步积分（8 %：公式本身是拟合的，K 差 2 % 寿命就差 6 %）"""
+    from analysis.common import crack_growth as CG
+    from analysis.fea import fracture as FR
+
+    st, pngs = _cracked_plate("r7123", 3, 4.5, "断裂韧度 MPa·√m=11；韧度出处=验收题；扩展数据库=steel-ferrite-pearlite",
+                              "crack_growth|裂纹=k1；最小载荷比最大载荷=0；要求次数=100000；检查间隔系数=3")
+
+    def k_at(a, c):
+        k = (_nr(a, max(a, c), 10, 25, math.pi / 2, 100), _nr(a, max(a, c), 10, 25, 0.0, 100))
+        return {"k": k, "k_total": max(k), "mixed": 0.0, "state": "open"}
+    ref = FR.grow({"min_over_max": 0, "growth_step": 0.02}, 3, 4.5, CG.get("steel-ferrite-pearlite"), 11, k_at)
+    checks = [check("到断裂韧度的循环次数", st.get("cycles"), ref["cycles"], 0.08, "次"),
+              check("临界深度", (st.get("critical_size_mm") or [None])[0], ref["points"][-1]["size"][0], 0.05, "mm"),
+              fact("检查间隔 = 次数 ÷ 3", abs((st.get("inspection_interval_cycles") or 0) * 3 / (st.get("cycles") or 1) - 1) < 1e-3, str(st.get("inspection_interval_cycles"))),
+              fact("寿命核查", _items(st).get("扩展寿命") == "pass" and _items(st).get("步长") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+              fact("裂纹尺寸—次数曲线", pngs[2] is not None)]
+    return row("7.12.3", "裂纹扩展寿命", checks, [x for x in pngs if x])
+
+
+def _design_panel(an, name: str, variables: dict, *, points: str = "", even: int = 0, goal: str = "", limits: dict | None = None, timeout=3600):
+    """“设计方案”面板：勾量、填范围 → 列方案或填目标 → 开始算 → 等算完。variables：FreeCAD 尺寸 → (下限, 上限)。返回（面板, 结果, 截图）"""
+    from PySide import QtCore
+
+    from freecad_addon.gui import fem_design_panel as P
+
+    p = P.show(an)
+    p.form.setMinimumWidth(620)
+    pump(0.5)
+    for r, q in enumerate(p.items):
+        if q.get("cad") in variables:
+            lo, hi = variables[q["cad"]]
+            p.vars.item(r, 0).setCheckState(QtCore.Qt.Checked)
+            p.vars.item(r, 4).setText(f"{lo:g}")
+            p.vars.item(r, 5).setText(f"{hi:g}")
+    p.method.setCurrentIndex(p.method.findData("search" if goal else "table"))
+    if goal:
+        p.goal.setCurrentIndex(p.goal.findData(goal))
+        for k, x in (limits or {}).items():
+            p.limits[k].setText(f"{x:g}")
+    elif even:
+        p.even_n.setValue(even)
+        p._guard(p._even)
+    else:
+        p.points.setPlainText(points)
+    pngs = [shot(f"{name}-setup")]
+    p.go.click()
+    if not p.running:
+        raise RuntimeError(f"没有开始算：{p.state.text()}")
+    wait(lambda: not p.running, timeout, "设计方案算完")
+    if p.result is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    p.table.scrollToTop()
+    pump(0.5)
+    pngs.append(shot(f"{name}-table"))
+    if p.curves.isEnabled():
+        png = Path(p.show_curves())
+        dst = OUT / f"{name}-curves.png"
+        dst.write_bytes(png.read_bytes())
+        pngs.append(dst.name)
+        pump(0.5)
+    return p, p.result, pngs
+
+
+def _bracket(name: str, size: float = 5.0):
+    """带特征树的 L 形支架：两孔固定，底板端面向下 600 N，6061-T6"""
+    import FreeCAD
+
+    from tools.fea_bracket import bracket
+
+    path = bracket(OUT / "work" / f"{name}.FCStd")
+    doc = FreeCAD.openDocument(path)
+    b = doc.Body
+    an = analysis(doc)
+    holes = [f"Face{i}" for i, f in enumerate(b.Shape.Faces, 1) if "Cylinder" in f.Surface.TypeId and abs(f.Surface.Axis.x) > 0.9]
+    fixed(doc, an, [(b, tuple(holes))])
+    force(doc, an, [(b, plane_at(b, 0, 80))], 600, (0, 0, -1))
+    setup_panel(an, {"Body": "6061-T6"}, ["static|"], mesh_size=size)
+    return an
+
+
+def row_1_4_1():
+    """设计点对比表：悬臂梁 200×20，端部 500 N，高度在 15–25 里均分 5 个方案 → 位移、应力对手算（2 %）；原文件不动"""
+    from analysis.fea.facesig import sha256
+
+    doc = new_doc("r141")
+    b = doc.addObject("Part::Box", "Beam")               # 带尺寸的盒子（box() 建的是死形状，没有尺寸可改）
+    b.Length, b.Width, b.Height = 200, 20, 20
+    doc.recompute()
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    force(doc, an, [(b, plane_at(b, 0, 200))], 500, (0, 0, -1))
+    setup_panel(an, {"Beam": "6061-T6"}, ["static|"], mesh_size=5.0)
+    doc.save()
+    before = sha256(doc.FileName)
+    p, r, pngs = _design_panel(an, "r141", {"Beam.Height": (15, 25)}, even=5)
+    m = material("6061-T6")
+    e, g = m["elastic_modulus_mpa"], m["elastic_modulus_mpa"] / 2 / (1 + m["poisson_ratio"])
+    checks = [fact("5 个方案都算出来了", len(r["points"]) == 5 and all(x["ok"] for x in r["points"]), str([x.get("reason") for x in r["points"]]))]
+    for x in r["points"]:
+        h = x["values"]["Height"]
+        u = 4 * 500 * 200 ** 3 / (e * 20 * h ** 3) + 1.2 * 500 * 200 / (g * 20 * h)
+        s = 6 * 500 * (200 - x["stress_at_mm"][0]) / (20 * h * h)
+        checks += [check(f"高 {h:g}：最大位移", x["metrics"]["disp"], u, 0.02, "mm"),
+                   check(f"高 {h:g}：最大应力（在 x = {x['stress_at_mm'][0]:.1f} 处）", x["metrics"]["stress"], s, 0.02, "MPa")]
+    checks += [fact("原文件一个字节没动，收尾核对通过", sha256(doc.FileName) == before and r["base_check"]["ok"], str(r["base_check"])),
+               fact("当前模型的高度没变", abs(float(b.Height) - 20) < 1e-9, str(b.Height)),
+               fact("对比表和曲线都有", p.table.rowCount() == 5 and len(pngs) == 3, str(p.table.rowCount()))]
+    return row("1.4.1", "设计点对比表", checks, pngs)
+
+
+def row_1_4_2():
+    """做不出来的方案：带特征树的支架改壁厚和圆角，其中一个圆角放不下 → 标“做不出来”并写原因，其余照算，重量对公式（0.1 %）"""
+    from tools.fea_bracket import volume
+
+    an = _bracket("r142")
+    _p, r, pngs = _design_panel(an, "r142", {"Profile.Constraints.a": (4, 12), "Profile.Constraints.b": (4, 12), "Inner.Radius": (2, 80)},
+                               points="现在的：a=8\n圆角太大：Radius=75\n加厚：a=11，b=10，Radius=13")
+    a, bad, c = r["points"]
+    checks = [fact("圆角放不下：做不出来，写明是哪个特征", not bad["ok"] and "Inner" in bad["reason"] and "metrics" not in bad, str(bad.get("reason"))),
+              fact("其余两个照算", a["ok"] and c["ok"], str([a.get("reason"), c.get("reason")])),
+              check("改壁厚和圆角后的重量", c["metrics"]["mass"], volume(11, 10, 13) * 2700e-9, 1e-3, "kg"),
+              fact("加厚后应力、位移都变小", c["metrics"]["stress"] < a["metrics"]["stress"] and c["metrics"]["disp"] < a["metrics"]["disp"], ""),
+              fact("最大应力都在圆角上", set(a["stress_face"].values()) == set(c["stress_face"].values()), str([a["stress_face"], c["stress_face"]])),
+              fact("收尾核对通过", r["base_check"]["ok"], str(r["base_check"]))]
+    return row("1.4.2", "做不出来的方案", checks, pngs)
+
+
+def row_1_4_3():
+    """一句话起草设计方案：写一句话 → 起草（真模型的录制回放）→ 面板填好、追问和提示可见 → 开始算：三个方案、限制都对"""
+    from freecad_addon.gui import fem_design_panel as P
+
+    an = _bracket("r143")
+    en = os.environ.get("FAP_LANG") == "en"
+    old = os.environ.get("FAP_LLM_REPLAY")
+    os.environ["FAP_LLM_REPLAY"] = str(ROOT / "tests" / "recordings" / "fea_design")
+    try:
+        p = P.show(an)
+        p.form.setMinimumWidth(620)
+        p.say.setPlainText("Compare a = 6, 8 and 11 mm; the deflection must stay below 1 mm" if en else "尺寸 a 分别取 6、8、11 mm，各算一遍比较，变形不超过 1 mm")
+        p.ai.click()
+        wait(lambda: p.ai.isEnabled(), 60, "起草完")
+    finally:
+        os.environ.pop("FAP_LLM_REPLAY") if old is None else os.environ.__setitem__("FAP_LLM_REPLAY", old)
+    if p.drafted is None:
+        raise RuntimeError(f"没有起草：{p.ai_info.text()}")
+    pump(0.5)
+    pngs = [shot("r143-draft")]
+    cfg = p.config()
+    checks = [fact("勾上了要改的尺寸，只有这一个", [v["name"] for v in cfg["variables"]] == ["a"], str(cfg["variables"])),
+              fact("列方案，三个数都在", cfg["method"] == "table" and "a=6" in cfg["points"] and "a=8" in cfg["points"] and "a=11" in cfg["points"], cfg["points"]),
+              fact("没有直接开始算，等人确认", p.result is None and not p.running, p.ai_info.text())]
+    p.go.click()
+    wait(lambda: not p.running, 1800, "设计方案算完")
+    r = p.result or {"points": []}
+    pngs.append(shot("r143-table"))
+    lim = [x.get("feasible") for x in r["points"]]
+    checks += [fact("三个方案都算出来", len(r["points"]) == 3 and all(x["ok"] for x in r["points"]), str([x.get("reason") for x in r["points"]])),
+               fact("变形限制起了作用：满足与否和真算的位移一致", lim == [x["metrics"]["disp"] <= 1.0 for x in r["points"]], str(lim)),
+               fact("原话记进了研究文件", p.design["source"].startswith("Compare" if en else "尺寸 a"), p.design["source"])]
+    return row("1.4.3", "一句话起草设计方案", checks, pngs)
+
+
+def row_a10_1():
+    """自动找最轻：同一支架，最大位移 ≤ 1 mm → 入选方案真算合格、完整核查通过；比起步的合格方案都轻，重量对参考最优（2 %）"""
+    an = _bracket("rA101", 3.0)          # 5 mm 时圆角上的应力还没收敛，完整核查会如实判“未知”
+    _p, r, pngs = _design_panel(an, "rA101", {"Profile.Constraints.a": (4, 12), "Profile.Constraints.b": (4, 12), "Inner.Radius": (2, 14)},
+                               goal="mass", limits={"disp": 1.0}, timeout=5400)
+    b = r["best"] or {}
+    start = [x["metrics"]["mass"] for x in r["points"] if x["role"] == "start" and x.get("feasible")]
+    s = r["searches"][0]
+    checks = [fact("有入选方案，完整核查通过", b.get("verdict") == "pass", str(b)),
+              fact("入选方案真算位移 ≤ 1 mm", bool(b) and b["metrics"]["disp"] <= 1.0, str((b.get("metrics") or {}).get("disp"))),
+              fact("比起步时合格的方案都轻", bool(b and start) and b["metrics"]["mass"] < min(start), f"{(b.get('metrics') or {}).get('mass')}，起步最轻 {min(start) if start else None}"),
+              check("重量对参考最优（45 个点推出来的 0.1651 kg）", (b.get("metrics") or {}).get("mass"), 0.1651, 0.02, "kg"),
+              fact("表里每个数都是真算的", all(x["source"] == "solved" for x in r["points"]), s["stopped"]),
+              fact("推测误差在上限以内才推荐", max(s["errors"].values()) <= 0.15, json.dumps(s["errors"])),
+              fact("收尾核对通过", r["base_check"]["ok"], str(r["base_check"]))]
+    return row("A10.1", "自动找最轻的方案", checks, pngs)
+
+
+def _shaft(doc, name: str, seg):
+    """阶梯轴，沿 z：seg = [(z0, z1, 直径)]"""
+    import FreeCAD
+    import Part
+
+    o = doc.addObject("Part::Feature", name)
+    s = [Part.makeCylinder(d / 2, b - a, FreeCAD.Vector(0, 0, a)) for a, b, d in seg]
+    o.Shape = s[0].multiFuse(s[1:]) if len(s) > 1 else s[0]
+    doc.recompute()
+    return o
+
+
+def _journal(o, z: float) -> str:
+    return face(o, lambda f: "Cylinder" in f.Surface.TypeId and abs(f.CenterOfMass.z - z) < 1e-3)
+
+
+def _disc_inertia() -> tuple[float, float, float]:
+    """钢盘 φ200 × 20 的质量 kg、绕轴与绕直径的惯量 kg·m²"""
+    m = 7850 * math.pi * 0.1 ** 2 * 0.02
+    return m, m * 0.1 ** 2 / 2, m * (3 * 0.1 ** 2 + 0.02 ** 2) / 12
+
+
+def row_7_16_1():
+    """悬臂轴 φ20 × 300，端部实心盘 φ200 × 20（画在几何里）→ 反、正进动临界转速对梁参考解 1573.4、1755.1 转/分（2 %），扭转不列为临界转速"""
+    doc = new_doc("r7161")
+    sh = _shaft(doc, "Rotor", [(0, 300, 20), (300, 320, 200)])
+    an = analysis(doc)
+    fixed(doc, an, [(sh, plane_at(sh, 2, 0))])
+    pngs = [setup_panel(an, {"Rotor": "Q235"}, ["rotor|轴线上一点 mm=0,0,0；轴线方向=0,0,1；最高转速 转/分=20000；工作转速 转/分=1200；要求的距离（比值）=0.2"], mesh_size=10.0)]
+    out = run(an, timeout=3600)
+    pngs += [out["box"]["png"], _curves(an, "r7161-curves")]
+    st = _steps(out)[0]
+    c = st.get("criticals") or []
+    get = lambda w: next((x["rpm"] for x in c if x["whirl"] == w), None)
+    tors = next((x["hz"] for x in st.get("other_modes") or [] if x["kind"] == "torsion"), None)
+    mg = st.get("margin") or {}
+    checks = [check("第一阶反进动临界转速", get("backward"), 1573.4, 0.02, "转/分"), check("第一阶正进动临界转速", get("forward"), 1755.1, 0.02, "转/分"),
+              fact("扭转振型单列，不算临界转速", tors is not None and all(abs(x["rpm"] / (60 * tors) - 1) > 0.05 for x in c), f"扭转 {tors} Hz"),
+              fact("工作转速 1200 离最近的正进动临界转速超过 20 %", mg.get("verdict") == "pass" and mg.get("ratio", 0) > 0.3, json.dumps(mg, ensure_ascii=False)),
+              fact("可信度全部通过", (st.get("trust") or {}).get("verdict") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+              fact("坎贝尔图", pngs[2] is not None)]
+    return row("7.16.1", "坎贝尔图与临界转速", checks, [x for x in pngs if x])
+
+
+def _two_bearing_rotor(name: str, stiffness: bool):
+    doc = new_doc(name)
+    sh = _shaft(doc, "Rotor", [(0, 10, 18), (10, 290, 20), (290, 310, 22), (310, 490, 20), (490, 500, 18)])
+    an = analysis(doc)                                 # 没有任何 FEM 约束：只靠两个轴承
+    m, ip, idd = _disc_inertia()
+    ends, mid = [_journal(sh, 5), _journal(sh, 495)], _journal(sh, 300)
+    rot = [{"kind": "attachment", "side": (sh, [mid]), "params": f"名称=盘；质量 kg={m:.7g}；绕转轴的惯量 kg·m²={ip:.7g}；绕横向轴的惯量 kg·m²={idd:.7g}"}]
+    if stiffness:
+        rot += [{"kind": "bearing", "side": (sh, [f]), "params": "kxx N/mm=2000；kyy N/mm=1000；cxx N·s/mm=0.05；cyy N·s/mm=0.05；出处=验收题"} for f in ends]
+        rot.append({"kind": "unbalance", "side": (sh, [mid]), "params": "不平衡量 g·mm=100；出处=验收题"})
+    pngs = [setup_panel(an, {"Rotor": "Q235"}, ["rotor|轴线上一点 mm=0,0,0；轴线方向=0,0,1；最高转速 转/分=12000；工作转速 转/分=2000；要求的距离（比值）=0.2"], mesh_size=8.0,
+                        links=[{"kind": "bearing", "a": (sh, [f]), "params": "轴向方向=0,0,1"} for f in ends], rotor=rot)]
+    out = run(an, timeout=3600)
+    pngs += [out["box"]["png"], _curves(an, f"{name}-curves")]
+    return _steps(out)[0], pngs
+
+
+def row_7_16_2():
+    """两端轴承（两个方向刚度 2000、1000 N/mm，有阻尼），中间带盘、不平衡量 100 g·mm → 临界转速、2000 转/分时的振幅对梁参考解（3 %）"""
+    st, pngs = _two_bearing_rotor("r7162", True)
+    c = [x["rpm"] for x in st.get("criticals") or [] if x["excited"]]
+    pl = {x["name"]: x for x in (st.get("response") or {}).get("places") or []}
+    checks = [check(f"第 {i + 1} 个临界转速", c[i] if len(c) > i else None, ref, 0.03, "转/分") for i, ref in enumerate((2930.5, 3168.8, 8496.0))]
+    checks += [check("2000 转/分时盘处的振幅", ((pl.get("1") or {}).get("at_operating_um") or [None])[0], 15.237, 0.03, "µm"),
+               fact("给出轴承力", any((x.get("force_at_operating_n") or [None])[0] for x in pl.values()), str([x.get("force_at_operating_n") for x in pl.values()])),
+               fact("到最高转速都稳定", (st.get("stability") or {}).get("stable_to_max") is True, str(st.get("stability"))),
+               fact("可信度全部通过", (st.get("trust") or {}).get("verdict") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+               fact("响应曲线", pngs[2] is not None)]
+    return row("7.16.2", "不平衡响应", checks, [x for x in pngs if x])
+
+
+def row_7_16_3():
+    """同一根轴，轴承刚度不填（没有数值判据）→ 按刚性算出数来，但判未知、写明要填轴承刚度，不给“够远”"""
+    st, pngs = _two_bearing_rotor("r7163", False)
+    it = _items(st)
+    checks = [fact("轴承刚度没填：未知", it.get("轴承刚度") == "unknown" and (st.get("trust") or {}).get("verdict") == "unknown", json.dumps(it, ensure_ascii=False)),
+              fact("写明要填径向刚度", any("径向刚度" in (i.get("fix") or "") for i in (st.get("trust") or {}).get("items") or []), ""),
+              fact("不给“离得够远”", (st.get("margin") or {}).get("verdict") != "pass", json.dumps(st.get("margin"), ensure_ascii=False))]
+    return row("7.16.3", "轴承刚度没填", checks, [x for x in pngs if x])
+
+
+def _end_beam(name: str, remote: list, step: str):
+    """方梁 20 × 20 × 400（Q235），一端固定，另一端面上放远端点表里的一行"""
+    doc = new_doc(name)
+    b = box(doc, "Beam", 400, 20, 20, at=(0, -10, -10))
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 0, 0))])
+    end = plane_at(b, 0, 400)
+    pngs = [setup_panel(an, {"Beam": "Q235"}, [step], mesh_size=8.0, remote=[{**x, "side": (b, [end])} for x in remote])]
+    out = run(an)
+    return an, out, [*pngs, out["box"]["png"]]
+
+
+MASS_ROW = {"kind": "mass", "params": "质量 kg=2；质心 mm=500, 0, 0；绕 x 惯量 kg·m²=0.005；绕 y 惯量 kg·m²=0.003；绕 z 惯量 kg·m²=0.003；连接方式=刚性；名称=电机"}
+
+
+def row_3_6_1():
+    """方梁端部：(a) 远端约束平动为零、转角 0.1° → 反力矩对梁理论 47660 N·mm（3 %）；(b) 端面外 100 mm 处 2 kg、带转动惯量 → 弯曲 27.85、287.7 Hz、扭转 149.8 Hz（2 %）"""
+    _an, a, pa = _end_beam("r361a", [{"kind": "remote_displacement", "params": "远端点 mm=400, 0, 0；连接方式=刚性；x 位移 mm=0；y 位移 mm=0；z 位移 mm=0；绕 x 转角 °=0；绕 y 转角 °=0.1；绕 z 转角 °=0"}],
+                             "static|")
+    _an, m, pm = _end_beam("r361b", [MASS_ROW], "modal|阶数=6")
+    sa, sm = _steps(a)[0], _steps(m)[0]
+    pt = (sa.get("remote_points") or [{}])[0]
+    hz = [x["hz"] for x in sm.get("freqs") or []] + [None] * 4
+    checks = [check("给定转角的反力矩", (pt.get("moment_nmm") or [None, None])[1], 47660, 0.03, "N·mm"),
+              check("第一阶弯曲频率", hz[0], 27.85, 0.02, "Hz"), check("扭转频率", hz[2], 149.8, 0.02, "Hz"), check("第二阶弯曲频率", hz[3], 287.7, 0.02, "Hz"),
+              fact("远端点核查通过", _items(sa).get("远端点") == "pass", json.dumps(_items(sa), ensure_ascii=False))]
+    return row("3.6.1", "远端约束、带转动惯量的附加质量", checks, [x for x in pa + pm if x])
+
+
+def row_8_3_1():
+    """方梁端面的弹性支承刚度填成 1e12 N/mm³（没有数值判据）→ 判未知，说出是哪个面、改用什么；填 100 时没有这一条"""
+    res, pb = [], []
+    for name, k in (("r831a", "1e12"), ("r831b", "100")):
+        doc = new_doc(name)
+        b = box(doc, "Beam", 400, 20, 20, at=(0, -10, -10))
+        an = analysis(doc)
+        fixed(doc, an, [(b, plane_at(b, 0, 0))])
+        force(doc, an, [(b, plane_at(b, 2, 10))], 500, (0, 0, -1))
+        pb.append(setup_panel(an, {"Beam": "Q235"}, ["static|"], mesh_size=8.0,
+                              remote=[{"kind": "elastic_support", "side": (b, [plane_at(b, 0, 400)]), "params": f"单位面积刚度 N/mm³={k}"}]))
+        res.append(run(an))
+        pb.append(res[-1]["box"]["png"])
+    bad, good = res
+    items = [i for i in ((_steps(bad)[0].get("trust") or {}).get("items") or []) if i["name"] == "病态"]
+    text = " ".join(i["text"] + (i.get("fix") or "") for i in items)
+    checks = [fact("过硬：判未知", any(i["verdict"] == "unknown" and "弹性支承" in i["text"] for i in items), text),
+              fact("说出改用固定或远端约束", "固定" in text, text),
+              fact("正常刚度：没有这一条", _items(_steps(good)[0]).get("病态", "pass") == "pass", json.dumps(_items(_steps(good)[0]), ensure_ascii=False))]
+    return row("8.3.1", "弹性支承过硬", checks, [x for x in pb if x])
+
+
+def row_9_1_1():
+    """方梁端部带质量的模态，点“变形动画”选第 3 阶（没有数值判据，看文件）→ 生成 GIF：24 帧、各帧不同；静力动画最大一帧 = 最大位移 × 放大倍数（1 %）"""
+    import FreeCADGui
+    import numpy as np
+    from PIL import Image
+    from PySide import QtWidgets
+
+    from freecad_addon.fc import fem_anim
+    from freecad_addon.gui import fem_commands
+
+    an, _m, pngs = _end_beam("r911", [MASS_ROW], "modal|阶数=4")
+    asked, old = [], QtWidgets.QInputDialog.getItem
+
+    def pick(_p, _t, _l, names, *_a):
+        asked.extend(names)
+        return names[2], True
+    QtWidgets.QInputDialog.getItem = pick                 # 模态对话框会挡住脚本：代人选第 3 阶
+    try:
+        FreeCADGui.runCommand("FAP_FemAnim")
+        pump(1.5)
+    finally:
+        QtWidgets.QInputDialog.getItem = old
+    gif = Path(an.FapWorkDir) / "anim-s1-3.gif"
+    n, diff = 0, 0
+    if gif.is_file():
+        im = Image.open(gif)
+        n = im.n_frames
+        im.seek(0)
+        f0 = np.asarray(im.convert("RGB"), int)
+        im.seek(n // 4)
+        diff = int(np.abs(np.asarray(im.convert("RGB"), int) - f0).max())
+        shutil.copy(gif, OUT / "r911-mode3.gif")
+    if fem_commands.LAST_ANIM is not None:
+        pngs.append(shot("r911-anim", fem_commands.LAST_ANIM))
+        fem_commands.LAST_ANIM.close()
+    an2, st, p2 = _end_beam("r911s", [{"kind": "remote_load", "params": "远端点 mm=500, 0, 0；连接方式=刚性；力 N=0, 0, 100"}], "static|")
+    sh = fem_anim.shapes(st["result"], Path(an2.FapWorkDir))[0]
+    a = fem_anim.render(sh, OUT / "r911-static.gif")
+    checks = [fact("列出 4 阶供选", len(asked) == 4, str(asked)), fact("GIF 有 24 帧", n == 24, str(n)), fact("各帧不同", diff > 60, str(diff)),
+              check("最大一帧的位移 / 放大倍数", a["peak_mm"] / a["scale"], _steps(st)[0]["u_max_mm"], 0.01, "mm")]
+    return row("9.1.1", "变形动画", checks, [x for x in pngs + p2 if x])
+
+
+def _drop_bar(name: str, params: str):
+    """方杆 10 × 10 × 200（Q235）竖直落地；分析里没有任何 FEM 约束、载荷。杆取得细长：参考值是细杆的一维波动理论，短粗的杆波尾会拖长（100 长的杆接触时间多 3 %）"""
+    doc = new_doc(name)
+    box(doc, "Bar", 10, 10, 200, at=(-5, -5, 0))
+    an = analysis(doc)
+    pngs = [setup_panel(an, {"Bar": "Q235"}, ["drop|撞击速度 m/s=5；朝下方向=0, 0, -1；摩擦系数=0" + params], mesh_size=5.0)]
+    out = run(an, timeout=3600)
+    return an, out, [*pngs, out["box"]["png"]]
+
+
+def row_7_8_1():
+    """方杆 10 × 10 × 200 以 5 m/s 竖直落地，时长、步长由程序定 → 撞击力 = ρcv·A = 20107 N（中段平均，3 %），接触时间 2L/c = 78.1 µs（3 %）；能量、冲量核查通过；撞击动画按真实时间"""
+    import statistics
+
+    from freecad_addon.fc import fem_anim
+
+    an, out, pngs = _drop_bar("r781", "")
+    st = _steps(out)[0]
+    fc = st.get("force_curve") or {"times_s": [], "force_n": []}
+    mid = [f for t, f in zip(fc["times_s"], fc["force_n"], strict=True) if 0.35 * 78.08e-6 < t < 0.65 * 78.08e-6]
+    it = _items(st)
+    pngs.append(_curves(an, "r781-curves"))
+    mv = fem_anim.shapes(out["result"], Path(an.FapWorkDir))
+    a = fem_anim.render(mv[0], OUT / "r781-impact.gif") if mv else {}
+    checks = [check("撞击力（中段平均）", statistics.fmean(mid) if mid else None, 20107, 0.03, "N"), check("接触时间", (st.get("contact_time_s") or 0) * 1e6, 78.08, 0.03, "µs"),
+              fact("能量、冲量、离开地面、着地处网格都通过", all(it.get(k) == "pass" for k in ("能量守恒", "冲量核对", "离开地面", "着地处网格")), json.dumps(it, ensure_ascii=False)),
+              fact("按弹性算已超过屈服：判未知", it.get("超过屈服") == "unknown", json.dumps(it, ensure_ascii=False)),
+              fact("撞击动画：不放大，最大一帧等于最大位移", bool(a) and a["scale"] == 1 and abs(a["peak_mm"] / st["u_max_mm"] - 1) < 0.05, str({k: str(v) for k, v in a.items()})),
+              fact("结果曲线", pngs[2] is not None)]
+    return row("7.8.1", "跌落：方杆竖直落地", checks, [x for x in pngs if x])
+
+
+def row_7_8_2():
+    """同一根杆，结束时间填 20 µs（没有数值判据）→ 还没弹起来：判未知，写明该填多长"""
+    _an, out, pngs = _drop_bar("r782", "；结束时间 s=2e-5；输出间隔 s=1e-6；步长上限 s=1e-6；步长核查=否")
+    st = _steps(out)[0]
+    it = next((i for i in ((st.get("trust") or {}).get("items") or []) if i["name"] == "离开地面"), {})
+    checks = [fact("判未知", it.get("verdict") == "unknown", it.get("text", "")), fact("说出该填多长", "4e-05 s" in (it.get("fix") or ""), it.get("fix") or ""),
+              fact("整体可信度未知", (st.get("trust") or {}).get("verdict") == "unknown", json.dumps(_items(st), ensure_ascii=False))]
+    return row("7.8.2", "跌落：时长太短", checks, [x for x in pngs if x])
+
+
+def row_7_8_3():
+    """1.98 kg 重块以 0.5 m/s 砸方梁 10 × 10 × 100 的端部（着力点距固定端 97）→ 最大位移（在重块上）0.940 mm（能量法 v√(m/k)，5 %）；能量守恒通过"""
+    import Part
+    from FreeCAD import Vector
+
+    doc = new_doc("r783")
+    beam = box(doc, "Beam", 100, 10, 10, at=(0, -5, -5))
+    block = doc.addObject("Part::Feature", "Block")
+    block.Shape = Part.makeBox(4, 8, 5, Vector(95, -4, 5)).fuse(Part.makeBox(60, 60, 70, Vector(67, -30, 10))).removeSplitter()
+    doc.recompute()
+    an = analysis(doc)
+    fixed(doc, an, [(beam, plane_at(beam, 0, 0))])
+    contact(doc, an, (block, plane_at(block, 2, 5)), (beam, plane_at(beam, 2, 5)), mu=0)
+    pngs = [setup_panel(an, {"Beam": "Q235", "Block": "Q235"},
+                        ["transient_direct|结束时间 s=0.0036；输出间隔 s=7.2e-5；步长上限 s=5e-5；幅值表 时间:系数=0:1, 1:1；大变形=是；步长核查=否；起步速度 m/s 零件:x,y,z=Block: 0, 0, -0.5"],
+                        mesh_size=20.0)]
+    out = run(an, timeout=3600)
+    pngs.append(out["box"]["png"])
+    st = _steps(out)[0]
+    checks = [check("最大位移（在重块上）", st.get("u_max_mm"), 0.940, 0.05, "mm"),
+              fact("能量守恒通过", _items(st).get("能量守恒") == "pass", json.dumps(_items(st), ensure_ascii=False)),
+              fact("给出两个零件最后的速度", len(st.get("final_velocities") or []) == 2, json.dumps(st.get("final_velocities"), ensure_ascii=False))]
+    return row("7.8.3", "重块砸悬臂梁", checks, [x for x in pngs if x])
+
+
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
          "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
@@ -2638,7 +3164,12 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3,
          "7.3": row_7_3, "7.6": row_7_6, "7.7": row_7_7, "9.2": row_9_2,
          "4.4": row_4_4, "3.5": row_3_5, "4.5": row_4_5, "2.5": row_2_5,
-         "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1}
+         "4.6": row_4_6, "7.4": row_7_4, "7.2": row_7_2, "4.5.1": row_4_5_1,
+         "7.12.1": row_7_12_1, "7.12.2": row_7_12_2, "7.12.3": row_7_12_3,
+         "1.4.1": row_1_4_1, "1.4.2": row_1_4_2, "1.4.3": row_1_4_3, "A10.1": row_a10_1,
+         "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
+         "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
+         "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3}
 
 
 def _close_leftovers(mw) -> None:

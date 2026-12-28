@@ -1460,7 +1460,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             if cur is not None:
                 lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
                 for q in lo_[1:]:
-                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f, "lead": True})
                 out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
             li = lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
             first = li[0] if li else s
@@ -1468,9 +1468,9 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             zf = min(safe, max(float(first[2]) + 1.0, feed_plane))
             if zf < safe:
                 out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": zf})
-            out.append({"t": "feed", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]), "f": f_plunge})
+            out.append({"t": "feed", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]), "f": f_plunge, "entry": True})
             for q in li[1:]:
-                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f_plunge})
+                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f_plunge, "lead": True})
         for q in P[1:]:
             out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
         cur = P[-1]
@@ -1478,7 +1478,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
     if cur is not None:
         lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
         for q in lo_[1:]:
-            out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+            out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f, "lead": True})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
     return out
 

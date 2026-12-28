@@ -1,0 +1,28 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "drop",
+    "bodies": [
+      {
+        "id": "case",
+        "step_path": "case.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [],
+    "loads": [],
+    "steps": [
+      {
+        "id": "d",
+        "type": "drop",
+        "down": [
+          0,
+          0,
+          -1
+        ],
+        "friction": 0.2
+      }
+    ]
+  },
+  "why": "高度和速度都没写"
+}

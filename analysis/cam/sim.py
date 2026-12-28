@@ -1829,6 +1829,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     win: list = []                                   # 最近几段（同一把刀、连续切削）的 (切掉体积, 走过长度)：切下截面积按 ≥ 2 格长度的窗口算
     flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
     tap_flat: list = []
+    low = None                                       # 毛坯模型逐格的底面高度（攻丝核对用到时才算）
     n_mv = len(parsed["moves"])
     for i_mv, mv in enumerate(parsed["moves"]):
         _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0235）
@@ -1868,10 +1869,15 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 sub = H[a0:a1, b0:b1]
                 msk = ((xs[a0:a1, None] - x) ** 2 + (ys[None, b0:b1] - y) ** 2) <= r1 * r1
                 bottom = top - float(stock["height"]) if stock.get("height") else -math.inf   # 毛坯底面以下是空的
-                if (msk & (sub > max(z, bottom) + 0.05)).any():
+                if stock.get("top_triangles") is not None and len(stock["top_triangles"]):    # 毛坯模型：逐格取底面，台阶底面以下也是空的
+                    if low is None:
+                        low = -mesh_height(np.asarray(stock["top_triangles"], float).reshape(-1, 3, 3) * [1.0, 1.0, -1.0], xs, ys, steep=math.inf)
+                    lb = low[a0:a1, b0:b1]
+                    bottom = np.maximum(bottom, np.where(np.isfinite(lb), lb, -math.inf))
+                if (msk & (sub > np.maximum(z, bottom) + 0.05)).any():
                     issues.append({"line": mv["line"], "level": "error",
                                    "text": f"攻丝前底孔没钻到位：丝锥 M{tl['d']:g} 到 Z{z:.2f} 处还有材料（底孔至少要到小径、到攻丝深度）"})
-                elif (msk & flat_drill[a0:a1, b0:b1]).any() and z > bottom + 0.05:
+                elif (msk & flat_drill[a0:a1, b0:b1] & (z > bottom + 0.05)).any():
                     tap_flat.append(mv["line"])
             continue
         ball = tl.get("kind") == "ballend"            # 球头刀（ADR-0106 Q3c 曲面评估）

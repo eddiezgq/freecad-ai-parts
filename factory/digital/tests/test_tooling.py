@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""刀具管理（本仓库 ADR-0319 第一期）：库存流水与手算一致、补货、问渠CAM 刀具库导入、个体（条码）状态、CSV、ERPNext 桥接。
+"""刀具管理（本仓库 ADR-0323 第一期）：库存流水与手算一致、补货、问渠CAM 刀具库导入、个体（条码）状态、CSV、ERPNext 桥接。
 数据库那几项要本机 PostgreSQL（WQ_TEST_DB），桥接那项要 node，没有时跳过。"""
 import json
 import os

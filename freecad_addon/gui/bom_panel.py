@@ -11,6 +11,7 @@ from PySide import QtCore, QtWidgets
 from assist.i18n import tr as T
 from freecad_addon.core import bom_view
 from freecad_addon.gui.host import ToolsHost, get_host
+from freecad_addon.gui.vscroll import VScroll
 
 
 class BomPanel(QtWidgets.QDockWidget):
@@ -50,7 +51,7 @@ class BomPanel(QtWidgets.QDockWidget):
         lay.addWidget(self.note)
         lay.addLayout(row)
         lay.addWidget(self.status)
-        self.setWidget(body)
+        self.setWidget(VScroll(body))
 
         self.changed.connect(self.refresh, QtCore.Qt.QueuedConnection)
         self.csv_button.clicked.connect(lambda *_: self.export("csv"))
@@ -62,6 +63,9 @@ class BomPanel(QtWidgets.QDockWidget):
         if isinstance(layout, dict):
             self.layout_state = layout
             self.changed.emit()
+
+    def relang(self) -> None:
+        self.refresh()
 
     def refresh(self) -> dict:
         try:
