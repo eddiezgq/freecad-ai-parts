@@ -67,13 +67,13 @@
  },
  "scheme_family": {
   "mode": "v-block",
-  "name": "两块 V 形块托两段外圆（直径可以不同）+ 端面挡块，压板正对 V",
-  "template": "axle-VV",
+  "name": "两块半圆座托两段外圆 + 端面挡块，压板隔着压瓦正对半圆座",
+  "template": "cradle-HH",
   "skeleton": [
    {
     "role": "locate",
     "count": 3,
-    "where": "一段外圆放在 V 形块里（限两个方向）；另一段外圆放在另一块 V 形块里（限两个转动）；端面靠一个可调挡块（限轴向）"
+    "where": "一段外圆放在半圆座里（限两个方向）；另一段外圆放在另一块半圆座里（限两个转动）；端面靠一个可调挡块，端面太小顶不上的靠一根定位柱（限轴向）"
    }
   ]
  },
@@ -84,9 +84,9 @@
    "压紧": 2
   },
   "by_element": {
-   "定位 · fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be": 4,
-   "压紧 · fixture_element.fap-design.css-m16-175x60x40-a65-z46-7efadab7a3": 2,
-   "定位 · fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1
+   "定位 · fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3": 4,
+   "压紧 · fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66": 2,
+   "定位 · fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1
   },
   "in_rank": 5
  },
@@ -102,8 +102,8 @@
   "holes": [
    {
     "no": "H1",
-    "x_mm": 55.5,
-    "y_mm": 67.25,
+    "x_mm": 127.25,
+    "y_mm": 68.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -111,8 +111,8 @@
    },
    {
     "no": "H2",
-    "x_mm": 244.5,
-    "y_mm": 67.25,
+    "x_mm": 316.25,
+    "y_mm": 68.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -120,17 +120,17 @@
    },
    {
     "no": "H3",
-    "x_mm": 343.8,
-    "y_mm": 80.75,
+    "x_mm": 56.25,
+    "y_mm": 95.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
-    "use": "端面挡块"
+    "use": "端面定位柱"
    },
    {
     "no": "H4",
-    "x_mm": 55.5,
-    "y_mm": 124.25,
+    "x_mm": 127.25,
+    "y_mm": 122.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -138,8 +138,8 @@
    },
    {
     "no": "H5",
-    "x_mm": 244.5,
-    "y_mm": 124.25,
+    "x_mm": 316.25,
+    "y_mm": 122.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -147,8 +147,8 @@
    },
    {
     "no": "H6",
-    "x_mm": 55.5,
-    "y_mm": 160.75,
+    "x_mm": 127.25,
+    "y_mm": 155.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -156,8 +156,8 @@
    },
    {
     "no": "H7",
-    "x_mm": 244.5,
-    "y_mm": 160.75,
+    "x_mm": 316.25,
+    "y_mm": 155.0,
     "thread": "M16",
     "depth_mm": 32.0,
     "bore_mm": null,
@@ -167,18 +167,12 @@
  },
  "fixture_matrix": {
   "plate": "fixture_element.fap-design.dbp-m16-400x300x50",
-  "elements": 6,
-  "steps": 7
+  "elements": 8,
+  "steps": 9
  },
  "bricks": [
   {
-   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063",
-   "count": 1,
-   "source": "库存现有",
-   "kind": "目录"
-  },
-  {
-   "id": "fixture_element.fap-design.css-m16-175x60x40-a65-z46-7efadab7a3",
+   "id": "fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66",
    "count": 2,
    "source": "要做（自研设计件）",
    "kind": "自研"
@@ -190,8 +184,20 @@
    "kind": "自研"
   },
   {
-   "id": "fixture_element.fap-design.vbf-m16-v15-65x95x39.015-6b40aae5be",
+   "id": "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3",
    "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.sd-m16-d12-60x25x11-aa85fdb3",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+   "count": 1,
    "source": "要做（自研设计件）",
    "kind": "自研"
   }
@@ -205,7 +211,7 @@
   "库里的件够不够拼": "warn",
   "夹得住_结论": "示意通过",
   "夹得住_示意": true,
-  "夹得住_s": 6.88,
+  "夹得住_s": 6.55,
   "夹得住_要求": 3.9312
  },
  "crush": {
@@ -215,34 +221,39 @@
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "stress_mpa": 82.1,
+  "dent": {
+   "pressure_mpa": 152.8,
+   "limit_mpa": 392.4,
+   "where": "压板1 的压瓦"
+  },
+  "stress_mpa": 90.8,
   "meshes": [
    {
     "size_mm": 15.43,
-    "stress_mpa": 82.1
+    "stress_mpa": 90.8
    },
    {
     "size_mm": 10.29,
-    "stress_mpa": 82.0
+    "stress_mpa": 90.7
    }
   ],
   "where_mm": [
-   272.51,
-   -53.98,
-   5.67
+   63.55,
+   -49.61,
+   5.5
   ],
-  "torque_low": 0.5714,
+  "torque_low": 0.6002,
   "torque_high": 1.0,
-  "yield_need_mpa": 70.4,
-  "seconds": 114.3
+  "yield_need_mpa": 81.7,
+  "seconds": 79.0
  },
  "notes": [],
  "gaps": [
-  "装得上：5 件落在底板 dbp-m16-400x300x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 3 种是自研件（要做）",
-  "库里的件够不够拼：要做：V1（vbf-m16-v15-65x95x39.015-6b40aae5be）、V2（vbf-m16-v15-65x95x39.015-6b40aae5be）、压板1（css-m16-175x60x40-a65-z46-7efadab7a3）、压板2（css-m16-175x60x40-a65-z46-7efadab7a3）"
+  "装得上：7 件落在底板 dbp-m16-400x300x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 5 种是自研件（要做）",
+  "库里的件够不够拼：要做：V1（hs-m16-d12-65x90x34.5-24a168e3）、V2（hs-m16-d12-65x90x34.5-24a168e3）、压板1 压瓦（sd-m16-d12-60x25x11-aa85fdb3）、压板1（css-m16-175x60x40-a60-z49-1c70657b66）、压板2 压瓦（sd-m16-d12-60x25x11-aa85fdb3）、压板2（css-m16-175x60x40-a60-z49-1"
  ],
  "seconds": {
-  "合计": 4.086,
-  "横放的轴模板（real）": 4.086
+  "合计": 3.562,
+  "半圆座托轴模板（real）": 3.562
  }
 }

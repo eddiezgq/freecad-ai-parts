@@ -205,7 +205,7 @@ def test_second_blind_list_and_score_are_kept():
 
 
 def test_no_code_knows_the_blind_parts_by_name():
-    ids = [p["id"] for p in load(S25 / "list.json")["parts"]]
+    ids = [p["id"] for d in (S25, S26) for p in load(d / "list.json")["parts"]]
     for d in ("engine/fixture", "tools/fixture_m1"):
         for f in (ROOT / d).glob("*.py"):
             text = f.read_text(encoding="utf-8")
