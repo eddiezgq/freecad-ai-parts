@@ -1,0 +1,151 @@
+{
+  "table": "scheme-soft",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S27（2026-12-28）：由 Claude 按车间常用的软钳口做法起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "shop-practice",
+      "title": "机加工车间的通行做法：小零件、异形零件用铝或软钢钳口，照零件外形铣出凹槽和台阶"
+    }
+  ],
+  "when": "小的、形状怪的零件，压板没有落脚处、平口钳的平钳口贴不上时用",
+  "entries": [
+    {
+      "id": "soft-PP",
+      "name": "平口钳装软钳口，照零件外形铣凹槽，台阶托底面",
+      "mode": "3-2-1",
+      "case": "edm_handle_a",
+      "locate": [
+        "底面朝下的地方落在两块软钳口的台阶上（限三个自由度）",
+        "一侧贴固定软钳口的凹槽（限两个）",
+        "凹槽里有横着的端面就挡住沿钳口方向，没有的见豁免"
+      ],
+      "source": "shop-practice",
+      "verified": false,
+      "condition": "凹槽碰到的面必须已经加工过，尺寸稳定：模型里看不出，要人确认。软钳口装在这台平口钳上、夹着垫块铣一刀再用，拆下来重装要重铣。凹槽碰不到横端面的，沿钳口方向没有定位，每换一件要重新对刀。横躺的圆杆绕自己轴线转动也没有定位，要角度的先找正",
+      "exempt_dof": [
+        {
+          "dof": "slide_along_jaw",
+          "name": "沿钳口方向移动",
+          "reason": "凹槽里没有横端面时靠对刀；切削时靠钳口摩擦挡住（力封闭里核）",
+          "unless": "成批加工、不逐件对刀时要在凹槽里加挡肩"
+        },
+        {
+          "dof": "rot_along_jaw",
+          "name": "横躺的圆杆绕自己轴线转动",
+          "reason": "圆杆只加工外圆、端面、对称形状时角向位置无关；靠钳口摩擦防转（力封闭里核）",
+          "unless": "要保证键槽、平面、孔的角度时，要另加定角度的挡块"
+        }
+      ],
+      "note": "平口钳直接装在机床工作台上，不用底板；软钳口按零件定做"
+    }
+  ],
+  "params": {
+    "depth_max_mm": {
+      "value": 25,
+      "text": "凹槽的底离两块钳口合拢的地方最多伸进去多少",
+      "reason": "软钳口留得住实体",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "jaw_t_mm": {
+      "value": 40,
+      "text": "软钳口毛坯多厚",
+      "reason": "凹槽最深 25 mm 后面还有 15 mm 以上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "floor_mm": {
+      "value": 8,
+      "text": "凹槽最低处离导轨面至少多高",
+      "reason": "钳口下面留实体",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "over_mm": {
+      "value": 20,
+      "text": "软钳口比原来的钳口最多高出多少",
+      "reason": "再高夹紧时会往外撇",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "expose_mm": {
+      "value": 3,
+      "text": "零件顶面至少高出钳口多少",
+      "reason": "刀具不碰钳口；小零件抱得深一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 2,
+      "text": "接触点离钳口上沿、槽底至少多远",
+      "reason": "小零件的面窄",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grid_mm": {
+      "value": 1.5,
+      "text": "找接触点时每隔多少取一条线",
+      "reason": "小零件的细节只有几毫米",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "spread_min_mm": {
+      "value": 8,
+      "text": "同一侧的接触点沿钳口方向至少拉开多远",
+      "reason": "太窄会绕它转",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 1,
+      "text": "重心离支承围成的边至少多远",
+      "reason": "没夹紧以前坐得稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "rest_gap_mm": {
+      "value": 1.5,
+      "text": "两块钳口合拢时中间留的缝，缝两边各多少以内托不到",
+      "reason": "留夹紧量",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的多少倍就停",
+      "reason": "同 scheme-flat4",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "torque_shares": {
+      "value": [
+        0.15,
+        0.25,
+        0.4,
+        0.6,
+        0.8,
+        1.0
+      ],
+      "text": "手柄拧最大力矩的几成，从小到大试",
+      "reason": "手柄夹紧、自己锁得住，没有螺栓预紧防松的要求，不用拧满",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "enough": {
+      "value": 2.0,
+      "text": "夹得住的倍数到要求的多少倍，这一档就够",
+      "reason": "留一半余量给力矩拧不准",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "rest_angle_deg": {
+      "value": 30,
+      "text": "横躺的圆杆，槽底的托力按偏离正下方多少度的两条线算",
+      "reason": "最低那条线正好在两块钳口的合拢缝上；同半圆座的算法",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

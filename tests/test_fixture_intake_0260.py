@@ -94,11 +94,11 @@ def test_order_family_scratch_others(box, monkeypatch):
             seen.append(a[1])
             return {"value": {"runs": {}, "auto": {f"{a[1]}_why": ["套不上"]}}, "seconds": 1.0}
         seen.append(a[1]["id"] if len(a) > 1 else "scratch")
-        return {"value": {"ok": len(seen) == 11, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 else load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0}
+        return {"value": {"ok": len(seen) == 13, "stage": "照旧搭法", "tries": [], "out": done} if len(a) > 1 else load("examples/fixtures/auto/wq_gr203_auto.json"), "seconds": 1.0}
     monkeypatch.setattr(I, "timed", fake)
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json"))]
     r = I.solve(DISC, _g(), recs, I.rules(), {}, lambda: 999, quiet)
-    assert seen[:10] == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "nist_ftc_11", "scratch"] and seen[10] != "nist_ftc_11" and r["route"] == "reuse" and r["scratch"]["outcome"] == "failed"
+    assert seen[:12] == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "chuck", "soft", "nist_ftc_11", "scratch"] and seen[12] != "nist_ftc_11" and r["route"] == "reuse" and r["scratch"]["outcome"] == "failed"
     assert [s["outcome"] for s in r["sources"]][:2] == ["failed", "passed"]
 
 
@@ -127,7 +127,7 @@ def test_template_result_is_recorded_and_judged_by_the_same_ruler(box, monkeypat
     with AU.given(machined_face=3):                         # 压板正压在这个面上：这一族不算成
         f = I.fit(done, g, "flat4")
         assert f["outcome"] == "failed" and "压板压着" in f["why"][0]
-        assert IX.fits([{"id": "x", "templates": [{"family": "flat4", **f}]}])[-3]["failed"] == {"加工面被压着或没朝上": ["x"]}
+        assert IX.fits([{"id": "x", "templates": [{"family": "flat4", **f}]}])[-5]["failed"] == {"加工面被压着或没朝上": ["x"]}
 
 
 def test_wanted_face_blocked_everywhere_ends_with_that_reason(monkeypatch):
@@ -142,7 +142,7 @@ def test_wanted_face_blocked_everywhere_ends_with_that_reason(monkeypatch):
     monkeypatch.setattr(I, "timed", fake)
     with AU.given(machined_face=3):
         r = I.solve("examples/fixtures/intake/pb_40/geometry.json", g, recs, I.rules(), {}, lambda: 999, quiet)
-    assert seen == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "j2_hsg", "scratch", "nist_ftc_06"] and r["verdict"] == "failed" and r["scratch"]["outcome"] == "failed"
+    assert seen == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "chuck", "soft", "j2_hsg", "scratch", "nist_ftc_06"] and r["verdict"] == "failed" and r["scratch"]["outcome"] == "failed"
     assert "F3" in r["gaps"][0]["text"] and "压板压着" in r["gaps"][0]["text"]
 
 
@@ -207,7 +207,7 @@ def test_failed_source_goes_last_next_time(box, monkeypatch):
     monkeypatch.setattr(I, "timed", lambda cap, fn, *a: seen.append((a[1]["id"] if isinstance(a[1], dict) else a[1]) if len(a) > 1 else "scratch") or {"timeout": True, "seconds": 1.0})
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(box["store"].glob("*.json")) if p.stem != "new_part"]
     out = I.solve(DISC, _g(), recs, I.rules(), {first: old[first]}, lambda: 999, quiet)
-    assert seen[:10] == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "nist_ftc_11", "scratch"] and seen[-1] == first and out["sources"][-1]["before"] == old[first]
+    assert seen[:12] == ["endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "chuck", "soft", "nist_ftc_11", "scratch"] and seen[-1] == first and out["sources"][-1]["before"] == old[first]
 
 
 def test_rejected_part(box, monkeypatch):

@@ -895,7 +895,7 @@ RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放�
 
 
 # 原来的方案没过关时按先后试的模板：表、名字、哪一步加的。端面加圆柱另有 endcyl_runs；要求底面先加工平的放最后
-DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24"), "vise": (M.vise_table, "平口钳", "S26")}
+DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24"), "vise": (M.vise_table, "平口钳", "S26"), "chuck": (M.chuck_table, "三爪卡盘", "S27"), "soft": (M.soft_table, "软钳口", "S27")}
 
 
 def direct_runs(key: str, out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
@@ -931,7 +931,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     first = DR.first_plates(g, real_plates)
     if key in ("site", "axle", "cradle") and SB.is_small(g, load_table()):
         first = [*DR.small_plates(real_plates), *first]
-    for e in ents if first or key == "vise" else ():
+    for e in ents if first or key in ("vise", "chuck", "soft") else ():
         placed = False
         for sr in (SERIES, False) if SERIES is True and FIRM is None else (SERIES,):      # 定做的压板没有压力上限，压不压得坏判不了：要查的就不用
             p, loc = S.run(e["id"], g, {}, first, stock, comps, cands, float(cfg["edge_margin_mm"]["value"]), pp, load=ld, series=sr, need=stop, firm=FIRM)
@@ -943,7 +943,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
                 best = (s, p, loc, e)
             if need is not None and s >= need:
                 break
-        if best and need is not None and best[0] >= need or key != "site" and not placed and not any("围不住" in w for w in why):      # 三个点围不住重心的，四个可能围得住
+        if best and need is not None and best[0] >= need or key not in ("site", "chuck") and not placed and not any("围不住" in w for w in why):      # 三个点围不住重心的，四个可能围得住
             break
     out["seconds"][f"{label}模板（real）"] = round(time.perf_counter() - t0, 3)
     out["seconds"]["合计"] = round(out["seconds"].get("合计", 0.0) + time.perf_counter() - t0, 3)

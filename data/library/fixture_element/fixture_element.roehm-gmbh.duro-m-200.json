@@ -1,0 +1,169 @@
+{
+  "category": "fixture_element",
+  "envelope": {
+    "parts": [
+      {
+        "height_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 宽"
+          },
+          "value": 200.0
+        },
+        "label": "body",
+        "length_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 高"
+          },
+          "value": 73.5
+        },
+        "shape": "box",
+        "width_mm": {
+          "confidence": 1.0,
+          "method": "computed",
+          "reviewed": false,
+          "source": {
+            "formula": "= 长"
+          },
+          "value": 200.0
+        },
+        "z_start_mm": 0
+      }
+    ]
+  },
+  "id": "fixture_element.roehm-gmbh.duro-m-200",
+  "license": "params-only",
+  "model": "DURO-M 200",
+  "note": "参数取自厂商公开目录；装在机床工作台上用的过渡盘、压板没有录",
+  "params": {
+    "clamping_force_n": {
+      "condition": "三个爪径向力的总和，扳手力矩 140 N·m 时",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Size 200：Total clamping force 55 kN"
+      },
+      "value": 55000.0
+    },
+    "element_kind": {
+      "condition": "三个爪一起动：定中心和夹紧是同一件",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Geared scroll chuck DURO-M, 3-jaw"
+      },
+      "value": "chuck"
+    },
+    "grip_external_range_mm": {
+      "condition": "换爪、反装爪合起来的范围",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Size 200：A1–A4"
+      },
+      "value": [
+        4.0,
+        200.0
+      ]
+    },
+    "grip_internal_range_mm": {
+      "condition": "换爪、反装爪合起来的范围",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Size 200：J1–J2"
+      },
+      "value": [
+        44.0,
+        186.0
+      ]
+    },
+    "height_mm": {
+      "condition": "不含爪",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks-ed8",
+        "note": "目录表格：Size 200：D chuck height 73.5"
+      },
+      "value": 73.5
+    },
+    "jaw_width_mm": {
+      "condition": "顶爪的宽",
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Size 200：Reversible top jaw UB width 30"
+      },
+      "value": 30.0
+    },
+    "layer": {
+      "confidence": 1.0,
+      "method": "computed",
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      },
+      "value": "holding"
+    },
+    "length_mm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：A outer diameter 200"
+      },
+      "value": 200.0
+    },
+    "material": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：DURO-M steel"
+      },
+      "value": "steel"
+    },
+    "max_tightening_torque_nm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：Size 200：Torque 140 Nm"
+      },
+      "value": 140.0
+    },
+    "width_mm": {
+      "confidence": 0.9,
+      "method": "manual",
+      "reviewed": false,
+      "source": {
+        "doc": "src-rohm-lathe-chucks",
+        "note": "目录表格：A outer diameter 200"
+      },
+      "value": 200.0
+    }
+  },
+  "ports": [],
+  "status": "active",
+  "vendor": "Röhm GmbH"
+}

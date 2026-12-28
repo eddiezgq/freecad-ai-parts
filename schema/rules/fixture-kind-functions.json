@@ -846,6 +846,14 @@
       "source": "拼装搜索还不用这个种类（ADR-0215 第 7 节：入库时加功能面）"
     },
     {
+      "kind": "chuck",
+      "stack": false,
+      "faces": [],
+      "rules": [],
+      "verified": false,
+      "source": "拼装搜索还不用这个种类，由直接模板 scheme-chuck 用（ADR-0260 S27）"
+    },
+    {
       "kind": "zero_point_chuck",
       "stack": false,
       "faces": [],

@@ -33,12 +33,28 @@ def _p(name: str) -> float:
 
 def press_max(setting: Mapping) -> float:
     """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max。平口钳是每个接触点分到的力"""
-    if setting.get("vise"):
-        return vise_force(float(setting["torque"])) * _vise("force_high") / int(setting["points"])
+    if setting.get("vise") or setting.get("chuck"):
+        return _handle(setting) * _handle_share(setting, "force_high") / int(setting["points"])
     d = int(re.search(r"css-m(\d+)", setting["body"])[1])
     fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     b = float(setting["b"]) + F.heel_dk(int(setting["heel"])) / 2.0
     return fm * b / (float(setting["a"]) - F.LAND_MM[d] / 2.0 + b)
+
+
+def press_min(setting: Mapping) -> float:
+    """平口钳、卡盘每个接触点至少分到的力（算夹得住用）"""
+    return _handle(setting) * _handle_share(setting, "force_low") / int(setting["points"])
+
+
+def _handle(setting: Mapping) -> float:
+    """手柄拧到记下的力矩时的夹紧力：平口钳查表，卡盘一个爪的力按力矩成比例"""
+    if setting.get("chuck"):
+        return float(setting["force_n"]) * float(setting["torque"]) / float(setting["max"])
+    return vise_force(float(setting["torque"]))
+
+
+def _handle_share(setting: Mapping, name: str) -> float:
+    return float((M.chuck_table() if setting.get("chuck") else M.vise_table())["params"][name]["value"])
 
 
 def _vise(name: str):
@@ -172,6 +188,20 @@ def _under(c: Mapping, b, contacts: Sequence[Mapping], geom: Mapping) -> list[tu
             continue
         if abs(_dot([x - y for x, y in zip(r["point_mm"], c["point_mm"], strict=True)], rb[2])) <= _p("offset_max_mm"):
             out.append((r, rb))
+    return out
+
+
+def bored(straps: Mapping, e_mpa: float, nu: float) -> list[tuple[str, float]] | None:
+    """软爪、软钳口按零件的圆柱面加工过：每一段的最大接触压强。没有这种件返回 None；压的都是平面返回空"""
+    sets = [s for s in straps.values() if "bored" in s]
+    if not sets:
+        return None
+    gap, out = _p("seat_gap_mm") / 2, []
+    for s in sets:
+        for b in s["bored"]:
+            r = float(b["r"])
+            small, big = (r - gap, r) if b["inner"] else (r, r + gap)
+            out.append((b["where"], _press_on(press_max(s) * int(b["points"]), float(b["length"]), small, big, float(b["width"]), e_mpa, nu)))
     return out
 
 
@@ -396,10 +426,12 @@ def face_near(geom: Mapping, p: Sequence[float], n: Sequence[float]) -> int | No
             q = f["outline"]
             d = abs(_dot([a - b for a, b in zip(p, q[0], strict=True)], f["normal"]))
             lo, hi = ([g(r[k] for r in q) for k in range(3)] for g in (min, max))
-        elif f["surface"] == "cylinder" and not f.get("inner"):
+        elif f["surface"] == "cylinder":
             w = [a - b for a, b in zip(p, f["axis_point"], strict=True)]
             t = _dot(w, f["axis_dir"])
             r = [a - t * b for a, b in zip(w, f["axis_dir"], strict=True)]
+            if f.get("inner") and _dot(r, n) < 0.99 * f["radius_mm"]:      # 从孔里往外撑的（卡盘）才算压在孔壁上
+                continue
             d = abs(math.hypot(*r) - f["radius_mm"])
             lo, hi = f.get("bbox_mm") or (None, None)
         else:
@@ -442,7 +474,7 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
 
 def slack(straps: Mapping) -> float:
     """降过力矩的几块里，降得最多的那块现在是额定的几成（平口钳按夹紧力）；没降过的是 1"""
-    return min((press_max(s) / press_max(s | {"torque": s["rated"]}) if s.get("vise") else float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
+    return min((press_max(s) / press_max(s | {"torque": s["rated"]}) if s.get("vise") or s.get("chuck") else float(s["torque"]) / float(s["rated"]) for s in straps.values() if s.get("rated")), default=1.0)
 
 
 def window(stress: float, allow: float, s_star: float, required: float) -> tuple[float, float]:
@@ -450,4 +482,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["Firm", "bearing", "column", "face_near", "forces", "mesh_mm", "press_max", "slack", "straight", "study", "table", "vise_force", "vise_torque", "window"]
+__all__ = ["Firm", "bearing", "bored", "column", "face_near", "forces", "mesh_mm", "press_max", "press_min", "slack", "straight", "study", "table", "vise_force", "vise_torque", "window"]

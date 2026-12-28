@@ -18,6 +18,7 @@ POST_H_MIN_MM, POST_H_MAX_D = 10.0, 4.0         # rest_post R1
 NEST, NEST_T_MM, NEST_PIN_MM, NEST_EDGE_MM = "nest_plate", 12.0, 8.0, 16.0        # nest_plate R1、R2
 SIDE_H_MAX_D, SIDE_OVER_MM = 4.0, 5.0           # side_post R1：最高几倍外径、柱顶高出接触点多少
 FOOT_L_MAX_D = 5.0                              # press_foot R1
+SPIGOT_OVER_MM = 50.0                           # pin_seat_round R1
 SPIGOT_MAX_MM, SPIGOT_FRAC = 8.0, 0.67          # locating_disc_step R1
 
 
@@ -280,6 +281,23 @@ def parallel_pair(h_mm: float, length_mm: float, width_mm: float) -> Made:
     return c
 
 
+def _soft_jaw(fid: str, model: str, size, text: str) -> Made:
+    L, W, H = (round(x, 3) for x in size)
+    ps = {"material": _design("steel", fid, "R4"), "height_mm": _design(H, fid, "R1"), "length_mm": _design(L, fid, "R2"), "width_mm": _design(W, fid, "R3")}
+    return _comp(fid, model, "multi_clamp_block", "contact", ps, None, (L, W, H), text, "S27")
+
+
+def soft_jaw_chuck(d_mm: float, inner: bool, h_mm: float, length_mm: float, width_mm: float, step_mm: float, ledge_mm: float) -> Made:
+    """三爪卡盘的软爪一个（三个一副，一起加工）。step_mm：台阶离卡盘面多高"""
+    return _soft_jaw("soft_jaw_chuck", f"SJC-{'I' if inner else 'O'}{d_mm:.5g}-{length_mm:g}x{width_mm:g}x{h_mm:.4g}", (length_mm, width_mm, h_mm),
+                     f"爪面{'车成外圆' if inner else '镗成内圆'} Ø{d_mm:.5g}，台阶离卡盘面 {step_mm:g} mm、宽 {ledge_mm:g} mm 托端面；三个装在卡盘上一次加工")
+
+
+def soft_jaw_vise(size, text: str) -> Made:
+    """平口钳的软钳口一块（两块一副）"""
+    return _soft_jaw("soft_jaw_vise", f"SJV-{size[0]:g}x{size[1]:g}x{size[2]:.4g}", size, text)
+
+
 def rest_choices(pool: Mapping, plate: Mapping) -> list[tuple[float, float, str]]:
     """能拧进这块底板的目录平面支承钉 [(高, 工作面直径, id)]，矮的在前"""
     th = F._plate_thread(plate)[1]
@@ -295,10 +313,12 @@ def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Ma
         return Made(None, "底板孔口没有定位孔，销座生成不了"), 0.0
     if not F.is_drilled(plate):
         return Made(None, "销座只装按零件开孔的底板"), 0.0
-    D, H = _ceil5(max(2.0 * d, pin_mm + 10.0)), round(base_mm - 1.0, 3)                          # R1
+    one = pin_mm > SPIGOT_OVER_MM                                                                # R1：大孔的销和座做成一件，座比销细，给支承让地方
+    D, H = float(math.floor(pin_mm - 2.0)) if one else _ceil5(max(2.0 * d, pin_mm + 10.0)), round(base_mm - 1.0, 3)      # R1
     if H < POST_H_MIN_MM - 1.0 - 1e-9:
         return Made(None, f"零件底面离底板只有 {base_mm:g} mm，销座放不下"), 0.0
-    text = (f"座 Ø{D:g} × 高 {H:g} mm，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，侧面两个扁；{cn}销 Ø{pin_mm:g}（配合出图时定）单独做，"
+    text = (f"定心轴头：座 Ø{D:g} × 高 {H:g} mm，上面 Ø{pin_mm:g} 的圆柱（配合出图时定）和座车成一件，伸进零件孔 {into_mm:.3g} mm；下端定位段 Ø{bore:g} 插底板孔口的定位孔，"
+            f"再往下 M{d} 螺纹拧紧，侧面两个扁；轴头的剪切、弯曲没有核" if one else f"座 Ø{D:g} × 高 {H:g} mm，下端定位段 Ø{bore:g} 插底板孔口的定位孔，再往下 M{d} 螺纹拧紧，侧面两个扁；{cn}销 Ø{pin_mm:g}（配合出图时定）单独做，"
             f"插在座顶面的孔里，伸进零件孔 {into_mm:.3g} mm，侧面顶丝锁住" + ("，锁紧前先让削边对着两孔连线" if kind == "diamond" else "") + "；销的剪切、弯曲没有核")
     ps = {"material": _design("steel", fid, "R2"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "pin_diameter_mm": _given(round(pin_mm, 4), f"{fid}：照零件的孔"),
           "height_mm": _given(round(H + 1.0 + into_mm, 3), f"{fid}：照零件底面的高度和伸进量"),
