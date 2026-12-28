@@ -1017,6 +1017,7 @@ SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外")
 SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
 PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
+PASS_UPDOWN = (("both", "都切"), ("down", "只下坡（往下切）"), ("up", "只上坡（往上切）"))   # 平行精加工（ADR-0358）
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))                    # 三维开粗下刀方式（ADR-0273）
 LINK_ENTRIES = (("plunge", "直插"), ("helix", "螺旋（放不下改斜线）"), ("ramp", "沿路径斜线"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))   # 2.5 轴下刀方式（ADR-0274）
@@ -1610,6 +1611,17 @@ class OpPanel:
         self.par_cross = QtWidgets.QCheckBox(T("再加一组转 90° 的行"))
         self.par_cross.setChecked(bool(getattr(op, "CrossPass", False)))
         f.addRow("", self.par_cross)
+        self.par_ud = QtWidgets.QComboBox()                # 只下坡 / 只上坡（ADR-0358）
+        for k, label in PASS_UPDOWN:
+            self.par_ud.addItem(T(label), k)
+        self.par_ud.setCurrentIndex(max(self.par_ud.findData((getattr(op, "PassUpDown", "") or "both").strip()), 0))
+        f.addRow(T("上下坡"), self.par_ud)
+        self.par_layers = QtWidgets.QSpinBox()             # 多层（ADR-0358）
+        self.par_layers.setRange(1, 50)
+        self.par_layers.setValue(max(1, int(getattr(op, "DepthPasses", 1) or 1)))
+        f.addRow(T("多层：分几层铣到底（1 = 一层）"), self.par_layers)
+        self.par_lstep = spin(float(getattr(op, "DepthStep", 0.0)), 0, 50, 3)
+        f.addRow(T("多层层深 mm"), self.par_lstep)
         self.tabs.addTab(w, T("平行精加工"))
 
     def _zlevel_tab(self, spin):
@@ -1646,8 +1658,11 @@ class OpPanel:
     def parallel_settings(self) -> dict:
         if self.par_from.value() >= self.par_to.value():
             raise CO.CamObjError(T("坡度范围的起要小于止"))
+        if self.par_layers.value() > 1 and self.par_lstep.value() <= 0:
+            raise CO.CamObjError(T("多层要写层深（> 0 mm）"))
         return {"PassAngle": -1.0 if self.par_auto.isChecked() else self.par_angle.value(), "SlopeFrom": self.par_from.value(),
-                "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked()}
+                "SlopeTo": self.par_to.value(), "PassDir": self.par_dir.currentData() or "both", "CrossPass": self.par_cross.isChecked(),
+                "PassUpDown": self.par_ud.currentData() or "both", "DepthPasses": self.par_layers.value(), "DepthStep": self.par_lstep.value()}
 
     def _steep_tab(self, spin):
         from PySide import QtWidgets
@@ -2360,7 +2375,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "parallel":
             a = self.parallel_settings()
-            if not hasattr(op, "PassAngle"):              # 旧文档：补上新属性
+            if not hasattr(op, "PassUpDown"):             # 旧文档：补上新属性（ADR-0263、ADR-0358）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

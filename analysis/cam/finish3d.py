@@ -797,8 +797,10 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
 
 def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float | None = None, tol: float = 0.01,
                     floor: float | None = None, keep=None, slope_from: float = 0.0, slope_to: float = 90.0,
-                    direction: str = "both", cross: bool = False) -> list[np.ndarray]:
+                    direction: str = "both", cross: bool = False, updown: str = "both") -> list[np.ndarray]:
     """平行精加工（ADR-0263，对标清单 B3，对照 Fusion Parallel）：问渠自己的精确刀位（drop），不用 OCL。
+    - updown：both = 都切，down = 只下坡、up = 只上坡（ADR-0358，对照 Mastercam Raster 的 Descend / Ascend）：
+      每行在 Z 拐点处拆开，每段调成往下 / 往上走，平的段按 direction；
     - angle_deg：行的方向（Pass Direction，缺省沿 XY 范围的长边）；
     - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（Slope，0° 水平、90° 竖直），段在范围外的地方断开；
     - direction：both = 往复（Both Ways），one_way = 都沿行的方向（One Way），other_way = 都反过来（Other Way）；
@@ -807,6 +809,8 @@ def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg
         raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
     if direction not in ("both", "one_way", "other_way"):
         raise ValueError(f"走刀方向只有 both、one_way、other_way，不是 {direction}")
+    if updown not in ("both", "down", "up"):
+        raise ValueError(f"上下坡只有 both、down、up，不是 {updown}")
     lo2, hi2 = np.asarray(lo, float)[:2], np.asarray(hi, float)[:2]
     if angle_deg is None:
         angle_deg = 0.0 if hi2[0] - lo2[0] >= hi2[1] - lo2[1] else 90.0
@@ -826,7 +830,28 @@ def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg
         if direction != "both":
             want = 1.0 if direction == "one_way" else -1.0
             paths = [P if float((P[-1, :2] - P[0, :2]) @ d) * want >= 0 else P[::-1] for P in paths]
+        if updown != "both":                                  # 只下坡 / 只上坡（ADR-0358 第 2 条）
+            paths = [R_ for P in paths for R_ in _split_updown(P, updown)]
         out += paths
+    return out
+
+
+def depth_layers(paths: list[np.ndarray], n: int, step: float) -> list[np.ndarray]:
+    """多层（ADR-0358 第 1 条，对照 Fusion Multiple Depths 的 Order by Depth）：第 k 层 = 最终刀路整体抬高 k × 层深（k = n−1 … 1），
+    最后一层是最终刀路；同一层铣完再下一层。只往上抬，不会过切"""
+    n = int(n)
+    if n <= 1:
+        return list(paths)
+    if n > 50:
+        raise ValueError(f"多层最多 50 层，现在是 {n}")
+    if not step > 0.0:
+        raise ValueError("多层要写层深（> 0 mm）")
+    out: list[np.ndarray] = []
+    for k in range(n - 1, -1, -1):
+        for P in paths:
+            Q = np.array(P, float, copy=True)
+            Q[:, 2] += k * float(step)
+            out.append(Q)
     return out
 
 
