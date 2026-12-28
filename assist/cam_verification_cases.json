@@ -4371,6 +4371,499 @@
   "category": "geom",
   "title": {"zh": "色差点选：点侧孔孔壁读 +0.1、竖孔孔壁读 −0.1，最近面与逐个三角形算的一致", "en": "deviation pick: side-hole wall reads +0.1, vertical wall −0.1; nearest face equals brute force"},
   "source": "ADR-0317"
+ },
+ {
+  "id": "CAM-517",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_changed_tool_number_reaches_program",
+  "category": "post",
+  "title": {"zh": "工序改刀号后正式程序按工序刀号出（车削 T11 / T12），刀路不变；同类两号、两类同号报错", "en": "changed operation tool numbers reach the released program (turning T11 / T12); toolpath unchanged; conflicts rejected"},
+  "source": "ADR-0321"
+ },
+ {
+  "id": "CAM-518",
+  "test": "tests/test_cam_tool_numbers_0321.py::test_replay_stock_model_solid",
+  "category": "geom",
+  "title": {"zh": "回放、三维比对的初始毛坯按毛坯模型（L 形）：缺角是空气，体积差 = 30 × 25 × 40（≤ 1 %）", "en": "replay and 3D comparison start from the stock model (L shape): missing corner is air, volume difference = 30 \u00d7 25 \u00d7 40 (\u2264 1 %)"},
+  "source": "ADR-0321"
+ },
+ {
+  "id": "CAM-513",
+  "test": "tests/test_cam_tool_outline_0324.py::test_cutter_outline_is_the_simulated_shape",
+  "category": "geom",
+  "title": {"zh": "刀具图形：画出的刃部顶点就是仿真刀具形状（6 种刀，差 < 1e-9）", "en": "tool drawing: drawn cutter vertices are the simulated tool shape (6 kinds, < 1e-9)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-514",
+  "test": "tests/test_cam_tool_outline_0324.py::test_envelope_profile",
+  "category": "geom",
+  "title": {"zh": "刀柄外形：剖面线段取外包络（内孔线不算、相交处拐点、台阶两点）", "en": "holder profile: outer envelope of section segments (bores ignored, crossings, steps)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-515",
+  "test": "tests/test_fc_cam_tool_editor_0324.py::test_profile_from_shape",
+  "category": "geom",
+  "title": {"zh": "从三维模型取刀柄外形与造型尺寸一致（夹刀端朝下 / 朝上）", "en": "holder profile from a 3D model matches the modelled dimensions (clamping end down / up)"},
+  "source": "ADR-0324"
+ },
+ {
+  "id": "CAM-519",
+  "test": "tests/test_cam_lathe_job_0322.py::test_off_axis_shaft_is_aligned",
+  "category": "geom",
+  "title": {"zh": "车削件轴线不沿 Z：自动摆正的副本读出的外圆、槽、内孔与原来摆正的一样", "en": "off-axis turned part: the auto-aligned copy gives the same diameters, grooves and bores"},
+  "source": "ADR-0322"
+ },
+ {
+  "id": "CAM-520",
+  "test": "tests/test_cam_wcs_0332.py::test_face_up_rotation",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标选面朝上：法向 (0, −1, 0) 转到 +Z、选边定 X、行列式 1",
+   "en": "WCS face up: normal (0, −1, 0) maps to +Z, edge sets X, determinant 1"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-521",
+  "test": "tests/test_cam_wcs_0332.py::test_origin_points",
+  "category": "geom",
+  "title": {
+   "zh": "工件坐标原点：毛坯框角点、中心与手算一致",
+   "en": "WCS origin: stock box corners and centre match hand values"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-522",
+  "test": "tests/test_fc_cam_wcs_0332.py::test_wcs_face_up_corner_and_hole",
+  "category": "must",
+  "title": {
+   "zh": "工件坐标（FreeCAD）：侧放方块选面朝上、原点毛坯左前角 / 孔中心；毛坯改了拒绝出程序；点选时拒绝；还原",
+   "en": "WCS in FreeCAD: side-lying block face up, origin at stock corner / hole centre; posting refused after stock change; refused with picks; reset"
+  },
+  "source": "ADR-0332"
+ },
+ {
+  "id": "CAM-523",
+  "test": "tests/test_fc_cam_flip_0333.py::test_flip_job_block",
+  "category": "geom",
+  "title": {
+   "zh": "建翻面作业：方块底面朝上，翻面毛坯体积 = 零件 + 104 × 64 × 3，原点在新毛坯左前角，未知项要逐条确认",
+   "en": "flip job: block bottom up, flip stock volume = part + 104 × 64 × 3, origin at the new stock corner, unknown item to confirm"
+  },
+  "source": "ADR-0333"
+ },
+ {
+  "id": "CAM-524",
+  "test": "tests/test_cam_stock_model_3d_0337.py::test_dexel_sim_stock_volume",
+  "category": "geom",
+  "title": {
+   "zh": "倾斜面 / 五轴仿真的初始毛坯按毛坯模型：体积 = 模型体积（50 × 60 × 20），三个方向一致",
+   "en": "tilted / 5-axis simulation initial stock follows the stock model: volume = model volume (50 × 60 × 20) in all three directions"
+  },
+  "source": "ADR-0337"
+ },
+ {
+  "id": "CAM-525",
+  "test": "tests/test_fc_cam_stock_model_3d_0337.py::test_rough3d_follows_casting",
+  "category": "time",
+  "title": {
+   "zh": "三维开粗按铸件：切削进给长度不到方料的 80 %，铸件皮铣到零件底面、凸台四周铣到底座顶面",
+   "en": "3D roughing on a casting: feed length below 80 % of the box stock; the casting skin is cut to the part bottom and around the boss to the base top"
+  },
+  "source": "ADR-0337"
+ },
+ {
+  "id": "CAM-526",
+  "test": "tests/test_cam_pass_result_0336.py::test_to_model_inverts_matrix4",
+  "category": "geom",
+  "title": {
+   "zh": "程序坐标变回原零件坐标（任意方向 + 原点平移）往返误差 < 1e-9 mm",
+   "en": "program → model coordinates (any orientation + origin shift) round-trip error < 1e-9 mm"
+  },
+  "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-527",
+  "test": "tests/test_cam_pass_result_0336.py::test_prev_origin_text_and_notes",
+  "category": "must",
+  "title": {
+   "zh": "原点“同上一作业”的说明、不核对原点；毛坯取加工结果的未知项写明格距并替换翻面推算那条",
+   "en": "origin \"same as previous job\" text, no origin check; stock-from-result unknown item states grid and replaces the flip assumption"
+  },
+  "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-528",
+  "test": "tests/test_fc_cam_pass_result_0336.py::test_pass_result_next_and_flip",
+  "category": "geom",
+  "title": {
+   "zh": "加工结果实体：体积 ≈ 零件 + 底面余量层（差 < 1 %），孔壁误差 ≤ 格距 + 0.05；建下一作业、翻面作业毛坯取加工结果",
+   "en": "result stock: volume ≈ part + bottom slab (< 1 %), hole-wall error ≤ grid + 0.05; next / flip job take the result as stock"
+  },
+  "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-529",
+  "test": "tests/test_fc_cam_pass_result_0336.py::test_stl_stock_and_refusals",
+  "category": "geom",
+  "title": {
+   "zh": "STL 毛坯转实体体积差 < 0.1 %，不封闭网格报错，没工序拒绝",
+   "en": "STL stock volume within 0.1 %, open mesh rejected, job without ops refused"
+  },
+  "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-530",
+  "test": "tests/test_fc_cam_pass_result_0336.py::test_wcs_after_ops_regenerates_or_refuses",
+  "category": "must",
+  "title": {
+   "zh": "设工件坐标后已有工序按新坐标重算刀路，记着孔表的工序拒绝",
+   "en": "existing ops regenerated after WCS change, ops holding a hole table refused"
+  },
+  "source": "ADR-0336"
+ },
+ {
+  "id": "CAM-516",
+  "test": "tests/test_cam_path_display_0325.py::test_segments_classified_like_hand",
+  "category": "geom",
+  "title": {"zh": "刀路显示：逐段分类与手判一致（快移、下刀、缓坡、平切、退刀、钻孔、攻丝）", "en": "toolpath display: segment classes match hand classification (rapid, plunge, ramp, cut, retract, drill, tap)"},
+  "source": "ADR-0325"
+ },
+ {
+  "id": "CAM-531",
+  "test": "tests/test_cam_chain_dir_0339.py::test_start_at_projects_and_keeps_direction",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：封闭链起点投影到路径上、方向不变",
+   "en": "chain contour: closed-chain start projected onto the path, direction kept"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-532",
+  "test": "tests/test_cam_chain_dir_0339.py::test_leads_on_right_side_for_conventional",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：逆铣切入切出圆弧放在走刀方向右边",
+   "en": "chain contour: conventional-milling lead arcs on the right of travel"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-533",
+  "test": "tests/test_cam_chain_dir_0339.py::test_fc_direction_and_open_start",
+  "category": "must",
+  "title": {
+   "zh": "按链铣轮廓：逆铣墙在走刀方向左边，开放链指定起点从那头起",
+   "en": "chain contour: conventional puts the wall on the left; open chain starts at the chosen end"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-534",
+  "test": "tests/test_cam_chain_dir_0339.py::test_fc_closed_start_vertex",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓：封闭链指定顶点，起点离顶点 = 刀具半径",
+   "en": "chain contour: closed chain start lies one tool radius from the chosen vertex"
+  },
+  "source": "ADR-0339"
+ },
+ {
+  "id": "CAM-535",
+  "test": "tests/test_cam_region2d_0342.py::test_avoid_square_breaks_line_at_tool_plus_clear",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：刀路在方形避让区外 R + 间隙处断开（含绕拐角的圆弧）", "en": "2.5-axis avoid region: path breaks at R + clearance off a square (incl. the corner arc)"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-536",
+  "test": "tests/test_cam_region2d_0342.py::test_link_lifts_and_plunges",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：断开处抬到安全高度越过、降到顶面以上 1 mm 再直插", "en": "2.5-axis avoid region: breaks lift to safe height, rapid to 1 mm above stock, then plunge"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-537",
+  "test": "tests/test_cam_region2d_0342.py::test_containment_circle_three_positions",
+  "category": "geom",
+  "title": {"zh": "2.5 轴加工边界：圆形边界三种刀具位置的保留范围", "en": "2.5-axis containment: kept range for the three tool positions in a circular boundary"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-538",
+  "test": "tests/test_cam_region2d_0342.py::test_rapids_above_safe_kept_and_all_cut",
+  "category": "geom",
+  "title": {"zh": "2.5 轴避让区：安全高度上的快移不裁、全裁掉时没有切削", "en": "2.5-axis avoid region: rapids at safe height kept; nothing left to cut when all is clipped"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-539",
+  "test": "tests/test_cam_region2d_0342.py::test_fc_face_avoid_region",
+  "category": "geom",
+  "title": {"zh": "面铣避让区：刀位都离压板 ≥ 刀具半径 + 间隙、计算无错误", "en": "face mill avoid region: all points ≥ tool radius + clearance from the clamp, calculation clean"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-540",
+  "test": "tests/test_cam_region2d_0342.py::test_fc_chain_boundary_and_errors",
+  "category": "geom",
+  "title": {"zh": "按链铣轮廓加工边界：刀位不出草图边界；零件影子、选中面报错", "en": "chain contour boundary: points stay inside the sketch boundary; silhouette and selected faces rejected"},
+  "source": "ADR-0342"
+ },
+ {
+  "id": "CAM-541",
+  "test": "tests/test_cam_path_display2_0343.py::test_dashes_standard",
+  "category": "geom",
+  "title": {
+   "zh": "快移虚线：23 mm 快移切 5 节、每节 2.76 mm，节数封顶 20000",
+   "en": "rapid dashes: a 23 mm rapid gives 5 dashes of 2.76 mm; dash count capped at 20000"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-542",
+  "test": "tests/test_cam_path_display2_0343.py::test_marks_classify",
+  "category": "geom",
+  "title": {
+   "zh": "刀路分类：带切入切出标记的段分成切入切出，带下刀标记的缓坡段分成下刀",
+   "en": "segment classes: lead-marked feeds are lead moves, entry-marked shallow feeds are plunges"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-543",
+  "test": "tests/test_cam_path_display2_0343.py::test_lead_arcs_marked_and_program_unchanged",
+  "category": "geom",
+  "title": {
+   "zh": "外轮廓切入切出圆弧每层 2×18 段带标记，带不带标记 FANUC 程序逐字相同",
+   "en": "profile lead arcs: 2×18 marked segments per layer; FANUC program identical with or without marks"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-544",
+  "test": "tests/test_cam_path_display2_0343.py::test_chain_and_relink_marks",
+  "category": "geom",
+  "title": {
+   "zh": "按链铣轮廓圆弧、斜线下刀与型腔螺旋 / 斜线下刀都打上显示标记",
+   "en": "chain-contour arcs and ramps, pocket helix / ramp entries all carry display marks"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-545",
+  "test": "tests/test_cam_path_display2_0343.py::test_wireframe_dashes_and_lead_color",
+  "category": "geom",
+  "title": {
+   "zh": "工序线框：快移切成虚线节、颜色与分类一一对应，外轮廓有切入切出色",
+   "en": "operation wireframe: rapids split into dashes, colours match classes, profile shows lead colour"
+  },
+  "source": "ADR-0343"
+ },
+ {
+  "id": "CAM-546",
+  "test": "tests/test_cam_avoid_around_0345.py::test_zigzag_detours_around_square",
+  "category": "geom",
+  "title": {"zh": "之字形面铣绕过方形避让区：4 处全绕、快移 15→3、离压板 ≥ R + 间隙、沿线 ≤ + 公差/4", "en": "zigzag facing around a square avoid region: all 4 breaks detoured, rapids 15→3, ≥ R + clearance from the clamp, ≤ + tol/4 along the offset line"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-547",
+  "test": "tests/test_cam_avoid_around_0345.py::test_detour_stays_in_own_cut_area",
+  "category": "must",
+  "title": {"zh": "绕行刀盘不出本工序原刀路扫过的范围（误差 ≤ 公差）", "en": "detour tool disc stays inside the area swept by the operation's own toolpath (within tolerance)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-548",
+  "test": "tests/test_cam_avoid_around_0345.py::test_cannot_go_around_full_width_clamp_lifts",
+  "category": "must",
+  "title": {"zh": "压板横跨整个面绕不过去：照旧抬刀，与 ADR-0342 逐条相同", "en": "clamp across the whole face cannot be bypassed: lifts exactly as ADR-0342"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-549",
+  "test": "tests/test_cam_avoid_around_0345.py::test_minimum_retract_no_longer_crosses_clamp",
+  "category": "must",
+  "title": {"zh": "最小抬刀不再低空穿过避让区（修之前红、修之后绿）", "en": "minimum retract no longer crosses the avoid region low (red before the fix, green after)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-550",
+  "test": "tests/test_cam_avoid_around_0345.py::test_stay_down_no_longer_crosses_clamp",
+  "category": "must",
+  "title": {"zh": "不抬刀不再直线穿过避让区（修之前红、修之后绿）", "en": "stay-down no longer crosses the avoid region (red before the fix, green after)"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-551",
+  "test": "tests/test_cam_avoid_around_0345.py::test_fc_face_avoid_around",
+  "category": "geom",
+  "title": {"zh": "FreeCAD 面铣绕过压板：快移少于抬刀越过、刀位都在压板外、自适应设绕过报错", "en": "FreeCAD facing around a clamp: fewer rapids than lifting, all points outside the clamp, adaptive rejects going around"},
+  "source": "ADR-0345"
+ },
+ {
+  "id": "CAM-552",
+  "test": "tests/test_cam_chain_window_0346.py::test_parse_start",
+  "category": "post",
+  "title": {
+   "zh": "链起点文字：顶点名、坐标 X Y 都认，缺 Y、乱写报错",
+   "en": "chain start text: vertex names and X Y coordinates parsed, missing Y / junk rejected"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-553",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_two_bosses",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选两个凸台（混着竖边、顶面、顶点）：2 条封闭链、丢掉 12 个",
+   "en": "window chaining two bosses (with vertical edges, top faces, vertices): 2 closed chains, 12 elements dropped"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-554",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_does_not_grow",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选只框台阶根部一条边：不往框外接",
+   "en": "window chaining one step-root edge: does not grow beyond selection"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-555",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_window_two_heights_and_fork",
+  "category": "geom",
+  "title": {
+   "zh": "窗口框选不同高度各成一条链，三条以上交一点报分叉",
+   "en": "window chaining: different heights form separate chains, branches rejected"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-556",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_point_start_mid_edge",
+  "category": "geom",
+  "title": {
+   "zh": "链上任意点起点：切入点在刀心路径上离指定点最近处（外形偏置 = 刀具半径）",
+   "en": "chain start at a point: entry at nearest point of tool-centre path (offset = tool radius)"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-557",
+  "test": "tests/test_cam_chain_window_0346.py::test_fc_op_window_calculate",
+  "category": "must",
+  "title": {
+   "zh": "整步：框选新建工序自动用窗口框选，计算无错误级检查，坐标格式错报错",
+   "en": "full step: box-selected new op uses window mode, calculation has no errors, bad coordinates rejected"
+  },
+  "source": "ADR-0346"
+ },
+ {
+  "id": "CAM-558",
+  "test": "tests/test_cam_chain_3d_0347.py::test_trace3d_moves",
+  "category": "post",
+  "title": {
+   "zh": "三维链刀路：起点上方快移、下刀到起点 z、沿点切削、抬刀，封闭链补回首点",
+   "en": "3D chain path: rapid above start, plunge to start z, cut along points, retract; closed chains close"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-559",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_3d_sloped_edge",
+  "category": "geom",
+  "title": {
+   "zh": "三维链沿斜棱：刀尖 Z 随边线性下降（偏差 0），auto / window 进不来，只选斜边自动用三维链",
+   "en": "3D chain along a sloped edge: tip Z follows the edge linearly (zero error); auto / window reject it; sloped-only selection picks 3D"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-560",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_3d_loop_side_dir_start",
+  "category": "geom",
+  "title": {
+   "zh": "三维链一圈封闭、左右偏置刀具半径且对称、外边报错、反向走、坐标起点 Z 按边插值",
+   "en": "3D chain closed loop, left/right offsets of one radius mirror, outside rejected, reversal, point start Z interpolated"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-561",
+  "test": "tests/test_cam_chain_3d_0347.py::test_fc_op_3d_calculate",
+  "category": "must",
+  "title": {
+   "zh": "整步：只选斜棱新建工序用三维链，刀心在链上按刻线比对、无错误级检查，负下压深度报错",
+   "en": "full step: sloped-edge new op uses 3D chain, on-chain compared as engraving with no errors, negative depth rejected"
+  },
+  "source": "ADR-0347"
+ },
+ {
+  "id": "CAM-562",
+  "test": "tests/test_cam_draw_0351.py::test_ray_snap_and_shapes",
+  "category": "geom",
+  "title": {
+   "zh": "画边界：视线落到毛坯顶面与解析解一致、吸附零件顶点、自交多边形与共线点拒绝、矩形圆与输入坐标",
+   "en": "draw boundary: view ray onto the stock top matches the analytic hit, vertex snapping, self-intersecting / collinear polygons rejected, rectangle, circle and typed coordinates"
+  },
+  "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-563",
+  "test": "tests/test_cam_draw_0351.py::test_fc_drawn_avoid_and_boundary",
+  "category": "must",
+  "title": {
+   "zh": "画的矩形避让区与同形现成草图刀路完全一样、刀位离压板 ≥ 半径 + 间隙；画的圆形边界把刀心限在圆里",
+   "en": "a drawn rectangular avoid area gives exactly the same path as an identical ready-made sketch, clearing the clamp by radius + gap; a drawn circular boundary keeps the tool centre inside"
+  },
+  "source": "ADR-0351"
+ },
+ {
+  "id": "CAM-564",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_guard_on_slope",
+  "category": "geom",
+  "title": {
+   "zh": "三维链防过切：零件上方那侧平底刀落在斜面上，刀尖 Z 与解析解一致；零件外那侧不误抬",
+   "en": "3D chain gouge guard: on the part side the flat tool rests on the slope with tip Z matching the analytic value; no false lift on the free side"
+  },
+  "source": "ADR-0352"
+ },
+ {
+  "id": "CAM-565",
+  "test": "tests/test_cam_chain_guard_0352.py::test_fc_op_guard_calculate",
+  "category": "must",
+  "title": {
+   "zh": "三维链偏置分层、防过切后整步计算没有错误级检查（仿真确认不过切）",
+   "en": "3D chain offset with passes and gouge guard: full calculation has no error-level checks (simulation confirms no gouge)"
+  },
+  "source": "ADR-0352"
+ },
+ {
+  "id": "CAM-569",
+  "test": "tests/test_cam_path_display3_0354.py::test_turn_mode_classify",
+  "category": "must",
+  "title": {
+   "zh": "车削刀路显示：分层粗车纵车往 −Z 的进给算切削、斜退算退刀，没有一段算成下刀",
+   "en": "turning path display: longitudinal feeds towards −Z in rough turning are cuts, pull-offs are retracts, none shown as plunge"
+  },
+  "source": "ADR-0354"
+ },
+ {
+  "id": "CAM-570",
+  "test": "tests/test_cam_path_display3_0354.py::test_turn_marks_program_unchanged",
+  "category": "must",
+  "title": {
+   "zh": "车削刀路显示标记（进刀 / 退刀）不改程序：带不带标记程序逐字相同",
+   "en": "turning display marks (lead / entry / exit) do not change the NC program"
+  },
+  "source": "ADR-0354"
  }
- ]
+]
 }

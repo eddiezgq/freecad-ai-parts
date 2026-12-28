@@ -95,8 +95,33 @@ def fixture_shape(comp: dict) -> Part.Shape:
     return shape.removeSplitter()
 
 
+MODEL_FILE = None        # 组件 → 它的 STEP 文件（没有返回 None）；宿主设（ADR-0341），不设就都画包络
+_MODELS: dict = {}
+
+
+def model_shape(comp: dict) -> Part.Shape | None:
+    """有接口的企业自制件：登记过的 STEP 本身。读不进来退回包络，说一声。"""
+    path = MODEL_FILE(comp) if MODEL_FILE is not None and comp.get("category") == "custom_part" else None
+    if path is None:
+        return None
+    key = (str(path), path.stat().st_mtime_ns)
+    if key not in _MODELS:
+        try:
+            shape = Part.read(str(path))
+            if len(shape.Solids) != 1:
+                raise ValueError(f"{len(shape.Solids)} solids")
+            _MODELS[key] = shape.Solids[0]
+        except Exception as exc:  # noqa: BLE001 — 显示用：坏文件不该让布局打不开
+            FreeCAD.Console.PrintWarning(f"{comp.get('id')}: {path.name}: {exc}\n")
+            return None
+    return _MODELS[key]
+
+
 def component_shape(comp: dict) -> Part.Shape:
-    """组件坐标系中的包络实体（已减去孔）；结构件、夹具元件按参数造出真实形状。"""
+    """组件坐标系中的包络实体（已减去孔）；结构件、夹具元件按参数造出真实形状；AI 设计入库的零件用它的 STEP。"""
+    real = model_shape(comp)
+    if real is not None:
+        return real.copy()
     if comp.get("category") == "structural":
         return structural_shape(comp)
     if comp.get("category") == "fixture_element":

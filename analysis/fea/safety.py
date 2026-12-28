@@ -14,6 +14,7 @@ import math
 
 import numpy as np
 
+from analysis.fea import remote as RP
 from analysis.fea import trust
 
 NAMES = ("沿 X 平移", "沿 Y 平移", "沿 Z 平移", "绕 X 轴转动", "绕 Y 轴转动", "绕 Z 轴转动")
@@ -70,6 +71,8 @@ def _check_setup(inner: dict) -> dict | None:
                 continue
             if ld["type"] == "displacement":            # 强制位移当作约束（值改为 0）：只看约束住了什么
                 ld = dict(ld, **{k: 0.0 for k in ("ux_mm", "uy_mm", "uz_mm") if ld.get(k)})
+            if ld["type"] == "remote_displacement":     # 远端约束（细则-F19）同样只看约束住了什么
+                ld = dict(ld, **{k: 0.0 for k in RP.DOFS if ld.get(k)})
             keep.append(ld)
         b["loads"] = keep
     lv.pop("refine_faces", None)
@@ -427,6 +430,29 @@ def ill_conditioning_item(mats: dict) -> dict | None:
                           f"实体 {bad[0]} 的泊松比 {nu[bad[0]]:.3g} ≥ 0.49（近不可压缩）：二次四面体会体积锁定，位移偏小",
                           "泊松比按材料手册取 0.49 以下的值；橡胶类材料请用超弹性材料模型", poisson_ratio=nu[bad[0]])
     return None
+
+
+def stiff_connector_item(study: dict, e_mpa: dict, size_mm: float) -> dict | None:
+    """连接件、弹性支承比零件硬 1e6 倍以上：未知（细则-F19，对标表 8.3）。零件的刚度量级：每单位面积 E/L、整体 E·L、转动 E·L³（L = 模型对角线）"""
+    top = max(e_mpa.values(), default=0.0)
+    if not top or not size_mm:
+        return None
+    rows = [(f"弹性支承（面 {'、'.join(map(str, x['faces']))}）", float(x["stiffness_n_per_mm3"]), e_mpa.get(x["body"], top) / size_mm, "N/mm³")
+            for x in study.get("supports") or [] if x["type"] == "elastic_support"]
+    for c in study.get("connections") or []:
+        e = e_mpa.get((c.get("a") or {}).get("body"), top)
+        for key, unit, ref in (("stiffness_n_per_mm", "N/mm", e * size_mm), ("radial_stiffness_n_per_mm", "N/mm", e * size_mm),
+                               ("axial_stiffness_n_per_mm", "N/mm", e * size_mm), ("translational_stiffness_n_per_mm", "N/mm", e * size_mm),
+                               ("rotational_stiffness_nmm_per_rad", "N·mm/rad", e * size_mm ** 3)):
+            v = c.get(key)
+            if v is not None:
+                rows.append((f"连接 {c.get('id') or c['type']}", float(max(v) if isinstance(v, list) else v), ref, unit))
+    bad = max(((k / ref, name, k, unit, ref) for name, k, ref, unit in rows if ref > 0), default=None)
+    if not bad or bad[0] <= E_RATIO_MAX:
+        return None
+    r, name, k, unit, ref = bad
+    fix = f"不超过 {1e3 * ref:.2g} {unit} 就已经相当于刚性；要完全不动，请改用固定或远端约束"
+    return trust.item("病态", trust.UNKNOWN, f"{name}的刚度 {k:.3g} {unit} 比零件本身硬 {r:.2g} 倍（> 1e6），多半是单位填错；结果对舍入误差敏感。{fix}", fix, stiffness_ratio=r)
 
 
 # ---- ADR-0249 F2-7：集中接触的分辨率（Hertz 估计，线索 #64） ----
