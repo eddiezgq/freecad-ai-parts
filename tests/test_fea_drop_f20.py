@@ -124,7 +124,10 @@ def test_nodal_mass_of_a_curved_part(tmp_path):
 
     gmsh.initialize()
     try:
+        gmsh.clear()                                       # 程序让 gmsh 一直开着：前面的测试可能留着模型和选项
+        gmsh.option.restoreDefaults()
         gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("ball")
         gmsh.model.occ.addSphere(0, 0, 0, 10)
         gmsh.model.occ.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMax", 5)
