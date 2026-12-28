@@ -16,6 +16,7 @@ from tools.fixture_m1 import drilled as DR
 
 ROOT = Path(__file__).resolve().parents[1]
 S25 = ROOT / "examples/fixtures/blind-s25"
+S26 = ROOT / "examples/fixtures/blind-s26"
 
 
 def load(p):
@@ -192,6 +193,15 @@ def test_list_was_fixed_and_the_first_score_is_kept():
     assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7 and all(len(p["sha256"]) == 64 for p in lst["parts"])
     assert [p["id"] for p in first["parts"]] == [p["id"] for p in lst["parts"]]
     assert first["passed"] == 7 == sum(p["verdict"] == "passed" for p in first["parts"])            # 盲测成绩只有一次，以后不改
+
+
+def test_second_blind_list_and_score_are_kept():
+    """ADR-0260 S26：第二次盲测。名单里没有第一次用过的件；成绩只有一次，和存下的送件记录对得上"""
+    lst, first, old = load(S26 / "list.json"), load(S26 / "first.json"), load(S25 / "list.json")
+    assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7
+    assert not {p["sha256"] for p in lst["parts"]} & {p["sha256"] for p in old["parts"]}
+    assert first["parts"] == [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
+    assert first["passed"] == 10 == sum(p["verdict"] == "passed" and p["crush"] == "pass" for p in first["parts"])
 
 
 def test_no_code_knows_the_blind_parts_by_name():
