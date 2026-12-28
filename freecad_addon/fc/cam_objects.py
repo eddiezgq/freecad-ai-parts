@@ -393,6 +393,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ChainStart", "按链铣轮廓：起点——零件上的顶点名（如 Vertex7）或坐标 X… Y…（零件坐标 mm，ADR-0346），空 = 自动；只改离它最近的那条链（ADR-0339）", "")
         _add(obj, "App::PropertyString", "ChainWindow", "按链铣轮廓（窗口框选）：窗口多边形 X Y; X Y; X Y…（零件坐标 mm；2 个点 = 矩形对角），空 = 用选中的边（ADR-0353）", "")
         _add(obj, "App::PropertyString", "ChainWindowHow", "按链铣轮廓（窗口框选）：判法 in = 框内 / in_cross = 框内 + 相交 / cross = 相交 / out_cross = 框外 + 相交 / out = 框外（ADR-0353）", "in")
+        _add(obj, "App::PropertyString", "ChainZRange", "按链铣轮廓：高度范围“低 高”（零件坐标 mm），只留整条落在范围里的边；空 = 不筛；只对窗口框选、三维链有用（ADR-0356）", "")
         _add(obj, "App::PropertyString", "ChainMode", "按链铣轮廓：怎么接链 auto = 点一条沿相连的边自动接（遇分叉停）/ window = 只用选中的水平边（窗口框选，别的丢掉，不往外接；ADR-0346）/ 3d = 三维链（刀尖沿边的高度走，ADR-0347）", "auto")
         _add(obj, "App::PropertyFloat", "ChainDepth", "按链铣轮廓（三维链）：下压深度 mm——刀尖比边低这么多（倒角刀去毛刺写倒角深度；只在三维链用，ADR-0347）", 0.0)
         _add(obj, "App::PropertyFloat", "ChainStep3d", "按链铣轮廓（三维链）：每层下压 mm——下压深度分几层走（0 = 一层走完；ADR-0352）", 0.0)
@@ -1459,7 +1460,7 @@ def _mill_spec(job, op):
             raise CamObjError(f"{op.Label}：刀在链的哪一侧 {side} 不认识（auto / left / right / outside / inside / on）")
         cwin = (str(getattr(op, "ChainWindow", "") or "")).strip()
         cmode0 = (str(getattr(op, "ChainMode", "") or "auto")).strip()
-        if not faces and not (cmode0 == "window" and cwin):
+        if not faces and not (cmode0 in ("window", "3d") and cwin):
             raise CamObjError(f"{op.Label}：没有点选边——先在视图里点选零件上的边（或在“链”页画一个窗口）")
         spec.update({"edges": faces, "chain_side": side, "title": op.Label})
         cdir = (str(getattr(op, "ChainDir", "") or "climb")).strip()
@@ -1470,7 +1471,7 @@ def _mill_spec(job, op):
         if mode not in cam_chain.MODES:
             raise CamObjError(f"{op.Label}：怎么接链 {mode} 不认识（auto = 点一条自动接 / window = 只用选中的边 / 3d = 三维链）")
         spec["chain_mode"] = mode
-        if mode == "window" and cwin:              # 窗口 + 判法（ADR-0353）
+        if mode in ("window", "3d") and cwin:      # 窗口 + 判法（ADR-0353；三维链也可用，ADR-0356）
             how = (str(getattr(op, "ChainWindowHow", "") or "in")).strip()
             if how not in cam_chain.WIN_HOW:
                 raise CamObjError(f"{op.Label}：窗口判法 {how} 不认识（" + " / ".join(f"{k} = {v}" for k, v in cam_chain.WIN_HOW_ZH.items()) + "）")
@@ -1479,6 +1480,15 @@ def _mill_spec(job, op):
             except cam_chain.ChainError as e:
                 raise CamObjError(f"{op.Label}：{e}") from e
             spec.update({"chain_window": cwin, "chain_window_how": how})
+        czr = (str(getattr(op, "ChainZRange", "") or "")).strip()   # 高度范围（ADR-0356）
+        if czr:
+            try:
+                cam_chain.parse_zrange(czr)
+            except cam_chain.ChainError as e:
+                raise CamObjError(f"{op.Label}：{e}") from e
+            if mode == "auto":
+                raise CamObjError(f"{op.Label}：高度范围只对窗口框选、三维链有用——“点一条自动接”下请清空高度范围")
+            spec["chain_zrange"] = czr
         cdep = float(getattr(op, "ChainDepth", 0.0) or 0.0)
         if cdep < 0:
             raise CamObjError(f"{op.Label}：下压深度不能是负的")
