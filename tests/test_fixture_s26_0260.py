@@ -247,3 +247,12 @@ def test_shaft_lying_askew_or_pressed_on_a_flat_is_still_looked_at(kit):  # noqa
     flat = [q | {"point_mm": [x - 3.0 * y for x, y in zip(q["point_mm"], [-n for n in q["normal"]], strict=True)]} if q["role"] == "clamp" else q for q in cs]      # 压点沉下去 3 mm：压在铣扁上
     got, why = CR.dents(flat, press, sch, g, E, NU)
     assert why is None and {n for n, _ in got} == {"V1", "V2"}
+
+
+def test_half_seat_may_not_be_explained_as_a_v_block():
+    from assist import fixture_explain as FE
+    case = json.loads((ROOT / "examples/fixtures/cases/wq_lowershaft/case.json").read_text(encoding="utf-8"))
+    assert case["scheme_family"]["template"] == "cradle-HH" and "不要说成 V 形块" in FE.request(case, [])["user"]
+    said = lambda t: FE.audit({"sections": [{"title": q, "text": t} for q in FE.SECTIONS]}, case)["bad"]
+    assert any("半圆座" in b for b in said("半圆座是用两个斜面把圆柱夹正的 V 形座。"))
+    assert not any("斜面" in b for b in said("半圆座代替 V 形块，整片托住外圆。"))

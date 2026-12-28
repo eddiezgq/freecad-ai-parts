@@ -445,7 +445,7 @@ def test_rerun_evidence_is_valid_and_fast():
     from tools.fixture_m1 import intake_index as IX
     new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
     old = {r["id"]: r for r in I.past()}
-    blind = {p["id"] for p in json.loads((ROOT / "examples/fixtures/blind-s25/list.json").read_text(encoding="utf-8"))["parts"]}      # S25 的 20 件是后来才有的
+    blind = {p["id"] for d in ("blind-s25", "blind-s26") for p in json.loads((ROOT / f"examples/fixtures/{d}/list.json").read_text(encoding="utf-8"))["parts"]}      # 两次盲测的 40 件是后来才有的
     assert new.keys() == old.keys() - blind
     for r in new.values():
         _valid(r)
