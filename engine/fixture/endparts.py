@@ -40,17 +40,33 @@ def kit_only():
 
 
 GRID: float | None = None        # 孔位尽量落在多大的格上（ADR-0260 S31）；None 是不管
+PLATES: tuple = ()               # 架上的底板：选点时尽量用它们现成的孔（ADR-0260 S31）
 
 
 @contextlib.contextmanager
-def on_grid():
-    """这一段里，支承、压点、侧定位柱、压板螺柱的孔尽量落在同一张格上"""
-    global GRID
-    was, GRID = GRID, float(_table("fixture-kit")["params"]["hole_grid_mm"]["value"])
+def on_grid(plates: Sequence[Mapping] = ()):
+    """这一段里，支承、压点、侧定位柱、压板螺柱的孔尽量落在同一张格上；plates：架上的底板，先凑它们现成的孔"""
+    global GRID, PLATES
+    was, GRID, PLATES = (GRID, PLATES), float(_table("fixture-kit")["params"]["hole_grid_mm"]["value"]), tuple(plates)
     try:
         yield
     finally:
-        GRID = was
+        GRID, PLATES = was
+
+
+QUICK: float | None = None       # 挑摆法时，碰到一个工况连要求的这么多分之几都不到，就早点放弃（ADR-0260 S31）；None 是都算到底
+
+
+@contextlib.contextmanager
+def quick(share: float = 0.5):
+    """这一段里挑摆法，碰到一个工况的倍数不到要求的 share 就换下一种，不算到底。过关的那种照样算全。
+    share 不取 1：差一点的摆法后面加大夹紧力还能过关（ADR-0260 S5 第十一步），放弃早了会丢掉"""
+    global QUICK
+    was, QUICK = QUICK, float(share)
+    try:
+        yield
+    finally:
+        QUICK = was
 
 
 def off_grid(p: Sequence[float], phase: Sequence[float]) -> bool:

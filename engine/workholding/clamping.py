@@ -146,8 +146,8 @@ def _solve(supports, clamps, case: LoadCase, c: Vec, L: float, fref: float) -> f
 
 def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: Sequence[LoadCase],
                    required_safety: float | None = None, missing: Sequence[str] = (),
-                   safety: SafetyK | None = None) -> Clamping:
-    """F3。required_safety：要求的载荷安全系数（人或企业给）；没给按 s* ≥ 1 判。
+                   safety: SafetyK | None = None, stop_below: float | None = None) -> Clamping:
+    """F3。stop_below：碰到放大不到这么多倍的工况就停（挑摆法时不够的早点放弃，ADR-0260 S31）；这时 s* 只是上界，仍判不过，不许拿它当结论。required_safety：要求的载荷安全系数（人或企业给）；没给按 s* ≥ 1 判。
     safety：按吴拓手册表 3-1、3-2 选档的 K（ADR-0222），给了就要求 s* ≥ K；与 required_safety 都给时取大的。
     没选全档判 unknown。两样都没给时结果里加第 67 页粗略取值的提示，判法不变。
     missing：调用者已知缺的数据（如切削力的径向力比例），非空就判 unknown"""
@@ -190,7 +190,9 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     L = max([norm(sub(p, c)) for p in pts] + [1.0])
     fref = max([cl.force_n for cl in clamps] + [norm(ld.force) for cs in cases for ld in cs.loads] + [1.0])
     for case in cases:
-        out.per_case[case.name] = _solve(supports, clamps, case, c, L, fref)
+        v = out.per_case[case.name] = _solve(supports, clamps, case, c, L, fref)
+        if stop_below is not None and (v is None or v < stop_below):
+            break
     bad = [n for n, v in out.per_case.items() if v is None]
     if bad:
         why = "夹紧力把零件推离定位件，或没有东西顶住它" + (
@@ -229,13 +231,14 @@ SPAN_SCREEN = 24          # 找最差受力点组合时，先只算中心位置�
 
 
 def check_clamping_spans(supports: Sequence[Support], clamps: Sequence[Clamp], spans: Sequence[tuple | None], cases: Sequence[LoadCase],
-                         required_safety: float | None = None, missing: Sequence[str] = (), safety: SafetyK | None = None) -> Clamping:
+                         required_safety: float | None = None, missing: Sequence[str] = (), safety: SafetyK | None = None,
+                         stop_below: float | None = None) -> Clamping:
     """F3，夹紧合力的位置只知道在一段范围里（压板鼻端凸台，ADR-0260 S14）：spans 与 clamps 对应，给半段向量（合力在点 ± 它之间），
     None 表示位置确定。各夹紧点分别取两端的全部组合（夹紧力固定时能放大的倍数对受力点位置是凹的，最差在两端），先在中心位置最不利的
     SPAN_SCREEN 个工况里找最差组合，再对它算全部工况；返回中心、最差组合两者中 s* 小的那个"""
-    base = check_clamping(supports, clamps, cases, required_safety, missing, safety)
+    base = check_clamping(supports, clamps, cases, required_safety, missing, safety, stop_below)
     idx = [k for k, s in enumerate(spans) if s is not None]
-    if not idx or base.s_star is None or not base.per_case:
+    if not idx or base.s_star is None or not base.per_case or stop_below is not None and base.s_star < stop_below:
         return base
 
     def moved(sg) -> list[Clamp]:
