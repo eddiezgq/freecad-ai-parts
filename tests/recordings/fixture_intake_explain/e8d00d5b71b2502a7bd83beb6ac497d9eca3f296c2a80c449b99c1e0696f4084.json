@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "e8d00d5b71b2502a7bd83beb6ac497d9eca3f296c2a80c449b99c1e0696f4084",
+  "response": {
+    "id": "msg_011CiVK7tocWVwcwZvBK7Cjq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪样可以先补。",
+      "pick": 0,
+      "why": "{{g1}}：夹具拼得出来，也夹得住，但按额定力矩和压力上限去压，零件受力最大的地方会超过许用应力（材料能安全承受的上限），零件会被压坏。想不压坏就得把力矩（拧紧螺栓的扭力）往下减，可减下来以后压紧力又不够，加工时零件会被切削力推得松动。另外材料没给，程序是按常见的普通碳素钢假定的，所以要等材料的屈服强度（材料开始永久变形的应力）确认够高，这套才用得上。"
+    }
+  }
+}

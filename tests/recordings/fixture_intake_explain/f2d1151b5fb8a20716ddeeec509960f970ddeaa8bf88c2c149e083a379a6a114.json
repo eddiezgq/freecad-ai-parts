@@ -3,26 +3,26 @@
   "prompt_version": "fixture-explain/2",
   "request_key": "f2d1151b5fb8a20716ddeeec509960f970ddeaa8bf88c2c149e083a379a6a114",
   "response": {
-    "id": "msg_011CiUSm6hKpmfiGTZoULABq",
+    "id": "msg_011CiVKRfeM2kuB89f6FFGDf",
     "model": "claude-sonnet-5-5",
     "provider": "claude",
     "simulated": false,
     "tool_input": {
       "sections": [
         {
-          "text": "{{part}}是{{class}}类零件，我们用的方案是：{{scheme}}。底面放 {{n_support}} 个支承（三点确定一个平面，放上去不晃），侧面再靠 {{n_locate}} 个定位接触顶住，把零件在平面内的位置和转向卡死。全部接触共 {{contacts}} 个，其中 {{in_rank}} 个真正在限制自由度（零件能动的方向），正好把零件定死。",
+          "text": "{{part}} 是{{class}}类零件，我们用的方案是：{{scheme}}。底面放在 {{n_support}} 个支承上（三点定一个平面，放上去不晃），再用 {{n_locate}} 根侧定位柱把零件在平面内顶住、转不动。这样一共 {{contacts}} 个接触，其中 {{in_rank}} 个进了定位秩（真正管住六个自由度的那几个接触），位置是确定的。",
           "title": "为什么这样定位"
         },
         {
-          "text": "压紧用 {{n_clamp}} 个压紧接触，压板只压在零件厚实的地方，而且正对着下面的支承。这样压的力直接传到支承上，零件不容易被压变形或翘起来。",
+          "text": "压板一共 {{n_clamp}} 个接触，只压在零件厚实的地方，而且正对下面的支承。这样压的力直接顶到支承上，零件不会被压弯变形。底板是专门给这个零件开的孔，共 {{plate_holes}} 个孔，一共用了 {{bricks_total}} 件元件。",
           "title": "为什么这样压紧"
         },
         {
-          "text": "按示意切削载荷算，结论是“{{label}}”，这只是示意结论，不是正式通过。切削载荷还能放大到约 {{s_star}} 倍才会夹不住，要求至少 {{required}} 倍，所以示意下有余量。另外，这个零件的同组零件数是 {{family_size}}，没有可参照的同族件。",
+          "text": "按示意的切削载荷算，结论是 {{label}}，这只是示意结论，不是正式通过。切削载荷还能放大到 {{s_star}} 倍才会夹不住，要求至少 {{required}} 倍，所以示意下是有余量的。真实切削力要另行核对。",
           "title": "校核结论"
         },
         {
-          "text": "元件共 {{bricks_total}} 件（不含底板），其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种，自研件要自己做。底板是按这个零件专门开的孔（专用件，换零件要重做），板上有 {{plate_holes}} 个孔。还有 {{gaps}} 条判不了或缺数据的事项，要人逐条核对补齐，再用真实切削载荷重新校核。",
+          "text": "现在还有 {{gaps}} 条判不了或缺数据的地方，要人逐条看并补齐。元件里有 {{bricks_made}} 种是自研件，需要自己加工，目录件只有 {{bricks_catalog}} 种。底板是专用件，换零件就要重做。同组零件数是 {{family_size}}，没有可以共用的同族零件。",
           "title": "要人改的地方"
         }
       ]
