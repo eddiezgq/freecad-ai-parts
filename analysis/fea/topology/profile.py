@@ -217,18 +217,54 @@ def _fit(section: Section, p, closed, tol, rmin):
 
 
 def _refine(section, p, closed, L, K, heading, tol, rmin):
-    """在相切的前提下调每段的长度、曲率。弯得看不出来的圆弧（矢高不到限差的六成）改成直线再调一遍，偏差变大到超限就不改"""
+    """在相切的前提下调每段的长度、曲率；再看能不能更简单，偏差不超限就采用：
+    - 弯得看不出来的圆弧（矢高不到限差的六成）改成直线；
+    - 相邻两段同向的圆弧并成一段：半径差不多的两段弧接在一起，人改其中一个半径，草图就接不上了"""
     got = _solve(section, p, closed, L, K, heading, rmin)
-    l, k, start, dev = got
+    most = max(got[3], 1.5 * tol)
+
+    def better(l, k, th=None):
+        try:
+            again = _solve(section, p, closed, l, k, got[2][2] if th is None else th, rmin)
+        except ProfileFailed:
+            return None
+        return again if again[3] <= most else None
+    l, k = got[0], got[1]
     flat = (k != 0) & (l * l * np.abs(k) / 8 < 0.6 * tol)
     if flat.any() and (~flat & (k != 0)).any():
-        try:
-            again = _solve(section, p, closed, l, np.where(flat, 0.0, k), start[2], rmin)
-        except ProfileFailed:
-            return got
-        if again[3] <= max(dev, 1.5 * tol):
-            return again
+        got = better(l, np.where(flat, 0.0, k)) or got
+    got = _merge(got, better, closed)
+    if closed and len(got[0]) > 2 and got[1][0] * got[1][-1] > 0:      # 起点正好把一段弧切成了两半：换到下一个接头当起点，再并一次
+        _pts, joints = _walk(*got[2], got[0], got[1], 2)
+        x, y, th = joints[1]
+        q = np.roll(p[:-1], -int(np.argmin(np.hypot(*(p[:-1] - (x, y)).T))), 0)
+        p = np.vstack([[x, y], q[1:], [x, y]])
+        got = _merge((np.roll(got[0], -1), np.roll(got[1], -1), np.array([x, y, th]), got[3]), better, closed)
     return got
+
+
+def _merge(got, better, closed):
+    """相邻同向的圆弧，半径最接近的先并，直到再并就超限"""
+    tried = set()
+    while True:
+        l, k = got[0], got[1]
+        n = len(l)
+        pairs = [(max(abs(k[a] / k[b]), abs(k[b] / k[a])), a, b) for a, b in ((a, (a + 1) % n) for a in range(n if closed and n > 3 else n - 1)) if k[a] * k[b] > 0]
+        pairs = [x for x in sorted(pairs) if (round(float(k[x[1]]), 6), round(float(k[x[2]]), 6)) not in tried]
+        if not pairs:
+            return got
+        for _r, a, b in pairs:
+            tried.add((round(float(k[a]), 6), round(float(k[b]), 6)))
+            if b == 0 or closed and n < 3 or abs(l[a] * k[a] + l[b] * k[b]) > 1.5 * math.pi:      # 首尾两段：起点挪不动，不并；整圆至少留两段
+                continue
+            l2, k2 = l.copy(), k.copy()
+            l2[a], k2[a] = l[a] + l[b], (l[a] * k[a] + l[b] * k[b]) / (l[a] + l[b])
+            new = better(np.delete(l2, b), np.delete(k2, b), got[2][2])
+            if new:
+                got = new
+                break
+        else:
+            return got
 
 
 def _solve(section, p, closed, L, K, heading, rmin):

@@ -92,6 +92,24 @@ def test_fully_constrained_and_editable(doc, rings, axis):
     assert body.Shape.Volume == pytest.approx(v0 * 25 / 20, rel=1e-9) and holes() == h0
 
 
+def test_every_radius_of_a_real_result_can_be_changed(doc):
+    """真结果（方块留 35 %、等截面）：每个半径 +2、−1 mm 都接得上"""
+    import json
+    from pathlib import Path
+
+    sketch = json.loads((Path(__file__).parent / "data/fea_topology_sketch_block35.json").read_text(encoding="utf-8"))
+    body, told = K.build(doc, sketch)
+    sk = doc.getObject("OptimizedSketch")
+    radii = [c for c in sk.Constraints if c.Name.startswith("R")]
+    assert told["dof"] == 0 and len(radii) == sum(e["kind"] == "arc" for e in sketch["rings"][0]) > 10
+    for c in radii:
+        for by in (2, -1):
+            sk.setDatum(c.Name, FreeCAD.Units.Quantity(f"{c.Value + by} mm"))
+            doc.recompute()
+            assert body.Shape.isValid() and len(body.Shape.Solids) == 1, (c.Name, by)
+            sk.setDatum(c.Name, FreeCAD.Units.Quantity(f"{c.Value} mm"))
+
+
 def test_plate_size_is_exact(doc):
     body, _ = K.build(doc, {"axis": "y", "at_mm": 0.0, "length_mm": 20.0, "rings": _plate()})
     assert body.Shape.Volume == pytest.approx(20 * (44 * 84 - (4 - math.pi) * 100 - 2 * math.pi * 64), rel=1e-9)

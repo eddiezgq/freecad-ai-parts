@@ -82,6 +82,15 @@ def test_known_plate_comes_back(tmp_path):
     assert abs(got["volume_mm3"] / (20 * area) - 1) < 0.005
 
 
+def test_similar_arcs_side_by_side_become_one():
+    """椭圆：四段圆弧就够。起点把一段切成两半（半径一样的两段弧接在一起），人改其中一个半径草图就接不上（12-29 界面走查发现，修之前是 5 段）"""
+    f = _field(lambda u, v: (1 - np.hypot((u - 30) / 26, (v - 50) / 20)) * math.sqrt(26 * 20))
+    s = profile.Section(f, [0, 0, 0, 100, 20, 60], AX)
+    _l, k, _start, off = profile._fit(s, profile._along(s.outlines(0.5)[0], 1.0, True), True, 0.5, 2.0)
+    assert len(k) == 4 and off < 0.15
+    assert min(max(a / b, b / a) for a, b in zip(k, np.roll(k, 1))) > 1.2
+
+
 def test_walls_and_holes_of_the_part_are_kept_exactly(tmp_path):
     """通到板边的臂：板边用原来的直线，原来的孔一丝不动；新边之间处处相切"""
     part = _part(tmp_path, holes=((30, 12, 6),))
