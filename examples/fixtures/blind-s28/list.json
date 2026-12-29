@@ -1,0 +1,373 @@
+{
+ "what": "ADR-0260 S28 第四次盲测名单：开跑前定死，不换件、不改零件；同一批零件固定次序、先找案例各跑一遍",
+ "repo": "https://github.com/usnistgov/engineering-design-models",
+ "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+ "source_id": "nist-engineering-design-models",
+ "order": "照本名单顺序",
+ "pick": {
+  "how": "前三次剩下的候选，加上同一个库里以前没量过的一批（发动机、工装、数控培训零件）；看图分到七类；去掉买来的件、塑料壳、橡胶件、钣金、毛坯方块、单位写错的（英寸当毫米）和前三次用过的件；按种子抽，不看难易。薄壁候选只剩 3 件，抽 2 件，板多抽 1 件",
+  "seed": 20261230,
+  "pool": {
+   "箱体": [
+    "upper_carriage",
+    "cyl_head",
+    "demo10",
+    "monster4",
+    "team2",
+    "design2"
+   ],
+   "板": [
+    "linkage_42",
+    "linkage_43",
+    "demo06",
+    "dbeam",
+    "clamp_base"
+   ],
+   "薄壁": [
+    "eng_cover",
+    "top_cover",
+    "handwheel"
+   ],
+   "块": [
+    "hmj",
+    "ss1_insert",
+    "pmd0039",
+    "vise_guide",
+    "demo02",
+    "demo03",
+    "demo04",
+    "demo05",
+    "demo07",
+    "vand",
+    "clevis21",
+    "mohne",
+    "spacer",
+    "clamp_slider",
+    "nc_drive"
+   ],
+   "盘套": [
+    "ms_sec_gear",
+    "pin_gear",
+    "rev_gear_b",
+    "rev_gear_c",
+    "sec_gear",
+    "gear_54",
+    "cam_gear",
+    "outer_bb",
+    "hch",
+    "nc_sect",
+    "optics",
+    "dp_bracket",
+    "flange_blank",
+    "cone"
+   ],
+   "轴": [
+    "cluster_shaft",
+    "main_shaft",
+    "handle_shaft",
+    "drill_axle",
+    "crankshaft",
+    "camshaft",
+    "ashaft",
+    "nc_turn"
+   ],
+   "叉架": [
+    "conrod",
+    "y_arm",
+    "clevis23",
+    "rib_brkt"
+   ]
+  },
+  "count": {
+   "箱体": 3,
+   "板": 3,
+   "薄壁": 2,
+   "块": 3,
+   "盘套": 3,
+   "轴": 3,
+   "叉架": 3
+  }
+ },
+ "parts": [
+  {
+   "id": "edm_design2",
+   "kind": "箱体",
+   "what": "带长槽的开口座",
+   "path": "models/Parasolid/NIST/Bill_Regli/joshi3/design2/design2.hh.sat.stp",
+   "sha256": "db3a5e0d37be3e87de1dbb1bc2d9a5833f10308706f28881ea77c8a37726442d",
+   "size_mm": [
+    207.1,
+    196.5,
+    59.1
+   ],
+   "faces": 32,
+   "solids": 1
+  },
+  {
+   "id": "edm_cyl_head",
+   "kind": "箱体",
+   "what": "气缸头",
+   "path": "models/SDRC_I-DEAS/bmw/Part52.hh.sat.stp",
+   "sha256": "51fe5c6637f8a44e8786803ad121c6c1a6d64d38230c17fa870d5af76acaa60e",
+   "size_mm": [
+    82.4,
+    180.4,
+    216.0
+   ],
+   "faces": 288,
+   "solids": 1
+  },
+  {
+   "id": "edm_team2",
+   "kind": "箱体",
+   "what": "双孔立板",
+   "path": "models/Allied-Signal/team2/team2.hh.sat.stp",
+   "sha256": "e85c55a91c5a5736d6694957ea71def7d15780111bad957ec15d18cdffb79485",
+   "size_mm": [
+    300.0,
+    55.0,
+    150.0
+   ],
+   "faces": 114,
+   "solids": 1
+  },
+  {
+   "id": "edm_linkage_43",
+   "kind": "板",
+   "what": "长连杆臂（多两孔）",
+   "path": "models/NIST/Manfred_Osti/spectrometer/linkage_arm_43/linkage_arm_43.prt.hh.sat.stp",
+   "sha256": "f238b14a36229bfcd65fba414ec3cf96712424e1b41f6ec24d69b39cee4e1a13",
+   "size_mm": [
+    234.9,
+    38.1,
+    12.7
+   ],
+   "faces": 43,
+   "solids": 1
+  },
+  {
+   "id": "edm_dbeam",
+   "kind": "板",
+   "what": "带斜筋的框板",
+   "path": "models/PTC/V20/web_demos/models/mill_geometry/dbeam/dbeam.prt.hh.sat.stp",
+   "sha256": "7289ae262422672b9c65cc256b6ff243fd180054ec675f5e06c4c83700fbc4b4",
+   "size_mm": [
+    164.4,
+    21.6,
+    228.9
+   ],
+   "faces": 112,
+   "solids": 1
+  },
+  {
+   "id": "edm_demo06",
+   "kind": "板",
+   "what": "带槽薄板",
+   "path": "models/ICEM-CDC/demos/DEMO06/DEMO06.hh.sat.stp",
+   "sha256": "7aac885594581266aea1037d4efc32e5f95592969746487510a4eecebff14d30",
+   "size_mm": [
+    148.0,
+    140.0,
+    12.0
+   ],
+   "faces": 96,
+   "solids": 1
+  },
+  {
+   "id": "edm_eng_cover",
+   "kind": "薄壁",
+   "what": "发动机侧盖",
+   "path": "models/SDRC_I-DEAS/bmw/Part51.hh.sat.stp",
+   "sha256": "fabdca3a479145a39a616395111cc7c20ab2bfb88ef66e0b96c6c4bdce43a0d6",
+   "size_mm": [
+    72.7,
+    184.1,
+    203.0
+   ],
+   "faces": 75,
+   "solids": 1
+  },
+  {
+   "id": "edm_handwheel",
+   "kind": "薄壁",
+   "what": "四辐轮圈",
+   "path": "models/PTC/V18/piping18/fan_ring.hh.sat.stp",
+   "sha256": "8e6dbac536fd6ce9aa885281d1ec5f25edebe08c54a764eaab2961983208fc2c",
+   "size_mm": [
+    25.4,
+    292.1,
+    292.1
+   ],
+   "faces": 39,
+   "solids": 1
+  },
+  {
+   "id": "edm_vise_guide",
+   "kind": "块",
+   "what": "钳口导向块",
+   "path": "models/VDS/vise_guide/vise_guide.stp",
+   "sha256": "c507ed69a464a27e3f7dec478eed59f7e2670afc918ee5c82e4b0f5410625496",
+   "size_mm": [
+    57.2,
+    19.1,
+    22.3
+   ],
+   "faces": 38,
+   "solids": 1
+  },
+  {
+   "id": "edm_demo03",
+   "kind": "块",
+   "what": "台阶块带方坑",
+   "path": "models/ICEM-CDC/demos/DEMO03/DEMO03.hh.sat.stp",
+   "sha256": "6a6aee33ce5f27d1c808cb011bda322626b8b238690e09cacc95c6cf4fc052b4",
+   "size_mm": [
+    150.0,
+    80.0,
+    60.0
+   ],
+   "faces": 44,
+   "solids": 1
+  },
+  {
+   "id": "edm_spacer",
+   "kind": "块",
+   "what": "带孔垫块",
+   "path": "models/PTC/V20/web_demos/models/tool_motions/spacer.prt.hh.sat.stp",
+   "sha256": "580e06835f0600e1936ceafd18fc3cad92beaa5713ebff68b00ba47d25ed24d2",
+   "size_mm": [
+    31.8,
+    82.8,
+    76.2
+   ],
+   "faces": 32,
+   "solids": 1
+  },
+  {
+   "id": "edm_hch",
+   "kind": "盘套",
+   "what": "卡盘体",
+   "path": "models/PTC/V18/mfgintro18/fixture/hch.hh.sat.stp",
+   "sha256": "468ebdfb77e5b9f4e7584d119a6b182e942c9e5d49c572f929f35fafc2534b45",
+   "size_mm": [
+    165.1,
+    52.2,
+    165.1
+   ],
+   "faces": 76,
+   "solids": 1
+  },
+  {
+   "id": "edm_flange_blank",
+   "kind": "盘套",
+   "what": "圆盲板",
+   "path": "models/NIST/Manfred_Osti/suitcase/flange_blank6/flange_blank6.prt.hh.sat.stp",
+   "sha256": "38e145c8de692c8f94b83e640314d67d8e0621efd1955eb19a928ceff49ca644",
+   "size_mm": [
+    151.6,
+    151.6,
+    19.8
+   ],
+   "faces": 4,
+   "solids": 1
+  },
+  {
+   "id": "edm_nc_sect",
+   "kind": "盘套",
+   "what": "带槽圆块",
+   "path": "models/SDRC_I-DEAS/NC_SECT/NC_SECT.stp",
+   "sha256": "de39dd1c9c05828e8af7cd595082292b91115a7ed952d077e3a0ecde13aab584",
+   "size_mm": [
+    152.4,
+    152.4,
+    76.2
+   ],
+   "faces": 66,
+   "solids": 1
+  },
+  {
+   "id": "edm_nc_turn",
+   "kind": "轴",
+   "what": "长光轴",
+   "path": "models/SDRC_I-DEAS/NC_TURN/NC_TURN.stp",
+   "sha256": "1ecd9512d90fce8eef59254833fa449ddcd4160a07bd986813594bd50846161a",
+   "size_mm": [
+    635.0,
+    63.5,
+    63.5
+   ],
+   "faces": 3,
+   "solids": 1
+  },
+  {
+   "id": "edm_handle_shaft",
+   "kind": "轴",
+   "what": "细摇把轴",
+   "path": "models/PTC/V18/reel18/areel/handle_shaft.hh.sat.stp",
+   "sha256": "cceb4d137ee1d9e3562eb25aa96bd89e8f48ef2ff50480fb87216f55e76c14a0",
+   "size_mm": [
+    61.9,
+    6.4,
+    6.3
+   ],
+   "faces": 15,
+   "solids": 1
+  },
+  {
+   "id": "edm_camshaft",
+   "kind": "轴",
+   "what": "凸轮轴",
+   "path": "models/SDRC_I-DEAS/bmw/Part57.hh.sat.stp",
+   "sha256": "37a8bbbe3e4711bfd43299589a3db7c5a548b99f0e458d5924271875b6d0d061",
+   "size_mm": [
+    40.7,
+    42.0,
+    253.5
+   ],
+   "faces": 67,
+   "solids": 1
+  },
+  {
+   "id": "edm_clevis23",
+   "kind": "叉架",
+   "what": "窄长耳座",
+   "path": "models/STEP/STI/clevis23/clevis23.hh.sat.stp",
+   "sha256": "35e16405aeb1447d7c941bf20d8c4ae9e67f5a63f1ead2432dc6281931bfae7b",
+   "size_mm": [
+    252.0,
+    98.4,
+    58.3
+   ],
+   "faces": 62,
+   "solids": 1
+  },
+  {
+   "id": "edm_y_arm",
+   "kind": "叉架",
+   "what": "三叉臂",
+   "path": "models/PTC/V20/NC_Training_Rel20/DXF/part_22.prt.hh.sat.stp",
+   "sha256": "b9c3a9ecbff20f66f9b3320af8ee5ed09c923c408de41e7a5207796da3b84177",
+   "size_mm": [
+    192.9,
+    20.0,
+    205.4
+   ],
+   "faces": 14,
+   "solids": 1
+  },
+  {
+   "id": "edm_rib_brkt",
+   "kind": "叉架",
+   "what": "圆弧角架",
+   "path": "models/PTC/V20/NC_Training_Rel20/DXF/part_20.prt.hh.sat.stp",
+   "sha256": "9f6205de5f8a4f7444381a543af0ad3a1b36be65aa487759b4ea0b0bfa765275",
+   "size_mm": [
+    12.0,
+    115.0,
+    130.0
+   ],
+   "faces": 10,
+   "solids": 1
+  }
+ ]
+}

@@ -169,6 +169,68 @@
       },
       "description": "找到的旧方案，按试的先后"
     },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "description": "找到的最像的案例，近的在前；模板按它们投票的先后试（ADR-0260 S28）。照固定次序试的不写",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "distance",
+          "works"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "distance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "夹具用得上的特征差多少：0 一样"
+          },
+          "works": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "endcyl",
+                "axle",
+                "cradle",
+                "pins",
+                "bore",
+                "flat4",
+                "site",
+                "vise",
+                "chuck",
+                "soft"
+              ]
+            },
+            "description": "这个案例上行得通的模板"
+          },
+          "like": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "像在哪"
+          },
+          "unlike": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "差在哪"
+          }
+        }
+      }
+    },
     "templates": {
       "type": "array",
       "minItems": 1,
@@ -217,6 +279,20 @@
           "seconds": {
             "type": "number",
             "minimum": 0
+          },
+          "torque": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "夹得住、又压不坏的拧紧力矩范围（占额定的份数，下限、上限），ADR-0260 S28"
+          },
+          "chosen": {
+            "const": true,
+            "description": "不止一族套上时，用的是这一族（力矩范围最宽）"
           }
         },
         "required": [
