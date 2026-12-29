@@ -1169,6 +1169,8 @@ class OpPanel:
             self._parallel_tab(spin)
         if op.OpKind == "zlevel":                         # 等高精加工（ADR-0264）
             self._zlevel_tab(spin)
+        if op.OpKind == "project":                        # 投影精加工（ADR-0363）
+            self._project_tab(spin)
         if op.OpKind in ("rest3d", "rest_finish", "rest"):   # 残料来源（ADR-0266、ADR-0275）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
@@ -1654,6 +1656,36 @@ class OpPanel:
         self.zl_order.setCurrentIndex(max(self.zl_order.findData((getattr(op, "ZOrder", "") or "level").strip()), 0))
         f.addRow(T("顺序"), self.zl_order)
         self.tabs.addTab(w, T("等高精加工"))
+
+    def _project_tab(self, spin):
+        """投影精加工（ADR-0363）：选草图（开口、封闭的线都行）、刻入深度"""
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.pj_sk = list(getattr(op, "ProjectSketches", None) or [])
+        self.pj_sk_lab = QtWidgets.QLabel(T("{} 个").format(len(self.pj_sk)))
+        b = QtWidgets.QPushButton(T("用选中的草图"))
+        b.clicked.connect(self._pick_project)
+        f.addRow(b, self.pj_sk_lab)
+        self.pj_depth = spin(float(getattr(op, "ProjectDepth", 0.0) or 0.0), 0, 20, 3)
+        f.addRow(T("刻入深度 mm（0 = 贴着表面）"), self.pj_depth)
+        self.tabs.addTab(w, T("投影精加工"))
+
+    def _pick_project(self):
+        import FreeCADGui
+
+        self.pj_sk = [o for o in FreeCADGui.Selection.getSelection()
+                      if getattr(o, "Shape", None) is not None and not o.Shape.isNull() and o.Shape.Edges]
+        self.pj_sk_lab.setText(T("{} 个").format(len(self.pj_sk)))
+        if not self.pj_sk:
+            self.status.setText(T("先在三维视图或树里选草图（开口、封闭的线都行）"))
+
+    def project_settings(self) -> dict:
+        if not self.pj_sk:
+            raise CO.CamObjError(T("投影精加工要选草图（里面要有线）"))
+        return {"ProjectSketches": self.pj_sk, "ProjectDepth": self.pj_depth.value()}
 
     def zlevel_settings(self) -> dict:
         if self.zl_from.value() >= self.zl_to.value():
@@ -2394,6 +2426,12 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
+        if op.OpKind == "project":
+            a = self.project_settings()
+            if not hasattr(op, "ProjectSketches"):        # 旧文档：补上新属性（ADR-0363）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
         if op.OpKind == "zlevel":
             a = self.zlevel_settings()
             if not hasattr(op, "ZOrder"):                 # 旧文档：补上新属性（ADR-0264、ADR-0359）
@@ -2894,6 +2932,14 @@ class AddOpCommand:
                 return
             kw = {"edges": [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
                             for n in x.SubElementNames]}         # 框选混着面、顶点也传过去：按窗口框选只留水平边（ADR-0346）
+        if self.kind == "project":                    # 投影精加工（ADR-0363）：先选草图
+            job = CO.job_of(s)
+            sks = [o for o in FreeCADGui.Selection.getSelection()
+                   if o is not job.Model and getattr(o, "Shape", None) is not None and not o.Shape.isNull() and o.Shape.Edges]
+            if not sks:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在树里选要投影的草图（开口、封闭的线都行）"))
+                return
+            kw = {"sketches": sks}
         try:
             op = _busy("添加工序", CO.add_op, s, self.kind, **kw)
         except Exception as exc:  # noqa: BLE001

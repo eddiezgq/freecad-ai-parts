@@ -1,0 +1,380 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_cyl_head",
+ "geometry": "examples/fixtures/intake/edm_cyl_head/geometry.json",
+ "before": [
+  "pins",
+  "bore",
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "pins",
+   "seconds": 15.1,
+   "outcome": "passed",
+   "s_star": 4.17,
+   "torque": [
+    0.9428,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 9,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z85-71e6ebe232": 2,
+    "fixture_element.fap-design.css-m12-130x40x35-a45-z85-53ed1c60f7": 1,
+    "fixture_element.fap-design.dbp-m12-600x400x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x75-r": 3,
+    "fixture_element.fap-design.ps-m12-c12-od25x9-eeef5aba": 1,
+    "fixture_element.fap-design.ps-m12-r12-od25x9-ef024e46": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x200": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     600.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      35.0,
+      -161.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      35.0,
+      -136.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      35.0,
+      -36.0,
+      null,
+      "压板2"
+     ],
+     [
+      35.0,
+      9.0,
+      null,
+      "支承2"
+     ],
+     [
+      -48.03,
+      25.97,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      70.0,
+      54.0,
+      null,
+      "支承3"
+     ],
+     [
+      105.0,
+      54.0,
+      null,
+      "压板3"
+     ],
+     [
+      205.0,
+      54.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      230.0,
+      54.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -230.0,
+      124.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -205.0,
+      124.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -105.0,
+      124.0,
+      null,
+      "压板1"
+     ],
+     [
+      -70.0,
+      124.0,
+      null,
+      "支承1"
+     ],
+     [
+      58.03,
+      132.03,
+      12.0,
+      "菱形销座"
+     ]
+    ],
+    "box": [
+     -256.0,
+     -187.0,
+     256.0,
+     187.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "bore",
+   "seconds": 13.7,
+   "outcome": "passed",
+   "s_star": 4.3,
+   "torque": [
+    0.9143,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 11,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z85-07b8f69099": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a65-z85-0692147047": 2,
+    "fixture_element.fap-design.dbp-m16-700x300x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x75-r": 3,
+    "fixture_element.fap-design.ps-m16-c13.18-od35x9-58f922a2": 1,
+    "fixture_element.fap-design.rp-m16-d35x10-eba384a2": 3
+   },
+   "studs": {
+    "stud-m16x200": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     700.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -294.6175,
+      -65.3775,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -244.6175,
+      -65.3775,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -119.6175,
+      -65.3775,
+      null,
+      "压板3"
+     ],
+     [
+      -54.6175,
+      -65.3775,
+      null,
+      "支承3"
+     ],
+     [
+      -16.8725,
+      0.0,
+      16.0,
+      "圆柱销座"
+     ],
+     [
+      49.6175,
+      0.0,
+      null,
+      "支承1"
+     ],
+     [
+      94.6175,
+      0.0,
+      null,
+      "压板1"
+     ],
+     [
+      244.6175,
+      0.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      294.6175,
+      0.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -294.6175,
+      65.3775,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -244.6175,
+      65.3775,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -119.6175,
+      65.3775,
+      null,
+      "压板2"
+     ],
+     [
+      -54.6175,
+      65.3775,
+      null,
+      "支承2"
+     ]
+    ],
+    "box": [
+     -327.618,
+     -108.0,
+     327.618,
+     108.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 28.9,
+   "outcome": "passed",
+   "s_star": 4.77,
+   "torque": [
+    0.8242,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 12,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z106.5-cc9864d669": 2,
+    "fixture_element.fap-design.css-m12-130x40x35-a50-z106.5-ae8e054698": 1,
+    "fixture_element.fap-design.dbp-m12-600x400x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x75-r": 3,
+    "fixture_element.fap-design.ps-m12-c12-od25x30.5-8ecadeb9": 1,
+    "fixture_element.fap-design.ps-m12-r12-od25x30.5-c8cea998": 1,
+    "fixture_element.fap-design.rp-m12-d25x31.5-6d2297a4": 3
+   },
+   "studs": {
+    "stud-m12x200": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     600.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      42.0,
+      -148.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      42.0,
+      -123.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      42.0,
+      -48.0,
+      null,
+      "压板2"
+     ],
+     [
+      42.0,
+      2.0,
+      null,
+      "支承2"
+     ],
+     [
+      -45.03,
+      12.97,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      74.0,
+      66.0,
+      null,
+      "支承1"
+     ],
+     [
+      109.0,
+      66.0,
+      null,
+      "压板1"
+     ],
+     [
+      209.0,
+      66.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      234.0,
+      66.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -234.0,
+      102.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -209.0,
+      102.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -109.0,
+      102.0,
+      null,
+      "压板3"
+     ],
+     [
+      -74.0,
+      102.0,
+      null,
+      "支承3"
+     ],
+     [
+      61.03,
+      119.03,
+      12.0,
+      "菱形销座"
+     ]
+    ],
+    "box": [
+     -260.0,
+     -174.0,
+     260.0,
+     174.0
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

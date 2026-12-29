@@ -1,0 +1,26 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_handle_a",
+ "geometry": "examples/fixtures/intake/edm_handle_a/geometry.json",
+ "before": [
+  "soft"
+ ],
+ "methods": [
+  {
+   "family": "soft",
+   "seconds": 14.4,
+   "outcome": "passed",
+   "s_star": 12.5,
+   "torque": [
+    0.3145,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

@@ -275,7 +275,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             wide, n_ok, e0, bad = False, 0, v0.ends[0], 0
             lo, hi = (tuple(f(b[j][q] for b in v0.fb) for q in (0, 1)) for j, f in ((0, min), (1, max)))
             hs = EC._heights("", v0, pool, plate)
-            for z0 in [*hs, *(z for z in RAISE_MM if z > max(hs))]:
+            for z0 in [*hs, *(z for z in EP.raises(RAISE_MM) if z > max(hs))]:
                 v, n_ok = EC.moved(v0, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, z0 - e0.z)), 0
                 cg = S._rot(v.m, geom["centroid_mm"])
                 cg = (cg[0] + v.off[0], cg[1] + v.off[1])

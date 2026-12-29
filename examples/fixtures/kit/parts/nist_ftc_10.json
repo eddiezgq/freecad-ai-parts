@@ -1,0 +1,26 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "nist_ftc_10",
+ "geometry": "examples/fixtures/parts/nist_ftc_10_geometry.json",
+ "before": [
+  "vise"
+ ],
+ "methods": [
+  {
+   "family": "vise",
+   "seconds": 4.7,
+   "outcome": "passed",
+   "s_star": 6.08,
+   "torque": [
+    0.6466,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.pp-150x10x20-41de6058": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}
