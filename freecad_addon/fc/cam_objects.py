@@ -334,6 +334,9 @@ class OpProxy:
         _add(obj, "App::PropertyString", "PencilOrder", "清根：里外顺序（shortest = 最短路程，inside_out = 从中线往外，outside_in = 从外往中线）", "shortest")
         _add(obj, "App::PropertyString", "PencilDir", "清根：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
         _add(obj, "App::PropertyString", "PencilUpDown", "清根：只下坡/只上坡（both = 都切，down = 只往下切，up = 只往上切）", "both")
+        _add(obj, "App::PropertyBool", "PencilUnlimited", "清根：不限偏置，两侧偏到加厚刀留下的残料区外为止（要写加厚；ADR-0360）", False)
+        _add(obj, "App::PropertyFloat", "PencilSlopeFrom", "清根：坡度范围起（度，按清根线本身的倾角，0° 水平；ADR-0360）", 0.0)
+        _add(obj, "App::PropertyFloat", "PencilSlopeTo", "清根：坡度范围止（度，90° 竖直；ADR-0360）", 90.0)
         # 残料来源（ADR-0266）：对 rest3d、三维残料精加工 rest_finish（ADR-0272）、残料清角 rest（ADR-0275）有用
         _add(obj, "App::PropertyString", "RestSource", "残料按什么算（ops = 前面的工序，ref = 参考刀；残料清角另有 stock = 在制毛坯，ADR-0275）", "ops")
         _add(obj, "App::PropertyFloat", "RefDiameter", "三维残料开粗 / 精加工：参考刀直径（mm，残料来源 = 参考刀时用）")
@@ -1708,7 +1711,8 @@ def scallop_spec(op) -> dict:
     return out
 
 
-PENCIL_PROPS = ("PencilAngle", "PencilOverthick", "PencilOffsets", "PencilOrder", "PencilDir", "PencilUpDown")
+PENCIL_PROPS = ("PencilAngle", "PencilOverthick", "PencilOffsets", "PencilOrder", "PencilDir", "PencilUpDown",
+                "PencilUnlimited", "PencilSlopeFrom", "PencilSlopeTo")
 
 
 def pencil_spec(op) -> dict:
@@ -1720,6 +1724,12 @@ def pencil_spec(op) -> dict:
     od = (g("PencilOrder", "") or "shortest").strip()
     dr = (g("PencilDir", "") or "any").strip()
     ud = (g("PencilUpDown", "") or "both").strip()
+    unl = bool(g("PencilUnlimited", False))
+    sf, st = float(g("PencilSlopeFrom", 0.0)), float(g("PencilSlopeTo", 90.0))
+    if unl and ot <= 0:
+        raise CamObjError(f"{op.Label}：清根不限偏置要写加厚（参考刀比本刀大多少）")
+    if not 0.0 <= sf < st <= 90.0:
+        raise CamObjError(f"{op.Label}：清根坡度范围要 0° ≤ 起 < 止 ≤ 90°")
     if not 0.0 < ang < 90.0:
         raise CamObjError(f"{op.Label}：双切角要在 0° 到 90° 之间")
     if ot < 0:
@@ -1745,6 +1755,10 @@ def pencil_spec(op) -> dict:
         out["pencil_dir"] = dr
     if ud != "both":
         out["pencil_updown"] = ud
+    if unl:                                        # 不限偏置、坡度范围（ADR-0360）
+        out["pencil_unlimited"] = True
+    if sf > 0.0 or st < 90.0:
+        out["pencil_slope_from_deg"], out["pencil_slope_to_deg"] = sf, st
     return out
 
 

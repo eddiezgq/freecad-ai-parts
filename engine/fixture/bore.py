@@ -23,6 +23,7 @@ from engine.fixture import scheme as S
 WORDS = ("零件端面朝下，中心孔套上圆柱销，落到支承上", "压在支承的正上方")
 
 table = M.bore_table
+BIG_STEP_DEG, BIG_ROOM_MM = 6, 22.0                  # 孔大于 50 mm 时，支承中心离孔壁至少多远：支承柱半径加间隙
 
 
 def _p(name: str) -> float:
@@ -104,7 +105,7 @@ def bore(v: EC.View) -> PN.Hole | None:
         if into < _p("pin_in_min_mm") or not _clear(v, x, y, r, low, lo + into, own):       # 从最低处到销头，孔里、孔下都不能有东西
             continue
         got.append((lo, PN.Hole(x, y, 2 * r, lo, into)))
-    return min(got, key=lambda q: (round(q[0], 2), -q[1].d), default=(0, None))[1]
+    return min(got, key=lambda q: (q[1].d > EP.SPIGOT_OVER_MM, round(q[0], 2), -q[1].d), default=(0, None))[1]      # 50 mm 以内的先用
 
 
 def ring(v: EC.View, h: PN.Hole) -> list[tuple[float, float, float, int, tuple]]:
@@ -112,7 +113,8 @@ def ring(v: EC.View, h: PN.Hole) -> list[tuple[float, float, float, int, tuple]]
     e, m = v.ends[0], _p("ring_margin_mm") - EC.CHORD_MM
     far = max(math.dist(q, (h.x, h.y)) for i in e.faces for q in v.poly(i)[0])
     out = []
-    for q in range(0, 360, int(_p("ring_step_deg"))):
+    big = h.d > EP.SPIGOT_OVER_MM                           # 大孔的轴头粗：角度找细一点（落在齿上），支承往外让
+    for q in range(0, 360, BIG_STEP_DEG if big else int(_p("ring_step_deg"))):
         o = (math.cos(math.radians(q)), math.sin(math.radians(q)))
         run: list[list[tuple]] = [[]]
         r = h.d / 2 + m
@@ -127,7 +129,11 @@ def ring(v: EC.View, h: PN.Hole) -> list[tuple[float, float, float, int, tuple]]
             r += 1.0
         best = max(run, key=lambda w: (len(w), math.dist(w[0][:2], (h.x, h.y)) if w else 0.0))
         if best:
-            out.append(best[len(best) // 2])
+            room = [q for q in best if math.dist(q[:2], (h.x, h.y)) >= h.d / 2 + BIG_ROOM_MM]
+            if not big:
+                out.append(best[len(best) // 2])
+            elif room:
+                out.append(room[len(room) // 4])
     return out
 
 

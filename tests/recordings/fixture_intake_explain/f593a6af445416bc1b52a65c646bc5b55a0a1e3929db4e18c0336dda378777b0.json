@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "f593a6af445416bc1b52a65c646bc5b55a0a1e3929db4e18c0336dda378777b0",
+  "response": {
+    "id": "msg_011CiTfBV3YqMTsNQdJbcWRK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，库里没有可补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼出来了，也能夹住零件，但压板一用足力，零件里的应力（单位面积上承受的内力）就超过了材料许用的范围，零件会被压坏。想不压坏就得少拧力矩，可力矩一减，夹紧力（压板把零件按住的力）又不够，零件加工时会松动，压不压坏和夹不夹得住这两头凑不到一起。另外材料没给，程序是按默认材料假定的，所以这个判断是在这个假定下得出的。"
+    }
+  }
+}

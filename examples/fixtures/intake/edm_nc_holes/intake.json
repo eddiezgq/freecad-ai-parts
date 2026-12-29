@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 3.0,
-  "合计": 12.3
+  "读零件": 2.9,
+  "合计": 11.9
  },
  "rules": {
   "fixture-families": "1",
@@ -54,13 +54,13 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "pins",
    "outcome": "passed",
    "s_star": 6.51,
-   "seconds": 5.2
+   "seconds": 4.9
   }
  ],
  "illustrative": true,

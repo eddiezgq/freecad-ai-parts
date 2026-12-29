@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "1a4eb0ee47fd338f61dd8925cf0fe3a121d7afbeae49b7859948c394b2f93147",
+  "response": {
+    "id": "msg_011CiTfedypfBYxPgtkX9mBZ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以先补的东西，所以这不是补件能解决的，没有哪一样可选，选项就填没有。",
+      "pick": 0,
+      "why": "{{g1}}：端面加圆柱的定位方式（用端面托住零件、孔套定位盘、侧面再挡一下防转）在这个外圆的端面上找不到能围住中心、而且上下一路都是实体的支承点，支承点落在空处或悬空的地方，零件一压就会歪或者翘，装不稳。{{g2}}：别的检查没过，其中方案族模板（按固定思路去配夹具的模板）显示，好几段轴径的长度都放不下两块间距够、长度够的V块（V形定位块，卡住圆柱面用的），V块放不下，圆柱面就卡不牢，零件会滚动或晃动。"
+    }
+  }
+}

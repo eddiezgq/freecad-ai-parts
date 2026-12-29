@@ -22,11 +22,11 @@
    "size_ratio": 1.8031,
    "family": false,
    "outcome": "failed",
-   "seconds": 6.3,
+   "seconds": 6.6,
    "tries": [
     {
      "stage": "照模板放件",
-     "seconds": 0.42,
+     "seconds": 0.43,
      "assembled": false,
      "label": null,
      "s": null,
@@ -40,7 +40,7 @@
     },
     {
      "stage": "照模板放在按零件开孔的底板上",
-     "seconds": 0.27,
+     "seconds": 0.28,
      "assembled": false,
      "label": null,
      "s": null,
@@ -54,7 +54,7 @@
     },
     {
      "stage": "放开压板规格，照模板放件",
-     "seconds": 5.51,
+     "seconds": 5.73,
      "assembled": true,
      "label": "示意通过",
      "s": 4.03,
@@ -70,8 +70,8 @@
  "route": "scratch",
  "verdict": "crushed",
  "seconds": {
-  "读零件": 2.3,
-  "合计": 372.8
+  "读零件": 2.5,
+  "合计": 467.5
  },
  "rules": {
   "fixture-families": "1",
@@ -118,10 +118,11 @@
   {
    "family": "bore",
    "outcome": "failed",
+   "s_star": 3.73,
    "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    "夹得住只有 3.73 倍，要求 3.93 倍"
    ],
-   "seconds": 0.2
+   "seconds": 10.6
   },
   {
    "family": "flat4",
@@ -140,7 +141,7 @@
     "外形上找不到三处能把零件定死的靠点",
     "没有能靠两根柱的外圆，或者不是绕它的回转件"
    ],
-   "seconds": 260.0
+   "seconds": 262.4
   },
   {
    "family": "vise",
@@ -149,11 +150,29 @@
     "没有一对平行、够大、正对着的侧面，平口钳夹不住"
    ],
    "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.13,
+   "why": [
+    "夹得住只有 2.13 倍，要求 3.93 倍"
+   ],
+   "seconds": 39.4
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 34.4
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 5.9
+  "seconds": 6.0
  },
  "gaps": [
   {
@@ -187,7 +206,7 @@
   "torque_low": 0.9755,
   "torque_high": 0.7247,
   "yield_need_mpa": 316.4,
-  "seconds": 48.0
+  "seconds": 50.5
  },
  "result": "examples/fixtures/intake/edm_cs_gear/auto.json"
 }

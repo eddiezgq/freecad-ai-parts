@@ -22,7 +22,7 @@
    "size_ratio": 2.9717,
    "family": false,
    "outcome": "failed",
-   "seconds": 3.3,
+   "seconds": 3.5,
    "tries": [
     {
      "stage": "放开压板规格，照旧搭法",
@@ -42,7 +42,7 @@
     },
     {
      "stage": "放开压板规格，换底板",
-     "seconds": 0.62,
+     "seconds": 0.63,
      "assembled": false,
      "label": null,
      "s": null,
@@ -58,7 +58,7 @@
     },
     {
      "stage": "放开压板规格，换底板",
-     "seconds": 0.71,
+     "seconds": 0.72,
      "assembled": false,
      "label": "示意不通过",
      "s": -3.55e-09,
@@ -86,7 +86,7 @@
     },
     {
      "stage": "定做压板，换底板",
-     "seconds": 0.62,
+     "seconds": 0.63,
      "assembled": false,
      "label": null,
      "s": null,
@@ -102,7 +102,7 @@
     },
     {
      "stage": "定做压板，换底板",
-     "seconds": 0.7,
+     "seconds": 0.91,
      "assembled": false,
      "label": "示意不通过",
      "s": -3.55e-09,
@@ -118,8 +118,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 4.2,
-  "合计": 133.4
+  "读零件": 4.9,
+  "合计": 174.4
  },
  "rules": {
   "fixture-families": "1",
@@ -188,7 +188,7 @@
     "外形上找不到三处能把零件定死的靠点",
     "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 185.8 mm，R4）；M12 中：没有合用的螺柱（夹持长度 190.8 mm，R4）；M12 长：没有合用的螺柱（夹持长度 190.8 mm，R4）；夹持长度 g = z + t = 190.8 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 201.6（R5），生成不了"
    ],
-   "seconds": 14.5
+   "seconds": 14.6
   },
   {
    "family": "vise",
@@ -198,11 +198,31 @@
     "底面搁不到两条垫铁上，或者重心不在垫铁之间"
    ],
    "seconds": 0.6
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "圆柱面太短，爪抱不住",
+    "爪的台阶上面没有端面可托",
+    "转到哪个角度都凑不齐三处圆柱面",
+    "端面下面还伸出 46.02 mm，碰到卡盘面"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.41,
+   "why": [
+    "夹得住只有 1.41 倍，要求 3.93 倍"
+   ],
+   "seconds": 17.3
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 105.0
+  "seconds": 125.9
  },
  "gaps": [
   {

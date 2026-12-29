@@ -11145,5 +11145,15 @@
   "等高精加工：顺序（level = 按层，area = 按岛，一个岛从上铣到底再换下一个；ADR-0359）": "Z-level finishing: order (level = by level, area = by area, each island top to bottom before the next; ADR-0359)",
   "按层（每层各岛都铣一圈）": "By level (every island once per level)",
   "按岛（一个岛从上铣到底再换下一个）": "By area (each island top to bottom, then the next)",
-  "顺序": "Order"
+  "顺序": "Order",
+  "清根坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {}° ~ {}°": "Pencil slope range must be 0° ≤ from < to ≤ 90°, got {}° ~ {}°",
+  "清根不限偏置要写加厚（参考刀比本刀大多少）：偏到加厚刀留下的残料区外为止": "Pencil unlimited offsets need an overthickness (how much bigger the reference tool is): offsets stop outside the material the thickened tool leaves",
+  "{}：清根不限偏置要写加厚（参考刀比本刀大多少）": "{}: pencil unlimited offsets need an overthickness (how much bigger the reference tool is)",
+  "{}：清根坡度范围要 0° ≤ 起 < 止 ≤ 90°": "{}: pencil slope range must be 0° ≤ from < to ≤ 90°",
+  "清根：不限偏置，两侧偏到加厚刀留下的残料区外为止（要写加厚；ADR-0360）": "Pencil: unlimited offsets, both sides out to the edge of the material the thickened tool leaves (needs overthickness; ADR-0360)",
+  "清根：坡度范围起（度，按清根线本身的倾角，0° 水平；ADR-0360）": "Pencil: slope range from (degrees, inclination of the pencil line itself, 0° horizontal; ADR-0360)",
+  "清根：坡度范围止（度，90° 竖直；ADR-0360）": "Pencil: slope range to (degrees, 90° vertical; ADR-0360)",
+  "不限偏置：偏到加厚刀留下的残料区外为止（要写加厚）": "Unlimited offsets: out to the edge of the material the thickened tool leaves (needs overthickness)",
+  "坡度范围 起 °（清根线倾角，0° 水平）": "Slope range from ° (pencil-line inclination, 0° horizontal)",
+  "坡度范围 止 °（90° 竖直）": "Slope range to ° (90° vertical)"
 }

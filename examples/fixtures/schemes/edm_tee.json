@@ -52,8 +52,8 @@
   }
  },
  "scheme": {
-  "mode": "plane+2holes",
-  "template": "site-P3",
+  "mode": "hole+face",
+  "template": "bore-P3",
   "plate": {
    "id": "fixture_element.fap-design.dbp-m12-400x300x50",
    "drilled": true,
@@ -71,13 +71,13 @@
     "contact": "point",
     "face": 1,
     "at": [
-     0.867554,
-     0.657502
+     0.900737,
+     0.2686
     ],
     "point_mm": [
      134.874,
-     56.0207,
-     23.998
+     61.0764,
+     -35.2625
     ],
     "normal": [
      -1.0,
@@ -94,13 +94,13 @@
     "contact": "point",
     "face": 1,
     "at": [
-     0.867554,
-     0.342498
+     0.036976,
+     0.500013
     ],
     "point_mm": [
      134.874,
-     56.0207,
-     -24.002
+     -70.525,
+     0.0
     ],
     "normal": [
      -1.0,
@@ -117,13 +117,13 @@
     "contact": "point",
     "face": 1,
     "at": [
-     0.079938,
-     0.5
+     0.900737,
+     0.731426
     ],
     "point_mm": [
      134.874,
-     -63.9793,
-     -0.002
+     61.0764,
+     35.2625
     ],
     "normal": [
      -1.0,
@@ -140,15 +140,15 @@
     "contact": "short_pin",
     "point_mm": [
      130.874,
-     -12.7,
-     63.88
+     0.0,
+     0.0
     ],
     "normal": [
      0.0,
      1.0,
      0.0
     ],
-    "element": "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+    "element": "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db",
     "made": true,
     "kind": "locating_pin_round"
    },
@@ -158,35 +158,17 @@
     "contact": "short_pin",
     "point_mm": [
      130.874,
-     -12.7,
-     63.88
+     0.0,
+     0.0
     ],
     "normal": [
      0.0,
      0.0,
      -1.0
     ],
-    "element": "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+    "element": "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db",
     "made": true,
     "kind": "locating_pin_round"
-   },
-   {
-    "name": "菱形销",
-    "role": "locate",
-    "contact": "diamond_pin",
-    "point_mm": [
-     130.874,
-     12.7,
-     -63.88
-    ],
-    "normal": [
-     0.0,
-     -0.980804,
-     -0.194994
-    ],
-    "element": "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc",
-    "made": true,
-    "kind": "locating_pin_diamond"
    },
    {
     "name": "压板1",
@@ -194,13 +176,13 @@
     "contact": "clamp_point",
     "face": 23,
     "at": [
-     0.867554,
-     0.657476
+     0.900737,
+     0.268574
     ],
     "point_mm": [
      113.538,
-     56.0207,
-     23.998
+     61.0764,
+     -35.2625
     ],
     "normal": [
      1.0,
@@ -217,13 +199,13 @@
     "contact": "clamp_point",
     "face": 23,
     "at": [
-     0.867554,
-     0.342472
+     0.036976,
+     0.499987
     ],
     "point_mm": [
      113.538,
-     56.0207,
-     -24.002
+     -70.525,
+     0.0
     ],
     "normal": [
      1.0,
@@ -240,13 +222,13 @@
     "contact": "clamp_point",
     "face": 23,
     "at": [
-     0.079938,
-     0.499974
+     0.900737,
+     0.7314
     ],
     "point_mm": [
      113.538,
-     -63.9793,
-     -0.002
+     61.0764,
+     35.2625
     ],
     "normal": [
      1.0,
@@ -261,23 +243,22 @@
   "bom": {
    "fixture_element.fap-design.dbp-m12-400x300x50": 1,
    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
-   "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5": 1,
-   "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc": 1,
+   "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db": 1,
    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb": 3
   }
  },
  "result": {
   "assembled": true,
-  "seconds": 6.03,
+  "seconds": 4.283,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 7.81,
+   "s_star": 4.24,
    "required": 3.9312
   },
   "aux": 0,
-  "cover": 0.1553,
+  "cover": 0.0777,
   "crush": {
    "status": "pass",
    "by": "geometry",
@@ -285,11 +266,12 @@
    "assumed": true,
    "yield_mpa": 235.0,
    "allow_mpa": 156.7,
-   "stress_mpa": 77.9,
-   "torque_low": 0.5034,
+   "eased": true,
+   "stress_mpa": 156.0,
+   "torque_low": 0.9272,
    "torque_high": 1.0,
-   "yield_need_mpa": 58.8,
-   "seconds": 1.1
+   "yield_need_mpa": 216.9,
+   "seconds": 0.5
   }
  },
  "rules": {

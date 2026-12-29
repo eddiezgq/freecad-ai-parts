@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ac761b8d8f04b929f236a25acc883e597109cf0e1ba846a8271318fd31e49a3f",
+  "response": {
+    "id": "msg_011CiTfSaqyMTUfMv4zWdDPm",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补按零件定做的支承或定位板（不受标准孔距限制、可以直接做在零件底面需要的位置上的托板）。现在卡住的是标准孔距上没有落脚处，定做件能绕开这个限制，补它最直接。",
+      "pick": 1,
+      "why": "{{g1}}：零件底面上，按夹具板标准孔距的网格（板上等间距排布的定位孔阵列）能用的落脚点不够，而且要离开边缘一段距离才算数。支承（从下面托住零件的支点）立不起足够的点，底面就托不稳，加工时一受力零件容易晃动或被压翘。"
+    }
+  }
+}

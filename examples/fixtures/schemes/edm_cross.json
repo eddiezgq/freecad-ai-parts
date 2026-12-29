@@ -1,0 +1,220 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_cross",
+ "source": {
+  "part": "edm_cross",
+  "geometry": "examples/fixtures/intake/edm_cross/geometry.json",
+  "step_sha256": "85fd6c616ffb86a255b7483eb040e3ca81212b5911fbc5ab4a86e54487e22a32",
+  "result": "examples/fixtures/intake/edm_cross/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 62,
+  "edges": 128,
+  "bbox_mm": [
+   269.748,
+   269.748,
+   269.748
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 50,
+   "r0:s:plane": 12,
+   "r1:1fbeeaf1ad9d": 2,
+   "r1:34a97d422266": 6,
+   "r1:3e6da7f28747": 6,
+   "r1:5eff3bf1ed96": 38,
+   "r1:9c71880a5bc1": 4,
+   "r1:9ea6dbc4810e": 2,
+   "r1:e11837dd24ac": 4,
+   "r2:134412a5d1b4": 4,
+   "r2:4940f55e70b9": 4,
+   "r2:580ca5750b62": 2,
+   "r2:5fd38b5ad30b": 2,
+   "r2:65e9c87ff2d1": 4,
+   "r2:8df65edb9ae5": 4,
+   "r2:aa9d81072353": 2,
+   "r2:c57eec8546e0": 2,
+   "r2:cc0eaf88f6c0": 4,
+   "r2:fbff548a4b0f": 34,
+   "r3:3fc6a8bfb4e0": 2,
+   "r3:511a0e6dbbe7": 34,
+   "r3:58a3191eb519": 2,
+   "r3:795b1e19948a": 4,
+   "r3:8d0a2103854f": 4,
+   "r3:a347ef2c45dc": 2,
+   "r3:b7c5d8e28d95": 4,
+   "r3:c7fd888d63c1": 4,
+   "r3:dc209c7591e6": 4,
+   "r3:f396ca048d5e": 2
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "disc-H",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 7
+   },
+   {
+    "id": "L2",
+    "face": 21
+   },
+   {
+    "id": "L3",
+    "face": 13
+   }
+  ],
+  "plate": {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "L1.1",
+    "role": "support",
+    "contact": "point",
+    "face": 7,
+    "at": [
+     0.599946,
+     0.966667
+    ],
+    "point_mm": [
+     -134.874,
+     15.2484,
+     71.1122
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.2",
+    "role": "support",
+    "contact": "point",
+    "face": 7,
+    "at": [
+     0.883318,
+     0.216667
+    ],
+    "point_mm": [
+     -134.874,
+     58.4224,
+     -43.1721
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L1.3",
+    "role": "support",
+    "contact": "point",
+    "face": 7,
+    "at": [
+     0.049872,
+     0.333333
+    ],
+    "point_mm": [
+     -134.874,
+     -68.5602,
+     -25.3945
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "定位板",
+    "made": true
+   },
+   {
+    "name": "L2-1",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -130.874,
+     -63.881,
+     12.7
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L2-2",
+    "role": "locate",
+    "contact": "short_pin",
+    "point_mm": [
+     -130.874,
+     -63.881,
+     12.7
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "L2",
+    "made": true,
+    "kind": "locating_pin_round"
+   },
+   {
+    "name": "L3",
+    "role": "locate",
+    "contact": "diamond_pin",
+    "point_mm": [
+     -130.874,
+     63.881,
+     -12.7
+    ],
+    "normal": [
+     0.0,
+     -0.194991,
+     -0.980805
+    ],
+    "element": "L3",
+    "made": true,
+    "kind": "locating_pin_diamond"
+   }
+  ],
+  "bom": {
+   "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060": 1,
+   "MADE-PIN-PLATE-ce304b30": 1
+  },
+  "steps": {}
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 270.853,
+  "locating": "pass",
+  "hold": {
+   "status": "fail",
+   "illustrative": false,
+   "s_star": -0.0,
+   "required": 3.9312
+  },
+  "aux": 0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

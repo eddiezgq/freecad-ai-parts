@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 0.8,
-  "合计": 6.6
+  "读零件": 0.7,
+  "合计": 6.4
  },
  "rules": {
   "fixture-families": "1",
@@ -38,7 +38,7 @@
     "没有认出轴线竖直、下端是平端面的外圆两处",
     "没有认出轴线竖直、下端是平端面的外圆"
    ],
-   "seconds": 0.3
+   "seconds": 0.2
   },
   {
    "family": "axle",
@@ -60,7 +60,7 @@
    "family": "pins",
    "outcome": "passed",
    "s_star": 4.73,
-   "seconds": 3.9
+   "seconds": 4.0
   }
  ],
  "illustrative": true,

@@ -1,0 +1,974 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_impeller_hsg/geometry.json",
+ "step_sha256": "86e25b731369dcfdff0bb805611b77e13d0d7a8e44b4511c8508eeb74495f6a8",
+ "code": {
+  "family": "disc-CH-1-0",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 89.3 × 89.2 × 62.3 mm，实心度 0.13，平均壁厚 3.8 mm（最短边的 0.06）",
+   "两条边相等（89.3、89.2），第三条边 62.3，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤100",
+  "max_edge_mm": 89.262,
+  "preferred": "hole+face",
+  "text": "盘套｜短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤100 mm"
+ },
+ "skeleton": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "why": [
+   "按三爪卡盘的模板 chuck-O（三爪卡盘软爪抱外圆，爪上的台阶托端面）直接放件（ADR-0260 S27）"
+  ],
+  "mode": "short-cylinder+face",
+  "scheme_family": "chuck-O",
+  "scheme_used": [
+   "real"
+  ]
+ },
+ "seconds": {
+  "合计": 4.296,
+  "三爪卡盘模板（real）": 4.296
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     1,
+     0,
+     0
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "方案族 chuck-O（三爪卡盘软爪抱外圆，爪上的台阶托端面）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "零件放在平口钳（卡盘）里，最终复核：不和钳口（爪）相交"
+      ],
+      [
+       "pass",
+       "软爪和外圆 Ø89.31：按直径加工，抱住 25 mm 高，每个爪至少碰到 25 × 30 mm；爪和零件别的地方按真实形状每 3 mm 查过，不碰"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "示意切削载荷放在最高的朝上平面 F6（外轮廓四个对角方向最远点和形心），480 个工况"
+      ],
+      [
+       "pass",
+       "F3：夹得住：最不利的工况“示意粗铣 位置 3 330°−+”载荷还能放大到 11.3 倍（要求不小于 3.9312 倍）"
+      ],
+      [
+       "pass",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "warn",
+       "用了示意值（ADR-0260 S2a，实际按工艺改）：单位切削力表的行 C45E（零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档）；刀径 mm 16（教学缺省：小零件常用立铣刀直径，没有出处）；齿数 4（教学缺省：Ø16 立铣刀齿数，没有出处）；每转进给 mm 0.2（每齿进给 0.05 × 齿数 4（教学缺省：小立铣刀每齿进给，没有出处））；切深 mm 0.5（教学缺省：小零件切深，没有出处）；主偏角 ° 90（教学缺省：立铣刀主偏角 90°，没有出处）；径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业））；轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））；切宽取刀径 16 mm（切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）；安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））"
+      ],
+      [
+       "pass",
+       "手柄拧 56 N·m（最大 140），每个接触点至少 1375 N；手柄拧 56 N·m（最大 140），每个接触点至少 1375 N；手柄拧 56 N·m（最大 140），每个接触点至少 1375 N；手柄拧 56 N·m（最大 140），每个接触点至少 1375 N"
+      ]
+     ],
+     "label": "示意通过"
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有工序数据，加工面不知道，刀具通道没查"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "要做：软爪1（sjc-o89.312-35x30x40-40506f23）、软爪2（sjc-o89.312-35x30x40-40506f23）、软爪3（sjc-o89.312-35x30x40-40506f23）"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "模板 chuck-O：试了 1 种摆法",
+    "抱的外圆和托的端面必须已经加工过：模型里看不出，要人确认。软爪要在这台卡盘上按零件的实际直径镗一刀再用。绕轴线转动不定位，要角度的上机找正"
+   ],
+   "keepout": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.roehm-gmbh.duro-m-200",
+    "pose": null,
+    "bom": {
+     "fixture_element.roehm-gmbh.duro-m-200": 1,
+     "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23": 3
+    },
+    "steps": [
+     "卡盘 DURO-M 200 平放装在机床工作台上，百分表找正外圆，压板或过渡盘按机床定",
+     "三个软爪装在基爪上，夹一个环，把爪面镗到 Ø89.312（按零件实际尺寸加 0.05 mm），同时加工出托端面的台阶",
+     "零件转成图上的方向放上去，端面贴实三个台阶，外圆落在爪里面；要角度的先找正再夹",
+     "扳手拧紧，力矩照单子上的表"
+    ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "台阶1",
+      [
+       42.1559228400507,
+       0.0,
+       88.5
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "台阶2",
+      [
+       -21.07796142002534,
+       36.50810009946055,
+       88.5
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "台阶3",
+      [
+       -21.077961420025368,
+       -36.508100099460535,
+       88.5
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "软爪2-1",
+      [
+       -12.113680382135643,
+       42.981509888509315,
+       92.5
+      ],
+      [
+       0.27126704839410926,
+       -0.9625041238641775,
+       0.0
+      ]
+     ],
+     [
+      "软爪2-2",
+      [
+       -12.113680382135643,
+       42.981509888509315,
+       109.5
+      ],
+      [
+       0.27126704839410926,
+       -0.9625041238641775,
+       0.0
+      ]
+     ],
+     [
+      "软爪2-3",
+      [
+       -31.166239265393298,
+       31.981509888509308,
+       92.5
+      ],
+      [
+       0.697919498316607,
+       -0.7161762170510101,
+       0.0
+      ]
+     ],
+     [
+      "软爪2-4",
+      [
+       -31.166239265393298,
+       31.981509888509308,
+       109.5
+      ],
+      [
+       0.697919498316607,
+       -0.7161762170510101,
+       0.0
+      ]
+     ],
+     [
+      "软爪3-1",
+      [
+       -31.16623926539331,
+       -31.981509888509304,
+       92.5
+      ],
+      [
+       0.6979194983166073,
+       0.71617621705101,
+       0.0
+      ]
+     ],
+     [
+      "软爪3-2",
+      [
+       -31.16623926539331,
+       -31.981509888509304,
+       109.5
+      ],
+      [
+       0.6979194983166073,
+       0.71617621705101,
+       0.0
+      ]
+     ],
+     [
+      "软爪3-3",
+      [
+       -12.113680382135634,
+       -42.981509888509315,
+       92.5
+      ],
+      [
+       0.2712670483941091,
+       0.9625041238641776,
+       0.0
+      ]
+     ],
+     [
+      "软爪3-4",
+      [
+       -12.113680382135634,
+       -42.981509888509315,
+       109.5
+      ],
+      [
+       0.2712670483941091,
+       0.9625041238641776,
+       0.0
+      ]
+     ]
+    ],
+    "columns": []
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.roehm-gmbh.duro-m-200",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+     "count": 3,
+     "source": "要做（自研设计件）"
+    }
+   ],
+   "scheme": {
+    "family": "chuck-O",
+    "ok": true,
+    "plate": "fixture_element.roehm-gmbh.duro-m-200",
+    "offset": [
+     46.090085,
+     -50.054838,
+     87.11
+    ],
+    "rotation": [
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ],
+    "axis": [
+     [
+      0.0,
+      0.0,
+      88.5
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "pieces": [
+     {
+      "name": "三爪卡盘",
+      "id": "fixture_element.roehm-gmbh.duro-m-200",
+      "kind": "chuck",
+      "role": "clamp",
+      "holes": [],
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": 0,
+      "z_range": [
+       0.0,
+       73.5
+      ],
+      "boxes": [
+       [
+        [
+         -100.0,
+         -100.0,
+         0.0
+        ],
+        [
+         100.0,
+         100.0,
+         73.5
+        ]
+       ]
+      ],
+      "made": false,
+      "note": "装在机床工作台上"
+     },
+     {
+      "name": "软爪1",
+      "id": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "role": "clamp",
+      "holes": [],
+      "origin": [
+       44.6559,
+       0.0,
+       73.5
+      ],
+      "rot": 0,
+      "z_range": [
+       73.5,
+       113.5
+      ],
+      "boxes": [
+       [
+        [
+         44.6559,
+         -15.0,
+         73.5
+        ],
+        [
+         74.6559,
+         15.0,
+         113.5
+        ]
+       ],
+       [
+        [
+         39.6559,
+         -15.0,
+         73.5
+        ],
+        [
+         44.6559,
+         15.0,
+         88.5
+        ]
+       ]
+      ],
+      "made": true,
+      "note": "按族 soft_jaw_chuck 生成 SJC-O89.312-35x30x40-40506f23：爪面镗成内圆 Ø89.312，台阶离卡盘面 15 mm、宽 5 mm 托端面；三个装在卡盘上一次加工"
+     },
+     {
+      "name": "软爪2",
+      "id": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "role": "locate",
+      "holes": [],
+      "origin": [
+       -22.328,
+       38.6732,
+       73.5
+      ],
+      "rot": 120,
+      "z_range": [
+       73.5,
+       113.5
+      ],
+      "boxes": [
+       [
+        [
+         -50.3183,
+         31.1732,
+         73.5
+        ],
+        [
+         -9.3376,
+         72.1539,
+         113.5
+        ]
+       ],
+       [
+        [
+         -35.3183,
+         26.843,
+         73.5
+        ],
+        [
+         -6.8376,
+         46.1732,
+         88.5
+        ]
+       ]
+      ],
+      "made": true,
+      "note": "按族 soft_jaw_chuck 生成 SJC-O89.312-35x30x40-40506f23：爪面镗成内圆 Ø89.312，台阶离卡盘面 15 mm、宽 5 mm 托端面；三个装在卡盘上一次加工"
+     },
+     {
+      "name": "软爪3",
+      "id": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "role": "locate",
+      "holes": [],
+      "origin": [
+       -22.328,
+       -38.6732,
+       73.5
+      ],
+      "rot": 240,
+      "z_range": [
+       73.5,
+       113.5
+      ],
+      "boxes": [
+       [
+        [
+         -50.3183,
+         -72.1539,
+         73.5
+        ],
+        [
+         -9.3376,
+         -31.1732,
+         113.5
+        ]
+       ],
+       [
+        [
+         -35.3183,
+         -46.1732,
+         73.5
+        ],
+        [
+         -6.8376,
+         -26.843,
+         88.5
+        ]
+       ]
+      ],
+      "made": true,
+      "note": "按族 soft_jaw_chuck 生成 SJC-O89.312-35x30x40-40506f23：爪面镗成内圆 Ø89.312，台阶离卡盘面 15 mm、宽 5 mm 托端面；三个装在卡盘上一次加工"
+     }
+    ],
+    "part_boxes": [
+     [
+      [
+       -44.65591493870279,
+       -44.6559379068433,
+       88.499764
+      ],
+      [
+       44.655885061297205,
+       44.65596209315671,
+       150.811525
+      ]
+     ]
+    ],
+    "clashes": [],
+    "by_geometry": [
+     "软爪和外圆 Ø89.31：按直径加工，抱住 25 mm 高，每个爪至少碰到 25 × 30 mm；爪和零件别的地方按真实形状每 3 mm 查过，不碰"
+    ],
+    "missing": [],
+    "why": []
+   },
+   "straps": {
+    "fixture_element.roehm-gmbh.duro-m-200": {
+     "chuck": "fixture_element.roehm-gmbh.duro-m-200",
+     "torque": 56.0,
+     "max": 140.0,
+     "force_n": 18333.333333333332,
+     "points": 4,
+     "bored": [
+      {
+       "where": "软爪",
+       "points": 4,
+       "r": 44.6559228400507,
+       "length": 25.0,
+       "width": 30.0,
+       "inner": false
+      }
+     ]
+    }
+   },
+   "system": {
+    "rows": [
+     {
+      "name": "台阶1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       42.1559228400507,
+       0.0,
+       88.5
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "台阶2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -21.07796142002534,
+       36.50810009946055,
+       88.5
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "台阶3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -21.077961420025368,
+       -36.508100099460535,
+       88.5
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "软爪1-1",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       43.27991964752894,
+       -11.000000000000002,
+       92.5
+      ],
+      "normal": [
+       -0.9691865467107164,
+       0.24632790681316738,
+       0.0
+      ],
+      "element": "fixture_element.roehm-gmbh.duro-m-200",
+      "kind": "chuck",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪1-2",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       43.27991964752894,
+       -11.000000000000002,
+       109.5
+      ],
+      "normal": [
+       -0.9691865467107164,
+       0.24632790681316738,
+       0.0
+      ],
+      "element": "fixture_element.roehm-gmbh.duro-m-200",
+      "kind": "chuck",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪1-3",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       43.27991964752894,
+       11.000000000000002,
+       92.5
+      ],
+      "normal": [
+       -0.9691865467107164,
+       -0.24632790681316738,
+       0.0
+      ],
+      "element": "fixture_element.roehm-gmbh.duro-m-200",
+      "kind": "chuck",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪1-4",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       43.27991964752894,
+       11.000000000000002,
+       109.5
+      ],
+      "normal": [
+       -0.9691865467107164,
+       -0.24632790681316738,
+       0.0
+      ],
+      "element": "fixture_element.roehm-gmbh.duro-m-200",
+      "kind": "chuck",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪2-1",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -12.113680382135643,
+       42.981509888509315,
+       92.5
+      ],
+      "normal": [
+       0.27126704839410926,
+       -0.9625041238641775,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "软爪2-2",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -12.113680382135643,
+       42.981509888509315,
+       109.5
+      ],
+      "normal": [
+       0.27126704839410926,
+       -0.9625041238641775,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪2-3",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -31.166239265393298,
+       31.981509888509308,
+       92.5
+      ],
+      "normal": [
+       0.697919498316607,
+       -0.7161762170510101,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪2-4",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -31.166239265393298,
+       31.981509888509308,
+       109.5
+      ],
+      "normal": [
+       0.697919498316607,
+       -0.7161762170510101,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪3-1",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -31.16623926539331,
+       -31.981509888509304,
+       92.5
+      ],
+      "normal": [
+       0.6979194983166073,
+       0.71617621705101,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "软爪3-2",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -31.16623926539331,
+       -31.981509888509304,
+       109.5
+      ],
+      "normal": [
+       0.6979194983166073,
+       0.71617621705101,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪3-3",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -12.113680382135634,
+       -42.981509888509315,
+       92.5
+      ],
+      "normal": [
+       0.2712670483941091,
+       0.9625041238641776,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "软爪3-4",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -12.113680382135634,
+       -42.981509888509315,
+       109.5
+      ],
+      "normal": [
+       0.2712670483941091,
+       0.9625041238641776,
+       0.0
+      ],
+      "element": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
+      "kind": "multi_clamp_block",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.roehm-gmbh.duro-m-200",
+      "b": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪1",
+      "how": "bolt",
+      "where": "装在基爪上，和卡盘一起镗"
+     },
+     {
+      "a": "fixture_element.roehm-gmbh.duro-m-200",
+      "b": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪2",
+      "how": "bolt",
+      "where": "装在基爪上，和卡盘一起镗"
+     },
+     {
+      "a": "fixture_element.roehm-gmbh.duro-m-200",
+      "b": "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪3",
+      "how": "bolt",
+      "where": "装在基爪上，和卡盘一起镗"
+     }
+    ],
+    "nodes": [
+     "fixture_element.roehm-gmbh.duro-m-200",
+     "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪1",
+     "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪2",
+     "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23@软爪3"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 8,
+     "edges": 8
+    },
+    "family": "chuck-O",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 5,
+     "count": 5,
+     "free": [
+      "绕过点 (0, 0, 0)、z 方向的轴转动"
+     ],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "不完全定位：5 个点约束了 5 个自由度，没约束的（绕过点 (0, 0, 0)、z 方向的轴转动）工序允许"
+     ]
+    }
+   },
+   "crush": {
+    "status": "pass",
+    "by": "fem",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "share_of": "force",
+    "dent": {
+     "pressure_mpa": 15.6,
+     "limit_mpa": 392.4,
+     "where": "软爪"
+    },
+    "stress_mpa": 358.5,
+    "meshes": [
+     {
+      "size_mm": 7.04,
+      "stress_mpa": 358.5
+     },
+     {
+      "size_mm": 4.69,
+      "stress_mpa": 351.9
+     }
+    ],
+    "where_mm": [
+     1.39,
+     -25.0,
+     15.3
+    ],
+    "torque_low": 0.3479,
+    "torque_high": 0.437,
+    "yield_need_mpa": 187.1,
+    "seconds": 12.7
+   }
+  }
+ }
+}

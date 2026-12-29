@@ -1,0 +1,290 @@
+{
+ "class": "块",
+ "part": "edm_clevis22",
+ "geometry": "examples/fixtures/intake/edm_clevis22/geometry.json",
+ "step_sha256": "c72137fdc58a3f1995f62228cbc62593895ffb615be1a9fe1fddd005f03bf240",
+ "topology": {
+  "faces": 64,
+  "face_types": {
+   "平面": 37,
+   "圆柱面": 22,
+   "圆锥面": 5
+  },
+  "edges": 125,
+  "edge_types": {
+   "凸": 72,
+   "凹": 39,
+   "相切": 14
+  },
+  "bbox_mm": [
+   255.9,
+   118.1,
+   58.7
+  ]
+ },
+ "family": {
+  "code": "块｜一面两销、3-2-1、孔加端面｜对夹方向 2｜最长边 ≤500 mm",
+  "class": "block",
+  "preferred": "3-2-1",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "block-PTH-2-2",
+  "shape_class": "block",
+  "shape_name": "块",
+  "why": [
+   "有向外包 255.9 × 118.1 × 58.7 mm，实心度 0.49，平均壁厚 15.1 mm（最短边的 0.26）",
+   "以上都不是 → 块"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤500",
+  "max_edge_mm": 255.905,
+  "preferred": "3-2-1",
+  "text": "块｜一面两销、3-2-1、孔加端面｜对夹方向 2｜最长边 ≤500 mm"
+ },
+ "scheme_family": {
+  "mode": "plane+2holes",
+  "name": "底面 3 点支承 + 两个销插孔，压板只压在厚实处、正对支承",
+  "template": "site-P3",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "底面 3 个支承；一个孔插圆柱销（限两个水平方向）；另一个孔插菱形销（限转动）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 9,
+  "by_role": {
+   "支承": 3,
+   "定位": 3,
+   "压紧": 3
+  },
+  "by_element": {
+   "支承 · fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "定位 · fixture_element.fap-design.ps-m12-c9.842-od25x9-85a677a9": 2,
+   "定位 · fixture_element.fap-design.ps-m12-r9.842-od25x9-ad929f42": 1,
+   "压紧 · fixture_element.fap-design.css-m12-175x40x40-a60-z128.1-8c7fb235fa": 1,
+   "压紧 · fixture_element.fap-design.css-m12-130x40x35-a35-z128.1-110bf7acd4": 1,
+   "压紧 · fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-b858970b68": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "drill": {
+  "plate": "fixture_element.fap-design.dbp-m12-700x200x50",
+  "size_mm": [
+   700.0,
+   200.0,
+   50.0
+  ],
+  "bad": [],
+  "holes": [
+   {
+    "no": "H1",
+    "x_mm": 323.0,
+    "y_mm": 94.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板3"
+   },
+   {
+    "no": "H2",
+    "x_mm": 216.89,
+    "y_mm": 128.0175,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": 12.0,
+    "use": "圆柱销座"
+   },
+   {
+    "no": "H3",
+    "x_mm": 323.0,
+    "y_mm": 129.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承3"
+   },
+   {
+    "no": "H4",
+    "x_mm": 71.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H5",
+    "x_mm": 96.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2 后端平顶垫块"
+   },
+   {
+    "no": "H6",
+    "x_mm": 196.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板2"
+   },
+   {
+    "no": "H7",
+    "x_mm": 231.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承2"
+   },
+   {
+    "no": "H8",
+    "x_mm": 419.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "支承1"
+   },
+   {
+    "no": "H9",
+    "x_mm": 479.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1"
+   },
+   {
+    "no": "H10",
+    "x_mm": 604.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   },
+   {
+    "no": "H11",
+    "x_mm": 629.0,
+    "y_mm": 169.6725,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": null,
+    "use": "压板1 后端平顶垫块"
+   },
+   {
+    "no": "H12",
+    "x_mm": 453.11,
+    "y_mm": 171.3275,
+    "thread": "M12",
+    "depth_mm": 24.0,
+    "bore_mm": 12.0,
+    "use": "菱形销座"
+   }
+  ]
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.fap-design.dbp-m12-700x200x50",
+  "elements": 11,
+  "steps": 10
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+   "count": 3,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-130x40x35-a35-z128.1-110bf7acd4",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-b858970b68",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.css-m12-175x40x40-a60-z128.1-8c7fb235fa",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.dbp-m12-700x200x50",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.hb-m12-100x40x100-r",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.ps-m12-c9.842-od25x9-85a677a9",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.fap-design.ps-m12-r9.842-od25x9-ad929f42",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 9.21,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 136.9,
+  "torque_low": 0.4269,
+  "torque_high": 1.0,
+  "yield_need_mpa": 87.6,
+  "seconds": 0.7
+ },
+ "notes": [],
+ "gaps": [
+  "装得上：10 件落在底板 dbp-m12-700x200x50 的孔上，最终复核：元件之间、元件与零件的包络不相交、不伸出底板、不占同一个孔；其中 7 种是自研件（要做）",
+  "库里的件够不够拼：要做：压板1 后端平顶垫块（hb-m12-100x40x100-r）、压板1（css-m12-175x40x40-a60-z128.1-8c7fb235fa）、压板2 后端平顶垫块（hb-m12-100x40x100-r）、压板2（css-m12-130x40x35-a35-z128.1-110bf7acd4）、压板3（css-m12-130x40x35-a35-z33.62-b858970b68）、圆柱销座（ps-m12-c9.842"
+ ],
+ "seconds": {
+  "合计": 14.451,
+  "压在厚实处模板（real）": 14.451
+ }
+}

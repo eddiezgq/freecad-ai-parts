@@ -1744,12 +1744,19 @@ PENCIL_UPDOWN = ("both", "down", "up")
 
 def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: float = 20.0, n_offsets: int = 0,
            stepover: float | None = None, floor: float | None = None, min_length: float | None = None, region=None,
-           overthickness: float = 0.0, order: str | None = None, direction: str = "any", updown: str = "both") -> list[np.ndarray]:
+           overthickness: float = 0.0, order: str | None = None, direction: str = "any", updown: str = "both",
+           unlimited: bool = False, slope_from: float = 0.0, slope_to: float = 90.0) -> list[np.ndarray]:
     """清根（ADR-0168 第 2 节 5）：刀同时碰两个面的地方（相邻两刀位接触点法向夹角 > 双切角，且刀位面在这里是内凹折痕），
     二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。
     region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
     对标参数（ADR-0271）：overthickness 找折痕时刀加厚（找比刀尖圆角大的内圆角），出刀路仍按真刀；order None = 生成顺序（原样），
-    shortest / inside_out / outside_in；direction any / climb / conventional / both；updown both / down / up（在 Z 拐点处拆开、每段同向）。"""
+    shortest / inside_out / outside_in；direction any / climb / conventional / both；updown both / down / up（在 Z 拐点处拆开、每段同向）。
+    ADR-0360：unlimited = 不限偏置——两侧一直偏置到加厚刀（参考刀）留下的残料区外，每条只留在残料区里的部分（要 overthickness > 0）；
+    slope_from / slope_to = 坡度范围，按清根线本身的倾角（0° 水平折痕、90° 竖直折痕，对照 PowerMill 清角的陡缓分界角），范围外断开。"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"清根坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if unlimited and overthickness <= 0:
+        raise ValueError("清根不限偏置要写加厚（参考刀比本刀大多少）：偏到加厚刀留下的残料区外为止")
     if order is not None and order not in PENCIL_ORDERS:
         raise ValueError(f"清根里外顺序只能是 {PENCIL_ORDERS}")
     if direction not in PENCIL_DIRS:
@@ -1816,25 +1823,85 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
             lines[k] = np.insert(L, long_ + 1, Q, axis=0)
         if not more:
             break
+    c_fat = c
     c = c_real
     so = stepover if stepover is not None else (cusp_stepover(c, 0.005) or 0.5 * c.R)
+    inrest = None
+    if unlimited:                                         # 不限偏置（ADR-0360 第 1 条）：加厚刀留下的残料区
+        rmask, rg, _left = rest_region(mesh, c_fat, c, lo, hi, tol=tol, floor=fl, grow=False)
+
+        def inrest(xy):
+            """刀放在这条线上时，接触点（不是刀心）在不在残料区里"""
+            n = drop(mesh, c, xy)["normal"]
+            nxy = np.hypot(n[:, 0], n[:, 1])
+            u = n[:, :2] / np.maximum(nxy, 1e-12)[:, None]
+            cxy = xy - c.rc * n[:, :2] - np.where(nxy[:, None] > 1e-9, (c.R - c.rc) * u, 0.0)
+            j = np.clip(np.rint((cxy[:, 0] - rg.x0) / rg.h).astype(int), 0, rg.nx - 1)
+            i = np.clip(np.rint((cxy[:, 1] - rg.y0) / rg.h).astype(int), 0, rg.ny - 1)
+            return rmask[i, j]
     xy_lines, meta = [], []                               # meta：(清根线号, 第几次偏置, 哪一侧 +1 左 / −1 右 / 0 中线)
     for li, L in enumerate(lines):
         xy_lines.append(L)
         meta.append((li, 0, 0))
-        if n_offsets > 0 and len(L) >= 2:
+        if (n_offsets > 0 or unlimited) and len(L) >= 2:
             t = np.gradient(L, axis=0)
             t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
             nrm = np.column_stack([-t[:, 1], t[:, 0]])
-            for k in range(1, int(n_offsets) + 1):
-                xy_lines.append(L + k * so * nrm)
-                meta.append((li, k, 1))
-                xy_lines.append(L - k * so * nrm)
-                meta.append((li, k, -1))
+            if not unlimited:
+                for k in range(1, int(n_offsets) + 1):
+                    xy_lines.append(L + k * so * nrm)
+                    meta.append((li, k, 1))
+                    xy_lines.append(L - k * so * nrm)
+                    meta.append((li, k, -1))
+                continue
+            gap = max(1, math.ceil(c_fat.R / so))        # 中线旁边残料薄于检测下限：连着空 gap 条（= 加厚刀半径）才算到头
+            for side in (1, -1):                          # 每侧偏到残料区外为止，最多 PENCIL_MAX_OFFSETS 条
+                empty = 0
+                for k in range(1, PENCIL_MAX_OFFSETS + 1):
+                    Q = L + side * k * so * nrm
+                    ok = inrest(Q)
+                    if not ok.any():
+                        empty += 1
+                        if empty >= gap:
+                            break
+                        continue
+                    empty = 0
+                    for a, b in _runs(ok):                # 短于最短线长（同清根线）的碎段不要
+                        if b - a >= 2 and np.hypot(*np.diff(Q[a:b], axis=0).T).sum() >= ml:
+                            xy_lines.append(Q[a:b])
+                            meta.append((li, k, side))
     out = refine_many(mesh, c, xy_lines, tol, floor=fl)
+    if slope_from > 0.0 or slope_to < 90.0:               # 坡度范围（ADR-0360 第 2 条）：按清根线本身的倾角断开
+        out2, meta2 = [], []
+        for P, m in zip(out, meta, strict=True):
+            for Q in _slope_runs(P, slope_from, slope_to):
+                out2.append(Q)
+                meta2.append(m)
+        out, meta = out2, meta2
+        if order is None and direction == "any" and updown == "both":
+            return [P for P in out if len(P) >= 2]
     if order is None and direction == "any" and updown == "both":
         return out
     return _pencil_arrange(out, meta, order or "shortest", direction, updown)
+
+
+PENCIL_MAX_OFFSETS = 100                                  # 不限偏置每侧最多几条（ADR-0360）
+
+
+def _runs(ok: np.ndarray) -> list[tuple[int, int]]:
+    """布尔数组里连续为真的段 → [(起, 止)]（止不含）"""
+    d = np.diff(np.concatenate([[0], ok.astype(np.int8), [0]]))
+    return list(zip(np.nonzero(d == 1)[0].tolist(), np.nonzero(d == -1)[0].tolist(), strict=True))
+
+
+def _slope_runs(P: np.ndarray, a: float, b: float) -> list[np.ndarray]:
+    """折线按每段本身的倾角（0° 水平、90° 竖直）断开，只留倾角在 [a, b] 里的连续段（ADR-0360 第 2 条）"""
+    if len(P) < 2:
+        return []
+    d = np.diff(P, axis=0)
+    ang = np.degrees(np.arctan2(np.abs(d[:, 2]), np.hypot(d[:, 0], d[:, 1])))
+    ok = (ang >= a - 1e-9) & (ang <= b + 1e-9)
+    return [P[s:e + 1].copy() for s, e in _runs(ok)]
 
 
 def _order_keep(paths) -> list[np.ndarray]:
@@ -2246,7 +2313,7 @@ def surface_after(cl_z: np.ndarray, g: NodeGrid, c: Cutter) -> np.ndarray:
 
 
 def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.01, thickness: float | None = None,
-                floor: float | None = None) -> tuple[np.ndarray, NodeGrid, np.ndarray]:
+                floor: float | None = None, grow: bool = True) -> tuple[np.ndarray, NodeGrid, np.ndarray]:
     """参考刀（前面那把）精加工后还剩、本刀能铣掉的地方：两把刀各自“走完留下的表面”之差大于 thickness（缺省 5 × tol），
     再向外扩半个本刀刀径。返回 (区域布尔图, 网格, 剩余厚度)。"""
     fl = mesh.zmin if floor is None else float(floor)
@@ -2263,7 +2330,7 @@ def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.
         left = surface_after(zr, g, ref) - surface_after(zc, g, cur)
     left = np.where(np.isfinite(left), left, 0.0)
     mask = (left > th) & (clc["kind"] != 0) & box
-    return dilate_mask(mask, 0.5 * cur.R / h), g, left
+    return (dilate_mask(mask, 0.5 * cur.R / h) if grow else mask), g, left
 
 
 REST_PATTERNS = ("steep_shallow", "along", "across")

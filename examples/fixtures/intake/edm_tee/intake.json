@@ -27,8 +27,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 1.6,
-  "合计": 14.0
+  "读零件": 1.7,
+  "合计": 11.6
  },
  "rules": {
   "fixture-families": "1",
@@ -80,25 +80,9 @@
   },
   {
    "family": "bore",
-   "outcome": "failed",
-   "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "flat4",
-   "outcome": "failed",
-   "why": [
-    "没有两个互相垂直、在最外边的侧面能靠挡块"
-   ],
-   "seconds": 0.2
-  },
-  {
-   "family": "site",
    "outcome": "passed",
-   "s_star": 7.81,
-   "seconds": 6.2
+   "s_star": 4.24,
+   "seconds": 4.5
   }
  ],
  "illustrative": true,
@@ -109,11 +93,12 @@
   "assumed": true,
   "yield_mpa": 235.0,
   "allow_mpa": 156.7,
-  "stress_mpa": 77.9,
-  "torque_low": 0.5034,
+  "eased": true,
+  "stress_mpa": 156.0,
+  "torque_low": 0.9272,
   "torque_high": 1.0,
-  "yield_need_mpa": 58.8,
-  "seconds": 1.1
+  "yield_need_mpa": 216.9,
+  "seconds": 0.5
  },
  "scheme": "edm_tee",
  "result": "examples/fixtures/intake/edm_tee/auto.json"

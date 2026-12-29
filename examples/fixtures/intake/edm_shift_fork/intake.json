@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.2,
-  "合计": 78.5
+  "合计": 81.0
  },
  "rules": {
   "fixture-families": "1",
@@ -39,7 +39,7 @@
     "孔 Ø40 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø40 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
     "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "axle",
@@ -47,7 +47,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.3
   },
   {
    "family": "cradle",
@@ -85,7 +85,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 5.21,
-   "seconds": 75.8
+   "seconds": 78.3
   }
  ],
  "illustrative": true,

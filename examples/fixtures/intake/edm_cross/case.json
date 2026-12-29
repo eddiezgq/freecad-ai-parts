@@ -1,0 +1,194 @@
+{
+ "class": "盘套",
+ "part": "edm_cross",
+ "geometry": "examples/fixtures/intake/edm_cross/geometry.json",
+ "step_sha256": "85fd6c616ffb86a255b7483eb040e3ca81212b5911fbc5ab4a86e54487e22a32",
+ "topology": {
+  "faces": 62,
+  "face_types": {
+   "圆柱面": 50,
+   "平面": 12
+  },
+  "edges": 128,
+  "edge_types": {
+   "凸": 102,
+   "凹": 26
+  },
+  "bbox_mm": [
+   269.7,
+   269.7,
+   269.7
+  ]
+ },
+ "family": {
+  "code": "盘套｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤500 mm",
+  "class": "disc",
+  "preferred": "hole+face",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": [
+   {
+    "part": "edm_speedo",
+    "similarity": 0.2188
+   }
+  ]
+ },
+ "clamp_code": {
+  "family": "disc-PTCH-3-2",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 269.7 × 269.7 × 269.7 mm，实心度 0.09，平均壁厚 7.2 mm（最短边的 0.03）",
+   "两条边相等（269.7、269.7），第三条边 269.7，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤500",
+  "max_edge_mm": 269.748,
+  "preferred": "hole+face",
+  "text": "盘套｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤500 mm"
+ },
+ "scheme_family": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "template": null,
+  "skeleton": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 6,
+  "by_role": {
+   "支承": 3,
+   "定位": 3
+  },
+  "by_element": {
+   "支承 · 定位板": 3,
+   "定位 · L2": 2,
+   "定位 · L3": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "plates": {
+  "used": "标准底板",
+  "why": "两套都没过关，比能放大几倍",
+  "table": {
+   "标准底板": {
+    "assembled": true,
+    "other_fails": 2,
+    "label": "不通过",
+    "s": -3.46e-10,
+    "cover": null,
+    "clamps": 0
+   },
+   "按零件开孔": {
+    "assembled": true,
+    "other_fails": 2,
+    "label": "不通过",
+    "s": -3.46e-10,
+    "cover": null,
+    "clamps": 0
+   }
+  }
+ },
+ "fixture_matrix": {
+  "plate": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+  "elements": 2,
+  "steps": 4
+ },
+ "bricks": [
+  {
+   "id": "MADE-PIN-PLATE-ce304b30",
+   "count": 1,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  },
+  {
+   "id": "fixture_element.norelem-normelemente-gmbh-co-kg.01126-21240060",
+   "count": 1,
+   "source": "底板（库存没登记件数）",
+   "kind": "目录"
+  },
+  {
+   "id": "ISO10642-M12x30-8.8",
+   "count": 4,
+   "source": "标准件，另购（装定位板）",
+   "kind": "标准件"
+  },
+  {
+   "id": "PIN-D12",
+   "count": 2,
+   "source": "标准件，另购（装定位板）",
+   "kind": "标准件"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "warn",
+  "夹得住": "fail",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "unknown",
+  "夹得住_结论": null,
+  "夹得住_示意": false,
+  "夹得住_s": 10.0,
+  "夹得住_要求": 3.9312
+ },
+ "notes": [
+  "标准底板没过关，再用按零件开孔的底板（300 × 300 × 50）拼一套比较（ADR-0260 S11）：标准底板不通过 -3.46e-10 倍、压板 0 块；按零件开孔不通过 -3.46e-10 倍、压板 0 块。两套都没过关，比能放大几倍，用标准底板"
+ ],
+ "gaps": [
+  "夹得住：压紧 F9：库存压板够不着，自研压板族也生成不了：系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 315.7 mm，R4）；M12 中：没有合用的螺柱（夹持长度 320.7 mm，R4）；M12 长：没有合用的螺柱（夹持长度 320.7 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 280.7 mm 下 5 mm 以内，台阶 265.7 mm 超过板厚上限 ",
+  "装得上：库里的支承落不到支承点上（L1.3：叠不到 20 mm，或够得到的顶面盖不住该点（能叠的刚性高度：10、15、20、25、32、40、50、63、80、100、125））：支承全部改成定位板上的支承垫（要做）"
+ ],
+ "seconds": {
+  "识别": 0.008,
+  "装夹码": 0.0,
+  "写装夹": 0.064,
+  "拼装校核（real）": 5.189,
+  "合计": 270.853,
+  "按零件开孔的底板（real）": 14.199,
+  "端面加圆柱模板（real）": 0.885,
+  "横放的轴模板（real）": 1.495,
+  "半圆座托轴模板（real）": 0.821,
+  "一面两销模板（real）": 1.45,
+  "一孔一面模板（real）": 1.202,
+  "四点等高支承模板（real）": 0.705,
+  "压在厚实处模板（real）": 80.085,
+  "平口钳模板（real）": 0.51,
+  "三爪卡盘模板（real）": 162.064,
+  "软钳口模板（real）": 2.176
+ }
+}

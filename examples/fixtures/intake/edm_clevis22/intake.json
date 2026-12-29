@@ -1,0 +1,107 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_clevis22",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_clevis22",
+  "step": "edm_clevis22.step",
+  "step_sha256": "c72137fdc58a3f1995f62228cbc62593895ffb615be1a9fe1fddd005f03bf240",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_clevis22/geometry.json",
+  "bbox_mm": [
+   255.9055,
+   118.1102,
+   58.6614
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 18.6
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "零件重心不在四个支承围成的范围里，放上去会翻",
+    "底面太窄，四个支承之间留不出扳手的地方"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 9.21,
+   "seconds": 14.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 136.9,
+  "torque_low": 0.4269,
+  "torque_high": 1.0,
+  "yield_need_mpa": 87.6,
+  "seconds": 0.7
+ },
+ "scheme": "edm_clevis22",
+ "result": "examples/fixtures/intake/edm_clevis22/auto.json"
+}

@@ -1,0 +1,109 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_demo01",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_demo01",
+  "step": "edm_demo01.step",
+  "step_sha256": "9b4ebf343f814f55eb170904b6057c9c8518779941412b51929a2969b723c80b",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_demo01/geometry.json",
+  "bbox_mm": [
+   125.0,
+   70.0,
+   15.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.4,
+  "合计": 12.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点",
+    "压板伸得进来的压紧点围不住零件重心"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "圆柱销座碰到支承",
+    "支承1碰到零件别的地方"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面太窄，四个支承之间留不出扳手的地方",
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 6.06,
+   "seconds": 9.1
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 105.5,
+  "torque_low": 0.6488,
+  "torque_high": 1.0,
+  "yield_need_mpa": 102.7,
+  "seconds": 0.4
+ },
+ "scheme": "edm_demo01",
+ "result": "examples/fixtures/intake/edm_demo01/auto.json"
+}
