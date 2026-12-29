@@ -5,6 +5,9 @@
 判据：原折线每个顶点、每段中点到圆弧的距离都不超过允差；转向一致；单段圆心角不超过 180°；半径 0.5–5000 mm；至少 3 段才拟合。
 螺旋（ADR-0307）：标了 `arc`（带 helix）且 Z 在变的一串切削段，核对终点在圆上、Z 随累加圆心角线性后写成带 Z 的圆弧（每段 ≤ 180°）；
 只对 `helix_ok` 的家族（FANUC 写法家族、西门子）。
+G18 / G19（ADR-0361）：同一 Y（或同一 X）、同一进给、Z 在变的一串切削段（平行精加工沿 X / Y 走的行）在 ZX（或 YZ）平面里拟合，
+圆弧动作带 "plane": "xz" / "yz"，圆心 cx cz / cy cz；转向按 ISO：G18 在 (Z, X) 里、G19 在 (Y, Z) 里看顺时针为 G02。
+只对 `planes_ok` 的家族（同螺旋）。
 """
 
 from __future__ import annotations
@@ -47,21 +50,44 @@ def helix_ok(cfg: dict | None) -> bool:
     return (cfg or {}).get("family") in HELIX_FAMILIES
 
 
+def planes_ok(cfg: dict | None) -> bool:
+    """这家写不写 G18 / G19 平面圆弧（ADR-0361）：FANUC 写法家族、西门子；海德汉（CC 换轴）、大隈等照写直线"""
+    return (cfg or {}).get("family") in HELIX_FAMILIES
+
+
+PLANE_AXES = {"xy": ("x", "y"), "xz": ("z", "x"), "yz": ("y", "z")}      # 圆弧平面的 (第一轴, 第二轴)：ISO 转向在这个坐标系里看
+PLANE_G = {"xy": "G17", "xz": "G18", "yz": "G19"}
+PLANE_IJK = {"x": "I", "y": "J", "z": "K"}
+
+
+def ijk(mv, pos, fmt) -> list[tuple[str, str]]:
+    """圆弧的圆心增量字（ADR-0361）：XY → I J，ZX → I K，YZ → J K；舍入同 ij（圆心落在舍入网格上）"""
+    pl = mv.get("plane", "xy")
+    if pl == "xy":
+        i, j = ij(mv, (pos["x"], pos["y"]), fmt)
+        return [("I", i), ("J", j)]
+    a, b = PLANE_AXES[pl]
+    tmp = {"x": mv[a], "y": mv[b], "cx": mv["c" + a], "cy": mv["c" + b]}
+    va, vb = ij(tmp, (pos[a], pos[b]), fmt)
+    return sorted([(PLANE_IJK[a], va), (PLANE_IJK[b], vb)])
+
+
 def enabled(cfg: dict | None) -> tuple[bool, float]:
     """后处理配置（resolved）里的 arcs：(开没开, 允差)"""
     a = (cfg or {}).get("arcs") or {}
     return bool(a.get("enabled")), float(a.get("fit_tol_mm") or FIT_TOL_MM)
 
 
-def apply(prog: dict, tol: float = FIT_TOL_MM, helix: bool = False) -> dict:
+def apply(prog: dict, tol: float = FIT_TOL_MM, helix: bool = False, planes: bool = False) -> dict:
     """返回一份新的程序：铣削工序（不含五轴联动）的折线拟合成圆弧，剩下的共线折点合并；原程序不动。
-    helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）"""
+    helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）；planes：同 Y / 同 X 的竖直折线拟合成 G18 / G19 圆弧（ADR-0361）"""
     out = {**prog, "ops": []}
     for op in prog.get("ops") or []:
         if op.get("simul5") or not op.get("moves"):
             out["ops"].append(op)
             continue
-        out["ops"].append({**op, "moves": merge_lines(fit(op["moves"], tol, helix), tol)})
+        pl = planes and not op.get("frame")            # 倾斜面里先不写 G18 / G19（ADR-0361 第 5 条）
+        out["ops"].append({**op, "moves": merge_lines(fit(op["moves"], tol, helix, pl), tol)})
     return out
 
 
@@ -273,8 +299,40 @@ def _helix_arcs(run, start, tol):
     return out
 
 
-def fit(moves: list[dict], tol: float = FIT_TOL_MM, helix: bool = False) -> list[dict]:
-    """一道工序的动作表 → 同样的动作表，其中可拟合的切削折线换成圆弧动作；helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）"""
+def _plane_run(moves, k, pos, tol):
+    """从 k 起同 Y（ZX 平面）或同 X（YZ 平面）、同进给、Z 在变的一串切削段（ADR-0361）→ (止, 平面) 或 None；两种都行取长的"""
+    n, f0 = len(moves), moves[k].get("f")
+    best = None
+    for pl, keep in (("xz", "y"), ("yz", "x")):
+        e = k
+        while e < n and _cut(moves[e]) and moves[e].get("arc") is None and moves[e].get("f") == f0 \
+                and abs(moves[e][keep] - pos["xyz".index(keep)]) <= 1e-6:
+            e += 1
+        if e - k >= MIN_SEGS and max(abs(m["z"] - pos[2]) for m in moves[k:e]) > tol and (best is None or e > best[0]):
+            best = (e, pl)
+    return best
+
+
+def _fit_plane(seg, pos, pl, tol):
+    """同一竖直平面的一串切削段拟合（ADR-0361）：点按 PLANE_AXES 的 (第一轴, 第二轴) 取，转向就是 ISO 的 G02 / G03"""
+    a, b = PLANE_AXES[pl]
+    ia, ib = "xyz".index(a), "xyz".index(b)
+    P = np.array([(pos[ia], pos[ib])] + [(m[a], m[b]) for m in seg], float)
+    res: list[dict] = []
+    last = 0
+    for i, j, ca, cb, cw in _arc_runs(P, tol):
+        res += seg[last:i]
+        m = seg[j - 1]
+        res.append({"t": "arc", "plane": pl, "x": m["x"], "y": m["y"], "z": m["z"], "c" + a: float(ca), "c" + b: float(cb),
+                    "cw": bool(cw), "f": m.get("f")})
+        last = j
+    res += seg[last:]
+    return res
+
+
+def fit(moves: list[dict], tol: float = FIT_TOL_MM, helix: bool = False, planes: bool = False) -> list[dict]:
+    """一道工序的动作表 → 同样的动作表，其中可拟合的切削折线换成圆弧动作；helix：标注的螺旋段写成带 Z 的圆弧（ADR-0307）；
+    planes：同 Y / 同 X、Z 在变的切削折线拟合成 G18 / G19 圆弧（ADR-0361）"""
     out: list[dict] = []
     pos: list | None = None
     k = 0
@@ -310,6 +368,14 @@ def fit(moves: list[dict], tol: float = FIT_TOL_MM, helix: bool = False) -> list
                 and abs(moves[e]["z"] - z0) <= _ZTOL and moves[e].get("f") == f0 and not moves[e].get("comp"):
             e += 1
         run = moves[k:e]
+        if planes and len(run) < MIN_SEGS:         # 同 Z 的不够长：试竖直平面（ADR-0361）
+            pr = _plane_run(moves, k, pos, tol)
+            if pr is not None:
+                e2, pl = pr
+                out += _fit_plane(moves[k:e2], pos, pl, tol)
+                pos = [moves[e2 - 1]["x"], moves[e2 - 1]["y"], moves[e2 - 1]["z"]]
+                k = e2
+                continue
         if not run:                                # 第一段就换了 Z（下刀）或进给：单独照写
             out.append(mv)
             pos = [mv["x"], mv["y"], mv["z"]]
