@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.fea import trust
-from analysis.fea.topology import core, model, skin, smooth, solid
+from analysis.fea.topology import core, model, profile, skin, smooth, solid
 
 ENERGY_TOL = 0.10                    # 格子模型与正式有限元的应变能差
 GREY_TOL = core.GREY
@@ -32,12 +32,11 @@ LIMITS = [
 ]
 
 
-SMOOTH_LIMITS = [
-    "结果是几百张光滑曲面组成的实体：可以接着切、打孔、倒角，但没有草图尺寸",
-    LIMITS[1],
-    "复核的应力按光滑曲面实体本身算；打印的表面粗糙没有计入",
-    LIMITS[3],
-]
+LIMITS_BY = {
+    "facet": LIMITS,
+    "surface": ["结果是几百张光滑曲面组成的实体：可以接着切、打孔、倒角，但没有草图尺寸", LIMITS[1], "复核的应力按光滑曲面实体本身算；打印的表面粗糙没有计入", LIMITS[3]],
+    "sketch": ["截面用直线和圆弧拟合，与优化出的形状差多少写在核查里；半径、长度是拟合出来的数，没有凑整", LIMITS[1], LIMITS[3]],
+}
 
 
 def validate(spec: dict) -> None:
@@ -162,8 +161,8 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         items.append(trust.item("复核", trust.UNKNOWN, "没有对新实体重新做有限元", "打开“变回实体后重新做有限元”再算"))
         return {**res, "trust": {"items": items, "verdict": trust.verdict(items)}}
     more: dict = {}
-    if skin.wanted(spec):                                         # 细则-F22：先用光滑曲面实体复核；有一项没过，退回小平面实体
-        more["cad"], again = _smooth_solid(M, field, w["volume_mm3"], spec, out, ratio)
+    if spec.get("cad", True):                                     # 细则-F22：先用可以接着改的模型复核；有一项没过，退回小平面实体
+        more["cad"], again = _cad(M, field, w["volume_mm3"], spec, out, ratio)
         if again:
             checked = _recheck(M, r, spec, study, ccx, out, base_work, E, ratio, again)
             if checked["trust"]["verdict"] == trust.PASS:
@@ -172,10 +171,47 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
                 items += checked["trust"]["items"]
                 return {**res, **checked, **more, "trust": {"items": items, "verdict": trust.verdict(items)}}
             bad = next(k for k in checked["trust"]["items"] if k["verdict"] != trust.PASS)
-            more["cad"]["reason"] = f"光滑实体复核没有全过（{bad['name']}：{bad['text']}），改用小平面版"
+            more["cad"]["reason"] = f"新模型复核没有全过（{bad['name']}：{bad['text']}），改用小平面版"
     checked = _recheck(M, r, spec, study, ccx, out, base_work, E, ratio, str(step))
     items += checked["trust"]["items"]
     return {**res, **checked, **more, "trust": {"items": items, "verdict": trust.verdict(items)}}
+
+
+def _cad(M: dict, field, facet_mm3: float, spec: dict, out, ratio: float) -> tuple[dict, str | None]:
+    """能接着改的模型：等截面 → 草图加拉伸；其余，或草图没做成 → 光滑曲面实体"""
+    along = (spec.get("manufacturing") or {}).get("uniform_along")
+    if not along:
+        return _smooth_solid(M, field, facet_mm3, spec, out, ratio)
+    cad, step = _sketch_solid(M, field, facet_mm3, spec, out, ratio, "xyz".index(along))
+    if step:
+        return cad, step
+    other, step = _smooth_solid(M, field, facet_mm3, spec, out, ratio)
+    return {**other, "sketch_reason": cad["reason"]}, step
+
+
+def _sketch_solid(M: dict, field, facet_mm3: float, spec: dict, out, ratio: float, ax: int) -> tuple[dict, str | None]:
+    """直线、圆弧组成的截面拉伸成的实体和它的核查"""
+    from analysis.fea import geometry, solve
+
+    size = float(spec["min_size_mm"])
+    step = Path(out) / f"sketch-{round(ratio * 100):02d}.step"
+    solve.progress("把截面还原成直线和圆弧")
+    try:
+        got = profile.build(M, field, size, ax, step)
+    except profile.ProfileFailed as e:
+        step.unlink(missing_ok=True)
+        return {"kind": "sketch", "adopted": False, "reason": f"截面没有还原成草图（{e}）"}, None
+    _f, _i, mesh = geometry.faces(str(step), with_mesh=True)
+    p = np.concatenate([np.asarray(x, float) for x, _t in mesh.values()])
+    base = np.cumsum([0] + [len(x) for x, _t in mesh.values()])
+    t = np.concatenate([np.asarray(q, int).reshape(-1, 3) + b for (_x, q), b in zip(mesh.values(), base)])
+    n = sum(len(r) for r in got["sketch"]["rings"])
+    items = [trust.item("草图", trust.PASS, f"{len(got['sketch']['rings'])} 圈、{n} 段直线和圆弧，与优化形状最多差 {got['deviation_max_mm']:.2f} mm"),
+             *skin.common_checks(M, got["volume_mm3"], (p, t), facet_mm3, size, THICK_SHARE, FORM_TOL)]
+    cad = {"kind": "sketch", "adopted": False, "step_path": str(step), "faces": got["facets"], "volume_mm3": round(got["volume_mm3"], 1), "items": items,
+           "deviation_max_mm": got["deviation_max_mm"], "sketch": got["sketch"]}
+    bad = next((i for i in items if i["verdict"] != trust.PASS), None)
+    return ({**cad, "reason": f"草图有一项没过（{bad['name']}：{bad['text']}）"}, None) if bad else (cad, str(step))
 
 
 def _smooth_solid(M: dict, field, facet_mm3: float, spec: dict, out, ratio: float) -> tuple[dict, str | None]:
@@ -285,6 +321,5 @@ def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]
         if one.get("volume_mm3"):
             one["mass_kg"] = round(one["volume_mm3"] * 1e-9 * float(mat["density_kg_m3"]), 5)
         data["designs"].append(one)
-    smooth_ones = [d for d in data["designs"] if (d.get("cad") or {}).get("adopted")]
-    solid_ones = [d for d in data["designs"] if d.get("step_path")]
-    return data, list(SMOOTH_LIMITS if smooth_ones and len(smooth_ones) == len(solid_ones) else dict.fromkeys(LIMITS + SMOOTH_LIMITS) if smooth_ones else LIMITS)
+    kinds = {d["cad"]["kind"] if (d.get("cad") or {}).get("adopted") else "facet" for d in data["designs"] if d.get("step_path")} or {"facet"}
+    return data, list(dict.fromkeys(x for k in ("facet", "surface", "sketch") if k in kinds for x in LIMITS_BY[k]))

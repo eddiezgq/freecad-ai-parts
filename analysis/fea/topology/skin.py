@@ -38,11 +38,6 @@ def available() -> bool:
     return True
 
 
-def wanted(spec: dict) -> bool:
-    """等截面的走草图那条路（细则-F22），其余默认做光滑曲面"""
-    return spec.get("cad", True) and not (spec.get("manufacturing") or {}).get("uniform_along")
-
-
 def _drop_doublets(q: np.ndarray, f: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """只连两条棱的点：两个四边形夹着它、共用两条棱，合成一个"""
     f = [list(r) for r in np.asarray(f, int).tolist()]
@@ -214,12 +209,17 @@ def build(model: dict, field: smooth.Field, min_size: float, out, watch=None) ->
 
 def checks(model: dict, got: dict, facet_mm3: float, min_size: float, thick_share: float, form_tol: float) -> list[dict]:
     """光滑实体自己的核查（复核另做）"""
-    off = got["volume_mm3"] / facet_mm3 - 1
-    items = [trust.item("实体", trust.PASS if got["solids"] == 1 else trust.FAIL, f"{got['facets']} 张曲面，共 {got['solids']} 块", "用小平面版"),
+    return [trust.item("实体", trust.PASS if got["solids"] == 1 else trust.FAIL, f"{got['facets']} 张曲面，共 {got['solids']} 块", "用小平面版"),
              trust.item("与优化形状的偏差", trust.PASS, f"99 % 的点在 {got['deviation_99_mm']:.2f} mm 以内，最大 {got['deviation_max_mm']:.2f} mm"),
              trust.item("光滑", trust.PASS, f"相邻曲面处处相切（最大折角 {got['fold_max_deg']:.2g}°）"),
-             trust.item("体积", trust.PASS if abs(off) <= VOLUME_TOL else trust.FAIL, f"与小平面版差 {off * 100:+.2f} %（限 {VOLUME_TOL * 100:.0f} %）", "用小平面版")]
-    p, t = got["surface"]
+            *common_checks(model, got["volume_mm3"], got["surface"], facet_mm3, min_size, thick_share, form_tol)]
+
+
+def common_checks(model: dict, volume_mm3: float, surface, facet_mm3: float, min_size: float, thick_share: float, form_tol: float) -> list[dict]:
+    """换了模型之后重新量一遍的：体积、壁厚、制造约束"""
+    off = volume_mm3 / facet_mm3 - 1
+    items = [trust.item("体积", trust.PASS if abs(off) <= VOLUME_TOL else trust.FAIL, f"与小平面版差 {off * 100:+.2f} %（限 {VOLUME_TOL * 100:.0f} %）", "用小平面版")]
+    p, t = surface
     thick = solid.thickness(model, p, t)
     items.append(trust.item("最小壁厚", trust.PASS if thick >= thick_share * min_size else trust.UNKNOWN,
                             f"最薄处约 {thick:.1f} mm（要求 {min_size:g} mm，限 {thick_share * 100:.0f} %）；原零件自己的薄壁、保留区不算" if math.isfinite(thick)
