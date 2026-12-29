@@ -1,4 +1,5 @@
 {
+"接着改这个方案": "Keep editing this design",
 "要加厚 {} mm，量不出实际动了多少": "asked to thicken by {} mm; how far it moved could not be measured",
 "要减薄 {} mm，量不出实际动了多少": "asked to thin by {} mm; how far it moved could not be measured",
 "要加厚 {} mm，实际动了 {} mm": "asked to thicken by {} mm, moved {} mm",
@@ -42,7 +43,6 @@
 "没有放成草图，改放实体：{}": "Not placed as a sketch; the solid is placed instead: {}",
 "改过尺寸以后，“{}”原来的面找不到了：在这个约束或载荷里重新选面，或把草图改回来": "After the change, the original face of “{}” cannot be found: pick the face again in this support or load, or undo the sketch change",
 "方案（{}）": "Design ({})",
-"局部加厚、减薄": "Thicken or thin a spot",
 "显示选中的方案": "Show selected design",
 "正数加厚，负数减薄：点中的那一面沿法向动几毫米，背面不动": "Positive thickens, negative thins: how far the picked side moves along its normal; the opposite side stays",
 "离点中位置多远以内跟着动，到边上平滑减到 0": "How far around the picked point the surface follows; fades smoothly to 0 at the edge",

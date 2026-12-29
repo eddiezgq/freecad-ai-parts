@@ -129,7 +129,7 @@ class TopoPanel:
     # ---- 加厚、减薄（细则-F22）
     def _edit_box(self):
         self.edits: list[dict] = []
-        self.box = QtWidgets.QGroupBox(T("局部加厚、减薄"))
+        self.box = QtWidgets.QGroupBox(T("接着改这个方案"))
         lay = QtWidgets.QVBoxLayout(self.box)
         self.edit_info = _label("")
         lay.addWidget(self.edit_info)
@@ -141,8 +141,10 @@ class TopoPanel:
         self.amount, self.radius = QtWidgets.QLineEdit("2"), QtWidgets.QLineEdit()
         self.amount.setToolTip(T("正数加厚，负数减薄：点中的那一面沿法向动几毫米，背面不动"))
         self.radius.setToolTip(T("离点中位置多远以内跟着动，到边上平滑减到 0"))
+        self.names = []
         for t, w in (("加厚 mm", self.amount), ("影响范围 mm", self.radius)):
-            row.addWidget(QtWidgets.QLabel(T(t)))
+            self.names.append(QtWidgets.QLabel(T(t)))
+            row.addWidget(self.names[-1])
             row.addWidget(w)
         self.add_pt = QtWidgets.QPushButton(T("加上选中的点"))
         self.add_pt.setObjectName("fapTopoAddPoint")
@@ -184,7 +186,7 @@ class TopoPanel:
             return
         ok, sketch = G.can_edit(d), G.model_of(d) == "sketch"
         self.box.setVisible(ok or sketch)
-        for w in (self.see, self.amount, self.radius, self.add_pt, self.elist, self.drop, self.reshape, self.again):
+        for w in (*self.names, self.see, self.amount, self.radius, self.add_pt, self.elist, self.drop, self.reshape, self.again):
             w.setVisible(ok)
         self.edit_info.setText(T("点“显示选中的方案”，在三维视图里点要改的地方，再点“加上选中的点”。原零件的面和保留区不动。改过以后先看形状，再重新复核")
                                if ok else T("这个方案是带尺寸的草图：放进新文档，双击草图改半径、改位置，改拉伸长度就是改厚度；改完点“计算并核查”重新复核"))

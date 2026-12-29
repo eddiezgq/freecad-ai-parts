@@ -245,7 +245,7 @@ def _box(spec: dict):
 
 # ---------------------------------------------------------------- 结果的说法
 
-HEAD = ["留下", "重量 kg", "比原来软", "最大应力 MPa", "最大位移 mm", "安全系数", "最薄处 mm", "结论", "模型"]
+HEAD = ["留下", "模型", "重量 kg", "比原来软", "最大应力 MPa", "最大位移 mm", "安全系数", "最薄处 mm", "结论"]
 MODELS = {"sketch": "草图，可改尺寸", "surface": "光滑曲面", "facet": "小平面"}
 
 
@@ -266,9 +266,8 @@ def line(d: dict) -> list[str]:
     v = d.get("verify") or {}
     soft = d.get("softer_than_original")
     ok = d["trust"]["verdict"] == "pass"
-    return [name_of(d), f(d.get("mass_kg")), f"{max(soft.values()):.2f} ×" if soft else "—", f(v.get("vm_max_mpa")), f(v.get("u_max_mm")),
-            f(v.get("safety_factor") if ok else None, "{:.2f}"), f(d.get("thinnest_mm")), T(VERDICTS[d["trust"]["verdict"]] if v or not d.get("edits") else "改过，待复核"),
-            T(MODELS[model_of(d)]) if d.get("step_path") else "—"]
+    return [name_of(d), T(MODELS[model_of(d)]) if d.get("step_path") else "—", f(d.get("mass_kg")), f"{max(soft.values()):.2f} ×" if soft else "—", f(v.get("vm_max_mpa")), f(v.get("u_max_mm")),
+            f(v.get("safety_factor") if ok else None, "{:.2f}"), f(d.get("thinnest_mm")), T(VERDICTS[d["trust"]["verdict"]] if v or not d.get("edits") else "改过，待复核")]
 
 
 def failing(d: dict) -> list[str]:
