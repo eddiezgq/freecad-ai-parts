@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.fea import trust
-from analysis.fea.topology import core, model, smooth, solid
+from analysis.fea.topology import core, model, skin, smooth, solid
 
 ENERGY_TOL = 0.10                    # 格子模型与正式有限元的应变能差
 GREY_TOL = core.GREY
@@ -29,6 +29,14 @@ LIMITS = [
     "找到的是局部最优：离参考下限还差多少写在结果里，不保证没有更好的形状",
     "复核的应力按光滑曲面算（节点挪到了小平面所近似的光滑面上）；实体上小平面之间的折痕、打印的表面粗糙没有计入",
     "优化只管刚度；应力、疲劳、振动要看重新做的有限元，优化时没有当作目标",
+]
+
+
+SMOOTH_LIMITS = [
+    "结果是几百张光滑曲面组成的实体：可以接着切、打孔、倒角，但没有草图尺寸",
+    LIMITS[1],
+    "复核的应力按光滑曲面实体本身算；打印的表面粗糙没有计入",
+    LIMITS[3],
 ]
 
 
@@ -105,7 +113,6 @@ def new_study(study: dict, step: str, faces: dict, size: float | None = None) ->
 
 
 def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
-    from analysis import fea
     from analysis.fea import solve
 
     r = P.optimize(ratio, watch=watch, max_iterations=spec.get("max_iterations"))
@@ -154,10 +161,55 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
     if spec.get("verify", True) is False:
         items.append(trust.item("复核", trust.UNKNOWN, "没有对新实体重新做有限元", "打开“变回实体后重新做有限元”再算"))
         return {**res, "trust": {"items": items, "verdict": trust.verdict(items)}}
-    faces = _match_faces(M["faces"], str(step), M["keep_faces"])
+    more: dict = {}
+    if skin.wanted(spec):                                         # 细则-F22：先用光滑曲面实体复核；有一项没过，退回小平面实体
+        more["cad"], again = _smooth_solid(M, field, w["volume_mm3"], spec, out, ratio)
+        if again:
+            checked = _recheck(M, r, spec, study, ccx, out, base_work, E, ratio, again)
+            if checked["trust"]["verdict"] == trust.PASS:
+                more["cad"]["adopted"] = True
+                more.update(facet_step_path=str(step), step_path=again, volume_mm3=more["cad"]["volume_mm3"], facets=more["cad"]["faces"])
+                items += checked["trust"]["items"]
+                return {**res, **checked, **more, "trust": {"items": items, "verdict": trust.verdict(items)}}
+            bad = next(k for k in checked["trust"]["items"] if k["verdict"] != trust.PASS)
+            more["cad"]["reason"] = f"光滑实体复核没有全过（{bad['name']}：{bad['text']}），改用小平面版"
+    checked = _recheck(M, r, spec, study, ccx, out, base_work, E, ratio, str(step))
+    items += checked["trust"]["items"]
+    return {**res, **checked, **more, "trust": {"items": items, "verdict": trust.verdict(items)}}
+
+
+def _smooth_solid(M: dict, field, facet_mm3: float, spec: dict, out, ratio: float) -> tuple[dict, str | None]:
+    """光滑曲面实体和它自己的核查。返回（写进结果的说明, STEP）；没做成或没过，STEP 为 None，说明里有原因"""
+    from analysis.fea import solve
+
+    size = float(spec["min_size_mm"])
+    step = Path(out) / f"smooth-{round(ratio * 100):02d}.step"
+    solve.progress("把小平面换成光滑曲面")
+    try:
+        got = skin.build(M, field, size, step, lambda _k: not solve.CANCEL.is_set())
+    except skin.SkinFailed as e:
+        step.unlink(missing_ok=True)
+        return {"kind": "surface", "adopted": False, "reason": f"没有做成光滑曲面（{e}），用小平面版"}, None
+    items = skin.checks(M, got, facet_mm3, size, THICK_SHARE, FORM_TOL)
+    cad = {"kind": "surface", "adopted": False, "step_path": str(step), "faces": got["facets"], "volume_mm3": round(got["volume_mm3"], 1), "items": items,
+           **{k: got[k] for k in ("deviation_99_mm", "deviation_max_mm", "fold_max_deg", "radius_min_mm")}}
+    bad = next((i for i in items if i["verdict"] != trust.PASS), None)
+    if bad:
+        return {**cad, "reason": f"光滑曲面有一项没过（{bad['name']}：{bad['text']}），用小平面版"}, None
+    return cad, str(step)
+
+
+def _recheck(M: dict, r: dict, spec: dict, study: dict, ccx: str, out, base_work: dict, E: float, ratio: float, step: str) -> dict:
+    """用原来的载荷对实体重新做有限元：刚度兑现、可信度核查。返回要并进结果的各项"""
+    from analysis import fea
+    from analysis.fea import solve
+
+    res: dict = {}
+    items: list[dict] = []
+    faces = _match_faces(M["faces"], step, M["keep_faces"])
     solve.progress("对新实体重新做有限元")
     size = max(M["size"]) * 1.3
-    again = new_study(study, str(step), faces, size)
+    again = new_study(study, step, faces, size)
     res["study"] = again
     try:
         work = _by_case(again, _inner(again)[0], ccx, size)
@@ -233,4 +285,6 @@ def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]
         if one.get("volume_mm3"):
             one["mass_kg"] = round(one["volume_mm3"] * 1e-9 * float(mat["density_kg_m3"]), 5)
         data["designs"].append(one)
-    return data, list(LIMITS)
+    smooth_ones = [d for d in data["designs"] if (d.get("cad") or {}).get("adopted")]
+    solid_ones = [d for d in data["designs"] if d.get("step_path")]
+    return data, list(SMOOTH_LIMITS if smooth_ones and len(smooth_ones) == len(solid_ones) else dict.fromkeys(LIMITS + SMOOTH_LIMITS) if smooth_ones else LIMITS)
