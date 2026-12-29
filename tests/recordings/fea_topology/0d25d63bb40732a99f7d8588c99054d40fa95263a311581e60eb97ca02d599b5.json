@@ -1,0 +1,37 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "0d25d63bb40732a99f7d8588c99054d40fa95263a311581e60eb97ca02d599b5",
+  "response": {
+    "id": "msg_011CiV5mqQ9jwrzp2sBrNxLG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 35,
+          "quote": "留三成五"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "激光切割的板件，截面沿 y 不变",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [
+        {
+          "axis": "x",
+          "quote": "左右对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

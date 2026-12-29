@@ -56,7 +56,7 @@ ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束
 ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
-ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
+ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3", "7.13.4")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
 
 
 # ------------------------------------------------------------------ 界面小工具
@@ -2967,6 +2967,39 @@ def row_7_13_3():
     return row("7.13.3", "断开的结果被拦下", checks, pngs)
 
 
+def row_7_13_4():
+    """一句话起草拓扑优化（真模型的录制回放）：“减重一半，只能从上面铣”→ 留 50 %、刀具从 +z 进来，数对得上（0 误差）；没说减多少的 → 追问，不替人定"""
+    from freecad_addon.gui import fem_topo_panel as P
+
+    _doc, an, _b = _topo_block("r7134")
+    en = os.environ.get("FAP_LANG") == "en"
+    old = os.environ.get("FAP_LLM_REPLAY")
+    os.environ["FAP_LLM_REPLAY"] = str(ROOT / "tests" / "recordings" / "fea_topology")
+    p = P.show(an)
+    p.form.setMinimumWidth(620)
+    got, pngs = [], []
+    try:
+        for k, text in enumerate(["Cut the weight in half. We can only mill it from the front." if en else "减重一半，只能从上面铣", "尽量轻一点，3D 打印"]):
+            p.say.setPlainText(text)
+            p.ai.click()
+            wait(lambda: p.ai.isEnabled(), 60, "起草完")
+            pump(0.5)
+            pngs.append(shot(f"r7134-draft{k + 1}"))
+            got.append((p.config(), p.ai_info.text()))
+    finally:
+        os.environ.pop("FAP_LLM_REPLAY") if old is None else os.environ.__setitem__("FAP_LLM_REPLAY", old)
+    (a, said), (b, asked) = got
+    checks = [fact("“减重一半”填成留 50 %", a["ratios"] == "50", str(a)),
+              fact("刀具方向填对，并请人对照坐标轴", a["making"] == ("one-y" if en else "one+z") and ("-y" if en else "+z") in said, said),
+              fact("没说的最小壁厚用程序的建议值", float(a["min_size"]) > 0, a["min_size"]),
+              fact("没说减多少：留空并追问", b["ratios"] == "" and b["making"] == "" and ("How much" if en else "多少") in asked, asked),
+              fact("没有直接开始算，等人确认", not p.running and p.result is None, "")]
+    p.go.click()
+    pump(0.5)
+    checks.append(fact("留空就点开始：不算，说要填什么", not p.running and ("35" in p.state.text()), p.state.text()))
+    return row("7.13.4", "一句话起草拓扑优化", checks, pngs)
+
+
 def _bracket(name: str, size: float = 5.0):
     """带特征树的 L 形支架：两孔固定，底板端面向下 600 N，6061-T6"""
     import FreeCAD
@@ -3343,7 +3376,7 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
          "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
          "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3,
-         "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3}
+         "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3, "7.13.4": row_7_13_4}
 
 
 def _close_leftovers(mw) -> None:

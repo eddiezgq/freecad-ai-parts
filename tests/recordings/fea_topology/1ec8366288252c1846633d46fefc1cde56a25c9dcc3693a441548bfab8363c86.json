@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "1ec8366288252c1846633d46fefc1cde56a25c9dcc3693a441548bfab8363c86",
+  "response": {
+    "id": "671cd453-3b18-4335-abdc-ee64b79edcb4",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 40,
+          "quote": "减重 40%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "单面加工",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [
+        "单面加工的刀具是从哪一侧进来的（+x 右、-x 左、+y 后、-y 前、+z 上、-z 下）？"
+      ],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

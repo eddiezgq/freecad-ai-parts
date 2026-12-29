@@ -1,0 +1,33 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "f53c89bf23a68742befc739024b32b3a55eb33c71dd47f0ac1932901ce9e46b6",
+  "response": {
+    "id": "82988d22-dd39-46b5-a809-7aedcc30e4f9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 30,
+          "quote": "去掉三成材料"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [
+        {
+          "axis": "x",
+          "quote": "左右对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}
