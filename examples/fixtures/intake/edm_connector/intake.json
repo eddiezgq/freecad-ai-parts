@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.3,
-  "合计": 50.1
+  "合计": 50.5
  },
  "rules": {
   "fixture-families": "1",
@@ -62,7 +62,7 @@
    "why": [
     "底面上找不到够多上下一路是实体的压紧点"
    ],
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "family": "bore",
@@ -84,7 +84,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 6.0,
-   "seconds": 47.1
+   "seconds": 47.6
   }
  ],
  "illustrative": true,

@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.2,
-  "合计": 25.1
+  "合计": 27.7
  },
  "rules": {
   "fixture-families": "1",
@@ -47,13 +47,13 @@
    "why": [
     "夹得住，但会压出印子：额定力矩时 压板1 和外圆的接触压强 1184 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 11.0%，可是至少要 85%"
    ],
-   "seconds": 2.2
+   "seconds": 2.4
   },
   {
    "family": "cradle",
    "outcome": "passed",
    "s_star": 6.14,
-   "seconds": 6.5
+   "seconds": 6.8
   }
  ],
  "illustrative": true,
@@ -88,7 +88,7 @@
   "torque_low": 0.6403,
   "torque_high": 1.0,
   "yield_need_mpa": 111.1,
-  "seconds": 15.4
+  "seconds": 17.3
  },
  "scheme": "edm_fork_rod",
  "result": "examples/fixtures/intake/edm_fork_rod/auto.json"

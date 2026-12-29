@@ -1,0 +1,136 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_mycami2",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_mycami2",
+  "step": "edm_mycami2.step",
+  "step_sha256": "26353d3e856378071c4a890b0297f2b5ee4bd1168403a15487cf26a63265c235",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_mycami2/geometry.json",
+  "bbox_mm": [
+   56.0,
+   146.1838,
+   97.5061
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.9,
+  "合计": 95.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "压板鼻端的凸台压在面上的不够多",
+    "躲开定位件以后，压点或支承点不够",
+    "支承围不住零件重心"
+   ],
+   "seconds": 28.6
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "s_star": 2.35,
+   "why": [
+    "夹得住只有 2.35 倍，要求 3.93 倍"
+   ],
+   "seconds": 7.3
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø4 不在库里卡盘的夹持范围里",
+    "外圆 Ø12 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø12 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø12 太细，三个 42 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 2.15,
+   "why": [
+    "夹得住只有 2.15 倍，要求 3.93 倍"
+   ],
+   "seconds": 9.3
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 46.7
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "底面 F25 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
+   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_mycami2/auto.json"
+}

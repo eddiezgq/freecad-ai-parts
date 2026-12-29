@@ -1,0 +1,76 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_gear_sti",
+ "source": {
+  "part": "edm_gear_sti",
+  "geometry": "examples/fixtures/intake/edm_gear_sti/geometry.json",
+  "step_sha256": "4891eaa86a9f6524ec53cff09b6b9cd92f6d9a6b63504287948e27e8d4c9a790",
+  "result": "examples/fixtures/intake/edm_gear_sti/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 86,
+  "edges": 236,
+  "bbox_mm": [
+   118.0,
+   117.2492,
+   25.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cone": 2,
+   "r0:s:cylinder": 57,
+   "r0:s:plane": 27,
+   "r1:0bc18227c496": 2,
+   "r1:2d193c7d0d26": 1,
+   "r1:5491488ddd7e": 2,
+   "r1:75d208a8cef9": 2,
+   "r1:8d2d4464ea44": 2,
+   "r1:a204ab4978a3": 1,
+   "r1:aaf507d4d595": 18,
+   "r1:c3dc685d1e83": 18,
+   "r1:d9cb8ab2e965": 2,
+   "r1:e770a9ec978d": 2,
+   "r1:eb7bdd21b848": 36,
+   "r2:1b1ce218618e": 36,
+   "r2:21e83d3dc77c": 2,
+   "r2:481d15eb7d9c": 2,
+   "r2:5df6ad3b70f1": 2,
+   "r2:6c937c55b8f6": 2,
+   "r2:6f9c2715b998": 1,
+   "r2:76f80065bd1b": 18,
+   "r2:79fba9b78fa6": 2,
+   "r2:d8da3de310d0": 1,
+   "r2:e912b59f95af": 2,
+   "r2:fb20770f636b": 18,
+   "r3:2cadadbeef45": 1,
+   "r3:304264aa129c": 1,
+   "r3:66c6064ff629": 18,
+   "r3:905e5e311b70": 2,
+   "r3:b3dd4a559b6b": 2,
+   "r3:b7a32f317529": 2,
+   "r3:bd8863c1b33b": 36,
+   "r3:c20b789d4b24": 2,
+   "r3:e0aac06b24ec": 2,
+   "r3:e51ace1b13c6": 18,
+   "r3:fbf79c7c1b91": 2
+  }
+ },
+ "scheme": {
+  "mode": "hole+face"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 24.097,
+  "stuck": [
+   "方案族模板：端面环带宽 3.914 mm，放不下离两边都 ≥ 3 的支承点"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

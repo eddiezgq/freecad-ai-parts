@@ -49,7 +49,7 @@
  },
  "result": {
   "assembled": false,
-  "seconds": 119.637,
+  "seconds": 194.723,
   "stuck": [
    "方案族模板：端面环带宽 4.626 mm，放不下离两边都 ≥ 3 的支承点"
   ]

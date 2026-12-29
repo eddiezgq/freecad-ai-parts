@@ -403,7 +403,7 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 40.893,
+  "seconds": 42.495,
   "locating": "warn",
   "hold": {
    "status": "pass",

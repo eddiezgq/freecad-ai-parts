@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.2,
-  "合计": 366.2
+  "合计": 366.6
  },
  "rules": {
   "fixture-families": "1",
@@ -47,7 +47,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "cradle",
@@ -55,7 +55,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -63,7 +63,7 @@
    "why": [
     "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "bore",
@@ -71,7 +71,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "flat4",
@@ -87,7 +87,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 3.99,
-   "seconds": 363.7
+   "seconds": 364.0
   }
  ],
  "illustrative": true,

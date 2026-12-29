@@ -57,6 +57,8 @@ def unchecked(auto: Mapping | None) -> list[str]:
             "bore": ["销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
             "axle": ["轴的弯曲没有算。", *hollow],
             "cradle": ["轴的弯曲没有算。半圆座、压瓦按配镗后间隙 0.05 mm 算压痕；没配镗、间隙大了压痕会深。", *hollow],
+            "chuck": ["夹紧力按目录的新卡盘数据上下各放宽四分之一；软爪的变形、爪和基爪的连接没有算。"],
+            "soft": ["夹紧力按说明书的新钳数据上下各放宽四分之一；软钳口的变形、凹槽铣得准不准没有算。"],
             "vise": ["夹紧力按说明书的新钳数据上下各放宽四分之一；钳口贴不贴得实、活动钳口会不会上翘没有算。"]}.get(k, [])
 
 
@@ -77,11 +79,15 @@ def torque(run: Mapping, c: Mapping) -> str:
     """每种压板该拧多少。上限向下取整、下限向上取整到 1 N·m；取整后没有余地的写明"""
     if c["status"] != "pass" or "torque_low" not in c:
         return ""
-    if (s := next(iter((run.get("straps") or {}).values()), {})).get("vise"):      # 平口钳：夹紧力的几成先换成手柄力矩
-        full, now = s.get("rated") or s["torque"], CR.vise_force(s["torque"])
-        a = max(CR.vise_torque(c["torque_low"], s["torque"]), CR.vise_torque(float(CR.table()["params"]["torque_min_share"]["value"]) * CR.vise_force(full) / now, s["torque"]) if now else 0.0)
-        lo, hi = math.ceil(a - 1e-9), math.floor(CR.vise_torque(c["torque_high"], s["torque"]) + 1e-9)
-        return "<p><b>手柄拧紧力矩按这张表：</b></p>" + _table(("夹紧件", "最大", "这个零件拧到"), [("平口钳手柄", f"{full:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{hi} N·m，要用定力矩扳手")])
+    s = next(iter((run.get("straps") or {}).values()), {})
+    if s.get("vise") or s.get("chuck"):                    # 平口钳、卡盘：夹紧力的几成先换成手柄力矩
+        full = s.get("max") or s.get("rated") or s["torque"]
+        to = (lambda q: q * s["torque"]) if s.get("chuck") else lambda q: CR.vise_torque(q, s["torque"])
+        a = to(c["torque_low"])
+        if "max" not in s:                                 # 平口钳的平钳口：不低于最大夹紧力的四成；软爪、软钳口按需要选的力矩，没有这一条
+            a = max(a, CR.vise_torque(float(CR.table()["params"]["torque_min_share"]["value"]) * CR.vise_force(full) / CR.vise_force(s["torque"]), s["torque"]))
+        lo, hi = math.ceil(a - 1e-9), math.floor(to(c["torque_high"]) + 1e-9)
+        return "<p><b>手柄拧紧力矩按这张表：</b></p>" + _table(("夹紧件", "最大", "这个零件拧到"), [("卡盘扳手" if s.get("chuck") else "平口钳手柄", f"{full:g} N·m", f"{lo}–{hi} N·m" if lo <= hi else f"{hi} N·m，要用定力矩扳手")])
     straps, least = run.get("straps") or {}, float(CR.table()["params"]["torque_min_share"]["value"])
     rows = []
     for t, rated in sorted({(s["torque"], s.get("rated") or s["torque"]) for s in straps.values()}):
@@ -124,6 +130,12 @@ def friendly(cid: str) -> str:
         return f"压瓦，扣 Ø{m[2]} 外圆，{m[3]} × {m[4]}，高 {m[5]}（配 {m[1].upper()} 压板）"
     if m := re.search(r"\.pp-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
         return f"平行垫铁 长 {m[1]}、厚 {m[2]}、高 {m[3]}"
+    if m := re.search(r"\.sjc-([io])([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"三爪软爪，{'车' if m[1] == 'i' else '镗'}到 Ø{m[2]}，径向长 {m[3]}、宽 {m[4]}、高 {m[5]}（三个一副）"
+    if m := re.search(r"\.sjv-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
+        return f"软钳口，长 {m[1]}、厚 {m[2]}、高 {m[3]}，照零件铣凹槽（两块一副）"
+    if m := re.search(r"\.roehm-[^.]*\.duro-m-(\d+)$", cid):
+        return f"三爪卡盘 Röhm DURO-M {m[1]}"
     if m := re.search(r"\.kurt-[^.]*\.(\w+)$", cid):
         return f"6 英寸平口钳 Kurt {m[1].upper()}"
     if m := re.search(r"\.rb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
@@ -214,6 +226,8 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
             k = int(d[1:])
             tf = EP.seat_flange(k)
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, tf - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 2 * n, "装半圆座，每块两颗")
+        elif ".roehm-" in cid:
+            add("装卡盘的过渡盘或压板、螺栓", n, "把卡盘平放装在机床工作台上；卡盘背面的安装孔照厂家目录，尺寸没录")
         elif ".kurt-" in cid:
             add("1/2 英寸 T 形槽螺栓、螺母", 4 * n, "把平口钳装在机床工作台上，长度按工作台的 T 形槽定；孔位照平口钳说明书图 5")
         elif short.startswith(("vb-", "vbf-")):

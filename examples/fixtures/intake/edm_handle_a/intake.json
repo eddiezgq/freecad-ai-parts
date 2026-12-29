@@ -16,11 +16,11 @@
   "shape_class": "plate"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
-  "读零件": 1.5,
-  "合计": 13.0
+  "读零件": 1.6,
+  "合计": 19.4
  },
  "rules": {
   "fixture-families": "1",
@@ -46,7 +46,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "cradle",
@@ -54,7 +54,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -62,7 +62,7 @@
    "why": [
     "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "bore",
@@ -70,7 +70,7 @@
    "why": [
     "没有在零件中间、孔壁完整、从端面插得进销的孔"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "flat4",
@@ -78,7 +78,7 @@
    "why": [
     "没有够大、放平后在最下面的平面"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "site",
@@ -97,23 +97,46 @@
    "why": [
     "没有一对平行、够大、正对着的侧面，平口钳夹不住"
    ],
-   "seconds": 0.1
-  }
- ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 4.7
- },
- "gaps": [
-  {
-   "kind": "no_support_place",
-   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø6.35 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   "seconds": 0.2
   },
   {
-   "kind": "no_support_place",
-   "text": "底面 F11 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
-   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 40 mm，碰到卡盘面",
+    "端面下面还伸出 34.92 mm，碰到卡盘面",
+    "外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø6.35 太细，三个 36 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 12.5,
+   "seconds": 9.8
   }
  ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "dent": {
+   "pressure_mpa": 97.9,
+   "limit_mpa": 392.4,
+   "where": "软钳口"
+  },
+  "stress_mpa": 146.5,
+  "torque_low": 0.3145,
+  "torque_high": 1.0,
+  "yield_need_mpa": 69.1,
+  "seconds": 0.7
+ },
+ "scheme": "edm_handle_a",
  "result": "examples/fixtures/intake/edm_handle_a/auto.json"
 }

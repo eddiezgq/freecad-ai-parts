@@ -22,7 +22,7 @@
    "size_ratio": 1.1307,
    "family": false,
    "outcome": "failed",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "tries": [
     {
      "stage": "照模板放件",
@@ -114,8 +114,8 @@
  "route": "scratch",
  "verdict": "failed",
  "seconds": {
-  "读零件": 1.4,
-  "合计": 245.0
+  "读零件": 1.5,
+  "合计": 397.6
  },
  "rules": {
   "fixture-families": "1",
@@ -141,7 +141,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "cradle",
@@ -149,7 +149,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -157,15 +157,15 @@
    "why": [
     "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "bore",
    "outcome": "failed",
    "why": [
-    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
    ],
-   "seconds": 0.1
+   "seconds": 0.4
   },
   {
    "family": "flat4",
@@ -173,7 +173,7 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "site",
@@ -184,7 +184,7 @@
     "外形上找不到三处能把零件定死的靠点",
     "没有能靠两根柱的外圆，或者不是绕它的回转件"
    ],
-   "seconds": 120.8
+   "seconds": 126.5
   },
   {
    "family": "vise",
@@ -192,12 +192,30 @@
    "why": [
     "没有一对平行、够大、正对着的侧面，平口钳夹不住"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.18,
+   "why": [
+    "夹得住只有 2.18 倍，要求 3.93 倍"
+   ],
+   "seconds": 41.6
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 29.5
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 119.9
+  "seconds": 195.1
  },
  "gaps": [
   {

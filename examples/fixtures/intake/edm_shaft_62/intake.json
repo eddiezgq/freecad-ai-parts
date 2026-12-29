@@ -1,0 +1,138 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_shaft_62",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_shaft_62",
+  "step": "edm_shaft_62.step",
+  "step_sha256": "e56777135a3701525b3593eca327961f21beb7d53109bd0d88754d61792f9b9e",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_shaft_62/geometry.json",
+  "bbox_mm": [
+   9.525,
+   9.4556,
+   61.9252
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 8.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø4.7244 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 2.7
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø9.525 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø9.525 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø9.525 太细，三个 42 mm 宽的爪互相碰",
+    "端面下面还伸出 14.68 mm，碰到卡盘面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "能夹的地方沿钳口方向太窄，夹住了还会转",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 3.0
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø4.7244 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  },
+  {
+   "kind": "other_check",
+   "text": "方案族模板：Ø9.525 段长 46.43 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.35 段长 11.81 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø4.826 段长 1.27 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø9.525 段长 46.43 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø6.35 段长 11.81 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 …"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_shaft_62/auto.json"
+}

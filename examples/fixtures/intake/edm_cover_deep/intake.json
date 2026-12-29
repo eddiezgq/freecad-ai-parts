@@ -27,8 +27,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 3.7,
-  "合计": 121.7
+  "读零件": 4.2,
+  "合计": 116.0
  },
  "rules": {
   "fixture-families": "1",
@@ -45,7 +45,7 @@
    "why": [
     "放不下"
    ],
-   "seconds": 0.5
+   "seconds": 0.6
   },
   {
    "family": "axle",
@@ -61,7 +61,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.3
   },
   {
    "family": "pins",
@@ -69,7 +69,7 @@
    "why": [
     "压板伸得进来的压紧点围不住零件重心"
    ],
-   "seconds": 26.9
+   "seconds": 24.0
   },
   {
    "family": "bore",
@@ -91,7 +91,7 @@
    "family": "site",
    "outcome": "passed",
    "s_star": 4.0,
-   "seconds": 82.9
+   "seconds": 79.1
   }
  ],
  "illustrative": true,
@@ -106,7 +106,7 @@
   "torque_low": 0.9828,
   "torque_high": 1.0,
   "yield_need_mpa": 170.9,
-  "seconds": 3.3
+  "seconds": 3.5
  },
  "scheme": "edm_cover_deep",
  "result": "examples/fixtures/intake/edm_cover_deep/auto.json"

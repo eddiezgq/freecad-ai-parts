@@ -332,6 +332,54 @@ def bench_vise(boxes):
     return out
 
 
+def scroll_chuck(boxes):
+    """三爪卡盘的盘体：外径、高照目录，三条爪槽、扳手孔是示意"""
+    (x0, _, _), (x1, _, h) = boxes[0]
+    r = (x1 - x0) / 2
+    return [("vise", cylinder(0.0, 0.0, 0.0, 0.3 * h, r, 96)), ("vise", cylinder(0.0, 0.0, 0.3 * h, h, 0.985 * r, 96)),
+            *(("hole", prism([(0.2 * r, -4.0), (0.97 * r, -4.0), (0.97 * r, 4.0), (0.2 * r, 4.0)], h, h + 0.3, ((0.0, 0.0), (np.cos(a), np.sin(a))))) for a in np.radians((0, 120, 240)))]
+
+
+def chuck_jaw(cid, origin, rot, boxes):
+    """软爪：爪面按零件直径加工成圆弧，带一圈台阶。尺寸从编号和外包取"""
+    m = re.search(r"\.sjc-([io])([\d.]+)-([\d.]+)x([\d.]+)x", cid)
+    inner, r, L, w = m[1] == "i", float(m[2]) / 2, float(m[3]), float(m[4])
+    zf, zl, zt = origin[2], min(b[1][2] for b in boxes), max(b[1][2] for b in boxes)
+    a = np.radians(rot)
+    ux, uy, lg = np.cos(a), np.sin(a), 5.0
+    c = (origin[0] - r * ux, origin[1] - r * uy)            # 轴线
+    ys = np.linspace(-w / 2, w / 2, 9)
+    arc = [(np.sqrt(max(r * r - y * y, 0.0)), y) for y in ys]
+    lo, hi = (r - (L - lg), r + lg) if inner else (r - lg, r + (L - lg))
+    out = []
+    for (x0, y0), (x1, y1) in itertools.pairwise(arc):
+        for za, xa, xb in ((zl, lo, hi), (zt, None, None)):
+            q = [(xa, y0), (xb, y0), (xb, y1), (xa, y1)] if xa is not None else [(lo, y0), (x0, y0), (x1, y1), (lo, y1)] if inner else [(x0, y0), (hi, y0), (hi, y1), (x1, y1)]
+            out.append(("clamp", prism(q, zf if xa is not None else zl, za, (c, (ux, uy)))))
+    return out
+
+
+def soft_jaw(step, box, m, off):
+    """软钳口：毛坯减去零件的真实形状"""
+    import tempfile
+
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Pnt
+    from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
+
+    from tools.fixture_m1 import extract_part_occ as X
+    back = lambda p: [sum(m[r][k] * (p[r] - off[r]) for r in range(3)) for k in range(3)]
+    p, q = back(box[0]), back(box[1])
+    cut = BRepAlgoAPI_Cut(BRepPrimAPI_MakeBox(gp_Pnt(*[min(c) for c in zip(p, q, strict=True)]), gp_Pnt(*[max(c) for c in zip(p, q, strict=True)])).Shape(), X.load_step(str(step))).Shape()
+    with tempfile.TemporaryDirectory() as tmp:
+        w = STEPControl_Writer()
+        w.Transfer(cut, STEPControl_AsIs)
+        w.Write(f"{tmp}/jaw.step")
+        t, _ = RT.face_tris(f"{tmp}/jaw.step", 0.3)
+    return t @ np.array(m, dtype=float).T + np.array(off, dtype=float)
+
+
 def side_clamp(comp, origin, rot, press):
     """侧压器：外形、推压面高度和宽按元件参数，钳口画到顶住零件的位置；底座、凸轮盘、六角头的细节比例是示意"""
     v = lambda k: (comp["params"].get(k) or {}).get("value")
@@ -394,7 +442,7 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
     tris, cols = [place(Pt)], [np.tile(COL["part"], (len(Pt), 1))]
     rp, rc = J.real_library()
     ad = [c for b in rp for c in SB.adapters(b)] if run.get("base_plate") else []     # 小孔距过渡板（ADR-0260 S9）
-    bench = bool(sch) and sch["pieces"][0]["kind"] == "vise"      # 平口钳：下面画一块机床工作台
+    bench = bool(sch) and sch["pieces"][0]["kind"] in ("vise", "chuck")      # 平口钳：下面画一块机床工作台
     drill = run.get("drill")                              # 按零件开孔的底板（ADR-0260 S11）：整块画，只画表里的孔
     if drill:
         ref = next(r for r in [*DR.refs(rp), *DR.small_plates(rp)] if f"-m{F._plate_thread(r)[2]}-" in plate_id)
@@ -418,6 +466,13 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
             if pc["kind"] == "vise":
                 for k, t in bench_vise(pc["boxes"]):
                     add(k, t)
+                continue
+            if pc["kind"] == "chuck" or ".sjc-" in pc["id"]:
+                for k, t in scroll_chuck(pc["boxes"]) if pc["kind"] == "chuck" else chuck_jaw(pc["id"], pc["origin"], pc["rot"], pc["boxes"]):
+                    add(k, t)
+                continue
+            if ".sjv-" in pc["id"]:
+                add("clamp" if pc["role"] == "clamp" else "locate", soft_jaw(step, pc["boxes"][0], sch["rotation"], sch["offset"]))
                 continue
             if pc["kind"] == "clamp_strap":
                 got = strap(pc["id"], pc["origin"], pc["rot"], pc["boxes"], pad_h, heel=False)
@@ -540,7 +595,7 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "vise": "平口钳（Kurt DX6）", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
+             "aux": "辅助支承", "vise": "平口钳（Kurt DX6）" if ".kurt-" in str(case["fixture_matrix"].get("plate")) else "三爪卡盘（Röhm DURO-M）", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["table"], label="机床工作台") if "vise" in used else Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "vise", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)

@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 1.5,
-  "合计": 14.4
+  "读零件": 1.3,
+  "合计": 13.9
  },
  "rules": {
   "fixture-families": "1",
@@ -46,7 +46,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "cradle",
@@ -54,7 +54,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "family": "pins",
@@ -75,7 +75,7 @@
   "torque_low": 0.9853,
   "torque_high": 1.0,
   "yield_need_mpa": 128.3,
-  "seconds": 0.7
+  "seconds": 0.6
  },
  "scheme": "edm_rear_plate",
  "result": "examples/fixtures/intake/edm_rear_plate/auto.json"

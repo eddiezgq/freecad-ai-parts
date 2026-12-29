@@ -1,0 +1,143 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_drill_shaft",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_drill_shaft",
+  "step": "edm_drill_shaft.step",
+  "step_sha256": "0773a4c9d6b23150e367cdff70d071c9cb93297b4f5f8e7afc56ce55484b6294",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_drill_shaft/geometry.json",
+  "bbox_mm": [
+   24.13,
+   24.0418,
+   85.852
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.9,
+  "合计": 35.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "5"
+ },
+ "templates": [
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø6.604 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 27.4
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 54.93 mm，碰到卡盘面",
+    "端面下面还伸出 66.29 mm，碰到卡盘面",
+    "端面下面还伸出 61.34 mm，碰到卡盘面",
+    "端面下面还伸出 38.86 mm，碰到卡盘面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 4.92,
+   "seconds": 4.3
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "share_of": "force",
+  "dent": {
+   "pressure_mpa": 351.4,
+   "limit_mpa": 392.4,
+   "where": "软钳口"
+  },
+  "stress_mpa": 156.4,
+  "torque_low": 0.7991,
+  "torque_high": 1.0,
+  "yield_need_mpa": 187.5,
+  "seconds": 0.4
+ },
+ "scheme": "edm_drill_shaft",
+ "result": "examples/fixtures/intake/edm_drill_shaft/auto.json"
+}

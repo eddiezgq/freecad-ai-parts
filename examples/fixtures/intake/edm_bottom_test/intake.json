@@ -19,8 +19,8 @@
  "route": "template",
  "verdict": "passed",
  "seconds": {
-  "读零件": 19.4,
-  "合计": 58.9
+  "读零件": 19.2,
+  "合计": 59.7
  },
  "rules": {
   "fixture-families": "1",
@@ -76,7 +76,7 @@
    "family": "flat4",
    "outcome": "passed",
    "s_star": 4.33,
-   "seconds": 13.5
+   "seconds": 13.3
   }
  ],
  "illustrative": true,
@@ -91,7 +91,7 @@
   "torque_low": 0.9079,
   "torque_high": 1.0,
   "yield_need_mpa": 183.2,
-  "seconds": 8.3
+  "seconds": 8.8
  },
  "scheme": "edm_bottom_test",
  "result": "examples/fixtures/intake/edm_bottom_test/auto.json"

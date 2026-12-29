@@ -46,7 +46,7 @@
  },
  "result": {
   "assembled": false,
-  "seconds": 3.862,
+  "seconds": 16.271,
   "stuck": [
    "方案族模板：识别结果里没有“孔加端面”候选，盘套模板放不了"
   ]

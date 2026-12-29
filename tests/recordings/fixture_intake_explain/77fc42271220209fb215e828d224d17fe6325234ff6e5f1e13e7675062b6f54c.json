@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "77fc42271220209fb215e828d224d17fe6325234ff6e5f1e13e7675062b6f54c",
+  "response": {
+    "id": "msg_011CiTfGNq8UCUuVaitoiRQR",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单为空，没有可先补的件",
+      "pick": 0,
+      "why": "卡在两处。{{g1}}：端面上找不到能围住中心、且下面一路是实体的支承点（零件靠着定位的接触点），点围不住中心，一压紧零件就容易翘起或晃动。{{g2}}：端面环带太窄，放不下离内外两边都留够余量的支承点，点贴着边缘，压紧时容易压塌边或打滑，装不稳。\n\n库里能补的清单是空的，这不是补件能解决的，所以没有哪一样可以先补。"
+    }
+  }
+}

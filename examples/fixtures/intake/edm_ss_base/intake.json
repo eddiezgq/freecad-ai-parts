@@ -20,7 +20,7 @@
  "verdict": "passed",
  "seconds": {
   "读零件": 0.5,
-  "合计": 16.5
+  "合计": 16.4
  },
  "rules": {
   "fixture-families": "1",

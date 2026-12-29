@@ -16,11 +16,11 @@
   "shape_class": "block"
  },
  "sources": [],
- "route": "scratch",
- "verdict": "failed",
+ "route": "template",
+ "verdict": "passed",
  "seconds": {
   "读零件": 0.3,
-  "合计": 32.3
+  "合计": 27.1
  },
  "rules": {
   "fixture-families": "1",
@@ -46,7 +46,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "cradle",
@@ -54,7 +54,7 @@
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "pins",
@@ -78,7 +78,7 @@
    "why": [
     "没有两个互相垂直、在最外边的侧面能靠挡块"
    ],
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "family": "site",
@@ -89,7 +89,7 @@
     "躲开定位件以后，压点或支承点不够",
     "支承围不住零件重心"
    ],
-   "seconds": 14.6
+   "seconds": 15.0
   },
   {
    "family": "vise",
@@ -99,18 +99,41 @@
     "钳口高度里，两个侧面没有正对着、一路实心的地方"
    ],
    "seconds": 0.2
-  }
- ],
- "scratch": {
-  "outcome": "failed",
-  "seconds": 15.4
- },
- "gaps": [
+  },
   {
-   "kind": "no_support_place",
-   "text": "底面 F30 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
-   "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø18.97 不在库里卡盘的夹持范围里",
+    "孔 Ø17.86 不在库里卡盘的夹持范围里",
+    "孔 Ø11.91 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 6.37,
+   "seconds": 9.4
   }
  ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "share_of": "force",
+  "stress_mpa": 151.1,
+  "torque_low": 0.6172,
+  "torque_high": 1.0,
+  "yield_need_mpa": 139.9,
+  "seconds": 0.1
+ },
+ "scheme": "edm_htj",
  "result": "examples/fixtures/intake/edm_htj/auto.json"
 }

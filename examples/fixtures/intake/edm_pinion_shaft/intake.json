@@ -20,7 +20,7 @@
  "verdict": "crushed",
  "seconds": {
   "读零件": 1.0,
-  "合计": 191.8
+  "合计": 239.3
  },
  "rules": {
   "fixture-families": "1",
@@ -48,7 +48,7 @@
    "why": [
     "夹得住，但会压出印子：额定力矩时 压板1 和外圆的接触压强 1245 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 9.9%，可是至少要 66%"
    ],
-   "seconds": 4.5
+   "seconds": 4.6
   },
   {
    "family": "cradle",
@@ -92,7 +92,7 @@
     "外形上找不到三处能把零件定死的靠点",
     "没有能靠两根柱的外圆，或者不是绕它的回转件"
    ],
-   "seconds": 16.5
+   "seconds": 16.8
   },
   {
    "family": "vise",
@@ -101,11 +101,29 @@
     "没有一对平行、够大、正对着的侧面，平口钳夹不住"
    ],
    "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 1.4,
+   "why": [
+    "夹得住只有 1.4 倍，要求 3.93 倍"
+   ],
+   "seconds": 16.5
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.38,
+   "why": [
+    "夹得住只有 1.38 倍，要求 3.93 倍"
+   ],
+   "seconds": 19.7
   }
  ],
  "scratch": {
   "outcome": "failed",
-  "seconds": 137.6
+  "seconds": 140.5
  },
  "gaps": [
   {

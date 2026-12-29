@@ -63,8 +63,8 @@
   ]
  },
  "seconds": {
-  "合计": 1.741,
-  "半圆座托轴模板（real）": 1.741
+  "合计": 1.865,
+  "半圆座托轴模板（real）": 1.865
  },
  "runs": {
   "real": {
@@ -1335,7 +1335,7 @@
     "torque_low": 0.9804,
     "torque_high": 1.0,
     "yield_need_mpa": 155.7,
-    "seconds": 8.3
+    "seconds": 9.1
    }
   }
  }
