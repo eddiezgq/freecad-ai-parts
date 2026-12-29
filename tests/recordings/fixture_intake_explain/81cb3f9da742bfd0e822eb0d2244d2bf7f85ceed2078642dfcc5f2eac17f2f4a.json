@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "81cb3f9da742bfd0e822eb0d2244d2bf7f85ceed2078642dfcc5f2eac17f2f4a",
+  "response": {
+    "id": "msg_011CiUSVp1JnM5iXDadAg3CH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的那一样：更长的双头螺柱、更高的支承。压紧点太高、现有的够不着，正是{{g2}}卡住的地方，补上它最直接。要说明的是，它只对着{{g2}}，{{g1}}那条它管不到，补完后还得再看结果。",
+      "pick": 1,
+      "why": "{{g1}}：零件外圆的端面上，找不到能围住中心、下面又一路是实体的支承点（支承点就是托住零件的接触位置），所以零件放上去容易晃，一压还可能因为下面是空的而变形。{{g2}}：压紧点的位置太高，库里的螺柱（连接压板、把力传下来的长杆）不够长，支承钉（垫高用的小柱）再加等高支承（垫块）也垫不到位，台阶（压板和压紧点之间的高度差）还超过了板厚上限，压板就压不住零件。"
+    }
+  }
+}

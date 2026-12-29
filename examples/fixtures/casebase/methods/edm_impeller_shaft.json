@@ -1,0 +1,110 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_impeller_shaft",
+ "geometry": "examples/fixtures/intake/edm_impeller_shaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø10.1705 的端面上，找不到三个围得住中心、上下一路是实体的支承点；外圆 Ø6.51822 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 4.9,
+   "outcome": "crushed",
+   "s_star": 4.8,
+   "torque": [
+    0.819,
+    0.007
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板1 和外圆的接触压强 4706 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 0.7%，可是至少要 82%"
+   ],
+   "pieces": 6,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z40.09-c12f9a583c",
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z40.09-393bb5b2b5",
+    "fixture_element.fap-design.dbp-m16-400x300x50",
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+    "fixture_element.fap-design.vbf-m16-v15-40x95x35.309-b46dba0db3"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 5.6,
+   "outcome": "failed",
+   "s_star": 3.85,
+   "why": [
+    "夹得住只有 3.85 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 2.1,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 31.09 mm，碰到卡盘面",
+    "外圆 Ø10.1705 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø10.1705 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø10.1705 太细，三个 42 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 28.5,
+   "outcome": "failed",
+   "s_star": 0.345,
+   "why": [
+    "夹得住只有 0.345 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

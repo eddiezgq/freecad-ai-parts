@@ -1,0 +1,70 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_handle_shaft",
+ "source": {
+  "part": "edm_handle_shaft",
+  "geometry": "examples/fixtures/intake/edm_handle_shaft/geometry.json",
+  "step_sha256": "cceb4d137ee1d9e3562eb25aa96bd89e8f48ef2ff50480fb87216f55e76c14a0",
+  "result": "examples/fixtures/intake/edm_handle_shaft/auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 11,
+  "edges": 19,
+  "bbox_mm": [
+   61.9125,
+   6.35,
+   6.35
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cone": 1,
+   "r0:s:cylinder": 3,
+   "r0:s:plane": 7,
+   "r1:25ae23750f7f": 2,
+   "r1:577b650b25ba": 2,
+   "r1:5eff3bf1ed96": 1,
+   "r1:65a5d44f40cc": 1,
+   "r1:6a45accd3d0e": 1,
+   "r1:c877a95a4e27": 1,
+   "r1:d9cb8ab2e965": 1,
+   "r1:e11837dd24ac": 1,
+   "r1:fc7dc0ef22fd": 1,
+   "r2:064d92d4effb": 2,
+   "r2:080737270c6f": 1,
+   "r2:16cb900fb452": 1,
+   "r2:30433f6c0acb": 1,
+   "r2:46dcd04cb31a": 2,
+   "r2:702c7cb051f3": 1,
+   "r2:7f7069b5fc22": 1,
+   "r2:a3a04601d678": 1,
+   "r2:e4a8f5fffcda": 1,
+   "r3:1895e63a5c00": 1,
+   "r3:27d04a796cb8": 1,
+   "r3:4a4c0f18dded": 1,
+   "r3:4d6cb412f089": 1,
+   "r3:a86c4c7569f0": 1,
+   "r3:ad9ab06b1de7": 2,
+   "r3:b05fec0a111f": 1,
+   "r3:b9d9b76e76fc": 1,
+   "r3:d5f7f7272a73": 2
+  }
+ },
+ "scheme": {
+  "mode": "v-block"
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 4.728,
+  "stuck": [
+   "方案族模板：Ø6.35 段长 45.25 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø5.5562 段长 7.937 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.35 段长 45.25 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø5.5562 段长 7.937 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

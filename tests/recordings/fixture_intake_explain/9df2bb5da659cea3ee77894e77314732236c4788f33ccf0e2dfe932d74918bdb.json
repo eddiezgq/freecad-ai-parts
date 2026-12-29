@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "9df2bb5da659cea3ee77894e77314732236c4788f33ccf0e2dfe932d74918bdb",
+  "response": {
+    "id": "msg_011CiUSE6fUZeBErqwRmdthX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪一样可以先补。这次的结论要结合上面那条材料假定来看。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼得出来，但要夹得住，压板的力矩（拧紧的扭力）得拧到一个下限以上，而要不把零件压坏，力矩又不能超过一个上限，现在下限比上限还高，没有能用的拧法。力太小，切削时零件会松动移位（夹不住）；力够了，零件受力处的应力（材料内部单位面积上的受力）会超过许用值（安全范围），零件就会被压坏或压变形。这里材料没给，程序按一种常见碳素结构钢假定，所以这个结论建立在这个假定上。"
+    }
+  }
+}

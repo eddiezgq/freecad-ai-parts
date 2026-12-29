@@ -1,0 +1,104 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_handwheel",
+ "geometry": "examples/fixtures/intake/edm_handwheel/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.9,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "孔 Ø19.05 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；零件上没有离轴线够远的竖直平面，止不住转；孔 Ø19.05 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 133.5,
+   "outcome": "passed",
+   "s_star": 4.5,
+   "torque": [
+    0.8736,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 7,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z40.4-c6f9a65b64",
+    "fixture_element.fap-design.dbp-m16-600x600x50",
+    "fixture_element.fap-design.sp-m16-d35x40.4-d6d464f9",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上",
+    "夹持宽度 12.7 mm，下面放不下两条 10 mm 厚的平行垫铁"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø292.1 不在库里卡盘的夹持范围里",
+    "转到哪个角度都凑不齐三处圆柱面",
+    "爪的位置上有零件别的部分",
+    "孔 Ø19.05 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 1.2,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里"
+   ]
+  }
+ ]
+}

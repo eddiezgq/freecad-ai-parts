@@ -1,0 +1,119 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_tee",
+ "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.8,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø152.4 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 135 要在 10–100 之间（R1）",
+    "侧定位柱高 145 要在 10–140 之间（R1）",
+    "轴线要抬到 130 mm，托 Ø152.4 的 V 形块高 99.74、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 135 mm，托 Ø152.4 的 V 形块高 104.7、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 1.2,
+   "outcome": "failed",
+   "why": [
+    "侧定位柱高 105 要在 10–100 之间（R1）",
+    "侧定位柱高 145 要在 10–140 之间（R1）",
+    "托 Ø152.4 的半圆座高 99.5、长只有 30，又高又窄立不稳，生成不了",
+    "托 Ø152.4 的半圆座高 104.5、长只有 40，又高又窄立不稳，生成不了"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 6.3,
+   "outcome": "passed",
+   "s_star": 4.24,
+   "torque": [
+    0.9272,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 5,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+    "fixture_element.fap-design.dbp-m12-400x300x50",
+    "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 9.8,
+   "outcome": "passed",
+   "s_star": 7.81,
+   "torque": [
+    0.5034,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.34-b0aaa0a8eb",
+    "fixture_element.fap-design.dbp-m12-400x300x50",
+    "fixture_element.fap-design.ps-m12-c7.924-od25x9-1a8d54e5",
+    "fixture_element.fap-design.ps-m12-r7.924-od25x9-cab2f3fc",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "夹持宽度 269.7 mm，钳口最大只能开到 230.6 mm",
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 111.7,
+   "outcome": "failed",
+   "s_star": 3.02,
+   "why": [
+    "夹得住只有 3.02 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 5.3,
+   "outcome": "failed",
+   "why": [
+    "零件加两块软钳口宽 349.7 mm，平口钳开不到",
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深"
+   ]
+  }
+ ]
+}

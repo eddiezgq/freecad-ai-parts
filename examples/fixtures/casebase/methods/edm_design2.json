@@ -1,0 +1,107 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_design2",
+ "geometry": "examples/fixtures/intake/edm_design2/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 2.5,
+   "outcome": "failed",
+   "why": [
+    "侧面太高，挡块够不着",
+    "底面太窄，四个支承之间留不出扳手的地方",
+    "可调挡块的顶丝高度落不到这个面上"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 196.2,
+   "outcome": "passed",
+   "s_star": 6.73,
+   "torque": [
+    0.5842,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 7,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z30.75-7c0ccc0fdd",
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z33.9-3ec87f535b",
+    "fixture_element.fap-design.dbp-m16-500x500x50",
+    "fixture_element.fap-design.sp-m16-d35x30-dc54d711",
+    "fixture_element.fap-design.sp-m16-d35x50-43167479",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 31.2,
+   "outcome": "failed",
+   "s_star": 2.2,
+   "why": [
+    "夹得住只有 2.2 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø39.37 不在库里卡盘的夹持范围里",
+    "孔 Ø23.62 不在库里卡盘的夹持范围里",
+    "孔 Ø15.75 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

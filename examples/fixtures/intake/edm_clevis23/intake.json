@@ -1,0 +1,171 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_clevis23",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_clevis23",
+  "step": "edm_clevis23.step",
+  "step_sha256": "35e16405aeb1447d7c941bf20d8c4ae9e67f5a63f1ead2432dc6281931bfae7b",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_clevis23/geometry.json",
+  "bbox_mm": [
+   251.9685,
+   98.3334,
+   58.2677
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.1,
+  "合计": 15.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_clevis22",
+   "distance": 0.1232,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_htj",
+   "distance": 0.1383,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "大小"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.1401,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "细长",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "nist_ctc_04",
+   "distance": 0.1479,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "扁",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "distance": 0.1529,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "细长",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "大平面"
+   ]
+  },
+  {
+   "id": "nist_ctc_01",
+   "distance": 0.1685,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "细长"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "nist_ctc_03",
+   "distance": 0.1783,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "实心"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.81,
+   "torque": [
+    0.6767,
+    1.0
+   ],
+   "seconds": 12.1
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 90.6,
+  "torque_low": 0.6767,
+  "torque_high": 1.0,
+  "yield_need_mpa": 91.9,
+  "seconds": 0.9
+ },
+ "scheme": "edm_clevis23",
+ "result": "examples/fixtures/intake/edm_clevis23/auto.json"
+}

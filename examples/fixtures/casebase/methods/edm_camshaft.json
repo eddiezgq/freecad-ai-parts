@@ -1,0 +1,97 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_camshaft",
+ "geometry": "examples/fixtures/intake/edm_camshaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 2.5,
+   "outcome": "failed",
+   "s_star": 1.68,
+   "why": [
+    "夹得住只有 1.68 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 2.0,
+   "outcome": "failed",
+   "s_star": 1.48,
+   "why": [
+    "夹得住只有 1.48 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 78.6,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 60 mm，碰到卡盘面",
+    "端面下面还伸出 101.5 mm，碰到卡盘面",
+    "端面下面还伸出 121.5 mm，碰到卡盘面",
+    "端面下面还伸出 141.5 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 37.2,
+   "outcome": "failed",
+   "s_star": 1.66,
+   "why": [
+    "夹得住只有 1.66 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

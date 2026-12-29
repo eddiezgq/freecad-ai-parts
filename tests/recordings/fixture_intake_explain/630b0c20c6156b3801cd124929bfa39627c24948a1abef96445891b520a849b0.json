@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "630b0c20c6156b3801cd124929bfa39627c24948a1abef96445891b520a849b0",
+  "response": {
+    "id": "msg_011CiUSUaatgS3mTcgSsx6vy",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，这不是补件能解决的，所以没有可以先补的东西。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能夹住零件，但压板压下去会把零件压坏。要夹得住，拧紧力矩（拧压板的扭力）就得拧到一定程度。可这样拧时，零件内部的应力（单位面积上承受的力）远远超过材料的许用值（安全上限）。能保证不压坏的力矩，又小到夹不住零件，两头对不上。材料没给，程序暂按常见普通钢假定。"
+    }
+  }
+}

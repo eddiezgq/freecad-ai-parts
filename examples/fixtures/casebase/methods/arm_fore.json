@@ -1,0 +1,92 @@
+{
+ "format": "fixture-methods/1",
+ "id": "arm_fore",
+ "geometry": "examples/fixtures/intake/arm_fore/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 40.2,
+   "outcome": "failed",
+   "s_star": 2.5,
+   "why": [
+    "夹得住只有 2.5 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "零件上没有够大的端面让挡块顶",
+    "轴线要抬到 90 mm，托 Ø70 的 V 形块高 75.5、长只有 30，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了",
+    "轴线要抬到 115 mm，托 Ø70 的 V 形块高 100.5、长只有 40，又高又窄立不稳（R4：高不超过长的 2.5 倍），生成不了"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "零件上没有够大的端面让挡块顶",
+    "托 Ø70 的半圆座高 79.5、长只有 30，又高又窄立不稳，生成不了",
+    "托 Ø70 的半圆座高 104.5、长只有 40，又高又窄立不稳，生成不了"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout"
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 116.3,
+   "outcome": "failed",
+   "s_star": 3.36,
+   "why": [
+    "夹得住只有 3.36 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 5.0,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ]
+  }
+ ]
+}

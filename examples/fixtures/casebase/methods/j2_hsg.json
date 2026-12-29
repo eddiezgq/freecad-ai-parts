@@ -1,0 +1,113 @@
+{
+ "format": "fixture-methods/1",
+ "id": "j2_hsg",
+ "geometry": "examples/fixtures/intake/j2_hsg/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 37.8,
+   "outcome": "passed",
+   "s_star": 4.35,
+   "torque": [
+    0.9038,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 9,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z100-432a99a488",
+    "fixture_element.fap-design.dbp-m12-500x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 165.0,
+   "outcome": "passed",
+   "s_star": 4.92,
+   "torque": [
+    0.7991,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z105-7e959d1b6d",
+    "fixture_element.fap-design.dbp-m16-700x500x50",
+    "fixture_element.fap-design.hb-m16-165x50x75-r",
+    "fixture_element.fap-design.sp-m16-d35x65-5072a34d",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 163.1,
+   "outcome": "failed",
+   "s_star": 1.77,
+   "why": [
+    "夹得住只有 1.77 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 107.6,
+   "outcome": "failed",
+   "s_star": 2.0,
+   "why": [
+    "夹得住只有 2 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 158.3,
+   "outcome": "failed",
+   "s_star": 1.09,
+   "why": [
+    "夹得住只有 1.09 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "format": "fixture-methods/1",
+ "id": "nist_ftc_10",
+ "geometry": "examples/fixtures/parts/nist_ftc_10_geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 1.4,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 210.2,
+   "outcome": "failed",
+   "why": [
+    "躲开定位件以后，压点或支承点不够",
+    "支承围不住零件重心",
+    "压板1碰到零件或别的件",
+    "压板鼻端的凸台压在面上的不够多"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 6.9,
+   "outcome": "passed",
+   "s_star": 6.08,
+   "torque": [
+    0.6466,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "elements": [
+    "fixture_element.fap-design.pp-150x10x20-41de6058",
+    "fixture_element.kurt-manufacturing-company.dx6"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 99 mm，碰到卡盘面",
+    "端面下面还伸出 108.5 mm，碰到卡盘面",
+    "端面下面还伸出 119.5 mm，碰到卡盘面",
+    "端面下面还伸出 124 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 153.0,
+   "outcome": "failed",
+   "s_star": 3.61,
+   "why": [
+    "夹得住只有 3.61 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

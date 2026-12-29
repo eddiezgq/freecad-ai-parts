@@ -1,0 +1,132 @@
+{
+ "class": "叉架",
+ "part": "edm_vise_guide",
+ "geometry": "examples/fixtures/intake/edm_vise_guide/geometry.json",
+ "step_sha256": "c507ed69a464a27e3f7dec478eed59f7e2670afc918ee5c82e4b0f5410625496",
+ "topology": {
+  "faces": 38,
+  "face_types": {
+   "平面": 33,
+   "圆柱面": 5
+  },
+  "edges": 102,
+  "edge_types": {
+   "凸": 60,
+   "凹": 42
+  },
+  "bbox_mm": [
+   57.1,
+   19.0,
+   22.3
+  ]
+ },
+ "family": {
+  "code": "叉架｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤100 mm",
+  "class": "fork",
+  "preferred": "plane+2holes",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "fork-PTCH-2-0",
+  "shape_class": "fork",
+  "shape_name": "叉架",
+  "why": [
+   "有向外包 57.1 × 22.3 × 19.0 mm，实心度 0.46，平均壁厚 3.8 mm（最短边的 0.20）",
+   "细长（2.56 倍）、实心，两头各有轴线平行的孔或外圆 → 叉架"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 2,
+  "size_bin": "≤100",
+  "max_edge_mm": 57.15,
+  "preferred": "plane+2holes",
+  "text": "叉架｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 2｜最长边 ≤100 mm"
+ },
+ "scheme_family": {
+  "mode": "3-2-1",
+  "name": "平口钳装软钳口，照零件外形铣凹槽，台阶托底面",
+  "template": "soft-PP",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 3,
+    "where": "底面朝下的地方落在两块软钳口的台阶上（限三个自由度）；一侧贴固定软钳口的凹槽（限两个）；凹槽里有横着的端面就挡住沿钳口方向，没有的见豁免"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 13,
+  "by_role": {
+   "支承": 4,
+   "定位": 5,
+   "压紧": 4
+  },
+  "by_element": {
+   "支承 · fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3": 4,
+   "定位 · fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3": 4,
+   "压紧 · fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3": 4,
+   "定位 · fixture_element.kurt-manufacturing-company.dx6": 1
+  },
+  "in_rank": 6
+ },
+ "kits": null,
+ "fixture_matrix": {
+  "plate": "fixture_element.kurt-manufacturing-company.dx6",
+  "elements": 3,
+  "steps": 4
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.kurt-manufacturing-company.dx6",
+   "count": 1,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+   "count": 2,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "pass",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": 11.0,
+  "夹得住_要求": 3.9312
+ },
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "stress_mpa": 46.6,
+  "torque_low": 0.3574,
+  "torque_high": 1.0,
+  "yield_need_mpa": 25.0,
+  "seconds": 0.1
+ },
+ "notes": [],
+ "gaps": [
+  "库里的件够不够拼：要做：固定软钳口（sjv-152.4x40x62.15-56f424b3）、活动软钳口（sjv-152.4x40x62.15-56f424b3）"
+ ],
+ "seconds": {
+  "合计": 4.859,
+  "软钳口模板（real）": 4.859
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "b7fb84dcc0be310186f71865853a920170e951d0032b159de3c2516a86b08c4c",
+  "response": {
+    "id": "msg_011CiUTThQFbQG8xbTKx6niu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的定做侧面挡块（按零件侧面做的专用挡块），或者换孔距更密的底板。标准孔距落不到侧面，缺口就在这里，补这一项正好对症。",
+      "pick": 1,
+      "why": "卡在 {{g1}}：零件侧面那个定位面（侧面上用来限位的面）的高度没问题，库里的元件顶得到。可是底面的支承点（托住零件底面的点）对上底板的孔以后，侧面正好没有能用的孔位（孔排线，就是底板上一排排安装孔连成的线），支承件没处落脚。侧面没有落脚处，零件在这个方向上就靠不住，夹紧时容易被推偏、压不稳。"
+    }
+  }
+}

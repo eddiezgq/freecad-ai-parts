@@ -1,0 +1,122 @@
+{
+ "format": "fixture-methods/1",
+ "id": "arm_wrist",
+ "geometry": "examples/fixtures/intake/arm_wrist/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 25.3,
+   "outcome": "failed",
+   "s_star": 2.72,
+   "why": [
+    "夹得住只有 2.72 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 3.0,
+   "outcome": "crushed",
+   "s_star": 6.0,
+   "torque": [
+    0.6552,
+    0.0769
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板2 和外圆的接触压强 1415 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 7.7%，可是至少要 66%"
+   ],
+   "pieces": 8,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z135.5-bc19541aec",
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z135.5-5b02d7bdc2",
+    "fixture_element.fap-design.dbp-m16-700x300x50",
+    "fixture_element.fap-design.hb-m16-165x50x125-r",
+    "fixture_element.fap-design.sp-m16-d35x95-aaf49331",
+    "fixture_element.fap-design.vbf-m16-v95-40x175x73.153-e9e125db54"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 12.4,
+   "outcome": "crushed",
+   "s_star": 4.72,
+   "torque": [
+    0.8329,
+    0.178
+   ],
+   "why": [
+    "会压坏：额定力矩、压力取上限时，零件最大应力 880 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 18%，可是至少要 83% 才夹得住。材料屈服强度要到 1099 MPa 这套才能用"
+   ],
+   "pieces": 10,
+   "made": 10,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z128.5-2f60fc99c5",
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z128.5-73d8c0d3ec",
+    "fixture_element.fap-design.dbp-m16-700x200x50",
+    "fixture_element.fap-design.hb-m16-165x50x100-r",
+    "fixture_element.fap-design.hs-m16-d91-40x170x74.5-bc06beba",
+    "fixture_element.fap-design.sd-m16-d91-40x105x30.75-4f823971",
+    "fixture_element.fap-design.sp-m16-d35x80-61456853"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 317.0,
+   "outcome": "failed",
+   "s_star": 2.69,
+   "why": [
+    "夹得住只有 2.69 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 36.9,
+   "outcome": "failed",
+   "s_star": 2.47,
+   "why": [
+    "夹得住只有 2.47 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 20.9,
+   "outcome": "failed",
+   "s_star": 1.57,
+   "why": [
+    "夹得住只有 1.57 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

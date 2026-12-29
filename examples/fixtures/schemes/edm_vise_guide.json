@@ -1,0 +1,427 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_vise_guide",
+ "source": {
+  "part": "edm_vise_guide",
+  "geometry": "examples/fixtures/intake/edm_vise_guide/geometry.json",
+  "step_sha256": "c507ed69a464a27e3f7dec478eed59f7e2670afc918ee5c82e4b0f5410625496",
+  "result": "examples/fixtures/intake/edm_vise_guide/auto.json"
+ },
+ "part": {
+  "shape_class": "fork",
+  "faces": 38,
+  "edges": 102,
+  "bbox_mm": [
+   57.15,
+   19.0271,
+   22.3081
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 5,
+   "r0:s:plane": 33,
+   "r1:0178e5644f49": 1,
+   "r1:073b7da2b5a5": 1,
+   "r1:0aee56e2c83d": 1,
+   "r1:189be6d46ccf": 2,
+   "r1:499cc344bb71": 2,
+   "r1:554db22a81d4": 2,
+   "r1:5eff3bf1ed96": 2,
+   "r1:8cf5bb87f748": 12,
+   "r1:947bfdf8d056": 1,
+   "r1:995240620eb5": 1,
+   "r1:9bc8ff324b7b": 2,
+   "r1:a204ab4978a3": 2,
+   "r1:aaf507d4d595": 2,
+   "r1:d21a4f602b4f": 1,
+   "r1:dc648724d74c": 2,
+   "r1:e770a9ec978d": 4,
+   "r2:085fc6ca2310": 2,
+   "r2:267c10c30a4e": 2,
+   "r2:2f87d760fd14": 2,
+   "r2:3ed74f6e8605": 12,
+   "r2:4bcd2ed83f2c": 2,
+   "r2:6683a3464625": 1,
+   "r2:78b20d881529": 1,
+   "r2:8372ddd63690": 1,
+   "r2:a019e0de333f": 2,
+   "r2:b0f1c2255737": 2,
+   "r2:c97baa8a25ec": 1,
+   "r2:d042cab4af48": 2,
+   "r2:d57ea2101427": 1,
+   "r2:e71545e8d0cd": 1,
+   "r2:e78f2fcd5b07": 2,
+   "r2:e8fb1244abd1": 2,
+   "r2:ecb020490341": 1,
+   "r2:fa602766b9f5": 1,
+   "r3:03d3661b8902": 12,
+   "r3:0898ef0e81b2": 1,
+   "r3:0c77039d78fe": 2,
+   "r3:119017830614": 2,
+   "r3:31f94615a2d7": 1,
+   "r3:38fdc60c41a7": 2,
+   "r3:4e8e050a6dff": 1,
+   "r3:6cee5182f86f": 2,
+   "r3:8037233c7e2b": 1,
+   "r3:8bfedff76f45": 1,
+   "r3:9c0085e8cd7e": 2,
+   "r3:c2179669173e": 2,
+   "r3:c379e4aff6f4": 2,
+   "r3:c7f2e010dc74": 1,
+   "r3:ceb4c8716048": 1,
+   "r3:d494ffcd41c7": 2,
+   "r3:edd794ec40a4": 2,
+   "r3:ffd99c51faff": 1
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "soft-PP",
+  "plate": {
+   "id": "fixture_element.kurt-manufacturing-company.dx6",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "台阶1",
+    "role": "support",
+    "contact": "point",
+    "face": 34,
+    "at": [
+     0.02953,
+     0.971204
+    ],
+    "point_mm": [
+     -21.9793,
+     -23.9392,
+     24.3825
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "台阶2",
+    "role": "support",
+    "contact": "point",
+    "face": 34,
+    "at": [
+     0.02953,
+     0.071213
+    ],
+    "point_mm": [
+     -21.9793,
+     -23.9392,
+     8.7552
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "台阶3",
+    "role": "support",
+    "contact": "point",
+    "face": 36,
+    "at": [
+     0.71235,
+     0.054321
+    ],
+    "point_mm": [
+     -25.9163,
+     -12.5852,
+     10.1759
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "台阶4",
+    "role": "support",
+    "contact": "point",
+    "face": 36,
+    "at": [
+     0.71235,
+     0.967848
+    ],
+    "point_mm": [
+     -25.9163,
+     -12.5852,
+     24.3825
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "固定软钳口1",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.243781,
+     0.959428
+    ],
+    "point_mm": [
+     -18.0163,
+     -13.3104,
+     20.1206
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "固定软钳口2",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.243781,
+     0.025079
+    ],
+    "point_mm": [
+     -18.0163,
+     -13.3104,
+     10.1756
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "固定软钳口3",
+    "role": "locate",
+    "contact": "point",
+    "face": 6,
+    "at": [
+     0.752146,
+     0.959428
+    ],
+    "point_mm": [
+     23.2837,
+     -13.3104,
+     20.1206
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "固定软钳口4",
+    "role": "locate",
+    "contact": "point",
+    "face": 6,
+    "at": [
+     0.752146,
+     0.025079
+    ],
+    "point_mm": [
+     23.2837,
+     -13.3104,
+     10.1756
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "凹槽挡肩",
+    "role": "locate",
+    "contact": "point",
+    "face": 37,
+    "at": [
+     0.034995,
+     0.600101
+    ],
+    "point_mm": [
+     -23.9163,
+     -12.8104,
+     24.8825
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动软钳口1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 17,
+    "at": [
+     0.197497,
+     0.785013
+    ],
+    "point_mm": [
+     -18.0163,
+     -24.2392,
+     20.1206
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "活动软钳口2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 17,
+    "at": [
+     0.197497,
+     0.336028
+    ],
+    "point_mm": [
+     -18.0163,
+     -24.2392,
+     10.1756
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "活动软钳口3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 23,
+    "at": [
+     0.800008,
+     0.784918
+    ],
+    "point_mm": [
+     23.2837,
+     -24.2392,
+     20.1206
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "活动软钳口4",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 23,
+    "at": [
+     0.800008,
+     0.335734
+    ],
+    "point_mm": [
+     23.2837,
+     -24.2392,
+     10.1756
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3",
+    "made": true,
+    "kind": "multi_clamp_block"
+   }
+  ],
+  "bom": {
+   "fixture_element.kurt-manufacturing-company.dx6": 1,
+   "fixture_element.fap-design.sjv-152.4x40x62.15-56f424b3": 2
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 4.859,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 11.0,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 1.0,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "share_of": "force",
+   "stress_mpa": 46.6,
+   "torque_low": 0.3574,
+   "torque_high": 1.0,
+   "yield_need_mpa": 25.0,
+   "seconds": 0.1
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_demo06",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_demo06",
+  "step": "edm_demo06.step",
+  "step_sha256": "7aac885594581266aea1037d4efc32e5f95592969746487510a4eecebff14d30",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_demo06/geometry.json",
+  "bbox_mm": [
+   148.0,
+   140.0,
+   12.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.7,
+  "合计": 10.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_ss_base",
+   "distance": 0.1531,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "细长",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.1853,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_demo01",
+   "distance": 0.1948,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "细长",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.2028,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_scan_base",
+   "distance": 0.2056,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "细长",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_rear_plate",
+   "distance": 0.2161,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "细长",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "nist_ftc_06",
+   "distance": 0.2173,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "壁厚"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 10.7,
+   "torque": [
+    0.3675,
+    1.0
+   ],
+   "seconds": 5.6
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 139.0,
+  "torque_low": 0.3675,
+  "torque_high": 1.0,
+  "yield_need_mpa": 76.6,
+  "seconds": 1.4
+ },
+ "scheme": "edm_demo06",
+ "result": "examples/fixtures/intake/edm_demo06/auto.json"
+}

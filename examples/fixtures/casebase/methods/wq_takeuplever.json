@@ -1,0 +1,103 @@
+{
+ "format": "fixture-methods/1",
+ "id": "wq_takeuplever",
+ "geometry": "examples/fixtures/parts/wq_takeuplever_geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 11.6,
+   "outcome": "passed",
+   "s_star": 6.11,
+   "torque": [
+    0.6435,
+    1.0
+   ],
+   "pieces": 5,
+   "made": 5,
+   "elements": [
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z16-52468b8eb8",
+    "fixture_element.fap-design.css-m8-80x30x20-a40-z16-da2029b12d",
+    "fixture_element.fap-design.dbp-m8-300x200x50",
+    "fixture_element.fap-design.np-m8-60x110x12-48b667c2"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住",
+    "孔 Ø6.2 不在库里卡盘的夹持范围里",
+    "孔 Ø4.4 不在库里卡盘的夹持范围里",
+    "孔 Ø2.6 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ]
+  }
+ ]
+}

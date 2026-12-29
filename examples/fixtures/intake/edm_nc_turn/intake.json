@@ -1,0 +1,221 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_nc_turn",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_nc_turn",
+  "step": "edm_nc_turn.step",
+  "step_sha256": "1ecd9512d90fce8eef59254833fa449ddcd4160a07bd986813594bd50846161a",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_nc_turn/geometry.json",
+  "bbox_mm": [
+   635.0,
+   63.4972,
+   63.4125
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [
+  {
+   "id": "edm_flange_blank",
+   "similarity": 1.0,
+   "size_ratio": 4.1876,
+   "family": true,
+   "outcome": "failed",
+   "seconds": 102.4,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 35.15,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 33.01,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 34.2,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  }
+ ],
+ "route": "template",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 152.2
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_counter2",
+   "distance": 0.0313,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "长外圆",
+    "细长",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_screw_81",
+   "distance": 0.055,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "长外圆",
+    "细长",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_fork_rod",
+   "distance": 0.0823,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "长外圆",
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_rev_shaft",
+   "distance": 0.0893,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "长外圆",
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_shaft_62",
+   "distance": 0.1512,
+   "works": [],
+   "like": [
+    "长外圆",
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "distance": 0.1539,
+   "works": [],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_countershaft",
+   "distance": 0.1712,
+   "works": [],
+   "like": [
+    "长外圆",
+    "细长"
+   ],
+   "unlike": [
+    "实心",
+    "中间有孔"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "cradle",
+   "outcome": "passed",
+   "s_star": 5.72,
+   "torque": [
+    0.6873,
+    1.0
+   ],
+   "seconds": 3.9
+  }
+ ],
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 24.1,
+   "limit_mpa": 392.4,
+   "where": "压板1 的压瓦"
+  },
+  "stress_mpa": 34.5,
+  "meshes": [
+   {
+    "size_mm": 32.07,
+    "stress_mpa": 34.5
+   },
+   {
+    "size_mm": 21.38,
+    "stress_mpa": 31.2
+   }
+  ],
+  "where_mm": [
+   26.49,
+   -90.65,
+   49.95
+  ],
+  "torque_low": 0.6873,
+  "torque_high": 1.0,
+  "yield_need_mpa": 35.6,
+  "seconds": 44.9
+ },
+ "scheme": "edm_nc_turn",
+ "result": "examples/fixtures/intake/edm_nc_turn/auto.json"
+}

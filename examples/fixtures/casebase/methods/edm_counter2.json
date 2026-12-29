@@ -1,0 +1,118 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_counter2",
+ "geometry": "examples/fixtures/intake/edm_counter2/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 1.5,
+   "outcome": "crushed",
+   "s_star": 4.56,
+   "torque": [
+    0.8621,
+    0.0771
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板1 和外圆的接触压强 1413 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 7.7%，可是至少要 86%"
+   ],
+   "pieces": 8,
+   "made": 7,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z65-c6f6c8a4f6",
+    "fixture_element.fap-design.dbp-m16-600x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.vbf-m16-v30-65x110x43.787-7ad0663207",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 51.8,
+   "outcome": "passed",
+   "s_star": 8.67,
+   "torque": [
+    0.4535,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 15,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a65-z63-54712003b7",
+    "fixture_element.fap-design.dbp-m16-600x600x50",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.hs-m16-d30-130x110x39.5-a5b766e9",
+    "fixture_element.fap-design.sd-m16-d30-60x40x15.5-91e7e891",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 1.3,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 486 mm，R4）；M12 中：没有合用的螺柱（夹持长度 491 mm，R4）；M12 长：没有合用的螺柱（夹持长度 491 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 451 mm 下 5 mm 以内，台阶 436 mm 超过板厚上限 40（R3、R6），生成不了"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有竖直的圆柱面，卡盘夹不住"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 17.4,
+   "outcome": "failed",
+   "s_star": 1.56,
+   "why": [
+    "夹得住只有 1.56 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

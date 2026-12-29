@@ -1,0 +1,121 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_nc_turn",
+ "geometry": "examples/fixtures/intake/edm_nc_turn/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 1.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "端面上没有同轴的孔，定位盘插不进",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 681 mm，R4）；M12 中：没有合用的螺柱（夹持长度 686 mm，R4）；M12 长：没有合用的螺柱（夹持长度 686 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 646 mm 下 5 mm 以内，台阶 631 mm 超过板厚上限 40（R3、R6），生成不了；V 形块碰到支承；系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 686 mm，R4）；M12 中：没有合用的螺柱（夹持长度 691 mm，R4）；M12 长：没有合用的螺柱（夹持长度 691 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 651 mm 下 5 mm 以内，台阶 636 mm 超过板厚上限 40（R3、R6），生成不了",
+    "库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 646 mm 下 5 mm 以内，台阶 631 mm 超过板厚上限 40（R3、R6），生成不了；V 形块碰到支承；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 651 mm 下 5 mm 以内，台阶 636 mm 超过板厚上限 40（R3、R6），生成不了"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 4.1,
+   "outcome": "crushed",
+   "s_star": 6.53,
+   "torque": [
+    0.602,
+    0.2084
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板1 和外圆的接触压强 860 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 20.8%，可是至少要 60%"
+   ],
+   "pieces": 12,
+   "made": 11,
+   "elements": [
+    "fixture_element.fap-design.css-m12-175x40x40-a75-z96.75-11a5b7abbc",
+    "fixture_element.fap-design.dbp-m12-800x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.fap-design.vbf-m12-v65-100x130x52.599-01a11aa0fc",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 68.5,
+   "outcome": "passed",
+   "s_star": 5.72,
+   "torque": [
+    0.6873,
+    1.0
+   ],
+   "pieces": 16,
+   "made": 15,
+   "elements": [
+    "fixture_element.fap-design.css-m12-175x40x40-a75-z94.75-a78e6cc044",
+    "fixture_element.fap-design.dbp-m12-800x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.fap-design.hs-m12-d63.5-100x130x54.5-d60f53e7",
+    "fixture_element.fap-design.sd-m12-d63.5-40x75x23.875-d07dcbf1",
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 44.1,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 681 mm，R4）；M12 中：没有合用的螺柱（夹持长度 686 mm，R4）；M12 长：没有合用的螺柱（夹持长度 686 mm，R4）；库里最高的支承钉 02040-115 高 15 mm，加等高支承（25–200 mm）也垫不到 646 mm 下 5 mm 以内，台阶 631 mm 超过板厚上限 40（R3、R6），生成不了"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 40.4,
+   "outcome": "failed",
+   "s_star": 0.571,
+   "why": [
+    "夹得住只有 0.571 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 31.5,
+   "outcome": "failed",
+   "s_star": 1.2,
+   "why": [
+    "夹得住只有 1.2 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

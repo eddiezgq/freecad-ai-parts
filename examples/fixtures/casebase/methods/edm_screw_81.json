@@ -1,0 +1,119 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_screw_81",
+ "geometry": "examples/fixtures/intake/edm_screw_81/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø4.826 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 2.3,
+   "outcome": "crushed",
+   "s_star": 6.75,
+   "torque": [
+    0.5824,
+    0.0217
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板2 和外圆的接触压强 2663 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 58%"
+   ],
+   "pieces": 6,
+   "made": 6,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z39.76-8da396c5dc",
+    "fixture_element.fap-design.dbp-m16-400x300x50",
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51",
+    "fixture_element.fap-design.vbf-m16-v10-65x90x33.264-de33d06b47"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 165.3,
+   "outcome": "passed",
+   "s_star": 5.96,
+   "torque": [
+    0.6596,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z42.76-2c70ef6f06",
+    "fixture_element.fap-design.dbp-m16-400x300x50",
+    "fixture_element.fap-design.hs-m16-d9.526-65x90x29.5-642b5b0b",
+    "fixture_element.fap-design.sd-m16-d9.526-60x20x10.381-2671a842",
+    "fixture_element.fap-design.sp-m16-d35x35-c1557856"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 5.8,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 31.75 mm，碰到卡盘面",
+    "外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø6.35 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø6.35 太细，三个 42 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "能夹的地方沿钳口方向太窄，夹住了还会转",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,913 @@
+{
+ "passed": 16,
+ "of": 20,
+ "by_kind": {
+  "箱体": "3/3",
+  "板": "3/3",
+  "薄壁": "1/2",
+  "块": "3/3",
+  "盘套": "2/3",
+  "轴": "1/3",
+  "叉架": "3/3"
+ },
+ "parts": [
+  {
+   "id": "edm_design2",
+   "kind": "箱体",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 154.6,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 6.73,
+     "torque": [
+      0.5842,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_cyl_head",
+   "kind": "箱体",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 78.8,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 7.02,
+     "torque": [
+      0.5601,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_team2",
+   "kind": "箱体",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 19.1,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 19.7,
+     "torque": [
+      0.1996,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_linkage_43",
+   "kind": "板",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 589.9,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.04,
+     "torque": [
+      0.9731,
+      1.0
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "零件太矮，夹稳了顶面就不高出钳口",
+      "夹持宽度 234.9 mm，钳口最大只能开到 230.6 mm"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "底面上找不到够多上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "底面太窄，四个支承之间留不出扳手的地方",
+      "底面四角找不到上下一路是实体的压紧点"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_dbeam",
+   "kind": "板",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 42.2,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.66,
+     "torque": [
+      0.8437,
+      1.0
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "压板伸得进来的压紧点围不住零件重心",
+      "底面上找不到够多上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "底面四角找不到上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "零件有凸出来的地方顶着钳口，侧面贴不上",
+      "钳口高度里，两个侧面没有正对着、一路实心的地方"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_demo06",
+   "kind": "板",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 10.0,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 10.7,
+     "torque": [
+      0.3675,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_eng_cover",
+   "kind": "薄壁",
+   "verdict": "failed",
+   "route": "scratch",
+   "crush": null,
+   "seconds": 279.1,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔",
+      "没有两个互相垂直的侧面能靠定位柱",
+      "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+      "外形上找不到三处能把零件定死的靠点"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "failed",
+     "why": [
+      "钳口高度里找不到两边正对、中间一路实心的地方",
+      "零件往两边伸出太多，软钳口铣不了那么深"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "没有两个互相垂直、在最外边的侧面能靠挡块"
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "钳口高度里，两个侧面没有正对着、一路实心的地方",
+      "零件有凸出来的地方顶着钳口，侧面贴不上",
+      "底面搁不到两条垫铁上，或者重心不在垫铁之间"
+     ]
+    },
+    {
+     "family": "cradle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "failed",
+     "why": [
+      "外圆 Ø803 不在库里卡盘的夹持范围里",
+      "端面下面还伸出 18.69 mm，碰到卡盘面",
+      "爪的台阶上面没有端面可托",
+      "端面下面还伸出 48 mm，碰到卡盘面"
+     ]
+    },
+    {
+     "family": "endcyl",
+     "outcome": "failed",
+     "why": [
+      "没有认出轴线竖直、下端是平端面的外圆两处",
+      "没有认出轴线竖直、下端是平端面的外圆"
+     ]
+    },
+    {
+     "family": "axle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "kind": "no_locating",
+     "text": "能用的定位方式只认出：一面两销、三个平面（3-2-1）、孔加端面。有向外包 203.0 × 184.0 × 72.7 mm，实心度 0.18，平均壁厚 6.4 mm（最短边的 0.09）；平均壁厚是最短边的 0.09（中空）→ 箱体。主基准面不是零件最低的面（零件还有 48.000 mm 在它下面），一面两销这一版不拼"
+    }
+   ]
+  },
+  {
+   "id": "edm_handwheel",
+   "kind": "薄壁",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 108.4,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.5,
+     "torque": [
+      0.8736,
+      1.0
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_vise_guide",
+   "kind": "块",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 38.5,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "failed",
+     "why": [
+      "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+      "最低的平面上没有两个能插销的孔",
+      "没有两个互相垂直的侧面能靠定位柱",
+      "没有能靠两根柱的外圆，或者不是绕它的回转件"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "底面上找不到够多上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "passed",
+     "s_star": 11.0,
+     "torque": [
+      0.3574,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_demo03",
+   "kind": "块",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 28.2,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 6.33,
+     "torque": [
+      0.6211,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_spacer",
+   "kind": "块",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 17.0,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.87,
+     "torque": [
+      0.8073,
+      1.0
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "压板伸得进来的压紧点围不住零件重心",
+      "底面上找不到够多上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "failed",
+     "why": [
+      "爪的台阶上面没有端面可托",
+      "孔 Ø7.137 不在库里卡盘的夹持范围里",
+      "孔 Ø17.78 不在库里卡盘的夹持范围里",
+      "孔 Ø15.75 不在库里卡盘的夹持范围里"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "passed",
+     "s_star": 8.7,
+     "torque": [
+      0.4519,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_hch",
+   "kind": "盘套",
+   "verdict": "failed",
+   "route": "scratch",
+   "crush": null,
+   "seconds": 133.8,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔",
+      "没有两个互相垂直的侧面能靠定位柱",
+      "外形上找不到三处能把零件定死的靠点",
+      "没有能靠两根柱的外圆，或者不是绕它的回转件"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "failed",
+     "why": [
+      "钳口高度里找不到两边正对、中间一路实心的地方",
+      "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+      "零件往两边伸出太多，软钳口铣不了那么深"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "没有两个互相垂直、在最外边的侧面能靠挡块"
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "零件有凸出来的地方顶着钳口，侧面贴不上"
+     ]
+    },
+    {
+     "family": "cradle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "failed",
+     "s_star": 2.92,
+     "why": [
+      "夹得住只有 2.92 倍，要求 3.93 倍"
+     ]
+    },
+    {
+     "family": "endcyl",
+     "outcome": "failed",
+     "why": [
+      "没有认出轴线竖直、下端是平端面的外圆两处",
+      "孔 Ø38.1 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø38.1 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+      "零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+     ]
+    },
+    {
+     "family": "axle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "kind": "no_locating",
+     "text": "能用的定位方式只认出：短圆柱加端面、孔加端面。有向外包 165.0 × 165.0 × 52.2 mm，实心度 0.60，平均壁厚 17.8 mm（最短边的 0.34）；两条边相等（165.0、165.0），第三条边 52.2，有沿它的孔或外圆，侧面不是整块平面 → 盘套。端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：孔 Ø38.1 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø38.1 太小，三颗 M16 螺钉放不进止口（R2），改用定心销"
+    },
+    {
+     "kind": "no_clamp_place",
+     "text": "方案族模板：压紧点 r = 9.525（沿孔轴线两侧）落不进对面平面组 plane8（离边 ≥ 3），这一版不放",
+     "need": "盘套模板再加几种压紧位置：现在只会压在孔轴线两侧的一个半径上"
+    }
+   ]
+  },
+  {
+   "id": "edm_flange_blank",
+   "kind": "盘套",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 108.2,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.76,
+     "torque": [
+      0.8259,
+      1.0
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_nc_sect",
+   "kind": "盘套",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 156.5,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.74,
+     "torque": [
+      0.8294,
+      1.0
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "passed",
+     "s_star": 5.43,
+     "torque": [
+      0.724,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_nc_turn",
+   "kind": "轴",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 152.2,
+   "templates": [
+    {
+     "family": "cradle",
+     "outcome": "passed",
+     "s_star": 5.72,
+     "torque": [
+      0.6873,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_handle_shaft",
+   "kind": "轴",
+   "verdict": "failed",
+   "route": "scratch",
+   "crush": null,
+   "seconds": 10.7,
+   "templates": [
+    {
+     "family": "cradle",
+     "outcome": "failed",
+     "why": [
+      "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "failed",
+     "why": [
+      "能夹的地方沿钳口方向太窄，夹住了还会转",
+      "钳口高度里找不到两边正对、中间一路实心的地方"
+     ]
+    },
+    {
+     "family": "site",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔",
+      "没有两个互相垂直的侧面能靠定位柱",
+      "外形上找不到三处能把零件定死的靠点",
+      "没有能靠两根柱的外圆，或者不是绕它的回转件"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "没有够大、放平后在最下面的平面"
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "failed",
+     "why": [
+      "外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰",
+      "外圆 Ø6.35 太细，三个 36 mm 宽的爪互相碰",
+      "外圆 Ø6.35 太细，三个 42 mm 宽的爪互相碰",
+      "端面下面还伸出 17.46 mm，碰到卡盘面"
+     ]
+    },
+    {
+     "family": "endcyl",
+     "outcome": "failed",
+     "why": [
+      "没有认出轴线竖直、下端是平端面的外圆两处",
+      "外圆 Ø5.55625 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+     ]
+    },
+    {
+     "family": "axle",
+     "outcome": "failed",
+     "why": [
+      "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "kind": "no_support_place",
+     "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø5.55625 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+    },
+    {
+     "kind": "other_check",
+     "text": "方案族模板：Ø6.35 段长 45.25 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø5.5562 段长 7.937 mm：放不下两块相距至少一个孔距、长 50 的 V 块（两端各留 3）；Ø6.35 段长 45.25 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）；Ø5.5562 段长 7.937 mm：放不下两块相距至少一个孔距、长 65 的 V 块（两端各留 3）"
+    }
+   ]
+  },
+  {
+   "id": "edm_camshaft",
+   "kind": "轴",
+   "verdict": "failed",
+   "route": "scratch",
+   "crush": null,
+   "seconds": 184.9,
+   "templates": [
+    {
+     "family": "cradle",
+     "outcome": "failed",
+     "s_star": 1.48,
+     "why": [
+      "夹得住只有 1.48 倍，要求 3.93 倍"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "failed",
+     "s_star": 1.66,
+     "why": [
+      "夹得住只有 1.66 倍，要求 3.93 倍"
+     ]
+    },
+    {
+     "family": "site",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔",
+      "没有两个互相垂直的侧面能靠定位柱",
+      "外形上找不到三处能把零件定死的靠点",
+      "没有能靠两根柱的外圆，或者不是绕它的回转件"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "没有两个互相垂直、在最外边的侧面能靠挡块"
+     ]
+    },
+    {
+     "family": "vise",
+     "outcome": "failed",
+     "why": [
+      "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "failed",
+     "why": [
+      "端面下面还伸出 60 mm，碰到卡盘面",
+      "端面下面还伸出 101.5 mm，碰到卡盘面",
+      "端面下面还伸出 121.5 mm，碰到卡盘面",
+      "端面下面还伸出 141.5 mm，碰到卡盘面"
+     ]
+    },
+    {
+     "family": "endcyl",
+     "outcome": "failed",
+     "why": [
+      "没有认出轴线竖直、下端是平端面的外圆两处",
+      "放不下"
+     ]
+    },
+    {
+     "family": "axle",
+     "outcome": "failed",
+     "s_star": 1.68,
+     "why": [
+      "夹得住只有 1.68 倍，要求 3.93 倍"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "kind": "no_locating",
+     "text": "能用的定位方式只认出：三个平面（3-2-1）、V 形块、短圆柱加端面。有向外包 253.6 × 41.3 × 38.4 mm，实心度 0.41，平均壁厚 11.1 mm（最短边的 0.29）；以上都不是 → 块。端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：放不下"
+    },
+    {
+     "kind": "no_support_place",
+     "text": "底面 F6 上放不下 3 个落在孔距 50 网格上、离边 ≥ 3 mm 的点",
+     "need": "按零件定做的支承或定位板：标准孔距上没有落脚处"
+    }
+   ]
+  },
+  {
+   "id": "edm_clevis23",
+   "kind": "叉架",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 15.0,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 5.81,
+     "torque": [
+      0.6767,
+      1.0
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_y_arm",
+   "kind": "叉架",
+   "verdict": "passed",
+   "route": "template",
+   "crush": "pass",
+   "seconds": 171.4,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "passed",
+     "s_star": 4.77,
+     "torque": [
+      0.8242,
+      1.0
+     ]
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "没有两个互相垂直、在最外边的侧面能靠挡块"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "id": "edm_rib_brkt",
+   "kind": "叉架",
+   "verdict": "passed",
+   "route": "scratch",
+   "crush": "pass",
+   "seconds": 1971.1,
+   "templates": [
+    {
+     "family": "site",
+     "outcome": "timeout"
+    },
+    {
+     "family": "flat4",
+     "outcome": "failed",
+     "why": [
+      "底面四角找不到上下一路是实体的压紧点"
+     ]
+    },
+    {
+     "family": "bore",
+     "outcome": "failed",
+     "why": [
+      "没有在零件中间、孔壁完整、从端面插得进销的孔"
+     ]
+    },
+    {
+     "family": "pins",
+     "outcome": "failed",
+     "why": [
+      "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+     ]
+    },
+    {
+     "family": "soft",
+     "outcome": "not_tried"
+    },
+    {
+     "family": "vise",
+     "outcome": "not_tried"
+    },
+    {
+     "family": "cradle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    },
+    {
+     "family": "chuck",
+     "outcome": "not_tried"
+    },
+    {
+     "family": "endcyl",
+     "outcome": "failed",
+     "why": [
+      "没有认出轴线竖直、下端是平端面的外圆两处",
+      "没有认出轴线竖直、下端是平端面的外圆"
+     ]
+    },
+    {
+     "family": "axle",
+     "outcome": "failed",
+     "why": [
+      "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+     ]
+    }
+   ],
+   "gaps": []
+  }
+ ]
+}

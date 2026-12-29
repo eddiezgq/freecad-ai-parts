@@ -1,0 +1,231 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_rib_brkt",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_rib_brkt",
+  "step": "edm_rib_brkt.step",
+  "step_sha256": "9f6205de5f8a4f7444381a543af0ad3a1b36be65aa487759b4ea0b0bfa765275",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_rib_brkt/geometry.json",
+  "bbox_mm": [
+   12.0,
+   115.0,
+   130.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.2,
+  "合计": 1971.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "6"
+ },
+ "cases": [
+  {
+   "id": "edm_motor_flange",
+   "distance": 0.1135,
+   "works": [],
+   "like": [
+    "扁",
+    "壁厚",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_seeker_housing",
+   "distance": 0.1631,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "扁",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "壁厚",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "upper_arm_plate",
+   "distance": 0.1666,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "扁",
+    "壁厚",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "细长",
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_core",
+   "distance": 0.1796,
+   "works": [],
+   "like": [
+    "扁",
+    "壁厚",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "细长"
+   ]
+  },
+  {
+   "id": "sc_arm1",
+   "distance": 0.1807,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "扁",
+    "两侧有平行面",
+    "实心"
+   ],
+   "unlike": [
+    "细长",
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.2081,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "扁",
+    "壁厚"
+   ],
+   "unlike": [
+    "大平面",
+    "实心"
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "distance": 0.2357,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "扁",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "壁厚",
+    "大平面"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "timeout",
+   "seconds": 600.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "not_tried"
+  },
+  {
+   "family": "vise",
+   "outcome": "not_tried"
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "not_tried"
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 1369.7
+ },
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 156.1,
+  "torque_low": 0.9953,
+  "torque_high": 1.0,
+  "yield_need_mpa": 233.1,
+  "seconds": 0.1
+ },
+ "scheme": "edm_rib_brkt",
+ "result": "examples/fixtures/intake/edm_rib_brkt/auto.json"
+}
