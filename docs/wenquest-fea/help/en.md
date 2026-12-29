@@ -512,7 +512,7 @@ Click **Topology optimization**. The program finds the material that does no wor
 
 ![Topology optimization](img/en-topology.png)
 
-**Rather not fill in every field?** Write one sentence at the top, such as “Cut the weight in half, milled from the top only, walls at least 8 mm”, and click the AI draft button. AI only picks up numbers you wrote; the program checks them, fills in the fields below and asks about anything unclear. Review it, then click Start.
+**Rather not fill in every field?** Write one sentence at the top, such as “Cut the weight in half, milled from the top only, walls at least 8 mm”, and click **AI draft**. AI only picks up numbers you wrote; the program checks them, fills in the fields below and asks about anything unclear. Review it, then click Start.
 
 1. **Draw the part “fat”.** The part is the limit: material is only removed, never added outside.
 2. **Material to keep (%)**: for example 35. To compare, write several, such as 50, 35, 25; the table lists the weight and stiffness of each.
