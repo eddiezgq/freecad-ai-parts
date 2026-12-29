@@ -191,7 +191,7 @@ def check_clamping(supports: Sequence[Support], clamps: Sequence[Clamp], cases: 
     fref = max([cl.force_n for cl in clamps] + [norm(ld.force) for cs in cases for ld in cs.loads] + [1.0])
     for case in cases:
         v = out.per_case[case.name] = _solve(supports, clamps, case, c, L, fref)
-        if stop_below is not None and (v is None or v < stop_below):
+        if stop_below is not None and (v is None or v < min(stop_below, max(required_safety or 1.0, safety.value if safety is not None else 1.0))):      # 门槛不许高过要求：停下来的一定是判不过的
             break
     bad = [n for n, v in out.per_case.items() if v is None]
     if bad:

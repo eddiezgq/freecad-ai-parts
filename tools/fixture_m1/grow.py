@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -62,6 +63,15 @@ def series(p: dict) -> dict:
     return {"sp": p["side_post_heights_mm"], "rp": p["rest_post_heights_mm"], "hb": list(TK.F.FLAT_HEIGHTS), "pin": p["pin_std_mm"]}
 
 
+def makes(kind: str) -> bool:
+    """这种高度做不做得出来：柱不超过外径的几倍，垫块按螺纹有哪几档（同各自的族规则）"""
+    if m := re.match(r"^(sp|rp)-m\d+-d([\d.]+)x([\d.]+)$", kind):
+        return float(m[3]) <= {"sp": EP.SIDE_H_MAX_D, "rp": EP.POST_H_MAX_D}[m[1]] * float(m[2]) + 1e-9
+    if m := re.match(r"^hb-m(\d+)-[\d.]+x[\d.]+x([\d.]+)(-r)?$", kind):
+        return float(m[2]) in TK.F.flat_heights(int(m[1]))
+    return True
+
+
 def replay(buy: bool) -> dict:
     """从空架子起，一件一件来：每件挑新做最少的那套，做完上架。buy：每批做完按补货单补一次，只看已经做过的"""
     p = TK.params()
@@ -77,12 +87,12 @@ def replay(buy: bool) -> dict:
             used.append(SH.wants(m["bom"], p["pin_od_max_mm"], p["pin_std_mm"])[TK.K.STOCK])
             rows.append({"batch": b, "id": i, "family": m["family"], "n": x["n"], "holes": x["holes"], "plate": x.get("plate", {}).get("plate"), "new_plate": bool(x.get("plate", {}).get("new")), "make": x["make"]})
         if buy:
-            todo = RS.order(used, shelf, series(p), p["restock_ahead"], p["restock_near"], p["restock_min_use"])
+            todo = RS.order(used, shelf, series(p), p["restock_ahead"], p["restock_near"], p["restock_min_use"], makes)
+            bought += [{"after": b, "had": shelf["kit"].get(r["what"], 0), **r} for r in todo]
             shelf = RS.stocked(shelf, todo)
-            bought += [{"after": b, **r} for r in todo]
-    for r in bought:                                               # 补进来的，后面哪几件用上了
+    for r in bought:                                               # 补进来的，后面哪几件用上了：要的件数比补货前架上有的多才算
         after = {i for _b, ids in parts[next(k for k, q in enumerate(parts) if q[0] == r["after"]) + 1:] for i in ids}
-        r["used_by"] = [q["id"] for q, u in zip(rows, used, strict=True) if q["id"] in after and r["what"] in u]
+        r["used_by"] = [q["id"] for q, u in zip(rows, used, strict=True) if q["id"] in after and u.get(r["what"], 0) > r["had"]]
     five = [r for r in rows if r["batch"] != "start"]
     return {"rows": rows, "bought": bought, "shelf": shelf, "sum": {"parts": len(five), "new": sum(r["n"] for r in five), "holes": sum(r["holes"] for r in five), "new_plates": sum(r["new_plate"] for r in five),
             "nothing_new": sum(r["n"] == 0 for r in five), "no_plate": sum(r["plate"] is None for r in five), "bought": len(bought), "bought_used": sum(bool(r["used_by"]) for r in bought),
@@ -93,7 +103,7 @@ def now() -> dict:
     """现在的补货单：架子用 shelf-now.json，用过的件取 64 件盲测零件和语料零件各自挑中的那套"""
     p, shelf = TK.params(), I.shelf_now(I.SHELF_NOW)
     used = [SH.wants(m["bom"], p["pin_od_max_mm"], p["pin_std_mm"])[TK.K.STOCK] for m in (min(ways(i), key=lambda m: SH.key(SH.need(i, m["bom"], None, shelf, p["pin_od_max_mm"], {}, p["pin_std_mm"]), m["s_star"])) for _b, ids in order() for i in ids)]
-    return {"format": "fixture-restock/1", "parts": len(used), "ahead": p["restock_ahead"], "items": RS.order(used, shelf, series(p), p["restock_ahead"], p["restock_near"], p["restock_min_use"])}
+    return {"format": "fixture-restock/1", "parts": len(used), "ahead": p["restock_ahead"], "items": RS.order(used, shelf, series(p), p["restock_ahead"], p["restock_near"], p["restock_min_use"], makes)}
 
 
 def main() -> int:

@@ -3,13 +3,13 @@
 纯函数：不联网、不调 AI、不读写文件；数从规则表 fixture-kit 来，由调用方给。
 - 只往同系列、同螺纹的邻近高度（销是邻近直径）推：用过一次，本档算 1，隔一档、两档按表递减；
 - 估的次数 = 加起来的数 × 往后看几件 ÷ 已经做过几件。不小于门槛、架上又没有的才补；
-- 补几件：同一类、同一种螺纹的件，一件零件最多一次用过几件，就补到几件（成套）；架上有、但不够一套，估计还会用到的也补足。
+- 补几件：同一类、同一种螺纹的件，一件零件里单一种最多一次用过几件，就补到几件（成套）；架上有、但不够一套，估计还会用到的也补足。
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 _SERIES = re.compile(r"^(sp-m\d+-d[\d.]+x|rp-m\d+-d[\d.]+x|hb-m\d+-[\d.]+x[\d.]+x|pin-[cr])([\d.]+)(-r)?$")
 
@@ -29,8 +29,9 @@ def _group(kind: str) -> str:
     return f"{m[1]}-{m[2]}" if m else re.sub(r"[\d.]+$", "", kind) if kind.startswith("pin-") else kind
 
 
-def order(used: Sequence[Mapping[str, int]], shelf: Mapping, series: Mapping[str, Sequence[float]], ahead: float, near: Sequence[float], min_use: float) -> list[dict]:
-    """used：做过的零件各用了哪些件、几件（一件零件一个）。返回补货单 [{what, count, expect, because: {用过的件: 几件零件用过}}]，估得多的先"""
+def order(used: Sequence[Mapping[str, int]], shelf: Mapping, series: Mapping[str, Sequence[float]], ahead: float, near: Sequence[float], min_use: float,
+          makes: Callable[[str], bool] = lambda _k: True) -> list[dict]:
+    """makes：这种件做不做得出来（太细太高、这种螺纹没有这一档的不列）。used：做过的零件各用了哪些件、几件（一件零件一个）。返回补货单 [{what, count, expect, because: {用过的件: 几件零件用过}}]，估得多的先"""
     if not used:
         return []
     score: dict[str, float] = {}
@@ -52,7 +53,7 @@ def order(used: Sequence[Mapping[str, int]], shelf: Mapping, series: Mapping[str
                 why.setdefault(t, {})[k] = why.get(t, {}).get(k, 0) + 1
     lack = lambda t: most[_group(t)] - shelf["kit"].get(t, 0)
     out = [{"what": t, "count": lack(t), "expect": round(v * ahead / len(used), 2), "because": dict(sorted(why[t].items()))}
-           for t, v in score.items() if lack(t) > 0 and v * ahead / len(used) >= min_use - 1e-9]
+           for t, v in score.items() if lack(t) > 0 and makes(t) and v * ahead / len(used) >= min_use - 1e-9]
     return sorted(out, key=lambda r: (-r["expect"], r["what"]))
 
 

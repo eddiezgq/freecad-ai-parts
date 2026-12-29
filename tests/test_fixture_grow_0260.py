@@ -68,6 +68,18 @@ def test_giving_up_early_never_passes_a_bad_one():
     assert low.per_case == full.per_case and low.s_star == full.s_star
 
 
+def test_giving_up_early_threshold_is_never_above_the_need():
+    """门槛给高了也不会把夹不住的判成夹得住：只在工况够不到要求时才停"""
+    full, cut = _hold(), _hold(50.0)
+    assert full.result.status == cut.result.status == "fail" and cut.worst_case == full.worst_case
+
+
+def test_only_what_can_be_made_is_ordered():
+    from tools.fixture_m1 import grow as G
+    assert not G.makes("sp-m12-d25x125") and G.makes("sp-m12-d25x100") and not G.makes("hb-m16-165x50x25-r") and G.makes("hb-m16-165x50x125-r") and not G.makes("hb-m12-100x40x125-r")
+    assert all(G.makes(r["what"]) for f in ("grow", "restock") for r in (load(f"examples/fixtures/kit/{f}.json").get("items") or load(f"examples/fixtures/kit/{f}.json")["buy"]["bought"]))
+
+
 def test_modes_are_off_outside_their_context():
     with EP.on_grid(), EP.quick(0.5):
         assert EP.GRID == 25.0 and EP.QUICK == 0.5

@@ -524,7 +524,7 @@ def shelf_solve(gpath: str, g: dict, pid: str, shelf: dict, left, say, crush, ca
                     f |= {"outcome": "failed", "why": [f"夹得住，但{KR.say(c)}"]}
                 else:
                     q = TK.fixture(auto["runs"]["real"], g)
-                    x = SH.need(pid, auto["runs"]["real"]["assembly"]["bom"], q, shelf, od, p["shared_plates_mm"])
+                    x = SH.need(pid, auto["runs"]["real"]["assembly"]["bom"], q, shelf, od, p["shared_plates_mm"], p["pin_std_mm"])
                     if c.get("torque_low") and c.get("torque_high"):
                         f |= {"torque": [c["torque_low"], c["torque_high"]]}
                     f |= {"new": x["n"], "holes": x["holes"]}
@@ -552,7 +552,7 @@ def shelf_need(auto: dict, g: dict, pid: str, shelf: dict) -> tuple[dict, dict |
     from tools.fixture_m1 import kit as TK
     p, run = TK.params(), auto["runs"]["real"]
     q = TK.fixture(run, g)
-    return SH.need(pid, run["assembly"]["bom"], q, shelf, p["pin_od_max_mm"], p["shared_plates_mm"]), q
+    return SH.need(pid, run["assembly"]["bom"], q, shelf, p["pin_od_max_mm"], p["shared_plates_mm"], p["pin_std_mm"]), q
 
 
 def shelf_now(p: Path | None) -> dict | None:

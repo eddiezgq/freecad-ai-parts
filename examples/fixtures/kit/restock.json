@@ -69,15 +69,6 @@
    }
   },
   {
-   "what": "hb-m16-165x50x25-r",
-   "count": 4,
-   "expect": 1.34,
-   "because": {
-    "hb-m16-165x50x50-r": 7,
-    "hb-m16-165x50x75-r": 8
-   }
-  },
-  {
    "what": "sp-m12-d25x25",
    "count": 2,
    "expect": 1.22,

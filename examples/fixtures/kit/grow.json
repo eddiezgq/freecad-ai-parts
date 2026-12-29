@@ -8831,6 +8831,7 @@
   "bought": [
    {
     "after": "start",
+    "had": 3,
     "what": "hb-m12-100x40x50-r",
     "count": 1,
     "expect": 3.06,
@@ -8841,12 +8842,12 @@
     },
     "used_by": [
      "edm_fork_rod",
-     "edm_sector_bkt",
      "edm_upper_carriage"
     ]
    },
    {
     "after": "start",
+    "had": 1,
     "what": "sp-m12-d25x40",
     "count": 1,
     "expect": 3.06,
@@ -8856,12 +8857,11 @@
      "sp-m12-d25x50": 1,
      "sp-m12-d25x63": 1
     },
-    "used_by": [
-     "edm_sector_bkt"
-    ]
+    "used_by": []
    },
    {
     "after": "start",
+    "had": 0,
     "what": "sp-m16-d35x50",
     "count": 3,
     "expect": 3.06,
@@ -8882,6 +8882,7 @@
    },
    {
     "after": "start",
+    "had": 1,
     "what": "hb-m16-165x50x100-r",
     "count": 2,
     "expect": 2.5,
@@ -8890,12 +8891,11 @@
      "hb-m16-165x50x50-r": 1,
      "hb-m16-165x50x75-r": 2
     },
-    "used_by": [
-     "edm_nc_holes"
-    ]
+    "used_by": []
    },
    {
     "after": "start",
+    "had": 2,
     "what": "hb-m16-165x50x50-r",
     "count": 1,
     "expect": 2.5,
@@ -8906,16 +8906,14 @@
     },
     "used_by": [
      "edm_anc101",
-     "edm_nc_holes",
      "edm_seeker_housing",
      "edm_bottom_test",
-     "edm_rev_shaft",
-     "edm_counter2",
-     "edm_demo02"
+     "edm_counter2"
     ]
    },
    {
     "after": "start",
+    "had": 0,
     "what": "sp-m16-d35x25",
     "count": 3,
     "expect": 2.5,
@@ -8934,6 +8932,7 @@
    },
    {
     "after": "start",
+    "had": 2,
     "what": "sp-m16-d35x63",
     "count": 1,
     "expect": 2.5,
@@ -8943,16 +8942,12 @@
      "sp-m16-d35x80": 1
     },
     "used_by": [
-     "edm_shift_fork",
-     "edm_bottom_test",
-     "edm_demo03",
-     "edm_nc_sect",
-     "edm_demo04",
-     "edm_demo02"
+     "edm_bottom_test"
     ]
    },
    {
     "after": "start",
+    "had": 2,
     "what": "css-m12-175x40x40",
     "count": 2,
     "expect": 2.22,
@@ -8960,15 +8955,14 @@
      "css-m12-175x40x40": 2
     },
     "used_by": [
-     "edm_rear_plate",
      "edm_cover_deep",
      "edm_fork_rod",
-     "edm_clevis22",
      "edm_nc_turn"
     ]
    },
    {
     "after": "start",
+    "had": 1,
     "what": "hb-m12-100x40x25-r",
     "count": 3,
     "expect": 2.22,
@@ -8983,6 +8977,7 @@
    },
    {
     "after": "start",
+    "had": 0,
     "what": "hb-m12-100x40x75-r",
     "count": 4,
     "expect": 1.94,
@@ -8998,6 +8993,7 @@
    },
    {
     "after": "start",
+    "had": 1,
     "what": "sp-m12-d25x100",
     "count": 1,
     "expect": 1.39,
@@ -9011,6 +9007,7 @@
    },
    {
     "after": "start",
+    "had": 0,
     "what": "sp-m12-d25x25",
     "count": 2,
     "expect": 1.39,
@@ -9025,6 +9022,7 @@
    },
    {
     "after": "start",
+    "had": 0,
     "what": "sp-m12-d25x80",
     "count": 2,
     "expect": 1.39,
@@ -9037,6 +9035,7 @@
    },
    {
     "after": "start",
+    "had": 0,
     "what": "hb-m16-165x50x125-r",
     "count": 3,
     "expect": 1.11,
@@ -9053,17 +9052,7 @@
    },
    {
     "after": "start",
-    "what": "hb-m16-165x50x25-r",
-    "count": 3,
-    "expect": 1.11,
-    "because": {
-     "hb-m16-165x50x50-r": 1,
-     "hb-m16-165x50x75-r": 2
-    },
-    "used_by": []
-   },
-   {
-    "after": "start",
+    "had": 1,
     "what": "seat-m12-od30x9",
     "count": 1,
     "expect": 1.11,
@@ -9076,6 +9065,7 @@
    },
    {
     "after": "start",
+    "had": 1,
     "what": "seat-m12-od50x9",
     "count": 1,
     "expect": 1.11,
@@ -9086,6 +9076,7 @@
    },
    {
     "after": "blind-s25",
+    "had": 0,
     "what": "sp-m16-d35x100",
     "count": 3,
     "expect": 2.26,
@@ -9098,6 +9089,7 @@
    },
    {
     "after": "blind-s25",
+    "had": 2,
     "what": "sp-m16-d35x125",
     "count": 1,
     "expect": 1.94,
@@ -9109,6 +9101,7 @@
    },
    {
     "after": "blind-s27",
+    "had": 3,
     "what": "hb-m16-165x50x75-r",
     "count": 1,
     "expect": 3.09,
@@ -9118,16 +9111,11 @@
      "hb-m16-165x50x50-r": 7,
      "hb-m16-165x50x75-r": 3
     },
-    "used_by": [
-     "edm_cyl_head",
-     "edm_demo03",
-     "edm_nc_sect",
-     "edm_demo04",
-     "edm_demo02"
-    ]
+    "used_by": []
    },
    {
     "after": "blind-s27",
+    "had": 3,
     "what": "hb-m16-165x50x100-r",
     "count": 1,
     "expect": 2.64,
@@ -9141,6 +9129,7 @@
    },
    {
     "after": "blind-s27",
+    "had": 3,
     "what": "hb-m16-165x50x125-r",
     "count": 1,
     "expect": 2.09,
@@ -9153,6 +9142,7 @@
    },
    {
     "after": "blind-s27",
+    "had": 2,
     "what": "sp-m12-d25x40",
     "count": 1,
     "expect": 1.64,
@@ -9167,17 +9157,7 @@
    },
    {
     "after": "blind-s27",
-    "what": "hb-m16-165x50x25-r",
-    "count": 1,
-    "expect": 1.55,
-    "because": {
-     "hb-m16-165x50x50-r": 7,
-     "hb-m16-165x50x75-r": 3
-    },
-    "used_by": []
-   },
-   {
-    "after": "blind-s27",
+    "had": 2,
     "what": "sp-m12-d25x31.5",
     "count": 1,
     "expect": 1.45,
@@ -9188,13 +9168,12 @@
      "sp-m12-d25x50": 2
     },
     "used_by": [
-     "edm_clevis23",
-     "edm_upper_carriage",
-     "edm_clamp_base"
+     "edm_clevis23"
     ]
    },
    {
     "after": "blind-s27",
+    "had": 2,
     "what": "sp-m12-d25x50",
     "count": 1,
     "expect": 1.45,
@@ -9208,6 +9187,7 @@
    },
    {
     "after": "blind-s27",
+    "had": 2,
     "what": "sp-m12-d25x63",
     "count": 1,
     "expect": 1.0,
@@ -9234,7 +9214,6 @@
     "hb-m12-100x40x75-r": 4,
     "hb-m16-165x50x100-r": 4,
     "hb-m16-165x50x125-r": 4,
-    "hb-m16-165x50x25-r": 4,
     "hb-m16-165x50x50-r": 4,
     "hb-m16-165x50x75-r": 4,
     "hb-m8-85x30x50-r": 3,
@@ -15010,8 +14989,8 @@
    "new_plates": 6,
    "nothing_new": 23,
    "no_plate": 20,
-   "bought": 27,
-   "bought_used": 16,
+   "bought": 25,
+   "bought_used": 13,
    "by_batch": {
     "start": [
      53,
