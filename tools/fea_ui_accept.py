@@ -56,6 +56,7 @@ ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束
 ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
+ROWS_F22 = ("7.13.5", "7.13.6", "7.13.7")            # 细则-F22：光滑实体接着加工、加厚后撤下再复核、草图改尺寸；要 pynanoinstantmeshes
 ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3", "7.13.4")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
 
 
@@ -2962,6 +2963,209 @@ def row_7_13_3():
     return row("7.13.3", "断开的结果被拦下", checks, pngs)
 
 
+def _facets_of(path: str) -> int:
+    """STEP 里有几个面（自己数）"""
+    import Part
+
+    return len(Part.read(path).Faces)
+
+
+def row_7_13_5():
+    """光滑实体接着改：方块留 35 % → “模型”一栏是光滑曲面，面数不到小平面版的五分之一，核查全过；自己再打一个孔、倒一个圆角，仍是一个有效实体"""
+    import FreeCAD
+    import FreeCADGui
+    import Part
+
+    from freecad_addon.fc import fem_topo as G
+
+    _doc, an, b = _topo_block("r7135")
+    p, r, pngs = _topology(an, "r7135")
+    if r is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    d = r["data"]["designs"][0]
+    said = p.table.item(0, G.HEAD.index("模型")).text()
+    checks = [fact("“模型”一栏写的是光滑曲面", G.model_of(d) == "surface" and said in ("光滑曲面", "Smooth surfaces"), json.dumps([said, (d.get("cad") or {}).get("reason")], ensure_ascii=False)),
+              fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False))]
+    if G.model_of(d) != "surface":
+        return row("7.13.5", "光滑实体接着改", checks, pngs)
+    few, many = _facets_of(d["step_path"]), _facets_of(d["facet_step_path"])
+    checks += [fact("面数不到小平面版的五分之一", few < many / 5, f"{few} 对 {many}"),
+               check("光滑版的体积 ÷ 小平面版", Part.read(d["step_path"]).Volume / Part.read(d["facet_step_path"]).Volume, 1.0, 0.02)]
+    p.put.click()
+    if p.placed is None:
+        raise RuntimeError(f"没有放进文档：{p.state.text()}")
+    new, _an2 = p.placed
+    part = next(o for o in new.Objects if "FapBody" in o.PropertiesList)
+    V, sh = FreeCAD.Vector, part.Shape
+    drill = new.addObject("Part::Cylinder", "Drill")          # 顺着受力孔的径向打一个 φ3 小孔：从右端面打进去
+    drill.Radius, drill.Height = 1.5, 12
+    drill.Placement = FreeCAD.Placement(V(104, 20, 30), FreeCAD.Rotation(V(0, 0, 1), V(-1, 0, 0)))
+    cut = new.addObject("Part::Cut", "Drilled")
+    cut.Base, cut.Tool = part, drill
+    new.recompute()
+    rim = [i for i, e in enumerate(cut.Shape.Edges, 1) if e.Curve.TypeId == "Part::GeomCircle" and abs(e.Curve.Radius - 4.5) < 1e-6 and e.isClosed()]
+    fil = new.addObject("Part::Fillet", "Rounded")            # 固定孔的孔口倒 R1
+    fil.Base = cut
+    fil.Edges = [(rim[0], 1.0, 1.0)]
+    new.recompute()
+    for o in new.Objects:
+        if getattr(o, "ViewObject", None) is not None and hasattr(o.ViewObject, "Visibility"):
+            o.ViewObject.Visibility = o is fil
+    FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+    FreeCADGui.SendMsgToActiveView("ViewFit")
+    pngs.append(shot("r7135-machined"))
+    lost, ring = sh.Volume - cut.Shape.Volume, cut.Shape.Volume - fil.Shape.Volume
+    want = math.pi * 1.5 ** 2 * sh.common(Part.makeLine(V(104, 20, 30), V(92, 20, 30))).Length
+    #    孔口倒圆去掉的体积：截面 (1 − π/4)·R²，绕孔转一圈（帕普斯定理）
+    #    面积重心离尖角 (10 − 3π) / (12 − 3π)·R，往外；R = 1
+    ref = (1 - math.pi / 4) * 2 * math.pi * (4.5 + (10 - 3 * math.pi) / (12 - 3 * math.pi))
+    checks += [fact("打孔、倒圆角以后是一个有效的封闭实体", fil.Shape.isValid() and len(fil.Shape.Solids) == 1, ""),
+               check("打孔去掉的体积 mm³", lost, want, 0.05),
+               check("倒圆角去掉的体积 mm³", ring, ref, 0.05),
+               fact("原零件没有动", len(b.Shape.Faces) == 9, "")]
+    return row("7.13.5", "光滑实体接着改", checks, pngs)
+
+
+def _thickness_at(shape, foot, n) -> float:
+    """从面上一点往里量的壁厚：过这点沿法向画线，和实体相交的第一段有多长"""
+    import FreeCAD
+    import Part
+
+    V = FreeCAD.Vector
+    a, d = V(*foot), V(*n)
+    seg = Part.makeLine(a + d * 8, a - d * 60).common(shape).Edges
+    return max(seg, key=lambda e: -min((a - v.Point).Length for v in e.Vertexes)).Length
+
+
+def row_7_13_6():
+    """点一处加厚 2 mm：自己量的壁厚增加 2 ± 0.2 mm，安全系数先撤下、写“改过，待复核”，点“重新复核”后再给；报告里写着这次加厚"""
+    import FreeCADGui
+    import Part
+
+    from freecad_addon.fc import fem_flow as F
+    from freecad_addon.fc import fem_topo as G
+    from freecad_addon.gui import fem_topo_panel as P
+
+    doc, an, _b = _topo_block("r7136")
+    p, r, pngs = _topology(an, "r7136")
+    if r is None or not G.can_edit(r["data"]["designs"][0]):
+        raise RuntimeError(f"没有光滑曲面的结果：{p.state.text()} {p.text.text()}")
+    old = Part.read(r["data"]["designs"][0]["step_path"])
+    p.table.selectRow(0)
+    p.see.click()
+    pump(0.5)
+    shown = doc.getObject(P.SHOWN)
+    best = None                                                # 找一处不在原零件表面、离三个孔都远的面，点它的中间
+    for i, f in enumerate(old.Faces, 1):
+        u0, u1, v0, v1 = f.ParameterRange
+        q = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+        edge = min(q.x, 100 - q.x, q.y, 40 - q.y, q.z, 60 - q.z)
+        far = min(math.hypot(q.x - x, q.z - z) - rr for x, z, rr in ((12, 12, 4.5), (12, 48, 4.5), (86, 30, 8)))
+        if f.Surface.TypeId == "Part::GeomBSplineSurface" and edge > 5 and f.isInside(q, 1e-3, True) and (best is None or min(edge, far / 2) > best[0]):
+            best = (min(edge, far / 2), i, q, f.normalAt((u0 + u1) / 2, (v0 + v1) / 2))
+    _s, i, q, n = best
+    if old.isInside(q + n * 0.5, 1e-6, True):
+        n = n * -1
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(doc.Name, shown.Name, f"Face{i}", q.x, q.y, q.z)
+    p.amount.setText("2")
+    p.add_pt.click()
+    pump(0.3)
+    FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+    FreeCADGui.SendMsgToActiveView("ViewFit")
+    pngs.append(shot("r7136-picked"))
+    if p.elist.rowCount() != 1:
+        raise RuntimeError(f"点没有加上：{p.state.text()}")
+    p.reshape.click()
+    wait(lambda: not p.running, 1800, "改形状")
+    pump(0.5)
+    pngs.append(shot("r7136-changed"))
+    ds = p.result["data"]["designs"]
+    if len(ds) != 2:
+        raise RuntimeError(f"没有改成：{p.state.text()}")
+    d, sf, end = ds[1], G.HEAD.index("安全系数"), G.HEAD.index("结论")
+    new = Part.read(d["step_path"])
+    t0, t1 = _thickness_at(old, q, n), _thickness_at(new, q, n)
+    checks = [check("壁厚增加 mm（自己沿法向量）", t1 - t0, 2.0, 0.2, rel=False),
+              fact("安全系数撤下了，写着待复核", p.table.item(1, sf).text() == "—" and p.table.item(1, end).text() in ("改过，待复核", "Changed, not verified"),
+                   p.table.item(1, sf).text() + " / " + p.table.item(1, end).text()),
+              fact("原来的方案还在、安全系数没变", p.table.item(0, sf).text() not in ("", "—"), p.table.item(0, sf).text())]
+    p.table.selectRow(1)
+    p.again.click()
+    wait(lambda: not p.running, 9000, "重新复核")
+    pump(0.5)
+    pngs.append(shot("r7136-verified"))
+    d = p.result["data"]["designs"][1]
+    checks += [fact("重新复核全过，安全系数又给了", d["trust"]["verdict"] == "pass" and float(p.table.item(1, sf).text()) > 1,
+                    json.dumps({x["name"]: [x["verdict"], x["text"]] for x in d["trust"]["items"]}, ensure_ascii=False))]
+    p.table.selectRow(1)
+    p.put.click()
+    if p.placed is None or p.placed[1] is None:
+        raise RuntimeError(f"没有放进文档：{p.state.text()}")
+    rep = F.make_report(p.placed[1], number="ACC-7136", revision="A", reason="验收", lang=os.environ.get("FAP_LANG") or "zh")
+    from docx import Document
+
+    cells = "\n".join(c.text for t in Document(rep["docx"]).tables for w in t.rows for c in w.cells)
+    checks.append(fact("报告里写着这次加厚", ("Thickened by hand" if os.environ.get("FAP_LANG") == "en" else "人工加厚") in cells, ""))
+    return row("7.13.6", "点一处加厚 2 mm", checks, pngs)
+
+
+def row_7_13_7():
+    """等截面 → 完全约束的草图：一个半径改大 2 mm、板厚改大 5 mm，零件跟着变，三个孔不动；标上待复核，点“计算并核查”后去掉"""
+    import FreeCAD
+    import FreeCADGui
+
+    from freecad_addon.fc import fem_topo as G
+
+    _doc, an, _b = _topo_block("r7137")
+    p, r, pngs = _topology(an, "r7137", making="eveny")
+    if r is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    d = r["data"]["designs"][0]
+    p.put.click()
+    if p.placed is None:
+        raise RuntimeError(f"没有放进文档：{p.state.text()}")
+    new, an2 = p.placed
+    sk, pad = new.getObject("OptimizedSketch"), new.getObject("OptimizedPad")
+    if sk is None:
+        raise RuntimeError("放进来的不是草图：" + json.dumps(d.get("cad", {}).get("sketch_reason") or d.get("cad", {}).get("reason"), ensure_ascii=False))
+    body = new.getObject("Optimized")
+
+    def holes():
+        return sorted({(round(f.Surface.Center.x, 4), round(f.Surface.Center.z, 4), round(f.Surface.Radius, 4)) for f in body.Shape.Faces
+                       if "Cylinder" in f.Surface.TypeId and round(f.Surface.Radius, 4) in (4.5, 8.0)})
+    h0, v0 = holes(), body.Shape.Volume
+    checks = [fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
+              fact("草图完全约束，没有多余", sk.solve() == 0 and sk.FullyConstrained and not sk.RedundantConstraints, f"{sk.ConstraintCount} 条约束"),
+              check("草图拉伸的体积 ÷ 复核过的实体", v0 / d["volume_mm3"], 1.0, 1e-4)]
+    arc = min((c for c in sk.Constraints if c.Name.startswith("R")), key=lambda c: c.Value if c.Value > 6 else 1e9)
+    sk.setDatum(arc.Name, FreeCAD.Units.Quantity(f"{arc.Value + 2} mm"))
+    new.recompute()
+    v1 = body.Shape.Volume
+    pad.Length = pad.Length.Value + 5
+    new.recompute()
+    pump(2.5)                                                  # 等每秒一次的查看把旧结果撤下
+    b2 = body.Shape.BoundBox
+    checks += [fact("改大一个半径，零件跟着变", abs(v1 / v0 - 1) > 1e-6 and body.Shape.isValid() and len(body.Shape.Solids) == 1, f"{arc.Name} {arc.Value:.3f} → {arc.Value + 2:.3f}，体积 {v0:.1f} → {v1:.1f}"),
+               check("改厚度后的体积 ÷ 改之前", body.Shape.Volume / v1, 45 / 40, 1e-6),
+               check("厚度 mm", b2.YLength, 45.0, 1e-6),
+               fact("三个孔不动", holes() == h0 and len(h0) == 3, str(h0)),
+               fact("标上了待复核，旧云图收起来", G.changed(an2) != [] and an2.Label.endswith(("（改过，待复核）", " (changed, not verified)"))
+                    and not any(o.ViewObject.Visibility for o in new.Objects if o.TypeId == "Fem::FemPostPipeline"), an2.Label)]
+    FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
+    FreeCADGui.SendMsgToActiveView("ViewFit")
+    pngs.append(shot("r7137-edited"))
+    got = run(an2, 9000)
+    res = got["result"]
+    if not res or res.get("status") != "ok":
+        raise RuntimeError(f"没有算完：{got['box']['text']}")
+    pump(2.5)
+    s = res["data"]["steps"][0]
+    checks.append(fact("“计算并核查”认得改过的零件，算完去掉待复核", s["trust"]["verdict"] == "pass" and G.changed(an2) == [] and "待复核" not in an2.Label and "not verified" not in an2.Label, an2.Label))
+    pngs.append(shot("r7137-verified"))
+    return row("7.13.7", "等截面：草图改尺寸", checks, pngs)
+
+
 def row_7_13_4():
     """一句话起草拓扑优化（真模型的录制回放）：“减重一半，只能从上面铣”→ 留 50 %、刀具从 +z 进来，数对得上（0 误差）；没说减多少的 → 追问，不替人定"""
     from freecad_addon.gui import fem_topo_panel as P
@@ -3371,7 +3575,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "7.16.1": row_7_16_1, "7.16.2": row_7_16_2, "7.16.3": row_7_16_3,
          "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
          "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3,
-         "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3, "7.13.4": row_7_13_4}
+         "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3, "7.13.4": row_7_13_4,
+         "7.13.5": row_7_13_5, "7.13.6": row_7_13_6, "7.13.7": row_7_13_7}
 
 
 def _close_leftovers(mw) -> None:

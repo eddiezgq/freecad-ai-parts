@@ -20,6 +20,7 @@ from freecad_addon.gui.fem_setup_panel import _combo, _editable_flag, _label, _t
 
 _LAST = None          # 最近打开的面板（验收宏用）
 PREVIEW = "FapTopologyPreview"
+SHOWN = "FapTopologyShown"                                # 点选加厚位置时显示的方案
 
 
 class TopoPanel:
@@ -112,6 +113,8 @@ class TopoPanel:
         self.put.setEnabled(False)
         self.put.clicked.connect(lambda: self._guard(self.place))
         lay.addWidget(self.put)
+        lay.addWidget(self._edit_box())
+        self.table.itemSelectionChanged.connect(self._picked)
         self.text = QtWidgets.QLabel("")
         self.text.setWordWrap(True)
         self.text.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
@@ -122,6 +125,137 @@ class TopoPanel:
         self.timer.timeout.connect(self._poll)
         self._plan()
         self._load()
+
+    # ---- 加厚、减薄（细则-F22）
+    def _edit_box(self):
+        self.edits: list[dict] = []
+        self.box = QtWidgets.QGroupBox(T("局部加厚、减薄"))
+        lay = QtWidgets.QVBoxLayout(self.box)
+        self.edit_info = _label("")
+        lay.addWidget(self.edit_info)
+        self.see = QtWidgets.QPushButton(T("显示选中的方案"))
+        self.see.setObjectName("fapTopoSee")
+        self.see.clicked.connect(lambda: self._guard(self.show_design))
+        lay.addWidget(self.see)
+        row = QtWidgets.QHBoxLayout()
+        self.amount, self.radius = QtWidgets.QLineEdit("2"), QtWidgets.QLineEdit()
+        self.amount.setToolTip(T("正数加厚，负数减薄：点中的那一面沿法向动几毫米，背面不动"))
+        self.radius.setToolTip(T("离点中位置多远以内跟着动，到边上平滑减到 0"))
+        for t, w in (("加厚 mm", self.amount), ("影响范围 mm", self.radius)):
+            row.addWidget(QtWidgets.QLabel(T(t)))
+            row.addWidget(w)
+        self.add_pt = QtWidgets.QPushButton(T("加上选中的点"))
+        self.add_pt.setObjectName("fapTopoAddPoint")
+        self.add_pt.clicked.connect(lambda: self._guard(self.add_points))
+        row.addWidget(self.add_pt)
+        lay.addLayout(row)
+        self.elist = _table(["位置（x, y, z）", "加厚 mm", "影响范围 mm"])
+        self.elist.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        self.elist.setMaximumHeight(110)
+        lay.addWidget(self.elist)
+        row = QtWidgets.QHBoxLayout()
+        self.drop = QtWidgets.QPushButton(T("删掉选中的改动"))
+        self.drop.clicked.connect(lambda: self._guard(self.drop_edit))
+        row.addWidget(self.drop)
+        self.reshape = QtWidgets.QPushButton(T("改形状"))
+        self.reshape.setObjectName("fapTopoReshape")
+        self.reshape.clicked.connect(lambda: self._guard(lambda: self.change(False)))
+        row.addWidget(self.reshape)
+        self.again = QtWidgets.QPushButton(T("重新复核"))
+        self.again.setObjectName("fapTopoRecheck")
+        self.again.clicked.connect(lambda: self._guard(lambda: self.change(True)))
+        row.addWidget(self.again)
+        lay.addLayout(row)
+        self.box.setVisible(False)
+        return self.box
+
+    def design(self) -> dict | None:
+        if not self.result or self.result.get("status") != "ok":
+            return None
+        rows = {i.row() for i in self.table.selectedIndexes()} or {0}
+        ds = self.result["data"]["designs"]
+        return ds[min(rows)] if min(rows) < len(ds) else None
+
+    def _picked(self) -> None:
+        """选了哪个方案：光滑曲面的才有加厚减薄；草图的说一声在哪儿改"""
+        d = self.design()
+        if d is None or not d.get("step_path"):
+            self.box.setVisible(False)
+            return
+        ok, sketch = G.can_edit(d), G.model_of(d) == "sketch"
+        self.box.setVisible(ok or sketch)
+        for w in (self.see, self.amount, self.radius, self.add_pt, self.elist, self.drop, self.reshape, self.again):
+            w.setVisible(ok)
+        self.edit_info.setText(T("点“显示选中的方案”，在三维视图里点要改的地方，再点“加上选中的点”。原零件的面和保留区不动。改过以后先看形状，再重新复核")
+                               if ok else T("这个方案是带尺寸的草图：放进新文档，双击草图改半径、改位置，改拉伸长度就是改厚度；改完点“计算并核查”重新复核"))
+        if ok:
+            if d.get("edits"):
+                self._fill_edits(d["edits"])
+            if not self.radius.text():
+                from analysis.fea.topology.edit import suggest_radius
+
+                self.radius.setText(f"{suggest_radius(self.spec['min_size_mm']):g}")
+            self.again.setEnabled(bool(d.get("edits")) and not self.running)
+
+    def show_design(self) -> None:
+        import Part
+
+        d = self.design()
+        doc = self.an.Document
+        o = doc.getObject(SHOWN) or doc.addObject("Part::Feature", SHOWN)
+        o.Label = T(f"方案（{G.name_of(d)}）")
+        o.Shape = Part.read(d["step_path"])
+        if o.ViewObject is not None:
+            o.ViewObject.DisplayMode = "Shaded"
+            o.ViewObject.ShapeColor = (0.12, 0.45, 0.78)
+        self._ghost(True)
+        doc.recompute()
+
+    def add_points(self) -> None:
+        got = [p for s in FreeCADGui.Selection.getSelectionEx() if s.Object.Name == SHOWN for p in s.PickedPoints]
+        if not got:
+            raise G.TopoError("先点“显示选中的方案”，再在蓝色的形状上点一处")
+        self.add_edits([(p.x, p.y, p.z) for p in got])
+
+    def add_edits(self, points) -> None:
+        self._fill_edits(self._edits() + [G.edit_of(p, self.amount.text(), self.radius.text()) for p in points])
+
+    def _fill_edits(self, edits: list[dict]) -> None:
+        self.edits = list(edits)
+        self.elist.setRowCount(0)
+        for e in self.edits:
+            n = self.elist.rowCount()
+            self.elist.insertRow(n)
+            for c, t in enumerate((", ".join(f"{v:.1f}" for v in e["at_mm"]), f"{e['amount_mm']:g}", f"{e['radius_mm']:g}")):
+                it = QtWidgets.QTableWidgetItem(t)
+                if c == 0:
+                    it.setFlags(it.flags() & ~_editable_flag())
+                self.elist.setItem(n, c, it)
+        self.elist.resizeColumnsToContents()
+
+    def _edits(self) -> list[dict]:
+        """表里现在的改动：数可以直接在表里改"""
+        return [G.edit_of(e["at_mm"], self.elist.item(k, 1).text(), self.elist.item(k, 2).text()) for k, e in enumerate(self.edits)]
+
+    def drop_edit(self) -> None:
+        rows = {i.row() for i in self.elist.selectedIndexes()}
+        if not rows:
+            raise G.TopoError("先在表里选中要删的那一条")
+        self._fill_edits([e for k, e in enumerate(self._edits()) if k not in rows])
+
+    def change(self, verify: bool) -> None:
+        """改形状（从没改过的形状重新做一遍全部改动），或对改过的重新复核"""
+        if self.running:
+            return
+        F._pro(self.study, feature="拓扑优化")
+        d, edits = self.design(), self._edits()
+        ds = self.result["data"]["designs"]
+        src = next(x for x in ds if x["volume_ratio"] == d["volume_ratio"] and not x.get("edits"))
+        if verify and d.get("edits") != edits:
+            raise G.TopoError("改动变了：先点“改形状”，再复核")
+        spec, wd, r = G.edited_spec(self.spec, d, edits), self.work_dir(), self.result
+        self._launch(lambda: G.change(spec, r, d if verify else src, wd, verify), "changed",
+                     "正在重新做有限元……" if verify else "正在改形状……")
 
     # ---- 填写
     def _guard(self, fn) -> None:
@@ -208,7 +342,6 @@ class TopoPanel:
 
     # ---- 计算
     def start(self) -> None:
-        from analysis.fea import solve
 
         if self.running:
             return
@@ -221,17 +354,26 @@ class TopoPanel:
         self.table.setRowCount(0)
         self.text.setText("")
         self.put.setEnabled(False)
+        self.result = None
+        self._hide_shown()
+        self.box.setVisible(False)
+        self._launch(lambda: G.compute(spec, wd, lambda *a: self.q.put(("shape", a))), "done", "正在把零件切成格子……")
+        self._ghost(True)
+
+    def _launch(self, fn, end: str, say: str) -> None:
+        from analysis.fea import solve
+
         solve.CANCEL.clear()
         solve.set_progress(lambda text, sec: self.q.put(("progress", (text, sec))))
-        self.running, self.result = True, None
-        self.go.setEnabled(False)
+        self.running = True
+        for w in (self.go, self.reshape, self.again, self.put):
+            w.setEnabled(False)
         self.stop.setEnabled(True)
-        self._say(T("正在把零件切成格子……"))
-        self._ghost(True)
+        self._say(T(say))
 
         def work():
             try:
-                self.q.put(("done", G.compute(spec, wd, lambda *a: self.q.put(("shape", a)))))
+                self.q.put((end, fn()))
             except Exception as e:  # noqa: BLE001 — 交给界面显示
                 self.q.put(("error", e))
 
@@ -274,9 +416,18 @@ class TopoPanel:
         self.running = False
         self.go.setEnabled(True)
         self.stop.setEnabled(False)
+        self.reshape.setEnabled(True)
         if kind == "error":
-            self._ghost(False)
-            self._error(f"没有算完：{x}")
+            self.put.setEnabled(bool(G.usable(self.result)))
+            self.again.setEnabled(bool((self.design() or {}).get("edits")))
+            if self.an.Document.getObject(SHOWN) is None:
+                self._ghost(False)
+            if stopped:
+                self._say(T("停了，原来的方案还在") if self.result else T("停了，没有留下结果"))
+            else:
+                self._error(f"没有算完：{x}")
+        elif kind == "changed":
+            self._changed(x)
         elif x["status"] != "ok":
             self._ghost(False)
             if stopped:
@@ -285,6 +436,19 @@ class TopoPanel:
                 self._error("；".join(x["messages"]))
         else:
             self.show_result(x)
+
+    def _changed(self, r: dict) -> None:
+        self.show_result(r)
+        k = next(i for i, d in enumerate(r["data"]["designs"]) if d.get("edits") == self._edits())
+        self.table.selectRow(k)
+        d = r["data"]["designs"][k]
+        if self.an.Document.getObject(SHOWN) is not None:
+            self.show_design()
+        self._say(T("重新复核完了") if d.get("verify") else T("形状改好了，安全系数先撤下。满意就点“重新复核”，用原来的载荷再算一次"))
+
+    def _hide_shown(self) -> None:
+        if self.an.Document.getObject(SHOWN):
+            self.an.Document.removeObject(SHOWN)
 
     # ---- 显示
     def show_result(self, r: dict) -> None:
@@ -348,8 +512,7 @@ class TopoPanel:
                 self.an.Document.removeObject(o.Name)
 
     def place(self) -> None:
-        rows = {i.row() for i in self.table.selectedIndexes()} or {0}
-        d = self.result["data"]["designs"][min(rows)]
+        d = self.design()
         if not d.get("step_path"):
             raise G.TopoError("这个方案没有做出实体，换一个")
         self.accept()
@@ -360,6 +523,7 @@ class TopoPanel:
         if self.running:
             self._error("还在算：先点“停止”")
             return False
+        self._hide_shown()
         self._ghost(False)
         FreeCADGui.Control.closeDialog()
         return True

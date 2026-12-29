@@ -173,10 +173,64 @@ def compute(spec: dict, wd: Path, on_shape=None) -> dict:
     (wd / "result.json").write_text(json.dumps(r, ensure_ascii=False) + "\n", encoding="utf-8")
     if r["status"] == "ok":
         for d in r["data"]["designs"]:
-            if d.get("verify_dir"):                         # 出报告时用：新实体的算例旁边放一份它是怎么来的
-                (Path(d["verify_dir"]) / "topology.json").write_text(
-                    json.dumps({"spec": spec, "data": {**r["data"], "designs": [d]}, "limitations": r["limitations"]}, ensure_ascii=False) + "\n", encoding="utf-8")
+            if d.get("verify_dir"):
+                _origin(spec, r, d)
     return r
+
+
+def edited_spec(spec: dict, design: dict, edits: list[dict]) -> dict:
+    """原来的优化要求 + 改动。面板里填的数在这里核对"""
+    from analysis.fea.topology import model
+    from analysis.fea.topology import study as TS
+
+    if not edits:
+        raise TopoError("还没有改动：先在三维视图里点一处，再点“加上选中的点”")
+    s = {**spec, "volume_ratios": [design["volume_ratio"]], "edits": edits}
+    try:
+        TS.validate(s)
+    except (model.TopologyInvalid, ValueError) as e:
+        raise TopoError(str(e)) from e
+    return s
+
+
+def can_edit(d: dict | None) -> bool:
+    c = (d or {}).get("cad") or {}
+    return c.get("kind") == "surface" and bool(c.get("adopted"))
+
+
+def edit_of(point, amount: str, radius: str) -> dict:
+    a, r = _numbers(amount, "加厚的量"), _numbers(radius, "影响范围")
+    if len(a) != 1 or a[0] == 0:
+        raise TopoError("加厚填正数、减薄填负数（mm）")
+    if len(r) != 1 or r[0] <= 0:
+        raise TopoError("影响范围要是一个大于 0 的数（mm）")
+    return {"at_mm": [round(float(v), 3) for v in point], "amount_mm": a[0], "radius_mm": r[0]}
+
+
+def change(spec: dict, r: dict, design: dict, wd: Path, verify: bool) -> dict:
+    """后台线程里调：verify=False 只出新形状，True 对改过的形状重新做有限元。返回并进新方案的整份结果，写进 wd"""
+    from analysis.fea import run_topology_edit, solve
+    from assist import fea_edition
+
+    fea_edition.gate(feature="拓扑优化")
+    with solve.interactive():
+        got = run_topology_edit(spec, design, wd, r["data"]["original"] if verify else None)
+    if got["status"] != "ok":
+        raise TopoError("；".join(got["messages"]))
+    new = got["data"]
+    kept = [d for d in r["data"]["designs"] if not (d.get("edits") and d["volume_ratio"] == new["volume_ratio"])]
+    at = next(i for i, d in enumerate(kept) if d["volume_ratio"] == new["volume_ratio"]) + 1
+    out = {**r, "data": {**r["data"], "designs": [*kept[:at], new, *kept[at:]]}}
+    (Path(wd) / "result.json").write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    if new.get("verify_dir"):
+        _origin(spec, out, new)
+    return out
+
+
+def _origin(spec: dict, r: dict, d: dict) -> None:
+    """出报告时用：新实体的算例旁边放一份它是怎么来的"""
+    (Path(d["verify_dir"]) / "topology.json").write_text(
+        json.dumps({"spec": spec, "data": {**r["data"], "designs": [d]}, "limitations": r["limitations"]}, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _box(spec: dict):
@@ -191,7 +245,18 @@ def _box(spec: dict):
 
 # ---------------------------------------------------------------- 结果的说法
 
-HEAD = ["留下", "重量 kg", "比原来软", "最大应力 MPa", "最大位移 mm", "安全系数", "最薄处 mm", "结论"]
+HEAD = ["留下", "重量 kg", "比原来软", "最大应力 MPa", "最大位移 mm", "安全系数", "最薄处 mm", "结论", "模型"]
+MODELS = {"sketch": "草图，可改尺寸", "surface": "光滑曲面", "facet": "小平面"}
+
+
+def model_of(d: dict) -> str:
+    c = d.get("cad") or {}
+    return c["kind"] if c.get("adopted") else "facet"
+
+
+def name_of(d: dict) -> str:
+    """方案叫什么：留多少，改过几处"""
+    return f"{d['volume_ratio'] * 100:g} %" + (T(f"，改 {len(d['edits'])} 处") if d.get("edits") else "")
 
 
 def line(d: dict) -> list[str]:
@@ -201,8 +266,9 @@ def line(d: dict) -> list[str]:
     v = d.get("verify") or {}
     soft = d.get("softer_than_original")
     ok = d["trust"]["verdict"] == "pass"
-    return [f"{d['volume_ratio'] * 100:g} %", f(d.get("mass_kg")), f"{max(soft.values()):.2f} ×" if soft else "—", f(v.get("vm_max_mpa")), f(v.get("u_max_mm")),
-            f(v.get("safety_factor") if ok else None, "{:.2f}"), f(d.get("thinnest_mm")), T(VERDICTS[d["trust"]["verdict"]])]
+    return [name_of(d), f(d.get("mass_kg")), f"{max(soft.values()):.2f} ×" if soft else "—", f(v.get("vm_max_mpa")), f(v.get("u_max_mm")),
+            f(v.get("safety_factor") if ok else None, "{:.2f}"), f(d.get("thinnest_mm")), T(VERDICTS[d["trust"]["verdict"]] if v or not d.get("edits") else "改过，待复核"),
+            T(MODELS[model_of(d)]) if d.get("step_path") else "—"]
 
 
 def failing(d: dict) -> list[str]:
@@ -219,12 +285,14 @@ def summary(r: dict) -> str:
     data = r["data"]
     out = [T(f"原零件 {data['original']['mass_kg']:.4g} kg。保留区占 {data['keep_ratio'] * 100:.0f} %。")]
     for d in data["designs"]:
-        name = f"{d['volume_ratio'] * 100:g} %"
+        name = name_of(d)
         if d["trust"]["verdict"] == "pass":
             out.append(T(f"留 {name}：核查全过，{d['mass_kg']:.4g} kg，减重 {(1 - d['mass_kg'] / data['original']['mass_kg']) * 100:.0f} %"))
         else:
             out.append(T(f"留 {name}：{VERDICTS[d['trust']['verdict']]}"))
             out += ["　" + x for x in failing(d)]
+        why = [x for x in ((d.get("cad") or {}).get("sketch_reason"), (d.get("cad") or {}).get("reason")) if x]
+        out += ["　" + T(x) for x in why]
         if d.get("step_path") and d.get("above_bound_ratio") is not None:
             out.append(T(_bound(d)))
     return "\n".join(out)
@@ -262,22 +330,174 @@ def place(design: dict):
     from freecad_addon.fc import fem_flow as F
 
     doc = FreeCAD.newDocument(f"Optimized_{round(design['volume_ratio'] * 100):02d}")
-    doc.Label = T(f"优化后（留 {design['volume_ratio'] * 100:g} %）")
+    doc.Label = T(f"优化后（留 {name_of(design)}）")
+    body = _sketch_body(doc, design)
     vd = design.get("verify_dir")
     if not vd:
-        o = doc.addObject("Part::Feature", "Optimized")
-        o.Shape = Part.read(design["step_path"])
+        if body is None:
+            o = doc.addObject("Part::Feature", "Optimized")
+            o.Shape = Part.read(design["step_path"])
         doc.recompute()
         return doc, None
     vd = Path(vd)
     study = json.loads((vd / "study.json").read_text(encoding="utf-8"))
     result = json.loads((vd / "result.json").read_text(encoding="utf-8"))
-    an = B.study_to_fem(doc, study)
+    an = B.study_to_fem(doc, study, parts={study["bodies"][0]["id"]: body} if body else None)
+    if body is not None:
+        B._prop(body, FOLLOW, _size(body.Shape))
+        _watch(doc.Name)
     if result.get("status") == "ok":
         F.finish_run(an, result, vd)
         _show_stress(doc)
         _again_later(doc.Name)
     return doc, an
+
+
+FOLLOW = "FapTopologySketch"                               # 草图建成的零件：上次复核时的形状指纹
+
+
+def _size(shape) -> str:
+    """形状的指纹：体积、表面积、重心、惯量。只比体积、表面积看不出孔挪了地方"""
+    if not shape.Solids:
+        return "0"
+    s = shape.Solids[0]
+    c, m = s.CenterOfMass, s.MatrixOfInertia
+    near = max(shape.BoundBox.DiagonalLength, 1.0) * 1e-6
+    return " ".join([f"{shape.Volume:.6g}", f"{shape.Area:.6g}", *(f"{round(v / near) * near:.6g}" for v in c), *(f"{v:.5g}" for v in (m.A11, m.A22, m.A33))])
+
+
+def _sketch_body(doc, design: dict):
+    """等截面的方案：用草图加拉伸建零件。建不成（原因写进报告视图）返回 None，照旧读 STEP"""
+    import FreeCAD
+
+    from freecad_addon.fc import topo_sketch as K
+
+    if model_of(design) != "sketch":
+        return None
+    have = {o.Name for o in doc.Objects}
+    try:
+        body, _told = K.build(doc, design["cad"]["sketch"])
+        if abs(body.Shape.Volume / design["volume_mm3"] - 1) > 1e-4:
+            raise K.SketchError("草图拉伸出来的体积和复核的实体不一样")
+    except K.SketchError as e:
+        for n in [o.Name for o in reversed(doc.Objects) if o.Name not in have]:
+            if doc.getObject(n):
+                doc.removeObject(n)
+        FreeCAD.Console.PrintWarning(T(f"没有放成草图，改放实体：{e}") + "\n")
+        return None
+    body.Label = T("优化后的零件（双击草图改尺寸）")
+    return body
+
+
+def changed(analysis) -> list:
+    """草图建成的零件里，复核以后又改过尺寸的"""
+    return [o for o in analysis.Document.Objects if FOLLOW in o.PropertiesList and getattr(o, FOLLOW) != _size(o.Shape)]
+
+
+def _same_place(a: dict, b: dict, resized: bool = False) -> bool:
+    """两个面在不在同一个平面、同一个圆柱上。resized：圆柱只看轴线，不看半径"""
+    if a["kind"] != b["kind"]:
+        return False
+    if a["kind"] == "plane":
+        n, m = np.array(a["normal"]), np.array(b["normal"])
+        return bool(abs(abs(n @ m) - 1) < 1e-6 and abs((np.array(a["center"]) - b["center"]) @ n) < 1e-3)
+    if a["kind"] == "cylinder":
+        n, m = np.array(a["axis"]), np.array(b["axis"])
+        d = np.array(b["axis_origin"]) - a["axis_origin"]
+        return bool((resized or abs(a["radius_mm"] - b["radius_mm"]) < 1e-3) and abs(abs(n @ m) - 1) < 1e-6 and np.linalg.norm(d - (d @ n) * n) < 1e-3)
+    return False
+
+
+def follow(analysis) -> bool:
+    """草图改过尺寸：导出新 STEP，约束、载荷跟到新形状上（同一个平面、同一个孔）。对不上就说哪一个，不猜。没改过返回 False"""
+    from analysis.fea import geometry
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_flow as F
+
+    todo = changed(analysis)
+    if not todo:
+        return False
+    rest = B._jget(analysis, "FapStudy")
+    for part in todo:
+        if len(part.Shape.Solids) != 1 or not part.Shape.isValid():
+            raise TopoError("改过尺寸以后零件不是一个完整的实体：把草图改回来再算")
+        b = B._jget(part, "FapBody")
+        old = {f["id"]: f for f in geometry.faces(b["step_path"])[0]}
+        out = F.work_dir(analysis) / "parts"
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / f"{part.Name}-{len(list(out.glob(part.Name + '-*.step'))) + 1}.step"
+        part.Shape.exportStep(str(path))
+        table = geometry.faces(str(path))[0]
+        fm = B.face_map(part.Shape, B.face_table(str(path)))
+        moves = []
+        for o in analysis.Group:
+            it = B._jget(o, "FapItem")
+            if not it or it.get("body") != b["id"] or not it.get("faces"):
+                continue
+            ids = []
+            for f in it["faces"]:
+                got = sorted((g for g in table if _same_place(old[f], g)), key=lambda g: math.dist(g["center"], old[f]["center"]))
+                if not got:                                         # 孔本身改了大小：这根轴线上改前改后都只有一个圆柱才认
+                    got = [g for g in table if _same_place(old[f], g, True)]
+                    if len(got) != 1 or sum(_same_place(old[f], g, True) for g in old.values()) != 1:
+                        got = []
+                if not got:
+                    raise TopoError(f"改过尺寸以后，“{o.Label}”原来的面找不到了：在这个约束或载荷里重新选面，或把草图改回来")
+                ids.append(got[0]["id"])
+            moves.append((o, {**it, "faces": sorted(set(ids))}))
+        for o, it in moves:
+            o.References = [(part, tuple(f"Face{fm[f]}" for f in it["faces"]))]
+            B._prop(o, "FapItem", json.dumps(it, ensure_ascii=False))
+        B._prop(part, "FapBody", json.dumps({**b, "step_path": str(path)}, ensure_ascii=False))
+        for x in rest["bodies"]:
+            if x["id"] == b["id"]:
+                x["step_path"] = str(path)
+        B._prop(part, FOLLOW, _size(part.Shape))
+    B._prop(analysis, "FapStudy", json.dumps(rest, ensure_ascii=False))
+    return True
+
+
+def withdraw(analysis) -> bool:
+    """草图改过、还没重算：旧的应力云图收起来，分析标上“改过，待复核”。改回来或重算以后去掉。返回是不是待复核"""
+    mark, on = T("（改过，待复核）"), bool(changed(analysis))
+    has = analysis.Label.endswith(mark)
+    if on and not has:
+        analysis.Label += mark
+        for o in analysis.Group:
+            if o.TypeId == "Fem::FemPostPipeline" and getattr(o, "ViewObject", None) is not None:
+                o.ViewObject.Visibility = False
+        for o in changed(analysis):
+            if getattr(o, "ViewObject", None) is not None:
+                o.ViewObject.Visibility = True
+    elif has and not on:
+        analysis.Label = analysis.Label[:-len(mark)]
+    return on
+
+
+def _watch(name: str) -> None:
+    """每秒看一眼草图改没改（用文档观察器会弄坏 FreeCAD 自己新建对象的过程，见 F21）；文档关了就停"""
+    import FreeCAD
+
+    if not FreeCAD.GuiUp:
+        return
+    from PySide import QtCore
+
+    timer = QtCore.QTimer()
+
+    def go():
+        if name not in FreeCAD.listDocuments():
+            timer.stop()
+            _WATCH.pop(name, None)
+            return
+        for o in FreeCAD.getDocument(name).Objects:
+            if "FapStudy" in o.PropertiesList:
+                withdraw(o)
+    timer.timeout.connect(go)
+    timer.start(1000)
+    _WATCH[name] = timer
+
+
+_WATCH: dict = {}
 
 
 def stress_field(v) -> str | None:

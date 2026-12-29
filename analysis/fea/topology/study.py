@@ -235,8 +235,9 @@ def _smooth_solid(M: dict, field, facet_mm3: float, spec: dict, out, ratio: floa
     return cad, str(step)
 
 
-def _recheck(M: dict, r: dict, spec: dict, study: dict, ccx: str, out, base_work: dict, E: float, ratio: float, step: str) -> dict:
-    """用原来的载荷对实体重新做有限元：刚度兑现、可信度核查。返回要并进结果的各项"""
+def _recheck(M: dict, r: dict, spec: dict, study: dict, ccx: str, out, base_work: dict, E: float, ratio: float, step: str,
+             folder: str | None = None, deliver: bool = True) -> dict:
+    """用原来的载荷对实体重新做有限元：刚度兑现、可信度核查。返回要并进结果的各项。deliver：与优化预测比刚度（人改过形状的不比）"""
     from analysis import fea
     from analysis.fea import solve
 
@@ -256,10 +257,11 @@ def _recheck(M: dict, r: dict, spec: dict, study: dict, ccx: str, out, base_work
         return {**res, "trust": {"items": items, "verdict": trust.verdict(items)}}
     ratio_w = {c["id"]: work[c["id"]] / (e / E) for c, e in zip(M["cases"], r["cases"])}
     worst = max(ratio_w.values(), key=lambda v: abs(v - 1))
-    items.append(trust.item("刚度兑现", trust.PASS if abs(worst - 1) <= DELIVER_TOL else trust.UNKNOWN,
-                            f"新实体的应变能是优化预测的 {worst:.2f} 倍（限差 {DELIVER_TOL * 100:.0f} %）", "把最小壁厚调小（格子变细）再算"))
+    if deliver:
+        items.append(trust.item("刚度兑现", trust.PASS if abs(worst - 1) <= DELIVER_TOL else trust.UNKNOWN,
+                                f"新实体的应变能是优化预测的 {worst:.2f} 倍（限差 {DELIVER_TOL * 100:.0f} %）", "把最小壁厚调小（格子变细）再算"))
     res["softer_than_original"] = {k or "all": round(work[k] / base_work[k], 3) for k in work}
-    vd = Path(out) / f"verify-{round(ratio * 100):02d}"             # 与“计算并核查”的工作目录同一布局：界面直接接着看云图、出报告
+    vd = Path(out) / (folder or f"verify-{round(ratio * 100):02d}")             # 与“计算并核查”的工作目录同一布局：界面直接接着看云图、出报告
     vd.mkdir(exist_ok=True)
     full = fea.run_study(again, str(vd / "solver"))
     for name, x in (("study", again), ("result", full)):
