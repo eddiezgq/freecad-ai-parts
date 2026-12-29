@@ -125,7 +125,7 @@ def _heights(v: EC.View, pool, plate, stops) -> list[float]:
             env = A._adj_envelope(A.Placed(e, (-e.mount[0], -e.mount[1], 0.0), 0), [0.0, 0.0], 0, 1, e.adj[2][0], e.adj[4] + EC.STOP_SLACK_MM)
             tops.append(max(b.hi[2] for b in env))
     thick = max(b[1][2] for b in v.fb) - v.ends[0].z
-    return hs + ([z] if tops and (z := float(EP._ceil5(min(tops) + EC.GAP_MM - thick))) > max(hs) else [])
+    return hs + ([z] if tops and (z := float(EP.raised(min(tops) + EC.GAP_MM - thick))) > max(hs) else [])
 
 
 def _sides(v: EC.View) -> list[dict]:

@@ -1,0 +1,102 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "wq_lowershaft",
+ "geometry": "examples/fixtures/parts/wq_lowershaft_geometry.json",
+ "before": [
+  "cradle"
+ ],
+ "methods": [
+  {
+   "family": "cradle",
+   "seconds": 116.1,
+   "outcome": "passed",
+   "s_star": 6.55,
+   "torque": [
+    0.6002,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z49-1c70657b66": 2,
+    "fixture_element.fap-design.dbp-m16-400x300x50": 1,
+    "fixture_element.fap-design.hs-m16-d12-65x90x34.5-24a168e3": 2,
+    "fixture_element.fap-design.sd-m16-d12-60x25x11-aa85fdb3": 2,
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1
+   },
+   "studs": {
+    "stud-m16x160": 2
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     400.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -72.75,
+      -82.0,
+      null,
+      "V1"
+     ],
+     [
+      116.25,
+      -82.0,
+      null,
+      "V2"
+     ],
+     [
+      -143.75,
+      -55.0,
+      null,
+      "端面定位柱"
+     ],
+     [
+      -72.75,
+      -28.0,
+      null,
+      "V1"
+     ],
+     [
+      116.25,
+      -28.0,
+      null,
+      "V2"
+     ],
+     [
+      -72.75,
+      5.0,
+      null,
+      "压板1"
+     ],
+     [
+      116.25,
+      5.0,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -161.25,
+     -100.0,
+     175.75,
+     114.0
+    ],
+    "feet": [
+     [
+      -72.75,
+      85.0,
+      18.438
+     ],
+     [
+      116.25,
+      85.0,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

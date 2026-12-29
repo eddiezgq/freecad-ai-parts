@@ -1,0 +1,125 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_bracket1",
+ "geometry": "examples/fixtures/intake/edm_bracket1/geometry.json",
+ "before": [
+  "site",
+  "vise"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 34.1,
+   "outcome": "passed",
+   "s_star": 3.99,
+   "torque": [
+    0.9853,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a50-z40-caa28aa4ad": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a85-z40-85b428fee2": 1,
+    "fixture_element.fap-design.dbp-m16-400x200x50": 1,
+    "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 2,
+    "fixture_element.fap-design.sp-m16-d35x40-aa96fc51": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x160": 2
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     400.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -4.0,
+      -29.25,
+      null,
+      "支承3"
+     ],
+     [
+      78.0,
+      -7.0,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      28.0,
+      -1.25,
+      null,
+      "支承1"
+     ],
+     [
+      113.0,
+      -1.25,
+      null,
+      "压板1"
+     ],
+     [
+      -78.0,
+      2.75,
+      null,
+      "压板2"
+     ],
+     [
+      -28.0,
+      2.75,
+      null,
+      "支承2"
+     ],
+     [
+      -59.5,
+      29.25,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      55.5,
+      29.25,
+      null,
+      "侧定位柱2"
+     ]
+    ],
+    "box": [
+     -197.0,
+     -45.75,
+     197.0,
+     46.75
+    ],
+    "feet": [
+     [
+      168.0,
+      -1.25,
+      18.438
+     ],
+     [
+      -168.0,
+      2.75,
+      18.438
+     ]
+    ]
+   }
+  },
+  {
+   "family": "vise",
+   "seconds": 7.6,
+   "outcome": "passed",
+   "s_star": 4.91,
+   "torque": [
+    0.8007,
+    1.0
+   ],
+   "pieces": 1,
+   "made": 0,
+   "bom": {
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

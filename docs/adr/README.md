@@ -150,3 +150,5 @@
 | 0359 | [0359-cam-zlevel-order-by-area.md](0359-cam-zlevel-order-by-area.md) | 问渠CAM 等高精加工按岛排序（一个岛从上铣到底再换下一个，根部连起来的排在后面；只改顺序）；复制工序带上等高精加工参数（对标清单 B4） | 已接受 |
 | 0360 | [0360-cam-pencil-unlimited-slope.md](0360-cam-pencil-unlimited-slope.md) | 问渠CAM 清根不限偏置（偏到加厚刀留下的残料区外为止，按接触点判）、坡度范围（按清根线本身的倾角）（对标清单 B7） | 已接受 |
 | 0361 | [0361-cam-arcs-g18-g19.md](0361-cam-arcs-g18-g19.md) | 问渠CAM 程序输出 G18 / G19 平面圆弧（同 Y / 同 X 的竖直折线拟合，FANUC 家族与西门子；仿真按平面读；西门子回读 K 不再当导程）（对标清单 B12） | 已接受 |
+| 0362 | [0362-fea-topology-to-cad.md](0362-fea-topology-to-cad.md) | 拓扑优化结果变成可以接着改的模型：等截面出草图加拉伸，其余出光滑曲面实体；加厚减薄按毫米记录；改过必须重新复核 | 已接受 |
+| 0363 | [0363-cam-project-curves.md](0363-cam-project-curves.md) | 问渠CAM 投影精加工（草图曲线沿刀轴落到零件上，可刻入，刻入部分按刻字不算过切）（对标清单 B9） | 已接受 |

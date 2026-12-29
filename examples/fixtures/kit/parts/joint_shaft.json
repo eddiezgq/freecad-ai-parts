@@ -1,0 +1,239 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "joint_shaft",
+ "geometry": "examples/fixtures/intake/joint_shaft/geometry.json",
+ "before": [
+  "cradle",
+  "site",
+  "chuck"
+ ],
+ "methods": [
+  {
+   "family": "cradle",
+   "seconds": 21.5,
+   "outcome": "passed",
+   "s_star": 5.89,
+   "torque": [
+    0.6675,
+    0.7978
+   ],
+   "pieces": 10,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m8-105x30x25-a55-z78.5-d1b4a3a4db": 1,
+    "fixture_element.fap-design.css-m8-105x30x25-a60-z80.5-dfc294e7b8": 1,
+    "fixture_element.fap-design.dbp-m8-300x300x50": 1,
+    "fixture_element.fap-design.hb-m8-85x30x50-r": 2,
+    "fixture_element.fap-design.hs-m8-d51-35x100x44.5-b7ad97b5": 1,
+    "fixture_element.fap-design.hs-m8-d55-35x105x44.5-aa248667": 1,
+    "fixture_element.fap-design.sd-m8-d51-19x65x20.75-fe072825": 1,
+    "fixture_element.fap-design.sd-m8-d55-30x65x21.75-ebe34363": 1,
+    "fixture_element.fap-design.sp-m8-d20x50-76b20160": 1
+   },
+   "studs": {
+    "stud-m8x160": 2
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -10.5,
+      -88.5,
+      null,
+      "V1"
+     ],
+     [
+      48.5,
+      -86.5,
+      null,
+      "V2"
+     ],
+     [
+      -50.0,
+      -28.5,
+      null,
+      "端面定位柱"
+     ],
+     [
+      48.5,
+      -12.5,
+      null,
+      "V2"
+     ],
+     [
+      -10.5,
+      -10.5,
+      null,
+      "V1"
+     ],
+     [
+      40.5,
+      5.5,
+      null,
+      "压板2"
+     ],
+     [
+      -10.5,
+      10.5,
+      null,
+      "压板1"
+     ],
+     [
+      40.5,
+      55.5,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -10.5,
+      60.5,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      40.5,
+      80.5,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -10.5,
+      85.5,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -60.0,
+     -102.0,
+     66.0,
+     104.5
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 7.7,
+   "outcome": "passed",
+   "s_star": 9.31,
+   "torque": [
+    0.4223,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z18-e0798abf50": 3,
+    "fixture_element.fap-design.dbp-m8-300x300x50": 1,
+    "fixture_element.fap-design.sp-m8-d20x16-897f374d": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 3
+   },
+   "studs": {
+    "stud-m8x80": 3
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      39.0,
+      -63.0,
+      null,
+      "压板3"
+     ],
+     [
+      39.0,
+      -28.0,
+      null,
+      "支承3"
+     ],
+     [
+      -44.0,
+      0.0,
+      null,
+      "压板1"
+     ],
+     [
+      -9.0,
+      0.0,
+      null,
+      "支承1"
+     ],
+     [
+      70.5,
+      0.0025,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      39.0,
+      28.0,
+      null,
+      "支承2"
+     ],
+     [
+      23.0,
+      47.5025,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      39.0,
+      63.0,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -86.5,
+     -105.5,
+     80.5,
+     105.5
+    ],
+    "feet": [
+     [
+      -74.0,
+      0.0,
+      10.062
+     ],
+     [
+      39.0,
+      93.0,
+      10.062
+     ],
+     [
+      39.0,
+      -93.0,
+      10.062
+     ]
+    ]
+   }
+  },
+  {
+   "family": "chuck",
+   "seconds": 18.7,
+   "outcome": "passed",
+   "s_star": 8.61,
+   "torque": [
+    0.4566,
+    1.0
+   ],
+   "pieces": 4,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.sjc-o75-35x30x25-f9d7d588": 3,
+    "fixture_element.roehm-gmbh.duro-m-200": 1
+   }
+  }
+ ]
+}

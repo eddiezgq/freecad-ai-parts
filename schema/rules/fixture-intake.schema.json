@@ -205,6 +205,25 @@
           ],
           "additionalProperties": false,
           "description": "一个零件从头到尾最多多久，秒"
+        },
+        "by_hand": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "先用现成的走法里，手工夹的三族每族最多多久，秒"
         }
       },
       "required": [
@@ -213,7 +232,8 @@
         "other_source",
         "reuse",
         "scratch",
-        "total"
+        "total",
+        "by_hand"
       ],
       "additionalProperties": false
     },
