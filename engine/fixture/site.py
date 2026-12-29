@@ -16,12 +16,10 @@ from engine.fixture import endcyl as EC
 from engine.fixture import endparts as EP
 from engine.fixture import family as F
 from engine.fixture import flat4 as F4
-from engine.fixture import holes as HO
 from engine.fixture import matrices as M
 from engine.fixture import pins as PN
 from engine.fixture import scheme as S
 
-SIDE_MORE = 6                                    # 凑现成的孔时，侧定位柱多比几倍的立法
 WALL_FRACS = (0.5, 0.1, 0.9, 0.25, 0.75)         # 每块侧面上试哪几处
 NO_WAY = {"pins": "最低的平面上没有两个能插销的孔", "sides": "没有两个互相垂直的侧面能靠定位柱", "outline": "外形上找不到三处能把零件定死的靠点", "round": "没有能靠两根柱的外圆，或者不是绕它的回转件", "turned": "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形", "nest": "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起"}
 WORDS = ("零件底面朝下，落到支承上，靠好定位件", "压在支承的正上方")
@@ -103,44 +101,16 @@ def _few(pts: Sequence[tuple], n: int) -> list[tuple]:
     return PN._spread(list(pts), n)
 
 
-def _some(pts: Sequence[tuple], n: int, near: HO.Near | None) -> list[tuple]:
-    """取 n 个：落在现成孔上的先（最多一半），别的散开取"""
-    if near is None:
-        return _few(pts, n)
-    on = [p for p in pts if near.hit(p)]
-    on = _few(on, max(1, n // 2)) if on else []
-    return [*on, *_few([p for p in pts if p not in on], n - len(on))]
-
-
-def _nearest(v: EC.View, hows: Sequence, lv, D: float, d: int, k: int, nest: bool, cache_: dict) -> list:
-    """几种定法各找一种最凑得上现成孔的摆法，凑得多的先，留 side_try 种；都凑不上的照原来的次序"""
-    box = (*(min(b[0][q] for b in v.fb) for q in (0, 1)), *(max(b[1][q] for b in v.fb) for q in (0, 1)))
-    out, on = [], {}
-    for i, how in enumerate(hows):
-        ph = _phase(how)
-        key = tuple(round((q / EP.GRID) % 1.0, 5) % 1.0 for q in ph)
-        if key not in on:
-            r0 = _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm"))
-            on[key] = [q for e, _r in lv for q in rests(v, e, r0, ph)]
-        near = HO.pose(_at(how), on[key], box, EP.PLATES, d, k)
-        cache_[("near", id(how))] = near
-        out.append((-(near.score if near else 0.0), i, how))
-    cache_["hows"] = [*cache_.get("hows", []), hows]                 # 用 id 当键：留着不让回收
-    n = int(_p("side_try"))
-    top = [h for _s, _i, h in sorted(out, key=lambda q: q[:2])][:n]
-    return [*top, *(h for h in hows[:n // 2] if not any(h is t for t in top))]                  # 凑得多的先，再带上原来排在前面的（柱离得开、稳）
-
-
 def _probe(v: EC.View, e: EC.End, pts: Sequence[tuple], n: int) -> list[tuple]:
     """先查哪些点：筒壁上的全查，别的散开取 n 个"""
     ring = {p for p in _rings(v, e)}
     return [p for p in pts if p[:2] in ring] + _few([p for p in pts if p[:2] not in ring], n)
 
 
-def strapped(v: EC.View, good: Sequence[tuple], n: int, pool, plate, pl, cache_: dict, known: dict, near: HO.Near | None = None) -> tuple[list[tuple], str | None]:
+def strapped(v: EC.View, good: Sequence[tuple], n: int, pool, plate, pl, cache_: dict, known: dict) -> tuple[list[tuple], str | None]:
     """散开的压点里，单独一块压板真的放得下的，最多 n 个。放不放得下和别的压点无关，先逐点查清，不用等拼整套才发现。known：查过的"""
     c, out, why = v.ends[0].c, [], None
-    for q in _some(good, int(_p("strap_probe")), near):
+    for q in _few(good, int(_p("strap_probe"))):
         if q[:2] not in known:
             r = math.dist(q[:2], c) or 1.0
             o = ((q[0] - c[0]) / r, (q[1] - c[1]) / r)
@@ -213,15 +183,14 @@ def sides(v: EC.View, plate, pl) -> list[EC.Try]:
             g2, g1 = ([w for w in _lattice(s["lo"][1 - s["ax"]], s["hi"][1 - s["ax"]], c) if _post(EC.Try(), v, s, w, "", plate, pl)] for s, c in ((two, c1), (one, c2)))
         ends = sorted(((a, b) for a, b in itertools.combinations(g2, 2) if b - a >= max(2 * d + _p("support_gap_min_mm"), _p("spread_min_frac") * two["len"])), key=lambda q: (q[0] - q[1], q[0]))
         mid = (one["lo"][1 - one["ax"]] + one["hi"][1 - one["ax"]]) / 2
-        for (a, b), c in itertools.product(ends[:1] if not EP.PLATES else ends[:SIDE_MORE], sorted(g1, key=lambda q: (round(abs(q - mid), 3), q))):
+        for (a, b), c in itertools.product(ends[:1], sorted(g1, key=lambda q: (round(abs(q - mid), 3), q))):
             t = EC.Try()
             for k, (s, w) in enumerate(((two, a), (two, b), (one, c))):
                 _post(t, v, s, w, f"侧定位柱{k + 1}", plate, pl)
             if all(math.dist(p.origin[:2], q.origin[:2]) >= 2 * d + _p("support_gap_min_mm") for p, q in itertools.combinations(t.pieces, 2)):
                 out.append(t)
-                if not EP.PLATES or len(out) >= SIDE_MORE * _p("side_try"):
-                    break
-        if len(out) >= _p("side_try") * (SIDE_MORE if EP.PLATES else 1):
+                break
+        if len(out) >= _p("side_try"):
             break
     return out
 
@@ -231,11 +200,6 @@ def _axis(v: EC.View, side: Mapping, w: float, plate, pl) -> float:
     t = EC.Try()
     _post(t, v, side, w, "", plate, pl)
     return t.pieces[0].origin[side["ax"]]
-
-
-def _at(how) -> list[tuple[float, float]]:
-    """定位件的孔在哪"""
-    return [(h.x, h.y) for h in how] if not isinstance(how, EC.Try) else [p.origin[:2] for p in how.pieces]
 
 
 def _phase(how) -> tuple[float, float] | None:
@@ -400,21 +364,18 @@ def _apart(press: Sequence[tuple], m: int, gap: float) -> list[tuple]:
     return sorted((t for t in itertools.combinations(press, m) if far(t) >= gap), key=lambda t: (-round(far(t), 3), [q[:2] for q in t]))[:int(_p("layout_try"))]
 
 
-def picks(rest: Sequence[tuple], press: Sequence[tuple], k: int, m: int, c, gap: float, near: HO.Near | None = None) -> list[tuple[tuple, tuple]]:
-    """k 个支承、其中 m 个上面有压板：[(支承点, 压点)]。压板围得开的先（中心离重心近、彼此远），再补支承到围得住重心。
-    near：板上现成的孔，给了就先挑落在孔上多的（ADR-0260 S31）"""
-    hits = {p[:2]: near.hit(p) for p in (*rest, *press)} if near else {}
-    n_hit = lambda t: sum(hits[p[:2]] for p in t) if near else 0
+def picks(rest: Sequence[tuple], press: Sequence[tuple], k: int, m: int, c, gap: float) -> list[tuple[tuple, tuple]]:
+    """k 个支承、其中 m 个上面有压板：[(支承点, 压点)]。压板围得开的先（中心离重心近、彼此远），再补支承到围得住重心"""
     apart = lambda t: all(math.dist(a[:2], b[:2]) >= gap - 1e-6 for a, b in itertools.combinations(t, 2))
     out = []
     ranked = []
     for t in itertools.combinations(press, m):
         if not apart(t):
             continue
-        off = math.dist([sum(p[q] for p in t) / m for q in (0, 1)], c)
+        near = math.dist([sum(p[q] for p in t) / m for q in (0, 1)], c)
         wide = min(math.dist(a[:2], b[:2]) for a, b in itertools.combinations(t, 2))
-        ranked.append((round(wide - off, 3), t))
-    ranked.sort(key=lambda q: (-n_hit(q[1]), -q[0], [p[:2] for p in q[1]]))
+        ranked.append((round(wide - near, 3), t))
+    ranked.sort(key=lambda q: (-q[0], [p[:2] for p in q[1]]))
     for _w, t in ranked:
         if len(out) >= _p("layout_try"):
             break
@@ -424,7 +385,7 @@ def picks(rest: Sequence[tuple], press: Sequence[tuple], k: int, m: int, c, gap:
         if need == 0:
             best = (PN._margin(base, c), base)
         else:
-            best = max(((round(PN._margin([*base, *x], c), 3), [*base, *x]) for x in itertools.combinations(rest, need) if apart([*base, *x])), key=lambda q: (q[0] >= _p("cog_margin_mm") and n_hit(q[1]), q[0]), default=None)
+            best = max(((round(PN._margin([*base, *x], c), 3), [*base, *x]) for x in itertools.combinations(rest, need) if apart([*base, *x])), key=lambda q: q[0], default=None)
         if best and best[0] >= _p("cog_margin_mm"):
             out.append((tuple(best[1]), t))
     return out
@@ -447,7 +408,7 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
     elif w := PN._seats(t, v, how, plate, pl):
         return w
     lifts = [q[5] for _, q in pts]
-    cache_["phase"], cache_["near"] = _phase(how), cache_.get(("near", id(how)))
+    cache_["phase"] = _phase(how)
     for k, (_, q) in enumerate(pts):
         if q[5]:
             mk, D = EP.press_foot(q[5], plate)
@@ -522,11 +483,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                     lv = [(e, r) for e in levels(v, z0 if nest else min(EP.POST_H_MAX_D * D, z0 + _p("level_max_mm"))) if (r := rests(v, e, _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm"))))]
                     known: dict = {}
                     spots: dict = {}
-                    if EP.PLATES:
-                        hows, known["near"] = _nearest(v, hows, lv, D, d, k, nest, cache_), {}
                     for how in hows:
-                        ph, near = _phase(how), cache_.get(("near", id(how)))
-                        kn = known if near is None else known["near"].setdefault(id(how), {})
+                        ph = _phase(how)
                         key = ph and tuple(round((q / EP.GRID) % 1.0, 5) % 1.0 for q in ph)
                         if key not in spots:
                             on = [(e, r if ph is None else rests(v, e, _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm")), ph)) for e, r in lv]
@@ -535,13 +493,13 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                         if len(press0) < 2:
                             why.append("底面上找不到两个上下一路是实体、压板又伸得进来的压点")
                             continue
-                        cache_["phase"], cache_["near"] = ph, near
+                        cache_["phase"] = ph
                         lim = press0[0][4] * _p("stress_band") + 1e-12        # 先只用应力低的一批
                         away = [((h.x, h.y), (D + EP._ceil5(max(2.0 * d, h.d + 10.0))) / 2 + _p("support_gap_min_mm")) for h in how] if by_pins else [(p.origin[:2], max((D + EP._ceil5(2.0 * d)) / 2 + 3.0, 2.0 * d)) for p in how.pieces]
-                        clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away)) and not (near and near.bad(q))      # noqa: B023
-                        rest = [q for r in rest0 for q in _some([q for q in r if clear(q)], int(_p("rest_max") / len(rest0)), near)]
+                        clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away))      # noqa: B023
+                        rest = [q for r in rest0 for q in _few([q for q in r if clear(q)], int(_p("rest_max") / len(rest0)))]
                         for good in ([q for q in press0 if q[4] <= lim and clear(q)], [q for q in press0 if clear(q)]):
-                            press, w = strapped(v, good, int(_p("press_max")), pool, plate, pl, cache_, kn, near)
+                            press, w = strapped(v, good, int(_p("press_max")), pool, plate, pl, cache_, known)
                             if w:
                                 why.append(w)
                             if len(press) < 2 or len(rest) < k:
@@ -549,9 +507,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                                 continue
                             n0 = tried
                             for m in range(min(k, int(_p("clamp_max"))), 1, -1):
-                                sets = picks(rest, press, k, m, cg, gap, near)
-                                if near:                    # 凑孔的先试，不行再试稳的：离得开、围得住的
-                                    sets += [s for s in picks(rest, press, k, m, cg, gap) if s not in sets]
+                                sets = picks(rest, press, k, m, cg, gap)
                                 if nest:                    # 整面托着：受力点取底面四角和各压点正下方
                                     corner = _few([q for r in rest0 for q in r], 4)
                                     sets = [(tuple(dict.fromkeys([*corner, *((q[0], q[1], q[5]) for q in t)])), t) for t in _apart(press, m, gap)] if PN._margin(corner, cg) >= _p("nest_cog_mm") else []

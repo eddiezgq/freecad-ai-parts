@@ -1,0 +1,139 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_team2",
+ "geometry": "examples/fixtures/intake/edm_team2/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 20.5,
+   "outcome": "passed",
+   "s_star": 7.8,
+   "torque": [
+    0.504,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z60-1cabc98883": 2,
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z60-30918b5a1a": 1,
+    "fixture_element.fap-design.dbp-m12-700x400x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x50-r": 3,
+    "fixture_element.fap-design.sp-m12-d25x20-1c4879b8": 1,
+    "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x160": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     700.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -11.0,
+      -139.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -11.0,
+      -114.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -11.0,
+      -14.0,
+      null,
+      "压板2"
+     ],
+     [
+      -109.0,
+      -4.5,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      131.0,
+      -4.5,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -11.0,
+      21.0,
+      null,
+      "支承2"
+     ],
+     [
+      -151.5,
+      83.0,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      137.0,
+      97.0,
+      null,
+      "支承3"
+     ],
+     [
+      172.0,
+      97.0,
+      null,
+      "压板3"
+     ],
+     [
+      272.0,
+      97.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      297.0,
+      97.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -297.0,
+      141.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -272.0,
+      141.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -147.0,
+      141.0,
+      null,
+      "压板1"
+     ],
+     [
+      -87.0,
+      141.0,
+      null,
+      "支承1"
+     ]
+    ],
+    "box": [
+     -323.0,
+     -165.0,
+     323.0,
+     161.0
+    ],
+    "feet": []
+   },
+   "no_pins": true
+  }
+ ]
+}

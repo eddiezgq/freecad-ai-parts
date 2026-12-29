@@ -1,0 +1,17 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_cyl_head",
+ "geometry": "examples/fixtures/intake/edm_cyl_head/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 237.7,
+   "outcome": "failed",
+   "s_star": 2.85,
+   "why": [
+    "夹得住只有 2.85 倍，要求 3.93 倍"
+   ],
+   "no_pins": true
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "wqls_l",
+ "geometry": "examples/fixtures/m1/wqls_l_geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout",
+   "no_pins": true
+  }
+ ]
+}

@@ -40,18 +40,17 @@ def kit_only():
 
 
 GRID: float | None = None        # 孔位尽量落在多大的格上（ADR-0260 S31）；None 是不管
-PLATES: tuple = ()               # 架上的底板：选点时尽量用它们现成的孔（ADR-0260 S31）
 
 
 @contextlib.contextmanager
-def on_grid(plates: Sequence[Mapping] = ()):
-    """这一段里，支承、压点、侧定位柱、压板螺柱的孔尽量落在同一张格上；plates：架上的底板，先凑它们现成的孔"""
-    global GRID, PLATES
-    was, GRID, PLATES = (GRID, PLATES), float(_table("fixture-kit")["params"]["hole_grid_mm"]["value"]), tuple(plates)
+def on_grid():
+    """这一段里，支承、压点、侧定位柱、压板螺柱的孔尽量落在同一张格上"""
+    global GRID
+    was, GRID = GRID, float(_table("fixture-kit")["params"]["hole_grid_mm"]["value"])
     try:
         yield
     finally:
-        GRID, PLATES = was
+        GRID = was
 
 
 QUICK: float | None = None       # 挑摆法时，碰到一个工况连要求的这么多分之几都不到，就早点放弃（ADR-0260 S31）；None 是都算到底

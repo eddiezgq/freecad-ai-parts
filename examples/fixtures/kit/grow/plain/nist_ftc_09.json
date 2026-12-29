@@ -1,0 +1,13 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "nist_ftc_09",
+ "geometry": "examples/fixtures/parts/nist_ftc_09_geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout",
+   "no_pins": true
+  }
+ ]
+}

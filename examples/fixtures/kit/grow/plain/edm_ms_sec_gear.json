@@ -1,0 +1,103 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_ms_sec_gear",
+ "geometry": "examples/fixtures/intake/edm_ms_sec_gear/geometry.json",
+ "methods": [
+  {
+   "family": "bore",
+   "seconds": 16.9,
+   "outcome": "passed",
+   "s_star": 6.13,
+   "torque": [
+    0.6414,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z45-f9b07647d9": 3,
+    "fixture_element.fap-design.dbp-m16-500x400x50": 1,
+    "fixture_element.fap-design.ps-m16-c70-od68x9-0e72a5d4": 1,
+    "fixture_element.fap-design.rp-m16-d35x10-eba384a2": 3
+   },
+   "studs": {
+    "stud-m16x160": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     500.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      0.0,
+      -34.3325,
+      null,
+      "压板3"
+     ],
+     [
+      0.0,
+      10.6675,
+      null,
+      "支承3"
+     ],
+     [
+      0.0,
+      74.5675,
+      16.0,
+      "圆柱销座"
+     ],
+     [
+      -97.74,
+      105.0175,
+      null,
+      "压板2"
+     ],
+     [
+      -52.74,
+      105.0175,
+      null,
+      "支承2"
+     ],
+     [
+      52.74,
+      105.0175,
+      null,
+      "支承1"
+     ],
+     [
+      97.74,
+      105.0175,
+      null,
+      "压板1"
+     ]
+    ],
+    "box": [
+     -221.741,
+     -158.331,
+     221.741,
+     158.331
+    ],
+    "feet": [
+     [
+      192.741,
+      105.019,
+      18.438
+     ],
+     [
+      -192.741,
+      105.019,
+      18.438
+     ],
+     [
+      -0.0,
+      -129.331,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

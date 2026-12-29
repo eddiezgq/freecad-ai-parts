@@ -1,0 +1,23 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_linkage_42",
+ "geometry": "examples/fixtures/intake/edm_linkage_42/geometry.json",
+ "methods": [
+  {
+   "family": "soft",
+   "seconds": 11.9,
+   "outcome": "passed",
+   "s_star": 5.84,
+   "torque": [
+    0.6732,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x44.07-11ecba2a": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "format": "fixture-restock/1",
+ "parts": 82,
+ "ahead": 20,
+ "items": [
+  {
+   "what": "hb-m16-165x50x75-r",
+   "count": 1,
+   "expect": 3.29,
+   "because": {
+    "hb-m16-165x50x100-r": 2,
+    "hb-m16-165x50x125-r": 4,
+    "hb-m16-165x50x50-r": 7,
+    "hb-m16-165x50x75-r": 8
+   }
+  },
+  {
+   "what": "hb-m16-165x50x100-r",
+   "count": 4,
+   "expect": 2.38,
+   "because": {
+    "hb-m16-165x50x100-r": 2,
+    "hb-m16-165x50x125-r": 4,
+    "hb-m16-165x50x50-r": 7,
+    "hb-m16-165x50x75-r": 8
+   }
+  },
+  {
+   "what": "sp-m12-d25x31.5",
+   "count": 1,
+   "expect": 1.83,
+   "because": {
+    "sp-m12-d25x25": 2,
+    "sp-m12-d25x31.5": 5,
+    "sp-m12-d25x40": 2,
+    "sp-m12-d25x50": 2
+   }
+  },
+  {
+   "what": "hb-m16-165x50x125-r",
+   "count": 1,
+   "expect": 1.71,
+   "because": {
+    "hb-m16-165x50x100-r": 2,
+    "hb-m16-165x50x125-r": 4,
+    "hb-m16-165x50x75-r": 8
+   }
+  },
+  {
+   "what": "sp-m12-d25x40",
+   "count": 2,
+   "expect": 1.52,
+   "because": {
+    "sp-m12-d25x25": 2,
+    "sp-m12-d25x31.5": 5,
+    "sp-m12-d25x40": 2,
+    "sp-m12-d25x50": 2,
+    "sp-m12-d25x63": 1
+   }
+  },
+  {
+   "what": "sp-m16-d35x100",
+   "count": 3,
+   "expect": 1.4,
+   "because": {
+    "sp-m16-d35x125": 2,
+    "sp-m16-d35x63": 7,
+    "sp-m16-d35x80": 6
+   }
+  },
+  {
+   "what": "hb-m16-165x50x25-r",
+   "count": 4,
+   "expect": 1.34,
+   "because": {
+    "hb-m16-165x50x50-r": 7,
+    "hb-m16-165x50x75-r": 8
+   }
+  },
+  {
+   "what": "sp-m12-d25x25",
+   "count": 2,
+   "expect": 1.22,
+   "because": {
+    "sp-m12-d25x25": 2,
+    "sp-m12-d25x31.5": 5,
+    "sp-m12-d25x40": 2
+   }
+  },
+  {
+   "what": "sp-m12-d25x50",
+   "count": 1,
+   "expect": 1.16,
+   "because": {
+    "sp-m12-d25x31.5": 5,
+    "sp-m12-d25x40": 2,
+    "sp-m12-d25x50": 2,
+    "sp-m12-d25x63": 1
+   }
+  }
+ ]
+}
