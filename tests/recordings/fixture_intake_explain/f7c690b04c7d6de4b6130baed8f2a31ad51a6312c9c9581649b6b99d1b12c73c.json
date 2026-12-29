@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "f7c690b04c7d6de4b6130baed8f2a31ad51a6312c9c9581649b6b99d1b12c73c",
+  "response": {
+    "id": "msg_011CiVKkyMjWj3t6AtFzfERj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是一个{{class}}类零件，用的是{{scheme}}。托板顶面把整个底面托住，再靠三个圆柱销顶住外形，限制两个水平方向的移动和绕竖直方向的转动（这样零件放上去位置就唯一了）。整套一共有{{contacts}}个接触，其中{{in_rank}}个真正参与限制自由度（就是起定位作用的那几个）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压板只压在零件厚实的地方，这样夹紧时零件不容易变形。压紧接触有{{n_clamp}}个，支承接触有{{n_support}}个，定位接触有{{n_locate}}个。压板后面都垫了平顶垫块，用来把高度补齐。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住这一项，结论是{{label}}，注意这只是拿示意的切削载荷算出来的，不是正式通过。切削载荷还能放大到约{{s_star}}倍才会夹不住，要求至少{{required}}倍，示意算下来是够的。真实切削力要另外核实。",
+          "title": "校核结论"
+        },
+        {
+          "text": "这套方案没有记录改动过程，另外还有{{gaps}}条判不了或缺数据的地方，要人逐条看。库里的现成件拼不出来（目录件{{bricks_catalog}}种），有{{bricks_made}}种自研件要先做出来，一共用到{{bricks_total}}件元件。底板是按这个零件专门开的孔（共{{plate_holes}}个孔），换零件就得重做。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

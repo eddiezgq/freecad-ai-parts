@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "9be71e3becdc57cfa28bf9b7393f32563b5bf7d090afab9c1b2da3d78ed65ea8",
+  "response": {
+    "id": "msg_011CiVKFQrppDMdoHns2Yy2r",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}零件{{part}}用的是“{{scheme}}”。底面放在一对等高的平行垫铁（两块一样高的长条垫块，用来把零件垫平）上，或者直接放在钳身导轨面上，一个侧面靠住固定钳口。沿钳口方向没有加挡块，这是方案里写明的豁免（这个方向允许不限位）。一共有 {{contacts}} 个接触，其中 {{in_rank}} 个进了定位秩（真正起限位作用的接触）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧靠平口钳的活动钳口，夹住零件一对平行的侧面，力方向简单，车间好操作。接触里有 {{n_support}} 个支承接触、{{n_locate}} 个定位接触、{{n_clamp}} 个压紧接触，各管各的事。零件底面压在垫铁上，夹的时候不容易被拉起来。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这是用示意切削载荷算出来的，结论是“{{label}}”，只是示意，不是正式通过。意思是：把示意载荷放大到 {{s_star}} 倍，零件才会夹不住，而要求至少是 {{required}} 倍（安全系数 K，留的安全余量），所以在示意载荷下夹得住、还有余量。真实切削载荷要另外确认。",
+          "title": "校核结论"
+        },
+        {
+          "text": "元件共 {{bricks_total}} 件，其中目录件 {{bricks_catalog}} 种，要自己做的有 {{bricks_made}} 种，就是平行垫铁1和平行垫铁2这两处用的那个规格，库里的件不够拼。判不了或缺数据的有 {{gaps}} 条，就是这一条。另外同组零件数是 {{family_size}}，没有可参考的同族件，沿钳口方向没挡块的豁免也请工艺人员确认，再用真实切削载荷重算一遍。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

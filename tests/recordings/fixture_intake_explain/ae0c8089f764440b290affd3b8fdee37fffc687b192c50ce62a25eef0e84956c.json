@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ae0c8089f764440b290affd3b8fdee37fffc687b192c50ce62a25eef0e84956c",
+  "response": {
+    "id": "msg_011CiVKcwyAuUJQb9EaHP52W",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，这不是补件能解决的，所以没有可选的补件项。眼下要做的是让程序接着把方案搜完，再根据结果判断。",
+      "pick": 0,
+      "why": "{{g1}}：目前搜到的方案，夹得住的程度（抵抗切削力把零件推动或拉松的余量）没有达到要求，加工时零件受力就可能松动、移位，压不稳。{{g2}}：程序跑到规定时间就停了，没有把所有方案搜完（搜索空间还没走完），所以现在还没有结论，不能说做不成。"
+    }
+  }
+}

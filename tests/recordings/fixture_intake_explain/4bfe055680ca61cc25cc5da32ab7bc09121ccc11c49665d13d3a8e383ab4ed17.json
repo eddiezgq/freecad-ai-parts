@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "4bfe055680ca61cc25cc5da32ab7bc09121ccc11c49665d13d3a8e383ab4ed17",
+  "response": {
+    "id": "msg_011CiVJxLVfcRwWDvVk1D87G",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个零件 {{part}} 是{{class}}类，方案用的是：{{scheme}}。底面放在 {{n_support}} 个支承上，装好后一起磨平，这样几个支承等高，板子放上去不会晃。侧面再用 {{n_locate}} 根侧定位柱挡住，一个侧面两根、另一个侧面一根，板子就不会在平面内转动或滑动。全部 {{contacts}} 个接触里，真正起“限制自由度”作用的有 {{in_rank}} 个（自由度就是零件还能动的方向）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共有 {{n_clamp}} 个接触点。压板只压在板子厚实的地方，而且正对下面的支承，这样压下去力直接传到支承上，板子不容易被压弯。侧面的定位柱只管挡位置，压板把零件顶住，让它在加工力下不离开定位柱。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意的切削载荷算，结论是“{{label}}”，注意这只是示意结论，不是正式通过。切削载荷还能放大到约 {{s_star}} 倍才会夹不住，而要求至少 {{required}} 倍（安全系数 K，就是留的余量）。也就是说在示意载荷下余量够，但要换成真实切削条件再算一遍才能下定论。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前有 {{gaps}} 条判不了或缺数据的地方，主要是“元件装不装得上”和“库里的件够不够拼”，要人逐条核对。元件共 {{bricks_total}} 件，其中目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种（不含底板）要自己做。底板是按这个零件专门开的孔，一共 {{plate_holes}} 个孔，换零件就要重做，所以开孔位置要对着图纸再核一遍。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

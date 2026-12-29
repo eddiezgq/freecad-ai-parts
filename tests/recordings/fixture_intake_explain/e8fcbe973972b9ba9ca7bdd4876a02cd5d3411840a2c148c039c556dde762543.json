@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "e8fcbe973972b9ba9ca7bdd4876a02cd5d3411840a2c148c039c556dde762543",
+  "response": {
+    "id": "msg_011CiVKjxGUg2nwfdMnMWusc",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼出来了，也夹得住，但压板压在零件外圆上的接触压强（单位面积上受的力）远高于不留印的上限，零件表面会被压出印子。要想不压伤，拧紧力矩（扳手拧紧的力）只能用到额定的一小部分，可这又低于夹稳所需的最低力矩，所以不压伤就压不住，压得住就会压伤；另外材料是按假定值算的，不是实际给定的。"
+    }
+  }
+}

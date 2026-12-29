@@ -386,6 +386,15 @@ def test_reason_is_checked(t, verdict, word):
         assert a["pick"] == "外圆加端面的模板" and "定不了位" in a["sections"][0]["sentences"][0]["text"]
 
 
+def test_given_material_grade_is_a_name_not_a_number():
+    """原因里写了的牌号可以照说；没写过的牌号、别的数照样不许"""
+    from assist import fixture_intake_explain as IE
+    rec = _failed()
+    rec["gaps"][0]["text"] = "压强超过上限（Q235，没给材料，按它假定）"
+    bad = lambda w: IE.audit({"why": "因为{{g1}}、{{g2}}，" + w, "next": "先补模板。", "pick": 1}, rec)["bad"]
+    assert not bad("材料按 Q235 假定。") and bad("材料按 Q345 假定。") and bad("材料按 Q235 假定，超了 2 成。") and bad("上限 Q235.5。")
+
+
 def test_no_hole_part_does_not_ask_for_a_bore_template():
     """一个圆柱面都没有的零件，不许建议“用外圆或孔定位”的模板"""
     old = [{"kind": "no_locating", "text": "一种都没有", "need": "用外圆或孔"}, {"kind": "time_limit", "text": "停下"}]

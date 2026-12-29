@@ -1,0 +1,120 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_monster4",
+ "geometry": "examples/fixtures/intake/edm_monster4/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.8,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø100 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.6,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 5.3,
+   "outcome": "passed",
+   "s_star": 11.5,
+   "torque": [
+    0.3419,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 11,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e",
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z110-ad7cc18874",
+    "fixture_element.fap-design.dbp-m12-700x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x100-r",
+    "fixture_element.fap-design.ps-m12-c50-od60x9-6714d09d",
+    "fixture_element.fap-design.rp-m12-d25x50-36369e5b"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 14.6,
+   "outcome": "passed",
+   "s_star": 15.5,
+   "torque": [
+    0.2537,
+    1.0
+   ],
+   "pieces": 12,
+   "made": 12,
+   "elements": [
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z100-432a99a488",
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z120-c0c7752975",
+    "fixture_element.fap-design.css-m12-175x40x40-a85-z120-9f6ba8f268",
+    "fixture_element.fap-design.dbp-m12-700x500x50",
+    "fixture_element.fap-design.hb-m12-100x40x100-r",
+    "fixture_element.fap-design.hb-m12-100x40x75-r",
+    "fixture_element.fap-design.ps-m12-c10-od25x9-d5f8745d",
+    "fixture_element.fap-design.ps-m12-r10-od25x9-d226ff55",
+    "fixture_element.fap-design.rp-m12-d25x60-44cdc078"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 2.7,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 40 mm，碰到卡盘面",
+    "端面下面还伸出 60 mm，碰到卡盘面",
+    "端面下面还伸出 67.5 mm，碰到卡盘面",
+    "端面下面还伸出 68.5 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 4.5,
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "零件加两块软钳口宽 380 mm，平口钳开不到",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ]
+  }
+ ]
+}
