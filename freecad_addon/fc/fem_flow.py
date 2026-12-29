@@ -85,7 +85,8 @@ def _fem_steps(analysis) -> list[dict]:
     t = solver.AnalysisType
     if t == "static":
         st = {"id": "s1", "type": "static"}
-        if getattr(solver, "GeometricalNonlinearity", "linear") == "nonlinear":
+        # 1.1 是文字选项（linear / nonlinear），26.3 改成了是 / 否：只认文字的话，大变形会不声不响按线性算
+        if getattr(solver, "GeometricalNonlinearity", "linear") in ("nonlinear", True):
             st["large_deformation"] = True
         return [st]
     if t == "frequency":

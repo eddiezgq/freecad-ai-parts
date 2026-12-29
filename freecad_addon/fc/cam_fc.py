@@ -71,7 +71,11 @@ def _zigzag_offset(op) -> None:
     """之字形 + 最后贴壁一圈：FreeCAD 1.1 把 OffsetPattern 改名 ClearingPattern（书 10 章①）"""
     for name in ("ClearingPattern", "OffsetPattern"):
         if hasattr(op, name):
-            setattr(op, name, "ZigZagOffset")
+            if "ZigZagOffset" in op.getEnumerationsOfProperty(name):
+                setattr(op, name, "ZigZagOffset")
+            else:                                # 26.3 起拆成“之字形 + 一道贴壁”；旧文件升级时 FreeCAD 自己也这样换算
+                setattr(op, name, "ZigZag")
+                op.FinishingPasses, op.FinishingOffset = 1, 0.01
             return
     raise CamFcError("这个 FreeCAD 版本的工序没有 ClearingPattern / OffsetPattern 属性")
 
@@ -830,7 +834,8 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             op = Adaptive.Create(f"Adaptive{n_op}")
             op.Base = [(jm, floors)]
             op.Side = "Inside"
-            op.StepOver = round(float(spec.get("step_over_pct", 20)))
+            setattr(op, "StepOverPercent" if hasattr(op, "StepOverPercent") else "StepOver",      # 26.3 改名
+                    round(float(spec.get("step_over_pct", 20))))
             op.StockToLeave = float(spec.get("stock_to_leave", 0.0))
         elif k == "surface":                       # 曲面平行精铣（FreeCAD 3D Surface，OCL 投影）：整个零件，行距按残留高度定（ADR-0106 Q3c）
             from Path.Op import Surface
@@ -870,7 +875,8 @@ def build_job(doc, model, ops: list[dict], stock_top: float = 0.0, stock_box: di
             op = Drilling.Create(f"Drill{n_op}")
             op.Base = [(jm, [h[1] for h in holes])]
             if all(tip_fits(jm.Shape, h[1], float(spec["tool"].get("tip_angle_deg") or 118.0)) for h in holes):
-                op.ExtraOffset = "Drill Tip"          # 通孔：多钻一个钻尖长，孔底整圈钻透（ADR-0106 Q2 色差图查出来的）
+                # 通孔：多钻一个钻尖长，孔底整圈钻透（ADR-0106 Q2 色差图查出来的）；26.3 改名 Tool Tip
+                op.ExtraOffset = "Drill Tip" if "Drill Tip" in op.getEnumerationsOfProperty("ExtraOffset") else "Tool Tip"
         else:
             raise CamFcError(f"工序类型 {k!r} 不认识：face、pocket、rest、adaptive、profile、drill、surface、waterline")
         if k in ("surface", "waterline"):          # 三角化偏差、边界外扩一个刀半径（书 14 章②、15 章④：球冠外缘陡坡一圈原来没走到）

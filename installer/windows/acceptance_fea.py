@@ -40,7 +40,8 @@ def hand_built(doc, solver_type: str, nonlinear: bool = False):
     solver = ObjectsFem.makeSolverCalculiXCcxTools(doc)
     solver.AnalysisType = solver_type
     if nonlinear:
-        solver.GeometricalNonlinearity = "nonlinear"
+        # 26.3 把这个选项改成了是 / 否
+        solver.GeometricalNonlinearity = True if isinstance(solver.GeometricalNonlinearity, bool) else "nonlinear"
     an.addObject(solver)
     fix = ObjectsFem.makeConstraintFixed(doc, "Fixed")
     fix.References = [(box, f"Face{faces[0.0]}")]
