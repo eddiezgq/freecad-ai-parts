@@ -1118,7 +1118,12 @@ def _mill(prog, machine, sim_res, post, dialect):
                 L += [f"G00 X{num(x0['x'])} Y{num(x0['y'])}", f"G43 Z{num(safe)} {hw}"]
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
         mode, last_f = None, None
+        plane = "xy"
         for mv in mvs:
+            pl = mv.get("plane", "xy") if mv["t"] == "arc" else "xy"
+            if pl != plane and mv["t"] != "comment":    # G18 / G19 平面圆弧前后换平面（ADR-0361）
+                L.append(_arcfit.PLANE_G[pl])
+                plane, mode = pl, None
             if mv["t"] == "drill" and sie and (mv.get("dwell_s") or 0) > 0 and (mv.get("q") or 0) > 0 and not mv.get("cycle"):
                 raise ReleaseError("西门子啄钻带孔底暂停还没写：不出程序；关掉后处理的钻孔循环，或在 FreeCAD 里关掉暂停（书 12-④）")
             if mv["t"] == "drill" and sie and mv.get("cycle") == "back_bore":
@@ -1183,9 +1188,13 @@ def _mill(prog, machine, sim_res, post, dialect):
                 continue
             if mv["t"] == "arc":                      # 圆弧（ADR-0180）：G02 / G03（西门子 G2 / G3）X Y I J，I J 相对写出来的起点
                 g = ("G2" if sie else "G02") if mv["cw"] else ("G3" if sie else "G03")
-                i, j = _arcfit.ij(mv, (pos["x"], pos["y"]), num)
-                w = [g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}"] + ([f"Z{num(mv['z'])}"] if abs(pos["z"] - mv["z"]) > 5e-4 else [])
-                w += [f"I{i}", f"J{j}"]
+                if mv.get("plane", "xy") == "xy":
+                    i, j = _arcfit.ij(mv, (pos["x"], pos["y"]), num)
+                    w = [g, f"X{num(mv['x'])}", f"Y{num(mv['y'])}"] + ([f"Z{num(mv['z'])}"] if abs(pos["z"] - mv["z"]) > 5e-4 else [])
+                    w += [f"I{i}", f"J{j}"]
+                else:                                 # G18：X Z I K；G19：Y Z J K（ADR-0361；西门子同）
+                    w = [g] + [a.upper() + num(mv[a]) for a in sorted(_arcfit.PLANE_AXES[mv["plane"]])]
+                    w += [k + v for k, v in _arcfit.ijk(mv, pos, num)]
                 if mv.get("f") != last_f:
                     w.append("F" + fnum(mv["f"], 1))
                     last_f = mv["f"]
@@ -1210,6 +1219,8 @@ def _mill(prog, machine, sim_res, post, dialect):
                 w.append("F" + fnum(mv["f"], 1))
                 last_f = mv["f"]
             L.append(" ".join(w))
+        if plane != "xy":                          # 最后一段是 G18 / G19 圆弧：回 G17（ADR-0361）
+            L.append("G17")
         if op.get("hold"):                         # 下一段同一把刀换工位：不停主轴、不关冷却（ADR-0206）
             if abs(pos["z"] - safe) > 5e-4:
                 L.append(f"{'G0' if sie else 'G00'} Z{num(safe)}")
@@ -1448,7 +1459,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     fam = cfg["family"]
     on, tol = _arcfit.enabled(cfg)
     if on and kind == "mill":                        # 圆弧（ADR-0180）：与仿真用的程序同一个拟合
-        prog = _arcfit.apply(prog, tol, helix=_arcfit.helix_ok(cfg))      # 螺旋插补 G02 / G03 带 Z（ADR-0307）
+        prog = _arcfit.apply(prog, tol, helix=_arcfit.helix_ok(cfg), planes=_arcfit.planes_ok(cfg))   # 螺旋（ADR-0307）、G18 / G19（ADR-0361）
     dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
@@ -1720,7 +1731,7 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
                 w = f"G{int(w[1:]) - 447}"
             elif w == "G33":
                 w = "G32"
-            elif w.startswith("K"):
+            elif w.startswith("K") and not re.search(r"(?<![A-Z\d.])G0?[23](?![.\d])", line):   # 车螺纹导程 K；圆弧的 K 是圆心（ADR-0361）
                 w = "F" + w[1:]
             elif trafo and w[0] in "XY" and re.fullmatch(r"[-+]?\d+(?:\.\d*)?", w[1:]):
                 v = float(w[1:])
