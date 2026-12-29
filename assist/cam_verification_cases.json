@@ -4984,6 +4984,36 @@
    "en": "two-boss part Z-level finishing by area: full calculation has no error-level checks; copying the op keeps add-cuts, flat cuts, cut direction and order"
   },
   "source": "ADR-0359"
+ },
+ {
+  "id": "CAM-580",
+  "test": "tests/test_cam_pencil_unlimited_0360.py::test_unlimited_covers_fillet_band",
+  "category": "geom",
+  "title": {
+   "zh": "清根不限偏置：R5 圆角里偏到真刀贴壁前一个行距内为止、相邻两条 ≤ 2 个行距、底面一侧不偏、不上壁顶、不过切",
+   "en": "pencil unlimited offsets: in an R5 fillet, passes reach within one stepover of the wall-contact position, gaps ≤ 2 stepovers, none on the floor side or wall top, no gouge"
+  },
+  "source": "ADR-0360"
+ },
+ {
+  "id": "CAM-581",
+  "test": "tests/test_cam_pencil_unlimited_0360.py::test_slope_range_by_line_inclination",
+  "category": "must",
+  "title": {
+   "zh": "清根坡度范围：按清根线倾角分出水平段和 26.6° 斜段，两段合起来是全线、没有越界的段",
+   "en": "pencil slope range: by line inclination, the flat part and the 26.6° rising part separate cleanly and together make the whole line"
+  },
+  "source": "ADR-0360"
+ },
+ {
+  "id": "CAM-582",
+  "test": "tests/test_cam_pencil_unlimited_0360.py::test_fc_pencil_unlimited_end_to_end",
+  "category": "must",
+  "title": {
+   "zh": "型腔底 R5 圆角清根不限偏置 + 坡度范围整步计算没有错误级检查；复制工序带上",
+   "en": "pocket with R5 floor fillets, pencil with unlimited offsets + slope range: full calculation has no error-level checks; copying keeps the settings"
+  },
+  "source": "ADR-0360"
  }
 ]
 }
