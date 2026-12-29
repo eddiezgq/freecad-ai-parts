@@ -1,0 +1,29 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "8b45ca33f966dea85469e83f8f26c77302e9378aad38b78a37d55c5a55d59f81",
+  "response": {
+    "id": "msg_011CiV5mZvV2QWUF2cyyNMgu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [
+        "请问要保留多少材料（或减重/去掉多少百分比）？"
+      ],
+      "symmetry": [
+        {
+          "axis": "z",
+          "quote": "上下对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "d31e70e7a13d48e73e0fda96e6271cd1c7f80c0f9d9eacd99581d0680535a4bd",
+  "response": {
+    "id": "msg_011CiV5kZXeL59o9AXAfNYgr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 60,
+          "quote": "60%, 45% and 30% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 45,
+          "quote": "60%, 45% and 30% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 30,
+          "quote": "60%, 45% and 30% material kept"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

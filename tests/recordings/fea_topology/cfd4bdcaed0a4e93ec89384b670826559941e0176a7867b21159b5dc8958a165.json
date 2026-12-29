@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "cfd4bdcaed0a4e93ec89384b670826559941e0176a7867b21159b5dc8958a165",
+  "response": {
+    "id": "msg_011CiV5khXMfQifwyKjXPnXR",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 66.7,
+          "quote": "减掉三分之二"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+x",
+        "quote": "从右边进刀加工",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

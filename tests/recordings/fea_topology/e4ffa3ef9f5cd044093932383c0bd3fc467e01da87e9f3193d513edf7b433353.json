@@ -1,0 +1,39 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "e4ffa3ef9f5cd044093932383c0bd3fc467e01da87e9f3193d513edf7b433353",
+  "response": {
+    "id": "msg_011CiV5jQbqvLVkGKw3MbXBL",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 60,
+          "quote": "减重 60%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": [
+        {
+          "case": "lift",
+          "quote": "lift 权重 2",
+          "value": 2
+        },
+        {
+          "case": "brake",
+          "quote": "brake 权重 1",
+          "value": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "0fe0cbd7fa0d74c6ba33ef3314ebc5b9496ca351aa1bf3eba947fc62f5b1caa5",
+  "response": {
+    "id": "msg_011CiV5itydCkK8BSrd54rGJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 50,
+          "quote": "留 50、35、25"
+        },
+        {
+          "kind": "kept",
+          "percent": 35,
+          "quote": "留 50、35、25"
+        },
+        {
+          "kind": "kept",
+          "percent": 25,
+          "quote": "留 50、35、25"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "最小壁厚 8 毫米",
+        "unit": "毫米",
+        "value": 8
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
