@@ -524,7 +524,7 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
         sg = -1.0 if sp["turn"] else 1.0
         tris = [t * np.array([sg, sg, 1.0]) + np.array([sp["dx"], sp["dy"], 0.0]) for t in tris]
         drill = shared
-        ref = next(r for r in DR.refs(rp) if f"M{F._plate_thread(r)[2]}" == shared["thread"])
+        ref = next(r for r in [*DR.refs(rp), *DR.small_plates(rp)] if f"M{F._plate_thread(r)[2]}" == shared["thread"])
         pl = A.plate_info(F.drilled_plate(int(shared["size_mm"][0]), int(shared["size_mm"][1]), ref).comp)
     pts = np.concatenate([t.reshape(-1, 3) for t in tris])
     mg = 1.2 * max(pl.px, pl.py)

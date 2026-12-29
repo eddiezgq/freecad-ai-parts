@@ -20,6 +20,7 @@ from engine.fixture import endparts as EP
 from engine.fixture import family as F
 from engine.fixture import groupplate as GP
 from engine.fixture import kit as K
+from engine.fixture import shelf as SH
 from tools.fixture_m1 import group_plate as TG
 from tools.fixture_m1 import intake as I
 from tools.fixture_m1 import methods as ME
@@ -80,9 +81,11 @@ def options(d: dict, od: float) -> list[dict]:
 
 
 def before(od: float) -> dict[str, list[dict]]:
-    """系列化以前：矩阵里过关的做法用了哪些实物（矩阵没有记件数，都按 1 件）"""
-    out = {}
+    """系列化以前：矩阵里过关的做法用了哪些实物（矩阵没有记件数，都按 1 件）。只算按系列高度重套过的那批，后来进矩阵的不算"""
+    out, done = {}, {p.stem for p in (HOME / "parts").glob("*.json")}
     for p in sorted(ME.HOME.glob("*.json")):
+        if p.stem not in done:
+            continue
         d = json.loads(p.read_text(encoding="utf-8"))
         w = [K.split(dict.fromkeys(m["elements"], 1), od) for m in d["methods"] if m["outcome"] == "passed"]
         if w:
@@ -157,6 +160,22 @@ def summary() -> dict:
             "shared": shared(opts, cv[-1]["kit"])}
 
 
+def shelf(d: dict) -> dict:
+    """S30 的架子：37 种常备件各备几件、几块底板各打了哪些孔、谁的调高螺钉踩在哪"""
+    out = {"format": SH.FORMAT, "kit": dict(sorted(d["stock_kit"].items())), "plates": []}
+    n: dict[str, int] = {}
+    for p in d["shared"]["plates"]:
+        n[p["thread"]] = n.get(p["thread"], 0) + 1
+        feet = []
+        for i in p["parts"]:
+            x = json.loads((HOME / "parts" / f"{i}.json").read_text(encoding="utf-8"))
+            q = next(m["plate"] for m in x["methods"] if m["family"] == d["shared"]["family"][i])
+            s = GP.Spot(i, *p["spots"][i])
+            feet += [[*(round(v, 3) for v in s.at(a, b)), r] for a, b, r in q["feet"]]
+        out["plates"].append({"id": f"{p['thread']}-{n[p['thread']]}", "thread": p["thread"], "size_mm": p["size_mm"][:2], "parts": p["parts"], "holes": p["holes"], "feet": feet})
+    return out
+
+
 def markdown(d: dict) -> str:
     c, sh, w = d["curve"], d["shared"], d["work"]
     o = ["# 常备件", "", f"{d['parts']} 个以前夹得住的零件，自研的柱和支承只许用系列高度，重套以后还有 {d['passed']} 件过关（载荷是示意值）。由 `python -m tools.fixture_m1.kit` 生成。", "",
@@ -182,6 +201,7 @@ def main() -> int:
         return 0
     d = summary()
     I._write(HOME / "kit.json", d)
+    I._write(HOME / "shelf.json", shelf(d))
     (HOME / "README.md").write_text(markdown(d), encoding="utf-8")
     print({k: d[k] for k in ("parts", "passed", "types")}, [(c["n"], c["parts"]) for c in d["curve"]], len(d["shared"]["plates"]), len(d["unseen"]["covered"]), "/", d["unseen"]["parts"])
     return 0

@@ -1,0 +1,366 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_gear_54",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_gear_54",
+  "step": "edm_gear_54.step",
+  "step_sha256": "6c8b833185ea48f95e01055073bbd9056ea1d472ebb469feee7d78178c7770ed",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_gear_54/geometry.json",
+  "bbox_mm": [
+   71.9158,
+   71.8781,
+   25.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.1664,
+   "size_ratio": 1.6,
+   "family": false,
+   "outcome": "not_tried"
+  },
+  {
+   "id": "edm_speedo",
+   "similarity": 0.1526,
+   "size_ratio": 2.0,
+   "family": false,
+   "outcome": "not_tried"
+  }
+ ],
+ "route": "scratch",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 101.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "孔 Ø30 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 33.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "圆柱销座碰到支承"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.0621,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.0883,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.0934,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.0982,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_low_gear",
+   "distance": 0.1206,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.1318,
+   "works": [],
+   "like": [
+    "短外圆"
+   ]
+  },
+  {
+   "id": "nist_ftc_11",
+   "distance": 0.1326,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "扁",
+    "壁厚"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 33.4
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "圆柱销座碰到支承"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 2.5
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "孔 Ø30 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "passed",
+  "seconds": 10.6
+ },
+ "shelf": {
+  "take": {
+   "css-m8-80x30x20": 2
+  },
+  "make": [
+   {
+    "what": "norelem-normelemente-gmbh-co-kg.02040-1101",
+    "count": 2,
+    "why": "架上没有"
+   },
+   {
+    "what": "MADE-CENTER-PIN-D30",
+    "count": 1,
+    "why": "专用件"
+   },
+   {
+    "what": "MADE-DISC-PLATE-62x105x6-D30",
+    "count": 1,
+    "why": "专用件"
+   },
+   {
+    "what": "ap-m12-m8-200x150x25-66fbea7137",
+    "count": 1,
+    "why": "专用件"
+   }
+  ],
+  "holes": 0,
+  "n": 4
+ },
+ "illustrative": true,
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 68.0,
+  "meshes": [
+   {
+    "size_mm": 5.24,
+    "stress_mpa": 68.0
+   },
+   {
+    "size_mm": 3.49,
+    "stress_mpa": 67.4
+   }
+  ],
+  "where_mm": [
+   -14.93,
+   -1.4,
+   -114.0
+  ],
+  "torque_low": 0.7148,
+  "torque_high": 1.0,
+  "yield_need_mpa": 72.9,
+  "seconds": 14.2
+ },
+ "scheme": "edm_gear_54",
+ "result": "examples/fixtures/intake/edm_gear_54/auto.json"
+}

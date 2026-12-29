@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "151ecfc4e7b3095564d18312a6fc8f9a02bc8694ea16bdfb6fc2bf06634e82d5",
+  "response": {
+    "id": "msg_011CiVKbQgDJGFqLYE2cthnw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的辅助支承（能调高、能锁紧的顶柱），因为它正好对上 {{g1}} 缺的东西，有了它压板正下方才有顶得住的地方。要说明的是，它解决不了 {{g2}} 的挡块落脚问题，那一条补完件之后还得单独处理。",
+      "pick": 1,
+      "why": "{{g1}}：这个夹法要靠辅助支承（能调高、能锁紧的顶柱）顶在压板正下方，可库里缺这种件，压板一压，下面没有东西顶住，零件就容易被压变形或翘起来，夹不稳。{{g2}}：零件没有可以靠挡块的落脚侧面（需要互相垂直、位置在最外边的侧面），即使改用等高支承（高度一致的垫块）、让压板正对支承也不行，零件在台面上会滑动或转动，位置定不住。"
+    }
+  }
+}

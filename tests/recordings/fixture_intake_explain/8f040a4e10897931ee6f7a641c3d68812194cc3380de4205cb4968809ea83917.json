@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "8f040a4e10897931ee6f7a641c3d68812194cc3380de4205cb4968809ea83917",
+  "response": {
+    "id": "msg_011CiVGYRJyuZxMoceVziekN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补上的东西，所以这不是补件能解决的，没有哪一样可选。上面两条原因都不是多加一个件就能消掉的。",
+      "pick": 0,
+      "why": "{{g1}}：端面上找不到三个能围住中心、而且下面一路都是实体的支承点（支承点就是零件放上去时托住它的接触点）。没有这样的三点，零件放上去就容易晃或悬空，夹紧力一压还会被压歪。{{g2}}：别的检查没过，查出两个销孔其实是同一个孔（销孔是插定位销的孔）。这样两根销没法分别起到定位和止转的作用，零件在转动方向上就挡不住。"
+    }
+  }
+}

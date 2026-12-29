@@ -81,6 +81,20 @@ def load_table(small: bool = False) -> dict:
     return t
 
 
+NO_PINS = False                  # 先用现成的（ADR-0260 S30）：不要照零件孔做销、照外形做托板的摆法
+
+
+@contextlib.contextmanager
+def no_pins():
+    """这一段里，“压在厚实处”只试靠定位柱的摆法，不做销、不做托板"""
+    global NO_PINS
+    old, NO_PINS = NO_PINS, True
+    try:
+        yield
+    finally:
+        NO_PINS = old
+
+
 FIRM = None                      # 送件时给的 crush.Firm：直接模板挑摆法时连压不压得坏一起看（ADR-0260 S24）；不给就只看夹得住
 GIVEN: dict = {}      # 送件人给的：{"machined_face": 面序号, "cutting_force_n": 主切削力, "raw_base": 底面是毛坯}（ADR-0260 S17、S20）；不给就全按示意
 
@@ -916,6 +930,8 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
     good = x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not aux and not (was.get("drill") or {}).get("bad")
     ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", key not in ("axle", "cradle")))]      # 底面是毛坯：要求精基准的不用；轴不靠底面
+    if NO_PINS and key == "site":
+        ents = [e for e in ents if e["by"] not in ("pins", "nest")]
     if not ents and (always or not good):
         out["auto"][f"{key}_why"] = [RAW]
         return out

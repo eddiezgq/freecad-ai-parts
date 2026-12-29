@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "b849e1c81290e606bdf2226486b2ce4f90e50ff14ba198e375b8980368ef9c2c",
+  "response": {
+    "id": "msg_011CiVKo1V2yJukpDg2Pd881",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}类零件{{part}}用的是{{scheme}}。外圆被软爪（可以按零件外形修整的卡爪）抱住，管住径向的两个方向；端面落在爪上的台阶上，管住轴向和端面的歪斜。全部{{contacts}}个接触里，真正算进定位的有{{in_rank}}个（定位秩，就是真正限制自由度的接触），其中定位接触有{{n_locate}}个、支承接触有{{n_support}}个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧靠软爪向内夹外圆，一共有{{n_clamp}}个压紧接触。端面台阶负责托住零件，夹紧力只管把零件按在台阶上、不让它在切削力下滑动。这样定位和压紧分工清楚，夹的时候零件不会被拉离定位面。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意切削载荷算，结论是{{label}}。切削载荷还能放大到{{s_star}}倍才会夹不住，而要求至少是{{required}}倍（安全系数 K，就是留的余量）。要注意这是示意载荷算的结果，不是正式通过，真实切削条件下还得再核。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前有{{gaps}}条判不了的事：库里的件够不够拼没法确认，软爪需要自己做，自研件有{{bricks_made}}种，元件总共{{bricks_total}}件、目录件{{bricks_catalog}}种。请在车间核对软爪的尺寸和修整余量，并确认能不能做出来。另外同组零件数是{{family_size}}，没有同类件可参考，所以夹持力和切削条件要由人来复核。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_demo10",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_demo10",
+  "step": "edm_demo10.step",
+  "step_sha256": "caf7948e73649c1df620c41a4638a186e39f5d20b5c543241a8fb89eb399449e",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_demo10/geometry.json",
+  "bbox_mm": [
+   100.0,
+   86.0,
+   81.0
+  ],
+  "shape_class": "box"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.9,
+  "合计": 12.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_cross",
+   "distance": 0.199,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "短外圆"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ]
+  },
+  {
+   "id": "arm_base",
+   "distance": 0.1991,
+   "works": [],
+   "like": [
+    "短外圆",
+    "大平面"
+   ],
+   "unlike": [
+    "中间有孔",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_support_frame",
+   "distance": 0.2277,
+   "works": [
+    "site"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_main_block",
+   "distance": 0.245,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "大平面"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "j2_hsg",
+   "distance": 0.2467,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "短外圆",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_nc_sect",
+   "distance": 0.2497,
+   "works": [
+    "bore",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "实心",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.2524,
+   "works": [],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "passed",
+   "s_star": 15.7,
+   "torque": [
+    0.2504,
+    1.0
+   ],
+   "new": 0,
+   "holes": 0,
+   "seconds": 8.8
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "share_of": "force",
+  "stress_mpa": 156.3,
+  "torque_low": 0.2504,
+  "torque_high": 1.0,
+  "yield_need_mpa": 58.7,
+  "seconds": 0.6
+ },
+ "shelf": {
+  "take": {
+   "kurt-manufacturing-company.dx6": 1,
+   "pp-150x10x20": 2
+  },
+  "make": [],
+  "holes": 0,
+  "n": 0
+ },
+ "illustrative": true,
+ "scheme": "edm_demo10",
+ "result": "examples/fixtures/intake/edm_demo10/auto.json"
+}

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "0e388c4a1dee8faf08ffe4eb96f61fcfdea875debdcee2d94c039094e590f55f",
+  "response": {
+    "id": "msg_011CiVLJDfpVNUsdDA4FH7fp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "没有可补的东西：补件清单是空的，这不是补件能解决的，所以不选。",
+      "pick": 0,
+      "why": "{{g1}}：夹具拼得出来，也夹得住，但压板一压到能夹稳的力度，零件内部的最大应力（材料单位面积上承受的力）就超过了许用应力（材料能安全承受的上限）。这里没给材料，是按默认的普通碳素钢假定算的。要想不压坏，拧紧力矩只能放得很低，可放那么低又夹不住，\"不压坏\"和\"夹得住\"两头对不上。"
+    }
+  }
+}

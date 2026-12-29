@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "8693427f3537b938f04816fb1c5d541c13ca34c52d848ba82d0d10b408204bf5",
+  "response": {
+    "id": "msg_011CiVLH93EpFd19Rv7F1TKJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的“没有孔、没有外圆的零件靠侧面定位的方案模板”。现有拼装器不会拼这种定位，所以卡在这里，补上模板就正好填上缺口，程序才有骨架可以往下排。侧面定位（用零件侧面的接触点来限制移动和转动）正是这种零件能用的路子。",
+      "pick": 1,
+      "why": "{{g1}}：零件上没有圆孔，也没有外圆，板形件首选的定位方式（靠平面加孔来固定位置）全都认不出来，程序拼不出方案骨架（定位和压紧的基本布局）。没有孔就没处插销，没有外圆就没法抱住或顶住，零件在夹具上找不到稳定的基准，容易晃动或转动，压紧时也会跑位。"
+    }
+  }
+}

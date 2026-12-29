@@ -1,0 +1,345 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_mohne",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_mohne",
+  "step": "edm_mohne.step",
+  "step_sha256": "60fb6c5ebbd4d3cfc767ec0aede259385bf74189ed6875f6fa68ca9e2a794943",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_mohne/geometry.json",
+  "bbox_mm": [
+   105.0,
+   84.0,
+   33.6
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "timeout",
+ "seconds": {
+  "读零件": 4.0,
+  "合计": 3550.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "s_star": 2.28,
+   "why": [
+    "夹得住只有 2.28 倍，要求 3.93 倍"
+   ],
+   "seconds": 25.0
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø3.36 不在库里卡盘的夹持范围里",
+    "外圆 Ø2.52 不在库里卡盘的夹持范围里",
+    "外圆 Ø1.68 不在库里卡盘的夹持范围里",
+    "外圆 Ø25.2 太细，三个 30 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.7,
+   "why": [
+    "夹得住只有 1.7 倍，要求 3.93 倍"
+   ],
+   "seconds": 92.5
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 2.97,
+   "why": [
+    "夹得住只有 2.97 倍，要求 3.93 倍"
+   ],
+   "seconds": 441.4
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "s_star": 2.08,
+   "why": [
+    "夹得住只有 2.08 倍，要求 3.93 倍"
+   ],
+   "seconds": 8.3
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø10.5 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_ss_base",
+   "distance": 0.12,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_demo06",
+   "distance": 0.1395,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "扁",
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_demo03",
+   "distance": 0.1558,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "扁",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.1656,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "大小",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_team2",
+   "distance": 0.1672,
+   "works": [
+    "pins",
+    "flat4",
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "细长"
+   ]
+  },
+  {
+   "id": "nist_ftc_06",
+   "distance": 0.1697,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_demo01",
+   "distance": 0.1821,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "中间有孔"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "s_star": 2.97,
+   "why": [
+    "夹得住只有 2.97 倍，要求 3.93 倍"
+   ],
+   "seconds": 469.2
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "s_star": 2.28,
+   "why": [
+    "夹得住只有 2.28 倍，要求 3.93 倍"
+   ],
+   "seconds": 19.9
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.7,
+   "why": [
+    "夹得住只有 1.7 倍，要求 3.93 倍"
+   ],
+   "seconds": 74.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "s_star": 2.08,
+   "why": [
+    "夹得住只有 2.08 倍，要求 3.93 倍"
+   ],
+   "seconds": 8.3
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø3.36 不在库里卡盘的夹持范围里",
+    "外圆 Ø2.52 不在库里卡盘的夹持范围里",
+    "外圆 Ø1.68 不在库里卡盘的夹持范围里",
+    "外圆 Ø25.2 太细，三个 30 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø10.5 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  }
+ ],
+ "scratch": {
+  "outcome": "timeout",
+  "seconds": 2400.1
+ },
+ "gaps": [
+  {
+   "kind": "hold_short",
+   "text": "夹得住只有 2.97 倍，要求 3.93 倍，差 1.32 倍"
+  },
+  {
+   "kind": "time_limit",
+   "text": "从头搜到 2400 秒停下，没搜完：不等于做不成"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_mohne/auto.json"
+}

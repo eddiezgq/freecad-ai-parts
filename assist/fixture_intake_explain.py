@@ -23,6 +23,7 @@ HOME = ROOT / "examples" / "fixtures" / "intake"
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fixture_intake_explain"
 PLACE = re.compile(r"\{\{\s*(g\d+)\s*\}\}")
 DIGITS = re.compile(r"3-2-1|V 形块")
+GRADE = re.compile(r"(?<![A-Za-z0-9])[A-Z]\d{2,4}(?![\d.A-Za-z])")      # 材料牌号，如 Q235：是名字，不是数；只放过程序的原因里写了的那个
 NUM = re.compile(r"\d|[一二两三四五六七八九十]+(倍|块|件|颗|秒|分钟|毫米|成)")
 IMPOSSIBLE = re.compile(r"做不成|做不了|没有办法|不可能")
 CHANGE_PART = re.compile(r"(改|修改|调整|换)(一下)?(这个)?零件")
@@ -59,8 +60,9 @@ def audit(t: Mapping, rec: Mapping) -> dict:
         bad.append(f"没说到这几条原因：{'、'.join(f'{{{{g{k}}}}}' for k in lost)}")
     if any(k < 1 or k > n for k in used):
         bad.append("占位符不在原因里")
+    known = {m for g in rec["gaps"] for m in GRADE.findall(g["text"])}
     for s in FE._sentences(why + nxt):
-        if NUM.search(DIGITS.sub("", PLACE.sub("", s))):
+        if NUM.search(GRADE.sub(lambda m: "" if m[0] in known else m[0], DIGITS.sub("", PLACE.sub("", s)))):
             bad.append(f"“{s.strip()[:50]}”：自己写了数")
         if CHANGE_PART.search(s):
             bad.append(f"“{s.strip()[:50]}”：不许建议改零件")

@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "b8547d0a8451283149cbeb706ed18ca16e84cca88bc79412f6cfbad2bd9de13d",
+  "response": {
+    "id": "msg_011CiVJqUonFp9MqHtU7JmjG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，所以这不是补件能解决的，没有哪一样可以先补。夹紧所需的力和零件能承受的力对不上，这是受力上的矛盾，不是缺少某个夹具件。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具其实拼得出来，也夹得住零件，但压板压下去会把零件压坏。拧到额定力矩（螺栓规定的拧紧力）、压力取上限时，零件承受的最大应力（材料内部单位面积上的受力）超过了许用应力（材料能安全承受的上限）；要不压坏，力矩得往下减很多，可减到那个程度又夹不住，零件加工时会松动移位。另外材料没给，程序是按默认的常用材料假定算的，所以这个结论也依赖这个假定。"
+    }
+  }
+}

@@ -1,0 +1,411 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_demo10",
+ "source": {
+  "part": "edm_demo10",
+  "geometry": "examples/fixtures/intake/edm_demo10/geometry.json",
+  "step_sha256": "caf7948e73649c1df620c41a4638a186e39f5d20b5c543241a8fb89eb399449e",
+  "result": "examples/fixtures/intake/edm_demo10/auto.json"
+ },
+ "part": {
+  "shape_class": "box",
+  "faces": 35,
+  "edges": 92,
+  "bbox_mm": [
+   100.0,
+   86.0,
+   81.0
+  ],
+  "small": true,
+  "fingerprint": {
+   "r0:s:cylinder": 16,
+   "r0:s:plane": 19,
+   "r1:15997f94b7f7": 4,
+   "r1:15f865710982": 1,
+   "r1:1f26897b2291": 1,
+   "r1:3ed7e5e36c6c": 1,
+   "r1:3f7450d108d5": 2,
+   "r1:3fb5ca4cbd08": 1,
+   "r1:4246e05f02ba": 1,
+   "r1:514bf3c28cdc": 2,
+   "r1:5eff3bf1ed96": 2,
+   "r1:605da987392a": 4,
+   "r1:84c15df6d22f": 1,
+   "r1:8a15b3a77836": 4,
+   "r1:9c71880a5bc1": 1,
+   "r1:b6950a6e9f70": 6,
+   "r1:eb2335b5f6da": 1,
+   "r1:ec487b7750b0": 1,
+   "r1:ed6c98ad4e29": 1,
+   "r1:fd709a15e841": 1,
+   "r2:0034fe0409f8": 1,
+   "r2:0f174d73c112": 4,
+   "r2:2012771fd7ad": 1,
+   "r2:3e768d502ddb": 2,
+   "r2:54fa82000021": 2,
+   "r2:7cd4186d0cb8": 1,
+   "r2:7e1b4933b02a": 2,
+   "r2:7f349d5fef08": 1,
+   "r2:8142408d7d79": 4,
+   "r2:8e8c5bcac9f0": 1,
+   "r2:9067ee95ddbe": 4,
+   "r2:927cc4028dcc": 1,
+   "r2:93e689716af5": 2,
+   "r2:add606823f75": 1,
+   "r2:b91c3f64b5a9": 2,
+   "r2:bd3816c39aac": 1,
+   "r2:c2378071b234": 1,
+   "r2:c3de175731c0": 2,
+   "r2:cdc6b352cf7b": 1,
+   "r2:f5452a510bc7": 1,
+   "r3:2af38324f6ac": 1,
+   "r3:3960814d2172": 2,
+   "r3:4a276084acf9": 1,
+   "r3:5b336b66730b": 2,
+   "r3:62178712e0e3": 4,
+   "r3:6d9aee94391c": 1,
+   "r3:6ef1ef9a8457": 1,
+   "r3:71506b27bc32": 2,
+   "r3:880141b39357": 2,
+   "r3:89234fe27224": 1,
+   "r3:a65bb72b35a3": 4,
+   "r3:ae74570ed4d0": 1,
+   "r3:be125b07f0fa": 1,
+   "r3:c47cf908335e": 1,
+   "r3:c900ba55c500": 2,
+   "r3:e13f8464a35e": 1,
+   "r3:e34f8502a677": 1,
+   "r3:ebae7233c137": 1,
+   "r3:ee1d106f0eeb": 2,
+   "r3:f06dedda4584": 4
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "vise-PP",
+  "plate": {
+   "id": "fixture_element.kurt-manufacturing-company.dx6",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "垫铁1",
+    "role": "support",
+    "contact": "point",
+    "face": 31,
+    "at": [
+     0.01,
+     0.923611
+    ],
+    "point_mm": [
+     -49.0,
+     30.5,
+     25.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+    "made": true,
+    "kind": "spacer"
+   },
+   {
+    "name": "垫铁2",
+    "role": "support",
+    "contact": "point",
+    "face": 31,
+    "at": [
+     0.99,
+     0.923611
+    ],
+    "point_mm": [
+     49.0,
+     30.5,
+     25.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+    "made": true,
+    "kind": "spacer"
+   },
+   {
+    "name": "垫铁3",
+    "role": "support",
+    "contact": "point",
+    "face": 31,
+    "at": [
+     0.01,
+     0.076389
+    ],
+    "point_mm": [
+     -49.0,
+     -30.5,
+     25.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+    "made": true,
+    "kind": "spacer"
+   },
+   {
+    "name": "垫铁4",
+    "role": "support",
+    "contact": "point",
+    "face": 31,
+    "at": [
+     0.99,
+     0.076389
+    ],
+    "point_mm": [
+     49.0,
+     -30.5,
+     25.0
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+    "made": true,
+    "kind": "spacer"
+   },
+   {
+    "name": "固定钳口1",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.193333,
+     0.84
+    ],
+    "point_mm": [
+     -30.6667,
+     -36.0,
+     21.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口2",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.806667,
+     0.84
+    ],
+    "point_mm": [
+     30.6667,
+     -36.0,
+     21.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口3",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.193333,
+     0.1972
+    ],
+    "point_mm": [
+     -30.6667,
+     -36.0,
+     4.93
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "固定钳口4",
+    "role": "locate",
+    "contact": "point",
+    "face": 13,
+    "at": [
+     0.806667,
+     0.1972
+    ],
+    "point_mm": [
+     30.6667,
+     -36.0,
+     4.93
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 21,
+    "at": [
+     0.193333,
+     0.84
+    ],
+    "point_mm": [
+     -30.6667,
+     36.0,
+     21.0
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 21,
+    "at": [
+     0.806667,
+     0.84
+    ],
+    "point_mm": [
+     30.6667,
+     36.0,
+     21.0
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 21,
+    "at": [
+     0.193333,
+     0.1972
+    ],
+    "point_mm": [
+     -30.6667,
+     36.0,
+     4.93
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   },
+   {
+    "name": "活动钳口4",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "face": 21,
+    "at": [
+     0.806667,
+     0.1972
+    ],
+    "point_mm": [
+     30.6667,
+     36.0,
+     4.93
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "element": "fixture_element.kurt-manufacturing-company.dx6",
+    "made": false,
+    "kind": "vise"
+   }
+  ],
+  "bom": {
+   "fixture_element.kurt-manufacturing-company.dx6": 1,
+   "fixture_element.fap-design.pp-150x10x20-41de6058": 2
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 8.57,
+  "locating": "pass",
+  "hold": {
+   "status": "pass",
+   "illustrative": true,
+   "s_star": 15.7,
+   "required": 3.9312
+  },
+  "aux": 0,
+  "cover": 1.0,
+  "crush": {
+   "status": "pass",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "eased": true,
+   "share_of": "force",
+   "stress_mpa": 156.3,
+   "torque_low": 0.2504,
+   "torque_high": 1.0,
+   "yield_need_mpa": 58.7,
+   "seconds": 0.6
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ },
+ "trust": {
+  "level": "illustrative"
+ }
+}
