@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "9307258475f7d0877d855062530d0cb76316251199b4747ff7e6356ab24f13a8",
+  "response": {
+    "id": "msg_011CiV5kAucNXkQWMSeHibTp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "Cut the weight in half"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "-y",
+        "quote": "We can only mill it from the front.",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

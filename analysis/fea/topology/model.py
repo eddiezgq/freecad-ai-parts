@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.fea.topology.core import CORNERS, node_id
+from analysis.fea.topology.form import Form, FormInvalid  # noqa: F401 — 上层按 model.FormInvalid 接
 
 CELLS_PER_MIN = 4                    # 最小壁厚至少跨几格
 MAX_CELLS = 400_000                  # 外包盒的总格数上限
@@ -168,6 +169,8 @@ def build(study: dict, inner: dict, spec: dict, ccx: str) -> dict:
     idx = np.argwhere(active)
     d, _ = near.query(centre[active], distance_upper_bound=depth + h)
     keep[tuple(idx[d <= depth + 0.1 * h].T)] = True
+    form = Form(spec.get("manufacturing"), active, size, origin, info["bbox_mm"])
+    keep = form.widen(keep)
 
     # 约束：面附近（半格以内）的格点
     nodes = np.stack(np.meshgrid(*(np.arange(v + 1) * s + o for v, s, o in zip(n, size, origin)), indexing="ij"), -1).reshape(-1, 3)
@@ -227,7 +230,7 @@ def build(study: dict, inner: dict, spec: dict, ccx: str) -> dict:
         cases.append({"id": cid, "weight": w, "f": g, "resultant_n": f.sum(0).tolist()})
     if not cases:
         raise TopologyInvalid("没有载荷")
-    return {"n": n, "size": size, "origin": origin, "active": active, "fraction": frac, "keep": keep, "fixed": fixed, "skew": skew, "cases": cases,
+    return {"n": n, "size": size, "origin": origin, "active": active, "form": form, "fraction": frac, "keep": keep, "fixed": fixed, "skew": skew, "cases": cases,
             "nodes": nodes, "tri": tri, "volume_mm3": info["volume_mm3"], "bbox": info["bbox_mm"], "keep_faces": sorted(keep_faces), "keep_depth_mm": depth,
             "faces": known, "step_path": str(Path(step))}
 

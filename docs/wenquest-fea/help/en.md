@@ -42,13 +42,14 @@ Accuracy is documented in the *WenQuest FEA Verification Manual* installed with 
 | Elastic-plastic material, large deformation | | ✓ |
 | Harmonic response, random vibration, response spectrum, transient | | ✓ |
 | Added mass, shells, beams, load combinations | | ✓ |
+| Topology optimization | | ✓ |
 | Large models over 200,000 elements | | ✓ |
 
 When the free edition reaches a Pro feature, it says which feature and how to enable it; it never produces a partial result. The license only decides whether Pro features are available; it never changes any result or check verdict.
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Design variants, Report, Result curves; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Design variants, Topology optimization, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -504,6 +505,33 @@ Click **Design variants** when you want to know how much each result changes if 
 - Stress is harder to predict than displacement. When stress is the limit, expect ten or so more solves.
 - Only linear analyses of **one part** are supported: static, frequency, buckling. Contact, plasticity, bolts and cracks are not. Neither are remote loads, patch loads and probes placed by coordinates, because coordinates do not move with the dimensions.
 - Parts that are plain STEP files without a feature tree cannot change dimensions, but loads and materials can be varied.
+
+# Topology optimization: remove unneeded material (Pro)
+
+Click **Topology optimization**. The program finds the material that does no work under the present loads and supports, removes it, turns the result back into a solid, and checks its strength with a full finite element analysis. First set up a static study of one part in “Analysis setup”.
+
+![Topology optimization](img/en-topology.png)
+
+**Rather not fill in every field?** Write one sentence at the top, such as “Cut the weight in half, milled from the top only, walls at least 8 mm”, and click **AI draft**. AI only picks up numbers you wrote; the program checks them, fills in the fields below and asks about anything unclear. Review it, then click Start.
+
+1. **Draw the part “fat”.** The part is the limit: material is only removed, never added outside.
+2. **Material to keep (%)**: for example 35. To compare, write several, such as 50, 35, 25; the table lists the weight and stiffness of each.
+3. **Minimum wall thickness**: how thick the thinnest wall or bar should be. The line below then tells you the cell size and roughly how long it takes. Smaller is slower.
+4. **Keep**: loaded and supported faces are kept automatically, and you can change the depth. For other mounting faces, select them in the 3D view and click “Add selected faces”.
+5. **How it is made**: nothing to choose for 3D printing. For one-side milling, two-side milling or a mould, choose the tool or mould direction and the result has no undercuts; for plates and extrusions choose “Uniform section”. You can also ask for left/right, front/back or top/bottom symmetry.
+6. Click **Start**. The shape emerges step by step in the 3D view; you can stop at any time.
+7. Select a design in the table and click **Put the selected design in a new document**: the new part, its loads and the re-check results are all there, and contour plots and reports work as for any study. Your original file is not touched.
+
+**What the program checks for you**: whether the grid is fine enough, loaded and supported places are joined, the volume is right, nothing is too thin, there are no undercuts, the new part is as stiff as predicted, and finally the full trust checks. If any one fails, the verdict is **unknown** or **fail**, with the reason and the fix below, and no safety factor is given.
+
+**Please note**:
+
+- The new part is made of small facets; **its dimensions cannot be edited like a sketch**. To change it, redraw it using this shape as a guide, or change the request and run again.
+- The optimization is for stiffness only. Judge strength from the re-check; run fatigue and vibration separately in the new document.
+- The re-checked stress is that of a smooth surface; the roughness of a printed part is not included.
+- The shape found is a very good one, not guaranteed to be the best; the result says how far it is from the stiffest shape in theory.
+- **It is slow**: ten minutes or more for a small part, an hour or two for a large one, most of it for the re-check.
+- One part, linear static, loads on faces only. Studies with gravity, centrifugal load, temperature, contact, bolts or plasticity are not accepted.
 
 # Reports (Pro)
 

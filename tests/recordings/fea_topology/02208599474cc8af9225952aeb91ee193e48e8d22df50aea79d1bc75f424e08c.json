@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "02208599474cc8af9225952aeb91ee193e48e8d22df50aea79d1bc75f424e08c",
+  "response": {
+    "id": "7c76d0cb-5cf1-449e-ad9e-f0b6dac4e407",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 45,
+          "quote": "减重 45%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "z",
+        "quote": "铸造件，上下开模",
+        "way": "two_sides"
+      },
+      "min_wall": {
+        "quote": "壁厚不小于 1 cm",
+        "unit": "cm",
+        "value": 1
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

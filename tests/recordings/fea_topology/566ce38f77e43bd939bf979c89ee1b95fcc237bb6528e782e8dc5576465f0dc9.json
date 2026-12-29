@@ -1,0 +1,29 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "566ce38f77e43bd939bf979c89ee1b95fcc237bb6528e782e8dc5576465f0dc9",
+  "response": {
+    "id": "msg_011CiV5mhAZ1uvjHHZQu7DDu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "machined from one side only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [
+        "How much material should be kept (or removed)? “As light as possible” gives no percentage.",
+        "From which side is the tool coming in (+x right, -x left, +y back, -y front, +z top, -z bottom)?"
+      ],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

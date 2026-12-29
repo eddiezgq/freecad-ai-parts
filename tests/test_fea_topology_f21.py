@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from analysis.common.solvers import find_ccx
-from analysis.fea.topology import core, model, smooth, solid
+from analysis.fea.topology import core, form, model, smooth, solid
 from analysis.fea.topology import study as T
 from tests.test_fea_bench import _need_fea, _write
 
@@ -221,6 +221,15 @@ def test_thickness_of_a_known_web(w):
     assert solid.thickness(M, *_slab((0, 9 - w / 2, 0), (60, 9 + w / 2, 30))) == pytest.approx(w, abs=0.75)
 
 
+def test_kept_wall_is_not_measured_as_thin():
+    """保留区多厚由人定：安装孔周围只留 4 mm 不该让“最小壁厚 10 mm”判未知（12-28 界面验收时发现，修之前红）"""
+    M = {"active": np.ones((40, 20, 20), bool), "n": (40, 20, 20), "size": (1.5, 1.5, 1.5), "origin": np.zeros(3), "keep": np.zeros((40, 20, 20), bool)}
+    shape = _slab((0, 7, 0), (60, 11, 30))
+    assert solid.thickness(M, *shape) == pytest.approx(4, abs=0.75)
+    M["keep"][:, 4:8] = True
+    assert solid.thickness(M, *shape) == math.inf
+
+
 def test_thin_members_are_dropped_and_thick_ones_kept():
     M = _fake((32, 20, 20))
     rho = np.zeros(M["n"])
@@ -374,7 +383,6 @@ def test_smooth_surface_belongs_to_one_step_file_only(tmp_path):
     (lambda s: s["study"]["loads"].append({"type": "gravity", "body": "b", "acceleration_m_s2": [0, 0, -9.81], "case": "down"}), "随"),
     (lambda s: s["study"]["bodies"][0].update(plasticity={"model": "perfectly_plastic"}), "塑性"),
     (lambda s: s["study"].update(steps=[{"id": "m", "type": "modal"}]), "静力"),
-    (lambda s: s.update(manufacturing={"access": ["+z"]}), "制造约束"),
     (lambda s: s.update(min_size_mm=-1), "格式"),
 ])
 def test_unsupported_requests_are_refused(tmp_path, change, why):
@@ -402,3 +410,121 @@ def test_whole_flow_gives_a_part_but_no_strength_verdict_without_verification(tm
     assert names["格子模型"] == "pass" and names["连通"] == "pass" and names["体积"] == "pass" and names["复核"] == "unknown"
     assert d["trust"]["verdict"] != "pass" and d["volume_mm3"] == pytest.approx(0.5 * r["data"]["original"]["volume_mm3"], rel=0.03)
     assert smooth.load(d["step_path"]) is not None
+
+
+# ---------------------------------------------------------------- 制造约束
+
+def _beam(n=(24, 8, 8), manufacturing=None, load=2):
+    """悬臂：左端固定，右端面中间一条受 load 方向的力；两端各一格保留"""
+    fixed, _J, _K = _box(n)
+    f = np.zeros(len(fixed))
+    f[3 * core.node_id(n, n[0], np.arange(n[1] + 1), n[2] // 2) + load] = -1 / (n[1] + 1)
+    keep = np.zeros(n, bool)
+    keep[-1, :, n[2] // 2 - 1:n[2] // 2 + 1] = True
+    act = np.ones(n, bool)
+    fm = form.Form(manufacturing, act, (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, *n])
+    return core.Problem(n, (1, 1, 1), act, fm.widen(keep), fixed, [(1.0, f)], 2.0, form=fm)
+
+
+@pytest.mark.parametrize("m", [{"access": ["+z"]}, {"access": ["-y", "+y"]}, {"symmetry": [{"normal": "y"}]}, {"uniform_along": "y"}])
+def test_constrained_slope_matches_finite_difference(m):
+    p = _beam((8, 6, 6), m)
+    rng = np.random.default_rng(3)
+    x = p.tie(np.where(p.keep, 1.0, 0.05 + 0.2 * rng.random(p.n)))
+    x[p.keep] = 1.0
+    _c, dc, _e, _r = p.energy(p.density(x, 2), 3.0, 1e-10)
+    g, _v = p.to_variable(x, 2, dc, np.ones(p.n))
+    h = p.tie(rng.random(p.n)) * p.design                          # 沿一个满足约束的方向试
+    a, b = (p.energy(p.density(x + s * 1e-4 * h, 2), 3.0, 1e-10)[0] for s in (1, -1))
+    assert float((g * h).sum()) == pytest.approx((a - b) / 2e-4, rel=0.01)
+
+
+@pytest.mark.parametrize("m,limit", [({"access": ["+z"]}, 0.01), ({"access": ["+y", "-y"]}, 0.01), ({"symmetry": [{"normal": "y"}, {"normal": "z"}]}, 1e-6), ({"uniform_along": "y"}, 1e-6)])
+def test_optimised_shape_obeys_the_constraint(m, limit):
+    """优化后取黑白：没有倒扣、对称、截面一致；同样用料下应变能不比不加约束的小（约束只会让它变差）"""
+    p = _beam(manufacturing=m)
+    r = p.optimize(0.5, per_level=12)
+    on = r["rho"] >= 0.5
+    assert max(v for _t, v in p.form.violation(on, p.active, 1)) <= limit
+    assert r["ratio"] == pytest.approx(0.5, abs=0.01)
+    assert r["energy"] > 0.98 * _beam().optimize(0.5, per_level=12)["energy"]
+
+
+def test_violations_are_measured():
+    """故意做出倒扣、不对称、变截面：量得出来"""
+    whole = np.ones((10, 10, 10), bool)
+
+    def fm(m):
+        return form.Form(m, whole, (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, 10, 10, 10])
+    on = whole.copy()
+    on[3:7, 3:7, 2:6] = False                                      # 封在里面的空腔
+    assert fm({"access": ["+z"]}).violation(on, whole, 1)[0][1] == 1.0 and fm({"access": ["+z", "-z"]}).violation(on, whole, 1)[0][1] == 1.0
+    on[3:7, 3:7, 6:] = False                                       # 上面打开就够得着
+    assert fm({"access": ["+z"]}).violation(on, whole, 1)[0][1] == 0 and fm({"access": ["-z"]}).violation(on, whole, 1)[0][1] == 1.0
+    assert fm({"symmetry": [{"normal": "z"}]}).violation(on, whole, 1)[0][1] == pytest.approx(32 / 872) and fm({"symmetry": [{"normal": "x"}]}).violation(on, whole, 1)[0][1] == 0
+    assert fm({"uniform_along": "z"}).violation(on, whole, 1)[0][1] > 0.02
+
+
+def test_enforcing_removes_undercuts_and_keeps_symmetry():
+    M = _fake((12, 12, 12))
+    rng = np.random.default_rng(0)
+    v, pad = solid._extend(M, rng.random(M["n"]))
+    for m in ({"access": ["+z"]}, {"access": ["+x", "-x"]}, {"symmetry": [{"normal": "y"}]}, {"uniform_along": "x"}):
+        f = form.Form(m, M["active"], M["size"], M["origin"], M["bbox"])
+        on = f.enforce(v, pad)[pad:-pad, pad:-pad, pad:-pad] >= 0.5
+        assert max(x for _t, x in f.violation(on, M["active"], 1)) == 0
+
+
+@pytest.mark.parametrize("m,why", [
+    ({"symmetry": [{"normal": "x"}]}, "本身不对称"),
+    ({"symmetry": [{"normal": "y", "at_mm": 3.3}]}, "格线"),
+    ({"access": ["+z", "+x"]}, "相反"),
+])
+def test_impossible_constraints_are_refused(m, why):
+    act = np.ones((10, 8, 8), bool)
+    act[6:, :, 4:] = False
+    with pytest.raises(form.FormInvalid, match=why):
+        form.Form(m, act, (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, 10, 8, 8])
+
+
+def test_material_the_tool_cannot_reach_counts_as_used():
+    """保留区在最上面，只能从上面加工：它下面的料去不掉，用料比太小就拒算"""
+    n = (6, 6, 12)
+    fixed, _J, _K = _box(n)
+    keep = np.zeros(n, bool)
+    keep[:, :, -1] = True
+    fm = form.Form({"access": ["+z"]}, np.ones(n, bool), (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, *n])
+    p = core.Problem(n, (1, 1, 1), np.ones(n, bool), keep, fixed, [(1.0, np.ones(len(fixed)))], 2.0, form=fm)
+    with pytest.raises(ValueError, match="够不着"):
+        p.optimize(0.5)
+
+
+def test_one_sided_machining_leaves_no_thin_floor():
+    """只能从 +y 加工：半密度不能一层层加成实心，贴着远端外壁的薄层也不算实心（过滤时外面按空的算）。
+    原来是累加，界面验收时长出一层 1.9 mm 的底板，要求 10 mm（12-28，修之前红）"""
+    n = (12, 16, 12)
+    fixed, _J, _K = _box(n)
+    act = np.ones(n, bool)
+    fm = form.Form({"access": ["+y"]}, act, (1.0, 1.0, 1.0), np.zeros(3), [0, 0, 0, *n])
+    p = core.Problem(n, (1, 1, 1), act, np.zeros(n, bool), fixed, [(1.0, np.zeros(len(fixed)))], 6.4, form=fm)
+    assert p.density(np.full(n, 0.2), 32).max() < 0.5
+    for t in (1, 2):
+        x = np.zeros(n)
+        x[:, :t] = 1
+        assert p.density(x, 32).max() < 0.5, t
+    x = np.zeros(n)
+    x[:, :8] = 1                                                    # 够厚的底板照样是实的，一直到外壁
+    assert p.density(x, 32)[:, :6].min() > 0.9
+
+
+def test_little_surface_is_wasted_outside_the_part():
+    """零件外面的小平面求交后全扔掉，却让布尔运算慢到五分钟（12-28）：只留一格（修之前红）"""
+    M = _fake((32, 20, 20))
+    rho = np.zeros(M["n"])
+    rho[:, 5:15, 5:15] = 1
+    rho[4:14, :, 5:15] = 1
+    rho[M["keep"]] = 1
+    p, t, *_ = solid.shape(M, rho, float(rho.sum()) * np.prod(M["size"]), 2.0, 6.0)
+    lo, hi = np.array(M["bbox"][:3]), np.array(M["bbox"][3:])
+    out = np.maximum(lo - p, p - hi).max(1)[t].min(1) > 0
+    assert out.mean() < 0.6 and np.maximum(lo - p, p - hi).max() <= 1.6 * max(M["size"])

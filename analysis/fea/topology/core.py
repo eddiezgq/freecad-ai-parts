@@ -20,6 +20,8 @@ E_MIN = 1e-6                         # 空格子的相对刚度
 SMOOTH = 0.5                         # 阻尼雅可比的系数
 # 过渡方案：（惩罚指数, 黑白化强度），每级最多 PER_LEVEL 步
 LEVELS = ((1.0, 0), (1.25, 0), (1.5, 0), (1.75, 1), (2.0, 1), (2.25, 2), (2.5, 2), (2.75, 4), (3.0, 4), (3.0, 4), (3.0, 8), (3.0, 16), (3.0, 32))
+EXTRA = (3.0, 64)                    # 走完还灰（格子粗、竖直面多，例如单面加工时一刀切到底）就再加一级；本来就够黑白的不动
+GREY = 0.05                          # 中间密度指标的上限
 PER_LEVEL = 30
 MOVE = 0.05
 
@@ -198,7 +200,7 @@ class Solver:
 class Filter:
     """按长度加权平均的密度过滤：权重 max(0, R − 距离)，只在零件内的格子之间"""
 
-    def __init__(self, active, radius, size=(1.0, 1.0, 1.0)):
+    def __init__(self, active, radius, size=(1.0, 1.0, 1.0), beyond=None):
         r = [int(np.ceil(radius / s)) - 1 if radius > s else 0 for s in size]
         g = np.meshgrid(*(np.arange(-k, k + 1) * s for k, s in zip(r, size)), indexing="ij")
         h = np.maximum(0.0, radius - np.sqrt(sum(a * a for a in g)))
@@ -208,6 +210,11 @@ class Filter:
         self.kernel = sf.rfftn(h, self.full)
         self.a = active.astype(float)
         self.w = np.maximum(self._conv(self.a), 1e-12)
+        if beyond is not None:                                     # 零件外面按空的算的格子（form.Form.beyond）也占权重
+            out = beyond(r).astype(float)
+            big = [sf.next_fast_len(n + 2 * k, real=True) for k, n in zip(r, out.shape)]
+            w = sf.irfftn(sf.rfftn(out, big) * sf.rfftn(h, big), big)
+            self.w = self.w + np.maximum(w[tuple(slice(2 * k, 2 * k + n) for k, n in zip(r, active.shape))], 0.0)
 
     def _conv(self, x):
         return sf.irfftn(sf.rfftn(x, self.full) * self.kernel, self.full)[self.cut]
@@ -240,18 +247,32 @@ def greyness(rho, where) -> float:
 class Problem:
     """n 格数、size 格子边长；active 零件占的格子；keep 必须保留的格子；cases [(权重, 节点力)]"""
 
-    def __init__(self, n, size, active, keep, fixed, cases, radius, nu=0.3, skew=(), tie=None):
+    def __init__(self, n, size, active, keep, fixed, cases, radius, nu=0.3, skew=(), form=None):
         self.n, self.active, self.keep = tuple(n), active, keep & active
         self.cases = cases
         self.solver = Solver(n, size, nu, fixed, skew)
-        self.filter = Filter(active, radius, size)
-        self.tie = tie or (lambda a: a)                          # 设计变量之间的约束（对称等）：把一组格子取平均
+        self.filter = Filter(active, radius, size, form.beyond if form and form.access else None)
+        self.form = form                                          # 制造约束（form.Form）；没有就不管
         self.design = active & ~self.keep
         self.u = [None] * len(cases)
 
+    def tie(self, a):
+        return self.form.tie(a) if self.form else a
+
+    def _reach(self, x):
+        t = np.where(self.keep, 1.0, self.filter.forward(x))
+        return self.form.shade(t) if self.form else (t, None)
+
     def density(self, x, beta):
-        r = project(self.filter.forward(x), beta)
+        r = project(self._reach(x)[0], beta)
         return np.where(self.keep, 1.0, np.where(self.active, r, 0.0))
+
+    def to_variable(self, x, beta, *slopes):
+        """对密度的导数 → 对设计变量的导数"""
+        t, inner = self._reach(x)
+        d = project_slope(t, beta) * self.design
+        back = (lambda g: self.form.shade_back(g, inner)) if self.form else (lambda g: g)
+        return [self.tie(self.filter.back(back(g * d) * self.design)) for g in slopes]
 
     def modulus(self, rho, p):
         return np.where(self.active, E_MIN + rho ** p * (1 - E_MIN), E_MIN)
@@ -291,29 +312,40 @@ class Problem:
 
     def optimize(self, ratio, levels=LEVELS, per_level=PER_LEVEL, move=MOVE, watch=None, max_iterations=None):
         """返回 {rho, energy, cases, bound, grey, iterations, history, residual}。bound：没有惩罚时的最小应变能（参考下限）"""
-        fixed_part = float(self.keep.sum()) / float(self.active.sum())
-        if ratio <= fixed_part + 1e-9:
-            raise ValueError(f"保留区已占零件的 {fixed_part:.0%}，用料比 {ratio:.0%} 做不到")
-        x = np.where(self.active, (ratio - fixed_part) / (1 - fixed_part), 0.0)
-        x[self.keep] = 1.0
+        def even(a):
+            return np.where(self.keep, 1.0, np.where(self.active, a, 0.0))
+
+        def used(x, beta):
+            return float(self.density(x, beta)[self.active].mean())
+        least = used(even(0.0), 16)                               # 保留区，加上它下面刀具够不着、只能留着的料
+        if ratio <= least + 1e-9:
+            why = "（含它下面刀具够不着的地方）" if self.form and self.form.access else ""
+            raise ValueError(f"保留区{why}已占零件的 {least:.0%}，用料比 {ratio:.0%} 做不到")
+        lo, hi = 0.0, 1.0                                         # 从处处相同、用料正好的状态出发
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if used(even(mid), levels[0][1]) < ratio else (lo, mid)
+        x = even((lo + hi) / 2)
         if max_iterations:                                        # 步数少时每级都少走几步；砍掉后几级就没有黑白化，结果是断的
             per_level = min(per_level, max(2, max_iterations // len(levels)))
         hist, bound, res = [], None, 0.0
-        for k, (p, beta) in enumerate(levels):
+        for k, (p, beta) in enumerate((*levels, EXTRA)):
+            if k == len(levels) and greyness(self.density(x, levels[-1][1]), self.active) <= GREY:
+                break
             for _ in range(per_level):
                 rho = self.density(x, beta)
                 c, dc, _each, res = self.energy(rho, p)
                 hist.append(c)
-                if watch and watch(len(hist), k, len(levels), c, rho) is False:
+                if watch and watch(len(hist), min(k, len(levels) - 1), len(levels), c, rho) is False:
                     raise Cancelled("已停止")
-                d = project_slope(self.filter.forward(x), beta) * self.design
-                xn = self._update(x, self.tie(self.filter.back(dc * d)), self.tie(self.filter.back(d)), beta, ratio, move)
+                xn = self._update(x, *self.to_variable(x, beta, dc, np.ones(self.n)), beta, ratio, move)
                 change, x = float(np.abs(xn - x).max()), xn
                 if change < 0.01:
                     break
             if k == 0:
                 bound = self.energy(self.density(x, 0), 1.0)[0]
-        rho = self.density(x, beta)
+            last = beta
+        rho = self.density(x, last)
         total, _dc, each, res = self.energy(rho, 3.0, 1e-5)
         return {"rho": rho, "energy": total, "cases": each, "bound": bound, "grey": greyness(rho, self.active), "iterations": len(hist),
                 "history": hist, "residual": res, "ratio": float(rho[self.active].mean())}

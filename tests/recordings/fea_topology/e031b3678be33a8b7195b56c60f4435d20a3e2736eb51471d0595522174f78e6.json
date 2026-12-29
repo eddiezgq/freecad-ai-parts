@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "e031b3678be33a8b7195b56c60f4435d20a3e2736eb51471d0595522174f78e6",
+  "response": {
+    "id": "40890eca-5e3b-461e-8b0f-4fbc12102116",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 30,
+          "quote": "Keep 30% of the material"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "3D printed",
+        "way": "printed"
+      },
+      "min_wall": {
+        "quote": "minimum wall 0.25 in",
+        "unit": "in",
+        "value": 0.25
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
