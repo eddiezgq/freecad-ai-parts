@@ -5044,6 +5044,26 @@
    "en": "Siemens G2 / G3 plane arcs with K read back consistently with the simulation (K no longer taken as thread lead)"
   },
   "source": "ADR-0361"
+ },
+ {
+  "id": "CAM-586",
+  "test": "tests/test_cam_project_0363.py::test_project_on_dome",
+  "category": "geom",
+  "title": {
+   "zh": "投影精加工：R20 半球上投影 R10 圆，刀尖高度与解析解差 ≤ 0.02 mm，每点是精确刀位、不过切",
+   "en": "projection finishing: R10 circle projected on an R20 dome, tool-tip height within 0.02 mm of analytic, exact cutter positions, no gouge"
+  },
+  "source": "ADR-0363"
+ },
+ {
+  "id": "CAM-587",
+  "test": "tests/test_cam_project_0363.py::test_fc_project_end_to_end",
+  "category": "must",
+  "title": {
+   "zh": "投影精加工整步：穹顶件上 2 条曲线计算没有错误级检查；刻入 0.3 时切削点逐点低 0.3、比对零件按刻字不算过切",
+   "en": "projection finishing end to end: 2 curves on a dome, no error-level checks; engraved 0.3 mm, every cut point 0.3 lower and not flagged as gouge"
+  },
+  "source": "ADR-0363"
  }
 ]
 }

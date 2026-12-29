@@ -12,12 +12,12 @@ import math
 from analysis.cam import boundary as BD
 from analysis.cam import finish3d as F3
 
-KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")
+KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project")
 TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
           "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工",
-          "zlevel": "等高精加工"}
+          "zlevel": "等高精加工", "project": "投影精加工"}
 # 三维残料精加工的参考刀：前面这些工序里最后一把（ADR-0168 第 2 节 6）
-FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "surface",
+FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "surface",
                 "waterline")
 
 
@@ -94,7 +94,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
-    pencil_updown（both / down / up）——清根（ADR-0271）、pencil_unlimited、pencil_slope_from_deg / pencil_slope_to_deg——清根不限偏置、坡度范围（ADR-0360）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、z_order（level / area）——等高精加工按岛排序（ADR-0359）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
+    pencil_updown（both / down / up）——清根（ADR-0271）、pencil_unlimited、pencil_slope_from_deg / pencil_slope_to_deg——清根不限偏置、坡度范围（ADR-0360）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、z_order（level / area）——等高精加工按岛排序（ADR-0359）、project_curves（XY 折线表）、project_depth_mm——投影精加工（ADR-0363）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
     across）——三维残料精加工（ADR-0272；顺角、横角也用 bitangency_deg）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
@@ -195,6 +195,19 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                     raise Finish3dError(f"{title}：多层要 2–50 层、层深 > 0 mm（现在 {layers[0]} 层、层深 {layers[1]:g} mm）")
                 info["depth_passes"] = layers[0]
                 note += f"，分 {layers[0]} 层（层深 {layers[1]:g} mm）"
+        elif kind == "project":                      # 投影精加工（ADR-0363）：草图曲线沿刀轴放到零件上
+            curves = spec.get("project_curves") or []
+            if not curves:
+                raise Finish3dError(f"{title}：没有选曲线（选草图，开口、封闭的线都行）")
+            raw = F3.project_curves(mesh, c, curves, tol, floor=floor)
+            so_ = 0.0
+            info = {"curves": len(raw)}
+            pdepth = float(spec.get("project_depth_mm", 0.0) or 0.0)
+            if pdepth < 0:
+                raise Finish3dError(f"{title}：刻入深度不能是负数（要离开表面用轴向余量）")
+            if pdepth > 0:
+                info["depth"] = pdepth
+                note += f"，刻入 {pdepth:g} mm"
         elif kind == "zlevel":                       # 等高精加工（ADR-0264）：问渠自己的等高，坡度范围、缓处加层、平缓处补刀、顺逆铣
             dz = spec.get("step_down_fixed_mm")
             if dz is None and spec.get("step_down_max_mm"):   # 层深不超过规则切深（刀具样本，同陡缓分区 ADR-0184）
@@ -294,14 +307,20 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     safe = float(stock_hi_z) + float(spec.get("safe_mm", 5.0))
     f = float(spec["feed_mm_min"])
     fp = float(spec.get("plunge_mm_min", f / 3))
-    mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=2 * so_, lead_r=so_,
-                       floor=floor, comment=f"{title} 行距 {so_:.3f}{note}",
+    proj = kind == "project"                           # 投影：曲线之间一律抬刀、直上直下（刻入深度不能带到曲线外面，ADR-0363）
+    mv = F3.path_moves(mesh, c, raw, safe=safe - off, f=f, f_plunge=fp, link_max=0.0 if proj else 2 * so_, lead_r=0.0 if proj else so_,
+                       floor=floor, comment=f"{title} {len(raw)} 条曲线{note}" if proj else f"{title} 行距 {so_:.3f}{note}",
                        feed_plane=float(stock_hi_z) + 1.0 - off,     # 前道工序留的料零件网格看不见：快移只到毛坯顶面以上 1 mm
-                       stay_down=4 * c.R, tol=tol,                    # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
+                       stay_down=0.0 if proj else 4 * c.R, tol=tol,   # 4 倍刀半径以内的刀路之间沿表面走过去，不抬刀（ADR-0169）
                        link_ok=(lambda q: bnd.links_ok(mesh, c, q, floor)) if bnd.guards_links else None)   # 连刀躲避让区（ADR-0268）
     bad = F3.moves_check(mesh, c, mv, tol, floor=floor)
     if bad:
         raise Finish3dError(f"{title}刀路自查有过切，不出程序：" + "；".join(bad))
+    if proj and info.get("depth"):                     # 刻入深度（ADR-0363）：自查完只把曲线上的切削点往下放，下刀终点跟着深，抬刀、快移不动
+        on = {(round(float(p[0]), 9), round(float(p[1]), 9), round(float(p[2]), 9)) for P in raw for p in P}
+        for m in mv:
+            if m.get("t") == "feed" and (round(float(m["x"]), 9), round(float(m["y"]), 9), round(float(m["z"]), 9)) in on:
+                m["z"] = float(m["z"]) - info["depth"]
     for m in mv:
         if "z" in m:
             m["z"] = float(m["z"]) + off

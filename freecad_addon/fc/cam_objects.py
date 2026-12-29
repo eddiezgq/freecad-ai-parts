@@ -33,15 +33,16 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "engrave": "刻字 / 刻线",
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "project": "投影精加工", "engrave": "刻字 / 刻线",
               "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹",
               "chain": "按链铣轮廓"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
 ZLEVEL_PROPS = ("AddCuts", "FlatCuts", "CutDir", "MinStepDown", "ZOrder")   # 等高精加工参数，复制工序时跟着走（ADR-0359）
+PROJECT_PROPS = ("ProjectSketches", "ProjectDepth")   # 投影精加工参数，复制工序时跟着走（ADR-0363）
 PARALLEL_PROPS = ("PassAngle", "PassDir", "CrossPass", "PassUpDown", "DepthPasses", "DepthStep")   # 平行精加工参数，复制工序时跟着走（ADR-0358）
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
-                    "spiral", "radial", "parallel", "zlevel", "chain")    # 铣：可留侧壁 / 底面余量
+                    "spiral", "radial", "parallel", "zlevel", "project", "chain")    # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -310,6 +311,8 @@ class OpProxy:
         _add(obj, "App::PropertyBool", "FlatCuts", "等高精加工：加层也不够的平缓处、平面用平行往复补刀", True)
         _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
+        _add(obj, "App::PropertyLinkList", "ProjectSketches", "投影精加工：要投影的曲线（草图，开口、封闭的线都行；ADR-0363）")
+        _add(obj, "App::PropertyFloat", "ProjectDepth", "投影精加工：刻入深度（mm，0 = 刀尖贴着表面；> 0 = 沿刀轴刻进去）", 0.0)
         _add(obj, "App::PropertyString", "ZOrder", "等高精加工：顺序（level = 按层，area = 按岛，一个岛从上铣到底再换下一个；ADR-0359）", "level")
         # 陡缓分区（ADR-0269）：只对 steep_shallow、rest_finish 有用；缺省值 = 原来的做法
         _add(obj, "App::PropertyFloat", "Threshold", "陡缓分区：分界角（度，坡度不小于它的地方算陡区）", 45.0)
@@ -1557,6 +1560,16 @@ def _mill_spec(job, op):
         if int(getattr(op, "DepthPasses", 1) or 1) > 1:   # 多层（ADR-0358）
             spec["depth_passes"] = int(op.DepthPasses)
             spec["depth_step_mm"] = float(getattr(op, "DepthStep", 0.0))
+    if op.OpKind == "project":                   # 投影精加工（ADR-0363）
+        curves = sketch_curves(getattr(op, "ProjectSketches", None))
+        if not curves:
+            raise CamObjError(f"{op.Label}：投影精加工要选草图（里面要有线）")
+        dep = float(getattr(op, "ProjectDepth", 0.0) or 0.0)
+        if dep < 0:
+            raise CamObjError(f"{op.Label}：刻入深度不能是负数")
+        spec["project_curves"] = curves
+        if dep > 0:
+            spec["project_depth_mm"] = dep
     if op.OpKind == "zlevel":                    # 等高精加工（ADR-0264）
         spec["slope_from_deg"] = float(getattr(op, "SlopeFrom", 0.0))
         spec["slope_to_deg"] = float(getattr(op, "SlopeTo", 90.0))
@@ -1938,6 +1951,28 @@ def sketch_polys(objs, deflection: float = 0.01) -> list:
             pts = w.discretize(Deflection=deflection)
             if len(pts) >= 4:
                 out.append([[float(p.x), float(p.y)] for p in pts])
+    return out
+
+
+def sketch_curves(objs, deflection: float = 0.01) -> list:
+    """草图里所有的线（开口、封闭都算）→ XY 折线 [[x, y], …]（全局坐标，按弦高离散；投影精加工用，ADR-0363）。
+    连成线的按线走，没连上的散边一条一条算"""
+    out = []
+    for o in objs or []:
+        sh = getattr(o, "Shape", None)
+        if sh is None or sh.isNull():
+            continue
+        used = set()
+        for w in sh.Wires:
+            pts = w.discretize(Deflection=deflection)
+            if len(pts) >= 2:
+                out.append([[float(p.x), float(p.y)] for p in pts])
+            used.update(e.hashCode() for e in w.Edges)
+        for e in sh.Edges:
+            if e.hashCode() not in used:
+                pts = e.discretize(Deflection=deflection)
+                if len(pts) >= 2:
+                    out.append([[float(p.x), float(p.y)] for p in pts])
     return out
 
 
@@ -3962,7 +3997,7 @@ def _draft_info(job, d) -> None:
     job.DraftInfo = json.dumps({k: d.get(k) for k in ("by", "source_kind", "explanation", "ai")}, ensure_ascii=False)
 
 
-def _mill_op_from_plan(setup, spec, row):
+def _mill_op_from_plan(setup, spec, row, props: dict | None = None):
     p = row["params"]
     ap = spec["step_down_mm"] if spec["type"] in ("waterline", "rest3d") else p.get("ap", 0.0)   # 等高步距按残留高度、三维残料按台阶取，不用规则切深
     src = row.get("src") or {k: ("rule" if row.get("status") == "pass" else "teach") for k in p}
@@ -3984,6 +4019,8 @@ def _mill_op_from_plan(setup, spec, row):
     if spec["type"] == "back_bore":               # 背镗（ADR-0293）：偏心距、刀刃高度要人看刀具样本填，填好再算刀路（不编数）
         op.Check = "待确认"
         return op
+    for k, v in (props or {}).items():            # 算刀路前要先有的几何（投影精加工的草图，ADR-0363）
+        setattr(op, k, v)
     regenerate(op)
     return op
 
@@ -4111,6 +4148,8 @@ def _engrave_like(o) -> bool:
     刀心在链上的三维链（倒角、去毛刺、刻线，ADR-0347 第 2 条）"""
     if o.OpKind == "engrave":
         return True
+    if o.OpKind == "project" and float(getattr(o, "ProjectDepth", 0.0) or 0.0) > 0:   # 投影刻入（ADR-0363）
+        return True
     return (o.OpKind == "chain" and (str(getattr(o, "ChainMode", "") or "")).strip() == "3d"
             and (str(getattr(o, "ChainSide", "") or "auto")).strip() in ("auto", "on"))
 
@@ -4166,10 +4205,11 @@ def _add_chain(setup, job, edges: list | None):
 
 
 @_undo_step("添加工序")
-def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None):
+def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = None, sketches: list | None = None):
     """新建一道工序（草稿）：刀和参数按规则起草的同一套办法定（能用的刀里取、样本范围的中间值），加在本装夹最后。
     车削的切槽 / 车螺纹取本装夹里还没有工序的第一个槽 / 螺纹。
-    刻字 / 刻线（engrave，ADR-0241）：edges 是点选的零件边名，engrave 是文字等设置（见属性 Engrave）。"""
+    刻字 / 刻线（engrave，ADR-0241）：edges 是点选的零件边名，engrave 是文字等设置（见属性 Engrave）。
+    投影精加工（ADR-0363）：sketches 是要投影的草图（必须给）。"""
     from analysis.cam import machines
     from freecad_addon.core import cam_study as S
 
@@ -4180,6 +4220,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         return _add_probe(setup, job, edges)
     if kind == "chain" and job.Kind != "turn":
         return _add_chain(setup, job, edges)
+    if kind == "project" and not sketches:
+        raise CamObjError("投影精加工要先选草图（开口、封闭的线都行），再加工序")
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
@@ -4216,7 +4258,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
                                         "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
-                                        "parallel", "zlevel")}
+                                        "parallel", "zlevel", "project")}
         flags["holes"] = kind in HOLE_KINDS and kind not in ("spot", "ream", "fine_bore", "back_bore", "thread_ext")
         flags["spot"], flags["ream"], flags["fine_bore"] = kind == "spot", kind == "ream", kind == "fine_bore"   # ADR-0288
         flags["back_bore"] = kind == "back_bore"           # 背镗（ADR-0293）
@@ -4246,7 +4288,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == row["tool"]]
         taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
         spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}   # 刀号：同一把刀沿用，新刀接着往后编
-        op = _mill_op_from_plan(setup, spec, row)
+        op = _mill_op_from_plan(setup, spec, row, {"ProjectSketches": list(sketches)} if kind == "project" else None)
     op.Check = "待确认"
     return op
 
@@ -4306,7 +4348,7 @@ def copy_op(op):
                stepover=op.StepOver, reason=op.Reason)
     c.Geometry = op.Geometry
     for k in (BOUNDARY_PROPS + STEEP_SHALLOW_PROPS + SCALLOP_PROPS + PENCIL_PROPS + REST_FINISH_PROPS + ROUGH3D_PROPS + LINK_PROPS
-              + PARALLEL_PROPS + ZLEVEL_PROPS + ("SlopeFrom", "SlopeTo")):   # 平行精加工（ADR-0263、ADR-0358）、加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
+              + PARALLEL_PROPS + ZLEVEL_PROPS + PROJECT_PROPS + ("SlopeFrom", "SlopeTo")):   # 平行精加工（ADR-0263、ADR-0358）、加工边界（ADR-0268）、陡缓分区（ADR-0269）、等残高 + 坡度范围（ADR-0270）、清根（ADR-0271）、残料精加工（ADR-0272）、三维开粗（ADR-0273）跟着复制
         if hasattr(op, k) and hasattr(c, k):
             setattr(c, k, getattr(op, k))
     if hasattr(op, "HoleData"):
