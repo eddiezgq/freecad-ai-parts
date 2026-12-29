@@ -1,0 +1,42 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "8bc88cf99aed10a865d73d6363d6e7996e14b08fc92a46cef001738a5e8c61f3",
+  "response": {
+    "id": "8719bdcb-fb08-4f58-98c4-af3fd3ea462c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 50,
+          "quote": "留 50、35、25 三个方案"
+        },
+        {
+          "kind": "kept",
+          "percent": 35,
+          "quote": "留 50、35、25 三个方案"
+        },
+        {
+          "kind": "kept",
+          "percent": 25,
+          "quote": "留 50、35、25 三个方案"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "最小壁厚 8 毫米",
+        "unit": "毫米",
+        "value": 8
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
