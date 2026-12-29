@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "6c985d0fdd46a408e05f86e737419d1df8f0ac1590553bc553c60c8a0bcf2710",
+  "response": {
+    "id": "msg_011CiVGVpShKMzvAx8y94LuT",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补上的东西，这不是补件能解决的，所以没有可选的，pick 填 0。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼得出来，也夹得住，但压板的压瓦（压板上直接压住零件外圆的那块接触件）压在外圆上的接触压强（单位面积上受的力）超过了不留印的上限，会把零件表面压出印子。力矩（拧紧螺栓的扭力）最多只能拧到额定的一部分，而夹紧要可靠，至少得拧到要求的比例，两头对不上，所以这套夹法没法通过。另外材料没给，程序是按一种常见的普通钢假定的，这个上限也是按假定算的。"
+    }
+  }
+}

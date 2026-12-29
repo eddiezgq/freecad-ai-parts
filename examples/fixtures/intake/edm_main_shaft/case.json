@@ -1,0 +1,127 @@
+{
+ "class": "轴",
+ "part": "edm_main_shaft",
+ "geometry": "examples/fixtures/intake/edm_main_shaft/geometry.json",
+ "step_sha256": "f8e3e06023ff1a4437f4eaec5df74ea1c8766ec7dd95d07bb8ced83348127c03",
+ "topology": {
+  "faces": 61,
+  "face_types": {
+   "圆柱面": 44,
+   "平面": 16,
+   "圆锥面": 1
+  },
+  "edges": 167,
+  "edge_types": {
+   "凸": 124,
+   "凹": 43
+  },
+  "bbox_mm": [
+   70.0,
+   630.0,
+   70.0
+  ]
+ },
+ "family": {
+  "code": "轴｜一面两销、V 形块、孔加端面｜对夹方向 1｜最长边 ≤1000 mm",
+  "class": "shaft",
+  "preferred": "v-block",
+  "fingerprint_labels": null,
+  "group": null,
+  "nearest": []
+ },
+ "clamp_code": {
+  "family": "shaft-PVH-1-3",
+  "shape_class": "shaft",
+  "shape_name": "轴",
+  "why": [
+   "有向外包 630.0 × 70.0 × 70.0 mm，实心度 0.57，平均壁厚 23.7 mm（最短边的 0.34）",
+   "两条短边相等、长径比 9.01，有沿长边的外圆 → 轴"
+  ],
+  "modes": [
+   "plane+2holes",
+   "v-block",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤1000",
+  "max_edge_mm": 630.0,
+  "preferred": "v-block",
+  "text": "轴｜一面两销、V 形块、孔加端面｜对夹方向 1｜最长边 ≤1000 mm"
+ },
+ "scheme_family": {
+  "mode": "short-cylinder+face",
+  "name": "三爪卡盘软爪抱外圆，爪上的台阶托端面",
+  "template": "chuck-O",
+  "skeleton": [
+   {
+    "role": "locate",
+    "count": 2,
+    "where": "外圆抱在三个软爪里（限两个方向）；端面落在三个爪的台阶上（限三个自由度）"
+   }
+  ]
+ },
+ "contact_matrix": {
+  "rows": 15,
+  "by_role": {
+   "支承": 3,
+   "压紧": 4,
+   "定位": 8
+  },
+  "by_element": {
+   "定位 · fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b": 8,
+   "压紧 · fixture_element.roehm-gmbh.duro-m-200": 4,
+   "支承 · fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b": 3
+  },
+  "in_rank": 5
+ },
+ "kits": null,
+ "fixture_matrix": {
+  "plate": "fixture_element.roehm-gmbh.duro-m-200",
+  "elements": 4,
+  "steps": 4
+ },
+ "bricks": [
+  {
+   "id": "fixture_element.roehm-gmbh.duro-m-200",
+   "count": 1,
+   "source": "库存现有",
+   "kind": "目录"
+  },
+  {
+   "id": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+   "count": 3,
+   "source": "要做（自研设计件）",
+   "kind": "自研"
+  }
+ ],
+ "checks": {
+  "面向成组夹具的设计": "warn",
+  "装得上": "pass",
+  "夹得住": "warn",
+  "刀够得着不碰": "unknown",
+  "变形可接受": "unknown",
+  "库里的件够不够拼": "warn",
+  "夹得住_结论": "示意通过",
+  "夹得住_示意": true,
+  "夹得住_s": null,
+  "夹得住_要求": null
+ },
+ "crush": {
+  "status": "unknown",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "why": "夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看",
+  "seconds": 0.0
+ },
+ "notes": [],
+ "gaps": [
+  "库里的件够不够拼：要做：软爪1（sjc-o60-35x30x40-a78cf31b）、软爪2（sjc-o60-35x30x40-a78cf31b）、软爪3（sjc-o60-35x30x40-a78cf31b）"
+ ],
+ "seconds": {
+  "合计": 3.95,
+  "三爪卡盘模板（real）": 3.95
+ }
+}
