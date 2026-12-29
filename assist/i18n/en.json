@@ -11154,5 +11154,16 @@
   "清根：坡度范围止（度，90° 竖直；ADR-0360）": "Pencil: slope range to (degrees, 90° vertical; ADR-0360)",
   "不限偏置：偏到加厚刀留下的残料区外为止（要写加厚）": "Unlimited offsets: out to the edge of the material the thickened tool leaves (needs overthickness)",
   "坡度范围 起 °（清根线倾角，0° 水平）": "Slope range from ° (pencil-line inclination, 0° horizontal)",
-  "坡度范围 止 °（90° 竖直）": "Slope range to ° (90° vertical)"
+  "坡度范围 止 °（90° 竖直）": "Slope range to ° (90° vertical)",
+  "投影精加工": "Projection finishing",
+  "{}：刻入深度不能是负数": "{}: engrave depth cannot be negative",
+  "{}：投影精加工要选草图（里面要有线）": "{}: projection finishing needs a sketch (with curves in it)",
+  "投影精加工要先选草图（开口、封闭的线都行），再加工序": "Projection finishing: select a sketch first (open or closed curves), then add the operation",
+  "投影精加工：刻入深度（mm，0 = 刀尖贴着表面；> 0 = 沿刀轴刻进去）": "Projection finishing: engrave depth (mm, 0 = tool tip on the surface; > 0 = cut in along the tool axis)",
+  "投影精加工：要投影的曲线（草图，开口、封闭的线都行；ADR-0363）": "Projection finishing: curves to project (sketches, open or closed curves; ADR-0363)",
+  "先在三维视图或树里选草图（开口、封闭的线都行）": "First select sketches in the 3D view or tree (open or closed curves)",
+  "先在树里选要投影的草图（开口、封闭的线都行）": "First select the sketch to project in the tree (open or closed curves)",
+  "刻入深度 mm（0 = 贴着表面）": "Engrave depth mm (0 = on the surface)",
+  "投影精加工要选草图（里面要有线）": "Projection finishing needs a sketch (with curves in it)",
+  "用选中的草图": "Use selected sketches"
 }
