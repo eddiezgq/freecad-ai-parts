@@ -113,7 +113,10 @@ def test_arc_problems_reported():
     assert not levels("G01 X0 Y0 F100\nG02 X10. Y10.001 I10. J0\n")           # 圆整误差以内不报
     assert any(lv == "error" and "G02 没有进给速度 F" in t for lv, t in levels("G01 X0 Y0\nG02 X20. Y0 I10. J0\n"))
     assert any(lv == "warn" and "整圆" in t for lv, t in levels("G01 X0 Y0 F100\nG02 X0 Y0 R10.\n"))
-    assert any("平面的圆弧" in t for _lv, t in levels("G01 X0 Y0 Z0 F100\nG18 G02 X10. Z10. I0 K10.\n"))
+    # 铣床 G18 / G19 圆弧（ADR-0361 起按平面仿真，不再报“仿真按 XY 算、不可信”）：坏圆弧同样要报，好圆弧不报
+    assert any(lv == "error" and "终点不在圆上" in t for lv, t in levels("G01 X0 Y0 Z0 F100\nG18 G02 X10.5 Z10. I0 K10.\n"))
+    assert any(lv == "error" and "终点不在圆上" in t for lv, t in levels("G01 X0 Y0 Z0 F100\nG19 G02 Y10.5 Z10. J0 K10.\n"))
+    assert not levels("G01 X0 Y0 Z0 F100\nG18 G02 X10. Z10. I0 K10.\n")
     record_verdict(("坏圆弧（离圆、R 太短、缺 F）报出", "bad arcs (off circle, short R, no F) are reported"), "pass", "pass")
 
 

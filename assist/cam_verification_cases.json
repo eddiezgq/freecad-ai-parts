@@ -5014,6 +5014,36 @@
    "en": "pocket with R5 floor fillets, pencil with unlimited offsets + slope range: full calculation has no error-level checks; copying keeps the settings"
   },
   "source": "ADR-0360"
+ },
+ {
+  "id": "CAM-583",
+  "test": "tests/test_cam_arcs_planes_0361.py::test_fanuc_release_planes",
+  "category": "geom",
+  "title": {
+   "zh": "G18 / G19 平面圆弧：R20 拱顶每行一段圆弧，仿真刀心离理想圆 ≤ 0.002 mm，程序比照写直线短 90 % 以上",
+   "en": "G18 / G19 plane arcs: one arc per pass on an R20 arch, simulated tool centre within 0.002 mm of the ideal circle, program over 90 % shorter than straight lines"
+  },
+  "source": "ADR-0361"
+ },
+ {
+  "id": "CAM-584",
+  "test": "tests/test_cam_arcs_planes_0361.py::test_rs274_independent",
+  "category": "must",
+  "title": {
+   "zh": "G18 / G19 圆弧程序经 LinuxCNC rs274 独立解释：终点和圆弧转向与自家回读一致",
+   "en": "G18 / G19 arc program interpreted independently by LinuxCNC rs274: end points and arc direction agree with our own readback"
+  },
+  "source": "ADR-0361"
+ },
+ {
+  "id": "CAM-585",
+  "test": "tests/test_cam_arcs_planes_0361.py::test_siemens_release_planes",
+  "category": "must",
+  "title": {
+   "zh": "西门子 G2 / G3 带 K 的平面圆弧回读与仿真一致（K 不再当车螺纹导程）",
+   "en": "Siemens G2 / G3 plane arcs with K read back consistently with the simulation (K no longer taken as thread lead)"
+  },
+  "source": "ADR-0361"
  }
 ]
 }

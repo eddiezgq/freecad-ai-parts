@@ -6602,7 +6602,6 @@
 "G66 模态宏程序调用：之后每段的动作由宏定，这些段没仿真": "G66 modal macro call: later blocks move as the macro defines; these blocks were not simulated",
 "G68 坐标旋转：仿真不转，之后到 G69 的刀路按没旋转算，没核对": "G68 coordinate rotation: the simulation does not rotate; the tool path up to G69 is read unrotated and not verified",
 "G92（铣床：设定坐标系；车床：螺纹切削循环）读不了：这一段没仿真，之后的刀路没核对": "G92 (mill: set coordinate system; lathe: threading cycle) cannot be read: this block was not simulated and the later tool path is not verified",
-"G{} 平面的圆弧：仿真按 XY 平面算，这一段刀路不可信": "Arc in the G{} plane: the simulation computes it in the XY plane; this tool path is not reliable",
 "T{} 没给刀具（tools）：这把刀的 {} 段走刀按外圆车刀仿真，之后的快移撞料、切深都不可信": "T{} not given in tools: its {} moves were simulated as an OD turning tool; later rapid collisions and depths of cut are not reliable",
 "T{} 没给刀具（tools）：这把刀的 {} 段走刀没仿真，之后的快移撞料、切深都不可信": "T{} not given in tools: its {} moves were not simulated; later rapid collisions and depths of cut are not reliable",
 "{} 不认识（不在问渠CAM 认得的 G 码表里）：这一段没仿真，之后的刀路不可信": "{} is not recognised (not in the WenQuest CAM G-code table): this block was not simulated and the later tool path is not reliable",
