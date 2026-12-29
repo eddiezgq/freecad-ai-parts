@@ -141,6 +141,7 @@
             "clamping_screw",
             "low_profile_clamp",
             "vise",
+            "chuck",
             "zero_point_chuck",
             "indexing_unit",
             "multi_clamp_block",
