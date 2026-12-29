@@ -1,0 +1,38 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "be6e7297d3786dbf8f7ab236f3dcd8717838620d1426267cd4ac59370cac339a",
+  "response": {
+    "id": "e648766c-6f88-46e7-91ea-2ead8ff56e60",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 40,
+          "quote": "轻 35%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": {
+        "quote": "安装孔往里留 4 mm",
+        "unit": "mm",
+        "value": 4
+      },
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "最薄的地方 6 mm",
+        "unit": "mm",
+        "value": 6
+      },
+      "questions": [
+        "减重是 35% 吗（原话是“轻 35%”）？"
+      ],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

@@ -18,7 +18,7 @@ def test_nine_rows_match_the_plan():
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
     assert tuple(table) == A.ROWS
     assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A + A.ROWS_F4 + A.ROWS_F5 + A.ROWS_F5B + A.ROWS_F11 + A.ROWS_F12 + A.ROWS_F13 + A.ROWS_F14 \
-        + A.ROWS_F15
+        + A.ROWS_F15 + A.ROWS_F16 + A.ROWS_F17 + A.ROWS_F18 + A.ROWS_F19 + A.ROWS_F20 + A.ROWS_F21
     # F3 两行、F6a 一行、F4 两行、F5 一行、F5b 四行（细则-F5b 第三节）、F11 四行（细则-F11 第三节“界面”）
     f11 = (ROOT / "docs/wenquest-fea/细则-F11.md").read_text(encoding="utf-8").split("## 三、")[1].split("## 四、")[0]
     assert set(A.ROWS_F11) <= set(re.findall(r"^\| ([\d.]+) [^|]*\|", f11, flags=re.MULTILINE))
@@ -31,6 +31,18 @@ def test_nine_rows_match_the_plan():
     assert set(A.ROWS_F14) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f14, flags=re.MULTILINE))
     f15 = (ROOT / "docs/wenquest-fea/细则-F15.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 四、")[0]
     assert set(A.ROWS_F15) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f15, flags=re.MULTILINE))
+    f16 = (ROOT / "docs/wenquest-fea/细则-F16.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 四、")[0]
+    assert set(A.ROWS_F16) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f16, flags=re.MULTILINE))
+    f17 = (ROOT / "docs/wenquest-fea/细则-F17.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 四、")[0]
+    assert set(A.ROWS_F17) == set(re.findall(r"^\| (A?[\d.]+) [^|]*\|", f17, flags=re.MULTILINE))
+    f18 = (ROOT / "docs/wenquest-fea/细则-F18.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 四、")[0]
+    assert set(A.ROWS_F18) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f18, flags=re.MULTILINE))
+    f19 = (ROOT / "docs/wenquest-fea/细则-F19.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 五、")[0]
+    assert set(A.ROWS_F19) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f19, flags=re.MULTILINE))
+    f20 = (ROOT / "docs/wenquest-fea/细则-F20.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 五、")[0]
+    assert set(A.ROWS_F20) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f20, flags=re.MULTILINE))
+    f21 = (ROOT / "docs/wenquest-fea/细则-F21.md").read_text(encoding="utf-8").split("**界面验收行**")[1].split("## 七、")[0]
+    assert set(A.ROWS_F21) == set(re.findall(r"^\| ([\d.]+) [^|]*\|", f21, flags=re.MULTILINE))
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差
 
@@ -66,3 +78,13 @@ def test_f6a_cases_match_the_library():
     assert len(ms) == 5 and {m["family"] for m in ms} >= {"polymer", "cast_iron", "titanium", "aluminum"}
     assert any(m.get("brittle") and m["family"] == "polymer" for m in ms)
     assert any(m["family"] == "polymer" and not m.get("brittle") for m in ms)
+
+
+def test_field_names_with_and_without_units():
+    """新版 FreeCAD 的显示量名字带单位，旧版不带，都要认（修之前 6.4、5.5 在 1.1.4 上红，修之后绿）"""
+    from tools import fea_ui_accept as A
+
+    assert A.field_name(["None", "Displacement Magnitude [mm]"], "Displacement Magnitude") == "Displacement Magnitude [mm]"
+    assert A.field_name(["von Mises Stress"], "von Mises Stress") == "von Mises Stress"
+    with pytest.raises(ValueError, match="可选"):
+        A.field_name(["Displacement [mm]"], "Displacement Magnitude")

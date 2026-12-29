@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemReport", "FAP_FemCurves")
+CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemTopology", "FAP_FemReport", "FAP_FemCurves", "FAP_FemAnim")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -294,7 +294,6 @@ class FemRunCommand:
                 _say("计算并核查", why if why.startswith("没有算出") else f"没有算出：{why}", warn=True)
                 return
             out = F.finish_run(an, res, wd)
-            v = {"pass": "通过", "fail": "不通过", "unknown": "未知", None: "未知"}[res["data"].get("trust_verdict")]
             from analysis.common import materials
 
             used = [{**materials._table()[b["material"]], "long_term": bool(b.get("isochronous"))} for b in study["bodies"] if b.get("material") in materials._table()]
@@ -303,8 +302,7 @@ class FemRunCommand:
 
             st0 = next((s for s in res["data"].get("steps") or [] if s.get("mesh_quality")), None)
             mesh = ("\n".join(fem_results.mesh_lines(st0)) + "\n" + T("（点“网格与坏单元”看详情）") + "\n") if st0 else ""
-            _say("计算并核查", f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n"
-                 + mesh + ("\n".join(out["skipped"]) + "\n" if out["skipped"] else "") + "\n".join(mat))
+            _say("计算并核查", fem_results.done_text(res, mesh, out["skipped"], mat))
 
         _in_background(lambda: F.compute(study, wd), done)
 
@@ -394,6 +392,40 @@ class FemSetupCommand:
             _say("分析设置", f"打不开：{exc}", warn=True)
 
 
+class FemDesignCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_design.svg"), "MenuText": T("设计方案"),
+                "ToolTip": T("改尺寸、载荷、材料后自动重算：列几个方案逐个比较，或给目标和限制自动找最好的")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_design_panel
+
+        try:
+            fem_design_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("设计方案", f"打不开：{exc}", warn=True)
+
+
+class FemTopologyCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_topology.svg"), "MenuText": T("拓扑优化"),
+                "ToolTip": T("在现在的载荷、约束下找出哪些材料没用，去掉后变回实体，再用完整的有限元复核强度")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_topo_panel
+
+        try:
+            fem_topo_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("拓扑优化", f"打不开：{exc}", warn=True)
+
+
 class FemCurvesCommand:
     def GetResources(self):
         return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
@@ -420,6 +452,70 @@ class FemCurvesCommand:
             return
         png = fem_curves.draw(items, Path(an.FapWorkDir) / "curves.png")
         show_png(png, T("结果曲线"), _mw())
+
+
+class FemAnimCommand:
+    """变形动画（细则-F19，对标表 9.1）"""
+
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_anim.svg"), "MenuText": T("变形动画"),
+                "ToolTip": T("把静力变形或各阶振型画成会动的图（GIF），自动放大，可以直接放进报告、发给别人")}
+
+    def IsActive(self):
+        an = _analysis()
+        return an is not None and "FapWorkDir" in an.PropertiesList
+
+    def Activated(self):
+        import json
+
+        from PySide import QtWidgets
+
+        from freecad_addon.fc import fem_anim
+
+        an = _analysis()
+        wd = Path(an.FapWorkDir)
+        rp = wd / "result.json"
+        if not rp.is_file():
+            _say("变形动画", "还没有计算结果：先点“计算并核查”", warn=True)
+            return
+        items = fem_anim.shapes(json.loads(rp.read_text(encoding="utf-8")), wd)
+        if not items:
+            _say("变形动画", "这次的结果没有能动起来的：静力、模态才有")
+            return
+        k = 0
+        if len(items) > 1:
+            name, ok = QtWidgets.QInputDialog.getItem(_mw(), T("变形动画"), T("画哪一个："), [x["name"] for x in items], 0, False)
+            if not ok:
+                return
+            k = [x["name"] for x in items].index(name)
+        try:
+            out = fem_anim.render(items[k], wd / f"anim-{items[k]['step']}-{k + 1}.gif")
+        except fem_anim.AnimError as e:
+            _say("变形动画", str(e), warn=True)
+            return
+        show_gif(out["path"], T("变形动画"), _mw())
+
+
+LAST_ANIM = None                   # 最近打开的动画窗口（测试、验收截图用）
+
+
+def show_gif(path, title: str, parent=None):
+    from PySide import QtGui, QtWidgets
+
+    dlg = QtWidgets.QDialog(parent)
+    dlg.setWindowTitle(title)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    lab = QtWidgets.QLabel()
+    mv = QtGui.QMovie(str(path))
+    lab.setMovie(mv)
+    lay.addWidget(lab)
+    lay.addWidget(QtWidgets.QLabel(T("动画已存：") + str(path)))
+    dlg._movie = mv
+    mv.start()
+    dlg.show()
+    global LAST_ANIM
+    LAST_ANIM = dlg
+    return dlg
 
 
 class MeshPanel:
@@ -640,8 +736,11 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemGeomPrep", FemGeomPrepCommand())          # 几何准备（细则-F12）
     FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
+    FreeCADGui.addCommand("FAP_FemDesign", FemDesignCommand())              # 设计方案（细则-F17）
+    FreeCADGui.addCommand("FAP_FemTopology", FemTopologyCommand())          # 拓扑优化（细则-F21）
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
+    FreeCADGui.addCommand("FAP_FemAnim", FemAnimCommand())
     FreeCADGui.addCommand("FAP_FemMesh", FemMeshCommand())
     FreeCADGui.addCommand("FAP_FemShellBeam", FemShellBeamCommand())
     if not hasattr(FreeCADGui, "_fap_fem_manipulator"):

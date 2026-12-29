@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "9d6197ead14e3d54597eedd62d413eabd3f994a0e27750f69f5e3977380a8c54",
+  "response": {
+    "id": "62941883-4dae-42d7-b322-3f6b51cc1722",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 35,
+          "quote": "留 35 % 的材料"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "3D 打印",
+        "way": "printed"
+      },
+      "min_wall": {
+        "quote": "最薄 6 mm",
+        "unit": "mm",
+        "value": 6
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

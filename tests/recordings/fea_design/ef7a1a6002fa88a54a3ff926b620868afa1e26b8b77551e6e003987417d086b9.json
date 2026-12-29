@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "ef7a1a6002fa88a54a3ff926b620868afa1e26b8b77551e6e003987417d086b9",
+  "response": {
+    "id": "msg_011CiQs5rVrjC1XCiLLQ8KhJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "求最省料"
+      },
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "端部下垂控制在 1.5 毫米以内",
+          "unit": "毫米",
+          "value": 1.5
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "底板厚度 5~12 毫米",
+            "unit": "毫米",
+            "value": 12
+          },
+          "low": {
+            "quote": "底板厚度 5~12 毫米",
+            "unit": "毫米",
+            "value": 5
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚度 5~12 毫米",
+          "step": null
+        }
+      ]
+    }
+  }
+}

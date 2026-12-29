@@ -82,6 +82,14 @@ class EnterpriseLibrary:
     def document(self, doc_id: str) -> dict | None:
         return next((d for d in self.documents() if d.get("id") == doc_id), None)
 
+    def model_file(self, comp: dict) -> Path | None:
+        """有接口的自制件的三维模型（ADR-0341）：体积是从哪份资料量的，就是哪个 STEP；没有、不是 STEP、文件不在的返回 None"""
+        if comp.get("category") != "custom_part" or not comp.get("ports"):
+            return None
+        doc = self.document((((comp.get("params") or {}).get("volume_mm3") or {}).get("source") or {}).get("doc", ""))
+        path = self.directory / "docs" / doc["file"] if doc and doc.get("file") else None
+        return path if path is not None and path.suffix.lower() in (".step", ".stp") and path.is_file() else None
+
     def history(self) -> list[dict]:
         path = self.directory / "history.jsonl"
         if not path.is_file():

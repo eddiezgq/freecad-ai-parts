@@ -1,0 +1,41 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "e5275e6129be0ef1215fcfa3fe40ca5d0be791222c578c5c70cd522b4426840a",
+  "response": {
+    "id": "msg_011CiV5jvPEdPT1T2JmUusTZ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": {
+        "quote": "孔周围保留 5 mm",
+        "unit": "mm",
+        "value": 5
+      },
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [
+        {
+          "axis": "y",
+          "quote": "前后对称"
+        },
+        {
+          "axis": "x",
+          "quote": "左右对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

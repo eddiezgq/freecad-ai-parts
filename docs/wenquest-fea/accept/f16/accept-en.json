@@ -1,0 +1,181 @@
+{
+ "format": "fea-ui-accept/1",
+ "meta": {
+  "date": "2026-12-25 18:02:40",
+  "freecad": "1.1.4",
+  "platform": "Windows-10-10.0.20348",
+  "ccx": "2.23",
+  "python": "3.11.14",
+  "code": "330e4710a08ca2097a19497d87c1b40efab8fe23"
+ },
+ "rows": [
+  {
+   "row": "7.12.1",
+   "title": "表面裂纹的应力强度因子",
+   "checks": [
+    {
+     "name": "最深点的 K1",
+     "computed": 7.7295,
+     "reference": 7.686722,
+     "tol": 0.04,
+     "rel": true,
+     "error": 0.005565,
+     "unit": "MPa·√m",
+     "ok": true
+    },
+    {
+     "name": "裂纹面方向自动取最大主应力方向",
+     "ok": true,
+     "detail": "[0.0, 0.0, 1.0]"
+    },
+    {
+     "name": "三个积分范围、两种算法都核过",
+     "ok": true,
+     "detail": "{\"网格质量\": \"pass\", \"反力平衡\": \"pass\", \"积分范围\": \"pass\", \"两种算法\": \"pass\", \"裂纹张开\": \"pass\", \"失效评定\": \"unknown\", \"塑性区\": \"pass\"}"
+    },
+    {
+     "name": "没给断裂韧度：未知，并反算所需韧度",
+     "ok": true,
+     "detail": "8.6345"
+    },
+    {
+     "name": "前缘的 K 曲线",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r7121.png",
+    "box-01.png",
+    "r7121-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 28.3
+  },
+  {
+   "row": "7.12.2",
+   "title": "失效评定图",
+   "checks": [
+    {
+     "name": "Kr",
+     "computed": 0.143908,
+     "reference": 0.144766,
+     "tol": 0.05,
+     "rel": true,
+     "error": -0.005924,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "塑性极限在净截面屈服附近",
+     "ok": true,
+     "detail": "3.514258（净截面 3.372；算到底：True）"
+    },
+    {
+     "name": "Lr = 1 / 塑性极限倍数",
+     "computed": 0.284555,
+     "reference": 0.284555,
+     "tol": 0.0001,
+     "rel": true,
+     "error": -0.0,
+     "unit": "",
+     "ok": true
+    },
+    {
+     "name": "载荷还能放大几倍",
+     "ok": true,
+     "detail": "3.51426"
+    },
+    {
+     "name": "失效评定图",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r7122.png",
+    "box-02.png",
+    "r7122-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 334.5
+  },
+  {
+   "row": "7.12.3",
+   "title": "裂纹扩展寿命",
+   "checks": [
+    {
+     "name": "到断裂韧度的循环次数",
+     "computed": 403519.2,
+     "reference": 381663.290693,
+     "tol": 0.08,
+     "rel": true,
+     "error": 0.057265,
+     "unit": "次",
+     "ok": true
+    },
+    {
+     "name": "临界深度",
+     "computed": 5.0948,
+     "reference": 5.056437,
+     "tol": 0.05,
+     "rel": true,
+     "error": 0.007587,
+     "unit": "mm",
+     "ok": true
+    },
+    {
+     "name": "检查间隔 = 次数 ÷ 3",
+     "ok": true,
+     "detail": "134506.4"
+    },
+    {
+     "name": "寿命核查",
+     "ok": true,
+     "detail": "{\"网格质量\": \"pass\", \"反力平衡\": \"pass\", \"积分范围\": \"pass\", \"两种算法\": \"pass\", \"裂纹张开\": \"pass\", \"扩展寿命\": \"pass\", \"裂纹拐弯\": \"pass\", \"塑性区\": \"pass\", \"步长\": \"pass\", \"初始尺寸\": \"unknown\"}"
+    },
+    {
+     "name": "裂纹尺寸—次数曲线",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "screenshots": [
+    "panel-r7123.png",
+    "box-03.png",
+    "r7123-curves.png"
+   ],
+   "notes": [],
+   "scale": null,
+   "error": null,
+   "verdict": "pass",
+   "seconds": 103.2
+  }
+ ],
+ "boxes": [
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n11649 elements, mesh size 6.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n分析步 s1（fracture）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-01.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：通过。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n11649 elements, mesh size 6.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n分析步 s1（fracture）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-02.png"
+  },
+  {
+   "title": "计算并核查",
+   "text": "算完。整体可信度：未知。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n14304 elements, mesh size 6.0 mm\n0 bad elements\n(click “Mesh and bad elements” for details)\n分析步 s1（crack_growth）：结果没有逐点场数据可读，点“结果曲线”看曲线，数值看报告\n材料 45 钢（调质）：强度为标准的最小保证值",
+   "warn": false,
+   "png": "box-03.png"
+  }
+ ]
+}

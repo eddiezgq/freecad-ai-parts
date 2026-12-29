@@ -15,11 +15,11 @@ on:
         type: choice
         options: [claude, deepseek]
       part:
-        description: "录哪部分（all = 起草与报告解释；explain = 只录报告解释，起草录制不动；geom = 只录几何准备建议 fea-geom/1，细则-F12）"
+        description: "录哪部分（all = 起草与报告解释；explain = 只录报告解释，起草录制不动；geom = 只录几何准备建议 fea-geom/1，细则-F12；design = 只录一句话起草设计方案 fea-design/1，细则-F17；topo = 只录一句话起草拓扑优化 fea-topology/1，细则-F21）"
         required: true
         default: all
         type: choice
-        options: [all, explain, geom]
+        options: [all, explain, geom, design, topo]
 
 permissions:
   contents: write
@@ -75,6 +75,48 @@ jobs:
           EOF
           cat geom.json
           echo "几何准备评测退出码 $code（1 = 未达标；录制照样提交）"
+      - name: 一句话起草设计方案（细则-F17，fea-design/1）跑样例并录制
+        if: ${{ inputs.part == 'design' }}
+        run: |
+          set +e
+          python -m assist.fea_design_draft eval --record --provider "$PROVIDER" > design.json
+          code=$?
+          set -e
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          r = json.load(open("design.json"))
+          print(f"## AI 一句话起草设计方案验收（{os.environ['PROVIDER']}，fea-design/1）\n")
+          print(f"- 结论：{'达标' if r['passed'] else '未达标'}")
+          print(f"- 逐项错误：{r['errors']} / {r['items']} 项（{r['samples']} 个样例），单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %）")
+          for k, t in (("holdout", "留出样例"), ("first_pass", "第一次就对")):
+              print(f"- {t}：错 {r[k]['errors']} / {r[k]['items']} 项，上界 {r[k]['error_upper_95']:.1%}")
+          print("\n| 样例 | 项 | 错 |\n|---|---|---|")
+          for x in r["rows"]:
+              print(f"| {x['id']} | {x['items']} | {'；'.join(x['wrong']) or '—'} |")
+          EOF
+          cat design.json
+          echo "设计方案评测退出码 $code（1 = 未达标；录制照样提交）"
+      - name: 一句话起草拓扑优化（细则-F21，fea-topology/1）跑样例并录制
+        if: ${{ inputs.part == 'topo' }}
+        run: |
+          set +e
+          python -m assist.fea_topo_draft eval --record --provider "$PROVIDER" > topo.json
+          code=$?
+          set -e
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          r = json.load(open("topo.json"))
+          print(f"## AI 一句话起草拓扑优化验收（{os.environ['PROVIDER']}，fea-topology/1）\n")
+          print(f"- 结论：{'达标' if r['passed'] else '未达标'}")
+          print(f"- 逐项错误：{r['errors']} / {r['items']} 项（{r['samples']} 个样例），单侧 95 % 上界 {r['error_upper_95']:.1%}（门槛 ≤ 10 %）")
+          for k, t in (("holdout", "留出样例"), ("first_pass", "第一次就对")):
+              print(f"- {t}：错 {r[k]['errors']} / {r[k]['items']} 项，上界 {r[k]['error_upper_95']:.1%}")
+          print("\n| 样例 | 项 | 错 |\n|---|---|---|")
+          for x in r["rows"]:
+              print(f"| {x['id']} | {x['items']} | {'；'.join(x['wrong']) or '—'} |")
+          EOF
+          cat topo.json
+          echo "拓扑优化评测退出码 $code（1 = 未达标；录制照样提交）"
       - name: 跑样例并录制
         if: ${{ inputs.part == 'all' }}
         run: |
@@ -114,7 +156,7 @@ jobs:
           cat eval.json
           echo "评测退出码 $code（1 = 未达标；录制照样提交，便于分析）"
       - name: 报告解释（真实零件的结果；中文、英文各一遍）并录制
-        if: ${{ inputs.part != 'geom' }}
+        if: ${{ inputs.part != 'geom' && inputs.part != 'design' && inputs.part != 'topo' }}
         run: |
           for lang in zh en; do
           set +e

@@ -106,11 +106,18 @@ def part_views_png(views: dict, out, derived) -> Path:
     return _finish(fig, (axf, axl, axt), out)
 
 
+def turn_points(profile) -> list[tuple[float, float]]:
+    """result 的 profile（[[离左端面距离, 直径], …]，从左到右）→ 图上的点 (Z, 半径)，Z0 在右端面。
+    原来当成“离右端面距离”画，零件左右画反，槽、螺纹（按 Z0 在右端面给的）标到了另一头。"""
+    total = max(float(t) for t, _ in profile)
+    return [(float(t) - total, float(d) / 2) for t, d in profile]
+
+
 def turn_part_png(profile, grooves, threads, out, num) -> Path:
-    """profile：[[离右端面距离, 直径], …]（result 的 profile）；grooves：[{z, width, d}]（零件坐标，Z0 在右端面）；
+    """profile：[[离左端面距离, 直径], …]（result 的 profile，从左到右）；grooves：[{z, width, d}]（零件坐标，Z0 在右端面）；
     threads：[{z_start, z_end, d, pitch}]。num(来源指针) → 印的数：profile 用 ("result", "/profile/i/1")，槽、螺纹用 ("draft", …)"""
     plt = _plt()
-    pts = [(-float(t), float(d) / 2) for t, d in profile]
+    pts = turn_points(profile)
     total = max(float(t) for t, _ in profile)
     dmax = max(float(d) for _, d in profile)
     fig, ax = plt.subplots(figsize=(7.5, 4.0))
@@ -132,12 +139,12 @@ def turn_part_png(profile, grooves, threads, out, num) -> Path:
             zm = (z0 + z1) / 2
             ax.annotate("", (zm, r0), (zm, -r0), arrowprops={"arrowstyle": "<->", "lw": 0.6, "color": INK})
             ax.text(zm + 0.6, 0.15 * r0, "Ø" + num(("result", f"/profile/{i}/1")), fontsize=7, rotation=90, va="bottom")
-    # 台阶位置（从右端面量）：只标轴肩（轮廓里同一个位置前后两点，直径变了），倒角起点不标；短的靠近零件
+    # 台阶位置（从左端面量，同轮廓数据）：只标轴肩（轮廓里同一个位置前后两点，直径变了），倒角起点不标；短的靠近零件
     sh = [i for i in range(1, len(profile)) if abs(float(profile[i][0]) - float(profile[i - 1][0])) < 1e-9
           and 0 < float(profile[i][0]) < total]
     sh = sorted(sh, key=lambda i: float(profile[i][0]))
     for k, i in enumerate(sh[:6]):
-        _dim(ax, (0, -pts[0][1]), (-float(profile[i][0]), -max(pts[i][1], pts[i - 1][1])), -(0.16 + 0.2 * k) * dmax,
+        _dim(ax, (-total, -pts[0][1]), (pts[i][0], -max(pts[i][1], pts[i - 1][1])), -(0.16 + 0.2 * k) * dmax,
              num(("result", f"/profile/{i}/0")))
     _dim(ax, (0, dmax / 2), (-total, dmax / 2), 0.25 * dmax, num(("result", "/length_mm")))
     for gi, g in enumerate(grooves or []):

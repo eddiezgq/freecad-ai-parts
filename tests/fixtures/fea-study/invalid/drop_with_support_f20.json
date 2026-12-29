@@ -1,0 +1,37 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "drop",
+    "bodies": [
+      {
+        "id": "case",
+        "step_path": "case.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "case",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [],
+    "steps": [
+      {
+        "id": "d",
+        "type": "drop",
+        "drop_height_mm": 1000,
+        "down": [
+          0,
+          0,
+          -1
+        ],
+        "friction": 0.2
+      }
+    ]
+  },
+  "why": "跌落的零件是自由的，不能带支承"
+}

@@ -1,0 +1,29 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "7f4ff8804200613202f66f8459ffcc78da77901bb8b325ef8d6cebd3c0f73f11",
+  "response": {
+    "id": "c0ebaafa-0394-44fb-a47c-4cf1e4bfbd54",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "machined from one side only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [
+        "要保留多少材料（例如留百分之几）？",
+        "from one side only 是从哪一侧（+x/-x/+y/-y/+z/-z）加工？"
+      ],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "gearbox/1",
+  "request_key": "092ac5a69a95f1210c7eeead0ddbc69bccdf558d1943f8ffb9825a8a4ed08183",
+  "response": {
+    "id": "msg_011CiPyW6kUEMgtA4166Wfur",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "alternating": true,
+      "axis_height": {
+        "quote": "轴线到安装底面高 135 mm",
+        "unit": "mm",
+        "value": 135
+      },
+      "bolts_base": {
+        "friction": {
+          "quote": "螺钉的摩擦系数都是 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "箱座用 4 个 M10 的 8.8 级内六角螺钉固定在机架上",
+          "value": "8.8"
+        },
+        "size": {
+          "quote": "箱座用 4 个 M10 的 8.8 级内六角螺钉固定在机架上",
+          "value": "M10"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 44 N·m",
+          "unit": "N·m",
+          "value": 44
+        }
+      },
+      "bolts_joint": {
+        "friction": {
+          "quote": "螺钉的摩擦系数都是 0.12",
+          "value": 0.12
+        },
+        "property_class": {
+          "quote": "箱盖和箱座用 M8 的 8.8 级内六角螺钉连接",
+          "value": "8.8"
+        },
+        "size": {
+          "quote": "箱盖和箱座用 M8 的 8.8 级内六角螺钉连接",
+          "value": "M8"
+        },
+        "tightening_torque": {
+          "quote": "拧紧力矩 22 N·m",
+          "unit": "N·m",
+          "value": 22
+        }
+      },
+      "bottom_clearance": {
+        "quote": "大齿轮齿顶到箱底内壁不小于 25 mm",
+        "unit": "mm",
+        "value": 25
+      },
+      "center_distance": {
+        "quote": "中心距 120 mm",
+        "unit": "mm",
+        "value": 120
+      },
+      "centered_quote": "两个齿轮都装在两轴承的正中间",
+      "cover_screws": {
+        "count": {
+          "quote": "用 4 个 M5 螺钉固定端盖",
+          "value": 4
+        },
+        "size": {
+          "quote": "4 个 M5 螺钉",
+          "value": "M5"
+        }
+      },
+      "face_width": {
+        "quote": "齿宽 30 mm",
+        "unit": "mm",
+        "value": 30
+      },
+      "gear": {
+        "pitch_diameter": {
+          "quote": "大齿轮分度圆直径 180 mm",
+          "unit": "mm",
+          "value": 180
+        },
+        "tip_diameter": {
+          "quote": "大齿轮分度圆直径 180 mm，齿顶圆直径 185 mm",
+          "unit": "mm",
+          "value": 185
+        }
+      },
+      "gear_bearing": {
+        "model": "6010",
+        "quote": "大齿轮轴两端各用一个深沟球轴承 6010"
+      },
+      "interface_friction": {
+        "quote": "接合面是干净的机加工面，摩擦系数 0.15",
+        "value": 0.15
+      },
+      "material": {
+        "id": "HT200",
+        "quote": "材料 HT200，砂型铸造后机加工"
+      },
+      "max_center_change": {
+        "quote": "中心距变化不超过 0.02 mm",
+        "unit": "mm",
+        "value": 0.02
+      },
+      "nature_quote": "长期反复作用，正反转都有",
+      "no_overhung_quote": "两根轴的外伸端只接联轴器，没有外加的径向力和轴向力",
+      "pinion": {
+        "pitch_diameter": {
+          "quote": "小齿轮分度圆直径 60 mm",
+          "unit": "mm",
+          "value": 60
+        },
+        "tip_diameter": {
+          "quote": "小齿轮分度圆直径 60 mm，齿顶圆直径 65 mm",
+          "unit": "mm",
+          "value": 65
+        }
+      },
+      "pinion_bearing": {
+        "model": "6008",
+        "quote": "小齿轮轴两端各用一个深沟球轴承 6008"
+      },
+      "pressure_angle": {
+        "quote": "压力角 20°",
+        "value": 20
+      },
+      "questions": [],
+      "required_safety": {
+        "quote": "安全系数不小于 2",
+        "value": 2
+      },
+      "side_clearance": {
+        "quote": "齿轮端面到箱体内壁 10 mm",
+        "unit": "mm",
+        "value": 10
+      },
+      "tip_clearance": {
+        "quote": "齿顶到箱体侧壁和箱顶的内壁 12 mm",
+        "unit": "mm",
+        "value": 12
+      },
+      "torque": {
+        "quote": "小齿轮轴传递的扭矩 50 N·m",
+        "unit": "N·m",
+        "value": 50
+      }
+    }
+  }
+}

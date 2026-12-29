@@ -1,0 +1,40 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "9f2fc70b9602f127c9988f8a17e1e98e515633eadf7dd0d84bb38f8dfc3aa68c",
+  "response": {
+    "id": "e8c18f90-ac65-4b65-92dd-8b4760b48bf8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 60,
+          "quote": "60%, 45% and 30% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 45,
+          "quote": "60%, 45% and 30% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 30,
+          "quote": "60%, 45% and 30% material kept"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [
+        "Are the 60%, 45% and 30% kept-material targets meant as three separate comparison cases (one analysis each), which one should be run first?"
+      ],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

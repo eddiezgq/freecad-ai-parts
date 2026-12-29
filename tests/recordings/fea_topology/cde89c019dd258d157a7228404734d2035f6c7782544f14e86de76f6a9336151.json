@@ -1,0 +1,32 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "cde89c019dd258d157a7228404734d2035f6c7782544f14e86de76f6a9336151",
+  "response": {
+    "id": "fbdc102d-184f-43c2-97fa-9815cf1d7dd0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "Cut the weight in half"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "-y",
+        "quote": "We can only mill it from the front",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

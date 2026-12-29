@@ -153,10 +153,12 @@ def create_server(library_factory: Callable[[], Library] = default_library,
         lang: Annotated[str, Field(description="说明语言：zh 或 en")] = "zh",
         generate_adapters: Annotated[bool | None, Field(
             description="库中没有合适的轴套或转接板时按端口尺寸生成（ADR-0041）；不填时组件库没有转接件就生成")] = None,
+        allow_missing_drive: Annotated[bool, Field(
+            description="电机和减速器够用、只是库里没有带得动的驱动器时也给出，写明要什么样的驱动器（需同时 include_unknown）")] = False,
     ) -> dict:
         """按需求组合电机、减速器、驱动器（必要时加转接件），全部校验后排序返回候选方案与说明。"""
         out = tools.compose_chain(lib(), requirement, top_n=top_n, include_unknown=include_unknown, lang=lang,
-                                  generate_adapters=generate_adapters)
+                                  generate_adapters=generate_adapters, allow_missing_drive=allow_missing_drive)
         session.remember_requirement(requirement)          # 之后校验、导出时不丢条件（ADR-0099 41.0）
         return out
 

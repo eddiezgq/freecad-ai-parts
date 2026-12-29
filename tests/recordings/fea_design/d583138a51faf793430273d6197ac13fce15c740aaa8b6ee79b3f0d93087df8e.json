@@ -1,0 +1,68 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "d583138a51faf793430273d6197ac13fce15c740aaa8b6ee79b3f0d93087df8e",
+  "response": {
+    "id": "msg_011CiQs7osASjLuYpbEhuUPC",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [
+        {
+          "kind": "disp",
+          "quote": "the deflection must stay below 1 mm",
+          "unit": "mm",
+          "value": 1
+        }
+      ],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "a = 6, 8 and 11 mm",
+              "unit": "mm",
+              "value": 6
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "a = 6, 8 and 11 mm",
+              "unit": "mm",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "a",
+              "quote": "a = 6, 8 and 11 mm",
+              "unit": "mm",
+              "value": 11
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "a = 6, 8 and 11 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

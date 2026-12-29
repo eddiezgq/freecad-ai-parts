@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "gearbox/1",
+  "request_key": "72f558e55fc4f009e1f86aadab131d467edfd01132a9155bb6ecb63d0c7d7269",
+  "response": {
+    "id": "msg_011CiPyX9smKhuGKiFUbMpZR",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "boss_wall_mm": 12,
+      "end_flange_mm": 19.5,
+      "flange_thickness_mm": 12,
+      "foot_end_mm": 37.5,
+      "foot_thickness_mm": 10,
+      "reason": "这是第一版方案，各处伸出量取程序给的几何下限，这样重量最小。轴承一侧伸出和两端凸缘伸出都取 19.5 mm。两端底脚伸出取 max(19.5,4)+18 = 37.5 mm。箱壁厚取 8 mm，高于 6.35 mm 的下限，也比较均匀，铸造时不容易冷却不匀。轴承凸台长是 8+19.5 = 27.5 mm，大于 18 mm 的下限。轴承孔壁取 12 mm，比下限 11 mm 多 1 mm，用来保证 M5 端盖螺孔两边各留 3 mm 以上。接合面凸缘取 12 mm，是壁厚的 1.5 倍，让 M8 螺钉头尽量避开圆凸台的圆角。底脚板取 10 mm，筋厚取 8 mm，与壁厚相同。所有厚度都不超过壁厚的 2 倍，也就是不超过 16 mm。最厚处是 12 mm，所以灰铸铁强度的折减不大。这一版我没有看强度、螺钉、不分开、不掀起这些校核的结果。如果程序判定某项不过，我会按给出的数字和要求再改。",
+      "rib_thickness_mm": 8,
+      "side_flange_mm": 19.5,
+      "wall_mm": 8
+    }
+  }
+}

@@ -12,6 +12,35 @@ import contextlib
 _HOLD = 0
 _PENDING: list[str] = []
 _ACTIVE: str | None = None
+_WINDOW = None                 # 开临时文档以前用户正看着的窗口
+
+
+def _mdi():
+    """界面里放文档窗口的区域；没有界面时 None"""
+    import FreeCAD
+
+    if not getattr(FreeCAD, "GuiUp", False):
+        return None
+    import FreeCADGui
+    from PySide import QtWidgets
+
+    mw = FreeCADGui.getMainWindow()
+    return mw.findChild(QtWidgets.QMdiArea) if mw is not None else None
+
+
+def _note_window() -> None:
+    global _WINDOW
+    a = _mdi()
+    _WINDOW = a.activeSubWindow() if a is not None else None
+
+
+def _back_to_window() -> None:
+    """关掉临时文档后，窗口区会把“下一个”窗口顶到前面：文档里有工程图时，三维画面就自己跳成了图纸。换回用户原来看的那个"""
+    global _WINDOW
+    w, _WINDOW = _WINDOW, None
+    a = _mdi() if w is not None else None
+    if a is not None and w in a.subWindowList() and a.activeSubWindow() is not w:
+        a.setActiveSubWindow(w)
 
 
 def hold() -> None:
@@ -23,6 +52,8 @@ def hold() -> None:
         except ImportError:                           # 不在 FreeCAD 里（单元测试的假文档）
             FreeCAD = None
         _ACTIVE = FreeCAD.ActiveDocument.Name if (FreeCAD is not None and FreeCAD.ActiveDocument) else None
+        if FreeCAD is not None:
+            _note_window()
     _HOLD += 1
 
 
@@ -43,6 +74,7 @@ def flush() -> None:
         name = _PENDING.pop()
         if name in FreeCAD.listDocuments():
             FreeCAD.closeDocument(name)
+    _back_to_window()
 
 
 def close(doc) -> None:
@@ -55,6 +87,7 @@ def close(doc) -> None:
             FreeCAD.setActiveDocument(_ACTIVE)
     else:
         FreeCAD.closeDocument(doc.Name)
+        _back_to_window()
 
 
 @contextlib.contextmanager
@@ -65,6 +98,8 @@ def opened(name: str):
     import FreeCAD
 
     prev = FreeCAD.ActiveDocument.Name if FreeCAD.ActiveDocument else None
+    if _HOLD == 0:
+        _note_window()
     bit = fac = None
     try:
         import Path.Tool.Bit as bit

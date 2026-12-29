@@ -1,0 +1,30 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "9815caa3d10f047a9f0e819168c059d1d2339a01df2b9d6ac6448dacd85044c3",
+  "response": {
+    "id": "08fc3f09-d050-4f7b-8b15-7a2e78147d4d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [
+        "侧面那个 φ16 的孔壁和底面别动"
+      ],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

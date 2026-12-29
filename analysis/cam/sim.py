@@ -670,13 +670,10 @@ def parse(text, m, wear_comp=False):
             elif mo in (2, 3):
                 if st["f"] <= 0:
                     warns.append({"line": ln, "level": "error", "text": f"G0{mo} 没有进给速度 F"})
-                if not lathe and st["plane"] != 17:          # 铣床 G18 / G19 的圆弧：_arc 只会 XY 平面
-                    unknown(ln, f"G{st['plane']} 平面的圆弧：仿真按 XY 平面算，这一段刀路不可信")
-                arc_issues: list = []
+                arc_issues: list = []                        # 铣床 G18 / G19 的圆弧按平面算（ADR-0361）
                 for p in _arc(st, tgt, w, mo, lathe, sc, arc_issues):
                     emit("feed", p, ln, arc=True)
-                if lathe or st["plane"] == 17:
-                    warns.extend({"line": ln, **it, "text": f"第 {ln} 行：{it['text']}"} for it in arc_issues)
+                warns.extend({"line": ln, **it, "text": f"第 {ln} 行：{it['text']}"} for it in arc_issues)
             elif mo == 32:                                   # 车螺纹：F 是螺距（每转走一个螺距），与 G98 / G99 无关
                 n0 = len(moves)
                 emit("thread", tgt, ln, pitch=st["f"])
@@ -785,9 +782,16 @@ def _arc(st, tgt, w, mo, lathe, sc, issues=None):
     终点离圆（I J K 圆弧，起点半径与终点半径差）、R 比半弦短、R 写整圆、没有圆心——差在 ARC_TOL_MM 以内不报，
     超过 ARC_ERR_MM 是错误，中间是提示（各数控系统的允差参数不同）"""
     a = st["pos"]
+    plane = 17 if lathe else st.get("plane", 17)
     if lathe:                                   # (u, v) = (z, 半径)
         ua, va, ub, vb = a[2], a[0] / 2, tgt[2], tgt[0] / 2
         ci, cj = w.get("K", 0.0) * sc, w.get("I", 0.0) * sc
+    elif plane == 18:                           # 铣床 G18（ADR-0361）：(u, v) = (Z, X)，ISO 转向在这个坐标系里看
+        ua, va, ub, vb = a[2], a[0], tgt[2], tgt[0]
+        ci, cj = w.get("K", 0.0) * sc, w.get("I", 0.0) * sc
+    elif plane == 19:                           # 铣床 G19：(u, v) = (Y, Z)
+        ua, va, ub, vb = a[1], a[2], tgt[1], tgt[2]
+        ci, cj = w.get("J", 0.0) * sc, w.get("K", 0.0) * sc
     else:
         ua, va, ub, vb = a[0], a[1], tgt[0], tgt[1]
         ci, cj = w.get("I", 0.0) * sc, w.get("J", 0.0) * sc
@@ -838,6 +842,10 @@ def _arc(st, tgt, w, mo, lathe, sc, issues=None):
         u, v = cu + rad * math.cos(t), cv + rad * math.sin(t)
         if lathe:
             out.append((2 * v, 0.0, u))
+        elif plane == 18:                         # 第三轴 Y 线性（螺旋）
+            out.append((v, a[1] + (tgt[1] - a[1]) * k / n, u))
+        elif plane == 19:                         # 第三轴 X 线性
+            out.append((a[0] + (tgt[0] - a[0]) * k / n, u, v))
         else:
             out.append((u, v, a[2] + (tgt[2] - a[2]) * k / n))
     out[-1] = tuple(tgt)
@@ -1829,6 +1837,7 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
     win: list = []                                   # 最近几段（同一把刀、连续切削）的 (切掉体积, 走过长度)：切下截面积按 ≥ 2 格长度的窗口算
     flat_drill = np.zeros(H.shape, bool)             # 没写顶角、按平底钻出来的格（ADR-0174：攻丝底孔核对报未知）
     tap_flat: list = []
+    low = None                                       # 毛坯模型逐格的底面高度（攻丝核对用到时才算）
     n_mv = len(parsed["moves"])
     for i_mv, mv in enumerate(parsed["moves"]):
         _PG.tick(i_mv, n_mv)                          # 进度、中断（ADR-0235）
@@ -1868,10 +1877,15 @@ def simulate_mill(parsed, stock, tools, target=None, h=None, tol=0.01, on_move=N
                 sub = H[a0:a1, b0:b1]
                 msk = ((xs[a0:a1, None] - x) ** 2 + (ys[None, b0:b1] - y) ** 2) <= r1 * r1
                 bottom = top - float(stock["height"]) if stock.get("height") else -math.inf   # 毛坯底面以下是空的
-                if (msk & (sub > max(z, bottom) + 0.05)).any():
+                if stock.get("top_triangles") is not None and len(stock["top_triangles"]):    # 毛坯模型：逐格取底面，台阶底面以下也是空的
+                    if low is None:
+                        low = -mesh_height(np.asarray(stock["top_triangles"], float).reshape(-1, 3, 3) * [1.0, 1.0, -1.0], xs, ys, steep=math.inf)
+                    lb = low[a0:a1, b0:b1]
+                    bottom = np.maximum(bottom, np.where(np.isfinite(lb), lb, -math.inf))
+                if (msk & (sub > np.maximum(z, bottom) + 0.05)).any():
                     issues.append({"line": mv["line"], "level": "error",
                                    "text": f"攻丝前底孔没钻到位：丝锥 M{tl['d']:g} 到 Z{z:.2f} 处还有材料（底孔至少要到小径、到攻丝深度）"})
-                elif (msk & flat_drill[a0:a1, b0:b1]).any() and z > bottom + 0.05:
+                elif (msk & flat_drill[a0:a1, b0:b1] & (z > bottom + 0.05)).any():
                     tap_flat.append(mv["line"])
             continue
         ball = tl.get("kind") == "ballend"            # 球头刀（ADR-0106 Q3c 曲面评估）

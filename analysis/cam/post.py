@@ -414,10 +414,17 @@ def post_mill(prog, machine):
             lines.append(f"G43 Z{num(safe)} H{t.get('offset', t['n']):02d} M08")
         last_f, mode, cyc = None, None, None
         pos = {"x": x0["x"], "y": x0["y"], "z": safe}
+        plane = "xy"
         for mv in op["moves"]:
             if mv["t"] == "comment":
                 lines.append(comment(mv["text"]))
                 continue
+            pl = mv.get("plane", "xy") if mv["t"] == "arc" else "xy"
+            if pl != plane:                               # G18 / G19 平面圆弧前后换平面（ADR-0361）
+                from analysis.cam import arcfit as _AF
+
+                lines.append(_AF.PLANE_G[pl])
+                plane, mode = pl, None
             if mv["t"] == "tap":                          # 刚性攻丝 G84：F = 螺距 × 转速（G94）
                 f = mv["pitch"] * float(sp["rpm"])
                 key = ("tap", mv["z"], mv["r"], mv["pitch"], mv.get("hand"), mv.get("q") or 0)
@@ -462,11 +469,15 @@ def post_mill(prog, machine):
                 from analysis.cam import arcfit
 
                 g = "G02" if mv["cw"] else "G03"
-                i, j = arcfit.ij(mv, (pos["x"], pos["y"]), num)
-                w = [g, "X" + num(mv["x"]), "Y" + num(mv["y"])]
-                if abs(pos.get("z", mv["z"]) - mv["z"]) > 5e-4:
-                    w.append("Z" + num(mv["z"]))
-                w += ["I" + i, "J" + j]
+                if mv.get("plane", "xy") == "xy":
+                    i, j = arcfit.ij(mv, (pos["x"], pos["y"]), num)
+                    w = [g, "X" + num(mv["x"]), "Y" + num(mv["y"])]
+                    if abs(pos.get("z", mv["z"]) - mv["z"]) > 5e-4:
+                        w.append("Z" + num(mv["z"]))
+                    w += ["I" + i, "J" + j]
+                else:                                     # G18：X Z I K；G19：Y Z J K（ADR-0361）
+                    ax2 = sorted(arcfit.PLANE_AXES[mv["plane"]])
+                    w = [g] + [a.upper() + num(mv[a]) for a in ax2] + [k + v for k, v in arcfit.ijk(mv, pos, num)]
                 if mv.get("f") != last_f:
                     w.append("F" + num(mv["f"], 1))
                     last_f = mv["f"]
@@ -492,6 +503,8 @@ def post_mill(prog, machine):
             lines.append(" ".join(w))
         if cyc is not None:
             lines.append("G80")
+        if plane != "xy":                        # 最后一段是 G18 / G19 圆弧：回 G17（ADR-0361）
+            lines.append("G17")
         if op.get("hold"):                       # 多工位：下一段同一把刀换工位，不停主轴、不关冷却（ADR-0206）
             if pos.get("z") is None or abs(pos["z"] - safe) > 5e-4:
                 lines.append(f"G00 Z{num(safe)}")

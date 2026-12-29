@@ -1,0 +1,37 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "a0663e4f0ce69b30d4d277191fd229b097bb3a51d14f0715171c70abfd9e89d2",
+  "response": {
+    "id": "7036ffd4-5861-4764-bc7b-949777c70c27",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 40,
+          "quote": "Make it 40% lighter"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "walls at least 7 mm",
+        "unit": "mm",
+        "value": 7
+      },
+      "questions": [],
+      "symmetry": [
+        {
+          "axis": "x",
+          "quote": "symmetric left to right"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

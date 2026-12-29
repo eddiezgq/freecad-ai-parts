@@ -170,3 +170,42 @@ def test_qt_progress_dialog_runs_and_cancels(monkeypatch):
     monkeypatch.setattr(QtWidgets.QProgressDialog, "wasCanceled", lambda self: True)
     with pytest.raises(PG.Cancelled):
         CP.run(None, "计算并检查", work, 20)
+
+
+@pytest.mark.freecad
+def test_temp_documents_leave_the_user_window_in_front():
+    """带界面时算刀路开的临时文档关掉以后，用户原来看的窗口还在最前面——
+    原来窗口区会把“下一个”窗口顶上来，文档里有工程图时三维画面自己跳成图纸（关节模组全流程第 8 步）"""
+    import os
+
+    import FreeCAD as App
+    import FreeCADGui
+
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("没有显示环境")
+    FreeCADGui.showMainWindow()
+    from PySide import QtWidgets
+
+    from freecad_addon.fc import tempdoc
+
+    area = FreeCADGui.getMainWindow().findChild(QtWidgets.QMdiArea)
+    names = [App.newDocument(n).Name for n in ("winA", "winB", "winC")]
+    try:
+        for k in range(3):
+            App.setActiveDocument(names[k])
+            FreeCADGui.activateView("Gui::View3DInventor", True)
+            QtWidgets.QApplication.processEvents()
+            mine = area.activeSubWindow()
+            tempdoc.hold()
+            try:
+                with tempdoc.opened("winTmp"):
+                    QtWidgets.QApplication.processEvents()
+            finally:
+                tempdoc.release()
+            assert area.activeSubWindow() is mine, k
+            with tempdoc.opened("winTmp"):
+                QtWidgets.QApplication.processEvents()
+            assert area.activeSubWindow() is mine, k
+    finally:
+        for n in names:
+            App.closeDocument(n)

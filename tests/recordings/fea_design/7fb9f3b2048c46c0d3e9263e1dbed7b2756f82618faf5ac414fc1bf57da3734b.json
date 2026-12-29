@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "7fb9f3b2048c46c0d3e9263e1dbed7b2756f82618faf5ac414fc1bf57da3734b",
+  "response": {
+    "id": "29b8ee74-c423-48c0-8e07-93ed6e4c2527",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "减重 20%"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "“减重 20%”要按目标质量的具体数值来比较，还是先把两块板减薄若干、再看能不能达到 20%？另外强度或变形的限制是多少？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": "把两块板都减薄",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -108,6 +108,8 @@ def run(ngc: str, exe: Path | None = None, g28: tuple | None = None) -> list[dic
             plane = "XZ"
         elif "SELECT_PLANE(CANON_PLANE_XY)" in ln:
             plane = "XY"
+        elif "SELECT_PLANE(CANON_PLANE_YZ)" in ln:   # 铣床 G19（ADR-0361）
+            plane = "YZ"
         m = _CALL.search(ln)
         if not m:
             continue
@@ -122,6 +124,8 @@ def run(ngc: str, exe: Path | None = None, g28: tuple | None = None) -> list[dic
         e1, e2, c1, c2, rot, ax = v[:6]
         if plane == "XY":
             out.append({"t": "arc", "plane": plane, "b": (e1, e2, ax), "c": (c1, c2), "cw": rot < 0})
+        elif plane == "YZ":                      # YZ：第一轴 Y、第二轴 Z、第三轴 X
+            out.append({"t": "arc", "plane": plane, "b": (ax, e1, e2), "c": (c1, c2), "cw": rot < 0})
         else:                                    # XZ：第一轴 Z、第二轴 X
             out.append({"t": "arc", "plane": plane, "b": (e2, ax, e1), "c": (c2, c1), "cw": rot < 0})
     return out
@@ -139,12 +143,12 @@ def _on_line(p, a, b) -> float:
 def _on_arc(p, a, mv) -> float:
     """点到圆弧的偏差：半径差 + 是否落在从起点按转向扫到终点的那一段上（书 3 章⑦：原来只比半径，G02 写成 G03 走圆的另一边也算对）。
     落在扫过的弧外，按到两端点较近的距离算"""
-    i, j, k = (0, 1, 2) if mv["plane"] == "XY" else (0, 2, 1)
+    i, j, k = {"XY": (0, 1, 2), "XZ": (0, 2, 1), "YZ": (1, 2, 0)}[mv["plane"]]
     c = mv["c"]
     b = mv["b"]
     r = math.hypot(a[i] - c[0], a[j] - c[1])
     rp = math.hypot(p[i] - c[0], p[j] - c[1])
-    dev = abs(rp - r) + (abs(p[k] - a[k]) if mv["plane"] == "XZ" else 0.0)
+    dev = abs(rp - r) + (abs(p[k] - a[k]) if mv["plane"] != "XY" else 0.0)
     if r < 1e-9 or rp < 1e-9:
         return dev
     sgn = -1.0 if mv["cw"] else 1.0

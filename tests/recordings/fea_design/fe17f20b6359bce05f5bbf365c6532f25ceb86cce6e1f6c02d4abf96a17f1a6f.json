@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "fe17f20b6359bce05f5bbf365c6532f25ceb86cce6e1f6c02d4abf96a17f1a6f",
+  "response": {
+    "id": "8b47e7d0-2df6-4a05-958e-37a626082b01",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 22
+            }
+          ]
+        },
+        {
+          "values": [
+            {
+              "name": "Height",
+              "quote": "18, 22 and 26 mm",
+              "unit": "mm",
+              "value": 26
+            }
+          ]
+        }
+      ],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "Height",
+          "percent": null,
+          "quote": "beam heights of 18, 22 and 26 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

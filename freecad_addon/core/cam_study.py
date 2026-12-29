@@ -233,7 +233,7 @@ def save(result: dict, out_dir, *, draft_doc: dict | None = None, lang: str = "z
         from assist import cam_card
 
         name = "工艺卡与程序单.docx" if lang == "zh" else "process-card.docx"
-        o = cam_card.build_docx(draft_doc, result, out / name, lang=lang)
+        o = cam_card.build_docx(draft_doc, result, cam_card.file_for(out, name, result), lang=lang)
         files += [o["docx"], o["ledger"]]
         if pdf:
             from assist.fea_report import to_pdf

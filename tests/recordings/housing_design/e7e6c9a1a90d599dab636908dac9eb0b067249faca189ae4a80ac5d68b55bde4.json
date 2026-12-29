@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "housing/1",
+  "request_key": "e7e6c9a1a90d599dab636908dac9eb0b067249faca189ae4a80ac5d68b55bde4",
+  "response": {
+    "id": "msg_011CiPW1Fd4jbAaJocxNMFkD",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "barrel_diameter_mm": 52,
+      "base_thickness_mm": 10,
+      "hole_pitch_x_mm": 0,
+      "hole_pitch_y_mm": 70,
+      "holes_per_side": 1,
+      "length_mm": 17,
+      "reason": "首版方案，先取几何下限附近的尺寸，再看程序校核结果。长度：轴承孔深 12 加最小挡肩厚 5，共 17 mm。每侧 1 个螺钉在 x=7，孔边到端面 3.7 mm、到另一端 6.7 mm，都不小于 3 mm，所以不用加长。孔筒外径：Ø32 孔加两侧各 10 mm 孔壁（端盖 M4 螺孔要求），取 52 mm，立座同宽 52 mm。底脚孔距：螺钉头 Ø10 离立座至少 4 mm，所以孔心在 y=±35，孔距 70 mm。底脚宽：孔边（r=3.3）到外边至少 3 mm，所以半宽不小于 41.3，取 84 mm，不超过 120 的限制。底脚厚：取 10 mm，比 5 mm 下限厚，为的是底脚刚度和位移要求；这个厚度小于孔筒和立座的 52 mm，所以不会增加强度折减。每侧 1 个螺钉，不加筋，小轴承座不需要。防滑、不分开、底脚不掀起、螺钉强度、头下压强、位移、寿命、强度等，等程序算出数值后，再按没通过的项修改。",
+      "rib_thickness_mm": 0,
+      "width_mm": 84
+    }
+  }
+}

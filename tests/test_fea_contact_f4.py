@@ -25,6 +25,7 @@ STEEL = "45-QT"
 def test_solver_selftest_item():
     bad = {"ok": False, "fixed_z_n": 1548.6, "indenter_z_n": -499.2, "mismatch": 0.6776}
     it = CD.ccx_item(bad, True)
+    assert it["name"] == "求解器接触自检"
     assert it["verdict"] == trust.FAIL and "1549" in it["text"]
     assert CD.ccx_item({"ok": True, "fixed_z_n": 1013.2, "indenter_z_n": -1013.2, "mismatch": 0.0}, True)["verdict"] == trust.PASS
     assert CD.ccx_item({"ok": None, "note": "超时"}, True)["verdict"] == trust.UNKNOWN    # 没做成：不给“通过”

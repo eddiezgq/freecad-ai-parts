@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "bdeffe434d7cd859b8dde97901cd1822299346b866b1d10cd4a6cd9133e4f05a",
+  "response": {
+    "id": "688d1ef2-fb37-4004-95c8-be755ef08655",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "find the lightest bracket"
+      },
+      "limits": [
+        {
+          "kind": "safety",
+          "quote": "a safety factor of at least 1.8",
+          "unit": null,
+          "value": 1.8
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "between 5 and 11 mm",
+            "unit": "mm",
+            "value": 11
+          },
+          "low": {
+            "quote": "between 5 and 11 mm",
+            "unit": "mm",
+            "value": 5
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "Vary both wall thicknesses between 5 and 11 mm",
+          "step": null
+        },
+        {
+          "high": {
+            "quote": "between 5 and 11 mm",
+            "unit": "mm",
+            "value": 11
+          },
+          "low": {
+            "quote": "between 5 and 11 mm",
+            "unit": "mm",
+            "value": 5
+          },
+          "name": "b",
+          "percent": null,
+          "quote": "Vary both wall thicknesses between 5 and 11 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

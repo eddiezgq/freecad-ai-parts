@@ -156,7 +156,7 @@ def solve(step_path, setup, ccx, workdir=None):
             if not nodes:
                 raise safety.no_nodes(l.get("name") or l["type"], l.get("faces") or "没有给面")
             if l["type"] == "symmetry":
-                ns = np.array([q[3] for q in tri_points(tris, P)])
+                ns = tri_points(tris, P).n
                 m = ns.mean(0)
                 m /= np.linalg.norm(m)
                 if np.min(np.abs(ns @ m)) < 1 - 1e-6:
@@ -183,8 +183,8 @@ def solve(step_path, setup, ccx, workdir=None):
                 else:
                     (o, d), T = _axis(l), float(l["value_nmm"])
                 o, d = np.asarray(o, float), np.asarray(d, float)
-                J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
-                tr_ = lambda x, n, o=o, d=d, T=T, J=J: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+                J = float(pts.w @ (((pts.x - o) - ((pts.x - o) @ d)[:, None] * d) ** 2).sum(1))
+                tr_ = lambda x, n, o=o, d=d, T=T, J=J: T / J * np.cross(d, (x - o) - ((x - o) @ d)[:, None] * d)
                 for n, f in consistent_loads(tris, P, tr_, pts).items():
                     forces[n] = forces.get(n, 0) + f
             if l["type"] == "fixed":

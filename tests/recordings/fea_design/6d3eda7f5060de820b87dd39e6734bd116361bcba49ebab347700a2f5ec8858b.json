@@ -1,0 +1,44 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "6d3eda7f5060de820b87dd39e6734bd116361bcba49ebab347700a2f5ec8858b",
+  "response": {
+    "id": "msg_011CiQs4F95JVJ6WkKtJETVD",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "减重"
+      },
+      "limits": [],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [
+        "减重 20% 对应的具体目标重量（质量上限）是多少？",
+        "减薄后对强度或变形有什么限制（例如安全系数至少多少、应力或位移至多多少）？"
+      ],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}

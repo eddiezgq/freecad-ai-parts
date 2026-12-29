@@ -291,6 +291,31 @@ def last_run(analysis, what: str = "出报告") -> tuple[dict, dict, Path]:
     return study, result, wd
 
 
+def last_design(study: dict, wd: Path) -> dict | None:
+    """这份算例上做过的设计方案比较（细则-F17）；没有，或算例之后改过，就不写进报告"""
+    from assist import fea_report as R
+
+    dp, rp = wd / "design" / "design.json", wd / "design" / "result.json"
+    if not dp.is_file() or not rp.is_file():
+        return None
+    research = json.loads(dp.read_text(encoding="utf-8"))
+    if R.fingerprint(research["study"]) != R.fingerprint(study):
+        return None
+    return {"research": research, "result": json.loads(rp.read_text(encoding="utf-8"))}
+
+
+def last_topology(study: dict, wd: Path) -> dict | None:
+    """这个零件是拓扑优化得来的（细则-F21）：优化要求与核查；算例之后改过就不写进报告"""
+    from assist import fea_report as R
+
+    p = wd / "topology.json"
+    if not p.is_file():
+        return None
+    t = json.loads(p.read_text(encoding="utf-8"))
+    d = ((t.get("data") or {}).get("designs") or [{}])[0]
+    return t if d.get("study") and R.fingerprint(d["study"]) == R.fingerprint(study) else None
+
+
 # 疲劳按“应力与参考载荷成正比”换算载荷谱：只有一个可变载荷、其余都是约束，才成立
 FATIGUE_LOADS = {"force": lambda ld: sum(x * x for x in ld["vector_n"]) ** 0.5,
                  "torque": lambda ld: abs(ld["value_nm"]),
@@ -348,7 +373,7 @@ def make_report(analysis, *, number: str | None, revision: str, reason: str, exp
     name = f"{study.get('name', 'fea')}-报告.docx" if lang == "zh" else f"{study.get('name', 'fea')}-report.docx"
     try:
         got = R.build(study, result, wd / name, number=number, revision=revision,
-                      reason=reason, explanation=expl, study_path=sp, lang=lang)
+                      reason=reason, explanation=expl, study_path=sp, lang=lang, design=last_design(study, wd), topology=last_topology(study, wd))
     except ValueError as e:
         raise FlowError(str(e)) from e
     pdf = R.to_pdf(Path(got["docx"]))

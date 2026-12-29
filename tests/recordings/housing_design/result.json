@@ -1,0 +1,1179 @@
+{
+ "part_type": "housing",
+ "statement": "示范平缝机 WQ-LS 上轴前轴承的试验用轴承座（示意数据，不是哪一台真机的数据）。\n整体式、带底脚，装一个深沟球轴承 6201，轴线水平，轴线到安装底面高 45 mm。轴承外圈不转，载荷方向不随外圈转。\n转速 5500 r/min，轴承的当量载荷 371 N，寿命不少于 20000 h。没有轴向力。\n轴对轴承座的力都是反复作用的，每转一次：向上 555 N，向下 270 N，水平 297 N（取自上轴 AI 设计 5500 r/min 的支反力）。\n端盖用 4 个 M4 螺钉固定在轴承座端面上。\n底脚用 M6 的 8.8 级内六角螺钉固定在试验台上，拧紧力矩 9 N·m，螺钉的摩擦系数 0.12，接合面是干净的机加工面，摩擦系数 0.15。\n轴承中心的位移不超过 0.01 mm。底脚宽不超过 120 mm。\n材料 HT200，砂型铸造后机加工。安全系数不小于 2。在满足以上要求的前提下越轻越好。\n",
+ "conditions": {
+  "bearing": {
+   "outer_d_mm": 32.0,
+   "width_mm": 10.0,
+   "cr_n": 7500.0,
+   "c0_n": 3050.0,
+   "shoulder_max_d_mm": 28.0,
+   "fillet_max_mm": 0.6,
+   "id": "bearing.nsk-ltd.6201",
+   "model": "6201"
+  },
+  "outer_ring": "stationary",
+  "axis_height_mm": 45.0,
+  "speed_rpm": 5500.0,
+  "life_h": 20000.0,
+  "equivalent_load_n": 371.0,
+  "max_displacement_mm": 0.01,
+  "max_width_mm": 120.0,
+  "interface_friction": 0.15,
+  "required_safety": 2.0,
+  "loads": [
+   {
+    "name": "向上载荷",
+    "alternating": true,
+    "radial_force_n": 555.0,
+    "direction": "up",
+    "axial_force_n": 0.0
+   },
+   {
+    "name": "向下载荷",
+    "alternating": true,
+    "radial_force_n": 270.0,
+    "direction": "down",
+    "axial_force_n": 0.0
+   },
+   {
+    "name": "水平载荷",
+    "alternating": true,
+    "radial_force_n": 297.0,
+    "direction": "side",
+    "axial_force_n": 0.0
+   }
+  ],
+  "cover_screws": {
+   "count": 4,
+   "size": "M4"
+  },
+  "bolts_base": {
+   "property_class": "8.8",
+   "tightening_torque_nm": 9.0,
+   "friction": 0.12,
+   "size": "M6"
+  },
+  "material": "HT200"
+ },
+ "rejected": [],
+ "missing": [],
+ "quotes": [
+  {
+   "what": "轴承",
+   "value": "6201",
+   "unit": "",
+   "quote": "深沟球轴承 6201"
+  },
+  {
+   "what": "轴线高度",
+   "value": 45.0,
+   "unit": "mm",
+   "quote": "轴线到安装底面高 45 mm"
+  },
+  {
+   "what": "转速",
+   "value": 5500.0,
+   "unit": "r/min",
+   "quote": "转速 5500 r/min"
+  },
+  {
+   "what": "轴承寿命要求",
+   "value": 20000.0,
+   "unit": "h",
+   "quote": "寿命不少于 20000 h"
+  },
+  {
+   "what": "轴承当量载荷",
+   "value": 371.0,
+   "unit": "N",
+   "quote": "轴承的当量载荷 371 N"
+  },
+  {
+   "what": "轴承中心位移上限",
+   "value": 0.01,
+   "unit": "mm",
+   "quote": "轴承中心的位移不超过 0.01 mm"
+  },
+  {
+   "what": "底脚宽度上限",
+   "value": 120.0,
+   "unit": "mm",
+   "quote": "底脚宽不超过 120 mm"
+  },
+  {
+   "what": "接合面摩擦系数",
+   "value": 0.15,
+   "unit": "",
+   "quote": "接合面是干净的机加工面，摩擦系数 0.15"
+  },
+  {
+   "what": "安全系数要求",
+   "value": 2.0,
+   "unit": "",
+   "quote": "安全系数不小于 2"
+  },
+  {
+   "what": "向上载荷 径向力",
+   "value": 555.0,
+   "unit": "N",
+   "quote": "向上 555 N"
+  },
+  {
+   "what": "向下载荷 径向力",
+   "value": 270.0,
+   "unit": "N",
+   "quote": "向下 270 N"
+  },
+  {
+   "what": "水平载荷 径向力",
+   "value": 297.0,
+   "unit": "N",
+   "quote": "水平 297 N"
+  },
+  {
+   "what": "端盖螺钉个数",
+   "value": 4.0,
+   "unit": "",
+   "quote": "4 个 M4 螺钉"
+  },
+  {
+   "what": "底脚螺钉性能等级",
+   "value": "8.8",
+   "unit": "",
+   "quote": "8.8 级"
+  },
+  {
+   "what": "底脚螺钉拧紧力矩",
+   "value": 9.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 9 N·m"
+  },
+  {
+   "what": "底脚螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数 0.12"
+  },
+  {
+   "what": "端盖螺钉规格",
+   "value": "M4",
+   "unit": "",
+   "quote": "M4 螺钉"
+  },
+  {
+   "what": "底脚螺钉规格",
+   "value": "M6",
+   "unit": "",
+   "quote": "M6 的 8.8 级内六角螺钉"
+  },
+  {
+   "what": "材料",
+   "value": "HT200",
+   "unit": "",
+   "quote": "材料 HT200"
+  }
+ ],
+ "questions": [
+  "端盖 M4 螺钉的性能等级未给出",
+  "端盖 M4 螺钉的摩擦系数未给出",
+  "端盖 M4 螺钉的拧紧力矩（或预紧力）未给出",
+  "沿轴线方向的长度上限未给出",
+  "底脚 M6 螺钉的扭矩系数 K 未给出（已给螺钉摩擦系数和拧紧力矩，预紧力需由程序据此计算）"
+ ],
+ "assumptions": [
+  "预紧力按名义值，没有计拧紧的离散和使用中的松弛，由安全系数包住",
+  "外力全由夹紧力的减少承担、又全加在螺栓上，两边都取偏安全的，不估刚度比",
+  "底脚按刚性、整个底面贴合；机架一侧的螺纹没有校核（不是本零件）",
+  "灰铸铁强度按最厚处的壁厚取铸件本体预期抗拉强度；疲劳用拉压疲劳极限，按同一比例折减",
+  "轴承孔比轴承宽深 2 mm，由端盖止口压住外圈；端盖不是本零件",
+  "拔模斜度、铸造圆角、加工余量没有建进模型"
+ ],
+ "rounds": [
+  {
+   "proposal": {
+    "width_mm": 84,
+    "length_mm": 17,
+    "base_thickness_mm": 10,
+    "barrel_diameter_mm": 52,
+    "holes_per_side": 1,
+    "hole_pitch_y_mm": 70,
+    "hole_pitch_x_mm": 0,
+    "rib_thickness_mm": 0,
+    "reason": "首版方案，先取几何下限附近的尺寸，再看程序校核结果。长度：轴承孔深 12 加最小挡肩厚 5，共 17 mm。每侧 1 个螺钉在 x=7，孔边到端面 3.7 mm、到另一端 6.7 mm，都不小于 3 mm，所以不用加长。孔筒外径：Ø32 孔加两侧各 10 mm 孔壁（端盖 M4 螺孔要求），取 52 mm，立座同宽 52 mm。底脚孔距：螺钉头 Ø10 离立座至少 4 mm，所以孔心在 y=±35，孔距 70 mm。底脚宽：孔边（r=3.3）到外边至少 3 mm，所以半宽不小于 41.3，取 84 mm，不超过 120 的限制。底脚厚：取 10 mm，比 5 mm 下限厚，为的是底脚刚度和位移要求；这个厚度小于孔筒和立座的 52 mm，所以不会增加强度折减。每侧 1 个螺钉，不加筋，小轴承座不需要。防滑、不分开、底脚不掀起、螺钉强度、头下压强、位移、寿命、强度等，等程序算出数值后，再按没通过的项修改。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "孔壁厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 10 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "挡肩厚",
+     "status": "pass",
+     "value": 5.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "底脚厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "孔壁下面到底面",
+     "status": "pass",
+     "value": 29.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "螺钉头到立座的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底脚孔边到外边",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "底脚孔边到端面",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 6.9,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 8，光孔深 10.1 mm"
+    },
+    {
+     "item": "挡肩内径",
+     "status": "pass",
+     "value": 28.0,
+     "limit": "≤ 28 mm",
+     "note": "照轴承样本"
+    },
+    {
+     "item": "底脚宽度",
+     "status": "pass",
+     "value": 84.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "轴承 6201 寿命 h",
+     "status": "pass",
+     "value": 25035,
+     "limit": 20000.0,
+     "note": "当量载荷 371 N（原话给的），C = 7500 N"
+    },
+    {
+     "item": "底脚不分开（向上载荷）",
+     "status": "pass",
+     "value": 32.13,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向上载荷）",
+     "status": "pass",
+     "value": 9.88,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向下载荷）",
+     "status": "pass",
+     "value": 58.71,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚防滑（水平载荷）",
+     "status": "pass",
+     "value": 8.81,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不分开（水平载荷）",
+     "status": "pass",
+     "value": 46.7,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（水平载荷）",
+     "status": "pass",
+     "value": 8.79,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9645,
+     "limit": "≤ 1",
+     "note": "等效应力 559 MPa（拉 457、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 263.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "孔筒的名义强度",
+     "status": "pass",
+     "value": 3.05,
+     "limit": 2.0,
+     "note": "应力 14.7 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "立座根部的名义强度",
+     "status": "pass",
+     "value": 33.16,
+     "limit": 2.0,
+     "note": "应力 1.4 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 3.12,
+     "limit": 2.0,
+     "note": "应力 14.4 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "width_mm": 84.0,
+    "length_mm": 17.0,
+    "base_thickness_mm": 10.0,
+    "barrel_diameter_mm": 52.0,
+    "hole_pitch_y_mm": 70.0,
+    "hole_pitch_x_mm": 0.0,
+    "rib_thickness_mm": 0.0,
+    "holes_per_side": 1,
+    "axis_height_mm": 45.0,
+    "height_mm": 71.0,
+    "fillet_mm": 3.0,
+    "bore_d_mm": 32.0,
+    "bore_depth_mm": 12.0,
+    "shoulder_d_mm": 28.0,
+    "bore_fillet_mm": 0.6,
+    "bearing_x_mm": 7.0,
+    "cover": {
+     "size": "M4",
+     "count": 4,
+     "pcd_mm": 42.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 4.0,
+     "pitch_mm": 0.7,
+     "thread_depth_mm": 8.0,
+     "drill_depth_mm": 10.1
+    },
+    "base": {
+     "size": "M6",
+     "hole_d_mm": 6.6
+    },
+    "rib_land_mm": 5.0,
+    "rib_top_mm": 36.25,
+    "hole_x_mm": [
+     7.0
+    ]
+   },
+   "mass_kg": 0.35702,
+   "lighter_round": false
+  },
+  {
+   "proposal": {
+    "width_mm": 84,
+    "length_mm": 17,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52,
+    "holes_per_side": 1,
+    "hole_pitch_y_mm": 70,
+    "hole_pitch_x_mm": 0,
+    "rib_thickness_mm": 0,
+    "reason": "第1轮全部通过，只有底脚厚还有余量，其余尺寸已在几何下限，不能再减。长度17 mm：孔深12 加最小挡肩厚5。孔筒外径52 mm：Ø32 孔两侧各留10 mm 孔壁（端盖 M4）。孔距70 mm：螺钉头离立座刚好4 mm。底脚宽84 mm：孔边到外边3.7 mm，已接近3 mm 下限，再减收益很小，所以不动。每侧1个螺钉，不加筋。改动：底脚厚由10 mm 减到8.5 mm。底脚名义强度第1轮是3.12，要求2.0。弯曲强度大致与厚度平方成正比，8.5 mm 时约 3.12×(8.5/10)²≈2.25，仍大于2.0。底脚厚仍小于立座和孔筒的52 mm，所以按最厚处的强度折减不变。这是我的估算，不是程序算的数。底脚变薄后，底脚不掀起、防滑、螺钉强度（第1轮0.965，余量不大）和位移要由程序再核。如果螺钉强度或位移不过，就把底脚厚改回10 mm。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "孔壁厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 10 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "挡肩厚",
+     "status": "pass",
+     "value": 5.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "底脚厚",
+     "status": "pass",
+     "value": 8.5,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "孔壁下面到底面",
+     "status": "pass",
+     "value": 29.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "螺钉头到立座的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底脚孔边到外边",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "底脚孔边到端面",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 6.9,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 8，光孔深 10.1 mm"
+    },
+    {
+     "item": "挡肩内径",
+     "status": "pass",
+     "value": 28.0,
+     "limit": "≤ 28 mm",
+     "note": "照轴承样本"
+    },
+    {
+     "item": "底脚宽度",
+     "status": "pass",
+     "value": 84.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "轴承 6201 寿命 h",
+     "status": "pass",
+     "value": 25035,
+     "limit": 20000.0,
+     "note": "当量载荷 371 N（原话给的），C = 7500 N"
+    },
+    {
+     "item": "底脚不分开（向上载荷）",
+     "status": "pass",
+     "value": 32.13,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向上载荷）",
+     "status": "pass",
+     "value": 9.88,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向下载荷）",
+     "status": "pass",
+     "value": 58.71,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚防滑（水平载荷）",
+     "status": "pass",
+     "value": 8.81,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不分开（水平载荷）",
+     "status": "pass",
+     "value": 46.7,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（水平载荷）",
+     "status": "pass",
+     "value": 8.79,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9645,
+     "limit": "≤ 1",
+     "note": "等效应力 559 MPa（拉 457、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 263.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "孔筒的名义强度",
+     "status": "pass",
+     "value": 3.05,
+     "limit": 2.0,
+     "note": "应力 14.7 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "立座根部的名义强度",
+     "status": "pass",
+     "value": 31.8,
+     "limit": 2.0,
+     "note": "应力 1.4 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 2.25,
+     "limit": 2.0,
+     "note": "应力 19.9 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "width_mm": 84.0,
+    "length_mm": 17.0,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52.0,
+    "hole_pitch_y_mm": 70.0,
+    "hole_pitch_x_mm": 0.0,
+    "rib_thickness_mm": 0.0,
+    "holes_per_side": 1,
+    "axis_height_mm": 45.0,
+    "height_mm": 71.0,
+    "fillet_mm": 3.0,
+    "bore_d_mm": 32.0,
+    "bore_depth_mm": 12.0,
+    "shoulder_d_mm": 28.0,
+    "bore_fillet_mm": 0.6,
+    "bearing_x_mm": 7.0,
+    "cover": {
+     "size": "M4",
+     "count": 4,
+     "pcd_mm": 42.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 4.0,
+     "pitch_mm": 0.7,
+     "thread_depth_mm": 8.0,
+     "drill_depth_mm": 10.1
+    },
+    "base": {
+     "size": "M6",
+     "hole_d_mm": 6.6
+    },
+    "rib_land_mm": 5.0,
+    "rib_top_mm": 35.875,
+    "hole_x_mm": [
+     7.0
+    ]
+   },
+   "mass_kg": 0.35188,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "width_mm": 83,
+    "length_mm": 17,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52,
+    "holes_per_side": 1,
+    "hole_pitch_y_mm": 70,
+    "hole_pitch_x_mm": 0,
+    "rib_thickness_mm": 0,
+    "reason": "第2轮全部通过，只剩底脚宽还有一点点几何余量，所以只改这一项：底脚宽由84 mm 减到83 mm。孔距70 mm 不变（螺钉头离立座仍是4 mm），孔边到底脚外边由3.7 mm 变为约3.2 mm，仍不小于3 mm；再减到82.5 mm 会降到约2.95 mm，不满足，所以83 mm 是下限。其他尺寸都已在下限：长度17 mm（孔深12 加挡肩5）；孔筒外径52 mm（孔壁10 mm）；底脚厚8.5 mm（第2轮底脚强度2.25，按厚度平方估算，8.0 mm 时约1.99，低于2.0，所以不能再减）；每侧1个螺钉，不加筋。底脚宽只改外边缘，螺钉位置和受力不变，所以防滑、不掀起、螺钉强度（0.965）、位移预计不变。这是估算，不是程序算的数，还要程序再核。若孔边到外边不过，就退回84 mm。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "孔壁厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 10 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "挡肩厚",
+     "status": "pass",
+     "value": 5.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "底脚厚",
+     "status": "pass",
+     "value": 8.5,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "孔壁下面到底面",
+     "status": "pass",
+     "value": 29.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "螺钉头到立座的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底脚孔边到外边",
+     "status": "pass",
+     "value": 3.2,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "底脚孔边到端面",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 6.9,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 8，光孔深 10.1 mm"
+    },
+    {
+     "item": "挡肩内径",
+     "status": "pass",
+     "value": 28.0,
+     "limit": "≤ 28 mm",
+     "note": "照轴承样本"
+    },
+    {
+     "item": "底脚宽度",
+     "status": "pass",
+     "value": 83.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "轴承 6201 寿命 h",
+     "status": "pass",
+     "value": 25035,
+     "limit": 20000.0,
+     "note": "当量载荷 371 N（原话给的），C = 7500 N"
+    },
+    {
+     "item": "底脚不分开（向上载荷）",
+     "status": "pass",
+     "value": 32.13,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向上载荷）",
+     "status": "pass",
+     "value": 9.88,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向下载荷）",
+     "status": "pass",
+     "value": 58.71,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚防滑（水平载荷）",
+     "status": "pass",
+     "value": 8.81,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不分开（水平载荷）",
+     "status": "pass",
+     "value": 46.7,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（水平载荷）",
+     "status": "pass",
+     "value": 8.68,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9645,
+     "limit": "≤ 1",
+     "note": "等效应力 559 MPa（拉 457、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 263.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "孔筒的名义强度",
+     "status": "pass",
+     "value": 3.05,
+     "limit": 2.0,
+     "note": "应力 14.7 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "立座根部的名义强度",
+     "status": "pass",
+     "value": 31.8,
+     "limit": 2.0,
+     "note": "应力 1.4 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 2.25,
+     "limit": 2.0,
+     "note": "应力 19.9 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "有限元强度（向上载荷）",
+     "status": "pass",
+     "value": 3.65,
+     "limit": 2.0,
+     "note": "最大当量应力 12 MPa，对静强度 14.60、对拉压疲劳极限 3.65（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "轴承中心位移（向上载荷）",
+     "status": "pass",
+     "value": 0.00389,
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台"
+    },
+    {
+     "item": "有限元强度（向下载荷）",
+     "status": "pass",
+     "value": 7.36,
+     "limit": 2.0,
+     "note": "最大当量应力 6.1 MPa，对静强度 29.42、对拉压疲劳极限 7.36（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "轴承中心位移（向下载荷）",
+     "status": "pass",
+     "value": 0.00159,
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台"
+    },
+    {
+     "item": "有限元强度（水平载荷）",
+     "status": "pass",
+     "value": 5.74,
+     "limit": 2.0,
+     "note": "最大当量应力 7.8 MPa，对静强度 22.96、对拉压疲劳极限 5.74（按对称循环，偏保守）；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "轴承中心位移（水平载荷）",
+     "status": "pass",
+     "value": 0.0025,
+     "limit": "≤ 0.01 mm",
+     "note": "只算轴承座自己的变形，不算轴承和试验台"
+    }
+   ],
+   "geometry": {
+    "width_mm": 83.0,
+    "length_mm": 17.0,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52.0,
+    "hole_pitch_y_mm": 70.0,
+    "hole_pitch_x_mm": 0.0,
+    "rib_thickness_mm": 0.0,
+    "holes_per_side": 1,
+    "axis_height_mm": 45.0,
+    "height_mm": 71.0,
+    "fillet_mm": 3.0,
+    "bore_d_mm": 32.0,
+    "bore_depth_mm": 12.0,
+    "shoulder_d_mm": 28.0,
+    "bore_fillet_mm": 0.6,
+    "bearing_x_mm": 7.0,
+    "cover": {
+     "size": "M4",
+     "count": 4,
+     "pcd_mm": 42.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 4.0,
+     "pitch_mm": 0.7,
+     "thread_depth_mm": 8.0,
+     "drill_depth_mm": 10.1
+    },
+    "base": {
+     "size": "M6",
+     "hole_d_mm": 6.6
+    },
+    "rib_land_mm": 5.0,
+    "rib_top_mm": 35.875,
+    "hole_x_mm": [
+     7.0
+    ]
+   },
+   "mass_kg": 0.35084,
+   "lighter_round": true,
+   "fea": {
+    "overall": "pass",
+    "runs": [
+     {
+      "load": "向上载荷",
+      "vm_max_mpa": 12.328,
+      "vm_max_at": [
+       1.488,
+       26.582,
+       9.725
+      ],
+      "u_max_mm": 0.008574,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -8.9e-05,
+        -0.000108,
+        555.0
+       ],
+       "reaction_n": [
+        5.9e-05,
+        9.1e-05,
+        -554.999955
+       ],
+       "force_error_ratio": 1.0332638176760384e-07,
+       "moment_error_ratio": 9.843343907736675e-07
+      }
+     },
+     {
+      "load": "向下载荷",
+      "vm_max_mpa": 6.118,
+      "vm_max_at": [
+       1.045,
+       26.535,
+       9.79
+      ],
+      "u_max_mm": 0.002582,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -4.3e-05,
+        -2.1e-05,
+        -270.0
+       ],
+       "reaction_n": [
+        5.3e-05,
+        3.7e-05,
+        269.999999
+       ],
+       "force_error_ratio": 7.030274443118807e-08,
+       "moment_error_ratio": 2.5474738981392987e-08
+      }
+     },
+     {
+      "load": "水平载荷",
+      "vm_max_mpa": 7.84,
+      "vm_max_at": [
+       2.063,
+       26.321,
+       10.149
+      ],
+      "u_max_mm": 0.004531,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        -4.8e-05,
+        297.0,
+        4.3e-05
+       ],
+       "reaction_n": [
+        4.1e-05,
+        -296.999977,
+        -8e-06
+       ],
+       "force_error_ratio": 1.427651895478185e-07,
+       "moment_error_ratio": 1.6293953920133412e-07
+      }
+     }
+    ],
+    "mesh_mm": 4.0
+   }
+  },
+  {
+   "proposal": {
+    "width_mm": 83,
+    "length_mm": 17,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52,
+    "holes_per_side": 1,
+    "hole_pitch_y_mm": 70,
+    "hole_pitch_x_mm": 0,
+    "rib_thickness_mm": 0,
+    "reason": "第3轮全部通过，质量0.351 kg，我认为已是各项下限，原样交回。1）长度17 mm＝孔深12＋挡肩5，挡肩已到最小值。2）孔筒外径52 mm＝孔Ø32＋两侧孔壁各10 mm，孔壁已到最小值。3）孔距70 mm：立座与孔筒等宽，半宽26 mm，加螺钉头半径5 mm，再加4 mm间隙，得35 mm，所以孔距70 mm就是下限。4）底脚宽83 mm：孔边到外边是（83−70）/2−3.3＝3.2 mm，要求不小于3 mm；82.5 mm时约2.95 mm，不满足，所以83 mm是下限。5）底脚厚8.5 mm：底脚名义强度2.25，要求2.0。按厚度平方估算，8.0 mm时约1.99，低于2.0，所以不能再减。6）每侧1个螺钉，不加筋，这样最轻。螺钉强度0.965≤1，余量很小，不宜再改螺钉位置和受力。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "孔壁厚",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 10 mm",
+     "note": "端盖螺孔两边各留 3 mm"
+    },
+    {
+     "item": "挡肩厚",
+     "status": "pass",
+     "value": 5.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "底脚厚",
+     "status": "pass",
+     "value": 8.5,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "孔壁下面到底面",
+     "status": "pass",
+     "value": 29.0,
+     "limit": "≥ 5 mm",
+     "note": "灰铸铁的强度表从壁厚 5 mm 起"
+    },
+    {
+     "item": "螺钉头到立座的间隙",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 4 mm"
+    },
+    {
+     "item": "底脚孔边到外边",
+     "status": "pass",
+     "value": 3.2,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "底脚孔边到端面",
+     "status": "pass",
+     "value": 3.7,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "端盖螺孔不钻穿",
+     "status": "pass",
+     "value": 6.9,
+     "limit": "≥ 1 mm",
+     "note": "螺纹深 8，光孔深 10.1 mm"
+    },
+    {
+     "item": "挡肩内径",
+     "status": "pass",
+     "value": 28.0,
+     "limit": "≤ 28 mm",
+     "note": "照轴承样本"
+    },
+    {
+     "item": "底脚宽度",
+     "status": "pass",
+     "value": 83.0,
+     "limit": "≤ 120 mm"
+    },
+    {
+     "item": "轴承 6201 寿命 h",
+     "status": "pass",
+     "value": 25035,
+     "limit": 20000.0,
+     "note": "当量载荷 371 N（原话给的），C = 7500 N"
+    },
+    {
+     "item": "底脚不分开（向上载荷）",
+     "status": "pass",
+     "value": 32.13,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向上载荷）",
+     "status": "pass",
+     "value": 9.88,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（向下载荷）",
+     "status": "pass",
+     "value": 58.71,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚防滑（水平载荷）",
+     "status": "pass",
+     "value": 8.81,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不分开（水平载荷）",
+     "status": "pass",
+     "value": 46.7,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚不掀起（水平载荷）",
+     "status": "pass",
+     "value": 8.68,
+     "limit": 2.0,
+     "note": "预紧力 8.9 kN"
+    },
+    {
+     "item": "底脚螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9645,
+     "limit": "≤ 1",
+     "note": "等效应力 559 MPa（拉 457、扭 186），保证应力 580 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "底脚螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 263.5,
+     "limit": "≤ 600",
+     "note": "许用压强按 GG 15（Rm 150），VDI 2230:1986"
+    },
+    {
+     "item": "孔筒的名义强度",
+     "status": "pass",
+     "value": 3.05,
+     "limit": 2.0,
+     "note": "应力 14.7 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "立座根部的名义强度",
+     "status": "pass",
+     "value": 31.8,
+     "limit": 2.0,
+     "note": "应力 1.4 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    },
+    {
+     "item": "底脚的名义强度",
+     "status": "pass",
+     "value": 2.25,
+     "limit": 2.0,
+     "note": "应力 19.9 MPa，对疲劳极限；最厚处 17 mm，本体抗拉强度 180 MPa、疲劳极限 45 MPa"
+    }
+   ],
+   "geometry": {
+    "width_mm": 83.0,
+    "length_mm": 17.0,
+    "base_thickness_mm": 8.5,
+    "barrel_diameter_mm": 52.0,
+    "hole_pitch_y_mm": 70.0,
+    "hole_pitch_x_mm": 0.0,
+    "rib_thickness_mm": 0.0,
+    "holes_per_side": 1,
+    "axis_height_mm": 45.0,
+    "height_mm": 71.0,
+    "fillet_mm": 3.0,
+    "bore_d_mm": 32.0,
+    "bore_depth_mm": 12.0,
+    "shoulder_d_mm": 28.0,
+    "bore_fillet_mm": 0.6,
+    "bearing_x_mm": 7.0,
+    "cover": {
+     "size": "M4",
+     "count": 4,
+     "pcd_mm": 42.0,
+     "offset_deg": 45.0,
+     "thread_d_mm": 4.0,
+     "pitch_mm": 0.7,
+     "thread_depth_mm": 8.0,
+     "drill_depth_mm": 10.1
+    },
+    "base": {
+     "size": "M6",
+     "hole_d_mm": 6.6
+    },
+    "rib_land_mm": 5.0,
+    "rib_top_mm": 35.875,
+    "hole_x_mm": [
+     7.0
+    ]
+   },
+   "mass_kg": 0.35084,
+   "lighter_round": true,
+   "unchanged": true
+  }
+ ],
+ "ai": [
+  {
+   "id": "msg_011CiPVzRFj7YiivbJ3gE1H1",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPW1Fd4jbAaJocxNMFkD",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPW2X9z1KG24MceFTkCp",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPW3prss4HLX9H1S1umT",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiPW4nvpNjyB91QtyFawU",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  }
+ ],
+ "chosen_round": 3,
+ "status": "pass"
+}

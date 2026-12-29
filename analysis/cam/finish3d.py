@@ -797,8 +797,10 @@ def parallel(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float
 
 def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg: float | None = None, tol: float = 0.01,
                     floor: float | None = None, keep=None, slope_from: float = 0.0, slope_to: float = 90.0,
-                    direction: str = "both", cross: bool = False) -> list[np.ndarray]:
+                    direction: str = "both", cross: bool = False, updown: str = "both") -> list[np.ndarray]:
     """平行精加工（ADR-0263，对标清单 B3，对照 Fusion Parallel）：问渠自己的精确刀位（drop），不用 OCL。
+    - updown：both = 都切，down = 只下坡、up = 只上坡（ADR-0358，对照 Mastercam Raster 的 Descend / Ascend）：
+      每行在 Z 拐点处拆开，每段调成往下 / 往上走，平的段按 direction；
     - angle_deg：行的方向（Pass Direction，缺省沿 XY 范围的长边）；
     - slope_from / slope_to：只铣接触点处面坡度在这个范围里的地方（Slope，0° 水平、90° 竖直），段在范围外的地方断开；
     - direction：both = 往复（Both Ways），one_way = 都沿行的方向（One Way），other_way = 都反过来（Other Way）；
@@ -807,6 +809,8 @@ def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg
         raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
     if direction not in ("both", "one_way", "other_way"):
         raise ValueError(f"走刀方向只有 both、one_way、other_way，不是 {direction}")
+    if updown not in ("both", "down", "up"):
+        raise ValueError(f"上下坡只有 both、down、up，不是 {updown}")
     lo2, hi2 = np.asarray(lo, float)[:2], np.asarray(hi, float)[:2]
     if angle_deg is None:
         angle_deg = 0.0 if hi2[0] - lo2[0] >= hi2[1] - lo2[1] else 90.0
@@ -826,7 +830,28 @@ def parallel_finish(mesh: Mesh, c: Cutter, lo, hi, *, stepover: float, angle_deg
         if direction != "both":
             want = 1.0 if direction == "one_way" else -1.0
             paths = [P if float((P[-1, :2] - P[0, :2]) @ d) * want >= 0 else P[::-1] for P in paths]
+        if updown != "both":                                  # 只下坡 / 只上坡（ADR-0358 第 2 条）
+            paths = [R_ for P in paths for R_ in _split_updown(P, updown)]
         out += paths
+    return out
+
+
+def depth_layers(paths: list[np.ndarray], n: int, step: float) -> list[np.ndarray]:
+    """多层（ADR-0358 第 1 条，对照 Fusion Multiple Depths 的 Order by Depth）：第 k 层 = 最终刀路整体抬高 k × 层深（k = n−1 … 1），
+    最后一层是最终刀路；同一层铣完再下一层。只往上抬，不会过切"""
+    n = int(n)
+    if n <= 1:
+        return list(paths)
+    if n > 50:
+        raise ValueError(f"多层最多 50 层，现在是 {n}")
+    if not step > 0.0:
+        raise ValueError("多层要写层深（> 0 mm）")
+    out: list[np.ndarray] = []
+    for k in range(n - 1, -1, -1):
+        for P in paths:
+            Q = np.array(P, float, copy=True)
+            Q[:, 2] += k * float(step)
+            out.append(Q)
     return out
 
 
@@ -919,8 +944,91 @@ def contour_finish(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: fl
         if region is not None:
             rm = np.asarray(region(fr["grid"]), bool)
             flat_paths = [q for P in flat_paths for q in _split_by(P, lookup(rm, fr["grid"], P[:, :2]), False)]
-    return {"paths": [P for _z, P in out], "flat": flat_paths, "levels": levels, "added": added, "stepdown": dz, "stepover": so,
-            "flat_deg": flat_deg, "grid": g, "cl": cl}
+    return {"paths": [P for _z, P in out], "z": [z for z, _P in out], "flat": flat_paths, "levels": levels, "added": added,
+            "stepdown": dz, "stepover": so, "flat_deg": flat_deg, "grid": g, "cl": cl}
+
+
+def _in_poly(pt, P) -> bool:
+    """点在封闭折线（XY）里（射线法）"""
+    x, y = float(pt[0]), float(pt[1])
+    xs, ys = P[:, 0], P[:, 1]
+    x2, y2 = np.roll(xs, -1), np.roll(ys, -1)
+    cross = (ys > y) != (y2 > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xi = xs + (y - ys) * (x2 - xs) / (y2 - ys)
+    return bool(np.count_nonzero(cross & (x < xi)) % 2)
+
+
+def _touch(A: np.ndarray, B: np.ndarray, link: float) -> bool:
+    """两条等高刀路是不是同一个岛上下相邻（ADR-0359 第 2 条）：封闭环一个套住另一个；开放段最近距离 ≤ link"""
+    ca, cb = bool(np.allclose(A[0], A[-1])), bool(np.allclose(B[0], B[-1]))
+    if ca and cb:
+        return _in_poly(A[0], B) or _in_poly(B[0], A)
+    a = A[:: max(1, len(A) // 200), :2]
+    b = B[:: max(1, len(B) // 200), :2]
+    d = np.hypot(a[:, None, 0] - b[None, :, 0], a[:, None, 1] - b[None, :, 1])
+    return float(d.min()) <= link
+
+
+def area_groups(paths, zs, link: float) -> tuple[list[int], list[set]]:
+    """等高刀路按岛分组（ADR-0359 第 2 条）→ (每条刀路的岛号, 每个岛要排在哪些岛之后)。从上往下：只挨一个岛 → 归它；
+    一个不挨 → 新岛；挨两个以上 → 新岛（排在它们之后，它们不再往下接）"""
+    order = sorted(range(len(paths)), key=lambda i: -zs[i])
+    gid = [-1] * len(paths)
+    parents: list[set] = []
+    last: dict[int, list[int]] = {}                       # 每个岛最近一层的刀路
+    closed: set[int] = set()
+    k = 0
+    while k < len(order):
+        z = zs[order[k]]
+        same = []
+        while k < len(order) and abs(zs[order[k]] - z) < 1e-9:
+            same.append(order[k])
+            k += 1
+        snap = {g_: list(v) for g_, v in last.items() if g_ not in closed}
+        now: dict[int, list[int]] = {}
+        for i in same:
+            hit = sorted(g_ for g_, ids in snap.items() if any(_touch(paths[i], paths[j], link) for j in ids))
+            if len(hit) == 1:
+                g_ = hit[0]
+            else:
+                g_ = len(parents)
+                parents.append(set(hit))
+                closed.update(hit)
+            gid[i] = g_
+            now.setdefault(g_, []).append(i)
+        last.update(now)
+    return gid, parents
+
+
+def area_order(paths, zs, link: float, start=None) -> tuple[list[np.ndarray], int]:
+    """等高精加工按岛排序（ADR-0359 第 3 条，对照 Fusion Contour 的 Order by Area）→ (排好的刀路, 岛数)。
+    从前面的岛都铣完的岛里挑离刀最近的，岛内从上往下、同一层按最近邻、不反向。只改顺序"""
+    if not paths:
+        return [], 0
+    gid, parents = area_groups(paths, zs, link)
+    groups: dict[int, list[int]] = {}
+    for i, g_ in enumerate(gid):
+        groups.setdefault(g_, []).append(i)
+    done: set[int] = set()
+    out: list[np.ndarray] = []
+    cur = None if start is None else np.asarray(start, float)
+    while len(done) < len(groups):
+        ready = [g_ for g_ in groups if g_ not in done and parents[g_] <= done]
+        if cur is None:
+            g_ = min(ready, key=lambda q: (-max(zs[i] for i in groups[q]), q))
+        else:
+            g_ = min(ready, key=lambda q: min(float(np.hypot(*(paths[i][0, :2] - cur[:2]))) for i in groups[q]))
+        done.add(g_)
+        for z in sorted({zs[i] for i in groups[g_]}, reverse=True):
+            lvl = [paths[i] for i in groups[g_] if zs[i] == z]
+            if cur is not None:                           # 同一层按最近邻、不反向：从离刀最近的那条开始
+                lvl.sort(key=lambda P: float(np.hypot(*(P[0, :2] - cur[:2]))))
+            seg = _order_keep(lvl)
+            out += seg
+            if seg:
+                cur = seg[-1][-1]
+    return out, len(groups)
 
 
 # ---------------------------------------------------------------- 螺旋、放射（ADR-0231，对标清单 B9）
@@ -1460,7 +1568,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             if cur is not None:
                 lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
                 for q in lo_[1:]:
-                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+                    out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f, "lead": True})
                 out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
             li = lead(mesh, c, s, P[1] - s, lead_r, floor, out=False)
             first = li[0] if li else s
@@ -1468,9 +1576,9 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
             zf = min(safe, max(float(first[2]) + 1.0, feed_plane))
             if zf < safe:
                 out.append({"t": "rapid", "x": float(first[0]), "y": float(first[1]), "z": zf})
-            out.append({"t": "feed", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]), "f": f_plunge})
+            out.append({"t": "feed", "x": float(first[0]), "y": float(first[1]), "z": float(first[2]), "f": f_plunge, "entry": True})
             for q in li[1:]:
-                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f_plunge})
+                out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f_plunge, "lead": True})
         for q in P[1:]:
             out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
         cur = P[-1]
@@ -1478,7 +1586,7 @@ def path_moves(mesh: Mesh, c: Cutter, paths, *, safe: float, f: float, f_plunge:
     if cur is not None:
         lo_ = lead(mesh, c, cur, cur - prev_in, lead_r, floor, out=True)
         for q in lo_[1:]:
-            out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f})
+            out.append({"t": "feed", "x": float(q[0]), "y": float(q[1]), "z": float(q[2]), "f": f, "lead": True})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
     return out
 
@@ -1636,12 +1744,19 @@ PENCIL_UPDOWN = ("both", "down", "up")
 
 def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: float = 20.0, n_offsets: int = 0,
            stepover: float | None = None, floor: float | None = None, min_length: float | None = None, region=None,
-           overthickness: float = 0.0, order: str | None = None, direction: str = "any", updown: str = "both") -> list[np.ndarray]:
+           overthickness: float = 0.0, order: str | None = None, direction: str = "any", updown: str = "both",
+           unlimited: bool = False, slope_from: float = 0.0, slope_to: float = 90.0) -> list[np.ndarray]:
     """清根（ADR-0168 第 2 节 5）：刀同时碰两个面的地方（相邻两刀位接触点法向夹角 > 双切角，且刀位面在这里是内凹折痕），
     二分定到 tol，串成线，按 tol 加密；n_offsets > 0 时在两侧各加 n 条，间距 stepover。短于 min_length（缺省刀具半径）的线不要。
     region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
     对标参数（ADR-0271）：overthickness 找折痕时刀加厚（找比刀尖圆角大的内圆角），出刀路仍按真刀；order None = 生成顺序（原样），
-    shortest / inside_out / outside_in；direction any / climb / conventional / both；updown both / down / up（在 Z 拐点处拆开、每段同向）。"""
+    shortest / inside_out / outside_in；direction any / climb / conventional / both；updown both / down / up（在 Z 拐点处拆开、每段同向）。
+    ADR-0360：unlimited = 不限偏置——两侧一直偏置到加厚刀（参考刀）留下的残料区外，每条只留在残料区里的部分（要 overthickness > 0）；
+    slope_from / slope_to = 坡度范围，按清根线本身的倾角（0° 水平折痕、90° 竖直折痕，对照 PowerMill 清角的陡缓分界角），范围外断开。"""
+    if not 0.0 <= slope_from < slope_to <= 90.0:
+        raise ValueError(f"清根坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
+    if unlimited and overthickness <= 0:
+        raise ValueError("清根不限偏置要写加厚（参考刀比本刀大多少）：偏到加厚刀留下的残料区外为止")
     if order is not None and order not in PENCIL_ORDERS:
         raise ValueError(f"清根里外顺序只能是 {PENCIL_ORDERS}")
     if direction not in PENCIL_DIRS:
@@ -1708,25 +1823,102 @@ def pencil(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, bitangency_deg: 
             lines[k] = np.insert(L, long_ + 1, Q, axis=0)
         if not more:
             break
+    c_fat = c
     c = c_real
     so = stepover if stepover is not None else (cusp_stepover(c, 0.005) or 0.5 * c.R)
+    inrest = None
+    if unlimited:                                         # 不限偏置（ADR-0360 第 1 条）：加厚刀留下的残料区
+        rmask, rg, _left = rest_region(mesh, c_fat, c, lo, hi, tol=tol, floor=fl, grow=False)
+
+        def inrest(xy):
+            """刀放在这条线上时，接触点（不是刀心）在不在残料区里"""
+            n = drop(mesh, c, xy)["normal"]
+            nxy = np.hypot(n[:, 0], n[:, 1])
+            u = n[:, :2] / np.maximum(nxy, 1e-12)[:, None]
+            cxy = xy - c.rc * n[:, :2] - np.where(nxy[:, None] > 1e-9, (c.R - c.rc) * u, 0.0)
+            j = np.clip(np.rint((cxy[:, 0] - rg.x0) / rg.h).astype(int), 0, rg.nx - 1)
+            i = np.clip(np.rint((cxy[:, 1] - rg.y0) / rg.h).astype(int), 0, rg.ny - 1)
+            return rmask[i, j]
     xy_lines, meta = [], []                               # meta：(清根线号, 第几次偏置, 哪一侧 +1 左 / −1 右 / 0 中线)
     for li, L in enumerate(lines):
         xy_lines.append(L)
         meta.append((li, 0, 0))
-        if n_offsets > 0 and len(L) >= 2:
+        if (n_offsets > 0 or unlimited) and len(L) >= 2:
             t = np.gradient(L, axis=0)
             t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-12)[:, None]
             nrm = np.column_stack([-t[:, 1], t[:, 0]])
-            for k in range(1, int(n_offsets) + 1):
-                xy_lines.append(L + k * so * nrm)
-                meta.append((li, k, 1))
-                xy_lines.append(L - k * so * nrm)
-                meta.append((li, k, -1))
+            if not unlimited:
+                for k in range(1, int(n_offsets) + 1):
+                    xy_lines.append(L + k * so * nrm)
+                    meta.append((li, k, 1))
+                    xy_lines.append(L - k * so * nrm)
+                    meta.append((li, k, -1))
+                continue
+            gap = max(1, math.ceil(c_fat.R / so))        # 中线旁边残料薄于检测下限：连着空 gap 条（= 加厚刀半径）才算到头
+            for side in (1, -1):                          # 每侧偏到残料区外为止，最多 PENCIL_MAX_OFFSETS 条
+                empty = 0
+                for k in range(1, PENCIL_MAX_OFFSETS + 1):
+                    Q = L + side * k * so * nrm
+                    ok = inrest(Q)
+                    if not ok.any():
+                        empty += 1
+                        if empty >= gap:
+                            break
+                        continue
+                    empty = 0
+                    for a, b in _runs(ok):                # 短于最短线长（同清根线）的碎段不要
+                        if b - a >= 2 and np.hypot(*np.diff(Q[a:b], axis=0).T).sum() >= ml:
+                            xy_lines.append(Q[a:b])
+                            meta.append((li, k, side))
     out = refine_many(mesh, c, xy_lines, tol, floor=fl)
+    if slope_from > 0.0 or slope_to < 90.0:               # 坡度范围（ADR-0360 第 2 条）：按清根线本身的倾角断开
+        out2, meta2 = [], []
+        for P, m in zip(out, meta, strict=True):
+            for Q in _slope_runs(P, slope_from, slope_to):
+                out2.append(Q)
+                meta2.append(m)
+        out, meta = out2, meta2
+        if order is None and direction == "any" and updown == "both":
+            return [P for P in out if len(P) >= 2]
     if order is None and direction == "any" and updown == "both":
         return out
     return _pencil_arrange(out, meta, order or "shortest", direction, updown)
+
+
+PENCIL_MAX_OFFSETS = 100                                  # 不限偏置每侧最多几条（ADR-0360）
+
+
+def _runs(ok: np.ndarray) -> list[tuple[int, int]]:
+    """布尔数组里连续为真的段 → [(起, 止)]（止不含）"""
+    d = np.diff(np.concatenate([[0], ok.astype(np.int8), [0]]))
+    return list(zip(np.nonzero(d == 1)[0].tolist(), np.nonzero(d == -1)[0].tolist(), strict=True))
+
+
+def _slope_runs(P: np.ndarray, a: float, b: float) -> list[np.ndarray]:
+    """折线按每段本身的倾角（0° 水平、90° 竖直）断开，只留倾角在 [a, b] 里的连续段（ADR-0360 第 2 条）"""
+    if len(P) < 2:
+        return []
+    d = np.diff(P, axis=0)
+    ang = np.degrees(np.arctan2(np.abs(d[:, 2]), np.hypot(d[:, 0], d[:, 1])))
+    ok = (ang >= a - 1e-9) & (ang <= b + 1e-9)
+    return [P[s:e + 1].copy() for s, e in _runs(ok)]
+
+
+def project_curves(mesh: Mesh, c: Cutter, curves, tol: float = 0.01, *, floor: float) -> list[np.ndarray]:
+    """投影精加工（ADR-0363，对标清单 B9，对照 Fusion Project、Mastercam 曲线投影）：XY 曲线（开口、封闭都行）沿刀轴往下
+    放到零件上——每点精确刀位（drop），再按 tol 加密；起始点先按刀具半径的一半加密（refine_many 的前提）。曲线顺序、方向照原样"""
+    step = max(0.5 * c.R, 4 * tol)
+    lines = []
+    for L in curves:
+        L = np.asarray(L, float).reshape(-1, 2)
+        if len(L) < 2:
+            continue
+        pts = [L[0]]
+        for a, b in itertools.pairwise(L):
+            n = max(1, math.ceil(float(np.hypot(*(b - a))) / step))
+            pts += [a + (b - a) * k / n for k in range(1, n + 1)]
+        lines.append(np.array(pts))
+    return [P for P in refine_many(mesh, c, lines, tol, floor=floor) if len(P) >= 2]
 
 
 def _order_keep(paths) -> list[np.ndarray]:
@@ -2138,7 +2330,7 @@ def surface_after(cl_z: np.ndarray, g: NodeGrid, c: Cutter) -> np.ndarray:
 
 
 def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.01, thickness: float | None = None,
-                floor: float | None = None) -> tuple[np.ndarray, NodeGrid, np.ndarray]:
+                floor: float | None = None, grow: bool = True) -> tuple[np.ndarray, NodeGrid, np.ndarray]:
     """参考刀（前面那把）精加工后还剩、本刀能铣掉的地方：两把刀各自“走完留下的表面”之差大于 thickness（缺省 5 × tol），
     再向外扩半个本刀刀径。返回 (区域布尔图, 网格, 剩余厚度)。"""
     fl = mesh.zmin if floor is None else float(floor)
@@ -2155,7 +2347,7 @@ def rest_region(mesh: Mesh, ref: Cutter, cur: Cutter, lo, hi, *, tol: float = 0.
         left = surface_after(zr, g, ref) - surface_after(zc, g, cur)
     left = np.where(np.isfinite(left), left, 0.0)
     mask = (left > th) & (clc["kind"] != 0) & box
-    return dilate_mask(mask, 0.5 * cur.R / h), g, left
+    return (dilate_mask(mask, 0.5 * cur.R / h) if grow else mask), g, left
 
 
 REST_PATTERNS = ("steep_shallow", "along", "across")

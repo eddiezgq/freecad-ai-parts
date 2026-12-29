@@ -86,8 +86,9 @@ def _dir_ok(a, b, both_ways):
     return (abs(d) if both_ways else d) >= math.cos(math.radians(ANGLE_DEG))
 
 
-def match(sig: dict, faces: list[dict], diag: float):
-    """在新面清单里找签名对应的面：返回 (面号, 说明)；认不准返回 (None, 原因)"""
+def match(sig: dict, faces: list[dict], diag: float, any_area: bool = False):
+    """在新面清单里找签名对应的面：返回 (面号, 说明)；认不准返回 (None, 原因)。
+    any_area：面积不限（圆角改半径，面积会差几倍）——只用于加密网格、标注位置，不用于载荷和支承"""
     cand = []
     for f in faces:
         if f.get("kind", "other") != sig["kind"]:
@@ -100,7 +101,7 @@ def match(sig: dict, faces: list[dict], diag: float):
     cand.sort(key=lambda x: x[0])
     d0, f0 = cand[0]
     ratio = float(f0["area_mm2"]) / sig["area_mm2"]
-    if not AREA_RATIO[0] <= ratio <= AREA_RATIO[1]:
+    if not any_area and not AREA_RATIO[0] <= ratio <= AREA_RATIO[1]:
         return None, f"最像的面 {f0['id']} 面积差太多（新 / 旧 = {ratio:.2f}）"
     if len(cand) > 1:
         d1 = cand[1][0]

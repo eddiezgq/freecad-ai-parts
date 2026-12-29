@@ -1,0 +1,32 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "f2c11c28d595b1fbefb612dbdea72d9975bc4b339721c9066cc9de0fac2c579c",
+  "response": {
+    "id": "77622908-dad8-45e8-ad1b-2e40b7d2fd22",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 66.7,
+          "quote": "减掉三分之二"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+x",
+        "quote": "从右边进刀加工",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

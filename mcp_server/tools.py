@@ -274,15 +274,18 @@ def verify_system(library: Library, system: dict, *, lang: str = "zh") -> dict:
 
 
 def compose_chain(library: Library, requirement: dict, *, top_n: int = 5, include_unknown: bool = False,
-                  lang: str = "zh", generate_adapters: bool | None = None) -> dict:
+                  lang: str = "zh", generate_adapters: bool | None = None, allow_missing_drive: bool = False) -> dict:
     """按需求从组件库组合“电机 →（转接件）→ 减速器 + 驱动器”，返回校验过、排好序的候选方案（ADR-0029）。
 
     generate_adapters：库中没有合适的轴套或转接板时按端口尺寸生成（ADR-0041）。缺省（None）时，组件库里
     一个转接件都没有（如由公开目录建的真实组件库）就生成，否则不生成。生成件登记到会话中，后续复核、布局与
     导出按 id 能找到。
+    allow_missing_drive：电机 + 减速器够用、只是库里没有带得动的驱动器时也给出，写明要什么样的驱动器（ADR-0319）；
+    要同时 include_unknown。每个候选带 verdict：分清“通过，法兰按图订货”和“缺数据，待确认”。
     """
     from engine.compose import compose_chain as solve
     from engine.explain import explain, explain_candidates
+    from engine.verdict import classify
 
     _lang(lang)
     _schema_check("requirement.schema.json", requirement, "需求")
@@ -294,7 +297,7 @@ def compose_chain(library: Library, requirement: dict, *, top_n: int = 5, includ
     if generate_adapters is None:
         generate_adapters = not any(c["category"] == "adapter" for c in comps)
     cands = solve(requirement, comps, top_n=top_n, include_unknown=include_unknown,
-                  generate_adapters=generate_adapters)
+                  generate_adapters=generate_adapters, allow_missing_drive=allow_missing_drive)
     register = getattr(library, "register", None)
     for c in cands:
         for g in c.generated:
@@ -303,7 +306,8 @@ def compose_chain(library: Library, requirement: dict, *, top_n: int = 5, includ
             register(g)
     return {
         "count": len(cands),
-        "candidates": [{**c.to_dict(), "overall": c.overall, "explanation": explain(c.report, lang)} for c in cands],
+        "candidates": [{**c.to_dict(), "overall": c.overall, "explanation": explain(c.report, lang),
+                        "verdict": classify(c.report, c.system, library.get)} for c in cands],
         "explanation": explain_candidates(cands, lang),
     }
 

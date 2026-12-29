@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "78d268e49d59ca0c42e01cde37e85e3074727c6decf9c73e44356cc37bdba6b8",
+  "response": {
+    "id": "0ddeb254-ddec-4e6a-bfff-d446b3cca6ac",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "要最轻的"
+      },
+      "limits": [
+        {
+          "kind": "buckling",
+          "quote": "屈曲系数至少 3",
+          "unit": null,
+          "value": 3
+        },
+        {
+          "kind": "disp",
+          "quote": "变形不超过 2 mm",
+          "unit": "mm",
+          "value": 2
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "1.5 到 6 mm",
+            "unit": "mm",
+            "value": 6
+          },
+          "low": {
+            "quote": "1.5 到 6 mm",
+            "unit": "mm",
+            "value": 1.5
+          },
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚 1.5 到 6 mm",
+          "step": null
+        }
+      ]
+    }
+  }
+}

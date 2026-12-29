@@ -1,0 +1,30 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "5dd876d0c4e0b58961a9ef3fab52584fc121b8e5d49666e577d9cb9c14acc888",
+  "response": {
+    "id": "msg_011CiV5k4FmAqW85a7nr2LeP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [
+        "顶面要整个保留"
+      ],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

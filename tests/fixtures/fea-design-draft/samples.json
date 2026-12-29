@@ -1,0 +1,880 @@
+{
+ "note": "一句话起草设计方案的评测样例（细则-F17 PR ⑤）。holdout：不拿来改提示词，只看结果",
+ "parts": {
+  "bracket": {
+   "items": [
+    {
+     "name": "lx",
+     "label": "外形 · lx 底板长",
+     "value": 80,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lx"
+    },
+    {
+     "name": "lz",
+     "label": "外形 · lz 竖板高",
+     "value": 70,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lz"
+    },
+    {
+     "name": "a",
+     "label": "外形 · a 底板厚",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.a"
+    },
+    {
+     "name": "b",
+     "label": "外形 · b 竖板厚",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.b"
+    },
+    {
+     "name": "Length",
+     "label": "凸台 · Length 宽度",
+     "value": 50,
+     "unit": "mm",
+     "cad": "Pad.Length"
+    },
+    {
+     "name": "Radius",
+     "label": "内圆角 · Radius",
+     "value": 6,
+     "unit": "mm",
+     "cad": "Inner.Radius"
+    },
+    {
+     "name": "x7",
+     "label": "力 1 · z",
+     "value": -600,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp"
+   ]
+  },
+  "beam": {
+   "items": [
+    {
+     "name": "Length",
+     "label": "Beam · Length",
+     "value": 200,
+     "unit": "mm",
+     "cad": "Beam.Length"
+    },
+    {
+     "name": "Width",
+     "label": "Beam · Width",
+     "value": 20,
+     "unit": "mm",
+     "cad": "Beam.Width"
+    },
+    {
+     "name": "Height",
+     "label": "Beam · Height",
+     "value": 20,
+     "unit": "mm",
+     "cad": "Beam.Height"
+    },
+    {
+     "name": "x4",
+     "label": "力 1 · z",
+     "value": -500,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp",
+    "freq"
+   ]
+  },
+  "plate": {
+   "items": [
+    {
+     "name": "x1",
+     "label": "压力 1",
+     "value": 0.05,
+     "unit": "MPa",
+     "path": "/loads/0/value_mpa"
+    },
+    {
+     "name": "x2",
+     "label": "壳厚 b1",
+     "value": 3,
+     "unit": "mm",
+     "path": "/bodies/0/thickness_mm"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp",
+    "freq",
+    "buckling"
+   ]
+  },
+  "panel_zh": {
+   "note": "界面验收行 1.4.3 里面板实际列出的清单（tools/fea_bracket.py 的支架）",
+   "items": [
+    {
+     "name": "lx",
+     "label": "Profile · lx",
+     "value": 80,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lx"
+    },
+    {
+     "name": "lz",
+     "label": "Profile · lz",
+     "value": 70,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lz"
+    },
+    {
+     "name": "a",
+     "label": "Profile · a",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.a"
+    },
+    {
+     "name": "b",
+     "label": "Profile · b",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.b"
+    },
+    {
+     "name": "Length",
+     "label": "Pad · Length",
+     "value": 50,
+     "unit": "mm",
+     "cad": "Pad.Length"
+    },
+    {
+     "name": "Radius",
+     "label": "Inner · Radius",
+     "value": 6,
+     "unit": "mm",
+     "cad": "Inner.Radius"
+    },
+    {
+     "name": "x7",
+     "label": "力 1 · z",
+     "value": -600,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp"
+   ]
+  },
+  "panel_en": {
+   "note": "界面验收行 1.4.3 里面板实际列出的清单（tools/fea_bracket.py 的支架）",
+   "items": [
+    {
+     "name": "lx",
+     "label": "Profile · lx",
+     "value": 80,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lx"
+    },
+    {
+     "name": "lz",
+     "label": "Profile · lz",
+     "value": 70,
+     "unit": "mm",
+     "cad": "Profile.Constraints.lz"
+    },
+    {
+     "name": "a",
+     "label": "Profile · a",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.a"
+    },
+    {
+     "name": "b",
+     "label": "Profile · b",
+     "value": 8,
+     "unit": "mm",
+     "cad": "Profile.Constraints.b"
+    },
+    {
+     "name": "Length",
+     "label": "Pad · Length",
+     "value": 50,
+     "unit": "mm",
+     "cad": "Pad.Length"
+    },
+    {
+     "name": "Radius",
+     "label": "Inner · Radius",
+     "value": 6,
+     "unit": "mm",
+     "cad": "Inner.Radius"
+    },
+    {
+     "name": "x7",
+     "label": "Force 1 · z",
+     "value": -600,
+     "unit": "N",
+     "path": "/loads/0/vector_n/2"
+    }
+   ],
+   "kinds": [
+    "mass",
+    "stress",
+    "safety",
+    "disp"
+   ]
+  }
+ },
+ "samples": [
+  {
+   "id": "D1",
+   "part": "bracket",
+   "statement": "变形不超过 1 mm，越轻越好",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "any_of": [
+     "a",
+     "b",
+     "Radius"
+    ],
+    "limits": {
+     "disp": 1
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "part": "bracket",
+   "statement": "底板厚和竖板厚在 4 到 12 mm 之间改，安全系数至少 2，找最轻的",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "a": [
+      4,
+      12
+     ],
+     "b": [
+      4,
+      12
+     ]
+    },
+    "limits": {
+     "safety": 2
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "part": "bracket",
+   "statement": "圆角从 2 到 14 mm，看看哪个应力最小，重量不要超过 0.2 kg",
+   "answer": {
+    "method": "search",
+    "goal": "stress",
+    "variables": {
+     "Radius": [
+      2,
+      14
+     ]
+    },
+    "limits": {
+     "mass": 0.2
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "part": "bracket",
+   "statement": "底板厚分别取 6、8、10、12 mm，各算一遍比较",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 10
+     },
+     {
+      "a": 12
+     }
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "part": "beam",
+   "statement": "梁高从 15 到 25 mm 均分 5 个方案，看位移怎么变",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "Height": [
+      15,
+      25
+     ]
+    },
+    "points": [
+     {
+      "Height": 15
+     },
+     {
+      "Height": 17.5
+     },
+     {
+      "Height": 20
+     },
+     {
+      "Height": 22.5
+     },
+     {
+      "Height": 25
+     }
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "part": "beam",
+   "statement": "比较 6061-T6 和 7075-T6 两种铝，尺寸不变",
+   "answer": {
+    "method": "table",
+    "variables": {},
+    "materials": [
+     "6061-T6",
+     "7075-T6"
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "part": "beam",
+   "statement": "帮我减重",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "any_of": [
+     "Width",
+     "Height"
+    ],
+    "limits": {},
+    "ask": [
+     "限制",
+     "变形",
+     "安全系数",
+     "应力",
+     "强度"
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "part": "beam",
+   "statement": "梁宽和梁高在现在的基础上 ±20% 以内改，挠度不超过 0.8 mm，最大应力不超过 120 MPa，重量最轻",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "Width": [
+      16,
+      24
+     ],
+     "Height": [
+      16,
+      24
+     ]
+    },
+    "limits": {
+     "disp": 0.8,
+     "stress": 120
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "part": "beam",
+   "statement": "一阶频率不低于 300 Hz，尽量轻，只改梁高，10 到 40 mm，步长 1 mm",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "Height": [
+      10,
+      40,
+      1
+     ]
+    },
+    "limits": {
+     "freq": 300
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "part": "plate",
+   "statement": "板厚用 2、2.5、3、4 mm 四种规格比一比",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "x2": null
+    },
+    "points": [
+     {
+      "x2": 2
+     },
+     {
+      "x2": 2.5
+     },
+     {
+      "x2": 3
+     },
+     {
+      "x2": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "part": "plate",
+   "statement": "板厚 1.5 到 6 mm，屈曲系数至少 3，变形不超过 2 mm，要最轻的",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "x2": [
+      1.5,
+      6
+     ]
+    },
+    "limits": {
+     "buckling": 3,
+     "disp": 2
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "part": "bracket",
+   "statement": "载荷从 400 N 加到 1000 N，算 400、600、800、1000 四个点，看应力",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "x7": null
+    },
+    "points": [
+     {
+      "x7": -400
+     },
+     {
+      "x7": -600
+     },
+     {
+      "x7": -800
+     },
+     {
+      "x7": -1000
+     }
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "part": "bracket",
+   "statement": "把两块板都减薄，减重 20%",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "a": null,
+     "b": null
+    },
+    "limits": {},
+    "ask": [
+     "20",
+     "重量",
+     "多少",
+     "限制"
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "part": "bracket",
+   "statement": "Vary both wall thicknesses between 5 and 11 mm and find the lightest bracket with a safety factor of at least 1.8",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "a": [
+      5,
+      11
+     ],
+     "b": [
+      5,
+      11
+     ]
+    },
+    "limits": {
+     "safety": 1.8
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "part": "beam",
+   "statement": "Compare beam heights of 18, 22 and 26 mm",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "Height": null
+    },
+    "points": [
+     {
+      "Height": 18
+     },
+     {
+      "Height": 22
+     },
+     {
+      "Height": 26
+     }
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "part": "beam",
+   "statement": "Keep the deflection below 0.5 mm and make it as light as possible. Only the height may change, from 15 to 35 mm.",
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "Height": [
+      15,
+      35
+     ]
+    },
+    "limits": {
+     "disp": 0.5
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "part": "bracket",
+   "statement": "三个方案：底板 8 竖板 8；底板 10 竖板 6；底板 6 竖板 10，单位都是 mm",
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null,
+     "b": null
+    },
+    "points": [
+     {
+      "a": 8,
+      "b": 8
+     },
+     {
+      "a": 10,
+      "b": 6
+     },
+     {
+      "a": 6,
+      "b": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "part": "bracket",
+   "statement": "内圆角 3 到 12 mm，底板厚 6 到 10 mm，在变形不超过 1.2 mm 的前提下让最大应力尽量小",
+   "answer": {
+    "method": "search",
+    "goal": "stress",
+    "variables": {
+     "Radius": [
+      3,
+      12
+     ],
+     "a": [
+      6,
+      10
+     ]
+    },
+    "limits": {
+     "disp": 1.2
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "part": "beam",
+   "statement": "梁高 12 到 30 mm 之间找，一阶频率越高越好，重量别超过 0.25 kg",
+   "holdout": true,
+   "answer": {
+    "method": "search",
+    "goal": "freq",
+    "variables": {
+     "Height": [
+      12,
+      30
+     ]
+    },
+    "limits": {
+     "mass": 0.25
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "part": "bracket",
+   "statement": "刚度要够，端部下垂控制在 1.5 毫米以内，底板厚度 5~12 毫米，竖板不动，求最省料",
+   "holdout": true,
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "a": [
+      5,
+      12
+     ]
+    },
+    "limits": {
+     "disp": 1.5
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "part": "plate",
+   "statement": "Try shell thicknesses of 2, 3 and 5 mm",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "x2": null
+    },
+    "points": [
+     {
+      "x2": 2
+     },
+     {
+      "x2": 3
+     },
+     {
+      "x2": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "part": "beam",
+   "statement": "安全系数不小于 2.5，变形不大于 1 mm，在 Q235、Q345、6061-T6 里选材料，梁高 10 到 30 mm，最轻",
+   "holdout": true,
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "Height": [
+      10,
+      30
+     ]
+    },
+    "limits": {
+     "safety": 2.5,
+     "disp": 1
+    },
+    "materials": [
+     "Q235",
+     "Q345",
+     "6061-T6"
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "part": "bracket",
+   "statement": "What is the lightest version that still keeps the maximum stress under 150 MPa?",
+   "holdout": true,
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "any_of": [
+     "a",
+     "b",
+     "Radius"
+    ],
+    "limits": {
+     "stress": 150
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "part": "bracket",
+   "statement": "底板厚从 6 mm 到 14 mm 分成 9 个点，画出应力曲线",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": [
+      6,
+      14
+     ]
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 7
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 9
+     },
+     {
+      "a": 10
+     },
+     {
+      "a": 11
+     },
+     {
+      "a": 12
+     },
+     {
+      "a": 13
+     },
+     {
+      "a": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "part": "beam",
+   "statement": "看看梁宽加到 30 mm 或者梁高加到 30 mm，哪个更划算",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "Width": null,
+     "Height": null
+    },
+    "points": [
+     {
+      "Width": 30
+     },
+     {
+      "Height": 30
+     }
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "part": "plate",
+   "statement": "板厚 2 到 8 mm，步长 0.5 mm，应力不超过 0.1 GPa，越薄越好",
+   "holdout": true,
+   "answer": {
+    "method": "search",
+    "goal": "mass",
+    "variables": {
+     "x2": [
+      2,
+      8,
+      0.5
+     ]
+    },
+    "limits": {
+     "stress": 100
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "part": "panel_zh",
+   "statement": "尺寸 a 分别取 6、8、11 mm，各算一遍比较，变形不超过 1 mm",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 11
+     }
+    ],
+    "limits": {
+     "disp": 1
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "part": "panel_en",
+   "statement": "Compare a = 6, 8 and 11 mm; the deflection must stay below 1 mm",
+   "holdout": true,
+   "answer": {
+    "method": "table",
+    "variables": {
+     "a": null
+    },
+    "points": [
+     {
+      "a": 6
+     },
+     {
+      "a": 8
+     },
+     {
+      "a": 11
+     }
+    ],
+    "limits": {
+     "disp": 1
+    }
+   }
+  }
+ ]
+}

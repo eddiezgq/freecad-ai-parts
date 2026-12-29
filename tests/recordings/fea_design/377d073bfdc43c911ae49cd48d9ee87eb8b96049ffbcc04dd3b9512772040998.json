@@ -1,0 +1,42 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "377d073bfdc43c911ae49cd48d9ee87eb8b96049ffbcc04dd3b9512772040998",
+  "response": {
+    "id": "4691b731-0776-431e-a7f5-b71bae2eff81",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": {
+        "quote": "分成 9 个点",
+        "unit": "个",
+        "value": 9
+      },
+      "goal": null,
+      "limits": [],
+      "materials": [],
+      "method": "table",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "14 mm",
+            "unit": "mm",
+            "value": 14
+          },
+          "low": {
+            "quote": "6 mm",
+            "unit": "mm",
+            "value": 6
+          },
+          "name": "a",
+          "percent": null,
+          "quote": "底板厚从 6 mm 到 14 mm 分成 9 个点",
+          "step": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "bd30360a78a3d816c10d91d9c118adc08635d6e11fb713085ef78239db5d4bfa",
+  "response": {
+    "id": "msg_011CiQs31bi9x1gfY5e71zSY",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "尽量轻"
+      },
+      "limits": [
+        {
+          "kind": "freq",
+          "quote": "一阶频率不低于 300 Hz",
+          "unit": "Hz",
+          "value": 300
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "10 到 40 mm",
+            "unit": "mm",
+            "value": 40
+          },
+          "low": {
+            "quote": "10 到 40 mm",
+            "unit": "mm",
+            "value": 10
+          },
+          "name": "Height",
+          "percent": null,
+          "quote": "只改梁高,10 到 40 mm,步长 1 mm",
+          "step": {
+            "quote": "步长 1 mm",
+            "unit": "mm",
+            "value": 1
+          }
+        }
+      ]
+    }
+  }
+}

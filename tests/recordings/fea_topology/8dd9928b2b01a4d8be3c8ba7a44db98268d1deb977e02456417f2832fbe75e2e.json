@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "8dd9928b2b01a4d8be3c8ba7a44db98268d1deb977e02456417f2832fbe75e2e",
+  "response": {
+    "id": "a1f1bf76-d5d7-45d8-a3b0-27d30951c1fb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 25,
+          "quote": "用料剩四分之一就行"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "打印件",
+        "way": "printed"
+      },
+      "min_wall": {
+        "quote": "最细的杆 5 mm",
+        "unit": "mm",
+        "value": 5
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

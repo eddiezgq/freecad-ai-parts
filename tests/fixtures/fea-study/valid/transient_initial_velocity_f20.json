@@ -1,0 +1,76 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "hammer",
+    "bodies": [
+      {
+        "id": "beam",
+        "step_path": "beam.step",
+        "material": "Q235"
+      },
+      {
+        "id": "block",
+        "step_path": "block.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "beam",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [],
+    "connections": [
+      {
+        "type": "contact",
+        "id": "c1",
+        "a": {
+          "body": "beam",
+          "faces": [
+            4
+          ]
+        },
+        "b": {
+          "body": "block",
+          "faces": [
+            1
+          ]
+        }
+      }
+    ],
+    "steps": [
+      {
+        "id": "t",
+        "type": "transient",
+        "method": "direct",
+        "end_time_s": 0.006,
+        "time_step_s": 0.0001,
+        "max_increment_s": 5e-05,
+        "amplitude": [
+          {
+            "time_s": 0,
+            "factor": 1
+          },
+          {
+            "time_s": 1,
+            "factor": 1
+          }
+        ],
+        "initial_velocity": [
+          {
+            "body": "block",
+            "velocity_m_s": [
+              0,
+              0,
+              -1.4
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

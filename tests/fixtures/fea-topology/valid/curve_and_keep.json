@@ -1,0 +1,66 @@
+{
+  "instance": {
+    "format": "fea-topology/1",
+    "name": "支架减重",
+    "study": {
+      "format": "fea-study/1",
+      "name": "beam",
+      "bodies": [
+        {
+          "id": "b1",
+          "step_path": "beam.step",
+          "material": "6061-T6"
+        }
+      ],
+      "supports": [
+        {
+          "type": "fixed",
+          "body": "b1",
+          "faces": [
+            1
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "type": "force",
+          "body": "b1",
+          "faces": [
+            2
+          ],
+          "vector_n": [
+            0,
+            0,
+            -100
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s",
+          "type": "static"
+        }
+      ]
+    },
+    "volume_ratios": [
+      0.6,
+      0.45,
+      0.3
+    ],
+    "min_size_mm": 5,
+    "keep": {
+      "faces": [
+        3,
+        4
+      ],
+      "depth_mm": 4
+    },
+    "case_weights": {
+      "up": 1,
+      "side": 0.5
+    },
+    "cell_mm": 1.5,
+    "max_iterations": 200,
+    "source": "手工"
+  }
+}

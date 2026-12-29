@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "d08b008b554f65548629133a4b0bc27c2484e82abed95b2c3b0916714d34fa8d",
+  "response": {
+    "id": "93267615-2f13-4427-ba97-e515436ed64d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 35,
+          "quote": "轻 35%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": {
+        "quote": "安装孔往里留 4 mm",
+        "unit": "mm",
+        "value": 4
+      },
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "最薄的地方 6 mm",
+        "unit": "mm",
+        "value": 6
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

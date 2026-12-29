@@ -1,0 +1,28 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "drop",
+    "bodies": [
+      {
+        "id": "case",
+        "step_path": "case.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [],
+    "loads": [],
+    "steps": [
+      {
+        "id": "d",
+        "type": "drop",
+        "drop_height_mm": 1000,
+        "down": [
+          0,
+          0,
+          -1
+        ],
+        "friction": 0.2
+      }
+    ]
+  }
+}

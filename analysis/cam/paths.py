@@ -343,10 +343,10 @@ def _follow(prof, f, stock_d, clear=CLEAR, comp=None):
     """comp="wear"（ADR-0227）：快移到起点那一段开 G42、最后快移回安全距离那一段 G40，轨迹不变"""
     z0, d0 = prof[0]
     xo = max(stock_d, max(d for _, d in prof)) + 2 * clear
-    mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+    mv = [{"t": "rapid", "x": d0, "z": clear}, {"t": "feed", "x": d0, "z": z0, "f": f, "lead": True}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+    mv += [{"t": "feed", "x": xo, "z": zl, "f": f, "exit": True}, {"t": "rapid", "x": xo, "z": clear}]
     if comp == "wear":
         mv[0]["comp"], mv[-1]["comp"] = "right", "off"
     return mv
@@ -391,7 +391,7 @@ def turn_rough(profile, stock_d, ap, f, allow_r=0.3, allow_z=0.1, profile_pass=T
         zstop = z_reach(tgt, d_new + 1e-6)
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
-                   {"t": "feed", "x": d_new + 2 * retract, "z": zstop + retract, "f": f},
+                   {"t": "feed", "x": d_new + 2 * retract, "z": zstop + retract, "f": f, "exit": True},
                    {"t": "rapid", "x": d_new + 2 * retract, "z": clear}]
         d = d_new
     if not profile_pass:
@@ -437,7 +437,7 @@ def turn_prime(profile, stock_d, ap, f, kappa_deg, f_plunge=None, allow_r=0.3, a
             x_in = d + 2 * retract
             if up is None or abs(up - x_in) > 1e-9:
                 mv.append({"t": "rapid", "x": x_in, "z": clear})
-            mv += [{"t": "rapid", "x": x_in, "z": zstop}, {"t": "feed", "x": d_new, "z": zstop, "f": fp},
+            mv += [{"t": "rapid", "x": x_in, "z": zstop}, {"t": "feed", "x": d_new, "z": zstop, "f": fp, "entry": True},
                    {"t": "feed", "x": d_new, "z": clear, "f": f}]
             up = d_new + 2 * retract
             mv.append({"t": "rapid", "x": up, "z": clear})
@@ -513,10 +513,11 @@ def turn_pattern(profile, stock_profile, ap, f, allow_r=0.3, allow_z=0.1, nose_r
             mv += [{"t": "rapid", "x": d0, "z": max(clear, z0 + clear)}, {"t": "feed", "x": d0, "z": z0, "f": f}]
         else:                                         # 起点在毛坯外面：在毛坯最大直径以外快移过去，沿 X 快移到离它 retract、进给到点
             mv += [{"t": "rapid", "x": xo, "z": max(clear, z0)}, {"t": "rapid", "x": xo, "z": z0},
-                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f}]
+                   {"t": "rapid", "x": d0 + 2 * retract, "z": z0}, {"t": "feed", "x": d0, "z": z0, "f": f, "entry": True}]
         mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in run[1:]]
         ze, de = run[-1]
-        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f} if ze > zmin_t + 1e-9 else {"t": "feed", "x": xo, "z": ze, "f": f},
+        mv += [{"t": "feed", "x": de + 2 * retract, "z": ze, "f": f, "exit": True} if ze > zmin_t + 1e-9
+               else {"t": "feed", "x": xo, "z": ze, "f": f, "exit": True},
                {"t": "rapid", "x": xo, "z": ze}, {"t": "rapid", "x": xo, "z": max(clear, ze)}]     # 终点在毛坯外（或轮廓左端）：沿 X 退出
     return mv
 
@@ -567,14 +568,14 @@ def _rough_type2(tgt, stock_d, ap, f, allow_r, allow_z, nose_r, clear, retract, 
             else:                                                    # 凹槽右边：在上面快移过去，进给下刀
                 h_in = min(stock_d, max([d, *(dd for z, dd in Q if z >= zr - 1e-12)])) + 2 * retract
                 mv += [{"t": "rapid", "x": h_in, "z": clear}, {"t": "rapid", "x": h_in, "z": zr},
-                       {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f}]
+                       {"t": "feed", "x": path[0][1], "z": path[0][0], "f": f, "entry": True}]
             mv += [{"t": "feed", "x": dd, "z": z, "f": f} for z, dd in path[1:]]
             if k1 == len(Q) - 1:                                     # 车到轮廓左端：沿 X 退出
-                mv += [{"t": "feed", "x": xo, "z": zl, "f": f}, {"t": "rapid", "x": xo, "z": clear}]
+                mv += [{"t": "feed", "x": xo, "z": zl, "f": f, "exit": True}, {"t": "rapid", "x": xo, "z": clear}]
                 continue
             r1 = min(retract, (zr - zl) / 2)
             h_out = min(stock_d, max([d, *(dd for z, dd in Q if z >= zl - 1e-12)])) + 2 * retract
-            mv += [{"t": "feed", "x": path[-1][1] + 2 * r1, "z": zl + r1, "f": f},      # 斜退后往右上快移出槽
+            mv += [{"t": "feed", "x": path[-1][1] + 2 * r1, "z": zl + r1, "f": f, "exit": True},      # 斜退后往右上快移出槽
                    {"t": "rapid", "x": h_out, "z": zl + 2 * r1}, {"t": "rapid", "x": h_out, "z": clear}]
         d = d_new
     return mv
@@ -643,11 +644,11 @@ def g71_expand(blocks, x0, z0, d, e, u, w, f):
         through = all(dd < xn + 1e-6 for _, dd in prof)       # 这一层一直没碰到轮廓：车到轮廓左端
         if through or zstop < prof[1][0] - 1e-6:              # 车进轮廓起点以左才走（书 6 章⑤：原判 z0，多一层空刀）
             mv += [{"t": "rapid", "x": xn, "z": z0}, {"t": "feed", "x": xn, "z": zstop, "f": f},
-                   {"t": "feed", "x": xn + 2 * e, "z": zstop + e, "f": f}, {"t": "rapid", "x": xn + 2 * e, "z": z0}]
+                   {"t": "feed", "x": xn + 2 * e, "z": zstop + e, "f": f, "exit": True}, {"t": "rapid", "x": xn + 2 * e, "z": z0}]
         x = xn
     mv += [{"t": "rapid", "x": prof[0][1], "z": z0}]
     mv += [{"t": "feed", "x": dd, "z": z, "f": f} for z, dd in prof[1:]]
-    mv += [{"t": "feed", "x": x0, "z": prof[-1][0], "f": f}, {"t": "rapid", "x": x0, "z": z0}]
+    mv += [{"t": "feed", "x": x0, "z": prof[-1][0], "f": f, "exit": True}, {"t": "rapid", "x": x0, "z": z0}]
     return mv
 
 
@@ -655,7 +656,7 @@ def g70_expand(blocks, x0, z0, f):
     """G70 精车循环：从起点沿 blocks 走一遍（第一个点快移），回起点"""
     mv = [{"t": "rapid", "x": blocks[0][0], "z": z0}]
     mv += [{"t": "feed", "x": x, "z": z, "f": f} for x, z in blocks[1:]]
-    mv += [{"t": "feed", "x": x0, "z": blocks[-1][1], "f": f}, {"t": "rapid", "x": x0, "z": z0}]
+    mv += [{"t": "feed", "x": x0, "z": blocks[-1][1], "f": f, "exit": True}, {"t": "rapid", "x": x0, "z": z0}]
     return mv
 
 
@@ -700,7 +701,7 @@ def cycle95_rough(contour, nose_r, fal, x0, z0, mid, vrt, f):
             for z, d in path:
                 mv.append({"t": "feed", "x": d, "z": z, "f": f})
                 xe, ze = d, z
-        mv += [{"t": "feed", "x": xe + 2 * vrt, "z": ze + vrt, "f": f}, {"t": "rapid", "x": xe + 2 * vrt, "z": z0}]
+        mv += [{"t": "feed", "x": xe + 2 * vrt, "z": ze + vrt, "f": f, "exit": True}, {"t": "rapid", "x": xe + 2 * vrt, "z": z0}]
         prev = xk
     mv += [{"t": "rapid", "x": x0, "z": z0}]
     return mv
@@ -711,7 +712,7 @@ def cycle95_finish(contour, nose_r, fal, x0, z0, f):
     沿轮廓车完（精车不留余量），两轴同时 G0 回起点"""
     prof = nose_comp(contour, nose_r)
     z_s, d_s = prof[0]
-    mv = [{"t": "rapid", "x": d_s, "z": min(z0, z_s + fal + nose_r + 1.0)}, {"t": "feed", "x": d_s, "z": z_s, "f": f}]
+    mv = [{"t": "rapid", "x": d_s, "z": min(z0, z_s + fal + nose_r + 1.0)}, {"t": "feed", "x": d_s, "z": z_s, "f": f, "lead": True}]
     mv += [{"t": "feed", "x": d, "z": z, "f": f} for z, d in prof[1:]]
     mv += [{"t": "rapid", "x": x0, "z": z0}]
     return mv
@@ -920,16 +921,16 @@ def turn_bore(inner, hole_d, ap, f, allow_r=0.3, f_finish=None, nose_r=0.0, clea
             zstop += allow_r
         if zstop < -1e-6:
             mv += [{"t": "rapid", "x": d_new, "z": clear}, {"t": "feed", "x": d_new, "z": zstop, "f": f},
-                   {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f},
+                   {"t": "feed", "x": d_new - 2 * retract, "z": zstop + retract, "f": f, "exit": True},
                    {"t": "rapid", "x": d_new - 2 * retract, "z": clear}]
         d = d_new
     mv.append({"t": "comment", "text": "精镗内轮廓（磨损模式刀补 G41 / G40）" if comp == "wear" else "精镗内轮廓"})
     ff = f_finish or f
     prof = nose_comp(inner, nose_r, inner=True)
     mv += [{"t": "rapid", "x": prof[0][1], "z": clear, **({"comp": "left"} if comp == "wear" else {})}]
-    mv += [{"t": "feed", "x": dd, "z": z, "f": ff} for z, dd in prof]
+    mv += [{"t": "feed", "x": dd, "z": z, "f": ff, **({"lead": True} if i == 0 else {})} for i, (z, dd) in enumerate(prof)]
     zl = prof[-1][0]
-    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
+    mv += [{"t": "feed", "x": hole_d, "z": zl, "f": ff, "exit": True}, {"t": "rapid", "x": hole_d, "z": clear, **({"comp": "off"} if comp == "wear" else {})}]
     return mv
 
 
@@ -1580,7 +1581,8 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
     安全高度移到 S → 下到上一层深度上方 0.5 → 进给下刀到本层 → 四分之一圆弧（半径 r、与轮廓相切）切到 P → 走一圈 →
     四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。
     comp="wear"（磨损模式，ADR-0225）：圆弧前后各加一段长 r 的直线（顺着圆弧端点的切线、往外），刀补在进来的直线上开
-    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿"""
+    （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿。
+    圆弧和磨损模式进出的直线带 "lead": True（只给刀路显示用，ADR-0343）"""
     def xy(m):
         return (m["x"], m["y"])
 
@@ -1616,24 +1618,24 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
             S2 = (S[0] + r * u0[0], S[1] + r * u0[1])
             out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
                     {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]},
-                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left"}]
+                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left", "lead": True}]
         else:
             out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
                     {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
         for q in range(1, k + 1):                       # 切入：圆心 c0，从 −t0 方向（S）转到 −u0 方向（P）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c0[0] - r * (t0[0] * math.cos(a) + u0[0] * math.sin(a)),
-                        "y": c0[1] - r * (t0[1] * math.cos(a) + u0[1] * math.sin(a)), "z": z, "f": f})
+                        "y": c0[1] - r * (t0[1] * math.cos(a) + u0[1] * math.sin(a)), "z": z, "f": f, "lead": True})
         out += [dict(x) for x in moves[i + 1:j]]
         E = loop[-1]
         c1 = (E[0] + r * u1[0], E[1] + r * u1[1])
         for q in range(1, k + 1):                       # 切出：圆心 c1，从 −u1 方向（E）转到 +t1 方向（Q）
             a = (math.pi / 2) * q / k
             out.append({"t": "feed", "x": c1[0] + r * (-u1[0] * math.cos(a) + t1[0] * math.sin(a)),
-                        "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f})
+                        "y": c1[1] + r * (-u1[1] * math.cos(a) + t1[1] * math.sin(a)), "z": z, "f": f, "lead": True})
         if comp == "wear":                              # 直线 Q→Q'：切线方向（+u1）出去，长 r，关补偿
             Q = (out[-1]["x"], out[-1]["y"])
-            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off"})
+            out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off", "lead": True})
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         i = j
     return out
@@ -1711,10 +1713,11 @@ def _unit2(a, b):
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
 
 
-def chain_leads(pts, r, seg_deg=5.0):
+def chain_leads(pts, r, seg_deg=5.0, side=1):
     """按链铣轮廓的切入、切出圆弧（ADR-0301）：pts 是刀心路径（顺铣，空的一边在走刀方向左边）。
     → (切入点表：从 S 到 P 前一点（不含 P）, 切出点表：E 之后到 Q（不含 E）)；四分之一圆弧、半径 r、在左边与路径相切，
-    按 seg_deg 一段离散。r ≤ 0 或路径退化 → ([], [])"""
+    按 seg_deg 一段离散。r ≤ 0 或路径退化 → ([], [])。
+    side = −1：空的一边在走刀方向右边（逆铣，ADR-0339），圆弧放右边"""
     pts = [tuple(p[:2]) for p in pts]
     if r <= 0 or len(pts) < 2:
         return [], []
@@ -1725,7 +1728,8 @@ def chain_leads(pts, r, seg_deg=5.0):
     if q0 is None or q1 is None:
         return [], []
     t0, t1 = _unit2(P, q0), _unit2(q1, E)
-    n0, n1 = (-t0[1], t0[0]), (-t1[1], t1[0])
+    sg = -1.0 if side < 0 else 1.0
+    n0, n1 = (-sg * t0[1], sg * t0[0]), (-sg * t1[1], sg * t1[0])
     k = max(2, math.ceil(90 / seg_deg))
     c0 = (P[0] + r * n0[0], P[1] + r * n0[1])
     c1 = (E[0] + r * n1[0], E[1] + r * n1[1])
@@ -1751,7 +1755,7 @@ def _ramp_spiral(pts, z_from, z_to, tan_a, f):
     for _ in range(m):
         for i in range(len(seg)):
             s += seg[i]
-            mv.append({"t": "feed", "x": pts[i + 1][0], "y": pts[i + 1][1], "z": z_from - dz * s / tot, "f": f})
+            mv.append({"t": "feed", "x": pts[i + 1][0], "y": pts[i + 1][1], "z": z_from - dz * s / tot, "f": f, "entry": True})
     mv[-1]["z"] = z_to
     return mv
 
@@ -1779,9 +1783,41 @@ def _ramp_zigzag(pts, z_from, z_to, tan_a, f):
     step, mv = dz / (2 * m), []
     for j in range(m):
         z0 = z_from - 2 * j * step
-        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step * a / s, "f": f} for a, q in fwd[1:]]
-        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step - step * a / s, "f": f} for a, q in back]
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step * a / s, "f": f, "entry": True} for a, q in fwd[1:]]
+        mv += [{"t": "feed", "x": q[0], "y": q[1], "z": z0 - step - step * a / s, "f": f, "entry": True} for a, q in back]
     mv[-1]["z"] = z_to
+    return mv
+
+
+def chain_trace3d(curves, z_top, f, f_plunge, clear=5.0, retract=2.0, note=""):
+    """三维链（ADR-0347）：curves 每条 {"pts": [(x, y, z), …] 刀尖路径（程序坐标）, "closed": bool}，可带 "layers"（各层点列，ADR-0352）。
+    起点上方快移到 z_top + clear → 快移到 max(z_top, 起点 z) + retract → 下刀速度切到起点 → 沿链切削 → 抬到 z_top + clear。
+    分层：封闭链在起点直接下到下一层；开放链层间抬到 max(z_top, 上一层与这一层最高处) + retract、快移回起点再下刀"""
+    mv = [{"t": "comment", "text": note or "按链铣轮廓（三维链）"}]
+    for c in curves:
+        layers = c.get("layers") or [c["pts"]]
+        prev, prev_hi = None, z_top
+        for lp in layers:
+            pts = [tuple(float(v) for v in p[:3]) for p in lp]
+            if len(pts) < 2:
+                continue
+            if c.get("closed") and math.dist(pts[0], pts[-1]) > 1e-6:
+                pts.append(pts[0])
+            x0, y0, z0 = pts[0]
+            if prev is not None and c.get("closed") and math.dist(prev[:2], (x0, y0)) < 1e-6:
+                mv.append({"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge})    # 封闭链：在起点直接下到下一层（ADR-0352）
+            else:
+                hi = max(z_top, prev_hi, *(p[2] for p in pts)) + retract if prev is not None else None
+                if prev is not None:                                                   # 开放链：层间抬到链最高处以上 retract、回起点
+                    mv += [{"t": "rapid", "x": prev[0], "y": prev[1], "z": hi}, {"t": "rapid", "x": x0, "y": y0, "z": hi}]
+                else:
+                    mv += [{"t": "rapid", "x": x0, "y": y0, "z": z_top + clear}]
+                mv += [{"t": "rapid", "x": x0, "y": y0, "z": max(z_top, z0) + retract},
+                       {"t": "feed", "x": x0, "y": y0, "z": z0, "f": f_plunge}]
+            mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y, z in pts[1:]]
+            prev, prev_hi = pts[-1], max(p[2] for p in pts)
+        if prev is not None:
+            mv.append({"t": "rapid", "x": prev[0], "y": prev[1], "z": z_top + clear})
     return mv
 
 
@@ -1805,7 +1841,7 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
         deep = z_top - float(c["z"])
         n = _layers(deep, step_down) if deep > 1e-9 else 1
         zs = [z_top - deep * k / n for k in range(1, n + 1)] if deep > 1e-9 else [float(c["z"])]
-        lin, lout = chain_leads(pts, float(c.get("lead_r") or 0.0))
+        lin, lout = chain_leads(pts, float(c.get("lead_r") or 0.0), side=c.get("lead_side", 1))
         rd = float(c.get("ramp_deg") or 0.0)
         if rd and not 0 < rd <= 30:
             raise CamError("按链铣轮廓：斜线下刀角要在 0–30° 之间")
@@ -1815,12 +1851,13 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
             mv += [{"t": "rapid", "x": S[0], "y": S[1], "z": z_top + clear}, {"t": "rapid", "x": S[0], "y": S[1], "z": hi}]
             if closed:
                 mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z_top, "f": f_plunge})
-                mv += [{"t": "feed", "x": x, "y": y, "z": z_top, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z_top, "f": f, "lead": True} for x, y in (lin[1:] + [pts[0]] if lin else [])]
                 zp = z_top
                 for z in zs:
                     mv += _ramp_spiral(pts, zp, z, ta, f)
                     zp = z
-                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f} for x, y in pts[1:] + lout]
+                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f} for x, y in pts[1:]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": zs[-1], "f": f, "lead": True} for x, y in lout]
                 E = lout[-1] if lout else pts[-1]
             else:
                 zp = z_top
@@ -1828,9 +1865,10 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
                     if k:
                         mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
                     mv.append({"t": "feed", "x": S[0], "y": S[1], "z": zp, "f": f_plunge})
-                    mv += [{"t": "feed", "x": x, "y": y, "z": zp, "f": f} for x, y in (lin[1:] + [pts[0]] if lin else [])]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": zp, "f": f, "lead": True} for x, y in (lin[1:] + [pts[0]] if lin else [])]
                     mv += _ramp_zigzag(pts, zp, z, ta, f)
-                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:] + lout]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:]]
+                    mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lout]
                     E = lout[-1] if lout else pts[-1]
                     mv.append({"t": "rapid", "x": E[0], "y": E[1], "z": hi})
                     zp = z
@@ -1843,7 +1881,9 @@ def chain_contour(curves, z_top, step_down, f, f_plunge, clear=5.0, retract=2.0,
                 if k:
                     mv.append({"t": "rapid", "x": S[0], "y": S[1], "z": hi})
                 mv.append({"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f_plunge})
-                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in lin[1:] + pts + lout]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lin[1:] + [pts[0]]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f} for x, y in pts[1:]]
+                mv += [{"t": "feed", "x": x, "y": y, "z": z, "f": f, "lead": True} for x, y in lout]
                 mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": hi})
             mv.append({"t": "rapid", "x": Q[0], "y": Q[1], "z": z_top + clear})
             continue

@@ -171,6 +171,7 @@ class Replay:
             h = self._h or math.ceil(max(0.2, max(x1 - x0, y1 - y0) / 250.0) * 100 - 1e-9) / 100   # 取到 0.01 的整数倍（书 25 章⑤）
             pad = max([v.get("d", 10.0) for v in self.tools.values()] + [10.0])
             self._stock0 = DX.Dexel.box([x0, y0, top - height], [x1, y1, top], h, pad=pad)
+            _stock_solid(self._stock0, st)
             if all(f["home"] or (f.get("axis_b") is None and np.allclose(f["axis"], (0.0, 0.0, 1.0))) for f in self.frames):
                 self._stock0.vol_k = 2                  # 三轴竖直刀具：去除体积只用 Z 组（X、Y 组在水平面上有一阶误差，书 25 章⑤）
             self._specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items()
@@ -207,6 +208,7 @@ class Replay:
         h = self._h or math.ceil(max(0.2, max(x1 - x0, y1 - y0) / 250.0) * 100 - 1e-9) / 100   # 与 _build 同一个网格
         pad = max([v.get("d", 10.0) for v in self.tools.values()] + [10.0])
         dx = DX.Dexel.box([x0, y0, top - height], [x1, y1, top], h, pad=pad)
+        _stock_solid(dx, st)
         if all(f["home"] or (f.get("axis_b") is None and np.allclose(f["axis"], (0.0, 0.0, 1.0))) for f in self.frames):
             dx.vol_k = 2                                # 同 _build：三轴竖直刀具只用 Z 组算体积
         specs = {k: {**v, "L": v.get("L") or 3 * v.get("d", 10.0)} for k, v in self.tools.items() if v.get("kind") != "probe"}
@@ -439,6 +441,17 @@ def solid_mesh(dx: DX.Dexel, stride: int = 1):
         q = np.where(enter[:, None], q[:, ::-1], q)     # 进料边：外面在 −a 一侧，翻过来
         T += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
     return V, np.concatenate(T)
+
+
+def _stock_solid(dx, st) -> None:
+    """毛坯模型（铸锻件、圆棒、上一道工序的工件；ADR-0286、ADR-0321）：回放与三维比对的初始毛坯按它的三角网格（程序坐标），
+    三向射线逐根求交，是模型本身的形状；没给就是长方体"""
+    tris = st.get("triangles")
+    if tris is None or not len(tris):
+        return
+    tris = np.asarray(tris, float).reshape(-1, 3, 3)
+    for k in range(3):
+        dx._set_from_triangles(k, tris)
 
 
 def solid_deviation(stock: DX.Dexel, points: dict, tris=None, tol: float = 0.01, stride: int = 1):

@@ -1,0 +1,41 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "0d1a4dc52245e0c37c234622d5759c6c9d250d2c2b033ef89742c7b99d24478c",
+  "response": {
+    "id": "5c2746bb-99c9-4e9d-b1d5-1ec7161adea6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "Reduce weight by 50%"
+        }
+      ],
+      "beyond": [
+        "first frequency above 80 Hz"
+      ],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": [
+        {
+          "case": "lift",
+          "quote": "weight lift 3 and brake 1",
+          "value": 3
+        },
+        {
+          "case": "brake",
+          "quote": "weight lift 3 and brake 1",
+          "value": 1
+        }
+      ]
+    }
+  }
+}

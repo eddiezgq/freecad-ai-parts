@@ -28,7 +28,7 @@ def field_rows(category: str) -> list[FieldRow]:
     for tgt, (t, _refs) in targets(category).items():
         name = tgt.rsplit("/", 1)[-1]
         if tgt.startswith("dims/"):
-            label = "外形 · " + DIM_NAMES.get(name, name)
+            label = "外形" + " · " + DIM_NAMES.get(name, name)
         elif tgt.startswith("ports/"):
             label = f"{tgt.split('/')[1]} · " + NAMES.get(name, name)
         else:

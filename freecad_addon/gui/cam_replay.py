@@ -214,7 +214,7 @@ class ReplayDock:
         it = self.items[max(0, idx)]
         mach = machines.get(self.job.Machine)
         self.side = it.get("side", "")
-        self.rp = R.Replay(it.get("gcode"), mach, it["replay_in"], it.get("checks"))
+        self.rp = R.Replay(it.get("gcode"), mach, CO.replay_input(self.job, it["replay_in"]), it.get("checks"))   # 毛坯模型（ADR-0321）
         self._machine_off()
         self.mv = None
         self._m_in = it["replay_in"].get("machine")

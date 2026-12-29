@@ -1,0 +1,29 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "6b6f4dc1af590579d4015f3098ac7c228d22575d8716a335f9713ae33fbd9165",
+  "response": {
+    "id": "8eb61cc9-5519-48da-9359-280dce2b77c0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [
+        "要留多少材料，或者去掉多少材料？"
+      ],
+      "symmetry": [
+        {
+          "axis": "z",
+          "quote": "上下对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

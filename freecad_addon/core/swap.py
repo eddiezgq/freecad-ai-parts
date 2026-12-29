@@ -43,7 +43,8 @@ def _label(c: Mapping) -> str:
 
 def suggest(layout: Mapping, instance: str, lookup: Callable[[str], dict | None],
             candidates: list[dict], requirement: Mapping | None = None, top_n: int = 5) -> dict:
-    """返回 {instance, current: {component_id, overall}, suggestions: [...], total}。
+    """返回 {instance, current: {component_id, overall}, suggestions: [...], total, blocked_by}。
+    blocked_by：一个都换不了时，换哪个都还不通过的那几条（先把它解决）。
     candidates 为组件库中同品类的组件（调用方给出，便于在库变大时先筛选）。"""
     current_item = next((i for i in layout.get("instances", []) if i["instance"] == instance), None)
     if current_item is None:
@@ -54,11 +55,14 @@ def suggest(layout: Mapping, instance: str, lookup: Callable[[str], dict | None]
     base = check(layout, lookup, requirement)
     before = {c["check"]: c["status"] for c in base["checks"]}
     out = []
+    stuck: set[tuple[str, str]] | None = None      # 每个候选都不通过的同一条（多半和换哪个零件无关，如少连了法兰）
     for comp in candidates:
         if comp["id"] == current["id"] or comp.get("category") != current.get("category"):
             continue
         r = check(_replaced(layout, instance, comp["id"]), lookup, requirement)
         if r["overall"] == "fail":
+            bad = {(_label(c), c["message"]) for c in r["checks"] if c["status"] == "fail"}
+            stuck = bad if stuck is None else stuck & bad
             continue
         changes = [f"{_label(c)}：{STATUS_TEXT.get(before.get(c['check']), before.get(c['check']))} → "
                    f"{STATUS_TEXT.get(c['status'], c['status'])}"
@@ -70,7 +74,8 @@ def suggest(layout: Mapping, instance: str, lookup: Callable[[str], dict | None]
     out.sort(key=lambda s: (_RANK.get(s.overall, 9), s.unknown_count,
                             float("inf") if s.mass_kg is None else s.mass_kg, s.component_id))
     return {"instance": instance, "current": {"component_id": current["id"], "overall": base["overall"]},
-            "suggestions": [s.to_dict() for s in out[:top_n]], "total": len(out)}
+            "suggestions": [s.to_dict() for s in out[:top_n]], "total": len(out),
+            "blocked_by": [] if out else [f"{a}：{b}" for a, b in sorted(stuck or ())]}
 
 
 def swap_calls(layout: Mapping, instance: str, component_id: str) -> list[tuple[str, dict]]:

@@ -617,6 +617,9 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         from freecad_addon.gui.ai_design_panel import AiDesignCommand
 
         FreeCADGui.addCommand("FAP_AiDesign", AiDesignCommand())
+        from freecad_addon.fc import ai_part_doc
+
+        ai_part_doc.watch()                                # 打开旧文件改了 AI 设计的零件，也要标“校核结论已过期”（ADR-0330）
         from freecad_addon.gui.robot_design_panel import RobotDesignCommand
 
         FreeCADGui.addCommand("FAP_RobotDesign", RobotDesignCommand())
@@ -639,7 +642,9 @@ class AiPartsWorkbench(FreeCADGui.Workbench):
         FreeCADGui.addCommand("FAP_RecordVideo", RecordVideoCommand())
         FreeCADGui.addCommand("FAP_FirstRun", FirstRunCommand())
         from freecad_addon.fc import template_doc
+        from freecad_addon.gui import relang
 
+        relang.install(_main_window())       # 切换语言时已打开的窗口跟着换（不用重启）
         template_doc.watch()                 # 打开的文档里有开源整机模板的，接上模型（ADR-0142 第 10 节）
         FreeCADGui.addCommand("FAP_License", LicenseCommand())
         FreeCADGui.addCommand("FAP_Help", HelpCommand())

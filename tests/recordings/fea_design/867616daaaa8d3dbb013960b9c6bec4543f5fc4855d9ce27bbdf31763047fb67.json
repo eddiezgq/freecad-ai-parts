@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "867616daaaa8d3dbb013960b9c6bec4543f5fc4855d9ce27bbdf31763047fb67",
+  "response": {
+    "id": "msg_011CiQs7G3yXyqDeAHDmr2qN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "越薄越好"
+      },
+      "limits": [
+        {
+          "kind": "stress",
+          "quote": "应力不超过 0.1 GPa",
+          "unit": "GPa",
+          "value": 0.1
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "2 到 8 mm",
+            "unit": "mm",
+            "value": 8
+          },
+          "low": {
+            "quote": "2 到 8 mm",
+            "unit": "mm",
+            "value": 2
+          },
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚 2 到 8 mm，步长 0.5 mm",
+          "step": {
+            "quote": "步长 0.5 mm",
+            "unit": "mm",
+            "value": 0.5
+          }
+        }
+      ]
+    }
+  }
+}

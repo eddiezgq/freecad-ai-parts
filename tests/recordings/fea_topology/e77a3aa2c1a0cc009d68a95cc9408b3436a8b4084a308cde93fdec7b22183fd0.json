@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "e77a3aa2c1a0cc009d68a95cc9408b3436a8b4084a308cde93fdec7b22183fd0",
+  "response": {
+    "id": "msg_011CiV5jfWnGXFg2LsRf6PDw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 40,
+          "quote": "留四成"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "沿 y 方向等截面",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

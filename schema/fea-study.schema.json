@@ -299,6 +299,9 @@
           },
           "layup": {
             "$ref": "#/$defs/layup"
+          },
+          "fracture": {
+            "$ref": "#/$defs/fracture_material"
           }
         },
         "required": [
@@ -573,8 +576,8 @@
       }
     },
     "supports": {
+      "description": "支承。全靠接地的轴承、弹簧连接固定的（两端轴承的转轴）可以是空的；没有连接时至少一个（ADR-0344）；跌落不带支承（ADR-0350）",
       "type": "array",
-      "minItems": 1,
       "items": {
         "oneOf": [
           {
@@ -591,6 +594,9 @@
           },
           {
             "$ref": "#/$defs/elastic_support"
+          },
+          {
+            "$ref": "#/$defs/remote_displacement"
           },
           {
             "$ref": "#/$defs/point_spring"
@@ -675,6 +681,18 @@
           },
           {
             "$ref": "#/$defs/collapse"
+          },
+          {
+            "$ref": "#/$defs/fracture"
+          },
+          {
+            "$ref": "#/$defs/crack_growth"
+          },
+          {
+            "$ref": "#/$defs/rotor"
+          },
+          {
+            "$ref": "#/$defs/drop"
           }
         ]
       }
@@ -686,6 +704,13 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "单元尺寸；不写时取包围盒对角线 / 30"
+        },
+        "curvature_elements": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 48,
+          "default": 16,
+          "description": "圆角、圆孔按曲率加密：一整圈划几个单元（ADR-0335）。小圆角很多的薄壁件可以取小，另配两套网格核查误差"
         },
         "refine_faces": {
           "$ref": "#/$defs/face_list",
@@ -1393,6 +1418,15 @@
         }
       },
       "additionalProperties": false
+    },
+    "cracks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "裂纹（ADR-0326，细则-F16）。各条分开算，不算互相影响",
+      "items": {
+        "$ref": "#/$defs/crack"
+      }
     }
   },
   "required": [
@@ -1864,6 +1898,87 @@
       ],
       "additionalProperties": false
     },
+    "remote_displacement": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/where"
+        }
+      ],
+      "description": "远端约束（ADR-0348）：在 point_mm 给定位移、转角（绕整体坐标轴），通过这些面传给零件；没写的方向自由",
+      "properties": {
+        "type": {
+          "const": "remote_displacement"
+        },
+        "body": true,
+        "faces": true,
+        "point_mm": {
+          "$ref": "#/$defs/vec3"
+        },
+        "behavior": {
+          "enum": [
+            "deformable",
+            "rigid"
+          ],
+          "description": "连接方式，必填：deformable = 约束这些面的平均位移和平均转角，面可以变形；rigid = 这些面连成一个刚体"
+        },
+        "ux_mm": {
+          "type": "number"
+        },
+        "uy_mm": {
+          "type": "number"
+        },
+        "uz_mm": {
+          "type": "number"
+        },
+        "rx_deg": {
+          "type": "number"
+        },
+        "ry_deg": {
+          "type": "number"
+        },
+        "rz_deg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "point_mm",
+        "behavior"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "ux_mm"
+          ]
+        },
+        {
+          "required": [
+            "uy_mm"
+          ]
+        },
+        {
+          "required": [
+            "uz_mm"
+          ]
+        },
+        {
+          "required": [
+            "rx_deg"
+          ]
+        },
+        {
+          "required": [
+            "ry_deg"
+          ]
+        },
+        {
+          "required": [
+            "rz_deg"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "remote_load": {
       "allOf": [
         {
@@ -1889,6 +2004,13 @@
         "case": {
           "$ref": "#/$defs/id",
           "description": "所属工况（load_cases 里的 id）"
+        },
+        "behavior": {
+          "enum": [
+            "deformable",
+            "rigid"
+          ],
+          "description": "连接方式：deformable = 按静力等效分配，面可以变形（不写时的做法）；rigid = 这些面连成一个刚体（ADR-0348）"
         }
       },
       "required": [
@@ -2513,7 +2635,7 @@
     },
     "transient": {
       "type": "object",
-      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
+      "description": "瞬态（ADR-0093 F5）：算例的载荷 × 随时间变化的系数，初始静止（完全法可另给起步速度）。method = modal 模态叠加（只用于线性模型）；direct 完全法（隐式直接积分，可带接触、弹塑性、大变形，ADR-0299）",
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -2613,6 +2735,29 @@
             "f2_hz"
           ],
           "additionalProperties": false
+        },
+        "initial_velocity": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "完全法：哪个零件以多大速度起步（ADR-0350）；没写的零件从静止开始",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "velocity_m_s": {
+                "$ref": "#/$defs/vec3",
+                "description": "整体坐标下的速度"
+              }
+            },
+            "required": [
+              "body",
+              "velocity_m_s"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -2650,13 +2795,14 @@
           "max_increment_s": false,
           "increment_check": false,
           "large_deformation": false,
-          "rayleigh": false
+          "rayleigh": false,
+          "initial_velocity": false
         }
       }
     },
     "mass": {
       "type": "object",
-      "description": "附加质量（ADR-0093 补充十）：装在这些面上的外购件（电机、减速器、负载等）的质量，按节点面积分到各节点；随该实体的重力 / 惯性加速度一起受力，在模态与动力学里计入惯性。只算平动质量，不计它自身的转动惯量和刚度",
+      "description": "附加质量（ADR-0093 补充十）：装在这些面上的外购件（电机、减速器、负载等）的质量，按节点面积分到各节点；随该实体的重力 / 惯性加速度一起受力，在模态与动力学里计入惯性。不写 inertia_kg_m2 时只算平动质量，不计它自身的转动惯量",
       "properties": {
         "type": {
           "const": "mass"
@@ -2675,6 +2821,41 @@
           "type": "string",
           "maxLength": 80,
           "description": "写明是什么（如“j2 电机 + 减速器，样本质量”）"
+        },
+        "point_mm": {
+          "$ref": "#/$defs/vec3",
+          "description": "质心位置；不写 = 按节点面积分在面上（ADR-0348）"
+        },
+        "inertia_kg_m2": {
+          "type": "object",
+          "description": "绕质心、沿整体坐标轴的转动惯量，三个都写；写了必须写 point_mm（ADR-0348）",
+          "properties": {
+            "ixx": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "iyy": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "izz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "ixx",
+            "iyy",
+            "izz"
+          ],
+          "additionalProperties": false
+        },
+        "behavior": {
+          "enum": [
+            "deformable",
+            "rigid"
+          ],
+          "description": "连接方式，写了 point_mm 才有意义：deformable（不写时的做法）或 rigid（ADR-0348）"
         }
       },
       "required": [
@@ -2683,6 +2864,14 @@
         "faces",
         "mass_kg"
       ],
+      "dependentRequired": {
+        "inertia_kg_m2": [
+          "point_mm"
+        ],
+        "behavior": [
+          "point_mm"
+        ]
+      },
       "additionalProperties": false
     },
     "vertex_list": {
@@ -3943,9 +4132,643 @@
         "imperfection"
       ],
       "additionalProperties": false
+    },
+    "crack": {
+      "type": "object",
+      "description": "一条平面裂纹（ADR-0326）。椭圆、半椭圆或四分之一椭圆；要开进网格的是它与零件相交的部分",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "body": {
+          "$ref": "#/$defs/id"
+        },
+        "shape": {
+          "enum": [
+            "surface",
+            "corner",
+            "embedded"
+          ],
+          "description": "surface 表面半椭圆；corner 棱边上的四分之一椭圆；embedded 零件内部的椭圆"
+        },
+        "center_mm": {
+          "$ref": "#/$defs/vec3",
+          "description": "椭圆中心，整体坐标：surface 在表面上，corner 在棱边上，embedded 在零件里面"
+        },
+        "depth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "半轴 a：surface、corner 是向里的深度，embedded 是沿 depth_direction 的半轴"
+        },
+        "half_length_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "半轴 c：surface 是表面长度的一半，corner、embedded 是另一根半轴"
+        },
+        "normal": {
+          "$ref": "#/$defs/vec3",
+          "description": "裂纹面的法向。不写时取没有裂纹时该处最大主应力的方向，报告写明"
+        },
+        "depth_direction": {
+          "$ref": "#/$defs/vec3",
+          "description": "深度 a 的方向；自动去掉沿法向的分量。surface 不写时取表面的内法向；corner 必填；embedded 在 a 与 c 不等时必填"
+        },
+        "size_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "尺寸依据：探伤测得的，或者探伤能发现的最小尺寸。没有缺省值"
+        }
+      },
+      "required": [
+        "id",
+        "body",
+        "shape",
+        "center_mm",
+        "depth_mm",
+        "half_length_mm",
+        "size_basis"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "shape": {
+            "const": "corner"
+          }
+        },
+        "required": [
+          "shape"
+        ]
+      },
+      "then": {
+        "required": [
+          "depth_direction"
+        ]
+      }
+    },
+    "crack_growth_law": {
+      "description": "疲劳裂纹扩展速率（ADR-0326）：选材料库，或自己写常数",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "裂纹扩展数据库（schema/crack-growth.schema.json）里的一条",
+          "properties": {
+            "library": {
+              "type": "string",
+              "minLength": 1,
+              "description": "数据库 id"
+            }
+          },
+          "required": [
+            "library"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "自己写常数，出处必填。da/dN = c × [ΔK ÷ (1 − R)^(1 − walker_m)]^n",
+          "properties": {
+            "c": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "系数：da/dN 用 mm/次，ΔK 用 MPa·√m"
+            },
+            "n": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "指数"
+            },
+            "walker_m": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "平均应力指数；不写表示不计平均应力的影响，报告写明"
+            },
+            "threshold_mpa_sqrt_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "门槛值 ΔKth；不写时不判“不扩展”"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "数据出处"
+            }
+          },
+          "required": [
+            "c",
+            "n",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "fracture_material": {
+      "type": "object",
+      "description": "断裂性能（ADR-0326）。断裂韧度不给缺省值：没写时只给应力强度因子，结论判 unknown，并反算所需的最小韧度",
+      "properties": {
+        "toughness_mpa_sqrt_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "断裂韧度，MPa·√m"
+        },
+        "toughness_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "韧度的出处和适用条件：试验报告、数据表；厚度、温度、取样方向"
+        },
+        "yield_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "屈服强度；不写时取材料库的值，材料库也没有就拒绝做失效评定"
+        },
+        "ultimate_mpa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "抗拉强度；不写时取材料库的值，再没有时塑性垮塌的截止点按 1.0（偏安全），报告写明"
+        },
+        "growth": {
+          "$ref": "#/$defs/crack_growth_law"
+        }
+      },
+      "dependentRequired": {
+        "toughness_mpa_sqrt_m": [
+          "toughness_basis"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "fracture": {
+      "type": "object",
+      "description": "裂纹应力强度因子与失效评定（ADR-0326）。算例里的全部载荷为工作载荷，线弹性、小变形",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "fracture"
+        },
+        "crack": {
+          "$ref": "#/$defs/id",
+          "description": "算哪条裂纹（cracks 里的 id）；一步只开这一条"
+        },
+        "required_factor": {
+          "type": "number",
+          "minimum": 1,
+          "default": 1.0,
+          "description": "载荷至少还要能放大几倍才算合格"
+        },
+        "limit_load": {
+          "description": "塑性极限载荷 ÷ 工作载荷。不写时失效评定判 unknown，只给应力强度因子和所需韧度",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "程序算：带裂纹的网格按理想弹塑性逐步加载。慢；到时限没算到极限时取已收敛到的载荷，是下限，偏安全",
+              "properties": {
+                "method": {
+                  "const": "compute"
+                },
+                "time_limit_s": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "时限（秒）",
+                  "default": 1200
+                }
+              },
+              "required": [
+                "method"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "description": "人给",
+              "properties": {
+                "method": {
+                  "const": "given"
+                },
+                "factor": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "塑性极限载荷是工作载荷的几倍"
+                },
+                "basis": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "依据：手册公式、另算的结果"
+                }
+              },
+              "required": [
+                "method",
+                "factor",
+                "basis"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "crack"
+      ],
+      "additionalProperties": false
+    },
+    "rotor": {
+      "type": "object",
+      "description": "转子动力学（ADR-0344）：绕轴线转动的回转体。用静止时的振型加陀螺项，算各阶频率随转速的变化、临界转速；给了不平衡量时算振幅。整个算例都是转动件，轴承用接地的轴承连接",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "rotor"
+        },
+        "axis": {
+          "$ref": "#/$defs/axis",
+          "description": "转轴；转速绕 dir 右手为正"
+        },
+        "max_speed_rpm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "算到多少转"
+        },
+        "operating_speed_rpm": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "工作转速：一个数，或 [最低, 最高]"
+        },
+        "required_margin_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "description": "工作转速与临界转速至少差几分之几（相对临界转速）。不写就只报距离，不判通过"
+        },
+        "attachments": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "装在轴上、没有画出来的转盘、齿轮、联轴器：刚性地连在这些面上",
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "faces": {
+                "$ref": "#/$defs/face_list"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "mass_kg": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "polar_inertia_kg_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "绕转轴的转动惯量"
+              },
+              "diametral_inertia_kg_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "绕过自身质心的横向轴的转动惯量"
+              },
+              "offset_mm": {
+                "type": "number",
+                "description": "质心到这些面中心的轴向距离，沿 axis.dir 为正；不写 = 0"
+              }
+            },
+            "required": [
+              "body",
+              "faces",
+              "mass_kg"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "bearings": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "给轴承连接补充的参数。x、y 是垂直于转轴的两个方向（x 由 x_dir 定）。没写的轴承用连接里的径向刚度",
+          "items": {
+            "type": "object",
+            "properties": {
+              "connection": {
+                "$ref": "#/$defs/id",
+                "description": "轴承连接的 id（接地）"
+              },
+              "k_xx_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "k_xy_n_per_mm": {
+                "type": "number"
+              },
+              "k_yx_n_per_mm": {
+                "type": "number"
+              },
+              "k_yy_n_per_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "c_xx_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "c_xy_n_s_per_mm": {
+                "type": "number"
+              },
+              "c_yx_n_s_per_mm": {
+                "type": "number"
+              },
+              "c_yy_n_s_per_mm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1,
+                "description": "数据出处：轴承样本、试验、油膜计算"
+              }
+            },
+            "required": [
+              "connection",
+              "basis"
+            ],
+            "dependentRequired": {
+              "k_xx_n_per_mm": [
+                "k_yy_n_per_mm"
+              ],
+              "k_yy_n_per_mm": [
+                "k_xx_n_per_mm"
+              ],
+              "k_xy_n_per_mm": [
+                "k_xx_n_per_mm"
+              ],
+              "k_yx_n_per_mm": [
+                "k_xx_n_per_mm"
+              ]
+            },
+            "additionalProperties": false
+          }
+        },
+        "x_dir": {
+          "$ref": "#/$defs/vec3",
+          "description": "bearings 里 x 的方向（自动投影到垂直于转轴的平面）；两个方向刚度相同时可不写"
+        },
+        "unbalance": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "faces": {
+                "$ref": "#/$defs/face_list"
+              },
+              "unbalance_g_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "不平衡量 = 质量 × 偏心距"
+              },
+              "angle_deg": {
+                "type": "number",
+                "description": "相位；不写 = 0"
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1,
+                "description": "出处：动平衡等级、实测"
+              }
+            },
+            "required": [
+              "body",
+              "faces",
+              "unbalance_g_mm"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "n_modes": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 200,
+          "default": 30,
+          "description": "用多少个振型"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "axis",
+        "max_speed_rpm"
+      ],
+      "additionalProperties": false
+    },
+    "crack_growth": {
+      "type": "object",
+      "description": "疲劳裂纹扩展寿命（ADR-0326）：按现有尺寸的一定比例长大，每次重画网格重算应力强度因子，累加循环次数。形状保持椭圆，等幅载荷。临界尺寸按应力强度因子达到断裂韧度判，不含塑性垮塌，报告写明",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "crack_growth"
+        },
+        "crack": {
+          "$ref": "#/$defs/id",
+          "description": "从哪条裂纹开始长（cracks 里的 id）"
+        },
+        "min_over_max": {
+          "type": "number",
+          "exclusiveMaximum": 1,
+          "description": "最小载荷 ÷ 最大载荷；算例里的全部载荷是最大载荷。0 = 脉动，−1 = 正负交替。小于 0 时只算受拉的一半"
+        },
+        "cycles_required": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "要求的循环次数"
+        },
+        "growth_step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "default": 0.25,
+          "description": "每次长大现有尺寸的几分之几"
+        },
+        "step_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "步长减半再算一遍，次数差超过 5 % 判 unknown；不做也判 unknown"
+        },
+        "size_sensitivity": {
+          "type": "boolean",
+          "default": true,
+          "description": "初始尺寸大一倍再算一遍；不做时尺寸敏感度判 unknown"
+        },
+        "inspection_factor": {
+          "type": "number",
+          "minimum": 1,
+          "description": "检查间隔 = 从现有尺寸长到临界尺寸的次数 ÷ 这个系数。不写就不给检查间隔"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "crack",
+        "min_over_max",
+        "cycles_required"
+      ],
+      "additionalProperties": false
+    },
+    "drop": {
+      "type": "object",
+      "description": "跌落（ADR-0350）：自由的零件以给定速度撞上不变形的平地面，从接触那一刻算起；隐式直接积分，计入大变形、重力，材料有塑性数据时计入塑性。算例不带支承",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "drop"
+        },
+        "drop_height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "自由落下的高度，撞击速度由 √(2gh) 换算；与 impact_speed_m_s 二选一"
+        },
+        "impact_speed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "撞击速度；与 drop_height_mm 二选一"
+        },
+        "down": {
+          "$ref": "#/$defs/vec3",
+          "description": "哪个方向朝下（整体坐标），决定以什么姿态着地；地面与它垂直，放在零件最低点"
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "零件与地面的摩擦系数。必填：光滑写 0，不替用户定"
+        },
+        "end_time_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "从接触开始算多久；不写由程序按零件的自由振动估，写进结果"
+        },
+        "time_step_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "输出时间间隔；不写由程序定"
+        },
+        "max_increment_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "积分步长上限；不写由程序定"
+        },
+        "increment_check": {
+          "type": "boolean",
+          "default": true,
+          "description": "完全法：步长上限减半再算一遍，位移、应力峰值差超过 5 % 判 unknown；不做这一遍也判 unknown"
+        },
+        "rayleigh": {
+          "type": "object",
+          "description": "完全法的瑞利阻尼 C = αM + βK：在 f1、f2 两个频率上阻尼比等于 damping_ratio，由程序换算 α、β；不写 = 无阻尼（报告写明）",
+          "properties": {
+            "damping_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 0.5
+            },
+            "f1_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "f2_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "damping_ratio",
+            "f1_hz",
+            "f2_hz"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "down",
+        "friction"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "drop_height_mm"
+          ]
+        },
+        {
+          "required": [
+            "impact_speed_m_s"
+          ]
+        }
+      ],
+      "additionalProperties": false
     }
   },
   "allOf": [
+    {
+      "if": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "connections"
+              ]
+            },
+            {
+              "properties": {
+                "steps": {
+                  "contains": {
+                    "properties": {
+                      "type": {
+                        "const": "drop"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "steps"
+              ]
+            }
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "supports": {
+            "minItems": 1
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {
@@ -3971,6 +4794,75 @@
               "properties": {
                 "type": {
                   "const": "collapse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "steps": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "fracture",
+                    "crack_growth"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "then": {
+        "required": [
+          "cracks"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "steps": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "drop"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "then": {
+        "properties": {
+          "supports": {
+            "maxItems": 0
+          },
+          "steps": {
+            "maxItems": 1
+          },
+          "loads": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "mass"
                 }
               }
             }

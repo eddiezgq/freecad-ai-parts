@@ -1,0 +1,22 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "housing/1",
+  "request_key": "ad5f970c4862173dd4691d57d512edef66ebf4271c6139b85d01e40928729fd8",
+  "response": {
+    "id": "msg_011CiPW2X9z1KG24MceFTkCp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "barrel_diameter_mm": 52,
+      "base_thickness_mm": 8.5,
+      "hole_pitch_x_mm": 0,
+      "hole_pitch_y_mm": 70,
+      "holes_per_side": 1,
+      "length_mm": 17,
+      "reason": "第1轮全部通过，只有底脚厚还有余量，其余尺寸已在几何下限，不能再减。长度17 mm：孔深12 加最小挡肩厚5。孔筒外径52 mm：Ø32 孔两侧各留10 mm 孔壁（端盖 M4）。孔距70 mm：螺钉头离立座刚好4 mm。底脚宽84 mm：孔边到外边3.7 mm，已接近3 mm 下限，再减收益很小，所以不动。每侧1个螺钉，不加筋。改动：底脚厚由10 mm 减到8.5 mm。底脚名义强度第1轮是3.12，要求2.0。弯曲强度大致与厚度平方成正比，8.5 mm 时约 3.12×(8.5/10)²≈2.25，仍大于2.0。底脚厚仍小于立座和孔筒的52 mm，所以按最厚处的强度折减不变。这是我的估算，不是程序算的数。底脚变薄后，底脚不掀起、防滑、螺钉强度（第1轮0.965，余量不大）和位移要由程序再核。如果螺钉强度或位移不过，就把底脚厚改回10 mm。",
+      "rib_thickness_mm": 0,
+      "width_mm": 84
+    }
+  }
+}

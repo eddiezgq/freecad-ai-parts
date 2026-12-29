@@ -101,3 +101,14 @@ def test_source_by_language():
     assert V._source("Timoshenko & Goodier, Theory of Elasticity（旋转圆盘 / rotating disc）", "en") == \
         "Timoshenko & Goodier, Theory of Elasticity (rotating disc)"
     assert V._source("Johnson, Contact Mechanics (1985), ch. 4", "zh") == "Johnson, Contact Mechanics (1985), ch. 4"
+
+
+def test_every_type_has_a_benchmark():
+    """覆盖表（细则-F19，对标表 10.2）：每种分析步、支承、载荷、连接至少一道标准题，每项核查至少一条测试；表与源码一致"""
+    from tools import fea_coverage as C
+
+    now = C.compute()
+    empty = [f"{g}/{k}" for g in (*C.GROUPS, "checks") for k, v in now[g].items() if not v]
+    assert not empty, f"没有验证题也没写原因：{empty}"
+    assert all(set(now[g]) == set(ts) for g, ts in C.types().items()) and len(now["checks"]) > 50
+    assert now == json.loads(C.OUT.read_text(encoding="utf-8")), "覆盖表过时：运行 python tools/fea_coverage.py"

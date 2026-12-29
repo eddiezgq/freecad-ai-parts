@@ -1,0 +1,36 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "818065cc0828466e9e3ee938e8b6077610468d23bc0dd30d0ccba9a8f1730a11",
+  "response": {
+    "id": "msg_011CiV5kJ7wapHg3PEhhdvzj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 30,
+          "quote": "Keep 30% of the material"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "3D printed",
+        "way": "printed"
+      },
+      "min_wall": {
+        "quote": "minimum wall 0.25 in",
+        "unit": "in",
+        "value": 0.25
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

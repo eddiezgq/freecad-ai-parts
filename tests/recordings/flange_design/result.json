@@ -1,0 +1,1143 @@
+{
+ "part_type": "flange",
+ "statement": "示范协作机器人 WQ-C5 肩关节 J2 的连接法兰（示意数据：载荷取自本机器人 J2 输出轴的设计，不是哪一款真机的数据）。\n法兰一面接零件库里的谐波减速器 CSF-25-100-2UH 的输出端，另一面接大臂。\n正常搬运时反复作用的载荷：扭矩 89.5 N·m，径向力 185 N，作用点离减速器输出端面 60 mm。\n偶尔一次的急停：扭矩 284 N·m，径向力 185 N，作用点离减速器输出端面 60 mm。\n减速器一侧用 12.9 级内六角螺钉，拧紧力矩 37 N·m，螺钉的摩擦系数 0.12。\n大臂一侧用 12.9 级 M6 内六角螺钉，拧紧力矩 15 N·m，螺钉的摩擦系数 0.12，孔数和分布圆由设计定。\n两边接合面都是干净的机加工面，接合面摩擦系数 0.15。\n贴减速器的一面做凸台，凸台高 3 mm，凸台直径不超过 62 mm，免得碰到减速器壳体；法兰外径不超过 110 mm。中间开走线孔，直径不小于 18 mm。\n材料 45 钢调质。安全系数不小于 1.5。在满足以上要求的前提下越轻越好。\n",
+ "conditions": {
+  "upstream": "reducer.harmonic-drive-llc.csf-25-100-2uh",
+  "bolts_a": {
+   "size": "M8",
+   "count": 8,
+   "pcd_mm": 42.0,
+   "property_class": "12.9",
+   "tightening_torque_nm": 37.0,
+   "friction": 0.12
+  },
+  "loads": [
+   {
+    "name": "正常搬运",
+    "alternating": true,
+    "torque_nm": 89.5,
+    "radial_force_n": 185.0,
+    "axial_force_n": 0.0,
+    "radial_offset_mm": 60.0
+   },
+   {
+    "name": "急停",
+    "alternating": false,
+    "torque_nm": 284.0,
+    "radial_force_n": 185.0,
+    "axial_force_n": 0.0,
+    "radial_offset_mm": 60.0
+   }
+  ],
+  "bolts_b": {
+   "property_class": "12.9",
+   "tightening_torque_nm": 15.0,
+   "friction": 0.12,
+   "size": "M6"
+  },
+  "material": "45-QT",
+  "interface_friction": 0.15,
+  "required_safety": 1.5,
+  "max_diameter_mm": 110.0,
+  "boss_max_diameter_mm": 62.0,
+  "boss_height_mm": 3.0,
+  "center_bore_min_mm": 18.0
+ },
+ "rejected": [],
+ "missing": [],
+ "quotes": [
+  {
+   "what": "上游零件",
+   "value": "CSF-25-100-2UH",
+   "unit": "",
+   "quote": "谐波减速器 CSF-25-100-2UH"
+  },
+  {
+   "what": "正常搬运 扭矩",
+   "value": 89.5,
+   "unit": "N·m",
+   "quote": "扭矩 89.5 N·m"
+  },
+  {
+   "what": "正常搬运 径向力",
+   "value": 185.0,
+   "unit": "N",
+   "quote": "径向力 185 N"
+  },
+  {
+   "what": "正常搬运 径向力到 A 面的距离",
+   "value": 60.0,
+   "unit": "mm",
+   "quote": "作用点离减速器输出端面 60 mm"
+  },
+  {
+   "what": "急停 扭矩",
+   "value": 284.0,
+   "unit": "N·m",
+   "quote": "扭矩 284 N·m"
+  },
+  {
+   "what": "急停 径向力",
+   "value": 185.0,
+   "unit": "N",
+   "quote": "径向力 185 N"
+  },
+  {
+   "what": "急停 径向力到 A 面的距离",
+   "value": 60.0,
+   "unit": "mm",
+   "quote": "作用点离减速器输出端面 60 mm"
+  },
+  {
+   "what": "A 面螺钉性能等级",
+   "value": "12.9",
+   "unit": "",
+   "quote": "12.9 级内六角螺钉"
+  },
+  {
+   "what": "A 面螺钉拧紧力矩",
+   "value": 37.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 37 N·m"
+  },
+  {
+   "what": "A 面螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数 0.12"
+  },
+  {
+   "what": "B 面螺钉性能等级",
+   "value": "12.9",
+   "unit": "",
+   "quote": "12.9 级 M6 内六角螺钉"
+  },
+  {
+   "what": "B 面螺钉拧紧力矩",
+   "value": 15.0,
+   "unit": "N·m",
+   "quote": "拧紧力矩 15 N·m"
+  },
+  {
+   "what": "B 面螺钉摩擦系数",
+   "value": 0.12,
+   "unit": "",
+   "quote": "螺钉的摩擦系数 0.12"
+  },
+  {
+   "what": "B 面螺钉规格",
+   "value": "M6",
+   "unit": "",
+   "quote": "12.9 级 M6 内六角螺钉"
+  },
+  {
+   "what": "材料",
+   "value": "45-QT",
+   "unit": "",
+   "quote": "材料 45 钢调质"
+  },
+  {
+   "what": "接合面摩擦系数",
+   "value": 0.15,
+   "unit": "",
+   "quote": "接合面摩擦系数 0.15"
+  },
+  {
+   "what": "安全系数要求",
+   "value": 1.5,
+   "unit": "",
+   "quote": "安全系数不小于 1.5"
+  },
+  {
+   "what": "外径上限",
+   "value": 110.0,
+   "unit": "mm",
+   "quote": "法兰外径不超过 110 mm"
+  },
+  {
+   "what": "凸台直径上限",
+   "value": 62.0,
+   "unit": "mm",
+   "quote": "凸台直径不超过 62 mm"
+  },
+  {
+   "what": "凸台高",
+   "value": 3.0,
+   "unit": "mm",
+   "quote": "凸台高 3 mm"
+  },
+  {
+   "what": "中心孔最小直径",
+   "value": 18.0,
+   "unit": "mm",
+   "quote": "直径不小于 18 mm"
+  }
+ ],
+ "questions": [
+  "减速器一侧（A 面）螺钉的规格、孔数和分布圆未给出",
+  "原话没有给出轴向力（把法兰拉离减速器的力），两种工况都按无轴向力处理，请确认"
+ ],
+ "assumptions": [
+  "预紧力按名义值，没有计拧紧的离散和使用中的松弛，由安全系数包住",
+  "外力全由夹紧力的减少承担、又全加在螺栓上，两边都取偏安全的，不估刚度比",
+  "下游零件的头下压强、上游零件的螺纹没有校核（不是本零件）"
+ ],
+ "rounds": [
+  {
+   "proposal": {
+    "diameter_mm": 100,
+    "thickness_mm": 12,
+    "boss_diameter_mm": 60,
+    "center_bore_mm": 20,
+    "b_count": 8,
+    "b_pcd_mm": 86,
+    "b_offset_deg": 22.5,
+    "reason": "初版方案。①凸台：A 孔外缘半径 21+4.5=25.5 mm，加 3 mm 边距至少需 Ø57，取 Ø60（不超过上限 62）。②中心孔：要求不小于 18，取 Ø20；与 A 面沉孔（内缘半径 13.5）之间还留有 3.5 mm 壁厚。③B 面孔整个放在凸台外：M6 孔按 Ø6 算，分布圆 Ø86（半径 43），孔内缘半径 40，离凸台边（半径 30）10 mm，满足至少 2 mm 并避开 R1 圆角；孔外缘半径 46，外径 Ø100（半径 50）时离外圆 4 mm，满足至少 3 mm。④B 面共 8 个孔，转角 22.5°，与 A 面孔错开；沉孔最大半径 28.5，B 孔内缘半径 40，净距远大于 2 mm。⑤盘厚 12：12+3=15，比沉孔深 9 多 6 mm（要求至少 3 mm），并给 B 面 M6 螺纹留出足够咬合长度。B 面分布圆大，传扭臂长，有利于防滑。防滑、强度等各项以程序计算结果为准，未通过的项再按数字调整。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "A 面孔边到凸台边",
+     "status": "pass",
+     "value": 4.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "B 面孔边到外圆",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔底到 A 面的厚度",
+     "status": "pass",
+     "value": 6.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔与 B 面孔的净距",
+     "status": "pass",
+     "value": 14.429,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻 B 面孔的净距",
+     "status": "pass",
+     "value": 26.911,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻沉孔的净距",
+     "status": "pass",
+     "value": 1.073,
+     "limit": "≥ 0.5 mm",
+     "note": "照零件库的孔位，只查沉孔不相碰"
+    },
+    {
+     "item": "中心孔直径",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 18 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "中心孔到沉孔的净距",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外圆比凸台大",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 0 mm"
+    },
+    {
+     "item": "B 面孔到凸台边（不骑边）",
+     "status": "pass",
+     "value": 10.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外径",
+     "status": "pass",
+     "value": 100.0,
+     "limit": "≤ 110 mm"
+    },
+    {
+     "item": "凸台直径",
+     "status": "pass",
+     "value": 60.0,
+     "limit": "≤ 62 mm"
+    },
+    {
+     "item": "A 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 7.47,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面防滑（急停）",
+     "status": "pass",
+     "value": 2.42,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（急停）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9579,
+     "limit": "≤ 1",
+     "note": "等效应力 929 MPa（拉 760、扭 309），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "A 面螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 498.4,
+     "limit": "≤ 710",
+     "note": "许用压强按 E295（Rm 470），VDI 2230:2015"
+    },
+    {
+     "item": "B 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 7.87,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 307.36,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面防滑（急停）",
+     "status": "pass",
+     "value": 2.63,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（急停）",
+     "status": "pass",
+     "value": 307.36,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9439,
+     "limit": "≤ 1",
+     "note": "等效应力 916 MPa（拉 742、扭 310），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "B 面螺纹咬合强度",
+     "status": "pass",
+     "value": 4.9,
+     "limit": 1.5,
+     "note": "螺纹长 12 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "盘的名义强度：沉孔下剩余厚度处",
+     "status": "pass",
+     "value": 3.6,
+     "limit": 1.5,
+     "note": "当量应力 98.7 MPa，对屈服强度"
+    },
+    {
+     "item": "盘的名义强度：凸台边缘处",
+     "status": "pass",
+     "value": 41.05,
+     "limit": 1.5,
+     "note": "当量应力 8.6 MPa，对屈服强度"
+    }
+   ],
+   "geometry": {
+    "diameter_mm": 100.0,
+    "thickness_mm": 12.0,
+    "boss_diameter_mm": 60.0,
+    "boss_height_mm": 3.0,
+    "root_fillet_mm": 1.0,
+    "bore_mm": 20.0,
+    "a": {
+     "size": "M8",
+     "count": 8,
+     "pcd_mm": 42.0,
+     "offset_deg": 0.0,
+     "hole_d_mm": 9,
+     "cb_d_mm": 15,
+     "cb_depth_mm": 9
+    },
+    "b": {
+     "size": "M6",
+     "count": 8,
+     "pcd_mm": 86.0,
+     "offset_deg": 22.5,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    }
+   },
+   "mass_kg": 0.63111,
+   "lighter_round": false
+  },
+  {
+   "proposal": {
+    "diameter_mm": 85,
+    "thickness_mm": 10,
+    "boss_diameter_mm": 58,
+    "center_bore_mm": 20,
+    "b_count": 8,
+    "b_pcd_mm": 72,
+    "b_offset_deg": 22.5,
+    "reason": "第 1 轮全部通过，但余量很大，可以减重。①B 面分布圆 86→72（半径 36）：M6 孔内缘半径 33，离凸台边（半径 29）4 mm，≥2 mm 且避开 R1 圆角；孔外缘半径 39，外径由 100 缩到 85，边距 3.5 mm（≥3）。B 面分布圆变小后传扭臂长减小约 16%，按第 1 轮数字估算急停防滑约 2.2，仍高于 1.5，需以程序结果为准。②盘厚 12→10：10+3=13，比沉孔深 9 多 4 mm（≥3）；沉孔下剩余厚度 4 mm，M6 螺纹仍有足够咬合长度，这两项余量需看程序结果。③凸台 60→58：A 孔外缘半径 25.5，边距 3.5 mm（≥3），同时让 B 孔离凸台边保持 4 mm。④中心孔仍取 Ø20，与沉孔壁厚 3.5 mm 不变。⑤B 孔仍为 8 个，转角 22.5°，与 A 面孔错开，沉孔外缘半径 28.5 到 B 孔内缘 33，净距远大于 2 mm。若盘的强度或咬合项未通过，再回退盘厚。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "A 面孔边到凸台边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "B 面孔边到外圆",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔底到 A 面的厚度",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔与 B 面孔的净距",
+     "status": "pass",
+     "value": 7.942,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻 B 面孔的净距",
+     "status": "pass",
+     "value": 21.553,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻沉孔的净距",
+     "status": "pass",
+     "value": 1.073,
+     "limit": "≥ 0.5 mm",
+     "note": "照零件库的孔位，只查沉孔不相碰"
+    },
+    {
+     "item": "中心孔直径",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 18 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "中心孔到沉孔的净距",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外圆比凸台大",
+     "status": "pass",
+     "value": 13.5,
+     "limit": "≥ 0 mm"
+    },
+    {
+     "item": "B 面孔到凸台边（不骑边）",
+     "status": "pass",
+     "value": 4.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外径",
+     "status": "pass",
+     "value": 85.0,
+     "limit": "≤ 110 mm"
+    },
+    {
+     "item": "凸台直径",
+     "status": "pass",
+     "value": 58.0,
+     "limit": "≤ 62 mm"
+    },
+    {
+     "item": "A 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 7.47,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面防滑（急停）",
+     "status": "pass",
+     "value": 2.42,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（急停）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9579,
+     "limit": "≤ 1",
+     "note": "等效应力 929 MPa（拉 760、扭 309），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "A 面螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 498.4,
+     "limit": "≤ 710",
+     "note": "许用压强按 E295（Rm 470），VDI 2230:2015"
+    },
+    {
+     "item": "B 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 6.68,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 246.38,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面防滑（急停）",
+     "status": "pass",
+     "value": 2.21,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（急停）",
+     "status": "pass",
+     "value": 246.38,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9444,
+     "limit": "≤ 1",
+     "note": "等效应力 916 MPa（拉 742、扭 310），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "B 面螺纹咬合强度",
+     "status": "pass",
+     "value": 4.08,
+     "limit": 1.5,
+     "note": "螺纹长 10 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "盘的名义强度：沉孔下剩余厚度处",
+     "status": "pass",
+     "value": 2.38,
+     "limit": 1.5,
+     "note": "当量应力 149.5 MPa，对屈服强度"
+    },
+    {
+     "item": "盘的名义强度：凸台边缘处",
+     "status": "pass",
+     "value": 32.58,
+     "limit": 1.5,
+     "note": "当量应力 10.9 MPa，对屈服强度"
+    }
+   ],
+   "geometry": {
+    "diameter_mm": 85.0,
+    "thickness_mm": 10.0,
+    "boss_diameter_mm": 58.0,
+    "boss_height_mm": 3.0,
+    "root_fillet_mm": 1.0,
+    "bore_mm": 20.0,
+    "a": {
+     "size": "M8",
+     "count": 8,
+     "pcd_mm": 42.0,
+     "offset_deg": 0.0,
+     "hole_d_mm": 9,
+     "cb_d_mm": 15,
+     "cb_depth_mm": 9
+    },
+    "b": {
+     "size": "M6",
+     "count": 8,
+     "pcd_mm": 72.0,
+     "offset_deg": 22.5,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    }
+   },
+   "mass_kg": 0.34773,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "diameter_mm": 81,
+    "thickness_mm": 9.5,
+    "boss_diameter_mm": 58,
+    "center_bore_mm": 20,
+    "b_count": 8,
+    "b_pcd_mm": 69,
+    "b_offset_deg": 22.5,
+    "reason": "第 2 轮全部通过，但外径和盘厚还有余量，继续减重。①B 面分布圆 72→69（半径 34.5）：M6 孔内缘半径 31.5，离凸台边（半径 29）2.5 mm，≥2 mm，仍整个落在凸台外；孔外缘半径 37.5，外径 85→81，边距 3.0 mm（刚好满足 ≥3）。②盘厚 10→9.5：9.5+3=12.5，比沉孔深 9 多 3.5 mm（≥3）；沉孔下剩余厚度 3.5 mm，按厚度平方估算盘的强度约 1.8，仍高于 1.5。B 面分布圆缩小后传扭臂长约减 4%，急停防滑约 2.1，仍高于 1.5；螺纹咬合长度略减，按 4.08 估算仍有余量。这几项以程序结果为准，若盘的强度或咬合未通过，则回退盘厚到 10。③凸台 58、中心孔 Ø20、孔数 8、转角 22.5° 不变：A 孔到凸台边 3.5 mm，中心孔到沉孔净距 3.5 mm，沉孔与 B 孔净距估算约 6.6 mm（≥2）。不再继续缩小凸台、中心孔或分布圆：这些已贴近 3 mm/2 mm 的下限。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "A 面孔边到凸台边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "B 面孔边到外圆",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔底到 A 面的厚度",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔与 B 面孔的净距",
+     "status": "pass",
+     "value": 6.604,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻 B 面孔的净距",
+     "status": "pass",
+     "value": 20.405,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻沉孔的净距",
+     "status": "pass",
+     "value": 1.073,
+     "limit": "≥ 0.5 mm",
+     "note": "照零件库的孔位，只查沉孔不相碰"
+    },
+    {
+     "item": "中心孔直径",
+     "status": "pass",
+     "value": 20.0,
+     "limit": "≥ 18 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "中心孔到沉孔的净距",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外圆比凸台大",
+     "status": "pass",
+     "value": 11.5,
+     "limit": "≥ 0 mm"
+    },
+    {
+     "item": "B 面孔到凸台边（不骑边）",
+     "status": "pass",
+     "value": 2.5,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外径",
+     "status": "pass",
+     "value": 81.0,
+     "limit": "≤ 110 mm"
+    },
+    {
+     "item": "凸台直径",
+     "status": "pass",
+     "value": 58.0,
+     "limit": "≤ 62 mm"
+    },
+    {
+     "item": "A 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 7.47,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面防滑（急停）",
+     "status": "pass",
+     "value": 2.42,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（急停）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9579,
+     "limit": "≤ 1",
+     "note": "等效应力 929 MPa（拉 760、扭 309），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "A 面螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 498.4,
+     "limit": "≤ 710",
+     "note": "许用压强按 E295（Rm 470），VDI 2230:2015"
+    },
+    {
+     "item": "B 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 6.42,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 233.63,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面防滑（急停）",
+     "status": "pass",
+     "value": 2.12,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（急停）",
+     "status": "pass",
+     "value": 233.63,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9445,
+     "limit": "≤ 1",
+     "note": "等效应力 916 MPa（拉 743、扭 310），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "B 面螺纹咬合强度",
+     "status": "pass",
+     "value": 3.88,
+     "limit": 1.5,
+     "note": "螺纹长 9.5 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "盘的名义强度：沉孔下剩余厚度处",
+     "status": "pass",
+     "value": 2.05,
+     "limit": 1.5,
+     "note": "当量应力 173.0 MPa，对屈服强度"
+    },
+    {
+     "item": "盘的名义强度：凸台边缘处",
+     "status": "pass",
+     "value": 31.08,
+     "limit": 1.5,
+     "note": "当量应力 11.4 MPa，对屈服强度"
+    }
+   ],
+   "geometry": {
+    "diameter_mm": 81.0,
+    "thickness_mm": 9.5,
+    "boss_diameter_mm": 58.0,
+    "boss_height_mm": 3.0,
+    "root_fillet_mm": 1.0,
+    "bore_mm": 20.0,
+    "a": {
+     "size": "M8",
+     "count": 8,
+     "pcd_mm": 42.0,
+     "offset_deg": 0.0,
+     "hole_d_mm": 9,
+     "cb_d_mm": 15,
+     "cb_depth_mm": 9
+    },
+    "b": {
+     "size": "M6",
+     "count": 8,
+     "pcd_mm": 69.0,
+     "offset_deg": 22.5,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    }
+   },
+   "mass_kg": 0.29041,
+   "lighter_round": true
+  },
+  {
+   "proposal": {
+    "diameter_mm": 80,
+    "thickness_mm": 9.5,
+    "boss_diameter_mm": 58,
+    "center_bore_mm": 22,
+    "b_count": 8,
+    "b_pcd_mm": 68,
+    "b_offset_deg": 22.5,
+    "reason": "第 3 轮全部通过，现在再减一点重量。①中心孔 Ø20→Ø22：中心孔到沉孔净距从 3.5 降到 2.5 mm（沉孔内缘半径 13.5，孔半径 11），仍≥2，去掉的材料比缩外径更多。②B 面分布圆 69→68（半径 34）：M6 孔内缘半径 31，离凸台边（半径 29）刚好 2.0 mm，仍整个在凸台外；孔外缘半径 37，外径 81→80，边距 3.0 mm。沉孔与 B 孔净距按几何估算约 6.2 mm（≥2）。B 面防滑急停按分布圆比例估算约 2.1，仍高于 1.5。③盘厚 9.5、凸台 58、孔数 8、转角 22.5° 不变：盘厚留着，因为沉孔下剩余厚度 3.5 mm 和螺纹咬合已贴近要求；凸台 58 使 A 孔到凸台边 3.5 mm，若再缩小就会让 B 孔内缘贴近凸台边，得不偿失。盘的强度、咬合等以程序结果为准，如果中心孔放大使沉孔下强度不够，则回退中心孔到 Ø20。"
+   },
+   "overall": "pass",
+   "feedback": "全部通过",
+   "items": [
+    {
+     "item": "A 面孔边到凸台边",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "B 面孔边到外圆",
+     "status": "pass",
+     "value": 3.0,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔底到 A 面的厚度",
+     "status": "pass",
+     "value": 3.5,
+     "limit": "≥ 3 mm"
+    },
+    {
+     "item": "沉孔与 B 面孔的净距",
+     "status": "pass",
+     "value": 6.164,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻 B 面孔的净距",
+     "status": "pass",
+     "value": 20.022,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "相邻沉孔的净距",
+     "status": "pass",
+     "value": 1.073,
+     "limit": "≥ 0.5 mm",
+     "note": "照零件库的孔位，只查沉孔不相碰"
+    },
+    {
+     "item": "中心孔直径",
+     "status": "pass",
+     "value": 22.0,
+     "limit": "≥ 18 mm",
+     "note": "原话要求"
+    },
+    {
+     "item": "中心孔到沉孔的净距",
+     "status": "pass",
+     "value": 2.5,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外圆比凸台大",
+     "status": "pass",
+     "value": 11.0,
+     "limit": "≥ 0 mm"
+    },
+    {
+     "item": "B 面孔到凸台边（不骑边）",
+     "status": "pass",
+     "value": 2.0,
+     "limit": "≥ 2 mm"
+    },
+    {
+     "item": "外径",
+     "status": "pass",
+     "value": 80.0,
+     "limit": "≤ 110 mm"
+    },
+    {
+     "item": "凸台直径",
+     "status": "pass",
+     "value": 58.0,
+     "limit": "≤ 62 mm"
+    },
+    {
+     "item": "A 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 7.47,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面防滑（急停）",
+     "status": "pass",
+     "value": 2.42,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面不分开（急停）",
+     "status": "pass",
+     "value": 209.45,
+     "limit": 1.5,
+     "note": "预紧力 27.7 kN"
+    },
+    {
+     "item": "A 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9579,
+     "limit": "≤ 1",
+     "note": "等效应力 929 MPa（拉 760、扭 309），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "A 面螺钉头下压强 MPa",
+     "status": "pass",
+     "value": 498.4,
+     "limit": "≤ 710",
+     "note": "许用压强按 E295（Rm 470），VDI 2230:2015"
+    },
+    {
+     "item": "B 面防滑（正常搬运）",
+     "status": "pass",
+     "value": 6.33,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（正常搬运）",
+     "status": "pass",
+     "value": 230.24,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面防滑（急停）",
+     "status": "pass",
+     "value": 2.09,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面不分开（急停）",
+     "status": "pass",
+     "value": 230.24,
+     "limit": 1.5,
+     "note": "预紧力 14.9 kN"
+    },
+    {
+     "item": "B 面螺钉强度（占保证应力）",
+     "status": "pass",
+     "value": 0.9445,
+     "limit": "≤ 1",
+     "note": "等效应力 916 MPa（拉 743、扭 310），保证应力 970 MPa；螺纹里的扭矩由摩擦系数算出"
+    },
+    {
+     "item": "B 面螺纹咬合强度",
+     "status": "pass",
+     "value": 3.88,
+     "limit": 1.5,
+     "note": "螺纹长 9.5 mm，按螺钉拧满全长"
+    },
+    {
+     "item": "盘的名义强度：沉孔下剩余厚度处",
+     "status": "pass",
+     "value": 2.09,
+     "limit": 1.5,
+     "note": "当量应力 170.1 MPa，对屈服强度"
+    },
+    {
+     "item": "盘的名义强度：凸台边缘处",
+     "status": "pass",
+     "value": 31.13,
+     "limit": 1.5,
+     "note": "当量应力 11.4 MPa，对屈服强度"
+    },
+    {
+     "item": "有限元强度（正常搬运）",
+     "status": "pass",
+     "value": 15.4,
+     "limit": 1.5,
+     "note": "最大当量应力 18 MPa，对静强度 19.88、对弯曲疲劳极限 15.40（按对称循环，偏保守）"
+    },
+    {
+     "item": "有限元强度（急停）",
+     "status": "pass",
+     "value": 6.39,
+     "limit": 1.5,
+     "note": "最大当量应力 56 MPa，对静强度 6.39"
+    }
+   ],
+   "geometry": {
+    "diameter_mm": 80.0,
+    "thickness_mm": 9.5,
+    "boss_diameter_mm": 58.0,
+    "boss_height_mm": 3.0,
+    "root_fillet_mm": 1.0,
+    "bore_mm": 22.0,
+    "a": {
+     "size": "M8",
+     "count": 8,
+     "pcd_mm": 42.0,
+     "offset_deg": 0.0,
+     "hole_d_mm": 9,
+     "cb_d_mm": 15,
+     "cb_depth_mm": 9
+    },
+    "b": {
+     "size": "M6",
+     "count": 8,
+     "pcd_mm": 68.0,
+     "offset_deg": 22.5,
+     "thread_d_mm": 6.0,
+     "pitch_mm": 1.0
+    }
+   },
+   "mass_kg": 0.27451,
+   "lighter_round": true,
+   "fea": {
+    "overall": "pass",
+    "runs": [
+     {
+      "load": "正常搬运",
+      "vm_max_mpa": 17.854,
+      "u_max_mm": 0.001158,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        185.0,
+        -0.0,
+        0.0
+       ],
+       "reaction_n": [
+        -185.000143,
+        -0.000108,
+        -1.4e-05
+       ],
+       "force_error_ratio": 9.704124432915187e-07,
+       "moment_error_ratio": 5.8110021516281774e-08
+      }
+     },
+     {
+      "load": "急停",
+      "vm_max_mpa": 55.511,
+      "u_max_mm": 0.003,
+      "trust": "pass",
+      "balance": {
+       "available": true,
+       "applied_n": [
+        185.0,
+        0.0,
+        -0.0
+       ],
+       "reaction_n": [
+        -185.000119,
+        1.7e-05,
+        2.4e-05
+       ],
+       "force_error_ratio": 6.638878221902372e-07,
+       "moment_error_ratio": 3.61995235923443e-08
+      }
+     }
+    ],
+    "mesh_mm": 4.0
+   }
+  }
+ ],
+ "ai": [
+  {
+   "id": "msg_011CiP6EJehL73BRF6Gcrx7R",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiP6FBsgrxp64LNRVSfuZ",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiP6GBDH6SLQfcKgPvakF",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiP6HJ3a5CbNEiBdNnzUC",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  },
+  {
+   "id": "msg_011CiP6JMzEBLf2HFfuZaCdX",
+   "provider": "claude",
+   "model": "claude-sonnet-5-5",
+   "simulated": false
+  }
+ ],
+ "chosen_round": 4,
+ "status": "pass"
+}

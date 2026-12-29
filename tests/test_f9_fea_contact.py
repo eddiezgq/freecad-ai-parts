@@ -8,6 +8,7 @@ import pytest
 
 from engine.workholding.elastic import Spring, solve
 from tests.test_fea_bench import _need_fea, _write
+from tests.verification import record
 
 K = 1000.0
 
@@ -45,6 +46,7 @@ def test_three_springs_statically_determinate(tmp_path):
     r = FC.solve(study(block(tmp_path), pts, [force("P", [100, 45, 40], [0, 0, -300])]), ccx())
     assert r["status"] == "ok" and not r["removed"]
     for n in pts:
+        record((f"三点支承 {n} 的反力", f"reaction at rest point {n}"), r["points"][n]["normal_n"], 100.0, tol=1e-3, unit="N", formula="F/3")
         assert r["points"][n]["normal_n"] == pytest.approx(100.0, rel=1e-3)
     assert r["balance"]["verdict"] == "pass"
     d = FC.face_displacement(r["surface"], [5], (0, 0, 1))
