@@ -238,7 +238,8 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
         vt = [t for _, t in vols]
 
         kind, side = {}, {}
-        fold = _fold_from_mesh(gmsh) if len(gmsh.model.getEntities(2)) > MANY_FACES else {}
+        many = len(gmsh.model.getEntities(2)) > MANY_FACES
+        fold = _fold_from_mesh(gmsh) if many else {}
 
         def flat(f):
             if f not in kind:
@@ -255,7 +256,7 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
             m = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(sign_at))), float)
             eps = 1e-4 * max(1.0, np.linalg.norm(p))
             inside = any(gmsh.model.isInside(3, v, list(sign_at + eps * m / max(np.linalg.norm(m), 1e-30))) for v in vt)
-            if flat(f):
+            if flat(f) or many:                                       # 参数法向朝里还是朝外，整个面都一样；面多时只问一次
                 side[f] = -1.0 if inside else 1.0
             return -n if inside else n
 

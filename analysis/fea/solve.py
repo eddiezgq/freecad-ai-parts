@@ -388,7 +388,7 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     hits = np.nonzero(np.isfinite(best))[0]
     outward: dict[int, int] = {}
     faces = np.unique(owner[hits])
-    if len(vols) == 1 and len(faces) > (200 if len(hits) > WALL_ASK_EACH else 1000):      # 上万个小平面时每面问一次也要七八分钟（细则-F21）
+    if len(vols) == 1 and len(hits) and len(gmsh.model.getEntities(2)) > 200:      # 面多时“在不在零件里”问一次要零点几秒，逐点、逐面问都要几分钟（细则-F21、F22）
         outward = _outward(gmsh, np.asarray(tri, np.int64)[solid_tri], owner, C, nrm, ln, vols[0], h)
     if not outward and len(hits) > WALL_ASK_EACH:                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
         for f in faces:
