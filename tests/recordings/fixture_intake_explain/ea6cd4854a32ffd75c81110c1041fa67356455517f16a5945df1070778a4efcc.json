@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ea6cd4854a32ffd75c81110c1041fa67356455517f16a5945df1070778a4efcc",
+  "response": {
+    "id": "msg_011CiVGVLk4hEp9vHcy4gd4h",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也夹得住，但压板的压瓦（压在零件外圆上的那块接触件）压到外圆上的压强（单位面积受的力）超过了不留印的上限，会在零件表面压出印子。想把压强降下来就得少拧力矩，可力矩拧少了夹紧力又不够，加工时零件可能松动打滑，两头顾不上。另外材料没给，程序是按 Q235 假定的，这个上限是按假定算的。"
+    }
+  }
+}

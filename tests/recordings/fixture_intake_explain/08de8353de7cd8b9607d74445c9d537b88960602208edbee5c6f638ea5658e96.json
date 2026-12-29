@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "08de8353de7cd8b9607d74445c9d537b88960602208edbee5c6f638ea5658e96",
+  "response": {
+    "id": "msg_011CiVHa7MfDiUpEjiekJeiw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可补的东西，所以这不是补件能解决的，没有哪一样可以先补。现在只能说按现有清单配不成，补件这条路走不通。",
+      "pick": 0,
+      "why": "{{g1}}：程序只认出了几种定位方式（定位就是把零件的位置卡死），而这个零件属于盘套类（又圆又带孔的盘状件），定位销要对上与主基准面垂直的孔，对不上就没法把位置卡死，零件装上去容易转动或晃动。{{g2}}：外圆的端面上找不到能围住中心、上下一路都是实体的支承点（托住零件的接触点），没有这样的落脚处，夹紧时零件会悬空翘起或被压变形。"
+    }
+  }
+}

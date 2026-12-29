@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "9faa62c1c555577ac42d77ac87eddd6abb60fcc5fee7bef2f5b56afd29e6a292",
+  "response": {
+    "id": "msg_011CiVGh1LbDQi74oKZHC9Kd",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，库里没有能补的东西可选，所以这不是补件能解决的，没有哪一样值得先补，选择编号填零。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具能拼出来，也能夹住零件，但按额定力矩、压力取上限去压时，零件里的最大应力（材料单位面积上承受的力）远远超过许用应力（材料允许承受的上限），零件会被压坏。要想不压坏，力矩就得拧得很小，可力矩那么小又夹不住，压坏和夹不住两头对不上。另外材料没给，程序是按默认材料假定的。"
+    }
+  }
+}
