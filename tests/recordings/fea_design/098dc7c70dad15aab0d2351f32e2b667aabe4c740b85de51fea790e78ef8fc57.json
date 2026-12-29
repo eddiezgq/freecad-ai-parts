@@ -1,0 +1,56 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-design/1",
+  "request_key": "098dc7c70dad15aab0d2351f32e2b667aabe4c740b85de51fea790e78ef8fc57",
+  "response": {
+    "id": "msg_011CiQs6WWMPzHHE8hsCxYyX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "lightest"
+      },
+      "limits": [
+        {
+          "kind": "stress",
+          "quote": "maximum stress under 150 MPa",
+          "unit": "MPa",
+          "value": 150
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": null,
+          "low": null,
+          "name": "a",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "b",
+          "percent": null,
+          "quote": null,
+          "step": null
+        },
+        {
+          "high": null,
+          "low": null,
+          "name": "Radius",
+          "percent": null,
+          "quote": null,
+          "step": null
+        }
+      ]
+    }
+  }
+}

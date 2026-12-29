@@ -65,6 +65,8 @@ def _lists(d: dict) -> dict:
 def run(setup: dict) -> dict:
     if setup.get("format") == "fea-study/1":
         return run_study(setup)
+    if setup.get("format") == "fea-topology/1":
+        return run_topology(setup)
     from analysis.fea import geometry, modal, solve, trust
 
     t0 = time.time()
@@ -112,6 +114,31 @@ def run(setup: dict) -> dict:
         return result.failed("fea", MODULE["version"], setup, f"没有算出：{exc}")
     return result.make("fea", MODULE["version"], setup, data, limitations=limits,
                        solver={"name": "CalculiX", "version": ccx_version(ccx) or "未知"}, elapsed_s=time.time() - t0)
+
+
+def run_topology(spec: dict, out_dir=None, watch=None) -> dict:
+    """三维拓扑优化（细则-F21，schema/fea-topology.schema.json）。out_dir：新实体 STEP 与复核文件放哪"""
+    from analysis.fea import solve
+    from analysis.fea import study as S
+    from analysis.fea.topology import core, model, solid
+    from analysis.fea.topology import study as T
+
+    t0 = time.time()
+    try:
+        T.validate(spec)
+        step = spec["study"]["bodies"][0]["step_path"]
+        if not Path(step).is_file():
+            return result.failed("fea", MODULE["version"], spec, f"找不到零件 STEP 文件：{step!r}")
+        ccx = find_ccx()
+        if ccx is None:
+            return result.failed("fea", MODULE["version"], spec, "本机没有 CalculiX（ccx）")
+        data, limits = T.run(spec, ccx, out_dir, watch)
+    except (core.Cancelled, solve.Cancelled) as exc:
+        return result.failed("fea", MODULE["version"], spec, f"已停止：{exc}")
+    except (model.TopologyInvalid, solid.SolidFailed, S.StudyInvalid, materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
+        return result.failed("fea", MODULE["version"], spec, f"没有算出：{exc}")
+    return result.make("fea", MODULE["version"], spec, data, limitations=limits, solver={"name": "CalculiX", "version": ccx_version(ccx) or "未知"},
+                       elapsed_s=time.time() - t0)
 
 
 def run_study(study: dict, keep_dir: str | None = None) -> dict:

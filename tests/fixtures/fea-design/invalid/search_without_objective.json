@@ -1,0 +1,93 @@
+{
+  "why": "自动找却没有目标",
+  "instance": {
+    "format": "fea-design/1",
+    "name": "最轻",
+    "study": {
+      "format": "fea-study/1",
+      "name": "beam",
+      "bodies": [
+        {
+          "id": "b1",
+          "step_path": "beam.step",
+          "material": "6061-T6"
+        }
+      ],
+      "supports": [
+        {
+          "type": "fixed",
+          "body": "b1",
+          "faces": [
+            1
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "type": "force",
+          "body": "b1",
+          "faces": [
+            2
+          ],
+          "vector_n": [
+            0,
+            0,
+            -100
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s",
+          "type": "static"
+        }
+      ]
+    },
+    "geometry": [
+      {
+        "body": "b1",
+        "document": "beam.FCStd",
+        "object": "Pad"
+      }
+    ],
+    "variables": [
+      {
+        "name": "h",
+        "label": "梁高",
+        "cad": "Sketch.Constraints.height",
+        "unit": "mm",
+        "low": 10,
+        "high": 20,
+        "step": 1
+      }
+    ],
+    "method": "search",
+    "metrics": [
+      {
+        "id": "m",
+        "kind": "mass"
+      },
+      {
+        "id": "vm",
+        "kind": "stress_max",
+        "step": "s"
+      },
+      {
+        "id": "u",
+        "kind": "displacement_max",
+        "step": "s"
+      }
+    ],
+    "source": "在变形不超过 1 mm 的前提下减重",
+    "constraints": [
+      {
+        "metric": "u",
+        "max": 1.0
+      }
+    ],
+    "search": {
+      "start_points": 8,
+      "max_solves": 30
+    }
+  }
+}
