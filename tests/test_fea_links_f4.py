@@ -19,6 +19,7 @@ import analysis
 from analysis.fea import links as LK
 from analysis.fea import study as S
 from tests.test_fea_bench import _faces, _need_fea, _plane, _write
+from tests.verification import record
 
 STEEL = "45-QT"
 E_STEEL = 210000.0          # 45-QT 的弹性模量（材料库），算参考值用
@@ -111,6 +112,7 @@ def test_spring_between_blocks(tmp_path):
              [{"type": "spring", "id": "k1", "a": {"body": "B", "faces": [_plane(fb, 2, 12)]}, "b": {"body": "A", "faces": [top]},
                "direction": [0, 0, 1], "stiffness_n_per_mm": 1000}], 4.0)
     k = _link(s, "k1")
+    record(("弹簧两端的相对位移", "relative displacement across the spring"), k["relative_translation_mm"][2], 0.1, tol=1e-3, unit="mm", formula="F/k")
     assert k["relative_translation_mm"][2] == pytest.approx(0.1, rel=1e-3)
     assert k["force_n"][2] == pytest.approx(-100, rel=1e-3)
 
@@ -130,6 +132,8 @@ def test_bushing_hanging_plate(tmp_path):
     assert bu["force_n"] == pytest.approx([0, 0, 50], abs=1e-3)
     assert bu["moment_nmm"] == pytest.approx([0, -4000, 0], abs=0.05)
     dz, th = -50 / kt, 4000 / kr                               # 刚度矩阵求逆
+    record(("衬套的相对位移", "bushing relative displacement"), bu["relative_translation_mm"][2], dz, tol=1e-3, unit="mm", formula="F/k")
+    record(("衬套的相对转角", "bushing relative rotation"), bu["relative_rotation_rad"][1], th, tol=1e-3, unit="rad", formula="F·a/k_r")
     assert bu["relative_translation_mm"][2] == pytest.approx(dz, rel=1e-3)
     assert bu["relative_rotation_rad"][1] == pytest.approx(th, rel=1e-3)
     # 板端位移 ≈ 衬套的刚体运动（板远比衬套硬）：最远角点 (80, y, 12 / 32)
@@ -190,6 +194,8 @@ def test_shaft_on_two_bearings(tmp_path):
                          lambda x: (np.pi * (r if lj / 2 <= x <= lj / 2 + L else rj) ** 4 / 4,
                                     np.pi * (r if lj / 2 <= x <= lj / 2 + L else rj) ** 2, kap(r)))
     uz = -s["probes"][0]["u_mm"][2]
+    record(("两轴承之间阶梯轴的跨中挠度", "mid-span deflection of a stepped shaft on two bearings"), uz, ref, tol=0.03, unit="mm",
+           formula="Timoshenko beam, unit-load method")
     assert uz == pytest.approx(ref, rel=0.03)
     assert _link(s, "b1")["force_global_n"][2] == pytest.approx(250, rel=1e-3)        # 半模型：每个轴承 250 N
     assert any("理想刚性" in x for x in s["trust"]["notes"])
@@ -214,6 +220,7 @@ def test_revolute_joint_and_spring(tmp_path):
               {"type": "spring", "id": "k", "a": {"body": "B", "faces": [_plane(fb, 0, 100)]}, "b": {"body": "A", "faces": [top]},
                "direction": [0, 1, 0], "stiffness_n_per_mm": 200}], 4.0)
     j, k = _link(s, "j"), _link(s, "k")
+    record(("转动关节另一端弹簧的力", "force in the spring opposite the revolute joint"), k["force_global_n"][1], -50.0, tol=2e-3, unit="N", formula="F·a/b")
     assert k["force_global_n"][1] == pytest.approx(-50, rel=2e-3)
     assert k["relative_translation_mm"][2] == pytest.approx(0.25, rel=2e-3)          # 50 / 200
     assert j["force_global_n"] == pytest.approx([0, -50, 0], abs=0.1)

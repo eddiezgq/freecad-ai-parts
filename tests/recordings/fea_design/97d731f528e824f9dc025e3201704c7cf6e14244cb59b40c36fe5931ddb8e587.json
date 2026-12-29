@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-design/1",
+  "request_key": "97d731f528e824f9dc025e3201704c7cf6e14244cb59b40c36fe5931ddb8e587",
+  "response": {
+    "id": "2328582d-f148-4321-be69-4478f1092978",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "even": null,
+      "goal": {
+        "kind": "mass",
+        "quote": "越薄越好"
+      },
+      "limits": [
+        {
+          "kind": "stress",
+          "quote": "应力不超过 0.1 GPa",
+          "unit": "GPa",
+          "value": 0.1
+        }
+      ],
+      "materials": [],
+      "method": "search",
+      "points": [],
+      "questions": [],
+      "variables": [
+        {
+          "high": {
+            "quote": "2 到 8 mm",
+            "unit": "mm",
+            "value": 8
+          },
+          "low": {
+            "quote": "2 到 8 mm",
+            "unit": "mm",
+            "value": 2
+          },
+          "name": "x2",
+          "percent": null,
+          "quote": "板厚 2 到 8 mm，步长 0.5 mm",
+          "step": {
+            "quote": "步长 0.5 mm",
+            "unit": "mm",
+            "value": 0.5
+          }
+        }
+      ]
+    }
+  }
+}

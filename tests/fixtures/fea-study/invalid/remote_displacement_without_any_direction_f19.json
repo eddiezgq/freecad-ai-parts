@@ -1,0 +1,36 @@
+{
+  "why": "远端约束一个方向都没写",
+  "instance": {
+    "format": "fea-study/1",
+    "name": "f19",
+    "bodies": [
+      {
+        "id": "s",
+        "step_path": "s.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [
+      {
+        "type": "remote_displacement",
+        "body": "s",
+        "faces": [
+          2
+        ],
+        "point_mm": [
+          0,
+          0,
+          9
+        ],
+        "behavior": "rigid"
+      }
+    ],
+    "loads": [],
+    "steps": [
+      {
+        "id": "a",
+        "type": "static"
+      }
+    ]
+  }
+}

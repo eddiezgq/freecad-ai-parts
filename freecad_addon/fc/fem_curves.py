@@ -8,11 +8,70 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from assist.i18n import tr as T
 
 FONTS = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "WenQuanYi Zen Hei", "DejaVu Sans"]
+
+
+def crack_charts(st: dict) -> list[dict]:
+    """裂纹：尺寸—次数、失效评定图、前缘的应力强度因子"""
+    sid, out = st["id"], []
+    g = st.get("growth") or []
+    if len(g) > 1:
+        crit = st.get("critical_size_mm")
+        out.append({"step": sid, "title": T(f"分析步 {sid}：裂纹深度—循环次数"), "x_label": T("循环次数"), "y_label": T("裂纹尺寸 mm"), "x": [p["cycles"] for p in g],
+                    "y": [p["depth_mm"] for p in g], "y2": [p["half_length_mm"] for p in g], "labels": (T("深度 a"), T("半长 c")), "log_y": False,
+                    "mark": (g[-1]["cycles"], crit[0]) if crit else None, "mark_text": T("临界深度")})
+    f = st.get("fad")
+    if f:
+        out.append({"step": sid, "title": T(f"分析步 {sid}：失效评定图（点在曲线下面为安全）"), "x_label": T("Lr = 载荷 ÷ 塑性极限载荷"), "y_label": T("Kr = 应力强度因子 ÷ 断裂韧度"),
+                    "x": [p[0] for p in f["curve"]], "y": [p[1] for p in f["curve"]], "log_y": False,
+                    "mark": (f["lr"], f["kr"]) if f.get("kr") is not None else None, "mark_text": T("评定点 Kr =")})
+    fr = st["front"]
+    out.append({"step": sid, "title": T(f"分析步 {sid}：裂纹前缘的应力强度因子（沿前缘）"), "x_label": T("沿前缘的距离 mm"), "y_label": "K, MPa·√m", "x": fr["s_mm"],
+                "y": fr["k1_mpa_sqrt_m"], "log_y": False, "mark": None})
+    return out
+
+
+WHIRL = {"forward": "正进动", "backward": "反进动", "mixed": "直线晃动"}
+
+
+def _nan(ys) -> list:
+    return [float("nan") if v is None else v for v in ys]
+
+
+def place_name(p: dict) -> str:
+    return f"{T('轴承' if p['where'] == 'bearing' else '不平衡量')} {p['name']}"
+
+
+def rotor_charts(st: dict) -> list[dict]:
+    """转子（细则-F18）：坎贝尔图（圆点 = 会被不平衡量激起来的临界转速）、各处振幅—转速"""
+    sid, c = st["id"], st["campbell"]
+    x = c["speed_rpm"]
+    top = max(1.15 * x[-1] / 60, *(ln["hz"][0] for ln in c["lines"][:2]))
+    lines, seen = [], set()
+    for ln in c["lines"]:
+        name = WHIRL[ln["whirl"]]
+        lines.append({"x": x, "y": ln["hz"], "label": None if name in seen else T(name),
+                      "color": {"forward": "#2f43c9", "backward": "#d24a2c"}.get(ln["whirl"], "#7a5bb5"), "style": "-"})
+        seen.add(name)
+    for k, nm in (("torsion", "扭转"), ("axial", "轴向")):
+        for j, m in enumerate([m for m in st.get("other_modes") or [] if m["kind"] == k and m["hz"] > 0]):
+            lines.append({"x": [x[0], x[-1]], "y": [m["hz"]] * 2, "label": None if j else T(nm), "color": "#9aa3b5", "style": "--" if k == "torsion" else ":"})
+    lines.append({"x": [x[0], x[-1]], "y": [x[0] / 60, x[-1] / 60], "label": T("频率 = 转速"), "color": "#1f2430", "style": ":"})
+    crit = [k for k in st["criticals"] if k["excited"] and k["in_range"]]
+    out = [{"step": sid, "title": T(f"分析步 {sid}：坎贝尔图（各阶频率随转速的变化）"), "x_label": T("转速 转/分"), "y_label": T("频率 Hz"), "x": x, "y": [],
+            "lines": lines, "y_top": top, "points_at": [(k["rpm"], k["rpm"] / 60, f"{k['rpm']:.0f}") for k in crit], "log_y": False, "mark": None}]
+    r = st.get("response")
+    for p in (r or {}).get("places") or []:
+        pk = p.get("peak")
+        out.append({"step": sid, "title": T(f"分析步 {sid}：振幅—转速，") + place_name(p), "x_label": T("转速 转/分"), "y_label": T("振幅 µm"),
+                    "x": r["speed_rpm"], "y": _nan(p["amplitude_um"]), "log_y": True,
+                    "mark": (pk["rpm"], pk["amplitude_um"]) if pk else None, "mark_text": T("峰值 µm")})
+    return out
 
 
 def charts(result: dict) -> list[dict]:
@@ -48,6 +107,10 @@ def charts(result: dict) -> list[dict]:
                                      ("vm_max_mpa", T(f"分析步 {sid}：最大 von Mises 应力—时间（蠕变）"), T("应力 MPa")),
                                      ("creep_strain_max", T(f"分析步 {sid}：最大蠕变应变—时间"), T("蠕变应变"))):
                 out.append({"step": sid, "title": title, "x_label": T("时间 h"), "y_label": unit, "x": ch["time_h"], "y": ch[key], "log_y": False, "mark": None})
+        if st.get("type") in ("fracture", "crack_growth") and st.get("front"):       # 裂纹（细则-F16）
+            out += crack_charts(st)
+        if st.get("type") == "rotor" and st.get("campbell"):          # 转子（细则-F18）
+            out += rotor_charts(st)
         if st.get("type") == "collapse" and st.get("runs"):       # 压溃（细则-F15 决定 3）
             w = next((r for r in st["runs"] if r["factor"] == st.get("collapse_factor") and r["mode"] == st.get("worst_mode")), st["runs"][0])
             out.append({"step": sid, "title": T(f"分析步 {sid}：载荷倍数—最大位移（缺陷 {abs(w['amplitude_mm']):g} mm）"), "x_label": T("位移 mm"),
@@ -84,7 +147,11 @@ def charts(result: dict) -> list[dict]:
             for c in st.get("contact_forces") or []:
                 out.append({"step": sid, "title": T(f"分析步 {sid}：接触 {c['id']} 的法向合力—时间"), "x_label": T("时间 s"), "y_label": T("力 N"),
                             "x": st["times_s"], "y": [float("nan") if v is None else v for v in c["normal_force_n"]], "log_y": False, "mark": None})
-        if st.get("type") == "transient" and st.get("times_s"):
+        if st.get("type") == "drop" and st.get("force_curve"):       # 跌落（细则-F20）
+            from freecad_addon.fc import fem_drop
+
+            out += fem_drop.charts(st)
+        if st.get("type") in ("transient", "drop") and st.get("times_s"):
             for p in st.get("probes") or []:
                 u = p.get("u_mm") or []
                 if len(u) == 3:
@@ -189,12 +256,29 @@ def draw(items: list[dict], png: str | Path) -> Path:
     n = max(len(items), 1)
     fig, axes = plt.subplots(n, 1, figsize=(8, 3.2 * n), squeeze=False)
     for ax, c in zip(axes[:, 0], items, strict=False):
-        ax.plot(c["x"], c["y"], "o" if c.get("points") else "-", color="#2f43c9", lw=1.6, label=(c.get("labels") or (None,))[0])
+        for ln in c.get("lines") or []:                                  # 几条线画在一张图里（坎贝尔图）
+            ax.plot(ln["x"], ln["y"], ln["style"], color=ln["color"], lw=1.6, label=ln["label"])
+        if c.get("lines"):
+            for j, (px, py, t) in enumerate(c.get("points_at") or []):          # 一上一下错开，相近的两个不叠在一起
+                ax.plot([px], [py], "o", color="#1f2430")
+                ax.annotate(t, (px, py), textcoords="offset points", xytext=(8, -14) if j % 2 else (-8, 9), ha="left" if j % 2 else "right", fontsize=9)
+            ax.set_ylim(0, c["y_top"])
+            ax.legend(loc="upper left", frameon=False, fontsize=9, ncols=3)
+        if not c.get("lines"):
+            ax.plot(c["x"], c["y"], "o" if c.get("points") else "-", color="#2f43c9", lw=1.6, label=(c.get("labels") or (None,))[0])
+        if c.get("markers"):
+            ax.plot(c["x"], c["y"], "o", color="#2f43c9")
+        if c.get("dots"):                                                # 真算过的方案（投影到这一个量上）
+            ax.plot(*c["dots"], "o", color="#9aa3b5", ms=4, label=c.get("dots_label"))
+            ax.legend(loc="best", frameon=False, fontsize=9)
         if c.get("y2") is not None:
             ax.plot(c["x"], c["y2"], color="#d24a2c", lw=1.6, label=c["labels"][1])
             ax.legend(loc="best", frameon=False)
-        if c.get("log_y") and min(c["y"]) > 0:
+        if c.get("log_y") and min((v for v in c["y"] if not math.isnan(v)), default=0) > 0:
             ax.set_yscale("log")
+            if c.get("mark"):
+                ax.margins(y=0.15)                                       # 峰值的标注不压标题
+            ax.yaxis.set_major_formatter(lambda v, _p: f"{v:g}")         # 上标的负号在不少中文字体里是方块
         m = c.get("mark")
         if m and m[0] is not None and m[1] is not None:
             ax.plot([m[0]], [m[1]], "o", color="#d24a2c")
