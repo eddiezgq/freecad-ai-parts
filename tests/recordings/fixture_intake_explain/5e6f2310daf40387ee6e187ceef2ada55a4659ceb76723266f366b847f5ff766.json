@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "5e6f2310daf40387ee6e187ceef2ada55a4659ceb76723266f366b847f5ff766",
+  "response": {
+    "id": "msg_011CiVNhz5AhbuoTnRdSyupr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里那一族新的方案模板，因为现有的几类模板都用不上，不补它，定位和支承这两个问题都没有可套的做法。补上以后，程序才有适合这种盘套件的方案可以去试。",
+      "pick": 1,
+      "why": "{{g1}}：程序只认出短圆柱加端面这一种定位方式，没有孔加端面的候选，盘套模板（给盘状、套状零件用的夹具套路）放不下去，零件在平面内没有东西卡住，加工时容易转动或滑移。{{g2}}：在外圆的端面上，找不到能围住中心、而且下面一路是实体的支承点（托住零件的落脚点），压紧时力会落在悬空或薄的地方，零件容易被压变形或翘起来。"
+    }
+  }
+}

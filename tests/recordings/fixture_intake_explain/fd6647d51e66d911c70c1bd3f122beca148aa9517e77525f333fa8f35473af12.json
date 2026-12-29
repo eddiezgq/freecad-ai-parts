@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "fd6647d51e66d911c70c1bd3f122beca148aa9517e77525f333fa8f35473af12",
+  "response": {
+    "id": "msg_011CiVNpQCQZQeAgJiBNoU1n",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "这次可补清单是空的，库里没有能补的东西，所以这不是补件能解决的。没有可选项，先补哪一样也就无从选起。",
+      "pick": 0,
+      "why": "{{g1}}：程序只认出一面两销（一个平面加两根销定位）、短圆柱加端面、孔加端面这几种定位方式，而这个零件属于盘套类（带孔的圆盘或套筒），定位销要对上一个与主基准面垂直的孔，现在对不上，零件在平面内的移动和转动就没有被限住，装上去会晃。{{g2}}：端面加圆柱模板（端面托底、孔套定位盘、侧面止转）要求外圆端面上有围住中心、上下一路是实体的支承点（托住零件的落脚处），现在找不到，夹紧力一压就容易悬空或让零件变形，压不住。"
+    }
+  }
+}

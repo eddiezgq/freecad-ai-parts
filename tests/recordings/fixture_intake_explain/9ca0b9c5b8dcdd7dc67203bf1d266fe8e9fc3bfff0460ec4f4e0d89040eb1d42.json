@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "9ca0b9c5b8dcdd7dc67203bf1d266fe8e9fc3bfff0460ec4f4e0d89040eb1d42",
+  "response": {
+    "id": "msg_011CiVNZSEGn1en5qt8QVht3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的第一样：按零件定做的侧面挡块，或孔距更密的底板。卡点是标准孔距落不到侧面，这一样正好让侧面有地方放挡块（顶住零件侧面的块）。元件高度本身够用，补这一样最对症。",
+      "pick": 1,
+      "why": "{{g1}}：侧面的第二基准面（负责挡住零件侧向滑动和转动的定位面）单看高度，库里的元件是顶得到的，问题出在位置上。底面的支承点（托住零件的定位点）对上底板的孔以后，侧面没有一个孔正好落在面上，挡块没处可放。侧面没人挡，零件只靠底面托着，夹紧时容易侧向滑动或转动，所以装不稳。"
+    }
+  }
+}

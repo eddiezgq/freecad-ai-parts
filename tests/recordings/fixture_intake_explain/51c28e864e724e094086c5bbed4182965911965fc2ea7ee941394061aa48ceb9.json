@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "51c28e864e724e094086c5bbed4182965911965fc2ea7ee941394061aa48ceb9",
+  "response": {
+    "id": "msg_011CiVMgjBaCfWRnvdMeEErE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 属于 {{class}} 类，这次用的方案是：{{scheme}}。底面用 {{n_support}} 个支承接触托住工件，销孔这边有 {{n_locate}} 个定位接触，圆柱销管水平位置，菱形销只管转动（避免和圆柱销抢着定位）。全部 {{contacts}} 个接触里，有 {{in_rank}} 个真正在限制自由度（也就是把工件能乱动的方向都锁住），其余的是压紧或辅助用的。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧接触有 {{n_clamp}} 个，压板只压在工件厚实的地方，而且正对着下面的支承。这样压力直接传到支承上，工件不容易被压弯，也不会被压得翘起来。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住的结论是“{{label}}”，注意这是用示意的切削载荷算出来的，不是正式通过。算下来切削载荷还能放大到约 {{s_star}} 倍才会夹不住，而要求至少是 {{required}} 倍（安全系数 K，就是留的余量）。真正上机前，要用实际切削条件再核一遍。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有 {{gaps}} 条判不了或缺数据的事项，要人逐条补数据、确认。元件一共 {{bricks_total}} 件（不含底板），其中目录件 {{bricks_catalog}} 种可以直接买，自研件 {{bricks_made}} 种要自己做。底板是按这个零件专门开的孔（专用件，换零件要重做），板上开了 {{plate_holes}} 个孔，改零件时这块要特别留意。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}
