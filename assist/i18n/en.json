@@ -1572,6 +1572,7 @@
 "{}：梁没有面，端面上的压力请改成力": "{}: beams have no faces; change pressure on an end face to a force",
 "不是一块实体": "not a single solid",
 "不等厚：面 {} 与面 {} 相距 {} mm，主壁厚 {} mm；照实体算": "Uneven thickness: faces {} and {} are {} mm apart, main wall {} mm; solved as a solid",
+"侧面基准 {} 是斜的，不沿底板的孔排线，这里的挡块摆不了": "Side datum {} is slanted and does not follow the hole rows of the base plate, so the stops here cannot be placed",
 "侧面不都互相垂直：不认这种截面，照实体算": "Side faces are not all perpendicular: section not recognized; solved as a solid",
 "几根杆截面不同：梁本版一个零件一种截面": "The members have different sections: in this version a beam part has one section",
 "几根杆材料不同（{}）：梁本版一个零件一种材料": "The members have different materials ({}): in this version a beam part has one material",
