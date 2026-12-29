@@ -1,0 +1,364 @@
+{
+ "what": "ADR-0260 S27 第三次盲测名单：开跑前定死，不换件、不改零件",
+ "repo": "https://github.com/usnistgov/engineering-design-models",
+ "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+ "source_id": "nist-engineering-design-models",
+ "order": "照本名单顺序",
+ "pick": {
+  "how": "前两次剩下的候选加上同一个库里新量的一批，看图分到七类；去掉电机、塑料壳、钣金、标准件、前两次用过的件和它们的别的版本，也去掉教学用的简单方块（Heriot-Watt 那组，偏容易）；再按种子抽，不看难易",
+  "seed": 20261229,
+  "pool": {
+   "箱体": [
+    "upper_carriage",
+    "support_frame",
+    "nc_drive",
+    "demo10",
+    "monster4",
+    "thepart",
+    "socket"
+   ],
+   "板": [
+    "linkage_42",
+    "core",
+    "demo01",
+    "demo06",
+    "team",
+    "teampart"
+   ],
+   "薄壁": [
+    "impeller_hsg",
+    "cross",
+    "piston"
+   ],
+   "块": [
+    "hmj",
+    "ss1_insert",
+    "pmd0039",
+    "vise_guide",
+    "demo02",
+    "demo03",
+    "demo04",
+    "demo05",
+    "demo07",
+    "leiste",
+    "pratze",
+    "vand",
+    "clevis21",
+    "mohne",
+    "bracket1"
+   ],
+   "盘套": [
+    "inner_bb",
+    "outer_bb",
+    "hch",
+    "nc_sect",
+    "optics",
+    "low_rev_gear",
+    "gear_sti"
+   ],
+   "轴": [
+    "counter2",
+    "drill_axle",
+    "shaft_62",
+    "drill_shaft"
+   ],
+   "叉架": [
+    "sector_bkt",
+    "mycami2",
+    "clevis22",
+    "clevis23"
+   ]
+  },
+  "count": {
+   "箱体": 3,
+   "板": 2,
+   "薄壁": 3,
+   "块": 3,
+   "盘套": 3,
+   "轴": 3,
+   "叉架": 3
+  }
+ },
+ "parts": [
+  {
+   "id": "edm_thepart",
+   "kind": "箱体",
+   "what": "小机体",
+   "path": "models/Heriot_Watt/results/thepart/thepart.hh.sat.stp",
+   "sha256": "23b698f915a215d8a765f5d0fa987632ab4301c3ba3316e088d31f1fda7f0e42",
+   "size_mm": [
+    60.0,
+    40.0,
+    40.0
+   ],
+   "faces": 132,
+   "solids": 1
+  },
+  {
+   "id": "edm_socket",
+   "kind": "箱体",
+   "what": "叉口圆座",
+   "path": "models/STEP/STI/socket/socket.hh.sat.stp",
+   "sha256": "98e3a8532f7e18486d298698cd0d881817ac655057f7e8f5a4995d195e55e13c",
+   "size_mm": [
+    200.0,
+    200.0,
+    150.0
+   ],
+   "faces": 45,
+   "solids": 1
+  },
+  {
+   "id": "edm_support_frame",
+   "kind": "箱体",
+   "what": "支承架",
+   "path": "models/CMU/scanner/support_frame.hh.sat.stp",
+   "sha256": "36044d005b3e6ce256f3127bb407f67ee1c44c89b8f8d08d1dfd79e7b7e4f109",
+   "size_mm": [
+    200.0,
+    120.0,
+    180.0
+   ],
+   "faces": 55,
+   "solids": 1
+  },
+  {
+   "id": "edm_demo01",
+   "kind": "板",
+   "what": "带孔安装板",
+   "path": "models/ICEM-CDC/demos/DEMO01/DEMO01.hh.sat.stp",
+   "sha256": "9b4ebf343f814f55eb170904b6057c9c8518779941412b51929a2969b723c80b",
+   "size_mm": [
+    125.0,
+    70.0,
+    15.0
+   ],
+   "faces": 40,
+   "solids": 1
+  },
+  {
+   "id": "edm_core",
+   "kind": "板",
+   "what": "梯形芯板",
+   "path": "models/PTC/V18/compst18/core.hh.sat.stp",
+   "sha256": "c16abac29f665a763c80a01d9e7f2bdec43f1836e9a13c7992e78e1760e0623c",
+   "size_mm": [
+    205.8,
+    350.0,
+    20.0
+   ],
+   "faces": 8,
+   "solids": 1
+  },
+  {
+   "id": "edm_piston",
+   "kind": "薄壁",
+   "what": "半个活塞",
+   "path": "models/STEP/STI/piston/piston.hh.sat.stp",
+   "sha256": "9c84ead54bc72c2949399ede0dd0b35bb65ec5df79185b4c75150c764421f1a1",
+   "size_mm": [
+    87.0,
+    43.5,
+    75.0
+   ],
+   "faces": 48,
+   "solids": 1
+  },
+  {
+   "id": "edm_cross",
+   "kind": "薄壁",
+   "what": "六通法兰管",
+   "path": "models/NIST/Manfred_Osti/suitcase/cross/cross.prt.hh.sat.stp",
+   "sha256": "85fd6c616ffb86a255b7483eb040e3ca81212b5911fbc5ab4a86e54487e22a32",
+   "size_mm": [
+    269.7,
+    269.7,
+    269.7
+   ],
+   "faces": 112,
+   "solids": 1
+  },
+  {
+   "id": "edm_impeller_hsg",
+   "kind": "薄壁",
+   "what": "叶轮壳",
+   "path": "models/VDS/impeller_housing/impeller_housing.stp",
+   "sha256": "86e25b731369dcfdff0bb805611b77e13d0d7a8e44b4511c8508eeb74495f6a8",
+   "size_mm": [
+    62.3,
+    89.3,
+    89.3
+   ],
+   "faces": 8,
+   "solids": 1
+  },
+  {
+   "id": "edm_pratze",
+   "kind": "块",
+   "what": "压板",
+   "path": "models/ICEM-CDC/demos/PRATZE/PRATZE.hh.sat.stp",
+   "sha256": "575542ab7090a2364f6dfca77a82c22eee757f932c88b2247d80acaa69f8f09e",
+   "size_mm": [
+    80.0,
+    30.0,
+    15.0
+   ],
+   "faces": 14,
+   "solids": 1
+  },
+  {
+   "id": "edm_bracket1",
+   "kind": "块",
+   "what": "小支座",
+   "path": "models/STEP/STI/bracket1-Part/bracket1-Part.hh.sat.stp",
+   "sha256": "0df8f4cbafa0fc312efa74fc4b7f3534ba7273c03f5441926226ea3e9ac64696",
+   "size_mm": [
+    125.0,
+    50.0,
+    25.0
+   ],
+   "faces": 58,
+   "solids": 1
+  },
+  {
+   "id": "edm_leiste",
+   "kind": "块",
+   "what": "导条",
+   "path": "models/ICEM-CDC/demos/LEISTE/LEISTE.hh.sat.stp",
+   "sha256": "a2f575b26ebec08a517841238f0edd9321a7530a1717333049163129df447caa",
+   "size_mm": [
+    148.0,
+    30.0,
+    20.0
+   ],
+   "faces": 20,
+   "solids": 1
+  },
+  {
+   "id": "edm_inner_bb",
+   "kind": "盘套",
+   "what": "轴承内圈",
+   "path": "models/PTC/V18/asmdes18/parts/inner_bb.hh.sat.stp",
+   "sha256": "8723f4d04cea84836853d279f1e979142e98791cf9fc0a1daf70f1f3fc87f6b0",
+   "size_mm": [
+    110.0,
+    40.0,
+    110.0
+   ],
+   "faces": 16,
+   "solids": 1
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "kind": "盘套",
+   "what": "低速倒挡齿轮",
+   "path": "models/PTC/V18/asmdes18/parts/low_rev_gear.hh.sat.stp",
+   "sha256": "19799c4014618e63dbeea75b12b9df5c7697bf087a56d0599914653afd4bd1bc",
+   "size_mm": [
+    203.1,
+    201.1,
+    40.0
+   ],
+   "faces": 150,
+   "solids": 1
+  },
+  {
+   "id": "edm_gear_sti",
+   "kind": "盘套",
+   "what": "带毂薄齿轮",
+   "path": "models/STEP/STI/gear/gear.hh.sat.stp",
+   "sha256": "4891eaa86a9f6524ec53cff09b6b9cd92f6d9a6b63504287948e27e8d4c9a790",
+   "size_mm": [
+    118.0,
+    117.2,
+    25.0
+   ],
+   "faces": 127,
+   "solids": 1
+  },
+  {
+   "id": "edm_drill_shaft",
+   "kind": "轴",
+   "what": "钻轴",
+   "path": "models/PTC/V18/mfgintro18/drill_shaft.hh.sat.stp",
+   "sha256": "0773a4c9d6b23150e367cdff70d071c9cb93297b4f5f8e7afc56ce55484b6294",
+   "size_mm": [
+    24.1,
+    24.1,
+    85.9
+   ],
+   "faces": 58,
+   "solids": 1
+  },
+  {
+   "id": "edm_counter2",
+   "kind": "轴",
+   "what": "中间光轴",
+   "path": "models/PTC/V18/asmdes18/parts/countershaft.hh.sat.stp",
+   "sha256": "22f5fa7eb7e2f01b8f7d5de449435a588ed6c33522ebffdfe9c79849b717d0e5",
+   "size_mm": [
+    30.0,
+    440.0,
+    30.0
+   ],
+   "faces": 8,
+   "solids": 1
+  },
+  {
+   "id": "edm_shaft_62",
+   "kind": "轴",
+   "what": "小阶梯轴",
+   "path": "models/NIST/Manfred_Osti/spectrometer/shaft_62/shaft_62.prt.hh.sat.stp",
+   "sha256": "e56777135a3701525b3593eca327961f21beb7d53109bd0d88754d61792f9b9e",
+   "size_mm": [
+    9.5,
+    9.5,
+    61.9
+   ],
+   "faces": 15,
+   "solids": 1
+  },
+  {
+   "id": "edm_sector_bkt",
+   "kind": "叉架",
+   "what": "扇形支架",
+   "path": "models/VDS/sector_bkt/sector_bkt.stp",
+   "sha256": "7cb1062ee2ad84143bd712c02a62b457caa64a8ac2cc4309629edb1347d38adc",
+   "size_mm": [
+    165.1,
+    50.8,
+    114.3
+   ],
+   "faces": 39,
+   "solids": 1
+  },
+  {
+   "id": "edm_clevis22",
+   "kind": "叉架",
+   "what": "带耳长座",
+   "path": "models/STEP/STI/clevis22/clevis22.hh.sat.stp",
+   "sha256": "c72137fdc58a3f1995f62228cbc62593895ffb615be1a9fe1fddd005f03bf240",
+   "size_mm": [
+    255.9,
+    118.1,
+    58.7
+   ],
+   "faces": 84,
+   "solids": 1
+  },
+  {
+   "id": "edm_mycami2",
+   "kind": "叉架",
+   "what": "斜臂支架",
+   "path": "models/STEP/STI/mycami2/mycami2.hh.sat.stp",
+   "sha256": "26353d3e856378071c4a890b0297f2b5ee4bd1168403a15487cf26a63265c235",
+   "size_mm": [
+    56.0,
+    146.2,
+    97.5
+   ],
+   "faces": 64,
+   "solids": 1
+  }
+ ]
+}

@@ -71,6 +71,7 @@
                     "clamping_screw",
                     "low_profile_clamp",
                     "vise",
+                    "chuck",
                     "zero_point_chuck",
                     "indexing_unit",
                     "multi_clamp_block",
@@ -706,6 +707,14 @@
         "jaw_opening_range_mm": {
           "$ref": "../common/param-value.schema.json#/$defs/number_pair",
           "description": "虎钳：钳口开口范围 [最小, 最大]"
+        },
+        "grip_external_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "三爪卡盘：从外面夹的直径范围 [最小, 最大]"
+        },
+        "grip_internal_range_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number_pair",
+          "description": "三爪卡盘：从里面撑的直径范围 [最小, 最大]"
         },
         "zero_point_system": {
           "$ref": "../common/param-value.schema.json#/$defs/string",

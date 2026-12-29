@@ -1017,6 +1017,7 @@ SCALLOP_ORDERS = (("outside_in", "从外往里"), ("inside_out", "从里往外")
 SCALLOP_DIRS = (("any", "不限"), ("climb", "顺铣"), ("conventional", "逆铣"), ("both", "往复"))
 PENCIL_ORDERS = (("shortest", "最短路程"), ("inside_out", "从中线往外"), ("outside_in", "从外往中线"))
 PENCIL_UPDOWN = (("both", "都切"), ("down", "只往下切"), ("up", "只往上切"))
+Z_ORDERS = (("level", "按层（每层各岛都铣一圈）"), ("area", "按岛（一个岛从上铣到底再换下一个）"))   # 等高精加工（ADR-0359）
 PASS_UPDOWN = (("both", "都切"), ("down", "只下坡（往下切）"), ("up", "只上坡（往上切）"))   # 平行精加工（ADR-0358）
 ROUGH_ORDERS = (("depth", "按层"), ("area", "按区域"))                     # 三维开粗排序（ADR-0273）
 RAMP_TYPES = (("helix", "螺旋下刀"), ("plunge", "直插"), ("predrill", "预钻孔（下刀点先钻孔再直插）"))                    # 三维开粗下刀方式（ADR-0273）
@@ -1647,13 +1648,19 @@ class OpPanel:
             self.zl_dir.addItem(T(label), k)
         self.zl_dir.setCurrentIndex(max(self.zl_dir.findData((getattr(op, "CutDir", "") or "climb").strip()), 0))
         f.addRow(T("走刀方向"), self.zl_dir)
+        self.zl_order = QtWidgets.QComboBox()              # 按层 / 按岛（ADR-0359）
+        for k, label in Z_ORDERS:
+            self.zl_order.addItem(T(label), k)
+        self.zl_order.setCurrentIndex(max(self.zl_order.findData((getattr(op, "ZOrder", "") or "level").strip()), 0))
+        f.addRow(T("顺序"), self.zl_order)
         self.tabs.addTab(w, T("等高精加工"))
 
     def zlevel_settings(self) -> dict:
         if self.zl_from.value() >= self.zl_to.value():
             raise CO.CamObjError(T("坡度范围的起要小于止"))
         return {"SlopeFrom": self.zl_from.value(), "SlopeTo": self.zl_to.value(), "AddCuts": self.zl_add.isChecked(),
-                "FlatCuts": self.zl_flat.isChecked(), "CutDir": self.zl_dir.currentData() or "climb", "MinStepDown": self.zl_min.value()}
+                "FlatCuts": self.zl_flat.isChecked(), "CutDir": self.zl_dir.currentData() or "climb", "MinStepDown": self.zl_min.value(),
+                "ZOrder": self.zl_order.currentData() or "level"}
 
     def parallel_settings(self) -> dict:
         if self.par_from.value() >= self.par_to.value():
@@ -2381,7 +2388,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "zlevel":
             a = self.zlevel_settings()
-            if not hasattr(op, "AddCuts"):                # 旧文档：补上新属性
+            if not hasattr(op, "ZOrder"):                 # 旧文档：补上新属性（ADR-0264、ADR-0359）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

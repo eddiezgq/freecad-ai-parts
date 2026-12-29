@@ -449,6 +449,27 @@ sources:
         version: 2024-06-19 版，以 SHA-256 标识（2026-12-14 从 nist.gov 下载，原件放 data/raw/nist/，不入 git）
         url: https://www.nist.gov/document/nist-pmi-step-files
         sha256: "8fa78429e6d8d9b0d7681d223b6aa9ec98c3772185c55b1a0e3679b21c181911"
+  # ADR-0260 S27：三爪卡盘。只存参数，不存目录。
+  - id: roehm
+    vendor: Röhm GmbH
+    url: https://www.roehm.biz
+    terms_url: https://www.roehm.biz/fileadmin/content/pdf/Dokumente/AGB_en_2019_07_01.pdf
+    categories: [fixture_element]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-28 核实买卖交货条件（2019-07-01 版）：§1(8) 说随货交付的图纸、清单、说明书未经书面同意不得复制、不得给第三方；§1(6) 说目录里的尺寸、技术数据只供参考。
+      没有限制引用目录里的技术数据；目录对公众免费下载，读到的部分没有版权或转载限制说明。
+      按 params-only 处理：只录力矩、夹紧力、夹持范围和外形尺寸这些事实数据，不转存目录、图和商标；不用要登录的客户门户。
+    documents:
+      - id: src-rohm-lathe-chucks
+        title: RÖHM Lathe chucks（车床卡盘目录，英文）
+        version: 2024-07-09 版（2026-12-28 从官网取回文字；图没有看到）
+        url: https://www.roehm.biz/fileadmin/user_upload/produkte/PG3_Handspannfutter/en_03_Lathe_chucks_Innenteil_240709.pdf
+      - id: src-rohm-lathe-chucks-ed8
+        title: RÖHM Lathe chucks, Independent chucks, EDITION 8（英文）
+        version: EDITION 8（2026-12-28 从官网取回文字；图没有看到）
+        url: https://www.roehm.biz/fileadmin/content/pdf/products/en/PG3_Lathe_chucks_Independent_chucks_en.pdf
   # ADR-0260 S26：机用平口钳。只存参数，不存说明书。
   - id: kurt-workholding
     vendor: Kurt Manufacturing Company
