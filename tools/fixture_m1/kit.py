@@ -42,8 +42,8 @@ def fixture(run: dict, g: dict) -> dict | None:
             "box": [round(v, 3) for v in f.box], "feet": [[round(v, 3) for v in q] for q in f.feet]}
 
 
-def row(gpath: str, step: str, f: str, g: dict) -> dict:
-    """套一族，过关的记下实物清单、螺柱、并底板要用的孔和占地"""
+def row(gpath: str, step: str, f: str, g: dict, note=None) -> dict:
+    """套一族，过关的记下实物清单、螺柱、并底板要用的孔和占地；note(run) 给的几项也记上"""
     r, auto = ME.one(gpath, step, f)
     r.pop("elements", None)
     if r["outcome"] == "passed":
@@ -58,6 +58,8 @@ def row(gpath: str, step: str, f: str, g: dict) -> dict:
             r["studs"] = dict(sorted(st.items()))
         if fx := fixture(run, g):
             r["plate"] = fx
+        if note:
+            r.update(note(run))
     return r
 
 

@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_mohne-lug-m8-1.step",
- "step_sha256": "3bfbe39c36c79459069a542175986d037422f3791d2a4f509f627437b4ef4935",
+ "step_sha256": "d170efa332a30123a4095cf2cc3e6f3ea31c64d4b6b992b25a771fc174298f35",
  "bbox_mm": [
   [
    -52.5,

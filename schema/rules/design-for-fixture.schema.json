@@ -64,6 +64,7 @@
         "head_mm",
         "reach_max_mm",
         "embed_mm",
+        "fill_max_mm",
         "step_mm",
         "gap_mm",
         "heights",
@@ -405,6 +406,37 @@
                 "type": "number",
                 "exclusiveMinimum": 0
               }
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "fill_max_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
             },
             "text": {
               "type": "string",

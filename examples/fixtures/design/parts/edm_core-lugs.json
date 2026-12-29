@@ -56,11 +56,11 @@
    0.8895,
    1.0
   ],
-  "seconds": 34.6
+  "seconds": 25.4
  },
  "method": {
   "family": "site",
-  "seconds": 34.6,
+  "seconds": 25.4,
   "outcome": "passed",
   "s_star": 4.42,
   "torque": [
@@ -165,6 +165,20 @@
     ]
    ]
   },
+  "on_added": {
+   "support": [
+    0,
+    3
+   ],
+   "locate": [
+    3,
+    3
+   ],
+   "clamp": [
+    0,
+    3
+   ]
+  },
   "on_grid": 1
  },
  "need": {
@@ -238,5 +252,5 @@
   "n": 0
  },
  "tried": [],
- "seconds": 106.5
+ "seconds": 93.3
 }

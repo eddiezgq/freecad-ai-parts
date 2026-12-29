@@ -1,10 +1,12 @@
 {
  "format": "fixture-design-summary/1",
  "failed_before": 31,
- "passed_now": 26,
- "within_volume": 10,
- "nothing_new": 20,
- "all_on_grid": 4,
+ "passed_now": 24,
+ "within_volume": 9,
+ "heavier_than_part": 5,
+ "all_on_lugs": 8,
+ "nothing_new": 17,
+ "all_on_grid": 3,
  "s_star_min": 3.95,
  "holes": {
   "parts": 5,
@@ -22,18 +24,20 @@
    "thread": "M12",
    "new": 0,
    "holes": 8,
+   "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 411%；从夹不住变成夹得住 4.1 倍（要 3.93），元件都现成，底板打 8 个孔；加的料比零件自己还多，不建议",
    "seconds": 302.1
   },
   {
    "id": "edm_cam_gear",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 4.77,
-   "added": 0.329,
+   "s_star": 4.4,
+   "added": 0.2457,
    "thread": "M8",
    "new": 0,
    "holes": 8,
-   "seconds": 238.7
+   "advice": "同一底面上加三只工艺耳（长×宽 51×26、37×26、30×26 mm），料多 25%；从夹不住变成夹得住 4.4 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 251.6
   },
   {
    "id": "edm_camshaft",
@@ -44,6 +48,7 @@
    "thread": "M12",
    "new": 0,
    "holes": 7,
+   "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 91%；从夹不住变成夹得住 4.01 倍（要 3.93），元件都现成，底板打 7 个孔",
    "seconds": 1275.5
   },
   {
@@ -53,18 +58,15 @@
    "s_star": 6.0,
    "new": 2,
    "holes": 0,
+   "advice": "直径 10.16 的 4 个孔改成 10 mm；夹得住 6 倍（要 3.93），定位销用标准直径",
    "seconds": 232.1
   },
   {
    "id": "edm_conrod",
    "change": "lugs",
-   "verdict": "passed",
-   "s_star": 4.9,
-   "added": 0.7713,
-   "thread": "M8",
-   "new": 0,
-   "holes": 8,
-   "seconds": 312.2
+   "verdict": "failed",
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 61.1
   },
   {
    "id": "edm_core",
@@ -75,7 +77,8 @@
    "thread": "M8",
    "new": 0,
    "holes": 8,
-   "seconds": 106.5
+   "advice": "同一底面上加三只工艺耳（长×宽 61×26、70×26、42×26 mm），料多 6%；从夹不住变成夹得住 4.42 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 93.3
   },
   {
    "id": "edm_countershaft",
@@ -86,6 +89,7 @@
    "thread": "M12",
    "new": 0,
    "holes": 14,
+   "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 22%；从夹不住变成夹得住 3.95 倍（要 3.93），元件都现成，底板打 14 个孔",
    "seconds": 268.2
   },
   {
@@ -95,13 +99,15 @@
    "s_star": 4.11,
    "new": 4,
    "holes": 14,
+   "advice": "直径 10.04 的 5 个孔改成 10 mm；夹得住 4.11 倍（要 3.93），定位销用标准直径",
    "seconds": 38.8
   },
   {
    "id": "edm_cover_osc",
    "change": "lugs",
    "verdict": "failed",
-   "seconds": 2.1
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 2.8
   },
   {
    "id": "edm_crankshaft",
@@ -112,29 +118,33 @@
    "thread": "M12",
    "new": 0,
    "holes": 15,
+   "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 66%；从夹不住变成夹得住 4.8 倍（要 3.93），元件都现成，底板打 15 个孔",
    "seconds": 767.4
   },
   {
    "id": "edm_cross",
    "change": "lugs",
    "verdict": "failed",
-   "seconds": 2.5
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 2.9
   },
   {
    "id": "edm_cs_gear",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 5.66,
-   "added": 0.1588,
+   "s_star": 5.04,
+   "added": 0.1386,
    "thread": "M8",
    "new": 1,
-   "holes": 7,
-   "seconds": 64.4
+   "holes": 8,
+   "advice": "同一底面上加三只工艺耳（长×宽 71×26、54×26、77×26 mm），料多 14%；从夹不住变成夹得住 5.04 倍（要 3.93），元件新做 1 样，底板打 8 个孔",
+   "seconds": 63.1
   },
   {
    "id": "edm_cyl_head",
    "change": "holes",
    "verdict": "failed",
+   "advice": "孔改不成标准直径，照原来的专用销夹",
    "seconds": 7.4
   },
   {
@@ -144,18 +154,20 @@
    "s_star": 5.87,
    "new": 3,
    "holes": 7,
+   "advice": "直径 10.16 的 7 个孔改成 10 mm；夹得住 5.87 倍（要 3.93），定位销用标准直径",
    "seconds": 185.4
   },
   {
    "id": "edm_eng_cover",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 8.66,
-   "added": 0.1239,
+   "s_star": 5.4,
+   "added": 0.2053,
    "thread": "M8",
-   "new": 1,
-   "holes": 9,
-   "seconds": 27.7
+   "new": 0,
+   "holes": 8,
+   "advice": "同一底面上加三只工艺耳（长×宽 29×26、84×26、59×26 mm），料多 21%；从夹不住变成夹得住 5.4 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 485.8
   },
   {
    "id": "edm_gear_sti",
@@ -166,18 +178,20 @@
    "thread": "M8",
    "new": 1,
    "holes": 10,
-   "seconds": 10.0
+   "advice": "同一底面上加三只工艺耳（长×宽 37×26、37×26、40×26 mm），料多 123%；从夹不住变成夹得住 6.37 倍（要 3.93），元件新做 1 样，底板打 10 个孔；加的料比零件自己还多，不建议",
+   "seconds": 10.2
   },
   {
    "id": "edm_gimbal",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 4.02,
-   "added": 0.1829,
+   "s_star": 4.73,
+   "added": 0.1501,
    "thread": "M8",
    "new": 0,
    "holes": 8,
-   "seconds": 231.5
+   "advice": "同一底面上加三只工艺耳（长×宽 66×26、47×26、32×26 mm），料多 15%；从夹不住变成夹得住 4.73 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 70.1
   },
   {
    "id": "edm_handle_shaft",
@@ -188,6 +202,7 @@
    "thread": "M12",
    "new": 0,
    "holes": 8,
+   "advice": "两头各加一个工艺方头（长×宽 42×40、75×42 mm），料多 3817%；从夹不住变成夹得住 4.65 倍（要 3.93），元件都现成，底板打 8 个孔；加的料比零件自己还多，不建议",
    "seconds": 644.3
   },
   {
@@ -199,7 +214,8 @@
    "thread": "M8",
    "new": 1,
    "holes": 14,
-   "seconds": 103.4
+   "advice": "同一底面上加三只工艺耳（长×宽 64×26、77×26、30×26 mm），料多 6%；从夹不住变成夹得住 4.44 倍（要 3.93），元件新做 1 样，底板打 14 个孔",
+   "seconds": 106.7
   },
   {
    "id": "edm_impeller_shaft",
@@ -210,40 +226,44 @@
    "thread": "M12",
    "new": 0,
    "holes": 8,
+   "advice": "两头各加一个工艺方头（长×宽 42×40、75×42 mm），料多 657%；从夹不住变成夹得住 4.87 倍（要 3.93），元件都现成，底板打 8 个孔；加的料比零件自己还多，不建议",
    "seconds": 351.7
   },
   {
    "id": "edm_low_gear",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 4.82,
-   "added": 0.3909,
+   "s_star": 4.37,
+   "added": 0.315,
    "thread": "M8",
-   "new": 0,
-   "holes": 8,
-   "seconds": 343.3
+   "new": 2,
+   "holes": 12,
+   "advice": "同一底面上加三只工艺耳（长×宽 55×26、70×26、64×26 mm），料多 32%；从夹不住变成夹得住 4.37 倍（要 3.93），元件新做 2 样，底板打 12 个孔",
+   "seconds": 494.1
   },
   {
    "id": "edm_lower_carriage",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 6.38,
-   "added": 0.0519,
+   "s_star": 6.66,
+   "added": 0.055,
    "thread": "M12",
    "new": 0,
    "holes": 7,
-   "seconds": 435.2
+   "advice": "同一底面上加三只工艺耳（长×宽 67×40、106×40、113×40 mm），料多 6%；从夹不住变成夹得住 6.66 倍（要 3.93），元件都现成，底板打 7 个孔",
+   "seconds": 383.7
   },
   {
    "id": "edm_main_block",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 6.34,
-   "added": 0.1254,
+   "s_star": 4.78,
+   "added": 0.1107,
    "thread": "M8",
    "new": 0,
-   "holes": 8,
-   "seconds": 463.0
+   "holes": 7,
+   "advice": "同一底面上加三只工艺耳（长×宽 83×26、38×26、61×26 mm），料多 11%；从夹不住变成夹得住 4.78 倍（要 3.93），元件都现成，底板打 7 个孔",
+   "seconds": 37.0
   },
   {
    "id": "edm_main_shaft",
@@ -254,6 +274,7 @@
    "thread": "M12",
    "new": 1,
    "holes": 15,
+   "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 12%；从夹不住变成夹得住 4.67 倍（要 3.93），元件新做 1 样，底板打 15 个孔",
    "seconds": 457.0
   },
   {
@@ -265,29 +286,33 @@
    "thread": "M8",
    "new": 0,
    "holes": 7,
-   "seconds": 198.3
+   "advice": "同一底面上加三只工艺耳（长×宽 51×26、28×26、47×26 mm），料多 18%；从夹不住变成夹得住 4.68 倍（要 3.93），元件都现成，底板打 7 个孔",
+   "seconds": 213.1
   },
   {
    "id": "edm_motor_flange",
    "change": "lugs",
    "verdict": "failed",
-   "seconds": 380.6
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 377.9
   },
   {
    "id": "edm_mycami2",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 6.39,
-   "added": 0.4563,
+   "s_star": 5.0,
+   "added": 0.6804,
    "thread": "M8",
-   "new": 0,
-   "holes": 7,
-   "seconds": 76.1
+   "new": 1,
+   "holes": 8,
+   "advice": "同一底面上加三只工艺耳（长×宽 86×26、86×26、40×26 mm），料多 68%；从夹不住变成夹得住 5 倍（要 3.93），元件新做 1 样，底板打 8 个孔",
+   "seconds": 112.9
   },
   {
    "id": "edm_pinion_shaft",
    "change": "heads",
    "verdict": "failed",
+   "advice": "找不到加得上又夹得住的地方",
    "seconds": 1063.6
   },
   {
@@ -299,7 +324,8 @@
    "thread": "M8",
    "new": 0,
    "holes": 8,
-   "seconds": 602.5
+   "advice": "同一底面上加三只工艺耳（长×宽 36×26、52×26、52×26 mm），料多 32%；从夹不住变成夹得住 4.39 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 446.1
   },
   {
    "id": "edm_rear_plate",
@@ -308,35 +334,34 @@
    "s_star": 4.75,
    "new": 2,
    "holes": 0,
+   "advice": "直径 15.88 的 2 个孔改成 16 mm；夹得住 4.75 倍（要 3.93），定位销用标准直径",
    "seconds": 105.1
   },
   {
    "id": "edm_rod_fork",
    "change": "lugs",
    "verdict": "failed",
-   "seconds": 1.5
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 1.7
   },
   {
    "id": "edm_s_bracket",
    "change": "lugs",
-   "verdict": "passed",
-   "s_star": 4.75,
-   "added": 0.6292,
-   "thread": "M8",
-   "new": 3,
-   "holes": 11,
-   "seconds": 609.3
+   "verdict": "failed",
+   "advice": "找不到加得上又夹得住的地方",
+   "seconds": 4.7
   },
   {
    "id": "edm_sec_gear",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 4.72,
-   "added": 0.2598,
+   "s_star": 4.3,
+   "added": 0.2276,
    "thread": "M8",
    "new": 0,
-   "holes": 8,
-   "seconds": 517.6
+   "holes": 10,
+   "advice": "同一底面上加三只工艺耳（长×宽 58×26、56×26、65×26 mm），料多 23%；从夹不住变成夹得住 4.3 倍（要 3.93），元件都现成，底板打 10 个孔",
+   "seconds": 279.9
   },
   {
    "id": "edm_shaft_62",
@@ -347,18 +372,20 @@
    "thread": "M12",
    "new": 0,
    "holes": 8,
+   "advice": "两头各加一个工艺方头（长×宽 42×40、75×42 mm），料多 2002%；从夹不住变成夹得住 4.85 倍（要 3.93），元件都现成，底板打 8 个孔；加的料比零件自己还多，不建议",
    "seconds": 450.9
   },
   {
    "id": "edm_spring_seat",
    "change": "lugs",
    "verdict": "passed",
-   "s_star": 7.18,
-   "added": 0.3314,
+   "s_star": 4.02,
+   "added": 0.2008,
    "thread": "M8",
-   "new": 0,
+   "new": 1,
    "holes": 7,
-   "seconds": 70.5
+   "advice": "同一底面上加三只工艺耳（长×宽 36×26、33×26、32×26 mm），料多 20%；从夹不住变成夹得住 4.02 倍（要 3.93），元件新做 1 样，底板打 7 个孔",
+   "seconds": 42.2
   },
   {
    "id": "edm_torp",
@@ -369,7 +396,8 @@
    "thread": "M8",
    "new": 0,
    "holes": 8,
-   "seconds": 268.0
+   "advice": "同一底面上加三只工艺耳（长×宽 78×26、80×26、37×26 mm），料多 2%；从夹不住变成夹得住 6.2 倍（要 3.93），元件都现成，底板打 8 个孔",
+   "seconds": 263.1
   }
  ]
 }

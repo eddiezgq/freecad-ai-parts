@@ -1,7 +1,7 @@
 """面向组合夹具的零件设计（ADR-0260 S32）：零件照夹具来改——三只工艺耳放在哪，孔该改到哪个标准直径。
 
 纯函数：不联网、不调 AI、不读写文件；数从规则表 design-for-fixture 来，由调用方给。零件边上哪里接得住耳，由调用方量好了传进来。
-耳的底面同高、侧面沿坐标轴：支承、压板、侧定位柱全落在耳上，零件本身不受压。
+耳的底面同高、侧面沿坐标轴，让支承、压板、侧定位柱有地方落；夹紧时落没落在耳上，要看算出来的方案（redesign.on_added）。
 """
 
 from __future__ import annotations
@@ -69,3 +69,9 @@ def params(table: Mapping) -> dict:
 
 
 __all__ = ["Lug", "margin", "near_standard", "params", "share", "stance"]
+
+
+def filled(hits: Sequence[float], length: float) -> float:
+    """一条从外面伸进来的线，进了料又出来以后，还有多长落在零件里面的空处（孔、内腔）。hits：依次穿过表面的地方"""
+    h = sorted(x for x in hits if x <= length)
+    return sum((h[i + 1] if i + 1 < len(h) else length) - h[i] for i in range(1, len(h), 2))

@@ -99,7 +99,7 @@ def lugs_at(q: Part, th: str, p: dict) -> list[dict]:
                                 for at in spots:
                                     key = (a, sd, round(start, 4), round(at, 4))
                                     if key not in known:
-                                        known[key] = _reach(q, up, a, sd, start, at, base, sg, h, w, t, abs(start - (q.hi if sd > 0 else q.lo)[a]) + p["reach_max_mm"], z["wall"])
+                                        known[key] = _reach(q, up, a, sd, start, at, base, sg, h, w, t, abs(start - (q.hi if sd > 0 else q.lo)[a]) + p["reach_max_mm"], z["wall"], p["embed_mm"], p["fill_max_mm"])
                                     if known[key] is None:
                                         continue
                                     x = sorted((start, start - sd * (known[key] + p["embed_mm"])))
@@ -122,8 +122,8 @@ def _out(q: Part, a: int, sd: int, z: dict, phase: float, g: float) -> float:
     return phase + sd * k * g + sd * z["seat"]
 
 
-def _reach(q: Part, up: int, a: int, sd: int, start: float, at: float, base: float, sg: int, h: float, w: float, t: float, far: float, wall: float) -> float | None:
-    """耳从外面往里伸多远才整个断面都接上零件；有一处接不上、接的地方太薄就不行"""
+def _reach(q: Part, up: int, a: int, sd: int, start: float, at: float, base: float, sg: int, h: float, w: float, t: float, far: float, wall: float, embed: float, fill: float) -> float | None:
+    """耳从外面往里伸多远才整个断面都接上零件；有一处接不上、接的地方太薄、穿过料又伸进孔或内腔里，都不行"""
     deep, d = 0.0, _point(up, a, 0.0, -float(sd), 0.0)
     for u in (-0.45, 0.0, 0.45):
         for v in (h - 0.9 * t, h - 0.1 * t):
@@ -131,6 +131,10 @@ def _reach(q: Part, up: int, a: int, sd: int, start: float, at: float, base: flo
             if not hit or hit[0] > far or (len(hit) > 1 and hit[1] - hit[0] < wall):      # 只碰到一处：料比 wall 厚，光线还没穿出去
                 return None
             deep = max(deep, hit[0])
+    for u in (-0.45, -0.225, 0.0, 0.225, 0.45):
+        for v in (0.15 * h, 0.5 * h, 0.85 * h):
+            if D.filled(q.hits(_point(up, a, base + sg * v, start, at + u * w), d, deep + embed), deep + embed) > fill:
+                return None
     return deep
 
 
@@ -238,7 +242,19 @@ def on_grid(m: dict) -> int:
         return max(sum(not EP.off_grid(b, a) for b in h) for a in h)
 
 
-def clamp(name: str, step: str, gp: Path, g: dict, families: Sequence[str], pins: bool = True) -> dict:
+def on_added(run: dict, boxes: Sequence) -> dict:
+    """支承、侧定位柱、压板各有几处落在加的料上，其余的还是碰着零件自己：{support: [落在加料上的, 共几处], locate: …, clamp: …}"""
+    m, t = run["scheme"]["rotation"], run["scheme"]["offset"]
+    out: dict = {}
+    for r in run["system"]["rows"]:
+        k, d = out.setdefault(r["role"], [0, 0]), [r["point"][i] - t[i] for i in range(3)]
+        x = [sum(m[i][j] * d[i] for i in range(3)) for j in range(3)]
+        k[0] += any(all(lo[j] - 0.5 <= x[j] <= hi[j] + 0.5 for j in range(3)) for lo, hi in boxes)
+        k[1] += 1
+    return out
+
+
+def clamp(name: str, step: str, gp: Path, g: dict, families: Sequence[str], pins: bool = True, note=None) -> dict:
     """同一套程序、同样的载荷和许用值再夹一遍：先试孔全落格点的，不行再试平时的"""
     rel = str(gp.relative_to(ROOT))
     last: dict = {}
@@ -246,7 +262,7 @@ def clamp(name: str, step: str, gp: Path, g: dict, families: Sequence[str], pins
         for f in families:
             for grid in (True, False) if f == "site" else (False,):
                 with EP.on_grid() if grid else contextlib.nullcontext(), contextlib.nullcontext() if pins else I.AU.no_pins():
-                    m = TK.row(rel, step, f, g)
+                    m = TK.row(rel, step, f, g, note)
                 if m["outcome"] == "passed":
                     return m | ({"on_grid": on_grid(m)} if m.get("plate") else {})
                 last = last or m
@@ -271,7 +287,7 @@ def lugs(pid: str, step: str, shaft: bool) -> dict:
                 continue
             name = f"{pid}-{'head' if shaft else 'lug'}-{th.lower()}-{k + 1}"
             st, gp, g = saved(s, name)
-            m = clamp(name, st, gp, g, ("site",), pins=False)
+            m = clamp(name, st, gp, g, ("site",), pins=False, note=lambda run, b=r["boxes"]: {"on_added": on_added(run, b)})
             row |= {"name": name, "added": round(D.share(q.volume, g["volume_mm3"]), 4), **{a: m[a] for a in ("outcome", "s_star", "torque", "why", "seconds") if a in m}}
             if m["outcome"] != "passed":
                 gp.unlink()
@@ -303,6 +319,20 @@ def holes(pid: str, step: str) -> dict:
     return out | ({"need": count(pid, m)} if m["outcome"] == "passed" else {})
 
 
+def advice(r: dict) -> str:
+    """给设计的一句话：改哪、改多大、换来什么"""
+    if r["verdict"] != "passed":
+        return "孔改不成标准直径，照原来的专用销夹" if r["change"] == "holes" else "找不到加得上又夹得住的地方"
+    n, got = r["need"], f"夹得住 {r['method']['s_star']:g} 倍（要 3.93）"
+    get = "元件都现成" if not n["n"] else f"元件新做 {n['n']} 样"
+    if r["change"] == "holes":
+        return "；".join(f"直径 {x['from_mm']:g} 的 {x['holes']} 个孔改成 {x['to_mm']:g} mm" for x in r["plan"]) + f"；{got}，定位销用标准直径"
+    c = r["chosen"]
+    size = [sorted((hi[k] - lo[k] for k in range(3) if k != c["up"]), reverse=True) for lo, hi in c["boxes"]]
+    what = "两头各加一个工艺方头" if r["change"] == "heads" else "同一底面上加三只工艺耳"
+    return f"{what}（长×宽 {'、'.join(f'{a:.0f}×{b:.0f}' for a, b in size)} mm），料多 {c['added']:.0%}；从夹不住变成{got}，{get}，底板打 {n['holes']} 个孔" + ("；加的料比零件自己还多，不建议" if c["added"] > 1 else "")
+
+
 def summary() -> dict:
     rs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((HOME / "parts").glob("*.json"))]
     a, b = [r for r in rs if r["change"] != "holes"], [r for r in rs if r["change"] == "holes"]
@@ -311,11 +341,12 @@ def summary() -> dict:
     pins = lambda x: sum(m["what"].startswith("pin-") and m["why"] == "专用件" for m in x["make"])
     good = [r for r in b if r["verdict"] == "passed"]
     return {"format": "fixture-design-summary/1", "failed_before": len(a), "passed_now": len(ok), "within_volume": sum(r["chosen"]["added"] <= lim for r in ok),
+            "heavier_than_part": sum(r["chosen"]["added"] > 1 for r in ok), "all_on_lugs": sum(all(n == k for n, k in r["method"]["on_added"].values()) for r in ok if "on_added" in r["method"]),
             "nothing_new": sum(r["need"]["n"] == 0 for r in ok), "all_on_grid": sum(r["method"].get("on_grid") == len(r["method"]["plate"]["holes"]) for r in ok if r["method"].get("plate")),
             "s_star_min": min((r["method"]["s_star"] for r in ok), default=None),
             "holes": {"parts": len(b), "passed": len(good), "special_pins_before": sum(pins(r["was"]) for r in b if "was" in r), "special_pins_after": sum(pins(r["need"]) if r in good else pins(r["was"]) for r in b if "was" in r)},
             "rows": [{"id": r["id"], "change": r["change"], "verdict": r["verdict"], **({"s_star": r["method"]["s_star"]} if r["verdict"] == "passed" else {}), **({"added": r["chosen"]["added"], "thread": r["chosen"]["thread"]} if "chosen" in r else {}),
-                      **({"new": r["need"]["n"], "holes": r["need"]["holes"]} if "need" in r else {}), "seconds": r["seconds"]} for r in rs]}
+                      **({"new": r["need"]["n"], "holes": r["need"]["holes"]} if "need" in r else {}), "advice": advice(r), "seconds": r["seconds"]} for r in rs]}
 
 
 def main() -> int:

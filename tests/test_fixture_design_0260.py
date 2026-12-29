@@ -78,6 +78,12 @@ def test_lugs_stand_on_one_grid_and_make_one_solid(tmp_path, th):
             assert d == pytest.approx(round(d), abs=1e-6)
 
 
+def test_lug_does_not_fill_the_inside(tmp_path):
+    """耳穿过薄壁伸进孔里，那一段算占了里面的空处；从来没进过料的不算"""
+    assert D.filled([10.0, 14.0, 40.0, 44.0], 20.0) == 6.0 and D.filled([10.0, 14.0, 40.0, 44.0], 50.0) == 26.0 + 6.0
+    assert D.filled([10.0], 20.0) == 0.0 and D.filled([], 20.0) == 0.0
+
+
 def test_hole_is_resized_both_ways(tmp_path):
     from tools.fixture_m1 import extract_part_occ as X
     for was, to in ((10.16, 10.0), (15.88, 16.0)):
@@ -89,9 +95,10 @@ def test_hole_is_resized_both_ways(tmp_path):
 
 
 def test_summary_is_what_the_parts_say():
-    """没过的 31 件改完过 26 件；加料不超两成的只有 10 件，照实写；原来的成绩没动"""
+    """没过的 31 件改完过 24 件；加料不超两成的只有 9 件，5 件加的料比零件还多，照实写；原来的成绩没动"""
     d = load("examples/fixtures/design/summary.json")
-    assert json.loads(json.dumps(RD.summary())) == d and (d["failed_before"], d["passed_now"], d["within_volume"]) == (31, 26, 10)
+    assert json.loads(json.dumps(RD.summary())) == d and (d["failed_before"], d["passed_now"], d["within_volume"]) == (31, 24, 9)
+    assert d["heavier_than_part"] == 5 and sum("不建议" in r["advice"] for r in d["rows"]) == 5 and d["all_on_lugs"] == 8
     assert (d["holes"]["special_pins_before"], d["holes"]["special_pins_after"]) == (9, 1)
     for r in d["rows"]:
         was = load(f"examples/fixtures/intake/{r['id']}/intake.json")["verdict"]

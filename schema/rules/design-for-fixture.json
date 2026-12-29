@@ -67,6 +67,13 @@
       "tier": "问渠设计值",
       "verified": false
     },
+    "fill_max_mm": {
+      "value": 2,
+      "text": "耳穿过料以后，最多往零件里面的孔、内腔里伸多长",
+      "reason": "再长就把孔或内腔堵了，切耳切不到里面",
+      "tier": "问渠设计值",
+      "verified": false
+    },
     "step_mm": {
       "value": 25,
       "text": "耳的位置按多大的格排",

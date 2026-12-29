@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_torp-lug-m8-1.step",
- "step_sha256": "dbdc0363f4423f565cd94555a891933f3a7adcc8c298381347eb6baf9de6df71",
+ "step_sha256": "2012441e9402eefce3ceb420162311c7fe96ffb0de4d1755ad1a28522f931db7",
  "bbox_mm": [
   [
    -140.811023522,

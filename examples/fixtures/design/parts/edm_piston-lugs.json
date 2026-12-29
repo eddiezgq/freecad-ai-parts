@@ -56,11 +56,11 @@
    0.8955,
    1.0
   ],
-  "seconds": 33.3
+  "seconds": 31.5
  },
  "method": {
   "family": "site",
-  "seconds": 33.3,
+  "seconds": 31.5,
   "outcome": "passed",
   "s_star": 4.39,
   "torque": [
@@ -164,6 +164,20 @@
      170.0,
      18.438
     ]
+   ]
+  },
+  "on_added": {
+   "support": [
+    3,
+    3
+   ],
+   "locate": [
+    3,
+    3
+   ],
+   "clamp": [
+    3,
+    3
    ]
   },
   "on_grid": 1
@@ -292,8 +306,8 @@
     "支承围不住零件重心",
     "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
    ],
-   "seconds": 117.2
+   "seconds": 83.3
   }
  ],
- "seconds": 602.5
+ "seconds": 446.1
 }

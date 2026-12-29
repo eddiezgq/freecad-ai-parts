@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_piston-lug-m8-2.step",
- "step_sha256": "34dcabbd54ace6c6d4c69de3ca6ae48d42c499ef7cd2d627489a9f74cf06f19e",
+ "step_sha256": "9119248ce5c573f3eefb4918e8180970f6243335f611a4f35bb76e1b7611333d",
  "bbox_mm": [
   [
    -69.5000001,
