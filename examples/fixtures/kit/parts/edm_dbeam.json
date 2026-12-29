@@ -1,0 +1,117 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_dbeam",
+ "geometry": "examples/fixtures/intake/edm_dbeam/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 20.8,
+   "outcome": "passed",
+   "s_star": 4.66,
+   "torque": [
+    0.8437,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 7,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z13.5-35c1802301": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z31.56-0174f07d50": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.5-d8175b312a": 1,
+    "fixture_element.fap-design.dbp-m12-500x500x50": 1,
+    "fixture_element.fap-design.pf-m12-d20x20-2b8b0225": 1,
+    "fixture_element.fap-design.ps-m12-c10.16-od25x9-f6184a7f": 1,
+    "fixture_element.fap-design.ps-m12-r10.16-od25x9-ac972813": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x100": 1,
+    "stud-m12x125": 2
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -122.5,
+      -117.0,
+      null,
+      "压板1"
+     ],
+     [
+      -122.5,
+      -82.0,
+      null,
+      "支承1"
+     ],
+     [
+      -12.65,
+      -26.7125,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      21.5,
+      -18.0,
+      null,
+      "支承3"
+     ],
+     [
+      56.5,
+      -18.0,
+      null,
+      "压板3"
+     ],
+     [
+      -118.05,
+      21.2775,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      -94.5,
+      82.0,
+      null,
+      "支承2"
+     ],
+     [
+      -94.5,
+      117.0,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -142.5,
+     -207.0,
+     146.5,
+     207.0
+    ],
+    "feet": [
+     [
+      -122.5,
+      -187.0,
+      14.75
+     ],
+     [
+      -94.5,
+      187.0,
+      14.75
+     ],
+     [
+      126.5,
+      -18.0,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

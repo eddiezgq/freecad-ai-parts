@@ -1,0 +1,315 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_adaptnipple",
+ "geometry": "examples/fixtures/intake/edm_adaptnipple/geometry.json",
+ "before": [
+  "pins",
+  "bore",
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "pins",
+   "seconds": 5.8,
+   "outcome": "passed",
+   "s_star": 6.23,
+   "torque": [
+    0.6311,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9": 3,
+    "fixture_element.fap-design.dbp-m12-500x500x50": 1,
+    "fixture_element.fap-design.ps-m12-c9.652-od25x9-1404683a": 1,
+    "fixture_element.fap-design.ps-m12-r9.652-od25x9-2663164b": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      86.06,
+      -112.5,
+      null,
+      "压板2"
+     ],
+     [
+      51.04,
+      -86.4,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      86.06,
+      -77.5,
+      null,
+      "支承2"
+     ],
+     [
+      -73.94,
+      2.5,
+      null,
+      "压板1"
+     ],
+     [
+      -38.94,
+      2.5,
+      null,
+      "支承1"
+     ],
+     [
+      139.94,
+      2.5,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      101.06,
+      77.5,
+      null,
+      "支承3"
+     ],
+     [
+      101.06,
+      112.5,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -163.939,
+     -202.5,
+     152.639,
+     202.5
+    ],
+    "feet": [
+     [
+      -143.939,
+      2.5,
+      14.75
+     ],
+     [
+      86.061,
+      -182.5,
+      14.75
+     ],
+     [
+      101.061,
+      182.5,
+      14.75
+     ]
+    ]
+   }
+  },
+  {
+   "family": "bore",
+   "seconds": 5.5,
+   "outcome": "passed",
+   "s_star": 5.12,
+   "torque": [
+    0.7679,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 5,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9": 2,
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z33.62-f9aa5b18d3": 1,
+    "fixture_element.fap-design.dbp-m12-400x400x50": 1,
+    "fixture_element.fap-design.ps-m12-c95.25-od93x9-9c7364db": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -79.1575,
+      -106.6,
+      null,
+      "压板3"
+     ],
+     [
+      -79.1575,
+      -71.6,
+      null,
+      "支承3"
+     ],
+     [
+      -53.04,
+      8.7875,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      29.64,
+      26.36,
+      null,
+      "支承1"
+     ],
+     [
+      64.64,
+      26.36,
+      null,
+      "压板1"
+     ],
+     [
+      -109.5975,
+      71.6,
+      null,
+      "支承2"
+     ],
+     [
+      -109.5975,
+      111.6,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -154.639,
+     -196.601,
+     154.639,
+     196.601
+    ],
+    "feet": [
+     [
+      134.639,
+      26.361,
+      14.75
+     ],
+     [
+      -109.597,
+      176.601,
+      14.75
+     ],
+     [
+      -79.159,
+      -176.601,
+      14.75
+     ]
+    ]
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 6.5,
+   "outcome": "passed",
+   "s_star": 5.83,
+   "torque": [
+    0.6744,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-350bdc44b9": 3,
+    "fixture_element.fap-design.dbp-m12-500x500x50": 1,
+    "fixture_element.fap-design.ps-m12-c9.652-od25x9-1404683a": 1,
+    "fixture_element.fap-design.ps-m12-r9.652-od25x9-2663164b": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      78.06,
+      -111.0,
+      null,
+      "压板2"
+     ],
+     [
+      46.04,
+      -88.9,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      78.06,
+      -76.0,
+      null,
+      "支承2"
+     ],
+     [
+      134.94,
+      0.0,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      -68.94,
+      8.0,
+      null,
+      "压板1"
+     ],
+     [
+      -33.94,
+      8.0,
+      null,
+      "支承1"
+     ],
+     [
+      78.06,
+      76.0,
+      null,
+      "支承3"
+     ],
+     [
+      78.06,
+      111.0,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -158.939,
+     -201.0,
+     147.639,
+     201.0
+    ],
+    "feet": [
+     [
+      -138.939,
+      8.0,
+      14.75
+     ],
+     [
+      78.061,
+      -181.0,
+      14.75
+     ],
+     [
+      78.061,
+      181.0,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

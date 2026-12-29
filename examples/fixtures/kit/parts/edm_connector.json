@@ -1,0 +1,130 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_connector",
+ "geometry": "examples/fixtures/intake/edm_connector/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 86.9,
+   "outcome": "passed",
+   "s_star": 6.0,
+   "torque": [
+    0.6552,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 7,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z20.16-5d58cd34a9": 4,
+    "fixture_element.fap-design.dbp-m12-400x400x50": 1,
+    "fixture_element.fap-design.ps-m12-c10.16-od25x9-7c1379b1": 1,
+    "fixture_element.fap-design.ps-m12-r10.16-od25x9-7d4f036d": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4
+   },
+   "studs": {
+    "stud-m12x125": 4
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -14.0025,
+      -73.0,
+      null,
+      "压板2"
+     ],
+     [
+      25.9975,
+      -69.0,
+      null,
+      "压板4"
+     ],
+     [
+      -14.0025,
+      -38.0,
+      null,
+      "支承2"
+     ],
+     [
+      25.9975,
+      -34.0,
+      null,
+      "支承4"
+     ],
+     [
+      -40.64,
+      0.01,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      40.64,
+      0.01,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      -26.0025,
+      34.0,
+      null,
+      "支承3"
+     ],
+     [
+      13.9975,
+      38.0,
+      null,
+      "支承1"
+     ],
+     [
+      -26.0025,
+      69.0,
+      null,
+      "压板3"
+     ],
+     [
+      13.9975,
+      73.0,
+      null,
+      "压板1"
+     ]
+    ],
+    "box": [
+     -53.14,
+     -163.0,
+     53.14,
+     163.0
+    ],
+    "feet": [
+     [
+      13.998,
+      143.0,
+      14.75
+     ],
+     [
+      -14.002,
+      -143.0,
+      14.75
+     ],
+     [
+      -26.002,
+      139.0,
+      14.75
+     ],
+     [
+      25.998,
+      -139.0,
+      14.75
+     ]
+    ]
+   }
+  }
+ ]
+}

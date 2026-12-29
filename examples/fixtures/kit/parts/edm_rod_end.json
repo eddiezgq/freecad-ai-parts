@@ -1,0 +1,26 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_rod_end",
+ "geometry": "examples/fixtures/intake/edm_rod_end/geometry.json",
+ "before": [
+  "soft"
+ ],
+ "methods": [
+  {
+   "family": "soft",
+   "seconds": 54.6,
+   "outcome": "passed",
+   "s_star": 4.13,
+   "torque": [
+    0.9519,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

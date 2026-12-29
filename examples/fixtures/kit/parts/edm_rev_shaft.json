@@ -1,0 +1,116 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_rev_shaft",
+ "geometry": "examples/fixtures/intake/edm_rev_shaft/geometry.json",
+ "before": [
+  "cradle"
+ ],
+ "methods": [
+  {
+   "family": "cradle",
+   "seconds": 15.1,
+   "outcome": "passed",
+   "s_star": 4.01,
+   "torque": [
+    0.9804,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 9,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z63-143f183d87": 2,
+    "fixture_element.fap-design.dbp-m16-400x400x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x50-r": 2,
+    "fixture_element.fap-design.hs-m16-d30-65x110x39.5-96c08239": 2,
+    "fixture_element.fap-design.sd-m16-d30-60x40x15.5-91e7e891": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1
+   },
+   "studs": {
+    "stud-m16x160": 2
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      2.5,
+      -141.0,
+      null,
+      "V1"
+     ],
+     [
+      97.5,
+      -141.0,
+      null,
+      "V2"
+     ],
+     [
+      -75.8,
+      -105.0,
+      null,
+      "端面挡块"
+     ],
+     [
+      2.5,
+      -69.0,
+      null,
+      "V1"
+     ],
+     [
+      97.5,
+      -69.0,
+      null,
+      "V2"
+     ],
+     [
+      2.5,
+      -35.0,
+      null,
+      "压板1"
+     ],
+     [
+      97.5,
+      -35.0,
+      null,
+      "压板2"
+     ],
+     [
+      2.5,
+      90.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      97.5,
+      90.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      2.5,
+      140.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      97.5,
+      140.0,
+      null,
+      "压板2 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -135.0,
+     -160.0,
+     135.0,
+     173.0
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

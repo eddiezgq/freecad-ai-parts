@@ -1,0 +1,106 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "wq_takeuplever",
+ "geometry": "examples/fixtures/parts/wq_takeuplever_geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 6.9,
+   "outcome": "passed",
+   "s_star": 6.11,
+   "torque": [
+    0.6435,
+    1.0
+   ],
+   "pieces": 5,
+   "made": 5,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z16-52468b8eb8": 1,
+    "fixture_element.fap-design.css-m8-80x30x20-a40-z16-da2029b12d": 2,
+    "fixture_element.fap-design.dbp-m8-300x200x50": 1,
+    "fixture_element.fap-design.np-m8-60x110x12-48b667c2": 1
+   },
+   "studs": {
+    "stud-m8x80": 3
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -24.74,
+      -62.0,
+      null,
+      "压板1"
+     ],
+     [
+      -40.76,
+      -43.02,
+      null,
+      "托板"
+     ],
+     [
+      -0.76,
+      -43.02,
+      null,
+      "托板"
+     ],
+     [
+      14.26,
+      -2.0,
+      null,
+      "压板2"
+     ],
+     [
+      -40.76,
+      46.98,
+      null,
+      "托板"
+     ],
+     [
+      -0.76,
+      46.98,
+      null,
+      "托板"
+     ],
+     [
+      -16.74,
+      62.0,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -50.76,
+     -99.5,
+     56.76,
+     99.5
+    ],
+    "feet": [
+     [
+      -24.74,
+      -87.0,
+      10.062
+     ],
+     [
+      44.26,
+      -2.0,
+      10.062
+     ],
+     [
+      -16.74,
+      87.0,
+      10.062
+     ]
+    ]
+   }
+  }
+ ]
+}
