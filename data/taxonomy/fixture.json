@@ -592,6 +592,17 @@
           }
         },
         {
+          "id": "fx_chuck",
+          "name": "三爪卡盘",
+          "name_en": "Three-jaw chucks",
+          "match": {
+            "category": "fixture_element",
+            "params": {
+              "element_kind": "chuck"
+            }
+          }
+        },
+        {
           "id": "fx_zero_point_chuck",
           "name": "零点卡盘",
           "name_en": "Zero-point chucks",
