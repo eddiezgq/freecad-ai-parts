@@ -75,7 +75,7 @@ def _zigzag_offset(op) -> None:
                 setattr(op, name, "ZigZagOffset")
             else:                                # 26.3 起拆成“之字形 + 一道贴壁”；旧文件升级时 FreeCAD 自己也这样换算
                 setattr(op, name, "ZigZag")
-                op.FinishingPasses, op.FinishingOffset = 1, 0.01
+                op.FinishingPasses, op.FinishingOffset = 1, 0.0
             return
     raise CamFcError("这个 FreeCAD 版本的工序没有 ClearingPattern / OffsetPattern 属性")
 
@@ -1020,6 +1020,8 @@ def commands_to_moves(cmds, top: float) -> list[dict]:
         if "F" in p and p["F"] > 0:
             f = round(p["F"] * 60.0, 4)
         tgt = [p.get("X", pos[0]), p.get("Y", pos[1]), p["Z"] - top if "Z" in p else pos[2]]
+        if tgt[2] is not None and 5e-7 < abs(tgt[2] - round(tgt[2], 5)) < 2e-6:      # 26.3 的型腔底抬高 1e-6 mm：和孔、别的层对不上，拉回来
+            tgt[2] = round(tgt[2], 5)
         if name in ("G0", "G00"):
             if tgt[2] is not None:
                 out.append({"t": "rapid", "x": tgt[0], "y": tgt[1], "z": tgt[2]})

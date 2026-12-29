@@ -110,7 +110,10 @@ def test_worker_protocol(tmp_path):
     r = call("rebuild_open", document=p, object="Body", work_dir=str(tmp_path / "w"))["result"]
     assert r["volume_mm3"] == pytest.approx(volume(8, 8, 6), rel=1e-6)
     r = call("rebuild_point", values={"Profile.Constraints.b": 10}, step_path=str(tmp_path / "q.step"))["result"]
-    assert r["ok"] and r["repaired"] == ["Inner"]
+    import FreeCAD
+
+    assert r["ok"] and r["repaired"] == (["Inner"] if int(FreeCAD.Version()[0]) < 26 else [])        # 26.3 草图自己跟得住，不用修
+    assert call("rebuild_check")["result"]["reason"] == ""
     assert call("rebuild_check")["result"]["reason"] == ""
     assert call("rebuild_close")["result"] == {}
 

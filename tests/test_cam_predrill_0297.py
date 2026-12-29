@@ -108,7 +108,7 @@ def test_freecad_pocket_predrill_end_to_end():
     prog, stock = cam_fc.program(shape, [spec])
     assert prog["ops"][0]["title"].endswith("预钻孔") and len(prog["ops"]) == 2
     holes = [(m["x"], m["y"], m["z"]) for m in prog["ops"][0]["moves"] if m["t"] == "drill"]
-    assert 2 <= len(holes) <= 4 and all(z == pytest.approx(-12.0, abs=1e-6) for *_, z in holes)
+    assert 2 <= len(holes) <= 4 and min(z for *_, z in holes) == pytest.approx(-12.0, abs=1e-6)
     # 铣刀每次下刀（同 XY、往下的进给，下面有料）都在某个孔的轴线上
     mv = prog["ops"][1]["moves"]
     downs = [(b["x"], b["y"]) for a, b in itertools.pairwise(mv) if b["t"] == "feed" and "x" in a

@@ -106,15 +106,17 @@ STAY_RATIO = 3.0       # 不抬刀最大距离 = 3 倍刀径（Adaptive2d keepTo
 
 
 def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0.1, *, helix_d: float = 0.0,
-                   stay_ratio: float = STAY_RATIO) -> list[dict]:
+                   stay_ratio: float = STAY_RATIO, cleared=None) -> list[dict]:
     """一层：区域多边形（刀扫过的范围）+ 有料的多边形 → Adaptive2d 结果（ClearingInside，不留余量——余量已在区域里）。
-    helix_d：螺旋下刀最大直径（0 = Adaptive2d 自动）；stay_ratio：不抬刀最大距离 ÷ 刀径（ADR-0273）"""
+    helix_d：螺旋下刀最大直径（0 = Adaptive2d 自动）；stay_ratio：不抬刀最大距离 ÷ 刀径（ADR-0273）。
+    cleared：区域里已经没有料的地方（26.3 用）。26.3 的 Adaptive2d 把料多边形以外都当成可以走的空气，残料清角时那里可能是型腔的墙，
+    刀会从墙里进来；所以关掉“走到料外”，改成明确告诉它哪里已经铣空"""
     import area
 
     a2d = area.Adaptive2d()
     a2d.stepOverFactor = 0.01 * float(step_over_pct)
     a2d.toolDiameter = d
-    a2d.helixRampDiameter = float(helix_d)
+    setattr(a2d, "helixRampTargetDiameter" if hasattr(a2d, "helixRampTargetDiameter") else "helixRampDiameter", float(helix_d))  # 26.3 改名
     a2d.keepToolDownDistRatio = float(stay_ratio)
     a2d.stockToLeave = 0.0
     a2d.tolerance = tol
@@ -124,8 +126,14 @@ def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0
     path2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in region]
     stock2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in stock]
     _seed_c_rand()                               # 每层都从同一个种子起：同样的输入出同样的刀路，跟前面算过什么无关
-    res = a2d.Execute(stock2d, path2d, lambda _paths: False)
-    return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res]
+    if hasattr(a2d, "helixRampTargetDiameter"):  # 26.3：多一个参数“已经铣过的地方”
+        a2d.forceInsideOut = cleared is not None
+        res = a2d.Execute(stock2d, path2d, [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in cleared or []],
+                          lambda _paths: False)
+    else:
+        res = a2d.Execute(stock2d, path2d, lambda _paths: False)
+    return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res
+            if not getattr(r, "StartPointNotFound", False)]      # 26.3：找不到下刀点的区域也返回，坐标是 (0, 0)，不能走
 
 
 def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), stock_top=None, stock_model=None) -> tuple[list[dict], dict]:
@@ -194,7 +202,8 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
                 lv = []
                 break
             res = adaptive_level(region, L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)), at,
-                                 helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO)
+                                 helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO,
+                                 cleared=R3.polygons(R3.dilate(L["reach"], pl["grid"], ts["d"] / 2) & ~L["stock"], pl["grid"]))
             if stock_top is not None:             # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
                 res = [r for r in res if r["AdaptivePaths"]]
             hl = []                               # 重算时只记最后采用那次的下刀点

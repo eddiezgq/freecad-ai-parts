@@ -260,7 +260,7 @@ def test_real_bridge_end_to_end(gui, tmp_path, monkeypatch):
         if os.name != "nt":
             assert stat.S_IMODE(path.stat().st_mode) == 0o600
         client = GuiBridgeClient(path=path)
-        assert _in_thread(gui, lambda: client.call("ping")) == {"freecad": "1.0.2"}
+        assert _in_thread(gui, lambda: client.call("ping")) == {"freecad": ".".join(__import__("FreeCAD").Version()[:3])}
         # 非 ASCII 令牌、非法 UTF-8、超长请求都给出错误而不是让连接线程崩溃（#104 评审）
         from freecad_addon.fc import bridge as bridge_mod
 
