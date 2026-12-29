@@ -42,6 +42,25 @@ def fixture(run: dict, g: dict) -> dict | None:
             "box": [round(v, 3) for v in f.box], "feet": [[round(v, 3) for v in q] for q in f.feet]}
 
 
+def row(gpath: str, step: str, f: str, g: dict) -> dict:
+    """套一族，过关的记下实物清单、螺柱、并底板要用的孔和占地"""
+    r, auto = ME.one(gpath, step, f)
+    r.pop("elements", None)
+    if r["outcome"] == "passed":
+        run = auto["runs"]["real"]
+        r["bom"] = dict(sorted(run["assembly"]["bom"].items()))
+        st = {}
+        for cid, s in (run.get("straps") or {}).items():             # 螺柱不在清单里，从压板的调定状态取
+            if (th := re.search(r"[.]cs[a-z]*-(m[0-9]+)-", cid)) and s.get("stud"):
+                k = f"stud-{th[1]}x{s['stud']:g}"
+                st[k] = st.get(k, 0) + r["bom"].get(cid, 0)
+        if st:
+            r["studs"] = dict(sorted(st.items()))
+        if fx := fixture(run, g):
+            r["plate"] = fx
+    return r
+
+
 def rerun(pid: str, step: str) -> dict:
     d = json.loads((ME.HOME / f"{pid}.json").read_text(encoding="utf-8"))
     g = json.loads((ROOT / d["geometry"]).read_text(encoding="utf-8"))
@@ -52,21 +71,7 @@ def rerun(pid: str, step: str) -> dict:
             for f in I.TEMPLATES:
                 if (f in was) is again or again and any(r["outcome"] == "passed" for r in rows):
                     continue
-                r, auto = ME.one(d["geometry"], step, f)
-                r.pop("elements", None)
-                if r["outcome"] == "passed":
-                    run = auto["runs"]["real"]
-                    r["bom"] = dict(sorted(run["assembly"]["bom"].items()))
-                    st = {}
-                    for cid, s in (run.get("straps") or {}).items():             # 螺柱不在清单里，从压板的调定状态取
-                        if (th := re.search(r"[.]cs[a-z]*-(m[0-9]+)-", cid)) and s.get("stud"):
-                            k = f"stud-{th[1]}x{s['stud']:g}"
-                            st[k] = st.get(k, 0) + r["bom"].get(cid, 0)
-                    if st:
-                        r["studs"] = dict(sorted(st.items()))
-                    if fx := fixture(run, g):
-                        r["plate"] = fx
-                rows.append(r)
+                rows.append(row(d["geometry"], step, f, g))
     return {"format": "fixture-kit-part/1", "id": pid, "geometry": d["geometry"], "before": was, "methods": rows}
 
 

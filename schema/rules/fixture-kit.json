@@ -1,6 +1,6 @@
 {
   "table": "fixture-kit",
-  "version": "1",
+  "version": "2",
   "status": "draft",
   "verification": "ADR-0260 S29（2026-12-28，Eddie 同意方案）：由 Claude 起草，数是设计选择；没有经过有夹具库管理经验的人确认（verified: false）。",
   "sources": [
@@ -115,6 +115,58 @@
       },
       "text": "共用底板用哪几档坯料，小的先用，放不下的零件用下一档",
       "reason": "在底板外形系列（drilled_base_plate R1）里取；大多数夹具占地在 600 × 500 以内",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_grid_mm": {
+      "value": 25,
+      "text": "孔位尽量落在多大的格上（S31）",
+      "reason": "开孔底板原来的孔位格；M12 系列压板的螺柱和后端垫块的两颗螺钉正好都能落在格点上。M16 相邻两格 25 mm 不到 2 倍孔径，挨着的两格不能都打",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pin_std_mm": {
+      "value": [
+        4,
+        5,
+        6,
+        8,
+        10,
+        12,
+        16,
+        20,
+        25,
+        30,
+        40,
+        50
+      ],
+      "text": "直径是这几个数的销算标准销，做了就留在架上（S31 的数法，几种做法都按它数）",
+      "reason": "常用的圆柱销公称直径",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "restock_ahead": {
+      "value": 20,
+      "text": "补货往后看多少件",
+      "reason": "一批盲测的件数",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "restock_near": {
+      "value": [
+        1.0,
+        0.5,
+        0.25
+      ],
+      "text": "用过的件给同系列里相隔 0、1、2 档的高度各算多少",
+      "reason": "设计选择：零件高度连续变，缺的多半是用过的邻档",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "restock_min_use": {
+      "value": 1.0,
+      "text": "估计往后至少用到几次才补",
+      "reason": "补一样至少换回一次不用临时做",
       "tier": "问渠设计值",
       "verified": false
     }

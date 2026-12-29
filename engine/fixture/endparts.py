@@ -39,6 +39,25 @@ def kit_only():
         KIT = was
 
 
+GRID: float | None = None        # 孔位尽量落在多大的格上（ADR-0260 S31）；None 是不管
+
+
+@contextlib.contextmanager
+def on_grid():
+    """这一段里，支承、压点、侧定位柱、压板螺柱的孔尽量落在同一张格上"""
+    global GRID
+    was, GRID = GRID, float(_table("fixture-kit")["params"]["hole_grid_mm"]["value"])
+    try:
+        yield
+    finally:
+        GRID = was
+
+
+def off_grid(p: Sequence[float], phase: Sequence[float]) -> bool:
+    """这个孔不在格点上。phase：格子的一个点"""
+    return any(abs((p[k] - phase[k]) / GRID - round((p[k] - phase[k]) / GRID)) * GRID > 1e-3 for k in (0, 1))
+
+
 def raised(h: float) -> float:
     """支承至少要这么高时取多高：平时进到 5 的倍数；只用常备件时取系列里够高的最矮一档，没有就照原样（后面做不出来）"""
     return _ceil5(h) if KIT is None else next((float(q) for q in KIT["rest"] if q >= h - 1e-9), _ceil5(h))

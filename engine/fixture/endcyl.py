@@ -384,7 +384,7 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
     """room：整套夹具连孔边最多占多大（x, y），超了的摆法当场不要；不给就不管。
     press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开。面号 None：压在横放外圆的顶上，只碰一条线，不查压上多少"""
     d = F.thread_d(F._plate_thread(plate)[1])
-    fixed = [b for p in t.pieces for b in p.boxes]
+    fixed, phase = [b for p in t.pieces for b in p.boxes], cache_.get("phase") or (press[0][:2] if press else (0.0, 0.0))
     drill = lambda ps: [pl.hole(*h) for p in ps for h in p.holes if p.role != "heel"]
     apart = lambda a, b: all(math.dist(p, q) >= 2.0 * d - 1e-6 for p in a for q in b)                # 开孔表：孔边相距不小于 1d
     fixed_h = drill(t.pieces)
@@ -393,7 +393,7 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
         got = []
         for u in sorted(DIRS, key=lambda q: q[0] * out[0] + q[1] * out[1]):            # 从外往里伸的先
             n = 0
-            for a in REACH:
+            for a in REACH if not EP.GRID else sorted(REACH, key=lambda a: (EP.off_grid((x - u[0] * a, y - u[1] * a), phase), a)):
                 bc = _cell(pl, x - u[0] * a, y - u[1] * a)
                 bx, by = x - u[0] * a, y - u[1] * a
                 if _hits(v, A.Box((bx - d / 2, by - d / 2, 0.0), (bx + d / 2, by + d / 2, z))):
@@ -422,6 +422,8 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
                     break
         if not got:
             return why
+        if EP.GRID:                                         # 孔落在格点上多的先（ADR-0260 S31）
+            got.sort(key=lambda o: sum(EP.off_grid(h, phase) for h in o[4]))
         opts.append(got)
     left, tight = [DFS_MAX], [False]
 
