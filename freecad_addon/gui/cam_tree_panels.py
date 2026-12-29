@@ -1801,12 +1801,20 @@ class OpPanel:
         f.addRow(T("走刀方向"), self.pc_dir)
         self.pc_ud = combo(PENCIL_UPDOWN, getattr(op, "PencilUpDown", "both"))
         f.addRow(T("只下坡/只上坡"), self.pc_ud)
+        self.pc_unl = QtWidgets.QCheckBox(T("不限偏置：偏到加厚刀留下的残料区外为止（要写加厚）"))   # ADR-0360
+        self.pc_unl.setChecked(bool(getattr(op, "PencilUnlimited", False)))
+        f.addRow("", self.pc_unl)
+        self.pc_sf = spin(float(getattr(op, "PencilSlopeFrom", 0.0)), 0, 90, 1)
+        f.addRow(T("坡度范围 起 °（清根线倾角，0° 水平）"), self.pc_sf)
+        self.pc_st = spin(float(getattr(op, "PencilSlopeTo", 90.0)), 0, 90, 1)
+        f.addRow(T("坡度范围 止 °（90° 竖直）"), self.pc_st)
         self.tabs.addTab(w, T("清根"))
 
     def pencil_settings(self) -> dict:
         return {"PencilAngle": self.pc_angle.value(), "PencilOverthick": self.pc_ot.value(), "PencilOffsets": self.pc_n.value(),
                 "PencilOrder": self.pc_order.currentData() or "shortest", "PencilDir": self.pc_dir.currentData() or "any",
-                "PencilUpDown": self.pc_ud.currentData() or "both"}
+                "PencilUpDown": self.pc_ud.currentData() or "both", "PencilUnlimited": self.pc_unl.isChecked(),
+                "PencilSlopeFrom": self.pc_sf.value(), "PencilSlopeTo": self.pc_st.value()}
 
     def _link_tab(self, spin):
         from PySide import QtWidgets
@@ -2412,7 +2420,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "pencil":
             a = self.pencil_settings()
-            if not hasattr(op, "PencilOrder"):            # 旧文档：补上新属性（ADR-0271）
+            if not hasattr(op, "PencilUnlimited"):        # 旧文档：补上新属性（ADR-0271、ADR-0360）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
