@@ -138,6 +138,8 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
     if not m.get("yield_strength_mpa"):
         return out("unknown", "fem", **base, why=f"材料 {mid} 没有屈服强度（铸铁一类没有屈服点），这个办法判不了")
     base |= {"yield_mpa": float(m["yield_strength_mpa"]), "allow_mpa": round(m["yield_strength_mpa"] / p["yield_safety"], 1)}
+    if None in (hold.get("s_star"), hold.get("required")):      # 载荷放大多少倍都夹得住：是靠反力自锁算出来的，最少拧多紧定不了，不当成过关（ADR-0260 S30）
+        return out("unknown", "geometry", **base, why="夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看")
     press, why = CR.forces(cs, run.get("straps") or {})
     loose = CR.slack(run.get("straps") or {})              # 单块压板已经降过力矩的（ADR-0260 S24）
     if loose < 1:

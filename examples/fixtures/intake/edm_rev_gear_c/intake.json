@@ -1,0 +1,233 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_rev_gear_c",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_rev_gear_c",
+  "step": "edm_rev_gear_c.step",
+  "step_sha256": "2bf1ac533c8a792d064a0b8693a795a541f8ef0e543556e25b85712875b9844e",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_rev_gear_c/geometry.json",
+  "bbox_mm": [
+   91.5655,
+   81.8671,
+   40.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.4,
+  "合计": 199.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_low_gear",
+   "distance": 0.2003,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.2057,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_hch",
+   "distance": 0.2094,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "大平面",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_nc_sect",
+   "distance": 0.2111,
+   "works": [
+    "bore",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.2188,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.219,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "斜面和曲面多"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_handwheel",
+   "distance": 0.2222,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "短外圆"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "passed",
+   "s_star": 8.47,
+   "torque": [
+    0.4642,
+    0.4792
+   ],
+   "new": 1,
+   "holes": 0,
+   "seconds": 4.7
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 26.7
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 137.4
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "圆柱销座碰到支承"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "dent": {
+   "pressure_mpa": 77.8,
+   "limit_mpa": 392.4,
+   "where": "软爪"
+  },
+  "stress_mpa": 327.0,
+  "meshes": [
+   {
+    "size_mm": 6.46,
+    "stress_mpa": 301.0
+   },
+   {
+    "size_mm": 4.31,
+    "stress_mpa": 327.0
+   }
+  ],
+  "where_mm": [
+   20.41,
+   6.88,
+   -19.19
+  ],
+  "torque_low": 0.4642,
+  "torque_high": 0.4792,
+  "yield_need_mpa": 227.7,
+  "seconds": 27.5
+ },
+ "shelf": {
+  "take": {
+   "roehm-gmbh.duro-m-200": 1
+  },
+  "make": [
+   {
+    "what": "软爪（一副）",
+    "count": 3,
+    "why": "照零件加工的钳口、爪"
+   }
+  ],
+  "holes": 0,
+  "n": 1
+ },
+ "illustrative": true,
+ "scheme": "edm_rev_gear_c",
+ "result": "examples/fixtures/intake/edm_rev_gear_c/auto.json"
+}

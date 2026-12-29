@@ -81,9 +81,11 @@ def options(d: dict, od: float) -> list[dict]:
 
 
 def before(od: float) -> dict[str, list[dict]]:
-    """系列化以前：矩阵里过关的做法用了哪些实物（矩阵没有记件数，都按 1 件）"""
-    out = {}
+    """系列化以前：矩阵里过关的做法用了哪些实物（矩阵没有记件数，都按 1 件）。只算按系列高度重套过的那批，后来进矩阵的不算"""
+    out, done = {}, {p.stem for p in (HOME / "parts").glob("*.json")}
     for p in sorted(ME.HOME.glob("*.json")):
+        if p.stem not in done:
+            continue
         d = json.loads(p.read_text(encoding="utf-8"))
         w = [K.split(dict.fromkeys(m["elements"], 1), od) for m in d["methods"] if m["outcome"] == "passed"]
         if w:

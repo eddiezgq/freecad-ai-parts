@@ -1,0 +1,469 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_sec_gear",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_sec_gear",
+  "step": "edm_sec_gear.step",
+  "step_sha256": "8d4d3be489d547fb7caeba26f365d52ae80f35bbcc05a048626c5b3450ea254c",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_sec_gear/geometry.json",
+  "bbox_mm": [
+   143.5383,
+   143.5383,
+   40.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_speedo",
+   "similarity": 0.2445,
+   "size_ratio": 1.4355,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 49.1,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.34,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 15.95,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.36,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 15.97,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.34,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 16.14,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.2189,
+   "size_ratio": 1.306,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 48.8,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.32,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 15.65,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.34,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 15.89,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.34,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 16.21,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 2.4,
+  "合计": 1374.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.36,
+   "why": [
+    "夹得住只有 2.36 倍，要求 3.93 倍"
+   ],
+   "seconds": 80.9
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 50.5
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 293.0
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_low_gear",
+   "distance": 0.0511,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.0903,
+   "works": [],
+   "like": [
+    "短外圆",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.101,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.14,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "实心",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "distance": 0.1528,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "扁",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.1533,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "中间有孔",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_gear_sti",
+   "distance": 0.1587,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "中间有孔"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 291.4
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 48.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.36,
+   "why": [
+    "夹得住只有 2.36 倍，要求 3.93 倍"
+   ],
+   "seconds": 73.5
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 432.3
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "第二基准面 F2 单看高度顶得到（能放点的高度离零件底面 3–37 mm，库里元件能顶到 22 mm），但孔排线落不到面上：底面三个点对上底板的孔以后，侧面没有合用的落脚处",
+   "need": "按零件定做的侧面挡块，或孔距更密的底板：标准孔距上落不到侧面"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_sec_gear/auto.json"
+}

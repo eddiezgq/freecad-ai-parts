@@ -200,3 +200,62 @@ def test_schema_takes_the_new_record():
     q = fx(TRI)
     x = json.loads(json.dumps(SH.need("a", {STRAP: 3, PIN: 1}, q, EMPTY, 50.0, SIZES)))
     assert not list(v.iter_errors(x))
+
+
+# ---------------------------------------------------------------- 第五次盲测露出来的三处程序错
+def test_skew_side_face_is_said_not_crashed():
+    from dataclasses import replace
+
+    from engine.fixture import dfmf as D
+    from tests.test_fixture_dfmf import box_faces
+    f = box_faces()
+    f[1] = replace(f[1], normal=(0.7071, 0.7071, 0.0))
+    got = D.plan(f, 5.0, 50.0, [D.Reach("板", 1.0, 10.0, ((20.0, 45.0),))])
+    assert got.points is None and got.findings[0][0] == "fail" and "斜的" in got.findings[0][1]
+
+
+def test_unlimited_hold_is_not_a_pass():
+    """载荷放大多少倍都夹得住（靠反力自锁）：最少拧多紧定不了，说没有结论，不报程序出错"""
+    sr = {"scheme": {"contacts": [], "template": "chuck-O"}, "result": {"hold": {"status": "unknown", "illustrative": True}}}
+    c = I.KR._check(sr, {}, {}, "x.step", None, None, "/tmp")
+    assert c["status"] == "unknown" and "没有上限" in c["why"]
+
+
+def test_unify_that_never_ends_keeps_the_part_as_is(monkeypatch):
+    """并面停不下来的零件：到时间就用原样，同一个零件不再试"""
+    pytest.importorskip("OCP")
+    import time
+
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+
+    from tools.fixture_m1 import extract_part_occ as X
+    monkeypatch.setattr(X, "UNIFY_S", 0.3)
+    monkeypatch.setattr(X, "_STUCK", set())
+    monkeypatch.setattr(X, "_unify", lambda s: time.sleep(30))
+    s, t0 = BRepPrimAPI_MakeBox(10.0, 20.0, 30.0).Shape(), time.perf_counter()
+    assert X.whole(s) is s and time.perf_counter() - t0 < 10 and len(X._STUCK) == 1
+    t0 = time.perf_counter()
+    assert X.whole(s) is s and time.perf_counter() - t0 < 0.2
+
+
+def test_fifth_blind_result_is_what_the_record_says():
+    """头一遍：两边各过 12 件，新做 15 比 26 样——少 42%，没到少一半；正式库里的记录和成绩单对得上"""
+    d = load("examples/fixtures/blind-s30/first.json")
+    ids = [p["id"] for p in load("examples/fixtures/blind-s30/list.json")["parts"]]
+    assert [p["id"] for p in d["parts"]] == ids and len(set(ids)) == 20
+    ok = {a: [p for p in d["parts"] if p[a]["verdict"] == "passed"] for a in ("shelf", "cases")}
+    assert [p["id"] for p in ok["shelf"]] == [p["id"] for p in ok["cases"]] and len(ok["shelf"]) == 12
+    n = {a: sum(p[a]["need"]["n"] for p in ok[a]) for a in ok}
+    assert n == {"shelf": 15, "cases": 26} and n["shelf"] > n["cases"] / 2
+    v = Draft202012Validator(load("schema/fixture-intake-record.schema.json"))
+    for p in load("examples/fixtures/blind-s30/fixed.json")["parts"]:
+        r = load(f"examples/fixtures/intake/{p['id']}/intake.json")
+        assert not [e.message for e in v.iter_errors(r)] and r["verdict"] == p["shelf"]["verdict"] and r.get("shelf") == p["shelf"].get("need"), p["id"]
+
+
+def test_shelf_now_grew_from_the_start():
+    """现在的架子：从起点长出来，起点的孔和件一样不少"""
+    a, b = load("examples/fixtures/kit/shelf.json"), load("examples/fixtures/kit/shelf-now.json")
+    assert all(b["kit"].get(k, 0) >= n for k, n in a["kit"].items()) and len(b["plates"]) == len(a["plates"]) + 1
+    for p, q in zip(a["plates"], b["plates"], strict=False):
+        assert p["id"] == q["id"] and q["parts"][:len(p["parts"])] == p["parts"] and [h[:2] for h in q["holes"][:len(p["holes"])]] == [h[:2] for h in p["holes"]]

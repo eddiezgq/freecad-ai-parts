@@ -340,7 +340,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                      + (_table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", "—" if h[2] is None else f"Ø{h[2]:g}", h[3]) for h in p["add"]]) if p["add"] else "")
                      + (f"<p>现有的 {len(p['bore'])} 个孔要加孔口定位孔：</p>" + _table(("x，板中心起算", "y", "孔口定位孔", "装什么"), [(f"{h[0]:g}", f"{h[1]:g}", f"Ø{h[2]:g}", h[3]) for h in p["bore"]]) if p.get("bore") else ""))
     if rec["verdict"] == "passed":
-        o.append("<h2>备料</h2>")
+        o.append("<h2>备料</h2>" + ("<p>这是整套的清单。用架上的底板，就不用再做清单里那块底板。</p>" if (rec.get("shelf") or {}).get("plate") else ""))
         groups = (("要自己做的", "自研"), ("目录件", "目录"), ("标准件，另购", "标准件"), ("其他", "其他"))
         for name, k in groups:
             rows = [(friendly(b["id"]), b["count"], b["id"].split(".", 2)[-1] if b["id"].startswith("fixture_element.") else b["id"]) for b in case["bricks"] if b["kind"] == k]
@@ -357,7 +357,8 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
                      + _table(("压紧处", "离最近的支承"), [(plain(re.sub(r"^压紧 (F\d+)@.*$", r"压紧 \1", n)), f"{v:g} mm") for n, v in gp]))
         if d := case.get("drill"):
             L, W, H = d["size_mm"]
-            o.append(f"<h2>底板开孔</h2><p>底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
+            own = "用架上的底板时，孔照上面那张表打；下面是给这个零件单做一块底板时的开孔。" if (rec.get("shelf") or {}).get("plate") else ""
+            o.append(f"<h2>底板开孔</h2><p>{own}底板 {L:g} × {W:g} × {H:g} mm，{len(d['holes'])} 个孔，尺寸从左下角量起。" + (f"还缺：{e(d['missing'])}。" if d.get("missing") else "") + "</p>" + _img(pics.get("holes"), "底板开孔图")
                      + _table(("孔号", "x", "y", "螺纹", "螺纹深", "孔口定位孔", "装什么"), [(h["no"], f"{h['x_mm']:g}", f"{h['y_mm']:g}", h["thread"], f"{h['depth_mm']:g}", "—" if h["bore_mm"] is None else f"Ø{h['bore_mm']:g}", h["use"]) for h in d["holes"]]))
         if case.get("gaps"):
             o.append("<h2>用之前要人核的</h2><ul>" + "".join(f"<li>{e(plain(g))}</li>" for g in merge_gaps(g for g in case["gaps"] if "按自研压板族生成" not in g)) + "</ul>")

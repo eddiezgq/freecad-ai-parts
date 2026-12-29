@@ -1,0 +1,383 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_main_shaft",
+ "source": {
+  "part": "edm_main_shaft",
+  "geometry": "examples/fixtures/intake/edm_main_shaft/geometry.json",
+  "step_sha256": "f8e3e06023ff1a4437f4eaec5df74ea1c8766ec7dd95d07bb8ced83348127c03",
+  "result": "examples/fixtures/intake/edm_main_shaft/auto.json"
+ },
+ "part": {
+  "shape_class": "shaft",
+  "faces": 61,
+  "edges": 167,
+  "bbox_mm": [
+   70.0,
+   630.0,
+   69.9829
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cone": 1,
+   "r0:s:cylinder": 44,
+   "r0:s:plane": 16,
+   "r1:07806e32cc48": 1,
+   "r1:086471bbd100": 1,
+   "r1:4355ec7d5d12": 1,
+   "r1:573d002cf080": 1,
+   "r1:65a5d44f40cc": 1,
+   "r1:7d69db471c3c": 12,
+   "r1:951d5931de01": 1,
+   "r1:b8fb7a807e0d": 1,
+   "r1:c0b1f2658f03": 30,
+   "r1:e11837dd24ac": 12,
+   "r2:0aa91b0b4bb1": 12,
+   "r2:0dee64cde441": 1,
+   "r2:1ae6fc4ed33f": 30,
+   "r2:2ecdbe0ab310": 1,
+   "r2:487323d592b0": 1,
+   "r2:513a769055fd": 1,
+   "r2:88a89416152d": 1,
+   "r2:96cc61a87a4e": 1,
+   "r2:98b2858889a7": 1,
+   "r2:d573a5df23fc": 12,
+   "r3:18ccbf16a4fe": 1,
+   "r3:65693bdc0033": 1,
+   "r3:67ae7ba68dce": 30,
+   "r3:758fae094584": 12,
+   "r3:79ed79966666": 1,
+   "r3:911f8561f554": 1,
+   "r3:996fbc950973": 1,
+   "r3:a3ab15ae5bc4": 1,
+   "r3:e357072216ba": 12,
+   "r3:f26618bd41cf": 1
+  }
+ },
+ "scheme": {
+  "mode": "short-cylinder+face",
+  "template": "chuck-O",
+  "plate": {
+   "id": "fixture_element.roehm-gmbh.duro-m-200",
+   "drilled": false
+  },
+  "contacts": [
+   {
+    "name": "台阶1",
+    "role": "support",
+    "contact": "point",
+    "face": 59,
+    "at": [
+     0.958507,
+     0.5
+    ],
+    "point_mm": [
+     27.5,
+     0.0,
+     0.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "台阶2",
+    "role": "support",
+    "contact": "point",
+    "face": 59,
+    "at": [
+     0.267415,
+     0.102841
+    ],
+    "point_mm": [
+     -13.75,
+     0.0,
+     -23.8157
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "台阶3",
+    "role": "support",
+    "contact": "point",
+    "face": 59,
+    "at": [
+     0.267415,
+     0.897159
+    ],
+    "point_mm": [
+     -13.75,
+     0.0,
+     23.8157
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪1-1",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     27.9106,
+     4.0,
+     11.0
+    ],
+    "normal": [
+     -0.930352,
+     0.0,
+     -0.366667
+    ],
+    "element": "fixture_element.roehm-gmbh.duro-m-200",
+    "made": false,
+    "kind": "chuck"
+   },
+   {
+    "name": "软爪1-2",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     27.9106,
+     21.0,
+     11.0
+    ],
+    "normal": [
+     -0.930352,
+     0.0,
+     -0.366667
+    ],
+    "element": "fixture_element.roehm-gmbh.duro-m-200",
+    "made": false,
+    "kind": "chuck"
+   },
+   {
+    "name": "软爪1-3",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     27.9106,
+     4.0,
+     -11.0
+    ],
+    "normal": [
+     -0.930352,
+     0.0,
+     0.366667
+    ],
+    "element": "fixture_element.roehm-gmbh.duro-m-200",
+    "made": false,
+    "kind": "chuck"
+   },
+   {
+    "name": "软爪1-4",
+    "role": "clamp",
+    "contact": "clamp_point",
+    "point_mm": [
+     27.9106,
+     21.0,
+     -11.0
+    ],
+    "normal": [
+     -0.930352,
+     0.0,
+     0.366667
+    ],
+    "element": "fixture_element.roehm-gmbh.duro-m-200",
+    "made": false,
+    "kind": "chuck"
+   },
+   {
+    "name": "软爪2-1",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -4.429,
+     4.0,
+     -29.6713
+    ],
+    "normal": [
+     0.147634,
+     0.0,
+     0.989042
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪2-2",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -4.429,
+     21.0,
+     -29.6713
+    ],
+    "normal": [
+     0.147634,
+     0.0,
+     0.989042
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪2-3",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -23.4816,
+     4.0,
+     -18.6713
+    ],
+    "normal": [
+     0.782719,
+     0.0,
+     0.622375
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪2-4",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -23.4816,
+     21.0,
+     -18.6713
+    ],
+    "normal": [
+     0.782719,
+     0.0,
+     0.622375
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪3-1",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -23.4816,
+     4.0,
+     18.6713
+    ],
+    "normal": [
+     0.782719,
+     0.0,
+     -0.622375
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪3-2",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -23.4816,
+     21.0,
+     18.6713
+    ],
+    "normal": [
+     0.782719,
+     0.0,
+     -0.622375
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪3-3",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -4.429,
+     4.0,
+     29.6713
+    ],
+    "normal": [
+     0.147634,
+     0.0,
+     -0.989042
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   },
+   {
+    "name": "软爪3-4",
+    "role": "locate",
+    "contact": "point",
+    "point_mm": [
+     -4.429,
+     21.0,
+     29.6713
+    ],
+    "normal": [
+     0.147634,
+     0.0,
+     -0.989042
+    ],
+    "element": "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "made": true,
+    "kind": "multi_clamp_block"
+   }
+  ],
+  "bom": {
+   "fixture_element.roehm-gmbh.duro-m-200": 1,
+   "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b": 3
+  }
+ },
+ "result": {
+  "assembled": true,
+  "seconds": 3.95,
+  "locating": "pass",
+  "hold": {
+   "status": "unknown",
+   "illustrative": true
+  },
+  "aux": 0,
+  "cover": 1.0,
+  "crush": {
+   "status": "unknown",
+   "by": "geometry",
+   "material": "Q235",
+   "assumed": true,
+   "yield_mpa": 235.0,
+   "allow_mpa": 156.7,
+   "why": "夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看",
+   "seconds": 0.0
+  }
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

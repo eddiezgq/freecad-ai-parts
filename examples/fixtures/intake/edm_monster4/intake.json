@@ -1,0 +1,299 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_monster4",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_monster4",
+  "step": "edm_monster4.step",
+  "step_sha256": "8f804d9a8da86836353e1adc3a4150a522ba89744e8ec2288bfa168ce8c07a27",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_monster4/geometry.json",
+  "bbox_mm": [
+   300.0,
+   300.0,
+   150.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 3.0,
+  "合计": 591.5
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_main_block",
+   "distance": 0.1617,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "大平面"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_support_frame",
+   "distance": 0.1642,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_sector_bkt",
+   "distance": 0.1868,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "短外圆",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_socket",
+   "distance": 0.2034,
+   "works": [
+    "bore",
+    "site"
+   ],
+   "like": [
+    "大平面"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "wq_bodyts",
+   "distance": 0.2044,
+   "works": [
+    "site",
+    "chuck"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_cross",
+   "distance": 0.2144,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "短外圆",
+    "同一面上有两个能插销的孔"
+   ],
+   "unlike": [
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_dbeam",
+   "distance": 0.2226,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 40 mm，碰到卡盘面",
+    "端面下面还伸出 60 mm，碰到卡盘面",
+    "端面下面还伸出 67.5 mm，碰到卡盘面",
+    "端面下面还伸出 68.5 mm，碰到卡盘面"
+   ],
+   "seconds": 2.8
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "零件加两块软钳口宽 380 mm，平口钳开不到",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 4.5
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "系列外：系列压板都不合用：M12 短：没有合用的螺柱（夹持长度 196 mm，R4）；M12 中：没有合用的螺柱（夹持长度 201 mm，R4）；M12 长：没有合用的螺柱（夹持长度 201 mm，R4）；夹持长度 g = z + t = 201 mm：ISO 4762 螺钉按所用二手表最长 120，DIN 6379 螺柱伸出底板最长 185 < g + 螺母高 211.8（R5），生成不了",
+    "常备的支承柱没有高 60 mm 的一档",
+    "常备的支承柱没有高 45 mm 的一档"
+   ],
+   "seconds": 573.4
+  },
+  {
+   "family": "bore",
+   "outcome": "passed",
+   "s_star": 11.5,
+   "torque": [
+    0.3419,
+    1.0
+   ],
+   "new": 3,
+   "holes": 9,
+   "seconds": 4.2
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 99.9,
+  "torque_low": 0.3419,
+  "torque_high": 1.0,
+  "yield_need_mpa": 51.3,
+  "seconds": 0.9
+ },
+ "shelf": {
+  "take": {
+   "css-m12-130x40x35": 3,
+   "hb-m12-100x40x100-r": 3
+  },
+  "make": [
+   {
+    "what": "rp-m12-d25x50",
+    "count": 3,
+    "why": "架上没有"
+   },
+   {
+    "what": "seat-m12-od60x9",
+    "count": 1,
+    "why": "架上没有"
+   },
+   {
+    "what": "pin-c50",
+    "count": 1,
+    "why": "专用件"
+   }
+  ],
+  "holes": 9,
+  "plate": {
+   "spot": [
+    0,
+    265.75,
+    11.45
+   ],
+   "add": [
+    [
+     265.75,
+     91.9,
+     12.0,
+     "圆柱销座"
+    ],
+    [
+     -18.68,
+     211.33,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     6.32,
+     211.33,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     106.32,
+     211.33,
+     null,
+     "压板2"
+    ],
+    [
+     146.32,
+     211.33,
+     null,
+     "支承2"
+    ],
+    [
+     385.18,
+     211.33,
+     null,
+     "支承1"
+    ],
+    [
+     425.18,
+     211.33,
+     null,
+     "压板1"
+    ],
+    [
+     525.18,
+     211.33,
+     null,
+     "压板1 后端平顶垫块"
+    ],
+    [
+     550.18,
+     211.33,
+     null,
+     "压板1 后端平顶垫块"
+    ]
+   ],
+   "same": 4,
+   "plate": "M12-3",
+   "new": false
+  },
+  "n": 3
+ },
+ "illustrative": true,
+ "scheme": "edm_monster4",
+ "result": "examples/fixtures/intake/edm_monster4/auto.json"
+}

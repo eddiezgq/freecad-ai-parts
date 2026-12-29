@@ -1,0 +1,668 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_cam_gear/geometry.json",
+ "step_sha256": "a8a743e1cc62d9f4c3c5133f235176a0f01fec06a005bc7075ff06ffcf8f4c35",
+ "code": {
+  "family": "disc-PTCH-1-1",
+  "shape_class": "disc",
+  "shape_name": "盘套",
+  "why": [
+   "有向外包 138.0 × 137.8 × 25.0 mm，实心度 0.31，平均壁厚 5.9 mm（最短边的 0.24）",
+   "两条边相等（138.0、137.8），第三条边 25.0，有沿它的孔或外圆，侧面不是整块平面 → 盘套"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 1,
+  "size_bin": "≤250",
+  "max_edge_mm": 137.996,
+  "preferred": "hole+face",
+  "text": "盘套｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 1｜最长边 ≤250 mm"
+ },
+ "skeleton": {
+  "mode": "hole+face",
+  "name": "孔加端面（心轴、定位销）",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "locating_disc"
+    ],
+    "count": 3,
+    "where": "与孔相邻、法向沿孔轴的端面"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "mandrel",
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "孔（长孔用心轴，短孔用定位销）"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "轴向压在端面的对面"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "mode": "plane+2holes",
+  "candidate": {
+   "kind": "plane+2holes",
+   "plane": "plane1",
+   "holes": [
+    "hole1",
+    "hole2"
+   ],
+   "diameters_mm": [
+    119.0,
+    24.0
+   ],
+   "hole_distance_mm": 0.0,
+   "area_mm2": 3654.0683
+  },
+  "why": [
+   "首选定位方式“hole+face”现有拼装器还不会拼，改用plane+2holes"
+  ],
+  "load_faces": [
+   159,
+   171
+  ],
+  "load_width_mm": 137.881364,
+  "scheme_family": "disc-H",
+  "endcyl_why": [
+   "端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处",
+   "端面 + 孔套定位盘 + 侧面止转：外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点",
+   "端面 + 外圆靠 V（回转件）：外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  ],
+  "axle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "cradle_why": [
+   "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+  ],
+  "pins_why": [
+   "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+  ],
+  "bore_why": [
+   "端面上找不到三个围得住中心、上下一路是实体的支承点"
+  ],
+  "flat4_why": [
+   "没有两个互相垂直、在最外边的侧面能靠挡块"
+  ],
+  "site_why": [
+   "最低的平面上没有两个能插销的孔",
+   "没有两个互相垂直的侧面能靠定位柱",
+   "外形上找不到三处能把零件定死的靠点",
+   "没有能靠两根柱的外圆，或者不是绕它的回转件",
+   "外形上找不到三处能把零件定死的靠点，或者托板的销和螺钉挤在一起",
+   "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+  ],
+  "vise_why": [
+   "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+  ],
+  "chuck_why": [
+   "爪的台阶上面没有端面可托",
+   "外圆 Ø41 太细，三个 30 mm 宽的爪互相碰",
+   "外圆 Ø41 太细，三个 36 mm 宽的爪互相碰",
+   "外圆 Ø41 太细，三个 42 mm 宽的爪互相碰",
+   "爪的位置上有零件别的部分",
+   "孔 Ø28 不在库里卡盘的夹持范围里",
+   "孔 Ø24 不在库里卡盘的夹持范围里",
+   "转到哪个角度都凑不齐三处圆柱面"
+  ],
+  "soft_why": [
+   "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+   "钳口高度里找不到两边正对、中间一路实心的地方"
+  ]
+ },
+ "seconds": {
+  "识别": 0.087,
+  "装夹码": 0.0,
+  "写装夹": 0.005,
+  "拼装校核（real）": 0.014,
+  "合计": 106.833,
+  "模板放件（real）": 0.026,
+  "按零件开孔的底板（real）": 0.187,
+  "端面加圆柱模板（real）": 0.367,
+  "横放的轴模板（real）": 0.033,
+  "半圆座托轴模板（real）": 0.03,
+  "一面两销模板（real）": 0.036,
+  "一孔一面模板（real）": 0.648,
+  "四点等高支承模板（real）": 0.034,
+  "压在厚实处模板（real）": 98.799,
+  "平口钳模板（real）": 0.041,
+  "三爪卡盘模板（real）": 0.781,
+  "软钳口模板（real）": 5.745
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "fail",
+   "datums": [
+    [
+     "L1",
+     "F1"
+    ],
+    [
+     "L2",
+     "F0"
+    ],
+    [
+     "L3",
+     "F160"
+    ]
+   ],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": null,
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有查（前面的步骤没走到）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "fail",
+     "findings": [
+      [
+       "fail",
+       "两个销孔是同一个孔"
+      ],
+      [
+       "unknown",
+       "夹具没拼出来，装不装得上判不了"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F3 夹紧平衡没算：缺摩擦系数或切削力工况（径向力、轴向力与主切削力之比没有出处）"
+      ]
+     ]
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ],
+      [
+       "unknown",
+       "按“加工面上方整段不许有元件”查；刀具沿刀路扫过的区域和整机碰撞要接问渠CAM（F6）"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "F9 没算：缺材料、接触刚度或切削力"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有算（前面的步骤没走到）"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "M12 底板没过关，换 M16 底板再拼一套比较（ADR-0260 S8）：s* — → —，别的不通过 1 → 1 条；用 M12 那套",
+    "标准底板没过关，再用按零件开孔的底板拼一套比较（ADR-0260 S11）：标准底板没拼出来；按零件开孔没拼出来。两套都没拼出来，照旧，用标准底板"
+   ],
+   "keepout": [],
+   "run_kw": {},
+   "system": {
+    "rows": [],
+    "links": [],
+    "nodes": [],
+    "notes": [
+     "夹具没拼出来，C、A_f 是空的"
+    ],
+    "part": {
+     "faces": 174,
+     "edges": 490
+    },
+    "family": "disc-H",
+    "family_mode_used": false,
+    "locating": {
+     "status": "unknown",
+     "rank": 0,
+     "count": 0,
+     "free": [],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "接触矩阵里没有进定位秩的接触（夹具没拼出来）"
+     ]
+    }
+   },
+   "scheme_try": {
+    "family": "disc-H",
+    "ok": false,
+    "plate": null,
+    "offset": null,
+    "rotation": null,
+    "axis": null,
+    "pieces": [],
+    "part_boxes": [],
+    "clashes": [],
+    "by_geometry": [],
+    "missing": [],
+    "why": [
+     "端面环带宽 4.361 mm，放不下离两边都 ≥ 3 的支承点"
+    ]
+   },
+   "plates": {
+    "used": "标准底板",
+    "why": "两套都没拼出来",
+    "table": {
+     "标准底板": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     },
+     "按零件开孔": {
+      "assembled": false,
+      "other_fails": null,
+      "label": null,
+      "s": null,
+      "cover": null,
+      "clamps": 0
+     }
+    }
+   }
+  }
+ },
+ "setup": {
+  "id": "AUTO",
+  "locating": [
+   {
+    "id": "L1",
+    "method": "plane",
+    "features": [
+     "datum"
+    ],
+    "dof": 3
+   },
+   {
+    "id": "L2",
+    "method": "round_pin",
+    "features": [
+     "pin1"
+    ],
+    "dof": 2
+   },
+   {
+    "id": "L3",
+    "method": "diamond_pin",
+    "features": [
+     "pin2"
+    ],
+    "dof": 1
+   }
+  ],
+  "clamping": [
+   {
+    "method": "压在主基准的对面（方案骨架）",
+    "at": [
+     "press"
+    ]
+   }
+  ],
+  "steps": [],
+  "note": "ADR-0256 T3 按装夹码自动写的装夹；加工面没给（没有工序数据），没有按刀具让开元件"
+ },
+ "feats": {
+  "datum": {
+   "id": "datum",
+   "kind": "plane",
+   "name": "主基准（平面组 plane1）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      -4.490852134608758e-14,
+      -100.00000000000132,
+      -139.0
+     ],
+     "area_mm2": 2810.9604743235577,
+     "normal": [
+      9.15168725886546e-16,
+      1.06778138231915e-16,
+      -1.0
+     ],
+     "point": [
+      -4.490852134608758e-14,
+      -100.00000000000132,
+      -139.0
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -0.13961915131404057,
+      -100.38464453896043,
+      -139.0
+     ],
+     "area_mm2": 843.1077774106614,
+     "normal": [
+      8.87695248877542e-16,
+      4.13871308204751e-16,
+      -1.0
+     ],
+     "point": [
+      -0.13961915131404057,
+      -100.38464453896043,
+      -139.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin1": {
+   "id": "pin1",
+   "kind": "hole",
+   "name": "销孔 hole1 Ø119",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -1.6342482922482304e-13,
+      -99.9999999999998,
+      -136.99999999999994
+     ],
+     "area_mm2": 1495.3981031087258,
+     "axis_point": [
+      1.20792265079217e-13,
+      -100.0,
+      -138.199999999984
+     ],
+     "axis_dir": [
+      -1.27632024523274e-15,
+      3.57625527574731e-16,
+      1.0
+     ],
+     "radius_mm": 59.5000000000008
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "pin2": {
+   "id": "pin2",
+   "kind": "hole",
+   "name": "销孔 hole2 Ø24",
+   "faces": [
+    {
+     "surface": "cylinder",
+     "center": [
+      -0.35432017046116737,
+      -100.97613627735528,
+      -126.50000000000004
+     ],
+     "area_mm2": 1733.3474390686347,
+     "axis_point": [
+      5.50670620214078e-14,
+      -100.0,
+      -119.0
+     ],
+     "axis_dir": [
+      -9.93044163661473e-16,
+      1.81795944259722e-16,
+      1.0
+     ],
+     "radius_mm": 12.0
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "press": {
+   "id": "press",
+   "kind": "plane",
+   "name": "压紧面（平面组 plane116）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      6.073926084315673e-13,
+      -100.00000000000033,
+      -114.0
+     ],
+     "area_mm2": 2810.960474323576,
+     "normal": [
+      -7.87570835156407e-16,
+      -2.07964932379841e-16,
+      1.0
+     ],
+     "point": [
+      6.073926084315673e-13,
+      -100.00000000000033,
+      -114.0
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -0.139619151314045,
+      -100.38464453896042,
+      -114.0
+     ],
+     "area_mm2": 843.1077774106625,
+     "normal": [
+      -5.47730439457492e-16,
+      1.47942049794941e-17,
+      1.0
+     ],
+     "point": [
+      -0.139619151314045,
+      -100.38464453896042,
+      -114.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  },
+  "load": {
+   "id": "load",
+   "kind": "plane",
+   "name": "示意载荷面（平面组 plane116，ADR-0260 S2a）",
+   "faces": [
+    {
+     "surface": "plane",
+     "center": [
+      6.073926084315673e-13,
+      -100.00000000000033,
+      -114.0
+     ],
+     "area_mm2": 2810.960474323576,
+     "normal": [
+      -7.87570835156407e-16,
+      -2.07964932379841e-16,
+      1.0
+     ],
+     "point": [
+      6.073926084315673e-13,
+      -100.00000000000033,
+      -114.0
+     ]
+    },
+    {
+     "surface": "plane",
+     "center": [
+      -0.139619151314045,
+      -100.38464453896042,
+      -114.0
+     ],
+     "area_mm2": 843.1077774106625,
+     "normal": [
+      -5.47730439457492e-16,
+      1.47942049794941e-17,
+      1.0
+     ],
+     "point": [
+      -0.139619151314045,
+      -100.38464453896042,
+      -114.0
+     ]
+    }
+   ],
+   "source": {
+    "kind": "auto",
+    "ref": "ADR-0256 T1 面邻接图识别"
+   }
+  }
+ },
+ "illustrative_load": {
+  "table": "schema/rules/illustrative-cutting.json",
+  "operation": "粗铣零件放好后最高的朝上平面（面铣）；刀心放在这块面的四角和形心。零件放好后没有朝上平面在最高处（轴横放在 V 形块上），刀心放在最高那段外圆的顶母线两端和中点（示意铣键槽、铣扁）。每处按 engine/workholding/cutting.py 取 24 个方向 × 切向两向 × 轴向两向",
+  "material": {
+   "kienzle": "C45E",
+   "k2": {
+    "material": "steel",
+    "condition": "含碳量大于 0.3%"
+   },
+   "tier": "示意值",
+   "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
+  },
+  "verdict": {
+   "label": "示意通过",
+   "text": "示意通过（示意值，实际按工艺改）",
+   "fail_label": "示意不通过",
+   "rule": "F3 的载荷里只要有一个数的等级是“示意值”，结论就按示意记：算通过记“示意通过”，算不通过记“示意不通过”，都不进正式通过、不通过的统计；示意值逐项列在结论旁边。载荷全部有出处时照常记通过、不通过"
+  },
+  "conditions": {
+   "safety_factor": {
+    "value": {
+     "K0": "base",
+     "K1": "rough",
+     "K2": {
+      "row": "face_mill_fc",
+      "material": "steel",
+      "condition": "含碳量大于 0.3%"
+     },
+     "K3": "interrupted",
+     "K4": "manual",
+     "K5": "handle_convenient",
+     "K6": "contact_definite"
+    },
+    "tier": "示意值",
+    "source": "吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端）"
+   },
+   "friction_by_rule": {
+    "value": true,
+    "tier": "出处",
+    "source": "吴拓手册第 78 页的表（schema/rules/clamp-friction.json，ADR-0222）"
+   },
+   "tightening_torque_nm": {
+    "value": {
+     "*": "rated"
+    },
+    "tier": "理论计算",
+    "source": "压板按元件自己写的额定拧紧力矩拧（自研压板族 R5 按螺钉强度算出的 max_tightening_torque_nm）；元件没写的不补，F8 照旧判不了"
+   },
+   "thread_friction": {
+    "value": "family",
+    "tier": "出处",
+    "source": "族表 side_clamp_screw 的 set_screw_push 输入 μG（B 级上端，带出处）"
+   },
+   "cuts": [
+    {
+     "name": "示意粗铣",
+     "kind": "mill",
+     "features": [
+      "load"
+     ],
+     "kienzle": {
+      "value": "C45E",
+      "tier": "示意值",
+      "source": "零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档"
+     },
+     "d_mm": {
+      "value": 50,
+      "tier": "示意值",
+      "source": "教学缺省：中等尺寸可转位面铣刀直径，没有出处"
+     },
+     "teeth": {
+      "value": 4,
+      "tier": "示意值",
+      "source": "教学缺省：Ø50 面铣刀齿数，没有出处"
+     },
+     "feed_per_rev_mm": {
+      "value": 0.6,
+      "tier": "示意值",
+      "source": "每齿进给 0.15 × 齿数 4（教学缺省：粗铣每齿进给，没有出处）"
+     },
+     "ap_mm": {
+      "value": 2,
+      "tier": "示意值",
+      "source": "教学缺省：粗铣切深，没有出处"
+     },
+     "ae_mm": {
+      "value": 50,
+      "tier": "理论计算",
+      "source": "切宽取刀径 50 mm（切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）"
+     },
+     "kappa_deg": {
+      "value": 45,
+      "tier": "示意值",
+      "source": "教学缺省：可转位面铣刀常用 45° 主偏角，没有出处"
+     },
+     "radial_ratio": {
+      "value": 0.5,
+      "tier": "示意值",
+      "source": "径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业）"
+     },
+     "axial_ratio": {
+      "value": 0.5,
+      "tier": "示意值",
+      "source": "轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业）"
+     }
+    }
+   ]
+  }
+ },
+ "stuck": "端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：没有认出轴线竖直、下端是平端面的外圆两处；端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点；端面加圆柱模板：端面 + 外圆靠 V（回转件）：外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+}

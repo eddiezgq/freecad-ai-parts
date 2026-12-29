@@ -1,0 +1,806 @@
+{
+ "part": "geometry",
+ "geometry": "examples/fixtures/intake/edm_demo10/geometry.json",
+ "step_sha256": "caf7948e73649c1df620c41a4638a186e39f5d20b5c543241a8fb89eb399449e",
+ "code": {
+  "family": "box-PTCH-3-0",
+  "shape_class": "box",
+  "shape_name": "箱体",
+  "why": [
+   "有向外包 100.0 × 86.0 × 81.0 mm，实心度 0.27，平均壁厚 8.1 mm（最短边的 0.10）",
+   "平均壁厚是最短边的 0.10（中空）→ 箱体"
+  ],
+  "modes": [
+   "plane+2holes",
+   "3-2-1",
+   "short-cylinder+face",
+   "hole+face"
+  ],
+  "opposite_pairs": 3,
+  "size_bin": "≤100",
+  "max_edge_mm": 100.0,
+  "preferred": "plane+2holes",
+  "text": "箱体｜一面两销、3-2-1、短圆柱加端面、孔加端面｜对夹方向 3｜最长边 ≤100 mm"
+ },
+ "skeleton": {
+  "mode": "plane+2holes",
+  "name": "一面两销",
+  "source": "fixture-practice",
+  "verified": false,
+  "elements": [
+   {
+    "role": "support",
+    "kinds": [
+     "rest_pad",
+     "support_block"
+    ],
+    "count": 3,
+    "where": "主基准面（候选里的平面组）"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_round"
+    ],
+    "count": 1,
+    "where": "两孔之一"
+   },
+   {
+    "role": "locate",
+    "kinds": [
+     "locating_pin_diamond"
+    ],
+    "count": 1,
+    "where": "另一孔，削边方向垂直于两孔连线"
+   },
+   {
+    "role": "clamp",
+    "kinds": [
+     "clamp_strap",
+     "hydraulic_swing_clamp"
+    ],
+    "count": 2,
+    "where": "压在主基准面的对面、正对支承"
+   }
+  ]
+ },
+ "auto": {
+  "ok": true,
+  "why": [
+   "按平口钳的模板 vise-PP（平口钳夹一对平行侧面，底面垫平行垫铁）直接放件（ADR-0260 S26）"
+  ],
+  "mode": "3-2-1",
+  "scheme_family": "vise-PP",
+  "scheme_used": [
+   "real"
+  ]
+ },
+ "seconds": {
+  "合计": 8.57,
+  "平口钳模板（real）": 8.57
+ },
+ "runs": {
+  "real": {
+   "library": "公开库只有真实件（诺瑞勒孔系基础板、定位销、T 形螺栓、钻套、支承钉、可调挡块；没有压板）",
+   "verdict": "unknown",
+   "datums": [],
+   "points": [],
+   "clamp_faces": [],
+   "machined": [],
+   "rotation": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     -1,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ]
+   ],
+   "items": {
+    "面向成组夹具的设计": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "方案族 vise-PP（平口钳夹一对平行侧面，底面垫平行垫铁）模板直接放件（ADR-0260 S5）：元件落在孔系格点上，没走拼装搜索；模板骨架未经有经验的人确认（verified: false）"
+      ]
+     ]
+    },
+    "装得上": {
+     "status": "pass",
+     "findings": [
+      [
+       "pass",
+       "零件放在平口钳（卡盘）里，最终复核：不和钳口（爪）相交"
+      ],
+      [
+       "pass",
+       "两个侧面和钳口面贴合：开口 72 mm，夹持高度 24.07 mm，零件顶面高出钳口 56.93 mm"
+      ]
+     ]
+    },
+    "夹得住": {
+     "status": "warn",
+     "findings": [
+      [
+       "pass",
+       "示意切削载荷放在最高的朝上平面 F30（外轮廓四个对角方向最远点和形心），480 个工况"
+      ],
+      [
+       "pass",
+       "F3：夹得住：最不利的工况“示意粗铣 位置 4 195°++”载荷还能放大到 15.7 倍（要求不小于 3.9312 倍）"
+      ],
+      [
+       "pass",
+       "F3：安全系数 K = K0 1.5 × K1 1.2 × K2 1.4 × K3 1.2 × K4 1.3 × K5 1 × K6 1 = 3.931（吴拓 编著《简明机床夹具设计手册》，化学工业出版社，2010 年 4 月第 1 版第 1 次印刷，ISBN 978-7-122-07443-0，表 3-1、3-2（第 69–70 页），区间取上端）（规则表为草稿）"
+      ],
+      [
+       "warn",
+       "用了示意值（ADR-0260 S2a，实际按工艺改）：单位切削力表的行 C45E（零件材料没给：按 45 钢取值（kienzle.yaml 行 C45E；常用中碳钢，不是表里的上界，合金钢、不锈钢的 k_c1.1 更大）；45 钢含碳约 0.45%，K2 取“含碳量大于 0.3%”那档）；刀径 mm 16（教学缺省：小零件常用立铣刀直径，没有出处）；齿数 4（教学缺省：Ø16 立铣刀齿数，没有出处）；每转进给 mm 0.2（每齿进给 0.05 × 齿数 4（教学缺省：小立铣刀每齿进给，没有出处））；切深 mm 0.5（教学缺省：小零件切深，没有出处）；主偏角 ° 90（教学缺省：立铣刀主偏角 90°，没有出处）；径向力比 0.5（径向力与主切削力之比，没有出处，取中等偏大（同机壳下件作业））；轴向力比 0.5（轴向力与主切削力之比，没有出处，取中等偏大（45° 主偏角轴向力不小，同机壳下件作业））；切宽取刀径 16 mm（切宽取刀径和载荷面宽两者小的：面比刀窄时刀只能切到面宽（满面宽，同时切削齿数按实际切宽算）；面宽取载荷面外轮廓外接矩形的短边，轴横放取那段外圆直径）；安全系数档 {\"K0\": \"base\", \"K1\": \"rough\", \"K2\": {\"row\": \"face_mill_fc\", \"material\": \"steel\", \"condition\": \"含碳量大于 0.3%\"}, \"K3\": \"interrupted\", \"K4\": \"manual\", \"K5\": \"handle_convenient\", \"K6\": \"contact_definite\"}（吴拓手册表 3-1、3-2（schema/rules/clamp-safety-factors.json）的档是按假定工况选的（没有工序数据，粗铣、断续切削、手动夹紧、操作方便、接触点确定都是假定），等级“示意值”；断续切削取偏安全。K2 的材料档跟着零件材料行走（material 里的 k2），区间取上端（engine/workholding/clamp_factors.py 本来就取上端））"
+      ],
+      [
+       "pass",
+       "活动钳口1：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口1只拧到 93 N·m（规定的 85%），压力按比例降；活动钳口2：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口2只拧到 93 N·m（规定的 85%），压力按比例降；活动钳口3：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口3只拧到 93 N·m（规定的 85%），压力按比例降；活动钳口4：手柄拧 108.5 N·m 时说明书给的夹紧力 32694 N，按 75% 算，四点平分，每点 6130 N；全力会压坏零件，活动钳口4只拧到 93 N·m（规定的 85%），压力按比例降"
+      ]
+     ],
+     "label": "示意通过"
+    },
+    "刀够得着不碰": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "没有工序数据，加工面不知道，刀具通道没查"
+      ]
+     ]
+    },
+    "变形可接受": {
+     "status": "unknown",
+     "findings": [
+      [
+       "unknown",
+       "零件有限元没算（自研压板的夹紧力是下限，细长、薄壁零件要另核变形）"
+      ]
+     ]
+    },
+    "库里的件够不够拼": {
+     "status": "warn",
+     "findings": [
+      [
+       "warn",
+       "要做：平行垫铁1（pp-150x10x20-41de6058）、平行垫铁2（pp-150x10x20-41de6058）"
+      ]
+     ]
+    }
+   },
+   "notes": [
+    "平口钳的模板（vise-PP）：试了 81 种摆法",
+    "两个夹持的侧面和底面必须已经加工过、互相平行垂直：模型里看不出，要人确认。沿钳口方向没有定位，每换一件要重新对刀；成批加工要另装一个端挡"
+   ],
+   "keepout": [],
+   "assembly": {
+    "status": "ok",
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
+    "pose": null,
+    "bom": {
+     "fixture_element.kurt-manufacturing-company.dx6": 1,
+     "fixture_element.fap-design.pp-150x10x20-41de6058": 2
+    },
+    "steps": [
+     "平口钳 DX6 装在机床工作台上，用键或百分表找正固定钳口，安装孔位置照说明书图 5",
+     "导轨面擦干净，靠两边钳口各放一条高 20 mm 的平行垫铁",
+     "零件转成图上的方向，底面落在垫铁上，侧面贴紧固定钳口，沿钳口方向按图放在中间",
+     "转手柄夹紧，力矩照单子上的表，边夹边用铜棒轻敲零件顶面，两条垫铁都抽不动为止",
+     "平口钳的手柄只拧到 93 N·m：再紧会夹坏零件"
+    ],
+    "stuck": {},
+    "notes": [],
+    "contacts": [
+     [
+      "垫铁1",
+      [
+       -49.0,
+       -30.5,
+       93.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "垫铁2",
+      [
+       49.0,
+       -30.5,
+       93.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "垫铁3",
+      [
+       -49.0,
+       30.5,
+       93.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "垫铁4",
+      [
+       49.0,
+       30.5,
+       93.02
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     [
+      "固定钳口1",
+      [
+       -30.666666666666664,
+       36.0,
+       97.02
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口2",
+      [
+       30.66666666666667,
+       36.0,
+       97.02
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口3",
+      [
+       -30.666666666666664,
+       36.0,
+       113.09
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ],
+     [
+      "固定钳口4",
+      [
+       30.66666666666667,
+       36.0,
+       113.09
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0
+      ]
+     ]
+    ],
+    "columns": []
+   },
+   "bom_lines": [
+    {
+     "id": "fixture_element.kurt-manufacturing-company.dx6",
+     "count": 1,
+     "source": "库存现有"
+    },
+    {
+     "id": "fixture_element.fap-design.pp-150x10x20-41de6058",
+     "count": 2,
+     "source": "要做（自研设计件）"
+    }
+   ],
+   "scheme": {
+    "family": "vise-PP",
+    "ok": true,
+    "plate": "fixture_element.kurt-manufacturing-company.dx6",
+    "offset": [
+     0.0,
+     0.0,
+     118.02
+    ],
+    "rotation": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      -1,
+      0
+     ],
+     [
+      0,
+      0,
+      -1
+     ]
+    ],
+    "axis": [
+     [
+      3.552713678800501e-15,
+      0.0,
+      93.02
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "pieces": [
+     {
+      "name": "平口钳",
+      "id": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "role": "clamp",
+      "holes": [],
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": 0,
+      "z_range": [
+       0.0,
+       117.09
+      ],
+      "boxes": [
+       [
+        [
+         -93.865,
+         -342.29,
+         0.0
+        ],
+        [
+         93.865,
+         86.0,
+         73.02
+        ]
+       ],
+       [
+        [
+         -76.2,
+         36.0,
+         73.02
+        ],
+        [
+         76.2,
+         86.0,
+         117.09
+        ]
+       ],
+       [
+        [
+         -76.2,
+         -86.0,
+         73.02
+        ],
+        [
+         76.2,
+         -36.0,
+         117.09
+        ]
+       ]
+      ],
+      "made": false,
+      "note": "装在机床工作台上"
+     },
+     {
+      "name": "平行垫铁1",
+      "id": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "role": "support",
+      "holes": [],
+      "origin": [
+       0.0,
+       -30.5,
+       73.02
+      ],
+      "rot": 0,
+      "z_range": [
+       73.02,
+       93.02
+      ],
+      "boxes": [
+       [
+        [
+         -75.0,
+         -35.5,
+         73.02
+        ],
+        [
+         75.0,
+         -25.5,
+         93.02
+        ]
+       ]
+      ],
+      "made": true,
+      "note": "按族 parallel_pair 生成 PP-150x10x20-41de6058：长 150 × 厚 10 × 高 20 mm，淬硬，两条一起磨到同一高度"
+     },
+     {
+      "name": "平行垫铁2",
+      "id": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "role": "support",
+      "holes": [],
+      "origin": [
+       0.0,
+       30.5,
+       73.02
+      ],
+      "rot": 0,
+      "z_range": [
+       73.02,
+       93.02
+      ],
+      "boxes": [
+       [
+        [
+         -75.0,
+         25.5,
+         73.02
+        ],
+        [
+         75.0,
+         35.5,
+         93.02
+        ]
+       ]
+      ],
+      "made": true,
+      "note": "按族 parallel_pair 生成 PP-150x10x20-41de6058：长 150 × 厚 10 × 高 20 mm，淬硬，两条一起磨到同一高度"
+     }
+    ],
+    "part_boxes": [
+     [
+      [
+       -50.0,
+       -36.0,
+       93.02
+      ],
+      [
+       50.0,
+       50.0,
+       174.01999999999998
+      ]
+     ]
+    ],
+    "clashes": [],
+    "by_geometry": [
+     "两个侧面和钳口面贴合：开口 72 mm，夹持高度 24.07 mm，零件顶面高出钳口 56.93 mm"
+    ],
+    "missing": [],
+    "why": []
+   },
+   "straps": {
+    "fixture_element.kurt-manufacturing-company.dx6": {
+     "vise": "fixture_element.kurt-manufacturing-company.dx6",
+     "torque": 93.0,
+     "points": 4,
+     "rated": 108.5
+    }
+   },
+   "system": {
+    "rows": [
+     {
+      "name": "垫铁1",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -49.0,
+       -30.5,
+       93.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "垫铁2",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       49.0,
+       -30.5,
+       93.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "垫铁3",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       -49.0,
+       30.5,
+       93.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "垫铁4",
+      "role": "support",
+      "contact": "point",
+      "point": [
+       49.0,
+       30.5,
+       93.02
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "element": "fixture_element.fap-design.pp-150x10x20-41de6058",
+      "kind": "spacer",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口1",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -30.666666666666664,
+       36.0,
+       97.02
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口2",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       30.66666666666667,
+       36.0,
+       97.02
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": true,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口3",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       -30.666666666666664,
+       36.0,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "固定钳口4",
+      "role": "locate",
+      "contact": "point",
+      "point": [
+       30.66666666666667,
+       36.0,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口1",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -30.666666666666664,
+       -36.0,
+       97.02
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口2",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       30.66666666666667,
+       -36.0,
+       97.02
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口3",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       -30.666666666666664,
+       -36.0,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     },
+     {
+      "name": "活动钳口4",
+      "role": "clamp",
+      "contact": "clamp_point",
+      "point": [
+       30.66666666666667,
+       -36.0,
+       113.09
+      ],
+      "normal": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "element": "fixture_element.kurt-manufacturing-company.dx6",
+      "kind": "vise",
+      "in_rank": false,
+      "unilateral": true
+     }
+    ],
+    "links": [
+     {
+      "a": "fixture_element.kurt-manufacturing-company.dx6",
+      "b": "fixture_element.fap-design.pp-150x10x20-41de6058@平行垫铁1",
+      "how": "stack",
+      "where": "放在钳身导轨面上"
+     },
+     {
+      "a": "fixture_element.kurt-manufacturing-company.dx6",
+      "b": "fixture_element.fap-design.pp-150x10x20-41de6058@平行垫铁2",
+      "how": "stack",
+      "where": "放在钳身导轨面上"
+     }
+    ],
+    "nodes": [
+     "fixture_element.kurt-manufacturing-company.dx6",
+     "fixture_element.fap-design.pp-150x10x20-41de6058@平行垫铁1",
+     "fixture_element.fap-design.pp-150x10x20-41de6058@平行垫铁2"
+    ],
+    "notes": [],
+    "part": {
+     "faces": 35,
+     "edges": 86
+    },
+    "family": "vise-PP",
+    "family_mode_used": true,
+    "locating": {
+     "status": "pass",
+     "rank": 5,
+     "count": 5,
+     "free": [
+      "沿 x 方向移动"
+     ],
+     "error_gain": null,
+     "robustness": null,
+     "text": [
+      "不完全定位：5 个点约束了 5 个自由度，没约束的（沿 x 方向移动）工序允许"
+     ]
+    }
+   },
+   "crush": {
+    "status": "pass",
+    "by": "geometry",
+    "material": "Q235",
+    "assumed": true,
+    "yield_mpa": 235.0,
+    "allow_mpa": 156.7,
+    "eased": true,
+    "share_of": "force",
+    "stress_mpa": 156.3,
+    "torque_low": 0.2504,
+    "torque_high": 1.0,
+    "yield_need_mpa": 58.7,
+    "seconds": 0.6
+   }
+  }
+ }
+}

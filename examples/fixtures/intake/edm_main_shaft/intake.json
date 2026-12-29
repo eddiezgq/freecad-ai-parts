@@ -1,0 +1,320 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_main_shaft",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_main_shaft",
+  "step": "edm_main_shaft.step",
+  "step_sha256": "f8e3e06023ff1a4437f4eaec5df74ea1c8766ec7dd95d07bb8ced83348127c03",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_main_shaft/geometry.json",
+  "bbox_mm": [
+   70.0,
+   630.0,
+   69.9829
+  ],
+  "shape_class": "shaft"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "timeout",
+ "seconds": {
+  "读零件": 3.4,
+  "合计": 112.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "夹得住，但压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+   ],
+   "seconds": 6.7
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 2.18,
+   "why": [
+    "夹得住只有 2.18 倍，要求 3.93 倍"
+   ],
+   "seconds": 36.5
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 7.5
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.3
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_camshaft",
+   "distance": 0.1057,
+   "works": [],
+   "like": [
+    "细长",
+    "实心"
+   ]
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "distance": 0.1295,
+   "works": [],
+   "like": [
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  },
+  {
+   "id": "wq_sh301b",
+   "distance": 0.1466,
+   "works": [],
+   "like": [
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_drill_shaft",
+   "distance": 0.1655,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "大小"
+   ]
+  },
+  {
+   "id": "edm_counter2",
+   "distance": 0.1901,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  },
+  {
+   "id": "edm_screw_81",
+   "distance": 0.191,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "细长",
+    "实心"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  },
+  {
+   "id": "edm_nc_turn",
+   "distance": 0.1927,
+   "works": [
+    "cradle"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "长外圆"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 2.18,
+   "why": [
+    "夹得住只有 2.18 倍，要求 3.93 倍"
+   ],
+   "seconds": 35.6
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 5.2
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "夹得住，但压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+   ],
+   "seconds": 4.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 10.0
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+  },
+  {
+   "kind": "time_limit",
+   "text": "压不压得坏 没有结论、没轮到试或程序出错：不等于做不成"
+  }
+ ],
+ "crush": {
+  "status": "unknown",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "why": "夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看",
+  "seconds": 0.0
+ },
+ "result": "examples/fixtures/intake/edm_main_shaft/auto.json"
+}

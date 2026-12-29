@@ -1,0 +1,479 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_cam_gear",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_cam_gear",
+  "step": "edm_cam_gear.step",
+  "step_sha256": "a8a743e1cc62d9f4c3c5133f235176a0f01fec06a005bc7075ff06ffcf8f4c35",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_cam_gear/geometry.json",
+  "bbox_mm": [
+   137.9973,
+   137.8814,
+   25.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [
+  {
+   "id": "edm_inner_bb",
+   "similarity": 0.18,
+   "size_ratio": 1.6,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 1.1,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.16,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.19,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.15,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.18,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.15,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.19,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "similarity": 0.165,
+   "size_ratio": 2.0,
+   "family": false,
+   "outcome": "failed",
+   "seconds": 1.1,
+   "tries": [
+    {
+     "stage": "照模板放件",
+     "seconds": 0.16,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "照模板放在按零件开孔的底板上",
+     "seconds": 0.19,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放件",
+     "seconds": 0.15,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "放开压板规格，照模板放在按零件开孔的底板上",
+     "seconds": 0.19,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放件",
+     "seconds": 0.15,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    },
+    {
+     "stage": "定做压板，照模板放在按零件开孔的底板上",
+     "seconds": 0.19,
+     "assembled": false,
+     "label": null,
+     "s": null,
+     "aux": 0,
+     "clamps": 0,
+     "cover": null,
+     "ok": false,
+     "stuck": []
+    }
+   ]
+  }
+ ],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 2.6,
+  "合计": 308.9
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "外圆 Ø41 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø41 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø41 太细，三个 42 mm 宽的爪互相碰"
+   ],
+   "seconds": 1.1
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 5.9
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 84.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.3
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_gear_sti",
+   "distance": 0.0775,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_spring_seat",
+   "distance": 0.1256,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.1323,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_low_gear",
+   "distance": 0.134,
+   "works": [],
+   "like": [
+    "短外圆"
+   ],
+   "unlike": [
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_spring_encl",
+   "distance": 0.1389,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "斜面和曲面多"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.1445,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.1455,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ],
+   "unlike": [
+    "实心"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 91.5
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 5.7
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "爪的台阶上面没有端面可托",
+    "外圆 Ø41 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø41 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø41 太细，三个 42 mm 宽的爪互相碰"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 107.2
+ },
+ "gaps": [
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø41 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+  },
+  {
+   "kind": "other_check",
+   "text": "两个销孔是同一个孔"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_cam_gear/auto.json"
+}

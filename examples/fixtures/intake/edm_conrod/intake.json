@@ -1,0 +1,328 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_conrod",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_conrod",
+  "step": "edm_conrod.step",
+  "step_sha256": "eca88a17a373909d5a6b50983f5418fbd7e8ea3c528bd6f60131b659ca04dfca",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_conrod/geometry.json",
+  "bbox_mm": [
+   180.0521,
+   77.1397,
+   20.0
+  ],
+  "shape_class": "plate"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "failed",
+ "seconds": {
+  "读零件": 60.8,
+  "合计": 356.8
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "转到哪个角度都凑不齐三处圆柱面",
+    "外圆 Ø56 太细，三个 42 mm 宽的爪互相碰",
+    "爪的台阶上面没有端面可托",
+    "外圆 Ø52 太细，三个 36 mm 宽的爪互相碰"
+   ],
+   "seconds": 22.8
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 2.2
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "压板鼻端的凸台压在面上的不够多",
+    "躲开定位件以后，压点或支承点不够"
+   ],
+   "seconds": 40.7
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近",
+    "外圆 Ø30 的端面上，找不到三个围得住中心、上下一路是实体的支承点；孔 Ø40.2 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø40.2 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "外圆 Ø30 的端面上，找不到三个围得住中心、上下一路是实体的支承点；零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_fork",
+   "distance": 0.1322,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "中间有孔",
+    "扁"
+   ]
+  },
+  {
+   "id": "sc_arm1",
+   "distance": 0.1769,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "扁",
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "大平面",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_s_bracket",
+   "distance": 0.18,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "扁",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_shift_fork",
+   "distance": 0.1842,
+   "works": [
+    "site"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_rod_end",
+   "distance": 0.1937,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "扁",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_lower_carriage",
+   "distance": 0.194,
+   "works": [],
+   "like": [
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "短外圆",
+    "细长"
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "distance": 0.1996,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "扁",
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "细长",
+    "斜面和曲面多"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "压板鼻端的凸台压在面上的不够多",
+    "躲开定位件以后，压点或支承点不够"
+   ],
+   "seconds": 58.3
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 2.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "转到哪个角度都凑不齐三处圆柱面",
+    "外圆 Ø56 太细，三个 42 mm 宽的爪互相碰",
+    "爪的台阶上面没有端面可托",
+    "外圆 Ø52 太细，三个 36 mm 宽的爪互相碰"
+   ],
+   "seconds": 22.5
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近",
+    "外圆 Ø30 的端面上，找不到三个围得住中心、上下一路是实体的支承点；孔 Ø40.2 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø40.2 太小，三颗 M16 螺钉放不进止口（R2），改用定心销",
+    "外圆 Ø30 的端面上，找不到三个围得住中心、上下一路是实体的支承点；零件不是绕这个外圆的回转件，只靠一个 V 形块止不住转"
+   ],
+   "seconds": 0.5
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ],
+   "seconds": 0.1
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 84.4
+ },
+ "gaps": [
+  {
+   "kind": "no_locating",
+   "text": "能用的定位方式只认出：一面两销、短圆柱加端面、孔加端面。有向外包 182.0 × 74.0 × 20.0 mm，实心度 0.20，平均壁厚 4.9 mm（最短边的 0.24）；最短边是中边的 0.27 → 板。端面加圆柱模板：端面 + 外圆靠 V + 另一头外圆止转（连杆式）：两头外圆的轴线连线不沿零件坐标轴（这一版不放），或者离得太近"
+  },
+  {
+   "kind": "no_support_place",
+   "text": "端面加圆柱模板：端面 + 孔套定位盘 + 侧面止转：外圆 Ø30 的端面上，找不到三个围得住中心、上下一路是实体的支承点；孔 Ø40.2 太小，三颗 M12 螺钉放不进止口（R2），改用定心销；孔 Ø40.2 太小，三颗 M16 螺钉放不进止口（R2），改用定心销"
+  }
+ ],
+ "result": "examples/fixtures/intake/edm_conrod/auto.json"
+}
