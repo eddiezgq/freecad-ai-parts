@@ -5064,6 +5064,26 @@
    "en": "projection finishing end to end: 2 curves on a dome, no error-level checks; engraved 0.3 mm, every cut point 0.3 lower and not flagged as gouge"
   },
   "source": "ADR-0363"
+ },
+ {
+  "id": "CAM-588",
+  "test": "tests/test_cam_flowline_0364.py::test_flow_curves_cylinder",
+  "category": "geom",
+  "title": {
+   "zh": "流线精加工：R50 圆柱顶面沿 u 走，条数 = ceil(60 / 行距) + 1、相邻行距误差 0、往复；沿 v 走为直线、条数按弧长",
+   "en": "flowline: on an R50 cylindrical top, along u gives ceil(60 / stepover) + 1 passes with zero stepover error, zig-zag; along v gives straight lines counted by arc length"
+  },
+  "source": "ADR-0364"
+ },
+ {
+  "id": "CAM-589",
+  "test": "tests/test_cam_flowline_0364.py::test_fc_flowline_end_to_end",
+  "category": "geom",
+  "title": {
+   "zh": "流线精加工整步：圆柱顶面刀尖高度与解析解差 ≤ 0.02 mm，计算没有错误级检查",
+   "en": "flowline end to end: tool-tip height within 0.02 mm of analytic on the cylindrical top, no error-level checks"
+  },
+  "source": "ADR-0364"
  }
 ]
 }

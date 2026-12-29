@@ -1171,6 +1171,8 @@ class OpPanel:
             self._zlevel_tab(spin)
         if op.OpKind == "project":                        # 投影精加工（ADR-0363）
             self._project_tab(spin)
+        if op.OpKind == "flowline":                       # 流线精加工（ADR-0364）
+            self._flow_tab()
         if op.OpKind in ("rest3d", "rest_finish", "rest"):   # 残料来源（ADR-0266、ADR-0275）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
@@ -1672,6 +1674,21 @@ class OpPanel:
         self.pj_depth = spin(float(getattr(op, "ProjectDepth", 0.0) or 0.0), 0, 20, 3)
         f.addRow(T("刻入深度 mm（0 = 贴着表面）"), self.pj_depth)
         self.tabs.addTab(w, T("投影精加工"))
+
+    def _flow_tab(self):
+        """流线精加工（ADR-0364）：沿面的哪个参数方向走"""
+        from PySide import QtWidgets
+
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.fl_dir = QtWidgets.QComboBox()
+        for k, label in (("u", "沿 u 向（v 向排行）"), ("v", "沿 v 向（u 向排行）")):
+            self.fl_dir.addItem(T(label), k)
+        self.fl_dir.setCurrentIndex(max(self.fl_dir.findData((getattr(self.op, "FlowDir", "") or "u").strip()), 0))
+        f.addRow(T("流线方向"), self.fl_dir)
+        n = sum(1 for (_o, subs) in (self.op.Geometry or []) for sub in subs if str(sub).startswith("Face"))
+        f.addRow(T("选中的面"), QtWidgets.QLabel(T("{} 个").format(n)))
+        self.tabs.addTab(w, T("流线精加工"))
 
     def _pick_project(self):
         import FreeCADGui
@@ -2426,6 +2443,10 @@ class OpPanel:
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
+        if op.OpKind == "flowline":
+            if not hasattr(op, "FlowDir"):                # 旧文档：补上新属性（ADR-0364）
+                op.Proxy.setup(op)
+            op.FlowDir = self.fl_dir.currentData() or "u"
         if op.OpKind == "project":
             a = self.project_settings()
             if not hasattr(op, "ProjectSketches"):        # 旧文档：补上新属性（ADR-0363）
@@ -2932,6 +2953,14 @@ class AddOpCommand:
                 return
             kw = {"edges": [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
                             for n in x.SubElementNames]}         # 框选混着面、顶点也传过去：按窗口框选只留水平边（ADR-0346）
+        if self.kind == "flowline":                   # 流线精加工（ADR-0364）：先点选面
+            job = CO.job_of(s)
+            faces = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == job.Model
+                     for n in x.SubElementNames if n.startswith("Face")]
+            if not faces:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选要顺着它走的零件面"))
+                return
+            kw = {"edges": faces}
         if self.kind == "project":                    # 投影精加工（ADR-0363）：先选草图
             job = CO.job_of(s)
             sks = [o for o in FreeCADGui.Selection.getSelection()
