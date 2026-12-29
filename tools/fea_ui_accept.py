@@ -2871,6 +2871,15 @@ def row_7_13_1():
     checks = [fact("算的时候三维视图里看得到形状", doc.getObject(P.PREVIEW) is not None and len(pngs) == 3, str(pngs)),
               fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
               fact("原零件没有动", abs(b.Shape.Volume / whole - 1) < 1e-9, "")]
+    log: list = []
+
+    class _Seen:                                           # 谁把误差分布又显示出来：记下每次显示、隐藏时的调用处
+        def slotChangedObject(self, vp, prop):
+            if prop == "Visibility" and vp.Object.TypeId in ("Fem::FemPostPipeline", "Fem::FemAnalysis"):
+                log.append([vp.Object.Name, bool(vp.Visibility), " < ".join(f"{x.name}:{x.lineno}" for x in traceback.extract_stack()[-5:-1][::-1])])
+
+    watch = _Seen()
+    FreeCADGui.addDocumentObserver(watch)
     p.put.click()
     if p.placed is None:
         raise RuntimeError(f"没有放进文档：{p.state.text()}")
@@ -2888,10 +2897,11 @@ def row_7_13_1():
                fact("原零件上没有拆出别的东西：预览已撤掉", doc.getObject(P.PREVIEW) is None, "")]
     _study, res, _wd = F.last_run(an2)
     s = res["data"]["steps"][0]
+    FreeCADGui.removeDocumentObserver(watch)
     seen = [str(o.ViewObject.Field) for o in new.Objects if o.TypeId == "Fem::FemPostPipeline" and o.ViewObject.Visibility]
     checks += [fact("新文档里的算例就是复核用的那份，结果接得上", s["vm_max_mpa"] == d["verify"]["vm_max_mpa"] and s["trust"]["verdict"] == "pass", str(d.get("verify"))),
                fact("云图读进来了", any(o.TypeId == "Fem::FemResultObjectPython" for o in an2.Group), ""),
-               fact("看到的正好是应力云图这一张", len(seen) == 1 and "mises" in seen[0].casefold(), str(seen))]
+               fact("看到的正好是应力云图这一张", len(seen) == 1 and "mises" in seen[0].casefold(), json.dumps([seen, log], ensure_ascii=False)[-3000:])]
     rep = F.make_report(an2, number="ACC-7131", revision="A", reason="验收", lang=os.environ.get("FAP_LANG") or "zh")
     from docx import Document
 

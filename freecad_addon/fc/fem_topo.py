@@ -258,12 +258,25 @@ def place(design: dict):
     if result.get("status") == "ok":
         F.finish_run(an, result, vd)
         _show_stress(doc)
+        _again_later(doc.Name)
     return doc, an
 
 
 def stress_field(v) -> str | None:
     """后处理对象里 von Mises 应力那一项叫什么（各版 FreeCAD 大小写不同）；没有就 None"""
     return next((n for n in v.getEnumerationsOfProperty("Field") or [] if "mises" in n.casefold()), None)
+
+
+def _again_later(name: str) -> None:
+    """FreeCAD 1.1 在界面空下来以后又把误差分布显示出来，盖住应力云图（12-28 服务器验收发现，1.0 没有）：等它做完再藏一次"""
+    import FreeCAD
+    from PySide import QtCore
+
+    def go():
+        if name in FreeCAD.listDocuments():
+            _show_stress(FreeCAD.getDocument(name))
+    for ms in (0, 300):
+        QtCore.QTimer.singleShot(ms, go)
 
 
 def _show_stress(doc) -> None:
