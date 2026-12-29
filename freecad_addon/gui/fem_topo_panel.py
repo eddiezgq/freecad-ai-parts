@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 
@@ -37,6 +38,19 @@ class TopoPanel:
         self.form.setWindowTitle(T("拓扑优化（去掉多余的材料）"))
         lay = QtWidgets.QVBoxLayout(self.form)
         lay.addWidget(_label("在现在的载荷、约束下，找出哪些地方的材料没用。零件就是范围：程序只去料，不往外长。受力面、约束面自动保留"))
+        self.say = QtWidgets.QPlainTextEdit()
+        self.say.setPlaceholderText(T("用一句话说，例如：减重一半，只能从上面铣，最薄 8 mm。AI 起草，程序核对"))
+        self.say.setMaximumHeight(52)
+        lay.addWidget(self.say)
+        self.ai = QtWidgets.QPushButton(T("AI 起草"))
+        self.ai.setObjectName("fapTopoDraft")
+        self.ai.clicked.connect(lambda: self._guard(self.draft))
+        lay.addWidget(self.ai)
+        self.ai_info = QtWidgets.QLabel("")
+        self.ai_info.setWordWrap(True)
+        self.ai_info.setVisible(False)
+        lay.addWidget(self.ai_info)
+        self.source = None                                        # 起草用的原话
         box = QtWidgets.QWidget()
         f = QtWidgets.QFormLayout(box)
         f.setContentsMargins(0, 0, 0, 0)
@@ -136,6 +150,43 @@ class TopoPanel:
         except G.TopoError as e:
             self.info.setText(T(str(e)))
 
+    def draft(self) -> None:
+        from freecad_addon.gui.fem_commands import _in_background
+
+        text = self.say.toPlainText()
+        if not text.strip():
+            raise G.TopoError("先写一句话：减重多少、怎么加工")
+        F._pro(feature="AI 一句话起草")
+        try:
+            client = F.llm_client()
+        except Exception as e:
+            raise G.TopoError(f"没有起草：{e}") from e
+        self.ai.setEnabled(False)
+        self.ai_info.setVisible(True)
+        self.ai_info.setText(T("正在请 AI 起草、程序核对……"))
+
+        def done(r):
+            self.ai.setEnabled(True)
+            if isinstance(r, Exception):
+                self.ai_info.setText(T(f"没有起草：{r}"))
+                return
+            self.fill(r["config"])
+            self.source = text.strip()
+            head = [T("【AI 回复来自录制回放（FAP_LLM_REPLAY），不是这次真实调用】")] if os.environ.get("FAP_LLM_REPLAY") else []
+            self.ai_info.setText("\n".join(head + G.draft_lines(r)))
+
+        _in_background(lambda: G.draft(text, self.bbox, self.study, client), done)
+
+    def fill(self, c: dict) -> None:
+        """把起草的结果填进各栏；原话没说的：留多少清空等人填，其余回到默认。另外保留的面不动"""
+        self.ratios.setText(", ".join(f"{x:g}" for x in c["ratios"]))
+        self.size.setText(f"{c.get('min_size') or G.suggest_size(self.bbox):.6g}")
+        self.depth.setText(f"{c['depth']:.6g}" if c.get("depth") else "")
+        self.making.setCurrentIndex(max(0, self.making.findData(c.get("making") or "")))
+        for a, w in self.sym.items():
+            w.setChecked(a in c["symmetry"])
+        self.weights.setText(", ".join(f"{k}={x:g}" for k, x in c["weights"].items()))
+
     def add_faces(self) -> None:
         got = [int(n[4:]) for s in FreeCADGui.Selection.getSelectionEx() if s.Object is self.part or s.Object.Shape.isPartner(self.part.Shape)
                for n in s.SubElementNames if n.startswith("Face")]
@@ -162,7 +213,10 @@ class TopoPanel:
         if self.running:
             return
         F._pro(self.study, feature="拓扑优化")
-        self.spec = spec = G.build(self.study, self.config())
+        cfg = self.config()
+        if self.source:
+            cfg["source"] = self.source
+        self.spec = spec = G.build(self.study, cfg)
         wd = self.work_dir()
         self.table.setRowCount(0)
         self.text.setText("")

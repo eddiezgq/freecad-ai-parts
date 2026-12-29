@@ -125,6 +125,24 @@ def build(study: dict, cfg: dict) -> dict:
     return d
 
 
+def draft(statement: str, bbox, study: dict, client) -> dict:
+    """一句话 → 面板里要填的（后台线程）：AI 提议、程序核对。不算"""
+    from assist import fea_topo_draft as X
+
+    if not statement.strip():
+        raise TopoError("先写一句话：减重多少、怎么加工")
+    part = {"size": [round(bbox[k + 3] - bbox[k], 3) for k in range(3)], "cases": [c["id"] for c in study.get("load_cases") or []]}
+    return X.draft(statement, part, client, model=getattr(client, "model", None) or X.DEFAULT_MODEL)
+
+
+def draft_lines(r: dict) -> list[str]:
+    """起草后给人看的话：追问在前，再是没采用的、要留意的"""
+    out = [T(f"追问：{T(q)}") for q in r["questions"]]
+    out += [T(f"未采用：{T(x['what'])}——{T(x['reason'])}") for x in r["rejected"]]
+    out += [T(n) for n in r["notes"]]
+    return [*out, T("已填到下面，请核对，没问题再点“开始算”")]
+
+
 def compute(spec: dict, wd: Path, on_shape=None) -> dict:
     """真算（后台线程里调）。on_shape(第几个用料比, 步, 级, 总级数, 点, 三角形)：隔几步给一次当前形状。结果写进 wd"""
     from analysis.fea import run_topology, solve
