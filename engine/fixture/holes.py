@@ -26,6 +26,7 @@ class Near:
     score: float
     holes: np.ndarray
     d: float
+    feet: tuple = ()                # 别的零件的调高螺钉踩在哪 (x, y, 离孔中心至少多远)
 
     def _dist(self, p: Sequence[float]) -> float:
         return float(np.hypot(self.holes[:, 0] - p[0], self.holes[:, 1] - p[1]).min()) if len(self.holes) else math.inf
@@ -35,8 +36,12 @@ class Near:
         return self._dist(p) <= SAME_MM
 
     def bad(self, p: Sequence[float]) -> bool:
-        """这里不能打孔：离现成的孔不到 2d，又不重合"""
-        return SAME_MM < self._dist(p) < 2.0 * self.d - 1e-6
+        """这里不能用：离现成的孔不到 2d 又不重合，或者在别人的调高螺钉脚底下"""
+        return SAME_MM < self._dist(p) < 2.0 * self.d - 1e-6 or any(math.hypot(p[0] - x, p[1] - y) < r - 1e-6 for x, y, r in self.feet)
+
+    def under(self, p: Sequence[float], r: float) -> bool:
+        """调高螺钉的脚踩在这里，会踩到现成的孔"""
+        return self._dist(p) < r - 1e-6
 
     def fresh(self, pts: Sequence[Sequence[float]]) -> int:
         """这几个孔里要新打几个"""
@@ -68,7 +73,7 @@ def pose(fixed: Sequence[Sequence[float]], spots: Sequence[Sequence[float]], box
             v = np.where(ok, (f <= SAME_MM).sum(axis=1) + np.minimum((s <= SAME_MM).sum(axis=1), k) + 0.01 * near, -1.0)
             i = int(np.argmax(v))
             if v[i] >= 1.0 and (best is None or v[i] > best.score + 1e-9):
-                best = Near(str(b["id"]), float(v[i]), H - part[i], float(d))
+                best = Near(str(b["id"]), float(v[i]), H - part[i], float(d), tuple((x - part[i][0], y - part[i][1], r) for x, y, r in b["feet"]))
     return best
 
 

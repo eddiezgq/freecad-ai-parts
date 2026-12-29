@@ -380,6 +380,12 @@ def _land_share(p, u, land, poly, n: int = 12) -> float:
 ROOM = "压板往外伸，底板最大一档也装不下"
 
 
+def _foot_on(near, sm, stud, u, d: float) -> bool:
+    """调高螺钉直接顶在底板上的，脚踩不踩板上现成的孔"""
+    s = F.strap_setting(sm)
+    return bool(s and s["landing"] == "plate") and near.under((stud[0] - s["b"] * u[0], stud[1] - s["b"] * u[1]), s["keep"] + d / 2)
+
+
 def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[float, float] | None = None) -> list | str:
     """room：整套夹具连孔边最多占多大（x, y），超了的摆法当场不要；不给就不管。
     press：[(x, y, 高, 面号, 朝外的方向)]，每个点一块压板；深度优先，互相躲开。面号 None：压在横放外圆的顶上，只碰一条线，不查压上多少"""
@@ -417,8 +423,8 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
                 if any(_hits(v, b) for b in bs) or any(A._overlap(b, q) for b in bs for q in fixed) or not apart(drill(ps), fixed_h):
                     why = f"压板{k + 1}碰到零件或别的件"
                     continue
-                if near and any(near.bad(h) for h in drill(ps)):
-                    why = f"压板{k + 1}的孔离板上现成的孔太近"
+                if near and (any(near.bad(h) for h in drill(ps)) or _foot_on(near, sm, (bx, by), u, d)):
+                    why = f"压板{k + 1}的孔离板上现成的孔太近，或调高螺钉踩到孔"
                     continue
                 got.append((ps, sm, bs, (x, y, z), drill(ps)))
                 n += 1

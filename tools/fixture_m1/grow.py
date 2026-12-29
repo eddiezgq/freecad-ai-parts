@@ -47,7 +47,7 @@ def fitted(pid: str, step: str, plates: list) -> list[dict]:
     """“压在厚实处”按现在的底板重选点：孔落在格点上，先凑现成的孔"""
     d = json.loads((ME.HOME / f"{pid}.json").read_text(encoding="utf-8"))
     g, out = json.loads((ROOT / d["geometry"]).read_text(encoding="utf-8")), []
-    with I.solid(step, None), EP.kit_only(), EP.quick(1.0), EP.on_grid(plates):
+    with I.solid(step, None), EP.kit_only(), EP.quick(0.8), EP.on_grid(plates):
         for bare in (False, True):
             if bare and out[0]["outcome"] == "passed" and not _pinned(out[0]):
                 break

@@ -126,7 +126,9 @@ def _nearest(v: EC.View, hows: Sequence, lv, D: float, d: int, k: int, nest: boo
         cache_[("near", id(how))] = near
         out.append((-(near.score if near else 0.0), i, how))
     cache_["hows"] = [*cache_.get("hows", []), hows]                 # 用 id 当键：留着不让回收
-    return [h for _s, _i, h in sorted(out, key=lambda q: q[:2])][:int(_p("side_try"))]
+    n = int(_p("side_try"))
+    top = [h for _s, _i, h in sorted(out, key=lambda q: q[:2])][:n]
+    return [*top, *(h for h in hows[:n // 2] if not any(h is t for t in top))]                  # 凑得多的先，再带上原来排在前面的（柱离得开、稳）
 
 
 def _probe(v: EC.View, e: EC.End, pts: Sequence[tuple], n: int) -> list[tuple]:
@@ -548,6 +550,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                             n0 = tried
                             for m in range(min(k, int(_p("clamp_max"))), 1, -1):
                                 sets = picks(rest, press, k, m, cg, gap, near)
+                                if near:                    # 凑孔的先试，不行再试稳的：离得开、围得住的
+                                    sets += [s for s in picks(rest, press, k, m, cg, gap) if s not in sets]
                                 if nest:                    # 整面托着：受力点取底面四角和各压点正下方
                                     corner = _few([q for r in rest0 for q in r], 4)
                                     sets = [(tuple(dict.fromkeys([*corner, *((q[0], q[1], q[5]) for q in t)])), t) for t in _apart(press, m, gap)] if PN._margin(corner, cg) >= _p("nest_cog_mm") else []
