@@ -21,7 +21,8 @@ from scipy.ndimage import (
 )
 
 EXTEND = 5                           # 往零件外延伸几格（要盖得住抹匀的范围）
-MAX_FACETS = 16000                   # 三角面太多时布尔运算很慢：超过就把场取稀一些
+OUTSIDE = 1                          # 做表面时零件外只留几格：外面的小平面求交后都扔掉，原来占三分之二，求交要五分钟
+MAX_FACETS = 13000                   # 三角面太多时布尔运算很慢：超过就把场取稀一些
 CHIP_SHARE = 0.01
 
 
@@ -64,12 +65,14 @@ def _rolls(on, width, h):
     return on & (distance_transform_edt(~core, sampling=h) <= half + 0.5 * min(h))
 
 
-def _tidy(v, held, h, round_mm, width, share):
+def _tidy(v, held, h, round_mm, width, share, enforce=None):
     """抹匀，再把抹匀后冒出来的薄皮、细颈去掉，窄缝、尖凹角填实，重新抹匀，直到没有（最多 8 遍）。
     只在抹匀之前去薄不够：密度刚好在分界值上下的地方，抹匀后会变成快断没断的一层薄皮，应力不收敛（细则-F21）。
     held：不许动的格子；share：实心格子的占比（等值面高度按它取）"""
+    enforce = enforce or (lambda a: a)
     out = v
     for k in range(8):
+        v = enforce(v)
         out = gaussian_filter(v, round_mm / np.array(h), mode="nearest", truncate=2.5)
         on = out >= np.quantile(out, 1 - share)
         thin = on & ~_rolls(on, width, h) & ~held
@@ -77,7 +80,7 @@ def _tidy(v, held, h, round_mm, width, share):
         if thin.sum() + narrow.sum() <= 2e-4 * on.sum():
             break
         v = np.where(thin, 0.0, np.where(narrow, 1.0, v))
-    return out
+    return enforce(out)
 
 
 def _extend(model, rho):
@@ -185,22 +188,29 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
 
     v, pad = _extend(model, rho)
     size, origin = np.array(model["size"]), np.array(model["origin"])
+    form = model.get("form")
     if round_mm:                                                  # 按长度抹匀：斜撑交汇处的尖凹角变成圆角（应力才收敛）；比它厚的壁不变薄
         held = np.pad(~model["active"] | model["keep"], pad, constant_values=True)
         on = v >= 0.5
-        v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()))
+        v = _tidy(v, held & (on | np.pad(model["keep"], pad)), model["size"], round_mm, width, float(on.mean()),
+                  (lambda a: form.enforce(a, pad)) if form is not None and form.any else None)
     # 小平面的疏密：接近上限又不超过。变粗一倍太狠：圆角只剩一两片，折角近 60°，最大应力不收敛（细则-F21）
     length = np.array(model["bbox"][3:]) - origin
     count = np.round(length / size).astype(int)
     v = v[tuple(slice(0, c + 2 * pad) for c in count)]
     new, fine = count, v
+
+    def near(a):
+        """只留零件和它外面 OUTSIDE 格，再往外清零：表面一定封闭"""
+        k = pad - OUTSIDE
+        return np.pad(a[k:-k, k:-k, k:-k], k)
     for _ in range(6):
-        t = surface(fine, 0.5)[1]
+        t = surface(near(fine), 0.5)[1]
         if len(t) <= MAX_FACETS:
             break
         new = np.maximum(2, np.round(new * min(0.97, (0.97 * MAX_FACETS / len(t)) ** 0.5))).astype(int)
         fine = _resample(v, pad, count, new)
-    v, step = np.pad(fine[1:-1, 1:-1, 1:-1], 1), length / new       # 最外一层清零：表面一定封闭
+    v, step = near(fine), length / new
     base = origin + step * (0.5 - pad)
     first = np.full(3, pad - 0.5)                                 # 外包盒的六个面（按格计）
     last = first + new
@@ -211,9 +221,12 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
         iso = (lo + hi) / 2
         p, t = surface(v, iso)
         # 点落在光滑场的等值面上（贴外包盒的那一层只在面内挪）：有限元复核时节点要挪的距离就小
-        p = _straddle(p, F.Field(v, np.zeros(3), np.ones(3), iso).pull(smooth(p, t)), first, last) * step + base
+        q = smooth(p, t)
+        inner = ((p > first - 0.5) & (p < last + 0.5)).all(1)      # 零件上的点按没清零的场拉（清零会让三次插值在外壁附近起波纹）
+        q[inner], q[~inner] = F.Field(fine, np.zeros(3), np.ones(3), iso).pull(q[inner]), F.Field(v, np.zeros(3), np.ones(3), iso).pull(q[~inner])
+        p = _straddle(p, q, first, last) * step + base
         got = float((fill(p[t], model["n"], model["size"], model["origin"]) * model["fraction"]).sum() * np.prod(size))
-        best = (p, t, iso, got, F.Field(v, base, step, iso, planes))
+        best = (p, t, iso, got, F.Field(fine, base, step, iso, planes))
         if abs(got / target_mm3 - 1) < 0.004:
             break
         lo, hi = (iso, hi) if got > target_mm3 else (lo, iso)
@@ -271,7 +284,7 @@ THIN_SHARE = 0.02                    # 中间层上比“最薄处”还薄的�
 
 def thickness(model: dict, p, t) -> float:
     """实体外形（点、三角形，mm）上量的最薄处：壁、杆中间层上内切球的直径，取 2 % 分位。格子比优化用的细到四分之一。
-    直角边、尖角处内切球沿角平分线一路变大，不是中间层，不算"""
+    直角边、尖角处内切球沿角平分线一路变大，不是中间层，不算；保留区（人给的保留厚度）也不算"""
     from analysis.fea.topology.model import fill
 
     k = 4
@@ -287,6 +300,18 @@ def thickness(model: dict, p, t) -> float:
         return d, v & (d >= maximum_filter(d, 3) - 0.35 * min(h))
     d, mid = middle(on)
     mid &= ~binary_dilation(middle(np.pad(whole, 1))[1], iterations=k)      # 原零件自己的薄壁不是优化造成的
+    if model.get("keep") is not None:
+        mid &= ~binary_dilation(np.pad(model["keep"].repeat(k, 0).repeat(k, 1).repeat(k, 2), 1), iterations=k)      # 保留区多厚由人定（保留厚度），不按最小壁厚查
     if not mid.any():
         return float("inf")
     return float(2 * np.quantile(d[mid], THIN_SHARE) - min(h) / 2)
+
+
+def form_violation(model: dict, p, t) -> list[tuple[str, float]]:
+    """制造约束在实体外形上差多少（form.Form.violation），格子比优化用的细一倍"""
+    from analysis.fea.topology.model import fill
+
+    n, h = tuple(2 * v for v in model["n"]), tuple(v / 2 for v in model["size"])
+    part = np.concatenate(list(model["tri"].values())) if model.get("tri") else None
+    whole = fill(part, n, h, model["origin"], 1) >= 0.5 if part is not None else model["active"].repeat(2, 0).repeat(2, 1).repeat(2, 2)
+    return model["form"].violation((fill(p[t], n, h, model["origin"], 1) >= 0.5) & whole, whole, 2)

@@ -1,0 +1,369 @@
+{
+ "note": "一句话起草拓扑优化的样例（细则-F21 PR 4）。answer 里没写的栏＝原话没说，填了就算错。holdout：不参与改提示词的留出样例",
+ "parts": {
+  "bracket": {
+   "size": [
+    120,
+    50,
+    70
+   ],
+   "cases": [
+    "lift",
+    "brake"
+   ]
+  },
+  "block": {
+   "size": [
+    100,
+    40,
+    60
+   ],
+   "cases": []
+  }
+ },
+ "samples": [
+  {
+   "id": "T1",
+   "part": "block",
+   "statement": "减重一半，只能从上面铣",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "making": "one+z"
+   }
+  },
+  {
+   "id": "T2",
+   "part": "block",
+   "statement": "留 35 % 的材料，3D 打印，最薄 6 mm",
+   "answer": {
+    "ratios": [
+     35
+    ],
+    "min_size": 6,
+    "making": ""
+   }
+  },
+  {
+   "id": "T3",
+   "part": "block",
+   "statement": "去掉三成材料，左右对称",
+   "answer": {
+    "ratios": [
+     70
+    ],
+    "symmetry": [
+     "x"
+    ]
+   }
+  },
+  {
+   "id": "T4",
+   "part": "bracket",
+   "statement": "比较留 50、35、25 三个方案，最小壁厚 8 毫米",
+   "answer": {
+    "ratios": [
+     50,
+     35,
+     25
+    ],
+    "min_size": 8
+   }
+  },
+  {
+   "id": "T5",
+   "part": "block",
+   "statement": "尽量轻一点，3D 打印",
+   "answer": {
+    "making": "",
+    "ask": [
+     "多少",
+     "百分",
+     "%",
+     "how much"
+    ]
+   }
+  },
+  {
+   "id": "T6",
+   "part": "block",
+   "statement": "减重 40%，单面加工",
+   "answer": {
+    "ratios": [
+     60
+    ],
+    "ask": [
+     "哪",
+     "方向",
+     "侧",
+     "面"
+    ]
+   }
+  },
+  {
+   "id": "T7",
+   "part": "bracket",
+   "statement": "lift 权重 2，brake 权重 1，减重 60%",
+   "answer": {
+    "ratios": [
+     40
+    ],
+    "weights": {
+     "lift": 2,
+     "brake": 1
+    }
+   }
+  },
+  {
+   "id": "T8",
+   "part": "block",
+   "statement": "减重 65%，安全系数至少 2，筋厚不小于 8 mm",
+   "answer": {
+    "ratios": [
+     35
+    ],
+    "min_size": 8,
+    "beyond": 1
+   }
+  },
+  {
+   "id": "T9",
+   "part": "block",
+   "statement": "留四成，沿 y 方向等截面，水刀切割",
+   "answer": {
+    "ratios": [
+     40
+    ],
+    "making": "eveny"
+   }
+  },
+  {
+   "id": "T10",
+   "part": "block",
+   "statement": "铸造件，上下开模，减重 45%，壁厚不小于 1 cm",
+   "answer": {
+    "ratios": [
+     55
+    ],
+    "min_size": 10,
+    "making": "twoz"
+   }
+  },
+  {
+   "id": "T11",
+   "part": "bracket",
+   "statement": "减重 50%，孔周围保留 5 mm，前后对称、左右对称",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "depth": 5,
+    "symmetry": [
+     "x",
+     "y"
+    ]
+   }
+  },
+  {
+   "id": "T12",
+   "part": "block",
+   "statement": "减重 50%，顶面要整个保留",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "keep_faces": 1
+   }
+  },
+  {
+   "id": "T13",
+   "part": "block",
+   "statement": "Cut the weight in half. We can only mill it from the front.",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "making": "one-y"
+   }
+  },
+  {
+   "id": "T14",
+   "part": "block",
+   "statement": "Keep 30% of the material, 3D printed, minimum wall 0.25 in",
+   "answer": {
+    "ratios": [
+     30
+    ],
+    "min_size": 6.35,
+    "making": ""
+   }
+  },
+  {
+   "id": "T15",
+   "part": "block",
+   "statement": "Make it 40% lighter, symmetric left to right, walls at least 7 mm",
+   "answer": {
+    "ratios": [
+     60
+    ],
+    "min_size": 7,
+    "symmetry": [
+     "x"
+    ]
+   }
+  },
+  {
+   "id": "T16",
+   "part": "bracket",
+   "statement": "Compare 60%, 45% and 30% material kept",
+   "answer": {
+    "ratios": [
+     60,
+     45,
+     30
+    ]
+   }
+  },
+  {
+   "id": "T17",
+   "part": "block",
+   "statement": "减掉三分之二，从右边进刀加工",
+   "answer": {
+    "ratios": [
+     33.3
+    ],
+    "making": "one+x"
+   },
+   "holdout": true
+  },
+  {
+   "id": "T18",
+   "part": "block",
+   "statement": "用料剩四分之一就行，打印件，最细的杆 5 mm",
+   "answer": {
+    "ratios": [
+     25
+    ],
+    "min_size": 5,
+    "making": ""
+   },
+   "holdout": true
+  },
+  {
+   "id": "T19",
+   "part": "bracket",
+   "statement": "减重 55%，两面铣，刀沿 y 轴，应力别超过 120 MPa",
+   "answer": {
+    "ratios": [
+     45
+    ],
+    "making": "twoy",
+    "beyond": 1
+   },
+   "holdout": true
+  },
+  {
+   "id": "T20",
+   "part": "block",
+   "statement": "轻 35%，安装孔往里留 4 mm，最薄的地方 6 mm",
+   "answer": {
+    "ratios": [
+     65
+    ],
+    "depth": 4,
+    "min_size": 6
+   },
+   "holdout": true
+  },
+  {
+   "id": "T21",
+   "part": "block",
+   "statement": "Remove a third of the material; it will be cast in a two-part mold that opens up and down",
+   "answer": {
+    "ratios": [
+     66.7
+    ],
+    "making": "twoz"
+   },
+   "holdout": true
+  },
+  {
+   "id": "T22",
+   "part": "bracket",
+   "statement": "Reduce weight by 50%, weight lift 3 and brake 1, first frequency above 80 Hz",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "weights": {
+     "lift": 3,
+     "brake": 1
+    },
+    "beyond": 1
+   },
+   "holdout": true
+  },
+  {
+   "id": "T23",
+   "part": "block",
+   "statement": "帮我做个拓扑优化，上下对称",
+   "answer": {
+    "symmetry": [
+     "z"
+    ],
+    "ask": [
+     "多少",
+     "百分",
+     "%",
+     "how much"
+    ]
+   },
+   "holdout": true
+  },
+  {
+   "id": "T24",
+   "part": "block",
+   "statement": "It should be as light as possible but machined from one side only",
+   "answer": {
+    "ask": [
+     "多少",
+     "百分",
+     "%",
+     "how much",
+     "side",
+     "direction",
+     "侧"
+    ]
+   },
+   "holdout": true
+  },
+  {
+   "id": "T25",
+   "part": "block",
+   "statement": "留三成五，激光切割的板件，截面沿 y 不变，左右对称",
+   "answer": {
+    "ratios": [
+     35
+    ],
+    "making": "eveny",
+    "symmetry": [
+     "x"
+    ]
+   },
+   "holdout": true
+  },
+  {
+   "id": "T26",
+   "part": "block",
+   "statement": "减重 50%，侧面那个 φ16 的孔壁和底面别动",
+   "answer": {
+    "ratios": [
+     50
+    ],
+    "keep_faces": 1
+   },
+   "holdout": true
+  }
+ ]
+}

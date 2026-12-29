@@ -686,9 +686,10 @@ def _resolve(p: str, base: Path) -> Path:
 def build(study: dict, result: dict, out: Path, *, number: str | None = None, revision: str = "草稿",
           reason: str = "首次出稿", explanation: dict | None = None, base_dir: Path | None = None,
           study_path: Path | None = None, today: date | None = None, lang: str = "zh",
-          design: dict | None = None) -> dict:
+          design: dict | None = None, topology: dict | None = None) -> dict:
     """出 Word 报告（与出处账、改版记录）。返回 {"docx", "ledger", "record"}。
     design：同一份算例的设计研究 {"research": fea-design/1, "result": 结果}（细则-F17），多出一节“设计方案比较”；只写真算的数。
+    topology：这个零件是拓扑优化得来的 {"spec": fea-topology/1, "data": 只含这一个方案的结果, "limitations"}（细则-F21），多出一节“拓扑优化的来历”。
     lang = "en" 出英文报告（ADR-0096 第 3 步）：程序写的文字翻成英文，用户写的话与文献出处原样；数字与结果指纹与中文版完全相同"""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -710,6 +711,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         raise ValueError("结果文件不是用这份算例算的（算例与结果里的设置不一致）")
     if design and fingerprint(design["research"]["study"]) != fingerprint(study):
         raise ValueError("设计方案比较不是在这份算例上做的")
+    if topology and fingerprint(topology["data"]["designs"][0].get("study")) != fingerprint(study):
+        raise ValueError("拓扑优化得到的不是这份算例里的零件")
     base = base_dir or Path.cwd()
     out = Path(out)
     today = today or datetime.now(UTC).date()
@@ -742,7 +745,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
            "module": f"fea {result.get('module_version', '')}"}
     lib = library_sources(study)
     L = Ledger({"study": study, "result": result, "materials": {"materials": mats}, "record": record,
-                "files": files, "env": env, "library": lib, "explain": explanation or {}, "design": design or {}}, lang)
+                "files": files, "env": env, "library": lib, "explain": explanation or {}, "design": design or {}, "topology": topology or {}}, lang)
     fx = facts(result)
 
     doc = Document()
@@ -1396,6 +1399,32 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         for k in range(len(r["messages"])):
             p(L.txt("design", f"/result/messages/{k}", True))
 
+    def topology_section(spec, data):
+        """细则-F21：这个零件从哪来、留了什么、程序查了什么；强度、变形见前面对新实体做的有限元"""
+        h("拓扑优化的来历", 2)
+        d, b = data["designs"][0], "/data/designs/0"
+        p("本零件由原零件去掉多余材料得到：在同样的载荷、约束下，给定留下的材料，使刚度最大。优化只用来找形状，本报告的强度和变形都来自对新零件重新做的有限元。")
+        N = lambda ptr, unit="": L.num("topology", ptr, unit)
+        rows = [["留下材料的比例", N("/spec/volume_ratios/" + str(spec["volume_ratios"].index(d["volume_ratio"])))], ["最小壁厚（mm）", N("/spec/min_size_mm")],
+                ["保留的面（原零件面号）", L.ints("topology", "/data/keep_faces")]]
+        m = spec.get("manufacturing") or {}
+        if m.get("access"):
+            rows.append(["刀具、模具的方向", "、".join(L.txt("topology", f"/spec/manufacturing/access/{k}") for k in range(len(m["access"])))])
+        if m.get("uniform_along"):
+            rows.append(["等截面方向", L.txt("topology", "/spec/manufacturing/uniform_along")])
+        if m.get("symmetry"):
+            rows.append(["对称面的法向", "、".join(L.txt("topology", f"/spec/manufacturing/symmetry/{k}/normal") for k in range(len(m["symmetry"])))])
+        rows.append(["重量：原零件 / 新零件（kg）", N("/data/original/mass_kg") + " / " + N(b + "/mass_kg")])
+        for k in d.get("softer_than_original") or {}:
+            rows.append(["应变能是原零件的几倍（越大越软）" if k == "all" else f"工况 {i18n.raw(k)}：应变能是原零件的几倍（越大越软）", N(f"{b}/softer_than_original/{_esc(k)}")])
+        if d.get("thinnest_mm") is not None:
+            rows.append(["量到的最薄处（mm）", N(b + "/thinnest_mm")])
+        table(["项目", "数值"], rows)
+        table(["核查项", "结论", "原因", "改法"], [[L.txt("topology", f"{b}/trust/items/{k}/name", True), VERDICT.get(it["verdict"]), L.txt("topology", f"{b}/trust/items/{k}/text", True),
+                                              L.txt("topology", f"{b}/trust/items/{k}/fix", True) if it.get("fix") else "—"] for k, it in enumerate(d["trust"]["items"])])
+        for k in range(len(topology.get("limitations") or [])):
+            p(L.txt("topology", f"/limitations/{k}", True))
+
     # 四、结果
     h("四、结果")
     tmp = Path(tempfile.mkdtemp(prefix="fea-report-"))
@@ -1499,6 +1528,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
                  "连上了" if x.get("connected") else "没连"] for key, k, x in pairs])
     if design:
         design_section(design["research"], design["result"])
+    if topology:
+        topology_section(topology["spec"], topology["data"])
         p("几何体检在求解前做：一个 STEP 里几块实体重叠、互不相连，零件之间重叠，或有零件没约束也没连到别的零件，都不求解。"
           "贴合：两个零件的面相距不超过布尔容差；缝隙：大于布尔容差、不超过单元尺寸。没连的贴合面、缝隙不参与计算，"
           "要传力就在连接里加绑定或接触。")

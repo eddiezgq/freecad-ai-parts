@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "f216b7ab0cd3f1e7d2ca75f8953e87a134bca9fbc4dbacbe2e24ccf5cf2cb23f",
+  "response": {
+    "id": "0a6d8619-8349-41bc-a704-488f09b47be1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 65,
+          "quote": "减重 65%"
+        }
+      ],
+      "beyond": [
+        "安全系数至少 2"
+      ],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "筋厚不小于 8 mm",
+        "unit": "mm",
+        "value": 8
+      },
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

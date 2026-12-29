@@ -12,11 +12,12 @@ from assist import i18n
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = sorted([*ROOT.glob("analysis/fea/*.py"), ROOT / "analysis/common/materials.py", ROOT / "assist/fea_report.py", ROOT / "assist/fea_draft.py", ROOT / "assist/fea_draft_checks.py", ROOT / "assist/fea_draft_f11.py", ROOT / "assist/fea_claims.py",
-                  ROOT / "assist/fea_geom.py", ROOT / "assist/fea_design_draft.py", ROOT / "freecad_addon/fc/fem_geomprep.py", ROOT / "freecad_addon/gui/geomprep_panel.py",   # 几何准备（细则-F12）
+                  ROOT / "assist/fea_geom.py", ROOT / "assist/fea_design_draft.py", ROOT / "assist/fea_topo_draft.py", ROOT / "freecad_addon/fc/fem_geomprep.py", ROOT / "freecad_addon/gui/geomprep_panel.py",   # 几何准备（细则-F12）
                   ROOT / "assist/features.py", ROOT / "assist/joint_model.py", ROOT / "freecad_addon/fc/fem_flow.py", ROOT / "freecad_addon/fc/fem_bridge.py",
                   ROOT / "freecad_addon/fc/fem_results.py", ROOT / "freecad_addon/gui/fem_commands.py",
                   # 分析设置、结果曲线（细则-F2.5 G1–G3）
                   ROOT / "freecad_addon/fc/fem_setup.py", ROOT / "freecad_addon/fc/fem_drop.py", ROOT / "freecad_addon/fc/fem_curves.py", ROOT / "freecad_addon/gui/fem_setup_panel.py", ROOT / "freecad_addon/fc/fem_matl.py", ROOT / "freecad_addon/fc/fem_crack.py", ROOT / "freecad_addon/fc/fem_rotor.py", ROOT / "freecad_addon/fc/fem_remote.py", ROOT / "freecad_addon/fc/fem_anim.py", ROOT / "freecad_addon/fc/fem_design.py", ROOT / "freecad_addon/fc/fem_rebuild.py", ROOT / "freecad_addon/gui/fem_design_panel.py", ROOT / "freecad_addon/gui/fem_fit_dialog.py",
+                  *ROOT.glob("analysis/fea/topology/*.py"), ROOT / "freecad_addon/fc/fem_topo.py", ROOT / "freecad_addon/gui/fem_topo_panel.py",   # 拓扑优化（细则-F21）
                   ROOT / "freecad_addon/gui/fea_panel.py", ROOT / "assist/fea_edition.py",
                   ROOT / "freecad_addon/gui/fea_brand.py", ROOT / "licensing/license.py", ROOT / "licensing/runtime.py",
                   # 问渠多体动力学（ADR-0102 第 2 步）

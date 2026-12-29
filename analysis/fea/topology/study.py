@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 import tempfile
 from pathlib import Path
@@ -16,10 +17,11 @@ from analysis.fea import trust
 from analysis.fea.topology import core, model, smooth, solid
 
 ENERGY_TOL = 0.10                    # 格子模型与正式有限元的应变能差
-GREY_TOL = 0.05
+GREY_TOL = core.GREY
 VOLUME_TOL = 0.03
 DELIVER_TOL = 0.15                   # 新实体的应变能与优化预测之差
 THICK_SHARE = 0.80
+FORM_TOL = 0.01                      # 倒扣、不对称、截面不一致的上限
 FILTER_SHARE = 1.6                   # 过滤长度 ÷ 最小壁厚：支架实测 1.0 倍时最薄处只有要求的 6 成，1.6 倍到 8 成半
 ROUND_SHARE = 0.36                   # 凹角抹圆的长度 ÷ 最小壁厚：不抹时最大应力随网格加密一直涨，抹后两层只差 2 %
 LIMITS = [
@@ -39,8 +41,6 @@ def validate(spec: dict) -> None:
         raise model.TopologyInvalid("优化要求不符合格式：" + "；".join(errs[:5]))
     S.validate(spec["study"])
     model.check_study(spec["study"])
-    if spec.get("manufacturing"):
-        raise model.TopologyInvalid("制造约束（对称、单向可加工、等截面）这一版还不能算：先去掉再优化")
 
 
 def _by_case(study: dict, inner: dict, ccx: str, size: float | None) -> dict:
@@ -123,13 +123,19 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         return {**res, "trust": {"items": items, "verdict": trust.FAIL}}
     items.append(trust.item("连通", trust.PASS, "受力面与约束面连成一块" + (f"，去掉了 {piece['pieces'] - 1} 个孤岛" if piece["pieces"] > 1 else "")))
     want = ratio * M["volume_mm3"]
+    solve.progress("把密度变成光顺的实体")
     p, t, iso, _v, field = solid.shape(M, rho, want, ROUND_SHARE * float(spec["min_size_mm"]), float(spec["min_size_mm"]))
     thick = solid.thickness(M, p, t)
     if math.isfinite(thick):
         res["thinnest_mm"] = round(thick, 2)
     items.append(trust.item("最小壁厚", trust.PASS if thick >= THICK_SHARE * spec["min_size_mm"] else trust.UNKNOWN,
-                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁不算" if math.isfinite(thick)
+                            f"最薄处约 {thick:.1f} mm（要求 {spec['min_size_mm']:g} mm，限 {THICK_SHARE * 100:.0f} %）；原零件自己的薄壁、保留区不算" if math.isfinite(thick)
                             else "没有新做出来的薄壁", "把最小壁厚调大一些再算"))
+    if M["form"].any:
+        worst = max(solid.form_violation(M, p, t), key=lambda v: v[1])
+        items.append(trust.item("制造约束", trust.PASS if worst[1] <= FORM_TOL else trust.UNKNOWN,
+                                f"{worst[0]}占 {worst[1] * 100:.1f} %（限 {FORM_TOL * 100:.0f} %）", "把最小壁厚调小（格子变细）再算"))
+        res["form_violation_ratio"] = round(worst[1], 4)
     step = Path(out) / f"optimized-{round(ratio * 100):02d}.step"
     try:
         w = solid.write_step(M, p, t, step)
@@ -149,6 +155,7 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
         items.append(trust.item("复核", trust.UNKNOWN, "没有对新实体重新做有限元", "打开“变回实体后重新做有限元”再算"))
         return {**res, "trust": {"items": items, "verdict": trust.verdict(items)}}
     faces = _match_faces(M["faces"], str(step), M["keep_faces"])
+    solve.progress("对新实体重新做有限元")
     size = max(M["size"]) * 1.3
     again = new_study(study, str(step), faces, size)
     res["study"] = again
@@ -164,7 +171,12 @@ def _one(M, P, ratio, spec, study, ccx, out, base_work, E, watch) -> dict:
     items.append(trust.item("刚度兑现", trust.PASS if abs(worst - 1) <= DELIVER_TOL else trust.UNKNOWN,
                             f"新实体的应变能是优化预测的 {worst:.2f} 倍（限差 {DELIVER_TOL * 100:.0f} %）", "把最小壁厚调小（格子变细）再算"))
     res["softer_than_original"] = {k or "all": round(work[k] / base_work[k], 3) for k in work}
-    full = fea.run_study(again, str(Path(out) / f"verify-{round(ratio * 100):02d}"))
+    vd = Path(out) / f"verify-{round(ratio * 100):02d}"             # 与“计算并核查”的工作目录同一布局：界面直接接着看云图、出报告
+    vd.mkdir(exist_ok=True)
+    full = fea.run_study(again, str(vd / "solver"))
+    for name, x in (("study", again), ("result", full)):
+        (vd / f"{name}.json").write_text(json.dumps(x, ensure_ascii=False) + "\n", encoding="utf-8")
+    res["verify_dir"] = str(vd)
     if full["status"] != "ok":
         items.append(trust.item("复核", trust.UNKNOWN, "新实体的有限元没有算成：" + "；".join(full["messages"])[:200], "按提示改好后单独打开新实体再算"))
     else:
@@ -190,6 +202,8 @@ def _inner(study):
 
 def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]]:
     """返回（结果, 局限说明）。watch(用料比序号, 步, 级, 总级数, 应变能, 密度) 返回 False 就停"""
+    from analysis.fea import solve
+
     validate(spec)
     study = spec["study"]
     out = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="fap-topology-"))
@@ -198,7 +212,8 @@ def run(spec: dict, ccx: str, out_dir=None, watch=None) -> tuple[dict, list[str]
     M = model.build(study, inner, spec, ccx)
     E = float(mat["elastic_modulus_mpa"])
     P = core.Problem(M["n"], M["size"], M["active"], M["keep"], M["fixed"], [(c["weight"], c["f"]) for c in M["cases"]], FILTER_SHARE * float(spec["min_size_mm"]),
-                     float(mat["poisson_ratio"]), M["skew"])
+                     float(mat["poisson_ratio"]), M["skew"], M["form"] if M["form"].any else None)
+    solve.progress("核对格子模型准不准")
     # 格子模型准不准：原零件两边各算一次
     base = _by_case(study, inner, ccx, max(1.5 * max(M["size"]), (M["volume_mm3"] / 5000) ** (1 / 3)))
     _c, _d, each, res = P.energy(M["active"].astype(float), 1.0, 1e-5)

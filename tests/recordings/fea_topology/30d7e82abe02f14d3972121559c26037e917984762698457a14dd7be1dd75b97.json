@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "30d7e82abe02f14d3972121559c26037e917984762698457a14dd7be1dd75b97",
+  "response": {
+    "id": "ba1fb3c2-dc91-42eb-ad62-d0f7b3b039ed",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 55,
+          "quote": "减重 55%"
+        }
+      ],
+      "beyond": [
+        "应力别超过 120 MPa"
+      ],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "两面铣，刀沿 y 轴",
+        "way": "two_sides"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 
+import numpy as np
 import pytest
 
 pytest.importorskip("gmsh")
@@ -94,3 +95,49 @@ def test_a_mesh_that_cannot_be_put_back_is_made_again(tmp_path, monkeypatch, cou
     n = len(count)
     monkeypatch.setattr(S, "_same_mesh", lambda *_: False)
     assert _run(_study(step)) == first and len(count) > n
+
+
+def test_putting_a_mesh_back_does_not_add_face_by_face(monkeypatch, tmp_path):
+    """拓扑优化出来的实体有上万个小平面，逐个面加单元时 gmsh 每次重建全部索引，放回一次要两分半（细则-F21，修之前红）"""
+    step = _plate(tmp_path / "a.step")
+    with S._LOCK:
+        g = S._gmsh()
+        S._kept.clear()
+        S.load_step(g, step, tmp_path)
+        a = S.mesh_step(g, step, 6.0, [], 100000)
+        S.load_step(g, step, tmp_path)
+        monkeypatch.setattr(g.model.mesh, "addElements", lambda *_a: pytest.fail("逐个几何元素加单元"))
+        monkeypatch.setattr(S, "mesh", lambda *_a, **_k: pytest.fail("重新划了网格"))
+        b = S.mesh_step(g, step, 6.0, [], 100000)
+    assert all(np.array_equal(x, y) for x, y in zip(a, b))
+
+
+def test_outward_side_matches_asking_every_face(tmp_path):
+    """面网格封闭且走向一致时，一整片只问一次朝向；和逐面问“在不在零件里”的结果相同，内腔也对"""
+    with S._LOCK:
+        g = S._gmsh()
+        g.clear()
+        g.model.add("p")
+        o = g.model.occ
+        o.cut([(3, o.addBox(0, 0, 0, 60, 30, 20))], [(3, o.addCylinder(15, 15, -1, 0, 0, 30, 5)), (3, o.addSphere(42, 15, 10, 6))])
+        o.synchronize()
+        g.option.setNumber("Mesh.MeshSizeMax", 2.0)                 # 与正式网格一样够细，球面三角形的形心才离曲面不远
+        g.model.mesh.generate(2)
+        g.option.setNumber("Mesh.MeshSizeMax", 1e22)
+        nt, x, _ = g.model.mesh.getNodes()
+        pos = dict(zip(nt.tolist(), x.reshape(-1, 3)))
+        tri, owner = [], []
+        for _, f in g.model.getEntities(2):
+            n = g.model.mesh.getElements(2, f)[2][0].reshape(-1, 3).tolist()
+            tri, owner = tri + n, owner + [f] * len(n)
+        P = np.array([[pos[k] for k in t] for t in tri])
+        nrm = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+        ln = np.linalg.norm(nrm, axis=1)
+        nrm, C, tri, owner, vol = nrm / ln[:, None], P.mean(1), np.array(tri), np.array(owner), g.model.getEntities(3)[0][1]
+        got = S._outward(g, tri, owner, C, nrm, ln, vol, 5.0)
+        want = {}
+        for f in set(owner.tolist()):
+            k = np.nonzero(owner == f)[0][0]
+            want[f] = -1 if g.model.isInside(3, vol, (C[k] + 0.5 * nrm[k]).tolist()) else 1
+        assert got == want and len(got) == 8
+        assert S._outward(g, tri[:-1], owner[:-1], C[:-1], nrm[:-1], ln[:-1], vol, 5.0) == {}          # 不封闭：不猜，交回逐面问

@@ -19,7 +19,7 @@ from freecad_addon.fc import fem_flow as F
 
 ICONS = Path(__file__).with_name("icons")
 ANCHOR = "FEM_SolverRun"          # 插在 FEM 工作台“运行求解器”按钮前面（只有 FEM 工作台有这个按钮）
-CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemReport", "FAP_FemCurves", "FAP_FemAnim")
+CMDS = ("FAP_FemDraft", "FAP_FemGeomPrep", "FAP_FemSetup", "FAP_FemRun", "FAP_FemMesh", "FAP_FemShellBeam", "FAP_FemDesign", "FAP_FemTopology", "FAP_FemReport", "FAP_FemCurves", "FAP_FemAnim")
 _LAST_PANEL = None                # 最近打开的起草面板（录屏演示、测试用）
 
 
@@ -409,6 +409,23 @@ class FemDesignCommand:
             _say("设计方案", f"打不开：{exc}", warn=True)
 
 
+class FemTopologyCommand:
+    def GetResources(self):
+        return {"Pixmap": str(ICONS / "fem_topology.svg"), "MenuText": T("拓扑优化"),
+                "ToolTip": T("在现在的载荷、约束下找出哪些材料没用，去掉后变回实体，再用完整的有限元复核强度")}
+
+    def IsActive(self):
+        return _analysis() is not None
+
+    def Activated(self):
+        from freecad_addon.gui import fem_topo_panel
+
+        try:
+            fem_topo_panel.show(_analysis())
+        except Exception as exc:  # noqa: BLE001 — 显示给人
+            _say("拓扑优化", f"打不开：{exc}", warn=True)
+
+
 class FemCurvesCommand:
     def GetResources(self):
         return {"Pixmap": str(ICONS / "fem_curves.svg"), "MenuText": T("结果曲线"),
@@ -720,6 +737,7 @@ def register(extra_menu: tuple = ()) -> None:
     FreeCADGui.addCommand("FAP_FemSetup", FemSetupCommand())
     FreeCADGui.addCommand("FAP_FemRun", FemRunCommand())
     FreeCADGui.addCommand("FAP_FemDesign", FemDesignCommand())              # 设计方案（细则-F17）
+    FreeCADGui.addCommand("FAP_FemTopology", FemTopologyCommand())          # 拓扑优化（细则-F21）
     FreeCADGui.addCommand("FAP_FemReport", FemReportCommand())
     FreeCADGui.addCommand("FAP_FemCurves", FemCurvesCommand())
     FreeCADGui.addCommand("FAP_FemAnim", FemAnimCommand())

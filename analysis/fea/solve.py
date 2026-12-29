@@ -294,6 +294,33 @@ class no_walls:
 _WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
 
 
+def _outward(gmsh, tri, owner, C, nrm, ln, vol: int, h: float) -> dict[int, int]:
+    """每个面的网格法向朝外（1）还是朝里（−1）。面网格封闭、相邻三角形走向一致时，一整片只要问一次；不一致就返回空的，由调用处逐面问"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    m = int(tri.max()) + 1
+    a, b = tri[:, [0, 1, 2]].ravel(), tri[:, [1, 2, 0]].ravel()
+    t = np.repeat(np.arange(len(tri)), 3)
+    to, back = a * m + b, b * m + a
+    i, j = np.argsort(to), np.argsort(back)
+    if (np.diff(to[i]) == 0).any() or not np.array_equal(to[i], back[j]):      # 每条棱要正好被相邻两个三角形各走一次、方向相反
+        return {}
+    n, piece = connected_components(coo_matrix((np.ones(len(t)), (t[i], t[j])), (len(tri), len(tri))), directed=False)
+    out: dict[int, int] = {}
+    for p in range(n):
+        on = np.nonzero(piece == p)[0]
+        k = on[int(np.argmax(ln[on]))]
+        for e in (1e-3, 1e-2, 5e-2, 0.2):                          # 曲面上三角形形心不在面上，离得太近时两边都在（或都不在）零件里：走远一点再问
+            ins = [bool(gmsh.model.isInside(3, vol, (C[k] + s * e * h * nrm[k]).tolist())) for s in (1.0, -1.0)]
+            if ins[0] != ins[1]:
+                break
+        else:
+            return {}
+        out.update(dict.fromkeys(owner[on].tolist(), -1 if ins[0] else 1))
+    return out
+
+
 def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     """按壁厚定尺寸（线索 #15，细则-F5 决定 2）：每个面三角形从形心沿法向（两个方向）打射线，打到对面、法向大致平行、
     中点在零件里面的三角形，距离就是这里的壁厚。只收壁厚 < h / WALL_RATIO 的点 → [(位置, 壁厚)]"""
@@ -315,7 +342,7 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 0
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
-    owner = np.asarray(owner, np.int64)[keep]
+    owner, solid_tri = np.asarray(owner, np.int64)[keep], keep
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
     rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
@@ -360,8 +387,11 @@ def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     out = []
     hits = np.nonzero(np.isfinite(best))[0]
     outward: dict[int, int] = {}
-    if len(hits) > WALL_ASK_EACH:                                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
-        for f in np.unique(owner[hits]):
+    faces = np.unique(owner[hits])
+    if len(vols) == 1 and len(faces) > (200 if len(hits) > WALL_ASK_EACH else 1000):      # 上万个小平面时每面问一次也要七八分钟（细则-F21）
+        outward = _outward(gmsh, np.asarray(tri, np.int64)[solid_tri], owner, C, nrm, ln, vols[0], h)
+    if not outward and len(hits) > WALL_ASK_EACH:                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
+        for f in faces:
             on = np.nonzero(owner == f)[0]
             k = on[int(np.argmax(ln[on]))]
             ins = [any(gmsh.model.isInside(3, v_, (C[k] + sg * 1e-3 * h * nrm[k]).tolist()) for v_ in vols) for sg in (1.0, -1.0)]
@@ -448,9 +478,35 @@ def _mesh_key(step_path, *args):
     return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
 
 
-def _same_mesh(gmsh, rows) -> bool:
+def _counts(gmsh) -> list:
+    """每个几何元素上的节点数、单元数"""
     m = gmsh.model.mesh
-    return all(len(m.getNodes(d, t)[0]) == len(n[0]) and [len(x) for x in m.getElements(d, t)[1]] == [len(x) for x in e[1]] for d, t, n, e in rows)
+    return [(d, t, len(m.getNodes(d, t)[0]), [len(x) for x in m.getElements(d, t)[1]]) for d, t in gmsh.model.getEntities()]
+
+
+def _same_mesh(gmsh, counts) -> bool:
+    return _counts(gmsh) == counts
+
+
+def _mesh_file(gmsh, data: bytes | None = None) -> bytes:
+    """当前网格存成 gmsh 二进制文件的内容（带曲面参数）；给了 data 就把它放回当前几何。
+    不逐个几何元素加：addElements 每调一次就重建一遍全部节点的索引，小平面实体有上万个面，放回一次要两分半（细则-F21 实测，现在 0.2 秒）"""
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "keep.msh"
+        if data is not None:
+            f.write_bytes(data)
+            gmsh.merge(str(f))
+            return data
+        opts = {"Mesh.Binary": 1, "Mesh.SaveAll": 1, "Mesh.SaveParametric": 1, "Mesh.MshFileVersion": 4.1}
+        old = {o: gmsh.option.getNumber(o) for o in opts}
+        try:
+            for o, v in opts.items():
+                gmsh.option.setNumber(o, v)
+            gmsh.write(str(f))
+        finally:
+            for o, v in old.items():
+                gmsh.option.setNumber(o, v)
+        return f.read_bytes()
 
 
 def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, crack=None, curvature=CURVATURE):
@@ -462,21 +518,14 @@ def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None
     if hit is None:
         ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
         if len(tets) <= MESH_KEEP_ELEMENTS:
-            m = gmsh.model.mesh
-            rows = [(d, t, m.getNodes(d, t), m.getElements(d, t)) for d, t in gmsh.model.getEntities()]
             attrs = {a: gmsh.model.getAttribute(a) for a in gmsh.model.getAttributeNames() if a.startswith("fap_")}
-            _kept[key] = rows, attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
+            _kept[key] = _mesh_file(gmsh), _counts(gmsh), attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
             while len(_kept) > MESH_KEEP:
                 _kept.popitem(last=False)
         return ntags, xyz, tets
-    rows, attrs, options, out = hit
-    for d, t, (nt, x, par), _ in rows:
-        if len(nt):                                      # 改过直边的网格，曲面上有些节点没有曲面参数：个数对不上就不带参数
-            gmsh.model.mesh.addNodes(d, t, nt, x, par if len(par) == d * len(nt) else [])
-    for d, t, _, (et, etg, en) in rows:
-        if len(et):
-            gmsh.model.mesh.addElements(d, t, et, etg, en)
-    if not _same_mesh(gmsh, rows):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
+    data, counts, attrs, options, out = hit
+    _mesh_file(gmsh, data)
+    if not _same_mesh(gmsh, counts):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
         del _kept[key]
         gmsh.model.mesh.clear()
         return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
@@ -802,9 +851,9 @@ _Q4_TAB_FINE = [(*_q4(x, y), w) for x, y, w in _gauss_square(8)]
 def _section(tris, P) -> dict | None:
     """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0249 F2-8）"""
     pts = tri_points(tris, P)
-    if not pts:
+    if not len(pts):
         return None
-    ns = np.array([q[3] for q in pts])
+    ns = pts.n
     n = ns.mean(0)
     if np.linalg.norm(n) < 1e-9 or np.min(np.abs(ns @ (n / np.linalg.norm(n)))) < 1 - 1e-6:
         return None                                     # 不是平面：不算截面
@@ -834,11 +883,27 @@ def section_stress(sec: dict, R, M) -> dict:
     return {"membrane_mpa": round(sm, 4), "bending_mpa": round(sb, 4), "membrane_plus_bending_mpa": round(sm + sb, 4)}
 
 
-def tri_points(tris, P, tab=None):
+class FacePoints:
+    """面上全部高斯点，按数组存：k 面单元下标、N 形函数值、x 位置、n 单位法向、w 面积权 w·|J|。
+    逐个取出来还是 (k, N, x, n, w)；能用数组就用数组（几万个面单元时逐点算要几分钟，细则-F21 提速）"""
+
+    def __init__(self, k, N, x, n, w):
+        self.k, self.N, self.x, self.n, self.w = k, N, x, n, w
+
+    def __len__(self):
+        return len(self.w)
+
+    def __iter__(self):
+        return ((int(k), N, x, n, float(w)) for k, N, x, n, w in zip(self.k, self.N, self.x, self.n, self.w))
+
+
+def tri_points(tris, P, tab=None) -> FacePoints:
     """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)。
     四边形面单元（扫掠六面体，细则-F5）按列数自动换 8 / 4 节点四边形的形函数与 3×3 / 2×2 高斯点"""
-    out = []
-    width = np.asarray(tris).shape[1] if len(tris) else 6
+    tris = np.asarray(tris)
+    if not len(tris):
+        return FacePoints(np.zeros(0, int), np.zeros((0, 6)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0))
+    width = tris.shape[1]
     fine = tab is _T6_TAB_FINE
     if width == 8:
         tab = _Q8_TAB_FINE if fine else _Q8_TAB
@@ -846,44 +911,51 @@ def tri_points(tris, P, tab=None):
         tab = _Q4_TAB_FINE if fine else _Q4_TAB
     else:
         tab = _T6_TAB if tab is None else tab
-    for k, tri in enumerate(tris):
-        X = np.array([P[int(n)] for n in tri])
-        for N, dxi, deta, w in tab:
-            x, t1, t2 = N @ X, dxi @ X, deta @ X
-            n = np.cross(t1, t2)
-            j = float(np.linalg.norm(n))
-            if j <= 0:
-                continue
-            out.append((k, N, x, n / j, w * j))
-    return out
+    ids, at = np.unique(tris, return_inverse=True)
+    X = np.array([P[int(n)] for n in ids], float)[at.reshape(tris.shape)]                    # 面单元 × 节点 × 3
+    N, dxi, deta = (np.array([row[c] for row in tab], float) for c in range(3))
+    x, t1, t2 = (np.einsum("gi,kij->kgj", M, X).reshape(-1, 3) for M in (N, dxi, deta))
+    n = np.cross(t1, t2)
+    j = np.linalg.norm(n, axis=1)
+    ok = j > 0
+    k = np.repeat(np.arange(len(tris)), len(tab))
+    w = np.tile(np.array([row[3] for row in tab], float), len(tris)) * j
+    return FacePoints(k[ok], np.tile(N, (len(tris), 1))[ok], x[ok], n[ok] / j[ok, None], w[ok])
 
 
 def face_area_centroid(tris, P):
     pts = tri_points(tris, P)
-    a = sum(q[4] for q in pts)
-    c = sum(q[2] * q[4] for q in pts) / a if a > 0 else np.zeros(3)
-    return a, c, pts
+    a = float(pts.w.sum())
+    return a, (pts.w @ pts.x / a if a > 0 else np.zeros(3)), pts
+
+
+def _to_nodes(tris, pts, value):
+    """∑ N_i·value（每个高斯点一个值或一个向量）→ {节点: 和}。形函数恰好为 0 的不列"""
+    if not len(pts):
+        return {}
+    tris = np.asarray(tris)
+    ids, at = np.unique(tris, return_inverse=True)
+    at = at.reshape(tris.shape)[pts.k].ravel()
+    hit = pts.N.ravel() != 0
+    v = value.reshape(len(pts), -1)
+    f = np.stack([np.bincount(at, (pts.N * v[:, [c]]).ravel(), len(ids)) for c in range(v.shape[1])], 1)
+    used = np.bincount(at[hit], minlength=len(ids)) > 0
+    return {int(n): (q if value.ndim > 1 else float(q[0])) for n, q, u in zip(ids, f, used) if u}
 
 
 def consistent_loads(tris, P, traction_fn, pts=None):
-    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。traction_fn(点, 单位法向) → 每单位面积的力"""
-    out = {}
+    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。
+    traction_fn(点 m×3, 单位法向 m×3) → 每单位面积的力（m×3，或处处相同的一个向量）"""
     pts = tri_points(tris, P) if pts is None else pts
-    for k, N, x, n, wj in pts:
-        t = np.asarray(traction_fn(x, n), float) * wj
-        for i, m in enumerate(tris[k]):
-            if N[i]:
-                out[int(m)] = out.get(int(m), 0) + N[i] * t
-    return out
+    if not len(pts):
+        return {}
+    t = np.broadcast_to(np.asarray(traction_fn(pts.x, pts.n), float), pts.x.shape)
+    return _to_nodes(tris, pts, t * pts.w[:, None])
 
 
 def nodal_areas(tris, P):
     """节点的“分摊面积” ∫ N_i dA（弹性支承用；平面二阶三角形的角点为 0、边中点为 1/3 面积）"""
-    out = {}
-    for k, N, _x, _n, wj in tri_points(tris, P):
-        for i, m in enumerate(tris[k]):
-            out[int(m)] = out.get(int(m), 0.0) + N[i] * wj
-    return out
+    return _to_nodes(tris, pts := tri_points(tris, P), pts.w) if len(tris) else {}
 
 
 def patch_normal(tris, P, point, radius):
@@ -997,7 +1069,7 @@ def _sliding(tris, P, vals):
     """给定位移是“滑动支承”吗：只限一个分量、值为 0、面是平面且法向就是这个分量的方向。滑动支承和对称面一样，不排除评估区域"""
     if len(vals) != 1 or abs(next(iter(vals.values()))) > 0 or not len(tris):
         return False
-    ns = np.array([q[3] for q in tri_points(tris, P)])
+    ns = tri_points(tris, P).n
     m = ns.mean(0)
     if np.linalg.norm(m) < 1e-12:
         return False
@@ -1376,17 +1448,17 @@ def _prep_body(gmsh, body, setup, tmp):
 
     def moment_traction(pts, o, d, T):
         # 切向面力 τ = T·r⊥ / J，J = ∫ r⊥² dA：合力矩正好是 T（右手定则绕 d）
-        J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
-        return lambda x, n: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+        def arm(x):
+            return (x - o) - ((x - o) @ d)[:, None] * d
+        J = float(pts.w @ (arm(pts.x) ** 2).sum(1))
+        return lambda x, n: T / J * np.cross(d, arm(x))
 
     def rigid_moment_traction(pts, c, M):
         # 力矩载荷（含远端载荷搬来的力矩）：面力 t = ω × r，r 从面形心 c 量起，ω = K⁻¹M，K = ∫(|r|²I − rrᵀ)dA。
         # 合力 = ω × ∫r dA = 0，合力矩 = Kω = M——任意方向都精确（细则-F4 第七节第 6 条：旧做法“绕力矩方向的扭矩”
         # 只在力矩沿面法向或面的惯性主轴时对，斜向时合力矩偏了，例：20×20 面加 (1000, 0, 500) 得到 (833, 0, 833)）
-        K = np.zeros((3, 3))
-        for _k, _N, x, _n, wj in pts:
-            r = x - c
-            K += wj * (float(np.dot(r, r)) * np.eye(3) - np.outer(r, r))
+        r = pts.x - c
+        K = float(pts.w @ (r ** 2).sum(1)) * np.eye(3) - (r * pts.w[:, None]).T @ r
         if np.linalg.cond(K) > 1e12:
             raise ValueError("加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面")
         w = np.linalg.solve(K, M)
@@ -1463,7 +1535,7 @@ def _prep_body(gmsh, body, setup, tmp):
                 constrained |= nodes
             continue
         if t == "symmetry":
-            ns = np.array([q[3] for q in tri_points(tris, P)])
+            ns = tri_points(tris, P).n
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
@@ -1576,9 +1648,9 @@ def _prep_body(gmsh, body, setup, tmp):
                 raise ValueError("轴承载荷必须是垂直于轴线的径向力")
             fh = F / fm
             pts = tri_points(tris, P, _T6_TAB_FINE)
-            c2 = sum(max(float(np.dot(-n, fh)), 0.0) ** 2 * wj for _k, _N, _x, n, wj in pts)
+            c2 = float(pts.w @ np.maximum(-pts.n @ fh, 0.0) ** 2)
             p0 = fm / c2
-            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * max(float(np.dot(-n, fh)), 0.0) * (-n), pts))
+            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * np.maximum(-n @ fh, 0.0)[:, None] * -n, pts))
         else:
             raise ValueError(f"不认识的载荷类型 {t}")
     temps, temps_src = None, None
