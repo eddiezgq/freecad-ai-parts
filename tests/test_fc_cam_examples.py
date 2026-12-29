@@ -18,6 +18,12 @@ def _old_freecad():
     return int(FreeCAD.Version()[0]) < 26
 
 
+def _sample_freecad():
+    import FreeCAD
+
+    return tuple(int(v) for v in FreeCAD.Version()[:2]) == (1, 0)
+
+
 def _builder():
     sys.path.insert(0, str(EX))
     import build_examples as B
@@ -35,8 +41,8 @@ def test_examples_reproduce(n):
     assert got["total_time_s"] == pytest.approx(sample["total_time_s"], abs=0.05 if _old_freecad() else 0.3)      # 26.3 的贴壁一圈走法略有不同
     for a, b in zip(got["programs"], sample["programs"], strict=True):
         assert a["released"] and b["released"] and not a["errors"]
-        if not _old_freecad():
-            continue                                      # 样品是 1.1 出的；26.3 刀路不同，指纹自然不同，升级定版时重出样品
+        if not _sample_freecad():
+            continue                                      # 样品是 1.0 出的；1.1、26.3 刀路略有不同，指纹自然不同，升级定版时重出样品
         assert a["machine_sim"]["fingerprint"] == b["machine_sim"]["fingerprint"]
         nc = EX / B.DIRS[n] / f"O{a['number']:04d}_fanuc.nc"
         assert a["machine_sim"]["fingerprint"] in nc.read_text(encoding="utf-8")
