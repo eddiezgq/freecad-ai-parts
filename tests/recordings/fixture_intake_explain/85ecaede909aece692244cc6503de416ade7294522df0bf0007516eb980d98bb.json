@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "85ecaede909aece692244cc6503de416ade7294522df0bf0007516eb980d98bb",
+  "response": {
+    "id": "msg_011CiVN66BmP2Py5wCYFi831",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的新方案模板（现成的骨架套路）。现有拼装器不会拼这种情况，现有的其他模板也都用不上，只有补上它，才有骨架可以往下配。",
+      "pick": 1,
+      "why": "{{g1}}：程序没能认出这个零件该用哪种定位方式（靠哪些面和孔把零件卡在固定位置）。零件是偏薄的板状，板常用的定位套路全都没认出来，所以连方案骨架（夹具的基本搭法）都没有。没有骨架，就没法确定零件靠哪里限位，装上去容易晃动，也压不稳。"
+    }
+  }
+}
