@@ -57,8 +57,28 @@
     "cell_mm": {"type": "number", "exclusiveMinimum": 0, "description": "格子边长；不写由程序定（最小壁厚至少跨 3 格，且总格数在上限内，做不到就拒算并说明）"},
     "max_iterations": {"type": "integer", "minimum": 20, "maximum": 500},
     "verify": {"type": "boolean", "default": true, "description": "变回实体后重新做有限元。写 false 时整体判未知"},
+    "cad": {"type": "boolean", "default": true, "description": "ADR-0362：把结果变成可以接着改的模型（等截面 → 草图加拉伸，其余 → 光滑曲面实体）。没过核查时留小平面实体并说明原因；写 false 就只出小平面实体"},
+    "edits": {
+      "type": "array", "minItems": 1, "maxItems": 50,
+      "description": "ADR-0362：在光滑曲面实体上按顺序加厚、减薄。保留区和零件外表面不动；改过的实体要重新做有限元才给强度结论。只能对一个用料比写，等截面的改草图、不写这里",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at_mm": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}, "description": "表面上被点中的位置（零件坐标）"},
+          "amount_mm": {"type": "number", "not": {"const": 0}, "description": "正数加厚，负数减薄：该处表面沿法向移动多少"},
+          "radius_mm": {"type": "number", "exclusiveMinimum": 0, "description": "影响范围：离被点中位置多远以内跟着动，到边上平滑减到 0"}
+        },
+        "required": ["at_mm", "amount_mm", "radius_mm"], "additionalProperties": false
+      }
+    },
     "source": {"type": "string", "minLength": 1, "description": "起草来源：原话，或“手工”"}
   },
+  "allOf": [
+    {
+      "if": {"required": ["edits"]},
+      "then": {"properties": {"volume_ratios": {"maxItems": 1}, "cad": {"const": true}, "manufacturing": {"properties": {"uniform_along": false}}}}
+    }
+  ],
   "required": ["format", "name", "study", "volume_ratios", "min_size_mm"],
   "additionalProperties": false,
   "$defs": {
