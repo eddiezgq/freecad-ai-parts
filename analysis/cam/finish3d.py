@@ -1904,6 +1904,23 @@ def _slope_runs(P: np.ndarray, a: float, b: float) -> list[np.ndarray]:
     return [P[s:e + 1].copy() for s, e in _runs(ok)]
 
 
+def project_curves(mesh: Mesh, c: Cutter, curves, tol: float = 0.01, *, floor: float) -> list[np.ndarray]:
+    """投影精加工（ADR-0363，对标清单 B9，对照 Fusion Project、Mastercam 曲线投影）：XY 曲线（开口、封闭都行）沿刀轴往下
+    放到零件上——每点精确刀位（drop），再按 tol 加密；起始点先按刀具半径的一半加密（refine_many 的前提）。曲线顺序、方向照原样"""
+    step = max(0.5 * c.R, 4 * tol)
+    lines = []
+    for L in curves:
+        L = np.asarray(L, float).reshape(-1, 2)
+        if len(L) < 2:
+            continue
+        pts = [L[0]]
+        for a, b in itertools.pairwise(L):
+            n = max(1, math.ceil(float(np.hypot(*(b - a))) / step))
+            pts += [a + (b - a) * k / n for k in range(1, n + 1)]
+        lines.append(np.array(pts))
+    return [P for P in refine_many(mesh, c, lines, tol, floor=floor) if len(P) >= 2]
+
+
 def _order_keep(paths) -> list[np.ndarray]:
     """最近邻排顺序，不把折线反过来走（走向已定时用，ADR-0271 第 4 条）"""
     todo = [np.asarray(p, float) for p in paths if len(p) >= 2]

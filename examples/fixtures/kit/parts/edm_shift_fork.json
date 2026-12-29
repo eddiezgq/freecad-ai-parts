@@ -1,0 +1,129 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_shift_fork",
+ "geometry": "examples/fixtures/intake/edm_shift_fork/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 74.7,
+   "outcome": "passed",
+   "s_star": 5.18,
+   "torque": [
+    0.759,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z30-544ccb70d3": 2,
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z92.5-365ca39d41": 1,
+    "fixture_element.fap-design.dbp-m16-600x600x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x75-r": 1,
+    "fixture_element.fap-design.sp-m16-d35x25-d79522ef": 2,
+    "fixture_element.fap-design.sp-m16-d35x63-ff9368f2": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x125": 2,
+    "stud-m16x200": 1
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -31.9975,
+      -240.425,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      47.1975,
+      -240.425,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -102.6,
+      -158.6025,
+      null,
+      "压板3"
+     ],
+     [
+      -57.6,
+      -158.6025,
+      null,
+      "支承3"
+     ],
+     [
+      57.6,
+      -113.0525,
+      null,
+      "支承2"
+     ],
+     [
+      102.6,
+      -113.0525,
+      null,
+      "压板2"
+     ],
+     [
+      -45.5275,
+      -16.24,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -6.775,
+      -5.575,
+      null,
+      "支承1"
+     ],
+     [
+      -6.775,
+      39.425,
+      null,
+      "压板1"
+     ],
+     [
+      -6.775,
+      189.425,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -6.775,
+      239.425,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -226.601,
+     -257.925,
+     226.601,
+     272.425
+    ],
+    "feet": [
+     [
+      197.601,
+      -113.052,
+      18.438
+     ],
+     [
+      -197.601,
+      -158.603,
+      18.438
+     ]
+    ]
+   }
+  }
+ ]
+}

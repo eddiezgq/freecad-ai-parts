@@ -1,0 +1,139 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_support_frame",
+ "geometry": "examples/fixtures/intake/edm_support_frame/geometry.json",
+ "before": [
+  "site"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 117.1,
+   "outcome": "passed",
+   "s_star": 5.66,
+   "torque": [
+    0.6946,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z135-d69c2c64fc": 3,
+    "fixture_element.fap-design.dbp-m16-800x500x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x125-r": 3,
+    "fixture_element.fap-design.sp-m16-d35x80-61456853": 3,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x250": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     800.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -55.0725,
+      -213.6375,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -55.0725,
+      -163.6375,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -55.0725,
+      -13.6375,
+      null,
+      "压板3"
+     ],
+     [
+      -55.0725,
+      31.3625,
+      null,
+      "支承3"
+     ],
+     [
+      -128.8225,
+      107.1375,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      73.195,
+      129.785,
+      null,
+      "支承2"
+     ],
+     [
+      118.195,
+      129.785,
+      null,
+      "压板2"
+     ],
+     [
+      268.195,
+      129.785,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      318.195,
+      129.785,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -318.195,
+      169.01,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -268.195,
+      169.01,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -118.195,
+      169.01,
+      null,
+      "压板1"
+     ],
+     [
+      -73.195,
+      169.01,
+      null,
+      "支承1"
+     ],
+     [
+      -46.195,
+      214.6375,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      23.5475,
+      214.6375,
+      null,
+      "侧定位柱2"
+     ]
+    ],
+    "box": [
+     -351.195,
+     -246.639,
+     351.195,
+     232.139
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,130 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "edm_clevis23",
+ "geometry": "examples/fixtures/intake/edm_clevis23/geometry.json",
+ "before": [
+  "site",
+  "soft"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 12.9,
+   "outcome": "passed",
+   "s_star": 5.81,
+   "torque": [
+    0.6767,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z33.62-b858970b68": 3,
+    "fixture_element.fap-design.dbp-m12-300x300x50": 1,
+    "fixture_element.fap-design.ps-m12-c9.842-od25x9-85a677a9": 1,
+    "fixture_element.fap-design.ps-m12-r9.842-od25x9-ad929f42": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     300.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -80.0,
+      -55.0,
+      null,
+      "压板1"
+     ],
+     [
+      92.0,
+      -51.0,
+      null,
+      "压板2"
+     ],
+     [
+      -118.11,
+      -21.65,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      -80.0,
+      -20.0,
+      null,
+      "支承1"
+     ],
+     [
+      92.0,
+      -16.0,
+      null,
+      "支承2"
+     ],
+     [
+      -24.0,
+      20.0,
+      null,
+      "支承3"
+     ],
+     [
+      118.11,
+      21.65,
+      12.0,
+      "菱形销座"
+     ],
+     [
+      -24.0,
+      55.0,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -130.61,
+     -145.0,
+     130.61,
+     145.0
+    ],
+    "feet": [
+     [
+      -80.0,
+      -125.0,
+      14.75
+     ],
+     [
+      92.0,
+      -121.0,
+      14.75
+     ],
+     [
+      -24.0,
+      125.0,
+      14.75
+     ]
+    ]
+   }
+  },
+  {
+   "family": "soft",
+   "seconds": 27.3,
+   "outcome": "passed",
+   "s_star": 4.5,
+   "torque": [
+    0.8736,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "bom": {
+    "fixture_element.fap-design.sjv-152.4x40x64.07-f2aff617": 2,
+    "fixture_element.kurt-manufacturing-company.dx6": 1
+   }
+  }
+ ]
+}

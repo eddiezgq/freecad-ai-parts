@@ -1,0 +1,5999 @@
+{
+ "format": "fixture-kit/1",
+ "work": {
+  "none": [
+   "edm_bracket1",
+   "edm_leiste",
+   "edm_spacer",
+   "edm_spacer_66",
+   "edm_team2",
+   "nist_ftc_10"
+  ],
+  "blank_only": [
+   "edm_anc101",
+   "edm_bottom_test",
+   "edm_clevis23",
+   "edm_design2",
+   "edm_drill_shaft",
+   "edm_eng_block",
+   "edm_flange_blank",
+   "edm_fork",
+   "edm_handle_a",
+   "edm_handwheel",
+   "edm_htj",
+   "edm_impeller_hsg",
+   "edm_linkage_43",
+   "edm_nc_holes",
+   "edm_nc_sect",
+   "edm_pratze",
+   "edm_rod_end",
+   "edm_sector_bkt",
+   "edm_seeker_housing",
+   "edm_shift_fork",
+   "edm_sliding_stop",
+   "edm_spring_cover",
+   "edm_spring_encl",
+   "edm_ss_base",
+   "edm_support_frame",
+   "edm_thepart",
+   "edm_vise_guide",
+   "edm_y_arm",
+   "j2_hsg",
+   "joint_shaft",
+   "nist_ctc_04",
+   "pb_40",
+   "sc_arm1",
+   "upper_arm_plate",
+   "wq_bodyts"
+  ],
+  "part": [
+   "edm_adaptnipple",
+   "edm_clevis22",
+   "edm_connector",
+   "edm_counter2",
+   "edm_cover_deep",
+   "edm_cyl_head",
+   "edm_dbeam",
+   "edm_demo01",
+   "edm_demo03",
+   "edm_demo06",
+   "edm_fork_rod",
+   "edm_low_rev_gear",
+   "edm_nc_turn",
+   "edm_rear_plate",
+   "edm_rev_shaft",
+   "edm_scan_base",
+   "edm_screw_81",
+   "edm_socket",
+   "edm_tee",
+   "flange",
+   "nist_ctc_01",
+   "nist_ctc_05",
+   "nist_ftc_06",
+   "nist_ftc_08",
+   "nist_ftc_09",
+   "wq_gr302",
+   "wq_lowershaft",
+   "wq_takeuplever",
+   "wqls_l"
+  ]
+ },
+ "studs": [
+  "stud-m12x100",
+  "stud-m12x125",
+  "stud-m12x160",
+  "stud-m12x200",
+  "stud-m16x125",
+  "stud-m16x160",
+  "stud-m16x200",
+  "stud-m16x250",
+  "stud-m16x315",
+  "stud-m8x80"
+ ],
+ "parts": 72,
+ "passed": 70,
+ "lost": {
+  "nist_ctc_03": {
+   "before": [
+    "site"
+   ],
+   "why": {
+    "site": "压不压得坏没有结论：算了 1200 秒没算完，到时间停下"
+   }
+  },
+  "nist_ftc_11": {
+   "before": [
+    "site"
+   ],
+   "why": {
+    "site": "最低的平面上没有两个能插销的孔"
+   }
+  }
+ },
+ "types": {
+  "before": {
+   "stock": 75,
+   "blank": 44,
+   "part": 71
+  },
+  "after": {
+   "stock": 58,
+   "blank": 44,
+   "part": 72
+  }
+ },
+ "least_before": {
+  "parts": 70,
+  "n": 44,
+  "optimal": true
+ },
+ "curve": [
+  {
+   "n": 1,
+   "parts": 15,
+   "optimal": true,
+   "best": 15,
+   "kit": [
+    "kurt-manufacturing-company.dx6"
+   ]
+  },
+  {
+   "n": 2,
+   "parts": 18,
+   "optimal": true,
+   "best": 18,
+   "kit": [
+    "kurt-manufacturing-company.dx6",
+    "roehm-gmbh.duro-m-200"
+   ]
+  },
+  {
+   "n": 3,
+   "parts": 19,
+   "optimal": true,
+   "best": 19,
+   "kit": [
+    "css-m8-80x30x20",
+    "kurt-manufacturing-company.dx6",
+    "roehm-gmbh.duro-m-200"
+   ]
+  },
+  {
+   "n": 4,
+   "parts": 23,
+   "optimal": true,
+   "best": 23,
+   "kit": [
+    "css-m12-130x40x35",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "seat-m12-od25x9"
+   ]
+  },
+  {
+   "n": 5,
+   "parts": 26,
+   "optimal": true,
+   "best": 26,
+   "kit": [
+    "css-m12-130x40x35",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9"
+   ]
+  },
+  {
+   "n": 6,
+   "parts": 27,
+   "optimal": true,
+   "best": 27,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m8-80x30x20",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9"
+   ]
+  },
+  {
+   "n": 7,
+   "parts": 29,
+   "optimal": true,
+   "best": 29,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 8,
+   "parts": 31,
+   "optimal": true,
+   "best": 31,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 9,
+   "parts": 35,
+   "optimal": true,
+   "best": 35,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "seat-m12-od25x9"
+   ]
+  },
+  {
+   "n": 10,
+   "parts": 38,
+   "optimal": true,
+   "best": 38,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 11,
+   "parts": 41,
+   "optimal": true,
+   "best": 41,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 12,
+   "parts": 43,
+   "optimal": true,
+   "best": 43,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 13,
+   "parts": 44,
+   "optimal": true,
+   "best": 44,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 14,
+   "parts": 45,
+   "optimal": true,
+   "best": 45,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9"
+   ]
+  },
+  {
+   "n": 15,
+   "parts": 48,
+   "optimal": true,
+   "best": 48,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40"
+   ]
+  },
+  {
+   "n": 16,
+   "parts": 50,
+   "optimal": true,
+   "best": 50,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40"
+   ]
+  },
+  {
+   "n": 17,
+   "parts": 52,
+   "optimal": true,
+   "best": 52,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40"
+   ]
+  },
+  {
+   "n": 18,
+   "parts": 53,
+   "optimal": true,
+   "best": 53,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50"
+   ]
+  },
+  {
+   "n": 19,
+   "parts": 54,
+   "optimal": true,
+   "best": 54,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50"
+   ]
+  },
+  {
+   "n": 20,
+   "parts": 55,
+   "optimal": true,
+   "best": 55,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 21,
+   "parts": 56,
+   "optimal": true,
+   "best": 56,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "sp-m12-d25x25",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40"
+   ]
+  },
+  {
+   "n": 22,
+   "parts": 58,
+   "optimal": true,
+   "best": 58,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 23,
+   "parts": 59,
+   "optimal": true,
+   "best": 59,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 24,
+   "parts": 60,
+   "optimal": true,
+   "best": 60,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 25,
+   "parts": 61,
+   "optimal": true,
+   "best": 61,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 26,
+   "parts": 62,
+   "optimal": true,
+   "best": 62,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 27,
+   "parts": 63,
+   "optimal": true,
+   "best": 63,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63"
+   ]
+  },
+  {
+   "n": 28,
+   "parts": 64,
+   "optimal": true,
+   "best": 64,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 29,
+   "parts": 65,
+   "optimal": true,
+   "best": 65,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 30,
+   "parts": 66,
+   "optimal": true,
+   "best": 66,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 31,
+   "parts": 66,
+   "optimal": true,
+   "best": 66,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m16-od35x14",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 32,
+   "parts": 67,
+   "optimal": true,
+   "best": 67,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-115",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od50x9",
+    "seat-m16-od35x14",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 33,
+   "parts": 67,
+   "optimal": true,
+   "best": 67,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-115",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od50x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 34,
+   "parts": 68,
+   "optimal": true,
+   "best": 68,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-115",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m12-od50x9",
+    "seat-m16-od35x14",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 35,
+   "parts": 69,
+   "optimal": true,
+   "best": 69,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x31.5",
+    "sp-m12-d25x40",
+    "sp-m12-d25x50",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 36,
+   "parts": 69,
+   "optimal": true,
+   "best": 69,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x31.5",
+    "sp-m12-d25x40",
+    "sp-m12-d25x50",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 37,
+   "parts": 70,
+   "optimal": true,
+   "best": 70,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "hb-m16-165x50x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-115",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "pp-150x10x30",
+    "roehm-gmbh.duro-m-200",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m12-od50x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x31.5",
+    "sp-m12-d25x40",
+    "sp-m12-d25x50",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x25",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
+   ]
+  }
+ ],
+ "unseen": {
+  "kit": [
+   "css-m12-130x40x35",
+   "css-m12-175x40x40",
+   "css-m12-240x50x40",
+   "css-m16-175x60x40",
+   "css-m8-80x30x20",
+   "hb-m12-100x40x100-r",
+   "hb-m12-100x40x50-r",
+   "hb-m12-100x40x75-r",
+   "hb-m16-165x50x125-r",
+   "hb-m16-165x50x50-r",
+   "hb-m16-165x50x75-r",
+   "kurt-manufacturing-company.dx6",
+   "norelem-normelemente-gmbh-co-kg.02040-110",
+   "norelem-normelemente-gmbh-co-kg.02040-115",
+   "norelem-normelemente-gmbh-co-kg.02040-1151",
+   "norelem-normelemente-gmbh-co-kg.03083-12050",
+   "norelem-normelemente-gmbh-co-kg.03083-16063",
+   "pp-150x10x20",
+   "roehm-gmbh.duro-m-200",
+   "rp-m16-d35x10",
+   "seat-m12-od25x9",
+   "seat-m12-od30x9",
+   "seat-m12-od45x9",
+   "seat-m12-od50x9",
+   "seat-m16-od35x14",
+   "sp-m12-d25x25",
+   "sp-m12-d25x31.5",
+   "sp-m12-d25x40",
+   "sp-m12-d25x50",
+   "sp-m16-d35x125",
+   "sp-m16-d35x20",
+   "sp-m16-d35x25",
+   "sp-m16-d35x31.5",
+   "sp-m16-d35x40",
+   "sp-m16-d35x63",
+   "sp-m16-d35x80"
+  ],
+  "from": 55,
+  "parts": 15,
+  "covered": [
+   "edm_clevis23",
+   "edm_cyl_head",
+   "edm_dbeam",
+   "edm_demo03",
+   "edm_demo06",
+   "edm_flange_blank",
+   "edm_handwheel",
+   "edm_linkage_43",
+   "edm_nc_sect",
+   "edm_nc_turn",
+   "edm_spacer",
+   "edm_team2",
+   "edm_vise_guide",
+   "edm_y_arm"
+  ]
+ },
+ "stock_kit": {
+  "css-m12-130x40x35": 4,
+  "css-m12-175x40x40": 4,
+  "css-m12-240x50x40": 1,
+  "css-m16-175x60x40": 4,
+  "css-m8-80x30x20": 3,
+  "hb-m12-100x40x100-r": 4,
+  "hb-m12-100x40x50-r": 4,
+  "hb-m12-100x40x75-r": 4,
+  "hb-m16-165x50x125-r": 3,
+  "hb-m16-165x50x50-r": 4,
+  "hb-m16-165x50x75-r": 3,
+  "kurt-manufacturing-company.dx6": 1,
+  "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+  "norelem-normelemente-gmbh-co-kg.02040-115": 3,
+  "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+  "norelem-normelemente-gmbh-co-kg.03083-12050": 3,
+  "norelem-normelemente-gmbh-co-kg.03083-16063": 1,
+  "pp-150x10x20": 2,
+  "pp-150x10x30": 2,
+  "roehm-gmbh.duro-m-200": 1,
+  "rp-m16-d35x10": 3,
+  "seat-m12-od25x9": 2,
+  "seat-m12-od30x9": 2,
+  "seat-m12-od45x9": 2,
+  "seat-m12-od50x9": 1,
+  "seat-m16-od35x14": 2,
+  "sp-m12-d25x31.5": 2,
+  "sp-m12-d25x40": 1,
+  "sp-m12-d25x50": 2,
+  "sp-m16-d35x125": 2,
+  "sp-m16-d35x20": 3,
+  "sp-m16-d35x25": 2,
+  "sp-m16-d35x31.5": 3,
+  "sp-m16-d35x40": 3,
+  "sp-m16-d35x50": 3,
+  "sp-m16-d35x63": 3,
+  "sp-m16-d35x80": 3
+ },
+ "shared": {
+  "no_plate": [
+   "edm_bracket1",
+   "edm_clevis23",
+   "edm_drill_shaft",
+   "edm_handle_a",
+   "edm_htj",
+   "edm_impeller_hsg",
+   "edm_leiste",
+   "edm_linkage_43",
+   "edm_pratze",
+   "edm_rod_end",
+   "edm_sliding_stop",
+   "edm_spacer",
+   "edm_spacer_66",
+   "edm_ss_base",
+   "edm_team2",
+   "edm_thepart",
+   "edm_vise_guide",
+   "joint_shaft",
+   "nist_ftc_10",
+   "wq_bodyts"
+  ],
+  "family": {
+   "edm_adaptnipple": "pins",
+   "edm_anc101": "flat4",
+   "edm_bottom_test": "site",
+   "edm_clevis22": "site",
+   "edm_connector": "site",
+   "edm_counter2": "cradle",
+   "edm_cover_deep": "site",
+   "edm_cyl_head": "pins",
+   "edm_dbeam": "site",
+   "edm_demo01": "site",
+   "edm_demo03": "site",
+   "edm_demo06": "site",
+   "edm_design2": "site",
+   "edm_eng_block": "flat4",
+   "edm_flange_blank": "site",
+   "edm_fork": "site",
+   "edm_fork_rod": "cradle",
+   "edm_handwheel": "site",
+   "edm_low_rev_gear": "bore",
+   "edm_nc_holes": "flat4",
+   "edm_nc_sect": "site",
+   "edm_nc_turn": "cradle",
+   "edm_rear_plate": "site",
+   "edm_rev_shaft": "cradle",
+   "edm_scan_base": "pins",
+   "edm_screw_81": "cradle",
+   "edm_sector_bkt": "site",
+   "edm_seeker_housing": "site",
+   "edm_shift_fork": "site",
+   "edm_socket": "bore",
+   "edm_spring_cover": "site",
+   "edm_spring_encl": "site",
+   "edm_support_frame": "site",
+   "edm_tee": "site",
+   "edm_y_arm": "site",
+   "flange": "site",
+   "j2_hsg": "site",
+   "nist_ctc_01": "site",
+   "nist_ctc_04": "site",
+   "nist_ctc_05": "pins",
+   "nist_ftc_06": "site",
+   "nist_ftc_08": "site",
+   "nist_ftc_09": "pins",
+   "pb_40": "site",
+   "sc_arm1": "site",
+   "upper_arm_plate": "site",
+   "wq_gr302": "bore",
+   "wq_lowershaft": "cradle",
+   "wq_takeuplever": "site",
+   "wqls_l": "site"
+  },
+  "plates": [
+   {
+    "thread": "M8",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "parts": [
+     "wq_takeuplever"
+    ],
+    "holes": [
+     [
+      -23.98,
+      -62.5,
+      null,
+      {
+       "wq_takeuplever": "压板1"
+      }
+     ],
+     [
+      -40.0,
+      -43.52,
+      null,
+      {
+       "wq_takeuplever": "托板"
+      }
+     ],
+     [
+      0.0,
+      -43.52,
+      null,
+      {
+       "wq_takeuplever": "托板"
+      }
+     ],
+     [
+      15.02,
+      -2.5,
+      null,
+      {
+       "wq_takeuplever": "压板2"
+      }
+     ],
+     [
+      -40.0,
+      46.48,
+      null,
+      {
+       "wq_takeuplever": "托板"
+      }
+     ],
+     [
+      0.0,
+      46.48,
+      null,
+      {
+       "wq_takeuplever": "托板"
+      }
+     ],
+     [
+      -15.98,
+      61.5,
+      null,
+      {
+       "wq_takeuplever": "压板3"
+      }
+     ]
+    ],
+    "spots": {
+     "wq_takeuplever": [
+      0,
+      0.76,
+      -0.5
+     ]
+    }
+   },
+   {
+    "thread": "M12",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_adaptnipple",
+     "edm_anc101",
+     "edm_cover_deep",
+     "edm_cyl_head",
+     "edm_dbeam",
+     "edm_eng_block",
+     "edm_fork_rod",
+     "edm_nc_turn",
+     "edm_scan_base",
+     "edm_sector_bkt",
+     "nist_ctc_05",
+     "nist_ftc_06",
+     "nist_ftc_09",
+     "wq_gr302",
+     "wqls_l"
+    ],
+    "holes": [
+     [
+      110.5,
+      -274.0,
+      null,
+      {
+       "edm_anc101": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      110.5,
+      -249.0,
+      null,
+      {
+       "edm_anc101": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      20.75,
+      -166.8,
+      null,
+      {
+       "edm_anc101": "侧挡块3"
+      }
+     ],
+     [
+      110.5,
+      -149.0,
+      null,
+      {
+       "edm_anc101": "压板2"
+      }
+     ],
+     [
+      -264.0,
+      -119.0,
+      null,
+      {
+       "edm_anc101": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -239.0,
+      -119.0,
+      null,
+      {
+       "edm_anc101": "压板1 后端平顶垫块",
+       "edm_nc_turn": "V1"
+      }
+     ],
+     [
+      -139.0,
+      -119.0,
+      null,
+      {
+       "edm_anc101": "压板1"
+      }
+     ],
+     [
+      -64.0,
+      -119.0,
+      null,
+      {
+       "edm_anc101": "支承1"
+      }
+     ],
+     [
+      110.5,
+      -114.0,
+      null,
+      {
+       "edm_anc101": "支承2",
+       "edm_cover_deep": "压板3"
+      }
+     ],
+     [
+      -111.8,
+      -92.375,
+      null,
+      {
+       "edm_anc101": "侧挡块1"
+      }
+     ],
+     [
+      -111.8,
+      248.625,
+      null,
+      {
+       "edm_anc101": "侧挡块2"
+      }
+     ],
+     [
+      -264.0,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -239.0,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -139.0,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板4",
+       "nist_ctc_05": "支承2"
+      }
+     ],
+     [
+      -64.0,
+      275.25,
+      null,
+      {
+       "edm_anc101": "支承4"
+      }
+     ],
+     [
+      105.5,
+      275.25,
+      null,
+      {
+       "edm_anc101": "支承3"
+      }
+     ],
+     [
+      140.5,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板3"
+      }
+     ],
+     [
+      240.5,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      265.5,
+      275.25,
+      null,
+      {
+       "edm_anc101": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -218.0,
+      -271.0,
+      null,
+      {
+       "edm_nc_turn": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      317.0,
+      -271.0,
+      null,
+      {
+       "edm_nc_turn": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -218.0,
+      -246.0,
+      null,
+      {
+       "edm_nc_turn": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      317.0,
+      -246.0,
+      null,
+      {
+       "edm_nc_turn": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -218.0,
+      -146.0,
+      null,
+      {
+       "edm_nc_turn": "压板2"
+      }
+     ],
+     [
+      317.0,
+      -146.0,
+      null,
+      {
+       "edm_nc_turn": "压板4"
+      }
+     ],
+     [
+      296.0,
+      -119.0,
+      null,
+      {
+       "edm_nc_turn": "V2"
+      }
+     ],
+     [
+      -320.8,
+      -71.0,
+      null,
+      {
+       "edm_nc_turn": "端面挡块"
+      }
+     ],
+     [
+      -239.0,
+      -23.0,
+      null,
+      {
+       "edm_nc_turn": "V1"
+      }
+     ],
+     [
+      296.0,
+      -23.0,
+      null,
+      {
+       "edm_nc_turn": "V2"
+      }
+     ],
+     [
+      -260.0,
+      4.0,
+      null,
+      {
+       "edm_nc_turn": "压板1"
+      }
+     ],
+     [
+      275.0,
+      4.0,
+      null,
+      {
+       "edm_nc_turn": "压板3"
+      }
+     ],
+     [
+      -260.0,
+      104.0,
+      null,
+      {
+       "edm_nc_turn": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      275.0,
+      104.0,
+      null,
+      {
+       "edm_nc_turn": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -260.0,
+      129.0,
+      null,
+      {
+       "edm_nc_turn": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      275.0,
+      129.0,
+      null,
+      {
+       "edm_nc_turn": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -267.815,
+      -227.155,
+      null,
+      {
+       "edm_cover_deep": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -242.815,
+      -227.155,
+      null,
+      {
+       "edm_cover_deep": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -117.814,
+      -227.155,
+      null,
+      {
+       "edm_cover_deep": "压板2",
+       "nist_ftc_06": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -52.814,
+      -227.155,
+      null,
+      {
+       "edm_cover_deep": "支承2"
+      }
+     ],
+     [
+      -72.599,
+      -157.358,
+      12.0,
+      {
+       "edm_cover_deep": "圆柱销座"
+      }
+     ],
+     [
+      89.8,
+      -130.347,
+      12.0,
+      {
+       "edm_cover_deep": "菱形销座"
+      }
+     ],
+     [
+      50.501,
+      -114.0,
+      null,
+      {
+       "edm_cover_deep": "支承3"
+      }
+     ],
+     [
+      235.5,
+      -114.0,
+      null,
+      {
+       "edm_cover_deep": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      260.501,
+      -114.0,
+      null,
+      {
+       "edm_cover_deep": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -13.457,
+      38.517,
+      null,
+      {
+       "edm_cover_deep": "支承1"
+      }
+     ],
+     [
+      -13.457,
+      98.517,
+      null,
+      {
+       "edm_cover_deep": "压板1"
+      }
+     ],
+     [
+      -13.457,
+      223.517,
+      null,
+      {
+       "edm_cover_deep": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -13.457,
+      248.518,
+      null,
+      {
+       "edm_cover_deep": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -268.408,
+      -194.135,
+      null,
+      {
+       "nist_ctc_05": "压板1"
+      }
+     ],
+     [
+      -228.407,
+      -194.135,
+      null,
+      {
+       "nist_ctc_05": "支承1"
+      }
+     ],
+     [
+      -177.468,
+      -174.276,
+      12.0,
+      {
+       "nist_ctc_05": "圆柱销座"
+      }
+     ],
+     [
+      185.097,
+      -136.2,
+      null,
+      {
+       "nist_ctc_05": "压板3"
+      }
+     ],
+     [
+      185.097,
+      -71.201,
+      null,
+      {
+       "nist_ctc_05": "支承3"
+      }
+     ],
+     [
+      44.752,
+      210.685,
+      12.0,
+      {
+       "nist_ctc_05": "菱形销座"
+      }
+     ],
+     [
+      -209.0,
+      275.25,
+      null,
+      {
+       "nist_ctc_05": "压板2"
+      }
+     ],
+     [
+      -173.511,
+      188.375,
+      12.0,
+      {
+       "wqls_l": "圆柱销座"
+      }
+     ],
+     [
+      359.113,
+      157.351,
+      null,
+      {
+       "wqls_l": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      334.113,
+      157.351,
+      null,
+      {
+       "wqls_l": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      259.113,
+      157.351,
+      null,
+      {
+       "wqls_l": "压板3"
+      }
+     ],
+     [
+      209.114,
+      157.351,
+      null,
+      {
+       "wqls_l": "支承3"
+      }
+     ],
+     [
+      -178.999,
+      150.988,
+      null,
+      {
+       "wqls_l": "支承2"
+      }
+     ],
+     [
+      -274.002,
+      150.988,
+      null,
+      {
+       "wqls_l": "压板2"
+      }
+     ],
+     [
+      -349.002,
+      150.988,
+      null,
+      {
+       "wqls_l": "压板2 后端平顶垫块",
+       "edm_fork_rod": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -374.002,
+      150.988,
+      null,
+      {
+       "wqls_l": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      18.239,
+      81.001,
+      null,
+      {
+       "wqls_l": "支承1"
+      }
+     ],
+     [
+      -229.911,
+      49.975,
+      12.0,
+      {
+       "wqls_l": "菱形销座"
+      }
+     ],
+     [
+      18.239,
+      21.001,
+      null,
+      {
+       "wqls_l": "压板1",
+       "wq_gr302": "压板3"
+      }
+     ],
+     [
+      18.239,
+      -104.0,
+      null,
+      {
+       "wqls_l": "压板1 后端平顶垫块",
+       "wq_gr302": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      18.239,
+      -129.0,
+      null,
+      {
+       "wqls_l": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -142.814,
+      -227.155,
+      null,
+      {
+       "nist_ftc_06": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -17.814,
+      -227.155,
+      null,
+      {
+       "nist_ftc_06": "压板1"
+      }
+     ],
+     [
+      57.186,
+      -227.155,
+      null,
+      {
+       "nist_ftc_06": "支承1"
+      }
+     ],
+     [
+      11.836,
+      -219.486,
+      12.0,
+      {
+       "nist_ftc_06": "圆柱销座"
+      }
+     ],
+     [
+      269.186,
+      -199.155,
+      null,
+      {
+       "nist_ftc_06": "支承3"
+      }
+     ],
+     [
+      304.186,
+      -199.155,
+      null,
+      {
+       "nist_ftc_06": "压板3"
+      }
+     ],
+     [
+      278.536,
+      -92.486,
+      12.0,
+      {
+       "nist_ftc_06": "菱形销座"
+      }
+     ],
+     [
+      101.186,
+      -87.156,
+      null,
+      {
+       "nist_ftc_06": "支承2"
+      }
+     ],
+     [
+      101.186,
+      -22.156,
+      null,
+      {
+       "nist_ftc_06": "压板2"
+      }
+     ],
+     [
+      101.186,
+      102.845,
+      null,
+      {
+       "nist_ftc_06": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      101.186,
+      127.845,
+      null,
+      {
+       "nist_ftc_06": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      18.239,
+      -79.0,
+      null,
+      {
+       "wq_gr302": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      18.239,
+      56.0,
+      null,
+      {
+       "wq_gr302": "支承3"
+      }
+     ],
+     [
+      18.239,
+      153.9,
+      12.0,
+      {
+       "wq_gr302": "圆柱销座"
+      }
+     ],
+     [
+      -226.546,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -201.546,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -101.546,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板2"
+      }
+     ],
+     [
+      -66.546,
+      202.85,
+      null,
+      {
+       "wq_gr302": "支承2"
+      }
+     ],
+     [
+      103.024,
+      202.85,
+      null,
+      {
+       "wq_gr302": "支承1"
+      }
+     ],
+     [
+      138.024,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板1"
+      }
+     ],
+     [
+      238.024,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      263.024,
+      202.85,
+      null,
+      {
+       "wq_gr302": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -159.0,
+      119.0,
+      null,
+      {
+       "edm_eng_block": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -159.0,
+      94.0,
+      null,
+      {
+       "edm_eng_block": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -41.5,
+      11.8,
+      null,
+      {
+       "edm_eng_block": "侧挡块3"
+      }
+     ],
+     [
+      -159.0,
+      -6.0,
+      null,
+      {
+       "edm_eng_block": "压板2"
+      }
+     ],
+     [
+      159.0,
+      -41.0,
+      null,
+      {
+       "edm_eng_block": "压板1 后端平顶垫块",
+       "edm_cyl_head": "压板2"
+      }
+     ],
+     [
+      134.0,
+      -41.0,
+      null,
+      {
+       "edm_eng_block": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      34.0,
+      -41.0,
+      null,
+      {
+       "edm_eng_block": "压板1",
+       "edm_adaptnipple": "压板3"
+      }
+     ],
+     [
+      -1.0,
+      -41.0,
+      null,
+      {
+       "edm_eng_block": "支承1"
+      }
+     ],
+     [
+      -159.0,
+      -41.0,
+      null,
+      {
+       "edm_eng_block": "支承2"
+      }
+     ],
+     [
+      51.8,
+      -76.0,
+      null,
+      {
+       "edm_eng_block": "侧挡块1"
+      }
+     ],
+     [
+      51.8,
+      -164.0,
+      null,
+      {
+       "edm_eng_block": "侧挡块2"
+      }
+     ],
+     [
+      159.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      134.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      34.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板4"
+      }
+     ],
+     [
+      -1.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "支承4"
+      }
+     ],
+     [
+      -159.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "支承3"
+      }
+     ],
+     [
+      -194.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板3"
+      }
+     ],
+     [
+      -294.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -319.0,
+      -199.0,
+      null,
+      {
+       "edm_eng_block": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      159.0,
+      -166.0,
+      null,
+      {
+       "edm_cyl_head": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      159.0,
+      -141.0,
+      null,
+      {
+       "edm_cyl_head": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      159.0,
+      4.0,
+      null,
+      {
+       "edm_cyl_head": "支承2"
+      }
+     ],
+     [
+      75.97,
+      20.97,
+      12.0,
+      {
+       "edm_cyl_head": "圆柱销座"
+      }
+     ],
+     [
+      194.0,
+      49.0,
+      null,
+      {
+       "edm_cyl_head": "支承3"
+      }
+     ],
+     [
+      229.0,
+      49.0,
+      null,
+      {
+       "edm_cyl_head": "压板3"
+      }
+     ],
+     [
+      329.0,
+      49.0,
+      null,
+      {
+       "edm_cyl_head": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      354.0,
+      49.0,
+      null,
+      {
+       "edm_cyl_head": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -106.0,
+      119.0,
+      null,
+      {
+       "edm_cyl_head": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -81.0,
+      119.0,
+      null,
+      {
+       "edm_cyl_head": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      19.0,
+      119.0,
+      null,
+      {
+       "edm_cyl_head": "压板1"
+      }
+     ],
+     [
+      54.0,
+      119.0,
+      null,
+      {
+       "edm_cyl_head": "支承1"
+      }
+     ],
+     [
+      182.03,
+      127.03,
+      12.0,
+      {
+       "edm_cyl_head": "菱形销座"
+      }
+     ],
+     [
+      -307.002,
+      -269.012,
+      null,
+      {
+       "edm_fork_rod": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -192.002,
+      -269.012,
+      null,
+      {
+       "edm_fork_rod": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -307.002,
+      -244.012,
+      null,
+      {
+       "edm_fork_rod": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -192.002,
+      -244.012,
+      null,
+      {
+       "edm_fork_rod": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -307.002,
+      -119.012,
+      null,
+      {
+       "edm_fork_rod": "压板2"
+      }
+     ],
+     [
+      -192.002,
+      -119.012,
+      null,
+      {
+       "edm_fork_rod": "压板4"
+      }
+     ],
+     [
+      -348.002,
+      -95.012,
+      null,
+      {
+       "edm_fork_rod": "V1"
+      }
+     ],
+     [
+      -213.002,
+      -95.012,
+      null,
+      {
+       "edm_fork_rod": "V2"
+      }
+     ],
+     [
+      -126.202,
+      -59.012,
+      null,
+      {
+       "edm_fork_rod": "端面挡块"
+      }
+     ],
+     [
+      -348.002,
+      -23.012,
+      null,
+      {
+       "edm_fork_rod": "V1"
+      }
+     ],
+     [
+      -213.002,
+      -23.012,
+      null,
+      {
+       "edm_fork_rod": "V2"
+      }
+     ],
+     [
+      -349.002,
+      0.988,
+      null,
+      {
+       "edm_fork_rod": "压板1"
+      }
+     ],
+     [
+      -234.002,
+      0.988,
+      null,
+      {
+       "edm_fork_rod": "压板3"
+      }
+     ],
+     [
+      -349.002,
+      125.988,
+      null,
+      {
+       "edm_fork_rod": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -234.002,
+      125.988,
+      null,
+      {
+       "edm_fork_rod": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -234.002,
+      150.988,
+      null,
+      {
+       "edm_fork_rod": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -147.93,
+      -71.741,
+      12.0,
+      {
+       "nist_ftc_09": "圆柱销座"
+      }
+     ],
+     [
+      -235.0,
+      -69.708,
+      null,
+      {
+       "nist_ftc_09": "压板3"
+      }
+     ],
+     [
+      -200.0,
+      -69.708,
+      null,
+      {
+       "nist_ftc_09": "支承3"
+      }
+     ],
+     [
+      -59.03,
+      -37.451,
+      12.0,
+      {
+       "nist_ftc_09": "菱形销座"
+      }
+     ],
+     [
+      -32.36,
+      -13.829,
+      null,
+      {
+       "nist_ftc_09": "支承1"
+      }
+     ],
+     [
+      2.64,
+      -13.829,
+      null,
+      {
+       "nist_ftc_09": "压板1"
+      }
+     ],
+     [
+      -127.355,
+      137.049,
+      null,
+      {
+       "nist_ftc_09": "支承2",
+       "edm_scan_base": "压板2"
+      }
+     ],
+     [
+      -127.355,
+      172.049,
+      null,
+      {
+       "nist_ftc_09": "压板2"
+      }
+     ],
+     [
+      -127.355,
+      -28.951,
+      null,
+      {
+       "edm_scan_base": "压板1"
+      }
+     ],
+     [
+      -127.355,
+      6.049,
+      null,
+      {
+       "edm_scan_base": "支承1"
+      }
+     ],
+     [
+      -85.355,
+      14.049,
+      12.0,
+      {
+       "edm_scan_base": "圆柱销座"
+      }
+     ],
+     [
+      52.645,
+      48.049,
+      null,
+      {
+       "edm_scan_base": "支承3"
+      }
+     ],
+     [
+      87.645,
+      48.049,
+      null,
+      {
+       "edm_scan_base": "压板3"
+      }
+     ],
+     [
+      -85.355,
+      94.049,
+      12.0,
+      {
+       "edm_scan_base": "菱形销座"
+      }
+     ],
+     [
+      -127.355,
+      102.049,
+      null,
+      {
+       "edm_scan_base": "支承2"
+      }
+     ],
+     [
+      49.0,
+      184.0,
+      null,
+      {
+       "edm_adaptnipple": "压板2"
+      }
+     ],
+     [
+      84.02,
+      157.9,
+      12.0,
+      {
+       "edm_adaptnipple": "圆柱销座"
+      }
+     ],
+     [
+      49.0,
+      149.0,
+      null,
+      {
+       "edm_adaptnipple": "支承2"
+      }
+     ],
+     [
+      209.0,
+      69.0,
+      null,
+      {
+       "edm_adaptnipple": "压板1"
+      }
+     ],
+     [
+      174.0,
+      69.0,
+      null,
+      {
+       "edm_adaptnipple": "支承1"
+      }
+     ],
+     [
+      -4.88,
+      69.0,
+      12.0,
+      {
+       "edm_adaptnipple": "菱形销座"
+      }
+     ],
+     [
+      34.0,
+      -6.0,
+      null,
+      {
+       "edm_adaptnipple": "支承3"
+      }
+     ],
+     [
+      250.001,
+      33.36,
+      null,
+      {
+       "edm_sector_bkt": "支承2"
+      }
+     ],
+     [
+      145.001,
+      33.36,
+      null,
+      {
+       "edm_sector_bkt": "压板2"
+      }
+     ],
+     [
+      336.577,
+      3.0,
+      null,
+      {
+       "edm_sector_bkt": "压板1"
+      }
+     ],
+     [
+      336.577,
+      -32.0,
+      null,
+      {
+       "edm_sector_bkt": "支承1"
+      }
+     ],
+     [
+      232.576,
+      -44.0,
+      null,
+      {
+       "edm_sector_bkt": "支承3"
+      }
+     ],
+     [
+      373.626,
+      -46.8,
+      null,
+      {
+       "edm_sector_bkt": "侧定位柱3"
+      }
+     ],
+     [
+      344.616,
+      -65.65,
+      null,
+      {
+       "edm_sector_bkt": "侧定位柱1"
+      }
+     ],
+     [
+      212.536,
+      -65.65,
+      null,
+      {
+       "edm_sector_bkt": "侧定位柱2"
+      }
+     ],
+     [
+      232.576,
+      -79.0,
+      null,
+      {
+       "edm_sector_bkt": "压板3"
+      }
+     ],
+     [
+      232.576,
+      -179.0,
+      null,
+      {
+       "edm_sector_bkt": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      232.576,
+      -204.0,
+      null,
+      {
+       "edm_sector_bkt": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -320.0,
+      -25.0,
+      null,
+      {
+       "edm_dbeam": "压板1"
+      }
+     ],
+     [
+      -320.0,
+      10.0,
+      null,
+      {
+       "edm_dbeam": "支承1"
+      }
+     ],
+     [
+      -210.15,
+      65.287,
+      12.0,
+      {
+       "edm_dbeam": "菱形销座"
+      }
+     ],
+     [
+      -176.0,
+      74.0,
+      null,
+      {
+       "edm_dbeam": "支承3"
+      }
+     ],
+     [
+      -141.0,
+      74.0,
+      null,
+      {
+       "edm_dbeam": "压板3"
+      }
+     ],
+     [
+      -315.55,
+      113.278,
+      12.0,
+      {
+       "edm_dbeam": "圆柱销座"
+      }
+     ],
+     [
+      -292.0,
+      174.0,
+      null,
+      {
+       "edm_dbeam": "支承2"
+      }
+     ],
+     [
+      -292.0,
+      209.0,
+      null,
+      {
+       "edm_dbeam": "压板2"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_adaptnipple": [
+      180,
+      135.06,
+      71.5
+     ],
+     "edm_anc101": [
+      0,
+      0.75,
+      -0.375
+     ],
+     "edm_cover_deep": [
+      0,
+      -3.657,
+      -10.765
+     ],
+     "edm_cyl_head": [
+      0,
+      124.0,
+      -5.0
+     ],
+     "edm_dbeam": [
+      0,
+      -197.5,
+      92.0
+     ],
+     "edm_eng_block": [
+      180,
+      -80.0,
+      -39.0
+     ],
+     "edm_fork_rod": [
+      0,
+      -228.002,
+      -59.012
+     ],
+     "edm_nc_turn": [
+      0,
+      -21.5,
+      -71.0
+     ],
+     "edm_scan_base": [
+      0,
+      -28.855,
+      54.049
+     ],
+     "edm_sector_bkt": [
+      180,
+      206.314,
+      -68.5
+     ],
+     "nist_ctc_05": [
+      0,
+      -72.155,
+      19.027
+     ],
+     "nist_ftc_06": [
+      0,
+      112.686,
+      -61.393
+     ],
+     "nist_ftc_09": [
+      0,
+      -116.18,
+      71.024
+     ],
+     "wq_gr302": [
+      0,
+      18.239,
+      65.92
+     ],
+     "wqls_l": [
+      180,
+      -7.444,
+      33.588
+     ]
+    }
+   },
+   {
+    "thread": "M12",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_clevis22",
+     "edm_connector",
+     "edm_demo01",
+     "edm_demo03",
+     "edm_demo06",
+     "edm_rear_plate",
+     "edm_tee",
+     "flange"
+    ],
+    "holes": [
+     [
+      -27.0,
+      -4.999,
+      null,
+      {
+       "edm_clevis22": "压板3"
+      }
+     ],
+     [
+      -133.11,
+      28.345,
+      12.0,
+      {
+       "edm_clevis22": "圆柱销座"
+      }
+     ],
+     [
+      -27.0,
+      30.0,
+      null,
+      {
+       "edm_clevis22": "支承3"
+      }
+     ],
+     [
+      -279.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -254.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -154.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "压板2"
+      }
+     ],
+     [
+      -119.0,
+      70.001,
+      12.0,
+      {
+       "edm_clevis22": "支承2",
+       "edm_connector": "圆柱销座"
+      }
+     ],
+     [
+      69.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "支承1"
+      }
+     ],
+     [
+      129.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "压板1"
+      }
+     ],
+     [
+      254.0,
+      70.001,
+      12.0,
+      {
+       "edm_clevis22": "压板1 后端平顶垫块",
+       "flange": "菱形销座"
+      }
+     ],
+     [
+      279.0,
+      70.001,
+      null,
+      {
+       "edm_clevis22": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      103.11,
+      71.656,
+      12.0,
+      {
+       "edm_clevis22": "菱形销座",
+       "edm_demo03": "菱形销座"
+      }
+     ],
+     [
+      33.11,
+      -105.344,
+      null,
+      {
+       "edm_demo03": "压板2 后端平顶垫块",
+       "edm_demo01": "压板2"
+      }
+     ],
+     [
+      33.11,
+      -80.344,
+      null,
+      {
+       "edm_demo03": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      33.11,
+      19.656,
+      12.0,
+      {
+       "edm_demo03": "压板2",
+       "edm_tee": "菱形销座"
+      }
+     ],
+     [
+      33.11,
+      54.656,
+      null,
+      {
+       "edm_demo03": "支承2"
+      }
+     ],
+     [
+      -16.89,
+      86.656,
+      12.0,
+      {
+       "edm_demo03": "圆柱销座"
+      }
+     ],
+     [
+      85.11,
+      110.656,
+      null,
+      {
+       "edm_demo03": "支承3"
+      }
+     ],
+     [
+      125.11,
+      110.656,
+      null,
+      {
+       "edm_demo03": "压板3"
+      }
+     ],
+     [
+      -163.89,
+      118.656,
+      null,
+      {
+       "edm_demo03": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -138.89,
+      118.656,
+      null,
+      {
+       "edm_demo03": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -38.89,
+      118.656,
+      null,
+      {
+       "edm_demo03": "压板1"
+      }
+     ],
+     [
+      1.11,
+      118.656,
+      null,
+      {
+       "edm_demo03": "支承1",
+       "edm_rear_plate": "压板3"
+      }
+     ],
+     [
+      7.71,
+      -108.104,
+      12.0,
+      {
+       "edm_tee": "圆柱销座"
+      }
+     ],
+     [
+      76.43,
+      -68.221,
+      null,
+      {
+       "edm_tee": "支承1"
+      }
+     ],
+     [
+      111.43,
+      -68.221,
+      null,
+      {
+       "edm_tee": "压板1"
+      }
+     ],
+     [
+      -78.57,
+      -44.221,
+      null,
+      {
+       "edm_tee": "压板3",
+       "edm_demo06": "支承3"
+      }
+     ],
+     [
+      -43.57,
+      -44.221,
+      null,
+      {
+       "edm_tee": "支承3",
+       "edm_demo06": "压板3"
+      }
+     ],
+     [
+      76.43,
+      -20.221,
+      null,
+      {
+       "edm_tee": "支承2"
+      }
+     ],
+     [
+      111.43,
+      -20.221,
+      null,
+      {
+       "edm_tee": "压板2"
+      }
+     ],
+     [
+      -174.57,
+      -167.221,
+      null,
+      {
+       "edm_demo06": "压板2"
+      }
+     ],
+     [
+      -174.57,
+      -132.221,
+      null,
+      {
+       "edm_demo06": "支承2"
+      }
+     ],
+     [
+      -139.56,
+      -109.361,
+      12.0,
+      {
+       "edm_demo06": "菱形销座"
+      }
+     ],
+     [
+      -188.57,
+      -56.221,
+      12.0,
+      {
+       "edm_demo06": "圆柱销座"
+      }
+     ],
+     [
+      -202.57,
+      -12.221,
+      null,
+      {
+       "edm_demo06": "支承1"
+      }
+     ],
+     [
+      -202.57,
+      22.779,
+      null,
+      {
+       "edm_demo06": "压板1"
+      }
+     ],
+     [
+      148.11,
+      -176.344,
+      null,
+      {
+       "edm_demo01": "压板3"
+      }
+     ],
+     [
+      148.11,
+      -141.344,
+      null,
+      {
+       "edm_demo01": "支承3"
+      }
+     ],
+     [
+      65.61,
+      -140.344,
+      12.0,
+      {
+       "edm_demo01": "圆柱销座"
+      }
+     ],
+     [
+      68.11,
+      -105.344,
+      null,
+      {
+       "edm_demo01": "支承2"
+      }
+     ],
+     [
+      170.61,
+      -90.344,
+      12.0,
+      {
+       "edm_demo01": "菱形销座"
+      }
+     ],
+     [
+      132.11,
+      -89.344,
+      null,
+      {
+       "edm_demo01": "支承1"
+      }
+     ],
+     [
+      132.11,
+      -54.344,
+      null,
+      {
+       "edm_demo01": "压板1"
+      }
+     ],
+     [
+      244.19,
+      -34.836,
+      null,
+      {
+       "flange": "压板3"
+      }
+     ],
+     [
+      244.19,
+      0.164,
+      null,
+      {
+       "flange": "支承3"
+      }
+     ],
+     [
+      190.36,
+      6.361,
+      12.0,
+      {
+       "flange": "圆柱销座"
+      }
+     ],
+     [
+      152.19,
+      40.164,
+      null,
+      {
+       "flange": "压板2"
+      }
+     ],
+     [
+      192.19,
+      40.164,
+      null,
+      {
+       "flange": "支承2"
+      }
+     ],
+     [
+      220.19,
+      84.164,
+      null,
+      {
+       "flange": "支承1"
+      }
+     ],
+     [
+      220.19,
+      119.164,
+      null,
+      {
+       "flange": "压板1"
+      }
+     ],
+     [
+      1.11,
+      153.656,
+      null,
+      {
+       "edm_rear_plate": "支承3"
+      }
+     ],
+     [
+      -55.56,
+      167.656,
+      12.0,
+      {
+       "edm_rear_plate": "圆柱销座"
+      }
+     ],
+     [
+      77.78,
+      167.656,
+      12.0,
+      {
+       "edm_rear_plate": "菱形销座"
+      }
+     ],
+     [
+      41.11,
+      177.656,
+      null,
+      {
+       "edm_rear_plate": "支承1"
+      }
+     ],
+     [
+      101.11,
+      177.656,
+      null,
+      {
+       "edm_rear_plate": "压板1"
+      }
+     ],
+     [
+      -78.89,
+      181.656,
+      null,
+      {
+       "edm_rear_plate": "压板2"
+      }
+     ],
+     [
+      -18.89,
+      181.656,
+      null,
+      {
+       "edm_rear_plate": "支承2"
+      }
+     ],
+     [
+      -92.362,
+      -3.009,
+      null,
+      {
+       "edm_connector": "压板2"
+      }
+     ],
+     [
+      -52.362,
+      0.991,
+      null,
+      {
+       "edm_connector": "压板4"
+      }
+     ],
+     [
+      -92.362,
+      31.991,
+      null,
+      {
+       "edm_connector": "支承2"
+      }
+     ],
+     [
+      -52.362,
+      35.991,
+      null,
+      {
+       "edm_connector": "支承4"
+      }
+     ],
+     [
+      -37.72,
+      70.001,
+      12.0,
+      {
+       "edm_connector": "菱形销座"
+      }
+     ],
+     [
+      -104.362,
+      103.991,
+      null,
+      {
+       "edm_connector": "支承3"
+      }
+     ],
+     [
+      -64.362,
+      107.991,
+      null,
+      {
+       "edm_connector": "支承1"
+      }
+     ],
+     [
+      -104.362,
+      138.991,
+      null,
+      {
+       "edm_connector": "压板3"
+      }
+     ],
+     [
+      -64.362,
+      142.991,
+      null,
+      {
+       "edm_connector": "压板1"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_clevis22": [
+      0,
+      0.0,
+      0.328
+     ],
+     "edm_connector": [
+      0,
+      -78.36,
+      69.991
+     ],
+     "edm_demo01": [
+      0,
+      68.86,
+      -115.344
+     ],
+     "edm_demo03": [
+      0,
+      10.11,
+      5.656
+     ],
+     "edm_demo06": [
+      0,
+      -90.07,
+      -72.221
+     ],
+     "edm_rear_plate": [
+      0,
+      11.11,
+      117.156
+     ],
+     "edm_tee": [
+      0,
+      16.43,
+      -44.224
+     ],
+     "flange": [
+      0,
+      174.685,
+      42.164
+     ]
+    }
+   },
+   {
+    "thread": "M12",
+    "size_mm": [
+     1200.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_nc_holes",
+     "nist_ctc_01",
+     "nist_ctc_04"
+    ],
+    "holes": [
+     [
+      -180.597,
+      -242.5,
+      null,
+      {
+       "nist_ctc_04": "侧定位柱3"
+      }
+     ],
+     [
+      10.0,
+      -218.875,
+      null,
+      {
+       "nist_ctc_04": "支承3"
+      }
+     ],
+     [
+      50.0,
+      -218.875,
+      null,
+      {
+       "nist_ctc_04": "压板3"
+      }
+     ],
+     [
+      -402.25,
+      -160.0,
+      null,
+      {
+       "nist_ctc_04": "侧定位柱1",
+       "nist_ctc_01": "压板1"
+      }
+     ],
+     [
+      380.5,
+      34.625,
+      null,
+      {
+       "nist_ctc_04": "支承1"
+      }
+     ],
+     [
+      415.5,
+      34.625,
+      null,
+      {
+       "nist_ctc_04": "压板1"
+      }
+     ],
+     [
+      -415.0,
+      112.625,
+      null,
+      {
+       "nist_ctc_04": "压板2"
+      }
+     ],
+     [
+      -380.0,
+      112.625,
+      null,
+      {
+       "nist_ctc_04": "支承2"
+      }
+     ],
+     [
+      -402.25,
+      200.0,
+      null,
+      {
+       "nist_ctc_04": "侧定位柱2"
+      }
+     ],
+     [
+      -302.25,
+      -180.0,
+      12.0,
+      {
+       "nist_ctc_01": "圆柱销座"
+      }
+     ],
+     [
+      402.75,
+      -180.0,
+      null,
+      {
+       "nist_ctc_01": "支承2"
+      }
+     ],
+     [
+      437.75,
+      -180.0,
+      null,
+      {
+       "nist_ctc_01": "压板2"
+      }
+     ],
+     [
+      537.75,
+      -180.0,
+      null,
+      {
+       "nist_ctc_01": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      562.75,
+      -180.0,
+      null,
+      {
+       "nist_ctc_01": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -527.25,
+      -160.0,
+      null,
+      {
+       "nist_ctc_01": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -502.25,
+      -160.0,
+      null,
+      {
+       "nist_ctc_01": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -367.25,
+      -160.0,
+      null,
+      {
+       "nist_ctc_01": "支承1"
+      }
+     ],
+     [
+      292.75,
+      150.0,
+      null,
+      {
+       "nist_ctc_01": "支承4"
+      }
+     ],
+     [
+      432.75,
+      150.0,
+      null,
+      {
+       "nist_ctc_01": "压板4"
+      }
+     ],
+     [
+      532.75,
+      150.0,
+      null,
+      {
+       "nist_ctc_01": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      557.75,
+      150.0,
+      null,
+      {
+       "nist_ctc_01": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      347.75,
+      170.0,
+      12.0,
+      {
+       "nist_ctc_01": "菱形销座"
+      }
+     ],
+     [
+      -472.25,
+      210.0,
+      null,
+      {
+       "nist_ctc_01": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -447.25,
+      210.0,
+      null,
+      {
+       "nist_ctc_01": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -372.25,
+      210.0,
+      null,
+      {
+       "nist_ctc_01": "压板3",
+       "edm_nc_holes": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -317.25,
+      210.0,
+      null,
+      {
+       "nist_ctc_01": "支承3"
+      }
+     ],
+     [
+      265.75,
+      -193.0,
+      null,
+      {
+       "edm_nc_holes": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      265.75,
+      -168.0,
+      null,
+      {
+       "edm_nc_holes": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -173.25,
+      -75.8,
+      null,
+      {
+       "edm_nc_holes": "侧挡块1"
+      }
+     ],
+     [
+      226.75,
+      -75.8,
+      null,
+      {
+       "edm_nc_holes": "侧挡块2"
+      }
+     ],
+     [
+      265.75,
+      -68.0,
+      null,
+      {
+       "edm_nc_holes": "压板2"
+      }
+     ],
+     [
+      265.75,
+      -33.0,
+      null,
+      {
+       "edm_nc_holes": "支承2"
+      }
+     ],
+     [
+      -372.25,
+      2.0,
+      null,
+      {
+       "edm_nc_holes": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -347.25,
+      2.0,
+      null,
+      {
+       "edm_nc_holes": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -247.25,
+      2.0,
+      null,
+      {
+       "edm_nc_holes": "压板1"
+      }
+     ],
+     [
+      -212.25,
+      2.0,
+      null,
+      {
+       "edm_nc_holes": "支承1"
+      }
+     ],
+     [
+      -255.05,
+      106.0,
+      null,
+      {
+       "edm_nc_holes": "侧挡块3"
+      }
+     ],
+     [
+      -347.25,
+      210.0,
+      null,
+      {
+       "edm_nc_holes": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -247.25,
+      210.0,
+      null,
+      {
+       "edm_nc_holes": "压板4"
+      }
+     ],
+     [
+      -212.25,
+      210.0,
+      null,
+      {
+       "edm_nc_holes": "支承4"
+      }
+     ],
+     [
+      265.75,
+      245.0,
+      null,
+      {
+       "edm_nc_holes": "支承3"
+      }
+     ],
+     [
+      300.75,
+      245.0,
+      null,
+      {
+       "edm_nc_holes": "压板3"
+      }
+     ],
+     [
+      400.75,
+      245.0,
+      null,
+      {
+       "edm_nc_holes": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      425.75,
+      245.0,
+      null,
+      {
+       "edm_nc_holes": "压板3 后端平顶垫块"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_nc_holes": [
+      0,
+      26.75,
+      25.0
+     ],
+     "nist_ctc_01": [
+      0,
+      17.75,
+      2.0
+     ],
+     "nist_ctc_04": [
+      0,
+      0.25,
+      1.75
+     ]
+    }
+   },
+   {
+    "thread": "M16",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_bottom_test",
+     "edm_nc_sect",
+     "edm_rev_shaft",
+     "edm_seeker_housing",
+     "edm_spring_encl",
+     "edm_support_frame",
+     "upper_arm_plate"
+    ],
+    "holes": [
+     [
+      -6.0,
+      -237.5,
+      null,
+      {
+       "edm_bottom_test": "侧定位柱3"
+      }
+     ],
+     [
+      125.8,
+      -197.14,
+      null,
+      {
+       "edm_bottom_test": "侧定位柱1"
+      }
+     ],
+     [
+      -337.0,
+      -187.7,
+      null,
+      {
+       "edm_bottom_test": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -287.0,
+      -187.7,
+      null,
+      {
+       "edm_bottom_test": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -137.0,
+      -187.7,
+      null,
+      {
+       "edm_bottom_test": "压板1"
+      }
+     ],
+     [
+      -92.0,
+      -187.7,
+      null,
+      {
+       "edm_bottom_test": "支承1"
+      }
+     ],
+     [
+      92.0,
+      -159.7,
+      null,
+      {
+       "edm_bottom_test": "支承3"
+      }
+     ],
+     [
+      137.0,
+      -159.7,
+      null,
+      {
+       "edm_bottom_test": "压板3"
+      }
+     ],
+     [
+      287.0,
+      -159.7,
+      null,
+      {
+       "edm_bottom_test": "压板3 后端平顶垫块",
+       "edm_rev_shaft": "压板2"
+      }
+     ],
+     [
+      337.0,
+      -159.7,
+      null,
+      {
+       "edm_bottom_test": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      125.8,
+      -14.26,
+      null,
+      {
+       "edm_bottom_test": "侧定位柱2"
+      }
+     ],
+     [
+      -20.0,
+      -7.7,
+      null,
+      {
+       "edm_bottom_test": "支承2"
+      }
+     ],
+     [
+      -20.0,
+      37.3,
+      null,
+      {
+       "edm_bottom_test": "压板2",
+       "edm_seeker_housing": "侧定位柱3"
+      }
+     ],
+     [
+      -20.0,
+      187.3,
+      null,
+      {
+       "edm_bottom_test": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -20.0,
+      237.3,
+      null,
+      {
+       "edm_bottom_test": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      22.0,
+      -178.2,
+      null,
+      {
+       "edm_seeker_housing": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      22.0,
+      -128.2,
+      null,
+      {
+       "edm_seeker_housing": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      22.0,
+      21.8,
+      null,
+      {
+       "edm_seeker_housing": "压板2"
+      }
+     ],
+     [
+      22.0,
+      66.8,
+      null,
+      {
+       "edm_seeker_housing": "支承2"
+      }
+     ],
+     [
+      -147.5,
+      76.8,
+      null,
+      {
+       "edm_seeker_housing": "侧定位柱1"
+      }
+     ],
+     [
+      -363.0,
+      182.8,
+      null,
+      {
+       "edm_seeker_housing": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -313.0,
+      182.8,
+      null,
+      {
+       "edm_seeker_housing": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -163.0,
+      182.8,
+      null,
+      {
+       "edm_seeker_housing": "压板1"
+      }
+     ],
+     [
+      -118.0,
+      182.8,
+      null,
+      {
+       "edm_seeker_housing": "支承1"
+      }
+     ],
+     [
+      50.0,
+      242.8,
+      null,
+      {
+       "edm_seeker_housing": "支承3"
+      }
+     ],
+     [
+      100.0,
+      242.8,
+      null,
+      {
+       "edm_seeker_housing": "压板3"
+      }
+     ],
+     [
+      250.0,
+      242.8,
+      null,
+      {
+       "edm_seeker_housing": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      300.0,
+      242.8,
+      null,
+      {
+       "edm_seeker_housing": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -147.5,
+      252.8,
+      null,
+      {
+       "edm_seeker_housing": "侧定位柱2"
+      }
+     ],
+     [
+      -58.877,
+      -166.998,
+      null,
+      {
+       "edm_support_frame": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -58.877,
+      -116.998,
+      null,
+      {
+       "edm_support_frame": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -58.877,
+      33.002,
+      null,
+      {
+       "edm_support_frame": "压板3"
+      }
+     ],
+     [
+      -58.877,
+      78.002,
+      null,
+      {
+       "edm_support_frame": "支承3"
+      }
+     ],
+     [
+      -132.627,
+      153.776,
+      null,
+      {
+       "edm_support_frame": "侧定位柱1"
+      }
+     ],
+     [
+      69.39,
+      176.424,
+      null,
+      {
+       "edm_support_frame": "支承2"
+      }
+     ],
+     [
+      114.39,
+      176.424,
+      null,
+      {
+       "edm_support_frame": "压板2"
+      }
+     ],
+     [
+      264.39,
+      176.424,
+      null,
+      {
+       "edm_support_frame": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      314.39,
+      176.424,
+      null,
+      {
+       "edm_support_frame": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -322.0,
+      215.649,
+      null,
+      {
+       "edm_support_frame": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -272.0,
+      215.649,
+      null,
+      {
+       "edm_support_frame": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -122.0,
+      215.649,
+      null,
+      {
+       "edm_support_frame": "压板1"
+      }
+     ],
+     [
+      -77.0,
+      215.649,
+      null,
+      {
+       "edm_support_frame": "支承1"
+      }
+     ],
+     [
+      -50.0,
+      261.276,
+      null,
+      {
+       "edm_support_frame": "侧定位柱3"
+      }
+     ],
+     [
+      19.742,
+      261.276,
+      null,
+      {
+       "edm_support_frame": "侧定位柱2"
+      }
+     ],
+     [
+      -22.611,
+      -170.999,
+      null,
+      {
+       "edm_spring_encl": "压板2"
+      }
+     ],
+     [
+      -22.611,
+      -125.999,
+      null,
+      {
+       "edm_spring_encl": "支承2"
+      }
+     ],
+     [
+      140.773,
+      30.293,
+      null,
+      {
+       "edm_spring_encl": "侧定位柱1"
+      }
+     ],
+     [
+      -226.002,
+      107.416,
+      null,
+      {
+       "edm_spring_encl": "压板3",
+       "upper_arm_plate": "侧定位柱1"
+      }
+     ],
+     [
+      -181.002,
+      107.416,
+      null,
+      {
+       "edm_spring_encl": "支承3"
+      }
+     ],
+     [
+      81.594,
+      124.088,
+      null,
+      {
+       "edm_spring_encl": "支承1"
+      }
+     ],
+     [
+      126.594,
+      124.088,
+      null,
+      {
+       "edm_spring_encl": "压板1"
+      }
+     ],
+     [
+      -43.459,
+      214.525,
+      null,
+      {
+       "edm_spring_encl": "侧定位柱2"
+      }
+     ],
+     [
+      74.0,
+      265.209,
+      null,
+      {
+       "edm_nc_sect": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      74.0,
+      215.209,
+      null,
+      {
+       "edm_nc_sect": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      74.0,
+      65.209,
+      null,
+      {
+       "edm_nc_sect": "压板3"
+      }
+     ],
+     [
+      74.0,
+      20.209,
+      null,
+      {
+       "edm_nc_sect": "支承3"
+      }
+     ],
+     [
+      -27.7,
+      -43.801,
+      null,
+      {
+       "edm_nc_sect": "侧定位柱1"
+      }
+     ],
+     [
+      18.0,
+      -79.791,
+      null,
+      {
+       "edm_nc_sect": "支承1"
+      }
+     ],
+     [
+      -27.0,
+      -79.791,
+      null,
+      {
+       "edm_nc_sect": "压板1"
+      }
+     ],
+     [
+      -177.0,
+      -79.791,
+      null,
+      {
+       "edm_nc_sect": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -227.0,
+      -79.791,
+      null,
+      {
+       "edm_nc_sect": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      363.0,
+      -83.791,
+      null,
+      {
+       "edm_nc_sect": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      313.0,
+      -83.791,
+      null,
+      {
+       "edm_nc_sect": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      163.0,
+      -83.791,
+      null,
+      {
+       "edm_nc_sect": "压板2"
+      }
+     ],
+     [
+      118.0,
+      -83.791,
+      null,
+      {
+       "edm_nc_sect": "支承2"
+      }
+     ],
+     [
+      66.0,
+      -137.501,
+      null,
+      {
+       "edm_nc_sect": "侧定位柱2"
+      }
+     ],
+     [
+      78.373,
+      -45.553,
+      null,
+      {
+       "upper_arm_plate": "侧定位柱3"
+      }
+     ],
+     [
+      -242.877,
+      -17.428,
+      null,
+      {
+       "upper_arm_plate": "压板1"
+      }
+     ],
+     [
+      -197.877,
+      -17.428,
+      null,
+      {
+       "upper_arm_plate": "支承1"
+      }
+     ],
+     [
+      -192.565,
+      22.649,
+      null,
+      {
+       "upper_arm_plate": "侧定位柱2"
+      }
+     ],
+     [
+      205.873,
+      56.947,
+      null,
+      {
+       "upper_arm_plate": "支承2"
+      }
+     ],
+     [
+      250.873,
+      56.947,
+      null,
+      {
+       "upper_arm_plate": "压板2"
+      }
+     ],
+     [
+      -1.314,
+      88.822,
+      null,
+      {
+       "upper_arm_plate": "支承3"
+      }
+     ],
+     [
+      -1.314,
+      143.822,
+      null,
+      {
+       "upper_arm_plate": "压板3"
+      }
+     ],
+     [
+      192.0,
+      -265.7,
+      null,
+      {
+       "edm_rev_shaft": "V1"
+      }
+     ],
+     [
+      287.0,
+      -265.7,
+      null,
+      {
+       "edm_rev_shaft": "V2"
+      }
+     ],
+     [
+      113.7,
+      -229.7,
+      null,
+      {
+       "edm_rev_shaft": "端面挡块"
+      }
+     ],
+     [
+      192.0,
+      -193.7,
+      null,
+      {
+       "edm_rev_shaft": "V1"
+      }
+     ],
+     [
+      287.0,
+      -193.7,
+      null,
+      {
+       "edm_rev_shaft": "V2"
+      }
+     ],
+     [
+      192.0,
+      -159.7,
+      null,
+      {
+       "edm_rev_shaft": "压板1"
+      }
+     ],
+     [
+      192.0,
+      -34.7,
+      null,
+      {
+       "edm_rev_shaft": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      287.0,
+      -34.7,
+      null,
+      {
+       "edm_rev_shaft": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      192.0,
+      15.3,
+      null,
+      {
+       "edm_rev_shaft": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      287.0,
+      15.3,
+      null,
+      {
+       "edm_rev_shaft": "压板2 后端平顶垫块"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_bottom_test": [
+      0,
+      0.0,
+      0.4
+     ],
+     "edm_nc_sect": [
+      180,
+      68.0,
+      64.354
+     ],
+     "edm_rev_shaft": [
+      0,
+      189.5,
+      -124.7
+     ],
+     "edm_seeker_housing": [
+      0,
+      -31.5,
+      36.8
+     ],
+     "edm_spring_encl": [
+      0,
+      -49.704,
+      -24.237
+     ],
+     "edm_support_frame": [
+      0,
+      -3.805,
+      46.639
+     ],
+     "upper_arm_plate": [
+      0,
+      3.998,
+      90.134
+     ]
+    }
+   },
+   {
+    "thread": "M16",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_counter2",
+     "edm_flange_blank",
+     "edm_handwheel",
+     "edm_screw_81",
+     "edm_socket",
+     "j2_hsg",
+     "nist_ftc_08"
+    ],
+    "holes": [
+     [
+      -69.0,
+      -242.0,
+      null,
+      {
+       "edm_counter2": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      231.0,
+      -242.0,
+      null,
+      {
+       "edm_counter2": "压板4 后端平顶垫块",
+       "edm_socket": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -69.0,
+      -192.0,
+      null,
+      {
+       "edm_counter2": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      231.0,
+      -192.0,
+      null,
+      {
+       "edm_counter2": "压板4 后端平顶垫块"
+      }
+     ],
+     [
+      -69.0,
+      -67.0,
+      null,
+      {
+       "edm_counter2": "压板2",
+       "j2_hsg": "压板1"
+      }
+     ],
+     [
+      231.0,
+      -67.0,
+      null,
+      {
+       "edm_counter2": "压板4"
+      }
+     ],
+     [
+      -100.0,
+      -38.0,
+      null,
+      {
+       "edm_counter2": "V1"
+      }
+     ],
+     [
+      200.0,
+      -38.0,
+      null,
+      {
+       "edm_counter2": "V2"
+      }
+     ],
+     [
+      -210.8,
+      -2.0,
+      null,
+      {
+       "edm_counter2": "端面挡块"
+      }
+     ],
+     [
+      -100.0,
+      34.0,
+      null,
+      {
+       "edm_counter2": "V1"
+      }
+     ],
+     [
+      200.0,
+      34.0,
+      null,
+      {
+       "edm_counter2": "V2"
+      }
+     ],
+     [
+      -131.0,
+      63.0,
+      null,
+      {
+       "edm_counter2": "压板1"
+      }
+     ],
+     [
+      169.0,
+      63.0,
+      null,
+      {
+       "edm_counter2": "压板3"
+      }
+     ],
+     [
+      -131.0,
+      188.0,
+      null,
+      {
+       "edm_counter2": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      169.0,
+      188.0,
+      null,
+      {
+       "edm_counter2": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -131.0,
+      238.0,
+      null,
+      {
+       "edm_counter2": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      169.0,
+      238.0,
+      null,
+      {
+       "edm_counter2": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      38.0,
+      -152.5,
+      null,
+      {
+       "j2_hsg": "侧定位柱3"
+      }
+     ],
+     [
+      -49.5,
+      -121.0,
+      null,
+      {
+       "j2_hsg": "侧定位柱1"
+      }
+     ],
+     [
+      76.0,
+      -119.0,
+      null,
+      {
+       "j2_hsg": "支承3"
+      }
+     ],
+     [
+      121.0,
+      -119.0,
+      null,
+      {
+       "j2_hsg": "压板3"
+      }
+     ],
+     [
+      271.0,
+      -119.0,
+      null,
+      {
+       "j2_hsg": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      321.0,
+      -119.0,
+      null,
+      {
+       "j2_hsg": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -269.0,
+      -67.0,
+      null,
+      {
+       "j2_hsg": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -219.0,
+      -67.0,
+      null,
+      {
+       "j2_hsg": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -24.0,
+      -67.0,
+      null,
+      {
+       "j2_hsg": "支承1"
+      }
+     ],
+     [
+      -49.5,
+      -9.0,
+      null,
+      {
+       "j2_hsg": "侧定位柱2"
+      }
+     ],
+     [
+      76.0,
+      -7.0,
+      null,
+      {
+       "j2_hsg": "支承2"
+      }
+     ],
+     [
+      76.0,
+      38.0,
+      null,
+      {
+       "j2_hsg": "压板2"
+      }
+     ],
+     [
+      76.0,
+      188.0,
+      null,
+      {
+       "j2_hsg": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      76.0,
+      238.0,
+      null,
+      {
+       "j2_hsg": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -4.0,
+      -242.0,
+      null,
+      {
+       "edm_socket": "支承3"
+      }
+     ],
+     [
+      56.0,
+      -242.0,
+      null,
+      {
+       "edm_socket": "压板3"
+      }
+     ],
+     [
+      181.001,
+      -242.0,
+      null,
+      {
+       "edm_socket": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -36.702,
+      -168.55,
+      16.0,
+      {
+       "edm_socket": "圆柱销座"
+      }
+     ],
+     [
+      -332.784,
+      -105.125,
+      null,
+      {
+       "edm_socket": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -282.785,
+      -105.125,
+      null,
+      {
+       "edm_socket": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -132.785,
+      -105.125,
+      null,
+      {
+       "edm_socket": "压板2"
+      }
+     ],
+     [
+      -82.785,
+      -105.125,
+      null,
+      {
+       "edm_socket": "支承2"
+      }
+     ],
+     [
+      4.498,
+      -97.19,
+      null,
+      {
+       "edm_socket": "支承1"
+      }
+     ],
+     [
+      4.498,
+      -52.19,
+      null,
+      {
+       "edm_socket": "压板1"
+      }
+     ],
+     [
+      4.498,
+      97.81,
+      null,
+      {
+       "edm_socket": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      4.498,
+      147.81,
+      null,
+      {
+       "edm_socket": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -218.8,
+      -175.998,
+      null,
+      {
+       "edm_handwheel": "压板2"
+      }
+     ],
+     [
+      -218.8,
+      -130.999,
+      null,
+      {
+       "edm_handwheel": "支承2"
+      }
+     ],
+     [
+      -172.8,
+      -117.086,
+      null,
+      {
+       "edm_handwheel": "侧定位柱1"
+      }
+     ],
+     [
+      -217.43,
+      -33.866,
+      null,
+      {
+       "edm_handwheel": "侧定位柱3"
+      }
+     ],
+     [
+      -9.25,
+      -10.016,
+      null,
+      {
+       "edm_handwheel": "支承1"
+      }
+     ],
+     [
+      35.75,
+      -10.016,
+      null,
+      {
+       "edm_handwheel": "压板1",
+       "edm_screw_81": "端面定位柱"
+      }
+     ],
+     [
+      -172.8,
+      97.054,
+      null,
+      {
+       "edm_handwheel": "侧定位柱2"
+      }
+     ],
+     [
+      -218.8,
+      110.966,
+      null,
+      {
+       "edm_handwheel": "支承3"
+      }
+     ],
+     [
+      -218.8,
+      155.969,
+      null,
+      {
+       "edm_handwheel": "压板3"
+      }
+     ],
+     [
+      145.797,
+      157.001,
+      null,
+      {
+       "nist_ftc_08": "压板3 后端平顶垫块",
+       "edm_flange_blank": "侧定位柱2"
+      }
+     ],
+     [
+      95.797,
+      157.001,
+      null,
+      {
+       "nist_ftc_08": "压板3 后端平顶垫块"
+      }
+     ],
+     [
+      -29.203,
+      157.001,
+      null,
+      {
+       "nist_ftc_08": "压板3"
+      }
+     ],
+     [
+      -84.204,
+      157.001,
+      null,
+      {
+       "nist_ftc_08": "支承3"
+      }
+     ],
+     [
+      -87.773,
+      112.401,
+      16.0,
+      {
+       "nist_ftc_08": "圆柱销座"
+      }
+     ],
+     [
+      -216.203,
+      77.001,
+      null,
+      {
+       "nist_ftc_08": "压板2"
+      }
+     ],
+     [
+      -296.203,
+      77.001,
+      null,
+      {
+       "nist_ftc_08": "支承2"
+      }
+     ],
+     [
+      -148.203,
+      13.002,
+      null,
+      {
+       "nist_ftc_08": "支承1"
+      }
+     ],
+     [
+      -303.423,
+      8.892,
+      16.0,
+      {
+       "nist_ftc_08": "菱形销座"
+      }
+     ],
+     [
+      -148.203,
+      -36.998,
+      null,
+      {
+       "nist_ftc_08": "压板1"
+      }
+     ],
+     [
+      -148.203,
+      -186.999,
+      null,
+      {
+       "nist_ftc_08": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -148.203,
+      -236.999,
+      null,
+      {
+       "nist_ftc_08": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      151.81,
+      -35.309,
+      null,
+      {
+       "edm_flange_blank": "压板2"
+      }
+     ],
+     [
+      151.81,
+      9.691,
+      null,
+      {
+       "edm_flange_blank": "支承2"
+      }
+     ],
+     [
+      239.118,
+      63.681,
+      null,
+      {
+       "edm_flange_blank": "侧定位柱1"
+      }
+     ],
+     [
+      50.81,
+      89.691,
+      null,
+      {
+       "edm_flange_blank": "压板3"
+      }
+     ],
+     [
+      95.81,
+      89.691,
+      null,
+      {
+       "edm_flange_blank": "支承3"
+      }
+     ],
+     [
+      203.81,
+      89.691,
+      null,
+      {
+       "edm_flange_blank": "支承1"
+      }
+     ],
+     [
+      258.81,
+      89.691,
+      null,
+      {
+       "edm_flange_blank": "压板1"
+      }
+     ],
+     [
+      117.5,
+      -36.016,
+      null,
+      {
+       "edm_screw_81": "V1"
+      }
+     ],
+     [
+      319.2,
+      -36.016,
+      null,
+      {
+       "edm_screw_81": "V2"
+      }
+     ],
+     [
+      117.5,
+      15.984,
+      null,
+      {
+       "edm_screw_81": "V1"
+      }
+     ],
+     [
+      319.2,
+      15.984,
+      null,
+      {
+       "edm_screw_81": "V2"
+      }
+     ],
+     [
+      117.5,
+      49.984,
+      null,
+      {
+       "edm_screw_81": "压板1"
+      }
+     ],
+     [
+      319.2,
+      49.984,
+      null,
+      {
+       "edm_screw_81": "压板2"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_counter2": [
+      0,
+      0.0,
+      -2.0
+     ],
+     "edm_flange_blank": [
+      0,
+      149.81,
+      14.846
+     ],
+     "edm_handwheel": [
+      0,
+      -67.625,
+      -10.016
+     ],
+     "edm_screw_81": [
+      0,
+      193.6,
+      45.484
+     ],
+     "edm_socket": [
+      0,
+      -50.892,
+      -46.595
+     ],
+     "j2_hsg": [
+      0,
+      26.0,
+      43.25
+     ],
+     "nist_ftc_08": [
+      180,
+      -85.601,
+      -35.826
+     ]
+    }
+   },
+   {
+    "thread": "M16",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "parts": [
+     "edm_design2",
+     "edm_fork",
+     "edm_low_rev_gear",
+     "edm_shift_fork",
+     "edm_spring_cover",
+     "edm_y_arm",
+     "pb_40",
+     "sc_arm1",
+     "wq_lowershaft"
+    ],
+    "holes": [
+     [
+      -30.396,
+      -242.5,
+      null,
+      {
+       "edm_shift_fork": "侧定位柱3"
+      }
+     ],
+     [
+      48.798,
+      -242.5,
+      null,
+      {
+       "edm_shift_fork": "侧定位柱2"
+      }
+     ],
+     [
+      -100.999,
+      -160.677,
+      null,
+      {
+       "edm_shift_fork": "压板3",
+       "edm_spring_cover": "压板2",
+       "wq_lowershaft": "压板1"
+      }
+     ],
+     [
+      -55.999,
+      -160.677,
+      null,
+      {
+       "edm_shift_fork": "支承3",
+       "edm_spring_cover": "支承2",
+       "sc_arm1": "压板2"
+      }
+     ],
+     [
+      59.201,
+      -115.127,
+      null,
+      {
+       "edm_shift_fork": "支承2",
+       "edm_design2": "侧定位柱2"
+      }
+     ],
+     [
+      104.201,
+      -115.127,
+      null,
+      {
+       "edm_shift_fork": "压板2"
+      }
+     ],
+     [
+      -43.927,
+      -18.315,
+      null,
+      {
+       "edm_shift_fork": "侧定位柱1"
+      }
+     ],
+     [
+      -5.174,
+      -7.65,
+      null,
+      {
+       "edm_shift_fork": "支承1"
+      }
+     ],
+     [
+      -5.174,
+      37.35,
+      null,
+      {
+       "edm_shift_fork": "压板1",
+       "edm_y_arm": "支承1"
+      }
+     ],
+     [
+      -5.174,
+      187.35,
+      null,
+      {
+       "edm_shift_fork": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -5.174,
+      237.35,
+      null,
+      {
+       "edm_shift_fork": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      -17.633,
+      -126.399,
+      null,
+      {
+       "edm_design2": "压板3"
+      }
+     ],
+     [
+      -106.469,
+      -115.127,
+      null,
+      {
+       "edm_design2": "侧定位柱1"
+      }
+     ],
+     [
+      -17.633,
+      -81.399,
+      null,
+      {
+       "edm_design2": "支承3"
+      }
+     ],
+     [
+      -144.679,
+      0.601,
+      null,
+      {
+       "edm_design2": "侧定位柱3"
+      }
+     ],
+     [
+      -117.633,
+      74.601,
+      null,
+      {
+       "edm_design2": "支承2",
+       "edm_low_rev_gear": "支承1"
+      }
+     ],
+     [
+      66.367,
+      78.601,
+      null,
+      {
+       "edm_design2": "支承1"
+      }
+     ],
+     [
+      111.367,
+      78.601,
+      null,
+      {
+       "edm_design2": "压板1"
+      }
+     ],
+     [
+      -117.633,
+      119.601,
+      null,
+      {
+       "edm_design2": "压板2"
+      }
+     ],
+     [
+      120.001,
+      -192.677,
+      null,
+      {
+       "edm_spring_cover": "支承1"
+      }
+     ],
+     [
+      165.001,
+      -192.677,
+      null,
+      {
+       "edm_spring_cover": "压板1"
+      }
+     ],
+     [
+      174.504,
+      -118.681,
+      null,
+      {
+       "edm_spring_cover": "侧定位柱1"
+      }
+     ],
+     [
+      64.001,
+      -20.677,
+      null,
+      {
+       "edm_spring_cover": "支承3"
+      }
+     ],
+     [
+      42.003,
+      13.819,
+      null,
+      {
+       "edm_spring_cover": "侧定位柱2"
+      }
+     ],
+     [
+      64.001,
+      39.323,
+      null,
+      {
+       "edm_spring_cover": "压板3"
+      }
+     ],
+     [
+      146.826,
+      -96.65,
+      null,
+      {
+       "edm_y_arm": "压板2"
+      }
+     ],
+     [
+      131.646,
+      -64.495,
+      null,
+      {
+       "edm_y_arm": "侧定位柱3"
+      }
+     ],
+     [
+      146.826,
+      -26.65,
+      null,
+      {
+       "edm_y_arm": "支承2"
+      }
+     ],
+     [
+      -50.174,
+      37.35,
+      null,
+      {
+       "edm_y_arm": "压板1"
+      }
+     ],
+     [
+      -0.497,
+      115.102,
+      null,
+      {
+       "edm_y_arm": "侧定位柱1"
+      }
+     ],
+     [
+      114.826,
+      129.35,
+      null,
+      {
+       "edm_y_arm": "支承3"
+      }
+     ],
+     [
+      153.806,
+      136.135,
+      null,
+      {
+       "edm_y_arm": "侧定位柱2"
+      }
+     ],
+     [
+      114.826,
+      174.35,
+      null,
+      {
+       "edm_y_arm": "压板3"
+      }
+     ],
+     [
+      -153.874,
+      -146.457,
+      null,
+      {
+       "sc_arm1": "侧定位柱1"
+      }
+     ],
+     [
+      38.126,
+      -146.457,
+      null,
+      {
+       "sc_arm1": "侧定位柱2"
+      }
+     ],
+     [
+      -55.999,
+      -115.677,
+      null,
+      {
+       "sc_arm1": "支承2"
+      }
+     ],
+     [
+      -195.374,
+      -113.957,
+      null,
+      {
+       "sc_arm1": "侧定位柱3"
+      }
+     ],
+     [
+      17.126,
+      -70.987,
+      null,
+      {
+       "sc_arm1": "支承1"
+      }
+     ],
+     [
+      62.126,
+      -70.987,
+      null,
+      {
+       "sc_arm1": "压板1"
+      }
+     ],
+     [
+      -84.436,
+      -22.237,
+      null,
+      {
+       "sc_arm1": "支承3"
+      }
+     ],
+     [
+      -84.436,
+      22.761,
+      null,
+      {
+       "sc_arm1": "压板3"
+      }
+     ],
+     [
+      -217.983,
+      -36.604,
+      null,
+      {
+       "edm_low_rev_gear": "压板3"
+      }
+     ],
+     [
+      -217.983,
+      18.396,
+      null,
+      {
+       "edm_low_rev_gear": "支承3"
+      }
+     ],
+     [
+      -185.532,
+      74.601,
+      16.0,
+      {
+       "edm_low_rev_gear": "圆柱销座"
+      }
+     ],
+     [
+      -72.633,
+      74.601,
+      null,
+      {
+       "edm_low_rev_gear": "压板1"
+      }
+     ],
+     [
+      -217.983,
+      130.806,
+      null,
+      {
+       "edm_low_rev_gear": "支承2"
+      }
+     ],
+     [
+      -217.983,
+      185.806,
+      null,
+      {
+       "edm_low_rev_gear": "压板2"
+      }
+     ],
+     [
+      248.897,
+      -262.001,
+      null,
+      {
+       "edm_fork": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      248.897,
+      -212.001,
+      null,
+      {
+       "edm_fork": "压板1 后端平顶垫块"
+      }
+     ],
+     [
+      248.897,
+      -87.001,
+      null,
+      {
+       "edm_fork": "压板1"
+      }
+     ],
+     [
+      248.897,
+      -32.001,
+      null,
+      {
+       "edm_fork": "支承1"
+      }
+     ],
+     [
+      179.59,
+      -29.841,
+      null,
+      {
+       "edm_fork": "侧定位柱1"
+      }
+     ],
+     [
+      318.24,
+      -29.841,
+      null,
+      {
+       "edm_fork": "侧定位柱3"
+      }
+     ],
+     [
+      214.95,
+      1.946,
+      null,
+      {
+       "edm_fork": "支承4"
+      }
+     ],
+     [
+      282.845,
+      1.946,
+      null,
+      {
+       "edm_fork": "支承3"
+      }
+     ],
+     [
+      257.685,
+      34.739,
+      null,
+      {
+       "edm_fork": "支承2"
+      }
+     ],
+     [
+      200.6,
+      50.242,
+      null,
+      {
+       "edm_fork": "侧定位柱2"
+      }
+     ],
+     [
+      257.685,
+      89.739,
+      null,
+      {
+       "edm_fork": "压板2"
+      }
+     ],
+     [
+      257.685,
+      214.739,
+      null,
+      {
+       "edm_fork": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      257.685,
+      264.739,
+      null,
+      {
+       "edm_fork": "压板2 后端平顶垫块"
+      }
+     ],
+     [
+      -27.0,
+      94.0,
+      null,
+      {
+       "pb_40": "压板1"
+      }
+     ],
+     [
+      -59.0,
+      108.5,
+      null,
+      {
+       "pb_40": "侧定位柱1"
+      }
+     ],
+     [
+      37.0,
+      108.5,
+      null,
+      {
+       "pb_40": "侧定位柱2"
+      }
+     ],
+     [
+      -27.0,
+      139.0,
+      null,
+      {
+       "pb_40": "支承1"
+      }
+     ],
+     [
+      -88.5,
+      161.0,
+      null,
+      {
+       "pb_40": "侧定位柱3"
+      }
+     ],
+     [
+      37.0,
+      167.0,
+      null,
+      {
+       "pb_40": "支承2"
+      }
+     ],
+     [
+      82.0,
+      167.0,
+      null,
+      {
+       "pb_40": "压板2"
+      }
+     ],
+     [
+      -121.0,
+      171.0,
+      null,
+      {
+       "pb_40": "压板3"
+      }
+     ],
+     [
+      -51.0,
+      171.0,
+      null,
+      {
+       "pb_40": "支承3"
+      }
+     ],
+     [
+      -100.999,
+      -247.677,
+      null,
+      {
+       "wq_lowershaft": "V1"
+      }
+     ],
+     [
+      88.001,
+      -247.677,
+      null,
+      {
+       "wq_lowershaft": "V2"
+      }
+     ],
+     [
+      -171.999,
+      -220.677,
+      null,
+      {
+       "wq_lowershaft": "端面定位柱"
+      }
+     ],
+     [
+      -100.999,
+      -193.677,
+      null,
+      {
+       "wq_lowershaft": "V1"
+      }
+     ],
+     [
+      88.001,
+      -193.677,
+      null,
+      {
+       "wq_lowershaft": "V2"
+      }
+     ],
+     [
+      88.001,
+      -160.677,
+      null,
+      {
+       "wq_lowershaft": "压板2"
+      }
+     ]
+    ],
+    "spots": {
+     "edm_design2": [
+      0,
+      29.344,
+      -3.399
+     ],
+     "edm_fork": [
+      0,
+      248.915,
+      1.369
+     ],
+     "edm_low_rev_gear": [
+      0,
+      -117.855,
+      74.601
+     ],
+     "edm_shift_fork": [
+      0,
+      1.601,
+      -2.075
+     ],
+     "edm_spring_cover": [
+      0,
+      32.001,
+      -42.679
+     ],
+     "edm_y_arm": [
+      0,
+      5.816,
+      51.35
+     ],
+     "pb_40": [
+      0,
+      -7.0,
+      86.5
+     ],
+     "sc_arm1": [
+      0,
+      -20.624,
+      -68.957
+     ],
+     "wq_lowershaft": [
+      0,
+      -28.249,
+      -165.677
+     ]
+    }
+   }
+  ]
+ }
+}

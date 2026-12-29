@@ -1,0 +1,130 @@
+{
+ "format": "fixture-kit-part/1",
+ "id": "wq_bodyts",
+ "geometry": "examples/fixtures/parts/wq_bodyts_geometry.json",
+ "before": [
+  "site",
+  "chuck"
+ ],
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 6.8,
+   "outcome": "passed",
+   "s_star": 29.2,
+   "torque": [
+    0.1347,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z24-f61a29e69d": 3,
+    "fixture_element.fap-design.dbp-m8-300x300x50": 1,
+    "fixture_element.fap-design.ps-m8-c5.5-od20x9-75ad9fd8": 1,
+    "fixture_element.fap-design.ps-m8-r5.5-od20x9-26dbe2b9": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1101": 3
+   },
+   "studs": {
+    "stud-m8x100": 3
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -39.8325,
+      -71.18,
+      null,
+      "压板3"
+     ],
+     [
+      -39.8325,
+      -36.18,
+      null,
+      "支承3"
+     ],
+     [
+      4.6,
+      -17.7775,
+      null,
+      "支承2"
+     ],
+     [
+      39.6,
+      -17.7775,
+      null,
+      "压板2"
+     ],
+     [
+      -66.1,
+      -13.1475,
+      8.0,
+      "圆柱销座"
+     ],
+     [
+      6.88,
+      17.0925,
+      8.0,
+      "菱形销座"
+     ],
+     [
+      -49.36,
+      36.18,
+      null,
+      "支承1"
+     ],
+     [
+      -49.36,
+      71.18,
+      null,
+      "压板1"
+     ]
+    ],
+    "box": [
+     -76.099,
+     -113.681,
+     82.099,
+     113.681
+    ],
+    "feet": [
+     [
+      -49.359,
+      101.181,
+      10.062
+     ],
+     [
+      69.599,
+      -17.777,
+      10.062
+     ],
+     [
+      -39.832,
+      -101.181,
+      10.062
+     ]
+    ]
+   }
+  },
+  {
+   "family": "chuck",
+   "seconds": 62.7,
+   "outcome": "passed",
+   "s_star": 9.76,
+   "torque": [
+    0.4028,
+    0.7055
+   ],
+   "pieces": 4,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.sjc-o90-35x30x26-f819911d": 3,
+    "fixture_element.roehm-gmbh.duro-m-200": 1
+   }
+  }
+ ]
+}
