@@ -1,0 +1,8 @@
+{
+ "format": "fixture-design/1",
+ "id": "edm_rod_fork",
+ "change": "lugs",
+ "verdict": "failed",
+ "tried": [],
+ "seconds": 1.5
+}

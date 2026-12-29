@@ -1,0 +1,111 @@
+{
+  "table": "design-for-fixture",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S32（2026-12-29，Eddie 提出方向、同意方案）：由 Claude 起草，数是设计选择；没有经过有工艺经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "adr0260-s29",
+      "title": "本仓库常备件规则（schema/rules/fixture-kit.json）",
+      "note": "耳和方头的大小照常备的支承柱、压板鼻端、侧定位柱定，放得下就行"
+    }
+  ],
+  "params": {
+    "lug_mm": {
+      "value": {
+        "M8": {
+          "width": 26,
+          "thick": 12,
+          "out": 26,
+          "seat": 15,
+          "wall": 3
+        },
+        "M12": {
+          "width": 40,
+          "thick": 20,
+          "out": 50,
+          "seat": 37.5,
+          "wall": 4
+        }
+      },
+      "text": "工艺耳多宽、压的地方多厚、伸出零件多远、支承离耳外侧面多远、接上的地方零件至少多厚",
+      "reason": "耳上放一根支承柱、正上方压一块压板的鼻端、外侧靠一根侧定位柱。支承离外侧面的距离取得让支承和定位柱的孔正好差整数格（M8 差一格、M12 差两格）；接得再薄，切削力会把耳根扯坏，根部强度没有另算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "head_mm": {
+      "value": {
+        "M8": {
+          "wide": 50,
+          "width": 26,
+          "length": 26,
+          "over": 6
+        },
+        "M12": {
+          "wide": 75,
+          "width": 40,
+          "length": 40,
+          "over": 10
+        }
+      },
+      "text": "轴两头的工艺方头：一头宽（放两根支承柱）、一头窄（放一根），各多长，顶面高出轴线多少",
+      "reason": "三点支承：宽头两点、窄头一点。方头接在端面外，切掉以后轴身不留压痕",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "reach_max_mm": {
+      "value": 60,
+      "text": "耳最多从零件外包往里伸多远去接零件",
+      "reason": "再远耳就又长又软",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "embed_mm": {
+      "value": 2,
+      "text": "耳、方头插进零件多深",
+      "reason": "保证连成一体",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "step_mm": {
+      "value": 25,
+      "text": "耳的位置按多大的格排",
+      "reason": "和孔位格（fixture-kit 的 hole_grid_mm）一样：三只耳上的支承、旁边的定位柱都落在同一张格上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "gap_mm": {
+      "value": 1,
+      "text": "耳、方头的底面比零件最低处还低多少",
+      "reason": "零件自己不碰支承，全靠耳落地",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "heights": {
+      "value": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "text": "耳不够高接不上零件时，加高到厚度的几倍",
+      "reason": "越矮越好，先试矮的",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "volume_share_max": {
+      "value": 0.2,
+      "text": "加的料不超过零件体积的几成",
+      "reason": "超过的照实列出，由人定值不值",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "零件重心离三只耳围成的三角形的边至少多远",
+      "reason": "同 scheme-site 的重心余量",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

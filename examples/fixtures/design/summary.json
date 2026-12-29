@@ -1,0 +1,375 @@
+{
+ "format": "fixture-design-summary/1",
+ "failed_before": 31,
+ "passed_now": 26,
+ "within_volume": 10,
+ "nothing_new": 20,
+ "all_on_grid": 4,
+ "s_star_min": 3.95,
+ "holes": {
+  "parts": 5,
+  "passed": 4,
+  "special_pins_before": 9,
+  "special_pins_after": 1
+ },
+ "rows": [
+  {
+   "id": "edm_ashaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.1,
+   "added": 4.1117,
+   "thread": "M12",
+   "new": 0,
+   "holes": 8,
+   "seconds": 302.1
+  },
+  {
+   "id": "edm_cam_gear",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.77,
+   "added": 0.329,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 238.7
+  },
+  {
+   "id": "edm_camshaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.01,
+   "added": 0.9112,
+   "thread": "M12",
+   "new": 0,
+   "holes": 7,
+   "seconds": 1275.5
+  },
+  {
+   "id": "edm_connector",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 6.0,
+   "new": 2,
+   "holes": 0,
+   "seconds": 232.1
+  },
+  {
+   "id": "edm_conrod",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.9,
+   "added": 0.7713,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 312.2
+  },
+  {
+   "id": "edm_core",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.42,
+   "added": 0.0585,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 106.5
+  },
+  {
+   "id": "edm_countershaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 3.95,
+   "added": 0.2211,
+   "thread": "M12",
+   "new": 0,
+   "holes": 14,
+   "seconds": 268.2
+  },
+  {
+   "id": "edm_cover_deep",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 4.11,
+   "new": 4,
+   "holes": 14,
+   "seconds": 38.8
+  },
+  {
+   "id": "edm_cover_osc",
+   "change": "lugs",
+   "verdict": "failed",
+   "seconds": 2.1
+  },
+  {
+   "id": "edm_crankshaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.8,
+   "added": 0.6562,
+   "thread": "M12",
+   "new": 0,
+   "holes": 15,
+   "seconds": 767.4
+  },
+  {
+   "id": "edm_cross",
+   "change": "lugs",
+   "verdict": "failed",
+   "seconds": 2.5
+  },
+  {
+   "id": "edm_cs_gear",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 5.66,
+   "added": 0.1588,
+   "thread": "M8",
+   "new": 1,
+   "holes": 7,
+   "seconds": 64.4
+  },
+  {
+   "id": "edm_cyl_head",
+   "change": "holes",
+   "verdict": "failed",
+   "seconds": 7.4
+  },
+  {
+   "id": "edm_dbeam",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 5.87,
+   "new": 3,
+   "holes": 7,
+   "seconds": 185.4
+  },
+  {
+   "id": "edm_eng_cover",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 8.66,
+   "added": 0.1239,
+   "thread": "M8",
+   "new": 1,
+   "holes": 9,
+   "seconds": 27.7
+  },
+  {
+   "id": "edm_gear_sti",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 6.37,
+   "added": 1.2282,
+   "thread": "M8",
+   "new": 1,
+   "holes": 10,
+   "seconds": 10.0
+  },
+  {
+   "id": "edm_gimbal",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.02,
+   "added": 0.1829,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 231.5
+  },
+  {
+   "id": "edm_handle_shaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.65,
+   "added": 38.1737,
+   "thread": "M12",
+   "new": 0,
+   "holes": 8,
+   "seconds": 644.3
+  },
+  {
+   "id": "edm_hch",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.44,
+   "added": 0.0556,
+   "thread": "M8",
+   "new": 1,
+   "holes": 14,
+   "seconds": 103.4
+  },
+  {
+   "id": "edm_impeller_shaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.87,
+   "added": 6.5724,
+   "thread": "M12",
+   "new": 0,
+   "holes": 8,
+   "seconds": 351.7
+  },
+  {
+   "id": "edm_low_gear",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.82,
+   "added": 0.3909,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 343.3
+  },
+  {
+   "id": "edm_lower_carriage",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 6.38,
+   "added": 0.0519,
+   "thread": "M12",
+   "new": 0,
+   "holes": 7,
+   "seconds": 435.2
+  },
+  {
+   "id": "edm_main_block",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 6.34,
+   "added": 0.1254,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 463.0
+  },
+  {
+   "id": "edm_main_shaft",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.67,
+   "added": 0.125,
+   "thread": "M12",
+   "new": 1,
+   "holes": 15,
+   "seconds": 457.0
+  },
+  {
+   "id": "edm_mohne",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.68,
+   "added": 0.1759,
+   "thread": "M8",
+   "new": 0,
+   "holes": 7,
+   "seconds": 198.3
+  },
+  {
+   "id": "edm_motor_flange",
+   "change": "lugs",
+   "verdict": "failed",
+   "seconds": 380.6
+  },
+  {
+   "id": "edm_mycami2",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 6.39,
+   "added": 0.4563,
+   "thread": "M8",
+   "new": 0,
+   "holes": 7,
+   "seconds": 76.1
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "change": "heads",
+   "verdict": "failed",
+   "seconds": 1063.6
+  },
+  {
+   "id": "edm_piston",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.39,
+   "added": 0.3156,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 602.5
+  },
+  {
+   "id": "edm_rear_plate",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 4.75,
+   "new": 2,
+   "holes": 0,
+   "seconds": 105.1
+  },
+  {
+   "id": "edm_rod_fork",
+   "change": "lugs",
+   "verdict": "failed",
+   "seconds": 1.5
+  },
+  {
+   "id": "edm_s_bracket",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.75,
+   "added": 0.6292,
+   "thread": "M8",
+   "new": 3,
+   "holes": 11,
+   "seconds": 609.3
+  },
+  {
+   "id": "edm_sec_gear",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 4.72,
+   "added": 0.2598,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 517.6
+  },
+  {
+   "id": "edm_shaft_62",
+   "change": "heads",
+   "verdict": "passed",
+   "s_star": 4.85,
+   "added": 20.0191,
+   "thread": "M12",
+   "new": 0,
+   "holes": 8,
+   "seconds": 450.9
+  },
+  {
+   "id": "edm_spring_seat",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 7.18,
+   "added": 0.3314,
+   "thread": "M8",
+   "new": 0,
+   "holes": 7,
+   "seconds": 70.5
+  },
+  {
+   "id": "edm_torp",
+   "change": "lugs",
+   "verdict": "passed",
+   "s_star": 6.2,
+   "added": 0.0219,
+   "thread": "M8",
+   "new": 0,
+   "holes": 8,
+   "seconds": 268.0
+  }
+ ]
+}
