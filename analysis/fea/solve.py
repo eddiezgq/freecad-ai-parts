@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import math
@@ -20,6 +21,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -28,11 +30,15 @@ from analysis.common.solvers import ccx_version
 from analysis.fea import bolts as BT
 from analysis.fea import composite as CP
 from analysis.fea import contact_diag as CD
+from analysis.fea import crack as CK
 from analysis.fea import direct as DT
+from analysis.fea import drop as DP
 from analysis.fea import errest
 from analysis.fea import hyper as HY
 from analysis.fea import links as LK
+from analysis.fea import remote as RP
 from analysis.fea.geometry import _LOCK, _gmsh, load_step
+from analysis.fea.topology import smooth as SM
 
 MAX_ELEMENTS = None    # 细则-F3 第二节第 2 条：不再硬卡单元数，由内存估计把关；免费版的 20 万单元另由 fem_flow 按版本加（ADR-0096）
 TIME_LIMIT_S = 1800    # 没有人在旁边确认的计算（AI 起草后直接算、脚本、批量）的每次求解时限；界面里人确认过估计的传 0 = 不限
@@ -232,6 +238,7 @@ def _smallest_face_hint(gmsh, size_mm) -> str:
 
 TET10_EDGES = ((0, 1, 4), (1, 2, 5), (2, 0, 6), (0, 3, 7), (2, 3, 8), (1, 3, 9))   # gmsh 二阶四面体：（角点, 角点, 边中点）
 SJ_BAD = 0.1
+WALL_ASK_EACH = 2000                                    # 量壁厚时点数不超过它就逐点问“在不在零件里”
 WALL_RATIO = 3.0                                        # 单元尺寸 ≤ 3 × 局部壁厚（线索 #15；薄壁管实测 4 倍还不翻、6 倍开始翻）
 BAD_LIST_MAX = 20                                       # 报告里最多列这么多个位置
 
@@ -287,18 +294,46 @@ class no_walls:
 _WALLS: dict = {}                                         # 最近一次量壁厚的结果：夹具接触迭代每轮用同一套网格，判“中点在不在零件里”占大半时间，不重复判
 
 
-def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
+def _outward(gmsh, tri, owner, C, nrm, ln, vol: int, h: float) -> dict[int, int]:
+    """每个面的网格法向朝外（1）还是朝里（−1）。面网格封闭、相邻三角形走向一致时，一整片只要问一次；不一致就返回空的，由调用处逐面问"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    m = int(tri.max()) + 1
+    a, b = tri[:, [0, 1, 2]].ravel(), tri[:, [1, 2, 0]].ravel()
+    t = np.repeat(np.arange(len(tri)), 3)
+    to, back = a * m + b, b * m + a
+    i, j = np.argsort(to), np.argsort(back)
+    if (np.diff(to[i]) == 0).any() or not np.array_equal(to[i], back[j]):      # 每条棱要正好被相邻两个三角形各走一次、方向相反
+        return {}
+    n, piece = connected_components(coo_matrix((np.ones(len(t)), (t[i], t[j])), (len(tri), len(tri))), directed=False)
+    out: dict[int, int] = {}
+    for p in range(n):
+        on = np.nonzero(piece == p)[0]
+        k = on[int(np.argmax(ln[on]))]
+        for e in (1e-3, 1e-2, 5e-2, 0.2):                          # 曲面上三角形形心不在面上，离得太近时两边都在（或都不在）零件里：走远一点再问
+            ins = [bool(gmsh.model.isInside(3, vol, (C[k] + s * e * h * nrm[k]).tolist())) for s in (1.0, -1.0)]
+            if ins[0] != ins[1]:
+                break
+        else:
+            return {}
+        out.update(dict.fromkeys(owner[on].tolist(), -1 if ins[0] else 1))
+    return out
+
+
+def _wall_thickness(gmsh, h: float, skip=()) -> list[tuple[list[float], float]]:
     """按壁厚定尺寸（线索 #15，细则-F5 决定 2）：每个面三角形从形心沿法向（两个方向）打射线，打到对面、法向大致平行、
     中点在零件里面的三角形，距离就是这里的壁厚。只收壁厚 < h / WALL_RATIO 的点 → [(位置, 壁厚)]"""
     from scipy.spatial import cKDTree
     nt, xyz, _ = gmsh.model.mesh.getNodes()
     pos = dict(zip(np.asarray(nt, np.int64).tolist(), np.asarray(xyz, float).reshape(-1, 3)))
-    tri = []
-    for _, f in gmsh.model.getEntities(2):
+    tri, owner = [], []
+    for f in (t for _, t in gmsh.model.getEntities(2) if t not in skip):       # skip：裂纹面不是零件的表面
         et, _g, en = gmsh.model.mesh.getElements(2, f)
         for t, n in zip(et, en):
             if t == 2:
                 tri.extend(np.asarray(n, np.int64).reshape(-1, 3).tolist())
+                owner += [f] * (len(tri) - len(owner))
     if not tri:
         return []
     T = np.array([[pos[a], pos[b], pos[c]] for a, b, c in tri], float)          # (m, 3, 3)
@@ -307,6 +342,7 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 0
     T, e1, e2, nrm, ln = T[keep], e1[keep], e2[keep], nrm[keep], ln[keep]
+    owner, solid_tri = np.asarray(owner, np.int64)[keep], keep
     nrm = nrm / ln[:, None]
     C = T.mean(axis=1)
     rad = np.max(np.linalg.norm(T - C[:, None, :], axis=2), axis=1)   # 每个三角形的外接半径（到形心的最大距离）
@@ -345,11 +381,27 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
             better = cur < best
             best[better], side[better] = cur[better], sgn
     vols = [v_ for _, v_ in gmsh.model.getEntities(3)]
-    key = hashlib.sha256(b"".join(a.tobytes() for a in (T, best, side)) + repr((h, vols)).encode()).hexdigest()
+    key = hashlib.sha256(b"".join(a.tobytes() for a in (T, best, side)) + repr((h, vols, tuple(skip))).encode()).hexdigest()
     if key in _WALLS:
         return list(_WALLS[key])
     out = []
-    for i in np.nonzero(np.isfinite(best))[0]:                     # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+    hits = np.nonzero(np.isfinite(best))[0]
+    outward: dict[int, int] = {}
+    faces = np.unique(owner[hits])
+    if len(vols) == 1 and len(faces) > (200 if len(hits) > WALL_ASK_EACH else 1000):      # 上万个小平面时每面问一次也要七八分钟（细则-F21）
+        outward = _outward(gmsh, np.asarray(tri, np.int64)[solid_tri], owner, C, nrm, ln, vols[0], h)
+    if not outward and len(hits) > WALL_ASK_EACH:                  # 每问一次 isInside 约 6 毫秒：点多时每个面只问一次朝向，朝里打的射线中点就在零件里
+        for f in faces:
+            on = np.nonzero(owner == f)[0]
+            k = on[int(np.argmax(ln[on]))]
+            ins = [any(gmsh.model.isInside(3, v_, (C[k] + sg * 1e-3 * h * nrm[k]).tolist()) for v_ in vols) for sg in (1.0, -1.0)]
+            outward[int(f)] = 0 if ins[0] == ins[1] else (-1 if ins[0] else 1)      # 0：两边都是材料（两个实体的公共面）或都不是，照旧逐点问
+    for i in hits:                                                 # 中点在零件里面，才是壁厚（不是两块之间的空隙）
+        o = outward.get(int(owner[i]), 0)
+        if o:
+            if side[i] * o < 0:
+                out.append((C[i].tolist(), float(best[i])))
+            continue
         mid = (C[i] + 0.5 * best[i] * side[i] * nrm[i]).tolist()
         if any(gmsh.model.isInside(3, v_, mid) for v_ in vols):
             out.append((C[i].tolist(), float(best[i])))
@@ -361,6 +413,7 @@ def _wall_thickness(gmsh, h: float) -> list[tuple[list[float], float]]:
 ERROR_MAX_ELEMENTS = 400_000                             # 超过就不做误差估计（.dat 约 4 行 × 100 字节 / 单元）
 GAMMA_FLAT = 1e-3                                        # 形状因子小于它的四面体当作压扁了（体积接近 0，CalculiX 报 nonpositive jacobian）
 # 遇到扁平单元依次试：（尺寸倍数，三维算法 10 = HXT、1 = Delaunay）。gmsh 自带的优化修不好它，Netgen 优化会让进程崩溃（细则-F14 第三节）
+CURVATURE = 16                      # 圆角、圆孔按曲率加密：一整圈划几个单元（算例 mesh.curvature_elements 可改）
 FLAT_RETRY = ((0.94, 10), (0.94 ** 2, 10), (0.94 ** 3, 10), (1.0, 1))
 
 
@@ -378,12 +431,21 @@ def _flat_elements(gmsh) -> list[list[float]]:
     return [[round(float(x), 3) for x in np.mean([pos[int(n)] for n in conn[i][:4]], axis=0)] for i in bad]
 
 
-def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None):
+def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, size_field=None, crack=None, curvature=CURVATURE):
     """划网格，算之前先查有没有压扁的单元（细则-F14 决定 5）：有就换尺寸、换算法重划，都不行就拒绝，不送去求解"""
     if "fap_remeshed" in gmsh.model.getAttributeNames():
         gmsh.model.removeAttribute("fap_remeshed")
-    kw = {"max_elements": max_elements, "size_field": size_field}
-    out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, **kw)
+    kw = {"max_elements": max_elements, "size_field": size_field, "crack": crack, "curvature": curvature}
+    try:
+        out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, **kw)
+    except Exception as e:
+        if crack is None or isinstance(e, TooBig):
+            raise
+        gmsh.model.mesh.clear()                           # 裂纹前缘贴近曲面时 HXT 会失败：换 Delaunay 再试（细则-F16 预研）
+        try:
+            out = _mesh_once(gmsh, size_mm, fine_faces, refine=refine, balls=balls, size_div=size_div, algorithm=1, **kw)
+        except Exception as e2:  # noqa: BLE001
+            raise CK.CrackError(f"裂纹附近划不出网格（多半是快穿透，或离小圆角太近）：{e2}") from None
     first = _flat_elements(gmsh)
     if not first:
         return out
@@ -405,8 +467,78 @@ def mesh(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, b
                      "请修改那里的几何（去掉细小面、尖角），或换一个网格尺寸")
 
 
+MESH_KEEP = 4                       # 记住最近几套网格（ADR-0335 第四节）：算前试算、静力、失稳检查、各工况用的是同一套
+MESH_KEEP_ELEMENTS = 200_000        # 超过这么多单元的不记，免得占内存
+_kept: collections.OrderedDict = collections.OrderedDict()
+_MESH_OPTIONS = ("Mesh.MeshSizeMax", "Mesh.MeshSizeMin", "Mesh.MeshSizeFromCurvature", "Mesh.ElementOrder", "Mesh.HighOrderOptimize", "Mesh.Algorithm3D",
+                 "Mesh.MaxNumThreads3D", "Mesh.SecondOrderLinear", "Mesh.MeshSizeExtendFromBoundary")
+
+
+def _mesh_key(step_path, *args):
+    return hashlib.sha256(Path(step_path).read_bytes()).hexdigest(), os.environ.get("FAP_MESH_THREADS", "1"), repr(args)
+
+
+def _counts(gmsh) -> list:
+    """每个几何元素上的节点数、单元数"""
+    m = gmsh.model.mesh
+    return [(d, t, len(m.getNodes(d, t)[0]), [len(x) for x in m.getElements(d, t)[1]]) for d, t in gmsh.model.getEntities()]
+
+
+def _same_mesh(gmsh, counts) -> bool:
+    return _counts(gmsh) == counts
+
+
+def _mesh_file(gmsh, data: bytes | None = None) -> bytes:
+    """当前网格存成 gmsh 二进制文件的内容（带曲面参数）；给了 data 就把它放回当前几何。
+    不逐个几何元素加：addElements 每调一次就重建一遍全部节点的索引，小平面实体有上万个面，放回一次要两分半（细则-F21 实测，现在 0.2 秒）"""
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "keep.msh"
+        if data is not None:
+            f.write_bytes(data)
+            gmsh.merge(str(f))
+            return data
+        opts = {"Mesh.Binary": 1, "Mesh.SaveAll": 1, "Mesh.SaveParametric": 1, "Mesh.MshFileVersion": 4.1}
+        old = {o: gmsh.option.getNumber(o) for o in opts}
+        try:
+            for o, v in opts.items():
+                gmsh.option.setNumber(o, v)
+            gmsh.write(str(f))
+        finally:
+            for o, v in old.items():
+                gmsh.option.setNumber(o, v)
+        return f.read_bytes()
+
+
+def mesh_step(gmsh, step_path, size_mm, fine_faces, max_elements, *, refine=None, balls=None, size_div=30, size_field=None, crack=None, curvature=CURVATURE):
+    """当前模型是刚读进来的 step_path：同一个文件、同样的参数划过，就把那套网格原样放回去；否则划一遍并记住"""
+    if size_field is not None or crack is not None or gmsh.model.getEntities(3) == []:      # 开了裂纹的，几何已经不是文件里的样子
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, size_field=size_field, crack=crack, curvature=curvature)
+    key = _mesh_key(step_path, size_mm, list(fine_faces), max_elements, refine, balls, size_div, curvature, WALL_RATIO, SJ_BAD, _straighten_bad)
+    hit = _kept.get(key)
+    if hit is None:
+        ntags, xyz, tets = mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+        if len(tets) <= MESH_KEEP_ELEMENTS:
+            attrs = {a: gmsh.model.getAttribute(a) for a in gmsh.model.getAttributeNames() if a.startswith("fap_")}
+            _kept[key] = _mesh_file(gmsh), _counts(gmsh), attrs, {o: gmsh.option.getNumber(o) for o in _MESH_OPTIONS}, (ntags.copy(), xyz.copy(), tets.copy())
+            while len(_kept) > MESH_KEEP:
+                _kept.popitem(last=False)
+        return ntags, xyz, tets
+    data, counts, attrs, options, out = hit
+    _mesh_file(gmsh, data)
+    if not _same_mesh(gmsh, counts):                       # gmsh 放不回去时只写日志、不抛异常：核对个数，对不上就重划
+        del _kept[key]
+        gmsh.model.mesh.clear()
+        return mesh(gmsh, size_mm, fine_faces, max_elements, refine=refine, balls=balls, size_div=size_div, curvature=curvature)
+    _kept.move_to_end(key)
+    for a, v in attrs.items():
+        gmsh.model.setAttribute(a, v)
+    for o, v in options.items():
+        gmsh.option.setNumber(o, v)
+    return tuple(a.copy() for a in out)
+
+
 def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=None, balls=(), size_div=30, algorithm=10,
-               size_field=None):
+               size_field=None, crack=None, curvature=CURVATURE):
     """refine（ADR-0093 F1，网格收敛用）：{"center_mm": [x, y, z], "radius_mm": R, "size_mm": hs}——半径 R 的球内单元尺寸 hs；
     balls：同样写法的一串小球（ADR-0184：夹具接触迭代只在各接触点、片附近加密，不加密整个面）"""
     if "fap_coarse_face" in gmsh.model.getAttributeNames():
@@ -416,7 +548,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     h = size_mm or diag / size_div
     gmsh.option.setNumber("Mesh.MeshSizeMax", h)
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
-    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", curvature)
     # 先生成一阶网格、再升二阶（边中点放在曲面上）；升阶后有翻转或很扭曲的单元（最小缩放雅可比 < 0.1）时，改成直边二阶单元
     # （边中点取在弦的中点，单元不会翻转，曲面按弦近似）。不用 gmsh 的高阶优化：薄板这类网格上它会抛出无法捕获的 C++ 异常、
     # 整个进程退出（ADR-0093 F2，NAFEMS LE1 的 0.1 m 薄板就会）
@@ -427,7 +559,7 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
     # 壁厚在加尺寸场之前、按全局尺寸划的面网格上量（细则-F5 决定 2）：加密球里成千上万个小三角形不参与，各层收敛网格用同一份
     gmsh.option.setNumber("Mesh.MeshSizeMin", h / 8)
     gmsh.model.mesh.generate(2)
-    thin = [] if no_walls.on else _wall_thickness(gmsh, h)
+    thin = [] if no_walls.on else _wall_thickness(gmsh, h, () if crack is None else (crack["face"],))
     gmsh.model.mesh.clear()
     fields = []
     f = gmsh.model.mesh.field
@@ -452,6 +584,9 @@ def _mesh_once(gmsh, size_mm, fine_faces=(), max_elements=MAX_ELEMENTS, refine=N
                      ("VIn", hs), ("VOut", h)):
             f.setNumber(tb, k, v)
         fields.append(tb)
+    if crack is not None:                                 # 裂纹前缘加密（细则-F16 决定 2）
+        smin = min(smin, crack["h"])
+        fields.append(CK.add_size_field(gmsh, crack, h))
     near = None
     if size_field is not None:                            # 按误差定的尺寸（细则-F14 决定 4）：附近 4 个旧单元里取最小的
         from scipy.spatial import cKDTree
@@ -716,9 +851,9 @@ _Q4_TAB_FINE = [(*_q4(x, y), w) for x, y, w in _gauss_square(8)]
 def _section(tris, P) -> dict | None:
     """平面支承面的截面几何：面积、形心、面内基 e1/e2、法向 n、惯性矩 I11/I22/I12、角点在面内的坐标（ADR-0249 F2-8）"""
     pts = tri_points(tris, P)
-    if not pts:
+    if not len(pts):
         return None
-    ns = np.array([q[3] for q in pts])
+    ns = pts.n
     n = ns.mean(0)
     if np.linalg.norm(n) < 1e-9 or np.min(np.abs(ns @ (n / np.linalg.norm(n)))) < 1 - 1e-6:
         return None                                     # 不是平面：不算截面
@@ -748,11 +883,27 @@ def section_stress(sec: dict, R, M) -> dict:
     return {"membrane_mpa": round(sm, 4), "bending_mpa": round(sb, 4), "membrane_plus_bending_mpa": round(sm + sb, 4)}
 
 
-def tri_points(tris, P, tab=None):
+class FacePoints:
+    """面上全部高斯点，按数组存：k 面单元下标、N 形函数值、x 位置、n 单位法向、w 面积权 w·|J|。
+    逐个取出来还是 (k, N, x, n, w)；能用数组就用数组（几万个面单元时逐点算要几分钟，细则-F21 提速）"""
+
+    def __init__(self, k, N, x, n, w):
+        self.k, self.N, self.x, self.n, self.w = k, N, x, n, w
+
+    def __len__(self):
+        return len(self.w)
+
+    def __iter__(self):
+        return ((int(k), N, x, n, float(w)) for k, N, x, n, w in zip(self.k, self.N, self.x, self.n, self.w))
+
+
+def tri_points(tris, P, tab=None) -> FacePoints:
     """每个高斯点：(三角形下标, 形函数值, 位置, 单位法向, 面积权 w·|J|)。法向的朝向同角点 (b − a) × (c − a)。
     四边形面单元（扫掠六面体，细则-F5）按列数自动换 8 / 4 节点四边形的形函数与 3×3 / 2×2 高斯点"""
-    out = []
-    width = np.asarray(tris).shape[1] if len(tris) else 6
+    tris = np.asarray(tris)
+    if not len(tris):
+        return FacePoints(np.zeros(0, int), np.zeros((0, 6)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0))
+    width = tris.shape[1]
     fine = tab is _T6_TAB_FINE
     if width == 8:
         tab = _Q8_TAB_FINE if fine else _Q8_TAB
@@ -760,44 +911,51 @@ def tri_points(tris, P, tab=None):
         tab = _Q4_TAB_FINE if fine else _Q4_TAB
     else:
         tab = _T6_TAB if tab is None else tab
-    for k, tri in enumerate(tris):
-        X = np.array([P[int(n)] for n in tri])
-        for N, dxi, deta, w in tab:
-            x, t1, t2 = N @ X, dxi @ X, deta @ X
-            n = np.cross(t1, t2)
-            j = float(np.linalg.norm(n))
-            if j <= 0:
-                continue
-            out.append((k, N, x, n / j, w * j))
-    return out
+    ids, at = np.unique(tris, return_inverse=True)
+    X = np.array([P[int(n)] for n in ids], float)[at.reshape(tris.shape)]                    # 面单元 × 节点 × 3
+    N, dxi, deta = (np.array([row[c] for row in tab], float) for c in range(3))
+    x, t1, t2 = (np.einsum("gi,kij->kgj", M, X).reshape(-1, 3) for M in (N, dxi, deta))
+    n = np.cross(t1, t2)
+    j = np.linalg.norm(n, axis=1)
+    ok = j > 0
+    k = np.repeat(np.arange(len(tris)), len(tab))
+    w = np.tile(np.array([row[3] for row in tab], float), len(tris)) * j
+    return FacePoints(k[ok], np.tile(N, (len(tris), 1))[ok], x[ok], n[ok] / j[ok, None], w[ok])
 
 
 def face_area_centroid(tris, P):
     pts = tri_points(tris, P)
-    a = sum(q[4] for q in pts)
-    c = sum(q[2] * q[4] for q in pts) / a if a > 0 else np.zeros(3)
-    return a, c, pts
+    a = float(pts.w.sum())
+    return a, (pts.w @ pts.x / a if a > 0 else np.zeros(3)), pts
+
+
+def _to_nodes(tris, pts, value):
+    """∑ N_i·value（每个高斯点一个值或一个向量）→ {节点: 和}。形函数恰好为 0 的不列"""
+    if not len(pts):
+        return {}
+    tris = np.asarray(tris)
+    ids, at = np.unique(tris, return_inverse=True)
+    at = at.reshape(tris.shape)[pts.k].ravel()
+    hit = pts.N.ravel() != 0
+    v = value.reshape(len(pts), -1)
+    f = np.stack([np.bincount(at, (pts.N * v[:, [c]]).ravel(), len(ids)) for c in range(v.shape[1])], 1)
+    used = np.bincount(at[hit], minlength=len(ids)) > 0
+    return {int(n): (q if value.ndim > 1 else float(q[0])) for n, q, u in zip(ids, f, used) if u}
 
 
 def consistent_loads(tris, P, traction_fn, pts=None):
-    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。traction_fn(点, 单位法向) → 每单位面积的力"""
-    out = {}
+    """面上分布力 → 节点力：f_i = ∫ N_i t dA，二阶曲面上 7 点高斯积分。
+    traction_fn(点 m×3, 单位法向 m×3) → 每单位面积的力（m×3，或处处相同的一个向量）"""
     pts = tri_points(tris, P) if pts is None else pts
-    for k, N, x, n, wj in pts:
-        t = np.asarray(traction_fn(x, n), float) * wj
-        for i, m in enumerate(tris[k]):
-            if N[i]:
-                out[int(m)] = out.get(int(m), 0) + N[i] * t
-    return out
+    if not len(pts):
+        return {}
+    t = np.broadcast_to(np.asarray(traction_fn(pts.x, pts.n), float), pts.x.shape)
+    return _to_nodes(tris, pts, t * pts.w[:, None])
 
 
 def nodal_areas(tris, P):
     """节点的“分摊面积” ∫ N_i dA（弹性支承用；平面二阶三角形的角点为 0、边中点为 1/3 面积）"""
-    out = {}
-    for k, N, _x, _n, wj in tri_points(tris, P):
-        for i, m in enumerate(tris[k]):
-            out[int(m)] = out.get(int(m), 0.0) + N[i] * wj
-    return out
+    return _to_nodes(tris, pts := tri_points(tris, P), pts.w) if len(tris) else {}
 
 
 def patch_normal(tris, P, point, radius):
@@ -911,7 +1069,7 @@ def _sliding(tris, P, vals):
     """给定位移是“滑动支承”吗：只限一个分量、值为 0、面是平面且法向就是这个分量的方向。滑动支承和对称面一样，不排除评估区域"""
     if len(vals) != 1 or abs(next(iter(vals.values()))) > 0 or not len(tris):
         return False
-    ns = np.array([q[3] for q in tri_points(tris, P)])
+    ns = tri_points(tris, P).n
     m = ns.mean(0)
     if np.linalg.norm(m) < 1e-12:
         return False
@@ -1126,7 +1284,7 @@ def pick_solver(n_nodes: int, iterative_ok: bool, avail: float | None = None) ->
     need = ei if iterative_ok else es
     raise TooBig(f"{n_nodes} 个节点估计要 {need:.0f} MB 内存，本机可用 {avail:.0f} MB：请把网格尺寸调大，或换内存更大的机器")
 SUPPORT_DOFS = {"radial": 1, "tangential": 2, "axial": 3}
-SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring")
+SUPPORTS = ("fixed", "cyl_support", "displacement", "symmetry", "elastic_support", "point_spring", "remote_displacement")
 BODY_LOADS = ("gravity", "centrifugal", "temperature")
 
 
@@ -1180,12 +1338,39 @@ def solve(step_path, setup, ccx, workdir=None):
     return solve_bodies([body], setup, ccx, workdir)
 
 
+def _renumber(loads, body, crk) -> tuple[list, dict]:
+    """开裂纹后几何重编了号：载荷、支承、连接、加密用的面号边号换成新的"""
+    f2, e2 = crk["faces"], crk["edges"]
+
+    def faces(fs):
+        bad = [f for f in fs if f not in f2]
+        if bad:
+            raise ValueError(f"实体 {body['id']} 没有这些面：{bad}")
+        return [n for f in fs for n in f2[f]]
+    out = []
+    for l in loads:
+        l = dict(l)
+        if l.get("faces"):
+            l["faces"] = faces(l["faces"])
+        if l.get("edges"):
+            bad = [e for e in l["edges"] if not e2.get(e)]
+            if bad:
+                raise ValueError(f"裂纹切开了加载荷或支承的边 {bad}：把裂纹挪开，或者改加在面上")
+            l["edges"] = [n for e in l["edges"] for n in e2[e]]
+        out.append(l)
+    return out, {**body, "refine_faces": faces(body.get("refine_faces") or []), "connection_faces": faces(body.get("connection_faces") or [])}
+
+
 def _prep_body(gmsh, body, setup, tmp):
     """一个实体：读 STEP、划网格、处理它的支承和载荷。节点编号是这一个实体自己的（之后统一加偏移）"""
     mat = body["material"]
     loads = body.get("loads") or []
     load_step(gmsh, body["step_path"], tmp)
-    all_faces = [t for _, t in gmsh.model.getEntities(2)]
+    crk = None
+    if body.get("crack") and not setup.get("rigid_check"):        # 开裂纹（细则-F16）：面号、边号会变，把载荷、支承换到新号上
+        crk = CK.imprint(gmsh, body["crack"], float(setup.get("crack_coarsen") or 1.0))
+        loads, body = _renumber(loads, body, crk)
+    all_faces = [t for _, t in gmsh.model.getEntities(2) if crk is None or t != crk["face"]]
     conn_faces = sorted(set(body.get("connection_faces") or []))
     used = sorted({f for l in loads for f in l.get("faces") or []} | set(conn_faces))
     bad = [f for f in used if f not in all_faces]
@@ -1203,7 +1388,7 @@ def _prep_body(gmsh, body, setup, tmp):
     # 两次的网格不一样，位移不能相减
     skip = (*SUPPORTS, "mass") + (("patch_force",) if setup.get("contact_iteration") else ())
     fine = [f for l in loads if l["type"] not in skip for f in l.get("faces") or []] + list(body.get("refine_faces") or [])
-    if setup.get("rigid_check"):
+    if setup.get("rigid_check") or crk is not None:                # 裂纹计算只看前缘：载荷面不加密，一条寿命要算十来遍
         fine = []
     div = 10 if setup.get("rigid_check") and not setup.get("rigid_check_fine") else 30
     refine, balls = setup.get("refine"), setup.get("refine_balls")
@@ -1227,9 +1412,19 @@ def _prep_body(gmsh, body, setup, tmp):
             gmsh.model.mesh.clear()
             load_step(gmsh, body["step_path"], tmp)                  # 扫掠试过、改过模型：重新读，退回四面体
     if hexes is None:
-        ntags, xyz, tets = mesh(gmsh, size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls, size_div=div,
-                                 size_field=body.get("size_field"))
+        ntags, xyz, tets = mesh_step(gmsh, body["step_path"], size, fine, setup.get("max_elements", MAX_ELEMENTS), refine=refine, balls=balls,
+                                      size_div=div, size_field=body.get("size_field"), crack=crk,
+                                      curvature=CURVATURE if setup.get("rigid_check") else msh.get("curvature_elements", CURVATURE))
+        organic = SM.load(body.get("step_path")) if crk is None else None
+        if organic is not None:                                   # 拓扑优化出来的小平面实体：节点挪到光滑面上（细则-F21）
+            ntags, xyz, tets, _moved = SM.move(gmsh, organic, tets)
         qual = quality(gmsh)
+        if crk is not None:
+            CK.open_up(gmsh, crk)
+            ntags, xyz, _ = gmsh.model.mesh.getNodes()
+            ntags, xyz = np.asarray(ntags, np.int64), np.asarray(xyz, float).reshape(-1, 3)
+            et, _g, en = gmsh.model.mesh.getElements(3)
+            tets = np.asarray(en[list(et).index(11)], np.int64).reshape(-1, 10)
     else:
         from analysis.fea import sweep
         tets = np.zeros((0, 10), np.int64)
@@ -1253,17 +1448,17 @@ def _prep_body(gmsh, body, setup, tmp):
 
     def moment_traction(pts, o, d, T):
         # 切向面力 τ = T·r⊥ / J，J = ∫ r⊥² dA：合力矩正好是 T（右手定则绕 d）
-        J = sum(float(np.dot(r, r)) * wj for _k, _N, x, _n, wj in pts for r in [(x - o) - d * np.dot(x - o, d)])
-        return lambda x, n: T / J * np.cross(d, (x - o) - d * np.dot(x - o, d))
+        def arm(x):
+            return (x - o) - ((x - o) @ d)[:, None] * d
+        J = float(pts.w @ (arm(pts.x) ** 2).sum(1))
+        return lambda x, n: T / J * np.cross(d, arm(x))
 
     def rigid_moment_traction(pts, c, M):
         # 力矩载荷（含远端载荷搬来的力矩）：面力 t = ω × r，r 从面形心 c 量起，ω = K⁻¹M，K = ∫(|r|²I − rrᵀ)dA。
         # 合力 = ω × ∫r dA = 0，合力矩 = Kω = M——任意方向都精确（细则-F4 第七节第 6 条：旧做法“绕力矩方向的扭矩”
         # 只在力矩沿面法向或面的惯性主轴时对，斜向时合力矩偏了，例：20×20 面加 (1000, 0, 500) 得到 (833, 0, 833)）
-        K = np.zeros((3, 3))
-        for _k, _N, x, _n, wj in pts:
-            r = x - c
-            K += wj * (float(np.dot(r, r)) * np.eye(3) - np.outer(r, r))
+        r = pts.x - c
+        K = float(pts.w @ (r ** 2).sum(1)) * np.eye(3) - (r * pts.w[:, None]).T @ r
         if np.linalg.cond(K) > 1e12:
             raise ValueError("加力矩的面太窄，传不了这个方向的力矩：换一个更宽的面")
         w = np.linalg.solve(K, M)
@@ -1340,7 +1535,7 @@ def _prep_body(gmsh, body, setup, tmp):
                 constrained |= nodes
             continue
         if t == "symmetry":
-            ns = np.array([q[3] for q in tri_points(tris, P)])
+            ns = tri_points(tris, P).n
             m = ns.mean(0)
             m /= np.linalg.norm(m)
             if np.min(np.abs(ns @ m)) < 1 - 1e-6:
@@ -1357,6 +1552,21 @@ def _prep_body(gmsh, body, setup, tmp):
                 sup_dofs.append((l, set(nodes), (1, 2, 3)))
             # 对称面不是真支承（面上应力就是整体结构内部的应力），不计入评估时排除的“约束面”——
             # 《有限元》书第 41 章线索第 35 条（问渠 CAD 0.3.6 细则 B2）：原来排除了对称面 1.5h，带孔板的孔边最大应力被漏掉
+            continue
+        if t == "remote_displacement":                     # 远端约束（细则-F19）：由 remote.build 连到面上
+            constrained |= {int(n) for n in np.unique(tris)}
+            continue
+        if t == "mass" and l.get("point_mm") is not None:  # 质心在面外的附加质量：质点由 remote.build 建；重量按静力等效分到面上
+            F = float(l["mass_t"]) * sum((np.array(x["acceleration_mm_s2"], float) for x in loads if x["type"] == "gravity"), np.zeros(3))
+            if l.get("behavior") == "rigid":
+                constrained |= {int(n) for n in np.unique(tris)}
+            if np.linalg.norm(F):
+                area, cen, _n = face_area_centroid(tris, P)
+                pts = tri_points(tris, P)
+                add(consistent_loads(tris, P, lambda x, n, v=F, A=area: v / A, pts))
+                M = np.cross(np.array(l["point_mm"], float) - cen, F)
+                if np.linalg.norm(M):
+                    add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, M), pts))
             continue
         if t == "mass":                                    # 附加质量：按节点面积分（ADR-0093 补充十）
             na = {n: a for n, a in nodal_areas(tris, P).items() if a > 0}
@@ -1427,6 +1637,8 @@ def _prep_body(gmsh, body, setup, tmp):
                 add(consistent_loads(tris, P, lambda x, n, v=F, A=area: v / A, pts))
             if np.linalg.norm(M):
                 add(consistent_loads(tris, P, rigid_moment_traction(pts, cen, M), pts))
+            if l.get("behavior") == "rigid":               # 刚性连接把面撑硬：那一圈的应力不可信，和支承面一样不计入评估
+                constrained |= {int(n) for n in np.unique(tris)}
         elif t == "bearing_load":
             # 轴承载荷：受压的半圈上 p = p0·cosθ（θ 为“指向面内的法向”与力方向的夹角），p0 由合力 = |F| 定
             o, d = _axis(l)
@@ -1436,9 +1648,9 @@ def _prep_body(gmsh, body, setup, tmp):
                 raise ValueError("轴承载荷必须是垂直于轴线的径向力")
             fh = F / fm
             pts = tri_points(tris, P, _T6_TAB_FINE)
-            c2 = sum(max(float(np.dot(-n, fh)), 0.0) ** 2 * wj for _k, _N, _x, n, wj in pts)
+            c2 = float(pts.w @ np.maximum(-pts.n @ fh, 0.0) ** 2)
             p0 = fm / c2
-            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * max(float(np.dot(-n, fh)), 0.0) * (-n), pts))
+            add(consistent_loads(tris, P, lambda x, n, p0=p0, fh=fh: p0 * np.maximum(-n @ fh, 0.0)[:, None] * -n, pts))
         else:
             raise ValueError(f"不认识的载荷类型 {t}")
     temps, temps_src = None, None
@@ -1463,21 +1675,31 @@ def _prep_body(gmsh, body, setup, tmp):
             temps = TF.laplace(ntags, xyz, tets, face_t, setup["_ccx"], tmp, tag=str(body["id"]))
             temps_src = "field" if field else "faces"
     if not forces and not dload and not delta_t and not temps and not any(v for _n, vals in dsp for v in vals.values()) \
-            and not body.get("passive"):
+            and not body.get("passive") and not (setup.get("dynamic") or {}).get("velocity"):
         raise ValueError("还没有加载荷")
     acc_total = sum((np.array(l["acceleration_mm_s2"], float) for l in loads if l["type"] == "gravity"), np.zeros(3))
-    if masses and any(l["type"] == "centrifugal" for l in loads):
+    if (masses or any(l["type"] == "mass" for l in loads)) and any(l["type"] == "centrifugal" for l in loads):
         raise ValueError("附加质量不能与离心载荷用在同一个实体上（ADR-0093 补充十）")
     if masses and np.any(acc_total):                   # 附加质量的重量按节点加在外载里（t × mm/s² = N）
         add({n: m * acc_total for n, m in masses.items()})
     surf = np.concatenate([surf_rows(face_tris(gmsh, f)) for f in all_faces])
     face_of = np.concatenate([np.full(len(surf_rows(face_tris(gmsh, f))), f) for f in all_faces])
     conn = {f: face_tris(gmsh, f) for f in conn_faces}
-    return {"id": body["id"], "mat": mat, "plastic": body.get("plastic"), "ntags": np.asarray(ntags, np.int64), "xyz": xyz, "tets": np.asarray(tets, np.int64),
+    if crk is not None:                                            # 外面仍按原来的面号说话
+        back = {n: o for o, ns in crk["faces"].items() for n in ns}
+        face_of = np.array([back[int(f)] for f in face_of])
+        conn = {o: np.concatenate([conn[n] for n in ns]) for o, ns in crk["faces"].items() if all(n in conn for n in ns)}
+    bf = None
+    if crk is not None and any(l["type"] in ("gravity", "centrifugal") for l in loads):       # 域积分里的体力项
+        ws = [((float(l["speed_rpm"]) * 2 * math.pi / 60) ** 2, *_axis(l)) for l in loads if l["type"] == "centrifugal"]
+
+        def bf(x, g=rho * acc_total, ws=ws):
+            return g + sum((rho * w2 * ((x - o) - d * np.dot(x - o, d)) for w2, o, d in ws), np.zeros(3))
+    return {"id": body["id"], "crack": crk, "body_density": bf, "mat": mat, "plastic": body.get("plastic"), "ntags": np.asarray(ntags, np.int64), "xyz": xyz, "tets": np.asarray(tets, np.int64),
             "P": P, "fixed": fixed, "cyl": cyl, "dsp": dsp, "rect": rect, "springs": springs, "forces": forces,
             "dsprings": dsprings, "pinfo": pinfo, "coarse_loads": coarse_loads,
             "body_f": body_f, "sup_dofs": sup_dofs, "constrained": constrained, "dload": dload, "delta_t": delta_t, "temps": temps, "temps_src": temps_src,
-            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "sections": sections,
+            "surf": surf, "face_of": face_of, "conn": conn, "h": h, "qual": qual, "masses": masses, "remote": [l for l in loads if RP.is_remote(l)], "sections": sections,
             "mass_t": float(sum(f[0] for f in body_nodal(gmsh, rho, accel=np.array([1.0, 0, 0])).values())) if setup.get("mass_total") else None,
             "hexes": None if hexes is None else np.asarray(hexes, np.int64), "hex_type": msh.get("hex_type", "C3D20R"),
             "sweep": sweep_info}
@@ -1489,6 +1711,8 @@ def _shift(B, off):
         return B
     m = lambda ns: {int(n) + off for n in ns}
     B["ntags"] = B["ntags"] + off
+    if B.get("crack"):
+        B["crack"] = {**B["crack"], "pairs": [(a + off, b + off) for a, b in B["crack"]["pairs"]]}
     B["tets"] = B["tets"] + off
     if B.get("hexes") is not None:
         B["hexes"] = B["hexes"] + off
@@ -1593,7 +1817,7 @@ def _bolt_cut(B, bolt, next_id):
 
 
 def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, buckle=0, sup_sets=(), frequency=0, prestress=False,
-                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None, error_print=False, bulk_scale=1.0, creep=None):
+                 solver=None, links=(), tref=20.0, superpose=False, accel_dirs=(), dynamic=None, error_print=False, bulk_scale=1.0, creep=None, remote=((), ())):
     """多个实体、连接、螺栓预紧的输入文件（ADR-0093 F3）。tref：无应力（参考）温度 ℃（细则-F11）。
     superpose：螺栓预紧而模型是线性的（没有接触、弹塑性、大变形）时，第二步把调节节点按 0 锁住、只加外载，
     结果由读的一方把两步相加（见 _superpose）。原因：CalculiX 线性静力第二步里，调节节点的非零位移（*BOUNDARY, FIXED 或直接写值）
@@ -1615,6 +1839,9 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(g, *pos) for g, _n, pos, _k in gnd)
         for L in links:                                            # 连接单元的两个辅助节点（相对平移、相对转角），放在连接点
             w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *L["point"]) for n in (L["dt"], L["dr"]) + ((L["adj"],) if L.get("adj") else ()))
+        w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *p) for n, p in RP.points(*remote))      # 远端点、合成惯量的质点（细则-F19）
+        if (dynamic or {}).get("_floor"):
+            w.writelines("{},{:.9g},{:.9g},{:.9g}\n".format(n, *p) for n, p in zip(dynamic["_floor"]["nodes"], dynamic["_floor"]["points"], strict=True))
         lbolts = [L for L in links if L.get("adj")]                 # 螺栓连接（细则-F11）：调节节点
         eid = 0
         for k, B in enumerate(Bs, 1):
@@ -1678,6 +1905,12 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                     node, dof = (L["dt"], i + 1) if i < 3 else (L["dr"], i - 2)
                     w.write(f"*ELEMENT, TYPE=SPRING1, ELSET=LK{j}_{i + 1}\n{eid},{node}\n"
                             f"*SPRING, ELSET=LK{j}_{i + 1}\n{dof}\n{kk:.9e}\n")
+        txt, eid = RP.cards(*remote, eid)
+        w.write(txt)
+        floor = (dynamic or {}).get("_floor")
+        if floor:                                                  # 跌落的地面（细则-F20）
+            txt, eid = DP.cards(floor, Bs, eid, _element_faces, _nset)
+            w.write(txt)
         # 连接
         for k, c in enumerate(conns, 1):
             Ba, Bb = Bs[c["a_body"]], Bs[c["b_body"]]
@@ -1757,6 +1990,9 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(f"*SOLID SECTION, ELSET=B{k}, MATERIAL=M{k}{f', ORIENTATION=OM{k}' if m.get('ortho') else ''}\n")
         if dynamic:                                                # 完全法瞬态（细则-F13 决定 4）
             w.write(DT.amplitude_card(dynamic["amplitude"]) + DT.time_points_card(dynamic["times"]))
+            if dynamic.get("velocity"):                            # 起步速度（细则-F20，ADR-0350）
+                w.write("*INITIAL CONDITIONS, TYPE=VELOCITY\n")
+                w.writelines(f"{n},{i + 1},{v[i]:.9g}\n" for n, v in sorted(DP.start_velocity(Bs, dynamic["velocity"]).items()) for i in range(3) if v[i])
         if creep:                                                  # 只在这些时刻写结果：每个增量都写，文件会有几个 GB
             w.write(DT.time_points_card(creep["times_h"]))
         if thermal:
@@ -1787,10 +2023,10 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
         out += "".join(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n" for name, _n in sup_sets)
         if error_print:                                            # 积分点应力（误差估计，细则-F14 决定 4）
             out += "".join(f"*EL PRINT, ELSET=B{k}\nS\n" for k in range(1, len(Bs) + 1))
-        if links and not buckle:
+        if (links or any(remote)) and not buckle:
             # 连接单元的辅助节点直接打印（.dat）：锁住方向的相对运动只有 1e-9 量级，乘罚刚度才是力；从 .frd 的节点位移（6 位有效数字）
             # 按方程重算会被舍入误差淹没（细则-F4 第七节偏差 2）
-            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"], L.get("adj")) if n})
+            _nset(w, "LKAUX", {n for L in links for n in (L["dt"], L["dr"], L.get("adj")) if n} | RP.printed(*remote))
             out += "*NODE PRINT, NSET=LKAUX\nU\n"
         if bolts:
             out += "".join(f"*SECTION PRINT, SURFACE=BS{bl['k']}, NAME=SP{bl['k']}\nSOF\n" for bl in bolts)
@@ -1799,6 +2035,8 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write("*BOUNDARY\n")
             if fixed:
                 w.write("FIX,1,3,0\n")
+            if floor:
+                w.write("FLOOR,1,3,0\n")
             if gnd:
                 w.write("GND,1,3,0\n")
             w.writelines(f"{L['adj']},2,3,0\n" for L in lbolts)    # 调节节点只用第 1 个自由度
@@ -1806,6 +2044,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
                 w.writelines(f"CYL{k},{dof},{dof},0\n" for dof in dofs)
             for k, (_, _, _, dofs) in enumerate(rect, 1):
                 w.writelines(f"REC{k},{dof},{dof},0\n" for dof in dofs)
+            w.writelines(RP.boundary(*remote))
         if frequency and not prestress:                            # 模态：只有支承，没有载荷
             w.write(freq_step)
             bcs()
@@ -1815,13 +2054,17 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             for a in accel_dirs:                                   # 响应谱补缺失质量（细则-F13 决定 2）：同一套网格上，各方向 1 m/s² 的惯性静力
                 d = np.asarray(a, float) / np.linalg.norm(a)
                 w.write(f"*STEP\n*STATIC, SOLVER={solver or SOLVER}\n*DLOAD, OP=NEW\n" + "EALL,GRAV,{:.9g},{:.12g},{:.12g},{:.12g}\n".format(1000.0, *d))
-                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())]
+                ms = [(n, m) for B in Bs for n, m in sorted(B.get("masses", {}).items())] + RP.soft_masses(remote[1])
                 if ms:                                             # 附加质量（MASS 单元不受 GRAV）
                     w.write("*CLOAD, OP=NEW\n" + "".join(f"{n},{i + 1},{1000.0 * m * d[i]:.9g}\n" for n, m in ms for i in range(3) if d[i]))
                 w.write("*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
             return
         pre_out = out
         if dynamic:
+            if dynamic.get("velocity"):                            # 跌落、冲击：能量、地面的力（每个增量），节点速度（算动量）
+                out = out.replace("*NODE FILE\nU", "*NODE FILE\nV,U", 1) + "*EL PRINT, ELSET=EALL, TOTALS=ONLY\nELSE,ELKE\n"
+                if floor:
+                    out += "*NODE PRINT, NSET=FLOOR, TOTALS=ONLY\nRF\n"
             pre_out = out.replace("*EL FILE\nS", "*EL FILE\nENER,S", 1)   # CalculiX：能量输出要从第一步就写，否则下一步 *DYNAMIC 拒算
             if not (contact or plastic or nlgeom):
                 head = f"*STEP, INC=100\n*STATIC, SOLVER={solver or SOLVER}\n0.5,1\n"     # 预紧按迭代算，调节节点的位移才带得进下一步
@@ -1841,8 +2084,11 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             # 压紧的两块静止不动，第一步 1e-5 s 时接触力假波动 30 %，1e-8 s 时 0.2 %（细则-F13 PR ④ 实测）
             head = "*STEP{}, INC=10000000\n*DYNAMIC, SOLVER={}\n{:.9g},{:.9g},{:.9g},{:.9g}\n".format(
                 ", NLGEOM" if nlgeom else "", solver or SOLVER, dynamic["dt_max"] * (1e-3 if pressed else 1.0), dynamic["t_end"], dynamic["dt_max"] * 1e-7, dynamic["dt_max"])
-            out = out.replace("*NODE FILE\n", "*NODE FILE, TIME POINTS=TPTS\n").replace("*EL FILE\n", "*EL FILE, TIME POINTS=TPTS\n") \
-                .replace("*CONTACT FILE\n", "*CONTACT FILE, TIME POINTS=TPTS\n")
+            when = DT.output_every(dynamic)
+            out = out.replace("*NODE FILE\n", f"*NODE FILE{when}\n").replace("*EL FILE\n", f"*EL FILE{when}\n").replace("*CONTACT FILE\n", f"*CONTACT FILE{when}\n")
+            if dynamic.get("velocity"):                            # 能量、地面反力和变形同一时刻输出
+                out = out.replace("*EL PRINT, ELSET=EALL, TOTALS=ONLY\n", f"*EL PRINT, ELSET=EALL, TOTALS=ONLY{when}\n") \
+                    .replace("*NODE PRINT, NSET=FLOOR, TOTALS=ONLY\n", f"*NODE PRINT, NSET=FLOOR, TOTALS=ONLY{when}\n")
         w.write(head)
         bcs()
         for k, (_, vals) in enumerate(dsp, 1):
@@ -1879,7 +2125,7 @@ def _write_multi(path, Bs, conns, bolts, contact, reactions=True, nlgeom=False, 
             w.write(freq_step + "*NODE FILE\nU\n*EL FILE\nS\n*END STEP\n")
 
 
-def _verify_multi(path, Bs, loads_too=True, links=()):
+def _verify_multi(path, Bs, loads_too=True, links=(), remote=((), ())):
     """ADR-0201 F1-4：写完输入后核对每个支承、载荷都在文件里（节点集合非空、卡片在）"""
     from analysis.fea import safety
 
@@ -1894,6 +2140,13 @@ def _verify_multi(path, Bs, loads_too=True, links=()):
     cards = {"BOUNDARY": "支承"} if (fixed or cyl or rect or dsp) else {}
     if links:
         cards["EQUATION"] = "连接单元"
+    if remote[0]:
+        cards["RIGID BODY"] = "刚性连接"
+        nsets.update({f"RB{k}": "刚性连接的面" for k in range(1, len(remote[0]) + 1)})
+    if any(not x.get("rigid") for x in remote[1]):
+        cards["EQUATION"] = "远端点"
+    if any(g["bc"] for g in remote[0]) or any(x["kind"] == "support" for x in remote[1]):
+        cards["BOUNDARY"] = "支承"
     if loads_too:
         if any(B["forces"] for B in Bs):
             cards["CLOAD"] = "面载荷"
@@ -1959,6 +2212,25 @@ def _superpose(frd, dat, blocks, sof, aux, links):
             if L.get("adj") in a1:
                 aux[L["adj"]] = a1[L["adj"]]
     return out, sof2, aux
+
+
+STUCK = 0.002                  # 求塑性极限：连着 4 个收敛的增量都不到已加载荷的 0.2 %，就当载荷已经涨不动
+
+
+def _load_stuck(sta) -> bool:
+    try:
+        with open(sta, encoding="utf-8", errors="replace") as f:
+            rows = [x.split() for x in f if x.strip()[:1].isdigit()]
+    except OSError:
+        return False
+    ok = []
+    for r in rows:
+        try:
+            if len(r) >= 7 and "U" not in r[2]:                   # 带 U 的是没收敛、退回去重试的
+                ok.append((float(r[4]), float(r[6])))
+        except ValueError:
+            continue
+    return len(ok) >= 4 and all(dt < STUCK * t for t, dt in ok[-4:])
 
 
 def _last_converged(sta):
@@ -2103,7 +2375,15 @@ def _direct_result(ccx, tmp, setup, Bs, conns, step, n_nodes, n_el, t0):
     used = np.unique(surf)
     pairs = [(c.get("id") or f"接触{k}", {int(n): float(a) for n, a in nodal_areas(np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]]), P).items()})
              for k, c in enumerate(conns, 1) if c["type"] == "contact"]
-    res = DT.read(tmp, step, ids, np.array([P[int(n)] for n in ids]), used, pairs, setup.get("probes") or [])
+    impact = {"mass": DP.nodal_mass(Bs), "masses": {n: m for B in Bs for n, m in B.get("masses", {}).items()}, "floor": dyn.get("_floor"), "bodies": [(B["id"], sorted(B["P"])) for B in Bs],
+              "corners": np.concatenate([t[:, :3] for _k, t in dyn["_floor"]["faces"]]) if dyn.get("_floor") else None} if dyn.get("velocity") else None
+    res = DT.read(tmp, step, ids, np.array([P[int(n)] for n in ids]), used, pairs, setup.get("probes") or [], impact)
+    if impact:
+        res["contact_scale"] = float(dyn["penalty_scale"])
+        got = DP.read_dat(os.path.join(tmp, "job.dat"))
+        got["kinetic"] = DP.finite_kinetic(got["kinetic"], res["_impact"]["com"][-1, 0], Bs, ids, impact.get("_v_end"))
+        res["_impact"].update(got,
+                              start_ke=sum(0.5 * impact["mass"][n] * float(np.dot(v, v)) for n, v in DP.start_velocity(Bs, dyn["velocity"]).items()))
     if len(res["times_s"]) < 2:
         if r.stopped:
             raise Cancelled("已停止，还没有算出一个输出时刻")
@@ -2432,9 +2712,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     setup = {**setup, "_ccx": ccx}                       # 按面温度的插值要单独跑一次 CalculiX（细则-F11）
     allloads = [l for b in bodies for l in b.get("loads") or []]
     links_in = setup.get("links") or []
-    if not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
+    if not (setup.get("dynamic") or {}).get("velocity") and not any(l["type"] in SUPPORTS for l in allloads) and not any(lk.get("b_body") is None for lk in links_in):
         raise ValueError("至少要有一个固定或支承面，否则零件会整体移动、算不出来")
-    moved = any(l["type"] == "displacement" and any(l.get(k) for k in ("ux_mm", "uy_mm", "uz_mm")) for l in allloads)
+    moved = any(l["type"] in ("displacement", "remote_displacement") and any(l.get(k) for k in RP.DOFS) for l in allloads)
     bolts_in = setup.get("bolts") or []
     conns_in = setup.get("connections") or []
     pressed = any(c["type"] == "contact" for c in conns_in)        # 过盈配合：初始穿透本身就是载荷
@@ -2442,7 +2722,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     prestress = bool(setup.get("prestress")) and bool(frequency)
     preloaded = any(lk.get("preload_n") or lk["type"] == "bolt" for lk in links_in)      # 螺栓连接总有预紧（只写拧紧力矩也算）
     if not any(l["type"] not in (*SUPPORTS, "mass") for l in allloads) and not moved and not bolts_in and not pressed and not preloaded \
-            and (not frequency or prestress):
+            and (not frequency or prestress) and not (setup.get("dynamic") or {}).get("velocity"):
         raise ValueError("还没有加载荷")
     with tempfile.TemporaryDirectory(dir=workdir) as tmp, _Held(_LOCK) as held:
         gmsh = _gmsh()
@@ -2451,10 +2731,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             if k:
                 gmsh.clear()
             b = dict(body)
-            b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded
+            b["passive"] = len(bodies) > 1 or bool(bolts_in) or pressed or bool(frequency) or preloaded or moved
             b["connection_faces"] = [f for c in [*conns_in, *links_in] for side in ("a", "b") if c.get(side + "_body") == k
                                      for f in c.get(side + "_faces") or []] + \
-                [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]]
+                [f for pr in setup.get("probes") or [] if (pr.get("section") or {}).get("body") == k for f in pr["section"]["faces"]] + \
+                list(body.get("rotor_faces") or []) + \
+                [f for l in body.get("loads") or [] if RP.is_remote(l) for f in l["faces"]]      # 远端点连着的面（细则-F19）
             b["contact_faces"] = [f for c in conns_in if c["type"] == "contact" for side in ("a", "b")
                                   if c[side + "_body"] == k for f in c[side + "_faces"]]
             B = _shift(_prep_body(gmsh, b, setup, tmp), off)
@@ -2488,12 +2770,20 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 B["ground"].append((off, n, np.asarray(B["P"][n], float) + 1000.0 * np.asarray(a, float), k))
                 off += 1
         links, off = _links(Bs, links_in, off)
+        used = {int(n) for c in conns_in for x in ("a", "b") for f in c[x + "_faces"] for n in np.unique(Bs[c[x + "_body"]]["conn"][f])} \
+            | {int(n) for L in links for n in L["nodes"]}
+        rigid, soft_rp, off = RP.build(Bs, off, used)          # 远端点（细则-F19）
         hmin = min(B["h"] for B in Bs)
         emax = max(B["mat"]["elastic_modulus_mpa"] for B in Bs)
         soft = [B["mat"]["elastic_modulus_mpa"] for B in Bs if B["mat"].get("hyper")]
+        if (setup.get("dynamic") or {}).get("velocity") and not setup["dynamic"].get("penalty_scale"):      # 冲击（细则-F20）：接触先软后硬
+            v0 = max(float(np.linalg.norm(v)) for v in setup["dynamic"]["velocity"].values())
+            setup = {**setup, "dynamic": {**setup["dynamic"], "penalty_scale": DP.first_scale([B["mat"] for B in Bs], hmin, v0)}}
         conns = []
         for c in conns_in:
             c = dict(c)
+            if c["type"] == "contact" and (setup.get("dynamic") or {}).get("velocity"):
+                DP.small_side_first(c, Bs)
             if c["type"] == "bonded":
                 c["tolerance_mm"] = float(c.get("tolerance_mm") or 0.1 * hmin)
             else:
@@ -2501,14 +2791,15 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 # 有橡胶时按软的一侧取：按钢取会比橡胶硬几万倍，迭代不收敛（细则-F14 预研用 20·E/h）
                 sides = [Bs[c[x]]["mat"] for x in ("a_body", "b_body")]
                 ep = min(x["elastic_modulus_mpa"] for x in sides) * 2 if soft and any(x.get("hyper") for x in sides) else emax
-                c["penalty"] = PENALTY_FACTOR * ep / hmin * float(setup.get("contact_penalty_scale") or 1.0)
+                c["penalty"] = PENALTY_FACTOR * ep / hmin * float(setup.get("contact_penalty_scale") or 1.0) * float((setup.get("dynamic") or {}).get("penalty_scale") or 1.0)
                 c["mu"] = float(c.get("mu") or 0)
                 # 粘着刚度取罚刚度的 1/10；完全法瞬态取 1/100：取 1/10 时，螺栓压紧、带摩擦的接头在瞬态里方程组会变奇异（细则-F13 PR ④ 实测）
                 c["stick_slope"] = c["penalty"] / (100 if setup.get("dynamic") else 10)
             conns.append(c)
         contact = any(c["type"] == "contact" for c in conns)
-        stab = _contact_prep(Bs, conns, bolts, pressed_expected=bool(setup.get("interference_expected")),
-                             links=links) if contact else None
+        # 瞬态里零件有质量，不会算飞；加了弹簧反而拽住它（重块砸梁：吃掉 19 % 的能量，细则-F20）。先拧螺栓的那一步是静力，还要
+        stab = _contact_prep(Bs, conns, bolts, pressed_expected=bool(setup.get("interference_expected")), links=links,
+                             springs=not setup.get("dynamic") or bool(bolts) or any(L.get("adj") for L in links)) if contact else None
         n_el = sum(len(B["tets"]) + (len(B["hexes"]) if B.get("hexes") is not None else 0) for B in Bs)
         n_nodes = sum(len(B["ntags"]) for B in Bs)
         nlgeom = bool(setup.get("nlgeom"))
@@ -2519,6 +2810,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         dynamic = setup.get("dynamic")
         hyper = any(B["mat"].get("hyper") for B in Bs)
         creep = setup.get("creep")
+        if (rigid or soft_rp) and (plastic or nlgeom or hyper or creep or dynamic or contact or bolts or any(L.get("adj") for L in links)):
+            raise ValueError("远端约束、刚性连接、带质心位置的附加质量这一版只用于线性分析：不能带弹塑性、大变形、蠕变、完全法瞬态、接触和螺栓")
         if hyper:
             nlgeom = True
         if hyper and (frequency or buckle or dynamic or bolts or links_in):
@@ -2536,12 +2829,20 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             raise ValueError("模态与动力学只用于线性模型：不能带弹塑性、大变形；带接触、螺栓预紧时要勾“预应力”")
         if frequency and (any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values())):
             raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
+        if frequency and any(v for x in (*rigid, *soft_rp) for v in (x.get("bc") or {}).values()):
+            raise ValueError("模态与动力学不能带温度载荷或非零的强制位移")
         if dynamic:
             if frequency or buckle or any(B["delta_t"] or B.get("temps") for B in Bs) or any(v for B in Bs for _n, vals in B["dsp"] for v in vals.values()):
                 raise ValueError("完全法瞬态不能带温度载荷或非零的强制位移")
             if n_nodes * len(dynamic["times"]) > DT.MAX_NODE_OUTPUTS:
                 raise TooBig(f"{n_nodes} 个节点 × {len(dynamic['times'])} 个输出时刻，结果文件太大：请把输出间隔调大，"
                              f"最多 {int(DT.MAX_NODE_OUTPUTS / n_nodes)} 个输出时刻")
+            if dynamic.get("velocity") and any(B.get("hexes") is not None for B in Bs):
+                raise ValueError("跌落、起步速度这一版只用四面体网格：把网格单元改成四面体")
+            if dynamic.get("floor"):
+                fl, off = DP.make_floor(Bs, conns, dynamic["floor"], off, dynamic["penalty_scale"])
+                dynamic = {**dynamic, "_floor": fl}
+                setup = {**setup, "dynamic": dynamic}
         linear_static = not (creep or dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
             return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
@@ -2555,8 +2856,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
                      frequency=frequency, prestress=prestress, solver=solver, links=links,
                      tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic, error_print=want_err,
-                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep)
-        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links)
+                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep, remote=(rigid, soft_rp))
+        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links, remote=(rigid, soft_rp))
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
             return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
@@ -2567,7 +2868,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         if dynamic:
             return _direct_result(ccx, tmp, setup, Bs, conns, 2 if (bolts or any(L.get("adj") for L in links)) else 1, n_nodes, n_el, t0)
         try:
-            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"))
+            stop_s = setup.get("stop_after_s")             # 求塑性极限：到时限就停，用已收敛到的载荷（细则-F16 决定 4）
+            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"),
+                     watch=(lambda t: t < stop_s and not _load_stuck(os.path.join(tmp, "job.sta"))) if stop_s else None)
+            stuck = bool(stop_s) and (_load_stuck(os.path.join(tmp, "job.sta")) or (r.returncode != 0 and not r.stopped))
+            if stop_s and r.stopped and r.seconds < stop_s and not stuck:
+                raise Cancelled("已停止，没有留下结果")
         except SlowIterative as e:
             slow = str(e)
             r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")
@@ -2594,7 +2900,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S))
         frd = os.path.join(tmp, "job.frd")
         dat = os.path.join(tmp, "job.dat")
-        if r.returncode < 0 or _crashed(r):
+        if (r.returncode < 0 or _crashed(r)) and not getattr(r, "stopped", False):
             raise TooBig(f"计算被系统中止（退出码 {r.returncode}，多半是内存不够）：请把网格尺寸调大")
         history = _read_dat_totals(dat, {n for n, _ in sup_sets}) if nonlin else []
         partial = False
@@ -2610,9 +2916,12 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 if os.path.exists(os.path.join(tmp, name)):
                     shutil.copy(os.path.join(tmp, name), os.path.join(setup["keep_dir"], name))
         if frequency:
-            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check")))
+            res = _modal_result(Bs, tmp, n_nodes, n_el, t0, prestress, want_rigid=bool(setup.get("rigid_check") or setup.get("rotor")))
+            if setup.get("rotor"):                                     # 转子动力学（细则-F18）：投影陀螺项要用单元和各面的节点
+                res[0]["rotor_raw"] = [{"id": B["id"], "tets": B["tets"], "conn": B["conn"], "masses": B.get("masses", {}),
+                                        "rho": B["mat"]["density_kg_m3"] * 1e-12} for B in Bs]
             if setup.get("mass_total"):                                # 总质量（t）：含支承面上的质量（CalculiX 报的“总有效质量”不含）
-                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs)
+                res[0]["mass_t"] = sum(B["mass_t"] + sum(B.get("masses", {}).values()) for B in Bs) + sum(m for _n, m in RP.soft_masses(soft_rp))
             if setup.get("accel_dirs"):                                # 频率步是第 1 步，惯性静力从第 2 步起
                 ids = res[0]["node_ids"]
                 res[0]["accel_static"] = []
@@ -2639,11 +2948,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             raise RuntimeError("求解失败：第一个增量就没有收敛（检查约束是否足够、载荷是否过大）")
         if setup.get("rates_only"):                        # 压溃分析只要载荷—位移历程（细则-F15 决定 3）
             last = history[-1]["load_fraction"] if partial and history else None
+            if stop_s:
+                return {"fraction": history[-1]["load_fraction"] if history else 0.0, "completed": not partial, "reached": stuck and partial,
+                        "nodes": n_nodes, "elements": n_el, "seconds": round(time.time() - t0, 1)}
             return {"rates": _frd_rates(frd, last), "completed": not partial, "nodes": n_nodes, "elements": n_el,
                     "seconds": round(time.time() - t0, 1)}
         blocks = _read_blocks(frd, upto)
         bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
-        aux = _read_dat_nodes(dat, "LKAUX") if links else {}
+        aux = _read_dat_nodes(dat, "LKAUX") if links or rigid or soft_rp else {}
         if superpose:                                    # 线性模型的螺栓预紧：两步相加（见 _write_multi 的 superpose）
             blocks, bolt_sof, aux = _superpose(frd, dat, blocks, bolt_sof, aux, links)
         disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
@@ -2840,6 +3152,14 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
     slip_m = sum(_contact_couple(c, Bs, P, disp, blocks.get("CONTACT") or {}) for c in conns if c["type"] == "contact")
     # 大变形：平衡在变形后的位置上成立，力矩按变形后的位置算（节点力的方向 CalculiX 已按整体坐标给出，载荷方向不随转动）
     Pb = {n: np.asarray(p) + np.asarray(disp.get(n, [0, 0, 0])[:3]) for n, p in P.items()} if nlgeom else P
+    if rigid or soft_rp:                                   # 远端点（细则-F19）：约束给面的力并进反力
+        stats["remote_points"], push = RP.result(rigid, soft_rp, disp, forc, ext, aux, P)
+        for x in stats["remote_points"]:
+            x["body"] = Bs[x.pop("body_index")]["id"]
+        for n, f in push.items():
+            cur = spring_r.setdefault(int(n), [0.0, 0.0, 0.0])
+            spring_r[int(n)] = [cur[i] + float(f[i]) for i in range(3)]
+            link_f[int(n)] = link_f.get(int(n), np.zeros(3)) + np.asarray(f, float)
     rf_c = _constrained_rf(sup_dofs, forc, ext, link_f)
     stats["balance"] = _balance(ext, rf_c, Pb, springs=spring_r, slip_moment=slip_m)
     if body_f:
@@ -2976,8 +3296,23 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P, "stress": stress,                       # 应力张量、节点所属实体：疲劳用（细则-F11）
                             "node_body": {int(n): int(k) for n, k in zip(allid, node_body)},
-                            "stretch": stretch, "error_parts": err_parts, "body_h_mm": [float(B["h"]) for B in Bs],
+                            "crack": _crack_fields(Bs, disp), "stretch": stretch, "work_nmm": sum(float(np.dot(f, disp[n])) for B in Bs for n, f in B["forces"].items() if n in disp),
+                             "error_parts": err_parts, "body_h_mm": [float(B["h"]) for B in Bs],
                             "eval_nodes": {int(n) for n in allid[ok]}}   # 与最大应力同一个评估区（排除约束面附近）
+
+
+def _crack_fields(Bs, disp) -> dict | None:
+    """带裂纹的那个实体：沿前缘的 J 与 K（细则-F16）"""
+    B = next((b for b in Bs if b.get("crack")), None)
+    if B is None:
+        return None
+    n = max(B["P"]) + 1
+    X, U = np.zeros((n, 3)), np.zeros((n, 3))
+    for k, p in B["P"].items():
+        X[k] = p
+        U[k] = disp.get(k, [0, 0, 0])[:3]
+    return {"frame": B["crack"], "field": CK.intensity(B["crack"], X, B["tets"], U, float(B["mat"]["elastic_modulus_mpa"]),
+                                                       float(B["mat"]["poisson_ratio"]), B.get("body_density"))}
 
 
 def _links(Bs, links_in, off):
@@ -3291,7 +3626,7 @@ def _only_link(c, conns, side) -> bool:
     return sum(1 for x in conns if k in (x["a_body"], x["b_body"])) == 1
 
 
-def _contact_prep(Bs, conns, bolts, pressed_expected=False, links=()):
+def _contact_prep(Bs, conns, bolts, pressed_expected=False, links=(), springs=True):
     """细则-F4 决定 5：算前查每个接触对的初始间隙；零件没有支承、也没有绑定到有支承的零件、只靠接触挂着时，
     加很软的接地稳定弹簧（总刚度 STAB_K_REL × E × 对角线长，分到最多 STAB_NODES 个角点、三个方向），返回加了哪些"""
     P = {}
@@ -3317,7 +3652,7 @@ def _contact_prep(Bs, conns, bolts, pressed_expected=False, links=()):
                 grew = True
     floating = [k for k in range(len(Bs)) if k not in anch
                 and any(c["type"] == "contact" and k in (c["a_body"], c["b_body"]) for c in conns)]
-    if not floating:
+    if not floating or not springs:
         return None
     nodes, ktot = [], 0.0
     for k in floating:

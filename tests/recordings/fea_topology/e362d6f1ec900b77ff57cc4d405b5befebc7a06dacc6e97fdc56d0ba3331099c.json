@@ -1,0 +1,32 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/1",
+  "request_key": "e362d6f1ec900b77ff57cc4d405b5befebc7a06dacc6e97fdc56d0ba3331099c",
+  "response": {
+    "id": "e318a77a-eaf1-4bca-8a6c-834b3716391e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 40,
+          "quote": "留四成"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "沿 y 方向等截面，水刀切割",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

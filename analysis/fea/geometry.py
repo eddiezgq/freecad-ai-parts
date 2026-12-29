@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import tempfile
 import threading
@@ -16,10 +17,24 @@ import numpy as np
 _LOCK = threading.Lock()           # gmsh 是全局状态，同一进程里一次只做一件事
 
 
+_GMSH_TOUCHES = ("PATH", "PYTHONPATH")
+
+
+def _restore_env() -> None:
+    """gmsh.initialize() 在 C 层改本进程的 PATH、PYTHONPATH；Windows 上 PATH 太长时还会截断（问渠 CAD 里 5365 字变 305 字），
+    此后本进程起的程序找不到动态库、起不来（退出码 0xC0000135）。os.environ 里还是原来的值，写回去。"""
+    for k in _GMSH_TOUCHES:
+        if k in os.environ:
+            os.environ[k] = os.environ[k]                    # 不是白写：赋值会 putenv
+        else:
+            os.unsetenv(k)
+
+
 def _gmsh():
     import gmsh
     if not gmsh.isInitialized():
         gmsh.initialize(interruptible=False)
+        _restore_env()
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.option.setNumber("General.Verbosity", 1)
     return gmsh
@@ -146,6 +161,72 @@ def faces(step_path, size_hint=None, with_mesh=False):
 CONCAVE_DOT = 0.1          # ADR-0249：t₁·n₂ > 0.1（两面夹角约 > 186°）算凹棱；相切的圆角过渡（≈ 0）不算
 
 
+MANY_FACES = 200                     # 面多于此数：平面之间的棱用表面三角形判凹凸，不逐面问几何内核
+
+
+def _fold_from_mesh(gmsh) -> dict:
+    """{棱: 面 1 指向面内的切向 · 面 2 的外法向}，只含两侧都是平面的棱。
+    表面划一层粗三角形，按“共用一条边的两个三角形走向相反”把朝向传遍整张表面，再用体积的正负定出朝外；代价与面数成正比"""
+    plane = {f for _, f in gmsh.model.getEntities(2) if gmsh.model.getType(2, f) == "Plane"}
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 0)
+    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+    gmsh.model.mesh.generate(2)
+    ids, xyz, _ = gmsh.model.mesh.getNodes()
+    at = {int(n): k for k, n in enumerate(ids)}
+    xyz = np.asarray(xyz).reshape(-1, 3)
+    tris, owner = [], []
+    for _, f in gmsh.model.getEntities(2):
+        for kind, _t, nodes in zip(*gmsh.model.mesh.getElements(2, f)):
+            if kind == 2:
+                q = [at[int(n)] for n in nodes]
+                tris += [q[k:k + 3] for k in range(0, len(q), 3)]
+                owner += [f] * (len(q) // 3)
+    by_edge: dict = {}
+    for k, (a, b, c) in enumerate(tris):
+        for u, v in ((a, b), (b, c), (c, a)):
+            by_edge.setdefault((min(u, v), max(u, v)), []).append((k, u < v))
+    sign = np.zeros(len(tris))
+    for start in range(len(tris)):
+        if sign[start]:
+            continue
+        sign[start], todo, part = 1, [start], [start]
+        while todo:
+            k = todo.pop()
+            a, b, c = tris[k]
+            for u, v in ((a, b), (b, c), (c, a)):
+                pair = by_edge[(min(u, v), max(u, v))]
+                if len(pair) != 2:
+                    continue
+                for j, way in pair:
+                    if j != k and not sign[j]:
+                        sign[j] = sign[k] * (-1 if way == (u < v) else 1)
+                        todo.append(j)
+                        part.append(j)
+        T = xyz[np.array([tris[k] for k in part])]
+        if float(np.einsum("i,ij,ij->", sign[part], T[:, 0], np.cross(T[:, 1], T[:, 2]))) < 0:
+            sign[part] *= -1
+    out = {}
+    for _, e in gmsh.model.getEntities(1):
+        up, _ = gmsh.model.getAdjacencies(1, e)
+        fs = [int(f) for f in up]
+        if len(fs) != 2 or not (fs[0] in plane and fs[1] in plane):
+            continue
+        for kind, _t, nodes in zip(*gmsh.model.mesh.getElements(1, e)):
+            if kind != 1 or e in out:
+                continue
+            u, v = at[int(nodes[0])], at[int(nodes[1])]
+            side = {owner[k]: k for k, _w in by_edge.get((min(u, v), max(u, v)), [])}
+            if set(side) != set(fs):
+                continue
+            t0, t1 = tris[side[fs[0]]], tris[side[fs[1]]]
+            tan = (xyz[v] - xyz[u]) / np.linalg.norm(xyz[v] - xyz[u])
+            into = xyz[next(k for k in t0 if k not in (u, v))] - xyz[u]
+            into = into - (into @ tan) * tan
+            n2 = sign[side[fs[1]]] * np.cross(xyz[t1[1]] - xyz[t1[0]], xyz[t1[2]] - xyz[t1[0]])
+            out[int(e)] = float(into @ n2 / max(np.linalg.norm(into) * np.linalg.norm(n2), 1e-30))
+    return out
+
+
 def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
     """实体上的凹棱（两面夹角 > 180°，没倒圆的内角）：理论上的应力奇异线（ADR-0249，线索 #58(2)）。
     判据：棱上取点 p，面 1 上垂直于棱、指向面 1 内部的切向 t₁，面 2 的外法向 n₂；t₁·n₂ > 0 即面 1 伸到面 2 的外侧 = 凹。
@@ -156,13 +237,26 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
         vols = load_step(gmsh, step_path, tmp)
         vt = [t for _, t in vols]
 
+        kind, side = {}, {}
+        fold = _fold_from_mesh(gmsh) if len(gmsh.model.getEntities(2)) > MANY_FACES else {}
+
+        def flat(f):
+            if f not in kind:
+                kind[f] = gmsh.model.getType(2, f) == "Plane"
+            return kind[f]
+
         def outward(f, p, sign_at):
-            """面 f 在棱上点 p 处的外法向；朝向在面内离棱一小段的 sign_at 处判（棱上另一块面会干扰 isInside）"""
+            """面 f 在棱上点 p 处的外法向；朝向在面内离棱一小段的 sign_at 处判（棱上另一块面会干扰 isInside）。
+            平面的朝向处处相同，只判一次（小平面拼成的零件有几千条棱，逐处判要十几分钟，细则-F21）"""
             n = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(p))), float)
             n /= max(np.linalg.norm(n), 1e-30)
+            if f in side:
+                return side[f] * n
             m = np.array(gmsh.model.getNormal(f, gmsh.model.getParametrization(2, f, list(sign_at))), float)
             eps = 1e-4 * max(1.0, np.linalg.norm(p))
             inside = any(gmsh.model.isInside(3, v, list(sign_at + eps * m / max(np.linalg.norm(m), 1e-30))) for v in vt)
+            if flat(f):
+                side[f] = -1.0 if inside else 1.0
             return -n if inside else n
 
         def into_face(f, p, tan, n):
@@ -182,12 +276,17 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
             if len(fs) != 2:
                 continue
             lo, hi = gmsh.model.getParametrizationBounds(1, e)
-            pts, hits = [], 0
+            pts, hits, last = [], 0, (int(fold[e] > CONCAVE_DOT) if e in fold else None)
+            straight = flat(fs[0]) and flat(fs[1])                    # 两个平面的交线：各处夹角相同，只判一处
             for k in range(samples):
                 u = lo[0] + (hi[0] - lo[0]) * (k + 1) / (samples + 1)
                 p = np.array(gmsh.model.getValue(1, e, [u]), float)
                 tan = np.array(gmsh.model.getDerivative(1, e, [u]), float)
                 tan /= max(np.linalg.norm(tan), 1e-30)
+                if straight and last is not None:
+                    pts.append([round(float(x), 4) for x in p])
+                    hits += last
+                    continue
                 try:
                     eps = 1e-3 * max(1.0, np.linalg.norm(p))
                     nn = []
@@ -200,8 +299,8 @@ def concave_edges(step_path: str, samples: int = 3) -> list[dict]:
                 except Exception:  # noqa: BLE001, S112  个别退化的棱（缝合线、极点）取不到法向：跳过
                     continue
                 pts.append([round(float(x), 4) for x in p])
-                if float(np.dot(t1, n2)) > CONCAVE_DOT:
-                    hits += 1
+                last = int(float(np.dot(t1, n2)) > CONCAVE_DOT)
+                hits += last
             if pts and hits * 2 > len(pts):
                 out.append({"id": int(e), "points": pts, "length_mm": round(gmsh.model.occ.getMass(1, e), 4)})
     return out

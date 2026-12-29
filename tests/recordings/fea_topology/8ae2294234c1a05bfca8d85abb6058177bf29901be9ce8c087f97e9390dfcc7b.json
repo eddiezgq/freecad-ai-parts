@@ -1,0 +1,37 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "8ae2294234c1a05bfca8d85abb6058177bf29901be9ce8c087f97e9390dfcc7b",
+  "response": {
+    "id": "msg_011CiV5kS3ge65e4HBLun4J3",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 40,
+          "quote": "Make it 40% lighter"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": {
+        "quote": "walls at least 7 mm",
+        "unit": "mm",
+        "value": 7
+      },
+      "questions": [],
+      "symmetry": [
+        {
+          "axis": "x",
+          "quote": "symmetric left to right"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

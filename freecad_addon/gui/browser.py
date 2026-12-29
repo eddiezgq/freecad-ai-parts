@@ -22,6 +22,7 @@ from freecad_addon.gui import view_drop
 from freecad_addon.gui.fixture_dialog import FixtureDialog
 from freecad_addon.gui.host import ToolsHost, _parse, get_host
 from freecad_addon.gui.structural_dialog import StructuralDialog
+from freecad_addon.gui.vscroll import VScroll
 from kb import completeness, taxonomy
 from kb import templates as tpl
 
@@ -113,7 +114,7 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         lay.addLayout(buttons)
         lay.addWidget(self.status)
         lay.addWidget(self.detail, 3)
-        self.setWidget(body)
+        self.setWidget(VScroll(body))
 
         self.tree.itemSelectionChanged.connect(lambda *_: self._category_changed())
         self.library_choice.currentIndexChanged.connect(lambda *_: self.reload_tree(keep_node=False))
@@ -372,6 +373,9 @@ class LibraryBrowser(QtWidgets.QDockWidget):
         self.status.setText(T(f"已放入 {label}（{len(model.joints)} 个关节，在“关节”窗口里转）"))
 
     # ------------------------------------------------------------ 详情
+
+    def relang(self) -> None:
+        self._show_detail()
 
     def _show_detail(self) -> None:
         if self._tpl_rows or self.current_category == tpl.CATEGORY:

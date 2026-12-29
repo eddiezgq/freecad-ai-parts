@@ -1,0 +1,65 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "fracture_fad_f16",
+    "bodies": [
+      {
+        "id": "b",
+        "step_path": "b.step",
+        "material": "6061-T6",
+        "fracture": {
+          "toughness_mpa_sqrt_m": 30,
+          "toughness_basis": "示例参数，非真实材料",
+          "yield_mpa": 275,
+          "ultimate_mpa": 310
+        }
+      }
+    ],
+    "supports": [
+      {
+        "type": "fixed",
+        "body": "b",
+        "faces": [
+          1
+        ]
+      }
+    ],
+    "loads": [
+      {
+        "type": "pressure",
+        "body": "b",
+        "faces": [
+          2
+        ],
+        "value_mpa": -10
+      }
+    ],
+    "cracks": [
+      {
+        "id": "k",
+        "body": "b",
+        "shape": "surface",
+        "center_mm": [
+          0,
+          0,
+          0
+        ],
+        "depth_mm": 2,
+        "half_length_mm": 4,
+        "size_basis": "示例：磁粉探伤测得"
+      }
+    ],
+    "steps": [
+      {
+        "id": "f",
+        "type": "fracture",
+        "crack": "k",
+        "required_factor": 2,
+        "limit_load": {
+          "method": "compute",
+          "time_limit_s": 600
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "instance": {
+    "format": "fea-study/1",
+    "name": "rotor",
+    "bodies": [
+      {
+        "id": "shaft",
+        "step_path": "shaft.step",
+        "material": "Q235"
+      }
+    ],
+    "supports": [],
+    "connections": [
+      {
+        "type": "bearing",
+        "id": "b1",
+        "a": {
+          "body": "shaft",
+          "faces": [
+            3
+          ]
+        },
+        "axis_dir": [
+          0,
+          0,
+          1
+        ],
+        "radial_stiffness_n_per_mm": 43780,
+        "axial": "fixed"
+      },
+      {
+        "type": "bearing",
+        "id": "b2",
+        "a": {
+          "body": "shaft",
+          "faces": [
+            5
+          ]
+        },
+        "axis_dir": [
+          0,
+          0,
+          1
+        ],
+        "radial_stiffness_n_per_mm": 43780
+      }
+    ],
+    "steps": [
+      {
+        "id": "r",
+        "type": "rotor",
+        "axis": {
+          "origin_mm": [
+            0,
+            0,
+            0
+          ],
+          "dir": [
+            0,
+            0,
+            1
+          ]
+        },
+        "max_speed_rpm": 30000
+      }
+    ]
+  }
+}

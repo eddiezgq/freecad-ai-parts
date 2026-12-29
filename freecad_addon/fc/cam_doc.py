@@ -19,6 +19,44 @@ class CamDocError(ValueError):
     pass
 
 
+def turn_alignment(shape):
+    """车削件轴线不沿 Z（平缝机卡点 ⑤，ADR-0322）：找面积最大的那组同轴圆柱面，返回把它的轴线转到 Z 轴、过原点的 FreeCAD.Placement；
+    已经在 Z 轴上、或找不到圆柱面返回 None"""
+    import FreeCAD
+
+    groups: list = []                        # [(方向, 轴上一点, 面积)]
+    for f in shape.Faces:
+        srf = f.Surface
+        if type(srf).__name__ != "Cylinder":
+            continue
+        d = FreeCAD.Vector(srf.Axis).normalize()
+        c = FreeCAD.Vector(srf.Center)
+        for g in groups:
+            gd, gc = g[0], g[1]
+            if abs(abs(gd.dot(d)) - 1) < 1e-6 and (c - gc).cross(gd).Length < 1e-4:
+                g[2] += f.Area
+                break
+        else:
+            groups.append([d, c, f.Area])
+    if not groups:
+        return None
+    d, c, _a = max(groups, key=lambda g: g[2])
+    if abs(abs(d.z) - 1) < 1e-6 and c.cross(d).Length < 1e-6:     # 已经沿 Z、过原点
+        return None
+    if d.z < -1e-9 or (abs(d.z) <= 1e-9 and (d.x < 0 or (abs(d.x) < 1e-9 and d.y < 0))):
+        d = -d                                # 方向取向上 / 向 +X：同一零件每次摆的一样
+    rot = FreeCAD.Rotation(d, FreeCAD.Vector(0, 0, 1))
+    cr = rot.multVec(c)
+    return FreeCAD.Placement(FreeCAD.Vector(-cr.x, -cr.y, 0.0), rot)
+
+
+def aligned(shape, pl):
+    """形体按摆正的位姿刚体变换（不改曲面类型）"""
+    sh = shape.copy()
+    sh.transformShape(pl.toMatrix())
+    return sh
+
+
 def turn_features(shape) -> dict:
     """回转体 → {"segments": [[d, L], …]（从左到右）, "chamfer_mm", "grooves": [...], "bore": [[d, 深], …] 或 []}"""
     bb = shape.optimalBoundingBox(False, False)            # BoundBox 按三角化估、偏松：端面上有斜孔时 ZMax 高出端面几 mm（ADR-0196）
@@ -1024,13 +1062,14 @@ REAM_THROUGH = 1.0     # 通孔铰 / 镗出孔底多少 mm（刀具库没写铰�
 RULE_KIND = {"rough3d": "adaptive", "rest3d": "adaptive",   # 三维开粗按自适应开粗的规则取切削参数（ADR-0167）
              "thread_ext": "thread_mill",                        # 铣外螺纹按铣螺纹（ADR-0294）
              "steep_shallow": "surface", "scallop": "surface", "pencil": "surface", "rest_finish": "surface", "flat": "surface",
-             "spiral": "surface", "radial": "surface", "parallel": "surface", "zlevel": "surface"}   # 三维精加工按曲面精铣（ADR-0168）；平行 ADR-0263、等高 ADR-0264
+             "spiral": "surface", "radial": "surface", "parallel": "surface", "zlevel": "surface",
+             "project": "surface"}   # 三维精加工按曲面精铣（ADR-0168）；平行 ADR-0263、等高 ADR-0264、投影 ADR-0363
 
 
 def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool = False, rest: bool = False, profile: bool = True,
               surface: bool = False, waterline: bool = False, rough3d: bool = False, rest3d: bool = False,
               steep_shallow: bool = False, scallop: bool = False, pencil: bool = False, rest_finish: bool = False,
-              flat: bool = False, spiral: bool = False, radial: bool = False, parallel: bool = False, zlevel: bool = False,
+              flat: bool = False, spiral: bool = False, radial: bool = False, parallel: bool = False, zlevel: bool = False, project: bool = False,
               drill: bool = True,
               holes: bool = True, taps: bool = False, thread_mill: bool = False, face: bool = False, chamfer: bool = True,
               stock_top: float = 0.0,
@@ -1081,7 +1120,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
             feed = params["fz"] * z * rpm
             spec = {"type": kind if kind in ("pocket", "cbore", "face", "adaptive", "rest", "helix", "surface", "waterline", "rough3d", "rest3d",
                                                   "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
-                                                  "parallel", "zlevel")
+                                                  "parallel", "zlevel", "project")
                     else "profile",
                     "tool": tool, "number": n, "rpm": round(rpm),
                     "feed_mm_min": round(feed, 1), "plunge_mm_min": round(feed / 3, 1), "step_down_mm": params["ap"], **extra}
@@ -1347,7 +1386,7 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                     ap2 = min(1.0, 0.25 * t2["diameter_mm"])
                     add("rest3d", "三维残料开粗", t2, {"step_over_pct": 20.0})
                     ops[-1]["step_down_mm"] = ap2         # 残料层深取小：大刀留下的台阶都要铣到（层深 1 mm 或 1/4 刀径）
-    if steep_shallow or scallop or pencil or rest_finish or spiral or radial or parallel or zlevel:   # 平行（ADR-0263）、等高（ADR-0264）同选刀； 三维精加工四件套（螺旋、放射 ADR-0231 同选刀）（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
+    if steep_shallow or scallop or pencil or rest_finish or spiral or radial or parallel or zlevel or project:   # 平行（ADR-0263）、等高（ADR-0264）同选刀； 三维精加工四件套（螺旋、放射 ADR-0231 同选刀）（ADR-0168）：最大的球头刀精加工，残料精加工、清根用比它小的
         balls = sorted((t for t in lib["tools"] if t["kind"] == "ball_endmill" and "diameter_mm" in t), key=lambda t: t["diameter_mm"])
         if not balls:
             notes.append("三维精加工：刀具库里没有球头刀")
@@ -1364,6 +1403,8 @@ def mill_plan(shape, lib: dict, iso: str, *, pocket: bool = True, adaptive: bool
                 add("parallel", "平行精加工", big, {})
             if zlevel:
                 add("zlevel", "等高精加工", big, {})
+            if project:                               # 投影精加工（ADR-0363）：多半是曲面上刻线，用最小的球头刀
+                add("project", "投影精加工", balls[0], {})
             if spiral:
                 add("spiral", "螺旋精加工", big, {})
             if radial:

@@ -32,6 +32,7 @@ class AiDesignPanel:
         self.library, self.enterprise, self.client_factory = library, enterprise, client_factory
         self.out: dict | None = None
         self.placed: dict | None = None
+        self.placed_as = ""                       # 放进文档时用的名称
         self.form = QtWidgets.QWidget()
         self.form.setWindowTitle(T("AI 设计零件（AI 设计，代码校核，人确认）"))
         lay = QtWidgets.QVBoxLayout(self.form)
@@ -42,9 +43,9 @@ class AiDesignPanel:
         self.kind.currentIndexChanged.connect(self._kind_changed)
         row.addWidget(self.kind, 1)
         lay.addLayout(row)
-        need = QtWidgets.QLabel(T("需求原话（转速、电机、机构参数、轴向位置、材料……；轴承型号可以不指定）"))
-        need.setWordWrap(True)
-        lay.addWidget(need)
+        self.need = QtWidgets.QLabel(T(C.HINT))
+        self.need.setWordWrap(True)
+        lay.addWidget(self.need)
         self.text = QtWidgets.QPlainTextEdit()
         lay.addWidget(self.text, 1)
         row = QtWidgets.QHBoxLayout()
@@ -99,6 +100,7 @@ class AiDesignPanel:
         """换零件类型：示例按钮、默认名称跟着换；已经载入的示例原话清掉（示例只对本类型的录制有效）"""
         k = self.part_type()
         self.example.setText(T("载入示例：") + T(C.EXAMPLE_NAMES[k]))
+        self.need.setText(T(C.HINTS.get(k, C.HINT)))
         if self.name.text().strip() in {T(n) for n in C.DEFAULT_NAMES.values()}:
             self.name.setText(T(C.DEFAULT_NAMES[k]))
         if self.replay:
@@ -194,6 +196,18 @@ class AiDesignPanel:
         if out.get("model") and out["model"].get("readback") == "pass":
             self.place()
 
+    def _views(self):
+        """三个页签按设计结果写（切换语言时也用）"""
+        res = self.out["result"]
+        self.views["conditions"].setHtml(C.conditions_html(res))
+        self.views["rounds"].setHtml(C.rounds_html(res))
+        self.views["questions"].setHtml(C.questions_html(res) + (C.drawing_html(self.placed["marks"], self.placed["todo"]) if self.placed else ""))
+
+    def relang(self):
+        self.example.setText(T("载入示例：") + T(C.EXAMPLE_NAMES[self.part_type()]))     # 两段拼成的，整句对不上表
+        if self.out:
+            self._views()
+
     def place(self):
         from PySide import QtWidgets
 
@@ -204,15 +218,24 @@ class AiDesignPanel:
 
         doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("AiDesign")
         try:
-            segs = C.segments(self.out["result"], self.library.get)
             kind = self.out.get("kind") or C.PART_TYPES[0]
-            self.placed = D.place(doc, self.out, segs, name=self.name.text().strip() or T(C.DEFAULT_NAMES[kind]),
-                                  drawing_no=self.drawing_no.text().strip(), **C.drawing_extras(self.out["result"]))
+            name, no = self.name.text().strip() or T(C.DEFAULT_NAMES[kind]), self.drawing_no.text().strip()
+            self.placed_as = name
+            if C.is_part(self.out["result"]):
+                from freecad_addon.fc import ai_part_doc
+
+                self.placed = ai_part_doc.place(doc, self.out, name=name, drawing_no=no, get=self.library.get)
+            else:
+                segs = C.segments(self.out["result"], self.library.get)
+                self.placed = D.place(doc, self.out, segs, name=name, drawing_no=no, get=self.library.get, **C.drawing_extras(self.out["result"]))
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有放进文档：{exc}"))
             return
         n = len(self.placed["dimension_checks"])
         self.model_info.setText(self.model_info.text() + "\n" + T(f"已放进文档：三维模型、工程图（{n} 个尺寸与设计数据一致）、BOM 表"))
+        self.views["questions"].setHtml(C.questions_html(self.out["result"]) + C.drawing_html(self.placed["marks"], self.placed["todo"]))
+        if self.placed["todo"]:
+            self.model_info.setText(self.model_info.text() + "\n" + T(f"图上有 {len(self.placed['todo'])} 项没有依据、没标，出图前请人补：见“AI 的问题”页"))
         if FreeCADGui.activeDocument() is not None and FreeCADGui.activeDocument().activeView() is not None:
             FreeCADGui.SendMsgToActiveView("ViewFit")
         self.ok.setEnabled(not self.out.get("replay") and self.enterprise is not None)
@@ -228,13 +251,16 @@ class AiDesignPanel:
         except Exception as exc:  # noqa: BLE001 — 显示给人
             self.model_info.setText(self.model_info.text() + "\n" + T(f"没有入库：{exc}"))
             return
-        if self.placed:
-            tpl = self.placed["page"].Template
-            texts = dict(tpl.EditableTexts)
-            if "approval_person" in texts:
-                texts["approval_person"] = self.by.text().strip()
-                texts["identification_number"] = self.drawing_no.text().strip()
-                tpl.EditableTexts = texts
+        no, name, by = (w.text().strip() for w in (self.drawing_no, self.name, self.by))
+        pages = (self.placed.get("pages") or [self.placed["page"]]) if self.placed and self.placed["page"] is not None else []
+        for i, page in enumerate(pages, 1):
+            tpl = page.Template
+            tpl.EditableTexts = C.signed_texts(dict(tpl.EditableTexts), drawing_no=no + (f"-{i}" if len(pages) > 1 else ""), by=by, enterprise=self.vendor.text().strip(),
+                                               date=time.strftime("%Y-%m-%d"), was=self.placed_as, name=name)
+        for o in [*pages, self.placed.get("part")] if self.placed else []:
+            if o is not None and self.placed_as:                  # 设计完才起的名字：树上的零件、图纸跟着改
+                o.Label = o.Label.replace(self.placed_as, name)
+        self.placed_as = name
         self.model_info.setText(self.model_info.text() + "\n" + T(f"已入企业库：{comp['id']}（确认人 {self.by.text().strip()}）"))
         self._refresh_browser()
         self.ok.setEnabled(False)

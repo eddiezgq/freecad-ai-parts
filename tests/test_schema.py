@@ -120,6 +120,9 @@ TOP_LEVEL = {
     "extraction": "extraction.schema.json",
     "fea-study": "fea-study.schema.json",          # ADR-0093
     "ortho-material": "ortho-material.schema.json",  # ADR-0313
+    "crack-growth": "crack-growth.schema.json",    # ADR-0326
+    "fea-design": "fea-design.schema.json",        # ADR-0338
+    "fea-topology": "fea-topology.schema.json",    # ADR-0355
     "mbd-model": "mbd-model.schema.json",          # ADR-0097
     "mbd-study": "mbd-study.schema.json",          # ADR-0097 D7b
     "cam-machine": "cam-machine.schema.json",      # ADR-0105

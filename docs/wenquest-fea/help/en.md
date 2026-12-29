@@ -42,13 +42,14 @@ Accuracy is documented in the *WenQuest FEA Verification Manual* installed with 
 | Elastic-plastic material, large deformation | | ✓ |
 | Harmonic response, random vibration, response spectrum, transient | | ✓ |
 | Added mass, shells, beams, load combinations | | ✓ |
+| Topology optimization | | ✓ |
 | Large models over 200,000 elements | | ✓ |
 
 When the free edition reaches a Pro feature, it says which feature and how to enable it; it never produces a partial result. The license only decides whether Pro features are available; it never changes any result or check verdict.
 
 # Where the commands are
 
-- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Report, Result curves; the menu also has "Thermal · fatigue".
+- **Solve menu and toolbar** (in the FEM workbench, before "Run solver calculations"): Draft from one sentence (AI), Geometry preparation, Analysis setup, Compute and check, Design variants, Topology optimization, Report, Result curves; the menu also has "Thermal · fatigue".
 - **Help menu** (before "About FreeCAD"): WenQuest FEA: License…; WenQuest FEA: AI key…; About WenQuest FEA.
 
 ![The buttons in the FEM workbench](img/en-buttons.png)
@@ -153,7 +154,7 @@ After the run, the Analysis node gets a "Fatigue life (lg cycles)" contour pipel
 **Dynamic step types** (F13): choose the type in the step table and write parameters as "name=value".
 
 - **Prestressed modal**: write "Prestress=yes" for a modal step. A static solution under the loads comes first, then the natural frequencies in that loaded state.
-  - For rotating parts add a centrifugal load; centrifugal stiffening and spin softening are included. Gyroscopic effects are not, so the result is not a rotor critical speed.
+  - For rotating parts add a centrifugal load; centrifugal stiffening and spin softening are included. Gyroscopic effects are not, so the result is not a rotor critical speed; use the "Rotor dynamics" step for that.
   - Assemblies with contact and bolts work too; contact is frozen in its state at the end of the static step. A contact pair that did not close gives **unknown**.
   - When the load exceeds the buckling load no frequency is given; the program says the structure is already unstable.
 - **Response spectrum**: the maximum response under an earthquake or shock spectrum, e.g. "Spectrum table Hz:m/s²=1:5, 10:20, 33:8, 100:8; Damping ratio=0.05; direction=1, 0, 0 / 0, 0, 1 * 0.65".
@@ -243,6 +244,84 @@ Keep in mind:
 Slender columns and flat plates keep carrying load after they buckle, so there is no highest load. The program then reports the factor at which displacement grows sharply. It is about 78 % of linear buckling whatever the imperfection. The maximum displacement for each imperfection is given as well: judge by the allowed deflection and stress.
 
 If loading stops while the stiffness has not dropped, the solver did not converge: the verdict is **unknown**, never loss of stability. For complete cylinders in axial compression the NASA SP-8007 empirical knockdown is also given and the lower value is used. A buckling shape is only an estimate of the real imperfection; for critical parts use the measured shape or test.
+
+**Cracks: will it break suddenly, and how many cycles remain** (F16): use these two steps when an inspection finds a crack, or to decide how often to inspect.
+
+1. In the "Cracks" table click **Add crack**, click the position on the surface in the 3D view (an edge for a corner crack), then click **Selected point → crack**.
+2. Enter the size, for example "Depth a mm=3; Half length c mm=4.5; Size basis=magnetic particle test". If the inspection found nothing, enter the smallest crack it can find. If no crack plane is given, it is set perpendicular to the largest tensile stress. A corner crack also needs "Depth direction".
+3. **Fracture (will the crack break suddenly)**: write "Crack=k1; Required factor=1.5; Compute plastic limit=yes" in the step, and "Toughness MPa·√m=…; Toughness source=…" in the fracture properties. The result gives stress intensity factors, the failure assessment diagram and how many times the load can still grow. The plastic limit takes from a few minutes to twenty minutes.
+4. **Crack growth (how many cycles remain)**: add "Growth library=…" to the fracture properties (click **Crack growth library…** for the list) and write "Crack=k1; Min/max load=0; Required cycles=100000; Inspection factor=3" in the step. Use 0 for zero to maximum and -1 for fully reversed loading. About ten crack sizes are solved.
+
+When you read the result:
+
+- **Fracture toughness has no default.** Published values for one grade can differ by a factor of two, so use a test value for your own material. Without it the verdict is **unknown**, and the program tells you the smallest toughness that would be safe.
+- Growth data for steel is the upper bound of the scatter, so the life is conservative. Data for aluminium is a mean line: cracks in about half of the parts grow faster, and a life below twice the requirement is **unknown**.
+- A crack pressed shut does not grow, and the program says so. A partly closed crack is **unknown**.
+- When the crack is about to break through, or leaves the trusted range of the data, the life stops there and is not extrapolated.
+- Welding residual stress, crack kinking, retardation after overloads, corrosion and cracks in shells are not covered.
+- In a part under internal pressure the fluid enters the crack and pushes it open. This version does not include that, so the result is on the unsafe side: add extra margin.
+
+**Rotor dynamics: at which speed does the shaft resonate** (F18): for spindles, pump shafts, fan shafts and other bodies of revolution. Every part in the analysis rotates.
+
+1. In the "Connections" table add a **Bearing**, pick the journal face only and leave the other side empty (grounded), then write the axis direction and the radial stiffness in N/mm. For a shaft clamped at one end use a fixed constraint.
+2. Add a **Rotor dynamics (critical speeds)** step and write "Point on axis mm=0,0,0; Axis direction=0,0,1; Maximum speed rpm=20000; Operating speed rpm=3000; Required separation (ratio)=0.2". You choose the last value; 20 % is common practice. Without it only the separation is reported, with no verdict.
+3. For a disc, gear or coupling that is not modelled, add a row to the "Rotor" table, pick the face it sits on and enter its mass and both inertias.
+4. If a bearing has different stiffness in two directions, damping or cross-coupled stiffness, add another row, pick the same journal face and enter kxx, kyy, cxx, cyy and their source.
+5. To see how far the shaft whirls, add an "Unbalance" row.
+
+Click **Result curves**: in the Campbell diagram, the dots where a frequency line meets the dotted "Frequency = speed" line are the critical speeds. Amplitude curves follow below.
+
+When you read the result:
+
+- **A natural frequency at rest is not a critical speed.** With a large disc the frequencies change as the shaft turns; the program includes the gyroscopic effect.
+- Unbalance excites forward whirl. If the bearings are equally stiff in both directions it does not excite backward whirl, which is listed for reference only. Torsional and axial modes are listed separately and are not critical speeds.
+- **Bearing stiffness has no default.** Without it the bearing is treated as fully rigid. The real critical speeds will be lower, so the verdict is **unknown**. A disc with mass but no inertia is also **unknown**.
+- Without damping the amplitude is unbounded exactly at a critical speed, so the curve is broken there.
+- With damping or cross-coupled stiffness the onset speed of instability is given: above it the whirl grows without any external force.
+- Bodies of revolution only. Keyways and small holes matter little and are accepted; square shafts, crankshafts and two-pole motor rotors are **unknown**.
+- Centrifugal stiffening, internal damping of the shaft, flexible foundations and run-up through resonance are not covered.
+
+**Drop** (F20): what happens when a product falls off a table. Choose the step "Drop", add no supports or loads, and fill in:
+
+- **Drop height mm** or **Impact speed m/s**, one of them only.
+- **Down direction**: sets how the part lands. 0, 0, -1 means the present -z side faces down; to land on a corner, point the direction at that corner.
+- **Friction coefficient** between part and floor. Required; write 0 for smooth.
+- End time, output interval and maximum step may stay blank; the program sets them from the contact time of the impact.
+
+The result gives the peak impact force, peak deceleration (multiples of g), contact time, stress, plastic strain left and rebound speed. "Result curve" shows the impact force over time, and "Deformation animation" plays the impact in true time order.
+
+Five checks run automatically, and a failed one gives **unknown**: energy balance, impulse equal to momentum change, same result with half the step, run long enough to leave the floor, fine enough mesh at the landing spot.
+
+Before you use it:
+
+- The floor does not deform, which is on the safe side. A real floor deforms and lowers the force.
+- If the stress is above yield, add plastic data and run again. Otherwise stress and force are both too high; the program reminds you.
+- No fracture or break-up. Only the first impact is computed, not a second hit after tipping over.
+- Do not let a flat face land perfectly square on the floor. That is an ideal case, and the force and deceleration come out unrealistically high (a small aluminium housing dropped from 1 m: 700,000 g landing flat, 1,300 g landing tilted). Tilt the down direction by a few degrees, for example 0.25, 0.15, -1.
+- Landing on a sharp corner or a ball is slow: model the rounded edges of the real part. If the run is expected to take more than 5 minutes, you are asked first.
+- Typical run time: about 20 minutes for a small housing with 5,000 nodes; several hours for 50,000 nodes, so simplify the part or use a larger mesh first.
+
+**One part striking another** (F20): use "Transient (full method)", add contact between the two parts, and enter **Starting velocity m/s part:x,y,z**, for example "Block: 0, 0, -0.5". Separate several parts with /; parts not listed start at rest. The result gives each part's final velocity. When there are no other loads, the energy balance is checked as well.
+
+**Remote points, motors not modelled, elastic supports** (F19): add a row to the "Remote points" table, choose the type, select faces in the 3D view, click "Selected faces → remote points", then fill in the parameters.
+
+- **Remote load**: a force acting at a point off the face, e.g. "Remote point mm=500, 0, 0; Force N=0, 0, 100". The moment follows from the distance.
+- **Remote support**: displacement and rotation given at a point off the face. Write 0 for held; leave blank for free. The result gives the reaction force and moment.
+- **Added mass**: a motor or gearbox that is not modelled. Give mass, centre of mass and three moments of inertia. **Fill in the inertia when a heavy item is mounted far out**: in the verification problem, leaving it out raises the second frequency by 10 %.
+- **Elastic support**: foundation or pad, given as stiffness per area.
+
+You choose the coupling:
+
+- **Rigid**: the faces move as one block; suits a face with a thick flange bolted on. Do not use stresses near it for design.
+- **Deformable**: the faces can deform and gain no stiffness; suits thin or soft mounting faces.
+
+When reading results:
+
+- Linear analyses only: not together with plasticity, large deformation, contact or bolts.
+- A rigidly coupled face must not share an edge with a fixed or bonded face; the program refuses and says why.
+- A spring or elastic support more than a million times stiffer than the part is judged **unknown**, most likely a unit error. To hold a face completely, use a fixed or remote support.
+
+**Deformation animation** (F19): after a run click **Deformation animation**, choose the static deformation or a mode, and a moving GIF is saved in the run folder. For static results the scale factor is written on the picture. A mode has shape but no magnitude, so its colours are not real displacements.
 
 **Large deformation of shells** (F15): write "large deformation=yes" in the static step. With a prescribed displacement the curve passes the highest load and marks the peak. Where load and displacement both turn back the solver cannot continue; it stops and says so.
 
@@ -391,6 +470,68 @@ The overall credibility verdict is one of three:
 - **Unknown**: data is missing, so no verdict is possible (for example the material has no yield strength). Missing data always gives "unknown", never "pass".
 
 ![Results](img/en-results.png)
+
+# Design variants: change dimensions and solve again
+
+Click **Design variants** when you want to know how much each result changes if a wall goes from 6 to 10 mm, or to find the lightest dimensions that are still strong and stiff enough. Set up loads, supports and material in "Analysis setup" first.
+
+1. **Tick the quantities to change** and enter lower and upper limits; enter a step if only certain sizes are available. The list contains part dimensions, load magnitudes and shell thicknesses.
+   - **Unnamed sketch dimensions are not listed**: give them a name in the sketch. Expression-driven dimensions are not listed either; change the one they depend on.
+   - To compare materials, enter two or more material IDs.
+2. **Choose how to search**:
+   - **I list the designs**: one per line, e.g. "Thicker: a=10, b=8". Quantities you leave out keep their current value. With one quantity ticked, designs can be spread evenly over its range.
+   - **Give a goal and limits**: e.g. goal "Lowest mass", limit "Maximum displacement at most 1". At least one limit is required.
+   - Limits can be entered in both cases; when you list the designs, the table shows which ones meet them.
+3. Click **Start**. After the first design you are asked first if the estimate exceeds 5 minutes. You can stop at any time; solved designs are kept and the run continues when you click again.
+
+**Say it in one sentence (Pro)**: write a sentence at the top, e.g. "vary the base and wall thickness between 4 and 12 mm, keep the deflection below 1 mm, find the lightest", and click **Draft**. The AI only fills in the tables; it does not start solving:
+
+- Only numbers you wrote are used. Ranges you did not give are set to ±30 % of the current value, and this is stated.
+- You are asked when a number in your sentence was not used, when a limit is missing, or when a goal has no concrete value (such as "20 % lighter").
+- Check what was filled in, then click "Start".
+
+**Reading the results**:
+
+- **Every number in the table was solved**: each design was rebuilt and meshed again.
+- "Cannot be built" means the model cannot take these dimensions (for example, a fillet does not fit). The reason is in the "Verdict" column.
+- **The selected design** is checked again in full with finer meshes. If the verdict is "unknown", the text below names the item that did not pass and what to do. All other designs used one mesh: use them for comparison, not for conclusions.
+- **Curves**: points marked "solved" were computed; lines marked "predicted" are inferred from the solved designs and only show the trend.
+- "Which quantity matters most" is sorted by influence. Changing a dimension with a small share does little.
+
+**Please note**:
+
+- Dimensions are changed on a **copy** of the model; your file is not touched. Once you have chosen a design, enter the dimensions in your model and click "Compute and check".
+- The selected design is the best one found, not necessarily the best in the whole range. If a dimension "ended near its upper limit", widen the range and search again.
+- Stress is harder to predict than displacement. When stress is the limit, expect ten or so more solves.
+- Only linear analyses of **one part** are supported: static, frequency, buckling. Contact, plasticity, bolts and cracks are not. Neither are remote loads, patch loads and probes placed by coordinates, because coordinates do not move with the dimensions.
+- Parts that are plain STEP files without a feature tree cannot change dimensions, but loads and materials can be varied.
+
+# Topology optimization: remove unneeded material (Pro)
+
+Click **Topology optimization**. The program finds the material that does no work under the present loads and supports, removes it, turns the result back into a solid, and checks its strength with a full finite element analysis. First set up a static study of one part in “Analysis setup”.
+
+![Topology optimization](img/en-topology.png)
+
+**Rather not fill in every field?** Write one sentence at the top, such as “Cut the weight in half, milled from the top only, walls at least 8 mm”, and click **AI draft**. AI only picks up numbers you wrote; the program checks them, fills in the fields below and asks about anything unclear. Review it, then click Start.
+
+1. **Draw the part “fat”.** The part is the limit: material is only removed, never added outside.
+2. **Material to keep (%)**: for example 35. To compare, write several, such as 50, 35, 25; the table lists the weight and stiffness of each.
+3. **Minimum wall thickness**: how thick the thinnest wall or bar should be. The line below then tells you the cell size and roughly how long it takes. Smaller is slower.
+4. **Keep**: loaded and supported faces are kept automatically, and you can change the depth. For other mounting faces, select them in the 3D view and click “Add selected faces”.
+5. **How it is made**: nothing to choose for 3D printing. For one-side milling, two-side milling or a mould, choose the tool or mould direction and the result has no undercuts; for plates and extrusions choose “Uniform section”. You can also ask for left/right, front/back or top/bottom symmetry.
+6. Click **Start**. The shape emerges step by step in the 3D view; you can stop at any time.
+7. Select a design in the table and click **Put the selected design in a new document**: the new part, its loads and the re-check results are all there, and contour plots and reports work as for any study. Your original file is not touched.
+
+**What the program checks for you**: whether the grid is fine enough, loaded and supported places are joined, the volume is right, nothing is too thin, there are no undercuts, the new part is as stiff as predicted, and finally the full trust checks. If any one fails, the verdict is **unknown** or **fail**, with the reason and the fix below, and no safety factor is given.
+
+**Please note**:
+
+- The new part is made of small facets; **its dimensions cannot be edited like a sketch**. To change it, redraw it using this shape as a guide, or change the request and run again.
+- The optimization is for stiffness only. Judge strength from the re-check; run fatigue and vibration separately in the new document.
+- The re-checked stress is that of a smooth surface; the roughness of a printed part is not included.
+- The shape found is a very good one, not guaranteed to be the best; the result says how far it is from the stiffest shape in theory.
+- **It is slow**: ten minutes or more for a small part, an hour or two for a large one, most of it for the re-check.
+- One part, linear static, loads on faces only. Studies with gravity, centrifugal load, temperature, contact, bolts or plasticity are not accepted.
 
 # Reports (Pro)
 

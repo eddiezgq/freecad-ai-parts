@@ -1,0 +1,41 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/1",
+  "request_key": "fd2e749acdec876cc8fa507d673525c4c0bd492d8157131fad051f4fc0e5d23f",
+  "response": {
+    "id": "msg_011CiV5mMuRkaJzMRsAyDce9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "Reduce weight by 50%"
+        }
+      ],
+      "beyond": [
+        "first frequency above 80 Hz"
+      ],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "questions": [],
+      "symmetry": [],
+      "weights": [
+        {
+          "case": "lift",
+          "quote": "weight lift 3",
+          "value": 3
+        },
+        {
+          "case": "brake",
+          "quote": "brake 1",
+          "value": 1
+        }
+      ]
+    }
+  }
+}
