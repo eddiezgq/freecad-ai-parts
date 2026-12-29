@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import math
+
 from analysis.cam import boundary as BD
 from analysis.cam import finish3d as F3
 
@@ -92,7 +94,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
-    pencil_updown（both / down / up）——清根（ADR-0271）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
+    pencil_updown（both / down / up）——清根（ADR-0271）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、z_order（level / area）——等高精加工按岛排序（ADR-0359）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
     across）——三维残料精加工（ADR-0272；顺角、横角也用 bitangency_deg）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
@@ -204,10 +206,18 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                                     flats=bool(spec.get("flats", True)), direction=str(spec.get("cut_dir", "climb")), contain=region,
                                     min_stepdown=spec.get("min_stepdown_mm"))
             raw = list(res["paths"])                  # 等高从上往下，不重排（重排会把下层挪到上层前面）
+            zord = str(spec.get("z_order", "level"))
+            if zord not in ("level", "area"):
+                raise Finish3dError(f"{title}：顺序只能是 level（按层）/ area（按岛），不是 {zord}")
+            n_area = 0
+            if zord == "area" and raw:                # 按岛排序（ADR-0359）：一个岛从上铣到底再换下一个
+                link = 2.0 * float(res["stepover"]) + float(res["stepdown"]) / math.tan(math.radians(15.0))
+                raw, n_area = F3.area_order(raw, res["z"], link)
+                note += f"，按岛排序，{n_area} 个岛"
             if res["flat"]:
                 raw += F3.order_paths(res["flat"], start=raw[-1][-1] if raw else None)
             so_ = res["stepover"]
-            info = {"levels": len(res["levels"]), "added": len(res["added"]), "flat": len(res["flat"]),
+            info = {"levels": len(res["levels"]), "added": len(res["added"]), "flat": len(res["flat"]), "areas": n_area,
                     "flat_deg": round(res["flat_deg"], 2)}
         elif kind == "scallop":
             res = F3.scallop(mesh, c, lo[:2], hi[:2], tol=tol, cusp=cusp, stepover=so, floor=floor,   # 对标参数（ADR-0270）
