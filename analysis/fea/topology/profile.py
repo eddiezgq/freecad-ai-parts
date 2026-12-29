@@ -203,17 +203,40 @@ def _fit(section: Section, p, closed, tol, rmin):
             L[-1] = 2 * math.pi / abs(k) - L[-1]                   # 优弧
         d = p[j] - p[i]
         turn.append((math.atan2(d[1], d[0]) - k * L[-1] / 2, math.atan2(d[1], d[0]) + k * L[-1] / 2))
-    n, l2, k2 = len(L), [], []
+    n, l2, k2, aim = len(L), [], [], []
     for a in range(n):
         l2.append(L[a])
         k2.append(K[a])
+        aim.append((p[(cuts[a][0] + cuts[a][1]) // 2], p[cuts[a][1]]))
         b = (a + 1) % n
         if K[a] == 0 and K[b] == 0 and (closed or b):               # 直线接直线：中间补一段圆弧
             t = (turn[b][0] - turn[a][1] + math.pi) % (2 * math.pi) - math.pi
             r = max(rmin * 1.2, 0.5)
             l2.append(max(abs(t) * r, 0.2 * r))
             k2.append(math.copysign(1 / r, t))
-    return _refine(section, p, closed, np.array(l2), np.array(k2), turn[0][0], tol, rmin)
+            aim.append(None)
+    l3, k3, heading = _aim(p[0], np.array(l2), np.array(k2), turn[0][0], aim, rmin)
+    return _refine(section, p, closed, l3, k3, heading, tol, rmin)
+
+
+def _aim(p0, L, K, heading, aim, rmin):
+    """起步：让每段的中点、终点对准分段时的点。一段接一段地走，误差一路累积，弧转得多时后面会偏到几十毫米外，贴轮廓那一步就拉不回来了"""
+    bend = np.nonzero(K)[0]
+    n = len(L)
+    lo = np.r_[-np.inf, np.full(n, 0.15 * rmin), np.full(len(bend), -1.0)]
+    hi = np.r_[np.inf, np.full(n, np.inf), np.full(len(bend), 1.0)]
+    x0 = np.clip(np.r_[heading, L, K[bend] * rmin], lo + 1e-9, hi - 1e-9)
+
+    def parts(x):
+        k = np.zeros(n)
+        k[bend] = x[1 + n:] / rmin
+        return x[1:1 + n], k
+
+    def miss(x):
+        pts, _j = _walk(*p0, x[0], *parts(x), 2)
+        return np.r_[np.concatenate([np.r_[0.3 * (q[1] - t[0]), q[2] - t[1]] for q, t in zip(pts, aim) if t is not None]), 0.02 * (x - x0)]
+    x = least_squares(miss, x0, bounds=(lo, hi), x_scale="jac", max_nfev=60).x
+    return *parts(x), x[0]
 
 
 def _refine(section, p, closed, L, K, heading, tol, rmin):
@@ -240,6 +263,17 @@ def _refine(section, p, closed, L, K, heading, tol, rmin):
         q = np.roll(p[:-1], -int(np.argmin(np.hypot(*(p[:-1] - (x, y)).T))), 0)
         p = np.vstack([[x, y], q[1:], [x, y]])
         got = _merge((np.roll(got[0], -1), np.roll(got[1], -1), np.array([x, y, th]), got[3]), better, closed)
+    for _ in range(4):                                              # 从贴好的地方再贴：起步值留下的那点拉力（_solve 里的 0.003）就没了
+        try:
+            again = _solve(section, p, closed, got[0], got[1], got[2][2], rmin)
+        except ProfileFailed:
+            break
+        if again[3] > max(got[3], 1e-3 * rmin):
+            break
+        done = np.abs(1 / np.where(again[1], again[1], 1) - 1 / np.where(got[1], got[1], 1)).max() < 0.01
+        got = again
+        if done:
+            break
     return got
 
 
@@ -481,6 +515,39 @@ def _edges(gmsh, face: int, ax: int) -> list[list[dict]]:
     return sorted(out, key=lambda r: -_extent(r))
 
 
+def _face(gmsh, rings, ax: int, at: float) -> int:
+    """照草图的那几段重新建截面：一段弧就是一条边（求交时大半圈的弧切成了两半，直接拉伸会比草图多出面，FreeCAD 里对不上号）"""
+    occ = gmsh.model.occ
+    a, b = frame(ax)
+
+    def P(p):
+        q = [0.0, 0.0, 0.0]
+        q[a], q[b], q[ax] = float(p[0]), float(p[1]), at
+        return q
+    unit = [[float(k == i) for k in range(3)] for i in range(3)]
+    loops = []
+    for ring in rings:
+        tags = [] if ring[0]["kind"] == "circle" else [occ.addPoint(*P(e["start"])) for e in ring]
+        edges = []
+        for i, e in enumerate(ring):
+            c = P(e["center"]) if e["kind"] != "line" else None
+            if e["kind"] == "circle":
+                edges.append(occ.addCircle(*c, e["radius_mm"], zAxis=unit[ax], xAxis=unit[a]))
+                continue
+            u, v = tags[i], tags[(i + 1) % len(ring)]
+            if e["kind"] == "line":
+                edges.append(occ.addLine(u, v))
+                continue
+            w = [math.atan2(e[k][1] - e["center"][1], e[k][0] - e["center"][0]) for k in (("start", "end") if e["ccw"] else ("end", "start"))]
+            turn = (w[1] - w[0]) % (2 * math.pi)
+            if turn < 0.95 * math.pi:
+                edges.append(occ.addCircleArc(u, occ.addPoint(*c), v))
+            else:
+                edges.append(occ.addCircle(*c, e["radius_mm"], angle1=w[0], angle2=w[0] + turn, zAxis=unit[ax], xAxis=unit[a]))
+        loops.append(occ.addCurveLoop(edges))
+    return occ.addPlaneSurface(loops)
+
+
 def _cross(a, b):
     return float(a[0] * b[1] - a[1] * b[0])
 
@@ -529,6 +596,15 @@ def build(model: dict, field, min_size: float, ax: int, out: str | Path) -> dict
             long = box[ax + 3] - box[ax]
             d = [0.0, 0.0, 0.0]
             d[ax] = long
+            area = occ.getMass(2, face)
+            try:
+                face = _face(gmsh, rings, ax, box[ax])
+            except Exception as e:  # noqa: BLE001 — 几何内核的错误五花八门
+                last = f"几何内核出错：{str(e)[:120]}"
+                continue
+            if abs(occ.getMass(2, face) / area - 1) > 1e-6:
+                last = "照草图重建的截面和求交得到的不一样"
+                continue
             vol = [g for g in occ.extrude([(2, face)], *d) if g[0] == 3]
             others = [g for g in occ.getEntities(3) if g not in vol]
             occ.remove(others, recursive=True)
@@ -542,7 +618,8 @@ def build(model: dict, field, min_size: float, ax: int, out: str | Path) -> dict
             gmsh.write(str(out))
             back = load_step(gmsh, out, tmp)
             again = sum(abs(gmsh.model.occ.getMass(*g)) for g in back)
-        if len(back) != 1 or abs(again / v - 1) > 1e-6:
+            faces = len(gmsh.model.getEntities(2))
+        if len(back) != 1 or abs(again / v - 1) > 1e-6 or faces != 2 + sum(len(r) for r in rings):
             last = "写出的 STEP 读回来不是完整的实体"
             continue
         a, b = frame(ax)

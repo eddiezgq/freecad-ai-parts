@@ -116,6 +116,16 @@ def test_step_has_only_the_solid(tmp_path):
     assert not (text := out.read_text()).count("GEOMETRIC_CURVE_SET") and text.count("MANIFOLD_SOLID_BREP") == 1
 
 
+def test_one_arc_is_one_face_even_past_a_half_turn(tmp_path):
+    """大半圈的弧在草图里是一段，实体上也只能是一个面：不然放进 FreeCAD 时面对不上号（12-29 界面走查发现）"""
+    f = _field(lambda u, v: np.maximum(_disk(u, v, (30, 70), 18), _box(u, v, (30, 30), (8, 50), 3)))
+    out = tmp_path / "o.step"
+    sk = profile.build(_part(tmp_path), f, 10.0, AX, out)["sketch"]
+    big = [e for e in sk["rings"][0] if e["kind"] == "arc" and e["radius_mm"] > 15]
+    assert len(big) == 1 and abs(big[0]["radius_mm"] - 18) < 0.2
+    assert len(geometry.faces(str(out))[0]) == 2 + sum(len(r) for r in sk["rings"])
+
+
 def test_part_that_is_not_a_plain_extrusion_says_so(tmp_path):
     part = _part(tmp_path, extra=True)
     with pytest.raises(profile.ProfileFailed, match="不是沿y 方向一拉到底"):
