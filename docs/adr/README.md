@@ -149,3 +149,4 @@
 | 0358 | [0358-cam-parallel-depths-updown.md](0358-cam-parallel-depths-updown.md) | 问渠CAM 平行精加工多层（最终刀路抬高 k × 层深、按层从上往下）、只下坡 / 只上坡（Z 拐点拆开）；复制工序带上平行精加工参数（对标清单 B3） | 已接受 |
 | 0359 | [0359-cam-zlevel-order-by-area.md](0359-cam-zlevel-order-by-area.md) | 问渠CAM 等高精加工按岛排序（一个岛从上铣到底再换下一个，根部连起来的排在后面；只改顺序）；复制工序带上等高精加工参数（对标清单 B4） | 已接受 |
 | 0360 | [0360-cam-pencil-unlimited-slope.md](0360-cam-pencil-unlimited-slope.md) | 问渠CAM 清根不限偏置（偏到加厚刀留下的残料区外为止，按接触点判）、坡度范围（按清根线本身的倾角）（对标清单 B7） | 已接受 |
+| 0362 | [0362-fea-topology-to-cad.md](0362-fea-topology-to-cad.md) | 拓扑优化结果变成可以接着改的模型：等截面出草图加拉伸，其余出光滑曲面实体；加厚减薄按毫米记录；改过必须重新复核 | 已接受 |
