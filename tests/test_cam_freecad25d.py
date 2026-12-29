@@ -49,9 +49,20 @@ def test_freecad_cam_pocket_profile_drill_end_to_end():
     assert [o["tool"]["n"] for o in prog["ops"]] == [1, 1, 2] and stock["height"] == pytest.approx(30)
     # 外轮廓的圆角（G2 / G3）拆成直线段：转角处离零件角点正好一个刀具半径
     prof = [m for m in prog["ops"][1]["moves"] if m["t"] == "feed"]
+    import itertools
     import math
     near = min(math.hypot(m["x"] - 100, m["y"] - 60) for m in prof if m["x"] > 100 and m["y"] > 60)
-    assert near == pytest.approx(5.0, abs=1e-6)
+    if int(FreeCAD.Version()[0]) < 26:           # 1.1 从圆角中点进刀，那一点正好在圆弧上；26.3 从别处进刀
+        assert near == pytest.approx(5.0, abs=1e-6)
+    P = [(m["x"] - 100, m["y"] - 60) for m in prof]
+
+    def dist(a, b):                              # 角点到线段 ab 的距离
+        d = (b[0] - a[0], b[1] - a[1])
+        n = d[0] ** 2 + d[1] ** 2
+        t = min(1.0, max(0.0, -(a[0] * d[0] + a[1] * d[1]) / n)) if n else 0.0
+        return math.hypot(a[0] + t * d[0], a[1] + t * d[1])
+
+    assert min(dist(a, b) for a, b in itertools.pairwise(P)) == pytest.approx(5.0, abs=1e-3)     # 整条折线（圆弧拆直线的误差 1 µm）
     assert any(m["t"] == "drill" for m in prog["ops"][2]["moves"])
     setup = {"mode": "program", "machine": "EX-VMC", "program": prog, "stock": stock, "post": "siemens",
              "machine_sim": {"work_offset_mm": [0, 0, 40], "tools": {"1": {"tool": "EM10", "length_mm": 120},

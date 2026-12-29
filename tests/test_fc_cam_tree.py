@@ -134,7 +134,8 @@ def test_mill_tree_with_picked_faces():
         r = CO.calculate(job)
         p = r["data"]["programs"][0]
         sample = json.loads((EX / "02-block-milling/results.json").read_text(encoding="utf-8"))
-        assert p["release"] is not None and abs(p["time"]["total_s"] - sample["total_time_s"]) < 0.05
+        tol = 0.05 if int(App.Version()[0]) < 26 else 0.005 * sample["total_time_s"]      # 样本是 1.1 出的；26.3 挖腔路径略有不同（换主线时重出样本）
+        assert p["release"] is not None and abs(p["time"]["total_s"] - sample["total_time_s"]) < tol
         # 点选孔的圆柱面：只钻选中的孔
         hole = next(f"Face{i + 1}" for i, f in enumerate(m.Shape.Faces) if type(f.Surface).__name__ == "Cylinder")
         drill = CO.ops(s)[1]

@@ -105,6 +105,12 @@ def _seed_c_rand(seed: int = 1) -> bool:
 STAY_RATIO = 3.0       # 不抬刀最大距离 = 3 倍刀径（Adaptive2d keepToolDownDistRatio，ADR-0167 起的做法）
 
 
+def _v26() -> bool:
+    import FreeCAD
+
+    return int(FreeCAD.Version()[0]) >= 26
+
+
 def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0.1, *, helix_d: float = 0.0,
                    stay_ratio: float = STAY_RATIO, cleared=None) -> list[dict]:
     """一层：区域多边形（刀扫过的范围）+ 有料的多边形 → Adaptive2d 结果（ClearingInside，不留余量——余量已在区域里）。
@@ -113,25 +119,36 @@ def adaptive_level(region, stock, d: float, step_over_pct: float, tol: float = 0
     刀会从墙里进来；所以关掉“走到料外”，改成明确告诉它哪里已经铣空"""
     import area
 
-    a2d = area.Adaptive2d()
-    a2d.stepOverFactor = 0.01 * float(step_over_pct)
-    a2d.toolDiameter = d
-    setattr(a2d, "helixRampTargetDiameter" if hasattr(a2d, "helixRampTargetDiameter") else "helixRampDiameter", float(helix_d))  # 26.3 改名
-    a2d.keepToolDownDistRatio = float(stay_ratio)
-    a2d.stockToLeave = 0.0
-    a2d.tolerance = tol
-    a2d.forceInsideOut = False
-    a2d.finishingProfile = False          # 侧壁精修不在开粗里做（区域边界是格子台阶，修了也不准）
-    a2d.opType = area.AdaptiveOperationType.ClearingInside
+    v26 = hasattr(area.Adaptive2d(), "helixRampTargetDiameter")
+
+    def make(shrink: bool = False):
+        a = area.Adaptive2d()
+        a.stepOverFactor = 0.01 * float(step_over_pct)
+        a.toolDiameter = d
+        if v26:                           # 26.3 改名；0（自动）时 1.1 取 0.75 倍刀径，26.3 取 1 倍，以为铣掉的一圈更大，直插下刀后快移会撞上
+            a.helixRampTargetDiameter = float(helix_d) or 0.75 * float(d)
+            a.helixRampMinDiameter = 0.0 if shrink else a.helixRampTargetDiameter
+        else:
+            a.helixRampDiameter = float(helix_d)
+        a.keepToolDownDistRatio = float(stay_ratio)
+        a.stockToLeave = 0.0
+        a.tolerance = tol
+        a.forceInsideOut = v26 and cleared is not None
+        a.finishingProfile = False        # 侧壁精修不在开粗里做（区域边界是格子台阶，修了也不准）
+        a.opType = area.AdaptiveOperationType.ClearingInside
+        return a
+
     path2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in region]
     stock2d = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in stock]
     _seed_c_rand()                               # 每层都从同一个种子起：同样的输入出同样的刀路，跟前面算过什么无关
-    if hasattr(a2d, "helixRampTargetDiameter"):  # 26.3：多一个参数“已经铣过的地方”
-        a2d.forceInsideOut = cleared is not None
-        res = a2d.Execute(stock2d, path2d, [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in cleared or []],
-                          lambda _paths: False)
+    if v26:                                      # 26.3：多一个参数“已经铣过的地方”
+        done = [[[float(x), float(y)] for x, y in p] + [[float(p[0][0]), float(p[0][1])]] for p in cleared or []]
+        res = make().Execute(stock2d, path2d, done, lambda _paths: False)
+        if any(r.StartPointNotFound for r in res):   # 窄处放不下这么大的螺旋：才让它缩小。要换新对象：旧的把上一次的结果也留着，同一片会铣两遍
+            _seed_c_rand()
+            res = make(shrink=True).Execute(stock2d, path2d, done, lambda _paths: False)
     else:
-        res = a2d.Execute(stock2d, path2d, lambda _paths: False)
+        res = make().Execute(stock2d, path2d, lambda _paths: False)
     return [{"HelixCenterPoint": r.HelixCenterPoint, "StartPoint": r.StartPoint, "AdaptivePaths": r.AdaptivePaths} for r in res
             if not getattr(r, "StartPointNotFound", False)]      # 26.3：找不到下刀点的区域也返回，坐标是 (0, 0)，不能走
 
@@ -203,9 +220,12 @@ def moves(shape, spec: dict, *, top: float, stock_lo, stock_hi, prev_ops=(), sto
                 break
             res = adaptive_level(region, L["stock_poly"], ts["d"], float(spec.get("step_over_pct", 20)), at,
                                  helix_d=helix_d, stay_ratio=stay / ts["d"] if stay > 0 else STAY_RATIO,
-                                 cleared=R3.polygons(R3.dilate(L["reach"], pl["grid"], ts["d"] / 2) & ~L["stock"], pl["grid"]))
+                                 cleared=R3.polygons(R3.dilate(L["reach"], pl["grid"], ts["d"] / 2) & ~L["stock"], pl["grid"])
+                                 if _v26() else None)
             if stock_top is not None:             # ADR-0258：没料的区域（零件外圈）Adaptive2d 只给一个下刀点，不去那里空下刀
                 res = [r for r in res if r["AdaptivePaths"]]
+            if _v26() and ramp == "helix":
+                R3.air_entries(res, L["reach"], L["left"], pl["grid"], ts["d"] / 2)
             hl = []                               # 重算时只记最后采用那次的下刀点
             lv = R3.level_moves(res, L["z"], z_above, safe=safe, lift=float(spec.get("lift_mm", 0.5)),
                                 helix_deg=float(spec.get("helix_deg", 2.0)), f=f, f_plunge=fp,
