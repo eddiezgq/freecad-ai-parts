@@ -1,0 +1,91 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_mohne",
+ "geometry": "examples/fixtures/intake/edm_mohne/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "外圆 Ø10.5 的端面上，找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 8.1,
+   "outcome": "failed",
+   "s_star": 2.08,
+   "why": [
+    "夹得住只有 2.08 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout"
+  },
+  {
+   "family": "vise",
+   "seconds": 26.0,
+   "outcome": "failed",
+   "s_star": 2.28,
+   "why": [
+    "夹得住只有 2.28 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø3.36 不在库里卡盘的夹持范围里",
+    "外圆 Ø2.52 不在库里卡盘的夹持范围里",
+    "外圆 Ø1.68 不在库里卡盘的夹持范围里",
+    "外圆 Ø25.2 太细，三个 30 mm 宽的爪互相碰"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 81.6,
+   "outcome": "failed",
+   "s_star": 1.7,
+   "why": [
+    "夹得住只有 1.7 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

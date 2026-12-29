@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "f41bdda358c1cbabe6dffe3cb576dba73ec9413a24bd9ebe57e934f31111571b",
+  "response": {
+    "id": "msg_011CiVHPmRa9JRNdb9CKkaSi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}类零件 {{part}} 用的是“{{scheme}}”。底面放在支承（托住零件的小垫点）上，支承接触有 {{n_support}} 处，再靠侧定位柱（从侧面顶住零件的小圆柱）把位置定死，定位接触有 {{n_locate}} 处。全部接触共 {{contacts}} 处，其中 {{in_rank}} 处真正在限制自由度（限制零件往哪个方向动或转），其余的是辅助接触。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧接触有 {{n_clamp}} 处，压板只压在零件厚实的地方，而且正对着下面的支承。这样压下去的力直接传到支承上，零件不容易被压弯、压变形。切削时的力也有支承和侧定位柱顶着，零件不容易被推走。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按示意切削载荷算，结论是“{{label}}”，这只是示意结论，不是正式通过。示意载荷还能放大到约 {{s_star}} 倍零件才会夹不住，而要求至少 {{required}} 倍（安全系数，就是留的余量）。所以在示意条件下余量是够的，真实切削力还得另行核实。",
+          "title": "校核结论"
+        },
+        {
+          "text": "现在还有 {{gaps}} 条判不了或缺数据的地方，要人补齐再确认。整套共 {{bricks_total}} 件元件（不含底板），目录件 {{bricks_catalog}} 种，自研件 {{bricks_made}} 种，这些自研件要自己做，侧定位柱和压板垫块都在其中。底板是专门按这个零件开的孔（专用件），板上有 {{plate_holes}} 个孔，换零件就得重做；同组零件数是 {{family_size}}，暂时没有别的零件可以共用。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

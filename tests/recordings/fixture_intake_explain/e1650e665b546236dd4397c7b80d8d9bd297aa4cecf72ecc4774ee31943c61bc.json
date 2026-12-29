@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "e1650e665b546236dd4397c7b80d8d9bd297aa4cecf72ecc4774ee31943c61bc",
+  "response": {
+    "id": "msg_011CiVHKe3D83pvACdF1JxY2",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里\"按零件定做的侧面挡块，或孔距更密的底板\"这一样。高度已经够得着，缺的只是侧面的落脚位置；标准孔距落不到侧面，定做挡块或换更密的孔距，正好补上这个缺口，一样东西就能对上这条原因。",
+      "pick": 1,
+      "why": "卡在 {{g1}}：第二基准面（侧面的定位面，用来挡住零件不让它侧向滑动或转动）的高度，库里的元件是顶得到的，但底面的支承点对上底板的孔以后，侧面正好没有能落脚的孔位。没有落脚处，侧面就放不上支承（用来顶住零件的支点），零件在侧向没有东西挡着，夹紧时容易被推偏，装不稳。"
+    }
+  }
+}

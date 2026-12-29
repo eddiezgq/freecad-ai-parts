@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "58d1ff70d084ba46a9faa88512d1399b78c22ba30422308c3c77620d9ea0dce8",
+  "response": {
+    "id": "msg_011CiVMq2KvndZ5LTTkwEPyw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "这次库里能补的清单是空的，所以这不是补件能解决的问题，没有哪一样可以先补。多加或换夹具件，解决不了 {{g1}} 这种“夹紧力够就压坏、不压坏就夹不住”的矛盾，所以不选清单里的任何一项。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼出来了，也能夹住零件，但要夹得住，压板就得拧到足够的力矩（拧螺栓的扭力），这时零件内部的应力（材料内部单位面积上承受的力）会超过它的许用值（安全上限），零件会被压坏。反过来，把力矩降到不压坏的程度，压紧力（把零件按在夹具上的力）又不够，加工时零件会松动、移位。这两头正好对不上，所以程序判定没有配成。"
+    }
+  }
+}

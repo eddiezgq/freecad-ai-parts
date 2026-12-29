@@ -1,0 +1,14 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "6cfa84b7cbd01393115d01badf99e588b9a39931b8c5b5872f5ba747613fb5ea",
+  "response": {
+    "id": "msg_011CiVGWCradrtX3LCRuH9sx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "why": "卡在 {{g1}}：夹具拼得出来，也夹得住，但压板的压瓦（压在零件外圆上的接触垫块）和外圆接触处压强太大，超过了不留印的上限，拧到额定力矩就会把零件表面压出印子。想少压一点就得把力矩拧小，可力矩一小，夹紧力就低于最低要求，加工时零件容易被切削力推动而压不住。另外材料没给，这个上限是程序按假定材料算的，不是实测值。"
+    }
+  }
+}

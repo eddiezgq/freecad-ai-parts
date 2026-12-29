@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "2bc1ef6a991e435694e28bc281efc9bbfb8399da169c73a65e488d03c8434b15",
+  "response": {
+    "id": "msg_011CiVN58KE9UWJ68zkMxT3k",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "库里能补的清单是空的，没有可以先补的件，所以这不是补件能解决的，这里不从清单里选。上面两条原因都是程序按现有端面和定位方式查出来的，现在只能如实交代卡在哪里。",
+      "pick": 0,
+      "why": "卡在两处。{{g1}}：在零件外圆的端面上，找不到足够围住中心、而且上下一路都是实体的支承点（支承点就是夹具托住零件的落脚点），落脚点不围着中心，零件放上去就容易歪、会晃。{{g2}}：端面环带（端面上一圈能用来落脚的窄带）太窄，放不下离两边都留够安全距离的支承点，落脚点太靠边，受力时容易压到边缘、压不稳。"
+    }
+  }
+}

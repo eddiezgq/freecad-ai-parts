@@ -1,0 +1,101 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_pmd0039",
+ "geometry": "examples/fixtures/intake/edm_pmd0039/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "端面上找不到三个围得住中心、上下一路是实体的支承点"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 77.1,
+   "outcome": "passed",
+   "s_star": 8.41,
+   "torque": [
+    0.4675,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z62-1cc6520def",
+    "fixture_element.fap-design.dbp-m8-400x200x50",
+    "fixture_element.fap-design.hb-m8-85x30x50-r",
+    "fixture_element.fap-design.np-m8-120x120x12-281de47a"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø10 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø10 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø10 太细，三个 42 mm 宽的爪互相碰",
+    "端面下面还伸出 61.75 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 32.3,
+   "outcome": "failed",
+   "why": [
+    "别的检查没过"
+   ]
+  }
+ ]
+}

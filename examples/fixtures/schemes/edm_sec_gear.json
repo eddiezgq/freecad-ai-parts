@@ -1,0 +1,83 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_sec_gear",
+ "source": {
+  "part": "edm_sec_gear",
+  "geometry": "examples/fixtures/intake/edm_sec_gear/geometry.json",
+  "step_sha256": "8d4d3be489d547fb7caeba26f365d52ae80f35bbcc05a048626c5b3450ea254c",
+  "result": "examples/fixtures/intake/edm_sec_gear/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 99,
+  "edges": 290,
+  "bbox_mm": [
+   143.5383,
+   143.5383,
+   40.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 49,
+   "r0:s:other": 24,
+   "r0:s:plane": 26,
+   "r1:444feea595d4": 24,
+   "r1:514bf3c28cdc": 12,
+   "r1:5eff3bf1ed96": 1,
+   "r1:605da987392a": 24,
+   "r1:8464bcaa6f8b": 24,
+   "r1:89faa9bd8e00": 2,
+   "r1:ae7e8a882d7f": 12,
+   "r2:1e2af8818d49": 12,
+   "r2:2fa25c7f19c7": 24,
+   "r2:4b1e2d699e0d": 24,
+   "r2:696c8e50a814": 2,
+   "r2:6bb7376b7881": 12,
+   "r2:a4d55ecd008f": 24,
+   "r2:c69e1dbcb7d7": 1,
+   "r3:0d6ac26be526": 1,
+   "r3:14022f12e0d6": 2,
+   "r3:4d453c3fef21": 12,
+   "r3:9ec83077922d": 24,
+   "r3:a299ae3aa30d": 12,
+   "r3:aaf3e80a749e": 24,
+   "r3:ff5b678cee9c": 24
+  }
+ },
+ "scheme": {
+  "mode": "3-2-1",
+  "template": "disc-H",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 0
+   },
+   {
+    "id": "L2",
+    "face": 2
+   },
+   {
+    "id": "L3",
+    "face": 26
+   }
+  ],
+  "clamp_faces": [
+   98
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 431.88,
+  "stuck": [
+   "第二基准面 F2 单看高度顶得到（能放点的高度离零件底面 3–37 mm，库里元件能顶到 22 mm），但孔排线落不到面上：底面三个点对上底板的孔以后，侧面没有合用的落脚处",
+   "第三基准面 F26 单看高度顶得到（能放点的高度离零件底面 3–37 mm，库里元件能顶到 22 mm），但孔排线落不到面上：底面三个点对上底板的孔以后，侧面没有合用的落脚处"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

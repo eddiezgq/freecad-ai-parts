@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "142b9684d091f3241c14ddb87a4cfa8d4d60901b95d3b817887aabe40bc6549e",
+  "response": {
+    "id": "msg_011CiVKMQc7ARD826BZz3LBi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是{{class}}，所以用{{scheme}}这一类定位方式。先让和孔相邻的端面贴住{{n_support}}个支承接触（让零件平稳贴住的点），再用孔上的{{n_locate}}个定位接触（心轴或定位销，管零件在平面内不乱跑）把位置定准。全部接触一共{{contacts}}个，其中{{in_rank}}个进定位秩（真正限制自由度的那几个）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧用{{n_clamp}}个压板接触，沿孔的轴向压在端面的对面，力顺着定位面压下去，零件不容易被顶歪。大砖和小砖我们各拼了一套比较，按小件档算两套都过关。最后选了小砖，因为它的压板盖住零件的面积更少，加工时更不挡刀。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "按小件档的示意切削载荷算，结论是{{label}}：载荷还能放大到{{s_star}}倍才夹不住，要求至少{{required}}倍。这只是用示意载荷算的结果，不是正式通过。同样这套小砖，换成普通档（刀大、切得深）的示意载荷，结论是{{heavy_label}}，载荷只能放大到{{heavy_s}}倍。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有{{gaps}}条判不了或缺数据的地方，需要人来补数据或确认。元件一共{{bricks_total}}件（不含底板），其中目录件{{bricks_catalog}}种，自研件{{bricks_made}}种要自己做，另有{{n_std}}件标准螺钉和销要另购。如果实际要按普通档的刀具和切深加工，就要重新改压紧方案再校核，不能直接用这套。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_crankshaft",
+ "geometry": "examples/fixtures/intake/edm_crankshaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 5.3,
+   "outcome": "crushed",
+   "s_star": 4.69,
+   "torque": [
+    0.8382,
+    0.0219
+   ],
+   "why": [
+    "会压出印子：额定力矩时 压板2 和外圆的接触压强 2650 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 84%"
+   ],
+   "pieces": 8,
+   "made": 8,
+   "elements": [
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z75-c2f5934572",
+    "fixture_element.fap-design.css-m16-175x60x40-a70-z75-64fb3a6697",
+    "fixture_element.fap-design.dbp-m16-600x400x50",
+    "fixture_element.fap-design.hb-m16-165x50x50-r",
+    "fixture_element.fap-design.sp-m16-d35x65-5072a34d",
+    "fixture_element.fap-design.vbf-m16-v30-40x110x53.787-81126dd475"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 6.1,
+   "outcome": "failed",
+   "s_star": 3.43,
+   "why": [
+    "夹得住只有 3.43 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 202.0,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 130 mm，碰到卡盘面",
+    "端面下面还伸出 170 mm，碰到卡盘面",
+    "端面下面还伸出 95 mm，碰到卡盘面",
+    "端面下面还伸出 60 mm，碰到卡盘面"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 2.3,
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ]
+  }
+ ]
+}

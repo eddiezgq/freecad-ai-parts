@@ -1,0 +1,303 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_pmd0039",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_pmd0039",
+  "step": "edm_pmd0039.step",
+  "step_sha256": "f402235807ac85bdb10b5f804db691fe4397b4a7a6654f21d9e732ad5cfac40b",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_pmd0039/geometry.json",
+  "bbox_mm": [
+   83.4921,
+   50.0,
+   86.746
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 11.3,
+  "合计": 149.7
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_sliding_stop",
+   "distance": 0.1712,
+   "works": [
+    "site",
+    "soft"
+   ],
+   "unlike": [
+    "大平面",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "ls_hs",
+   "distance": 0.1935,
+   "works": [],
+   "like": [
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "实心",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_nc_start",
+   "distance": 0.236,
+   "works": [],
+   "like": [
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "长外圆"
+   ]
+  },
+  {
+   "id": "edm_design2",
+   "distance": 0.2403,
+   "works": [
+    "site"
+   ],
+   "unlike": [
+    "实心",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.2538,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_y_arm",
+   "distance": 0.2575,
+   "works": [
+    "site"
+   ],
+   "unlike": [
+    "大平面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_core",
+   "distance": 0.2622,
+   "works": [],
+   "like": [
+    "实心"
+   ],
+   "unlike": [
+    "扁",
+    "壁厚"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件有凸出来的地方顶着钳口，侧面贴不上"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø10 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø10 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø10 太细，三个 42 mm 宽的爪互相碰",
+    "端面下面还伸出 61.75 mm，碰到卡盘面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "别的检查没过"
+   ],
+   "seconds": 30.9
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 8.41,
+   "torque": [
+    0.4675,
+    1.0
+   ],
+   "new": 2,
+   "holes": 12,
+   "seconds": 51.4
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "site",
+   "no_pins": true,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件",
+    "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+   ],
+   "seconds": 32.3
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 97.2,
+  "torque_low": 0.4675,
+  "torque_high": 1.0,
+  "yield_need_mpa": 68.1,
+  "seconds": 14.5
+ },
+ "shelf": {
+  "take": {
+   "css-m8-80x30x20": 3
+  },
+  "make": [
+   {
+    "what": "hb-m8-85x30x50-r",
+    "count": 3,
+    "why": "架上没有"
+   },
+   {
+    "what": "np-m8-120x120x12-281de47a",
+    "count": 1,
+    "why": "专用件"
+   }
+  ],
+  "holes": 12,
+  "plate": {
+   "spot": [
+    0,
+    34.02,
+    11.5
+   ],
+   "add": [
+    [
+     -15.98,
+     -38.5,
+     null,
+     "托板"
+    ],
+    [
+     84.02,
+     -38.5,
+     null,
+     "托板"
+    ],
+    [
+     -107.98,
+     -18.5,
+     null,
+     "压板1 后端平顶垫块"
+    ],
+    [
+     -82.98,
+     -18.5,
+     null,
+     "压板1 后端平顶垫块"
+    ],
+    [
+     -32.98,
+     -18.5,
+     null,
+     "压板1"
+    ],
+    [
+     101.02,
+     -6.5,
+     null,
+     "压板2"
+    ],
+    [
+     151.02,
+     -6.5,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     176.02,
+     -6.5,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     101.02,
+     25.5,
+     null,
+     "压板3"
+    ],
+    [
+     151.02,
+     25.5,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     176.02,
+     25.5,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     84.02,
+     61.5,
+     null,
+     "托板"
+    ]
+   ],
+   "same": 1,
+   "plate": "M8-1",
+   "new": false
+  },
+  "n": 2
+ },
+ "illustrative": true,
+ "scheme": "edm_pmd0039",
+ "result": "examples/fixtures/intake/edm_pmd0039/auto.json"
+}

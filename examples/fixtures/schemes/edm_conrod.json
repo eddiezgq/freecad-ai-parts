@@ -1,0 +1,115 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_conrod",
+ "source": {
+  "part": "edm_conrod",
+  "geometry": "examples/fixtures/intake/edm_conrod/geometry.json",
+  "step_sha256": "eca88a17a373909d5a6b50983f5418fbd7e8ea3c528bd6f60131b659ca04dfca",
+  "result": "examples/fixtures/intake/edm_conrod/auto.json"
+ },
+ "part": {
+  "shape_class": "plate",
+  "faces": 118,
+  "edges": 304,
+  "bbox_mm": [
+   180.0521,
+   77.1397,
+   20.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 14,
+   "r0:s:other": 8,
+   "r0:s:plane": 48,
+   "r1:0aee56e2c83d": 2,
+   "r1:100e9f45401c": 2,
+   "r1:11fdb47f9e8b": 1,
+   "r1:1f26897b2291": 1,
+   "r1:243208806d49": 2,
+   "r1:2c5f20b996cb": 2,
+   "r1:31787f25fc79": 2,
+   "r1:3f32421f444a": 8,
+   "r1:423843b86ee2": 4,
+   "r1:499cc344bb71": 16,
+   "r1:58f6405b6d4b": 2,
+   "r1:5eff3bf1ed96": 2,
+   "r1:7d8a4a57d045": 2,
+   "r1:9706f047ec66": 2,
+   "r1:9c71880a5bc1": 4,
+   "r1:ad9a22de278f": 2,
+   "r1:c43cfd46ca1a": 2,
+   "r1:d26e34bb3af4": 8,
+   "r1:dbe74e3e89b3": 4,
+   "r1:e05bfbb48994": 2,
+   "r2:1794af80875e": 2,
+   "r2:2710846504ff": 2,
+   "r2:331451f0bdfa": 2,
+   "r2:33a0b25a25e3": 4,
+   "r2:37f85256944d": 1,
+   "r2:3d634ef07023": 4,
+   "r2:4cd2e38bad09": 1,
+   "r2:6f0d4af67685": 16,
+   "r2:6f3327b54994": 2,
+   "r2:83846704341e": 2,
+   "r2:87cb6e25f772": 2,
+   "r2:92652f89d93c": 2,
+   "r2:92ecc609cf69": 8,
+   "r2:93e28fb87fe7": 4,
+   "r2:9cbcc759582a": 2,
+   "r2:9cfb405cb036": 4,
+   "r2:a1b52a237e0d": 2,
+   "r2:c3d9e21bb167": 2,
+   "r2:cca9987b8f71": 2,
+   "r2:d27c831bf4eb": 2,
+   "r2:f6d5bc8db314": 2,
+   "r2:f8727d7df45e": 2,
+   "r3:0797443277a6": 1,
+   "r3:2723ea836ff4": 2,
+   "r3:340ce25f0347": 2,
+   "r3:3d9367ff5afe": 2,
+   "r3:4174eb692721": 4,
+   "r3:477379432b78": 2,
+   "r3:561b2f6c1114": 1,
+   "r3:59036179c8d0": 4,
+   "r3:5c5579dfb2c6": 2,
+   "r3:6089d8d29394": 2,
+   "r3:65d2c3f3310f": 2,
+   "r3:6645f49ff729": 2,
+   "r3:742190feeb6f": 16,
+   "r3:8a7061932079": 2,
+   "r3:8fe85145c5e5": 2,
+   "r3:90a15d2a23bb": 4,
+   "r3:91b119f2890d": 8,
+   "r3:9cc617266314": 2,
+   "r3:b4d99fb98de9": 2,
+   "r3:bf3e6fa41c3c": 2,
+   "r3:ca9c6c037205": 1,
+   "r3:d473da79d263": 4,
+   "r3:fdba0ebcfd68": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "plate-P",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 82
+   }
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 84.006,
+  "stuck": [
+   "定位销 L2（pin1）要对上一个与主基准面垂直的孔"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

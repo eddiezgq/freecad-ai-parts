@@ -32,10 +32,12 @@ sys.path.insert(0, str(ROOT))
 
 from engine.fixture import casebase as CB
 from engine.fixture import clampcode as C
+from engine.fixture import endparts as EP
 from engine.fixture import family as F
 from engine.fixture import gapcause as G
 from engine.fixture import matrices as M
 from engine.fixture import reuse as RU
+from engine.fixture import shelf as SH
 from tools.fixture_m1 import auto_plan as AU
 from tools.fixture_m1 import crush as KR
 from tools.fixture_m1 import drilled as DR
@@ -480,13 +482,91 @@ def ident(name: str) -> str:
     return s
 
 
+SHELF = ROOT / "examples/fixtures/kit/shelf.json"              # S29 算出的起点，不改
+SHELF_NOW = SHELF.with_name("shelf-now.json")                  # 现在的架子：送件做成了记回这里
+BY_HAND = ("vise", "chuck", "soft")                            # 平口钳、卡盘、软钳口：不要底板
+
+
+def shelf_solve(gpath: str, g: dict, pid: str, shelf: dict, left, say, crush, cards=(), table: dict | None = None) -> dict:
+    """新零件先用现成的（ADR-0260 S30）：柱和支承只用系列高度。先试不要底板的几族，再试像的案例里行得通的族，都不成再试剩下的族。
+    头一套什么都不用新做的就停，否则过关的几套里挑新做最少的。
+    “压在厚实处”靠做销、做托板成了的，再试一次不做销的摆法。返回同 solve，外加 shelf（拿什么、添哪几个孔、新做什么）；一套都不成的 auto 是 None"""
+    from tools.fixture_m1 import kit as TK
+    table, p = table or rules(), TK.params()
+    lim, od = table["limits_s"]["template"]["value"], p["pin_od_max_mm"]
+    out: dict = {"code": C.code(g), "sources": [], "verdict": "failed", "route": "shelf", "auto": None}
+    order = [f for f in TEMPLATES if f not in BY_HAND]
+    near = CB.nearest(CB.features(g), cards, int(table["cases"]["nearest"]["value"])) if cards else []
+    picks = CB.vote(near, cards, order) if cards else []
+    hope = [q.family for q in picks if q.yes]
+    if near:
+        out["cases"] = [{"id": n.id, "distance": n.distance, "works": [f for f, m in n.card["methods"].items() if m["outcome"] == "passed"],
+                         **({"like": list(n.like)} if n.like else {}), **({"unlike": list(n.unlike)} if n.unlike else {})} for n in near]
+    fits, won, used = [], [], 0.0                              # used：除手工夹的三族，合计用了多久（同 S28，各族共用一份时间）
+    for group in (BY_HAND, hope, [q.family for q in picks if not q.yes] or [f for f in order if f not in hope]):
+        if won and group is not hope:                           # 已经有过关的：没有案例行得通的族不再试
+            break
+        todo = [(k, False) for k in group]
+        while todo:
+            k, bare = todo.pop(0)
+            cap, mark = min(table["limits_s"]["by_hand"]["value"] if k in BY_HAND else lim - used, left()), {"family": k, **({"no_pins": True} if bare else {})}
+            if cap <= 0:
+                fits.append({**mark, "outcome": "not_tried"})
+                continue
+            with EP.kit_only(), AU.no_pins() if bare else contextlib.nullcontext():
+                got = timed(cap, _template, gpath, k)
+            used += 0 if k in BY_HAND else got["seconds"]
+            f = {"outcome": "timeout"} if got.get("timeout") else {"outcome": "failed", "why": [f"程序出错：{got['error']}"]} if "error" in got else fit(got["value"], g, k)
+            if f["outcome"] == "passed":
+                auto = got["value"]
+                c = auto["runs"]["real"]["crush"] = crush(auto, g, max(left(), 1.0))
+                if c["status"] != "pass":
+                    f |= {"outcome": "failed", "why": [f"夹得住，但{KR.say(c)}"]}
+                else:
+                    q = TK.fixture(auto["runs"]["real"], g)
+                    x = SH.need(pid, auto["runs"]["real"]["assembly"]["bom"], q, shelf, od, p["shared_plates_mm"])
+                    if c.get("torque_low") and c.get("torque_high"):
+                        f |= {"torque": [c["torque_low"], c["torque_high"]]}
+                    f |= {"new": x["n"], "holes": x["holes"]}
+                    won.append((SH.key(x, f["s_star"]), len(fits), auto, x, q))
+                    if k == "site" and not bare and x["n"] and any(m["what"].startswith(("pin-", "np-", "spigot-")) for m in x["make"]):
+                        todo.append((k, True))
+            fits.append({**mark, **f, "seconds": got["seconds"]})
+            say(f"  只用现成的，“{TEMPLATES[k]}”{'（不做销）' if bare else ''} { {'passed': '成了', 'failed': '套不上', 'timeout': '到时间停下'}[f['outcome']] }，{got['seconds']:.0f} 秒"
+                + (f"：新做 {f['new']} 样，板上添 {f['holes']} 个孔" if "new" in f else f"：{f['why'][0]}" if f.get("why") else ""))
+            if won and won[-1][0][0] == 0:
+                break
+        if won and min(w[0][0] for w in won) == 0:
+            break
+    out["templates"] = fits
+    if won:
+        _, i, auto, x, q = min(won, key=lambda w: (w[0], w[1]))
+        if len(won) > 1:
+            fits[i]["chosen"] = True
+        out |= {"verdict": "passed", "auto": auto, "shelf": x, "fixture": q, "crush": auto["runs"]["real"]["crush"]}
+    return out
+
+
+def shelf_need(auto: dict, g: dict, pid: str, shelf: dict) -> tuple[dict, dict | None]:
+    """一套现成的方案（不管怎么来的）从架上拿什么、要新做什么"""
+    from tools.fixture_m1 import kit as TK
+    p, run = TK.params(), auto["runs"]["real"]
+    q = TK.fixture(run, g)
+    return SH.need(pid, run["assembly"]["bom"], q, shelf, p["pin_od_max_mm"], p["shared_plates_mm"]), q
+
+
+def shelf_now(p: Path | None) -> dict | None:
+    """现在的架子；还没有这个文件的，从 S29 算出的起"""
+    return None if p is None else json.loads((p if p.exists() else SHELF).read_text(encoding="utf-8"))
+
+
 def case_cards(p: Path | None) -> list[dict]:
     """案例卡；没有就是空的（照固定次序走）"""
     return json.loads(p.read_text(encoding="utf-8"))["cards"] if p and p.exists() else []
 
 
 def intake(step: str, *, name: str | None = None, source: str | None = None, face: int | None = None, force: float | None = None, raw_base: bool = False, material: str | None = None,
-           home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print, cases: Path | None = CARDS) -> dict:
+           home: Path = HOME, store: Path = RP.STORE, table: dict | None = None, say=print, cases: Path | None = CARDS, shelf: Path | None = None) -> dict:
     if force is not None and not (force > 0 and force < float("inf")):
         raise ValueError(f"主切削力要大于 0，给的是 {force:g}")
     if face is not None and face < 0:
@@ -494,7 +574,8 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
     if material is not None:
         from analysis.common import materials
         materials.get(material)                                # 编号不对早点说
-    t0, table = time.perf_counter(), table or rules()
+    begin = t0 = time.perf_counter()
+    table = table or rules()
     total = table["limits_s"]["total"]["value"]
     left = lambda: total - (time.perf_counter() - t0)
     rid, step = ident(name or Path(step).stem), str(step)
@@ -508,7 +589,7 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
            "sources": [], "route": "none", "verdict": "rejected", "seconds": {}, "rules": RP.rules() | {"fixture-intake": table["version"]}}
 
     def done(auto=None) -> dict:
-        rec["seconds"]["合计"] = round(time.perf_counter() - t0, 1)
+        rec["seconds"]["合计"] = round(time.perf_counter() - begin, 1)
         if auto is not None:
             _write(d / "auto.json", auto)
             rec["result"] = _rel(d / "auto.json")
@@ -542,11 +623,20 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         say(f"  库里有同一个零件：{same['id']}")
         rec |= {"route": "same_part", "verdict": "passed", "scheme": same["id"], "illustrative": same["result"]["hold"]["illustrative"], "result": same["source"]["result"], "crush": same["result"]["crush"]}
         if (old := ROOT / same["source"]["result"]).exists():
-            rec |= lacking(json.loads(old.read_text(encoding="utf-8")))
+            rec |= lacking(was := json.loads(old.read_text(encoding="utf-8")))
+            if (sh := shelf_now(shelf)) is not None:
+                rec["shelf"], q = shelf_need(was, g, sid, sh)
+                _write(shelf, SH.use(sh, sid, rec["shelf"], q))
         return done()
     with AU.given(**given) if given else contextlib.nullcontext(), solid(step, material):
-        r = solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material),
-                  cards=[c for c in case_cards(cases) if c.get("step_sha256") != sha])
+        cards, sh, r = [c for c in case_cards(cases) if c.get("step_sha256") != sha], shelf_now(shelf), None
+        if sh is not None:
+            r = shelf_solve(gpath, g, sid, sh, left, say, crusher(step, material), cards, table)
+            if not r["auto"]:
+                say("  只用系列尺寸没有一套过关，退回原来的走法")
+                rec["shelf_tried"], r, t0 = r["templates"], None, time.perf_counter()      # 退回以后时间从头算：先用现成的不能耽误原来能做成的
+        r = r or solve(gpath, g, [x for x in recs if x["source"].get("step_sha256") != sha], table, dead_ends(g, past(home), table["route"]["family_similarity"]["value"]), left, say, crusher(step, material),
+                       cards=cards)
     rec |= {k: r[k] for k in ("sources", "cases", "templates", "route", "verdict", "scratch", "gaps", "crush") if r.get(k) is not None}
     if rec.get("gaps"):
         rec["gaps"] = G.by_shape(rec["gaps"], g)
@@ -560,6 +650,12 @@ def intake(step: str, *, name: str | None = None, source: str | None = None, fac
         rec |= {"verdict": "failed", "gaps": [{"kind": "other_check", "text": f"夹具拼出来了、夹得住，但要加工的面 F{face} {why}"}]}
     if rec["verdict"] == "failed" and not given and unsuited(g, table):
         rec["verdict"] = "unsuited"
+    if rec["verdict"] == "passed" and sh is not None:
+        x, q = (r["shelf"], r["fixture"]) if "shelf" in r else shelf_need(auto, g, sid, sh)
+        rec["shelf"] = x
+        if not given:                                          # 做完上架：孔、新板、新做的常备件后面接着用
+            _write(shelf, SH.use(sh, sid, x, q))
+        say(f"  架上拿 {len(x['take'])} 种，新做 {x['n']} 样" + (f"，用底板 {x['plate']['plate']}，添 {x['holes']} 个孔" if x.get("plate") else ""))
     if rec["verdict"] == "passed":
         rec["illustrative"] = sr["result"]["hold"]["illustrative"]
         if c := auto["runs"]["real"].get("crush"):
@@ -584,6 +680,7 @@ def main() -> int:
     ap.add_argument("--material", help="零件材料，材料库的编号，如 45-QT、Q235、6061-T6；不给按 Q235 查压不压得坏")
     ap.add_argument("--raw-base", action="store_true", help="底面是毛坯、没加工平：不用四点等高支承")
     ap.add_argument("--pages", type=Path, default=Path("fixture-sheets"), help="资料页放哪（默认 ./fixture-sheets）")
+    ap.add_argument("--shelf", type=Path, nargs="?", const=SHELF_NOW, help="先用架上现成的（常备件、共用底板），做成了把孔和新做的常备件记回架子；不写路径用 examples/fixtures/kit/shelf-now.json（没有就从 shelf.json 起）")
     ap.add_argument("--no-cases", action="store_true", help="不找案例，模板照固定次序试（盲测对照用）")
     ap.add_argument("--explain", choices=("claude", "deepseek"), help="资料页里加 AI 写的说明（要密钥；国内部署用 deepseek）")
     a = ap.parse_args()
@@ -592,7 +689,7 @@ def main() -> int:
     bad = 0
     for s in a.step:
         try:
-            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base, material=a.material, cases=None if a.no_cases else CARDS)
+            r = intake(s, name=a.name, source=a.source, face=a.face, force=a.force, raw_base=a.raw_base, material=a.material, cases=None if a.no_cases else CARDS, shelf=a.shelf)
         except (ValueError, OSError, LookupError) as e:                      # 一个零件的问题不耽误后面的
             print(f"{s}：{e}", file=sys.stderr)
             bad += 1
