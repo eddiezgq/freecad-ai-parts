@@ -1,0 +1,106 @@
+{
+ "format": "fixture-scheme-record/1",
+ "id": "edm_cam_gear",
+ "source": {
+  "part": "edm_cam_gear",
+  "geometry": "examples/fixtures/intake/edm_cam_gear/geometry.json",
+  "step_sha256": "a8a743e1cc62d9f4c3c5133f235176a0f01fec06a005bc7075ff06ffcf8f4c35",
+  "result": "examples/fixtures/intake/edm_cam_gear/auto.json"
+ },
+ "part": {
+  "shape_class": "disc",
+  "faces": 174,
+  "edges": 492,
+  "bbox_mm": [
+   137.9973,
+   137.8814,
+   25.0
+  ],
+  "small": false,
+  "fingerprint": {
+   "r0:s:cylinder": 49,
+   "r0:s:other": 2,
+   "r0:s:plane": 123,
+   "r1:2d193c7d0d26": 39,
+   "r1:316a232bb6ce": 2,
+   "r1:41dcfdcf8b61": 1,
+   "r1:47afb01dedcf": 2,
+   "r1:5eff3bf1ed96": 6,
+   "r1:75d208a8cef9": 2,
+   "r1:a204ab4978a3": 39,
+   "r1:d21676669ec9": 1,
+   "r1:d9cb8ab2e965": 2,
+   "r1:df9cd277a4dc": 2,
+   "r1:e770a9ec978d": 78,
+   "r2:21e83d3dc77c": 2,
+   "r2:29f213dc4baa": 1,
+   "r2:2f5a78350fc8": 1,
+   "r2:3a86df9ad81f": 1,
+   "r2:5433aafc180b": 6,
+   "r2:5df6ad3b70f1": 1,
+   "r2:6c6912e31241": 1,
+   "r2:6cadbcea15db": 1,
+   "r2:6f9c2715b998": 1,
+   "r2:a3e6319c9ec7": 1,
+   "r2:abd1c4b31f55": 2,
+   "r2:af5844b963c7": 38,
+   "r2:cbbbc4b4719c": 1,
+   "r2:d8da3de310d0": 1,
+   "r2:da9c6c800fa9": 38,
+   "r2:df1bf7d9f601": 76,
+   "r2:e0a6a93402cc": 1,
+   "r2:f55123b5333d": 1,
+   "r3:01647d7497f9": 1,
+   "r3:07b4fcdff140": 1,
+   "r3:09f1194b0be6": 1,
+   "r3:0dfe5946a1be": 1,
+   "r3:27eab6618b50": 1,
+   "r3:3fe0c184b62e": 76,
+   "r3:6ebf80e3541e": 1,
+   "r3:74367e5bcb05": 38,
+   "r3:75d6625680ea": 1,
+   "r3:8ec1ad86ebaa": 1,
+   "r3:a74c03549930": 6,
+   "r3:b2857d71e0e5": 1,
+   "r3:be42b17ab4af": 1,
+   "r3:bf0e56d5a954": 2,
+   "r3:c3c4ab8bf373": 1,
+   "r3:c58f19022ba7": 1,
+   "r3:c941ceea0a0a": 38,
+   "r3:c969c311a396": 1,
+   "r3:f3683ea85c85": 1
+  }
+ },
+ "scheme": {
+  "mode": "plane+2holes",
+  "template": "disc-H",
+  "datums": [
+   {
+    "id": "L1",
+    "face": 1
+   },
+   {
+    "id": "L2",
+    "face": 0
+   },
+   {
+    "id": "L3",
+    "face": 160
+   }
+  ]
+ },
+ "result": {
+  "assembled": false,
+  "seconds": 106.833,
+  "stuck": [
+   "两个销孔是同一个孔"
+  ]
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1"
+ }
+}

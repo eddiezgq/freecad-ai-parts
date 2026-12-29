@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "1e3278f0c6e17c1b29d64de12eae71c48b82a12696d7a37dbde99319e7a73e16",
+  "response": {
+    "id": "msg_011CiVKdMrc7pVdYo76DSjrK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "{{part}} 是 {{class}}，我们用的方案是：{{scheme}}。端面放在 {{n_support}} 个支承上（托住零件，限制它上下和歪斜），再用中心孔插圆柱销，由 {{n_locate}} 个定位接触管住两个水平方向。全部 {{contacts}} 个接触里，真正进定位秩（算在限制自由度里）的有 {{in_rank}} 个。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压板一共有 {{n_clamp}} 个压紧接触，位置正对着下面的支承，这样压的力直接顶在支承上，零件不容易被压变形。支承托在能压得住的那一层，压板才不会把薄的地方压弯。这套方案没有经过逐步改动，是按骨架直接给出的。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "夹得住的结论是 {{label}}，注意这只是用示意切削载荷算出来的示意结论，不是正式通过。切削载荷还能放大到 {{s_star}} 倍才会夹不住，要求至少 {{required}} 倍（安全系数 K，就是留的保险余量），所以示意下余量是够的。真实切削力要另行确认。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有 {{gaps}} 条判不了或缺数据的地方，需要人来补：一是 {{bricks_total}} 件元件要逐件再核对能否装上，二是库里的件不够拼，目录件种数是 {{bricks_catalog}}，自研件有 {{bricks_made}} 种要做（缺口说明里写的自研件种数和事实表对不上，请人核对）。另外底板是专用件（只给这个零件开孔），板上开了 {{plate_holes}} 个孔，换零件就要重做；零件族同组数是 {{family_size}}，没有可共用的同组零件。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

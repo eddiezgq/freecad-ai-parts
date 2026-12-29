@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "a2a009ebd930bb191b2b8b6fb95129c73b9f47040a9b96b1762552dbdf003f7a",
+  "response": {
+    "id": "msg_011CiVN7TxV6dHwEPSTpscbo",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，库里没有能补的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "{{g1}}：端面上找不到能围住中心、而且下面一路都是实体的支承点（支承点就是夹具托住零件的接触点），零件一放上去就容易歪、晃，压紧时还会被顶偏。{{g2}}：V 块方案（用带 V 形槽的垫块把圆轴卡住）没通过检查，各段圆柱的长度放不下所需间距和块长的 V 块，V 块撑不开，圆轴就容易打转或翘头，压不住。"
+    }
+  }
+}

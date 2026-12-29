@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "b4ff2b14d1142eb21c6bd46438a52764fa35cb846e17d1906965b4158bba614a",
+  "response": {
+    "id": "msg_011CiVKv2K5uTG7FNJBZjFkz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里这一样：按零件定做的侧面挡块，或孔距更密的底板。原因是标准孔距落不到侧面，补了它，侧面才有地方放支承（顶住零件的元件），正对着卡住的地方，所以最划算。",
+      "pick": 1,
+      "why": "卡在 {{g1}}（支承没有落脚处）：零件侧面的定位面（第二基准面）只看高度的话，库里的支承元件是够得着的，问题出在位置上。底面的定位点对上底板的孔以后，侧面没有合用的孔可以落脚（孔排线，就是底板上一排排孔连成的线，落不到侧面上）。侧面没有支承顶住，零件侧向就没有靠山，夹紧时容易被推着跑，装不稳。"
+    }
+  }
+}

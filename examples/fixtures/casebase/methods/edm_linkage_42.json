@@ -1,0 +1,96 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_linkage_42",
+ "geometry": "examples/fixtures/intake/edm_linkage_42/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "没有认出轴线竖直、下端是平端面的外圆"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆，两块 V 形块放不下"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout"
+  },
+  {
+   "family": "vise",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "零件太矮，夹稳了顶面就不高出钳口"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø38.1 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø38.1 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø38.1 太细，三个 42 mm 宽的爪互相碰",
+    "孔 Ø22.23 不在库里卡盘的夹持范围里"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 18.5,
+   "outcome": "passed",
+   "s_star": 5.84,
+   "torque": [
+    0.6732,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 2,
+   "elements": [
+    "fixture_element.fap-design.sjv-152.4x40x44.07-11ecba2a",
+    "fixture_element.kurt-manufacturing-company.dx6"
+   ]
+  }
+ ]
+}

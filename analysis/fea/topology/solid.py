@@ -233,8 +233,36 @@ def shape(model: dict, rho: np.ndarray, target_mm3: float, round_mm: float = 0.0
     return best
 
 
-def write_step(model: dict, p, t, out: str | Path) -> dict:
-    """小平面实体与原零件求交，写 STEP。返回 {volume_mm3, facets, solids}"""
+def _facets(occ, p, t) -> int:
+    """三角面 → 小平面实体"""
+    P = [occ.addPoint(*map(float, q)) for q in p]
+    lines = {}
+
+    def edge(a, b):
+        k = (a, b) if a < b else (b, a)
+        if k not in lines:
+            lines[k] = occ.addLine(P[k[0]], P[k[1]])
+        return lines[k] if a < b else -lines[k]
+    faces = [occ.addPlaneSurface([occ.addCurveLoop([edge(a, b), edge(b, c), edge(c, a)])]) for a, b, c in t.tolist()]
+    return occ.addVolume([occ.addSurfaceLoop(faces)])
+
+
+def _patches(occ, net) -> int:
+    """Bézier 曲面片（控制点）→ 缝成一个实体。缝合会另造一份，散的那份和控制点要删掉，不然跟着写进 STEP、网格也去划它们"""
+    faces, loose = [], []
+    for x in net:
+        n = len(x)
+        pts = [occ.addPoint(*map(float, x[a, b])) for b in range(n) for a in range(n)]
+        faces.append((2, occ.addBezierSurface(pts, n)))
+        loose += [(0, q) for q in pts]
+    body = occ.addVolume([occ.addSurfaceLoop([f for _, f in faces], sewing=True)])
+    occ.remove(loose)
+    occ.remove(faces, recursive=True)
+    return body
+
+
+def write_step(model: dict, p, t, out: str | Path, net=None) -> dict:
+    """优化出的外形（小平面 p、t，或曲面片 net）与原零件求交，写 STEP。返回 {volume_mm3, facets, solids, chips_mm3, shortest_mm}"""
     from analysis.fea.geometry import _LOCK, _gmsh, load_step
 
     with _LOCK, tempfile.TemporaryDirectory() as tmp:
@@ -242,16 +270,7 @@ def write_step(model: dict, p, t, out: str | Path) -> dict:
         part = load_step(gmsh, model["step_path"], tmp)
         occ = gmsh.model.occ
         full = sum(occ.getMass(3, v[1]) for v in part)
-        P = [occ.addPoint(*map(float, q)) for q in p]
-        lines = {}
-
-        def edge(a, b):
-            k = (a, b) if a < b else (b, a)
-            if k not in lines:
-                lines[k] = occ.addLine(P[k[0]], P[k[1]])
-            return lines[k] if a < b else -lines[k]
-        faces = [occ.addPlaneSurface([occ.addCurveLoop([edge(a, b), edge(b, c), edge(c, a)])]) for a, b, c in t.tolist()]
-        body = occ.addVolume([occ.addSurfaceLoop(faces)])
+        body = _facets(occ, p, t) if net is None else _patches(occ, net)
         own = abs(occ.getMass(3, body))
         got, _ = occ.intersect(part, [(3, body)])
         got = [g for g in got if g[0] == 3]
@@ -268,6 +287,7 @@ def write_step(model: dict, p, t, out: str | Path) -> dict:
         if not got or not 0 < vol <= min(full, own) * (1 + 1e-6):
             raise SolidFailed(f"与原零件求交出错：得到 {vol:.0f} mm³（原零件 {full:.0f}，优化后的外形 {own:.0f}）")
         n = len(gmsh.model.getEntities(2))
+        shortest = min(occ.getMass(1, e) for _, e in gmsh.model.getEntities(1))
         gmsh.write(str(out))
         try:                                                      # 读回来核对：坏的实体写出去再读就散成曲面
             back = load_step(gmsh, out, tmp)
@@ -276,7 +296,7 @@ def write_step(model: dict, p, t, out: str | Path) -> dict:
         again = sum(abs(gmsh.model.occ.getMass(3, v[1])) for v in back)
         if len(back) != len(got) or abs(again / vol - 1) > 1e-3:
             raise SolidFailed(f"写出的 STEP 读回来不是完整的实体（{len(back)} 块，{again:.0f} mm³）")
-        return {"volume_mm3": float(vol), "facets": n, "solids": len(got), "chips_mm3": float(chips)}
+        return {"volume_mm3": float(vol), "facets": n, "solids": len(got), "chips_mm3": float(chips), "shortest_mm": float(shortest)}
 
 
 THIN_SHARE = 0.02                    # 中间层上比“最薄处”还薄的点最多占多少

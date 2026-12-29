@@ -1,0 +1,238 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_linkage_42",
+ "date": "2026-12-28",
+ "part": {
+  "name": "edm_linkage_42",
+  "step": "edm_linkage_42.step",
+  "step_sha256": "61c393774a019333c028f5408d9ee0c637efc5ba3e7c6726d73b6855a4ef05c7",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_linkage_42/geometry.json",
+  "bbox_mm": [
+   203.2,
+   38.1,
+   12.7
+  ],
+  "shape_class": "fork"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 0.8,
+  "合计": 593.3
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_linkage_43",
+   "distance": 0.028,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_rear_plate",
+   "distance": 0.0717,
+   "works": [
+    "pins",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_team2",
+   "distance": 0.1474,
+   "works": [
+    "pins",
+    "flat4",
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "中间有孔",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "distance": 0.1509,
+   "works": [
+    "site",
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "实心"
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "distance": 0.1631,
+   "works": [
+    "vise"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "扁"
+   ],
+   "unlike": [
+    "壁厚",
+    "细长"
+   ]
+  },
+  {
+   "id": "edm_demo01",
+   "distance": 0.1633,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "distance": 0.1701,
+   "works": [
+    "pins",
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "同一面上有两个能插销的孔",
+    "大平面"
+   ],
+   "unlike": [
+    "细长",
+    "实心"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "零件太矮，夹稳了顶面就不高出钳口"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø38.1 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø38.1 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø38.1 太细，三个 42 mm 宽的爪互相碰",
+    "孔 Ø22.23 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "soft",
+   "outcome": "passed",
+   "s_star": 5.84,
+   "torque": [
+    0.6732,
+    1.0
+   ],
+   "new": 1,
+   "holes": 0,
+   "seconds": 22.0,
+   "chosen": true
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 4.56,
+   "torque": [
+    0.8622,
+    1.0
+   ],
+   "new": 2,
+   "holes": 11,
+   "seconds": 567.8
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "底面上找不到够多上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "底面四角找不到上下一路是实体的压紧点"
+   ],
+   "seconds": 0.2
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "stress_mpa": 100.4,
+  "torque_low": 0.6732,
+  "torque_high": 1.0,
+  "yield_need_mpa": 101.4,
+  "seconds": 0.3
+ },
+ "shelf": {
+  "take": {
+   "kurt-manufacturing-company.dx6": 1
+  },
+  "make": [
+   {
+    "what": "软钳口（一副）",
+    "count": 2,
+    "why": "照零件加工的钳口、爪"
+   }
+  ],
+  "holes": 0,
+  "n": 1
+ },
+ "illustrative": true,
+ "scheme": "edm_linkage_42",
+ "result": "examples/fixtures/intake/edm_linkage_42/auto.json"
+}

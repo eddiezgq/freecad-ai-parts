@@ -244,6 +244,8 @@ def plan(faces: Sequence[Face], margin: float, pitch: float, rs: Sequence[Reach]
     up = -1.0 if n1[kv] > 0 else 1.0                     # 零件“往上”是第一基准面外法向的反方向
     base = faces[0].origin[kv]
     geo = [_FaceGeo(f, margin) for f in faces]
+    if skew := [f.id for f in faces[1:] if all(abs(f.normal[k]) >= 0.5 for k in (ka, kb))]:      # 45° 左右的斜侧面：挡块排线只沿坐标轴（ADR-0260 S30）
+        return Plan(None, None, None, [("fail", f"侧面基准 {'、'.join(skew)} 是斜的，不沿底板的孔排线，这里的挡块摆不了")])
     along2 = next(k for k in (ka, kb) if abs(faces[1].normal[k]) < 0.5)
     along3 = next(k for k in (ka, kb) if abs(faces[2].normal[k]) < 0.5)
     offs = [(i * pitch / OFFSET_STEPS, j * pitch / OFFSET_STEPS) for i in range(OFFSET_STEPS) for j in range(OFFSET_STEPS)]

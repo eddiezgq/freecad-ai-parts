@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-explain/2",
+  "request_key": "f1a9041f28b782054c51da6cbca91a16e8577c7dcfa98f507e78ddc73c42dde2",
+  "response": {
+    "id": "msg_011CiVHdVj9GgeyNZVyqUvbB",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "sections": [
+        {
+          "text": "这个{{class}}零件{{part}}用的是“{{scheme}}”。底面放在{{n_support}}个支承上，先把高度和歪斜管住（三点确定一个平面）。再用一个圆柱销限制两个水平方向，另一个用菱形销只限转动（菱形销只在一个方向卡住，避免两个销互相“打架”）。全部接触共{{contacts}}处，其中{{in_rank}}处真正起限制自由度的作用（也就是“定位秩”里的那几个）。",
+          "title": "为什么这样定位"
+        },
+        {
+          "text": "压紧一共有{{n_clamp}}处，用压板压在低台阶上，而且正对着下面的支承。这样压力直接顶在支承上，零件不容易被压弯或翘起来（力顶着实处，不悬空）。定位接触有{{n_locate}}处，压板只负责把零件按住，不去改变定位。",
+          "title": "为什么这样压紧"
+        },
+        {
+          "text": "这里的校核是用示意切削载荷算的，结论是“{{label}}”，不是正式通过。算出来的余量是{{s_star}}倍（示意载荷还能放大多少倍，夹紧才到临界），要求至少{{required}}倍（安全系数K，留给不确定因素的余量）。按示意载荷看，余量比要求的大，但真实切削力还要另外核对。",
+          "title": "校核结论"
+        },
+        {
+          "text": "目前还有{{gaps}}条判不了或缺数据的地方，要人逐条补齐再确认。元件共{{bricks_total}}件，其中目录件{{bricks_catalog}}种，自研件{{bricks_made}}种是要自己做的（库里没有现成的）。底板是专门为这个零件开的{{plate_holes}}个孔（专用件），换零件就得重做，请车间提前考虑。",
+          "title": "要人改的地方"
+        }
+      ]
+    }
+  }
+}

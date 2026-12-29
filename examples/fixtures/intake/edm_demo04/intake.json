@@ -1,0 +1,321 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_demo04",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_demo04",
+  "step": "edm_demo04.step",
+  "step_sha256": "6eb9e563dc995452bfcf3ed8193b5b2217a4e86d76097505b50e131fb63186bb",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_demo04/geometry.json",
+  "bbox_mm": [
+   170.0,
+   120.0,
+   70.0
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 1.5,
+  "合计": 421.0
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_ss_base",
+   "distance": 0.1363,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "壁厚"
+   ]
+  },
+  {
+   "id": "edm_pratze",
+   "distance": 0.1558,
+   "works": [
+    "site",
+    "vise",
+    "soft"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "细长",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_demo03",
+   "distance": 0.1735,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_nc_start",
+   "distance": 0.1756,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "长外圆",
+    "实心"
+   ]
+  },
+  {
+   "id": "pb_40",
+   "distance": 0.18,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "中间有孔",
+    "同一面上有两个能插销的孔"
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "distance": 0.1856,
+   "works": [
+    "flat4",
+    "site"
+   ],
+   "like": [
+    "两侧有平行面",
+    "大平面",
+    "实心"
+   ],
+   "unlike": [
+    "扁",
+    "细长"
+   ]
+  },
+  {
+   "id": "ls_hs",
+   "distance": 0.19,
+   "works": [],
+   "like": [
+    "大平面",
+    "扁"
+   ],
+   "unlike": [
+    "实心",
+    "两侧有平行面"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "s_star": 1.97,
+   "why": [
+    "夹得住只有 1.97 倍，要求 3.93 倍"
+   ],
+   "seconds": 101.4
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "外圆 Ø8 太细，三个 30 mm 宽的爪互相碰",
+    "外圆 Ø8 太细，三个 36 mm 宽的爪互相碰",
+    "外圆 Ø8 太细，三个 42 mm 宽的爪互相碰",
+    "孔 Ø10 不在库里卡盘的夹持范围里"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "s_star": 1.96,
+   "why": [
+    "夹得住只有 1.96 倍，要求 3.93 倍"
+   ],
+   "seconds": 66.5
+  },
+  {
+   "family": "site",
+   "outcome": "passed",
+   "s_star": 5.83,
+   "torque": [
+    0.6744,
+    1.0
+   ],
+   "new": 2,
+   "holes": 13,
+   "seconds": 37.8
+  },
+  {
+   "family": "flat4",
+   "outcome": "passed",
+   "s_star": 6.99,
+   "torque": [
+    0.5625,
+    1.0
+   ],
+   "new": 2,
+   "holes": 18,
+   "seconds": 35.1
+  },
+  {
+   "family": "site",
+   "no_pins": true,
+   "outcome": "passed",
+   "s_star": 5.08,
+   "torque": [
+    0.7739,
+    1.0
+   ],
+   "new": 0,
+   "holes": 11,
+   "seconds": 168.6,
+   "chosen": true
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "stress_mpa": 133.0,
+  "torque_low": 0.7739,
+  "torque_high": 1.0,
+  "yield_need_mpa": 154.4,
+  "seconds": 2.1
+ },
+ "shelf": {
+  "take": {
+   "css-m16-175x60x40": 3,
+   "hb-m16-165x50x75-r": 2,
+   "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+   "sp-m16-d35x50": 1,
+   "sp-m16-d35x63": 2
+  },
+  "make": [],
+  "holes": 11,
+  "plate": {
+   "spot": [
+    0,
+    128.061,
+    29.061
+   ],
+   "add": [
+    [
+     154.561,
+     -134.939,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     154.561,
+     -84.939,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     154.561,
+     65.061,
+     null,
+     "压板3"
+    ],
+    [
+     114.561,
+     80.561,
+     null,
+     "侧定位柱1"
+    ],
+    [
+     250.561,
+     80.561,
+     null,
+     "侧定位柱2"
+    ],
+    [
+     154.561,
+     110.061,
+     null,
+     "支承3"
+    ],
+    [
+     80.061,
+     158.061,
+     null,
+     "侧定位柱3"
+    ],
+    [
+     -130.439,
+     194.061,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     -80.439,
+     194.061,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     69.561,
+     194.061,
+     null,
+     "压板2"
+    ],
+    [
+     114.561,
+     194.061,
+     null,
+     "支承2"
+    ]
+   ],
+   "same": 2,
+   "plate": "M16-4",
+   "new": false
+  },
+  "n": 0
+ },
+ "illustrative": true,
+ "scheme": "edm_demo04",
+ "result": "examples/fixtures/intake/edm_demo04/auto.json"
+}

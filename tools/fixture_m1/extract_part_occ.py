@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import multiprocessing as mp
 import sys
 from pathlib import Path
 
@@ -64,6 +65,8 @@ from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_Ind
 from engine import meshgeom
 
 CELL_MM = 5.0
+UNIFY_S = 60.0                   # 并面最多算多久：个别零件（连杆，118 个面）几何库算不完，停不下来（ADR-0260 S30）
+_STUCK: set[tuple] = set()       # 本进程里试过、并不完的零件
 DEFLECTION_MM = 0.2
 WIRE_DEFLECTION_MM = 0.05
 
@@ -197,12 +200,36 @@ def _mesh_volume(shape) -> float:
     return float(g.Mass())
 
 
-def whole(shape):
-    """有的软件把一个整圆柱写成两个半圆柱、一个平面写成几块，认不出整圈的外圆和孔（ADR-0260 S25）。同一个面上相邻的几块并成一块。
-    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效就用原样。"""
+def _unify(shape):
     u = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
     u.Build()
-    out = u.Shape()
+    return u.Shape()
+
+
+def _finishes(fn, *args, limit_s: float) -> bool:
+    """fn 在时限内算不算得完：几何库在自己的代码里转圈时打断不了，先在子进程里试一遍"""
+    q = mp.get_context("fork").Process(target=fn, args=args)
+    q.start()
+    q.join(limit_s)
+    if q.is_alive():
+        q.kill()
+        q.join()
+        return False
+    return q.exitcode == 0
+
+
+def whole(shape):
+    """有的软件把一个整圆柱写成两个半圆柱、一个平面写成几块，认不出整圈的外圆和孔（ADR-0260 S25）。同一个面上相邻的几块并成一块。
+    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效、到时间并不完就用原样。"""
+    b = Bnd_Box()
+    BRepBndLib.Add_s(shape, b)
+    key = (len(_items(shape, TopAbs_FACE)), *(round(v, 3) for v in b.Get()))
+    if key in _STUCK:
+        return shape
+    if not _finishes(_unify, shape, limit_s=UNIFY_S):
+        _STUCK.add(key)
+        return shape
+    out = _unify(shape)
     if len(_items(out, TopAbs_FACE)) == len(_items(shape, TopAbs_FACE)):
         return shape
     v = _mesh_volume(shape)

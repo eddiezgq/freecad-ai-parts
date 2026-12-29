@@ -1,0 +1,2210 @@
+{
+ "what": "第五次盲测头一遍，程序没动过。shelf：先用现成的；cases：S28 的走法。need：从架上拿什么、要新做什么、板上打几个孔；两边各从同一个架子起，各记各的",
+ "of": 20,
+ "summary": {
+  "shelf": {
+   "passed": 12,
+   "seconds": 9458,
+   "new_plates": 1
+  },
+  "cases": {
+   "passed": 12,
+   "seconds": 6756,
+   "new_plates": 1
+  },
+  "both": {
+   "parts": 12,
+   "shelf": {
+    "new": 15,
+    "holes": 92,
+    "nothing_new": 3
+   },
+   "cases": {
+    "new": 26,
+    "holes": 101,
+    "nothing_new": 0
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "edm_demo10",
+   "kind": "箱体",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "vise",
+    "seconds": 12,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "kurt-manufacturing-company.dx6": 1,
+      "pp-150x10x20": 2
+     },
+     "make": [],
+     "holes": 0,
+     "n": 0
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 25,
+    "need": {
+     "take": {
+      "css-m8-80x30x20": 2
+     },
+     "make": [
+      {
+       "what": "css-m8-105x30x25",
+       "count": 1,
+       "why": "架上没有"
+      },
+      {
+       "what": "norelem-normelemente-gmbh-co-kg.02040-1081",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "sp-m8-d20x30",
+       "count": 3,
+       "why": "架上没有"
+      }
+     ],
+     "holes": 8,
+     "plate": {
+      "spot": [
+       0,
+       -40.5,
+       -9.27
+      ],
+      "add": [
+       [
+        -56.0,
+        -44.52,
+        null,
+        "压板1"
+       ],
+       [
+        -74.0,
+        -27.52,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        6.0,
+        -27.52,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        -56.0,
+        -9.52,
+        null,
+        "支承1"
+       ],
+       [
+        -111.0,
+        46.48,
+        null,
+        "压板2"
+       ],
+       [
+        -56.0,
+        46.48,
+        null,
+        "支承2"
+       ],
+       [
+        35.0,
+        46.48,
+        null,
+        "压板3"
+       ],
+       [
+        -94.0,
+        50.48,
+        null,
+        "侧定位柱3"
+       ]
+      ],
+      "same": 1,
+      "plate": "M8-1",
+      "new": false
+     },
+     "n": 3
+    }
+   }
+  },
+  {
+   "id": "edm_monster4",
+   "kind": "箱体",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "bore",
+    "seconds": 592,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m12-130x40x35": 3,
+      "hb-m12-100x40x100-r": 3
+     },
+     "make": [
+      {
+       "what": "rp-m12-d25x50",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "seat-m12-od60x9",
+       "count": 1,
+       "why": "架上没有"
+      },
+      {
+       "what": "pin-c50",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 9,
+     "plate": {
+      "spot": [
+       0,
+       265.75,
+       11.45
+      ],
+      "add": [
+       [
+        265.75,
+        91.9,
+        12.0,
+        "圆柱销座"
+       ],
+       [
+        -18.68,
+        211.33,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        6.32,
+        211.33,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        106.32,
+        211.33,
+        null,
+        "压板2"
+       ],
+       [
+        146.32,
+        211.33,
+        null,
+        "支承2"
+       ],
+       [
+        385.18,
+        211.33,
+        null,
+        "支承1"
+       ],
+       [
+        425.18,
+        211.33,
+        null,
+        "压板1"
+       ],
+       [
+        525.18,
+        211.33,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        550.18,
+        211.33,
+        null,
+        "压板1 后端平顶垫块"
+       ]
+      ],
+      "same": 4,
+      "plate": "M12-3",
+      "new": false
+     },
+     "n": 3
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 20,
+    "need": {
+     "take": {
+      "css-m12-130x40x35": 2,
+      "css-m12-175x40x40": 1,
+      "hb-m12-100x40x100-r": 2,
+      "hb-m12-100x40x75-r": 1,
+      "seat-m12-od25x9": 2
+     },
+     "make": [
+      {
+       "what": "rp-m12-d25x60",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "pin-c10",
+       "count": 1,
+       "why": "专用件"
+      },
+      {
+       "what": "pin-r10",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 10,
+     "plate": {
+      "spot": [
+       0,
+       -81.25,
+       33.0
+      ],
+      "add": [
+       [
+        -0.25,
+        -178.0,
+        null,
+        "支承3"
+       ],
+       [
+        84.75,
+        -178.0,
+        null,
+        "压板3"
+       ],
+       [
+        184.75,
+        -178.0,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        209.75,
+        -178.0,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -96.77,
+        -78.52,
+        12.0,
+        "圆柱销座"
+       ],
+       [
+        -43.73,
+        -25.48,
+        12.0,
+        "菱形销座"
+       ],
+       [
+        63.75,
+        82.0,
+        null,
+        "支承1"
+       ],
+       [
+        63.75,
+        117.0,
+        null,
+        "压板1"
+       ],
+       [
+        63.75,
+        217.0,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        63.75,
+        242.0,
+        null,
+        "压板1 后端平顶垫块"
+       ]
+      ],
+      "same": 4,
+      "plate": "M12-3",
+      "new": false
+     },
+     "n": 3
+    }
+   }
+  },
+  {
+   "id": "edm_upper_carriage",
+   "kind": "箱体",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 79,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m12-130x40x35": 4,
+      "hb-m12-100x40x50-r": 4,
+      "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+      "sp-m12-d25x31.5": 1
+     },
+     "make": [
+      {
+       "what": "sp-m12-d25x100",
+       "count": 2,
+       "why": "架上没有"
+      },
+      {
+       "what": "pf-m12-d20x15-f0e5e19c",
+       "count": 2,
+       "why": "专用件"
+      }
+     ],
+     "holes": 15,
+     "plate": {
+      "spot": [
+       0,
+       -241.25,
+       -114.0
+      ],
+      "add": [
+       [
+        -411.23,
+        -256.055,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        -115.25,
+        -152.0,
+        null,
+        "支承2"
+       ],
+       [
+        -80.25,
+        -152.0,
+        null,
+        "压板2"
+       ],
+       [
+        19.75,
+        -152.0,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        44.75,
+        -152.0,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -115.25,
+        -76.0,
+        null,
+        "支承3"
+       ],
+       [
+        -80.25,
+        -76.0,
+        null,
+        "压板3"
+       ],
+       [
+        19.75,
+        -76.0,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        44.75,
+        -76.0,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -527.25,
+        -68.0,
+        null,
+        "压板4 后端平顶垫块"
+       ],
+       [
+        -502.25,
+        -68.0,
+        null,
+        "压板4 后端平顶垫块"
+       ],
+       [
+        -402.25,
+        -68.0,
+        null,
+        "压板4"
+       ],
+       [
+        -367.25,
+        -68.0,
+        null,
+        "支承4"
+       ],
+       [
+        -241.25,
+        -49.787,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -411.23,
+        28.055,
+        null,
+        "侧定位柱2"
+       ]
+      ],
+      "same": 4,
+      "plate": "M12-3",
+      "new": false
+     },
+     "n": 2
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 107,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "hb-m16-165x50x50-r": 1,
+      "hb-m16-165x50x75-r": 2,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 2
+     },
+     "make": [
+      {
+       "what": "rp-m16-d35x40.591",
+       "count": 1,
+       "why": "架上没有"
+      },
+      {
+       "what": "sp-m16-d35x110",
+       "count": 2,
+       "why": "架上没有"
+      },
+      {
+       "what": "sp-m16-d35x35",
+       "count": 1,
+       "why": "架上没有"
+      },
+      {
+       "what": "pf-m16-d25x15-63b954b8",
+       "count": 2,
+       "why": "专用件"
+      },
+      {
+       "what": "底板 M16-4",
+       "count": 1,
+       "why": "现有底板放不下，起一块新的"
+      }
+     ],
+     "holes": 15,
+     "plate": {
+      "spot": [
+       0,
+       2.0,
+       0.173
+      ],
+      "add": [
+       [
+        -174.98,
+        -129.704,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        -89.953,
+        -59.039,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        92.0,
+        -43.827,
+        null,
+        "支承2"
+       ],
+       [
+        162.0,
+        -43.827,
+        null,
+        "压板2"
+       ],
+       [
+        287.0,
+        -43.827,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        337.0,
+        -43.827,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        126.0,
+        26.173,
+        null,
+        "支承1"
+       ],
+       [
+        171.0,
+        26.173,
+        null,
+        "压板1"
+       ],
+       [
+        321.0,
+        26.173,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        371.0,
+        26.173,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -367.0,
+        34.173,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -317.0,
+        34.173,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -167.0,
+        34.173,
+        null,
+        "压板3"
+       ],
+       [
+        -122.0,
+        34.173,
+        null,
+        "支承3"
+       ],
+       [
+        -174.98,
+        130.05,
+        null,
+        "侧定位柱2"
+       ]
+      ],
+      "same": 0,
+      "plate": "M16-4",
+      "new": true,
+      "size_mm": [
+       1200.0,
+       600.0
+      ]
+     },
+     "n": 5
+    }
+   }
+  },
+  {
+   "id": "edm_clamp_base",
+   "kind": "板",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 141,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m12-130x40x35": 4,
+      "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+      "sp-m12-d25x31.5": 2
+     },
+     "make": [
+      {
+       "what": "hb-m12-100x40x25-r",
+       "count": 4,
+       "why": "架上没有"
+      },
+      {
+       "what": "sp-m12-d25x25",
+       "count": 1,
+       "why": "架上没有"
+      }
+     ],
+     "holes": 17,
+     "plate": {
+      "spot": [
+       0,
+       144.12,
+       2.845
+      ],
+      "add": [
+       [
+        -10.735,
+        -156.505,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        302.865,
+        -156.505,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        76.415,
+        -134.48,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -165.065,
+        -116.7,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -140.065,
+        -116.7,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -40.065,
+        -116.7,
+        null,
+        "压板1"
+       ],
+       [
+        -5.065,
+        -116.7,
+        null,
+        "支承1"
+       ],
+       [
+        292.75,
+        -107.81,
+        null,
+        "支承2"
+       ],
+       [
+        332.75,
+        -107.81,
+        null,
+        "压板2"
+       ],
+       [
+        432.75,
+        -107.81,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        457.75,
+        -107.81,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        332.75,
+        150.0,
+        null,
+        "压板3"
+       ],
+       [
+        457.75,
+        150.0,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -169.51,
+        154.445,
+        null,
+        "压板4 后端平顶垫块"
+       ],
+       [
+        -144.51,
+        154.445,
+        null,
+        "压板4 后端平顶垫块"
+       ],
+       [
+        -44.51,
+        154.445,
+        null,
+        "压板4"
+       ],
+       [
+        -9.51,
+        154.445,
+        null,
+        "支承4"
+       ]
+      ],
+      "same": 2,
+      "plate": "M12-3",
+      "new": false
+     },
+     "n": 2
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 104,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 1,
+      "sp-m16-d35x110": 2
+     },
+     "make": [
+      {
+       "what": "hb-m16-165x50x100-r",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "rp-m16-d35x78.5",
+       "count": 2,
+       "why": "架上没有"
+      },
+      {
+       "what": "sp-m16-d35x100",
+       "count": 1,
+       "why": "架上没有"
+      }
+     ],
+     "holes": 14,
+     "plate": {
+      "spot": [
+       0,
+       95.327,
+       0.561
+      ],
+      "add": [
+       [
+        -38.99,
+        -263.914,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -38.99,
+        -213.914,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -38.99,
+        -63.914,
+        null,
+        "压板2"
+       ],
+       [
+        223.649,
+        -59.039,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        4.897,
+        -32.014,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -38.99,
+        -18.914,
+        null,
+        "支承2"
+       ],
+       [
+        214.644,
+        123.561,
+        null,
+        "支承1"
+       ],
+       [
+        259.644,
+        123.561,
+        null,
+        "压板1"
+       ],
+       [
+        409.644,
+        123.561,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        459.644,
+        123.561,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -268.99,
+        266.036,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -218.99,
+        266.036,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -118.99,
+        266.036,
+        null,
+        "压板3"
+       ],
+       [
+        -38.99,
+        266.036,
+        null,
+        "支承3"
+       ]
+      ],
+      "same": 1,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 3
+    }
+   }
+  },
+  {
+   "id": "edm_linkage_42",
+   "kind": "板",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "soft",
+    "seconds": 593,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "kurt-manufacturing-company.dx6": 1
+     },
+     "make": [
+      {
+       "what": "软钳口（一副）",
+       "count": 2,
+       "why": "照零件加工的钳口、爪"
+      }
+     ],
+     "holes": 0,
+     "n": 1
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "soft",
+    "seconds": 490,
+    "need": {
+     "take": {
+      "kurt-manufacturing-company.dx6": 1
+     },
+     "make": [
+      {
+       "what": "软钳口（一副）",
+       "count": 2,
+       "why": "照零件加工的钳口、爪"
+      }
+     ],
+     "holes": 0,
+     "n": 1
+    }
+   }
+  },
+  {
+   "id": "edm_top_cover",
+   "kind": "薄壁",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 75,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+      "sp-m16-d35x25": 2
+     },
+     "make": [
+      {
+       "what": "sp-m16-d35x25",
+       "count": 1,
+       "why": "架上不够"
+      },
+      {
+       "what": "底板 M16-4",
+       "count": 1,
+       "why": "现有底板放不下，起一块新的"
+      }
+     ],
+     "holes": 9,
+     "plate": {
+      "spot": [
+       0,
+       -0.219,
+       0.534
+      ],
+      "add": [
+       [
+        43.248,
+        -121.001,
+        null,
+        "压板2"
+       ],
+       [
+        -217.561,
+        -114.631,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        210.436,
+        -114.631,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        43.248,
+        -76.001,
+        null,
+        "支承2"
+       ],
+       [
+        -288.564,
+        74.469,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        250.561,
+        158.061,
+        null,
+        "支承3"
+       ],
+       [
+        295.564,
+        158.061,
+        null,
+        "压板3"
+       ],
+       [
+        -295.999,
+        178.124,
+        null,
+        "压板1"
+       ],
+       [
+        -250.999,
+        178.124,
+        null,
+        "支承1"
+       ]
+      ],
+      "same": 0,
+      "plate": "M16-4",
+      "new": true,
+      "size_mm": [
+       1200.0,
+       600.0
+      ]
+     },
+     "n": 2
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 58,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+      "sp-m16-d35x25": 2
+     },
+     "make": [
+      {
+       "what": "sp-m16-d35x25",
+       "count": 1,
+       "why": "架上不够"
+      }
+     ],
+     "holes": 8,
+     "plate": {
+      "spot": [
+       0,
+       42.363,
+       -14.539
+      ],
+      "add": [
+       [
+        85.831,
+        -136.074,
+        null,
+        "压板2"
+       ],
+       [
+        253.018,
+        -129.704,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        85.831,
+        -91.074,
+        null,
+        "支承2"
+       ],
+       [
+        -245.982,
+        59.396,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        293.143,
+        142.989,
+        null,
+        "支承3"
+       ],
+       [
+        338.146,
+        142.989,
+        null,
+        "压板3"
+       ],
+       [
+        -253.417,
+        163.051,
+        null,
+        "压板1"
+       ],
+       [
+        -208.417,
+        163.051,
+        null,
+        "支承1"
+       ]
+      ],
+      "same": 1,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 1
+    }
+   }
+  },
+  {
+   "id": "edm_mohne",
+   "kind": "块",
+   "shelf": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 3550,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 3016
+   }
+  },
+  {
+   "id": "edm_demo04",
+   "kind": "块",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 421,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "hb-m16-165x50x75-r": 2,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+      "sp-m16-d35x50": 1,
+      "sp-m16-d35x63": 2
+     },
+     "make": [],
+     "holes": 11,
+     "plate": {
+      "spot": [
+       0,
+       128.061,
+       29.061
+      ],
+      "add": [
+       [
+        154.561,
+        -134.939,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        154.561,
+        -84.939,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        154.561,
+        65.061,
+        null,
+        "压板3"
+       ],
+       [
+        114.561,
+        80.561,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        250.561,
+        80.561,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        154.561,
+        110.061,
+        null,
+        "支承3"
+       ],
+       [
+        80.061,
+        158.061,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -130.439,
+        194.061,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -80.439,
+        194.061,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        69.561,
+        194.061,
+        null,
+        "压板2"
+       ],
+       [
+        114.561,
+        194.061,
+        null,
+        "支承2"
+       ]
+      ],
+      "same": 2,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 0
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 39,
+    "need": {
+     "take": {
+      "css-m12-130x40x35": 2,
+      "css-m12-175x40x40": 1,
+      "hb-m12-100x40x50-r": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+      "seat-m12-od25x9": 2
+     },
+     "make": [
+      {
+       "what": "pin-c10",
+       "count": 1,
+       "why": "专用件"
+      },
+      {
+       "what": "pin-r10",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 10,
+     "plate": {
+      "spot": [
+       0,
+       -137.25,
+       -101.0
+      ],
+      "add": [
+       [
+        -140.25,
+        -222.0,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -140.25,
+        -197.0,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -140.25,
+        -97.0,
+        null,
+        "压板2"
+       ],
+       [
+        -140.25,
+        -62.0,
+        null,
+        "支承2"
+       ],
+       [
+        -77.25,
+        -36.5,
+        12.0,
+        "圆柱销座"
+       ],
+       [
+        -77.25,
+        8.5,
+        12.0,
+        "菱形销座"
+       ],
+       [
+        -112.25,
+        14.0,
+        null,
+        "支承1"
+       ],
+       [
+        -52.25,
+        14.0,
+        null,
+        "压板1"
+       ],
+       [
+        72.75,
+        14.0,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        97.75,
+        14.0,
+        null,
+        "压板1 后端平顶垫块"
+       ]
+      ],
+      "same": 4,
+      "plate": "M12-3",
+      "new": false
+     },
+     "n": 2
+    }
+   }
+  },
+  {
+   "id": "edm_demo02",
+   "kind": "块",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 304,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "hb-m16-165x50x50-r": 1,
+      "hb-m16-165x50x75-r": 2,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+      "sp-m16-d35x50": 1,
+      "sp-m16-d35x63": 2
+     },
+     "make": [],
+     "holes": 14,
+     "plate": {
+      "spot": [
+       0,
+       -85.439,
+       -50.939
+      ],
+      "add": [
+       [
+        -80.439,
+        -210.939,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -80.439,
+        -160.939,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -80.439,
+        -10.939,
+        null,
+        "压板2"
+       ],
+       [
+        -142.439,
+        4.561,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        -22.439,
+        4.561,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        -80.439,
+        34.061,
+        null,
+        "支承2"
+       ],
+       [
+        -174.939,
+        72.061,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -375.439,
+        94.061,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -325.439,
+        94.061,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -200.439,
+        94.061,
+        null,
+        "压板3"
+       ],
+       [
+        -140.439,
+        94.061,
+        null,
+        "支承3"
+       ],
+       [
+        -40.439,
+        110.061,
+        null,
+        "支承1"
+       ],
+       [
+        4.561,
+        110.061,
+        null,
+        "压板1"
+       ],
+       [
+        204.561,
+        110.061,
+        null,
+        "压板1 后端平顶垫块"
+       ]
+      ],
+      "same": 1,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 0
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 9,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "hb-m16-165x50x75-r": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-1151": 2,
+      "seat-m16-od35x14": 2
+     },
+     "make": [
+      {
+       "what": "rp-m16-d35x35",
+       "count": 1,
+       "why": "架上没有"
+      },
+      {
+       "what": "pin-c10",
+       "count": 1,
+       "why": "专用件"
+      },
+      {
+       "what": "pin-r10",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 12,
+     "plate": {
+      "spot": [
+       0,
+       -225.5,
+       -94.827
+      ],
+      "add": [
+       [
+        -244.0,
+        -258.827,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -244.0,
+        -208.827,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -244.0,
+        -58.827,
+        null,
+        "压板1"
+       ],
+       [
+        -244.0,
+        -13.827,
+        null,
+        "支承1"
+       ],
+       [
+        -294.0,
+        -6.827,
+        16.0,
+        "圆柱销座"
+       ],
+       [
+        28.0,
+        34.173,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        78.0,
+        34.173,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -214.0,
+        63.173,
+        16.0,
+        "菱形销座"
+       ],
+       [
+        -529.0,
+        70.173,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -479.0,
+        70.173,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        -329.0,
+        70.173,
+        null,
+        "压板2"
+       ],
+       [
+        -284.0,
+        70.173,
+        null,
+        "支承2"
+       ]
+      ],
+      "same": 2,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 3
+    }
+   }
+  },
+  {
+   "id": "edm_pmd0039",
+   "kind": "块",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "site",
+    "seconds": 150,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m8-80x30x20": 3
+     },
+     "make": [
+      {
+       "what": "hb-m8-85x30x50-r",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "np-m8-120x120x12-281de47a",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 12,
+     "plate": {
+      "spot": [
+       0,
+       34.02,
+       11.5
+      ],
+      "add": [
+       [
+        -15.98,
+        -38.5,
+        null,
+        "托板"
+       ],
+       [
+        84.02,
+        -38.5,
+        null,
+        "托板"
+       ],
+       [
+        -107.98,
+        -18.5,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -82.98,
+        -18.5,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -32.98,
+        -18.5,
+        null,
+        "压板1"
+       ],
+       [
+        101.02,
+        -6.5,
+        null,
+        "压板2"
+       ],
+       [
+        151.02,
+        -6.5,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        176.02,
+        -6.5,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        101.02,
+        25.5,
+        null,
+        "压板3"
+       ],
+       [
+        151.02,
+        25.5,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        176.02,
+        25.5,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        84.02,
+        61.5,
+        null,
+        "托板"
+       ]
+      ],
+      "same": 1,
+      "plate": "M8-1",
+      "new": false
+     },
+     "n": 2
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 88,
+    "need": {
+     "take": {
+      "css-m8-80x30x20": 3
+     },
+     "make": [
+      {
+       "what": "hb-m8-85x30x50-r",
+       "count": 3,
+       "why": "架上没有"
+      },
+      {
+       "what": "np-m8-120x120x12-281de47a",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 12,
+     "plate": {
+      "spot": [
+       0,
+       -34.98,
+       -52.5
+      ],
+      "add": [
+       [
+        -84.98,
+        -102.5,
+        null,
+        "托板"
+       ],
+       [
+        15.02,
+        -102.5,
+        null,
+        "托板"
+       ],
+       [
+        -176.98,
+        -82.5,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -151.98,
+        -82.5,
+        null,
+        "压板1 后端平顶垫块"
+       ],
+       [
+        -101.98,
+        -82.5,
+        null,
+        "压板1"
+       ],
+       [
+        32.02,
+        -70.5,
+        null,
+        "压板2"
+       ],
+       [
+        82.02,
+        -70.5,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        107.02,
+        -70.5,
+        null,
+        "压板2 后端平顶垫块"
+       ],
+       [
+        32.02,
+        -38.5,
+        null,
+        "压板3"
+       ],
+       [
+        82.02,
+        -38.5,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        107.02,
+        -38.5,
+        null,
+        "压板3 后端平顶垫块"
+       ],
+       [
+        -84.98,
+        -2.5,
+        null,
+        "托板"
+       ]
+      ],
+      "same": 1,
+      "plate": "M8-1",
+      "new": false
+     },
+     "n": 2
+    }
+   }
+  },
+  {
+   "id": "edm_ss1_insert",
+   "kind": "块",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "soft",
+    "seconds": 37,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "kurt-manufacturing-company.dx6": 1
+     },
+     "make": [
+      {
+       "what": "软钳口（一副）",
+       "count": 2,
+       "why": "照零件加工的钳口、爪"
+      }
+     ],
+     "holes": 0,
+     "n": 1
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "site",
+    "seconds": 26,
+    "need": {
+     "take": {
+      "css-m8-80x30x20": 3,
+      "norelem-normelemente-gmbh-co-kg.02040-1081": 3
+     },
+     "make": [
+      {
+       "what": "sp-m8-d20x17.84",
+       "count": 3,
+       "why": "架上没有"
+      }
+     ],
+     "holes": 7,
+     "plate": {
+      "spot": [
+       0,
+       -64.0,
+       -24.27
+      ],
+      "add": [
+       [
+        -97.495,
+        -27.535,
+        null,
+        "侧定位柱1"
+       ],
+       [
+        -34.505,
+        -27.535,
+        null,
+        "侧定位柱2"
+       ],
+       [
+        -115.37,
+        -5.527,
+        null,
+        "侧定位柱3"
+       ],
+       [
+        -127.0,
+        18.48,
+        null,
+        "压板3"
+       ],
+       [
+        -92.0,
+        18.48,
+        null,
+        "支承3"
+       ],
+       [
+        -36.0,
+        22.48,
+        null,
+        "支承1"
+       ],
+       [
+        -1.0,
+        22.48,
+        null,
+        "压板1"
+       ]
+      ],
+      "same": 2,
+      "plate": "M8-1",
+      "new": false
+     },
+     "n": 1
+    }
+   }
+  },
+  {
+   "id": "edm_ms_sec_gear",
+   "kind": "盘套",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "bore",
+    "seconds": 476,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "rp-m16-d35x10": 3
+     },
+     "make": [
+      {
+       "what": "spigot-m16-70",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 5,
+     "plate": {
+      "spot": [
+       0,
+       -170.373,
+       -30.416
+      ],
+      "add": [
+       [
+        -170.373,
+        -64.749,
+        null,
+        "压板3"
+       ],
+       [
+        -170.373,
+        -19.748,
+        null,
+        "支承3"
+       ],
+       [
+        -170.373,
+        44.151,
+        16.0,
+        "圆柱销座"
+       ],
+       [
+        -268.113,
+        74.602,
+        null,
+        "压板2"
+       ],
+       [
+        -223.113,
+        74.602,
+        null,
+        "支承2"
+       ]
+      ],
+      "same": 2,
+      "plate": "M16-3",
+      "new": false
+     },
+     "n": 1
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "bore",
+    "seconds": 406,
+    "need": {
+     "take": {
+      "css-m16-175x60x40": 3,
+      "rp-m16-d35x10": 3
+     },
+     "make": [
+      {
+       "what": "spigot-m16-70",
+       "count": 1,
+       "why": "专用件"
+      }
+     ],
+     "holes": 5,
+     "plate": {
+      "spot": [
+       0,
+       -38.99,
+       -29.582
+      ],
+      "add": [
+       [
+        -38.99,
+        44.985,
+        16.0,
+        "圆柱销座"
+       ],
+       [
+        -136.73,
+        75.435,
+        null,
+        "压板2"
+       ],
+       [
+        -91.73,
+        75.435,
+        null,
+        "支承2"
+       ],
+       [
+        13.75,
+        75.435,
+        null,
+        "支承1"
+       ],
+       [
+        58.75,
+        75.435,
+        null,
+        "压板1"
+       ]
+      ],
+      "same": 2,
+      "plate": "M16-4",
+      "new": false
+     },
+     "n": 1
+    }
+   }
+  },
+  {
+   "id": "edm_sec_gear",
+   "kind": "盘套",
+   "shelf": {
+    "verdict": "failed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 1374,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "failed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 1013
+   }
+  },
+  {
+   "id": "edm_gear_54",
+   "kind": "盘套",
+   "shelf": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 72,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 40
+   }
+  },
+  {
+   "id": "edm_rev_gear_c",
+   "kind": "盘套",
+   "shelf": {
+    "verdict": "passed",
+    "route": "shelf",
+    "family": "chuck",
+    "seconds": 199,
+    "fell_back": false,
+    "need": {
+     "take": {
+      "roehm-gmbh.duro-m-200": 1
+     },
+     "make": [
+      {
+       "what": "软爪（一副）",
+       "count": 3,
+       "why": "照零件加工的钳口、爪"
+      }
+     ],
+     "holes": 0,
+     "n": 1
+    }
+   },
+   "cases": {
+    "verdict": "passed",
+    "route": "template",
+    "family": "chuck",
+    "seconds": 207,
+    "need": {
+     "take": {
+      "roehm-gmbh.duro-m-200": 1
+     },
+     "make": [
+      {
+       "what": "软爪（一副）",
+       "count": 3,
+       "why": "照零件加工的钳口、爪"
+      }
+     ],
+     "holes": 0,
+     "n": 1
+    }
+   }
+  },
+  {
+   "id": "edm_cam_gear",
+   "kind": "盘套",
+   "shelf": {
+    "verdict": "failed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 309,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "failed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 219
+   }
+  },
+  {
+   "id": "edm_crankshaft",
+   "kind": "轴",
+   "shelf": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 336,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 212
+   }
+  },
+  {
+   "id": "edm_ashaft",
+   "kind": "轴",
+   "shelf": {
+    "verdict": "crushed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 62,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "crushed",
+    "route": "scratch",
+    "family": null,
+    "seconds": 33
+   }
+  },
+  {
+   "id": "edm_main_shaft",
+   "kind": "轴",
+   "shelf": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 76,
+    "fell_back": true
+   },
+   "cases": {
+    "verdict": "timeout",
+    "route": "scratch",
+    "family": null,
+    "seconds": 44
+   }
+  },
+  {
+   "id": "edm_conrod",
+   "kind": "叉架",
+   "shelf": {
+    "verdict": "rejected",
+    "route": "none",
+    "family": null,
+    "seconds": 600,
+    "fell_back": false
+   },
+   "cases": {
+    "verdict": "rejected",
+    "route": "none",
+    "family": null,
+    "seconds": 600
+   }
+  }
+ ]
+}

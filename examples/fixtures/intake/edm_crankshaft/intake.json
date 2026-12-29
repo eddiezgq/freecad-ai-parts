@@ -1,0 +1,333 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_crankshaft",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_crankshaft",
+  "step": "edm_crankshaft.step",
+  "step_sha256": "37774354672d40234aad041855f54017e7c90b544e0aba6bdd23532b162dc534",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_crankshaft/geometry.json",
+  "bbox_mm": [
+   113.3376,
+   106.321,
+   253.5
+  ],
+  "shape_class": "block"
+ },
+ "sources": [],
+ "route": "scratch",
+ "verdict": "crushed",
+ "seconds": {
+  "读零件": 1.8,
+  "合计": 365.1
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "shelf_tried": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 130 mm，碰到卡盘面",
+    "端面下面还伸出 170 mm，碰到卡盘面",
+    "端面下面还伸出 95 mm，碰到卡盘面",
+    "端面下面还伸出 60 mm，碰到卡盘面"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+   ],
+   "seconds": 107.0
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "s_star": 3.43,
+   "why": [
+    "夹得住只有 3.43 倍，要求 3.93 倍"
+   ],
+   "seconds": 6.3
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.3
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 4.69,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2650 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 84%"
+   ],
+   "seconds": 5.7
+  }
+ ],
+ "cases": [
+  {
+   "id": "edm_mycami2",
+   "distance": 0.1657,
+   "works": [],
+   "like": [
+    "斜面和曲面多",
+    "细长"
+   ],
+   "unlike": [
+    "扁",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_handle_a",
+   "distance": 0.1892,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "斜面和曲面多",
+    "细长"
+   ],
+   "unlike": [
+    "两侧有平行面",
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_s_bracket",
+   "distance": 0.2225,
+   "works": [],
+   "like": [
+    "两侧有平行面",
+    "细长"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_lower_carriage",
+   "distance": 0.2254,
+   "works": [],
+   "like": [
+    "两侧有平行面"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "短外圆"
+   ]
+  },
+  {
+   "id": "edm_cover_osc",
+   "distance": 0.2369,
+   "works": [],
+   "unlike": [
+    "斜面和曲面多",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_gimbal",
+   "distance": 0.2418,
+   "works": [],
+   "unlike": [
+    "细长",
+    "两侧有平行面"
+   ]
+  },
+  {
+   "id": "edm_rod_end",
+   "distance": 0.2442,
+   "works": [
+    "soft"
+   ],
+   "like": [
+    "细长"
+   ],
+   "unlike": [
+    "斜面和曲面多",
+    "两侧有平行面"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "钳口高度里找不到两边正对、中间一路实心的地方",
+    "零件往两边伸出太多，软钳口铣不了那么深",
+    "能夹的地方沿钳口方向太窄，夹住了还会转"
+   ],
+   "seconds": 2.5
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+   ],
+   "seconds": 207.0
+  },
+  {
+   "family": "pins",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "flat4",
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "cradle",
+   "outcome": "failed",
+   "s_star": 3.43,
+   "why": [
+    "夹得住只有 3.43 倍，要求 3.93 倍"
+   ],
+   "seconds": 10.2
+  },
+  {
+   "family": "bore",
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "why": [
+    "端面下面还伸出 130 mm，碰到卡盘面",
+    "端面下面还伸出 170 mm，碰到卡盘面",
+    "端面下面还伸出 95 mm，碰到卡盘面",
+    "端面下面还伸出 60 mm，碰到卡盘面"
+   ],
+   "seconds": 0.2
+  },
+  {
+   "family": "endcyl",
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ],
+   "seconds": 0.4
+  },
+  {
+   "family": "axle",
+   "outcome": "failed",
+   "s_star": 4.69,
+   "why": [
+    "夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2650 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 84%"
+   ],
+   "seconds": 7.8
+  }
+ ],
+ "scratch": {
+  "outcome": "failed",
+  "seconds": 11.1
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压出印子：额定力矩时 压板2 和外圆的接触压强 2650 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；力矩最多拧到额定的 2.2%，可是至少要 84%"
+  }
+ ],
+ "crush": {
+  "status": "fail",
+  "by": "contact",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "dent": {
+   "pressure_mpa": 2650.0,
+   "limit_mpa": 392.4,
+   "where": "压板2"
+  },
+  "torque_low": 0.8382,
+  "torque_high": 0.0219,
+  "seconds": 0.0
+ },
+ "result": "examples/fixtures/intake/edm_crankshaft/auto.json"
+}

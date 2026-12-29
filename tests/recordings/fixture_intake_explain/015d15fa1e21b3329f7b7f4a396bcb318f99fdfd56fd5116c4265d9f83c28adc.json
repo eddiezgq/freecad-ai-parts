@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "015d15fa1e21b3329f7b7f4a396bcb318f99fdfd56fd5116c4265d9f83c28adc",
+  "response": {
+    "id": "msg_011CiVKNoYmhMVS6HdN1J5dz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有可补的件，所以这不是补件能解决的问题，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "{{g1}}：外圆的端面上找不到能围住中心、而且下面一直是实体的支承点（支承点就是夹具托住零件的接触点），零件放上去会晃，容易歪倒或被切削力推动。{{g2}}：端面环带太窄，放不下离两边都留够余量的支承点（点太靠边会压在边角上，托不稳），所以这项检查也没过。"
+    }
+  }
+}

@@ -386,6 +386,15 @@ def test_reason_is_checked(t, verdict, word):
         assert a["pick"] == "外圆加端面的模板" and "定不了位" in a["sections"][0]["sentences"][0]["text"]
 
 
+def test_given_material_grade_is_a_name_not_a_number():
+    """原因里写了的牌号可以照说；没写过的牌号、别的数照样不许"""
+    from assist import fixture_intake_explain as IE
+    rec = _failed()
+    rec["gaps"][0]["text"] = "压强超过上限（Q235，没给材料，按它假定）"
+    bad = lambda w: IE.audit({"why": "因为{{g1}}、{{g2}}，" + w, "next": "先补模板。", "pick": 1}, rec)["bad"]
+    assert not bad("材料按 Q235 假定。") and bad("材料按 Q345 假定。") and bad("材料按 Q235 假定，超了 2 成。") and bad("上限 Q235.5。")
+
+
 def test_no_hole_part_does_not_ask_for_a_bore_template():
     """一个圆柱面都没有的零件，不许建议“用外圆或孔定位”的模板"""
     old = [{"kind": "no_locating", "text": "一种都没有", "need": "用外圆或孔"}, {"kind": "time_limit", "text": "停下"}]
@@ -445,7 +454,7 @@ def test_rerun_evidence_is_valid_and_fast():
     from tools.fixture_m1 import intake_index as IX
     new = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in IX.RERUN.glob("*.json")}
     old = {r["id"]: r for r in I.past()}
-    blind = {p["id"] for d in ("blind-s25", "blind-s26", "blind-s27", "blind-s28") for p in json.loads((ROOT / f"examples/fixtures/{d}/list.json").read_text(encoding="utf-8"))["parts"]}      # 四次盲测的 80 件是后来才有的
+    blind = {p["id"] for d in ("blind-s25", "blind-s26", "blind-s27", "blind-s28", "blind-s30") for p in json.loads((ROOT / f"examples/fixtures/{d}/list.json").read_text(encoding="utf-8"))["parts"]}      # 五次盲测的 100 件是后来才有的
     assert new.keys() == old.keys() - blind
     for r in new.values():
         _valid(r)

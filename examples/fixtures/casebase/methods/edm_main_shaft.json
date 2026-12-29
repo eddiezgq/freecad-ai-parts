@@ -1,0 +1,102 @@
+{
+ "format": "fixture-methods/1",
+ "id": "edm_main_shaft",
+ "geometry": "examples/fixtures/intake/edm_main_shaft/geometry.json",
+ "methods": [
+  {
+   "family": "endcyl",
+   "seconds": 0.5,
+   "outcome": "failed",
+   "why": [
+    "没有认出轴线竖直、下端是平端面的外圆两处",
+    "放不下"
+   ]
+  },
+  {
+   "family": "axle",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ]
+  },
+  {
+   "family": "cradle",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "四个滚转角都有键槽、孔或扁落在 V 形块或压板碰的线上"
+   ]
+  },
+  {
+   "family": "pins",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔（和底面垂直、孔口开在底面上、孔壁完整）"
+   ]
+  },
+  {
+   "family": "bore",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有在零件中间、孔壁完整、从端面插得进销的孔"
+   ]
+  },
+  {
+   "family": "flat4",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直、在最外边的侧面能靠挡块"
+   ]
+  },
+  {
+   "family": "site",
+   "seconds": 5.7,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ]
+  },
+  {
+   "family": "vise",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ]
+  },
+  {
+   "family": "chuck",
+   "seconds": 5.0,
+   "outcome": "unknown",
+   "torque": [
+    null,
+    null
+   ],
+   "why": [
+    "压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+   ],
+   "pieces": 4,
+   "made": 3,
+   "elements": [
+    "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
+    "fixture_element.roehm-gmbh.duro-m-200"
+   ]
+  },
+  {
+   "family": "soft",
+   "seconds": 25.4,
+   "outcome": "failed",
+   "s_star": 2.18,
+   "why": [
+    "夹得住只有 2.18 倍，要求 3.93 倍"
+   ]
+  }
+ ]
+}

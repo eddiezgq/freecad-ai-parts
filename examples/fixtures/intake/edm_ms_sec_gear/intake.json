@@ -1,0 +1,236 @@
+{
+ "format": "fixture-intake-record/1",
+ "id": "edm_ms_sec_gear",
+ "date": "2026-12-29",
+ "part": {
+  "name": "edm_ms_sec_gear",
+  "step": "edm_ms_sec_gear.step",
+  "step_sha256": "87a933a91f0bc558e75d7461f9bd5262b9ac05d722c8670109ead99c879b2701",
+  "source": "nist-engineering-design-models",
+  "geometry": "examples/fixtures/intake/edm_ms_sec_gear/geometry.json",
+  "bbox_mm": [
+   169.6287,
+   168.7557,
+   35.0
+  ],
+  "shape_class": "disc"
+ },
+ "sources": [],
+ "route": "shelf",
+ "verdict": "passed",
+ "seconds": {
+  "读零件": 2.9,
+  "合计": 476.4
+ },
+ "rules": {
+  "fixture-families": "1",
+  "scheme-families": "1",
+  "illustrative-cutting": "4",
+  "contact-wrench": "1",
+  "clamp-friction": "1",
+  "fixture-intake": "7"
+ },
+ "cases": [
+  {
+   "id": "edm_cs_gear",
+   "distance": 0.0332,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "distance": 0.0385,
+   "works": [
+    "bore"
+   ],
+   "like": [
+    "短外圆",
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "distance": 0.0788,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "实心"
+   ]
+  },
+  {
+   "id": "nist_ftc_11",
+   "distance": 0.113,
+   "works": [
+    "site"
+   ],
+   "like": [
+    "短外圆",
+    "扁",
+    "大平面"
+   ]
+  },
+  {
+   "id": "edm_speedo",
+   "distance": 0.1212,
+   "works": [],
+   "like": [
+    "短外圆",
+    "实心",
+    "大平面"
+   ],
+   "unlike": [
+    "扁"
+   ]
+  },
+  {
+   "id": "edm_low_gear",
+   "distance": 0.1224,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁",
+    "中间有孔"
+   ]
+  },
+  {
+   "id": "edm_gear_sti",
+   "distance": 0.1394,
+   "works": [],
+   "like": [
+    "短外圆",
+    "扁"
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "family": "vise",
+   "outcome": "failed",
+   "why": [
+    "没有一对平行、够大、正对着的侧面，平口钳夹不住"
+   ],
+   "seconds": 0.1
+  },
+  {
+   "family": "chuck",
+   "outcome": "failed",
+   "s_star": 2.34,
+   "why": [
+    "夹得住只有 2.34 倍，要求 3.93 倍"
+   ],
+   "seconds": 58.4
+  },
+  {
+   "family": "soft",
+   "outcome": "failed",
+   "why": [
+    "台阶托不到三处朝下的面，或者重心不在托住的范围里",
+    "钳口高度里找不到两边正对、中间一路实心的地方"
+   ],
+   "seconds": 43.4
+  },
+  {
+   "family": "site",
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件"
+   ],
+   "seconds": 349.9
+  },
+  {
+   "family": "bore",
+   "outcome": "passed",
+   "s_star": 6.13,
+   "torque": [
+    0.6414,
+    1.0
+   ],
+   "new": 1,
+   "holes": 5,
+   "seconds": 18.5
+  }
+ ],
+ "crush": {
+  "status": "pass",
+  "by": "geometry",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "eased": true,
+  "stress_mpa": 156.1,
+  "torque_low": 0.6414,
+  "torque_high": 1.0,
+  "yield_need_mpa": 150.1,
+  "seconds": 1.1
+ },
+ "shelf": {
+  "take": {
+   "css-m16-175x60x40": 3,
+   "rp-m16-d35x10": 3
+  },
+  "make": [
+   {
+    "what": "spigot-m16-70",
+    "count": 1,
+    "why": "专用件"
+   }
+  ],
+  "holes": 5,
+  "plate": {
+   "spot": [
+    0,
+    -170.373,
+    -30.416
+   ],
+   "add": [
+    [
+     -170.373,
+     -64.749,
+     null,
+     "压板3"
+    ],
+    [
+     -170.373,
+     -19.748,
+     null,
+     "支承3"
+    ],
+    [
+     -170.373,
+     44.151,
+     16.0,
+     "圆柱销座"
+    ],
+    [
+     -268.113,
+     74.602,
+     null,
+     "压板2"
+    ],
+    [
+     -223.113,
+     74.602,
+     null,
+     "支承2"
+    ]
+   ],
+   "same": 2,
+   "plate": "M16-3",
+   "new": false
+  },
+  "n": 1
+ },
+ "illustrative": true,
+ "scheme": "edm_ms_sec_gear",
+ "result": "examples/fixtures/intake/edm_ms_sec_gear/auto.json"
+}
