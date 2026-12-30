@@ -22,7 +22,14 @@ KIND = {"sph": 0, "dot1": 1, "dot2": 2, "norm": 3}
 
 
 def _njit(f):
-    return _nb.njit(cache=True, fastmath=False)(f) if AVAILABLE else f
+    if not AVAILABLE:
+        return f
+    try:
+        return _nb.njit(cache=True, fastmath=False)(f)
+    except RuntimeError:
+        # 安装包里只有字节码、没有这个源文件：numba 找不到放缓存的地方就报错（cannot cache function … no locator available），
+        # 整个求解器导入失败、多体一个也算不了。不缓存照样编译，只是每次启动第一次算多等几秒
+        return _nb.njit(cache=False, fastmath=False)(f)
 
 
 @_njit
