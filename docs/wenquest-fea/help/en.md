@@ -539,7 +539,7 @@ Click **Topology optimization**. The program finds the material that does no wor
 
 **Please note**:
 
-- The optimization is for stiffness only. Judge strength from the re-check; run fatigue and vibration separately in the new document.
+- Optimizing by material share looks at stiffness only; judge strength from the re-check. Optimizing by safety factor covers static strength (against yield) and displacement. Neither covers fatigue or vibration; run those separately in the new document.
 - The re-checked stress is that of a smooth surface; the roughness of a printed part is not included.
 - If no strength is shown after a change, it has not been verified yet. Do not use the old safety factor.
 - The shape found is a very good one, not guaranteed to be the best; the result says how far it is from the stiffest shape in theory.

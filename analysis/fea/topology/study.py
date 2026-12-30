@@ -286,7 +286,7 @@ def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
                 continue
             try:
                 t = note(ratio, _look_quick(M, study, res["step_path"]))
-            except solve.Cancelled:
+            except (solve.Cancelled, core.Cancelled):
                 raise
             except (ValueError, RuntimeError) as e:
                 note(ratio, None, f"有限元没有算成：{str(e)[:120]}")
