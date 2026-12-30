@@ -97,6 +97,15 @@ def _tr(text: str) -> str:
     if s != text and s in exact:
         return text.replace(s, exact[s])
     best, score = text, _ncjk(text)
+    if "\n" in text:
+        # 多行：先逐行翻，再只试原文里就带换行的模板。整段拿去套单行的模板，字段会跨行乱配，一层套一层越拆越多——
+        # 多体面板算完的四行提示，英文界面翻了 10 分钟（26.3 上 20 分钟），界面一直没反应（细则-升级FreeCAD26.3 第 5 步）
+        out = "\n".join(_tr(x) for x in text.split("\n"))
+        if _ncjk(out) < score:
+            best, score = out, _ncjk(out)
+        if score == 0:
+            return best
+        pats = [p for p in pats if "\n" in p[0].pattern]
     for lazy, greedy, en, names in pats:
         for rx in (lazy, greedy):
             m = rx.match(text)
@@ -108,13 +117,14 @@ def _tr(text: str) -> str:
                 best, score = out, n
                 if n == 0:
                     return best
-    pieces = [x for x in _PIECE.split(text) if x]
+    pieces = [x for x in _PIECE.split(text) if x] if "\n" not in text else []
     if len(pieces) > 1:
         out = ""
         for x in pieces:
             y = _tr(x)
-            if y == x and x[-1:] in _END:
-                y = _tr(x[:-1]) + _END[x[-1]]
+            if x[-1:] in _END and has_cjk(y):          # 带着句末标点没翻全的，去掉标点再试
+                z = _tr(x[:-1]) + _END[x[-1]]
+                y = z if y == x or _ncjk(z) < _ncjk(y) else y
             out += y
         out = re.sub(r"(; )([A-Z])(?=[a-z])", lambda m: m.group(1) + m.group(2).lower(), out).rstrip(" ") \
             if text == text.rstrip() else out
