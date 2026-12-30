@@ -5084,6 +5084,26 @@
    "en": "flowline end to end: tool-tip height within 0.02 mm of analytic on the cylindrical top, no error-level checks"
   },
   "source": "ADR-0364"
+ },
+ {
+  "id": "CAM-590",
+  "test": "tests/test_cam_scallop_spiral_0367.py::test_spiral_one_path_no_gouge",
+  "category": "geom",
+  "title": {
+   "zh": "等残高连续螺旋：半球件 25 圈接成 1 条螺旋（一次下刀），不过切，相邻两圈间距不比一圈圈时稀",
+   "en": "scallop continuous spiral: 25 rings on a dome become one spiral (one plunge), no gouge, revolution spacing no wider than ring-by-ring"
+  },
+  "source": "ADR-0367"
+ },
+ {
+  "id": "CAM-591",
+  "test": "tests/test_cam_scallop_spiral_0367.py::test_fc_scallop_spiral_end_to_end",
+  "category": "must",
+  "title": {
+   "zh": "圆顶件等残高连续螺旋整步计算没有错误级检查",
+   "en": "dome part scallop continuous spiral: full calculation has no error-level checks"
+  },
+  "source": "ADR-0367"
  }
 ]
 }

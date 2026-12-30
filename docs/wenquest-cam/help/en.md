@@ -322,6 +322,8 @@ direction can cut is listed in the notes. Roughing with the tool axis changing c
 
 **Flowline finishing** (ADR-0364): follows a surface's own "grain" (around a fillet, along a face's parameter lines), smoother and with more even cusps than parallel finishing on curved faces. Pick part faces in the view first, then "New operation → Flowline finishing"; "Flow direction" chooses whether passes run along u or v, spaced by the stepover in the other direction and cut zig-zag. Cutter positions are exact point by point as in the other 3D finishing operations, with no gouging.
 
+**Scallop continuous spiral** (ADR-0367): tick "Continuous spiral" on the "Scallop" tab to join adjacent rings into one spiral cut in a single pass, with no ring-to-ring step-over marks and fewer plunges (25 rings on a dome become 1 path). Cutter positions are exact point by point with no gouging; it cannot be combined with zig-zag.
+
 **Pencil: unlimited offsets and slope range** (ADR-0360): on the "Pencil" tab, tick "Unlimited offsets" (set "Overthickness" first: how much bigger the previous tool was); passes are offset outward on both sides until they leave the strip of material the bigger tool left in the fillet, and each pass only runs where that material is — no more guessing the number of offsets. "Slope range" uses the inclination of the pencil line itself (0° = horizontal corner, 90° = vertical corner), e.g. 0–10 cleans only horizontal corners and leaves vertical ones to Z-level. The NC comment says "不限偏置" and "坡度 0°–10°".
 machine only a slope range (for example 0° to 30° for shallow areas, leaving steep walls to waterline), choose one-way climb or both ways, and add a second set of passes at 90°. Without a stepover, it is computed from a 0.005 mm scallop.
 

@@ -1813,6 +1813,9 @@ class OpPanel:
         f.addRow("", self.sc_junc)
         self.sc_passes.valueChanged.connect(lambda v: self.sc_junc.setEnabled(v == 0))
         self.sc_junc.setEnabled(self.sc_passes.value() == 0)
+        self.sc_spiral = QtWidgets.QCheckBox(T("连续螺旋（相邻两圈接成一条，不再一圈圈换行）"))   # ADR-0367
+        self.sc_spiral.setChecked(bool(getattr(op, "ScallopSpiral", False)))
+        f.addRow("", self.sc_spiral)
         self.tabs.addTab(w, T("等残高"))
 
     def scallop_settings(self) -> dict:
@@ -1820,7 +1823,7 @@ class OpPanel:
             raise CO.CamObjError(T("坡度范围的起要小于止"))
         return {"ScallopOrder": self.sc_order.currentData() or "outside_in", "ScallopDir": self.sc_dir.currentData() or "any",
                 "ScallopPasses": self.sc_passes.value(), "SlopeFrom": self.sc_from.value(), "SlopeTo": self.sc_to.value(),
-                "SmoothDist": self.sc_smooth.value(), "ScallopJunction": self.sc_junc.isChecked()}
+                "SmoothDist": self.sc_smooth.value(), "ScallopJunction": self.sc_junc.isChecked(), "ScallopSpiral": self.sc_spiral.isChecked()}
 
     def _pencil_tab(self, spin):
         from PySide import QtWidgets
@@ -2473,7 +2476,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "scallop":
             a = self.scallop_settings()
-            if not hasattr(op, "ScallopOrder"):           # 旧文档：补上新属性
+            if not hasattr(op, "ScallopSpiral"):          # 旧文档：补上新属性（ADR-0270、ADR-0367）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)

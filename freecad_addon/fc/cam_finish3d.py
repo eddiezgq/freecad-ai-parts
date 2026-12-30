@@ -147,7 +147,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
     offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
     shallow_type（parallel / scallop）、continuous（陡区连续螺旋）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
-    scallop_order（outside_in / inside_out / shortest）、scallop_dir（any / climb / conventional / both）、scallop_passes（0 = 不限）、
+    scallop_order（outside_in / inside_out / shortest）、scallop_dir（any / climb / conventional / both）、scallop_passes（0 = 不限）、scallop_spiral（连续螺旋，ADR-0367）、
     smooth_mm（偏置倒圆）、junction（交汇处补刀）——等残高（ADR-0270；后两项陡缓分区的缓区等残高也用）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
     auto = 哪一边零件侧面就是毛坯侧面（竖直平面贴在外形框上），那一边刀心不出——毛坯面不用精加工，ADR-0173）。"""
@@ -297,10 +297,13 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
                              order=str(spec.get("scallop_order", "outside_in")), direction=str(spec.get("scallop_dir", "any")),
                              max_levels=int(spec.get("scallop_passes", 0)), slope_from=float(spec.get("slope_from_deg", 0.0)),
                              slope_to=float(spec.get("slope_to_deg", 90.0)), smooth=float(spec.get("smooth_mm", 0.0)),
-                             junction=bool(spec.get("junction")))
+                             junction=bool(spec.get("junction")), spiral=bool(spec.get("scallop_spiral")))
             raw = list(res["paths"])
             so_ = res["stepover"]
             info = {"passes": len(raw)}
+            if res.get("spirals"):                    # 连续螺旋（ADR-0367）
+                info["spirals"] = res["spirals"]
+                note += f"，连续螺旋 {res['spirals']} 条"
         elif kind == "pencil":
             so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
             p_ord, p_dir, p_ud = (str(spec.get("pencil_order", "shortest")), str(spec.get("pencil_dir", "any")),

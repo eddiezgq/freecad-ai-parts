@@ -330,6 +330,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "ScallopDir", "等残高：走刀方向（any = 不限，climb = 顺铣，conventional = 逆铣，both = 往复）", "any")
         _add(obj, "App::PropertyInteger", "ScallopPasses", "等残高：只沿边界走几圈（0 = 不限，铺满）", 0)
         _add(obj, "App::PropertyFloat", "SmoothDist", "等残高：偏置倒圆距离（mm，每点离原圈不超过它；0 = 不倒圆）", 0.0)
+        _add(obj, "App::PropertyBool", "ScallopSpiral", "等残高：连续螺旋（相邻两圈接成一条螺旋，不再一圈圈下刀换行；不能和往复同用；ADR-0367）", False)
         _add(obj, "App::PropertyBool", "ScallopJunction", "等残高：交汇处补刀（几股偏置碰头处再出一层，残留高度不超过设定值）", False)
         # 清根（ADR-0271）：只对 pencil 有用；缺省值 = 原来的做法
         _add(obj, "App::PropertyFloat", "PencilAngle", "清根：双切角（度，刀两个接触点法向夹角超过它算折痕）", 20.0)
@@ -1700,7 +1701,7 @@ def steep_shallow_spec(op) -> dict:
     return out
 
 
-SCALLOP_PROPS = ("ScallopOrder", "ScallopDir", "ScallopPasses", "SmoothDist", "ScallopJunction")
+SCALLOP_PROPS = ("ScallopOrder", "ScallopDir", "ScallopPasses", "SmoothDist", "ScallopJunction", "ScallopSpiral")
 
 
 def _scallop_smooth(op) -> dict:
@@ -1727,6 +1728,10 @@ def scallop_spec(op) -> dict:
         raise CamObjError(f"{op.Label}：等残高走刀方向只能是 any / climb / conventional / both")
     if out["scallop_passes"] < 0:
         raise CamObjError(f"{op.Label}：限圈数不能小于 0")
+    if bool(g("ScallopSpiral", False)):            # 连续螺旋（ADR-0367）
+        if out["scallop_dir"] == "both":
+            raise CamObjError(f"{op.Label}：连续螺旋不能往复走（螺旋一直朝一个方向转）")
+        out["scallop_spiral"] = True
     if not 0.0 <= out["slope_from_deg"] < out["slope_to_deg"] <= 90.0:
         raise CamObjError(f"{op.Label}：坡度范围要 0° ≤ 起 < 止 ≤ 90°")
     out.update(_scallop_smooth(op))
