@@ -226,9 +226,11 @@ def drawing(doc, part, segs: list[dict], *, name: str, drawing_no: str, material
     tpl.Template = wq.gbsheets.path() if wq else str(template_file())
     page.Template = tpl
     texts = dict(tpl.EditableTexts)
-    want = {**TEXTS, "title": name, "identification_number": drawing_no or "—", "part_material": material or "",
+    want = {**TEXTS, "title": name, "identification_number": drawing_no or "—",
+            "drawing_number": drawing_no or "—", "part_material": material or "",
             "creator": T("AI 设计，代码校核"), "document_type": T("零件图"), "scale": f"1 : {1 / scale:g}",
             "language_code": "ZH" if T("零件图") == "零件图" else "EN"}
+    # 图号那一格 FreeCAD 1.0 的模板叫 identification_number，1.1 起叫 drawing_number
     if wq is None:                                         # 国标图框的标题栏在 _dress 里填
         tpl.EditableTexts = {k: want.get(k, v) for k, v in texts.items()}
     view = doc.addObject("TechDraw::DrawViewPart", "AiShaftView")
