@@ -1,0 +1,460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/rules/design-for-fixture.schema.json",
+  "title": "面向组合夹具的零件设计规则表（ADR-0260 S32）",
+  "description": "零件照组合夹具来设计时，工艺耳、工艺方头做多大，加在哪",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "version",
+    "status",
+    "verification",
+    "sources",
+    "params"
+  ],
+  "properties": {
+    "table": {
+      "const": "design-for-fixture"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified"
+      ]
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lug_mm",
+        "head_mm",
+        "reach_max_mm",
+        "embed_mm",
+        "fill_max_mm",
+        "step_mm",
+        "gap_mm",
+        "heights",
+        "volume_share_max",
+        "cog_margin_mm"
+      ],
+      "properties": {
+        "lug_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^M[0-9]+$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "width",
+                  "thick",
+                  "out",
+                  "seat",
+                  "wall"
+                ],
+                "properties": {
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "thick": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "out": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "seat": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "wall": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "head_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^M[0-9]+$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "wide",
+                  "width",
+                  "length",
+                  "over"
+                ],
+                "properties": {
+                  "wide": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "length": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "over": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reach_max_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "embed_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "step_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "gap_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "volume_share_max": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "cog_margin_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "heights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "fill_max_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "text",
+            "reason",
+            "tier",
+            "verified"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "const": "问渠设计值"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}
