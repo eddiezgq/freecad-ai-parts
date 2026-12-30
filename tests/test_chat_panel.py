@@ -353,7 +353,7 @@ def test_recording_a_panel_conversation(gui, tmp_path, monkeypatch):
     assert any(e["op"] == "created" and e["object"] == "motor" and e["origin"] == "ai" for e in layout)
     label = [e for e in layout if e.get("property") == "Label" and e["value"] == "我的电机"]
     assert label and label[-1]["origin"] == "user"
-    assert s["outcome"]["rating"] == "modified" and s["meta"]["freecad_version"].startswith("1.0")
+    assert s["outcome"]["rating"] == "modified" and s["meta"]["freecad_version"].startswith(".".join(__import__("FreeCAD").Version()[:2]))
 
 
 @pytest.mark.freecad

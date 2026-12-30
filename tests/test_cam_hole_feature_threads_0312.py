@@ -29,6 +29,8 @@ def _body(doc, holes):
         b.addObject(h)
         h.Profile = sk
         for k, v in props.items():          # 顺序要紧：先 Threaded、ThreadType，再 ThreadSize
+            if k == "ThreadSize" and v not in h.getEnumerationsOfProperty(k):       # 1.0 写 M10，1.1 起写 M10x1.5
+                v = next(s for s in h.getEnumerationsOfProperty(k) if s.startswith(v + "x"))
             setattr(h, k, v)
         doc.recompute()
         feats.append(h)
@@ -69,7 +71,7 @@ def test_iso_coarse_pitch_table_matches_freecad():
         sizes = h.getEnumerationsOfProperty("ThreadSize")
         worst = 0.0
         for sz in sizes:
-            d = float(sz[1:])
+            d = float(sz[1:].split("x")[0])
             assert d in CD.ISO_COARSE_PITCH, sz
             h.ThreadSize = sz
             doc.recompute()

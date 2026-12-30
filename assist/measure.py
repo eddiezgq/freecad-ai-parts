@@ -44,6 +44,7 @@ def sha256_file(path: str | Path) -> str:
 def check_geometry(step_path: str | Path) -> dict:
     """几何检查。能导入 FreeCAD 时用 Part 的检查（与问渠 CAD 的“检查几何”同一套 OCC 检查）；否则返回 checked=False"""
     try:
+        import FreeCAD  # noqa: F401 — 必须在 Part 之前：1.1 起先导入 Part 会让整个进程崩溃
         import Part  # type: ignore[import-not-found]
     except ImportError:
         return {"checked": False, "note": "没有 FreeCAD：只做了“是实体、体积为正”的检查"}

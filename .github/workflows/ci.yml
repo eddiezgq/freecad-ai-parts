@@ -175,7 +175,7 @@ jobs:
           set -o pipefail
           micromamba run -n fc11 bash -c 'PYTHONPATH="$CONDA_PREFIX/lib:$PWD" python -c "import FreeCAD, Part, scipy; print(FreeCAD.Version()[:3], scipy.__version__)"'
           xvfb-run -a -s "-screen 0 1280x1024x24" micromamba run -n fc11 bash -c \
-            'PYTHONPATH="$CONDA_PREFIX/lib:$PWD" python -m pytest -m freecad -v -rf tests/test_cam_freecad25d.py tests/test_fc_cam_chord_p1e.py tests/test_fc_cam_holes.py' \
+            'PYTHONPATH="$CONDA_PREFIX/lib:$PWD" python -m pytest -m freecad -v -rf tests/test_cam_freecad25d.py tests/test_fc_cam_chord_p1e.py tests/test_fc_cam_holes.py tests/test_cam_hole_feature_threads_0312.py tests/test_cam_inch_hole_threads_0314.py' \
             2>&1 | tee freecad11-tests.log
       - name: 失败摘要写成注解
         if: failure()

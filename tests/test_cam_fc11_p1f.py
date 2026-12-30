@@ -37,7 +37,16 @@ class _Op:
 def test_zigzag_offset_sets_whichever_property_exists(name):
     op = _Op()
     setattr(op, name, "Offset")
+    op.getEnumerationsOfProperty = lambda _n: ["ZigZag", "Offset", "ZigZagOffset"]
     cam_fc._zigzag_offset(op)
     assert getattr(op, name) == "ZigZagOffset"
     with pytest.raises(cam_fc.CamFcError):
         cam_fc._zigzag_offset(_Op())
+
+
+def test_zigzag_offset_is_two_properties_in_26_3():
+    op = _Op()
+    op.ClearingPattern = "Offset"
+    op.getEnumerationsOfProperty = lambda _n: ["ZigZag", "Offset"]            # 26.3：没有合在一起的那一项了
+    cam_fc._zigzag_offset(op)
+    assert (op.ClearingPattern, op.FinishingPasses, op.FinishingOffset) == ("ZigZag", 1, 0.0)
