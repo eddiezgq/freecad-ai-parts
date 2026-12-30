@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "866fc620217def67f626eedfb68165c5388258f1fc3b6e99669bbf2d2b1aaade",
+  "response": {
+    "id": "dde3340c-0be3-4a58-b042-62ae255cc3f6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "拓扑优化要保留多少材料，或者对安全系数有什么要求？"
+      ],
+      "safety": null,
+      "symmetry": [
+        {
+          "axis": "z",
+          "quote": "上下对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

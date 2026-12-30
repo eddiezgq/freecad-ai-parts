@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "1c045a67b606d475098407a64c2202e03ab91c3346b97f032d4d993b2cd1ba71",
+  "response": {
+    "id": "cc260574-5954-49d6-a683-8bd7d9c65caa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": {
+        "quote": "最大变形不超过 0.3 mm",
+        "unit": "mm",
+        "value": 0.3
+      },
+      "questions": [],
+      "safety": {
+        "quote": "安全系数至少 2.5",
+        "value": 2.5
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

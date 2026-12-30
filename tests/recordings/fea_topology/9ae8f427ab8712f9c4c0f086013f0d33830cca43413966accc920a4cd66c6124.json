@@ -1,0 +1,36 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "9ae8f427ab8712f9c4c0f086013f0d33830cca43413966accc920a4cd66c6124",
+  "response": {
+    "id": "msg_011CiYGsxZUHNKpUTJ5mgkpU",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重一半"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+z",
+        "quote": "只能从上面铣",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "安全系数有什么要求?"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

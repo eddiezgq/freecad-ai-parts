@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "629fb391f4ad7efa39844def6e6717b5ad807ec3625abe9a091aeb9a48f2b19c",
+  "response": {
+    "id": "msg_011CiYGywokJJY8LsXDyuj4F",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "板件切割，沿 y 方向等截面",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": {
+        "quote": "安全系数 1.8",
+        "value": 1.8
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
