@@ -1,0 +1,27 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "4cd3fcbeeda2dbfc72094de5f52e6c0241bc61f5793c45352176c7b6afa302f6",
+  "response": {
+    "id": "8c15e546-6a4f-40ec-bfab-53daa0ebe7cb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": {
+        "quote": "安全系数 2",
+        "value": 2
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

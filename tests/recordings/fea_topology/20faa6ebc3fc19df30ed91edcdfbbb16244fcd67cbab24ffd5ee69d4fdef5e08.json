@@ -1,0 +1,32 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "20faa6ebc3fc19df30ed91edcdfbbb16244fcd67cbab24ffd5ee69d4fdef5e08",
+  "response": {
+    "id": "ca535101-ce86-4769-a0ac-c70ec12f095f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [
+        "顶面要整个保留"
+      ],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

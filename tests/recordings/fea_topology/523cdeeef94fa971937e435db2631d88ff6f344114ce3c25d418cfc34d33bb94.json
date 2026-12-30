@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "523cdeeef94fa971937e435db2631d88ff6f344114ce3c25d418cfc34d33bb94",
+  "response": {
+    "id": "aabed4f3-0877-4ae3-b76f-cfe7dab7802d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重一半"
+        },
+        {
+          "kind": "removed",
+          "percent": 1,
+          "quote": "减重一半"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+z",
+        "quote": "只能从上面铣",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

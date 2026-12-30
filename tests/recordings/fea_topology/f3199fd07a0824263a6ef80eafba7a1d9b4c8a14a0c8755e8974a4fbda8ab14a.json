@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "f3199fd07a0824263a6ef80eafba7a1d9b4c8a14a0c8755e8974a4fbda8ab14a",
+  "response": {
+    "id": "86d0c8f3-2fec-4acb-a5bf-8c2b65e2634b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 33.3,
+          "quote": "Remove a third of the material"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "z",
+        "quote": "cast in a two-part mold that opens up and down",
+        "way": "two_sides"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

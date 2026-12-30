@@ -1,0 +1,35 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "c4b928a7b6fdc4cc94f82a136d26f4b53ad2087c889c2ae90c52e17e0fce2567",
+  "response": {
+    "id": "6f0459d4-daec-4f43-b4e1-05c7a6491295",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+z",
+        "quote": "milled from the top only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": {
+        "quote": "displacement under 0.5 mm",
+        "unit": "mm",
+        "value": 0.5
+      },
+      "questions": [],
+      "safety": {
+        "quote": "factor of safety 2",
+        "value": 2
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
