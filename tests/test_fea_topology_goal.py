@@ -30,12 +30,13 @@ def go(monkeypatch, tmp_path):
             def density(self, x, _b):
                 return x
         monkeypatch.setattr(fea, "run_study", lambda s, *_a: _result(own) if s == {"own": 1} else _result(law(now["r"]), move(now["r"])))
-        monkeypatch.setattr(T.stress, "optimize", lambda _P, _s, _l, ratio, *_a, **_k: now.update(r=max(ratio, least)) or {"ratio": max(ratio, least)})
+        monkeypatch.setattr(T.stress, "optimize", lambda _P, _s, _l, ratio, *_a, **_k: now.update(r=max(ratio, least)) or {"ratio": max(ratio, least), "bound": 1.0})
         monkeypatch.setattr(T.stress, "rim", lambda *_a: None)
         monkeypatch.setattr(T, "new_study", lambda *_a: {"new": 1})
         monkeypatch.setattr(T, "_match_faces", lambda *_a: {})
 
-        def build(_M, _r, ratio, *_a, **_k):
+        def build(_M, r, ratio, *_a, **_k):
+            now.setdefault("bounds", []).append(r["bound"])
             if law(ratio) is None:
                 return {}, [trust.item("连通", trust.FAIL, "没有连成一块")], None, False
             return {"step_path": "x", "volume_mm3": 1000 * ratio}, [], None, True
@@ -47,6 +48,7 @@ def go(monkeypatch, tmp_path):
         monkeypatch.setattr(T, "_build", build)
         monkeypatch.setattr(T, "_finish", finish)
         M = {"active": P.active, "keep": P.keep, "size": (1, 1, 1), "faces": {}, "keep_faces": []}
+        run.bounds = now.setdefault("bounds", [])
         return T._lightest(M, P(), {"min_size_mm": 2, "goal": {"type": "lightest", "safety_factor": 2.0, **(goal or {})}}, {"own": 1}, "ccx", tmp_path, {}, 7e4, 0.33, 2700, None)
     return run
 
@@ -103,6 +105,12 @@ def test_walls_cannot_get_any_thinner(go):
     """壁厚要求下最轻只能做到 52 %：给的就是 52 %，说清楚不是没找准"""
     g, [d] = go(lambda r: (9 * r,), least=0.52, own=(9.0,))
     assert g["state"] == "floor" and [t["ratio"] for t in g["tries"]] == [0.52] and "把最小壁厚调小再算" in _items(d)["够不够轻"][1]
+    assert set(go.bounds) == {None}                                  # 下限是按要的用料算的，不和 52 % 的比
+
+
+def test_bound_is_compared_at_the_same_material(go):
+    go(lambda r: (4 * r,))
+    assert set(go.bounds) == {1.0}
 
 
 def test_stopped_early_keeps_what_already_passed(go, monkeypatch):

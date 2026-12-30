@@ -123,7 +123,7 @@ def _build(M, r, ratio, spec, out, grey: bool = True, sketch: bool = False) -> t
 
     E = M["elastic_modulus_mpa"]
     items, res = [], {"volume_ratio": ratio, "iterations": r["iterations"], "greyness": round(r["grey"], 4),
-                      "above_bound_ratio": round(r["energy"] / r["bound"] - 1, 4),
+                      **({"above_bound_ratio": round(r["energy"] / r["bound"] - 1, 4)} if r["bound"] else {}),
                       "strain_energy_nmm": {c["id"] or "all": e / E / 2 for c, e in zip(M["cases"], r["cases"])}}
     if grey:
         items.append(trust.item("黑白", trust.PASS if r["grey"] <= GREY_TOL else trust.UNKNOWN,
@@ -277,6 +277,7 @@ def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
             r = stress.optimize(P, M["size"], look, ratio, nu, watch=(lambda *a, k=k: watch(k, *a)) if watch else None, thin=0.5 if along else stress.THIN)
             if r["ratio"] > ratio + 0.015:                       # 壁厚、窗口宽度的要求下做不到这么轻：按做得到的算，下限也抬到这里
                 floor = max(floor, round(r["ratio"], 3))
+                r["bound"] = None                                 # 下限是按要的用料算的，和做出来的不是同样多的料，不能比
             ratio = round(r["ratio"], 3)
             built = _build(M, r, ratio, spec, out, grey=False, sketch=True)
             res, items, _field, good = built

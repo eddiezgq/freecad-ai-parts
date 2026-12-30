@@ -2858,7 +2858,17 @@ def _topology(an, name: str, *, ratio: str = "35", size: str = "10", depth: str 
     wait(lambda: not p.running, timeout, "拓扑优化算完")
     pump(0.5)
     pngs.append(shot(f"{name}-table"))
+    if p.result is not None:                                      # 没过时要知道是哪一条：完整结果随截图一起留档
+        (OUT / f"{name}-result.json").write_text(json.dumps(p.result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return p, p.result, pngs
+
+
+def shown_number(text: str) -> float | None:
+    """表格里的一格 → 数；“—”（核查没全过时不给安全系数）→ None，这一条判没过，别的条照记"""
+    try:
+        return float(text)
+    except ValueError:
+        return None
 
 
 def row_7_13_1():
@@ -3012,7 +3022,7 @@ def row_7_13_8():
     shown = p.table.item(0, G.HEAD.index("安全系数")).text()
     checks = [fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
               fact("自己算的安全系数不低于 2", sf >= 2, f"{sf:.3f}"),
-              check("界面上的安全系数", float(shown), sf, 0.01),
+              check("界面上的安全系数", shown_number(shown), sf, 0.01),
               fact("比原零件轻四成以上", d["volume_mm3"] < 0.6 * b.Shape.Volume, f"{d['volume_mm3'] / b.Shape.Volume:.3f}"),
               fact("最后夹准了：再少一点的试过、不达标", g["state"] == "found" and any(t["margin"] is None or t["margin"] < 1 for t in g["tries"] if t["ratio"] < d["volume_ratio"]),
                    json.dumps([[t["ratio"], t.get("safety_factor")] for t in g["tries"]])),
@@ -3059,7 +3069,7 @@ def row_7_13_10():
         fact("说了强度不是瓶颈", g["state"] == "floor" and ("强度不是瓶颈" in text or "Strength is not the limit" in text), text[:600]),
         fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
         fact("自己算的安全系数不低于 2", sf >= 2, f"{sf:.2f}"),
-        check("界面上的安全系数", float(p.table.item(0, G.HEAD.index("安全系数")).text()), sf, 0.01),
+        check("界面上的安全系数", shown_number(p.table.item(0, G.HEAD.index("安全系数")).text()), sf, 0.01),
         fact("比原零件轻", d["volume_mm3"] < 0.7 * b.Shape.Volume, f"{d['volume_mm3'] / b.Shape.Volume:.3f}")], pngs)
 
 
