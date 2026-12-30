@@ -102,4 +102,4 @@ def test_nothing_reaches_it(go):
 def test_walls_cannot_get_any_thinner(go):
     """壁厚要求下最轻只能做到 52 %：给的就是 52 %，说清楚不是没找准"""
     g, [d] = go(lambda r: (9 * r,), least=0.52, own=(9.0,))
-    assert g["state"] == "floor" and [t["ratio"] for t in g["tries"]] == [0.52] and "再轻就断开或太薄" in _items(d)["够不够轻"][1]
+    assert g["state"] == "floor" and [t["ratio"] for t in g["tries"]] == [0.52] and "把最小壁厚调小再算" in _items(d)["够不够轻"][1]

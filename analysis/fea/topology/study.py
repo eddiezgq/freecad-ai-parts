@@ -297,7 +297,7 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
                                None if ok else "先按没过的项改好再看"))
     lower = max((t for t in tries if t["ratio"] < top["ratio"]), key=lambda t: t["ratio"], default=None)
     words = {"found": f"留 {lower['ratio'] * 100:.1f} % 的就不达标了" if lower else "",
-             "floor": "强度不是瓶颈：按最小壁厚能做的最轻的形状已经够强，再轻就断开或太薄",
+             "floor": "强度不是瓶颈：按现在的最小壁厚，程序做不出更轻的形状；要更轻，把最小壁厚调小再算",
              "rough": f"试满 {lightest.MOST} 次还没夹准，可能还能再轻"}
     more.append(trust.item("够不够轻", trust.PASS if st != "rough" else trust.UNKNOWN, words[st], None if st != "rough" else "以这个方案的用料比为准，用“按用料比”再往下试"))
     one["trust"] = {"items": one["trust"]["items"] + more, "verdict": trust.verdict(one["trust"]["items"] + more)}
