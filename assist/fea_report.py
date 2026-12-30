@@ -1417,6 +1417,13 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         rows.append(["重量：原零件 / 新零件（kg）", N("/data/original/mass_kg") + " / " + N(b + "/mass_kg")])
         for k in d.get("softer_than_original") or {}:
             rows.append(["应变能是原零件的几倍（越大越软）" if k == "all" else f"工况 {i18n.raw(k)}：应变能是原零件的几倍（越大越软）", N(f"{b}/softer_than_original/{_esc(k)}")])
+        cad = d.get("cad") or {}
+        models = {"sketch": "草图加拉伸：截面由直线和圆弧组成，可以改尺寸", "surface": "光滑曲面组成的实体"}
+        rows.append(["零件模型", models[cad["kind"]] if cad.get("adopted") else "小平面组成的实体"])
+        if cad.get("adopted") and cad.get("deviation_max_mm") is not None:
+            rows.append(["零件模型与要做的形状最多差（mm）", N(b + "/cad/deviation_max_mm")])
+        for k in range(len(d.get("edits") or [])):
+            rows.append(["人工加厚（负数是减薄）/ 影响范围（mm）", N(f"/spec/edits/{k}/amount_mm") + " / " + N(f"/spec/edits/{k}/radius_mm")])
         if d.get("thinnest_mm") is not None:
             rows.append(["量到的最薄处（mm）", N(b + "/thinnest_mm")])
         table(["项目", "数值"], rows)

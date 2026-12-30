@@ -141,6 +141,26 @@ def run_topology(spec: dict, out_dir=None, watch=None) -> dict:
                        elapsed_s=time.time() - t0)
 
 
+def run_topology_edit(spec: dict, design: dict, out_dir, original: dict | None = None) -> dict:
+    """在光滑曲面的方案上加厚、减薄（细则-F22）：按 spec["edits"] 做出新实体。original 给了（结果里的 original）就接着重新做有限元，
+    不给就只出形状、不带强度。结果的 data 就是这个方案"""
+    from analysis.fea import solve
+    from analysis.fea import study as S
+    from analysis.fea.topology import core, edit, model, solid
+
+    t0 = time.time()
+    ccx = find_ccx()
+    if ccx is None:
+        return result.failed("fea", MODULE["version"], spec, "本机没有 CalculiX（ccx）")
+    try:
+        data = edit.shape(spec, design, ccx, out_dir) if original is None else edit.recheck(spec, design, original, ccx, out_dir)
+    except (core.Cancelled, solve.Cancelled) as exc:
+        return result.failed("fea", MODULE["version"], spec, f"已停止：{exc}")
+    except (edit.EditFailed, model.TopologyInvalid, model.FormInvalid, solid.SolidFailed, S.StudyInvalid, materials.MissingData, ValueError, RuntimeError, KeyError) as exc:
+        return result.failed("fea", MODULE["version"], spec, f"没有做成：{exc}")
+    return result.make("fea", MODULE["version"], spec, data, solver={"name": "CalculiX", "version": ccx_version(ccx) or "未知"}, elapsed_s=time.time() - t0)
+
+
 def run_study(study: dict, keep_dir: str | None = None) -> dict:
     """按算例模型（ADR-0093，schema/fea-study.schema.json）计算，带可信度核查。
     keep_dir：留下各静力 / 模态步最终那次求解的 CalculiX 文件（keep_dir/<分析步 id>/job.frd），供 FreeCAD 原生后处理读"""

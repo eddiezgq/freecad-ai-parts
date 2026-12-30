@@ -524,11 +524,22 @@ Click **Topology optimization**. The program finds the material that does no wor
 
 **What the program checks for you**: whether the grid is fine enough, loaded and supported places are joined, the volume is right, nothing is too thin, there are no undercuts, the new part is as stiff as predicted, and finally the full trust checks. If any one fails, the verdict is **unknown** or **fail**, with the reason and the fix below, and no safety factor is given.
 
+**You can go on editing the new part.** The “Model” column in the table tells you which kind it is:
+
+- **Sketch, editable** (when “Uniform section” was chosen): after placing it in a new document, double-click the sketch to change radii and hole positions; the pad length is the thickness, just like a part you drew yourself. Supports and loads stay on their original holes and faces. After a change the title says “changed, not verified”; click “Compute and check” to run it again. Radii are fitted values, not rounded.
+- **Smooth surfaces** (all other cases): a solid made of a few hundred smooth surfaces. Any CAD program can open it, and you can drill, cut and fillet it. It has no sketch dimensions, but you can thicken or thin a spot:
+  1. select the design in the table, click **Show selected design** and pick a point on the blue shape;
+  2. enter how many millimetres to add (negative: remove) and how far around the change reaches, then click **Add picked point**. Only the picked side moves, not the opposite side; faces of the original part and kept regions do not move;
+  3. click **Change shape**; the new shape takes about a minute. The safety factor is withdrawn at this point;
+  4. if you like it, click **Verify again** to recompute with the original loads. A safety factor is given again only if every check passes.
+  Every run starts from the unchanged shape, so you can delete a row or edit a number in the table.
+- **Facets**: used when neither of the above worked; the reason is stated below the table. Fine for analysis and printing, hard to edit.
+
 **Please note**:
 
-- The new part is made of small facets; **its dimensions cannot be edited like a sketch**. To change it, redraw it using this shape as a guide, or change the request and run again.
 - The optimization is for stiffness only. Judge strength from the re-check; run fatigue and vibration separately in the new document.
 - The re-checked stress is that of a smooth surface; the roughness of a printed part is not included.
+- If no strength is shown after a change, it has not been verified yet. Do not use the old safety factor.
 - The shape found is a very good one, not guaranteed to be the best; the result says how far it is from the stiffest shape in theory.
 - **It is slow**: ten minutes or more for a small part, an hour or two for a large one, most of it for the re-check.
 - One part, linear static, loads on faces only. Studies with gravity, centrifugal load, temperature, contact, bolts or plasticity are not accepted.

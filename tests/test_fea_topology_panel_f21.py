@@ -78,7 +78,7 @@ def _result(study, verdict="pass"):
 
 def test_safety_factor_is_withheld_unless_everything_passed(study):
     good, bad = _result(study), _result(study, "unknown")
-    assert G.line(good["data"]["designs"][0])[5] == "13.00" and G.line(bad["data"]["designs"][0])[5] == "—"
+    assert G.line(good["data"]["designs"][0])[G.HEAD.index("安全系数")] == "13.00" and G.line(bad["data"]["designs"][0])[G.HEAD.index("安全系数")] == "—"
     assert "减重 65 %" in G.summary(good)
     t = G.summary(bad)
     assert "未知" in t and "改法：把最小壁厚调大" in t and "减重" not in t
