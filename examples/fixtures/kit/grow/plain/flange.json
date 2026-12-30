@@ -1,0 +1,111 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "flange",
+ "geometry": "examples/fixtures/intake/flange/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 398.9,
+   "outcome": "passed",
+   "s_star": 4.21,
+   "torque": [
+    0.9338,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z35-b5407cf398": 2,
+    "fixture_element.fap-design.css-m16-175x60x40-a60-z35-a704591d5a": 1,
+    "fixture_element.fap-design.dbp-m16-500x500x50": 1,
+    "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x160": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      64.755,
+      -85.0,
+      null,
+      "压板2"
+     ],
+     [
+      64.755,
+      -40.0,
+      null,
+      "支承2"
+     ],
+     [
+      128.245,
+      2.0175,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -36.245,
+      16.0,
+      null,
+      "压板3"
+     ],
+     [
+      8.755,
+      16.0,
+      null,
+      "支承3"
+     ],
+     [
+      76.755,
+      40.0,
+      null,
+      "支承1"
+     ],
+     [
+      50.745,
+      79.5175,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      76.755,
+      100.0,
+      null,
+      "压板1"
+     ]
+    ],
+    "box": [
+     -160.244,
+     -209.0,
+     145.744,
+     209.0
+    ],
+    "feet": [
+     [
+      76.756,
+      180.0,
+      18.438
+     ],
+     [
+      64.756,
+      -180.0,
+      18.438
+     ],
+     [
+      -131.244,
+      16.0,
+      18.438
+     ]
+    ]
+   },
+   "no_pins": true
+  }
+ ]
+}

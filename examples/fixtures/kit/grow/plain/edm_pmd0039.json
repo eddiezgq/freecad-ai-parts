@@ -1,0 +1,135 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_pmd0039",
+ "geometry": "examples/fixtures/intake/edm_pmd0039/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 146.3,
+   "outcome": "passed",
+   "s_star": 8.41,
+   "torque": [
+    0.4675,
+    1.0
+   ],
+   "pieces": 8,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z62-1cc6520def": 3,
+    "fixture_element.fap-design.dbp-m8-400x200x50": 1,
+    "fixture_element.fap-design.hb-m8-85x30x50-r": 3,
+    "fixture_element.fap-design.np-m8-120x120x12-281de47a": 1
+   },
+   "studs": {
+    "stud-m8x125": 3
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     400.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -50.0,
+      -50.0,
+      null,
+      "托板"
+     ],
+     [
+      50.0,
+      -50.0,
+      null,
+      "托板"
+     ],
+     [
+      -142.0,
+      -30.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -117.0,
+      -30.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -67.0,
+      -30.0,
+      null,
+      "压板1"
+     ],
+     [
+      67.0,
+      -18.0,
+      null,
+      "压板2"
+     ],
+     [
+      117.0,
+      -18.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      142.0,
+      -18.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      67.0,
+      14.0,
+      null,
+      "压板3"
+     ],
+     [
+      117.0,
+      14.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      142.0,
+      14.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -50.0,
+      50.0,
+      null,
+      "托板"
+     ],
+     [
+      50.0,
+      50.0,
+      null,
+      "托板"
+     ]
+    ],
+    "box": [
+     -161.0,
+     -60.0,
+     161.0,
+     60.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 78.7,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件",
+    "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+   ],
+   "no_pins": true
+  }
+ ]
+}

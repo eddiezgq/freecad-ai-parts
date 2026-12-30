@@ -1,0 +1,164 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_upper_carriage",
+ "geometry": "examples/fixtures/intake/edm_upper_carriage/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 127.9,
+   "outcome": "passed",
+   "s_star": 4.94,
+   "torque": [
+    0.7958,
+    1.0
+   ],
+   "pieces": 18,
+   "made": 14,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z64.28-e6410d03cd": 2,
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z79.28-4bd6cb491a": 2,
+    "fixture_element.fap-design.dbp-m12-700x400x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x50-r": 4,
+    "fixture_element.fap-design.pf-m12-d20x15-f0e5e19c": 2,
+    "fixture_element.fap-design.sp-m12-d25x100-f6e488fa": 2,
+    "fixture_element.fap-design.sp-m12-d25x31.5-acbe4ef2": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 4
+   },
+   "studs": {
+    "stud-m12x160": 2,
+    "stud-m12x200": 2
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     700.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -169.98,
+      -142.055,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -286.0,
+      -46.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -261.0,
+      -46.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -161.0,
+      -46.0,
+      null,
+      "压板1"
+     ],
+     [
+      -126.0,
+      -46.0,
+      null,
+      "支承1"
+     ],
+     [
+      126.0,
+      -38.0,
+      null,
+      "支承2"
+     ],
+     [
+      161.0,
+      -38.0,
+      null,
+      "压板2"
+     ],
+     [
+      261.0,
+      -38.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      286.0,
+      -38.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      126.0,
+      38.0,
+      null,
+      "支承3"
+     ],
+     [
+      161.0,
+      38.0,
+      null,
+      "压板3"
+     ],
+     [
+      261.0,
+      38.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      286.0,
+      38.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -286.0,
+      46.0,
+      null,
+      "压板4 后端平顶垫块"
+     ],
+     [
+      -261.0,
+      46.0,
+      null,
+      "压板4 后端平顶垫块"
+     ],
+     [
+      -161.0,
+      46.0,
+      null,
+      "压板4"
+     ],
+     [
+      -126.0,
+      46.0,
+      null,
+      "支承4"
+     ],
+     [
+      0.0,
+      64.2125,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      -169.98,
+      142.055,
+      null,
+      "侧定位柱2"
+     ]
+    ],
+    "box": [
+     -312.0,
+     -154.555,
+     312.0,
+     154.555
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

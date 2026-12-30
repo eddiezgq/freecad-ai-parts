@@ -1,0 +1,110 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "wq_bodyts",
+ "geometry": "examples/fixtures/parts/wq_bodyts_geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 52.8,
+   "outcome": "passed",
+   "s_star": 9.23,
+   "torque": [
+    0.426,
+    1.0
+   ],
+   "pieces": 9,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a35-z22-d15455ec74": 3,
+    "fixture_element.fap-design.dbp-m8-300x300x50": 1,
+    "fixture_element.fap-design.sp-m8-d20x20-d0841d1e": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1081": 3
+   },
+   "studs": {
+    "stud-m8x100": 3
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     300.0,
+     50.0
+    ],
+    "holes": [
+     [
+      43.0,
+      -69.2075,
+      null,
+      "压板2"
+     ],
+     [
+      43.0,
+      -34.2075,
+      null,
+      "支承2"
+     ],
+     [
+      78.25,
+      0.0,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -51.75,
+      0.005,
+      null,
+      "压板1"
+     ],
+     [
+      -16.75,
+      0.005,
+      null,
+      "支承1"
+     ],
+     [
+      43.0,
+      34.2075,
+      null,
+      "支承3"
+     ],
+     [
+      23.25,
+      55.0,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      43.0,
+      69.2075,
+      null,
+      "压板3"
+     ]
+    ],
+    "box": [
+     -94.25,
+     -111.708,
+     88.25,
+     111.708
+    ],
+    "feet": [
+     [
+      -81.75,
+      0.004,
+      10.062
+     ],
+     [
+      43.0,
+      -99.208,
+      10.062
+     ],
+     [
+      43.0,
+      99.208,
+      10.062
+     ]
+    ]
+   },
+   "no_pins": true
+  }
+ ]
+}

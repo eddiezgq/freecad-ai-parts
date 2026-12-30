@@ -1,7 +1,7 @@
 """架子（ADR-0260 S30）：架上有哪些常备件、几块底板各打了哪些孔；一套夹具从架上拿什么、板上添哪几个孔、要新做什么。
 
 纯函数：不联网、不调 AI、不读写文件；架子是普通的字典，用过以后返回一个新的。
-- **新做几样**：专用件一种一样；软钳口、软爪一副一样；架上没有、或者不够用的常备件一种一样；起一块新底板一样。添孔不算样，另数；
+- **新做几样**：专用件一种一样（标准直径的销做了留在架上，按常备件数，ADR-0260 S31）；软钳口、软爪一副一样；架上没有、或者不够用的常备件一种一样；起一块新底板一样。添孔不算样，另数；
 - **底板**：先在同螺纹的现有板上找添孔最少的位置（kit._best，规则同成组底板），都放不下才起新板。
 """
 
@@ -60,9 +60,10 @@ def _put(f: GP.Fixture, p: Mapping, s: GP.Spot) -> dict:
     return {"spot": [s.turn, s.dx, s.dy], "add": [[h[0], h[1], h[2], h[3][f.id]] for h in sh.holes[n:]], "same": len(f.holes) - (len(sh.holes) - n), **({"bore": bore} if bore else {})}
 
 
-def need(pid: str, bom: Mapping[str, int], q: Mapping | None, shelf: Mapping, pin_od_max: float, sizes: Mapping[str, Sequence[Sequence[float]]]) -> dict:
-    """一套夹具：{take: {架上拿的: 件数}, make: [{what, count, why}], plate?, n: 新做几样, holes: 板上打几个孔（新添的，加上现有孔加孔口定位孔的）}"""
-    got = K.split(bom, pin_od_max)
+def need(pid: str, bom: Mapping[str, int], q: Mapping | None, shelf: Mapping, pin_od_max: float, sizes: Mapping[str, Sequence[Sequence[float]]],
+         pins: Sequence[float] = ()) -> dict:
+    """pins：哪些直径算标准销。一套夹具：{take: {架上拿的: 件数}, make: [{what, count, why}], plate?, n: 新做几样, holes: 板上打几个孔（新添的，加上现有孔加孔口定位孔的）}"""
+    got = wants(bom, pin_od_max, pins)
     take, make = {}, []
     for b, n in got[K.STOCK].items():
         have = shelf["kit"].get(b, 0)
@@ -84,6 +85,13 @@ def need(pid: str, bom: Mapping[str, int], q: Mapping | None, shelf: Mapping, pi
                 make.append({"what": f"底板 {p['plate']}", "count": 1, "why": "现有底板放不下，起一块新的"})
     out["n"] = len(make)
     return out
+
+
+def wants(bom: Mapping[str, int], pin_od_max: float, pins: Sequence[float] = ()) -> dict[str, dict[str, int]]:
+    """元件清单 → {类: {实物: 件数}}，标准直径的销归到常备件"""
+    got, std = K.split(bom, pin_od_max), {f"pin-{s}{d:g}" for s in "cr" for d in pins}
+    pin = {b: n for b, n in got[K.PART].items() if b in std}
+    return got | {K.STOCK: dict(sorted((got[K.STOCK] | pin).items())), K.PART: {b: n for b, n in got[K.PART].items() if b not in pin}}
 
 
 def _jaws(blank: Mapping[str, int]) -> dict[str, int]:
@@ -118,4 +126,4 @@ def use(shelf: Mapping, pid: str, x: Mapping, q: Mapping | None) -> dict:
     return out
 
 
-__all__ = ["FORMAT", "fit_plate", "fixture", "key", "need", "use"]
+__all__ = ["FORMAT", "fit_plate", "fixture", "key", "need", "use", "wants"]

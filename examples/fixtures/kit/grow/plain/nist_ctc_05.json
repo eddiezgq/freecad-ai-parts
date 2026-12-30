@@ -1,0 +1,127 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "nist_ctc_05",
+ "geometry": "examples/fixtures/parts/nist_ctc_05_geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 75.1,
+   "outcome": "passed",
+   "s_star": 4.87,
+   "torque": [
+    0.8073,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 8,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z35.4-dc560ab3a3": 2,
+    "fixture_element.fap-design.css-m12-175x40x40-a60-z55.72-12e177dd41": 1,
+    "fixture_element.fap-design.dbp-m12-800x600x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x25-r": 1,
+    "fixture_element.fap-design.sp-m12-d25x31.5-acbe4ef2": 1,
+    "fixture_element.fap-design.sp-m12-d25x50-4e683b59": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+   },
+   "studs": {
+    "stud-m12x125": 2,
+    "stud-m12x160": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     800.0,
+     600.0,
+     50.0
+    ],
+    "holes": [
+     [
+      111.38,
+      -273.65,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      254.57,
+      -212.2525,
+      null,
+      "支承3"
+     ],
+     [
+      289.57,
+      -212.2525,
+      null,
+      "压板3"
+     ],
+     [
+      -164.645,
+      -28.17,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      -353.57,
+      18.25,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -328.57,
+      18.25,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      -203.57,
+      18.25,
+      null,
+      "压板1"
+     ],
+     [
+      -143.57,
+      18.25,
+      null,
+      "支承1"
+     ],
+     [
+      -164.645,
+      64.67,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      254.57,
+      248.7525,
+      null,
+      "支承2"
+     ],
+     [
+      289.57,
+      248.7525,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -379.57,
+     -286.15,
+     379.57,
+     297.65
+    ],
+    "feet": [
+     [
+      359.57,
+      248.751,
+      14.75
+     ],
+     [
+      359.57,
+      -212.251,
+      14.75
+     ]
+    ]
+   },
+   "no_pins": true
+  }
+ ]
+}

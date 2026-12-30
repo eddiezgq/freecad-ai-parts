@@ -1,0 +1,17 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_connector",
+ "geometry": "examples/fixtures/intake/edm_connector/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 147.9,
+   "outcome": "failed",
+   "s_star": 3.31,
+   "why": [
+    "夹得住只有 3.31 倍，要求 3.93 倍"
+   ],
+   "no_pins": true
+  }
+ ]
+}

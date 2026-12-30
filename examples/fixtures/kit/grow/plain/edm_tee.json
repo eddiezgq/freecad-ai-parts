@@ -1,0 +1,17 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_tee",
+ "geometry": "examples/fixtures/intake/edm_tee/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 275.9,
+   "outcome": "failed",
+   "s_star": 3.89,
+   "why": [
+    "夹得住只有 3.89 倍，要求 3.93 倍"
+   ],
+   "no_pins": true
+  }
+ ]
+}

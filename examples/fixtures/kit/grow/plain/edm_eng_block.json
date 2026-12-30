@@ -1,0 +1,138 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_eng_block",
+ "geometry": "examples/fixtures/intake/edm_eng_block/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 44.3,
+   "outcome": "passed",
+   "s_star": 5.14,
+   "torque": [
+    0.7649,
+    1.0
+   ],
+   "pieces": 13,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z135-d69c2c64fc": 3,
+    "fixture_element.fap-design.dbp-m16-700x500x50": 1,
+    "fixture_element.fap-design.hb-m16-165x50x125-r": 3,
+    "fixture_element.fap-design.sp-m16-d35x125-b5bd4280": 1,
+    "fixture_element.fap-design.sp-m16-d35x80-61456853": 2,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+   },
+   "studs": {
+    "stud-m16x250": 3
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     700.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      70.0,
+      -206.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      70.0,
+      -156.0,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      70.0,
+      -6.0,
+      null,
+      "压板1"
+     ],
+     [
+      -2.0,
+      5.5,
+      null,
+      "侧定位柱3"
+     ],
+     [
+      70.0,
+      39.0,
+      null,
+      "支承1"
+     ],
+     [
+      -119.5,
+      79.0,
+      null,
+      "侧定位柱1"
+     ],
+     [
+      -315.0,
+      127.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -265.0,
+      127.0,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -115.0,
+      127.0,
+      null,
+      "压板3"
+     ],
+     [
+      -70.0,
+      127.0,
+      null,
+      "支承3"
+     ],
+     [
+      -119.5,
+      167.0,
+      null,
+      "侧定位柱2"
+     ],
+     [
+      70.0,
+      207.0,
+      null,
+      "支承2"
+     ],
+     [
+      115.0,
+      207.0,
+      null,
+      "压板2"
+     ],
+     [
+      265.0,
+      207.0,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      315.0,
+      207.0,
+      null,
+      "压板2 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -348.0,
+     -239.0,
+     348.0,
+     237.0
+    ],
+    "feet": []
+   },
+   "no_pins": true
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_dbeam",
+ "geometry": "examples/fixtures/intake/edm_dbeam/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 277.4,
+   "outcome": "failed",
+   "s_star": 2.31,
+   "why": [
+    "夹得住只有 2.31 倍，要求 3.93 倍"
+   ],
+   "no_pins": true
+  }
+ ]
+}
