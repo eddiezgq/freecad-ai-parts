@@ -16,6 +16,7 @@ RELAX = 0.5                                            # 半密度格子的应�
 STAGES = ((4.0, 25, 0.03), (5.6, 12, 0.03), (8.0, 15, 0.03), (11.0, 15, 0.02))
 THIN = 0.65                                            # 强度、刚度按削薄一圈的形状算（投影门槛 0.65）：太薄的皮削没了就不出力，优化不会留它。
 #        用料按加胖一圈的算（门槛 1 − 0.65）：太窄的缝加胖后闭合、省不了料，优化也不会留它；不然变成实体时被填实，用料对不上
+SOFTER_PLAIN = 1.4                                     # 只按正常形状算时，最多比刚度最大的软多少倍
 SOFTER = 10.0                                          # 削薄后的形状最多比削薄前刚度最大的方案软这么多倍（削薄本身的影响已折算）。放得很宽，只防断开：
 #        1.4 时它一直顶着，用料守不住；不设就塌成一堆断料（细则-F23，12-30）。做不到要的用料时，返回的 ratio 比要的大
 
@@ -154,11 +155,13 @@ def rim(active, size, radius, width, along=None):
     return np.where(binary_dilation(thick, iterations=max(1, round(0.45 * width / min(size)))) & active, c, 1.0)
 
 
-def optimize(problem: core.Problem, size, look, ratio: float, nu: float = 0.3, stages=STAGES, softer=SOFTER, watch=None, start=None, thin=THIN) -> dict:
-    """先照 core 使刚度最大（得到起点和刚度的底线），再固定用料压低最大应力。
+def optimize(problem: core.Problem, size, look, ratio: float, nu: float = 0.3, stages=STAGES, softer=None, watch=None, start=None, thin=THIN) -> dict:
+    """先照 core 使刚度最大（得到起点和刚度的底线），再固定用料压低最大应力。thin：0.5 就是只按正常形状算（等截面的用这个，
+    薄不薄由草图和核查管）；大于 0.5 时正常形状、削薄一圈的形状的应力一起压：前者管原零件内角这种真实的应力集中，后者管薄皮。
     返回 core.optimize 的各项，加 stress（格子上的最大应力）、stress_stiffest（只管刚度时的）、stiffest（那个方案的密度）"""
     P, S = problem, Stress(problem, size, look, nu)
-    seen = {}
+    seen, slim_too = {}, thin > 0.5
+    softer = softer or (SOFTER if slim_too else SOFTER_PLAIN)
     old = P._update
 
     def keep(x, dc, dv, beta, r, move):
@@ -176,23 +179,40 @@ def optimize(problem: core.Problem, size, look, ratio: float, nu: float = 0.3, s
     x = x.copy()
     worst0 = S.solve(first["rho"], slope=False)[1]
     dm, nd, hist, best = P.design, float(P.active.sum()), [], None
-    #    刚度的底线也按削薄后的形状算；起点里的细杆可能一削就断，所以不放宽到三倍以上
-    whole = P.active.astype(float)
-    ease = P.energy(P.density(whole, stages[-1][0], thin), 3.0)[0] / P.energy(whole, 3.0)[0]      # 整块零件削一圈会软多少倍
-    limit = softer * min(P.energy(P.density(x, stages[-1][0], thin), 3.0)[0], 3 * ease * first["energy"])
+    limit = softer * first["energy"]
+    if slim_too:                                                  # 刚度的底线按削薄后的形状算：整块零件削一圈会软多少，先折算掉
+        whole = P.active.astype(float)
+        limit *= P.energy(P.density(whole, stages[-1][0], thin), 3.0)[0] / P.energy(whole, 3.0)[0]
+    slim, plain = Stress(problem, size, look, nu), P.u
+    lean = [None] * len(P.cases)                                  # 两种形状的位移各存各的，接着上一步的解
+
+    def both(x, beta, slope=True):
+        """（目标, 正常形状的最大应力, 目标对变量的导数, 限刚度用的应变能, 它对变量的导数, 正常形状的密度）"""
+        rho = P.density(x, beta)
+        P.u = plain
+        n, top, d, c, dc = S.solve(rho, slope=slope)
+        g, gc = P.to_variable(x, beta, d, dc) if slope else (None, None)
+        if not slim_too:
+            return n, top, g, c, gc, rho
+        P.u = lean
+        try:
+            m, _t, d, c, dc = slim.solve(P.density(x, beta, thin), slope=slope)
+        finally:
+            P.u = plain
+        if slope:
+            a, gc = P.to_variable(x, beta, d, dc, eta=thin)
+            g = g / n + a / m                                     # 两个应力按比例一起降：log 之和
+        return float(np.log(n) + np.log(m)), top, g, c, gc, rho
     for k, (beta, steps, move) in enumerate(stages):
         mma = Mma()
         for step in range(steps):
-            rho, slim = P.density(x, beta), P.density(x, beta, thin)
-            _norm, top, ds, c, dc = S.solve(slim)
+            _goal, top, a, c, b, rho = both(x, beta)
             hist.append(top)
             if watch and watch(first["iterations"] + len(hist), k, len(stages), top, rho) is False:
                 raise core.Cancelled("已停止")
-            a, b = P.to_variable(x, beta, ds, dc, eta=thin)
             v, = P.to_variable(x, beta, np.full(P.n, 1 / nd), eta=1 - thin)
             scale = max(float(np.abs(a[dm]).mean()), 1e-30)
-            used = float(rho[P.active].mean())
-            fat = float(P.density(x, beta, 1 - thin)[P.active].mean())
+            used, fat = float(rho[P.active].mean()), float(P.density(x, beta, 1 - thin)[P.active].mean())
             if step % 5 == 0:                                     # 限的是正常形状的用料：加胖形状的限额按两者之比折算，隔几步更新一次
                 room = ratio * fat / used
             xn = x.copy()
@@ -201,15 +221,13 @@ def optimize(problem: core.Problem, size, look, ratio: float, nu: float = 0.3, s
             if k == len(stages) - 1:                              # 最后一级里挑应力最低、用料不超的那一步
                 rho = P.density(x, beta)
                 if float(rho[P.active].mean()) <= ratio * 1.01:
-                    now = S.solve(P.density(x, beta, thin), slope=False)
+                    now = both(x, beta, slope=False)
                     if now[3] <= limit * 1.02 and (best is None or now[0] < best[0]):
-                        best = (now[0], now[1], rho, now[3])
+                        best = (now[0], now[1], rho)
     if best is None:
-        rho = P.density(x, stages[-1][0])
-        n = S.solve(P.density(x, stages[-1][0], thin), slope=False)
-        best = (n[0], n[1], rho, n[3])
+        now = both(x, stages[-1][0], slope=False)
+        best = (now[0], now[1], now[5])
     rho = best[2]
     total, _dc, each, res = P.energy(rho, 3.0, 1e-5)
-    best = (best[0], S.solve(rho, slope=False)[1])                # 报的应力按正常形状
     return {**first, "rho": rho, "energy": total, "cases": each, "grey": core.greyness(rho, P.active), "iterations": first["iterations"] + len(hist), "residual": res,
             "ratio": float(rho[P.active].mean()), "stress": best[1], "stress_stiffest": worst0, "stiffest": first["rho"], "energy_stiffest": first["energy"], "history_stress": hist}

@@ -242,7 +242,8 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
     look, tries, kept = M["active"] & ~M["keep"], [], {}
     along = (spec.get("manufacturing") or {}).get("uniform_along")
     size = float(spec["min_size_mm"])
-    P.rim = stress.rim(M["active"], M["size"], FILTER_SHARE * size, size, "xyz".index(along) if along else None)
+    if not along:                                                 # 等截面的只按正常形状算（标准题 2、3 就是这么过的）
+        P.rim = stress.rim(M["active"], M["size"], FILTER_SHARE * size, size)
 
     def note(ratio, w, why=None):
         m = lightest.margin(goal, w["safety"], w["move"]) if w else None
@@ -256,7 +257,7 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
             ratio = lightest.ask(tries, m0, floor)
             k = len(tries)
             solve.progress(f"第 {k + 1} 次试：留 {ratio * 100:.0f} %")
-            r = stress.optimize(P, M["size"], look, ratio, nu, watch=(lambda *a, k=k: watch(k, *a)) if watch else None)
+            r = stress.optimize(P, M["size"], look, ratio, nu, watch=(lambda *a, k=k: watch(k, *a)) if watch else None, thin=0.5 if along else stress.THIN)
             if r["ratio"] > ratio + 0.015:                       # 壁厚、窗口宽度的要求下做不到这么轻：按做得到的算，下限也抬到这里
                 floor = max(floor, round(r["ratio"], 3))
             ratio = round(r["ratio"], 3)
