@@ -322,7 +322,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "StepDownMode", "陡缓分区：陡区层深（cusp = 按坡度恒残高，fixed = 固定层深）", "cusp")
         _add(obj, "App::PropertyFloat", "StepDownFix", "陡缓分区：固定层深（mm）", 0.0)
         _add(obj, "App::PropertyString", "ShallowType", "陡缓分区：缓区刀路（parallel = 平行，scallop = 等残高）", "parallel")
-        _add(obj, "App::PropertyBool", "Continuous", "陡缓分区：陡区相邻两层接成螺旋（少抬刀）", False)
+        _add(obj, "App::PropertyBool", "Continuous", "陡缓分区：连续螺旋——陡区相邻两层接成螺旋；缓区走等残高时缓区的圈也接（少抬刀；ADR-0368）", False)
         _add(obj, "App::PropertyBool", "SteepFirst", "陡缓分区：先铣陡区再铣缓区（不勾 = 先缓后陡）", True)
         _add(obj, "App::PropertyString", "SteepOrder", "陡缓分区：陡区顺序（level = 按层，region = 一面墙铣到底再换下一面）", "level")
         # 等残高（ADR-0270）：前三项只对 scallop 有用，后两项也对陡缓分区、三维残料精加工的缓区等残高有用；缺省值 = 原来的做法

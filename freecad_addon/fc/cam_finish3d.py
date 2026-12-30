@@ -146,7 +146,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
     boundary（加工边界，ADR-0268：mode none / box / silhouette / curves、polys 封闭线 [[x, y], …]、contain center / inside / outside、
     offset_mm、contact_point、avoid_polys、surf_faces ["FaceN"] + surf_mode touch / avoid、avoid_clear_mm、contact_only）、
-    shallow_type（parallel / scallop）、continuous（陡区连续螺旋）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
+    shallow_type（parallel / scallop）、continuous（陡区连续螺旋；缓区走等残高时缓区也接，ADR-0368）、steep_first（缺省 True）、steep_order（level / region）——陡缓分区、三维残料精加工（ADR-0269）、
     scallop_order（outside_in / inside_out / shortest）、scallop_dir（any / climb / conventional / both）、scallop_passes（0 = 不限）、scallop_spiral（连续螺旋，ADR-0367）、
     smooth_mm（偏置倒圆）、junction（交汇处补刀）——等残高（ADR-0270；后两项陡缓分区的缓区等残高也用）、
     floor_z（最低到哪里，程序坐标；平口钳装夹时是钳口顶面 + 间隙）、contain（auto / inside / outside：刀心出不出零件外形，
@@ -200,6 +200,9 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raw = _ss_order(res, spec)
             so_ = res["stepover"]
             info = {"levels": len(res["levels"]), "steep": len(res["steep"]), "shallow": len(res["shallow"])}
+            if res.get("shallow_spirals"):            # 缓区等残高连续螺旋（ADR-0368）
+                info["shallow_spirals"] = res["shallow_spirals"]
+                note += f"，缓区连续螺旋 {res['shallow_spirals']} 条"
         elif kind == "flat":                          # 平坦区（ADR-0188，书 15 章⑤）：圆鼻刀，行距按区域里实际最陡的面算
             res = F3.flat_finish(mesh, c, lo[:2], hi[:2], max_deg=float(spec.get("flat_deg") or 0.1), tol=tol, cusp=cusp, stepover=so,
                                  overlap=spec.get("overlap_mm"), angle_deg=spec.get("angle_deg"), floor=floor, contain=region)
