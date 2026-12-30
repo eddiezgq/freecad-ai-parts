@@ -71,6 +71,7 @@ def _tidy(v, held, h, round_mm, width, share, enforce=None):
     held：不许动的格子；share：实心格子的占比（等值面高度按它取）"""
     enforce = enforce or (lambda a: a)
     out = v
+    solid = v >= 0.5                                              # 抹匀之前就有的料：本来够厚、抹细了的，是受力的杆，补厚；只有抹出来的薄皮才去掉
     for k in range(8):
         v = enforce(v)
         out = gaussian_filter(v, round_mm / np.array(h), mode="nearest", truncate=2.5)
@@ -79,8 +80,17 @@ def _tidy(v, held, h, round_mm, width, share, enforce=None):
         narrow = ~on & ~_rolls(~on, width, h) & ~held if k < 5 else np.zeros_like(on)      # 后几遍只去薄，免得一边填一边挖
         if thin.sum() + narrow.sum() <= 2e-4 * on.sum():
             break
-        v = np.where(thin, 0.0, np.where(narrow, 1.0, v))
+        v = np.where(thin & ~solid, 0.0, np.where(narrow | _thicken(on, thin & solid, width, h) & ~held, 1.0, v))
     return enforce(out)
+
+
+def _thicken(on, thin, width, h):
+    """太细的杆补到 width 粗：沿杆的中线滚一个直径 width 的球"""
+    if not thin.any():
+        return np.zeros_like(on)
+    d = distance_transform_edt(np.pad(on, 1, mode="edge"), sampling=h)[1:-1, 1:-1, 1:-1]
+    middle = thin & (d >= maximum_filter(d, 3) - 0.25 * min(h))
+    return distance_transform_edt(~middle, sampling=h) <= width / 2
 
 
 def _extend(model, rho):
