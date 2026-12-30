@@ -1,0 +1,38 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "5e5461f39e51c58ce238f4fff12432799ffda6c57ef3a04f4ffa2263c9e5fdfd",
+  "response": {
+    "id": "msg_011CiYGucn9k4fyGtestJvWx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 45,
+          "quote": "减重 45%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "z",
+        "quote": "铸造件，上下开模",
+        "way": "two_sides"
+      },
+      "min_wall": {
+        "quote": "壁厚不小于 1 cm",
+        "unit": "cm",
+        "value": 1
+      },
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

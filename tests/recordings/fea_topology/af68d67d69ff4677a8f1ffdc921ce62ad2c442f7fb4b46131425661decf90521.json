@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "af68d67d69ff4677a8f1ffdc921ce62ad2c442f7fb4b46131425661decf90521",
+  "response": {
+    "id": "msg_011CiYGx2tnKE4dUZD7XY5ts",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "要留下或去掉多少材料（比如减重百分之几）？",
+        "对安全系数有什么要求？"
+      ],
+      "safety": null,
+      "symmetry": [
+        {
+          "axis": "z",
+          "quote": "上下对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "029ef2e62129d7156be2df6900eff96ccd1eb3ceb2a397703614b2679d562ccb",
+  "response": {
+    "id": "msg_011CiYGu1g2KJocR4AjDqe23",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 40,
+          "quote": "减重 40%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "单面加工",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "单面加工时，刀具从哪一侧进来（上、下、左、右、前、后）？",
+        "对安全系数有什么要求？"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

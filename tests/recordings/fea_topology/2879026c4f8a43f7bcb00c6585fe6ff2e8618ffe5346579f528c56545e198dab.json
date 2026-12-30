@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "2879026c4f8a43f7bcb00c6585fe6ff2e8618ffe5346579f528c56545e198dab",
+  "response": {
+    "id": "msg_011CiYGyWPXu8wGT4SbZ656f",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": {
+        "quote": "最大变形不超过 0.3 mm",
+        "unit": "mm",
+        "value": 0.3
+      },
+      "questions": [],
+      "safety": {
+        "quote": "安全系数至少 2.5",
+        "value": 2.5
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
