@@ -41,7 +41,7 @@ def kit_only():
 
 GRID: float | None = None        # 孔位尽量落在多大的格上（ADR-0260 S31）；None 是不管
 STRICT = False                   # 真：孔必须全落在格上，差一个都不要（标准孔系底板，ADR-0260 S33）
-ONLY: tuple = ()                 # 支承、压点只许落在这几个盒子里（零件坐标，加上去的工艺耳），同上；空的是不限
+ONLY: tuple = ()                 # 支承、压点只许落在这几个盒子里（零件坐标，加上去的工艺耳），每只都要压住，同上；空的是不限
 SYSTEM: float | None = None      # 只用这种螺纹孔的底板（12、16），同上；None 是从小到大都试
 
 

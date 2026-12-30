@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_eng_cover-plate-m16-19.step",
- "step_sha256": "f1c8d8e76cf2a009f35c9f94117b087a4b8a05e76a78b926d6669f53518d3d3f",
+ "step_sha256": "179acade9c99e130da72edf7fb80c4deed2f1b655123a6c179bb16939f1084bc",
  "bbox_mm": [
   [
    -420.6920997458,

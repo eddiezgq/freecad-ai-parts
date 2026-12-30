@@ -31,6 +31,23 @@ def test_root_stress_matches_the_beam_formula():
     assert s == pytest.approx([math.sqrt((32 * 1000 * 20 / (math.pi * 8000)) ** 2 + 3 * (4 * 1000 / (3 * a)) ** 2)] * 4, rel=1e-6)
 
 
+def test_partly_joined_root():
+    """全接上是 1；少一半宽：面积一半，上下弯一半，左右弯四分之一；对半分两条、中间空：左右弯按 1 − 1/8"""
+    on = np.ones((24, 10), dtype=bool)
+    assert D.worn(on) == pytest.approx((1, 1, 1))
+    half = on.copy()
+    half[12:] = False
+    assert D.worn(half) == pytest.approx((0.5, 0.5, 0.25))
+    gap = on.copy()
+    gap[6:18] = False
+    assert D.worn(gap) == pytest.approx((0.5, 0.5, 1 - 1 / 8))
+    assert D.worn(np.zeros((4, 4), dtype=bool)) == (0.0, 0.0, 0.0)
+    down = [[((0.0, 0.0, -4000.0), (50.0, 0.0, 5.0))]]
+    rs, ts = _cross((30.0, 10.0))
+    weak = [D.Root(r.center, r.into, r.section, (0.5, 0.5, 0.5)) for r in rs]
+    assert D.roots(weak, ts, down, (0, 0, 1)) == pytest.approx([2 * x for x in D.roots(rs, ts, down, (0, 0, 1))])
+
+
 def test_root_load_is_balanced_and_goes_to_the_near_lug():
     rs, ts = _cross((30.0, 10.0))
     s = D.roots(rs, ts, [[((0.0, 0.0, -1000.0), (20.0, 0.0, 5.0))]], (0, 0, 1))
@@ -100,6 +117,12 @@ def test_plate_results_keep_their_word():
         assert c["off_grid"] == 0 and d["method"]["s_star"] >= 3.931
         assert max(c["root"]["stress_mpa"]) <= c["root"]["allow_mpa"] and c["access"]["top_tool_mm"] >= 10
         on = d["method"]["on_added"]
-        assert on["support"][0] == on["support"][1] == len(c["boxes"]) and on["clamp"][0] == on["clamp"][1]
+        assert on["support"] == on["clamp"] == [len(c["boxes"])] * 2                 # 每只耳下面有支承、上面有压板
         assert RD._off(d["method"], 50) == 0 and np.isfinite(c["added"])
     assert n == s["passed"]
+
+
+def test_last_round_is_corrected():
+    """S32 的 24 件回头核：9 件载荷落在加的料上，10 件耳根不够，4 件耳不承重，只有 1 件两样都够"""
+    d = json.loads((ROOT / "examples/fixtures/design/recheck-s32.json").read_text(encoding="utf-8"))
+    assert (d["parts"], d["load_on_part"], d["root_pass"], d["root_fail"], d["root_unknown"]) == (24, 15, 1, 10, 4)

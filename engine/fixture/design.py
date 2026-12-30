@@ -88,11 +88,13 @@ def filled(hits: Sequence[float], length: float) -> float:
 @dataclass(frozen=True)
 class Root:
     """加的料和零件相接的那个断面：中心、朝零件里的方向（沿坐标轴的单位矢量）、断面。
-    断面：(宽, 高) 是矩形，高沿 up；(直径,) 是圆（轴端的方头按相接面积折成圆）"""
+    断面：(宽, 高) 是矩形，高沿 up；(直径,) 是圆（轴端的方头按相接面积折成圆）。
+    share：实际接上的断面占整个矩形的几成：(面积, 上下弯的抗弯模量, 左右弯的抗弯模量)，见 worn"""
 
     center: tuple[float, float, float]
     into: tuple[float, float, float]
     section: tuple[float, ...]
+    share: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
 
 def _root_stress(r: Root, f: np.ndarray, m: np.ndarray, up: np.ndarray) -> np.ndarray:
@@ -107,9 +109,27 @@ def _root_stress(r: Root, f: np.ndarray, m: np.ndarray, up: np.ndarray) -> np.nd
     else:
         w, h = r.section
         a, b = max(w, h) / 2, min(w, h) / 2
-        s = 6 * bs / (w * h * h) + 6 * bu / (h * w * w) + axial / (w * h)
-        q = t * (3 * a + 1.8 * b) / (8 * a * a * b * b) + 1.5 * np.hypot(vs, vu) / (w * h)
+        ka, kb, kc = r.share
+        s = 6 * bs / (w * h * h * kb) + 6 * bu / (h * w * w * kc) + axial / (w * h * ka)
+        q = t * (3 * a + 1.8 * b) / (8 * a * a * b * b * min(ka, kb, kc)) + 1.5 * np.hypot(vs, vu) / (w * h * ka)
     return np.sqrt(s * s + 3 * q * q)
+
+
+def worn(on: np.ndarray) -> tuple[float, float, float]:
+    """断面只接上一部分时剩几成：on[i, j] 是宽、高方向等分格子接没接上。返回 (面积, 上下弯模量, 左右弯模量) 各占整个矩形的几成；
+    模量绕接上那部分的形心算，取离得最远的一格。一格都没接上是 0"""
+    if not on.any():
+        return 0.0, 0.0, 0.0
+    out = [float(on.mean())]
+    for axis in (1, 0):                                                    # 先高（上下弯），后宽（左右弯）
+        n = on.shape[axis]
+        c = on.sum(1 - axis) / on.shape[1 - axis] / n                      # 每一条占整个断面多少
+        x = (np.arange(n) + 0.5) / n
+        m = float((c * x).sum() / c.sum())
+        i = float((c * ((x - m) ** 2 + 1 / (12 * n * n))).sum())
+        used = x[c > 0]
+        out.append(min(1.0, i / max(float(used.max()) + 0.5 / n - m, m - float(used.min()) + 0.5 / n) * 6))
+    return out[0], out[1], out[2]
 
 
 def roots(rs: Sequence[Root], tips: Sequence[tuple[int, Sequence[float]]], cases: Sequence[Sequence[tuple[Sequence[float], Sequence[float]]]], up: Sequence[float], nu: float = 0.3) -> list[float]:
@@ -146,4 +166,4 @@ def roots(rs: Sequence[Root], tips: Sequence[tuple[int, Sequence[float]]], cases
     return out
 
 
-__all__ = ["Lug", "Root", "around", "filled", "margin", "near_standard", "params", "roots", "share", "stance"]
+__all__ = ["Lug", "Root", "around", "filled", "margin", "near_standard", "params", "roots", "share", "stance", "worn"]

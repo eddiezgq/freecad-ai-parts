@@ -1,8 +1,8 @@
 {
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
- "step": "edm_cam_gear-plate-m16-25.step",
- "step_sha256": "8af1441d3eec834a57d39ac9cf03a654a98d397acbf4ae9538374280723467dd",
+ "step": "edm_cam_gear-plate-m16-31.step",
+ "step_sha256": "d628c938210b30797e333567c89bb80e02253351c705ebfbb535f641475eb385",
  "bbox_mm": [
   [
    -113.0,

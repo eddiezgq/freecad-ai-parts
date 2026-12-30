@@ -520,7 +520,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                                 why.append("躲开定位件以后，压点或支承点不够")
                                 continue
                             n0 = tried
-                            for m in range(min(k, int(_p("clamp_max"))), 1, -1):
+                            for m in (k,) if EP.ONLY else range(min(k, int(_p("clamp_max"))), 1, -1):      # 加的耳每只都要压住，耳根分力就是这么算的
                                 sets = picks(rest, press, k, m, cg, gap)
                                 if nest:                    # 整面托着：受力点取底面四角和各压点正下方
                                     corner = _few([q for r in rest0 for q in r], 4)

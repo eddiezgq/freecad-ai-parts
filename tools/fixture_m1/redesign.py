@@ -18,6 +18,8 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
+
 from engine.fixture import design as D
 from engine.fixture import endparts as EP
 from engine.fixture import shelf as SH
@@ -401,7 +403,9 @@ def recheck(steps: Path) -> dict:
         c = d["chosen"]
         up, sg, g = c["up"], c["sign"], json.loads((HOME / "geometry" / f"{c['name']}.json").read_text(encoding="utf-8"))
         row = {"id": d["id"], "change": d["change"], "load_on_part": loaded(g, c["boxes"], up, sg)}
-        if d["change"] == "lugs":
+        if d["change"] == "lugs" and d["method"]["on_added"]["support"][0] == 0:
+            row["root"] = {"status": "unknown", "why": "支承、压板都在零件自己身上，耳只挨侧定位柱，这把尺不适用"}
+        elif d["change"] == "lugs":
             q, z = Part(str(steps / f"{d['id']}.step")), p["lug_mm"][c["thread"]]
             rs, tips = [], []
             for k, (lo, hi) in enumerate(c["boxes"]):
@@ -410,9 +414,10 @@ def recheck(steps: Path) -> dict:
                 mid, w = (lo[o] + hi[o]) / 2, hi[o] - lo[o]
                 rs.append([list(_point(up, a, top - sg * z["thick"] / 2, (lo if sd > 0 else hi)[a] + sd * p["embed_mm"], mid)), list(_point(up, a, 0.0, -float(sd), 0.0)), [w, z["thick"]]])
                 tips.append([k, list(_point(up, a, low, (hi if sd > 0 else lo)[a] - sd * z["seat"], mid))])
+            rs = joined(q, {"up": up, "roots": rs}, p["embed_mm"])
             row["root"] = root_check({"roots": rs, "tips": tips}, d["id"], g, _turn(up, sg), (0.0, 0.0, 0.0))
         out.append(row)
-    return {"format": "fixture-design-recheck/1", "parts": len(out), "load_on_part": sum(r["load_on_part"] for r in out), "root_ok": sum(r["load_on_part"] and r.get("root", {}).get("status") == "pass" for r in out), "rows": out}
+    return {"format": "fixture-design-recheck/1", "parts": len(out), "load_on_part": sum(r["load_on_part"] for r in out), **{f"root_{k}": sum(r["load_on_part"] and r.get("root", {}).get("status") == k for r in out) for k in ("pass", "fail", "unknown")}, "rows": out}
 
 
 def cuts(pid: str, g: dict, turn: Sequence, off: Sequence) -> list:
@@ -432,6 +437,28 @@ def _put(turn: Sequence, off: Sequence, v: Sequence) -> list[float]:
     return [sum(turn[i][j] * v[j] for j in range(3)) + off[i] for i in range(3)]
 
 
+def joined(q: Part, r: dict, embed: float) -> list:
+    """每只耳的根部断面实际接上几成（齿轮的耳有一截对着齿槽）：在插进零件一半深的地方打格子，看哪几格是料"""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_IN
+    at, up, out = BRepClass3d_SolidClassifier(q.shape), r["up"], []
+
+    def solid(p: Sequence[float]) -> bool:
+        at.Perform(gp_Pnt(*p), 1e-4)
+        return at.State() == TopAbs_IN
+    for c, into, (w, h), *_ in r["roots"]:
+        o = next(k for k in range(3) if k != up and not into[k])
+        on = np.zeros((24, 10), dtype=bool)
+        for i, j in itertools.product(range(24), range(10)):
+            p = [c[k] + into[k] * embed / 2 for k in range(3)]
+            p[o] += ((i + 0.5) / 24 - 0.5) * w
+            p[up] += ((j + 0.5) / 10 - 0.5) * h
+            on[i, j] = solid(p)
+        out.append([c, into, [w, h], [round(x, 4) for x in D.worn(on)]])
+    return out
+
+
 def root_check(r: dict, pid: str, g: dict, turn: Sequence, off: Sequence, tips: Sequence | None = None) -> dict:
     """耳根、方头根够不够：应力乘上夹紧要求的倍数，不超过许用（屈服除以安全系数，同压坏核算）"""
     from analysis.common import materials
@@ -439,7 +466,7 @@ def root_check(r: dict, pid: str, g: dict, turn: Sequence, off: Sequence, tips: 
     from engine.workholding.clamp_factors import safety_factor
     t = CR.table()
     allow = materials.get(t["default_material"]["id"])["yield_strength_mpa"] / float(t["params"]["yield_safety"]["value"])
-    rs = [D.Root(tuple(_put(turn, off, c)), tuple(_put(turn, (0, 0, 0), i)), tuple(s)) for c, i, s in r["roots"]]
+    rs = [D.Root(tuple(_put(turn, off, c)), tuple(_put(turn, (0, 0, 0), i)), tuple(s), *(tuple(k) for k in more)) for c, i, s, *more in r["roots"]]
     cs, need = cuts(pid, g, turn, off), math.prod(x.value for x in safety_factor(I.AU.scheme_load(pid)["safety"]).tiers)
     if not cs:
         return {"status": "unknown", "why": "找不到放切削载荷的朝上平面"}
@@ -448,7 +475,7 @@ def root_check(r: dict, pid: str, g: dict, turn: Sequence, off: Sequence, tips: 
 
 
 def reach_check(q: Part, r: dict, run: dict, p: dict, g: dict) -> dict:
-    """挡刀：顶面用多粗的刀铣得全；别的朝上的平面夹好以后还下得去几成"""
+    """挡刀：夹具有没有多挡顶面，用多粗的刀时一点不多挡（零件自己挡住的不算夹具的，top_open 是这把刀本来铣得到几成）；别的朝上的平面夹好以后还下得去几成"""
     from tools.fixture_m1 import access as AC
     m, t = run["scheme"]["rotation"], run["scheme"]["offset"]
     back = lambda v: [sum(m[i][j] * v[i] for i in range(3)) for j in range(3)]      # 转回零件坐标
@@ -476,7 +503,7 @@ def reach_check(q: Part, r: dict, run: dict, p: dict, g: dict) -> dict:
     left = {d: AC.share(z, full, step, levels[0], d) for d in p["top_tools_mm"]}
     top = next((d for d, s in left.items() if s and s[0] > 0 and s[1] >= 0.995), None)
     rest = [(round(v - lo[2], 1), *(round(x, 3) for x in AC.share(z, full, step, v, p["small_tool_mm"]))) for v in levels[1:]]
-    return {"status": "pass" if top else "fail", "top_tool_mm": top, "top_left": {f"{d:g}": [round(x, 3) for x in s] for d, s in left.items() if s}, "others": [{"height_mm": a, "open": b, "left": c} for a, b, c in rest if b > 0]}
+    return {"status": "pass" if top else "fail", "top_open": round(left[top][0], 3) if top else None, "top_tool_mm": top, "top_left": {f"{d:g}": [round(x, 3) for x in s] for d, s in left.items() if s}, "others": [{"height_mm": a, "open": b, "left": c} for a, b, c in rest if b > 0]}
 
 
 def plated(pid: str, step: str, shaft: bool) -> dict:
@@ -501,6 +528,9 @@ def plated(pid: str, step: str, shaft: bool) -> dict:
                     tried.append(row | {"outcome": "载荷会落在加的料上，验不了"})
                     continue
                 k = root_check(r, pid, g, _turn(r["up"], r["sign"]), (0.0, 0.0, 0.0))
+                if k["status"] == "pass" and not shaft:                 # 整个断面都够了，再按实际接上的算
+                    r["roots"] = row["roots"] = joined(q, r, p["embed_mm"])
+                    k = {"status": "fail", "why": "有一只耳没接上"} if any(min(x[3]) <= 0 for x in r["roots"]) else root_check(r, pid, g, _turn(r["up"], r["sign"]), (0.0, 0.0, 0.0))
                 if k["status"] != "pass":
                     gp.unlink()
                     tried.append(row | {"outcome": "耳根不够" if k["status"] == "fail" else k["why"], "root": k})
@@ -645,7 +675,7 @@ def summary() -> dict:
             "nothing_new": sum(r["need"]["n"] == 0 for r in ok), "all_on_grid": sum(r["method"].get("on_grid") == len(r["method"]["plate"]["holes"]) for r in ok if r["method"].get("plate")),
             "s_star_min": min((r["method"]["s_star"] for r in ok), default=None),
             "holes": {"parts": len(b), "passed": len(good), "special_pins_before": sum(pins(r["was"]) for r in b if "was" in r), "special_pins_after": sum(pins(r["need"]) if r in good else pins(r["was"]) for r in b if "was" in r)},
-            "plate": {"parts": len(c), "passed": sum(r["verdict"] == "passed" for r in c), "lighter_than_part": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= 1 for r in c), "within_volume": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= lim for r in c), "rows": [{"id": r["id"], "verdict": r["verdict"], "advice": advice(r), "seconds": r["seconds"], **({"added": r["chosen"]["added"], "lugs": len(r["chosen"]["boxes"]), "thick_mm": r["chosen"].get("thick_mm"), "s_star": r["method"]["s_star"], "root_mpa": max(r["chosen"]["root"]["stress_mpa"]), "top_tool_mm": r["chosen"]["access"]["top_tool_mm"], "plate_mm": r["method"]["plate"]["size_mm"], "new": r["need"]["n"]} if r["verdict"] == "passed" else {"why": why_not(r)})} for r in c]},
+            "plate": {"parts": len(c), "passed": sum(r["verdict"] == "passed" for r in c), "lighter_than_part": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= 1 for r in c), "within_volume": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= lim for r in c), "rows": [{"id": r["id"], "verdict": r["verdict"], "advice": advice(r), "seconds": r["seconds"], **({"added": r["chosen"]["added"], "lugs": len(r["chosen"]["boxes"]), "thick_mm": r["chosen"].get("thick_mm"), "s_star": r["method"]["s_star"], "root_mpa": max(r["chosen"]["root"]["stress_mpa"]), "top_tool_mm": r["chosen"]["access"]["top_tool_mm"], "top_open": r["chosen"]["access"]["top_open"], "plate_mm": r["method"]["plate"]["size_mm"], "new": r["need"]["n"]} if r["verdict"] == "passed" else {"why": why_not(r)})} for r in c]},
             "rows": [{"id": r["id"], "change": r["change"], "verdict": r["verdict"], **({"s_star": r["method"]["s_star"]} if r["verdict"] == "passed" else {}), **({"added": r["chosen"]["added"], "thread": r["chosen"]["thread"]} if "chosen" in r else {}),
                       **({"new": r["need"]["n"], "holes": r["need"]["holes"]} if "need" in r else {}), "advice": advice(r), "seconds": r["seconds"]} for r in [*a, *b]]}
 

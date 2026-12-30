@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_torp-plate-m16-50.step",
- "step_sha256": "eaff2f6530ec20e024bdc36da7853f6971bb201f89e3718e68dcbb5bc753d938",
+ "step_sha256": "9f244a6dab9c314b806fafe369c62d256df5fdb654d13b7eb25220eafab459ab",
  "bbox_mm": [
   [
    -113.08969041473023,

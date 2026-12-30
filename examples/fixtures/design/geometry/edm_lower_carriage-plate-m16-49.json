@@ -2,7 +2,7 @@
  "format": "fixture-part-geometry/1",
  "note": "照组合夹具改过的副本（ADR-0260 S32）",
  "step": "edm_lower_carriage-plate-m16-49.step",
- "step_sha256": "540e5d68beee37bc8555d90ae9e848e20ac70bdc39749147c09b72eccfdf5a8d",
+ "step_sha256": "e32b6337d15c8229f5eea0965c773e2ec532c8df988eeb04b561022c6ea0e231",
  "bbox_mm": [
   [
    -194.3543307086,
