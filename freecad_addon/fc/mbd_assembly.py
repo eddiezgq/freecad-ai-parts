@@ -129,9 +129,9 @@ def material(choice=None, density_kg_m3=None):
         m.addPhysicalModel(DENSITY_MODEL)
         m.setPhysicalValue("Density", f"{float(density_kg_m3)!r} kg/m^3")
         return m
-    for m in Materials.MaterialManager().Materials.values():
-        if m.Name == choice:
-            return m
+    same = [m for m in Materials.MaterialManager().Materials.values() if m.Name == choice]
+    if same:                                      # 26.3 的加工材料里另有几张同名、没有密度的卡（Steel-Generic 等）：取有密度的
+        return next((m for m in same if m.PhysicalProperties.get("Density")), same[0])
     raise ValueError(f"材料库里没有 {choice}")
 
 

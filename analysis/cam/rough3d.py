@@ -418,6 +418,36 @@ def region_polys(reach: np.ndarray, g: Grid, R: float, main: bool, fine: bool = 
     return polygons(dilate(reach, g, r), g, eps=eps)
 
 
+def air_entries(results, reach: np.ndarray, stock: np.ndarray, g: Grid, R: float) -> None:
+    """要在料上螺旋下刀的区域：旁边有空处就从空处下（results 里记 "AirEntry"：下刀点 x, y，开始碰料的点 x, y），level_moves 从那里横着进料、走一圈铣出螺旋那么大的
+    地方。FreeCAD 26.3 残料角落找不到切入点时改成在料上螺旋下刀，每次十几秒，残料清角大半时间花在下刀上。
+    空处 = 刀心能到、刀底下整个没料；到螺旋中心的直线上刀心都要在能到的范围里。找不到就照旧螺旋。"""
+    from scipy.ndimage import distance_transform_edt
+
+    todo = [r for r in results if math.dist(r["HelixCenterPoint"], r["StartPoint"]) > 0.01]
+    if not todo or not stock.any():
+        return
+    free = reach & (distance_transform_edt(~stock) * g.h > R + 2 * g.h)
+    I, J = np.nonzero(free)
+    if not len(I):
+        return
+    X, Y = g.x0 + (I + 0.5) * g.h, g.y0 + (J + 0.5) * g.h
+    for reg in todo:
+        cx, cy = reg["HelixCenterPoint"]
+        dist = np.hypot(X - cx, Y - cy)
+        for k in np.argsort(dist)[:2000:100]:
+            if dist[k] > 6 * R:                                    # 太远了，横着进料不比螺旋快
+                break
+            t = np.linspace(0, 1, max(2, math.ceil(dist[k] / g.h) + 1))
+            i = np.floor((X[k] + t * (cx - X[k]) - g.x0) / g.h).astype(int)
+            j = np.floor((Y[k] + t * (cy - Y[k]) - g.y0) / g.h).astype(int)
+            if reach[i, j].all():
+                m = int(np.argmin(free[i, j])) if not free[i, j].all() else len(t)      # 直线上头 m 点刀下没有料
+                e = t[max(m - 1, 0)]
+                reg["AirEntry"] = (float(X[k]), float(Y[k]), float(X[k] + e * (cx - X[k])), float(Y[k] + e * (cy - Y[k])))
+                break
+
+
 def signed_area(p: np.ndarray) -> float:
     x, y = p[:, 0], p[:, 1]
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
@@ -716,7 +746,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         if not ((dilate(reach, g, R - g.h) if side else reach) & have).any():   # 细分层：刀心在斜面带外、料在刀扫过的范围里
             continue
         raw = reach & have
-        sp, ctr = have, reach
+        sp, ctr, left = have, reach, have                    # left：实际还有料的格子（残料时 have 下面要放大一圈，不能拿来找空处）
         if st is not None:
             # 残料：刀心只放在“碰得到残料的刀心”两个刀具半径以内（ADR-0266）。原来刀心区域是整层，料多边形是残料膨胀一个刀具半径——
             # 残料多是一圈台阶，料多边形中间有洞，Adaptive2d 不认料多边形的洞（ADR-0262），把洞里已铣空的地方整片再铣一遍：
@@ -727,7 +757,7 @@ def plan(tri, stock_lo, stock_hi, spec: dict, *, stepdown: float, radial: float 
         elif not info["main"]:                              # 细分层：Adaptive2d 不认料多边形里的洞（洞会当成有料，整层再走一遍），
             sp = open_holes(have)                           # 从每个洞开一条缝通到外面，洞就成了“已铣空”的地方（ADR-0262）
             # 刀心区域不收窄：收到“离台阶料一个刀具半径以内”时有的细分层 Adaptive2d 找不到下刀处、整层不出（实测漏 0.88 mm）
-        out.append({"z": z, "reach": ctr, "stock": have, "to_cut": raw, "main": info["main"], "above": info["above"],
+        out.append({"z": z, "reach": ctr, "stock": have, "left": left, "to_cut": raw, "main": info["main"], "above": info["above"],
                     "region": region_polys(ctr, g, R, info["main"], fine_grid), "stock_poly": polygons(sp, g), "fine": fine_grid})
     if order == "area":
         out = area_order(out, g, R)
@@ -781,8 +811,21 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
         s = reg["StartPoint"]
         r = math.hypot(s[0] - c[0], s[1] - c[1])
         z0 = z_above + ramp_clear
-        out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": safe})
-        if r > 0.01 and ramp == "helix":
+        air = reg.get("AirEntry") if ramp == "helix" else None
+        if air:                                          # 空处按切削进给下刀、横移，碰料起慢速进到螺旋中心，走一圈（air_entries）
+            a0 = math.atan2(s[1] - c[1], s[0] - c[0])
+            out += [{"t": "rapid", "x": air[0], "y": air[1], "z": safe}, {"t": "rapid", "x": air[0], "y": air[1], "z": z0},
+                    {"t": "feed", "x": air[0], "y": air[1], "z": z, "f": f},
+                    {"t": "feed", "x": air[2], "y": air[3], "z": z, "f": f},
+                    {"t": "feed", "x": float(c[0]), "y": float(c[1]), "z": z, "f": f_plunge}]
+            out += [{"t": "feed", "x": c[0] + r * math.cos(a0 + 2 * math.pi * k / 36), "y": c[1] + r * math.sin(a0 + 2 * math.pi * k / 36),
+                     "z": z, "f": f_plunge} for k in range(36)]
+            out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": z, "f": f_plunge})
+        else:
+            out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": safe})
+        if air:
+            pass
+        elif r > 0.01 and ramp == "helix":
             a0 = math.atan2(s[1] - c[1], s[0] - c[0])
             per_turn = 2 * math.pi * r * math.tan(math.radians(helix_deg))
             turns = max((z0 - z) / per_turn, 1e-9)

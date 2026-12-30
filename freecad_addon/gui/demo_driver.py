@@ -126,7 +126,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    code = main()
+    from freecad_addon.gui.demo_driver import (
+        main as _main,  # 26.3 起 import FreeCAD 会清掉主模块里的变量，到正常导入的那一份里跑
+    )
+
+    code = _main()
     sys.stdout.flush()
     import os
 

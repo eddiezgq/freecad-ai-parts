@@ -72,4 +72,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # 26.3 起 import FreeCAD 会清掉主模块里的变量（handle 里的 json、traceback 就没了，进程当场退出）：到正常导入的那一份里跑
+    from freecad_addon.fc.worker import main as _main
+
+    _main()

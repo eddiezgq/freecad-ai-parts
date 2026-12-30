@@ -67,7 +67,7 @@ def test_place_model_drawing_bom(gui, doc, run_out, lib):
     assert all(abs(c["design"] - c["drawing"]) <= D.DIM_TOL_MM for c in checks)
     assert {c["design"] for c in checks} >= {*merged, sum(s["L"] for s in segs)}
     texts = dict(out["page"].Template.EditableTexts)
-    assert texts.get("title") == "上轴" and texts.get("identification_number") == "AI-101" and texts.get("approval_person") == ""
+    assert texts.get("title") == "上轴" and texts.get("identification_number", texts.get("drawing_number")) == "AI-101" and texts.get("approval_person") == ""
     sheet = out["sheet"]
     for row, item in enumerate(run_out["model"]["bom"][1:], 3):              # 第 2 行是自制件，之后是轴承（型号、数量按设计）
         assert sheet.get(f"C{row}") == item["component"] and float(sheet.get(f"E{row}")) == item["qty"]
