@@ -38,7 +38,7 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chain": "按链铣轮廓"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
 ZLEVEL_PROPS = ("AddCuts", "FlatCuts", "CutDir", "MinStepDown", "ZOrder")   # 等高精加工参数，复制工序时跟着走（ADR-0359）
-PROJECT_PROPS = ("ProjectSketches", "ProjectDepth", "FlowDir", "BlendMode")   # 投影 / 流线 / 混合精加工参数，复制工序时跟着走（ADR-0363、0364、0370）
+PROJECT_PROPS = ("ProjectSketches", "ProjectOps", "ProjectDepth", "FlowDir", "BlendMode")   # 投影 / 流线 / 混合精加工参数，复制工序时跟着走（ADR-0363、0364、0370）
 PARALLEL_PROPS = ("PassAngle", "PassDir", "CrossPass", "PassUpDown", "DepthPasses", "DepthStep")   # 平行精加工参数，复制工序时跟着走（ADR-0358）
 FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline", "blend")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
@@ -312,6 +312,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "CutDir", "等高精加工：climb = 顺铣，conventional = 逆铣", "climb")
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
         _add(obj, "App::PropertyLinkList", "ProjectSketches", "投影精加工：要投影的曲线（草图，开口、封闭的线都行；ADR-0363）；混合精加工：两条引导线（两个草图，各一条线；ADR-0370）")
+        _add(obj, "App::PropertyLinkList", "ProjectOps", "投影精加工：要投影的二维刀路（本装夹里排在前面的工序，取它的连续切削段；ADR-0371）")
         _add(obj, "App::PropertyFloat", "ProjectDepth", "投影精加工：刻入深度（mm，0 = 刀尖贴着表面；> 0 = 沿刀轴刻进去）", 0.0)
         _add(obj, "App::PropertyString", "BlendMode", "混合精加工：along = 沿引导线从第一条渐变到第二条，across = 横跨两条引导线（ADR-0370）", "along")
         _add(obj, "App::PropertyString", "FlowDir", "流线精加工：沿哪个参数方向走（u / v，另一个方向按行距排；ADR-0364）", "u")
@@ -1580,10 +1581,10 @@ def _mill_spec(job, op):
         if bm not in ("along", "across"):
             raise CamObjError(f"{op.Label}：混合方式只能是 along / across")
         spec["blend_curves"], spec["blend_mode"] = [g[0] for g in guides], bm
-    if op.OpKind == "project":                   # 投影精加工（ADR-0363）
-        curves = sketch_curves(getattr(op, "ProjectSketches", None))
+    if op.OpKind == "project":                   # 投影精加工（ADR-0363）；二维刀路投影（ADR-0371）
+        curves = sketch_curves(getattr(op, "ProjectSketches", None)) + toolpath_curves(op, getattr(op, "ProjectOps", None))
         if not curves:
-            raise CamObjError(f"{op.Label}：投影精加工要选草图（里面要有线）")
+            raise CamObjError(f"{op.Label}：投影精加工要选草图（里面要有线）或前面的工序（要有刀路）")
         dep = float(getattr(op, "ProjectDepth", 0.0) or 0.0)
         if dep < 0:
             raise CamObjError(f"{op.Label}：刻入深度不能是负数")
@@ -1997,6 +1998,38 @@ def sketch_curves(objs, deflection: float = 0.01) -> list:
                 pts = e.discretize(Deflection=deflection)
                 if len(pts) >= 2:
                     out.append([[float(p.x), float(p.y)] for p in pts])
+    return out
+
+
+def toolpath_curves(op, srcs) -> list:
+    """二维刀路投影（ADR-0371）：前面工序的刀路 → XY 折线（连续切削段，快移处断开；下刀、切入切出照样算在段里）。
+    来源工序要在本工序同一装夹里、排在前面（排在后面的刀路可能是旧的），自己不算"""
+    out = []
+    srcs = list(srcs or [])
+    if not srcs:
+        return out
+    st = setup_of(op)
+    seq = ops(st) if st is not None else []
+    for src in srcs:
+        if src is op:
+            raise CamObjError(f"{op.Label}：不能投影自己的刀路")
+        if src not in seq or seq.index(src) > seq.index(op):
+            raise CamObjError(f"{op.Label}：要投影的工序“{src.Label}”要在同一装夹里、排在本工序前面")
+        mv = json.loads(getattr(src, "Moves", "") or "[]")
+        if not mv:
+            raise CamObjError(f"{op.Label}：要投影的工序“{src.Label}”还没有刀路（先算它）")
+        run: list = []
+        for m in mv:
+            if m.get("t") == "feed" and "x" in m and "y" in m:
+                p = [float(m["x"]), float(m["y"])]
+                if not run or abs(p[0] - run[-1][0]) + abs(p[1] - run[-1][1]) > 1e-9:
+                    run.append(p)
+            elif m.get("t") == "rapid":
+                if len(run) >= 2:
+                    out.append(run)
+                run = [[float(m["x"]), float(m["y"])]] if "x" in m and "y" in m else []
+        if len(run) >= 2:
+            out.append(run)
     return out
 
 
@@ -4245,7 +4278,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
     if kind == "chain" and job.Kind != "turn":
         return _add_chain(setup, job, edges)
     if kind == "project" and not sketches:
-        raise CamObjError("投影精加工要先选草图（开口、封闭的线都行），再加工序")
+        raise CamObjError("投影精加工要先选草图（开口、封闭的线都行）或前面的工序，再加工序")
     if kind == "blend" and len(sketches or []) != 2:
         raise CamObjError("混合精加工要先选两个草图（两条引导线），再加工序")
     if kind == "flowline" and not [e for e in (edges or []) if str(e).startswith("Face")]:
@@ -4317,6 +4350,9 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
         spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}   # 刀号：同一把刀沿用，新刀接着往后编
         pre = {"ProjectSketches": list(sketches)} if kind in ("project", "blend") else None
+        if kind == "project":                    # 选中的里有工序：当二维刀路投影（ADR-0371）
+            pre = {"ProjectSketches": [o for o in sketches if not hasattr(o, "OpKind")],
+                   "ProjectOps": [o for o in sketches if hasattr(o, "OpKind")]}
         if kind == "flowline":                   # 流线精加工（ADR-0364）：点选的面
             pre = {"Geometry": [(job.Model, e) for e in edges if str(e).startswith("Face")]}
         op = _mill_op_from_plan(setup, spec, row, pre)

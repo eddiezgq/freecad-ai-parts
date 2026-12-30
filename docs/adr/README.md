@@ -159,3 +159,4 @@
 | 0368 | [0368-cam-steep-shallow-spiral.md](0368-cam-steep-shallow-spiral.md) | 问渠CAM 陡缓分区缓区等残高接连续螺旋（同一个“连续螺旋”勾）；缓区偏置倒圆、交汇处补刀补几何验收（对标清单 B5、B6） | 已接受 |
 | 0369 | [0369-cam-flow-3d-stepover.md](0369-cam-flow-3d-stepover.md) | 问渠CAM 流线精加工按三维行距排线（参数不匀速的面不超行距；对标清单 B9） | 已接受 |
 | 0370 | [0370-cam-blend-finishing.md](0370-cam-blend-finishing.md) | 问渠CAM 混合精加工（两条引导线之间渐变 / 横跨，按三维行距排线；对标清单 B9） | 已接受 |
+| 0371 | [0371-cam-project-toolpath.md](0371-cam-project-toolpath.md) | 问渠CAM 二维刀路投影（前面工序的连续切削段投影到曲面）；刻过字的零件三维比对过切按精确距离（对标清单 B9） | 已接受 |

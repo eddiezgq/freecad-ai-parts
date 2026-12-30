@@ -1673,6 +1673,11 @@ class OpPanel:
         b = QtWidgets.QPushButton(T("用选中的草图"))
         b.clicked.connect(self._pick_project)
         f.addRow(b, self.pj_sk_lab)
+        self.pj_ops = list(getattr(op, "ProjectOps", None) or [])     # 二维刀路投影（ADR-0371）
+        self.pj_ops_lab = QtWidgets.QLabel(T("{} 个").format(len(self.pj_ops)))
+        b2 = QtWidgets.QPushButton(T("用选中的前面工序（投影它的刀路）"))
+        b2.clicked.connect(self._pick_project_ops)
+        f.addRow(b2, self.pj_ops_lab)
         self.pj_depth = spin(float(getattr(op, "ProjectDepth", 0.0) or 0.0), 0, 20, 3)
         f.addRow(T("刻入深度 mm（0 = 贴着表面）"), self.pj_depth)
         self.tabs.addTab(w, T("投影精加工"))
@@ -1725,10 +1730,18 @@ class OpPanel:
         if not self.pj_sk:
             self.status.setText(T("先在三维视图或树里选草图（开口、封闭的线都行）"))
 
+    def _pick_project_ops(self):
+        import FreeCADGui
+
+        self.pj_ops = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "OpKind") and o is not self.op]
+        self.pj_ops_lab.setText(T("{} 个").format(len(self.pj_ops)))
+        if not self.pj_ops:
+            self.status.setText(T("先在加工树里选本装夹里排在前面的工序"))
+
     def project_settings(self) -> dict:
-        if not self.pj_sk:
-            raise CO.CamObjError(T("投影精加工要选草图（里面要有线）"))
-        return {"ProjectSketches": self.pj_sk, "ProjectDepth": self.pj_depth.value()}
+        if not self.pj_sk and not self.pj_ops:
+            raise CO.CamObjError(T("投影精加工要选草图（里面要有线）或前面的工序"))
+        return {"ProjectSketches": self.pj_sk, "ProjectOps": self.pj_ops, "ProjectDepth": self.pj_depth.value()}
 
     def zlevel_settings(self) -> dict:
         if self.zl_from.value() >= self.zl_to.value():
@@ -2484,7 +2497,7 @@ class OpPanel:
                 setattr(op, k, v)
         if op.OpKind == "project":
             a = self.project_settings()
-            if not hasattr(op, "ProjectSketches"):        # 旧文档：补上新属性（ADR-0363）
+            if not hasattr(op, "ProjectOps"):             # 旧文档：补上新属性（ADR-0363、ADR-0371）
                 op.Proxy.setup(op)
             for k, v in a.items():
                 setattr(op, k, v)
@@ -3007,9 +3020,10 @@ class AddOpCommand:
         if self.kind == "project":                    # 投影精加工（ADR-0363）：先选草图
             job = CO.job_of(s)
             sks = [o for o in FreeCADGui.Selection.getSelection()
-                   if o is not job.Model and getattr(o, "Shape", None) is not None and not o.Shape.isNull() and o.Shape.Edges]
+                   if hasattr(o, "OpKind") or (o is not job.Model and getattr(o, "Shape", None) is not None
+                                               and not o.Shape.isNull() and o.Shape.Edges)]   # 工序：投影它的二维刀路（ADR-0371）
             if not sks:
-                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在树里选要投影的草图（开口、封闭的线都行）"))
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在树里选要投影的草图（开口、封闭的线都行）或前面的工序"))
                 return
             kw = {"sketches": sks}
         try:
