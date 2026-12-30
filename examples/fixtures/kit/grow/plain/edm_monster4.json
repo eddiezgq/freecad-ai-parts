@@ -1,0 +1,130 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_monster4",
+ "geometry": "examples/fixtures/intake/edm_monster4/geometry.json",
+ "methods": [
+  {
+   "family": "bore",
+   "seconds": 13.7,
+   "outcome": "passed",
+   "s_star": 11.5,
+   "torque": [
+    0.3419,
+    1.0
+   ],
+   "pieces": 11,
+   "made": 11,
+   "bom": {
+    "fixture_element.fap-design.css-m12-130x40x35-a35-z110-28e24dba0e": 1,
+    "fixture_element.fap-design.css-m12-130x40x35-a40-z110-ad7cc18874": 2,
+    "fixture_element.fap-design.dbp-m12-700x500x50": 1,
+    "fixture_element.fap-design.hb-m12-100x40x100-r": 3,
+    "fixture_element.fap-design.ps-m12-c50-od60x9-6714d09d": 1,
+    "fixture_element.fap-design.rp-m12-d25x50-36369e5b": 3
+   },
+   "studs": {
+    "stud-m12x200": 3
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     700.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      0.0,
+      -204.45,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      0.0,
+      -179.45,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      0.0,
+      -79.45,
+      null,
+      "压板3"
+     ],
+     [
+      0.0,
+      -44.45,
+      null,
+      "支承3"
+     ],
+     [
+      0.0,
+      80.45,
+      12.0,
+      "圆柱销座"
+     ],
+     [
+      -284.43,
+      199.88,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -259.43,
+      199.88,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -159.43,
+      199.88,
+      null,
+      "压板2"
+     ],
+     [
+      -119.43,
+      199.88,
+      null,
+      "支承2"
+     ],
+     [
+      119.43,
+      199.88,
+      null,
+      "支承1"
+     ],
+     [
+      159.43,
+      199.88,
+      null,
+      "压板1"
+     ],
+     [
+      259.43,
+      199.88,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      284.43,
+      199.88,
+      null,
+      "压板1 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -310.43,
+     -230.45,
+     310.43,
+     230.45
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "site",
+   "seconds": 420.1,
+   "outcome": "timeout"
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "format": "fixture-design/1",
+ "id": "edm_rear_plate",
+ "change": "holes",
+ "places": 1,
+ "verdict": "passed",
+ "plan": [
+  {
+   "from_mm": 15.88,
+   "to_mm": 16.0,
+   "holes": 2
+  }
+ ],
+ "method": {
+  "family": "site",
+  "seconds": 24.1,
+  "outcome": "passed",
+  "s_star": 4.75,
+  "torque": [
+   0.8277,
+   1.0
+  ],
+  "pieces": 9,
+  "made": 6,
+  "bom": {
+   "fixture_element.fap-design.css-m12-130x40x35-a35-z19.52-0b113ff6d4": 1,
+   "fixture_element.fap-design.css-m12-175x40x40-a60-z19.52-7ef52f318f": 2,
+   "fixture_element.fap-design.dbp-m12-400x200x50": 1,
+   "fixture_element.fap-design.ps-m12-c16-od30x9-5b625ba4": 1,
+   "fixture_element.fap-design.ps-m12-r16-od30x9-cbdb864c": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-110": 3
+  },
+  "studs": {
+   "stud-m12x125": 3
+  },
+  "plate": {
+   "thread": "M12",
+   "size_mm": [
+    400.0,
+    200.0,
+    50.0
+   ],
+   "holes": [
+    [
+     -10.0,
+     1.5,
+     null,
+     "压板3"
+    ],
+    [
+     -10.0,
+     36.5,
+     null,
+     "支承3"
+    ],
+    [
+     -66.67,
+     50.5,
+     12.0,
+     "圆柱销座"
+    ],
+    [
+     66.67,
+     50.5,
+     12.0,
+     "菱形销座"
+    ],
+    [
+     30.0,
+     60.5,
+     null,
+     "支承1"
+    ],
+    [
+     90.0,
+     60.5,
+     null,
+     "压板1"
+    ],
+    [
+     -90.0,
+     64.5,
+     null,
+     "压板2"
+    ],
+    [
+     -30.0,
+     64.5,
+     null,
+     "支承2"
+    ]
+   ],
+   "box": [
+    -200.0,
+    -88.5,
+    200.0,
+    84.5
+   ],
+   "feet": [
+    [
+     180.0,
+     60.5,
+     14.75
+    ],
+    [
+     -180.0,
+     64.5,
+     14.75
+    ],
+    [
+     -10.0,
+     -68.5,
+     14.75
+    ]
+   ]
+  },
+  "on_grid": 1
+ },
+ "was": {
+  "take": {
+   "css-m12-130x40x35": 1,
+   "css-m12-175x40x40": 2,
+   "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "seat-m12-od30x9": 2
+  },
+  "make": [
+   {
+    "what": "pin-c15.88",
+    "count": 1,
+    "why": "专用件"
+   },
+   {
+    "what": "pin-r15.88",
+    "count": 1,
+    "why": "专用件"
+   }
+  ],
+  "holes": 0,
+  "plate": {
+   "spot": [
+    0,
+    11.11,
+    117.156
+   ],
+   "add": [],
+   "same": 8,
+   "plate": "M12-2",
+   "new": false
+  },
+  "n": 2
+ },
+ "seconds": 105.1,
+ "need": {
+  "take": {
+   "css-m12-130x40x35": 1,
+   "css-m12-175x40x40": 2,
+   "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+   "seat-m12-od30x9": 2
+  },
+  "make": [
+   {
+    "what": "pin-c16",
+    "count": 1,
+    "why": "架上没有"
+   },
+   {
+    "what": "pin-r16",
+    "count": 1,
+    "why": "架上没有"
+   }
+  ],
+  "holes": 0,
+  "plate": {
+   "spot": [
+    0,
+    11.11,
+    117.156
+   ],
+   "add": [],
+   "same": 8,
+   "plate": "M12-2",
+   "new": false
+  },
+  "n": 2
+ }
+}

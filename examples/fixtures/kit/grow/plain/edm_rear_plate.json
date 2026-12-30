@@ -1,0 +1,17 @@
+{
+ "format": "fixture-kit-grow-part/1",
+ "id": "edm_rear_plate",
+ "geometry": "examples/fixtures/intake/edm_rear_plate/geometry.json",
+ "methods": [
+  {
+   "family": "site",
+   "seconds": 375.8,
+   "outcome": "failed",
+   "s_star": 3.09,
+   "why": [
+    "夹得住只有 3.09 倍，要求 3.93 倍"
+   ],
+   "no_pins": true
+  }
+ ]
+}

@@ -1029,10 +1029,10 @@ def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[lis
     return [], "找不到放示意载荷的面", None
 
 
-def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
+def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None = None, first: Sequence[str] = ()) -> list:
     """方案族模板放件的 F3（ADR-0260 S2a 补充）：接触点、法向用三矩阵的行（定位、支承；定位销无摩擦、正反两向），
     夹紧力用自研压板族算的下限，示意切削载荷放在 top_spots 上。load：{"cut": (Fc, 刀径, 径向比, 轴向比), "safety": 档或 None,
-    "friction_by_rule": bool, "illustrative": [示意值说明]}"""
+    "friction_by_rule": bool, "illustrative": [示意值说明]}。stop_below、first：挑摆法时先查 first 里的工况，不够倍数就停（见 check_clamping）"""
     from engine.workholding.clamp_factors import friction_for, safety_factor
     from engine.workholding.clamping import Clamp, Friction, Support, check_clamping_spans
     from engine.workholding.contacts import Contact
@@ -1055,6 +1055,8 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
     for k, pc in enumerate(spots):
         cs, _ = milling_cases(fc, pc, (0.0, 0.0, 1.0), d, rr, ar, name=f"示意粗铣 位置 {k + 1}")
         cases += cs
+    if first:
+        cases.sort(key=lambda c: c.name not in first)
     mu = friction_for()
     free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
     sup = []
@@ -1080,7 +1082,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping) -> list:
                 u = A._rot(1.0, 0.0, x.rot)
                 h = float(p.designed[x.comp_id]["params"]["nose_land_length_mm"]["value"]) / 2
                 spans[k] = (h * u[0], h * u[1], 0.0)
-    cr = check_clamping_spans(sup, cl, spans, cases, None, safety=sk)
+    cr = check_clamping_spans(sup, cl, spans, cases, None, safety=sk, stop_below=stop_below)
     p.f3 = cr
     out = [Finding(PASS, f"示意切削载荷放在{where}，{len(cases)} 个工况"),
            *(replace(f, message=f"F3：{f.message}") for f in cr.result.findings)]
@@ -1102,9 +1104,14 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
     elif M.is_template(family_id):
         from importlib import import_module
 
+        from engine.fixture import endparts as EP
+        hard: list[str] = []                                # 前面的摆法栽在哪几个工况上：下一种先查它们
+
         def held(q: Placement) -> float | None:
             known = firm is None or firm.ease(q)           # 会压坏的压板先把力矩降下来，再算夹不夹得住
-            hold_f3(q, geom, load)
+            hold_f3(q, geom, load, need * EP.QUICK if EP.QUICK and need else None, hard)
+            if EP.QUICK and q.f3 is not None and q.f3.worst_case and q.f3.worst_case not in hard:
+                hard.append(q.f3.worst_case)
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
             q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score

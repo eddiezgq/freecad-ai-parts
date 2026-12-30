@@ -44,9 +44,17 @@ def levels(v: EC.View, top: float) -> list[EC.End]:
     return out
 
 
-def _grid(v: EC.View, e: EC.End) -> list[tuple[float, float]]:
-    """底面范围里的格点，对称排"""
+def _lattice(lo: float, hi: float, at: float) -> list[float]:
+    """范围里和 at 差整数格的位置"""
+    a, b = math.ceil((lo - at) / EP.GRID - 1e-9), math.floor((hi - at) / EP.GRID + 1e-9)
+    return [round(at + k * EP.GRID, 6) for k in range(a, b + 1)]
+
+
+def _grid(v: EC.View, e: EC.End, phase=None) -> list[tuple[float, float]]:
+    """底面范围里的格点，对称排。phase：孔位格的一个点，给了就只取落在这张格上的（ADR-0260 S31）"""
     lo, hi = F4._span(v.fb, e.faces)
+    if phase is not None:
+        return list(itertools.product(_lattice(lo[0], hi[0], phase[0]), _lattice(lo[1], hi[1], phase[1])))
     g = max(_p("grid_min_mm"), max(hi[0] - lo[0], hi[1] - lo[1]) / _p("grid_div"))
     n = [int((hi[k] - lo[k]) / g) for k in (0, 1)]
     return [(e.c[0] + (i - n[0] / 2) * g, e.c[1] + (j - n[1] / 2) * g) for i, j in itertools.product(range(n[0] + 1), range(n[1] + 1))]
@@ -67,10 +75,10 @@ def _rings(v: EC.View, e: EC.End) -> list[tuple[float, float]]:
     return out
 
 
-def rests(v: EC.View, e: EC.End, r: float) -> list[tuple[float, float, float]]:
+def rests(v: EC.View, e: EC.End, r: float, phase=None) -> list[tuple[float, float, float]]:
     """这一层上能放支承的点 (x, y, 高)：离底面的边、孔至少 r；筒壁正中间的放宽到压点的边距"""
     on = lambda p, m: any(S._inside(p, v.poly(i), m - EC.CHORD_MM) for i in e.faces)
-    return [(*p, e.z) for p in _rings(v, e) if on(p, min(r, _p("edge_min_mm")))] + [(*p, e.z) for p in _grid(v, e) if on(p, r)]
+    return [(*p, e.z) for p in (_rings(v, e) if phase is None else ()) if on(p, min(r, _p("edge_min_mm")))] + [(*p, e.z) for p in _grid(v, e, phase) if on(p, r)]
 
 
 def presses(v: EC.View, e: EC.End, pts: Sequence[tuple], edge: float, firm) -> list[tuple]:
@@ -169,9 +177,13 @@ def sides(v: EC.View, plate, pl) -> list[EC.Try]:
             ok[id(s)] = [w for w in at if _post(EC.Try(), v, s, w, "", plate, pl)]
         return ok[id(s)]
     for two, one in ((a, b) for a in fs for b in fs if a["ax"] != b["ax"]):
-        ends = sorted(((a, b) for a, b in itertools.combinations(good(two), 2) if b - a >= max(2 * d + _p("support_gap_min_mm"), _p("spread_min_frac") * two["len"])), key=lambda q: (q[0] - q[1], q[0]))
+        g2, g1 = good(two), good(one)
+        if EP.GRID and g2 and g1:                          # 三根柱同在一张格上：一面的柱沿面挪到和另一面的柱差整数格的地方
+            c2, c1 = (_axis(v, s, g[0], plate, pl) for s, g in ((two, g2), (one, g1)))
+            g2, g1 = ([w for w in _lattice(s["lo"][1 - s["ax"]], s["hi"][1 - s["ax"]], c) if _post(EC.Try(), v, s, w, "", plate, pl)] for s, c in ((two, c1), (one, c2)))
+        ends = sorted(((a, b) for a, b in itertools.combinations(g2, 2) if b - a >= max(2 * d + _p("support_gap_min_mm"), _p("spread_min_frac") * two["len"])), key=lambda q: (q[0] - q[1], q[0]))
         mid = (one["lo"][1 - one["ax"]] + one["hi"][1 - one["ax"]]) / 2
-        for (a, b), c in itertools.product(ends[:1], sorted(good(one), key=lambda q: (round(abs(q - mid), 3), q))):
+        for (a, b), c in itertools.product(ends[:1], sorted(g1, key=lambda q: (round(abs(q - mid), 3), q))):
             t = EC.Try()
             for k, (s, w) in enumerate(((two, a), (two, b), (one, c))):
                 _post(t, v, s, w, f"侧定位柱{k + 1}", plate, pl)
@@ -181,6 +193,20 @@ def sides(v: EC.View, plate, pl) -> list[EC.Try]:
         if len(out) >= _p("side_try"):
             break
     return out
+
+
+def _axis(v: EC.View, side: Mapping, w: float, plate, pl) -> float:
+    """靠在这个侧面上的柱，轴线离侧面那个方向在哪"""
+    t = EC.Try()
+    _post(t, v, side, w, "", plate, pl)
+    return t.pieces[0].origin[side["ax"]]
+
+
+def _phase(how) -> tuple[float, float] | None:
+    """定位件定下的孔位格：过头一个定位件的孔"""
+    if not EP.GRID:
+        return None
+    return (how[0].x, how[0].y) if not isinstance(how, EC.Try) else how.pieces[0].origin[:2]
 
 
 def _post(t: EC.Try, v: EC.View, side: Mapping, w: float, name: str, plate, pl) -> bool:
@@ -382,6 +408,7 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
     elif w := PN._seats(t, v, how, plate, pl):
         return w
     lifts = [q[5] for _, q in pts]
+    cache_["phase"] = _phase(how)
     for k, (_, q) in enumerate(pts):
         if q[5]:
             mk, D = EP.press_foot(q[5], plate)
@@ -454,14 +481,20 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                         continue
                     gap = D + _p("support_gap_min_mm")
                     lv = [(e, r) for e in levels(v, z0 if nest else min(EP.POST_H_MAX_D * D, z0 + _p("level_max_mm"))) if (r := rests(v, e, _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm"))))]
-                    rest0 = [r for _, r in lv]
-                    press0 = sorted((q for e, r in lv for q in presses(v, e, _probe(v, e, r, int(_p("probe_max") / len(lv))), _p("edge_min_mm"), firm)), key=lambda q: (round(q[4], 6), q[2], q[0], q[1]))
-                    if len(press0) < 2:
-                        why.append("底面上找不到两个上下一路是实体、压板又伸得进来的压点")
-                        continue
                     known: dict = {}
-                    lim = press0[0][4] * _p("stress_band") + 1e-12        # 先只用应力低的一批
+                    spots: dict = {}
                     for how in hows:
+                        ph = _phase(how)
+                        key = ph and tuple(round((q / EP.GRID) % 1.0, 5) % 1.0 for q in ph)
+                        if key not in spots:
+                            on = [(e, r if ph is None else rests(v, e, _p("nest_in_mm") if nest else min(D / 2, _p("rest_in_mm" if d > 8 else "rest_in_small_mm")), ph)) for e, r in lv]
+                            spots[key] = ([r for _, r in on], sorted((q for e, r in on for q in presses(v, e, _probe(v, e, r, int(_p("probe_max") / len(lv))), _p("edge_min_mm"), firm)), key=lambda q: (round(q[4], 6), q[2], q[0], q[1])))
+                        rest0, press0 = spots[key]
+                        if len(press0) < 2:
+                            why.append("底面上找不到两个上下一路是实体、压板又伸得进来的压点")
+                            continue
+                        cache_["phase"] = ph
+                        lim = press0[0][4] * _p("stress_band") + 1e-12        # 先只用应力低的一批
                         away = [((h.x, h.y), (D + EP._ceil5(max(2.0 * d, h.d + 10.0))) / 2 + _p("support_gap_min_mm")) for h in how] if by_pins else [(p.origin[:2], max((D + EP._ceil5(2.0 * d)) / 2 + 3.0, 2.0 * d)) for p in how.pieces]
                         clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away))      # noqa: B023
                         rest = [q for r in rest0 for q in _few([q for q in r if clear(q)], int(_p("rest_max") / len(rest0)))]
