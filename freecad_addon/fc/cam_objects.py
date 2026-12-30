@@ -33,16 +33,16 @@ MILL_KINDS = {"face": "面铣", "pocket": "铣型腔", "adaptive": "自适应开
               "chamfer": "倒角", "thread_mill": "铣螺纹", "helix": "螺旋铣孔", "surface": "曲面平行精铣", "waterline": "曲面等高精铣",
               "rough3d": "三维开粗", "rest3d": "三维残料开粗",
               "steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
-              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "project": "投影精加工", "engrave": "刻字 / 刻线",
+              "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工", "zlevel": "等高精加工", "project": "投影精加工", "flowline": "流线精加工", "engrave": "刻字 / 刻线",
               "probe": "测头测量", "spot": "点钻", "ream": "铰孔", "fine_bore": "精镗孔", "back_bore": "背镗", "thread_ext": "铣外螺纹",
               "chain": "按链铣轮廓"}
 HOLE_KINDS = ("cbore", "csink", "tap", "thread_mill", "helix", "spot", "ream", "fine_bore", "back_bore", "thread_ext")   # 点钻、铰孔、精镗孔 ADR-0288；背镗 ADR-0293；铣外螺纹 ADR-0294
 ZLEVEL_PROPS = ("AddCuts", "FlatCuts", "CutDir", "MinStepDown", "ZOrder")   # 等高精加工参数，复制工序时跟着走（ADR-0359）
-PROJECT_PROPS = ("ProjectSketches", "ProjectDepth")   # 投影精加工参数，复制工序时跟着走（ADR-0363）
+PROJECT_PROPS = ("ProjectSketches", "ProjectDepth", "FlowDir")   # 投影精加工参数，复制工序时跟着走（ADR-0363）
 PARALLEL_PROPS = ("PassAngle", "PassDir", "CrossPass", "PassUpDown", "DepthPasses", "DepthStep")   # 平行精加工参数，复制工序时跟着走（ADR-0358）
-FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
+FINISH3D_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline")   # 平行 ADR-0263、等高 ADR-0264； 三维精加工四件套（ADR-0168）+ 平坦区（ADR-0188）+ 螺旋、放射（ADR-0231）
 MILL_ALLOW_KINDS = ("pocket", "adaptive", "rest", "profile", "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat",
-                    "spiral", "radial", "parallel", "zlevel", "project", "chain")    # 铣：可留侧壁 / 底面余量
+                    "spiral", "radial", "parallel", "zlevel", "project", "flowline", "chain")    # 铣：可留侧壁 / 底面余量
 MILL_FC_KINDS = ("face", "pocket", "adaptive", "rest", "profile", "drill", "surface", "waterline")  # 铣：FreeCAD CAM 出刀路的（安全高度、快移高度可改）     # 按孔特征出刀路（ADR-0106 Q3b）：孔表存在工序的 HoleData 里
 TURN_TOOL_N = {"rough": 1, "finish": 2, "groove": 3, "thread": 4, "drill": 5, "bore": 6, "part": 8, "face_groove": 9}
 AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     # 确认时一定核切深的工序（同工序面板的切深核对）
@@ -313,6 +313,7 @@ class OpProxy:
         _add(obj, "App::PropertyFloat", "MinStepDown", "等高精加工：缓处加层最小层深（mm；0 = 层深的 1/16）", 0.0)
         _add(obj, "App::PropertyLinkList", "ProjectSketches", "投影精加工：要投影的曲线（草图，开口、封闭的线都行；ADR-0363）")
         _add(obj, "App::PropertyFloat", "ProjectDepth", "投影精加工：刻入深度（mm，0 = 刀尖贴着表面；> 0 = 沿刀轴刻进去）", 0.0)
+        _add(obj, "App::PropertyString", "FlowDir", "流线精加工：沿哪个参数方向走（u / v，另一个方向按行距排；ADR-0364）", "u")
         _add(obj, "App::PropertyString", "ZOrder", "等高精加工：顺序（level = 按层，area = 按岛，一个岛从上铣到底再换下一个；ADR-0359）", "level")
         # 陡缓分区（ADR-0269）：只对 steep_shallow、rest_finish 有用；缺省值 = 原来的做法
         _add(obj, "App::PropertyFloat", "Threshold", "陡缓分区：分界角（度，坡度不小于它的地方算陡区）", 45.0)
@@ -1560,6 +1561,14 @@ def _mill_spec(job, op):
         if int(getattr(op, "DepthPasses", 1) or 1) > 1:   # 多层（ADR-0358）
             spec["depth_passes"] = int(op.DepthPasses)
             spec["depth_step_mm"] = float(getattr(op, "DepthStep", 0.0))
+    if op.OpKind == "flowline":                  # 流线精加工（ADR-0364）
+        faces = [sub for (_o, subs) in (op.Geometry or []) for sub in subs if str(sub).startswith("Face")]
+        if not faces:
+            raise CamObjError(f"{op.Label}：流线精加工要选零件面")
+        fd = (getattr(op, "FlowDir", "") or "u").strip()
+        if fd not in ("u", "v"):
+            raise CamObjError(f"{op.Label}：流线方向只能是 u / v")
+        spec["flow_faces"], spec["flow_dir"] = faces, fd
     if op.OpKind == "project":                   # 投影精加工（ADR-0363）
         curves = sketch_curves(getattr(op, "ProjectSketches", None))
         if not curves:
@@ -4222,6 +4231,8 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         return _add_chain(setup, job, edges)
     if kind == "project" and not sketches:
         raise CamObjError("投影精加工要先选草图（开口、封闭的线都行），再加工序")
+    if kind == "flowline" and not [e for e in (edges or []) if str(e).startswith("Face")]:
+        raise CamObjError("流线精加工要先在视图里点选零件面，再加工序")
     if job.Kind == "turn":
         if kind not in TURN_KINDS:
             raise CamObjError(f"车削没有这种工序：{kind}")
@@ -4258,7 +4269,7 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
 
         flags = {k: k == kind for k in ("face", "pocket", "adaptive", "rest", "profile", "drill", "chamfer", "surface", "waterline",
                                         "rough3d", "rest3d", "steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial",
-                                        "parallel", "zlevel", "project")}
+                                        "parallel", "zlevel", "project", "flowline")}
         flags["holes"] = kind in HOLE_KINDS and kind not in ("spot", "ream", "fine_bore", "back_bore", "thread_ext")
         flags["spot"], flags["ream"], flags["fine_bore"] = kind == "spot", kind == "ream", kind == "fine_bore"   # ADR-0288
         flags["back_bore"] = kind == "back_bore"           # 背镗（ADR-0293）
@@ -4288,7 +4299,10 @@ def add_op(setup, kind: str, engrave: dict | None = None, edges: list | None = N
         same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == row["tool"]]
         taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
         spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}   # 刀号：同一把刀沿用，新刀接着往后编
-        op = _mill_op_from_plan(setup, spec, row, {"ProjectSketches": list(sketches)} if kind == "project" else None)
+        pre = {"ProjectSketches": list(sketches)} if kind == "project" else None
+        if kind == "flowline":                   # 流线精加工（ADR-0364）：点选的面
+            pre = {"Geometry": [(job.Model, e) for e in edges if str(e).startswith("Face")]}
+        op = _mill_op_from_plan(setup, spec, row, pre)
     op.Check = "待确认"
     return op
 
