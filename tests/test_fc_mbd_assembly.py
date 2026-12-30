@@ -182,8 +182,12 @@ def test_joint_made_like_the_gui_with_element_references(env):
     ground(e, b1)
     j = e["jg"].newObject("App::FeaturePython", "Hinge")
     e["JO"].Joint(j, 1)
-    j.Proxy.setJointConnectors(j, [[e["asm"], [b1.Name + ".Face6", b1.Name + ".Vertex7"]],
-                                   [e["asm"], [b2.Name + ".Face5", b2.Name + ".Vertex1"]]])
+    new = tuple(int(v) for v in App.Version()[:2]) >= (1, 1)          # 1.1 起界面记的是（零件，[面, 顶点]），1.0 是（装配，[零件.面, 零件.顶点]）
+
+    def ref(b, face, vertex):
+        return [b, [face, vertex]] if new else [e["asm"], [f"{b.Name}.{face}", f"{b.Name}.{vertex}"]]
+
+    j.Proxy.setJointConnectors(j, [ref(b1, "Face6", "Vertex7"), ref(b2, "Face5", "Vertex1")])
     model, _ = export(e)
     jt = model["joints"][0]
     assert jt["type"] == "revolute" and jt["body_i"] == "ground" and jt["body_j"] == "Lid"

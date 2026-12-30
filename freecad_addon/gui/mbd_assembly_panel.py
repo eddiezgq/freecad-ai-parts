@@ -502,7 +502,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.verdict = _TrLabel("")
         self.verdict.setWordWrap(True)
         l3.addWidget(self.verdict)
-        prow = QtWidgets.QHBoxLayout()                     # 曲线多页、多窗口（0.7.6 第十一节④，对标 Adams 3.7）
+        prow = FlowLayout()                                # 1.1 的界面主题按钮更宽，英文窄面板里一行放不下就折行。曲线多页、多窗口（0.7.6 第十一节④，对标 Adams 3.7）
         self.page_bar = QtWidgets.QTabBar()
         self.page_bar.setExpanding(False)
         self.pages, self.page, self.windows = [{"name": T("页 1"), "curves": []}], 0, []
@@ -511,7 +511,7 @@ class MbdAssemblyPanel(QtWidgets.QDockWidget):
         self.new_page_btn.setToolTip(T("加一页曲线：各页各选要看的曲线，随文档保存"))
         self.new_win_btn = QtWidgets.QPushButton("新窗口")
         self.new_win_btn.setToolTip(T("再开一个曲线窗口，自己选曲线，竖线跟动画走；开着的窗口随文档保存"))
-        prow.addWidget(self.page_bar, 1)
+        prow.addWidget(self.page_bar)
         prow.addWidget(self.new_page_btn)
         prow.addWidget(self.new_win_btn)
         l3.addLayout(prow)

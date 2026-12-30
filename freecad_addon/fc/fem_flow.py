@@ -85,7 +85,8 @@ def _fem_steps(analysis) -> list[dict]:
     t = solver.AnalysisType
     if t == "static":
         st = {"id": "s1", "type": "static"}
-        if getattr(solver, "GeometricalNonlinearity", "linear") == "nonlinear":
+        # 1.1 是文字选项（linear / nonlinear），26.3 改成了是 / 否：只认文字的话，大变形会不声不响按线性算
+        if getattr(solver, "GeometricalNonlinearity", "linear") in ("nonlinear", True):
             st["large_deformation"] = True
         return [st]
     if t == "frequency":
@@ -228,10 +229,21 @@ def confirm_analysis(analysis, by: str, questions_handled: bool) -> dict:
     return s
 
 
+def _follow_sketch(analysis) -> None:
+    """拓扑优化还原成草图的零件（细则-F22）改过尺寸：约束、载荷跟到新形状上再算"""
+    from freecad_addon.fc import fem_topo as G
+
+    try:
+        G.follow(analysis)
+    except G.TopoError as e:
+        raise FlowError(str(e)) from e
+
+
 def prepare_run(analysis) -> tuple[dict, Path]:
     """读回算例，核对能不能算。返回（算例, 工作目录）"""
     from analysis.fea.study import StudyInvalid, validate
 
+    _follow_sketch(analysis)
     study, note = B.fem_to_study(analysis)
     if note["unsupported"]:
         raise FlowError("有对象本仓库算不了：" + "；".join(note["unsupported"]))

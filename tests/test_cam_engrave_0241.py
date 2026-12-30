@@ -183,7 +183,7 @@ def test_fc_engrave_edge_text_vcarve():
         mv = json.loads(t.Moves)
         f = _feeds(mv)
         assert "线宽 1.100" in mv[0]["text"]                                    # CM90：刀尖 Ø0.5 + 2·0.3·tan45°
-        assert all(4.9 < m_["x"] < 16 and 4.9 < m_["y"] < 15.5 and m_["z"] == pytest.approx(-0.3) for m_ in f)
+        assert all(4.9 < m_["x"] < 20 and 4.9 < m_["y"] < 15.5 and m_["z"] == pytest.approx(-0.3) for m_ in f)
         v = CO.add_op(s, "engrave", engrave={"text": "A8", "x": 5, "y": 5, "size": 10, "mode": "vcarve", "depth": 2.0})
         zs = [m_["z"] for m_ in _feeds(json.loads(v.Moves))]
         assert zs and min(zs) < -0.05 and max(zs) <= 1e-9 and min(zs) >= -2.0

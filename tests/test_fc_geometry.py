@@ -139,9 +139,15 @@ def _png_size(data: bytes) -> tuple[int, int]:
     return struct.unpack(">II", data[16:24])
 
 
+def _version():
+    import FreeCAD
+
+    return ".".join(FreeCAD.Version()[:3])
+
+
 def test_worker_matches_in_process(fc, worker):
     _, interference = fc
-    assert worker.call("ping") == {"freecad": "1.0.2"}
+    assert worker.call("ping") == {"freecad": _version()}
     for path in (VALID[0], ROOT / "tests/golden/valid/m200-adapters-r25-d400.yaml"):
         scene = _layout(path)
         assert worker.call("interference", {"scene": scene.to_dict()}) == interference.check(
@@ -166,4 +172,4 @@ def test_worker_snapshot_and_errors(worker):
     with pytest.raises(WorkerError, match="未知方法"):
         worker.call("explode")
     worker.close()
-    assert worker.call("ping") == {"freecad": "1.0.2"}  # 关闭后再次调用会重启
+    assert worker.call("ping") == {"freecad": _version()}  # 关闭后再次调用会重启

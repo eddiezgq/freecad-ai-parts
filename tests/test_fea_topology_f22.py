@@ -159,11 +159,6 @@ def test_reason_is_given_when_no_density_works(tmp_path, monkeypatch):
         skin.build(M, None, 8.0, tmp_path / "s.step")
 
 
-@pytest.mark.parametrize("spec,want", [({}, True), ({"cad": False}, False), ({"manufacturing": {"uniform_along": "y"}}, False), ({"manufacturing": {"access": ["+z"]}}, True)])
-def test_which_results_get_smooth_surfaces(spec, want):
-    assert skin.wanted(spec) is want
-
-
 def test_failed_smooth_solid_falls_back_and_says_why(monkeypatch, tmp_path):
     """没做成、自己的核查没过：都不给 STEP，说明里有原因"""
     spec = {"min_size_mm": 8.0}

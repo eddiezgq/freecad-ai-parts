@@ -163,7 +163,8 @@ def test_hand_made_fem_analysis_converts(doc, tmp_path):
     fo.Direction = (part, [f"Edge{edge}"])
     fo.Reversed = True
     an.addObject(fo)
-    es = ObjectsFem.makeConstraintElectrostaticPotential(doc, "HandEs")
+    make = getattr(ObjectsFem, "makeConstraintElectrostaticPotential", None) or ObjectsFem.makeConstraintElectromagnetic  # 26.3 改名
+    es = make(doc, "HandEs")
     an.addObject(es)
     doc.recompute()
     back, note = B.fem_to_study(an)
