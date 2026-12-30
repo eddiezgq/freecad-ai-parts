@@ -11289,5 +11289,6 @@
   "等残高：连续螺旋（相邻两圈接成一条螺旋，不再一圈圈下刀换行；不能和往复同用；ADR-0367）": "Scallop: continuous spiral (adjacent rings joined into one spiral, no ring-to-ring step-overs; not with zig-zag; ADR-0367)",
   "{}：连续螺旋不能往复走（螺旋一直朝一个方向转）": "{}: a continuous spiral cannot cut zig-zag (it always turns one way)",
   "连续螺旋（相邻两圈接成一条，不再一圈圈换行）": "Continuous spiral (join adjacent rings into one, no ring-to-ring step-overs)",
-  "等残高连续螺旋不能往复走（螺旋一直朝一个方向转）": "Scallop continuous spiral cannot cut zig-zag (it always turns one way)"
+  "等残高连续螺旋不能往复走（螺旋一直朝一个方向转）": "Scallop continuous spiral cannot cut zig-zag (it always turns one way)",
+  "流线条数超过上限：行距太小或面太大": "Too many flowlines: the stepover is too small or the face too large"
 }

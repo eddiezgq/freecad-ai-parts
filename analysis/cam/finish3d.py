@@ -1909,6 +1909,37 @@ def _slope_runs(P: np.ndarray, a: float, b: float) -> list[np.ndarray]:
     return [P[s:e + 1].copy() for s, e in _runs(ok)]
 
 
+def step_params(pts_at, v0: float, v1: float, so: float, *, it: int = 32, max_lines: int = 5000) -> list[float]:
+    """流线按三维行距排线（ADR-0369）：pts_at(b) → 第 b 条参数线上一组取样点 (K, 3)（面外的点给 NaN）。
+    从 v0 起，每条下一条用二分找：与上一条在同一组取样位置上的最大三维距离 = 行距；最后一条落在 v1。
+    同参数位置的距离 ≥ 两条线之间的真垂距，所以只会偏密、不会偏稀（残留高度不超）。返回参数表（含两端）。"""
+    def gap(b, c):
+        a, d = np.asarray(pts_at(b), float), np.asarray(pts_at(c), float)
+        m = ~(np.isnan(a).any(axis=1) | np.isnan(d).any(axis=1))
+        return float(np.linalg.norm(a[m] - d[m], axis=1).max()) if m.any() else 0.0
+
+    if not (so > 0) or v1 == v0:
+        return [v0, v1] if v1 != v0 else [v0]
+    out, b = [v0], v0
+    while True:
+        if gap(b, v1) <= so * (1 + 1e-6):
+            out.append(v1)
+            return out
+        lo, hi = b, v1
+        for _ in range(it):
+            mid = 0.5 * (lo + hi)
+            if gap(b, mid) <= so:
+                lo = mid
+            else:
+                hi = mid
+        if abs(lo - b) <= abs(v1 - v0) * 1e-12:          # 一步也迈不动（取样点重合处跳变）：至少走到 hi
+            lo = hi
+        out.append(lo)
+        b = lo
+        if len(out) > max_lines:
+            raise ValueError("流线条数超过上限：行距太小或面太大")
+
+
 def project_curves(mesh: Mesh, c: Cutter, curves, tol: float = 0.01, *, floor: float) -> list[np.ndarray]:
     """投影精加工（ADR-0363，对标清单 B9，对照 Fusion Project、Mastercam 曲线投影）：XY 曲线（开口、封闭都行）沿刀轴往下
     放到零件上——每点精确刀位（drop），再按 tol 加密；起始点先按刀具半径的一半加密（refine_many 的前提）。曲线顺序、方向照原样"""
