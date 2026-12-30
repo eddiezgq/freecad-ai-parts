@@ -66,6 +66,8 @@ def test_thin_bar_between_two_blocks_is_thickened_whisker_is_removed():
     v[10:30, 9:11, 9:11] = 1                                       # 2 mm 粗的杆，要求 6 mm
     v[10:20, 2:4, 2:4] = 1                                         # 毛刺
     M = {"active": np.ones(v.shape, bool), "keep": np.zeros(v.shape, bool), "size": (1.0, 1.0, 1.0)}
-    r, gone = solid.drop_thin(M, v, 6.0)
+    r, gone = solid.drop_thin(M, v, 6.0, mend=True)
     assert (r[10:30, 9:11, 9:11] > 0.5).all() and 5 <= (r[20, 5:16, 10] > 0.5).sum() <= 8
     assert (r[13:20, 2:4, 2:4] == 0).all() and gone > 0
+    r, _gone = solid.drop_thin(M, v, 6.0)
+    assert (r[13:27, 9:11, 9:11] == 0).all()                       # 按用料比优化时照旧去掉

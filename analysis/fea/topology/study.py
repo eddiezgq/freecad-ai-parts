@@ -128,7 +128,7 @@ def _build(M, r, ratio, spec, out, grey: bool = True, sketch: bool = False) -> t
     if grey:
         items.append(trust.item("黑白", trust.PASS if r["grey"] <= GREY_TOL else trust.UNKNOWN,
                                 f"中间密度指标 {r['grey'] * 100:.1f} %（限 {GREY_TOL * 100:.0f} %）", "把最小壁厚调小，或把用料比提高一些再算"))
-    rho, thin = solid.drop_thin(M, r["rho"], float(spec["min_size_mm"]))
+    rho, thin = solid.drop_thin(M, r["rho"], float(spec["min_size_mm"]), mend=not grey)
     rho, piece = solid.largest_piece(M, rho)
     res.update(pieces=piece["pieces"], thin_removed_ratio=round(thin, 4))
     np.savez_compressed(Path(out) / f"density-{round(ratio * 100):02d}.npz", rho=rho.astype(np.float32), size=M["size"], origin=M["origin"])

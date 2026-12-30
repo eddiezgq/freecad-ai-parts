@@ -43,9 +43,9 @@ def largest_piece(model: dict, rho: np.ndarray, iso: float = 0.5):
     return out, {"pieces": int(m), "removed_ratio": float((on & (lab != main)).sum() / on.sum()), "keep_connected": joined}
 
 
-def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
+def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5, mend: bool = False):
     """去掉比 width 薄的筋、杆：直径 width 的球滚不到的格子清空（保留区不动）。过滤只能让大多数地方够厚，保证不了每一处。
-    返回（密度, 去掉的材料占比）"""
+    mend：两头都连着的细杆补厚，不去掉（按安全系数找最轻时用：去掉就断，细则-F23）。返回（密度, 去掉的材料占比）"""
     v, pad = _extend(model, rho)
     h = model["size"]
     on = v >= iso
@@ -53,8 +53,8 @@ def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
     cut = tuple(slice(pad, -pad) for _ in range(3))
     gone = (on & ~reach)[cut] & model["active"] & ~model["keep"]
     total = float((on[cut] & model["active"]).sum())
-    bars = _bridges(gone, (on & reach)[cut] & model["active"])
-    if bars.any():                                                # 两头都连着的细杆在受力：补厚，不去掉（去掉就断，细则-F23）
+    bars = _bridges(gone, (on & reach)[cut] & model["active"]) if mend else gone & False
+    if bars.any():
         whole = np.zeros_like(on)
         whole[cut] = bars
         fat = _thicken(on, whole, width, h)[cut] & model["active"]
