@@ -1,0 +1,272 @@
+{
+ "format": "fixture-design-recheck/1",
+ "parts": 24,
+ "load_on_part": 15,
+ "root_ok": 1,
+ "rows": [
+  {
+   "id": "edm_ashaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_cam_gear",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     304.4,
+     262.8,
+     227.9
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_camshaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_core",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     311.5,
+     359.4,
+     335.7
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_countershaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_crankshaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_cs_gear",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     447.3,
+     410.5,
+     502.4
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_eng_cover",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     459.5,
+     616.0,
+     487.9
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_gear_sti",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     175.0,
+     199.8,
+     122.3
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_gimbal",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     441.5,
+     326.6,
+     229.7
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_handle_shaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_hch",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     273.2,
+     541.6,
+     244.3
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_impeller_shaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_low_gear",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     487.7,
+     576.1,
+     519.8
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_lower_carriage",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "pass",
+    "stress_mpa": [
+     87.0,
+     55.2,
+     141.5
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_main_block",
+   "change": "lugs",
+   "load_on_part": false,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     232.2,
+     207.8,
+     498.0
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_main_shaft",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_mohne",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     349.3,
+     225.4,
+     264.5
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_mycami2",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     336.9,
+     449.6,
+     307.7
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_piston",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     420.2,
+     627.6,
+     795.3
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_sec_gear",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     440.7,
+     421.5,
+     475.2
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_shaft_62",
+   "change": "heads",
+   "load_on_part": false
+  },
+  {
+   "id": "edm_spring_seat",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     215.4,
+     203.7,
+     158.9
+    ],
+    "allow_mpa": 156.7
+   }
+  },
+  {
+   "id": "edm_torp",
+   "change": "lugs",
+   "load_on_part": true,
+   "root": {
+    "status": "fail",
+    "stress_mpa": [
+     910.3,
+     932.1,
+     334.1
+    ],
+    "allow_mpa": 156.7
+   }
+  }
+ ]
+}

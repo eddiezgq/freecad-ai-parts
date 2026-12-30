@@ -378,6 +378,43 @@ def clamp(name: str, step: str, gp: Path, g: dict, families: Sequence[str], pins
     return last
 
 
+def loaded(g: dict, boxes: Sequence, up: int, sg: int) -> bool:
+    """切削载荷落不落在零件自己身上：程序把它放在最高的朝上平面，那个平面要是耳、方头的顶面，就等于没验"""
+    top = max((f for f in g["faces"] if f["surface"] == "plane" and "outline" in f and sg * f["normal"][up] > 1 - 1e-6), key=lambda f: sg * f["center"][up], default=None)
+    return top is not None and not any(all(lo[k] - 0.1 <= top["center"][k] <= hi[k] + 0.1 for k in range(3)) for lo, hi in boxes)
+
+
+def _turn(up: int, sg: int) -> list[list[float]]:
+    """把零件的 up 轴（朝 sg 那头）转到朝上"""
+    u, a = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    u[up], a[(up + 1) % 3] = float(sg), 1.0
+    return [a, [u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]], u]
+
+
+def recheck(steps: Path) -> dict:
+    """S32 加耳的几件，用 S33 的两把尺回头核：载荷落没落在零件上，耳根够不够（支承按布局的位置算）"""
+    p, out = rules(), []
+    for f in sorted((HOME / "parts").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if d["change"] not in ("lugs", "heads") or d["verdict"] != "passed":
+            continue
+        c = d["chosen"]
+        up, sg, g = c["up"], c["sign"], json.loads((HOME / "geometry" / f"{c['name']}.json").read_text(encoding="utf-8"))
+        row = {"id": d["id"], "change": d["change"], "load_on_part": loaded(g, c["boxes"], up, sg)}
+        if d["change"] == "lugs":
+            q, z = Part(str(steps / f"{d['id']}.step")), p["lug_mm"][c["thread"]]
+            rs, tips = [], []
+            for k, (lo, hi) in enumerate(c["boxes"]):
+                a, sd = max(((a, s) for a in range(3) if a != up for s in (1, -1)), key=lambda x: x[1] * ((hi if x[1] > 0 else lo)[x[0]] - (q.hi if x[1] > 0 else q.lo)[x[0]]))
+                o, low, top = 3 - a - up, (lo[up], hi[up])[sg < 0], (lo[up], hi[up])[sg > 0]
+                mid, w = (lo[o] + hi[o]) / 2, hi[o] - lo[o]
+                rs.append([list(_point(up, a, top - sg * z["thick"] / 2, (lo if sd > 0 else hi)[a] + sd * p["embed_mm"], mid)), list(_point(up, a, 0.0, -float(sd), 0.0)), [w, z["thick"]]])
+                tips.append([k, list(_point(up, a, low, (hi if sd > 0 else lo)[a] - sd * z["seat"], mid))])
+            row["root"] = root_check({"roots": rs, "tips": tips}, d["id"], g, _turn(up, sg), (0.0, 0.0, 0.0))
+        out.append(row)
+    return {"format": "fixture-design-recheck/1", "parts": len(out), "load_on_part": sum(r["load_on_part"] for r in out), "root_ok": sum(r["load_on_part"] and r.get("root", {}).get("status") == "pass" for r in out), "rows": out}
+
+
 def cuts(pid: str, g: dict, turn: Sequence, off: Sequence) -> list:
     """这个摆法下的切削载荷工况（没乘倍数），和“夹得住”用的同一套：[[(力, 作用点)]]，底板坐标"""
     from types import SimpleNamespace
@@ -458,13 +495,12 @@ def plated(pid: str, step: str, shaft: bool) -> dict:
                     continue
                 name = f"{pid}-plate-{th.lower()}-{len(tried) + len(todo) + 1}"
                 st, gp, g = saved(s, name)
-                up = [0.0, 0.0, 0.0]
-                up[r["up"]] = float(r["sign"])
-                a = [0.0, 0.0, 0.0]
-                a[(r["up"] + 1) % 3] = 1.0
-                turn = [a, [up[1] * a[2] - up[2] * a[1], up[2] * a[0] - up[0] * a[2], up[0] * a[1] - up[1] * a[0]], up]
                 row = {"thread": th, **_short(r), "name": name, "added": round(D.share(q.volume, g["volume_mm3"]), 4)}
-                k = root_check(r, pid, g, turn, (0.0, 0.0, 0.0))
+                if not loaded(g, r["boxes"], r["up"], r["sign"]):
+                    gp.unlink()
+                    tried.append(row | {"outcome": "载荷会落在加的料上，验不了"})
+                    continue
+                k = root_check(r, pid, g, _turn(r["up"], r["sign"]), (0.0, 0.0, 0.0))
                 if k["status"] != "pass":
                     gp.unlink()
                     tried.append(row | {"outcome": "耳根不够" if k["status"] == "fail" else k["why"], "root": k})
@@ -482,15 +518,6 @@ def plated(pid: str, step: str, shaft: bool) -> dict:
                 row |= {a: m[a] for a in ("outcome", "s_star", "torque", "why", "seconds") if a in m}
                 if m["outcome"] == "passed":
                     run = keep["run"]
-                    used = {k for k, _ in _tips(r, run)}
-                    if len(used) < len(r["boxes"]):                    # 有耳没用上：去掉它再来一遍
-                        less = {**r, "boxes": [r["boxes"][k] for k in sorted(used)], "roots": [r["roots"][k] for k in sorted(used)], "tips": [[sorted(used).index(k), x] for k, x in r["tips"] if k in used]}
-                        name = f"{row['name']}-less"
-                        st, gp2, g2 = saved(fused(q, less["boxes"]), name)
-                        todo.insert(0, (less, {**{k: v for k, v in row.items() if k in ("thread", "up", "sign", "height_mm", "thick_mm")}, "boxes": less["boxes"], "name": name, "added": round(D.share(q.volume, g2["volume_mm3"]), 4)}, st, gp2, g2))
-                        gp.unlink()
-                        tried.append(row | {"outcome": "有耳没用上，去掉再夹"})
-                        continue
                     row["root"] = root_check(r, pid, g, run["scheme"]["rotation"], run["scheme"]["offset"], _tips(r, run))
                     row["access"] = reach_check(q, r, run, p, g)
                     row["off_grid"] = _off(m, p["plate_pitch_mm"])
@@ -498,6 +525,8 @@ def plated(pid: str, step: str, shaft: bool) -> dict:
                     if not bad:
                         return {"format": "fixture-design/1", "id": pid, "change": "plate", "places": 2 if shaft else 1, "verdict": "passed", "chosen": row, "method": m, "need": count(pid, m), "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
                     row["outcome"] = "；".join(bad)
+                    if row["root"]["status"] != "pass":               # 加厚再试
+                        done.discard((r["up"], r["sign"], tuple(r.get("kind", ()))))
                 gp.unlink()
                 tried.append(row)
     return {"format": "fixture-design/1", "id": pid, "change": "plate", "verdict": "failed", "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
@@ -580,20 +609,33 @@ def holes(pid: str, step: str) -> dict:
 def advice(r: dict) -> str:
     """给设计的一句话：改哪、改多大、换来什么"""
     if r["verdict"] != "passed":
-        return "孔改不成标准直径，照原来的专用销夹" if r["change"] == "holes" else "找不到加得上又夹得住的地方"
+        return {"holes": "孔改不成标准直径，照原来的专用销夹", "plate": "标准孔系底板上做不成"}.get(r["change"], "找不到加得上又夹得住的地方")
     n, got = r["need"], f"夹得住 {r['method']['s_star']:g} 倍（要 3.93）"
     get = "元件都现成" if not n["n"] else f"元件新做 {n['n']} 样"
     if r["change"] == "holes":
         return "；".join(f"直径 {x['from_mm']:g} 的 {x['holes']} 个孔改成 {x['to_mm']:g} mm" for x in r["plan"]) + f"；{got}，定位销用标准直径"
     c = r["chosen"]
     size = [sorted((hi[k] - lo[k] for k in range(3) if k != c["up"]), reverse=True) for lo, hi in c["boxes"]]
+    if r["change"] == "plate":
+        box = "、".join(f"{a:.0f}×{b:.0f}" for a, b in size)
+        return f"同一底面上加{'三四'[len(size) - 3] if len(size) > 2 else '两'}只工艺耳（长×宽 {box}，厚 {c['thick_mm']:g} mm），料多 {c['added']:.0%}；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 {r['method']['s_star']:g} 倍（要 3.93），耳根应力 {max(c['root']['stress_mpa']):.0f} MPa（许用 {c['root']['allow_mpa']:.0f}）" + ("；加的料比零件自己还多，不建议" if c["added"] > 1 else "")
     what = "两头各加一个工艺方头" if r["change"] == "heads" else "同一底面上加三只工艺耳"
     return f"{what}（长×宽 {'、'.join(f'{a:.0f}×{b:.0f}' for a, b in size)} mm），料多 {c['added']:.0%}；从夹不住变成{got}，{get}，底板打 {n['holes']} 个孔" + ("；加的料比零件自己还多，不建议" if c["added"] > 1 else "")
 
 
+def why_not(r: dict) -> str:
+    """标准底板上没做成，卡在哪一步：走得最远的那一步"""
+    seen = [t["outcome"] for t in r["tried"]]
+    if any("顶面" in x for x in seen):
+        return "夹得住，但顶面被挡住"
+    if best := max((t.get("s_star") or 0.0 for t in r["tried"] if t["outcome"] == "failed"), default=0.0):
+        return f"最好只夹得住 {best:g} 倍"
+    return "耳根不够" if "耳根不够" in seen else "载荷会落在加的料上，验不了" if any("载荷" in x for x in seen) else "摆不下" if seen else "找不到三处接得住耳又不堵孔的地方"
+
+
 def summary() -> dict:
     rs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((HOME / "parts").glob("*.json"))]
-    a, b = [r for r in rs if r["change"] != "holes"], [r for r in rs if r["change"] == "holes"]
+    a, b, c = [r for r in rs if r["change"] in ("lugs", "heads")], [r for r in rs if r["change"] == "holes"], [r for r in rs if r["change"] == "plate"]
     ok = [r for r in a if r["verdict"] == "passed"]
     lim = rules()["volume_share_max"]
     pins = lambda x: sum(m["what"].startswith("pin-") and m["why"] == "专用件" for m in x["make"])
@@ -603,8 +645,9 @@ def summary() -> dict:
             "nothing_new": sum(r["need"]["n"] == 0 for r in ok), "all_on_grid": sum(r["method"].get("on_grid") == len(r["method"]["plate"]["holes"]) for r in ok if r["method"].get("plate")),
             "s_star_min": min((r["method"]["s_star"] for r in ok), default=None),
             "holes": {"parts": len(b), "passed": len(good), "special_pins_before": sum(pins(r["was"]) for r in b if "was" in r), "special_pins_after": sum(pins(r["need"]) if r in good else pins(r["was"]) for r in b if "was" in r)},
+            "plate": {"parts": len(c), "passed": sum(r["verdict"] == "passed" for r in c), "lighter_than_part": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= 1 for r in c), "within_volume": sum(r["verdict"] == "passed" and r["chosen"]["added"] <= lim for r in c), "rows": [{"id": r["id"], "verdict": r["verdict"], "advice": advice(r), "seconds": r["seconds"], **({"added": r["chosen"]["added"], "lugs": len(r["chosen"]["boxes"]), "thick_mm": r["chosen"].get("thick_mm"), "s_star": r["method"]["s_star"], "root_mpa": max(r["chosen"]["root"]["stress_mpa"]), "top_tool_mm": r["chosen"]["access"]["top_tool_mm"], "plate_mm": r["method"]["plate"]["size_mm"], "new": r["need"]["n"]} if r["verdict"] == "passed" else {"why": why_not(r)})} for r in c]},
             "rows": [{"id": r["id"], "change": r["change"], "verdict": r["verdict"], **({"s_star": r["method"]["s_star"]} if r["verdict"] == "passed" else {}), **({"added": r["chosen"]["added"], "thread": r["chosen"]["thread"]} if "chosen" in r else {}),
-                      **({"new": r["need"]["n"], "holes": r["need"]["holes"]} if "need" in r else {}), "advice": advice(r), "seconds": r["seconds"]} for r in rs]}
+                      **({"new": r["need"]["n"], "holes": r["need"]["holes"]} if "need" in r else {}), "advice": advice(r), "seconds": r["seconds"]} for r in [*a, *b]]}
 
 
 def main() -> int:
@@ -621,6 +664,10 @@ def main() -> int:
             I._write(out, r)
             print(pid, sys.argv[1], r["verdict"], r.get("chosen", {}).get("thread"), "加料", r.get("chosen", {}).get("added"), "s*", r.get("method", {}).get("s_star"), "新做", r.get("need", {}).get("n"), "打孔", r.get("need", {}).get("holes"),
                   "格上", r.get("method", {}).get("on_grid"), r.get("plan"), r.get("error") or [(t["thread"], t["outcome"], (t.get("why") or [""])[0][:60]) for t in r.get("tried", [])], round(r["seconds"]), flush=True)
+        return 0
+    if sys.argv[1:2] == ["recheck"]:
+        I._write(HOME / "recheck-s32.json", d := recheck(Path(sys.argv[2])))
+        print({k: v for k, v in d.items() if k != "rows"})
         return 0
     d = summary()
     I._write(HOME / "summary.json", d)

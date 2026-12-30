@@ -14,6 +14,328 @@
   "special_pins_before": 9,
   "special_pins_after": 1
  },
+ "plate": {
+  "parts": 26,
+  "passed": 12,
+  "lighter_than_part": 11,
+  "within_volume": 4,
+  "rows": [
+   {
+    "id": "edm_cam_gear",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 49×42、49×42、53×42、47×42，厚 14 mm），料多 78%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 4.13 倍（要 3.93），耳根应力 117 MPa（许用 157）",
+    "seconds": 515.0,
+    "added": 0.7845,
+    "lugs": 4,
+    "thick_mm": 14,
+    "s_star": 4.13,
+    "root_mpa": 117.2,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_camshaft",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 2.9,
+    "why": "载荷会落在加的料上，验不了"
+   },
+   {
+    "id": "edm_conrod",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 76.8,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_core",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 57×42、45×42、111×42、80×42，厚 16 mm），料多 21%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 4.95 倍（要 3.93），耳根应力 136 MPa（许用 157）",
+    "seconds": 48.0,
+    "added": 0.2122,
+    "lugs": 4,
+    "thick_mm": 16,
+    "s_star": 4.95,
+    "root_mpa": 136.1,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     500.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_countershaft",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 3.6,
+    "why": "载荷会落在加的料上，验不了"
+   },
+   {
+    "id": "edm_cover_osc",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 28.0,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_crankshaft",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 3.8,
+    "why": "载荷会落在加的料上，验不了"
+   },
+   {
+    "id": "edm_cross",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 52×42、52×42、78×42、76×42，厚 22 mm），料多 54%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 9.14 倍（要 3.93），耳根应力 149 MPa（许用 157）",
+    "seconds": 493.0,
+    "added": 0.539,
+    "lugs": 4,
+    "thick_mm": 22,
+    "s_star": 9.14,
+    "root_mpa": 149.3,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     900.0,
+     500.0,
+     50.0
+    ],
+    "new": 1
+   },
+   {
+    "id": "edm_cs_gear",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 83×42、52×42、82×42、54×42，厚 16 mm），料多 39%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 4.06 倍（要 3.93），耳根应力 142 MPa（许用 157）",
+    "seconds": 395.6,
+    "added": 0.3945,
+    "lugs": 4,
+    "thick_mm": 16,
+    "s_star": 4.06,
+    "root_mpa": 141.9,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_eng_cover",
+    "verdict": "passed",
+    "advice": "同一底面上加三只工艺耳（长×宽 52×42、52×42、51×42，厚 14 mm），料多 19%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 5.31 倍（要 3.93），耳根应力 50 MPa（许用 157）",
+    "seconds": 146.4,
+    "added": 0.1895,
+    "lugs": 3,
+    "thick_mm": 14,
+    "s_star": 5.31,
+    "root_mpa": 50.1,
+    "top_tool_mm": 20,
+    "plate_mm": [
+     500.0,
+     400.0,
+     50.0
+    ],
+    "new": 1
+   },
+   {
+    "id": "edm_gimbal",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 209.9,
+    "why": "最好只夹得住 3.92 倍"
+   },
+   {
+    "id": "edm_hch",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 57×42、57×42、50×42、73×42，厚 14 mm），料多 16%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 4.66 倍（要 3.93），耳根应力 110 MPa（许用 157）",
+    "seconds": 51.2,
+    "added": 0.1623,
+    "lugs": 4,
+    "thick_mm": 14,
+    "s_star": 4.66,
+    "root_mpa": 109.5,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     400.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_low_gear",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 1707.0,
+    "why": "最好只夹得住 3.81 倍"
+   },
+   {
+    "id": "edm_lower_carriage",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 85×42、129×42、66×42、48×42，厚 18 mm），料多 6%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 4.35 倍（要 3.93），耳根应力 124 MPa（许用 157）",
+    "seconds": 118.2,
+    "added": 0.063,
+    "lugs": 4,
+    "thick_mm": 18,
+    "s_star": 4.35,
+    "root_mpa": 123.5,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     700.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_main_block",
+    "verdict": "passed",
+    "advice": "同一底面上加三只工艺耳（长×宽 42×41、98×42、90×42，厚 25 mm），料多 174%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 8.09 倍（要 3.93），耳根应力 103 MPa（许用 157）；加的料比零件自己还多，不建议",
+    "seconds": 407.3,
+    "added": 1.7375,
+    "lugs": 3,
+    "thick_mm": 25,
+    "s_star": 8.09,
+    "root_mpa": 103.2,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 1
+   },
+   {
+    "id": "edm_main_shaft",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 8.0,
+    "why": "载荷会落在加的料上，验不了"
+   },
+   {
+    "id": "edm_mohne",
+    "verdict": "passed",
+    "advice": "同一底面上加三只工艺耳（长×宽 78×42、78×42、66×42，厚 14 mm），料多 56%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 13.2 倍（要 3.93），耳根应力 78 MPa（许用 157）",
+    "seconds": 487.0,
+    "added": 0.5629,
+    "lugs": 3,
+    "thick_mm": 14,
+    "s_star": 13.2,
+    "root_mpa": 77.8,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_motor_flange",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 5.2,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_mycami2",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 34.7,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_pinion_shaft",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 5.1,
+    "why": "载荷会落在加的料上，验不了"
+   },
+   {
+    "id": "edm_piston",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 185.8,
+    "why": "最好只夹得住 2.11 倍"
+   },
+   {
+    "id": "edm_rod_fork",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 18.9,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_s_bracket",
+    "verdict": "failed",
+    "advice": "标准孔系底板上做不成",
+    "seconds": 84.2,
+    "why": "找不到三处接得住耳又不堵孔的地方"
+   },
+   {
+    "id": "edm_sec_gear",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 125×42、56×42、57×42、65×42，厚 18 mm），料多 90%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 5.59 倍（要 3.93），耳根应力 130 MPa（许用 157）",
+    "seconds": 2132.0,
+    "added": 0.9022,
+    "lugs": 4,
+    "thick_mm": 18,
+    "s_star": 5.59,
+    "root_mpa": 129.5,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_spring_seat",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 42×37、49×42、42×40、42×42，厚 14 mm），料多 64%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 6.56 倍（要 3.93），耳根应力 109 MPa（许用 157）",
+    "seconds": 148.4,
+    "added": 0.6449,
+    "lugs": 4,
+    "thick_mm": 14,
+    "s_star": 6.56,
+    "root_mpa": 109.4,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   },
+   {
+    "id": "edm_torp",
+    "verdict": "passed",
+    "advice": "同一底面上加四只工艺耳（长×宽 58×42、58×42、90×42、78×42，厚 20 mm），料多 17%；放在 50 mm 孔距的标准底板上，不用打孔，夹得住 9.95 倍（要 3.93），耳根应力 120 MPa（许用 157）",
+    "seconds": 753.9,
+    "added": 0.174,
+    "lugs": 4,
+    "thick_mm": 20,
+    "s_star": 9.95,
+    "root_mpa": 120.0,
+    "top_tool_mm": 50,
+    "plate_mm": [
+     600.0,
+     600.0,
+     50.0
+    ],
+    "new": 0
+   }
+  ]
+ },
  "rows": [
   {
    "id": "edm_ashaft",
@@ -52,16 +374,6 @@
    "seconds": 1275.5
   },
   {
-   "id": "edm_connector",
-   "change": "holes",
-   "verdict": "passed",
-   "s_star": 6.0,
-   "new": 2,
-   "holes": 0,
-   "advice": "直径 10.16 的 4 个孔改成 10 mm；夹得住 6 倍（要 3.93），定位销用标准直径",
-   "seconds": 232.1
-  },
-  {
    "id": "edm_conrod",
    "change": "lugs",
    "verdict": "failed",
@@ -91,16 +403,6 @@
    "holes": 14,
    "advice": "两头各加一个工艺方头（长×宽 75×42、42×40 mm），料多 22%；从夹不住变成夹得住 3.95 倍（要 3.93），元件都现成，底板打 14 个孔",
    "seconds": 268.2
-  },
-  {
-   "id": "edm_cover_deep",
-   "change": "holes",
-   "verdict": "passed",
-   "s_star": 4.11,
-   "new": 4,
-   "holes": 14,
-   "advice": "直径 10.04 的 5 个孔改成 10 mm；夹得住 4.11 倍（要 3.93），定位销用标准直径",
-   "seconds": 38.8
   },
   {
    "id": "edm_cover_osc",
@@ -139,23 +441,6 @@
    "holes": 8,
    "advice": "同一底面上加三只工艺耳（长×宽 71×26、54×26、77×26 mm），料多 14%；从夹不住变成夹得住 5.04 倍（要 3.93），元件新做 1 样，底板打 8 个孔",
    "seconds": 63.1
-  },
-  {
-   "id": "edm_cyl_head",
-   "change": "holes",
-   "verdict": "failed",
-   "advice": "孔改不成标准直径，照原来的专用销夹",
-   "seconds": 7.4
-  },
-  {
-   "id": "edm_dbeam",
-   "change": "holes",
-   "verdict": "passed",
-   "s_star": 5.87,
-   "new": 3,
-   "holes": 7,
-   "advice": "直径 10.16 的 7 个孔改成 10 mm；夹得住 5.87 倍（要 3.93），定位销用标准直径",
-   "seconds": 185.4
   },
   {
    "id": "edm_eng_cover",
@@ -328,16 +613,6 @@
    "seconds": 446.1
   },
   {
-   "id": "edm_rear_plate",
-   "change": "holes",
-   "verdict": "passed",
-   "s_star": 4.75,
-   "new": 2,
-   "holes": 0,
-   "advice": "直径 15.88 的 2 个孔改成 16 mm；夹得住 4.75 倍（要 3.93），定位销用标准直径",
-   "seconds": 105.1
-  },
-  {
    "id": "edm_rod_fork",
    "change": "lugs",
    "verdict": "failed",
@@ -398,6 +673,53 @@
    "holes": 8,
    "advice": "同一底面上加三只工艺耳（长×宽 78×26、80×26、37×26 mm），料多 2%；从夹不住变成夹得住 6.2 倍（要 3.93），元件都现成，底板打 8 个孔",
    "seconds": 263.1
+  },
+  {
+   "id": "edm_connector",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 6.0,
+   "new": 2,
+   "holes": 0,
+   "advice": "直径 10.16 的 4 个孔改成 10 mm；夹得住 6 倍（要 3.93），定位销用标准直径",
+   "seconds": 232.1
+  },
+  {
+   "id": "edm_cover_deep",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 4.11,
+   "new": 4,
+   "holes": 14,
+   "advice": "直径 10.04 的 5 个孔改成 10 mm；夹得住 4.11 倍（要 3.93），定位销用标准直径",
+   "seconds": 38.8
+  },
+  {
+   "id": "edm_cyl_head",
+   "change": "holes",
+   "verdict": "failed",
+   "advice": "孔改不成标准直径，照原来的专用销夹",
+   "seconds": 7.4
+  },
+  {
+   "id": "edm_dbeam",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 5.87,
+   "new": 3,
+   "holes": 7,
+   "advice": "直径 10.16 的 7 个孔改成 10 mm；夹得住 5.87 倍（要 3.93），定位销用标准直径",
+   "seconds": 185.4
+  },
+  {
+   "id": "edm_rear_plate",
+   "change": "holes",
+   "verdict": "passed",
+   "s_star": 4.75,
+   "new": 2,
+   "holes": 0,
+   "advice": "直径 15.88 的 2 个孔改成 16 mm；夹得住 4.75 倍（要 3.93），定位销用标准直径",
+   "seconds": 105.1
   }
  ]
 }

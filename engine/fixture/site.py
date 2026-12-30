@@ -448,6 +448,9 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
     if firm is None:
         out.why.append("没给零件实体，哪里厚实、柱碰不碰零件都查不了")
         return out
+    if EP.ONLY and k != len(EP.ONLY):
+        out.why.append("支承数和加的耳数对不上")
+        return out
     vs = F4.views(geom, _p("base_area_min_frac"))
     for v in vs:
         v.exact = firm.hits
