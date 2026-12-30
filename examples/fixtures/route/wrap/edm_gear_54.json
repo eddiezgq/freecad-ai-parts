@@ -12,7 +12,7 @@
   },
   {
    "family": "arbor",
-   "seconds": 5.6,
+   "seconds": 7.0,
    "outcome": "passed",
    "s_star": 6.76,
    "torque": [
@@ -22,7 +22,7 @@
    "pieces": 3,
    "made": 3,
    "bom": {
-    "fixture_element.fap-design.ab-1m8-d30-od42x25-790cf42d": 1,
+    "fixture_element.fap-design.ab-1m8-d30-od42x25-f59-ae817b6c": 1,
     "fixture_element.fap-design.dbp-m8-300x200x50": 1,
     "fixture_element.fap-design.ew-1m8-d42x15-f2a5357f": 1
    },
@@ -36,16 +36,28 @@
     "holes": [
      [
       0.0425,
-      0.06,
+      -20.0,
+      null,
+      "心轴"
+     ],
+     [
+      0.0425,
+      0.0,
+      null,
+      "心轴"
+     ],
+     [
+      0.0425,
+      20.0,
       null,
       "心轴"
      ]
     ],
     "box": [
      -35.958,
-     -35.941,
+     -36.0,
      35.958,
-     35.941
+     35.882
     ],
     "feet": []
    }

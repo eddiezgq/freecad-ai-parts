@@ -4,18 +4,18 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 34.4,
+   "seconds": 32.1,
    "outcome": "passed",
-   "s_star": 5.97,
+   "s_star": 8.37,
    "torque": [
-    0.6585,
+    0.4697,
     1.0
    ],
    "pieces": 6,
    "made": 5,
    "bom": {
-    "fixture_element.fap-design.cb-m12-s8-d90-50x175x64-98f4a7fa": 2,
-    "fixture_element.fap-design.cc-m8-d90-50x121x69-499f0ab9": 2,
+    "fixture_element.fap-design.cb-m12-s10-d90-50x180x64-7f6a5c9b": 2,
+    "fixture_element.fap-design.cc-m10-d90-50x130x74-5acd0af7": 2,
     "fixture_element.fap-design.dbp-m12-500x200x50": 1,
     "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
    },
@@ -29,13 +29,13 @@
     "holes": [
      [
       -95.0,
-      -70.5,
+      -75.0,
       null,
       "V1"
      ],
      [
       25.0,
-      -70.5,
+      -75.0,
       null,
       "V2"
      ],
@@ -47,22 +47,22 @@
      ],
      [
       -95.0,
-      70.5,
+      75.0,
       null,
       "V1"
      ],
      [
       25.0,
-      70.5,
+      75.0,
       null,
       "V2"
      ]
     ],
     "box": [
      -220.0,
-     -87.5,
+     -90.0,
      220.0,
-     87.5
+     90.0
     ],
     "feet": []
    }

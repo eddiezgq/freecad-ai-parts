@@ -4,7 +4,7 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 0.7,
+   "seconds": 1.0,
    "outcome": "failed",
    "why": [
     "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
@@ -12,7 +12,7 @@
   },
   {
    "family": "arbor",
-   "seconds": 1.5,
+   "seconds": 2.2,
    "outcome": "failed",
    "why": [
     "中间没有从端面通到底的孔，心轴穿不过去"

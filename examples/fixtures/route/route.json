@@ -6,12 +6,12 @@
   "plate": 10,
   "adapt": 42,
   "part": 26,
-  "special": 25,
-  "none": 18
+  "special": 23,
+  "none": 20
  },
  "nothing_made": 44,
  "guess": {
-  "parts": 113,
+  "parts": 111,
   "first": 50,
   "common_first": 42,
   "rows": [
@@ -32,14 +32,7 @@
    {
     "id": "arm_upper",
     "route": "part",
-    "guess": "special",
-    "tries": 2,
-    "common": "adapt"
-   },
-   {
-    "id": "arm_wrist",
-    "route": "special",
-    "guess": "special",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -536,8 +529,8 @@
    {
     "id": "edm_speedo",
     "route": "part",
-    "guess": "special",
-    "tries": 2,
+    "guess": "part",
+    "tries": 1,
     "common": "adapt"
    },
    {
@@ -751,13 +744,6 @@
     "common": "adapt"
    },
    {
-    "id": "upper_shaft",
-    "route": "special",
-    "guess": "special",
-    "tries": 1,
-    "common": "adapt"
-   },
-   {
     "id": "wq_bodyts",
     "route": "adapt",
     "guess": "adapt",
@@ -895,7 +881,7 @@
    }
   ]
  },
- "special_kinds": 47,
+ "special_kinds": 43,
  "rows": [
   {
    "id": "arm_base",
@@ -1001,27 +987,7 @@
   },
   {
    "id": "arm_wrist",
-   "route": "special",
-   "family": "clasp",
-   "s_star": 5.98,
-   "holes": 5,
-   "make": [
-    [
-     "cb-m12-s8-d91-30x175x69-cb4977b0",
-     2,
-     "专用件"
-    ],
-    [
-     "cc-m8-d91-30x121x74.5-bf7fef04",
-     2,
-     "专用件"
-    ]
-   ],
-   "kit": {
-    "norelem-normelemente-gmbh-co-kg.03083-12050": 1
-   },
-   "notes": [],
-   "also": [],
+   "route": null,
    "skipped": [
     {
      "route": "ready",
@@ -1038,6 +1004,10 @@
     {
      "route": "part",
      "why": "加工艺耳：最好只夹得住 3.9 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 334 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 47%，可是至少要 47% 才夹得住。材料屈服强度要到 236 MPa 这套才能用；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -1102,7 +1072,7 @@
    "id": "edm_ashaft",
    "route": "special",
    "family": "clasp",
-   "s_star": 7.51,
+   "s_star": 6.5,
    "holes": 5,
    "make": [
     [
@@ -1240,7 +1210,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 573 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 27%，可是至少要 52% 才夹得住。材料屈服强度要到 446 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 573 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 27%，可是至少要 60% 才夹得住。材料屈服强度要到 514 MPa 这套才能用；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -1477,16 +1447,16 @@
    "id": "edm_countershaft",
    "route": "special",
    "family": "clasp",
-   "s_star": 5.97,
+   "s_star": 8.37,
    "holes": 5,
    "make": [
     [
-     "cb-m12-s8-d90-50x175x64-98f4a7fa",
+     "cb-m12-s10-d90-50x180x64-7f6a5c9b",
      2,
      "专用件"
     ],
     [
-     "cc-m8-d90-50x121x69-499f0ab9",
+     "cc-m10-d90-50x130x74-5acd0af7",
      2,
      "专用件"
     ]
@@ -1614,7 +1584,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 491 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 32%，可是至少要 64% 才夹得住。材料屈服强度要到 473 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 712 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 22%，可是至少要 50% 才夹得住。材料屈服强度要到 535 MPa 这套才能用；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -2153,10 +2123,10 @@
    "route": "special",
    "family": "arbor",
    "s_star": 6.76,
-   "holes": 1,
+   "holes": 3,
    "make": [
     [
-     "ab-1m8-d30-od42x25-790cf42d",
+     "ab-1m8-d30-od42x25-f59-ae817b6c",
      1,
      "专用件"
     ],
@@ -2417,16 +2387,16 @@
    "id": "edm_impeller_shaft",
    "route": "special",
    "family": "clasp",
-   "s_star": 5.9,
+   "s_star": 7.56,
    "holes": 5,
    "make": [
     [
-     "cb-m12-s10-d10.17-50x100x29-a1612045",
+     "cb-m12-s12-d10.17-50x105x29-3ad6a06f",
      2,
      "专用件"
     ],
     [
-     "cc-m10-d10.17-50x50x24.085-2098f019",
+     "cc-m12-d10.17-50x54x29.085-4e0d35a2",
      2,
      "专用件"
     ]
@@ -2569,10 +2539,10 @@
    "route": "special",
    "family": "arbor",
    "s_star": 4.48,
-   "holes": 3,
+   "holes": 5,
    "make": [
     [
-     "ab-3m12-d60-od72x25-2f3e07bd",
+     "ab-3m12-d60-od72x25-f134-7da88f8b",
      1,
      "专用件"
     ],
@@ -2704,7 +2674,7 @@
    "id": "edm_main_shaft",
    "route": "special",
    "family": "clasp",
-   "s_star": 7.75,
+   "s_star": 6.72,
    "holes": 5,
    "make": [
     [
@@ -3046,7 +3016,7 @@
    "id": "edm_pinion_shaft",
    "route": "special",
    "family": "clasp",
-   "s_star": 7.17,
+   "s_star": 6.21,
    "holes": 5,
    "make": [
     [
@@ -3361,7 +3331,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 523 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 30%，可是至少要 55% 才夹得住。材料屈服强度要到 433 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 523 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 30%，可是至少要 64% 才夹得住。材料屈服强度要到 501 MPa 这套才能用；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -3467,10 +3437,10 @@
    "route": "special",
    "family": "arbor",
    "s_star": 5.36,
-   "holes": 3,
+   "holes": 5,
    "make": [
     [
-     "ab-3m12-d90-od102x25-68f80b5c",
+     "ab-3m12-d90-od102x25-f164-8efc51ef",
      1,
      "专用件"
     ],
@@ -4655,27 +4625,7 @@
   },
   {
    "id": "upper_shaft",
-   "route": "special",
-   "family": "clasp",
-   "s_star": 4.26,
-   "holes": 5,
-   "make": [
-    [
-     "cb-m16-s16-d12-65x135x44-cf0a1719",
-     2,
-     "专用件"
-    ],
-    [
-     "cc-m16-d12-65x72x40-eb2f771c",
-     2,
-     "专用件"
-    ]
-   ],
-   "kit": {
-    "norelem-normelemente-gmbh-co-kg.03083-16063": 1
-   },
-   "notes": [],
-   "also": [],
+   "route": null,
    "skipped": [
     {
      "route": "ready",
@@ -4692,6 +4642,10 @@
     {
      "route": "part",
      "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的；两半抱紧座：夹得住只有 3.69 倍，要求 3.93 倍；端面压紧心轴：中间的孔没有打通，螺柱穿不过去"
     }
    ]
   },
@@ -4728,10 +4682,10 @@
    "route": "special",
    "family": "arbor",
    "s_star": 8.2,
-   "holes": 1,
+   "holes": 3,
    "make": [
     [
-     "ab-1m8-d35-od47x25-1fd6fcf9",
+     "ab-1m8-d35-od47x25-f59-9b70ca39",
      1,
      "专用件"
     ],
@@ -4839,7 +4793,7 @@
    "id": "wq_sh301b",
    "route": "special",
    "family": "clasp",
-   "s_star": 6.82,
+   "s_star": 5.91,
    "holes": 5,
    "make": [
     [

@@ -329,7 +329,8 @@ def end_parts(cid: str, origin, rot, boxes):
         return out
     if m := re.search(r"\.ab-(\d)m(\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):      # 带法兰的心轴
         base = float(m[5])
-        return [("locate", cylinder(x, y, 0.0, base, float(m[4]) / 2, 72)), ("locate", cylinder(x, y, base, top, float(m[3]) / 2, 60))]
+        low = [("locate", cylinder(x, y, 0.0, EP.seat_flange(int(m[2])), float(f_[1]) / 2, 72))] if (f_ := re.search(r"-f([\d.]+?)-", cid)) else []
+        return [*low, ("locate", cylinder(x, y, 0.0, base, float(m[4]) / 2, 72)), ("locate", cylinder(x, y, base, top, float(m[3]) / 2, 60))]
     if m := re.search(r"\.ew-(\d)m(\d+)-d([\d.]+)x([\d.]+?)-", cid):      # 端面垫圈和螺母
         n, d, t = int(m[1]), int(m[2]), float(m[4])
         at = 0.0 if n == 1 else (max(b[1][0] for b in boxes[-1:]) - x) - F.SHCS_HEAD_MM[d][0] / 2

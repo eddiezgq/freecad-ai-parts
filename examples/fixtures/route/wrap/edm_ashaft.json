@@ -4,11 +4,11 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 28.2,
+   "seconds": 26.9,
    "outcome": "passed",
-   "s_star": 7.51,
+   "s_star": 6.5,
    "torque": [
-    0.5235,
+    0.6048,
     1.0
    ],
    "pieces": 6,

@@ -50,10 +50,15 @@ class Lay:
     on_w: tuple[tuple[float, float], ...]
 
 
-def flange_bolt(rb: float, at: float, d: int) -> float | None:
-    """半径 rb 的法兰上装底板的两颗螺钉离中心多远；放不下返回 None"""
-    b = float(EP._ceil5(at + 2.5 * d))
-    return b if rb >= b + F.SHCS_HEAD_MM[d][0] / 2 + 3.0 else None
+def flange_bolt(at: float, d: int) -> float:
+    """装底板的两颗螺钉离中心多远"""
+    return float(EP._ceil5(at + 2.5 * d))
+
+
+def foot(rb: float, at: float, d: int) -> float | None:
+    """法兰半径 rb 放不下两颗螺钉时，下面加一圈底脚的半径；放得下返回 None"""
+    r = flange_bolt(at, d) + F.SHCS_HEAD_MM[d][0] / 2 + 3.0
+    return r if r > rb else None
 
 
 def _ring(v: EC.View, firm, c, r: float, z: float, n) -> tuple[tuple[float, float], ...]:
@@ -165,22 +170,23 @@ def _build(kind, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: flo
     top = F.screw_preload(F.strap_torque(d, d + 2.0)[0], d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)[0]
     at = studs(q.r, d, q.n)
     rn, rb = at + F.SHCS_HEAD_MM[d][0] / 2, q.rf + edge
-    bolt = flange_bolt(rb, at, d)
-    mk = EP.arbor(2 * q.r, q.into, base, rb, bolt, plate, q.n, at)
+    bolt, ft = flange_bolt(at, d), foot(rb, at, d)
+    mk = EP.arbor(2 * q.r, q.into, base, rb, bolt, plate, q.n, at, ft)
     wt = float(EP._ceil5(max(_thick(q.n * top, rn, q.rw), 0.6 * d)))
     ew = EP.end_washer(q.rw + edge, 2 * q.r, wt, plate, q.n, at)
     cid, wid = mk.comp["id"], ew.comp["id"]
     t.made |= {cid: mk.comp, wid: ew.comp}
-    holes = [*((x + a, y + b) for a, b in EP.stud_holes(q.n, at)), *([(x, y - bolt), (x, y + bolt)] if bolt else [])]
+    holes = [*((x + a, y + b) for a, b in EP.stud_holes(q.n, at)), (x, y - bolt), (x, y + bolt)]
     t.pieces += [S.Piece("心轴", cid, "locating_pin_round", "locate", tuple(EC._cell(pl, *h) for h in holes), (x, y, 0.0), 0,
-                         (*EC._round_boxes(x, y, rb, 0.0, base), A.Box((x - q.r, y - q.r, base), (x + q.r, y + q.r, base + q.into))), "心轴", True, mk.why),
+                         (*(EC._round_boxes(x, y, ft, 0.0, EP.seat_flange(d)) if ft else ()), *EC._round_boxes(x, y, rb, 0.0, base), A.Box((x - q.r, y - q.r, base), (x + q.r, y + q.r, base + q.into))), "心轴", True, mk.why),
                  S.Piece("垫圈", wid, "clamp_strap", "clamp", (), (x, y, q.zt), 0,
                          (*EC._round_boxes(x, y, q.rw + edge, q.zt, q.zt + wt), A.Box((x - rn, y - rn, q.zt + wt), (x + rn, y + rn, q.zt + wt + 1.5 * d))), "垫圈", True, ew.why)]
     t.rows += [M.Row(f"法兰-{k + 1}", "support", "point", (*p, base), UP, cid, "locating_pin_round", True, True) for k, p in enumerate(q.on_f)]
     t.rows += [M.Row(f"心轴-{k + 1}", "locate", M.contact_of("locating_pin_round"), (x, y, base + q.into / 2), n, cid, "locating_pin_round", True, False)
                for k, n in enumerate(((1.0, 0.0, 0.0), (0.0, 1.0, 0.0)))]
     t.rows += [M.Row(f"垫圈-{k + 1}", "clamp", M.contact_of("clamp_strap"), (*p, q.zt), DOWN, wid, "clamp_strap", False, True) for k, p in enumerate(q.on_w)]
-    t.steps.append(f"心轴 {S.short(cid)}（要做）：法兰坐在底板上" + ("，两颗螺钉拧紧" if bolt else "") + f"，{q.n} 根 M{d} 螺柱从心轴里穿过去拧进底板")
+    t.steps.append(f"心轴 {S.short(cid)}（要做）：法兰坐在底板上，两颗螺钉拧紧，"
+                   f"，{q.n} 根 M{d} 螺柱从心轴里穿过去拧进底板")
     t.geo.append(f"心轴与零件的中心孔 Ø{2 * q.r:g}：名义相等，配合出图定；伸进孔 {q.into:.3g} mm，不按包络查；法兰、垫圈和零件别的地方按真实形状查过，不碰")
     return t, []
 
@@ -219,11 +225,12 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             if good():
                 break
             hang = v0.ends[0].z - min(b[0][2] for b in v0.fb)
-            base = next((float(b) for b in _p("base_mm") if b >= hang + 2.0), None)
-            if base is None:
-                why.append(f"托的那一层下面还垂着 {hang:.4g} mm，法兰不够高")
-                continue
             for q in lays(v0, firm, d, n, why):
+                under = EP.seat_flange(d) if foot(q.rf + _p("edge_mm"), studs(q.r, d, n), d) else 0.0          # 底脚上面还要让开零件垂下来的部分
+                base = next((float(b) for b in _p("base_mm") if b >= hang + under + 2.0), None)
+                if base is None:
+                    why.append(f"托的那一层下面还垂着 {hang:.4g} mm，法兰不够高")
+                    continue
                 m = (-q.c[0], -q.c[1], base - v0.ends[0].z)
                 on = [tuple((p[0] + m[0], p[1] + m[1]) for p in ps) for ps in (q.on_f, q.on_w)]
                 w, v = replace(q, c=(0.0, 0.0), zt=q.zt + m[2], on_f=on[0], on_w=on[1]), EC.moved(v0, m)
@@ -234,7 +241,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                     continue
                 _tighten(got, w, d)
                 at = next(x for x in got.pieces if x.role == "clamp").origin
-                if any(math.dist((x, y), at[:2]) <= w.rw + _p("edge_mm") for x, y, _ in S.top_spots(geom, got)[0][:4]):
+                got.lid = (at[0], at[1], w.rw + _p("edge_mm"))
+                if len(S.top_spots(geom, got)[0]) < 4:
                     why.append("垫圈盖到了最高那个面的边上，刀没地方切")
                     continue
                 s = hold(got) if hold else None
@@ -249,4 +257,4 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
     return best[1]
 
 
-__all__ = ["Lay", "bores", "flange_bolt", "lays", "place", "studs", "table"]
+__all__ = ["Lay", "bores", "flange_bolt", "foot", "lays", "place", "studs", "table"]

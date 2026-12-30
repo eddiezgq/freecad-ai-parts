@@ -22,7 +22,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from engine.fixture import arbor as AR
 from engine.fixture import clampcode as C
 from engine.fixture import crush as CR
 from engine.fixture import endparts as EP
@@ -60,7 +59,7 @@ def unchecked(auto: Mapping | None) -> list[str]:
             "cradle": ["轴的弯曲没有算。半圆座、压瓦按配镗后间隙 0.05 mm 算压痕；没配镗、间隙大了压痕会深。", *hollow],
             "chuck": ["夹紧力按目录的新卡盘数据上下各放宽四分之一；软爪的变形、爪和基爪的连接没有算。"],
             "clasp": ["压在圆弧上的力按左右各偏 30° 的两条线、沿轴向三处算；轴的弯曲由有限元一起算。上盖按梁核过；下半座、螺柱拧进下半座的螺纹没有核。", *hollow],
-            "arbor": ["垫圈按悬臂的环核过；心轴的剪切、法兰的弯曲没有核。零件绕孔转动只靠压紧的摩擦。"],
+            "arbor": ["垫圈按悬臂的环核过；心轴的剪切、法兰的弯曲没有核。零件绕孔转动只靠压紧的摩擦，算的时候当垫圈自己不转；垫圈要是跟着转，止转的力会小一截。"],
             "soft": ["夹紧力按说明书的新钳数据上下各放宽四分之一；软钳口的变形、凹槽铣得准不准没有算。"],
             "vise": ["夹紧力按说明书的新钳数据上下各放宽四分之一；钳口贴不贴得实、活动钳口会不会上翘没有算。"]}.get(k, [])
 
@@ -217,8 +216,8 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, EP.seat_flange(k) - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 2 * n, "装下半座，每块两颗")
         elif m := re.match(r"ab-(\d)m(\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", short):
             k, base = int(m[2]), float(m[5])
-            if AR.flange_bolt(float(m[4]) / 2, AR.studs(float(m[3]) / 2, k, int(m[1])) or 0.0, k):
-                add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, base - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 2 * n, "把心轴的法兰装在底板上，两颗")
+            base = EP.seat_flange(k) if "-f" in short else base
+            add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, base - F.SHCS_HEAD_MM[k][1] - 0.5 + F.ENGAGE_BASE * k):g}（ISO 4762，8.8 级）", 2 * n, "把心轴的法兰装在底板上，两颗")
         elif short.startswith(("hb-", "rb-")):               # 族 riser_block_grid R1：沉孔底离底面 d，旋合 1.0d
             k = int(d[1:])
             add(f"内六角圆柱头螺钉 {d} × {F.screw_length(k, 2.0 * k):g}（ISO 4762，8.8 级）", 2 * n, "装后端垫块，每块两颗")

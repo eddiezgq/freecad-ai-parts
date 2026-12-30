@@ -178,5 +178,5 @@ def test_numbers_come_from_the_rule_table():
 def test_cards_match_the_matrix_and_the_self_test_is_honest():
     cards, t = TB.build()
     assert load("examples/fixtures/casebase/cards.json")["cards"] == json.loads(json.dumps(cards)) and load("examples/fixtures/casebase/loo.json") == json.loads(json.dumps(t))
-    assert all(set(c["methods"]) == set(I.TEMPLATES) for c in cards)                         # 每件十族全试过，没有挑着记
+    assert len(TB.FAMS) == 10 and all(set(c["methods"]) == set(TB.FAMS) for c in cards)                         # 每件十族全试过，没有挑着记
     assert t["cases"]["first"] > t["common"]["first"] and t["cases"]["mean_tries"] < t["fixed"]["mean_tries"] / 2

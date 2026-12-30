@@ -20,7 +20,8 @@ from tools.fixture_m1 import intake as I
 from tools.fixture_m1.methods import HOME as METHODS
 
 OUT = I.CARDS
-FAMS = list(I.TEMPLATES)
+LATER = ("clasp", "arbor")                      # S35 的两族只给别的都不成的零件试过，不进案例矩阵
+FAMS = [f for f in I.TEMPLATES if f not in LATER]
 
 
 def card(d: dict) -> dict:
@@ -76,7 +77,7 @@ def markdown(cards: list[dict], t: dict) -> str:
     word = {"passed": "行", "failed": "—", "crushed": "会压坏", "unknown": "没结论", "timeout": "没搜完", "error": "出错"}
     say = lambda m: "" if not m else (f"**{m['s_star']:.3g}**" if m["outcome"] == "passed" else word[m["outcome"]] + (f" {m['s_star']:.3g}" if m.get("s_star") else ""))
     o = ["# 案例库", "", f"{len(cards)} 个零件，每件把 {len(FAMS)} 族模板全套一遍；{t['parts']} 件至少有一族行得通。粗体是夹得住的倍数（载荷是示意值）。由 `python -m tools.fixture_m1.casebase` 生成。", "",
-         "## 零件 × 夹法", "", "| 零件 | " + " | ".join(I.TEMPLATES.values()) + " |", "|---|" + "---|" * len(FAMS)]
+         "## 零件 × 夹法", "", "| 零件 | " + " | ".join(I.TEMPLATES[f] for f in FAMS) + " |", "|---|" + "---|" * len(FAMS)]
     o += [f"| {c['id']} | " + " | ".join(say(c["methods"].get(f)) for f in FAMS) + " |" for c in cards]
     name = {"cases": "先找像的案例", "common": "总猜最常见的那族", "fixed": "固定次序"}
     o += ["", "## 留一法自考", "", f"藏起一个零件，用其余的猜它先试哪族（{t['parts']} 件）。", "", "| 办法 | 第一猜就行 | 前三猜里有 | 平均第几族才成 |", "|---|---|---|---|"]

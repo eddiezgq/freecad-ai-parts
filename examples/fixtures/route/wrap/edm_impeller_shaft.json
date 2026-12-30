@@ -4,18 +4,18 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 24.9,
+   "seconds": 30.6,
    "outcome": "passed",
-   "s_star": 5.9,
+   "s_star": 7.56,
    "torque": [
-    0.6664,
-    1.0
+    0.52,
+    0.713
    ],
    "pieces": 6,
    "made": 6,
    "bom": {
-    "fixture_element.fap-design.cb-m12-s10-d10.17-50x100x29-a1612045": 2,
-    "fixture_element.fap-design.cc-m10-d10.17-50x50x24.085-2098f019": 2,
+    "fixture_element.fap-design.cb-m12-s12-d10.17-50x105x29-3ad6a06f": 2,
+    "fixture_element.fap-design.cc-m12-d10.17-50x54x29.085-4e0d35a2": 2,
     "fixture_element.fap-design.dbp-m12-300x200x50": 1,
     "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 1
    },
@@ -29,13 +29,13 @@
     "holes": [
      [
       -58.9525,
-      -35.0,
+      -37.0,
       null,
       "V1"
      ],
      [
       16.4525,
-      -35.0,
+      -37.0,
       null,
       "V2"
      ],
@@ -47,22 +47,22 @@
      ],
      [
       -58.9525,
-      35.0,
+      37.0,
       null,
       "V1"
      ],
      [
       16.4525,
-      35.0,
+      37.0,
       null,
       "V2"
      ]
     ],
     "box": [
      -83.952,
-     -50.0,
+     -52.5,
      72.452,
-     50.0
+     52.5
     ],
     "feet": []
    }

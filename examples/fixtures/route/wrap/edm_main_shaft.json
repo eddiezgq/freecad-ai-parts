@@ -4,11 +4,11 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 1127.2,
+   "seconds": 1197.0,
    "outcome": "passed",
-   "s_star": 7.75,
+   "s_star": 6.72,
    "torque": [
-    0.5073,
+    0.5851,
     1.0
    ],
    "pieces": 6,
@@ -71,7 +71,7 @@
   },
   {
    "family": "arbor",
-   "seconds": 0.3,
+   "seconds": 0.2,
    "outcome": "failed",
    "why": [
     "中间没有从端面通到底的孔，心轴穿不过去"

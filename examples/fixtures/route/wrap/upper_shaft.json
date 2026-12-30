@@ -4,68 +4,12 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 222.6,
-   "outcome": "passed",
-   "s_star": 4.26,
-   "torque": [
-    0.9229,
-    1.0
-   ],
-   "pieces": 6,
-   "made": 5,
-   "bom": {
-    "fixture_element.fap-design.cb-m16-s16-d12-65x135x44-cf0a1719": 2,
-    "fixture_element.fap-design.cc-m16-d12-65x72x40-eb2f771c": 2,
-    "fixture_element.fap-design.dbp-m16-600x200x50": 1,
-    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-16063": 1
-   },
-   "plate": {
-    "thread": "M16",
-    "size_mm": [
-     600.0,
-     200.0,
-     50.0
-    ],
-    "holes": [
-     [
-      -186.5,
-      -49.0,
-      null,
-      "V1"
-     ],
-     [
-      46.5,
-      -49.0,
-      null,
-      "V2"
-     ],
-     [
-      195.8,
-      0.0,
-      null,
-      "端面挡块"
-     ],
-     [
-      -186.5,
-      49.0,
-      null,
-      "V1"
-     ],
-     [
-      46.5,
-      49.0,
-      null,
-      "V2"
-     ]
-    ],
-    "box": [
-     -255.0,
-     -67.5,
-     255.0,
-     67.5
-    ],
-    "feet": []
-   }
+   "seconds": 91.5,
+   "outcome": "failed",
+   "s_star": 3.69,
+   "why": [
+    "夹得住只有 3.69 倍，要求 3.93 倍"
+   ]
   },
   {
    "family": "arbor",

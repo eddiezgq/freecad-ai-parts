@@ -53,11 +53,11 @@ def _tube(R=50.0, r=20.0, h=40.0):
 
 # ---------------------------------------------------------------- 力和厚度
 def test_two_studs_pull_straight_without_a_lever():
-    """手算：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ)，两根分给 6 个点，点的法向偏 30°"""
+    """手算：FM = 1000·T/(0.16·P + 0.58·d2·μ + rK·μ)，两根分给 6 个点；斜 30° 顶出来的那点好处只算进压坏，不算进夹得住"""
     t, mu = F.strap_torque(12, 14.0)[0], F._strap_value("strap_clamp_force", "μG")
     low = 1000 * t / (0.16 * 1.75 + 0.58 * (12 - 0.649519 * 1.75) * mu + 9.0 * mu)
     s = {"d": 12, "bolts": 2, "torque": t, "points": 6, "lean": 30.0}
-    assert CR.press_min(s) == pytest.approx(2 * low / 6 / math.cos(math.radians(30)), rel=1e-6)
+    assert CR.press_min(s) == pytest.approx(2 * low / 6, rel=1e-6)
     assert CR.press_max(s) > CR.press_min(s) and 2 * F.PROOF_LOAD_N[12] >= CR.press_max(s) * 6 * math.cos(math.radians(30))       # 最大也不过保证载荷
     assert CR.press_min(s | {"bolts": 3}) == pytest.approx(1.5 * CR.press_min(s))
 
@@ -108,6 +108,14 @@ def clasped(kit):  # noqa: F811
     return p
 
 
+def _straight(kit):  # noqa: F811
+    _m16, stock, comps, cands = kit
+    g = _shaft([(0.0, 80.0, 20.0), (80.0, 110.0, 26.0), (110.0, 190.0, 20.0)])
+    p = CL.place("clasp-HH", g, _plates(kit), comps, stock, cands, series=True, firm=SimpleNamespace(touch=lambda v, p, n: True))
+    assert p.ok, p.why
+    return p
+
+
 def test_clasps_leave_the_thickest_step_open(clasped):
     p = clasped
     caps = [q for q in p.pieces if q.role == "clamp"]
@@ -116,6 +124,14 @@ def test_clasps_leave_the_thickest_step_open(clasped):
     assert w == pytest.approx(52.0), why
     assert not any(b.lo[0] <= s[0] <= b.hi[0] for s in spots for q in caps for b in q.boxes)
     assert not any(A._overlap(a, b) for i, x in enumerate(p.pieces) for y in p.pieces[i + 1:] for a in x.boxes for b in y.boxes)
+
+
+def test_two_equal_caps_are_both_checked_for_dents(kit):  # noqa: F811
+    """两个盖子一样时编号相同：各抱多长都要留着（审查查出：后一个盖掉了前一个）"""
+    p = _straight(kit)
+    (s,) = p.straps.values()
+    assert p.bom[next(iter(p.straps))] == 2 if p.bom else True
+    assert sorted(b["where"] for b in s["bored"]) == ["上盖1 的圆槽", "上盖2 的圆槽"] and len(CR.bored(p.straps, 206000.0, 0.3)) == 2
 
 
 def test_clasp_points_pair_up_and_sit_in_the_middle_of_their_strip(clasped):
@@ -161,6 +177,10 @@ def test_arbor_pulls_the_ring_down_through_its_bore(kit):  # noqa: F811
     up, down = [r for r in p.system.rows if r.role == "support"], [r for r in p.system.rows if r.role == "clamp"]
     assert all(r.point[2] == 25.0 for r in up) and all(r.point[2] == 65.0 for r in down)
     ru, rd = (math.hypot(*rs[0].point[:2]) for rs in (up, down))
+    spots = S.top_spots(_tube(), p)[0]
+    assert len(spots) == 4 and all(math.hypot(*q[:2]) > rd + 3.0 for q in spots)             # 面的形心在垫圈底下，不放载荷
+    q = next(x for x in p.pieces if x.name == "心轴")
+    assert len(q.holes) == 3                                                                   # 一根螺柱、两颗装底板的螺钉
     assert ru == pytest.approx(rd) and 23.0 <= rd <= 47.0                                      # 托的一圈正对着压的一圈
     assert len(p.clamp_force_n) == len(down) and sum(p.clamp_force_n) == pytest.approx(CR.press_min(next(iter(p.straps.values()))) * len(down))
 
@@ -175,7 +195,7 @@ def test_three_studs_come_after_one(kit):  # noqa: F811
     assert p.ok and n == sorted(n) and n[-1] == 3 and next(iter(p.straps.values()))["bolts"] == 3
     pl = A.plate_info(p.plate_comp)
     holes = [pl.hole(*h) for q in p.pieces for h in q.holes]
-    assert len(holes) >= 3 and all(math.dist(a, b) >= 2 * next(iter(p.straps.values()))["d"] - 1e-6 for i, a in enumerate(holes) for b in holes[i + 1:])
+    assert len(holes) == 5 and all(math.dist(a, b) >= 2 * next(iter(p.straps.values()))["d"] - 1e-6 for i, a in enumerate(holes) for b in holes[i + 1:])
 
 
 @pytest.mark.parametrize(("g", "firm", "word"), [

@@ -4,68 +4,18 @@
  "methods": [
   {
    "family": "clasp",
-   "seconds": 18.5,
-   "outcome": "passed",
-   "s_star": 5.98,
+   "seconds": 25.8,
+   "outcome": "crushed",
+   "s_star": 8.37,
    "torque": [
-    0.6574,
-    0.7685
+    0.4697,
+    0.4687
+   ],
+   "why": [
+    "会压坏：额定力矩、压力取上限时，零件最大应力 334 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 47%，可是至少要 47% 才夹得住。材料屈服强度要到 236 MPa 这套才能用"
    ],
    "pieces": 6,
-   "made": 5,
-   "bom": {
-    "fixture_element.fap-design.cb-m12-s8-d91-30x175x69-cb4977b0": 2,
-    "fixture_element.fap-design.cc-m8-d91-30x121x74.5-bf7fef04": 2,
-    "fixture_element.fap-design.dbp-m12-300x200x50": 1,
-    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
-   },
-   "plate": {
-    "thread": "M12",
-    "size_mm": [
-     300.0,
-     200.0,
-     50.0
-    ],
-    "holes": [
-     [
-      5.5,
-      -70.5,
-      null,
-      "V1"
-     ],
-     [
-      85.5,
-      -70.5,
-      null,
-      "V2"
-     ],
-     [
-      -41.3,
-      0.0,
-      null,
-      "端面挡块"
-     ],
-     [
-      5.5,
-      70.5,
-      null,
-      "V1"
-     ],
-     [
-      85.5,
-      70.5,
-      null,
-      "V2"
-     ]
-    ],
-    "box": [
-     -109.5,
-     -87.5,
-     100.5,
-     87.5
-    ],
-    "feet": []
-   }
+   "made": 5
   },
   {
    "family": "arbor",

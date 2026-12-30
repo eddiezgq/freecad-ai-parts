@@ -92,6 +92,7 @@ class Placement:
     clamp_force_n: list[float | None] = field(default_factory=list)   # 各压板压在零件上的力下限（与 system 里压板行同序）
     part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
     shade: list = field(default_factory=list)              # [(起, 止)]：沿轴哪几段被抱紧座整圈盖住，示意载荷不能放（ADR-0260 S35）
+    lid: tuple | None = None                               # (x, y, 半径)：垫圈盖住的一圈，示意载荷不放在它下面（ADR-0260 S35）
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
     plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
@@ -1035,6 +1036,10 @@ def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[lis
         spots = [(q[0], q[1], z) for q in spots] + [(c[0], c[1], z)]
         if any(a <= q[0] <= b for q in spots[:4] for a, b in shade):
             return [], f"最高的朝上平面 F{i} 被抱紧座盖住，刀切不到", None
+        if lid := getattr(p, "lid", None):
+            spots = [q for q in spots if math.dist(q[:2], lid[:2]) > lid[2]]
+            if not spots:
+                return [], f"最高的朝上平面 F{i} 被垫圈盖住，刀切不到", None
         w = min(max(q[0] for q in pts) - min(q[0] for q in pts), max(q[1] for q in pts) - min(q[1] for q in pts))
         return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）", w
     if best_c is not None:

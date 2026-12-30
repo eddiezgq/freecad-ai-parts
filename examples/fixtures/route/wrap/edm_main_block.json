@@ -12,7 +12,7 @@
   },
   {
    "family": "arbor",
-   "seconds": 0.3,
+   "seconds": 0.4,
    "outcome": "failed",
    "why": [
     "中间的孔没有打通，螺柱穿不过去"

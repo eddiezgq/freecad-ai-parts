@@ -145,8 +145,9 @@ def _tighten(p: S.Placement, caps) -> None:
     for piece, rows, s in caps:
         n, d = len(rows), s.stud
         torque = F.strap_torque(d, d + 2.0)[0]
+        was = p.straps.get(piece.comp_id, {}).get("bored", [])          # 两个盖子一样时编号相同：各抱多长分别记，压痕都要核
         p.straps[piece.comp_id] = {"d": d, "bolts": 2, "torque": torque, "max": torque, "points": n, "lean": lean,
-                                   "bored": [{"where": f"{piece.name} 的圆槽", "points": n, "r": s.seg.r, "length": round(s.c1 - s.c0, 3), "width": round(2 * s.seg.r * s.arc, 3), "inner": False}]}
+                                   "bored": [*was, {"where": f"{piece.name} 的圆槽", "points": n, "r": s.seg.r, "length": round(s.c1 - s.c0, 3), "width": round(2 * s.seg.r * s.arc, 3), "inner": False}]}
         f = CR.press_min(p.straps[piece.comp_id])
         p.clamp_force_n += [f] * n
         p.clamp_force += [f"{piece.name}：两根 M{d} 螺柱各拧 {torque:g} N·m，每个接触点至少 {f:.0f} N"] * n
@@ -540,6 +541,9 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                         continue
                     _dress(got, geom, k, p, a, b)
                     if hug:
+                        open_ = S.open_span(*max(((s_.x0 + dx, s_.x1 + dx) for s_ in segments(v0) if s_.r >= max(q.r for q in segments(v0)) - 1e-3), key=lambda q: q[1] - q[0]), _shade(_shift(a, dx), _shift(b, dx), L))
+                        if open_:
+                            got.notes.append(f"最粗的外圆露出 {open_[1] - open_[0]:.3g} mm 长：两边是上盖，刀径不能比它大；载荷仍按示意刀径算")
                         got.shade = [(x.boxes[0].lo[0] - 2.0, x.boxes[0].hi[0] + 2.0) for x in got.pieces if x.role == "clamp"]
                     if hug:
                         _tighten(got, [(x, [r for r in got.system.rows if r.role == "clamp" and r.name.startswith(x.name)], s) for x, s in zip([x for x in got.pieces if x.role == "clamp"], (a, b), strict=True)])
