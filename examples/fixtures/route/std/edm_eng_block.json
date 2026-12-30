@@ -1,0 +1,167 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_eng_block",
+ "verdict": "passed",
+ "method": {
+  "thread": "M16",
+  "family": "site",
+  "seconds": 29.2,
+  "outcome": "passed",
+  "s_star": 4.17,
+  "torque": [
+   0.9428,
+   1.0
+  ],
+  "pieces": 13,
+  "made": 10,
+  "bom": {
+   "fixture_element.fap-design.css-m16-175x60x40-a50-z135-09c18977e9": 3,
+   "fixture_element.fap-design.dbp-m16-800x500x50": 1,
+   "fixture_element.fap-design.hb-m16-165x50x125-r": 3,
+   "fixture_element.fap-design.sp-m16-d35x125-b5bd4280": 1,
+   "fixture_element.fap-design.sp-m16-d35x80-61456853": 2,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+  },
+  "studs": {
+   "stud-m16x250": 3
+  },
+  "plate": {
+   "thread": "M16",
+   "size_mm": [
+    800.0,
+    500.0,
+    50.0
+   ],
+   "holes": [
+    [
+     25.0,
+     -199.5,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     25.0,
+     -149.5,
+     null,
+     "压板3 后端平顶垫块"
+    ],
+    [
+     -25.0,
+     0.5,
+     null,
+     "侧定位柱3"
+    ],
+    [
+     25.0,
+     0.5,
+     null,
+     "压板3"
+    ],
+    [
+     25.0,
+     50.5,
+     null,
+     "支承3"
+    ],
+    [
+     -125.0,
+     100.5,
+     null,
+     "侧定位柱1"
+    ],
+    [
+     75.0,
+     100.5,
+     null,
+     "支承1"
+    ],
+    [
+     125.0,
+     100.5,
+     null,
+     "压板1"
+    ],
+    [
+     275.0,
+     100.5,
+     null,
+     "压板1 后端平顶垫块"
+    ],
+    [
+     325.0,
+     100.5,
+     null,
+     "压板1 后端平顶垫块"
+    ],
+    [
+     -125.0,
+     150.5,
+     null,
+     "侧定位柱2"
+    ],
+    [
+     -325.0,
+     200.5,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     -275.0,
+     200.5,
+     null,
+     "压板2 后端平顶垫块"
+    ],
+    [
+     -125.0,
+     200.5,
+     null,
+     "压板2"
+    ],
+    [
+     -75.0,
+     200.5,
+     null,
+     "支承2"
+    ]
+   ],
+   "box": [
+    -358.0,
+    -232.5,
+    358.0,
+    230.5
+   ],
+   "feet": []
+  },
+  "off_grid": 0,
+  "access": {
+   "status": "fail",
+   "top_open": null,
+   "top_tool_mm": null,
+   "top_left": {
+    "50": [
+     1.0,
+     0.839
+    ],
+    "32": [
+     1.0,
+     0.847
+    ],
+    "20": [
+     1.0,
+     0.851
+    ],
+    "16": [
+     1.0,
+     0.851
+    ],
+    "10": [
+     1.0,
+     0.853
+    ]
+   },
+   "others": []
+  }
+ },
+ "tried": [],
+ "seconds": 30.5
+}

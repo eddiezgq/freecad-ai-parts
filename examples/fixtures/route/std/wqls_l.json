@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "wqls_l",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 108.2,
+   "outcome": "failed",
+   "s_star": 3.89,
+   "why": [
+    "夹得住只有 3.89 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 107.0,
+   "outcome": "failed",
+   "s_star": 3.89,
+   "why": [
+    "夹得住只有 3.89 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 217.5
+}

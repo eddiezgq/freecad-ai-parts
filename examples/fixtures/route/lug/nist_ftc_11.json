@@ -1,0 +1,8 @@
+{
+ "format": "fixture-design/1",
+ "id": "nist_ftc_11",
+ "change": "plate",
+ "verdict": "failed",
+ "tried": [],
+ "seconds": 1.6
+}

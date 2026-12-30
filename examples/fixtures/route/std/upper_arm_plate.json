@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "upper_arm_plate",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 54.4,
+   "outcome": "failed",
+   "s_star": 2.23,
+   "why": [
+    "夹得住只有 2.23 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 55.1,
+   "outcome": "failed",
+   "s_star": 2.23,
+   "why": [
+    "夹得住只有 2.23 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 111.1
+}
