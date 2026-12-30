@@ -5,8 +5,9 @@
  "tried": [
   {
    "thread": "M12",
+   "pins": false,
    "family": "site",
-   "seconds": 5.4,
+   "seconds": 6.7,
    "outcome": "failed",
    "why": [
     "压板鼻端的凸台压在面上的不够多",
@@ -16,9 +17,34 @@
    ]
   },
   {
-   "thread": "M16",
+   "thread": "M12",
+   "pins": true,
    "family": "site",
-   "seconds": 6.7,
+   "seconds": 6.9,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "压板鼻端的凸台压在面上的不够多",
+    "躲开定位件以后，压点或支承点不够",
+    "支承围不住零件重心"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 8.5,
+   "outcome": "failed",
+   "s_star": 0.198,
+   "why": [
+    "夹得住只有 0.198 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 11.1,
    "outcome": "failed",
    "s_star": 0.198,
    "why": [
@@ -26,5 +52,5 @@
    ]
   }
  ],
- "seconds": 14.1
+ "seconds": 36.8
 }

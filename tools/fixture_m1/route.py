@@ -1,4 +1,4 @@
-"""程序自己选路（ADR-0260 S34）：现成夹具 → 标准底板 → 底板打孔 → 加工艺耳 → 专用件，头一条走得通的就是推荐。
+"""程序自己选路（ADR-0260 S34）：现成夹具 → 标准底板 → 底板打孔 → 改零件 → 专用件，头一条走得通的就是推荐。
 
     python -m tools.fixture_m1.route std <零件编号>=<零件.step> …     # 不改零件，在标准孔系底板上重试，写 examples/fixtures/route/std/<编号>.json，已有的跳过
     python -m tools.fixture_m1.route lug <零件编号>=<零件.step> …     # 前三条都不通的零件加工艺耳，写 examples/fixtures/route/lug/
@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 import time
@@ -30,7 +31,9 @@ from tools.fixture_m1 import methods as ME
 from tools.fixture_m1 import redesign as RD
 
 HOME = ROOT / "examples/fixtures/route"
+OFF_SERIES = ("系列以外高度的柱、支承", 1, "专用件")
 TOP = "顶面上有压板，铣顶面要避开"
+HOLES = "定位孔改标准直径"
 PLATE = "标准孔系底板 {}（孔距 50）"
 
 
@@ -42,16 +45,18 @@ def std(pid: str, step: str, gp: str | None = None) -> dict:
     for th in p["plate_lug_mm"]:
         if th == "M12" and max(b - a for a, b in zip(q.lo, q.hi, strict=True)) > p["m12_max_mm"]:
             continue
-        keep: dict = {}
-        with I.solid(step, None), EP.kit_only(), EP.quick(), I.AU.no_pins(), EP.grid_plate(p["plate_pitch_mm"], float(th[1:])):
-            m = TK.row(gp, step, "site", g, lambda run, keep=keep: keep.update(run=run) or {})
-        row = {"thread": th} | m
-        if m["outcome"] == "passed":
-            row["off_grid"], row["access"] = RD._off(m, p["plate_pitch_mm"]), RD.reach_check(q, {"boxes": []}, keep["run"], p, g)
-            if not row["off_grid"]:
-                return out | {"verdict": "passed", "method": row, "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
-            row |= {"outcome": "孔不在格上"}
-        tried.append(row)
+        for bare in (True, False):                                        # 先只靠侧面的柱，不成再许插销；要专做的销不算
+            keep: dict = {}
+            with I.solid(step, None), EP.kit_only(), EP.quick(), I.AU.no_pins() if bare else contextlib.nullcontext(), EP.grid_plate(p["plate_pitch_mm"], float(th[1:])):
+                m = TK.row(gp, step, "site", g, lambda run, keep=keep: keep.update(run=run) or {})
+            row = {"thread": th, "pins": not bare} | m
+            if m["outcome"] == "passed":
+                row["off_grid"], row["access"] = RD._off(m, p["plate_pitch_mm"]), RD.reach_check(q, {"boxes": []}, keep["run"], p, g)
+                make = option(pid, m, TK.params(), "plate").make
+                if not row["off_grid"] and not make:
+                    return out | {"verdict": "passed", "method": row, "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
+                row |= {"outcome": "failed", "why": ["孔不在格上" if row["off_grid"] else "要专做：" + "、".join(w for w, _, _ in make)]}
+            tried.append(row)
     return out | {"tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
 
 
@@ -70,10 +75,19 @@ def option(pid: str, m: dict, p: dict, route: str | None = None, notes: tuple[st
     x = SH.need(pid, m["bom"], m.get("plate"), {"kit": {}, "plates": []}, p["pin_od_max_mm"], p["shared_plates_mm"], p["pin_std_mm"])
     kit = {k["what"]: k["count"] for k in x["make"] if k["why"] in RT.SHELF and not k["what"].startswith("底板 ")} | (m.get("studs") or {})
     make = tuple((k["what"], k["count"], k["why"]) for k in x["make"] if k["why"] not in RT.SHELF)
-    if route in ("plate", "lug"):
+    if label == HOLES:                                                    # 改了零件的孔，板还是要打孔
+        return RT.Option(route if not make else "special", label, m["s_star"], kit, make, x["holes"], notes)
+    if route in ("plate", "part"):
         kit[PLATE.format(m["plate"]["thread"])] = 1
         return RT.Option(route if not make else "special", label or m["family"], m["s_star"], kit, make, 0, notes)
     return RT.Option(RT.kind(m["family"], make), m["family"], m["s_star"], kit, make, x["holes"], notes)
+
+
+def _far(tried: list[dict]) -> str:
+    """几次都没成，说走得最远的那一次：夹得住倍数最大的；都没走到那一步，说最后一次"""
+    m = max(tried, key=lambda t: t.get("s_star") or 0.0)
+    m = m if m.get("s_star") else tried[-1]
+    return f"{m['thread']} 底板，孔全落到格上以后：{_say(m)}"
 
 
 def _say(m: dict | None) -> str:
@@ -93,24 +107,26 @@ def options(pid: str, card: dict, p: dict) -> tuple[list[RT.Option], dict[str, s
         m = s["method"]
         out.append(option(pid, m, p, "plate", () if m["access"]["status"] == "pass" else (TOP,)))
     elif s:
-        why["plate"] = "孔全落到格上以后：" + _say(s["tried"][-1])
-    else:
-        why["plate"] = "随便在哪打孔都压不住，落到格上只会更难，没有再试" if ms.get("site", {}).get("outcome") != "passed" else "没有算过"
+        why["plate"] = _far(s["tried"])
     got = [option(pid, m, p) for m in G.ways(pid)]
     out += got
     special = min((o for o in got if o.route == "special"), key=lambda o: len(o.make), default=None)
     why["adapt"] = ("现成的件夹不住，至少要专做：" + "、".join(w for w, _, _ in special.make)) if special else "十族夹法都没有成的"
     lost = [m for m in card["methods"] if m["outcome"] == "passed" and m["family"] not in ("vise", "chuck")]
     if not got and lost:                                                 # 柱高不受系列限制时成过
-        out.append(RT.Option("special", lost[0]["family"], lost[0]["s_star"], make=(("系列以外高度的柱、支承", 1, "专用件"),)))
-        why["adapt"] = "换成系列高度的柱以后没成"
+        out.append(RT.Option("special", lost[0]["family"], lost[0]["s_star"], make=(OFF_SERIES,)))
+        was = next((m for q in (TK.HOME / "parts", G.HOME / "plain") for m in (_load(q / f"{pid}.json") or {"methods": []})["methods"] if m["family"] == lost[0]["family"]), None)
+        why["adapt"] = "柱、支承只用系列高度：" + _say(was)
+    h = _load(RD.HOME / "parts" / f"{pid}-holes.json")
+    if h and h["verdict"] == "passed":
+        out.append(option(pid, h["method"], p, "part", tuple(f"直径 {x['from_mm']:g} 的 {x['holes']} 个孔改成 {x['to_mm']:g} mm" for x in h["plan"]), HOLES))
     t = _load(HOME / "lug" / f"{pid}.json") or _load(RD.HOME / "parts" / f"{pid}-plate.json")
     if t and t["verdict"] == "passed" and t["chosen"]["added"] <= 1:
         out.append(_lug_option(pid, t, p))
     elif t:
-        why["lug"] = _lug_why(t)
+        why["part"] = "加工艺耳：" + _lug_why(t)
     elif h := _load(RD.HOME / "parts" / f"{pid}-heads.json"):
-        why["lug"] = "小轴：两头的方头比轴自己还重" if h["verdict"] == "passed" else "两头加方头也夹不住"
+        why["part"] = "小轴：两头的方头比轴自己还重" if h["verdict"] == "passed" else "两头加方头也夹不住"
     why["special"] = "专用件的做法也没有成的"
     return out, why
 
@@ -147,7 +163,7 @@ def one(pid: str, step: str, say=print) -> dict:
         if s["verdict"] == "passed":
             os_.append(option(pid, s["method"], p, "plate", () if s["method"]["access"]["status"] == "pass" else (TOP,)))
         else:
-            why["plate"] = "孔全落到格上以后：" + _say(s["tried"][-1])
+            why["plate"] = _far(s["tried"])
 
     def adapt() -> None:                                                   # 一次把改一改、专用件两条都试了
         for v in CB.vote(near, fs, [f for f in I.TEMPLATES if f not in ("vise", "chuck")]):
@@ -155,6 +171,19 @@ def one(pid: str, step: str, say=print) -> dict:
             if m["outcome"] == "passed":
                 os_.append(option(pid, m, p))
                 if os_[-1].route == "adapt":
+                    break
+            if v.family == "site" and m["outcome"] == "passed" and G._pinned(m):      # 靠销成的，再试一次不做销的
+                with I.AU.no_pins():
+                    m = family("site")
+                if m["outcome"] == "passed":
+                    os_.append(option(pid, m, p))
+                    if os_[-1].route == "adapt":
+                        break
+        if not any(o.route in ("adapt", "special") for o in os_):           # 柱高不受系列限制再试
+            for v in CB.vote(near, fs, [f for f in I.TEMPLATES if f not in ("vise", "chuck")]):
+                m = ME.one(gp, step, v.family)[0]
+                if m["outcome"] == "passed":
+                    os_.append(RT.Option("special", v.family, m["s_star"], make=(OFF_SERIES,)))
                     break
         sp = [o for o in os_ if o.route == "special"]
         why["adapt"] = "现成的件夹不住，至少要专做：" + "、".join(w for w, _, _ in min(sp, key=lambda o: len(o.make)).make) if sp else "十族夹法都没有成的"
@@ -164,8 +193,8 @@ def one(pid: str, step: str, say=print) -> dict:
         if t["verdict"] == "passed" and t["chosen"]["added"] <= 1:
             os_.append(_lug_option(pid, t, p))
         else:
-            why["lug"] = _lug_why(t)
-    run = {"ready": ready, "plate": plate, "adapt": adapt, "lug": lugs, "special": adapt}
+            why["part"] = "加工艺耳：" + _lug_why(t)
+    run = {"ready": ready, "plate": plate, "adapt": adapt, "part": lugs, "special": adapt}
     for r in [*order, *RT.ROUTES]:
         b = RT.pick(os_)
         if b and list(RT.ROUTES).index(r) >= list(RT.ROUTES).index(b.route) or run[r] in done:
@@ -185,7 +214,7 @@ def _told(b: RT.Option | None, os_: list[RT.Option]) -> dict:
 
 
 def _lug_option(pid: str, t: dict, p: dict) -> RT.Option:
-    return option(pid, t["method"], p, "lug", (f"料多 {t['chosen']['added']:.0%}", f"{len(t['chosen']['boxes'])} 只工艺耳，厚 {t['chosen']['thick_mm']:g} mm"), "工艺耳")
+    return option(pid, t["method"], p, "part", (f"料多 {t['chosen']['added']:.0%}", f"{len(t['chosen']['boxes'])} 只工艺耳，厚 {t['chosen']['thick_mm']:g} mm"), "工艺耳")
 
 
 def _lug_why(t: dict) -> str:
@@ -228,7 +257,7 @@ def build() -> dict:
             specials |= {m[0] for m in b.make} if b.route == "special" else set()
         rows.append(r | {"skipped": RT.explain(b, why)})
     n = {k: sum(r["route"] == k for r in rows) for k in RT.ROUTES} | {"none": sum(r["route"] is None for r in rows)}
-    return {"format": "fixture-route/1", "parts": len(rows), "routes": n, "nothing_made": sum(n[k] for k in RT.NOTHING_MADE), "guess": guesses({r["id"]: r["route"] for r in rows if r["route"]}),
+    return {"format": "fixture-route/1", "parts": len(rows), "routes": n, "nothing_made": sum(bool(r["route"]) and not r["make"] and not r["holes"] for r in rows), "guess": guesses({r["id"]: r["route"] for r in rows if r["route"]}),
             "least": least(rows, ways), "special_kinds": len(specials), "rows": rows}
 
 

@@ -5,8 +5,8 @@
   "ready": 10,
   "plate": 10,
   "adapt": 42,
-  "lug": 24,
-  "special": 15,
+  "part": 26,
+  "special": 13,
   "none": 30
  },
  "nothing_made": 44,
@@ -17,21 +17,21 @@
   "rows": [
    {
     "id": "arm_base",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
-    "tries": 3,
+    "tries": 2,
     "common": "adapt"
    },
    {
     "id": "arm_fore",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "arm_upper",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
@@ -66,15 +66,15 @@
    },
    {
     "id": "edm_cam_gear",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
    {
     "id": "edm_clamp_base",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
@@ -94,14 +94,14 @@
    },
    {
     "id": "edm_connector",
-    "route": "special",
+    "route": "part",
     "guess": "adapt",
-    "tries": 3,
+    "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_core",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 3,
     "common": "adapt"
@@ -116,21 +116,21 @@
    {
     "id": "edm_cover_deep",
     "route": "special",
-    "guess": "lug",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
    {
     "id": "edm_cross",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_cs_gear",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -213,7 +213,7 @@
    },
    {
     "id": "edm_eng_cover",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 3,
     "common": "adapt"
@@ -221,7 +221,7 @@
    {
     "id": "edm_flange_blank",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 2,
     "common": "adapt"
    },
@@ -255,8 +255,8 @@
    },
    {
     "id": "edm_hch",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -270,14 +270,14 @@
    {
     "id": "edm_impeller_hsg",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_inner_bb",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -304,21 +304,21 @@
    },
    {
     "id": "edm_low_rev_gear",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
    {
     "id": "edm_lower_carriage",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_mohne",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 4,
     "common": "adapt"
@@ -332,8 +332,8 @@
    },
    {
     "id": "edm_ms_sec_gear",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -353,7 +353,7 @@
    },
    {
     "id": "edm_nc_start",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 3,
     "common": "adapt"
@@ -367,7 +367,7 @@
    },
    {
     "id": "edm_pmd0039",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 3,
     "common": "adapt"
@@ -381,9 +381,9 @@
    },
    {
     "id": "edm_rear_plate",
-    "route": "special",
+    "route": "part",
     "guess": "adapt",
-    "tries": 5,
+    "tries": 4,
     "common": "adapt"
    },
    {
@@ -445,13 +445,13 @@
    {
     "id": "edm_sliding_stop",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
    {
     "id": "edm_socket",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
@@ -472,29 +472,29 @@
    },
    {
     "id": "edm_speedo",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
    {
     "id": "edm_spring_cover",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_spring_encl",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_spring_seat",
-    "route": "lug",
-    "guess": "lug",
+    "route": "part",
+    "guess": "part",
     "tries": 1,
     "common": "adapt"
    },
@@ -509,7 +509,7 @@
     "id": "edm_ss_base",
     "route": "ready",
     "guess": "adapt",
-    "tries": 5,
+    "tries": 4,
     "common": "adapt"
    },
    {
@@ -529,7 +529,7 @@
    {
     "id": "edm_tee",
     "route": "special",
-    "guess": "adapt",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
@@ -549,14 +549,14 @@
    },
    {
     "id": "edm_torp",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_upper_carriage",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
@@ -592,21 +592,21 @@
    {
     "id": "joint_shaft",
     "route": "adapt",
-    "guess": "lug",
-    "tries": 3,
+    "guess": "part",
+    "tries": 2,
     "common": "adapt"
    },
    {
     "id": "nist_ctc_01",
     "route": "plate",
-    "guess": "lug",
+    "guess": "part",
     "tries": 4,
     "common": "adapt"
    },
    {
     "id": "nist_ctc_03",
     "route": "special",
-    "guess": "lug",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
@@ -633,14 +633,14 @@
    },
    {
     "id": "nist_ftc_07",
-    "route": "lug",
+    "route": "part",
     "guess": "adapt",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "nist_ftc_08",
-    "route": "lug",
+    "route": "part",
     "guess": "special",
     "tries": 4,
     "common": "adapt"
@@ -649,7 +649,7 @@
     "id": "nist_ftc_09",
     "route": "special",
     "guess": "adapt",
-    "tries": 2,
+    "tries": 3,
     "common": "adapt"
    },
    {
@@ -662,7 +662,7 @@
    {
     "id": "nist_ftc_11",
     "route": "special",
-    "guess": "lug",
+    "guess": "part",
     "tries": 3,
     "common": "adapt"
    },
@@ -697,7 +697,7 @@
    {
     "id": "wq_gr302",
     "route": "adapt",
-    "guess": "lug",
+    "guess": "part",
     "tries": 2,
     "common": "adapt"
    },
@@ -717,7 +717,7 @@
    },
    {
     "id": "wqls_l",
-    "route": "lug",
+    "route": "part",
     "guess": "plate",
     "tries": 4,
     "common": "adapt"
@@ -725,8 +725,8 @@
   ]
  },
  "least": {
-  "parts": 86,
-  "n": 49,
+  "parts": 88,
+  "n": 54,
   "optimal": true,
   "kit": [
    "css-m12-130x40x35",
@@ -748,10 +748,14 @@
    "norelem-normelemente-gmbh-co-kg.02040-110",
    "norelem-normelemente-gmbh-co-kg.02040-115",
    "norelem-normelemente-gmbh-co-kg.02040-1151",
+   "pin-c10",
    "pin-c12",
+   "pin-c16",
    "pin-c40",
    "pin-c50",
+   "pin-r10",
    "pin-r12",
+   "pin-r16",
    "pp-150x10x10",
    "pp-150x10x20",
    "pp-150x10x30",
@@ -759,6 +763,7 @@
    "roehm-gmbh.duro-m-200",
    "rp-m12-d25x50",
    "seat-m12-od25x9",
+   "seat-m12-od30x9",
    "seat-m12-od50x9",
    "seat-m12-od60x9",
    "sp-m12-d25x25",
@@ -806,11 +811,11 @@
    }
   ]
  },
- "special_kinds": 23,
+ "special_kinds": 19,
  "rows": [
   {
    "id": "arm_base",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.72,
    "holes": 0,
@@ -834,7 +839,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -844,7 +849,7 @@
   },
   {
    "id": "arm_fore",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.69,
    "holes": 0,
@@ -868,7 +873,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -878,7 +883,7 @@
   },
   {
    "id": "arm_upper",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 4.05,
    "holes": 0,
@@ -902,7 +907,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -920,15 +925,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "最好只夹得住 3.9 倍"
+     "route": "part",
+     "why": "加工艺耳：最好只夹得住 3.9 倍"
     },
     {
      "route": "special",
@@ -960,7 +965,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -989,7 +994,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 1.37 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 1.37 倍，要求 3.93 倍"
     }
    ]
   },
@@ -1003,14 +1008,14 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
+     "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
     },
     {
@@ -1065,7 +1070,7 @@
   },
   {
    "id": "edm_cam_gear",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 6.0,
    "holes": 0,
@@ -1089,7 +1094,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -1107,15 +1112,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "载荷会落在加的料上，验不了"
+     "route": "part",
+     "why": "加工艺耳：载荷会落在加的料上，验不了"
     },
     {
      "route": "special",
@@ -1147,7 +1152,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -1179,7 +1184,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：别的检查没过"
+     "why": "M16 底板，孔全落到格上以后：别的检查没过"
     }
    ]
   },
@@ -1207,36 +1212,31 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_connector",
-   "route": "special",
-   "family": "site",
+   "route": "part",
+   "family": "定位孔改标准直径",
    "s_star": 6.0,
    "holes": 10,
-   "make": [
-    [
-     "pin-c10.16",
-     1,
-     "专用件"
-    ],
-    [
-     "pin-r10.16",
-     1,
-     "专用件"
-    ]
-   ],
+   "make": [],
    "kit": {
     "css-m12-130x40x35": 4,
     "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+    "pin-c10": 1,
+    "pin-r10": 1,
     "seat-m12-od25x9": 2,
     "stud-m12x125": 4
    },
-   "notes": [],
-   "also": [],
+   "notes": [
+    "直径 10.16 的 4 个孔改成 10 mm"
+   ],
+   "also": [
+    "special"
+   ],
    "skipped": [
     {
      "route": "ready",
@@ -1244,15 +1244,11 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：pin-c10.16、pin-r10.16"
-    },
-    {
-     "route": "lug",
-     "why": "最好只夹得住 2.81 倍"
     }
    ]
   },
@@ -1266,15 +1262,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -1284,7 +1280,7 @@
   },
   {
    "id": "edm_core",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 4.95,
    "holes": 0,
@@ -1308,7 +1304,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -1349,15 +1345,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m16-d30-130x110x39.5-a5b766e9、sd-m16-d30-60x40x15.5-91e7e891"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -1371,15 +1367,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：没有够大、放平后在最下面的平面"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "载荷会落在加的料上，验不了"
+     "route": "part",
+     "why": "加工艺耳：载荷会落在加的料上，验不了"
     },
     {
      "route": "special",
@@ -1390,30 +1386,34 @@
   {
    "id": "edm_cover_deep",
    "route": "special",
-   "family": "site",
-   "s_star": 5.28,
-   "holes": 19,
+   "family": "定位孔改标准直径",
+   "s_star": 4.11,
+   "holes": 14,
    "make": [
     [
-     "pf-m16-d25x85-e004b3cb",
+     "pf-m12-d20x85-26554616",
      1,
      "专用件"
     ],
     [
-     "pf-m16-d25x90-cd6391dc",
-     3,
+     "pf-m12-d20x90-da9e8e45",
+     2,
      "专用件"
     ]
    ],
    "kit": {
-    "css-m16-175x60x40": 4,
-    "hb-m16-165x50x100-r": 4,
-    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
-    "sp-m16-d35x31.5": 1,
-    "sp-m16-d35x80": 2,
-    "stud-m16x250": 4
+    "css-m12-130x40x35": 2,
+    "css-m12-175x40x40": 1,
+    "hb-m12-100x40x75-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-c10": 1,
+    "pin-r10": 1,
+    "seat-m12-od25x9": 2,
+    "stud-m12x200": 3
    },
-   "notes": [],
+   "notes": [
+    "直径 10.04 的 5 个孔改成 10 mm"
+   ],
    "also": [],
    "skipped": [
     {
@@ -1422,15 +1422,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：pf-m16-d25x85-e004b3cb、pf-m16-d25x90-cd6391dc"
     },
     {
-     "route": "lug",
-     "why": "耳根不够"
+     "route": "part",
+     "why": "加工艺耳：耳根不够"
     }
    ]
   },
@@ -1444,15 +1444,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -1470,15 +1470,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "载荷会落在加的料上，验不了"
+     "route": "part",
+     "why": "加工艺耳：载荷会落在加的料上，验不了"
     },
     {
      "route": "special",
@@ -1488,7 +1488,7 @@
   },
   {
    "id": "edm_cross",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 9.14,
    "holes": 0,
@@ -1513,7 +1513,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -1523,7 +1523,7 @@
   },
   {
    "id": "edm_cs_gear",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.39,
    "holes": 0,
@@ -1547,7 +1547,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -1582,41 +1582,36 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_dbeam",
    "route": "special",
-   "family": "site",
-   "s_star": 4.66,
-   "holes": 8,
+   "family": "定位孔改标准直径",
+   "s_star": 5.87,
+   "holes": 9,
    "make": [
     [
-     "pf-m12-d20x20-2b8b0225",
-     1,
-     "专用件"
-    ],
-    [
-     "pin-c10.16",
-     1,
-     "专用件"
-    ],
-    [
-     "pin-r10.16",
+     "pf-m12-d20x15-f0e5e19c",
      1,
      "专用件"
     ]
    ],
    "kit": {
-    "css-m12-130x40x35": 3,
-    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "css-m12-130x40x35": 2,
+    "css-m12-175x40x40": 1,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+    "pin-c10": 1,
+    "pin-r10": 1,
     "seat-m12-od25x9": 2,
-    "stud-m12x100": 1,
-    "stud-m12x125": 2
+    "stud-m12x100": 2,
+    "stud-m12x125": 1
    },
-   "notes": [],
+   "notes": [
+    "直径 10.16 的 7 个孔改成 10 mm"
+   ],
    "also": [],
    "skipped": [
     {
@@ -1625,15 +1620,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：pf-m12-d20x20-2b8b0225、pin-c10.16、pin-r10.16"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -1661,7 +1656,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：躲开定位件以后，压点或支承点不够"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -1721,7 +1716,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：躲开定位件以后，压点或支承点不够"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -1750,7 +1745,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 2.76 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 2.76 倍，要求 3.93 倍"
     }
    ]
   },
@@ -1778,7 +1773,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 0.198 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 0.198 倍，要求 3.93 倍"
     }
    ]
   },
@@ -1850,7 +1845,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -1885,7 +1880,7 @@
   },
   {
    "id": "edm_eng_cover",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 9.23,
    "holes": 0,
@@ -1909,7 +1904,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -1939,7 +1934,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -1967,7 +1962,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2009,15 +2004,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m12-d40-100x105x39.5-b74b745e、sd-m12-d40-18x50x18-6aefe345、sd-m12-d40-40x50x18-b47fef3d"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -2031,15 +2026,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "做得成，可是加的料是零件自己的 3.4 倍"
+     "route": "part",
+     "why": "加工艺耳：做得成，可是加的料是零件自己的 3.4 倍"
     },
     {
      "route": "special",
@@ -2057,15 +2052,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -2083,15 +2078,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "最好只夹得住 3.92 倍"
+     "route": "part",
+     "why": "加工艺耳：最好只夹得住 3.92 倍"
     },
     {
      "route": "special",
@@ -2124,7 +2119,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2138,14 +2133,14 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
+     "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
     },
     {
@@ -2176,13 +2171,13 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：支承围不住零件重心"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_hch",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.79,
    "holes": 0,
@@ -2206,7 +2201,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2239,7 +2234,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2268,7 +2263,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2282,14 +2277,14 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
+     "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
     },
     {
@@ -2300,7 +2295,7 @@
   },
   {
    "id": "edm_inner_bb",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.55,
    "holes": 0,
@@ -2324,7 +2319,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2374,7 +2369,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2403,7 +2398,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2417,15 +2412,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "最好只夹得住 3.81 倍"
+     "route": "part",
+     "why": "加工艺耳：最好只夹得住 3.81 倍"
     },
     {
      "route": "special",
@@ -2435,7 +2430,7 @@
   },
   {
    "id": "edm_low_rev_gear",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.34,
    "holes": 0,
@@ -2461,7 +2456,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2471,7 +2466,7 @@
   },
   {
    "id": "edm_lower_carriage",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.07,
    "holes": 0,
@@ -2495,7 +2490,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2513,15 +2508,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "做得成，可是加的料是零件自己的 1.3 倍"
+     "route": "part",
+     "why": "加工艺耳：做得成，可是加的料是零件自己的 1.3 倍"
     },
     {
      "route": "special",
@@ -2539,15 +2534,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "载荷会落在加的料上，验不了"
+     "route": "part",
+     "why": "加工艺耳：载荷会落在加的料上，验不了"
     },
     {
      "route": "special",
@@ -2557,7 +2552,7 @@
   },
   {
    "id": "edm_mohne",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 6.49,
    "holes": 0,
@@ -2582,7 +2577,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2614,7 +2609,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -2628,15 +2623,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -2646,7 +2641,7 @@
   },
   {
    "id": "edm_ms_sec_gear",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 9.3,
    "holes": 0,
@@ -2672,7 +2667,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2690,15 +2685,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -2762,13 +2757,13 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_nc_start",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.05,
    "holes": 0,
@@ -2792,7 +2787,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2833,15 +2828,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m12-d63.5-100x130x54.5-d60f53e7、sd-m12-d63.5-40x75x23.875-d07dcbf1"
     },
     {
-     "route": "lug",
-     "why": "耳根不够"
+     "route": "part",
+     "why": "加工艺耳：耳根不够"
     }
    ]
   },
@@ -2855,15 +2850,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "载荷会落在加的料上，验不了"
+     "route": "part",
+     "why": "加工艺耳：载荷会落在加的料上，验不了"
     },
     {
      "route": "special",
@@ -2881,15 +2876,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "最好只夹得住 2.11 倍"
+     "route": "part",
+     "why": "加工艺耳：最好只夹得住 2.11 倍"
     },
     {
      "route": "special",
@@ -2899,7 +2894,7 @@
   },
   {
    "id": "edm_pmd0039",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 4.0,
    "holes": 0,
@@ -2925,7 +2920,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -2952,31 +2947,26 @@
   },
   {
    "id": "edm_rear_plate",
-   "route": "special",
-   "family": "site",
+   "route": "part",
+   "family": "定位孔改标准直径",
    "s_star": 4.75,
    "holes": 8,
-   "make": [
-    [
-     "pin-c15.88",
-     1,
-     "专用件"
-    ],
-    [
-     "pin-r15.88",
-     1,
-     "专用件"
-    ]
-   ],
+   "make": [],
    "kit": {
     "css-m12-130x40x35": 1,
     "css-m12-175x40x40": 2,
     "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-c16": 1,
+    "pin-r16": 1,
     "seat-m12-od30x9": 2,
     "stud-m12x125": 3
    },
-   "notes": [],
-   "also": [],
+   "notes": [
+    "直径 15.88 的 2 个孔改成 16 mm"
+   ],
+   "also": [
+    "special"
+   ],
    "skipped": [
     {
      "route": "ready",
@@ -2984,15 +2974,11 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：pin-c15.88、pin-r15.88"
-    },
-    {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -3021,7 +3007,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3058,15 +3044,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m16-d30-65x110x39.5-96c08239、sd-m16-d30-60x40x15.5-91e7e891"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -3080,15 +3066,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "耳根不够"
+     "route": "part",
+     "why": "加工艺耳：耳根不够"
     },
     {
      "route": "special",
@@ -3121,7 +3107,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3135,15 +3121,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -3161,15 +3147,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -3236,15 +3222,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m16-d9.526-65x90x29.5-642b5b0b、sd-m16-d9.526-60x20x10.381-2671a842"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -3258,15 +3244,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "做得成，可是加的料是零件自己的 1.1 倍"
+     "route": "part",
+     "why": "加工艺耳：做得成，可是加的料是零件自己的 1.1 倍"
     },
     {
      "route": "special",
@@ -3300,7 +3286,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3342,14 +3328,14 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
+     "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
     },
     {
@@ -3383,7 +3369,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3410,13 +3396,13 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_socket",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 11.0,
    "holes": 0,
@@ -3442,7 +3428,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -3486,7 +3472,7 @@
   },
   {
    "id": "edm_speedo",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 5.13,
    "holes": 0,
@@ -3510,7 +3496,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -3540,7 +3526,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3566,13 +3552,13 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
   {
    "id": "edm_spring_seat",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 6.56,
    "holes": 0,
@@ -3596,7 +3582,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -3626,7 +3612,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3670,7 +3656,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3718,15 +3704,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：spigot-m12-95.25"
     },
     {
-     "route": "lug",
-     "why": "耳根不够"
+     "route": "part",
+     "why": "加工艺耳：耳根不够"
     }
    ]
   },
@@ -3774,7 +3760,7 @@
   },
   {
    "id": "edm_torp",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 9.95,
    "holes": 0,
@@ -3798,7 +3784,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -3808,7 +3794,7 @@
   },
   {
    "id": "edm_upper_carriage",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 10.2,
    "holes": 0,
@@ -3835,7 +3821,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 2.74 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 2.74 倍，要求 3.93 倍"
     },
     {
      "route": "adapt",
@@ -3868,7 +3854,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3894,7 +3880,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3922,7 +3908,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3949,7 +3935,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 1.7 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 1.7 倍，要求 3.93 倍"
     }
    ]
   },
@@ -3977,7 +3963,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -3991,15 +3977,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -4045,15 +4031,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "摆不下"
+     "route": "part",
+     "why": "加工艺耳：摆不下"
     },
     {
      "route": "special",
@@ -4084,15 +4070,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
-     "why": "换成系列高度的柱以后没成"
+     "why": "柱、支承只用系列高度：压不压得坏没有结论：算了 1200 秒没算完，到时间停下"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -4119,7 +4105,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 2.82 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 2.82 倍，要求 3.93 倍"
     }
    ]
   },
@@ -4151,7 +4137,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -4187,7 +4173,7 @@
   },
   {
    "id": "nist_ftc_07",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 6.61,
    "holes": 0,
@@ -4211,7 +4197,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
@@ -4221,7 +4207,7 @@
   },
   {
    "id": "nist_ftc_08",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 4.83,
    "holes": 0,
@@ -4247,7 +4233,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 3.65 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 3.65 倍，要求 3.93 倍"
     },
     {
      "route": "adapt",
@@ -4285,15 +4271,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：pin-c19.05"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -4335,15 +4321,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
-     "why": "换成系列高度的柱以后没成"
+     "why": "柱、支承只用系列高度：最低的平面上没有两个能插销的孔"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -4369,7 +4355,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -4395,7 +4381,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -4421,7 +4407,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 2.23 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 2.23 倍，要求 3.93 倍"
     }
    ]
   },
@@ -4435,15 +4421,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：没有够大、放平后在最下面的平面"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -4475,7 +4461,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     }
    ]
   },
@@ -4489,15 +4475,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：到时间没算完"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -4529,7 +4515,7 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：没有够大、放平后在最下面的平面"
     }
    ]
   },
@@ -4565,15 +4551,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：没有够大、放平后在最下面的平面"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：hs-m16-d12-65x90x34.5-24a168e3、sd-m16-d12-60x25x11-aa85fdb3"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -4587,15 +4573,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -4629,15 +4615,15 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "现成的件夹不住，至少要专做：np-m8-60x110x12-48b667c2"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     }
    ]
   },
@@ -4651,15 +4637,15 @@
     },
     {
      "route": "plate",
-     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+     "why": "M16 底板，孔全落到格上以后：最低的平面上没有两个能插销的孔"
     },
     {
      "route": "adapt",
      "why": "十族夹法都没有成的"
     },
     {
-     "route": "lug",
-     "why": "找不到三处接得住耳又不堵孔的地方"
+     "route": "part",
+     "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
     },
     {
      "route": "special",
@@ -4669,7 +4655,7 @@
   },
   {
    "id": "wqls_l",
-   "route": "lug",
+   "route": "part",
    "family": "工艺耳",
    "s_star": 4.66,
    "holes": 0,
@@ -4695,7 +4681,7 @@
     },
     {
      "route": "plate",
-     "why": "孔全落到格上以后：夹得住只有 3.89 倍，要求 3.93 倍"
+     "why": "M16 底板，孔全落到格上以后：夹得住只有 3.89 倍，要求 3.93 倍"
     },
     {
      "route": "adapt",

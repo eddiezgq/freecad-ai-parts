@@ -1,6 +1,6 @@
 """一个零件走哪条路、为什么（ADR-0260 S34）。纯函数：只在算好的结果里挑，不联网、不调用 AI、不重新算能不能夹。
 
-五条路便宜的在前：现成夹具 → 标准底板 → 现成的改一改 → 加工艺耳 → 专用件。头一条走得通的就是推荐；
+五条路便宜的在前：现成夹具 → 标准底板 → 现成的改一改 → 改零件（加工艺耳，或把定位孔改成标准直径）→ 专用件。头一条走得通的就是推荐；
 同一条路里有几套，挑要做的东西少的，再挑板上打孔少的，再挑夹得住倍数大的。
 """
 
@@ -12,8 +12,7 @@ from dataclasses import dataclass, field
 
 from engine.fixture import casebase as CB
 
-ROUTES = {"ready": "现成夹具", "plate": "标准底板", "adapt": "现成的改一改", "lug": "加工艺耳", "special": "专用件"}
-NOTHING_MADE = ("ready", "plate", "lug")          # 夹具这边什么都不用做：不打孔、不做件
+ROUTES = {"ready": "现成夹具", "plate": "标准底板", "adapt": "现成的改一改", "part": "改零件", "special": "专用件"}
 JAWS = "照零件加工的钳口、爪"
 SHELF = ("架上没有", "架上不够", "现有底板放不下，起一块新的")   # 不算专做：常备件、共用底板
 
@@ -60,4 +59,4 @@ def guess(near: Sequence[tuple[str, float]], routes: Mapping[str, str], fallback
     return sorted(fallback, key=lambda r: (-votes[r], list(fallback).index(r)))
 
 
-__all__ = ["JAWS", "NOTHING_MADE", "ROUTES", "SHELF", "Option", "explain", "guess", "kind", "pick"]
+__all__ = ["JAWS", "ROUTES", "SHELF", "Option", "explain", "guess", "kind", "pick"]

@@ -54,7 +54,7 @@ def test_every_part_has_a_route_or_a_reason():
         assert all(x["why"] and x["why"] != "没有算过" for x in r["skipped"]), r["id"]
         if r["route"]:
             assert r["s_star"] >= 3.93, r["id"]
-        if r["route"] in RT.NOTHING_MADE:
+        if r["route"] in ("ready", "plate") or r.get("family") == "工艺耳":
             assert not r["make"] and not r["holes"], r["id"]
         if r["route"] == "special":
             assert r["make"], r["id"]
@@ -86,7 +86,7 @@ def test_new_part_tries_the_guess_then_only_cheaper_routes(tmp_path, monkeypatch
     monkeypatch.setattr(TR.TK, "row", row)
     monkeypatch.setattr(TR, "std", lambda *a: tried.append("std") or {"verdict": "passed", "method": m})
     monkeypatch.setattr(TR, "lug", lambda *a: tried.append("lug"))
-    monkeypatch.setattr(TR.RT, "guess", lambda *a: ["plate", "adapt", "ready", "lug", "special"])
+    monkeypatch.setattr(TR.RT, "guess", lambda *a: ["plate", "adapt", "ready", "part", "special"])
     r = TR.one("block", str(tmp_path / "b.step"), say=lambda s: None)
     assert q and tried == ["std", "vise", "chuck"] and r["route"] == route
     assert [x["route"] for x in r["skipped"]] == ([] if vise else ["ready"])

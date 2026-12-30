@@ -5,8 +5,9 @@
  "tried": [
   {
    "thread": "M16",
+   "pins": false,
    "family": "site",
-   "seconds": 9.7,
+   "seconds": 11.5,
    "outcome": "failed",
    "why": [
     "没有两个互相垂直的侧面能靠定位柱",
@@ -14,7 +15,20 @@
     "支承围不住零件重心",
     "外形上找不到三处能把零件定死的靠点"
    ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 9.4,
+   "outcome": "failed",
+   "why": [
+    "最低的平面上没有两个能插销的孔",
+    "没有两个互相垂直的侧面能靠定位柱",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "支承围不住零件重心"
+   ]
   }
  ],
- "seconds": 10.3
+ "seconds": 21.8
 }

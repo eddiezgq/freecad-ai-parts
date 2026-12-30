@@ -5,8 +5,20 @@
  "tried": [
   {
    "thread": "M16",
+   "pins": false,
    "family": "site",
-   "seconds": 125.7,
+   "seconds": 108.2,
+   "outcome": "failed",
+   "s_star": 3.89,
+   "why": [
+    "夹得住只有 3.89 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 107.0,
    "outcome": "failed",
    "s_star": 3.89,
    "why": [
@@ -14,5 +26,5 @@
    ]
   }
  ],
- "seconds": 127.5
+ "seconds": 217.5
 }
