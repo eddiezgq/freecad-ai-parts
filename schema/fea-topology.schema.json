@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eddiezgq/freecad-ai-parts/schema/fea-topology.schema.json",
   "title": "三维拓扑优化（fea-topology/1）",
-  "description": "ADR-0355：在一个有限元算例上，给定用料比使刚度最大，去掉多余材料。优化器自己的数只用来找形状；强度和变形的结论来自对新实体重新做的有限元。",
+  "description": "ADR-0355：在一个有限元算例上，给定用料比使刚度最大，或给定安全系数找最轻（ADR-0366），去掉多余材料。优化器自己的数只用来找形状；强度和变形的结论来自对新实体重新做的有限元。",
   "type": "object",
   "properties": {
     "format": {"const": "fea-topology/1"},
@@ -11,7 +11,17 @@
     "volume_ratios": {
       "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
       "items": {"type": "number", "minimum": 0.05, "maximum": 0.95},
-      "description": "留下的材料占原零件体积的比例（含保留区）。写几个就各优化一次，给出重量—刚度曲线"
+      "description": "留下的材料占原零件体积的比例（含保留区）。写几个就各优化一次，给出重量—刚度曲线。与 goal 二选一"
+    },
+    "goal": {
+      "type": "object",
+      "description": "ADR-0366：不给用料比，给要求，由程序找满足要求的最轻形状。达没达标只看对新实体重新做的有限元",
+      "properties": {
+        "type": {"const": "lightest"},
+        "safety_factor": {"type": "number", "minimum": 1, "maximum": 100, "description": "对屈服的安全系数至少多少；每个工况都要达到，口径与有限元核查一致"},
+        "displacement_max_mm": {"type": "number", "exclusiveMinimum": 0, "description": "最大位移不超过多少；不写 = 不限制"}
+      },
+      "required": ["type", "safety_factor"], "additionalProperties": false
     },
     "min_size_mm": {"type": "number", "exclusiveMinimum": 0, "description": "最小壁厚、杆粗。过滤长度按它定，与网格无关"},
     "keep": {
@@ -73,13 +83,18 @@
     },
     "source": {"type": "string", "minLength": 1, "description": "起草来源：原话，或“手工”"}
   },
+  "oneOf": [{"required": ["volume_ratios"]}, {"required": ["goal"]}],
   "allOf": [
+    {
+      "if": {"required": ["goal"]},
+      "then": {"properties": {"verify": {"const": true}, "edits": false}}
+    },
     {
       "if": {"required": ["edits"]},
       "then": {"properties": {"volume_ratios": {"maxItems": 1}, "cad": {"const": true}, "manufacturing": {"properties": {"uniform_along": false}}}}
     }
   ],
-  "required": ["format", "name", "study", "volume_ratios", "min_size_mm"],
+  "required": ["format", "name", "study", "min_size_mm"],
   "additionalProperties": false,
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$"},

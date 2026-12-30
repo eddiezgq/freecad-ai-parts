@@ -108,7 +108,7 @@ def _gui_filters_work(doc, pipe):
             FreeCADGui.runCommand("FEM_PostCreateFunctions", 0)
             pump()
             plane = next(o for o in doc.Objects if o.TypeId == "Fem::FemPostPlaneFunction")
-            plane.Normal = FreeCAD.Vector(1, 0, 0)
+            setattr(plane, "PlaneNormal" if hasattr(plane, "PlaneNormal") else "Normal", FreeCAD.Vector(1, 0, 0))     # 26.3 改名
             f.Function = plane
             doc.recompute()
             pump()
