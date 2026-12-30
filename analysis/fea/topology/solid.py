@@ -53,7 +53,26 @@ def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
     cut = tuple(slice(pad, -pad) for _ in range(3))
     gone = (on & ~reach)[cut] & model["active"] & ~model["keep"]
     total = float((on[cut] & model["active"]).sum())
+    bars = _bridges(gone, (on & reach)[cut] & model["active"])
+    if bars.any():                                                # 两头都连着的细杆在受力：补厚，不去掉（去掉就断，细则-F23）
+        whole = np.zeros_like(on)
+        whole[cut] = bars
+        fat = _thicken(on, whole, width, h)[cut] & model["active"]
+        gone, rho = gone & ~bars, np.where(fat, np.maximum(rho, 1.0), rho)
     return np.where(gone, 0.0, rho), float(gone.sum() / total) if total else 0.0
+
+
+def _bridges(gone, rest):
+    """gone 里连着 rest 两处以上（两处互不相邻）的那些块"""
+    out = np.zeros_like(gone)
+    around = np.ones((3, 3, 3), bool)
+    parts, n = label(gone, around)
+    for k in range(1, n + 1):
+        one = parts == k
+        touch = binary_dilation(one, around) & rest
+        if label(touch, around)[1] >= 2:
+            out |= one
+    return out
 
 
 def _rolls(on, width, h):
