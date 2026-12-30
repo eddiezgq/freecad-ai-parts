@@ -1,0 +1,28 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_countershaft",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 0.1,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有够大、放平后在最下面的平面"
+   ]
+  }
+ ],
+ "seconds": 1.0
+}

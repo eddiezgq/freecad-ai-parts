@@ -285,6 +285,11 @@ def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
             if not good:
                 note(ratio, None, bad)
                 continue
+            if why := _not_makeable(items, res, size):           # 壁太薄、制造约束不满足的，再轻也不算：往上加料再试，不白算有限元
+                t = note(ratio, None, why)
+                if res.get("thinnest_mm") and res["thinnest_mm"] < THICK_SHARE * size:
+                    t["wall"] = round(res["thinnest_mm"] / (THICK_SHARE * size), 3)
+                continue
             try:
                 t = note(ratio, _look_quick(M, study, res["step_path"]))
             except (solve.Cancelled, core.Cancelled):
@@ -297,7 +302,7 @@ def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
             kept[ratio] = (r, built if "facets" in res else None)       # 小平面实体已经做好的，选中后不重做
         top = lightest.best(tries)
         if top is None:
-            return {**told, "tries": tries, "state": "none", "text": f"试了 {len(tries)} 次都没有达到安全系数 {want:g}：把最小壁厚调小，或让零件本身更厚实"}, []
+            return {**told, "tries": tries, "state": "none", "text": f"试了 {len(tries)} 次都没有做出合格的形状（安全系数 {want:g}、最小壁厚都要够）：把最小壁厚调小，或让零件本身更厚实"}, []
         solve.progress(f"留 {top['ratio'] * 100:.0f} % 的达标，做完整核查")
         ratio = top["ratio"]
         r, built = kept[ratio]
@@ -321,6 +326,14 @@ def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
     more.append(trust.item("够不够轻", trust.PASS if st != "rough" else trust.UNKNOWN, words[st], None if st != "rough" else "以这个方案的用料比为准，用“按用料比”再往下试"))
     one["trust"] = {"items": one["trust"]["items"] + more, "verdict": trust.verdict(one["trust"]["items"] + more)}
     return {**told, "tries": tries, "state": st, "text": words[st]}, [one]
+
+
+def _not_makeable(items: list[dict], res: dict, size: float) -> str | None:
+    """实体做成了，但壁厚或制造约束没过：为什么不要它"""
+    bad = next((i for i in items if i["verdict"] != trust.PASS), None)
+    if bad is None:
+        return None
+    return f"最薄处只有 {res['thinnest_mm']:.1f} mm，不到最小壁厚的 {THICK_SHARE * 100:.0f} %（{THICK_SHARE * size:g} mm）" if bad["name"] == "最小壁厚" else bad["text"]
 
 
 def _short(goal: dict, w: dict) -> str:

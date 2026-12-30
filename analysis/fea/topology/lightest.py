@@ -1,6 +1,7 @@
 """按安全系数找最轻的形状（细则-F23，ADR-0366）：外层来回试用料比。这里只有“下一次试多少”的判断，不碰有限元，好单独测。
 
-每试一次得到“余量”：安全系数 ÷ 要求（填了最大位移的，再和 限值 ÷ 实际位移 取小的）。不小于 1 就是达标；没做成形状的没有余量，算不达标。
+每试一次得到“余量”：安全系数 ÷ 要求（填了最大位移的，再和 限值 ÷ 实际位移 取小的）。不小于 1 就是达标；没做成形状的没有余量，算不达标；
+做成了但壁太薄的也算不达标，记下 wall = 最薄处 ÷ 允许的最薄，下一次按它加料。
 """
 
 from __future__ import annotations
@@ -27,6 +28,11 @@ def _pair(tries):
     hi = min(good, key=lambda t: t["ratio"]) if good else None
     bad = [t for t in tries if t not in good and (hi is None or t["ratio"] < hi["ratio"])]
     return hi, max(bad, key=lambda t: t["ratio"]) if bad else None
+
+
+def _for_wall(t: dict) -> float:
+    """壁不够厚的那次：壁厚大约和用料成正比，差多少补多少"""
+    return t["ratio"] * AIM / t["wall"]
 
 
 def best(tries: list[dict]) -> dict | None:
@@ -61,7 +67,7 @@ def ask(tries: list[dict], start_margin: float, floor: float) -> float:
         gap = hi["ratio"] - lo["ratio"]
         a = min(b, lo["ratio"] + max(CLOSE, 0.25 * gap))
         if lo["margin"] is None:                                    # 下面那个是断的、做不成的：对半试
-            aim = max(aim, (hi["ratio"] + lo["ratio"]) / 2)
+            aim = max(aim, _for_wall(lo) if lo.get("wall") else (hi["ratio"] + lo["ratio"]) / 2)
     elif lo and lo["margin"] is None:
-        aim = max(aim, lo["ratio"] + 0.1)
+        aim = max(aim, max(_for_wall(lo), lo["ratio"] + 0.05) if lo.get("wall") else lo["ratio"] + 0.1)
     return round(min(max(aim, a), max(a, b)), 3)

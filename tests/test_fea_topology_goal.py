@@ -20,7 +20,7 @@ def go(monkeypatch, tmp_path):
     """law(用料) → 各静力步的安全系数；None 是断开；full：完整核查时应力高多少"""
     from analysis import fea
 
-    def run(law, goal=None, full=1.0, least=0.0, own=(3.0,), move=lambda _r: 0.1, verdict="pass"):
+    def run(law, goal=None, full=1.0, least=0.0, own=(3.0,), move=lambda _r: 0.1, verdict="pass", wall=lambda _r: 6.0):
         now = {}
 
         class P:
@@ -39,7 +39,8 @@ def go(monkeypatch, tmp_path):
             now.setdefault("bounds", []).append(r["bound"])
             if law(ratio) is None:
                 return {}, [trust.item("连通", trust.FAIL, "没有连成一块")], None, False
-            return {"step_path": "x", "volume_mm3": 1000 * ratio}, [], None, True
+            t = wall(ratio)
+            return {"step_path": "x", "volume_mm3": 1000 * ratio, "thinnest_mm": t}, [trust.item("最小壁厚", trust.PASS if t >= 4.8 else trust.UNKNOWN, f"{t}")], None, True
 
         def finish(_M, r, ratio, *_a, **k):
             assert k["deliver"] is False
@@ -49,7 +50,7 @@ def go(monkeypatch, tmp_path):
         monkeypatch.setattr(T, "_finish", finish)
         M = {"active": P.active, "keep": P.keep, "size": (1, 1, 1), "faces": {}, "keep_faces": []}
         run.bounds = now.setdefault("bounds", [])
-        return T._lightest(M, P(), {"min_size_mm": 2, "goal": {"type": "lightest", "safety_factor": 2.0, **(goal or {})}}, {"own": 1}, "ccx", tmp_path, {}, 7e4, 0.33, 2700, None)
+        return T._lightest(M, P(), {"min_size_mm": 6, "goal": {"type": "lightest", "safety_factor": 2.0, **(goal or {})}}, {"own": 1}, "ccx", tmp_path, {}, 7e4, 0.33, 2700, None)
     return run
 
 
@@ -130,6 +131,16 @@ def test_stopped_early_keeps_what_already_passed(go, monkeypatch):
     n.clear()
     with pytest.raises(core.Cancelled):
         go(lambda r: (3.1 * r,))
+
+
+def test_shape_with_a_wall_too_thin_is_not_delivered(go):
+    """够结实但壁太薄（服务器 7.13.8：留 48 %、安全系数够，外缘的壁 4.3 mm，要求 6）：不交出去，往上加料，给壁够厚的那个"""
+    g, [d] = go(lambda r: (4.2 * r,), wall=lambda r: 10 * r)      # 48 % 就够结实，壁要 48 % 以上才够
+    assert d["trust"]["verdict"] == "pass" and g["state"] == "found"
+    g, [d] = go(lambda r: (6 * r,), own=(9.0,), wall=lambda r: 9 * r)       # 34 % 就够结实，壁要 53.4 %
+    thin = [t for t in g["tries"] if t["margin"] is None]
+    assert thin and all("不到最小壁厚" in t["why"] for t in thin)
+    assert d["trust"]["verdict"] == "pass" and 0.533 <= T.lightest.best(g["tries"])["ratio"] <= 0.57
 
 
 STUDY = {"format": "fea-study/1", "name": "a", "bodies": [{"id": "b", "step_path": "b.step", "material": "6061-T6"}], "supports": [{"type": "fixed", "body": "b", "faces": [1]}],

@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "nist_ftc_08",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 94.2,
+   "outcome": "failed",
+   "s_star": 3.65,
+   "why": [
+    "夹得住只有 3.65 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 64.4,
+   "outcome": "failed",
+   "s_star": 3.65,
+   "why": [
+    "夹得住只有 3.65 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 174.7
+}

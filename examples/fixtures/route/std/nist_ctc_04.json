@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "nist_ctc_04",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "pins": false,
+   "family": "site",
+   "seconds": 94.1,
+   "outcome": "failed",
+   "s_star": 2.82,
+   "why": [
+    "夹得住只有 2.82 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "thread": "M16",
+   "pins": true,
+   "family": "site",
+   "seconds": 85.5,
+   "outcome": "failed",
+   "s_star": 2.82,
+   "why": [
+    "夹得住只有 2.82 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 208.4
+}

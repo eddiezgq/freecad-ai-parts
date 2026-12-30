@@ -1,4 +1,5 @@
 {
+"最薄处只有 {} mm，不到最小壁厚的 {} %（{} mm）": "the thinnest spot is only {} mm, below {} % of the minimum wall ({} mm)",
 "　第 {} 次，留 {} %：安全系数 {}，最大位移 {} mm，{}": "  Try {}, keeping {} %: safety factor {}, largest displacement {} mm, {}",
 "　第 {} 次，留 {} %：没做成（{}）": "  Try {}, keeping {} %: no usable shape ({})",
 "不够": "not enough",
@@ -47,7 +48,7 @@
 "留 {} % 的达标，做完整核查": "Keeping {} % meets the requirement; running the full check",
 "第 {} 次试：留 {} %": "Try {}: keeping {} %",
 "要看应力的地方没有材料": "there is no material where stress should be checked",
-"试了 {} 次都没有达到安全系数 {}：把最小壁厚调小，或让零件本身更厚实": "{} tries did not reach a safety factor of {}: use a smaller minimum wall, or make the part itself sturdier",
+"试了 {} 次都没有做出合格的形状（安全系数 {}、最小壁厚都要够）：把最小壁厚调小，或让零件本身更厚实": "{} tries gave no acceptable shape (safety factor {} and the minimum wall must both be met): use a smaller minimum wall, or make the part itself thicker",
 "试满 {} 次还没夹准，可能还能再轻": "the limit of {} tries was reached before it was pinned down; a lighter shape may exist",
 "照草图重建的截面和求交得到的不一样": "the section rebuilt from the sketch differs from the one obtained by intersection",
 "接着改这个方案": "Keep editing this design",

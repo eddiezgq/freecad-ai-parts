@@ -273,12 +273,14 @@ def fused(q: Part, boxes: Sequence) -> object | None:
     from OCP.BRepCheck import BRepCheck_Analyzer
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
     from OCP.gp import gp_Pnt
-    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
 
     from tools.fixture_m1 import extract_part_occ as X
     s = q.shape
     for lo, hi in boxes:
         s = BRepAlgoAPI_Fuse(s, BRepPrimAPI_MakeBox(gp_Pnt(*lo), gp_Pnt(*hi)).Shape()).Shape()
+    if s.IsNull() or not X._items(s, TopAbs_FACE):                          # 布尔运算没做成，给了个空的
+        return None
     s = X.whole(s)
     return s if len(X._items(s, TopAbs_SOLID)) == 1 and BRepCheck_Analyzer(s).IsValid() else None
 

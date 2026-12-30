@@ -1,0 +1,145 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_scan_base",
+ "verdict": "passed",
+ "method": {
+  "thread": "M16",
+  "family": "site",
+  "seconds": 3.3,
+  "outcome": "passed",
+  "s_star": 4.62,
+  "torque": [
+   0.851,
+   1.0
+  ],
+  "pieces": 10,
+  "made": 7,
+  "bom": {
+   "fixture_element.fap-design.css-m16-175x60x40-a50-z35-efa8d5d8c6": 3,
+   "fixture_element.fap-design.dbp-m16-600x400x50": 1,
+   "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 3,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+  },
+  "studs": {
+   "stud-m16x160": 3
+  },
+  "plate": {
+   "thread": "M16",
+   "size_mm": [
+    600.0,
+    400.0,
+    50.0
+   ],
+   "holes": [
+    [
+     -168.5,
+     -75.0,
+     null,
+     "侧定位柱1"
+    ],
+    [
+     -68.5,
+     -75.0,
+     null,
+     "压板2"
+    ],
+    [
+     81.5,
+     -75.0,
+     null,
+     "侧定位柱2"
+    ],
+    [
+     -68.5,
+     -25.0,
+     null,
+     "支承2"
+    ],
+    [
+     -218.5,
+     25.0,
+     null,
+     "侧定位柱3"
+    ],
+    [
+     -168.5,
+     25.0,
+     null,
+     "支承1"
+    ],
+    [
+     81.5,
+     25.0,
+     null,
+     "支承3"
+    ],
+    [
+     131.5,
+     25.0,
+     null,
+     "压板3"
+    ],
+    [
+     -168.5,
+     75.0,
+     null,
+     "压板1"
+    ]
+   ],
+   "box": [
+    -236.0,
+    -194.0,
+    250.5,
+    194.0
+   ],
+   "feet": [
+    [
+     -168.5,
+     165.0,
+     18.438
+    ],
+    [
+     -68.5,
+     -165.0,
+     18.438
+    ],
+    [
+     221.5,
+     25.0,
+     18.438
+    ]
+   ]
+  },
+  "off_grid": 0,
+  "access": {
+   "status": "fail",
+   "top_open": null,
+   "top_tool_mm": null,
+   "top_left": {
+    "50": [
+     1.0,
+     0.852
+    ],
+    "32": [
+     1.0,
+     0.853
+    ],
+    "20": [
+     1.0,
+     0.855
+    ],
+    "16": [
+     1.0,
+     0.856
+    ],
+    "10": [
+     1.0,
+     0.856
+    ]
+   },
+   "others": []
+  }
+ },
+ "tried": [],
+ "seconds": 3.6
+}

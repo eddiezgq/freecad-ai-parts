@@ -71,3 +71,10 @@ def test_thin_bar_between_two_blocks_is_thickened_whisker_is_removed():
     assert (r[13:20, 2:4, 2:4] == 0).all() and gone > 0
     r, _gone = solid.drop_thin(M, v, 6.0)
     assert (r[13:27, 9:11, 9:11] == 0).all()                       # 按用料比优化时照旧去掉
+
+
+def test_thin_wall_tells_how_much_to_add():
+    """壁太薄的那次知道差多少：按差的比例加料，不一次只加 10 %（修之前四次都不够厚，第五次才碰上，没夹准）"""
+    tries = [{"ratio": 0.29, "margin": None, "wall": 0.544}]
+    assert L.ask(tries, 4.5, 0.05) == pytest.approx(0.544, abs=0.002)
+    assert L.ask([{"ratio": 0.29, "margin": None}], 4.5, 0.05) == pytest.approx(0.39)
