@@ -254,7 +254,8 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
             k = len(tries)
             solve.progress(f"第 {k + 1} 次试：留 {ratio * 100:.0f} %")
             r = stress.optimize(P, M["size"], look, ratio, nu, watch=(lambda *a, k=k: watch(k, *a)) if watch else None)
-            res, items, _field, good = _build(M, r, ratio, spec, out, grey=False, sketch=True)
+            built = _build(M, r, ratio, spec, out, grey=False, sketch=True)
+            res, items, _field, good = built
             bad = next((i["text"] for i in items if i["verdict"] == trust.FAIL), None)
             if not good:
                 note(ratio, None, bad)
@@ -267,13 +268,14 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
                 note(ratio, None, f"有限元没有算成：{str(e)[:120]}")
                 continue
             t["mass_kg"] = round(res["volume_mm3"] * 1e-9 * density, 5)
-            kept[ratio] = r
+            kept[ratio] = (r, built if "facets" in res else None)       # 小平面实体已经做好的，选中后不重做
         top = lightest.best(tries)
         if top is None:
             return {**told, "tries": tries, "state": "none", "text": f"试了 {len(tries)} 次都没有达到安全系数 {want:g}：把最小壁厚调小，或让零件本身更厚实"}, []
         solve.progress(f"留 {top['ratio'] * 100:.0f} % 的达标，做完整核查")
-        r, ratio = kept[top["ratio"]], top["ratio"]
-        one = _finish(M, r, ratio, spec, study, ccx, out, base_work, E, *_build(M, r, ratio, spec, out, grey=False), deliver=False)
+        ratio = top["ratio"]
+        r, built = kept[ratio]
+        one = _finish(M, r, ratio, spec, study, ccx, out, base_work, E, *(built or _build(M, r, ratio, spec, out, grey=False)), deliver=False)
         w = _worst(json.loads((Path(one["verify_dir"]) / "result.json").read_text(encoding="utf-8"))) if one.get("verify_dir") and one.get("verify") else None
         m = lightest.margin(goal, w["safety"], w["move"]) if w else None
         if m is not None and m < 1:                               # 细算下来不够：记成没达标，往上再试
