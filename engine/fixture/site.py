@@ -96,6 +96,12 @@ def presses(v: EC.View, e: EC.End, pts: Sequence[tuple], edge: float, firm) -> l
     return out
 
 
+def _allowed(v: EC.View):
+    """标准孔系底板上只许落在加的耳上（EP.ONLY）：返回判断函数，点是放好以后的 (x, y)"""
+    bs = [[S._rot(v.m, c) for c in b] for b in EP.ONLY]
+    return lambda q: not bs or any(all(min(a[k], b[k]) <= q[k] - v.off[k] <= max(a[k], b[k]) for k in (0, 1)) for a, b in bs)
+
+
 def _few(pts: Sequence[tuple], n: int) -> list[tuple]:
     """散开取 n 个（四角先）"""
     return PN._spread(list(pts), n)
@@ -442,6 +448,9 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
     if firm is None:
         out.why.append("没给零件实体，哪里厚实、柱碰不碰零件都查不了")
         return out
+    if EP.ONLY and k != len(EP.ONLY):
+        out.why.append("支承数和加的耳数对不上")
+        return out
     vs = F4.views(geom, _p("base_area_min_frac"))
     for v in vs:
         v.exact = firm.hits
@@ -454,6 +463,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
         return p
     for first in sorted((p for p in plates if F.is_drilled(p)), key=lambda p: F._plate_thread(p)[2]):
         d = F._plate_thread(first)[2]
+        if EP.SYSTEM is not None and d != EP.SYSTEM:
+            continue
         plate = F.drilled_plate(F.DRILL_LENGTHS[-1], F.DRILL_WIDTHS[-1], first).comp
         i = A.plate_info(plate)                            # 同 flat4：试摆的板面放大，摆好再换成装得下的最小一档
         pl = replace(i, W=i.L, y0=i.x0, ny=i.nx, py=i.px)
@@ -470,6 +481,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             for z0 in [EP.NEST_T_MM] if nest else [*hs, *(z for z in EP.raises(PN.RAISE_MM) if z > max(hs))]:
                 v, n_ok = EC.moved(v0, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, z0 - e0.z)), 0
                 hows = PN.pairs(PN.holes(v)) if by_pins else sides(v, plate, pl) if ent["by"] == "sides" else outline(v, plate, pl, firm, ent["by"] in ("round", "turned"), nest, ent["by"] == "turned")
+                if EP.STRICT:                              # 标准孔系底板：定位件的孔差不成整数格的不要
+                    hows = [q for q in hows if (c := [x.origin[:2] for x in q.pieces] if isinstance(q, EC.Try) else [(x.x, x.y) for x in q]) and not any(EP.off_grid(x, c[0]) for x in c)]
                 if not hows:
                     why.append(NO_WAY[ent["by"]])
                     continue
@@ -496,7 +509,8 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                         cache_["phase"] = ph
                         lim = press0[0][4] * _p("stress_band") + 1e-12        # 先只用应力低的一批
                         away = [((h.x, h.y), (D + EP._ceil5(max(2.0 * d, h.d + 10.0))) / 2 + _p("support_gap_min_mm")) for h in how] if by_pins else [(p.origin[:2], max((D + EP._ceil5(2.0 * d)) / 2 + 3.0, 2.0 * d)) for p in how.pieces]
-                        clear = lambda q: all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away))      # noqa: B023
+                        may = _allowed(v)
+                        clear = lambda q: may(q) and all(math.dist(q[:2], c) >= r for c, r in ([] if nest else away))      # noqa: B023
                         rest = [q for r in rest0 for q in _few([q for q in r if clear(q)], int(_p("rest_max") / len(rest0)))]
                         for good in ([q for q in press0 if q[4] <= lim and clear(q)], [q for q in press0 if clear(q)]):
                             press, w = strapped(v, good, int(_p("press_max")), pool, plate, pl, cache_, known)
@@ -506,7 +520,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                                 why.append("躲开定位件以后，压点或支承点不够")
                                 continue
                             n0 = tried
-                            for m in range(min(k, int(_p("clamp_max"))), 1, -1):
+                            for m in (k,) if EP.ONLY else range(min(k, int(_p("clamp_max"))), 1, -1):      # 加的耳每只都要压住，耳根分力就是这么算的
                                 sets = picks(rest, press, k, m, cg, gap)
                                 if nest:                    # 整面托着：受力点取底面四角和各压点正下方
                                     corner = _few([q for r in rest0 for q in r], 4)

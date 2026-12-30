@@ -393,7 +393,7 @@ def _straps(t: Try, v: View, press, pool, plate, pl, cache_: dict, room: tuple[f
         got = []
         for u in sorted(DIRS, key=lambda q: q[0] * out[0] + q[1] * out[1]):            # 从外往里伸的先
             n = 0
-            for a in REACH if not EP.GRID else sorted(REACH, key=lambda a: (EP.off_grid((x - u[0] * a, y - u[1] * a), phase), a)):
+            for a in REACH if not EP.GRID else [a for a in REACH if not EP.off_grid((x - u[0] * a, y - u[1] * a), phase)] if EP.STRICT else sorted(REACH, key=lambda a: (EP.off_grid((x - u[0] * a, y - u[1] * a), phase), a)):
                 bc = _cell(pl, x - u[0] * a, y - u[1] * a)
                 bx, by = x - u[0] * a, y - u[1] * a
                 if _hits(v, A.Box((bx - d / 2, by - d / 2, 0.0), (bx + d / 2, by + d / 2, z))):
