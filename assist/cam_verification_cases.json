@@ -5144,6 +5144,36 @@
    "en": "flowline on a non-uniform ruled face: adjacent line spacing ≤ stepover (widest was 10.58 mm before the fix)"
   },
   "source": "ADR-0369"
+ },
+ {
+  "id": "CAM-596",
+  "test": "tests/test_cam_blend_0370.py::test_along_closed_circles_concentric_rings",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工：R10 与 R30 两同心圆（方向相反、起点错开）之间渐变成 11 圈同心圆，每圈半径误差 ≤ 0.02 mm、都同向",
+   "en": "blend finishing: between R10 and R30 concentric circles (opposite direction, offset start) 11 concentric rings, radius error ≤ 0.02 mm, same direction"
+  },
+  "source": "ADR-0370"
+ },
+ {
+  "id": "CAM-597",
+  "test": "tests/test_cam_blend_0370.py::test_fc_blend_end_to_end",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工整步：穹顶上直线与圆弧引导线之间（沿 / 横跨）刀尖高度与解析解差 ≤ 0.02 mm，计算没有错误级检查",
+   "en": "blend finishing end to end: on a dome between a line and an arc guide (along / across) tool-tip height within 0.02 mm of analytic, no error-level checks"
+  },
+  "source": "ADR-0370"
+ },
+ {
+  "id": "CAM-598",
+  "test": "tests/test_cam_blend_0370.py::test_along_open_lines_auto_orient",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工：两条平行引导线（第二条反着画）之间 21 条、相邻行距误差 0、方向自动对齐、往复",
+   "en": "blend finishing: between two parallel guides (second drawn reversed) 21 passes, stepover error 0, direction auto-aligned, zig-zag"
+  },
+  "source": "ADR-0370"
  }
 ]
 }

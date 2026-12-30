@@ -9,15 +9,17 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from analysis.cam import boundary as BD
 from analysis.cam import finish3d as F3
 
-KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline")
+KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline", "blend")
 TITLES = {"steep_shallow": "陡缓分区精加工", "scallop": "等残高精加工", "pencil": "清根", "rest_finish": "三维残料精加工",
           "flat": "平坦区精加工", "spiral": "螺旋精加工", "radial": "放射精加工", "parallel": "平行精加工",
-          "zlevel": "等高精加工", "project": "投影精加工", "flowline": "流线精加工"}
+          "zlevel": "等高精加工", "project": "投影精加工", "flowline": "流线精加工", "blend": "混合精加工"}
 # 三维残料精加工的参考刀：前面这些工序里最后一把（ADR-0168 第 2 节 6）
-FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline", "surface",
+FINISH_KINDS = ("steep_shallow", "scallop", "pencil", "rest_finish", "flat", "spiral", "radial", "parallel", "zlevel", "project", "flowline", "blend", "surface",
                 "waterline")
 
 
@@ -151,7 +153,7 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
     wall_clearance_mm（离陡壁距离）、angle_deg（平行角度；"slope" = 沿缓区等高线方向，ADR-0188）、flat_deg（陡缓分区：坡度小于它的
     让给平坦区工序；平坦区工序：只铣坡度小于它的地方，缺省 0.1° 即真平面，ADR-0188）、bitangency_deg（双切角，缺省 20）、pencil_offsets（清根偏置次数）、
     pencil_overthick_mm（清根加厚）、pencil_order（shortest / inside_out / outside_in）、pencil_dir（any / climb / conventional / both）、
-    pencil_updown（both / down / up）——清根（ADR-0271）、pencil_unlimited、pencil_slope_from_deg / pencil_slope_to_deg——清根不限偏置、坡度范围（ADR-0360）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、z_order（level / area）——等高精加工按岛排序（ADR-0359）、project_curves（XY 折线表）、project_depth_mm——投影精加工（ADR-0363）、flow_faces（面名表）、flow_dir（u / v）——流线精加工（ADR-0364）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
+    pencil_updown（both / down / up）——清根（ADR-0271）、pencil_unlimited、pencil_slope_from_deg / pencil_slope_to_deg——清根不限偏置、坡度范围（ADR-0360）、updown（both / down / up）、depth_passes、depth_step_mm——平行精加工只下坡 / 多层（ADR-0358）、z_order（level / area）——等高精加工按岛排序（ADR-0359）、project_curves（XY 折线表）、project_depth_mm——投影精加工（ADR-0363）、flow_faces（面名表）、flow_dir（u / v）——流线精加工（ADR-0364）、blend_curves（两条 XY 折线）、blend_mode（along / across）——混合精加工（ADR-0370）、rest_ref（指定参考刀 {d, corner_r}）、rest_pattern（steep_shallow / along /
     across）——三维残料精加工（ADR-0272；顺角、横角也用 bitangency_deg）、
     center_xy / r_in_mm / r_out_mm / inward（螺旋、放射的中心、内外半径、螺旋由外向里，ADR-0231）、
     rest_thickness_mm（残料厚度阈值，缺省 5 × 公差）、ref_tool（参考刀，cam-tool/1）、allow_side / allow_floor（余量，缺省 0）、safe_mm、
@@ -282,6 +284,35 @@ def moves(shape, spec: dict, *, top: float, stock_hi_z: float, prev_ops=()) -> t
             raw = F3.project_curves(mesh, c, curves, tol, floor=floor)
             info = {"passes": len(raw), "faces": len(names)}
             note += f"，{len(names)} 个面、沿 {along} 向"
+        elif kind == "blend":                        # 混合精加工（ADR-0370）：两条引导线之间渐变（沿）或横跨，行距按三维距离
+            guides = spec.get("blend_curves") or []
+            if len(guides) != 2:
+                raise Finish3dError(f"{title}：要两条引导线（选两个草图，每个一条线），现在 {len(guides)} 条")
+            so_ = so if so is not None else (F3.cusp_stepover(c, cusp) or 0.5 * c.R)
+            bmode = str(spec.get("blend_mode", "along"))
+            G = np.vstack([np.asarray(g, float).reshape(-1, 2) for g in guides])   # 排线量三维距离用的刀尖高度：先在网格上算一次精确刀位、插值
+            gs = max(0.5, so_ / 4)
+            gx = np.arange(G[:, 0].min() - gs, G[:, 0].max() + 2 * gs, gs)
+            gy = np.arange(G[:, 1].min() - gs, G[:, 1].max() + 2 * gs, gs)
+            GX, GY = np.meshgrid(gx, gy)
+            GZ = F3.drop(mesh, c, np.column_stack([GX.ravel(), GY.ravel()]))["z"].reshape(GX.shape)
+            GZ = np.where(np.isfinite(GZ), GZ, np.nan)
+
+            def zgrid(P, gx=gx, gy=gy, GZ=GZ, gs=gs):
+                fx = np.clip((P[:, 0] - gx[0]) / gs, 0, len(gx) - 1.000001)
+                fy = np.clip((P[:, 1] - gy[0]) / gs, 0, len(gy) - 1.000001)
+                i, j = fx.astype(int), fy.astype(int)
+                u, v = fx - i, fy - j
+                return ((1 - u) * (1 - v) * GZ[j, i] + u * (1 - v) * GZ[j, i + 1]
+                        + (1 - u) * v * GZ[j + 1, i] + u * v * GZ[j + 1, i + 1])
+
+            try:
+                curves = F3.blend_curves(guides[0], guides[1], so_, mode=bmode, zfun=zgrid)
+            except ValueError as e:
+                raise Finish3dError(f"{title}：{e}") from e
+            raw = F3.project_curves(mesh, c, curves, tol, floor=floor)
+            info = {"passes": len(raw), "mode": bmode}
+            note += "，沿引导线渐变" if bmode == "along" else "，横跨两条引导线"
         elif kind == "zlevel":                       # 等高精加工（ADR-0264）：问渠自己的等高，坡度范围、缓处加层、平缓处补刀、顺逆铣
             dz = spec.get("step_down_fixed_mm")
             if dz is None and spec.get("step_down_max_mm"):   # 层深不超过规则切深（刀具样本，同陡缓分区 ADR-0184）
