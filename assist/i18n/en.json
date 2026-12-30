@@ -11296,5 +11296,19 @@
   "先在树里选要投影的草图（开口、封闭的线都行）": "First select the sketch to project in the tree (open or closed curves)",
   "刻入深度 mm（0 = 贴着表面）": "Engrave depth mm (0 = on the surface)",
   "投影精加工要选草图（里面要有线）": "Projection finishing needs a sketch (with curves in it)",
-  "用选中的草图": "Use selected sketches"
+  "用选中的草图": "Use selected sketches",
+  "流线精加工": "Flowline finishing",
+  "{}：流线方向只能是 u / v": "{}: flow direction can only be u / v",
+  "{}：流线精加工要选零件面": "{}: flowline finishing needs part faces selected",
+  "流线精加工要先在视图里点选零件面，再加工序": "Flowline finishing: pick part faces in the view first, then add the operation",
+  "流线精加工：沿哪个参数方向走（u / v，另一个方向按行距排；ADR-0364）": "Flowline finishing: which parameter direction to cut along (u / v; passes are spaced along the other; ADR-0364)",
+  "先在视图里点选要顺着它走的零件面": "First pick the part faces to follow in the view",
+  "沿 u 向（v 向排行）": "Along u (passes spaced in v)",
+  "沿 v 向（u 向排行）": "Along v (passes spaced in u)",
+  "流线方向": "Flow direction",
+  "选中的面": "Selected faces",
+  "等残高：连续螺旋（相邻两圈接成一条螺旋，不再一圈圈下刀换行；不能和往复同用；ADR-0367）": "Scallop: continuous spiral (adjacent rings joined into one spiral, no ring-to-ring step-overs; not with zig-zag; ADR-0367)",
+  "{}：连续螺旋不能往复走（螺旋一直朝一个方向转）": "{}: a continuous spiral cannot cut zig-zag (it always turns one way)",
+  "连续螺旋（相邻两圈接成一条，不再一圈圈换行）": "Continuous spiral (join adjacent rings into one, no ring-to-ring step-overs)",
+  "等残高连续螺旋不能往复走（螺旋一直朝一个方向转）": "Scallop continuous spiral cannot cut zig-zag (it always turns one way)"
 }

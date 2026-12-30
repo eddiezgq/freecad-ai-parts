@@ -2138,13 +2138,14 @@ def _scallop_correct(mesh: Mesh, c: Cutter, loops, sa, sb, target: float, band: 
 def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0.005, stepover: float | None = None,
             region=None, floor: float | None = None, max_passes: int = 2000, order: str = "outside_in", direction: str = "any",
             max_levels: int = 0, slope_from: float = 0.0, slope_to: float = 90.0, smooth: float = 0.0,
-            junction: bool = False) -> dict:
+            junction: bool = False, spiral: bool = False) -> dict:
     """等残高（ADR-0168 第 2 节 4）：从区域边界往里一圈圈偏置，相邻两圈沿刀位面的距离 = 行距（残留高度处处相等）。
     距离按“一步一个行距”往里推：每一步算网格结点到上一圈的三维距离（刀位面上的直线距离，一步很短，近似曲面距离），
     取“已走距离 + 这一步距离”的等值线作下一圈。region：区域布尔图（与内部网格同形状）的生成函数 g → mask，缺省整个零件。
     对标参数（ADR-0270，缺省 = 原来的做法）：order 里外顺序（outside_in / inside_out / shortest）；direction 走刀方向（any / climb /
     conventional / both，顺铣 = 没铣的一侧在右边）；max_levels 只出离边界最近的几层（0 = 不限）；slope_from / slope_to 只铣接触点坡度在范围里的地方；
     smooth 偏置倒圆距离（mm，每点离原圈不超过它）；junction 交汇处补刀（铺满时在“最后一层 + 半个行距”处再出一层）。
+    spiral 连续螺旋（ADR-0367）：相邻两层一一对应的整圈接成一条螺旋（XY 在两圈之间按转过的弧长插值、刀位逐点精确），不再一圈圈下刀换行。
     返回 {"paths": [闭环 (M,3)，按 order 排好], "level": [每条刀路的层号，0 起], "stepover", "grid", "dist", "levels"}。"""
     if order not in ("outside_in", "inside_out", "shortest"):
         raise ValueError(f"等残高里外顺序只能是 outside_in / inside_out / shortest，现在是 {order}")
@@ -2154,6 +2155,8 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
         raise ValueError(f"坡度范围要 0° ≤ 起 < 止 ≤ 90°，现在是 {slope_from}° ~ {slope_to}°")
     if max_levels < 0 or smooth < 0:
         raise ValueError("限圈数、偏置倒圆距离不能小于 0")
+    if spiral and direction == "both":
+        raise ValueError("等残高连续螺旋不能往复走（螺旋一直朝一个方向转）")
     fl = mesh.zmin if floor is None else float(floor)
     so = stepover if stepover is not None else cusp_stepover(c, cusp)
     if so is None:
@@ -2242,8 +2245,18 @@ def scallop(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: float = 0
     lv = [k for k, loops in enumerate(rings) for _ in loops]
     if xy and smooth > 0:                              # 偏置倒圆（ADR-0270 第 5 条）：只改出刀路的圈，下一圈仍按原圈推
         xy = [smooth_ring(L, smooth) for L in xy]
+    n_spiral = 0
+    if xy and spiral:                                  # 连续螺旋（ADR-0367）：先定每圈转向，再在 XY 里接，最后统一算精确刀位
+        xy = _orient_rings(xy, inward=True, direction=direction)   # 螺旋总是从外往里接；从里往外时最后整条倒过来，转向随之反、顺逆铣仍对
+        xy, lv, n_spiral = spiral_rings(xy, lv, gap=1.5 * so, step=min(0.5, 0.25 * so))
     if xy:
         paths = refine_many(mesh, c, xy, tol, floor=fl)
+    if spiral:
+        if order == "inside_out":                      # 从里往外：整条螺旋倒着走（转向跟着反，顺逆铣仍对）
+            paths, lv = [P[::-1].copy() for P in paths[::-1]], lv[::-1]
+        elif order == "shortest":
+            paths, lv = _scallop_arrange(paths, lv, order, "any")
+        return {"paths": paths, "level": lv, "stepover": so, "grid": g, "dist": D, "levels": levels, "spirals": n_spiral}
     paths, lv = _scallop_arrange(paths, lv, order, direction)
     return {"paths": paths, "level": lv, "stepover": so, "grid": g, "dist": D, "levels": levels}
 
@@ -2280,6 +2293,96 @@ def smooth_ring(L, dist: float, iters: int = 200) -> np.ndarray:
 def _ring_area(P) -> float:
     x, y = np.asarray(P)[:, 0], np.asarray(P)[:, 1]
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def _closed2(L) -> bool:
+    L = np.asarray(L)
+    return len(L) > 3 and bool(np.allclose(L[0, :2], L[-1, :2]))
+
+
+def _orient_rings(xy, inward: bool, direction: str):
+    """连续螺旋前先定每圈转向（ADR-0367）：any = 都照第一圈的转向（螺旋要同向）；climb / conventional 按 _scallop_arrange 同一规则"""
+    rings = [np.asarray(L, float)[:, :2] for L in xy]
+    if direction == "any":
+        ref = next((L for L in rings if _closed2(L)), None)
+        want = None if ref is None else _ring_area(ref[:-1]) < 0
+    else:
+        want = inward if direction == "climb" else not inward
+    out = []
+    for L in rings:
+        if want is not None and _closed2(L) and (_ring_area(L[:-1]) < 0) != want:
+            L = L[::-1].copy()
+        out.append(L)
+    return out
+
+
+def _resample_xy(ring: np.ndarray, n: int, start_xy=None) -> np.ndarray:
+    """闭环（首尾相同）XY 按弧长等分成 n 点（不重复首点）；给了 start_xy 就从离它最近的点开始"""
+    P = np.asarray(ring, float)[:, :2]
+    if start_xy is not None:
+        k = int(np.argmin(np.hypot(*(P[:-1] - np.asarray(start_xy)[:2]).T)))
+        P = np.vstack([np.roll(P[:-1], -k, axis=0), P[k:k + 1]])
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+    t = np.linspace(0.0, s[-1], n, endpoint=False)
+    return np.column_stack([np.interp(t, s, P[:, 0]), np.interp(t, s, P[:, 1])])
+
+
+def spiral_rings(xy, lv, gap: float, step: float = 0.5):
+    """等残高连续螺旋（ADR-0367，对照 PowerMill 三维偏置的螺旋）：相邻层各一个整圈、一一对应（每点离对方不超过 gap、两边都只有这一个候选）
+    的圈接成一条：从上一圈走到下一圈的那一整圈里，第 k 点（共 N 点）XY = 两圈第 k 点按 t = k/N 插值（两圈从离得最近的点对齐、同向）。
+    一串接完，最后一圈整圈再走一遍。对不上的圈、开口段原样留着。只在 XY 里做，返回 (XY 折线表, 层号, 接成的螺旋条数)。"""
+    rings = [np.asarray(L, float)[:, :2] for L in xy]
+    full = [_closed2(L) for L in rings]
+    by_lv: dict[int, list[int]] = {}
+    for i, f in enumerate(full):
+        if f:
+            by_lv.setdefault(lv[i], []).append(i)
+
+    def near(a, b) -> bool:                               # 圈 b 的每点离圈 a 不超过 gap
+        A, B = rings[a], rings[b]
+        sa = A[:: max(1, len(A) // 400)]
+        sb = B[:: max(1, len(B) // 400)]
+        d = np.sqrt(((sb[:, None, :] - sa[None, :, :]) ** 2).sum(-1)).min(1)
+        step_a = float(np.hypot(*np.diff(sa, axis=0).T).max()) if len(sa) > 1 else 0.0
+        return float(d.max()) <= gap + step_a
+
+    nxt: dict[int, int] = {}
+    for k in sorted(by_lv):
+        below = by_lv.get(k + 1, [])
+        for a in by_lv[k]:
+            cand = [b for b in below if near(a, b) and near(b, a)]
+            if len(cand) == 1 and [a2 for a2 in by_lv[k] if near(a2, cand[0]) and near(cand[0], a2)] == [a]:
+                nxt[a] = cand[0]
+    has_prev = set(nxt.values())
+    used: set[int] = set()
+    out, out_lv = [], []
+    for a in sorted(nxt, key=lambda i: (lv[i], i)):
+        if a in has_prev or a in used:
+            continue
+        chain = [a]
+        while chain[-1] in nxt:
+            chain.append(nxt[chain[-1]])
+        used.update(chain)
+        pts, cur = [], None
+        for u, v in itertools.pairwise(chain):
+            A0, B0 = rings[u], rings[v]
+            if (_ring_area(A0[:-1]) < 0) != (_ring_area(B0[:-1]) < 0):
+                B0 = B0[::-1].copy()                      # 两圈同向
+            n = max(16, math.ceil(float(np.hypot(*np.diff(A0, axis=0).T).sum()) / step))
+            A = _resample_xy(A0, n, cur)
+            B = _resample_xy(B0, n, A[0])
+            t = (np.arange(n) / n)[:, None]
+            pts.append(A + t * (B - A))
+            cur = B[0]
+        last = _resample_xy(rings[chain[-1]], max(16, len(rings[chain[-1]])), cur)
+        pts.append(np.vstack([last, last[:1]]))
+        out.append(np.vstack(pts))
+        out_lv.append(lv[chain[0]])
+    rest = [i for i in range(len(rings)) if i not in used]
+    keep = [rings[i] for i in rest] + out
+    keep_lv = [lv[i] for i in rest] + out_lv
+    order = sorted(range(len(keep)), key=lambda i: keep_lv[i])   # 外圈（层号小）在前
+    return [keep[i] for i in order], [keep_lv[i] for i in order], len(out)
 
 
 def _scallop_arrange(paths, lv, order: str, direction: str):
