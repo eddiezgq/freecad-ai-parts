@@ -1088,14 +1088,14 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None
     if first:
         cases.sort(key=lambda c: c.name not in first)
     mu = friction_for()
-    free = Friction(0.0, "定位销与孔间隙配合，按无摩擦算")
+    free = Friction(0.0, "定位销与孔、仿形座的壁与零件有间隙，按无摩擦算")
     sup = []
     for r in rows:
         if r.role == "clamp":
             continue
         k = Contact.make(r.name, r.point, r.normal)
         if r.unilateral:
-            sup.append(Support(k, mu))
+            sup.append(Support(k, free if r.slick else mu))
         else:                                             # 定位销：正反两向都能推，无摩擦
             sup += [Support(k, free), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free)]
     cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, mu, "自研压板族 R5 算的下限（偏安全）")
@@ -1145,7 +1145,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
             q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-", "clasp-", "arbor-")) else {}))
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-", "clasp-", "arbor-", "pocket-")) else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

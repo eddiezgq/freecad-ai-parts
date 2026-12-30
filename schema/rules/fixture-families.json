@@ -2448,6 +2448,58 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S35"
+    },
+    {
+      "id": "form_seat",
+      "title": "仿形座：照零件下表面铣窝的一块钢座，零件沉进去，螺钉装在按零件开孔的底板上",
+      "kind": "locating_plate",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外形 = 零件往下看的轮廓每边加 15 mm；装底板的内六角螺钉 2～4 颗，头沉进窝底或壁里，离托住压板的地方隔开",
+          "reason": "壁要顶水平力；螺钉头不能挖掉受力的窝底"
+        },
+        {
+          "id": "R2",
+          "text": "窝底最薄处 = 螺钉头高 + 3.5 mm 圆整到 5 mm；座顶比最低的压点低 1.5 mm、比零件最高处低 2.5 mm",
+          "reason": "压板和刀都要让开座"
+        },
+        {
+          "id": "R3",
+          "text": "用钢，窝照零件的下表面铣，四周间隙出图时定；壁厚按悬臂核过（规则表 scheme-pocket 的 rim_mm），拐角、开口处没有另核",
+          "reason": "设计选择；不算承载"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S36：专用件，换零件要重做"
     }
   ]
 }

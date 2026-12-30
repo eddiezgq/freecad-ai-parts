@@ -1,0 +1,165 @@
+{
+  "table": "scheme-pocket",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S36（2026-12-30）：由 Claude 起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "车间常用做法：照零件外形铣窝的仿形座，零件落进去再压"
+    }
+  ],
+  "when": "底面不平、没有定位孔、侧面不平行的零件，薄板；别的模板都没过关时才用",
+  "entries": [
+    {
+      "id": "pocket-N",
+      "name": "照零件下表面铣窝的仿形座 + 压板",
+      "mode": "3-2-1",
+      "case": "edm_s_bracket",
+      "locate": [
+        "窝底托住下表面（限竖直和两个转动）",
+        "窝壁顶住竖直侧面（限两个水平方向和绕竖轴转）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "零件的下表面和侧面必须已经加工过，或者一批毛坯一致，不然落不进窝、坐不实：模型里看不出，要人确认。窝和零件四周的间隙出图时定，定位精度不高于这个间隙",
+      "note": "窝照零件做，换零件就要重做",
+      "exempt_dof": []
+    }
+  ],
+  "params": {
+    "face_min_frac": {
+      "value": 0.12,
+      "text": "平面有最大平面的几成，才当一次朝上、朝下试",
+      "reason": "小面朝下试了也坐不稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "view_max": {
+      "value": 10,
+      "text": "最多试几种朝向",
+      "reason": "试算时间",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grid_min_mm": {
+      "value": 3,
+      "text": "找压点、托点的格子最小",
+      "reason": "薄壁、窄边落得到点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "grid_div": {
+      "value": 40,
+      "text": "格子 = 零件长 ÷ 这个数",
+      "reason": "大件不用太密",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "flat_mm": {
+      "value": 4,
+      "text": "托点周围多大一圈是平的，才算托得住",
+      "reason": "压力要正着传下去",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 2.5,
+      "text": "压点离面边至少多远",
+      "reason": "同 scheme-site 的 edge_min_mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stress_band": {
+      "value": 2,
+      "text": "先用短柱应力不超过最低的几倍的压点",
+      "reason": "同 scheme-site",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "press_max": {
+      "value": 14,
+      "text": "单块压板放得下的压点最多留几个",
+      "reason": "试算时间",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "layout_try": {
+      "value": 5,
+      "text": "每种压板数最多试几种摆法",
+      "reason": "试算时间",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "fail_max": {
+      "value": 12,
+      "text": "一个朝向上放不下几次就换朝向",
+      "reason": "试算时间",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 3,
+      "text": "重心在托点围成的范围里离边至少多远",
+      "reason": "放上去不翻",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "part_max_mm": {
+      "value": 300,
+      "text": "零件最长多少才做整块的仿形座",
+      "reason": "再大要用一大块钢，不划算",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "wall_min_mm": {
+      "value": 1.0,
+      "text": "窝壁至少顶住零件侧面多高",
+      "reason": "薄板也要有得顶",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "wall_max": {
+      "value": 14,
+      "text": "窝壁最多算几处靠点",
+      "reason": "各个方向都有就够",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "wall_det_min": {
+      "value": 0.25,
+      "text": "头三个靠点定得多稳（同 scheme-site 的 spot_det_min）",
+      "reason": "三处方向太接近转角定不住",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cut_mm": {
+      "value": 2.5,
+      "text": "座顶比零件最高处低多少",
+      "reason": "给示意切深 2 mm 让开",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "rim_mm": {
+      "value": 15,
+      "text": "窝四周的壁多厚",
+      "reason": "按悬臂核：水平力 8 kN（示意载荷 1824 N 的水平合力 × 3.93）落在离窝底 h 处，按 45° 往下摊开到 2h 宽，根部应力 6·F·h/(2h·t²) = 3F/t² = 107 MPa，不超过 157 MPa；和多高没有关系",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cell_mm": {
+      "value": 4,
+      "text": "查碰撞、画图时座的格子",
+      "reason": "只影响查碰撞，不影响窝的形状",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的几倍就不再试别的摆法",
+      "reason": "刚过线的接着试，同 scheme-site",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

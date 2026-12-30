@@ -348,6 +348,42 @@ def end_parts(cid: str, origin, rot, boxes):
     return None
 
 
+def form_seat(boxes, part, rim: float = 15.0, gap: float = 0.4):
+    """仿形座（ADR-0260 S36）：按零件自己的三角片画。零件在座顶以下的投影是窝，外面一圈是壁；轮廓用距离场描，不画成格子的锯齿"""
+    from scipy import ndimage as ND
+    H, g = max(b[1][2] for b in boxes), 0.5
+    T = part[part[..., 2].min(axis=1) < H - 0.05]
+    lo = np.floor(T[..., :2].reshape(-1, 2).min(axis=0) - rim - 3)
+    n = np.ceil((T[..., :2].reshape(-1, 2).max(axis=0) + rim + 3 - lo) / g).astype(int)
+    on = np.zeros(n, bool)
+    for t in T[..., :2]:
+        a, b = np.floor((t.min(axis=0) - lo) / g).astype(int), np.ceil((t.max(axis=0) - lo) / g).astype(int) + 1
+        X, Y = np.meshgrid(lo[0] + g * (np.arange(a[0], b[0]) + 0.5), lo[1] + g * (np.arange(a[1], b[1]) + 0.5), indexing="ij")
+        s = [(t[(k + 1) % 3, 0] - t[k, 0]) * (Y - t[k, 1]) - (t[(k + 1) % 3, 1] - t[k, 1]) * (X - t[k, 0]) for k in range(3)]
+        on[a[0]:b[0], a[1]:b[1]] |= (np.minimum.reduce(s) >= -1e-9) | (np.maximum.reduce(s) <= 1e-9)
+    D = ND.gaussian_filter((ND.distance_transform_edt(~on) - ND.distance_transform_edt(on)) * g, 1.6)
+    f = np.minimum(D - gap, rim - D)[::2, ::2]
+    out, at = [], lambda i, j: (lo[0] + g * (2 * i + 0.5), lo[1] + g * (2 * j + 0.5))
+    for i, j in np.argwhere(np.maximum.reduce([f[:-1, :-1], f[1:, :-1], f[1:, 1:], f[:-1, 1:]]) > 0):
+        c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        ring, cut = [], []
+        for k in range(4):                                  # 按 f = 0 把这一格切开
+            p, q = c[k], c[(k + 1) % 4]
+            a, b = f[p], f[q]
+            if a > 0:
+                ring.append(at(*p))
+            if (a > 0) != (b > 0):
+                w = a / (a - b)
+                m = tuple(u + w * (v - u) for u, v in zip(at(*p), at(*q), strict=True))
+                ring.append(m)
+                cut.append((m, a > 0))
+        out += [[(*ring[0], H), (*ring[k], H), (*ring[k + 1], H)] for k in range(1, len(ring) - 1)]
+        for k in range(0, len(cut) - 1, 2):
+            p, q = (cut[k][0], cut[k + 1][0]) if cut[k][1] else (cut[k + 1][0], cut[k][0])
+            out += [[(*q, 0.0), (*p, 0.0), (*p, H)], [(*q, 0.0), (*p, H), (*q, H)]]
+    return np.array(out, dtype=float)
+
+
 def bench_vise(boxes):
     """平口钳：钳身、钳口高度和宽照说明书；钳身在前后方向的位置、丝杠和手柄六角头的细节是示意"""
     (b0, b1), (f0, f1), (m0, m1) = boxes
@@ -501,6 +537,9 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
             if pc["kind"] == "chuck" or ".sjc-" in pc["id"]:
                 for k, t in scroll_chuck(pc["boxes"]) if pc["kind"] == "chuck" else chuck_jaw(pc["id"], pc["origin"], pc["rot"], pc["boxes"]):
                     add(k, t)
+                continue
+            if ".fs-m" in pc["id"]:
+                add("locate", form_seat(pc["boxes"], tris[0]))
                 continue
             if ".sjv-" in pc["id"]:
                 add("clamp" if pc["role"] == "clamp" else "locate", soft_jaw(step, pc["boxes"][0], sch["rotation"], sch["offset"]))
