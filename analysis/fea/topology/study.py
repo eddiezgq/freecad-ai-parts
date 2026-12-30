@@ -220,7 +220,23 @@ def _look_quick(M, study, step) -> dict:
 
 
 def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> tuple[dict, list]:
-    """来回试用料比，返回（目标达成的说明, [选定的方案]）"""
+    """来回试用料比，返回（目标达成的说明, [选定的方案]）。中途停下：有快算达标的就给出最轻的那个，写明没做完整核查；没有就照旧算停了"""
+    from analysis.fea import solve
+
+    so_far: dict = {}
+    try:
+        return _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far)
+    except (core.Cancelled, solve.Cancelled):
+        top = lightest.best(so_far.get("tries") or [])
+        if top is None or top["ratio"] not in so_far["built"]:
+            raise
+        res, items = so_far["built"][top["ratio"]]
+        items = [*items, trust.item("复核", trust.UNKNOWN, f"中途停了，只做过一层网格的快算（安全系数约 {top['safety_factor']:.2f}）", "要用它，按这个用料比再算一次，做完整核查")]
+        return ({**so_far["told"], "tries": so_far["tries"], "state": "stopped", "text": "中途停了：下面是停之前达标的里最轻的，还没有做完整核查"},
+                [{**res, "trust": {"items": items, "verdict": trust.verdict(items)}}])
+
+
+def _hunt(M, P, spec, study, ccx, out, base_work, E, nu, density, watch, so_far) -> tuple[dict, list]:
     from analysis import fea
     from analysis.fea import solve
 
@@ -240,6 +256,7 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
     least = float(P.density(np.where(P.keep, 1.0, 0.0), 16)[P.active].mean())
     floor = round(min(0.9, max(0.05, least + 0.05)), 3)
     look, tries, kept = M["active"] & ~M["keep"], [], {}
+    so_far.update(told=told, tries=tries, built={})
     along = (spec.get("manufacturing") or {}).get("uniform_along")
     size = float(spec["min_size_mm"])
     if not along:                                                 # 等截面的只按正常形状算（标准题 2、3 就是这么过的）
@@ -274,6 +291,7 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
             except (ValueError, RuntimeError) as e:
                 note(ratio, None, f"有限元没有算成：{str(e)[:120]}")
                 continue
+            so_far["built"][ratio] = (res, items)
             t["mass_kg"] = round(res["volume_mm3"] * 1e-9 * density, 5)
             kept[ratio] = (r, built if "facets" in res else None)       # 小平面实体已经做好的，选中后不重做
         top = lightest.best(tries)

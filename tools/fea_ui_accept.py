@@ -56,6 +56,7 @@ ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束
 ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
+ROWS_F23 = ("7.13.8", "7.13.9", "7.13.10")          # 细则-F23：按安全系数找最轻、原零件就不够、强度不是瓶颈
 ROWS_F22 = ("7.13.5", "7.13.6", "7.13.7")            # 细则-F22：光滑实体接着加工、加厚后撤下再复核、草图改尺寸；要 pynanoinstantmeshes
 ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3", "7.13.4")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
 
@@ -2823,13 +2824,17 @@ def _topo_block(name: str, load=(0, 0, -1)):
     return doc, an, b
 
 
-def _topology(an, name: str, *, ratio: str = "35", size: str = "10", depth: str = "4", making: str = "", symmetry: str = "", timeout=9000):
+def _topology(an, name: str, *, ratio: str = "35", size: str = "10", depth: str = "4", making: str = "", symmetry: str = "", safety: str = "", move: str = "", timeout=9000):
     """“拓扑优化”面板：填好 → 开始算 → 边算边看形状 → 对比表。返回（面板, 结果, 截图）"""
     from freecad_addon.gui import fem_topo_panel as P
 
     p = P.show(an)
     p.form.setMinimumWidth(620)
     pump(0.5)
+    if safety:
+        p.goal.setCurrentIndex(p.goal.findData("lightest"))
+        p.safety.setText(safety)
+        p.move.setText(move)
     p.ratios.setText(ratio)
     p.size.setText(size)
     p.depth.setText(depth)
@@ -2961,6 +2966,101 @@ def row_7_13_3():
               fact("说了怎么改", bool((it.get("连通") or {}).get("fix")) and len(said) > 20, said),
               fact("“放进新文档”点不了", not p.put.isEnabled(), "")]
     return row("7.13.3", "断开的结果被拦下", checks, pngs)
+
+
+def _topo_bracket(name: str):
+    """L 形支架：两臂宽 40、厚 12、内角 R4，6061-T6，顶端固定，末端向下 2000 N"""
+    import FreeCAD
+    import Part
+
+    doc = new_doc(name)
+    V = FreeCAD.Vector
+    sh = Part.makeBox(40, 100, 12).fuse(Part.makeBox(100, 40, 12)).removeSplitter()
+    inner = [e for e in sh.Edges if all(abs(v.X - 40) < 1e-6 and abs(v.Y - 40) < 1e-6 for v in e.Vertexes)]
+    b = doc.addObject("Part::Feature", "Bracket")
+    b.Shape = sh.makeFillet(4, inner)
+    doc.recompute()
+
+    def face(axis):
+        return next(f"Face{i}" for i, f in enumerate(b.Shape.Faces, 1) if abs(tuple(f.CenterOfMass)[axis] - 100) < 1e-6)
+    an = analysis(doc)
+    fixed(doc, an, [(b, (face(1),))])
+    force(doc, an, [(b, (face(0),))], 2000, (0, -1, 0))
+    setup_panel(an, {"Bracket": "6061-T6"}, ["static|"], mesh_size=4.0)
+    doc.save()
+    return V, doc, an, b
+
+
+def _own_check(d: dict) -> tuple[float, float]:
+    """从新实体自己的有限元结果文件里读：屈服 ÷ 最大应力、最大位移"""
+    from pathlib import Path
+
+    s = json.loads((Path(d["verify_dir"]) / "result.json").read_text(encoding="utf-8"))["data"]["steps"][0]
+    return s["strength_mpa"] / s["vm_max_mpa"], s["u_max_mm"]
+
+
+def row_7_13_8():
+    """L 形支架只说“安全系数 2”：程序自己找到，核查全过；自己从结果里算安全系数 ≥ 2（对界面显示的 1 %）；同样用料、只管刚度的达不到 2"""
+    from freecad_addon.fc import fem_topo as G
+
+    _V, _doc, an, b = _topo_bracket("r7138")
+    p, r, pngs = _topology(an, "r7138", size="6", depth="", making="evenz", safety="2")
+    if r is None or not r["data"]["designs"]:
+        raise RuntimeError(f"没有结果：{p.state.text()} {p.text.text()}")
+    d, g = r["data"]["designs"][0], r["data"]["goal"]
+    sf, _u = _own_check(d)
+    shown = p.table.item(0, G.HEAD.index("安全系数")).text()
+    checks = [fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
+              fact("自己算的安全系数不低于 2", sf >= 2, f"{sf:.3f}"),
+              check("界面上的安全系数", float(shown), sf, 0.01),
+              fact("比原零件轻四成以上", d["volume_mm3"] < 0.6 * b.Shape.Volume, f"{d['volume_mm3'] / b.Shape.Volume:.3f}"),
+              fact("最后夹准了：再少一点的试过、不达标", g["state"] == "found" and any(t["margin"] is None or t["margin"] < 1 for t in g["tries"] if t["ratio"] < d["volume_ratio"]),
+                   json.dumps([[t["ratio"], t.get("safety_factor")] for t in g["tries"]])),
+              fact("界面写着每次试的结果", p.text.text().count("%") >= len(g["tries"]) and f"{g['original']['safety_factor']:.2f}" in p.text.text(), p.text.text()[:600])]
+    share = d["volume_ratio"]
+    p.accept()
+    q, r2, more = _topology(an, "r7138stiff", ratio=f"{share * 100:g}", size="6", depth="", making="evenz")
+    if r2 is None or not r2["data"]["designs"][0].get("verify_dir"):
+        raise RuntimeError(f"对照没有算成：{q.state.text()} {q.text.text()}")
+    sf2, _u = _own_check(r2["data"]["designs"][0])
+    checks.append(fact("同样用料、只管刚度的达不到 2", sf2 < 2 and sf > 1.1 * sf2, f"{sf2:.3f} 对 {sf:.3f}"))
+    return row("7.13.8", "按安全系数 2 找最轻", checks, pngs + more)
+
+
+def row_7_13_9():
+    """要求 5，原零件自己只有 2 左右：不优化，说明只有多少（对“计算并核查”的 1 %）、该怎么办"""
+    _V, _doc, an, _b = _topo_bracket("r7139")
+    own = run(an, 3600)["result"]["data"]["steps"][0]
+    want = own["strength_mpa"] / own["vm_max_mpa"]
+    p, r, pngs = _topology(an, "r7139", size="6", depth="", safety="5")
+    if r is None:
+        raise RuntimeError(f"没有结果：{p.state.text()}")
+    g = r["data"]["goal"]
+    text = p.text.text()
+    return row("7.13.9", "要求比原零件还高", [
+        fact("没有做优化", r["data"]["designs"] == [] and g["state"] == "original" and g["tries"] == [], g["state"]),
+        check("说出的原零件安全系数", g["original"]["safety_factor"], want, 0.01),
+        fact("界面上写了只有多少、怎么办", f"{g['original']['safety_factor']:.2f}" in text and ("先加厚零件" in text or "Thicken the part first" in text), text),
+        fact("不能放进文档", not p.put.isEnabled(), "")], pngs)
+
+
+def row_7_13_10():
+    """方块支架要安全系数 2（它再轻也远远够）：说强度不是瓶颈、怎样才能更轻，给出的方案核查全过，自己算的安全系数 ≥ 2（对界面 1 %）"""
+    from freecad_addon.fc import fem_topo as G
+
+    _doc, an, b = _topo_block("r71310")
+    p, r, pngs = _topology(an, "r71310", safety="2")
+    if r is None or not r["data"]["designs"]:
+        raise RuntimeError(f"没有结果：{p.state.text()} {p.text.text()}")
+    d, g = r["data"]["designs"][0], r["data"]["goal"]
+    sf, _u = _own_check(d)
+    text = p.text.text()
+    return row("7.13.10", "强度不是瓶颈", [
+        fact("说了强度不是瓶颈", g["state"] == "floor" and ("强度不是瓶颈" in text or "Strength is not the limit" in text), text[:600]),
+        fact("核查全部通过", d["trust"]["verdict"] == "pass", json.dumps({i["name"]: [i["verdict"], i["text"]] for i in d["trust"]["items"]}, ensure_ascii=False)),
+        fact("自己算的安全系数不低于 2", sf >= 2, f"{sf:.2f}"),
+        check("界面上的安全系数", float(p.table.item(0, G.HEAD.index("安全系数")).text()), sf, 0.01),
+        fact("比原零件轻", d["volume_mm3"] < 0.7 * b.Shape.Volume, f"{d['volume_mm3'] / b.Shape.Volume:.3f}")], pngs)
 
 
 def _facets_of(path: str) -> int:
@@ -3576,7 +3676,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "3.6.1": row_3_6_1, "8.3.1": row_8_3_1, "9.1.1": row_9_1_1,
          "7.8.1": row_7_8_1, "7.8.2": row_7_8_2, "7.8.3": row_7_8_3,
          "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3, "7.13.4": row_7_13_4,
-         "7.13.5": row_7_13_5, "7.13.6": row_7_13_6, "7.13.7": row_7_13_7}
+         "7.13.5": row_7_13_5, "7.13.6": row_7_13_6, "7.13.7": row_7_13_7,
+         "7.13.8": row_7_13_8, "7.13.9": row_7_13_9, "7.13.10": row_7_13_10}
 
 
 def _close_leftovers(mw) -> None:

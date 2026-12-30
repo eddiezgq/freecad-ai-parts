@@ -1403,9 +1403,23 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         """细则-F21：这个零件从哪来、留了什么、程序查了什么；强度、变形见前面对新实体做的有限元"""
         h("拓扑优化的来历", 2)
         d, b = data["designs"][0], "/data/designs/0"
-        p("本零件由原零件去掉多余材料得到：在同样的载荷、约束下，给定留下的材料，使刚度最大。优化只用来找形状，本报告的强度和变形都来自对新零件重新做的有限元。")
+        if data.get("goal") and "volume_ratios" not in spec:
+            p("本零件由原零件去掉多余材料得到：在同样的载荷、约束下，找安全系数够、又最轻的形状。优化只用来找形状，本报告的强度和变形都来自对新零件重新做的有限元。")
+        else:
+            p("本零件由原零件去掉多余材料得到：在同样的载荷、约束下，给定留下的材料，使刚度最大。优化只用来找形状，本报告的强度和变形都来自对新零件重新做的有限元。")
         N = lambda ptr, unit="": L.num("topology", ptr, unit)
-        rows = [["留下材料的比例", N("/spec/volume_ratios/" + str(spec["volume_ratios"].index(d["volume_ratio"])))], ["最小壁厚（mm）", N("/spec/min_size_mm")],
+        goal = data.get("goal")
+        if goal and "volume_ratios" not in spec:
+            rows = [["要求的安全系数，不低于", N("/spec/goal/safety_factor")]]
+            if goal.get("displacement_max_mm"):
+                rows.append(["要求的最大位移，不超过（mm）", N("/spec/goal/displacement_max_mm")])
+            rows += [["原零件自己的安全系数", N("/data/goal/original/safety_factor")], ["程序选定的用料比例", N(b + "/volume_ratio")]]
+            for k, t in enumerate(goal["tries"]):
+                if t["margin"] is not None:
+                    rows.append(["试过的用料比例 / 安全系数", N(f"/data/goal/tries/{k}/ratio") + " / " + N(f"/data/goal/tries/{k}/safety_factor")])
+        else:
+            rows = [["留下材料的比例", N("/spec/volume_ratios/" + str(spec["volume_ratios"].index(d["volume_ratio"])))]]
+        rows += [["最小壁厚（mm）", N("/spec/min_size_mm")],
                 ["保留的面（原零件面号）", L.ints("topology", "/data/keep_faces")]]
         m = spec.get("manufacturing") or {}
         if m.get("access"):

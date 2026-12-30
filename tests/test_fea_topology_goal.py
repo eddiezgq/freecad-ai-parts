@@ -103,3 +103,50 @@ def test_walls_cannot_get_any_thinner(go):
     """壁厚要求下最轻只能做到 52 %：给的就是 52 %，说清楚不是没找准"""
     g, [d] = go(lambda r: (9 * r,), least=0.52, own=(9.0,))
     assert g["state"] == "floor" and [t["ratio"] for t in g["tries"]] == [0.52] and "把最小壁厚调小再算" in _items(d)["够不够轻"][1]
+
+
+def test_stopped_early_keeps_what_already_passed(go, monkeypatch):
+    """第二次试的时候点了停止：第一次达标的留着，写明没做完整核查；一个都没达标就照旧算停了"""
+    from analysis.fea.topology import core
+
+    real, n = T._look_quick, []
+
+    def stop_second(*a):
+        n.append(1)
+        if len(n) == 2:
+            raise core.Cancelled("已停止")
+        return real(*a)
+    monkeypatch.setattr(T, "_look_quick", stop_second)
+    g, [d] = go(lambda r: (4.2 * r,))
+    assert g["state"] == "stopped" and d["trust"]["verdict"] == "unknown" and "只做过一层网格" in _items(d)["复核"][1] and "verify" not in d and d["step_path"]
+    n.clear()
+    with pytest.raises(core.Cancelled):
+        go(lambda r: (3.1 * r,))
+
+
+STUDY = {"format": "fea-study/1", "name": "a", "bodies": [{"id": "b", "step_path": "b.step", "material": "6061-T6"}], "supports": [{"type": "fixed", "body": "b", "faces": [1]}],
+         "loads": [{"type": "force", "body": "b", "faces": [2], "vector_n": [0, 0, -100]}], "steps": [{"id": "s", "type": "static"}]}
+
+
+def test_panel_builds_the_goal():
+    from freecad_addon.fc import fem_topo as G
+
+    cfg = {"goal": "lightest", "safety": "2", "move": "", "ratios": "35", "min_size": "6"}
+    s = G.build(STUDY, cfg)
+    assert s["goal"] == {"type": "lightest", "safety_factor": 2} and "volume_ratios" not in s
+    assert G.build(STUDY, {**cfg, "move": "0.5"})["goal"]["displacement_max_mm"] == 0.5
+    assert G.build(STUDY, {**cfg, "goal": ""})["volume_ratios"] == [0.35]
+    for bad, why in (({"safety": ""}, "安全系数要填"), ({"safety": "0.5"}, "安全系数要填"), ({"move": "0"}, "最大位移要是")):
+        with pytest.raises(G.TopoError, match=why):
+            G.build(STUDY, {**cfg, **bad})
+    e = G.edited_spec(s, {"volume_ratio": 0.51}, [{"at_mm": [1, 2, 3], "amount_mm": 2.0, "radius_mm": 9.0}])
+    assert e["volume_ratios"] == [0.51] and "goal" not in e          # 选定以后加厚减薄：已经有用料比了
+
+
+def test_summary_lists_every_try():
+    from freecad_addon.fc import fem_topo as G
+
+    g = {"safety_factor": 2, "original": {"safety_factor": 2.04}, "text": "留 48.0 % 的就不达标了",
+         "tries": [{"ratio": .6, "margin": 1.2, "safety_factor": 2.47, "u_max_mm": .5, "why": None}, {"ratio": .48, "margin": .99, "safety_factor": 1.99, "u_max_mm": .6, "why": None}, {"ratio": .4, "margin": None, "why": "没有连成一块"}]}
+    t = G.goal_lines(g)
+    assert "2.04" in t[0] and "2.47" in t[1] and "，达标" in t[1] and "不够" in t[2] and "没有连成一块" in t[3] and t[-1] == g["text"] and G.goal_lines(None) == []

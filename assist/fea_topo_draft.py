@@ -3,6 +3,7 @@
 AI 只提议，程序逐项核对，人在面板里看过、点“开始算”才算：
 - 每一项都要引用原话；数由程序从引用里自己读，与 AI 报的对不上就退回；“减重 30 %”换成“留 70 %”由程序算；
 - 加工方向、对称方向要在引用里有对应的方向词，没说方向就追问，不猜；
+- 只要求安全系数、没说减多少的，就是“按安全系数找最轻”（细则-F23）；两样都说了，按说的用料算，安全系数算完看复核；
 - 应力、频率之类的限制优化时管不了，明说，算完看复核；原话里有数没用上就追问。
 """
 
@@ -19,7 +20,7 @@ from pathlib import Path
 from assist.fea_design_draft import _NUM, REPAIR, _around, _Bad, _close, _has, _number, _plain
 from assist.fea_draft import DEFAULT_MODEL, _client, _in_statement, provider_model, upper_bound
 
-PROMPT_VERSION = "fea-topology/1"
+PROMPT_VERSION = "fea-topology/2"
 TOOL_NAME = "propose_topology_optimization"
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_topology"
@@ -50,9 +51,10 @@ SYSTEM_PROMPT = """你是机械工程师的助手。工程师已经有一个设�
 4. making：printed 3D 打印；one_side 只能从一面加工；two_sides 从相反的两面加工，或两半模、铸造；uniform 等截面（板件切割、型材）。原话没说怎么做就写 null。direction：one_side 写刀具从哪一侧进来（+x 右、-x 左、+y 后、-y 前、+z 上、-z 下）；two_sides、uniform 只写轴 x、y 或 z；printed 写 null。原话没说方向就写 null，不要猜。quote 要包含方向词。
 5. symmetry：原话要求形状对称才写。左右对称 x，前后对称 y，上下对称 z。
 6. weights：原话说了各工况的权重数值才写，case 用清单里的编号。
-7. beyond：对应力、安全系数、变形、频率、疲劳、温度、重量公斤数的要求，拓扑优化本身管不了，把那一段原话写进来。
+7. safety：原话对安全系数的要求，value 照抄。move：原话说最大位移、变形不超过多少，value 和 unit 照抄。没说就写 null。这两样写了就不要再写进 beyond。
+   beyond：对应力、频率、疲劳、温度、重量公斤数的要求，拓扑优化本身管不了，把那一段原话写进来。
 8. keep_faces：原话要求另外保留某些面、孔、边时，把那一段写进来（要工程师自己在图上选）。受力面、约束面本来就保留，不用写。
-9. questions：缺了就没法做的才问，一句话一个问题，用原话的语言。没说留多少、说了单面加工却没说方向，都要问。原话说清楚了就不要问；最小壁厚、怎么加工没说不用问。"""
+9. questions：缺了就没法做的才问，一句话一个问题，用原话的语言。没说留多少也没说安全系数、说了单面加工却没说方向，都要问。只说了安全系数、越轻越好的，不要问留多少。原话说清楚了就不要问；最小壁厚、怎么加工没说不用问。"""
 
 _Q = {"type": ["string", "null"]}
 _LENGTH = {"type": ["object", "null"], "properties": {"value": {"type": "number"}, "unit": _Q, "quote": {"type": "string"}}, "required": ["value", "unit", "quote"]}
@@ -69,11 +71,13 @@ TOOL_SCHEMA = {
         "symmetry": {"type": "array", "items": {"type": "object", "properties": {"axis": {"enum": list(AXIS)}, "quote": {"type": "string"}}, "required": ["axis", "quote"]}},
         "weights": {"type": "array", "items": {"type": "object", "properties": {"case": {"type": "string"}, "value": {"type": "number"}, "quote": {"type": "string"}},
                                                "required": ["case", "value", "quote"]}},
+        "safety": {"type": ["object", "null"], "properties": {"value": {"type": "number"}, "quote": {"type": "string"}}, "required": ["value", "quote"]},
+        "move": _LENGTH,
         "beyond": _QUOTES,
         "keep_faces": _QUOTES,
         "questions": _QUOTES,
     },
-    "required": ["amounts", "min_wall", "keep_depth", "making", "symmetry", "weights", "beyond", "keep_faces", "questions"],
+    "required": ["amounts", "min_wall", "keep_depth", "making", "symmetry", "weights", "safety", "move", "beyond", "keep_faces", "questions"],
 }
 
 
@@ -132,7 +136,7 @@ def _side_said(side: str, text: str) -> bool:
 
 
 def verify(out, statement: str, part: dict) -> dict:
-    """返回 {config, notes, questions, rejected}。config 直接填面板：ratios（留下的百分数）、min_size、depth（mm）、making、symmetry、weights；原话没说的不写"""
+    """返回 {config, notes, questions, rejected}。config 直接填面板：ratios（留下的百分数）、min_size、depth（mm）、making、symmetry、weights、safety、move（mm）；原话没说的不写"""
     out = out if isinstance(out, dict) else {}
     cfg: dict = {"ratios": [], "symmetry": [], "weights": {}}
     rejected, notes, used = [], [], []
@@ -210,6 +214,32 @@ def verify(out, statement: str, part: dict) -> dict:
         except _Bad as e:
             bad(f"工况 {w.get('case')} 的权重", e)
 
+    s, u = out.get("safety"), out.get("move")
+    if s:
+        try:
+            q = s.get("quote")
+            if not _has(("安全系数", "安全因子", "安全裕", "safety", "factor of"), _around(q, statement) if _in_statement(q, statement) else ""):
+                raise _Bad(f"引用“{q}”里没有说到安全系数")
+            y = _number({**s, "unit": None}, statement, None, need_unit=False, used=used)
+            if not 1 <= y <= 100:
+                raise _Bad(f"安全系数 {y:g} 不在 1 到 100 之间")
+            if cfg["ratios"]:
+                notes.append(f"“{q.strip()}”优化时管不了：先按最硬找形状，算完看复核结果")
+            else:
+                cfg["safety"] = y
+        except _Bad as e:
+            bad("安全系数", e)
+    if u:
+        try:
+            y = _number(u, statement, "mm", need_unit=False, used=used)
+            if y <= 0:
+                raise _Bad("最大位移要大于 0")
+            if cfg.get("safety"):
+                cfg["move"] = y
+            else:
+                notes.append(f"“{u['quote'].strip()}”优化时管不了：先按最硬找形状，算完看复核结果")
+        except _Bad as e:
+            bad("最大位移", e)
     for q in out.get("beyond") or []:
         if _in_statement(q, statement):
             used += [float(x.group()) for x in _NUM.finditer(_plain(q))]
@@ -219,9 +249,11 @@ def verify(out, statement: str, part: dict) -> dict:
             used += [float(x.group()) for x in _NUM.finditer(_plain(q))]
             notes.append(f"“{q.strip()}”：请在三维视图里选中这些面，再点“加上选中的面”")
 
-    if not cfg["ratios"]:
+    if not cfg["ratios"] and cfg.get("safety"):
         asks = [q for q in asks if not amounts_asked(q)]
-        asks.insert(0, "留下多少材料，或者减重百分之几？")
+    elif not cfg["ratios"]:
+        asks = [q for q in asks if not amounts_asked(q)]
+        asks.insert(0, "留下多少材料，或者安全系数至少多少？")
     text = _plain(statement)
     for c in sorted(part["cases"], key=len, reverse=True):          # 工况编号里的数字不算“没用上的数”
         text = re.sub(rf"(?<![a-z\d]){re.escape(_plain(c))}(?![a-z\d])", " ", text)
@@ -269,7 +301,7 @@ def score(r: dict, want: dict) -> dict:
 
     w = want.get("ratios", [])
     item(len(c["ratios"]) == len(w) and all(abs(a - b) < 0.11 for a, b in zip(c["ratios"], w)), f"留下 {c['ratios']}")
-    for k in ("min_size", "depth"):
+    for k in ("min_size", "depth", "safety", "move"):
         item(_close(c.get(k), want[k]) if k in want else k not in c, f"{k} {c.get(k)}")
     item(c.get("making") == want.get("making"), f"怎么加工 {c.get('making')}")
     item(c["symmetry"] == want.get("symmetry", []), f"对称 {c['symmetry']}")
@@ -280,7 +312,7 @@ def score(r: dict, want: dict) -> dict:
         item(any(_has(want["ask"], q) for q in r["questions"]), "该问的没问")
     else:
         item(not r["questions"], f"多问了：{'；'.join(r['questions'])}")
-    return {"items": 8, "errors": len(wrong), "wrong": wrong}
+    return {"items": 10, "errors": len(wrong), "wrong": wrong}
 
 
 def load_samples(path: Path = SAMPLES) -> tuple[dict, list[dict]]:
