@@ -43,5 +43,5 @@ def test_compiled_rows_work_from_bytecode_only(tmp_path):
     py_compile.compile(fast.__file__, cfile=str(tmp_path / "fast.pyc"), dfile=r"D:\\build\\gone\\fast.py", doraise=True)
     code = ("import numpy as np, fast; out = np.zeros((3, 3)); fast._A(1.0, 0.0, 0.0, 0.0, out);"
             "assert np.allclose(out, np.eye(3)); print(fast.AVAILABLE)")
-    r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr[-800:]
