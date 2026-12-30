@@ -1201,7 +1201,8 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     层深：给了 stepdown 就固定；否则按残留高度——两层之间陡区里最缓处要求的层深（行距 × sin 坡度）不够就在中间加层。
     contain：刀心不出的范围（g → mask，毛坯侧面那几边，ADR-0173），与 region 不同，两区往外扩重叠距离时也不出它。
     angle_deg = "slope"：缓区的平行刀路沿缓区的等高线方向（与主坡向垂直，ADR-0188）；flat_deg：坡度小于它的地方让给平坦区工序（`flat_finish`）。
-    shallow_type = "scallop"：缓区走等残高（从缓区外形往里一圈圈偏置，ADR-0269）；continuous：陡区相邻两层一一对应的闭环接成螺旋（ADR-0269）。
+    shallow_type = "scallop"：缓区走等残高（从缓区外形往里一圈圈偏置，ADR-0269）；continuous：陡区相邻两层一一对应的闭环接成螺旋（ADR-0269），
+    缓区走等残高时缓区的圈也接成螺旋（ADR-0368，同 scallop(spiral=True)）。
     返回 {"steep": [闭环或折线 (M,3)，从上往下], "shallow": [折线]（往复）, "stepover", "levels", "grid", "cl",
     "steep_level": 每条陡区刀路所在的层号（螺旋取起点那层）, "steep_group": 每条陡区刀路属于第几面墙（陡区外扩带的连通区）}。"""
     if shallow_type not in ("parallel", "scallop"):
@@ -1282,17 +1283,21 @@ def steep_shallow(mesh: Mesh, c: Cutter, lo, hi, *, tol: float = 0.01, cusp: flo
     for P in steep_paths:                                # 一条刀路属于它多数点所在的连通区
         la = _lab_at(lab, g, P[:, :2])
         steep_grp.append(int(np.bincount(la[la > 0]).argmax()) if (la > 0).any() else 0)
+    n_sh_spiral = 0
     if not shallow.any():
         shallow_paths = []
     elif shallow_type == "scallop":                      # 等残高（ADR-0269）：区域 = 缓区外扩重叠距离（同平行）
-        shallow_paths = scallop(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), tol=tol, cusp=cusp, stepover=so,
-                                region=lambda g2: lookup(shallow_k, g, g2.nodes()).reshape(g2.ny, g2.nx), floor=fl,
-                                smooth=smooth, junction=junction)["paths"]       # 偏置倒圆、交汇处补刀（ADR-0270 第 7 条）
+        sh = scallop(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), tol=tol, cusp=cusp, stepover=so,
+                     region=lambda g2: lookup(shallow_k, g, g2.nodes()).reshape(g2.ny, g2.nx), floor=fl,
+                     smooth=smooth, junction=junction,                          # 偏置倒圆、交汇处补刀（ADR-0270 第 7 条）
+                     spiral=continuous)                                         # 连续螺旋：缓区等残高也接（ADR-0368）
+        shallow_paths, n_sh_spiral = sh["paths"], int(sh.get("spirals", 0))
     else:
         shallow_paths = parallel(mesh, c, (g.x0, g.y0), (g.x0 + (g.nx - 1) * h, g.y0 + (g.ny - 1) * h), stepover=so,
                                  angle_deg=angle_deg, tol=tol, floor=fl, keep=lambda P: lookup(shallow_k, g, P))
     return {"steep": steep_paths, "shallow": shallow_paths, "stepover": so, "levels": levels, "grid": g, "cl": cl,
-            "steep_mask": steep, "shallow_mask": shallow, "angle_deg": angle_deg, "steep_level": steep_lv, "steep_group": steep_grp}
+            "steep_mask": steep, "shallow_mask": shallow, "angle_deg": angle_deg, "steep_level": steep_lv, "steep_group": steep_grp,
+            "shallow_spirals": n_sh_spiral}
 
 
 def _label(mask):

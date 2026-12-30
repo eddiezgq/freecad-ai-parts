@@ -1746,7 +1746,7 @@ class OpPanel:
         f.addRow(T("缓区刀路"), self.ss_type)
         self.ss_wall = spin(float(getattr(op, "WallClear", 0.0) or 0.0), 0, 50, 3)
         f.addRow(T("缓区离陡壁 mm（平行时）"), self.ss_wall)
-        self.ss_cont = QtWidgets.QCheckBox(T("陡区相邻两层接成螺旋（少抬刀）"))
+        self.ss_cont = QtWidgets.QCheckBox(T("连续螺旋：陡区相邻两层接成螺旋；缓区走等残高时缓区的圈也接（少抬刀）"))
         self.ss_cont.setChecked(bool(getattr(op, "Continuous", False)))
         f.addRow("", self.ss_cont)
         self.ss_first = QtWidgets.QCheckBox(T("先铣陡区再铣缓区"))
