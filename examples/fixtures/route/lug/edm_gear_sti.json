@@ -1,0 +1,8 @@
+{
+ "format": "fixture-design/1",
+ "id": "edm_gear_sti",
+ "change": "plate",
+ "verdict": "failed",
+ "tried": [],
+ "seconds": 80.8
+}

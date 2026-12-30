@@ -1,0 +1,20 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_socket",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "family": "site",
+   "seconds": 2.0,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件",
+    "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+   ]
+  }
+ ],
+ "seconds": 2.5
+}

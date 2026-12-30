@@ -1,0 +1,8 @@
+{
+ "format": "fixture-design/1",
+ "id": "upper_shaft",
+ "change": "plate",
+ "verdict": "failed",
+ "tried": [],
+ "seconds": 15.0
+}

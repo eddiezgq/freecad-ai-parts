@@ -1,0 +1,4707 @@
+{
+ "format": "fixture-route/1",
+ "parts": 131,
+ "routes": {
+  "ready": 10,
+  "plate": 10,
+  "adapt": 42,
+  "lug": 24,
+  "special": 15,
+  "none": 30
+ },
+ "nothing_made": 44,
+ "guess": {
+  "parts": 101,
+  "first": 45,
+  "common_first": 42,
+  "rows": [
+   {
+    "id": "arm_base",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "arm_fore",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "arm_upper",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_adaptnipple",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_anc101",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_bottom_test",
+    "route": "plate",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_bracket1",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_cam_gear",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_clamp_base",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_clevis22",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_clevis23",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_connector",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_core",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_counter2",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_cover_deep",
+    "route": "special",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_cross",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_cs_gear",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_cyl_head",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_dbeam",
+    "route": "special",
+    "guess": "plate",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo01",
+    "route": "adapt",
+    "guess": "ready",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo02",
+    "route": "plate",
+    "guess": "ready",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo03",
+    "route": "adapt",
+    "guess": "plate",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo04",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo06",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_demo10",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_design2",
+    "route": "plate",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_drill_shaft",
+    "route": "adapt",
+    "guess": "special",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_eng_block",
+    "route": "plate",
+    "guess": "ready",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_eng_cover",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_flange_blank",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_fork",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_fork_rod",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_handle_a",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_handwheel",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_hch",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_htj",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_impeller_hsg",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_inner_bb",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_leiste",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_linkage_42",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_linkage_43",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_low_rev_gear",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_lower_carriage",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_mohne",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 4,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_monster4",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_ms_sec_gear",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_nc_holes",
+    "route": "plate",
+    "guess": "ready",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_nc_sect",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_nc_start",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_nc_turn",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_pmd0039",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_pratze",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_rear_plate",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_rev_gear_c",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_rev_shaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_rod_end",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_scan_base",
+    "route": "plate",
+    "guess": "adapt",
+    "tries": 4,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_screw_81",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_sector_bkt",
+    "route": "adapt",
+    "guess": "ready",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_seeker_housing",
+    "route": "plate",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_shift_fork",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_sliding_stop",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_socket",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_spacer",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_spacer_66",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_speedo",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_spring_cover",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_spring_encl",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_spring_seat",
+    "route": "lug",
+    "guess": "lug",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_ss1_insert",
+    "route": "adapt",
+    "guess": "ready",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_ss_base",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_support_frame",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_team2",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_tee",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_thepart",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 4,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_top_cover",
+    "route": "plate",
+    "guess": "plate",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_torp",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_upper_carriage",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_vise_guide",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_y_arm",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "flange",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "j2_hsg",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "joint_shaft",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ctc_01",
+    "route": "plate",
+    "guess": "lug",
+    "tries": 4,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ctc_03",
+    "route": "special",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ctc_04",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ctc_05",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_06",
+    "route": "plate",
+    "guess": "plate",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_07",
+    "route": "lug",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_08",
+    "route": "lug",
+    "guess": "special",
+    "tries": 4,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_09",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_10",
+    "route": "ready",
+    "guess": "adapt",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "nist_ftc_11",
+    "route": "special",
+    "guess": "lug",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "pb_40",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "sc_arm1",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "upper_arm_plate",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "wq_bodyts",
+    "route": "adapt",
+    "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "wq_gr302",
+    "route": "adapt",
+    "guess": "lug",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "wq_lowershaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "wq_takeuplever",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 5,
+    "common": "adapt"
+   },
+   {
+    "id": "wqls_l",
+    "route": "lug",
+    "guess": "plate",
+    "tries": 4,
+    "common": "adapt"
+   }
+  ]
+ },
+ "least": {
+  "parts": 86,
+  "n": 49,
+  "optimal": true,
+  "kit": [
+   "css-m12-130x40x35",
+   "css-m12-175x40x40",
+   "css-m12-240x50x40",
+   "css-m16-175x60x40",
+   "css-m8-80x30x20",
+   "hb-m12-100x40x100-r",
+   "hb-m12-100x40x25-r",
+   "hb-m12-100x40x50-r",
+   "hb-m12-100x40x75-r",
+   "hb-m16-165x50x100-r",
+   "hb-m16-165x50x125-r",
+   "hb-m16-165x50x50-r",
+   "hb-m16-165x50x75-r",
+   "hb-m8-85x30x75-r",
+   "kurt-manufacturing-company.dx6",
+   "norelem-normelemente-gmbh-co-kg.02040-1081",
+   "norelem-normelemente-gmbh-co-kg.02040-110",
+   "norelem-normelemente-gmbh-co-kg.02040-115",
+   "norelem-normelemente-gmbh-co-kg.02040-1151",
+   "pin-c12",
+   "pin-c40",
+   "pin-c50",
+   "pin-r12",
+   "pp-150x10x10",
+   "pp-150x10x20",
+   "pp-150x10x30",
+   "pp-150x10x35",
+   "roehm-gmbh.duro-m-200",
+   "rp-m12-d25x50",
+   "seat-m12-od25x9",
+   "seat-m12-od50x9",
+   "seat-m12-od60x9",
+   "sp-m12-d25x25",
+   "sp-m12-d25x31.5",
+   "sp-m12-d25x40",
+   "sp-m12-d25x50",
+   "sp-m16-d35x100",
+   "sp-m16-d35x125",
+   "sp-m16-d35x20",
+   "sp-m16-d35x25",
+   "sp-m16-d35x31.5",
+   "sp-m16-d35x40",
+   "sp-m16-d35x50",
+   "sp-m16-d35x63",
+   "sp-m16-d35x80",
+   "sp-m8-d20x16",
+   "sp-m8-d20x20",
+   "sp-m8-d20x50",
+   "标准孔系底板 M16（孔距 50）"
+  ],
+  "curve": [
+   {
+    "n": 5,
+    "parts": 29
+   },
+   {
+    "n": 10,
+    "parts": 51
+   },
+   {
+    "n": 15,
+    "parts": 63
+   },
+   {
+    "n": 20,
+    "parts": 71
+   },
+   {
+    "n": 25,
+    "parts": 75
+   },
+   {
+    "n": 30,
+    "parts": 78
+   }
+  ]
+ },
+ "special_kinds": 23,
+ "rows": [
+  {
+   "id": "arm_base",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.72,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 24%",
+    "4 只工艺耳，厚 18 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.72 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "arm_fore",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.69,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x40": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 39%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 3.36 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "arm_upper",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 4.05,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x40": 3,
+    "stud-m16x160": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 15%",
+    "3 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.56 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "arm_wrist",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.47 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "最好只夹得住 3.9 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_adaptnipple",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.68,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 2,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.56 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_anc101",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 6.28,
+   "holes": 15,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x50-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x50": 3,
+    "stud-m16x200": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 0.798 倍，要求 3.93 倍；三爪卡盘：夹得住只有 1.07 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 1.37 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_ashaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 88.9 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "小轴：两头的方头比轴自己还重"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_bottom_test",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.18,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x50-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x63": 3,
+    "stud-m16x200": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.06 倍，要求 3.93 倍；三爪卡盘：端面下面还伸出 70.82 mm，碰到卡盘面"
+    }
+   ]
+  },
+  {
+   "id": "edm_bracket1",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 4.91,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_cam_gear",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 6.0,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 78%",
+    "4 只工艺耳，厚 14 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_camshaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 60 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "载荷会落在加的料上，验不了"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_clamp_base",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.86,
+   "holes": 19,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 4,
+    "hb-m12-100x40x25-r": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+    "sp-m12-d25x25": 1,
+    "sp-m12-d25x31.5": 2,
+    "stud-m12x160": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.42 倍，要求 3.93 倍；三爪卡盘：端面下面还伸出 120.7 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_clevis22",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.34,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 1,
+    "css-m12-175x40x40": 1,
+    "css-m12-240x50x40": 1,
+    "hb-m12-100x40x25-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "sp-m12-d25x25": 3,
+    "stud-m12x125": 1,
+    "stud-m12x160": 2
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：端面下面还伸出 15.35 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：别的检查没过"
+    }
+   ]
+  },
+  {
+   "id": "edm_clevis23",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.32,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "sp-m12-d25x31.5": 3,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 3.62 倍，要求 3.93 倍；三爪卡盘：端面下面还伸出 15.35 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：系列外：系列压板都不合用：M16：伸出量最多 90 mm，不够 150；后端数到第 3 个孔都不行（R4），生成不了：k = 2：板厚到 40 mm 弯曲仍不行（R6）；k = 4：板厚到 40 mm 弯曲仍不行（R6）；k = 6：板厚到 40 mm 弯曲仍不行（R6）"
+    }
+   ]
+  },
+  {
+   "id": "edm_connector",
+   "route": "special",
+   "family": "site",
+   "s_star": 6.0,
+   "holes": 10,
+   "make": [
+    [
+     "pin-c10.16",
+     1,
+     "专用件"
+    ],
+    [
+     "pin-r10.16",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-130x40x35": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 4,
+    "seat-m12-od25x9": 2,
+    "stud-m12x125": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.96 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pin-c10.16、pin-r10.16"
+    },
+    {
+     "route": "lug",
+     "why": "最好只夹得住 2.81 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_conrod",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：转到哪个角度都凑不齐三处圆柱面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_core",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 4.95,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 21%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_counter2",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 8.67,
+   "holes": 17,
+   "make": [
+    [
+     "hs-m16-d30-130x110x39.5-a5b766e9",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m16-d30-60x40x15.5-91e7e891",
+     4,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "hb-m16-165x50x50-r": 4,
+    "norelem-normelemente-gmbh-co-kg.03083-16063": 1,
+    "stud-m16x160": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m16-d30-130x110x39.5-a5b766e9、sd-m16-d30-60x40x15.5-91e7e891"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_countershaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 0.982 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "载荷会落在加的料上，验不了"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_cover_deep",
+   "route": "special",
+   "family": "site",
+   "s_star": 5.28,
+   "holes": 19,
+   "make": [
+    [
+     "pf-m16-d25x85-e004b3cb",
+     1,
+     "专用件"
+    ],
+    [
+     "pf-m16-d25x90-cd6391dc",
+     3,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "hb-m16-165x50x100-r": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 1,
+    "sp-m16-d35x80": 2,
+    "stud-m16x250": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø403.7 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pf-m16-d25x85-e004b3cb、pf-m16-d25x90-cd6391dc"
+    },
+    {
+     "route": "lug",
+     "why": "耳根不够"
+    }
+   ]
+  },
+  {
+   "id": "edm_cover_osc",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø12 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_crankshaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 130 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "载荷会落在加的料上，验不了"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_cross",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 9.14,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "hb-m16-165x50x75-r": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x80": 3,
+    "stud-m16x200": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 54%",
+    "4 只工艺耳，厚 22 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 269.7 mm，钳口最大只能开到 230.6 mm；三爪卡盘：夹得住只有 1.18 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_cs_gear",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.39,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 44%",
+    "4 只工艺耳，厚 18 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.13 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_cyl_head",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.77,
+   "holes": 14,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "hb-m12-100x40x75-r": 3,
+    "pin-c12": 1,
+    "pin-r12": 1,
+    "rp-m12-d25x31.5": 3,
+    "seat-m12-od25x30.5": 2,
+    "stud-m12x200": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：底面搁不到两条垫铁上，或者重心不在垫铁之间；三爪卡盘：外圆 Ø800 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_dbeam",
+   "route": "special",
+   "family": "site",
+   "s_star": 4.66,
+   "holes": 8,
+   "make": [
+    [
+     "pf-m12-d20x20-2b8b0225",
+     1,
+     "专用件"
+    ],
+    [
+     "pin-c10.16",
+     1,
+     "专用件"
+    ],
+    [
+     "pin-r10.16",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "seat-m12-od25x9": 2,
+    "stud-m12x100": 1,
+    "stud-m12x125": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：转到哪个角度都凑不齐三处圆柱面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pf-m12-d20x20-2b8b0225、pin-c10.16、pin-r10.16"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo01",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 6.06,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-c10": 1,
+    "pin-r10": 1,
+    "seat-m12-od25x9": 2,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.79 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：躲开定位件以后，压点或支承点不够"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo02",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.54,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x50-r": 1,
+    "hb-m16-165x50x75-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x50": 1,
+    "sp-m16-d35x63": 2,
+    "stud-m16x200": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.14 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo03",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 6.33,
+   "holes": 12,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "hb-m12-100x40x50-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-c12": 1,
+    "pin-r10": 1,
+    "seat-m12-od25x9": 2,
+    "stud-m12x125": 1,
+    "stud-m12x160": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 3.91 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：躲开定位件以后，压点或支承点不够"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo04",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.08,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x75-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x50": 1,
+    "sp-m16-d35x63": 2,
+    "stud-m16x160": 1,
+    "stud-m16x200": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.97 倍，要求 3.93 倍；三爪卡盘：外圆 Ø8 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 2.76 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo06",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 10.7,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-c8": 1,
+    "pin-r8": 1,
+    "seat-m12-od25x9": 2,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 0.198 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_demo10",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 15.7,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x20": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_design2",
+   "route": "plate",
+   "family": "site",
+   "s_star": 6.88,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 2,
+    "sp-m16-d35x50": 1,
+    "stud-m16x160": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.2 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    }
+   ]
+  },
+  {
+   "id": "edm_drill_shaft",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 4.92,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 54.93 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_eng_block",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.17,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x125-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x125": 1,
+    "sp-m16-d35x80": 2,
+    "stud-m16x250": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：钳口高度里，两个侧面没有正对着、一路实心的地方；三爪卡盘：夹得住只有 2.1 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_eng_cover",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 9.23,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 26%",
+    "3 只工艺耳，厚 14 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：钳口高度里，两个侧面没有正对着、一路实心的地方；三爪卡盘：外圆 Ø803 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_flange_blank",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.76,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 2,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.94 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_fork",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.21,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 2,
+    "hb-m16-165x50x125-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x125": 2,
+    "sp-m16-d35x80": 1,
+    "stud-m16x315": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：压不压得坏没有结论：有限元（单元 21.8 mm）没算成：网格没有生成二阶四面体"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_fork_rod",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 6.14,
+   "holes": 17,
+   "make": [
+    [
+     "hs-m12-d40-100x105x39.5-b74b745e",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m12-d40-18x50x18-6aefe345",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m12-d40-40x50x18-b47fef3d",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-175x40x40": 4,
+    "hb-m12-100x40x50-r": 4,
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1,
+    "stud-m12x160": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø40 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m12-d40-100x105x39.5-b74b745e、sd-m12-d40-18x50x18-6aefe345、sd-m12-d40-40x50x18-b47fef3d"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_gear_54",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "做得成，可是加的料是零件自己的 3.4 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_gear_sti",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：转到哪个角度都凑不齐三处圆柱面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_gimbal",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "最好只夹得住 3.92 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_handle_a",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 12.5,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 40 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_handle_shaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "小轴：两头的方头比轴自己还重"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_handwheel",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.5,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x40": 3,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø292.1 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：支承围不住零件重心"
+    }
+   ]
+  },
+  {
+   "id": "edm_hch",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.79,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 16%",
+    "4 只工艺耳，厚 14 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：夹得住只有 2.92 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_htj",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 6.37,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_impeller_hsg",
+   "route": "adapt",
+   "family": "chuck",
+   "s_star": 11.3,
+   "holes": 0,
+   "make": [
+    [
+     "软爪（一副）",
+     3,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "roehm-gmbh.duro-m-200": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_impeller_shaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 31.09 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "小轴：两头的方头比轴自己还重"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_inner_bb",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.55,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 52%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_leiste",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 5.43,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x30": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_linkage_42",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 5.84,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：外圆 Ø38.1 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_linkage_43",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 5.16,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_low_gear",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.18 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "最好只夹得住 3.81 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_low_rev_gear",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.34,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 20%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.42 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：spigot-m16-70"
+    }
+   ]
+  },
+  {
+   "id": "edm_lower_carriage",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.07,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 6%",
+    "4 只工艺耳，厚 18 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_main_block",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：圆柱面太短，爪抱不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "做得成，可是加的料是零件自己的 1.3 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_main_shaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "载荷会落在加的料上，验不了"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_mohne",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 6.49,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x25": 2,
+    "sp-m16-d35x31.5": 1,
+    "stud-m16x125": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 43%",
+    "3 只工艺耳，厚 14 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.28 倍，要求 3.93 倍；三爪卡盘：外圆 Ø3.36 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_monster4",
+   "route": "adapt",
+   "family": "bore",
+   "s_star": 11.5,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "hb-m12-100x40x100-r": 3,
+    "pin-c50": 1,
+    "rp-m12-d25x50": 3,
+    "seat-m12-od60x9": 1,
+    "stud-m12x200": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 40 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_motor_flange",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_ms_sec_gear",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 9.3,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 53%",
+    "4 只工艺耳，厚 18 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.34 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：spigot-m16-70"
+    }
+   ]
+  },
+  {
+   "id": "edm_mycami2",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.35 倍，要求 3.93 倍；三爪卡盘：外圆 Ø4 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_nc_holes",
+   "route": "plate",
+   "family": "site",
+   "s_star": 8.65,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "hb-m16-165x50x100-r": 2,
+    "hb-m16-165x50x50-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x50": 2,
+    "sp-m16-d35x80": 1,
+    "stud-m16x160": 2,
+    "stud-m16x250": 2,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 300 mm，钳口最大只能开到 230.6 mm；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    }
+   ]
+  },
+  {
+   "id": "edm_nc_sect",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.74,
+   "holes": 14,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x75-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x63": 2,
+    "stud-m16x200": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.8 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_nc_start",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.05,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 29%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.01 倍，要求 3.93 倍；三爪卡盘：外圆 Ø25.4 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_nc_turn",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 5.72,
+   "holes": 17,
+   "make": [
+    [
+     "hs-m12-d63.5-100x130x54.5-d60f53e7",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m12-d63.5-40x75x23.875-d07dcbf1",
+     4,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-175x40x40": 4,
+    "hb-m12-100x40x75-r": 4,
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1,
+    "stud-m12x200": 4
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 0.571 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m12-d63.5-100x130x54.5-d60f53e7、sd-m12-d63.5-40x75x23.875-d07dcbf1"
+    },
+    {
+     "route": "lug",
+     "why": "耳根不够"
+    }
+   ]
+  },
+  {
+   "id": "edm_pinion_shaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 1.4 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "载荷会落在加的料上，验不了"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_piston",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø34.2764 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "最好只夹得住 2.11 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_pmd0039",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 4.0,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 34%",
+    "3 只工艺耳，厚 16 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø10 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：np-m8-120x120x12-281de47a"
+    }
+   ]
+  },
+  {
+   "id": "edm_pratze",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 8.33,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x35": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_rear_plate",
+   "route": "special",
+   "family": "site",
+   "s_star": 4.75,
+   "holes": 8,
+   "make": [
+    [
+     "pin-c15.88",
+     1,
+     "专用件"
+    ],
+    [
+     "pin-r15.88",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-130x40x35": 1,
+    "css-m12-175x40x40": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "seat-m12-od30x9": 2,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pin-c15.88、pin-r15.88"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_rev_gear_c",
+   "route": "adapt",
+   "family": "chuck",
+   "s_star": 8.47,
+   "holes": 0,
+   "make": [
+    [
+     "软爪（一副）",
+     3,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "roehm-gmbh.duro-m-200": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_rev_shaft",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 4.01,
+   "holes": 11,
+   "make": [
+    [
+     "hs-m16-d30-65x110x39.5-96c08239",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m16-d30-60x40x15.5-91e7e891",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m16-175x60x40": 2,
+    "hb-m16-165x50x50-r": 2,
+    "norelem-normelemente-gmbh-co-kg.03083-16063": 1,
+    "stud-m16x160": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m16-d30-65x110x39.5-96c08239、sd-m16-d30-60x40x15.5-91e7e891"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_rib_brkt",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "耳根不够"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_rod_end",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 4.13,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：端面下面还伸出 110 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_rod_fork",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 260 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_s_bracket",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø3.048 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_scan_base",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.62,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.94 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    }
+   ]
+  },
+  {
+   "id": "edm_screw_81",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 5.96,
+   "holes": 7,
+   "make": [
+    [
+     "hs-m16-d9.526-65x90x29.5-642b5b0b",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m16-d9.526-60x20x10.381-2671a842",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m16-175x60x40": 2,
+    "sp-m16-d35x40": 1,
+    "stud-m16x160": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 31.75 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m16-d9.526-65x90x29.5-642b5b0b、sd-m16-d9.526-60x20x10.381-2671a842"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "edm_sec_gear",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 2.36 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "做得成，可是加的料是零件自己的 1.1 倍"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_sector_bkt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.85,
+   "holes": 11,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 2,
+    "css-m12-240x50x40": 1,
+    "hb-m12-100x40x50-r": 1,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "sp-m12-d25x40": 1,
+    "sp-m12-d25x50": 2,
+    "stud-m12x125": 2,
+    "stud-m12x160": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.67 倍，要求 3.93 倍；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+    }
+   ]
+  },
+  {
+   "id": "edm_seeker_housing",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.7,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x50-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x50": 3,
+    "stud-m16x200": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.09 倍，要求 3.93 倍；三爪卡盘：夹得住只有 1.94 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "edm_shaft_62",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø9.525 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "小轴：两头的方头比轴自己还重"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_shift_fork",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.18,
+   "holes": 11,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x75-r": 1,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x25": 2,
+    "sp-m16-d35x63": 1,
+    "stud-m16x125": 2,
+    "stud-m16x200": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 0.968 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_sliding_stop",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 6.37,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m8-80x30x20": 2,
+    "hb-m8-85x30x75-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1081": 4,
+    "sp-m8-d20x50": 3,
+    "stud-m8x160": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：底面上找不到两个上下一路是实体、压板又伸得进来的压点"
+    }
+   ]
+  },
+  {
+   "id": "edm_socket",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 11.0,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 11%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.92 倍，要求 3.93 倍；三爪卡盘：夹得住只有 2 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：spigot-m16-75"
+    }
+   ]
+  },
+  {
+   "id": "edm_spacer",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 23.5,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x20": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt",
+    "special"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_spacer_66",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 28.9,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_speedo",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 5.13,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 90%",
+    "4 只工艺耳，厚 20 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_spring_cover",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.13,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x25": 2,
+    "stud-m16x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 1.61 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_spring_encl",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.75,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x20": 2,
+    "stud-m16x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 1.71 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_spring_seat",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 6.56,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 64%",
+    "4 只工艺耳，厚 14 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 3.43 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_ss1_insert",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 8.63,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m8-80x30x20": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1081": 3,
+    "sp-m8-d20x16": 3,
+    "stud-m8x80": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_ss_base",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 23.9,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x35": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_support_frame",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.66,
+   "holes": 15,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x125-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x80": 3,
+    "stud-m16x250": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.2 倍，要求 3.93 倍；三爪卡盘：夹得住只有 1.88 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "edm_team2",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 5.15,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt",
+    "special"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_tee",
+   "route": "special",
+   "family": "bore",
+   "s_star": 4.24,
+   "holes": 7,
+   "make": [
+    [
+     "spigot-m12-95.25",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 269.7 mm，钳口最大只能开到 230.6 mm；三爪卡盘：夹得住只有 3.02 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：spigot-m12-95.25"
+    },
+    {
+     "route": "lug",
+     "why": "耳根不够"
+    }
+   ]
+  },
+  {
+   "id": "edm_thepart",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 18.5,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x10": 2
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": []
+  },
+  {
+   "id": "edm_top_cover",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.97,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 3,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 343.2 mm，钳口最大只能开到 230.6 mm；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    }
+   ]
+  },
+  {
+   "id": "edm_torp",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 9.95,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x50": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 17%",
+    "4 只工艺耳，厚 20 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：端面下面还伸出 20.79 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "edm_upper_carriage",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 10.2,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "hb-m16-165x50x50-r": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x50": 3,
+    "stud-m16x200": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 20%",
+    "4 只工艺耳，厚 18 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 2.74 倍，要求 3.93 倍"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pf-m12-d20x15-f0e5e19c"
+    }
+   ]
+  },
+  {
+   "id": "edm_vise_guide",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 11.0,
+   "holes": 0,
+   "make": [
+    [
+     "软钳口（一副）",
+     2,
+     "照零件加工的钳口、爪"
+    ]
+   ],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：爪的台阶上面没有端面可托"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "edm_y_arm",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.77,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：转到哪个角度都凑不齐三处圆柱面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "flange",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.21,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 2,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 3.19 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "j2_hsg",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.92,
+   "holes": 15,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x75-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x80": 3,
+    "stud-m16x200": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 1.77 倍，要求 3.93 倍；三爪卡盘：夹得住只有 2 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 1.7 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "joint_shaft",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 9.31,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m8-80x30x20": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1081": 3,
+    "sp-m8-d20x16": 2,
+    "stud-m8x80": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "ls_hs",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "nist_ctc_01",
+   "route": "plate",
+   "family": "site",
+   "s_star": 4.61,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 2,
+    "hb-m16-165x50x100-r": 2,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x100": 1,
+    "sp-m16-d35x80": 2,
+    "stud-m16x250": 2,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [],
+   "also": [
+    "adapt",
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø3.278 不在库里卡盘的夹持范围里"
+    }
+   ]
+  },
+  {
+   "id": "nist_ctc_02",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 142.6 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "摆不下"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "nist_ctc_03",
+   "route": "special",
+   "family": "site",
+   "s_star": 10.5,
+   "holes": 0,
+   "make": [
+    [
+     "系列以外高度的柱、支承",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø16.5151 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "换成系列高度的柱以后没成"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "nist_ctc_04",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.14,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "sp-m12-d25x31.5": 2,
+    "sp-m12-d25x40": 1,
+    "stud-m12x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 780 mm，钳口最大只能开到 230.6 mm；三爪卡盘：端面下面还伸出 75 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 2.82 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "nist_ctc_05",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.87,
+   "holes": 11,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 2,
+    "css-m12-175x40x40": 1,
+    "hb-m12-100x40x25-r": 1,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "sp-m12-d25x31.5": 1,
+    "sp-m12-d25x50": 2,
+    "stud-m12x125": 2,
+    "stud-m12x160": 1
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：外圆 Ø406.4 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "nist_ftc_06",
+   "route": "plate",
+   "family": "site",
+   "s_star": 5.43,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "hb-m16-165x50x100-r": 1,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x40": 1,
+    "sp-m16-d35x80": 2,
+    "stud-m16x160": 2,
+    "stud-m16x250": 1,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "顶面上有压板，铣顶面要避开"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：端面下面还伸出 45.72 mm，碰到卡盘面"
+    }
+   ]
+  },
+  {
+   "id": "nist_ftc_07",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 6.61,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 9%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：外圆 Ø3.048 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    }
+   ]
+  },
+  {
+   "id": "nist_ftc_08",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 4.83,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 32%",
+    "4 只工艺耳，厚 16 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：钳口高度里，两个侧面没有正对着、一路实心的地方；三爪卡盘：外圆 Ø6.096 太细，三个 30 mm 宽的爪互相碰"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 3.65 倍，要求 3.93 倍"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pf-m16-d25x50-4ff17905、pin-c5.41、pin-r6.35"
+    }
+   ]
+  },
+  {
+   "id": "nist_ftc_09",
+   "route": "special",
+   "family": "pins",
+   "s_star": 11.1,
+   "holes": 8,
+   "make": [
+    [
+     "pin-c19.05",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-110": 3,
+    "pin-r8": 1,
+    "seat-m12-od25x9": 1,
+    "seat-m12-od30x9": 1,
+    "stud-m12x100": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹持宽度 279.4 mm，钳口最大只能开到 230.6 mm；三爪卡盘：外圆 Ø2.833 不在库里卡盘的夹持范围里"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pin-c19.05"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "nist_ftc_10",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 6.08,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "kurt-manufacturing-company.dx6": 1,
+    "pp-150x10x20": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": []
+  },
+  {
+   "id": "nist_ftc_11",
+   "route": "special",
+   "family": "site",
+   "s_star": 8.71,
+   "holes": 0,
+   "make": [
+    [
+     "系列以外高度的柱、支承",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "换成系列高度的柱以后没成"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "pb_40",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.07,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x40": 3,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：夹得住只有 2.52 倍，要求 3.93 倍；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "sc_arm1",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.36,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x31.5": 3,
+    "stud-m16x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：钳口高度里，两个侧面没有正对着、一路实心的地方；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "upper_arm_plate",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 3.94,
+   "holes": 9,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 3,
+    "sp-m16-d35x20": 3,
+    "stud-m16x125": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 2.23 倍，要求 3.93 倍"
+    }
+   ]
+  },
+  {
+   "id": "upper_shaft",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：夹得住只有 3.81 倍，要求 3.93 倍"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "wq_bodyts",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 9.23,
+   "holes": 8,
+   "make": [],
+   "kit": {
+    "css-m8-80x30x20": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-1081": 3,
+    "sp-m8-d20x20": 2,
+    "stud-m8x100": 3
+   },
+   "notes": [],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件太矮，夹稳了顶面就不高出钳口"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    }
+   ]
+  },
+  {
+   "id": "wq_gr203",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：零件有凸出来的地方顶着钳口，侧面贴不上；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "wq_gr302",
+   "route": "adapt",
+   "family": "bore",
+   "s_star": 9.19,
+   "holes": 13,
+   "make": [],
+   "kit": {
+    "css-m12-130x40x35": 3,
+    "hb-m12-100x40x50-r": 3,
+    "norelem-normelemente-gmbh-co-kg.02040-115": 3,
+    "pin-c40": 1,
+    "seat-m12-od50x9": 1,
+    "stud-m12x160": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：转到哪个角度都凑不齐三处圆柱面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    }
+   ]
+  },
+  {
+   "id": "wq_lowershaft",
+   "route": "special",
+   "family": "cradle",
+   "s_star": 6.55,
+   "holes": 7,
+   "make": [
+    [
+     "hs-m16-d12-65x90x34.5-24a168e3",
+     2,
+     "专用件"
+    ],
+    [
+     "sd-m16-d12-60x25x11-aa85fdb3",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m16-175x60x40": 2,
+    "sp-m16-d35x40": 1,
+    "stud-m16x160": 2
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 276 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：hs-m16-d12-65x90x34.5-24a168e3、sd-m16-d12-60x25x11-aa85fdb3"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "wq_sh301b",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：端面下面还伸出 90 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "wq_takeuplever",
+   "route": "special",
+   "family": "site",
+   "s_star": 6.11,
+   "holes": 7,
+   "make": [
+    [
+     "np-m8-60x110x12-48b667c2",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "css-m8-80x30x20": 3,
+    "stud-m8x80": 3
+   },
+   "notes": [],
+   "also": [],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：没有两个互相垂直的侧面能靠定位柱"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：np-m8-60x110x12-48b667c2"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    }
+   ]
+  },
+  {
+   "id": "wq_takeuplink",
+   "route": null,
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：没有一对平行、够大、正对着的侧面，平口钳夹不住；三爪卡盘：没有竖直的圆柱面，卡盘夹不住"
+    },
+    {
+     "route": "plate",
+     "why": "随便在哪打孔都压不住，落到格上只会更难，没有再试"
+    },
+    {
+     "route": "adapt",
+     "why": "十族夹法都没有成的"
+    },
+    {
+     "route": "lug",
+     "why": "找不到三处接得住耳又不堵孔的地方"
+    },
+    {
+     "route": "special",
+     "why": "专用件的做法也没有成的"
+    }
+   ]
+  },
+  {
+   "id": "wqls_l",
+   "route": "lug",
+   "family": "工艺耳",
+   "s_star": 4.66,
+   "holes": 0,
+   "make": [],
+   "kit": {
+    "css-m16-175x60x40": 4,
+    "norelem-normelemente-gmbh-co-kg.02040-1151": 4,
+    "sp-m16-d35x25": 3,
+    "stud-m16x125": 4,
+    "标准孔系底板 M16（孔距 50）": 1
+   },
+   "notes": [
+    "料多 13%",
+    "4 只工艺耳，厚 14 mm"
+   ],
+   "also": [
+    "special"
+   ],
+   "skipped": [
+    {
+     "route": "ready",
+     "why": "平口钳：底面搁不到两条垫铁上，或者重心不在垫铁之间；三爪卡盘：端面下面还伸出 193 mm，碰到卡盘面"
+    },
+    {
+     "route": "plate",
+     "why": "孔全落到格上以后：夹得住只有 3.89 倍，要求 3.93 倍"
+    },
+    {
+     "route": "adapt",
+     "why": "现成的件夹不住，至少要专做：pf-m12-d20x60-3f6023be、pin-c11、pin-r11"
+    }
+   ]
+  }
+ ]
+}

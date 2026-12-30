@@ -1,0 +1,18 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_demo04",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "family": "site",
+   "seconds": 101.9,
+   "outcome": "failed",
+   "s_star": 2.76,
+   "why": [
+    "夹得住只有 2.76 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 103.6
+}

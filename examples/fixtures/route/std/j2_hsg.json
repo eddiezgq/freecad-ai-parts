@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "j2_hsg",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M12",
+   "family": "site",
+   "seconds": 2.1,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直的侧面能靠定位柱",
+    "外形上找不到三处能把零件定死的靠点",
+    "没有能靠两根柱的外圆，或者不是绕它的回转件",
+    "没有能靠两根柱的外圆，或者最大的外圆不是零件的外形"
+   ]
+  },
+  {
+   "thread": "M16",
+   "family": "site",
+   "seconds": 7.8,
+   "outcome": "failed",
+   "s_star": 1.7,
+   "why": [
+    "夹得住只有 1.7 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 10.3
+}

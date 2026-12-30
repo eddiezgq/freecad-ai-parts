@@ -1,0 +1,20 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "nist_ctc_03",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M16",
+   "family": "site",
+   "seconds": 9.7,
+   "outcome": "failed",
+   "why": [
+    "没有两个互相垂直的侧面能靠定位柱",
+    "底面上找不到两个上下一路是实体、压板又伸得进来的压点",
+    "支承围不住零件重心",
+    "外形上找不到三处能把零件定死的靠点"
+   ]
+  }
+ ],
+ "seconds": 10.3
+}

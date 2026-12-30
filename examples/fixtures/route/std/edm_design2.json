@@ -1,0 +1,158 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_design2",
+ "verdict": "passed",
+ "method": {
+  "thread": "M16",
+  "family": "site",
+  "seconds": 5.6,
+  "outcome": "passed",
+  "s_star": 6.88,
+  "torque": [
+   0.5714,
+   1.0
+  ],
+  "pieces": 10,
+  "made": 7,
+  "bom": {
+   "fixture_element.fap-design.css-m16-175x60x40-a50-z30.75-bd11d7f7ce": 1,
+   "fixture_element.fap-design.css-m16-175x60x40-a50-z33.9-bad3e1de63": 2,
+   "fixture_element.fap-design.dbp-m16-500x500x50": 1,
+   "fixture_element.fap-design.sp-m16-d35x31.5-c1df7645": 2,
+   "fixture_element.fap-design.sp-m16-d35x50-43167479": 1,
+   "fixture_element.norelem-normelemente-gmbh-co-kg.02040-1151": 3
+  },
+  "studs": {
+   "stud-m16x160": 3
+  },
+  "plate": {
+   "thread": "M16",
+   "size_mm": [
+    500.0,
+    500.0,
+    50.0
+   ],
+   "holes": [
+    [
+     -118.5,
+     -125.0,
+     null,
+     "侧定位柱1"
+    ],
+    [
+     -68.5,
+     -125.0,
+     null,
+     "压板1"
+    ],
+    [
+     31.5,
+     -125.0,
+     null,
+     "侧定位柱2"
+    ],
+    [
+     -68.5,
+     -75.0,
+     null,
+     "支承1"
+    ],
+    [
+     -168.5,
+     -25.0,
+     null,
+     "侧定位柱3"
+    ],
+    [
+     -118.5,
+     75.0,
+     null,
+     "支承2"
+    ],
+    [
+     31.5,
+     75.0,
+     null,
+     "支承3"
+    ],
+    [
+     81.5,
+     75.0,
+     null,
+     "压板3"
+    ],
+    [
+     -118.5,
+     125.0,
+     null,
+     "压板2"
+    ]
+   ],
+   "box": [
+    -186.0,
+    -244.0,
+    200.5,
+    244.0
+   ],
+   "feet": [
+    [
+     -68.5,
+     -215.0,
+     18.438
+    ],
+    [
+     -118.5,
+     215.0,
+     18.438
+    ],
+    [
+     171.5,
+     75.0,
+     18.438
+    ]
+   ]
+  },
+  "off_grid": 0,
+  "access": {
+   "status": "pass",
+   "top_open": 1.0,
+   "top_tool_mm": 50,
+   "top_left": {
+    "50": [
+     1.0,
+     1.0
+    ],
+    "32": [
+     1.0,
+     1.0
+    ],
+    "20": [
+     1.0,
+     1.0
+    ],
+    "16": [
+     1.0,
+     1.0
+    ],
+    "10": [
+     1.0,
+     1.0
+    ]
+   },
+   "others": [
+    {
+     "height_mm": 18.9,
+     "open": 1.0,
+     "left": 0.752
+    },
+    {
+     "height_mm": 15.8,
+     "open": 1.0,
+     "left": 0.843
+    }
+   ]
+  }
+ },
+ "tried": [],
+ "seconds": 6.0
+}

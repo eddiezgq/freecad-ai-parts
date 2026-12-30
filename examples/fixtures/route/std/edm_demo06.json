@@ -1,0 +1,30 @@
+{
+ "format": "fixture-route-std/1",
+ "id": "edm_demo06",
+ "verdict": "failed",
+ "tried": [
+  {
+   "thread": "M12",
+   "family": "site",
+   "seconds": 5.4,
+   "outcome": "failed",
+   "why": [
+    "压板鼻端的凸台压在面上的不够多",
+    "躲开定位件以后，压点或支承点不够",
+    "支承围不住零件重心",
+    "压板1碰到零件或别的件"
+   ]
+  },
+  {
+   "thread": "M16",
+   "family": "site",
+   "seconds": 6.7,
+   "outcome": "failed",
+   "s_star": 0.198,
+   "why": [
+    "夹得住只有 0.198 倍，要求 3.93 倍"
+   ]
+  }
+ ],
+ "seconds": 14.1
+}
