@@ -1,0 +1,127 @@
+{
+  "table": "scheme-arbor",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S35（2026-12-30）：由 Claude 起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "车间常用做法：带法兰的心轴，端面垫圈和螺母压紧齿轮、盘类零件"
+    }
+  ],
+  "when": "带通孔的齿轮、环、盘，压板没地方压时用",
+  "entries": [
+    {
+      "id": "arbor-N",
+      "name": "法兰托端面 + 心轴定心 + 中间一根螺柱、垫圈和螺母压紧",
+      "mode": "hole+face",
+      "case": "edm_gear_54",
+      "locate": [
+        "端面落在法兰上（限三个自由度）",
+        "中心孔套在心轴上（限两个水平方向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "中心孔必须是加工过的精孔，两端面要平行：模型里看不出，要人确认。零件绕孔转动不定位，要铣键槽、钻偏心孔的不能用这套。螺母、垫圈占着顶面中间，那一块铣不到",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "心轴、法兰按孔径定做；垫圈、螺母、螺柱是标准件"
+    }
+  ],
+  "params": {
+    "hole_center_max_mm": {
+      "value": 5,
+      "text": "孔的轴线离重心多远以内才算中心孔",
+      "reason": "同 scheme-bore",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_over_stud_mm": {
+      "value": 1,
+      "text": "孔至少比螺柱大多少",
+      "reason": "螺柱要穿得过去",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "hole_d_max_mm": {
+      "value": 120,
+      "text": "孔最大多少",
+      "reason": "再大的垫圈太厚",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "edge_mm": {
+      "value": 3,
+      "text": "接触圈离端面内外边多远",
+      "reason": "倒角、碰碎",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_points": {
+      "value": 12,
+      "text": "一圈上查几个点",
+      "reason": "齿、槽、减重孔会缺几处",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ring_min": {
+      "value": 4,
+      "text": "一圈上至少几个点碰得到",
+      "reason": "少于四处托不稳",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "step_mm": {
+      "value": 4,
+      "text": "接触圈半径每次差多少",
+      "reason": "找得到就行",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "washer_max_share": {
+      "value": 0.6,
+      "text": "垫圈盖住顶面最多几成",
+      "reason": "再多就没有面可铣了",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "base_mm": {
+      "value": [
+        25,
+        40,
+        60
+      ],
+      "text": "法兰面离底板多高，从低到高试",
+      "reason": "零件下面有伸出来的要抬高",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "allow_mpa": {
+      "value": 156,
+      "text": "法兰、垫圈弯曲许用应力",
+      "reason": "同 scheme-clasp 的上盖",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cog_margin_mm": {
+      "value": 5,
+      "text": "重心离接触圈围成的多边形边至少多远",
+      "reason": "同 scheme-bore",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的几倍就不再试别的摆法",
+      "reason": "同 scheme-axle",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

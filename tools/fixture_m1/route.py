@@ -2,6 +2,7 @@
 
     python -m tools.fixture_m1.route std <零件编号>=<零件.step> …     # 不改零件，在标准孔系底板上重试，写 examples/fixtures/route/std/<编号>.json，已有的跳过
     python -m tools.fixture_m1.route lug <零件编号>=<零件.step> …     # 前三条都不通的零件加工艺耳，写 examples/fixtures/route/lug/
+    python -m tools.fixture_m1.route wrap <零件编号>=<零件.step> …    # 前面都不通的零件，用两半抱紧座、端面压紧心轴再试（S35），写 examples/fixtures/route/wrap/
     python -m tools.fixture_m1.route one <零件编号>=<零件.step> …     # 一个新零件从头选路：先试像的案例走的路，走通了再把更便宜的几条试完
     python -m tools.fixture_m1.route                                  # 给每件选路，写 examples/fixtures/route/{route.json,README.md}
 
@@ -34,6 +35,7 @@ HOME = ROOT / "examples/fixtures/route"
 OFF_SERIES = ("系列以外高度的柱、支承", 1, "专用件")
 TOP = "顶面上有压板，铣顶面要避开"
 HOLES = "定位孔改标准直径"
+WRAP = ("clasp", "arbor")                                                  # S35 的两族：只给前面都不通的零件用
 PLATE = "标准孔系底板 {}（孔距 50）"
 
 
@@ -64,6 +66,14 @@ def lug(pid: str, step: str) -> dict:
     """前三条都不通的零件：加工艺耳，放到标准底板上（S33 的做法，一样的尺子）"""
     RD.HOME = HOME
     return RD.plated(pid, step, False)
+
+
+def wrap(pid: str, step: str) -> dict:
+    """五条路都不通的零件：用照零件定做的两半抱紧座、端面压紧心轴再试（ADR-0260 S35）"""
+    gp = json.loads((ME.HOME / f"{pid}.json").read_text(encoding="utf-8"))["geometry"]
+    g = json.loads((ROOT / gp).read_text(encoding="utf-8"))
+    with I.solid(step, None), EP.kit_only():
+        return {"format": "fixture-route-wrap/1", "id": pid, "methods": [TK.row(gp, step, f, g) for f in WRAP]}
 
 
 def _load(p: Path) -> dict | None:
@@ -128,6 +138,9 @@ def options(pid: str, card: dict, p: dict) -> tuple[list[RT.Option], dict[str, s
     elif h := _load(RD.HOME / "parts" / f"{pid}-heads.json"):
         why["part"] = "小轴：两头的方头比轴自己还重" if h["verdict"] == "passed" else "两头加方头也夹不住"
     why["special"] = "专用件的做法也没有成的"
+    if not out and (w := _load(HOME / "wrap" / f"{pid}.json")):
+        out += [option(pid, m, p) for m in w["methods"] if m["outcome"] == "passed"]
+        why["special"] += "；" + "；".join(f"{I.TEMPLATES[m['family']]}：{_say(m)}" for m in w["methods"])
     return out, why
 
 
@@ -283,6 +296,14 @@ def main() -> int:
             if not f.exists():
                 I._write(f, r := lug(pid, step))
                 print(pid, r["verdict"], r.get("chosen", {}).get("added"), RD.why_not(r) if r["verdict"] != "passed" else r["method"]["s_star"], r["seconds"], flush=True)
+        return 0
+    if sys.argv[1:2] == ["wrap"]:
+        for a in sys.argv[2:]:
+            pid, _, step = a.partition("=")
+            f = HOME / "wrap" / f"{pid}.json"
+            if not f.exists():
+                I._write(f, r := wrap(pid, step))
+                print(pid, [(m["family"], m["outcome"], m.get("s_star"), m.get("torque"), (m.get("why") or [""])[0][:60], m["seconds"]) for m in r["methods"]], flush=True)
         return 0
     if sys.argv[1:2] == ["std"]:
         for a in sys.argv[2:]:

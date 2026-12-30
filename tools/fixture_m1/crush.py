@@ -172,7 +172,9 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
             step, geom = X.matched_step(step, geom, str(Path(tmp) / "part.step"))
         except ValueError as e:
             return out("unknown", "fem", **base, why=str(e))
-        make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size)
+        # 抱紧座压在圆弧上：圆片不超过外圆半径的 0.3 倍，不然包到侧面去，方向就不对了（ADR-0260 S35）
+        arc = min((0.3 * b["r"] for s in (run.get("straps") or {}).values() if s.get("lean") for b in s["bored"]), default=None)
+        make = lambda size: CR.study(sr["id"], cs, press, geom, step, mid, size, arc)
         why = make(h)[1]
     if why:
         return out("unknown", "fem", **base, why=why)

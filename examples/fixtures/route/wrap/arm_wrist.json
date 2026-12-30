@@ -1,0 +1,79 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "arm_wrist",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 18.5,
+   "outcome": "passed",
+   "s_star": 5.98,
+   "torque": [
+    0.6574,
+    0.7685
+   ],
+   "pieces": 6,
+   "made": 5,
+   "bom": {
+    "fixture_element.fap-design.cb-m12-s8-d91-30x175x69-cb4977b0": 2,
+    "fixture_element.fap-design.cc-m8-d91-30x121x74.5-bf7fef04": 2,
+    "fixture_element.fap-design.dbp-m12-300x200x50": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      5.5,
+      -70.5,
+      null,
+      "V1"
+     ],
+     [
+      85.5,
+      -70.5,
+      null,
+      "V2"
+     ],
+     [
+      -41.3,
+      0.0,
+      null,
+      "端面挡块"
+     ],
+     [
+      5.5,
+      70.5,
+      null,
+      "V1"
+     ],
+     [
+      85.5,
+      70.5,
+      null,
+      "V2"
+     ]
+    ],
+    "box": [
+     -109.5,
+     -87.5,
+     100.5,
+     87.5
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "中间没有从端面通到底的孔，心轴穿不过去"
+   ]
+  }
+ ]
+}

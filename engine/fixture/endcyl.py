@@ -193,6 +193,7 @@ class Try:
     made: dict = field(default_factory=dict)
     steps: list = field(default_factory=list)
     geo: list = field(default_factory=list)
+    caps: list = field(default_factory=list)    # 抱紧座的上盖：挡块放好以后再放（ADR-0260 S35）
     skip: dict = field(default_factory=dict)    # 件名 → 贴着哪个圆柱（轴线、半径）：它的格子不查
 
 

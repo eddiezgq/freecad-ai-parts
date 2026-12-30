@@ -1,0 +1,54 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "wq_gr203",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 0.7,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 16.6,
+   "outcome": "passed",
+   "s_star": 8.2,
+   "torque": [
+    0.4795,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.ab-1m8-d35-od47x25-1fd6fcf9": 1,
+    "fixture_element.fap-design.dbp-m8-300x200x50": 1,
+    "fixture_element.fap-design.ew-1m8-d47x20-35f02e9e": 1
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      0.0,
+      0.0,
+      null,
+      "心轴"
+     ]
+    ],
+    "box": [
+     -32.747,
+     -32.747,
+     32.747,
+     32.747
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

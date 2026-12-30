@@ -427,4 +427,84 @@ def pin_seat(kind: str, pin_mm: float, into_mm: float, base_mm: float, plate: Ma
                  port, (D, D, H + 1.0 + into_mm), text, "S21"), D
 
 
-__all__ = ["StepDisc", "Upright", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]
+@dataclass(frozen=True)
+class Clasp:
+    L: float
+    W: float
+    H: float                                    # 下半座的高
+    tf: float
+    ridge_half: float                           # 中间（带两根螺柱）的半宽
+    half: float                                 # 装底板的两颗螺钉离轴线
+    stud: float                                 # 螺柱离轴线
+    cap: float                                  # 上盖在轴顶以上多厚
+    d: int                                      # 螺柱的螺纹
+
+
+def clasp_dims(d_mm: float, plate: Mapping, length_mm: float, allow_mpa: float, d: int) -> Clasp | str:
+    """clasp R1–R4：两半抱紧座的尺寸，不含高。d：螺柱的螺纹，和底板的无关"""
+    dp = F._plate_thread(plate)[2]
+    if dp is None or dp not in F.SHCS_HEAD_MM or not F.is_drilled(plate):
+        return "两半抱紧座只装按零件开孔的底板"
+    stud = _ceil5(d_mm + d + 2 * max(3.0, 0.25 * d)) / 2.0                                       # R1：螺柱孔和圆槽之间留的壁
+    rh, dcb = stud + d, F.SHCS_HEAD_MM[dp][0] + 2.0
+    half = math.ceil(2 * rh + dcb) / 2.0                                                          # R2
+    top = F.screw_preload(F.strap_torque(d, d + 2.0)[0], d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)[0]
+    t = math.sqrt(6 * top * max(stud - d_mm / 4, 0.0) / (length_mm * allow_mpa))                  # R3：两头螺柱拉、中间圆弧顶着的梁
+    return Clasp(length_mm, _ceil5(2 * half + dcb + 10.0), 0.0, seat_flange(dp), rh, half, stud, _ceil5(max(t, d)), d)
+
+
+def clasp(d_mm: float, z_axis: float, gap_mm: float, split_mm: float, plate: Mapping, u: Clasp) -> tuple[Made, Made]:
+    """两半抱紧座：(下半座, 上盖)，抱住直径 d_mm 的外圆，轴线离底板 z_axis"""
+    fid, th, dp, d = "clasp", F._plate_thread(plate)[1], F._plate_thread(plate)[2], u.d
+    H, hc = round(z_axis - split_mm, 3), round(d_mm / 2 - split_mm + u.cap, 3)
+    if z_axis - d_mm / 2.0 < u.tf - 1e-9:
+        bad = Made(None, f"轴线高 {z_axis:g}，抱 Ø{d_mm:g} 的下半座槽底不到凸缘厚 {u.tf:g}（R2），生成不了")
+        return bad, bad
+    if H > 2.5 * u.L:
+        bad = Made(None, f"抱 Ø{d_mm:g} 的下半座高 {H:.4g}、长只有 {u.L:g}，又高又窄立不稳，生成不了")
+        return bad, bad
+    bore = f"圆槽 Ø{d_mm + gap_mm:.4g}（按轴的实际尺寸加 {gap_mm:g} mm，两半中间垫 {2 * split_mm:g} mm、拧在一起，两副装在底板上一次镗准同轴）"
+    low = (f"下半座：{bore}，轴线离底面 {z_axis:.4g} mm，中间宽 {2 * u.ridge_half:g}，两根 M{d} 螺柱拧在两边、离轴线 {u.stud:g}；"
+           f"两侧凸缘厚 {u.tf:g}，两颗 M{dp} 内六角螺钉相距 {2 * u.half:g} 装在底板上；承载没有核")
+    cap = f"上盖：{bore}，长 {u.L:g} × 宽 {2 * u.ridge_half:g}，轴顶以上厚 {u.cap:g}，两个 Ø{d + 2} 孔套在螺柱上，螺母拉紧；盖的弯曲按两头拉、中间顶的梁核过"
+    size = lambda h, w: {"material": _design("steel", fid, "R4"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "height_mm": _design(h, fid, "R2"), "length_mm": _design(u.L, fid, "R4"), "width_mm": _design(w, fid, "R2")}
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary", "frame": {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "套在下半座的螺柱上"), "mount_kind": _given("screw", f"{fid} R1：两根螺柱、螺母"), "thread": _given(f"M{d}", f"{fid} R1：照螺柱"), "positions_mm": [[0.0, -u.stud], [0.0, u.stud]]}}
+    return (_comp(fid, f"CB-M{dp}-S{d}-D{d_mm:g}-{u.L:g}x{u.W:g}x{H:g}", "v_block", "contact", size(H, u.W),
+                  _mount(fid, "R2", th, "screw", "两颗内六角螺钉从两侧凸缘的沉孔拧进底板", [(0.0, -u.half), (0.0, u.half)]), (u.L, u.W, H), low, "S35"),
+            _comp(fid, f"CC-M{d}-D{d_mm:g}-{u.L:g}x{2 * u.ridge_half:g}x{hc:g}", "clamp_strap", "clamp", size(hc, 2 * u.ridge_half), port, (u.L, 2 * u.ridge_half, hc), cap, "S35"))
+
+
+def stud_holes(n: int, at: float) -> list[tuple[float, float]]:
+    """心轴里 n 根螺柱的位置：1 根在中间，3 根均布，都让开前后两颗装底板的螺钉"""
+    return [(0.0, 0.0)] if n == 1 else [(round(at * math.cos(2 * math.pi * k / n), 4), round(at * math.sin(2 * math.pi * k / n), 4)) for k in range(n)]
+
+
+def _studs(n: int, at: float, d: int, hole: str) -> str:
+    return f"中间 {hole}" if n == 1 else f"离中心 {at:g} 均布 {n} 个 {hole}"
+
+
+def arbor(d_mm: float, into_mm: float, base_mm: float, flange_r: float, bolt_r: float | None, plate: Mapping, n: int = 1, at: float = 0.0) -> Made:
+    """带法兰的心轴：孔径 d_mm，伸进孔 into_mm，法兰面离底板 base_mm、半径 flange_r；bolt_r：装底板的两颗螺钉离中心多远，放不下不给"""
+    fid, th, d = "arbor", F._plate_thread(plate)[1], F._plate_thread(plate)[2]
+    D = round(2 * flange_r, 3)
+    text = (f"法兰 Ø{D:g} × 厚 {base_mm:g} mm，上面 Ø{d_mm:g} 的心轴（配合出图时定）伸进零件孔 {into_mm:.4g} mm，车成一件；{_studs(n, at, d, f'Ø{d + 1} 通孔')}穿 M{d} 螺柱，螺柱拧进底板"
+            + (f"；两颗 M{d} 内六角螺钉离中心 {bolt_r:g}，从法兰沉孔拧进底板" if bolt_r else "；法兰小，只靠螺柱压在底板上") + "；心轴的剪切没有核")
+    ps = {"material": _design("steel", fid, "R3"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "pin_diameter_mm": _given(round(d_mm, 4), f"{fid}：照零件的孔"),
+          "height_mm": _given(round(base_mm + into_mm, 3), f"{fid}：照零件底面的高度和伸进量"), "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    return _comp(fid, f"AB-{n}M{d}-D{d_mm:.4g}-OD{D:g}x{base_mm:g}", "locating_pin_round", "contact", ps, _mount(fid, "R2", th, "screw", "螺柱、螺钉拧进底板", [*stud_holes(n, at), *([(0.0, -bolt_r), (0.0, bolt_r)] if bolt_r else [])]),
+                 (D, D, base_mm + into_mm), text, "S35")
+
+
+def end_washer(outer_r: float, bore_mm: float, thick_mm: float, plate: Mapping, n: int = 1, at: float = 0.0) -> Made:
+    """端面垫圈：套在螺柱上压住孔口一圈"""
+    fid, th, d = "end_washer", F._plate_thread(plate)[1], F._plate_thread(plate)[2]
+    D = round(2 * outer_r, 3)
+    text = f"垫圈 Ø{D:g} × 厚 {thick_mm:g} mm，{_studs(n, at, d, f'Ø{d + 1} 孔')}，下面靠外一圈磨平压在端面上，盖住 Ø{bore_mm:g} 的孔；弯曲按悬臂的环核过"
+    ps = {"material": _design("steel", fid, "R2"), "thread": _given(th, f"{fid}：照螺柱"), "height_mm": _design(thick_mm, fid, "R1"), "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary", "frame": {"origin_mm": [0.0, 0.0, thick_mm], "axis": [0.0, 0.0, 1.0]},
+            "spec": {"role": _given("mount", "上面压螺母"), "mount_kind": _given("screw", f"{fid} R1：套在螺柱上"), "thread": _given(th, f"{fid}：照螺柱"), "positions_mm": [list(q) for q in stud_holes(n, at)]}}
+    return _comp(fid, f"EW-{n}M{d}-D{D:g}x{thick_mm:g}", "clamp_strap", "clamp", ps, port, (D, D, thick_mm), text, "S35")
+
+
+__all__ = ["Clasp", "StepDisc", "Upright", "arbor", "clasp", "clasp_dims", "end_washer", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]

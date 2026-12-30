@@ -1,0 +1,29 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_crankshaft",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 54.6,
+   "outcome": "crushed",
+   "s_star": 6.13,
+   "torque": [
+    0.6414,
+    0.3189
+   ],
+   "why": [
+    "会压坏：额定力矩、压力取上限时，零件最大应力 491 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 32%，可是至少要 64% 才夹得住。材料屈服强度要到 473 MPa 这套才能用"
+   ],
+   "pieces": 6,
+   "made": 6
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "托的那一层下面还垂着 60 mm，法兰不够高"
+   ]
+  }
+ ]
+}

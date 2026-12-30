@@ -6,47 +6,61 @@
   "plate": 10,
   "adapt": 42,
   "part": 26,
-  "special": 13,
-  "none": 30
+  "special": 25,
+  "none": 18
  },
  "nothing_made": 44,
  "guess": {
-  "parts": 101,
-  "first": 45,
+  "parts": 113,
+  "first": 50,
   "common_first": 42,
   "rows": [
    {
     "id": "arm_base",
     "route": "part",
     "guess": "adapt",
-    "tries": 2,
+    "tries": 3,
     "common": "adapt"
    },
    {
     "id": "arm_fore",
     "route": "part",
-    "guess": "adapt",
+    "guess": "special",
     "tries": 2,
     "common": "adapt"
    },
    {
     "id": "arm_upper",
     "route": "part",
-    "guess": "adapt",
+    "guess": "special",
     "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "arm_wrist",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
     "common": "adapt"
    },
    {
     "id": "edm_adaptnipple",
     "route": "adapt",
-    "guess": "adapt",
-    "tries": 1,
+    "guess": "part",
+    "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_anc101",
     "route": "adapt",
     "guess": "adapt",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_ashaft",
+    "route": "special",
+    "guess": "special",
     "tries": 1,
     "common": "adapt"
    },
@@ -108,6 +122,13 @@
    },
    {
     "id": "edm_counter2",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_countershaft",
     "route": "special",
     "guess": "special",
     "tries": 1,
@@ -222,7 +243,7 @@
     "id": "edm_flange_blank",
     "route": "adapt",
     "guess": "part",
-    "tries": 2,
+    "tries": 3,
     "common": "adapt"
    },
    {
@@ -237,6 +258,13 @@
     "route": "special",
     "guess": "special",
     "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_gear_54",
+    "route": "special",
+    "guess": "part",
+    "tries": 2,
     "common": "adapt"
    },
    {
@@ -270,8 +298,15 @@
    {
     "id": "edm_impeller_hsg",
     "route": "adapt",
-    "guess": "part",
-    "tries": 2,
+    "guess": "special",
+    "tries": 3,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_impeller_shaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
     "common": "adapt"
    },
    {
@@ -303,6 +338,13 @@
     "common": "adapt"
    },
    {
+    "id": "edm_low_gear",
+    "route": "special",
+    "guess": "part",
+    "tries": 2,
+    "common": "adapt"
+   },
+   {
     "id": "edm_low_rev_gear",
     "route": "part",
     "guess": "part",
@@ -314,6 +356,13 @@
     "route": "part",
     "guess": "adapt",
     "tries": 2,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_main_shaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
     "common": "adapt"
    },
    {
@@ -366,6 +415,13 @@
     "common": "adapt"
    },
    {
+    "id": "edm_pinion_shaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
     "id": "edm_pmd0039",
     "route": "part",
     "guess": "adapt",
@@ -389,8 +445,8 @@
    {
     "id": "edm_rev_gear_c",
     "route": "adapt",
-    "guess": "adapt",
-    "tries": 1,
+    "guess": "part",
+    "tries": 3,
     "common": "adapt"
    },
    {
@@ -419,6 +475,13 @@
     "route": "special",
     "guess": "special",
     "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "edm_sec_gear",
+    "route": "special",
+    "guess": "part",
+    "tries": 2,
     "common": "adapt"
    },
    {
@@ -473,29 +536,29 @@
    {
     "id": "edm_speedo",
     "route": "part",
-    "guess": "part",
-    "tries": 1,
+    "guess": "special",
+    "tries": 2,
     "common": "adapt"
    },
    {
     "id": "edm_spring_cover",
     "route": "adapt",
     "guess": "part",
-    "tries": 2,
+    "tries": 3,
     "common": "adapt"
    },
    {
     "id": "edm_spring_encl",
     "route": "adapt",
     "guess": "part",
-    "tries": 2,
+    "tries": 3,
     "common": "adapt"
    },
    {
     "id": "edm_spring_seat",
     "route": "part",
-    "guess": "part",
-    "tries": 1,
+    "guess": "adapt",
+    "tries": 2,
     "common": "adapt"
    },
    {
@@ -592,8 +655,8 @@
    {
     "id": "joint_shaft",
     "route": "adapt",
-    "guess": "part",
-    "tries": 2,
+    "guess": "special",
+    "tries": 3,
     "common": "adapt"
    },
    {
@@ -655,15 +718,15 @@
    {
     "id": "nist_ftc_10",
     "route": "ready",
-    "guess": "adapt",
-    "tries": 2,
+    "guess": "ready",
+    "tries": 1,
     "common": "adapt"
    },
    {
     "id": "nist_ftc_11",
     "route": "special",
     "guess": "part",
-    "tries": 3,
+    "tries": 2,
     "common": "adapt"
    },
    {
@@ -688,10 +751,24 @@
     "common": "adapt"
    },
    {
+    "id": "upper_shaft",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
     "id": "wq_bodyts",
     "route": "adapt",
     "guess": "adapt",
     "tries": 1,
+    "common": "adapt"
+   },
+   {
+    "id": "wq_gr203",
+    "route": "special",
+    "guess": "adapt",
+    "tries": 5,
     "common": "adapt"
    },
    {
@@ -709,6 +786,13 @@
     "common": "adapt"
    },
    {
+    "id": "wq_sh301b",
+    "route": "special",
+    "guess": "special",
+    "tries": 1,
+    "common": "adapt"
+   },
+   {
     "id": "wq_takeuplever",
     "route": "special",
     "guess": "adapt",
@@ -718,7 +802,7 @@
    {
     "id": "wqls_l",
     "route": "part",
-    "guess": "plate",
+    "guess": "special",
     "tries": 4,
     "common": "adapt"
    }
@@ -811,7 +895,7 @@
    }
   ]
  },
- "special_kinds": 19,
+ "special_kinds": 47,
  "rows": [
   {
    "id": "arm_base",
@@ -917,7 +1001,27 @@
   },
   {
    "id": "arm_wrist",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 5.98,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s8-d91-30x175x69-cb4977b0",
+     2,
+     "专用件"
+    ],
+    [
+     "cc-m8-d91-30x121x74.5-bf7fef04",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -934,10 +1038,6 @@
     {
      "route": "part",
      "why": "加工艺耳：最好只夹得住 3.9 倍"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -1000,7 +1100,27 @@
   },
   {
    "id": "edm_ashaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 7.51,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s10-d12.7-50x100x29-762e7ad7",
+     2,
+     "专用件"
+    ],
+    [
+     "cc-m10-d12.7-50x50x25.35-ca12e055",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "sp-m12-d25x40": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -1017,10 +1137,6 @@
     {
      "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -1124,7 +1240,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 573 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 27%，可是至少要 52% 才夹得住。材料屈服强度要到 446 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
     }
    ]
   },
@@ -1274,7 +1390,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -1359,7 +1475,27 @@
   },
   {
    "id": "edm_countershaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 5.97,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s8-d90-50x175x64-98f4a7fa",
+     2,
+     "专用件"
+    ],
+    [
+     "cc-m8-d90-50x121x69-499f0ab9",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -1376,10 +1512,6 @@
     {
      "route": "part",
      "why": "加工艺耳：载荷会落在加的料上，验不了"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -1456,7 +1588,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -1482,7 +1614,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 491 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 32%，可是至少要 64% 才夹得住。材料屈服强度要到 473 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
     }
    ]
   },
@@ -2018,7 +2150,25 @@
   },
   {
    "id": "edm_gear_54",
-   "route": null,
+   "route": "special",
+   "family": "arbor",
+   "s_star": 6.76,
+   "holes": 1,
+   "make": [
+    [
+     "ab-1m8-d30-od42x25-790cf42d",
+     1,
+     "专用件"
+    ],
+    [
+     "ew-1m8-d42x15-f2a5357f",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -2035,10 +2185,6 @@
     {
      "route": "part",
      "why": "加工艺耳：做得成，可是加的料是零件自己的 3.4 倍"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -2064,7 +2210,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：孔口上面没有一圈平的地方给垫圈压，或者垫圈要把顶面盖掉大半"
     }
    ]
   },
@@ -2090,7 +2236,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间的孔 Ø15 太细，穿不下 1 根 M12 的螺柱和心轴"
     }
    ]
   },
@@ -2145,7 +2291,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -2269,7 +2415,27 @@
   },
   {
    "id": "edm_impeller_shaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 5.9,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s10-d10.17-50x100x29-a1612045",
+     2,
+     "专用件"
+    ],
+    [
+     "cc-m10-d10.17-50x50x24.085-2098f019",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "sp-m12-d25x40": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -2286,10 +2452,6 @@
     {
      "route": "part",
      "why": "小轴：两头的方头比轴自己还重"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -2404,7 +2566,25 @@
   },
   {
    "id": "edm_low_gear",
-   "route": null,
+   "route": "special",
+   "family": "arbor",
+   "s_star": 4.48,
+   "holes": 3,
+   "make": [
+    [
+     "ab-3m12-d60-od72x25-2f3e07bd",
+     1,
+     "专用件"
+    ],
+    [
+     "ew-3m12-d72x15-4cc15d50",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -2421,10 +2601,6 @@
     {
      "route": "part",
      "why": "加工艺耳：最好只夹得住 3.81 倍"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -2520,13 +2696,43 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间的孔没有打通，螺柱穿不过去"
     }
    ]
   },
   {
    "id": "edm_main_shaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 7.75,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s10-d40-50x130x54-1b239fef",
+     1,
+     "专用件"
+    ],
+    [
+     "cb-m12-s10-d70-50x160x54-ab72e208",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d40-50x80x44-6dd6c506",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d70-50x110x64-a68f4321",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -2543,10 +2749,6 @@
     {
      "route": "part",
      "why": "加工艺耳：载荷会落在加的料上，验不了"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -2635,7 +2837,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -2697,7 +2899,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -2842,7 +3044,37 @@
   },
   {
    "id": "edm_pinion_shaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 7.17,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s10-d40-50x130x59-c5466e80",
+     1,
+     "专用件"
+    ],
+    [
+     "cb-m12-s10-d79.42-50x170x59-69d11150",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d40-50x80x44-6dd6c506",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d79.42-50x120x68.71-6024a9dc",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "sp-m12-d25x80": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -2859,10 +3091,6 @@
     {
      "route": "part",
      "why": "加工艺耳：载荷会落在加的料上，验不了"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -2888,7 +3116,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -3078,7 +3306,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -3133,7 +3361,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：会压坏：额定力矩、压力取上限时，零件最大应力 523 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，力矩最多拧到额定的 30%，可是至少要 55% 才夹得住。材料屈服强度要到 433 MPa 这套才能用；端面压紧心轴：托的那一层下面还垂着 60 mm，法兰不够高"
     }
    ]
   },
@@ -3159,7 +3387,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -3236,7 +3464,25 @@
   },
   {
    "id": "edm_sec_gear",
-   "route": null,
+   "route": "special",
+   "family": "arbor",
+   "s_star": 5.36,
+   "holes": 3,
+   "make": [
+    [
+     "ab-3m12-d90-od102x25-68f80b5c",
+     1,
+     "专用件"
+    ],
+    [
+     "ew-3m12-d102x10-91b12f25",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -3253,10 +3499,6 @@
     {
      "route": "part",
      "why": "加工艺耳：做得成，可是加的料是零件自己的 1.1 倍"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -3340,7 +3582,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -3989,7 +4231,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -4043,7 +4285,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },
@@ -4413,7 +4655,27 @@
   },
   {
    "id": "upper_shaft",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 4.26,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m16-s16-d12-65x135x44-cf0a1719",
+     2,
+     "专用件"
+    ],
+    [
+     "cc-m16-d12-65x72x40-eb2f771c",
+     2,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "norelem-normelemente-gmbh-co-kg.03083-16063": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -4430,10 +4692,6 @@
     {
      "route": "part",
      "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -4467,7 +4725,25 @@
   },
   {
    "id": "wq_gr203",
-   "route": null,
+   "route": "special",
+   "family": "arbor",
+   "s_star": 8.2,
+   "holes": 1,
+   "make": [
+    [
+     "ab-1m8-d35-od47x25-1fd6fcf9",
+     1,
+     "专用件"
+    ],
+    [
+     "ew-1m8-d47x20-35f02e9e",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {},
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -4484,10 +4760,6 @@
     {
      "route": "part",
      "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -4565,7 +4837,37 @@
   },
   {
    "id": "wq_sh301b",
-   "route": null,
+   "route": "special",
+   "family": "clasp",
+   "s_star": 6.82,
+   "holes": 5,
+   "make": [
+    [
+     "cb-m12-s10-d35-50x125x39-78e7a940",
+     1,
+     "专用件"
+    ],
+    [
+     "cb-m12-s10-d40-50x130x39-0d306023",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d35-50x75x41.5-60c8b407",
+     1,
+     "专用件"
+    ],
+    [
+     "cc-m10-d40-50x80x44-6dd6c506",
+     1,
+     "专用件"
+    ]
+   ],
+   "kit": {
+    "norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "notes": [],
+   "also": [],
    "skipped": [
     {
      "route": "ready",
@@ -4582,10 +4884,6 @@
     {
      "route": "part",
      "why": "加工艺耳：找不到三处接得住耳又不堵孔的地方"
-    },
-    {
-     "route": "special",
-     "why": "专用件的做法也没有成的"
     }
    ]
   },
@@ -4649,7 +4947,7 @@
     },
     {
      "route": "special",
-     "why": "专用件的做法也没有成的"
+     "why": "专用件的做法也没有成的；两半抱紧座：没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切；端面压紧心轴：中间没有从端面通到底的孔，心轴穿不过去"
     }
    ]
   },

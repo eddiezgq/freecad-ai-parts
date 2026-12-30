@@ -1,0 +1,79 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_ashaft",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 28.2,
+   "outcome": "passed",
+   "s_star": 7.51,
+   "torque": [
+    0.5235,
+    1.0
+   ],
+   "pieces": 6,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.cb-m12-s10-d12.7-50x100x29-762e7ad7": 2,
+    "fixture_element.fap-design.cc-m10-d12.7-50x50x25.35-ca12e055": 2,
+    "fixture_element.fap-design.dbp-m12-300x200x50": 1,
+    "fixture_element.fap-design.sp-m12-d25x40-4cc890af": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -21.23,
+      -35.0,
+      null,
+      "V1"
+     ],
+     [
+      72.725,
+      -35.0,
+      null,
+      "V2"
+     ],
+     [
+      -73.725,
+      0.0,
+      null,
+      "端面定位柱"
+     ],
+     [
+      -21.23,
+      35.0,
+      null,
+      "V1"
+     ],
+     [
+      72.725,
+      35.0,
+      null,
+      "V2"
+     ]
+    ],
+    "box": [
+     -86.225,
+     -50.0,
+     97.725,
+     50.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "中间没有从端面通到底的孔，心轴穿不过去"
+   ]
+  }
+ ]
+}

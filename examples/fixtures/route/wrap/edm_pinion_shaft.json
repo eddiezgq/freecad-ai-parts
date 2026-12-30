@@ -1,0 +1,84 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_pinion_shaft",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 74.5,
+   "outcome": "passed",
+   "s_star": 7.17,
+   "torque": [
+    0.5483,
+    0.8379
+   ],
+   "pieces": 6,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.cb-m12-s10-d40-50x130x59-c5466e80": 1,
+    "fixture_element.fap-design.cb-m12-s10-d79.42-50x170x59-69d11150": 1,
+    "fixture_element.fap-design.cc-m10-d40-50x80x44-6dd6c506": 1,
+    "fixture_element.fap-design.cc-m10-d79.42-50x120x68.71-6024a9dc": 1,
+    "fixture_element.fap-design.dbp-m12-500x200x50": 1,
+    "fixture_element.fap-design.sp-m12-d25x80-1f47847f": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     500.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -153.25,
+      -70.0,
+      null,
+      "V1"
+     ],
+     [
+      171.75,
+      -50.0,
+      null,
+      "V2"
+     ],
+     [
+      214.25,
+      11.0,
+      null,
+      "端面定位柱"
+     ],
+     [
+      171.75,
+      50.0,
+      null,
+      "V2"
+     ],
+     [
+      -153.25,
+      70.0,
+      null,
+      "V1"
+     ]
+    ],
+    "box": [
+     -238.25,
+     -85.0,
+     226.75,
+     85.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "中间的孔没有打通，螺柱穿不过去",
+    "中间的孔 Ø20 太细，穿不下 1 根 M16 的螺柱和心轴",
+    "中间的孔 Ø20 太细，穿不下 3 根 M12 的螺柱和心轴",
+    "中间的孔 Ø60 太细，穿不下 3 根 M16 的螺柱和心轴"
+   ]
+  }
+ ]
+}

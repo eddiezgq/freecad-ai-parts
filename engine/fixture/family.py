@@ -152,6 +152,7 @@ PLATE_FAMILY = "connection_plate_side_clamp"
 FM_TABLE_N = {8: 18600.0, 10: 29600.0, 12: 43000.0, 14: 59100.0, 16: 80900.0}     # wuerth-dino-6 表 5：8.8 级、μG 0.12
 TORQUE_TABLE_NM = {8: 24.6, 10: 48.0, 12: 84.0, 14: 133.0, 16: 206.0}             # wuerth-dino-6 表 5
 PROOF_LOAD_N = {8: 21200.0, 10: 33700.0, 12: 48900.0, 14: 66700.0, 16: 91000.0}    # bossard-f004：8.8 级保证载荷
+PROOF_STUD_N = {6: 11600.0, **PROOF_LOAD_N}                                           # optimas-iso898：M6 只给抱紧座的螺柱用
 SHCS_HEAD_MM = {8: (13.0, 8.0), 10: (16.0, 10.0), 12: (18.0, 12.0), 14: (21.0, 14.0), 16: (24.0, 16.0)}  # misumi-iso4762：(头径, 头高)
 ENGAGE_M = {"S235": 1.0, "S355": 0.9, "GJL250": 1.0}                                # bossard-f039：8.8 级粗牙最小旋合长度 × d
 # 底板牌号按前缀认：S355J2 等抗拉可能不到表里 S355 一行要的 Rm > 500，取 0.9d 偏宽松——只用于判“不行”（门槛更低、不会误判），
@@ -548,9 +549,9 @@ def strap_torque(d: int, slot_mm: float) -> tuple[float, str]:
     p, mu = ISO261_COARSE[d], _strap_value("strap_bolt_tension", "μmin")
     d2 = d - 0.649519 * p
     den = 0.16 * p + 0.58 * d2 * mu + slot_mm / 2.0 * mu
-    exact = PROOF_LOAD_N[d] * den / 1000.0
+    exact = PROOF_STUD_N[d] * den / 1000.0
     t = float(math.floor(exact + 1e-9))
-    return t, (f"T = Fp·(0.16·P + 0.58·d2·μmin + B1/2·μmin)/1000 = {PROOF_LOAD_N[d]:g}×(0.16×{p:g} + 0.58×{d2:.4f}×{mu:g} + "
+    return t, (f"T = Fp·(0.16·P + 0.58·d2·μmin + B1/2·μmin)/1000 = {PROOF_STUD_N[d]:g}×(0.16×{p:g} + 0.58×{d2:.4f}×{mu:g} + "
                f"{slot_mm / 2:g}×{mu:g})/1000 = {exact:.2f} → {t:g} N·m（向下取整，{STRAP_FAMILY} R5）")
 
 

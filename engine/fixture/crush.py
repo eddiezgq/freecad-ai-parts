@@ -35,6 +35,8 @@ def press_max(setting: Mapping) -> float:
     """系列压板按记下的调法（run.straps），额定力矩、摩擦取下端时压在零件上的力：同 family.strap_force_max。平口钳是每个接触点分到的力"""
     if setting.get("vise") or setting.get("chuck"):
         return _handle(setting) * _handle_share(setting, "force_high") / int(setting["points"])
+    if setting.get("bolts"):
+        return _bolted(setting, "strap_bolt_tension", "μmin", (int(setting["d"]) + 2.0) / 2.0)
     d = int(re.search(r"css-m(\d+)", setting["body"])[1])
     fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value("strap_bolt_tension", "μmin"), (d + 2.0) / 2.0)
     b = float(setting["b"]) + F.heel_dk(int(setting["heel"])) / 2.0
@@ -42,8 +44,22 @@ def press_max(setting: Mapping) -> float:
 
 
 def press_min(setting: Mapping) -> float:
-    """平口钳、卡盘每个接触点至少分到的力（算夹得住用）"""
+    """平口钳、卡盘、抱紧座、心轴每个接触点至少分到的力（算夹得住用）"""
+    if setting.get("bolts"):
+        return _bolted(setting, "strap_clamp_force", "μG", _nut(int(setting["d"])))
     return _handle(setting) * _handle_share(setting, "force_low") / int(setting["points"])
+
+
+def _nut(d: int) -> float:
+    """螺母压在盖上的半径，按同规格内六角螺钉头。M6 没进尺寸表，按 ISO 4032 对边 10 mm"""
+    return F.SHCS_HEAD_MM[d][0] / 2.0 if d in F.SHCS_HEAD_MM else 5.0
+
+
+def _bolted(setting: Mapping, rule: str, mu: str, r_mm: float) -> float:
+    """抱紧座、心轴（ADR-0260 S35）：几根螺柱直接拉，没有杠杆，分到每个接触点的力。lean：接触点的法向和螺柱差多少度"""
+    d = int(setting["d"])
+    fm, _ = F.screw_preload(float(setting["torque"]), d, F.ISO261_COARSE[d], F._strap_value(rule, mu), r_mm)
+    return fm * int(setting["bolts"]) / (int(setting["points"]) * math.cos(math.radians(float(setting["lean"]))))
 
 
 def _handle(setting: Mapping) -> float:
@@ -450,9 +466,9 @@ def mesh_mm(dims: Sequence[float]) -> float:
     return round(min(max(math.hypot(*dims) / _p("mesh_div"), _p("mesh_min_mm")), _p("mesh_max_mm")), 2)
 
 
-def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: Mapping, step: str, material: str, size: float) -> tuple[dict | None, str | None]:
-    """只夹紧的有限元算例（fea-study/1），或者搭不成的原因"""
-    r, k = _p("contact_radius_mm"), _p("stiffness_n_per_mm")
+def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: Mapping, step: str, material: str, size: float, radius: float | None = None) -> tuple[dict | None, str | None]:
+    """只夹紧的有限元算例（fea-study/1），或者搭不成的原因。radius：圆片的半径，不给按规则表"""
+    r, k = min(radius or math.inf, _p("contact_radius_mm")), _p("stiffness_n_per_mm")
     todo = [*((c, None) for c in bearing(contacts)), *((c, f) for c, f in zip([c for c in contacts if c["role"] == "clamp"], press, strict=True))]
     if len(todo) == len(press):
         return None, "没有承压板力的支承点"
