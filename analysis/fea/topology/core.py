@@ -263,14 +263,18 @@ class Problem:
         t = np.where(self.keep, 1.0, self.filter.forward(x))
         return self.form.shade(t) if self.form else (t, None)
 
-    def density(self, x, beta):
-        r = project(self._reach(x)[0], beta)
+    rim = None                                         # 0–1：削薄时外表面也往里削（贴着外表面的薄皮不许靠“外面还有料”蒙混）；见 stress.rim
+
+    def density(self, x, beta, eta=0.5):
+        """eta > 0.5：削薄一圈的形状（太薄的地方会消失）；< 0.5：加胖一圈的（太窄的缝会闭合）"""
+        t = self._reach(x)[0]
+        r = project(t if eta <= 0.5 or self.rim is None else self.rim * t, beta, eta)
         return np.where(self.keep, 1.0, np.where(self.active, r, 0.0))
 
-    def to_variable(self, x, beta, *slopes):
+    def to_variable(self, x, beta, *slopes, eta=0.5):
         """对密度的导数 → 对设计变量的导数"""
         t, inner = self._reach(x)
-        d = project_slope(t, beta) * self.design
+        d = (project_slope(t, beta, eta) if eta <= 0.5 or self.rim is None else project_slope(self.rim * t, beta, eta) * self.rim) * self.design
         back = (lambda g: self.form.shade_back(g, inner)) if self.form else (lambda g: g)
         return [self.tie(self.filter.back(back(g * d) * self.design)) for g in slopes]
 

@@ -240,6 +240,9 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
     least = float(P.density(np.where(P.keep, 1.0, 0.0), 16)[P.active].mean())
     floor = round(min(0.9, max(0.05, least + 0.05)), 3)
     look, tries, kept = M["active"] & ~M["keep"], [], {}
+    along = (spec.get("manufacturing") or {}).get("uniform_along")
+    size = float(spec["min_size_mm"])
+    P.rim = stress.rim(M["active"], M["size"], FILTER_SHARE * size, size, "xyz".index(along) if along else None)
 
     def note(ratio, w, why=None):
         m = lightest.margin(goal, w["safety"], w["move"]) if w else None
@@ -254,6 +257,9 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
             k = len(tries)
             solve.progress(f"第 {k + 1} 次试：留 {ratio * 100:.0f} %")
             r = stress.optimize(P, M["size"], look, ratio, nu, watch=(lambda *a, k=k: watch(k, *a)) if watch else None)
+            if r["ratio"] > ratio + 0.015:                       # 壁厚、窗口宽度的要求下做不到这么轻：按做得到的算，下限也抬到这里
+                floor = max(floor, round(r["ratio"], 3))
+            ratio = round(r["ratio"], 3)
             built = _build(M, r, ratio, spec, out, grey=False, sketch=True)
             res, items, _field, good = built
             bad = next((i["text"] for i in items if i["verdict"] == trust.FAIL), None)
@@ -290,7 +296,7 @@ def _lightest(M, P, spec, study, ccx, out, base_work, E, nu, density, watch) -> 
                                None if ok else "先按没过的项改好再看"))
     lower = max((t for t in tries if t["ratio"] < top["ratio"]), key=lambda t: t["ratio"], default=None)
     words = {"found": f"留 {lower['ratio'] * 100:.1f} % 的就不达标了" if lower else "",
-             "floor": "强度不是瓶颈：保留区之外几乎去光了还够，再轻就断开或太薄",
+             "floor": "强度不是瓶颈：按最小壁厚能做的最轻的形状已经够强，再轻就断开或太薄",
              "rough": f"试满 {lightest.MOST} 次还没夹准，可能还能再轻"}
     more.append(trust.item("够不够轻", trust.PASS if st != "rough" else trust.UNKNOWN, words[st], None if st != "rough" else "以这个方案的用料比为准，用“按用料比”再往下试"))
     one["trust"] = {"items": one["trust"]["items"] + more, "verdict": trust.verdict(one["trust"]["items"] + more)}

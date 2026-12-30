@@ -20,7 +20,7 @@ def go(monkeypatch, tmp_path):
     """law(用料) → 各静力步的安全系数；None 是断开；full：完整核查时应力高多少"""
     from analysis import fea
 
-    def run(law, goal=None, full=1.0, own=(3.0,), move=lambda _r: 0.1, verdict="pass"):
+    def run(law, goal=None, full=1.0, least=0.0, own=(3.0,), move=lambda _r: 0.1, verdict="pass"):
         now = {}
 
         class P:
@@ -30,7 +30,8 @@ def go(monkeypatch, tmp_path):
             def density(self, x, _b):
                 return x
         monkeypatch.setattr(fea, "run_study", lambda s, *_a: _result(own) if s == {"own": 1} else _result(law(now["r"]), move(now["r"])))
-        monkeypatch.setattr(T.stress, "optimize", lambda _P, _s, _l, ratio, *_a, **_k: now.update(r=ratio) or {"ratio": ratio})
+        monkeypatch.setattr(T.stress, "optimize", lambda _P, _s, _l, ratio, *_a, **_k: now.update(r=max(ratio, least)) or {"ratio": max(ratio, least)})
+        monkeypatch.setattr(T.stress, "rim", lambda *_a: None)
         monkeypatch.setattr(T, "new_study", lambda *_a: {"new": 1})
         monkeypatch.setattr(T, "_match_faces", lambda *_a: {})
 
@@ -46,7 +47,7 @@ def go(monkeypatch, tmp_path):
         monkeypatch.setattr(T, "_build", build)
         monkeypatch.setattr(T, "_finish", finish)
         M = {"active": P.active, "keep": P.keep, "size": (1, 1, 1), "faces": {}, "keep_faces": []}
-        return T._lightest(M, P(), {"goal": {"type": "lightest", "safety_factor": 2.0, **(goal or {})}}, {"own": 1}, "ccx", tmp_path, {}, 7e4, 0.33, 2700, None)
+        return T._lightest(M, P(), {"min_size_mm": 2, "goal": {"type": "lightest", "safety_factor": 2.0, **(goal or {})}}, {"own": 1}, "ccx", tmp_path, {}, 7e4, 0.33, 2700, None)
     return run
 
 
@@ -96,3 +97,9 @@ def test_unverified_result_is_not_called_ok(go):
 def test_nothing_reaches_it(go):
     g, ds = go(lambda _r: None)
     assert ds == [] and g["state"] == "none" and all(t["why"] == "没有连成一块" for t in g["tries"])
+
+
+def test_walls_cannot_get_any_thinner(go):
+    """壁厚要求下最轻只能做到 52 %：给的就是 52 %，说清楚不是没找准"""
+    g, [d] = go(lambda r: (9 * r,), least=0.52, own=(9.0,))
+    assert g["state"] == "floor" and [t["ratio"] for t in g["tries"]] == [0.52] and "再轻就断开或太薄" in _items(d)["够不够轻"][1]

@@ -68,3 +68,44 @@ def test_mma_finds_the_known_minimum():
         x = m.step(x, 2 * (x - a), [x.sum() - 1.5], [np.ones(4)], 0.2)
     assert x == pytest.approx([0.9 - 0.8 / 3, 0.8 - 0.8 / 3, 0, 0.6 - 0.8 / 3], abs=0.01)      # 第三个压到 0，超出的由其余三个平摊
     assert x.sum() <= 1.5 + 1e-3
+
+
+def test_rim_is_half_at_an_outer_face_and_one_inside():
+    a = np.ones((20, 20, 20), bool)
+    c = stress.rim(a, (1.0,) * 3, 4.0, 5.0)
+    assert c[10, 10, 10] == pytest.approx(1) and 0.5 < c[0, 10, 10] < 0.7 and c[0, 0, 0] < 0.35 and c[1, 10, 10] > c[0, 10, 10]
+    u = stress.rim(a, (1.0,) * 3, 4.0, 5.0, along=2)
+    assert u[10, 10, 0] == pytest.approx(1) and u[0, 10, 0] == pytest.approx(u[0, 10, 10])      # 等截面：端面不削
+    thin = np.ones((20, 20, 3), bool)
+    assert (stress.rim(thin, (1.0,) * 3, 4.0, 5.0) == 1).all()                                   # 原零件自己就薄：不削，不然整块没了
+    assert stress.rim(thin, (1.0,) * 3, 4.0, 5.0, along=2)[10, 10] == pytest.approx([1, 1, 1]) and stress.rim(thin, (1.0,) * 3, 4.0, 5.0, along=2)[0, 10, 1] < 0.7
+
+
+def test_thin_skin_vanishes_when_slimmed_and_thick_wall_stays():
+    """贴着外表面的 2 格薄皮削一圈就没了，8 格厚的墙还在；导数仍对"""
+    n = (24, 16, 16)
+    a = np.ones(n, bool)
+    f = np.zeros((25, 17, 17, 3))
+    f[-1, :, :, 0] = 1
+    fixed = np.zeros((25, 17, 17, 3), bool)
+    fixed[0] = True
+    P = core.Problem(n, (1.0,) * 3, a, np.zeros(n, bool), fixed.ravel(), [(1.0, f.ravel())], 4.0)
+    x = np.zeros(n)
+    x[:, :2] = 1                                                   # 外表面上的薄皮
+    x[:, 8:] = 1                                                   # 厚墙
+    P.rim = None
+    assert P.density(x, 11, 0.7)[12, 0, 8] > 0.6                   # 不算外表面时蒙混得过去
+    P.rim = stress.rim(a, (1.0,) * 3, 4.0, 5.0)
+    slim = P.density(x, 11, 0.7)
+    assert slim[12, :3].max() < 0.35 and slim[12, 12, 8] > 0.95
+    assert P.density(x, 11)[12, 12, 8] == pytest.approx(P.density(x, 11, 0.5)[12, 12, 8])
+    g = np.random.default_rng(2).normal(size=n)
+    y = np.random.default_rng(3).uniform(0.2, 0.8, n)
+    d, = P.to_variable(y, 5.0, g, eta=0.7)
+    for i in ((0, 0, 0), (3, 1, 8), (12, 9, 5)):
+        two = []
+        for s in (1, -1):
+            z = y.copy()
+            z[i] += s * 1e-5
+            two.append((g * P.density(z, 5.0, 0.7)).sum())
+        assert d[i] == pytest.approx((two[0] - two[1]) / 2e-5, rel=1e-4)
