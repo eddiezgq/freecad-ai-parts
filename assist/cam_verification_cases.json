@@ -5104,6 +5104,26 @@
    "en": "dome part scallop continuous spiral: full calculation has no error-level checks"
   },
   "source": "ADR-0367"
+ },
+ {
+  "id": "CAM-592",
+  "test": "tests/test_cam_steep_shallow_spiral_0368.py::test_shallow_spiral",
+  "category": "geom",
+  "title": {
+   "zh": "陡缓分区缓区等残高连续螺旋：缓区刀路条数 ≤ 一圈圈时的 0.7，陡区缓区都不过切",
+   "en": "steep-shallow, scallop shallow zone with continuous spiral: shallow path count ≤ 0.7 of ring-by-ring, no gouge in either zone"
+  },
+  "source": "ADR-0368"
+ },
+ {
+  "id": "CAM-593",
+  "test": "tests/test_cam_steep_shallow_spiral_0368.py::test_shallow_smooth_and_junction",
+  "category": "must",
+  "title": {
+   "zh": "陡缓分区缓区等残高的偏置倒圆、交汇处补刀真起作用（外圈偏移 0.2–1.1 mm、补刀多出圈），不过切",
+   "en": "steep-shallow, scallop shallow zone: smooth offsets and junction cuts take effect (outer ring moved 0.2–1.1 mm, extra rings), no gouge"
+  },
+  "source": "ADR-0368"
  }
 ]
 }
