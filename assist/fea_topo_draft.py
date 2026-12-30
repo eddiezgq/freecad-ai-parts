@@ -249,6 +249,8 @@ def verify(out, statement: str, part: dict) -> dict:
             used += [float(x.group()) for x in _NUM.finditer(_plain(q))]
             notes.append(f"“{q.strip()}”：请在三维视图里选中这些面，再点“加上选中的面”")
 
+    if cfg["ratios"]:                                               # 用料定了，安全系数算完看复核，不用追问
+        asks = [q for q in asks if not _has(("安全系数", "safety factor", "factor of safety"), q)]
     if not cfg["ratios"] and cfg.get("safety"):
         asks = [q for q in asks if not amounts_asked(q)]
     elif not cfg["ratios"]:
