@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import contextlib
+import itertools
 import json
 import math
 import sys
@@ -27,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HOME = ROOT / "examples/fixtures/design"
 STEPS = ROOT / "data/raw/design"
 RULES = ROOT / "schema/rules/design-for-fixture.json"
+KINDS = ((3, False), (3, True), (4, False), (4, True))      # 标准底板上的几种布局：几只耳，对边两只拉不拉开一格
 TRY = 2                       # 每种螺纹最多试几个朝向
 
 
@@ -113,6 +115,113 @@ def lugs_at(q: Part, th: str, p: dict) -> list[dict]:
                     out.append({"up": up, "sign": sg, "height_mm": h, "score": round(best[0], 3), "boxes": [[list(b.lo), list(b.hi)] for b in best[1]]})
                     break
     return sorted(out, key=lambda r: -r["score"])
+
+
+def plate_lugs_at(q: Part, th: str, p: dict, t: float, skip: Sequence = ()) -> list[dict]:
+    """配标准孔系底板的三只耳（ADR-0260 S33）：两只在零件相对的两边、同一高度，侧边对齐靠两根柱；第三只在另外两边之一，侧边靠第三根柱。
+    支承、柱、压板螺柱两两差整数格，所以孔天生全在格上。t：多厚；skip：不用再找的 (up, sign, (几只, 拉不拉开))。
+    每个朝向给几种：三只、四只（另外两边各一只），两只对边耳离得最近的、再拉开一格的"""
+    z, g, out = p["plate_lug_mm"][th], float(p["plate_pitch_mm"]), []
+    near, far = z["near"], g - z["post"]                        # far：支承到靠柱那一边
+    w = near + far
+    for up in range(3):
+        for sg in (1, -1):
+            base = (q.lo if sg > 0 else q.hi)[up] - sg * p["gap_mm"]
+            for n in () if all((up, sg, k) in skip for k in KINDS) else p["heights"]:
+                h, best, known = n * t + p["gap_mm"], {}, {}
+                if n > 1 and h > 0.6 * (q.hi[up] - q.lo[up]) + t:
+                    break
+
+                def lug(a: int, sd: int, c: float, o: float, side: int, h=h, base=base, up=up, sg=sg, known=known) -> D.Lug | None:
+                    """a 向 sd 那边的一只耳：支承在 (c, o)，靠柱的侧边朝 side"""
+                    mid, start = o + side * (far - near) / 2, c + sd * near
+                    key = (a, sd, round(start, 4), round(mid, 4))
+                    if key not in known:
+                        known[key] = _reach(q, up, a, sd, start, mid, base, sg, h, w, t, abs(start - (q.hi if sd > 0 else q.lo)[a]) + p["reach_max_mm"], z["wall"], p["embed_mm"], p["fill_max_mm"])
+                    if known[key] is None:
+                        return None
+                    x, zz = sorted((start, start - sd * (known[key] + p["embed_mm"]))), sorted((base, base + sg * h))
+                    at = _point(up, a, 0.0, c, o)
+                    return D.Lug(tuple(v for k, v in enumerate(at) if k != up), _point(up, a, zz[0], x[0], mid - w / 2), _point(up, a, zz[1], x[1], mid + w / 2))
+                for a in (k for k in range(3) if k != up):
+                    o = 3 - a - up
+                    dy = max(5.0, (q.hi[o] - q.lo[o]) / 30)
+                    lo, hi, bo, to = q.lo[a] - z["inner"], q.hi[a] + z["inner"], q.lo[o] - z["inner"], q.hi[o] + z["inner"]
+                    small = math.ceil((hi - lo) / g - 1e-9) * g
+                    for span, frac in itertools.product((small, small + g), (0.5, 0.0, 1.0)):
+                        c0 = lo - frac * (span - (hi - lo))
+                        for k in range(int((to - bo) / dy) + 1):
+                            y = bo + dy * k
+                            for side in (1, -1):                        # 两只对边耳的柱朝哪边
+                                two = [lug(a, -1, c0, y, side), lug(a, 1, c0 + span, y, side)]
+                                if None in two:
+                                    continue
+                                cog, both = [v for i, v in enumerate(q.cog) if i != up], {1: [], -1: []}
+                                for s3 in (1, -1):                      # 第三只在哪边
+                                    y3 = y + s3 * math.ceil(((to - y) if s3 > 0 else (y - bo)) / g - 1e-9) * g
+                                    if abs(y3 - y) < 1.5 * g:
+                                        continue
+                                    for j in range(1, round(span / g)):
+                                        for e in (1, -1):
+                                            c = lug(o, s3, y3, c0 + j * g, e)
+                                            if c:
+                                                both[s3].append(c)
+                                            got, kind = c and D.stance([*two, c], cog, w / 1.5, q.volume, p["cog_margin_mm"]), (3, span > small)
+                                            if got and (kind not in best or got[0] > best[kind][0] + 1e-9):
+                                                best[kind] = (*got, a)
+                                for c, e in itertools.product(both[-1], both[1]):
+                                    got, kind = D.around([two[0], c, two[1], e], cog, q.volume, p["cog_margin_mm"]), (4, span > small)
+                                    if got is not None and (kind not in best or got > best[kind][0] + 1e-9):
+                                        best[kind] = (got, (two[0], two[1], c, e), a)
+                for kind, (score, ls, a) in best.items():
+                    if (up, sg, kind) in skip:
+                        continue
+                    legs = [_leg(b, k, up, sg, t, w, p["embed_mm"], q) for b, k in zip(ls, (a, a, *[3 - a - up] * (len(ls) - 2)), strict=True)]
+                    out.append({"up": up, "sign": sg, "height_mm": h, "thick_mm": t, "kind": list(kind), "score": round(score, 3), "boxes": [[list(b.lo), list(b.hi)] for b in ls], "roots": [r for r, _ in legs], "tips": [[k, s] for k, (_, s) in enumerate(legs)]})
+                if best:
+                    break
+    return sorted(out, key=lambda r: -r["score"])
+
+
+def _leg(b: D.Lug, a: int, up: int, sg: int, t: float, w: float, embed: float, q: Part) -> tuple[list, list]:
+    """一只耳的 (根部断面 [中心, 朝里, 断面], 支承点)，零件坐标。断面只算压板压着的那一层厚"""
+    o, mid = 3 - a - up, (q.lo[a] + q.hi[a]) / 2
+    sd = 1.0 if (b.lo[a] + b.hi[a]) / 2 > mid else -1.0
+    low, top = (b.lo[up], b.hi[up])[::sg]
+    at = dict(zip([k for k in range(3) if k != up], b.at, strict=True))
+    root = (b.lo[a] if sd > 0 else b.hi[a]) + sd * embed
+    return [list(_point(up, a, top - sg * t / 2, root, (b.lo[o] + b.hi[o]) / 2)), list(_point(up, a, 0.0, -sd, 0.0)), [w, t]], list(_point(up, a, low, at[a], at[o]))
+
+
+def plate_heads_at(q: Part, th: str, p: dict) -> list[dict]:
+    """配标准孔系底板的两个方头：宽头两个支承、窄头一个，两两差整数格；同一侧靠两根柱，宽头端面靠一根"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Pnt
+
+    from tools.fixture_m1 import extract_part_occ as X
+    z, g, e, out = p["plate_lug_mm"][th], float(p["plate_pitch_mm"]), p["embed_mm"], []
+    near, far = z["near"], g - z["post"]
+    ax = max(range(3), key=lambda k: q.hi[k] - q.lo[k])
+    up = next(k for k in range(3) if k != ax)
+    o, mid = 3 - ax - up, [(a + b) / 2 for a, b in zip(q.lo, q.hi, strict=True)]
+    base, top = q.lo[up] - p["gap_mm"], mid[up] + z["over"]
+    dist = math.ceil((q.hi[ax] - q.lo[ax] + 2 * z["inner"]) / g - 1e-9) * g
+    more = dist - (q.hi[ax] - q.lo[ax] + 2 * z["inner"])
+    for first, s in itertools.product((1, -1), (1, -1)):                 # 宽头放哪一头，两根柱在哪一侧
+        end, other = (q.hi if first > 0 else q.lo)[ax], (q.lo if first > 0 else q.hi)[ax]
+        c1, c2 = end + first * z["inner"], other - first * (z["inner"] + more)
+        y1 = mid[o] - s * g / 4
+        boxes, rs = [], []
+        for x0, x1, y9 in ((end - first * e, c1 + first * far, y1 + s * (g + near)), (other + first * e, c2 - first * near, y1 + s * g / 2)):
+            a, b, c = sorted((x0, x1)), sorted((y1 - s * far, y9)), sorted((base, top))
+            lo, hi = _point(up, ax, c[0], a[0], b[0]), _point(up, ax, c[1], a[1], b[1])
+            boxes.append([list(lo), list(hi)])
+            into = -1.0 if x1 > x0 else 1.0
+            v = X._volume(BRepAlgoAPI_Common(q.shape, BRepPrimAPI_MakeBox(gp_Pnt(*lo), gp_Pnt(*hi)).Shape()).Shape()) / e
+            rs.append([list(_point(up, ax, mid[up], x0 - into * e, mid[o])), list(_point(up, ax, 0.0, into, 0.0)), [max(math.sqrt(4 * v / math.pi), 0.1)]])
+        out.append({"up": up, "sign": 1, "height_mm": top - base, "score": 0.0, "boxes": boxes, "roots": rs, "tips": [[k, list(_point(up, ax, base, x, y))] for k, x, y in ((0, c1, y1), (0, c1, y1 + s * g), (1, c2, y1))]})
+    return out
 
 
 def _out(q: Part, a: int, sd: int, z: dict, phase: float, g: float) -> float:
@@ -269,6 +378,155 @@ def clamp(name: str, step: str, gp: Path, g: dict, families: Sequence[str], pins
     return last
 
 
+def cuts(pid: str, g: dict, turn: Sequence, off: Sequence) -> list:
+    """这个摆法下的切削载荷工况（没乘倍数），和“夹得住”用的同一套：[[(力, 作用点)]]，底板坐标"""
+    from types import SimpleNamespace
+
+    from engine.fixture import scheme as S
+    from engine.workholding.cutting import milling_cases
+    from tools.fixture_m1 import small_bricks as SB
+    ld = I.AU.scheme_load(pid, SB.is_small(g, I.AU.load_table()))
+    spots, _, width = S.top_spots(g, SimpleNamespace(rotation=turn, offset=off, axis=None, part_segs=None))
+    fc, d, rr, ar = ld["cut"](width)[0]
+    return [[(x.force, x.point) for x in c.loads] for at in spots for c in milling_cases(fc, at, (0.0, 0.0, 1.0), d, rr, ar)[0]]
+
+
+def _put(turn: Sequence, off: Sequence, v: Sequence) -> list[float]:
+    return [sum(turn[i][j] * v[j] for j in range(3)) + off[i] for i in range(3)]
+
+
+def root_check(r: dict, pid: str, g: dict, turn: Sequence, off: Sequence, tips: Sequence | None = None) -> dict:
+    """耳根、方头根够不够：应力乘上夹紧要求的倍数，不超过许用（屈服除以安全系数，同压坏核算）"""
+    from analysis.common import materials
+    from engine.fixture import crush as CR
+    from engine.workholding.clamp_factors import safety_factor
+    t = CR.table()
+    allow = materials.get(t["default_material"]["id"])["yield_strength_mpa"] / float(t["params"]["yield_safety"]["value"])
+    rs = [D.Root(tuple(_put(turn, off, c)), tuple(_put(turn, (0, 0, 0), i)), tuple(s)) for c, i, s in r["roots"]]
+    cs, need = cuts(pid, g, turn, off), math.prod(x.value for x in safety_factor(I.AU.scheme_load(pid)["safety"]).tiers)
+    if not cs:
+        return {"status": "unknown", "why": "找不到放切削载荷的朝上平面"}
+    s = [need * x for x in D.roots(rs, [(k, _put(turn, off, x)) for k, x in tips or r["tips"]], cs, (0.0, 0.0, 1.0))]
+    return {"status": "pass" if max(s) <= allow else "fail", "stress_mpa": [round(x, 1) for x in s], "allow_mpa": round(allow, 1)}
+
+
+def reach_check(q: Part, r: dict, run: dict, p: dict, g: dict) -> dict:
+    """挡刀：顶面用多粗的刀铣得全；别的朝上的平面夹好以后还下得去几成"""
+    from tools.fixture_m1 import access as AC
+    m, t = run["scheme"]["rotation"], run["scheme"]["offset"]
+    back = lambda v: [sum(m[i][j] * v[i] for i in range(3)) for j in range(3)]      # 转回零件坐标
+    ps = [_put(m, t, [(q.lo, q.hi)[(k >> j) & 1][j] for j in range(3)]) for k in range(8)]
+    lo, hi = [min(x[k] for x in ps) for k in range(3)], [max(x[k] for x in ps) for k in range(3)]
+    step = max(1.0, (hi[0] - lo[0]) / 120, (hi[1] - lo[1]) / 120)
+    down = back((0.0, 0.0, -1.0))
+
+    def ray(x: float, y: float) -> float | None:
+        h = q.hits(back([x - t[0], y - t[1], hi[2] + 1.0 - t[2]]), down, hi[2] - lo[2] + 2.0)
+        return hi[2] + 1.0 - h[0] if h else None
+    room = p["top_tools_mm"][0] + 2 * step
+    z, at = AC.height_map(ray, lo, hi, step, room)
+    boxes = []
+    for b in r["boxes"]:
+        c = [_put(m, t, x) for x in b]
+        boxes.append([[min(c[0][k], c[1][k]) for k in range(3)], [max(c[0][k], c[1][k]) for k in range(3)]])
+    boxes += [b for pc in run["scheme"]["pieces"] for b in pc["boxes"]]
+    full = AC.with_boxes(z, at, step, boxes)
+    up, size = back((0.0, 0.0, 1.0)), lambda v: float((abs(z - v) <= AC.EPS).sum()) * step * step
+    flat = {round(_put(m, t, f["center"])[2], 2) for f in g["faces"] if f["surface"] == "plane" and "center" in f and sum(a * b for a, b in zip(f["normal"], up, strict=True)) > 1 - 1e-6}
+    levels = [v for v in sorted(flat, reverse=True) if size(v) >= 25.0]                  # 耳自己的顶面在原来零件的高度图里没有
+    if not levels:
+        return {"status": "unknown", "why": "没有朝上的平面"}
+    left = {d: AC.share(z, full, step, levels[0], d) for d in p["top_tools_mm"]}
+    top = next((d for d, s in left.items() if s and s[0] > 0 and s[1] >= 0.995), None)
+    rest = [(round(v - lo[2], 1), *(round(x, 3) for x in AC.share(z, full, step, v, p["small_tool_mm"]))) for v in levels[1:]]
+    return {"status": "pass" if top else "fail", "top_tool_mm": top, "top_left": {f"{d:g}": [round(x, 3) for x in s] for d, s in left.items() if s}, "others": [{"height_mm": a, "open": b, "left": c} for a, b, c in rest if b > 0]}
+
+
+def plated(pid: str, step: str, shaft: bool) -> dict:
+    """标准孔系底板上夹：耳根够、孔全在格上、夹得住、顶面下得去刀才算（ADR-0260 S33）"""
+    p, t0, q, tried = rules(), time.perf_counter(), Part(step), []
+    for th, z in p["plate_lug_mm"].items():
+        if th == "M12" and max(b - a for a, b in zip(q.lo, q.hi, strict=True)) > p["m12_max_mm"]:
+            continue
+        done: set = set()
+        for t in [None] if shaft else z["thick"]:
+            todo = []
+            for r in plate_heads_at(q, th, p) if shaft else plate_lugs_at(q, th, p, t, done):
+                s = fused(q, r["boxes"])
+                if s is None:
+                    tried.append({"thread": th, **_short(r), "outcome": "加不上"})
+                    continue
+                name = f"{pid}-plate-{th.lower()}-{len(tried) + len(todo) + 1}"
+                st, gp, g = saved(s, name)
+                up = [0.0, 0.0, 0.0]
+                up[r["up"]] = float(r["sign"])
+                a = [0.0, 0.0, 0.0]
+                a[(r["up"] + 1) % 3] = 1.0
+                turn = [a, [up[1] * a[2] - up[2] * a[1], up[2] * a[0] - up[0] * a[2], up[0] * a[1] - up[1] * a[0]], up]
+                row = {"thread": th, **_short(r), "name": name, "added": round(D.share(q.volume, g["volume_mm3"]), 4)}
+                k = root_check(r, pid, g, turn, (0.0, 0.0, 0.0))
+                if k["status"] != "pass":
+                    gp.unlink()
+                    tried.append(row | {"outcome": "耳根不够" if k["status"] == "fail" else k["why"], "root": k})
+                    continue
+                todo.append((r, row, st, gp, g))
+            todo.sort(key=lambda x: x[1]["added"])
+            while todo:
+                r, row, st, gp, g = todo.pop(0)
+                done.add((r["up"], r["sign"], tuple(r.get("kind", ()))))
+                keep: dict = {}
+                note = lambda run, r=r, g=g, keep=keep: keep.update(run=run) or {"on_added": on_added(run, r["boxes"])}
+                rel = str(gp.relative_to(ROOT))
+                with I.solid(st, None), EP.kit_only(), EP.quick(), I.AU.no_pins(), EP.grid_plate(p["plate_pitch_mm"], float(th[1:]), r["boxes"]):
+                    m = TK.row(rel, st, "site", g, note)
+                row |= {a: m[a] for a in ("outcome", "s_star", "torque", "why", "seconds") if a in m}
+                if m["outcome"] == "passed":
+                    run = keep["run"]
+                    used = {k for k, _ in _tips(r, run)}
+                    if len(used) < len(r["boxes"]):                    # 有耳没用上：去掉它再来一遍
+                        less = {**r, "boxes": [r["boxes"][k] for k in sorted(used)], "roots": [r["roots"][k] for k in sorted(used)], "tips": [[sorted(used).index(k), x] for k, x in r["tips"] if k in used]}
+                        name = f"{row['name']}-less"
+                        st, gp2, g2 = saved(fused(q, less["boxes"]), name)
+                        todo.insert(0, (less, {**{k: v for k, v in row.items() if k in ("thread", "up", "sign", "height_mm", "thick_mm")}, "boxes": less["boxes"], "name": name, "added": round(D.share(q.volume, g2["volume_mm3"]), 4)}, st, gp2, g2))
+                        gp.unlink()
+                        tried.append(row | {"outcome": "有耳没用上，去掉再夹"})
+                        continue
+                    row["root"] = root_check(r, pid, g, run["scheme"]["rotation"], run["scheme"]["offset"], _tips(r, run))
+                    row["access"] = reach_check(q, r, run, p, g)
+                    row["off_grid"] = _off(m, p["plate_pitch_mm"])
+                    bad = [w for k, w in (("root", "耳根不够"), ("access", "顶面下不去刀")) if row[k]["status"] != "pass"] + (["孔不在格上"] if row["off_grid"] else [])
+                    if not bad:
+                        return {"format": "fixture-design/1", "id": pid, "change": "plate", "places": 2 if shaft else 1, "verdict": "passed", "chosen": row, "method": m, "need": count(pid, m), "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
+                    row["outcome"] = "；".join(bad)
+                gp.unlink()
+                tried.append(row)
+    return {"format": "fixture-design/1", "id": pid, "change": "plate", "verdict": "failed", "tried": tried, "seconds": round(time.perf_counter() - t0, 1)}
+
+
+def _short(r: dict) -> dict:
+    return {k: v for k, v in r.items() if k not in ("tips",)}
+
+
+def _off(m: dict, pitch: float) -> int:
+    h = [x[:2] for x in m["plate"]["holes"]]
+    return min(sum(any(abs((b[k] - a[k]) / pitch - round((b[k] - a[k]) / pitch)) * pitch > 1e-3 for k in (0, 1)) for b in h) for a in h)
+
+
+def _tips(r: dict, run: dict) -> list:
+    """实际的支承点（零件坐标）各在哪只耳上；有一个不在耳上就照布局算"""
+    m, t = run["scheme"]["rotation"], run["scheme"]["offset"]
+    out = []
+    for x in run["system"]["rows"]:
+        if x["role"] == "support":
+            d = [x["point"][i] - t[i] for i in range(3)]
+            v = [sum(m[i][j] * d[i] for i in range(3)) for j in range(3)]
+            k = next((k for k, (lo, hi) in enumerate(r["boxes"]) if all(lo[j] - 0.5 <= v[j] <= hi[j] + 0.5 for j in range(3))), None)
+            if k is None:
+                return r["tips"]
+            out.append([k, v])
+    return out
+
+
 def count(pid: str, m: dict) -> dict:
     """从现在的架子上拿什么、要新做什么"""
     p, shelf = TK.params(), I.shelf_now(I.SHELF_NOW)
@@ -350,14 +608,14 @@ def summary() -> dict:
 
 
 def main() -> int:
-    if sys.argv[1:2] and sys.argv[1] in ("lugs", "heads", "holes"):
+    if sys.argv[1:2] and sys.argv[1] in ("lugs", "heads", "holes", "plate", "plate-heads"):
         for a in sys.argv[2:]:
             pid, _, step = a.partition("=")
-            out = HOME / "parts" / f"{pid}-{sys.argv[1]}.json"
+            out = HOME / "parts" / f"{pid}-{sys.argv[1].partition('-')[0]}.json"
             if out.exists():
                 continue
             try:
-                r = holes(pid, step) if sys.argv[1] == "holes" else lugs(pid, step, sys.argv[1] == "heads")
+                r = holes(pid, step) if sys.argv[1] == "holes" else plated(pid, step, sys.argv[1] == "plate-heads") if sys.argv[1].startswith("plate") else lugs(pid, step, sys.argv[1] == "heads")
             except Exception as e:                                     # noqa: BLE001  一件出错不停下别的，照实记
                 r = {"format": "fixture-design/1", "id": pid, "change": sys.argv[1], "verdict": "failed", "tried": [], "error": f"{type(e).__name__}：{e}", "seconds": 0.0}
             I._write(out, r)

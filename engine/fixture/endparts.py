@@ -40,6 +40,9 @@ def kit_only():
 
 
 GRID: float | None = None        # 孔位尽量落在多大的格上（ADR-0260 S31）；None 是不管
+STRICT = False                   # 真：孔必须全落在格上，差一个都不要（标准孔系底板，ADR-0260 S33）
+ONLY: tuple = ()                 # 支承、压点只许落在这几个盒子里（零件坐标，加上去的工艺耳），同上；空的是不限
+SYSTEM: float | None = None      # 只用这种螺纹孔的底板（12、16），同上；None 是从小到大都试
 
 
 @contextlib.contextmanager
@@ -51,6 +54,17 @@ def on_grid():
         yield
     finally:
         GRID = was
+
+
+@contextlib.contextmanager
+def grid_plate(pitch: float, thread_d: float, only: Sequence = ()):
+    """这一段里只用标准孔系底板：孔距 pitch 的方格，螺纹孔 M thread_d，孔必须全落在格上；支承、压点只许落在 only 这几个盒子里（ADR-0260 S33）"""
+    global GRID, STRICT, SYSTEM, ONLY
+    was, (GRID, STRICT, SYSTEM, ONLY) = (GRID, STRICT, SYSTEM, ONLY), (float(pitch), True, float(thread_d), tuple(only))
+    try:
+        yield
+    finally:
+        GRID, STRICT, SYSTEM, ONLY = was
 
 
 QUICK: float | None = None       # 挑摆法时，碰到一个工况连要求的这么多分之几都不到，就早点放弃（ADR-0260 S31）；None 是都算到底
