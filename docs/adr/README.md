@@ -157,3 +157,4 @@
 | 0366 | [0366-fea-topology-lightest.md](0366-fea-topology-lightest.md) | 拓扑优化按安全系数找最轻的形状：固定用料压低最大应力，外层按真有限元的安全系数调用料；做不到就说明原因 | 已接受 |
 | 0367 | [0367-cam-scallop-spiral.md](0367-cam-scallop-spiral.md) | 问渠CAM 等残高连续螺旋（相邻两圈在 XY 里接成螺旋、刀位逐点精确，半球件 25 圈变 1 条）（对标清单 B6） | 已接受 |
 | 0368 | [0368-cam-steep-shallow-spiral.md](0368-cam-steep-shallow-spiral.md) | 问渠CAM 陡缓分区缓区等残高接连续螺旋（同一个“连续螺旋”勾）；缓区偏置倒圆、交汇处补刀补几何验收（对标清单 B5、B6） | 已接受 |
+| 0369 | [0369-cam-flow-3d-stepover.md](0369-cam-flow-3d-stepover.md) | 问渠CAM 流线精加工按三维行距排线（参数不匀速的面不超行距；对标清单 B9） | 已接受 |

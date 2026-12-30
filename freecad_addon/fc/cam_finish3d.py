@@ -87,7 +87,8 @@ def _ss_order(res: dict, spec: dict) -> list:
 
 def flow_curves(shape, names, so: float, along: str = "u") -> list:
     """流线（ADR-0364）：选中面的参数线（along = u 沿 u 走、v 固定一条条排；v 反过来）→ XY 折线表，往复（每个面里隔一条反向）。
-    条数 = 横向最长的那条线的三维长度 ÷ 行距（向上取整）；只留在面的修剪范围里的点（isPartOfDomain），断开处分段"""
+    排线按三维行距（ADR-0369）：下一条与上一条在 33 个取样位置上的最大三维距离 = 行距（参数不均匀的面也不超行距）；
+    只留在面的修剪范围里的点（isPartOfDomain），断开处分段"""
     import itertools
 
     def length(pts):
@@ -109,12 +110,22 @@ def flow_curves(shape, names, so: float, along: str = "u") -> list:
         def inside(a, b, f=f):
             return f.isPartOfDomain(a, b) if along == "u" else f.isPartOfDomain(b, a)
 
-        cross = max(length([at(a, v0 + (v1 - v0) * k / 64) for k in range(65)]) for a in [u0 + (u1 - u0) * k / 8 for k in range(9)])
-        nl = max(1, math.ceil(cross / so))
+        stations = [u0 + (u1 - u0) * k / 32 for k in range(33)]
+
+        def pts_at(b, stations=stations, at=at, inside=inside):
+            out_p = []
+            for a in stations:
+                if inside(a, b):
+                    p = at(a, b)
+                    out_p.append((p.x, p.y, p.z))
+                else:
+                    out_p.append((math.nan, math.nan, math.nan))
+            return out_p
+
+        params = F3.step_params(pts_at, v0, v1, so)
         alen = max(length([at(u0 + (u1 - u0) * k / 64, v) for k in range(65)]) for v in (v0, 0.5 * (v0 + v1), v1))
         ns = min(4000, max(16, math.ceil(alen / 0.2)))
-        for i in range(nl + 1):
-            b = v0 + (v1 - v0) * i / nl
+        for i, b in enumerate(params):
             runs, run = [], []
             for k in range(ns + 1):
                 a = u0 + (u1 - u0) * k / ns
