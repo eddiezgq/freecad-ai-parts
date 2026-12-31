@@ -161,4 +161,4 @@
 | 0370 | [0370-cam-blend-finishing.md](0370-cam-blend-finishing.md) | 问渠CAM 混合精加工（两条引导线之间渐变 / 横跨，按三维行距排线；对标清单 B9） | 已接受 |
 | 0371 | [0371-cam-project-toolpath.md](0371-cam-project-toolpath.md) | 问渠CAM 二维刀路投影（前面工序的连续切削段投影到曲面）；刻过字的零件三维比对过切按精确距离（对标清单 B9） | 已接受 |
 | 0372 | [0372-cam-lead-marks-rough3d-5axis.md](0372-cam-lead-marks-rough3d-5axis.md) | 问渠CAM 三维开粗螺旋下刀、五轴沿刀轴切入退出打标记（刀路显示分色；对标清单 H4） | 已接受 |
-| 0375 | [0375-fea-contact-stages.md](0375-fea-contact-stages.md) | 有限元接触：分步加载（每步写各工况的系数，滑动历史带到下一步）与接触解法选择（只在接触面上迭代的快解法 / CalculiX） | 已接受 |
+| 0373 | [0373-cam-turning-arcs.md](0373-cam-turning-arcs.md) | 问渠CAM 车削圆弧输出 G02 / G03 X Z I K（I 半径值；10 家车床后处理，仿真与正式程序同一拟合；对标清单 B12） | 已接受 |

@@ -1679,13 +1679,13 @@
         "contact_solver": {
           "enum": ["auto", "fast", "general"],
           "default": "auto",
-          "description": "有接触时用哪种解法（ADR-0375）：fast = 整体刚度只组装一次、只在接触面上迭代（线弹性、小变形、相对滑动不超过一个单元）；general = CalculiX；auto = 适用就用 fast，结果里写明用了哪种"
+          "description": "有接触时用哪种解法（ADR-0377）：fast = 整体刚度只组装一次、只在接触面上迭代（线弹性、小变形、相对滑动不超过一个单元）；general = CalculiX；auto = 适用就用 fast，结果里写明用了哪种"
         },
         "stages": {
           "type": "array",
           "minItems": 2,
           "maxItems": 20,
-          "description": "分步加载（ADR-0375）：按顺序一步步算，接触的粘着、滑动历史带到下一步，每步各出结果。螺栓预紧在第一步之前拧好，以后锁住",
+          "description": "分步加载（ADR-0377）：按顺序一步步算，接触的粘着、滑动历史带到下一步，每步各出结果。螺栓预紧在第一步之前拧好，以后锁住",
           "items": {
             "type": "object",
             "properties": {

@@ -1,4 +1,4 @@
-"""分步加载与接触解法的格式（ADR-0375）"""
+"""分步加载与接触解法的格式（ADR-0377）"""
 
 import json
 from pathlib import Path
