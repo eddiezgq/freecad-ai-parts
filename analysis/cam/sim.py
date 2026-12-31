@@ -91,6 +91,9 @@ def parse(text, m, wear_comp=False):
           "frame": None, "mt": None, "rtcp": False, "rot": {}}
     rot_ids = [] if lathe else list(m.get("rotary") or [])     # 五轴：程序里的回转轴字（ADR-0106 C3a）
     model = m.get("model") or {}
+    from analysis.cam import machine_model as _MM
+
+    ix_ax = None if lathe or not model.get("axes") else _MM.index_axis(model)   # 四轴分度的转台轴（ADR-0375）
     hx, hz = m.get("home", (m["x"][1], m["z"][1]))
     if lathe:
         st["pos"] = [hx, 0.0, hz]
@@ -530,6 +533,20 @@ def parse(text, m, wear_comp=False):
             for k in rws:
                 rot_b[k] = w[k] if st["abs"] else rot_b.get(k, 0.0) + w[k]
         nr = None if st["rtcp"] or lathe else (m.get("nonrtcp") or {}).get(st["tool"])
+        if rws and ix_ax is not None and nr is None and not st["rtcp"] and not any(k in w for k in "XYZ"):
+            # 四轴分度（ADR-0375）：只转转台的段——刀不动，之后的 X Y Z 是转台转过 A 以后、以工件零点（在 A 轴线上）为原点的坐标；
+            # 记成倾斜面（工件坐标 = Mᵀ · 程序坐标，M 使工件转到当前角度），A 回 0 就取消
+            from analysis.cam import kinematics as _K
+
+            st["rot"] = rot_b
+            th = float(rot_b[ix_ax["id"]])
+            if abs(math.remainder(th, 360.0)) < 1e-9:
+                st["frame"] = None
+            else:                                        # 工件坐标 = c + Mᵀ·(p′ − c)，c 是 A 轴线上一点（设置 index_center_mm）
+                Mt = _K.rot(ix_ax["direction"], th).T
+                cc = np.asarray(m.get("index_center_mm") or [0.0, 0.0, 0.0], float)
+                st["frame"] = (cc - Mt @ cc, Mt)
+            continue
         if nr is not None and (rot_b is not None or any(k in w for k in "XYZ")) and 28 not in g:
             # 非 RTCP 的五轴联动（ADR-0106 C3c-2）：程序是机床各轴位置，按刀长、工件零点正解成工件坐标里的刀尖与刀轴；
             # 机床直线插补时刀尖走弯，按回转轴每 1° 拆一小段

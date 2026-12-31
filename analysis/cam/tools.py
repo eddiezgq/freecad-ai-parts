@@ -83,7 +83,7 @@ def libraries(env=None) -> list[dict]:
     out = [{"name": json.loads(EXAMPLE.read_text(encoding="utf-8"))["name"], "path": str(EXAMPLE), "readonly": True, "error": ""}]
     for p in sorted(BUILTIN.glob("*.json")):
         j = json.loads(p.read_text(encoding="utf-8"))
-        if str(j.get("format", "")).startswith("cam-bar-materials"):      # 镗杆材料表（ADR-0162 T6）不是刀具库
+        if "tools" not in j:      # 镗杆材料表（ADR-0162 T6）、刀杆样本不是刀具库：列进来一选就报“不符合”
             continue
         out.append({"name": j["name"], "path": str(p), "readonly": True, "error": ""})
     d = user_dir(env)

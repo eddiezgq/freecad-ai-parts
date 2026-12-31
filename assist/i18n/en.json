@@ -4612,6 +4612,8 @@
 "，方向 {}": ", direction {}",
 "，正式程序已出": ", program released",
 "，没有正式程序": ", no released program",
+"，程序已算好，还有 {} 项未知没确认，不能保存": ", program calculated, but {} unknown item(s) not confirmed yet: it cannot be saved",
+"程序已算好，还有 {} 项未知没确认，不能保存：在上面逐条勾选、确认": "Program calculated, but {} unknown item(s) not confirmed yet, so it cannot be saved: tick and confirm them one by one above",
 "，法向 {}": ", normal {}",
 "，约 {} 小时": ", about {} hours",
 "，质量按使用者填写 {} kg": ", mass as entered by the user {} kg",
@@ -11390,5 +11392,13 @@
   "先在加工树里选本装夹里排在前面的工序": "First select earlier operations of this setup in the machining tree",
   "先在树里选要投影的草图（开口、封闭的线都行）或前面的工序": "First select the sketches to project (open or closed curves) or earlier operations in the tree",
   "投影精加工要选草图（里面要有线）或前面的工序": "Projection finishing needs sketches (with curves) or earlier operations",
-  "用选中的前面工序（投影它的刀路）": "Use the selected earlier operations (project their toolpaths)"
+  "用选中的前面工序（投影它的刀路）": "Use the selected earlier operations (project their toolpaths)",
+"铣：四轴分度时 A 轴线上一点在工件坐标里的位置 mm（G54 不在 A 轴线上时填；全 0 = 工件零点在 A 轴线上，ADR-0375）": "Mill: for 4-axis indexing, a point on the A-axis line in work coordinates, mm (fill in when G54 is not on the A axis; all 0 = work zero on the A axis, ADR-0375)",
+"A 轴线过工件坐标 ({})，G54 照工件零点对": "the A axis passes through work coordinates ({}); set G54 at the work zero",
+"G54 的 Y、Z 要对到 A 轴中心线上": "set G54 Y and Z on the A-axis centreline",
+"index_center_mm 要写 A 轴线上一点在工件坐标里的 [x, y, z]（缺省 [0, 0, 0]：工件零点在 A 轴线上）": "index_center_mm must be [x, y, z] of a point on the A axis in work coordinates (default [0, 0, 0]: work zero on the A axis)",
+"{} 没开倾斜面功能（G68.2 / CYCLE800）：四轴分度写转台角度 + 转过以后的坐标（不写 tilt_output，ADR-0375），或 tilt_output = machine 写机床各轴位置": "{} has no tilted work plane (G68.2 / CYCLE800): 4-axis indexing writes the table angle plus rotated coordinates (leave tilt_output unset, ADR-0375), or use tilt_output = machine for machine-axis positions",
+"四轴分度（ADR-0375）：{} 转 {}；程序坐标以 A 轴线为准——": "4-axis indexing (ADR-0375): {} turns to {}; program coordinates refer to the A axis — ",
+"第 {} 道工序（倾斜面）：{} 的 {} 轴转不到平面法向 ({})：四轴分度只能加工法向垂直于 {} 轴的面（{}）": "Operation {} (tilted plane): {} cannot turn its {} axis to the plane normal ({}): 4-axis indexing can only machine faces whose normal is perpendicular to the {} axis ({})",
+"第 {} 道工序（倾斜面）：转 {}{} 以后平面法向没对上刀轴": "Operation {} (tilted plane): after turning {}{} the plane normal is not on the tool axis"
 }

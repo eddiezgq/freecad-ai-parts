@@ -162,3 +162,5 @@
 | 0371 | [0371-cam-project-toolpath.md](0371-cam-project-toolpath.md) | 问渠CAM 二维刀路投影（前面工序的连续切削段投影到曲面）；刻过字的零件三维比对过切按精确距离（对标清单 B9） | 已接受 |
 | 0372 | [0372-cam-lead-marks-rough3d-5axis.md](0372-cam-lead-marks-rough3d-5axis.md) | 问渠CAM 三维开粗螺旋下刀、五轴沿刀轴切入退出打标记（刀路显示分色；对标清单 H4） | 已接受 |
 | 0373 | [0373-cam-turning-arcs.md](0373-cam-turning-arcs.md) | 问渠CAM 车削圆弧输出 G02 / G03 X Z I K（I 半径值；10 家车床后处理，仿真与正式程序同一拟合；对标清单 B12） | 已接受 |
+| 0374 | [0374-cam-rapid-screen-dash.md](0374-cam-rapid-screen-dash.md) | 问渠CAM 快移虚线改成屏幕空间线型（缩放节长不变；快移另挂一层，不进线框形状；对标清单 H4） | 已接受 |
+| 0375 | [0375-cam-four-axis-indexing.md](0375-cam-four-axis-indexing.md) | 问渠CAM 四轴分度（立加 + 数控转台 A 轴，没开 G68.2 时写转台角度 + 转过以后的三轴坐标；示例机床 EX-VMC4A；对标清单 A13 第一部分） | 已接受 |

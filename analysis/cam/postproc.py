@@ -816,7 +816,9 @@ def _mill_moves(op):
 
 
 def _tilt(op) -> list[str]:
-    """倾斜面（ADR-0106 C2a）：FANUC 写法 G68.2 + G53.1，坐标位数按配置"""
+    """倾斜面（ADR-0106 C2a）：FANUC 写法 G68.2 + G53.1，坐标位数按配置；四轴分度（ADR-0375）：退 Z、转转台"""
+    if op.get("index"):
+        return _post.index_lines(op, "fanuc", num)
     fr = op.get("frame")
     if not fr:
         return []
@@ -971,7 +973,9 @@ def _tilt_notes(prog, machine, fam) -> list[tuple[str, str]]:
 def _sie_tilt(op, machine=None) -> list[str]:
     """西门子倾斜面（ADR-0106 C2a）：CYCLE800(_FR, _TC, _ST, _MODE, _X0, _Y0, _Z0, _A, _B, _C, _X1, _Y1, _Z1, _DIR, _FR_I, _DMODE)。
     _FR = 1 先退 Z；_TC = "" 用机床当前的回转数据组；_ST = 0 新平面；_MODE = 57 逐轴旋转、顺序 X、Y、Z（内旋）；
-    _X0 _Y0 _Z0 平面原点；_DIR = −1 回转轴取较小的解。取消：CYCLE800()"""
+    _X0 _Y0 _Z0 平面原点；_DIR = −1 回转轴取较小的解。取消：CYCLE800()。四轴分度（ADR-0375）：退 Z、转转台"""
+    if op.get("index"):
+        return _post.index_lines(op, "siemens", num)
     fr = op.get("frame")
     if not fr:
         return []
@@ -1107,7 +1111,7 @@ def _mill(prog, machine, sim_res, post, dialect):
                   f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
         elif sie:
             L += [_semi(f"工序 {k}：{op.get('title', '')}{_st(op)}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
-            if op.get("frame"):                  # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
+            if op.get("frame") or op.get("index"):   # 倾斜面、四轴分度：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
                 L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
                 L += [f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
@@ -1118,7 +1122,7 @@ def _mill(prog, machine, sim_res, post, dialect):
             L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "") + _st(op)), f"T{t['n']} M06", wcs_word(op),
                   f"S{round(rpm)} M03", *_tilt(op)]
             hw = f"H{t.get('offset', t['n']):02d} M08"
-            if op.get("frame"):
+            if op.get("frame") or op.get("index"):
                 L += [f"G43 Z{num(zr)} {hw}", f"G00 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
                 L += [f"G00 X{num(x0['x'])} Y{num(x0['y'])}", f"G43 Z{num(safe)} {hw}"]
@@ -1244,7 +1248,10 @@ def _kl_comment(text: str) -> str:
 
 
 def _kl_tilt(op, machine=None) -> list[str]:
-    """海德汉倾斜面（ADR-0106 C2a）：先沿刀轴退到行程尽头，零点平移到平面原点（CYCL DEF 7），再 PLANE SPATIAL（外旋 A、B、C）转回转轴"""
+    """海德汉倾斜面（ADR-0106 C2a）：先沿刀轴退到行程尽头，零点平移到平面原点（CYCL DEF 7），再 PLANE SPATIAL（外旋 A、B、C）转回转轴。
+    四轴分度（ADR-0375）：退到行程尽头、转转台"""
+    if op.get("index"):
+        return _post.index_lines(op, "heidenhain", num, klartext.hnum)
     fr = op.get("frame")
     if not fr:
         return []
@@ -1310,7 +1317,7 @@ def _heidenhain_mill(prog, machine, sim_res, post):
             body += [cm, "M140 MB MAX", *datum]
         else:
             body += [cm, f"TOOL CALL {t['n']} Z S{round(rpm)}{dr}", *datum, *_kl_tilt(op, machine)]
-        if op.get("frame"):                      # 倾斜面：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
+        if op.get("frame") or op.get("index"):   # 倾斜面、四轴分度：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             body += [f"L Z{h(num(zr))} R0 FMAX M3", f"L X{h(num(x0['x']))} Y{h(num(x0['y']))} R0 FMAX",
                      f"L Z{h(num(safe))} R0 FMAX M8"]
