@@ -17,7 +17,6 @@ from tests.test_fixture_axle_bore_0260 import _shaft
 from tests.test_fixture_endcyl_0260 import kit  # noqa: F401
 from tests.test_fixture_flat4_0260 import _block
 from tools.fixture_m1 import drilled as DR
-from tools.fixture_m1 import render_case as RC
 from tools.fixture_m1 import route as RT
 from tools.fixture_m1 import run_job as J
 
@@ -176,6 +175,8 @@ def test_screws_never_hollow_out_the_wall():
 
 
 def test_drawn_seat_is_a_ring_around_the_part():
+    pytest.importorskip("OCP")                               # 画图模块要几何库；只有 FreeCAD 的机器上跳过
+    from tools.fixture_m1 import render_case as RC
     part = RC.box_tris((-30.0, -20.0, 20.0), (30.0, 20.0, 60.0))
     t = RC.form_seat([[(-45.0, -35.0, 0.0), (45.0, 35.0, 40.0)]], part)
     P = t.reshape(-1, 3)

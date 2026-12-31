@@ -20,7 +20,6 @@ from engine.fixture import scheme as S
 from tests.test_fixture_axle_bore_0260 import _cyl, _plane, _shaft
 from tests.test_fixture_endcyl_0260 import _geom, _ring, kit  # noqa: F401
 from tools.fixture_m1 import drilled as DR
-from tools.fixture_m1 import render_case as RC
 from tools.fixture_m1 import route as RT
 from tools.fixture_m1 import run_job as J
 
@@ -222,6 +221,8 @@ def test_patch_on_a_thin_shaft_is_smaller():
 
 
 def test_new_pieces_are_drawn_to_size(clasped, kit):  # noqa: F811
+    pytest.importorskip("OCP")                               # 画图模块要几何库；只有 FreeCAD 的机器上跳过
+    from tools.fixture_m1 import render_case as RC
     p = _arbor(kit, _tube(), Tube(50.0, 20.0, 40.0))
     for q in [*(x for x in clasped.pieces if x.name[:2] in ("V1", "上盖")), *p.pieces]:
         got = RC.end_parts(q.comp_id, q.origin, q.rot, [[b.lo, b.hi] for b in q.boxes])
