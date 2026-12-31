@@ -5104,6 +5104,76 @@
    "en": "dome part scallop continuous spiral: full calculation has no error-level checks"
   },
   "source": "ADR-0367"
+ },
+ {
+  "id": "CAM-592",
+  "test": "tests/test_cam_steep_shallow_spiral_0368.py::test_shallow_spiral",
+  "category": "geom",
+  "title": {
+   "zh": "陡缓分区缓区等残高连续螺旋：缓区刀路条数 ≤ 一圈圈时的 0.7，陡区缓区都不过切",
+   "en": "steep-shallow, scallop shallow zone with continuous spiral: shallow path count ≤ 0.7 of ring-by-ring, no gouge in either zone"
+  },
+  "source": "ADR-0368"
+ },
+ {
+  "id": "CAM-593",
+  "test": "tests/test_cam_steep_shallow_spiral_0368.py::test_shallow_smooth_and_junction",
+  "category": "must",
+  "title": {
+   "zh": "陡缓分区缓区等残高的偏置倒圆、交汇处补刀真起作用（外圈偏移 0.2–1.1 mm、补刀多出圈），不过切",
+   "en": "steep-shallow, scallop shallow zone: smooth offsets and junction cuts take effect (outer ring moved 0.2–1.1 mm, extra rings), no gouge"
+  },
+  "source": "ADR-0368"
+ },
+ {
+  "id": "CAM-594",
+  "test": "tests/test_cam_flow_stepover_0369.py::test_nonuniform_parameter_never_wider_than_stepover",
+  "category": "geom",
+  "title": {
+   "zh": "流线按三维行距排线：参数不均匀（y = 60·√b）的面上每档 ≤ 行距、除最后一档外 ≈ 行距（原来均分最宽一档超行距 5 倍）",
+   "en": "flowline 3D stepover: on a non-uniformly parameterised face (y = 60·√b) every gap ≤ stepover and ≈ stepover except the last (uniform split was 5× too wide)"
+  },
+  "source": "ADR-0369"
+ },
+ {
+  "id": "CAM-595",
+  "test": "tests/test_cam_flow_stepover_0369.py::test_fc_flow_curves_nonuniform_ruled_surface",
+  "category": "geom",
+  "title": {
+   "zh": "参数不均匀的直纹面流线：相邻两条间距 ≤ 行距（修之前最宽 10.58 mm）",
+   "en": "flowline on a non-uniform ruled face: adjacent line spacing ≤ stepover (widest was 10.58 mm before the fix)"
+  },
+  "source": "ADR-0369"
+ },
+ {
+  "id": "CAM-596",
+  "test": "tests/test_cam_blend_0370.py::test_along_closed_circles_concentric_rings",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工：R10 与 R30 两同心圆（方向相反、起点错开）之间渐变成 11 圈同心圆，每圈半径误差 ≤ 0.02 mm、都同向",
+   "en": "blend finishing: between R10 and R30 concentric circles (opposite direction, offset start) 11 concentric rings, radius error ≤ 0.02 mm, same direction"
+  },
+  "source": "ADR-0370"
+ },
+ {
+  "id": "CAM-597",
+  "test": "tests/test_cam_blend_0370.py::test_fc_blend_end_to_end",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工整步：穹顶上直线与圆弧引导线之间（沿 / 横跨）刀尖高度与解析解差 ≤ 0.02 mm，计算没有错误级检查",
+   "en": "blend finishing end to end: on a dome between a line and an arc guide (along / across) tool-tip height within 0.02 mm of analytic, no error-level checks"
+  },
+  "source": "ADR-0370"
+ },
+ {
+  "id": "CAM-598",
+  "test": "tests/test_cam_blend_0370.py::test_along_open_lines_auto_orient",
+  "category": "geom",
+  "title": {
+   "zh": "混合精加工：两条平行引导线（第二条反着画）之间 21 条、相邻行距误差 0、方向自动对齐、往复",
+   "en": "blend finishing: between two parallel guides (second drawn reversed) 21 passes, stepover error 0, direction auto-aligned, zig-zag"
+  },
+  "source": "ADR-0370"
  }
 ]
 }

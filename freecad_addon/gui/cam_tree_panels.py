@@ -1173,6 +1173,8 @@ class OpPanel:
             self._project_tab(spin)
         if op.OpKind == "flowline":                       # 流线精加工（ADR-0364）
             self._flow_tab()
+        if op.OpKind == "blend":                          # 混合精加工（ADR-0370）
+            self._blend_tab()
         if op.OpKind in ("rest3d", "rest_finish", "rest"):   # 残料来源（ADR-0266、ADR-0275）；三维残料精加工另加检测下限、刀路样式（ADR-0272）
             self._rest_tab(spin)
         if op.OpKind in ("steep_shallow", "rest_finish"):  # 陡缓分区参数（ADR-0269）
@@ -1690,6 +1692,30 @@ class OpPanel:
         f.addRow(T("选中的面"), QtWidgets.QLabel(T("{} 个").format(n)))
         self.tabs.addTab(w, T("流线精加工"))
 
+    def _blend_tab(self):
+        """混合精加工（ADR-0370）：两条引导线（两个草图）、沿引导线渐变 / 横跨"""
+        from PySide import QtWidgets
+
+        op = self.op
+        w = QtWidgets.QWidget()
+        f = QtWidgets.QFormLayout(w)
+        self.pj_sk = list(getattr(op, "ProjectSketches", None) or [])
+        self.pj_sk_lab = QtWidgets.QLabel(T("{} 个").format(len(self.pj_sk)))
+        b = QtWidgets.QPushButton(T("用选中的两个草图"))
+        b.clicked.connect(self._pick_project)
+        f.addRow(b, self.pj_sk_lab)
+        self.bl_mode = QtWidgets.QComboBox()
+        for k, label in (("along", "沿引导线（从第一条渐变到第二条）"), ("across", "横跨（从第一条走到第二条）")):
+            self.bl_mode.addItem(T(label), k)
+        self.bl_mode.setCurrentIndex(max(self.bl_mode.findData((getattr(op, "BlendMode", "") or "along").strip()), 0))
+        f.addRow(T("混合方式"), self.bl_mode)
+        self.tabs.addTab(w, T("混合精加工"))
+
+    def blend_settings(self) -> dict:
+        if len(self.pj_sk) != 2:
+            raise CO.CamObjError(T("混合精加工要选两个草图（两条引导线）"))
+        return {"ProjectSketches": self.pj_sk, "BlendMode": self.bl_mode.currentData() or "along"}
+
     def _pick_project(self):
         import FreeCADGui
 
@@ -1746,7 +1772,7 @@ class OpPanel:
         f.addRow(T("缓区刀路"), self.ss_type)
         self.ss_wall = spin(float(getattr(op, "WallClear", 0.0) or 0.0), 0, 50, 3)
         f.addRow(T("缓区离陡壁 mm（平行时）"), self.ss_wall)
-        self.ss_cont = QtWidgets.QCheckBox(T("陡区相邻两层接成螺旋（少抬刀）"))
+        self.ss_cont = QtWidgets.QCheckBox(T("连续螺旋：陡区相邻两层接成螺旋；缓区走等残高时缓区的圈也接（少抬刀）"))
         self.ss_cont.setChecked(bool(getattr(op, "Continuous", False)))
         f.addRow("", self.ss_cont)
         self.ss_first = QtWidgets.QCheckBox(T("先铣陡区再铣缓区"))
@@ -2450,6 +2476,12 @@ class OpPanel:
             if not hasattr(op, "FlowDir"):                # 旧文档：补上新属性（ADR-0364）
                 op.Proxy.setup(op)
             op.FlowDir = self.fl_dir.currentData() or "u"
+        if op.OpKind == "blend":
+            a = self.blend_settings()
+            if not hasattr(op, "BlendMode"):              # 旧文档：补上新属性（ADR-0370）
+                op.Proxy.setup(op)
+            for k, v in a.items():
+                setattr(op, k, v)
         if op.OpKind == "project":
             a = self.project_settings()
             if not hasattr(op, "ProjectSketches"):        # 旧文档：补上新属性（ADR-0363）
@@ -2964,6 +2996,14 @@ class AddOpCommand:
                 QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在视图里点选要顺着它走的零件面"))
                 return
             kw = {"edges": faces}
+        if self.kind == "blend":                      # 混合精加工（ADR-0370）：先选两个草图
+            job = CO.job_of(s)
+            sks = [o for o in FreeCADGui.Selection.getSelection()
+                   if o is not job.Model and getattr(o, "Shape", None) is not None and not o.Shape.isNull() and o.Shape.Edges]
+            if len(sks) != 2:
+                QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在树里选两个草图（两条引导线，按选的先后算第一、第二条）"))
+                return
+            kw = {"sketches": sks}
         if self.kind == "project":                    # 投影精加工（ADR-0363）：先选草图
             job = CO.job_of(s)
             sks = [o for o in FreeCADGui.Selection.getSelection()
