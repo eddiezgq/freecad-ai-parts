@@ -214,11 +214,13 @@ def test_drawing_reads_the_jaw_shape_from_its_name():
     for mk, wide in ((EP.soft_jaw_chuck(120.0, False, 40.0, 65.0, 95.25, 15.0, 5.0, 95.25, True), 95.0), (EP.soft_jaw_chuck(34.0, False, 40.0, 35.0, 30.0, 15.0, 5.0, 19.05), 19.0)):
         r = float(re.search(r"-o([\d.]+)-", mk.comp["id"])[1]) / 2
         boxes = [((0, 0, 80.0), (1, 1, 95.0)), ((0, 0, 80.0), (1, 1, 120.0))]
+        L = 60.0
         t = np.concatenate([x for _, x in RD.chuck_jaw(mk.comp["id"], (r, 0.0, 80.0), 0, boxes)]).reshape(-1, 3)
         rr = np.hypot(t[:, 0], t[:, 1])
         assert rr.min() == pytest.approx(r - 5.0, abs=0.05) and t[:, 2].min() == pytest.approx(80.0) and t[:, 2].max() == pytest.approx(120.0)
         on = t[np.abs(rr - r) < 0.05]
         assert 2 * np.abs(on[:, 1]).max() == pytest.approx(wide, abs=1.0)
+        assert np.abs(t[:, 1]).max() <= CH.Jaw(5, 15, wide, wide, L, pie=wide > 90).half(t[np.argmax(np.abs(t[:, 1])), 0]) + 1.0 or wide < 90      # 画的不超出查碰用的外形
 
 
 def test_special_is_not_called_untried(tmp_path, monkeypatch, occ):

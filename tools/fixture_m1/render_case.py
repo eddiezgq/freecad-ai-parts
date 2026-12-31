@@ -431,7 +431,8 @@ def chuck_jaw(cid, origin, rot, boxes):
             q = np.linspace(-1, 1, 13) * np.arcsin(min(tip / 2 / r, 1.0))
             face = [(rin * np.cos(t), rin * np.sin(t)) for t in q]
             far = r + L - lg
-            back = [(far * np.cos(t), far * np.sin(t)) for t in q[::-1]] if "p" in more else [(far, w / 2), (min((w / 2 + 2) / np.sqrt(3), far), w / 2), (min((w / 2 + 2) / np.sqrt(3), far), -w / 2), (far, -w / 2)]
+            wide = np.pi / 3 - np.arcsin(1.0 / far)          # 扇形爪的边和 120° 扇区的边平行、留 1 mm，外边比爪面张得开
+            back = [(far * np.cos(t), far * np.sin(t)) for t in np.linspace(1, -1, 13) * wide] if "p" in more else [(far, w / 2), (min((w / 2 + 2) / np.sqrt(3), far), w / 2), (min((w / 2 + 2) / np.sqrt(3), far), -w / 2), (far, -w / 2)]
             if "p" in more:
                 poly = [[face[k], back[12 - k], back[11 - k], face[k + 1]] for k in range(12)]
             else:

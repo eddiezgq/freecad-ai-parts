@@ -1,0 +1,111 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "S37 没成的 7 件用 S38 的程序重跑：不是盲测，不改 S37 的分",
+ "program": "d1ab7d9c",
+ "limit_s": 2700,
+ "totals": {
+  "of": 7,
+  "with_fixture": 1,
+  "by_kind": {
+   "盘套": [
+    1,
+    3
+   ],
+   "叉架": [
+    0,
+    2
+   ],
+   "薄壁": [
+    0,
+    2
+   ]
+  },
+  "by_route": {
+   "adapt": 1
+  },
+  "gaps": {
+   "会压坏": 1,
+   "外圆不完整": 2,
+   "找不到压点": 1,
+   "会压出印子": 1,
+   "没算完": 1
+  }
+ },
+ "rows": [
+  {
+   "id": "edm_shaft_sleeve",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "special",
+   "route": "adapt",
+   "family": "chuck",
+   "s_star": 9.06,
+   "make": [
+    "照零件加工的钳口、爪"
+   ],
+   "plate_holes": 0,
+   "seconds": 993
+  },
+  {
+   "id": "edm_outer_bb",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "会压坏",
+   "why": "滚道处壁厚只有 5 mm，夹得住的力会把它压坏：最大应力 888 MPa，许用 157 MPa（没给材料，按 Q235 假定）",
+   "seconds": 310
+  },
+  {
+   "id": "edm_part12_sdrc_i_deas",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "special",
+   "route": null,
+   "gap": "外圆不完整",
+   "why": "能抱的外圆旁边都连着臂，三个爪凑不齐",
+   "seconds": 140
+  },
+  {
+   "id": "edm_bail_arm",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "special",
+   "route": null,
+   "gap": "找不到压点",
+   "why": "44 × 15 × 29 mm 的小弯臂，没有正对的侧面",
+   "seconds": 31
+  },
+  {
+   "id": "edm_rotor",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "special",
+   "route": null,
+   "gap": "会压出印子",
+   "why": "软钳口夹得住，接触压强超过不留印的上限；没有可抱的外圆",
+   "seconds": 421
+  },
+  {
+   "id": "edm_part8_sdrc_i_deas",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": null,
+   "route": null,
+   "gap": "没算完",
+   "why": "2700 秒没算完",
+   "error": "timeout",
+   "seconds": 2700
+  },
+  {
+   "id": "edm_part59_sdrc_i_deas",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": null,
+   "gap": "外圆不完整",
+   "why": "裙部有缺口，垫高台阶以后，爪的位置上还是有零件别的部分",
+   "seconds": 2047
+  }
+ ]
+}

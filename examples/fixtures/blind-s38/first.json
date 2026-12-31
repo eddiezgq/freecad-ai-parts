@@ -1,0 +1,159 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "ADR-0260 S38 第七次盲测成绩（只考盘套、叉架、薄壁）：程序停在开跑前的提交，每件从头选路一次",
+ "program": "d1ab7d9c",
+ "limit_s": 2700,
+ "totals": {
+  "of": 10,
+  "with_fixture": 4,
+  "goal": 6,
+  "met": false,
+  "by_kind": {
+   "盘套": [
+    2,
+    5
+   ],
+   "叉架": [
+    0,
+    2
+   ],
+   "薄壁": [
+    2,
+    3
+   ]
+  },
+  "by_route": {
+   "special": 2,
+   "part": 1,
+   "ready": 1
+  },
+  "gaps": {
+   "细轴头没有弹簧夹头": 1,
+   "小孔没有胀套心轴": 1,
+   "程序判错": 1,
+   "没有能抱、能托的面": 1,
+   "件太小": 1,
+   "薄的轮形件": 1
+  },
+  "guess_right": 2
+ },
+ "rows": [
+  {
+   "id": "edm_part49",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": "special",
+   "family": "site",
+   "s_star": 4.34,
+   "make": [
+    "专用件"
+   ],
+   "plate_holes": 7,
+   "seconds": 122
+  },
+  {
+   "id": "edm_pin_gear",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "special",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 13.6,
+   "make": [
+    "专用件"
+   ],
+   "plate_holes": 16,
+   "seconds": 2401
+  },
+  {
+   "id": "edm_handle_collar",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "细轴头没有弹簧夹头",
+   "why": "能抱的外圆是 Ø17.5，尖头爪最细到 Ø22 上下；大头 Ø25.4 只有 4.9 mm 长，爪抱不住",
+   "seconds": 61
+  },
+  {
+   "id": "edm_bellow",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "小孔没有胀套心轴",
+   "why": "外圆是一圈圈 V 形槽，只能撑 Ø66 的孔；三个爪挤在孔里太薄，怕弯不敢用力，只有 0.868 倍",
+   "seconds": 1625
+  },
+  {
+   "id": "edm_optics_housing",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "special",
+   "route": null,
+   "gap": "程序判错",
+   "why": "三爪卡盘报“夹得住的倍数没有上限”：宽爪抱小圆时，算法让两块定位爪互相顶死。考完在副本上改成爪力有限，再算是 4.64 倍，过关；这一次仍记不成",
+   "seconds": 116
+  },
+  {
+   "id": "edm_t_knob",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "special",
+   "route": null,
+   "gap": "没有能抱、能托的面",
+   "why": "T 形管手柄，49 × 19 × 45 mm，端面和圆柱都不成对",
+   "seconds": 75
+  },
+  {
+   "id": "edm_gehaeuse",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": null,
+   "gap": "件太小",
+   "why": "34.6 × 12.8 × 10 mm，放不下支承和压板，平口钳夹稳了顶面不高出钳口",
+   "seconds": 125
+  },
+  {
+   "id": "edm_part9",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "part",
+   "route": "part",
+   "family": "工艺耳",
+   "s_star": 13.4,
+   "make": [],
+   "plate_holes": 0,
+   "notes": [
+    "料多 32%",
+    "4 只工艺耳，厚 14 mm"
+   ],
+   "seconds": 895
+  },
+  {
+   "id": "edm_knob",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "special",
+   "route": null,
+   "gap": "薄的轮形件",
+   "why": "外圆只有 2.4 mm 高，下面没有端面可托，压在薄辐板上不行",
+   "seconds": 295
+  },
+  {
+   "id": "edm_housing_core",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 4.97,
+   "make": [],
+   "plate_holes": 0,
+   "class_note": "抽签时归错了类：它是电钻外壳的模具型芯，方底座，等于一个块，不是薄壁件",
+   "seconds": 848
+  }
+ ]
+}
