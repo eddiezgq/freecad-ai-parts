@@ -5184,6 +5184,26 @@
    "en": "toolpath projection: engraving path projected onto a dome, cut points on the source path in XY, tool tip within 0.02 mm of analytic, no false gouge in the engraved-part 3D comparison"
   },
   "source": "ADR-0371"
+ },
+ {
+  "id": "CAM-600",
+  "test": "tests/test_cam_lathe_arcs_0373.py::test_siemens_manual_example",
+  "category": "post",
+  "title": {
+   "zh": "车削圆弧 I 按半径值：西门子 840D sl 编程手册车削例 2，起点 X40、圆心直径 33.33 → I−3.335 K−29.25",
+   "en": "turning arc I as radius value: SINUMERIK 840D sl manual turning example 2, start X40, center diameter 33.33 -> I-3.335 K-29.25"
+  },
+  "source": "ADR-0373"
+ },
+ {
+  "id": "CAM-601",
+  "test": "tests/test_cam_lathe_arcs_0373.py::test_fillet_part_posts_arcs[fanuc-True]",
+  "category": "post",
+  "title": {
+   "zh": "车削圆弧：R5 圆角轴精车（刀尖 R0.8 补偿）写成 G02，圆弧半径 4.2，仿真程序与正式程序回读逐段一致、不报过切",
+   "en": "turning arcs: R5 fillet finish (nose R0.8 compensated) posted as G02, arc radius 4.2, sim and released program read back identical, no gouge"
+  },
+  "source": "ADR-0373"
  }
 ]
 }
