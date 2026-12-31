@@ -20,6 +20,7 @@ from engine.fixture import matrices as M
 from engine.fixture import scheme as S
 
 _p = CH._p
+SLIP = 0.1                       # 夹头、胀套松开时每边只多出 0.2–0.3 mm：比夹的圆柱粗（孔里比它细）0.1 mm 以上的就当装不进
 
 
 def devices(comps: Mapping, inner: bool) -> list[Mapping]:
@@ -29,7 +30,7 @@ def devices(comps: Mapping, inner: bool) -> list[Mapping]:
 
 
 def _free(v: EC.View, firm, r0: float, r1: float, z0: float, z1: float) -> bool:
-    """半径 r0–r1 的一圈、高 z0–z1 里没有零件：隔 3 mm 一圈、一圈里隔 3 mm 一条竖线"""
+    """半径 r0–r1 的一圈、高 z0–z1 里没有零件：先隔 3 mm 一圈、一圈里隔 3 mm 一条竖线粗查，过了再按真实实体求交"""
     up, n = [v.m[2][k] for k in range(3)], max(1, math.ceil((r1 - r0) / 3.0))
     for i in range(n + 1):
         r = r0 + (r1 - r0) * i / n
@@ -37,7 +38,7 @@ def _free(v: EC.View, firm, r0: float, r1: float, z0: float, z1: float) -> bool:
             a = 2 * math.pi * j / max(8, math.ceil(2 * math.pi * r / 3.0))
             if any(t1 > 0.05 and t0 < z1 - z0 - 0.05 for t0, t1 in CH._chords(v, firm, (r * math.cos(a), r * math.sin(a), z0), up)):
                 return False
-    return True
+    return firm.overlap is None or firm.overlap(v.m, v.off, r0, r1, z0, z1) < 0.2
 
 
 def _rests(v: EC.View, firm, degs, radii, z: float):
@@ -65,7 +66,7 @@ def _hold(v: EC.View, firm, g: CH.Grip, inner: bool, lo: float, hi: float, radii
     return why
 
 
-def _build(fid: str, v: EC.View, firm, g: CH.Grip, inner: bool, dev: Mapping, mk: EP.Made, got, lo: float, hi: float, kit: tuple, geom: list[str], steps: list[str]) -> S.Placement | str:
+def _build(fid: str, v: EC.View, firm, g: CH.Grip, inner: bool, dev: Mapping, mk: EP.Made, got, lo: float, hi: float, kit: tuple, geom: list[str], steps: list[str], part: float = 1.0) -> S.Placement | str:
     degs, rest, touch, w = got
     q = {k: dev["params"][k]["value"] for k in ("height_mm", "length_mm", "clamping_force_n", "max_tightening_torque_nm")}
     high, wide = CH._covered(v, firm, g, inner, degs, lo, hi, w)
@@ -79,13 +80,15 @@ def _build(fid: str, v: EC.View, firm, g: CH.Grip, inner: bool, dev: Mapping, mk
     out.pieces = [S.Piece(name, cid, "chuck", "clamp", (), (0.0, 0.0, 0.0), 0, (A.Box((-R, -R, 0.0), (R, R, q["height_mm"])),), name, False, "固定在机床工作台上"),
                   S.Piece("胀套和挡环" if inner else "夹头和挡块", jid, "multi_clamp_block", "locate", (), (0.0, 0.0, kit[0][0][2]), 0, tuple(A.Box(*b) for b in kit), "胀套和挡环" if inner else "夹头和挡块", True, mk.why)]
     rows = [M.Row(f"{'挡环' if inner else '挡块'}{k + 1}", "support", "point", p, (0.0, 0.0, 1.0), jid, "multi_clamp_block") for k, p in enumerate(rest)]
-    part = "胀套" if inner else "夹头"
-    rows += [M.Row(f"{part}{k + 1}-{j + 1}", "locate" if k else "clamp", "point" if k else "clamp_point", p, n, jid if k else cid, "multi_clamp_block" if k else "chuck", bool(k) and j == 0, pushed=bool(k)) for k, t in enumerate(touch) for j, (p, n) in enumerate(t)]
+    what = "胀套" if inner else "夹头"
+    rows += [M.Row(f"{what}{k + 1}-{j + 1}", "locate" if k else "clamp", "point" if k else "clamp_point", p, n, jid if k else cid, "multi_clamp_block" if k else "chuck", bool(k) and j == 0, pushed=bool(k)) for k, t in enumerate(touch) for j, (p, n) in enumerate(t)]
     half = math.asin(min(w / 2 / g.r, 1.0))
-    t = float(q["max_tightening_torque_nm"])
-    out.straps[cid] = {"chuck": cid, "round": True, "torque": t, "max": t, "force_n": q["clamping_force_n"] / 3.0, "points": len(touch[0]),
+    t = math.floor(10 * part * q["max_tightening_torque_nm"]) / 10
+    if part < 1.0:
+        geom = [*geom, f"只撑住胀套全长的 {part:.0%}，力矩也只许拧到最大的 {part:.0%}：{t:g} N·m"]
+    out.straps[cid] = {"chuck": cid, "round": True, "torque": t, "max": t, "force_n": q["clamping_force_n"] / 3.0 * t / q["max_tightening_torque_nm"], "points": len(touch[0]),
                        "full": {"r": g.r, "arc_deg": round(2 * math.degrees(half) / CH.PIE, 3), "over": round(half / math.sin(half), 4), **({"inner": True} if inner else {})},
-                       "bored": [{"where": part, "points": len(touch[0]), "r": g.r, "length": round(high, 3), "width": round(wide, 3), "inner": inner}]}
+                       "bored": [{"where": what, "points": len(touch[0]), "r": g.r, "length": round(high, 3), "width": round(wide, 3), "inner": inner}]}
     out.system = G.system(v.geom, cid, out.pieces, rows, "装在座子上")
     out.axis = ((0.0, 0.0, rest[0][2]), (0.0, 0.0, 1.0))
     out.by_geometry, out.steps = geom, steps
@@ -105,14 +108,14 @@ def _collet(fid: str, v0: EC.View, g: CH.Grip, dev: Mapping, firm, step: float) 
     d = (-g.c[0], -g.c[1], H - face)
     v, h = EC.moved(v0, d), replace(g, c=(0.0, 0.0), z0=g.z0 + d[2], z1=g.z1 + d[2])
     far = max(math.hypot(x, y) for b in v.fb for x in (b[0][0], b[1][0]) for y in (b[0][1], b[1][1]))
-    if far > g.r + 0.5 and not _free(v, firm, g.r + 0.5, min(far, dev["params"]["length_mm"]["value"] / 2 * math.sqrt(2)), low + d[2] - 1.0, H):
+    if far > g.r + SLIP and not _free(v, firm, g.r + SLIP, min(far, dev["params"]["length_mm"]["value"] / 2 * math.sqrt(2)), low + d[2] - 1.0, H):
         return "夹头端面下面有比夹的圆柱粗的地方"
-    got = _hold(v, firm, h, False, lo + d[2], H, [g.r * q for q in (0.85, 0.7, 0.5, 0.95)], low + d[2], step)
+    got = _hold(v, firm, h, False, lo + d[2], H, [(g.r - 0.5) * q for q in (0.85, 0.7, 0.5, 0.95)], low + d[2], step)
     if isinstance(got, str):
         return got
     deep, r = face - low, math.hypot(*got[1][0][:2])
     mk = EP.collet_kit(2 * g.r, deep, max(g.r - 0.5, 1.0))
-    kit = (((-g.r, -g.r, H - deep - 10.0), (g.r, g.r, H - deep)), ((-50.0, -50.0, H - 53.0), (50.0, 50.0, H)))      # 挡块；夹头（总长 53 mm）
+    kit = (((0.5 - g.r, 0.5 - g.r, H - deep - 10.0), (g.r - 0.5, g.r - 0.5, H - deep)), ((-50.0, -50.0, H - 53.0), (50.0, 50.0, H)))      # 挡块；夹头（总长 53 mm）
     return _build(fid, v, firm, h, False, dev, mk, got, lo + d[2], H, kit,
                   [f"弹簧夹头和外圆 Ø{2 * g.r:.4g}：抱住 {face - lo:.4g} mm 高，插进去 {deep:.4g} mm，下端面在半径 {r:.4g} mm 处顶住挡块；夹头端面下面没有更粗的地方（按真实形状每 3 mm 查过）"],
                   [f"夹头座 {dev['model']} 固定在机床工作台上，百分表找正夹头孔", f"换上 Ø{round(4 * g.r) / 2:g} 的光面夹头，装好挡块，顶面离夹头端面 {deep:.4g} mm",
@@ -131,8 +134,10 @@ def _mandrel(fid: str, v0: EC.View, g: CH.Grip, dev: Mapping, firm, step: float)
         return f"孔 Ø{2 * g.r:.4g} 太短，胀套撑不住（{dev['model']}）"
     d = (-g.c[0], -g.c[1], q["height_mm"] + thick - low)
     v, h = EC.moved(v0, d), replace(g, c=(0.0, 0.0), z0=g.z0 + d[2], z1=g.z1 + d[2])
-    if not _free(v, firm, 0.0, g.r - 0.5, low + d[2], end + d[2]):
-        return "孔不通或者里面有东西，心轴穿不进"
+    if not _free(v, firm, 0.0, g.r - SLIP, low + d[2], end + d[2] + 1.0):
+        return "孔里有东西，心轴穿不进"
+    if not _free(v, firm, 0.0, _p("key_free_mm"), end + d[2], top + d[2] + 1.0):
+        return "孔上面不通，扳手够不到心轴的拉杆"
     wide = max(q["stop_diameter_mm"], 2 * g.r + 20.0)
     got = _hold(v, firm, h, True, lo + d[2], hi + d[2], [g.r + x for x in (4.0, 2.0, 7.0, 1.2)], low + d[2], step)
     if isinstance(got, str):
@@ -140,10 +145,11 @@ def _mandrel(fid: str, v0: EC.View, g: CH.Grip, dev: Mapping, firm, step: float)
     mk = EP.mandrel_kit(2 * g.r, thick, wide)
     z = low + d[2]
     kit = (((-wide / 2, -wide / 2, z - thick), (wide / 2, wide / 2, z)), ((-g.r, -g.r, z), (g.r, g.r, end + d[2])))
+    part = min(1.0, (hi - lo) / q["grip_length_mm"])              # 只撑住胀套的一段：力按长度打折，不让露着的一段多受力
     return _build(fid, v, firm, h, True, dev, mk, got, lo + d[2], hi + d[2], kit,
                   [f"胀套和孔 Ø{2 * g.r:.4g}：撑住 {hi - lo:.4g} mm 高，心轴头比零件顶面低 {top - end:.4g} mm，刀碰不到；孔里按真实形状每 3 mm 查过，没有东西挡着"],
                   [f"心轴 {dev['model']} 用法兰固定在机床工作台上，百分表找正", f"按孔 Ø{2 * g.r:.4g} 换上胀套，装好 {thick:.4g} mm 厚的挡环",
-                   "零件转成图上的方向套上去，下端面贴实挡环；要角度的先找正再夹", "扳手从上面拧拉杆，力矩照单子上的表"])
+                   "零件转成图上的方向套上去，下端面贴实挡环；要角度的先找正再夹", "扳手从上面拧拉杆，力矩照单子上的表"], part)
 
 
 def lays(v0: EC.View, fid: str, comps: Mapping, firm, why: list[str]) -> Iterator[S.Placement]:

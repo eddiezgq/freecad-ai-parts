@@ -194,7 +194,8 @@
         "collet_reach_mm",
         "collet_gap_mm",
         "stop_min_mm",
-        "arc_half_deg"
+        "arc_half_deg",
+        "key_free_mm"
       ],
       "properties": {
         "force_low": {
@@ -283,6 +284,9 @@
         },
         "arc_half_deg": {
           "$ref": "#/$defs/sizes"
+        },
+        "key_free_mm": {
+          "$ref": "#/$defs/param"
         }
       }
     }

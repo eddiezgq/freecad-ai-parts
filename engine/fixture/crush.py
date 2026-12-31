@@ -321,6 +321,7 @@ class Firm:
     def __init__(self, solid, chords, allow: float):
         self.solid, self.chords, self.allow, self._got, self._box = solid, chords, allow, {}, {}
         self.exact = None                       # exact(放好的一套)：和真实零件逐件求交，返回碰着的；不给就不查（ADR-0260 S25）
+        self.overlap = None                     # overlap(m, off, r0, r1, z0, z1)：一圈里有多少 mm³ 的零件；不给就只按间隔的线查（ADR-0260 S39）
 
     def _unit_stress(self, a, b, n) -> float:
         key = tuple(round(x, 3) for x in (*a, *b))

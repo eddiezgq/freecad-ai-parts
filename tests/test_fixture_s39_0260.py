@@ -43,8 +43,10 @@ def occ(tmp_path_factory):
         w.Write(f"{tmp}/{name}.step")
         return I._read(f"{tmp}/{name}.step", name)["geometry"], KR.firm(f"{tmp}/{name}.step"), f"{tmp}/{name}.step"
     return {"rod": load("rod", cyl(8, 40)), "headed": load("headed", fuse(cyl(9, 20), cyl(20, 6, 20))), "both": load("both", fuse(fuse(cyl(9, 6), cyl(20, 6, 6)), cyl(9, 6, 12))),
-            "long": load("long", cyl(9, 100)), "flat": load("flat", flat), "tube": load("tube", cut(cyl(50, 81), cyl(33, 81))), "low": load("low", cut(cyl(50, 30), cyl(33, 30))),
-            "blind": load("blind", cut(fuse(cyl(50, 81), cyl(50, 1, 81)), cyl(33, 40, 21))), "drum": load("drum", cyl(20, 60))}
+            "long": load("long", cyl(9, 100)), "flat": load("flat", flat), "tube": load("tube", cut(cyl(50, 81), cyl(33, 81))), "low": load("low", cut(cyl(50, 18), cyl(33, 18))),
+            "blind": load("blind", cut(cyl(50, 81), cyl(33, 61))), "step": load("step", fuse(cut(cyl(50, 81), cyl(33, 81)), cut(cyl(33.5, 8, 35), cyl(32.6, 8, 35)))),
+            "collar": load("collar", fuse(fuse(cyl(9, 30), cyl(9.45, 3, 12)), cyl(20, 6, 30))), "rib": load("rib", fuse(fuse(cyl(9, 30), cyl(20, 6, 30)), BRepPrimAPI_MakeBox(gp_Pnt(0, -0.6, 10), 13, 1.2, 20).Shape())),
+            "tall": load("tall", cut(cyl(40, 40), cyl(33, 40))), "pin": load("pin", cyl(3, 40)), "drum": load("drum", cyl(28, 60))}
 
 
 def _place(occ, name, fid, comps=ROUND, **kw):
@@ -78,7 +80,7 @@ def test_force_limits_are_the_makers_own():
 def test_wide_jaws_on_a_small_round_hold_a_finite_number_of_times(occ):
     """修之前两个爪互相顶死，报没有上限（S38 盲测的光学壳体）"""
     p = _place(occ, "drum", "chuck-O", JAWS)
-    assert p.ok, p.why
+    assert p.ok and "-p" not in next(iter(p.designed)), p.why          # 方爪，爪面每边到 23°
     assert all(r.pushed for r in p.system.rows if r.role == "locate")
     s = _times(occ, "drum", p)
     assert s is not None and 0 < s < 100
@@ -127,12 +129,37 @@ def test_mandrel_stays_below_the_top_face(occ):
     assert max(r.point[2] for r in n) - min(r.point[2] for r in n) <= q["grip_length_mm"]["value"]
 
 
-def test_mandrel_needs_a_through_hole_and_room(occ):
-    p = _place(occ, "low", "chuck-M")
-    assert not p.ok or max(b.hi[2] for x in p.pieces if x.role == "locate" for b in x.boxes) <= p.part_boxes[0].hi[2] - CH._p("expose_mm") + 1e-6
+def test_mandrel_needs_a_clear_through_hole(occ):
+    """修之前后两件都说放得下：盲孔扳手够不到拉杆，孔里高 0.4 mm 的台阶心轴穿不过"""
     p = _place(occ, "blind", "chuck-M")
-    if p.ok:                                                # 只能口朝下套上去，心轴头不许顶到孔底
-        assert max(b.hi[2] for x in p.pieces if x.role == "locate" for b in x.boxes) <= p.part_boxes[0].lo[2] + 40.0 + 1e-6
+    assert not p.ok and any("扳手够不到" in w or "穿不进" in w for w in p.why)
+    p = _place(occ, "step", "chuck-M")
+    assert not p.ok and any("穿不进" in w for w in p.why)
+
+
+def test_half_used_sleeve_gets_half_the_torque(occ):
+    p = _place(occ, "tall", "chuck-M")
+    assert p.ok, p.why
+    z = [r.point[2] for r in p.system.rows if r.role != "support"]
+    s, q = next(iter(p.straps.values())), ROUND[p.plate]["params"]
+    assert max(z) - min(z) < 0.5 * q["grip_length_mm"]["value"] and s["max"] < 0.6 * q["max_tightening_torque_nm"]["value"]
+    assert s["force_n"] / s["max"] == pytest.approx(q["clamping_force_n"]["value"] / 3 / q["max_tightening_torque_nm"]["value"], rel=1e-6)
+    p = _place(occ, "low", "chuck-M")
+    assert not p.ok and any("太短" in w for w in p.why)
+
+
+def test_small_steps_and_thin_ribs_keep_a_part_out_of_the_collet(occ):
+    """修之前都说放得下：外圆上高 0.45 mm 的台阶，1.2 mm 厚的筋"""
+    for name in ("collar", "rib"):
+        p = _place(occ, name, "chuck-C")
+        assert not p.ok and any("更粗" in w or "粗的地方" in w for w in p.why), (name, p.why)
+
+
+def test_stop_reaches_under_its_support_points(occ):
+    p = _place(occ, "pin", "chuck-C")
+    assert p.ok, p.why
+    r = p.pieces[1].boxes[0].hi[0]
+    assert r == pytest.approx(2.5) and all(math.hypot(*x.point[:2]) < r for x in p.system.rows if x.role == "support")
 
 
 def test_spread_pushes_outward_inside_a_bore():

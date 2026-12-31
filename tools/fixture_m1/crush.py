@@ -107,6 +107,24 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _tube_overlap(shape, m, off, r0: float, r1: float, z0: float, z1: float) -> float:
+    """轴线在原点、半径 r0–r1、高 z0–z1 的一圈里有多少 mm³ 的零件（ADR-0260 S39：弹簧夹头、胀套心轴），按真实实体求交；算不出来当成全占了"""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut
+    from OCP.BRepGProp import BRepGProp
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.GProp import GProp_GProps
+    at = lambda z: gp_Ax2(gp_Pnt(*[sum(m[r][k] * (p - off[r]) for r, p in enumerate((0.0, 0.0, z))) for k in range(3)]), gp_Dir(*[m[2][k] for k in range(3)]))
+    body = BRepPrimAPI_MakeCylinder(at(z0), r1, z1 - z0).Shape()
+    if r0 > 0:
+        body = BRepAlgoAPI_Cut(body, BRepPrimAPI_MakeCylinder(at(z0 - 1.0), r0, z1 - z0 + 2.0).Shape()).Shape()
+    cut, g = BRepAlgoAPI_Common(shape, body), GProp_GProps()
+    if not cut.IsDone() or cut.Shape() is None or cut.Shape().IsNull():
+        return math.inf
+    BRepGProp.VolumeProperties_s(cut.Shape(), g)
+    return g.Mass()
+
+
 def firm(step: str, material: str | None = None) -> CR.Firm | None:
     """模板挑摆法时用的短柱应力（ADR-0260 S24）；材料没有屈服强度的判不了，返回 None"""
     from analysis.common import materials
@@ -122,6 +140,7 @@ def firm(step: str, material: str | None = None) -> CR.Firm | None:
         return collide({"scheme": {"rotation": p.rotation, "offset": p.offset, "pieces": ps}}, step, shape)
     f = CR.Firm(*_solid(step), y / float(CR.table()["params"]["yield_safety"]["value"]))
     f.exact = exact
+    f.overlap = lambda m, off, r0, r1, z0, z1: _tube_overlap(shape, m, off, r0, r1, z0, z1)
     return f
 
 
