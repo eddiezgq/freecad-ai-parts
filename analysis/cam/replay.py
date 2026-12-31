@@ -29,6 +29,9 @@ class Replay:
         if replay_in.get("nonrtcp") and not machine.get("nonrtcp"):
             # 没开刀尖跟随的五轴联动：程序是机床各轴位置，解析要按出程序时的刀长、工件零点正解回工件坐标（书稿 M49 → M43）
             machine = {**machine, "nonrtcp": {int(k): v for k, v in replay_in["nonrtcp"].items()}}
+        if replay_in.get("index_center_mm") and not machine.get("index_center_mm"):
+            # 四轴立加（分度、缠绕）：程序坐标按 A 轴线转回工件坐标，A 轴线不过工件零点时要出程序时的那一点（ADR-0378）
+            machine = {**machine, "index_center_mm": [float(v) for v in replay_in["index_center_mm"]]}
         self.tools = {int(k): v for k, v in (replay_in.get("tools") or {}).items()}
         balls = {k: float(v["d"]) for k, v in self.tools.items() if v.get("kind") == "probe"}
         if balls:                                    # 测头（ADR-0245）：测量动作按测针球径展开

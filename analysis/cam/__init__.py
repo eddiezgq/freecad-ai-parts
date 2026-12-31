@@ -2679,8 +2679,7 @@ def _wrapped(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
             raise SetupError(f"第 {k} 道工序（缠绕）有 {'、'.join(map(str, bad))}：缠绕只收直线走刀")
         mv = []
         for m in op.get("moves") or []:
-            if m["t"] == "comment":
-                mv.append(m)
+            if m["t"] == "comment":                  # 联动工序只收走刀，注释不带过去
                 continue
             r = R + float(m["z"])
             if r <= 0:
@@ -3068,7 +3067,8 @@ def _program(setup, mach):
                                                    **({"adaptive": adaptive} if adaptive else {})},
            "tools": {str(k): v for k, v in tools.items()}, "generator": prog.get("generator", ""),
            "replay_in": {"kind": "mill", "stock": {"box": box, "top": top, "height": stock.get("height")},
-                         "tools": {str(k): v for k, v in tools.items()}}}
+                         "tools": {str(k): v for k, v in tools.items()},
+                         **({"index_center_mm": list(mach["index_center_mm"])} if mach.get("index_center_mm") else {})}}   # 四轴：回放按同一条 A 轴线读（ADR-0378）
     out["checks"] += fo_notes
     eng_all = [op for op in ops if op.get("engrave") and not op.get("frame")]
     if eng_all:                                       # 刻字 / 刻线（ADR-0241）：三维比对时零件模型先按这些刀路刻掉
@@ -3082,7 +3082,11 @@ def _program(setup, mach):
                 continue
             if not groups or groups[-1]["n"] != mv["tool"]:
                 groups.append({"n": mv["tool"], "tool": by_n[mv["tool"]], "moves": [[*map(float, mv["a"]), False]]})
-            groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed"])
+            if mv.get("axis") is not None:            # 四轴联动（缠绕刻字，ADR-0378）：刀轴不竖直，零件按同一刀轴刻（起点、终点刀轴）
+                groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed", *map(float, mv["axis"]),
+                                            *map(float, mv.get("axis_b") or mv["axis"])])
+            else:
+                groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed"])
         out["engrave"] = [{"tool": g_["tool"], "moves": g_["moves"]} for g_ in groups]
     if fo_info is not None:
         fo_info["time_after_s"] = round(tm["total_s"], 3)
