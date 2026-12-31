@@ -1,0 +1,69 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "8341ee5f9d7370969171087d4dec2a31ec7d167db8065320246b5c57dc939fc5",
+  "response": {
+    "id": "msg_011CiaLvoqALa54kiqeUS2HZ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧以后"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 3
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加 3 千牛横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 3
+            }
+          ],
+          "name": "松开压紧力",
+          "quote": "再松开压紧力"
+        }
+      ]
+    }
+  }
+}
