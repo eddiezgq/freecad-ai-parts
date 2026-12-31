@@ -1,0 +1,70 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "eb196c9a40d06339944a5945f8162d9e7b9d161f683ec591b9d9129944fa27ea",
+  "response": {
+    "id": "da7deb7a-6eab-4801-af59-9a7bc4a27a04",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "横向力 6 kN 时是继续在 4 kN 基础上加到 6 kN，还是把 4 kN 卸掉后单独加 6 kN？",
+        "4 kN 和 6 kN 也都是同一个横向力工况 side 吗？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓",
+          "quote": "螺栓拧好"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "横向力 2 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 2
+            }
+          ],
+          "name": "横向力 2 kN",
+          "quote": "横向力 2 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "再 4 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 4
+            }
+          ],
+          "name": "横向力 4 kN",
+          "quote": "再 4 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "再 6 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 6
+            }
+          ],
+          "name": "横向力 6 kN",
+          "quote": "再 6 kN"
+        }
+      ]
+    }
+  }
+}

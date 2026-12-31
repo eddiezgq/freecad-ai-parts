@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "8432e9494a63b9c532b612c112d2c4c9b305edc05996bb8fc9271caf1d452daf",
+  "response": {
+    "id": "7d921847-5ad0-4cce-abe3-94d7faf8889a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "横推一半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "横推一半",
+          "quote": "横推一半"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "横推加足",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横推加足",
+          "quote": "横推加足"
+        }
+      ]
+    }
+  }
+}

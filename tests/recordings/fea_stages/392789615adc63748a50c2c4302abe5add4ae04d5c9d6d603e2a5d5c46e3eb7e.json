@@ -1,0 +1,72 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "392789615adc63748a50c2c4302abe5add4ae04d5c9d6d603e2a5d5c46e3eb7e",
+  "response": {
+    "id": "8c81a9c0-c645-4671-b081-fc84145de99f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "最后一步撤掉横推力后，压紧还继续保持吗？",
+        "横推这一步是往 +x 方向推，还是反方向？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "再横推到 1.5 倍",
+              "reverse": false,
+              "unit": null,
+              "value": 1.5
+            }
+          ],
+          "name": "横推到 1.5 倍",
+          "quote": "再横推到 1.5 倍"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "撤掉横推力",
+          "quote": "然后把横推力撤掉"
+        }
+      ]
+    }
+  }
+}

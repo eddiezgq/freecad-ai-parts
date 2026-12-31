@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "d3cc81e68073a761450450b975dd25fe1419e4e083baf0fbe5280f0c5c16c9e9",
+  "response": {
+    "id": "4ec78fc9-8320-49cd-95e0-c0ebdd60da52",
+    "invalid_json": "Extra data: line 1 column 605 (char 604)：{\"stages\": [{\"name\": \"夹紧\", \"quote\": \"先夹紧\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"先夹紧\"}], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"先夹紧\"}}, {\"name\": \"推过去\", \"quote\": \"推过去\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"先夹紧\"}], \"displacement\": {\"how\": \"full\", \"value\": null, \"reverse\": false, \"quote\": \"推过去\"}}, {\"name\": \"松开夹紧\", \"quote\": \"松开夹紧\", \"loads\": [], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"推过去\"}}], \"questions\": []}}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

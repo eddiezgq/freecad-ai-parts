@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "8766de56b65fd9871a6b5fdc3173257afddc006eba9446c1a0c98c85f38987a5",
+  "response": {
+    "id": "20f655c5-82c7-4d28-985d-0516de96d276",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "原话的横推力是 4.8 千牛，工况 push 设的是 2400 N（4.8 千牛就是 2400 N？若是，请确认按 4.8 千牛加足；若不是，该如何处理？）"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "横推力给 4.8 千牛之前先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "横推",
+          "quote": "横推力给 4.8 千牛之前先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "压紧力减半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "压紧力减半",
+          "quote": "推完之后压紧力减半"
+        }
+      ]
+    }
+  }
+}

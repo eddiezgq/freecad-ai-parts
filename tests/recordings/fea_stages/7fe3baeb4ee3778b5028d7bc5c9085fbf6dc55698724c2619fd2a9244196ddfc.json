@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "7fe3baeb4ee3778b5028d7bc5c9085fbf6dc55698724c2619fd2a9244196ddfc",
+  "response": {
+    "id": "dde15046-7c05-47d8-908f-2192adb2e6f5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it with",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "times",
+              "quote": "only half the clamp force",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "slide with half clamp",
+          "quote": "Slide it with only half the clamp force"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it with",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "raise the clamp to full",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "raise clamp to full",
+          "quote": "then raise the clamp to full"
+        }
+      ]
+    }
+  }
+}

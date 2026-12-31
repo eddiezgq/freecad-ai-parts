@@ -1,0 +1,66 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "ab341ea51b86920489fda392486f9afd8b059cb434e6d501467771815bc942d6",
+  "response": {
+    "id": "9add1af4-5b50-470f-9f58-57d22f58a536",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Tighten the bolts",
+          "quote": "Tighten the bolts"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "apply the side load",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "apply the side load",
+          "quote": "apply the side load"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "apply the side load",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "add the full pull",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "add the full pull",
+          "quote": "add the full pull"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "remove both",
+          "quote": "remove both"
+        }
+      ]
+    }
+  }
+}

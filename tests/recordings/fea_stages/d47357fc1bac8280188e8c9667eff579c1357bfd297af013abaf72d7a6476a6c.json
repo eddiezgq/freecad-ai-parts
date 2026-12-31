@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "d47357fc1bac8280188e8c9667eff579c1357bfd297af013abaf72d7a6476a6c",
+  "response": {
+    "id": "33bc7f15-70ff-4b2a-8c05-1f0a61d5bd9a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "原话中“加热到 80 度”对应的工况在清单里找不到（清单里只有 press 压紧 和 push 横推），这个加热工况按哪一项处理？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加热到 80 度",
+          "quote": "再加热到 80 度"
+        }
+      ]
+    }
+  }
+}

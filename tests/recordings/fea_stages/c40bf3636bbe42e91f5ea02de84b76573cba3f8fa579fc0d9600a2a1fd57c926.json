@@ -1,0 +1,84 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "c40bf3636bbe42e91f5ea02de84b76573cba3f8fa579fc0d9600a2a1fd57c926",
+  "response": {
+    "id": "7a79f12b-1f67-4cf9-ad17-73af217189d9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "先夹紧",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧",
+          "quote": "先夹紧"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "再推过去",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "clamp",
+              "how": "times",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": "N",
+              "value": 5000
+            }
+          ],
+          "name": "推过去",
+          "quote": "再推过去"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "再拉回原位",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "拉回原位",
+          "quote": "再拉回原位"
+        }
+      ]
+    }
+  }
+}

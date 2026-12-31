@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "d2a2da852f9d9582dec54b458ff5ae6a586e2ecd322ddd7576f754c811086aaf",
+  "response": {
+    "id": "04c68e77-8cfe-439b-9c1c-43f35c2ab16e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "转动 30 度是对哪个对象、绕什么轴转，算例里没有对应的转角或强制位移，这一步要不要设？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧",
+          "quote": "拧紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "转动 30 度",
+          "quote": "转动 30 度"
+        }
+      ]
+    }
+  }
+}

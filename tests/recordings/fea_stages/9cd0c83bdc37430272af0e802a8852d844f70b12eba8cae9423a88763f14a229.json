@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "9cd0c83bdc37430272af0e802a8852d844f70b12eba8cae9423a88763f14a229",
+  "response": {
+    "id": "96f0a312-590e-464a-af38-5be7c53d8605",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓",
+          "quote": "先拧紧螺栓"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "再加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "再加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "松开",
+          "quote": "最后松开"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "5a1fa02225441687b258771f63787ede397e001f173e12fc52829dded33cdcb2",
+  "response": {
+    "id": "66133677-b71f-4f09-aa14-54dcfeaf8e06",
+    "invalid_json": "Extra data: line 1 column 795 (char 794)：{\"stages\": [{\"name\": \"Clamp\", \"quote\": \"Clamp\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"Clamp\"}], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"Clamp\"}}, {\"name\": \"slide halfway\", \"quote\": \"slide it halfway\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"Clamp\"}], \"displacement\": {\"how\": \"times\", \"value\": 0.5, \"reverse\": false, \"quote\": \"slide it halfway\"}}, {\"name\": \"slide all the way\", \"quote\": \"slide it all the way\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"Clamp\"}], \"displacement\": {\"how\": \"full\", \"value\": null, \"reverse\": false, \"quote\": \"slide it all the way\"}}], \"questions\": []}}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "6a2e63820f2052d7f6fbe37b5a110dfc39275e9118c95aeb6dc25d0808c62ba9",
+  "response": {
+    "id": "73d68c74-72bc-4bd5-bbca-7a5eacbd9744",
+    "invalid_json": "Extra data: line 1 column 927 (char 926)：{\"stages\": [{\"name\": \"夹紧\", \"quote\": \"夹紧之后推一半\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"夹紧之后推一半\"}}, {\"name\": \"推一半\", \"quote\": \"推一半\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"times\", \"value\": 0.5, \"reverse\": false, \"quote\": \"推一半\"}}, {\"name\": \"退回来\", \"quote\": \"退回来\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"退回来\"}}, {\"name\": \"推到底\", \"quote\": \"再推到底\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"full\", \"value\": null, \"reverse\": false, \"quote\": \"再推到底\"}}], \"questions\": []}}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "bb72f9a4b34516e0d1e3069339614c48776da6d131302ad1e71056c507b9ab66",
+  "response": {
+    "id": "f97ecb58-8b80-4279-9c09-c8ceb7599384",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "原话加的是 3 千牛横向力，但工况 push 设好的大小是 2400 N，这一步要按 3 千牛算还是按工况设好的大小算？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧以后"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 3
+            }
+          ],
+          "name": "加 3 千牛横向力",
+          "quote": "加 3 千牛横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 3
+            }
+          ],
+          "name": "松开压紧力",
+          "quote": "再松开压紧力"
+        }
+      ]
+    }
+  }
+}

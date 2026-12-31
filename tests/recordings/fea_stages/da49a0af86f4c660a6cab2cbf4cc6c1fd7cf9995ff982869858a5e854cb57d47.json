@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "da49a0af86f4c660a6cab2cbf4cc6c1fd7cf9995ff982869858a5e854cb57d47",
+  "response": {
+    "id": "9b68b00e-93c6-4bc8-a13d-c4fe5a4a914b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧"
+        }
+      ]
+    }
+  }
+}

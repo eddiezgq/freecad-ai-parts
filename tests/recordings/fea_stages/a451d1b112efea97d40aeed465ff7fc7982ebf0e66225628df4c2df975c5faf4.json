@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "a451d1b112efea97d40aeed465ff7fc7982ebf0e66225628df4c2df975c5faf4",
+  "response": {
+    "id": "37bcfbc0-b313-4921-92df-11dc0ff36f09",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp it"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "push with 1.2 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 1.2
+            }
+          ],
+          "name": "Push with 1.2 kN",
+          "quote": "push with 1.2 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Take everything off",
+          "quote": "then take everything off"
+        }
+      ]
+    }
+  }
+}

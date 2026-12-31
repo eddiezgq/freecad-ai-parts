@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "ce157e20fd29fd1bc0a640146f594b7232ab79a1ab1f3d925924f1accee4358c",
+  "response": {
+    "id": "d7efe2e0-3d0c-409e-bacf-c400dc7e72f3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "先推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推",
+          "quote": "先推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "先推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "再压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "再压紧"
+        }
+      ]
+    }
+  }
+}

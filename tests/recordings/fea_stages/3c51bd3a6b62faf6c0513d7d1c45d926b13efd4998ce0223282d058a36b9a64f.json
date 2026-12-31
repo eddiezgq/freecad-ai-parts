@@ -1,0 +1,13 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "3c51bd3a6b62faf6c0513d7d1c45d926b13efd4998ce0223282d058a36b9a64f",
+  "response": {
+    "id": "e8a42874-493d-4e08-81c9-ed8148fcefbe",
+    "invalid_json": "Extra data: line 1 column 706 (char 705)：{\"stages\": [{\"name\": \"夹紧\", \"quote\": \"夹紧\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"none\", \"value\": null, \"reverse\": false, \"quote\": \"夹紧\"}}, {\"name\": \"推到位\", \"quote\": \"推到位\", \"loads\": [{\"case\": \"clamp\", \"how\": \"full\", \"value\": null, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧\"}], \"displacement\": {\"how\": \"full\", \"value\": null, \"reverse\": false, \"quote\": \"推到位\"}}, {\"name\": \"夹紧力减到一半\", \"quote\": \"夹紧力减到一半\", \"loads\": [{\"case\": \"clamp\", \"how\": \"times\", \"value\": 0.5, \"unit\": null, \"reverse\": false, \"quote\": \"夹紧力减到一半\"}], \"displacement\": {\"how\": \"full\", \"value\": null, \"reverse\": false, \"quote\": \"推到位\"}}], \"questions\": []}}",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {}
+  }
+}

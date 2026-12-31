@@ -1,0 +1,40 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "a397a5c5d31e80543a1e9ba96298d78966892cf84c6ca9b6734790539e1e6780",
+  "response": {
+    "id": "8a3d512c-490f-4389-b1cf-9de8120390aa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "Does \"unload\" mean releasing only the pull force, or also the horizontal side load?",
+        "Should I add a separate step for tightening the bolts, or leave that out because the program tightens them before the first step?"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "force",
+              "quote": "pull with 12 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 12
+            }
+          ],
+          "name": "pull",
+          "quote": "pull with 12 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "unload",
+          "quote": "then unload"
+        }
+      ]
+    }
+  }
+}

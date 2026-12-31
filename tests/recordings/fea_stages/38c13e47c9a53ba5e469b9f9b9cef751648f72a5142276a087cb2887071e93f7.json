@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "38c13e47c9a53ba5e469b9f9b9cef751648f72a5142276a087cb2887071e93f7",
+  "response": {
+    "id": "645c3a39-a1b2-4d38-8d8d-402ed634f8f6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“正反来回推两次”是正、反各推一次共一回合做两回合（共四次），还是正、反加起来共两次（正一次、反一次）？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "正向",
+          "quote": "横向力正反来回推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "反向",
+          "quote": "横向力正反来回推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "正向",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "反向",
+          "quote": "横向力正反来回推两次"
+        }
+      ]
+    }
+  }
+}

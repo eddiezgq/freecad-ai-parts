@@ -1,0 +1,97 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/1",
+  "request_key": "e9b0f2435577462f3a96396235f93f0a5c71509171e71bb5fa31e77bf045d5d0",
+  "response": {
+    "id": "78f4f3af-c800-48fa-a446-f863e1869a4c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先把它压住",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压住",
+          "quote": "先把它压住，压住不动"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先把它压住",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "加到三分之一",
+              "reverse": false,
+              "unit": null,
+              "value": 1
+            }
+          ],
+          "name": "横向力加到三分之一",
+          "quote": "慢慢把横向力加到三分之一"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先把它压住",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "再加到三分之二",
+              "reverse": false,
+              "unit": null,
+              "value": 2
+            }
+          ],
+          "name": "再加到三分之二",
+          "quote": "再加到三分之二"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先把它压住",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "再加满",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "再加满",
+          "quote": "再加满"
+        }
+      ]
+    }
+  }
+}
