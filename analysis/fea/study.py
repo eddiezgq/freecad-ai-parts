@@ -683,7 +683,11 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
             items.append(it_c)
     if stats.get("contact"):                             # 细则-F4：求解器接触自检、作用—反作用、穿透、稳定弹簧
         cs = stats["contact"]
-        for it in (CD.ccx_item(contact_selftest(ccx), True), CD.action_reaction_item(cs.get("pairs") or []),
+        fast = stats.get("solver") == solve.FAST           # 快解法不用 CalculiX，不必查它的接触
+        if fast:
+            notes.append("接触用只在接触面上迭代的快解法算（线弹性、小变形；罚刚度、摩擦与 CalculiX 那条路相同）")
+        for it in (None if fast else CD.ccx_item(contact_selftest(ccx), True), CD.action_reaction_item(cs.get("pairs") or []),
+                   CD.pressure_item(cs.get("pairs") or []),
                    CD.penetration_item(cs.get("pairs") or [], bool(cs.get("penalty_raised"))),
                    CD.stab_item((cs.get("stabilized") or {}).get("share"), (cs.get("stabilized") or {}).get("bodies") or [])):
             if it:
@@ -717,7 +721,7 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                       "vm_checked_mpa": v_, "vm_max_mpa": x["vm_max_mpa"], "u_max_mm": x["u_max_mm"]}
                      for x, v_, h_ in zip(runs, vals if conv else [x["vm_max_mpa"] for x in runs],
                                           hs if conv else [x["vm_max_local_h_mm"] for x in runs])]}
-    if pl.get("seconds"):                                  # 算前估计与第 1 层实测（细则-F3 验收“估计”）
+    if pl.get("seconds") and pl.get("probe"):              # 算前估计与第 1 层实测（细则-F3 验收“估计”）
         stats["estimate"] = {"nodes": pl["nodes"], "solver": pl.get("solver"), "seconds": pl["seconds"], "mb": pl.get("mb"),
                              "probe_nodes": pl["probe"]["nodes"], "per_increment": bool(pl.get("nonlinear")),
                              "actual_seconds": runs[0].get("solve_seconds"),
