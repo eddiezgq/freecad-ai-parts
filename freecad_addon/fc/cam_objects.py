@@ -25,7 +25,8 @@ import numpy as np
 
 from assist.i18n import tr as T
 
-GROUP = "问渠CAM"
+GROUP = "WenQuest CAM"        # 属性表分组名只用 ASCII：FreeCAD 属性表按 Latin-1 解码分组名，中文会显示成乱码（如“é—®æ¸ CAM”）
+OLD_GROUPS = ("问渠CAM",)      # 旧文档里的分组，打开时挪到 GROUP
 STATUS = ["草稿", "已确认"]
 TURN_KINDS = {"rough": "粗车外圆", "finish": "精车外圆", "groove": "切槽", "thread": "车螺纹", "drill": "钻孔", "bore": "镗孔",
               "face_groove": "端面槽", "part": "切断"}
@@ -118,6 +119,8 @@ def _undo_step(name: str):
 
 
 def _add(obj, typ, name, doc, value=None, hidden=False, readonly=False):
+    if hasattr(obj, name) and obj.getGroupOfProperty(name) in OLD_GROUPS:   # 旧文档：分组挪到 ASCII 名（属性表不乱码）
+        obj.setGroupOfProperty(name, GROUP)
     if not hasattr(obj, name):
         obj.addProperty(typ, name, GROUP, doc)
         if value is not None:
