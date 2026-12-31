@@ -815,12 +815,12 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
         if air:                                          # 空处按切削进给下刀、横移，碰料起慢速进到螺旋中心，走一圈（air_entries）
             a0 = math.atan2(s[1] - c[1], s[0] - c[0])
             out += [{"t": "rapid", "x": air[0], "y": air[1], "z": safe}, {"t": "rapid", "x": air[0], "y": air[1], "z": z0},
-                    {"t": "feed", "x": air[0], "y": air[1], "z": z, "f": f},
-                    {"t": "feed", "x": air[2], "y": air[3], "z": z, "f": f},
-                    {"t": "feed", "x": float(c[0]), "y": float(c[1]), "z": z, "f": f_plunge}]
+                    {"t": "feed", "x": air[0], "y": air[1], "z": z, "f": f, "entry": True},       # entry：刀路显示算下刀（ADR-0372）
+                    {"t": "feed", "x": air[2], "y": air[3], "z": z, "f": f, "entry": True},
+                    {"t": "feed", "x": float(c[0]), "y": float(c[1]), "z": z, "f": f_plunge, "entry": True}]
             out += [{"t": "feed", "x": c[0] + r * math.cos(a0 + 2 * math.pi * k / 36), "y": c[1] + r * math.sin(a0 + 2 * math.pi * k / 36),
-                     "z": z, "f": f_plunge} for k in range(36)]
-            out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": z, "f": f_plunge})
+                     "z": z, "f": f_plunge, "entry": True} for k in range(36)]
+            out.append({"t": "feed", "x": float(s[0]), "y": float(s[1]), "z": z, "f": f_plunge, "entry": True})
         else:
             out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": safe})
         if air:
@@ -837,7 +837,7 @@ def level_moves(results, z: float, z_above: float, *, safe: float, lift: float =
             for k in range(1, n + 1):
                 a = start + total * k / n
                 out.append({"t": "feed", "x": c[0] + r * math.cos(a), "y": c[1] + r * math.sin(a),
-                            "z": z0 - (z0 - z) * k / n, "f": f_plunge})
+                            "z": z0 - (z0 - z) * k / n, "f": f_plunge, "entry": True})          # 螺旋下刀：显示算下刀（ADR-0372）
             out[-1].update({"x": float(s[0]), "y": float(s[1]), "z": z})
         else:
             out.append({"t": "rapid", "x": float(s[0]), "y": float(s[1]), "z": z0})

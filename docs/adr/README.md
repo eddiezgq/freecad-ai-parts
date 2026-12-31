@@ -160,3 +160,4 @@
 | 0369 | [0369-cam-flow-3d-stepover.md](0369-cam-flow-3d-stepover.md) | 问渠CAM 流线精加工按三维行距排线（参数不匀速的面不超行距；对标清单 B9） | 已接受 |
 | 0370 | [0370-cam-blend-finishing.md](0370-cam-blend-finishing.md) | 问渠CAM 混合精加工（两条引导线之间渐变 / 横跨，按三维行距排线；对标清单 B9） | 已接受 |
 | 0371 | [0371-cam-project-toolpath.md](0371-cam-project-toolpath.md) | 问渠CAM 二维刀路投影（前面工序的连续切削段投影到曲面）；刻过字的零件三维比对过切按精确距离（对标清单 B9） | 已接受 |
+| 0372 | [0372-cam-lead-marks-rough3d-5axis.md](0372-cam-lead-marks-rough3d-5axis.md) | 问渠CAM 三维开粗螺旋下刀、五轴沿刀轴切入退出打标记（刀路显示分色；对标清单 H4） | 已接受 |
