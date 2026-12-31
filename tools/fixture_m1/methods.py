@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from engine.fixture import chuck as CH
 from tools.fixture_m1 import intake as I
 
 HOME = ROOT / "examples/fixtures/casebase/methods"
@@ -43,7 +44,17 @@ def pieces(auto: dict) -> dict:
 
 
 def one(gpath: str, step: str, family: str, cap: float = CAP_S) -> tuple[dict, dict | None]:
-    """套一族：(结果, 自动方案)"""
+    """套一族：(结果, 自动方案)。三爪卡盘夹得住、却会把零件压坏的，换扇形爪再算一次（ADR-0260 S38）"""
+    r, auto = _one(gpath, step, family, cap)
+    if family == "chuck" and r["outcome"] == "crushed" and not CH.FULL:
+        with CH.full_grip():
+            again, auto2 = _one(gpath, step, family, cap)
+        if again["outcome"] == "passed":
+            return again | {"seconds": round(r["seconds"] + again["seconds"], 1)}, auto2
+    return r, auto
+
+
+def _one(gpath: str, step: str, family: str, cap: float) -> tuple[dict, dict | None]:
     g = json.loads((ROOT / gpath).read_text(encoding="utf-8"))
     got = I.timed(cap, I._template, gpath, family)
     r: dict = {"family": family, "seconds": got["seconds"]}

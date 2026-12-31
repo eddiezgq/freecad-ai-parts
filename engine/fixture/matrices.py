@@ -204,6 +204,7 @@ class Row:
     in_rank: bool = True
     unilateral: bool = True
     slick: bool = False       # 有间隙的窝壁：只顶不摩擦，算夹得住时不许靠它卡死（ADR-0260 S36）
+    pushed: bool = False      # 扇形爪：又定位又推，力和压紧点一样大，不许当成要多大有多大的反力（ADR-0260 S38）
 
 
 @dataclass(frozen=True)

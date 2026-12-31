@@ -421,8 +421,24 @@ def chuck_jaw(cid, origin, rot, boxes):
     inner, r, L, w = m[1] == "i", float(m[2]) / 2, float(m[3]), float(m[4])
     zf, zl, zt = origin[2], min(b[1][2] for b in boxes), max(b[1][2] for b in boxes)
     a = np.radians(rot)
-    ux, uy, lg = np.cos(a), np.sin(a), 5.0
+    more = {k: float(v or 1) for k, v in re.findall(r"-([ptl])([\d.]*)", cid[m.end():])}      # 扇形、尖头、台阶宽（ADR-0260 S38）
+    ux, uy, lg = np.cos(a), np.sin(a), more.get("l", 5.0)
     c = (origin[0] - r * ux, origin[1] - r * uy)            # 轴线
+    if not inner and ("p" in more or "t" in more):          # 外形沿爪面弧线走一圈，再接外边
+        tip = w if "p" in more else more["t"]
+        out = []
+        for za, zb, rin in ((zf, zl, r - lg), (zl, zt, r)):
+            q = np.linspace(-1, 1, 13) * np.arcsin(min(tip / 2 / r, 1.0))
+            face = [(rin * np.cos(t), rin * np.sin(t)) for t in q]
+            far = r + L - lg
+            back = [(far * np.cos(t), far * np.sin(t)) for t in q[::-1]] if "p" in more else [(far, w / 2), (min((w / 2 + 2) / np.sqrt(3), far), w / 2), (min((w / 2 + 2) / np.sqrt(3), far), -w / 2), (far, -w / 2)]
+            if "p" in more:
+                poly = [[face[k], back[12 - k], back[11 - k], face[k + 1]] for k in range(12)]
+            else:
+                x = max(back[1][0], face[6][0])
+                poly = [[(face[k][0], face[k][1]), (x, face[k][1] / max(abs(face[0][1]), 1e-9) * w / 2), (x, face[k + 1][1] / max(abs(face[0][1]), 1e-9) * w / 2), (face[k + 1][0], face[k + 1][1])] for k in range(12)] + [[(x, -w / 2), (far, -w / 2), (far, w / 2), (x, w / 2)]]
+            out += [("clamp", prism(p, za, zb, (c, (ux, uy)))) for p in poly]
+        return out
     ys = np.linspace(-w / 2, w / 2, 9)
     arc = [(np.sqrt(max(r * r - y * y, 0.0)), y) for y in ys]
     lo, hi = (r - (L - lg), r + lg) if inner else (r - lg, r + (L - lg))

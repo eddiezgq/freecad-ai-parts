@@ -201,6 +201,7 @@ def one(pid: str, step: str, say=print) -> dict:
                     break
         sp = [o for o in os_ if o.route == "special"]
         why["adapt"] = "现成的件夹不住，至少要专做：" + "、".join(w for w, _, _ in min(sp, key=lambda o: len(o.make)).make) if sp else "十族夹法都没有成的"
+        why["special"] = "和“改一改”一起试过，照零件专做的也没有成的"
 
     def lugs() -> None:
         t = lug(pid, step)
