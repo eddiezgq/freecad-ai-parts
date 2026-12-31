@@ -141,7 +141,8 @@ def _answer_estimates(mw) -> None:
                 ESTIMATES.append({"text": w.text(), "t": time.time(), "png": shot(f"estimate-{n:02d}", w)})
                 yes = ANSWER["seq"].pop(0) if ANSWER["seq"] else ANSWER["yes"]
                 if not ANSWER["refine"]:                      # 机器慢时第 1 层也会问（12-31 本机踩过）：按层号答，不按第几次
-                    yes = int(re.search(r"(?:第|level)\s*(\d+)", w.text())[1]) == 1
+                    m = re.search(r"(?:第|levels?)\s*(\d+)", w.text())        # 英文有“levels 2–3”；认不出就答“否”，不能让框一直开着（12-31 英文验收卡了两小时）
+                    yes = bool(m) and int(m[1]) == 1
                 ESTIMATES[-1]["answer"] = "yes" if yes else "no"
                 btn = w.button(QtWidgets.QMessageBox.Yes if yes else QtWidgets.QMessageBox.No)
                 if btn:
@@ -1290,6 +1291,13 @@ def _staged(out, sid="s1") -> list[dict]:
     return [s for s in (out["result"] or {}).get("data", {}).get("steps", []) if (s.get("stage") or {}).get("step") == sid]
 
 
+def _own_maps(doc, steps) -> dict:
+    """分步加载：每一步各有一条应力云图（下拉里有 von Mises），没有被后一步盖掉"""
+    pls = [o for o in doc.Objects if o.TypeId == "Fem::FemPostPipeline" and not re.search(r"_(Contact|Error|Fatigue)\d*$", o.Name)]
+    ok = [any("von Mises" in x for x in o.ViewObject.getEnumerationsOfProperty("Field") or []) for o in pls]
+    return fact("每一步一条应力云图", len(pls) == len(steps) and all(ok), "；".join(f"{o.Name}（{o.Label}）{k}" for o, k in zip(pls, ok)))
+
+
 def _run_no_refine(an, timeout=3000):
     """带接触的收敛核查加密层很慢（同 6.2、5.3）：算前估计答“否”，只留第 1 层"""
     n0 = len(ESTIMATES)
@@ -1402,7 +1410,7 @@ def row_6_3_1():
     u = [s.get("u_max_mm") for s in ss] + [None] * 4
     _pl, png = show_contact(doc, "滑移（mm）", "r631-slip")
     f0 = 25000 / (0.2 * 8)
-    checks = [fact("四步都算完", len(ss) == 4, str([s["id"] for s in ss])),
+    checks = [_own_maps(doc, ss), fact("四步都算完", len(ss) == 4, str([s["id"] for s in ss])),
               check("拧紧后的螺栓拉力 F = T /(K·d)", clamp[0], f0, 0.03, "N"),
               check("拧紧后的接触合力", pr[0].get("normal_force_n"), f0, 0.05, "N"),
               fact("2000 N（小于 μF = 3125 N）：没有整面滑动；4000 N：整面滑动", slip.get("first_full") == "p3", str(slip)[:400]),

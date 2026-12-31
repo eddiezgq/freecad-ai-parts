@@ -27,10 +27,28 @@ def _prop(obj, name: str, value: str) -> None:
     setattr(obj, name, value)
 
 
-def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
-    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
+def _import_frd(analysis, frd: Path, prefix: str, kind: str) -> list:
+    """用 FreeCAD 自带的读取器读一步的结果，返回新建的对象。
+    FreeCAD 1.1 的读取器会把结果写进分析里已有的管线：分步加载、多个分析步时，后一步盖掉前一步的应力云图和接触结果
+    （12-31 服务器验收 53044499738 查出）。读之前先把已有的管线从分析里拿开，读完放回去，每一步各有一条"""
     from feminout import importCcxFrdResults
 
+    doc = analysis.Document
+    before = {o.Name for o in doc.Objects}
+    held = [o for o in analysis.Group if o.TypeId == "Fem::FemPostPipeline"]
+    for o in held:
+        analysis.removeObject(o)
+    try:
+        importCcxFrdResults.importFrd(str(frd), analysis, prefix, kind)
+    finally:
+        new = [o for o in doc.Objects if o.Name not in before]
+        for o in held:
+            analysis.addObject(o)
+    return new
+
+
+def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
+    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
     doc = analysis.Document
     out: dict[str, list] = {"results": [], "pipelines": [], "error_maps": [], "skipped": []}
     if result.get("status") != "ok":
@@ -46,19 +64,18 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         if not frd.is_file():
             out["skipped"].append(f"分析步 {st['id']}：没有留下结果文件（计算时要给 keep_dir）")
             continue
-        before = {o.Name for o in doc.Objects}
-        importCcxFrdResults.importFrd(str(frd), analysis, f"{st['id']}_", "frequency" if st["type"] == "modal" else "")
-        new = [o for o in doc.Objects if o.Name not in before]
-        for o in new:
+        for o in _import_frd(analysis, frd, f"{st['id']}_", "frequency" if st["type"] == "modal" else ""):
             if o.TypeId == "Fem::FemResultObjectPython":
                 _annotate(o, st)
                 out["results"].append(o.Name)
+            elif o.TypeId == "Fem::FemPostPipeline":
+                out["pipelines"].append(o.Name)
+                if st.get("stage"):                       # 每一步一条应力云图，看得出是哪一步
+                    o.Label = f"{o.Label} {st['stage']['name']}"
         if st["type"] == "static":                       # 细则-F5b 决定 3：坏单元、局部改直的单元在模型树里标出来
             g = markers(analysis, st)
             if g:
                 out.setdefault("markers", []).append(g)
-            elif o.TypeId == "Fem::FemPostPipeline":
-                out["pipelines"].append(o.Name)
         fa = result["data"].get("fatigue") or {}
         fstep = fa.get("step") or next((x["id"] for x in result["data"].get("steps") or [] if x["type"] == "static"), None)
         if fa and st["id"] == fstep:                     # 细则-F11 决定 6：疲劳的结论写在这一步的结果对象上，寿命另建一条云图管线
