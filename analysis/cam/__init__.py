@@ -2654,6 +2654,60 @@ def _pre_rotated(ops: list, stock: dict) -> list:
     return out
 
 
+def _indexed(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
+    """四轴分度（ADR-0375，对标清单 A13）：立加加数控转台、数控系统没开倾斜面时，倾斜面工序改成“转台转到 A 角 + 普通三轴刀路”。
+    A 角按机床运动学解（平面法向转到刀轴 +Z；几个解取离上一道工序最近的，第一道取绝对值最小的）；转台转 A 以后工件坐标 p 到
+    程序坐标 p' = c + M·(p − c)（M = 绕 A 轴方向转 A 角，c = A 轴线上一点的工件坐标，设置 index_center_mm，缺省工件零点在
+    A 轴线上——G54 的 Y、Z 对到 A 轴中心）；倾斜面的平面坐标 q 到程序坐标 = Q·q + t，Q = M·R 只绕 Z 转，t = c + M·(o − c)，所以平面里的圆弧、钻孔循环原样成立（Z 只差常数 t_z）。
+    同一份程序里不倾斜的工序转回 A0。达不到的方向（法向不垂直于 A 轴）报设置错误"""
+    from analysis.cam import kinematics as _K
+    from analysis.cam import tilt as TT
+
+    out, prev = [], 0.0
+    for k, op in enumerate(ops, 1):
+        fr = op.get("frame")
+        if not fr:
+            out.append({**op, "index": {ax["id"]: 0.0}} if not op.get("simul5") and not op.get("probe") else op)
+            if not op.get("simul5") and not op.get("probe"):
+                prev = 0.0
+            continue
+        R = TT.matrix(fr)
+        try:
+            sols = _K._rotary_solutions(model, R[:, 2], {ax["id"]: prev})
+        except _K.KinematicsError as exc:
+            raise SetupError(f"第 {k} 道工序（倾斜面）：{model['name']} 的 {ax['id']} 轴转不到平面法向 "
+                             f"({', '.join(f'{v:.3f}' for v in R[:, 2])})：四轴分度只能加工法向垂直于 {ax['id']} 轴的面（{exc}）") from exc
+        th = min((float(q[ax["id"]]) for q in sols), key=lambda v: (abs(v - prev), abs(v)))
+        M = _K.rot(ax["direction"], th)
+        Q = M @ R
+        cc = np.asarray(c, float)
+        t = cc + M @ (np.asarray(fr["origin"], float) - cc)
+        if abs(Q[2, 2] - 1.0) > 1e-9:
+            raise SetupError(f"第 {k} 道工序（倾斜面）：转 {ax['id']}{th:g} 以后平面法向没对上刀轴")
+        mv = []
+        for m in op.get("moves") or []:
+            m2 = dict(m)
+            if all(c in m for c in ("x", "y", "z")):
+                p = Q @ np.array([float(m["x"]), float(m["y"]), float(m["z"])]) + t
+                m2.update(x=float(p[0]), y=float(p[1]), z=float(p[2]))
+            if "cx" in m and "cy" in m:
+                c = Q[:2, :2] @ np.array([float(m["cx"]), float(m["cy"])]) + t[:2]
+                m2.update(cx=float(c[0]), cy=float(c[1]))
+            if m.get("t") in ("drill", "tap") and "safe" not in m:
+                m2["safe"] = post.CYCLE_SAFE_MM              # 钻孔、攻丝的初始平面缺省是平面 Z 5（各后处理同一个缺省），也要换到转过以后的 Z
+            for key in ("r", "safe"):
+                if key in m2:
+                    m2[key] = float(m2[key]) + float(t[2])
+            mv.append(m2)
+        op2 = {key: v for key, v in op.items() if key != "frame"}
+        op2.update(moves=mv, index={ax["id"]: th}, safe=float(op.get("safe", 50.0)) + float(t[2]))
+        if "_zr" in op:
+            op2["_zr"] = float(op["_zr"]) + float(t[2])
+        out.append(op2)
+        prev = th
+    return out
+
+
 MOVE_KEYS = {"rapid": ("x", "y", "z"), "feed": ("x", "y", "z", "f"), "drill": ("x", "y", "z", "r", "f"),
              "tap": ("x", "y", "z", "r", "pitch"), "comment": ("text",)}
 
@@ -2779,6 +2833,9 @@ def _program(setup, mach):
     if st_info and (setup.get("tilt_output") == "machine" or any(op.get("simul5") for op in ops)):
         raise SetupError("多工位还没做五轴联动、预转程序的工序（要按每个工位的零点重算机床各轴位置，ADR-0206）")
     frames = [op["frame"] for op in ops if op.get("frame")]
+    if frames and setup.get("tilt_output") == "plane" and MM.index_axis(mach.get("model") or {}) is not None:
+        raise SetupError(f"{mach['name']} 没开倾斜面功能（G68.2 / CYCLE800）：四轴分度写转台角度 + 转过以后的坐标（不写 tilt_output，ADR-0375），"
+                         "或 tilt_output = machine 写机床各轴位置")
     if setup.get("tilt_output") == "machine" and frames:
         ops = _pre_rotated(ops, setup.get("stock") or {})                        # 预转程序（ADR-0188，书 17 章③）：倾斜面工序改写机床各轴位置
         prog["ops"] = ops
@@ -2875,6 +2932,19 @@ def _program(setup, mach):
     for op in ops:                                    # 倾斜面：转完先退到的平面 Z（书稿 17 章②）
         if op.get("frame"):
             op["_zr"] = post.tilt_retract(op["frame"], box, top, bottom, op.get("safe", 50.0))
+    ix_ax = MM.index_axis(mach.get("model") or {})
+    if ix_ax is not None and any(op.get("frame") for op in ops):
+        c_ = setup.get("index_center_mm") or [0.0, 0.0, 0.0]
+        if len(c_) != 3:
+            raise SetupError("index_center_mm 要写 A 轴线上一点在工件坐标里的 [x, y, z]（缺省 [0, 0, 0]：工件零点在 A 轴线上）")
+        ops = _indexed(ops, mach["model"], ix_ax, [float(v) for v in c_])    # 四轴分度（ADR-0375）：倾斜面工序写转台角度 + 转过以后的坐标
+        prog["ops"] = ops
+        mach = {**mach, "index_center_mm": [float(v) for v in c_]}
+        angs = sorted({round(float(v), 3) for op in ops for v in (op.get("index") or {}).values()})
+        nr_notes.append({"line": None, "level": "info",
+                         "text": f"四轴分度（ADR-0375）：{ix_ax['id']} 转 {'、'.join(f'{v:g}°' for v in angs)}；程序坐标以 A 轴线为准——"
+                                 + ("G54 的 Y、Z 要对到 A 轴中心线上" if not any(c_) else
+                                    f"A 轴线过工件坐标 ({', '.join(f'{float(v):g}' for v in c_)})，G54 照工件零点对")})
     from analysis.cam import fiveaxis as _FA
 
     fo_info, fo_notes = None, []

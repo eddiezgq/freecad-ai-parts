@@ -172,6 +172,7 @@ class JobProxy:
         _add(obj, "App::PropertyLink", "WcsStockSource", "铣：设工件坐标前的原毛坯模型（ADR-0332）", None, hidden=True)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
+        _add(obj, "App::PropertyVector", "IndexCenter", "铣：四轴分度时 A 轴线上一点在工件坐标里的位置 mm（G54 不在 A 轴线上时填；全 0 = 工件零点在 A 轴线上，ADR-0375）")
         _add(obj, "App::PropertyEnumeration", "PathColoring", "刀路线框颜色：type 按类型（快移橙虚线、下刀红、退刀紫、切削蓝、切入切出青绿、孔加工绿）/ tool 按刀号（ADR-0325、ADR-0343）")
         if not obj.getEnumerationsOfProperty("PathColoring"):
             obj.PathColoring = ["type", "tool"]
@@ -4621,6 +4622,9 @@ def build_setup(job) -> dict:
             setup["flip_of"] = d["flip_of"]
         if d.get("stock_from"):                       # 毛坯取上一作业的加工结果（ADR-0336）
             setup["stock_from"] = d["stock_from"]
+        ic = getattr(job, "IndexCenter", None)
+        if ic is not None and ic.Length > 1e-9:          # 四轴分度：A 轴线不过工件零点（ADR-0375）
+            setup["index_center_mm"] = [float(ic.x), float(ic.y), float(ic.z)]
         if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
             setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
         st = station_setup(job)
