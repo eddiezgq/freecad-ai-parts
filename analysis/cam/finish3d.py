@@ -1909,6 +1909,126 @@ def _slope_runs(P: np.ndarray, a: float, b: float) -> list[np.ndarray]:
     return [P[s:e + 1].copy() for s, e in _runs(ok)]
 
 
+def step_params(pts_at, v0: float, v1: float, so: float, *, it: int = 32, max_lines: int = 5000, even: bool = True) -> list[float]:
+    """流线按三维行距排线（ADR-0369）：pts_at(b) → 第 b 条参数线上一组取样点 (K, 3)（面外的点给 NaN）。
+    从 v0 起，每条下一条用二分找：与上一条在同一组取样位置上的最大三维距离 = 行距；最后一条落在 v1。
+    同参数位置的距离 ≥ 两条线之间的真垂距，所以只会偏密、不会偏稀（残留高度不超）。返回参数表（含两端）。
+    最后一档允许超行距 1 %（取样位置错开几微米就多走一刀不值）；even（ADR-0370）：最后一档不到半个行距时，条数不变、把行距收小到各档一样宽（不留一刀薄片）。"""
+    def gap(b, c):
+        a, d = np.asarray(pts_at(b), float), np.asarray(pts_at(c), float)
+        m = ~(np.isnan(a).any(axis=1) | np.isnan(d).any(axis=1))
+        return float(np.linalg.norm(a[m] - d[m], axis=1).max()) if m.any() else 0.0
+
+    def run(s_):
+        out, b = [v0], v0
+        while True:
+            if gap(b, v1) <= s_ * 1.01:                 # 最后一档允许超 1 %：免得为几微米多走一刀（ADR-0370）
+                out.append(v1)
+                return out
+            lo, hi = b, v1
+            for _ in range(it):
+                mid = 0.5 * (lo + hi)
+                if gap(b, mid) <= s_:
+                    lo = mid
+                else:
+                    hi = mid
+            if abs(lo - b) <= abs(v1 - v0) * 1e-12:      # 一步也迈不动（取样点重合处跳变）：至少走到 hi
+                lo = hi
+            out.append(lo)
+            b = lo
+            if len(out) > max_lines:
+                raise ValueError("流线条数超过上限：行距太小或面太大")
+
+    if not (so > 0) or v1 == v0:
+        return [v0, v1] if v1 != v0 else [v0]
+    best = run(so)
+    n = len(best) - 1
+    if even and n >= 2 and gap(best[-2], best[-1]) < 0.5 * so:
+        lo_s, hi_s = 0.9 * so * (n - 1) / n, so           # 找条数还是 n 的最小行距：各档最匀
+        for _ in range(14):
+            mid = 0.5 * (lo_s + hi_s)
+            q = run(mid)
+            if len(q) - 1 <= n:
+                best, hi_s = q, mid
+            else:
+                lo_s = mid
+    return best
+
+
+def _resample(L, n: int) -> np.ndarray:
+    """折线按弧长等分成 n 段（n + 1 个点）"""
+    L = np.asarray(L, float)
+    d = np.r_[0.0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
+    t = np.linspace(0.0, d[-1], n + 1)
+    return np.column_stack([np.interp(t, d, L[:, 0]), np.interp(t, d, L[:, 1])])
+
+
+def blend_curves(c0, c1, so: float, *, mode: str = "along", zfun=None, step: float = 0.3) -> list[np.ndarray]:
+    """混合精加工（ADR-0370，对标清单 B9，对照 Mastercam Blend）：两条 XY 引导线之间的刀路（XY 折线表，再交 project_curves 落到零件上）。
+    mode = along：沿引导线走，从第一条渐变到第二条（中间线 = 两条按弧长对齐后线性插值）；
+    mode = across：横跨走，一条条从第一条走到第二条（对齐点连线）。
+    两条都开口或都封闭；开口线方向自动对齐（首尾交叉就把第二条反过来），封闭线同向、起点对到离第一条起点最近处。
+    排线用 step_params（ADR-0369）：zfun(xy) → 刀尖高度时按三维距离，不给按 XY；沿走往复（封闭线同向），横跨往复。"""
+    A, B = np.asarray(c0, float).reshape(-1, 2), np.asarray(c1, float).reshape(-1, 2)
+    if len(A) < 2 or len(B) < 2:
+        raise ValueError("混合精加工：两条引导线都要有长度")
+    if mode not in ("along", "across"):
+        raise ValueError(f"混合精加工：方式只能是 along（沿引导线）/ across（横跨），不是 {mode}")
+    ca, cb = bool(np.hypot(*(A[0] - A[-1])) < 1e-6), bool(np.hypot(*(B[0] - B[-1])) < 1e-6)
+    if ca != cb:
+        raise ValueError("混合精加工：两条引导线要都开口或都封闭")
+
+    def length(L):
+        return float(np.hypot(*np.diff(L, axis=0).T).sum())
+
+    n = int(min(4000, max(32, math.ceil(max(length(A), length(B)) / step))))
+    if ca:
+        def area(L):
+            return 0.5 * float(np.sum(L[:-1, 0] * L[1:, 1] - L[1:, 0] * L[:-1, 1]))
+        if area(A) * area(B) < 0:
+            B = B[::-1]
+        a0, d = B[:-1], B[1:] - B[:-1]                     # 第二条从离第一条起点最近的那一点（线段上的垂足）断开重排
+        t = np.clip(np.einsum("ij,ij->i", A[0] - a0, d) / np.maximum(np.einsum("ij,ij->i", d, d), 1e-30), 0.0, 1.0)
+        q = a0 + d * t[:, None]
+        j = int(np.argmin(np.hypot(*(q - A[0]).T)))
+        B = np.vstack([q[j], B[j + 1:-1], B[:j + 1], q[j]])
+        Ra, Rb = _resample(A, n), _resample(B, n)
+    else:
+        if np.hypot(*(A[0] - B[0])) + np.hypot(*(A[-1] - B[-1])) > np.hypot(*(A[0] - B[-1])) + np.hypot(*(A[-1] - B[0])):
+            B = B[::-1]
+        Ra, Rb = _resample(A, n), _resample(B, n)
+
+    def lift(P):
+        z = np.zeros(len(P)) if zfun is None else np.asarray(zfun(P), float)
+        z = np.where(np.isfinite(z), z, np.nan)
+        out = np.column_stack([P, z])
+        out[np.isnan(z)] = np.nan
+        return out
+
+    if mode == "along":
+        idx = np.linspace(0, n, 33).round().astype(int)
+        ts = step_params(lambda t: lift(((1 - t) * Ra + t * Rb)[idx]), 0.0, 1.0, so)
+        out = [(1 - t) * Ra + t * Rb for t in ts]
+        return out if ca else [L[::-1] if i % 2 else L for i, L in enumerate(out)]
+    w = np.linspace(0.0, 1.0, 33)[:, None]
+
+    def at(R, s):
+        x = s * n
+        i = min(int(x), n - 1)
+        return R[i] + (R[i + 1] - R[i]) * (x - i)
+
+    ss = step_params(lambda s: lift(at(Ra, s) + (at(Rb, s) - at(Ra, s)) * w), 0.0, 1.0, so)
+    if ca and len(ss) > 2:
+        ss = ss[:-1]                                   # 封闭线：s = 1 与 s = 0 是同一条
+    out = []
+    for i, s_ in enumerate(ss):
+        a, b = at(Ra, s_), at(Rb, s_)
+        m = max(1, math.ceil(float(np.hypot(*(b - a))) / step))
+        L = a + (b - a) * np.linspace(0.0, 1.0, m + 1)[:, None]
+        out.append(L[::-1] if i % 2 else L)
+    return out
+
+
 def project_curves(mesh: Mesh, c: Cutter, curves, tol: float = 0.01, *, floor: float) -> list[np.ndarray]:
     """投影精加工（ADR-0363，对标清单 B9，对照 Fusion Project、Mastercam 曲线投影）：XY 曲线（开口、封闭都行）沿刀轴往下
     放到零件上——每点精确刀位（drop），再按 tol 加密；起始点先按刀具半径的一半加密（refine_many 的前提）。曲线顺序、方向照原样"""
