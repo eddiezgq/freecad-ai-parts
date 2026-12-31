@@ -2654,6 +2654,50 @@ def _pre_rotated(ops: list, stock: dict) -> list:
     return out
 
 
+def _wrapped(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
+    """缠绕（ADR-0376，对标清单 A13 第二部分）：wrap = {"radius_mm": R} 的工序，刀路在展开面上——x 沿 A 轴（工件 X）、
+    y 是半径 R 处的弧长（从顶上往 +Y 量）、z 是离圆柱面的径向距离（0 = 圆柱面、负 = 切进去）。
+    换成工件坐标的四轴联动工序：φ = y / R，刀尖 = c + (x, r·sinφ, r·cosφ)（r = R + z，c 是 A 轴线上一点），刀轴 = 径向
+    (0, sinφ, cosφ)；后处理按四轴立加写 X Y Z A（ADR-0376），展开面上的直线写出来就是圆柱面上的螺旋 / 圆弧（X、A、Z 同时线性插补）。
+    只收直线走刀；A 轴要平行工件 X"""
+    if abs(abs(float(np.dot(_unit3(ax["direction"]), [1.0, 0.0, 0.0]))) - 1.0) > 1e-9:
+        raise SetupError(f"缠绕要 {ax['id']} 轴平行工件 X（ADR-0376）")
+    cc = np.asarray(c, float)
+    out = []
+    for k, op in enumerate(ops, 1):
+        if "wrap" not in op:
+            out.append(op)
+            continue
+        w = op.get("wrap") or {}
+        if op.get("frame") or op.get("simul5"):
+            raise SetupError(f"第 {k} 道工序：缠绕不能和倾斜面、五轴联动一起用")
+        R = float(w.get("radius_mm") or 0.0)
+        if R <= 0:
+            raise SetupError(f"第 {k} 道工序（缠绕）要写圆柱半径 wrap.radius_mm")
+        bad = sorted({mv.get("t") for mv in op.get("moves") or []} - {"rapid", "feed", "comment"})
+        if bad:
+            raise SetupError(f"第 {k} 道工序（缠绕）有 {'、'.join(map(str, bad))}：缠绕只收直线走刀")
+        mv = []
+        for m in op.get("moves") or []:
+            if m["t"] == "comment":
+                mv.append(m)
+                continue
+            r = R + float(m["z"])
+            if r <= 0:
+                raise SetupError(f"第 {k} 道工序（缠绕）：切深 {-float(m['z']):g} 超过圆柱半径 {R:g}")
+            ph = float(m["y"]) / R
+            p = cc + np.array([float(m["x"]) - cc[0], r * math.sin(ph), r * math.cos(ph)])
+            mv.append({**m, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]),
+                       "axis": [0.0, round(math.sin(ph), 15), round(math.cos(ph), 15)], "wrap_r": r})
+        out.append({**{key: v for key, v in op.items() if key != "wrap"}, "simul5": True, "moves": mv, "wrap_radius": R})
+    return out
+
+
+def _unit3(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
 def _indexed(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
     """四轴分度（ADR-0375，对标清单 A13）：立加加数控转台、数控系统没开倾斜面时，倾斜面工序改成“转台转到 A 角 + 普通三轴刀路”。
     A 角按机床运动学解（平面法向转到刀轴 +Z；几个解取离上一道工序最近的，第一道取绝对值最小的）；转台转 A 以后工件坐标 p 到
@@ -2832,8 +2876,20 @@ def _program(setup, mach):
         raise SetupError("多工位的测头测量还没做（每个工位要各测各改，ADR-0245 第 7 条）")
     if st_info and (setup.get("tilt_output") == "machine" or any(op.get("simul5") for op in ops)):
         raise SetupError("多工位还没做五轴联动、预转程序的工序（要按每个工位的零点重算机床各轴位置，ADR-0206）")
+    ix_ax = MM.index_axis(mach.get("model") or {})
+    c_ = setup.get("index_center_mm") or [0.0, 0.0, 0.0]
+    if len(c_) != 3:
+        raise SetupError("index_center_mm 要写 A 轴线上一点在工件坐标里的 [x, y, z]（缺省 [0, 0, 0]：工件零点在 A 轴线上）")
+    c_ = [float(v) for v in c_]
+    if ix_ax is not None:
+        mach = {**mach, "index_center_mm": c_}
+    if any("wrap" in op for op in ops):              # 缠绕（ADR-0376）：展开面上的刀路缠到 A 轴上，改成四轴联动工序
+        if ix_ax is None:
+            raise SetupError(f"{mach['name']} 不是四轴立加（三直线轴 + 带工件的回转轴、没开倾斜面）：缠绕要在四轴机床上做（ADR-0376）")
+        ops = _wrapped(ops, mach["model"], ix_ax, c_)
+        prog["ops"] = ops
     frames = [op["frame"] for op in ops if op.get("frame")]
-    if frames and setup.get("tilt_output") == "plane" and MM.index_axis(mach.get("model") or {}) is not None:
+    if frames and setup.get("tilt_output") == "plane" and ix_ax is not None:
         raise SetupError(f"{mach['name']} 没开倾斜面功能（G68.2 / CYCLE800）：四轴分度写转台角度 + 转过以后的坐标（不写 tilt_output，ADR-0375），"
                          "或 tilt_output = machine 写机床各轴位置")
     if setup.get("tilt_output") == "machine" and frames:
@@ -2894,7 +2950,7 @@ def _program(setup, mach):
     if balls:                                         # 测头（ADR-0245）：sim.parse 按测针球径展开测量动作
         mach = {**mach, "probe_balls": balls}
     rtcp = ((mach.get("model") or {}).get("features") or {}).get("rtcp")
-    s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or not rtcp)]
+    s5 = [op for op in ops if op.get("simul5") and (op.get("_pre32") or (not rtcp and ix_ax is None))]   # 四轴立加的联动另写（ADR-0376）
     nr_notes: list[dict] = []
     if s5:
         # 机床没开刀尖跟随：五轴联动写机床各轴位置（ADR-0106 C3c-2），要刀长和工件零点在机床坐标里的位置；
@@ -2932,14 +2988,9 @@ def _program(setup, mach):
     for op in ops:                                    # 倾斜面：转完先退到的平面 Z（书稿 17 章②）
         if op.get("frame"):
             op["_zr"] = post.tilt_retract(op["frame"], box, top, bottom, op.get("safe", 50.0))
-    ix_ax = MM.index_axis(mach.get("model") or {})
     if ix_ax is not None and any(op.get("frame") for op in ops):
-        c_ = setup.get("index_center_mm") or [0.0, 0.0, 0.0]
-        if len(c_) != 3:
-            raise SetupError("index_center_mm 要写 A 轴线上一点在工件坐标里的 [x, y, z]（缺省 [0, 0, 0]：工件零点在 A 轴线上）")
-        ops = _indexed(ops, mach["model"], ix_ax, [float(v) for v in c_])    # 四轴分度（ADR-0375）：倾斜面工序写转台角度 + 转过以后的坐标
+        ops = _indexed(ops, mach["model"], ix_ax, c_)    # 四轴分度（ADR-0375）：倾斜面工序写转台角度 + 转过以后的坐标
         prog["ops"] = ops
-        mach = {**mach, "index_center_mm": [float(v) for v in c_]}
         angs = sorted({round(float(v), 3) for op in ops for v in (op.get("index") or {}).values()})
         nr_notes.append({"line": None, "level": "info",
                          "text": f"四轴分度（ADR-0375）：{ix_ax['id']} 转 {'、'.join(f'{v:g}°' for v in angs)}；程序坐标以 A 轴线为准——"
