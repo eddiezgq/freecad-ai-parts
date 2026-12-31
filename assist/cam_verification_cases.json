@@ -5174,6 +5174,16 @@
    "en": "blend finishing: between two parallel guides (second drawn reversed) 21 passes, stepover error 0, direction auto-aligned, zig-zag"
   },
   "source": "ADR-0370"
+ },
+ {
+  "id": "CAM-599",
+  "test": "tests/test_cam_project_toolpath_0371.py::test_fc_project_toolpath_end_to_end",
+  "category": "geom",
+  "title": {
+   "zh": "二维刀路投影：刻字刀路投影到穹顶上，切削点 XY 在原刀路上、刀尖与解析解差 ≤ 0.02 mm，刻过字的零件三维比对不误报过切",
+   "en": "toolpath projection: engraving path projected onto a dome, cut points on the source path in XY, tool tip within 0.02 mm of analytic, no false gouge in the engraved-part 3D comparison"
+  },
+  "source": "ADR-0371"
  }
 ]
 }
