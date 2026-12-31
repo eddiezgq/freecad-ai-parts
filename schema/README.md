@@ -23,7 +23,7 @@
 | `material.schema.json` | 分析模块用的材料性能（标准单位，每条注明出处） ；见 ADR-0056 | M10 |
 | `ortho-material.schema.json` | 各向异性材料库（碳纤维单向带等）：弹性常数、平均值与 B 基值两组强度、适用条件、出处；见 ADR-0313 | M51 F15 |
 | `crack-growth.schema.json` | 疲劳裂纹扩展数据：扩展速率常数、平均应力指数、门槛值、上限还是平均线、试验覆盖范围、原文常数、出处；见 ADR-0326 | M51 F16 |
-| `fea-study.schema.json` | 有限元算例：实体与材料、支承与载荷、分析步、网格、可信度核查、起草来源；见 [ADR-0093](../docs/adr/0093-fea-industrial.md)；分步加载、接触解法见 [ADR-0375](../docs/adr/0375-fea-contact-stages.md) | M37 F1 |
+| `fea-study.schema.json` | 有限元算例：实体与材料、支承与载荷、分析步、网格、可信度核查、起草来源；见 [ADR-0093](../docs/adr/0093-fea-industrial.md)；分步加载、接触解法见 [ADR-0377](../docs/adr/0377-fea-contact-stages.md) | M37 F1 |
 | `fea-design.schema.json` | 有限元设计研究：改哪些尺寸 / 载荷 / 材料、方案表或自动搜索、看哪些结果、目标与限制；见 ADR-0338 | M51 F17 |
 | `fea-topology.schema.json` | 三维拓扑优化：有限元算例、用料比或“安全系数够、又最轻”的目标、最小壁厚、保留面、工况权重、制造约束、变成可改的模型与加厚减薄；见 ADR-0355、ADR-0362、ADR-0366 | M51 F21 |
 | `mbd-model.schema.json` | 多体动力学模型：构件、运动副、驱动、力元、测量、分析；见 [ADR-0097](../docs/adr/0097-mbd-industrial.md) | M39 D1 |
