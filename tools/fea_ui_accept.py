@@ -1218,6 +1218,10 @@ def show_contact(doc, field: str, name: str):
     pl.touch()
     doc.recompute()
     FreeCADGui.updateGui()
+    have = {o.Name: list(o.ViewObject.getEnumerationsOfProperty("Field") or []) for o in doc.Objects
+            if o.TypeId == "Fem::FemPostPipeline" and o.Name.endswith("_Contact")}
+    if bad := {k: v for k, v in have.items() if tr(field) not in v}:              # 分步加载有几条：每一条的下拉里都要有
+        raise RuntimeError(f"接触结果管线的“显示的量”里没有“{tr(field)}”：{bad}；全部：{have}")
     pl.ViewObject.Field = tr(field)
     doc.recompute()
     v = FreeCADGui.activeDocument().activeView()
@@ -1355,15 +1359,20 @@ def row_6_2_2():
     pngs += more
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
     pr = ((st.get("contact") or {}).get("pairs") or [{}])[0]
+    from types import SimpleNamespace
+
+    from analysis.fea.solve import _peak_mb
+
+    mb = _peak_mb(SimpleNamespace(pid=os.getpid(), _handle=-1))       # 快解法在 FreeCAD 进程里算，看求解器进程量不到
     _pl, png = show_contact(doc, "接触压力（MPa）", "r622-contact-pressure")
     fb = (pr.get("action_reaction") or {}).get("force_b_n") or [None]
     checks = [fact("网格 25 万节点以上", (st.get("nodes") or 0) >= 250_000, str(st.get("nodes"))),
               fact("自动选了快解法", st.get("solver") == "FAST_CONTACT", str(st.get("solver"))),
               check("轴受的接触合力（平衡）", fb[0], -10000, 0.005, "N"),
               check("作用—反作用差", (pr.get("action_reaction") or {}).get("mismatch"), 0.0, 0.01, rel=False),
-              fact("一小时内算完", out["seconds"] < 3600, f"{out['seconds']:.0f} s，求解 {st.get('solve_seconds')} s，峰值内存 {out['peak_mb']} MB")]
+              fact("一小时内算完，量到了内存", out["seconds"] < 3600 and bool(mb), f"{out['seconds']:.0f} s，求解 {st.get('solve_seconds')} s，FreeCAD 进程峰值内存 {mb or 0:.0f} MB")]
     return row("6.2.2", "真零件接触 30 万节点（快解法）", checks, [*pngs, png],
-               scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": out["peak_mb"]})
+               scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": round(mb) if mb else None})
 
 
 def row_6_3_1():
