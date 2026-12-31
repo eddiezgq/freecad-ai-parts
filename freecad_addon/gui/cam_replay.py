@@ -17,6 +17,7 @@ import FreeCADGui
 import numpy as np
 
 from assist.i18n import tr as T
+from assist.i18n import tr_name as N
 from freecad_addon.fc import cam_objects as CO
 
 _DOCK = None
@@ -934,7 +935,7 @@ class ReplayDock:
         cols = {"ok": "#263238", "near": "#ef6c00", "over": "#c62828"}
         self.axes_label.setText("&nbsp;&nbsp;".join(
             f"<span style='color:{cols[r['state']]}'><b>{r['id']}</b> {r['value']:.3f}{'°' if r['unit'] == '°' else ''}</span>" for r in rd)
-            + (("&nbsp;&nbsp;<span style='color:#c62828'>" + T("撞到：") + "、".join(T(x) for x in red) + "</span>") if red else ""))
+            + (("&nbsp;&nbsp;<span style='color:#c62828'>" + T("撞到：") + "、".join(N(x) for x in red) + "</span>") if red else ""))
         self._mstate = {"q": q, "readout": rd, "red": red}
         if getattr(self, "_fit_later", False):
             self._fit_later = False

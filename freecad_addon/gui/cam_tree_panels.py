@@ -13,7 +13,9 @@ import json
 import FreeCAD
 import FreeCADGui
 
+from assist.i18n import lang
 from assist.i18n import tr as T
+from assist.i18n import tr_name as N
 from freecad_addon.fc import cam_objects as CO
 from freecad_addon.gui import cam_progress
 
@@ -254,7 +256,7 @@ class JobPanel:
         kinds = ("lathe", "mill_turn") if job.Kind == "turn" else ("mill",)      # 3+2 五轴、车铣中心也能选（ADR-0106 C2a、C2b）
         for m in machines.all_machines():
             if m["kind"] in kinds:
-                self.machine.addItem(m["name"], m["id"])
+                self.machine.addItem(N(m["name"]), m["id"])
         self.machine.setCurrentIndex(max(self.machine.findData(job.Machine), 0))
         f.addRow(T("机床"), self.machine)
         self.post = QtWidgets.QComboBox()
@@ -264,7 +266,7 @@ class JobPanel:
         pro = cam_edition.pro_allowed()
         for c in postproc.available(kind):           # 免费版：FANUC 以外的标“专业版”，选了算的时候会写明要授权
             tag = "" if pro or c in cam_edition.FREE_POSTS else T("（专业版）")
-            self.post.addItem(posts[c]["name"] + ("" if posts[c]["verified"] else T("（未经实机验证）")) + tag, c)
+            self.post.addItem(N(posts[c]["name"]) + ("" if posts[c]["verified"] else T("（未经实机验证）")) + tag, c)
         from analysis.cam import postcfg
 
         bad = postcfg.problems()
@@ -274,7 +276,8 @@ class JobPanel:
         f.addRow(T("数控系统"), self.post)
         self.kienzle = QtWidgets.QComboBox()
         for r in power.rows():
-            self.kienzle.addItem(f"{r['key']} · {r['material_cn'] or r['material']}（ISO {r['iso_group'] or '—'}）", r["key"])
+            name = (r["material_cn"] if lang() == "zh" else "") or T(r["material"])
+            self.kienzle.addItem(T("{} · {}（ISO {}）").format(r["key"], name, r["iso_group"] or "—"), r["key"])
         self.kienzle.setCurrentIndex(max(self.kienzle.findData(job.Kienzle), 0))
         f.addRow(T("工件材料"), self.kienzle)
         self.library = QtWidgets.QComboBox()            # 示例库 + 用户刀具库（刀具库窗口建的）；也可以直接填别处的文件路径
@@ -545,7 +548,10 @@ class JobPanel:
             self.result = _busy("计算并检查", CO.calculate, self.job)
             self.job.Document.recompute()
             self.show_result()
-            self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else T("没有正式程序：看上面的检查项"))
+            pend = len(CO._js(self.job, "Result", {}).get("unconfirmed") or [])
+            self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else
+                                T("程序已算好，还有 {} 项未知没确认，不能保存：在上面逐条勾选、确认").format(pend) if pend else
+                                T("没有正式程序：看上面的检查项"))
         except Exception as exc:  # noqa: BLE001
             self.status.setText(T(str(exc)))
 
@@ -1072,7 +1078,7 @@ class OpPanel:
         self.tool = QtWidgets.QComboBox()
         for x in self.lib["tools"]:
             if x["kind"] in TOOL_KINDS.get(op.OpKind, ()) or x["id"] == op.ToolId:   # 当前刀总在下拉框里（ADR-0303：免得应用时把刀清掉）
-                self.tool.addItem(f"{x['id']} · {x.get('name', x['kind'])}", x["id"])
+                self.tool.addItem(f"{x['id']} · {N(x.get('name', x['kind']))}", x["id"])
         self.tool.setCurrentIndex(max(self.tool.findData(op.ToolId), 0))
         self.tool.currentIndexChanged.connect(self.refresh)
         tf.addRow(T("刀具"), self.tool)
