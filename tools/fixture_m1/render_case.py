@@ -348,6 +348,50 @@ def end_parts(cid: str, origin, rot, boxes):
     return None
 
 
+def form_seat(boxes, part, rim: float = 15.0, gap: float = 0.4, ears=(), ear_r: float = 0.0, ear_h: float = 0.0):
+    """仿形座（ADR-0260 S36）：按零件自己的三角片画。零件在座顶以下的投影是窝，外面一圈是壁；轮廓用距离场描，不画成格子的锯齿。窝底画到零件的下表面；ears：壁外面装螺钉的矮耳"""
+    from scipy import ndimage as ND
+    H, g = max(b[1][2] for b in boxes), 0.5
+    T = part[part[..., 2].min(axis=1) < H - 0.05]
+    lo = np.floor(T[..., :2].reshape(-1, 2).min(axis=0) - rim - 3)
+    n = np.ceil((T[..., :2].reshape(-1, 2).max(axis=0) + rim + 3 - lo) / g).astype(int)
+    on, low = np.zeros(n, bool), np.full(n, np.inf)
+    for t3 in T:
+        t = t3[:, :2]
+        a, b = np.floor((t.min(axis=0) - lo) / g).astype(int), np.ceil((t.max(axis=0) - lo) / g).astype(int) + 1
+        X, Y = np.meshgrid(lo[0] + g * (np.arange(a[0], b[0]) + 0.5), lo[1] + g * (np.arange(a[1], b[1]) + 0.5), indexing="ij")
+        s = [(t[(k + 1) % 3, 0] - t[k, 0]) * (Y - t[k, 1]) - (t[(k + 1) % 3, 1] - t[k, 1]) * (X - t[k, 0]) for k in range(3)]
+        hit = (np.minimum.reduce(s) >= -1e-9) | (np.maximum.reduce(s) <= 1e-9)
+        on[a[0]:b[0], a[1]:b[1]] |= hit
+        q = low[a[0]:b[0], a[1]:b[1]]
+        q[hit] = np.minimum(q[hit], t3[:, 2].min())
+    D = ND.gaussian_filter((ND.distance_transform_edt(~on) - ND.distance_transform_edt(on)) * g, 1.6)
+    f = np.minimum(D - gap, rim - D)[::2, ::2]
+    out = [t for x, y in ears for t in cylinder(x, y, 0.0, ear_h, ear_r, 40)]
+    for i, j in np.argwhere(np.isfinite(low[::4, ::4])):        # 窝底
+        x, y, z = lo[0] + 4 * g * i, lo[1] + 4 * g * j, min(low[4 * i, 4 * j] - 0.05, H)
+        out += [[(x, y, z), (x + 4 * g, y, z), (x + 4 * g, y + 4 * g, z)], [(x, y, z), (x + 4 * g, y + 4 * g, z), (x, y + 4 * g, z)]]
+    at = lambda i, j: (lo[0] + g * (2 * i + 0.5), lo[1] + g * (2 * j + 0.5))
+    for i, j in np.argwhere(np.maximum.reduce([f[:-1, :-1], f[1:, :-1], f[1:, 1:], f[:-1, 1:]]) > 0):
+        c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        ring, cut = [], []
+        for k in range(4):                                  # 按 f = 0 把这一格切开
+            p, q = c[k], c[(k + 1) % 4]
+            a, b = f[p], f[q]
+            if a > 0:
+                ring.append(at(*p))
+            if (a > 0) != (b > 0):
+                w = a / (a - b)
+                m = tuple(u + w * (v - u) for u, v in zip(at(*p), at(*q), strict=True))
+                ring.append(m)
+                cut.append((m, a > 0))
+        out += [[(*ring[0], H), (*ring[k], H), (*ring[k + 1], H)] for k in range(1, len(ring) - 1)]
+        for k in range(0, len(cut) - 1, 2):
+            p, q = (cut[k][0], cut[k + 1][0]) if cut[k][1] else (cut[k + 1][0], cut[k][0])
+            out += [[(*q, 0.0), (*p, 0.0), (*p, H)], [(*q, 0.0), (*p, H), (*q, H)]]
+    return np.array(out, dtype=float)
+
+
 def bench_vise(boxes):
     """平口钳：钳身、钳口高度和宽照说明书；钳身在前后方向的位置、丝杠和手柄六角头的细节是示意"""
     (b0, b1), (f0, f1), (m0, m1) = boxes
@@ -501,6 +545,19 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
             if pc["kind"] == "chuck" or ".sjc-" in pc["id"]:
                 for k, t in scroll_chuck(pc["boxes"]) if pc["kind"] == "chuck" else chuck_jaw(pc["id"], pc["origin"], pc["rot"], pc["boxes"]):
                     add(k, t)
+                continue
+            if ".fs-m" in pc["id"]:
+                d = int(re.search(r"\.fs-m(\d+)", pc["id"])[1])
+                hs = [pl.hole(*h) for h in pc["holes"]]
+                body = [b for b in pc["boxes"] if b[1][2] > EP.seat_flange(d) + 0.01 or len({round(q[1][2], 3) for q in pc["boxes"]}) == 1]
+                out = [h for h in hs if not any(b[0][0] <= h[0] <= b[1][0] and b[0][1] <= h[1] <= b[1][1] for b in body)]
+                add("locate", form_seat(pc["boxes"], tris[0], ears=out, ear_r=F.SHCS_HEAD_MM[d][0] / 2 + 7.0, ear_h=EP.seat_flange(d)))
+                for x, y in out:
+                    near = min((np.array([np.clip(x, b[0][0], b[1][0]), np.clip(y, b[0][1], b[1][1])]) for b in body), key=lambda q: np.hypot(*(q - (x, y))))
+                    gap_, w = float(np.hypot(*(near - (x, y)))), F.SHCS_HEAD_MM[d][0] / 2 + 6.5
+                    if gap_ > 0.1:                          # 耳和壁连成一片
+                        add("locate", prism([(0.0, -w), (gap_ + 8.0, -w), (gap_ + 8.0, w), (0.0, w)], 0.0, EP.seat_flange(d), ((x, y), tuple((near - (x, y)) / gap_))))
+                    add("bolt", cylinder(x, y, EP.seat_flange(d) - 0.5, EP.seat_flange(d) + 0.3, F.SHCS_HEAD_MM[d][0] / 2))
                 continue
             if ".sjv-" in pc["id"]:
                 add("clamp" if pc["role"] == "clamp" else "locate", soft_jaw(step, pc["boxes"][0], sch["rotation"], sch["offset"]))

@@ -20,7 +20,7 @@ from tools.fixture_m1 import intake as I
 from tools.fixture_m1.methods import HOME as METHODS
 
 OUT = I.CARDS
-LATER = ("clasp", "arbor")                      # S35 的两族只给别的都不成的零件试过，不进案例矩阵
+LATER = ("clasp", "arbor", "pocket")            # S35、S36 的三族只给别的都不成的零件试过，不进案例矩阵
 FAMS = [f for f in I.TEMPLATES if f not in LATER]
 
 

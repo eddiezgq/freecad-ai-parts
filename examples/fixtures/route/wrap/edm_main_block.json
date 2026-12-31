@@ -17,6 +17,99 @@
    "why": [
     "中间的孔没有打通，螺柱穿不过去"
    ]
+  },
+  {
+   "family": "pocket",
+   "seconds": 91.0,
+   "outcome": "passed",
+   "s_star": 4.49,
+   "torque": [
+    0.8756,
+    1.0
+   ],
+   "pieces": 6,
+   "made": 6,
+   "bom": {
+    "fixture_element.fap-design.css-m16-175x60x40-a45-z115.2-b91c09b2a7": 1,
+    "fixture_element.fap-design.css-m16-175x60x40-a55-z124.8-3dcd9f8c45": 1,
+    "fixture_element.fap-design.dbp-m16-500x500x50": 1,
+    "fixture_element.fap-design.fs-m16-144x192x113.75-2a50bdeb": 1,
+    "fixture_element.fap-design.hb-m16-165x50x100-r": 2
+   },
+   "studs": {
+    "stud-m16x250": 2
+   },
+   "plate": {
+    "thread": "M16",
+    "size_mm": [
+     500.0,
+     500.0,
+     50.0
+    ],
+    "holes": [
+     [
+      74.7425,
+      -183.655,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      74.7425,
+      -133.655,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      74.7425,
+      16.345,
+      null,
+      "压板1"
+     ],
+     [
+      70.35,
+      78.655,
+      null,
+      "仿形座"
+     ],
+     [
+      138.35,
+      134.655,
+      null,
+      "仿形座"
+     ],
+     [
+      70.35,
+      162.655,
+      null,
+      "仿形座"
+     ],
+     [
+      -147.35,
+      179.965,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -97.35,
+      179.965,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      27.65,
+      179.965,
+      null,
+      "压板2"
+     ]
+    ],
+    "box": [
+     -180.35,
+     -216.655,
+     180.35,
+     216.655
+    ],
+    "feet": []
+   }
   }
  ]
 }

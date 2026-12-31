@@ -370,6 +370,8 @@ class Firm:
     def hits(self, v, b) -> bool:
         """盒子（缩进 0.25 mm）里有没有零件的实体：沿零件的三个方向各有一片间隔 3 mm 的线（全零件共用，算过的记住），看落在盒子里的
         那些线上有没有实体。比外包准；比 3 mm 小、又躲在线之间的尖角会漏，放好以后另做一次精确复核"""
+        if any(1e-6 < abs(x) < 1 - 1e-6 for r in v.m for x in r):
+            return self._hits_slanted(v, b)
         p, q = self._back(v, [x + 0.25 for x in b.lo]), self._back(v, [x - 0.25 for x in b.hi])
         lo, hi = [min(x) for x in zip(p, q, strict=True)], [max(x) for x in zip(p, q, strict=True)]
         if min(h - a for a, h in zip(b.lo, b.hi, strict=True)) <= 0.5:
@@ -381,6 +383,19 @@ class Firm:
                     if any(t1 > lo[k] and t0 < hi[k] for t0, t1 in self._line(k, i, j, x, y)):
                         return True
         return False
+
+    def _hits_slanted(self, v, b) -> bool:
+        """零件斜着放（ADR-0260 S36）：线沿底板方向走，不能用沿零件方向的那一片；只走盒子最长的方向，漏掉的小尖角由放好以后的精确复核管"""
+        lo, hi = [x + 0.25 for x in b.lo], [x - 0.25 for x in b.hi]
+        key = (v.m, tuple(round(x - o, 2) for q in (lo, hi) for x, o in zip(q, v.off, strict=True)))
+        if key not in self._box:
+            k = max(range(3), key=lambda q: hi[q] - lo[q])
+            i, j = (c for c in range(3) if c != k)
+            self._box[key] = min(h - a for a, h in zip(lo, hi, strict=True)) > 0 and any(
+                t1 > 0 and t0 < hi[k] - lo[k]
+                for x in {lo[i], hi[i], *_ticks(lo[i], hi[i])} for y in {lo[j], hi[j], *_ticks(lo[j], hi[j])}
+                for t0, t1 in self.chords(self._back(v, [lo[k] if q == k else x if q == i else y for q in range(3)]), [v.m[k][c] for c in range(3)]))
+        return self._box[key]
 
     def _line(self, k: int, i: int, j: int, x: float, y: float) -> list:
         key = (k, round(x, 2), round(y, 2))

@@ -76,6 +76,8 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
     back = lambda p: [sum(m[r][k] * (p[r] - off[r]) for r in range(3)) for k in range(3)]
     out = []
     for pc in sch["pieces"]:
+        if pc["name"] == "仿形座":                          # 窝照零件的下表面铣（ADR-0260 S36）：贴着是应该的
+            continue
         bx, pin = pc["boxes"], pc["kind"].startswith("locating_pin") or pc["name"] == "托板"
         if pc["kind"] in ("rest_pad", "spacer") or pc["kind"] == "stop" and pc.get("made"):      # 切成条的圆柱：合成一个
             bx = [[[min(b[0][k] for b in bx) for k in range(3)], [max(b[1][k] for b in bx) for k in range(3)]]]
@@ -85,6 +87,12 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
                 x, y, r, z0, z1 = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[1][0] - b[0][0]) / 2, b[0][2], b[1][2]
                 a = gp_Ax2(gp_Pnt(*back((x, y, z0 + 0.02))), gp_Dir(*[m[2][k] for k in range(3)]))
                 body = BRepPrimAPI_MakeCylinder(a, r - 0.02, z1 - z0 - 0.04).Shape()
+            elif any(1e-6 < abs(x) < 1 - 1e-6 for r in m for x in r):      # 零件斜着放的（ADR-0260 S36）：盒子在零件坐标里也是斜的
+                a = gp_Ax2(gp_Pnt(*back([v + 0.02 for v in b[0]])), gp_Dir(*[m[2][k] for k in range(3)]), gp_Dir(*[m[0][k] for k in range(3)]))
+                size = [b[1][k] - b[0][k] - 0.04 for k in range(3)]
+                if min(size) <= 0.01:
+                    continue
+                body = BRepPrimAPI_MakeBox(a, *size).Shape()
             else:
                 p, q = back([v + 0.02 for v in b[0]]), back([v - 0.02 for v in b[1]])
                 body = BRepPrimAPI_MakeBox(gp_Pnt(*[min(c) for c in zip(p, q, strict=True)]), gp_Pnt(*[max(c) for c in zip(p, q, strict=True)])).Shape()
@@ -146,7 +154,7 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
         base["eased"] = True
     if (sr["scheme"].get("template") or "").startswith(("vise-", "chuck-", "soft-")):
         base["share_of"] = "force"                         # 平口钳的力和力矩不成正比：下面的几成都是夹紧力的
-    if (sr["scheme"].get("template") or "").startswith(("site-", "vise-")) and (hit := collide(run, step)):
+    if (sr["scheme"].get("template") or "").startswith(("site-", "vise-", "pocket-")) and (hit := collide(run, step)):
         why = f"精确复核没过，这套不能用：{'；'.join(hit[:3])}"
     dent, cap = [], 1.0
     if why is None:

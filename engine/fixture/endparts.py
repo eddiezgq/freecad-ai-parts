@@ -287,6 +287,19 @@ def nest_plate(size, pins: Sequence[tuple[float, float]], pin_top: float, plate:
     return _comp(fid, f"NP-M{d}-{L:g}x{W:g}x{NEST_T_MM:g}", "locating_plate", "contact", ps, _mount(fid, "R1", th, "screw", "四颗内六角螺钉从顶面沉孔拧进底板", scr), (L, W, pin_top), text, "S24"), scr
 
 
+def form_seat(size, height: float, shape: str, screws: Sequence[tuple[float, float]], plate: Mapping) -> Made:
+    """仿形座：size 座的长宽，height 座顶离底板，shape 形状的指纹（窝照零件铣，编号跟着形状走），screws 装底板的螺钉（座的外包中心起算）"""
+    fid = "form_seat"
+    _pl, th, d = F._plate_thread(plate)
+    if d is None or d not in F.SHCS_HEAD_MM or not F.is_drilled(plate):
+        return Made(None, "仿形座只装按零件开孔的底板")
+    L, W = (round(x, 2) for x in size)
+    text = (f"钢座外包长 {L:g} × 宽 {W:g} × 高 {height:g} mm，窝照零件的下表面铣（形状 {shape}），零件垂直落进去；{len(screws)} 颗 M{d} 内六角螺钉，头沉进座里；"
+            "窝和零件四周的间隙出图时定；壁厚按悬臂核过")
+    ps = {"material": _design("steel", fid, "R3"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "length_mm": _design(L, fid, "R1"), "width_mm": _design(W, fid, "R1"), "height_mm": _design(height, fid, "R2")}
+    return _comp(fid, f"FS-M{d}-{L:g}x{W:g}x{height:g}", "locating_plate", "contact", ps, _mount(fid, "R1", th, "screw", "内六角螺钉从座里的沉孔拧进底板", screws), (L, W, height), text, "S36")
+
+
 def press_foot(length_mm: float, plate: Mapping) -> tuple[Made, float]:
     """加长压脚：拧在压板鼻端下面，从围墙上面伸到槽底、台阶上去压。返回 (元件, 外径)"""
     fid = FOOT
@@ -507,4 +520,4 @@ def end_washer(outer_r: float, bore_mm: float, thick_mm: float, plate: Mapping, 
     return _comp(fid, f"EW-{n}M{d}-D{D:g}x{thick_mm:g}", "clamp_strap", "clamp", ps, port, (D, D, thick_mm), text, "S35")
 
 
-__all__ = ["Clasp", "StepDisc", "Upright", "arbor", "clasp", "clasp_dims", "end_washer", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]
+__all__ = ["Clasp", "StepDisc", "Upright", "arbor", "clasp", "clasp_dims", "end_washer", "form_seat", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]

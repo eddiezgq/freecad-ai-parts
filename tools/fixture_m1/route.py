@@ -35,7 +35,7 @@ HOME = ROOT / "examples/fixtures/route"
 OFF_SERIES = ("系列以外高度的柱、支承", 1, "专用件")
 TOP = "顶面上有压板，铣顶面要避开"
 HOLES = "定位孔改标准直径"
-WRAP = ("clasp", "arbor")                                                  # S35 的两族：只给前面都不通的零件用
+WRAP = ("clasp", "arbor", "pocket")                                        # S35、S36 的三族：只给前面都不通的零件用
 PLATE = "标准孔系底板 {}（孔距 50）"
 
 
@@ -68,12 +68,13 @@ def lug(pid: str, step: str) -> dict:
     return RD.plated(pid, step, False)
 
 
-def wrap(pid: str, step: str) -> dict:
-    """五条路都不通的零件：用照零件定做的两半抱紧座、端面压紧心轴再试（ADR-0260 S35）"""
+def wrap(pid: str, step: str, was: dict | None = None) -> dict:
+    """五条路都不通的零件：用照零件定做的抱紧座、心轴、仿形座再试（ADR-0260 S35、S36）。was：以前试过的几族不重试；已经有一族过了就不再试"""
+    old = (was or {}).get("methods", [])
     gp = json.loads((ME.HOME / f"{pid}.json").read_text(encoding="utf-8"))["geometry"]
     g = json.loads((ROOT / gp).read_text(encoding="utf-8"))
     with I.solid(step, None), EP.kit_only():
-        return {"format": "fixture-route-wrap/1", "id": pid, "methods": [TK.row(gp, step, f, g) for f in WRAP]}
+        return {"format": "fixture-route-wrap/1", "id": pid, "methods": [*old, *(TK.row(gp, step, f, g) for f in WRAP if f not in {m["family"] for m in old})]}
 
 
 def _load(p: Path) -> dict | None:
@@ -301,8 +302,9 @@ def main() -> int:
         for a in sys.argv[2:]:
             pid, _, step = a.partition("=")
             f = HOME / "wrap" / f"{pid}.json"
-            if not f.exists():
-                I._write(f, r := wrap(pid, step))
+            was = _load(f)
+            if was is None or len(was["methods"]) < len(WRAP) and not any(m["outcome"] == "passed" for m in was["methods"]):
+                I._write(f, r := wrap(pid, step, was))
                 print(pid, [(m["family"], m["outcome"], m.get("s_star"), m.get("torque"), (m.get("why") or [""])[0][:60], m["seconds"]) for m in r["methods"]], flush=True)
         return 0
     if sys.argv[1:2] == ["std"]:
