@@ -43,9 +43,9 @@ def largest_piece(model: dict, rho: np.ndarray, iso: float = 0.5):
     return out, {"pieces": int(m), "removed_ratio": float((on & (lab != main)).sum() / on.sum()), "keep_connected": joined}
 
 
-def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
+def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5, mend: bool = False):
     """去掉比 width 薄的筋、杆：直径 width 的球滚不到的格子清空（保留区不动）。过滤只能让大多数地方够厚，保证不了每一处。
-    返回（密度, 去掉的材料占比）"""
+    mend：两头都连着的细杆补厚，不去掉（按安全系数找最轻时用：去掉就断，细则-F23）。返回（密度, 去掉的材料占比）"""
     v, pad = _extend(model, rho)
     h = model["size"]
     on = v >= iso
@@ -53,7 +53,26 @@ def drop_thin(model: dict, rho: np.ndarray, width: float, iso: float = 0.5):
     cut = tuple(slice(pad, -pad) for _ in range(3))
     gone = (on & ~reach)[cut] & model["active"] & ~model["keep"]
     total = float((on[cut] & model["active"]).sum())
+    bars = _bridges(gone, (on & reach)[cut] & model["active"]) if mend else gone & False
+    if bars.any():
+        whole = np.zeros_like(on)
+        whole[cut] = bars
+        fat = _thicken(on, whole, width, h)[cut] & model["active"]
+        gone, rho = gone & ~bars, np.where(fat, np.maximum(rho, 1.0), rho)
     return np.where(gone, 0.0, rho), float(gone.sum() / total) if total else 0.0
+
+
+def _bridges(gone, rest):
+    """gone 里连着 rest 两处以上（两处互不相邻）的那些块"""
+    out = np.zeros_like(gone)
+    around = np.ones((3, 3, 3), bool)
+    parts, n = label(gone, around)
+    for k in range(1, n + 1):
+        one = parts == k
+        touch = binary_dilation(one, around) & rest
+        if label(touch, around)[1] >= 2:
+            out |= one
+    return out
 
 
 def _rolls(on, width, h):
@@ -71,6 +90,7 @@ def _tidy(v, held, h, round_mm, width, share, enforce=None):
     held：不许动的格子；share：实心格子的占比（等值面高度按它取）"""
     enforce = enforce or (lambda a: a)
     out = v
+    solid = v >= 0.5                                              # 抹匀之前就有的料：本来够厚、抹细了的，是受力的杆，补厚；只有抹出来的薄皮才去掉
     for k in range(8):
         v = enforce(v)
         out = gaussian_filter(v, round_mm / np.array(h), mode="nearest", truncate=2.5)
@@ -79,8 +99,17 @@ def _tidy(v, held, h, round_mm, width, share, enforce=None):
         narrow = ~on & ~_rolls(~on, width, h) & ~held if k < 5 else np.zeros_like(on)      # 后几遍只去薄，免得一边填一边挖
         if thin.sum() + narrow.sum() <= 2e-4 * on.sum():
             break
-        v = np.where(thin, 0.0, np.where(narrow, 1.0, v))
+        v = np.where(thin & ~solid, 0.0, np.where(narrow | _thicken(on, thin & solid, width, h) & ~held, 1.0, v))
     return enforce(out)
+
+
+def _thicken(on, thin, width, h):
+    """太细的杆补到 width 粗：沿杆的中线滚一个直径 width 的球"""
+    if not thin.any():
+        return np.zeros_like(on)
+    d = distance_transform_edt(np.pad(on, 1, mode="edge"), sampling=h)[1:-1, 1:-1, 1:-1]
+    middle = thin & (d >= maximum_filter(d, 3) - 0.25 * min(h))
+    return distance_transform_edt(~middle, sampling=h) <= width / 2
 
 
 def _extend(model, rho):

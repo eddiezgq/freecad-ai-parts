@@ -1214,10 +1214,13 @@ def nearest_triangle_distance(p, tris, r0=0.5, k=8, chunk=2_000_000):
     return out
 
 
-def compare(stock: Dexel, part: Dexel, tol=0.01, tris=None):
+def compare(stock: Dexel, part: Dexel, tol=0.01, tris=None, *, carved: bool = False):
     """加工后的毛坯与零件（同一网格）比：毛坯表面上每一点（射线区间端点）到零件表面的距离，
     点在零件里面为负（过切），在外面为正（残留）。距离先按到零件表面采样点（零件的区间端点）的最近距离算——只会偏大，
     不小于到零件表面的真距离（80° 斜面上多留 0.01 能读成 0.058）；给了零件三角网格 tris 时，过切点与最大残留按到三角网格的精确距离重算。
+    carved（ADR-0371）：零件先按刻字刀路刻过（part 比 tris 的模型少一些）。这时过切点取“采样读数”与“到模型三角网格的精确距离”的小者——
+    点在刻后零件里、模型表面上的点在刻后零件外或表面上，两点连线必穿过刻后零件表面，所以到模型的精确距离也不小于真过切深度，
+    小者仍是上界（不会少报过切）；残留不按模型重算（刻槽里的残留到模型表面的距离不是上界）。
     返回 {"over_max": 最深过切 mm, "under_max": 最厚残留 mm, "over": 是否超过 tol, "at": 最深过切的位置, "points": {"p", "dev"}}"""
     if not (np.allclose(stock.lo, part.lo) and stock.h == part.h and (stock.n == part.n).all()):
         raise ValueError("毛坯和零件的 dexel 网格要一样（同 lo、h、大小）")
@@ -1228,10 +1231,12 @@ def compare(stock: Dexel, part: Dexel, tol=0.01, tris=None):
         bad = np.nonzero(dev < -tol)[0]
         if len(bad):
             dev = dev.copy()
-            dev[bad] = -point_triangle_distance(pts["p"][bad], np.asarray(tris, float))
+            exact = point_triangle_distance(pts["p"][bad], np.asarray(tris, float))
+            dev[bad] = -np.minimum(exact, -dev[bad]) if carved else -exact
             pts = {**pts, "dev": dev}
-        dev = _exact_leftover(pts["p"], dev, np.asarray(tris, float))
-        pts = {**pts, "dev": dev}
+        if not carved:
+            dev = _exact_leftover(pts["p"], dev, np.asarray(tris, float))
+            pts = {**pts, "dev": dev}
     over = float(max(0.0, -dev.min())) if dev.size else 0.0
     under = float(max(0.0, dev.max())) if dev.size else 0.0
     at = pts["p"][int(dev.argmin())].tolist() if over > 0 else None

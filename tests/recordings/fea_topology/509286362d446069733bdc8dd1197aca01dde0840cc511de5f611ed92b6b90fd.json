@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "509286362d446069733bdc8dd1197aca01dde0840cc511de5f611ed92b6b90fd",
+  "response": {
+    "id": "fde00821-99e7-43fb-9ebd-2d45c9c94e38",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 35,
+          "quote": "留三成五"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "激光切割的板件，截面沿 y 不变",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [
+        {
+          "axis": "x",
+          "quote": "左右对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

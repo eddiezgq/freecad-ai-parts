@@ -1,0 +1,34 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "e5e569bfc99b7edf70288549b9297a604b8ebc7cc77d14e28a40f7e78340ccc3",
+  "response": {
+    "id": "fb8ca10c-81e7-4744-9a8d-6c8fa335bec8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [
+        "侧面那个 φ16 的孔壁和底面别动"
+      ],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "减重 50% 之后，剩下多少材料没有说，是多长时间能保留多少材料，还是只按减重 50% 算？"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

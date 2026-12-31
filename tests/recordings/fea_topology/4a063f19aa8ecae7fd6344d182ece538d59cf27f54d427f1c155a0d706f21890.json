@@ -1,0 +1,35 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "4a063f19aa8ecae7fd6344d182ece538d59cf27f54d427f1c155a0d706f21890",
+  "response": {
+    "id": "92beefc7-3bcd-409c-9c54-93a1f6d039b2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "3D 打印",
+        "way": "printed"
+      },
+      "min_wall": {
+        "quote": "最薄 6 mm",
+        "unit": "mm",
+        "value": 6
+      },
+      "move": null,
+      "questions": [],
+      "safety": {
+        "quote": "在安全系数不低于 1.5 的前提下尽量减重",
+        "value": 1.5
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

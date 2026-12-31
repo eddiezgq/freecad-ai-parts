@@ -1,0 +1,36 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "f9167dfdbb0236564bd8611de4cace4c5f5c968ff34443b9c14a772bf2d3d44c",
+  "response": {
+    "id": "msg_011CiYGwLfb6GpTxqusnFPk1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 55,
+          "quote": "减重 55%"
+        }
+      ],
+      "beyond": [
+        "应力别超过 120 MPa"
+      ],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "两面铣，刀沿 y 轴",
+        "way": "two_sides"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

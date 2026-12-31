@@ -55,6 +55,15 @@ class TopoPanel:
         box = QtWidgets.QWidget()
         f = QtWidgets.QFormLayout(box)
         f.setContentsMargins(0, 0, 0, 0)
+        self.goal = _combo([(k, T(x)) for k, x in G.GOALS.items()], "")
+        self.goal.setObjectName("fapTopoGoal")
+        f.addRow(T("要什么"), self.goal)
+        self.safety = QtWidgets.QLineEdit("2")
+        self.safety.setToolTip(T("对屈服的安全系数，每个工况都要达到。程序来回试用料，每次都重新做有限元，给出满足它的最轻形状"))
+        self.move = QtWidgets.QLineEdit()
+        self.move.setPlaceholderText(T("可空 = 不限制"))
+        f.addRow(T("安全系数不低于"), self.safety)
+        f.addRow(T("最大位移不超过（mm）"), self.move)
         self.ratios = QtWidgets.QLineEdit("35")
         self.ratios.setToolTip(T("占原零件体积的百分数，含保留区。写几个就各算一次，比较重量和刚度，例如 50, 35, 25"))
         f.addRow(T("留下多少材料（%）"), self.ratios)
@@ -87,6 +96,11 @@ class TopoPanel:
         self.weights.setPlaceholderText(T("空 = 各工况一样重要；例如 ") + ", ".join(f"{c}=1" for c in cases))
         if cases:
             f.addRow(T("各工况的权重"), self.weights)
+        self._form = f
+        self.goal.currentIndexChanged.connect(lambda _i: (self._goal_changed(), self._plan()))
+        self.move.textChanged.connect(lambda _t: self._plan())
+        self.safety.textChanged.connect(lambda _t: self._plan())
+        self._goal_changed()
         lay.addWidget(box)
         self.info = QtWidgets.QLabel("")
         self.info.setWordWrap(True)
@@ -125,6 +139,12 @@ class TopoPanel:
         self.timer.timeout.connect(self._poll)
         self._plan()
         self._load()
+
+    def _goal_changed(self) -> None:
+        light = self.goal.currentData() == "lightest"
+        for w, on in ((self.safety, light), (self.move, light), (self.ratios, not light)):
+            w.setVisible(on)
+            self._form.labelForField(w).setVisible(on)
 
     # ---- 加厚、减薄（细则-F22）
     def _edit_box(self):
@@ -277,11 +297,15 @@ class TopoPanel:
     def _plan(self) -> None:
         """格子多大、优化大约多久；填得不对就在这里说"""
         try:
-            n = len(G.ratios_of(self.ratios.text()))
+            aim = G._aim(self._aims())
+            n = len(aim.get("volume_ratios") or [1])
             size = G._numbers(self.size.text(), "最小壁厚")
             if len(size) != 1 or size[0] <= 0:
                 raise G.TopoError("最小壁厚要填一个大于 0 的数（mm）")
             p = G.plan(self.bbox, size[0], n)
+            if "goal" in aim:
+                self.info.setText(T(f"格子 {p['cell_mm']:.2g} mm，共 {p['cells'] / 1e4:.1f} 万格。最多试 5 次，每次都要重新做有限元：小零件约一小时，大的几小时。随时可以停，已经达标的留着"))
+                return
             self.info.setText(T(f"格子 {p['cell_mm']:.2g} mm，共 {p['cells'] / 1e4:.1f} 万格；找形状约 {p['minutes']} 分钟，之后每个方案还要重新做一次有限元，通常更久"))
         except G.TopoError as e:
             self.info.setText(T(str(e)))
@@ -315,6 +339,11 @@ class TopoPanel:
 
     def fill(self, c: dict) -> None:
         """把起草的结果填进各栏；原话没说的：留多少清空等人填，其余回到默认。另外保留的面不动"""
+        light = bool(c.get("safety"))
+        self.goal.setCurrentIndex(self.goal.findData("lightest" if light else ""))
+        if light:
+            self.safety.setText(f"{c['safety']:g}")
+        self.move.setText(f"{c['move']:.6g}" if light and c.get("move") else "")
         self.ratios.setText(", ".join(f"{x:g}" for x in c["ratios"]))
         self.size.setText(f"{c.get('min_size') or G.suggest_size(self.bbox):.6g}")
         self.depth.setText(f"{c['depth']:.6g}" if c.get("depth") else "")
@@ -332,8 +361,11 @@ class TopoPanel:
         have = {int(x) for x in G._numbers(self.faces.text(), "面号")}
         self.faces.setText(", ".join(str(x) for x in sorted(have | {m[i] for i in got})))
 
+    def _aims(self) -> dict:
+        return {"goal": self.goal.currentData(), "safety": self.safety.text(), "move": self.move.text(), "ratios": self.ratios.text()}
+
     def config(self) -> dict:
-        return {"ratios": self.ratios.text(), "min_size": self.size.text(), "depth": self.depth.text(), "weights": self.weights.text(),
+        return {**self._aims(), "min_size": self.size.text(), "depth": self.depth.text(), "weights": self.weights.text(),
                 "faces": [int(x) for x in G._numbers(self.faces.text(), "面号")], "making": self.making.currentData(),
                 "symmetry": [a for a, w in self.sym.items() if w.isChecked()]}
 
@@ -403,8 +435,11 @@ class TopoPanel:
         if shape and not end:
             k, step, level, levels, p, t = shape
             self._preview(p, t)
-            r = self.spec["volume_ratios"][k]
-            self._say(T(f"留 {r * 100:g} %：找形状第 {step} 步，进度 {level + 1}/{levels}"))
+            if "goal" in self.spec:
+                self._say(T(f"第 {k + 1} 次试：找形状第 {step} 步，进度 {level + 1}/{levels}"))
+            else:
+                r = self.spec["volume_ratios"][k]
+                self._say(T(f"留 {r * 100:g} %：找形状第 {step} 步，进度 {level + 1}/{levels}"))
         if end:
             self._end(*end)
 

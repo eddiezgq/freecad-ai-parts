@@ -544,8 +544,13 @@ def _face(gmsh, rings, ax: int, at: float) -> int:
                 edges.append(occ.addCircleArc(u, occ.addPoint(*c), v))
             else:
                 edges.append(occ.addCircle(*c, e["radius_mm"], angle1=w[0], angle2=w[0] + turn, zAxis=unit[ax], xAxis=unit[a]))
-        loops.append(occ.addCurveLoop(edges))
-    return occ.addPlaneSurface(loops)
+        loops.append((2, occ.addPlaneSurface([occ.addCurveLoop(edges)])))
+    if len(loops) == 1:                                             # 孔一个个减掉：直接把几圈交给一个平面时，外圈走向相反孔就成了加上去的
+        return loops[0][1]
+    got, _ = occ.cut(loops[:1], loops[1:])
+    if len(got) != 1:
+        raise ProfileFailed("截面被孔切成了几块")
+    return got[0][1]
 
 
 def _cross(a, b):
