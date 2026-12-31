@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "763936a6bf73576e1f7f50ce88ef3c1f418e695d821b7034594d02238867dfe5",
+  "response": {
+    "id": "cc726aae-9c3d-47d2-a1f2-78f72a9e30d7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "横推力给 4.8 千牛之前先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "横推力给 4.8 千牛之前先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "横推力给 4.8 千牛之前先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "横推",
+          "quote": "横推力给 4.8 千牛之前先压紧，推完之后压紧力减半"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "压紧力减半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "压紧力减半",
+          "quote": "推完之后压紧力减半"
+        }
+      ]
+    }
+  }
+}

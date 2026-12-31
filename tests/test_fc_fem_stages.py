@@ -72,3 +72,14 @@ def test_slip_lines(a, b, want, monkeypatch):
 
     en = G.slip_lines(_slip(a, b))[0].replace("压紧", "").replace("横推", "")       # 步名是用户写的，不翻
     assert not i18n.has_cjk(en), en
+
+
+def test_unnamed_contact_pairs_stay_apart():
+    """界面里建的接触没有编号：两对原来混成一对，说的“在哪一步滑”是错的（12-31 本机验收发现）"""
+    from analysis.fea.study import stage_slip
+
+    def pair(slide):
+        return {"id": None, "stick_fraction": 1 - slide, "slide_fraction": slide, "open_fraction": 0.0, "max_slip_mm": 0.0, "normal_force_n": 1.0}
+    steps = [{"stage": {"step": "s1", "id": f"p{k}", "name": f"n{k}"}, "contact": {"pairs": [pair(a), pair(b)]}} for k, (a, b) in enumerate(((0, 0), (0, 1)), 1)]
+    out = stage_slip(steps)
+    assert [(x["pair"], x["first_full"], len(x["stages"])) for x in out] == [("1", None, 2), ("2", "p2", 2)]

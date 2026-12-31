@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "3f08a48b4a08578f6ee4309b6a5b60899f09201d33c30d7c720847255df42d77",
+  "response": {
+    "id": "2bd7327f-4429-4366-a32b-8aa3610616b6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "Clamp",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp"
+        },
+        {
+          "displacement": {
+            "how": "times",
+            "quote": "slide it halfway",
+            "reverse": false,
+            "value": 0.5
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "slide halfway",
+          "quote": "slide it halfway"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "slide it all the way",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "slide all the way",
+          "quote": "slide it all the way"
+        }
+      ]
+    }
+  }
+}

@@ -102,7 +102,8 @@ def _times(x: dict, statement: str, used: list) -> float:
     if len(got) == 1 and any(w in _plain(q) for w in WORDS):    # “三分之二”：只有一个数，就按原话读，不管 AI 写成 2 还是 0.67
         used.append(got[0][0])
         return got[0][1]
-    hit = next(((a, b) for a, b in got if math.isclose(a, abs(v), rel_tol=1e-3) or math.isclose(b, abs(v), rel_tol=1e-3)), None)
+    hit = next(((a, b) for a, b in got if math.isclose(a, abs(v), rel_tol=1e-3) or math.isclose(b, abs(v), rel_tol=1e-3)
+                or math.isclose(100 * b, abs(v), rel_tol=1e-3) and a != b), None)
     if hit is None:
         raise _Bad(f"数值 {v:g} 不在引用“{q}”里")
     used.append(hit[0])
@@ -199,7 +200,7 @@ def verify(out, statement: str, model_: dict) -> dict:
     left = [x for x in left if not any(math.isclose(x, u, rel_tol=1e-3) for u in used)]
     if left:
         asks.append(f"原话里的 {'、'.join(f'{x:g}' for x in dict.fromkeys(left))} 没有用上，是指什么？")
-    if rejected:
+    if rejected or left or (len(stages) == 1 and asks):
         stages = []                                                                              # 顺序里缺一步就不是原来的意思：整份不填
     return {"stages": stages, "notes": notes, "questions": list(dict.fromkeys(asks)), "rejected": rejected}
 

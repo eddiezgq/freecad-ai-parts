@@ -54,7 +54,7 @@ def test_displacement_only_when_the_model_has_one():
 def test_one_stage_and_unused_numbers_are_asked():
     assert "只有一步" in check("压紧", stage("压紧", load("press")))["questions"][0]
     r = check("第 1 步压紧，第 2 步推，80 度", stage("第 1 步压紧", load("press")), stage("第 2 步推", load("press", quote="压紧"), load("push")))
-    assert r["questions"] == ["原话里的 80 没有用上，是指什么？"]
+    assert r["questions"] == ["原话里的 80 没有用上，是指什么？"] and r["stages"] == []       # 缺着东西的顺序不填
 
 
 def test_rejected_items_get_one_repair():
@@ -90,7 +90,7 @@ def test_repeated_stage_is_dropped_or_blocks_when_something_is_missing():
     assert r["stages"] == [] and r["questions"] == ["加热对应哪个工况？"]
 
 
-@pytest.mark.parametrize("text,value,want", [("推到三分之二", 2, 2 / 3), ("push it halfway", 0.5, 0.5), ("推到 1.5 倍", 2, None)])
+@pytest.mark.parametrize("text,value,want", [("推到三分之二", 2, 2 / 3), ("push it halfway", 0.5, 0.5), ("推到八成", 80, 0.8), ("推到 80%", 0.8, 0.8), ("推到 1.5 倍", 2, None)])
 def test_word_fractions_are_read_from_the_sentence(text, value, want):
     r = check("先压紧，" + text, stage("先压紧", load("press")), stage(text, load("press", quote="先压紧"), load("push", "times", value)))
     assert (r["stages"][1]["factors"]["push"] == pytest.approx(want, abs=1e-6)) if want else (not r["stages"] and r["rejected"])

@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "bcaf39a8132f5b8dd32fd68fa549336833ff8e0f9095b3613b975f97505bac3b",
+  "response": {
+    "id": "e24e198e-e387-42be-b3e8-5f0bcd851d99",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "Clamp it,",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it,",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp it,"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "slide it all the way,",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it,",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide all the way",
+          "quote": "slide it all the way,"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "then slide it back to where it started.",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it,",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide back",
+          "quote": "then slide it back to where it started."
+        }
+      ]
+    }
+  }
+}
