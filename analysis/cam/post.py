@@ -16,6 +16,14 @@ def num(v, nd=3):
     return {"-0.0": "0.0", "-0.": "0."}.get(s, s)
 
 
+def lathe_ik_words(mv, pos, fmt=num) -> list[str]:
+    """车削圆弧的 I K 字（ADR-0373）：pos 是写出来的起点 {x 直径, z}；I 半径值增量（各家车床通用，FANUC / 哈斯 / 西门子手册例子）"""
+    from analysis.cam import arcfit
+
+    i, k = arcfit.lathe_ik(mv, (pos["x"], pos["z"]), fmt)
+    return [f"I{i}", f"K{k}"]
+
+
 def drill_g(mv) -> str:
     """钻孔动作的 FANUC 循环：G73 断屑、G83 排屑、G82 孔底暂停、G81（书 12-④，ADR-0179）；
     铰孔 / 进给退出的镗孔 G85、主轴停快退的镗孔 G86、精镗 G76（ADR-0288）；进给退出带孔底暂停 G89（ADR-0289）；背镗 G87（ADR-0293）"""
@@ -92,6 +100,9 @@ def post_lathe(prog, machine):
                 lines.append(comment(mv["text"]))
                 continue
             g = {"rapid": "G00", "thread": "G32"}.get(mv["t"], "G01")
+            if mv["t"] == "arc":                     # 车削圆弧（ADR-0373）：I 是半径值的圆心增量
+                g = "G02" if mv["cw"] else "G03"
+                ik = lathe_ik_words(mv, pos)
             ax = []
             for a in ("x", "z"):
                 if a not in pos or abs(pos[a] - mv[a]) > 5e-4:
@@ -106,10 +117,12 @@ def post_lathe(prog, machine):
             mode = g
             w += cw
             w += ax
+            if mv["t"] == "arc":
+                w += ik
             if g == "G32":
                 w.append("F" + num(mv["pitch"], 4))
                 last_f = None
-            elif g == "G01" and mv.get("f") != last_f:
+            elif g in ("G01", "G02", "G03") and mv.get("f") != last_f:
                 w.append("F" + num(mv["f"], 3))
                 last_f = mv["f"]
             if first:
