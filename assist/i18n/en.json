@@ -1,4 +1,5 @@
 {
+"分步加载（stages）这一版还不能算": "Loading in stages cannot be solved in this version yet",
 "最薄处只有 {} mm，不到最小壁厚的 {} %（{} mm）": "the thinnest spot is only {} mm, below {} % of the minimum wall ({} mm)",
 "　第 {} 次，留 {} %：安全系数 {}，最大位移 {} mm，{}": "  Try {}, keeping {} %: safety factor {}, largest displacement {} mm, {}",
 "　第 {} 次，留 {} %：没做成（{}）": "  Try {}, keeping {} %: no usable shape ({})",

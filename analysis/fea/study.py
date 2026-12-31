@@ -145,6 +145,8 @@ CASED = ("force", "pressure", "torque", "moment", "gravity", "centrifugal", "rem
 
 def _validate_cases(study: dict) -> None:
     """工况与组合的引用（ADR-0093 补充十一）"""
+    if any(st.get("stages") for st in study["steps"]):              # 细则-F24：计算没做好之前明说，不能当没看见、把各步的载荷一次全加上
+        raise StudyInvalid("分步加载（stages）这一版还不能算")
     cases = [c["id"] for c in study.get("load_cases") or []]
     if len(set(cases)) != len(cases):
         raise StudyInvalid("工况 id 有重复")
