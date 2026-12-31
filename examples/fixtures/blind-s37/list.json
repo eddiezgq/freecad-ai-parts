@@ -1,0 +1,284 @@
+{
+ "what": "ADR-0260 S37 第六次盲测名单：开跑前定死，不换件、不改零件；每件从头选路一次",
+ "sources": [
+  {
+   "id": "nist",
+   "source_id": "nist-engineering-design-models",
+   "repo": "https://github.com/usnistgov/engineering-design-models",
+   "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a"
+  },
+  {
+   "id": "mycnc",
+   "source_id": "mycnc",
+   "repo": "https://github.com/mallemann/mycnc",
+   "commit": "5846dce3f98311d8d9032bb9582e95d1b7261ef6",
+   "file": "cad/step/MyCNC_V4.step",
+   "note": "从整机装配体里按零件名拆出单件；模型和几何不进仓库"
+  }
+ ],
+ "pick": {
+  "seed": 37,
+  "how": "看图分类，去掉工具、电器件、紧固件、买来的件、钣金、光板、教学方块、前几次考过的件的别的版本；每类按种子抽",
+  "pool": {
+   "nist": {
+    "块": {
+     "of": 8,
+     "n": 3
+    },
+    "盘套": {
+     "of": 6,
+     "n": 3
+    },
+    "叉架": {
+     "of": 4,
+     "n": 2
+    },
+    "薄壁": {
+     "of": 3,
+     "n": 2
+    }
+   },
+   "mycnc": {
+    "板": {
+     "of": 6,
+     "n": 3
+    },
+    "块": {
+     "of": 10,
+     "n": 4
+    },
+    "盘套": {
+     "of": 3,
+     "n": 2
+    },
+    "轴": {
+     "of": 3,
+     "n": 1
+    }
+   }
+  },
+  "changed": "开跑前查重：抽到的 Part63 和前几次考过的 edm_conrod 尺寸、面数全同，剔掉，从叉架剩下的两件里按同一种子补抽"
+ },
+ "parts": [
+  {
+   "id": "edm_serr_edge_clamp_412_158_i",
+   "source": "nist",
+   "kind": "块",
+   "path": "models/ICEM-CDC/Fixture_Models/serr_edge_clamp_412_158_I/serr_edge_clamp_412_158_I.hh.sat.stp",
+   "sha256": "251d086489805ca3164e0ddae402b20587fbff2bc5775961e89df95d2af87c1e",
+   "size_mm": [
+    120.0,
+    74.0,
+    40.0
+   ],
+   "faces": 26,
+   "solids": 1
+  },
+  {
+   "id": "edm_spacer1_67",
+   "source": "nist",
+   "kind": "块",
+   "path": "models/NIST/Manfred_Osti/spectrometer/spacer1_67/spacer1_67.prt.hh.sat.stp",
+   "sha256": "69c1f80f1d488cea1564df867b531000aff265d066c154211ec34c0aa714a6a5",
+   "size_mm": [
+    49.2,
+    40.5,
+    38.1
+   ],
+   "faces": 35,
+   "solids": 1
+  },
+  {
+   "id": "edm_hmj",
+   "source": "nist",
+   "kind": "块",
+   "path": "models/PTC/V18/mfgmill18/fixture/hmj.prt.hh.sat.stp",
+   "sha256": "b71e4d9c0ce22790f3dd4cb900dc3d05aae85390261f363279bcf0d21bf88d34",
+   "size_mm": [
+    165.1,
+    72.9,
+    50.8
+   ],
+   "faces": 58,
+   "solids": 1
+  },
+  {
+   "id": "edm_outer_bb",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/PTC/V18/asmdes18/parts/outer_bb.prt.hh.sat.stp",
+   "sha256": "fcaa96ccf138a721f18abc2edba5a5cc3fa505fba004950d99293ac7bc166e0d",
+   "size_mm": [
+    156.9,
+    40.0,
+    156.9
+   ],
+   "faces": 16,
+   "solids": 1
+  },
+  {
+   "id": "edm_shaft_sleeve",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/PTC/V18/mfgmill18/shaft_sleeve.prt.hh.sat.stp",
+   "sha256": "91c87eace1868acc5cc5b76854c70554c64115bfcc0cf152d95ada2b4585340e",
+   "size_mm": [
+    35.7,
+    35.7,
+    28.7
+   ],
+   "faces": 390,
+   "solids": 1
+  },
+  {
+   "id": "edm_part8_sdrc_i_deas",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/SDRC_I-DEAS/bmw/Part8.hh.sat.stp",
+   "sha256": "a3c3b2d8abc9bd4f6d86804d3aa7e05455308c7451fb7c38435b751324cc8b6d",
+   "size_mm": [
+    161.0,
+    161.5,
+    190.0
+   ],
+   "faces": 269,
+   "solids": 1
+  },
+  {
+   "id": "edm_part12_sdrc_i_deas",
+   "source": "nist",
+   "kind": "叉架",
+   "path": "models/SDRC_I-DEAS/bmw/Part12.hh.sat.stp",
+   "sha256": "95553ac0986a248b5ba303993145b3a43fd29301de27eea16978cd39c71c6705",
+   "size_mm": [
+    29.2,
+    85.0,
+    81.7
+   ],
+   "faces": 95,
+   "solids": 1
+  },
+  {
+   "id": "edm_bail_arm",
+   "source": "nist",
+   "kind": "叉架",
+   "path": "models/PTC/V18/reel18/areel/bail_arm.prt.hh.sat.stp",
+   "sha256": "280ba4c2f734671cd6502c936013006b3598a0388bdb0e926f6bf0c83e27456f",
+   "size_mm": [
+    44.2,
+    16.0,
+    29.3
+   ],
+   "faces": 43,
+   "solids": 1
+  },
+  {
+   "id": "edm_rotor",
+   "source": "nist",
+   "kind": "薄壁",
+   "path": "models/PTC/V18/reel18/areel/rotor.prt.hh.sat.stp",
+   "sha256": "3e4b446f5f309926cffeb477c09af12c3ac7b2e7aca13aa06479147bb66c10b8",
+   "size_mm": [
+    68.2,
+    45.8,
+    97.3
+   ],
+   "faces": 137,
+   "solids": 1
+  },
+  {
+   "id": "edm_part59_sdrc_i_deas",
+   "source": "nist",
+   "kind": "薄壁",
+   "path": "models/SDRC_I-DEAS/bmw/Part59.hh.sat.stp",
+   "sha256": "bd20e8c8a9c3ed7b8757c91ba674b1181995527f79c4af18107ca23d5c1518f7",
+   "size_mm": [
+    106.5,
+    93.1,
+    93.0
+   ],
+   "faces": 59,
+   "solids": 1
+  },
+  {
+   "id": "mc_zfuehrungshalter",
+   "source": "mycnc",
+   "kind": "板",
+   "path": "ZFuehrungsHalter",
+   "sha256": "a4ef1370657b0a6df8222ad85dc771f1f95c0d804fb0c03546dc91dfd7e9ff77",
+   "solids": 1
+  },
+  {
+   "id": "mc_motorhalterplatteisel",
+   "source": "mycnc",
+   "kind": "板",
+   "path": "MotorHalterPlatteIsel",
+   "sha256": "1a1bb9115a465e00aa408c0cfb68646f4a45132b7bf7302346826542b508b03b",
+   "solids": 1
+  },
+  {
+   "id": "mc_aachse",
+   "source": "mycnc",
+   "kind": "板",
+   "path": "AAchse",
+   "sha256": "6a8c82d049e64e8cc2cb968c1178c0da233f0fa13eb136c25911114d9b67e569",
+   "solids": 1
+  },
+  {
+   "id": "mc_x_winkel",
+   "source": "mycnc",
+   "kind": "块",
+   "path": "X-Winkel",
+   "sha256": "e6d0d6623633c20d90206b423f90de3a9554be05be33f36e9c00b7b14d606060",
+   "solids": 1
+  },
+  {
+   "id": "mc_loslagerhalterisel",
+   "source": "mycnc",
+   "kind": "块",
+   "path": "LosLagerHalterIsel",
+   "sha256": "a68e05e96c6a4177267ce1b1500960ee71c9cc7ac2c6692951f52f5beeded23b",
+   "solids": 1
+  },
+  {
+   "id": "mc_wellenhalter",
+   "source": "mycnc",
+   "kind": "块",
+   "path": "WellenHalter",
+   "sha256": "86e1cc257ccf0c62dc4c5f2f598fb17e758c07eccc94cbb73ad468b54f089327",
+   "solids": 1
+  },
+  {
+   "id": "mc_aachsellagerl",
+   "source": "mycnc",
+   "kind": "块",
+   "path": "AAchselLagerL",
+   "sha256": "856aefbf891cd5f917870676f647c2ec65c5ec16a1dd43931d2d3b2155147ac5",
+   "solids": 1
+  },
+  {
+   "id": "mc_lagerdeckell",
+   "source": "mycnc",
+   "kind": "盘套",
+   "path": "LagerDeckelL",
+   "sha256": "77b7c9be6fd578d564277be9e7abf96c2c5716ec2ea9928fa7f064a29658b626",
+   "solids": 1
+  },
+  {
+   "id": "mc_aufspannplatte",
+   "source": "mycnc",
+   "kind": "盘套",
+   "path": "AufspannPlatte",
+   "sha256": "f6f2b25bd173e4b40f5f52019454f83539405a79bbeb1f39462cc10448b902a1",
+   "solids": 1
+  },
+  {
+   "id": "mc_wellel",
+   "source": "mycnc",
+   "kind": "轴",
+   "path": "WelleL",
+   "sha256": "d64e01ec7a733bf55ad3cae46be052f9c7ed80fe07e8b04fc167b71a34f2fbd0",
+   "solids": 1
+  }
+ ]
+}
