@@ -1,0 +1,230 @@
+{
+ "format": "cam-machine/1",
+ "id": "EX-VMC4A",
+ "name": "示例四轴立式加工中心 A 轴转台（虚构）",
+ "example": true,
+ "source": "虚构示例：EX-VMC 加一台卧放的数控转台（A 轴，轴线平行 X、中心高 125 mm，带尾座），按常见 φ210 转台的量级取的示意值，不是哪台真机。A 的正向写成 +X（转台带工件转，按 ISO 841 正向要反过来，同 EX-5AX-AC 的说明）——照真机床建文件时按说明书写。数控系统没开倾斜面（G68.2）和刀尖跟随：分度加工写 A 角 + 转台转过以后的坐标，G54 的 Y、Z 要对到 A 轴中心线上（ADR-0375）",
+ "kind": "mill",
+ "controller": {
+  "family": "fanuc",
+  "model": "0i-MF"
+ },
+ "features": {
+  "rtcp": false,
+  "tilted_plane": false
+ },
+ "spindle": {
+  "max_rpm": 8000,
+  "power_kw": 15.0,
+  "efficiency": 0.8
+ },
+ "axes": [
+  {
+   "id": "X",
+   "type": "linear",
+   "carrier": "workpiece",
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "min": -400.0,
+   "max": 400.0,
+   "rapid": 24000.0
+  },
+  {
+   "id": "Y",
+   "type": "linear",
+   "carrier": "workpiece",
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "min": -250.0,
+   "max": 250.0,
+   "rapid": 24000.0
+  },
+  {
+   "id": "A",
+   "type": "rotary",
+   "carrier": "workpiece",
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "point_mm": [
+    0,
+    0,
+    125.0
+   ],
+   "continuous": true,
+   "rapid": 9000.0
+  },
+  {
+   "id": "Z",
+   "type": "linear",
+   "carrier": "tool",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "min": -400.0,
+   "max": 150.0,
+   "rapid": 20000.0
+  }
+ ],
+ "tool": {
+  "direction": [
+   0,
+   0,
+   1
+  ],
+  "gauge_point_mm": [
+   0,
+   0,
+   500.0
+  ]
+ },
+ "tool_change_s": 4.0,
+ "components": [
+  {
+   "id": "table",
+   "name": "工作台",
+   "attached_to": "Y",
+   "box_mm": [
+    -500,
+    -250,
+    -60,
+    500,
+    250,
+    0
+   ],
+   "role": "table"
+  },
+  {
+   "id": "head",
+   "name": "主轴头",
+   "attached_to": "Z",
+   "cylinder_mm": {
+    "p0": [
+     0,
+     0,
+     500
+    ],
+    "p1": [
+     0,
+     0,
+     800
+    ],
+    "r": 90
+   },
+   "role": "spindle_head"
+  },
+  {
+   "id": "bed",
+   "name": "床身",
+   "attached_to": "base",
+   "box_mm": [
+    -700,
+    -600,
+    -560,
+    700,
+    700,
+    -170
+   ],
+   "role": "bed"
+  },
+  {
+   "id": "saddle",
+   "name": "滑座",
+   "attached_to": "X",
+   "box_mm": [
+    -360,
+    -300,
+    -165,
+    360,
+    300,
+    -62
+   ],
+   "role": "other"
+  },
+  {
+   "id": "column",
+   "name": "立柱",
+   "attached_to": "base",
+   "box_mm": [
+    -350,
+    560,
+    -560,
+    350,
+    900,
+    1300
+   ],
+   "role": "column"
+  },
+  {
+   "id": "ram",
+   "name": "主轴滑枕",
+   "attached_to": "Z",
+   "box_mm": [
+    -150,
+    100,
+    600,
+    150,
+    555,
+    950
+   ],
+   "role": "spindle_head"
+  },
+  {
+   "id": "rotary-body",
+   "name": "转台本体",
+   "attached_to": "Y",
+   "box_mm": [
+    -340,
+    -115,
+    0,
+    -235,
+    115,
+    235
+   ],
+   "role": "rotary_table"
+  },
+  {
+   "id": "faceplate",
+   "name": "转台面板",
+   "attached_to": "A",
+   "cylinder_mm": {
+    "p0": [
+     -235,
+     0,
+     125
+    ],
+    "p1": [
+     -215,
+     0,
+     125
+    ],
+    "r": 105
+   },
+   "role": "rotary_table"
+  },
+  {
+   "id": "tailstock",
+   "name": "尾座",
+   "attached_to": "Y",
+   "box_mm": [
+    300,
+    -80,
+    0,
+    390,
+    80,
+    160
+   ],
+   "role": "other"
+  }
+ ]
+}

@@ -137,6 +137,9 @@ def post_lathe(prog, machine):
 TILT_RETRACT_CLEAR_MM = 2.0   # 倾斜面转完后沿刀轴退到毛坯最高角点以上的距离
 
 
+CYCLE_SAFE_MM = 5.0      # 钻孔、攻丝段没写 safe 时的初始平面 Z（各写法里 mv.get("safe", 5.0) 的 5.0）
+
+
 def tilt_retract(frame, box, top, bottom, safe):
     """倾斜面转完回转轴后先退到的平面 Z（书稿 17 章②）：毛坯包围盒 8 个角点在平面坐标里的最大 Z 加余量，不低于工序的安全高度。
     摆头机床转完以后刀尖的平面 Z 取决于转之前的机床位置，先走 XY 会扫过毛坯"""
@@ -154,6 +157,8 @@ def tilt_retract(frame, box, top, bottom, safe):
 def tilt_lines(op) -> list[str]:
     """3+2 倾斜面（ADR-0106 C2a）：工序带 frame 时写 G68.2（平面原点 + Z-X-Z 欧拉角）和 G53.1（刀轴转到平面法向）；
     这道工序的坐标都是平面坐标，工序结束 G69 取消"""
+    if op.get("index"):
+        return index_lines(op, "fanuc")
     fr = op.get("frame")
     if not fr:
         return []
@@ -163,6 +168,18 @@ def tilt_lines(op) -> list[str]:
     o = fr["origin"]
     # 转工作台前先把 Z 退到机床原点（刀具离开工件），再定倾斜面、转回转轴
     return ["G91 G28 Z0.0", "G90", f"G68.2 X{num(o[0])} Y{num(o[1])} Z{num(o[2])} I{num(i, 4)} J{num(j, 4)} K{num(k, 4)}", "G53.1"]
+
+
+def index_lines(op, dialect: str, fmt=None, h=None) -> list[str]:
+    """四轴分度（ADR-0375）：先把 Z 退到机床原点，再转转台到这道工序的角度（不倾斜的工序转回 0）；
+    之后是普通三轴程序（坐标已是转台转过以后的）。fanuc / siemens / heidenhain（h 是海德汉的数字写法）"""
+    nm, h = fmt or num, h or (lambda v: v)
+    w = " ".join(f"{a}{h(nm(v))}" for a, v in op["index"].items())
+    if dialect == "heidenhain":
+        return ["M140 MB MAX", f"L {w} R0 FMAX"]
+    if dialect == "siemens":
+        return ["G0 SUPA Z0", f"G0 {w}"]
+    return ["G91 G28 Z0.0", "G90", f"G00 {w}"]
 
 
 def live_on_lines(cfg_mt, rpm) -> list[str]:
@@ -416,7 +433,7 @@ def post_mill(prog, machine):
         lines += tilt_lines(op)
         mvs = [mv for mv in op["moves"] if mv["t"] != "comment"]
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0, "y": 0})
-        if op.get("frame"):                      # 倾斜面：转完先沿刀轴退到毛坯以上，再走 XY，再下到安全高度（书稿 17 章②）
+        if op.get("frame") or op.get("index"):   # 倾斜面、四轴分度：转完先沿刀轴退到毛坯以上，再走 XY，再下到安全高度（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             lines.append(f"G43 Z{num(zr)} H{t.get('offset', t['n']):02d} M08")
             lines.append(f"G00 X{num(x0['x'])} Y{num(x0['y'])}")
