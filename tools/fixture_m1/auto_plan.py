@@ -909,7 +909,8 @@ RAW = "送件人说底面是毛坯：四个支承定一个平面，毛坯面放�
 
 
 # 原来的方案没过关时按先后试的模板：表、名字、哪一步加的。端面加圆柱另有 endcyl_runs；要求底面先加工平的放最后
-DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24"), "vise": (M.vise_table, "平口钳", "S26"), "chuck": (M.chuck_table, "三爪卡盘", "S27"), "soft": (M.soft_table, "软钳口", "S27")}
+DIRECT = {"axle": (M.axle_table, "横放的轴", "S22"), "cradle": (M.cradle_table, "半圆座托轴", "S26"), "pins": (M.pins_table, "一面两销", "S21"), "bore": (M.bore_table, "一孔一面", "S22"), "flat4": (M.flat4_table, "四点等高支承", "S19"), "site": (M.site_table, "压在厚实处", "S24"), "vise": (M.vise_table, "平口钳", "S26"), "chuck": (M.chuck_table, "三爪卡盘", "S27"), "soft": (M.soft_table, "软钳口", "S27"),
+          "clasp": (M.clasp_table, "两半抱紧座", "S35"), "arbor": (M.arbor_table, "端面压紧心轴", "S35")}
 
 
 def direct_runs(key: str, out: dict, cfg: dict, real_plates, real_comps, always: bool = False) -> dict:
@@ -929,7 +930,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     was = out["runs"].get("real") or {}
     x, aux = SB.summary(was, g), DR.run_aux(was) if was.get("items") else 0
     good = x["assembled"] and x["clamps"] and SB.passed(x) and not x["other_fails"] and not aux and not (was.get("drill") or {}).get("bad")
-    ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", key not in ("axle", "cradle")))]      # 底面是毛坯：要求精基准的不用；轴不靠底面
+    ents = [e for e in table["entries"] if not (GIVEN.get("raw_base") and e.get("flat_base", key not in ("axle", "cradle", "clasp")))]      # 底面是毛坯：要求精基准的不用；轴不靠底面
     if NO_PINS and key == "site":
         ents = [e for e in ents if e["by"] not in ("pins", "nest")]
     if not ents and (always or not good):
@@ -945,7 +946,7 @@ def _direct(out: dict, cfg: dict, real_plates, real_comps, always: bool, key: st
     t0, best, why = time.perf_counter(), None, []
     pp = {k: v["value"] for k, v in cfg["pin_plate"].items()}
     first = DR.first_plates(g, real_plates)
-    if key in ("site", "axle", "cradle") and SB.is_small(g, load_table()):
+    if key in ("site", "axle", "cradle", "clasp", "arbor") and SB.is_small(g, load_table()):
         first = [*DR.small_plates(real_plates), *first]
     for e in ents if first or key in ("vise", "chuck", "soft") else ():
         placed = False

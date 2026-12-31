@@ -91,6 +91,8 @@ class Placement:
     clamp_force: list[str] = field(default_factory=list)
     clamp_force_n: list[float | None] = field(default_factory=list)   # 各压板压在零件上的力下限（与 system 里压板行同序）
     part_segs: list = field(default_factory=list)          # [(底板坐标长方体, 剖面段)]：最终复核碰撞用
+    shade: list = field(default_factory=list)              # [(起, 止)]：沿轴哪几段被抱紧座整圈盖住，示意载荷不能放（ADR-0260 S35）
+    lid: tuple | None = None                               # (x, y, 半径)：垫圈盖住的一圈，示意载荷不放在它下面（ADR-0260 S35）
     skip_part: object = None                                # 按几何保证、不按包络查的 (件, 盒子序号, 段)
     plate_comp: dict | None = None                          # 模板自己定的底板（按零件开孔的，ADR-0260 S18）；给的底板里没有它
     f3: object = None                                       # 示意载荷下的 F3 结果（clamping.Clamping）
@@ -984,6 +986,24 @@ def bom_lines(bom: Mapping[str, int], stock: Mapping[str, int], made: set[str], 
     return sorted(out, key=lambda r: (SOURCES.index(r["source"]), r["id"]))
 
 
+OPEN_MM = 10.0                                              # 被盖住以后至少还露出多长，刀才有地方切
+
+
+def open_span(lo: float, hi: float, shade: Sequence[tuple[float, float]]) -> tuple[float, float] | None:
+    """[lo, hi] 里没被盖住的最长一段；不到 OPEN_MM 返回 None（本来就短的，要整段露着）"""
+    cut = sorted({lo, hi, *(q for s in shade for q in s if lo < q < hi)})
+    run: list[list[float]] = []
+    for a, b in itertools.pairwise(cut):
+        if any(s[0] <= (a + b) / 2 <= s[1] for s in shade):
+            continue
+        if run and run[-1][1] == a:
+            run[-1][1] = b
+        else:
+            run.append([a, b])
+    a, b = max(run, key=lambda q: q[1] - q[0], default=(0.0, 0.0))
+    return (a, b) if b - a >= min(OPEN_MM, hi - lo) - 1e-9 else None
+
+
 def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[list[tuple[float, float, float]], str, float | None]:
     """face：送件人给的加工面，给了就只看这个面、它没朝上就算不了（ADR-0260 S17）。示意载荷放在哪（ADR-0260 S2a 补充）：零件放好（底板坐标）后比最高处：
     - 朝上平面：取外轮廓上沿 ±x±y 两条对角方向最远的四点（矩形是四角，圆形端面在圆周上）和面的形心（几何里的 center）；
@@ -1002,23 +1022,33 @@ def top_spots(geom: Mapping, p: Placement, face: int | None = None) -> tuple[lis
             z = max(q[2] for q in pts)
             if best_p is None or z > best_p[0] + 1e-6:
                 best_p = (z, i, pts, tr(f["center"]))
-    best_c = None
+    best_c, shade = None, getattr(p, "shade", None) or []
     if face is None and p.axis is not None and abs(p.axis[1][2]) <= 1e-6:            # 回转轴水平（轴横放）
         ax = max(range(3), key=lambda k: abs(p.axis[1][k]))
         for box, seg in p.part_segs or []:
             if seg[2] is None:                                       # 不是整圈外圆的段不算
                 continue
-            if best_c is None or box.hi[2] > best_c[0] + 1e-6:
+            if best_c is None or box.hi[2] > best_c[0] + 1e-6 or shade and abs(box.hi[2] - best_c[0]) <= 1e-6 and open_span(best_c[1].lo[ax], best_c[1].hi[ax], shade) is None:
                 best_c = (box.hi[2], box, seg)
     if best_p is not None and (best_c is None or best_p[0] >= best_c[0] - 1e-6):
         z, i, pts, c = best_p
         spots = [max(pts, key=lambda q, a=a, b=b: a * q[0] + b * q[1]) for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1))]
         spots = [(q[0], q[1], z) for q in spots] + [(c[0], c[1], z)]
+        if any(a <= q[0] <= b for q in spots[:4] for a, b in shade):
+            return [], f"最高的朝上平面 F{i} 被抱紧座盖住，刀切不到", None
+        if lid := getattr(p, "lid", None):
+            spots = [q for q in spots if math.dist(q[:2], lid[:2]) > lid[2]]
+            if not spots:
+                return [], f"最高的朝上平面 F{i} 被垫圈盖住，刀切不到", None
         w = min(max(q[0] for q in pts) - min(q[0] for q in pts), max(q[1] for q in pts) - min(q[1] for q in pts))
         return spots, f"最高的朝上平面 F{i}（外轮廓四个对角方向最远点和形心）", w
     if best_c is not None:
         z, box, seg = best_c
         lo, hi = box.lo[ax], box.hi[ax]
+        if shade:
+            if (span := open_span(lo, hi, shade)) is None:
+                return [], f"最高那段外圆（Ø{2 * seg[2]:g}）被抱紧座盖住，露出来的不到 {OPEN_MM:g} mm，刀切不到", None
+            lo, hi = span
         mid = [(box.lo[k] + box.hi[k]) / 2 for k in range(3)]
         spots = []
         for t in (lo, (lo + hi) / 2, hi):
@@ -1115,7 +1145,7 @@ def run(family_id: str, geom: Mapping, rec: Mapping, plates: Sequence[Mapping], 
             s = None if q.f3 is None else next((f.measured for f in q.f3.result.findings if f.measured is not None), None)
             q.score = s if s is None or known else min(s, 0.01)      # 压力上限不知道、力矩降过头的排最后
             return q.score
-        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-")) else {}))
+        p = import_module(f"engine.fixture.{family_id.split('-')[0]}").place(family_id, geom, plates, comps, stock, cands, held if load else None, strap_force_n, series, need, **({"firm": firm} if family_id.startswith(("site-", "vise-", "chuck-", "soft-", "clasp-", "arbor-")) else {}))
     else:
         raise ValueError(f"方案族 {family_id} 没有放件模板（只有 {FAMILIES} 和直接模板表 scheme-{'、scheme-'.join(M.TEMPLATES)} 里的）")
     if p.ok and p.plate_comp is None:                                              # 最终复核：放好的全部件再求一次交（放件时是逐件查的）

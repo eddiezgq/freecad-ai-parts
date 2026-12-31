@@ -85,6 +85,18 @@ def soft_table() -> dict:
 
 
 @cache
+def clasp_table() -> dict:
+    """横放的轴，两副两半抱紧座（ADR-0260 S35）"""
+    return json.loads((RULES / "scheme-clasp.json").read_text(encoding="utf-8"))
+
+
+@cache
+def arbor_table() -> dict:
+    """齿轮、环、盘，心轴加端面垫圈压紧（ADR-0260 S35）"""
+    return json.loads((RULES / "scheme-arbor.json").read_text(encoding="utf-8"))
+
+
+@cache
 def bore_table() -> dict:
     """一孔一面：齿轮、盘（ADR-0260 S22）"""
     return json.loads((RULES / "scheme-bore.json").read_text(encoding="utf-8"))
@@ -96,7 +108,7 @@ def site_table() -> dict:
     return json.loads((RULES / "scheme-site.json").read_text(encoding="utf-8"))
 
 
-TEMPLATES = ("endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "chuck", "soft")      # 直接模板的族号前缀，按先后
+TEMPLATES = ("endcyl", "axle", "cradle", "pins", "bore", "flat4", "site", "vise", "chuck", "soft", "clasp", "arbor")      # 直接模板的族号前缀，按先后
 
 
 def is_template(fid: str | None) -> bool:
@@ -115,7 +127,7 @@ def contact_of(kind: str | None) -> str | None:
 
 def template_entries() -> list[dict]:
     """按零件形状直接放件的方案族模板（ADR-0260 S18–S24），各表合起来"""
-    return [e for t in (endcyl_table, axle_table, cradle_table, pins_table, bore_table, flat4_table, site_table, vise_table, chuck_table, soft_table) for e in t()["entries"]]
+    return [e for t in (endcyl_table, axle_table, cradle_table, pins_table, bore_table, flat4_table, site_table, vise_table, chuck_table, soft_table, clasp_table, arbor_table) for e in t()["entries"]]
 
 
 def scheme_family(fid: str) -> dict:

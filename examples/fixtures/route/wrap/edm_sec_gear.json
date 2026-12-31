@@ -1,0 +1,78 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_sec_gear",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 57.9,
+   "outcome": "passed",
+   "s_star": 5.36,
+   "torque": [
+    0.7335,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.ab-3m12-d90-od102x25-f164-8efc51ef": 1,
+    "fixture_element.fap-design.dbp-m12-300x200x50": 1,
+    "fixture_element.fap-design.ew-3m12-d102x10-91b12f25": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      0.0,
+      -70.0,
+      null,
+      "心轴"
+     ],
+     [
+      -17.75,
+      -30.745,
+      null,
+      "心轴"
+     ],
+     [
+      35.5,
+      0.0,
+      null,
+      "心轴"
+     ],
+     [
+      -17.75,
+      30.745,
+      null,
+      "心轴"
+     ],
+     [
+      0.0,
+      70.0,
+      null,
+      "心轴"
+     ]
+    ],
+    "box": [
+     -82.0,
+     -82.0,
+     82.0,
+     82.0
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

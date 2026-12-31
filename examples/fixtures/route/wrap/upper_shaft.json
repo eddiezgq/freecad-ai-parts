@@ -1,0 +1,23 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "upper_shaft",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 91.5,
+   "outcome": "failed",
+   "s_star": 3.69,
+   "why": [
+    "夹得住只有 3.69 倍，要求 3.93 倍"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "中间的孔没有打通，螺柱穿不过去"
+   ]
+  }
+ ]
+}

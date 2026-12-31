@@ -50,6 +50,8 @@ def run(make: Callable[[float], dict], sizes: Sequence[float], ccx: str, *, excl
             with contextlib.nullcontext() if walls else SV.no_walls():
                 r = FC.solve(st, ccx, None, {x["name"] for x in st["loads"]})
         except (S.StudyInvalid, RuntimeError, ValueError, LookupError, MemoryError) as e:
+            if "要沿接触法向" in str(e) and h != sizes[-1]:            # 单元比小圆柱还大，表面的方向算歪了：换细一档再算（ADR-0260 S35）
+                continue
             return {"meshes": got, "why": f"有限元（单元 {h:g} mm）没算成：{str(e)[:200]}"}
         if r["status"] != "ok" or r["mesh_quality"]["verdict"] == trust.FAIL:
             return {"meshes": got, "why": f"有限元（单元 {h:g} mm）没有可用的结果：{r.get('message') or '网格质量不行'}"[:300]}

@@ -1,0 +1,25 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_gimbal",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.3,
+   "outcome": "failed",
+   "why": [
+    "中间的孔 Ø15 太细，穿不下 1 根 M12 的螺柱和心轴",
+    "中间的孔没有打通，螺柱穿不过去",
+    "中间的孔 Ø12 太细，穿不下 1 根 M12 的螺柱和心轴",
+    "中间的孔 Ø15 太细，穿不下 1 根 M16 的螺柱和心轴"
+   ]
+  }
+ ]
+}

@@ -28,6 +28,7 @@ import render_topology as RT
 
 from engine.fixture import assemble as A
 from engine.fixture import boardmount as BM
+from engine.fixture import endparts as EP
 from engine.fixture import family as F
 from tools.fixture_m1 import board as BD
 from tools.fixture_m1 import drilled as DR
@@ -307,6 +308,36 @@ def end_parts(cid: str, origin, rot, boxes):
         out = [("locate", np.stack([P[..., 2], P[..., 0] + y, P[..., 1]], axis=-1)) for s in secs for P in [prism(s, x - L / 2, x + L / 2)]]
         half = np.ceil(2 * r + d + F.SHCS_HEAD_MM[d][0] + 2.0 - 1e-9) / 2
         return [*out, *(("bolt", cylinder(x, y + s * half, tf - 0.5, tf + 0.3, F.SHCS_HEAD_MM[d][0] / 2)) for s in (1, -1))]
+    if m := re.search(r"\.(cb|cc)-m\d+(?:-s(\d+))?-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):      # 两半抱紧座（ADR-0260 S35）：下半座两边有凸缘，上盖两头螺柱、螺母
+        r, L = float(m[3]) / 2, float(m[4])
+        low, turn = m[1] == "cb", lambda P: np.stack([P[..., 2], P[..., 0] + y, P[..., 1]], axis=-1)
+        rh = (boxes[0][1][1] - boxes[0][0][1]) / 2
+        za, zf = (boxes[0][1][2], 0.0) if low else (boxes[0][0][2], boxes[0][1][2])
+        arc = [(r * np.cos(a), (-1 if low else 1) * r * np.sin(a)) for a in np.linspace(0, np.pi, 25)]
+        secs = [[(-rh, zf), (-r, zf), (-r, za), (-rh, za)], [(r, zf), (rh, zf), (rh, za), (r, za)], *([(q[0], zf), (p[0], zf), (p[0], za + p[1]), (q[0], za + q[1])] for p, q in itertools.pairwise(arc))]
+        out = [("locate" if low else "clamp", turn(prism(s if low else s[::-1], x - L / 2, x + L / 2))) for s in secs]
+        if low:
+            tf, W = min(b[1][2] for b in boxes), float(m[5])
+            hd = F.SHCS_HEAD_MM[int(re.search(r"cb-m(\d+)", cid)[1])][0]
+            for s in (1, -1):
+                out += [("locate", box_tris((x - L / 2, min(s * rh, s * W / 2) + y, 0.0), (x + L / 2, max(s * rh, s * W / 2) + y, tf))),
+                        ("bolt", cylinder(x, y + s * np.ceil(2 * rh + hd + 2.0 - 1e-9) / 2, tf - 0.5, tf + 0.3, hd / 2))]
+            return out
+        for (a0, a1, _), (b0, b1, zt) in boxes[1:]:
+            d = (b0 - a0) / 2
+            out += [("bolt", hexprism((a0 + b0) / 2, (a1 + b1) / 2, zf, zf + 0.8 * d, 1.6 * d)), ("bolt", cylinder((a0 + b0) / 2, (a1 + b1) / 2, zf, zt, d / 2))]
+        return out
+    if m := re.search(r"\.ab-(\d)m(\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):      # 带法兰的心轴
+        base = float(m[5])
+        low = [("locate", cylinder(x, y, 0.0, EP.seat_flange(int(m[2])), float(f_[1]) / 2, 72))] if (f_ := re.search(r"-f([\d.]+?)-", cid)) else []
+        return [*low, ("locate", cylinder(x, y, 0.0, base, float(m[4]) / 2, 72)), ("locate", cylinder(x, y, base, top, float(m[3]) / 2, 60))]
+    if m := re.search(r"\.ew-(\d)m(\d+)-d([\d.]+)x([\d.]+?)-", cid):      # 端面垫圈和螺母
+        n, d, t = int(m[1]), int(m[2]), float(m[4])
+        at = 0.0 if n == 1 else (max(b[1][0] for b in boxes[-1:]) - x) - F.SHCS_HEAD_MM[d][0] / 2
+        out = [("clamp", cylinder(x, y, z, z + t, float(m[3]) / 2, 72))]
+        for a, b in EP.stud_holes(n, at):
+            out += [("bolt", hexprism(x + a, y + b, z + t, z + t + 0.8 * d, 1.6 * d)), ("bolt", cylinder(x + a, y + b, z + t, z + t + 1.5 * d, d / 2))]
+        return out
     if m := re.search(r"\.sd-m\d+-d([\d.]+)-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):       # 压瓦：下面是包住轴顶的圆弧
         r, L, W, H = (float(q) / (2 if k == 0 else 1) for k, q in enumerate(m.groups()))
         arc = [(r * np.sin(a), r * np.cos(a) - r * 0.5) for a in np.linspace(-np.pi / 3, np.pi / 3, 17)]

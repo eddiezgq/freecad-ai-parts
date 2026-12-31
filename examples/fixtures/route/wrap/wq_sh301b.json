@@ -1,0 +1,81 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "wq_sh301b",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 50.4,
+   "outcome": "passed",
+   "s_star": 5.91,
+   "torque": [
+    0.6652,
+    1.0
+   ],
+   "pieces": 6,
+   "made": 5,
+   "bom": {
+    "fixture_element.fap-design.cb-m12-s10-d35-50x125x39-78e7a940": 1,
+    "fixture_element.fap-design.cb-m12-s10-d40-50x130x39-0d306023": 1,
+    "fixture_element.fap-design.cc-m10-d35-50x75x41.5-60c8b407": 1,
+    "fixture_element.fap-design.cc-m10-d40-50x80x44-6dd6c506": 1,
+    "fixture_element.fap-design.dbp-m12-400x200x50": 1,
+    "fixture_element.norelem-normelemente-gmbh-co-kg.03083-12050": 1
+   },
+   "plate": {
+    "thread": "M12",
+    "size_mm": [
+     400.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -8.0,
+      -50.0,
+      null,
+      "V1"
+     ],
+     [
+      77.0,
+      -47.5,
+      null,
+      "V2"
+     ],
+     [
+      -101.8,
+      0.0,
+      null,
+      "端面挡块"
+     ],
+     [
+      77.0,
+      47.5,
+      null,
+      "V2"
+     ],
+     [
+      -8.0,
+      50.0,
+      null,
+      "V1"
+     ]
+    ],
+    "box": [
+     -170.0,
+     -65.0,
+     170.0,
+     65.0
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "arbor",
+   "seconds": 0.2,
+   "outcome": "failed",
+   "why": [
+    "中间没有从端面通到底的孔，心轴穿不过去"
+   ]
+  }
+ ]
+}

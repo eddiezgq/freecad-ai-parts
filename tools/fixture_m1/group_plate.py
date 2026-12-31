@@ -79,7 +79,7 @@ def feet(run: dict) -> list[tuple[float, float, float]]:
     ss = run.get("straps") or {}
     for cid, _, _, rot, boxes in elements(run):
         s = ss.get(cid.split("+")[-1])
-        if s and s["landing"] == "plate":
+        if s and s.get("landing") == "plate":
             x, y = _center(_bolt(boxes))
             u = math.radians(rot)                           # 元件 +x 指向鼻端，脚在螺柱后面 b 处
             out.append((x - s["b"] * math.cos(u), y - s["b"] * math.sin(u), s["keep"] + float(cid.split(".css-m")[1].split("-")[0]) / 2))
@@ -107,7 +107,7 @@ def items(run: dict, spot: GP.Spot | None, size, holes=(), apart=frozenset()) ->
         use = [h["no"] for h in holes for w in [h["use"].get(spot.id)] if w and any(u == what or u.startswith(what + "：") for u in w.split("、"))
                and all(min(e[k] for e in ends) - 1 <= h[c] - size[k] / 2 <= max(e[k] for e in ends) + 1 for k, c in enumerate(("x_mm", "y_mm")))]
         s = (run.get("straps") or {}).get(cid.split("+")[-1])
-        out.append(GP.Item(F.strap_body(cid) + (f"@{s['landing']}-{s['hr']:g}" if s and s["body"] in apart else ""), fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use), (s["a"], s["z"]) if s else None))
+        out.append(GP.Item(F.strap_body(cid) + (f"@{s['landing']}-{s['hr']:g}" if s and s.get("body") in apart else ""), fam, what, (round(x + size[0] / 2, 2), round(y + size[1] / 2, 2)), (rot + (spot.turn if spot else 0)) % 360, tuple(use), (s["a"], s["z"]) if s else None))
     return out
 
 
@@ -172,7 +172,7 @@ def family(mother: str, ms: list, sizes: dict) -> dict:
         by: dict[str, dict[str, dict]] = {}
         for m, _, r in ms:
             if spots[m][0] == q:
-                for s in (r.get("straps") or {}).values():
+                for s in (q_ for q_ in (r.get("straps") or {}).values() if "body" in q_):      # 照零件做的盖、垫圈不共用
                     by.setdefault(s["body"], {})[f"{m}:{s['a']}:{s['z']}"] = s
         if by:
             p["straps"] = [{"body": b, "settings": len(v), "a": sorted({s["a"] for s in v.values()}), "z": sorted({s["z"] for s in v.values()}),
