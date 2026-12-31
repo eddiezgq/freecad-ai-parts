@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "463f7e5aba5bcf53eafc48bd66ec22374a0cc7019d1ba190260b2f04e4008c59",
+  "response": {
+    "id": "16e8a011-80cf-4172-812d-e2dc35f21679",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "y",
+        "quote": "板件切割，沿 y 方向等截面",
+        "way": "uniform"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": {
+        "quote": "安全系数 1.8",
+        "value": 1.8
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

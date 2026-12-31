@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "9dd02bca77fcc32f28bed8c900d00f389913c07aabd31459f5107174140cf95f",
+  "response": {
+    "id": "msg_011CiYGxVZu8E5fxrQbEHRHS",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [
+        "侧面那个 φ16 的孔壁和底面别动"
+      ],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

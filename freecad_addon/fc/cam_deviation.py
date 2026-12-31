@@ -65,7 +65,7 @@ def mill_deviation(rp: R.Replay, shape, z_top: float, tol: float = TOL, engrave=
     """mesh=False：只要结论（检查清单），不建画面网格"""
     final = rp.final_stock()                                       # 只要最后的毛坯：一次减去全部扫掠（ADR-0247）
     part, tris = part_dexel(rp, shape, z_top, engrave)
-    c = DX.compare(final, part, tol, tris=None if engrave else tris)   # 刻过字的零件和模型网格不一样：距离按刻后零件的表面点算
+    c = DX.compare(final, part, tol, tris=tris, carved=bool(engrave))   # 刻过字：过切取采样读数与到模型精确距离的小者（仍是上界，ADR-0371）
     # 画面（ADR-0316）：在制毛坯的三维实体，每个三角形按到零件的有符号距离上色（侧面、倒扣也看得到）
     out = {"over_max": c["over_max"], "under_max": c["under_max"], "over": c["over"], "at": c["at"], "tol": tol, "h": final.h}
     if mesh:

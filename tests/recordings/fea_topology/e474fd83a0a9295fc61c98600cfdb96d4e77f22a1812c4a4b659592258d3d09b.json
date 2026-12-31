@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "e474fd83a0a9295fc61c98600cfdb96d4e77f22a1812c4a4b659592258d3d09b",
+  "response": {
+    "id": "80e26eb7-cb4d-40fa-941d-4c21a3e22460",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "kept",
+          "percent": 60,
+          "quote": "60% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 45,
+          "quote": "45% material kept"
+        },
+        {
+          "kind": "kept",
+          "percent": 30,
+          "quote": "30% material kept"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "What safety factor should the three cases meet?",
+        "For the lift and brake load cases, what weights should be used (or are they equally weighted)?"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

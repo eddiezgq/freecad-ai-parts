@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "7800cdeefd5118ea39385410c2e608c34ba4856472235ade6cc1c86e5a045e3b",
+  "response": {
+    "id": "msg_011CiYGxBs2pz2NFZUPMKXmt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "machined from one side only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "Which side should the tool approach from (+x right, -x left, +y back, -y front, +z top, -z bottom)?",
+        "What safety factor is required?"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

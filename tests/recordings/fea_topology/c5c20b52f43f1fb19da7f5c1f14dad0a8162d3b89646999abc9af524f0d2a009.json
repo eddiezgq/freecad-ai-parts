@@ -1,0 +1,35 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "c5c20b52f43f1fb19da7f5c1f14dad0a8162d3b89646999abc9af524f0d2a009",
+  "response": {
+    "id": "msg_011CiYGyoM1Q6BX5Za87cnJJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "+z",
+        "quote": "milled from the top only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": {
+        "quote": "displacement under 0.5 mm",
+        "unit": "mm",
+        "value": 0.5
+      },
+      "questions": [],
+      "safety": {
+        "quote": "factor of safety 2",
+        "value": 2
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

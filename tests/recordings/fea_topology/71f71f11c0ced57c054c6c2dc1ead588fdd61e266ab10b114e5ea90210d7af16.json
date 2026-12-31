@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "71f71f11c0ced57c054c6c2dc1ead588fdd61e266ab10b114e5ea90210d7af16",
+  "response": {
+    "id": "msg_011CiYGxm2aLB4qrWemhrkir",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": {
+        "quote": "安全系数 2",
+        "value": 2
+      },
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

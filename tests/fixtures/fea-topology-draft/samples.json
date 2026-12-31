@@ -364,6 +364,66 @@
     "keep_faces": 1
    },
    "holdout": true
+  },
+  {
+   "id": "T27",
+   "part": "block",
+   "statement": "安全系数 2，越轻越好",
+   "answer": {
+    "safety": 2
+   },
+   "holdout": true
+  },
+  {
+   "id": "T28",
+   "part": "block",
+   "statement": "在安全系数不低于 1.5 的前提下尽量减重，3D 打印，最薄 6 mm",
+   "answer": {
+    "safety": 1.5,
+    "min_size": 6,
+    "making": ""
+   },
+   "holdout": true
+  },
+  {
+   "id": "T29",
+   "part": "block",
+   "statement": "安全系数至少 2.5，最大变形不超过 0.3 mm，找最轻的形状",
+   "answer": {
+    "safety": 2.5,
+    "move": 0.3
+   },
+   "holdout": true
+  },
+  {
+   "id": "T30",
+   "part": "block",
+   "statement": "Make it as light as possible with a safety factor of at least 3",
+   "answer": {
+    "safety": 3
+   },
+   "holdout": true
+  },
+  {
+   "id": "T31",
+   "part": "block",
+   "statement": "Lightest shape with factor of safety 2, displacement under 0.5 mm, milled from the top only",
+   "answer": {
+    "safety": 2,
+    "move": 0.5,
+    "making": "one+z"
+   },
+   "holdout": true
+  },
+  {
+   "id": "T32",
+   "part": "block",
+   "statement": "越轻越好，安全系数 1.8，板件切割，沿 y 方向等截面",
+   "answer": {
+    "safety": 1.8,
+    "making": "eveny"
+   },
+   "holdout": true
   }
  ]
 }

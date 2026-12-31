@@ -1,0 +1,31 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "299bc3fa6756c68ca4b5ae597b6cafdd2d589f29a88934f3d2d67702814999f4",
+  "response": {
+    "id": "07b75033-f993-498f-894b-c45b9cbea3b8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": null,
+        "quote": "machined from one side only",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "From which side should the cutter enter the part (+x, -x, +y, -y, +z, or -z)?",
+        "What safety factor should the optimized part meet (since no amount of material to keep was given)?"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

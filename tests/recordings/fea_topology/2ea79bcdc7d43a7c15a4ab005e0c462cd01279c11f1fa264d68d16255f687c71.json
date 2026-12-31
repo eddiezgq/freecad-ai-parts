@@ -1,0 +1,34 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-topology/2",
+  "request_key": "2ea79bcdc7d43a7c15a4ab005e0c462cd01279c11f1fa264d68d16255f687c71",
+  "response": {
+    "id": "msg_011CiYGwe2rq2kKorhr1mWGo",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 33.3,
+          "quote": "Remove a third of the material"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "z",
+        "quote": "cast in a two-part mold that opens up and down",
+        "way": "two_sides"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}
