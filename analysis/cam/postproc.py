@@ -228,7 +228,7 @@ def _header_items(prog, machine, sim_res, post):
 
 
 def _op_dmax(op):
-    xs = [mv["x"] for mv in op["moves"] if mv.get("t") in ("feed", "thread") and "x" in mv]
+    xs = [mv["x"] for mv in op["moves"] if mv.get("t") in ("feed", "thread", "arc") and "x" in mv]
     return max(xs) if xs else 0.0
 
 
@@ -340,9 +340,13 @@ def _lathe(prog, machine, sim_res, post, dialect):
                 continue
             mv = moves[i]
             i += 1
-            if mv["t"] not in ("rapid", "feed", "thread"):
+            if mv["t"] not in ("rapid", "feed", "thread", "arc"):
                 continue
-            g = {"rapid": "G0" if sie else "G00", "feed": "G1" if sie else "G01", "thread": "G33" if sie else "G32"}[mv["t"]]
+            if mv["t"] == "arc":                    # 车削圆弧（ADR-0373）：G02 / G03 X Z I K，I 半径值增量
+                g = ("G2" if sie else "G02") if mv["cw"] else ("G3" if sie else "G03")
+                ik = _post.lathe_ik_words(mv, pos, num)
+            else:
+                g = {"rapid": "G0" if sie else "G00", "feed": "G1" if sie else "G01", "thread": "G33" if sie else "G32"}[mv["t"]]
             ax = []
             for a in ("x", "z"):
                 if abs(pos[a] - mv[a]) > 5e-4:
@@ -359,10 +363,12 @@ def _lathe(prog, machine, sim_res, post, dialect):
             mode = g
             w += cw
             w += ax
+            if mv["t"] == "arc":
+                w += ik
             if mv["t"] == "thread":
                 w.append(("K" if sie else "F") + num(mv["pitch"], 4))
                 last_f = None
-            elif mv["t"] == "feed" and mv.get("f") != last_f:
+            elif mv["t"] in ("feed", "arc") and mv.get("f") != last_f:
                 w.append("F" + fnum(mv["f"], 3))
                 last_f = mv["f"]
             if first:
@@ -1460,6 +1466,8 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     on, tol = _arcfit.enabled(cfg)
     if on and kind == "mill":                        # 圆弧（ADR-0180）：与仿真用的程序同一个拟合
         prog = _arcfit.apply(prog, tol, helix=_arcfit.helix_ok(cfg), planes=_arcfit.planes_ok(cfg))   # 螺旋（ADR-0307）、G18 / G19（ADR-0361）
+    elif on and _arcfit.lathe_ok(cfg):               # 车削圆弧（ADR-0373）
+        prog = _arcfit.apply_lathe(prog, tol)
     dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
