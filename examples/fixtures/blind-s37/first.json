@@ -1,0 +1,272 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "ADR-0260 S37 第六次盲测成绩：程序停在开跑前的提交，每件从头选路一次；MyCNC 的件只记名字和成绩",
+ "program": "13137208",
+ "limit_s": 2700,
+ "totals": {
+  "of": 20,
+  "with_fixture": 13,
+  "goal": 15,
+  "met": false,
+  "by_source": {
+   "nist": [
+    3,
+    10
+   ],
+   "mycnc": [
+    10,
+    10
+   ]
+  },
+  "by_route": {
+   "adapt": 8,
+   "ready": 3,
+   "special": 2
+  },
+  "guess_right": 5,
+  "gaps": {
+   "卡盘软爪的台阶太浅": 2,
+   "小圆件没有夹头": 2,
+   "没算完": 1,
+   "件太小、面太少": 1,
+   "会压出印子": 1
+  }
+ },
+ "rows": [
+  {
+   "id": "edm_serr_edge_clamp_412_158_i",
+   "source": "nist",
+   "kind": "块",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.71,
+   "make": [],
+   "plate_holes": 9,
+   "seconds": 122
+  },
+  {
+   "id": "edm_spacer1_67",
+   "source": "nist",
+   "kind": "块",
+   "guess": "ready",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 23.0,
+   "make": [],
+   "plate_holes": 0,
+   "seconds": 5
+  },
+  {
+   "id": "edm_hmj",
+   "source": "nist",
+   "kind": "块",
+   "guess": "adapt",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 4.52,
+   "make": [],
+   "plate_holes": 0,
+   "seconds": 18
+  },
+  {
+   "id": "edm_outer_bb",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "卡盘软爪的台阶太浅",
+   "why": "外圆从端面往上 8.7 mm 才开始（大倒角），规则只认 3 mm 以内；端面离外圆 5 mm，5 mm 宽的台阶够不到。程序报的“没有竖直的圆柱面”是错话",
+   "seconds": 37
+  },
+  {
+   "id": "edm_shaft_sleeve",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": "special",
+   "route": null,
+   "gap": "小圆件没有夹头",
+   "why": "外圆 Ø34.3，三个 30 mm 宽的软爪互相碰；库里没有弹簧夹头",
+   "seconds": 604
+  },
+  {
+   "id": "edm_part8_sdrc_i_deas",
+   "source": "nist",
+   "kind": "盘套",
+   "guess": null,
+   "route": null,
+   "gap": "没算完",
+   "why": "2700 秒没算完；停下来以前改一改、改零件、平口钳都没成，卡盘自己到时间没算完",
+   "error": "timeout",
+   "seconds": 2700
+  },
+  {
+   "id": "edm_part12_sdrc_i_deas",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "special",
+   "route": null,
+   "gap": "小圆件没有夹头",
+   "why": "外圆 Ø27，三个软爪互相碰；软钳口摆得下，别的检查没过",
+   "seconds": 107
+  },
+  {
+   "id": "edm_bail_arm",
+   "source": "nist",
+   "kind": "叉架",
+   "guess": "special",
+   "route": null,
+   "gap": "件太小、面太少",
+   "why": "44 × 15 × 29 mm 的小弯臂，没有正对的侧面，找不到两个上下都是实体的压点",
+   "seconds": 25
+  },
+  {
+   "id": "edm_rotor",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "special",
+   "route": null,
+   "gap": "会压出印子",
+   "why": "软钳口夹得住，接触压强 869 MPa，超过不留印的上限 392 MPa；另外外圆 Ø23 太细，软爪互相碰",
+   "seconds": 338
+  },
+  {
+   "id": "edm_part59_sdrc_i_deas",
+   "source": "nist",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": null,
+   "gap": "卡盘软爪的台阶太浅",
+   "why": "外圆 Ø93 的端面下面还伸出 21.5 mm，软爪台阶只垫高 15 mm，碰到卡盘面；软钳口到时间没算完",
+   "seconds": 1745
+  },
+  {
+   "id": "mc_zfuehrungshalter",
+   "source": "mycnc",
+   "kind": "板",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 8.78,
+   "make": [],
+   "plate_holes": 8,
+   "seconds": 114
+  },
+  {
+   "id": "mc_motorhalterplatteisel",
+   "source": "mycnc",
+   "kind": "板",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.69,
+   "make": [],
+   "plate_holes": 9,
+   "seconds": 208
+  },
+  {
+   "id": "mc_aachse",
+   "source": "mycnc",
+   "kind": "板",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.53,
+   "make": [],
+   "plate_holes": 8,
+   "seconds": 61
+  },
+  {
+   "id": "mc_x_winkel",
+   "source": "mycnc",
+   "kind": "块",
+   "guess": "adapt",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 6.25,
+   "make": [
+    "专用件"
+   ],
+   "plate_holes": 6,
+   "seconds": 250
+  },
+  {
+   "id": "mc_loslagerhalterisel",
+   "source": "mycnc",
+   "kind": "块",
+   "guess": "ready",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.17,
+   "make": [],
+   "plate_holes": 9,
+   "seconds": 143
+  },
+  {
+   "id": "mc_wellenhalter",
+   "source": "mycnc",
+   "kind": "块",
+   "guess": "ready",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 8.06,
+   "make": [
+    "照零件加工的钳口、爪"
+   ],
+   "plate_holes": 0,
+   "seconds": 39
+  },
+  {
+   "id": "mc_aachsellagerl",
+   "source": "mycnc",
+   "kind": "块",
+   "guess": "special",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 6.74,
+   "make": [],
+   "plate_holes": 9,
+   "seconds": 36
+  },
+  {
+   "id": "mc_lagerdeckell",
+   "source": "mycnc",
+   "kind": "盘套",
+   "guess": "part",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 20.1,
+   "make": [
+    "专用件"
+   ],
+   "plate_holes": 6,
+   "seconds": 37
+  },
+  {
+   "id": "mc_aufspannplatte",
+   "source": "mycnc",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": "ready",
+   "family": "vise",
+   "s_star": 20.1,
+   "make": [],
+   "plate_holes": 0,
+   "seconds": 35
+  },
+  {
+   "id": "mc_wellel",
+   "source": "mycnc",
+   "kind": "轴",
+   "guess": "special",
+   "route": "adapt",
+   "family": "soft",
+   "s_star": 8.11,
+   "make": [
+    "照零件加工的钳口、爪"
+   ],
+   "plate_holes": 0,
+   "seconds": 27
+  }
+ ]
+}
