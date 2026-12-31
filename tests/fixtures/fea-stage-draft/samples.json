@@ -1,0 +1,766 @@
+{
+ "note": "一句话排加载顺序的样例（细则-F24 PR ③）。系数是每一步结束时的总量。holdout：不参与改提示词的留出样例",
+ "models": {
+  "slab": {
+   "cases": [
+    {
+     "id": "press",
+     "name": "压紧",
+     "what": "压力，合力 8000 N，方向 -z",
+     "force_n": 8000
+    },
+    {
+     "id": "push",
+     "name": "横推",
+     "what": "力，合力 2400 N，方向 +x",
+     "force_n": 2400
+    }
+   ],
+   "displacement": null,
+   "bolts": false
+  },
+  "bolted": {
+   "cases": [
+    {
+     "id": "side",
+     "name": "横向力",
+     "what": "力，合力 4000 N，方向 +x",
+     "force_n": 4000
+    },
+    {
+     "id": "pull",
+     "name": "拉力",
+     "what": "力，合力 10000 N，方向 +z",
+     "force_n": 10000
+    }
+   ],
+   "displacement": null,
+   "bolts": true
+  },
+  "moved": {
+   "cases": [
+    {
+     "id": "clamp",
+     "name": "夹紧",
+     "what": "压力，合力 5000 N，方向 -z",
+     "force_n": 5000
+    }
+   ],
+   "displacement": "沿 x 0.2 mm",
+   "bolts": false
+  }
+ },
+ "samples": [
+  {
+   "id": "S1",
+   "model": "slab",
+   "statement": "先压紧，再横推，最后都松开",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "model": "slab",
+   "statement": "先压紧，再横推到 1.5 倍，然后把横推力撤掉",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1.5
+      }
+     },
+     {
+      "factors": {
+       "press": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "model": "slab",
+   "statement": "压紧以后加 3 千牛横向力，再松开压紧力",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1.25
+      }
+     },
+     {
+      "factors": {
+       "push": 1.25
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "model": "slab",
+   "statement": "分三步：压紧；横推一半；横推加足",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 0.5
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S5",
+   "model": "slab",
+   "statement": "压紧，往前推，再反方向推同样大",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": -1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S6",
+   "model": "slab",
+   "statement": "先压到 50%，再压到 100%，然后横推 120%",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 0.5
+      }
+     },
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1.2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S7",
+   "model": "slab",
+   "statement": "Press first, then push sideways, then release the push.",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S8",
+   "model": "slab",
+   "statement": "Clamp it, push with 1.2 kN, then take everything off.",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 0.5
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S9",
+   "model": "slab",
+   "statement": "先压紧，再加热到 80 度",
+   "answer": {
+    "ask": [
+     "热",
+     "温",
+     "工况",
+     "80"
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "model": "slab",
+   "statement": "压紧",
+   "answer": {
+    "ask": [
+     "后面",
+     "只有一步",
+     "再",
+     "接"
+    ]
+   }
+  },
+  {
+   "id": "S11",
+   "model": "bolted",
+   "statement": "先拧紧螺栓，再加横向力，最后松开",
+   "answer": {
+    "stages": [
+     {
+      "factors": {}
+     },
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S12",
+   "model": "bolted",
+   "statement": "拧紧以后先加拉力，再加上 5 kN 横向力",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "pull": 1
+      }
+     },
+     {
+      "factors": {
+       "pull": 1,
+       "side": 1.25
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S13",
+   "model": "bolted",
+   "statement": "拧紧螺栓后看一下状态，然后横向力加到两倍",
+   "answer": {
+    "stages": [
+     {
+      "factors": {}
+     },
+     {
+      "factors": {
+       "side": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S14",
+   "model": "bolted",
+   "statement": "横向力加足，再加拉力的一半，再把横向力撤掉",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {
+       "side": 1,
+       "pull": 0.5
+      }
+     },
+     {
+      "factors": {
+       "pull": 0.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S15",
+   "model": "bolted",
+   "statement": "Tighten the bolts, apply the side load, then add the full pull, then remove both.",
+   "answer": {
+    "stages": [
+     {
+      "factors": {}
+     },
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {
+       "side": 1,
+       "pull": 1
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S16",
+   "model": "bolted",
+   "statement": "横向力正反来回推两次",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {
+       "side": -1
+      }
+     },
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {
+       "side": -1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S17",
+   "model": "moved",
+   "statement": "先夹紧，再推过去，再拉回原位",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S18",
+   "model": "moved",
+   "statement": "夹紧，推到位，夹紧力减到一半",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {
+       "clamp": 0.5
+      },
+      "displacement_factor": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "S19",
+   "model": "moved",
+   "statement": "Clamp, slide it halfway, then slide it all the way.",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0.5
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "S20",
+   "model": "moved",
+   "statement": "先夹紧，推过去，松开夹紧",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {},
+      "displacement_factor": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "S21",
+   "model": "slab",
+   "statement": "先把它压住，压住不动，慢慢把横向力加到三分之一，再加到三分之二，再加满",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 0.3333333333333333
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 0.6666666666666666
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S22",
+   "model": "slab",
+   "statement": "横推力给 4.8 千牛之前先压紧，推完之后压紧力减半",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 2
+      }
+     },
+     {
+      "factors": {
+       "press": 0.5,
+       "push": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S23",
+   "model": "slab",
+   "statement": "First clamp down fully. Then push at 150 percent. Finally drop the clamp to 25 percent while the push stays.",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      }
+     },
+     {
+      "factors": {
+       "press": 1,
+       "push": 1.5
+      }
+     },
+     {
+      "factors": {
+       "press": 0.25,
+       "push": 1.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S24",
+   "model": "slab",
+   "statement": "先推，再压紧",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "push": 1
+      }
+     },
+     {
+      "factors": {
+       "push": 1,
+       "press": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S25",
+   "model": "bolted",
+   "statement": "螺栓拧好，横向力 2 kN，再 4 kN，再 6 kN",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "side": 0.5
+      }
+     },
+     {
+      "factors": {
+       "side": 1
+      }
+     },
+     {
+      "factors": {
+       "side": 1.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "S26",
+   "model": "bolted",
+   "statement": "先加拉力到八成，保持拉力加横向力，最后全部卸掉看残余滑移",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "pull": 0.8
+      }
+     },
+     {
+      "factors": {
+       "pull": 0.8,
+       "side": 1
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S27",
+   "model": "bolted",
+   "statement": "After tightening, pull with 12 kN, then unload.",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "pull": 1.2
+      }
+     },
+     {
+      "factors": {}
+     }
+    ]
+   }
+  },
+  {
+   "id": "S28",
+   "model": "bolted",
+   "statement": "拧紧，加横向力，转动 30 度",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "转",
+     "30",
+     "工况"
+    ]
+   }
+  },
+  {
+   "id": "S29",
+   "model": "moved",
+   "statement": "夹紧之后推一半，退回来，再推到底",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0.5
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "S30",
+   "model": "moved",
+   "statement": "Slide it with only half the clamp force, then raise the clamp to full.",
+   "holdout": true,
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "clamp": 0.5
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {
+       "clamp": 1
+      },
+      "displacement_factor": 1
+     }
+    ]
+   }
+  }
+ ]
+}
