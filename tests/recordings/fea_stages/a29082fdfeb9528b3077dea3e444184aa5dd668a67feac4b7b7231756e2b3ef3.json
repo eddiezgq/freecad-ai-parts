@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "a29082fdfeb9528b3077dea3e444184aa5dd668a67feac4b7b7231756e2b3ef3",
   "response": {
-    "id": "a1bcc57d-6bba-4e00-8258-f10876552ffa",
+    "id": "af6cb959-3066-4f6f-8dad-976feb023f66",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -27,7 +27,7 @@
               "value": 0.5
             }
           ],
-          "name": "滑动（一半夹紧力）",
+          "name": "半夹紧力滑动",
           "quote": "Slide it with only half the clamp force"
         },
         {
@@ -41,13 +41,13 @@
             {
               "case": "clamp",
               "how": "full",
-              "quote": "then raise the clamp to full",
+              "quote": "raise the clamp to full",
               "reverse": false,
               "unit": null,
               "value": null
             }
           ],
-          "name": "夹紧力加到全量",
+          "name": "夹紧力提到全值",
           "quote": "then raise the clamp to full"
         }
       ]

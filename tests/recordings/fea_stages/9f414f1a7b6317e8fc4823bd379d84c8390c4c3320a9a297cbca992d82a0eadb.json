@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "9f414f1a7b6317e8fc4823bd379d84c8390c4c3320a9a297cbca992d82a0eadb",
   "response": {
-    "id": "5d28ea1f-97e7-4ec9-987f-f850820f0ac8",
+    "id": "e55e78ee-12b0-4471-8adc-444d1a453830",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -28,13 +28,13 @@
             }
           ],
           "name": "夹紧",
-          "quote": "夹紧"
+          "quote": "夹紧之后"
         },
         {
           "displacement": {
             "how": "times",
             "quote": "推一半",
-            "reverse": false,
+            "reverse": true,
             "value": 0.5
           },
           "loads": [
@@ -74,7 +74,7 @@
           "displacement": {
             "how": "full",
             "quote": "再推到底",
-            "reverse": false,
+            "reverse": true,
             "value": null
           },
           "loads": [

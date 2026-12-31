@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "327468d1f5b0bef0494a15ec99cb27ed579cb5141f7a0b9d79a0fcc6fd51de3b",
   "response": {
-    "id": "cdf198b4-4f94-42ef-8917-d5d9f7170e9e",
+    "id": "3af57364-913a-45b5-9c55-e10716eaf3d3",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -22,7 +22,7 @@
               "value": 50
             }
           ],
-          "name": "压到 50%",
+          "name": "压到50%",
           "quote": "先压到 50%"
         },
         {
@@ -37,7 +37,7 @@
               "value": 100
             }
           ],
-          "name": "压到 100%",
+          "name": "压到100%",
           "quote": "再压到 100%"
         },
         {
@@ -60,7 +60,7 @@
               "value": 120
             }
           ],
-          "name": "横推 120%",
+          "name": "横推120%",
           "quote": "然后横推 120%"
         }
       ]

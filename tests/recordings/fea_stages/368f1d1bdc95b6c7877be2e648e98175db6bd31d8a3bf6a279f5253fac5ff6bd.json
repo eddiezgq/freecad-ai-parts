@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "368f1d1bdc95b6c7877be2e648e98175db6bd31d8a3bf6a279f5253fac5ff6bd",
   "response": {
-    "id": "dac5b635-ea52-4608-ac48-db972aa3fc23",
+    "id": "424d74df-eb62-4437-b928-b21e66ed15b4",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -16,7 +16,7 @@
             {
               "case": "press",
               "how": "full",
-              "quote": "压紧以后",
+              "quote": "压紧以后加 3 千牛横向力",
               "reverse": false,
               "unit": null,
               "value": null
@@ -26,11 +26,12 @@
           "quote": "压紧以后加 3 千牛横向力"
         },
         {
+          "displacement": null,
           "loads": [
             {
               "case": "press",
               "how": "full",
-              "quote": "压紧以后",
+              "quote": "压紧以后加 3 千牛横向力",
               "reverse": false,
               "unit": null,
               "value": null
@@ -40,21 +41,22 @@
               "how": "force",
               "quote": "加 3 千牛横向力",
               "reverse": false,
-              "unit": "kN",
+              "unit": "千牛",
               "value": 3
             }
           ],
           "name": "加横向力",
-          "quote": "加 3 千牛横向力"
+          "quote": "压紧以后加 3 千牛横向力"
         },
         {
+          "displacement": null,
           "loads": [
             {
               "case": "push",
               "how": "force",
               "quote": "加 3 千牛横向力",
               "reverse": false,
-              "unit": "kN",
+              "unit": "千牛",
               "value": 3
             }
           ],

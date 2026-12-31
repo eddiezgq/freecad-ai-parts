@@ -3,13 +3,19 @@
   "prompt_version": "fea-stages/2",
   "request_key": "55119bb7f9ad00d99e7f78cc89dab22ae27908d591d66b87be59cacc7a20e759",
   "response": {
-    "id": "6dc70e80-ff7c-435f-bedc-508d3061733d",
+    "id": "414537e3-621d-4464-bb05-f30117b19ab4",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
     "tool_input": {
       "questions": [],
       "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓",
+          "quote": "拧紧以后"
+        },
         {
           "displacement": null,
           "loads": [

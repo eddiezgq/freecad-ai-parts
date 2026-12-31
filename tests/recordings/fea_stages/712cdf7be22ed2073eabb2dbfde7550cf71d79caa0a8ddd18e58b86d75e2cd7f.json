@@ -3,14 +3,13 @@
   "prompt_version": "fea-stages/2",
   "request_key": "712cdf7be22ed2073eabb2dbfde7550cf71d79caa0a8ddd18e58b86d75e2cd7f",
   "response": {
-    "id": "f317683a-20e1-45f6-aad9-408f3140ec93",
+    "id": "e0d296f8-fffc-4f62-99ab-b50c825c5aec",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
     "tool_input": {
       "questions": [
-        "原话里的“加热到 80 度”在工况清单里没有对应的载荷工况（清单里只有 press 压紧和 push 横推）。这一步是否也要一起排进去？如果要排，请说明它对应哪个工况、用什么方式表示；如果不需要，我就只排“先压紧”这一步。",
-        "“压紧”对应的就是清单里的 press（8000 N，-z）吗？还是另有所指？"
+        "原话里的“加热到 80 度”（升温载荷）在工况清单里没有对应的工况，无法安排。请问这一步要不要算，或者对应哪个工况？"
       ],
       "stages": [
         {
@@ -25,7 +24,7 @@
               "value": null
             }
           ],
-          "name": "先压紧",
+          "name": "压紧",
           "quote": "先压紧"
         }
       ]

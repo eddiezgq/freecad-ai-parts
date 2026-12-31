@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "9d893e13a44c95fd99d5d0e450d565e0ba51a7db3ee8452bc7b7f21073f4c92b",
   "response": {
-    "id": "d0b57902-f33c-4286-a430-28c8c7112f83",
+    "id": "1e8f7d09-3762-4ee7-b435-2bfe2510c2e8",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -22,7 +22,7 @@
               "value": null
             }
           ],
-          "name": "First clamp down fully",
+          "name": "Clamp down fully",
           "quote": "First clamp down fully."
         },
         {
@@ -45,7 +45,7 @@
               "value": 150
             }
           ],
-          "name": "push at 150 percent",
+          "name": "Push at 150 percent",
           "quote": "Then push at 150 percent."
         },
         {
@@ -68,7 +68,7 @@
               "value": 150
             }
           ],
-          "name": "drop the clamp to 25 percent",
+          "name": "Drop the clamp to 25 percent",
           "quote": "Finally drop the clamp to 25 percent while the push stays."
         }
       ]

@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "3f08a48b4a08578f6ee4309b6a5b60899f09201d33c30d7c720847255df42d77",
   "response": {
-    "id": "2bd7327f-4429-4366-a32b-8aa3610616b6",
+    "id": "3ba28f84-96b6-4fae-92be-57a8586db181",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -47,7 +47,7 @@
               "value": null
             }
           ],
-          "name": "slide halfway",
+          "name": "slide it halfway",
           "quote": "slide it halfway"
         },
         {
@@ -67,7 +67,7 @@
               "value": null
             }
           ],
-          "name": "slide all the way",
+          "name": "slide it all the way",
           "quote": "slide it all the way"
         }
       ]

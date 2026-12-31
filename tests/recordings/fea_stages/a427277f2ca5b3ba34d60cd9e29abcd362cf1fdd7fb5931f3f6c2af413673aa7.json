@@ -3,43 +3,15 @@
   "prompt_version": "fea-stages/2",
   "request_key": "a427277f2ca5b3ba34d60cd9e29abcd362cf1fdd7fb5931f3f6c2af413673aa7",
   "response": {
-    "id": "ecd72106-bb99-4da9-bb9d-3d993e3cd690",
+    "id": "0c6c1743-fcbe-465b-a14b-85730ade4757",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
     "tool_input": {
-      "questions": [],
+      "questions": [
+        "原话里推的方向只看横向力 side 吗？工况清单里还有拉力 pull（10000 N，+z），它在这些来回推的步骤中要不要一起加？"
+      ],
       "stages": [
-        {
-          "displacement": null,
-          "loads": [
-            {
-              "case": "side",
-              "how": "full",
-              "quote": "横向力正反来回推",
-              "reverse": false,
-              "unit": null,
-              "value": null
-            }
-          ],
-          "name": "横向力正向推到满值",
-          "quote": "横向力正反来回推"
-        },
-        {
-          "displacement": null,
-          "loads": [
-            {
-              "case": "side",
-              "how": "full",
-              "quote": "横向力正反来回推",
-              "reverse": true,
-              "unit": null,
-              "value": null
-            }
-          ],
-          "name": "横向力反向推回",
-          "quote": "横向力正反来回推"
-        },
         {
           "displacement": null,
           "loads": [
@@ -52,7 +24,7 @@
               "value": null
             }
           ],
-          "name": "横向力正向再推",
+          "name": "横向力正向推",
           "quote": "横向力正反来回推两次"
         },
         {
@@ -67,7 +39,37 @@
               "value": null
             }
           ],
-          "name": "横向力反向再推回",
+          "name": "横向力反向推",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力正向推（第二次）",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力反向推（第二次）",
           "quote": "横向力正反来回推两次"
         }
       ]

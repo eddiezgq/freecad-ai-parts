@@ -3,7 +3,7 @@
   "prompt_version": "fea-stages/2",
   "request_key": "ab43283a02f7d7ebeca2426a4c64645573e5d38dc21595ebe1f014b559c15703",
   "response": {
-    "id": "e5cfbf4d-e76a-4210-b570-83de00a73dc6",
+    "id": "3cc254ca-f105-4f53-ae6d-f62efbe69d9a",
     "model": "deepseek-chat",
     "provider": "deepseek",
     "simulated": false,
@@ -54,7 +54,7 @@
           "displacement": {
             "how": "none",
             "quote": "再拉回原位",
-            "reverse": false,
+            "reverse": true,
             "value": null
           },
           "loads": [
