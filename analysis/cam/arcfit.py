@@ -91,6 +91,95 @@ def apply(prog: dict, tol: float = FIT_TOL_MM, helix: bool = False, planes: bool
     return out
 
 
+LATHE_RTOL_MM = 0.005        # 车削圆弧沿半径方向离折线的上限（ADR-0373）：车削比对（sim.simulate_turn）按半径、允差 0.01，留一半
+LATHE_FAMILIES = ("fanuc", "gsk", "hnc", "siemens", "okuma")     # 车削圆弧 G02 / G03 X Z I K（ADR-0373）；发格、NUM 圆弧写法没做（同铣削，ADR-0180）
+
+
+def lathe_ok(cfg: dict | None) -> bool:
+    """这家车床写不写圆弧（ADR-0373）：仿真用的程序与正式程序用同一个判断"""
+    return (cfg or {}).get("family") in LATHE_FAMILIES
+
+
+def apply_lathe(prog: dict, tol: float = FIT_TOL_MM) -> dict:
+    """车削程序：切削折线在 (Z, 半径) 平面拟合成圆弧（ADR-0373）；固定循环展开的那几段不动（循环自己出轮廓），循环下标跟着改。
+    车铣的铣削段、双主轴交接、走心机送料段不动。原程序不动"""
+    out = {**prog, "ops": []}
+    for op in prog.get("ops") or []:
+        if op.get("interp") or op.get("twin") or op.get("swiss") or not op.get("moves"):
+            out["ops"].append(op)
+            continue
+        cyc = op.get("cycles") or []
+        locked = {i for c in cyc for i in range(c["i0"], c["i1"])}
+        moves, idx = _fit_lathe(op["moves"], tol, locked)
+        op2 = {**op, "moves": moves}
+        if cyc:
+            op2["cycles"] = [{**c, "i0": idx[c["i0"]], "i1": idx[c["i1"]]} for c in cyc]
+        out["ops"].append(op2)
+    return out
+
+
+def _lathe_feed(mv, k, locked):
+    return mv.get("t") == "feed" and "x" in mv and "z" in mv and not mv.get("comp") and k not in locked
+
+
+def _fit_lathe(moves, tol, locked):
+    """→ (新动作表, 旧下标 → 新下标)。圆弧动作：t = arc、x（直径）z 终点、cz cr 圆心（Z、半径）、cw（在 Z 向右、半径向上的平面里看）"""
+    out: list[dict] = []
+    idx: dict[int, int] = {}
+    pos = None                                     # (z, 半径)
+    k, n = 0, len(moves)
+    while k < n:
+        mv = moves[k]
+        idx[k] = len(out)
+        if pos is None or not _lathe_feed(mv, k, locked):
+            out.append(mv)
+            if mv.get("t") in ("rapid", "feed", "thread") and "x" in mv and "z" in mv:
+                pos = (mv["z"], mv["x"] / 2)
+            elif mv.get("t") != "comment":
+                pos = None
+            k += 1
+            continue
+        f0, e = mv.get("f"), k
+        while e < n and _lathe_feed(moves[e], e, locked) and moves[e].get("f") == f0:
+            idx[e] = len(out)
+            e += 1
+        run = moves[k:e]
+        if len(run) < MIN_SEGS:
+            out += run
+        else:
+            P = np.array([pos] + [(m["z"], m["x"] / 2) for m in run], float)
+            last = 0
+            for i, j, cz, cr, cw in _arc_runs(P, tol, LATHE_RTOL_MM):
+                out += run[last:i]
+                m = run[j - 1]
+                out.append({"t": "arc", "x": m["x"], "z": m["z"], "cz": float(cz), "cr": float(cr), "cw": bool(cw), "f": m.get("f")})
+                last = j
+            out += run[last:]
+        pos = (run[-1]["z"], run[-1]["x"] / 2)
+        k = e
+    idx[n] = len(out)
+    return out, idx
+
+
+def lathe_ik(mv, start, fmt) -> tuple[str, str]:
+    """车削圆弧的 I（半径值）、K：圆心相对**写出来的**起点（X 直径、Z 按 fmt 舍入），与 ij 同样在舍入网格的 9 个点里取
+    写出来的起点、终点到圆心半径差最小的；I、K 本身落在网格上，回读的圆心就是这里选的（ADR-0373）"""
+    nd = len(fmt(0.1234567891).split(".")[1]) if "." in fmt(0.1234567891) else 0
+    q = 10.0 ** -nd
+    z0, r0 = float(fmt(start[1])), float(fmt(start[0])) / 2
+    z1, r1 = float(fmt(mv["z"])), float(fmt(mv["x"])) / 2
+    bi, bk = round((mv["cr"] - r0) / q), round((mv["cz"] - z0) / q)
+    best = None
+    for di in (-1, 0, 1):
+        for dk in (-1, 0, 1):
+            i, kk = (bi + di) * q, (bk + dk) * q
+            cr, cz = r0 + i, z0 + kk
+            key = (round(abs(math.hypot(z0 - cz, r0 - cr) - math.hypot(z1 - cz, r1 - cr)), 12), math.hypot(cz - mv["cz"], cr - mv["cr"]))
+            if best is None or key < best[0]:
+                best = (key, i, kk)
+    return fmt(best[1]), fmt(best[2])
+
+
 def _line_ok(P, i, j, tol):
     """P[i+1..j-1] 都在线段 P[i]→P[j] 上（距离 ≤ tol）且顺着走（投影单调、不回头）"""
     a, b = P[i], P[j]
@@ -173,8 +262,10 @@ def _circle(p, q, r):
     return ux, uy, math.hypot(ax - ux, ay - uy)
 
 
-def _check(P, i, j, tol):
-    """P[i..j] 拟合成一段圆弧行不行：行 → (cx, cy, cw)，不行 → None"""
+def _check(P, i, j, tol, rtol=None):
+    """P[i..j] 拟合成一段圆弧行不行：行 → (cx, cy, cw)，不行 → None。
+    rtol（车削，ADR-0373）：P 是 (Z, 半径)，圆弧与折线沿半径方向的差也不超过它——车削比对按每个 Z 的半径比，
+    陡的地方法向差 Δn 在半径方向是 Δn / cos φ（φ 是弦与 Z 轴的夹角），近乎竖直的一段照写直线"""
     if j - i < MIN_SEGS:
         return None
     c = _circle(P[i], P[(i + j) // 2], P[j])
@@ -199,16 +290,23 @@ def _check(P, i, j, tol):
     # 每段弦对应的圆心角不能大到弦与圆弧差过允差（单段太长时中点判据已经管住；这里防止只有 3 点却跨过大角）
     if np.any(R * (1 - np.cos(np.abs(da) / 2)) > tol + 1e-12):
         return None
+    if rtol is not None:
+        dv = np.abs(d - R)
+        dn = R * (1 - np.cos(np.abs(da) / 2)) + np.maximum(dv[1:], dv[:-1])
+        ch = np.diff(pts, axis=0)
+        cphi = np.abs(ch[:, 0]) / np.maximum(np.hypot(ch[:, 0], ch[:, 1]), 1e-12)
+        if np.any(dn > rtol * cphi + 1e-12):
+            return None
     return cx, cy, bool(da[0] < 0)
 
 
-def _arc_runs(P, tol):
+def _arc_runs(P, tol, rtol=None):
     """P（n×2 点，P[0] 是起点）里能拟合的段：[(i, j, cx, cy, cw)]，i < j 是点的下标；贪心从前往后，倍增再二分找最长"""
     n = len(P) - 1
     out = []
     i = 0
     while i <= n - MIN_SEGS:
-        if _check(P, i, i + MIN_SEGS, tol) is None:
+        if _check(P, i, i + MIN_SEGS, tol, rtol) is None:
             i += 1
             continue
         good, step = i + MIN_SEGS, MIN_SEGS
@@ -217,7 +315,7 @@ def _arc_runs(P, tol):
             j = min(good + step, n)
             if j == good:
                 break
-            if _check(P, i, j, tol) is not None:
+            if _check(P, i, j, tol, rtol) is not None:
                 good = j
                 step *= 2
             else:
@@ -227,12 +325,12 @@ def _arc_runs(P, tol):
             lo, hi = good, bad
             while hi - lo > 1:
                 m = (lo + hi) // 2
-                if _check(P, i, m, tol) is not None:
+                if _check(P, i, m, tol, rtol) is not None:
                     lo = m
                 else:
                     hi = m
             good = lo
-        cx, cy, cw = _check(P, i, good, tol)
+        cx, cy, cw = _check(P, i, good, tol, rtol)
         out.append((i, good, cx, cy, cw))
         i = good
     return out
