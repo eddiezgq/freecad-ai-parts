@@ -503,6 +503,21 @@ sources:
         title: NIST Engineering Design Model Repository，STEP 模型
         version: 提交 dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a（2026-12-27 取；20 件各自的 SHA-256 在 examples/fixtures/blind-s25/list.json）
         url: https://github.com/usnistgov/engineering-design-models
+  - id: mycnc
+    vendor: MyCNC 开源桌面铣床（Martin Allemann）
+    url: https://github.com/mallemann/mycnc
+    terms_url: https://github.com/mallemann/mycnc/blob/main/LICENSE
+    categories: [workpiece_model]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-30 核实仓库 LICENSE：硬件设计按 CERN-OHL-S-2.0（强互惠）发布，文字和图片按 CC BY-SA 4.0。
+      只拿来做盲测的输入：模型、算出来的几何、夹具方案和图都不进本仓库，只记零件名、文件指纹和成绩。
+    documents:
+      - id: src-mycnc-v4-step
+        title: MyCNC V4 整机 STEP（cad/step/MyCNC_V4.step）
+        version: 提交 5846dce3f98311d8d9032bb9582e95d1b7261ef6（2026-12-30 取；拆出的单件各自的 SHA-256 在 examples/fixtures/blind-s37/list.json）
+        url: https://github.com/mallemann/mycnc
   - id: wenquest-parts
     vendor: 问渠（张国庆的 wenquest 仓库与本仓库的示例零件）
     url: https://github.com/eddiezgq/WenQuest
