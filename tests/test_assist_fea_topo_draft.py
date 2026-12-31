@@ -99,3 +99,17 @@ def test_recorded_models_pass(provider):
     """真模型的录制（.github/workflows/fea-draft-eval.yml，part=topo）：逐项错误率单侧 95 % 上界 ≤ 10 %"""
     r = X.evaluate(RecordedClient(X.RECORDINGS_DIR), model=provider_model(provider))
     assert r["passed"], [x for x in r["rows"] if x["errors"]]
+
+
+def test_goal_is_taken_only_when_no_amount_is_given():
+    """只说安全系数 → 找最轻；两样都说 → 按用料算，安全系数写进说明，也不追问（12-30 录制时 Claude 七个样例多问了一句）"""
+    part = {"size": [100, 40, 60], "cases": []}
+    sf = {"value": 2, "quote": "安全系数 2"}
+    r = X.verify({"amounts": [], "safety": sf, "move": {"value": 0.5, "unit": "mm", "quote": "变形不超过 0.5 mm"}, "questions": ["留下多少材料？"]}, "安全系数 2，变形不超过 0.5 mm，越轻越好", part)
+    assert r["config"]["safety"] == 2 and r["config"]["move"] == 0.5 and r["questions"] == [] and r["config"]["ratios"] == []
+    r = X.verify({"amounts": [{"kind": "removed", "percent": 50, "quote": "减重 50%"}], "safety": sf, "questions": []}, "减重 50%，安全系数 2", part)
+    assert r["config"]["ratios"] == [50] and "safety" not in r["config"] and any("安全系数 2" in n for n in r["notes"])
+    r = X.verify({"amounts": [{"kind": "removed", "percent": 50, "quote": "减重 50%"}], "questions": ["安全系数有什么要求？"]}, "减重 50%", part)
+    assert r["questions"] == []
+    r = X.verify({"amounts": [], "safety": {"value": 6, "quote": "最薄 6"}, "questions": []}, "最薄 6 mm", part)
+    assert "safety" not in r["config"] and r["rejected"][0]["what"] == "安全系数"

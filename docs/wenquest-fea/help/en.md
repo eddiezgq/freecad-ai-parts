@@ -515,7 +515,9 @@ Click **Topology optimization**. The program finds the material that does no wor
 **Rather not fill in every field?** Write one sentence at the top, such as “Cut the weight in half, milled from the top only, walls at least 8 mm”, and click **AI draft**. AI only picks up numbers you wrote; the program checks them, fills in the fields below and asks about anything unclear. Review it, then click Start.
 
 1. **Draw the part “fat”.** The part is the limit: material is only removed, never added outside.
-2. **Material to keep (%)**: for example 35. To compare, write several, such as 50, 35, 25; the table lists the weight and stiffness of each.
+2. **Goal**: choose one of two.
+   - **By safety factor: lightest**: enter a safety factor (such as 2) and, if you like, a displacement limit. The program tries different amounts of material, redoes the finite element analysis each time, and gives the lightest shape that meets it; every try is listed below. If the original part itself falls short, it says by how much and does not optimize. If it says “Strength is not the limit”, reduce the minimum wall to go lighter. About an hour for a small part, several hours for a large one. If you stop early, a design that already meets the requirement is kept, but without the full check.
+   - **By material share: stiffest**: enter the material to keep (%), for example 35. To compare, write several, such as 50, 35, 25; the table lists the weight and stiffness of each.
 3. **Minimum wall thickness**: how thick the thinnest wall or bar should be. The line below then tells you the cell size and roughly how long it takes. Smaller is slower.
 4. **Keep**: loaded and supported faces are kept automatically, and you can change the depth. For other mounting faces, select them in the 3D view and click “Add selected faces”.
 5. **How it is made**: nothing to choose for 3D printing. For one-side milling, two-side milling or a mould, choose the tool or mould direction and the result has no undercuts; for plates and extrusions choose “Uniform section”. You can also ask for left/right, front/back or top/bottom symmetry.
@@ -537,7 +539,7 @@ Click **Topology optimization**. The program finds the material that does no wor
 
 **Please note**:
 
-- The optimization is for stiffness only. Judge strength from the re-check; run fatigue and vibration separately in the new document.
+- Optimizing by material share looks at stiffness only; judge strength from the re-check. Optimizing by safety factor covers static strength (against yield) and displacement. Neither covers fatigue or vibration; run those separately in the new document.
 - The re-checked stress is that of a smooth surface; the roughness of a printed part is not included.
 - If no strength is shown after a change, it has not been verified yet. Do not use the old safety factor.
 - The shape found is a very good one, not guaranteed to be the best; the result says how far it is from the stiffest shape in theory.

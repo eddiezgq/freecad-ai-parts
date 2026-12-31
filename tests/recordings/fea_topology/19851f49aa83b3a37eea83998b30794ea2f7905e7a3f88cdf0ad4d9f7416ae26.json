@@ -1,0 +1,43 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "19851f49aa83b3a37eea83998b30794ea2f7905e7a3f88cdf0ad4d9f7416ae26",
+  "response": {
+    "id": "e0f00b46-b301-4ec6-b9fb-dc2e0d223689",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "减重 50%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": {
+        "quote": "孔周围保留 5 mm",
+        "unit": "mm",
+        "value": 5
+      },
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [
+        {
+          "axis": "y",
+          "quote": "前后对称"
+        },
+        {
+          "axis": "x",
+          "quote": "左右对称"
+        }
+      ],
+      "weights": []
+    }
+  }
+}

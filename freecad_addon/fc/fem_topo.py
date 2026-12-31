@@ -89,8 +89,27 @@ def weights_of(text: str, cases: list[str]) -> dict:
     return out
 
 
+GOALS = {"": "按用料比，做到最硬", "lightest": "按安全系数，找最轻"}
+
+
+def _aim(cfg: dict) -> dict:
+    """要什么：给用料比，或者给安全系数（可以加最大位移）"""
+    if cfg.get("goal") != "lightest":
+        return {"volume_ratios": ratios_of(cfg.get("ratios") or "")}
+    sf = _numbers(cfg.get("safety") or "", "安全系数")
+    if len(sf) != 1 or not 1 <= sf[0] <= 100:
+        raise TopoError("安全系数要填一个 1 到 100 之间的数，例如 2")
+    goal = {"type": "lightest", "safety_factor": sf[0]}
+    top = _numbers(cfg.get("move") or "", "最大位移")
+    if top:
+        if len(top) != 1 or top[0] <= 0:
+            raise TopoError("最大位移要是一个大于 0 的数（mm），不限制就空着")
+        goal["displacement_max_mm"] = top[0]
+    return {"goal": goal}
+
+
 def build(study: dict, cfg: dict) -> dict:
-    """面板里填的 → fea-topology/1。cfg：{ratios, min_size, depth, faces, weights（都是文字，faces 是面号）, symmetry: [x|y|z], making, source}"""
+    """面板里填的 → fea-topology/1。cfg：{goal（空或 lightest）, safety, move, ratios, min_size, depth, faces, weights（都是文字，faces 是面号）, symmetry: [x|y|z], making, source}"""
     from analysis.fea import study as S
     from analysis.fea.topology import model
     from analysis.fea.topology import study as TS
@@ -98,7 +117,7 @@ def build(study: dict, cfg: dict) -> dict:
     size = _numbers(cfg.get("min_size") or "", "最小壁厚")
     if len(size) != 1 or size[0] <= 0:
         raise TopoError("最小壁厚要填一个大于 0 的数（mm）")
-    d: dict = {"format": "fea-topology/1", "name": study.get("name") or "topology", "study": study, "volume_ratios": ratios_of(cfg.get("ratios") or ""),
+    d: dict = {"format": "fea-topology/1", "name": study.get("name") or "topology", "study": study, **_aim(cfg),
                "min_size_mm": size[0], "source": cfg.get("source") or "手工"}
     keep: dict = {}
     if cfg.get("faces"):
@@ -185,7 +204,7 @@ def edited_spec(spec: dict, design: dict, edits: list[dict]) -> dict:
 
     if not edits:
         raise TopoError("还没有改动：先在三维视图里点一处，再点“加上选中的点”")
-    s = {**spec, "volume_ratios": [design["volume_ratio"]], "edits": edits}
+    s = {**{k: v for k, v in spec.items() if k != "goal"}, "volume_ratios": [design["volume_ratio"]], "edits": edits}
     try:
         TS.validate(s)
     except (model.TopologyInvalid, ValueError) as e:
@@ -283,6 +302,7 @@ def summary(r: dict) -> str:
         return "\n".join(T(m) for m in r["messages"])
     data = r["data"]
     out = [T(f"原零件 {data['original']['mass_kg']:.4g} kg。保留区占 {data['keep_ratio'] * 100:.0f} %。")]
+    out += goal_lines(data.get("goal"))
     for d in data["designs"]:
         name = name_of(d)
         if d["trust"]["verdict"] == "pass":
@@ -295,6 +315,20 @@ def summary(r: dict) -> str:
         if d.get("step_path") and d.get("above_bound_ratio") is not None:
             out.append(T(_bound(d)))
     return "\n".join(out)
+
+
+def goal_lines(g: dict | None) -> list[str]:
+    """按安全系数找最轻：原零件多少、每次试的结果、找准了没有"""
+    if not g:
+        return []
+    want = T(f"安全系数不低于 {g['safety_factor']:g}") + (T(f"，最大位移不超过 {g['displacement_max_mm']:g} mm") if g.get("displacement_max_mm") else "")
+    out = [T(f"要求：{want}。原零件自己的安全系数是 {g['original']['safety_factor']:.2f}")]
+    for k, t in enumerate(g["tries"], 1):
+        if t["margin"] is None:
+            out.append(T(f"　第 {k} 次，留 {t['ratio'] * 100:.0f} %：没做成（{T(t['why'] or '')}）"))
+        else:
+            out.append(T(f"　第 {k} 次，留 {t['ratio'] * 100:.0f} %：安全系数 {t['safety_factor']:.2f}，最大位移 {t['u_max_mm']:.3g} mm，{T('达标' if t['margin'] >= 1 else '不够')}"))
+    return [*out, T(g["text"])] if g.get("text") else out
 
 
 def _bound(d: dict) -> str:

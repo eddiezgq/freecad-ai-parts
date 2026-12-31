@@ -145,3 +145,17 @@ def test_which_model_is_tried(monkeypatch, spec, want):
     monkeypatch.setattr(TS, "_smooth_solid", lambda *a: tried.append("surface") or ({"kind": "surface", "adopted": False, "reason": "乙"}, None))
     cad, step = TS._cad({}, None, 1.0, spec, "", 0.35)
     assert tried == want and step is None and cad["reason"] == "乙" and cad.get("sketch_reason") == ("甲" if "sketch" in want else None)
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_holes_are_cut_whichever_way_the_outline_runs(flip):
+    """外圈顺着走、倒着走，孔都是挖掉（12-29 L 形支架查出：倒着走时孔被加了上去，退到了光滑曲面）"""
+    p = [[0, 0], [60, 0], [60, 40], [0, 40]]
+    p = p[::-1] if flip else p
+    ring = [{"kind": "line", "start": a, "end": b} for a, b in zip(p, p[1:] + p[:1])]
+    with geometry._LOCK:
+        gmsh = geometry._gmsh()
+        gmsh.clear()
+        gmsh.model.add("t")
+        n = profile._face(gmsh, [ring, [{"kind": "circle", "center": [20, 20], "radius_mm": 5}], [{"kind": "circle", "center": [45, 20], "radius_mm": 8}]], AX, 3.0)
+        assert gmsh.model.occ.getMass(2, n) == pytest.approx(2400 - math.pi * (25 + 64), rel=1e-9)

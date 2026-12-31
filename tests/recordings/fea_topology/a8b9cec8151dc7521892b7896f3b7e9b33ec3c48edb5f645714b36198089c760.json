@@ -1,0 +1,36 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "a8b9cec8151dc7521892b7896f3b7e9b33ec3c48edb5f645714b36198089c760",
+  "response": {
+    "id": "6de0f976-6287-4647-97fa-02d1464d03d9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 50,
+          "quote": "Cut the weight in half."
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": {
+        "direction": "-y",
+        "quote": "We can only mill it from the front.",
+        "way": "one_side"
+      },
+      "min_wall": null,
+      "move": null,
+      "questions": [
+        "What safety factor (or stress limit) should the optimized part satisfy?"
+      ],
+      "safety": null,
+      "symmetry": [],
+      "weights": []
+    }
+  }
+}

@@ -528,3 +528,20 @@ def test_little_surface_is_wasted_outside_the_part():
     lo, hi = np.array(M["bbox"][:3]), np.array(M["bbox"][3:])
     out = np.maximum(lo - p, p - hi).max(1)[t].min(1) > 0
     assert out.mean() < 0.6 and np.maximum(lo - p, p - hi).max() <= 1.6 * max(M["size"])
+
+
+def test_little_material_still_starts_from_a_connected_shape():
+    """保留区旁边的过渡带就占满用料时，也不从空零件起步：给的料都用上，头几步是连着的，参考下限确实是下限。
+    （服务器 7.13.10 抓到：下限大了一万多倍，界面写成“比理论上最硬的软 -100 %”；修之前这里只用了保留区的 8.3 %）"""
+    n = (24, 8, 8)
+    fixed, _J, _K = _box(n)
+    f = np.zeros(len(fixed))
+    f[3 * core.node_id(n, n[0], np.arange(n[1] + 1), n[2] // 2) + 2] = -1 / (n[1] + 1)
+    keep = np.zeros(n, bool)
+    keep[[0, -1]] = True
+    p = core.Problem(n, (1, 1, 1), np.ones(n, bool), keep, fixed, [(1.0, f)], 4.0)
+    assert p.density(np.where(keep, 1.0, 0.0), 0).mean() > 0.115   # 过渡带已经超过要的用料
+    middle = []
+    r = p.optimize(0.115, watch=lambda _i, _k, _n, _c, rho: middle.append(rho[8:16].mean()))
+    assert r["ratio"] == pytest.approx(0.115, abs=2e-3) and middle[0] > 0.01
+    assert r["bound"] < r["energy"]

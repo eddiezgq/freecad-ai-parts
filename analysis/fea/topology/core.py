@@ -21,6 +21,7 @@ SMOOTH = 0.5                         # 阻尼雅可比的系数
 # 过渡方案：（惩罚指数, 黑白化强度），每级最多 PER_LEVEL 步
 LEVELS = ((1.0, 0), (1.25, 0), (1.5, 0), (1.75, 1), (2.0, 1), (2.25, 2), (2.5, 2), (2.75, 4), (3.0, 4), (3.0, 4), (3.0, 8), (3.0, 16), (3.0, 32))
 EXTRA = (3.0, 64)                    # 走完还灰（格子粗、竖直面多，例如单面加工时一刀切到底）就再加一级；本来就够黑白的不动
+START = 0.05                         # 头几级除保留区和过渡带外，至少还有这么多料可以布置（占零件）
 GREY = 0.05                          # 中间密度指标的上限
 PER_LEVEL = 30
 MOVE = 0.05
@@ -263,14 +264,18 @@ class Problem:
         t = np.where(self.keep, 1.0, self.filter.forward(x))
         return self.form.shade(t) if self.form else (t, None)
 
-    def density(self, x, beta):
-        r = project(self._reach(x)[0], beta)
+    rim = None                                         # 0–1：削薄时外表面也往里削（贴着外表面的薄皮不许靠“外面还有料”蒙混）；见 stress.rim
+
+    def density(self, x, beta, eta=0.5):
+        """eta > 0.5：削薄一圈的形状（太薄的地方会消失）；< 0.5：加胖一圈的（太窄的缝会闭合）"""
+        t = self._reach(x)[0]
+        r = project(t if eta <= 0.5 or self.rim is None else self.rim * t, beta, eta)
         return np.where(self.keep, 1.0, np.where(self.active, r, 0.0))
 
-    def to_variable(self, x, beta, *slopes):
+    def to_variable(self, x, beta, *slopes, eta=0.5):
         """对密度的导数 → 对设计变量的导数"""
         t, inner = self._reach(x)
-        d = project_slope(t, beta) * self.design
+        d = (project_slope(t, beta, eta) if eta <= 0.5 or self.rim is None else project_slope(self.rim * t, beta, eta) * self.rim) * self.design
         back = (lambda g: self.form.shade_back(g, inner)) if self.form else (lambda g: g)
         return [self.tie(self.filter.back(back(g * d) * self.design)) for g in slopes]
 
@@ -321,10 +326,14 @@ class Problem:
         if ratio <= least + 1e-9:
             why = "（含它下面刀具够不着的地方）" if self.form and self.form.access else ""
             raise ValueError(f"保留区{why}已占零件的 {least:.0%}，用料比 {ratio:.0%} 做不到")
+        # 没有黑白化的头几级，保留区旁边的过渡带也算用料；用料比小时光它就占满了，会从空零件起步、断开着走，参考下限也没有意义。
+        # 所以每级的用料至少比“什么都不加”多 START，黑白化以后过渡带变窄，自然收紧到要求的用料
+        def aim(beta):
+            return max(ratio, min(1.0, used(even(0.0), beta) + START))
         lo, hi = 0.0, 1.0                                         # 从处处相同、用料正好的状态出发
         for _ in range(30):
             mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if used(even(mid), levels[0][1]) < ratio else (lo, mid)
+            lo, hi = (mid, hi) if used(even(mid), levels[0][1]) < aim(levels[0][1]) else (lo, mid)
         x = even((lo + hi) / 2)
         if max_iterations:                                        # 步数少时每级都少走几步；砍掉后几级就没有黑白化，结果是断的
             per_level = min(per_level, max(2, max_iterations // len(levels)))
@@ -332,13 +341,14 @@ class Problem:
         for k, (p, beta) in enumerate((*levels, EXTRA)):
             if k == len(levels) and greyness(self.density(x, levels[-1][1]), self.active) <= GREY:
                 break
+            share = aim(beta) if k + 1 < len(levels) and beta < levels[-1][1] else ratio
             for _ in range(per_level):
                 rho = self.density(x, beta)
                 c, dc, _each, res = self.energy(rho, p)
                 hist.append(c)
                 if watch and watch(len(hist), min(k, len(levels) - 1), len(levels), c, rho) is False:
                     raise Cancelled("已停止")
-                xn = self._update(x, *self.to_variable(x, beta, dc, np.ones(self.n)), beta, ratio, move)
+                xn = self._update(x, *self.to_variable(x, beta, dc, np.ones(self.n)), beta, share, move)
                 change, x = float(np.abs(xn - x).max()), xn
                 if change < 0.01:
                     break

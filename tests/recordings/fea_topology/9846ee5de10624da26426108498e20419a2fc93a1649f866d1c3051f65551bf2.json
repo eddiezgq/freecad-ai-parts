@@ -1,0 +1,41 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-topology/2",
+  "request_key": "9846ee5de10624da26426108498e20419a2fc93a1649f866d1c3051f65551bf2",
+  "response": {
+    "id": "256ce624-0b35-49a4-8b2f-dfb3f749c82f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "amounts": [
+        {
+          "kind": "removed",
+          "percent": 60,
+          "quote": "减重 60%"
+        }
+      ],
+      "beyond": [],
+      "keep_depth": null,
+      "keep_faces": [],
+      "making": null,
+      "min_wall": null,
+      "move": null,
+      "questions": [],
+      "safety": null,
+      "symmetry": [],
+      "weights": [
+        {
+          "case": "lift",
+          "quote": "lift 权重 2",
+          "value": 2
+        },
+        {
+          "case": "brake",
+          "quote": "brake 权重 1",
+          "value": 1
+        }
+      ]
+    }
+  }
+}
