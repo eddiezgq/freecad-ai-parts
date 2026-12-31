@@ -1675,11 +1675,68 @@
         "combination": {
           "$ref": "#/$defs/id",
           "description": "按哪个工况组合算（combinations 里的 id）；不写时全部载荷一起"
+        },
+        "contact_solver": {
+          "enum": ["auto", "fast", "general"],
+          "default": "auto",
+          "description": "有接触时用哪种解法（ADR-0375）：fast = 整体刚度只组装一次、只在接触面上迭代（线弹性、小变形、相对滑动不超过一个单元）；general = CalculiX；auto = 适用就用 fast，结果里写明用了哪种"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 20,
+          "description": "分步加载（ADR-0375）：按顺序一步步算，接触的粘着、滑动历史带到下一步，每步各出结果。螺栓预紧在第一步之前拧好，以后锁住",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "factors": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "这一步结束时各工况的系数（工况 id → 系数），是总量不是增量；没写的工况为 0。空的 {} = 外载全撤"
+              },
+              "displacement_factor": {
+                "type": "number",
+                "default": 1,
+                "description": "这一步结束时强制位移乘的系数（总量）；0 = 该面留在原位"
+              }
+            },
+            "required": ["id", "factors"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "id",
         "type"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "required": ["stages", "combination"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "contact_solver": {
+                "const": "fast"
+              },
+              "large_deformation": {
+                "const": true
+              }
+            },
+            "required": ["contact_solver", "large_deformation"]
+          }
+        }
       ],
       "additionalProperties": false
     },
