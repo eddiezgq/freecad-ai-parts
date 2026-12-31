@@ -145,8 +145,6 @@ CASED = ("force", "pressure", "torque", "moment", "gravity", "centrifugal", "rem
 
 def _validate_cases(study: dict) -> None:
     """工况与组合的引用（ADR-0093 补充十一）"""
-    if any(st.get("stages") for st in study["steps"]):              # 细则-F24：计算没做好之前明说，不能当没看见、把各步的载荷一次全加上
-        raise StudyInvalid("分步加载（stages）这一版还不能算")
     cases = [c["id"] for c in study.get("load_cases") or []]
     if len(set(cases)) != len(cases):
         raise StudyInvalid("工况 id 有重复")
@@ -169,13 +167,62 @@ def _validate_cases(study: dict) -> None:
     for st in study["steps"]:
         if st.get("combination") and st["combination"] not in combos:
             raise StudyInvalid(f"分析步 {st['id']} 引用的组合 {st['combination']} 不存在")
+        if st.get("stages"):
+            _validate_stages(study, st, cases)
+
+
+def _validate_stages(study: dict, st: dict, cases: list) -> None:
+    """分步加载（ADR-0375）"""
+    if not any(c["type"] == "contact" for c in study.get("connections") or []):
+        raise StudyInvalid("分步加载只对有接触的模型有意义：没有接触时先后不影响结果，请用工况组合")
+    if study.get("fatigue"):
+        raise StudyInvalid("疲劳这一版不能和分步加载同用：请用两个工况")
+    names = [x["id"] for x in st["stages"]]
+    if len(set(names)) != len(names):
+        raise StudyInvalid(f"分析步 {st['id']} 的各步 id 有重复")
+    for x in st["stages"]:
+        bad = [k for k in x["factors"] if k not in cases]
+        if bad:
+            raise StudyInvalid(f"分步加载 {x['id']} 引用的工况不存在：{bad}")
+        for l in study.get("loads", []):
+            if l["type"] in ("centrifugal", "bearing_load") and x["factors"].get(l.get("case"), 0) < 0:
+                raise StudyInvalid(f"分步加载 {x['id']}：离心载荷、轴承载荷的系数不能为负")
+
+
+def expand_stages(study: dict) -> list[dict]:
+    """有分步加载的静力步 → 每一步一条静力（id 是“分析步-这一步”），带上序号；没有的原样"""
+    out = []
+    for st in study["steps"]:
+        for k, x in enumerate(st.get("stages") or []):
+            out.append({"id": f"{st['id']}-{x['id']}", "type": "static", "contact_solver": st.get("contact_solver"),
+                        "large_deformation": st.get("large_deformation"), "_stage": (st, k)})
+        if not st.get("stages"):
+            out.append(st)
+    return out
+
+
+def _stage_inner(study: dict, mats: dict, st: dict, k: int) -> dict:
+    """分步加载的第 k 步：各工况乘系数，强制位移乘系数"""
+    x = st["stages"][k]
+    out = _scaled(study, x["factors"])
+    f = float(x.get("displacement_factor", 1))
+    for s in out["supports"]:
+        if s["type"] == "displacement":
+            for d in ("ux_mm", "uy_mm", "uz_mm"):
+                if d in s:
+                    s[d] = s[d] * f
+    return _inner(out, mats)
 
 
 def apply_combination(study: dict, comb_id: str | None) -> dict:
     """按组合把各工况的载荷乘系数，组合里没有的工况去掉；一起求解（不是把结果相加，非线性也成立）。返回新算例"""
     if not comb_id:
         return study
-    f = next(c for c in study["combinations"] if c["id"] == comb_id)["factors"]
+    return _scaled(study, next(c for c in study["combinations"] if c["id"] == comb_id)["factors"])
+
+
+def _scaled(study: dict, f: dict) -> dict:
+    """各工况的载荷乘系数，没写的工况去掉"""
     out = copy.deepcopy(study)
     loads = []
     for l in out.get("loads", []):
@@ -196,6 +243,30 @@ def apply_combination(study: dict, comb_id: str | None) -> dict:
         loads.append(l)
     out["loads"] = loads
     return out
+
+
+SLID = 0.98            # 压着的地方有这么多在滑，算整面滑动
+
+
+def stage_slip(steps: list[dict]) -> list[dict]:
+    """分步加载：每个带摩擦的接触对在哪一步开始有地方滑、在哪一步整面滑动（细则-F24 决定 4）"""
+    out = {}
+    for s in steps:
+        if not s.get("stage"):
+            continue
+        for p in (s.get("contact") or {}).get("pairs") or []:
+            if "slide_fraction" not in p:
+                continue
+            row = out.setdefault((s["stage"]["step"], p["id"]), {"step": s["stage"]["step"], "pair": p["id"], "first_partial": None, "first_full": None, "stages": []})
+            shut = p["stick_fraction"] + p["slide_fraction"]
+            share = p["slide_fraction"] / shut if shut > 0 else None
+            row["stages"].append({"stage": s["stage"]["id"], "name": s["stage"]["name"], "slide_share": None if share is None else round(share, 4),
+                                  "open_fraction": p["open_fraction"], "max_slip_mm": p["max_slip_mm"], "normal_force_n": p["normal_force_n"]})
+            if share is not None and share > 0.01 and row["first_partial"] is None:
+                row["first_partial"] = s["stage"]["id"]
+            if share is not None and share >= SLID and row["first_full"] is None:
+                row["first_full"] = s["stage"]["id"]
+    return list(out.values())
 
 
 def envelope(steps: list[dict]) -> dict | None:
@@ -1807,7 +1878,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     chk = {"done": True, "allowed_rigid": 6, "free": [], "mechanisms": 0} if falling else safety.rigid_check(inner, ccx)   # 算前约束检测（ADR-0201 F1-5）：载荷推得动零件就拒算
     if not chk.get("done"):
         limits.append(chk["note"])
-    for st in study["steps"]:
+    for st in expand_stages(study):
         t0 = time.time()
         if st["type"] in DYNAMIC:
             moving = keep_dir and st.get("initial_velocity")
@@ -1880,13 +1951,23 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             limits += [x for x in LIMITS_CREEP if x not in limits]
         elif st["type"] == "static":
             base = inner
-            if st.get("combination"):                      # 各组合用同一套网格：加密面按全部工况的载荷面定（不随组合变）
-                base = _inner(apply_combination(study, st["combination"]), mats)
-                for bc, bf in zip(base["bodies"], inner["bodies"]):
+            staged = st.get("_stage")
+            if st.get("combination") or staged:            # 各组合、各步用同一套网格：加密面按全部工况的载荷面定（不随组合变）
+                parts = [_stage_inner(study, mats, staged[0], k) for k in range(staged[1] + 1)] if staged \
+                    else [_inner(apply_combination(study, st["combination"]), mats)]
+                base = parts[-1]
+                for bc, bf in ((bc, bf) for x in parts for bc, bf in zip(x["bodies"], inner["bodies"])):
                     loaded = [f for l in bf["loads"] if l["type"] not in ("fixed", "cyl_support", "displacement", "symmetry",
                                                                            "elastic_support", "remote_displacement", "mass") for f in l.get("faces") or []]
                     bc["refine_faces"] = sorted(set(bc.get("refine_faces") or []) | set(loaded))
-            inner_s = dict(base, nlgeom=bool(st.get("large_deformation")))
+            inner_s = dict(base, nlgeom=bool(st.get("large_deformation")), contact_solver=st.get("contact_solver"))
+            if staged:                                     # 前面各步在同一套网格上重放，粘滑历史带过来（细则-F24 第八节）
+                inner_s.update(staged=True, history=[x["bodies"] for x in parts[:-1]], travel_mm=max(
+                    (abs(float(s.get(d) or 0) * float(x.get("displacement_factor", 1))) for x in staged[0]["stages"] for s in study["supports"]
+                     if s["type"] == "displacement" for d in ("ux_mm", "uy_mm", "uz_mm")), default=0.0))
+            else:
+                inner_s["travel_mm"] = max((abs(float(s.get(d) or 0)) for s in study["supports"] if s["type"] == "displacement"
+                                            for d in ("ux_mm", "uy_mm", "uz_mm")), default=0.0)
             ortho = any(m.get("ortho") for m in mats.values())
             if ortho:                                      # 各向异性实体没有屈服强度：别的实体的安全系数照给
                 inner_s["strength_optional"] = True
@@ -1947,6 +2028,10 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
             res = {"id": st["id"], "type": "static", **stats, "trust": tr, "surface": _lists(surface)}
             if st.get("combination"):
                 res["combination"] = st["combination"]
+            if staged:
+                x = staged[0]["stages"][staged[1]]
+                res["stage"] = {"step": staged[0]["id"], "id": x["id"], "name": x.get("name") or x["id"], "index": staged[1] + 1,
+                                "of": len(staged[0]["stages"]), "factors": x["factors"], "displacement_factor": x.get("displacement_factor", 1)}
             plastic = any(b.get("plastic") for b in inner["bodies"]) and not longterm
             if rubber or longterm:
                 res["safety_factor_withheld"] = "橡胶没有屈服强度，不给安全系数：看最大伸长比、反力和接触压力" if rubber \
@@ -1999,7 +2084,8 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     for s in steps:                                      # 细则-F19：刚性连接面附近的应力、没填的转动惯量，写明
         if more := RP.notes(study, s["type"]):
             s.setdefault("trust", {}).setdefault("notes", []).extend(more)
-    data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), "geometry": geo,
+    slip = stage_slip(steps)
+    data = {"study": study.get("name", ""), "steps": steps, **({"envelope": env} if env else {}), **({"stage_slip": slip} if slip else {}), "geometry": geo,
             **({"fatigue": fat} if fat else {}),
             "trust_verdict": trust.verdict([{"verdict": v} for v in verdicts]) if verdicts else None}
     return data, limits

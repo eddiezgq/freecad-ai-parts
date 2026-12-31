@@ -2626,7 +2626,6 @@ class _UseGeneral(RuntimeError):
 
 
 FAST = "FAST_CONTACT"            # 结果里 solver 一栏写的名字：只在接触面上迭代的解法（细则-F24）
-FAST_NAME = "只在接触面上迭代的快解法"
 
 
 def fast_mb(n: int) -> float:
