@@ -22,7 +22,9 @@ from PySide import QtCore, QtWidgets
 from analysis.cam import machines as M
 from analysis.cam import postcfg as PC
 from analysis.cam import tools as TL
+from assist.i18n import lang, original
 from assist.i18n import tr as T
+from assist.i18n import tr_name as N
 from freecad_addon.core import cam_tool_outline as O
 
 KIND_CN = {"flat_endmill": "平底立铣刀", "ball_endmill": "球头刀", "bull_endmill": "牛鼻刀", "taper_endmill": "锥度立铣刀", "barrel_endmill": "圆弧段刀具（桶形刀）", "drill": "钻头", "center_drill": "中心钻",
@@ -451,7 +453,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         self.cur = t
         t = t or {}
         self.f_id.setText(t.get("id", ""))
-        self.f_name.setText(t.get("name", ""))
+        self.f_name.setText(N(t.get("name", "")))
         self.f_number.setText(_fmt(t.get("number")))
         self.f_kind.setCurrentIndex(max(self.f_kind.findData(t.get("kind", "flat_endmill")), 0))
         for key, e in self.f_basic.items():
@@ -465,7 +467,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         self.f_iso5608.setText(h.get("iso5608", ""))
         self.f_f.setText(_fmt(h.get("f_mm")))
         self.f_hid.setText(h.get("id", ""))
-        self.f_hname.setText(h.get("name", ""))
+        self.f_hname.setText(N(h.get("name", "")))
         rows = t.get("cutting") or []
         self.cut.setRowCount(len(rows))
         for r, c in enumerate(rows):
@@ -488,7 +490,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         t = copy.deepcopy(self.cur or {})
         t["id"] = self.f_id.text().strip()
         t["kind"] = self.f_kind.currentData()
-        for key, val in (("name", self.f_name.text().strip()), ("number", _num(self.f_number.text()))):
+        for key, val in (("name", original(self.f_name.text().strip())), ("number", _num(self.f_number.text()))):
             if val in (None, ""):
                 t.pop(key, None)
             else:
@@ -517,7 +519,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         h = dict(t.get("holder") or {})
         prof = self._prof_rows() if hasattr(self, "prof") else h.get("profile_mm")
         for key, val in (("iso5608", self.f_iso5608.text().strip()), ("f_mm", _num(self.f_f.text())),
-                         ("id", self.f_hid.text().strip()), ("name", self.f_hname.text().strip()),
+                         ("id", self.f_hid.text().strip()), ("name", original(self.f_hname.text().strip())),
                          ("profile_mm", prof if prof and len(prof) >= 2 else None)):
             if val in (None, ""):
                 h.pop(key, None)
@@ -558,7 +560,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         self.libs.blockSignals(True)
         self.libs.clear()
         for x in TL.libraries():
-            self.libs.addItem(x["name"] + (T("（只读）") if x["readonly"] else "") + (T("（读不了）") if x["error"] else ""), x["path"])
+            self.libs.addItem(N(x["name"]) + (T("（只读）") if x["readonly"] else "") + (T("（读不了）") if x["error"] else ""), x["path"])
         self.libs.blockSignals(False)
         i = self.libs.findData(select) if select else 0
         self.libs.setCurrentIndex(max(i, 0))
@@ -574,7 +576,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
                                  else T("厂商样本刀具库只读：要改先“另存为”")) if self.readonly else "")
         except TL.ToolError as exc:
             self.lib = {"format": TL.FORMAT, "name": Path(path).stem, "tools": []}
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
         for b in (self.btn_new, self.btn_copy, self.btn_del, self.btn_save):
             b.setEnabled(not self.readonly)
         self._fill_table()
@@ -585,13 +587,13 @@ class ToolLibraryDialog(QtWidgets.QDialog):
             return
         kind, q = self.kind_filter.currentData(), self.search.text().strip().lower()
         rows = [t for t in self.lib["tools"] if (not kind or t["kind"] == kind)
-                and (not q or q in t["id"].lower() or q in t.get("name", "").lower())]
+                and (not q or q in t["id"].lower() or q in t.get("name", "").lower() or q in N(t.get("name", "")).lower())]
         self.table.setRowCount(len(rows))
         for r, t in enumerate(rows):
             size = _fmt(t.get("diameter_mm")) or (t.get("holder") or {}).get("iso5608", "") or \
                 (f"rε{_fmt((t.get('insert') or {}).get('nose_radius_mm'))}" if t.get("insert") else "")
             src = t.get("source") or {}
-            vals = [_fmt(t.get("number")), t["id"], T(KIND_CN.get(t["kind"], t["kind"])), size, t.get("name", ""),
+            vals = [_fmt(t.get("number")), t["id"], T(KIND_CN.get(t["kind"], t["kind"])), size, N(t.get("name", "")),
                     f"{src.get('ref', '')}" + (f" p.{src['page']}" if src.get("page") else "")]
             for c, v in enumerate(vals):
                 it = QtWidgets.QTableWidgetItem(v)
@@ -663,7 +665,7 @@ class ToolLibraryDialog(QtWidgets.QDialog):
         try:
             p = TL.save(self.lib, path or self.path)
         except TL.ToolError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self.status.setText(T("已保存：{}").format(p))
         self._reload_libs(str(p))
@@ -726,7 +728,7 @@ MACHINE_EDIT = (("spindle.max_rpm", "最高转速 r/min"), ("spindle.power_kw", 
 def machine_text(m: dict) -> str:
     """机床参数的文字说明（窗口里看）"""
     sp = m.get("spindle") or {}
-    lines = [f"{m['name']}（{m['id']}）" + (T("——虚构示例") if m.get("example") else ""),
+    lines = [N(m["name"]) + (f"（{m['id']}）" if lang() == "zh" else f" ({m['id']})") + (T("——虚构示例") if m.get("example") else ""),
              T("种类：{}；数控系统：{} {}").format({"lathe": T("数控车床"), "mill": T("加工中心"), "mill_turn": T("车铣中心")}[m["kind"]],
                                               (m.get("controller") or {}).get("family", "—"), (m.get("controller") or {}).get("model", "")),
              T("主轴：最高 {} r/min，功率 {} kW").format(_fmt(sp.get("max_rpm")) or "—", _fmt(sp.get("power_kw")) or "—"),
@@ -831,7 +833,7 @@ class MachineDialog(QtWidgets.QDialog):
         self.list.blockSignals(True)
         self.list.clear()
         for m in self.models:
-            self.list.addItem(m["name"] + (T("（示例）") if m.get("example") else ""))
+            self.list.addItem(N(m["name"]) + (T("（示例）") if m.get("example") else ""))
         self.list.blockSignals(False)
         i = next((k for k, m in enumerate(self.models) if m["id"] == select), 0)
         self.list.setCurrentRow(i)
@@ -847,7 +849,7 @@ class MachineDialog(QtWidgets.QDialog):
         self.fields = {}
         mine = not self.cur.get("example")
         if mine:
-            self._add("name", T("名称"), self.cur.get("name", ""))
+            self._add("name", T("名称"), N(self.cur.get("name", "")))
             self._add("source", T("来源（厂家资料页码 / 谁哪天测的）"), self.cur.get("source", ""))
             for key, cn in MACHINE_EDIT:
                 a, _, b = key.partition(".")
@@ -880,7 +882,7 @@ class MachineDialog(QtWidgets.QDialog):
             txt = e.text().strip()
             if key in ("name", "source"):
                 if txt:
-                    m[key] = txt
+                    m[key] = original(txt)         # 没改过的内置英文名还原成数据里的名字
                 continue
             if key in ("home.x", "home.z") or key.startswith("center."):     # 换刀点、回转中心在下面单独写回
                 continue
@@ -918,7 +920,7 @@ class MachineDialog(QtWidgets.QDialog):
         try:
             p = M.save_model(self.form_model())
         except M.MachineError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self.status.setText(T("已保存：{}").format(p))
         self._reload(self.cur["id"])
@@ -937,7 +939,7 @@ class MachineDialog(QtWidgets.QDialog):
         try:
             p = M.save_model(M.copy_model(self.cur["id"], new_id.strip(), (name or new_id).strip()))
         except M.MachineError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self._reload(new_id.strip())
         self.status.setText(T("已复制到 {}：按实机改好行程、转速后保存").format(p))
@@ -1023,7 +1025,7 @@ class PostDialog(QtWidgets.QDialog):
         self.list.clear()
         for k in self.ids:
             c = self.cfgs[k]
-            self.list.addItem(c["name"] + (T("（内置）") if c.get("_builtin") else ""))
+            self.list.addItem(N(c["name"]) + (T("（内置）") if c.get("_builtin") else ""))
         self.list.blockSignals(False)
         bad = PC.problems()
         self.bad.setText((T("这些配置文件不合格，没列进来：") + "\n" + "\n".join(bad)) if bad else "")
@@ -1087,7 +1089,7 @@ class PostDialog(QtWidgets.QDialog):
             c = self.form_cfg()
             p = PC.save_post(c)
         except (PC.PostConfigError, ValueError) as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self._reload(c["id"])
         self.status.setText(T("已保存：{}").format(p))
@@ -1106,7 +1108,7 @@ class PostDialog(QtWidgets.QDialog):
         try:
             p = PC.save_post(PC.copy_post(self.cur["id"], new_id.strip(), (name or new_id).strip()))
         except PC.PostConfigError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self._reload(new_id.strip())
         self.status.setText(T("已复制到 {}：按机床说明书改好后保存，再用标准零件试一下").format(p))
@@ -1119,7 +1121,7 @@ class PostDialog(QtWidgets.QDialog):
         try:
             PC.delete_post(self.cur["id"])
         except PC.PostConfigError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(T(str(exc)))
             return False
         self._reload()
         return True
@@ -1190,6 +1192,6 @@ def library_choices() -> list[tuple[str, str]]:
     """作业面板“刀具库”下拉的选项：(显示名, 路径)；示例库的路径记为空（与以前一样）"""
     out = []
     for x in TL.libraries():
-        out.append((x["name"] + (T("（只读）") if x["readonly"] else ""), "" if x["readonly"] else x["path"]))
+        out.append((N(x["name"]) + (T("（只读）") if x["readonly"] else ""), "" if x["readonly"] else x["path"]))
     return out
 

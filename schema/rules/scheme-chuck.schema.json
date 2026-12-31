@@ -178,7 +178,17 @@
         "turn_step_deg",
         "stop_margin",
         "torque_shares",
-        "enough"
+        "enough",
+        "ledge_series_mm",
+        "seat_series_mm",
+        "chamfer_max_mm",
+        "jaw_high_mm",
+        "tip_gap_mm",
+        "tip_min_mm",
+        "jaw_stress_mpa",
+        "jaw_deep_max_mm",
+        "strong_n",
+        "pie_pitch_mm"
       ],
       "properties": {
         "force_low": {
@@ -218,6 +228,36 @@
           "$ref": "#/$defs/list"
         },
         "enough": {
+          "$ref": "#/$defs/param"
+        },
+        "chamfer_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "jaw_high_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "tip_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "tip_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "jaw_stress_mpa": {
+          "$ref": "#/$defs/param"
+        },
+        "ledge_series_mm": {
+          "$ref": "#/$defs/sizes"
+        },
+        "seat_series_mm": {
+          "$ref": "#/$defs/sizes"
+        },
+        "jaw_deep_max_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "strong_n": {
+          "$ref": "#/$defs/param"
+        },
+        "pie_pitch_mm": {
           "$ref": "#/$defs/param"
         }
       }
@@ -279,6 +319,44 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 1
+          }
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "问渠设计值",
+            "示意值"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "sizes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "text",
+        "reason",
+        "tier",
+        "verified"
+      ],
+      "properties": {
+        "value": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
           }
         },
         "text": {

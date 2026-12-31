@@ -80,9 +80,10 @@ def test_op_wireframe_colors_and_tap():
         ca = [c for c, (k, _x, _y) in zip(CO.path_colors(a), CO.path_geometry(a)[0], strict=False) if k == "cut" or k == "hole"]
         cb = [c for c, (k, _x, _y) in zip(CO.path_colors(b), CO.path_geometry(b)[0], strict=False) if k == "cut" or k == "hole"]
         assert ca and cb and ca[0] != cb[0]
+        assert CO.rapid_geometry(ops[0])                                   # 快移另画（ADR-0374），不在线框边里
         job.PathRapids = False
         n_rapid = sum(1 for k, _a, _b in CO.path_geometry(ops[0])[0] if k == "rapid")
-        assert n_rapid == 0 and len(ops[0].Shape.Edges) < n_all
+        assert n_rapid == 0 and not CO.rapid_geometry(ops[0]) and len(ops[0].Shape.Edges) == n_all
     finally:
         App.closeDocument(doc.Name)
 
@@ -114,5 +115,40 @@ def test_view_line_color_array(gui):  # noqa: F811
         arr = [tuple(round(v, 3) for v in c[:3]) for c in op.ViewObject.LineColorArray]
         assert len(arr) == len(op.Shape.Edges) and arr == [tuple(round(v, 3) for v in c) for c in CO.path_colors(op)]
         assert PD.TYPE_COLORS["rapid"] not in [tuple(c) for c in CO.path_colors(op)]
+    finally:
+        App.closeDocument(doc.Name)
+
+
+@pytest.mark.freecad
+def test_view_rapid_screen_dash(gui):  # noqa: F811
+    """界面里（ADR-0374）：快移是挂在每种显示模式下的一层屏幕空间虚线（SoDrawStyle.linePattern），点数 = 快移线 × 2、快移色；
+    关快移后这一层没有点。修之前快移切成几何虚线节、没有这一层（红），修之后绿"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_objects as CO
+    from tests.test_fc_cam_holes import hole_plate
+
+    doc = App.newDocument("campathdash2")
+    try:
+        m = doc.addObject("Part::Feature", "Plate")
+        m.Shape = hole_plate()
+        doc.recompute()
+        job = CO.new_job(doc, m, "mill", post="fanuc")
+        CO.draft(job)
+        doc.recompute()
+        gui.processEvents()
+        op = next(o for o in CO.ops(CO.setups(job)[0]) if CO.rapid_geometry(o))
+        vp = op.ViewObject.Proxy
+        sep = vp._dash
+        sw = op.ViewObject.SwitchNode
+        assert sw.getNumChildren() >= 2 and all(sw.getChild(i).findChild(sep) >= 0 for i in range(sw.getNumChildren()))
+        assert vp._dash_style.linePattern.getValue() == CO.RAPID_PATTERN != 0xFFFF
+        n = len(CO.rapid_geometry(op))
+        assert vp._dash_coords.point.getNum() == 2 * n and list(vp._dash_lines.numVertices.getValues()) == [2] * n
+        mat = sep.getChild(1)                                              # 次序：基色光照、材质、线型、点、线
+        assert tuple(round(v, 3) for v in mat.diffuseColor[0].getValue()) == tuple(round(v, 3) for v in PD.TYPE_COLORS["rapid"])
+        job.PathRapids = False
+        gui.processEvents()
+        assert vp._dash_coords.point.getNum() == 0
     finally:
         App.closeDocument(doc.Name)

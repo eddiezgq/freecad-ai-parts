@@ -103,7 +103,7 @@ def test_chain_and_relink_marks():
 
 @pytest.mark.freecad
 def test_wireframe_dashes_and_lead_color():
-    """孔板起草：工序线框边数 = 分类节数 + 起点，快移节都是快移色、节数多于快移段数；
+    """孔板起草：工序线框边数 = 分类节数 + 起点；快移不进线框形状，每段快移一条线另画（ADR-0374 屏幕空间虚线，原来切成几何虚线节）；
     再加一道外轮廓工序，线框有切入切出色的边"""
     import FreeCAD as App
 
@@ -124,11 +124,13 @@ def test_wireframe_dashes_and_lead_color():
             geo, st = CO.path_geometry(op)
             cols = CO.path_colors(op)
             assert len(op.Shape.Edges) == len(geo) + (1 if st is not None else 0) == len(cols)
-            n_seg = sum(1 for x in PD.segments(json.loads(op.Moves)) if x["kind"] == "rapid")
-            n_dash = sum(1 for k, _a, _b in geo if k == "rapid")
-            if n_seg:
-                assert n_dash >= n_seg and all(c == PD.TYPE_COLORS["rapid"] for c, (k, _a, _b) in zip(cols, geo, strict=False) if k == "rapid")
-                checked += n_dash > n_seg
+            assert all(k != "rapid" for k, _a, _b in geo) and PD.TYPE_COLORS["rapid"] not in cols
+            segs = [x for x in PD.segments(json.loads(op.Moves)) if x["kind"] == "rapid"]
+            rap = CO.rapid_geometry(op)
+            assert len(rap) == len(segs)                                    # 每段快移一条线，不切节
+            for (a, b), sg in zip(rap, segs, strict=True):
+                assert abs((b - a).Length - math.dist(sg["a"], sg["b"])) < 1e-6
+            checked += bool(segs)
         assert checked
         prof = CO.add_op(s, "profile")
         doc.recompute()

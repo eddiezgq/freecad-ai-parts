@@ -45,12 +45,13 @@ def test_draft_run_save_turning(tmp_path):
     d["setup"]["post"] = "fanuc"
     r = S.run(d["setup"])
     lines = S.summary(r)
-    assert len(lines) == 3 and "整机仿真通过（有未知项）" in lines[1] and "正式程序已出" in lines[1]
+    assert len(lines) == 3 and "整机仿真通过（有未知项）" in lines[1] and "程序已算好，还有" in lines[1] and "不能保存" in lines[1]
     cs = S.checks(r)
     assert cs and [c["level"] for c in cs] == sorted((c["level"] for c in cs), key=S.LEVEL_ORDER.get)
     with pytest.raises(S.StudyError, match="没逐条确认"):            # 未知项没逐条确认，正式程序不落盘（书稿 P0-3）
         S.save(r, tmp_path, draft_doc=d, pdf=False)
     r = _confirm_all(d["setup"], r)
+    assert "正式程序已出" in S.summary(r)[1]                          # 确认完才说“已出”（原来没确认就说已出，和“不能保存”打架）
     files = S.save(r, tmp_path, draft_doc=d, pdf=False)
     names = [f.name for f in files]
     # 文件名：零件号_O程序号_后处理_哈希前 8 位（ADR-0163 第 5 节）

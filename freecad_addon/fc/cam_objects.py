@@ -172,6 +172,7 @@ class JobProxy:
         _add(obj, "App::PropertyLink", "WcsStockSource", "铣：设工件坐标前的原毛坯模型（ADR-0332）", None, hidden=True)
         _add(obj, "App::PropertyString", "ToolLengths", "铣刀刀长 JSON（刀具 id → mm）", "{}")
         _add(obj, "App::PropertyFloat", "FeedOpt", "铣：按去除量优化进给的最大提速倍数（0 = 不优化；按仿真逐段改 F，不超程序里最重处的切屑厚度、去除率，ADR-0232）", 0.0)
+        _add(obj, "App::PropertyVector", "IndexCenter", "铣：四轴分度时 A 轴线上一点在工件坐标里的位置 mm（G54 不在 A 轴线上时填；全 0 = 工件零点在 A 轴线上，ADR-0375）")
         _add(obj, "App::PropertyEnumeration", "PathColoring", "刀路线框颜色：type 按类型（快移橙虚线、下刀红、退刀紫、切削蓝、切入切出青绿、孔加工绿）/ tool 按刀号（ADR-0325、ADR-0343）")
         if not obj.getEnumerationsOfProperty("PathColoring"):
             obj.PathColoring = ["type", "tool"]
@@ -502,6 +503,46 @@ class OpVP(_VP):
         if prop == "Shape":
             self.recolor()
 
+    def onChanged(self, vobj, prop):
+        if prop == "LineWidth" and getattr(self, "_dash_style", None) is not None:
+            self._dash_style.lineWidth = float(vobj.LineWidth)
+
+    def redash(self):
+        """快移层（ADR-0374）：一个 SoSeparator（基色、屏幕空间虚线 RAPID_PATTERN、快移色），挂在每种显示模式下，
+        跟着对象显隐；点 = rapid_geometry"""
+        from pivy import coin
+
+        from analysis.cam import path_display as PD
+
+        vo = self.Object.ViewObject
+        if getattr(self, "_dash", None) is None:
+            sep = coin.SoSeparator()
+            sep.setName("WQRapidDash")
+            lm = coin.SoLightModel()
+            lm.model = coin.SoLightModel.BASE_COLOR
+            mat = coin.SoMaterial()
+            mat.diffuseColor.setValue(*PD.TYPE_COLORS["rapid"])
+            st = coin.SoDrawStyle()
+            st.style = coin.SoDrawStyle.LINES
+            st.linePattern = RAPID_PATTERN
+            st.lineWidth = float(getattr(vo, "LineWidth", 2.0))
+            self._dash_coords, self._dash_lines, self._dash_style = coin.SoCoordinate3(), coin.SoLineSet(), st
+            for n in (lm, mat, st, self._dash_coords, self._dash_lines):
+                sep.addChild(n)
+            self._dash = sep
+        sw = vo.SwitchNode                            # 显示模式在 attach 之后才建：每次补挂一遍
+        for i in range(sw.getNumChildren()):
+            if sw.getChild(i).findChild(self._dash) < 0:
+                sw.getChild(i).addChild(self._dash)
+        lines = rapid_geometry(self.Object)
+        pts = [(p.x, p.y, p.z) for a, b in lines for p in (a, b)]
+        self._dash_coords.point.setNum(0)
+        if pts:
+            self._dash_coords.point.setValues(0, len(pts), pts)
+        self._dash_lines.numVertices.setNum(0)
+        if lines:
+            self._dash_lines.numVertices.setValues(0, len(lines), [2] * len(lines))
+
     def recolor(self):
         """线框逐边上色（ADR-0325）：边数对不上（刚建、刀路还没算）就用一色"""
         try:
@@ -510,6 +551,7 @@ class OpVP(_VP):
             cols = path_colors(self.Object) if n else []
             if cols and len(cols) == n:
                 vo.LineColorArray = [tuple(c) for c in cols]
+            self.redash()
         except Exception as exc:  # noqa: BLE001 — 显示失败不影响刀路
             import FreeCAD
 
@@ -3892,9 +3934,8 @@ def _unframe(fr, x, y, z):
     return tuple(float(v) for v in tilt.to_work(fr, [x, y, z]))
 
 
-def path_geometry(op):
-    """工序线框的几何与分类（ADR-0325）：[(类型, 起点, 终点)]（模型坐标）+ 切削起点；与线框的边一一对应。
-    快移已切成虚线节（ADR-0343）"""
+def _path_parts(op):
+    """工序线框的几何：(非快移 [(类型, 起点, 终点)], 快移 [(起点, 终点)], 切削起点)，都是模型坐标"""
     import FreeCAD
 
     from analysis.cam import path_display as PD
@@ -3902,7 +3943,7 @@ def path_geometry(op):
     mv = _js(op, "Moves", [])
     job = job_of(op)
     if not mv or job is None:
-        return [], None
+        return [], [], None
     s = setup_of(op)
     side = getattr(s, "Side", "") if s is not None else ""
     fr = _js(op, "Frame", None) if getattr(op, "Frame", "") else None
@@ -3912,11 +3953,10 @@ def path_geometry(op):
 
     turn = getattr(job, "Kind", "") == "turn" and op.OpKind not in LIVE_KINDS      # 车削不按方向判（ADR-0354）
     segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)), turn=turn)
-    per = PD.dash_period(segs)
-    out = []
+    out, rapids = [], []
     for sg in segs:
-        if sg["kind"] == "rapid":                     # 快移切成虚线节，每节一条边（ADR-0343）
-            out += [("rapid", model(a), model(b)) for a, b in PD.dashes(sg["a"], sg["b"], per)]
+        if sg["kind"] == "rapid":                     # 快移不进线框形状，视图里按屏幕空间虚线画（ADR-0374）
+            rapids.append((model(sg["a"]), model(sg["b"])))
         else:
             out.append((sg["kind"], model(sg["a"]), model(sg["b"])))
     if op.OpKind in FIVE_KINDS:                       # 五轴联动：每隔几个刀位画一根沿刀轴的短线（看得出刀轴怎么倒，ADR-0106 C3d）
@@ -3925,7 +3965,22 @@ def path_geometry(op):
             p = FreeCAD.Vector(*to_model(job, side, m["x"], m["y"], m["z"]))
             out.append(("axis", p, p + FreeCAD.Vector(*m["axis"]) * 8.0))
     st = PD.start_point(segs)
-    return out, (model(st) if st is not None else None)
+    return out, rapids, (model(st) if st is not None else None)
+
+
+def path_geometry(op):
+    """工序线框的几何与分类（ADR-0325）：[(类型, 起点, 终点)]（模型坐标）+ 切削起点；与线框的边一一对应。
+    快移不在里面（ADR-0374：快移是视图里单独一层屏幕空间虚线，见 rapid_geometry）"""
+    out, _rapids, st = _path_parts(op)
+    return out, st
+
+
+def rapid_geometry(op) -> list:
+    """快移线 [(起点, 终点)]（模型坐标），每段快移一条；作业关了“画快移”就是空的（ADR-0374）"""
+    return _path_parts(op)[1]
+
+
+RAPID_PATTERN = 0xFF00   # 快移虚线：屏幕上 8 像素实、8 像素空，缩放不变（ADR-0374）
 
 
 START_R = 1.5        # 起点标记小圆的半径 mm
@@ -4567,6 +4622,9 @@ def build_setup(job) -> dict:
             setup["flip_of"] = d["flip_of"]
         if d.get("stock_from"):                       # 毛坯取上一作业的加工结果（ADR-0336）
             setup["stock_from"] = d["stock_from"]
+        ic = getattr(job, "IndexCenter", None)
+        if ic is not None and ic.Length > 1e-9:          # 四轴分度：A 轴线不过工件零点（ADR-0375）
+            setup["index_center_mm"] = [float(ic.x), float(ic.y), float(ic.z)]
         if float(getattr(job, "FeedOpt", 0.0) or 0.0) > 0:       # 按去除量优化进给（ADR-0232）
             setup["feed_opt"] = {"max_increase": max(1.0, float(job.FeedOpt))}
         st = station_setup(job)

@@ -109,6 +109,21 @@ def is_three_plus_two(model: dict) -> bool:
     return model["kind"] == "mill" and t.count("linear") == 3 and t.count("rotary") == 2
 
 
+def is_four_axis(model: dict) -> bool:
+    """三根直线轴 + 一根带工件的回转轴（立加加数控转台，ADR-0375）"""
+    t = [a["type"] for a in model["axes"]]
+    return model["kind"] == "mill" and t.count("linear") == 3 and t.count("rotary") == 1 \
+        and next(a for a in model["axes"] if a["type"] == "rotary").get("carrier") == "workpiece"
+
+
+def index_axis(model: dict) -> dict | None:
+    """四轴分度用的回转轴（ADR-0375）：四轴立加、数控系统没开倾斜面（G68.2）时，倾斜面工序写“转台转到 A 角 + 转过以后的坐标”；
+    其余机床返回 None（照写倾斜面指令或预转程序）"""
+    if not is_four_axis(model) or (model.get("features") or {}).get("tilted_plane"):
+        return None
+    return next(a for a in model["axes"] if a["type"] == "rotary")
+
+
 def b_axis(model: dict) -> dict | None:
     """B 轴车铣中心（ADR-0106 C4a）刀具一侧的摆动轴；没有返回 None"""
     rs = [a for a in model["axes"] if a["type"] == "rotary" and a["carrier"] == "tool"]

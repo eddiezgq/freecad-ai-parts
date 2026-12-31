@@ -161,7 +161,7 @@ def _view_ok(v: dict) -> bool:
         return False                       # 没写刀具基准点（ADR-0141）：编程前报出来，不进运动学
     if any(a["type"] == "rotary" and "point_mm" not in a for a in v["model"]["axes"]):
         return False                       # 没写回转中心（ADR-0153）：编程前报出来，不进运动学
-    return (MM.is_three_axis(v["model"]) or MM.is_three_plus_two(v["model"]) or MM.is_mill_turn(v["model"])) \
+    return (MM.is_three_axis(v["model"]) or MM.is_three_plus_two(v["model"]) or MM.is_four_axis(v["model"]) or MM.is_mill_turn(v["model"])) \
         and all(k in v for k in VIEW_NEED[v["kind"]]) \
         and all(a in v["rapid"] for a in ("xyz" if v["kind"] == "mill" else "xz"))   # 快移缺一个轴也算没填（不然算用时会出错）
 
