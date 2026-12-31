@@ -36,8 +36,11 @@ def _freecad_ccx() -> str | None:
 
 
 def find_ccx() -> str | None:
+    """问渠 CAD 安装包里有两份：Library/ccx 那份过了接触自检，conda 自带的 Library/bin 那份接触算错。
+    界面启动时会指到前一份；不开界面直接调用时也要先找它（细则-F24：服务器上差点拿错的那份当对照）"""
     exe = "ccx.exe" if os.name == "nt" else "ccx"
-    for cand in (os.environ.get("FAP_CCX"), _freecad_ccx(), str(Path(sys.executable).parent / exe), shutil.which("ccx")):
+    here = Path(sys.executable).parent
+    for cand in (os.environ.get("FAP_CCX"), _freecad_ccx(), str(here / "Library" / "ccx" / exe), str(here / exe), shutil.which("ccx")):
         if cand and Path(cand).is_file():
             return str(cand)
     return None

@@ -59,7 +59,8 @@ def test_small_mesh_agrees_with_calculix(tmp_path):
     t = time.time()
     r = run_study(_study(tmp_path, 5.0), keep_dir=str(tmp_path / "k"))
     assert r["status"] == "ok", r["messages"]
-    print("CalculiX 秒", round(time.time() - t))
+    from analysis.common.solvers import ccx_version, find_ccx
+    print("CalculiX 秒", round(time.time() - t), find_ccx(), ccx_version(find_ccx()), {i["name"]: i["verdict"] for i in r["data"]["steps"][0]["trust"]["items"]})
     f = glob.glob(str(tmp_path / "k") + "/**/job.frd", recursive=True)[0]
     s, vm = _fast(f[:-3] + "inp")
     _p, o = frd(f)
