@@ -24,6 +24,7 @@ from engine.fixture import scheme as S
 
 table = M.chuck_table
 SKIN_MM = 0.05
+_SEEN: dict = {}                 # 一次放件里查过的实体线段：换卡盘、换爪时同一点不重查
 PIE = 3                          # 扇形爪算夹得住时每块沿圆周取几处；有限元里再细分（crush.spread）
 FULL = False                     # 这一段里只试扇形爪（方爪夹得住、却会压坏的，换它再算）
 
@@ -91,6 +92,8 @@ class Jaw:
 
     def half(self, x: float) -> float:
         """离轴线 x（顺着爪量）的地方爪的半宽：尖头爪贴着 120° 扇区的边往外放宽"""
+        if self.pie:                                        # 两条边和 120° 扇区的边平行，越往外越宽
+            return max(self.tip / 2, math.sqrt(3) * x - 2 * _p("tip_gap_mm"))
         return self.w / 2 if self.tip >= self.w else min(self.w / 2, max(self.tip / 2, math.sqrt(3) * x - 2 * _p("tip_gap_mm")))
 
 
@@ -105,10 +108,18 @@ def _at(g: Grip, deg: float, r: float, w: float = 0.0) -> tuple[float, float]:
     return g.c[0] + r * math.cos(a) - w * math.sin(a), g.c[1] + r * math.sin(a) + w * math.cos(a)
 
 
+def _chords(v: EC.View, firm, p, d) -> Sequence[tuple[float, float]]:
+    q = firm._back(v, p)
+    key = tuple(round(x, 5) + 0.0 for x in (*q, *d))
+    if key not in _SEEN:
+        _SEEN[key] = tuple(firm.chords(q, d))
+    return _SEEN[key]
+
+
 def _skin(v: EC.View, firm, p, n) -> bool:
     """点 p 正好在零件表面上，顺着 n（朝里）1 mm 以内是实体，外面是空的"""
     d = [sum(v.m[r][k] * n[r] for r in range(3)) for k in range(3)]
-    return any(abs(a) < SKIN_MM and b > 1.0 for a, b in firm.chords(firm._back(v, p), d))
+    return any(abs(a) < SKIN_MM and b > 1.0 for a, b in _chords(v, firm, p, d))
 
 
 def _touch(v: EC.View, firm, g: Grip, inner: bool, deg: float, zs: Sequence[float], width: float, middle: bool = False, pie: int = 0) -> list[tuple[tuple, tuple]] | None:
@@ -148,7 +159,7 @@ def _clear(v: EC.View, firm, g: Grip, inner: bool, deg: float, zf: float, z0: fl
     lg, width, up, far = jaw.ledge, jaw.tip, [v.m[2][k] for k in range(3)], g.r + deep if jaw.pie else math.inf
     a, b = (g.r - deep, g.r + lg) if inner else (g.r - lg, g.r + deep)
     a -= width * width / (8 * g.r) if width >= jaw.w else a - math.sqrt(max(a * a - width * width / 4, 0.0))      # 爪边上的弧往里缩
-    nr, nw = max(2, round((b - a) / 2.5)), max(2, round(jaw.w / 3.0))
+    nr, nw = max(2, round((b - a) / 2.5)), max(2, round(2 * jaw.half(b) / 3.0))
     for i in range(nr + 1):
         for j in range(nw + 1):
             t = a + (b - a) * i / nr
@@ -157,7 +168,7 @@ def _clear(v: EC.View, firm, g: Grip, inner: bool, deg: float, zf: float, z0: fl
             if r > far or abs(r - g.r) < 0.3 or not inner and r < g.r - lg:
                 continue
             top = z0 if (r > g.r) == inner else z1
-            if any(t1 > zf + 0.1 and t0 < top - 0.1 for t0, t1 in firm.chords(firm._back(v, (x, y, 0.0)), up)):
+            if any(t1 > 0.1 and t0 < top - zf - 0.1 for t0, t1 in _chords(v, firm, (x, y, zf), up)):
                 return False
     return True
 
@@ -167,7 +178,8 @@ def _jaw_boxes(g: Grip, inner: bool, deg: float, zf: float, z0: float, z1: float
     lg, out = jaw.ledge, []
     if jaw.pie:                                             # 扇形的切成五小块
         top = math.degrees(math.asin(min(jaw.tip / 2 / g.r, 1.0)))
-        one = replace(jaw, pie=False, w=2 * g.r * math.sin(math.radians(top / 5)), tip=2 * g.r * math.sin(math.radians(top / 5)))
+        wide = 2 * (g.r + deep) * math.sin(math.radians(top / 5))      # 外边比爪面宽，按外边算
+        one = replace(jaw, pie=False, w=wide, tip=wide)
         return tuple(b for k in range(5) for b in _jaw_boxes(g, inner, deg + top * (2 * k - 4) / 5, zf, z0, z1, one, deep))
     a, b = (g.r - deep, g.r) if inner else (g.r, g.r + deep)
     for r0, r1, top in ((a, b, z1), (g.r, g.r + lg, z0) if inner else (g.r - lg, g.r, z0)):
@@ -229,7 +241,7 @@ def _put(fid: str, v: EC.View, g: Grip, inner: bool, z0: float, chuck: Mapping, 
     high, wide = _covered(v, firm, g, inner, degs, max(z0, g.z0), z1, w)
     if high * wide < 1.0:
         return "爪面碰到的圆柱面太少"
-    out.straps[cid] = {"chuck": cid, "torque": float(most), "max": float(most), "force_n": q["clamping_force_n"] / 3.0 * most / q["max_tightening_torque_nm"], "points": n, **({"full": {"r": g.r, "arc_deg": round(2 * math.degrees(math.asin(min(w / 2 / g.r, 1.0))) / PIE, 3)}} if jaw.pie else {}),
+    out.straps[cid] = {"chuck": cid, "torque": float(most), "max": float(most), "force_n": q["clamping_force_n"] / 3.0 * most / q["max_tightening_torque_nm"], "points": n, **({"full": {"r": g.r, "arc_deg": round(2 * math.degrees(math.asin(min(w / 2 / g.r, 1.0))) / PIE, 3), "over": round(math.asin(min(w / 2 / g.r, 1.0)) / min(w / 2 / g.r, 1.0), 4)}} if jaw.pie else {}),
                        "bored": [{"where": "软爪", "points": n, "r": g.r, "length": round(high, 3), "width": round(wide, 3), "inner": inner}]}
     out.system = G.system(v.geom, cid, out.pieces, rows, "装在基爪上，和卡盘一起镗")
     out.axis = ((*g.c, z0), (0.0, 0.0, 1.0))
@@ -307,6 +319,7 @@ def lays(v0: EC.View, fid: str, comps: Mapping, firm, why: list[str], extra: boo
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
           hold: Callable[[S.Placement], float | None] | None = None, strap_force_n: float | None = None, series=False, need: float | None = None, firm=None) -> S.Placement:
     """按模板放件，参数同 vise.place。原来的爪先试一遍，没有夹得住的再试加宽、垫高、尖头的（S38）"""
+    _SEEN.clear()
     done: set = set()
     run = lambda extra: G.search(fid, geom, table(), lambda v, why: lays(v, fid, {**(cands or {}), **comps}, firm, why, extra, done), hold, need, firm, "没有竖直的圆柱面，卡盘夹不住" if geom.get("centroid_mm") else F4.NO_COG)
     if FULL:

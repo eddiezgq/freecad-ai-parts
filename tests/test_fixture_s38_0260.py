@@ -25,7 +25,7 @@ ALL = SCROLL | {c["id"]: c for c in map(RC.build_bar, RC.BAR)}
 def occ(tmp_path_factory):
     pytest.importorskip("OCP")
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder
     from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
     from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 
@@ -36,13 +36,18 @@ def occ(tmp_path_factory):
     cyl = lambda r, h, z=0.0: BRepPrimAPI_MakeCylinder(at(z), r, h).Shape()
     cut, fuse = (lambda a, b: BRepAlgoAPI_Cut(a, b).Shape()), (lambda a, b: BRepAlgoAPI_Fuse(a, b).Shape())
 
+    posts = fuse(cyl(60, 40), BRepPrimAPI_MakeBox(gp_Pnt(-100, -100, 40), 200, 200, 8).Shape())      # 上面一块方板，挂三根细柱
+    for k in range(3):
+        a = math.radians(120 * k + 15)
+        posts = fuse(posts, BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(80 * math.cos(a), 80 * math.sin(a), 0.0), gp_Dir(0, 0, 1)), 14, 40).Shape())
+
     def load(name, shape):
         w = STEPControl_Writer()
         w.Transfer(shape, STEPControl_AsIs)
         w.Write(f"{tmp}/{name}.step")
         return I._read(f"{tmp}/{name}.step", name)["geometry"], KR.firm(f"{tmp}/{name}.step"), f"{tmp}/{name}.step"
     return {"rod": load("rod", cyl(12, 40)), "hair": load("hair", cyl(8, 40)), "ring": load("ring", cut(cyl(60, 30), cyl(50, 30))),
-            "skirt": load("skirt", fuse(cyl(40, 40), cyl(15, 83, -21.5))),
+            "posts": load("posts", posts), "skirt": load("skirt", fuse(cyl(40, 40), cyl(15, 83, -21.5))),
             "cham": load("cham", fuse(fuse(BRepPrimAPI_MakeCone(at(0.0), 48, 60, 8.7).Shape(), cyl(60, 30, 8.7)), BRepPrimAPI_MakeCone(at(38.7), 60, 48, 8.7).Shape()))}
 
 
@@ -80,7 +85,12 @@ def test_jaw_is_never_bent_past_the_limit(occ):
     q = big[s["chuck"]]["params"]
     assert s["force_n"] / s["max"] == pytest.approx(q["clamping_force_n"]["value"] / 3 / q["max_tightening_torque_nm"]["value"], rel=1e-3)
     assert s["max"] <= q["max_tightening_torque_nm"]["value"]
-    assert CH.bend(300000.0, 27.0, 30.0, 35.0) > CH._p("jaw_stress_mpa")
+    pc = next(x for x in p.pieces if x.name == "软爪1")
+    size = p.designed[pc.comp_id]["params"]
+    arm = sum(r.point[2] for r in p.system.rows if r.name.startswith("软爪1-")) / sum(r.name.startswith("软爪1-") for r in p.system.rows) - q["height_mm"]["value"]
+    assert 1.25 * s["force_n"] * arm * 6 / (size["width_mm"]["value"] * size["length_mm"]["value"] ** 2) <= CH._p("jaw_stress_mpa") * 1.001
+    one = CH.Jaw(5, 15, 22.0, 22.0, 30.0)                   # 单薄的爪配大卡盘：一定要少拧
+    assert CH.bend(185000.0, 27.0, one.w, one.ledge + one.deep) > CH._p("jaw_stress_mpa")
 
 
 # ---------------------------------------------------------------- 放得下放不下
@@ -143,6 +153,18 @@ def test_full_jaws_do_not_hold_without_limit(occ):
     assert next(f.measured for f in p.f3.result.findings if f.measured is not None) == pytest.approx(s / 2, rel=0.02)      # 只靠摩擦：和夹紧力成正比
 
 
+def test_full_jaws_see_posts_beside_their_face(occ):
+    """扇形爪越往外越宽：离爪中线远的立柱也要躲（修之前这里说放得下）"""
+    p = _place(occ, "posts", ALL)
+    if p.ok and "-p" in _jaw(p):
+        turn = next(x.rot for x in p.pieces if x.name == "软爪1")
+        for k in range(3):
+            a = (120 * k + 15 - turn) % 120
+            assert min(a, 120 - a) > 50
+    with CH.full_grip():
+        assert not _place(occ, "posts", ALL).ok
+
+
 def _contacts(half: float, n: int, r: float = 60.0) -> list[dict]:
     out = [{"name": f"台阶{k}", "role": "support", "point_mm": [57.5 * math.cos(2 * math.pi * k / 3), 57.5 * math.sin(2 * math.pi * k / 3), 0.0], "normal": [0.0, 0.0, 1.0]} for k in range(3)]
     for j in range(3):
@@ -150,6 +172,14 @@ def _contacts(half: float, n: int, r: float = 60.0) -> list[dict]:
             a = 2 * math.pi * j / 3 + half * ((2 * k + 1) / n - 1)
             out += [{"name": f"软爪{j}-{k}-{z}", "role": "locate" if j else "clamp", "point_mm": [r * math.cos(a), r * math.sin(a), z], "normal": [-math.cos(a), -math.sin(a), 0.0]} for z in (10.0, 20.0)]
     return out
+
+
+def test_spread_adds_up_to_the_jaw_force():
+    """每个爪各点的合力（顺着爪的方向）等于爪力（修之前小 8%–17%）"""
+    half = math.radians(57)
+    got = CR.spread(_contacts(half, 3), 100.0, {"r": 60.0, "arc_deg": 38.0, "over": half / math.sin(half)})
+    one = [(c, f) for c, f in got if c["name"].startswith("软爪0-")]
+    assert -sum(f * c["normal"][0] for c, f in one) == pytest.approx(600.0, rel=0.01)
 
 
 def test_spread_keeps_the_force_and_the_circle():

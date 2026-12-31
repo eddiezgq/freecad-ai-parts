@@ -507,7 +507,7 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
 
 
 def spread(contacts: Sequence[Mapping], force: float, full: Mapping) -> list[tuple[dict, float]]:
-    """扇形爪连续贴着外圆：每处接触点绕轴线细分成几处，力均分"""
+    """扇形爪连续贴着外圆：每处接触点绕轴线细分成几处，力均分。over：各点的力是斜的，加起来的合力才是爪力，所以每点要大一点（弧长 ÷ 弦长）"""
     r, arc = float(full["r"]), math.radians(float(full["arc_deg"]))
     up, m, out = next(c["normal"] for c in contacts if c["role"] == "support"), max(1, math.ceil(r * arc / float(M.chuck_table()["params"]["pie_pitch_mm"]["value"]))), []
     for c in contacts:
@@ -518,7 +518,7 @@ def spread(contacts: Sequence[Mapping], force: float, full: Mapping) -> list[tup
         for k in range(m):
             a = arc * ((2 * k + 1) / m - 1) / 2
             q = [x * math.cos(a) + y * math.sin(a) for x, y in zip(n, side, strict=True)]
-            out.append(({**c, "face": None, "normal": q, "point_mm": [x + r * (y - z) for x, y, z in zip(p, n, q, strict=True)]}, force / m))
+            out.append(({**c, "face": None, "normal": q, "point_mm": [x + r * (y - z) for x, y, z in zip(p, n, q, strict=True)]}, force * float(full.get("over", 1.0)) / m))
     return out
 
 
