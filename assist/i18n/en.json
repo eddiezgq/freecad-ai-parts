@@ -11369,5 +11369,12 @@
 "{} 没开倾斜面功能（G68.2 / CYCLE800）：四轴分度写转台角度 + 转过以后的坐标（不写 tilt_output，ADR-0375），或 tilt_output = machine 写机床各轴位置": "{} has no tilted work plane (G68.2 / CYCLE800): 4-axis indexing writes the table angle plus rotated coordinates (leave tilt_output unset, ADR-0375), or use tilt_output = machine for machine-axis positions",
 "四轴分度（ADR-0375）：{} 转 {}；程序坐标以 A 轴线为准——": "4-axis indexing (ADR-0375): {} turns to {}; program coordinates refer to the A axis — ",
 "第 {} 道工序（倾斜面）：{} 的 {} 轴转不到平面法向 ({})：四轴分度只能加工法向垂直于 {} 轴的面（{}）": "Operation {} (tilted plane): {} cannot turn its {} axis to the plane normal ({}): 4-axis indexing can only machine faces whose normal is perpendicular to the {} axis ({})",
-"第 {} 道工序（倾斜面）：转 {}{} 以后平面法向没对上刀轴": "Operation {} (tilted plane): after turning {}{} the plane normal is not on the tool axis"
+"第 {} 道工序（倾斜面）：转 {}{} 以后平面法向没对上刀轴": "Operation {} (tilted plane): after turning {}{} the plane normal is not on the tool axis",
+"{} 不是四轴立加（三直线轴 + 带工件的回转轴、没开倾斜面）：缠绕要在四轴机床上做（ADR-0376）": "{} is not a 4-axis VMC (three linear axes + a workpiece rotary axis, no tilted plane): wrapping needs a 4-axis machine (ADR-0376)",
+"第 {} 道工序（缠绕）有 {}：缠绕只收直线走刀": "Operation {} (wrap) has {}: wrapping only takes straight moves",
+"第 {} 道工序（缠绕）要写圆柱半径 wrap.radius_mm": "Operation {} (wrap) needs the cylinder radius wrap.radius_mm",
+"第 {} 道工序（缠绕）：切深 {} 超过圆柱半径 {}": "Operation {} (wrap): depth {} exceeds the cylinder radius {}",
+"第 {} 道工序：缠绕不能和倾斜面、五轴联动一起用": "Operation {}: wrapping cannot be combined with a tilted plane or 5-axis simultaneous",
+"缠绕要 {} 轴平行工件 X（ADR-0376）": "wrapping needs the {} axis parallel to work X (ADR-0376)",
+"{}：海德汉的四轴联动（缠绕）还没做（ADR-0376），换 FANUC 或西门子写法": "{}: Heidenhain 4-axis simultaneous (wrapping) is not done yet (ADR-0376); use the FANUC or Siemens style"
 }
