@@ -70,6 +70,8 @@ def _handle(setting: Mapping) -> float:
 
 
 def _handle_share(setting: Mapping, name: str) -> float:
+    if setting.get("round"):                               # 弹簧夹头、胀套心轴：上下限按说明书（ADR-0260 S39）
+        name = {"force_low": "round_low", "force_high": "round_high"}[name]
     return float((M.chuck_table() if setting.get("chuck") else M.vise_table())["params"][name]["value"])
 
 
@@ -507,9 +509,9 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
 
 
 def spread(contacts: Sequence[Mapping], force: float, full: Mapping) -> list[tuple[dict, float]]:
-    """扇形爪连续贴着外圆：每处接触点绕轴线细分成几处，力均分。over：各点的力是斜的，加起来的合力才是爪力，所以每点要大一点（弧长 ÷ 弦长）"""
-    r, arc = float(full["r"]), math.radians(float(full["arc_deg"]))
-    up, m, out = next(c["normal"] for c in contacts if c["role"] == "support"), max(1, math.ceil(r * arc / float(M.chuck_table()["params"]["pie_pitch_mm"]["value"]))), []
+    """扇形爪连续贴着外圆：每处接触点绕轴线细分成几处，力均分。over：各点的力是斜的，加起来的合力才是爪力，所以每点要大一点（弧长 ÷ 弦长）。inner：撑内孔，力朝外"""
+    r, arc = float(full["r"]) * (-1.0 if full.get("inner") else 1.0), math.radians(float(full["arc_deg"]))
+    up, m, out = next(c["normal"] for c in contacts if c["role"] == "support"), max(1, math.ceil(abs(r) * arc / float(M.chuck_table()["params"]["pie_pitch_mm"]["value"]))), []
     for c in contacts:
         if c["role"] == "support":
             continue

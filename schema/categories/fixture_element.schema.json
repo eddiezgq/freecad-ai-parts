@@ -716,6 +716,22 @@
           "$ref": "../common/param-value.schema.json#/$defs/number_pair",
           "description": "三爪卡盘：从里面撑的直径范围 [最小, 最大]"
         },
+        "grip_length_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "胀套心轴：最大夹持长度（ADR-0260 S39）"
+        },
+        "mandrel_protrusion_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "胀套心轴：从挡环安装面到心轴头顶的长度（ADR-0260 S39）"
+        },
+        "draw_bolt_head_height_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "胀套心轴：拉杆头的高，在胀套上面（ADR-0260 S39）"
+        },
+        "stop_diameter_mm": {
+          "$ref": "../common/param-value.schema.json#/$defs/number",
+          "description": "胀套心轴：挡环外径（ADR-0260 S39）"
+        },
         "zero_point_system": {
           "$ref": "../common/param-value.schema.json#/$defs/string",
           "description": "零点系统名（厂商叫法原文，如系列名）"

@@ -406,6 +406,18 @@ def soft_jaw_chuck(d_mm: float, inner: bool, h_mm: float, length_mm: float, widt
                      (f"尖头爪，头宽 {tip_mm:g} mm，两侧按 120° 削尖；" if thin else "扇形爪，三块几乎包满一圈；" if pie else "") + f"爪面{'车成外圆' if inner else '镗成内圆'} Ø{d_mm:.5g}，台阶离卡盘面 {step_mm:g} mm、宽 {ledge_mm:g} mm 托端面；三个装在卡盘上一次加工")
 
 
+def collet_kit(d_mm: float, deep_mm: float, rest_r: float) -> Made:
+    """弹簧夹头和里面的挡块（ADR-0260 S39）：夹头是目录件，按直径挑；挡块按插进去的深度做"""
+    return _soft_jaw("collet_kit", f"CLH-O{d_mm:.5g}-D{deep_mm:.4g}", (2 * rest_r, 2 * rest_r, 10.0),
+                     f"光面夹头选 Ø{round(2 * d_mm) / 2:g} 一档（每 0.5 mm 一档，零件 Ø{d_mm:.5g}）；挡块自制：顶面离夹头端面 {deep_mm:.4g} mm，外径比零件小 1 mm")
+
+
+def mandrel_kit(d_mm: float, thick_mm: float, out_mm: float) -> Made:
+    """胀套和挡环（ADR-0260 S39）：胀套是目录件，按孔径挑；挡环按零件做"""
+    return _soft_jaw("mandrel_kit", f"MDK-I{d_mm:.5g}-{out_mm:g}x{thick_mm:.4g}", (out_mm, out_mm, thick_mm),
+                     f"胀套按孔 Ø{d_mm:.5g} 选；挡环自制：外径 {out_mm:g}、厚 {thick_mm:.4g} mm，上面磨平，螺钉拧在心轴的挡环安装面上")
+
+
 def soft_jaw_vise(size, text: str) -> Made:
     """平口钳的软钳口一块（两块一副）"""
     return _soft_jaw("soft_jaw_vise", f"SJV-{size[0]:g}x{size[1]:g}x{size[2]:.4g}", size, text)

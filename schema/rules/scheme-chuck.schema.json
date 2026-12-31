@@ -188,7 +188,13 @@
         "jaw_stress_mpa",
         "jaw_deep_max_mm",
         "strong_n",
-        "pie_pitch_mm"
+        "pie_pitch_mm",
+        "round_low",
+        "round_high",
+        "collet_reach_mm",
+        "collet_gap_mm",
+        "stop_min_mm",
+        "arc_half_deg"
       ],
       "properties": {
         "force_low": {
@@ -259,6 +265,24 @@
         },
         "pie_pitch_mm": {
           "$ref": "#/$defs/param"
+        },
+        "round_low": {
+          "$ref": "#/$defs/param"
+        },
+        "round_high": {
+          "$ref": "#/$defs/param"
+        },
+        "collet_reach_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "collet_gap_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "stop_min_mm": {
+          "$ref": "#/$defs/param"
+        },
+        "arc_half_deg": {
+          "$ref": "#/$defs/sizes"
         }
       }
     }

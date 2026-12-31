@@ -470,6 +470,27 @@ sources:
         title: RÖHM Lathe chucks, Independent chucks, EDITION 8（英文）
         version: EDITION 8（2026-12-28 从官网取回文字；图没有看到）
         url: https://www.roehm.biz/fileadmin/content/pdf/products/en/PG3_Lathe_chucks_Independent_chucks_en.pdf
+  # ADR-0260 S39：弹簧夹头座、胀套心轴。只存参数，不存说明书。
+  - id: hainbuch
+    vendor: HAINBUCH GmbH Spannende Technik
+    url: https://www.hainbuch.com
+    terms_url: https://www.hainbuch.com/en/legal-notice/site-notice/
+    categories: [fixture_element]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2026-12-31 核实站点说明（Site notice）：复制、编辑、传播要书面许可；下载、复制网页只许私人使用；未经许可不得商用其内容。没有专门提自动访问。
+      依据 ADR-0040：只录公开数据表里的力矩、夹紧力、夹持范围和外形尺寸这些事实数据，不转存文档、图、模型和商标；厂家有异议就删。
+      收费使用前要先拿到厂家授权（ADR-0066）。网上商店的页面取不到，没有用。
+    documents:
+      - id: src-hainbuch-manok-plus
+        title: HAINBUCH Operating instructions MANOK plus（英文）
+        version: 2026-12-31 从官网取回文字，图没有看到
+        url: https://www.hainbuch.com/fileadmin/Mediendatenbank/English/Service/Downloads/Installation-manuals/Stationary-clamping-devices/MANOK_plus_RD_two_piece.pdf
+      - id: src-hainbuch-mando-t211
+        title: HAINBUCH Mandrel MANDO T211, Technical data（英文）
+        version: 2026-12-31 从官网取回文字，图没有看到
+        url: https://www.hainbuchamerica.com/fileadmin/Mediendatenbank/English/Products/Mandrels/MANDO/Technical-data/Technical-data-mandrel-MANDO-T211.pdf
   # ADR-0260 S26：机用平口钳。只存参数，不存说明书。
   - id: kurt-workholding
     vendor: Kurt Manufacturing Company

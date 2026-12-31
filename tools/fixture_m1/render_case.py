@@ -407,6 +407,41 @@ def bench_vise(boxes):
     return out
 
 
+def slotted(r0, r1, z0, z1, gap=2.0):
+    """开三条槽的套：三段扇形，画夹头、胀套用"""
+    out = []
+    for k in range(3):
+        for j in range(12):
+            q = [np.radians(120 * k) + (np.pi / 3 - np.arcsin(min(gap / 2 / r, 1.0))) * (np.array([j, j + 1]) / 6 - 1) for r in (r0, r1)]
+            out.append(prism([(r0 * np.cos(q[0][0]), r0 * np.sin(q[0][0])), (r1 * np.cos(q[1][0]), r1 * np.sin(q[1][0])), (r1 * np.cos(q[1][1]), r1 * np.sin(q[1][1])), (r0 * np.cos(q[0][1]), r0 * np.sin(q[0][1]))], z0, z1))
+    return out
+
+
+def ring(r0, r1, z0, z1, n=48):
+    c = [(np.cos(2 * np.pi * k / n), np.sin(2 * np.pi * k / n)) for k in range(n + 1)]
+    return [prism([(r0 * a[0], r0 * a[1]), (r1 * a[0], r1 * a[1]), (r1 * b[0], r1 * b[1]), (r0 * b[0], r0 * b[1])], z0, z1) for a, b in itertools.pairwise(c)]
+
+
+def round_holder(cid, boxes):
+    """弹簧夹头座、胀套心轴的座子：外形、高照目录，细节是示意"""
+    (x0, _, _), (x1, _, h) = boxes[0]
+    r = (x1 - x0) / 2
+    if ".mando-" in cid:                                    # 法兰、锥面过渡
+        return [("vise", cylinder(0.0, 0.0, 0.0, 25.0, r, 96)), ("vise", cylinder(0.0, 0.0, 25.0, h, 0.72 * r, 96)), *(("hole", cylinder(0.86 * r * np.cos(a), 0.86 * r * np.sin(a), 25.0, 25.3, 5.5)) for a in np.radians(range(30, 390, 60)))]
+    k = 0.72 * r                                            # 切角的方座，中间露出夹头
+    sq = [(k, -r), (r, -k), (r, k), (k, r), (-k, r), (-r, k), (-r, -k), (-k, -r)]
+    return [("vise", prism(sq, 0.0, h - 16.0)), *(("vise", t) for t in ring(51.0, 0.8 * r, h - 16.0, h - 2.0))]
+
+
+def round_kit(cid, boxes):
+    """夹头、胀套和挡块、挡环：直径从编号取"""
+    if m := re.search(r"\.clh-o([\d.]+)-", cid):
+        zt = max(b[1][2] for b in boxes)
+        return [("clamp", t) for t in slotted(float(m[1]) / 2, 50.0, zt - 53.0, zt)] + [("locate", cylinder(0.0, 0.0, boxes[0][0][2], boxes[0][1][2], float(m[1]) / 2 - 0.5, 48))]
+    r, (z0, z1), end = float(re.search(r"\.mdk-i([\d.]+)-", cid)[1]) / 2, (boxes[0][0][2], boxes[0][1][2]), boxes[1][1][2]
+    return [("locate", t) for t in ring(r + 0.5, boxes[0][1][0], z0, z1)] + [("clamp", t) for t in slotted(0.55 * r, r, z1 - 2.0, end - 10.0)] + [("bolt", cylinder(0.0, 0.0, end - 10.0, end, 0.74 * r, 48)), ("hole", hexprism(0.0, 0.0, end, end + 0.3, 0.5 * r))]
+
+
 def scroll_chuck(boxes):
     """三爪卡盘的盘体：外径、高照目录，三条爪槽、扳手孔是示意"""
     (x0, _, _), (x1, _, h) = boxes[0]
@@ -559,6 +594,10 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
                 for k, t in bench_vise(pc["boxes"]):
                     add(k, t)
                 continue
+            if ".hainbuch." in pc["id"] or ".clh-" in pc["id"] or ".mdk-" in pc["id"]:
+                for k, t in round_holder(pc["id"], pc["boxes"]) if pc["kind"] == "chuck" else round_kit(pc["id"], pc["boxes"]):
+                    add(k, t)
+                continue
             if pc["kind"] == "chuck" or ".sjc-" in pc["id"]:
                 for k, t in scroll_chuck(pc["boxes"]) if pc["kind"] == "chuck" else chuck_jaw(pc["id"], pc["origin"], pc["rot"], pc["boxes"]):
                     add(k, t)
@@ -700,7 +739,7 @@ def render(part: str, stepdir: Path, out: Path, rec: dict | None = None, case: d
                   f"压板盖住零件：{x['小件档']['cover'] * 100:.0f}%" if x["小件档"]["cover"] is not None else "压板盖住零件：量不出"]
     fig.text(0.655, 0.44, "\n".join(lines), fontsize=11.5, va="top", linespacing=1.75, color="#222")
     names = {"support": "支承（支承钉、等高支承）", "locate": "定位（定位板、销、V 形块、挡块）", "clamp": "压紧（压板、侧压器）",
-             "aux": "辅助支承", "vise": "平口钳（Kurt DX6）" if ".kurt-" in str(case["fixture_matrix"].get("plate")) else "三爪卡盘（Röhm DURO-M）", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
+             "aux": "辅助支承", "vise": "平口钳（Kurt DX6）" if ".kurt-" in str(case["fixture_matrix"].get("plate")) else "弹簧夹头座、胀套心轴（HAINBUCH）" if ".hainbuch." in str(case["fixture_matrix"].get("plate")) else "三爪卡盘（Röhm DURO）", "adapter": "小孔距过渡板", "bolt": "螺柱、螺母、螺钉和销"}
     leg = [Patch(color=COL["part"], label="零件（STEP 真几何）"), Patch(color=COL["table"], label="机床工作台") if "vise" in used else Patch(color=COL["plate"], label="按零件开孔的底板（自研件）" if case.get("drill") else "孔系底板（诺瑞勒目录件" + ("）" if full else "，只画用到的一块）"))] + \
           [Patch(color=COL[k], label=names[k]) for k in ("adapter", "vise", "support", "locate", "clamp", "bolt", "aux") if k in used]
     fig.legend(handles=leg, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=len(leg), frameon=False, fontsize=11 if len(leg) < 7 else 9.5, columnspacing=1.4)

@@ -2245,6 +2245,112 @@
       "note": "ADR-0260 S27：三个一副；和基爪的连接照卡盘目录"
     },
     {
+      "id": "collet_kit",
+      "title": "弹簧夹头里的挡块：按零件插进去的深度做，配目录夹头",
+      "kind": "multi_clamp_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "高 10 mm",
+          "reason": "螺钉拧在座里，磨平"
+        },
+        {
+          "id": "R2",
+          "text": "外径 = 零件直径 − 1 mm",
+          "reason": "能放进夹头孔"
+        },
+        {
+          "id": "R3",
+          "text": "同长",
+          "reason": "圆的"
+        },
+        {
+          "id": "R4",
+          "text": "用钢",
+          "reason": "磨损小"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S39：夹头是目录件，按直径挑，不自制"
+    },
+    {
+      "id": "mandrel_kit",
+      "title": "胀套心轴的挡环：按零件高矮做，配目录胀套",
+      "kind": "multi_clamp_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R4"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "厚 8 mm 起，心轴头要比零件顶面低 3 mm 以上，不够就加厚",
+          "reason": "刀碰不到心轴头"
+        },
+        {
+          "id": "R2",
+          "text": "外径 = 心轴的挡环外径，或者孔径 + 20 mm，取大的",
+          "reason": "下端面要托得住"
+        },
+        {
+          "id": "R3",
+          "text": "同长",
+          "reason": "圆的"
+        },
+        {
+          "id": "R4",
+          "text": "用钢",
+          "reason": "磨损小"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S39：胀套是目录件，按孔径挑，不自制"
+    },
+    {
       "id": "soft_jaw_vise",
       "title": "平口钳的软钳口：照零件外形铣出凹槽和台阶",
       "kind": "multi_clamp_block",

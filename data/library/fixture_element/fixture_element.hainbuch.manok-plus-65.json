@@ -1,0 +1,133 @@
+{
+  "id": "fixture_element.hainbuch.manok-plus-65",
+  "category": "fixture_element",
+  "vendor": "HAINBUCH GmbH Spannende Technik",
+  "model": "MANOK plus 65",
+  "license": "params-only",
+  "status": "active",
+  "params": {
+    "element_kind": {
+      "value": "chuck",
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Manual stationary chuck MANOK plus, size 65"
+      },
+      "condition": "弹簧夹头座：定中心和夹紧是同一件"
+    },
+    "layer": {
+      "value": "holding",
+      "method": "computed",
+      "confidence": 1.0,
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      }
+    },
+    "clamping_force_n": {
+      "value": 105000.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：Max radial clamping force 105 kN"
+      },
+      "condition": "绕一圈的总和，扳手力矩 90 N·m 时"
+    },
+    "max_tightening_torque_nm": {
+      "value": 90.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：Max actuating torque 90 Nm"
+      }
+    },
+    "grip_external_range_mm": {
+      "value": [
+        3.0,
+        65.0
+      ],
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：Clamping range 3–65 mm"
+      },
+      "condition": "换夹头，每 0.5 mm 一档"
+    },
+    "length_mm": {
+      "value": 184.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：184 x 184 x 120 mm"
+      }
+    },
+    "width_mm": {
+      "value": 184.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：184 x 184 x 120 mm"
+      }
+    },
+    "height_mm": {
+      "value": 120.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-manok-plus",
+        "note": "数据表：Size 65：184 x 184 x 120 mm"
+      }
+    }
+  },
+  "ports": [],
+  "envelope": {
+    "parts": [
+      {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+          "value": 120.0,
+          "source": {
+            "formula": "= 高"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "width_mm": {
+          "value": 184.0,
+          "source": {
+            "formula": "= 长"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "height_mm": {
+          "value": 184.0,
+          "source": {
+            "formula": "= 宽"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "label": "body"
+      }
+    ]
+  },
+  "note": "参数取自厂商公开说明书；固定在机床工作台上的螺钉没有录"
+}

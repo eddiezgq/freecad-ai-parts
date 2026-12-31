@@ -1,6 +1,6 @@
 {
   "table": "scheme-chuck",
-  "version": "2",
+  "version": "3",
   "status": "draft",
   "verification": "ADR-0260 S27（2026-12-28）：由 Claude 起草，夹紧力、夹持范围取自厂商目录，别的数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
   "sources": [
@@ -28,6 +28,16 @@
       "id": "src-dillon-full-grip",
       "title": "Dillon 扇形爪（full grip jaws）：6–24 英寸卡盘，高 2、4、6 英寸，用于薄壁件",
       "url": "https://www.newequipment.com/product-directory/machine-tools-metalworking/product/55103334/5411-full-grip-jaws-securely-hold-workpieces"
+    },
+    {
+      "id": "src-hainbuch-manok-plus",
+      "title": "HAINBUCH MANOK plus 使用说明书（第 3 节技术数据）",
+      "url": "https://www.hainbuch.com/fileadmin/Mediendatenbank/English/Service/Downloads/Installation-manuals/Stationary-clamping-devices/MANOK_plus_RD_two_piece.pdf"
+    },
+    {
+      "id": "src-hainbuch-mando-t211",
+      "title": "HAINBUCH MANDO T211 技术数据",
+      "url": "https://www.hainbuchamerica.com/fileadmin/Mediendatenbank/English/Products/Mandrels/MANDO/Technical-data/Technical-data-mandrel-MANDO-T211.pdf"
     }
   ],
   "when": "有竖直圆柱面（外圆、孔，断开的也行）的零件，压板和平口钳都没过关时用：圆的、薄的、带齿的，端面放不下支承和压板",
@@ -75,6 +85,50 @@
         }
       ],
       "note": "平放装在机床工作台上，不用底板"
+    },
+    {
+      "id": "chuck-C",
+      "name": "弹簧夹头抱外圆，挡块托端面",
+      "mode": "short-cylinder+face",
+      "case": "edm_handle_collar",
+      "locate": [
+        "外圆抱在夹头里（限两个方向）",
+        "下端面顶在挡块上（限三个自由度）"
+      ],
+      "source": "src-hainbuch-manok-plus",
+      "verified": false,
+      "condition": "抱的外圆必须已经加工过，直径差在夹头这一档的 0.5 mm 里；下端面也要加工过：模型里看不出，要人确认。绕轴线转动不定位，要角度的上机找正",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "夹头、心轴只定中心，角度靠找正；靠摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置又不找正时不能用"
+        }
+      ],
+      "note": "夹头座固定在机床工作台上，不用底板"
+    },
+    {
+      "id": "chuck-M",
+      "name": "胀套心轴撑内孔，挡环托端面",
+      "mode": "hole+face",
+      "case": "edm_bellow",
+      "locate": [
+        "内孔撑在胀套上（限两个方向）",
+        "下端面落在挡环上（限三个自由度）"
+      ],
+      "source": "src-hainbuch-mando-t211",
+      "verified": false,
+      "condition": "撑的孔和下端面必须已经加工过：模型里看不出，要人确认。绕轴线转动不定位，要角度的上机找正",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "夹头、心轴只定中心，角度靠找正；靠摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置又不找正时不能用"
+        }
+      ],
+      "note": "心轴的法兰固定在机床工作台上，不用底板"
     }
   ],
   "params": {
@@ -251,6 +305,52 @@
       "value": 20,
       "text": "扇形爪算压不压得坏时，沿圆周每隔多少加一处力",
       "reason": "有限元加力的圆片直径 16 mm，隔 20 mm 几乎连成一圈；隔得远等于把薄环压成多边形，应力算大了",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "round_low": {
+      "value": 0.58,
+      "text": "弹簧夹头、胀套心轴的夹紧力下限是按力矩折算值的几成",
+      "reason": "说明书给的下限是 0.585、0.686，取低的",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "round_high": {
+      "value": 1.25,
+      "text": "弹簧夹头、胀套心轴的夹紧力上限是折算值的几倍",
+      "reason": "说明书给的上限是 1.12、1.17 倍，再留一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "collet_reach_mm": {
+      "value": 80,
+      "text": "零件插进弹簧夹头最多多深",
+      "reason": "座高 120 mm；52 号的挡块最深 90 mm，65 号没写，取小一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "collet_gap_mm": {
+      "value": 1,
+      "text": "夹头端面和零件大头之间留多少",
+      "reason": "大头不能顶在夹头上，端面靠挡块定",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_min_mm": {
+      "value": 8,
+      "text": "胀套心轴的挡环最薄多少",
+      "reason": "挡环要拧螺钉、磨平",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "arc_half_deg": {
+      "value": [
+        57,
+        40,
+        25
+      ],
+      "text": "三段夹头每段从中线往两边包多少度，从宽到窄试",
+      "reason": "三条槽各占 6° 左右；外圆上有扁、槽的，只算真贴到的那几条",
       "tier": "问渠设计值",
       "verified": false
     }
