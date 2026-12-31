@@ -4583,6 +4583,8 @@
 "，方向 {}": ", direction {}",
 "，正式程序已出": ", program released",
 "，没有正式程序": ", no released program",
+"，程序已算好，还有 {} 项未知没确认，不能保存": ", program calculated, but {} unknown item(s) not confirmed yet: it cannot be saved",
+"程序已算好，还有 {} 项未知没确认，不能保存：在上面逐条勾选、确认": "Program calculated, but {} unknown item(s) not confirmed yet, so it cannot be saved: tick and confirm them one by one above",
 "，法向 {}": ", normal {}",
 "，约 {} 小时": ", about {} hours",
 "，质量按使用者填写 {} kg": ", mass as entered by the user {} kg",
