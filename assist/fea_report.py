@@ -994,7 +994,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         table(["类型", "一侧", "另一侧", "依据"], rows)
     if study.get("load_cases"):
         h("工况与组合", 2)
-        table(["工况", "名称", "类别"], [[L.txt("study", f"/load_cases/{i}/id"), L.txt("study", f"/load_cases/{i}/name"), c["kind"]]
+        table(["工况", "名称", "类别"], [[L.txt("study", f"/load_cases/{i}/id"), L.txt("study", f"/load_cases/{i}/name") if c.get("name") else "—", c["kind"]]
                                      for i, c in enumerate(study["load_cases"])])
         table(["组合", "系数", "系数出处"], [
             [L.txt("study", f"/combinations/{i}/id"),

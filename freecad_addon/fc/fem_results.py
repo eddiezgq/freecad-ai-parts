@@ -237,14 +237,14 @@ def _pct(x) -> str:
 def contact_lines(st: dict) -> list[str]:
     """接触报告表（每对一行）：状态面积占比、最大压力、法向合力、最大穿透、滑移、开着处最大间隙、作用—反作用"""
     out = []
-    for p in st["contact"]["pairs"]:
+    for k, p in enumerate(st["contact"]["pairs"], 1):
         if "stick_fraction" in p:
             state = T(f"开 {_pct(p.get('open_fraction'))}、粘着 {_pct(p.get('stick_fraction'))}、滑动 {_pct(p.get('slide_fraction'))}")
         else:
             state = T(f"开 {_pct(p.get('open_fraction'))}、合 {_pct(p.get('closed_fraction'))}")
         ar = p.get("action_reaction")
         arx = T(f"；作用—反作用差 {_pct(ar['mismatch'])}") if ar else ""
-        out.append(T(f"接触 {p.get('id') or ''}：{state}；最大压力 {p.get('max_pressure_mpa')} MPa；法向合力 {p.get('normal_force_n')} N；"
+        out.append(T(f"接触 {p.get('id') or k}：{state}；最大压力 {p.get('max_pressure_mpa')} MPa；法向合力 {p.get('normal_force_n')} N；"
                      f"最大穿透 {p.get('max_penetration_mm')} mm；最大滑移 {p.get('max_slip_mm')} mm；"
                      f"开着处最大间隙 {p.get('max_gap_mm')} mm") + arx)
     stab = st["contact"].get("stabilized")
