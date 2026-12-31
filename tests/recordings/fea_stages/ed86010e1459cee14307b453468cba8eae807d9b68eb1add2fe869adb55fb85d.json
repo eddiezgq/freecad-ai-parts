@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "ed86010e1459cee14307b453468cba8eae807d9b68eb1add2fe869adb55fb85d",
+  "response": {
+    "id": "fc89d0e0-30b0-4a67-91ff-34b6dba537a0",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Press first",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Press",
+          "quote": "Press first"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Press first",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "then push sideways",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Push sideways",
+          "quote": "then push sideways"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Press first",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Release the push",
+          "quote": "then release the push"
+        }
+      ]
+    }
+  }
+}

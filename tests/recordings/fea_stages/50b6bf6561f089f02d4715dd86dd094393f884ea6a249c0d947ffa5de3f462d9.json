@@ -1,0 +1,99 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "50b6bf6561f089f02d4715dd86dd094393f884ea6a249c0d947ffa5de3f462d9",
+  "response": {
+    "id": "a5d4d977-db87-4047-bff8-32c6ed8c30e5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“三分之一”“三分之二”是 push 工况设定值的几成（即 1/3、2/3）吗？原话按分数说，我这一步先按 1/3、2/3 记（value 记 0.333、0.667），请确认。"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先把它压住",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压住",
+          "quote": "先把它压住，压住不动"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压住不动",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "慢慢把横向力加到三分之一",
+              "reverse": false,
+              "unit": null,
+              "value": 0.3333333333333333
+            }
+          ],
+          "name": "横向力加到三分之一",
+          "quote": "慢慢把横向力加到三分之一"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压住不动",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "再加到三分之二",
+              "reverse": false,
+              "unit": null,
+              "value": 0.6666666666666666
+            }
+          ],
+          "name": "加到三分之二",
+          "quote": "再加到三分之二"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压住不动",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "再加满",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加满",
+          "quote": "再加满"
+        }
+      ]
+    }
+  }
+}
