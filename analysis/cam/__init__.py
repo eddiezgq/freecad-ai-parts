@@ -279,6 +279,11 @@ def _sim_gcode(prog, mach, setup):
         on, tol = arcfit.enabled(rcfg)
         if on:
             prog = arcfit.apply(prog, tol, helix=arcfit.helix_ok(rcfg), planes=arcfit.planes_ok(rcfg))   # 螺旋、G18 / G19 与正式程序同一个判断
+    elif pc:
+        rcfg = postcfg.resolved(pc["cfg"])
+        on, tol = arcfit.enabled(rcfg)
+        if on and arcfit.lathe_ok(rcfg):
+            prog = arcfit.apply_lathe(prog, tol)       # 车削圆弧（ADR-0373）：与正式程序同一个拟合
     g = post.post(prog, mach)
     if pc:
         g = postcfg.tool_change_actions(g, postcfg.resolved(pc["cfg"]), mach["kind"] == "lathe")
