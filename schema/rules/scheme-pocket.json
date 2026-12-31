@@ -160,6 +160,13 @@
       "reason": "刚过线的接着试，同 scheme-site",
       "tier": "问渠设计值",
       "verified": false
+    },
+    "wall_note_mm": {
+      "value": 3,
+      "text": "窝壁顶住的高度不到多少，说明里要提醒",
+      "reason": "太矮，毛刺、倒角会让零件骑上去",
+      "tier": "问渠设计值",
+      "verified": false
     }
   }
 }

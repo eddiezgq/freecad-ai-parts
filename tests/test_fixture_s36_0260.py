@@ -114,6 +114,8 @@ def test_seat_never_overlaps_the_part_or_the_straps(placed):
     assert not any(A._overlap(a, b) for a in seat.boxes for p in placed.pieces if p is not seat for b in p.boxes)
     pl = A.plate_info(placed.plate_comp)
     d, holes = 2 * 12.0, [pl.hole(*h) for p in placed.pieces for h in p.holes]
+    part = placed.part_boxes[0]
+    assert all(part.lo[k] + 9.5 <= pl.hole(*h)[k] <= part.hi[k] - 9.5 for h in seat.holes for k in (0, 1))       # 沉孔整个在窝底，不挖壁
     assert len(seat.holes) >= 2 and all(math.dist(a, b) >= d - 1e-6 for i, a in enumerate(holes) for b in holes[i + 1:])
 
 
@@ -155,6 +157,24 @@ def test_collision_lines_follow_the_plate_when_the_part_is_tilted():
 
 
 # ---------------------------------------------------------------- 画图、选路
+def test_screws_never_hollow_out_the_wall():
+    """窝底窄得放不下沉孔（宽 16 的条）：在壁外面加矮耳；靠点离每颗螺钉都够远"""
+    g = _block(150.0, 16.0, 40.0)
+    f = _firm(g)
+    v = next(q for q in PK.views(g) if tuple(map(float, q.m[2])) == (0.0, 0.0, 1.0))
+    u, z = PK.Under(v, f), v.ends[0].z
+    v2 = PK.EC.moved(v, (0.0, 0.0, 20.0 - z))
+    u = PK.Under(v2, f)
+    plate = PK.F.drilled_plate(600, 600, DR.first_plates(g, J.real_library()[0])[0]).comp
+    _mk, boxes, scr, _c = PK.body(u, 50.0, plate, [], A.plate_info(plate))
+    lo, hi = ([fn(b[j][k] for b in v2.fb) for k in (0, 1)] for j, fn in ((0, min), (1, max)))
+    out = lambda q: math.hypot(*(max(lo[k] - q[k], q[k] - hi[k], 0.0) for k in (0, 1)))
+    assert len(scr) >= 2 and all(out(q) >= PK._p("rim_mm") + 9.5 - PK._p("cell_mm") for q in scr)
+    assert all(any(b.lo[0] <= q[0] <= b.hi[0] and b.lo[1] <= q[1] <= b.hi[1] for b in boxes) for q in scr)
+    ws = PK.walls(u, 50.0, [(hi[0], (lo[1] + hi[1]) / 2)], 12.5)
+    assert ws and all(math.dist(w[0][:2], (hi[0], (lo[1] + hi[1]) / 2)) >= 12.5 for w in ws)
+
+
 def test_drawn_seat_is_a_ring_around_the_part():
     part = RC.box_tris((-30.0, -20.0, 20.0), (30.0, 20.0, 60.0))
     t = RC.form_seat([[(-45.0, -35.0, 0.0), (45.0, 35.0, 40.0)]], part)
@@ -162,6 +182,8 @@ def test_drawn_seat_is_a_ring_around_the_part():
     assert np.allclose(P.min(axis=0), (-45, -35, 0), atol=0.8) and np.allclose(P.max(axis=0), (45, 35, 40), atol=0.8)
     top = t[np.all(np.abs(t[..., 2] - 40.0) < 1e-9, axis=1)].mean(axis=1)
     assert not np.any((np.abs(top[:, 0]) < 28) & (np.abs(top[:, 1]) < 18))
+    c = t.mean(axis=1)
+    assert np.any((np.abs(c[:, 0]) < 28) & (np.abs(c[:, 1]) < 18) & (np.abs(c[:, 2] - 19.95) < 0.01))               # 窝底在零件下表面
 
 
 def test_wrap_keeps_what_was_tried(monkeypatch):
@@ -172,7 +194,7 @@ def test_wrap_keeps_what_was_tried(monkeypatch):
     assert seen == ["pocket"] and [m["family"] for m in r["methods"]] == ["clasp", "arbor", "pocket"]
 
 
-def test_the_hundred_and_eleven_stay():
+def test_pocket_only_serves_parts_no_other_family_holds():
     rows = {r["id"]: r for r in json.loads((ROOT / "examples/fixtures/route/route.json").read_text(encoding="utf-8"))["rows"]}
     got = [i for i, r in rows.items() if r["route"] and r["family"] == "pocket"]
     assert all(rows[i]["route"] == "special" and rows[i]["s_star"] >= 3.93 for i in got)

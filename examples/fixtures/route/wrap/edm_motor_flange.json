@@ -20,7 +20,7 @@
   },
   {
    "family": "pocket",
-   "seconds": 7.1,
+   "seconds": 7.5,
    "outcome": "passed",
    "s_star": 9.83,
    "torque": [
@@ -34,7 +34,7 @@
     "fixture_element.fap-design.css-m12-130x40x35-a40-z24-0a86e00f26": 1,
     "fixture_element.fap-design.css-m12-130x40x35-a45-z24-b2879248ac": 1,
     "fixture_element.fap-design.dbp-m12-400x400x50": 1,
-    "fixture_element.fap-design.fs-m12-192x152x21.5-94cfb237": 1
+    "fixture_element.fap-design.fs-m12-192x152x21.5-c0393620": 1
    },
    "studs": {
     "stud-m12x125": 4
@@ -54,14 +54,8 @@
       "压板4"
      ],
      [
-      -61.93,
-      -46.0,
-      null,
-      "仿形座"
-     ],
-     [
-      58.07,
-      -6.0,
+      46.07,
+      -2.0,
       null,
       "仿形座"
      ],
@@ -72,8 +66,20 @@
       "压板1"
      ],
      [
-      74.07,
-      38.0,
+      -69.93,
+      26.0,
+      null,
+      "仿形座"
+     ],
+     [
+      62.07,
+      34.0,
+      null,
+      "仿形座"
+     ],
+     [
+      22.07,
+      46.0,
       null,
       "仿形座"
      ],
@@ -82,12 +88,6 @@
       49.1275,
       null,
       "压板2"
-     ],
-     [
-      -77.93,
-      50.0,
-      null,
-      "仿形座"
      ],
      [
       3.93,

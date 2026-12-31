@@ -23,20 +23,19 @@
   },
   {
    "family": "pocket",
-   "seconds": 13.6,
+   "seconds": 13.3,
    "outcome": "passed",
-   "s_star": 15.7,
+   "s_star": 20.9,
    "torque": [
-    0.2504,
+    0.1881,
     1.0
    ],
    "pieces": 6,
    "made": 6,
    "bom": {
-    "fixture_element.fap-design.css-m12-130x40x35-a40-z37.5-e3680c388f": 2,
-    "fixture_element.fap-design.css-m12-130x40x35-a45-z37.5-60930b9dce": 2,
-    "fixture_element.fap-design.dbp-m12-400x400x50": 1,
-    "fixture_element.fap-design.fs-m12-152x152x36-77f81d7c": 1
+    "fixture_element.fap-design.css-m12-130x40x35-a45-z37.5-60930b9dce": 4,
+    "fixture_element.fap-design.dbp-m12-400x200x50": 1,
+    "fixture_element.fap-design.fs-m12-152x152x36-d725bef8": 1
    },
    "studs": {
     "stud-m12x125": 4
@@ -45,84 +44,84 @@
     "thread": "M12",
     "size_mm": [
      400.0,
-     400.0,
+     200.0,
      50.0
     ],
     "holes": [
      [
-      -7.5,
-      -86.5,
-      null,
-      "压板4"
-     ],
-     [
-      30.0,
-      -50.0,
-      null,
-      "仿形座"
-     ],
-     [
-      -46.0,
+      -22.0,
       -38.0,
       null,
       "仿形座"
      ],
      [
-      82.5,
+      22.0,
+      -38.0,
+      null,
+      "仿形座"
+     ],
+     [
+      -82.5,
       -28.5,
       null,
       "压板1"
      ],
      [
+      82.5,
+      -28.5,
+      null,
+      "压板2"
+     ],
+     [
       -82.5,
+      28.5,
+      null,
+      "压板4"
+     ],
+     [
+      82.5,
       28.5,
       null,
       "压板3"
      ],
      [
-      46.0,
+      -22.0,
       38.0,
       null,
       "仿形座"
      ],
      [
-      -30.0,
-      50.0,
+      22.0,
+      38.0,
       null,
       "仿形座"
-     ],
-     [
-      7.5,
-      86.5,
-      null,
-      "压板2"
      ]
     ],
     "box": [
      -162.5,
-     -171.5,
+     -76.0,
      162.5,
-     171.5
+     76.0
     ],
     "feet": [
+     [
+      -142.5,
+      -28.5,
+      14.75
+     ],
      [
       142.5,
       -28.5,
       14.75
      ],
      [
-      7.5,
-      151.5,
+      142.5,
+      28.5,
       14.75
      ],
      [
       -142.5,
       28.5,
-      14.75
-     ],
-     [
-      -7.5,
-      -151.5,
       14.75
      ]
     ]

@@ -181,7 +181,8 @@
         "cut_mm",
         "rim_mm",
         "cell_mm",
-        "stop_margin"
+        "stop_margin",
+        "wall_note_mm"
       ],
       "properties": {
         "face_min_frac": {
@@ -239,6 +240,9 @@
           "$ref": "#/$defs/param"
         },
         "stop_margin": {
+          "$ref": "#/$defs/param"
+        },
+        "wall_note_mm": {
           "$ref": "#/$defs/param"
         }
       }

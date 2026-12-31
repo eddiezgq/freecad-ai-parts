@@ -25,6 +25,7 @@ from engine.fixture import site as SI
 table = M.pocket_table
 WORDS = ("零件垂直落进仿形座的窝里，贴住窝底", "压在窝底托住的地方")
 NAME = "仿形座"
+EAR_MM = 4.0                                      # 装螺钉的矮耳在沉孔外面留多宽
 
 
 def _p(name: str) -> float:
@@ -100,7 +101,7 @@ def seats(u: Under, step: float) -> tuple[list[tuple], list[tuple]]:
     for i, j in itertools.product(range(n[0] + 1), range(n[1] + 1)):
         p = ((lo[0] + hi[0]) / 2 + (i - n[0] / 2) * step, (lo[1] + hi[1]) / 2 + (j - n[1] / 2) * step)
         z = u.low(*p)
-        if z is None or any((q := u.low(p[0] + r * math.cos(g), p[1] + r * math.sin(g))) is None or abs(q - z) > 0.02 for g in (0.0, 1.57, 3.14, 4.71)):
+        if z is None or any((q := u.low(p[0] + r * math.cos(g), p[1] + r * math.sin(g))) is None or abs(q - z) > 0.02 for g in (k * math.pi / 4 for k in range(8))):
             continue
         rest.append((*p, z))
         if len(u.runs(*p)) > 1:
@@ -112,8 +113,9 @@ def seats(u: Under, step: float) -> tuple[list[tuple], list[tuple]]:
     return rest, press
 
 
-def walls(u: Under, H: float) -> list[tuple]:
-    """窝壁能顶的地方：零件的竖直侧面，座顶以下、往下没有更宽的地方（不然窝铣得比那里大，碰不到）。[(点, 朝零件里面的方向)]"""
+def walls(u: Under, H: float, screws: Sequence[tuple] = (), clear: float = 0.0) -> list[tuple]:
+    """窝壁能顶的地方：零件的竖直侧面，座顶以下、往下没有更宽的地方（不然窝铣得比那里大，碰不到），
+    后面的壁够厚、离装座的螺钉至少 clear。[(点, 朝零件里面的方向)]"""
     v, out = u.v, []
     for i, f in enumerate(v.geom["faces"]):
         z0, z1 = v.fb[i][0][2], min(v.fb[i][1][2], H - 0.3)
@@ -135,7 +137,9 @@ def walls(u: Under, H: float) -> list[tuple]:
         else:
             continue
         for p, n in cand:
-            if u.firm.touch(v, p, (-n[0], -n[1], 0.0)) and ((q := u.low(p[0] + 0.3 * n[0], p[1] + 0.3 * n[1])) is None or q >= z):
+            if any(math.dist(p[:2], x) < clear for x in screws) or not u.firm.touch(v, p, (-n[0], -n[1], 0.0)):
+                continue
+            if all((q := u.low(p[0] + t_ * n[0], p[1] + t_ * n[1])) is None or q >= z for t_ in (0.3, 3.0, 6.0, 9.0, 12.0)):      # 外面近处又有零件的，那段壁是薄片，不算
                 out.append((p, (-n[0], -n[1], 0.0)))
     return out
 
@@ -162,8 +166,8 @@ def pick_walls(ws: Sequence[tuple], c, L: float) -> list[tuple] | None:
     return [ws[i] for i in (*best[1], *(i for i in keep if i not in best[1]))][:int(_p("wall_max"))]
 
 
-def _cells(u: Under, H: float) -> dict[tuple[int, int], float]:
-    """座的形状：每格一个高。零件外面一圈壁到 H，零件底下到窝底（取一格里最低的）。只用来查碰撞和画图，实际照零件的下表面铣"""
+def _cells(u: Under, H: float) -> tuple[dict[tuple[int, int], float], set]:
+    """座的形状：每格一个高。零件外面一圈壁到 H，零件底下到窝底（取一格里最低的）。只用来查碰撞和画图，实际照零件的下表面铣。另给零件底下是哪些格"""
     v, g, w = u.v, _p("cell_mm"), _p("rim_mm")
     lo, hi = ([f(b[j][k] for b in v.fb) for k in (0, 1)] for j, f in ((0, min), (1, max)))
     c, out, part = [(lo[k] + hi[k]) / 2 for k in (0, 1)], {}, set()
@@ -178,7 +182,7 @@ def _cells(u: Under, H: float) -> dict[tuple[int, int], float]:
         for a, b in itertools.product(range(-k, k + 1), repeat=2):
             if (i + a, j + b) not in out and math.hypot(a, b) * g <= w + 0.5 * g:
                 out[i + a, j + b] = H
-    return {q: h for q, h in out.items() if h > 0.5}
+    return {q: h for q, h in out.items() if h > 0.5}, part
 
 
 def _merge(cells: Mapping[tuple[int, int], float]) -> list[tuple[int, int, int, int, float]]:
@@ -203,19 +207,38 @@ def body(u: Under, H: float, plate, keep_off: Sequence[tuple], pl) -> tuple | st
     """座本身：(元件, 外形方块, 螺钉位置)。螺钉头沉进座里，躲开托住压板的地方"""
     v, g = u.v, _p("cell_mm")
     lo, hi = ([f(b[j][k] for b in v.fb) for k in (0, 1)] for j, f in ((0, min), (1, max)))
-    c, cells = [(lo[k] + hi[k]) / 2 for k in (0, 1)], _cells(u, H)
+    c, (cells, part) = [(lo[k] + hi[k]) / 2 for k in (0, 1)], _cells(u, H)
     d = F._plate_thread(plate)[2]
     dk = F.SHCS_HEAD_MM[d][0] + 1.0
-    r = math.ceil((dk / 2 + 3.0) / g)
     at = lambda q: (c[0] + (q[0] + 0.5) * g, c[1] + (q[1] + 0.5) * g)
-    ok = [q for q in cells if all((q[0] + a, q[1] + b) in cells for a, b in ((r, 0), (-r, 0), (0, r), (0, -r), (r - 1, r - 1), (1 - r, 1 - r), (r - 1, 1 - r), (1 - r, r - 1)))
-          and all(math.dist(at(q), k[:2]) >= dk / 2 + _p("flat_mm") + 1.0 for k in keep_off)]
+
+    def disc(r: float) -> list[tuple[int, int]]:
+        n = math.ceil(r / g)
+        return [(i, j) for i, j in itertools.product(range(-n, n + 1), repeat=2) if math.hypot(i, j) * g <= r + 0.5 * g]
+    hole, ear, near = disc(dk / 2 + 1.0), disc(dk / 2 + EAR_MM), disc(dk / 2 + 1.0 + g)
+    # 沉孔整个落在窝底：打在壁上会把壁挖空（独立审查查出）
+    ok = [q for q in cells if all((q[0] + i, q[1] + j) in part for i, j in hole) and all(math.dist(at(q), k[:2]) >= dk / 2 + _p("flat_mm") + 1.0 for k in keep_off)]
     scr: list[tuple] = []
+    far = lambda some, sx, sy: max(some, key=lambda q: (sx * (at(q)[0] - c[0]) + sy * (at(q)[1] - c[1]), q))
     for sx, sy in ((-1, -1), (1, 1), (-1, 1), (1, -1)):
-        far = [q for q in ok if all(math.dist(at(q), s) >= 3 * d for s in scr)]
-        if far:
-            q = max(far, key=lambda q: (sx * (at(q)[0] - c[0]) + sy * (at(q)[1] - c[1]), q))
+        if some := [q for q in ok if all(math.dist(at(q), x) >= 3 * d for x in scr)]:
+            scr.append(at(far(some, sx, sy)))
+    span = 0.4 * max(hi[0] - lo[0], hi[1] - lo[1])
+    ears = 0
+    if len(scr) < 2 or max(math.dist(x, y) for x, y in itertools.combinations(scr, 2)) < span:      # 窝底放不下，或者挤在一头：壁外面加矮耳
+        solid = set(cells)
+        rim = [q for q in {(i + a, j + b) for i, j in solid for a, b in ear} if q not in solid and all((q[0] + i, q[1] + j) not in solid for i, j in hole) and sum((q[0] + i, q[1] + j) in solid for i, j in near) >= 2]      # 紧挨着壁，连得上
+        for sx, sy in ((-1, -1), (1, 1), (-1, 1), (1, -1)):
+            some = [q for q in rim if all(math.dist(at(q), x) >= 3 * d for x in scr)]
+            if not some or ears == 2 and len(scr) >= 3:
+                continue
+            q = far(some, sx, sy)
             scr.append(at(q))
+            ears += 1
+            to = min(solid, key=lambda s: (math.dist(s, q), s))
+            for t_ in (0.0, 0.5, 1.0):                         # 从耳到壁一路连过去，和耳一样宽
+                for i, j in ear:
+                    cells.setdefault((round(q[0] + t_ * (to[0] - q[0])) + i, round(q[1] + t_ * (to[1] - q[1])) + j), EP.seat_flange(d))
     if len(scr) < 2:
         return "仿形座上放不下两颗装底板的螺钉"
     boxes = tuple(A.Box((c[0] + a * g, c[1] + b * g, 0.0), (c[0] + a2 * g, c[1] + b2 * g, h)) for a, b, a2, b2, h in _merge(cells))
@@ -300,13 +323,13 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
                     if H < floor + _p("wall_min_mm"):
                         why.append("零件太薄，窝壁没有高度")
                         continue
-                    ws = pick_walls(walls(u, H), cg, max(hi[0] - lo[0], hi[1] - lo[1]) / 2)
-                    if ws is None:
-                        why.append("座顶以下没有够高的竖直侧面让窝壁顶住")
-                        continue
                     b = body(u, H, plate, sup, pl)
                     if isinstance(b, str):
                         why.append(b)
+                        continue
+                    ws = pick_walls(walls(u, H, b[2], (F.SHCS_HEAD_MM[d][0] + 1.0) / 2 + 3.0), cg, max(hi[0] - lo[0], hi[1] - lo[1]) / 2)
+                    if ws is None:
+                        why.append("座顶以下没有够高的竖直侧面让窝壁顶住")
                         continue
                     r = [math.hypot(p[0] - cg[0], p[1] - cg[1]) or 1.0 for p in pr]
                     pts = [(v.ends[0], (*p[:4], ((p[0] - cg[0]) / q, (p[1] - cg[1]) / q))) for p, q in zip(pr, r, strict=True)]
@@ -332,6 +355,10 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
     if best is None:
         out.why += list(dict.fromkeys(why))[:6] or ["放不下"]
         return out
+    low = best[1].part_boxes[0].lo[2]
+    tall = max(b.hi[2] for p in best[1].pieces if p.name == NAME for b in p.boxes) - low
+    if tall < _p("wall_note_mm"):
+        best[1].notes.append(f"窝壁只顶住零件侧面下沿 {tall:.2g} mm 高：下沿要去毛刺、不许有大倒角，不然零件会骑到壁上；侧面压痕没有核")
     best[1].notes += [f"仿形座的模板（{fid}）：试了 {tried} 种摆法", ent["condition"]]
     return best[1]
 
