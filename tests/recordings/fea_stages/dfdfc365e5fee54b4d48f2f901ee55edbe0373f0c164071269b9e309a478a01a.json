@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "dfdfc365e5fee54b4d48f2f901ee55edbe0373f0c164071269b9e309a478a01a",
+  "response": {
+    "id": "msg_011CiaLKMLVBKEUE2EQAN2Q6",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“加热到 80 度”在工况清单里没有对应的温度工况（只有 press 和 push），请问加热用哪个工况，还是需要另外添加一个温度载荷？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加热到80度",
+          "quote": "再加热到 80 度"
+        }
+      ]
+    }
+  }
+}

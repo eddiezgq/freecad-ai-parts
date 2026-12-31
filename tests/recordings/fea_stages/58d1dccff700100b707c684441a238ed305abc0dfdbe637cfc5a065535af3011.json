@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "58d1dccff700100b707c684441a238ed305abc0dfdbe637cfc5a065535af3011",
+  "response": {
+    "id": "msg_011CiaLSEZPkHBUUA9Mgcm3v",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "清单里没有“转动 30 度”对应的工况，算例也没有强制位移。这一步要转的是什么？是用哪个已有工况（side 或 pull），还是需要另外补充一个转动的工况或位移？",
+        "转动 30 度的这一步里，横向力 side 是继续保持，还是撤掉？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧",
+          "quote": "拧紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "转动30度",
+          "quote": "转动 30 度"
+        }
+      ]
+    }
+  }
+}

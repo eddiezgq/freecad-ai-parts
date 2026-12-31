@@ -1,0 +1,60 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "8b5e7851fb71cdc90927601f3407c882da987bec072a4e45e1f28ab80622daeb",
+  "response": {
+    "id": "msg_011CiaLK4du6omxeMqzWb415",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp it"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "push with 1.2 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 1.2
+            }
+          ],
+          "name": "Push",
+          "quote": "push with 1.2 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Take everything off",
+          "quote": "take everything off"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "e57864806c44e01ebf4f20ec12b69cacecab7acc3a7a81642957f97a6b4615f0",
+  "response": {
+    "id": "msg_011CiaLKpe4K54KiML6YkZym",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "最后“松开”是指卸掉横向力，还是松开螺栓？我暂按卸掉横向力排。"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓",
+          "quote": "先拧紧螺栓"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "再加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "再加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "松开",
+          "quote": "最后松开"
+        }
+      ]
+    }
+  }
+}

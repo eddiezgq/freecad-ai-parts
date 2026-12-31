@@ -1,0 +1,69 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "2289217bea3fff628f9cfd9338f6b5b27dfbf7720c5c1a25c9e0210509db2755",
+  "response": {
+    "id": "msg_011CiaLJg6poqwjrwQFvKPNH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "先压到 50%",
+              "reverse": false,
+              "unit": null,
+              "value": 50
+            }
+          ],
+          "name": "压到50%",
+          "quote": "先压到 50%"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "再压到 100%",
+              "reverse": false,
+              "unit": null,
+              "value": 100
+            }
+          ],
+          "name": "压到100%",
+          "quote": "再压到 100%"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "再压到 100%",
+              "reverse": false,
+              "unit": null,
+              "value": 100
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "然后横推 120%",
+              "reverse": false,
+              "unit": null,
+              "value": 120
+            }
+          ],
+          "name": "横推120%",
+          "quote": "然后横推 120%"
+        }
+      ]
+    }
+  }
+}

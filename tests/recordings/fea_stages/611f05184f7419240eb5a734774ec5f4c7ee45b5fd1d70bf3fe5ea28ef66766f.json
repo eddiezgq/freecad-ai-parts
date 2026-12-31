@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "611f05184f7419240eb5a734774ec5f4c7ee45b5fd1d70bf3fe5ea28ef66766f",
+  "response": {
+    "id": "msg_011CiaLNZX3sM6K5DAs1AehY",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "Clamp",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp"
+        },
+        {
+          "displacement": {
+            "how": "times",
+            "quote": "halfway",
+            "reverse": false,
+            "value": 0.5
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide halfway",
+          "quote": "slide it halfway"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "all the way",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "Clamp",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide all the way",
+          "quote": "then slide it all the way"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "5ab52e4eed6341916449d393ec843ec9bf22de2030bf0a158ca65560493a97de",
+  "response": {
+    "id": "msg_011CiaLTFqZtN8AKHFJ6dR4Q",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "times",
+              "quote": "only half the clamp force",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "Slide at half clamp",
+          "quote": "Slide it with only half the clamp force"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "raise the clamp to full",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Raise clamp to full",
+          "quote": "then raise the clamp to full"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "45ec48f018d3bfbb84aa2cc8dad5d69a0f7d51cfe3d46afd05c73c5ecf5fcfd1",
+  "response": {
+    "id": "msg_011CiaLLF5ycW7Jj6BK8y4pW",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "先加拉力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加拉力",
+          "quote": "先加拉力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "先加拉力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "5 kN 横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 5
+            }
+          ],
+          "name": "加横向力",
+          "quote": "再加上 5 kN 横向力"
+        }
+      ]
+    }
+  }
+}

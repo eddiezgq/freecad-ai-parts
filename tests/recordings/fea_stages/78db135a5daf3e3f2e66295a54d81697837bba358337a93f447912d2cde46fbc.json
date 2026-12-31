@@ -1,0 +1,37 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "78db135a5daf3e3f2e66295a54d81697837bba358337a93f447912d2cde46fbc",
+  "response": {
+    "id": "msg_011CiaLRsTtCBrx9soawcEgk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "force",
+              "quote": "pull with 12 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 12
+            }
+          ],
+          "name": "Pull 12 kN",
+          "quote": "pull with 12 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Unload",
+          "quote": "then unload"
+        }
+      ]
+    }
+  }
+}

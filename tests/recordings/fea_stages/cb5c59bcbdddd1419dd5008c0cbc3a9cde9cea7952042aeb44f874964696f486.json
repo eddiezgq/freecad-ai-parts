@@ -1,0 +1,77 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "cb5c59bcbdddd1419dd5008c0cbc3a9cde9cea7952042aeb44f874964696f486",
+  "response": {
+    "id": "msg_011CiaLQPGxkEqh7oY7oLpSu",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "First clamp down fully.",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "First clamp down fully."
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "First clamp down fully.",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "push at 150 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 150
+            }
+          ],
+          "name": "Push",
+          "quote": "Then push at 150 percent."
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "drop the clamp to 25 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 25
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "push at 150 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 150
+            }
+          ],
+          "name": "Reduce clamp",
+          "quote": "Finally drop the clamp to 25 percent while the push stays."
+        }
+      ]
+    }
+  }
+}

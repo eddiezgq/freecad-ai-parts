@@ -1,0 +1,67 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "ad02b1c27484f71eb36cf9f9ecfb9b86e68124923be0337bfcaf2ff5811924bd",
+  "response": {
+    "id": "msg_011CiaLQzaF35uQLUDnKhsxG",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "螺栓拧紧",
+          "quote": "螺栓拧好"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "横向力 2 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 2
+            }
+          ],
+          "name": "横向力 2 kN",
+          "quote": "横向力 2 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "再 4 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 4
+            }
+          ],
+          "name": "横向力 4 kN",
+          "quote": "再 4 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "再 6 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 6
+            }
+          ],
+          "name": "横向力 6 kN",
+          "quote": "再 6 kN"
+        }
+      ]
+    }
+  }
+}

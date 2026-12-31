@@ -1,0 +1,60 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/1",
+  "request_key": "5724eb1df63398dafd3a20b5454623bf3ea1deb1e894f25348c1869d1c91da6c",
+  "response": {
+    "id": "msg_011CiaLRQjnt9SN3ehcoT6Fq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "拉力到八成",
+              "reverse": false,
+              "unit": null,
+              "value": 0.8
+            }
+          ],
+          "name": "拉力加到八成",
+          "quote": "先加拉力到八成"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "拉力到八成",
+              "reverse": false,
+              "unit": null,
+              "value": 0.8
+            },
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "保持拉力加横向力",
+          "quote": "保持拉力加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "全部卸掉",
+          "quote": "最后全部卸掉看残余滑移"
+        }
+      ]
+    }
+  }
+}
