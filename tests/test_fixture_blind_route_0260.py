@@ -43,3 +43,4 @@ def test_no_copyleft_geometry_in_the_repo():
     names = {p["id"] for p in load("list.json")["parts"] if p["source"] == "mycnc"}
     assert len(names) == 10
     assert not [f for f in (ROOT / "examples/fixtures").rglob("*") if any(n in f.name for n in names)]
+    assert not [p["id"] for p in load("list.json")["parts"] if p["source"] == "mycnc" and {"size_mm", "faces"} & set(p)]

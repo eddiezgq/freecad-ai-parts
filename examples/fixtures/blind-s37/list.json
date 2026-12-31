@@ -206,12 +206,6 @@
    "kind": "板",
    "path": "ZFuehrungsHalter",
    "sha256": "a4ef1370657b0a6df8222ad85dc771f1f95c0d804fb0c03546dc91dfd7e9ff77",
-   "size_mm": [
-    137.0,
-    20.0,
-    270.0
-   ],
-   "faces": 140,
    "solids": 1
   },
   {
@@ -220,12 +214,6 @@
    "kind": "板",
    "path": "MotorHalterPlatteIsel",
    "sha256": "1a1bb9115a465e00aa408c0cfb68646f4a45132b7bf7302346826542b508b03b",
-   "size_mm": [
-    137.0,
-    130.0,
-    20.0
-   ],
-   "faces": 111,
    "solids": 1
   },
   {
@@ -234,12 +222,6 @@
    "kind": "板",
    "path": "AAchse",
    "sha256": "6a8c82d049e64e8cc2cb968c1178c0da233f0fa13eb136c25911114d9b67e569",
-   "size_mm": [
-    266.0,
-    75.0,
-    20.0
-   ],
-   "faces": 94,
    "solids": 1
   },
   {
@@ -248,12 +230,6 @@
    "kind": "块",
    "path": "X-Winkel",
    "sha256": "e6d0d6623633c20d90206b423f90de3a9554be05be33f36e9c00b7b14d606060",
-   "size_mm": [
-    106.0,
-    98.0,
-    20.0
-   ],
-   "faces": 31,
    "solids": 1
   },
   {
@@ -262,12 +238,6 @@
    "kind": "块",
    "path": "LosLagerHalterIsel",
    "sha256": "a68e05e96c6a4177267ce1b1500960ee71c9cc7ac2c6692951f52f5beeded23b",
-   "size_mm": [
-    137.0,
-    52.5,
-    20.0
-   ],
-   "faces": 39,
    "solids": 1
   },
   {
@@ -276,12 +246,6 @@
    "kind": "块",
    "path": "WellenHalter",
    "sha256": "86e1cc257ccf0c62dc4c5f2f598fb17e758c07eccc94cbb73ad468b54f089327",
-   "size_mm": [
-    50.0,
-    25.0,
-    20.0
-   ],
-   "faces": 20,
    "solids": 1
   },
   {
@@ -290,12 +254,6 @@
    "kind": "块",
    "path": "AAchselLagerL",
    "sha256": "856aefbf891cd5f917870676f647c2ec65c5ec16a1dd43931d2d3b2155147ac5",
-   "size_mm": [
-    100.0,
-    70.0,
-    20.0
-   ],
-   "faces": 86,
    "solids": 1
   },
   {
@@ -304,12 +262,6 @@
    "kind": "盘套",
    "path": "LagerDeckelL",
    "sha256": "77b7c9be6fd578d564277be9e7abf96c2c5716ec2ea9928fa7f064a29658b626",
-   "size_mm": [
-    49.3,
-    50.0,
-    5.0
-   ],
-   "faces": 15,
    "solids": 1
   },
   {
@@ -318,12 +270,6 @@
    "kind": "盘套",
    "path": "AufspannPlatte",
    "sha256": "f6f2b25bd173e4b40f5f52019454f83539405a79bbeb1f39462cc10448b902a1",
-   "size_mm": [
-    70.0,
-    70.0,
-    18.0
-   ],
-   "faces": 90,
    "solids": 1
   },
   {
@@ -332,12 +278,6 @@
    "kind": "轴",
    "path": "WelleL",
    "sha256": "d64e01ec7a733bf55ad3cae46be052f9c7ed80fe07e8b04fc167b71a34f2fbd0",
-   "size_mm": [
-    71.2,
-    12.0,
-    12.0
-   ],
-   "faces": 14,
    "solids": 1
   }
  ]
