@@ -744,14 +744,15 @@ def link_moves(segments, f: float, safe_dist: float = 5.0, link: str = "lift", c
         tips, axes = np.asarray(seg[0], float), np.asarray(seg[1], float)
         lift = link != "direct" or (len(seg) > 2 and seg[2])          # 第三项为真：这一段前后都退刀（自动退刀转回，书 19 章⑤）
         nxt_lift = k + 1 < len(segments) and len(segments[k + 1]) > 2 and segments[k + 1][2]
-        if k == 0 or lift:
+        entering = k == 0 or lift
+        if entering:
             u0 = up(tips[0], axes[0])
             out.append(mv_("rapid", u0, axes[0]))
-        for p, a in zip(tips, axes):
-            out.append(mv_("feed", p, a, f=float(f)))
+        for i, (p, a) in enumerate(zip(tips, axes)):
+            out.append(mv_("feed", p, a, f=float(f), **({"entry": True} if entering and i == 0 else {})))   # 沿刀轴切入：显示算下刀（ADR-0372）
         if k == len(segments) - 1 or lift or nxt_lift:
             u1 = up(tips[-1], axes[-1])
-            out.append(mv_("feed", u1, axes[-1], f=float(f)) if clear_z is not None else mv_("rapid", u1, axes[-1]))
+            out.append(mv_("feed", u1, axes[-1], f=float(f), exit=True) if clear_z is not None else mv_("rapid", u1, axes[-1]))
     return out
 
 
