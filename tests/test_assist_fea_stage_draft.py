@@ -71,6 +71,31 @@ def test_rejected_items_get_one_repair():
     assert r["repaired"] and len(r["stages"]) == 2 and r["first"]["rejected"]
 
 
+def test_extra_closing_bracket_is_not_an_error():
+    """DeepSeek 在完整的 JSON 后面多写一个右括号，整份答案被丢掉（12-31 第一次录制 4 条全错）；缺括号、后面还有别的内容照旧算不合法"""
+    from llm_gateway import from_openai
+
+    def read(raw):
+        return from_openai({"choices": [{"message": {"tool_calls": [{"id": "t", "function": {"name": "f", "arguments": raw}}]}}]})["content"][0]
+    assert read('{"a": [1]}}')["input"] == {"a": [1]} and "invalid_json" not in read('{"a": [1]}}')
+    for raw in ('{"a": [1]', '{"a": 1} {"b": 2}', '{"a": 1} }x'):
+        assert read(raw)["input"] == {} and read(raw)["invalid_json"]
+
+
+def test_repeated_stage_is_dropped_or_blocks_when_something_is_missing():
+    a, b, hold = stage("先压紧", load("press")), stage("再推", load("press", quote="先压紧"), load("push")), stage("保持", load("press", quote="先压紧"))
+    r = check("先压紧，保持，再推", a, hold, b)
+    assert len(r["stages"]) == 2 and "没有单列" in r["notes"][0] and not r["questions"]
+    r = check("先压紧，保持，再推", a, hold, b, questions=["加热对应哪个工况？"])
+    assert r["stages"] == [] and r["questions"] == ["加热对应哪个工况？"]
+
+
+@pytest.mark.parametrize("text,value,want", [("推到三分之二", 2, 2 / 3), ("push it halfway", 0.5, 0.5), ("推到 1.5 倍", 2, None)])
+def test_word_fractions_are_read_from_the_sentence(text, value, want):
+    r = check("先压紧，" + text, stage("先压紧", load("press")), stage(text, load("press", quote="先压紧"), load("push", "times", value)))
+    assert (r["stages"][1]["factors"]["push"] == pytest.approx(want, abs=1e-6)) if want else (not r["stages"] and r["rejected"])
+
+
 def test_samples_cover_both_languages_and_have_holdouts():
     assert len(SAMPLES) >= 28 and sum(bool(s.get("holdout")) for s in SAMPLES) >= 8 and sum(s["statement"].isascii() for s in SAMPLES) >= 7
 

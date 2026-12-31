@@ -139,9 +139,9 @@ def done_text(res: dict, mesh: str, skipped: list[str], notes: list[str]) -> str
     """算完的提示。逐段翻译再拼：整段拼好再翻，后面跟着别的行时英文界面会漏出中文（细则-F18 服务器验收截图）"""
     v = T({"pass": "通过", "fail": "不通过"}.get(res["data"].get("trust_verdict"), "未知"))
     steps = res["data"].get("steps") or []
-    from freecad_addon.fc import fem_drop
+    from freecad_addon.fc import fem_drop, fem_stages
 
-    rot = [x for s in steps if s.get("type") == "rotor" for x in rotor_lines(s)] + [x for s in steps if s.get("type") == "drop" for x in fem_drop.lines(s)]
+    rot = fem_stages.slip_lines(res["data"]) + [x for s in steps if s.get("type") == "rotor" for x in rotor_lines(s)] + [x for s in steps if s.get("type") == "drop" for x in fem_drop.lines(s)]
     return (T(f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n") + "".join(x + "\n" for x in rot) + mesh
             + "".join(T(x) + "\n" for x in skipped) + "\n".join(T(x) for x in notes))
 
@@ -150,6 +150,10 @@ def _annotate(o, st: dict) -> None:
     tr = st.get("trust") or {}
     v = tr.get("verdict")
     _prop(o, "FapStep", st["id"])
+    if st.get("stage"):                                   # 分步加载（细则-F24）：模型树里看得出是哪一步
+        x = st["stage"]
+        _prop(o, "FapStage", T(f"第 {x['index']} 步，共 {x['of']} 步：") + x["name"])
+        o.Label = f"{o.Label} {x['name']}"
     if st["type"] == "static":
         _prop(o, "FapTrust", T(VERDICT.get(v)) + T("：") + T("；").join(f"{T(i['name'])}{T('：')}{T(VERDICT.get(i['verdict']))}"
                                                                     for i in tr.get("items") or []))

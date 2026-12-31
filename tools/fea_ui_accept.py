@@ -56,6 +56,7 @@ ROWS_F19 = ("3.6.1", "8.3.1", "9.1.1")               # 细则-F19：远端约束
 ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时长太短、重块砸梁
 
 
+ROWS_F24 = ("6.2.1", "6.2.2", "6.3.1")                # 细则-F24：分步加载与一句话排顺序、30 万节点真零件、螺栓拧紧—横推—松开
 ROWS_F23 = ("7.13.8", "7.13.9", "7.13.10")          # 细则-F23：按安全系数找最轻、原零件就不够、强度不是瓶颈
 ROWS_F22 = ("7.13.5", "7.13.6", "7.13.7")            # 细则-F22：光滑实体接着加工、加厚后撤下再复核、草图改尺寸；要 pynanoinstantmeshes
 ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3", "7.13.4")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
@@ -334,11 +335,14 @@ def tie(doc, an, ref_a, ref_b):
 # ------------------------------------------------------------------ 问渠的按钮与面板
 
 
+STAGE_DRAFT: dict = {}
+
+
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
                 mesh_size: float | None = None, links=None, mesh_element: str | None = None, shell_element: str | None = None,
                 sections: dict | None = None, temps=None, ref_temp: float | None = None, fatigue: dict | None = None,
                 probes=None, lines=None, curves: dict | None = None, matl: dict | None = None, fit: dict | None = None,
-                adaptive: tuple | None = None, cracks=None, rotor=None, remote=None):
+                adaptive: tuple | None = None, cracks=None, rotor=None, remote=None, stages=None, say: str | None = None):
     """点“分析设置”，在面板里填：材料（零件名 → 材料 id）、材料模型、工况、各载荷的工况、组合、分析步（每行 “类型|参数文字”），点“应用”。
     细则-F11：temps = [{"kind", "side": (零件, [面]), "value"}]、ref_temp、fatigue = {"loading", "from", "cycles_required",
     "surface_factor", "size_factor"}（值写成文字，空 = 不填）、probes = [{"id", "side": (零件, [面])}]。
@@ -347,7 +351,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     细则-F14：matl = {零件名: (材料模型, 参数文字, 出处)}；fit = {零件名: (材料模型, {框名: 粘贴的数据}, 名称或温度, 出处, 接在后面的参数)}
     （点“由试验数据拟合”，用推荐的那一行）；adaptive = (目标误差 %, 轮数)
     细则-F16：cracks = [{"id", "at": (零件, 面或棱边, (x, y, z)), "shape", "size": 尺寸文字, "fracture": 断裂性能文字}]（在三维视图里点位置）
-    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]；细则-F19：remote 同样写法"""
+    细则-F18：rotor = [{"kind", "side": (零件, [面]), "params": 参数文字}]；细则-F19：remote 同样写法
+    细则-F24：stages = [(编号, 名称, 系数文字, 强制位移系数文字)]；say = 一句话，点“AI 排顺序”（回放录制）"""
     import FreeCADGui
 
     from freecad_addon.gui import fem_setup_panel
@@ -382,6 +387,18 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         kind, text = s.split("|", 1)
         p._add_step({"id": f"s{i + 1}", "type": kind})
         p.steps.item(i, 2).setText(text)
+    for x in stages or []:                            # 细则-F24：分步加载表
+        p._add_stage(dict(zip(("id", "name", "factors", "move"), x)))
+    if say:
+        old = os.environ.get("FAP_LLM_REPLAY")
+        os.environ["FAP_LLM_REPLAY"] = str(ROOT / "tests" / "recordings" / "fea_stages")
+        try:
+            p.stage_say.setText(say)
+            p.stage_ai.click()
+            wait(lambda: p.stage_ai.isEnabled(), 60, "排完顺序")
+            STAGE_DRAFT.update(said=p.stage_info.text(), rows=p._stage_rows())        # 点“应用”后面板就关了
+        finally:
+            os.environ.pop("FAP_LLM_REPLAY") if old is None else os.environ.__setitem__("FAP_LLM_REPLAY", old)
     if mesh_size is not None:                         # 细则-F3：网格尺寸在分析设置里手填
         p.mesh_size.setText(f"{mesh_size:g}")
     if mesh_element:                                  # 细则-F5：单元选扫掠六面体
@@ -490,7 +507,7 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
-    show = p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
+    show = p.stage_info if say else p.stages if stages else p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
         x.split("|")[0] in ("random", "response_spectrum", "transient_direct", "rotor") for x in steps) else None
     if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
         from PySide import QtWidgets
@@ -1251,11 +1268,141 @@ def row_6_2():
               check("法向合力（接触压力积分）", pr.get("normal_force_n"), 8000, 0.05, "N"),
               fact("滑动占从面面积 ≥ 95 %", (pr.get("slide_fraction") or 0) >= 0.95, str(pr.get("slide_fraction"))),
               fact("接触结果管线", png is not None and png2 is not None),
-              fact("求解器接触自检通过", any(i.get("name") == "求解器接触自检" and i.get("verdict") == "pass"
-                                        for i in (st.get("trust") or {}).get("items") or []), meta_ccx()),
+              fact("快解法解的，或求解器接触自检通过", st.get("solver") == "FAST_CONTACT" or any(
+                  i.get("name") == "求解器接触自检" and i.get("verdict") == "pass" for i in (st.get("trust") or {}).get("items") or []),
+                   f"{st.get('solver')}；{meta_ccx()}"),
               fact("结果对象上的接触报告", res_o is not None and "FapContact" in res_o.PropertiesList,
                    getattr(res_o, "FapContact", "")[:200] if res_o else "")]
     return row("6.2", "接触对（状态、压力、滑移）", checks, pngs)
+
+
+BIG_CONTACT_MM = 1.75              # RJ-201 + 轮毂约 32 万节点（细则-F24 门槛实测用的网格）
+
+
+def _staged(out, sid="s1") -> list[dict]:
+    return [s for s in (out["result"] or {}).get("data", {}).get("steps", []) if (s.get("stage") or {}).get("step") == sid]
+
+
+def _run_no_refine(an, timeout=3000):
+    """带接触的收敛核查加密层很慢（同 6.2、5.3）：算前估计答“否”，只留第 1 层"""
+    n0 = len(ESTIMATES)
+    ANSWER["seq"] = [False, False, False]
+    try:
+        out = run(an, timeout=timeout)
+    finally:
+        ANSWER["seq"] = []
+    return out, [out["box"]["png"], *(e["png"] for e in ESTIMATES[n0:])]
+
+
+def row_6_2_1():
+    """分步加载 + 一句话排顺序：6.2 的压块，先压紧、再推 0.2 mm、再拉回原位（表由“AI 排顺序”填，回放真模型的录制）。
+    推到位整面滑动，摩擦力 μN = 0.3 × 8000 = 2400 N；拉回来摩擦力反向，还是 2400 N（1.5 %）；一套网格三份结果"""
+    en = os.environ.get("FAP_LANG") == "en"
+    doc = new_doc("r621")
+    base = box(doc, "Base", 60, 40, 10)
+    blk = box(doc, "Block", 40, 20, 10, (10, 10, 10))
+    an = analysis(doc)
+    fixed(doc, an, [(base, plane_at(base, 2, 0))])
+    displacement(doc, an, [(blk, plane_at(blk, 2, 20))], x=0.2, y=0)
+    pressure(doc, an, [(blk, plane_at(blk, 2, 20))], 10)
+    contact(doc, an, (blk, plane_at(blk, 2, 10)), (base, plane_at(base, 2, 10)), mu=0.3)
+    from assist.i18n import tr
+
+    pngs = [setup_panel(an, {"Base": "45-QT", "Block": "45-QT"}, ["static|" + tr("接触解法") + "=" + tr("快速")], mesh_size=4,
+                        cases=[("press", "Clamp" if en else "压紧", "operating")], load_case={"Pressure": "press"},
+                        say="Clamp it, slide it all the way, then slide it back to where it started." if en else "先压紧，再推到位，再拉回原位")]
+    said, table = STAGE_DRAFT["said"], [{k: r[k] for k in ("factors", "move")} for r in STAGE_DRAFT["rows"]]
+    out, more = _run_no_refine(an)
+    pngs += more
+    ss = _staged(out)
+    fx = [((((s.get("contact") or {}).get("pairs") or [{}])[0].get("action_reaction") or {}).get("force_b_n") or [None])[0] for s in ss] + [None] * 3
+    slip = ((out["result"] or {}).get("data", {}).get("stage_slip") or [{}])[0]
+    objs = [result_object(doc, s["id"]) for s in ss]
+    _pl, png = show_contact(doc, "接触状态（0 开，1 粘着 / 合，2 滑动）", "r621-contact-status")
+    checks = [fact("一句话排出三步：压紧；推到位；拉回", table == [{"factors": "press=1", "move": m} for m in ("0", "1", "0")], f"{table}；{said}"),
+              fact("三步都用快解法", [s.get("solver") for s in ss] == ["FAST_CONTACT"] * 3, str([s.get("solver") for s in ss])),
+              check("压紧时底座受的横向力", fx[0], 0.0, 24, "N", rel=False),
+              check("推到位时的摩擦力 μN", fx[1], 2400, 0.015, "N"), check("拉回时的摩擦力 −μN", fx[2], -2400, 0.015, "N"),
+              fact("说得出在哪一步整面滑动", slip.get("first_full") == "p2", str(slip)[:300]),
+              fact("算完的提示里有“在哪一步滑”", tr("接触 {}").split("{")[0] in out["box"]["text"], out["box"]["text"][:300]),
+              fact("每一步一份结果，名字带步名", len(objs) == 3 and all(o is not None and "FapStage" in o.PropertiesList for o in objs),
+                   "；".join(o.Label for o in objs if o is not None))]
+    return row("6.2.1", "分步加载：压紧、推到位、拉回（一句话排顺序）", checks, [*pngs, png])
+
+
+def row_6_2_2():
+    """真零件大模型：RJ-201 关节输出轴 + 轮毂（花键段等效圆柱，μ = 0.15，横向 10 kN），约 30 万节点，自动选快解法。
+    反力平衡 0.5 %，作用—反作用 1 %；记下用时与内存（ANSYS 算这种规模也要十几分钟以上）"""
+    import FreeCAD
+    import Part
+
+    doc = new_doc("r622")
+    shaft = doc.addObject("Part::Feature", "Shaft")
+    shaft.Shape = Part.read(str(ROOT / "examples" / "apps" / "out" / "cobot_joint" / "RJ-201.step"))
+    hub = doc.addObject("Part::Feature", "Hub")
+    at = FreeCAD.Vector(0, 0, 68)
+    hub.Shape = Part.makeCylinder(35, 16, at).cut(Part.makeCylinder(21.375, 16, at))
+    doc.recompute()
+    an = analysis(doc)
+    fixed(doc, an, [(shaft, plane_at(shaft, 2, 0))])
+    force(doc, an, [(hub, cyl(hub, 35))], 10000, (-1, 0, 0))
+    contact(doc, an, (hub, cyl(hub, 21.375)), (shaft, cyl(shaft, 21.375)), mu=0.15)
+    pngs = [setup_panel(an, {"Shaft": "45-QT", "Hub": "45-QT"}, ["static|"], mesh_size=BIG_CONTACT_MM)]
+    n0 = len(ESTIMATES)
+    ANSWER["seq"] = [True, False, False]
+    try:
+        out = run(an, timeout=7200)
+    finally:
+        ANSWER["seq"] = []
+    pngs += [out["box"]["png"], *(e["png"] for e in ESTIMATES[n0:])]
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    pr = ((st.get("contact") or {}).get("pairs") or [{}])[0]
+    _pl, png = show_contact(doc, "接触压力（MPa）", "r622-contact-pressure")
+    fb = (pr.get("action_reaction") or {}).get("force_b_n") or [None]
+    checks = [fact("网格 25 万节点以上", (st.get("nodes") or 0) >= 250_000, str(st.get("nodes"))),
+              fact("自动选了快解法", st.get("solver") == "FAST_CONTACT", str(st.get("solver"))),
+              check("轴受的接触合力（平衡）", fb[0], -10000, 0.005, "N"),
+              check("作用—反作用差", (pr.get("action_reaction") or {}).get("mismatch"), 0.0, 0.01, rel=False),
+              fact("一小时内算完", out["seconds"] < 3600, f"{out['seconds']:.0f} s，求解 {st.get('solve_seconds')} s，峰值内存 {out['peak_mb']} MB")]
+    return row("6.2.2", "真零件接触 30 万节点（快解法）", checks, [*pngs, png],
+               scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": out["peak_mb"]})
+
+
+def row_6_3_1():
+    """螺栓：拧紧 → 横向力（小于摩擦力）→ 横向力加倍 → 松开。M8、F0 = 25 N·m /(0.2 × 8 mm) = 15625 N，μ = 0.2 → 整面滑动的横向力 3125 N。
+    2000 N 不整面滑，4000 N 整面滑；松开后留下残余滑移；夹紧力一直在（3 %）"""
+    doc = new_doc("r631")
+    w, h1 = 40.0, 15.0
+    b = box(doc, "Base", w, w, h1)
+    a = box(doc, "Cap", w, w, h1, (0, 0, h1))
+    an = analysis(doc)
+    fixed(doc, an, [(b, plane_at(b, 2, 0))])
+    force(doc, an, [(a, plane_at(a, 0, 0))], 2000, (1, 0, 0))
+    contact(doc, an, (a, plane_at(a, 2, h1)), (b, plane_at(b, 2, h1)), mu=0.2)
+    from assist.i18n import tr
+
+    params = tr("；").join(tr(k) + "=" + v for k, v in (("规格", "M8"), ("性能等级", "10.9"), ("拧紧力矩 N·m", "25"), ("扭矩系数 K", "0.2")))
+    names = ["Tighten", "Side force", "Side force x2", "Release"] if os.environ.get("FAP_LANG") == "en" else ["拧紧", "横向力", "横向力加倍", "松开"]
+    pngs = [setup_panel(an, {"Base": "45-QT", "Cap": "45-QT"}, ["static|"], mesh_size=5, cases=[("side", names[1], "operating")], load_case={"Force": "side"},
+                        links=[{"kind": "bolt", "a": (a, [plane_at(a, 2, 2 * h1)]), "b": (b, [plane_at(b, 2, 0)]), "params": params}],
+                        stages=[("p1", names[0], "", ""), ("p2", names[1], "side=1", ""), ("p3", names[2], "side=2", ""), ("p4", names[3], "", "")])]
+    out, more = _run_no_refine(an)
+    pngs += more
+    ss = _staged(out)
+    pr = [((s.get("contact") or {}).get("pairs") or [{}])[0] for s in ss] + [{}] * 4
+    slip = ((out["result"] or {}).get("data", {}).get("stage_slip") or [{}])[0]
+    clamp = [((s.get("bolts") or [{}])[0]).get("force_n") for s in ss] + [None] * 4
+    u = [s.get("u_max_mm") for s in ss] + [None] * 4
+    _pl, png = show_contact(doc, "滑移（mm）", "r631-slip")
+    f0 = 25000 / (0.2 * 8)
+    checks = [fact("四步都算完", len(ss) == 4, str([s["id"] for s in ss])),
+              check("拧紧后的螺栓拉力 F = T /(K·d)", clamp[0], f0, 0.03, "N"),
+              check("拧紧后的接触合力", pr[0].get("normal_force_n"), f0, 0.05, "N"),
+              fact("2000 N（小于 μF = 3125 N）：没有整面滑动；4000 N：整面滑动", slip.get("first_full") == "p3", str(slip)[:400]),
+              fact("松开后留下残余滑移", (pr[3].get("max_slip_mm") or 0) > 1e-4 and (u[3] or 0) > (u[0] or 0),
+                   f"滑移 {[x.get('max_slip_mm') for x in pr[:4]]}；最大位移 {u[:4]}"),
+              check("松开后的螺栓拉力", clamp[3], f0, 0.05, "N")]
+    return row("6.3.1", "螺栓分步加载：拧紧、横向力、加倍、松开", checks, [*pngs, png])
 
 
 def row_6_4():
@@ -3673,7 +3820,7 @@ def row_7_8_3():
 
 
 FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": row_7_5, "7.9": row_7_9, "7.10": row_7_10,
-         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "2.2": row_2_2,
+         "8.3": row_8_3, "9.1": row_9_1, "8.1": row_8_1, "2.6": row_2_6, "4.1": row_4_1, "6.2": row_6_2, "6.4": row_6_4, "6.2.1": row_6_2_1, "6.2.2": row_6_2_2, "6.3.1": row_6_3_1, "2.2": row_2_2,
          "2.3": row_2_3, "2.4": row_2_4, "3.3": row_3_3, "3.4": row_3_4,
          "5.3": row_5_3, "5.4": row_5_4, "4.2": row_4_2, "7.11": row_7_11,
          "1.1": row_1_1, "1.2": row_1_2, "1.3": row_1_3,

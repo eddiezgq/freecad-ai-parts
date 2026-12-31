@@ -48,6 +48,30 @@
    ],
    "displacement": "沿 x 0.2 mm",
    "bolts": false
+  },
+  "slide_zh": {
+   "cases": [
+    {
+     "id": "press",
+     "name": "压紧",
+     "what": "压力，合力 8000 N，方向 (0, 0, -1)",
+     "force_n": 8000
+    }
+   ],
+   "displacement": "沿 x 0.2 mm",
+   "bolts": false
+  },
+  "slide_en": {
+   "cases": [
+    {
+     "id": "press",
+     "name": "Clamp",
+     "what": "压力，合力 8000 N，方向 (0, 0, -1)",
+     "force_n": 8000
+    }
+   ],
+   "displacement": "沿 x 0.2 mm",
+   "bolts": false
   }
  },
  "samples": [
@@ -634,6 +658,9 @@
    "answer": {
     "stages": [
      {
+      "factors": {}
+     },
+     {
       "factors": {
        "side": 0.5
       }
@@ -758,6 +785,60 @@
        "clamp": 1
       },
       "displacement_factor": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "S31",
+   "model": "slide_zh",
+   "statement": "先压紧，再推到位，再拉回原位",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S32",
+   "model": "slide_en",
+   "statement": "Clamp it, slide it all the way, then slide it back to where it started.",
+   "answer": {
+    "stages": [
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 0
+     },
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 1
+     },
+     {
+      "factors": {
+       "press": 1
+      },
+      "displacement_factor": 0
      }
     ]
    }

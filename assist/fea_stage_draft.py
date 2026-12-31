@@ -21,14 +21,14 @@ from assist.fea_design_draft import _NUM, REPAIR, _Bad, _close, _has, _plain
 from assist.fea_draft import DEFAULT_MODEL, _client, _in_statement, provider_model, upper_bound
 from ingest.units import UnitError, to_standard
 
-PROMPT_VERSION = "fea-stages/1"
+PROMPT_VERSION = "fea-stages/2"
 TOOL_NAME = "propose_load_stages"
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_stages"
 SAMPLES = ROOT / "tests" / "fixtures" / "fea-stage-draft" / "samples.json"
 
 WORDS = {"三分之一": 1 / 3, "三分之二": 2 / 3, "四分之一": 0.25, "四分之三": 0.75, "一半": 0.5, "半": 0.5, "两倍": 2.0, "三倍": 3.0, "一倍半": 1.5,
-         "two thirds": 2 / 3, "two-thirds": 2 / 3, "one third": 1 / 3, "a third": 1 / 3, "three quarters": 0.75, "a quarter": 0.25, "half": 0.5,
+         "two thirds": 2 / 3, "two-thirds": 2 / 3, "one third": 1 / 3, "a third": 1 / 3, "three quarters": 0.75, "a quarter": 0.25, "half": 0.5, "halfway": 0.5,
          "twice": 2.0, "double": 2.0, "three times": 3.0}
 BACK = ("反", "倒", "往回", "回拉", "相反", "revers", "opposite", "back", "pull")
 
@@ -37,12 +37,14 @@ SYSTEM_PROMPT = """你是机械工程师的助手。工程师已经有一个设�
 规则：
 1. stages：按先后顺序，原话说几步写几步。每步一个短名字 name（用原话的语言），附 quote：原话里说这一步的那一段，逐字。
 2. loads：这一步**结束时还在作用**的每个工况写一项，case 用清单里的编号。前面加上、原话没说撤掉的，后面每一步都要继续写。撤掉、松开、卸掉的就不写。
-3. how：full 按算例里设好的大小加足（原话没给数）；times 原话给了倍数、百分数或几分之几，value 写原话的数，“一半”写 0.5，“120%”写 120；force 原话给了力的大小，value 和 unit 照抄。继续保持前面某一步的大小时，how、value、unit 照那一步的写，quote 用那一步说数的那一段。
+3. how：full 按算例里设好的大小加足（原话没给数）；times 原话给了倍数、百分数或几分之几，value 写原话的数，“一半”写 0.5，“120%”写 120；force 原话给了力的大小，value 和 unit 照抄。继续保持前面某一步的大小时，how、value、unit 照那一步的写，quote 用那一步说数的那一段。原话的力和工况设好的力不一样大是正常的，照抄，程序会换算。同一步里一个工况只写一项。
 4. reverse：原话说往反方向推、拉回来时写 true，其余 false。
 5. 数只能来自原话，照抄，不换算、不计算、不估计。
-6. displacement：算例里有强制位移，而且原话说到推、拉、移动的是这个位移时，写这一步结束时的位移：how 为 full（到设好的位移）、none（还没推、回到原位）、times（原话给了倍数、百分数）。算例里没有强制位移就写 null。
+6. displacement：算例里有强制位移，而且原话说到推、拉、移动的是这个位移时，写这一步结束时的位移：how 为 full（到设好的位移）、none（还没推、回到原位）、times（原话给了倍数、百分数）。推到以后，原话没说拉回来，后面各步就一直保持，不因为松开夹紧而回去。算例里没有强制位移就写 null。
 7. 螺栓预紧由程序在第一步之前拧好。原话把“拧紧螺栓”单独说成一步的，照样写一步，loads 写空表（只看拧紧后的状态）；没单独说的不用加。
-8. questions：缺了就没法排的才问，一句话一个问题，用原话的语言。原话说的载荷在清单里找不到对应的工况，要问，不要硬配。"""
+8. “松开”“卸掉”“unload”“release”指撤掉外加的载荷，螺栓始终拧着。只说撤一个的，别的保持。
+9. questions：只问缺了就没法排的，用原话的语言，一般是空的。原话已经说清楚的、按上面规则能定的（往哪个方向推、力是不是一样大、是不是继续保持、要不要单列拧紧），不要问，也不要请他确认。
+10. 原话说到的载荷或动作（加热、转动等）在清单里没有对应的工况，不要硬配，不要跳过，也不要为它写一步：在 questions 里问。"""
 
 _Q = {"type": ["string", "null"]}
 TOOL_SCHEMA = {
@@ -96,7 +98,11 @@ def _times(x: dict, statement: str, used: list) -> float:
         raise _Bad(f"引用“{q}”不在原话里")
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise _Bad("没有数值")
-    hit = next(((a, b) for a, b in factors_in(q) if math.isclose(a, abs(v), rel_tol=1e-3) or math.isclose(b, abs(v), rel_tol=1e-3)), None)
+    got = factors_in(q)
+    if len(got) == 1 and any(w in _plain(q) for w in WORDS):    # “三分之二”：只有一个数，就按原话读，不管 AI 写成 2 还是 0.67
+        used.append(got[0][0])
+        return got[0][1]
+    hit = next(((a, b) for a, b in got if math.isclose(a, abs(v), rel_tol=1e-3) or math.isclose(b, abs(v), rel_tol=1e-3)), None)
     if hit is None:
         raise _Bad(f"数值 {v:g} 不在引用“{q}”里")
     used.append(hit[0])
@@ -127,7 +133,7 @@ def verify(out, statement: str, model_: dict) -> dict:
     """返回 {stages, notes, questions, rejected}。stages 直接填表：[{id, name, factors, displacement_factor?}]"""
     out = out if isinstance(out, dict) else {}
     cases = {c["id"]: c for c in model_["cases"]}
-    stages, rejected, notes, used, ids = [], [], [], [], set()
+    stages, rejected, notes, used, same = [], [], [], [], []
     asks = [q.strip() for q in out.get("questions") or [] if isinstance(q, str) and q.strip()]
     for n, s in enumerate(out.get("stages") or [], 1):
         name, bad = str(s.get("name") or "").strip()[:80] or f"第 {n} 步", []
@@ -169,11 +175,15 @@ def verify(out, statement: str, model_: dict) -> dict:
             except _Bad as e:
                 bad.append(str(e))
         rejected += [{"what": f"第 {n} 步（{name}）", "reason": r} for r in bad]
-        if not bad:
-            k = f"p{len(stages) + 1}"
-            ids.add(k)
-            stages.append({"id": k, **row})
-    if len(stages) == 1 and not rejected:
+        if not bad and stages and all(stages[-1].get(k) == row.get(k) for k in ("factors", "displacement_factor")):
+            same.append(name)                                   # “压住不动”：和前一步一样，不用再算一遍
+        elif not bad:
+            stages.append({"id": f"p{len(stages) + 1}", **row})
+    if same and asks:                                           # 说了要做什么、清单里却没有：缺着这一步的顺序不能填
+        stages = []
+    elif same:
+        notes.append(f"{'、'.join(same)}：和前一步的载荷一样，没有单列")
+    if len(stages) == 1 and not rejected and not asks:
         asks.insert(0, "只有一步，用不着分步加载：后面还要加什么、撤什么？")
         stages = []
     elif not stages and not rejected and not asks:

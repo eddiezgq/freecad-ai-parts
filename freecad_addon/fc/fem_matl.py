@@ -43,6 +43,7 @@ PARAMS = {
               ("cyl_zero", "圆筒 0° 沿", "cyl_zero"), ("criterion", "判据", "criterion"), *_ORTHO),
 }
 ENUMS["cyl_zero"] = {"axial": "轴向", "hoop": "环向"}
+ENUMS["contact_solver"] = {"auto": "自动", "fast": "快速", "general": "通用"}      # 接触解法（ADR-0377）
 REQUIRED = {"hyperelastic": ("name", "model"), "creep": ("law", "a", "n", "max_stress_mpa", "max_time_h", "temperature_c"),
             "isochronous": ("life_h", "design_life_h", "temperature_c", "points"),
             "orthotropic": ("direction_1", "direction_2"), "layup": ("angles", "ply_mm")}

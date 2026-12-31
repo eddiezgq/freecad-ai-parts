@@ -14,6 +14,7 @@ from freecad_addon.fc import fem_matl as M
 from freecad_addon.fc import fem_remote as RM
 from freecad_addon.fc import fem_rotor as RO
 from freecad_addon.fc import fem_setup as S
+from freecad_addon.fc import fem_stages as SG
 
 _LAST = None          # 最近打开的面板（验收宏、测试用）
 
@@ -310,6 +311,7 @@ class SetupPanel:
         b.clicked.connect(lambda: self.steps.removeRow(self.steps.currentRow()))
         row.addWidget(b)
         lay.addLayout(row)
+        self._stages_ui(lay)
 
         row = QtWidgets.QHBoxLayout()                 # 细则-F3：大模型在界面里调网格；算前会估计耗时与内存，超过 1 分钟先问
         row.addWidget(_label("网格尺寸（mm，空 = 自动：包络对角线 / 30）："))
@@ -406,6 +408,95 @@ class SetupPanel:
         self.combos.setItem(r, 0, QtWidgets.QTableWidgetItem(c["id"]))
         self.combos.setItem(r, 1, QtWidgets.QTableWidgetItem(", ".join(f"{k}={v:g}" for k, v in (c.get("factors") or {}).items())))
         self.combos.setItem(r, 2, QtWidgets.QTableWidgetItem(c.get("basis") or ""))
+
+    def _stages_ui(self, lay) -> None:
+        """分步加载（细则-F24）：表 + 一句话起草"""
+        lay.addWidget(_label("分步加载：有接触、螺栓时，先压紧还是先推，结果不一样。每行一步，系数是这一步结束时各工况的总量（1 = 按设好的大小加足，"
+                             "没写 = 撤掉）；强制位移的系数空着 = 1。螺栓在第一步之前拧好。不分步就空着"))
+        self.stages = _table(["分析步", "编号", "名称", "系数（工况=系数, …）", "强制位移的系数"])
+        self.stages.setObjectName("fapStages")
+        for x in SG.rows(self.cur["steps"]):
+            self._add_stage(x)
+        lay.addWidget(self.stages)
+        row = QtWidgets.QHBoxLayout()
+        b = QtWidgets.QPushButton(T("加一步加载"))
+        b.clicked.connect(lambda: self._add_stage({"id": f"p{self.stages.rowCount() + 1}"}))
+        row.addWidget(b)
+        b = QtWidgets.QPushButton(T("删所选的一步"))
+        b.clicked.connect(lambda: self.stages.removeRow(self.stages.currentRow()))
+        row.addWidget(b)
+        lay.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        self.stage_say = QtWidgets.QLineEdit()
+        self.stage_say.setObjectName("fapStageSay")
+        self.stage_say.setPlaceholderText(T("例如：先压紧，再横推到 1.5 倍，最后松开"))
+        row.addWidget(self.stage_say)
+        self.stage_ai = QtWidgets.QPushButton(T("AI 排顺序"))
+        self.stage_ai.setObjectName("fapStageAi")
+        self.stage_ai.clicked.connect(self._draft_stages)
+        row.addWidget(self.stage_ai)
+        lay.addLayout(row)
+        self.stage_info = QtWidgets.QLabel("")
+        self.stage_info.setWordWrap(True)
+        self.stage_info.setVisible(False)
+        lay.addWidget(self.stage_info)
+
+    def _add_stage(self, x: dict) -> None:
+        r = self.stages.rowCount()
+        self.stages.insertRow(r)
+        for c, k in enumerate(("step", "id", "name", "factors", "move")):
+            self.stages.setItem(r, c, QtWidgets.QTableWidgetItem(x.get(k) or (self._static_step() if k == "step" else "")))
+
+    def _static_step(self) -> str:
+        ids = [_text(self.steps, r, 0) for r in range(self.steps.rowCount()) if self.steps.cellWidget(r, 1).currentData() == "static"]
+        return ids[0] if ids else ""
+
+    def _stage_rows(self) -> list[dict]:
+        return [{k: _text(self.stages, r, c) for c, k in enumerate(("step", "id", "name", "factors", "move"))} for r in range(self.stages.rowCount())]
+
+    def _draft_stages(self) -> None:
+        """一句话排顺序：AI 提议、程序核对、填进表里；不应用、不计算"""
+        import os
+
+        from freecad_addon.fc import fem_flow as F
+        from freecad_addon.gui.fem_commands import _in_background
+
+        self.stage_info.setVisible(True)
+        text = self.stage_say.text()
+        try:
+            if not text.strip():
+                raise SG.StageError("先写一句话：先加什么、再加什么、最后撤什么")
+            rows = self._stage_rows()
+            self.stages.setRowCount(0)                        # 旧的行可能写错了，不该挡住重新起草
+            try:
+                cfg = self.config()
+            finally:
+                for x in rows:
+                    self._add_stage(x)
+            if not cfg["load_cases"]:
+                raise SG.StageError("先在上面的工况表里分好工况，并给每个载荷指定工况：分步加载按工况加、撤")
+            F._pro(feature="AI 一句话起草")
+            model, client = SG.model_of(self.analysis, cfg), F.llm_client()
+        except Exception as e:  # noqa: BLE001 — 显示给人
+            self.stage_info.setText(T(f"没有起草：{e}"))
+            return
+        self.stage_ai.setEnabled(False)
+        self.stage_info.setText(T("正在请 AI 起草、程序核对……"))
+
+        def done(r):
+            self.stage_ai.setEnabled(True)
+            if isinstance(r, Exception):
+                self.stage_info.setText(T(f"没有起草：{r}"))
+                return
+            if r["stages"]:
+                step = self._static_step()
+                self.stages.setRowCount(0)
+                for x in SG.rows([{"id": step, "stages": r["stages"]}]):
+                    self._add_stage(x)
+            head = [T("【AI 回复来自录制回放（FAP_LLM_REPLAY），不是这次真实调用】")] if os.environ.get("FAP_LLM_REPLAY") else []
+            self.stage_info.setText("\n".join(head + SG.draft_lines(r)))
+
+        _in_background(lambda: SG.draft(text, model, client), done)
 
     def _add_step(self, s: dict) -> None:
         r = self.steps.rowCount()
@@ -734,6 +825,7 @@ class SetupPanel:
         for r in range(self.steps.rowCount()):
             kind = self.steps.cellWidget(r, 1).currentData()
             steps.append({"id": _text(self.steps, r, 0), **S.step_of(kind, S.parse_params(kind, _text(self.steps, r, 2)))})
+        steps = SG.to_steps(steps, self._stage_rows(), [c["id"] for c in cases])
         links = []
         for r in range(self.links.rowCount()):
             box = self.links.cellWidget(r, 0)
