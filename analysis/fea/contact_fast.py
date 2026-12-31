@@ -415,7 +415,7 @@ class Model:
             ref = max(np.linalg.norm(f), np.linalg.norm(fi - K.free(fi)), 1e-7 * size * np.linalg.norm(u), 1e-300)
             self.iterations += 1
             self.log(it, R / ref)
-            if R <= TOL * ref:
+            if R <= TOL * ref or (it == 0 and self._untouched(st, f, ub, law)):
                 return {**self._advance(st, u, law, tight), "law": law, "f_int": fi, "f": f}
             if not np.isfinite(R):
                 return None
@@ -430,6 +430,13 @@ class Model:
                 a /= 2
             u = u + a * du
         return None
+
+    def _untouched(self, st, f, ub, law) -> bool:
+        """什么都没加、也没动过（分步加载里“还没有外载”的一步）：接触面上只剩坐标舍入出来的力，它没有可比的载荷，相对残差永远是 1。
+        真有初始过盈时接触力远大于舍入，照常求解"""
+        if f.any() or ub.any() or st["u"].any():
+            return False
+        return float(np.abs(law["q"]).max(initial=0.0)) <= 1e-9 * float(self.c["kn"].max(initial=0.0))      # = 压进去不到 1e-9 mm
 
     def _advance(self, st, u, law, tight):
         kt = np.maximum(self.c["kt"], 1e-300)[:, None]

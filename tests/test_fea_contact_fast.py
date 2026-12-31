@@ -151,6 +151,39 @@ def test_not_suitable_is_said(tmp_path):
     assert r["status"] != "ok" and "弹塑性" in "".join(r["messages"])
 
 
+@pytest.mark.parametrize("gap,moves", [(1e-14, False), (1e-3, True)])
+def test_unloaded_stage_ignores_rounding(tmp_path, monkeypatch, gap, moves):
+    """一步都没加载时，两面的距离只差坐标舍入（1e-14 mm）：原来拿舍入出来的力迭代 11～30 次（上限 30），
+    有的机器上就报“没收敛”（12-31 CI）；现在第一次就认出来。
+    真有过盈（0.001 mm）照常求解，压块被顶开"""
+    _need_fea()
+    from analysis.fea import contact_fast as CF
+
+    start, advance, tries = CF.Model.start, CF.Model.advance, []
+
+    def count(self, *a, **k):
+        n = self.iterations
+        out = advance(self, *a, **k)
+        tries.append(self.iterations - n)
+        return out
+
+    def rough(self):
+        m = len(self.c["g0"])
+        self.c["g0"] = -gap * (np.random.default_rng(0).random(m) if not moves else np.ones(m))
+        return start(self)
+    monkeypatch.setattr(CF.Model, "start", rough)
+    monkeypatch.setattr(CF.Model, "advance", count)
+    CF._kept.clear()
+    st, _top, _side = _slab(tmp_path)
+    st["steps"] = [{"id": "s", "type": "static", "stages": [{"id": "a", "factors": {}}, {"id": "b", "factors": {"p": 1}}]}]
+    try:
+        a, b = _go(st)["steps"]
+    finally:
+        CF._kept.clear()
+    assert (a["u_max_mm"] > 1e-4) if moves else (a["u_max_mm"] == 0 and tries[0] == 1), tries
+    assert b["contact"]["pairs"][0]["normal_force_n"] == pytest.approx(8000, rel=0.01)
+
+
 @pytest.mark.parametrize("change,text", [
     (lambda s: s["steps"][0]["stages"][0].update(id="b"), "重复"), (lambda s: s["steps"][0]["stages"][1]["factors"].update(zz=1), "不存在"),
     (lambda s: s.update(connections=[]), "接触"), (lambda s: s["loads"].append({"type": "bearing_load", "case": "h", "vector_n": [1, 0, 0]}) or s["steps"][0]["stages"][1]["factors"].update(h=-1), "不能为负")])
