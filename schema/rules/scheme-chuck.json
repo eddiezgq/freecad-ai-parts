@@ -1,6 +1,6 @@
 {
   "table": "scheme-chuck",
-  "version": "1",
+  "version": "2",
   "status": "draft",
   "verification": "ADR-0260 S27（2026-12-28）：由 Claude 起草，夹紧力、夹持范围取自厂商目录，别的数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
   "sources": [
@@ -8,6 +8,26 @@
       "id": "src-rohm-lathe-chucks",
       "title": "Röhm 车床卡盘目录：DURO-M / ZS 三爪卡盘的力矩、总夹紧力、夹持范围、外形尺寸",
       "url": "https://www.roehm.biz/fileadmin/user_upload/produkte/PG3_Handspannfutter/en_03_Lathe_chucks_Innenteil_240709.pdf"
+    },
+    {
+      "id": "src-hoffmann-soft-jaws",
+      "title": "Hoffmann 三爪卡盘软爪 313300（Ø250：宽 30、高 50、长 125 mm）",
+      "url": "https://hoffmann-group.com/IN/en/hin/p/313300-250"
+    },
+    {
+      "id": "src-stm-pointed-jaws",
+      "title": "STM 尖头软爪 491010（Ø200–220 卡盘，高 50 mm）",
+      "url": "https://zoro.com/stm-200-220mm-pointed-soft-top-jaw-with-inch-serration-piece-50mm-height-3pk-491010pk/i/G210709615"
+    },
+    {
+      "id": "src-rohm-lathe-chucks-ed8",
+      "title": "Röhm 车床卡盘目录 EDITION 8：DURO-T 齿条三爪卡盘的力矩、总夹紧力、夹持范围、外形、软爪尺寸",
+      "url": "https://www.roehm.biz/fileadmin/content/pdf/products/en/PG3_Lathe_chucks_Independent_chucks_en.pdf"
+    },
+    {
+      "id": "src-dillon-full-grip",
+      "title": "Dillon 扇形爪（full grip jaws）：6–24 英寸卡盘，高 2、4、6 英寸，用于薄壁件",
+      "url": "https://www.newequipment.com/product-directory/machine-tools-metalworking/product/55103334/5411-full-grip-jaws-securely-hold-workpieces"
     }
   ],
   "when": "有竖直圆柱面（外圆、孔，断开的也行）的零件，压板和平口钳都没过关时用：圆的、薄的、带齿的，端面放不下支承和压板",
@@ -153,6 +173,84 @@
       "value": 2.0,
       "text": "夹得住的倍数到要求的多少倍，这一档就够",
       "reason": "留一半余量给力矩拧不准",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "ledge_series_mm": {
+      "value": [
+        5,
+        3,
+        10,
+        15
+      ],
+      "text": "台阶宽度的档，按这个次序试",
+      "reason": "先用平时的 5 mm；细的圆件要 3 mm 才留得出爪头；倒角大、端面靠里的要 10、15 mm。台阶是现镗的，不用另买",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "seat_series_mm": {
+      "value": [
+        15,
+        25
+      ],
+      "text": "台阶高度的档，从低到高试",
+      "reason": "端面下面伸出来的毂、裙边要有地方放；再高爪就要弯",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "jaw_high_mm": {
+      "value": 50,
+      "text": "爪从卡盘面算起最多多高",
+      "reason": "Ø200、Ø250 卡盘买得到的软爪毛坯高 40–60 mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "chamfer_max_mm": {
+      "value": 12,
+      "text": "圆柱面的下端可以比托的端面高多少",
+      "reason": "轴承圈这类零件倒角大；台阶够不够得到端面另按实体查",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "tip_gap_mm": {
+      "value": 1,
+      "text": "尖头爪合拢时，爪边到 120° 扇区边留多少",
+      "reason": "三个爪不互相碰",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "tip_min_mm": {
+      "value": 9,
+      "text": "尖头爪的头最窄多少",
+      "reason": "接触点离两边各 4 mm，再留 1 mm",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "jaw_stress_mpa": {
+      "value": 157,
+      "text": "爪根部弯曲应力不超过多少，超了就少拧",
+      "reason": "同 fixture-crush 的 Q235 允许值；力取目录的 1.25 倍",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "jaw_deep_max_mm": {
+      "value": 60,
+      "text": "第二遍的爪在台阶外面最多多厚",
+      "reason": "力大的卡盘爪要厚；软爪毛坯长 105–145 mm，够用，卡盘上放不下就薄一点",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "strong_n": {
+      "value": 70000,
+      "text": "总夹紧力大过这个的卡盘放第二遍",
+      "reason": "先用力小的：薄的、软的零件不容易压坏",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "pie_pitch_mm": {
+      "value": 20,
+      "text": "扇形爪算压不压得坏时，沿圆周每隔多少加一处力",
+      "reason": "有限元加力的圆片直径 16 mm，隔 20 mm 几乎连成一圈；隔得远等于把薄环压成多边形，应力算大了",
       "tier": "问渠设计值",
       "verified": false
     }
