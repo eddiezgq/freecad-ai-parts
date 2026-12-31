@@ -1,0 +1,116 @@
+{
+  "table": "scheme-clasp",
+  "version": "1",
+  "status": "draft",
+  "verification": "ADR-0260 S35（2026-12-30）：由 Claude 起草，数是设计选择；没有经过有机械设计经验的人确认（verified: false）。",
+  "sources": [
+    {
+      "id": "fixture-practice",
+      "title": "车间常用做法：剖分式夹紧座（轴承座式），上下两半抱住轴颈，两边螺栓拉紧"
+    }
+  ],
+  "when": "横放的轴用 V 形块、半圆座加压板都没过关时用：压板压出印子，或者力不够",
+  "entries": [
+    {
+      "id": "clasp-HH",
+      "name": "两副两半抱紧座抱住两段外圆 + 端面挡块",
+      "mode": "v-block",
+      "case": "edm_countershaft",
+      "locate": [
+        "一段外圆抱在下半座里（限两个方向）",
+        "另一段外圆抱在另一副下半座里（限两个转动）",
+        "端面靠一个可调挡块，端面太小顶不上的靠一根定位柱（限轴向）"
+      ],
+      "source": "fixture-practice",
+      "verified": false,
+      "condition": "托在半圆座里的两段外圆必须已经精加工过、同轴，直径公差要小（座按实际尺寸配镗，留 0.05 mm）：模型里看不出，要人确认。轴绕自己轴线转动不定位，要保证键槽角度的不能用这套",
+      "exempt_dof": [
+        {
+          "dof": "rot_about_axis",
+          "name": "绕轴线转动",
+          "reason": "轴类零件只加工外圆、端面或对称形状时角向位置无关，不限制；靠压紧摩擦防转（力封闭里核）",
+          "unless": "工序要求角向位置（钻偏心孔、铣键槽）时必须加防转接触，这一项不再豁免"
+        }
+      ],
+      "note": "座和盖按轴径定做，两半装好一起镗；换一种轴径就要换"
+    }
+  ],
+  "params": {
+    "contact_angle_deg": {
+      "value": 30,
+      "text": "反力、压力按偏离正下方（正上方）多少度的两条线算",
+      "reason": "同 scheme-cradle",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "along": {
+      "value": 3,
+      "text": "沿轴向把抱住的一段分成几段，接触点在每段的中间",
+      "reason": "压力铺在整段上，每段的合力在它的中间；点放在两头，等于把力堆在轴头上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "arc_check_deg": {
+      "value": 60,
+      "text": "左右各多少度的圆弧上查有没有料（键槽、扁、孔）",
+      "reason": "上下两半各包 180°，两侧接近水平的地方几乎不受力",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "arc_min_share": {
+      "value": 0.6,
+      "text": "查到的圆弧至少几成有料才算抱得住",
+      "reason": "剩下的面积按比例算压强",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "split_mm": {
+      "value": 1,
+      "text": "上下两半和轴线各差多少（两半之间留 2 mm 缝）",
+      "reason": "拧紧时两半不能先碰上",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "cap_allow_mpa": {
+      "value": 156,
+      "text": "上盖弯曲许用应力",
+      "reason": "45 钢正火屈服 355 MPa 的一半以下，按 Q235 屈服除以 1.5 取",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "floor_mm": {
+      "value": 8,
+      "text": "下半座槽底到底面至少多厚",
+      "reason": "同 half_seat R2",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "studs": {
+      "value": [
+        6,
+        8,
+        10,
+        12,
+        16
+      ],
+      "text": "拉上盖的两根螺柱从细到粗试",
+      "reason": "螺柱拧在下半座上，和底板的螺纹无关；够用就不加粗，太粗会把轴压坏",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stud_spare": {
+      "value": 1.25,
+      "text": "夹得住的倍数到要求的几倍，就不再换更粗的螺柱",
+      "reason": "刚好够的力矩窗口太窄",
+      "tier": "问渠设计值",
+      "verified": false
+    },
+    "stop_margin": {
+      "value": 1.1,
+      "text": "倍数到要求的几倍就不再试别的摆法",
+      "reason": "刚过线的接着试，同 scheme-axle",
+      "tier": "问渠设计值",
+      "verified": false
+    }
+  }
+}

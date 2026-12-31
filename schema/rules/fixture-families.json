@@ -52,6 +52,12 @@
       "note": "2026-12-11 查；M12、M14 的保证载荷另有钢结构螺栓的值（脚注），本表不用钢结构螺栓"
     },
     {
+      "id": "optimas-iso898",
+      "title": "Optimas 技术资料（EN ISO 898-1）：8.8 级粗牙 M6 应力截面积 20.1 mm²、保证载荷 11 600 N",
+      "url": "https://optimas.com/technical-resources/iso-metric-thread-proof-loads/",
+      "note": "2026-12-30 查；只给两半抱紧座的 M6 螺柱用"
+    },
+    {
       "id": "bossard-f039",
       "title": "Bossard 技术资料（文件 F-039，页标 T F.044）最小旋合长度（实验值，方括号内为 VDI 2230 理论值）：8.8 级粗牙拧进 S235（Rm > 360）1.0d、S355（Rm > 500）0.9d、调质钢（Rm > 800）0.8d、GJL 250 1.0d；要求螺纹孔周围壁厚足够",
       "url": "https://media.bossard.com/-/media/bossard-group/website/documents/technical-resources/en/f-039-en.pdf",
@@ -2290,6 +2296,158 @@
       "capacities": [],
       "verified": false,
       "note": "ADR-0260 S27：两块一副；和钳身的螺钉孔照平口钳说明书，尺寸没录"
+    },
+    {
+      "id": "clasp",
+      "title": "两半抱紧座：上下两半抱住横放的轴，两边各一根螺柱拉紧，下半座两颗螺钉拧进按零件开孔的底板",
+      "kind": "v_block",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R2"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R3"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R3"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "螺柱 M6、M8、M10、M12、M16 从细到粗，够用就不加粗，拧在下半座上；离轴线 = (外圆直径 + 螺柱直径)/2 再加壁厚，壁厚不小于 3 mm、也不小于 0.25d，圆整到 2.5 mm；中间半宽 = 螺柱离轴线 + 1d；两颗装底板的螺钉在中间块两侧的凸缘上",
+          "reason": "孔和圆槽之间要留壁；离轴越近，上盖受的弯越小；螺柱外边留 1d 的料",
+          "sources": [
+            "optimas-iso898"
+          ]
+        },
+        {
+          "id": "R2",
+          "text": "下半座：凸缘厚同 half_seat R4；上下两半各比轴线差 1 mm。上盖厚按梁核：两头螺柱拉、中间圆弧顶，弯矩 = 单根螺柱最大预紧力 ×（螺柱离轴线 − 直径/4），应力不超过规则表 scheme-clasp 的 cap_allow_mpa；不小于 1d",
+          "reason": "两半先碰上就抱不紧；压力在半圆上铺开，合力离中间约四分之一直径"
+        },
+        {
+          "id": "R3",
+          "text": "长 4d、2.5d、8d 三档，同 half_seat R3；用钢；两半中间垫片拧在一起，两副装在底板上一次镗准同轴",
+          "reason": "同一套摆法；分开镗会别住轴"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S35。车间常用的剖分式夹紧座"
+    },
+    {
+      "id": "arbor",
+      "title": "带法兰的心轴：法兰托端面，心轴定心，中间穿一根螺柱拧进按零件开孔的底板",
+      "kind": "locating_pin_round",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "pin_diameter_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "height_mm",
+          "how": "from_need"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "法兰半径 = 托的那一圈的半径 + 3 mm",
+          "reason": "接触圈离边留 3 mm"
+        },
+        {
+          "id": "R2",
+          "text": "中间通孔 d + 1 穿一根螺柱；一根不够、孔又粗的，在心轴里绕中心均布三根，离中心不小于 1.2d，外边留 3 mm 壁；另有两颗装底板的螺钉，在螺柱外面 2.5d，圆整到 5 mm；法兰放不下时下面加一圈底脚，厚同 half_seat R4；用钢，车成一件；心轴和零件孔的配合出图时定",
+          "reason": "开孔相距不小于 2d；定心要准"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S35。车间常用的心轴"
+    },
+    {
+      "id": "end_washer",
+      "title": "端面垫圈：套在螺柱上，压住孔口一圈",
+      "kind": "clamp_strap",
+      "function_row": "base",
+      "params": [
+        {
+          "name": "thread",
+          "how": "from_plate"
+        },
+        {
+          "name": "height_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "length_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "width_mm",
+          "how": "rule",
+          "rule": "R1"
+        },
+        {
+          "name": "material",
+          "how": "rule",
+          "rule": "R2"
+        }
+      ],
+      "rules": [
+        {
+          "id": "R1",
+          "text": "外半径 = 压的那一圈的半径 + 3 mm；厚按悬臂的环核：根在螺母外圈，力在压的一圈，应力不超过规则表 scheme-arbor 的 allow_mpa，不小于 0.6d，圆整到 5 mm",
+          "reason": "垫圈越大弯得越厉害"
+        },
+        {
+          "id": "R2",
+          "text": "用钢；下面靠外一圈磨平",
+          "reason": "只让外圈碰零件"
+        }
+      ],
+      "capacities": [],
+      "verified": false,
+      "note": "ADR-0260 S35"
     }
   ]
 }
