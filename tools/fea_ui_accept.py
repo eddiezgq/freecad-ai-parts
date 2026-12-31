@@ -22,6 +22,7 @@ import json
 import math
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -124,7 +125,7 @@ def _capture_boxes() -> None:
 
 
 ESTIMATES: list[dict] = []
-ANSWER = {"yes": True, "seq": []}     # seq 里有值就按顺序一个一个用（True = 是），用完回到 yes
+ANSWER = {"yes": True, "seq": [], "refine": True}     # seq 里有值就按顺序一个一个用（True = 是），用完回到 yes；refine=False：第 1 层照算，加密层答“否”
 
 
 def _answer_estimates(mw) -> None:
@@ -139,6 +140,8 @@ def _answer_estimates(mw) -> None:
                 n = len(ESTIMATES) + 1
                 ESTIMATES.append({"text": w.text(), "t": time.time(), "png": shot(f"estimate-{n:02d}", w)})
                 yes = ANSWER["seq"].pop(0) if ANSWER["seq"] else ANSWER["yes"]
+                if not ANSWER["refine"]:                      # 机器慢时第 1 层也会问（12-31 本机踩过）：按层号答，不按第几次
+                    yes = int(re.search(r"(?:第|level)\s*(\d+)", w.text())[1]) == 1
                 ESTIMATES[-1]["answer"] = "yes" if yes else "no"
                 btn = w.button(QtWidgets.QMessageBox.Yes if yes else QtWidgets.QMessageBox.No)
                 if btn:
@@ -1245,11 +1248,11 @@ def row_6_2():
     # 压块棱边压在底座上是尖角，应力随网格一直长，收敛核查会加到第 4 层（服务器 12-15 实测 30 分钟还没完）。本行验接触，
     # 收敛核查加密层的算前估计答“否”（界面支持的做法：保留第 1 层，收敛核查记“没做”）
     n0 = len(ESTIMATES)
-    ANSWER["seq"] = [False]
+    ANSWER["refine"] = False
     try:
         out = run(an)
     finally:
-        ANSWER["seq"] = []
+        ANSWER["refine"] = True
     pngs.append(out["box"]["png"])
     pngs += [e["png"] for e in ESTIMATES[n0:]]
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
@@ -1286,11 +1289,11 @@ def _staged(out, sid="s1") -> list[dict]:
 def _run_no_refine(an, timeout=3000):
     """带接触的收敛核查加密层很慢（同 6.2、5.3）：算前估计答“否”，只留第 1 层"""
     n0 = len(ESTIMATES)
-    ANSWER["seq"] = [False, False, False]
+    ANSWER["refine"] = False
     try:
         out = run(an, timeout=timeout)
     finally:
-        ANSWER["seq"] = []
+        ANSWER["refine"] = True
     return out, [out["box"]["png"], *(e["png"] for e in ESTIMATES[n0:])]
 
 
@@ -1348,13 +1351,8 @@ def row_6_2_2():
     force(doc, an, [(hub, cyl(hub, 35))], 10000, (-1, 0, 0))
     contact(doc, an, (hub, cyl(hub, 21.375)), (shaft, cyl(shaft, 21.375)), mu=0.15)
     pngs = [setup_panel(an, {"Shaft": "45-QT", "Hub": "45-QT"}, ["static|"], mesh_size=BIG_CONTACT_MM)]
-    n0 = len(ESTIMATES)
-    ANSWER["seq"] = [True, False, False]
-    try:
-        out = run(an, timeout=7200)
-    finally:
-        ANSWER["seq"] = []
-    pngs += [out["box"]["png"], *(e["png"] for e in ESTIMATES[n0:])]
+    out, more = _run_no_refine(an, timeout=7200)
+    pngs += more
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
     pr = ((st.get("contact") or {}).get("pairs") or [{}])[0]
     _pl, png = show_contact(doc, "接触压力（MPa）", "r622-contact-pressure")

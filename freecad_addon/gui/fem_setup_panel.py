@@ -446,6 +446,7 @@ class SetupPanel:
         self.stages.insertRow(r)
         for c, k in enumerate(("step", "id", "name", "factors", "move")):
             self.stages.setItem(r, c, QtWidgets.QTableWidgetItem(x.get(k) or (self._static_step() if k == "step" else "")))
+        self.stages.resizeColumnsToContents()                # 英文表头长，缺省列宽显示不全
 
     def _static_step(self) -> str:
         ids = [_text(self.steps, r, 0) for r in range(self.steps.rowCount()) if self.steps.cellWidget(r, 1).currentData() == "static"]
