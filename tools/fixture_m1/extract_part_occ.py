@@ -17,21 +17,32 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
 import multiprocessing as mp
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+import numpy as np
+import OCP
+from OCP.BinTools import BinTools
 from OCP.Bnd import Bnd_Box, Bnd_OBB
 from OCP.BRep import BRep_Builder, BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
+from OCP.BRepAdaptor import (
+    BRepAdaptor_CompCurve,
+    BRepAdaptor_Curve,
+    BRepAdaptor_Curve2d,
+    BRepAdaptor_Surface,
+)
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
@@ -42,7 +53,7 @@ from OCP.GeomAbs import GeomAbs_SurfaceType as ST
 from OCP.GeomAdaptor import GeomAdaptor_Surface
 from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
 from OCP.GeomConvert import GeomConvert_SurfToAnaSurf
-from OCP.gp import gp_Pnt, gp_Vec
+from OCP.gp import gp_Pnt, gp_Quaternion, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Message import Message, Message_PrinterOStream
@@ -59,7 +70,7 @@ from OCP.TopAbs import (
 )
 from OCP.TopExp import TopExp
 from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Face, TopoDS_Iterator
+from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Face, TopoDS_Iterator, TopoDS_Shape
 from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
 
 from engine import meshgeom
@@ -86,7 +97,72 @@ def sha256_file(path: str) -> str:
 
 def load_step(path: str):
     """读 STEP，并整理成好认的面。整理过的面号和原文件不一样：要按面号找原文件里的面，用 matched_step"""
-    return whole(canonical(raw_step(path)))
+    return _tidy(path)[0]
+
+
+def _tidy(path: str) -> tuple:
+    """(整理好的零件, 转正时转了多少度)。整理一次最慢要一两分钟，而一趟选路要读几十次：结果按文件指纹和整理程序的指纹存在本机临时目录（ADR-0260 S40）。
+    每次都从盘上重读一份，不共用：后面的程序会往形状上剖网格"""
+    home = Path(tempfile.gettempdir()) / f"fap-tidy-{os.getuid() if hasattr(os, 'getuid') else 0}"
+    key = hashlib.sha256(f"{sha256_file(path)} {sha256_file(__file__)} {getattr(OCP, '__version__', '')}".encode()).hexdigest()[:32]
+    shp, deg = home / f"{key}.bin", home / f"{key}.json"
+    if deg.exists():
+        s = TopoDS_Shape()
+        if BinTools.Read_s(s, str(shp)) and not s.IsNull():
+            return s, json.loads(deg.read_text(encoding="utf-8"))
+    s, d = straight(canonical(raw_step(path)))
+    s = whole(s)
+    with contextlib.suppress(OSError):                         # 存不下不要紧，下次重算
+        home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        t = home / f"{key}-{os.getpid()}"
+        if BinTools.Write_s(s, f"{t}.bin"):
+            os.replace(f"{t}.bin", shp)
+            Path(f"{t}.json").write_text(json.dumps(d), encoding="utf-8")
+            os.replace(f"{t}.json", deg)                       # 形状先落盘，再放这个，别的进程看见它就能用
+    return s, d
+
+
+TILT_MAX_DEG, TILT_MIN_DEG = 0.1, 1e-3
+
+
+def _directions(shape) -> list[tuple[np.ndarray, float]]:
+    """平面法向、圆柱轴线（不分正反）和它们的面积，方向相差不到 TILT_MIN_DEG 的并成一组，大的在前"""
+    out: list = []
+    for x in _items(shape, TopAbs_FACE):
+        f, g = TopoDS.Face_s(x), GProp_GProps()
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() not in (ST.GeomAbs_Plane, ST.GeomAbs_Cylinder):
+            continue
+        d = np.array(_v((s.Plane() if s.GetType() == ST.GeomAbs_Plane else s.Cylinder()).Axis().Direction()))
+        d *= np.sign(d[np.argmax(np.abs(d))])
+        BRepGProp.SurfaceProperties_s(f, g)
+        for r in out:
+            if np.linalg.norm(np.cross(r[0], d)) < math.radians(TILT_MIN_DEG):
+                r[1] += g.Mass()
+                break
+        else:
+            out.append([d, g.Mass()])
+    return sorted(((d, a) for d, a in out), key=lambda r: -r[1])
+
+
+def straight(shape) -> tuple:
+    """模型整体歪了一点点（不到 0.1°）就转正，只转不改形状（ADR-0260 S40）：有的零件是从装配里导出来的，差 0.04° 就认不出朝下的端面。
+    面积最大的那组方向偏了才转，再看和它垂直的里面最大的一组；最大的就在轴上，旁边的小斜面是设计的拔模，不动。返回 (零件, 转了多少度)"""
+    total, first = gp_Quaternion(), None
+    for _ in range(2):                                         # 先转正最大的一组，再绕它转，转正另一根轴
+        d = next((d for d, _ in _directions(shape) if first is None or abs(d[first]) < math.sin(math.radians(TILT_MAX_DEG))), None)
+        k = int(np.argmax(np.abs(d))) if d is not None else 0
+        if d is None or np.linalg.norm(np.cross(d, np.eye(3)[k])) > math.sin(math.radians(TILT_MAX_DEG)):
+            break
+        if first is not None:
+            d = np.where(np.arange(3) == first, 0.0, d)
+        first = k if first is None else first
+        if np.linalg.norm(np.cross(d, np.eye(3)[k])) / np.linalg.norm(d) < math.radians(TILT_MIN_DEG):
+            continue
+        q, t = gp_Quaternion(gp_Vec(*map(float, d)), gp_Vec(*map(float, np.eye(3)[k]))), gp_Trsf()
+        t.SetRotation(q)
+        shape, total = BRepBuilderAPI_Transform(shape, t, True).Shape(), q * total
+    return shape, round(math.degrees(2 * math.acos(min(1.0, abs(total.W())))), 4)
 
 
 def matched_step(path: str, geom: dict, out: str) -> tuple[str, dict]:
@@ -436,7 +512,7 @@ def obb(shape) -> dict:
 
 
 def extract(step: str, note: str = "") -> dict:
-    shape = load_step(step)
+    shape, turned = _tidy(step)
     faces_ = [TopoDS.Face_s(f) for f in _items(shape, TopAbs_FACE)]
     faces = []
     for i, f in enumerate(faces_):
@@ -461,7 +537,7 @@ def extract(step: str, note: str = "") -> dict:
     pad = meshgeom.CHORD_FACTOR * DEFLECTION_MM
     boxes = meshgeom.box_cover(V, T, CELL_MM, pad)
     return {"format": "fixture-part-geometry/1", "note": note, "step": Path(step).name, "step_sha256": sha256_file(step),
-            "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()), "centroid_mm": _v(g.CentreOfMass()),
+            **({"turned_deg": turned} if turned else {}), "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()), "centroid_mm": _v(g.CentreOfMass()),
             "obb": obb(shape), "faces": faces, "edges": adjacency(shape, faces_), "cover": {"cell_mm": CELL_MM, "deflection_mm": DEFLECTION_MM, "pad_mm": pad,
                                       "boxes": [[[round(x, 4) for x in b[0]], [round(x, 4) for x in b[1]]] for b in boxes]}}
 
