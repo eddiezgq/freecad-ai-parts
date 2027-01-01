@@ -35,7 +35,7 @@ HOME = ROOT / "examples/fixtures/route"
 OFF_SERIES = ("系列以外高度的柱、支承", 1, "专用件")
 TOP = "顶面上有压板，铣顶面要避开"
 HOLES = "定位孔改标准直径"
-WRAP = ("clasp", "arbor", "pocket")                                        # S35、S36 的三族：只给前面都不通的零件用
+WRAP = ("clasp", "arbor", "pocket", "bolt")                                # S35、S36、S41 的四族：只给前面都不通的零件用
 PLATE = "标准孔系底板 {}（孔距 50）"
 
 

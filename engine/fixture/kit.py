@@ -38,6 +38,9 @@ def bodies(cid: str, pin_od_max: float) -> list[tuple[str, str]]:
         if float(m[3]) > pin_od_max:
             return [(PART, f"spigot-{m[1]}-{m[3]}")]
         return [(STOCK, f"seat-{m[1]}-od{m[4]}x{m[5]}"), (PART, pin)]
+    if k in ("ls", "lsw", "lsu"):                                   # 穿过零件的孔锁紧的螺钉、平垫圈（ADR-0260 S41）：标准件
+        m = re.match(r"ls[wu]?-(m\d+(?:p[\d.]+)?)x([\d.]+?)-[0-9a-f]{8}$", s)
+        return [(STOCK, f"screw-{m[1]}x{m[2]}"), *([(STOCK, f"washer-{m[1]}")] if k == "lsw" else [])]
     if k == "dbp":
         return [(BLANK, s)]
     if k in _KIND:

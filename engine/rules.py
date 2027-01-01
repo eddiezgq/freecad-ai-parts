@@ -36,6 +36,18 @@ def iso273_medium() -> dict[str, float]:
     return {e["thread"]: e["medium_mm"] for e in _table("iso273-clearance-holes")["entries"]}
 
 
+@cache
+def iso273_fine() -> dict[str, float]:
+    """螺纹 → 精装配系列间隙孔直径（mm）。"""
+    return {e["thread"]: e["fine_mm"] for e in _table("iso273-clearance-holes")["entries"]}
+
+
+@cache
+def iso273_all() -> frozenset[float]:
+    """三个系列的全部间隙孔直径（mm）。"""
+    return frozenset(e[k] for e in _table("iso273-clearance-holes")["entries"] for k in ("fine_mm", "medium_mm", "coarse_mm"))
+
+
 def bearing_fit_classes(ring: str, load_on_ring: str, bearing_kind: str, d_mm: float) -> set[str] | None:
     """轴承配合推荐表（ADR-0017）：该圈、该载荷状态、该轴承类型与直径下，任一载荷等级推荐的公差带集合。
 

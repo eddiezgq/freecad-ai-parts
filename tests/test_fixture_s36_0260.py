@@ -192,7 +192,7 @@ def test_wrap_keeps_what_was_tried(monkeypatch):
     monkeypatch.setattr(RT.TK, "row", lambda gp, step, f, g: seen.append(f) or {"family": f, "outcome": "failed"})
     monkeypatch.setattr(RT.I, "solid", lambda *a: __import__("contextlib").nullcontext())
     r = RT.wrap("edm_camshaft", "x", {"methods": [{"family": "clasp", "outcome": "crushed"}, {"family": "arbor", "outcome": "failed"}]})
-    assert seen == ["pocket"] and [m["family"] for m in r["methods"]] == ["clasp", "arbor", "pocket"]
+    assert seen == ["pocket", "bolt"] and [m["family"] for m in r["methods"]] == ["clasp", "arbor", "pocket", "bolt"]
 
 
 def test_pocket_only_serves_parts_no_other_family_holds():

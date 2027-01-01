@@ -74,7 +74,7 @@ def collide(run: dict, step: str, shape=None) -> list[str]:
             bx = [[[min(b[0][k] for b in bx) for k in range(3)], [max(b[1][k] for b in bx) for k in range(3)]]]
             pin = True
         for i, b in enumerate(bx):
-            if pin and (len(bx) == 1 or (i > 0 if pc["name"] == "托板" else i == len(bx) - 1)):      # 销：盒子是外切的，按圆柱算
+            if pc["name"] == "锁紧座" or pc["name"].startswith("螺钉") or pin and (len(bx) == 1 or (i > 0 if pc["name"] == "托板" else i == len(bx) - 1)):      # 销：盒子是外切的，按圆柱算
                 x, y, r, z0, z1 = (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[1][0] - b[0][0]) / 2, b[0][2], b[1][2]
                 a = gp_Ax2(gp_Pnt(*back((x, y, z0 + 0.02))), gp_Dir(*[m[2][k] for k in range(3)]))
                 body = BRepPrimAPI_MakeCylinder(a, r - 0.02, z1 - z0 - 0.04).Shape()
@@ -164,7 +164,7 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
         base["eased"] = True
     if (sr["scheme"].get("template") or "").startswith(("vise-", "chuck-", "soft-")):
         base["share_of"] = "force"                         # 平口钳的力和力矩不成正比：下面的几成都是夹紧力的
-    if (sr["scheme"].get("template") or "").startswith(("site-", "vise-", "pocket-")) and (hit := collide(run, step)):
+    if (sr["scheme"].get("template") or "").startswith(("site-", "vise-", "pocket-", "bolt-")) and (hit := collide(run, step)):
         why = f"精确复核没过，这套不能用：{'；'.join(hit[:3])}"
     dent, cap = [], 1.0
     if why is None:
@@ -182,6 +182,8 @@ def _check(sr: dict, run: dict, geom: dict, step: str, material: str | None, ccx
         return a, min(b, round(cap, 4))
     if why is None:
         top = CR.straight(cs, press, *_solid(step))
+        if top is not None:                                 # 借孔锁紧：几个点其实是一颗螺钉，按整颗的力算的那个数更大（ADR-0260 S41）
+            top = max([top, *(s["squeeze_mpa"] for s in (run.get("straps") or {}).values() if "squeeze_mpa" in s)])
         if top is not None and (w := capped(top))[0] <= w[1] and w[1] * loose >= p["torque_min_share"]:
             return out("pass", "geometry", **base, stress_mpa=round(top, 1), torque_low=w[0], torque_high=w[1], yield_need_mpa=round(top * w[0] * p["yield_safety"], 1))
         h = CR.mesh_mm([b - a for a, b in zip(*geom["bbox_mm"], strict=True)])
