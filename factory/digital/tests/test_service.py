@@ -52,8 +52,10 @@ def test_contract_terms_drive_penalty_and_warranty(env):
     assert pm == {"SAL-ORD-2026-00019": 200.0}                        # 推演的违约金读合同，不再写死
     assert crm.response_h(H.db, "teach", "东港码头 · 散货输送线") == 12
     assert crm.response_h(H.db, "teach", "没有合同的客户") == crm.DEFAULT_RESPONSE_H
-    wu = crm.warranty_until(H.db, "teach", "东港码头 · 散货输送线", "2025-03-10")
-    assert wu == dt.date(2027, 3, 10)                                  # 24 个月
+    last = dt.date.today().year - 1                                    # 演示合同从去年年初生效、按年滚动：日子也跟着年份走（写死 2025 年，一过元旦就红）
+    assert crm.terms_for(H.db, "teach", "东港码头 · 散货输送线", dt.date(last, 3, 10))["warranty_months"] == 24
+    wu = crm.warranty_until(H.db, "teach", "东港码头 · 散货输送线", "{}-03-10".format(last))
+    assert wu == dt.date(last + 2, 3, 10)                              # 24 个月
 
 
 # ---------------------------------------------------------------- 投诉 → C1 → 追溯链
