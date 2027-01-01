@@ -254,10 +254,11 @@ def stage_slip(steps: list[dict]) -> list[dict]:
     for s in steps:
         if not s.get("stage"):
             continue
-        for p in (s.get("contact") or {}).get("pairs") or []:
+        for k, p in enumerate((s.get("contact") or {}).get("pairs") or [], 1):
             if "slide_fraction" not in p:
                 continue
-            row = out.setdefault((s["stage"]["step"], p["id"]), {"step": s["stage"]["step"], "pair": p["id"], "first_partial": None, "first_full": None, "stages": []})
+            name = p.get("id") or str(k)                     # 界面里建的接触没有编号：用序号，不然几对混成一对
+            row = out.setdefault((s["stage"]["step"], name), {"step": s["stage"]["step"], "pair": name, "first_partial": None, "first_full": None, "stages": []})
             shut = p["stick_fraction"] + p["slide_fraction"]
             share = p["slide_fraction"] / shut if shut > 0 else None
             row["stages"].append({"stage": s["stage"]["id"], "name": s["stage"]["name"], "slide_share": None if share is None else round(share, 4),

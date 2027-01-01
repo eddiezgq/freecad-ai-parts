@@ -165,6 +165,18 @@ def to_openai(system: str, messages: list[dict], tools: list[dict]) -> tuple[lis
     return out, fns
 
 
+def _arguments(raw: str) -> dict:
+    """工具参数的 JSON。DeepSeek 有时在完整的对象后面多写一个右括号（12-31 录制 32 条里 4 条）：内容是全的，多余的括号不算错"""
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        start = len(raw) - len(raw.lstrip())
+        obj, end = json.JSONDecoder().raw_decode(raw, start)
+        if isinstance(obj, dict) and not raw[end:].strip(" \t\r\n}]"):
+            return obj
+        raise
+
+
 def from_openai(body: dict) -> dict:
     """OpenAI 兼容格式的回答 → Anthropic 格式。"""
     ch = body["choices"][0]
@@ -173,7 +185,7 @@ def from_openai(body: dict) -> dict:
     for tc in m.get("tool_calls") or []:
         raw = tc["function"].get("arguments") or "{}"
         try:
-            blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": json.loads(raw)})
+            blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": _arguments(raw)})
         except json.JSONDecodeError as e:                # 工具参数不是合法 JSON（DeepSeek 12-16 录制见过）：不当答案用，原文交给调用方去要求重写
             blocks.append({"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": {},
                            "invalid_json": f"{e}：{raw[:4000]}"})

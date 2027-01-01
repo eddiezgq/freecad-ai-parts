@@ -174,6 +174,50 @@ def test_report_contact_and_links_section(tmp_path, lang):
         assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
 
 
+def _with_stages():
+    """接触算例加上分步加载（细则-F24；数是造的，只验排版与每个数追得到文件）。工况不写名字：格式允许，原来报告在这里出错"""
+    s, r = _with_contact_and_links()
+    s["load_cases"] = [{"id": "press", "kind": "operating"}, {"id": "push", "kind": "operating"}]
+    for x in s.get("loads") or []:
+        x["case"] = "press"
+    s["steps"][0].pop("combination", None)
+    s["steps"][0]["stages"] = [{"id": "p1", "name": "Clamp", "factors": {"press": 1}}, {"id": "p2", "name": "Shove", "factors": {"press": 1, "push": 1.75}},
+                               {"id": "p3", "name": "Release", "factors": {}}]
+    r["setup"] = copy.deepcopy(s)
+    st, sid = r["data"]["steps"][0], s["steps"][0]["id"]
+    st["stage"] = {"step": sid, "id": "p2", "name": "Shove", "index": 2, "of": 3, "factors": {"press": 1, "push": 1.75}, "displacement_factor": 1}
+    row = {"open_fraction": 0.03, "max_slip_mm": 0.0123, "normal_force_n": 4321.0}
+    r["data"]["stage_slip"] = [{"step": sid, "pair": "c1", "first_partial": "p1", "first_full": "p2", "stages": [
+        {"stage": "p1", "name": "Clamp", "slide_share": 0.07, **row}, {"stage": "p2", "name": "Shove", "slide_share": 0.99, **row},
+        {"stage": "p3", "name": "Release", "slide_share": None, **row}]}]
+    return s, r
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_report_staged_loading(tmp_path, lang):
+    from analysis.common import materials
+
+    s, r = _with_stages()
+    sp = tmp_path / "f24.study.json"
+    sp.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    got = R.build(s, r, tmp_path / "f24.docx", base_dir=ROOT, study_path=sp, number="QR-FEA-0001", today=date(2026, 12, 31), lang=lang)
+    t = _docx_text(got["docx"])
+    if lang == "zh":
+        assert "接触 c1：“Clamp”这一步开始有地方滑，到“Shove”这一步整面滑动。" in t and "分步加载第 2 步：Shove" in t
+        assert "push × 1.75" in t and "没有外载" in t and "全部脱开" in t and "分 3 步加载" in t
+        assert any("整面滑动的一步：Shove" in x for x in R.fact_lines(r))
+    else:
+        assert "the whole face slides in stage" in t and "Staged loading" in t and "fully open" in t
+        allowed = json.dumps(s, ensure_ascii=False) + json.dumps([materials._table()[b["material"]].get("sources") for b in s["bodies"]], ensure_ascii=False)
+        stray = sorted({x for x in re.findall(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+", t) if x not in allowed})
+        assert not stray, f"英文报告里有没翻的程序文字：{stray[:10]}"
+    mats = {b["material"]: materials._table()[b["material"]] for b in s["bodies"]}
+    ledger, record = (json.loads(got[k].read_text(encoding="utf-8")) for k in ("ledger", "record"))
+    env = {"code": R.code_version(), "gmsh": R.gmsh_version(), "solver": f"{r['solver']['name']} {r['solver']['version']}", "module": f"fea {r['module_version']}"}
+    _trace(t, ledger, {"study": s, "result": r, "materials": {"materials": mats}, "record": record, "files": ledger["files"], "env": env,
+                       "library": R.library_sources(s), "explain": {}})
+
+
 def _with_f5_mesh_shell_beam():
     """RJ-201 的结果里加上细则-F5 的网格说明、壳上下表面、梁截面内力（数是造的，只验排版与每个数追得到文件）"""
     s, r = R.load_fixture("rj201-torque")
