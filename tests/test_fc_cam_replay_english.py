@@ -46,6 +46,7 @@ def test_replay_window_in_english(gui, monkeypatch, kind):  # noqa: F811
 
     from freecad_addon.fc import cam_objects as CO
     from freecad_addon.gui import cam_replay
+    from freecad_addon.gui.cam_dialog import comment_en
 
     monkeypatch.setenv("FAP_LANG", "en")
     doc = App.newDocument("ReplayEnglish" + kind)
@@ -72,6 +73,9 @@ def test_replay_window_in_english(gui, monkeypatch, kind):  # noqa: F811
             code = [x.split("(")[0].rstrip() for x in raw.split("\n")]
             assert [x.split("(")[0].rstrip() for x in shown.split("\n")] == code
             left |= set(_left(dock))
+            # 翻不全的字显示时会被去掉，窗口里看不出来：拿原注释查，一个字都不许丢
+            lost = [x for x in raw.split("\n") if "(" in x and i18n.has_cjk(x) and i18n.has_cjk(comment_en(x[x.index("(") + 1:x.rindex(")")]))]
+            assert not lost, lost
             line = next(k + 1 for k, x in enumerate(code) if x.startswith("G0") and k > 12)
             cur = dock.code.textCursor()                                      # 点一行：仍跳到那一行的刀路
             cur.setPosition(dock.code.document().findBlockByNumber(line - 1).position())
