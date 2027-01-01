@@ -124,16 +124,17 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         return S.factor(K)
 
     def project_velocity(q_, qd_, t):
+        """速度投影回约束上；同时返回驱动在这次修正里做的功 −μᵀν（ADR-0243 更正：原来漏记，匀速驱动时每步同号、越积越多）"""
         J = sysm.jac(q_, t, rows)
         r = sysm.nu(q_, t, rows) - J @ qd_
         if np.max(np.abs(r), initial=0.0) < 1e-14:
-            return qd_
+            return qd_, 0.0
         K = np.block([[Mh(q_), J.T], [J, np.zeros((m, m))]])
         try:
             x = S.factor(K)(np.concatenate([np.zeros(n), r]))
         except (np.linalg.LinAlgError, ValueError, RuntimeError):
             x = np.linalg.lstsq(K, np.concatenate([np.zeros(n), r]), rcond=None)[0]
-        return qd_ + x[:n]
+        return qd_ + x[:n], -float(x[n:] @ sysm.nu(q_, t, rows))
 
     def power(q_, qd_, t, lam_):
         """外力（含重力、弹簧、阻尼、力元）和驱动的功率：Q·q̇ − λᵀν（理想约束不做功，ν = −Φ_t 只在驱动等随时间变的行上非零）"""
@@ -287,10 +288,10 @@ def dynamic(sysm, t_end, steps, *, alpha=-0.1, rtol=None, atol=None, q=None, qd=
         qd1 = qd + h * ((1 - gam) * a + gam * a1)
         if nxc:
             xc = xc_trap(q1, qd1, xc_pred)
-        qd1 = project_velocity(q1, qd1, t1)
+        qd1, w_p = project_velocity(q1, qd1, t1)
         x_n = c_a * (a1 - a_f * x_n)                # 这一步的真加速度：动力学方程在 tₙ₊₁ 上精确成立
         p_1 = power(q1, qd1, t1, lam1)
-        work += 0.5 * h * (p_n + p_1)
+        work += 0.5 * h * (p_n + p_1) + w_p
         p_n = p_1
         q, qd, a, lam, t = q1, qd1, a1, lam1, t1
         from analysis.mbd.dae.machinery import accept as mach_accept
