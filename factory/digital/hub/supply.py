@@ -284,6 +284,8 @@ def _ship(db, mode, x, now, rng, sim):
     prof = db.one("select * from supplier_profile where mode=%s and supplier=%s", (mode, x["supplier"])) or {"lead_days": 7, "on_time_p": 1, "pass_p": 1}
     st = _state(db, mode)
     inj = (st.get("inject") or {}).get(x["supplier"]) or {}
+    if inj.get("lots") and x["id"] not in inj["lots"]:               # 老师注入时指定了批次（实验 20）：同一家更早没发货的单不许抢走
+        inj = {}
     late = 0
     bad = False
     if sim:
@@ -720,6 +722,7 @@ def inject(H, mode, supplier, who, late_days=None, bad=None, item=None, qty=None
         r = place_po(H, mode, supplier, [{"item_code": item, "qty": float(qty or 40)}], who)
         st = _state(db, mode)
         st["hold"] = sorted(set(st.get("hold") or []) | set(r["lots"]))
+        st["inject"][supplier]["lots"] = list(r["lots"])
         st["lab20"] = {"lot_id": r["lots"][0], "item": item, "supplier": supplier}
         _save_state(db, mode, st)
         out["lot_id"] = r["lots"][0]
