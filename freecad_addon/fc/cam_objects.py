@@ -50,7 +50,7 @@ AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     #
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线",
-              "impeller5": "叶轮流道（五轴）"}           # 五轴联动（ADR-0106 C3d）
+              "impeller5": "叶轮流道（五轴）", "drill5": "五轴逐孔钻"}           # 五轴联动（ADR-0106 C3d）；逐孔钻 ADR-0380
 
 
 PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
@@ -3691,7 +3691,101 @@ def _barrel_surface5(op, bar, shape, subs, shift, d, lead_dir, z_top, lim_st):
     return segs, note
 
 
+DRILL5_BREAK = 1.0      # 通孔钻透：钻尖锥全出孔底以后再多走的量 mm（ADR-0380）
+
+
+@_undo_step("五轴逐孔钻")
+def drill5_holes(job) -> dict:
+    """五轴逐孔钻（ADR-0380，接 ADR-0379）：零件上所有孔（任意方向，cam_doc.all_holes）按直径各建一道五轴逐孔钻工序，
+    放在作业第一个装夹里。每个孔的进刀方向取机床够得着的开口里最朝上的；孔深从孔口中心量（孔口在斜面上时扣掉孔口边高低差的一半）：
+    通孔钻透（+ 钻尖锥高 + DRILL5_BREAK），盲孔钻到孔底。
+    钻头按直径在刀具库里找（差 ≤ 0.01 mm）；找不到、够不着、两端不开口的孔写进说明。状态“待确认”。
+    → {"ops": [工序], "notes": [说明]}"""
+    from analysis.cam import tilt
+    from analysis.cam import tools as TL
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_doc
+
+    if job.Kind != "mill":
+        raise CamObjError("五轴逐孔钻只用于铣削作业")
+    if not _has_rotary(job):
+        raise CamObjError(f"机床 {job.Machine} 没有回转轴，做不了五轴逐孔钻：作业的机床选五轴加工中心或四轴立加")
+    mm = _machine_model(job)
+    z_top = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    lib = _lib(job)
+    notes, by_d = [], {}
+    for h in cam_doc.all_holes(job.Model.Shape):
+        if not h["open"]:
+            notes.append(f"未知：孔 Ø{h['d']:g}（轴线 {_vec_text(h['axis'])}）两端都不开口，没编程")
+            continue
+        ok = [o for o in h["open"] if tilt.reach(mm, tilt._key(o)) is not None]
+        if not ok:
+            notes.append(f"未知：孔 Ø{h['d']:g}（轴线 {_vec_text(h['axis'])}）机床回转轴够不着，没编程")
+            continue
+        o = max(ok, key=lambda v: v[2])
+        k = tilt.key_text(o)
+        m = h["mouth"][k]
+        tl = float(h["mouth_tilt_deg"].get(k, 0.0))
+        dz = float(h["d"]) * math.tan(math.radians(tl))      # 孔口边沿孔轴的高低差：孔口中心在它中间，孔长从孔口边最外处量
+        if tl > 0:
+            notes.append(f"未知：孔 Ø{h['d']:g}（孔口 {_vec_text(m)}）孔口在斜面上（斜 {tl:g}°），钻头起钻会偏：先点钻或铣出孔口平台，要人定")
+        by_d.setdefault(round(h["d"], 3), []).append({"p": [m[0], m[1], m[2] - z_top], "axis": [float(v) for v in o],
+                                                      "through": bool(h["through"]), "length": float(h["length"]) - dz / 2})
+    made = []
+    for d, hs in sorted(by_d.items()):
+        t = next((x for x in lib.get("tools", []) if x.get("kind") == "drill" and abs(float(x["diameter_mm"]) - d) <= 0.01), None)
+        if t is None:
+            notes.append(f"未知：刀具库里没有 Ø{d:g} 的钻头，这 {len(hs)} 个孔没编程")
+            continue
+        tip = float(t["diameter_mm"]) / 2 / math.tan(math.radians(float(t.get("tip_angle_deg") or 118.0) / 2))
+        holes = [{"p": x["p"], "axis": x["axis"], "depth": round(x["length"] + (tip + DRILL5_BREAK if x["through"] else 0.0), 4)} for x in hs]
+        cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
+        mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
+        vc, fr = mid(cc.get("vc_m_min")), mid(cc.get("f_mm_rev"))
+        s = setups(job)[0]
+        taken = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_)]
+        same = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_) if o_.ToolId == t["id"]]
+        op = new_op(s, "drill5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fr,
+                    reason=("刀具样本没有这个材料组的参数，vc、f 待填" if not (vc and fr) else "按孔径选钻头；参数取样本范围的中间值"))
+        op.HoleData = json.dumps({"d": d, "holes": holes}, ensure_ascii=False)
+        op.Label = f"五轴逐孔钻 Ø{d:g}×{len(holes)}"
+        if vc and fr:
+            regenerate(op)
+        op.Check = "待确认"
+        made.append(op)
+    job.Document.recompute()
+    return {"ops": made, "notes": list(dict.fromkeys(notes))}
+
+
+def regenerate_drill5(op) -> None:
+    """五轴逐孔钻的刀路（ADR-0380）：孔表（HoleData，程序坐标）→ analysis.cam.drill5.moves；安全球按作业毛坯外接球 + 10；
+    转速 = 1000·vc / (π·d)（不超机床最高转速），进给 = f（每转）× 转速"""
+    from analysis.cam import drill5 as D5
+    from analysis.cam import tools as TL
+
+    job = job_of(op)
+    t = TL.get(_lib(job), op.ToolId)
+    if op.Vc <= 0 or op.Feed <= 0:
+        raise CamObjError(f"{op.Label}：vc、每转进给要大于 0")
+    d = float(t["diameter_mm"])
+    rpm = min(1000.0 * op.Vc / (math.pi * d), _max_rpm(job))
+    st = _js(job, "PartData", {}).get("stock") or {}
+    if len(st.get("box") or []) != 4 or not st.get("height"):
+        raise CamObjError(f"{op.Label}：作业没有毛坯尺寸，定不了安全球")
+    c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
+    holes = _js(op, "HoleData", {}).get("holes") or []
+    try:
+        mv = D5.moves(holes, op.Feed * rpm, 2.0, c, R)
+    except D5.Drill5Error as exc:
+        raise CamObjError(f"{op.Label}：{exc}") from exc
+    op.Moves = json.dumps(mv)
+    op.Spindle = json.dumps({"rpm": round(rpm)})
+
+
 def regenerate_five(op) -> None:
+    if op.OpKind == "drill5":
+        regenerate_drill5(op)
+        return
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
     from analysis.cam import paths as P

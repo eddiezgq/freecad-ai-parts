@@ -11394,5 +11394,18 @@
 "孔口在安全球外：安全球要包住毛坯": "the hole entry is outside the safety sphere: the sphere must enclose the stock",
 "孔轴是零向量": "the hole axis is a zero vector",
 "没有孔": "no holes",
-"第 {} 个孔深度要大于 0": "hole {} needs a depth greater than 0"
+"第 {} 个孔深度要大于 0": "hole {} needs a depth greater than 0",
+"{}：vc、每转进给要大于 0": "{}: vc and feed per revolution must be greater than 0",
+"{}：作业没有毛坯尺寸，定不了安全球": "{}: the job has no stock size, so the safety sphere cannot be set",
+"五轴逐孔钻 Ø{}×{}": "5-axis drilling Ø{}×{}",
+"五轴逐孔钻": "5-axis drilling",
+"五轴逐孔钻只用于铣削作业": "5-axis drilling is for milling jobs only",
+"刀具样本没有这个材料组的参数，vc、f 待填": "The tool catalogue has no data for this material group; vc and f to be filled in",
+"按孔径选钻头；参数取样本范围的中间值": "Drill chosen by hole diameter; parameters are the middle of the catalogue range",
+"未知：刀具库里没有 Ø{} 的钻头，这 {} 个孔没编程": "Unknown: no Ø{} drill in the tool library; these {} holes were not programmed",
+"未知：孔 Ø{}（轴线 {}）机床回转轴够不着，没编程": "Unknown: hole Ø{} (axis {}) is out of reach of the rotary axes; not programmed",
+"机床 {} 没有回转轴，做不了五轴逐孔钻：作业的机床选五轴加工中心或四轴立加": "Machine {} has no rotary axis, so 5-axis drilling is not possible: choose a 5-axis machining centre or a 4-axis VMC for the job",
+"先给这个零件建铣削作业（机床选五轴加工中心或四轴立加），再做五轴逐孔钻": "First create a milling job for this part (5-axis machining centre or 4-axis VMC), then do 5-axis drilling",
+"建了 {} 道五轴逐孔钻工序": "Created {} 5-axis drilling operations",
+"零件上所有方向的孔按直径各建一道工序：一道工序里逐孔转刀轴钻，孔与孔之间经安全球连接（五轴或四轴机床）": "One operation per diameter for holes in every direction on the part: the tool axis turns hole by hole within one operation, with links over a safety sphere (5-axis or 4-axis machine)"
 }
