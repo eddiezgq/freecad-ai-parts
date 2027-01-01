@@ -35,7 +35,7 @@ from analysis.cam.post import num as _num
 from analysis.cam.sim import G73_RETRACT_MM
 
 # 按后处理配置的小数位、注释写法（ADR-0106 Q5a）：render 时设，写法函数里读
-_FMT_DEFAULT = {"coord": 3, "feed": None, "utf8": False, "turn_cycles": True, "drill_cycles": False}
+_FMT_DEFAULT = {"coord": 3, "feed": None, "utf8": False, "sie_en": False, "turn_cycles": True, "drill_cycles": False}
 _FMT: contextvars.ContextVar = contextvars.ContextVar("fmt", default=None)
 
 
@@ -79,7 +79,27 @@ def _paren(text: str) -> str:
 
 
 def _semi(text: str) -> str:
+    if _fmt()["sie_en"]:                     # 英文注释（ADR-0381）：只留 ASCII；留不下字的是一个分号，出程序前去掉
+        return f"; {_ascii(text)}".rstrip()
     return "; " + str(text).replace("\n", " ")
+
+
+def _sie_head(prog, items) -> list[str]:
+    """西门子程序头：中文（缺省），或英文（配置“注释”不是 utf8，ADR-0381；英文的说法与 FANUC 一样）"""
+    if _fmt()["sie_en"]:
+        return [_semi(f"PROGRAM {prog.get('number', 1)} {prog.get('title_en') or 'WENQUEST CAM'}"),
+                *[_semi(f"{en} {v}" if en else v) for en, _cn, v in items]]
+    return [_semi(f"程序 {prog.get('number', 1)} {prog.get('title', '')}"),
+            *[_semi(f"{cn}：{v}" if cn else (FIRST_PART_CN if v == FIRST_PART_EN else
+                                             "后处理未经实机验证" if v.startswith("POST NOT") else "示例机床，参数虚构")) for _en, cn, v in items]]
+
+
+def _sie_op(k: int, op, station: str = "") -> str:
+    """西门子的工序注释；英文的写法与 FANUC 一样：OP1 T03 D10"""
+    if _fmt()["sie_en"]:
+        t = op["tool"]
+        return _semi(f"OP{k} T{t['n']:02d}" + (" PROBE" if op.get("probe") else "") + (f" D{num(t['d'])}" if t.get("d") else "") + station)
+    return _semi(f"工序 {k}：{op.get('title', '')}{station}")
 
 
 def canonical_text(text: str) -> str:
@@ -251,10 +271,7 @@ def _lathe(prog, machine, sim_res, post, dialect):
     g71_blocks: dict = {}
     nblock = [100]
     if sie:
-        L.append(_semi(f"程序 {prog.get('number', 1)} {prog.get('title', '')}"))
-        for en, cn, v in _header_items(prog, machine, sim_res, post):
-            L.append(_semi(f"{cn}：{v}" if cn else (FIRST_PART_CN if v == FIRST_PART_EN else
-                                                     "后处理未经实机验证" if v.startswith("POST NOT") else "示例机床，参数虚构")))
+        L += _sie_head(prog, _header_items(prog, machine, sim_res, post))
         L.append("G18 G90 G95 DIAMON G40")
     else:
         L += ["%", f"O{int(prog.get('number', 1)):04d} {_paren(prog.get('title_en') or 'WENQUEST CAM')}".rstrip()]
@@ -278,13 +295,16 @@ def _lathe(prog, machine, sim_res, post, dialect):
             fnd = _fmt()["feed"] if _fmt()["feed"] is not None else 1
             hx, hz = op.get("home_xz") or home   # 副主轴一侧：换刀点按副主轴坐标（Z 反向，ADR-0151）
             if sie:
+                mt0 = len(L)
                 L += _post.millturn_lines_siemens(op, (hx, hz), mt, nd=_fmt()["coord"], fnd=fnd, cm=_semi)
+                if _fmt()["sie_en"]:            # 第一行是工序名（中文）
+                    L[mt0] = _sie_op(k, op)
             else:
                 L += _post.millturn_lines(op, (hx, hz), mt, nd=_fmt()["coord"], fnd=fnd, cm=_paren)
             continue
         t, sp = op["tool"], op["spindle"]
         hx, hz = op.get("home_xz") or home       # 副主轴一侧：换刀点按副主轴坐标（Z 反向）
-        L.append(_semi(f"工序 {k}：{op.get('title', '')}") if sie else _paren(f"OP{k} T{t['n']:02d}"))
+        L.append(_sie_op(k, op) if sie else _paren(f"OP{k} T{t['n']:02d}"))
         L.append(f"G0 X{num(hx)} Z{num(hz)}" if sie else f"G00 X{num(hx)} Z{num(hz)}")
         L.append(f"T{t['n']} D{0 if op.get('b_turn') else 1}" if sie else f"T{t['n']:02d}{t.get('offset', t['n']):02d}")
         if op.get("b_turn"):                    # B 轴车削（ADR-0106 C4a）：B 定位；X、Z 是 B 轴回转中心的位置（不用刀补）
@@ -1073,10 +1093,7 @@ def _mill(prog, machine, sim_res, post, dialect):
     max_rpm = float(machine["max_rpm"])
     L: list[str] = []
     if sie:
-        L.append(_semi(f"程序 {prog.get('number', 1)} {prog.get('title', '')}"))
-        for en, cn, v in _header_items(prog, machine, sim_res, post):
-            L.append(_semi(f"{cn}：{v}" if cn else (FIRST_PART_CN if v == FIRST_PART_EN else
-                                                     "后处理未经实机验证" if v.startswith("POST NOT") else "示例机床，参数虚构")))
+        L += _sie_head(prog, _header_items(prog, machine, sim_res, post))
         L.append("G17 G90 G94 G40 G71")
     else:
         L += ["%", f"O{int(prog.get('number', 1)):04d} {_paren(prog.get('title_en') or 'WENQUEST CAM')}".rstrip()]
@@ -1093,7 +1110,7 @@ def _mill(prog, machine, sim_res, post, dialect):
         if op.get("probe"):                       # 测头测量（ADR-0245）：雷尼绍宏 / 西门子 CYCLE977、978，不开主轴、不开冷却
             try:
                 if sie:
-                    L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", wcs_word(op, True),
+                    L += [_sie_op(k, op), f"T{t['n']} M6", "D1", wcs_word(op, True),
                           *_PR.op_body(op, "siemens", num, fnum)]
                 else:
                     L += [_paren(f"OP{k} T{t['n']:02d} PROBE D{num(t['d'])}"), f"T{t['n']} M06", wcs_word(op),
@@ -1103,7 +1120,7 @@ def _mill(prog, machine, sim_res, post, dialect):
             continue
         if op.get("simul5"):
             if sie:
-                L += [_semi(f"工序 {k}：{op.get('title', '')}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
+                L += [_sie_op(k, op), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_simul5(op, machine, "siemens", inv)]
             else:
                 L += [_paren(f"OP{k} T{t['n']:02d}" + (f" D{num(t['d'])}" if t.get("d") else "")), f"T{t['n']} M06", wcs_word(op),
                       f"S{round(rpm)} M03", *_simul5(op, machine, "fanuc", inv)]
@@ -1113,10 +1130,10 @@ def _mill(prog, machine, sim_res, post, dialect):
         zr = float(op.get("_zr", safe))
         low = [f"{'G0' if sie else 'G00'} Z{num(safe)}"] if zr > safe + 5e-4 else []
         if sie and op.get("keep_tool"):            # 多工位同一把刀换工位（ADR-0206）：不换刀，回机床 Z 零点后换工件坐标
-            L += [_semi(f"工序 {k}：{op.get('title', '')}{_st(op)}"), "G0 SUPA Z0", wcs_word(op, True), f"S{round(rpm)} M3",
+            L += [_sie_op(k, op, _st(op)), "G0 SUPA Z0", wcs_word(op, True), f"S{round(rpm)} M3",
                   f"G0 X{num(x0['x'])} Y{num(x0['y'])}", f"G0 Z{num(safe)} M8"]
         elif sie:
-            L += [_semi(f"工序 {k}：{op.get('title', '')}{_st(op)}"), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
+            L += [_sie_op(k, op, _st(op)), f"T{t['n']} M6", "D1", wcs_word(op, True), f"S{round(rpm)} M3", *_sie_tilt(op, machine)]
             if op.get("frame") or op.get("index"):   # 倾斜面、四轴分度：先沿刀轴退到毛坯以上，再走 XY（书稿 17 章②）
                 L += [f"G0 Z{num(zr)} M8", f"G0 X{num(x0['x'])} Y{num(x0['y'])}", *low]
             else:
@@ -1484,6 +1501,7 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
     dialect = "fanuc" if fam in ("hnc", "fagor", "num", "okuma") else fam       # 华中按 FANUC 写法，程序头另改；发格按 FANUC 写好再换（ADR-0126）
     tok = _FMT.set({"coord": cfg["decimals"]["coord"], "feed": cfg["decimals"]["feed"],
                     "utf8": cfg["comments"] == "utf8" and fam != "siemens",
+                    "sie_en": fam == "siemens" and cfg["comments"] != "utf8",
                     "turn_cycles": cfg["cycles"]["turn"], "drill_cycles": cfg["cycles"]["drill"], "fam": fam,
                     "millturn": cfg.get("millturn"), "twin": cfg.get("twin"), "swiss": cfg.get("swiss"), "tap": (cfg.get("dialect") or {}).get("tap"),
                     "rigid_tap": (cfg.get("dialect") or {}).get("rigid_tap"),
@@ -1527,6 +1545,8 @@ def render(prog: dict, machine: dict, controller: str, sim_res: dict | None) -> 
             tc = cfg["tool_change"]
             okuma.check_codes(text, re.findall(r"\bM(\d+)", " ".join(tc["before"] + tc["after"])), kind == "lathe")
         else:
+            if _fmt()["sie_en"]:                     # 注释里只有中文的，去掉后剩一个分号：整行不写
+                text = "\n".join(ln for ln in text.split("\n") if ln != ";")
             text = postcfg.finish(text, cfg, kind == "lathe", int(prog.get("number", 1)))
         postcfg.check_codes(text, cfg)               # 手册代码表里没有的代码不出（ADR-0125）
     except (postcfg.PostConfigError, klartext.KlartextError, fagor.FagorError, numcnc.NumError, okuma.OkumaError) as exc:
