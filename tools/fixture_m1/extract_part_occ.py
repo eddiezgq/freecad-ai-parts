@@ -134,6 +134,7 @@ def _mine(home: Path) -> bool:
 
 
 TILT_MAX_DEG, TILT_MIN_DEG = 0.1, 1e-3
+SQUARE_MIN = 0.01        # 正对坐标轴的平面、圆柱占不到这么多，就当整件是斜着放的
 TILT_GAIN = 2.0          # 转完，正对坐标轴的面积至少翻一倍才算“原来是歪的”
 
 
@@ -158,15 +159,17 @@ def _directions(shape) -> list[tuple[np.ndarray, float]]:
 
 
 def straight(shape) -> tuple:
-    """模型整体歪了一点点（不到 0.1°）就转正，只转不改形状（ADR-0260 S40）：有的零件是从装配里导出来的，差 0.04° 就认不出朝下的端面。
+    """模型整体歪了就转正，只转不改形状（ADR-0260 S40）：有的零件是按装配里的位置导出来的，差 0.04° 就认不出朝下的端面。
+    歪不到 TILT_MAX_DEG 的直接转；歪得多的，要整件几乎没有一块面正对坐标轴才转：有基准面在轴上、别处斜着的，是设计的。
     面积最大的那组方向偏了才转，再看和它垂直的里面最大的一组；最大的就在轴上，旁边的小斜面是设计的拔模，不动。
     整个顶面设计成一点点斜、面积正好比底面大的，转了反而把底面弄歪：转完正对坐标轴的面积没有翻倍，就用原样。返回 (零件, 转了多少度)"""
     square = lambda s: sum(a for d, a in _directions(s) if np.linalg.norm(np.cross(d, np.eye(3)[int(np.argmax(np.abs(d)))])) < math.radians(TILT_MIN_DEG))
-    was, total, first = shape, gp_Quaternion(), None
+    was, total, first, dirs = shape, gp_Quaternion(), None, _directions(shape)
+    most = math.sin(math.radians(TILT_MAX_DEG)) if square(shape) > SQUARE_MIN * sum(a for _, a in dirs) else 1.0
     for _ in range(2):                                         # 先转正最大的一组，再绕它转，转正另一根轴
-        d = next((d for d, _ in _directions(shape) if first is None or abs(d[first]) < math.sin(math.radians(TILT_MAX_DEG))), None)
+        d = next((d for d, _ in _directions(shape) if first is None or abs(d[first]) < math.sin(math.radians(TILT_MAX_DEG))), None)      # 第二根轴只在和第一根垂直的里面找
         k = int(np.argmax(np.abs(d))) if d is not None else 0
-        if d is None or np.linalg.norm(np.cross(d, np.eye(3)[k])) > math.sin(math.radians(TILT_MAX_DEG)):
+        if d is None or np.linalg.norm(np.cross(d, np.eye(3)[k])) > most:
             break
         if first is not None:
             d = np.where(np.arange(3) == first, 0.0, d)

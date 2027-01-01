@@ -149,8 +149,16 @@ def test_weak_roots_are_told_without_merging(tmp_path, monkeypatch):
     assert set(seen) == {True, False}
 
 
-def test_designed_slopes_and_big_tilts_are_left_alone(hub):
-    assert X.straight(hub)[1] == 0.0 and X.straight(_turn(hub, 0.3))[1] == 0.0
+def test_a_part_exported_as_it_sits_in_the_assembly(hub):
+    """整件斜着放（赛车轮毂歪 0.12°、1°，别的有歪 40° 的）：第八、九次盲测里两件因此被说成没有竖直的圆柱（修之前红）"""
+    for deg in (0.12, 1.0, 40.0):
+        got, turned = X.straight(_turn(hub, deg))
+        assert turned > 0.1 and max(abs(X._directions(got)[0][0])) == pytest.approx(1.0, abs=1e-12)
+        assert X._volume(got) == pytest.approx(X._volume(hub), rel=1e-6)
+
+
+def test_designed_slopes_are_left_alone(hub):
+    assert X.straight(hub)[1] == 0.0
     box = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), gp_Pnt(100, 60, 20)).Shape()
     wedge = _turn(BRepPrimAPI_MakeBox(gp_Pnt(-5, -5, 19.9), gp_Pnt(50, 65, 30)).Shape(), 0.05, (0.0, 1.0, 0.0))
     assert X.straight(BRepAlgoAPI_Cut(box, wedge).Shape())[1] == 0.0          # 底面在轴上，只有半个顶面斜 0.05°：是设计的
