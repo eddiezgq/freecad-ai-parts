@@ -54,6 +54,13 @@
 "底板不掀起（{}）": "Base plate lift-off ({})",
 "16 Mn Cr 6（s1 原文如此）/ 16MnCr5（s2）": "16 Mn Cr 6 (as printed in s1) / 16MnCr5 (s2)",
 "{}夹持力没查：{}": "{}Clamp force not checked: {}",
+"机床 {}": "Machine {}",
+"毛坯 Ø{}×{}": "Stock Ø{} x {}",
+"T{} 外圆粗车刀": "T{} external roughing tool",
+"T{} 外圆精车刀": "T{} external finishing tool",
+"T{} 立铣刀 {}": "T{} end mill {}",
+"T{} 麻花钻 {}": "T{} twist drill {}",
+"分层粗车（每层 ap={}，留余量 径向 {} 轴向 {}）": "Roughing in layers (ap={} per layer, allowance radial {}, axial {})",
 "示范缝纫机有限公司（虚构）": "Demo Sewing Machine Co. (fictional)",
 "{}（虚构）": "{} (fictional)",
 "示范缝纫机有限公司（虚构） {}": "Demo Sewing Machine Co. (fictional) {}"

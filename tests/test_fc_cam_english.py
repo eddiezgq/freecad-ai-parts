@@ -75,3 +75,50 @@ def test_names_typed_by_the_user_stay(gui, homes, monkeypatch):  # noqa: F811
     texts = _texts(dlg)
     assert any("三车间刀具（虚构）" in t for t in texts) and "Ø6 三刃平底立铣刀（李工磨过）" in texts
     dlg.close()
+
+
+def test_gcode_window_in_english(gui, tmp_path, monkeypatch):  # noqa: F811
+    """“检查 G 代码”窗口：车、铣、检查三页在英文界面各走一遍，窗口和存出来的程序里没有中文。原来整个窗口没接对照表"""
+    import time
+    from pathlib import Path
+
+    from PySide import QtWidgets
+
+    from freecad_addon.gui.cam_dialog import CamDialog
+
+    monkeypatch.setenv("FAP_LANG", "en")
+    dlg = CamDialog()
+
+    def seen():
+        out = _texts(dlg) + [dlg.gcode.toPlainText()]
+        for w in dlg.findChildren(QtWidgets.QWidget):
+            if isinstance(w, (QtWidgets.QLineEdit, QtWidgets.QPlainTextEdit)) and hasattr(w, "placeholderText"):
+                out.append(w.placeholderText())
+        return sorted({ln for t in out for ln in t.split("\n") if i18n.has_cjk(ln)})
+
+    def run(tab):
+        dlg.tabs.setCurrentIndex(tab)
+        assert dlg.start() is True, dlg.status.text()
+        t0 = time.time()
+        while dlg.busy and time.time() - t0 < 120:
+            QtWidgets.QApplication.processEvents()
+            time.sleep(0.02)
+        assert dlg.result and not dlg.busy, dlg.status.text()
+
+    assert not seen(), seen()
+    dlg.segments.setText("x")
+    assert dlg.start() is False and not seen(), seen()
+    dlg.segments.setText("30x40, 40x60, 30x30")
+    run(0)
+    assert not seen(), "\n".join(seen())
+    saved = dlg.save(str(tmp_path))
+    assert saved and all(Path(p).read_text(encoding="utf-8").isascii() for p in saved) and not seen()
+    dlg.box.setText("0 0 60 40")
+    dlg.features.setPlainText("pocket 10 10 50 30 0 3\nhole 8.5 12 5 5 full depth tip angle 118")
+    run(1)
+    assert not seen(), "\n".join(seen())
+    assert dlg.open_file(saved[0])
+    dlg.check_machine.setCurrentIndex(dlg.check_machine.findData("EX-LATHE"))
+    run(2)
+    assert not seen(), "\n".join(seen())
+    dlg.close()

@@ -1,0 +1,12 @@
+{
+ "format": "cam-post/1",
+ "id": "siemens-en",
+ "name": "SINUMERIK 828D / 840D sl（英文注释）",
+ "family": "siemens",
+ "kinds": [
+  "lathe",
+  "mill"
+ ],
+ "source": "问渠CAM 内置（与 siemens 相同，只是注释出英文，ADR-0381）",
+ "comments": "ascii"
+}

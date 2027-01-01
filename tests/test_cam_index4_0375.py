@@ -107,7 +107,7 @@ def test_all_mill_posts_release(post):
     assert p["release"] is not None, [c["text"] for c in p["checks"] if c["level"] == "error"]
     t = p["release"]["text"]
     want = ("L A+30.0 R0 FMAX", "L A-30.0 R0 FMAX") if post == "heidenhain" else \
-        (("G0 A30.0", "G0 A-30.0") if post == "siemens" else ("G00 A30.0", "G00 A-30.0"))
+        (("G0 A30.0", "G0 A-30.0") if post.startswith("siemens") else ("G00 A30.0", "G00 A-30.0"))
     assert all(w in t for w in want)
 
 

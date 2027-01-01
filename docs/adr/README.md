@@ -169,3 +169,4 @@
 | 0378 | [0378-cam-wrap-engrave-freecad.md](0378-cam-wrap-engrave-freecad.md) | 问渠CAM FreeCAD 里的缠绕刻字（刻字工序 WrapRadius、从圆柱面取；回放带 A 轴线、三维比对按刀轴刻；对标清单 A13 第三部分） | 已接受 |
 | 0379 | [0379-cam-five-axis-drilling.md](0379-cam-five-axis-drilling.md) | 问渠CAM 五轴逐孔钻（任意方向孔一道工序逐孔转刀轴、安全球连接；五轴 / 四轴同一份孔表；对标清单 C2） | 已接受 |
 | 0380 | [0380-cam-five-axis-drilling-freecad.md](0380-cam-five-axis-drilling-freecad.md) | 问渠CAM FreeCAD 一键五轴逐孔钻（所有方向的孔按直径各一道工序；孔深从孔口中心量；对标清单 C2） | 已接受 |
+| 0381 | [0381-siemens-english-comments.md](0381-siemens-english-comments.md) | 西门子程序能出英文注释（`comments: ascii / none` 起作用；内置 `siemens-en`；缺省仍中文、逐字不变） | 已接受 |
