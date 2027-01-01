@@ -449,14 +449,7 @@ def _put(turn: Sequence, off: Sequence, v: Sequence) -> list[float]:
 
 def joined(q: Part, r: dict, embed: float) -> list:
     """每只耳的根部断面实际接上几成（齿轮的耳有一截对着齿槽）：在插进零件一半深的地方打格子，看哪几格是料"""
-    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
-    from OCP.gp import gp_Pnt
-    from OCP.TopAbs import TopAbs_IN
-    at, up, out = BRepClass3d_SolidClassifier(q.shape), r["up"], []
-
-    def solid(p: Sequence[float]) -> bool:
-        at.Perform(gp_Pnt(*p), 1e-4)
-        return at.State() == TopAbs_IN
+    solid, up, out = q.rays.inside, r["up"], []
     for c, into, (w, h), *_ in r["roots"]:
         o = next(k for k in range(3) if k != up and not into[k])
         on = np.zeros((24, 10), dtype=bool)
