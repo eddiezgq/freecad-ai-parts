@@ -509,9 +509,29 @@ def reach_check(q: Part, r: dict, run: dict, p: dict, g: dict) -> dict:
     return {"status": "pass" if top else "fail", "top_open": round(left[top][0], 3) if top else None, "top_tool_mm": top, "top_left": {f"{d:g}": [round(x, 3) for x in s] for d, s in left.items() if s}, "others": [{"height_mm": a, "open": b, "left": c} for a, b, c in rest if b > 0]}
 
 
+def too_weak(r: dict, pid: str, q: Part, g: dict, embed: float) -> bool:
+    """不用把耳合到零件上就知道耳根不够（ADR-0260 S40）：合一次十几秒，几百种摆法里多数死在这一步。切削载荷只看最高的朝上平面，
+    耳没碰到它，合不合都是同一个面；并列最高的几块，一块一块都不够才算。小件合上耳可能变成大件、载荷会变，不在这里判"""
+    from tools.fixture_m1 import small_bricks as SB
+    up, sg, turn = r["up"], r["sign"], _turn(r["up"], r["sign"])
+    flat = [f for f in g["faces"] if f["surface"] == "plane" and "outline" in f and sg * f["normal"][up] > 1 - 1e-6]
+    high = lambda f: max(sg * x[up] for x in f["outline"])
+    top = max(map(high, flat), default=None)
+    if top is None or SB.is_small(g, I.AU.load_table()) or max(sg * x[up] for b in r["boxes"] for x in b) > top - 0.1:
+        return False
+    only = [{**g, "faces": [f]} for f in flat if high(f) > top - 1e-5]
+    fails = lambda r: all(root_check(r, pid, x, turn, (0.0, 0.0, 0.0))["status"] == "fail" for x in only)
+    if fails(r):
+        return True
+    r = {**r, "roots": joined(q, r, embed)}                            # 整个断面都够了，再按实际接上的算
+    return any(min(x[3]) <= 0 for x in r["roots"]) or fails(r)
+
+
 def plated(pid: str, step: str, shaft: bool) -> dict:
     """标准孔系底板上夹：耳根够、孔全在格上、夹得住、顶面下得去刀才算（ADR-0260 S33）"""
+    from tools.fixture_m1 import extract_part_occ as X
     p, t0, q, tried = rules(), time.perf_counter(), Part(step), []
+    plain = None if shaft else X.extract(step)
     for th, z in p["plate_lug_mm"].items():
         if th == "M12" and max(b - a for a, b in zip(q.lo, q.hi, strict=True)) > p["m12_max_mm"]:
             continue
@@ -519,6 +539,9 @@ def plated(pid: str, step: str, shaft: bool) -> dict:
         for t in [None] if shaft else z["thick"]:
             todo = []
             for r in plate_heads_at(q, th, p) if shaft else plate_lugs_at(q, th, p, t, done):
+                if plain and too_weak(r, pid, q, plain, p["embed_mm"]):
+                    tried.append({"thread": th, **_short(r), "outcome": "耳根不够"})
+                    continue
                 s = fused(q, r["boxes"])
                 if s is None:
                     tried.append({"thread": th, **_short(r), "outcome": "加不上"})
