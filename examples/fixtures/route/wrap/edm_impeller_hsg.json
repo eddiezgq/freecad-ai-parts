@@ -1,0 +1,33 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_impeller_hsg",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 1.1,
+   "outcome": "failed",
+   "why": [
+    "孔口上面没有一圈平的地方给垫圈压，或者垫圈要把顶面盖掉大半",
+    "中间的孔没有打通，螺柱穿不过去",
+    "中间的孔 Ø29.51 太细，穿不下 3 根 M8 的螺柱和心轴",
+    "中间的孔 Ø29.51 太细，穿不下 3 根 M12 的螺柱和心轴"
+   ]
+  },
+  {
+   "family": "pocket",
+   "seconds": 1.5,
+   "outcome": "failed",
+   "why": [
+    "找不到两个上下一路是实体、窝底又托得住的压点"
+   ]
+  }
+ ]
+}

@@ -34,8 +34,8 @@
   ]
  },
  "seconds": {
-  "合计": 4.571,
-  "三爪卡盘模板（real）": 4.571
+  "合计": 27.15,
+  "三爪卡盘模板（real）": 27.15
  },
  "runs": {
   "real": {
@@ -94,7 +94,7 @@
       ],
       [
        "pass",
-       "F3：夹得住：最不利的工况“示意粗铣 位置 3 330°−+”载荷还能放大到 8.47 倍（要求不小于 3.9312 倍）"
+       "F3：夹得住：最不利的工况“示意粗铣 位置 3 0°−+”载荷还能放大到 8.66 倍（要求不小于 3.9312 倍）"
       ],
       [
        "pass",
@@ -106,7 +106,7 @@
       ],
       [
        "pass",
-       "手柄拧 56 N·m（最大 140），每个接触点至少 2750 N；手柄拧 56 N·m（最大 140），每个接触点至少 2750 N"
+       "手柄拧 112 N·m（最大 140），每个接触点至少 5500 N；手柄拧 112 N·m（最大 140），每个接触点至少 5500 N"
       ]
      ],
      "label": "示意通过"
@@ -499,7 +499,7 @@
    "straps": {
     "fixture_element.roehm-gmbh.duro-m-200": {
      "chuck": "fixture_element.roehm-gmbh.duro-m-200",
-     "torque": 56.0,
+     "torque": 112.0,
      "max": 140.0,
      "force_n": 18333.333333333332,
      "points": 2,
@@ -737,7 +737,7 @@
     }
    },
    "crush": {
-    "status": "pass",
+    "status": "fail",
     "by": "fem",
     "material": "Q235",
     "assumed": true,
@@ -745,19 +745,19 @@
     "allow_mpa": 156.7,
     "share_of": "force",
     "dent": {
-     "pressure_mpa": 77.8,
+     "pressure_mpa": 155.6,
      "limit_mpa": 392.4,
      "where": "软爪"
     },
-    "stress_mpa": 327.0,
+    "stress_mpa": 654.0,
     "meshes": [
      {
       "size_mm": 6.46,
-      "stress_mpa": 301.0
+      "stress_mpa": 602.1
      },
      {
       "size_mm": 4.31,
-      "stress_mpa": 327.0
+      "stress_mpa": 654.0
      }
     ],
     "where_mm": [
@@ -765,10 +765,10 @@
      6.88,
      -19.19
     ],
-    "torque_low": 0.4642,
-    "torque_high": 0.4792,
-    "yield_need_mpa": 227.7,
-    "seconds": 27.5
+    "torque_low": 0.454,
+    "torque_high": 0.2396,
+    "yield_need_mpa": 445.4,
+    "seconds": 52.8
    }
   }
  }

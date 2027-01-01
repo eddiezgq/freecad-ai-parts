@@ -90,14 +90,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 1.0,
-   "outcome": "failed",
+   "seconds": 136.3,
+   "outcome": "unknown",
+   "s_star": 8.04,
+   "torque": [
+    null,
+    null
+   ],
    "why": [
-    "外圆 Ø36 太细，三个 30 mm 宽的爪互相碰",
-    "外圆 Ø36 太细，三个 36 mm 宽的爪互相碰",
-    "外圆 Ø36 太细，三个 42 mm 宽的爪互相碰",
-    "端面下面还伸出 56 mm，碰到卡盘面"
-   ]
+    "压不压得坏没有结论：加密到单元 3.44 mm，应力还从 100.1 变到 130.2 MPa，没收敛"
+   ],
+   "pieces": 2,
+   "made": 1
   },
   {
    "family": "soft",

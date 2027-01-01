@@ -60,9 +60,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.72,
-     "why": "夹得住只有 2.72 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.33,
+     "torque": [
+      0.9079,
+      0.126
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 1244 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 13%，可是至少要 91% 才夹得住。材料屈服强度要到 1694 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -122,9 +128,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 3.36,
-     "why": "夹得住只有 3.36 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.2,
+     "torque": [
+      0.936,
+      0.3225
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 486 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 32%，可是至少要 94% 才夹得住。材料屈服强度要到 682 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -184,9 +196,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.56,
-     "why": "夹得住只有 2.56 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.07,
+     "torque": [
+      0.9659,
+      0.2888
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 542 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 29%，可是至少要 97% 才夹得住。材料屈服强度要到 786 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -263,8 +281,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 2.47,
-     "why": "夹得住只有 2.47 倍，要求 3.93 倍"
+     "s_star": 3.31,
+     "why": "夹得住只有 3.31 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -343,9 +361,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.56,
-     "why": "夹得住只有 2.56 倍，要求 3.93 倍"
+     "outcome": "passed",
+     "s_star": 5.43,
+     "torque": [
+      0.724,
+      1.0
+     ],
+     "pieces": 4,
+     "made": 3
     },
     "soft": {
      "outcome": "failed",
@@ -425,8 +448,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 1.07,
-     "why": "夹得住只有 1.07 倍，要求 3.93 倍"
+     "s_star": 1.73,
+     "why": "夹得住只有 1.73 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -501,7 +524,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 88.9 mm，碰到卡盘面"
+     "s_star": 1.02,
+     "why": "夹得住只有 1.02 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -775,7 +799,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 60 mm，碰到卡盘面"
+     "s_star": 0.498,
+     "why": "夹得住只有 0.498 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -911,7 +936,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 15.35 mm，碰到卡盘面"
+     "why": "外圆 Ø78.74 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -980,7 +1005,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 15.35 mm，碰到卡盘面"
+     "why": "转到哪个角度都凑不齐三处圆柱面"
     },
     "soft": {
      "outcome": "passed",
@@ -1052,9 +1077,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.96,
-     "why": "夹得住只有 2.96 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.23,
+     "torque": [
+      0.9294,
+      0.2799
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 560 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 28%，可是至少要 93% 才夹得住。材料屈服强度要到 780 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -1250,7 +1281,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "爪的台阶上面没有端面可托"
     },
     "soft": {
      "outcome": "failed",
@@ -1326,8 +1357,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 0.982,
-     "why": "夹得住只有 0.982 倍，要求 3.93 倍"
+     "s_star": 1.31,
+     "why": "夹得住只有 1.31 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -1456,7 +1487,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø12 太细，三个 30 mm 宽的爪互相碰"
+     "why": "外圆 Ø114 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -1525,7 +1556,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 130 mm，碰到卡盘面"
+     "s_star": 0.43,
+     "why": "夹得住只有 0.43 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -1586,8 +1618,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 1.18,
-     "why": "夹得住只有 1.18 倍，要求 3.93 倍"
+     "s_star": 2.41,
+     "why": "夹得住只有 2.41 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -1649,8 +1681,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 2.13,
-     "why": "夹得住只有 2.13 倍，要求 3.93 倍"
+     "s_star": 0.866,
+     "why": "夹得住只有 0.866 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -1795,7 +1827,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "转到哪个角度都凑不齐三处圆柱面"
+     "why": "外圆 Ø132 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -2083,7 +2115,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø8 太细，三个 30 mm 宽的爪互相碰"
+     "why": "端面下面还伸出 95 mm，碰到卡盘面"
     },
     "soft": {
      "outcome": "failed",
@@ -2151,7 +2183,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "圆柱面太短，爪抱不住"
     },
     "soft": {
      "outcome": "failed",
@@ -2224,8 +2256,15 @@
      "made": 2
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "外圆 Ø36 太细，三个 30 mm 宽的爪互相碰"
+     "outcome": "unknown",
+     "s_star": 8.04,
+     "torque": [
+      null,
+      null
+     ],
+     "pieces": 2,
+     "made": 1,
+     "why": "压不压得坏没有结论：加密到单元 3.44 mm，应力还从 100.1 变到 130.2 MPa，没收敛"
     },
     "soft": {
      "outcome": "passed",
@@ -2359,8 +2398,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "端面下面还伸出 54.93 mm，碰到卡盘面"
+     "outcome": "passed",
+     "s_star": 10.4,
+     "torque": [
+      0.378,
+      0.4431
+     ],
+     "pieces": 2,
+     "made": 1
     },
     "soft": {
      "outcome": "passed",
@@ -2445,8 +2490,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 2.1,
-     "why": "夹得住只有 2.1 倍，要求 3.93 倍"
+     "s_star": 1.43,
+     "why": "夹得住只有 1.43 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -2574,9 +2619,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.94,
-     "why": "夹得住只有 2.94 倍，要求 3.93 倍"
+     "outcome": "passed",
+     "s_star": 4.97,
+     "torque": [
+      0.791,
+      1.0
+     ],
+     "pieces": 4,
+     "made": 3
     },
     "soft": {
      "outcome": "failed",
@@ -2642,15 +2692,9 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "unknown",
-     "s_star": 5.01,
-     "torque": [
-      null,
-      null
-     ],
-     "pieces": 4,
-     "made": 3,
-     "why": "压不压得坏没有结论：有限元（单元 21.8 mm）没算成：网格没有生成二阶四面体"
+     "outcome": "failed",
+     "s_star": 3.28,
+     "why": "夹得住只有 3.28 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -2724,7 +2768,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø40 太细，三个 30 mm 宽的爪互相碰"
+     "s_star": 1.06,
+     "why": "夹得住只有 1.06 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -2786,7 +2831,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "爪的台阶上面没有端面可托"
+     "s_star": 1.87,
+     "why": "夹得住只有 1.87 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -2847,7 +2893,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "转到哪个角度都凑不齐三处圆柱面"
+     "why": "爪的台阶上面没有端面可托"
     },
     "soft": {
      "outcome": "failed",
@@ -2969,7 +3015,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 40 mm，碰到卡盘面"
+     "s_star": 1.47,
+     "why": "夹得住只有 1.47 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "passed",
@@ -3035,8 +3082,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "外圆 Ø6.35 太细，三个 30 mm 宽的爪互相碰"
+     "outcome": "passed",
+     "s_star": 8.56,
+     "torque": [
+      0.4593,
+      0.6472
+     ],
+     "pieces": 2,
+     "made": 1
     },
     "soft": {
      "outcome": "failed",
@@ -3163,9 +3216,14 @@
      "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.92,
-     "why": "夹得住只有 2.92 倍，要求 3.93 倍"
+     "outcome": "passed",
+     "s_star": 4.97,
+     "torque": [
+      0.791,
+      1.0
+     ],
+     "pieces": 4,
+     "made": 3
     },
     "soft": {
      "outcome": "failed",
@@ -3292,14 +3350,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "passed",
-     "s_star": 11.3,
+     "outcome": "crushed",
+     "s_star": 10.5,
      "torque": [
-      0.3479,
-      0.437
+      0.3744,
+      0.2185
      ],
      "pieces": 4,
-     "made": 3
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 717 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 22%，可是至少要 37% 才夹得住。材料屈服强度要到 403 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -3368,7 +3427,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 31.09 mm，碰到卡盘面"
+     "s_star": 0.309,
+     "why": "夹得住只有 0.309 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -3431,7 +3491,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "s_star": 0.466,
+     "why": "夹得住只有 0.466 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -3565,7 +3626,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø38.1 太细，三个 30 mm 宽的爪互相碰"
+     "why": "转到哪个角度都凑不齐三处圆柱面"
     },
     "soft": {
      "outcome": "passed",
@@ -3697,9 +3758,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.18,
-     "why": "夹得住只有 2.18 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.05,
+     "torque": [
+      0.9707,
+      0.1189
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压出印子：单子上的最大力矩时 软爪 和外圆的接触压强 1138 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；夹紧力最多用到最大的 11.9%，可是至少要 97%"
     },
     "soft": {
      "outcome": "failed",
@@ -3764,9 +3831,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.42,
-     "why": "夹得住只有 2.42 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.35,
+     "torque": [
+      0.9037,
+      0.3302
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压出印子：单子上的最大力矩时 软爪 和外圆的接触压强 683 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；夹紧力最多用到最大的 33.0%，可是至少要 90%"
     },
     "soft": {
      "outcome": "failed",
@@ -3889,7 +3962,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "圆柱面太短，爪抱不住"
+     "why": "外圆 Ø101.3 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -3950,14 +4023,9 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "unknown",
-     "torque": [
-      null,
-      null
-     ],
-     "pieces": 4,
-     "made": 3,
-     "why": "压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
+     "outcome": "failed",
+     "s_star": 0.474,
+     "why": "夹得住只有 0.474 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -4094,7 +4162,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 40 mm，碰到卡盘面"
+     "s_star": 0.847,
+     "why": "夹得住只有 0.847 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -4154,7 +4223,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "外圆 Ø114 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -4220,9 +4289,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.34,
-     "why": "夹得住只有 2.34 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.24,
+     "torque": [
+      0.9272,
+      0.3302
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压出印子：单子上的最大力矩时 软爪 和外圆的接触压强 683 MPa，不留印的上限 392 MPa（Q235，没给材料，按它假定）；夹紧力最多用到最大的 33.0%，可是至少要 93%"
     },
     "soft": {
      "outcome": "failed",
@@ -4364,7 +4439,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "s_star": 0.296,
+     "why": "夹得住只有 0.296 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -4436,9 +4512,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.8,
-     "why": "夹得住只有 2.8 倍，要求 3.93 倍"
+     "outcome": "passed",
+     "s_star": 4.89,
+     "torque": [
+      0.804,
+      1.0
+     ],
+     "pieces": 4,
+     "made": 3
     },
     "soft": {
      "outcome": "failed",
@@ -4499,7 +4580,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø25.4 太细，三个 30 mm 宽的爪互相碰"
+     "why": "外圆 Ø25.4 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -4574,8 +4655,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 0.571,
-     "why": "夹得住只有 0.571 倍，要求 3.93 倍"
+     "s_star": 0.511,
+     "why": "夹得住只有 0.511 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -4651,8 +4732,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 1.4,
-     "why": "夹得住只有 1.4 倍，要求 3.93 倍"
+     "s_star": 0.911,
+     "why": "夹得住只有 0.911 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -4714,7 +4795,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø34.2764 太细，三个 30 mm 宽的爪互相碰"
+     "why": "爪的台阶上面没有端面可托"
     },
     "soft": {
      "outcome": "failed",
@@ -4781,7 +4862,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø10 太细，三个 30 mm 宽的爪互相碰"
+     "why": "外圆 Ø10 太细，尖头爪也放不下"
     },
     "soft": {
      "outcome": "failed",
@@ -4994,14 +5075,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "passed",
-     "s_star": 8.47,
+     "outcome": "crushed",
+     "s_star": 8.66,
      "torque": [
-      0.4642,
-      0.4792
+      0.454,
+      0.2396
      ],
      "pieces": 4,
-     "made": 3
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 654 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 24%，可是至少要 45% 才夹得住。材料屈服强度要到 445 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -5075,7 +5157,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "爪的台阶上面没有端面可托"
     },
     "soft": {
      "outcome": "failed",
@@ -5212,7 +5294,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 110 mm，碰到卡盘面"
+     "s_star": 0.929,
+     "why": "夹得住只有 0.929 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "passed",
@@ -5281,7 +5364,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 260 mm，碰到卡盘面"
+     "s_star": 0.312,
+     "why": "夹得住只有 0.312 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -5553,9 +5637,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 2.36,
-     "why": "夹得住只有 2.36 倍，要求 3.93 倍"
+     "outcome": "unknown",
+     "s_star": 4.86,
+     "torque": [
+      null,
+      null
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "压不压得坏没有结论：软爪1-1 那一点没碰到零件的平面或外圆（下面是空的，或者是别的曲面），算不了"
     },
     "soft": {
      "outcome": "failed",
@@ -5697,8 +5787,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 1.94,
-     "why": "夹得住只有 1.94 倍，要求 3.93 倍"
+     "s_star": 3.55,
+     "why": "夹得住只有 3.55 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -5759,8 +5849,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "外圆 Ø9.525 太细，三个 30 mm 宽的爪互相碰"
+     "outcome": "passed",
+     "s_star": 9.58,
+     "torque": [
+      0.4104,
+      1.0
+     ],
+     "pieces": 2,
+     "made": 1
     },
     "soft": {
      "outcome": "failed",
@@ -5827,8 +5923,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 0.968,
-     "why": "夹得住只有 0.968 倍，要求 3.93 倍"
+     "s_star": 1.91,
+     "why": "夹得住只有 1.91 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -5895,7 +5991,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "爪的台阶上面没有端面可托"
+     "s_star": 2.06,
+     "why": "夹得住只有 2.06 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "passed",
@@ -5975,8 +6072,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 2.0,
-     "why": "夹得住只有 2 倍，要求 3.93 倍"
+     "s_star": 2.49,
+     "why": "夹得住只有 2.49 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -6189,8 +6286,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "爪的台阶上面没有端面可托"
+     "outcome": "passed",
+     "s_star": 8.53,
+     "torque": [
+      0.4609,
+      1.0
+     ],
+     "pieces": 2,
+     "made": 1
     },
     "soft": {
      "outcome": "failed",
@@ -6256,9 +6359,14 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 1.61,
-     "why": "夹得住只有 1.61 倍，要求 3.93 倍"
+     "outcome": "passed",
+     "s_star": 5.07,
+     "torque": [
+      0.7754,
+      0.8833
+     ],
+     "pieces": 4,
+     "made": 3
     },
     "soft": {
      "outcome": "failed",
@@ -6324,9 +6432,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 1.71,
-     "why": "夹得住只有 1.71 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.47,
+     "torque": [
+      0.8795,
+      0.1987
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 788 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 20%，可是至少要 88% 才夹得住。材料屈服强度要到 1040 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -6386,9 +6500,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 3.43,
-     "why": "夹得住只有 3.43 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.36,
+     "torque": [
+      0.9017,
+      0.3119
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 502 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 31%，可是至少要 90% 才夹得住。材料屈服强度要到 679 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -6607,9 +6727,15 @@
      "why": "夹得住只有 1.2 倍，要求 3.93 倍"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 1.88,
-     "why": "夹得住只有 1.88 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 3.99,
+     "torque": [
+      0.9853,
+      0.3328
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 471 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 33%，可是至少要 99% 才夹得住。材料屈服强度要到 696 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -6695,7 +6821,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 15 mm，碰到卡盘面"
+     "s_star": 0.961,
+     "why": "夹得住只有 0.961 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -6768,9 +6895,15 @@
      "why": "夹持宽度 269.7 mm，钳口最大只能开到 230.6 mm"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 3.02,
-     "why": "夹得住只有 3.02 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.98,
+     "torque": [
+      0.7894,
+      0.5578
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 281 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 56%，可是至少要 79% 才夹得住。材料屈服强度要到 333 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -6977,7 +7110,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 20.79 mm，碰到卡盘面"
+     "why": "圆柱面太短，爪抱不住"
     },
     "soft": {
      "outcome": "failed",
@@ -7251,9 +7384,15 @@
      "why": "没有一对平行、够大、正对着的侧面，平口钳夹不住"
     },
     "chuck": {
-     "outcome": "failed",
-     "s_star": 3.19,
-     "why": "夹得住只有 3.19 倍，要求 3.93 倍"
+     "outcome": "crushed",
+     "s_star": 4.8,
+     "torque": [
+      0.8191,
+      0.6789
+     ],
+     "pieces": 4,
+     "made": 3,
+     "why": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 231 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 68%，可是至少要 82% 才夹得住。材料屈服强度要到 284 MPa 这套才能用"
     },
     "soft": {
      "outcome": "failed",
@@ -7327,8 +7466,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 2.0,
-     "why": "夹得住只有 2 倍，要求 3.93 倍"
+     "s_star": 1.76,
+     "why": "夹得住只有 1.76 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -7409,10 +7548,10 @@
     },
     "chuck": {
      "outcome": "passed",
-     "s_star": 8.61,
+     "s_star": 7.3,
      "torque": [
-      0.4566,
-      1.0
+      0.5386,
+      0.8102
      ],
      "pieces": 4,
      "made": 3
@@ -7550,7 +7689,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø3.278 不在库里卡盘的夹持范围里"
+     "s_star": 0.0614,
+     "why": "夹得住只有 0.0614 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -7677,7 +7817,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø16.5151 太细，三个 30 mm 宽的爪互相碰"
+     "why": "外圆 Ø25.4 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -7817,7 +7957,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø406.4 不在库里卡盘的夹持范围里"
+     "s_star": 2.06,
+     "why": "夹得住只有 2.06 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -7884,7 +8025,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 45.72 mm，碰到卡盘面"
+     "why": "外圆 Ø31.75 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -7945,7 +8086,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø3.048 不在库里卡盘的夹持范围里"
+     "why": "外圆 Ø6.096 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -8012,7 +8153,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "外圆 Ø6.096 太细，三个 30 mm 宽的爪互相碰"
+     "why": "外圆 Ø6.096 太细，尖头爪也放不下"
     },
     "soft": {
      "outcome": "failed",
@@ -8220,7 +8361,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "外圆 Ø63 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -8294,7 +8435,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "s_star": 0.362,
+     "why": "夹得住只有 0.362 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -8506,8 +8648,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "s_star": 3.81,
-     "why": "夹得住只有 3.81 倍，要求 3.93 倍"
+     "s_star": 2.77,
+     "why": "夹得住只有 2.77 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -8574,10 +8716,10 @@
     },
     "chuck": {
      "outcome": "passed",
-     "s_star": 9.76,
+     "s_star": 10.2,
      "torque": [
-      0.4028,
-      0.7055
+      0.3855,
+      0.4698
      ],
      "pieces": 4,
      "made": 3
@@ -8639,8 +8781,15 @@
      "why": "零件有凸出来的地方顶着钳口，侧面贴不上"
     },
     "chuck": {
-     "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "outcome": "unknown",
+     "s_star": 4.99,
+     "torque": [
+      null,
+      null
+     ],
+     "pieces": 2,
+     "made": 1,
+     "why": "压不压得坏没有结论：算了 1200 秒没算完，到时间停下"
     },
     "soft": {
      "outcome": "failed",
@@ -8707,7 +8856,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "转到哪个角度都凑不齐三处圆柱面"
+     "s_star": 0.852,
+     "why": "夹得住只有 0.852 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -8781,7 +8931,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 276 mm，碰到卡盘面"
+     "s_star": 0.758,
+     "why": "夹得住只有 0.758 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -8851,7 +9002,8 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "端面下面还伸出 90 mm，碰到卡盘面"
+     "s_star": 0.628,
+     "why": "夹得住只有 0.628 倍，要求 3.93 倍"
     },
     "soft": {
      "outcome": "failed",
@@ -8919,7 +9071,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "外圆 Ø14 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",
@@ -8980,7 +9132,7 @@
     },
     "chuck": {
      "outcome": "failed",
-     "why": "没有竖直的圆柱面，卡盘夹不住"
+     "why": "外圆 Ø12 旁边没有朝下的端面，台阶托不住"
     },
     "soft": {
      "outcome": "failed",

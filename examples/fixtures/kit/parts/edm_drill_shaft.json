@@ -21,6 +21,22 @@
     "fixture_element.fap-design.sjv-152.4x40x44.07-705457cb": 2,
     "fixture_element.kurt-manufacturing-company.dx6": 1
    }
+  },
+  {
+   "family": "chuck",
+   "seconds": 108.0,
+   "outcome": "passed",
+   "s_star": 10.4,
+   "torque": [
+    0.378,
+    0.4431
+   ],
+   "pieces": 2,
+   "made": 1,
+   "bom": {
+    "fixture_element.fap-design.clh-o24.13-d23.51-f363b907": 1,
+    "fixture_element.hainbuch.manok-plus-65": 1
+   }
   }
  ]
 }
