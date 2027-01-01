@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "ebcc697fe0653f9b8d252ec3c3b7624a5125a0ae46651625e2619d8d7a27dab7",
+  "response": {
+    "id": "msg_011Cib5WPzneo7Ad53SxjERx",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "清单是空的，库里没有能补的东西可选，这一条不是补件能解决的，所以不挑任何一样，编号填零。需要车间另外想办法处理，补件这条路走不通。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具其实拼得出来，也夹得住，但压板压瓦（压板上直接压住零件的那一小块）和外圆的接触面积太小，按额定力矩（规定的拧紧力）拧紧时，接触处的压强（单位面积上的压力）超过了材料不留压痕的上限，零件表面会被压出印子。要避免压坏，就得把力矩拧小，可是拧到允许的程度时，夹紧力又低于最低要求，加工时零件容易松动、打滑，所以压不坏和压得住这两头没法同时满足。"
+    }
+  }
+}

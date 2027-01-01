@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "882ec1dd3a94c6ac80381f73d6dd38e23bc6e2cd85bf9acf0f2041063ef345ea",
+  "response": {
+    "id": "msg_011Cib6driSqHM9wxRpEE4Pr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "先补清单里的新方案模板这一族。现有模板对这个盘套零件都用不上，卡点在模板本身不适用，不是少了某个小件，补这一族才能对上上面所有原因。",
+      "pick": 1,
+      "why": "{{g1}}：程序只认出短圆柱加端面这一种定位方式，没有\"孔加端面\"的候选（候选就是程序备选的定位办法），盘套（又扁又圆、带孔的盘状零件）模板放不上去，零件没有可靠的基准，放上去位置定不住。{{g2}}：端面加圆柱模板要在外圆的端面上找到围住中心、上下都是实体的支承点（夹具托住零件的接触点），现在找不到，压紧时下面没有实处顶着，零件容易变形或晃动。"
+    }
+  }
+}

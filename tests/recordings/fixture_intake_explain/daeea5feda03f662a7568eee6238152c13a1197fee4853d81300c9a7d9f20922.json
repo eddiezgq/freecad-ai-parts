@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "daeea5feda03f662a7568eee6238152c13a1197fee4853d81300c9a7d9f20922",
+  "response": {
+    "id": "msg_011Cib6XDaNfqmFyXSV8p6sE",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有可以补上的东西，所以这不是补件能解决的，没有哪一样可以先补。",
+      "pick": 0,
+      "why": "{{g1}}：零件端面上找不到能围住中心、而且下面一路都是实体的支承点（托住零件的接触点）。支承点围不住中心或者下面是空的，零件一压就会歪、会晃，装不稳。{{g2}}：方案族模板（按一整类装夹方式套用的模板）里别的检查没通过，原因是几段轴段偏短，放不下按要求间距、要求长度摆放的V块（带V形槽、托住圆柱的垫块）。V块摆不开，圆柱就得不到足够远的前后托点，压紧时容易转或翘。"
+    }
+  }
+}

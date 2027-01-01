@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "4ebf8ad720f538b22d2a33062b6ea2c506fb4b4dd0596dc84cf5b63f03f64750",
+  "response": {
+    "id": "msg_011Cib6szWPuyCVy5TdS5V32",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "补件清单是空的，库里没有能补的件，这不是补件能解决的，所以不从清单里选。",
+      "pick": 0,
+      "why": "卡在 {{g1}}：夹具拼得出来，也夹得住，但压板压下去时零件内部的应力（单位面积上承受的力）会超过材料的许用值（安全上限），零件会被压坏。想不压坏，就得把拧紧力矩（拧螺栓的力）降得很低，可一降低，压紧力又不够，零件会夹不住，所以两头没法同时满足。"
+    }
+  }
+}
