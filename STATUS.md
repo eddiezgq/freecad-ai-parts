@@ -24,6 +24,7 @@ M51（问渠有限元对标 ANSYS）：F1–F24 完成，逐轮结果见 `docs/w
 - M43：后处理没上过真机（没有机床）；马扎克、大隈手册来自转载站，没有文件指纹。
 - M44：XM540 连续力矩厂商未公开（S2 待确认）；零件库无价格（成本判不了）；模组螺纹孔深度未登记（螺钉长度待定）。M50：液压件厂商数据（Roemheld、Kosmek、Vektek）条款不许公开，正式公开要厂商书面许可，需 Eddie 出面；样本 PDF 本环境下载不了，要 Eddie 上传。M50：demo 环境缺 DEEPSEEK_API_KEY（AI 装夹候选的国内模型验收跑不了，要 Eddie 在仓库设置里补）。
 ## 跨仓库需求
+- → wenquest（01-01，M48 #1542）：`factory/digital/hub/supply.py` 请同样改 `_ship`、`inject`（注入“不合格”记批次号），测试一并拷；`tests/test_service.py` 保修期测试写死 2025 年，元旦起必红，照 #1541 改。
 - ← wenquest（12-26，第 210 轮虚拟实验室“数控与 CAM”，总控代登记）：钉版本调用 analysis/cam 的 `cam.run`、`replay.Replay`、`machine_view.MachineView`、`replay.solid_mesh`（版本见 WenQuest `vlab/wqlab/cam_pin.json`）。这几处接口要改，请在本 STATUS 写一行并通知 WenQuest。
 - → wenquest（12-25，ADR-0323 刀具管理，原 0319 撞号改号）：共有文件 `factory/digital/web/src/main.js`（ENTERPRISE_PAGES 加 Tooling.vue）、`App.vue`（导航“刀具管理”一行）、`locales/en.json`（刀具管理页英文）、`factory/SYNC.md`（企业独有清单加 tooling 四个文件）请同步；问渠那边没有页面文件，不加载、不显示。
 - ← wenquest-cad（第 30 轮，12-25；总控代登记，原只写在对方 STATUS）：脚本、AI 给有限元加力一律带单位（如“424.17 N”），只写数字会按 mN 算；**Windows 上直接起 ccx 的，要设 `CCX_NPROC_EQUATION_SOLVER` / `CCX_NPROC_STIFFNESS` / `CCX_NPROC_RESULTS` = 1**，多核偶尔解错且不报错（见 wenquest-cad 细则-对标SW-30 第三节）。归 M51。
