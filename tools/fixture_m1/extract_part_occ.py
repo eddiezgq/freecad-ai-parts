@@ -282,6 +282,11 @@ def _unify(shape):
     return u.Shape()
 
 
+def _unify_to(shape, path: str) -> None:
+    if not BinTools.Write_s(_unify(shape), path):
+        raise OSError(path)
+
+
 def _finishes(fn, *args, limit_s: float) -> bool:
     """fn 在时限内算不算得完：几何库在自己的代码里转圈时打断不了，先在子进程里试一遍"""
     q = mp.get_context("fork").Process(target=fn, args=args)
@@ -302,10 +307,13 @@ def whole(shape):
     key = (len(_items(shape, TopAbs_FACE)), *(round(v, 3) for v in b.Get()))
     if key in _STUCK:
         return shape
-    if not _finishes(_unify, shape, limit_s=UNIFY_S):
-        _STUCK.add(key)
-        return shape
-    out = _unify(shape)
+    with tempfile.TemporaryDirectory() as t:                   # 子进程算完写出来，这边直接用，不再算一遍
+        if not _finishes(_unify_to, shape, f"{t}/u.bin", limit_s=UNIFY_S):
+            _STUCK.add(key)
+            return shape
+        out = TopoDS_Shape()
+        if not BinTools.Read_s(out, f"{t}/u.bin") or out.IsNull():
+            return shape
     if len(_items(out, TopAbs_FACE)) == len(_items(shape, TopAbs_FACE)):
         return shape
     v = _mesh_volume(shape)
