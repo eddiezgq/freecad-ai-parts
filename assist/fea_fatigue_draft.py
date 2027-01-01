@@ -21,7 +21,7 @@ from assist.fea_design_draft import REPAIR, _Bad, _close, _has, _plain
 from assist.fea_draft import DEFAULT_MODEL, _client, _in_statement, provider_model, upper_bound
 from assist.fea_stage_draft import _force, _times
 
-PROMPT_VERSION = "fea-fatigue/2"
+PROMPT_VERSION = "fea-fatigue/3"
 TOOL_NAME = "propose_load_blocks"
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_fatigue"
@@ -50,7 +50,7 @@ SYSTEM_PROMPT = """你是机械工程师的助手。工程师已经有一个设�
 4. life：要用多久，value 照抄，unit 是 day、week、month、year。原话只说了总次数就写 null。
 5. work：原话说到每天工作几小时、每班几小时、每天几班、每周几天、每年多少天时照抄，没说写 null。“两班倒，每班 8 小时”写 hours_per_shift 8、shifts_per_day 2，不要自己乘。
 6. 所有的数只能来自原话，照抄，不换算、不相乘、不估计。每个数附 quote：原话里逐字的一段，要包含这个数和它的单位。
-7. questions：缺了就没法算的才问，用原话的语言：每秒、每分钟、每小时的次数却没说每天工作多久；每班的次数却没说每天几班；既没说用多久、也没说总次数；某一级没说次数（“偶尔”“经常”）。原话说清楚的不要问，不要请他确认。没说最小值的不要问，也不要猜成回到满载，写 unstated。次数已经按天、周、月、年说的，没说工作日历也不要问：程序按每天都用算，并写给工程师看。
+7. questions：每条写 text（用原话的语言）和 about（问的是什么）：count 某一级没说次数，load 载荷没有对应的工况，life 没说用多久，hours 没说每天工作几小时，shifts 没说每天几班，other 别的没法算的，min 最小值，calendar 工作日历，confirm 只是请他确认。缺了就没法算的才问：每秒、每分钟、每小时的次数却没说每天工作多久；每班的次数却没说每天几班；既没说用多久、也没说总次数；某一级没说次数（“偶尔”“经常”）。原话说清楚的不要问，不要请他确认。没说最小值的不要问，也不要猜成回到满载，写 unstated。次数已经按天、周、月、年说的，没说工作日历也不要问：程序按每天都用算，并写给工程师看。
 8. 原话说到的载荷在清单里没有对应的工况，不要硬配：在 questions 里问。温度、腐蚀、表面状态、安全系数这类没有地方填的，也在 questions 里说。"""
 
 _N, _S = {"type": ["number", "null"]}, {"type": ["string", "null"]}
@@ -75,7 +75,8 @@ TOOL_SCHEMA = {
                  "required": ["value", "unit", "quote"]},
         "work": {"type": "object", "properties": {"hours_per_day": _QTY, "hours_per_shift": _QTY, "shifts_per_day": _QTY, "days_per_week": _QTY, "days_per_year": _QTY},
                  "required": ["hours_per_day", "hours_per_shift", "shifts_per_day", "days_per_week", "days_per_year"]},
-        "questions": {"type": "array", "items": {"type": "string"}},
+        "questions": {"type": "array", "items": {"type": "object", "properties": {
+            "about": {"enum": ["count", "load", "life", "hours", "shifts", "other", "min", "calendar", "confirm"]}, "text": {"type": "string"}}, "required": ["about", "text"]}},
     },
     "required": ["blocks", "life", "work", "questions"],
 }
@@ -235,7 +236,10 @@ def verify(out, statement: str, model_: dict) -> dict:
     """返回 {blocks, repeats, unit, notes, questions, rejected}。blocks：[{case, name, max, min, cycles}]"""
     out = out if isinstance(out, dict) else {}
     cases = {c["id"]: c for c in model_["cases"]}
-    asks = [q.strip() for q in out.get("questions") or [] if isinstance(q, str) and q.strip()]
+    said = [(q.get("about"), q["text"].strip()) for q in out.get("questions") or [] if isinstance(q, dict) and isinstance(q.get("text"), str) and q["text"].strip()]
+    # 缺没缺由程序自己查：最小值、日历有写明的算法，只是请人确认的不挡路；用多久、几小时、几班，下面折算时真缺了会问
+    asks = [t for a, t in said if a not in ("min", "calendar", "confirm", "life", "hours", "shifts")]
+    hints = [t for a, t in said if a in ("min", "calendar", "confirm")]
     used, rejected, blocks, rates, notes = [], [], [], [], []
     raw = [b for b in out.get("blocks") or [] if isinstance(b, dict)]
     for n, b in enumerate(raw, 1):
@@ -324,6 +328,8 @@ def verify(out, statement: str, model_: dict) -> dict:
         blocks = []
     if not blocks:
         unit, repeats, notes = None, None, []
+    else:
+        notes += [f"AI 提醒：{t}" for t in hints]
     return {"blocks": blocks, "repeats": repeats, "unit": unit, "notes": list(dict.fromkeys(notes)), "questions": list(dict.fromkeys(asks)), "rejected": rejected}
 
 

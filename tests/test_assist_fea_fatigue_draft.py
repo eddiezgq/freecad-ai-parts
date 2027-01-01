@@ -24,7 +24,7 @@ def block(quote, top, low, value, per, cq=None, every=1, of=None, case="work", n
 
 def check(text, *blocks, life=None, work=None, model="bracket", questions=()):
     w = {"hours_per_day": None, "days_per_week": None, "days_per_year": None, **(work or {})}
-    return X.verify({"blocks": list(blocks), "life": life, "work": w, "questions": list(questions)}, text, MODELS[model])
+    return X.verify({"blocks": list(blocks), "life": life, "work": w, "questions": [q if isinstance(q, dict) else {"about": "other", "text": q} for q in questions]}, text, MODELS[model])
 
 
 TEXT = "每天启停 20 次，每次过载两下到 1.5 倍，要用 10 年"
@@ -126,6 +126,16 @@ def test_missing_things_are_asked():
     assert "150" in r["questions"][0] and r["blocks"] == []
     assert check(TEXT, A, B, life=LIFE, questions=["过载是多大？"])["blocks"] == []
     assert check("", life=None)["questions"]
+
+
+def test_only_real_gaps_block_the_table():
+    """只是请人确认、问最小值、问日历的，变成提醒，不挡住填表（DeepSeek 第二次录制 11 句这样被挡）；真缺的程序自己查出来"""
+    ask = [{"about": a, "text": f"{a}?"} for a in ("min", "calendar", "confirm", "life", "hours", "shifts")]
+    r = check(TEXT, A, B, life=LIFE, questions=ask)
+    assert len(r["blocks"]) == 2 and not r["questions"] and sum(n.startswith("AI 提醒") for n in r["notes"]) == 3
+    assert "用多久" in check("每天启停 20 次", A, questions=ask)["questions"][0]
+    for a in ("count", "load", "other"):
+        assert check(TEXT, A, B, life=LIFE, questions=[{"about": a, "text": "缺"}])["blocks"] == []
 
 
 def test_samples():

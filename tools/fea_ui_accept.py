@@ -2233,7 +2233,7 @@ def row_7_11_1():
     s = w.get("sigma_a_mpa") or 1.0
     test = (916 * 926 * 1048) ** (1 / 3)
     m = materials.get("AISI4130-hard")
-    checks = [check("应力集中系数（净截面）", s / 689.4757, 2.0, 0.08), check("寿命对手算", w.get("life_cycles"), 1 / _hand_damage([s, -s], m), 0.01, "次"),
+    checks = [check("应力集中系数（净截面，细网格收敛值；报告标的 2.0 是诺伯近似式）", s / 689.4757, 2.173, 0.015), check("寿命对手算", w.get("life_cycles"), 1 / _hand_damage([s, -s], m), 0.01, "次"),
               fact("对 NACA 试验（3 根，平均 961 次）在 3 倍以内", test / 3 <= (w.get("life_cycles") or 0) <= 3 * test, f"{w.get('life_cycles')}；比值 {(w.get('life_cycles') or 0) / test:.2f}"),
               fact("危险点在缺口根部", abs((w.get("at") or [0])[0] - 60) < 1.5 and abs((w.get("at") or [0, 0])[1] - 19.05) < 0.5, str(w.get("at"))),
               fact("列出 Neuber 到 Glinka 的寿命范围", set((fa.get("range") or {}).get("life") or {}) == {"neuber_morrow", "neuber_swt", "glinka_morrow", "glinka_swt"}, str(fa.get("range"))[:300]),

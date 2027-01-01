@@ -403,7 +403,6 @@
    "id": "S22",
    "model": "bracket",
    "statement": "每两天满载一次，要用 20 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -413,7 +412,8 @@
       "total": 3650
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S23",
@@ -441,7 +441,6 @@
    "id": "S24",
    "model": "bracket",
    "statement": "吊具一年用 250 天，每天吊 80 次，每次都是满载，设计寿命 12 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -451,13 +450,13 @@
       "total": 240000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S25",
    "model": "bracket",
    "statement": "每周满载试验 2 次，每年再做 1 次 1.25 倍的超载试验，用 25 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -473,13 +472,13 @@
       "total": 25
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S26",
    "model": "shaft",
    "statement": "径向力来回摆动，每天 1000 次，要用 7 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -489,25 +488,25 @@
       "total": 2555000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S27",
    "model": "bracket",
    "statement": "振动 5 Hz，满载，用 1 年",
-   "holdout": true,
    "answer": {
     "ask": [
      "小时",
      "工作多"
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S28",
    "model": "bracket",
    "statement": "每天加载 40 次到 6 千牛，卸到 2 千牛，用 5 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -517,13 +516,13 @@
       "total": 73000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S29",
    "model": "bracket_en",
    "statement": "A press runs 8 hours a day at 20 strokes per minute, 300 days a year, for 5 years; every stroke goes from zero to full load.",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -533,13 +532,13 @@
       "total": 14400000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S30",
    "model": "bracket_en",
    "statement": "Ten full-load cycles a day. Once a month it is overloaded by 30%. Design life 10 years.",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -555,13 +554,13 @@
       "total": 120
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S31",
    "model": "bracket_en",
    "statement": "The load varies plus or minus 15% around full load 1,000,000 times in total.",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -571,26 +570,26 @@
       "total": 1000000.0
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S32",
    "model": "bracket_en",
    "statement": "It gets loaded many times a day for 10 years.",
-   "holdout": true,
    "answer": {
     "ask": [
      "how many",
      "times",
      "cycles"
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S33",
    "model": "bracket",
    "statement": "三班倒，每班加满载 15 次，全年无休，用 10 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -600,26 +599,26 @@
       "total": 164250
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S34",
    "model": "bracket",
    "statement": "夹具每班夹紧 120 次，要用 5 年",
-   "holdout": true,
    "answer": {
     "ask": [
      "几班",
      "多少班",
      "班次"
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S35",
    "model": "bracket",
    "statement": "先后有两种工况：满载每天 30 次，八成载荷每天 100 次，一共用 12 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -635,13 +634,13 @@
       "total": 438000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S36",
    "model": "bracket_en",
    "statement": "The fixture is clamped 200 times per shift, two shifts a day, 250 days a year, for 6 years.",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -651,13 +650,13 @@
       "total": 600000
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S37",
    "model": "bracket_en",
    "statement": "Load cycles between 50% and 100%, 10 times an hour, around the clock (24 hours a day), for 2 years.",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -667,13 +666,13 @@
       "total": 175200
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S38",
    "model": "shaft",
    "statement": "径向力每天从满载降到 1 千牛再回来 60 次，每周 6 天，用 8 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -683,7 +682,8 @@
       "total": 149760
      }
     ]
-   }
+   },
+   "note": "第一批留出样例，2027-01-01 看过它们的错以后改了程序（问题分类），从此不算留出"
   },
   {
    "id": "S39",
@@ -754,6 +754,194 @@
      "how long",
      "life",
      "多久"
+    ]
+   }
+  },
+  {
+   "id": "S43",
+   "model": "bracket",
+   "statement": "传送带每天启动 12 次，启动瞬间是 1.8 倍，要用 15 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1.8,
+      "min": 0,
+      "total": 65700
+     }
+    ]
+   }
+  },
+  {
+   "id": "S44",
+   "model": "bracket",
+   "statement": "一共要做 50 万次循环，载荷在 30% 到满载之间变",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0.3,
+      "total": 500000.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S45",
+   "model": "bracket",
+   "statement": "每小时满载 25 次，每天开 16 小时，一年 330 天，用 8 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 1056000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S46",
+   "model": "bracket",
+   "statement": "每周开机 4 次，每次开机满载 3 回，用 12 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 7508.571428571428
+     }
+    ]
+   }
+  },
+  {
+   "id": "S47",
+   "model": "bracket",
+   "statement": "每天满载 60 次，另外经常有小振动，要用 10 年",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "振动",
+     "次数",
+     "多少次",
+     "几次"
+    ]
+   }
+  },
+  {
+   "id": "S48",
+   "model": "shaft",
+   "statement": "扭矩正反向交变，每天 300 次，用 6 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "torque",
+      "max": 1,
+      "min": -1,
+      "total": 657000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S49",
+   "model": "shaft",
+   "statement": "每天给轴加热 5 次，用 10 年",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "热",
+     "温度"
+    ]
+   }
+  },
+  {
+   "id": "S50",
+   "model": "bracket_en",
+   "statement": "The arm lifts a full load 90 times a shift, three shifts a day, for 7 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 689850
+     }
+    ]
+   }
+  },
+  {
+   "id": "S51",
+   "model": "bracket_en",
+   "statement": "Full load is applied twice an hour, for 10 years.",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "hour",
+     "小时"
+    ]
+   }
+  },
+  {
+   "id": "S52",
+   "model": "bracket_en",
+   "statement": "Over its life it will see 300,000 full-load cycles.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 300000.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S53",
+   "model": "bracket_en",
+   "statement": "Every day the load swings between 4 kN and 8 kN 150 times; the design life is 12 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0.5,
+      "total": 657000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S54",
+   "model": "bracket_en",
+   "statement": "It is fully loaded and unloaded 40 times a day, 6 days a week. Once a year it is proof tested at 125%. Keep it 15 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 187200
+     },
+     {
+      "case": "work",
+      "max": 1.25,
+      "min": 0,
+      "total": 15
+     }
     ]
    }
   }
