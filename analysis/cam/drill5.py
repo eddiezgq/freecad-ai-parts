@@ -66,6 +66,51 @@ def safe_sphere(box, top: float, height: float, margin: float = 10.0) -> tuple[n
     return (lo + hi) / 2, float(np.linalg.norm(hi - lo) / 2 + margin)
 
 
+def link_cost(a: dict, b: dict, c, R: float, v_lin: float, v_rot: float) -> float:
+    """两个孔之间的连接用时（分钟）的估计：安全球上大圆弧长 / 直线快移 与 刀轴转角 / 回转轴快移 取大的（各轴同时走，
+    时间看较慢的那个）。出口点按孔轴与安全球的交点"""
+    ea, eb = sphere_exit(a["p"], _unit(a["axis"]), c, R), sphere_exit(b["p"], _unit(b["axis"]), c, R)
+    cc = np.asarray(c, float)
+    u0, u1 = _unit(ea - cc), _unit(eb - cc)
+    arc = R * math.acos(float(np.clip(np.dot(u0, u1), -1.0, 1.0)))
+    rot = math.degrees(math.acos(float(np.clip(np.dot(_unit(a["axis"]), _unit(b["axis"])), -1.0, 1.0))))
+    return max(arc / v_lin, rot / v_rot)
+
+
+def order(holes: list[dict], c, R: float, v_lin: float = 20000.0, v_rot: float = 9000.0, start_axis=(0.0, 0.0, 1.0)) -> list[dict]:
+    """孔序（ADR-0383）：按连接用时（link_cost）最近邻起步、再 2-opt（开路径）。起点是刀轴 start_axis（缺省竖直）、孔口在安全球顶上的
+    虚拟孔——先钻刀轴不用转或转得少的。同方向的孔自然排在一起（刀轴不转、只走球面）。孔数 ≤ 2 照原样"""
+    hs = list(holes)
+    if len(hs) <= 2:
+        return hs
+    cc = np.asarray(c, float)
+    s0 = {"p": (cc + _unit(start_axis) * (R * 0.5)).tolist(), "axis": list(start_axis)}
+
+    def d(a, b):
+        return link_cost(a, b, cc, R, v_lin, v_rot)
+
+    rest, cur, path = list(range(len(hs))), s0, []
+    while rest:                                    # 最近邻；用时相等按输入顺序
+        k = min(rest, key=lambda i: (d(cur, hs[i]), i))
+        rest.remove(k)
+        path.append(k)
+        cur = hs[k]
+    pts = [s0] + [hs[i] for i in path]
+    better = True
+    while better:                                  # 2-opt（起点固定）
+        better = False
+        for i in range(1, len(pts) - 1):
+            for j in range(i + 1, len(pts)):
+                a, b, cj = pts[i - 1], pts[i], pts[j]
+                e = pts[j + 1] if j + 1 < len(pts) else None
+                old = d(a, b) + (d(cj, e) if e else 0.0)
+                new = d(a, cj) + (d(b, e) if e else 0.0)
+                if new < old - 1e-12:
+                    pts[i:j + 1] = pts[i:j + 1][::-1]
+                    better = True
+    return pts[1:]
+
+
 def moves(holes: list[dict], f: float, r_clear: float, center, radius: float, f_rapid_link: bool = False) -> list[dict]:
     """孔表 → 中间格式走刀（simul5：每点刀尖 + 刀轴）。第一个孔从安全球外进、最后一个孔退到安全球外。
     f_rapid_link：连接走刀用快移（缺省快移）"""
