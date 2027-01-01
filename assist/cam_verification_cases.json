@@ -5204,6 +5204,26 @@
    "en": "turning arcs: R5 fillet finish (nose R0.8 compensated) posted as G02, arc radius 4.2, sim and released program read back identical, no gouge"
   },
   "source": "ADR-0373"
+ },
+ {
+  "id": "CAM-602",
+  "test": "tests/test_cam_index4_0375.py::test_indexed_matches_g68_program",
+  "category": "must",
+  "title": {
+   "zh": "四轴分度（立加 + A 轴转台，写 A 角 + 转过以后的三轴坐标）与五轴 G68.2 程序切削刀路一致，去料与解析值差 < 0.5%",
+   "en": "4-axis indexing (VMC + A rotary table, A angle + rotated 3-axis coordinates) matches the 5-axis G68.2 program; removal within 0.5% of exact"
+  },
+  "source": "ADR-0375"
+ },
+ {
+  "id": "CAM-603",
+  "test": "tests/test_cam_wrap4_0376.py::test_wrap_on_cylinder_radius_and_time",
+  "category": "must",
+  "title": {
+   "zh": "缠绕（四轴立加 X-A 联动）：刀尖在圆柱面上，F 按合成速度换算，切削时间与解析值一致",
+   "en": "wrap (4-axis VMC X-A simultaneous): tool tip on the cylinder, feed converted to composite rate, cutting time matches the exact value"
+  },
+  "source": "ADR-0376"
  }
 ]
 }

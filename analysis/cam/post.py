@@ -137,6 +137,9 @@ def post_lathe(prog, machine):
 TILT_RETRACT_CLEAR_MM = 2.0   # 倾斜面转完后沿刀轴退到毛坯最高角点以上的距离
 
 
+CYCLE_SAFE_MM = 5.0      # 钻孔、攻丝段没写 safe 时的初始平面 Z（各写法里 mv.get("safe", 5.0) 的 5.0）
+
+
 def tilt_retract(frame, box, top, bottom, safe):
     """倾斜面转完回转轴后先退到的平面 Z（书稿 17 章②）：毛坯包围盒 8 个角点在平面坐标里的最大 Z 加余量，不低于工序的安全高度。
     摆头机床转完以后刀尖的平面 Z 取决于转之前的机床位置，先走 XY 会扫过毛坯"""
@@ -154,6 +157,8 @@ def tilt_retract(frame, box, top, bottom, safe):
 def tilt_lines(op) -> list[str]:
     """3+2 倾斜面（ADR-0106 C2a）：工序带 frame 时写 G68.2（平面原点 + Z-X-Z 欧拉角）和 G53.1（刀轴转到平面法向）；
     这道工序的坐标都是平面坐标，工序结束 G69 取消"""
+    if op.get("index"):
+        return index_lines(op, "fanuc")
     fr = op.get("frame")
     if not fr:
         return []
@@ -163,6 +168,18 @@ def tilt_lines(op) -> list[str]:
     o = fr["origin"]
     # 转工作台前先把 Z 退到机床原点（刀具离开工件），再定倾斜面、转回转轴
     return ["G91 G28 Z0.0", "G90", f"G68.2 X{num(o[0])} Y{num(o[1])} Z{num(o[2])} I{num(i, 4)} J{num(j, 4)} K{num(k, 4)}", "G53.1"]
+
+
+def index_lines(op, dialect: str, fmt=None, h=None) -> list[str]:
+    """四轴分度（ADR-0375）：先把 Z 退到机床原点，再转转台到这道工序的角度（不倾斜的工序转回 0）；
+    之后是普通三轴程序（坐标已是转台转过以后的）。fanuc / siemens / heidenhain（h 是海德汉的数字写法）"""
+    nm, h = fmt or num, h or (lambda v: v)
+    w = " ".join(f"{a}{h(nm(v))}" for a, v in op["index"].items())
+    if dialect == "heidenhain":
+        return ["M140 MB MAX", f"L {w} R0 FMAX"]
+    if dialect == "siemens":
+        return ["G0 SUPA Z0", f"G0 {w}"]
+    return ["G91 G28 Z0.0", "G90", f"G00 {w}"]
 
 
 def live_on_lines(cfg_mt, rpm) -> list[str]:
@@ -283,6 +300,10 @@ def simul5_lines(op, machine, safe) -> list[str]:
     t = op["tool"]
     if op.get("_nonrtcp"):
         return nonrtcp_lines(op, machine, mvs, rots, "fanuc")
+    from analysis.cam import machine_model as _MM
+
+    if _MM.index_axis(model) is not None:              # 四轴立加没开刀尖跟随：转台联动（ADR-0376）
+        return index4_lines(op, machine, mvs, rots, "fanuc")
     L = ["G91 G28 Z0.0", "G90", "G00 " + " ".join(f"{k}{num(v)}" for k, v in FA.rotary_words(model, rots[0])),
          f"G43.4 H{t.get('offset', t['n']):02d}"]
     pos, rprev, mode, last_f = {}, {}, None, None
@@ -309,6 +330,85 @@ def simul5_lines(op, machine, safe) -> list[str]:
         lines_ok = " ".join(line)
         L.append(lines_ok)
     L += ["G49", "G91 G28 Z0.0", "G90", "M09", "M05"]
+    return L
+
+
+def index4_points(machine, mvs, rots) -> list[tuple[list[float], float]]:
+    """四轴立加联动（ADR-0376）：刀位（工件坐标刀尖、A 角）→ 程序坐标 p′ = c + M(A)·(p − c)（M 绕 A 轴方向转 A 角，c 是 A 轴线上一点，
+    机床 index_center_mm）。刀轴固定是机床 Z、长度补偿照常，所以与刀长无关。→ [(程序 X Y Z, A)]"""
+    import numpy as np
+
+    from analysis.cam import kinematics as _K
+    from analysis.cam import machine_model as _MM
+
+    ax = _MM.index_axis(machine.get("model") or {})
+    c = np.asarray(machine.get("index_center_mm") or [0.0, 0.0, 0.0], float)
+    out = []
+    for mv, q in zip(mvs, rots, strict=True):
+        th = float(q[ax["id"]])
+        p = c + _K.rot(ax["direction"], th) @ (np.array([mv["x"], mv["y"], mv["z"]], float) - c)
+        out.append(([float(v) for v in p], th))
+    return out
+
+
+def index4_lines(op, machine, mvs, rots, dialect, fmt=None, ffmt=None, inv=None) -> list[str]:
+    """四轴立加联动（缠绕，ADR-0376）：先退 Z、转台转到第一点的 A，走到第一点上方（G43），再逐点写 X Y Z A。
+    进给：后处理文件写了反比时间进给（dialect.inverse_time）就按 G93 写（每段 F = 刀尖进给 / 刀尖路程）；没写按 FANUC 的约定
+    “直线轴与回转轴同时走时 F 是合成速度、度当毫米算”（西门子写 FGROUP(X, Y, Z, A) 同样算法），每段 F = 刀尖进给 × 合成路程 / 刀尖路程
+    ——刀尖路程按刀尖在工件上走过的长度（半径取两端平均）。fanuc / siemens"""
+    import math as _m
+
+    from analysis.cam import machine_model as _MM
+
+    ax = _MM.index_axis(machine.get("model") or {})["id"]
+    nm, fm = fmt or num, ffmt or num
+    sie = dialect == "siemens"
+    pts = index4_points(machine, mvs, rots)
+    c = machine.get("index_center_mm") or [0.0, 0.0, 0.0]
+    t = op["tool"]
+    (x0, y0, z0), a0 = pts[0]
+    L = index_lines({"index": {ax: a0}}, dialect, nm)
+    L += [f"G0 X{nm(x0)} Y{nm(y0)}", f"G0 Z{nm(z0)} M8"] if sie else \
+        [f"G00 X{nm(x0)} Y{nm(y0)}", f"G43 Z{nm(z0)} H{t.get('offset', t['n']):02d} M08"]
+    if sie:
+        L.append(f"FGROUP(X,Y,Z,{ax})")
+    prev = {"X": x0, "Y": y0, "Z": z0, ax: a0}
+    mode, last_f, inv_on = None, None, False
+    for k in range(1, len(pts)):
+        mv, (p, a) = mvs[k], pts[k]
+        q = {"X": p[0], "Y": p[1], "Z": p[2], ax: a}
+        w = [f"{key}{nm(v)}" for key, v in q.items() if abs(v - prev[key]) > 5e-4]
+        if not w:
+            continue
+        pm, pa = [prev["X"], prev["Y"], prev["Z"]], prev[ax]
+        g = ("G0" if sie else "G00") if mv["t"] == "rapid" else ("G1" if sie else "G01")
+        fw = []
+        if mv["t"] != "rapid":
+            r0, r1 = (_m.hypot(pm[1] - c[1], pm[2] - c[2]), _m.hypot(p[1] - c[1], p[2] - c[2]))
+            lin = _m.dist(pm, p)
+            tip = _m.hypot(lin, (r0 + r1) / 2 * _m.radians(a - pa))      # 程序坐标的直线路程 + 半径 × 转角
+            f = float(mv["f"])
+            if inv:
+                fv = f / max(tip, 1e-6)
+                if not inv_on:
+                    L.append(inv["on"])
+                    inv_on = True
+                fw = [f"F{fm(fv, 3)}"]
+            else:
+                comp = _m.sqrt(lin * lin + (a - pa) ** 2)
+                fs = fm(f * comp / tip if tip > 1e-9 else f, 1)
+                if fs != last_f:
+                    fw = [f"F{fs}"]
+                    last_f = fs
+        L.append(" ".join(([g] if g != mode else []) + w + fw))
+        mode = g
+        prev = q
+    if inv_on:
+        L.append(inv["off"])
+    if sie:
+        L += ["FGROUP()", "G0 SUPA Z0", "M9", "M5"]
+    else:
+        L += ["G91 G28 Z0.0", "G90", "M09", "M05"]
     return L
 
 
@@ -416,7 +516,7 @@ def post_mill(prog, machine):
         lines += tilt_lines(op)
         mvs = [mv for mv in op["moves"] if mv["t"] != "comment"]
         x0 = next((mv for mv in mvs if "x" in mv), {"x": 0, "y": 0})
-        if op.get("frame"):                      # 倾斜面：转完先沿刀轴退到毛坯以上，再走 XY，再下到安全高度（书稿 17 章②）
+        if op.get("frame") or op.get("index"):   # 倾斜面、四轴分度：转完先沿刀轴退到毛坯以上，再走 XY，再下到安全高度（书稿 17 章②）
             zr = float(op.get("_zr", safe))
             lines.append(f"G43 Z{num(zr)} H{t.get('offset', t['n']):02d} M08")
             lines.append(f"G00 X{num(x0['x'])} Y{num(x0['y'])}")
