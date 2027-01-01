@@ -5214,6 +5214,16 @@
    "en": "4-axis indexing (VMC + A rotary table, A angle + rotated 3-axis coordinates) matches the 5-axis G68.2 program; removal within 0.5% of exact"
   },
   "source": "ADR-0375"
+ },
+ {
+  "id": "CAM-603",
+  "test": "tests/test_cam_wrap4_0376.py::test_wrap_on_cylinder_radius_and_time",
+  "category": "must",
+  "title": {
+   "zh": "缠绕（四轴立加 X-A 联动）：刀尖在圆柱面上，F 按合成速度换算，切削时间与解析值一致",
+   "en": "wrap (4-axis VMC X-A simultaneous): tool tip on the cylinder, feed converted to composite rate, cutting time matches the exact value"
+  },
+  "source": "ADR-0376"
  }
 ]
 }

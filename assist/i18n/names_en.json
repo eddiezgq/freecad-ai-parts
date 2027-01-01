@@ -202,6 +202,7 @@
 "右支架": "Right support",
 "回转工作台": "Rotary table",
 "外圆精车刀 VNMG160404（虚构）": "External finishing tool VNMG160404 (fictional)",
+"尾座": "Tailstock",
 "工作台": "Table",
 "左支架": "Left support",
 "床身": "Bed",
@@ -1831,6 +1832,7 @@
 "示例刀具库（虚构）": "Example tool library (fictional)",
 "示例双主轴双刀架车铣中心（虚构）": "Example twin-spindle, twin-turret mill-turn center (fictional)",
 "示例双主轴车铣中心（虚构）": "Example twin-spindle mill-turn center (fictional)",
+"示例四轴立式加工中心 A 轴转台（虚构）": "Example 4-axis vertical machining center, A-axis rotary table (fictional)",
 "示例摆头式五轴加工中心 BC（虚构）": "Example BC swivel-head 5-axis machining center (fictional)",
 "示例摇篮式五轴加工中心 AC（虚构）": "Example AC trunnion 5-axis machining center (fictional)",
 "示例数控车床（虚构）": "Example CNC lathe (fictional)",
@@ -1838,6 +1840,8 @@
 "示例走心机（虚构）": "Example Swiss-type lathe (fictional)",
 "示例车铣中心 C/Y 轴动力刀（虚构）": "Example mill-turn center, C/Y axis and live tools (fictional)",
 "立柱": "Column",
+"转台本体": "Rotary table body",
+"转台面板": "Rotary table faceplate",
 "镗刀 最小孔径 12（虚构）": "Boring tool, min. bore 12 (fictional)",
 "镗杆材料：弹性模量与 L/d 上限（公开手册表）": "Boring bar materials: Young's modulus and L/d limit (public handbook table)"
 }

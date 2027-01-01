@@ -997,6 +997,12 @@ def _simul5(op, machine, dialect: str, inv=None) -> list[str]:
     try:
         rots = FA.rotary_path(model, [mv["axis"] for mv in mvs], breaks=[i for i, mv in enumerate(mvs) if mv["t"] == "rapid"])
         if op.get("_pre32") or not (model.get("features") or {}).get("rtcp"):   # 没开刀尖跟随、预转程序（ADR-0188）：写机床各轴位置（ADR-0106 C3c-2）
+            from analysis.cam import machine_model as _MM
+
+            if not op.get("_nonrtcp") and _MM.index_axis(model) is not None and dialect in ("fanuc", "siemens"):
+                return _post.index4_lines(op, machine, mvs, rots, dialect, fmt=num, ffmt=fnum, inv=inv)   # 四轴立加转台联动（ADR-0376）
+            if not op.get("_nonrtcp") and _MM.index_axis(model) is not None:
+                raise ReleaseError(f"{machine['name']}：海德汉的四轴联动（缠绕）还没做（ADR-0376），换 FANUC 或西门子写法")
             if not op.get("_nonrtcp"):
                 raise ReleaseError(f"{machine['name']} 没开刀尖跟随（RTCP），非 RTCP 输出要给刀长和工件零点（machine_sim）")
             from analysis.cam import post as _PO
@@ -1716,6 +1722,8 @@ def to_fanuc(text: str, controller: str, lathe: bool, *, tags: bool = False, nos
         if mtc:
             trafo = ("tracyl", float(mtc.group(1)))
             out.append(f"G07.1 C{float(mtc.group(1)) / 2:g}")
+            continue
+        if line.startswith("FGROUP("):          # 四轴联动（ADR-0376）：FGROUP(X,Y,Z,A) 的 F 与 FANUC 合成速度同一算法，回读不另写
             continue
         if line == "TRAORI":                     # 五轴刀尖跟随（ADR-0106 C3a）→ G43.4
             out.append(f"G43.4 H{cur_tool:02d}")

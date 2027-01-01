@@ -80,6 +80,7 @@ RULES: list[tuple[str, object]] = [
     (r"示例摇篮式五轴加工中心 AC（虚构）", "Example AC trunnion 5-axis machining center (fictional)"),
     (r"示例数控车床（虚构）", "Example CNC lathe (fictional)"),
     (r"示例立式加工中心（虚构）", "Example vertical machining center (fictional)"),
+    (r"示例四轴立式加工中心 A 轴转台（虚构）", "Example 4-axis vertical machining center, A-axis rotary table (fictional)"),
     (r"示例走心机（虚构）", "Example Swiss-type lathe (fictional)"),
     (r"DMG MORI (CLX \d+ V1)（固定刀具）数控车床", r"DMG MORI \1 CNC lathe (fixed tools)"),
     (r"Okuma LB3000 EX II（L，无尾座 T 规格）数控车床", "Okuma LB3000 EX II CNC lathe (L, T specification without tailstock)"),
@@ -90,7 +91,7 @@ RULES: list[tuple[str, object]] = [
         "B 轴头": "B-axis head", "上刀架": "Upper turret", "下刀架": "Lower turret", "主轴头": "Spindle head", "主轴滑枕": "Spindle ram",
         "主轴端": "Spindle nose", "主轴箱": "Headstock", "刀塔": "Turret", "副主轴卡盘": "Sub-spindle chuck", "卡盘": "Chuck", "右支架": "Right support",
         "左支架": "Left support", "回转工作台": "Rotary table", "工作台": "Table", "床身": "Bed", "摆头": "Swivel head", "摇篮": "Trunnion",
-        "滑座": "Saddle", "立柱": "Column"}.items()],
+        "滑座": "Saddle", "立柱": "Column", "尾座": "Tailstock", "转台本体": "Rotary table body", "转台面板": "Rotary table faceplate"}.items()],
     # 数控系统
     (r"华中数控 HNC-8", "Huazhong CNC HNC-8"),
     (r"HEIDENHAIN TNC 640 / 620 / 530（对话格式）", "HEIDENHAIN TNC 640 / 620 / 530 (Klartext)"),
