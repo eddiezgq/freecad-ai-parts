@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "3863746391ea59cadcbaf2fddb06fae5b7306405ad18155f74fc6844c18d4558",
+  "response": {
+    "id": "be821cce-6ef6-4bdd-8902-35ff7901db10",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": 2,
+            "per": "each",
+            "quote": "每次开机满载 3 回",
+            "value": 3
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每次开机满载 3 回",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每次开机满载 3 回"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "week",
+            "quote": "每周开机 4 次",
+            "value": 4
+          },
+          "max": {
+            "how": "full",
+            "quote": "每周开机 4 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每周开机 4 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "开机",
+          "quote": "每周开机 4 次"
+        }
+      ],
+      "life": {
+        "quote": "用 12 年",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

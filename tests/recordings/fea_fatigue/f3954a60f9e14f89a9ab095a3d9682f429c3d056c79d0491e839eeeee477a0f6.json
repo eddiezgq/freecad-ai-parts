@@ -1,0 +1,64 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "f3954a60f9e14f89a9ab095a3d9682f429c3d056c79d0491e839eeeee477a0f6",
+  "response": {
+    "id": "4d352a41-2ea3-4ddc-9ac9-b517e8098696",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "shift",
+            "quote": "每班加满载 15 次",
+            "value": 15
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每班加满载 15 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载加载",
+          "quote": "每班加满载 15 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "hours",
+          "text": "每班工作多少小时？"
+        },
+        {
+          "about": "other",
+          "text": "“全年无休”是否按每年 365 天、每天都排三班计算？"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "三班倒",
+          "value": 3
+        }
+      }
+    }
+  }
+}

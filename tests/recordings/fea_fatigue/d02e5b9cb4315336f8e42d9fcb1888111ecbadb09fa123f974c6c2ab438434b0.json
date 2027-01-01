@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "d02e5b9cb4315336f8e42d9fcb1888111ecbadb09fa123f974c6c2ab438434b0",
+  "response": {
+    "id": "9be9e3ab-0307-4887-a745-f7d38bd1831f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "200 times per shift",
+            "value": 200
+          },
+          "max": {
+            "how": "full",
+            "quote": "clamped",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "clamped",
+            "unit": null,
+            "value": null
+          },
+          "name": "Clamping",
+          "quote": "The fixture is clamped 200 times per shift"
+        }
+      ],
+      "life": {
+        "quote": "for 6 years",
+        "unit": "year",
+        "value": 6
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "250 days a year",
+          "value": 250
+        },
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "two shifts a day",
+          "value": 2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "00f01ddfc0423a5f965c94db5ca3e7c9bf89468485b8bc5a4bcb3caacac7af59",
+  "response": {
+    "id": "a411e020-ab45-46a0-8bc3-b013cb1b150b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "90 times a shift",
+            "value": 90
+          },
+          "max": {
+            "how": "full",
+            "quote": "lifts a full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "lifts a full load 90 times a shift",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load lift",
+          "quote": "The arm lifts a full load 90 times a shift"
+        }
+      ],
+      "life": {
+        "quote": "for 7 years",
+        "unit": "year",
+        "value": 7
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "three shifts a day",
+          "value": 3
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "d467d7c4c2b39abcfa98d77e2e61fd290fe6b14e99a5df99c2a454f680b85d80",
+  "response": {
+    "id": "f4ae64b9-e7a7-4a04-89f2-a2b75e5c3f95",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟 30 次满载",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每分钟 30 次满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每分钟 30 次满载"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        {
+          "about": "hours",
+          "text": "每分钟 30 次，但没说每天工作几小时、每天几班，没法把次数乘成总次数。每天工作几小时（或每班几小时、每天几班）？"
+        },
+        {
+          "about": "other",
+          "text": "载荷说明为“合力 8000 N，方向 -z”，疲劳里只有力的大小，没有温度、腐蚀等其它因素吗？"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

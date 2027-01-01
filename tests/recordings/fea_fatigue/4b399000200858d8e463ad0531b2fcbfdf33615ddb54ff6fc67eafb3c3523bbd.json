@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "4b399000200858d8e463ad0531b2fcbfdf33615ddb54ff6fc67eafb3c3523bbd",
+  "response": {
+    "id": "e96672f4-0f49-4f6d-8abb-3ab102bf37f6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "hour",
+            "quote": "每小时 60 次",
+            "value": 60
+          },
+          "max": {
+            "how": "full",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "每小时 60 次循环",
+          "quote": "每小时 60 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年开 300 天",
+          "value": 300
+        },
+        "hours_per_day": null,
+        "hours_per_shift": {
+          "quote": "每班 8 小时",
+          "value": 8
+        },
+        "shifts_per_day": {
+          "quote": "两班倒",
+          "value": 2
+        }
+      }
+    }
+  }
+}

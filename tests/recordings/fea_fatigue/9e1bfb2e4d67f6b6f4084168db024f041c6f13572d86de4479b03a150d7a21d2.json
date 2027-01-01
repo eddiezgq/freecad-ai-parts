@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "9e1bfb2e4d67f6b6f4084168db024f041c6f13572d86de4479b03a150d7a21d2",
+  "response": {
+    "id": "5f05878c-1229-493e-9a5a-7a310f1c9672",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "一共要做 50 万次循环",
+            "value": 500000
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "30%",
+            "unit": null,
+            "value": 30
+          },
+          "name": "30%到满载之间变化",
+          "quote": "一共要做 50 万次循环，载荷在 30% 到满载之间变"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
