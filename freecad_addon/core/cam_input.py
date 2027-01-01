@@ -6,6 +6,9 @@
   槽 ax ay bx by 宽 深             孔 直径 深 x1 y1 x2 y2 …
 槽一行末尾可加“摆线”（ADR-0229）：刀比槽窄、绕圈前进，可再写“步距 1.5”（每圈前进量 mm，缺省 0.1 倍刀径）
 孔一行末尾可加（ADR-0174）：全径深 | 钻尖深（孔深口径；不写报未知、按钻尖深出）、顶角 118、通孔（深写 0，钻到毛坯底再破出）、破出 1
+
+英文词也认（英文界面的提示就这样写）：contour / pocket … wear comp，slot … trochoidal step 1.5，
+hole … full depth | tip depth、tip angle 118、through、breakthrough 1
 """
 
 from __future__ import annotations
@@ -13,7 +16,11 @@ from __future__ import annotations
 import re
 
 KINDS = {"外轮廓": "contour", "contour": "contour", "型腔": "pocket", "pocket": "pocket", "槽": "slot", "键槽": "slot",
-         "slot": "slot", "孔": "holes", "holes": "holes"}
+         "slot": "slot", "孔": "holes", "hole": "holes", "holes": "holes"}
+# 行末的英文词 → 中文词（长的在前；整词才换，breakthrough 里的 through 不算）
+WORDS = {"trochoidal": "摆线", "breakthrough": "破出", "full depth": "全径深", "tip depth": "钻尖深", "tip angle": "顶角", "wear comp": "磨损补偿",
+         "through": "通孔", "step": "步距"}
+_WORDS = re.compile(r"(?<![\w.])(" + "|".join(w.replace(" ", r"\s+") for w in WORDS) + r")(?![\w.])", re.IGNORECASE)
 
 
 class InputError(ValueError):
@@ -35,6 +42,7 @@ def parse_features(text: str) -> list[dict]:
             continue
         word, _, rest = line.partition(" ")
         kind = KINDS.get(word.strip().lower())
+        rest = _WORDS.sub(lambda m: WORDS[" ".join(m.group(1).lower().split())], rest)
         if kind is None:
             raise InputError(f"第 {n} 行：开头要是 外轮廓、型腔、槽 或 孔")
         wear = False
