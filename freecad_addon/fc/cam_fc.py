@@ -304,6 +304,104 @@ def sharp_edges(shape) -> list[str]:
     return out
 
 
+DEBURR5_STEP = 1.0       # 五轴去毛刺沿边采样步长 mm（曲线边按它取点，直线边也按它取点：刀轴在弯边上逐点变）
+DEBURR5_TURN_DEG = 3.0   # 弯边上相邻两点切向最多转多少度（小孔口那样的小圆，按长度取点太稀，刀轴一步转太多）
+
+
+def _edge_faces(shape, e, nm):
+    import Part
+
+    fs = []
+    for f in shape.ancestorsOfType(e, Part.Face):
+        if not any(f.isSame(g) for g in fs):
+            fs.append(f)
+    if len(fs) != 2:
+        raise CamFcError(f"五轴去毛刺：{nm} 不是两个面的交线（缝合边或自由边）")
+    return fs
+
+
+def _face_normal(f, p):
+    uv = f.Surface.parameter(p)
+    return f.normalAt(*uv)
+
+
+def deburr5_edge_ok(shape, nm) -> None:
+    """五轴去毛刺的边（ADR-0386）：两个面的交线、凸边（两面法向之和的方向外侧是空的、内侧是实体）、不相切。不满足报 CamFcError"""
+    import math as _m
+
+    e = shape.getElement(nm)
+    f1, f2 = _edge_faces(shape, e, nm)
+    u = (e.FirstParameter + e.LastParameter) / 2
+    p = e.valueAt(u)
+    n1, n2 = _face_normal(f1, p), _face_normal(f2, p)
+    if _m.degrees(n1.getAngle(n2)) < 10.0:
+        raise CamFcError(f"五轴去毛刺：{nm} 两边的面几乎相切，不是锐边")
+    b = n1 + n2
+    b.normalize()
+    if shape.isInside(p + b * 0.02, 1e-7, True) or not shape.isInside(p - b * 0.02, 1e-7, True):
+        raise CamFcError(f"五轴去毛刺：{nm} 是凹边，不是锐边")
+
+
+def spatial_sharp_edges(shape) -> list[str]:
+    """零件上所有凸锐边（ADR-0386，五轴去毛刺用）：两个面的交线、凸、不相切；三轴去毛刺够得着的（sharp_edges）、
+    碰到零件底面的（底面压在夹具上）不算"""
+    flat = set(sharp_edges(shape))
+    bottom = exact_bbox(shape).ZMin
+    out = []
+    for i, e in enumerate(shape.Edges):
+        nm = f"Edge{i + 1}"
+        if nm in flat or e.BoundBox.ZMax < bottom + 1e-6:      # 零件底面上的边：底面压在夹具上，这次装夹不倒
+            continue
+        try:
+            deburr5_edge_ok(shape, nm)
+        except CamFcError:
+            continue
+        out.append(nm)
+    return out
+
+
+def deburr5_chains(shape, names, top: float, step: float = DEBURR5_STEP) -> list[list[dict]]:
+    """点选的边 → 五轴去毛刺的链（ADR-0386）：Part.sortEdges 连成链，每条边按 step 取点，每点给 p（程序坐标：Z 减去零件顶面 top）、
+    t（边切向）、n1、n2（两个面朝外的法向）。边要过 deburr5_edge_ok"""
+    import math as _m
+
+    import Part
+
+    byname = {}
+    for nm in names:
+        deburr5_edge_ok(shape, nm)
+        byname[nm] = shape.getElement(nm)
+    chains = []
+    for grp in Part.sortEdges(list(byname.values())):
+        samples, last = [], None
+        for e_ in grp:                                # sortEdges 给的是复制（可能反向），按中点、长度认回原来的边
+            mid = e_.valueAt((e_.FirstParameter + e_.LastParameter) / 2)
+            nm = min(byname, key=lambda k: byname[k].distToShape(Part.Vertex(mid))[0] + abs(byname[k].Length - e_.Length))
+            e = byname[nm]
+            f1, f2 = _edge_faces(shape, e, nm)
+            u0, u1 = e.FirstParameter, e.LastParameter
+            if last is not None and (e.valueAt(u1) - last).Length < (e.valueAt(u0) - last).Length:
+                u0, u1 = u1, u0
+            turn = 0.0                                # 边切向一共转了多少度：弯边按每 DEBURR5_TURN_DEG 至少一个点（刀轴跟着平滑转）
+            tp = None
+            for k in range(33):
+                tk = e.tangentAt(u0 + (u1 - u0) * k / 32)
+                if tp is not None and tk.Length > 1e-12 and tp.Length > 1e-12:
+                    turn += _m.degrees(tk.getAngle(tp))
+                tp = tk
+            n = max(2, _m.ceil(e.Length / step) + 1, _m.ceil(turn / DEBURR5_TURN_DEG) + 1)
+            for k in range(n):
+                u = u0 + (u1 - u0) * k / (n - 1)
+                p = e.valueAt(u)
+                t = e.tangentAt(u)
+                n1, n2 = _face_normal(f1, p), _face_normal(f2, p)
+                samples.append({"p": [p.x, p.y, p.z - top], "t": [t.x, t.y, t.z], "n1": [n1.x, n1.y, n1.z], "n2": [n2.x, n2.y, n2.z],
+                                **({"joint": True} if k == 0 and samples else {})})   # 链上接头（换了一条边：两个面可能不一样）
+            last = e.valueAt(u1)
+        chains.append(samples)
+    return chains
+
+
 def deburr_moves(shape, names, tool: dict, width: float, f: float, f_plunge: float, safe: float = 5.0, seg: float = ARC_SAG) -> list[dict]:
     """去毛刺（ADR-0382，对标清单 A9）：点选的锐边（水平、上平下直的凸边，任意高度、开口或封闭的链）用倒角刀倒 width 宽。
     倒角刀半锥角 α：平面上倒 width，壁上倒 width / tanα；刀尖低于倒角底边 CHAMFER_EXTRA，XY 从边往壁外偏 r0 + CHAMFER_EXTRA·tanα
