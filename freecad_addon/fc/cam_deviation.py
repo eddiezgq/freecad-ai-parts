@@ -42,10 +42,14 @@ def engrave_part(part, engrave) -> None:
                 sp[k] = t[k]
         tool = DX.Tool.from_spec(sp)
         prev = None
-        for x, y, z, feed in e["moves"]:
+        for mv in e["moves"]:
+            x, y, z, feed = mv[:4]
             p = (float(x), float(y), float(z))
             if feed and prev is not None and p != prev:
-                part.cut(tool, prev, p)
+                if len(mv) >= 10:                     # 带刀轴（四轴缠绕刻字，ADR-0378）：起点刀轴 → 终点刀轴
+                    part.cut(tool, prev, p, w=tuple(mv[4:7]), w_end=tuple(mv[7:10]))
+                else:
+                    part.cut(tool, prev, p)
             prev = p
 
 

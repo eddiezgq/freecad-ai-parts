@@ -11378,5 +11378,13 @@
 "第 {} 道工序（缠绕）：切深 {} 超过圆柱半径 {}": "Operation {} (wrap): depth {} exceeds the cylinder radius {}",
 "第 {} 道工序：缠绕不能和倾斜面、五轴联动一起用": "Operation {}: wrapping cannot be combined with a tilted plane or 5-axis simultaneous",
 "缠绕要 {} 轴平行工件 X（ADR-0376）": "wrapping needs the {} axis parallel to work X (ADR-0376)",
-"{}：海德汉的四轴联动（缠绕）还没做（ADR-0376），换 FANUC 或西门子写法": "{}: Heidenhain 4-axis simultaneous (wrapping) is not done yet (ADR-0376); use the FANUC or Siemens style"
+"{}：海德汉的四轴联动（缠绕）还没做（ADR-0376），换 FANUC 或西门子写法": "{}: Heidenhain 4-axis simultaneous (wrapping) is not done yet (ADR-0376); use the FANUC or Siemens style",
+"{} 不是圆柱面：缠绕要点选圆柱面": "{} is not a cylindrical face: pick a cylindrical face to wrap onto",
+"{} 的轴线不平行 X：四轴立加的 A 轴平行 X，零件要按 A 轴摆": "the axis of {} is not parallel to X: the A axis of a 4-axis VMC is parallel to X, so place the part along the A axis",
+"{}：缠绕刻字只收文字（点选的边在圆柱上是空间曲线，用三维链或投影刻入）": "{}: wrapped engraving takes text only (picked edges on a cylinder are space curves; use a 3D chain or projected engraving)",
+"刻字缠绕到圆柱面上：圆柱半径 mm（0 = 平面刻字）。文字按展开面摆（X 沿 A 轴、Y 是圆柱面上的弧长），四轴立加 A 轴平行 X；点“从选中的圆柱面取”按选的面填（ADR-0378）": "Wrap the engraving onto a cylinder: cylinder radius mm (0 = flat engraving). Lay the text out on the unrolled surface (X along the A axis, Y = arc length on the cylinder); 4-axis VMC with the A axis parallel to X; \"Take from the selected cylindrical face\" fills it from the picked face (ADR-0378)",
+"从选中的圆柱面取（半径、A 轴线位置）": "Take from the selected cylindrical face (radius, A-axis position)",
+"先在视图里点选零件上一个圆柱面（轴线平行 X）": "First pick one cylindrical face of the part in the view (axis parallel to X)",
+"缠绕到圆柱面：半径 mm（0 = 平面；X 沿 A 轴、Y 是弧长）": "Wrap onto cylinder: radius mm (0 = flat; X along the A axis, Y = arc length)",
+"缠绕刻字": "Wrapped engraving"
 }

@@ -276,6 +276,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Engrave", "刻字 / 刻线：刻什么（JSON：text、font、size、x、y、angle、z、depth、mode = trace | vcarve；"
              "点选的边放 Geometry，ADR-0241）", "{}", hidden=True)
+        _add(obj, "App::PropertyFloat", "WrapRadius", "刻字缠绕到圆柱面上：圆柱半径 mm（0 = 平面刻字）。文字按展开面摆（X 沿 A 轴、Y 是圆柱面上的弧长），四轴立加 A 轴平行 X；点“从选中的圆柱面取”按选的面填（ADR-0378）", 0.0)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
         _add(obj, "App::PropertyString", "Frame", "倾斜面工序的工作平面（JSON，刀路是平面坐标；重算刀路时按装夹的倾斜面定，平面 Z0 在零件沿法向的最高处）",
@@ -3948,17 +3949,29 @@ def _path_parts(op):
     side = getattr(s, "Side", "") if s is not None else ""
     fr = _js(op, "Frame", None) if getattr(op, "Frame", "") else None
 
+    R = wrap_radius(op)
+    cw = wrap_center(job)
+
     def model(p):
+        if R > 0:                                     # 缠绕刻字（ADR-0378）：展开面坐标缠到圆柱上（Z 是程序 Z，圆柱顶在 c_z + R）
+            r, ph = p[2] - cw[2], p[1] / R
+            p = (p[0], cw[1] + r * math.sin(ph), cw[2] + r * math.cos(ph))
         return FreeCAD.Vector(*to_model(job, side, *_unframe(fr, *p)))
+
+    def pieces(a, b):                                 # 缠绕时一段按 3° 拆开（展开面上的直线在圆柱上是螺旋）
+        n = max(1, math.ceil(abs(b[1] - a[1]) / R / math.radians(3.0))) if R > 0 else 1
+        ps = [tuple(a[i] + (b[i] - a[i]) * k / n for i in range(3)) for k in range(n + 1)]
+        return list(itertools.pairwise(ps))
 
     turn = getattr(job, "Kind", "") == "turn" and op.OpKind not in LIVE_KINDS      # 车削不按方向判（ADR-0354）
     segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)), turn=turn)
     out, rapids = [], []
     for sg in segs:
-        if sg["kind"] == "rapid":                     # 快移不进线框形状，视图里按屏幕空间虚线画（ADR-0374）
-            rapids.append((model(sg["a"]), model(sg["b"])))
-        else:
-            out.append((sg["kind"], model(sg["a"]), model(sg["b"])))
+        for a, b in pieces(sg["a"], sg["b"]):
+            if sg["kind"] == "rapid":                 # 快移不进线框形状，视图里按屏幕空间虚线画（ADR-0374）
+                rapids.append((model(a), model(b)))
+            else:
+                out.append((sg["kind"], model(a), model(b)))
     if op.OpKind in FIVE_KINDS:                       # 五轴联动：每隔几个刀位画一根沿刀轴的短线（看得出刀轴怎么倒，ADR-0106 C3d）
         feeds = [m for m in mv if m.get("t") == "feed" and m.get("axis")]
         for m in feeds[::max(1, len(feeds) // 40)]:
@@ -4254,6 +4267,49 @@ def _add_probe(setup, job, faces: list | None):
     op = new_op(setup, "probe", tool_id=t["id"], tool_n=n, reason="测头测量：按点选的面定测什么，测完改本工位的工件零点")
     op.Geometry = [(job.Model, list(faces))]
     op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
+def wrap_radius(o) -> float:
+    """缠绕刻字的圆柱半径（ADR-0378）；不缠绕 0"""
+    return float(getattr(o, "WrapRadius", 0.0) or 0.0) if getattr(o, "OpKind", "") == "engrave" else 0.0
+
+
+def wrap_center(job) -> tuple:
+    """A 轴线上一点的程序坐标（作业 IndexCenter，ADR-0375）"""
+    ic = getattr(job, "IndexCenter", None)
+    return (float(ic.x), float(ic.y), float(ic.z)) if ic is not None else (0.0, 0.0, 0.0)
+
+
+def _wrap_spec(job, o) -> dict:
+    """缠绕刻字（ADR-0378）：程序里的 wrap 工序（ADR-0376）——刀路 Z 换成离圆柱面的径向距离（圆柱顶在程序 Z = c_z + R）。只收文字"""
+    R = wrap_radius(o)
+    if R <= 0:
+        return {}
+    if o.Geometry:
+        raise CamObjError(f"{o.Label}：缠绕刻字只收文字（点选的边在圆柱上是空间曲线，用三维链或投影刻入）")
+    top = wrap_center(job)[2] + R
+    mv = [{**m, "z": float(m["z"]) - top} if "z" in m else m for m in _js(o, "Moves", [])]
+    return {"wrap": {"radius_mm": R}, "moves": mv}
+
+
+def wrap_from_face(op, face: str):
+    """缠绕刻字：按点选的圆柱面填半径；A 轴线位置填作业 IndexCenter（程序坐标，Z0 在零件顶面，ADR-0378）"""
+    import FreeCAD
+    import Part
+
+    job = job_of(op)
+    f = job.Model.Shape.getElement(face)
+    if not isinstance(f, Part.Face) or not isinstance(f.Surface, Part.Cylinder):
+        raise CamObjError(f"{face} 不是圆柱面：缠绕要点选圆柱面")
+    ax = f.Surface.Axis
+    if abs(abs(ax.x) - 1.0) > 1e-6:
+        raise CamObjError(f"{face} 的轴线不平行 X：四轴立加的 A 轴平行 X，零件要按 A 轴摆")
+    c = f.Surface.Center
+    zt = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    op.WrapRadius = float(f.Surface.Radius)
+    job.IndexCenter = FreeCAD.Vector(0.0, float(c.y), float(c.z) - zt)
     regenerate(op)
     return op
 
@@ -4602,7 +4658,8 @@ def build_setup(job) -> dict:
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
                              **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
-                             **({"engrave": True} if _engrave_like(o) else {})})
+                             **({"engrave": True} if _engrave_like(o) else {}),
+                             **_wrap_spec(job, o)})
         st = stock_top(job)
         ms_ = mill_stock(job)
         stock = {**ms_, "top": st, "height": float(ms_["height"]) + st}
