@@ -1,0 +1,99 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "S39 没成的 5 件里除去薄片，和 S40 判错的 D07，用最后的程序重跑：不是盲测，不改当时的分（D18 用的是盲测那版，它没有被转过）",
+ "program": "f34cb11c",
+ "limit_s": 2700,
+ "totals": {
+  "of": 5,
+  "with_fixture": 2,
+  "by_kind": {
+   "薄壁": [
+    1,
+    1
+   ],
+   "盘套": [
+    1,
+    4
+   ]
+  },
+  "by_route": {
+   "special": 2
+  },
+  "gaps": {
+   "没算完": 1,
+   "没有地方可压": 1,
+   "夹得住的倍数不够": 1
+  }
+ },
+ "rows": [
+  {
+   "id": "om_d01",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": "special",
+   "family": "site",
+   "s_star": 9.5,
+   "make": [
+    [
+     "pin-c9",
+     "专用件"
+    ],
+    [
+     "pin-r9",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 8,
+   "seconds": 222
+  },
+  {
+   "id": "om_d03",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": null,
+   "route": null,
+   "gap": "没算完",
+   "why": "干净的机器上 2700 秒还是没算完：几百种工艺耳摆法，每种都要把耳合到零件上、用细网格核对体积，一次二十几秒",
+   "error": "timeout",
+   "seconds": 2700
+  },
+  {
+   "id": "om_d18",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "没有地方可压",
+   "why": "455 秒算完（S39 的程序要 1776 秒）：十族夹法都不成，工艺耳也找不到三处接得住又不堵孔的地方",
+   "seconds": 454
+  },
+  {
+   "id": "om_d23",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "夹得住的倍数不够",
+   "why": "模型歪 1.0°，转正以后 1119 秒算完（以前超时）：三爪卡盘只有 1.98 倍；工艺耳做得成，可是加的料是零件自己的 4.8 倍",
+   "seconds": 1118
+  },
+  {
+   "id": "om_d07",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 18.2,
+   "make": [
+    [
+     "fs-m12-136x136x118.5-c31f7633",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 16,
+   "seconds": 321
+  }
+ ]
+}
