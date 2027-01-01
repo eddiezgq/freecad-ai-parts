@@ -1091,7 +1091,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None
     free = Friction(0.0, "定位销与孔、仿形座的壁与零件有间隙，按无摩擦算")
     sup = []
     for r in rows:
-        if r.role == "clamp":
+        if r.role == "clamp" or r.pushed:
             continue
         k = Contact.make(r.name, r.point, r.normal)
         if r.unilateral:
@@ -1100,6 +1100,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None
             sup += [Support(k, free), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free)]
     cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, mu, "自研压板族 R5 算的下限（偏安全）")
           for r, f in zip(clamp_rows, p.clamp_force_n, strict=True)]
+    cl += [Clamp(Contact.make(r.name, r.point, r.normal), p.clamp_force_n[0], mu, "扇形爪：三块的力一样大") for r in rows if r.pushed]
     if not load.get("safety"):
         return [Finding(UNKNOWN, "没选安全系数档，夹得住没算")]
     sk = safety_factor(load["safety"])
