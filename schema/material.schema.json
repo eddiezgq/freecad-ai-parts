@@ -39,6 +39,17 @@
                                     "required": ["temperature_c"],
                                     "minProperties": 2,
                                     "additionalProperties": false}},
+    "cyclic_basis": {"type": "object",
+                     "description": "循环性能从哪来（ADR-0384）：fitted = 用公开的逐根试件数据自己拟合；published = 直接用发表的参数。结果和报告照写",
+                     "properties": {
+                       "kind": {"enum": ["fitted", "published"]},
+                       "specimen": {"type": "string", "minLength": 1, "description": "试件的牌号、状态、强度"},
+                       "points": {"type": "integer", "minimum": 8, "description": "拟合用的试件数"},
+                       "max_life_error_ratio": {"type": "number", "minimum": 1, "maximum": 3, "description": "拟合对原始点的最大寿命倍差"}
+                     },
+                     "required": ["kind", "specimen"],
+                     "if": {"properties": {"kind": {"const": "fitted"}}}, "then": {"required": ["points", "max_life_error_ratio"]},
+                     "additionalProperties": false},
     "cyclic": {"type": "object",
                "description": "循环性能（应变寿命，ADR-0281）：Coffin–Manson–Basquin 与循环应力—应变曲线（Ramberg–Osgood）的六个参数，须一起给、有出处",
                "properties": {

@@ -1152,13 +1152,14 @@
     },
     "fatigue": {
       "type": "object",
-      "description": "疲劳（ADR-0281，细则-F11 决定 6）：loading 说载荷怎么变——fully_reversed（step 的结果正负交替）、pulsating（零到 step 的结果）、alternate_cases（cases 两个工况之间交替）；cycles_required 要求的循环次数；表面、尺寸系数必须给（不给缺省）；method 选应力寿命或应变寿命（应变寿命要材料有循环性能参数）",
+      "description": "疲劳（ADR-0281，细则-F11 决定 6）：loading 说载荷怎么变——fully_reversed（step 的结果正负交替）、pulsating（零到 step 的结果）、alternate_cases（cases 两个工况之间交替）、history（变幅，见 history，ADR-0384）；cycles_required 要求的循环次数（history 改写 repeats_required）；表面、尺寸系数必须给（不给缺省）；method 选应力寿命或应变寿命（应变寿命要材料有循环性能参数）",
       "properties": {
         "loading": {
           "enum": [
             "fully_reversed",
             "pulsating",
-            "alternate_cases"
+            "alternate_cases",
+            "history"
           ]
         },
         "step": {
@@ -1204,11 +1205,135 @@
             "original"
           ],
           "default": "haibach"
+        },
+        "repeats_required": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "loading = history：整条历程（或整组载荷块）要重复多少遍"
+        },
+        "history": {
+          "type": "object",
+          "description": "变幅载荷（ADR-0384）：系数乘在工况的载荷上（1 = 按工况设好的大小），是总量不是增量。channels 写逐点历程，几条同步、点数相同；blocks 写“最大、最小、次数”的分级块，按先后顺序。二选一",
+          "properties": {
+            "channels": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "points": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 200000,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "required": [
+                  "case",
+                  "points"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "case": {
+              "$ref": "#/$defs/id",
+              "description": "blocks 乘在哪个工况上"
+            },
+            "blocks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "min": {
+                    "type": "number"
+                  },
+                  "cycles": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "每遍里这一级循环多少次"
+                  }
+                },
+                "required": [
+                  "max",
+                  "min",
+                  "cycles"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "历程从哪来：文件名，或“一句话起草”"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "channels"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "case"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "blocks"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "case",
+                "blocks"
+              ],
+              "not": {
+                "required": [
+                  "channels"
+                ]
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "mean_stress": {
+          "enum": [
+            "morrow",
+            "swt"
+          ],
+          "default": "morrow",
+          "description": "应变寿命的平均应力修正；另一种也算出来写在结果里"
+        },
+        "estimate_cyclic": {
+          "type": "boolean",
+          "default": false,
+          "description": "材料没有循环性能时，按抗拉强度估算（统一材料律）。估算的寿命只供参考，结论最高是“未知”"
         }
       },
       "required": [
         "loading",
-        "cycles_required",
         "surface_factor",
         "size_factor"
       ],
@@ -1240,6 +1365,83 @@
                 "cases"
               ]
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "loading": {
+                "const": "history"
+              }
+            },
+            "required": [
+              "loading"
+            ]
+          },
+          "then": {
+            "required": [
+              "history",
+              "repeats_required"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "cycles_required"
+                  ]
+                },
+                {
+                  "required": [
+                    "step"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "cycles_required"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "history"
+                  ]
+                },
+                {
+                  "required": [
+                    "repeats_required"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "mean_stress"
+                ]
+              },
+              {
+                "required": [
+                  "estimate_cyclic"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "method": {
+                "const": "strain_life"
+              }
+            },
+            "required": [
+              "method"
+            ]
           }
         }
       ],
