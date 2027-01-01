@@ -1,0 +1,54 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "55119bb7f9ad00d99e7f78cc89dab22ae27908d591d66b87be59cacc7a20e759",
+  "response": {
+    "id": "6dc70e80-ff7c-435f-bedc-508d3061733d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "先加拉力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加拉力",
+          "quote": "先加拉力"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "先加拉力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "side",
+              "how": "force",
+              "quote": "再加上 5 kN 横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 5
+            }
+          ],
+          "name": "加横向力",
+          "quote": "再加上 5 kN 横向力"
+        }
+      ]
+    }
+  }
+}

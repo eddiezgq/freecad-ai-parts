@@ -93,6 +93,17 @@ After a run with contact, the analysis node holds an extra **contact results** p
 
 ![Contact results: a block pressed onto a base and pushed sideways, contact pressure (high at the edges)](img/en-contact.png)
 
+**Staged loading** (F24): with contact or bolts, clamping first and pushing first give different results.
+
+1. In **Analysis settings**, split the loads into load cases (for example press and push).
+2. In the "Staged loading" table, write one stage per row. A factor is **the total at the end of that stage**: "press=1, push=1.5" means the clamping load in full and the side load at 1.5 times; a load case that is not listed has been removed. If the model has a prescribed displacement, its factor goes in the last column; empty means 1.
+3. Or write one sentence and click **Draft order (AI)** (Pro), for example "clamp first, then push sideways to 1.5 times, then release". The AI only fills the table, and every number must be found in your sentence. If a number is left over, or a load has no matching load case, the table is not filled and you are asked first.
+4. Click "Apply", then "Compute and check". Each stage gets its own result and contact result. The message and the report say in which stage each contact pair starts to slide and in which stage the whole face slides.
+
+Bolts are tightened to their preload before the first stage and then locked; to see the state right after tightening, add a row with empty factors. Staged loading works for linear elastic material, small deformation and tetrahedral meshes, without temperature loads, and not together with load combinations or fatigue. When it cannot be used the reason is given; the loads are never applied all at once instead.
+
+**Contact solver**: a static step accepts "Contact solver=Automatic / Fast / general". Automatic uses the fast solver when it can and the general one (CalculiX) otherwise; the result says which was used and why. The fast solver handles contact between real parts at 300,000 nodes in a few minutes (7 minutes and 2.6 GB measured on a two-core computer).
+
 **Shells and beams in the interface** (F5b):
 
 - **Shells**: make a face in the Part workbench (a "Plane", or a mid-surface taken from a part). In FEM add "Shell plate thickness" (Model → Element geometry → Shell plate thickness), pick the face and enter the thickness. Put supports and loads on the face's **edges** or on the face (shells do not take vertices): a simple support is a "Displacement" constraint z = 0 on the edges, plus two edges holding the in-plane motion.

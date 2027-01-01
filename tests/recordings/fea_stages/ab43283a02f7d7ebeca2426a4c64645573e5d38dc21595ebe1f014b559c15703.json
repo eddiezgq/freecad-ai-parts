@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "ab43283a02f7d7ebeca2426a4c64645573e5d38dc21595ebe1f014b559c15703",
+  "response": {
+    "id": "e5cfbf4d-e76a-4210-b570-83de00a73dc6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "先夹紧",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧",
+          "quote": "先夹紧"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "再推过去",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推过去",
+          "quote": "再推过去"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "再拉回原位",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "拉回原位",
+          "quote": "再拉回原位"
+        }
+      ]
+    }
+  }
+}

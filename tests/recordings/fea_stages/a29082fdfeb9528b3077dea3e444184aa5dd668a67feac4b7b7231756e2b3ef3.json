@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "a29082fdfeb9528b3077dea3e444184aa5dd668a67feac4b7b7231756e2b3ef3",
+  "response": {
+    "id": "a1bcc57d-6bba-4e00-8258-f10876552ffa",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "times",
+              "quote": "only half the clamp force",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "滑动（一半夹紧力）",
+          "quote": "Slide it with only half the clamp force"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "Slide it",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "then raise the clamp to full",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧力加到全量",
+          "quote": "then raise the clamp to full"
+        }
+      ]
+    }
+  }
+}

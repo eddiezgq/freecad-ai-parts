@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "85a8765fa6a44a993644bfeb4389f16321723ec9466f3a302eb3ed447dbf8abc",
+  "response": {
+    "id": "020a36cc-7228-4b19-8970-a96c23a64177",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "再横推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横推",
+          "quote": "再横推"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "都松开",
+          "quote": "最后都松开"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "79913094056a4af5e4f2aa0faa10ab514b7e86cdb7915442c460e8ef445c329f",
+  "response": {
+    "id": "msg_011CiaM5gNCbj1wz2abtPYmz",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "Clamp it",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp",
+          "quote": "Clamp it"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "slide it all the way",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide all the way",
+          "quote": "slide it all the way"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "slide it back to where it started",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "Clamp it",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Slide back",
+          "quote": "slide it back to where it started"
+        }
+      ]
+    }
+  }
+}

@@ -509,6 +509,7 @@
    "test_fea_fracture_f16.py"
   ],
   "小变形假设": [
+   "test_fea_contact_fast.py",
    "test_fea_safety_floor_buckling.py"
   ],
   "局部网格质量": [
@@ -538,10 +539,14 @@
    "test_mbd_cam.py"
   ],
   "接触力作用—反作用": [
-   "test_fea_contact_f4.py"
+   "test_fea_contact_f4.py",
+   "test_fea_contact_fast.py"
   ],
   "接触区分辨率": [
    "test_fea_check_accuracy_contact.py"
+  ],
+  "接触压力核对": [
+   "test_fea_contact_fast.py"
   ],
   "接触状态": [
    "test_fea_prestress_f13.py",
@@ -549,7 +554,8 @@
    "test_fixture_f9_pins_0218.py"
   ],
   "接触穿透": [
-   "test_fea_contact_f4.py"
+   "test_fea_contact_f4.py",
+   "test_fea_contact_fast.py"
   ],
   "数据范围": [
    "test_fea_creep_f14.py",
@@ -595,7 +601,8 @@
    "test_cam_machine_k5a.py"
   ],
   "求解器接触自检": [
-   "test_fea_contact_f4.py"
+   "test_fea_contact_f4.py",
+   "test_fea_contact_fast.py"
   ],
   "温度相关性能": [
    "test_fea_safety_floor_temp.py",

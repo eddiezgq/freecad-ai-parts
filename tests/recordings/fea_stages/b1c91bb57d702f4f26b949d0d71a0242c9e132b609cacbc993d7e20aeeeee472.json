@@ -1,0 +1,77 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "b1c91bb57d702f4f26b949d0d71a0242c9e132b609cacbc993d7e20aeeeee472",
+  "response": {
+    "id": "msg_011CiaM2kTvS4VoCwt6kC5j9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "First clamp down fully.",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Clamp down fully",
+          "quote": "First clamp down fully."
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "First clamp down fully.",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "push at 150 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 150
+            }
+          ],
+          "name": "Push at 150 percent",
+          "quote": "Then push at 150 percent."
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "drop the clamp to 25 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 25
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "push at 150 percent",
+              "reverse": false,
+              "unit": null,
+              "value": 150
+            }
+          ],
+          "name": "Drop clamp to 25 percent",
+          "quote": "Finally drop the clamp to 25 percent while the push stays."
+        }
+      ]
+    }
+  }
+}
