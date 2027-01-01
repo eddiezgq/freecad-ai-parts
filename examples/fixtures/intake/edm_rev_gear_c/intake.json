@@ -17,7 +17,7 @@
  },
  "sources": [],
  "route": "shelf",
- "verdict": "passed",
+ "verdict": "crushed",
  "seconds": {
   "读零件": 1.4,
   "合计": 199.0
@@ -140,14 +140,11 @@
   },
   {
    "family": "chuck",
-   "outcome": "passed",
-   "s_star": 8.47,
-   "torque": [
-    0.4642,
-    0.4792
+   "outcome": "failed",
+   "s_star": 8.66,
+   "why": [
+    "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 654 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 24%，可是至少要 45% 才夹得住。材料屈服强度要到 445 MPa 这套才能用"
    ],
-   "new": 1,
-   "holes": 0,
    "seconds": 4.7
   },
   {
@@ -179,40 +176,6 @@
    "seconds": 0.2
   }
  ],
- "crush": {
-  "status": "pass",
-  "by": "fem",
-  "material": "Q235",
-  "assumed": true,
-  "yield_mpa": 235.0,
-  "allow_mpa": 156.7,
-  "share_of": "force",
-  "dent": {
-   "pressure_mpa": 77.8,
-   "limit_mpa": 392.4,
-   "where": "软爪"
-  },
-  "stress_mpa": 327.0,
-  "meshes": [
-   {
-    "size_mm": 6.46,
-    "stress_mpa": 301.0
-   },
-   {
-    "size_mm": 4.31,
-    "stress_mpa": 327.0
-   }
-  ],
-  "where_mm": [
-   20.41,
-   6.88,
-   -19.19
-  ],
-  "torque_low": 0.4642,
-  "torque_high": 0.4792,
-  "yield_need_mpa": 227.7,
-  "seconds": 27.5
- },
  "shelf": {
   "take": {
    "roehm-gmbh.duro-m-200": 1
@@ -228,6 +191,45 @@
   "n": 1
  },
  "illustrative": true,
- "scheme": "edm_rev_gear_c",
- "result": "examples/fixtures/intake/edm_rev_gear_c/auto.json"
+ "result": "examples/fixtures/intake/edm_rev_gear_c/auto.json",
+ "crush": {
+  "status": "fail",
+  "by": "fem",
+  "material": "Q235",
+  "assumed": true,
+  "yield_mpa": 235.0,
+  "allow_mpa": 156.7,
+  "share_of": "force",
+  "dent": {
+   "pressure_mpa": 155.6,
+   "limit_mpa": 392.4,
+   "where": "软爪"
+  },
+  "stress_mpa": 654.0,
+  "meshes": [
+   {
+    "size_mm": 6.46,
+    "stress_mpa": 602.1
+   },
+   {
+    "size_mm": 4.31,
+    "stress_mpa": 654.0
+   }
+  ],
+  "where_mm": [
+   20.41,
+   6.88,
+   -19.19
+  ],
+  "torque_low": 0.454,
+  "torque_high": 0.2396,
+  "yield_need_mpa": 445.4,
+  "seconds": 52.8
+ },
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：单子上的最大力矩、压力取上限时，零件最大应力 654 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 24%，可是至少要 45% 才夹得住。材料屈服强度要到 445 MPa 这套才能用"
+  }
+ ]
 }

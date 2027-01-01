@@ -248,6 +248,22 @@
     ],
     "feet": []
    }
+  },
+  {
+   "family": "chuck",
+   "seconds": 502.7,
+   "outcome": "passed",
+   "s_star": 4.89,
+   "torque": [
+    0.804,
+    1.0
+   ],
+   "pieces": 4,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.sjc-o152.4-65x121.55x40-p-598607f4": 3,
+    "fixture_element.roehm-gmbh.duro-t-315": 1
+   }
   }
  ]
 }

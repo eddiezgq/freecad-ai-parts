@@ -199,11 +199,13 @@ def test_list_was_fixed_and_the_first_score_is_kept():
 
 @pytest.mark.parametrize(("home", "before", "passed", "now"), [(S26, (S25,), 10, "second.json"), (S27, (S25, S26), 14, "first.json"), (S28, (S25, S26, S27), 16, "first.json")])
 def test_later_blind_lists_and_scores_are_kept(home, before, passed, now):
-    """ADR-0260 S26、S27、S28：第二、三、四次盲测。名单里没有以前用过的件；第一次的成绩不改，最新一次重跑和存下的送件记录对得上"""
+    """ADR-0260 S26、S27、S28：第二、三、四次盲测。名单里没有以前用过的件；第一次的成绩不改，最新一次重跑和存下的送件记录对得上。叶轮壳 S39 重算后改判会压坏，成绩单是当时的，不改"""
     lst, first, last = load(home / "list.json"), load(home / "first.json"), load(home / now)
     assert len(lst["parts"]) == 20 and len({p["kind"] for p in lst["parts"]}) == 7
     assert not {p["sha256"] for p in lst["parts"]} & {p["sha256"] for d in before for p in load(d / "list.json")["parts"]}
-    assert last["parts"] == [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
+    rows = [json.loads(json.dumps(B.row(p))) for p in lst["parts"]]
+    later = [(a["id"], a["verdict"], b["verdict"]) for a, b in zip(last["parts"], rows, strict=True) if a != b]
+    assert later == ([("edm_impeller_hsg", "passed", "crushed")] if home == S27 else [])
     assert first["passed"] == passed == sum(p["verdict"] == "passed" and p["crush"] == "pass" for p in first["parts"])
 
 

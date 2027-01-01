@@ -25,7 +25,7 @@
   }
  ],
  "route": "template",
- "verdict": "passed",
+ "verdict": "crushed",
  "seconds": {
   "读零件": 0.1,
   "合计": 21.3
@@ -109,14 +109,18 @@
   },
   {
    "family": "chuck",
-   "outcome": "passed",
-   "s_star": 11.3,
+   "outcome": "failed",
+   "s_star": 10.5,
+   "why": [
+    "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 717 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 22%，可是至少要 37% 才夹得住。材料屈服强度要到 403 MPa 这套才能用"
+   ],
    "seconds": 4.5
   }
  ],
  "illustrative": true,
+ "result": "examples/fixtures/intake/edm_impeller_hsg/auto.json",
  "crush": {
-  "status": "pass",
+  "status": "fail",
   "by": "fem",
   "material": "Q235",
   "assumed": true,
@@ -124,19 +128,19 @@
   "allow_mpa": 156.7,
   "share_of": "force",
   "dent": {
-   "pressure_mpa": 15.6,
+   "pressure_mpa": 31.1,
    "limit_mpa": 392.4,
    "where": "软爪"
   },
-  "stress_mpa": 358.5,
+  "stress_mpa": 717.0,
   "meshes": [
    {
     "size_mm": 7.04,
-    "stress_mpa": 358.5
+    "stress_mpa": 717.0
    },
    {
     "size_mm": 4.69,
-    "stress_mpa": 351.9
+    "stress_mpa": 703.8
    }
   ],
   "where_mm": [
@@ -144,11 +148,15 @@
    -25.0,
    15.3
   ],
-  "torque_low": 0.3479,
-  "torque_high": 0.437,
-  "yield_need_mpa": 187.1,
-  "seconds": 12.7
+  "torque_low": 0.3744,
+  "torque_high": 0.2185,
+  "yield_need_mpa": 402.7,
+  "seconds": 11.6
  },
- "scheme": "edm_impeller_hsg",
- "result": "examples/fixtures/intake/edm_impeller_hsg/auto.json"
+ "gaps": [
+  {
+   "kind": "part_crushed",
+   "text": "夹具拼出来了、夹得住，但会压坏：单子上的最大力矩、压力取上限时，零件最大应力 717 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 22%，可是至少要 37% 才夹得住。材料屈服强度要到 403 MPa 这套才能用"
+  }
+ ]
 }

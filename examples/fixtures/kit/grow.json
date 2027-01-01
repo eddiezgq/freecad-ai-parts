@@ -978,22 +978,6 @@
    },
    {
     "batch": "blind-s27",
-    "id": "edm_impeller_hsg",
-    "family": "chuck",
-    "n": 1,
-    "holes": 0,
-    "plate": null,
-    "new_plate": false,
-    "make": [
-     {
-      "what": "软爪（一副）",
-      "count": 3,
-      "why": "照零件加工的钳口、爪"
-     }
-    ]
-   },
-   {
-    "batch": "blind-s27",
     "id": "edm_pratze",
     "family": "vise",
     "n": 0,
@@ -1535,22 +1519,6 @@
       "what": "spigot-m16-70",
       "count": 1,
       "why": "专用件"
-     }
-    ]
-   },
-   {
-    "batch": "blind-s30",
-    "id": "edm_rev_gear_c",
-    "family": "chuck",
-    "n": 1,
-    "holes": 0,
-    "plate": null,
-    "new_plate": false,
-    "make": [
-     {
-      "what": "软爪（一副）",
-      "count": 3,
-      "why": "照零件加工的钳口、爪"
      }
     ]
    }
@@ -7330,12 +7298,12 @@
    ]
   },
   "sum": {
-   "parts": 64,
-   "new": 81,
+   "parts": 62,
+   "new": 79,
    "holes": 482,
    "new_plates": 5,
    "nothing_new": 20,
-   "no_plate": 21,
+   "no_plate": 19,
    "bought": 0,
    "bought_used": 0,
    "by_batch": {
@@ -7352,7 +7320,7 @@
      89
     ],
     "blind-s27": [
-     17,
+     16,
      78
     ],
     "blind-s28": [
@@ -7360,7 +7328,7 @@
      100
     ],
     "blind-s30": [
-     15,
+     14,
      99
     ]
    }
@@ -8293,22 +8261,6 @@
    },
    {
     "batch": "blind-s27",
-    "id": "edm_impeller_hsg",
-    "family": "chuck",
-    "n": 1,
-    "holes": 0,
-    "plate": null,
-    "new_plate": false,
-    "make": [
-     {
-      "what": "软爪（一副）",
-      "count": 3,
-      "why": "照零件加工的钳口、爪"
-     }
-    ]
-   },
-   {
-    "batch": "blind-s27",
     "id": "edm_pratze",
     "family": "vise",
     "n": 0,
@@ -8810,22 +8762,6 @@
       "why": "专用件"
      }
     ]
-   },
-   {
-    "batch": "blind-s30",
-    "id": "edm_rev_gear_c",
-    "family": "chuck",
-    "n": 1,
-    "holes": 0,
-    "plate": null,
-    "new_plate": false,
-    "make": [
-     {
-      "what": "软爪（一副）",
-      "count": 3,
-      "why": "照零件加工的钳口、爪"
-     }
-    ]
    }
   ],
   "bought": [
@@ -9104,7 +9040,7 @@
     "had": 3,
     "what": "hb-m16-165x50x75-r",
     "count": 1,
-    "expect": 3.09,
+    "expect": 3.15,
     "because": {
      "hb-m16-165x50x100-r": 2,
      "hb-m16-165x50x125-r": 4,
@@ -9118,7 +9054,7 @@
     "had": 3,
     "what": "hb-m16-165x50x100-r",
     "count": 1,
-    "expect": 2.64,
+    "expect": 2.69,
     "because": {
      "hb-m16-165x50x100-r": 2,
      "hb-m16-165x50x125-r": 4,
@@ -9132,7 +9068,7 @@
     "had": 3,
     "what": "hb-m16-165x50x125-r",
     "count": 1,
-    "expect": 2.09,
+    "expect": 2.13,
     "because": {
      "hb-m16-165x50x100-r": 2,
      "hb-m16-165x50x125-r": 4,
@@ -9145,7 +9081,7 @@
     "had": 2,
     "what": "sp-m12-d25x40",
     "count": 1,
-    "expect": 1.64,
+    "expect": 1.67,
     "because": {
      "sp-m12-d25x25": 1,
      "sp-m12-d25x31.5": 2,
@@ -9160,7 +9096,7 @@
     "had": 2,
     "what": "sp-m12-d25x31.5",
     "count": 1,
-    "expect": 1.45,
+    "expect": 1.48,
     "because": {
      "sp-m12-d25x25": 1,
      "sp-m12-d25x31.5": 2,
@@ -9176,7 +9112,7 @@
     "had": 2,
     "what": "sp-m12-d25x50",
     "count": 1,
-    "expect": 1.45,
+    "expect": 1.48,
     "because": {
      "sp-m12-d25x31.5": 2,
      "sp-m12-d25x40": 2,
@@ -9190,7 +9126,7 @@
     "had": 2,
     "what": "sp-m12-d25x63",
     "count": 1,
-    "expect": 1.0,
+    "expect": 1.02,
     "because": {
      "sp-m12-d25x100": 1,
      "sp-m12-d25x40": 2,
@@ -14983,12 +14919,12 @@
    ]
   },
   "sum": {
-   "parts": 64,
-   "new": 63,
+   "parts": 62,
+   "new": 61,
    "holes": 478,
    "new_plates": 6,
    "nothing_new": 23,
-   "no_plate": 20,
+   "no_plate": 18,
    "bought": 25,
    "bought_used": 13,
    "by_batch": {
@@ -15005,7 +14941,7 @@
      80
     ],
     "blind-s27": [
-     14,
+     13,
      81
     ],
     "blind-s28": [
@@ -15013,7 +14949,7 @@
      110
     ],
     "blind-s30": [
-     12,
+     11,
      100
     ]
    }

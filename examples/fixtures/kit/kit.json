@@ -21,7 +21,6 @@
    "edm_handle_a",
    "edm_handwheel",
    "edm_htj",
-   "edm_impeller_hsg",
    "edm_linkage_43",
    "edm_nc_holes",
    "edm_nc_sect",
@@ -91,8 +90,16 @@
   "stud-m8x80"
  ],
  "parts": 72,
- "passed": 70,
+ "passed": 69,
  "lost": {
+  "edm_impeller_hsg": {
+   "before": [
+    "chuck"
+   ],
+   "why": {
+    "chuck": "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 717 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 22%，可是至少要 37% 才夹得住。材料屈服强度要到 403 MPa 这套才能用"
+   }
+  },
   "nist_ctc_03": {
    "before": [
     "site"
@@ -112,18 +119,18 @@
  },
  "types": {
   "before": {
-   "stock": 75,
-   "blank": 44,
-   "part": 71
+   "stock": 77,
+   "blank": 47,
+   "part": 72
   },
   "after": {
-   "stock": 58,
-   "blank": 44,
-   "part": 72
+   "stock": 60,
+   "blank": 47,
+   "part": 73
   }
  },
  "least_before": {
-  "parts": 70,
+  "parts": 69,
   "n": 44,
   "optimal": true
  },
@@ -139,23 +146,23 @@
   },
   {
    "n": 2,
-   "parts": 18,
-   "optimal": true,
-   "best": 18,
-   "kit": [
-    "kurt-manufacturing-company.dx6",
-    "roehm-gmbh.duro-m-200"
-   ]
-  },
-  {
-   "n": 3,
    "parts": 19,
    "optimal": true,
    "best": 19,
    "kit": [
-    "css-m8-80x30x20",
     "kurt-manufacturing-company.dx6",
-    "roehm-gmbh.duro-m-200"
+    "roehm-gmbh.duro-t-315"
+   ]
+  },
+  {
+   "n": 3,
+   "parts": 21,
+   "optimal": true,
+   "best": 21,
+   "kit": [
+    "kurt-manufacturing-company.dx6",
+    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315"
    ]
   },
   {
@@ -179,21 +186,21 @@
     "css-m12-130x40x35",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
-    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9"
    ]
   },
   {
    "n": 6,
-   "parts": 27,
+   "parts": 28,
    "optimal": true,
-   "best": 27,
+   "best": 28,
    "kit": [
     "css-m12-130x40x35",
-    "css-m8-80x30x20",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9"
    ]
   },
@@ -204,12 +211,12 @@
    "best": 29,
    "kit": [
     "css-m12-130x40x35",
-    "css-m12-175x40x40",
+    "css-m8-80x30x20",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "roehm-gmbh.duro-m-200",
-    "seat-m12-od25x9",
-    "seat-m12-od30x9"
+    "roehm-gmbh.duro-t-315",
+    "seat-m12-od25x9"
    ]
   },
   {
@@ -223,7 +230,7 @@
     "hb-m12-100x40x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
-    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9"
    ]
@@ -277,7 +284,7 @@
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9"
    ]
@@ -290,7 +297,6 @@
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
-    "css-m12-240x50x40",
     "hb-m12-100x40x100-r",
     "hb-m12-100x40x50-r",
     "hb-m12-100x40x75-r",
@@ -298,15 +304,16 @@
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9"
    ]
   },
   {
    "n": 13,
-   "parts": 44,
+   "parts": 45,
    "optimal": true,
-   "best": 44,
+   "best": 45,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -317,17 +324,17 @@
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "pp-150x10x30",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9"
    ]
   },
   {
    "n": 14,
-   "parts": 45,
+   "parts": 46,
    "optimal": true,
-   "best": 45,
+   "best": 46,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -340,43 +347,42 @@
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9"
+   ]
+  },
+  {
+   "n": 15,
+   "parts": 47,
+   "optimal": true,
+   "best": 47,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m12-od45x9"
    ]
   },
   {
-   "n": 15,
-   "parts": 48,
-   "optimal": true,
-   "best": 48,
-   "kit": [
-    "css-m12-130x40x35",
-    "css-m12-175x40x40",
-    "css-m16-175x60x40",
-    "hb-m12-100x40x100-r",
-    "hb-m12-100x40x50-r",
-    "hb-m12-100x40x75-r",
-    "kurt-manufacturing-company.dx6",
-    "norelem-normelemente-gmbh-co-kg.02040-110",
-    "norelem-normelemente-gmbh-co-kg.02040-1151",
-    "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "roehm-gmbh.duro-m-200",
-    "seat-m12-od25x9",
-    "seat-m12-od30x9",
-    "sp-m16-d35x31.5",
-    "sp-m16-d35x40"
-   ]
-  },
-  {
    "n": 16,
-   "parts": 50,
+   "parts": 49,
    "optimal": true,
-   "best": 50,
+   "best": 49,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
-    "css-m12-240x50x40",
     "css-m16-175x60x40",
     "hb-m12-100x40x100-r",
     "hb-m12-100x40x50-r",
@@ -386,17 +392,18 @@
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
-    "sp-m16-d35x31.5",
+    "sp-m16-d35x20",
     "sp-m16-d35x40"
    ]
   },
   {
    "n": 17,
-   "parts": 52,
+   "parts": 51,
    "optimal": true,
-   "best": 52,
+   "best": 51,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -410,10 +417,10 @@
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "sp-m16-d35x20",
-    "sp-m16-d35x31.5",
     "sp-m16-d35x40"
    ]
   },
@@ -435,12 +442,12 @@
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "sp-m16-d35x20",
     "sp-m16-d35x31.5",
-    "sp-m16-d35x40",
-    "sp-m16-d35x50"
+    "sp-m16-d35x40"
    ]
   },
   {
@@ -453,7 +460,6 @@
     "css-m12-175x40x40",
     "css-m12-240x50x40",
     "css-m16-175x60x40",
-    "css-m8-80x30x20",
     "hb-m12-100x40x100-r",
     "hb-m12-100x40x50-r",
     "hb-m12-100x40x75-r",
@@ -462,6 +468,7 @@
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "sp-m16-d35x20",
@@ -480,22 +487,22 @@
     "css-m12-175x40x40",
     "css-m12-240x50x40",
     "css-m16-175x60x40",
+    "css-m8-80x30x20",
     "hb-m12-100x40x100-r",
     "hb-m12-100x40x50-r",
     "hb-m12-100x40x75-r",
-    "hb-m16-165x50x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
+    "sp-m12-d25x25",
     "sp-m16-d35x20",
-    "sp-m16-d35x25",
     "sp-m16-d35x31.5",
-    "sp-m16-d35x40",
-    "sp-m16-d35x63"
+    "sp-m16-d35x40"
    ]
   },
   {
@@ -516,22 +523,22 @@
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "pp-150x10x20",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m12-od45x9",
-    "sp-m12-d25x25",
     "sp-m16-d35x20",
     "sp-m16-d35x31.5",
-    "sp-m16-d35x40"
+    "sp-m16-d35x40",
+    "sp-m16-d35x50"
    ]
   },
   {
    "n": 22,
-   "parts": 58,
+   "parts": 57,
    "optimal": true,
-   "best": 58,
+   "best": 57,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -559,13 +566,14 @@
   },
   {
    "n": 23,
-   "parts": 59,
+   "parts": 58,
    "optimal": true,
-   "best": 59,
+   "best": 58,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
     "css-m16-175x60x40",
+    "css-m8-80x30x20",
     "hb-m12-100x40x100-r",
     "hb-m12-100x40x50-r",
     "hb-m12-100x40x75-r",
@@ -577,7 +585,6 @@
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "norelem-normelemente-gmbh-co-kg.03083-16063",
     "roehm-gmbh.duro-m-200",
-    "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "sp-m16-d35x20",
@@ -590,6 +597,38 @@
   },
   {
    "n": 24,
+   "parts": 59,
+   "optimal": true,
+   "best": 59,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "sp-m12-d25x25",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50"
+   ]
+  },
+  {
+   "n": 25,
    "parts": 60,
    "optimal": true,
    "best": 60,
@@ -617,11 +656,12 @@
     "sp-m16-d35x31.5",
     "sp-m16-d35x40",
     "sp-m16-d35x50",
-    "sp-m16-d35x63"
+    "sp-m16-d35x63",
+    "sp-m16-d35x80"
    ]
   },
   {
-   "n": 25,
+   "n": 26,
    "parts": 61,
    "optimal": true,
    "best": 61,
@@ -634,19 +674,20 @@
     "hb-m12-100x40x50-r",
     "hb-m12-100x40x75-r",
     "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m16-od35x14",
+    "sp-m12-d25x25",
     "sp-m16-d35x20",
-    "sp-m16-d35x25",
     "sp-m16-d35x31.5",
     "sp-m16-d35x40",
     "sp-m16-d35x50",
@@ -654,7 +695,7 @@
    ]
   },
   {
-   "n": 26,
+   "n": 27,
    "parts": 62,
    "optimal": true,
    "best": 62,
@@ -678,6 +719,7 @@
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
+    "seat-m16-od35x14",
     "sp-m16-d35x20",
     "sp-m16-d35x25",
     "sp-m16-d35x31.5",
@@ -688,48 +730,14 @@
    ]
   },
   {
-   "n": 27,
+   "n": 28,
    "parts": 63,
    "optimal": true,
    "best": 63,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
-    "css-m16-175x60x40",
-    "css-m8-80x30x20",
-    "hb-m12-100x40x100-r",
-    "hb-m12-100x40x50-r",
-    "hb-m12-100x40x75-r",
-    "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
-    "kurt-manufacturing-company.dx6",
-    "norelem-normelemente-gmbh-co-kg.02040-110",
-    "norelem-normelemente-gmbh-co-kg.02040-1151",
-    "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "norelem-normelemente-gmbh-co-kg.03083-16063",
-    "pp-150x10x20",
-    "roehm-gmbh.duro-m-200",
-    "rp-m16-d35x10",
-    "seat-m12-od25x9",
-    "seat-m12-od30x9",
-    "seat-m16-od35x14",
-    "sp-m12-d25x25",
-    "sp-m16-d35x20",
-    "sp-m16-d35x25",
-    "sp-m16-d35x31.5",
-    "sp-m16-d35x40",
-    "sp-m16-d35x50",
-    "sp-m16-d35x63"
-   ]
-  },
-  {
-   "n": 28,
-   "parts": 64,
-   "optimal": true,
-   "best": 64,
-   "kit": [
-    "css-m12-130x40x35",
-    "css-m12-175x40x40",
+    "css-m12-240x50x40",
     "css-m16-175x60x40",
     "css-m8-80x30x20",
     "hb-m12-100x40x100-r",
@@ -737,32 +745,31 @@
     "hb-m12-100x40x75-r",
     "hb-m16-165x50x125-r",
     "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
-    "seat-m16-od35x14",
+    "seat-m12-od45x9",
     "sp-m12-d25x25",
     "sp-m16-d35x20",
-    "sp-m16-d35x25",
     "sp-m16-d35x31.5",
     "sp-m16-d35x40",
     "sp-m16-d35x50",
-    "sp-m16-d35x63",
     "sp-m16-d35x80"
    ]
   },
   {
    "n": 29,
-   "parts": 65,
+   "parts": 64,
    "optimal": true,
-   "best": 65,
+   "best": 64,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -797,9 +804,9 @@
   },
   {
    "n": 30,
-   "parts": 66,
+   "parts": 65,
    "optimal": true,
-   "best": 66,
+   "best": 65,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -817,12 +824,12 @@
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "norelem-normelemente-gmbh-co-kg.03083-16063",
     "pp-150x10x20",
+    "pp-150x10x30",
     "roehm-gmbh.duro-m-200",
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m16-od35x14",
-    "sp-m12-d25x25",
     "sp-m16-d35x125",
     "sp-m16-d35x20",
     "sp-m16-d35x25",
@@ -835,9 +842,9 @@
   },
   {
    "n": 31,
-   "parts": 66,
+   "parts": 65,
    "optimal": true,
-   "best": 66,
+   "best": 65,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -873,49 +880,9 @@
   },
   {
    "n": 32,
-   "parts": 67,
+   "parts": 66,
    "optimal": true,
-   "best": 67,
-   "kit": [
-    "css-m12-130x40x35",
-    "css-m12-175x40x40",
-    "css-m16-175x60x40",
-    "css-m8-80x30x20",
-    "hb-m12-100x40x100-r",
-    "hb-m12-100x40x50-r",
-    "hb-m12-100x40x75-r",
-    "hb-m16-165x50x125-r",
-    "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
-    "kurt-manufacturing-company.dx6",
-    "norelem-normelemente-gmbh-co-kg.02040-110",
-    "norelem-normelemente-gmbh-co-kg.02040-115",
-    "norelem-normelemente-gmbh-co-kg.02040-1151",
-    "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "norelem-normelemente-gmbh-co-kg.03083-16063",
-    "pp-150x10x20",
-    "pp-150x10x30",
-    "roehm-gmbh.duro-m-200",
-    "rp-m16-d35x10",
-    "seat-m12-od25x9",
-    "seat-m12-od30x9",
-    "seat-m12-od50x9",
-    "seat-m16-od35x14",
-    "sp-m16-d35x125",
-    "sp-m16-d35x20",
-    "sp-m16-d35x25",
-    "sp-m16-d35x31.5",
-    "sp-m16-d35x40",
-    "sp-m16-d35x50",
-    "sp-m16-d35x63",
-    "sp-m16-d35x80"
-   ]
-  },
-  {
-   "n": 33,
-   "parts": 67,
-   "optimal": true,
-   "best": 67,
+   "best": 66,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -952,7 +919,89 @@
    ]
   },
   {
+   "n": 33,
+   "parts": 67,
+   "optimal": true,
+   "best": 67,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m12-d25x31.5",
+    "sp-m12-d25x40",
+    "sp-m12-d25x50",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
    "n": 34,
+   "parts": 67,
+   "optimal": true,
+   "best": 67,
+   "kit": [
+    "css-m12-130x40x35",
+    "css-m12-175x40x40",
+    "css-m12-240x50x40",
+    "css-m16-175x60x40",
+    "css-m8-80x30x20",
+    "hb-m12-100x40x100-r",
+    "hb-m12-100x40x50-r",
+    "hb-m12-100x40x75-r",
+    "hb-m16-165x50x125-r",
+    "hb-m16-165x50x50-r",
+    "kurt-manufacturing-company.dx6",
+    "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-1151",
+    "norelem-normelemente-gmbh-co-kg.03083-12050",
+    "norelem-normelemente-gmbh-co-kg.03083-16063",
+    "pp-150x10x20",
+    "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
+    "rp-m16-d35x10",
+    "seat-m12-od25x9",
+    "seat-m12-od30x9",
+    "seat-m12-od45x9",
+    "seat-m16-od35x14",
+    "sp-m12-d25x25",
+    "sp-m12-d25x31.5",
+    "sp-m12-d25x40",
+    "sp-m12-d25x50",
+    "sp-m16-d35x125",
+    "sp-m16-d35x20",
+    "sp-m16-d35x31.5",
+    "sp-m16-d35x40",
+    "sp-m16-d35x50",
+    "sp-m16-d35x80"
+   ]
+  },
+  {
+   "n": 35,
    "parts": 68,
    "optimal": true,
    "best": 68,
@@ -967,7 +1016,6 @@
     "hb-m12-100x40x75-r",
     "hb-m16-165x50x125-r",
     "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
     "norelem-normelemente-gmbh-co-kg.02040-115",
@@ -977,70 +1025,29 @@
     "pp-150x10x20",
     "pp-150x10x30",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m12-od45x9",
     "seat-m12-od50x9",
     "seat-m16-od35x14",
-    "sp-m16-d35x125",
-    "sp-m16-d35x20",
-    "sp-m16-d35x25",
-    "sp-m16-d35x31.5",
-    "sp-m16-d35x40",
-    "sp-m16-d35x50",
-    "sp-m16-d35x63",
-    "sp-m16-d35x80"
-   ]
-  },
-  {
-   "n": 35,
-   "parts": 69,
-   "optimal": true,
-   "best": 69,
-   "kit": [
-    "css-m12-130x40x35",
-    "css-m12-175x40x40",
-    "css-m12-240x50x40",
-    "css-m16-175x60x40",
-    "css-m8-80x30x20",
-    "hb-m12-100x40x100-r",
-    "hb-m12-100x40x50-r",
-    "hb-m12-100x40x75-r",
-    "hb-m16-165x50x125-r",
-    "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
-    "kurt-manufacturing-company.dx6",
-    "norelem-normelemente-gmbh-co-kg.02040-110",
-    "norelem-normelemente-gmbh-co-kg.02040-1151",
-    "norelem-normelemente-gmbh-co-kg.03083-12050",
-    "norelem-normelemente-gmbh-co-kg.03083-16063",
-    "pp-150x10x20",
-    "pp-150x10x30",
-    "roehm-gmbh.duro-m-200",
-    "rp-m16-d35x10",
-    "seat-m12-od25x9",
-    "seat-m12-od30x9",
-    "seat-m12-od45x9",
-    "seat-m16-od35x14",
     "sp-m12-d25x31.5",
     "sp-m12-d25x40",
     "sp-m12-d25x50",
     "sp-m16-d35x125",
     "sp-m16-d35x20",
-    "sp-m16-d35x25",
     "sp-m16-d35x31.5",
     "sp-m16-d35x40",
     "sp-m16-d35x50",
-    "sp-m16-d35x63",
     "sp-m16-d35x80"
    ]
   },
   {
    "n": 36,
-   "parts": 69,
+   "parts": 68,
    "optimal": true,
-   "best": 69,
+   "best": 68,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -1052,38 +1059,38 @@
     "hb-m12-100x40x75-r",
     "hb-m16-165x50x125-r",
     "hb-m16-165x50x50-r",
-    "hb-m16-165x50x75-r",
     "kurt-manufacturing-company.dx6",
     "norelem-normelemente-gmbh-co-kg.02040-110",
+    "norelem-normelemente-gmbh-co-kg.02040-115",
     "norelem-normelemente-gmbh-co-kg.02040-1151",
     "norelem-normelemente-gmbh-co-kg.03083-12050",
     "norelem-normelemente-gmbh-co-kg.03083-16063",
     "pp-150x10x20",
     "pp-150x10x30",
     "roehm-gmbh.duro-m-200",
+    "roehm-gmbh.duro-t-315",
     "rp-m16-d35x10",
     "seat-m12-od25x9",
     "seat-m12-od30x9",
     "seat-m12-od45x9",
+    "seat-m12-od50x9",
     "seat-m16-od35x14",
     "sp-m12-d25x31.5",
     "sp-m12-d25x40",
     "sp-m12-d25x50",
     "sp-m16-d35x125",
     "sp-m16-d35x20",
-    "sp-m16-d35x25",
     "sp-m16-d35x31.5",
     "sp-m16-d35x40",
     "sp-m16-d35x50",
-    "sp-m16-d35x63",
     "sp-m16-d35x80"
    ]
   },
   {
    "n": 37,
-   "parts": 70,
+   "parts": 69,
    "optimal": true,
-   "best": 70,
+   "best": 69,
    "kit": [
     "css-m12-130x40x35",
     "css-m12-175x40x40",
@@ -1145,6 +1152,7 @@
    "norelem-normelemente-gmbh-co-kg.03083-12050",
    "norelem-normelemente-gmbh-co-kg.03083-16063",
    "pp-150x10x20",
+   "pp-150x10x30",
    "roehm-gmbh.duro-m-200",
    "rp-m16-d35x10",
    "seat-m12-od25x9",
@@ -1152,7 +1160,6 @@
    "seat-m12-od45x9",
    "seat-m12-od50x9",
    "seat-m16-od35x14",
-   "sp-m12-d25x25",
    "sp-m12-d25x31.5",
    "sp-m12-d25x40",
    "sp-m12-d25x50",
@@ -1164,7 +1171,7 @@
    "sp-m16-d35x63",
    "sp-m16-d35x80"
   ],
-  "from": 55,
+  "from": 54,
   "parts": 15,
   "covered": [
    "edm_clevis23",
@@ -1229,7 +1236,6 @@
    "edm_drill_shaft",
    "edm_handle_a",
    "edm_htj",
-   "edm_impeller_hsg",
    "edm_leiste",
    "edm_linkage_43",
    "edm_pratze",

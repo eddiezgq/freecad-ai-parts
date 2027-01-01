@@ -239,7 +239,7 @@ def test_unify_that_never_ends_keeps_the_part_as_is(monkeypatch):
 
 
 def test_fifth_blind_result_is_what_the_record_says():
-    """头一遍：两边各过 12 件，新做 15 比 26 样——少 42%，没到少一半；正式库里的记录和成绩单对得上"""
+    """头一遍：两边各过 12 件，新做 15 比 26 样——少 42%，没到少一半；正式库里的记录和成绩单对得上；倒档齿轮 S39 重算后改判会压坏，成绩单是当时的，不改"""
     d = load("examples/fixtures/blind-s30/first.json")
     ids = [p["id"] for p in load("examples/fixtures/blind-s30/list.json")["parts"]]
     assert [p["id"] for p in d["parts"]] == ids and len(set(ids)) == 20
@@ -250,6 +250,9 @@ def test_fifth_blind_result_is_what_the_record_says():
     v = Draft202012Validator(load("schema/fixture-intake-record.schema.json"))
     for p in load("examples/fixtures/blind-s30/fixed.json")["parts"]:
         r = load(f"examples/fixtures/intake/{p['id']}/intake.json")
+        if p["id"] == "edm_rev_gear_c":
+            assert not [e.message for e in v.iter_errors(r)] and r["verdict"] == "crushed" and "scheme" not in r
+            continue
         assert not [e.message for e in v.iter_errors(r)] and r["verdict"] == p["shelf"]["verdict"] and r.get("shelf") == p["shelf"].get("need"), p["id"]
 
 

@@ -1,20 +1,20 @@
 {
- "parts": 84,
- "mean_spent": 1.95,
+ "parts": 86,
+ "mean_spent": 1.92,
  "cases": {
-  "first": 68,
-  "top3": 78,
-  "mean_tries": 1.49
+  "first": 69,
+  "top3": 80,
+  "mean_tries": 1.43
  },
  "common": {
   "first": 64,
   "top3": 72,
-  "mean_tries": 1.93
+  "mean_tries": 2.05
  },
  "fixed": {
   "first": 0,
   "top3": 7,
-  "mean_tries": 6.31
+  "mean_tries": 6.36
  },
  "rows": [
   {
@@ -22,7 +22,8 @@
    "works": [
     "pins",
     "bore",
-    "site"
+    "site",
+    "chuck"
    ],
    "first": "site",
    "near": [
@@ -182,7 +183,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 7,
+    "common": 8,
     "fixed": 3
    }
   },
@@ -375,19 +376,20 @@
   {
    "id": "edm_drill_shaft",
    "works": [
+    "chuck",
     "soft"
    ],
-   "first": "site",
+   "first": "chuck",
    "near": [
     "edm_ashaft",
     "edm_camshaft",
     "wq_sh301b"
    ],
-   "spent": 2,
+   "spent": 1,
    "tries": {
-    "cases": 2,
+    "cases": 1,
     "common": 2,
-    "fixed": 10
+    "fixed": 9
    }
   },
   {
@@ -413,7 +415,8 @@
   {
    "id": "edm_flange_blank",
    "works": [
-    "site"
+    "site",
+    "chuck"
    ],
    "first": "site",
    "near": [
@@ -460,7 +463,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 7,
+    "common": 8,
     "fixed": 3
    }
   },
@@ -483,6 +486,24 @@
    }
   },
   {
+   "id": "edm_handle_shaft",
+   "works": [
+    "chuck"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_shaft_62",
+    "edm_rev_shaft",
+    "edm_fork_rod"
+   ],
+   "spent": 2,
+   "tries": {
+    "cases": 2,
+    "common": 5,
+    "fixed": 9
+   }
+  },
+  {
    "id": "edm_handwheel",
    "works": [
     "site"
@@ -501,6 +522,24 @@
    }
   },
   {
+   "id": "edm_hch",
+   "works": [
+    "chuck"
+   ],
+   "first": "bore",
+   "near": [
+    "edm_nc_sect",
+    "edm_low_rev_gear",
+    "edm_gear_54"
+   ],
+   "spent": 3,
+   "tries": {
+    "cases": 3,
+    "common": 5,
+    "fixed": 9
+   }
+  },
+  {
    "id": "edm_htj",
    "works": [
     "soft"
@@ -516,24 +555,6 @@
     "cases": 3,
     "common": 2,
     "fixed": 10
-   }
-  },
-  {
-   "id": "edm_impeller_hsg",
-   "works": [
-    "chuck"
-   ],
-   "first": "site",
-   "near": [
-    "edm_low_gear",
-    "edm_speedo",
-    "edm_sec_gear"
-   ],
-   "spent": 8,
-   "tries": {
-    "cases": 8,
-    "common": 8,
-    "fixed": 9
    }
   },
   {
@@ -605,7 +626,7 @@
    "spent": 2,
    "tries": {
     "cases": 2,
-    "common": 6,
+    "common": 7,
     "fixed": 5
    }
   },
@@ -642,7 +663,7 @@
    "spent": 2,
    "tries": {
     "cases": 2,
-    "common": 6,
+    "common": 7,
     "fixed": 5
    }
   },
@@ -670,7 +691,8 @@
    "id": "edm_nc_sect",
    "works": [
     "bore",
-    "site"
+    "site",
+    "chuck"
    ],
    "first": "site",
    "near": [
@@ -699,7 +721,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 7,
+    "common": 8,
     "fixed": 3
    }
   },
@@ -761,24 +783,6 @@
    }
   },
   {
-   "id": "edm_rev_gear_c",
-   "works": [
-    "chuck"
-   ],
-   "first": "site",
-   "near": [
-    "edm_low_gear",
-    "edm_speedo",
-    "edm_hch"
-   ],
-   "spent": 8,
-   "tries": {
-    "cases": 8,
-    "common": 8,
-    "fixed": 9
-   }
-  },
-  {
    "id": "edm_rev_shaft",
    "works": [
     "cradle"
@@ -789,10 +793,10 @@
     "edm_screw_81",
     "edm_counter2"
    ],
-   "spent": 1,
+   "spent": 2,
    "tries": {
     "cases": 1,
-    "common": 7,
+    "common": 8,
     "fixed": 3
    }
   },
@@ -847,7 +851,7 @@
    "spent": 1,
    "tries": {
     "cases": 1,
-    "common": 7,
+    "common": 8,
     "fixed": 3
    }
   },
@@ -886,6 +890,24 @@
     "cases": 1,
     "common": 1,
     "fixed": 6
+   }
+  },
+  {
+   "id": "edm_shaft_62",
+   "works": [
+    "chuck"
+   ],
+   "first": "cradle",
+   "near": [
+    "edm_rev_shaft",
+    "edm_fork_rod",
+    "edm_handle_shaft"
+   ],
+   "spent": 2,
+   "tries": {
+    "cases": 2,
+    "common": 5,
+    "fixed": 9
    }
   },
   {
@@ -984,9 +1006,28 @@
    }
   },
   {
+   "id": "edm_speedo",
+   "works": [
+    "chuck"
+   ],
+   "first": "bore",
+   "near": [
+    "edm_low_gear",
+    "edm_sec_gear",
+    "edm_gear_54"
+   ],
+   "spent": 5,
+   "tries": {
+    "cases": 5,
+    "common": 5,
+    "fixed": 9
+   }
+  },
+  {
    "id": "edm_spring_cover",
    "works": [
-    "site"
+    "site",
+    "chuck"
    ],
    "first": "site",
    "near": [
@@ -1012,7 +1053,7 @@
     "edm_spring_cover",
     "edm_cam_gear"
    ],
-   "spent": 2,
+   "spent": 3,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -1333,7 +1374,7 @@
     "edm_socket",
     "edm_support_frame"
    ],
-   "spent": 4,
+   "spent": 5,
    "tries": {
     "cases": 1,
     "common": 1,
@@ -1409,7 +1450,7 @@
    "spent": 3,
    "tries": {
     "cases": 3,
-    "common": 6,
+    "common": 7,
     "fixed": 8
    }
   },
@@ -1424,9 +1465,9 @@
     "edm_ms_sec_gear",
     "edm_low_rev_gear"
    ],
-   "spent": 2,
+   "spent": 3,
    "tries": {
-    "cases": 2,
+    "cases": 3,
     "common": 1,
     "fixed": 7
    }
@@ -1516,10 +1557,10 @@
     "edm_lower_carriage",
     "edm_design2"
    ],
-   "spent": 6,
+   "spent": 7,
    "tries": {
-    "cases": 6,
-    "common": 6,
+    "cases": 7,
+    "common": 7,
     "fixed": 5
    }
   },
@@ -1534,10 +1575,10 @@
     "edm_impeller_shaft",
     "edm_pinion_shaft"
    ],
-   "spent": 3,
+   "spent": 4,
    "tries": {
-    "cases": 3,
-    "common": 7,
+    "cases": 4,
+    "common": 8,
     "fixed": 3
    }
   },

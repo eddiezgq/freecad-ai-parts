@@ -1,12 +1,12 @@
 {
  "format": "fixture-restock/1",
- "parts": 82,
+ "parts": 80,
  "ahead": 20,
  "items": [
   {
    "what": "hb-m16-165x50x75-r",
    "count": 1,
-   "expect": 3.29,
+   "expect": 3.38,
    "because": {
     "hb-m16-165x50x100-r": 2,
     "hb-m16-165x50x125-r": 4,
@@ -17,7 +17,7 @@
   {
    "what": "hb-m16-165x50x100-r",
    "count": 4,
-   "expect": 2.38,
+   "expect": 2.44,
    "because": {
     "hb-m16-165x50x100-r": 2,
     "hb-m16-165x50x125-r": 4,
@@ -28,7 +28,7 @@
   {
    "what": "sp-m12-d25x31.5",
    "count": 1,
-   "expect": 1.83,
+   "expect": 1.88,
    "because": {
     "sp-m12-d25x25": 2,
     "sp-m12-d25x31.5": 5,
@@ -39,7 +39,7 @@
   {
    "what": "hb-m16-165x50x125-r",
    "count": 1,
-   "expect": 1.71,
+   "expect": 1.75,
    "because": {
     "hb-m16-165x50x100-r": 2,
     "hb-m16-165x50x125-r": 4,
@@ -49,7 +49,7 @@
   {
    "what": "sp-m12-d25x40",
    "count": 2,
-   "expect": 1.52,
+   "expect": 1.56,
    "because": {
     "sp-m12-d25x25": 2,
     "sp-m12-d25x31.5": 5,
@@ -61,7 +61,7 @@
   {
    "what": "sp-m16-d35x100",
    "count": 3,
-   "expect": 1.4,
+   "expect": 1.44,
    "because": {
     "sp-m16-d35x125": 2,
     "sp-m16-d35x63": 7,
@@ -71,7 +71,7 @@
   {
    "what": "sp-m12-d25x25",
    "count": 2,
-   "expect": 1.22,
+   "expect": 1.25,
    "because": {
     "sp-m12-d25x25": 2,
     "sp-m12-d25x31.5": 5,
@@ -81,7 +81,7 @@
   {
    "what": "sp-m12-d25x50",
    "count": 1,
-   "expect": 1.16,
+   "expect": 1.19,
    "because": {
     "sp-m12-d25x31.5": 5,
     "sp-m12-d25x40": 2,
