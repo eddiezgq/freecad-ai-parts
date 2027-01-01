@@ -165,3 +165,4 @@
 | 0374 | [0374-cam-rapid-screen-dash.md](0374-cam-rapid-screen-dash.md) | 问渠CAM 快移虚线改成屏幕空间线型（缩放节长不变；快移另挂一层，不进线框形状；对标清单 H4） | 已接受 |
 | 0375 | [0375-cam-four-axis-indexing.md](0375-cam-four-axis-indexing.md) | 问渠CAM 四轴分度（立加 + 数控转台 A 轴，没开 G68.2 时写转台角度 + 转过以后的三轴坐标；示例机床 EX-VMC4A；对标清单 A13 第一部分） | 已接受 |
 | 0376 | [0376-cam-four-axis-wrap.md](0376-cam-four-axis-wrap.md) | 问渠CAM 缠绕——四轴立加 X-A 联动（展开面刀路缠到 A 轴上；转台联动写法、F 合成速度 / G93；对标清单 A13 第二部分） | 已接受 |
+| 0381 | [0381-siemens-english-comments.md](0381-siemens-english-comments.md) | 西门子程序能出英文注释（`comments: ascii / none` 起作用；内置 `siemens-en`；缺省仍中文、逐字不变） | 已接受 |

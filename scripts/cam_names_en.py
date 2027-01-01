@@ -94,6 +94,7 @@ RULES: list[tuple[str, object]] = [
         "滑座": "Saddle", "立柱": "Column", "尾座": "Tailstock", "转台本体": "Rotary table body", "转台面板": "Rotary table faceplate"}.items()],
     # 数控系统
     (r"华中数控 HNC-8", "Huazhong CNC HNC-8"),
+    (r"SINUMERIK 828D / 840D sl（英文注释）", "SINUMERIK 828D / 840D sl (English comments)"),
     (r"HEIDENHAIN TNC 640 / 620 / 530（对话格式）", "HEIDENHAIN TNC 640 / 620 / 530 (Klartext)"),
 ]
 
