@@ -1,0 +1,66 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "e122d200d857d602d4a66d6c1bb532a168f5d12a3364919eed908059a807ef5c",
+  "response": {
+    "id": "msg_011CiaLz8iZ5EZ3K18LyevVt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Tighten bolts",
+          "quote": "Tighten the bolts"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "apply the side load",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Apply side load",
+          "quote": "apply the side load"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "apply the side load",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "pull",
+              "how": "full",
+              "quote": "add the full pull",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "Add full pull",
+          "quote": "then add the full pull"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "Remove both",
+          "quote": "then remove both"
+        }
+      ]
+    }
+  }
+}

@@ -27,10 +27,28 @@ def _prop(obj, name: str, value: str) -> None:
     setattr(obj, name, value)
 
 
-def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
-    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
+def _import_frd(analysis, frd: Path, prefix: str, kind: str) -> list:
+    """用 FreeCAD 自带的读取器读一步的结果，返回新建的对象。
+    FreeCAD 1.1 的读取器会把结果写进分析里已有的管线：分步加载、多个分析步时，后一步盖掉前一步的应力云图和接触结果
+    （12-31 服务器验收 53044499738 查出）。读之前先把已有的管线从分析里拿开，读完放回去，每一步各有一条"""
     from feminout import importCcxFrdResults
 
+    doc = analysis.Document
+    before = {o.Name for o in doc.Objects}
+    held = [o for o in analysis.Group if o.TypeId == "Fem::FemPostPipeline"]
+    for o in held:
+        analysis.removeObject(o)
+    try:
+        importCcxFrdResults.importFrd(str(frd), analysis, prefix, kind)
+    finally:
+        new = [o for o in doc.Objects if o.Name not in before]
+        for o in held:
+            analysis.addObject(o)
+    return new
+
+
+def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
+    """把结果读进分析节点。返回 {"results": [对象名…], "pipelines": [对象名…], "error_maps": [误差分布图…], "skipped": [原因…]}"""
     doc = analysis.Document
     out: dict[str, list] = {"results": [], "pipelines": [], "error_maps": [], "skipped": []}
     if result.get("status") != "ok":
@@ -46,19 +64,18 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
         if not frd.is_file():
             out["skipped"].append(f"分析步 {st['id']}：没有留下结果文件（计算时要给 keep_dir）")
             continue
-        before = {o.Name for o in doc.Objects}
-        importCcxFrdResults.importFrd(str(frd), analysis, f"{st['id']}_", "frequency" if st["type"] == "modal" else "")
-        new = [o for o in doc.Objects if o.Name not in before]
-        for o in new:
+        for o in _import_frd(analysis, frd, f"{st['id']}_", "frequency" if st["type"] == "modal" else ""):
             if o.TypeId == "Fem::FemResultObjectPython":
                 _annotate(o, st)
                 out["results"].append(o.Name)
+            elif o.TypeId == "Fem::FemPostPipeline":
+                out["pipelines"].append(o.Name)
+                if st.get("stage"):                       # 每一步一条应力云图，看得出是哪一步
+                    o.Label = f"{o.Label} {st['stage']['name']}"
         if st["type"] == "static":                       # 细则-F5b 决定 3：坏单元、局部改直的单元在模型树里标出来
             g = markers(analysis, st)
             if g:
                 out.setdefault("markers", []).append(g)
-            elif o.TypeId == "Fem::FemPostPipeline":
-                out["pipelines"].append(o.Name)
         fa = result["data"].get("fatigue") or {}
         fstep = fa.get("step") or next((x["id"] for x in result["data"].get("steps") or [] if x["type"] == "static"), None)
         if fa and st["id"] == fstep:                     # 细则-F11 决定 6：疲劳的结论写在这一步的结果对象上，寿命另建一条云图管线
@@ -111,7 +128,9 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
             pl.read(str(vtu))
             pl.Label = T(f"{st['id']} 接触结果（状态、压力、穿透、滑移）")
             analysis.addObject(pl)
-            if getattr(pl, "ViewObject", None) is not None:   # 同 FreeCAD 的 VTK 导入：不这样“显示的量”下拉里只有 None
+            pl.touch()
+            doc.recompute()                                   # 先算再设显示方式：FreeCAD 1.1.4 里一次建几条管线时，反过来“显示的量”下拉里只有 None（12-31 服务器验收）
+            if getattr(pl, "ViewObject", None) is not None:
                 pl.ViewObject.DisplayMode = "Surface"
             pl.touch()
             out["pipelines"].append(pl.Name)
@@ -139,9 +158,9 @@ def done_text(res: dict, mesh: str, skipped: list[str], notes: list[str]) -> str
     """算完的提示。逐段翻译再拼：整段拼好再翻，后面跟着别的行时英文界面会漏出中文（细则-F18 服务器验收截图）"""
     v = T({"pass": "通过", "fail": "不通过"}.get(res["data"].get("trust_verdict"), "未知"))
     steps = res["data"].get("steps") or []
-    from freecad_addon.fc import fem_drop
+    from freecad_addon.fc import fem_drop, fem_stages
 
-    rot = [x for s in steps if s.get("type") == "rotor" for x in rotor_lines(s)] + [x for s in steps if s.get("type") == "drop" for x in fem_drop.lines(s)]
+    rot = fem_stages.slip_lines(res["data"]) + [x for s in steps if s.get("type") == "rotor" for x in rotor_lines(s)] + [x for s in steps if s.get("type") == "drop" for x in fem_drop.lines(s)]
     return (T(f"算完。整体可信度：{v}。\n结果已放进“分析”节点，可用 FEM 工作台的剖切、变形放大查看。\n") + "".join(x + "\n" for x in rot) + mesh
             + "".join(T(x) + "\n" for x in skipped) + "\n".join(T(x) for x in notes))
 
@@ -150,6 +169,10 @@ def _annotate(o, st: dict) -> None:
     tr = st.get("trust") or {}
     v = tr.get("verdict")
     _prop(o, "FapStep", st["id"])
+    if st.get("stage"):                                   # 分步加载（细则-F24）：模型树里看得出是哪一步
+        x = st["stage"]
+        _prop(o, "FapStage", T(f"第 {x['index']} 步，共 {x['of']} 步：") + x["name"])
+        o.Label = f"{o.Label} {x['name']}"
     if st["type"] == "static":
         _prop(o, "FapTrust", T(VERDICT.get(v)) + T("：") + T("；").join(f"{T(i['name'])}{T('：')}{T(VERDICT.get(i['verdict']))}"
                                                                     for i in tr.get("items") or []))
@@ -233,14 +256,14 @@ def _pct(x) -> str:
 def contact_lines(st: dict) -> list[str]:
     """接触报告表（每对一行）：状态面积占比、最大压力、法向合力、最大穿透、滑移、开着处最大间隙、作用—反作用"""
     out = []
-    for p in st["contact"]["pairs"]:
+    for k, p in enumerate(st["contact"]["pairs"], 1):
         if "stick_fraction" in p:
             state = T(f"开 {_pct(p.get('open_fraction'))}、粘着 {_pct(p.get('stick_fraction'))}、滑动 {_pct(p.get('slide_fraction'))}")
         else:
             state = T(f"开 {_pct(p.get('open_fraction'))}、合 {_pct(p.get('closed_fraction'))}")
         ar = p.get("action_reaction")
         arx = T(f"；作用—反作用差 {_pct(ar['mismatch'])}") if ar else ""
-        out.append(T(f"接触 {p.get('id') or ''}：{state}；最大压力 {p.get('max_pressure_mpa')} MPa；法向合力 {p.get('normal_force_n')} N；"
+        out.append(T(f"接触 {p.get('id') or k}：{state}；最大压力 {p.get('max_pressure_mpa')} MPa；法向合力 {p.get('normal_force_n')} N；"
                      f"最大穿透 {p.get('max_penetration_mm')} mm；最大滑移 {p.get('max_slip_mm')} mm；"
                      f"开着处最大间隙 {p.get('max_gap_mm')} mm") + arx)
     stab = st["contact"].get("stabilized")

@@ -1,0 +1,96 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "9f414f1a7b6317e8fc4823bd379d84c8390c4c3320a9a297cbca992d82a0eadb",
+  "response": {
+    "id": "5d28ea1f-97e7-4ec9-987f-f850820f0ac8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "夹紧之后",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧",
+          "quote": "夹紧"
+        },
+        {
+          "displacement": {
+            "how": "times",
+            "quote": "推一半",
+            "reverse": false,
+            "value": 0.5
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推一半",
+          "quote": "推一半"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "退回来",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "退回来",
+          "quote": "退回来"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "再推到底",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推到底",
+          "quote": "再推到底"
+        }
+      ]
+    }
+  }
+}

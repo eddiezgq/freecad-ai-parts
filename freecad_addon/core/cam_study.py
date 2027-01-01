@@ -186,6 +186,7 @@ def unconfirmed(result: dict) -> list[dict]:
 
 def summary(result: dict) -> list[str]:
     d = result["data"]
+    pend = len(unconfirmed(result))
     lines = [f"{d['machine']['name']}：{len(d['programs'])} 个程序，合计 {d['total_time_s'] / 60:.1f} min"]
     for p in d["programs"]:
         ms = p.get("machine_sim")
@@ -193,7 +194,7 @@ def summary(result: dict) -> list[str]:
         sim_txt = {"pass": "通过", "unknown": "通过（有未知项）", "error": "不通过"}.get(ms["status"]) if ms else "没跑"
         lines.append(f"{p.get('title', '')}：{p['time']['total_s'] / 60:.1f} min，整机仿真{sim_txt}"
                      + (f"，指纹 {ms['fingerprint']}" if ms else "")
-                     + ("，正式程序已出" if rel else "，没有正式程序"))
+                     + ("，没有正式程序" if not rel else f"，程序已算好，还有 {pend} 项未知没确认，不能保存" if pend else "，正式程序已出"))
         tw = p.get("twin")
         if tw:                                   # 双主轴接料（ADR-0106 C4d）
             lines.append(f"副主轴接料：夹 Ø{tw['d']:g} 段 {tw['grip_len']:g} mm，副主轴 {tw['axis']}{tw['grip']:g}；"

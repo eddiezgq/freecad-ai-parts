@@ -208,3 +208,48 @@ def test_contact_fields_pipeline_and_tables(doc, tmp_path):
         FreeCADGui.updateGui()
         enum = pl.ViewObject.getEnumerationsOfProperty("Field")
         assert all(R.T(name) in enum for _k, name in R.FIELDS), enum
+
+
+def test_each_step_keeps_its_own_pipelines(doc, tmp_path, monkeypatch):
+    """FreeCAD 1.1 的读取器把结果写进分析里已有的管线，后一步盖掉前一步的接触结果和应力云图（12-31 服务器验收）。
+    这里锁定的是 1.0.2，没有这个行为：按 1.1 的样子包一层来验"""
+    import shutil
+
+    from feminout import importCcxFrdResults as I
+
+    from freecad_addon.fc import fem_bridge as B
+    from freecad_addon.fc import fem_results as R
+
+    study = json.loads((FIX / "rj201-torque.study.json").read_text(encoding="utf-8"))
+    study["checks"] = {"convergence": False}
+    res = _run(study, tmp_path)
+    fields = {"points_mm": [[0, 0, 80], [10, 0, 80], [0, 10, 80]], "triangles": [[0, 1, 2]], "status": [0, 1, 2], "pressure_mpa": [0, 3.5, 4],
+              "penetration_mm": [0, 1e-4, 2e-4], "slip_mm": [0, 0, 0.2], "frictional": True}
+    keep, one = tmp_path / "keep", res["data"]["steps"][0]
+    steps = []
+    for k, name in enumerate(("Clamp", "Push"), 1):
+        shutil.copytree(keep / "s1", keep / f"s1-p{k}")
+        (keep / f"s1-p{k}" / "contact_fields.json").write_text(json.dumps(fields), encoding="utf-8")
+        steps.append({**one, "id": f"s1-p{k}", "stage": {"step": "s1", "id": f"p{k}", "name": name, "index": k, "of": 2}})
+    res["data"]["steps"] = steps
+    real = I.importFrd
+
+    def like_1_1(filename, analysis=None, *a, **k):
+        old = next((o for o in analysis.Group if o.TypeId == "Fem::FemPostPipeline"), None)
+        n = {o.Name for o in doc.Objects}
+        real(filename, analysis, *a, **k)
+        new = [o for o in doc.Objects if o.Name not in n]
+        if old is not None:
+            old.load(next(o for o in new if o.TypeId == "Fem::FemResultObjectPython"))
+            for o in [o for o in new if o.TypeId == "Fem::FemPostPipeline"]:
+                doc.removeObject(o.Name)
+    monkeypatch.setattr(I, "importFrd", like_1_1)
+    an = B.study_to_fem(doc, study)
+    out = R.results_to_fem(an, res, keep)
+    pls = [doc.getObject(n) for n in out["pipelines"]]
+    assert len(pls) == 4 and all(p in an.Group for p in pls)                     # 每一步：应力一条、接触一条
+    assert [p.Label.split()[-1] for p in pls if not p.Name.endswith("_Contact")] == ["Clamp", "Push"]
+    for p in pls:
+        p.writeVTK(str(tmp_path / "x.vtu"))
+        has = f'Name="{R.T(R.FIELDS[0][1])}"' in (tmp_path / "x.vtu").read_text(encoding="utf-8", errors="replace")
+        assert has == p.Name.endswith("_Contact"), p.Name

@@ -1,0 +1,67 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "368f1d1bdc95b6c7877be2e648e98175db6bd31d8a3bf6a279f5253fac5ff6bd",
+  "response": {
+    "id": "dac5b635-ea52-4608-ac48-db972aa3fc23",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧以后加 3 千牛横向力"
+        },
+        {
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧以后",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 3
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加 3 千牛横向力"
+        },
+        {
+          "loads": [
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "加 3 千牛横向力",
+              "reverse": false,
+              "unit": "kN",
+              "value": 3
+            }
+          ],
+          "name": "松开压紧力",
+          "quote": "再松开压紧力"
+        }
+      ]
+    }
+  }
+}

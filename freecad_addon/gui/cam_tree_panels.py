@@ -13,7 +13,9 @@ import json
 import FreeCAD
 import FreeCADGui
 
+from assist.i18n import lang
 from assist.i18n import tr as T
+from assist.i18n import tr_name as N
 from freecad_addon.fc import cam_objects as CO
 from freecad_addon.gui import cam_progress
 
@@ -254,7 +256,7 @@ class JobPanel:
         kinds = ("lathe", "mill_turn") if job.Kind == "turn" else ("mill",)      # 3+2 五轴、车铣中心也能选（ADR-0106 C2a、C2b）
         for m in machines.all_machines():
             if m["kind"] in kinds:
-                self.machine.addItem(m["name"], m["id"])
+                self.machine.addItem(N(m["name"]), m["id"])
         self.machine.setCurrentIndex(max(self.machine.findData(job.Machine), 0))
         f.addRow(T("机床"), self.machine)
         self.post = QtWidgets.QComboBox()
@@ -264,7 +266,7 @@ class JobPanel:
         pro = cam_edition.pro_allowed()
         for c in postproc.available(kind):           # 免费版：FANUC 以外的标“专业版”，选了算的时候会写明要授权
             tag = "" if pro or c in cam_edition.FREE_POSTS else T("（专业版）")
-            self.post.addItem(posts[c]["name"] + ("" if posts[c]["verified"] else T("（未经实机验证）")) + tag, c)
+            self.post.addItem(N(posts[c]["name"]) + ("" if posts[c]["verified"] else T("（未经实机验证）")) + tag, c)
         from analysis.cam import postcfg
 
         bad = postcfg.problems()
@@ -274,7 +276,8 @@ class JobPanel:
         f.addRow(T("数控系统"), self.post)
         self.kienzle = QtWidgets.QComboBox()
         for r in power.rows():
-            self.kienzle.addItem(f"{r['key']} · {r['material_cn'] or r['material']}（ISO {r['iso_group'] or '—'}）", r["key"])
+            name = (r["material_cn"] if lang() == "zh" else "") or T(r["material"])
+            self.kienzle.addItem(T("{} · {}（ISO {}）").format(r["key"], name, r["iso_group"] or "—"), r["key"])
         self.kienzle.setCurrentIndex(max(self.kienzle.findData(job.Kienzle), 0))
         f.addRow(T("工件材料"), self.kienzle)
         self.library = QtWidgets.QComboBox()            # 示例库 + 用户刀具库（刀具库窗口建的）；也可以直接填别处的文件路径
@@ -545,7 +548,10 @@ class JobPanel:
             self.result = _busy("计算并检查", CO.calculate, self.job)
             self.job.Document.recompute()
             self.show_result()
-            self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else T("没有正式程序：看上面的检查项"))
+            pend = len(CO._js(self.job, "Result", {}).get("unconfirmed") or [])
+            self.status.setText(T("算完；可以保存程序") if json.loads(self.job.Programs or "{}") else
+                                T("程序已算好，还有 {} 项未知没确认，不能保存：在上面逐条勾选、确认").format(pend) if pend else
+                                T("没有正式程序：看上面的检查项"))
         except Exception as exc:  # noqa: BLE001
             self.status.setText(T(str(exc)))
 
@@ -1072,7 +1078,7 @@ class OpPanel:
         self.tool = QtWidgets.QComboBox()
         for x in self.lib["tools"]:
             if x["kind"] in TOOL_KINDS.get(op.OpKind, ()) or x["id"] == op.ToolId:   # 当前刀总在下拉框里（ADR-0303：免得应用时把刀清掉）
-                self.tool.addItem(f"{x['id']} · {x.get('name', x['kind'])}", x["id"])
+                self.tool.addItem(f"{x['id']} · {N(x.get('name', x['kind']))}", x["id"])
         self.tool.setCurrentIndex(max(self.tool.findData(op.ToolId), 0))
         self.tool.currentIndexChanged.connect(self.refresh)
         tf.addRow(T("刀具"), self.tool)
@@ -1304,7 +1310,28 @@ class OpPanel:
         f.addRow(T("文字左下角 Y（程序坐标）"), self.eng_y)
         f.addRow(T("文字转角 °"), self.eng_angle)
         f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
+        self.eng_wrap = spin(float(getattr(self.op, "WrapRadius", 0.0) or 0.0), 0.0, 1e4, 3)   # 缠绕刻字（ADR-0378）
+        f.addRow(T("缠绕到圆柱面：半径 mm（0 = 平面；X 沿 A 轴、Y 是弧长）"), self.eng_wrap)
+        b = QtWidgets.QPushButton(T("从选中的圆柱面取（半径、A 轴线位置）"))
+        b.clicked.connect(self._wrap_from_selection)
+        f.addRow("", b)
         self.tabs.addTab(w, T("刻字"))
+
+    def _wrap_from_selection(self):
+        """缠绕刻字：视图里选零件的圆柱面（轴线平行 X）→ 填半径、作业 A 轴线位置（ADR-0378）"""
+        from PySide import QtWidgets
+
+        faces = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+                 for n in x.SubElementNames if n.startswith("Face")]
+        if len(faces) != 1:
+            QtWidgets.QMessageBox.information(None, T("缠绕刻字"), T("先在视图里点选零件上一个圆柱面（轴线平行 X）"))
+            return
+        try:
+            CO.wrap_from_face(self.op, faces[0])
+        except CO.CamObjError as exc:
+            QtWidgets.QMessageBox.warning(None, T("缠绕刻字"), T(str(exc)))
+            return
+        self.eng_wrap.setValue(float(self.op.WrapRadius))
 
     CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
                    ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
@@ -2607,6 +2634,8 @@ class OpPanel:
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
             op.Engrave = json.dumps(self.engrave_settings(), ensure_ascii=False)
+            if hasattr(op, "WrapRadius"):
+                op.WrapRadius = self.eng_wrap.value()
         op.ToolId, op.ToolNumber = self.tool.currentData() or "", self.tno.value()
         op.Vc, op.Feed, op.Ap, op.StepOver = self.vc.value(), self.feed.value(), self.ap.value(), self.stepover.value()
         if not hasattr(op, "AllowRadial"):        # Q1、Q2 存的文档
@@ -2756,6 +2785,38 @@ class HoleSetupsCommand:
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
         msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
+
+
+class Drill5Command(HoleSetupsCommand):
+    """五轴逐孔钻（ADR-0380）：选中零件 → 所有孔（任意方向）按直径各建一道五轴逐孔钻工序，一道工序逐孔转刀轴、安全球连接"""
+
+    def GetResources(self):
+        return {"MenuText": T("五轴逐孔钻"),
+                "ToolTip": T("零件上所有方向的孔按直径各建一道工序：一道工序里逐孔转刀轴钻，孔与孔之间经安全球连接（五轴或四轴机床）")}
+
+    def run(self, obj):
+        """选中的零件 → drill5_holes 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业（机床选五轴加工中心或四轴立加），再做五轴逐孔钻")
+        return CO.drill5_holes(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = _busy("五轴逐孔钻", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 道五轴逐孔钻工序").format(len(r["ops"]))
         if r["notes"]:
             msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
@@ -3120,7 +3181,8 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             "FAP_CamRestSetups": RestSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
-            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
+            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS if k != "drill5"},
+            "FAP_CamFive_drill5": Drill5Command()}
 
 
 

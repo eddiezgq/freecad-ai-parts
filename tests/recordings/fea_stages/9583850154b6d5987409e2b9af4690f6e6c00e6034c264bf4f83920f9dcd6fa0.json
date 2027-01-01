@@ -1,0 +1,37 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "9583850154b6d5987409e2b9af4690f6e6c00e6034c264bf4f83920f9dcd6fa0",
+  "response": {
+    "id": "7499719d-542b-47bf-a6b7-575b2221ac6e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "force",
+              "quote": "pull with 12 kN",
+              "reverse": false,
+              "unit": "kN",
+              "value": 12
+            }
+          ],
+          "name": "pull",
+          "quote": "pull with 12 kN"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "unload",
+          "quote": "then unload"
+        }
+      ]
+    }
+  }
+}

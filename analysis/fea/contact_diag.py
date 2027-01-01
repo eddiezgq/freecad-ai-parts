@@ -202,6 +202,45 @@ def open_gap(slave_tris: np.ndarray, master_tris: np.ndarray, X: dict, disp: dic
     return round(float(max(0.0, signed_gaps(pts, master_tris, Xd).max())), 6)
 
 
+PRESSURE_RATIO_MAX = 2.0    # 接触压力最大值 / 零件表面自己的压应力 超过它，接触压力不能当真
+
+
+def body_pressure(slave_tris, master_tris, X: dict, stress: dict, cont: dict) -> float | None:
+    """接触面上零件内部应力的法向压应力最大值（MPa，两侧取大的）：接触压力该和它差不多。
+    CalculiX 往节点外推接触压力时，棱边处可以虚高几十倍（轮毂上沿报 275 MPa，零件内部只有 8 MPa，细则-F24 第八节）"""
+    best = None
+    for tris in (slave_tris, master_tris):
+        nrm = {}
+        for t in np.asarray(tris):
+            n, _a = _tri_normal(*(np.asarray(X[int(m)], float) for m in t[:3]))
+            for m in t:
+                nrm[int(m)] = nrm.get(int(m), 0) + n
+        for m, n in nrm.items():
+            s = stress.get(m)
+            if s is None or np.linalg.norm(n) == 0:
+                continue
+            n = n / np.linalg.norm(n)
+            xx, yy, zz, xy, yz, zx = s[:6]
+            p = -float(n @ np.array([[xx, xy, zx], [xy, yy, yz], [zx, yz, zz]]) @ n)
+            best = p if best is None else max(best, p)
+    return None if best is None else round(max(best, 0.0), 4)
+
+
+def pressure_item(pairs: list[dict]) -> dict | None:
+    """最大接触压力和零件表面自己的压应力对得上吗（细则-F24）"""
+    done = [p for p in pairs if p.get("body_pressure_mpa") is not None and (p.get("max_pressure_mpa") or 0) > 0]
+    if not done:
+        return None
+    worst = max(done, key=lambda p: p["max_pressure_mpa"] / max(p["body_pressure_mpa"], 1e-9))
+    a, b = worst["max_pressure_mpa"], worst["body_pressure_mpa"]
+    if a > PRESSURE_RATIO_MAX * b:
+        return trust.item("接触压力核对", trust.UNKNOWN,
+                          f"接触对 {worst['id']} 报的最大接触压力 {a:.4g} MPa，比零件表面自己的压应力 {b:.4g} MPa 大得多："
+                          "多半是棱边处外推出来的虚高值，不要拿它当接触压力；合力、位移、零件应力不受影响",
+                          "看零件表面的应力，或把接触棱边倒圆、加密后再算", pair=worst["id"], contact_mpa=a, body_mpa=b)
+    return trust.item("接触压力核对", trust.PASS, f"最大接触压力 {a:.4g} MPa，与零件表面自己的压应力 {b:.4g} MPa 对得上", contact_mpa=a, body_mpa=b)
+
+
 def free_body_force(nodes, ext: dict, rf: dict, springs: dict) -> np.ndarray:
     """一个零件上外载、支承反力、弹簧力的合力；它的相反数就是这个零件从接触上受的合力（零件只有这一对连接时）。
     rf 是 CalculiX 的节点力（被约束的节点上 = 支承反力 + 加在这个节点上的载荷，见 solve._constrained_rf）：

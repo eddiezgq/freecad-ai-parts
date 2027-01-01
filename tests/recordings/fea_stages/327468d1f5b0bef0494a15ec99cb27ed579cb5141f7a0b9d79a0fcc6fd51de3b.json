@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "327468d1f5b0bef0494a15ec99cb27ed579cb5141f7a0b9d79a0fcc6fd51de3b",
+  "response": {
+    "id": "cdf198b4-4f94-42ef-8917-d5d9f7170e9e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "先压到 50%",
+              "reverse": false,
+              "unit": null,
+              "value": 50
+            }
+          ],
+          "name": "压到 50%",
+          "quote": "先压到 50%"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "再压到 100%",
+              "reverse": false,
+              "unit": null,
+              "value": 100
+            }
+          ],
+          "name": "压到 100%",
+          "quote": "再压到 100%"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "再压到 100%",
+              "reverse": false,
+              "unit": null,
+              "value": 100
+            },
+            {
+              "case": "push",
+              "how": "times",
+              "quote": "然后横推 120%",
+              "reverse": false,
+              "unit": null,
+              "value": 120
+            }
+          ],
+          "name": "横推 120%",
+          "quote": "然后横推 120%"
+        }
+      ]
+    }
+  }
+}

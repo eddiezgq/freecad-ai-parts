@@ -91,6 +91,9 @@ def parse(text, m, wear_comp=False):
           "frame": None, "mt": None, "rtcp": False, "rot": {}}
     rot_ids = [] if lathe else list(m.get("rotary") or [])     # 五轴：程序里的回转轴字（ADR-0106 C3a）
     model = m.get("model") or {}
+    from analysis.cam import machine_model as _MM
+
+    ix_ax = None if lathe or not model.get("axes") else _MM.index_axis(model)   # 四轴分度的转台轴（ADR-0375）
     hx, hz = m.get("home", (m["x"][1], m["z"][1]))
     if lathe:
         st["pos"] = [hx, 0.0, hz]
@@ -530,6 +533,57 @@ def parse(text, m, wear_comp=False):
             for k in rws:
                 rot_b[k] = w[k] if st["abs"] else rot_b.get(k, 0.0) + w[k]
         nr = None if st["rtcp"] or lathe else (m.get("nonrtcp") or {}).get(st["tool"])
+        if rws and ix_ax is not None and nr is None and not st["rtcp"] and 28 not in g \
+                and (any(k in w for k in "XYZ") and st["motion"] in (0, 1) or st["motion"] == 1):   # 只写 A 的 G01 也是切削（环槽）
+            # 四轴立加联动（缠绕，ADR-0376）：机床 X Y Z、A 同时线性插补，刀尖在工件上走弯——按 A 每 1° 拆一小段，
+            # 各点工件坐标 = c + Mᵀ(A)·(p′ − c)、刀轴 = Mᵀ·Z；F 按 FANUC 合成速度（度当毫米），每小段记合成路程 deg_len
+            from analysis.cam import kinematics as _K
+
+            tgt = list(st["pos"])
+            for i, a_ in enumerate("XYZ"):
+                if a_ in w:
+                    tgt[i] = w[a_] * sc if st["abs"] else tgt[i] + w[a_] * sc
+            aid = ix_ax["id"]
+            th0, th1 = float(st["rot"].get(aid, 0.0)), float(rot_b[aid])
+            kk = max(1, math.ceil(abs(th1 - th0) / 1.0))
+            comp = math.sqrt(sum((tgt[i] - st["pos"][i]) ** 2 for i in range(3)) + (th1 - th0) ** 2)
+            cc = np.asarray(m.get("index_center_mm") or [0.0, 0.0, 0.0], float)
+
+            def _wk(j, th0=th0, th1=th1, kk=kk, tgt=tgt, cc=cc, aid=aid):
+                th = th0 + (th1 - th0) * j / kk
+                Mt = _K.rot(ix_ax["direction"], th).T
+                pp = np.array([st["pos"][i] + (tgt[i] - st["pos"][i]) * j / kk for i in range(3)])
+                return tuple(float(v) for v in cc + Mt @ (pp - cc)), tuple(float(v) for v in Mt[:, 2]), {aid: th}
+
+            prev = _wk(0)
+            for j in range(1, kk + 1):
+                cur = _wk(j)
+                moves.append({"t": "rapid" if st["motion"] == 0 else "feed", "a": prev[0], "b": cur[0], "line": ln, "tool": st["tool"],
+                              "f": st["f"], "per_rev": False, "inv": st.get("inv", False), "inv_k": kk, "deg_len": comp / kk,
+                              "css": None, "rpm": st["rpm"], "smax": st["smax"], "spin": st["spin"], "cool": st.get("cool", False),
+                              "wcs": st.get("wcs"), "tlo": st.get("tlo"),
+                              "axis": prev[1], "axis_b": cur[1], "rot_a": prev[2], "rot_b": cur[2], "index4": True})
+                prev = cur
+            st["pos"], st["rot"] = tgt, rot_b
+            Mt = _K.rot(ix_ax["direction"], th1).T
+            st["frame"] = None if abs(math.remainder(th1, 360.0)) < 1e-9 else (cc - Mt @ cc, Mt)
+            if st["motion"] == 1 and st["f"] <= 0:
+                warns.append({"line": ln, "level": "error", "text": "G01 没有进给速度 F"})
+            continue
+        if rws and ix_ax is not None and nr is None and not st["rtcp"] and not any(k in w for k in "XYZ"):
+            # 四轴分度（ADR-0375）：只转转台的段——刀不动，之后的 X Y Z 是转台转过 A 以后、以工件零点（在 A 轴线上）为原点的坐标；
+            # 记成倾斜面（工件坐标 = Mᵀ · 程序坐标，M 使工件转到当前角度），A 回 0 就取消
+            from analysis.cam import kinematics as _K
+
+            st["rot"] = rot_b
+            th = float(rot_b[ix_ax["id"]])
+            if abs(math.remainder(th, 360.0)) < 1e-9:
+                st["frame"] = None
+            else:                                        # 工件坐标 = c + Mᵀ·(p′ − c)，c 是 A 轴线上一点（设置 index_center_mm）
+                Mt = _K.rot(ix_ax["direction"], th).T
+                cc = np.asarray(m.get("index_center_mm") or [0.0, 0.0, 0.0], float)
+                st["frame"] = (cc - Mt @ cc, Mt)
+            continue
         if nr is not None and (rot_b is not None or any(k in w for k in "XYZ")) and 28 not in g:
             # 非 RTCP 的五轴联动（ADR-0106 C3c-2）：程序是机床各轴位置，按刀长、工件零点正解成工件坐标里的刀尖与刀轴；
             # 机床直线插补时刀尖走弯，按回转轴每 1° 拆一小段
@@ -865,6 +919,14 @@ def move_time(mv, m, lathe):
     车铣的铣削段（极坐标、圆柱插补）按工件坐标里的路程算：快移取最慢的直线轴，切削按每分进给（每转进给时乘主轴转速）"""
     if mv.get("inv") and mv["t"] != "rapid":       # G93：这一段用时 1 / F 分钟，与路程无关
         return 60.0 / max(mv["f"], 1e-9) / mv.get("inv_k", 1)   # 非 RTCP 回读把一段拆成 k 小段，各占 1/k
+    if mv.get("deg_len") is not None:              # 四轴联动（ADR-0376）：F 是合成速度（度当毫米），快移取最慢的轴（含 A）
+        if mv["t"] != "rapid":
+            return 60.0 * mv["deg_len"] / max(mv["f"], 1e-9)
+        rr = m["rapid"]
+        lin = [abs(mv["b"][i] - mv["a"][i]) for i in range(3)]
+        da = max((abs(float(v) - float((mv.get("rot_a") or {}).get(k, 0.0))) for k, v in (mv.get("rot_b") or {}).items()), default=0.0)
+        ra = next((float(a["rapid"]) for a in (m.get("model") or {}).get("axes", []) if a["type"] == "rotary" and "rapid" in a), None)
+        return 60.0 * max(max(lin) / min(rr.values()), da / ra if ra else 0.0)
     if mv.get("pieces"):
         L = sum(math.dist(p0, p1) for p0, p1, _w in mv["pieces"])
         if mv.get("cyl") and mv["t"] != "rapid":   # 圆柱插补的 F 是参考半径 r 处展开面上的速度：路程按 r·ΔC 算，不按刀尖半径（书 23 章②）

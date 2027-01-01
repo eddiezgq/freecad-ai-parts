@@ -45,6 +45,12 @@ def _parse(tmpl: str) -> tuple[list[str], list[str]]:
 
 
 @lru_cache(maxsize=1)
+def _names() -> dict[str, str]:
+    """内置机床、刀具、后处理的英文名（scripts/cam_names_en.py 生成）"""
+    return json.loads(Path(__file__).with_name("names_en.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
 def _table() -> tuple[dict[str, str], list[tuple[re.Pattern, re.Pattern, str, list[str]]]]:
     data = json.loads((Path(__file__).with_name("en.json")).read_text(encoding="utf-8"))
     data.update(json.loads((Path(__file__).with_name("data_en.json")).read_text(encoding="utf-8"))["names"])
@@ -61,6 +67,8 @@ def _table() -> tuple[dict[str, str], list[tuple[re.Pattern, re.Pattern, str, li
         pats.append((zh not in tails, -len("".join(lits)), re.compile("^" + lazy + "$", re.DOTALL), re.compile("^" + greedy + "$", re.DOTALL),
                      en, names))
     pats.sort(key=lambda x: x[:2])
+    for zh, en in _names().items():
+        exact.setdefault(zh, en)
     return exact, [x[2:] for x in pats]
 
 
@@ -83,6 +91,17 @@ def _ncjk(s: str) -> int:
 
 _PIECE = re.compile(r"(?<=[；。\n])")
 _END = {"；": "; ", "。": ". ", "\n": "\n"}
+
+
+def _outer(text: str) -> list[str]:
+    """按“；”“。”断句，括号里的不断（“没填……（……；企业自己定，没有缺省）”是一句）"""
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        depth += (ch in "（(") - (ch in "）)")
+        if ch in "；。" and depth <= 0:
+            out.append(text[start:i + 1])
+            start = i + 1
+    return [x for x in (*out, text[start:]) if x]
 
 
 @lru_cache(maxsize=50000)
@@ -117,8 +136,9 @@ def _tr(text: str) -> str:
                 best, score = out, n
                 if n == 0:
                     return best
-    pieces = [x for x in _PIECE.split(text) if x] if "\n" not in text else []
-    if len(pieces) > 1:
+    for pieces in (_outer(text), [x for x in _PIECE.split(text) if x]) if "\n" not in text else ():
+        if len(pieces) < 2 or score == 0:
+            continue
         out = ""
         for x in pieces:
             y = _tr(x)
@@ -208,6 +228,15 @@ def original(text: str) -> str:
 def tr(text):
     """按当前界面语言翻（界面用）"""
     out = t(text, lang())
+    remember(out, text)
+    return out
+
+
+def tr_name(text):
+    """界面上的机床、刀具、后处理名字：内置的按整个名字查英文，查不到（用户自己起的）一个字不动"""
+    if lang() != "en" or not isinstance(text, str):
+        return text
+    out = _names().get(text, text)
     remember(out, text)
     return out
 

@@ -271,10 +271,15 @@ def fact_lines(result: dict) -> list[str]:
     """给 AI 看的事实：数值项（带键）与结论项（文字，不带键）"""
     d = result["data"]
     lines = [f"整体可信度结论：{VERDICT.get(d.get('trust_verdict'))}"]
+    for r in d.get("stage_slip") or []:
+        nm = {x["stage"]: x["name"] for x in r["stages"]}
+        lines.append(f"接触 {r['pair']}：开始有地方滑的一步：{nm.get(r['first_partial'], '没有')}；整面滑动的一步：{nm.get(r['first_full'], '没有')}")
     for s in d.get("steps") or []:
         lines.append(f"分析步 {s['id']}（{TYPE_ZH.get(s['type'], s['type'])}）")
         if s.get("combination"):
             lines.append(f"  按组合 {s['combination']} 计算")
+        if s.get("stage"):
+            lines.append(f"  分步加载的第 {s['stage']['index']} 步（共 {s['stage']['of']} 步）：{s['stage']['name']}")
         if s["type"] == "static":
             tr = s.get("trust") or {}
             lines.append(f"  可信度：{VERDICT.get(tr.get('verdict'))}")
@@ -828,6 +833,8 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
               f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
         elif s["type"] == "static":
             comb = f"（按组合 {L.txt('result', b + '/combination')}）" if s.get("combination") else ""
+            if s.get("stage"):
+                comb = f"（分步加载第 {L.num('result', b + '/stage/index')} 步：{L.txt('result', b + '/stage/name')}）"
             p(f"分析步 {L.txt('result', b + '/id')}，静力{comb}：最大 von Mises 应力 {L.num('result', b + '/vm_max_mpa', 'MPa')}"
               f"（位置 {L.vec('result', b + '/vm_max_at', 'mm')}），最大位移 {L.num('result', b + '/u_max_mm', 'mm')}；"
               f"可信度 {VERDICT.get(s['trust']['verdict'])}。")
@@ -845,6 +852,19 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
             keys = DYN[s["type"]]
             got = [f"{nm} {L.num('result', f'{b}/{k}', u)}" for k, nm, u in keys if _dig(s, k) is not None]
             p(f"分析步 {L.txt('result', b + '/id')}，{_dyn_name(s)}：" + "，".join(got) + f"；可信度 {VERDICT.get(s['trust']['verdict'])}。")
+
+    slips = d.get("stage_slip") or []
+    if slips:                                                # 细则-F24：接触在哪一步开始滑
+        for i, r in enumerate(slips):
+            at = {x["stage"]: f"“{L.txt('result', f'/data/stage_slip/{i}/stages/{k}/name')}”" for k, x in enumerate(r["stages"])}
+            a, b = r["first_partial"], r["first_full"]
+            say_ = (f"{at[a]}这一步开始有地方滑，" if a and a != b else "") + (f"到{at[b]}这一步整面滑动" if b else "没有整面滑动" if a else "每一步都没有滑")
+            p(f"接触 {L.txt('result', f'/data/stage_slip/{i}/pair')}：{say_}。")
+        table(["接触对", "步", "滑动占压着部分的比例", "开着的面积比例", "最大滑移（mm）", "法向合力（N）"], [
+            [L.txt("result", f"/data/stage_slip/{i}/pair"), L.txt("result", f"/data/stage_slip/{i}/stages/{k}/name"),
+             "全部脱开" if x["slide_share"] is None else L.num("result", f"/data/stage_slip/{i}/stages/{k}/slide_share"),
+             *(L.num("result", f"/data/stage_slip/{i}/stages/{k}/{q}") for q in ("open_fraction", "max_slip_mm", "normal_force_n"))]
+            for i, r in enumerate(slips) for k, x in enumerate(r["stages"])])
 
     # 二、算例
     h("二、算例")
@@ -974,7 +994,7 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
         table(["类型", "一侧", "另一侧", "依据"], rows)
     if study.get("load_cases"):
         h("工况与组合", 2)
-        table(["工况", "名称", "类别"], [[L.txt("study", f"/load_cases/{i}/id"), L.txt("study", f"/load_cases/{i}/name"), c["kind"]]
+        table(["工况", "名称", "类别"], [[L.txt("study", f"/load_cases/{i}/id"), L.txt("study", f"/load_cases/{i}/name") if c.get("name") else "—", c["kind"]]
                                      for i, c in enumerate(study["load_cases"])])
         table(["组合", "系数", "系数出处"], [
             [L.txt("study", f"/combinations/{i}/id"),
@@ -983,8 +1003,21 @@ def build(study: dict, result: dict, out: Path, *, number: str | None = None, re
     h("分析步", 2)
     table(["分析步", "类型", "说明"], [[L.txt("study", f"/steps/{i}/id"), TYPE_ZH.get(s["type"], s["type"]),
                                    (f"组合 {L.txt('study', f'/steps/{i}/combination')}" if s.get("combination") else "")
-                                   + (f"前 {L.num('study', f'/steps/{i}/n_modes')} 阶" if "n_modes" in s else "")]
+                                   + (f"前 {L.num('study', f'/steps/{i}/n_modes')} 阶" if "n_modes" in s else "")
+                                   + (f"分 {len(s['stages'])} 步加载，见下表" if s.get("stages") else "")]
                                   for i, s in enumerate(study["steps"])])
+    for i, s in enumerate(study["steps"]):
+        if not s.get("stages"):
+            continue
+        h("分步加载", 2)
+        p("同一套网格一步接一步算，后一步从前一步的接触状态和滑移接着算。系数是这一步结束时的总量；没写的工况已撤掉。"
+          + ("螺栓在第一步之前拧到预紧力，之后锁定。" if any(c["type"] in ("bolt", "bolt_preload") for c in study.get("connections") or []) else ""))
+        move = any(x["type"] == "displacement" for x in study.get("supports") or [])
+        table(["步", "名称", "各工况的系数", *(["强制位移的系数"] if move else [])], [
+            [str(k + 1), L.txt("study", f"/steps/{i}/stages/{k}/name") if x.get("name") else x["id"],
+             "；".join(f"{c} × {L.num('study', f'/steps/{i}/stages/{k}/factors/{_esc(c)}')}" for c in x["factors"]) or "没有外载",
+             *([L.num("study", f"/steps/{i}/stages/{k}/displacement_factor") if "displacement_factor" in x else "1"] if move else [])]
+            for k, x in enumerate(s["stages"])])
 
     def mesh_notes(s, b):
         """网格怎么划的（细则-F5）：扫掠六面体 / 不能扫掠的原因、按壁厚细分、局部改直边、没细分的小圆角、坏单元位置"""

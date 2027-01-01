@@ -285,6 +285,23 @@ def test_agent_supply_tools_and_intent(env):
 
 
 # ---------------------------------------------------------------- 实验 20
+def test_injected_lot_not_taken_by_earlier_order(env):
+    """注入的“不合格”只落在老师指定的那一批：同一家更早的单先发货，也不许抢走"""
+    from hub import supply as SP
+    H, _ = env
+    db = H.db
+    try:
+        early = _po(H, BRG, "BRG-6207", 20, "PUR-ORD-T-0018")
+        lid = SP.inject(H, "teach", BRG, "王老师", bad=True, item="BRG-6207", qty=40)["lot_id"]
+        now, rng = dt.datetime.now(dt.timezone.utc), random.Random(1)
+        for i in (early, lid):                                           # 更早的单排在前面
+            SP._ship(db, "teach", db.one("select * from lot where id=%s", (i,)), now, rng, True)
+        assert db.one("select truth_bad from lot where id=%s", (lid,))["truth_bad"]
+        assert BRG not in (SP._state(db, "teach").get("inject") or {})   # 用过一次就没了
+    finally:
+        db.x("delete from lot where id = any(%s)", ([early, lid],))
+
+
 def test_lab20_flow(env):
     from hub import lab20
     from hub import supply as SP
