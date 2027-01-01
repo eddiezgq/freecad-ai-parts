@@ -2169,7 +2169,15 @@ def _case_solve(study: dict, inner: dict, mats: dict, case: str, ccx: str) -> di
     return aux
 
 
-STRAIN_NOTE = ("应变寿命是保守的筛查，不是精确预测：在公开试验上，普通强度钢多数在 3 倍以内，高强度钢可能把寿命低估 5～10 倍；"
+def _same_as_step(study: dict, names: list, auxes: dict) -> dict | None:
+    """整个算例只有这一个工况、静力步没有组合也没有分步：返回这一步的结果；否则 None"""
+    if len(study.get("load_cases") or []) != 1 or len(names) != 1:
+        return None
+    st = next((s for s in study["steps"] if s["type"] == "static" and not s.get("combination") and not s.get("stages")), None)
+    return auxes.get(st["id"]) if st else None
+
+
+STRAIN_NOTE = ("应变寿命是保守的筛查，不是精确预测：在公开试验上，普通强度钢多数在 3 倍以内，高强度钢可能把寿命低估 5～10 倍，尖缺口（应力集中系数约 4）可能低估几十倍；"
                "寿命指出现约 1～2.5 mm 裂纹，不是断裂；按中值曲线算，没有计入可靠度")
 LIMITS_STRAIN = [("应变寿命按线弹性应力加 Neuber 近似逐节点算，平均应力取局部回线的；Miner 线性累积；只算主应力方向不变的载荷；"
                   "弯曲时整个截面屈服认不出来，要另看静力核查")]
@@ -2184,7 +2192,8 @@ def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, au
     if cfg["loading"] == "history":
         from analysis.fea import fatigue_history as FH
         names = FH.channels_of(cfg)[0]
-        ax = [_case_solve(study, inner, mats, c, ccx) for c in names]
+        same = _same_as_step(study, names, auxes)          # 只有一个工况时静力步算的就是它，不再算一遍
+        ax = [same] if same else [_case_solve(study, inner, mats, c, ccx) for c in names]
         nb, pos, ev, tets = ax[0]["node_body"], ax[0]["nodes"], set.intersection(*(a["eval_nodes"] for a in ax)), ax[0].get("body_tets")
         static_ok = all(s["trust"]["verdict"] == trust.PASS for s in statics) if statics else False
         src = f"工况 {'、'.join(names)} 乘载荷历程"

@@ -162,6 +162,24 @@ The result object's "Temperatures" property gives each part's temperature range 
 
 After the run, the Analysis node gets a "Fatigue life (lg cycles)" contour pipeline, and the static result object gets a "Fatigue" property with the worst point's life, the required cycles, and pass or fail. Notch support (the FKM relative stress gradient correction) is not applied in this version, so results are on the safe side; the report says so.
 
+**Variable-amplitude loading** (F25): the loads on real parts usually vary. Define a load case, assign the loads to it, then choose "Follows load blocks or a history (variable amplitude)" in the fatigue row. There are three ways to fill it in:
+
+- **Load blocks**: one level per row. The factors multiply the loads of the case: 1 is the load as defined, a negative number is the opposite direction. The cycles are per repeat, and "required cycles" is the number of repeats of the whole set. For example, let one repeat be one day: start-stop from 1 to 0, 20 cycles; overload from 1.5 to 0, 40 cycles; for 10 years enter 3650.
+- **Import a history**: click "Import history (CSV)…". The first row holds the load case ids; each row below holds the factors at one moment. A column named time is ignored. Several load cases can each have a column and are combined in step.
+- **One sentence** (Pro): for example "20 starts a day, each with two overloads to 1.5 times, for 10 years", then click **AI: build load blocks**. The AI only splits the sentence; the program reads the numbers, multiplies and converts them, and shows how below the table. If a count or the service life is missing, it asks you and leaves the table empty. The surface and size factors are still yours to enter.
+
+Variable amplitude scales the stress by the factors, so it only works where stress is proportional to load. Studies with contact, preload, large deformation, rubber or creep are refused, with the reason. If the principal directions change with the load at highly stressed points, the conclusion is "unknown".
+
+**Strain life**: use it when there is local plasticity at a notch and the life is short (tens to hundreds of thousands of cycles). The material needs cyclic data: the library has nine materials marked "NASA specimens", plus 6061-T6. For others you can tick "Estimate from tensile strength" (steel, aluminium and titanium alloys only); the life is then for reference and the conclusion is at most "unknown".
+
+When reading the result:
+
+- It is a **conservative screening**, not an exact prediction. Against published tests, most results for ordinary-strength steel are within a factor of 3; for high-strength steel the life may be underestimated 5 to 10 times, and more at sharp notches.
+- Life means the appearance of a crack of about 1 to 2.5 mm, not fracture. To go on to fracture, use crack growth.
+- The conclusion uses the conservative Neuber method. The report also lists the Glinka energy method; the two give the life range.
+- A prediction beyond 100 million cycles is outside the range of the test data, so the conclusion is "unknown"; use the stress-life method instead.
+- If a whole section yields, the method does not hold and the conclusion is "unknown"; use an elastic-plastic analysis. Yielding of a whole section in bending is not detected, so check the static assessment yourself.
+
 **Dynamic step types** (F13): choose the type in the step table and write parameters as "name=value".
 
 - **Prestressed modal**: write "Prestress=yes" for a modal step. A static solution under the loads comes first, then the natural frequencies in that loaded state.
