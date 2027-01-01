@@ -1,0 +1,67 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "6d4b5149d5e223a5a6564c50c83f5870d8492b2bdd0ad469989ec7a1120e507c",
+  "response": {
+    "id": "msg_011CiaM1hEvZzJp23rC7Ya3y",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "先夹紧",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧",
+          "quote": "先夹紧"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "推过去",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "先夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推过去",
+          "quote": "推过去"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "推过去",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [],
+          "name": "松开夹紧",
+          "quote": "松开夹紧"
+        }
+      ]
+    }
+  }
+}

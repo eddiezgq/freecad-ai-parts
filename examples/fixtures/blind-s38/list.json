@@ -1,0 +1,173 @@
+{
+ "what": "ADR-0260 S38 第七次盲测名单（只考盘套、叉架、薄壁）：开跑前定死，不换件、不改零件；每件从头选路一次",
+ "sources": [
+  {
+   "id": "nist",
+   "source_id": "nist-engineering-design-models",
+   "repo": "https://github.com/usnistgov/engineering-design-models",
+   "commit": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a"
+  }
+ ],
+ "pick": {
+  "seed": 38,
+  "how": "NIST 库里单个实体的候选，看图分类，去掉工具、电器件、紧固件、买来的件、板和块、前几次考过的件和它们的别的版本（按面数加外形尺寸查重）；每类按种子抽",
+  "pool": {
+   "盘套": {
+    "of": 6,
+    "n": 5
+   },
+   "叉架": {
+    "of": 2,
+    "n": 2
+   },
+   "薄壁": {
+    "of": 6,
+    "n": 3
+   }
+  },
+  "note": "这个库里没考过的圆件、叉架、薄壁件只剩 14 件，抽 10 件，抽签的余地不大；叉架两件全取"
+ },
+ "goal": 6,
+ "parts": [
+  {
+   "id": "edm_part49",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/SDRC_I-DEAS/bmw/Part49.hh.sat.stp",
+   "sha256": "7e0f31befcbf8464a2afc17834233bdcf0a22f55c305df5b9115b13f8705d170",
+   "size_mm": [
+    17.0,
+    26.9,
+    26.6
+   ],
+   "faces": 15,
+   "solids": 1
+  },
+  {
+   "id": "edm_pin_gear",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/PTC/V18/asmdes18/parts/pin_gear.prt.hh.sat.stp",
+   "sha256": "8c3b7375ab5ca2a2b0e05c7f9b41cbbb0c84386770753253ccdd86d42e42f9bc",
+   "size_mm": [
+    133.9,
+    132.5,
+    35.2
+   ],
+   "faces": 92,
+   "solids": 1
+  },
+  {
+   "id": "edm_handle_collar",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/PTC/V18/reel18/areel/handle_collar.prt.hh.sat.stp",
+   "sha256": "e9af5e0b41858d684759c68f8716a7e21399186a7642f6a25bb11dc831c40ce2",
+   "size_mm": [
+    34.1,
+    25.4,
+    25.4
+   ],
+   "faces": 44,
+   "solids": 1
+  },
+  {
+   "id": "edm_bellow",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/NIST/Manfred_Osti/spectrometer/bellow/bellow.prt.hh.sat.stp",
+   "sha256": "abc048e8970fb62b59d08d8afc5daef47536fe7610071faa75eb7216f6f7b020",
+   "size_mm": [
+    101.3,
+    101.3,
+    81.5
+   ],
+   "faces": 68,
+   "solids": 1
+  },
+  {
+   "id": "edm_optics_housing",
+   "source": "nist",
+   "kind": "盘套",
+   "path": "models/CMU/seeker/seeker/optics_housing.hh.sat.stp",
+   "sha256": "8cfeb85ededb869c956934ce2474af51c6b4bb4231afafe43868bf3289c7b603",
+   "size_mm": [
+    80.0,
+    80.0,
+    110.0
+   ],
+   "faces": 27,
+   "solids": 1
+  },
+  {
+   "id": "edm_t_knob",
+   "source": "nist",
+   "kind": "叉架",
+   "path": "models/PTC/V18/reel18/areel/t_knob.prt.hh.sat.stp",
+   "sha256": "6a84f099f90082654817be57f24f90e49eea496f947a25a0ad5f60342837b377",
+   "size_mm": [
+    49.2,
+    19.1,
+    44.5
+   ],
+   "faces": 31,
+   "solids": 1
+  },
+  {
+   "id": "edm_gehaeuse",
+   "source": "nist",
+   "kind": "叉架",
+   "path": "models/STEP/STI/gehaeuse/gehaeuse.hh.sat.stp",
+   "sha256": "4611f3bbd34981655b98f1e41465ef2b92c1660b09555ab63f87e363fd6df0e2",
+   "size_mm": [
+    34.6,
+    12.8,
+    10.0
+   ],
+   "faces": 126,
+   "solids": 1
+  },
+  {
+   "id": "edm_part9",
+   "source": "nist",
+   "kind": "薄壁",
+   "path": "models/SDRC_I-DEAS/bmw/Part9.hh.sat.stp",
+   "sha256": "93933dad53af0b9407b8830cc09f49580e36d07e4663ab01f6ca91ebd8abfa1f",
+   "size_mm": [
+    190.0,
+    277.6,
+    233.0
+   ],
+   "faces": 213,
+   "solids": 1
+  },
+  {
+   "id": "edm_knob",
+   "source": "nist",
+   "kind": "薄壁",
+   "path": "models/PTC/V18/reel18/areel/knob.prt.hh.sat.stp",
+   "sha256": "0cfdf5fbfd8035205d21a45da14622fd57b3102087c7c70a09a2b4378cab5cda",
+   "size_mm": [
+    57.2,
+    26.4,
+    57.2
+   ],
+   "faces": 99,
+   "solids": 1
+  },
+  {
+   "id": "edm_housing_core",
+   "source": "nist",
+   "kind": "薄壁",
+   "path": "models/PTC/V18/mfgmill18/housing_core.prt.hh.sat.stp",
+   "sha256": "d3748ed7b85988f210b236906497a6217e69e9332c094bfefa3ae81d46f4c58c",
+   "size_mm": [
+    183.7,
+    155.9,
+    216.6
+   ],
+   "faces": 190,
+   "solids": 1
+  }
+ ]
+}

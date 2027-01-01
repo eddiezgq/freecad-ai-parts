@@ -1310,7 +1310,28 @@ class OpPanel:
         f.addRow(T("文字左下角 Y（程序坐标）"), self.eng_y)
         f.addRow(T("文字转角 °"), self.eng_angle)
         f.addRow(T("刻在 Z（程序坐标，0 = 零件顶面）"), self.eng_z)
+        self.eng_wrap = spin(float(getattr(self.op, "WrapRadius", 0.0) or 0.0), 0.0, 1e4, 3)   # 缠绕刻字（ADR-0378）
+        f.addRow(T("缠绕到圆柱面：半径 mm（0 = 平面；X 沿 A 轴、Y 是弧长）"), self.eng_wrap)
+        b = QtWidgets.QPushButton(T("从选中的圆柱面取（半径、A 轴线位置）"))
+        b.clicked.connect(self._wrap_from_selection)
+        f.addRow("", b)
         self.tabs.addTab(w, T("刻字"))
+
+    def _wrap_from_selection(self):
+        """缠绕刻字：视图里选零件的圆柱面（轴线平行 X）→ 填半径、作业 A 轴线位置（ADR-0378）"""
+        from PySide import QtWidgets
+
+        faces = [n for x in FreeCADGui.Selection.getSelectionEx() if x.Object == self.job.Model
+                 for n in x.SubElementNames if n.startswith("Face")]
+        if len(faces) != 1:
+            QtWidgets.QMessageBox.information(None, T("缠绕刻字"), T("先在视图里点选零件上一个圆柱面（轴线平行 X）"))
+            return
+        try:
+            CO.wrap_from_face(self.op, faces[0])
+        except CO.CamObjError as exc:
+            QtWidgets.QMessageBox.warning(None, T("缠绕刻字"), T(str(exc)))
+            return
+        self.eng_wrap.setValue(float(self.op.WrapRadius))
 
     CHAIN_SIDES = (("auto", "自动（走没有墙的一边）"), ("left", "左边（沿第一条选的边的方向）"), ("right", "右边（沿第一条选的边的方向）"),
                    ("outside", "外边（封闭的链）"), ("inside", "里边（封闭的链）"), ("on", "刀心在链上"))
@@ -2613,6 +2634,8 @@ class OpPanel:
             if not hasattr(op, "Engrave"):
                 op.Proxy.setup(op)
             op.Engrave = json.dumps(self.engrave_settings(), ensure_ascii=False)
+            if hasattr(op, "WrapRadius"):
+                op.WrapRadius = self.eng_wrap.value()
         op.ToolId, op.ToolNumber = self.tool.currentData() or "", self.tno.value()
         op.Vc, op.Feed, op.Ap, op.StepOver = self.vc.value(), self.feed.value(), self.ap.value(), self.stepover.value()
         if not hasattr(op, "AllowRadial"):        # Q1、Q2 存的文档
@@ -2762,6 +2785,38 @@ class HoleSetupsCommand:
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
         msg = T("建了 {} 个装夹、{} 道工序").format(len(r["setups"]), len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
+
+
+class Drill5Command(HoleSetupsCommand):
+    """五轴逐孔钻（ADR-0380）：选中零件 → 所有孔（任意方向）按直径各建一道五轴逐孔钻工序，一道工序逐孔转刀轴、安全球连接"""
+
+    def GetResources(self):
+        return {"MenuText": T("五轴逐孔钻"),
+                "ToolTip": T("零件上所有方向的孔按直径各建一道工序：一道工序里逐孔转刀轴钻，孔与孔之间经安全球连接（五轴或四轴机床）")}
+
+    def run(self, obj):
+        """选中的零件 → drill5_holes 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业（机床选五轴加工中心或四轴立加），再做五轴逐孔钻")
+        return CO.drill5_holes(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = _busy("五轴逐孔钻", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 道五轴逐孔钻工序").format(len(r["ops"]))
         if r["notes"]:
             msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
@@ -3126,7 +3181,8 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             "FAP_CamRestSetups": RestSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
-            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
+            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS if k != "drill5"},
+            "FAP_CamFive_drill5": Drill5Command()}
 
 
 

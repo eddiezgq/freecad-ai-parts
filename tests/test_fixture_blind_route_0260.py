@@ -44,3 +44,23 @@ def test_no_copyleft_geometry_in_the_repo():
     assert len(names) == 10
     assert not [f for f in (ROOT / "examples/fixtures").rglob("*") if any(n in f.name for n in names)]
     assert not [p["id"] for p in load("list.json")["parts"] if p["source"] == "mycnc" and {"size_mm", "faces"} & set(p)]
+
+
+# ---------------------------------------------------------------- S38：第七次盲测，和 S37 没成的 7 件重跑
+S38 = ROOT / "examples/fixtures/blind-s38"
+
+
+def test_s38_blind_and_rerun_are_scored_apart():
+    parts = json.loads((S38 / "list.json").read_text(encoding="utf-8"))["parts"]
+    first, again = (json.loads((S38 / f"{n}.json").read_text(encoding="utf-8")) for n in ("first", "again"))
+    assert [(r["id"], r["kind"]) for r in first["rows"]] == [(p["id"], p["kind"]) for p in parts]
+    assert {r["id"] for r in again["rows"]} == {r["id"] for r in load("first.json")["rows"] if not r["route"]}      # 重跑的正是 S37 没成的
+    assert not {r["id"] for r in again["rows"]} & {p["id"] for p in parts} and "goal" not in again["totals"]
+    assert not {p["id"] for p in parts} & {p["id"] for p in load("list.json")["parts"]}
+    for d in (first, again):
+        ok = [r for r in d["rows"] if r["route"]]
+        assert d["totals"]["of"] == len(d["rows"]) and d["totals"]["with_fixture"] == len(ok)
+        assert d["totals"]["gaps"] == dict(Counter(r["gap"] for r in d["rows"] if not r["route"]))
+        assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in d["rows"] if not r["route"])
+    t = first["totals"]
+    assert t["of"] == 10 and t["goal"] == 6 and t["met"] == (t["with_fixture"] >= 6)

@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "50ae116ce301c437e999d262973a87da650dc935730eb7e232715e4f8899b648",
+  "response": {
+    "id": "f6f54e1b-e6ee-4c37-ae20-da5b8f1667c9",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "夹紧",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "夹紧",
+          "quote": "夹紧"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "推到位",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "full",
+              "quote": "夹紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推到位",
+          "quote": "推到位"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "推到位",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "clamp",
+              "how": "times",
+              "quote": "夹紧力减到一半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "夹紧力减到一半",
+          "quote": "夹紧力减到一半"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "a427277f2ca5b3ba34d60cd9e29abcd362cf1fdd7fb5931f3f6c2af413673aa7",
+  "response": {
+    "id": "ecd72106-bb99-4da9-bb9d-3d993e3cd690",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力正向推到满值",
+          "quote": "横向力正反来回推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力反向推回",
+          "quote": "横向力正反来回推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力正向再推",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力反向再推回",
+          "quote": "横向力正反来回推两次"
+        }
+      ]
+    }
+  }
+}

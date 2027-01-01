@@ -481,10 +481,12 @@ def mesh_mm(dims: Sequence[float]) -> float:
     return round(min(max(math.hypot(*dims) / _p("mesh_div"), _p("mesh_min_mm")), _p("mesh_max_mm")), 2)
 
 
-def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: Mapping, step: str, material: str, size: float, radius: float | None = None) -> tuple[dict | None, str | None]:
-    """只夹紧的有限元算例（fea-study/1），或者搭不成的原因。radius：圆片的半径，不给按规则表"""
+def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: Mapping, step: str, material: str, size: float, radius: float | None = None, full: Mapping | None = None) -> tuple[dict | None, str | None]:
+    """只夹紧的有限元算例（fea-study/1），或者搭不成的原因。radius：圆片的半径，不给按规则表。full：扇形爪 {"r", "arc_deg"}，每处接触点管多少度，再细分到每 20 mm 一处；三块爪都加力，自己平衡，台阶只拦住零件不漂走（加 2% 的力压向台阶，不然台阶时碰时不碰，算不收敛）"""
     r, k = min(radius or math.inf, _p("contact_radius_mm")), _p("stiffness_n_per_mm")
     todo = [*((c, None) for c in bearing(contacts)), *((c, f) for c, f in zip([c for c in contacts if c["role"] == "clamp"], press, strict=True))]
+    if full:
+        todo = [*((c, None) for c in contacts if c["role"] == "support"), *spread(contacts, press[0], full)]
     if len(todo) == len(press):
         return None, "没有承压板力的支承点"
     sup, load = [], []
@@ -498,9 +500,26 @@ def study(rid: str, contacts: Sequence[Mapping], press: Sequence[float], geom: M
             m = math.hypot(*n)
             sup.append({**b, "type": "point_spring", "direction": [q / m for q in n], "normal_stiffness_n_per_mm": k, "tangential_stiffness_n_per_mm": k * _p("tangent_ratio")})
         else:
-            load.append({**b, "type": "patch_force", "vector_n": [f * q for q in n]})
+            up = next(c["normal"] for c in contacts if c["role"] == "support") if full else (0.0, 0.0, 0.0)
+            load.append({**b, "type": "patch_force", "vector_n": [f * (q - 0.02 * u) for q, u in zip(n, up, strict=True)]})
     return {"format": "fea-study/1", "name": rid, "bodies": [{"id": "part", "step_path": step, "material": material}], "supports": sup, "loads": load,
             "steps": [{"id": "clamp", "type": "static"}], "mesh": {"size_mm": size}, "time_limit_s": int(_p("time_limit_s"))}, None
+
+
+def spread(contacts: Sequence[Mapping], force: float, full: Mapping) -> list[tuple[dict, float]]:
+    """扇形爪连续贴着外圆：每处接触点绕轴线细分成几处，力均分。over：各点的力是斜的，加起来的合力才是爪力，所以每点要大一点（弧长 ÷ 弦长）"""
+    r, arc = float(full["r"]), math.radians(float(full["arc_deg"]))
+    up, m, out = next(c["normal"] for c in contacts if c["role"] == "support"), max(1, math.ceil(r * arc / float(M.chuck_table()["params"]["pie_pitch_mm"]["value"]))), []
+    for c in contacts:
+        if c["role"] == "support":
+            continue
+        n, p = c["normal"], c["point_mm"]
+        side = [up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]]
+        for k in range(m):
+            a = arc * ((2 * k + 1) / m - 1) / 2
+            q = [x * math.cos(a) + y * math.sin(a) for x, y in zip(n, side, strict=True)]
+            out.append(({**c, "face": None, "normal": q, "point_mm": [x + r * (y - z) for x, y, z in zip(p, n, q, strict=True)]}, force * float(full.get("over", 1.0)) / m))
+    return out
 
 
 def slack(straps: Mapping) -> float:
@@ -513,4 +532,4 @@ def window(stress: float, allow: float, s_star: float, required: float) -> tuple
     return round(math.ceil(required / s_star * 1e4) / 1e4, 4), round(math.floor(min(1.0, allow / stress) * 1e4) / 1e4, 4)
 
 
-__all__ = ["Firm", "bearing", "bored", "column", "face_near", "forces", "mesh_mm", "press_max", "press_min", "slack", "straight", "study", "table", "vise_force", "vise_torque", "window"]
+__all__ = ["Firm", "bearing", "bored", "column", "face_near", "forces", "mesh_mm", "press_max", "press_min", "slack", "spread", "straight", "study", "table", "vise_force", "vise_torque", "window"]

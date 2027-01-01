@@ -90,6 +90,9 @@ def plan(bodies: list, setup: dict, ccx: str) -> dict:
     solve.stage("划分网格")
     d = solve.solve_bodies(bodies, {**setup, "dry": True}, ccx)
     out = {"nodes": d["nodes"], "linear_static": d["linear_static"], "nonlinear": d["nonlinear"]}
+    if d.get("fast_contact"):                        # 接触快解法（细则-F24）：不用 CalculiX，也就不用试算；一步的耗时 × 要重放的步数
+        steps = 1 + len(setup.get("history") or [])
+        return {**out, "seconds": round(solve.fast_seconds(d["nodes"]) * steps, 1), "mb": round(solve.fast_mb(d["nodes"])), "fast_contact": True, "nonlinear": False}
     if d["nodes"] < PROBE_MIN_NODES or not (d["linear_static"] or d["nonlinear"]):
         return out
     pr = probe(bodies, setup, ccx, d["nodes"], d["linear_static"])

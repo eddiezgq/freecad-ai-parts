@@ -1,0 +1,77 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "59b61d137355151f51b4703b01f71ff4ceda294e67c22db5b9efb49e3b14bef7",
+  "response": {
+    "id": "msg_011CiaM2LWGtPe9TgszQkvae",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "横推",
+          "quote": "横推力给 4.8 千牛"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "times",
+              "quote": "压紧力减半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            },
+            {
+              "case": "push",
+              "how": "force",
+              "quote": "横推力给 4.8 千牛",
+              "reverse": false,
+              "unit": "千牛",
+              "value": 4.8
+            }
+          ],
+          "name": "压紧力减半",
+          "quote": "推完之后压紧力减半"
+        }
+      ]
+    }
+  }
+}

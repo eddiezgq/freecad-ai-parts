@@ -2654,6 +2654,36 @@ def _pre_rotated(ops: list, stock: dict) -> list:
     return out
 
 
+def _drill5_ops(ops: list, setup: dict) -> list:
+    """五轴逐孔钻（ADR-0379，对标清单 C2）：drill5 = {"holes": [{"p", "axis", "depth", "peck"?}], "f": 进给, "r_clear": R 平面离孔口,
+    "sphere": {"c", "r"}（安全球，缺省按毛坯外接球 + 10）} → 五轴联动工序（每点刀尖 + 刀轴，analysis.cam.drill5）。
+    后处理照五轴联动写：开了刀尖跟随写 G43.4 / TRAORI / M128，没开写机床各轴位置，四轴立加写转台联动（ADR-0376）"""
+    from analysis.cam import drill5 as D5
+
+    stock = setup.get("stock") or {}
+    out = []
+    for k, op in enumerate(ops, 1):
+        d5 = op.get("drill5")
+        if d5 is None:
+            out.append(op)
+            continue
+        if op.get("frame") or op.get("simul5") or "wrap" in op:
+            raise SetupError(f"第 {k} 道工序：五轴逐孔钻不能和倾斜面、五轴联动、缠绕一起用")
+        sph = d5.get("sphere") or {}
+        if sph:
+            c, R = sph["c"], float(sph["r"])
+        else:
+            if len(stock.get("box") or []) != 4 or not stock.get("height"):
+                raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：要毛坯 stock.box、height 定安全球，或写 drill5.sphere")
+            c, R = D5.safe_sphere(stock["box"], float(stock.get("top", 0.0)), float(stock["height"]))
+        try:
+            mv = D5.moves(d5.get("holes") or [], float(d5.get("f") or 0.0) or 100.0, float(d5.get("r_clear", 2.0)), c, R)
+        except D5.Drill5Error as exc:
+            raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：{exc}") from exc
+        out.append({**{key: v for key, v in op.items() if key != "drill5"}, "simul5": True, "moves": mv, "drill5_holes": len(d5["holes"])})
+    return out
+
+
 def _wrapped(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
     """缠绕（ADR-0376，对标清单 A13 第二部分）：wrap = {"radius_mm": R} 的工序，刀路在展开面上——x 沿 A 轴（工件 X）、
     y 是半径 R 处的弧长（从顶上往 +Y 量）、z 是离圆柱面的径向距离（0 = 圆柱面、负 = 切进去）。
@@ -2679,8 +2709,7 @@ def _wrapped(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
             raise SetupError(f"第 {k} 道工序（缠绕）有 {'、'.join(map(str, bad))}：缠绕只收直线走刀")
         mv = []
         for m in op.get("moves") or []:
-            if m["t"] == "comment":
-                mv.append(m)
+            if m["t"] == "comment":                  # 联动工序只收走刀，注释不带过去
                 continue
             r = R + float(m["z"])
             if r <= 0:
@@ -2871,6 +2900,9 @@ def _program(setup, mach):
         raise SetupError("program 里没有工序")
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
+    if any("drill5" in op for op in ops):             # 五轴逐孔钻（ADR-0379）：任意方向的孔一道工序逐孔转刀轴钻
+        ops = _drill5_ops(ops, setup)
+        prog["ops"] = ops
     st_info = stations(setup)
     if st_info and any(op.get("probe") for op in ops):
         raise SetupError("多工位的测头测量还没做（每个工位要各测各改，ADR-0245 第 7 条）")
@@ -3068,7 +3100,8 @@ def _program(setup, mach):
                                                    **({"adaptive": adaptive} if adaptive else {})},
            "tools": {str(k): v for k, v in tools.items()}, "generator": prog.get("generator", ""),
            "replay_in": {"kind": "mill", "stock": {"box": box, "top": top, "height": stock.get("height")},
-                         "tools": {str(k): v for k, v in tools.items()}}}
+                         "tools": {str(k): v for k, v in tools.items()},
+                         **({"index_center_mm": list(mach["index_center_mm"])} if mach.get("index_center_mm") else {})}}   # 四轴：回放按同一条 A 轴线读（ADR-0378）
     out["checks"] += fo_notes
     eng_all = [op for op in ops if op.get("engrave") and not op.get("frame")]
     if eng_all:                                       # 刻字 / 刻线（ADR-0241）：三维比对时零件模型先按这些刀路刻掉
@@ -3082,7 +3115,11 @@ def _program(setup, mach):
                 continue
             if not groups or groups[-1]["n"] != mv["tool"]:
                 groups.append({"n": mv["tool"], "tool": by_n[mv["tool"]], "moves": [[*map(float, mv["a"]), False]]})
-            groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed"])
+            if mv.get("axis") is not None:            # 四轴联动（缠绕刻字，ADR-0378）：刀轴不竖直，零件按同一刀轴刻（起点、终点刀轴）
+                groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed", *map(float, mv["axis"]),
+                                            *map(float, mv.get("axis_b") or mv["axis"])])
+            else:
+                groups[-1]["moves"].append([*map(float, mv["b"]), mv["t"] == "feed"])
         out["engrave"] = [{"tool": g_["tool"], "moves": g_["moves"]} for g_ in groups]
     if fo_info is not None:
         fo_info["time_after_s"] = round(tm["total_s"], 3)
