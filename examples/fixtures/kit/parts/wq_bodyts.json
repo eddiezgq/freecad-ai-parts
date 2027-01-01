@@ -112,17 +112,17 @@
   },
   {
    "family": "chuck",
-   "seconds": 62.7,
+   "seconds": 164.4,
    "outcome": "passed",
-   "s_star": 9.76,
+   "s_star": 10.2,
    "torque": [
-    0.4028,
-    0.7055
+    0.3855,
+    0.4698
    ],
    "pieces": 4,
    "made": 3,
    "bom": {
-    "fixture_element.fap-design.sjc-o90-35x30x26-f819911d": 3,
+    "fixture_element.fap-design.sjc-o90-60x67.5x26-p-82c590d5": 3,
     "fixture_element.roehm-gmbh.duro-m-200": 1
    }
   }

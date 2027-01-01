@@ -73,12 +73,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 0.8,
-   "outcome": "failed",
-   "why": [
-    "爪的台阶上面没有端面可托",
-    "孔 Ø60 里放不下三个 30 mm 宽的爪",
-    "孔 Ø60 里放不下三个 36 mm 宽的爪"
+   "seconds": 336.3,
+   "outcome": "passed",
+   "s_star": 8.53,
+   "torque": [
+    0.4609,
+    1.0
+   ],
+   "pieces": 2,
+   "made": 1,
+   "elements": [
+    "fixture_element.fap-design.mdk-i60-96x31-9440384a",
+    "fixture_element.hainbuch.mando-t211-3"
    ]
   },
   {

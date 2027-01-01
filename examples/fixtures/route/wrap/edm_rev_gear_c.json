@@ -1,0 +1,188 @@
+{
+ "format": "fixture-route-wrap/1",
+ "id": "edm_rev_gear_c",
+ "methods": [
+  {
+   "family": "clasp",
+   "seconds": 0.4,
+   "outcome": "failed",
+   "why": [
+    "没有两段够长、离得够远、重心在中间的外圆给抱紧座抱，又让最粗的那段露出来给刀切"
+   ]
+  },
+  {
+   "family": "arbor",
+   "seconds": 14.1,
+   "outcome": "passed",
+   "s_star": 6.29,
+   "torque": [
+    0.625,
+    1.0
+   ],
+   "pieces": 3,
+   "made": 3,
+   "bom": {
+    "fixture_element.fap-design.ab-1m8-d35-od47x25-f59-48263246": 1,
+    "fixture_element.fap-design.dbp-m8-300x200x50": 1,
+    "fixture_element.fap-design.ew-1m8-d47x20-35f02e9e": 1
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     300.0,
+     200.0,
+     50.0
+    ],
+    "holes": [
+     [
+      0.0,
+      -20.0,
+      null,
+      "心轴"
+     ],
+     [
+      0.0,
+      0.0,
+      null,
+      "心轴"
+     ],
+     [
+      0.0,
+      20.0,
+      null,
+      "心轴"
+     ]
+    ],
+    "box": [
+     -45.792,
+     -40.934,
+     45.792,
+     40.934
+    ],
+    "feet": []
+   }
+  },
+  {
+   "family": "pocket",
+   "seconds": 41.9,
+   "outcome": "passed",
+   "s_star": 41.8,
+   "torque": [
+    0.0941,
+    1.0
+   ],
+   "pieces": 10,
+   "made": 10,
+   "bom": {
+    "fixture_element.fap-design.css-m8-80x30x20-a40-z55-52aaeb11c7": 4,
+    "fixture_element.fap-design.dbp-m8-400x400x50": 1,
+    "fixture_element.fap-design.fs-m8-128x120x52.5-c52ddacb": 1,
+    "fixture_element.fap-design.hb-m8-85x30x25-r": 4
+   },
+   "studs": {
+    "stud-m8x125": 4
+   },
+   "plate": {
+    "thread": "M8",
+    "size_mm": [
+     400.0,
+     400.0,
+     50.0
+    ],
+    "holes": [
+     [
+      -18.0,
+      -143.5,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      18.0,
+      -143.5,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -18.0,
+      -118.5,
+      null,
+      "压板1 后端平顶垫块"
+     ],
+     [
+      18.0,
+      -118.5,
+      null,
+      "压板2 后端平顶垫块"
+     ],
+     [
+      -18.0,
+      -68.5,
+      null,
+      "压板1"
+     ],
+     [
+      18.0,
+      -68.5,
+      null,
+      "压板2"
+     ],
+     [
+      -34.0,
+      -2.0,
+      null,
+      "仿形座"
+     ],
+     [
+      34.0,
+      2.0,
+      null,
+      "仿形座"
+     ],
+     [
+      -18.0,
+      68.5,
+      null,
+      "压板4"
+     ],
+     [
+      18.0,
+      68.5,
+      null,
+      "压板3"
+     ],
+     [
+      -18.0,
+      118.5,
+      null,
+      "压板4 后端平顶垫块"
+     ],
+     [
+      18.0,
+      118.5,
+      null,
+      "压板3 后端平顶垫块"
+     ],
+     [
+      -18.0,
+      143.5,
+      null,
+      "压板4 后端平顶垫块"
+     ],
+     [
+      18.0,
+      143.5,
+      null,
+      "压板3 后端平顶垫块"
+     ]
+    ],
+    "box": [
+     -64.0,
+     -162.5,
+     64.0,
+     162.5
+    ],
+    "feet": []
+   }
+  }
+ ]
+}

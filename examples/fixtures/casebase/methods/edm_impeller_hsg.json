@@ -73,19 +73,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 27.6,
-   "outcome": "passed",
-   "s_star": 11.3,
+   "seconds": 52.5,
+   "outcome": "crushed",
+   "s_star": 10.5,
    "torque": [
-    0.3479,
-    0.437
+    0.3744,
+    0.2185
+   ],
+   "why": [
+    "会压坏：单子上的最大力矩、压力取上限时，零件最大应力 717 MPa，许用 157 MPa（Q235（没给材料，按它假定））；要不压坏，夹紧力最多用到最大的 22%，可是至少要 37% 才夹得住。材料屈服强度要到 403 MPa 这套才能用"
    ],
    "pieces": 4,
-   "made": 3,
-   "elements": [
-    "fixture_element.fap-design.sjc-o89.312-35x30x40-40506f23",
-    "fixture_element.roehm-gmbh.duro-m-200"
-   ]
+   "made": 3
   },
   {
    "family": "soft",

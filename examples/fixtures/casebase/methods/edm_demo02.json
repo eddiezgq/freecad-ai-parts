@@ -86,7 +86,7 @@
   },
   {
    "family": "chuck",
-   "seconds": 0.1,
+   "seconds": 0.2,
    "outcome": "failed",
    "why": [
     "没有竖直的圆柱面，卡盘夹不住",

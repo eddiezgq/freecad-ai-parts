@@ -112,12 +112,12 @@
   },
   {
    "family": "chuck",
-   "seconds": 23.9,
+   "seconds": 26.6,
    "outcome": "passed",
-   "s_star": 8.61,
+   "s_star": 7.3,
    "torque": [
-    0.4566,
-    1.0
+    0.5386,
+    0.8102
    ],
    "pieces": 4,
    "made": 3,

@@ -73,20 +73,11 @@
   },
   {
    "family": "chuck",
-   "seconds": 5.0,
-   "outcome": "unknown",
-   "torque": [
-    null,
-    null
-   ],
+   "seconds": 68.9,
+   "outcome": "failed",
+   "s_star": 0.474,
    "why": [
-    "压不压得坏没有结论：夹得住的倍数没有上限（靠反力自锁），最少要拧多紧定不了，压不压得坏判不了：要人看"
-   ],
-   "pieces": 4,
-   "made": 3,
-   "elements": [
-    "fixture_element.fap-design.sjc-o60-35x30x40-a78cf31b",
-    "fixture_element.roehm-gmbh.duro-m-200"
+    "夹得住只有 0.474 倍，要求 3.93 倍"
    ]
   },
   {
