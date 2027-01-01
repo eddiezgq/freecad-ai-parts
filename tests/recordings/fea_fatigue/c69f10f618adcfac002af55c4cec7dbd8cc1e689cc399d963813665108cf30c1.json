@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "c69f10f618adcfac002af55c4cec7dbd8cc1e689cc399d963813665108cf30c1",
+  "response": {
+    "id": "msg_011Cic1E4yeFehbV3N65xp4C",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "100 times per day",
+            "value": 100
+          },
+          "max": {
+            "how": "full",
+            "quote": "Full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Full load 100 times per day",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load",
+          "quote": "Full load 100 times per day"
+        }
+      ],
+      "life": {
+        "quote": "for 8 years",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "five days a week",
+          "times": null,
+          "value": 5
+        },
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "7e3ccd99f9da2c2ee2859956c40dfd7c40110cb1a03dd31b8af1e5fa066c644e",
+  "response": {
+    "id": "msg_011Cic1BNL6PCdz9BENibfBj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天从 1 千牛变到 6 千牛 40 次",
+            "value": 40
+          },
+          "max": {
+            "how": "force",
+            "quote": "6 千牛",
+            "unit": "千牛",
+            "value": 6
+          },
+          "min": {
+            "how": "force",
+            "quote": "1 千牛",
+            "unit": "千牛",
+            "value": 1
+          },
+          "name": "径向力循环",
+          "quote": "径向力每天从 1 千牛变到 6 千牛 40 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "07364b0087c51dcba3e215fd8c27e482052b5f12e40da1ebfaee2e817b95a3a7",
+  "response": {
+    "id": "msg_011Cic1JxKBm8M2NRdAgwDqd",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "\"Many times a day\" doesn't give a number. How many times a day is the part loaded?"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

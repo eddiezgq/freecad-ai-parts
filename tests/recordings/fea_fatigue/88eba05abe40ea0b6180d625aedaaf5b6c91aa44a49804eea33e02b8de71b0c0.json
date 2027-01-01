@@ -1,0 +1,50 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "88eba05abe40ea0b6180d625aedaaf5b6c91aa44a49804eea33e02b8de71b0c0",
+  "response": {
+    "id": "msg_011Cic1EzBSfjefTG15Dehhn",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "500 times a day",
+            "value": 500
+          },
+          "max": {
+            "how": "force",
+            "quote": "Loaded to 10 kN",
+            "unit": "kN",
+            "value": 10
+          },
+          "min": {
+            "how": "none",
+            "quote": "released",
+            "unit": null,
+            "value": null
+          },
+          "name": "load and release",
+          "quote": "Loaded to 10 kN and released 500 times a day"
+        }
+      ],
+      "life": {
+        "quote": "for 3 years",
+        "unit": "year",
+        "value": 3
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

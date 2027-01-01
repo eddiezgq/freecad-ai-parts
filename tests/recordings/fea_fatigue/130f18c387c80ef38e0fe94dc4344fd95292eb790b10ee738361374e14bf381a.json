@@ -1,0 +1,74 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "130f18c387c80ef38e0fe94dc4344fd95292eb790b10ee738361374e14bf381a",
+  "response": {
+    "id": "msg_011Cic1JZgAVb35qbKfnUDC9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "Ten full-load cycles a day",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Ten full-load cycles a day.",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full-load cycle",
+          "quote": "Ten full-load cycles a day."
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "month",
+            "quote": "Once a month",
+            "value": 1
+          },
+          "max": {
+            "how": "plus",
+            "quote": "overloaded by 30%",
+            "unit": null,
+            "value": 30
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Once a month it is overloaded by 30%.",
+            "unit": null,
+            "value": null
+          },
+          "name": "Overload",
+          "quote": "Once a month it is overloaded by 30%."
+        }
+      ],
+      "life": {
+        "quote": "Design life 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

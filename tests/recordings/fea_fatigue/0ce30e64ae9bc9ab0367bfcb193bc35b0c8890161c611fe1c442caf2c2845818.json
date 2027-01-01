@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "0ce30e64ae9bc9ab0367bfcb193bc35b0c8890161c611fe1c442caf2c2845818",
+  "response": {
+    "id": "msg_011Cic1CHgKjk4Mh8s1KSXDQ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每分钟 30 次满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载循环",
+          "quote": "每分钟 30 次满载"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        "载荷次数是按每分钟给的，但没说每天工作多长时间（每天几小时、每周几天、每年多少天），请补充。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

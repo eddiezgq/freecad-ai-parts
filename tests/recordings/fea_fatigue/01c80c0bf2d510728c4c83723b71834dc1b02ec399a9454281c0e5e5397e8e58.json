@@ -1,0 +1,74 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "01c80c0bf2d510728c4c83723b71834dc1b02ec399a9454281c0e5e5397e8e58",
+  "response": {
+    "id": "msg_011Cic1G7yH5PUpzcgZN2SZk",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "plus",
+            "quote": "超载 20%",
+            "unit": null,
+            "value": 20
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 30 次,其中每次启动超载 20%"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": 1,
+            "per": "each",
+            "quote": "波动 100 下",
+            "value": 100
+          },
+          "max": {
+            "how": "times",
+            "quote": "1.1 倍",
+            "unit": null,
+            "value": 1.1
+          },
+          "min": {
+            "how": "times",
+            "quote": "0.8",
+            "unit": null,
+            "value": 0.8
+          },
+          "name": "运行波动",
+          "quote": "运行时再以满载的 0.8 到 1.1 倍波动 100 下"
+        }
+      ],
+      "life": {
+        "quote": "用 6 年",
+        "unit": "year",
+        "value": 6
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

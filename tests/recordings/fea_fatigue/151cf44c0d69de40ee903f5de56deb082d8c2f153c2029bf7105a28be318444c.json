@@ -1,0 +1,28 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "151cf44c0d69de40ee903f5de56deb082d8c2f153c2029bf7105a28be318444c",
+  "response": {
+    "id": "msg_011Cic1FDpEUkhoMagMgVnSi",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "换模次数是“每班 6 次”,一天两班。我只能照抄原话的数、不能相乘,也没有“每班”这种计数单位。请问两班合起来每天换模一共多少次?",
+        "每年工作多少天(或每周几天)?"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

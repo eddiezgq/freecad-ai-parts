@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "5bed4e5cbfd9161980fa91a52c5814f8aaf9e5162d7b01e7c03484dc4978c288",
+  "response": {
+    "id": "msg_011Cic1AjmAPMgdowYiXFQD6",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "每小时 60 次",
+            "value": 60
+          },
+          "max": {
+            "how": "full",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "工作载荷循环",
+          "quote": "每小时 60 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年开 300 天",
+          "times": null,
+          "value": 300
+        },
+        "hours_per_day": {
+          "quote": "两班倒，每班 8 小时",
+          "times": 2,
+          "value": 8
+        }
+      }
+    }
+  }
+}

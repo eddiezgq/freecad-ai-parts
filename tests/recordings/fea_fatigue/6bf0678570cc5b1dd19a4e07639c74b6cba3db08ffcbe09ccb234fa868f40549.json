@@ -1,0 +1,74 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "6bf0678570cc5b1dd19a4e07639c74b6cba3db08ffcbe09ccb234fa868f40549",
+  "response": {
+    "id": "msg_011Cic1EXXZeZU5N7hno2i8g",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "About 15 starts a day",
+            "value": 15
+          },
+          "max": {
+            "how": "full",
+            "quote": "15 starts a day",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "15 starts a day",
+            "unit": null,
+            "value": null
+          },
+          "name": "start",
+          "quote": "About 15 starts a day"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "week",
+            "quote": "once a week",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "twice the load",
+            "unit": null,
+            "value": 2
+          },
+          "min": {
+            "how": "none",
+            "quote": "emergency stop",
+            "unit": null,
+            "value": null
+          },
+          "name": "emergency stop",
+          "quote": "an emergency stop at twice the load once a week"
+        }
+      ],
+      "life": {
+        "quote": "for 20 years",
+        "unit": "year",
+        "value": 20
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

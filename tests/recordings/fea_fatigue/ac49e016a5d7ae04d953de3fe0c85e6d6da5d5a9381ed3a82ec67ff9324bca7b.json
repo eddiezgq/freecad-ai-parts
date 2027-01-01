@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "ac49e016a5d7ae04d953de3fe0c85e6d6da5d5a9381ed3a82ec67ff9324bca7b",
+  "response": {
+    "id": "msg_011Cic1AZxZ6xqZJiw5fd31k",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟加载 12 次",
+            "value": 12
+          },
+          "max": {
+            "how": "full",
+            "quote": "加载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "加载",
+          "quote": "每分钟加载 12 次"
+        }
+      ],
+      "life": {
+        "quote": "寿命 3 年",
+        "unit": "year",
+        "value": 3
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "每周 5 天",
+          "times": null,
+          "value": 5
+        },
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "每天工作 8 小时",
+          "times": null,
+          "value": 8
+        }
+      }
+    }
+  }
+}

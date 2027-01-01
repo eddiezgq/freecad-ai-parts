@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "9e5c65e13eb82f8269d95f0b8ccf98a42fa4c7b7c4d97810b7df3a663a0ee25d",
+  "response": {
+    "id": "msg_011Cic1EEHymisBZy1EA7CuM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "total",
+            "quote": "2 million cycles",
+            "value": 2000000
+          },
+          "max": {
+            "how": "full",
+            "quote": "100% load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "20%",
+            "unit": null,
+            "value": 20
+          },
+          "name": "Load cycling",
+          "quote": "2 million cycles between 20% and 100% load in total"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}
