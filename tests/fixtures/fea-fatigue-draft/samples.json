@@ -1,0 +1,566 @@
+{
+ "note": "一句话排载荷谱的样例（细则-F25）。total = 整个寿命里的总次数；holdout = 只用来验收、不用来改提示词的留出样例",
+ "models": {
+  "bracket": {
+   "cases": [
+    {
+     "id": "work",
+     "name": "工作载荷",
+     "what": "力，合力 8000 N，方向 -z",
+     "force_n": 8000
+    }
+   ],
+   "displacement": null,
+   "bolts": false
+  },
+  "shaft": {
+   "cases": [
+    {
+     "id": "torque",
+     "name": "扭矩",
+     "what": "扭矩",
+     "force_n": null
+    },
+    {
+     "id": "side",
+     "name": "径向力",
+     "what": "力，合力 5000 N，方向 +y",
+     "force_n": 5000
+    }
+   ],
+   "displacement": null,
+   "bolts": false
+  },
+  "bracket_en": {
+   "cases": [
+    {
+     "id": "work",
+     "name": "Working load",
+     "what": "力，合力 8000 N，方向 -z",
+     "force_n": 8000
+    }
+   ],
+   "displacement": null,
+   "bolts": false
+  }
+ },
+ "samples": [
+  {
+   "id": "S1",
+   "model": "bracket",
+   "statement": "每天启停 20 次，每次过载两下到 1.5 倍，要用 10 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 73000
+     },
+     {
+      "case": "work",
+      "max": 1.5,
+      "min": 0,
+      "total": 146000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "model": "bracket",
+   "statement": "每天满载 50 次，用 5 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 91250
+     }
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "model": "bracket",
+   "statement": "一天开关机三次，要用八年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 8760
+     }
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "model": "bracket",
+   "statement": "总共要经受 100 万次满载循环",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 1000000.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S5",
+   "model": "bracket",
+   "statement": "每分钟加载 12 次，每天工作 8 小时，每周 5 天，寿命 3 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 4492800
+     }
+    ]
+   }
+  },
+  {
+   "id": "S6",
+   "model": "bracket",
+   "statement": "设备两班倒，每班 8 小时，每小时 60 次，一年开 300 天，要用 10 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 2880000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S7",
+   "model": "bracket",
+   "statement": "载荷在满载上下波动 10%，每分钟 30 次，每天 10 小时，用 2 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1.1,
+      "min": 0.9,
+      "total": 13140000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S8",
+   "model": "shaft",
+   "statement": "电机正反转，每天 200 次，用 5 年，看扭矩",
+   "answer": {
+    "blocks": [
+     {
+      "case": "torque",
+      "max": 1,
+      "min": -1,
+      "total": 365000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S9",
+   "model": "shaft",
+   "statement": "径向力每天从 1 千牛变到 6 千牛 40 次，用 10 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "side",
+      "max": 1.2,
+      "min": 0.2,
+      "total": 146000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "model": "bracket",
+   "statement": "每天启停 10 次，每个月有一次 2 倍的冲击，要用 15 年",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 54750
+     },
+     {
+      "case": "work",
+      "max": 2,
+      "min": 0,
+      "total": 180
+     }
+    ]
+   }
+  },
+  {
+   "id": "S11",
+   "model": "bracket",
+   "statement": "每天启停 20 次，要用多久还没定",
+   "answer": {
+    "ask": [
+     "多久",
+     "总共",
+     "几年",
+     "寿命",
+     "年限"
+    ]
+   }
+  },
+  {
+   "id": "S12",
+   "model": "bracket",
+   "statement": "每分钟 30 次满载，用 5 年",
+   "answer": {
+    "ask": [
+     "小时",
+     "工作多"
+    ]
+   }
+  },
+  {
+   "id": "S13",
+   "model": "bracket",
+   "statement": "每天启停 20 次，偶尔过载到 1.5 倍，要用 10 年",
+   "answer": {
+    "ask": [
+     "过载",
+     "偶尔",
+     "次数",
+     "多少次",
+     "几次"
+    ]
+   }
+  },
+  {
+   "id": "S14",
+   "model": "bracket",
+   "statement": "每天启停 20 次，用 10 年，工作温度 150 度",
+   "answer": {
+    "ask": [
+     "150",
+     "温度"
+    ]
+   }
+  },
+  {
+   "id": "S15",
+   "model": "bracket_en",
+   "statement": "The machine starts and stops 20 times a day, and each start has two overloads to 1.5 times. It must last 10 years.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 73000
+     },
+     {
+      "case": "work",
+      "max": 1.5,
+      "min": 0,
+      "total": 146000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S16",
+   "model": "bracket_en",
+   "statement": "Full load 100 times per day, five days a week, for 8 years.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 208000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S17",
+   "model": "bracket_en",
+   "statement": "It sees 2 million cycles between 20% and 100% load in total.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0.2,
+      "total": 2000000.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S18",
+   "model": "bracket_en",
+   "statement": "The load reverses 30 times per minute, 16 hours a day, and the part must survive 1 year.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": -1,
+      "total": 10512000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S19",
+   "model": "bracket_en",
+   "statement": "About 15 starts a day plus an emergency stop at twice the load once a week, for 20 years.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 109500
+     },
+     {
+      "case": "work",
+      "max": 2,
+      "min": 0,
+      "total": 1042.857142857143
+     }
+    ]
+   }
+  },
+  {
+   "id": "S20",
+   "model": "bracket_en",
+   "statement": "Loaded to 10 kN and released 500 times a day for 3 years.",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1.25,
+      "min": 0,
+      "total": 547500
+     }
+    ]
+   }
+  },
+  {
+   "id": "S21",
+   "model": "bracket",
+   "statement": "每班换模 6 次，每次换模都要加满载，一天两班，用 10 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 43800
+     }
+    ]
+   }
+  },
+  {
+   "id": "S22",
+   "model": "bracket",
+   "statement": "每两天满载一次，要用 20 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 3650
+     }
+    ]
+   }
+  },
+  {
+   "id": "S23",
+   "model": "bracket",
+   "statement": "每天启停 30 次，其中每次启动超载 20%，运行时再以满载的 0.8 到 1.1 倍波动 100 下，用 6 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1.2,
+      "min": 0,
+      "total": 65700
+     },
+     {
+      "case": "work",
+      "max": 1.1,
+      "min": 0.8,
+      "total": 6570000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S24",
+   "model": "bracket",
+   "statement": "吊具一年用 250 天，每天吊 80 次，每次都是满载，设计寿命 12 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 240000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S25",
+   "model": "bracket",
+   "statement": "每周满载试验 2 次，每年再做 1 次 1.25 倍的超载试验，用 25 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 2607.1428571428573
+     },
+     {
+      "case": "work",
+      "max": 1.25,
+      "min": 0,
+      "total": 25
+     }
+    ]
+   }
+  },
+  {
+   "id": "S26",
+   "model": "shaft",
+   "statement": "径向力来回摆动，每天 1000 次，要用 7 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "side",
+      "max": 1,
+      "min": -1,
+      "total": 2555000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S27",
+   "model": "bracket",
+   "statement": "振动 5 Hz，满载，用 1 年",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "小时",
+     "工作多"
+    ]
+   }
+  },
+  {
+   "id": "S28",
+   "model": "bracket",
+   "statement": "每天加载 40 次到 6 千牛，卸到 2 千牛，用 5 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 0.75,
+      "min": 0.25,
+      "total": 73000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S29",
+   "model": "bracket_en",
+   "statement": "A press runs 8 hours a day at 20 strokes per minute, 300 days a year, for 5 years; every stroke goes from zero to full load.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 14400000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S30",
+   "model": "bracket_en",
+   "statement": "Ten full-load cycles a day. Once a month it is overloaded by 30%. Design life 10 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 36500
+     },
+     {
+      "case": "work",
+      "max": 1.3,
+      "min": 0,
+      "total": 120
+     }
+    ]
+   }
+  },
+  {
+   "id": "S31",
+   "model": "bracket_en",
+   "statement": "The load varies plus or minus 15% around full load 1,000,000 times in total.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1.15,
+      "min": 0.85,
+      "total": 1000000.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "S32",
+   "model": "bracket_en",
+   "statement": "It gets loaded many times a day for 10 years.",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "how many",
+     "times",
+     "cycles"
+    ]
+   }
+  }
+ ]
+}
