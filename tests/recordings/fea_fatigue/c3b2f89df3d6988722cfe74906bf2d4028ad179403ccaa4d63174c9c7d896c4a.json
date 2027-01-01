@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "c3b2f89df3d6988722cfe74906bf2d4028ad179403ccaa4d63174c9c7d896c4a",
+  "response": {
+    "id": "msg_011Cic4cYCTpT2sCM8s7zbHe",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "Every day the load swings between 4 kN and 8 kN 150 times",
+            "value": 150
+          },
+          "max": {
+            "how": "force",
+            "quote": "8 kN",
+            "unit": "kN",
+            "value": 8
+          },
+          "min": {
+            "how": "force",
+            "quote": "4 kN",
+            "unit": "kN",
+            "value": 4
+          },
+          "name": "Daily load swing",
+          "quote": "Every day the load swings between 4 kN and 8 kN 150 times"
+        }
+      ],
+      "life": {
+        "quote": "12 years",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

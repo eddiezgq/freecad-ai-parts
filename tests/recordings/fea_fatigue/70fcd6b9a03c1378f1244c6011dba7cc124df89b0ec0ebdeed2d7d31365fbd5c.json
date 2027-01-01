@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "70fcd6b9a03c1378f1244c6011dba7cc124df89b0ec0ebdeed2d7d31365fbd5c",
+  "response": {
+    "id": "msg_011Cic4WihaEfRYde9Fa6hnY",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班加满载 15 次",
+            "value": 15
+          },
+          "max": {
+            "how": "full",
+            "quote": "加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载加载",
+          "quote": "每班加满载 15 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "三班倒",
+          "value": 3
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "c9c7f59890a554e503795c917c6bfa99a01302f3b42b10f07890efec107f9f03",
+  "response": {
+    "id": "msg_011Cic4W6mLaTFFEGQ12VHRj",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "many times a day",
+            "value": 0
+          },
+          "max": {
+            "how": "full",
+            "quote": "It gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "Daily loading",
+          "quote": "It gets loaded many times a day"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "count",
+          "text": "How many times per day is the part loaded? \"Many times a day\" is not a number I can use."
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

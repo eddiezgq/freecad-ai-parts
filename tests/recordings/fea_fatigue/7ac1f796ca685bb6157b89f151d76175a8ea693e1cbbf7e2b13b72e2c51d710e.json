@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "7ac1f796ca685bb6157b89f151d76175a8ea693e1cbbf7e2b13b72e2c51d710e",
+  "response": {
+    "id": "msg_011Cic4bUyTkBec3XHagA8Qq",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "load",
+          "text": "“每天给轴加热 5 次”是热（温度）载荷，清单里只有扭矩（torque）和径向力（side）两个工况，没有对应的热工况，所以我没有硬配。请问加热产生的载荷怎么处理？需要补一个热工况，还是加热时轴实际受的是扭矩或径向力？"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

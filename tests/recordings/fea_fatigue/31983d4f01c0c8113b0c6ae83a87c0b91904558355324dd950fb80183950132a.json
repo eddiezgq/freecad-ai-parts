@@ -1,0 +1,53 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "31983d4f01c0c8113b0c6ae83a87c0b91904558355324dd950fb80183950132a",
+  "response": {
+    "id": "msg_011Cic4YwkwjBxJugjf9ARM8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        }
+      ],
+      "life": null,
+      "questions": [
+        {
+          "about": "life",
+          "text": "这个零件要用多久?原话说还没定,请给一个设计寿命(几年/几个月等),或者给出总次数。"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

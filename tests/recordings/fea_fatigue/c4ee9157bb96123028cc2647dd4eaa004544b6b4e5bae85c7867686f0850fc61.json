@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "c4ee9157bb96123028cc2647dd4eaa004544b6b4e5bae85c7867686f0850fc61",
+  "response": {
+    "id": "msg_011Cic4X6gANzHMqfojqfTXt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班夹紧 120 次",
+            "value": 120
+          },
+          "max": {
+            "how": "full",
+            "quote": "夹紧",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "夹紧",
+          "quote": "每班夹紧 120 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        {
+          "about": "shifts",
+          "text": "次数是按每班说的，但没说每天几班。请问夹具每天工作几班？"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

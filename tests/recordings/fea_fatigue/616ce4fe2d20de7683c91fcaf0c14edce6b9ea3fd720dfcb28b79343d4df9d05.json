@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "616ce4fe2d20de7683c91fcaf0c14edce6b9ea3fd720dfcb28b79343d4df9d05",
+  "response": {
+    "id": "msg_011Cic4bnNxzxM7Y2cNU75yH",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "90 times a shift",
+            "value": 90
+          },
+          "max": {
+            "how": "full",
+            "quote": "lifts a full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "The arm lifts a full load 90 times a shift",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load lift",
+          "quote": "The arm lifts a full load 90 times a shift"
+        }
+      ],
+      "life": {
+        "quote": "for 7 years",
+        "unit": "year",
+        "value": 7
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "three shifts a day",
+          "value": 3
+        }
+      }
+    }
+  }
+}

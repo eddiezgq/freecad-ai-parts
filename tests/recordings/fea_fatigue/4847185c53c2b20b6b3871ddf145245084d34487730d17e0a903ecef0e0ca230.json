@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "4847185c53c2b20b6b3871ddf145245084d34487730d17e0a903ecef0e0ca230",
+  "response": {
+    "id": "msg_011Cic4Mk9dVh8tTC2CbWvtr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "torque",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 200 次",
+            "value": 200
+          },
+          "max": {
+            "how": "full",
+            "quote": "电机正反转",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "正反转",
+            "unit": null,
+            "value": null
+          },
+          "name": "正反转",
+          "quote": "电机正反转,每天 200 次"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
