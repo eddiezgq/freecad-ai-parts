@@ -2790,6 +2790,38 @@ class HoleSetupsCommand:
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
+class Drill5Command(HoleSetupsCommand):
+    """五轴逐孔钻（ADR-0380）：选中零件 → 所有孔（任意方向）按直径各建一道五轴逐孔钻工序，一道工序逐孔转刀轴、安全球连接"""
+
+    def GetResources(self):
+        return {"MenuText": T("五轴逐孔钻"),
+                "ToolTip": T("零件上所有方向的孔按直径各建一道工序：一道工序里逐孔转刀轴钻，孔与孔之间经安全球连接（五轴或四轴机床）")}
+
+    def run(self, obj):
+        """选中的零件 → drill5_holes 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业（机床选五轴加工中心或四轴立加），再做五轴逐孔钻")
+        return CO.drill5_holes(jobs[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            r = _busy("五轴逐孔钻", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        msg = T("建了 {} 道五轴逐孔钻工序").format(len(r["ops"]))
+        if r["notes"]:
+            msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
+
+
 class RestSetupsCommand(HoleSetupsCommand):
     """五轴残料开粗（ADR-0258）：选中零件 → 顶面往下铣不到的残料按方向归组，机床够得着的方向各建一个倾斜面装夹，加三维残料开粗"""
 
@@ -3149,7 +3181,8 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
             "FAP_CamRestSetups": RestSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
-            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS}}
+            **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS if k != "drill5"},
+            "FAP_CamFive_drill5": Drill5Command()}
 
 
 
