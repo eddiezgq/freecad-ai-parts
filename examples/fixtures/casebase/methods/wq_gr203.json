@@ -67,12 +67,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 1.0,
-   "outcome": "failed",
+   "seconds": 1301.4,
+   "outcome": "unknown",
+   "s_star": 4.99,
+   "torque": [
+    null,
+    null
+   ],
    "why": [
-    "没有竖直的圆柱面，卡盘夹不住",
-    "孔 Ø35 不在库里卡盘的夹持范围里"
-   ]
+    "压不压得坏没有结论：算了 1200 秒没算完，到时间停下"
+   ],
+   "pieces": 2,
+   "made": 1
   },
   {
    "family": "soft",

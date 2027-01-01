@@ -85,7 +85,7 @@
   },
   {
    "family": "chuck",
-   "seconds": 0.2,
+   "seconds": 1.3,
    "outcome": "failed",
    "why": [
     "端面下面还伸出 120.7 mm，碰到卡盘面",

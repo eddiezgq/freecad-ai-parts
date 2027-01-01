@@ -237,18 +237,18 @@
  },
  "result": {
   "assembled": true,
-  "seconds": 4.571,
+  "seconds": 27.15,
   "locating": "pass",
   "hold": {
    "status": "pass",
    "illustrative": true,
-   "s_star": 8.47,
+   "s_star": 8.66,
    "required": 3.9312
   },
   "aux": 0,
   "cover": 1.0,
   "crush": {
-   "status": "pass",
+   "status": "fail",
    "by": "fem",
    "material": "Q235",
    "assumed": true,
@@ -256,19 +256,19 @@
    "allow_mpa": 156.7,
    "share_of": "force",
    "dent": {
-    "pressure_mpa": 77.8,
+    "pressure_mpa": 155.6,
     "limit_mpa": 392.4,
     "where": "软爪"
    },
-   "stress_mpa": 327.0,
+   "stress_mpa": 654.0,
    "meshes": [
     {
      "size_mm": 6.46,
-     "stress_mpa": 301.0
+     "stress_mpa": 602.1
     },
     {
      "size_mm": 4.31,
-     "stress_mpa": 327.0
+     "stress_mpa": 654.0
     }
    ],
    "where_mm": [
@@ -276,10 +276,10 @@
     6.88,
     -19.19
    ],
-   "torque_low": 0.4642,
-   "torque_high": 0.4792,
-   "yield_need_mpa": 227.7,
-   "seconds": 27.5
+   "torque_low": 0.454,
+   "torque_high": 0.2396,
+   "yield_need_mpa": 445.4,
+   "seconds": 52.8
   }
  },
  "rules": {
@@ -288,8 +288,5 @@
   "illustrative-cutting": "4",
   "contact-wrench": "1",
   "clamp-friction": "1"
- },
- "trust": {
-  "level": "illustrative"
  }
 }

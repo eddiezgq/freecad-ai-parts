@@ -82,7 +82,7 @@
   },
   {
    "family": "chuck",
-   "seconds": 1.1,
+   "seconds": 29.5,
    "outcome": "failed",
    "why": [
     "外圆 Ø292.1 不在库里卡盘的夹持范围里",

@@ -236,7 +236,9 @@ def test_new_families_only_serve_parts_nothing_else_holds():
     rows = {r["id"]: r for r in json.loads((ROOT / "examples/fixtures/route/route.json").read_text(encoding="utf-8"))["rows"]}
     done = {f.stem for f in (RT.HOME / "wrap").glob("*.json")}
     used = {i for i, r in rows.items() if r["route"] and r["family"] in RT.WRAP}
-    assert len(done) == 30 and used <= done and all(rows[i]["route"] == "special" and rows[i]["make"] for i in used)
-    assert all(rows[i]["family"] in RT.WRAP for i in done if rows[i]["route"])
-    for i in done - used:
+    # 30 件，加 S39 卡盘重算后掉出来的叶轮壳、倒档齿轮
+    assert len(done) == 32 and used <= done and all(rows[i]["route"] == "special" and rows[i]["make"] for i in used)
+    now = {"edm_handle_shaft", "edm_shaft_62"}                # 以前五条路都不通，S39 有了弹簧夹头，现成夹具就能夹
+    assert {i for i in done if rows[i]["route"] and rows[i]["family"] not in RT.WRAP} == now and all(rows[i]["route"] == "ready" for i in now)
+    for i in done - used - now:
         assert "两半抱紧座" in rows[i]["skipped"][-1]["why"] and "端面压紧心轴" in rows[i]["skipped"][-1]["why"], i

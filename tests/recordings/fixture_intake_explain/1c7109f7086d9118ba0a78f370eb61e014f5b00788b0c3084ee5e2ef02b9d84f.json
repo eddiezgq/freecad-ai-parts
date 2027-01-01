@@ -1,0 +1,16 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fixture-intake-explain/1",
+  "request_key": "1c7109f7086d9118ba0a78f370eb61e014f5b00788b0c3084ee5e2ef02b9d84f",
+  "response": {
+    "id": "msg_011Cib62Kbxabj4VpTpAEVh9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "next": "能补的清单是空的，库里没有能补上的东西，所以这不是补件能解决的，没有哪一样可选。建议先核实单子上的材料和力矩、压力取值是否准确，再判断下一步。",
+      "pick": 0,
+      "why": "{{g1}}：夹具拼出来了，也能把零件夹住，但按单子上的最大力矩、压力取上限来算，零件上的最大应力（单位面积上受的力）超过了许用应力（材料允许承受的上限）。材料单子上没给，程序是按Q235假定的。能保证不压坏的夹紧力上限，比刚好夹得住所需的最小夹紧力还低，所以夹轻了零件会松动，夹重了又会被压坏，两头都够不着。"
+    }
+  }
+}

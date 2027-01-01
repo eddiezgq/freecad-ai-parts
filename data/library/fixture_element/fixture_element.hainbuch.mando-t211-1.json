@@ -1,0 +1,174 @@
+{
+  "id": "fixture_element.hainbuch.mando-t211-1",
+  "category": "fixture_element",
+  "vendor": "HAINBUCH GmbH Spannende Technik",
+  "model": "MANDO T211 - 1",
+  "license": "params-only",
+  "status": "active",
+  "params": {
+    "element_kind": {
+      "value": "chuck",
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Mandrel MANDO T211, size 1"
+      },
+      "condition": "胀套心轴：定中心和夹紧是同一件"
+    },
+    "layer": {
+      "value": "holding",
+      "method": "computed",
+      "confidence": 1.0,
+      "reviewed": false,
+      "source": {
+        "formula": "按种类定：压紧件是夹持层（ADR-0177 第 2 条）"
+      }
+    },
+    "clamping_force_n": {
+      "value": 42000.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Max radial clamping force 42 kN"
+      },
+      "condition": "绕一圈的总和，扳手力矩 20 N·m 时"
+    },
+    "max_tightening_torque_nm": {
+      "value": 20.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Max actuating torque BC 20 Nm"
+      }
+    },
+    "grip_internal_range_mm": {
+      "value": [
+        26.0,
+        38.0
+      ],
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Clamping range A 26–38 mm"
+      },
+      "condition": "换胀套"
+    },
+    "grip_length_mm": {
+      "value": 26.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Max clamping length AG 26"
+      }
+    },
+    "mandrel_protrusion_mm": {
+      "value": 51.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Length H 51"
+      }
+    },
+    "draw_bolt_head_height_mm": {
+      "value": 11.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Draw bolt head height HZ 11"
+      }
+    },
+    "stop_diameter_mm": {
+      "value": 69.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：End-stop outer Ø AZ 69"
+      }
+    },
+    "length_mm": {
+      "value": 140.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Outer Ø AW 140（最小的法兰）"
+      }
+    },
+    "width_mm": {
+      "value": 140.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Outer Ø AW 140（最小的法兰）"
+      }
+    },
+    "height_mm": {
+      "value": 99.0,
+      "method": "manual",
+      "confidence": 0.9,
+      "reviewed": false,
+      "source": {
+        "doc": "src-hainbuch-mando-t211",
+        "note": "数据表：Size 1：Total length I 150 − Length H 51"
+      },
+      "condition": "从法兰背面到挡环安装面，两个数相减"
+    }
+  },
+  "ports": [],
+  "envelope": {
+    "parts": [
+      {
+        "shape": "box",
+        "z_start_mm": 0,
+        "length_mm": {
+          "value": 150.0,
+          "source": {
+            "formula": "= 高"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "width_mm": {
+          "value": 140.0,
+          "source": {
+            "formula": "= 长"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "height_mm": {
+          "value": 140.0,
+          "source": {
+            "formula": "= 宽"
+          },
+          "method": "computed",
+          "confidence": 1.0,
+          "reviewed": false
+        },
+        "label": "body"
+      }
+    ]
+  },
+  "note": "参数取自厂商公开数据表；法兰、固定在机床工作台上的螺钉没有录"
+}
