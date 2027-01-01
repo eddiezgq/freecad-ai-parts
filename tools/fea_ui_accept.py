@@ -2320,7 +2320,9 @@ def row_7_11_3():
     f.write_text("time,side\n" + "\n".join(f"{i * 0.01:g},{a / top:.6f}" for i, a in enumerate(x)) + "\n", encoding="utf-8")
     png = setup_panel(an, {"Shaft": "AISI4340-hard"}, ["static|"], mesh_size=1.45, cases=[("side", "Side load", "operating")], load_case={"Force": "side"},
                       fatigue={**STRAIN, "from": "", "cycles_required": "1000", "csv": f})
-    out, more = _run_no_refine(an, timeout=7200)
+    n0 = len(ESTIMATES)
+    out = run(an, timeout=12000)                     # 收敛核查要算完：没核查过的应力不给疲劳结论（2027-01-01 第一次验收是“未知”）
+    more = [out["box"]["png"], *(e["png"] for e in ESTIMATES[n0:])]
     fa = _fatigue_of(out)
     st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
     pipe = [q for q in doc.Objects if q.TypeId == "Fem::FemPostPipeline" and q.Name.endswith("_Fatigue")]
@@ -2331,6 +2333,8 @@ def row_7_11_3():
     checks = [fact("网格 25 万节点以上", (st.get("nodes") or 0) >= 250_000, str(st.get("nodes"))),
               fact("历程 2000 点都读进来了", (fa.get("history") or {}).get("points") == 2000, str(fa.get("history"))),
               fact("疲劳计算 ≤ 60 s（不含应力求解）", 0 < (fa.get("seconds") or 0) <= 60, f"{fa.get('seconds')} s；整个计算 {out['seconds']} s"),
+              fact("收敛核查算完，给出疲劳结论", fa.get("verdict") in ("pass", "fail"), f"{fa.get('verdict')}：{str(fa.get('text'))[:200]}；"
+                   + "；".join(f"{t['name']} {t['verdict']} {t.get('text')}" for t in (st.get("trust") or {}).get("items") or [] if t["verdict"] != "pass")[:400]),
               fact("寿命云图", bool(pipe)), fact("报告里有循环分布图和寿命范围", pic, f"{size} 字节"),
               fact("寿命在试验数据范围内（总循环 ≤ 1 亿次）", 0 < ((fa.get("history") or {}).get("life_total_cycles") or 0) <= 1e8, str(fa.get("text"))[:200])]
     return row("7.11.3", "真零件 30 万节点、2000 点历程", checks, pngs, scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": out["peak_mb"]})
