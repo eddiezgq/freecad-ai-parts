@@ -539,6 +539,21 @@ sources:
         title: MyCNC V4 整机 STEP（cad/step/MyCNC_V4.step）
         version: 提交 5846dce3f98311d8d9032bb9582e95d1b7261ef6（2026-12-30 取；拆出的单件各自的 SHA-256 在 examples/fixtures/blind-s37/list.json）
         url: https://github.com/mallemann/mycnc
+  - id: open-mech-100
+    vendor: 华威大学 Javier Munguia（Open Mechanical 3D Models Dataset，Zenodo）
+    url: https://zenodo.org/records/24167336
+    terms_url: https://zenodo.org/records/24167336
+    categories: [workpiece_model]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-12-31 核实 Zenodo 页面：按 CC BY 4.0 发布，研究、商用都可以，引用时写 DOI 10.5281/zenodo.24167336。
+      模型是本科生做的机械零件，图纸已去掉姓名。D35 没有模型。
+    documents:
+      - id: src-open-mech-100-step
+        title: 3D STEP Files collection.zip（99 个 STEP，MD5 638c9af8c950d2d4299092fb0cde072a）
+        version: V1.0（2026-11-12 发布，2026-12-31 取；用到的单件 SHA-256 在 examples/fixtures/blind-s39/list.json）
+        url: https://zenodo.org/records/24167336
   - id: wenquest-parts
     vendor: 问渠（张国庆的 wenquest 仓库与本仓库的示例零件）
     url: https://github.com/eddiezgq/WenQuest

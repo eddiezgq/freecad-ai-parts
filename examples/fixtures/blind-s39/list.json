@@ -1,0 +1,175 @@
+{
+ "what": "ADR-0260 S39 第八次盲测名单（只考盘套、叉架、薄壁）：开跑前定死，不换件、不改零件；每件从头选路一次",
+ "program": "3feeb599",
+ "sources": [
+  {
+   "id": "open-mech-100",
+   "source_id": "open-mech-100",
+   "record": "https://zenodo.org/records/24167336",
+   "file": "3D STEP Files collection.zip",
+   "md5": "638c9af8c950d2d4299092fb0cde072a"
+  }
+ ],
+ "pick": {
+  "seed": 39,
+  "how": "这套数据 99 个模型，单个实体的 87 个逐个看图分类；去掉紧固件、弹簧、卡簧、开口销、轮胎、杆件焊接件、带螺杆的组合件，去掉最长边不到 40 mm 或超过 400 mm 的；每类按种子抽",
+  "pool": {
+   "盘套": {
+    "of": 29,
+    "n": 4
+   },
+   "叉架": {
+    "of": 14,
+    "n": 3
+   },
+   "薄壁": {
+    "of": 22,
+    "n": 3
+   }
+  },
+  "note": "新来源，以前一件都没用过；多数是学生方程式赛车的轮毂、立柱、制动盘和压环"
+ },
+ "goal": 6,
+ "parts": [
+  {
+   "id": "om_d03",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "path": "D03.step",
+   "sha256": "cd15a5013c627e906e16b3d4b6c88862b9c12f4fef3c0797476a214e2a360420",
+   "size_mm": [
+    139.7,
+    139.7,
+    137.3
+   ],
+   "faces": 294,
+   "solids": 1
+  },
+  {
+   "id": "om_d18",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "path": "D18.step",
+   "sha256": "9fd36f2268e27cedc9ac2232d6ff96e1415b845da6f756cce7ce10ae2cc22fbf",
+   "size_mm": [
+    34.4,
+    106.0,
+    106.0
+   ],
+   "faces": 456,
+   "solids": 1
+  },
+  {
+   "id": "om_d23",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "path": "D23.step",
+   "sha256": "ffc2c558138fd90e00acf1d8876157c055066b7bcf46e113d5b926aa5a93d7c2",
+   "size_mm": [
+    152.3,
+    102.3,
+    102.4
+   ],
+   "faces": 782,
+   "solids": 1
+  },
+  {
+   "id": "om_d38",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "path": "D38.step",
+   "sha256": "1439f55f7bce40b2a68aadfacc201bf16bf51d897c2a82365333b828a504dc4b",
+   "size_mm": [
+    50.0,
+    93.0,
+    95.3
+   ],
+   "faces": 84,
+   "solids": 1
+  },
+  {
+   "id": "om_d20",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "path": "D20.step",
+   "sha256": "0e42d345ec9cb1d74e411a5cc6a71f60c4658bb970faf036e62e0f568186deb0",
+   "size_mm": [
+    158.2,
+    275.0,
+    70.9
+   ],
+   "faces": 196,
+   "solids": 1
+  },
+  {
+   "id": "om_d32",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "path": "D32.step",
+   "sha256": "1ef6085ebffc13ab97697111f41a065e4c5484c514f75fc871d31a9b81740825",
+   "size_mm": [
+    76.5,
+    145.0,
+    202.0
+   ],
+   "faces": 127,
+   "solids": 1
+  },
+  {
+   "id": "om_d99",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "path": "D99.step",
+   "sha256": "3c9bb7371b51174d9c4bce8c62bcbcb31cf3c72f178cb209293c174b8dcf9a8e",
+   "size_mm": [
+    135.5,
+    77.9,
+    182.0
+   ],
+   "faces": 394,
+   "solids": 1
+  },
+  {
+   "id": "om_d01",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "path": "D01.step",
+   "sha256": "7fd34a02a876e6b6e1d2cb9215a4e9b371ec46524c69b53a7ce4b4747b6224d8",
+   "size_mm": [
+    225.0,
+    225.0,
+    4.2
+   ],
+   "faces": 146,
+   "solids": 1
+  },
+  {
+   "id": "om_d85",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "path": "D85.step",
+   "sha256": "5a1dd95c68c5e26771c300bfd1726ef5326f65df3fa7d0e79f4bc1ada3da51fd",
+   "size_mm": [
+    4.0,
+    127.7,
+    127.7
+   ],
+   "faces": 11,
+   "solids": 1
+  },
+  {
+   "id": "om_d90",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "path": "D90.step",
+   "sha256": "5211487371d6b1a69a54a4ca7ea50665ad014c12b812487df68909c1d27cb987",
+   "size_mm": [
+    156.0,
+    158.0,
+    2.0
+   ],
+   "faces": 213,
+   "solids": 1
+  }
+ ]
+}
