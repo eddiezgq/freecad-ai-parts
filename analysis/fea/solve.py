@@ -21,6 +21,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -2620,11 +2621,110 @@ def _raise_penalty_if_soft(out, bodies, setup, ccx, workdir):
     return again
 
 
+class _UseGeneral(RuntimeError):
+    """快解法不适用或没收敛，而求解器是自动选的"""
+
+
+FAST = "FAST_CONTACT"            # 结果里 solver 一栏写的名字：只在接触面上迭代的解法（细则-F24）
+
+
+def fast_mb(n: int) -> float:
+    """接触快解法的内存（MB）：32 万节点实测 2.2～2.5 GB（细则-F24 第八节）"""
+    return 400 + 0.0072 * n
+
+
+def fast_seconds(n: int) -> float:
+    """接触快解法一步的耗时：32 万节点 224～464 秒、3.6 万节点 26 秒（细则-F24 第八节），按节点数正比，取慢的一侧"""
+    return 0.0014 * n
+
+
+def fast_reason(setup, Bs, conns, bolts, links, rigid, soft_rp) -> str | None:
+    """这个模型能不能用接触快解法：能 → None，不能 → 为什么"""
+    from analysis.fea import contact_fast as CF
+    if not any(c["type"] == "contact" for c in conns):
+        return "没有接触"
+    if not CF.AVAILABLE:
+        return "没装 numba"
+    for on, why in ((setup.get("nlgeom"), "大变形"), (setup.get("dynamic"), "瞬态"), (setup.get("creep"), "蠕变"),
+                    (setup.get("frequency") or setup.get("buckle"), "模态、屈曲"), (setup.get("rates_only") or setup.get("stop_after_s"), "求极限载荷"),
+                    (bolts, "实体螺栓的预紧截面（请改用螺栓连接）"), (rigid or soft_rp, "远端点"),
+                    (any(B.get("plastic") for B in Bs), "弹塑性"), (any(B["mat"].get("hyper") for B in Bs), "橡胶"),
+                    (any(B["mat"].get("ortho") for B in Bs), "各向异性材料"), (any(B.get("hexes") is not None for B in Bs), "六面体网格"),
+                    (any(B["delta_t"] or B.get("temps") for B in Bs), "温度载荷"), (any(B.get("dsprings") for B in Bs), "点弹簧"),
+                    (any(B.get("crack") for B in Bs), "裂纹")):
+        if on:
+            return why
+    return None
+
+
+def _nodal_loads(Bs) -> dict:
+    """面上的载荷与体力合成的节点力"""
+    out = {}
+    for B in Bs:
+        for part in (B["forces"], B["body_f"]):
+            for n, f in part.items():
+                out[int(n)] = out.get(int(n), 0) + np.asarray(f, float)
+    return out
+
+
+def _run_fast(Bs, conns, links, setup, frd=None) -> dict:
+    """接触快解法：分步加载时先按顺序加前面各步。不适用、没收敛：自动选的改走 CalculiX，指定的、分步的照实报"""
+    from analysis.fea import contact_fast as CF
+    past = setup.get("_past") or []
+    mesh = [B["tets"].tobytes() for B in Bs]
+    if any(x["mesh"] != mesh for x in past):
+        raise RuntimeError("分步加载各步的网格不一样，历史接不上")
+    stages = [(x["forces"], x["dsp"]) for x in past] + [(_nodal_loads(Bs), [d for B in Bs for d in B["dsp"]])]
+    t0 = time.monotonic()
+    limit = setup.get("hard_limit_s") or (None if interactive_flag() else setup.get("time_limit_s", TIME_LIMIT_S))
+
+    def stop():
+        if CANCEL.is_set():
+            raise Cancelled("已停止，没有留下结果")
+        if limit and time.monotonic() - t0 > limit:
+            raise TooBig(f"计算超过 {limit:.0f} 秒：请把网格尺寸调大")
+    n = sum(len(B["ntags"]) for B in Bs)
+    avail = available_mb()
+    if avail is not None and fast_mb(n) > MEM_SHARE * avail:
+        raise TooBig(f"{n} 个节点估计要 {fast_mb(n):.0f} MB 内存，本机可用 {avail:.0f} MB：请把网格尺寸调大，或换内存更大的机器")
+    try:
+        out = CF.solve(Bs, conns, links, stages, float(setup.get("travel_mm") or 0.0),
+                       lambda _i, _r: progress(getattr(_stage, "text", None) or "求解", time.monotonic() - t0), stop)
+    except (CF.NotSuitable, CF.NoConvergence) as e:
+        if setup.get("history") or setup.get("staged") or (os.environ.get("FAP_CONTACT_SOLVER") or setup.get("contact_solver")) == "fast":
+            raise RuntimeError(f"求解失败：接触快解法：{e}") from None
+        raise _UseGeneral(str(e)) from None
+    out["peak_mb"] = _peak_mb(types.SimpleNamespace(pid=os.getpid(), _handle=-1))      # 在本进程里算：本进程的峰值（-1 = 当前进程的句柄）
+    if frd:
+        CF.write_frd(frd, *out["mesh"], out["blocks"])
+    return out
+
+
+def _use_fast(setup, why) -> bool:
+    want = os.environ.get("FAP_CONTACT_SOLVER") or setup.get("contact_solver") or "auto"
+    if want == "fast" and why:
+        raise ValueError(f"指定了接触快解法，但这个模型用不了：{why}")
+    return want != "general" and not why
+
+
+def _past_loads(setup, ccx, workdir) -> list:
+    """分步加载：前面各步在同一套网格上的节点力与强制位移（细则-F24 第八节第 2 步）"""
+    out = []
+    for bs in setup["history"]:
+        out.append(_solve_bodies_once(bs, {**{k: v for k, v in setup.items() if k not in ("history", "keep_dir", "probes")}, "loads_only": True}, ccx, workdir))
+    return out
+
+
 def solve_bodies(bodies, setup, ccx, workdir=None):
     """见 _solve_bodies_once。迭代法算出的结果先核对反力平衡：误差超过 ITER_BALANCE_TOL（迭代停得太早，多见于约束弱、
     方程病态的模型；12-12 厚壁圆筒只限切向时 CHOLESKY 力误差 5.5 %）就改用直接法重算并写明；直接法放不下就照原样交回，
     由可信度核查的反力平衡一项判不通过"""
-    out = _solve_bodies_once(bodies, setup, ccx, workdir)
+    if setup.get("history") and "_past" not in setup:
+        setup = {**setup, "_past": _past_loads(setup, ccx, workdir)}
+    try:
+        out = _solve_bodies_once(bodies, setup, ccx, workdir)
+    except _UseGeneral as e:                        # 自动选的快解法算着发现不适用、收不拢：改走 CalculiX（细则-F24 决定 2）
+        out = _solve_bodies_once(bodies, {**setup, "contact_solver": "general", "_fast_failed": str(e)}, ccx, workdir)
     if isinstance(out, dict):                       # 只划网格 / 试算
         return out
     out = _raise_penalty_if_soft(out, bodies, setup, ccx, workdir)
@@ -2844,20 +2944,30 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                 dynamic = {**dynamic, "_floor": fl}
                 setup = {**setup, "dynamic": dynamic}
         linear_static = not (creep or dynamic or frequency or buckle or contact or nonlin or bolts or any(L.get("adj") for L in links))
+        why_not = fast_reason(setup, Bs, conns, bolts, links, rigid, soft_rp)
+        fast = _use_fast(setup, why_not)
+        if (setup.get("history") or setup.get("staged")) and not fast:
+            raise ValueError("分步加载要用接触快解法，这个模型用不了：" + (setup.get("_fast_failed") or why_not or "指定了 CalculiX"))
+        if setup.get("loads_only"):                # 分步加载：只要这一步的载荷
+            return {"forces": _nodal_loads(Bs), "dsp": [d for B in Bs for d in B["dsp"]], "mesh": [B["tets"].tobytes() for B in Bs]}
         if setup.get("dry"):                       # 只划网格、数节点（试算外推用，细则-F3 第二节第 3 条）
-            return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin)}
-        solver, solver_note = pick_solver(n_nodes, linear_static)
-        if setup.get("solver") and (linear_static or not setup["solver"].startswith("ITERATIVE")):
+            return {"nodes": n_nodes, "elements": n_el, "linear_static": linear_static, "nonlinear": bool(nonlin), "fast_contact": fast}
+        solver, solver_note = (FAST, "") if fast else pick_solver(n_nodes, linear_static)
+        if contact and not fast:
+            why = setup.get("_fast_failed") or why_not
+            solver_note = (f"接触没有用快解法（{why}），用 CalculiX" if why else "按要求用 CalculiX") + ("；" + solver_note if solver_note else "")
+        if setup.get("solver") and not fast and (linear_static or not setup["solver"].startswith("ITERATIVE")):
             solver, solver_note = setup["solver"], setup.get("solver_note") or ""
         superpose = bool(bolts or any(L.get("adj") for L in links)) and not (contact or nonlin or frequency or buckle or dynamic or creep)
         # 误差估计（细则-F14 决定 4）：线性静力、全是四面体、单元不太多（.dat 每单元 4 行）
         want_err = bool(setup.get("error_estimate")) and linear_static and not any(B["mat"].get("ortho") for B in Bs) and n_el <= ERROR_MAX_ELEMENTS \
             and all(B.get("hexes") is None and len(B["tets"]) for B in Bs)
-        _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
-                     frequency=frequency, prestress=prestress, solver=solver, links=links,
-                     tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic, error_print=want_err,
-                     bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep, remote=(rigid, soft_rp))
-        _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links, remote=(rigid, soft_rp))
+        if not fast:
+            _write_multi(os.path.join(tmp, "job.inp"), Bs, conns, bolts, contact, nlgeom=nlgeom, buckle=buckle, sup_sets=sup_sets,
+                         frequency=frequency, prestress=prestress, solver=solver, links=links,
+                         tref=float(setup.get("reference_temperature_c", 20.0)), superpose=superpose, accel_dirs=setup.get("accel_dirs") or (), dynamic=dynamic,
+                         error_print=want_err, bulk_scale=float(setup.get("bulk_scale") or 1.0), creep=creep, remote=(rigid, soft_rp))
+            _verify_multi(os.path.join(tmp, "job.inp"), Bs, loads_too=not (frequency and not prestress), links=links, remote=(rigid, soft_rp))
         held.release()                             # 网格与输入文件已写好，gmsh 用完：求解时让别的线程划网格（细则-F3 第 5 条并排算）
         if setup.get("probe"):                     # 试算：同一个网格分别用这几种求解器算，记耗时与内存峰值
             return {"nodes": n_nodes, "elements": n_el, "runs": _probe_runs(ccx, tmp, setup["probe"], setup)}
@@ -2867,16 +2977,22 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         slow = None
         if dynamic:
             return _direct_result(ccx, tmp, setup, Bs, conns, 2 if (bolts or any(L.get("adj") for L in links)) else 1, n_nodes, n_el, t0)
-        try:
-            stop_s = setup.get("stop_after_s")             # 求塑性极限：到时限就停，用已收敛到的载荷（细则-F16 决定 4）
-            r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"),
-                     watch=(lambda t: t < stop_s and not _load_stuck(os.path.join(tmp, "job.sta"))) if stop_s else None)
-            stuck = bool(stop_s) and (_load_stuck(os.path.join(tmp, "job.sta")) or (r.returncode != 0 and not r.stopped))
-            if stop_s and r.stopped and r.seconds < stop_s and not stuck:
-                raise Cancelled("已停止，没有留下结果")
-        except SlowIterative as e:
-            slow = str(e)
-            r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")
+        done = None
+        if fast:
+            done = _run_fast(Bs, conns, links, setup, os.path.join(tmp, "job.frd") if setup.get("keep_dir") else None)
+            r = subprocess.CompletedProcess([ccx], 0, stdout="", stderr="")
+            r.seconds, r.peak_mb = done["seconds"], done["peak_mb"]
+        else:
+            try:
+                stop_s = setup.get("stop_after_s")             # 求塑性极限：到时限就停，用已收敛到的载荷（细则-F16 决定 4）
+                r = _ccx(ccx, tmp, setup.get("time_limit_s", TIME_LIMIT_S), budget, setup.get("hard_limit_s"),
+                         watch=(lambda t: t < stop_s and not _load_stuck(os.path.join(tmp, "job.sta"))) if stop_s else None)
+                stuck = bool(stop_s) and (_load_stuck(os.path.join(tmp, "job.sta")) or (r.returncode != 0 and not r.stopped))
+                if stop_s and r.stopped and r.seconds < stop_s and not stuck:
+                    raise Cancelled("已停止，没有留下结果")
+            except SlowIterative as e:
+                slow = str(e)
+                r = subprocess.CompletedProcess([ccx], 1, stdout="no convergence", stderr="")
         if solver.startswith("ITERATIVE") and "no convergence" in r.stdout:
             # 迭代法没收敛（CalculiX 报“*ERROR in PCG: no convergence”）：放得下就改直接法重算，并照实写进说明
             avail = available_mb()
@@ -2906,7 +3022,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         partial = False
         if nonlin and (r.returncode != 0 or "*ERROR" in r.stdout) and history and os.path.exists(frd):
             partial = True                                          # 没算完全部载荷：如实报算到哪一成（塑性垮塌或不收敛）
-        elif r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout:
+        elif not fast and (r.returncode != 0 or not os.path.exists(frd) or "*ERROR" in r.stdout):
             err = [x for x in (r.stdout + r.stderr).splitlines() if "ERROR" in x or "error" in x]
             hint = "；可能有零件没有被约束住（只靠无摩擦接触时会整体滑动）" if contact else ""
             raise RuntimeError("求解失败：" + ("；".join(err[-3:]) or (r.stdout + r.stderr)[-400:]) + hint)
@@ -2953,9 +3069,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                         "nodes": n_nodes, "elements": n_el, "seconds": round(time.time() - t0, 1)}
             return {"rates": _frd_rates(frd, last), "completed": not partial, "nodes": n_nodes, "elements": n_el,
                     "seconds": round(time.time() - t0, 1)}
-        blocks = _read_blocks(frd, upto)
-        bolt_sof = _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
-        aux = _read_dat_nodes(dat, "LKAUX") if links or rigid or soft_rp else {}
+        blocks = done["blocks"] if fast else _read_blocks(frd, upto)
+        bolt_sof = {} if fast else _read_dat_sof(dat, {f"BS{bl['k']}" for bl in bolts})
+        aux = done["aux"] if fast else _read_dat_nodes(dat, "LKAUX") if links or rigid or soft_rp else {}
         if superpose:                                    # 线性模型的螺栓预紧：两步相加（见 _write_multi 的 superpose）
             blocks, bolt_sof, aux = _superpose(frd, dat, blocks, bolt_sof, aux, links)
         disp, stress, forc = blocks.get("DISP", {}), blocks.get("STRESS", {}), blocks.get("FORC", {})
@@ -3233,7 +3349,7 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         press = [v[3] for v in cont.values() if len(v) > 3]
         stats["contact"] = {"max_pressure_mpa": round(float(max(press)), 4) if press else 0.0,
                             "nodes_in_contact": int(sum(1 for x in press if x > 1e-9)), "pairs": []}
-        for c in conns:                                 # ADR-0249 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
+        for c, exact in zip(conns, done["pairs"] if done else [None] * len(conns), strict=True):      # ADR-0249 F2-7：每个接触对的法向合力、最大压力位置、从面网格尺寸（估接触区分辨率）
             if c["type"] != "contact":
                 continue
             ta = np.concatenate([Bs[c["a_body"]]["conn"][f] for f in c["a_faces"]])
@@ -3250,6 +3366,9 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
             pr = stats["contact"]["pairs"][-1]
             tb = np.concatenate([Bs[c["b_body"]]["conn"][f] for f in c["b_faces"]])
             pr.update(CD.pair_status(ta, P, cont, float(c.get("mu") or 0.0), areas))       # 细则-F4 决定 4：状态、穿透、滑移
+            if exact:                                       # 快解法按积分点的精确统计（节点值只用来画云图）
+                pr.update(exact)
+            pr["body_pressure_mpa"] = CD.body_pressure(ta, tb, P, stress, cont)
             pr["max_gap_mm"] = CD.open_gap(ta, tb, P, disp, cont)
             pr["contact_local_h_mm"] = round(_mean_edge(ta, P), 4)
             if c.get("initial"):
@@ -3288,7 +3407,10 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
                     json.dump({"points_mm": surface["positions"].tolist(), "triangles": surface["triangles"].tolist(),
                                "error": surface["error"].tolist()}, fh)
     stats["solver"] = solver
-    stats["solver_version"] = ccx_version(ccx)                 # 细则-F4：结果里记下求解器版本
+    if fast:
+        stats["contact_iterations"], stats["load_splits"] = done["iterations"], done["parts"]
+    else:
+        stats["solver_version"] = ccx_version(ccx)             # 细则-F4：结果里记下求解器版本
     if solver_note:
         stats["solver_note"] = solver_note
     stats["solve_seconds"] = round(r.seconds, 2)           # 这一次求解本身（细则-F3：估计与实测对比）

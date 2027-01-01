@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "664c3c2928b7a947e6f78e8bdd2c8db1b01135dd241a04d8b78c9d08f4efe90d",
+  "response": {
+    "id": "4f188c68-113d-4571-b159-f2301173e82c",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "往前推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "往前推",
+          "quote": "往前推"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "再反方向推同样大",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "反方向推",
+          "quote": "再反方向推同样大"
+        }
+      ]
+    }
+  }
+}

@@ -50,7 +50,7 @@ AP_KINDS = ("rough", "bore", "pocket", "profile", "chain")                     #
 LIVE_KINDS = {"live_face": "端面铣（动力刀）", "live_keyway": "圆柱面键槽（动力刀）", "live_flat": "圆柱面平底槽（Y 轴）",
               "live_incl_hole": "斜孔（B 轴）"}     # 车铣中心（ADR-0106 C2b 界面）
 FIVE_KINDS = {"swarf5": "五轴侧刃铣（直纹面）", "surface5": "五轴曲面精加工（球头刀）", "curve5": "五轴沿曲线",
-              "impeller5": "叶轮流道（五轴）"}           # 五轴联动（ADR-0106 C3d）
+              "impeller5": "叶轮流道（五轴）", "drill5": "五轴逐孔钻"}           # 五轴联动（ADR-0106 C3d）；逐孔钻 ADR-0380
 
 
 PROBE_FEED = 3000.0          # 测头保护定位进给缺省（雷尼绍 Inspection Plus 手册示例 G65P9810Z10.F3000，ADR-0245）
@@ -276,6 +276,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Engrave", "刻字 / 刻线：刻什么（JSON：text、font、size、x、y、angle、z、depth、mode = trace | vcarve；"
              "点选的边放 Geometry，ADR-0241）", "{}", hidden=True)
+        _add(obj, "App::PropertyFloat", "WrapRadius", "刻字缠绕到圆柱面上：圆柱半径 mm（0 = 平面刻字）。文字按展开面摆（X 沿 A 轴、Y 是圆柱面上的弧长），四轴立加 A 轴平行 X；点“从选中的圆柱面取”按选的面填（ADR-0378）", 0.0)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
         _add(obj, "App::PropertyString", "Frame", "倾斜面工序的工作平面（JSON，刀路是平面坐标；重算刀路时按装夹的倾斜面定，平面 Z0 在零件沿法向的最高处）",
@@ -3690,7 +3691,101 @@ def _barrel_surface5(op, bar, shape, subs, shift, d, lead_dir, z_top, lim_st):
     return segs, note
 
 
+DRILL5_BREAK = 1.0      # 通孔钻透：钻尖锥全出孔底以后再多走的量 mm（ADR-0380）
+
+
+@_undo_step("五轴逐孔钻")
+def drill5_holes(job) -> dict:
+    """五轴逐孔钻（ADR-0380，接 ADR-0379）：零件上所有孔（任意方向，cam_doc.all_holes）按直径各建一道五轴逐孔钻工序，
+    放在作业第一个装夹里。每个孔的进刀方向取机床够得着的开口里最朝上的；孔深从孔口中心量（孔口在斜面上时扣掉孔口边高低差的一半）：
+    通孔钻透（+ 钻尖锥高 + DRILL5_BREAK），盲孔钻到孔底。
+    钻头按直径在刀具库里找（差 ≤ 0.01 mm）；找不到、够不着、两端不开口的孔写进说明。状态“待确认”。
+    → {"ops": [工序], "notes": [说明]}"""
+    from analysis.cam import tilt
+    from analysis.cam import tools as TL
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_doc
+
+    if job.Kind != "mill":
+        raise CamObjError("五轴逐孔钻只用于铣削作业")
+    if not _has_rotary(job):
+        raise CamObjError(f"机床 {job.Machine} 没有回转轴，做不了五轴逐孔钻：作业的机床选五轴加工中心或四轴立加")
+    mm = _machine_model(job)
+    z_top = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    lib = _lib(job)
+    notes, by_d = [], {}
+    for h in cam_doc.all_holes(job.Model.Shape):
+        if not h["open"]:
+            notes.append(f"未知：孔 Ø{h['d']:g}（轴线 {_vec_text(h['axis'])}）两端都不开口，没编程")
+            continue
+        ok = [o for o in h["open"] if tilt.reach(mm, tilt._key(o)) is not None]
+        if not ok:
+            notes.append(f"未知：孔 Ø{h['d']:g}（轴线 {_vec_text(h['axis'])}）机床回转轴够不着，没编程")
+            continue
+        o = max(ok, key=lambda v: v[2])
+        k = tilt.key_text(o)
+        m = h["mouth"][k]
+        tl = float(h["mouth_tilt_deg"].get(k, 0.0))
+        dz = float(h["d"]) * math.tan(math.radians(tl))      # 孔口边沿孔轴的高低差：孔口中心在它中间，孔长从孔口边最外处量
+        if tl > 0:
+            notes.append(f"未知：孔 Ø{h['d']:g}（孔口 {_vec_text(m)}）孔口在斜面上（斜 {tl:g}°），钻头起钻会偏：先点钻或铣出孔口平台，要人定")
+        by_d.setdefault(round(h["d"], 3), []).append({"p": [m[0], m[1], m[2] - z_top], "axis": [float(v) for v in o],
+                                                      "through": bool(h["through"]), "length": float(h["length"]) - dz / 2})
+    made = []
+    for d, hs in sorted(by_d.items()):
+        t = next((x for x in lib.get("tools", []) if x.get("kind") == "drill" and abs(float(x["diameter_mm"]) - d) <= 0.01), None)
+        if t is None:
+            notes.append(f"未知：刀具库里没有 Ø{d:g} 的钻头，这 {len(hs)} 个孔没编程")
+            continue
+        tip = float(t["diameter_mm"]) / 2 / math.tan(math.radians(float(t.get("tip_angle_deg") or 118.0) / 2))
+        holes = [{"p": x["p"], "axis": x["axis"], "depth": round(x["length"] + (tip + DRILL5_BREAK if x["through"] else 0.0), 4)} for x in hs]
+        cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
+        mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
+        vc, fr = mid(cc.get("vc_m_min")), mid(cc.get("f_mm_rev"))
+        s = setups(job)[0]
+        taken = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_)]
+        same = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_) if o_.ToolId == t["id"]]
+        op = new_op(s, "drill5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fr,
+                    reason=("刀具样本没有这个材料组的参数，vc、f 待填" if not (vc and fr) else "按孔径选钻头；参数取样本范围的中间值"))
+        op.HoleData = json.dumps({"d": d, "holes": holes}, ensure_ascii=False)
+        op.Label = f"五轴逐孔钻 Ø{d:g}×{len(holes)}"
+        if vc and fr:
+            regenerate(op)
+        op.Check = "待确认"
+        made.append(op)
+    job.Document.recompute()
+    return {"ops": made, "notes": list(dict.fromkeys(notes))}
+
+
+def regenerate_drill5(op) -> None:
+    """五轴逐孔钻的刀路（ADR-0380）：孔表（HoleData，程序坐标）→ analysis.cam.drill5.moves；安全球按作业毛坯外接球 + 10；
+    转速 = 1000·vc / (π·d)（不超机床最高转速），进给 = f（每转）× 转速"""
+    from analysis.cam import drill5 as D5
+    from analysis.cam import tools as TL
+
+    job = job_of(op)
+    t = TL.get(_lib(job), op.ToolId)
+    if op.Vc <= 0 or op.Feed <= 0:
+        raise CamObjError(f"{op.Label}：vc、每转进给要大于 0")
+    d = float(t["diameter_mm"])
+    rpm = min(1000.0 * op.Vc / (math.pi * d), _max_rpm(job))
+    st = _js(job, "PartData", {}).get("stock") or {}
+    if len(st.get("box") or []) != 4 or not st.get("height"):
+        raise CamObjError(f"{op.Label}：作业没有毛坯尺寸，定不了安全球")
+    c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
+    holes = _js(op, "HoleData", {}).get("holes") or []
+    try:
+        mv = D5.moves(holes, op.Feed * rpm, 2.0, c, R)
+    except D5.Drill5Error as exc:
+        raise CamObjError(f"{op.Label}：{exc}") from exc
+    op.Moves = json.dumps(mv)
+    op.Spindle = json.dumps({"rpm": round(rpm)})
+
+
 def regenerate_five(op) -> None:
+    if op.OpKind == "drill5":
+        regenerate_drill5(op)
+        return
     from analysis.cam import fiveaxis as FA
     from analysis.cam import machines
     from analysis.cam import paths as P
@@ -3948,17 +4043,29 @@ def _path_parts(op):
     side = getattr(s, "Side", "") if s is not None else ""
     fr = _js(op, "Frame", None) if getattr(op, "Frame", "") else None
 
+    R = wrap_radius(op)
+    cw = wrap_center(job)
+
     def model(p):
+        if R > 0:                                     # 缠绕刻字（ADR-0378）：展开面坐标缠到圆柱上（Z 是程序 Z，圆柱顶在 c_z + R）
+            r, ph = p[2] - cw[2], p[1] / R
+            p = (p[0], cw[1] + r * math.sin(ph), cw[2] + r * math.cos(ph))
         return FreeCAD.Vector(*to_model(job, side, *_unframe(fr, *p)))
+
+    def pieces(a, b):                                 # 缠绕时一段按 3° 拆开（展开面上的直线在圆柱上是螺旋）
+        n = max(1, math.ceil(abs(b[1] - a[1]) / R / math.radians(3.0))) if R > 0 else 1
+        ps = [tuple(a[i] + (b[i] - a[i]) * k / n for i in range(3)) for k in range(n + 1)]
+        return list(itertools.pairwise(ps))
 
     turn = getattr(job, "Kind", "") == "turn" and op.OpKind not in LIVE_KINDS      # 车削不按方向判（ADR-0354）
     segs = PD.segments(mv, rapids=bool(getattr(job, "PathRapids", True)), turn=turn)
     out, rapids = [], []
     for sg in segs:
-        if sg["kind"] == "rapid":                     # 快移不进线框形状，视图里按屏幕空间虚线画（ADR-0374）
-            rapids.append((model(sg["a"]), model(sg["b"])))
-        else:
-            out.append((sg["kind"], model(sg["a"]), model(sg["b"])))
+        for a, b in pieces(sg["a"], sg["b"]):
+            if sg["kind"] == "rapid":                 # 快移不进线框形状，视图里按屏幕空间虚线画（ADR-0374）
+                rapids.append((model(a), model(b)))
+            else:
+                out.append((sg["kind"], model(a), model(b)))
     if op.OpKind in FIVE_KINDS:                       # 五轴联动：每隔几个刀位画一根沿刀轴的短线（看得出刀轴怎么倒，ADR-0106 C3d）
         feeds = [m for m in mv if m.get("t") == "feed" and m.get("axis")]
         for m in feeds[::max(1, len(feeds) // 40)]:
@@ -4254,6 +4361,49 @@ def _add_probe(setup, job, faces: list | None):
     op = new_op(setup, "probe", tool_id=t["id"], tool_n=n, reason="测头测量：按点选的面定测什么，测完改本工位的工件零点")
     op.Geometry = [(job.Model, list(faces))]
     op.Check = "待确认"
+    regenerate(op)
+    return op
+
+
+def wrap_radius(o) -> float:
+    """缠绕刻字的圆柱半径（ADR-0378）；不缠绕 0"""
+    return float(getattr(o, "WrapRadius", 0.0) or 0.0) if getattr(o, "OpKind", "") == "engrave" else 0.0
+
+
+def wrap_center(job) -> tuple:
+    """A 轴线上一点的程序坐标（作业 IndexCenter，ADR-0375）"""
+    ic = getattr(job, "IndexCenter", None)
+    return (float(ic.x), float(ic.y), float(ic.z)) if ic is not None else (0.0, 0.0, 0.0)
+
+
+def _wrap_spec(job, o) -> dict:
+    """缠绕刻字（ADR-0378）：程序里的 wrap 工序（ADR-0376）——刀路 Z 换成离圆柱面的径向距离（圆柱顶在程序 Z = c_z + R）。只收文字"""
+    R = wrap_radius(o)
+    if R <= 0:
+        return {}
+    if o.Geometry:
+        raise CamObjError(f"{o.Label}：缠绕刻字只收文字（点选的边在圆柱上是空间曲线，用三维链或投影刻入）")
+    top = wrap_center(job)[2] + R
+    mv = [{**m, "z": float(m["z"]) - top} if "z" in m else m for m in _js(o, "Moves", [])]
+    return {"wrap": {"radius_mm": R}, "moves": mv}
+
+
+def wrap_from_face(op, face: str):
+    """缠绕刻字：按点选的圆柱面填半径；A 轴线位置填作业 IndexCenter（程序坐标，Z0 在零件顶面，ADR-0378）"""
+    import FreeCAD
+    import Part
+
+    job = job_of(op)
+    f = job.Model.Shape.getElement(face)
+    if not isinstance(f, Part.Face) or not isinstance(f.Surface, Part.Cylinder):
+        raise CamObjError(f"{face} 不是圆柱面：缠绕要点选圆柱面")
+    ax = f.Surface.Axis
+    if abs(abs(ax.x) - 1.0) > 1e-6:
+        raise CamObjError(f"{face} 的轴线不平行 X：四轴立加的 A 轴平行 X，零件要按 A 轴摆")
+    c = f.Surface.Center
+    zt = float(_js(job, "PartData", {}).get("z_top", 0.0))
+    op.WrapRadius = float(f.Surface.Radius)
+    job.IndexCenter = FreeCAD.Vector(0.0, float(c.y), float(c.z) - zt)
     regenerate(op)
     return op
 
@@ -4602,7 +4752,8 @@ def build_setup(job) -> dict:
                              "safe": max((x["z"] for x in mv if x.get("t") == "rapid"), default=5.0),
                              **({"frame": _js(o, "Frame", None)} if getattr(o, "Frame", "") else {}),
                              **({"simul5": True} if o.OpKind in FIVE_KINDS else {}),
-                             **({"engrave": True} if _engrave_like(o) else {})})
+                             **({"engrave": True} if _engrave_like(o) else {}),
+                             **_wrap_spec(job, o)})
         st = stock_top(job)
         ms_ = mill_stock(job)
         stock = {**ms_, "top": st, "height": float(ms_["height"]) + st}

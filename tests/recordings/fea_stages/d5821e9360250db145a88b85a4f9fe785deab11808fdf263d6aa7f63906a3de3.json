@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "d5821e9360250db145a88b85a4f9fe785deab11808fdf263d6aa7f63906a3de3",
+  "response": {
+    "id": "f21e77c6-8231-40c6-9432-73ba9e57f398",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "先加拉力到八成",
+              "reverse": false,
+              "unit": null,
+              "value": 80
+            }
+          ],
+          "name": "加拉力到八成",
+          "quote": "先加拉力到八成"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "保持拉力加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": 80
+            },
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "保持拉力加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "保持拉力加横向力",
+          "quote": "保持拉力加横向力"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "全部卸掉",
+          "quote": "最后全部卸掉看残余滑移"
+        }
+      ]
+    }
+  }
+}

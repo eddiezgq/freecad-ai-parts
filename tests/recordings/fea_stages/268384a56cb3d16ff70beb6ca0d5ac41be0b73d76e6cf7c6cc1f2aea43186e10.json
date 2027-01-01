@@ -1,0 +1,37 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "268384a56cb3d16ff70beb6ca0d5ac41be0b73d76e6cf7c6cc1f2aea43186e10",
+  "response": {
+    "id": "71265afa-a958-43af-a94c-8363f53f2e4a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓后看一下状态",
+          "quote": "拧紧螺栓后看一下状态"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "times",
+              "quote": "横向力加到两倍",
+              "reverse": false,
+              "unit": null,
+              "value": 2
+            }
+          ],
+          "name": "横向力加到两倍",
+          "quote": "横向力加到两倍"
+        }
+      ]
+    }
+  }
+}

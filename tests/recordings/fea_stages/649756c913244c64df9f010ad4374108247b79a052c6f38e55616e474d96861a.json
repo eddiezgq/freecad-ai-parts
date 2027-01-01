@@ -1,0 +1,60 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "649756c913244c64df9f010ad4374108247b79a052c6f38e55616e474d96861a",
+  "response": {
+    "id": "msg_011CiaLvRie6yPNYJt6CA5TX",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "push",
+              "how": "full",
+              "quote": "再横推",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横推",
+          "quote": "再横推"
+        },
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "全部松开",
+          "quote": "最后都松开"
+        }
+      ]
+    }
+  }
+}

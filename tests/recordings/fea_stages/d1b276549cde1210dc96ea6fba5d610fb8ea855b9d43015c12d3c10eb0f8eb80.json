@@ -1,0 +1,69 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "d1b276549cde1210dc96ea6fba5d610fb8ea855b9d43015c12d3c10eb0f8eb80",
+  "response": {
+    "id": "af8b6534-fa33-473f-aafd-b0e90934d83d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力加足",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "横向力加足",
+          "quote": "横向力加足"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力加足",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            },
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "拉力的一半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "再加拉力的一半",
+          "quote": "再加拉力的一半"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "pull",
+              "how": "times",
+              "quote": "拉力的一半",
+              "reverse": false,
+              "unit": null,
+              "value": 0.5
+            }
+          ],
+          "name": "把横向力撤掉",
+          "quote": "再把横向力撤掉"
+        }
+      ]
+    }
+  }
+}

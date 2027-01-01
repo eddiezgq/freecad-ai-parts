@@ -1,0 +1,33 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "e28fb19bc78829ab69e639494259e30511393c7d0e6020689ff64769204d00cc",
+  "response": {
+    "id": "msg_011CiaLxaZzyCkaZMMaWrZeM",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“加热到 80 度”在工况清单里没有对应的载荷工况（清单只有 press 压紧和 push 横推），请问加热这一步要用哪个工况？还是需要先在算例里补充温度载荷？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        }
+      ]
+    }
+  }
+}
