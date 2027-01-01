@@ -61,9 +61,9 @@ def test_every_part_has_a_route_or_a_reason():
 
 
 def test_no_part_is_lost():
-    """案例库里夹得住的 84 件，一件都不许变成没有路"""
+    """案例库里夹得住的 86 件，一件都不许变成没有路。S39 卡盘重算以后：掉 2 件（叶轮壳、倒档齿轮会压坏），多 4 件"""
     ok = {i for i, c in TR.cards().items() if any(m["outcome"] == "passed" for m in c["methods"])}
-    assert len(ok) == 84 and not ok - {r["id"] for r in _data()["rows"] if r["route"]}
+    assert len(ok) == 86 and not ok & {"edm_impeller_hsg", "edm_rev_gear_c"} and not ok - {r["id"] for r in _data()["rows"] if r["route"]}
 
 
 def test_table_is_what_the_records_say():

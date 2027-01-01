@@ -64,3 +64,23 @@ def test_s38_blind_and_rerun_are_scored_apart():
         assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in d["rows"] if not r["route"])
     t = first["totals"]
     assert t["of"] == 10 and t["goal"] == 6 and t["met"] == (t["with_fixture"] >= 6)
+
+
+# ---------------------------------------------------------------- S39：第八次盲测（新来源），和 S38 没成的 3 件圆件重跑
+S39 = ROOT / "examples/fixtures/blind-s39"
+
+
+def test_s39_blind_and_rerun_are_scored_apart():
+    lst, first, again = (json.loads((S39 / f"{n}.json").read_text(encoding="utf-8")) for n in ("list", "first", "again"))
+    parts = lst["parts"]
+    assert [(r["id"], r["kind"]) for r in first["rows"]] == [(p["id"], p["kind"]) for p in parts] and first["program"] == lst["program"]
+    assert {r["id"] for r in again["rows"]} <= {r["id"] for r in json.loads((S38 / "first.json").read_text(encoding="utf-8"))["rows"] if not r["route"]}
+    assert not {r["id"] for r in again["rows"]} & {p["id"] for p in parts} and "goal" not in again["totals"]
+    for d in (first, again):
+        ok = [r for r in d["rows"] if r["route"]]
+        assert d["totals"]["of"] == len(d["rows"]) and d["totals"]["with_fixture"] == len(ok)
+        assert d["totals"]["gaps"] == dict(Counter(r["gap"] for r in d["rows"] if not r["route"]))
+        assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in d["rows"] if not r["route"])
+    t = first["totals"]
+    assert t["of"] == 10 and t["goal"] == 6 and t["met"] == (t["with_fixture"] >= 6)
+    assert all(40 <= max(p["size_mm"]) <= 400 for p in parts)

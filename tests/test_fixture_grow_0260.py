@@ -87,11 +87,11 @@ def test_modes_are_off_outside_their_context():
 
 
 def test_replay_result_is_what_the_record_says():
-    """补货以后新做 63 比 81 样，少 22%，没到定的三成；打孔几乎没变；补的货过半用上。结果能从存下的数据重算出来"""
+    """补货以后新做 61 比 79 样，少 23%，没到定的三成；打孔几乎没变；补的货过半用上（S39 卡盘重算，两件会压坏的不再算，S31 当时是 63 比 81）。结果能从存下的数据重算出来"""
     from tools.fixture_m1 import grow as G
     d = load("examples/fixtures/kit/grow.json")
     a, b = d["s30"]["sum"], d["buy"]["sum"]
-    assert (a["parts"], b["parts"], a["new"], b["new"]) == (64, 64, 81, 63) and b["new"] > 0.7 * a["new"] and b["holes"] > 0.7 * a["holes"]
+    assert (a["parts"], b["parts"], a["new"], b["new"]) == (62, 62, 79, 61) and b["new"] > 0.7 * a["new"] and b["holes"] > 0.7 * a["holes"]
     assert b["bought_used"] * 2 >= b["bought"] == len(d["buy"]["bought"]) and [r["id"] for r in d["s30"]["rows"]] == [r["id"] for r in d["buy"]["rows"]]
     assert json.loads(json.dumps({"s30": G.replay(False), "buy": G.replay(True)})) == {k: d[k] for k in ("s30", "buy")}
     assert json.loads(json.dumps(G.now())) == load("examples/fixtures/kit/restock.json")

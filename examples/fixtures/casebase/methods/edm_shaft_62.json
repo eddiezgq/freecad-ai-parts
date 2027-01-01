@@ -73,13 +73,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 0.2,
-   "outcome": "failed",
-   "why": [
-    "外圆 Ø9.525 太细，三个 30 mm 宽的爪互相碰",
-    "外圆 Ø9.525 太细，三个 36 mm 宽的爪互相碰",
-    "外圆 Ø9.525 太细，三个 42 mm 宽的爪互相碰",
-    "端面下面还伸出 14.68 mm，碰到卡盘面"
+   "seconds": 93.6,
+   "outcome": "passed",
+   "s_star": 9.58,
+   "torque": [
+    0.4104,
+    1.0
+   ],
+   "pieces": 2,
+   "made": 1,
+   "elements": [
+    "fixture_element.fap-design.clh-o9.525-d46.24-d4bc8e9a",
+    "fixture_element.hainbuch.manok-plus-65"
    ]
   },
   {

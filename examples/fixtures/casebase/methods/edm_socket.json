@@ -99,11 +99,11 @@
   },
   {
    "family": "chuck",
-   "seconds": 11.1,
+   "seconds": 55.6,
    "outcome": "failed",
-   "s_star": 2.0,
+   "s_star": 2.49,
    "why": [
-    "夹得住只有 2 倍，要求 3.93 倍"
+    "夹得住只有 2.49 倍，要求 3.93 倍"
    ]
   },
   {

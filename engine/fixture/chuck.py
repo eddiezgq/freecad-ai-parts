@@ -1,6 +1,6 @@
 """三爪卡盘的直接模板（ADR-0260 S27，规则表 scheme-chuck）：圆的、薄的、带齿的零件，端面放不下支承和压板时用。
 
-三个软爪抱外圆（chuck-O）或者撑内孔（chuck-I），爪上的一圈台阶托端面。三个爪力相等、互成 120°：一个爪当夹紧，另两个爪当反力，三个力自己平衡。
+三个软爪抱外圆（chuck-O）或者撑内孔（chuck-I），爪上的一圈台阶托端面。三个爪力相等、互成 120°，力都只有卡盘给的那么大，全靠摩擦挡刀（S39：当成反力的话，抱小圆时两个爪会互相顶死，倍数是假的）。
 细的圆件用尖头爪：头削成 120°，合拢时不互相碰；端面靠里、下面有东西伸出来的，台阶加宽、垫高（S38）。
 圆柱断开的（齿顶、缺口）也行，只要三处爪面下真有圆柱面，按零件真实实体查。绕轴转不定位。
 坐标：轴线是 z，z = 0 是卡盘底面。卡盘平放装在机床工作台上，没有底板。确定性，纯函数。
@@ -44,7 +44,8 @@ def _p(name: str):
 
 
 def chucks(comps: Mapping) -> list[Mapping]:
-    return sorted((c for c in comps.values() if c["params"]["element_kind"]["value"] == "chuck" and "grip_external_range_mm" in c["params"]), key=lambda c: c["params"]["clamping_force_n"]["value"])
+    """三爪卡盘。弹簧夹头座、胀套心轴没有爪宽，不在里面"""
+    return sorted((c for c in comps.values() if c["params"]["element_kind"]["value"] == "chuck" and "grip_external_range_mm" in c["params"] and "jaw_width_mm" in c["params"]), key=lambda c: c["params"]["clamping_force_n"]["value"])
 
 
 @dataclass(frozen=True)
@@ -237,7 +238,7 @@ def _put(fid: str, v: EC.View, g: Grip, inner: bool, z0: float, chuck: Mapping, 
     for k, (d, t) in enumerate(zip(degs, touch, strict=True)):
         out.pieces.append(S.Piece(f"软爪{k + 1}", jid, "multi_clamp_block", "locate" if k else "clamp", (), (*_at(g, d, g.r), zf), round(d % 360), _jaw_boxes(g, inner, d, zf, z0, z1, jaw, deep), f"软爪{k + 1}", True, mk.why))
         for j, (p, nn) in enumerate(t):
-            rows.append(M.Row(f"软爪{k + 1}-{j + 1}", "locate" if k else "clamp", "point" if k else "clamp_point", p, nn, jid if k else cid, "multi_clamp_block" if k else "chuck", bool(k) and j == 0, pushed=jaw.pie and bool(k)))
+            rows.append(M.Row(f"软爪{k + 1}-{j + 1}", "locate" if k else "clamp", "point" if k else "clamp_point", p, nn, jid if k else cid, "multi_clamp_block" if k else "chuck", bool(k) and j == 0, pushed=bool(k)))
     high, wide = _covered(v, firm, g, inner, degs, max(z0, g.z0), z1, w)
     if high * wide < 1.0:
         return "爪面碰到的圆柱面太少"
@@ -320,6 +321,11 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
           hold: Callable[[S.Placement], float | None] | None = None, strap_force_n: float | None = None, series=False, need: float | None = None, firm=None) -> S.Placement:
     """按模板放件，参数同 vise.place。原来的爪先试一遍，没有夹得住的再试加宽、垫高、尖头的（S38）"""
     _SEEN.clear()
+    if fid in ("chuck-C", "chuck-M"):
+        from engine.fixture import collet as CO
+        if FULL:                                            # 已经是包满一圈的，不用再换
+            return S.Placement(fid)
+        return G.search(fid, geom, table(), lambda v, why: CO.lays(v, fid, {**(cands or {}), **comps}, firm, why), hold, need, firm, "没有竖直的圆柱面，夹头、心轴用不上" if geom.get("centroid_mm") else F4.NO_COG)
     done: set = set()
     run = lambda extra: G.search(fid, geom, table(), lambda v, why: lays(v, fid, {**(cands or {}), **comps}, firm, why, extra, done), hold, need, firm, "没有竖直的圆柱面，卡盘夹不住" if geom.get("centroid_mm") else F4.NO_COG)
     if FULL:

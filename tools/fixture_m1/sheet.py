@@ -52,6 +52,8 @@ def unchecked(auto: Mapping | None) -> list[str]:
     """这一族方案另外没算的"""
     sch = (((auto or {}).get("runs") or {}).get("real") or {}).get("scheme") or {}
     k = str(sch.get("family")).split("-")[0]
+    if str(sch.get("template") or sch.get("family")) in ("chuck-C", "chuck-M"):
+        return ["夹紧力按说明书的力矩—夹紧力上下限折算（最少 0.58 倍，最多 1.25 倍）；夹头、胀套的变形，座子在工作台上固定得牢不牢没有算。"]
     hollow = [n + "。" for n in (((auto or {}).get("runs") or {}).get("real") or {}).get("notes", []) if "是空心的" in n]
     return {"pins": ["两个销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
             "bore": ["销按“间隙配合、无摩擦、不会断”算进夹得住；销和销座的剪切、弯曲没有算。"],
@@ -147,8 +149,14 @@ def friendly(cid: str) -> str:
         return f"三爪软爪，{'车' if m[1] == 'i' else '镗'}到 Ø{m[2]}，径向长 {m[3]}、宽 {m[4]}、高 {m[5]}（三个一副）"
     if m := re.search(r"\.sjv-([\d.]+)x([\d.]+)x([\d.]+?)-", cid):
         return f"软钳口，长 {m[1]}、厚 {m[2]}、高 {m[3]}，照零件铣凹槽（两块一副）"
-    if m := re.search(r"\.roehm-[^.]*\.duro-m-(\d+)$", cid):
-        return f"三爪卡盘 Röhm DURO-M {m[1]}"
+    if m := re.search(r"\.roehm-[^.]*\.duro-([mt])-(\d+)$", cid):
+        return f"三爪卡盘 Röhm DURO-{m[1].upper()} {m[2]}"
+    if m := re.search(r"\.hainbuch\.(manok-plus|mando-t211)-(\d+)$", cid):
+        return f"弹簧夹头座 HAINBUCH MANOK plus {m[2]}" if m[1] == "manok-plus" else f"胀套心轴 HAINBUCH MANDO T211，{m[2]} 号"
+    if m := re.search(r"\.clh-o([\d.]+)-d([\d.]+?)-", cid):
+        return f"光面夹头 Ø{round(2 * float(m[1])) / 2:g} 一档，配自制挡块（顶面离夹头端面 {m[2]}）"
+    if m := re.search(r"\.mdk-i([\d.]+)-([\d.]+)x([\d.]+?)-", cid):
+        return f"胀套（孔 Ø{m[1]}），配自制挡环 Ø{m[2]}、厚 {m[3]}"
     if m := re.search(r"\.kurt-[^.]*\.(\w+)$", cid):
         return f"6 英寸平口钳 Kurt {m[1].upper()}"
     if m := re.search(r"\.rb-(m\d+)-(\d+)x(\d+)x(\d+)", cid):
@@ -408,7 +416,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
 
 
 BODY = (("css-", "压板"), ("hb-", "平顶垫块"), ("sp-", "定位柱"), ("rp-", "支承柱"), ("seat-", "销座"), ("pp-", "平行垫铁"), ("pin-c", "圆柱销 Ø"), ("pin-r", "菱形销 Ø"), ("spigot-", "定心轴头"), ("hs-", "半圆座"),
-        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("dbp-", "底板"), ("rb-", "等高支承"))
+        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("manok-", "弹簧夹头座"), ("mando-", "胀套心轴"), ("clh-", "夹头"), ("mdk-", "胀套"), ("dbp-", "底板"), ("rb-", "等高支承"))
 
 
 def shelf_name(b: str) -> str:

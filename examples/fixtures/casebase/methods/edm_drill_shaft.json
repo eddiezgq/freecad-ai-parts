@@ -73,13 +73,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 0.2,
-   "outcome": "failed",
-   "why": [
-    "端面下面还伸出 54.93 mm，碰到卡盘面",
-    "端面下面还伸出 66.29 mm，碰到卡盘面",
-    "端面下面还伸出 61.34 mm，碰到卡盘面",
-    "端面下面还伸出 38.86 mm，碰到卡盘面"
+   "seconds": 108.0,
+   "outcome": "passed",
+   "s_star": 10.4,
+   "torque": [
+    0.378,
+    0.4431
+   ],
+   "pieces": 2,
+   "made": 1,
+   "elements": [
+    "fixture_element.fap-design.clh-o24.13-d23.51-f363b907",
+    "fixture_element.hainbuch.manok-plus-65"
    ]
   },
   {

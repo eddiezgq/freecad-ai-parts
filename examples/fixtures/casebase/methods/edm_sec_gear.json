@@ -73,12 +73,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 78.1,
-   "outcome": "failed",
-   "s_star": 2.36,
+   "seconds": 221.0,
+   "outcome": "unknown",
+   "s_star": 4.86,
+   "torque": [
+    null,
+    null
+   ],
    "why": [
-    "夹得住只有 2.36 倍，要求 3.93 倍"
-   ]
+    "压不压得坏没有结论：软爪1-1 那一点没碰到零件的平面或外圆（下面是空的，或者是别的曲面），算不了"
+   ],
+   "pieces": 4,
+   "made": 3
   },
   {
    "family": "soft",

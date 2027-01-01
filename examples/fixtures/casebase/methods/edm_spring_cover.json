@@ -81,11 +81,18 @@
   },
   {
    "family": "chuck",
-   "seconds": 34.5,
-   "outcome": "failed",
-   "s_star": 1.61,
-   "why": [
-    "夹得住只有 1.61 倍，要求 3.93 倍"
+   "seconds": 56.8,
+   "outcome": "passed",
+   "s_star": 5.07,
+   "torque": [
+    0.7754,
+    0.8833
+   ],
+   "pieces": 4,
+   "made": 3,
+   "elements": [
+    "fixture_element.fap-design.sjc-o230-51x188.75x25-p-c266a777",
+    "fixture_element.roehm-gmbh.duro-t-315"
    ]
   },
   {
