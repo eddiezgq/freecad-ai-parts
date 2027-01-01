@@ -2654,6 +2654,36 @@ def _pre_rotated(ops: list, stock: dict) -> list:
     return out
 
 
+def _drill5_ops(ops: list, setup: dict) -> list:
+    """五轴逐孔钻（ADR-0379，对标清单 C2）：drill5 = {"holes": [{"p", "axis", "depth", "peck"?}], "f": 进给, "r_clear": R 平面离孔口,
+    "sphere": {"c", "r"}（安全球，缺省按毛坯外接球 + 10）} → 五轴联动工序（每点刀尖 + 刀轴，analysis.cam.drill5）。
+    后处理照五轴联动写：开了刀尖跟随写 G43.4 / TRAORI / M128，没开写机床各轴位置，四轴立加写转台联动（ADR-0376）"""
+    from analysis.cam import drill5 as D5
+
+    stock = setup.get("stock") or {}
+    out = []
+    for k, op in enumerate(ops, 1):
+        d5 = op.get("drill5")
+        if d5 is None:
+            out.append(op)
+            continue
+        if op.get("frame") or op.get("simul5") or "wrap" in op:
+            raise SetupError(f"第 {k} 道工序：五轴逐孔钻不能和倾斜面、五轴联动、缠绕一起用")
+        sph = d5.get("sphere") or {}
+        if sph:
+            c, R = sph["c"], float(sph["r"])
+        else:
+            if len(stock.get("box") or []) != 4 or not stock.get("height"):
+                raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：要毛坯 stock.box、height 定安全球，或写 drill5.sphere")
+            c, R = D5.safe_sphere(stock["box"], float(stock.get("top", 0.0)), float(stock["height"]))
+        try:
+            mv = D5.moves(d5.get("holes") or [], float(d5.get("f") or 0.0) or 100.0, float(d5.get("r_clear", 2.0)), c, R)
+        except D5.Drill5Error as exc:
+            raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：{exc}") from exc
+        out.append({**{key: v for key, v in op.items() if key != "drill5"}, "simul5": True, "moves": mv, "drill5_holes": len(d5["holes"])})
+    return out
+
+
 def _wrapped(ops: list, model: dict, ax: dict, c=(0.0, 0.0, 0.0)) -> list:
     """缠绕（ADR-0376，对标清单 A13 第二部分）：wrap = {"radius_mm": R} 的工序，刀路在展开面上——x 沿 A 轴（工件 X）、
     y 是半径 R 处的弧长（从顶上往 +Y 量）、z 是离圆柱面的径向距离（0 = 圆柱面、负 = 切进去）。
@@ -2870,6 +2900,9 @@ def _program(setup, mach):
         raise SetupError("program 里没有工序")
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
+    if any("drill5" in op for op in ops):             # 五轴逐孔钻（ADR-0379）：任意方向的孔一道工序逐孔转刀轴钻
+        ops = _drill5_ops(ops, setup)
+        prog["ops"] = ops
     st_info = stations(setup)
     if st_info and any(op.get("probe") for op in ops):
         raise SetupError("多工位的测头测量还没做（每个工位要各测各改，ADR-0245 第 7 条）")

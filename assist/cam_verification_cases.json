@@ -5224,6 +5224,16 @@
    "en": "wrap (4-axis VMC X-A simultaneous): tool tip on the cylinder, feed converted to composite rate, cutting time matches the exact value"
   },
   "source": "ADR-0376"
+ },
+ {
+  "id": "CAM-604",
+  "test": "tests/test_cam_drill5_0379.py::test_five_axis_drill_volume[EX-5AX-AC]",
+  "category": "must",
+  "title": {
+   "zh": "五轴逐孔钻：顶面直孔 + 三个斜孔一道工序钻完，去料与解析体积差 < 1.5%",
+   "en": "5-axis drilling: one straight and three angled holes in one operation, removed volume within 1.5% of exact"
+  },
+  "source": "ADR-0379"
  }
 ]
 }

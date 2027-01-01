@@ -11386,5 +11386,13 @@
 "从选中的圆柱面取（半径、A 轴线位置）": "Take from the selected cylindrical face (radius, A-axis position)",
 "先在视图里点选零件上一个圆柱面（轴线平行 X）": "First pick one cylindrical face of the part in the view (axis parallel to X)",
 "缠绕到圆柱面：半径 mm（0 = 平面；X 沿 A 轴、Y 是弧长）": "Wrap onto cylinder: radius mm (0 = flat; X along the A axis, Y = arc length)",
-"缠绕刻字": "Wrapped engraving"
+"缠绕刻字": "Wrapped engraving",
+"第 {} 道工序（五轴逐孔钻）：{}": "Operation {} (5-axis drilling): {}",
+"第 {} 道工序（五轴逐孔钻）：要毛坯 stock.box、height 定安全球，或写 drill5.sphere": "Operation {} (5-axis drilling): needs stock.box and height to size the safety sphere, or give drill5.sphere",
+"第 {} 道工序：五轴逐孔钻不能和倾斜面、五轴联动、缠绕一起用": "Operation {}: 5-axis drilling cannot be combined with a tilted plane, 5-axis simultaneous or wrapping",
+"孔口在安全球外很远、孔轴碰不到安全球": "the hole entry is far outside the safety sphere and its axis misses the sphere",
+"孔口在安全球外：安全球要包住毛坯": "the hole entry is outside the safety sphere: the sphere must enclose the stock",
+"孔轴是零向量": "the hole axis is a zero vector",
+"没有孔": "no holes",
+"第 {} 个孔深度要大于 0": "hole {} needs a depth greater than 0"
 }
