@@ -102,6 +102,53 @@ def test_a_slightly_tilted_model_is_straightened_and_keeps_its_shape(hub, tmp_pa
         assert max(abs(x) for x in big["normal"]) == pytest.approx(1.0, abs=1e-12)
 
 
+@pytest.mark.parametrize("deg", [0.05, 0.09])
+def test_a_wedge_keeps_its_flat_base(deg):
+    """整个顶面设计成斜的，面积比底面大一点点：修之前把整件转到斜面上，底面反而歪了"""
+    box = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), gp_Pnt(100, 60, 20)).Shape()
+    cut = _turn(BRepPrimAPI_MakeBox(gp_Pnt(-5, -5, 19.5), gp_Pnt(105, 65, 30)).Shape(), deg, (0.0, 1.0, 0.0))
+    assert X.straight(BRepAlgoAPI_Cut(box, cut).Shape())[1] == 0.0
+
+
+def test_unfinished_merge_is_not_kept(tmp_path, monkeypatch):
+    """机器忙、并面没算完的样子不许存下来：修之前以后每次都读到它"""
+    monkeypatch.setattr(X.tempfile, "tempdir", str(tmp_path))
+    two = BRepAlgoAPI_Fuse(BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), gp_Pnt(20, 20, 20)).Shape(), BRepPrimAPI_MakeBox(gp_Pnt(20, 0, 0), gp_Pnt(50, 20, 20)).Shape()).Shape()
+    f = _step(two, tmp_path / "two.step")
+    monkeypatch.setattr(X, "UNIFY_S", 0.0)
+    assert len(X.extract(f)["faces"]) == 10
+    monkeypatch.setattr(X, "UNIFY_S", 60.0)
+    X._STUCK.clear()
+    assert len(X.extract(f)["faces"]) == 6
+    for p in (tmp_path / f"fap-tidy-{X.os.getuid()}").iterdir():         # 存坏了：重算，不报错
+        p.write_bytes(p.read_bytes()[: p.stat().st_size // 2])
+    assert len(X.extract(f)["faces"]) == 6
+
+
+def test_weak_roots_are_told_without_merging(tmp_path, monkeypatch):
+    """提前判“耳根不够”和先合并再判，逐个摆法对"""
+    monkeypatch.setattr(RD, "STEPS", tmp_path)
+    monkeypatch.setattr(RD, "HOME", tmp_path)
+    monkeypatch.setattr(RD.I, "_write", lambda *a, **k: None)
+    s = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), gp_Pnt(150, 90, 60)).Shape()
+    for x in range(20, 150, 22):                               # 侧面开槽：耳只接上一部分
+        s = BRepAlgoAPI_Cut(s, BRepPrimAPI_MakeBox(gp_Pnt(x, -1, -1), gp_Pnt(x + 9, 30, 61)).Shape()).Shape()
+    f, p, seen = _step(s, tmp_path / "rack.step"), RD.rules(), []
+    q, g = RD.Part(f), X.extract(f)
+    for th, t in (("M12", 12), ("M16", 25)):
+        for k, r in enumerate(RD.plate_lugs_at(q, th, p, t)[:6]):
+            early = RD.too_weak(r, "rack", q, g, p["embed_mm"])
+            g2, turn = RD.saved(RD.fused(q, r["boxes"]), f"{th}-{k}")[2], RD._turn(r["up"], r["sign"])
+            late = RD.root_check(r, "rack", g2, turn, (0.0, 0.0, 0.0))["status"] != "pass"
+            if not late:
+                r = {**r, "roots": RD.joined(q, r, p["embed_mm"])}
+                late = any(min(x[3]) <= 0 for x in r["roots"]) or RD.root_check(r, "rack", g2, turn, (0.0, 0.0, 0.0))["status"] != "pass"
+            touch = max(r["sign"] * x[r["up"]] for b in r["boxes"] for x in b) > max(r["sign"] * v[r["up"]] for v in g["bbox_mm"]) - 0.1
+            assert early == (late and not touch)
+            seen.append(early)
+    assert set(seen) == {True, False}
+
+
 def test_designed_slopes_and_big_tilts_are_left_alone(hub):
     assert X.straight(hub)[1] == 0.0 and X.straight(_turn(hub, 0.3))[1] == 0.0
     box = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), gp_Pnt(100, 60, 20)).Shape()

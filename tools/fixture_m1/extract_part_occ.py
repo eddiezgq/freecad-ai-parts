@@ -102,18 +102,23 @@ def load_step(path: str):
 
 def _tidy(path: str) -> tuple:
     """(整理好的零件, 转正时转了多少度)。整理一次最慢要一两分钟，而一趟选路要读几十次：结果按文件指纹和整理程序的指纹存在本机临时目录（ADR-0260 S40）。
-    每次都从盘上重读一份，不共用：后面的程序会往形状上剖网格"""
+    每次都从盘上重读一份，不共用：后面的程序会往形状上剖网格。并面没算完的（机器忙、被杀掉）不存，免得把没并好的样子一直用下去"""
     home = Path(tempfile.gettempdir()) / f"fap-tidy-{os.getuid() if hasattr(os, 'getuid') else 0}"
     key = hashlib.sha256(f"{sha256_file(path)} {sha256_file(__file__)} {getattr(OCP, '__version__', '')}".encode()).hexdigest()[:32]
     shp, deg = home / f"{key}.bin", home / f"{key}.json"
-    if deg.exists():
-        s = TopoDS_Shape()
-        if BinTools.Read_s(s, str(shp)) and not s.IsNull():
-            return s, json.loads(deg.read_text(encoding="utf-8"))
+    with contextlib.suppress(Exception):                       # 没存过、存坏了、别人建的目录：都重算
+        if _mine(home):
+            s, d = TopoDS_Shape(), json.loads(deg.read_text(encoding="utf-8"))
+            if BinTools.Read_s(s, str(shp)) and not s.IsNull():
+                return s, d
     s, d = straight(canonical(raw_step(path)))
-    s = whole(s)
+    s, done = _whole(s)
+    if not done:
+        return s, d
     with contextlib.suppress(OSError):                         # 存不下不要紧，下次重算
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not _mine(home):
+            return s, d
         t = home / f"{key}-{os.getpid()}"
         if BinTools.Write_s(s, f"{t}.bin"):
             os.replace(f"{t}.bin", shp)
@@ -122,7 +127,14 @@ def _tidy(path: str) -> tuple:
     return s, d
 
 
+def _mine(home: Path) -> bool:
+    """临时目录是大家共用的：只认自己建、别人写不进的"""
+    st = home.stat()
+    return not hasattr(os, "getuid") or st.st_uid == os.getuid() and not st.st_mode & 0o022
+
+
 TILT_MAX_DEG, TILT_MIN_DEG = 0.1, 1e-3
+TILT_GAIN = 2.0          # 转完，正对坐标轴的面积至少翻一倍才算“原来是歪的”
 
 
 def _directions(shape) -> list[tuple[np.ndarray, float]]:
@@ -147,8 +159,10 @@ def _directions(shape) -> list[tuple[np.ndarray, float]]:
 
 def straight(shape) -> tuple:
     """模型整体歪了一点点（不到 0.1°）就转正，只转不改形状（ADR-0260 S40）：有的零件是从装配里导出来的，差 0.04° 就认不出朝下的端面。
-    面积最大的那组方向偏了才转，再看和它垂直的里面最大的一组；最大的就在轴上，旁边的小斜面是设计的拔模，不动。返回 (零件, 转了多少度)"""
-    total, first = gp_Quaternion(), None
+    面积最大的那组方向偏了才转，再看和它垂直的里面最大的一组；最大的就在轴上，旁边的小斜面是设计的拔模，不动。
+    整个顶面设计成一点点斜、面积正好比底面大的，转了反而把底面弄歪：转完正对坐标轴的面积没有翻倍，就用原样。返回 (零件, 转了多少度)"""
+    square = lambda s: sum(a for d, a in _directions(s) if np.linalg.norm(np.cross(d, np.eye(3)[int(np.argmax(np.abs(d)))])) < math.radians(TILT_MIN_DEG))
+    was, total, first = shape, gp_Quaternion(), None
     for _ in range(2):                                         # 先转正最大的一组，再绕它转，转正另一根轴
         d = next((d for d, _ in _directions(shape) if first is None or abs(d[first]) < math.sin(math.radians(TILT_MAX_DEG))), None)
         k = int(np.argmax(np.abs(d))) if d is not None else 0
@@ -162,6 +176,8 @@ def straight(shape) -> tuple:
         q, t = gp_Quaternion(gp_Vec(*map(float, d)), gp_Vec(*map(float, np.eye(3)[k]))), gp_Trsf()
         t.SetRotation(q)
         shape, total = BRepBuilderAPI_Transform(shape, t, True).Shape(), q * total
+    if shape is not was and square(shape) < TILT_GAIN * square(was):
+        return was, 0.0
     return shape, round(math.degrees(2 * math.acos(min(1.0, abs(total.W())))), 4)
 
 
@@ -300,25 +316,30 @@ def _finishes(fn, *args, limit_s: float) -> bool:
 
 
 def whole(shape):
+    """见 _whole；只要零件"""
+    return _whole(shape)[0]
+
+
+def _whole(shape) -> tuple:
     """有的软件把一个整圆柱写成两个半圆柱、一个平面写成几块，认不出整圈的外圆和孔（ADR-0260 S25）。同一个面上相邻的几块并成一块。
-    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效、到时间并不完就用原样。"""
+    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效、到时间并不完就用原样。返回 (零件, 算没算完)"""
     b = Bnd_Box()
     BRepBndLib.Add_s(shape, b)
     key = (len(_items(shape, TopAbs_FACE)), *(round(v, 3) for v in b.Get()))
     if key in _STUCK:
-        return shape
+        return shape, False
     with tempfile.TemporaryDirectory() as t:                   # 子进程算完写出来，这边直接用，不再算一遍
         if not _finishes(_unify_to, shape, f"{t}/u.bin", limit_s=UNIFY_S):
             _STUCK.add(key)
-            return shape
+            return shape, False
         out = TopoDS_Shape()
         if not BinTools.Read_s(out, f"{t}/u.bin") or out.IsNull():
-            return shape
+            return shape, False
     if len(_items(out, TopAbs_FACE)) == len(_items(shape, TopAbs_FACE)):
-        return shape
+        return shape, True
     v = _mesh_volume(shape)
     same = len(_items(out, TopAbs_SOLID)) == len(_items(shape, TopAbs_SOLID)) and abs(_mesh_volume(out) - v) <= ANA_VOL_REL * abs(v)
-    return out if same and BRepCheck_Analyzer(out).IsValid() and (_meshed(out) or not _meshed(shape)) else shape
+    return (out if same and BRepCheck_Analyzer(out).IsValid() and (_meshed(out) or not _meshed(shape)) else shape), True
 
 
 def _items(shape, kind) -> list:
