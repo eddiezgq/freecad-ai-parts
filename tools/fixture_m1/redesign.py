@@ -46,11 +46,9 @@ class Part:
         from OCP.BRepBndLib import BRepBndLib
         from OCP.BRepGProp import BRepGProp
         from OCP.GProp import GProp_GProps
-        from OCP.IntCurvesFace import IntCurvesFace_Intersector
-        from OCP.TopAbs import TopAbs_FACE
-        from OCP.TopoDS import TopoDS
 
         from tools.fixture_m1 import extract_part_occ as X
+        from tools.fixture_m1.rays import Rays
         self.shape, g, b = X.load_step(step), GProp_GProps(), Bnd_Box()
         BRepGProp.VolumeProperties_s(self.shape, g)
         c = g.CentreOfMass()
@@ -59,13 +57,7 @@ class Part:
         BRepBndLib.AddOptimal_s(self.shape, b, False, False)
         v = b.Get()
         self.lo, self.hi = v[:3], v[3:]
-        self.faces, box = [], []
-        for f in X._items(self.shape, TopAbs_FACE):
-            f, b = TopoDS.Face_s(f), Bnd_Box()
-            BRepBndLib.Add_s(f, b, False)
-            self.faces.append(IntCurvesFace_Intersector(f, 1e-4))
-            box.append(b.Get())
-        self.box, self.lines = np.array(box), {}
+        self.rays, self.lines = Rays(self.shape), {}
 
     def hits(self, p: Sequence[float], d: Sequence[float], length: float) -> list[float]:
         """从 p 沿 d 走，碰到零件表面的几处离 p 多远。d 顺着坐标轴；同一条线只求一次交，换起点、换长度直接换算（ADR-0260 S40）"""
@@ -75,23 +67,12 @@ class Part:
             raise ValueError("只查顺着坐标轴的线")
         key = (a, sd, round(p[o[0]], 9), round(p[o[1]], 9))
         if key not in self.lines:
-            self.lines[key] = self._line(a, sd, o, p)
+            at, way = list(p), [0.0, 0.0, 0.0]
+            at[a], way[a] = (self.lo if sd > 0 else self.hi)[a] - sd * 1.0, sd          # 从零件外 1 mm 处起，穿过整个零件
+            self.lines[key] = self.rays.line(at, way, 0.0, self.hi[a] - self.lo[a] + 2.0)
         start = (self.lo if sd > 0 else self.hi)[a] - sd * 1.0
         off = sd * (p[a] - start)
         return [w - off for w in self.lines[key] if 0.0 <= w - off <= length]
-
-    def _line(self, a: int, sd: float, o: list[int], p: Sequence[float]) -> list[float]:
-        """整条线从零件外 1 mm 处起，和哪些面相交：先按各面的外框筛掉碰不到的"""
-        from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
-        at, d = list(p), [0.0, 0.0, 0.0]
-        at[a], d[a] = (self.lo if sd > 0 else self.hi)[a] - sd * 1.0, sd
-        line, out = gp_Lin(gp_Pnt(*map(float, at)), gp_Dir(*d)), []
-        keep = np.all([(self.box[:, k] - 1e-3 <= p[k]) & (p[k] <= self.box[:, k + 3] + 1e-3) for k in o], axis=0)
-        for i in np.nonzero(keep)[0]:
-            f = self.faces[i]
-            f.Perform(line, 0.0, self.hi[a] - self.lo[a] + 2.0)
-            out += [f.WParameter(k) for k in range(1, f.NbPnt() + 1)] if f.IsDone() else []
-        return sorted(out)
 
 
 def _point(up: int, a: int, za: float, xa: float, xo: float) -> tuple[float, float, float]:
