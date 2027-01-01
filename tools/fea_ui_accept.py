@@ -2295,7 +2295,7 @@ def _reimport(an, csv) -> str:
 
 
 def row_7_11_3():
-    """真零件大模型：RJ-201 关节输出轴，约 30 万节点，4340 硬态，横向 15 kN 乘 2000 点的随机历程（固定种子）→ 疲劳计算本身的用时、
+    """真零件大模型：RJ-201 关节输出轴，约 30 万节点，4340 硬态，横向 60 kN 乘 2000 点的随机历程（固定种子）→ 疲劳计算本身的用时、
     寿命云图、报告里的循环分布图"""
     import random
 
@@ -2309,7 +2309,7 @@ def row_7_11_3():
     doc.recompute()
     an = analysis(doc)
     fixed(doc, an, [(o, plane_at(o, 2, 0))])
-    force(doc, an, [(o, cyl(o, 21.375))], 15000, (1, 0, 0))
+    force(doc, an, [(o, cyl(o, 21.375))], 60000, (1, 0, 0))
     rnd = random.Random(2027)
     x, v = [], 0.0
     for _ in range(2000):
@@ -2332,7 +2332,7 @@ def row_7_11_3():
               fact("历程 2000 点都读进来了", (fa.get("history") or {}).get("points") == 2000, str(fa.get("history"))),
               fact("疲劳计算 ≤ 60 s（不含应力求解）", 0 < (fa.get("seconds") or 0) <= 60, f"{fa.get('seconds')} s；整个计算 {out['seconds']} s"),
               fact("寿命云图", bool(pipe)), fact("报告里有循环分布图和寿命范围", pic, f"{size} 字节"),
-              fact("最危险点有寿命", ((fa.get("worst") or {}).get("life_cycles") or 0) > 0, str(fa.get("text"))[:200])]
+              fact("寿命在试验数据范围内（总循环 ≤ 1 亿次）", 0 < ((fa.get("history") or {}).get("life_total_cycles") or 0) <= 1e8, str(fa.get("text"))[:200])]
     return row("7.11.3", "真零件 30 万节点、2000 点历程", checks, pngs, scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": out["peak_mb"]})
 
 
