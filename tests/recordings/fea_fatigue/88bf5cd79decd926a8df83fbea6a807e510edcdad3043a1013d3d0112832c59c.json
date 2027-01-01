@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "88bf5cd79decd926a8df83fbea6a807e510edcdad3043a1013d3d0112832c59c",
+  "response": {
+    "id": "22e84fce-cc0d-41df-82da-96cf82a7bc00",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "day",
+            "quote": "每班换模 6 次",
+            "value": 12
+          },
+          "max": {
+            "how": "full",
+            "quote": "加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次换模都要加满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "换模满载",
+          "quote": "每班换模 6 次，每次换模都要加满载"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "换模时加满载之后是完全卸掉还是保持某个最小载荷？（若没说，我按未给出最小值处理）"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

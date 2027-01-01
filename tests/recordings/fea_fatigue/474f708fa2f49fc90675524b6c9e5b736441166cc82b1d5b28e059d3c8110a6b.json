@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "474f708fa2f49fc90675524b6c9e5b736441166cc82b1d5b28e059d3c8110a6b",
+  "response": {
+    "id": "3cf38de4-88e2-469f-ab67-a9f1c742d554",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "minute",
+            "quote": "20 strokes per minute",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "zero",
+            "unit": null,
+            "value": null
+          },
+          "name": "Stroke to full load",
+          "quote": "every stroke goes from zero to full load"
+        }
+      ],
+      "life": {
+        "quote": "for 5 years",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "300 days a year",
+          "times": null,
+          "value": 300
+        },
+        "hours_per_day": {
+          "quote": "8 hours a day",
+          "times": null,
+          "value": 8
+        }
+      }
+    }
+  }
+}

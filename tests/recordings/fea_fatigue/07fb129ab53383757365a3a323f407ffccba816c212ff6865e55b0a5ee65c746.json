@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "07fb129ab53383757365a3a323f407ffccba816c212ff6865e55b0a5ee65c746",
+  "response": {
+    "id": "cc38e2e8-af46-40dd-9883-6f98885d1601",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "20 times a day",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "starts and stops",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "starts and stops",
+            "unit": null,
+            "value": null
+          },
+          "name": "start-stop",
+          "quote": "The machine starts and stops 20 times a day"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": 1,
+            "per": "each",
+            "quote": "each start has two overloads",
+            "value": 2
+          },
+          "max": {
+            "how": "times",
+            "quote": "1.5 times",
+            "unit": null,
+            "value": 1.5
+          },
+          "min": {
+            "how": "full",
+            "quote": "two overloads to 1.5 times",
+            "unit": null,
+            "value": null
+          },
+          "name": "overload",
+          "quote": "each start has two overloads to 1.5 times"
+        }
+      ],
+      "life": {
+        "quote": "It must last 10 years.",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

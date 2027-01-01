@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "a0c3286c54c0108ee24ea37beefea8ff1cbae7cc8882a23e84dba772d82b9397",
+  "response": {
+    "id": "b6d6ebdf-1d43-4439-9fab-5d942021260f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "Ten full-load cycles a day",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "name": "full-load cycle",
+          "quote": "Ten full-load cycles a day"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "month",
+            "quote": "Once a month it is overloaded by 30%",
+            "value": 1
+          },
+          "max": {
+            "how": "plus",
+            "quote": "overloaded by 30%",
+            "unit": null,
+            "value": 30
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Once a month it is overloaded by 30%",
+            "unit": null,
+            "value": null
+          },
+          "name": "overload",
+          "quote": "Once a month it is overloaded by 30%"
+        }
+      ],
+      "life": {
+        "quote": "Design life 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

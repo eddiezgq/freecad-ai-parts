@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "4d0b1e94b3ca089f98618bee06427b1153cc2c0916614df11cdd2df10ffd8072",
+  "response": {
+    "id": "1007f186-fd60-4541-ae61-7ef0d4ff7a34",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        }
+      ],
+      "life": null,
+      "questions": [
+        "要用多久还没定——这个零件打算用几年（或总共做多少次启停）？没有这个就没法算疲劳。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

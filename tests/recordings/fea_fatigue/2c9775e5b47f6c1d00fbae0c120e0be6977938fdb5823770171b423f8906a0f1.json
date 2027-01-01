@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "2c9775e5b47f6c1d00fbae0c120e0be6977938fdb5823770171b423f8906a0f1",
+  "response": {
+    "id": "17d37af7-d595-46da-9415-4d42aa5122c2",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "each",
+            "quote": "每班换模 6 次",
+            "value": 6
+          },
+          "max": {
+            "how": "full",
+            "quote": "加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次换模都要加满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "换模满载",
+          "quote": "每班换模 6 次，每次换模都要加满载"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "每班换模 6 次、一天两班，但没说每天每班工作多少小时（或每班换模发生多少次、每年工作多少天），没法把换模次数折成一年的循环数：每天工作几小时？",
+        "换模时加满载之后是完全卸掉还是保持某个最小载荷？（若没说，我按未给出最小值处理）"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

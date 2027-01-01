@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "28f5e5f6b245c9c42212213436c8b308d2da37a66fe884635701b6833c36aa5b",
+  "response": {
+    "id": "6fa1ea6b-32e5-49b0-a6a7-7dc22a083b63",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "torque",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "day",
+            "quote": "每天 200 次",
+            "value": 200
+          },
+          "max": {
+            "how": "full",
+            "quote": "正反转",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "正反转",
+            "unit": null,
+            "value": null
+          },
+          "name": "正反转",
+          "quote": "电机正反转"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

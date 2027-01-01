@@ -1,0 +1,74 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "a50977a0f6b87b291f81e6994a3fd0330dd2e2552ec6edcc32bcdecbc117dff2",
+  "response": {
+    "id": "d5b1eb7c-e27a-41c5-9071-1a6423af369b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "About 15 starts a day",
+            "value": 15
+          },
+          "max": {
+            "how": "full",
+            "quote": "starts",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "starts",
+            "unit": null,
+            "value": null
+          },
+          "name": "starts",
+          "quote": "About 15 starts a day"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "week",
+            "quote": "once a week",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "twice the load",
+            "unit": null,
+            "value": 2
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "an emergency stop at twice the load",
+            "unit": null,
+            "value": null
+          },
+          "name": "emergency stop",
+          "quote": "an emergency stop at twice the load once a week"
+        }
+      ],
+      "life": {
+        "quote": "for 20 years",
+        "unit": "year",
+        "value": 20
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

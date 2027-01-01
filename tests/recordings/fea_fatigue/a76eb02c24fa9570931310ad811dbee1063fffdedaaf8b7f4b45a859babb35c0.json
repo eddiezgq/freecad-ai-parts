@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "a76eb02c24fa9570931310ad811dbee1063fffdedaaf8b7f4b45a859babb35c0",
+  "response": {
+    "id": "6ba0c9df-2760-498d-9480-e1f516d8720f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天从 1 千牛变到 6 千牛 40 次",
+            "value": 40
+          },
+          "max": {
+            "how": "force",
+            "quote": "6 千牛",
+            "unit": "kN",
+            "value": 6
+          },
+          "min": {
+            "how": "force",
+            "quote": "1 千牛",
+            "unit": "kN",
+            "value": 1
+          },
+          "name": "径向力 1–6 千牛循环",
+          "quote": "径向力每天从 1 千牛变到 6 千牛 40 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

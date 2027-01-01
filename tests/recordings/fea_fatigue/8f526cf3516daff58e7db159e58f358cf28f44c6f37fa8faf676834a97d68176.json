@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "8f526cf3516daff58e7db159e58f358cf28f44c6f37fa8faf676834a97d68176",
+  "response": {
+    "id": "1538dfa1-9c4f-438e-80a7-5384e7b59793",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "second",
+            "quote": "振动 5 Hz",
+            "value": 5
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "振动 5 Hz，满载，用 1 年",
+            "unit": null,
+            "value": null
+          },
+          "name": "振动",
+          "quote": "振动 5 Hz，满载，用 1 年"
+        }
+      ],
+      "life": {
+        "quote": "用 1 年",
+        "unit": "year",
+        "value": 1
+      },
+      "questions": [
+        "振动是每秒 5 次的循环，每天实际工作多少小时（或每周工作几天）？",
+        "振动在满载上下波动多少（幅度或百分比）？原话只说了满载。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

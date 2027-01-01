@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "c169b28069ba7eebe7653afbf0340ed01281a80d06bc4153fec1183a73c59ec6",
+  "response": {
+    "id": "74f7cdfc-e75d-466d-8b87-3882ba1f28a3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 2,
+            "of": null,
+            "per": "day",
+            "quote": "每两天满载一次",
+            "value": 1
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每两天满载一次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每两天满载一次"
+        }
+      ],
+      "life": {
+        "quote": "要用 20 年",
+        "unit": "year",
+        "value": 20
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "fd67ff33bfb6a31af80ad6d7b9f5640f71cf245eed76757c3286db335ce8a402",
+  "response": {
+    "id": "5175b246-4e98-4a79-88c2-7c55867070eb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "100 万次",
+            "value": 1000000
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载循环",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "满载循环",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载循环",
+          "quote": "总共要经受 100 万次满载循环"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

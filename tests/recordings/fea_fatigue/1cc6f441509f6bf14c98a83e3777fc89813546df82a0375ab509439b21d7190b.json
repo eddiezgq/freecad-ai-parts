@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "1cc6f441509f6bf14c98a83e3777fc89813546df82a0375ab509439b21d7190b",
+  "response": {
+    "id": "23a4f9e6-7163-410e-b40d-365eb750e8fe",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "一天开关机三次",
+            "value": 3
+          },
+          "max": {
+            "how": "full",
+            "quote": "开关机",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "开关机",
+            "unit": null,
+            "value": null
+          },
+          "name": "开关机",
+          "quote": "一天开关机三次"
+        }
+      ],
+      "life": {
+        "quote": "要用八年",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

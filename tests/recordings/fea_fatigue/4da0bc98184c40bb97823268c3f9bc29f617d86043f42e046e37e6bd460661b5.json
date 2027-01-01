@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "4da0bc98184c40bb97823268c3f9bc29f617d86043f42e046e37e6bd460661b5",
+  "response": {
+    "id": "f80d3e07-ff55-467f-9ff6-6af16eec1d99",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "day",
+            "quote": "many times a day",
+            "value": null
+          },
+          "max": {
+            "how": "full",
+            "quote": "It gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "It gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "name": "loaded many times a day",
+          "quote": "It gets loaded many times a day"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "每天加载的具体次数（原话只说“many times a day”）是多少？"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

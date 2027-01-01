@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "a7753846faf316c121638b4005242fc0dfb1b27b09b9f91c27176026430368cb",
+  "response": {
+    "id": "837176dc-2710-409e-8a16-cdfaa40b65c5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 1000 次",
+            "value": 1000
+          },
+          "max": {
+            "how": "full",
+            "quote": "径向力来回摆动，每天 1000 次，要用 7 年",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "径向力来回摆动，每天 1000 次，要用 7 年",
+            "unit": null,
+            "value": null
+          },
+          "name": "径向力来回摆动",
+          "quote": "径向力来回摆动，每天 1000 次，要用 7 年"
+        }
+      ],
+      "life": {
+        "quote": "要用 7 年",
+        "unit": "year",
+        "value": 7
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

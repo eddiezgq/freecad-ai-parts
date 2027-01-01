@@ -1,0 +1,46 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "3fa38417bde9818cffcba37477841da763a082abe68fce66b3b615f6cdb20441",
+  "response": {
+    "id": "79e432e5-600f-482a-9ba5-a33ef0e3fda8",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "1,000,000 times in total",
+            "value": 1000000
+          },
+          "max": {
+            "how": "plus",
+            "quote": "plus or minus 15%",
+            "unit": null,
+            "value": 15
+          },
+          "min": {
+            "how": "minus",
+            "quote": "plus or minus 15%",
+            "unit": null,
+            "value": 15
+          },
+          "name": "full load ±15%",
+          "quote": "The load varies plus or minus 15% around full load 1,000,000 times in total."
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "c8f3473b4c67008f6a1c34c65113e28fcb54aeb0ca3cff5112a7a8c879b45d12",
+  "response": {
+    "id": "014e4e41-e7c5-4184-b1ad-be273563147a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟加载 12 次",
+            "value": 12
+          },
+          "max": {
+            "how": "full",
+            "quote": "加载 12 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "加载",
+            "unit": null,
+            "value": null
+          },
+          "name": "工作加载",
+          "quote": "每分钟加载 12 次"
+        }
+      ],
+      "life": {
+        "quote": "寿命 3 年",
+        "unit": "year",
+        "value": 3
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "每周 5 天",
+          "times": null,
+          "value": 5
+        },
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "每天工作 8 小时",
+          "times": null,
+          "value": 8
+        }
+      }
+    }
+  }
+}

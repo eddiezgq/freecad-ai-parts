@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/1",
+  "request_key": "123bed163059596205c9322db631ce7d6411238fc342805df6dcf7d53a76f158",
+  "response": {
+    "id": "d71ba9d0-6850-489d-8e97-3957e24e4a32",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "500 times a day",
+            "value": 500
+          },
+          "max": {
+            "how": "force",
+            "quote": "Loaded to 10 kN",
+            "unit": "kN",
+            "value": 10
+          },
+          "min": {
+            "how": "none",
+            "quote": "and released",
+            "unit": null,
+            "value": null
+          },
+          "name": "Loaded to 10 kN and released",
+          "quote": "Loaded to 10 kN and released 500 times a day for 3 years."
+        }
+      ],
+      "life": {
+        "quote": "for 3 years",
+        "unit": "year",
+        "value": 3
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null
+      }
+    }
+  }
+}
