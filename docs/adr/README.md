@@ -166,3 +166,4 @@
 | 0375 | [0375-cam-four-axis-indexing.md](0375-cam-four-axis-indexing.md) | 问渠CAM 四轴分度（立加 + 数控转台 A 轴，没开 G68.2 时写转台角度 + 转过以后的三轴坐标；示例机床 EX-VMC4A；对标清单 A13 第一部分） | 已接受 |
 | 0376 | [0376-cam-four-axis-wrap.md](0376-cam-four-axis-wrap.md) | 问渠CAM 缠绕——四轴立加 X-A 联动（展开面刀路缠到 A 轴上；转台联动写法、F 合成速度 / G93；对标清单 A13 第二部分） | 已接受 |
 | 0378 | [0378-cam-wrap-engrave-freecad.md](0378-cam-wrap-engrave-freecad.md) | 问渠CAM FreeCAD 里的缠绕刻字（刻字工序 WrapRadius、从圆柱面取；回放带 A 轴线、三维比对按刀轴刻；对标清单 A13 第三部分） | 已接受 |
+| 0379 | [0379-cam-five-axis-drilling.md](0379-cam-five-axis-drilling.md) | 问渠CAM 五轴逐孔钻（任意方向孔一道工序逐孔转刀轴、安全球连接；五轴 / 四轴同一份孔表；对标清单 C2） | 已接受 |
