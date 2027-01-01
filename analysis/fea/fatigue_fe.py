@@ -11,7 +11,7 @@
   临界面只对“幅值最大的 FINDLEY_TOP 个不成比例节点”搜（球面上 FINDLEY_DIRS 个方向）；材料没有扭转疲劳极限 → 这些节点判未知。
 - 缺口支持效应（FKM 按相对应力梯度修正疲劳极限）：FKM 的材料组常数 a_G、b_G 没找到可公开引用的来源，这一版不算（支持系数取 1，
   偏保守），结果里写明。
-- 应变寿命：Neuber（σ·ε = σe²/E，循环应力—应变曲线 ε = σ/E + (σ/K′)^(1/n′)）求局部应力、应变幅值；
+- 应变寿命：compute 转给 fatigue_history（细则-F25）；本文件的 strain_life 是恒幅、名义平均应力的逐点写法，留作对照。Neuber（σ·ε = σe²/E，循环应力—应变曲线 ε = σ/E + (σ/K′)^(1/n′)）求局部应力、应变幅值；
   Coffin–Manson–Basquin + Morrow：εa = (σ′f·β·ε_s − σm)/E·(2N)^b + ε′f·(2N)^c，二分法解 N。要材料有循环性能参数（cyclic），没有 → 未知。
 """
 
@@ -154,11 +154,22 @@ def strain_life(sa_e, sm, mat, beta_size):
     return np.array(out)
 
 
-def compute(cfg, stress_a, stress_b, node_body, mats, pos, eval_nodes=None):
+def as_history(cfg):
+    """恒幅的三种载荷写成变幅的历程：对称 1 ↔ −1，脉动 0 ↔ 1，两工况交替 A ↔ B（细则-F25）"""
+    ch = {"fully_reversed": [("", [1.0, -1.0])], "pulsating": [("", [1.0, 0.0])]}.get(cfg["loading"])
+    ch = ch or [(c, p) for c, p in zip(cfg["cases"], ([1.0, 0.0], [0.0, 1.0]), strict=True)]
+    return {**cfg, "history": {"channels": [{"case": c, "points": p} for c, p in ch]}, "repeats_required": cfg["cycles_required"]}
+
+
+def compute(cfg, stress_a, stress_b, node_body, mats, pos, eval_nodes=None, tets=None):
     """逐节点疲劳。cfg：算例的 fatigue；stress_a：{节点: 6 分量}（对称、脉动时就是这一步的结果；交替时是工况 A）；
     stress_b：工况 B 或 None；node_body：{节点: 实体下标}；mats：[材料]；pos：{节点: 坐标}；
     eval_nodes：只在这些节点上评估（与静力最大应力同一个评估区，排除约束面附近的奇异点）。返回结果 dict"""
     loading, method = cfg["loading"], cfg.get("method", "stress_life")
+    if method == "strain_life":                       # 细则-F25：应变寿命不论恒幅、变幅都按材料记忆走
+        from analysis.fea import fatigue_history as FH
+        c = {"cases": ["A", "B"], **cfg} if loading == "alternate_cases" else cfg
+        return FH.compute(as_history(c), [stress_a] + ([stress_b] if stress_b is not None else []), node_body, mats, pos, eval_nodes, tets)
     beta, eps = float(cfg["surface_factor"]), float(cfg["size_factor"])
     haibach = cfg.get("miner", "haibach") == "haibach"
     nreq = float(cfg["cycles_required"])
@@ -184,16 +195,6 @@ def compute(cfg, stress_a, stress_b, node_body, mats, pos, eval_nodes=None):
         if not sel.any():
             continue
         name = m.get("name") or m.get("id")
-        if method == "strain_life":
-            if not m.get("cyclic"):
-                unknown.append(f"{name} 缺循环性能数据（σ′f、b、ε′f、c、K′、n′），应变寿命算不了")
-                continue
-            if not prop[sel].all():
-                unknown.append(f"{name} 有主方向变化的节点（非比例），应变寿命这一版只做比例加载")
-                continue
-            life[sel] = strain_life(sa[sel], sm[sel], m, beta * eps)
-            sa_eq[sel] = sa[sel]
-            continue
         need = [k for k in ("fatigue_limit_bending_mpa", "sn_knee_cycles", "sn_exponent", "ultimate_strength_mpa") if k not in m]
         if need:
             unknown.append(f"{name} 缺疲劳数据：{'、'.join(need)}")
