@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "937d75fbbe511f8d600b3b93e24093e19fa382af0b3f6a659035255ac5cca42b",
+  "response": {
+    "id": "c0cef5d7-dbf2-412c-a1f3-0b3f13d037ea",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "many times a day",
+            "value": null
+          },
+          "max": {
+            "how": "full",
+            "quote": "gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "It gets loaded many times a day",
+            "unit": null,
+            "value": null
+          },
+          "name": "daily loading",
+          "quote": "It gets loaded many times a day"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "\"many times a day\" 没说具体次数——这一级每天到底加载多少次？",
+        "每天加载的这些次数是否集中在工作时段？每天工作几小时、每班几小时、每天几班？如果不给，程序会按每天 24 小时都用、每天 1 班来算。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

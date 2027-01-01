@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "9e212e0905015541ef3500fbe38827b53db4b854acf4e6a101706bea42ec2029",
+  "response": {
+    "id": "7fa24fa0-2a79-4a9c-8eb4-c5810ef3ef47",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天满载 50 次",
+            "value": 50
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天满载 50 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每天满载 50 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每天满载 50 次"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

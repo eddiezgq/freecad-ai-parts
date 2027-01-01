@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "f25c5140f3c4662b3f942a63ae91f15ebd29e7b679c3de5809afd63f7c8396d6",
+  "response": {
+    "id": "0f652582-8c47-43e3-9b24-4eaffaa8b17b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": 1,
+            "per": "each",
+            "quote": "每次过载两下到 1.5 倍",
+            "value": 2
+          },
+          "max": {
+            "how": "times",
+            "quote": "到 1.5 倍",
+            "unit": null,
+            "value": 1.5
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次过载两下到 1.5 倍",
+            "unit": null,
+            "value": null
+          },
+          "name": "过载 1.5 倍",
+          "quote": "每次过载两下到 1.5 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

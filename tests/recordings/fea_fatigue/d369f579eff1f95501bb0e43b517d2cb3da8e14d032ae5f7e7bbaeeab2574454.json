@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d369f579eff1f95501bb0e43b517d2cb3da8e14d032ae5f7e7bbaeeab2574454",
+  "response": {
+    "id": "50ba03f7-9884-4c17-8c0c-25b712456d1e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        }
+      ],
+      "life": null,
+      "questions": [
+        "零件要用多久？原话只说了“要用多久还没定”，既没有年限也没有总次数，没法把每天 20 次核算成疲劳寿命。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

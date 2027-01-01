@@ -1,0 +1,63 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "c9839122bbbfcc3d5b8eebd2c1795a0c8c441ff593321bb105aed21f31c710d6",
+  "response": {
+    "id": "ba70234c-f645-4194-af51-40e1a0912244",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "每小时 60 次",
+            "value": 60
+          },
+          "max": {
+            "how": "full",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每小时 60 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "工作循环载荷",
+          "quote": "每小时 60 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "每小时 60 次这一级的载荷，最小是多少？原话没有说（已按 unstated 填，不猜成回到满载）。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年开 300 天",
+          "value": 300
+        },
+        "hours_per_day": null,
+        "hours_per_shift": {
+          "quote": "每班 8 小时",
+          "value": 8
+        },
+        "shifts_per_day": {
+          "quote": "两班倒",
+          "value": 2
+        }
+      }
+    }
+  }
+}

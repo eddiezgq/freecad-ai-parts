@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "60566290febad2d300805d441d293cab4244c945ce743387946f4011286180a4",
+  "response": {
+    "id": "54d2d013-e1a7-46f2-8974-b8e30d78b79b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班加满载 15 次",
+            "value": 15
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每班加满载 15 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "每班满载加载",
+          "quote": "每班加满载 15 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "原话未说每班几小时或每天工作几小时，无法把每班 45 次换算成每天/每年的加载次数，请补充。",
+        "原话只说“全年无休”，未说每年多少天、每周多少天；程序若要按 365 天/年或其它天数为基数，请给出依据。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "三班倒",
+          "value": 3
+        }
+      }
+    }
+  }
+}

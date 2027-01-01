@@ -1,0 +1,58 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d6865914518256279f5dfd84971f2e85a02f679c4e899030d25ecc11ed7736dd",
+  "response": {
+    "id": "d773274b-eb35-41c2-9943-0832a3868d49",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班换模 6 次",
+            "value": 6
+          },
+          "max": {
+            "how": "full",
+            "quote": "加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "加满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "换模满载",
+          "quote": "每班换模 6 次，每次换模都要加满载"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "换模时加满载之后是否完全卸掉（回到零）？原话只说“加满载”，没提卸载到什么程度，最低载荷已按 unstated 填。",
+        "一天两班，那每班工作几小时？原话没提每班时长，没法把每班的 6 次核算成每天的总次数。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "一天两班",
+          "value": 2
+        }
+      }
+    }
+  }
+}

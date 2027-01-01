@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "78bafa3ef7d01a6623a5663de4472e1435c59e83c67f70d3e08265de03bf13f6",
+  "response": {
+    "id": "70e5541f-ae1e-437e-9676-bd99b38761cd",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "Ten full-load cycles a day",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": 1
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "full-load cycles",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full-load cycle",
+          "quote": "Ten full-load cycles a day."
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "month",
+            "quote": "Once a month",
+            "value": 1
+          },
+          "max": {
+            "how": "plus",
+            "quote": "overloaded by 30%",
+            "unit": null,
+            "value": 30
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Once a month it is overloaded by 30%",
+            "unit": null,
+            "value": null
+          },
+          "name": "Overload",
+          "quote": "Once a month it is overloaded by 30%."
+        }
+      ],
+      "life": {
+        "quote": "Design life 10 years.",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "Both load levels are given per day / per month and no working calendar is stated, so the check will assume the part is in service every day of the year (10 full-load cycles per calendar day, 1 overload per calendar month, over 10 years). Please confirm this matches how the part is actually used."
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

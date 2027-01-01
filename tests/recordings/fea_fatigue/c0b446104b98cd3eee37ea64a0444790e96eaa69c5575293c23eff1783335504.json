@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "c0b446104b98cd3eee37ea64a0444790e96eaa69c5575293c23eff1783335504",
+  "response": {
+    "id": "a064fd94-4f21-4386-a2e7-36b66ca2e0df",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "torque",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 200 次",
+            "value": 200
+          },
+          "max": {
+            "how": "full",
+            "quote": "电机正反转",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "电机正反转",
+            "unit": null,
+            "value": null
+          },
+          "name": "电机正反转",
+          "quote": "电机正反转，每天 200 次"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        "原话只说“看扭矩”，但工况清单里还有 side（径向力，合力 5000 N，方向 +y）。这一 radial 载荷是恒定附带、还是只算扭矩工况？如果要计入，每循环怎么变？",
+        "正反转：一个来回算一次（200 次/天），还是一次单向换向算一次？我把一级定义为一次正→反→正、最大/最小为 ±设好的扭矩。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "9ccbca10c44d49d42e0711bc0fd2bec712e367dd248fc7cd110b5b453219263b",
+  "response": {
+    "id": "ed84e58d-b85b-49bf-8ca7-63b45f22e545",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "100 times per day",
+            "value": 100
+          },
+          "max": {
+            "how": "full",
+            "quote": "Full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Full load 100 times per day",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load",
+          "quote": "Full load 100 times per day"
+        }
+      ],
+      "life": {
+        "quote": "for 8 years",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [
+        "每一级 Full load 循环，最小载荷是回到零（完全卸载）还是保持在某个水平？原话没说明。"
+      ],
+      "work": {
+        "days_per_week": {
+          "quote": "five days a week",
+          "value": 5
+        },
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

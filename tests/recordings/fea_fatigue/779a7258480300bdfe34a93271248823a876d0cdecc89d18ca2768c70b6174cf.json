@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "779a7258480300bdfe34a93271248823a876d0cdecc89d18ca2768c70b6174cf",
+  "response": {
+    "id": "ecf28c46-95be-4001-b00e-5e683fde8de1",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每分钟 30 次满载"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        "原话说“每分钟 30 次”，但没说每天工作几小时，没法算 5 年内的总次数。请给出每天运行的小时数（或每班几小时、每天几班）。",
+        "满载循环的最小值是回到零（完全卸掉），还是保持在满载，还是别的值？"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

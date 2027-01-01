@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "af8cb1c4febc43314baf7f4d2a3339cac1c25609f5bebbb5cb36b21cfc87d904",
+  "response": {
+    "id": "49670898-ab3d-429b-9629-ba8cc81ab2f6",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天从满载降到 1 千牛再回来 60 次",
+            "value": 60
+          },
+          "max": {
+            "how": "full",
+            "quote": "从满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "force",
+            "quote": "降到 1 千牛",
+            "unit": "kN",
+            "value": 1
+          },
+          "name": "径向力：满载降到1千牛再回来",
+          "quote": "径向力每天从满载降到 1 千牛再回来 60 次"
+        }
+      ],
+      "life": {
+        "quote": "用 8 年",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "每周 6 天",
+          "value": 6
+        },
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

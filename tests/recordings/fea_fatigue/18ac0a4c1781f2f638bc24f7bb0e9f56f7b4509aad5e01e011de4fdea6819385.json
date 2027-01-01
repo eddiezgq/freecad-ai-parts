@@ -1,0 +1,78 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "18ac0a4c1781f2f638bc24f7bb0e9f56f7b4509aad5e01e011de4fdea6819385",
+  "response": {
+    "id": "4a745be5-bbf5-4490-9063-bd08f8db7660",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": 1,
+            "per": "each",
+            "quote": "每次过载两下",
+            "value": 2
+          },
+          "max": {
+            "how": "times",
+            "quote": "1.5 倍",
+            "unit": null,
+            "value": 1.5
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次过载两下到 1.5 倍",
+            "unit": null,
+            "value": null
+          },
+          "name": "过载",
+          "quote": "每次过载两下到 1.5 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "过载的 1.5 倍是从设好的工作载荷加上去的，还是整级从零加到 1.5 倍？原话没说最小值，我按 unstated 记了。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

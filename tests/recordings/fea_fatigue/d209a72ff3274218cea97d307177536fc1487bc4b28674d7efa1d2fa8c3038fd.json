@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d209a72ff3274218cea97d307177536fc1487bc4b28674d7efa1d2fa8c3038fd",
+  "response": {
+    "id": "7d4cbfb3-625f-4766-8e0b-639704d1cb3e",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "second",
+            "quote": "5 Hz",
+            "value": 5
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "振动 5 Hz 满载",
+          "quote": "振动 5 Hz，满载"
+        }
+      ],
+      "life": {
+        "quote": "用 1 年",
+        "unit": "year",
+        "value": 1
+      },
+      "questions": [
+        "振动是每秒 5 次，但没说每天工作几小时，请给每天工作时长。",
+        "每个振动循环里载荷的最小值没说到，请说明最小载荷是多少（如果就是满载到零之间来回，请讲清楚）。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

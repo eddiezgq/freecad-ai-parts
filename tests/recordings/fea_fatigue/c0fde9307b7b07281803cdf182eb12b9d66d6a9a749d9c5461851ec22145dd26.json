@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "c0fde9307b7b07281803cdf182eb12b9d66d6a9a749d9c5461851ec22145dd26",
+  "response": {
+    "id": "838e9a93-297e-4ea0-aba3-8f786c8d7cea",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "满载每天 30 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "满载每天 30 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 100 次",
+            "value": 100
+          },
+          "max": {
+            "how": "times",
+            "quote": "八成载荷",
+            "unit": null,
+            "value": 0.8
+          },
+          "min": {
+            "how": "none",
+            "quote": "八成载荷每天 100 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "八成载荷",
+          "quote": "八成载荷每天 100 次"
+        }
+      ],
+      "life": {
+        "quote": "一共用 12 年",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

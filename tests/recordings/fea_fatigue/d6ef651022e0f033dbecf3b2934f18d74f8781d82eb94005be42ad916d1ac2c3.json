@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d6ef651022e0f033dbecf3b2934f18d74f8781d82eb94005be42ad916d1ac2c3",
+  "response": {
+    "id": "b239d9ca-1d80-4fcc-a9d6-0a18dfb44320",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "side",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 1000 次",
+            "value": 1000
+          },
+          "max": {
+            "how": "full",
+            "quote": "径向力来回摆动",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "来回摆动",
+            "unit": null,
+            "value": null
+          },
+          "name": "径向力来回摆动",
+          "quote": "径向力来回摆动，每天 1000 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 7 年",
+        "unit": "year",
+        "value": 7
+      },
+      "questions": [
+        "每天 1000 次是按天说的，但没说每天工作多少小时（或每天几班、每班几小时）。程序会按每天 24 小时、全年每天都用来算，请确认这个日历是否符合实际。",
+        "原话没说循环的最小值是多少，径向力这一级的最小值我写成了未说明（unstated），没有猜成回到满载或完全卸掉；如果实际有明确的最小值（比如卸到零），请补充。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

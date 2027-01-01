@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "b6575843d58b35a2e638c0de62a48215d03cb8b72fff936f384ade32f21f461c",
+  "response": {
+    "id": "d108dec8-7ded-4eb5-8020-3d8dce11b152",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "each",
+            "quote": "偶尔过载到 1.5 倍",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "过载到 1.5 倍",
+            "unit": null,
+            "value": 1.5
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "过载到 1.5 倍",
+            "unit": null,
+            "value": null
+          },
+          "name": "过载",
+          "quote": "偶尔过载到 1.5 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "“偶尔过载到 1.5 倍”：原话没有给次数，我暂时按每次启停伴随 1 次过载算（每天 20 次）；如果实际频率不同，请说明是每天几次、还是每班几次。",
+        "启停次数按每天 20 次算，程序会按每天都用 10 年来乘；如果实际有停机天数（每周几天、每年几天）请说明。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "0d81deae761d148f08067e6507a7e58ade650b9a4cc377c2adeaf8acde75470f",
+  "response": {
+    "id": "7ede6c6f-d6d3-45d6-93b0-9e4c6decdfc7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "100 万次",
+            "value": 1000000
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载循环",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "满载循环",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载循环",
+          "quote": "总共要经受 100 万次满载循环"
+        }
+      ],
+      "life": null,
+      "questions": [
+        "满载循环从满载回到多少才算一次循环？原话没说最小载荷是多少，请补充（比如完全卸掉、回到某个比例）。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

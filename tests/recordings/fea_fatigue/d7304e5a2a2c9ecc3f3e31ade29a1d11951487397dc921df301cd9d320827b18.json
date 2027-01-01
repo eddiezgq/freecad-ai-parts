@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d7304e5a2a2c9ecc3f3e31ade29a1d11951487397dc921df301cd9d320827b18",
+  "response": {
+    "id": "08c747a1-daa8-4b7d-bc10-91bc3d314f64",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每天启停 20 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "原话只说“每天启停 20 次”，没有说每天工作几小时（或每班几小时、每天几班），无法把每天的次数折算到时间。请告知每天工作多久，或每班多久、每天几班。",
+        "原话提到“工作温度 150 度”，但清单里只有 work 一个力学工况，没有温度相关的地方可填，也没有给材料/温度对疲劳的影响，这部分无法计入，请确认如何处理。",
+        "每次启停是否都是从完全卸掉到满载（最大 = 设好的 work 载荷，最小 = 0），请确认。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

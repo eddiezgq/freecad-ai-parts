@@ -1,0 +1,56 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "19e45dffc38e9e4accd15d5d65091edadccba1f69792805b3fe76b3ff4fb252b",
+  "response": {
+    "id": "cf14775f-dba5-4043-be0c-0556dcac9abb",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "shift",
+            "quote": "每班夹紧 120 次",
+            "value": 120
+          },
+          "max": {
+            "how": "full",
+            "quote": "每班夹紧",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "夹紧 120 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "每班夹紧",
+          "quote": "每班夹紧 120 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        "每班夹紧 120 次，但原话没说每天几班、每班几小时（或每天工作多少小时），无法算出总次数。",
+        "夹具夹紧时是否就是加足到设好的工作载荷（8000 N）？原话只说了“夹紧”，没有给倍数或具体力值。",
+        "原话没说夹紧的最小载荷是多少，也未说明夹紧后是否完全卸掉。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

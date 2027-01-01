@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "b91a6fb54d7058bc1b6c4ed8b35375bc3dca2b9260777255568c322691fde85e",
+  "response": {
+    "id": "8522b8fd-0d35-4714-949d-fab18965f5ce",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "20 times a day",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "It starts and stops",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "It starts and stops",
+            "unit": null,
+            "value": null
+          },
+          "name": "start/stop",
+          "quote": "It starts and stops 20 times a day"
+        }
+      ],
+      "life": null,
+      "questions": [
+        "service life 还没定（\"the service life is not decided yet\"）：要用多少年（或一共多少次启停）？没有寿命就没法算疲劳。",
+        "启停次数是按天给的（20 times a day），每天工作多少小时原话没说：程序暂按每天不停机、连续算，请确认。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
