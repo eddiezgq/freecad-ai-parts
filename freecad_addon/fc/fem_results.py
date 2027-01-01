@@ -91,7 +91,7 @@ def results_to_fem(analysis, result: dict, keep_dir: str | Path) -> dict:
                                                json.loads(lf.read_text(encoding="utf-8"))), encoding="utf-8")
                     pl = doc.addObject("Fem::FemPostPipeline", f"{st['id']}_Fatigue")
                     pl.read(str(vtu))
-                    pl.Label = T(f"{st['id']} 疲劳寿命（lg 次）")
+                    pl.Label = T(f"{st['id']} 疲劳寿命（lg 遍，一遍 = 整条历程）") if fa.get("loading") == "history" else T(f"{st['id']} 疲劳寿命（lg 次）")
                     analysis.addObject(pl)
                     pl.touch()
                     doc.recompute()
@@ -352,10 +352,14 @@ def fatigue_lines(fa: dict) -> list[str]:
     """疲劳（细则-F11 决定 6）：最危险点的寿命、损伤与判定"""
     w = fa.get("worst") or {}
     life = T("无限") if w and w.get("life_cycles") is None else (f"{w['life_cycles']:.3g}" if w else "—")
-    out = [T(f"疲劳：最危险点寿命 {life} 次，要求 {fa['cycles_required']:.3g} 次；{VERDICT.get(fa.get('verdict'), '未知')}")]
+    say = VERDICT.get(fa.get("verdict"), "未知")
+    out = [T(f"疲劳：最危险点寿命 {life} 遍历程，要求 {fa['cycles_required']:.3g} 遍；{say}") if fa.get("loading") == "history"
+           else T(f"疲劳：最危险点寿命 {life} 次，要求 {fa['cycles_required']:.3g} 次；{say}")]
     if fa.get("text"):
         out.append(T(fa["text"]))
-    return out
+    from freecad_addon.fc import fem_fatigue
+
+    return out + fem_fatigue.result_lines(fa)
 
 
 def section_lines(st: dict) -> list[str]:

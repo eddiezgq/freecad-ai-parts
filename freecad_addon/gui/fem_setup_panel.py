@@ -10,6 +10,7 @@ from PySide import QtWidgets
 
 from assist.i18n import tr as T
 from freecad_addon.fc import fem_crack as CR
+from freecad_addon.fc import fem_fatigue as FG
 from freecad_addon.fc import fem_matl as M
 from freecad_addon.fc import fem_remote as RM
 from freecad_addon.fc import fem_rotor as RO
@@ -280,15 +281,16 @@ class SetupPanel:
 
         # 细则-F11 PR ⑤：疲劳设置。表面、尺寸系数查表由人定，程序不给缺省值
         lay.addWidget(_label("疲劳（不算就选“不算疲劳”）：表面系数、尺寸系数查表由人定，程序不给缺省值；"
-                             "正负交替、从零到最大用分析步的结果（空 = 第一个静力步），两个工况之间交替写两个工况编号"))
+                             "正负交替、从零到最大用分析步的结果（空 = 第一个静力步），两个工况之间交替写两个工况编号；变幅写载荷块乘在哪个工况上，"
+                             "次数填整组载荷块要重复多少遍"))
         fat = self.cur.get("fatigue") or {}
         row = QtWidgets.QHBoxLayout()
         self.fat_loading = _combo([(k, T(v)) for k, v in S.FATIGUE_LOADINGS.items()], fat.get("loading") or "")
         self.fat_loading.setObjectName("fapFatigueLoading")
         row.addWidget(self.fat_loading)
         self.fat_fields = {}
-        for key, label, val in (("from", "分析步或两个工况（逗号隔开）", fat.get("step") or ", ".join(fat.get("cases") or [])),
-                                ("cycles_required", "要求次数", fat.get("cycles_required")),
+        for key, label, val in (("from", "分析步或两个工况（逗号隔开）", fat.get("step") or (fat.get("history") or {}).get("case") or ", ".join(fat.get("cases") or [])),
+                                ("cycles_required", "要求次数", fat.get("cycles_required") or fat.get("repeats_required")),
                                 ("surface_factor", "表面系数", fat.get("surface_factor")),
                                 ("size_factor", "尺寸系数", fat.get("size_factor"))):
             row.addWidget(_label(T(label) + "："))
@@ -297,6 +299,7 @@ class SetupPanel:
             self.fat_fields[key] = e
             row.addWidget(e)
         lay.addLayout(row)
+        self._fatigue_ui(lay, fat)
 
         lay.addWidget(_label("分析步：参数写成 名字=值，用分号隔开；阻尼比、频率范围、时间、谱没有缺省值，要填"))
         self.steps = _table(["编号", "类型", "参数"])
@@ -408,6 +411,133 @@ class SetupPanel:
         self.combos.setItem(r, 0, QtWidgets.QTableWidgetItem(c["id"]))
         self.combos.setItem(r, 1, QtWidgets.QTableWidgetItem(", ".join(f"{k}={v:g}" for k, v in (c.get("factors") or {}).items())))
         self.combos.setItem(r, 2, QtWidgets.QTableWidgetItem(c.get("basis") or ""))
+
+    def _fatigue_ui(self, lay, fat: dict) -> None:
+        """应变寿命的选项、载荷块表、导入历程、一句话起草（细则-F25）"""
+        row = QtWidgets.QHBoxLayout()
+        self.fat_method = _combo([(k, T(v)) for k, v in FG.METHODS.items()], fat.get("method") or "stress_life")
+        self.fat_method.setObjectName("fapFatigueMethod")
+        row.addWidget(self.fat_method)
+        self.fat_mean = _combo([(k, T(v)) for k, v in FG.MEANS.items()], fat.get("mean_stress") or "morrow")
+        self.fat_mean.setObjectName("fapFatigueMean")
+        row.addWidget(self.fat_mean)
+        self.fat_estimate = QtWidgets.QCheckBox(T("材料没有循环性能时按抗拉强度估算（寿命只供参考，结论最高是“未知”）"))
+        self.fat_estimate.setObjectName("fapFatigueEstimate")
+        self.fat_estimate.setChecked(bool(fat.get("estimate_cyclic")))
+        row.addWidget(self.fat_estimate)
+        lay.addLayout(row)
+        self.fat_method.currentIndexChanged.connect(lambda *_: self._fatigue_enable())
+        self.fat_loading.currentIndexChanged.connect(lambda *_: self._fatigue_enable())
+
+        self.fat_box = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(self.fat_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(_label("载荷块：每行一级，系数乘在工况的载荷上（1 = 按设好的大小，负数 = 反方向），次数是每遍里的次数。例如一遍 = 一天：启停 1 到 0 共 20 次"))
+        self.fat_blocks = _table(["名称", "最大系数", "最小系数", "每遍次数"])
+        self.fat_blocks.setObjectName("fapFatigueBlocks")
+        for x in FG.rows(fat):
+            self._add_block(x)
+        box.addWidget(self.fat_blocks)
+        row = QtWidgets.QHBoxLayout()
+        for text, fn in (("加一级载荷", lambda: self._add_block({})), ("删所选的一级", lambda: self.fat_blocks.removeRow(self.fat_blocks.currentRow())),
+                         ("导入历程（CSV）…", lambda: self._import_history()), ("不用导入的历程", lambda: self._set_channels(None))):
+            b = QtWidgets.QPushButton(T(text))
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        box.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        self.fat_say = QtWidgets.QLineEdit()
+        self.fat_say.setObjectName("fapFatigueSay")
+        self.fat_say.setPlaceholderText(T("例如：每天启停 20 次，每次过载两下到 1.5 倍，要用 10 年"))
+        row.addWidget(self.fat_say)
+        self.fat_ai = QtWidgets.QPushButton(T("AI 排载荷谱"))
+        self.fat_ai.setObjectName("fapFatigueAi")
+        self.fat_ai.clicked.connect(self._draft_fatigue)
+        row.addWidget(self.fat_ai)
+        box.addLayout(row)
+        self.fat_info = QtWidgets.QLabel("")
+        self.fat_info.setWordWrap(True)
+        box.addWidget(self.fat_info)
+        lay.addWidget(self.fat_box)
+        h = fat.get("history") or {}
+        self._set_channels(h if h.get("channels") else None)
+        self._fatigue_enable()
+
+    def _fatigue_enable(self) -> None:
+        strain = self.fat_method.currentData() == "strain_life"
+        self.fat_mean.setEnabled(strain)
+        self.fat_estimate.setEnabled(strain)
+        self.fat_box.setVisible(self.fat_loading.currentData() == "history")
+
+    def _add_block(self, x: dict) -> None:
+        r = self.fat_blocks.rowCount()
+        self.fat_blocks.insertRow(r)
+        for c, k in enumerate(FG.COLS):
+            self.fat_blocks.setItem(r, c, QtWidgets.QTableWidgetItem(x.get(k) or ""))
+        self.fat_blocks.resizeColumnsToContents()
+
+    def _block_rows(self) -> list[dict]:
+        return [{k: _text(self.fat_blocks, r, c) for c, k in enumerate(FG.COLS)} for r in range(self.fat_blocks.rowCount())]
+
+    def _case_ids(self) -> list[str]:
+        return [x for x in (_text(self.cases, r, 0) for r in range(self.cases.rowCount())) if x]
+
+    def _set_channels(self, h: dict | None) -> None:
+        self.fat_channels = h
+        self.fat_info.setText(FG.channel_lines(h))
+
+    def _import_history(self, path: str | None = None) -> None:
+        """选一个 CSV 导入；导入后载荷块表清空（两样只能留一样）"""
+        if path is None:
+            path = QtWidgets.QFileDialog.getOpenFileName(None, T("导入载荷历程"), "", "CSV (*.csv *.txt)")[0]
+        if not path:
+            return
+        try:
+            h = FG.read_csv(path, self._case_ids())
+        except (FG.HistoryError, OSError) as e:
+            self.fat_info.setText(T(f"没有导入：{e}"))
+            return
+        self.fat_blocks.setRowCount(0)
+        self._set_channels(h)
+
+    def _draft_fatigue(self) -> None:
+        """一句话排载荷谱：AI 拆句子，程序读数、相乘、折算，填进表里；不应用、不计算"""
+        import os
+
+        from freecad_addon.fc import fem_flow as F
+        from freecad_addon.gui.fem_commands import _in_background
+
+        text = self.fat_say.text()
+        try:
+            if not text.strip():
+                raise FG.HistoryError("先写一句话：平时怎么受载、每天几次、要用多久")
+            cfg = self.config(fatigue=False)                  # 疲劳这一栏还没填完，不该挡住起草
+            if not cfg["load_cases"]:
+                raise FG.HistoryError("先在上面的工况表里分好工况，并给每个载荷指定工况：载荷块乘在工况上")
+            F._pro(feature="AI 一句话起草")
+            model, client = SG.model_of(self.analysis, cfg), F.llm_client()
+        except Exception as e:  # noqa: BLE001 — 显示给人
+            self.fat_info.setText(T(f"没有起草：{e}"))
+            return
+        self.fat_ai.setEnabled(False)
+        self.fat_info.setText(T("正在请 AI 起草、程序核对……"))
+
+        def done(r):
+            self.fat_ai.setEnabled(True)
+            if isinstance(r, Exception):
+                self.fat_info.setText(T(f"没有起草：{r}"))
+                return
+            if r["blocks"]:
+                self.fat_channels = None
+                self.fat_blocks.setRowCount(0)
+                for x in FG.rows({"history": {"blocks": r["blocks"]}}):
+                    self._add_block(x)
+                self.fat_fields["from"].setText(r["blocks"][0]["case"])
+                self.fat_fields["cycles_required"].setText(f"{r['repeats']:.10g}")
+            head = [T("【AI 回复来自录制回放（FAP_LLM_REPLAY），不是这次真实调用】")] if os.environ.get("FAP_LLM_REPLAY") else []
+            self.fat_info.setText("\n".join(head + FG.draft_lines(r)))
+
+        _in_background(lambda: FG.draft(text, model, client), done)
 
     def _stages_ui(self, lay) -> None:
         """分步加载（细则-F24）：表 + 一句话起草"""
@@ -781,7 +911,7 @@ class SetupPanel:
         names = [label for _k, label, _t in S.PARAMS.get(kind, ())]
         self.hint.setText(T(f"{S.STEP_NAMES.get(kind, kind)}可写的参数：") + T("；").join(T(n) for n in names))
 
-    def config(self) -> dict:
+    def config(self, *, fatigue: bool = True) -> dict:
         """表格 → fem_setup.apply 的输入。写错的就报 SetupError"""
         parts = []
         for r in range(self.parts.rowCount()):
@@ -872,19 +1002,23 @@ class SetupPanel:
             ref_temp = float(rt) if rt else None
         except ValueError:
             raise S.SetupError(f"参考温度“{rt}”不是数") from None
+        loading = self.fat_loading.currentData() if fatigue else None
         fatigue = None
-        loading = self.fat_loading.currentData()
         if loading:
             fatigue = {"loading": loading}
+            if self.fat_method.currentData() == "strain_life":      # 缺省的应力寿命不写，旧算例不变
+                fatigue.update(method="strain_life", mean_stress=self.fat_mean.currentData(), **({"estimate_cyclic": True} if self.fat_estimate.isChecked() else {}))
             src = [x.strip() for x in self.fat_fields["from"].text().replace("，", ",").split(",") if x.strip()]
             if loading == "alternate_cases":
                 fatigue["cases"] = src
+            elif loading == "history":
+                fatigue["history"] = FG.to_history(self._block_rows(), src[0] if src else "", self.fat_channels, [c["id"] for c in cases])
             elif src:
                 fatigue["step"] = src[0]
             for key in ("cycles_required", "surface_factor", "size_factor"):
                 v = self.fat_fields[key].text().strip()
                 try:
-                    fatigue[key] = float(v) if v else None
+                    fatigue["repeats_required" if loading == "history" and key == "cycles_required" else key] = float(v) if v else None
                 except ValueError:
                     raise S.SetupError(f"疲劳的“{v}”不是数") from None
         ms = self.mesh_size.text().strip()

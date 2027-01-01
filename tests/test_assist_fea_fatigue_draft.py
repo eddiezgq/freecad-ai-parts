@@ -60,11 +60,36 @@ def test_rare_events_lengthen_the_repeat():
 def test_working_calendar():
     a = block("每分钟 12 次", lv("full", quote="每分钟 12 次"), lv("unstated"), 12, "minute")
     t = "每分钟 12 次，两班，每班 8 小时，每周 5 天，用 3 年"
-    w = {"hours_per_day": {"value": 8, "times": 2, "quote": "每班 8 小时"}, "days_per_week": {"value": 5, "quote": "每周 5 天"}}
+    w = {"hours_per_shift": {"value": 8, "quote": "每班 8 小时"}, "shifts_per_day": {"value": 2, "quote": "两班"}, "days_per_week": {"value": 5, "quote": "每周 5 天"}}
     y = {"value": 3, "unit": "year", "quote": "用 3 年"}
     r = check(t, a, life=y, work=w)
     assert r["blocks"][0]["cycles"] == 12 * 60 * 16 and r["repeats"] == 780
     assert check(t, a, life=y)["questions"][0] == "每天工作几个小时？"
+
+
+def test_counts_per_shift():
+    """“每班 6 次”（第一次录制里Claude 说没地方写）：乘每天几班；没说几班就问"""
+    a = block("每班换模 6 次", lv("full", quote="换模"), lv("unstated"), 6, "shift")
+    y = {"value": 10, "unit": "year", "quote": "用 10 年"}
+    r = check("每班换模 6 次，一天两班，用 10 年", a, life=y, work={"shifts_per_day": {"value": 2, "quote": "一天两班"}})
+    assert r["blocks"][0]["cycles"] == 12 and r["repeats"] == 3650
+    assert check("每班换模 6 次，用 10 年", a, life=y)["questions"] == ["每天几班？"]
+
+
+def test_once_for_each_needs_no_number():
+    """“每次启动都超载 20%”：一次对一次，原话不会写“1 次”（DeepSeek 第一次录制踩过）"""
+    t = "每天启停 20 次，每次启动超载 20%，要用 10 年"
+    b = block("每次启动超载 20%", lv("plus", 20, "超载 20%"), lv("unstated"), 1, "each", of=1, name="启动")
+    r = check(t, A, b, life=LIFE)
+    assert (r["blocks"][1]["max"], r["blocks"][1]["cycles"]) == (1.2, 20)
+
+
+def test_hundred_percent_is_full_load():
+    """“20% 到 100%”按满载读，100 不算没用上的数（2027-01-01 第一次录制踩过）"""
+    t = "2 million cycles between 20% and 100% load in total"
+    a = block(t, lv("full", quote="100% load"), lv("times", 20, "20%"), 2e6, "total", "2 million cycles")
+    r = check(t, a, model="bracket_en")
+    assert r["blocks"][0]["min"] == 0.2 and not r["questions"]
 
 
 def test_total_counts_need_no_life():

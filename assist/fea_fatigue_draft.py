@@ -21,7 +21,7 @@ from assist.fea_design_draft import REPAIR, _Bad, _close, _has, _plain
 from assist.fea_draft import DEFAULT_MODEL, _client, _in_statement, provider_model, upper_bound
 from assist.fea_stage_draft import _force, _times
 
-PROMPT_VERSION = "fea-fatigue/1"
+PROMPT_VERSION = "fea-fatigue/2"
 TOOL_NAME = "propose_load_blocks"
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS_DIR = ROOT / "tests" / "recordings" / "fea_fatigue"
@@ -31,7 +31,7 @@ SECONDS = {"second": 1, "minute": 60, "hour": 3600}
 UNITS = ("day", "week", "month", "year")
 UNIT_ZH = {"day": "天", "week": "周", "month": "月", "year": "年", "life": "整个寿命"}
 WORD = {"second": ("秒", "hz", "赫兹", "second", "/s"), "minute": ("分钟", "分", "min", "rpm"), "hour": ("小时", "钟头", "hour", "/h"),
-        "day": ("天", "日", "班", "day", "daily", "shift"), "week": ("周", "星期", "礼拜", "week"), "month": ("月", "month"),
+        "shift": ("班", "shift"), "day": ("天", "日", "day", "daily"), "week": ("周", "星期", "礼拜", "week"), "month": ("月", "month"),
         "year": ("年", "year", "annual"), "each": ("每", "each", "every", "per", "次都")}
 BOTH = ("正反", "反", "来回", "往复", "交变", "±", "+/-", "倒", "revers", "alternat", "both direction", "back and forth", "opposite", "either direction")
 SWING = ("±", "+/-", "上下", "波动", "浮动", "plus or minus", "fluctuat", "vary", "varies")
@@ -45,12 +45,12 @@ SYSTEM_PROMPT = """你是机械工程师的助手。工程师已经有一个设�
    force 原话给了力的大小，value、unit 照抄；none 完全卸掉、停机；opposite 反方向同样大（正反转、来回、±；只用于 min）；
    plus、minus 在满载上下波动时用：“满载上下波动 10%”写 max = plus 10，min = minus 10；unstated 原话没说最小是多少（只用于 min）。
    “过载 20%”“超载 20%”是比设好的大 20%，写 plus 20；“过载到 1.2 倍”写 times 1.2。
-3. count：value 照抄原话的次数（“两下”写 2，“100 万次”写 1000000），per 是按什么说的：second、minute、hour、day、week、month、year、total（一共多少次）、each（每发生一次别的那一级，就有几次；of 写那一级在 blocks 里的序号，从 1 数起）。
+3. count：value 照抄原话的次数（“两下”写 2，“100 万次”写 1000000），per 是按什么说的：second、minute、hour、shift（每班）、day、week、month、year、total（一共多少次）、each（每发生一次别的那一级，就有几次；of 写那一级在 blocks 里的序号，从 1 数起；“每次启动都超载”就是每次 1 次）。
    every：“每两天一次”写 value 1、per day、every 2；“每 10 分钟一次”写 value 1、per minute、every 10；平常写 1。“5 Hz”写 value 5、per second；“每分钟 30 转”按每转一次写 value 30、per minute。
 4. life：要用多久，value 照抄，unit 是 day、week、month、year。原话只说了总次数就写 null。
-5. work：原话说到每天工作几小时、每周几天、每年多少天时照抄，没说写 null。“两班倒，每班 8 小时”写 hours_per_day 的 value 8、times 2。
+5. work：原话说到每天工作几小时、每班几小时、每天几班、每周几天、每年多少天时照抄，没说写 null。“两班倒，每班 8 小时”写 hours_per_shift 8、shifts_per_day 2，不要自己乘。
 6. 所有的数只能来自原话，照抄，不换算、不相乘、不估计。每个数附 quote：原话里逐字的一段，要包含这个数和它的单位。
-7. questions：缺了就没法算的才问，用原话的语言：每秒、每分钟、每小时的次数却没说每天工作多久；既没说用多久、也没说总次数；某一级没说次数（“偶尔”“经常”）。原话说清楚的不要问，不要请他确认。没说最小值的不要问，写 unstated。
+7. questions：缺了就没法算的才问，用原话的语言：每秒、每分钟、每小时的次数却没说每天工作多久；每班的次数却没说每天几班；既没说用多久、也没说总次数；某一级没说次数（“偶尔”“经常”）。原话说清楚的不要问，不要请他确认。没说最小值的不要问，也不要猜成回到满载，写 unstated。次数已经按天、周、月、年说的，没说工作日历也不要问：程序按每天都用算，并写给工程师看。
 8. 原话说到的载荷在清单里没有对应的工况，不要硬配：在 questions 里问。温度、腐蚀、表面状态、安全系数这类没有地方填的，也在 questions 里说。"""
 
 _N, _S = {"type": ["number", "null"]}, {"type": ["string", "null"]}
@@ -60,7 +60,7 @@ def _level(hows):
     return {"type": "object", "properties": {"how": {"enum": hows}, "value": _N, "unit": _S, "quote": {"type": "string"}}, "required": ["how", "value", "unit", "quote"]}
 
 
-_QTY = {"type": ["object", "null"], "properties": {"value": {"type": "number"}, "times": _N, "quote": {"type": "string"}}, "required": ["value", "quote"]}
+_QTY = {"type": ["object", "null"], "properties": {"value": {"type": "number"}, "quote": {"type": "string"}}, "required": ["value", "quote"]}
 TOOL_SCHEMA = {
     "type": "object",
     "properties": {
@@ -68,13 +68,13 @@ TOOL_SCHEMA = {
             "name": {"type": "string"}, "quote": {"type": "string"}, "case": {"type": "string"},
             "max": _level(["full", "times", "force", "plus"]), "min": _level(["none", "times", "force", "opposite", "minus", "unstated"]),
             "count": {"type": "object", "properties": {
-                "value": {"type": "number"}, "per": {"enum": ["second", "minute", "hour", "day", "week", "month", "year", "total", "each"]},
+                "value": {"type": "number"}, "per": {"enum": ["second", "minute", "hour", "shift", "day", "week", "month", "year", "total", "each"]},
                 "every": _N, "of": {"type": ["integer", "null"]}, "quote": {"type": "string"}}, "required": ["value", "per", "every", "of", "quote"]}},
             "required": ["name", "quote", "case", "max", "min", "count"]}},
         "life": {"type": ["object", "null"], "properties": {"value": {"type": "number"}, "unit": {"enum": list(UNITS)}, "quote": {"type": "string"}},
                  "required": ["value", "unit", "quote"]},
-        "work": {"type": "object", "properties": {"hours_per_day": _QTY, "days_per_week": _QTY, "days_per_year": _QTY},
-                 "required": ["hours_per_day", "days_per_week", "days_per_year"]},
+        "work": {"type": "object", "properties": {"hours_per_day": _QTY, "hours_per_shift": _QTY, "shifts_per_day": _QTY, "days_per_week": _QTY, "days_per_year": _QTY},
+                 "required": ["hours_per_day", "hours_per_shift", "shifts_per_day", "days_per_week", "days_per_year"]},
         "questions": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["blocks", "life", "work", "questions"],
@@ -138,6 +138,8 @@ def _number(x, statement: str, used: list, words=()) -> float:
         raise _Bad(f"引用“{q}”不在原话里")
     if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
         raise _Bad("没有数值")
+    if v == 1 and words is WORD["each"] and _has(words, _plain(q)):
+        return 1.0                                             # “每次启动都超载”：一次对一次，不用写数
     hit = next(((a, b) for a, b in numbers_in(q) if math.isclose(b, v, rel_tol=1e-9)), None)
     if hit is None:
         raise _Bad(f"数值 {v:g} 不在引用“{q}”里")
@@ -154,7 +156,8 @@ def _factor(x: dict, case: dict, statement: str, used: list, top: float | None =
         return None
     if not _in_statement(x.get("quote"), statement):
         raise _Bad(f"引用“{x.get('quote')}”不在原话里")
-    if how == "full":
+    if how == "full":                                          # “100% load”“1 倍”：这个数就是满载，算用上了
+        used += [float(m.group(1)) for m in re.finditer(r"(?<![\d.])(100|1(?:\.0+)?)\s*(?:%|percent|倍|times)", _plain(x["quote"]))]
         return 1.0
     if how == "none":
         return 0.0
@@ -177,6 +180,9 @@ def _factor(x: dict, case: dict, statement: str, used: list, top: float | None =
 def calendar(work: dict) -> tuple[dict, list[str]]:
     """每天几小时、一周几天、一年几天、一年几周；返回 (折算, 说明)。没说工作日历的按每天都用"""
     h, w, y = (work.get(k) for k in ("hours_per_day", "days_per_week", "days_per_year"))
+    hs, sh = work.get("hours_per_shift"), work.get("shifts_per_day")
+    if h is None and hs:
+        h = hs * (sh or 1)                                     # 说了每班几小时、没说几班：按一班
     notes = []
     if y:
         notes.append(f"一年按 {y:g} 天算")
@@ -185,7 +191,7 @@ def calendar(work: dict) -> tuple[dict, list[str]]:
         notes.append(f"一年按 52 周 × {w:g} 天 = {y:g} 天算")
     weeks = 52.0 if (w or work.get("days_per_year")) else 365 / 7
     y = y or 365.0
-    return {"hours": h, "week": w or y / weeks, "year": y, "weeks": weeks, "stated": bool(notes)}, notes
+    return {"hours": h, "shifts": sh, "week": w or y / weeks, "year": y, "weeks": weeks, "stated": bool(notes)}, notes
 
 
 def per(unit: str, big: str, c: dict) -> float:
@@ -196,7 +202,7 @@ def per(unit: str, big: str, c: dict) -> float:
 
 def schedule(rates: list[dict], life: tuple[float, str] | None, c: dict) -> tuple[str, list[float], float]:
     """各级次数折成“一遍”：取能让每一级都不少于 1 次的最短周期（天、周、月、年），再不行就把整个寿命当一遍。
-    rates：[{value, per, every}]，per 为 second～year 或 total。返回 (一遍是多久, 每遍各几次, 要重复几遍)"""
+    rates：[{value, per, every}]，per 为 second～year、shift 或 total。返回 (一遍是多久, 每遍各几次, 要重复几遍)"""
     daily = []
     for r in rates:
         n = r["value"] / r["every"]
@@ -204,7 +210,11 @@ def schedule(rates: list[dict], life: tuple[float, str] | None, c: dict) -> tupl
             if not c["hours"]:
                 raise _Bad("原话按每秒、每分钟或每小时说次数，没说每天工作几小时")
             n *= 3600 * c["hours"] / SECONDS[r["per"]]
-        daily.append((n, "day" if r["per"] in SECONDS else r["per"]))
+        if r["per"] == "shift":
+            if not c["shifts"]:
+                raise _Bad("原话按每班说次数，没说每天几班")
+            n *= c["shifts"]
+        daily.append((n, "day" if r["per"] in SECONDS or r["per"] == "shift" else r["per"]))
     if not any(u == "total" for _n, u in daily):
         if life is None:
             raise _Bad("没有说要用多久")
@@ -264,19 +274,13 @@ def verify(out, statement: str, model_: dict) -> dict:
             life = (_number(out["life"], statement, used, WORD.get(u, ("\0",))), u)
     except _Bad as e:
         rejected.append({"what": "要用多久", "reason": str(e)})
-    for k, t, w in (("hours_per_day", "每天工作几小时", WORD["hour"]), ("days_per_week", "每周几天", WORD["day"]), ("days_per_year", "每年多少天", WORD["day"])):
+    for k, t, w in (("hours_per_day", "每天工作几小时", WORD["hour"]), ("hours_per_shift", "每班几小时", WORD["hour"]), ("shifts_per_day", "每天几班", WORD["shift"]), ("days_per_week", "每周几天", WORD["day"]), ("days_per_year", "每年多少天", WORD["day"])):
         x = (out.get("work") or {}).get(k)
         if not x:
             continue
         try:
             work[k] = _number(x, statement, used, w)
-            if x.get("times") not in (None, 0, 1):
-                shift = [b for a, b in numbers_in(statement) if math.isclose(b, x["times"])]
-                if not shift:
-                    raise _Bad(f"数值 {x['times']:g} 不在原话里")
-                work[k] *= x["times"]
-                used += [a for a, b in numbers_in(statement) if math.isclose(b, x["times"])][:1]
-            if work[k] > {"hours_per_day": 24, "days_per_week": 7, "days_per_year": 366}[k]:
+            if work[k] > {"hours_per_day": 24, "hours_per_shift": 24, "shifts_per_day": 6, "days_per_week": 7, "days_per_year": 366}[k]:
                 raise _Bad(f"{work[k]:g} 太大")
         except _Bad as e:
             rejected.append({"what": t, "reason": str(e)})
@@ -303,9 +307,9 @@ def verify(out, statement: str, model_: dict) -> dict:
             else:
                 u = {"day": "天", "week": "周", "month": "个月", "year": "年"}
                 notes += more
-                notes.append(f"一遍 = 一{u[unit]}，{life[0]:g} {u[life[1]]} = {repeats:g} 遍" + ("（一年按 365 天算）" if not cal["stated"] and unit in ("day", "week") and life[1] != unit else ""))
+                notes.append(f"一遍的长度：1 {u[unit]}；要用 {life[0]:g} {u[life[1]]}，共 {repeats:g} 遍" + ("（一年按 365 天算）" if not cal["stated"] and unit in ("day", "week") and life[1] != unit else ""))
         except _Bad as e:
-            asks.append({"没有说要用多久": "这个零件要用多久（几年或总共多少次）？", "原话按每秒、每分钟或每小时说次数，没说每天工作几小时": "每天工作几个小时？"}.get(str(e), str(e)))
+            asks.append({"没有说要用多久": "这个零件要用多久（几年或总共多少次）？", "原话按每秒、每分钟或每小时说次数，没说每天工作几小时": "每天工作几个小时？", "原话按每班说次数，没说每天几班": "每天几班？"}.get(str(e), str(e)))
             blocks = []
     if not raw and not asks:
         asks.append("载荷大概怎么变、每天几次、要用多久？")

@@ -363,7 +363,6 @@
    "id": "S21",
    "model": "bracket",
    "statement": "每班换模 6 次，每次换模都要加满载，一天两班，用 10 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -373,7 +372,8 @@
       "total": 43800
      }
     ]
-   }
+   },
+   "note": "原是留出样例，2027-01-01 用它改了提示词（加“每班”），从此不算留出"
   },
   {
    "id": "S22",
@@ -559,6 +559,105 @@
      "how many",
      "times",
      "cycles"
+    ]
+   }
+  },
+  {
+   "id": "S33",
+   "model": "bracket",
+   "statement": "三班倒，每班加满载 15 次，全年无休，用 10 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 164250
+     }
+    ]
+   }
+  },
+  {
+   "id": "S34",
+   "model": "bracket",
+   "statement": "夹具每班夹紧 120 次，要用 5 年",
+   "holdout": true,
+   "answer": {
+    "ask": [
+     "几班",
+     "多少班",
+     "班次"
+    ]
+   }
+  },
+  {
+   "id": "S35",
+   "model": "bracket",
+   "statement": "先后有两种工况：满载每天 30 次，八成载荷每天 100 次，一共用 12 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 131400
+     },
+     {
+      "case": "work",
+      "max": 0.8,
+      "min": 0,
+      "total": 438000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S36",
+   "model": "bracket_en",
+   "statement": "The fixture is clamped 200 times per shift, two shifts a day, 250 days a year, for 6 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 600000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S37",
+   "model": "bracket_en",
+   "statement": "Load cycles between 50% and 100%, 10 times an hour, around the clock (24 hours a day), for 2 years.",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0.5,
+      "total": 175200
+     }
+    ]
+   }
+  },
+  {
+   "id": "S38",
+   "model": "shaft",
+   "statement": "径向力每天从满载降到 1 千牛再回来 60 次，每周 6 天，用 8 年",
+   "holdout": true,
+   "answer": {
+    "blocks": [
+     {
+      "case": "side",
+      "max": 1,
+      "min": 0.2,
+      "total": 149760
+     }
     ]
    }
   }
