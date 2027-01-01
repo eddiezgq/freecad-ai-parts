@@ -3777,6 +3777,14 @@ def regenerate_drill5(op) -> None:
     c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
     holes = _js(op, "HoleData", {}).get("holes") or []
     try:
+        if len(holes) > 2:                            # 孔序（ADR-0383）：按连接用时最近邻 + 2-opt
+            from analysis.cam import machines as _M
+
+            mv_ = _M.get(job.Machine)
+            v_lin = min((float(v) for k, v in (mv_.get("rapid") or {}).items() if k in ("x", "y", "z")), default=20000.0)
+            v_rot = min((float(a["rapid"]) for a in (mv_.get("model") or {}).get("axes", []) if a["type"] == "rotary" and a.get("rapid")),
+                        default=9000.0)
+            holes = D5.order(holes, c, R, v_lin, v_rot)
         mv = D5.moves(holes, op.Feed * rpm, 2.0, c, R)
     except D5.Drill5Error as exc:
         raise CamObjError(f"{op.Label}：{exc}") from exc
