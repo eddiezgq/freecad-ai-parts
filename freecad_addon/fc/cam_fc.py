@@ -257,6 +257,109 @@ def chamfer_moves(shape, faces, tool: dict, f: float, f_plunge: float, safe: flo
     return mv
 
 
+DEBURR_WIDTH = 0.3       # 去毛刺缺省倒角宽 mm（在上面那个平面上量；C0.3，图纸“锐边倒钝”的常见值）
+
+
+def deburr_edges_info(shape, names) -> list[dict]:
+    """去毛刺（ADR-0382）：点选的边逐条判——水平边（Z 不变）、上面是朝上的水平面、下面是竖直壁、凸边（壁外侧下方是空的）。
+    → [{"name", "edge", "z", "n"（壁朝外的水平法向，边中点）}]；不满足的报 CamFcError 说明哪条、为什么"""
+    import FreeCAD
+    import Part
+
+    out = []
+    for nm in names:
+        e = shape.getElement(nm)
+        if e.BoundBox.ZLength > 1e-6:
+            raise CamFcError(f"去毛刺：{nm} 不是水平边（三轴去毛刺只做水平边；斜面上的边用倾斜面装夹）")
+        u = (e.FirstParameter + e.LastParameter) / 2
+        p = e.valueAt(u)
+        up, wall = None, None
+        for f in shape.ancestorsOfType(e, Part.Face):
+            uv = f.Surface.parameter(p)
+            n = f.normalAt(*uv)
+            if n.z > 1 - 1e-6:
+                up = f
+            elif abs(n.z) < 1e-6:
+                wall = n
+        if up is None or wall is None:
+            raise CamFcError(f"去毛刺：{nm} 不是“上面水平、下面竖直”的边（壁不竖直或上面不是朝上的平面）")
+        wn = FreeCAD.Vector(wall.x, wall.y, 0).normalize()
+        if shape.isInside(p + wn * 0.02 - FreeCAD.Vector(0, 0, 0.02), 1e-7, True):
+            raise CamFcError(f"去毛刺：{nm} 是凹边（壁外侧是实体），不是锐边")
+        out.append({"name": nm, "edge": e, "z": float(p.z), "n": wn, "p": p})
+    return out
+
+
+def sharp_edges(shape) -> list[str]:
+    """零件上三轴够得着的锐边（ADR-0382）：水平、上面朝上的水平面、下面竖直壁、凸边——外轮廓上边、凸台上边、孔口、型腔口"""
+    out = []
+    for i, e in enumerate(shape.Edges):
+        if e.BoundBox.ZLength > 1e-6:
+            continue
+        try:
+            deburr_edges_info(shape, [f"Edge{i + 1}"])
+        except CamFcError:
+            continue
+        out.append(f"Edge{i + 1}")
+    return out
+
+
+def deburr_moves(shape, names, tool: dict, width: float, f: float, f_plunge: float, safe: float = 5.0, seg: float = ARC_SAG) -> list[dict]:
+    """去毛刺（ADR-0382，对标清单 A9）：点选的锐边（水平、上平下直的凸边，任意高度、开口或封闭的链）用倒角刀倒 width 宽。
+    倒角刀半锥角 α：平面上倒 width，壁上倒 width / tanα；刀尖低于倒角底边 CHAMFER_EXTRA，XY 从边往壁外偏 r0 + CHAMFER_EXTRA·tanα
+    （与 chamfer_moves 同一个关系：锥面正好贴着这条假想倒角面）。链按 Part.sortEdges 连，开口的链用 makeOffset2D 的开口偏置，
+    偏哪边按壁朝外的法向定。程序坐标 Z0 在零件顶面"""
+    import Part
+
+    if width <= 0:
+        raise CamFcError("去毛刺：倒角宽要大于 0")
+    top = exact_bbox(shape).ZMax
+    half = math.radians(float(tool["tip_angle_deg"]) / 2)
+    r0 = float(tool.get("tip_diameter_mm", 0.0)) / 2
+    wv = width / math.tan(half)
+    if float(tool["diameter_mm"]) / 2 < r0 + width + CHAMFER_EXTRA * math.tan(half) - 1e-9:
+        raise CamFcError(f"倒角刀 Ø{tool['diameter_mm']:g} 不够大：锥面盖不住 {width:g} 宽的倒角")
+    info = {i["name"]: i for i in deburr_edges_info(shape, names)}
+    off = r0 + CHAMFER_EXTRA * math.tan(half)
+    mv = [{"t": "comment", "text": f"去毛刺：倒角刀 {tool['tip_angle_deg']:g}°，倒 {width:g} 宽"}]
+    for edges in Part.sortEdges([i["edge"] for i in info.values()]):
+        zs = {round(e.BoundBox.ZMin, 6) for e in edges}
+        if len(zs) != 1:
+            raise CamFcError("去毛刺：一条链上的边要在同一高度")
+        w = Part.Wire(edges)
+        ref = min(info.values(), key=lambda i: min(i["edge"].distToShape(e)[0] for e in edges))   # 这条链上的一条点选边
+        best = None
+        straight = all(isinstance(e.Curve, Part.Line) for e in edges) and \
+            all(abs(e.tangentAt(e.FirstParameter).cross(edges[0].tangentAt(edges[0].FirstParameter)).Length) < 1e-9 for e in edges)
+        for sgn in (1.0, -1.0):
+            if straight:                              # 一条直线（或共线的几段）定不出平面，makeOffset2D 不收：沿壁法向平移
+                ow = w.translated(ref["n"] * (sgn * off))
+            else:
+                ow = None
+                try:
+                    ow = w.makeOffset2D(sgn * off, 0, False, not w.isClosed(), False)
+                except Exception:                     # noqa: BLE001, S110  OCC 偏置失败（边太碎、自交）：换另一侧试，都不行下面报错
+                    pass
+                if ow is None:
+                    continue
+            d = ow.distToShape(Part.Vertex(ref["p"] + ref["n"] * off))[0]
+            if best is None or d < best[0]:
+                best = (d, ow)
+        if best is None or best[0] > off * 0.5:
+            raise CamFcError("去毛刺：这条链偏不出去（边太碎或自交），分开点选")
+        ow = best[1]
+        pts = ow.discretize(Deflection=seg)
+        if ow.isClosed() and (pts[0] - pts[-1]).Length > 1e-6:
+            pts.append(pts[0])
+        z = zs.pop() - top - wv - CHAMFER_EXTRA
+        p0 = pts[0]
+        mv += [{"t": "rapid", "x": p0.x, "y": p0.y, "z": safe}, {"t": "rapid", "x": p0.x, "y": p0.y, "z": z + wv + CHAMFER_EXTRA + 2.0},
+               {"t": "feed", "x": p0.x, "y": p0.y, "z": z, "f": f_plunge}]
+        mv += [{"t": "feed", "x": q.x, "y": q.y, "z": z, "f": f} for q in pts[1:]]
+        mv += [{"t": "rapid", "x": pts[-1].x, "y": pts[-1].y, "z": safe}]
+    return mv
+
+
 def default_font() -> str:
     """刻字缺省字体：FreeCAD 自带的 osifont（TechDraw 的字体，LGPL；没有中文）"""
     import FreeCAD
@@ -378,6 +481,9 @@ def own_moves(spec: dict, shape=None) -> list[dict]:
     if k == "engrave":
         return engrave_moves(shape, spec.get("edges") or [], spec.get("engrave") or {}, t, spec["feed_mm_min"],
                              spec.get("plunge_mm_min", spec["feed_mm_min"]), spec.get("step_down_mm") or 1.0)
+    if k == "chamfer" and spec["faces"] and all(str(n).startswith("Edge") for n in spec["faces"]):   # 点选的是边：去毛刺（ADR-0382）
+        return deburr_moves(shape, spec["faces"], t, float(spec.get("deburr_width") or DEBURR_WIDTH), spec["feed_mm_min"],
+                            spec.get("plunge_mm_min", spec["feed_mm_min"]))
     if k == "chamfer":
         return chamfer_moves(shape, spec["faces"], t, spec["feed_mm_min"], spec.get("plunge_mm_min", spec["feed_mm_min"]))
     if k == "csink":
