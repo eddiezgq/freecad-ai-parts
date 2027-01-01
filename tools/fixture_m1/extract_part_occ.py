@@ -17,21 +17,32 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
 import multiprocessing as mp
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+import numpy as np
+import OCP
+from OCP.BinTools import BinTools
 from OCP.Bnd import Bnd_Box, Bnd_OBB
 from OCP.BRep import BRep_Builder, BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_CompCurve, BRepAdaptor_Curve, BRepAdaptor_Curve2d
+from OCP.BRepAdaptor import (
+    BRepAdaptor_CompCurve,
+    BRepAdaptor_Curve,
+    BRepAdaptor_Curve2d,
+    BRepAdaptor_Surface,
+)
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp, BRepGProp_Face
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
@@ -42,7 +53,7 @@ from OCP.GeomAbs import GeomAbs_SurfaceType as ST
 from OCP.GeomAdaptor import GeomAdaptor_Surface
 from OCP.GeomAPI import GeomAPI_ProjectPointOnSurf
 from OCP.GeomConvert import GeomConvert_SurfToAnaSurf
-from OCP.gp import gp_Pnt, gp_Vec
+from OCP.gp import gp_Pnt, gp_Quaternion, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Message import Message, Message_PrinterOStream
@@ -59,7 +70,7 @@ from OCP.TopAbs import (
 )
 from OCP.TopExp import TopExp
 from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Face, TopoDS_Iterator
+from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Face, TopoDS_Iterator, TopoDS_Shape
 from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape
 
 from engine import meshgeom
@@ -86,7 +97,91 @@ def sha256_file(path: str) -> str:
 
 def load_step(path: str):
     """读 STEP，并整理成好认的面。整理过的面号和原文件不一样：要按面号找原文件里的面，用 matched_step"""
-    return whole(canonical(raw_step(path)))
+    return _tidy(path)[0]
+
+
+def _tidy(path: str) -> tuple:
+    """(整理好的零件, 转正时转了多少度)。整理一次最慢要一两分钟，而一趟选路要读几十次：结果按文件指纹和整理程序的指纹存在本机临时目录（ADR-0260 S40）。
+    每次都从盘上重读一份，不共用：后面的程序会往形状上剖网格。并面没算完的（机器忙、被杀掉）不存，免得把没并好的样子一直用下去"""
+    home = Path(tempfile.gettempdir()) / f"fap-tidy-{os.getuid() if hasattr(os, 'getuid') else 0}"
+    key = hashlib.sha256(f"{sha256_file(path)} {sha256_file(__file__)} {getattr(OCP, '__version__', '')}".encode()).hexdigest()[:32]
+    shp, deg = home / f"{key}.bin", home / f"{key}.json"
+    with contextlib.suppress(Exception):                       # 没存过、存坏了、别人建的目录：都重算
+        if _mine(home):
+            s, d = TopoDS_Shape(), json.loads(deg.read_text(encoding="utf-8"))
+            if BinTools.Read_s(s, str(shp)) and not s.IsNull():
+                return s, d
+    s, d = straight(canonical(raw_step(path)))
+    s, done = _whole(s)
+    if not done:
+        return s, d
+    with contextlib.suppress(OSError):                         # 存不下不要紧，下次重算
+        home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not _mine(home):
+            return s, d
+        t = home / f"{key}-{os.getpid()}"
+        if BinTools.Write_s(s, f"{t}.bin"):
+            os.replace(f"{t}.bin", shp)
+            Path(f"{t}.json").write_text(json.dumps(d), encoding="utf-8")
+            os.replace(f"{t}.json", deg)                       # 形状先落盘，再放这个，别的进程看见它就能用
+    return s, d
+
+
+def _mine(home: Path) -> bool:
+    """临时目录是大家共用的：只认自己建、别人写不进的"""
+    st = home.stat()
+    return not hasattr(os, "getuid") or st.st_uid == os.getuid() and not st.st_mode & 0o022
+
+
+TILT_MAX_DEG, TILT_MIN_DEG = 0.1, 1e-3
+SQUARE_MIN = 0.01        # 正对坐标轴的平面、圆柱占不到这么多，就当整件是斜着放的
+TILT_GAIN = 2.0          # 转完，正对坐标轴的面积至少翻一倍才算“原来是歪的”
+
+
+def _directions(shape) -> list[tuple[np.ndarray, float]]:
+    """平面法向、圆柱轴线（不分正反）和它们的面积，方向相差不到 TILT_MIN_DEG 的并成一组，大的在前"""
+    out: list = []
+    for x in _items(shape, TopAbs_FACE):
+        f, g = TopoDS.Face_s(x), GProp_GProps()
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() not in (ST.GeomAbs_Plane, ST.GeomAbs_Cylinder):
+            continue
+        d = np.array(_v((s.Plane() if s.GetType() == ST.GeomAbs_Plane else s.Cylinder()).Axis().Direction()))
+        d *= np.sign(d[np.argmax(np.abs(d))])
+        BRepGProp.SurfaceProperties_s(f, g)
+        for r in out:
+            if np.linalg.norm(np.cross(r[0], d)) < math.radians(TILT_MIN_DEG):
+                r[1] += g.Mass()
+                break
+        else:
+            out.append([d, g.Mass()])
+    return sorted(((d, a) for d, a in out), key=lambda r: -r[1])
+
+
+def straight(shape) -> tuple:
+    """模型整体歪了就转正，只转不改形状（ADR-0260 S40）：有的零件是按装配里的位置导出来的，差 0.04° 就认不出朝下的端面。
+    歪不到 TILT_MAX_DEG 的直接转；歪得多的，要整件几乎没有一块面正对坐标轴才转：有基准面在轴上、别处斜着的，是设计的。
+    面积最大的那组方向偏了才转，再看和它垂直的里面最大的一组；最大的就在轴上，旁边的小斜面是设计的拔模，不动。
+    整个顶面设计成一点点斜、面积正好比底面大的，转了反而把底面弄歪：转完正对坐标轴的面积没有翻倍，就用原样。返回 (零件, 转了多少度)"""
+    square = lambda s: sum(a for d, a in _directions(s) if np.linalg.norm(np.cross(d, np.eye(3)[int(np.argmax(np.abs(d)))])) < math.radians(TILT_MIN_DEG))
+    was, total, first, dirs = shape, gp_Quaternion(), None, _directions(shape)
+    most = math.sin(math.radians(TILT_MAX_DEG)) if square(shape) > SQUARE_MIN * sum(a for _, a in dirs) else 1.0
+    for _ in range(2):                                         # 先转正最大的一组，再绕它转，转正另一根轴
+        d = next((d for d, _ in _directions(shape) if first is None or abs(d[first]) < math.sin(math.radians(TILT_MAX_DEG))), None)      # 第二根轴只在和第一根垂直的里面找
+        k = int(np.argmax(np.abs(d))) if d is not None else 0
+        if d is None or np.linalg.norm(np.cross(d, np.eye(3)[k])) > most:
+            break
+        if first is not None:
+            d = np.where(np.arange(3) == first, 0.0, d)
+        first = k if first is None else first
+        if np.linalg.norm(np.cross(d, np.eye(3)[k])) / np.linalg.norm(d) < math.radians(TILT_MIN_DEG):
+            continue
+        q, t = gp_Quaternion(gp_Vec(*map(float, d)), gp_Vec(*map(float, np.eye(3)[k]))), gp_Trsf()
+        t.SetRotation(q)
+        shape, total = BRepBuilderAPI_Transform(shape, t, True).Shape(), q * total
+    if shape is not was and square(shape) < TILT_GAIN * square(was):
+        return was, 0.0
+    return shape, round(math.degrees(2 * math.acos(min(1.0, abs(total.W())))), 4)
 
 
 def matched_step(path: str, geom: dict, out: str) -> tuple[str, dict]:
@@ -206,6 +301,11 @@ def _unify(shape):
     return u.Shape()
 
 
+def _unify_to(shape, path: str) -> None:
+    if not BinTools.Write_s(_unify(shape), path):
+        raise OSError(path)
+
+
 def _finishes(fn, *args, limit_s: float) -> bool:
     """fn 在时限内算不算得完：几何库在自己的代码里转圈时打断不了，先在子进程里试一遍"""
     q = mp.get_context("fork").Process(target=fn, args=args)
@@ -219,22 +319,30 @@ def _finishes(fn, *args, limit_s: float) -> bool:
 
 
 def whole(shape):
+    """见 _whole；只要零件"""
+    return _whole(shape)[0]
+
+
+def _whole(shape) -> tuple:
     """有的软件把一个整圆柱写成两个半圆柱、一个平面写成几块，认不出整圈的外圆和孔（ADR-0260 S25）。同一个面上相邻的几块并成一块。
-    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效、到时间并不完就用原样。"""
+    体积用网格核对：解析积分在并好的圆柱面上会差千分之几，不能拿来判。对不上、几何无效、到时间并不完就用原样。返回 (零件, 算没算完)"""
     b = Bnd_Box()
     BRepBndLib.Add_s(shape, b)
     key = (len(_items(shape, TopAbs_FACE)), *(round(v, 3) for v in b.Get()))
     if key in _STUCK:
-        return shape
-    if not _finishes(_unify, shape, limit_s=UNIFY_S):
-        _STUCK.add(key)
-        return shape
-    out = _unify(shape)
+        return shape, False
+    with tempfile.TemporaryDirectory() as t:                   # 子进程算完写出来，这边直接用，不再算一遍
+        if not _finishes(_unify_to, shape, f"{t}/u.bin", limit_s=UNIFY_S):
+            _STUCK.add(key)
+            return shape, False
+        out = TopoDS_Shape()
+        if not BinTools.Read_s(out, f"{t}/u.bin") or out.IsNull():
+            return shape, False
     if len(_items(out, TopAbs_FACE)) == len(_items(shape, TopAbs_FACE)):
-        return shape
+        return shape, True
     v = _mesh_volume(shape)
     same = len(_items(out, TopAbs_SOLID)) == len(_items(shape, TopAbs_SOLID)) and abs(_mesh_volume(out) - v) <= ANA_VOL_REL * abs(v)
-    return out if same and BRepCheck_Analyzer(out).IsValid() and (_meshed(out) or not _meshed(shape)) else shape
+    return (out if same and BRepCheck_Analyzer(out).IsValid() and (_meshed(out) or not _meshed(shape)) else shape), True
 
 
 def _items(shape, kind) -> list:
@@ -436,7 +544,7 @@ def obb(shape) -> dict:
 
 
 def extract(step: str, note: str = "") -> dict:
-    shape = load_step(step)
+    shape, turned = _tidy(step)
     faces_ = [TopoDS.Face_s(f) for f in _items(shape, TopAbs_FACE)]
     faces = []
     for i, f in enumerate(faces_):
@@ -461,7 +569,7 @@ def extract(step: str, note: str = "") -> dict:
     pad = meshgeom.CHORD_FACTOR * DEFLECTION_MM
     boxes = meshgeom.box_cover(V, T, CELL_MM, pad)
     return {"format": "fixture-part-geometry/1", "note": note, "step": Path(step).name, "step_sha256": sha256_file(step),
-            "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()), "centroid_mm": _v(g.CentreOfMass()),
+            **({"turned_deg": turned} if turned else {}), "bbox_mm": [_v(lo), _v(hi)], "volume_mm3": float(g.Mass()), "centroid_mm": _v(g.CentreOfMass()),
             "obb": obb(shape), "faces": faces, "edges": adjacency(shape, faces_), "cover": {"cell_mm": CELL_MM, "deflection_mm": DEFLECTION_MM, "pad_mm": pad,
                                       "boxes": [[[round(x, 4) for x in b[0]], [round(x, 4) for x in b[1]]] for b in boxes]}}
 
