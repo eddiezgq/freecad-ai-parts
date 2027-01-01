@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "c0dcdd734eb94d59975f060f16f3913012c23c2b5743acf249603d142f61f136",
+  "response": {
+    "id": "msg_011Cic2DCp1wVthKwHg2P4g1",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 20 次",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 20 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        "“偶尔过载到 1.5 倍”没有给次数：这种过载大概多久发生一次，或 10 年里一共发生多少次？（给出后才能加上过载这一级）"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

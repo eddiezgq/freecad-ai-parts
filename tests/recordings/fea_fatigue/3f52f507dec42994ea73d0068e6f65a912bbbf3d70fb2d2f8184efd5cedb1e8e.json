@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "3f52f507dec42994ea73d0068e6f65a912bbbf3d70fb2d2f8184efd5cedb1e8e",
+  "response": {
+    "id": "msg_011Cic2HNbznJEWYDY1SDS5C",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "second",
+            "quote": "5 Hz",
+            "value": 5
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "振动",
+          "quote": "振动 5 Hz，满载"
+        }
+      ],
+      "life": {
+        "quote": "用 1 年",
+        "unit": "year",
+        "value": 1
+      },
+      "questions": [
+        "振动频率是按每秒 5 次说的，但没说每天工作多长时间（每天几小时、每周几天或每年多少天）。请问设备每天振动工作多久？"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

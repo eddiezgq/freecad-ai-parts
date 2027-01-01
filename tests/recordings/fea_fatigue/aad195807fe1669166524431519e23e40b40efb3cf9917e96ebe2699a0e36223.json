@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "aad195807fe1669166524431519e23e40b40efb3cf9917e96ebe2699a0e36223",
+  "response": {
+    "id": "msg_011Cic2ATkcAbdXF3zk5W9y6",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "total",
+            "quote": "总共要经受 100 万次",
+            "value": 1000000
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载循环",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载循环",
+          "quote": "100 万次满载循环"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

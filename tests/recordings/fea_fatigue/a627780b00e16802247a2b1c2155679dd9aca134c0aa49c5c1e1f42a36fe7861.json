@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "a627780b00e16802247a2b1c2155679dd9aca134c0aa49c5c1e1f42a36fe7861",
+  "response": {
+    "id": "msg_011Cic2JUTk7xJJFwm2DVZPr",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "20 strokes per minute",
+            "value": 20
+          },
+          "max": {
+            "how": "full",
+            "quote": "every stroke goes from zero to full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "every stroke goes from zero to full load",
+            "unit": null,
+            "value": null
+          },
+          "name": "press stroke",
+          "quote": "every stroke goes from zero to full load"
+        }
+      ],
+      "life": {
+        "quote": "for 5 years",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "300 days a year",
+          "value": 300
+        },
+        "hours_per_day": {
+          "quote": "8 hours a day",
+          "value": 8
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

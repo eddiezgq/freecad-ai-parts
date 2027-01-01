@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "d9ba149f556e0599ef31b571be4436d0a7d5ab9fe3d45b4a319d5e670b00248e",
+  "response": {
+    "id": "msg_011Cic2AJ1UbQH6ok1XToZcw",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "一天开关机三次",
+            "value": 3
+          },
+          "max": {
+            "how": "full",
+            "quote": "开关机",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "开关机",
+            "unit": null,
+            "value": null
+          },
+          "name": "开关机",
+          "quote": "一天开关机三次"
+        }
+      ],
+      "life": {
+        "quote": "要用八年",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

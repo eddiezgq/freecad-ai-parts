@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "db0965719dadf5b6c2fad8aa45d3fe397ec96fbb686ac03b30d74413a4719ce1",
+  "response": {
+    "id": "msg_011Cic2L18kJuG4EMtiQQYx9",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "满载每天 30 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天 100 次",
+            "value": 100
+          },
+          "max": {
+            "how": "times",
+            "quote": "八成载荷",
+            "unit": null,
+            "value": 0.8
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "八成载荷",
+          "quote": "八成载荷每天 100 次"
+        }
+      ],
+      "life": {
+        "quote": "一共用 12 年",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "47ddf75dda1664e3ac7045a7f331b3f8550742eb56b9813f02b397802b4d7d14",
+  "response": {
+    "id": "msg_011Cic2EUHijPNyMrK877juN",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "30 times per minute",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "The load reverses",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "opposite",
+            "quote": "The load reverses",
+            "unit": null,
+            "value": null
+          },
+          "name": "load reversal",
+          "quote": "The load reverses 30 times per minute"
+        }
+      ],
+      "life": {
+        "quote": "survive 1 year",
+        "unit": "year",
+        "value": 1
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "16 hours a day",
+          "value": 16
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "cc74b282ab024c39dfe55e1f50c34263d0e08ededfe548c5f8200bfc568dc908",
+  "response": {
+    "id": "msg_011Cic2CeBUZ9RTPt7eTyfVa",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每分钟 30 次满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载循环",
+          "quote": "每分钟 30 次满载"
+        }
+      ],
+      "life": {
+        "quote": "5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        "每分钟 30 次是按每天工作多久算的？请说明每天工作几小时（或每天几班、每班几小时）。"
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

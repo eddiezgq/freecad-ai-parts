@@ -1,0 +1,55 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "7abc1e1d46a0f5a47890a7145dcde0ea5b7d56e99fb6179f73d6e61eefbbc51c",
+  "response": {
+    "id": "msg_011Cic2FH6JR4vyK13WuKnb8",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班换模 6 次",
+            "value": 6
+          },
+          "max": {
+            "how": "full",
+            "quote": "每次换模都要加满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "换模",
+          "quote": "每班换模 6 次,每次换模都要加满载"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "一天两班",
+          "value": 2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "7c0824c1ae4c09fbd50985175816efe62a41691228f0cb3c3acaabe5f6879e89",
+  "response": {
+    "id": "msg_011Cic2LQm48m6s8wMD2ob49",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "200 times per shift",
+            "value": 200
+          },
+          "max": {
+            "how": "full",
+            "quote": "The fixture is clamped",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "clamping",
+          "quote": "The fixture is clamped 200 times per shift"
+        }
+      ],
+      "life": {
+        "quote": "for 6 years",
+        "unit": "year",
+        "value": 6
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "250 days a year",
+          "value": 250
+        },
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": {
+          "quote": "two shifts a day",
+          "value": 2
+        }
+      }
+    }
+  }
+}

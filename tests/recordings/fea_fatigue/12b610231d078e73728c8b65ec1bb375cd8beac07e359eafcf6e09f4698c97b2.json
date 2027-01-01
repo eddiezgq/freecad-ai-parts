@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "12b610231d078e73728c8b65ec1bb375cd8beac07e359eafcf6e09f4698c97b2",
+  "response": {
+    "id": "msg_011Cic2FTYbU7GgUSUfERQBK",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 2,
+            "of": null,
+            "per": "day",
+            "quote": "每两天满载一次",
+            "value": 1
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每两天满载一次",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每两天满载一次"
+        }
+      ],
+      "life": {
+        "quote": "要用 20 年",
+        "unit": "year",
+        "value": 20
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

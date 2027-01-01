@@ -1,0 +1,52 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "5e959b741f6917ccfe47b3c087006cd5d0b83a06ebd6081dae05b8d544e01040",
+  "response": {
+    "id": "msg_011Cic2HmG1do5wbNVHRmVzJ",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天加载 40 次",
+            "value": 40
+          },
+          "max": {
+            "how": "force",
+            "quote": "到 6 千牛",
+            "unit": "kN",
+            "value": 6
+          },
+          "min": {
+            "how": "force",
+            "quote": "卸到 2 千牛",
+            "unit": "kN",
+            "value": 2
+          },
+          "name": "加载卸载",
+          "quote": "每天加载 40 次到 6 千牛,卸到 2 千牛"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

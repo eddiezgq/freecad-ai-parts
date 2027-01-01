@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/2",
+  "request_key": "9cdb5524eaf82503fc49c397d5da5d0f5fb47de16310fecb037f53485a8c01e1",
+  "response": {
+    "id": "msg_011Cic2GyvjWRSNuXwufQdzt",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "week",
+            "quote": "每周满载试验 2 次",
+            "value": 2
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "每周满载试验",
+          "quote": "每周满载试验 2 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "year",
+            "quote": "每年再做 1 次",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "1.25 倍",
+            "unit": null,
+            "value": 1.25
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "每年超载试验",
+          "quote": "每年再做 1 次 1.25 倍的超载试验"
+        }
+      ],
+      "life": {
+        "quote": "用 25 年",
+        "unit": "year",
+        "value": 25
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
