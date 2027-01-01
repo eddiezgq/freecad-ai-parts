@@ -276,6 +276,7 @@ class OpProxy:
         _add(obj, "App::PropertyString", "HoleData", "铣：这道孔工序加工哪些孔（JSON：直径、孔表，程序坐标）", "{}", hidden=True)
         _add(obj, "App::PropertyString", "Engrave", "刻字 / 刻线：刻什么（JSON：text、font、size、x、y、angle、z、depth、mode = trace | vcarve；"
              "点选的边放 Geometry，ADR-0241）", "{}", hidden=True)
+        _add(obj, "App::PropertyFloat", "DeburrWidth", "倒角：点选的是边（去毛刺）时倒多宽 mm，在上面那个平面上量（0 = 缺省 0.3，ADR-0382）", 0.0)
         _add(obj, "App::PropertyFloat", "WrapRadius", "刻字缠绕到圆柱面上：圆柱半径 mm（0 = 平面刻字）。文字按展开面摆（X 沿 A 轴、Y 是圆柱面上的弧长），四轴立加 A 轴平行 X；点“从选中的圆柱面取”按选的面填（ADR-0378）", 0.0)
         _add(obj, "App::PropertyString", "Moves", "刀路（JSON，中间格式）", hidden=True)
         _add(obj, "App::PropertyString", "Spindle", "主轴（JSON：rpm 或 css）", hidden=True)
@@ -1500,7 +1501,8 @@ def _mill_spec(job, op):
         hd = _js(op, "HoleData", {})
         z = tool.get("flutes") or 2
         return {"type": "chamfer", "tool": tool, "number": op.ToolNumber, "rpm": round(rpm), "feed_mm_min": round(op.Feed * z * rpm, 1),
-                "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "faces": faces or hd.get("faces") or [], "width": float(hd.get("width", 0.0))}
+                "plunge_mm_min": round(op.Feed * z * rpm / 3, 1), "faces": faces or hd.get("faces") or [], "width": float(hd.get("width", 0.0)),
+                "deburr_width": float(getattr(op, "DeburrWidth", 0.0) or 0.0)}
     if op.OpKind == "drill":
         hd = _js(op, "HoleData", {}) if hasattr(op, "HoleData") else {}
         if hd.get("holes"):                       # 问渠按孔表钻（FreeCAD 判为不能钻的孔，ADR-0209）
@@ -3775,6 +3777,14 @@ def regenerate_drill5(op) -> None:
     c, R = D5.safe_sphere(st["box"], float(st.get("top", 0.0)), float(st["height"]))
     holes = _js(op, "HoleData", {}).get("holes") or []
     try:
+        if len(holes) > 2:                            # 孔序（ADR-0383）：按连接用时最近邻 + 2-opt
+            from analysis.cam import machines as _M
+
+            mv_ = _M.get(job.Machine)
+            v_lin = min((float(v) for k, v in (mv_.get("rapid") or {}).items() if k in ("x", "y", "z")), default=20000.0)
+            v_rot = min((float(a["rapid"]) for a in (mv_.get("model") or {}).get("axes", []) if a["type"] == "rotary" and a.get("rapid")),
+                        default=9000.0)
+            holes = D5.order(holes, c, R, v_lin, v_rot)
         mv = D5.moves(holes, op.Feed * rpm, 2.0, c, R)
     except D5.Drill5Error as exc:
         raise CamObjError(f"{op.Label}：{exc}") from exc
@@ -4408,10 +4418,56 @@ def wrap_from_face(op, face: str):
     return op
 
 
+@_undo_step("锐边去毛刺")
+def deburr_sharp_edges(setup, width: float = 0.0):
+    """一键去毛刺（ADR-0382）：零件上三轴够得着的锐边（cam_fc.sharp_edges）全部倒钝，建一道倒角工序（点选边的去毛刺）。
+    倒角刀取刀具库里锥面够大的第一把（倒 width 宽，0 = 缺省 0.3）；状态“待确认”。没有锐边、没有合适的倒角刀报错"""
+    from analysis.cam import tools as TL
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_fc
+
+    job = job_of(setup)
+    if job.Kind != "mill":
+        raise CamObjError("去毛刺只用于铣削作业")
+    w = float(width) or cam_fc.DEBURR_WIDTH
+    edges = cam_fc.sharp_edges(job.Model.Shape)
+    if not edges:
+        raise CamObjError("零件上没有三轴够得着的锐边（上平下直的凸边）")
+    ok = []
+    for t in _lib(job).get("tools", []):
+        if t.get("kind") != "chamfer_mill":
+            continue
+        half = math.radians(float(t["tip_angle_deg"]) / 2)
+        if float(t["diameter_mm"]) / 2 >= float(t.get("tip_diameter_mm", 0.0)) / 2 + w + cam_fc.CHAMFER_EXTRA * math.tan(half):
+            ok.append(t)
+    if not ok:
+        raise CamObjError(f"刀具库里没有能倒 {w:g} 宽的倒角刀")
+    t = min(ok, key=lambda x: float(x["diameter_mm"]))
+    cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
+    mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
+    vc, fz = mid(cc.get("vc_m_min")), mid(cc.get("fz_mm"))
+    if not fz and mid(cc.get("f_mm_rev")):           # 倒角刀样本多给每转进给：按刃数折成每齿
+        fz = mid(cc.get("f_mm_rev")) / float(t.get("flutes") or 2)
+    taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+    same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == t["id"]]
+    op = new_op(setup, "chamfer", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fz,
+                reason=("刀具样本没有这个材料组的参数，vc、fz 待填" if not (vc and fz) else "锐边倒钝；参数取样本范围的中间值"))
+    op.Geometry = [(job.Model, edges)]
+    op.DeburrWidth = w
+    op.Label = f"锐边去毛刺 C{w:g}（{len(edges)} 条边）"
+    if vc and fz:
+        regenerate(op)
+    op.Check = "待确认"
+    job.Document.recompute()
+    return op
+
+
 def _engrave_like(o) -> bool:
     """刻进零件模型是有意的工序（比对时零件先按它的刀路刻掉，不算过切）：刻字 / 刻线（ADR-0241）、
     刀心在链上的三维链（倒角、去毛刺、刻线，ADR-0347 第 2 条）"""
     if o.OpKind == "engrave":
+        return True
+    if o.OpKind == "chamfer" and o.Geometry and all(n.startswith("Edge") for _obj, subs in o.Geometry for n in subs):   # 锐边去毛刺（ADR-0382）
         return True
     if o.OpKind == "project" and float(getattr(o, "ProjectDepth", 0.0) or 0.0) > 0:   # 投影刻入（ADR-0363）
         return True

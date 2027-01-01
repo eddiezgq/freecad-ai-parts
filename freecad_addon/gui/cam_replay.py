@@ -19,6 +19,7 @@ import numpy as np
 from assist.i18n import tr as T
 from assist.i18n import tr_name as N
 from freecad_addon.fc import cam_objects as CO
+from freecad_addon.gui.cam_dialog import shown_gcode
 
 _DOCK = None
 SPEEDS = (1, 5, 20, 100)
@@ -108,7 +109,7 @@ class ReplayDock:
         right = QtWidgets.QVBoxLayout()
         row = QtWidgets.QHBoxLayout()
         self.prog = QtWidgets.QComboBox()
-        self.prog.addItems([it["title"] for it in self.items])
+        self.prog.addItems([T(it["title"]) for it in self.items])
         self.prog.currentIndexChanged.connect(self.load)
         row.addWidget(self.prog, 2)
         self.btn_prev = QtWidgets.QPushButton("⏮")
@@ -224,7 +225,7 @@ class ReplayDock:
             self.mach.setToolTip(T("这次计算没有整机仿真的数据：在作业面板里重新“计算并检查”一次"))
         else:
             self.mach.setEnabled(True)
-        self.code.setPlainText(self.rp.gcode)
+        self.code.setPlainText(shown_gcode({"gcode": self.rp.gcode}))     # 英文界面只换注释，行数不变，高亮照原行号
         self.events.clear()
         for e in self.rp.events:
             self.events.addItem(f"{T('第 {} 行').format(e['line'])}  {T(e['text'])}")

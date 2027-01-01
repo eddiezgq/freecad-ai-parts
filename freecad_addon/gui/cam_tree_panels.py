@@ -2822,6 +2822,35 @@ class Drill5Command(HoleSetupsCommand):
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
 
 
+class DeburrCommand(HoleSetupsCommand):
+    """锐边去毛刺（ADR-0382）：选中零件 → 三轴够得着的锐边全部倒钝，建一道倒角工序（C0.3，可在工序属性 DeburrWidth 改）"""
+
+    def GetResources(self):
+        return {"MenuText": T("锐边去毛刺"),
+                "ToolTip": T("零件上三轴够得着的锐边（外轮廓、凸台、孔口、型腔口的上边）全部用倒角刀倒钝 C0.3；只倒几条边就建倒角工序再点选边")}
+
+    def run(self, obj):
+        """选中的零件 → deburr_sharp_edges 建的工序；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再去毛刺")
+        return CO.deburr_sharp_edges(CO.setups(jobs[0])[0])
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        sel = [o for o in FreeCADGui.Selection.getSelection() if hasattr(o, "Shape") and not CO.is_op(o)]
+        if not sel:
+            QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
+            return
+        try:
+            op = _busy("锐边去毛刺", self.run, sel[0])
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
+            return
+        QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("建了工序：{}").format(op.Label))
+
+
 class RestSetupsCommand(HoleSetupsCommand):
     """五轴残料开粗（ADR-0258）：选中零件 → 顶面往下铣不到的残料按方向归组，机床够得着的方向各建一个倾斜面装夹，加三维残料开粗"""
 
@@ -3182,7 +3211,7 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamRestSetups": RestSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS if k != "drill5"},
-            "FAP_CamFive_drill5": Drill5Command()}
+            "FAP_CamFive_drill5": Drill5Command(), "FAP_CamDeburr": DeburrCommand()}
 
 
 
