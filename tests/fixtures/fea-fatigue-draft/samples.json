@@ -42,6 +42,30 @@
    ],
    "displacement": null,
    "bolts": false
+  },
+  "bar_zh": {
+   "cases": [
+    {
+     "id": "work",
+     "name": "工作载荷",
+     "what": "力，合力 30000 N，方向 (1, 0, 0)",
+     "force_n": 30000
+    }
+   ],
+   "displacement": null,
+   "bolts": false
+  },
+  "bar_en": {
+   "cases": [
+    {
+     "id": "work",
+     "name": "Working load",
+     "what": "力，合力 30000 N，方向 (1, 0, 0)",
+     "force_n": 30000
+    }
+   ],
+   "displacement": null,
+   "bolts": false
   }
  },
  "samples": [
@@ -395,7 +419,6 @@
    "id": "S23",
    "model": "bracket",
    "statement": "每天启停 30 次，其中每次启动超载 20%，运行时再以满载的 0.8 到 1.1 倍波动 100 下，用 6 年",
-   "holdout": true,
    "answer": {
     "blocks": [
      {
@@ -411,7 +434,8 @@
       "total": 6570000
      }
     ]
-   }
+   },
+   "note": "原是留出样例，2027-01-01 用它改了程序（“每次启动都超载”一次对一次），从此不算留出"
   },
   {
    "id": "S24",
@@ -658,6 +682,78 @@
       "min": 0.2,
       "total": 149760
      }
+    ]
+   }
+  },
+  {
+   "id": "S39",
+   "model": "bar_zh",
+   "statement": "每天启停 20 次，每次过载两下到 1.5 倍，要用 10 年",
+   "note": "界面验收 7.11.4 用的",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 73000
+     },
+     {
+      "case": "work",
+      "max": 1.5,
+      "min": 0,
+      "total": 146000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S40",
+   "model": "bar_zh",
+   "statement": "每天启停 20 次，要用多久还没定",
+   "note": "界面验收 7.11.4 用的",
+   "answer": {
+    "ask": [
+     "多久",
+     "总共",
+     "几年",
+     "寿命",
+     "年限"
+    ]
+   }
+  },
+  {
+   "id": "S41",
+   "model": "bar_en",
+   "statement": "It starts and stops 20 times a day, and each start has two overloads to 1.5 times. It must last 10 years.",
+   "note": "界面验收 7.11.4 用的",
+   "answer": {
+    "blocks": [
+     {
+      "case": "work",
+      "max": 1,
+      "min": 0,
+      "total": 73000
+     },
+     {
+      "case": "work",
+      "max": 1.5,
+      "min": 0,
+      "total": 146000
+     }
+    ]
+   }
+  },
+  {
+   "id": "S42",
+   "model": "bar_en",
+   "statement": "It starts and stops 20 times a day; the service life is not decided yet.",
+   "note": "界面验收 7.11.4 用的",
+   "answer": {
+    "ask": [
+     "how long",
+     "life",
+     "多久"
     ]
    }
   }

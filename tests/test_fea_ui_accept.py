@@ -18,7 +18,7 @@ def test_nine_rows_match_the_plan():
     table = re.findall(r"^\| (\d+\.\d+) [^|]*\|", plan.split("## 三、")[1].split("## 四、")[0], flags=re.MULTILINE)
     assert tuple(table) == A.ROWS
     assert tuple(A.FUNCS) == A.ROWS + A.ROWS_F3 + A.ROWS_F6A + A.ROWS_F4 + A.ROWS_F5 + A.ROWS_F5B + A.ROWS_F11 + A.ROWS_F12 + A.ROWS_F13 + A.ROWS_F14 \
-        + A.ROWS_F15 + A.ROWS_F16 + A.ROWS_F17 + A.ROWS_F18 + A.ROWS_F19 + A.ROWS_F20 + A.ROWS_F21 + A.ROWS_F22 + A.ROWS_F23 + A.ROWS_F24
+        + A.ROWS_F15 + A.ROWS_F16 + A.ROWS_F17 + A.ROWS_F18 + A.ROWS_F19 + A.ROWS_F20 + A.ROWS_F21 + A.ROWS_F22 + A.ROWS_F23 + A.ROWS_F24 + A.ROWS_F25
     # F3 两行、F6a 一行、F4 两行、F5 一行、F5b 四行（细则-F5b 第三节）、F11 四行（细则-F11 第三节“界面”）
     f11 = (ROOT / "docs/wenquest-fea/细则-F11.md").read_text(encoding="utf-8").split("## 三、")[1].split("## 四、")[0]
     assert set(A.ROWS_F11) <= set(re.findall(r"^\| ([\d.]+) [^|]*\|", f11, flags=re.MULTILINE))
@@ -48,6 +48,8 @@ def test_nine_rows_match_the_plan():
     assert set(A.ROWS_F23) == set(re.findall(r"^\| (7\.13\.\d+) [^|]*\|", f23, flags=re.MULTILINE))
     f24 = (ROOT / "docs/wenquest-fea/细则-F24.md").read_text(encoding="utf-8")
     assert set(A.ROWS_F24) == set(re.findall(r"^\| (6\.\d\.\d+) [^|]*\|", f24, flags=re.MULTILINE))
+    f25 = (ROOT / "docs/wenquest-fea/细则-F25.md").read_text(encoding="utf-8")
+    assert set(A.ROWS_F25) == set(re.findall(r"^\| (7\.11\.\d+) [^|]*\|", f25, flags=re.MULTILINE))
     assert set(A.ROWS_F22) == set(re.findall(r"^\| (7\.13\.\d) [^|]*\|", f22, flags=re.MULTILINE))
     for rid, fn in A.FUNCS.items():
         assert fn.__doc__ and "（" in fn.__doc__, rid          # 每行写明算例与容差

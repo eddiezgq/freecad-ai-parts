@@ -2204,10 +2204,12 @@ def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, au
         st = next(s for s in statics if s["id"] == sid)
         static_ok = st["trust"]["verdict"] == trust.PASS
         src = f"分析步 {sid}"
+    t0 = time.time()
     if cfg["loading"] == "history":
         r = FH.compute(cfg, [a["stress"] for a in ax], nb, bodies_m, pos, ev, tets)
     else:
         r = FF.compute(cfg, sa, sb, nb, bodies_m, pos, ev, tets)
+    r["seconds"] = round(time.time() - t0, 2)            # 疲劳计算本身，不含应力求解（细则-F25 第三节第 7 条）
     life = r.pop("life_field", None)
     if keep_dir and life:                            # 逐节点寿命不进结果（太大）；留给 FreeCAD 画寿命云图（细则-F11 PR ⑤）
         lid = cfg.get("step") or (statics[0]["id"] if statics else "fatigue")

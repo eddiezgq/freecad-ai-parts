@@ -58,6 +58,7 @@ ROWS_F20 = ("7.8.1", "7.8.2", "7.8.3")               # 细则-F20：跌落、时
 
 
 ROWS_F24 = ("6.2.1", "6.2.2", "6.3.1")                # 细则-F24：分步加载与一句话排顺序、30 万节点真零件、螺栓拧紧—横推—松开
+ROWS_F25 = ("7.11.1", "7.11.2", "7.11.3", "7.11.4", "7.11.5")   # 细则-F25：缺口板对试验、载荷块、2000 点历程、一句话排载荷谱、没有循环数据
 ROWS_F23 = ("7.13.8", "7.13.9", "7.13.10")          # 细则-F23：按安全系数找最轻、原零件就不够、强度不是瓶颈
 ROWS_F22 = ("7.13.5", "7.13.6", "7.13.7")            # 细则-F22：光滑实体接着加工、加厚后撤下再复核、草图改尺寸；要 pynanoinstantmeshes
 ROWS_F21 = ("7.13.1", "7.13.2", "7.13.3", "7.13.4")            # 细则-F21：支架从设到出实体再复核、单面可加工、断开的结果被拦下
@@ -340,6 +341,7 @@ def tie(doc, an, ref_a, ref_b):
 
 
 STAGE_DRAFT: dict = {}
+FATIGUE_DRAFT: dict = {}
 
 
 def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | None = None, cases=None, load_case=None, combos=None,
@@ -511,7 +513,8 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
         p.fat_loading.setCurrentIndex(p.fat_loading.findData(fatigue["loading"]))
         for k, w in p.fat_fields.items():
             w.setText(str(fatigue.get(k, "")))
-    show = p.stage_info if say else p.stages if stages else p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
+        _fatigue_more(p, fatigue)
+    show = p.fat_info if fatigue and fatigue["loading"] == "history" else p.stage_info if say else p.stages if stages else p.remote if remote else p.rotor if rotor else p.cracks if cracks else p.lines if lines else p.adaptive if adaptive else p.parts if matl or fit else p.steps if any(
         x.split("|")[0] in ("random", "response_spectrum", "transient_direct", "rotor") for x in steps) else None
     if show is not None:                              # 细则-F13：截图前把填的那张表滚到眼前
         from PySide import QtWidgets
@@ -534,6 +537,30 @@ def setup_panel(an, materials: dict, steps: list[str], *, plasticity: dict | Non
     if not ok:
         raise RuntimeError(f"分析设置没有应用：{info}")
     return [png, fit_png] if fit else png
+
+
+def _fatigue_more(p, f: dict) -> None:
+    """细则-F25：方法、平均应力、估算、载荷块、导入的历程、一句话起草（回放录制）"""
+    if f.get("method"):
+        p.fat_method.setCurrentIndex(p.fat_method.findData(f["method"]))
+    if f.get("mean"):
+        p.fat_mean.setCurrentIndex(p.fat_mean.findData(f["mean"]))
+    p.fat_estimate.setChecked(bool(f.get("estimate")))
+    for x in f.get("blocks") or []:
+        p._add_block(dict(zip(("name", "max", "min", "cycles"), x)))
+    if f.get("csv"):
+        p._import_history(str(f["csv"]))
+    for text in f.get("say") or []:                   # 一句一句起草，记下每次的说明和表
+        old = os.environ.get("FAP_LLM_REPLAY")
+        os.environ["FAP_LLM_REPLAY"] = str(ROOT / "tests" / "recordings" / "fea_fatigue")
+        try:
+            p.fat_say.setText(text)
+            p.fat_ai.click()
+            wait(lambda: p.fat_ai.isEnabled(), 60, "排完载荷谱")
+            FATIGUE_DRAFT.setdefault("log", []).append({"said": p.fat_info.text(), "rows": p._block_rows(), "repeats": p.fat_fields["cycles_required"].text()})
+        finally:
+            os.environ.pop("FAP_LLM_REPLAY") if old is None else os.environ.__setitem__("FAP_LLM_REPLAY", old)
+    FATIGUE_DRAFT["said"] = p.fat_info.text()
 
 
 def finished(text: str) -> bool:
@@ -2116,6 +2143,281 @@ def row_7_11():
               fact("表面系数不填：不让应用、说缺什么", "表面系数" in refused or "surface factor" in refused, refused[:200])]
     return row("7.11", "疲劳（分析设置里加）：寿命、云图、缺系数时追问", checks, pngs,
                notes=["细则写 RJ-201 空心轴；改成应力均匀的方杆，手算精确（RJ-201 的危险点在过渡圆角，手算要另取应力集中系数）"])
+
+
+# ------------------------------------------------------------------ 细则-F25：变幅疲劳与应变寿命
+
+
+def _hand_damage(h: list, mat: dict) -> float:
+    """手算：一点的弹性应力历程（MPa）→ 每遍损伤。逐步解 Neuber + 两倍曲线、Morrow，不用产品里的程序"""
+    from analysis.fatigue import reversals
+
+    c, E = mat["cyclic"], float(mat["elastic_modulus_mpa"])
+    K, n = c["cyclic_strength_coefficient_mpa"], c["cyclic_hardening_exponent"]
+    sf, b, ef, cc = (c[k] for k in ("fatigue_strength_coefficient_mpa", "fatigue_strength_exponent", "fatigue_ductility_coefficient", "fatigue_ductility_exponent"))
+
+    def half(f, lo, hi, up):
+        for _ in range(100):
+            x = (lo + hi) / 2
+            lo, hi = (x, hi) if f(x) == up else (lo, x)
+        return lo
+
+    def seg(d, f):
+        s = half(lambda s: s * (s / E + f * (s / f / K) ** (1 / n)) < d * d / E, 0.0, d, True)
+        return s, s / E + f * (s / f / K) ** (1 / n)
+
+    i = max(range(len(h)), key=lambda k: abs(h[k]))
+    r = reversals(h[i:] + h[:i + 1])
+    q = math.copysign(1, r[0])
+    s, e = seg(abs(r[0]), 1)
+    st, total = [(r[0], q * s, q * e)], 0.0
+    for x in r[1:]:
+        while len(st) > 1 and abs(x - st[-1][0]) >= abs(st[-1][0] - st[-2][0]) - 1e-9:
+            a, z = st[-2], st[-1]
+            ea, sm = abs(a[2] - z[2]) / 2, max((a[1] + z[1]) / 2, 0.0)
+            lg = half(lambda v, ea=ea, sm=sm: (sf - sm) / E * (2 * 10 ** v) ** b + ef * (2 * 10 ** v) ** cc > ea, -0.301, 12.0, True)
+            total += 10 ** -lg if lg < 11.999 else 0.0
+            st = st[:-2] or [a]
+            if st == [a]:
+                break
+        o = st[-1]
+        if abs(x - o[0]) > 1e-9:
+            s, e = seg(abs(x - o[0]), 2)
+            q = math.copysign(1, x - o[0])
+            st.append((x, o[1] + q * s, o[2] + q * e))
+    return total
+
+
+def _bar_case(name: str):
+    """方杆 100×10×10，三个对称面约束，端部拉力 30 kN 放在工况 work 里：应力处处 300 MPa"""
+    doc = new_doc(name)
+    bar = box(doc, "Bar", 100, 10, 10)
+    an = analysis(doc)
+    for k, d in enumerate("xyz"):
+        displacement(doc, an, [(bar, plane_at(bar, k, 0))], **{d: 0})
+    force(doc, an, [(bar, plane_at(bar, 0, 100))], 30000, (1, 0, 0))
+    en = os.environ.get("FAP_LANG") == "en"
+    return doc, an, {"cases": [("work", "Working load" if en else "工作载荷", "operating")], "load_case": {"Force": "work"}}
+
+
+def _fatigue_of(out: dict) -> dict:
+    return (out["result"] or {}).get("data", {}).get("fatigue") or {}
+
+
+STRAIN = {"loading": "history", "method": "strain_life", "from": "work", "surface_factor": "1", "size_factor": "1"}
+
+
+def row_7_11_1():
+    """缺口板：NACA TN 3866 图 1 系数 2 的试件（宽 57.15、净宽 38.1、缺口半径 8.0645、厚 1.905 mm；取一半宽），净截面应力 ±689.5 MPa（100 ksi）。
+    材料用 NASA 的 4130 硬态（不是同一炉料）→ 有限元寿命对三根试件的平均 961 次 ≤ 3 倍；对“危险点应力 + 手算”≤ 1 %"""
+    import Part
+
+    from analysis.common import materials
+
+    doc = new_doc("r7111")
+    half, r, t = 57.15 / 2, 8.0645, 1.905
+    yc = half - 1.4605
+    solid = Part.makeBox(120, half, t).cut(Part.makeCylinder(r, t, _vec(60, yc, 0))).cut(Part.makeBox(2 * r, half, t, _vec(60 - r, yc, 0)))
+    o = doc.addObject("Part::Feature", "Plate")
+    o.Shape = solid.removeSplitter()
+    doc.recompute()
+    an = analysis(doc)
+    displacement(doc, an, [(o, plane_at(o, 0, 0))], x=0, z=0)
+    displacement(doc, an, [(o, plane_at(o, 1, 0))], y=0)
+    force(doc, an, [(o, plane_at(o, 0, 120))], 689.4757 * 38.1 / 2 * t, (1, 0, 0))
+    png = setup_panel(an, {"Plate": "AISI4130-hard"}, ["static|"], mesh_size=1.5,
+                      fatigue={**STRAIN, "loading": "fully_reversed", "from": "", "cycles_required": "100"})
+    out = run(an)
+    fa = _fatigue_of(out)
+    w = fa.get("worst") or {}
+    s = w.get("sigma_a_mpa") or 1.0
+    test = (916 * 926 * 1048) ** (1 / 3)
+    m = materials.get("AISI4130-hard")
+    checks = [check("应力集中系数（净截面）", s / 689.4757, 2.0, 0.08), check("寿命对手算", w.get("life_cycles"), 1 / _hand_damage([s, -s], m), 0.01, "次"),
+              fact("对 NACA 试验（3 根，平均 961 次）在 3 倍以内", test / 3 <= (w.get("life_cycles") or 0) <= 3 * test, f"{w.get('life_cycles')}；比值 {(w.get('life_cycles') or 0) / test:.2f}"),
+              fact("危险点在缺口根部", abs((w.get("at") or [0])[0] - 60) < 1.5 and abs((w.get("at") or [0, 0])[1] - 19.05) < 0.5, str(w.get("at"))),
+              fact("列出 Neuber 到 Glinka 的寿命范围", set((fa.get("range") or {}).get("life") or {}) == {"neuber_morrow", "neuber_swt", "glinka_morrow", "glinka_swt"}, str(fa.get("range"))[:300]),
+              fact("写明是保守的筛查", any("保守的筛查" in x for x in fa.get("notes") or []), "；".join(fa.get("notes") or [])[:200])]
+    return row("7.11.1", "应变寿命：缺口板对 NACA 试验", checks, [png, out["box"]["png"]])
+
+
+def _vec(*x):
+    import FreeCAD
+
+    return FreeCAD.Vector(*x)
+
+
+def row_7_11_2():
+    """载荷块：方杆 300 MPa，启停 20 次、过载 1.5 倍 2 次、运行波动 0.6～1 共 500 次 → 循环数、寿命对手算（逐次写开）1 %；
+    再导入 ASTM E1049 的算例历程（−2, 1, −3, 5, −1, 3, −4, 4, −2）→ 每遍 4 个循环"""
+    from analysis.common import materials
+
+    _doc, an, case = _bar_case("r7112")
+    blocks = [("start", "1", "0", "20"), ("overload", "1.5", "0", "2"), ("running", "1", "0.6", "500")]
+    pngs = [setup_panel(an, {"Bar": "AISI4340-annealed"}, ["static|"], mesh_size=5, **case, fatigue={**STRAIN, "cycles_required": "1000", "blocks": blocks})]
+    out = run(an)
+    pngs.append(out["box"]["png"])
+    fa = _fatigue_of(out)
+    w = fa.get("worst") or {}
+    m = materials.get("AISI4340-annealed")
+    h = [300.0 * float(v) for _n, a, b, n in blocks for _ in range(int(n)) for v in (a, b)]
+    f = OUT / "astm.csv"
+    f.write_text("work\n" + "\n".join(f"{v / 5:g}" for v in (-2, 1, -3, 5, -1, 3, -4, 4, -2)) + "\n", encoding="utf-8")
+    pngs.append(_reimport(an, f))
+    out2 = run(an)
+    fb = _fatigue_of(out2)
+    checks = [check("每遍循环数", (fa.get("history") or {}).get("cycles_per_repeat"), 522, 1e-9, "次"), check("寿命对手算", w.get("life_cycles"), 1 / _hand_damage(h, m), 0.01, "遍"),
+              check("ASTM 算例每遍循环数", (fb.get("history") or {}).get("cycles_per_repeat"), 4, 1e-9, "次"),
+              check("ASTM 算例最大幅值（9 / 2）", (fb.get("worst") or {}).get("sigma_a_mpa"), 300 * 4.5 / 5, 0.005, "MPa"),
+              fact("循环分布合起来是全部循环", abs(sum(x["cycles"] for x in fa.get("distribution") or []) - 522) < 1e-6, str(fa.get("distribution"))[:200])]
+    return row("7.11.2", "载荷块与导入历程：雨流、寿命对手算", checks, pngs)
+
+
+def _reimport(an, csv) -> str:
+    """再打开面板，载荷块换成导入的历程，应用"""
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_setup_panel
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemSetup")
+    pump(0.8)
+    p = fem_setup_panel._LAST
+    p._import_history(str(csv))
+    pump(0.3)
+    png = shot("panel-import-" + an.Document.Name)
+    if not p.apply():
+        raise RuntimeError(f"分析设置没有应用：{p.info.text()}")
+    FreeCADGui.Control.closeDialog()
+    pump(0.3)
+    return png
+
+
+def row_7_11_3():
+    """真零件大模型：RJ-201 关节输出轴，约 30 万节点，4340 硬态，横向 15 kN 乘 2000 点的随机历程（固定种子）→ 疲劳计算本身的用时、
+    寿命云图、报告里的循环分布图"""
+    import random
+
+    import Part
+
+    from assist.i18n import tr
+
+    doc = new_doc("r7113")
+    o = doc.addObject("Part::Feature", "Shaft")
+    o.Shape = Part.read(str(RJ))
+    doc.recompute()
+    an = analysis(doc)
+    fixed(doc, an, [(o, plane_at(o, 2, 0))])
+    force(doc, an, [(o, cyl(o, 21.375))], 15000, (1, 0, 0))
+    rnd = random.Random(2027)
+    x, v = [], 0.0
+    for _ in range(2000):
+        v = 0.6 * v + rnd.gauss(0, 1)
+        x.append(v)
+    top = max(abs(a) for a in x)
+    f = OUT / "history-2000.csv"
+    f.write_text("time,side\n" + "\n".join(f"{i * 0.01:g},{a / top:.6f}" for i, a in enumerate(x)) + "\n", encoding="utf-8")
+    png = setup_panel(an, {"Shaft": "AISI4340-hard"}, ["static|"], mesh_size=1.45, cases=[("side", "Side load", "operating")], load_case={"Force": "side"},
+                      fatigue={**STRAIN, "from": "", "cycles_required": "1000", "csv": f})
+    out, more = _run_no_refine(an, timeout=7200)
+    fa = _fatigue_of(out)
+    st = (out["result"] or {}).get("data", {}).get("steps", [{}])[0]
+    pipe = [q for q in doc.Objects if q.TypeId == "Fem::FemPostPipeline" and q.Name.endswith("_Fatigue")]
+    pngs = [png, *more]
+    if pipe:
+        pngs.append(_show_pipe(doc, pipe[0], tr("疲劳寿命 lg(次)"), "r7113-life"))
+    pic, size = _report_has_cycles(an)
+    checks = [fact("网格 25 万节点以上", (st.get("nodes") or 0) >= 250_000, str(st.get("nodes"))),
+              fact("历程 2000 点都读进来了", (fa.get("history") or {}).get("points") == 2000, str(fa.get("history"))),
+              fact("疲劳计算 ≤ 60 s（不含应力求解）", 0 < (fa.get("seconds") or 0) <= 60, f"{fa.get('seconds')} s；整个计算 {out['seconds']} s"),
+              fact("寿命云图", bool(pipe)), fact("报告里有循环分布图和寿命范围", pic, f"{size} 字节"),
+              fact("最危险点有寿命", ((fa.get("worst") or {}).get("life_cycles") or 0) > 0, str(fa.get("text"))[:200])]
+    return row("7.11.3", "真零件 30 万节点、2000 点历程", checks, pngs, scale={"nodes": st.get("nodes"), "seconds": out["seconds"], "peak_mb": out["peak_mb"]})
+
+
+def _show_pipe(doc, pl, name: str, file: str) -> str:
+    import FreeCADGui
+
+    for o in doc.Objects:
+        if getattr(o, "ViewObject", None) is not None and o is not pl:
+            o.ViewObject.Visibility = False
+    pl.ViewObject.Visibility = True
+    pl.ViewObject.DisplayMode = "Surface"
+    pl.ViewObject.Field = name
+    doc.recompute()
+    v = FreeCADGui.activeDocument().activeView()
+    v.viewIsometric()
+    v.fitAll()
+    return shot(file)
+
+
+def _report_has_cycles(an) -> tuple[bool, int]:
+    """用这次的算例和结果出报告（与“出报告”按钮同一个函数），看循环分布图在不在"""
+    import zipfile
+
+    from assist import fea_report
+
+    res = json.loads((Path(an.FapWorkDir) / "result.json").read_text(encoding="utf-8"))
+    lang = "en" if os.environ.get("FAP_LANG") == "en" else "zh"
+    f = OUT / f"report-{an.Document.Name}.docx"
+    fea_report.build(res["setup"], res, f, lang=lang)
+    with zipfile.ZipFile(f) as z:
+        text = z.read("word/document.xml").decode("utf-8")
+    want = ("cycle distribution", "Glinka energy method") if lang == "en" else ("循环分布", "Glinka 能量法")
+    return all(w in text for w in want), f.stat().st_size
+
+
+def row_7_11_4():
+    """一句话排载荷谱（回放真模型的录制）：先说一句没讲用多久的 → 追问、表不动；再说完整的 → 两级载荷、3650 遍；算完对手算"""
+    from analysis.common import materials
+
+    en = os.environ.get("FAP_LANG") == "en"
+    _doc, an, case = _bar_case("r7114")
+    FATIGUE_DRAFT.clear()
+    say = ["It starts and stops 20 times a day; the service life is not decided yet.", "It starts and stops 20 times a day, and each start has two overloads to 1.5 times. It must last 10 years."] if en else \
+        ["每天启停 20 次，要用多久还没定", "每天启停 20 次，每次过载两下到 1.5 倍，要用 10 年"]
+    png = setup_panel(an, {"Bar": "AISI4340-annealed"}, ["static|"], mesh_size=5, **case, fatigue={**STRAIN, "from": "", "cycles_required": "", "say": say})
+    log = FATIGUE_DRAFT.get("log") or [{}, {}]
+    table = [[float(r[k]) for k in ("max", "min", "cycles")] for r in log[1].get("rows") or []]
+    out = run(an)
+    fa = _fatigue_of(out)
+    h = [300.0 * v for a, b, n in table for _ in range(int(n)) for v in (a, b)]
+    checks = [fact("没说用多久：追问，表不动", not log[0].get("rows") and ("追问" in log[0].get("said", "") or "Question" in log[0].get("said", "")), log[0].get("said", "")[:300]),
+              fact("两级载荷：启停 20 次、过载 40 次", sorted(table) == [[1.0, 0.0, 20.0], [1.5, 0.0, 40.0]], str(table)),
+              fact("10 年 = 3650 遍", log[1].get("repeats") == "3650", str(log[1].get("repeats"))), fact("折算写出来给人看", "3650" in log[1].get("said", "") and "365" in log[1].get("said", ""), log[1].get("said", "")[:400]),
+              check("寿命对手算", (fa.get("worst") or {}).get("life_cycles"), 1 / _hand_damage(h, materials.get("AISI4340-annealed")) if h else None, 0.01, "遍"),
+              fact("给出结论", fa.get("verdict") in ("pass", "fail"), str(fa.get("text"))[:200])]
+    return row("7.11.4", "一句话排载荷谱", checks, [png, out["box"]["png"]], notes=[x.get("said", "") for x in log])
+
+
+def row_7_11_5():
+    """没有循环数据的材料（42CrMo）：不勾估算 → 没有寿命、未知；勾上 → 有寿命，结论还是“未知”，不给“通过”"""
+    _doc, an, case = _bar_case("r7115")
+    fat = {**STRAIN, "cycles_required": "10", "blocks": [("", "1.5", "0", "1")]}
+    pngs = [setup_panel(an, {"Bar": "42CrMo-QT"}, ["static|"], mesh_size=5, **case, fatigue=fat)]
+    a = _fatigue_of(run(an))
+    import FreeCADGui
+
+    from freecad_addon.gui import fem_setup_panel
+
+    FreeCADGui.Selection.clearSelection()
+    FreeCADGui.Selection.addSelection(an)
+    FreeCADGui.runCommand("FAP_FemSetup")
+    pump(0.8)
+    p = fem_setup_panel._LAST
+    p.fat_estimate.setChecked(True)
+    pngs.append(shot("panel-estimate"))
+    if not p.apply():
+        raise RuntimeError(f"分析设置没有应用：{p.info.text()}")
+    FreeCADGui.Control.closeDialog()
+    pump(0.3)
+    out = run(an)
+    b = _fatigue_of(out)
+    checks = [fact("不估算：没有寿命，结论未知，说缺什么", a.get("verdict") == "unknown" and not a.get("worst") and "循环性能" in str(a.get("text")), str(a.get("text"))[:200]),
+              fact("估算：给出寿命，远多于要求", ((b.get("worst") or {}).get("life_cycles") or 0) > 1000, str((b.get("worst") or {}).get("life_cycles"))),
+              fact("估算：结论仍是未知，说明是估算", b.get("verdict") == "unknown" and "估算" in str(b.get("text")), str(b.get("text"))[:200])]
+    return row("7.11.5", "没有循环数据的材料：估算不给“通过”", checks, [*pngs, out["box"]["png"]])
 
 
 # ------------------------------------------------------------------ 细则-F12：几何准备页
@@ -3850,7 +4152,8 @@ FUNCS = {"4.3": row_4_3, "5.2": row_5_2, "5.5": row_5_5, "6.1": row_6_1, "7.5": 
          "7.13.1": row_7_13_1, "7.13.2": row_7_13_2, "7.13.3": row_7_13_3, "7.13.4": row_7_13_4,
          "7.13.5": row_7_13_5, "7.13.6": row_7_13_6, "7.13.7": row_7_13_7,
          "7.13.8": row_7_13_8, "7.13.9": row_7_13_9, "7.13.10": row_7_13_10,
-         "6.2.1": row_6_2_1, "6.2.2": row_6_2_2, "6.3.1": row_6_3_1}
+         "6.2.1": row_6_2_1, "6.2.2": row_6_2_2, "6.3.1": row_6_3_1,
+         "7.11.1": row_7_11_1, "7.11.2": row_7_11_2, "7.11.3": row_7_11_3, "7.11.4": row_7_11_4, "7.11.5": row_7_11_5}
 
 
 def _close_leftovers(mw) -> None:
