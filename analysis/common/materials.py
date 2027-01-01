@@ -46,6 +46,16 @@ def design_materials() -> list[dict]:
     return [dict(_table()[i]) for i in DESIGN_IDS]
 
 
+def is_test_heat(m: dict) -> bool:
+    """只来自公开疲劳试验的一炉料（细则-F25）：给人选、做应变寿命用；不进 AI 起草的清单（清单一变，起草的录制全部失效）"""
+    return (m.get("cyclic_basis") or {}).get("kind") == "fitted"
+
+
+def draft_materials() -> list[dict]:
+    """有限元起草提示里列的材料"""
+    return [m for m in all_materials() if not is_test_heat(m)]
+
+
 _EXTRA: dict[str, dict] = {}
 
 

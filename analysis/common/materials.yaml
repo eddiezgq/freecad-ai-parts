@@ -43,6 +43,11 @@ sources:
   EC9-E: "Torić、Brnić、Boko 等《Experimental Analysis of the Behaviour of Aluminium Alloy EN 6082AW T6 at High Temperature》，Metals 2017, 7, 126（CC BY），表 3 转引的 EN 1999-1-2 铝合金弹性模量折减系数 E_θ/E_20：100 ℃ 0.97、150 ℃ 0.93、200 ℃ 0.86、250 ℃ 0.78、300 ℃ 0.68、350 ℃ 0.54（适用于各牌号）"
   SCI-P413: "SCI P413《Design Manual for Structural Stainless Steel》第 4 版（SCI 2017，Euro Inox / Cedinox 发布本，2026-12-19 读取）：第 115 页表 8.1 奥氏体 1.4301 高温折减系数 k_p0.2,θ、k_u,θ、k_E,θ；第 125 页表 8.4 奥氏体 20 ℃ 到 θ 的平均线膨胀系数"
   EC3-D: "prEN 1993-1-2:2018 First Draft（CEN/TC 250/SC 3 N2633，Bouwen met Staal 公开本，2026-12-19 读取）第 25–26 页表 3.1：碳钢高温折减系数 k_y,θ、k_E,θ（20–400 ℃ 与 EN 1993-1-2:2005 表 3.1 相同）"
+  NASA-TND1574: "NASA TN D-1574《Fatigue Behavior of Materials Under Strain Cycling in Low and Intermediate Life Range》（Smith、Hirschberg、Manson，1963；NTRS 19630004374）：表 I 状态、表 II 拉伸性能、表 III 逐根试件；2027-01-01 对扫描页核对"
+  MET-8-528: "Liu、Mirza、Chen《Metals》2018, 8(7), 528（CC BY 4.0）：挤压 6061-T6 的应变寿命与循环应力应变参数（试件 Rp0.2 286 MPa、Rm 319 MPa）"
+  DEN-MW: "MatWeb 数据页打印件（Quickparts 网站转载，2023-05-15）：AISI 4130、AISI 4340 密度 7.85 g/cm³（2027-01-01 读取）"
+  DEN-AZ: "AZoM 材料数据页：AISI 52100 密度 7.81 g/cm³、310S 密度 8.0 g/cm³、铝 5456 密度 2.66 g/cm³（二手汇编资料，2027-01-01 读取）"
+  DEN-UPM: "United Performance Metals《304L》数据表：密度 8.03 g/cm³（2027-01-01 读取）"
 materials:
   - {id: 45-QT, name: 45 钢（调质）, family: steel, basis: standard_min, elastic_modulus_mpa: 210000, poisson_ratio: 0.30, density_kg_m3: 7850,
      yield_strength_mpa: 355, ultimate_strength_mpa: 640, fatigue_limit_bending_mpa: 275, fatigue_limit_torsion_mpa: 155,
@@ -79,7 +84,9 @@ materials:
      yield_strength_mpa: 276, ultimate_strength_mpa: 310, fatigue_limit_bending_mpa: 96.5, sn_knee_cycles: 5.0e+8,
      thermal_conductivity_w_per_m_k: 167.0, specific_heat_j_per_kg_k: 896, thermal_expansion_per_k: 2.36e-5,
      service_temp_max_c: 100, melting_point_c: 582, temperature_table: [{temperature_c: -28, yield_strength_mpa: 283, ultimate_strength_mpa: 324}, {temperature_c: 20, elastic_modulus_mpa: 68900}, {temperature_c: 24, yield_strength_mpa: 276, ultimate_strength_mpa: 310}, {temperature_c: 100, elastic_modulus_mpa: 66833, yield_strength_mpa: 262, ultimate_strength_mpa: 290, thermal_expansion_per_k: 2.32e-05}, {temperature_c: 149, yield_strength_mpa: 214, ultimate_strength_mpa: 234}, {temperature_c: 150, elastic_modulus_mpa: 64077}, {temperature_c: 200, elastic_modulus_mpa: 59254, thermal_expansion_per_k: 2.41e-05}, {temperature_c: 204, yield_strength_mpa: 103, ultimate_strength_mpa: 131}, {temperature_c: 250, elastic_modulus_mpa: 53742}, {temperature_c: 260, yield_strength_mpa: 34, ultimate_strength_mpa: 51}, {temperature_c: 300, elastic_modulus_mpa: 46852, thermal_expansion_per_k: 2.51e-05}, {temperature_c: 316, yield_strength_mpa: 19, ultimate_strength_mpa: 32}, {temperature_c: 350, elastic_modulus_mpa: 37206}, {temperature_c: 371, yield_strength_mpa: 12, ultimate_strength_mpa: 24}],
-     src: ["3191", ASM, TH-ASM, EC9F, MP-AA, ASM2-WT, EC9-E],
+     cyclic: {fatigue_strength_coefficient_mpa: 872, fatigue_strength_exponent: -0.087, fatigue_ductility_coefficient: 0.70, fatigue_ductility_exponent: -1.10, cyclic_strength_coefficient_mpa: 636, cyclic_hardening_exponent: 0.14},
+     cyclic_basis: {kind: published, specimen: "挤压 6061-T6，Rp0.2 286 MPa、Rm 319 MPa"},
+     src: [MET-8-528, "3191", ASM, TH-ASM, EC9F, MP-AA, ASM2-WT, EC9-E],
      note: 铝没有真正的疲劳极限：取 5×10⁸ 次的值（ASM，R.R. Moore 旋转弯曲）；S-N 斜率缺数据；适用温度上限按 EN 1999-1-2（EN AW-6061 T6：100 ℃ 时 k_0.2 = 0.95、E 降 3 %，150 ℃ 时 0.91、降 7 %；只适用于 2 小时以内的受热）；温度表：强度为 ASM 表 84（保温至 10 000 h 的最低值），模量为 EN 1999-1-2 折减系数 × 本库室温值，线膨胀为 20 ℃ 起的平均值}
   - {id: 7075-T6, name: 7075-T6 铝合金, family: aluminum, basis: typical, elastic_modulus_mpa: 71700, poisson_ratio: 0.33, density_kg_m3: 2810,
      yield_strength_mpa: 503, ultimate_strength_mpa: 572, fatigue_limit_bending_mpa: 159, sn_knee_cycles: 5.0e+8,
@@ -169,3 +176,48 @@ materials:
   - {id: ABS, name: ABS 塑料, family: polymer, basis: typical, elastic_modulus_mpa: 2496, poisson_ratio: 0.40,
      density_kg_m3: 1040, yield_strength_mpa: 45.0, src: [INS-GP35, DP-NU],
      note: INEOS Styrolution Terluran GP-35；原表英制（362 ksi、6520 psi）换算；泊松比按 DuPont 分档（500–2500 MPa）；断裂伸长只有 2.4 %，屈服后很快断；线膨胀、导热、比热、适用温度上限产品页没给（热分析缺数据；HDT 1.8 MPa 未退火 75 ℃ 仅供参考，不当作适用温度）}
+  - {id: AISI4130-soft, name: "4130 钢（水淬、649 ℃ 回火，NASA 试件）", family: steel, basis: typical, elastic_modulus_mpa: 220600,
+     poisson_ratio: 0.29, density_kg_m3: 7850, yield_strength_mpa: 779, ultimate_strength_mpa: 896,
+     cyclic: {fatigue_strength_coefficient_mpa: 1252.4, fatigue_strength_exponent: -0.0767, fatigue_ductility_coefficient: 1.0968, fatigue_ductility_exponent: -0.6607, cyclic_strength_coefficient_mpa: 1331.4, cyclic_hardening_exponent: 0.1342},
+     cyclic_basis: {kind: fitted, specimen: "1700 °F water quench, 1200 °F temper, HRC 25-27", points: 18, max_life_error_ratio: 2.36},
+     src: [NASA-TND1574, DEN-MW], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI4130-hard, name: "4130 钢（水淬、399 ℃ 回火，NASA 试件）", family: steel, basis: typical, elastic_modulus_mpa: 199900,
+     poisson_ratio: 0.28, density_kg_m3: 7850, yield_strength_mpa: 1358, ultimate_strength_mpa: 1427,
+     cyclic: {fatigue_strength_coefficient_mpa: 1686.4, fatigue_strength_exponent: -0.0806, fatigue_ductility_coefficient: 0.7061, fatigue_ductility_exponent: -0.644, cyclic_strength_coefficient_mpa: 1895.6, cyclic_hardening_exponent: 0.1465},
+     cyclic_basis: {kind: fitted, specimen: "1600 °F water quench, 750 °F temper, HRC 39-40", points: 10, max_life_error_ratio: 2.55},
+     src: [NASA-TND1574, DEN-MW], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI4340-annealed, name: "4340 钢（热轧退火，NASA 试件）", family: steel, basis: typical, elastic_modulus_mpa: 193100,
+     poisson_ratio: 0.32, density_kg_m3: 7850, yield_strength_mpa: 634, ultimate_strength_mpa: 827,
+     cyclic: {fatigue_strength_coefficient_mpa: 1204.7, fatigue_strength_exponent: -0.0951, fatigue_ductility_coefficient: 0.5327, fatigue_ductility_exponent: -0.5673, cyclic_strength_coefficient_mpa: 1330.0, cyclic_hardening_exponent: 0.1664},
+     cyclic_basis: {kind: fitted, specimen: "hot rolled and annealed, HRC 22-24", points: 11, max_life_error_ratio: 2.17},
+     src: [NASA-TND1574, DEN-MW], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI4340-hard, name: "4340 钢（水淬、427 ℃ 回火，NASA 试件）", family: steel, basis: typical, elastic_modulus_mpa: 199900,
+     poisson_ratio: 0.30, density_kg_m3: 7850, yield_strength_mpa: 1372, ultimate_strength_mpa: 1469,
+     cyclic: {fatigue_strength_coefficient_mpa: 1905.6, fatigue_strength_exponent: -0.0864, fatigue_ductility_coefficient: 0.6116, fatigue_ductility_exponent: -0.6325, cyclic_strength_coefficient_mpa: 1979.1, cyclic_hardening_exponent: 0.1292},
+     cyclic_basis: {kind: fitted, specimen: "1520 °F water quench, 800 °F temper, HRC 44", points: 12, max_life_error_ratio: 2.96},
+     src: [NASA-TND1574, DEN-MW], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI52100-hard, name: "52100 轴承钢（油淬、413 ℃ 回火，NASA 试件）", family: steel, basis: typical, elastic_modulus_mpa: 206800,
+     poisson_ratio: 0.29, density_kg_m3: 7810, yield_strength_mpa: 1924, ultimate_strength_mpa: 2013,
+     cyclic: {fatigue_strength_coefficient_mpa: 2546.0, fatigue_strength_exponent: -0.0859, fatigue_ductility_coefficient: 0.1409, fatigue_ductility_exponent: -0.5536, cyclic_strength_coefficient_mpa: 3318.1, cyclic_hardening_exponent: 0.1459},
+     cyclic_basis: {kind: fitted, specimen: "oil quench, 775 °F temper, HRC 52-53", points: 19, max_life_error_ratio: 2.84},
+     src: [NASA-TND1574, DEN-AZ], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI310-annealed, name: "310 不锈钢（退火，NASA 试件）", family: stainless, basis: typical, elastic_modulus_mpa: 193100,
+     poisson_ratio: 0.30, density_kg_m3: 8000, yield_strength_mpa: 221, ultimate_strength_mpa: 641,
+     cyclic: {fatigue_strength_coefficient_mpa: 1595.3, fatigue_strength_exponent: -0.1513, fatigue_ductility_coefficient: 0.5319, fatigue_ductility_exponent: -0.5564, cyclic_strength_coefficient_mpa: 1885.9, cyclic_hardening_exponent: 0.2712},
+     cyclic_basis: {kind: fitted, specimen: "hot rolled, pickled and annealed, HRB 75-81", points: 10, max_life_error_ratio: 1.36},
+     src: [NASA-TND1574, DEN-AZ], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: AISI304ELC-hard, name: "304 超低碳不锈钢（冷拔，NASA 试件）", family: stainless, basis: typical, elastic_modulus_mpa: 172400,
+     poisson_ratio: 0.34, density_kg_m3: 8030, yield_strength_mpa: 745, ultimate_strength_mpa: 951,
+     cyclic: {fatigue_strength_coefficient_mpa: 2299.8, fatigue_strength_exponent: -0.122, fatigue_ductility_coefficient: 0.4539, fatigue_ductility_exponent: -0.6195, cyclic_strength_coefficient_mpa: 2406.7, cyclic_hardening_exponent: 0.177},
+     cyclic_basis: {kind: fitted, specimen: "cold drawn, HRC 34-36", points: 9, max_life_error_ratio: 2.07},
+     src: [NASA-TND1574, DEN-UPM], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: Ti-6Al-4V-STA, name: "Ti-6Al-4V 钛合金（固溶时效，NASA 试件）", family: titanium, basis: typical, elastic_modulus_mpa: 117200,
+     poisson_ratio: 0.33, density_kg_m3: 4430, yield_strength_mpa: 1186, ultimate_strength_mpa: 1234,
+     cyclic: {fatigue_strength_coefficient_mpa: 2053.9, fatigue_strength_exponent: -0.1056, fatigue_ductility_coefficient: 0.8496, fatigue_ductility_exponent: -0.6903, cyclic_strength_coefficient_mpa: 1774.3, cyclic_hardening_exponent: 0.1054},
+     cyclic_basis: {kind: fitted, specimen: "solution treated and aged, HRC 40-41", points: 9, max_life_error_ratio: 2.87},
+     src: [NASA-TND1574, ASM-TI], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
+  - {id: 5456-H311, name: "5456-H311 铝合金（棒材，NASA 试件）", family: aluminum, basis: typical, elastic_modulus_mpa: 68900,
+     poisson_ratio: 0.33, density_kg_m3: 2660, yield_strength_mpa: 234, ultimate_strength_mpa: 400,
+     cyclic: {fatigue_strength_coefficient_mpa: 746.0, fatigue_strength_exponent: -0.107, fatigue_ductility_coefficient: 0.5417, fatigue_ductility_exponent: -0.6988, cyclic_strength_coefficient_mpa: 589.8, cyclic_hardening_exponent: 0.0814},
+     cyclic_basis: {kind: fitted, specimen: "bar stock as received, HRB 56", points: 12, max_life_error_ratio: 2.76},
+     src: [NASA-TND1574, DEN-AZ], note: 一炉料的实测平均值；循环性能由逐根试件拟合（analysis/common/cyclic_fit.py）；密度为同牌号的手册值，热性能没有数据}
