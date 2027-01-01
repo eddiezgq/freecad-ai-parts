@@ -1,0 +1,39 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "9af54cb1d779571e0fbadbabc1ea609ec456b30cc305fb5fe658bcb2d6220c60",
+  "response": {
+    "id": "msg_011CiaM4BaK8e1HfRPGMYjm7",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“转动 30 度”在工况清单里没有对应的载荷（清单里只有 side 横向力和 pull 拉力，也没有强制位移）。这一步要怎么加？是用已有的某个工况，还是需要另外补充一个转动工况？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧",
+          "quote": "拧紧"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加横向力"
+        }
+      ]
+    }
+  }
+}

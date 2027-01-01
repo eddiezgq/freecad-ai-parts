@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "be9fc7f6911efe6e88d19474828ca8265e882aaa3e6fdf8257599560895ff574",
+  "response": {
+    "id": "2e92171c-bcec-45fe-b504-ccc67b07d822",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "先压紧",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "压紧",
+          "quote": "先压紧"
+        },
+        {
+          "displacement": {
+            "how": "full",
+            "quote": "再推到位",
+            "reverse": false,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "推到位",
+          "quote": "再推到位"
+        },
+        {
+          "displacement": {
+            "how": "none",
+            "quote": "再拉回原位",
+            "reverse": true,
+            "value": null
+          },
+          "loads": [
+            {
+              "case": "press",
+              "how": "full",
+              "quote": "先压紧",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "拉回原位",
+          "quote": "再拉回原位"
+        }
+      ]
+    }
+  }
+}

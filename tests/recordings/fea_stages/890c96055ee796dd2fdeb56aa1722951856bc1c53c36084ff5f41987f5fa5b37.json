@@ -1,0 +1,37 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "890c96055ee796dd2fdeb56aa1722951856bc1c53c36084ff5f41987f5fa5b37",
+  "response": {
+    "id": "msg_011CiaLyiQZomDomRzNQzJEp",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧螺栓后看状态",
+          "quote": "拧紧螺栓后看一下状态"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "times",
+              "quote": "横向力加到两倍",
+              "reverse": false,
+              "unit": null,
+              "value": 2
+            }
+          ],
+          "name": "横向力加到两倍",
+          "quote": "横向力加到两倍"
+        }
+      ]
+    }
+  }
+}

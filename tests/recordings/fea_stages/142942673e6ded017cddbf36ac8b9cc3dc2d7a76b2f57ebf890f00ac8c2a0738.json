@@ -1,0 +1,76 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-stages/2",
+  "request_key": "142942673e6ded017cddbf36ac8b9cc3dc2d7a76b2f57ebf890f00ac8c2a0738",
+  "response": {
+    "id": "msg_011CiaLzLTVdMFWHhAvrDzsb",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "questions": [],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "第一次正向推",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "第一次反向推",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "第二次正向推",
+          "quote": "横向力正反来回推两次"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "横向力正反来回推两次",
+              "reverse": true,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "第二次反向推",
+          "quote": "横向力正反来回推两次"
+        }
+      ]
+    }
+  }
+}

@@ -398,10 +398,12 @@ def _soft_jaw(fid: str, model: str, size, text: str) -> Made:
     return _comp(fid, model, "multi_clamp_block", "contact", ps, None, (L, W, H), text, "S27")
 
 
-def soft_jaw_chuck(d_mm: float, inner: bool, h_mm: float, length_mm: float, width_mm: float, step_mm: float, ledge_mm: float) -> Made:
-    """三爪卡盘的软爪一个（三个一副，一起加工）。step_mm：台阶离卡盘面多高"""
-    return _soft_jaw("soft_jaw_chuck", f"SJC-{'I' if inner else 'O'}{d_mm:.5g}-{length_mm:g}x{width_mm:g}x{h_mm:.4g}", (length_mm, width_mm, h_mm),
-                     f"爪面{'车成外圆' if inner else '镗成内圆'} Ø{d_mm:.5g}，台阶离卡盘面 {step_mm:g} mm、宽 {ledge_mm:g} mm 托端面；三个装在卡盘上一次加工")
+def soft_jaw_chuck(d_mm: float, inner: bool, h_mm: float, length_mm: float, width_mm: float, step_mm: float, ledge_mm: float, tip_mm: float | None = None, pie: bool = False) -> Made:
+    """三爪卡盘的软爪一个（三个一副，一起加工）。step_mm：台阶离卡盘面多高；tip_mm：头比整宽窄的是尖头爪；pie：扇形爪"""
+    thin = tip_mm is not None and tip_mm < width_mm
+    more = ("-P" if pie else "") + (f"-T{tip_mm:g}" if thin else "") + (f"-L{ledge_mm:g}" if ledge_mm != 5 else "")          # 原来的爪编号不变
+    return _soft_jaw("soft_jaw_chuck", f"SJC-{'I' if inner else 'O'}{d_mm:.5g}-{length_mm:g}x{width_mm:g}x{h_mm:.4g}{more}", (length_mm, width_mm, h_mm),
+                     (f"尖头爪，头宽 {tip_mm:g} mm，两侧按 120° 削尖；" if thin else "扇形爪，三块几乎包满一圈；" if pie else "") + f"爪面{'车成外圆' if inner else '镗成内圆'} Ø{d_mm:.5g}，台阶离卡盘面 {step_mm:g} mm、宽 {ledge_mm:g} mm 托端面；三个装在卡盘上一次加工")
 
 
 def soft_jaw_vise(size, text: str) -> Made:

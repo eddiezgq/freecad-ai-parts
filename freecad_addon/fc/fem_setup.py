@@ -138,7 +138,7 @@ def parse_section(text: str) -> dict:
 
 # 分析步参数：（schema 键, 界面上的名字, 类型）。物理参数（阻尼比、频率范围、时间）不给缺省值，由人填；不填的可选项不写
 PARAMS = {
-    "static": (("large_deformation", "大变形", "bool"), ("combination", "组合", "str")),
+    "static": (("large_deformation", "大变形", "bool"), ("combination", "组合", "str"), ("contact_solver", "接触解法", "contact_solver")),
     "modal": (("n_modes", "阶数", "int"), ("prestress", "预应力", "bool")),
     "buckling": (("n_modes", "阶数", "int"),),
     "harmonic": (("f_min_hz", "最低频率 Hz", "float"), ("f_max_hz", "最高频率 Hz", "float"), ("damping_ratio", "阻尼比", "float"),
@@ -330,7 +330,7 @@ def format_params(step: dict, table: dict | None = None, kind_key: str | None = 
             v = i18n.t(_remote().BEHAVIOR[v], "en" if en else "zh")
         elif kind in ("range", "speeds"):
             v = ", ".join(f"{float(x):g}" for x in v)
-        elif kind in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):     # 下拉词表（细则-F14、F15）
+        elif kind in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero", "contact_solver"):     # 下拉词表（细则-F14、F15）
             from freecad_addon.fc import fem_matl as M
 
             v = i18n.t(M.ENUMS[kind][v]) if en else M.ENUMS[kind][v]
@@ -381,7 +381,7 @@ def parse_params(kind: str, text: str, table: dict | None = None, names: dict | 
                 if not val or val.lower() not in YES + NO:
                     raise ValueError
                 out[key] = val.lower() in YES
-            elif t in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero"):
+            elif t in ("hyper", "law", "criterion", "lib_basis", "basis", "cyl_zero", "contact_solver"):
                 from freecad_addon.fc import fem_matl as M
 
                 src = M.ENUMS[t]

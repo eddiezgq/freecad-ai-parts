@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-stages/2",
+  "request_key": "0c0712a7958b8e12a3ef200f1876b5d9ebc1d6182d127f0c0ba74cbca34f449b",
+  "response": {
+    "id": "a4a3c80d-7221-4ae6-a8f0-d1897d7f922d",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "questions": [
+        "“转动 30 度”这一步在工况清单里没有对应的工况（只有横向力 side 和拉力 pull），请问转动 30 度应该如何施加或对应哪个工况？"
+      ],
+      "stages": [
+        {
+          "displacement": null,
+          "loads": [],
+          "name": "拧紧",
+          "quote": "拧紧，"
+        },
+        {
+          "displacement": null,
+          "loads": [
+            {
+              "case": "side",
+              "how": "full",
+              "quote": "加横向力",
+              "reverse": false,
+              "unit": null,
+              "value": null
+            }
+          ],
+          "name": "加横向力",
+          "quote": "加横向力"
+        }
+      ]
+    }
+  }
+}
