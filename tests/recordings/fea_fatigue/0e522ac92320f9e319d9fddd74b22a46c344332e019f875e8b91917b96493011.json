@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "0e522ac92320f9e319d9fddd74b22a46c344332e019f875e8b91917b96493011",
+  "response": {
+    "id": "f757de6d-7ff9-4055-95ea-297ba91bd552",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 10 次",
+            "value": 10
+          },
+          "max": {
+            "how": "full",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "启停",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 10 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "month",
+            "quote": "每个月有一次",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "2 倍的冲击",
+            "unit": null,
+            "value": 2
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每个月有一次 2 倍的冲击",
+            "unit": null,
+            "value": null
+          },
+          "name": "每月冲击",
+          "quote": "每个月有一次 2 倍的冲击"
+        }
+      ],
+      "life": {
+        "quote": "要用 15 年",
+        "unit": "year",
+        "value": 15
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

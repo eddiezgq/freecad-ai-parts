@@ -1,0 +1,100 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "ee05d866a50831552bdb0ec912d3a92f7ae1087da2183e22c0102c41016a5af4",
+  "response": {
+    "id": "302a775a-7983-4155-b761-bf1f5a58197f",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启停 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "full",
+            "quote": "每天启停 30 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每天启停 30 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "启停",
+          "quote": "每天启停 30 次"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": 1,
+            "per": "each",
+            "quote": "其中每次启动超载 20%",
+            "value": 1
+          },
+          "max": {
+            "how": "plus",
+            "quote": "超载 20%",
+            "unit": null,
+            "value": 20
+          },
+          "min": {
+            "how": "full",
+            "quote": "其中每次启动超载 20%",
+            "unit": null,
+            "value": null
+          },
+          "name": "启动超载",
+          "quote": "其中每次启动超载 20%"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "波动 100 下",
+            "value": 100
+          },
+          "max": {
+            "how": "times",
+            "quote": "满载的 0.8 到 1.1 倍",
+            "unit": null,
+            "value": 1.1
+          },
+          "min": {
+            "how": "times",
+            "quote": "满载的 0.8 到 1.1 倍",
+            "unit": null,
+            "value": 0.8
+          },
+          "name": "运行波动",
+          "quote": "运行时再以满载的 0.8 到 1.1 倍波动 100 下"
+        }
+      ],
+      "life": {
+        "quote": "用 6 年",
+        "unit": "year",
+        "value": 6
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "3e1f269ddd05acfbb1c28c206cc2364b0f54aecf0c7f70882176a9300f44be37",
+  "response": {
+    "id": "msg_011Cic4a2s433nvJb15qL9Df",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "total",
+            "quote": "一共要做 50 万次循环",
+            "value": 500000
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "30%",
+            "unit": null,
+            "value": 0.3
+          },
+          "name": "工作循环",
+          "quote": "载荷在 30% 到满载之间变"
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

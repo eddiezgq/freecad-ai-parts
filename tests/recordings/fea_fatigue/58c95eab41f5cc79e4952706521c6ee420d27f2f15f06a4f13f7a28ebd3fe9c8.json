@@ -1,0 +1,48 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "58c95eab41f5cc79e4952706521c6ee420d27f2f15f06a4f13f7a28ebd3fe9c8",
+  "response": {
+    "id": "msg_011Cic4VtzuvtF4x2WodunJs",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "total",
+            "quote": "1,000,000 times in total",
+            "value": 1000000
+          },
+          "max": {
+            "how": "plus",
+            "quote": "plus or minus 15% around full load",
+            "unit": null,
+            "value": 15
+          },
+          "min": {
+            "how": "minus",
+            "quote": "plus or minus 15% around full load",
+            "unit": null,
+            "value": 15
+          },
+          "name": "Full load fluctuation",
+          "quote": "The load varies plus or minus 15% around full load 1,000,000 times in total."
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

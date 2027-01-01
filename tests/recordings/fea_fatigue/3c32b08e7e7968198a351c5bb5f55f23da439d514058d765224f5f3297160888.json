@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "3c32b08e7e7968198a351c5bb5f55f23da439d514058d765224f5f3297160888",
+  "response": {
+    "id": "8cec5703-10d8-4649-b7c8-9aac5be40478",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天启动 12 次",
+            "value": 12
+          },
+          "max": {
+            "how": "times",
+            "quote": "启动瞬间是 1.8 倍",
+            "unit": null,
+            "value": 1.8
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "启动瞬间是 1.8 倍",
+            "unit": null,
+            "value": null
+          },
+          "name": "启动冲击",
+          "quote": "传送带每天启动 12 次，启动瞬间是 1.8 倍"
+        }
+      ],
+      "life": {
+        "quote": "要用 15 年",
+        "unit": "year",
+        "value": 15
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

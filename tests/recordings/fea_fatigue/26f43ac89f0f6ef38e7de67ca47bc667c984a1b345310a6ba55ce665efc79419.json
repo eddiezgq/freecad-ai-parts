@@ -1,0 +1,79 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "26f43ac89f0f6ef38e7de67ca47bc667c984a1b345310a6ba55ce665efc79419",
+  "response": {
+    "id": "2a714af9-f8a6-435c-8e67-47b7b8696e3a",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "40 times a day",
+            "value": 40
+          },
+          "max": {
+            "how": "full",
+            "quote": "fully loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "unloaded",
+            "unit": null,
+            "value": null
+          },
+          "name": "fully loaded and unloaded",
+          "quote": "It is fully loaded and unloaded 40 times a day, 6 days a week."
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "year",
+            "quote": "Once a year",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "at 125%",
+            "unit": null,
+            "value": 125
+          },
+          "min": {
+            "how": "none",
+            "quote": "proof tested at 125%",
+            "unit": null,
+            "value": null
+          },
+          "name": "proof test 125%",
+          "quote": "Once a year it is proof tested at 125%."
+        }
+      ],
+      "life": {
+        "quote": "Keep it 15 years.",
+        "unit": "year",
+        "value": 15
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "6 days a week",
+          "value": 6
+        },
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

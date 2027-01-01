@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "4c8f5496a40e58774277ce9c33398225d833dd9bb54ce5642785e0057274e657",
+  "response": {
+    "id": "e6cf1390-dd66-4771-a1d5-689de1a9cfe3",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "minute",
+            "quote": "每分钟 30 次",
+            "value": 30
+          },
+          "max": {
+            "how": "plus",
+            "quote": "满载上下波动 10%",
+            "unit": null,
+            "value": 10
+          },
+          "min": {
+            "how": "minus",
+            "quote": "满载上下波动 10%",
+            "unit": null,
+            "value": 10
+          },
+          "name": "满载波动",
+          "quote": "载荷在满载上下波动 10%，每分钟 30 次，每天 10 小时，用 2 年"
+        }
+      ],
+      "life": {
+        "quote": "用 2 年",
+        "unit": "year",
+        "value": 2
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": {
+          "quote": "每天 10 小时",
+          "value": 10
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

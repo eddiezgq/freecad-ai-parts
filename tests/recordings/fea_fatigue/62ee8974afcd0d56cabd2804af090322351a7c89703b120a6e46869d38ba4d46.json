@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "62ee8974afcd0d56cabd2804af090322351a7c89703b120a6e46869d38ba4d46",
+  "response": {
+    "id": "40bf735f-a952-4224-a91f-994114350d17",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "many times a day",
+            "value": 1
+          },
+          "max": {
+            "how": "full",
+            "quote": "gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "gets loaded",
+            "unit": null,
+            "value": null
+          },
+          "name": "Daily loading",
+          "quote": "It gets loaded many times a day"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "count",
+          "text": "You said it gets loaded \"many times a day\" — how many load cycles per day exactly?"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

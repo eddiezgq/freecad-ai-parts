@@ -1,0 +1,57 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "0305cca8ffcea129835afa4fa278024c1ebbee8008b10efd897ed6b47aa44585",
+  "response": {
+    "id": "msg_011Cic4c1jth1Nbe5qYd6sMP",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "twice an hour",
+            "value": 2
+          },
+          "max": {
+            "how": "full",
+            "quote": "Full load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load",
+          "quote": "Full load is applied twice an hour"
+        }
+      ],
+      "life": {
+        "quote": "for 10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "hours",
+          "text": "The load is applied twice per hour, but how many hours per day does the part operate?"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

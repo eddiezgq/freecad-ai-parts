@@ -1,0 +1,55 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "12ce9e125fbc54af90d90bc493125bff4b45f384cc562056e193d3ad75dda100",
+  "response": {
+    "id": "d47bd15a-de98-48c3-8aaa-91cec4bd04db",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天吊 80 次",
+            "value": 80
+          },
+          "max": {
+            "how": "full",
+            "quote": "每次都是满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "每次都是满载",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载吊运",
+          "quote": "每天吊 80 次，每次都是满载"
+        }
+      ],
+      "life": {
+        "quote": "设计寿命 12 年",
+        "unit": "year",
+        "value": 12
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年用 250 天",
+          "value": 250
+        },
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

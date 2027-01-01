@@ -1,0 +1,48 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "31fd96bee10d55df8fe06d1712f80d4d7d9e3e286575dd874baff9ad2396b81a",
+  "response": {
+    "id": "928b5888-7723-44e2-bfcf-401d0b55f228",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": null,
+            "of": null,
+            "per": "total",
+            "quote": "2 million cycles",
+            "value": 2000000
+          },
+          "max": {
+            "how": "full",
+            "quote": "between 20% and 100% load",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "times",
+            "quote": "between 20% and 100% load",
+            "unit": null,
+            "value": 20
+          },
+          "name": "Working load cycles 20%–100%",
+          "quote": "It sees 2 million cycles between 20% and 100% load in total."
+        }
+      ],
+      "life": null,
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

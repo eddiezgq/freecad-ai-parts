@@ -1,0 +1,32 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "e933735dd0def03752b4769254ce5c308ac21ff03a0cccfa6c6048045a1dd996",
+  "response": {
+    "id": "msg_011Cic4WJFegRgqh12hwtkpc",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [],
+      "life": {
+        "quote": "10 years",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "count",
+          "text": "How many times per day is the part loaded? \"Many times a day\" is not a number I can use. Also, what is the minimum load in each cycle (e.g. fully unloaded)?"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

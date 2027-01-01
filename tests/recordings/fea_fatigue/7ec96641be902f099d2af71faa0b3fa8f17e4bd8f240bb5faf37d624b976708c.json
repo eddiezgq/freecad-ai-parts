@@ -1,0 +1,61 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "7ec96641be902f099d2af71faa0b3fa8f17e4bd8f240bb5faf37d624b976708c",
+  "response": {
+    "id": "90c1719d-efa5-48a7-ab42-b680e19a9af5",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "shift",
+            "quote": "每班夹紧 120 次",
+            "value": 120
+          },
+          "max": {
+            "how": "full",
+            "quote": "夹具每班夹紧 120 次",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "夹具每班夹紧 120 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "夹紧",
+          "quote": "夹具每班夹紧 120 次"
+        }
+      ],
+      "life": {
+        "quote": "要用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [
+        {
+          "about": "shifts",
+          "text": "每班夹紧 120 次，但没说每天几班，请补充每天几班。"
+        },
+        {
+          "about": "hours",
+          "text": "没有说每班工作几小时，请补充每班工作小时数。"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

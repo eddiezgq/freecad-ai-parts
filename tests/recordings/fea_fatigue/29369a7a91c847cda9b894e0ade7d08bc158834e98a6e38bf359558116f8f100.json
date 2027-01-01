@@ -1,0 +1,58 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "29369a7a91c847cda9b894e0ade7d08bc158834e98a6e38bf359558116f8f100",
+  "response": {
+    "id": "msg_011Cic4aBwzj7UNyjgESbt8N",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "hour",
+            "quote": "每小时满载 25 次",
+            "value": 25
+          },
+          "max": {
+            "how": "full",
+            "quote": "满载",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "",
+            "unit": null,
+            "value": null
+          },
+          "name": "满载",
+          "quote": "每小时满载 25 次"
+        }
+      ],
+      "life": {
+        "quote": "用 8 年",
+        "unit": "year",
+        "value": 8
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": {
+          "quote": "一年 330 天",
+          "value": 330
+        },
+        "hours_per_day": {
+          "quote": "每天开 16 小时",
+          "value": 16
+        },
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

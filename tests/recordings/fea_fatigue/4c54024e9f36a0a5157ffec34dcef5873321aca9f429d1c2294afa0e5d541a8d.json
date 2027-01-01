@@ -1,0 +1,79 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "4c54024e9f36a0a5157ffec34dcef5873321aca9f429d1c2294afa0e5d541a8d",
+  "response": {
+    "id": "msg_011Cic4ctpwR4MBLuvUxM1UA",
+    "model": "claude-sonnet-5-5",
+    "provider": "claude",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "40 times a day",
+            "value": 40
+          },
+          "max": {
+            "how": "full",
+            "quote": "fully loaded",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "unloaded",
+            "unit": null,
+            "value": null
+          },
+          "name": "Full load cycle",
+          "quote": "fully loaded and unloaded 40 times a day"
+        },
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "year",
+            "quote": "Once a year",
+            "value": 1
+          },
+          "max": {
+            "how": "times",
+            "quote": "125%",
+            "unit": null,
+            "value": 125
+          },
+          "min": {
+            "how": "unstated",
+            "quote": "Once a year it is proof tested at 125%",
+            "unit": null,
+            "value": null
+          },
+          "name": "Proof test",
+          "quote": "Once a year it is proof tested at 125%"
+        }
+      ],
+      "life": {
+        "quote": "15 years",
+        "unit": "year",
+        "value": 15
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": {
+          "quote": "6 days a week",
+          "value": 6
+        },
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

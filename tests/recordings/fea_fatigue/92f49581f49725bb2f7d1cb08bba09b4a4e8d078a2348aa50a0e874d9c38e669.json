@@ -1,0 +1,57 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "92f49581f49725bb2f7d1cb08bba09b4a4e8d078a2348aa50a0e874d9c38e669",
+  "response": {
+    "id": "e03ed872-0171-4ec8-bfa0-7a3acee73b3b",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "torque",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天给轴加热 5 次",
+            "value": 5
+          },
+          "max": {
+            "how": "full",
+            "quote": "加热",
+            "unit": null,
+            "value": null
+          },
+          "min": {
+            "how": "none",
+            "quote": "每天给轴加热 5 次",
+            "unit": null,
+            "value": null
+          },
+          "name": "每天加热 5 次",
+          "quote": "每天给轴加热 5 次"
+        }
+      ],
+      "life": {
+        "quote": "用 10 年",
+        "unit": "year",
+        "value": 10
+      },
+      "questions": [
+        {
+          "about": "load",
+          "text": "“每天给轴加热 5 次”的加热是温度载荷，现有工况清单里只有 torque（扭矩）和 side（径向力），没有温度工况；这个加热循环该对应哪个工况、用什么大小？循环的最大/最小温度、加热与冷却的速率也没有地方填。"
+        }
+      ],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}

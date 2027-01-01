@@ -1,0 +1,52 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "fea-fatigue/3",
+  "request_key": "afdf92209b47bac623f77618efcef9c0a9fd072217c5bdecff8678b002d3cd39",
+  "response": {
+    "id": "a89bd1b7-4244-443a-b192-e1dcab4ef0f7",
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "simulated": false,
+    "tool_input": {
+      "blocks": [
+        {
+          "case": "work",
+          "count": {
+            "every": 1,
+            "of": null,
+            "per": "day",
+            "quote": "每天加载 40 次",
+            "value": 40
+          },
+          "max": {
+            "how": "force",
+            "quote": "到 6 千牛",
+            "unit": "千牛",
+            "value": 6
+          },
+          "min": {
+            "how": "force",
+            "quote": "卸到 2 千牛",
+            "unit": "千牛",
+            "value": 2
+          },
+          "name": "每天加载40次",
+          "quote": "每天加载 40 次到 6 千牛，卸到 2 千牛"
+        }
+      ],
+      "life": {
+        "quote": "用 5 年",
+        "unit": "year",
+        "value": 5
+      },
+      "questions": [],
+      "work": {
+        "days_per_week": null,
+        "days_per_year": null,
+        "hours_per_day": null,
+        "hours_per_shift": null,
+        "shifts_per_day": null
+      }
+    }
+  }
+}
