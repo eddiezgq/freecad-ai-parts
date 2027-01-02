@@ -1,0 +1,159 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "ADR-0260 S40 第九次盲测成绩（只考盘套、叉架、薄壁）：程序停在开跑前的提交，每件从头选路一次",
+ "program": "6bd4ad11",
+ "limit_s": 2700,
+ "totals": {
+  "of": 10,
+  "with_fixture": 5,
+  "goal": 6,
+  "met": false,
+  "by_kind": {
+   "盘套": [
+    0,
+    4
+   ],
+   "叉架": [
+    3,
+    3
+   ],
+   "薄壁": [
+    2,
+    3
+   ]
+  },
+  "by_route": {
+   "part": 1,
+   "adapt": 3,
+   "special": 1
+  },
+  "gaps": {
+   "程序判错": 1,
+   "夹得住的倍数不够": 2,
+   "没有地方可压": 1,
+   "薄的盘形件": 1
+  },
+  "guess_right": 3
+ },
+ "rows": [
+  {
+   "id": "om_d07",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "程序判错",
+   "why": "轮毂，模型按装配位置导出，整体歪了 0.12°，超过当时 0.1° 的上限，没转正，程序说没有竖直的圆柱。考完放宽规则再算，照零件铣一个窝能夹住；这一次仍记不成",
+   "seconds": 288
+  },
+  {
+   "id": "om_d70",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "夹得住的倍数不够",
+   "why": "轮毂，三爪卡盘只有 2.17 倍，要求 3.93 倍；工艺耳做得成，可是加的料是零件自己的 3.3 倍",
+   "seconds": 550
+  },
+  {
+   "id": "om_d79",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "没有地方可压",
+   "why": "Ø108 的盖盘，外圆下面没有端面可托，工艺耳的耳根不够",
+   "seconds": 29
+  },
+  {
+   "id": "om_d82",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "夹得住的倍数不够",
+   "why": "细长的带耳轮毂，三爪卡盘只有 1.64 倍，要求 3.93 倍",
+   "seconds": 343
+  },
+  {
+   "id": "om_d25",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "part",
+   "family": "工艺耳",
+   "s_star": 7.89,
+   "make": [],
+   "plate_holes": 0,
+   "notes": [
+    "料多 47%",
+    "3 只工艺耳，厚 14 mm"
+   ],
+   "seconds": 1651
+  },
+  {
+   "id": "om_d30",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 8.62,
+   "make": [],
+   "plate_holes": 15,
+   "seconds": 61
+  },
+  {
+   "id": "om_d88",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 9.42,
+   "make": [],
+   "plate_holes": 14,
+   "seconds": 320
+  },
+  {
+   "id": "om_d33",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "part",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 7.45,
+   "make": [],
+   "plate_holes": 8,
+   "seconds": 65
+  },
+  {
+   "id": "om_d47",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "part",
+   "route": null,
+   "gap": "薄的盘形件",
+   "why": "3 mm 厚的环，没有地方可压",
+   "seconds": 14
+  },
+  {
+   "id": "om_d65",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "special",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 9.27,
+   "make": [
+    [
+     "fs-m12-152x160x27.5-865b795d",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 7,
+   "seconds": 62
+  }
+ ]
+}

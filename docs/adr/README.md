@@ -172,3 +172,4 @@
 | 0381 | [0381-siemens-english-comments.md](0381-siemens-english-comments.md) | 西门子程序能出英文注释（`comments: ascii / none` 起作用；内置 `siemens-en`；缺省仍中文、逐字不变） | 已接受 |
 | 0382 | [0382-cam-deburr-sharp-edges.md](0382-cam-deburr-sharp-edges.md) | 问渠CAM 任意锐边去毛刺（倒角工序点选边 = 去毛刺，任意高度开口 / 封闭链；一键倒钝全部锐边；对标清单 A9） | 已接受 |
 | 0383 | [0383-cam-five-axis-drilling-order.md](0383-cam-five-axis-drilling-order.md) | 五轴逐孔钻排孔序：按连接用时（球面快移、刀轴转角取较慢）最近邻 + 2-opt；回转轴行程 450° → 90° | 已接受 |
+| 0385 | [0385-cam-rotary-rapid-time.md](0385-cam-rotary-rapid-time.md) | 程序时间估算计入回转轴快移（五轴快移取直线轴与回转轴较慢的；分度 / 定位段也计时） | 已接受 |
