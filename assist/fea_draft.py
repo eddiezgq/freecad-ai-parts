@@ -205,7 +205,7 @@ def part_features(step_paths: list[str], library=None) -> list[dict]:
 def materials_catalog() -> list[dict]:
     from analysis.common import materials
 
-    return [{"id": m["id"], "name": m["name"]} for m in materials.all_materials()]
+    return [{"id": m["id"], "name": m["name"]} for m in materials.draft_materials()]
 
 
 def build_request(statement: str, parts: list[dict], *, model: str = DEFAULT_MODEL) -> dict:
