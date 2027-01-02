@@ -11616,5 +11616,6 @@
 "未知：方向 {} 的{}：{}，要另一次装夹（翻面 / 侧放），没编程": "Unknown: direction {}, {}: {}; needs another setup (flip or lay the part on its side); not programmed",
 "没有可以加工的": "Nothing to machine",
 "先给这个零件建铣削作业，再按斜面建装夹": "First create a milling job for this part, then make setups by inclined faces",
-"零件上的斜面、侧面按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2）：斜面面铣、斜面和侧面上的型腔；孔用“按孔方向建装夹”": "Group the part's inclined and side faces by direction and make a tilted-plane setup (3+2) for each direction the machine can reach: face milling of inclined faces, pockets on inclined and side faces; holes use \"Setups by hole direction\""
+"零件上的斜面、侧面按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2）：斜面面铣、斜面和侧面上的型腔；孔用“按孔方向建装夹”": "Group the part's inclined and side faces by direction and make a tilted-plane setup (3+2) for each direction the machine can reach: face milling of inclined faces, pockets on inclined and side faces; holes use \"Setups by hole direction\"",
+"{} 是斜面（斜长 {} mm），不当倒角：有回转轴时按斜面建装夹面铣，三轴用曲面精铣": "{} is an inclined face (slant length {} mm), not a chamfer: with rotary axes face-mill it via setups by inclined faces; on 3 axes use surface finishing"
 }
