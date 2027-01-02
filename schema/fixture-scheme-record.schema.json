@@ -504,6 +504,11 @@
               "type": "boolean",
               "description": "有的压板单独降过力矩（ADR-0260 S24）：torque_low、torque_high 相对降过的力矩，不是相对额定"
             },
+            "threads_as_bores": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "有限元里有几处一圈圈画出来的内螺纹当成大径光孔算（ADR-0260 S43）；没有就不写"
+            },
             "dent": {
               "type": "object",
               "additionalProperties": false,
