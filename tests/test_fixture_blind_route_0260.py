@@ -123,3 +123,21 @@ def test_s41_blind_uses_new_parts_and_tryout_is_apart():
     assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in first["rows"] if not r["route"])
     assert all((r["outcome"] == "passed") == (r["s_star"] is not None and r["s_star"] >= tryout["required"]) for r in tryout["rows"])
     assert tryout["passed"] == sum(r["outcome"] == "passed" for r in tryout["rows"])
+
+
+# ---------------------------------------------------------------- S42：第十一次盲测（同一来源），和 6 件高轮毂试做
+S42 = ROOT / "examples/fixtures/blind-s42"
+
+
+def test_s42_blind_uses_new_parts_and_tryout_is_apart():
+    lst, first, tryout = (json.loads((S42 / f"{n}.json").read_text(encoding="utf-8")) for n in ("list", "first", "tryout"))
+    parts, used = lst["parts"], {p["id"] for d in (S39, S40, S41) for p in json.loads((d / "list.json").read_text(encoding="utf-8"))["parts"]}
+    assert [(r["id"], r["kind"]) for r in first["rows"]] == [(p["id"], p["kind"]) for p in parts] and first["program"] == lst["program"]
+    assert not {p["id"] for p in parts} & used and {r["id"] for r in tryout["rows"]} <= used
+    ok, t = [r for r in first["rows"] if r["route"]], first["totals"]
+    assert t["of"] == 10 and t["with_fixture"] == len(ok) and t["goal"] == 7 and t["met"] == (len(ok) >= 7)
+    assert t["gaps"] == dict(Counter(r["gap"] for r in first["rows"] if not r["route"]))
+    assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in first["rows"] if not r["route"])
+    assert all(r["gap"] == "超时" and not r["route"] for r in first["rows"] if r.get("error") == "timeout")   # 到点没交出答案就是没成
+    assert all((r["outcome"] == "passed") == (r["s_star"] is not None and r["s_star"] >= tryout["required"]) for r in tryout["rows"])
+    assert tryout["passed"] == sum(r["outcome"] == "passed" for r in tryout["rows"])

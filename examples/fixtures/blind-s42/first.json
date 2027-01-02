@@ -1,0 +1,172 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "ADR-0260 S42 第十一次盲测成绩（盘套 5、叉架 2、薄壁 3）：程序停在开跑前的提交，每件从头选路一次",
+ "program": "1d211361",
+ "limit_s": 2700,
+ "totals": {
+  "of": 10,
+  "with_fixture": 6,
+  "goal": 7,
+  "met": false,
+  "by_kind": {
+   "盘套": [
+    2,
+    5
+   ],
+   "叉架": [
+    2,
+    2
+   ],
+   "薄壁": [
+    2,
+    3
+   ]
+  },
+  "by_route": {
+   "special": 3,
+   "part": 1,
+   "adapt": 2
+  },
+  "gaps": {
+   "超时": 2,
+   "有限元没算成": 1,
+   "没有平底": 1
+  },
+  "guess_right": 3
+ },
+ "rows": [
+  {
+   "id": "om_d05",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": "special",
+   "family": "bolt",
+   "s_star": 4.86,
+   "make": [
+    [
+     "bs-m8-d94.8x15-8m4-p15x19.22-cb7a37b6",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 2,
+   "seconds": 2287
+  },
+  {
+   "id": "om_d11",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": null,
+   "route": null,
+   "gap": "超时",
+   "why": "泵壳一样的带法兰轮毂：新夹法约一分半钟就找到，4.21 倍，够要求；程序接着去比有没有更省的做法，卡在三爪卡盘和后面几条上，2700 秒到了，答案没交出来。按规矩算没成",
+   "error": "timeout",
+   "seconds": 2700
+  },
+  {
+   "id": "om_d14",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": null,
+   "route": null,
+   "gap": "超时",
+   "why": "Ø99 的异形轮毂，949 个面：工艺耳没有接得住的地方，十族夹法都没成，专做的也没成，剩下的没走完",
+   "error": "timeout",
+   "seconds": 2700
+  },
+  {
+   "id": "om_d80",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "special",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 10.2,
+   "make": [
+    [
+     "fs-m16-160x160x154.925-dd73fd13",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 12,
+   "seconds": 1927
+  },
+  {
+   "id": "om_d97",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "有限元没算成",
+   "why": "Ø104 的带台圆盘：本来一只三爪卡盘就可能夹住，核对压不压得坏时网格没生成，没有结论，不算成；别的夹法都没成",
+   "seconds": 1401
+  },
+  {
+   "id": "om_d09",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "special",
+   "route": "part",
+   "family": "工艺耳",
+   "s_star": 16.4,
+   "make": [],
+   "plate_holes": 0,
+   "notes": [
+    "料多 49%",
+    "3 只工艺耳，厚 14 mm"
+   ],
+   "seconds": 333
+  },
+  {
+   "id": "om_d76",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 4.75,
+   "make": [],
+   "plate_holes": 8,
+   "seconds": 162
+  },
+  {
+   "id": "om_d06",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "part",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 48.8,
+   "make": [
+    [
+     "fs-m12-216x216x21.5-ab207dcf",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 8,
+   "seconds": 95
+  },
+  {
+   "id": "om_d77",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": null,
+   "gap": "没有平底",
+   "why": "锥形薄圈：下面没有够大的平面，现有夹法都要先有平底；孔只有 Ø3.3，孔口也不平",
+   "seconds": 53
+  },
+  {
+   "id": "om_d89",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 7.85,
+   "make": [],
+   "plate_holes": 8,
+   "seconds": 24
+  }
+ ]
+}
