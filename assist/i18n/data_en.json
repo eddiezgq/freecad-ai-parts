@@ -1,4 +1,13 @@
 {
+"4130 钢（水淬、649 ℃ 回火，NASA 试件）": "AISI 4130 steel (water quenched, tempered at 649 °C, NASA specimens)",
+"4130 钢（水淬、399 ℃ 回火，NASA 试件）": "AISI 4130 steel (water quenched, tempered at 399 °C, NASA specimens)",
+"4340 钢（热轧退火，NASA 试件）": "AISI 4340 steel (hot rolled and annealed, NASA specimens)",
+"4340 钢（水淬、427 ℃ 回火，NASA 试件）": "AISI 4340 steel (water quenched, tempered at 427 °C, NASA specimens)",
+"52100 轴承钢（油淬、413 ℃ 回火，NASA 试件）": "AISI 52100 bearing steel (oil quenched, tempered at 413 °C, NASA specimens)",
+"310 不锈钢（退火，NASA 试件）": "AISI 310 stainless steel (annealed, NASA specimens)",
+"304 超低碳不锈钢（冷拔，NASA 试件）": "AISI 304 ELC stainless steel (cold drawn, NASA specimens)",
+"Ti-6Al-4V 钛合金（固溶时效，NASA 试件）": "Ti-6Al-4V titanium alloy (solution treated and aged, NASA specimens)",
+"5456-H311 铝合金（棒材，NASA 试件）": "5456-H311 aluminium alloy (bar stock, NASA specimens)",
 "about": "零件数据里的中文（材料名、组件库的工况说明、配合规则表的原因、示范企业名、型号里的轴端代码）的英文；数据本身不改。测试核对材料库里每个中文名都有英文。",
 "names": {
 "45 钢（调质）": "Steel 45 (quenched and tempered)",

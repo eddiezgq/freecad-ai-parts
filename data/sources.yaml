@@ -705,3 +705,46 @@ sources:
         title: Fatigue Crack Growth Database for Damage Tolerance Analysis（附录 B）
         version: DOT/FAA/AR-05/15，2005-08
         url: https://www.govinfo.gov/content/pkg/GOVPUB-TD4-PURL-LPS64494/pdf/GOVPUB-TD4-PURL-LPS64494.pdf
+  - id: nasa-tn-d-1574
+    vendor: 美国国家航空航天局 NASA（应变疲劳试验）
+    url: https://ntrs.nasa.gov/citations/19630004374
+    terms_url: https://ntrs.nasa.gov/citations/19630004374
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2027-01-01 查（ADR-0384）：美国政府机构雇员的作品，NTRS 公开发布，报告上没有版权声明。收录逐根试件的应力、应变、寿命（事实数据）并注明表号，
+      不转存报告。数值对互联网档案馆的扫描件核对。以上不构成法律意见。
+    documents:
+      - id: src-nasa-tn-d-1574
+        title: Fatigue Behavior of Materials Under Strain Cycling in Low and Intermediate Life Range
+        version: NASA TN D-1574，1963-04
+        url: https://archive.org/details/NASA_NTRS_Archive_19630004374
+  - id: naca-tn-3866
+    vendor: 美国国家航空咨询委员会 NACA（缺口板疲劳试验）
+    url: https://ntrs.nasa.gov/citations/19930084699
+    terms_url: https://ntrs.nasa.gov/citations/19930084699
+    categories: [material]
+    license: params-only
+    terms_checked: true
+    terms_note: >-
+      2027-01-01 查（ADR-0384）：NTRS 页面写明 Public、Work of the US Gov. Public Use Permitted。只收表 V 的应力与寿命，用作标准题。以上不构成法律意见。
+    documents:
+      - id: src-naca-tn-3866
+        title: Fatigue Tests on Notched and Unnotched Sheet Specimens of 2024-T3 and 7075-T6 Aluminum Alloys and of SAE 4130 Steel
+        version: NACA TN 3866，1956-12
+        url: https://archive.org/details/NASA_NTRS_Archive_19930084699
+  - id: metals-2018-8-528
+    vendor: MDPI Metals（6061-T6 低周疲劳）
+    url: https://www.mdpi.com/2075-4701/8/7/528
+    terms_url: https://creativecommons.org/licenses/by/4.0/
+    categories: [material]
+    license: open
+    terms_checked: true
+    terms_note: >-
+      2026-12-31 查（细则-F25）：CC BY 4.0，注明作者与出处即可使用。收六个循环性能参数。
+    documents:
+      - id: src-metals-2018-8-528
+        title: Low-cycle fatigue of extruded 6061-T6 aluminum alloy（Liu、Mirza、Chen）
+        version: Metals 2018, 8(7), 528
+        url: https://www.mdpi.com/2075-4701/8/7/528
