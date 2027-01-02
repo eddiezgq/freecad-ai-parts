@@ -1,6 +1,6 @@
 # STATUS — freecad-ai-parts
 > 窗口协议：开工先读本文件；收工更新本文件（30 行以内）。规则见 eddiezgq/wenquest-hq/RULES.md。
-最后更新：2027-01-02（大斜面不当倒角 ADR-0388；Opus 5.5）
+最后更新：2027-01-02（拐角圆滑 ADR-0389；Opus 5.5）
 ## 总控指令
 - [ ] 2026-12-28 周巡检（办完在本行写结果）：① **本文件 42 行、46 KB**（单行最长几千字），30 行上限形同虚设——各窗口收工时把自己那条压到一行（≤ 150 字），已办完的挪到 git 历史或 `docs/STATUS-历史记录.md`；卡点一节的 CAM 后处理 ADR 清单不是卡点，挪走。② **卡点“demo 环境缺 DEEPSEEK_API_KEY”可能已过时**：12-26 ai_smoke 三个产品在 demo 环境全过（试跑 52018063441，含 DeepSeek），M50 核一下，确已解决就删掉这条。③ **M50**：M51 12-27 登记的 `tests/test_fixture_autoplan_0256.py::test_parts_that_assemble_after_round_two` 限时 60 秒在慢机器上超时打红无关 PR，请在本文件接手（把限时与“装不装得上”分开核，阈值不放宽到失去意义）。 **12-30 M43 ①（M43 部分）已办**：M43 各条压到一行，原文与 CAM 后处理出处清单挪到 docs/STATUS-历史记录.md；rest3d 那条跨仓库需求已办（#1291 + ADR-0291）一并挪走。
 - [x] 2026-12-25 总控：Eddie 12-25 定，原来闲着的“AI 原生 FreeCAD 零件库”主窗口改做**问渠电子**（新仓库 eddiezgq/wenquest-eda，计划见其 docs/plan.md）；本仓库其余窗口（M43、M48–M53）不变。该窗口以后开工读 wenquest-eda 的 STATUS.md。

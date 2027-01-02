@@ -177,3 +177,4 @@
 | 0386 | [0386-cam-five-axis-deburr.md](0386-cam-five-axis-deburr.md) | 问渠CAM 五轴空间锐边去毛刺（任意方向凸锐边对称倒角，刀轴逐点定、锥面贴倒角面；一键找三轴够不着的锐边；对标清单 A9） | 已接受 |
 | 0387 | [0387-cam-plane-setups.md](0387-cam-plane-setups.md) | 问渠CAM 按斜面 / 侧面自动定向（3+2）：斜面面铣、斜面与侧面上的型腔按方向建装夹，起草自动调用；装夹 1 不再把侧面型腔的壁当型腔底 | 已接受 |
 | 0388 | [0388-cam-big-incline-not-chamfer.md](0388-cam-big-incline-not-chamfer.md) | 问渠CAM 大斜面不当倒角（斜长 > 10 mm 归斜面：面铣 / 曲面精铣，不再报缺倒角刀） | 已接受 |
+| 0389 | [0389-cam-corner-smoothing.md](0389-cam-corner-smoothing.md) | 问渠CAM 2.5 轴刀路拐角圆滑（只圆滑不过切、不留料的拐角，按本层刀扫格子计数判；连接页加半径） | 已接受 |

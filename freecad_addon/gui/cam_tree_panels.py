@@ -1962,6 +1962,8 @@ class OpPanel:
         f.addRow(T("料面上方安全距离 mm"), self.lk_clear)
         self.lk_stay = spin(float(getattr(op, "LinkStayDown", 0.0) or 0.0), 0, 10000, 2)
         f.addRow(T("不抬刀最大距离 mm（0 = 都抬刀）"), self.lk_stay)
+        self.lk_smooth = spin(float(getattr(op, "LinkSmoothR", 0.0) or 0.0), 0, 100, 3)
+        f.addRow(T("拐角圆滑半径 mm（0 = 不圆滑）"), self.lk_smooth)
         self.lk_ret = combo(LINK_RETRACTS, getattr(op, "LinkRetract", "full"))
         f.addRow(T("抬刀方式"), self.lk_ret)
         self.lk_lead = spin(float(getattr(op, "LinkLeadR", 0.0) or 0.0), 0, 500, 3)
@@ -2157,7 +2159,7 @@ class OpPanel:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", **self.predrill_settings(),
                 "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
-                "LinkStayDown": self.lk_stay.value(), "LinkRetract": self.lk_ret.currentData() or "full",
+                "LinkStayDown": self.lk_stay.value(), "LinkSmoothR": self.lk_smooth.value(), "LinkRetract": self.lk_ret.currentData() or "full",
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
                 "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value(),
                 "FinishPasses": self.lk_fn.value(), "FinishSpring": self.lk_fsp.isChecked(),

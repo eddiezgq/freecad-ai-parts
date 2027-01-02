@@ -361,3 +361,169 @@ def relink(moves, *, d: float, corner_r: float = 0.0, top: float = 0.0, entry: s
     if entry == "predrill":
         info["holes"] = [tuple(v) for v in holes.values()]
     return out, info
+
+
+SMOOTH_MIN_DEG = 5.0     # 拐角圆滑：转角小于它不算拐角（圆弧离散出来的小折线）
+SMOOTH_MAX_DEG = 175.0   # 转角大于它（几乎掉头）不圆滑
+SMOOTH_SAG = 0.005       # 圆滑圆弧离散成折线的弦高 mm
+
+
+def _runs(moves):
+    """同一高度上连续的进给段 → [(起点下标, 终点下标（含）)]：moves[i0] 是起点（带 x、y），moves[i0+1..i1] 是进给、两端同高"""
+    out, i, n = [], 0, len(moves)
+    while i < n:
+        m = moves[i]
+        if "x" in m and m["t"] in ("feed", "rapid"):
+            j = i
+            while (j + 1 < n and moves[j + 1]["t"] == "feed" and "x" in moves[j + 1]
+                   and abs(float(moves[j + 1]["z"]) - float(m["z"])) < EPS):
+                j += 1
+            if j - i >= 2:
+                out.append((i, j))
+            i = max(j, i + 1)
+        else:
+            i += 1
+    return out
+
+
+def _add_cap(g: Grid, C, a, b, rr: float, s: int) -> None:
+    i0, j0, c, _ = g.capsule(a, b, rr)
+    if c.size:
+        C[i0:i0 + c.shape[0], j0:j0 + c.shape[1]] += s * c
+
+
+def _cover(g: Grid, win, segs, rr: float):
+    """窗口 win = (i0, i1, j0, j1) 里，离这些线段不超过 rr 的格子"""
+    i0, i1, j0, j1 = win
+    msk = np.zeros((i1 - i0, j1 - j0), bool)
+    for s0, s1 in segs:
+        ii, jj, c, _ = g.capsule(s0, s1, rr)
+        if not c.size:
+            continue
+        a_i, a_j = max(ii, i0), max(jj, j0)
+        b_i, b_j = min(ii + c.shape[0], i1), min(jj + c.shape[1], j1)
+        if b_i > a_i and b_j > a_j:
+            msk[a_i - i0:b_i - i0, a_j - j0:b_j - j0] |= c[a_i - ii:b_i - ii, a_j - jj:b_j - jj]
+    return msk
+
+
+def smooth_corners(moves, *, d: float, r: float, h: float = 0.0) -> tuple[list[dict], dict]:
+    """拐角圆滑（ADR-0389，对标清单 A14；同 Mastercam 的 Corner rounding、Fusion 的 Smoothing / 拐角圆角）：同一高度连续进给的尖拐角
+    换成半径 ≤ r 的圆弧（离散成弦高 SMOOTH_SAG 的折线），降低拐角处的减速与冲击。半径按两边段长的一半封顶（不与相邻拐角打架）。
+
+    只在不改结果的地方圆滑。用本层“刀扫过的格子计数” C 判，每个拐角逐个判、接受后更新 C：
+    (a) 不过切：圆弧上刀盘（半径 R − 一格）扫过的格子都在本层本来就会铣掉的地方（C > 0）——拐角内侧是岛屿 / 零件时不圆滑；
+    (b) 不留料：拐角外侧原来铣到、圆滑后铣不到的格子，要由本层别的刀路铣到——型腔最外一圈（贴壁那圈）不圆滑，里面几圈圆滑。
+    返回 (新动作表, {"smoothed": 圆滑的拐角数, "kept": 判为不能圆滑的拐角数})"""
+    info = {"smoothed": 0, "kept": 0}
+    if r <= 0:
+        return list(moves), info
+    R = d / 2
+    runs = _runs(moves)
+    if not runs:
+        return list(moves), info
+    by_z: dict = {}
+    for a, b in runs:
+        by_z.setdefault(round(float(moves[a]["z"]), 5), []).append((a, b))
+    repl: dict = {}                                  # 起点下标 → (终点下标, 新的进给动作)
+    for rs in by_z.values():
+        pts = [_xy(moves[k]) for a, b in rs for k in range(a, b + 1)]
+        lo = (min(p[0] for p in pts) - R - 1, min(p[1] for p in pts) - R - 1)
+        hi = (max(p[0] for p in pts) + R + 1, max(p[1] for p in pts) + R + 1)
+        hh = h or max(0.02, min(0.05, d / 40))
+        while (hi[0] - lo[0]) * (hi[1] - lo[1]) / hh ** 2 > 6e6:
+            hh *= 1.5
+        g = Grid(lo, hi, hh, 0.0)
+        C = np.zeros(g.H.shape, np.int32)
+
+        def add(a_, b_, s, g=g, C=C):
+            _add_cap(g, C, a_, b_, R, s)
+
+        for a, b in rs:
+            for k in range(a, b):
+                add(_xy(moves[k]), _xy(moves[k + 1]), 1)
+        for a, b in rs:
+            P = [(_xy(moves[k]), moves[k]) for k in range(a, b + 1)]
+            k = 1
+            while k < len(P) - 1:
+                A, B, Cc = P[k - 1][0], P[k][0], P[k + 1][0]
+                v1, v2 = np.subtract(B, A), np.subtract(Cc, B)
+                L1, L2 = float(np.hypot(*v1)), float(np.hypot(*v2))
+                if L1 < EPS or L2 < EPS:
+                    k += 1
+                    continue
+                if "arc" in P[k][1] or "arc" in P[k + 1][1]:   # 圆弧上的点（后处理要并成 G2 / G3）不动
+                    k += 1
+                    continue
+                u1, u2 = v1 / L1, v2 / L2
+                phi = math.degrees(math.acos(float(np.clip(u1 @ u2, -1, 1))))
+                if not SMOOTH_MIN_DEG <= phi <= SMOOTH_MAX_DEG:
+                    k += 1
+                    continue
+                tn = math.tan(math.radians(phi) / 2)
+                re = min(r, 0.5 * min(L1, L2) / tn)
+                if re < 0.01:
+                    k += 1
+                    continue
+                t = re * tn
+                P1, P2 = np.asarray(B) - u1 * t, np.asarray(B) + u2 * t
+                sg = 1.0 if u1[0] * u2[1] - u1[1] * u2[0] > 0 else -1.0
+                O = P1 + sg * np.array([-u1[1], u1[0]]) * re
+                a0 = math.atan2(P1[1] - O[1], P1[0] - O[0])
+                sweep = sg * math.radians(phi)
+                nseg = max(2, math.ceil(abs(sweep) / (2 * math.acos(max(-1.0, 1 - SMOOTH_SAG / re)))))
+                arc = [tuple(O + re * np.array([math.cos(a0 + sweep * q / nseg), math.sin(a0 + sweep * q / nseg)]))
+                       for q in range(nseg + 1)]
+                arc[0], arc[-1] = tuple(P1), tuple(P2)
+                # 判 (a)(b)：窗口里算
+                i0, i1, j0, j1 = g._window(min(A[0], Cc[0], B[0]), min(A[1], Cc[1], B[1]), max(A[0], Cc[0], B[0]),
+                                           max(A[1], Cc[1], B[1]), R + 2 * g.h)
+                if i1 <= i0 or j1 <= j0:
+                    k += 1
+                    continue
+
+                win = (i0, i1, j0, j1)
+
+                def cover(segs, rr, g=g, win=win):
+                    return _cover(g, win, segs, rr)
+
+                arc_segs = list(itertools.pairwise(arc))
+                cw = C[i0:i1, j0:j1]
+                new_in = cover(arc_segs, max(R - g.h, 0.0))
+                ok = bool((cw[new_in] > 0).all())
+                if ok:
+                    old_in = cover([(A, B), (B, Cc)], max(R - g.h, 0.0))
+                    old_cnt = cover([(A, B)], R).astype(np.int32) + cover([(B, Cc)], R).astype(np.int32)
+                    keep = cover([(A, tuple(P1)), (tuple(P2), Cc)] + arc_segs, R)
+                    other = cw - old_cnt
+                    lost = old_in & ~keep & (other <= 0)
+                    ok = not lost.any()
+                if not ok:
+                    info["kept"] += 1
+                    k += 1
+                    continue
+                add(A, B, -1)
+                add(B, Cc, -1)
+                add(A, tuple(P1), 1)
+                add(tuple(P2), Cc, 1)
+                for s0, s1 in arc_segs:
+                    add(s0, s1, 1)
+                tmpl = {**P[k][1], "arc": {"cx": float(O[0]), "cy": float(O[1]), "cw": sg < 0}}   # 后处理并成 G2 / G3
+                newp = [(tuple(arc[0]), {kk: vv for kk, vv in P[k][1].items() if kk != "arc"})] + [(tuple(p), tmpl) for p in arc[1:]]
+                P[k:k + 1] = newp
+                info["smoothed"] += 1
+                k += len(newp)
+            out = [P[0][1]]
+            for p, m in P[1:]:
+                out.append({**m, "x": float(p[0]), "y": float(p[1])})
+            repl[a] = (b, out)
+    res, i = [], 0
+    while i < len(moves):
+        if i in repl:
+            b, seg = repl[i]
+            res += seg
+            i = b + 1
+        else:
+            res.append(moves[i])
+            i += 1
+    return res, info
