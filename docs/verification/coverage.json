@@ -562,6 +562,7 @@
    "test_fea_hyper_f14.py"
   ],
   "断裂": [
+   "test_cyclic_data.py",
    "test_fc_fem_setup.py",
    "test_fea_fracture_f16.py"
   ],
@@ -721,7 +722,7 @@
   "量级": [
    "test_assist_fea_recheck.py",
    "test_cam_turn_p1b.py",
-   "test_fea_safety_floor_rigid.py"
+   "test_cyclic_data.py"
   ],
   "长期曲线范围": [
    "test_fea_creep_f14.py"
