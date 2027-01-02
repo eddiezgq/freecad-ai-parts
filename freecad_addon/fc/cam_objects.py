@@ -1864,8 +1864,8 @@ def link_spec(op) -> dict:
     out: dict = {}
     entry = (g("LinkEntry", "") or "plunge").strip()
     retract = (g("LinkRetract", "") or "full").strip()
-    if entry not in ("plunge", "helix", "ramp", "predrill"):
-        raise CamObjError(f"{op.Label}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ predrill（预钻孔）")
+    if entry not in ("plunge", "helix", "ramp", "profile", "predrill"):
+        raise CamObjError(f"{op.Label}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ profile（平滑轮廓斜线）/ predrill（预钻孔）")
     if retract not in ("full", "minimum"):
         raise CamObjError(f"{op.Label}：抬刀方式只能是 full（回安全高度）/ minimum（最小抬刀）")
     if entry != "plunge":
