@@ -12,6 +12,7 @@ import json
 import math
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -719,7 +720,14 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
         hs = [x["track_local_h_mm"] for x in runs]
         it_s = trust.convergence(vals, r, tol, "最大应力", hs)
         ce = _concave_edges(inner)
-        if it_s["verdict"] == trust.FAIL and len(runs) < 4:
+        line_load = any(ld.get("edges") for b in inner["bodies"] for ld in b.get("loads", []))
+
+        def worst():                                             # 加密球内最细一层的最大点（第 1 层单元粗，它的最大点可能离棱一个单元）
+            at = runs[-1]["vm_max_at"]
+            return at if math.dist(at, center) <= rad else center
+
+        corner = _corner_item(worst(), ce, vals, hs, it_s)       # 细则-F26 决定 2：几何上已经看得出是尖角，不必再算第 4 层
+        if it_s["verdict"] == trust.FAIL and len(runs) < 4 and not corner:
             # ADR-0249 F2-1：光滑的应力集中在前三层也可能“越加密越大”（带孔板 61.0 / 62.0 / 63.2），先加第 4 层再判
             lv = copy.deepcopy(inner)
             lv["refine"] = {"center_mm": center, "radius_mm": rad, "size_mm": s0 / r ** len(runs)}
@@ -740,19 +748,20 @@ def run_static(step_path: str, inner: dict, ccx: str, checks: dict) -> tuple[dic
                 vals.append(st_k["vm_at_track_mpa"])
                 hs.append(st_k["track_local_h_mm"])
                 it_s = trust.convergence(vals, r, tol, "最大应力", hs)
-        if it_s["verdict"] == trust.FAIL:
-            d = geometry.distance_to_edges(center, ce)
-            line_load = any(ld.get("edges") for b in inner["bodies"] for ld in b.get("loads", []))
-            if d <= 3 * hs[-1] or line_load:
-                it_s["text"] = (f"加密 {len(vals)} 层仍越加密越大：检查点离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，"
-                                "这一点的应力不能当设计依据——倒圆后再算，或只看离开它的应力" if d <= 3 * hs[-1] else it_s["text"])
-                if d <= 3 * hs[-1]:
-                    it_s["fix"] = "倒圆后再算，或只看离开它的应力"
-                it_s["concave_edge_distance_mm"] = d
+                corner = _corner_item(worst(), ce, vals, hs, it_s)
+        if corner:
+            it_s = corner
+        elif it_s["verdict"] == trust.FAIL and not line_load:
+            d = geometry.distance_to_edges(worst(), ce)
+            far = {"values": vals, "concave_edge_distance_mm": d if math.isfinite(d) else None}
+            if trust.looks_singular(vals, hs):
+                it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
+                                  f"加密 {len(vals)} 层，应力涨得越来越快，像是尖角或点载荷造成的应力奇异，但在几何上没找到：这一点的应力先不要用",
+                                  "检查该处是否有很小的尖角、点载荷或支承边，改掉后再算", growth_slopes=trust.growth_slopes(vals, hs), **far)
             else:
                 it_s = trust.item("网格收敛（最大应力）", trust.UNKNOWN,
                                   f"加密 {len(vals)} 层仍在长，但附近没有凹棱或线载荷：多半是网格还不够细（不是奇异点），再加密网格",
-                                  "再加密网格", values=vals, concave_edge_distance_mm=d if math.isfinite(d) else None)
+                                  "再加密网格", **far)
         items.append(it_s)
         far_ce = [e for e in ce if geometry.distance_to_edges(center, [e]) > rad]
         if far_ce:                                        # ADR-0249 F2-2：凹棱是奇异线，会污染别处的收敛（线索 #58）
@@ -890,6 +899,26 @@ def _contact_hertz(inner: dict, stats: dict) -> list[dict]:
         out.append({"hertz": hz, "local_h_mm": float(pr["local_h_mm"]), "at": pr.get("max_pressure_at"),
                     "yield_mpa": min(ys) if ys else None})
     return out
+
+
+def _corner_item(at, ce: list, vals: list, hs: list, it: dict) -> dict | None:
+    """最大应力贴着没倒圆的内角、又一层比一层大：应力奇异点，说出是哪条棱（细则-F26 决定 2）。不是这种情形、或已经收敛时返回 None"""
+    if it["verdict"] == trust.PASS or any(b <= a for a, b in pairwise(vals)):
+        return None
+    d, e, q = geometry.nearest_edge(at, ce)
+    if e is None or d > 3 * hs[-1]:
+        return None
+    c = e.get("circle")
+    x, y, z = q
+    if c:
+        cx, cy, cz = c["center_mm"]
+        text = (f"加密 {len(vals)} 层仍越加密越大：最大应力离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，这一点的应力不能当设计依据。"
+                f"这条凹棱是半径 {c['radius_mm']:.4g} mm 的圆棱，圆心 ({cx:.4g}, {cy:.4g}, {cz:.4g})，最近处 ({x:.4g}, {y:.4g}, {z:.4g})")
+    else:
+        text = (f"加密 {len(vals)} 层仍越加密越大：最大应力离凹棱（没倒圆的内角）{d:.3g} mm，是应力奇异点，这一点的应力不能当设计依据。"
+                f"这条凹棱长 {e['length_mm']:.4g} mm，最近处 ({x:.4g}, {y:.4g}, {z:.4g})")
+    return {**it, "verdict": trust.FAIL, "text": text, "fix": "把这条棱倒圆后再算，或只看离开它的应力", "concave_edge_distance_mm": d,
+            "concave_edge_at_mm": q}
 
 
 def _concave_edges(inner: dict) -> list[dict]:
