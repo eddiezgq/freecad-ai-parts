@@ -179,3 +179,4 @@
 | 0388 | [0388-cam-big-incline-not-chamfer.md](0388-cam-big-incline-not-chamfer.md) | 问渠CAM 大斜面不当倒角（斜长 > 10 mm 归斜面：面铣 / 曲面精铣，不再报缺倒角刀） | 已接受 |
 | 0389 | [0389-cam-corner-smoothing.md](0389-cam-corner-smoothing.md) | 问渠CAM 2.5 轴刀路拐角圆滑（只圆滑不过切、不留料的拐角，按本层刀扫格子计数判；连接页加半径） | 已接受 |
 | 0390 | [0390-cam-smooth-profile-ramp.md](0390-cam-smooth-profile-ramp.md) | 问渠CAM 平滑轮廓斜线下刀（沿下刀那一圈封闭轮廓一路降、不掉头；不封闭改来回斜线） | 已接受 |
+| 0391 | [0391-cam-vertical-lead-arcs.md](0391-cam-vertical-lead-arcs.md) | 问渠CAM 外轮廓竖直切入 / 切出圆弧（直下刀、直抬刀换成竖直面里的四分之一圆，与水平切入相切） | 已接受 |

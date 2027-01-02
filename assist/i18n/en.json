@@ -11712,5 +11712,7 @@
 "连接：拐角圆滑半径（mm，0 = 不圆滑；只圆滑不过切、不留料的拐角，ADR-0389）": "Linking: corner smoothing radius (mm, 0 = off; only corners where it neither gouges nor leaves material are smoothed, ADR-0389)",
 "拐角圆滑半径 mm（0 = 不圆滑）": "Corner smoothing radius mm (0 = off)",
 "{}：下刀方式只能是 plunge（直插）/ helix（螺旋）/ ramp（斜线）/ profile（平滑轮廓斜线）/ predrill（预钻孔）": "{}: entry must be plunge / helix / ramp / profile (smooth profile ramp) / predrill",
-"平滑轮廓斜线（沿封闭轮廓一路降、不掉头）": "Smooth profile ramp (descend continuously along the closed contour, no reversals)"
+"平滑轮廓斜线（沿封闭轮廓一路降、不掉头）": "Smooth profile ramp (descend continuously along the closed contour, no reversals)",
+"连接：外轮廓竖直切入 / 切出圆弧半径（mm，0 = 直下刀、直抬刀，ADR-0391）": "Linking: profile vertical lead-in / lead-out arc radius (mm, 0 = straight plunge and retract, ADR-0391)",
+"竖直切入切出圆弧半径 mm（0 = 直下刀）": "Vertical lead-in/out arc radius mm (0 = straight plunge)"
 }

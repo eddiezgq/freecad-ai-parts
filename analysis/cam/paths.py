@@ -1576,13 +1576,41 @@ def mill_thread(holes, d_major, pitch, tool_d, f, teeth_len=0.0, safe=5.0, seg_d
     return mv
 
 
-def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
+def _vlead_in(E0, d0, z, rv, z_up, safe, f_plunge, f, k):
+    """竖直切入圆弧（ADR-0391）：在竖直面里、圆心 E0 上方 rv，从 E0 后方 rv、高 z + rv 处转四分之一圆落到 E0（到 E0 时水平、朝 d0）。
+    前面：快速到圆弧起点上方的安全高度、快速下到 min(z_up, z + rv)，不够低再进给下到 z + rv"""
+    S = (E0[0] - rv * d0[0], E0[1] - rv * d0[1])
+    top = z + rv
+    out = [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": max(min(z_up, safe), top)}]
+    if top < out[-1]["z"] - 1e-9:
+        out.append({"t": "feed", "x": S[0], "y": S[1], "z": top, "f": f_plunge})
+    for q in range(1, k + 1):
+        a = (math.pi / 2) * q / k                       # 圆心 (E0, z + rv)：从正后方（−d0）转到正下方
+        out.append({"t": "feed", "x": E0[0] - rv * d0[0] * math.cos(a), "y": E0[1] - rv * d0[1] * math.cos(a),
+                    "z": top - rv * math.sin(a), "f": f, "lead": True})
+    out[-1].update(x=E0[0], y=E0[1], z=z)
+    return out
+
+
+def _vlead_out(X, dx, z, rv, f, k):
+    """竖直切出圆弧（ADR-0391）：从 X（水平、朝 dx）在竖直面里转四分之一圆抬到 X 前方 rv、高 z + rv"""
+    out = []
+    for q in range(1, k + 1):
+        a = (math.pi / 2) * q / k
+        out.append({"t": "feed", "x": X[0] + rv * dx[0] * math.sin(a), "y": X[1] + rv * dx[1] * math.sin(a),
+                    "z": z + rv * (1 - math.cos(a)), "f": f, "lead": True})
+    return out
+
+
+def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None, vr=0.0):
     """外轮廓加圆弧切入、切出（ADR-0106 Q3b）：每一层“在 P 直下刀 → 沿封闭轮廓走一圈回到 P”改成
     安全高度移到 S → 下到上一层深度上方 0.5 → 进给下刀到本层 → 四分之一圆弧（半径 r、与轮廓相切）切到 P → 走一圈 →
     四分之一圆弧切出到 Q → 抬到安全高度。圆弧在轮廓外侧（外轮廓：轮廓走向的另一侧是零件）。不是“下刀 + 封闭一圈”的段原样保留。
     comp="wear"（磨损模式，ADR-0225）：圆弧前后各加一段长 r 的直线（顺着圆弧端点的切线、往外），刀补在进来的直线上开
     （刀在走向哪一侧按轮廓转向定：顺时针绕 → 左 G41，逆时针 → 右 G42），在出去的直线上关；圆弧上不开关补偿。
-    圆弧和磨损模式进出的直线带 "lead": True（只给刀路显示用，ADR-0343）"""
+    圆弧和磨损模式进出的直线带 "lead": True（只给刀路显示用，ADR-0343）。
+    vr > 0（竖直切入圆弧，ADR-0391，同 Fusion 的 Vertical lead-in radius）：进给下刀换成竖直面里半径 vr 的四分之一圆弧，
+    落到水平切入的起点时正好水平、与水平切入同向；切出后同样沿切出方向竖直圆弧抬起 vr，再快速抬到安全高度"""
     def xy(m):
         return (m["x"], m["y"])
 
@@ -1616,9 +1644,14 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
             out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         if comp == "wear":                              # 直线 S'→S：切线方向（−u0）进来，长 r
             S2 = (S[0] + r * u0[0], S[1] + r * u0[1])
-            out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
-                    {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]},
-                    {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left", "lead": True}]
+            if vr > 0:
+                out += _vlead_in(S2, (-u0[0], -u0[1]), z, vr, z_up, safe, m["f"], f, k)
+            else:
+                out += [{"t": "rapid", "x": S2[0], "y": S2[1], "z": safe}, {"t": "rapid", "x": S2[0], "y": S2[1], "z": z_up},
+                        {"t": "feed", "x": S2[0], "y": S2[1], "z": z, "f": m["f"]}]
+            out.append({"t": "feed", "x": S[0], "y": S[1], "z": z, "f": f, "comp": "right" if area > 0 else "left", "lead": True})
+        elif vr > 0:
+            out += _vlead_in(S, (-u0[0], -u0[1]), z, vr, z_up, safe, m["f"], f, k)
         else:
             out += [{"t": "rapid", "x": S[0], "y": S[1], "z": safe}, {"t": "rapid", "x": S[0], "y": S[1], "z": z_up},
                     {"t": "feed", "x": S[0], "y": S[1], "z": z, "f": m["f"]}]
@@ -1636,6 +1669,8 @@ def lead_arcs(moves, r, safe=5.0, seg_deg=5.0, comp=None):
         if comp == "wear":                              # 直线 Q→Q'：切线方向（+u1）出去，长 r，关补偿
             Q = (out[-1]["x"], out[-1]["y"])
             out.append({"t": "feed", "x": Q[0] + r * u1[0], "y": Q[1] + r * u1[1], "z": z, "f": f, "comp": "off", "lead": True})
+        if vr > 0:                                      # 竖直切出圆弧（ADR-0391）
+            out += _vlead_out((out[-1]["x"], out[-1]["y"]), u1, z, vr, f, k)
         out.append({"t": "rapid", "x": out[-1]["x"], "y": out[-1]["y"], "z": safe})
         i = j
     return out

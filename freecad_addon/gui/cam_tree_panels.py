@@ -1967,8 +1967,10 @@ class OpPanel:
         self.lk_ret = combo(LINK_RETRACTS, getattr(op, "LinkRetract", "full"))
         f.addRow(T("抬刀方式"), self.lk_ret)
         self.lk_lead = spin(float(getattr(op, "LinkLeadR", 0.0) or 0.0), 0, 500, 3)
+        self.lk_vlead = spin(float(getattr(op, "LinkLeadVR", 0.0) or 0.0), 0, 500, 3)
         if op.OpKind == "profile":
             f.addRow(T("切入切出圆弧半径 mm（0 = 刀具半径）"), self.lk_lead)
+            f.addRow(T("竖直切入切出圆弧半径 mm（0 = 直下刀）"), self.lk_vlead)
         self.lk_open = QtWidgets.QCheckBox(T("开放边铣出零件（外侧没有料的边往外扩一个刀半径）"))
         self.lk_open.setChecked(bool(getattr(op, "OpenEdges", True)))
         if op.OpKind in ("pocket", "rest"):
@@ -2159,7 +2161,7 @@ class OpPanel:
         return {"LinkEntry": self.lk_entry.currentData() or "plunge", **self.predrill_settings(),
                 "LinkRampAngle": self.lk_ang.value(),
                 "LinkHelixDia": self.lk_dia.value(), "LinkFeedHeight": self.lk_fh.isChecked(), "LinkClear": self.lk_clear.value(),
-                "LinkStayDown": self.lk_stay.value(), "LinkSmoothR": self.lk_smooth.value(), "LinkRetract": self.lk_ret.currentData() or "full",
+                "LinkStayDown": self.lk_stay.value(), "LinkSmoothR": self.lk_smooth.value(), "LinkLeadVR": self.lk_vlead.value(), "LinkRetract": self.lk_ret.currentData() or "full",
                 "LinkLeadR": self.lk_lead.value(), "OpenEdges": self.lk_open.isChecked(),
                 "FinishWall": self.lk_fw.value(), "FinishFloor": self.lk_ff.value(),
                 "FinishPasses": self.lk_fn.value(), "FinishSpring": self.lk_fsp.isChecked(),
