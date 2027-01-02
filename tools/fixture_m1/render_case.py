@@ -153,8 +153,15 @@ def cylinder(cx, cy, z0, z1, r, n=28):
     return prism([(r * np.cos(2 * np.pi * k / n), r * np.sin(2 * np.pi * k / n)) for k in range(n)], z0, z1, ((cx, cy), (1.0, 0.0)))
 
 
-def tube(cx, cy, z0, z1, r0, r1, n=96):
-    """一圈墙：内半径 r0、外半径 r1"""
+def tube(cx, cy, z0, z1, r0, r1, n=96, slit=0.0, turn=0.0):
+    """一圈墙：内半径 r0、外半径 r1；slit：剖成两半，缝多宽；turn：缝的方向（度）"""
+    if slit:
+        out = []
+        for s in (1, -1):
+            i, o = (np.linspace(np.arcsin(slit / 2 / r), np.pi - np.arcsin(slit / 2 / r), n // 2 + 1) for r in (r0, r1))
+            P = [[(r * np.cos(t), s * r * np.sin(t)) for t in a] for r, a in ((r0, i), (r1, o))]
+            out += [prism([P[0][k], P[1][k], P[1][k + 1], P[0][k + 1]][::s], z0, z1, ((cx, cy), (np.cos(np.radians(turn)), np.sin(np.radians(turn))))) for k in range(n // 2)]
+        return np.concatenate(out)
     a = [(np.cos(2 * np.pi * k / n), np.sin(2 * np.pi * k / n)) for k in range(n + 1)]
     return np.concatenate([prism([(r0 * p[0], r0 * p[1]), (r1 * p[0], r1 * p[1]), (r1 * q[0], r1 * q[1]), (r0 * q[0], r0 * q[1])], z0, z1, ((cx, cy), (1.0, 0.0))) for p, q in itertools.pairwise(a)])
 
@@ -333,6 +340,12 @@ def end_parts(cid: str, origin, rot, boxes):
             d = (b0 - a0) / 2
             out += [("bolt", hexprism((a0 + b0) / 2, (a1 + b1) / 2, zf, zf + 0.8 * d, 1.6 * d)), ("bolt", cylinder((a0 + b0) / 2, (a1 + b1) / 2, zf, zt, d / 2))]
         return out
+    if m := re.search(r"\.sf-(\d)d\d+x[\d.]+-r([\d.]+)-b([\d.]+)x", cid):      # 扶正架：立柱、扶正板
+        k, ring = int(m[1]), boxes[int(m[1]):]
+        cx, cy = (float(np.mean([(b[0][i] + b[1][i]) / 2 for b in ring])) for i in (0, 1))
+        zt, hr = ring[0][1][2], {25: 8.0, 32: 9.0, 40: 9.0}[int(re.search(r"-\dd(\d+)x", cid)[1])]      # 柱顶螺钉的头：沉在板里，画平
+        return [*(("bolt", cylinder((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, zt - 0.5, zt + 0.2, hr, 40)) for b in boxes[:k]),
+                *(("locate", cylinder((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, b[0][2], b[1][2], (b[1][0] - b[0][0]) / 2, 64)) for b in boxes[:k]), ("locate", tube(cx, cy, ring[0][0][2], ring[0][1][2], float(m[3]) / 2, float(m[2]), slit=3.0, turn=float(re.search(r"-c\d+a(\d+)-", cid)[1])))]
     if re.search(r"\.bs-m\d+-d", cid):                     # 锁紧座：圆底、凸台、销
         by = {}
         for b in boxes:

@@ -1099,7 +1099,7 @@ def hold_f3(p: Placement, geom: Mapping, load: Mapping, stop_below: float | None
             continue
         k = Contact.make(r.name, r.point, r.normal)
         if r.unilateral:
-            sup.append(Support(k, free if r.slick else mu))
+            sup.append(Support(k, free if r.slick else mu, r.cap_n))
         else:                                             # 定位销：正反两向都能推，无摩擦
             sup += [Support(k, free, r.cap_n), Support(Contact.make(f"{r.name}-反", r.point, tuple(-x for x in r.normal)), free, r.cap_n)]
     cl = [Clamp(Contact.make(r.name, r.point, r.normal), f, free if r.slick else mu, "自研压板族 R5 算的下限（偏安全）")

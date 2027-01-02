@@ -1,0 +1,42 @@
+{
+ "format": "fixture-bolt-tryout/1",
+ "what": "ADR-0260 S42：6 件高轮毂，用盲测那版程序只试借孔锁紧（底下不够再加扶正架）。照着它们改的程序，不是盲测",
+ "program": "1d211361",
+ "required": 3.931,
+ "passed": 3,
+ "rows": [
+  {
+   "id": "om_d07",
+   "outcome": "failed",
+   "s_star": 3.28,
+   "why": "夹得住只有 3.28 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d19",
+   "outcome": "passed",
+   "s_star": 4.46
+  },
+  {
+   "id": "om_d23",
+   "outcome": "passed",
+   "s_star": 4.26
+  },
+  {
+   "id": "om_d31",
+   "outcome": "failed",
+   "s_star": 1.45,
+   "why": "夹得住只有 1.45 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d70",
+   "outcome": "failed",
+   "s_star": 0.722,
+   "why": "夹得住只有 0.722 倍，要求 3.93 倍"
+  },
+  {
+   "id": "om_d82",
+   "outcome": "passed",
+   "s_star": 5.04
+  }
+ ]
+}

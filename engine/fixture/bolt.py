@@ -2,6 +2,7 @@
 bolt-P、bolt-S：光孔，螺钉从上面穿过零件拧进凸台，零件在凸台和垫圈之间直上直下受压。
 bolt-U：螺纹孔，螺钉从锁紧座背面穿上来拧进零件，把零件拉在凸台上，上面什么都不占。
 定位靠另外两个孔插销，或者中心孔套凸台，或者外圆落进止口。
+高件光靠底下夹不住的，再加扶正架（engine/fixture/steady.py，S42）。
 
 往严里算：横向力靠零件和凸台之间的摩擦，加上定位的销、止口；销、止口顶多大的力有上限（孔壁压强、自己的弯曲），螺钉头下的摩擦不算。确定性，纯函数。
 """
@@ -25,6 +26,7 @@ from engine.fixture import flat4 as F4
 from engine.fixture import matrices as M
 from engine.fixture import pins as PN
 from engine.fixture import scheme as S
+from engine.fixture import steady as SY
 
 table = M.bolt_table
 WORDS = ("零件的孔对准凸台，套上定位的销或凸台，落平", "")
@@ -74,7 +76,9 @@ class Lay:
     wall: tuple[float, float, float] | None     # 凸台连成一圈：圆心、半径；None：各立各的
     low: float                                  # 零件最低处
     lim: float                                  # 孔壁许用压强
-    squeeze: float                              # 拧到位时孔周围实体的压应力（MPa，按整颗螺钉的力）
+    T: float = 0.0                              # 圆底多厚
+    steady: SY.Frame | None = None              # 扶正架
+    squeeze: float = 0.0                        # 拧到位时孔周围实体的压应力（MPa，按整颗螺钉的力）
 
 
 def fastener(d: int) -> dict:
@@ -332,7 +336,7 @@ def lays(fid: str, v: EC.View, firm, why: list[str]) -> Iterator[Lay]:
                 if not pins:
                     why.append("中间没有能从下面套上凸台的孔，外圆也落不进止口")
             if pins:
-                yield Lay(d, g, at, tuple(on[p] for p in at), pins, fid == "bolt-U", rim, sh, pitch, wall, low, bearing_limit(firm), round(full * sh, 1))
+                yield Lay(d, g, at, tuple(on[p] for p in at), pins, fid == "bolt-U", rim, sh, pitch, wall, low, bearing_limit(firm), squeeze=round(full * sh, 1))
 
 
 def _two(hs, cols, at, g: Grip, low: float, top: float, why: list[str]) -> tuple[Hole, ...]:
@@ -400,12 +404,15 @@ def _cyl(x: float, y: float, r: float, z0: float, z1: float) -> A.Box:
 
 def _build(q: Lay, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: float, cache_):
     t, db, f, g = EC.Try(), F._plate_thread(plate)[2], fastener(q.d), q.grip
-    T = thick(q.d, db, q.up)
+    T = q.T
     pin, wall = len(q.pins) == 2, RIM if q.rim else 0.0
     keep = [*((*p, g.rp) for p in q.at), *((*h.c, h.r + wall) for h in q.pins)]
     ring = _round_wall(q, T) if q.wall else ()
     keep += [((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, g.rp) for b in ring]
+    keep += [(*p, q.steady.D / 2) for p in q.steady.at] if q.steady else []
     r0 = max(math.hypot(x, y) + r for x, y, r in keep) + RIM
+    if q.steady:                                            # 圆底不小于扶正板，底板才铺得够大
+        r0 = max(r0, math.hypot(*q.steady.band.c) + q.steady.R)
     n = next((k for k in (2, 3, 4, 6) if k * db**2 >= len(q.at) * q.d**2), 6)
     hd = F.SHCS_HEAD_MM[db][0] / 2
     free = (lambda p: not any(b.lo[0] - hd < p[0] < b.hi[0] + hd and b.lo[1] - hd < p[1] < b.hi[1] + hd for b in v.cover)) if q.up else None
@@ -413,7 +420,7 @@ def _build(q: Lay, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: f
         return "锁紧座上放不下装底板的螺钉"
     r0 = max(r0, *(math.hypot(*p) + F.SHCS_HEAD_MM[db][0] / 2 + RIM for p in scr))
     L = screw_up(q) if q.up else 0.0
-    mk = EP.bolt_seat(r0, T, g.b, [*q.at], q.d, 2 * g.rp, [(*h.c, 2 * h.r, tip(h, q.rim)) for h in q.pins], scr, plate, q.up, q.rim, q.pitch, bool(q.wall), g.a - L if q.up else 0.0)
+    mk = EP.bolt_seat(r0, T, g.b, [*q.at], q.d, 2 * g.rp, [(*h.c, 2 * h.r, tip(h, q.rim)) for h in q.pins], scr, plate, q.up, q.rim, q.pitch, bool(q.wall), g.a - L if q.up else 0.0, (q.steady.at, SY.post(q.steady.D)["foot_d_mm"]) if q.steady else None)
     sm = EP.hole_screw(f, g.washer, L if q.up else g.a - g.b, plate, None if q.pitch == f["pitch_mm"] else q.pitch, q.up)
     cid, sid = mk.comp["id"], sm.comp["id"]
     t.made |= {cid: mk.comp, sid: sm.comp}
@@ -437,8 +444,22 @@ def _build(q: Lay, v: EC.View, pts, plate, pl, pool, stops, z0: float, margin: f
         t.rows.append(M.Row("菱形销", "locate", M.contact_of(kind), (*b.c, b.z0 + into(b) / 2), (-(b.c[1] - a.c[1]) / L, (b.c[0] - a.c[0]) / L, 0.0), cid, kind, True, False, cap_n=hold_cap(b, T, False, q.lim)))
     if not q.up:
         t.steps.append(f"锁紧座 {S.short(cid)}（要做）：{len(scr)} 颗 M{db} 内六角螺钉装在底板上")
+    if q.steady:
+        _prop(t, q.steady, plate)
     t.geo.append(f"{'两根销和零件的孔' if pin else '止口和零件的外圆' if q.rim else '中间的凸台和零件的孔'}名义相等，配合出图定，套上 {tip(a, q.rim) - a.z0:.3g} mm；螺钉杆在零件的孔里，不按包络查；凸台、螺钉头和零件别的地方按真实形状查过，不碰")
     return t, []
+
+
+def _prop(t: EC.Try, s: SY.Frame, plate) -> None:
+    """扶正架的件、受力、步骤"""
+    b, w = s.band, SY.post(s.D)
+    mk = EP.steady_frame(s.D, b.z0 - s.foot, s.at, s.R, 2 * b.r, b.z1 - b.z0, w, s.pinch[0], s.slit, s.side, plate)
+    cid, z = mk.comp["id"], (b.z0 + b.z1) / 2
+    t.made[cid] = mk.comp
+    t.pieces.append(S.Piece("扶正架", cid, "locating_pin_round", "locate", (), (*b.c, s.foot), 0, (*(_cyl(*p, s.D / 2, s.foot, b.z0) for p in s.at), *_lip(Hole(b.c, b.r + 0.1, b.z0, b.z1), b.z0, b.z1)), "扶正架", True, mk.why))
+    toward = [((b.c[0] - x) / (n := math.dist(b.c, (x, y))), (b.c[1] - y) / n, 0.0) for x, y in s.at]      # 每半块两处，正对着立柱
+    t.rows += [M.Row(f"扶正板-{k + 1}", "locate", "point", (b.c[0] - b.r * m[0], b.c[1] - b.r * m[1], z), m, cid, "locating_pin_round", False, True, cap_n=s.cap) for k, m in enumerate(toward)]
+    t.geo.append(f"扶正板的孔和零件外圆 Ø{2 * b.r:.4g} 名义相等，配合出图定；扶在离底板 {b.z0:.4g}–{b.z1:.4g} mm 高，抱紧以后每处的正压力按 {s.cap:.0f} N 算（{s.lim}定的）")
 
 
 def screw_up(q: Lay) -> float:
@@ -479,6 +500,16 @@ def thick(d: int, db: int, up: bool = False) -> float:
     return max(EP.seat_flange(db), EP._ceil5(fastener(d)["head_h_mm"] + 1.0 + d if up else 1.2 * d + 5.0))
 
 
+def _torque(d: int) -> float:
+    return preload(d)[0]
+
+
+def _prop_steps(p: S.Placement, s: SY.Frame) -> None:
+    w, (d, tq, _f), cid = SY.post(s.D), s.pinch, next(x.comp_id for x in p.pieces if x.name == "扶正架")
+    p.steps.append(f"零件锁紧以后装扶正架（{S.short(cid)}，要做）：{len(s.at)} 根立柱用扳手卡住扁位拧进锁紧座，到 {_torque(w['foot_d_mm']):g} N·m；扶正板的两半从两边合上，套住外圆、落在立柱顶上；先把两颗 M{d} 螺钉交替拧到 {tq:g} N·m 抱紧零件，再拧紧 {len(s.at)} 颗 M{w['top_d_mm']} 螺钉到 {_torque(w['top_d_mm']):g} N·m，把板锁在立柱上，别把零件别歪")
+    p.notes.append("扶正架挡着零件的四周，这次装夹只铣顶面；扶正板抱的外圆要先加工过，板孔照它的实测尺寸配，间隙不超过 0.03 mm（匀着抱才不会把薄壁压扁）")
+
+
 def _tighten(p: S.Placement, q: Lay) -> None:
     f, n, full = fastener(q.d), 4 * len(q.at), preload(q.d, q.pitch)[0]
     t = math.floor(full * q.share * 10 + 1e-9) / 10
@@ -504,6 +535,50 @@ def _base(plates: Sequence[Mapping], d: int) -> Mapping:
     return next((p for p in q if F._plate_thread(p)[2] >= max(d, 8)), q[-1])
 
 
+def _head_top(q: Lay) -> float:
+    f = fastener(q.d)
+    return q.grip.a + f["washer_h_mm"] + f["head_h_mm"]
+
+
+def _taken(q: Lay) -> list[tuple[float, float, float]]:
+    """座面上凸台、销、止口、螺钉头占着的圆"""
+    f = fastener(q.d)
+    out = [*((*p, max(q.grip.rp, 0.0 if q.up else f["washer_d_mm"] / 2)) for p in q.at), *((*h.c, h.r + (RIM if q.rim else 0.0)) for h in q.pins)]
+    return out + [((b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, q.grip.rp) for b in (_round_wall(q, q.T) if q.wall else ())]
+
+
+def _lift(q: Lay, dz: float) -> Lay:
+    """圆底加厚 dz，零件跟着抬高"""
+    return replace(q, T=q.T + dz, grip=replace(q.grip, b=q.grip.b + dz, a=q.grip.a + dz), pins=tuple(Hole(h.c, h.r, h.z0 + dz, h.z1 + dz) for h in q.pins), low=q.low + dz)
+
+
+def _hit(firm, got: S.Placement, why: list[str], s: SY.Frame | None = None) -> bool:
+    """按真实实体精确复核：碰了记下原因。s：扶正架，它的板按整块圆环和零件求交"""
+    over = getattr(firm, "overlap", None)
+    if s is not None and over is not None and (x := over(got.rotation, got.offset, s.band.r + 0.05, s.R, s.band.z0, s.band.z1, s.band.c)) > 1.0:
+        why.append(f"精确复核没过：扶正板和零件重叠 {x:.1f} mm³")
+        return True
+    if firm.exact is not None and (hit := firm.exact(got)):
+        why.append("精确复核没过：" + "；".join(hit[:2]))
+        return True
+    return False
+
+
+def _try(fid: str, geom: Mapping, w: Lay, v: EC.View, plate, i) -> S.Placement | str:
+    """一种摆法搭起来；不行返回原因"""
+    got = EC._finish(fid, w, v, [(replace(v.ends[0], c=(0.0, 0.0)), None)], plate, {}, None, 0.0, {}, _build, WORDS, replace(i, W=i.L, y0=i.x0, ny=i.nx, py=i.px))
+    if isinstance(got, str):
+        return got
+    _tighten(got, w)
+    if w.steady:
+        _prop_steps(got, w.steady)
+    heads = [x for x in got.pieces if x.role == "clamp"]
+    got.lids = [(*x.origin[:2], max(b.hi[0] for b in x.boxes) - x.origin[0] + _p("edge_mm"), max(b.hi[2] for b in x.boxes)) for x in heads if not w.up]
+    if len(S.top_spots(geom, got)[0]) < 4:
+        return "螺钉头占到了最高那个面的边上，刀没地方切"
+    return got
+
+
 def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, stock: Mapping, cands: Mapping | None,
           hold: Callable[[S.Placement], float | None] | None = None, strap_force_n: float | None = None, series=False, need: float | None = None, firm=None) -> S.Placement:
     """按模板放件，参数同 site.place。倍数到了 need 就停，都不到取最大的"""
@@ -514,7 +589,7 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
     if not geom.get("centroid_mm") or firm is None:
         out.why.append(F4.NO_COG if firm else "没给零件实体，孔口平不平、通不通查不了")
         return out
-    why, best, tried, seen = [], None, 0, set()
+    why, best, tried, seen, ran = [], None, 0, set(), []
     good = lambda: best is not None and (hold is None or need is not None and (best[0] or 0.0) >= need)
     for v0 in BO.views(geom):
         if v0.m in seen or good():
@@ -526,29 +601,45 @@ def place(fid: str, geom: Mapping, plates: Sequence[Mapping], comps: Mapping, st
             plate = F.drilled_plate(F.DRILL_LENGTHS[-1], F.DRILL_WIDTHS[-1], first).comp
             i = A.plate_info(plate)
             o = [sum(p[k] for p in q.at) / len(q.at) for k in (0, 1)] if fid == "bolt-P" else q.pins[0].c      # 不限转动的那根轴要正好是定心的孔、外圆
-            m = (-o[0], -o[1], thick(q.d, db, q.up) + _p("seat_gap_mm") - q.low)
+            q = replace(q, T=thick(q.d, db, q.up))
+            m = (-o[0], -o[1], q.T + _p("seat_gap_mm") - q.low)
             mv = lambda c, m=m: (c[0] + m[0], c[1] + m[1])
             w = replace(q, grip=replace(q.grip, b=q.grip.b + m[2], a=q.grip.a + m[2]), at=tuple(mv(c) for c in q.at), pins=tuple(Hole(mv(h.c), h.r, h.z0 + m[2], h.z1 + m[2]) for h in q.pins), wall=q.wall and (*mv(q.wall[:2]), q.wall[2]), low=q.low + m[2])
             e = replace(v0.ends[0], z=q.grip.b)
             v = EC.moved(replace(v0, ends=[e]), m)
-            got = EC._finish(fid, w, v, [(replace(v.ends[0], c=(0.0, 0.0)), None)], plate, {}, None, 0.0, {}, _build, WORDS, replace(i, W=i.L, y0=i.x0, ny=i.nx, py=i.px))
             tried += 1
-            if isinstance(got, str):
+            if isinstance(got := _try(fid, geom, w, v, plate, i), str):
                 why.append(got)
                 continue
-            _tighten(got, w)
-            heads = [x for x in got.pieces if x.role == "clamp"]
-            got.lids = [(*x.origin[:2], max(b.hi[0] for b in x.boxes) - x.origin[0] + _p("edge_mm"), max(b.hi[2] for b in x.boxes)) for x in heads if not q.up]
-            if len(S.top_spots(geom, got)[0]) < 4:
-                why.append("螺钉头占到了最高那个面的边上，刀没地方切")
-                continue
-            if firm.exact is not None and (hit := firm.exact(got)):
-                why.append("精确复核没过：" + "；".join(hit[:2]))
-                continue
             s = hold(got) if hold else None
-            if best is None or (s or 0.0) > (best[0] or 0.0) + 1e-6:
-                best = (s, got)
+            ran.append((s or 0.0, len(ran), w, v, plate, i))
+            if best is None or (s or 0.0) > (best[0] or 0.0) + 1e-6:      # 先算力，比手上的好才精确复核（慢）
+                if _hit(firm, got, why):
+                    ran.pop()
+                else:
+                    best = (s, got)
             if good():
+                break
+    least = (need or 0.0) / _p("stop_margin")                    # 要求的倍数，不带余量
+    if hold is not None and need is not None and (best is None or (best[0] or 0.0) < least):     # 底下夹不住的：最好的几种摆法再加扶正架
+        for _s, _n, w, v, plate, i in sorted(ran, key=lambda x: (-x[0], x[1]))[:int(_p("steady_tries"))]:
+            dz = max(w.T, _p("steady_seat_mm")) - w.T           # 立柱要拧进圆底，圆底不够厚的加厚
+            w, v = _lift(w, dz), EC.moved(v, (0.0, 0.0, dz))
+            fs, done = [f for f in SY.frames(v, firm, w.grip.b, w.T, _taken(w), w.lim) if w.up or f.band.z0 > _head_top(w) + 1.0], False      # 板要高过螺钉头
+            for f in [*fs[-1:], *fs[:-1]]:                       # 先试最粗的：它都不够，细的不用试；够了再从细的找起
+                tried += 1
+                if isinstance(got := _try(fid, geom, replace(w, steady=f), v, plate, i), str):
+                    why.append(got)
+                    continue
+                s = hold(got) or 0.0
+                if (best is None or s > (best[0] or 0.0) + 1e-6 or done and s >= least) and not _hit(firm, got, why, f):
+                    best = (s, got)
+                    if done and s >= least:
+                        break
+                if s < least and not done:
+                    break
+                done = True
+            if best is not None and (best[0] or 0.0) >= least:
                 break
     if best is None:
         out.why += list(dict.fromkeys(why))[:6] or ["没有三个以上同规格、同一层的竖直孔"]

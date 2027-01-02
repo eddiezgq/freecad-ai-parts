@@ -211,7 +211,7 @@ class Row:
     unilateral: bool = True
     slick: bool = False       # 有间隙的窝壁：只顶不摩擦，算夹得住时不许靠它卡死（ADR-0260 S36）
     pushed: bool = False      # 扇形爪：又定位又推，力和压紧点一样大，不许当成要多大有多大的反力（ADR-0260 S38）
-    cap_n: float | None = None        # 定位的销最多顶多大的力（孔壁压强、销的弯曲定的，ADR-0260 S41）；None 不限
+    cap_n: float | None = None        # 定位的销、扶正板最多顶多大的力（ADR-0260 S41、S42）；None 不限
 
 
 @dataclass(frozen=True)

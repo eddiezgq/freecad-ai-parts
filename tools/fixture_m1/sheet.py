@@ -142,6 +142,8 @@ def friendly(cid: str) -> str:
         return f"带法兰的心轴 Ø{m[3]}，法兰 Ø{m[4]} × {m[5]}，穿 {m[1]} 根 M{m[2]} 螺柱"
     if m := re.search(r"\.ew-(\d)m(\d+)-d([\d.]+)x([\d.]+?)-", cid):
         return f"端面垫圈 Ø{m[3]} × {m[4]}，{m[1]} 个 M{m[2]} 孔"
+    if m := re.search(r"\.sf-(\d)d(\d+)x([\d.]+)-r([\d.]+)-b([\d.]+)x([\d.]+?)-c(\d+)a\d+-", cid):
+        return f"扶正架：{m[1]} 根立柱 Ø{m[2]} × {m[3]}，扶正板 Ø{2 * float(m[4]):g} × {m[6]}、孔 Ø{m[5]}" + f"，剖成两半，M{m[7]} 抱紧"
     if m := re.search(r"\.bs-(m\d+)-d([\d.]+)x([\d.]+)-(\d)(m\d+)-p([\d.]+)x([\d.]+?)-", cid):
         return f"锁紧座 Ø{m[2]} × {m[3]}，{m[4]} 个凸台 Ø{m[6]}、顶高 {m[7]}，中间攻 {m[5].upper()}"
     if m := re.search(r"\.ls([wu]?)-(m\d+)(?:p([\d.]+))?x([\d.]+?)-", cid):
@@ -240,6 +242,12 @@ def screws(run: Mapping) -> list[tuple[str, int, str]]:
             add(f"内六角圆柱头螺钉 {m[2].upper()}{f'×{m[3]}' if m[3] else ''}，长{'' if up else '不小于'} {m[4]}（ISO 4762，8.8 级）", n, f"{'从锁紧座背面拧进零件的螺纹孔' if up else '穿过零件自己的孔拧进锁紧座'}，拧紧 {(run.get('straps') or {})[cid]['torque']:g} N·m 以内，照“会不会把零件压坏”那张表")
             if m[1] == "w":
                 add(f"平垫圈 {m[2].upper()}（ISO 7089，200 HV）", n, "垫在螺钉头下")
+        elif m := re.match(r"sf-(\d)d(\d+)x", short):        # 扶正架（ADR-0260 S42）
+            w = next(x for x in M.bolt_table()["posts"] if x["d_mm"] == int(m[2]))
+            add(f"双头螺柱 M{w['foot_d_mm']}（8.8 级）", int(m[1]) * n, "立柱拧进锁紧座")
+            c = re.search(r"x([\d.]+?)-c(\d+)a\d+-", short)
+            add(f"内六角圆柱头螺钉 M{w['top_d_mm']} × {F.screw_length(w['top_d_mm'], float(c[1]) - F.SHCS_HEAD_MM[w['top_d_mm']][1] - 0.5 + 1.2 * w['top_d_mm']):g}（ISO 4762，8.8 级）", int(m[1]) * n, "扶正板装在立柱顶上，最后拧紧")
+            add(f"内六角圆柱头螺钉 M{c[2]}（ISO 4762，8.8 级）", 2 * n, "把扶正板的两半拉拢、抱紧零件，力矩照装夹步骤")
         elif m := re.match(r"bs-m(\d+)-d[\d.]+x([\d.]+)-", short):
             k = int(m[1])
             holes = next((len(p["holes"]) for p in (run.get("scheme") or {}).get("pieces", []) if p["id"] == cid and p.get("holes")), 2)
@@ -430,7 +438,7 @@ def build(rec: Mapping, case: Mapping | None, auto: Mapping | None, pics: Mappin
 
 
 BODY = (("css-", "压板"), ("hb-", "平顶垫块"), ("sp-", "定位柱"), ("rp-", "支承柱"), ("seat-", "销座"), ("pp-", "平行垫铁"), ("pin-c", "圆柱销 Ø"), ("pin-r", "菱形销 Ø"), ("spigot-", "定心轴头"), ("hs-", "半圆座"),
-        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("manok-", "弹簧夹头座"), ("mando-", "胀套心轴"), ("clh-", "夹头"), ("mdk-", "胀套"), ("dbp-", "底板"), ("rb-", "等高支承"), ("screw-", "内六角螺钉"), ("washer-", "平垫圈"), ("bs-", "锁紧座"))
+        ("sd-", "压瓦"), ("pf-", "加长压脚"), ("np-", "托板"), ("kurt-", "平口钳"), ("roehm-", "三爪卡盘"), ("manok-", "弹簧夹头座"), ("mando-", "胀套心轴"), ("clh-", "夹头"), ("mdk-", "胀套"), ("dbp-", "底板"), ("rb-", "等高支承"), ("screw-", "内六角螺钉"), ("washer-", "平垫圈"), ("bs-", "锁紧座"), ("sf-", "扶正架"))
 
 
 def shelf_name(b: str) -> str:
