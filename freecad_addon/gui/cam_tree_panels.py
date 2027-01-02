@@ -2907,7 +2907,7 @@ class RestSetupsCommand(HoleSetupsCommand):
             QtWidgets.QMessageBox.information(None, T("问渠CAM"), T("先在模型树或三维视图里选中一个零件"))
             return
         try:
-            r = _busy("按残料建装夹", self.run, sel[0])
+            r = _busy(self.GetResources()["MenuText"], self.run, sel[0])
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.warning(None, T("问渠CAM"), T(str(exc)))
             return
@@ -2915,6 +2915,22 @@ class RestSetupsCommand(HoleSetupsCommand):
         if r["notes"]:
             msg += "\n\n" + "\n".join(T(n) for n in r["notes"])
         QtWidgets.QMessageBox.information(None, T("问渠CAM"), msg)
+
+
+class PlaneSetupsCommand(RestSetupsCommand):
+    """按斜面建装夹（ADR-0387）：选中零件 → 斜面面铣、斜面 / 侧面上的型腔按方向各建一个倾斜面装夹（3+2）"""
+
+    def GetResources(self):
+        return {"MenuText": T("按斜面建装夹"),
+                "ToolTip": T("零件上的斜面、侧面按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2）：斜面面铣、斜面和侧面上的型腔；"
+                             "孔用“按孔方向建装夹”")}
+
+    def run(self, obj):
+        """选中的零件 → plane_setups 的结果；没有铣削作业时抛 CamObjError"""
+        jobs = [j for j in FreeCAD.ActiveDocument.Objects if CO.is_job(j) and j.Model == obj and j.Kind == "mill"]
+        if not jobs:
+            raise CO.CamObjError("先给这个零件建铣削作业，再按斜面建装夹")
+        return CO.plane_setups(jobs[0])
 
 
 class LiveOpCommand:
@@ -3241,7 +3257,7 @@ COMMANDS = {"FAP_CamNewTurnJob": NewJobCommand("turn"), "FAP_CamNewMillJob": New
             "FAP_CamOpUp": OpCommand("up"), "FAP_CamOpDown": OpCommand("down"), "FAP_CamOpCopy": OpEditCommand("copy"),
             "FAP_CamOpHide": OpEditCommand("hide"), **{f"FAP_CamOp_{a}": OpEditCommand(a) for a in ("reverse", "reorder", "drop", "split", "clear")}, **ADD_OPS, "FAP_CamNewOp": AddOpGroup(), "FAP_CamReplay": _replay_cmd(),
             "FAP_CamTiltSetup": TiltSetupCommand(), "FAP_CamHoleSetups": HoleSetupsCommand(),
-            "FAP_CamRestSetups": RestSetupsCommand(),
+            "FAP_CamRestSetups": RestSetupsCommand(), "FAP_CamPlaneSetups": PlaneSetupsCommand(),
             **{f"FAP_CamLive_{k}": LiveOpCommand(k) for k in CO.LIVE_KINDS},
             **{f"FAP_CamFive_{k}": FiveOpCommand(k) for k in CO.FIVE_KINDS if k not in ("drill5", "deburr5")},
             "FAP_CamFive_drill5": Drill5Command(), "FAP_CamDeburr": DeburrCommand(), "FAP_CamFive_deburr5": Deburr5Command()}
