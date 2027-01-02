@@ -3839,6 +3839,9 @@ def drill5_holes(job) -> dict:
     放在作业第一个装夹里。每个孔的进刀方向取机床够得着的开口里最朝上的；孔深从孔口中心量（孔口在斜面上时扣掉孔口边高低差的一半）：
     通孔钻透（+ 钻尖锥高 + DRILL5_BREAK），盲孔钻到孔底。
     钻头按直径在刀具库里找（差 ≤ 0.01 mm）；找不到、够不着、两端不开口的孔写进说明。状态“待确认”。
+    孔加工链（ADR-0392，同三轴 ADR-0288）：刀具库有点钻刀时先五轴点钻（锥口 = 钻径）；有同径铰刀和余量合适的铰前钻头时
+    走铰孔路线：钻铰前孔 → 五轴铰孔（进给进、进给退，通孔铰出 REAM_THROUGH）。工序按点钻 → 钻 → 铰排。
+    螺纹孔攻丝要刚性攻丝循环，不在五轴联动里做：用“按孔方向建装夹”（倾斜面 + G84，ADR-0209）。
     → {"ops": [工序], "notes": [说明]}"""
     from analysis.cam import tilt
     from analysis.cam import tools as TL
@@ -3870,14 +3873,55 @@ def drill5_holes(job) -> dict:
             notes.append(f"未知：孔 Ø{h['d']:g}（孔口 {_vec_text(m)}）孔口在斜面上（斜 {tl:g}°），钻头起钻会偏：先点钻或铣出孔口平台，要人定")
         by_d.setdefault(round(h["d"], 3), []).append({"p": [m[0], m[1], m[2] - z_top], "axis": [float(v) for v in o],
                                                       "through": bool(h["through"]), "length": float(h["length"]) - dz / 2})
-    made = []
+    from analysis.cam import paths as P
+
+    drills = {round(float(x["diameter_mm"]), 4): x for x in lib.get("tools", []) if x.get("kind") == "drill" and "diameter_mm" in x}
+    reamers = {round(float(x["diameter_mm"]), 4): x for x in lib.get("tools", []) if x.get("kind") == "reamer" and "diameter_mm" in x}
+    spots = [x for x in lib.get("tools", []) if x.get("kind") == "center_drill" and "diameter_mm" in x and "tip_angle_deg" in x]
+
+    def tip_len(t):
+        return float(t["diameter_mm"]) / 2 / math.tan(math.radians(float(t.get("tip_angle_deg") or 118.0) / 2))
+
+    plan = []                                    # (顺序 0 点钻 / 1 钻 / 2 铰, 刀, 标题, 孔表, 理由, 待确认)
+    spot_by: dict = {}
     for d, hs in sorted(by_d.items()):
-        t = next((x for x in lib.get("tools", []) if x.get("kind") == "drill" and abs(float(x["diameter_mm"]) - d) <= 0.01), None)
-        if t is None:
-            notes.append(f"未知：刀具库里没有 Ø{d:g} 的钻头，这 {len(hs)} 个孔没编程")
-            continue
-        tip = float(t["diameter_mm"]) / 2 / math.tan(math.radians(float(t.get("tip_angle_deg") or 118.0) / 2))
-        holes = [{"p": x["p"], "axis": x["axis"], "depth": round(x["length"] + (tip + DRILL5_BREAK if x["through"] else 0.0), 4)} for x in hs]
+        rt = reamers.get(round(d, 4))
+        pre = P.ream_predrill(d, sorted(x for x in drills if x < d - 1e-9)) if rt is not None else None
+        if rt is not None and pre is None:
+            lo, hi = P.ream_stock(d)
+            notes.append(f"孔 Ø{d:g}：刀具库有铰刀 {rt['id']}，但没有铰前钻头（余量 {lo * P.REAM_WINDOW[0]:.2f} ~ "
+                         f"{hi * P.REAM_WINDOW[1]:.2f}），按原来的办法加工、不铰")
+        if rt is not None and pre is not None:   # 铰孔路线（ADR-0392，同三轴 ADR-0288）：小一号钻头钻 → 铰刀铰到尺寸（进给退刀）
+            t = drills[round(pre, 4)]
+            plan.append((1, t, T("五轴逐孔钻 Ø{}×{}（铰 Ø{} 前）").format(f"{pre:g}", len(hs), f"{d:g}"),
+                         [{"p": x["p"], "axis": x["axis"], "depth": round(x["length"] + (tip_len(t) + DRILL5_BREAK if x["through"] else 0.0), 4)}
+                          for x in hs], "铰前钻孔；参数取样本范围的中间值", False))
+            plan.append((2, rt, T("五轴铰孔 Ø{}×{}").format(f"{d:g}", len(hs)),
+                         [{"p": x["p"], "axis": x["axis"], "retract": "feed",
+                           "depth": round(x["length"] + (cam_doc.REAM_THROUGH if x["through"] else 0.0), 4)} for x in hs],
+                         f"刀具库有 Ø{d:g} 铰刀：先钻 Ø{pre:g}（余量 {d - pre:.2f}），再铰（进给进、进给退）；模型不带公差，要不要铰请人确认", True))
+            dd = pre
+        else:
+            t = next((x for x in lib.get("tools", []) if x.get("kind") == "drill" and abs(float(x["diameter_mm"]) - d) <= 0.01), None)
+            if t is None:
+                notes.append(f"未知：刀具库里没有 Ø{d:g} 的钻头，这 {len(hs)} 个孔没编程")
+                continue
+            plan.append((1, t, T("五轴逐孔钻 Ø{}×{}").format(f"{d:g}", len(hs)),
+                         [{"p": x["p"], "axis": x["axis"], "depth": round(x["length"] + (tip_len(t) + DRILL5_BREAK if x["through"] else 0.0), 4)}
+                          for x in hs], "按孔径选钻头；参数取样本范围的中间值", False))
+            dd = float(t["diameter_mm"])
+        if spots:                                 # 点钻（ADR-0392，同三轴 ADR-0288）：锥口直径 = 钻径（点钻刀小于钻头时点到刀径）
+            st_ = max(spots, key=lambda x: float(x["diameter_mm"]))
+            ds = round(min(dd, float(st_["diameter_mm"])), 4)
+            if ds <= float(st_.get("tip_diameter_mm", 0.0)) + 1e-9:
+                notes.append(f"点钻 Ø{ds:g}：点钻刀 {st_['id']} 的刀尖直径不小于锥口直径，没点")
+            else:
+                dep = round(ds / 2 / math.tan(math.radians(float(st_["tip_angle_deg"]) / 2)), 4)
+                spot_by.setdefault(ds, (st_, []))[1].extend({"p": x["p"], "axis": x["axis"], "depth": dep} for x in hs)
+    for ds, (st_, hl) in sorted(spot_by.items()):
+        plan.append((0, st_, T("五轴点钻 Ø{}×{}").format(f"{ds:g}", len(hl)), hl, "钻前点出锥口定心（孔口在斜面上时尤其要点）", False))
+    made = []
+    for _o, t, label, holes, why, confirm in sorted(plan, key=lambda x: x[0]):
         cc = TL.cutting_for(t, S.iso_group(job.Kienzle)) or {}
         mid = lambda r: (r.get("min", 0.0) + r.get("max", 0.0)) / 2 if r and r.get("min") is not None and r.get("max") is not None else 0.0
         vc, fr = mid(cc.get("vc_m_min")), mid(cc.get("f_mm_rev"))
@@ -3885,9 +3929,9 @@ def drill5_holes(job) -> dict:
         taken = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_)]
         same = [o_.ToolNumber for s_ in setups(job) for o_ in ops(s_) if o_.ToolId == t["id"]]
         op = new_op(s, "drill5", tool_id=t["id"], tool_n=same[0] if same else max(taken, default=0) + 1, vc=vc, feed=fr,
-                    reason=("刀具样本没有这个材料组的参数，vc、f 待填" if not (vc and fr) else "按孔径选钻头；参数取样本范围的中间值"))
-        op.HoleData = json.dumps({"d": d, "holes": holes}, ensure_ascii=False)
-        op.Label = T("五轴逐孔钻 Ø{}×{}").format(f"{d:g}", len(holes))
+                    reason=("刀具样本没有这个材料组的参数，vc、f 待填" if not (vc and fr) else why))
+        op.HoleData = json.dumps({"d": float(t["diameter_mm"]), "holes": holes}, ensure_ascii=False)
+        op.Label = label
         if vc and fr:
             regenerate(op)
         op.Check = "待确认"

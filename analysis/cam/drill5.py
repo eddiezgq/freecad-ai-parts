@@ -113,6 +113,7 @@ def order(holes: list[dict], c, R: float, v_lin: float = 20000.0, v_rot: float =
 
 def moves(holes: list[dict], f: float, r_clear: float, center, radius: float, f_rapid_link: bool = False) -> list[dict]:
     """孔表 → 中间格式走刀（simul5：每点刀尖 + 刀轴）。第一个孔从安全球外进、最后一个孔退到安全球外。
+    孔带 "retract": "feed"（铰孔，ADR-0392）时孔底进给退回 R。
     f_rapid_link：连接走刀用快移（缺省快移）"""
     if not holes:
         raise Drill5Error("没有孔")
@@ -154,7 +155,10 @@ def moves(holes: list[dict], f: float, r_clear: float, center, radius: float, f_
                 done = nxt
         else:
             out.append(mv("feed", bottom, w, f=float(f), entry=True))
-            out.append(mv("rapid", rp, w))
+            if h.get("retract") == "feed":        # 铰孔（ADR-0392）：进给退到 R（同 G85），快退会拉伤孔壁
+                out.append(mv("feed", rp, w, f=float(f)))
+            else:
+                out.append(mv("rapid", rp, w))
         out.append(mv("rapid", ex, w))
         prev_exit, prev_w = ex, w
     return out
