@@ -13,10 +13,19 @@ from pathlib import Path
 from PySide import QtCore, QtWidgets
 
 from analysis import cam
-from assist.i18n import lang
+from assist.i18n import has_cjk, lang
 from assist.i18n import tr as T
 from assist.i18n import tr_name as N
 from freecad_addon.core import cam_input
+
+
+def comment_en(text: str) -> str:
+    """程序注释的英文。“T02 Ø10 四刃平底立铣刀 D10”里的刀名在刀具库的英文名表里（names_en.json），不在界面对照表里"""
+    z = text.replace("[", "（").replace("]", "）")
+    m = re.fullmatch(r"(T\d+) (.+?)( D[\d.]+)?", z)
+    if m and has_cjk(m[2]) and not has_cjk(N(m[2])):
+        return f"{m[1]} {N(m[2])}{m[3] or ''}"
+    return T(z)
 
 
 def shown_gcode(p: dict) -> str:
@@ -25,8 +34,8 @@ def shown_gcode(p: dict) -> str:
         return p["gcode"]
 
     def one(m):
-        t = T(m.group(1).replace("[", "（").replace("]", "）")).replace("(", "[").replace(")", "]").replace("Ø", "D").replace("×", "x")
-        t = " ".join(re.sub(r"[^\x20-\x7e]+", " ", t).split())
+        t = comment_en(m.group(1)).replace("(", "[").replace(")", "]").replace("（", "[").replace("）", "]").replace("Ø", "D").replace("×", "x")
+        t = " ".join(re.sub(r"[^\x20-\x7e]+", " ", t.replace("°", " deg")).split())
         return f"({t})" if t else ""
 
     return "\n".join(re.sub(r"\((.*)\)\s*$", one, ln) if not ln.isascii() else ln for ln in p["gcode"].split("\n"))

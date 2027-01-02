@@ -59,3 +59,23 @@ def test_draft_program_comments_in_english():
                     if i18n.has_cjk(i18n.t(c, "en")):
                         left.add(c)
     assert not left, left
+
+
+def test_every_turning_tool_name_in_program_comments_has_english():
+    """程序头刀具表里软件自己写的刀名：从源码收，每一个都要有英文（翻不全时中文会被去掉，只剩“T06”）。
+    01-01 查出镗刀、切槽刀、切断刀、螺纹车刀漏了；以后加新刀忘了配英文，这条会红"""
+    import re
+    from pathlib import Path
+
+    from analysis import cam
+
+    src = Path(cam.__file__).read_text(encoding="utf-8")
+    names = {re.sub(r"\{[^}]*\}", "3", n.replace("{'内' if internal else '外'}", "内")) for n in re.findall(r'"name": f?"([^"]*刀[^"]*)"', src)}
+    assert len(names) >= 7, names
+    names |= {"外螺纹车刀 P1.5"}
+    texts = [f"T06 {n}" for n in names] + [
+        "毛坯 Ø44 棒料", "铣内螺纹 M10×1.5 2 头（导程 3）（刀 Ø6，逆时针往上，顺铣）", "铣内螺纹 M10×1.5 2 头（导程 3） 左旋（刀 Ø6，逆时针往下，顺铣）",
+        "铣外螺纹 M10×1.5 2 头（导程 3）（刀 Ø6，顺时针往下，顺铣）", "铣外螺纹 M10×1.5 2 头（导程 3） 左旋（刀 Ø6，顺时针往上，顺铣）"]
+    left = {t: i18n.t(t, "en") for t in texts if i18n.has_cjk(i18n.t(t, "en"))}
+    assert not left, left
+    assert i18n.t("T06 镗刀", "en") == "T06 boring tool" and i18n.t("毛坯 Ø44 棒料", "en") == "Stock Ø44 bar"

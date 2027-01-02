@@ -2654,7 +2654,7 @@ def _pre_rotated(ops: list, stock: dict) -> list:
     return out
 
 
-def _drill5_ops(ops: list, setup: dict) -> list:
+def _drill5_ops(ops: list, setup: dict, mach: dict | None = None) -> list:
     """五轴逐孔钻（ADR-0379，对标清单 C2）：drill5 = {"holes": [{"p", "axis", "depth", "peck"?}], "f": 进给, "r_clear": R 平面离孔口,
     "sphere": {"c", "r"}（安全球，缺省按毛坯外接球 + 10）} → 五轴联动工序（每点刀尖 + 刀轴，analysis.cam.drill5）。
     后处理照五轴联动写：开了刀尖跟随写 G43.4 / TRAORI / M128，没开写机床各轴位置，四轴立加写转台联动（ADR-0376）"""
@@ -2676,11 +2676,21 @@ def _drill5_ops(ops: list, setup: dict) -> list:
             if len(stock.get("box") or []) != 4 or not stock.get("height"):
                 raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：要毛坯 stock.box、height 定安全球，或写 drill5.sphere")
             c, R = D5.safe_sphere(stock["box"], float(stock.get("top", 0.0)), float(stock["height"]))
+        holes = d5.get("holes") or []
+        if d5.get("order", True) and len(holes) > 2:  # 孔序（ADR-0383）：按连接用时（球面快移、刀轴转角）最近邻 + 2-opt
+            rap = (mach or {}).get("rapid") or {}
+            v_lin = min((float(v) for k_, v in rap.items() if k_ in ("x", "y", "z")), default=20000.0)
+            v_rot = min((float(a["rapid"]) for a in ((mach or {}).get("model") or {}).get("axes", [])
+                         if a["type"] == "rotary" and a.get("rapid")), default=9000.0)
+            try:
+                holes = D5.order(holes, c, R, v_lin, v_rot)
+            except D5.Drill5Error as exc:
+                raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：{exc}") from exc
         try:
-            mv = D5.moves(d5.get("holes") or [], float(d5.get("f") or 0.0) or 100.0, float(d5.get("r_clear", 2.0)), c, R)
+            mv = D5.moves(holes, float(d5.get("f") or 0.0) or 100.0, float(d5.get("r_clear", 2.0)), c, R)
         except D5.Drill5Error as exc:
             raise SetupError(f"第 {k} 道工序（五轴逐孔钻）：{exc}") from exc
-        out.append({**{key: v for key, v in op.items() if key != "drill5"}, "simul5": True, "moves": mv, "drill5_holes": len(d5["holes"])})
+        out.append({**{key: v for key, v in op.items() if key != "drill5"}, "simul5": True, "moves": mv, "drill5_holes": len(holes)})
     return out
 
 
@@ -2901,7 +2911,7 @@ def _program(setup, mach):
     if setup.get("tilt_output") not in (None, "plane", "machine"):
         raise SetupError(f"tilt_output 要是 plane（倾斜面指令）或 machine（预转程序）：{setup.get('tilt_output')!r}")
     if any("drill5" in op for op in ops):             # 五轴逐孔钻（ADR-0379）：任意方向的孔一道工序逐孔转刀轴钻
-        ops = _drill5_ops(ops, setup)
+        ops = _drill5_ops(ops, setup, mach)
         prog["ops"] = ops
     st_info = stations(setup)
     if st_info and any(op.get("probe") for op in ops):

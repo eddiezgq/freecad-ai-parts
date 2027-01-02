@@ -171,6 +171,48 @@ def _validate_cases(study: dict) -> None:
             _validate_stages(study, st, cases)
 
 
+def _moves(s: dict) -> bool:
+    """位移支承给了不为零的位移或转角"""
+    return any(v for k, v in s.items() if k in ("ux_mm", "uy_mm", "uz_mm", "rx_deg", "ry_deg", "rz_deg"))
+
+
+def _validate_history(study: dict, h: dict) -> None:
+    """变幅疲劳（ADR-0384）：应力按系数放大，只在线弹性、载荷与应力成正比时成立"""
+    cases = [c["id"] for c in study.get("load_cases") or []]
+    used = [h["case"]] if "blocks" in h else [c["case"] for c in h["channels"]]
+    bad = [c for c in used if c not in cases]
+    if bad or len(set(used)) != len(used):
+        raise StudyInvalid(f"载荷历程要乘在 load_cases 里的工况上，每个工况一条：{used}")
+    low = {}
+    if "blocks" in h:
+        for i, b in enumerate(h["blocks"], 1):
+            if not b["max"] > b["min"]:
+                raise StudyInvalid(f"第 {i} 级载荷的最大值要大于最小值")
+            if b["cycles"] < 1:
+                raise StudyInvalid(f"第 {i} 级载荷的次数不能小于 1：请把整组载荷块对应的时间取长一些")
+        low[h["case"]] = min(b["min"] for b in h["blocks"])
+    else:
+        if len({len(c["points"]) for c in h["channels"]}) > 1:
+            raise StudyInvalid("几条载荷历程的点数要相同（同步叠加）")
+        if all(min(c["points"]) == max(c["points"]) for c in h["channels"]):
+            raise StudyInvalid("载荷历程没有变化，算不了疲劳")
+        low = {c["case"]: min(c["points"]) for c in h["channels"]}
+    for l in study.get("loads", []):
+        if l["type"] == "centrifugal" and low.get(l.get("case"), 0) < 0:
+            raise StudyInvalid("离心载荷的历程系数不能为负")
+    why = None
+    if any(c["type"] in ("contact", "bolt_preload", "bolt") or c.get("preload_n") for c in study.get("connections") or []):
+        why = "有接触或预紧"
+    elif any(s.get("large_deformation") for s in study["steps"]):
+        why = "打开了大变形"
+    elif any(b.get("hyperelastic") or b.get("creep") or b.get("isochronous") for b in study["bodies"]):
+        why = "用了橡胶、蠕变或长期模量材料"
+    elif any(s["type"] in ("displacement", "remote_displacement") and _moves(s) for s in study.get("supports") or []):
+        why = "支承给了不为零的位移"
+    if why:
+        raise StudyInvalid(f"变幅疲劳按系数放大应力，只适用于应力与载荷成正比的模型；这个算例{why}")
+
+
 def _validate_stages(study: dict, st: dict, cases: list) -> None:
     """分步加载（ADR-0375）"""
     if not any(c["type"] == "contact" for c in study.get("connections") or []):
@@ -1299,7 +1341,9 @@ def _validate_f11(study: dict) -> None:
     fat = study.get("fatigue")
     if fat:                                           # 细则-F11 决定 6
         statics = [s["id"] for s in study["steps"] if s["type"] == "static"]
-        if fat["loading"] != "alternate_cases":
+        if fat["loading"] == "history":
+            _validate_history(study, fat["history"])
+        elif fat["loading"] != "alternate_cases":
             if not statics:
                 raise StudyInvalid("疲劳要有静力分析步（对称循环、脉动用它的结果）")
             if fat.get("step") and fat["step"] not in statics:
@@ -2070,7 +2114,7 @@ def run(study: dict, ccx: str, keep_dir: str | None = None) -> tuple[dict, list[
     if study.get("fatigue"):                          # 细则-F11 决定 6：疲劳接上有限元
         fat = _run_fatigue(study, inner, mats, ccx, steps, auxes, keep_dir)
         verdicts.append(fat["verdict"])
-        limits += [x for x in LIMITS_FATIGUE if x not in limits]
+        limits += [x for x in (LIMITS_STRAIN if fat["method"] == "strain_life" else LIMITS_FATIGUE) if x not in limits]
     if sym:                                           # 对称模型的反力写回整件：平行于对称面的分量乘份数，垂直分量为 0
         geo["symmetry"] = sym
         for res in steps:
@@ -2125,16 +2169,29 @@ def _case_solve(study: dict, inner: dict, mats: dict, case: str, ccx: str) -> di
     return aux
 
 
+STRAIN_NOTE = ("应变寿命是保守的筛查，不是精确预测：在公开试验上，普通强度钢多数在 3 倍以内，高强度钢可能把寿命低估 5～10 倍；"
+               "寿命指出现约 1～2.5 mm 裂纹，不是断裂；按中值曲线算，没有计入可靠度")
+LIMITS_STRAIN = [("应变寿命按线弹性应力加 Neuber 近似逐节点算，平均应力取局部回线的；Miner 线性累积；只算主应力方向不变的载荷；"
+                  "弯曲时整个截面屈服认不出来，要另看静力核查")]
+
+
 def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, auxes: dict, keep_dir: str | None = None) -> dict:
     """疲劳：取静力结果（或两个工况分别的结果）的应力张量，逐节点算寿命；判定：损伤 > 1 不通过，缺数据或静力核查没过 → 未知"""
     from analysis.fea import fatigue_fe as FF
     cfg = study["fatigue"]
     bodies_m = [mats[b["id"]] for b in study["bodies"]]
     statics = [s for s in steps if s["type"] == "static"]
-    if cfg["loading"] == "alternate_cases":
+    if cfg["loading"] == "history":
+        from analysis.fea import fatigue_history as FH
+        names = FH.channels_of(cfg)[0]
+        ax = [_case_solve(study, inner, mats, c, ccx) for c in names]
+        nb, pos, ev, tets = ax[0]["node_body"], ax[0]["nodes"], set.intersection(*(a["eval_nodes"] for a in ax)), ax[0].get("body_tets")
+        static_ok = all(s["trust"]["verdict"] == trust.PASS for s in statics) if statics else False
+        src = f"工况 {'、'.join(names)} 乘载荷历程"
+    elif cfg["loading"] == "alternate_cases":
         a_aux, b_aux = (_case_solve(study, inner, mats, c, ccx) for c in cfg["cases"])
         sa, sb, nb, pos = a_aux["stress"], b_aux["stress"], a_aux["node_body"], a_aux["nodes"]
-        ev = a_aux["eval_nodes"] & b_aux["eval_nodes"]
+        ev, tets = a_aux["eval_nodes"] & b_aux["eval_nodes"], a_aux.get("body_tets")
         static_ok = all(s["trust"]["verdict"] == trust.PASS for s in statics) if statics else False
         src = f"工况 {cfg['cases'][0]} ↔ {cfg['cases'][1]}"
     else:
@@ -2143,11 +2200,14 @@ def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, au
         if aux is None:
             raise StudyInvalid(f"疲劳要用的静力分析步 {sid} 没有结果")
         sa, sb, nb, pos = aux["stress"], None, aux["node_body"], aux["nodes"]
-        ev = aux["eval_nodes"]
+        ev, tets = aux["eval_nodes"], aux.get("body_tets")
         st = next(s for s in statics if s["id"] == sid)
         static_ok = st["trust"]["verdict"] == trust.PASS
         src = f"分析步 {sid}"
-    r = FF.compute(cfg, sa, sb, nb, bodies_m, pos, ev)
+    if cfg["loading"] == "history":
+        r = FH.compute(cfg, [a["stress"] for a in ax], nb, bodies_m, pos, ev, tets)
+    else:
+        r = FF.compute(cfg, sa, sb, nb, bodies_m, pos, ev, tets)
     life = r.pop("life_field", None)
     if keep_dir and life:                            # 逐节点寿命不进结果（太大）；留给 FreeCAD 画寿命云图（细则-F11 PR ⑤）
         lid = cfg.get("step") or (statics[0]["id"] if statics else "fatigue")
@@ -2159,17 +2219,25 @@ def _run_fatigue(study: dict, inner: dict, mats: dict, ccx: str, steps: list, au
     if r.get("worst"):
         r["worst"]["body"] = study["bodies"][r["worst"]["body"]]["id"]
     w = r.get("worst")
+    var = cfg["loading"] == "history"
+    far = r.pop("too_long", False)
+    if r["method"] == "strain_life":
+        r["notes"].append(STRAIN_NOTE)
     if r["unknown"]:
         verdict, text = trust.UNKNOWN, "；".join(r["unknown"])
+    elif far:
+        verdict, text = trust.UNKNOWN, "最危险点预测超过 1 亿次循环，超出应变寿命曲线有试验数据的范围，结论不给；长寿命请用应力寿命核查"
     elif w and w["damage"] > 1:
         verdict = trust.FAIL
-        text = f"最危险点寿命 {w['life_cycles']:.3g} 次，少于要求的 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）"
+        text = (f"最危险点寿命 {w['life_cycles']:.3g} 遍历程，少于要求的 {r['cycles_required']:.3g} 遍（损伤 {w['damage']:.3g}）" if var else
+                f"最危险点寿命 {w['life_cycles']:.3g} 次，少于要求的 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）")
     elif not static_ok:
         verdict, text = trust.UNKNOWN, "疲劳用的静力结果可信度核查没有通过，疲劳结论不给（寿命数字照列，供参考）"
     elif w:
         verdict = trust.PASS
-        life = "无限" if w["life_cycles"] is None else f"{w['life_cycles']:.3g} 次"
-        text = f"最危险点寿命 {life}，要求 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）"
+        life = "无限" if w["life_cycles"] is None else f"{w['life_cycles']:.3g} 遍历程" if var else f"{w['life_cycles']:.3g} 次"
+        text = (f"最危险点寿命 {life}，要求 {r['cycles_required']:.3g} 遍（损伤 {w['damage']:.3g}）" if var else
+                f"最危险点寿命 {life}，要求 {r['cycles_required']:.3g} 次（损伤 {w['damage']:.3g}）")
     else:
         verdict, text = trust.UNKNOWN, "没有算出寿命"
     r["verdict"], r["text"] = verdict, text

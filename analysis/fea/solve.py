@@ -3418,6 +3418,8 @@ def _solve_bodies_once(bodies, setup, ccx, workdir=None):
         stats["solve_peak_mb"] = round(r.peak_mb, 1)
     return stats, surface, {"vm": vm_all, "nodes": P, "stress": stress,                       # 应力张量、节点所属实体：疲劳用（细则-F11）
                             "node_body": {int(n): int(k) for n, k in zip(allid, node_body)},
+                            "body_tets": {k: B["tets"] if B.get("hexes") is None else _proxy_tets(B["hexes"]) for k, B in enumerate(Bs)   # 查截面屈服用（细则-F25）
+                                          if len(B["tets"]) or B.get("hexes") is not None},
                             "crack": _crack_fields(Bs, disp), "stretch": stretch, "work_nmm": sum(float(np.dot(f, disp[n])) for B in Bs for n, f in B["forces"].items() if n in disp),
                              "error_parts": err_parts, "body_h_mm": [float(B["h"]) for B in Bs],
                             "eval_nodes": {int(n) for n in allid[ok]}}   # 与最大应力同一个评估区（排除约束面附近）
