@@ -1419,6 +1419,8 @@ def _relink(mv: list[dict], spec: dict, lk: dict, top: float, bb) -> tuple[list[
     t = spec["tool"]
     d = float(t["diameter_mm"])
     cr = d / 2 if "ball" in str(t.get("kind", "")) else float(t.get("corner_radius_mm") or 0.0)
+    if float(lk.get("smooth_r_mm") or 0.0) > 0:      # 拐角圆滑（ADR-0389）：先圆滑本层尖角，再改连接
+        mv, _sm = links2d.smooth_corners(mv, d=d, r=float(lk["smooth_r_mm"]))
     try:
         out, info = links2d.relink(mv, d=d, corner_r=cr, top=top, entry=lk.get("entry", "plunge"),
                                    ramp_deg=float(lk.get("ramp_deg", 2.0)), helix_d=float(lk.get("helix_d_mm", 0.0)),
