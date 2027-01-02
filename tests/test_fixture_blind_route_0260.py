@@ -106,3 +106,20 @@ def test_s40_blind_uses_new_parts_and_keeps_old_scores():
     t = first["totals"]
     assert t["of"] == 10 and t["goal"] == 6 and t["met"] == (t["with_fixture"] >= 6)
     assert not any("error" in r for r in first["rows"])                   # 一件都不超时
+
+
+# ---------------------------------------------------------------- S41：第十次盲测（同一来源），和照着改程序的 9 件试做
+S41 = ROOT / "examples/fixtures/blind-s41"
+
+
+def test_s41_blind_uses_new_parts_and_tryout_is_apart():
+    lst, first, tryout = (json.loads((S41 / f"{n}.json").read_text(encoding="utf-8")) for n in ("list", "first", "tryout"))
+    parts, used = lst["parts"], {p["id"] for d in (S39, S40) for p in json.loads((d / "list.json").read_text(encoding="utf-8"))["parts"]}
+    assert [(r["id"], r["kind"]) for r in first["rows"]] == [(p["id"], p["kind"]) for p in parts] and first["program"] == lst["program"]
+    assert not {p["id"] for p in parts} & used and {r["id"] for r in tryout["rows"]} <= used
+    ok, t = [r for r in first["rows"] if r["route"]], first["totals"]
+    assert t["of"] == 10 and t["with_fixture"] == len(ok) and t["goal"] == 6 and t["met"] == (len(ok) >= 6)
+    assert t["gaps"] == dict(Counter(r["gap"] for r in first["rows"] if not r["route"]))
+    assert all(r["s_star"] >= 3.931 for r in ok) and all(r["why"] for r in first["rows"] if not r["route"])
+    assert all((r["outcome"] == "passed") == (r["s_star"] is not None and r["s_star"] >= tryout["required"]) for r in tryout["rows"])
+    assert tryout["passed"] == sum(r["outcome"] == "passed" for r in tryout["rows"])

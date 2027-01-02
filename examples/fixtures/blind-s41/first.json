@@ -1,0 +1,182 @@
+{
+ "format": "fixture-blind-route/1",
+ "what": "ADR-0260 S41 第十次盲测成绩（盘套 5、叉架 2、薄壁 3）：程序停在开跑前的提交，每件从头选路一次",
+ "program": "39f56328",
+ "limit_s": 2700,
+ "totals": {
+  "of": 10,
+  "with_fixture": 7,
+  "goal": 6,
+  "met": true,
+  "by_kind": {
+   "盘套": [
+    3,
+    5
+   ],
+   "叉架": [
+    2,
+    2
+   ],
+   "薄壁": [
+    2,
+    3
+   ]
+  },
+  "by_route": {
+   "special": 6,
+   "adapt": 1
+  },
+  "gaps": {
+   "夹得住的倍数不够": 2,
+   "超时": 1
+  },
+  "guess_right": 3
+ },
+ "rows": [
+  {
+   "id": "om_d19",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": null,
+   "gap": "夹得住的倍数不够",
+   "why": "带四耳法兰的长轮毂，高 161 mm。新夹法从背面拉四颗 M14，3.09 倍；工艺耳 3.81 倍，要求 3.93 倍",
+   "seconds": 320
+  },
+  {
+   "id": "om_d31",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": null,
+   "gap": "夹得住的倍数不够",
+   "why": "法兰在中间的轮毂，两头都是长筒：三爪卡盘 2.03 倍；新夹法只够得着端面四个 M6，0.74 倍；工艺耳加的料是零件自己的 3.6 倍",
+   "seconds": 523
+  },
+  {
+   "id": "om_d46",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "part",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 4.9,
+   "make": [
+    [
+     "fs-m12-176x168x129.479-c55e378f",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 10,
+   "seconds": 2655
+  },
+  {
+   "id": "om_d57",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "adapt",
+   "route": "special",
+   "family": "bolt",
+   "s_star": 5.01,
+   "make": [
+    [
+     "bs-m16-d190x30-4m14-p40x39-cf83054f",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 4,
+   "seconds": 1375
+  },
+  {
+   "id": "om_d98",
+   "source": "open-mech-100",
+   "kind": "盘套",
+   "guess": "special",
+   "route": "special",
+   "family": "bore",
+   "s_star": 5.88,
+   "make": [
+    [
+     "pin-c15",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 7,
+   "seconds": 248
+  },
+  {
+   "id": "om_d61",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "adapt",
+   "family": "site",
+   "s_star": 5.48,
+   "make": [],
+   "plate_holes": 14,
+   "seconds": 376
+  },
+  {
+   "id": "om_d81",
+   "source": "open-mech-100",
+   "kind": "叉架",
+   "guess": "adapt",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 108.0,
+   "make": [
+    [
+     "fs-m12-280x192x88.774-832244ae",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 16,
+   "seconds": 366
+  },
+  {
+   "id": "om_d44",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "special",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 11.9,
+   "make": [
+    [
+     "fs-m12-240x240x21.5-db6f8e1c",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 8,
+   "seconds": 255
+  },
+  {
+   "id": "om_d58",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": "adapt",
+   "route": "special",
+   "family": "pocket",
+   "s_star": 9.51,
+   "make": [
+    [
+     "fs-m12-152x160x30.5-713e68ed",
+     "专用件"
+    ]
+   ],
+   "plate_holes": 5,
+   "seconds": 67
+  },
+  {
+   "id": "om_d78",
+   "source": "open-mech-100",
+   "kind": "薄壁",
+   "guess": null,
+   "route": null,
+   "gap": "超时",
+   "why": "Ø220 的刹车盘，几百个小孔，2700 秒没走完：现成夹具、改一改、改零件都已经试过不成，停在标准底板那一条",
+   "error": "timeout",
+   "seconds": 2700
+  }
+ ]
+}

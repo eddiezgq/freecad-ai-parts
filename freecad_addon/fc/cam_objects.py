@@ -2581,6 +2581,142 @@ def hole_setups(job) -> dict:
     return {"setups": made_s, "ops": made_o, "notes": list(dict.fromkeys(notes)), "card": card}
 
 
+PLANE_SETUP_KINDS = ("face", "pocket", "adaptive")   # 按斜面 / 侧面建的装夹里自动加的工序（ADR-0387）；倒角不在这里
+# （斜着看，顶面与斜面的交线会被当成模型倒角；锐边由去毛刺 ADR-0382 / 0386 做）
+PLANE_MIN_WIDTH = 5.0    # 平面的“宽”（面积 / 最长边）小于它不当斜面面铣：模型倒角面、窄斜边由倒角 / 去毛刺做
+
+
+def _plane_groups(job) -> list[dict]:
+    """零件上不朝上（法向不是 +Z）的平面按法向归组 → [{"z": 法向, "faces": [面名]}]，按面积大的在前"""
+    from analysis.cam import tilt
+
+    shape = job.Model.Shape
+    groups: dict = {}
+    for i, f in enumerate(shape.Faces):
+        if type(f.Surface).__name__ != "Plane":
+            continue
+        n = f.Surface.Axis * (1 if f.Orientation == "Forward" else -1)
+        if n.z > 1 - 1e-6:
+            continue
+        k = tilt._key((n.x, n.y, n.z))
+        g = groups.setdefault(k, {"z": [n.x, n.y, n.z], "faces": [], "area": 0.0})
+        g["faces"].append(f"Face{i + 1}")
+        g["area"] += f.Area
+    return sorted(groups.values(), key=lambda g: -g["area"])
+
+
+def _is_top_plane(ps, names) -> bool:
+    """平面坐标里这几个面在零件最高处（凸的斜面：整个零件在它下面）、够宽（不是倒角面那样的窄条）"""
+    from freecad_addon.fc import cam_fc
+
+    top = cam_fc.exact_bbox(ps).ZMax
+    for nm in names:
+        f = ps.getElement(nm)
+        if (abs(f.BoundBox.ZMax - top) < 1e-3 and abs(f.BoundBox.ZMin - top) < 1e-3
+                and f.Area / max(e.Length for e in f.Edges) >= PLANE_MIN_WIDTH):
+            return True
+    return False
+
+
+def _names_in(text: str, names) -> bool:
+    """说明里提到了这些面名中的某一个（Face1 不匹配 Face10）"""
+    return any(re.search(rf"\b{re.escape(b)}(?!\d)", text) for b in names)
+
+
+def _open_floors(ps) -> tuple[list[str], list[str]]:
+    """平面坐标里的型腔底（cam_fc.pocket_floors）分成（朝上敞开的，头顶被挡住的）：从底面上一点往 +Z 看，一路到零件最高处都不在实体里
+    才是这个方向铣得到的型腔底；被挡住的多半是朝上型腔的侧壁（斜着看像“底”），归别的方向"""
+    import FreeCAD as App
+
+    from freecad_addon.fc import cam_fc
+
+    top = cam_fc.exact_bbox(ps).ZMax
+    opened, blocked = [], []
+    for nm in cam_fc.pocket_floors(ps, top):
+        f = ps.getElement(nm)
+        c = f.CenterOfMass
+        if not f.isInside(c, 1e-6, True):         # 形心不在面上（L 形底面）：取面上离形心最近的点
+            c = f.Vertexes[0].Point + (c - f.Vertexes[0].Point) * 0.5
+        z0, n = c.z, max(2, int((top - c.z) / 0.5) + 2)
+        hit = any(ps.isInside(App.Vector(c.x, c.y, z0 + 0.05 + (top + 1.0 - z0) * k / n), 1e-6, False) for k in range(n + 1))
+        (blocked if hit else opened).append(nm)
+    return opened, blocked
+
+
+@_undo_step("按斜面建装夹")
+def plane_setups(job) -> dict:
+    """按斜面 / 侧面自动定向（ADR-0387，对标清单 C1，同 hyperMILL 3+2 自动定向、Fusion 按面定向）：零件上不朝上的平面按法向归组，
+    机床回转轴够得着的方向在那个倾斜面坐标里按顶面的办法起草（cam_doc.mill_plan）：
+    - 面铣：只在斜面（法向不水平）、斜面在那个方向的最高处、够宽、毛坯在它上面还有料时（侧面由装夹 1 的外轮廓铣）；
+    - 型腔：底面朝这个方向的型腔、台阶、槽（装夹 1 铣不到）。
+    有工序要做的方向才建装夹（已有同方向的装夹就加在那里），孔归“按孔方向建装夹”（ADR-0209）。
+    → {"setups": [装夹], "ops": [工序], "notes": [够不着、没刀等], "card": 工艺卡的工序行}"""
+    from analysis.cam import tilt
+    from freecad_addon.core import cam_study as S
+    from freecad_addon.fc import cam_doc
+
+    if job.Kind != "mill":
+        raise CamObjError("按斜面建装夹只用于铣削作业")
+    mm = _machine_model(job)
+    rotary = any(a["type"] == "rotary" for a in mm["axes"])
+    made_s, made_o, card, notes = [], [], [], []
+    for g in _plane_groups(job):
+        z = g["z"]
+        s = next((x for x in setups(job) if getattr(x, "Frame", "") and tilt._key(_js(x, "Frame", {})["z"]) == tilt._key(z)), None)
+        fr = _js(s, "Frame", {}) if s is not None else face_frame(job, g["faces"][0])
+        ps = plane_shape(job, fr)
+        inclined = abs(z[2]) > 1e-6
+        want_face = inclined and _is_top_plane(ps, g["faces"]) and plane_stock_top(job, fr) > MESH_TOL
+        opened, blocked = _open_floors(ps)
+        if not opened and not want_face:
+            continue                                  # 这个方向既没有敞开的型腔底、也不用面铣
+        try:
+            plan = cam_doc.mill_plan(ps, _lib(job), S.iso_group(job.Kienzle), max_rpm=_max_rpm(job),
+                                     stock_top=plane_stock_top(job, fr) if want_face else 0.0, face=want_face, pocket=True,
+                                     profile=False, chamfer=False, drill=False, holes=False, other_holes_note=False, spot=False,
+                                     ream=False)
+        except cam_doc.CamDocError as exc:
+            msg = "；".join(x for x in str(exc).split("；") if not _names_in(x, blocked))
+            if msg and not msg.startswith("没有可以加工的"):   # 这个方向没有型腔、不用面铣：不是问题，不写
+                notes.append(f"方向 {_vec_text(z)}：{msg}")
+            continue
+        todo = []
+        for sp, row in zip(plan["ops"], plan["card"], strict=True):
+            if sp["type"] not in PLANE_SETUP_KINDS:
+                continue
+            if sp.get("faces"):                       # 型腔只留朝这个方向敞开的底面
+                keep = [f for f in sp["faces"] if f in opened]
+                if not keep:
+                    continue
+                sp = {**sp, "faces": keep}
+            todo.append((sp, row))
+        plan["notes"] = [n for n in plan["notes"] if not _names_in(n, blocked)]
+        if not todo:
+            continue
+        if tilt.reach(mm, z) is None:
+            why = "这台机床没有回转轴" if not rotary else "回转轴行程够不着"
+            what = "、".join(dict.fromkeys(T(row["title"]) for _sp, row in todo))
+            notes.append(f"未知：方向 {_vec_text(z)} 的{what}：{why}，要另一次装夹（翻面 / 侧放），没编程")
+            continue
+        if s is None:
+            s = _add_tilt_setup(job, fr, "倾斜面 {}（{}）", _vec_text(z))
+            made_s.append(s)
+        notes += [n for n in plan["notes"] if not n.startswith("未知：孔")]
+        for spec, row in todo:
+            if any(o.OpKind == spec["type"] and o.ToolId == row["tool"] and _op_targets(o) == _spec_targets(spec) for o in ops(s)):
+                continue                              # 再按一次：装夹里已有同样的工序，不重复加
+            same = [o.ToolNumber for s_ in setups(job) for o in ops(s_) if o.ToolId == row["tool"]]
+            taken = [o.ToolNumber for s_ in setups(job) for o in ops(s_)]
+            spec = {**spec, "number": same[0] if same else max(taken, default=0) + 1}
+            row = {**row, "title": f"{row['title']}（{s.Label}）"}
+            op = _mill_op_from_plan(s, spec, row)
+            op.Check = "待确认"
+            made_o.append(op)
+            card.append({**row, "id": f"p{len(card) + 1}"})
+    job.Document.recompute()
+    return {"setups": made_s, "ops": made_o, "notes": list(dict.fromkeys(notes)), "card": card}
+
+
 REST_SOURCE_KINDS = ("rough3d", "rest3d")
 
 
@@ -4304,13 +4440,25 @@ def draft(job, client=None, note: str = "") -> dict:
     plan = cam_doc.mill_plan(job.Model.Shape, _lib(job), S.iso_group(job.Kienzle), max_rpm=float(machines.get(job.Machine)["max_rpm"]),
                              stock_top=stock_top(job), other_holes_note=not tilt_ok, threads=thread_marks(job), **flags)
     s = setups(job)[0]
+    _opened, blocked = _open_floors(job.Model.Shape)   # 头顶被挡住的“型腔底”（侧面型腔朝上的那面壁）从顶面铣不到，不编（ADR-0387）
+    keep_rows = []
     for spec, row in zip(plan["ops"], plan["card"], strict=True):
+        if spec["type"] in ("pocket", "adaptive", "rest") and spec.get("faces"):
+            fs = [f for f in spec["faces"] if f not in blocked]
+            if not fs:
+                continue
+            spec = {**spec, "faces": fs}
         _mill_op_from_plan(s, spec, row)
-    notes, card = list(plan["notes"]), list(plan["card"])
+        keep_rows.append(row)
+    notes = [n for n in plan["notes"] if not _names_in(n, blocked)]
+    card = keep_rows
     if tilt_ok:
         hs = hole_setups(job)
         notes += hs["notes"]
         card += hs["card"]
+        ps_ = plane_setups(job)                      # 斜面面铣、侧面 / 斜面上的型腔（ADR-0387）
+        notes += ps_["notes"]
+        card += ps_["card"]
     doc.recompute()
     d = {"setup": {"mode": "program", "machine": job.Machine, "item": job.Item, "kienzle": job.Kienzle}, "card": card,
          "notes": notes, "by": "规则（没有用 AI）", "source_kind": "rule", "explanation": "", "iso_group": S.iso_group(job.Kienzle),

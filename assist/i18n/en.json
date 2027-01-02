@@ -11701,5 +11701,12 @@
 "零件上没有五轴够得着、三轴够不着的锐边": "The part has no sharp edges that need 5 axes and are reachable in 5 axes",
 "（{} 条够不着）": " ({} out of reach)",
 "三轴够不着的锐边（斜面、曲面、侧面上的边，斜交的边）用倒角刀五轴倒钝 C0.3：刀轴逐点转，锥面贴着对称倒角；离零件底面太近（刀会碰夹具）的那段不倒": "Break sharp edges that 3 axes cannot reach (edges on inclined, curved or side faces, oblique edges) with a chamfer mill in 5 axes, C0.3: the tool axis turns point by point so the cone lies on a symmetric chamfer; the stretch too close to the part bottom (tool would hit the fixture) is skipped",
-"先给这个零件建铣削作业（机床选五轴加工中心），再做五轴去毛刺": "First create a milling job for this part (5-axis machining centre), then do 5-axis deburring"
+"先给这个零件建铣削作业（机床选五轴加工中心），再做五轴去毛刺": "First create a milling job for this part (5-axis machining centre), then do 5-axis deburring",
+"按斜面建装夹": "Setups by inclined faces",
+"按斜面建装夹只用于铣削作业": "Setups by inclined faces are for milling jobs only",
+"方向 {}：{}": "Direction {}: {}",
+"未知：方向 {} 的{}：{}，要另一次装夹（翻面 / 侧放），没编程": "Unknown: direction {}, {}: {}; needs another setup (flip or lay the part on its side); not programmed",
+"没有可以加工的": "Nothing to machine",
+"先给这个零件建铣削作业，再按斜面建装夹": "First create a milling job for this part, then make setups by inclined faces",
+"零件上的斜面、侧面按方向归组，机床够得着的方向各建一个倾斜面装夹（3+2）：斜面面铣、斜面和侧面上的型腔；孔用“按孔方向建装夹”": "Group the part's inclined and side faces by direction and make a tilted-plane setup (3+2) for each direction the machine can reach: face milling of inclined faces, pockets on inclined and side faces; holes use \"Setups by hole direction\""
 }

@@ -534,4 +534,30 @@ def end_washer(outer_r: float, bore_mm: float, thick_mm: float, plate: Mapping, 
     return _comp(fid, f"EW-{n}M{d}-D{D:g}x{thick_mm:g}", "clamp_strap", "clamp", ps, port, (D, D, thick_mm), text, "S35")
 
 
-__all__ = ["Clasp", "StepDisc", "Upright", "arbor", "clasp", "clasp_dims", "end_washer", "form_seat", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]
+def bolt_seat(r: float, t: float, top: float, at: Sequence[tuple[float, float]], d: int, pillar_d: float, pins: Sequence[tuple[float, float, float, float]], screws: Sequence[tuple[float, float]], plate: Mapping, up: bool = False, rim: bool = False, pitch: float = 0.0, wall: bool = False, sink: float = 0.0) -> Made:
+    """锁紧座（ADR-0260 S41）：圆底半径 r 厚 t，凸台顶离底板 top，at 各凸台的位置、中间攻 M d，pins 定位的销或凸台 [(x, y, 直径, 顶高)]，screws 装底板的螺钉；up：螺钉从背面穿上来；rim：pins 是止口；wall：凸台连成一圈墙；sink：沉孔的底（螺钉头下面）离底面多高"""
+    fid, th, db = "bolt_seat", F._plate_thread(plate)[1], F._plate_thread(plate)[2]
+    D, xy = round(2 * r, 1), lambda q: "、".join(f"({x:.4g}, {y:.4g})" for x, y in q)
+    fix = (f"两根定位销 Ø{pins[0][2]:.4g}（圆）、Ø{pins[1][2]:.4g}（菱）压进圆底，在 {xy([p[:2] for p in pins])}，顶高 {pins[0][3]:.4g}、{pins[1][3]:.4g} mm" if len(pins) == 2
+           else f"一圈止口，内径 Ø{pins[0][2]:.4g}、壁厚 4，圆心在 {xy([pins[0][:2]])}，顶高 {pins[0][3]:.4g} mm" if rim else f"中间的定心凸台 Ø{pins[0][2]:.4g}，在 {xy([pins[0][:2]])}，顶高 {pins[0][3]:.4g} mm")
+    hole = f"钻 M{d} 的过孔，从背面锪沉孔、深 {sink:.4g} mm（螺钉头沉进去，螺纹吃进零件多长由它定）" if up else f"攻 M{d}"
+    text = (f"圆底 Ø{D:g} × 厚 {t:g} mm，上面 {f'一圈厚 {pillar_d:g} 的墙，托 {len(at)} 个孔口' if wall else f'{len(at)} 个凸台 Ø{pillar_d:g}'}，顶面离底板 {top:.4g} mm，一起磨平，中间各{hole}，在 {xy(at)}；{fix}，配合出图定；"
+            f"{len(screws)} 颗 M{db} 内六角螺钉从沉孔拧进底板，在 {xy(screws)}；凸台按滑动极限的横向力核过弯曲")
+    ps = {"material": _design("steel", fid, "R2"), "thread": _given(th, f"{fid}：照底板孔的螺纹"), "height_mm": _given(round(max(top, *(p[3] for p in pins)), 3), f"{fid}：照零件孔口的高度"),
+          "length_mm": _design(D, fid, "R1"), "width_mm": _design(D, fid, "R1")}
+    return _comp(fid, f"BS-M{db}-D{D:g}x{t:g}-{len(at)}M{d}-P{pillar_d:g}x{top:.4g}", "locating_plate", "contact", ps, _mount(fid, "R1", th, "screw", "内六角螺钉从圆底的沉孔拧进底板", screws), (D, D, max(top, *(p[3] for p in pins))), text, "S41")
+
+
+def hole_screw(f: Mapping, washer: bool, grip_mm: float, plate: Mapping, fine: float | None = None, up: bool = False) -> Made:
+    """锁紧螺钉和平垫圈（标准件，ADR-0260 S41）。f：规则表 scheme-bolt 的一行；grip_mm：夹住的零件多厚；fine：细牙的螺距；up：从背面拧进零件，grip_mm 是螺钉的长度"""
+    fid, d = "hole_screw", f["d_mm"]
+    w, h = (f["washer_d_mm"], f["washer_h_mm"]) if washer else (f["head_d_mm"], 0.0)
+    need, th = grip_mm if up else grip_mm + h + d, f"M{d}" + (f"×{fine:g}" if fine else "")
+    text = f"内六角圆柱头螺钉 {th}（ISO 4762，8.8 级），长{'' if up else '不小于'} {need:.4g} mm" + (f"；平垫圈 Ø{w:g} × {h:g}（ISO 7089，200 HV）" if washer else "；不加垫圈")
+    ps = {"material": _design("steel", fid, "R2"), "thread": _given(f"M{d}", f"{fid}：{'照零件的螺纹孔' if up else '穿得过零件孔的最大一号'}"), "height_mm": _design(round(f["head_h_mm"] + h, 3), fid, "R1"), "length_mm": _design(w, fid, "R1"), "width_mm": _design(w, fid, "R1")}
+    port = {"id": "mount", "type": "mechanical.grid_hole", "dir": "bidir", "motion": "stationary", "frame": {"origin_mm": [0.0, 0.0, 0.0], "axis": [0.0, 0.0, -1.0]},
+            "spec": {"role": _given("mount", "拧进锁紧座的凸台"), "mount_kind": _given("screw", f"{fid} R1：螺钉自己"), "thread": _given(f"M{d}", f"{fid}：同上"), "positions_mm": [[0.0, 0.0]]}}
+    return _comp(fid, f"LS{'W' if washer else 'U' if up else ''}-M{d}{f'P{fine:g}' if fine else ''}x{need:.4g}", "clamping_screw", "clamp", ps, port, (w, w, f["head_h_mm"] + h), text, "S41")
+
+
+__all__ = ["Clasp", "StepDisc", "Upright", "arbor", "bolt_seat", "clasp", "clasp_dims", "end_washer", "form_seat", "hole_screw", "nest_plate", "parallel_pair", "pin_seat", "press_foot", "rest_choices", "rest_post", "side_post", "step_disc", "v_upright"]

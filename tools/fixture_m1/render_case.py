@@ -153,6 +153,12 @@ def cylinder(cx, cy, z0, z1, r, n=28):
     return prism([(r * np.cos(2 * np.pi * k / n), r * np.sin(2 * np.pi * k / n)) for k in range(n)], z0, z1, ((cx, cy), (1.0, 0.0)))
 
 
+def tube(cx, cy, z0, z1, r0, r1, n=96):
+    """一圈墙：内半径 r0、外半径 r1"""
+    a = [(np.cos(2 * np.pi * k / n), np.sin(2 * np.pi * k / n)) for k in range(n + 1)]
+    return np.concatenate([prism([(r0 * p[0], r0 * p[1]), (r1 * p[0], r1 * p[1]), (r1 * q[0], r1 * q[1]), (r0 * q[0], r0 * q[1])], z0, z1, ((cx, cy), (1.0, 0.0))) for p, q in itertools.pairwise(a)])
+
+
 def hexprism(cx, cy, z0, z1, af):
     r = af / np.sqrt(3)
     return prism([(r * np.cos(np.pi / 3 * k + np.pi / 6), r * np.sin(np.pi / 3 * k + np.pi / 6)) for k in range(6)], z0, z1,
@@ -327,6 +333,25 @@ def end_parts(cid: str, origin, rot, boxes):
             d = (b0 - a0) / 2
             out += [("bolt", hexprism((a0 + b0) / 2, (a1 + b1) / 2, zf, zf + 0.8 * d, 1.6 * d)), ("bolt", cylinder((a0 + b0) / 2, (a1 + b1) / 2, zf, zt, d / 2))]
         return out
+    if re.search(r"\.bs-m\d+-d", cid):                     # 锁紧座：圆底、凸台、销
+        by = {}
+        for b in boxes:
+            by.setdefault((round(b[1][0] - b[0][0], 3), round(b[0][2], 3), round(b[1][2], 3)), []).append(((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2))
+        out = []
+        for (w, z0, z1), cs in by.items():
+            if len(cs) < 24:
+                out += [("locate", cylinder(*c, z0, z1, w / 2, 96)) for c in cs]
+                continue
+            P = np.array(cs)                                 # 排成一圈的：画成一圈墙、止口。同高的凸台也在这圈上，圆心按最小二乘
+            s = np.linalg.lstsq(np.c_[2 * P, np.ones(len(P))], (P**2).sum(axis=1), rcond=None)[0]
+            c, r = s[:2], float(np.sqrt(s[2] + s[0] ** 2 + s[1] ** 2))
+            out.append(("locate", tube(*c, z0, z1, r - w / 2, r + w / 2)))
+        return out
+    if re.search(r"\.lsu-m\d+", cid):                      # 从背面穿上来的螺钉：画露在座上面的一截
+        return [("bolt", cylinder(x, y, b[0][2], b[1][2], (b[1][0] - b[0][0]) / 2, 48)) for b in boxes]
+    if re.search(r"\.lsw?-m\d+(?:p[\d.]+)?x", cid):                   # 螺钉头、垫圈
+        *wash, head = boxes
+        return [*(("clamp", cylinder(x, y, b[0][2], b[1][2], (b[1][0] - b[0][0]) / 2, 48)) for b in wash), ("bolt", cylinder(x, y, head[0][2], head[1][2], (head[1][0] - head[0][0]) / 2, 48))]
     if m := re.search(r"\.ab-(\d)m(\d+)-d([\d.]+)-od([\d.]+)x([\d.]+?)-", cid):      # 带法兰的心轴
         base = float(m[5])
         low = [("locate", cylinder(x, y, 0.0, EP.seat_flange(int(m[2])), float(f_[1]) / 2, 72))] if (f_ := re.search(r"-f([\d.]+?)-", cid)) else []
@@ -602,6 +627,9 @@ def scene(part: str, stepdir: Path, rec: dict | None = None, shared: dict | None
                 for k, t in scroll_chuck(pc["boxes"]) if pc["kind"] == "chuck" else chuck_jaw(pc["id"], pc["origin"], pc["rot"], pc["boxes"]):
                     add(k, t)
                 continue
+            if m_ := re.search(r"\.bs-m(\d+)-d[\d.]+x([\d.]+)-", pc["id"]):      # 锁紧座装底板的螺钉
+                for x, y in (pl.hole(*h) for h in pc["holes"]):
+                    add("bolt", cylinder(x, y, float(m_[2]) - 0.5, float(m_[2]) + 0.3, F.SHCS_HEAD_MM[int(m_[1])][0] / 2, 40))
             if ".fs-m" in pc["id"]:
                 d = int(re.search(r"\.fs-m(\d+)", pc["id"])[1])
                 hs = [pl.hole(*h) for h in pc["holes"]]
